@@ -6,6 +6,7 @@
 //
 // The look is flush: the field has its own fill and no border, and no ring while typed in: the caret shows it.
 
+import type { ComponentChildren } from 'preact';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { canSend, dataOf, fitWay, isPicture, keyOf, pasteOf, pasteSaid, pastedName, sizeSaid } from '../core/compose.ts';
 
@@ -48,6 +49,8 @@ export interface ComposerProps {
   rows?: number;
   /** Send may be pressed with nothing written or attached (as when choices picked elsewhere are what is sent). */
   mayBeEmpty?: boolean;
+  /** Drawn where the send button is, in its place (as a step that must come first, before anything can be sent). */
+  end?: ComponentChildren;
 }
 
 interface Attached {
@@ -59,7 +62,7 @@ interface Attached {
 
 let next = 1;
 
-export function Composer({ onSend, placeholder = 'Write a message', label = 'Message', accept, actions = [], disabled = false, onText, initial = '', rows = 8, mayBeEmpty = false }: ComposerProps) {
+export function Composer({ onSend, placeholder = 'Write a message', label = 'Message', accept, actions = [], disabled = false, onText, initial = '', rows = 8, mayBeEmpty = false, end }: ComposerProps) {
   const [text, setText] = useState(initial);
   const [attached, setAttached] = useState<Attached[]>([]);
   const [over, setOver] = useState(false);
@@ -243,11 +246,13 @@ export function Composer({ onSend, placeholder = 'Write a message', label = 'Mes
           onKeyDown={onKeyDown}
           onPaste={onPaste}
         />
-        <button type="button" class="mg-composer-button mg-composer-send" aria-label="Send" title="Send (Enter)" disabled={!ready} aria-busy={busy || undefined} onMouseDown={(event) => event.preventDefault()} onClick={() => void send()}>
-          <svg viewBox="0 0 18 18" aria-hidden="true">
-            <path d="M2.6 15.2 16 9 2.6 2.8l2 6.2zM4.6 9H10" />
-          </svg>
-        </button>
+        {end ?? (
+          <button type="button" class="mg-composer-button mg-composer-send" aria-label="Send" title="Send (Enter)" disabled={!ready} aria-busy={busy || undefined} onMouseDown={(event) => event.preventDefault()} onClick={() => void send()}>
+            <svg viewBox="0 0 18 18" aria-hidden="true">
+              <path d="M2.6 15.2 16 9 2.6 2.8l2 6.2zM4.6 9H10" />
+            </svg>
+          </button>
+        )}
       </div>
       {note && (
         <p class="mg-composer-note" role="status">

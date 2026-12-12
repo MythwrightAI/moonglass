@@ -4,6 +4,11 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.1.1 (2026-12-12)
+
+- **Composer**: `end`, drawn in the send button's place, for a step that must come first (ArgoFab's Connect agent).
+- **Composer**: Send is its icon in the accent with no fill behind it, lighting up a little when hovered.
+
 ## 0.1.0 (2026-12-12)
 
 The first version, everything from the first prototype (2026-12-11) to now:
