@@ -1,0 +1,316 @@
+// A composer, ported from Mythwright's channel composer (read only): one field that grows with its words, a + at its
+// start to attach (a file picker, or a small menu the app fills), and an inline send button at its end, enabled only
+// when there is something to send. Enter sends, Shift+Enter makes a new line, Esc lets the field go. Files are also
+// attached by dropping them on it or pasting them in; each shows as a chip above the field with a remove ×, a picture
+// as a thumbnail. It uploads nothing: the app is handed `{ text, files }` and decides where files go.
+//
+// The look is flush: the field has its own fill and no border, and a focus ring when it has the keyboard.
+
+import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
+import { canSend, dataOf, fitWay, isPicture, keyOf, pasteOf, pasteSaid, pastedName, sizeSaid } from '../core/compose.ts';
+
+export interface Sent {
+  text: string;
+  files: File[];
+}
+
+/** What an item of the + menu may do to the composer. */
+export interface ComposerHands {
+  attach(files: File[]): void;
+  /** Puts words in at the caret. */
+  insert(text: string): void;
+}
+
+/** An item of the + button's menu, beside attaching files (a link, a screenshot). */
+export interface ComposerAction {
+  id: string;
+  label: string;
+  run: (composer: ComposerHands) => void | Promise<void>;
+}
+
+export interface ComposerProps {
+  /** Told what was written and attached; return `false` (or a promise of it) to keep both, as when sending failed. */
+  onSend: (sent: Sent) => void | boolean | Promise<void | boolean>;
+  /** What the field says while empty. */
+  placeholder?: string;
+  /** The field's name for a screen reader. */
+  label?: string;
+  /** What the file picker offers (`image/*`, `.pdf`). */
+  accept?: string;
+  /** Items of the + button's menu after "Attach files…"; with none, + opens the file picker straight away. */
+  actions?: readonly ComposerAction[];
+  disabled?: boolean;
+  /** Told the words as they change, for a draft kept elsewhere. */
+  onText?: (text: string) => void;
+  /** The words to begin with. */
+  initial?: string;
+  /** Lines the field grows to before it scrolls. */
+  rows?: number;
+}
+
+interface Attached {
+  id: number;
+  file: File;
+  /** A thumbnail's address, for a picture; let go when the chip goes. */
+  url: string | null;
+}
+
+let next = 1;
+
+export function Composer({ onSend, placeholder = 'Write a message', label = 'Message', accept, actions = [], disabled = false, onText, initial = '', rows = 8 }: ComposerProps) {
+  const [text, setText] = useState(initial);
+  const [attached, setAttached] = useState<Attached[]>([]);
+  const [over, setOver] = useState(false);
+  const [menu, setMenu] = useState(false);
+  const [note, setNote] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const field = useRef<HTMLTextAreaElement>(null);
+  const picker = useRef<HTMLInputElement>(null);
+  const fittedTo = useRef(-1);
+
+  // Thumbnails are let go when the composer goes.
+  useEffect(() => () => attached.forEach((one) => one.url && URL.revokeObjectURL(one.url)), []);
+
+  // The field as tall as its words, up to `rows` lines: only made taller where words were added, else measured anew.
+  useLayoutEffect(() => {
+    const area = field.current;
+    if (!area) return;
+    if (fitWay(text.length, fittedTo.current) === 'grown') {
+      if (area.scrollHeight > area.clientHeight) area.style.height = `${area.scrollHeight}px`;
+    } else {
+      area.style.height = 'auto';
+      area.style.height = `${area.scrollHeight}px`;
+    }
+    fittedTo.current = text.length;
+  }, [text]);
+
+  const attach = (files: File[]) => {
+    if (!files.length) return;
+    const at = new Date();
+    const named = files.map((file) => (file.name && !/^image\.\w+$/i.test(file.name) ? file : new File([file], pastedName(file.name, file.type, at), { type: file.type })));
+    setAttached((was) => [...was, ...named.map((file) => ({ id: next++, file, url: isPicture(file.type) ? URL.createObjectURL(file) : null }))]);
+    setNote(null);
+  };
+  const remove = (id: number) =>
+    setAttached((was) =>
+      was.filter((one) => {
+        if (one.id === id && one.url) URL.revokeObjectURL(one.url);
+        return one.id !== id;
+      }),
+    );
+  const write = (value: string) => {
+    setText(value);
+    onText?.(value);
+    setNote(null);
+  };
+
+  const ready = canSend(text, attached) && !disabled && !busy;
+  const send = async () => {
+    if (!ready) return;
+    setBusy(true);
+    const files = attached.map((one) => one.file);
+    let kept = false;
+    try {
+      kept = (await onSend({ text: text.trim(), files })) === false;
+    } finally {
+      setBusy(false);
+    }
+    if (kept) return;
+    attached.forEach((one) => one.url && URL.revokeObjectURL(one.url));
+    setAttached([]);
+    write('');
+    field.current?.focus();
+  };
+
+  const onKeyDown = (event: KeyboardEvent) => {
+    const does = keyOf(event.key, { shift: event.shiftKey, ctrl: event.ctrlKey, meta: event.metaKey, composing: event.isComposing });
+    if (does === 'send') {
+      event.preventDefault();
+      void send();
+    } else if (does === 'blur') {
+      event.preventDefault();
+      event.stopPropagation();
+      if (menu) setMenu(false);
+      else field.current?.blur();
+    }
+  };
+
+  const onPaste = (event: ClipboardEvent) => {
+    const clipboard = event.clipboardData;
+    if (!clipboard) return;
+    const paste = pasteOf({
+      files: [...clipboard.files],
+      // Read now: what the items hold is gone once the paste has been said.
+      items: [...clipboard.items].map((item) => ({ kind: item.kind, file: item.kind === 'file' ? item.getAsFile() : null })),
+      html: clipboard.getData('text/html'),
+      text: clipboard.getData('text/plain'),
+    });
+    setNote(pasteSaid(paste));
+    if (paste.take === 'files') {
+      event.preventDefault();
+      attach(paste.files);
+    } else if (paste.take === 'inline') {
+      const files = paste.sources.flatMap((src) => {
+        const data = dataOf(src);
+        return data ? [new File([data.bytes as BlobPart], '', { type: data.type })] : [];
+      });
+      if (!files.length) return;
+      event.preventDefault();
+      attach(files);
+    }
+  };
+
+  const plus = () => (actions.length ? setMenu(!menu) : picker.current?.click());
+  const hands: ComposerHands = {
+    attach,
+    insert(words) {
+      const area = field.current;
+      const at = area ? area.selectionStart : text.length;
+      const end = area ? area.selectionEnd : text.length;
+      write(text.slice(0, at) + words + text.slice(end));
+      requestAnimationFrame(() => {
+        area?.focus();
+        area?.setSelectionRange(at + words.length, at + words.length);
+      });
+    },
+  };
+
+  return (
+    <div
+      class="mg-composer"
+      data-over={over || undefined}
+      data-disabled={disabled || undefined}
+      onDragOver={(event) => {
+        if (!event.dataTransfer?.types.includes('Files')) return;
+        event.preventDefault();
+        setOver(true);
+      }}
+      onDragLeave={(event) => !(event.currentTarget as HTMLElement).contains(event.relatedTarget as Node) && setOver(false)}
+      onDrop={(event) => {
+        setOver(false);
+        const files = [...(event.dataTransfer?.files ?? [])];
+        if (!files.length) return;
+        event.preventDefault();
+        attach(files);
+      }}
+    >
+      {attached.length > 0 && (
+        <ul class="mg-composer-chips" aria-label="Attached">
+          {attached.map((one) => (
+            <li key={one.id} class="mg-composer-chip" title={`${one.file.name} · ${sizeSaid(one.file.size)}`}>
+              {one.url ? <img src={one.url} alt="" /> : <span class="mg-composer-file" aria-hidden="true" />}
+              <span class="mg-composer-chip-name">{one.file.name}</span>
+              <span class="mg-composer-chip-size">{sizeSaid(one.file.size)}</span>
+              <button type="button" aria-label={`Remove ${one.file.name}`} title="Remove" onClick={() => remove(one.id)}>
+                <svg viewBox="0 0 12 12" aria-hidden="true">
+                  <path d="M3 3l6 6M9 3l-6 6" />
+                </svg>
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+      <div class="mg-composer-row">
+        <div class="mg-composer-plus">
+          <button type="button" class="mg-composer-button" aria-label="Attach" title="Attach files (drop or paste them here too)" aria-haspopup={actions.length ? 'menu' : undefined} aria-expanded={actions.length ? menu : undefined} disabled={disabled} onClick={plus}>
+            <svg viewBox="0 0 16 16" aria-hidden="true">
+              <path d="M8 3v10M3 8h10" />
+            </svg>
+          </button>
+          {menu && (
+            <ComposerMenu
+              hands={hands}
+              items={[{ id: 'files', label: 'Attach files…', run: () => picker.current?.click() }, ...actions]}
+              done={() => {
+                setMenu(false);
+                field.current?.focus();
+              }}
+            />
+          )}
+        </div>
+        <textarea
+          ref={field}
+          class="mg-composer-field"
+          rows={1}
+          style={{ maxHeight: `${rows * 1.5 + 1}em` }}
+          value={text}
+          placeholder={placeholder}
+          aria-label={label}
+          disabled={disabled}
+          onInput={(event) => write(event.currentTarget.value)}
+          onKeyDown={onKeyDown}
+          onPaste={onPaste}
+        />
+        <button type="button" class="mg-composer-button mg-composer-send" aria-label="Send" title="Send (Enter)" disabled={!ready} aria-busy={busy || undefined} onMouseDown={(event) => event.preventDefault()} onClick={() => void send()}>
+          <svg viewBox="0 0 18 18" aria-hidden="true">
+            <path d="M2.6 15.2 16 9 2.6 2.8l2 6.2zM4.6 9H10" />
+          </svg>
+        </button>
+      </div>
+      {note && (
+        <p class="mg-composer-note" role="status">
+          {note}
+        </p>
+      )}
+      <input
+        ref={picker}
+        type="file"
+        multiple
+        hidden
+        accept={accept}
+        aria-label="Files to attach"
+        onChange={(event) => {
+          attach([...(event.currentTarget.files ?? [])]);
+          event.currentTarget.value = '';
+          field.current?.focus();
+        }}
+      />
+    </div>
+  );
+}
+
+function ComposerMenu({ items, done, hands }: { items: readonly ComposerAction[]; done: () => void; hands: ComposerHands }) {
+  const list = useRef<HTMLUListElement>(null);
+  useLayoutEffect(() => {
+    list.current?.querySelector<HTMLElement>('[role="menuitem"]')?.focus();
+    const away = (event: PointerEvent) => !list.current?.parentElement?.contains(event.target as Node) && done();
+    window.addEventListener('pointerdown', away, true);
+    return () => window.removeEventListener('pointerdown', away, true);
+  }, []);
+  const onKeyDown = (event: KeyboardEvent) => {
+    const all = [...(list.current?.querySelectorAll<HTMLElement>('[role="menuitem"]') ?? [])];
+    const at = all.indexOf(document.activeElement as HTMLElement);
+    const to = { ArrowDown: at + 1, ArrowUp: at - 1, Home: 0, End: all.length - 1 }[event.key];
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      event.stopPropagation();
+      done();
+    } else if (to !== undefined) {
+      event.preventDefault();
+      all[(to + all.length) % all.length]?.focus();
+    }
+  };
+  return (
+    <ul class="mg-composer-menu" role="menu" aria-label="Attach" ref={list} onKeyDown={onKeyDown}>
+      {items.map((item) => (
+        <li
+          key={item.id}
+          role="menuitem"
+          tabIndex={-1}
+          onClick={() => {
+            done();
+            void item.run(hands);
+          }}
+          onKeyDown={(event) => {
+            if (event.key !== 'Enter' && event.key !== ' ') return;
+            event.preventDefault();
+            done();
+            void item.run(hands);
+          }}
+        >
+          {item.label}
+        </li>
+      ))}
+    </ul>
+  );
+}

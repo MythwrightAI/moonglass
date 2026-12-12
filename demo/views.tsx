@@ -6,7 +6,7 @@ import type { MoonGlass } from '../src/core/app.ts';
 import { propertyGrid } from '../src/core/props.ts';
 import { idOf, kindOf } from '../src/core/selection.ts';
 import type { TreeNode } from '../src/core/tree.ts';
-import { Chart, Segmented, StatTile, TreeView, useHeard } from '../src/preact/index.ts';
+import { Chart, Composer, Segmented, StatTile, TreeView, useHeard } from '../src/preact/index.ts';
 import { ZoomArea } from '../src/nav/index.ts';
 import { carId, whereIs } from './model.ts';
 import type { LineModel } from './model.ts';
@@ -180,6 +180,64 @@ export function FloorPlan({ app, line }: { app: MoonGlass; line: LineModel }) {
         })}
       </div>
       <div class="floor-zoom">{Math.round(zoom * 100)}%</div>
+    </div>
+  );
+}
+
+interface Note {
+  id: number;
+  text: string;
+  files: { name: string; url: string | null; size: number }[];
+  at: string;
+}
+
+/**
+ * Notes on the line, written in the kit's composer: + attaches files (or, from its menu, a snapshot of the line or
+ * the count built), and a file can be dropped or pasted in. The demo keeps what is sent in memory; an app decides
+ * where files go.
+ */
+export function Notes({ line }: { line: LineModel }) {
+  const [notes, setNotes] = useState<Note[]>([]);
+  const list = useRef<HTMLOListElement>(null);
+  useEffect(() => list.current?.lastElementChild?.scrollIntoView({ block: 'nearest' }), [notes.length]);
+  return (
+    <div class="notes">
+      <ol class="notes-list" ref={list} aria-label="Notes">
+        {notes.length === 0 && <li class="notes-none">No notes yet. Write one below; attach a file with +, or drop or paste one.</li>}
+        {notes.map((note) => (
+          <li key={note.id} class="notes-note">
+            <span class="notes-at">{note.at}</span>
+            {note.text && <p>{note.text}</p>}
+            {note.files.length > 0 && (
+              <ul class="notes-files">
+                {note.files.map((one) => (
+                  <li key={one.name}>{one.url ? <img src={one.url} alt={one.name} /> : one.name}</li>
+                ))}
+              </ul>
+            )}
+          </li>
+        ))}
+      </ol>
+      <Composer
+        placeholder="Note something about the line"
+        label="Note"
+        actions={[
+          {
+            id: 'snapshot',
+            label: 'Attach a snapshot of the line',
+            run: async ({ attach }) => {
+              const canvas = document.querySelector<HTMLCanvasElement>('[data-view="viewport"] canvas');
+              const blob = canvas ? await new Promise<Blob | null>((done) => canvas.toBlob(done, 'image/png')) : null;
+              if (blob) attach([new File([blob], `line-${line.built()}-built.png`, { type: 'image/png' })]);
+            },
+          },
+          { id: 'built', label: 'Insert the number built', run: ({ insert }) => insert(`${line.built()} built`) },
+        ]}
+        onSend={({ text, files }) => {
+          const at = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+          setNotes((was) => [...was, { id: was.length + 1, text, at, files: files.map((one) => ({ name: one.name, size: one.size, url: one.type.startsWith('image/') ? URL.createObjectURL(one) : null })) }]);
+        }}
+      />
     </div>
   );
 }

@@ -1,0 +1,245 @@
+/*
+ * The composer: flush, with no border. The field has its own fill and a focus ring when it has the keyboard; the +
+ * at its start and the send button at its end sit inside the same row. Text and icons are the look's text and dim
+ * colours on the field's fill (at least 4.5:1 in every look); the send button, when it can send, is the accent.
+ */
+
+.mg-composer {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.mg-composer-row {
+  display: flex;
+  align-items: flex-end;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--mg-text) 7%, var(--mg-panel-solid));
+  transition: box-shadow var(--mg-fast) var(--mg-ease);
+}
+
+.mg-composer-row:focus-within {
+  box-shadow: 0 0 0 2px var(--mg-accent);
+}
+
+.mg-composer[data-over] .mg-composer-row {
+  box-shadow: 0 0 0 2px var(--mg-accent);
+  background: color-mix(in srgb, var(--mg-accent) 12%, var(--mg-panel-solid));
+}
+
+.mg-composer-field {
+  flex: 1;
+  min-width: 0;
+  min-height: 32px;
+  margin: 0;
+  padding: 6px 4px;
+  border: 0;
+  background: transparent;
+  color: var(--mg-text);
+  font: inherit;
+  line-height: 1.5;
+  resize: none;
+  overflow-y: auto;
+  outline: none;
+}
+
+/* The row carries the focus ring; the field draws none of its own inside it. */
+.mg-composer-field:focus,
+.mg-composer-field:focus-visible {
+  outline: none;
+}
+
+.mg-composer-field::placeholder {
+  color: var(--mg-dim);
+}
+
+.mg-composer-button {
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--mg-dim);
+  cursor: pointer;
+  transition:
+    background-color var(--mg-fast) var(--mg-ease),
+    color var(--mg-fast) var(--mg-ease);
+}
+
+.mg-composer-button:hover:not(:disabled) {
+  color: var(--mg-text);
+  background: color-mix(in srgb, var(--mg-text) 9%, transparent);
+}
+
+.mg-composer-button:focus-visible {
+  outline: 2px solid var(--mg-accent);
+  outline-offset: 1px;
+}
+
+.mg-composer-button svg {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.mg-composer-send svg {
+  width: 18px;
+  height: 18px;
+}
+
+.mg-composer-send:not(:disabled) {
+  color: var(--mg-bg);
+  background: var(--mg-accent);
+}
+
+.mg-composer-send:not(:disabled):hover {
+  color: var(--mg-bg);
+  background: color-mix(in srgb, var(--mg-accent) 85%, var(--mg-text));
+}
+
+.mg-composer-send:disabled,
+.mg-composer-button:disabled {
+  cursor: default;
+  opacity: 0.55;
+}
+
+.mg-composer-send[aria-busy='true'] {
+  opacity: 0.7;
+}
+
+/* What is attached: a chip each, a picture as a thumbnail. */
+.mg-composer-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.mg-composer-chip {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 260px;
+  padding: 4px 4px 4px 4px;
+  border-radius: 9px;
+  background: color-mix(in srgb, var(--mg-text) 7%, var(--mg-panel-solid));
+  color: var(--mg-text);
+  font-size: 12px;
+}
+
+.mg-composer-chip img,
+.mg-composer-file {
+  flex: 0 0 auto;
+  width: 32px;
+  height: 32px;
+  border-radius: 6px;
+  object-fit: cover;
+}
+
+.mg-composer-file {
+  background: color-mix(in srgb, var(--mg-text) 12%, transparent);
+  position: relative;
+}
+
+.mg-composer-file::after {
+  content: '';
+  position: absolute;
+  inset: 8px 10px;
+  border: 1.5px solid var(--mg-dim);
+  border-radius: 2px;
+}
+
+.mg-composer-chip-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mg-composer-chip-size {
+  color: var(--mg-dim);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.mg-composer-chip button {
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--mg-dim);
+  cursor: pointer;
+}
+
+.mg-composer-chip button:hover,
+.mg-composer-chip button:focus-visible {
+  color: var(--mg-text);
+  background: color-mix(in srgb, var(--mg-text) 12%, transparent);
+  outline: none;
+}
+
+.mg-composer-chip button svg {
+  width: 10px;
+  height: 10px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+}
+
+.mg-composer-note {
+  margin: 0;
+  color: var(--mg-dim);
+  font-size: 12px;
+}
+
+/* The + button's menu. */
+.mg-composer-plus {
+  position: relative;
+}
+
+.mg-composer-menu {
+  position: absolute;
+  left: 0;
+  bottom: calc(100% + 6px);
+  z-index: 30;
+  min-width: 190px;
+  margin: 0;
+  padding: 4px;
+  list-style: none;
+  border-radius: 10px;
+  border: 1px solid var(--mg-line-strong);
+  background: var(--mg-raised-solid);
+  box-shadow: 0 14px 40px rgba(0, 0, 0, 0.45);
+}
+
+.mg-composer-menu li {
+  padding: 7px 10px;
+  border-radius: 6px;
+  color: var(--mg-text);
+  cursor: pointer;
+}
+
+.mg-composer-menu li:hover,
+.mg-composer-menu li:focus {
+  background: color-mix(in srgb, var(--mg-text) 9%, transparent);
+  outline: none;
+}

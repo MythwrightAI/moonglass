@@ -21,3 +21,5 @@ export type { TableProps } from './table.tsx';
 export { Segmented, TabStrip } from './tabstrip.tsx';
 export { ShortcutsSheet } from './shortcuts.tsx';
 export { StatTile } from './stat.tsx';
+export { Composer } from './composer.tsx';
+export type { ComposerAction, ComposerHands, ComposerProps, Sent } from './composer.tsx';

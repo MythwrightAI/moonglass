@@ -21,9 +21,9 @@ import { START, STAGES, STATION_KINDS } from './line/scene.ts';
 import { lineSurface } from './line/surface.ts';
 import { carOf, LineModel, logOf, transportOf } from './model.ts';
 import { DemoBar, DemoRail, Icon } from './shell.tsx';
-import { FloorPlan, inspectorOf, Resources, Throughput } from './views.tsx';
+import { FloorPlan, inspectorOf, Notes, Resources, Throughput } from './views.tsx';
 
-const LAYOUT_KEY = 'moonglass-demo-layout-4';
+const LAYOUT_KEY = 'moonglass-demo-layout-5';
 const startLayout = (): Dock =>
   dock(
     split(
@@ -36,7 +36,7 @@ const startLayout = (): Dock =>
         'row',
         { secondPx: 310 },
         split('s-bottom', 'column', { secondPx: 250 }, group('main', ['viewport', 'viewport3d', 'floor', 'orders']), group('bottom', ['stations', 'log', 'throughput'])),
-        split('s-drawer-column', 'column', { ratio: 0.52 }, group('drawer', ['line']), group('drawer-lower', ['inspector'])),
+        split('s-drawer-column', 'column', { ratio: 0.52 }, group('drawer', ['line']), group('drawer-lower', ['inspector', 'notes'])),
       ),
     ),
   );
@@ -170,6 +170,7 @@ app.views.add({ id: 'log', title: 'Cars built', glyph: 'log', home: 'bottom', bo
 app.views.add({ id: 'throughput', title: 'Throughput', glyph: 'chart', home: 'bottom', body: { kind: 'custom', component: () => <Throughput line={line} /> } });
 app.views.add({ id: 'inspector', title: 'Inspector', glyph: 'inspect', home: 'drawer-lower', body: { kind: 'props', grid: inspectorOf(app, line) }, forward: ['inspect'] });
 app.views.add({ id: 'line', title: 'Line', glyph: 'line', home: 'drawer', body: { kind: 'immediate', panel: linePanel } });
+app.views.add({ id: 'notes', title: 'Notes', glyph: 'note', home: 'drawer-lower', body: { kind: 'custom', component: () => <Notes line={line} /> } });
 
 // A pick that names a view (a line of the tree) opens it.
 app.selection.listen((pick) => pick && kindOf(pick) === 'view' && app.run(`view.open.${idOf(pick)}`));
@@ -244,6 +245,7 @@ app.keymaps.add({
       'alt+9': 'view.open.inspector',
       'alt+0': 'view.open.line',
       'alt+i': 'inspector.toggle',
+      'alt+n': 'view.open.notes',
       p: 'transport.play',
       ']': 'transport.faster',
       '[': 'transport.slower',

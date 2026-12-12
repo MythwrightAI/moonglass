@@ -51,7 +51,9 @@ may use it. See [docs/decisions/](docs/decisions/README.md) for why it is shaped
 - `src/preact/`: the first binding: the dock in HTML, tab drag, held edges, the command palette, immediate panels,
   the windowed table (a chosen-row callback, a row chosen from outside, following new rows, widened columns), keys
   (held keys too), `ToolStrip`, `TreeView`, `PropertyView`, `Chart` and `Sparkline`, `StatTile`, `Rail`, `TopBar`,
-  `Pill`, `SearchButton`, `TransportBar`, `ShortcutsSheet` (on `?`), and the tab strip (`TabStrip`: the tab showing
+  `Pill`, `SearchButton`, `TransportBar`, `ShortcutsSheet` (on `?`), `Composer` (a field that grows, + to attach at its
+  start with an optional menu, inline send at its end; Enter sends, Shift+Enter a new line, Esc lets go; files picked,
+  dropped or pasted show as chips, pictures as thumbnails; the app is handed `{ text, files }` and uploads them), and the tab strip (`TabStrip`: the tab showing
   joins its panel, icons, close on hover, overflow with a list of all tabs, a ghost and a drop line while dragging,
   a compact density) with `Segmented` for views of one thing. Shots of the tabs in each look are in `docs/shots/`.
 - `src/nav/`: `navigate(app, element, target)`, the gestures every surface has, and `ZoomArea`, a zoomable DOM area
