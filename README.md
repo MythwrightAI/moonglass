@@ -58,10 +58,29 @@ may use it. See [docs/decisions/](docs/decisions/README.md) for why it is shaped
   - `app.ts`: one editor's registries and dock held together. A tool registered gets a `tool.<id>` command and its
     key; `app.useTool` and `app.tool` choose and read it. `app.enter(context)` and `leave` put the app in a context
     (cropping, inspecting): its keys are heard, and views that name it in `forward` come forward.
-- `src/canvas/ladder.ts`: the graphics ladder as a part of the kit: `climb(make, { webgpu, webgl2, canvas2d },
-  asked)` takes the first of the app's renderers that opens and says why each rung above was passed; `askedPath`
-  reads `?path=`; `openGpu` opens WebGPU on a canvas; `checked` builds what WebGPU may refuse in an error scope, so
-  a refused shader goes on down the ladder instead of leaving a black canvas.
+- `src/canvas/ladder.ts`: the graphics ladder for an app whose renderers are whole per rung: `climb(make, { webgpu,
+  webgl2, canvas2d }, asked)` takes the first of the app's renderers that opens and says why each rung above was
+  passed; `askedPath` reads `?gpu=` (or the older `?path=`); `openGpu` opens WebGPU on a canvas; `checked` builds what
+  WebGPU may refuse in an error scope, so a refused shader goes on down the ladder instead of leaving a black canvas.
+- `src/gpu/`: **the GPU primitives an app builds its own canvas engine from, not an engine** (decision 0008):
+  - `acquire(canvas, { prefer, require, force, shaders })`: a device on the best rung (WebGPU, then WebGL2, then the
+    2D canvas), with `rung`, `name`, `missed` and `reason` (`WebGL2, since WebGPU: …`), forced by `?gpu=webgl2`;
+    `lost` resolves with why, and when the canvas may be acquired again.
+  - the shared surface, only what every rung does honestly: `texture(source)` (an image, a video frame, a canvas,
+    ImageData; `update` for the next frame), `target(w, h)`, `sampler({ filter, wrap })`, `pass(shader, { into,
+    inputs, uniforms, sampler })` (a full-screen pass into a target or `'screen'`), `read(target)` (RGBA, top row
+    first), `prepare(shader)` (compile now, rejecting with the compiler's words), `cannot` (what the rung cannot do).
+    Each rung's own API is in `raw` (WebGPU's adapter, device and context; WebGL2's context; the 2D context), with
+    `gpuTexture`, `glTexture` and `canvasOf` to reach a texture's own object.
+  - `shader({ name, inputs, uniforms, wgsl, glsl, canvas2d })`: the app's own forms, no translator; `runs` says which
+    rungs it can run on. moon glass gives the vertex stage (`uv` (0,0) at the top left on every rung); the WGSL reads
+    the uniforms (struct `U`) at binding 0, the sampler at 1, input i at 2 + i; the GLSL the block `U` and `input0`….
+  - `gpuSurface({ frames, tier, ask, build })`: a device as a surface in the dock, drawn in the app's frame scheduler
+    only when asked, sized at the detail of the tier its rung allows (`tier(rung)`), with a badge (`WebGPU · full`, the reason as its title), rebuilt
+    after a loss. The pure parts (`chooseRung`, `climbOrder`, `reasonOf`, `runsOn`, …) are in `rungs.ts`.
+- `examples/effects/`: an effect chain (exposure, a two-pass blur, a vignette) built from `src/gpu` and nothing else,
+  each shader in WGSL, GLSL and a 2D form, held on every rung to one table of pixel expectations (`expect.ts`). How an
+  app composes its own engine; not part of the kit's API.
 - `src/preact/`: the first binding: the dock in HTML, tab drag, held edges, the command palette, immediate panels,
   the windowed table (a chosen-row callback, a row chosen from outside, following new rows, widened columns, cells
   edited in place and a New row, `celledit.tsx` the editor), keys
@@ -111,11 +130,16 @@ directories of shared libraries it needs.
 ./serve && node test/frames.mjs
 node test/cells.mjs        # the Parts table edited by the keys: each kind of cell, a no with its sentence, the New row
 node test/extensions.mjs   # Google Drive turned on, connected, a file opened and saved, against a stand-in of Drive
+node test/effects.mjs      # the GPU primitives on WebGPU, WebGL2 and the 2D canvas: rung, reason, the pixel table
 ```
 
+`test/effects.mjs` offers WebGPU to the headless shell with the flags in `src/check/browser.mjs` (`WEBGPU_FLAGS`:
+SwiftShader's Vulkan, which the shell carries); `MOONGLASS_NO_WEBGPU=1` leaves that rung out where a browser cannot
+offer it.
+
 Open <http://127.0.0.1:7791>. From Windows with this checkout in WSL, open the same address in a Windows browser:
-WSL forwards localhost. Add `?path=webgl2` or `?path=canvas2d` to the address to start the viewport lower on the
-graphics ladder.
+WSL forwards localhost. Add `?gpu=webgl2` or `?gpu=canvas2d` to the address to start every viewport lower on the
+graphics ladder (`?path=` still works).
 
 Open <http://127.0.0.1:7791/starter/> for the starter.
 
@@ -160,7 +184,11 @@ What to try:
     the arrows pan. On the floor plan, drag a station card; Esc while dragging puts it back; select one and the arrows
     nudge it (Shift for ten).
 
-17. **Files and extensions:** *Files* (`Alt+F`) opens a file from this computer (`Ctrl+O`) into a box; `Ctrl+S` saves it
+17. **Effects** (`Alt+E`; its panel *Effect chain*, `Alt+Shift+E`): a test card through exposure, a blur and a
+    vignette, built from `src/gpu`'s primitives. The badge says the rung and the tier, its title why that rung; drag
+    the sliders and it draws once; at *flat* the blur is left out, at *reduced* it runs at half size.
+
+18. **Files and extensions:** *Files* (`Alt+F`) opens a file from this computer (`Ctrl+O`) into a box; `Ctrl+S` saves it
     back. *Extensions* (`Alt+X`) offers Google Drive: give it your own OAuth client id (see
     [docs/extensions.md](docs/extensions.md)), turn it on, and Drive appears in *Files*, with Connect.
 

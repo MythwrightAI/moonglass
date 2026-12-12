@@ -27,8 +27,10 @@ import { carOf, LineModel, logOf, transportOf } from './model.ts';
 import { DemoFiles, OpenFile } from './files.tsx';
 import { DemoBar, DemoRail, Icon } from './shell.tsx';
 import { FloorPlan, inspectorOf, Notes, Resources, Throughput } from './views.tsx';
+import { effectsViews } from './effects.ts';
+import type { EffectsHook } from './effects.ts';
 
-const LAYOUT_KEY = 'moonglass-demo-layout-6';
+const LAYOUT_KEY = 'moonglass-demo-layout-7';
 const startLayout = (): Dock =>
   dock(
     split(
@@ -40,8 +42,8 @@ const startLayout = (): Dock =>
         's-drawer',
         'row',
         { secondPx: 310 },
-        split('s-bottom', 'column', { secondPx: 250 }, group('main', ['viewport', 'viewport3d', 'floor', 'orders']), group('bottom', ['stations', 'parts', 'log', 'throughput'])),
-        split('s-drawer-column', 'column', { ratio: 0.52 }, group('drawer', ['line']), group('drawer-lower', ['inspector', 'notes', 'files', 'extensions'])),
+        split('s-bottom', 'column', { secondPx: 250 }, group('main', ['viewport', 'viewport3d', 'effects', 'floor', 'orders']), group('bottom', ['stations', 'parts', 'log', 'throughput'])),
+        split('s-drawer-column', 'column', { ratio: 0.52 }, group('drawer', ['line', 'effect-chain']), group('drawer-lower', ['inspector', 'notes', 'files', 'extensions'])),
       ),
     ),
   );
@@ -178,6 +180,9 @@ app.views.add({ id: 'log', title: 'Cars built', glyph: 'log', home: 'bottom', bo
 app.views.add({ id: 'throughput', title: 'Throughput', glyph: 'chart', home: 'bottom', body: { kind: 'custom', component: () => <Throughput line={line} /> } });
 app.views.add({ id: 'inspector', title: 'Inspector', glyph: 'inspect', home: 'drawer-lower', body: { kind: 'props', grid: inspectorOf(app, line) }, forward: ['inspect'] });
 app.views.add({ id: 'line', title: 'Line', glyph: 'line', home: 'drawer', body: { kind: 'immediate', panel: linePanel } });
+// The effect chain on the GPU primitives (src/gpu, examples/effects): a view and its panel.
+// Its tier is its own rung's: the person's choice, or what that rung, the frames and reduced motion allow.
+const effects = effectsViews(app, (path) => tierOf(linePanel.state.get<Tier | 'auto'>('tier', 'auto'), { path, reducedMotion: calmQuery.matches, headroom: short ? 0 : 1 }), theme);
 app.views.add({ id: 'notes', title: 'Notes', glyph: 'note', home: 'drawer-lower', body: { kind: 'custom', component: () => <Notes line={line} /> } });
 
 // Files, from every file source, and the extensions on offer (docs/extensions.md): Google Drive, off until the person
@@ -282,6 +287,8 @@ app.keymaps.add({
       'alt+p': 'view.open.parts',
       'alt+f': 'view.open.files',
       'alt+x': 'view.open.extensions',
+      'alt+e': 'view.open.effects',
+      'alt+shift+e': 'view.open.effect-chain',
       'mod+s': 'file.save',
       'mod+o': 'file.pick',
       p: 'transport.play',
@@ -338,7 +345,7 @@ function Shell() {
 retier();
 hearKeys(app);
 // For the browser check: it holds every command to having keys (`app.unreachable()`), as an app's own check would.
-(window as unknown as { moonglassDemo: { app: MoonGlass } }).moonglassDemo = { app };
+(window as unknown as { moonglassDemo: { app: MoonGlass; effects: EffectsHook } }).moonglassDemo = { app, effects };
 render(<Shell />, document.getElementById('root')!);
 void app.extensions.restore();
 frames.invalidate();
