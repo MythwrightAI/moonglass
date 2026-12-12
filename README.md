@@ -8,7 +8,7 @@ tiers, *full* (glass, glows, motion), *reduced* (the same layout, lighter) and *
 glass picks the tier from what the canvas reports: the graphics path it got, the headroom left in a frame, and
 whether the person asked their system for reduced motion. The look degrades on purpose; the layout never does.
 
-It is made for carmack-factory, which makes editors, and is kept apart so that others (Mythwright, a film studio)
+It is made for ArgoFab, which makes editors, and is kept apart so that others (Mythwright, a film studio)
 may use it. See [docs/decisions/](docs/decisions/README.md) for why it is shaped the way it is.
 
 ## What is here

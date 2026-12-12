@@ -10,8 +10,8 @@ accepted
 
 ## Context
 
-Restated from carmack-factory's decision 0008 (2026-12-11), where moon glass was first named, now that moon glass
-has a repository of its own (carmack-factory's 0010). Editors made with carmack-factory are to feel rich and smooth
+Restated from ArgoFab's decision 0008 (2026-12-11; ArgoFab was then called carmack-factory), where moon glass was first named, now that moon glass
+has a repository of its own (ArgoFab's 0010). Editors made with ArgoFab are to feel rich and smooth
 while costing little power, and two things degrade when a machine cannot give the best: the graphics technology
 (WebGPU, then WebGL2, then Canvas 2D) and the look drawn with it (blur, glow, particles, depth). The owner said
 (2026-12-11): "Yes lets just use moon glass then. that will be the working name of the engine that handles the
@@ -46,5 +46,5 @@ back between graphics technologies; moon glass never talks to WebGPU or WebGL it
 
 ## Where it lives
 
-- First recorded in carmack-factory's `docs/decisions/0008`; the spec, factory page @-topics-1272, *Settled*.
+- First recorded in `argofab/docs/decisions/0008`; the spec, factory page @-topics-1272, *Settled*.
 - `src/core/tiers.ts` (the choice), `src/styles/tiers.css` (the looks per tier).

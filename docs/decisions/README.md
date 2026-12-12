@@ -1,12 +1,13 @@
 # Architectural decisions
 
 The ledger of the decisions that shape moon glass: each with the reasons it was made, the alternatives that lost
-and what it costs. It is kept the way Mythwright and carmack-factory keep theirs, so that when a part of the design
+and what it costs. It is kept the way Mythwright and ArgoFab keep theirs, so that when a part of the design
 is questioned again, the conversation already had is read first, and a change of mind is made in the open.
 
-moon glass was first decided in carmack-factory's ledger (its 0008 and 0009) and given a repository of its own by
+moon glass was first decided in ArgoFab's ledger (`argofab/docs/decisions/`, its 0008 and 0009, written when
+ArgoFab was still called carmack-factory) and given a repository of its own by
 that ledger's 0010. The first two entries here restate those decisions as moon glass's own, citing where they were
-first recorded; carmack-factory's entries are not changed.
+first recorded; ArgoFab's entries are not changed.
 
 ## Reading it
 

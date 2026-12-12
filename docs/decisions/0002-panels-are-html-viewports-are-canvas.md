@@ -10,7 +10,7 @@ accepted
 
 ## Context
 
-Restated from carmack-factory's decision 0009 (2026-12-11), now that moon glass has a repository of its own. An
+Restated from ArgoFab's decision 0009 (2026-12-11; ArgoFab was then called carmack-factory), now that moon glass has a repository of its own. An
 editor has structured content (forms, controls, lists, tables, menus, trees, settings) and scenes (a viewport, a
 timeline or graph of many things). The owner asked (2026-12-11): "for the editor panels (forms/controls/lists/etc) we
 should just use html/css/js/ts for that, or some framework? Point being not to make them canvas based", and on the
@@ -46,5 +46,5 @@ possible later ("maybe in the future we tack on our own design system thats canv
 
 ## Where it lives
 
-- First recorded in carmack-factory's `docs/decisions/0009`; the spec @-topics-1272.
+- First recorded in `argofab/docs/decisions/0009`; the spec @-topics-1272.
 - `src/core/` (no framework), `src/preact/` (the binding), `src/styles/`.

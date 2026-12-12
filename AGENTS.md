@@ -2,7 +2,7 @@
 
 How to work on this repository. It holds itself to the discipline Mythwright holds itself to; Mythwright's own
 `AGENTS.md` (Part 2, in the application's repository) is the long form of every rule here. Read
-[README.md](README.md) for what moon glass is, and the spec, the factory page @-topics-1272 (carmack-factory's),
+[README.md](README.md) for what moon glass is, and the spec, the factory page @-topics-1272 (ArgoFab's),
 *Settled*.
 
 ## The gate
