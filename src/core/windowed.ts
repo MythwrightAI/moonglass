@@ -18,6 +18,19 @@ export interface TableSource {
   count(): number;
   /** The rows from `from` up to but not including `to`. */
   read(from: number, to: number): Row[];
+  /** Hears the rows change (rows added, values changed), so a table showing them is drawn again. */
+  listen?(heard: () => void): () => void;
+}
+
+/** Where a table scrolled to its end goes as rows are added: to the new end, if it was at the end before. */
+export function followed(scrollTop: number, height: number, rowHeight: number, before: number, after: number): number | null {
+  const atEnd = scrollTop + height >= before * rowHeight - rowHeight / 2;
+  return atEnd && after > before ? Math.max(0, after * rowHeight - height) : null;
+}
+
+/** Column widths after the edge of column `index` is dragged `dx` pixels, none narrower than `least`. */
+export function widened(widths: readonly number[], index: number, dx: number, least = 48): number[] {
+  return widths.map((width, at) => (at === index ? Math.max(least, Math.round(width + dx)) : width));
 }
 
 export interface Window {

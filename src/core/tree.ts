@@ -1,0 +1,91 @@
+// A tree's lines (an outliner, a resources tree) as plain data: which lines show for what is open and a filter, the
+// way to a line, and what each key does. The binding draws the lines and keeps nothing else; what is selected is the
+// shared selection's (`selection.ts`), so a pick made elsewhere opens the way to its line.
+
+export interface TreeNode {
+  id: string;
+  name: string;
+  /** What it is, for its mark (`station`, `car`, `group`). */
+  kind?: string;
+  /** A short figure after its name. */
+  badge?: string;
+  /** A state for its mark: `good`, `warn`, `bad`, `dim`. */
+  tone?: string;
+  /** What choosing the line selects; a line with none only opens and shuts. */
+  pick?: string;
+  children?: TreeNode[];
+}
+
+export interface TreeLine {
+  node: TreeNode;
+  depth: number;
+  parent: string | null;
+  /** Whether it has children, and whether they show. */
+  branch: boolean;
+  open: boolean;
+}
+
+/** The lines that show: children of open lines, and under a filter every line that fits or holds one that does. */
+export function linesOf(nodes: readonly TreeNode[], open: ReadonlySet<string>, filter = ''): TreeLine[] {
+  const asked = filter.trim().toLowerCase();
+  const fits = (node: TreeNode): boolean => !asked || node.name.toLowerCase().includes(asked) || Boolean(node.children?.some(fits));
+  const out: TreeLine[] = [];
+  const walk = (list: readonly TreeNode[], depth: number, parent: string | null) => {
+    for (const node of list) {
+      if (!fits(node)) continue;
+      const branch = Boolean(node.children?.length);
+      const shown = branch && (open.has(node.id) || Boolean(asked));
+      out.push({ node, depth, parent, branch, open: shown });
+      if (shown) walk(node.children!, depth + 1, node.id);
+    }
+  };
+  walk(nodes, 0, null);
+  return out;
+}
+
+/** The ids of the lines above the one that picks `pick`, outermost first, or `null` where none picks it. */
+export function wayTo(nodes: readonly TreeNode[], pick: string): string[] | null {
+  for (const node of nodes) {
+    if (node.pick === pick) return [];
+    if (node.children) {
+      const below = wayTo(node.children, pick);
+      if (below) return [node.id, ...below];
+    }
+  }
+  return null;
+}
+
+/** The line that picks `pick`, among those showing. */
+export function lineOf(lines: readonly TreeLine[], pick: string | null): TreeLine | undefined {
+  return pick === null ? undefined : lines.find((line) => line.node.pick === pick);
+}
+
+/** What a key does on a line: move to another line, open or shut one, choose one; nothing for other keys. */
+export type TreeMove = { focus: string } | { toggle: string; to: boolean } | { choose: string } | null;
+
+export function treeKey(lines: readonly TreeLine[], at: string, key: string): TreeMove {
+  const index = lines.findIndex((line) => line.node.id === at);
+  const line = lines[index];
+  if (!line) return lines[0] ? { focus: lines[0].node.id } : null;
+  switch (key) {
+    case 'ArrowDown':
+      return lines[index + 1] ? { focus: lines[index + 1]!.node.id } : null;
+    case 'ArrowUp':
+      return lines[index - 1] ? { focus: lines[index - 1]!.node.id } : null;
+    case 'Home':
+      return { focus: lines[0]!.node.id };
+    case 'End':
+      return { focus: lines.at(-1)!.node.id };
+    case 'ArrowRight':
+      if (line.branch && !line.open) return { toggle: line.node.id, to: true };
+      return line.branch && lines[index + 1] ? { focus: lines[index + 1]!.node.id } : null;
+    case 'ArrowLeft':
+      if (line.branch && line.open) return { toggle: line.node.id, to: false };
+      return line.parent ? { focus: line.parent } : null;
+    case 'Enter':
+    case ' ':
+      return line.node.pick ? { choose: line.node.id } : line.branch ? { toggle: line.node.id, to: !line.open } : null;
+    default:
+      return null;
+  }
+}

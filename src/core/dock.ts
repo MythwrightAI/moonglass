@@ -16,6 +16,8 @@ export interface Group {
   id: string;
   tabs: string[];
   active: string | null;
+  /** The views shown before the one showing, the latest last: a view leaving shows the one shown before it. */
+  shown?: string[];
 }
 
 export interface Split {
@@ -93,19 +95,36 @@ function tidy(node: DockNode): DockNode {
   return { ...node, first, second };
 }
 
+/** A group with its history of views shown set, the key left out where there is none. */
+function remembering(one: Group, shown: string[]): Group {
+  const { shown: _was, ...rest } = one;
+  return shown.length ? { ...rest, shown } : rest;
+}
+
+/** A group showing `view`, the view it showed before remembered. */
+function showing(one: Group, view: string): Group {
+  if (one.active === view) return one;
+  const shown = (one.shown ?? []).filter((tab) => tab !== view && tab !== one.active && one.tabs.includes(tab));
+  if (one.active !== null && one.tabs.includes(one.active)) shown.push(one.active);
+  return remembering({ ...one, active: view }, shown);
+}
+
 function without(one: Group, view: string): Group {
   const at = one.tabs.indexOf(view);
   if (at < 0) return one;
   const tabs = one.tabs.filter((tab) => tab !== view);
-  const active = one.active === view ? (tabs[Math.min(at, tabs.length - 1)] ?? null) : one.active;
-  return { ...one, tabs, active };
+  const shown = (one.shown ?? []).filter((tab) => tab !== view && tabs.includes(tab));
+  if (one.active !== view) return remembering({ ...one, tabs }, shown);
+  // The view showing goes: the one shown before it comes back, or else the one beside it.
+  const back = shown.pop() ?? tabs[Math.min(at, tabs.length - 1)] ?? null;
+  return remembering({ ...one, tabs, active: back }, shown);
 }
 
 /** Shows a view that is open. */
 export function activate(state: Dock, view: string): Dock {
   const holder = groupOf(state.root, view);
   if (!holder) return state;
-  return { ...state, root: eachGroup(state.root, (one) => (one.id === holder.id ? { ...one, active: view } : one)) };
+  return { ...state, root: eachGroup(state.root, (one) => (one.id === holder.id ? showing(one, view) : one)) };
 }
 
 /** Closes a view, remembering where it was. */
@@ -130,7 +149,7 @@ export function open(state: Dock, view: string, into?: string): Dock {
     if (one.id !== target.id) return one;
     const tabs = [...one.tabs];
     tabs.splice(index, 0, view);
-    return { ...one, tabs, active: view };
+    return showing({ ...one, tabs }, view);
   });
   return { ...state, root, closed: state.closed.filter((one) => one.view !== view) };
 }
@@ -156,20 +175,35 @@ export function move(state: Dock, view: string, target: string, zone: Zone, inde
       if (one.id !== target) return left;
       const tabs = [...left.tabs];
       tabs.splice(Math.max(0, Math.min(index ?? tabs.length, tabs.length)), 0, view);
-      return { ...left, tabs, active: view };
+      return showing({ ...left, tabs }, view);
     });
     return { ...state, root: tidy(root) };
   }
   if (from.id === target && from.tabs.length === 1) return state;
-  const fresh = group(`g${state.next}`, [view]);
+  const root = splitAt(eachGroup(state.root, (one) => without(one, view)), target, zone, group(`g${state.next}`, [view]), state.next);
+  return { ...state, root: tidy(root), next: state.next + 1 };
+}
+
+/** The tree with group `target` split on the side `zone`, `fresh` given that side. */
+function splitAt(root: DockNode, target: string, zone: Exclude<Zone, 'center'>, fresh: Group, next: number, sizing: Sizing = { ratio: 0.5 }): DockNode {
   const dir: Dir = zone === 'left' || zone === 'right' ? 'row' : 'column';
   const leads = zone === 'left' || zone === 'top';
-  const root = eachGroup(state.root, (one) => {
-    const left = without(one, view);
-    if (one.id !== target) return left;
-    return split(`s${state.next}`, dir, { ratio: 0.5 }, leads ? fresh : left, leads ? left : fresh);
-  });
-  return { ...state, root: tidy(root), next: state.next + 1 };
+  return eachGroup(root, (one) => (one.id === target ? split(`s${next}`, dir, sizing, leads ? fresh : one, leads ? one : fresh) : one));
+}
+
+/**
+ * Opens a view in a new group split off beside group `beside`, on the side `zone`, and shows it: moved there where it
+ * is open elsewhere, made there where it is closed or new. Where that group is not there, it opens as `open` does.
+ * `sizing` is the new split's (the new group is its second part on the right or below, its first on the left or above).
+ */
+export function openBeside(state: Dock, view: string, beside: string, zone: Exclude<Zone, 'center'>, sizing?: Sizing): Dock {
+  if (!groups(state.root).some((one) => one.id === beside)) return open(state, view);
+  const from = groupOf(state.root, view);
+  if (from && from.id === beside && from.tabs.length === 1) return state;
+  const left = eachGroup(state.root, (one) => without(one, view));
+  if (from && !groups(tidy(left)).some((one) => one.id === beside)) return open(state, view);
+  const root = splitAt(left, beside, zone, group(`g${state.next}`, [view]), state.next, sizing);
+  return { ...state, root: tidy(root), next: state.next + 1, closed: state.closed.filter((one) => one.view !== view) };
 }
 
 /** Gives a split a new sizing. */

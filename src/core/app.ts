@@ -4,9 +4,12 @@ import type { Binding, Command, Context, Keymap } from './commands.ts';
 import { keysKept, resolve } from './commands.ts';
 import type { Dock } from './dock.ts';
 import { groupOf, known, open } from './dock.ts';
+import { FrameScheduler } from './frames.ts';
 import type { ImmediatePanel } from './immediate.ts';
+import type { PropertyGrid } from './props.ts';
 import type { Named } from './registry.ts';
 import { Registry } from './registry.ts';
+import { Selection } from './selection.ts';
 import type { TableSource } from './windowed.ts';
 
 /**
@@ -23,7 +26,18 @@ export interface Surface {
 /** What a view is; a binding has a renderer for each kind. */
 export type ViewBody =
   | { kind: 'immediate'; panel: ImmediatePanel }
-  | { kind: 'table'; source: TableSource }
+  | {
+      kind: 'table';
+      source: TableSource;
+      /** Told the row chosen (a click, the arrow keys). */
+      onChoose?: (index: number) => void;
+      /** The row chosen from outside (a selection made elsewhere), read each time the table is drawn. */
+      chosen?: () => number | null;
+      /** Keeps the newest rows in sight as they come, while the table is scrolled to its end. */
+      follow?: boolean;
+    }
+  /** A property grid bound to a model (`props.ts`). */
+  | { kind: 'props'; grid: PropertyGrid }
   | { kind: 'surface'; mount: (into: HTMLElement) => Surface }
   /** Drawn by the binding's own component, kept as it was given. */
   | { kind: 'custom'; component: unknown };
@@ -63,6 +77,10 @@ export class MoonGlass {
   readonly commands = new Registry<Command>('commands');
   readonly keymaps = new Registry<Keymap>('keymaps');
   readonly contexts = new Registry<Context>('contexts');
+  /** The one selection every view that shows what is chosen follows. */
+  readonly selection = new Selection();
+  /** The one frame loop: surfaces draw in it, and only when something asked. */
+  readonly frames = new FrameScheduler();
   private layout: Dock;
   private heard = new Set<Heard>();
   private chosenTool: string | null = null;

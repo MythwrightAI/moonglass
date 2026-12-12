@@ -1,12 +1,12 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { close, dock, group, groupOf, groups, known, move, open, reopen, resize, sized, split, views } from '../src/core/dock.ts';
+import { activate, close, dock, group, groupOf, groups, known, move, open, openBeside, reopen, resize, sized, split, views } from '../src/core/dock.ts';
 
 const start = () => dock(split('s0', 'row', { firstPx: 240 }, group('side', ['tree']), group('main', ['viewport', 'stations', 'orders'])));
 
 test("a tab dropped among another group's tabs joins that group where it was dropped, and shows", () => {
   const moved = move(start(), 'orders', 'side', 'center', 0);
-  assert.deepEqual(groupOf(moved.root, 'orders'), group('side', ['orders', 'tree'], 'orders'));
+  assert.deepEqual(groupOf(moved.root, 'orders'), { ...group('side', ['orders', 'tree'], 'orders'), shown: ['tree'] });
   assert.deepEqual(groupOf(moved.root, 'viewport')!.tabs, ['viewport', 'stations']);
 });
 
@@ -39,13 +39,39 @@ test('a closed view reopens in the group and at the place it was closed from', (
   assert.deepEqual(groupOf(closed.root, 'viewport')!.tabs, ['viewport', 'orders']);
   assert.equal(groupOf(closed.root, 'viewport')!.active, 'viewport');
   const back = reopen(closed);
-  assert.deepEqual(groupOf(back.root, 'stations'), group('main', ['viewport', 'stations', 'orders'], 'stations'));
+  assert.deepEqual(groupOf(back.root, 'stations'), { ...group('main', ['viewport', 'stations', 'orders'], 'stations'), shown: ['viewport'] });
   assert.deepEqual(back.closed, []);
 });
 
-test('closing the showing tab shows the one that took its place', () => {
-  const state = open(start(), 'stations');
-  assert.equal(groupOf(close(state, 'stations').root, 'orders')!.active, 'orders');
+test('a view leaving its group shows the one shown before it, not the next', () => {
+  const state = activate(open(start(), 'orders'), 'stations');
+  assert.deepEqual(groupOf(state.root, 'stations')!.shown, ['viewport', 'orders']);
+  const closed = close(state, 'stations');
+  assert.equal(groupOf(closed.root, 'orders')!.active, 'orders');
+  const again = close(closed, 'orders');
+  assert.equal(groupOf(again.root, 'viewport')!.active, 'viewport');
+  const moved = move(activate(start(), 'stations'), 'stations', 'side', 'center');
+  assert.equal(groupOf(moved.root, 'viewport')!.active, 'viewport', 'moving it away does the same');
+});
+
+test('with nothing shown before, the view beside the one leaving is shown', () => {
+  const state = start();
+  assert.equal(groupOf(close(state, 'viewport').root, 'stations')!.active, 'stations');
+});
+
+test('a view opens as a split beside a group: moved there, or made there if it was closed', () => {
+  const beside = openBeside(start(), 'orders', 'main', 'right', { secondPx: 300 });
+  const right = beside.root.kind === 'split' ? beside.root.second : beside.root;
+  assert.equal(right.kind, 'split');
+  if (right.kind !== 'split') return;
+  assert.deepEqual([right.dir, right.sizing], ['row', { secondPx: 300 }]);
+  assert.deepEqual(right.second, group('g1', ['orders']));
+  assert.deepEqual(groupOf(beside.root, 'viewport')!.tabs, ['viewport', 'stations']);
+  const closed = openBeside(close(start(), 'tree'), 'tree', 'main', 'top');
+  assert.deepEqual(groupOf(closed.root, 'tree'), group('g1', ['tree']));
+  assert.deepEqual(closed.closed, []);
+  const same = start();
+  assert.equal(openBeside(same, 'tree', 'side', 'left'), same, "a group's only view beside itself stays");
 });
 
 test('a view closed from a group that has gone opens in the first group', () => {
