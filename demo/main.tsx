@@ -14,16 +14,19 @@ import { lazySurface } from '../src/core/surfaces.ts';
 import type { Theme, Tier } from '../src/core/tiers.ts';
 import { applyTheme, applyTier, LEAST_HEADROOM, THEMES, TIERS, tierOf } from '../src/core/tiers.ts';
 import { transportCommands } from '../src/core/transport.ts';
+import { storageStore } from '../src/core/extensions.ts';
+import { googleDrive } from '../src/extensions/google-drive/index.ts';
 import { PATH_NAMES } from '../src/canvas/ladder.ts';
-import { hearKeys, Palette, ShortcutsSheet, useHeard, Workbench } from '../src/preact/index.ts';
+import { ExtensionsView, hearKeys, Palette, ShortcutsSheet, useHeard, Workbench } from '../src/preact/index.ts';
 import { orders, stations as stationRows } from './data.ts';
 import { START, STAGES, STATION_KINDS } from './line/scene.ts';
 import { lineSurface } from './line/surface.ts';
 import { carOf, LineModel, logOf, transportOf } from './model.ts';
+import { DemoFiles, OpenFile } from './files.tsx';
 import { DemoBar, DemoRail, Icon } from './shell.tsx';
 import { FloorPlan, inspectorOf, Notes, Resources, Throughput } from './views.tsx';
 
-const LAYOUT_KEY = 'moonglass-demo-layout-5';
+const LAYOUT_KEY = 'moonglass-demo-layout-6';
 const startLayout = (): Dock =>
   dock(
     split(
@@ -36,7 +39,7 @@ const startLayout = (): Dock =>
         'row',
         { secondPx: 310 },
         split('s-bottom', 'column', { secondPx: 250 }, group('main', ['viewport', 'viewport3d', 'floor', 'orders']), group('bottom', ['stations', 'log', 'throughput'])),
-        split('s-drawer-column', 'column', { ratio: 0.52 }, group('drawer', ['line']), group('drawer-lower', ['inspector', 'notes'])),
+        split('s-drawer-column', 'column', { ratio: 0.52 }, group('drawer', ['line']), group('drawer-lower', ['inspector', 'notes', 'files', 'extensions'])),
       ),
     ),
   );
@@ -172,6 +175,15 @@ app.views.add({ id: 'inspector', title: 'Inspector', glyph: 'inspect', home: 'dr
 app.views.add({ id: 'line', title: 'Line', glyph: 'line', home: 'drawer', body: { kind: 'immediate', panel: linePanel } });
 app.views.add({ id: 'notes', title: 'Notes', glyph: 'note', home: 'drawer-lower', body: { kind: 'custom', component: () => <Notes line={line} /> } });
 
+// Files, from every file source, and the extensions on offer (docs/extensions.md): Google Drive, off until the person
+// turns it on with their own OAuth client id. What they gave is kept in this browser; nothing is sent anywhere until
+// they connect.
+const file = new OpenFile();
+app.views.add({ id: 'files', title: 'Files', glyph: 'folder', home: 'drawer-lower', body: { kind: 'custom', component: () => <DemoFiles app={app} file={file} /> } });
+app.views.add({ id: 'extensions', title: 'Extensions', glyph: 'plug', home: 'drawer-lower', body: { kind: 'custom', component: () => <ExtensionsView app={app} /> } });
+app.extensions.useStore(storageStore(localStorage, 'moonglass-demo-extensions'));
+app.extensions.available.add(googleDrive());
+
 // A pick that names a view (a line of the tree) opens it.
 app.selection.listen((pick) => pick && kindOf(pick) === 'view' && app.run(`view.open.${idOf(pick)}`));
 
@@ -200,6 +212,18 @@ app.commands.add({ id: 'inspector.toggle', name: 'Show or hide the Inspector', r
 transportCommands(app, transport);
 app.commands.add({ id: 'station.add', name: 'Add a station', run: () => linePanel.state.press('Add station') });
 app.commands.add({ id: 'station.remove', name: 'Remove a station', run: () => linePanel.state.press('Remove station') });
+app.commands.add({ id: 'file.save', name: 'Save the open file to where it came from', run: () => file.save(app) });
+app.commands.add({
+  id: 'file.pick',
+  name: 'Open a file from this computer',
+  run: () => {
+    app.openView('files');
+    void app.fileSources
+      .get('local')
+      ?.pick?.(['.txt', '.json', '.md', 'text/plain'])
+      .then((entry) => entry && app.fileSources.get('local')!.open(entry).then((opened) => file.open(opened)));
+  },
+});
 app.commands.add({ id: 'select.none', name: 'Select nothing', run: () => (app.selection.current ? app.selection.select(null) : false) });
 const tierChoices = ['auto', ...TIERS] as const;
 app.commands.add({ id: 'tier.next', name: 'Next tier (auto, full, reduced, flat)', run: () => set('tier', tierChoices[(tierChoices.indexOf(linePanel.state.get('tier', 'auto')) + 1) % tierChoices.length]) });
@@ -246,6 +270,10 @@ app.keymaps.add({
       'alt+0': 'view.open.line',
       'alt+i': 'inspector.toggle',
       'alt+n': 'view.open.notes',
+      'alt+f': 'view.open.files',
+      'alt+x': 'view.open.extensions',
+      'mod+s': 'file.save',
+      'mod+o': 'file.pick',
       p: 'transport.play',
       ']': 'transport.faster',
       '[': 'transport.slower',
@@ -302,4 +330,5 @@ hearKeys(app);
 // For the browser check: it holds every command to having keys (`app.unreachable()`), as an app's own check would.
 (window as unknown as { moonglassDemo: { app: MoonGlass } }).moonglassDemo = { app };
 render(<Shell />, document.getElementById('root')!);
+void app.extensions.restore();
 frames.invalidate();

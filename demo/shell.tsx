@@ -22,6 +22,8 @@ const ICONS: Record<string, string> = {
   chart: 'M4 20V10M10 20V4M16 20v-7M22 20H2',
   floor: 'M3 3h7v7H3zM14 3h7v5h-7zM14 12h7v9h-7zM3 14h7v7H3z',
   note: 'M5 4h14v12l-4 4H5zM15 20v-4h4M8 9h8M8 13h5',
+  folder: 'M3 6h6l2 2h10v11H3zM3 10h18',
+  plug: 'M9 3v5M15 3v5M6 8h12v4a6 6 0 0 1-12 0zM12 18v3',
 };
 
 export function Icon({ name }: { name: string }) {
@@ -42,6 +44,8 @@ const RAIL: RailItem[] = [
   { view: 'throughput', icon: 'chart', name: 'Throughput' },
   { view: 'inspector', icon: 'inspect', name: 'Inspector' },
   { view: 'line', icon: 'line', name: 'Line controls' },
+  { view: 'files', icon: 'folder', name: 'Files' },
+  { view: 'extensions', icon: 'plug', name: 'Extensions' },
 ];
 
 export function DemoRail({ app }: { app: MoonGlass }) {

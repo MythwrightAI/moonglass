@@ -11,6 +11,11 @@ import type { PropertyGrid } from './props.ts';
 import type { Named } from './registry.ts';
 import { Registry } from './registry.ts';
 import { Selection } from './selection.ts';
+import { Extensions } from './extensions.ts';
+import type { FileSource } from './files.ts';
+import { localFiles } from './localfiles.ts';
+import type { Setting } from './settings.ts';
+import { SettingValues } from './settings.ts';
 import type { TableSource } from './windowed.ts';
 
 /**
@@ -86,6 +91,13 @@ export class MoonGlass {
   readonly frames = new FrameScheduler();
   /** The surface the person is navigating (zoom, pan, drag), which the navigation commands act on. */
   readonly navigation = new Navigation();
+  /** What a person may change; the app's own and those of the extensions that are on (decision 0006). */
+  readonly settings = new Registry<Setting>('settings');
+  readonly settingValues = new SettingValues(this.settings);
+  /** Where files are opened from and saved to: `local` (this computer) is built in; extensions add more. */
+  readonly fileSources = new Registry<FileSource>('file sources');
+  /** The extensions offered, and those the person turned on (`docs/extensions.md`). */
+  readonly extensions: Extensions = new Extensions(this);
   private layout: Dock;
   private heard = new Set<Heard>();
   private chosenTool: string | null = null;
@@ -96,6 +108,7 @@ export class MoonGlass {
   constructor(layout: Dock) {
     this.layout = layout;
     this.contexts.add({ id: 'anywhere', name: 'Anywhere', depth: 0, applies: () => true });
+    this.fileSources.add(localFiles());
     for (const kind of ['heading', 'slider', 'toggle', 'button', 'choice', 'readout']) this.widgets.add({ id: kind, name: kind });
     this.tools.listen(() => this.toolsChanged());
     this.views.listen(() => this.viewsChanged());

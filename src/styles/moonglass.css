@@ -10,6 +10,7 @@
 @import './tabs.css';
 @import './parts.css';
 @import './composer.css';
+@import './extensions.css';
 
 :root {
   --mg-bg: #05070e;

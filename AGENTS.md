@@ -23,8 +23,9 @@ Python's standard library, git and node, with TypeScript borrowed as the README 
 - **tests**: `node --test test/*.test.ts`, the core's tests (node strips the types itself).
 
 The browser is checked apart, since it needs one: `./serve`, then `node test/frames.mjs` (frames, tiers, keys,
-navigation, the three.js view at rest) and `node test/shots.mjs` (the tabs in every look and the starter, into
-`docs/shots/`; look at them, and commit them). Both use `src/check/browser.mjs`.
+navigation, the three.js view at rest), `node test/extensions.mjs` (an extension turned on, a file opened and saved
+through it, against a stand-in, with every request off the machine refused) and `node test/shots.mjs` (the tabs in
+every look and the starter, into `docs/shots/`; look at them, and commit them). All three use `src/check/browser.mjs`.
 
 ## The decisions ledger
 
@@ -47,6 +48,9 @@ never a deletion.
 - **Keys for everything** (0005): a new command is bound in a keymap or marked `paletteOnly`; a surface that zooms or
   pans uses `navigate` (or `ZoomArea`, or `threeSurface` with `app`), so it has the keys and gestures every app has.
   The browser checks hold the demo and the starter to `app.unreachable()` being empty.
+- **A service is an extension** (0006): one module under `src/extensions/`, adding only through `on` (the
+  registries), off until the person turns it on, reaching only the origins it declares, tested against a stand-in
+  server. [docs/extensions.md](docs/extensions.md) is the guide, with Google Drive worked through.
 - Tests are the specification; a test's name is a sentence that says what is true.
 - Errors are sentences for the person reading them, and say what to do next.
 

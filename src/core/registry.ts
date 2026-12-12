@@ -30,6 +30,13 @@ export class Registry<T extends Named> {
     };
   }
 
+  /** Takes away the item of that name, whoever added it; whether there was one. */
+  remove(id: string): boolean {
+    if (!this.items.delete(id)) return false;
+    this.tell();
+    return true;
+  }
+
   get(id: string): T | undefined {
     return this.items.get(id);
   }

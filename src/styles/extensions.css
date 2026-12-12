@@ -1,0 +1,157 @@
+/* The extensions panel and the files panel (src/preact/extensions.tsx, files.tsx), on the kit's tokens. */
+
+.mg-extensions,
+.mg-files {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 10px;
+  overflow: auto;
+  height: 100%;
+  box-sizing: border-box;
+}
+
+.mg-ext {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 12px;
+  border: 1px solid var(--mg-line);
+  border-radius: var(--mg-radius-small);
+  background: var(--mg-raised);
+}
+
+.mg-ext-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.mg-ext-head h3 {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.mg-ext-status {
+  font-size: 10.5px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--mg-faint);
+}
+
+.mg-ext-status.mg-ext-status.mg-ext-failed {
+  color: var(--mg-ember);
+}
+
+.mg-ext-summary,
+.mg-ext-needs,
+.mg-files-none,
+.mg-files-first p {
+  margin: 0;
+  color: var(--mg-dim);
+}
+
+.mg-ext-needs {
+  padding-left: 16px;
+  font-size: 11.5px;
+}
+
+.mg-ext-form,
+div.mg-ext-on {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  color: inherit;
+}
+
+.mg-ext-ask {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.mg-ext-ask > span {
+  color: var(--mg-dim);
+}
+
+.mg-ext-ask small {
+  color: var(--mg-faint);
+  line-height: 1.4;
+}
+
+.mg-ext-button {
+  align-self: flex-start;
+  padding: 4px 12px;
+  border-radius: var(--mg-radius-small);
+  border: 1px solid var(--mg-line-strong);
+  background: transparent;
+  color: var(--mg-text);
+  cursor: pointer;
+}
+
+.mg-ext-button:hover {
+  border-color: var(--mg-accent);
+}
+
+.mg-ext-primary {
+  background: rgba(70, 227, 255, 0.12);
+}
+
+.mg-ext-said {
+  margin: 0;
+  color: var(--mg-ember);
+  line-height: 1.4;
+}
+
+.mg-files-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.mg-files-where {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--mg-dim);
+}
+
+.mg-files-first {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.mg-files-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.mg-files-entry {
+  display: flex;
+  justify-content: space-between;
+  width: 100%;
+  padding: 5px 8px;
+  border: 0;
+  border-radius: var(--mg-radius-small);
+  background: none;
+  color: var(--mg-text);
+  text-align: left;
+  cursor: pointer;
+}
+
+.mg-files-entry:hover,
+.mg-files-entry:focus-visible {
+  background: rgba(255, 255, 255, 0.05);
+}
+
+.mg-files-size {
+  color: var(--mg-faint);
+  font-family: var(--mg-mono);
+  font-size: 11px;
+}

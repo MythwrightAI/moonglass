@@ -41,6 +41,12 @@ may use it. See [docs/decisions/](docs/decisions/README.md) for why it is shaped
   - `clock.ts`: `SimClock`, fixed simulation steps from real time and speed, capped a frame, panels told ten times a
     second; `easing.ts`: values easing to a target, frames kept coming until they arrive; `path.ts`: a path of
     straights and arcs with `pointAt(s)`.
+  - `extensions.ts`: extensions (decision 0006), each one module declaring what it reaches and asks for, adding commands,
+    keys, views, settings and file sources through the registries, off until the person turns it on, and taking all
+    of it away when turned off. **[docs/extensions.md](docs/extensions.md) is the guide to adding one**, with Google
+    Drive (`src/extensions/google-drive/`) worked through.
+  - `settings.ts`: settings, registered by name (`app.settings`, `app.settingValues`); `files.ts`: file sources, the
+    places files are opened from and saved to (`app.fileSources`); `localfiles.ts`: the built-in one, this computer.
   - `app.ts`: one editor's registries and dock held together. A tool registered gets a `tool.<id>` command and its
     key; `app.useTool` and `app.tool` choose and read it. `app.enter(context)` and `leave` put the app in a context
     (cropping, inspecting): its keys are heard, and views that name it in `forward` come forward.
@@ -56,6 +62,9 @@ may use it. See [docs/decisions/](docs/decisions/README.md) for why it is shaped
   dropped or pasted show as chips, pictures as thumbnails; the app is handed `{ text, files }` and uploads them), and the tab strip (`TabStrip`: the tab showing
   joins its panel, icons, close on hover, overflow with a list of all tabs, a ghost and a drop line while dragging,
   a compact density) with `Segmented` for views of one thing. Shots of the tabs in each look are in `docs/shots/`.
+- `src/extensions/google-drive/`: the Google Drive extension, a file source over Drive's REST API v3 signed in with
+  Google Identity Services' token flow, using the person's own OAuth client id; the example the guide works through.
+  The binding draws extensions and files with `ExtensionsView` and `FilesView`.
 - `src/nav/`: `navigate(app, element, target)`, the gestures every surface has, and `ZoomArea`, a zoomable DOM area
   (a page, a board) with draggable, nudgeable items.
 - `src/check/browser.mjs`: helpers for an app's browser check (launching Chromium here, counting frames asked,
@@ -91,6 +100,7 @@ directories of shared libraries it needs.
 
 ```sh
 ./serve && node test/frames.mjs
+node test/extensions.mjs   # Google Drive turned on, connected, a file opened and saved, against a stand-in of Drive
 ```
 
 Open <http://127.0.0.1:7791>. From Windows with this checkout in WSL, open the same address in a Windows browser:
@@ -136,6 +146,10 @@ What to try:
     pinch zooms, `Ctrl+=`/`Ctrl+-` too, `0` fits, `F` frames the selection, Space and a drag or a middle drag pans,
     the arrows pan. On the floor plan, drag a station card; Esc while dragging puts it back; select one and the arrows
     nudge it (Shift for ten).
+
+17. **Files and extensions:** *Files* (`Alt+F`) opens a file from this computer (`Ctrl+O`) into a box; `Ctrl+S` saves it
+    back. *Extensions* (`Alt+X`) offers Google Drive: give it your own OAuth client id (see
+    [docs/extensions.md](docs/extensions.md)), turn it on, and Drive appears in *Files*, with Connect.
 
 ## Licence
 

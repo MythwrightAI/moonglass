@@ -341,3 +341,48 @@
   max-height: 90px;
   border-radius: 6px;
 }
+
+/* The files view: the kit's FilesView, and the file opened below it. */
+.demo-files {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  overflow: auto;
+}
+
+.demo-files .mg-files {
+  height: auto;
+  overflow: visible;
+}
+
+.demo-file {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 0 10px 10px;
+}
+
+.demo-file-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: var(--mg-dim);
+}
+
+.demo-file-text {
+  min-height: 120px;
+  resize: vertical;
+  padding: 8px;
+  border-radius: var(--mg-radius-small);
+  border: 1px solid var(--mg-line);
+  background: rgba(0, 0, 0, 0.22);
+  color: var(--mg-text);
+  font-family: var(--mg-mono);
+  font-size: 12px;
+}
+
+.demo-file-said {
+  margin: 0;
+  padding: 0 10px 10px;
+  color: var(--mg-dim);
+}
