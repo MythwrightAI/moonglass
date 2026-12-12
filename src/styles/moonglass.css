@@ -619,3 +619,49 @@ kbd {
     transform: translateY(-10px) scale(0.98);
   }
 }
+
+/* The tool strip. */
+.mg-tools {
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  border-radius: var(--mg-radius);
+  border: 1px solid var(--mg-line);
+  background: var(--mg-panel-solid);
+}
+
+.mg-tools-vertical {
+  flex-direction: column;
+}
+
+.mg-tool {
+  width: 32px;
+  height: 32px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 7px;
+  background: none;
+  color: var(--mg-dim);
+  cursor: pointer;
+  transition:
+    background-color var(--mg-fast) var(--mg-ease),
+    color var(--mg-fast) var(--mg-ease);
+}
+
+.mg-tool:hover {
+  color: var(--mg-text);
+  background: rgba(255, 255, 255, 0.05);
+}
+
+.mg-tool[aria-pressed='true'] {
+  color: var(--mg-accent);
+  background: rgba(70, 227, 255, 0.1);
+  box-shadow: inset 0 0 0 1px rgba(70, 227, 255, 0.35);
+}
+
+.mg-tool-letter {
+  font-family: var(--mg-mono);
+  font-size: 12px;
+  font-weight: 600;
+}

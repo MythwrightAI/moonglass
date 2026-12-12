@@ -26,6 +26,27 @@ export interface Signals {
 /** Below this much of the frame left, full drops to reduced. */
 export const LEAST_HEADROOM = 0.3;
 
+/**
+ * How much detail each tier asks of a canvas, as a share of its full resolution: a photo's preview drawn from a copy
+ * a quarter the size at flat, a viewport's backing store at half at reduced. A canvas reads it; moon glass draws
+ * nothing with it itself.
+ */
+export const DETAIL: Readonly<Record<Tier, number>> = { full: 1, reduced: 0.5, flat: 0.25 };
+
+/** The share of full resolution the tier asks of a canvas. */
+export function detailOf(tier: Tier): number {
+  return DETAIL[tier];
+}
+
+/** The looks: moon glass's own (dark, blue-tinted, glowing at full) and neutral (grey, no glow or backdrop on any tier). */
+export type Theme = 'moon' | 'neutral';
+export const THEMES: readonly Theme[] = ['moon', 'neutral'];
+
+/** Puts a theme on the root, where the stylesheet reads it. */
+export function applyTheme(root: { dataset: Record<string, string | undefined> }, theme: Theme): void {
+  if (root.dataset.theme !== theme) root.dataset.theme = theme;
+}
+
 /** The tier the signals allow. */
 export function chooseTier(signals: Signals): Tier {
   if (signals.path === 'canvas2d' || signals.reducedMotion) return 'flat';
@@ -38,16 +59,24 @@ export function tierOf(chosen: Tier | 'auto', signals: Signals): Tier {
   return chosen === 'auto' ? chooseTier(signals) : chosen;
 }
 
-/** Puts the tier and the motion on the root, where the stylesheet reads them. */
+/** Puts the tier, its detail and the motion on the root, where the stylesheet and a canvas read them. */
 export function applyTier(root: { dataset: Record<string, string | undefined> }, tier: Tier, calm: boolean): void {
   if (root.dataset.tier !== tier) root.dataset.tier = tier;
+  const detail = String(DETAIL[tier]);
+  if (root.dataset.detail !== detail) root.dataset.detail = detail;
   const motion = calm ? 'calm' : 'eased';
   if (root.dataset.motion !== motion) root.dataset.motion = motion;
 }
 
-/** Frame cost kept over the last frames, for the headroom the tier reads. */
+/**
+ * Frame cost kept over the last frames, for the headroom the tier reads: the time a frame's own work took (`add`),
+ * and the gaps between frames drawn one after another (`frame`), which show what the page as a whole costs (glass,
+ * glows, layout) and the work timed does not.
+ */
 export class FrameCost {
   private kept: number[] = [];
+  private gaps: number[] = [];
+  private last: number | null = null;
   private readonly budgetMs: number;
   private readonly over: number;
 
@@ -66,8 +95,38 @@ export class FrameCost {
     return this.kept.length ? this.kept.reduce((a, b) => a + b, 0) / this.kept.length : 0;
   }
 
-  /** How much of the budget is left, from 0 to 1; 1 before anything was measured. */
+  /** A frame was drawn at `now` (a frame's time stamp): the gap since the frame before is kept. */
+  frame(now: number): void {
+    if (this.last !== null) {
+      this.gaps.push(now - this.last);
+      if (this.gaps.length > this.over) this.gaps.shift();
+    }
+    this.last = now;
+  }
+
+  /** The frames stopped on purpose (paused, hidden): the next frame begins afresh and its gap is not counted. */
+  rest(): void {
+    this.last = null;
+  }
+
+  /** How many gaps are kept: few, and the headroom says little yet. */
+  gapsKept(): number {
+    return this.gaps.length;
+  }
+
+  /** The mean gap between frames, in milliseconds; 0 before two frames. */
+  meanGap(): number {
+    return this.gaps.length ? this.gaps.reduce((a, b) => a + b, 0) / this.gaps.length : 0;
+  }
+
+  /**
+   * How much of the budget is left, from 0 to 1; 1 before anything was measured. Of the work timed and the gaps, the
+   * worse: a gap of one budget leaves all of it, of one and a half half of it, of two none.
+   */
   headroom(): number {
-    return Math.max(0, Math.min(1, 1 - this.mean() / this.budgetMs));
+    const worked = Math.max(0, Math.min(1, 1 - this.mean() / this.budgetMs));
+    const gap = this.meanGap();
+    const gapped = gap ? Math.max(0, Math.min(1, 2 - gap / this.budgetMs)) : 1;
+    return Math.min(worked, gapped);
   }
 }

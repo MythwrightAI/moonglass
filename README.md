@@ -17,15 +17,28 @@ may use it. See [docs/decisions/](docs/decisions/README.md) for why it is shaped
   - `registry.ts`: registries by name. An editor's views, widgets, tools, commands, keymaps and contexts are
     registered, never written into its frame.
   - `dock.ts`: the dock, a split tree with tab groups, as plain data and pure functions.
-  - `commands.ts`: commands and a layered keymap (built-in, then a package's, then the person's own).
-  - `tiers.ts`: the tier chosen from the canvas's signals, and frame headroom.
+  - `commands.ts`: commands and a layered keymap (built-in, then a package's, then the person's own), presses with
+    Shift kept beside Ctrl, Alt or Command (`mod+shift+z`), and held keys (a binding's `up` runs as it is let go,
+    or as the window loses the keyboard).
+  - `tiers.ts`: the tier chosen from the canvas's signals; the share of full resolution each tier asks of a canvas
+    (`detailOf`: 1, 0.5, 0.25, also on the root as `data-detail`); the theme (`moon` or `neutral`); frame headroom
+    from a frame's own work and from the gaps between frames (`FrameCost.frame`, `rest`).
   - `held.ts`: an edge held and dragged, written once a frame and told on release.
   - `windowed.ts`: a table's data through an interface, read a window at a time.
   - `immediate.ts`: panels written the way Dear ImGui's are, `panel("Line", ui => { ui.slider("speed", 0, 10) })`.
-  - `app.ts`: one editor's registries and dock held together.
+    A slider rounds to its step, resets on a double click (to `reset`, else `init`), and says when it is let go
+    (`ui.released("speed")`, or a `released` callback), where an editor makes its undo step.
+  - `app.ts`: one editor's registries and dock held together. A tool registered gets a `tool.<id>` command and its
+    key; `app.useTool` and `app.tool` choose and read it. `app.enter(context)` and `leave` put the app in a context
+    (cropping, inspecting): its keys are heard, and views that name it in `forward` come forward.
+- `src/canvas/ladder.ts`: the graphics ladder as a part of the kit: `climb(make, { webgpu, webgl2, canvas2d },
+  asked)` takes the first of the app's renderers that opens and says why each rung above was passed; `askedPath`
+  reads `?path=`; `openGpu` opens WebGPU on a canvas; `checked` builds what WebGPU may refuse in an error scope, so
+  a refused shader goes on down the ladder instead of leaving a black canvas.
 - `src/preact/`: the first binding: the dock in HTML, tab drag, held edges, the command palette, immediate panels,
-  the windowed table, keys.
-- `src/styles/`: the tokens, the components' styles, and a rule per tier.
+  the windowed table, keys (held keys too), and `ToolStrip`, drawn from the tool registry.
+- `src/styles/`: the tokens, the components' styles, a rule per tier (`tiers.css`), and the neutral theme
+  (`neutral.css`, on `data-theme="neutral"`: grey surfaces, no glow or backdrop on any tier).
 - `demo/`: a vehicle factory, laid out as Mythwright is, with an assembly line in the viewport.
 - `test/`: the core's tests, run by node's own test runner.
 
@@ -70,7 +83,11 @@ What to try:
 6. **The tables.** *Stations* holds 10,000 rows, *Orders* 2,400; scroll, or click in one and use the arrow keys,
    Page Up and Down, Home and End.
 7. **Keys:** `Alt+1`…`Alt+5` open the views, `[` and `]` change the speed, `=` and `-` add and remove a station, `T`
-   cycles the tier.
+   cycles the tier. Hold `.` for slow motion; let go and it runs at speed again.
+8. **Tools:** the strip in the top bar, or `V` (select), `H` (pan), `I` (inspect parts). Inspecting brings the
+   Stations table forward, opening it if it was closed.
+9. **The theme:** *theme* in the Line panel switches to neutral grey, with no glow anywhere, the viewport too.
+10. **The slider:** drag *speed* and let go (*speed set* counts each time it is let go); double-click it to reset.
 
 ## Licence
 

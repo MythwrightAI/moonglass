@@ -13,8 +13,22 @@ export interface Control {
 }
 
 export interface SliderOptions {
+  /** Values are rounded to it, and to as many decimals as it has. A hundredth of the range where none is given. */
   step?: number;
   init?: number;
+  /** What a double click puts it back to: `init` where none is given, else `min`. */
+  reset?: number;
+  /** Told the value once a drag (or a key, or a double click) is done: where an editor makes its undo step. */
+  released?: (value: number) => void;
+}
+
+/** `value` held to `min` and `max` and rounded to `step`, with no more decimals than the step has. */
+export function rounded(value: number, min: number, max: number, step: number): number {
+  const within = Math.max(min, Math.min(max, value));
+  if (!(step > 0)) return within;
+  const decimals = Math.min(10, (String(step).split('.')[1] ?? '').length);
+  const stepped = Math.round((within - min) / step) * step + min;
+  return Number(Math.max(min, Math.min(max, stepped)).toFixed(decimals));
 }
 
 export interface UI {
@@ -23,6 +37,8 @@ export interface UI {
   toggle(label: string, init?: boolean): boolean;
   /** True in the run just after it was pressed. */
   button(label: string): boolean;
+  /** True in the run just after the slider (or other control) of that label was let go. */
+  released(label: string): boolean;
   choice<T extends string>(label: string, options: readonly T[], init?: T): T;
   readout(label: string, value: string | number): void;
 }
@@ -33,6 +49,7 @@ type Heard = () => void;
 export class PanelState {
   private values = new Map<string, unknown>();
   private pressed = new Set<string>();
+  private lettings = new Set<string>();
   private heard = new Set<Heard>();
 
   get<T>(label: string, otherwise: T): T {
@@ -57,6 +74,17 @@ export class PanelState {
   press(label: string): void {
     this.pressed.add(label);
     this.tell();
+  }
+
+  /** A control was let go: a drag ended, a key moved it, a double click reset it. */
+  release(label: string): void {
+    this.lettings.add(label);
+    this.tell();
+  }
+
+  /** Whether `label` was let go since it was last asked; asking forgets it. */
+  takeRelease(label: string): boolean {
+    return this.lettings.delete(label);
   }
 
   /** Whether `label` was pressed since it was last asked; asking forgets it. */
@@ -106,9 +134,14 @@ export function describe(built: ImmediatePanel): Control[] {
       controls.push({ kind: 'heading', label: text, value: null, options: {} });
     },
     slider(label, min, max, options = {}) {
-      const value = Math.max(min, Math.min(max, kept(label, options.init ?? min)));
-      controls.push({ kind: 'slider', label, value, options: { min, max, step: options.step ?? (max - min) / 100 } });
+      const step = options.step ?? (max - min) / 100;
+      const value = rounded(kept(label, options.init ?? min), min, max, step);
+      const reset = rounded(options.reset ?? options.init ?? min, min, max, step);
+      controls.push({ kind: 'slider', label, value, options: { min, max, step, reset, released: options.released } });
       return value;
+    },
+    released(label) {
+      return state.takeRelease(label);
     },
     toggle(label, init = false) {
       const value = kept(label, init);

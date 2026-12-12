@@ -7,11 +7,11 @@ import type { Binding } from '../src/core/commands.ts';
 import type { Dock } from '../src/core/dock.ts';
 import { close, dock, group, groups, open, reopen, split } from '../src/core/dock.ts';
 import { panel } from '../src/core/immediate.ts';
-import type { Path, Tier } from '../src/core/tiers.ts';
-import { applyTier, LEAST_HEADROOM, TIERS, tierOf } from '../src/core/tiers.ts';
+import type { Path, Theme, Tier } from '../src/core/tiers.ts';
+import { applyTheme, applyTier, LEAST_HEADROOM, THEMES, TIERS, tierOf } from '../src/core/tiers.ts';
 import { hearKeys, Palette, useHeard, Workbench } from '../src/preact/index.ts';
 import { orders, stations as stationRows } from './data.ts';
-import { STATION_KINDS } from './line/scene.ts';
+import { STAGES, STATION_KINDS } from './line/scene.ts';
 import type { StationKind } from './line/scene.ts';
 import { lineSurface } from './line/surface.ts';
 import { Rail, Resources, TopBar } from './shell.tsx';
@@ -45,12 +45,18 @@ const calmQuery = matchMedia('(prefers-reduced-motion: reduce)');
 const stats = { path: 'opening' as Path | 'opening', detail: '', frameMs: 0, headroom: 1, built: 0 };
 let tier: Tier = 'full';
 
+/** Times the speed was set and let go: what an editor would make an undo step of. */
+let speedSettings = 0;
+let slowHeld = false;
+
 const line = panel('Line', (ui) => {
   ui.heading('Run');
   ui.toggle('paused', false);
   ui.slider('speed', 0, 10, { step: 0.1, init: 3 });
+  if (ui.released('speed')) speedSettings += 1;
   ui.heading('Look');
   ui.choice('tier', ['auto', ...TIERS], 'auto');
+  ui.choice('theme', THEMES, 'moon');
   ui.heading(`Stations · ${kinds.length}`);
   if (ui.button('Add station') && kinds.length < STATION_KINDS.length) kinds = STATION_KINDS.slice(0, kinds.length + 1);
   if (ui.button('Remove station') && kinds.length > 1) kinds = kinds.slice(0, -1);
@@ -58,6 +64,7 @@ const line = panel('Line', (ui) => {
   ui.readout('graphics', stats.path === 'opening' ? 'opening…' : { webgpu: 'WebGPU', webgl2: 'WebGL2', canvas2d: 'Canvas 2D' }[stats.path]);
   ui.readout('tier drawn', short && line.state.get('tier', 'auto') === 'auto' ? `${tier} (frames ran short)` : tier);
   ui.readout('cars built', stats.built);
+  ui.readout('speed set', `${speedSettings} ${speedSettings === 1 ? 'time' : 'times'}${slowHeld ? ' · slow (held)' : ''}`);
   ui.readout('frame cost (CPU)', `${stats.frameMs.toFixed(2)} ms`);
 });
 
@@ -70,6 +77,7 @@ const retier = () => {
   if (chosen === 'auto' && tier === 'full' && stats.headroom < LEAST_HEADROOM) short = true;
   tier = tierOf(chosen, { path, reducedMotion: calmQuery.matches, headroom: short ? 0 : 1 });
   applyTier(document.documentElement, tier, calmQuery.matches);
+  applyTheme(document.documentElement, line.state.get<Theme>('theme', 'moon'));
   const moving = String(!line.state.get('paused', false) && line.state.get('speed', 3) > 0);
   if (document.documentElement.dataset.moving !== moving) document.documentElement.dataset.moving = moving;
 };
@@ -85,9 +93,10 @@ const surface = lineSurface({
   time: () => lineTime,
   advance: (by) => (lineTime += by),
   paused: () => line.state.get('paused', false),
-  speed: () => line.state.get('speed', 3),
+  speed: () => line.state.get('speed', 3) * (slowHeld ? 0.2 : 1),
   stations: () => kinds,
   tier: () => tier,
+  stage: () => STAGES[line.state.get<Theme>('theme', 'moon')],
   listen: (heard) => line.state.listen(heard),
   report(path, detail, frameMs, headroom, built) {
     const changed = path !== stats.path || built !== stats.built || Math.abs(frameMs - stats.frameMs) > 0.05;
@@ -104,7 +113,7 @@ const shellHeard = new Set<() => void>();
 // The views, by name.
 app.views.add({ id: 'resources', title: 'Resources', glyph: 'tree', body: { kind: 'custom', component: () => <Resources app={app} /> } });
 app.views.add({ id: 'viewport', title: 'Body line', glyph: 'viewport', body: { kind: 'surface', mount: surface } });
-app.views.add({ id: 'stations', title: 'Stations', glyph: 'stations', body: { kind: 'table', source: stationRows } });
+app.views.add({ id: 'stations', title: 'Stations', glyph: 'stations', body: { kind: 'table', source: stationRows }, forward: ['inspect'] });
 app.views.add({ id: 'orders', title: 'Orders', glyph: 'orders', body: { kind: 'table', source: orders } });
 app.views.add({ id: 'line', title: 'Line', glyph: 'line', body: { kind: 'immediate', panel: line } });
 
@@ -147,6 +156,26 @@ app.commands.add({
 });
 for (const one of tierChoices) app.commands.add({ id: `tier.${one}`, name: `Tier: ${one}`, run: () => set('tier', one) });
 
+// The tools: each is given its `tool.<id>` command and key by the registry. Inspecting is a context the app enters,
+// which brings the Stations table forward (its view names it).
+app.tools.add({ id: 'select', name: 'Select', key: 'v', glyph: 'select' });
+app.tools.add({ id: 'pan', name: 'Pan', key: 'h', glyph: 'pan' });
+app.tools.add({ id: 'inspect', name: 'Inspect parts', key: 'i', glyph: 'inspect' });
+app.useTool('select');
+app.listen(() => {
+  if (app.tool === 'inspect') app.enter('inspect');
+  else app.leave('inspect');
+  document.documentElement.dataset.tool = app.tool ?? '';
+});
+
+// A held key: the line runs at a fifth of its speed while `.` is held.
+const slow = (on: boolean) => () => {
+  slowHeld = on;
+  line.state.refresh();
+};
+app.commands.add({ id: 'line.slow', name: 'Slow motion while held', run: slow(true) });
+app.commands.add({ id: 'line.slow.end', name: 'End slow motion', run: slow(false), shown: () => false });
+
 // The keymaps, in their layers: moon glass's own, then this package's. A person's own would come last and win.
 const bind = (layer: Binding['layer'], context: string, pairs: Record<string, string | null>): Binding[] => Object.entries(pairs).map(([keys, command]) => ({ keys, command, context, layer }));
 app.keymaps.add({ id: 'moonglass', bindings: bind('builtin', 'anywhere', { 'mod+k': 'palette.open', 'mod+shift+p': 'palette.open', 'alt+w': 'view.close', 'alt+shift+t': 'view.reopen' }) });
@@ -167,6 +196,7 @@ app.keymaps.add({
       '-': 'station.remove',
     }),
     ...bind('package', 'viewport', { space: 'line.pause' }),
+    { keys: '.', command: 'line.slow', up: 'line.slow.end', context: 'anywhere', layer: 'package' },
   ],
 });
 

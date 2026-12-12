@@ -37,6 +37,11 @@ export interface Binding {
   command: string | null;
   context: string;
   layer: Layer;
+  /**
+   * A key that is held: `command` runs as it is pressed, this one as it is let go (or as the window loses the
+   * keyboard, which tells no key let go), and the key repeating while held runs nothing more.
+   */
+  up?: string;
 }
 
 /** A keymap is a named set of bindings: the built-in one, a package's, the person's own. */
@@ -73,12 +78,50 @@ export interface Pressed {
   shiftKey: boolean;
 }
 
-/** A press as kept, or `null` for a modifier pressed alone. */
+/**
+ * A press as kept, or `null` for a modifier pressed alone. Shift is kept with a named key (`shift+down`) and with any
+ * key held with Ctrl, Alt or Command (`ctrl+shift+z`); with a letter or sign alone it is the character typed (`K` is
+ * `k`, and `?` is `?`), so `shift+k` is never a press.
+ */
 export function pressOf(event: Pressed): string | null {
   const key = event.key.toLowerCase();
   if (['control', 'meta', 'alt', 'shift', 'os'].includes(key)) return null;
-  const held = [event.ctrlKey && 'ctrl', event.altKey && 'alt', event.shiftKey && key.length > 1 && 'shift', event.metaKey && 'meta'];
+  const chorded = event.ctrlKey || event.altKey || event.metaKey;
+  const held = [event.ctrlKey && 'ctrl', event.altKey && 'alt', event.shiftKey && (key.length > 1 || chorded) && 'shift', event.metaKey && 'meta'];
   return [...held.filter(Boolean), NAMED[key] ?? key].join('+');
+}
+
+/**
+ * Keys being held: what each runs when it is let go. A key is known by where it is on the keyboard (`code`), so Shift
+ * pressed or let go while it is held does not lose it.
+ */
+export class Holds {
+  private held = new Map<string, string>();
+
+  /** A held binding's key went down; whether it was down already (a repeat, which runs nothing). */
+  down(code: string, up: string): boolean {
+    const already = this.held.has(code);
+    this.held.set(code, up);
+    return already;
+  }
+
+  isHeld(code: string): boolean {
+    return this.held.has(code);
+  }
+
+  /** The key went up: the command it runs then, if it was held. */
+  up(code: string): string | null {
+    const up = this.held.get(code) ?? null;
+    this.held.delete(code);
+    return up;
+  }
+
+  /** Everything held is let go (the window lost the keyboard): the commands to run, in the order they were pressed. */
+  leave(): string[] {
+    const all = [...this.held.values()];
+    this.held.clear();
+    return all;
+  }
 }
 
 /** The bindings in force: each keys-and-context pair taken by the latest layer that binds it. */

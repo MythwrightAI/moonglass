@@ -3,6 +3,7 @@
 // draws the same draw list (`scene.ts`): rounded rectangles laid over, glows and streaks added. This stands in for a
 // carmack-canvas surface until that has a browser build to host; moon glass never talks to these APIs itself.
 
+import { checked, climb, openGpu } from '../../src/canvas/ladder.ts';
 import type { Path } from '../../src/core/tiers.ts';
 import type { DrawList, Rgb } from './scene.ts';
 import { STRIDE } from './scene.ts';
@@ -87,61 +88,48 @@ void main() {
   outColour = vec4(vColour.rgb * a, a);
 }`;
 
-// The WebGPU names are not in TypeScript's own DOM types, and nothing may be installed to add them.
 type Loose = any;
 const BUFFER_VERTEX = 0x20;
 const BUFFER_UNIFORM = 0x40;
 const BUFFER_COPY_DST = 0x08;
 
 async function webgpu(canvas: HTMLCanvasElement): Promise<Painter | null> {
-  const gpu: Loose = (navigator as Loose).gpu;
-  if (!gpu) return null;
-  const adapter = await gpu.requestAdapter({ powerPreference: 'high-performance' }).catch(() => null);
-  if (!adapter) return null;
-  const device = await adapter.requestDevice().catch(() => null);
-  if (!device) return null;
-  const context: Loose = canvas.getContext('webgpu');
-  if (!context) return null;
-  const format = gpu.getPreferredCanvasFormat();
-  context.configure({ device, format, alphaMode: 'opaque' });
-  // A shader or pipeline WebGPU will not take is told later, not thrown: it is caught here, and the ladder goes on
-  // down rather than leaving a black canvas.
-  device.pushErrorScope('validation');
-  const module = device.createShaderModule({ code: WGSL });
-  const blend = { srcFactor: 'one', dstFactor: 'one-minus-src-alpha', operation: 'add' };
-  const pipeline = device.createRenderPipeline({
-    layout: 'auto',
-    vertex: {
-      module,
-      entryPoint: 'vs',
-      buffers: [
-        {
-          arrayStride: STRIDE * 4,
-          stepMode: 'instance',
-          attributes: [
-            { shaderLocation: 0, offset: 0, format: 'float32x4' },
-            { shaderLocation: 1, offset: 16, format: 'float32x4' },
-            { shaderLocation: 2, offset: 32, format: 'float32x2' },
-          ],
-        },
-      ],
-    },
-    fragment: { module, entryPoint: 'fs', targets: [{ format, blend: { color: blend, alpha: blend } }] },
-    primitive: { topology: 'triangle-list' },
+  const opened = await openGpu(canvas);
+  if (!opened) return null;
+  const { device, context, format } = opened;
+  const built = await checked(device, () => {
+    const module = device.createShaderModule({ code: WGSL });
+    const blend = { srcFactor: 'one', dstFactor: 'one-minus-src-alpha', operation: 'add' };
+    const pipeline = device.createRenderPipeline({
+      layout: 'auto',
+      vertex: {
+        module,
+        entryPoint: 'vs',
+        buffers: [
+          {
+            arrayStride: STRIDE * 4,
+            stepMode: 'instance',
+            attributes: [
+              { shaderLocation: 0, offset: 0, format: 'float32x4' },
+              { shaderLocation: 1, offset: 16, format: 'float32x4' },
+              { shaderLocation: 2, offset: 32, format: 'float32x2' },
+            ],
+          },
+        ],
+      },
+      fragment: { module, entryPoint: 'fs', targets: [{ format, blend: { color: blend, alpha: blend } }] },
+      primitive: { topology: 'triangle-list' },
+    });
+    const uniform = device.createBuffer({ size: 16, usage: BUFFER_UNIFORM | BUFFER_COPY_DST });
+    const group = device.createBindGroup({ layout: pipeline.getBindGroupLayout(0), entries: [{ binding: 0, resource: { buffer: uniform } }] });
+    return { pipeline, uniform, group };
   });
-  const uniform = device.createBuffer({ size: 16, usage: BUFFER_UNIFORM | BUFFER_COPY_DST });
-  const group = device.createBindGroup({ layout: pipeline.getBindGroupLayout(0), entries: [{ binding: 0, resource: { buffer: uniform } }] });
-  const refused = await device.popErrorScope();
-  if (refused) {
-    device.destroy();
-    throw new Error(refused.message);
-  }
+  const { pipeline, uniform, group } = built;
   let instances: Loose = null;
   let room = 0;
-  const info = adapter.info ?? {};
   return {
     path: 'webgpu',
-    detail: [info.vendor, info.architecture].filter(Boolean).join(' · ') || 'an adapter',
+    detail: opened.detail,
     draw(list, width, height, background) {
       const bytes = list.count * STRIDE * 4;
       if (bytes > room) {
@@ -278,22 +266,8 @@ function canvas2d(canvas: HTMLCanvasElement): Painter {
   };
 }
 
-const RUNGS: Path[] = ['webgpu', 'webgl2', 'canvas2d'];
-
-/** Climbs the ladder from the rung asked for (the top where none is) and hands back the first painter that opens. */
+/** Climbs the kit's ladder from the rung asked for and hands back the first painter that opens. */
 export async function openPainter(make: () => HTMLCanvasElement, asked: Path | null): Promise<{ painter: Painter; canvas: HTMLCanvasElement; missed: string[] }> {
-  const missed: string[] = [];
-  for (const rung of RUNGS.slice(Math.max(0, RUNGS.indexOf(asked ?? 'webgpu')))) {
-    const canvas = make();
-    try {
-      const painter = rung === 'webgpu' ? await webgpu(canvas) : rung === 'webgl2' ? webgl2(canvas) : canvas2d(canvas);
-      if (painter) return { painter, canvas, missed };
-      missed.push(`${rung}: not offered`);
-    } catch (error) {
-      missed.push(`${rung}: ${(error as Error).message}`);
-    }
-    canvas.remove();
-  }
-  const canvas = make();
-  return { painter: canvas2d(canvas), canvas, missed };
+  const climbed = await climb(make, { webgpu, webgl2, canvas2d }, asked);
+  return { painter: climbed.opened, canvas: climbed.canvas, missed: climbed.missed };
 }

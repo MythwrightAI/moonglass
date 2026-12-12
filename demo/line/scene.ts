@@ -39,15 +39,24 @@ export class DrawList {
 export type Rgb = readonly [number, number, number];
 const rgb = (hex: number): Rgb => [((hex >> 16) & 255) / 255, ((hex >> 8) & 255) / 255, (hex & 255) / 255];
 
-export const BACKGROUND = rgb(0x070a14);
-const FLOOR_LINE = rgb(0x18203a);
-const BELT = rgb(0x111829);
-const TREAD = rgb(0x26314f);
+/** The colours of the floor around the cars, for each theme; the neutral one is grey and lights nothing. */
+export interface Stage {
+  background: Rgb;
+  floor: Rgb;
+  belt: Rgb;
+  tread: Rgb;
+  light: Rgb;
+  glows: boolean;
+}
+export const STAGES: Readonly<Record<'moon' | 'neutral', Stage>> = {
+  moon: { background: rgb(0x070a14), floor: rgb(0x18203a), belt: rgb(0x111829), tread: rgb(0x26314f), light: rgb(0x46e3ff), glows: true },
+  neutral: { background: rgb(0x1c1c1c), floor: rgb(0x2a2a2a), belt: rgb(0x262626), tread: rgb(0x3a3a3a), light: rgb(0x9fb4cc), glows: false },
+};
+export const BACKGROUND = STAGES.moon.background;
 const STEEL = rgb(0x7d8aa8);
 const PRIMER = rgb(0x8d95a8);
 const TYRE = rgb(0x0b0d12);
 const HUB = rgb(0xb8c2d6);
-const ION = rgb(0x46e3ff);
 const EMBER = rgb(0xff8a3d);
 const GO = rgb(0x5dffa8);
 const WHITE = rgb(0xffffff);
@@ -111,8 +120,10 @@ export function built(t: number): number {
 /** The line starts this many steps in, so it is full from the first frame. */
 export const START = 24;
 
-export function drawLine(list: DrawList, t: number, at: Layout, kinds: readonly StationKind[], tier: Tier): void {
-  const glow = tier === 'full' ? 1 : tier === 'reduced' ? 0.4 : 0;
+export function drawLine(list: DrawList, t: number, at: Layout, kinds: readonly StationKind[], tier: Tier, stage: Stage = STAGES.moon): void {
+  const glow = !stage.glows ? 0 : tier === 'full' ? 1 : tier === 'reduced' ? 0.4 : 0;
+  const lavish = tier === 'full' && stage.glows;
+  const { floor: FLOOR_LINE, belt: BELT, tread: TREAD, light: ION, background: BACKGROUND } = stage;
   const { left, slot, belt, beltHeight, width } = at;
   const time = t + START;
   const p = stepped(time);
@@ -171,7 +182,7 @@ export function drawLine(list: DrawList, t: number, at: Layout, kinds: readonly 
     const y = belt - beltHeight * 0.5 - carHeight;
 
     // A streak behind a car that moves, at full only.
-    if (tier === 'full' && !dwelling && u > 0) {
+    if (lavish && !dwelling && u > 0) {
       const behind = left + (stepped(time - 0.12) - k + 0.5) * slot;
       const length = x - behind;
       if (length > 2) list.quad(behind - carLength * 0.5, y + carHeight * 0.2, length, carHeight * 0.6, ION, 0.28 * shown, STREAK);
@@ -214,7 +225,7 @@ export function drawLine(list: DrawList, t: number, at: Layout, kinds: readonly 
     }
 
     // Sparks where a station is working on this car, at full only.
-    if (tier === 'full' && dwelling) {
+    if (lavish && dwelling) {
       const j = amounts.findIndex((a) => a > 0 && a < 1);
       if (j >= 0) {
         const colour = kinds[j] === 'paint' ? paint : kinds[j] === 'drivetrain' ? EMBER : ION;

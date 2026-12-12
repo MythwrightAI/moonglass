@@ -2,10 +2,10 @@
 // Each is reachable by keyboard and named for a screen reader. The panel is described again whenever a value changes.
 
 import type { Control, ImmediatePanel } from '../core/immediate.ts';
-import { describe } from '../core/immediate.ts';
+import { describe, rounded } from '../core/immediate.ts';
 import { useHeard } from './workbench.tsx';
 
-const shown = (value: number, step: number) => (step >= 1 ? String(Math.round(value)) : value.toFixed(step >= 0.1 ? 1 : 2));
+const shown = (value: number, step: number) => value.toFixed(Math.min(4, (String(step).split('.')[1] ?? '').length));
 
 export function ImmediateView({ panel }: { panel: ImmediatePanel }) {
   useHeard((heard) => panel.state.listen(heard));
@@ -30,11 +30,29 @@ function ControlView({ panel, control }: { panel: ImmediatePanel; control: Contr
       const max = options.max as number;
       const step = options.step as number;
       const fill = ((value as number) - min) / (max - min || 1);
+      const released = options.released as ((value: number) => void) | undefined;
+      const letGo = (now: number) => {
+        state.release(label);
+        released?.(now);
+      };
       return (
-        <label class="mg-control mg-slider" style={{ '--fill': fill }}>
+        <label class="mg-control mg-slider" style={{ '--fill': fill }} title="Double-click to reset">
           <span class="mg-label">{label}</span>
           <output class="mg-value">{shown(value as number, step)}</output>
-          <input type="range" min={min} max={max} step={step} value={value as number} onInput={(event) => state.set(label, Number(event.currentTarget.value))} />
+          <input
+            type="range"
+            min={min}
+            max={max}
+            step={step}
+            value={value as number}
+            onInput={(event) => state.set(label, rounded(Number(event.currentTarget.value), min, max, step))}
+            onChange={(event) => letGo(rounded(Number(event.currentTarget.value), min, max, step))}
+            onDblClick={() => {
+              const reset = options.reset as number;
+              state.set(label, reset);
+              letGo(reset);
+            }}
+          />
         </label>
       );
     }

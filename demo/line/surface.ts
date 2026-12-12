@@ -3,12 +3,13 @@
 // paused, hidden or at speed 0 it asks for no frame at all, and draws once when something it shows changes.
 
 import type { Surface } from '../../src/core/app.ts';
-import { FrameCost } from '../../src/core/tiers.ts';
+import { detailOf, FrameCost } from '../../src/core/tiers.ts';
 import type { Path, Tier } from '../../src/core/tiers.ts';
 import type { Painter } from './paths.ts';
 import { openPainter } from './paths.ts';
-import { BACKGROUND, built, DrawList, drawLine, layoutOf, STATION_NAMES } from './scene.ts';
-import type { StationKind } from './scene.ts';
+import { askedPath, PATH_NAMES } from '../../src/canvas/ladder.ts';
+import { built, DrawList, drawLine, layoutOf, STATION_NAMES } from './scene.ts';
+import type { Stage, StationKind } from './scene.ts';
 
 /** What the line is told, and what it tells back. */
 export interface LineModel {
@@ -19,6 +20,8 @@ export interface LineModel {
   speed(): number;
   stations(): readonly StationKind[];
   tier(): Tier;
+  /** The floor's colours: moon glass's own, or neutral grey. */
+  stage(): Stage;
   /** Hears anything above change. */
   listen(heard: () => void): () => void;
   /** The path the canvas got, the cost of a frame in milliseconds and how many cars were built. */
@@ -44,10 +47,9 @@ export function lineSurface(model: LineModel): (into: HTMLElement) => Surface {
     into.append(stage, labels, hud, badge);
 
     const list = new DrawList();
+    // The line's own time a frame, and the gaps between frames drawn one after another, which show what the page as
+    // a whole costs (glass and glows included).
     const cost = new FrameCost();
-    // The gaps between frames drawn one after another: what the page as a whole costs, glass and glows included,
-    // which the line's own time does not show.
-    const gaps = new FrameCost();
     let painter: Painter | null = null;
     let canvas: HTMLCanvasElement | null = null;
     let size = { width: 0, height: 0, ratio: 1 };
@@ -58,7 +60,7 @@ export function lineSurface(model: LineModel): (into: HTMLElement) => Surface {
     let gone = false;
     let laidFor = '';
 
-    const asked = new URLSearchParams(location.search).get('path') as Path | null;
+    const asked = askedPath(location.search);
     void openPainter(() => {
       const made = document.createElement('canvas');
       made.className = 'line-canvas';
@@ -75,10 +77,12 @@ export function lineSurface(model: LineModel): (into: HTMLElement) => Surface {
 
     const running = () => shown && !model.paused() && model.speed() > 0 && painter !== null;
 
+    /** Device pixels per CSS pixel the canvas is drawn at: the screen's, times the detail the tier asks (at least half). */
+    const scale = () => size.ratio * Math.max(0.5, detailOf(model.tier()));
     const fit = () => {
       if (!canvas) return;
-      const w = Math.max(1, Math.round(size.width * size.ratio));
-      const h = Math.max(1, Math.round(size.height * size.ratio));
+      const w = Math.max(1, Math.round(size.width * scale()));
+      const h = Math.max(1, Math.round(size.height * scale()));
       if (canvas.width !== w || canvas.height !== h) {
         canvas.width = w;
         canvas.height = h;
@@ -108,32 +112,37 @@ export function lineSurface(model: LineModel): (into: HTMLElement) => Surface {
       const began = performance.now();
       const kinds = model.stations();
       const tier = model.tier();
-      list.clear(size.ratio);
-      drawLine(list, model.time(), layoutOf(size.width, size.height, kinds.length), kinds, tier);
-      painter.draw(list, canvas.width, canvas.height, BACKGROUND);
+      fit();
+      list.clear(canvas.width / size.width);
+      const stage = model.stage();
+      drawLine(list, model.time(), layoutOf(size.width, size.height, kinds.length), kinds, tier, stage);
+      painter.draw(list, canvas.width, canvas.height, stage.background);
       cost.add(performance.now() - began);
       placeLabels();
       if (now - told > 250) {
         told = now;
-        badge.textContent = `${{ webgpu: 'WebGPU', webgl2: 'WebGL2', canvas2d: 'Canvas 2D' }[painter.path]} · ${tier}`;
+        badge.textContent = `${PATH_NAMES[painter.path]} · ${tier} · ${Math.round((canvas.width / Math.max(1, size.width * size.ratio)) * 100)}%`;
         badge.title = painter.detail;
         const cars = built(model.time());
         if (count.textContent !== String(cars)) count.textContent = String(cars);
-        const missed = gaps.mean() ? Math.max(0, Math.min(1, 2 - gaps.mean() / (1000 / 60))) : 1;
-        model.report(painter.path, painter.detail, cost.mean(), Math.min(cost.headroom(), missed), cars);
+        // The first frames, drawn while the page is still being laid out, say nothing of what it costs at rest.
+        model.report(painter.path, painter.detail, cost.mean(), cost.gapsKept() >= 30 ? cost.headroom() : 1, cars);
       }
     };
 
     const tick = (now: number) => {
       frame = null;
-      if (last) gaps.add(now - last);
+      cost.frame(now);
       const dt = last ? Math.min(0.1, (now - last) / 1000) : 0;
       last = now;
       model.advance(dt * model.speed() * RATE);
       draw(now);
       // A change heard while drawing may have asked for a frame already.
       if (running() && frame === null) frame = requestAnimationFrame(tick);
-      else last = 0;
+      else {
+        last = 0;
+        cost.rest();
+      }
     };
 
     /** Asks for a frame: the next of a running line, or one to show a change on a still one. */

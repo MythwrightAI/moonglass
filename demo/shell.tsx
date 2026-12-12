@@ -5,7 +5,7 @@ import { useState } from 'preact/hooks';
 import type { MoonGlass } from '../src/core/app.ts';
 import { groupOf } from '../src/core/dock.ts';
 import { keysOf } from '../src/core/commands.ts';
-import { mac, useHeard } from '../src/preact/index.ts';
+import { mac, ToolStrip, useHeard } from '../src/preact/index.ts';
 
 const ICONS: Record<string, string> = {
   tree: 'M4 5h6M4 12h6M4 19h6M14 5h6M14 12h6M14 19h6',
@@ -15,6 +15,9 @@ const ICONS: Record<string, string> = {
   line: 'M4 7h10M18 7h2M4 17h4M12 17h8M14 4v6M8 14v6',
   palette: 'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM16 16l5 5',
   tier: 'M12 3l2.5 5.5L20 9l-4 4 1 6-5-3-5 3 1-6-4-4 5.5-.5z',
+  select: 'M5 3l13 7-6 1.5L9.5 18z',
+  pan: 'M12 3v18M3 12h18M12 3l-3 3M12 3l3 3M12 21l-3-3M12 21l3-3M3 12l3-3M3 12l3 3M21 12l-3-3M21 12l-3 3',
+  inspect: 'M10 4a6 6 0 1 0 0 12 6 6 0 0 0 0-12zM14.5 14.5L20 20M8 10h4',
 };
 
 export function Icon({ name }: { name: string }) {
@@ -71,6 +74,7 @@ export function TopBar({ app, status }: { app: MoonGlass; status: () => { path: 
       <div class="crumbs" aria-label="Where">
         Factory <span>›</span> Lines <span>›</span> <b>Body line</b>
       </div>
+      <ToolStrip app={app} icon={(tool) => <Icon name={tool.glyph ?? tool.id} />} />
       <button class="search" onClick={() => app.run('palette.open')}>
         <Icon name="palette" />
         <span>Search commands</span>

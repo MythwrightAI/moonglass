@@ -1,6 +1,7 @@
 /* The demo's frame: the rail, the bar across the top, the resources tree and the line's stage. */
 @import '../src/styles/moonglass.css';
 @import '../src/styles/tiers.css';
+@import '../src/styles/neutral.css';
 
 .mg-backdrop {
   position: fixed;
@@ -371,4 +372,51 @@
   font-size: 20px;
   color: var(--mg-text);
   font-variant-numeric: tabular-nums;
+}
+
+/* The neutral theme turns the demo's own glows and gradients off too. */
+:root[data-theme='neutral'] .brand-name,
+:root[data-theme='neutral'] .line-hud-title {
+  background: none;
+  color: var(--mg-text);
+  filter: none;
+}
+
+:root[data-theme='neutral'] .rail-mark {
+  background: radial-gradient(circle at 35% 30%, #fff 0, #9a9a9a 45%, #555 75%, transparent 76%);
+  box-shadow: none;
+}
+
+:root[data-theme='neutral'] .line-label,
+:root[data-theme='neutral'] .line-hud-kicker {
+  color: var(--mg-dim);
+  text-shadow: none;
+}
+
+:root[data-theme='neutral'] .pill-tier,
+:root[data-theme='neutral'] .rail-button[aria-pressed='true']::before {
+  box-shadow: none;
+}
+
+.topbar .mg-tools {
+  padding: 2px;
+  background: transparent;
+}
+
+.topbar .mg-tool {
+  width: 30px;
+  height: 28px;
+}
+
+:root[data-tool='pan'] .mg-surface {
+  cursor: grab;
+}
+
+:root[data-tool='inspect'] .mg-surface {
+  cursor: help;
+}
+
+:root[data-theme='neutral'] .rail-button[aria-pressed='true'],
+:root[data-theme='neutral'] .tree li[aria-selected='true'] {
+  background: rgba(255, 255, 255, 0.07);
 }
