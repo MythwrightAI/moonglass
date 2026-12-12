@@ -2,16 +2,32 @@
 // schema of fields, how many rows there are, and the rows from one place to another. Any editor feeds a table this
 // way; the table draws only the rows in sight and a few around them, so 10,000 rows cost what 40 do.
 
+/** What a column holds, which is how it is shown and what it is edited with (`cells.ts`). */
+export type FieldKind = 'text' | 'number' | 'choice' | 'checkbox' | 'date';
+
 export interface Field {
   id: string;
   name: string;
   /** Pixels; the table's default where none is said. */
   width?: number;
-  kind?: 'text' | 'number';
+  /** `text` where none is said. */
+  kind?: FieldKind;
+  /** Whether a person may change its cells, where the source takes changes (`change`); not where none is said. */
+  editable?: boolean;
+  /** A `choice` column's options, in the order offered. */
+  options?: readonly string[];
 }
 
-export type Cell = string | number;
+/** A cell's value: a checkbox's is a boolean, a date's is written `YYYY-MM-DD`, and an empty cell is `null`. */
+export type Cell = string | number | boolean | null;
 export type Row = Record<string, Cell>;
+
+/**
+ * What the app says to a change it was asked for: yes (nothing, or `true`), or no with a sentence that says why (a
+ * string, or an error thrown or a promise refused with one). The table changes nothing itself: the app owns the data
+ * and tells the table it changed (`listen`).
+ */
+export type Answer = void | boolean | string;
 
 export interface TableSource {
   fields: Field[];
@@ -20,6 +36,12 @@ export interface TableSource {
   read(from: number, to: number): Row[];
   /** Hears the rows change (rows added, values changed), so a table showing them is drawn again. */
   listen?(heard: () => void): () => void;
+  /** Asked to change a cell of an `editable` column; with none, no cell is edited. */
+  change?(index: number, field: string, value: Cell): Answer | Promise<Answer>;
+  /** Asked to add the row filled in on the New row, which the table shows at its end only where this is given. */
+  add?(row: Row): Answer | Promise<Answer>;
+  /** What the New row says: `New` where none is said. */
+  adding?: string;
 }
 
 /** Where a table scrolled to its end goes as rows are added: to the new end, if it was at the end before. */

@@ -52,3 +52,4 @@ that exists, and this index to every entry with its status and date.
 | [0004](0004-looks-apart-from-tiers-and-an-optional-three-module.md) | Looks apart from the tiers, and an optional three.js module | proposed | 2026-12-11 |
 | [0005](0005-every-app-has-keys-and-one-navigation.md) | Every app has keys for everything, and one way to zoom, pan and drag | accepted | 2026-12-11 |
 | [0006](0006-extensions-through-the-registries.md) | Extensions add to an app through its registries, off until the person turns them on | proposed | 2026-12-11 |
+| [0007](0007-a-host-plays-a-transport-by-its-own-protocol.md) | A host page plays a transport by its own protocol, through an optional bridge, its word given as data | proposed | 2026-12-12 |

@@ -27,4 +27,5 @@
   --look-head: rgba(13, 19, 36, 0.92);
   --look-row-chosen: inset 2px 0 0 var(--mg-accent), inset 40px 0 40px -40px rgba(70, 227, 255, 0.4);
   --look-text-glow: 0 0 10px rgba(70, 227, 255, 0.6);
+  --look-cell-at: inset 0 0 0 1px var(--mg-accent), 0 0 14px rgba(70, 227, 255, 0.35);
 }

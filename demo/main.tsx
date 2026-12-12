@@ -14,11 +14,13 @@ import { lazySurface } from '../src/core/surfaces.ts';
 import type { Theme, Tier } from '../src/core/tiers.ts';
 import { applyTheme, applyTier, LEAST_HEADROOM, THEMES, TIERS, tierOf } from '../src/core/tiers.ts';
 import { transportCommands } from '../src/core/transport.ts';
+import { bridgeSim } from '../src/core/simbridge.ts';
 import { storageStore } from '../src/core/extensions.ts';
 import { googleDrive } from '../src/extensions/google-drive/index.ts';
 import { PATH_NAMES } from '../src/canvas/ladder.ts';
 import { ExtensionsView, hearKeys, Palette, ShortcutsSheet, useHeard, Workbench } from '../src/preact/index.ts';
 import { orders, stations as stationRows } from './data.ts';
+import { partsTable } from './parts.ts';
 import { START, STAGES, STATION_KINDS } from './line/scene.ts';
 import { lineSurface } from './line/surface.ts';
 import { carOf, LineModel, logOf, transportOf } from './model.ts';
@@ -38,7 +40,7 @@ const startLayout = (): Dock =>
         's-drawer',
         'row',
         { secondPx: 310 },
-        split('s-bottom', 'column', { secondPx: 250 }, group('main', ['viewport', 'viewport3d', 'floor', 'orders']), group('bottom', ['stations', 'log', 'throughput'])),
+        split('s-bottom', 'column', { secondPx: 250 }, group('main', ['viewport', 'viewport3d', 'floor', 'orders']), group('bottom', ['stations', 'parts', 'log', 'throughput'])),
         split('s-drawer-column', 'column', { ratio: 0.52 }, group('drawer', ['line']), group('drawer-lower', ['inspector', 'notes', 'files', 'extensions'])),
       ),
     ),
@@ -169,6 +171,9 @@ app.views.add({ id: 'viewport3d', title: 'Body line 3D', glyph: 'cube', home: 'm
 app.views.add({ id: 'floor', title: 'Floor plan', glyph: 'floor', home: 'main', body: { kind: 'custom', component: () => <FloorPlan app={app} line={line} /> } });
 app.views.add({ id: 'stations', title: 'Stations', glyph: 'stations', home: 'bottom', body: { kind: 'table', source: stationRows, onChoose: (index) => app.selection.select(`station:${stationOfRow(index)}`, 'stations') } });
 app.views.add({ id: 'orders', title: 'Orders', glyph: 'orders', home: 'main', body: { kind: 'table', source: orders } });
+// The table that edits: Enter or typing edits a cell, Enter saves and goes down, Tab right, Esc leaves it; New part adds.
+const parts = partsTable();
+app.views.add({ id: 'parts', title: 'Parts', glyph: 'orders', home: 'bottom', body: { kind: 'table', source: parts.source } });
 app.views.add({ id: 'log', title: 'Cars built', glyph: 'log', home: 'bottom', body: { kind: 'table', source: logOf(line), follow: true, onChoose: (index) => app.selection.select(`car:${carOf(index, slots()).k}`, 'log'), chosen: () => logIndexOf(app.selection.current) } });
 app.views.add({ id: 'throughput', title: 'Throughput', glyph: 'chart', home: 'bottom', body: { kind: 'custom', component: () => <Throughput line={line} /> } });
 app.views.add({ id: 'inspector', title: 'Inspector', glyph: 'inspect', home: 'drawer-lower', body: { kind: 'props', grid: inspectorOf(app, line) }, forward: ['inspect'] });
@@ -210,6 +215,10 @@ app.commands.add({ id: 'throughput.beside', name: 'Open Throughput beside the vi
 app.commands.add({ id: 'viewport3d.beside', name: 'Open the 3D view beside the 2D one', paletteOnly: true, run: () => app.setDock((was) => openBeside(was, 'viewport3d', 'main', 'right')) });
 app.commands.add({ id: 'inspector.toggle', name: 'Show or hide the Inspector', run: () => app.toggleView('inspector') });
 transportCommands(app, transport);
+// Embedded in a host's page that plays simulations by its keys, the line is played by it: the host's word for its
+// messages is given in the address (`?sim=<word>`), never written here (decision 0007).
+const simWord = new URLSearchParams(location.search).get('sim');
+if (simWord) bridgeSim({ word: simWord, model: transport, figure: () => line.built() });
 app.commands.add({ id: 'station.add', name: 'Add a station', run: () => linePanel.state.press('Add station') });
 app.commands.add({ id: 'station.remove', name: 'Remove a station', run: () => linePanel.state.press('Remove station') });
 app.commands.add({ id: 'file.save', name: 'Save the open file to where it came from', run: () => file.save(app) });
@@ -270,6 +279,7 @@ app.keymaps.add({
       'alt+0': 'view.open.line',
       'alt+i': 'inspector.toggle',
       'alt+n': 'view.open.notes',
+      'alt+p': 'view.open.parts',
       'alt+f': 'view.open.files',
       'alt+x': 'view.open.extensions',
       'mod+s': 'file.save',

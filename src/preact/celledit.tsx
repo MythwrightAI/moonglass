@@ -1,0 +1,67 @@
+// A cell being edited, by what its column holds: a line of text, a number, a choice from its list or a day. It keeps
+// no rule of its own: the keys it hears are resolved through the table's bindings (`core/cells.ts`), and what it does
+// with each is the table's. The caret leaving it keeps what was written, as Mythwright's cells do.
+
+import { useLayoutEffect, useRef } from 'preact/hooks';
+import type { Field } from '../core/windowed.ts';
+
+export interface CellEditProps {
+  field: Field;
+  text: string;
+  busy: boolean;
+  onText: (text: string) => void;
+  /** A key pressed in it, handed to the table; whether the table took it. */
+  onKey: (event: KeyboardEvent) => boolean;
+  /** The caret left it for somewhere else. */
+  onLeave: () => void;
+}
+
+export function CellEdit({ field, text, busy, onText, onKey, onLeave }: CellEditProps) {
+  const box = useRef<HTMLElement | null>(null);
+  useLayoutEffect(() => {
+    const el = box.current;
+    if (!el) return;
+    el.focus({ preventScroll: true });
+    // The caret at the end of what is there, as a spreadsheet's F2 puts it.
+    if (el instanceof HTMLInputElement && el.type === 'text') el.setSelectionRange(el.value.length, el.value.length);
+  }, []);
+  const common = {
+    ref: (el: HTMLElement | null) => void (box.current = el),
+    class: 'mg-cell-input',
+    'aria-label': field.name,
+    'aria-busy': busy || undefined,
+    onKeyDown: (event: KeyboardEvent) => {
+      if (!onKey(event)) return;
+      event.preventDefault();
+      event.stopPropagation();
+    },
+    onBlur: (event: FocusEvent) => {
+      // The editor taken away, or the window losing the keyboard, is not the caret leaving.
+      if (box.current?.isConnected && (event.relatedTarget !== null || document.hasFocus())) onLeave();
+    },
+  };
+  if (field.kind === 'choice') {
+    return (
+      <select {...common} value={text} onChange={(event) => onText(event.currentTarget.value)}>
+        <option value="">—</option>
+        {text && !field.options?.includes(text) && <option value={text}>{text}</option>}
+        {(field.options ?? []).map((one) => (
+          <option key={one} value={one}>
+            {one}
+          </option>
+        ))}
+      </select>
+    );
+  }
+  if (field.kind === 'date') return <input {...common} type="date" value={text} onInput={(event) => onText(event.currentTarget.value)} />;
+  return (
+    <input
+      {...common}
+      type="text"
+      inputMode={field.kind === 'number' ? 'decimal' : undefined}
+      spellcheck={field.kind === undefined || field.kind === 'text'}
+      value={text}
+      onInput={(event) => onText(event.currentTarget.value)}
+    />
+  );
+}

@@ -1,0 +1,124 @@
+/* A table's cells being chosen and edited (preact/table.tsx). The chosen cell's mark and the editor's glow are tokens
+   tiered.css draws at full only; calm motion (data-motion="calm") makes every change instant, as everywhere. */
+
+.mg-table .mg-cell {
+  position: relative;
+}
+
+/* The chosen cell is marked while the table has the keyboard; the row stays marked whether or not. */
+.mg-table:focus .mg-cell.mg-at,
+.mg-table:focus-within .mg-cell.mg-cell-edit {
+  box-shadow: var(--mg-cell-at, inset 0 0 0 1px var(--mg-accent));
+  z-index: 1;
+}
+
+.mg-table:focus {
+  outline: none;
+}
+
+.mg-table:focus-visible .mg-table-head {
+  box-shadow: inset 0 -1px 0 var(--mg-accent);
+}
+
+.mg-cell.mg-may {
+  cursor: text;
+}
+
+.mg-cell.mg-cell-edit {
+  padding: 0;
+  overflow: visible;
+  background: var(--mg-raised-solid);
+}
+
+.mg-cell-input {
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  padding: 0 9px;
+  border: 0;
+  border-radius: 0;
+  outline: none;
+  background: transparent;
+  color: var(--mg-text);
+  font: inherit;
+  text-align: inherit;
+}
+
+.mg-number .mg-cell-input {
+  text-align: right;
+}
+
+/* The cell's own mark shows where the keyboard is; the page's focus ring would draw a second inside it. */
+.mg-cell-input:focus-visible {
+  outline: none;
+}
+
+select.mg-cell-input {
+  padding: 0 6px;
+  background: var(--mg-raised-solid);
+}
+
+.mg-cell-input[aria-busy='true'] {
+  opacity: 0.6;
+}
+
+/* A checkbox cell: a box, ticked or not, pressed to change it where it may be changed. */
+.mg-check {
+  display: inline-grid;
+  place-items: center;
+  width: 14px;
+  height: 14px;
+  border: 1px solid var(--mg-line-strong);
+  border-radius: 3px;
+  background: var(--mg-raised-solid);
+}
+
+.mg-may .mg-check {
+  cursor: pointer;
+}
+
+.mg-check[data-on='true'] {
+  border-color: var(--mg-accent);
+  background: var(--mg-accent);
+}
+
+.mg-check[data-on='true']::after {
+  content: '';
+  width: 7px;
+  height: 4px;
+  margin-top: -2px;
+  border: solid var(--mg-bg);
+  border-width: 0 0 2px 2px;
+  transform: rotate(-45deg);
+}
+
+/* The New row at the end. */
+.mg-row-new {
+  color: var(--mg-dim);
+}
+
+.mg-row-new .mg-frozen {
+  cursor: pointer;
+}
+
+.mg-new-says {
+  color: var(--mg-faint);
+}
+
+/* What the app said no with, kept in sight at the table's foot until the next change. */
+.mg-table-said {
+  position: sticky;
+  left: 0;
+  bottom: 0;
+  z-index: 3;
+  width: max-content;
+  max-width: 100%;
+  margin-top: 4px;
+  padding: 6px 10px;
+  border: 1px solid var(--mg-ember);
+  border-radius: var(--mg-radius-small);
+  background: var(--mg-panel-solid);
+  color: var(--mg-text);
+  font-size: 12px;
+  white-space: normal;
+}

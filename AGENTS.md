@@ -23,9 +23,10 @@ Python's standard library, git and node, with TypeScript borrowed as the README 
 - **tests**: `node --test test/*.test.ts`, the core's tests (node strips the types itself).
 
 The browser is checked apart, since it needs one: `./serve`, then `node test/frames.mjs` (frames, tiers, keys,
-navigation, the three.js view at rest), `node test/extensions.mjs` (an extension turned on, a file opened and saved
+navigation, the three.js view at rest), `node test/cells.mjs` (the demo's Parts table edited by the keys),
+`node test/extensions.mjs` (an extension turned on, a file opened and saved
 through it, against a stand-in, with every request off the machine refused) and `node test/shots.mjs` (the tabs in
-every look and the starter, into `docs/shots/`; look at them, and commit them). All three use `src/check/browser.mjs`.
+every look and the starter, into `docs/shots/`; look at them, and commit them). All four use `src/check/browser.mjs`.
 
 ## The decisions ledger
 

@@ -24,7 +24,13 @@ may use it. See [docs/decisions/](docs/decisions/README.md) for why it is shaped
     (`detailOf`: 1, 0.5, 0.25, also on the root as `data-detail`); the theme (`moon` or `neutral`); frame headroom
     from a frame's own work and from the gaps between frames (`FrameCost.frame`, `rest`).
   - `held.ts`: an edge held and dragged, written once a frame and told on release.
-  - `windowed.ts`: a table's data through an interface, read a window at a time.
+  - `windowed.ts`: a table's data through an interface, read a window at a time: each column says what it holds
+    (text, a number, a choice from a list, a checkbox, a day) and whether it may be changed; a source that takes
+    changes (`change`) and adds rows (`add`, which draws a New row) answers each, yes or no with a sentence.
+  - `cells.ts`: editing a table's cells, as Mythwright's tables are edited: a cell chosen with the keys or a click;
+    Enter, F2 or typing edits it; Enter saves and goes down, Tab right, Shift+Tab left, Esc leaves it; what is written
+    read as its column holds it; the table's keys as commands in the contexts `table` and `table-editing`, in the
+    palette and the `?` sheet (`tableKeysSaid` for an app with its own sheet).
   - `immediate.ts`: panels written the way Dear ImGui's are, `panel("Line", ui => { ui.slider("speed", 0, 10) })`.
     A slider rounds to its step, resets on a double click (to `reset`, else `init`), and says when it is let go
     (`ui.released("speed")`, or a `released` callback), where an editor makes its undo step.
@@ -34,7 +40,9 @@ may use it. See [docs/decisions/](docs/decisions/README.md) for why it is shaped
     something says so (`keepGoing`), a burst owed after a renderer is made, then rest.
   - `props.ts`: a property grid bound to a model's get and set, keeping nothing: `propertyGrid('Station', g => {
     g.number('Crew', get, set, { min, max, step, unit }) })`.
-  - `charts.ts`: small charts' geometry; `transport.ts`: what a transport drives, and its commands.
+  - `charts.ts`: small charts' geometry; `transport.ts`: what a transport drives, and its commands; `simbridge.ts`:
+    `bridgeSim`, optional, which has the page around an embedded simulation play its transport by that page's own
+    protocol (Mythwright's sim messages), the host's word given by the app as data (decision 0007).
   - `surfaces.ts`: `lazySurface`, a surface whose code loads when its view is first shown.
   - `navigate.ts`: zoom, pan and nudge as pure functions (`zoomAbout`, `panBy`, `fitBox`), the `NavTarget` a surface
     offers, and the navigation commands every app is given (decision 0005).
@@ -55,7 +63,8 @@ may use it. See [docs/decisions/](docs/decisions/README.md) for why it is shaped
   reads `?path=`; `openGpu` opens WebGPU on a canvas; `checked` builds what WebGPU may refuse in an error scope, so
   a refused shader goes on down the ladder instead of leaving a black canvas.
 - `src/preact/`: the first binding: the dock in HTML, tab drag, held edges, the command palette, immediate panels,
-  the windowed table (a chosen-row callback, a row chosen from outside, following new rows, widened columns), keys
+  the windowed table (a chosen-row callback, a row chosen from outside, following new rows, widened columns, cells
+  edited in place and a New row, `celledit.tsx` the editor), keys
   (held keys too), `ToolStrip`, `TreeView`, `PropertyView`, `Chart` and `Sparkline`, `StatTile`, `Rail`, `TopBar`,
   `Pill`, `SearchButton`, `TransportBar`, `ShortcutsSheet` (on `?`), `Composer` (a field that grows, + to attach at its
   start with an optional menu, inline send at its end; Enter sends, Shift+Enter a new line, Esc lets go; files picked,
@@ -100,6 +109,7 @@ directories of shared libraries it needs.
 
 ```sh
 ./serve && node test/frames.mjs
+node test/cells.mjs        # the Parts table edited by the keys: each kind of cell, a no with its sentence, the New row
 node test/extensions.mjs   # Google Drive turned on, connected, a file opened and saved, against a stand-in of Drive
 ```
 
@@ -122,7 +132,9 @@ What to try:
    `Alt+Shift+T`. The layout is kept in the browser; *Reset the layout* in the palette puts it back.
 5. **The palette and the sheet.** `Ctrl+K` lists every command with its keys; `?` shows every shortcut, grouped.
 6. **The tables.** *Stations* holds 10,000 rows, *Orders* 2,400; scroll, or click in one and use the arrow keys,
-   Page Up and Down, Home and End.
+   Page Up and Down, Home and End. *Parts* (`Alt+P`) edits: choose a cell, press Enter or type, Enter saves and goes
+   down, Tab right, Esc leaves it; Space ticks *Checked*; *New part* at the end adds a row. Leave a part without a
+   name, or give it the name of another, and the demo's data says no, with a sentence.
 7. **Keys:** `Alt+1`…`Alt+0` open the views, `[` and `]` change the speed, `.` and `,` step, `Alt+=` and `Alt+-` add
    and remove a station, `T` cycles the tier, `L` the look. Hold `S` for slow motion; let go and it runs at speed.
 8. **Tools:** the strip in the top bar, or `V` (select), `H` (pan), `I` (inspect). Inspecting brings the Inspector
@@ -134,7 +146,8 @@ What to try:
     or the *Cars built* log; every other view follows, and the *Inspector* edits it (drag a number's label, or type,
     or use the arrow keys). Crew shows as dots on the gantry; *Lamp* turns its light off.
 12. **The transport** in the bar: play and pause (`P`), step (`.` and `,`), speeds (`[`, `]`), and the timeline: drag
-    it back and the line plays on from there.
+    it back and the line plays on from there. Opened in a frame with `?sim=<word>`, the line is also played by the page around it, by that
+    page's messages in its word (`src/core/simbridge.ts`, decision 0007).
 13. **3D:** the *Body line 3D* tab loads three.js only when first opened; drag to orbit, right-drag to pan, the wheel
     to zoom, click a car or a gantry to select it. Paused, it asks for no frames.
 14. **Charts:** *Throughput* draws cars built, the frame's cost against 60 Hz, and crew by station, live.

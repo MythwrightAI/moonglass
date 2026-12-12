@@ -28,6 +28,7 @@
   --mg-head-bg: var(--mg-panel-solid);
   --mg-row-chosen: inset 2px 0 0 var(--mg-accent);
   --mg-text-glow: none;
+  --mg-cell-at: inset 0 0 0 1px var(--mg-accent);
 }
 
 :root[data-tier='full'] {
@@ -51,6 +52,7 @@
   --mg-head-bg: var(--look-head, var(--mg-panel-solid));
   --mg-row-chosen: var(--look-row-chosen, inset 2px 0 0 var(--mg-accent));
   --mg-text-glow: var(--look-text-glow, none);
+  --mg-cell-at: var(--look-cell-at, inset 0 0 0 1px var(--mg-accent));
 }
 
 :root[data-tier='reduced'] {

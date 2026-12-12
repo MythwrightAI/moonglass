@@ -1,14 +1,27 @@
 // A table over a data interface (`core/windowed.ts`): only the rows in sight and a few around them are drawn, so
-// 10,000 rows scroll as smoothly as 40. The first column is frozen; the arrow keys, Page Up and Down, Home and End
-// move through the rows, and the row chosen is kept in sight. The row chosen is told (`onChoose`) and may be set
-// from outside (`chosen`); with `follow`, a table scrolled to its end stays at the end as rows come. A column is
-// widened by dragging its header's right edge, held to a write a frame and kept on release. Sizes are written with
-// their units: Preact 11 adds none.
+// 10,000 rows scroll as smoothly as 40. The first column is frozen; the arrows, Page Up and Down, Home and End move
+// from cell to cell, and the cell chosen is kept in sight. The row chosen is told (`onChoose`) and may be set from
+// outside (`chosen`); with `follow`, a table scrolled to its end stays at the end as rows come. A column is widened by
+// dragging its header's right edge, held to a write a frame and kept on release. Sizes are written with their units:
+// Preact 11 adds none.
+//
+// Cells are edited as Mythwright's are (`core/cells.ts` has the rules and the keys): where the source takes changes
+// and a column says it may be changed, Enter, F2 or typing edits the cell chosen; Enter saves and goes down, Tab saves
+// and goes right (Shift+Tab left), Esc leaves it as it was, and the caret leaving keeps what was written. A checkbox
+// is ticked with Space, Enter or a click. Where the source adds rows, a New row at the end is filled in a cell at a
+// time and added with Enter. The table only asks; the app answers yes, or no with a sentence, which the table shows.
+// Given the app, the table's keys are its commands, in the palette and the `?` sheet and rebound in a person's layer.
 
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
+import type { MoonGlass } from '../core/app.ts';
+import type { CellAt } from '../core/cells.ts';
+import { afterSave, ask, canEdit, drafted, editText, firstEditable, moveCell, nextEditable, readCell, sameCell, scrollAcross, shownCell, TABLE_BINDINGS, tableAction, tableKeys, typedStart } from '../core/cells.ts';
+import { pressOf } from '../core/commands.ts';
 import { hold } from '../core/held.ts';
-import type { TableSource } from '../core/windowed.ts';
+import type { Cell, Row, TableSource } from '../core/windowed.ts';
 import { followed, scrollFor, widened, windowOf } from '../core/windowed.ts';
+import { CellEdit } from './celledit.tsx';
+import { mac } from './palette.tsx';
 import { useHeard } from './workbench.tsx';
 
 const ROW = 28;
@@ -17,7 +30,7 @@ const NUMBER = 64;
 export interface TableProps {
   source: TableSource;
   label: string;
-  /** Told the row chosen, by a click or the keys. */
+  /** Told the row chosen, by a click or the keys (the New row is the row after the last). */
   onChoose?: (index: number) => void;
   /** The row chosen from outside; `null` for none. */
   chosen?: number | null;
@@ -25,21 +38,61 @@ export interface TableProps {
   follow?: boolean;
   /** Told the columns' widths when one is widened, to keep them. */
   onWidths?: (widths: number[]) => void;
+  /** The app: the table's keys are then its commands, listed in the palette and the sheet, and rebound by a person. */
+  app?: MoonGlass;
+}
+
+interface Editing {
+  row: number;
+  col: number;
+  text: string;
 }
 
 const columnsOf = (widths: readonly number[]) => `${NUMBER}px ${widths.map((one) => `${one}px`).join(' ')}`;
 const widthOf = (widths: readonly number[]) => NUMBER + widths.reduce((a, b) => a + b, 0);
+const idOf = (label: string) => label.replace(/[^A-Za-z0-9_-]/g, '-');
 
-export function TableView({ source, label, onChoose, chosen: asked, follow = false, onWidths }: TableProps) {
+export function TableView({ source, label, onChoose, chosen: asked, follow = false, onWidths, app }: TableProps) {
   useHeard((heard) => (source.listen ? source.listen(heard) : () => {}));
   const box = useRef<HTMLDivElement>(null);
   const [scrollTop, setScrollTop] = useState(0);
   const [height, setHeight] = useState(400);
   // A table that follows chooses nothing at first, so it is not held at its top.
   const [chosen, setChosen] = useState<number | null>(asked === undefined ? (follow ? null : 0) : asked);
+  const [col, setCol] = useState(0);
   const [widths, setWidths] = useState(() => source.fields.map((field) => field.width ?? 140));
+  const [editing, setEditingNow] = useState<Editing | null>(null);
+  const [draft, setDraft] = useState<Row | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [said, setSaid] = useState('');
+  // What is being edited, read at once by what the caret leaving does, before the next draw.
+  const edit = useRef<Editing | null>(null);
+  const setEditing = (next: Editing | null) => {
+    edit.current = next;
+    setEditingNow(next);
+  };
+  // The New row stays chosen as rows are added above it.
+  const onNew = useRef(false);
   const count = source.count();
   const counted = useRef(count);
+  const fields = source.fields;
+  const takes = Boolean(source.change);
+  const adds = Boolean(source.add);
+  const edits = fields.some((field) => canEdit(field, takes || adds));
+  const total = count + (adds ? 1 : 0);
+  const newRow = adds ? count : -1;
+  const id = idOf(label);
+
+  // The app's commands for the table's keys, while it is drawn.
+  const keys = useRef<ReturnType<typeof tableKeys> | null>(null);
+  useEffect(() => {
+    if (!app) return;
+    keys.current = tableKeys(app);
+    return () => {
+      keys.current?.release();
+      keys.current = null;
+    };
+  }, [app]);
 
   useLayoutEffect(() => {
     const el = box.current!;
@@ -69,10 +122,14 @@ export function TableView({ source, label, onChoose, chosen: asked, follow = fal
     setScrollTop(el.scrollTop);
   }, []);
 
-  // Rows came: a table at its end goes to the new end.
+  // Rows came: a table at its end goes to the new end, and the New row, chosen, stays chosen.
   useLayoutEffect(() => {
     const before = counted.current;
     counted.current = count;
+    if (onNew.current && adds && chosen !== count) {
+      setChosen(count);
+      onChoose?.(count);
+    }
     if (!follow) return;
     const el = box.current!;
     const to = followed(el.scrollTop, height, ROW, before, count);
@@ -84,7 +141,10 @@ export function TableView({ source, label, onChoose, chosen: asked, follow = fal
 
   // A row chosen from outside.
   useEffect(() => {
-    if (asked !== undefined && asked !== chosen) setChosen(asked);
+    if (asked !== undefined && asked !== chosen) {
+      onNew.current = adds && asked === count;
+      setChosen(asked);
+    }
   }, [asked]);
 
   useEffect(() => {
@@ -94,22 +154,196 @@ export function TableView({ source, label, onChoose, chosen: asked, follow = fal
     if (to !== null) el.scrollTop = to;
   }, [chosen, height]);
 
-  const choose = (index: number) => {
+  useEffect(() => {
+    const el = box.current!;
+    const to = scrollAcross(col, widths, NUMBER, el.scrollLeft, el.clientWidth);
+    if (to !== null) el.scrollLeft = to;
+  }, [col]);
+
+  const choose = (index: number, column = col) => {
+    onNew.current = index === newRow;
     setChosen(index);
+    setCol(column);
     onChoose?.(index);
   };
 
-  const at = windowOf(scrollTop, height, ROW, count);
-  const rows = source.read(at.first, at.last);
+  const valueAt = (row: number, column: number): Cell | undefined => {
+    const field = fields[column];
+    if (!field) return undefined;
+    if (row === newRow) return draft?.[field.id];
+    return source.read(row, row + 1)[0]?.[field.id];
+  };
+  const mayEdit = (row: number, column: number) => canEdit(fields[column], row === newRow ? adds : takes);
+  const focusTable = () => box.current?.focus({ preventScroll: true });
+
+  /** Ticks or unticks a checkbox cell: asked of the app at once, or kept in the New row until it is added. */
+  const toggle = async (row: number, column: number) => {
+    const field = fields[column]!;
+    if (!mayEdit(row, column) || field.kind !== 'checkbox' || busy) return false;
+    const next = !valueAt(row, column);
+    if (row === newRow) {
+      setDraft(drafted(draft, field, next));
+      return true;
+    }
+    setBusy(true);
+    const answer = await ask(() => source.change!(row, field.id, next));
+    setBusy(false);
+    setSaid(answer.ok ? '' : answer.why!);
+    return true;
+  };
+
+  /** Begins editing a cell (the New row at its first column that may be changed), with what was typed, if anything. */
+  const begin = (row: number, column: number, typed?: string): boolean => {
+    let at = column;
+    if (row === newRow && !mayEdit(row, at)) at = firstEditable(fields, adds) ?? -1;
+    if (at < 0 || !mayEdit(row, at) || busy) return false;
+    const field = fields[at]!;
+    if (field.kind === 'checkbox') {
+      if (typed !== undefined) return false;
+      void toggle(row, at);
+      return true;
+    }
+    const value = valueAt(row, at);
+    const text = typed === undefined ? editText(value) : typedStart(field, typed, value);
+    if (text === null) return false;
+    choose(row, at);
+    setSaid('');
+    setEditing({ row, col: at, text });
+    return true;
+  };
+
+  /** Leaves the cell being edited as it was; the New row's draft goes with it. */
+  const cancel = () => {
+    const was = edit.current;
+    if (!was) return;
+    setEditing(null);
+    if (was.row === newRow) setDraft(null);
+    setSaid('');
+    focusTable();
+  };
+
+  /** Saves the cell being edited, and goes `how`; `stay` is the caret leaving for somewhere else. */
+  const save = async (how: 'down' | 'right' | 'left' | 'stay') => {
+    const was = edit.current;
+    if (!was || busy) return;
+    const field = fields[was.col]!;
+    const read = readCell(field, was.text);
+    if (!read.ok) {
+      setSaid(read.why);
+      if (how === 'stay') {
+        setEditing(null);
+        if (was.row !== newRow) setSaid(`${read.why} The cell was left as it was.`);
+      }
+      return;
+    }
+    const moveOn = (row: number) => {
+      setEditing(null);
+      setSaid('');
+      if (how === 'stay') return;
+      const to = afterSave({ row, col: was.col }, how, total, fields.length);
+      choose(to.row, to.col);
+      focusTable();
+    };
+    if (was.row === newRow) {
+      const next = drafted(draft, field, read.value);
+      setDraft(next);
+      // Across the New row a cell at a time, its cells kept until it is added.
+      if (how === 'right' || how === 'left') {
+        const to = nextEditable(fields, was.col, how === 'right' ? 1 : -1, adds);
+        if (to !== null) {
+          setCol(to);
+          setEditing({ row: newRow, col: to, text: editText(next[fields[to]!.id]) });
+          return;
+        }
+        if (how === 'left') return;
+      }
+      if (how === 'stay') return setEditing(null);
+      edit.current = null;
+      setBusy(true);
+      const answer = await ask(() => source.add!(next));
+      setBusy(false);
+      if (!answer.ok) {
+        edit.current = was;
+        return setSaid(answer.why!);
+      }
+      setDraft(null);
+      setEditing(null);
+      setSaid('');
+      onNew.current = true;
+      setCol(firstEditable(fields, adds) ?? 0);
+      focusTable();
+      return;
+    }
+    if (sameCell(valueAt(was.row, was.col), read.value)) return moveOn(was.row);
+    // Held while the app answers, so the caret leaving asks nothing twice.
+    edit.current = null;
+    setBusy(true);
+    const answer = await ask(() => source.change!(was.row, field.id, read.value));
+    setBusy(false);
+    if (!answer.ok) {
+      edit.current = how === 'stay' ? null : was;
+      if (how === 'stay') setEditing(null);
+      return setSaid(how === 'stay' ? `${answer.why} The cell was left as it was.` : answer.why!);
+    }
+    moveOn(was.row);
+  };
+
+  const bindings = () => (app ? app.bindings() : TABLE_BINDINGS);
+
+  /** Does one of the table's commands; whether it did anything. */
+  const act = (command: string): boolean => {
+    if (edit.current) {
+      if (command === 'table.save-down') void save('down');
+      else if (command === 'table.save-right') void save('right');
+      else if (command === 'table.save-left') void save('left');
+      else if (command === 'table.cancel') cancel();
+      else return false;
+      return true;
+    }
+    const at: CellAt = { row: chosen ?? -1, col };
+    if (command === 'table.edit') return chosen !== null && begin(chosen, col);
+    if (command === 'table.toggle') {
+      if (chosen === null || fields[col]?.kind !== 'checkbox' || !mayEdit(chosen, col)) return false;
+      void toggle(chosen, col);
+      return true;
+    }
+    // Tab leaves a table that does not edit, as it leaves any other part of the page.
+    if ((command === 'table.next' || command === 'table.prev') && !edits) return false;
+    if (total === 0) return false;
+    const page = Math.max(1, Math.floor(height / ROW) - 1);
+    // With nothing chosen, a move begins at the first row (End at the last).
+    const to = chosen === null ? (command === 'table.last' ? moveCell({ row: 0, col }, command, total, fields.length) : { row: 0, col }) : moveCell(at, command, total, fields.length, page);
+    if (!to) return false;
+    setSaid('');
+    choose(to.row, to.col);
+    return true;
+  };
+
+  // The app's commands act through the latest of these, so a command from the palette sees the table as it is now.
+  const acting = useRef(act);
+  acting.current = act;
 
   const onKeyDown = (event: KeyboardEvent) => {
-    const page = Math.max(1, Math.floor(height / ROW) - 1);
-    const from = chosen ?? -1;
-    const to = { ArrowDown: from + 1, ArrowUp: from - 1, PageDown: from + page, PageUp: from - page, Home: 0, End: count - 1 }[event.key];
-    if (to === undefined || count === 0) return;
-    event.preventDefault();
-    choose(Math.max(0, Math.min(count - 1, to)));
+    if (edit.current || event.defaultPrevented || event.isComposing || event.target !== box.current) return;
+    const press = pressOf(event);
+    if (!press) return;
+    const command = tableAction(bindings(), press, false, mac);
+    if (command && act(command)) return event.preventDefault();
+    // Typing on a cell that may be changed begins editing it with what was typed.
+    if (chosen !== null && event.key.length === 1 && event.key !== ' ' && !event.ctrlKey && !event.metaKey && !event.altKey && begin(chosen, col, event.key)) event.preventDefault();
   };
+  const onEditKey = (event: KeyboardEvent): boolean => {
+    if (event.isComposing) return false;
+    const press = pressOf(event);
+    const command = press && tableAction(bindings(), press, true, mac);
+    return command ? act(command) : false;
+  };
+
+  const at = windowOf(scrollTop, height, ROW, total);
+  const drawn: { index: number; row: Row | null }[] = source.read(at.first, Math.min(at.last, count)).map((row, offset) => ({ index: at.first + offset, row }));
+  if (adds && newRow >= at.first && newRow < at.last) drawn.push({ index: newRow, row: null });
+  // The row being edited is drawn wherever it is scrolled to, so its editor is not lost.
+  if (editing && !drawn.some((one) => one.index === editing.row)) drawn.push({ index: editing.row, row: editing.row === newRow ? null : (source.read(editing.row, editing.row + 1)[0] ?? null) });
 
   // Widening a column: the widths go onto the table's own variables once a frame, and are kept when let go.
   const widen = (index: number, event: PointerEvent) => {
@@ -143,47 +377,91 @@ export function TableView({ source, label, onChoose, chosen: asked, follow = fal
     edge.addEventListener('pointerup', up);
   };
 
+  const cellId = (row: number, column: number) => `cell-${id}-${row}-${column}`;
+  const numeric = (kind: string | undefined) => (kind === 'number' ? ' mg-number' : '');
+
   return (
     <div
-      class="mg-table"
+      class={`mg-table${edits ? ' mg-table-edits' : ''}`}
       ref={box}
       tabIndex={0}
       role="grid"
       aria-label={label}
-      aria-rowcount={count + 1}
-      aria-colcount={source.fields.length + 1}
-      aria-activedescendant={chosen === null ? undefined : `row-${label}-${chosen}`}
+      aria-rowcount={total + 1}
+      aria-colcount={fields.length + 1}
+      aria-activedescendant={chosen === null || editing ? undefined : cellId(chosen, col)}
+      aria-busy={busy || undefined}
       style={{ '--mg-cols': columnsOf(widths), '--mg-cols-width': `${widthOf(widths)}px` }}
       onKeyDown={onKeyDown}
+      onFocus={() => keys.current?.activate((command) => acting.current(command))}
     >
       <div class="mg-table-head" role="row" aria-rowindex={1}>
         <div class="mg-cell mg-frozen" role="columnheader">
           #
         </div>
-        {source.fields.map((field, index) => (
-          <div key={field.id} class={`mg-cell${field.kind === 'number' ? ' mg-number' : ''}`} role="columnheader">
+        {fields.map((field, index) => (
+          <div key={field.id} class={`mg-cell${numeric(field.kind)}`} role="columnheader">
             {field.name}
             <span class="mg-col-edge" role="separator" aria-orientation="vertical" aria-label={`Widen ${field.name}`} onPointerDown={(event) => widen(index, event)} />
           </div>
         ))}
       </div>
       <div class="mg-table-rows" style={{ height: `${at.height}px` }}>
-        {rows.map((row, offset) => {
-          const index = at.first + offset;
+        {drawn.map(({ index, row }) => {
+          const isNew = index === newRow;
           return (
-            <div key={index} id={`row-${label}-${index}`} class="mg-row" role="row" aria-rowindex={index + 2} aria-selected={index === chosen} style={{ transform: `translateY(${index * ROW}px)` }} onClick={() => choose(index)}>
-              <div class="mg-cell mg-frozen mg-number" role="rowheader">
-                {index + 1}
+            <div key={isNew ? 'new' : index} id={`row-${label}-${index}`} class={`mg-row${isNew ? ' mg-row-new' : ''}`} role="row" aria-rowindex={index + 2} aria-selected={index === chosen} style={{ transform: `translateY(${index * ROW}px)` }}>
+              <div class="mg-cell mg-frozen mg-number" role="rowheader" onClick={() => (isNew ? begin(index, col) : choose(index))}>
+                {isNew ? '+' : index + 1}
               </div>
-              {source.fields.map((field) => (
-                <div key={field.id} class={`mg-cell${field.kind === 'number' ? ' mg-number' : ''}`} role="gridcell">
-                  {row[field.id]}
-                </div>
-              ))}
+              {fields.map((field, column) => {
+                const here = index === chosen && column === col;
+                const value = isNew ? draft?.[field.id] : row?.[field.id];
+                const open = editing && editing.row === index && editing.col === column;
+                const may = mayEdit(index, column);
+                const classes = `mg-cell${numeric(field.kind)}${here ? ' mg-at' : ''}${open ? ' mg-cell-edit' : ''}${may ? ' mg-may' : ''}`;
+                if (open) {
+                  return (
+                    <div key={field.id} id={cellId(index, column)} class={classes} role="gridcell">
+                      <CellEdit field={field} text={editing.text} busy={busy} onText={(text) => setEditing({ ...editing, text })} onKey={onEditKey} onLeave={() => void save('stay')} />
+                    </div>
+                  );
+                }
+                const empty = isNew && !draft && column === (firstEditable(fields, adds) ?? 0);
+                return (
+                  <div
+                    key={field.id}
+                    id={cellId(index, column)}
+                    class={classes}
+                    role="gridcell"
+                    aria-selected={here}
+                    aria-readonly={edits && !may ? true : undefined}
+                    onClick={(event) => {
+                      if (isNew) return void begin(index, column);
+                      choose(index, column);
+                      if (field.kind === 'checkbox' && (event.target as Element).closest('.mg-check')) void toggle(index, column);
+                    }}
+                    onDblClick={() => !isNew && begin(index, column)}
+                  >
+                    {empty ? (
+                      <span class="mg-new-says">{source.adding ?? 'New'}</span>
+                    ) : field.kind === 'checkbox' ? (
+                      <span class="mg-check" data-on={value ? 'true' : 'false'} role="img" aria-label={shownCell(field, value)} />
+                    ) : (
+                      shownCell(field, value)
+                    )}
+                  </div>
+                );
+              })}
             </div>
           );
         })}
       </div>
+      {said && (
+        <div class="mg-table-said" role="alert">
+          {said}
+        </div>
+      )}
     </div>
   );
 }

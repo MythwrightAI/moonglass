@@ -70,7 +70,7 @@ function GroupView({ app, group, icon }: { app: MoonGlass; group: Group; icon?: 
           const showing = id === group.active;
           return (
             <div key={id} class="mg-view" id={`view-${id}`} role="tabpanel" aria-labelledby={`tab-${id}`} hidden={!showing} data-view={id}>
-              {view && <ViewBody view={view} shown={showing} />}
+              {view && <ViewBody app={app} view={view} shown={showing} />}
             </div>
           );
         })}
@@ -79,13 +79,13 @@ function GroupView({ app, group, icon }: { app: MoonGlass; group: Group; icon?: 
   );
 }
 
-function ViewBody({ view, shown }: { view: View; shown: boolean }) {
+function ViewBody({ app, view, shown }: { app: MoonGlass; view: View; shown: boolean }) {
   const body = view.body;
   switch (body.kind) {
     case 'immediate':
       return <ImmediateView panel={body.panel} />;
     case 'table':
-      return <TableView source={body.source} label={view.title} onChoose={body.onChoose} chosen={body.chosen?.()} follow={body.follow} />;
+      return <TableView source={body.source} label={view.title} onChoose={body.onChoose} chosen={body.chosen?.()} follow={body.follow} app={app} />;
     case 'props':
       return <PropertyView grid={body.grid} />;
     case 'surface':

@@ -1,0 +1,271 @@
+// Editing a table's cells, the pure part, as Mythwright's tables are edited (its `ui/src/gridkeys.ts` and
+// `views/table.tsx`, read as a contract): a cell is chosen with the keys or a click; Enter, F2 or typing edits it;
+// Enter saves and goes down, Tab saves and goes right (Shift+Tab left), Esc leaves it as it was. A column says what
+// it holds (text, a number, a choice from a list, a checkbox, a date) and whether it may be changed; a New row at the
+// end fills in a row to add. The table only asks: the app owns the data and answers yes, or no with a sentence.
+//
+// Every key is a command bound in the built-in layer (decision 0005), in two contexts: `table` (in a table) and
+// `table-editing` (in a cell being edited), so the palette and the `?` sheet list them and a person rebinds them in
+// their own layer. The table hears its own keys and resolves them through those bindings; the binding draws it
+// (`preact/table.tsx`).
+
+import type { MoonGlass } from './app.ts';
+import type { Binding } from './commands.ts';
+import { keysOf, resolve } from './commands.ts';
+import type { Answer, Cell, Field, Row } from './windowed.ts';
+
+/** A cell: its row (the New row is the row after the last) and its column, an index into the fields. */
+export interface CellAt {
+  row: number;
+  col: number;
+}
+
+export const TABLE_CONTEXT = 'table';
+export const EDITING_CONTEXT = 'table-editing';
+
+export interface TableCommand {
+  id: string;
+  name: string;
+  keys: string[];
+  /** Heard in a cell being edited, not in the table around it. */
+  editing?: boolean;
+}
+
+/** The table's commands and their keys. Tab moves only in a table that edits, so it leaves one that does not. */
+export const TABLE_COMMANDS: readonly TableCommand[] = [
+  { id: 'table.up', name: 'Go up a row', keys: ['up'] },
+  { id: 'table.down', name: 'Go down a row', keys: ['down'] },
+  { id: 'table.left', name: 'Go to the cell on the left', keys: ['left'] },
+  { id: 'table.right', name: 'Go to the cell on the right', keys: ['right'] },
+  { id: 'table.page-up', name: 'Go up a page', keys: ['pageup'] },
+  { id: 'table.page-down', name: 'Go down a page', keys: ['pagedown'] },
+  { id: 'table.first', name: 'Go to the first row', keys: ['home'] },
+  { id: 'table.last', name: 'Go to the last row', keys: ['end'] },
+  { id: 'table.next', name: 'Go to the next cell, in a table that edits', keys: ['tab'] },
+  { id: 'table.prev', name: 'Go to the cell before, in a table that edits', keys: ['shift+tab'] },
+  { id: 'table.edit', name: 'Edit the cell, or fill in the New row (or start typing)', keys: ['enter', 'f2'] },
+  { id: 'table.toggle', name: 'Tick or untick a checkbox cell', keys: ['space'] },
+  { id: 'table.save-down', name: 'Save the cell and go down', keys: ['enter'], editing: true },
+  { id: 'table.save-right', name: 'Save the cell and go right', keys: ['tab'], editing: true },
+  { id: 'table.save-left', name: 'Save the cell and go left', keys: ['shift+tab'], editing: true },
+  { id: 'table.cancel', name: 'Leave the cell as it was', keys: ['escape'], editing: true },
+];
+
+/** The table's keys in the built-in layer, each in its context. */
+export const TABLE_BINDINGS: readonly Binding[] = TABLE_COMMANDS.flatMap((one) =>
+  one.keys.map((keys) => ({ keys, command: one.id, context: one.editing ? EDITING_CONTEXT : TABLE_CONTEXT, layer: 'builtin' as const })),
+);
+
+/** The command a press comes to in a table (or in a cell being edited, `editing`), as the bindings leave it; or none. */
+export function tableAction(bindings: readonly Binding[], press: string, editing: boolean, mac = false): string | null {
+  const here = new Set([editing ? EDITING_CONTEXT : TABLE_CONTEXT]);
+  return resolve(bindings, press, here, () => 0, mac).find((one) => one.command!.startsWith('table.'))?.command ?? null;
+}
+
+/** The table's keys as a person reads them, with what each does, for an app that draws its own sheet. */
+export function tableKeysSaid(bindings: readonly Binding[] = TABLE_BINDINGS, mac = false): { keys: string[]; name: string; editing: boolean }[] {
+  return TABLE_COMMANDS.map((one) => ({ keys: keysOf(bindings, one.id, mac), name: one.name, editing: Boolean(one.editing) }));
+}
+
+/** Where a move from `at` goes in a table of `rows` rows (the New row among them) and `cols` columns; `null` for none. */
+export function moveCell(at: CellAt, command: string, rows: number, cols: number, page = 10): CellAt | null {
+  if (rows <= 0 || cols <= 0) return null;
+  const row = Math.min(Math.max(at.row, 0), rows - 1);
+  const col = Math.min(Math.max(at.col, 0), cols - 1);
+  const held = (to: number) => Math.min(rows - 1, Math.max(0, to));
+  switch (command) {
+    case 'table.up':
+      return { row: held(row - 1), col };
+    case 'table.down':
+      return { row: held(row + 1), col };
+    case 'table.left':
+      return { row, col: Math.max(0, col - 1) };
+    case 'table.right':
+      return { row, col: Math.min(cols - 1, col + 1) };
+    case 'table.page-up':
+      return { row: held(row - page), col };
+    case 'table.page-down':
+      return { row: held(row + page), col };
+    case 'table.first':
+      return { row: 0, col };
+    case 'table.last':
+      return { row: rows - 1, col };
+    case 'table.next':
+      if (col + 1 < cols) return { row, col: col + 1 };
+      return row + 1 < rows ? { row: row + 1, col: 0 } : null;
+    case 'table.prev':
+      if (col > 0) return { row, col: col - 1 };
+      return row > 0 ? { row: row - 1, col: cols - 1 } : null;
+    default:
+      return null;
+  }
+}
+
+/** Where the keyboard goes once a cell is saved: down, right (on to the next row from the last cell) or left. */
+export function afterSave(at: CellAt, how: 'down' | 'right' | 'left', rows: number, cols: number): CellAt {
+  const command = how === 'down' ? 'table.down' : how === 'right' ? 'table.next' : 'table.prev';
+  return moveCell(at, command, rows, cols) ?? at;
+}
+
+/** Whether a person may change a column's cells: one that says so, of a source that takes changes. */
+export const canEdit = (field: Field | undefined, takes: boolean): boolean => Boolean(field && takes && field.editable);
+
+/** The next column from `col` that may be changed, going `by` (1 or -1); `null` past the end. */
+export function nextEditable(fields: readonly Field[], col: number, by: 1 | -1, takes = true): number | null {
+  for (let at = col + by; at >= 0 && at < fields.length; at += by) if (canEdit(fields[at], takes)) return at;
+  return null;
+}
+
+/** The first column that may be changed, or `null`. */
+export const firstEditable = (fields: readonly Field[], takes = true): number | null => nextEditable(fields, -1, 1, takes);
+
+export type Read = { ok: true; value: Cell } | { ok: false; why: string };
+
+const realDay = (text: string) => {
+  const found = /^(\d{4})-(\d{2})-(\d{2})$/.exec(text);
+  if (!found) return false;
+  const day = new Date(Date.UTC(Number(found[1]), Number(found[2]) - 1, Number(found[3])));
+  return day.getUTCFullYear() === Number(found[1]) && day.getUTCMonth() === Number(found[2]) - 1 && day.getUTCDate() === Number(found[3]);
+};
+
+/** What was written in a cell's editor, read as its column holds it, or why it cannot be. Empty is `null`. */
+export function readCell(field: Field, written: string | boolean): Read {
+  if (field.kind === 'checkbox') return { ok: true, value: written === true || written === 'true' };
+  const text = String(written).trim();
+  if (text === '') return { ok: true, value: field.kind === 'text' || field.kind === undefined ? String(written) : null };
+  switch (field.kind) {
+    case 'number': {
+      const value = Number(text.replace(/,/g, ''));
+      return Number.isFinite(value) ? { ok: true, value } : { ok: false, why: `${field.name} takes a number, as 12 or 3.5.` };
+    }
+    case 'date':
+      return realDay(text) ? { ok: true, value: text } : { ok: false, why: `${field.name} takes a day, written as 2026-12-31.` };
+    case 'choice': {
+      const found = field.options?.find((one) => one.toLowerCase() === text.toLowerCase());
+      return found !== undefined ? { ok: true, value: found } : { ok: false, why: `${field.name} is one of ${(field.options ?? []).join(', ') || 'nothing yet'}.` };
+    }
+    default:
+      return { ok: true, value: String(written) };
+  }
+}
+
+/** A cell as it reads: a checkbox's as Yes or No, an empty one as nothing. */
+export function shownCell(field: Field, value: Cell | undefined): string {
+  if (field.kind === 'checkbox') return value ? 'Yes' : 'No';
+  return value === null || value === undefined ? '' : String(value);
+}
+
+/** What a cell's editor starts with. */
+export const editText = (value: Cell | undefined): string => (value === null || value === undefined || typeof value === 'boolean' ? '' : String(value));
+
+/**
+ * What a key typed on a cell does: a text or a number begins with it, a choice opens on the first option that begins
+ * with it, a date opens as it was; a checkbox takes no typing (`null`).
+ */
+export function typedStart(field: Field, key: string, value: Cell | undefined): string | null {
+  switch (field.kind) {
+    case 'checkbox':
+      return null;
+    case 'date':
+      return editText(value);
+    case 'choice':
+      return field.options?.find((one) => one.toLowerCase().startsWith(key.toLowerCase())) ?? editText(value);
+    default:
+      return key;
+  }
+}
+
+/** Whether two cells hold the same, so saving one unchanged asks nothing. */
+export const sameCell = (a: Cell | undefined, b: Cell | undefined): boolean => (a ?? null) === (b ?? null);
+
+export interface Answered {
+  ok: boolean;
+  /** Why not, as the app said it. */
+  why?: string;
+}
+
+/** What the app's answer comes to: yes, or no with its sentence (`false` with none says that it was not taken). */
+export function answered(said: unknown): Answered {
+  if (said === undefined || said === null || said === true) return { ok: true };
+  if (said === false) return { ok: false, why: 'That change was not taken.' };
+  if (typeof said === 'string') return { ok: false, why: said || 'That change was not taken.' };
+  if (said instanceof Error) return { ok: false, why: said.message || 'That change was not taken.' };
+  return { ok: true };
+}
+
+/** Asks the app, whether it answers at once, later, or by throwing. */
+export async function ask(asking: () => Answer | Promise<Answer>): Promise<Answered> {
+  try {
+    return answered(await asking());
+  } catch (failed) {
+    return answered(failed instanceof Error ? failed : String(failed));
+  }
+}
+
+/** The row the New row adds: only what was written in it. */
+export const drafted = (draft: Row | null, field: Field, value: Cell): Row => ({ ...(draft ?? {}), [field.id]: value });
+
+/**
+ * Where to scroll across so column `col` is in sight beside the frozen column (`frozen` pixels wide), or `null` where
+ * it is already.
+ */
+export function scrollAcross(col: number, widths: readonly number[], frozen: number, scrollLeft: number, width: number): number | null {
+  const left = widths.slice(0, col).reduce((a, b) => a + b, 0);
+  const right = left + (widths[col] ?? 0);
+  if (left < scrollLeft) return left;
+  if (right > scrollLeft + width - frozen) return Math.max(0, right - (width - frozen));
+  return null;
+}
+
+/**
+ * The table's commands in an app, for the palette and the sheet, while any table of the app is drawn: each acts on
+ * the table that last had the keyboard. Counted, so the last table taken away takes them away.
+ */
+interface Held {
+  count: number;
+  remove: () => void;
+  active: ((command: string) => boolean) | null;
+}
+const held = new WeakMap<MoonGlass, Held>();
+
+export interface TableKeys {
+  /** The table that has the keyboard: the commands act on it. */
+  activate(act: (command: string) => boolean): void;
+  release(): void;
+}
+
+export function tableKeys(app: MoonGlass): TableKeys {
+  let one = held.get(app);
+  if (!one) {
+    const made: Held = { count: 0, remove: () => {}, active: null };
+    const undo = [
+      app.contexts.add({ id: TABLE_CONTEXT, name: 'In a table', depth: 2, applies: (at) => Boolean(at?.closest('.mg-table')) }),
+      app.contexts.add({ id: EDITING_CONTEXT, name: 'Editing a cell of a table', depth: 3, applies: (at) => Boolean(at?.closest('.mg-cell-edit')) }),
+      ...TABLE_COMMANDS.map((command) => app.commands.add({ id: command.id, name: `Table: ${command.name}`, context: command.editing ? EDITING_CONTEXT : TABLE_CONTEXT, run: () => made.active?.(command.id) ?? false })),
+      app.keymaps.add({ id: 'moonglass.table', bindings: [...TABLE_BINDINGS] }),
+    ];
+    made.remove = () => undo.forEach((take) => take());
+    held.set(app, made);
+    one = made;
+  }
+  const mine = one;
+  mine.count += 1;
+  let act: ((command: string) => boolean) | null = null;
+  let released = false;
+  return {
+    activate(next) {
+      act = next;
+      mine.active = next;
+    },
+    release() {
+      if (released) return;
+      released = true;
+      if (mine.active === act) mine.active = null;
+      mine.count -= 1;
+      if (mine.count === 0) {
+        mine.remove();
+        held.delete(app);
+      }
+    },
+  };
+}
