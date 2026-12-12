@@ -19,6 +19,9 @@ Python's standard library, git and node, with TypeScript borrowed as the README 
 - **sizes**: a source file stays under 1,000 lines. Split before you add;
 - **budget**: the last line of `docs/build-history.csv` within `build-budget.toml`. Nothing is measured yet, and the
   gate says so;
+- **version**: the version is written once, in `package.json` (three numbers), and `CHANGELOG.md`'s newest heading says
+  the same. Applications built on moon glass record the version they were checked with (ArgoFab's check fails on
+  another), so a change they build on raises the version and says what changed at the top of the changelog;
 - **types**: `tsc --noEmit` over `src/`, `demo/`, `examples/`, `starter/` and `test/`, strict;
 - **tests**: `node --test test/*.test.ts`, the core's tests (node strips the types itself).
 

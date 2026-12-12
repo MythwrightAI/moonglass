@@ -2,7 +2,7 @@
 """The gate: what every change passes before it is called done.
 
   ./check          every gate
-  ./check --fast   only the gates that build nothing: the ledger, sizes and the budget
+  ./check --fast   only the gates that build nothing: the ledger, sizes, the budget and the version
 
 Python's standard library, git, node, and the TypeScript compiler borrowed from Mythwright's client checked out
 beside this repository (MOONGLASS_NODE_MODULES names another): nothing to install. Each gate prints one line, with what is wrong under it when it fails, and
@@ -246,6 +246,24 @@ def budget(_: list[str]) -> tuple[str, list[str]]:
     return "; ".join(said), problems
 
 
+def version(_: list[str]) -> tuple[str, list[str]]:
+    """The version is written once, in package.json, and CHANGELOG.md's newest heading says the same: an application
+    built on moon glass records the version it was checked with, so a change people build on comes with a version."""
+    import json
+    try:
+        said = json.loads((ROOT / "package.json").read_text())["version"]
+    except (OSError, KeyError, ValueError) as error:
+        return "", [f"package.json says no version ({error}): it is where moon glass's version is written once"]
+    if not re.fullmatch(r"\d+\.\d+\.\d+", said):
+        return "", [f"package.json's version is {said!r}; a version is three numbers, as 0.1.0"]
+    log = ROOT / "CHANGELOG.md"
+    newest = re.search(r"^## (\S+)", log.read_text(), re.M) if log.is_file() else None
+    if not newest or newest.group(1) != said:
+        return "", [f"CHANGELOG.md's newest heading is {newest.group(1) if newest else 'not there'}, and package.json "
+                    f"says {said}: say what changed in this version under `## {said}` at its top"]
+    return said, []
+
+
 def modules() -> Path:
     """Where node's modules are borrowed from: Mythwright's client beside this repository, until moon glass may have
     dependencies of its own."""
@@ -271,7 +289,7 @@ def run(name: str, command: list[str], wants: str):
 
 def main() -> int:
     fast = "--fast" in sys.argv[1:]
-    gates = [ledger, sizes, budget]
+    gates = [ledger, sizes, budget, version]
     if not fast:
         tests = sorted(str(path.relative_to(ROOT)) for path in (ROOT / "test").glob("*.test.ts"))
         gates += [
