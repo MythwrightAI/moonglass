@@ -19,6 +19,8 @@ interface Landing {
   group: string;
   zone: Zone;
   index?: number;
+  /** A line among the tabs, not an area of the group. */
+  line?: boolean;
   box: { left: number; top: number; width: number; height: number };
 }
 
@@ -35,7 +37,11 @@ function landingAt(x: number, y: number): Landing | null {
       const box = tab.getBoundingClientRect();
       return box.left + box.width / 2 < x;
     }).length;
-    return { group, zone: 'center', index, box: stripBox };
+    // A line where the tab will land, between the tabs it falls between.
+    const beside = tabs[index]?.getBoundingClientRect();
+    const after = tabs[index - 1]?.getBoundingClientRect();
+    const lineX = beside ? beside.left : after ? after.right : stripBox.left + 4;
+    return { group, zone: 'center', index, line: true, box: { left: lineX - 1, top: stripBox.top + 5, width: 2, height: stripBox.height - 10 } };
   }
   const body = holder.querySelector<HTMLElement>('.mg-body')!.getBoundingClientRect();
   const fx = (x - body.left) / body.width;
@@ -78,7 +84,7 @@ export function pressTab(app: MoonGlass, view: string, title: string, event: Poi
       shade.style.transform = `translate(${left}px, ${top}px)`;
       shade.style.width = `${width}px`;
       shade.style.height = `${height}px`;
-      shade.dataset.zone = landing.zone;
+      shade.dataset.zone = landing.line ? 'line' : landing.zone;
     }
   };
   const begin = () => {

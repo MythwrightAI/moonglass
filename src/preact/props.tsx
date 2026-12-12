@@ -68,18 +68,26 @@ function Row({ row }: { row: PropRow }) {
 function NumberRow({ row }: { row: Extract<PropRow, { kind: 'number' }> }) {
   const [typing, setTyping] = useState<string | null>(null);
   const { min, max, step, unit, percent, hint } = row.options;
+  const done = (value: number) => row.options.released?.(value);
   const commit = (text: string) => {
     setTyping(null);
     const typed = typedNumber(text, percent);
-    if (typed !== null) row.set(typed);
+    if (typed === null) return;
+    row.set(typed);
+    done(typed);
   };
   const onPointerDown = (event: PointerEvent) => {
     if (event.button !== 0) return;
     event.preventDefault();
     const from = event.clientX;
     const start = row.value;
-    const move = (moved: PointerEvent) => row.set(scrubbed(start, moved.clientX - from, min, max, step, moved.altKey));
+    let now = start;
+    const move = (moved: PointerEvent) => {
+      now = scrubbed(start, moved.clientX - from, min, max, step, moved.altKey);
+      row.set(now);
+    };
     const up = () => {
+      if (now !== start) done(now);
       window.removeEventListener('pointermove', move);
       window.removeEventListener('pointerup', up);
       document.documentElement.classList.remove('mg-scrubbing');
@@ -97,7 +105,9 @@ function NumberRow({ row }: { row: Extract<PropRow, { kind: 'number' }> }) {
     } else if (event.key === 'ArrowUp' || event.key === 'ArrowDown') {
       event.preventDefault();
       setTyping(null);
-      row.set(stepped(row.value, event.key === 'ArrowUp', min, max, step, event.shiftKey));
+      const next = stepped(row.value, event.key === 'ArrowUp', min, max, step, event.shiftKey);
+      row.set(next);
+      done(next);
     }
   };
   return (

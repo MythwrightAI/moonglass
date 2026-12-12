@@ -19,6 +19,8 @@ export interface NumberOptions {
   /** Shown and typed as a percentage of a value from 0 to 1. */
   percent?: boolean;
   hint?: string;
+  /** Told the value once a change is done (a drag let go, a value typed, an arrow key): one undo step a change. */
+  released?: (value: number) => void;
 }
 
 export type PropRow =

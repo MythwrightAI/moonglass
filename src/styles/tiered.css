@@ -93,11 +93,6 @@
   box-shadow: var(--mg-focus-depth);
 }
 
-.mg-tab[aria-selected='true']::after {
-  background: var(--mg-mark);
-  box-shadow: var(--mg-mark-glow);
-}
-
 .mg-control {
   background: var(--mg-control-bg);
 }

@@ -1,0 +1,186 @@
+// A group's tab strip, drawn as tabs are in the editors people know: the tab showing takes the panel's own surface
+// and joins the panel below it; the others sit on a slightly darker strip. A tab has its view's icon where the app
+// draws one, a label that is cut short with the whole of it in its tooltip, and a close button that shows on the tab
+// showing or on the tab under the pointer (a middle click closes too). Too many tabs to fit scroll, with the edges
+// faded, and a button lists them all. A tab is dragged to another group or an edge (`tabdrag.ts`), with a ghost of
+// it and a line where it will land. The arrow keys, Home and End move along the strip; the app's tab keys (Ctrl+Tab,
+// Ctrl+W, Ctrl+PgUp/PgDn) are in the built-in keymap.
+
+import type { ComponentChildren } from 'preact';
+import { useLayoutEffect, useRef, useState } from 'preact/hooks';
+import type { MoonGlass } from '../core/app.ts';
+import type { Group } from '../core/dock.ts';
+import { activate, close } from '../core/dock.ts';
+import { justDropped, pressTab } from './tabdrag.ts';
+
+/** Tabs from which the strip offers its list of all of them, whether or not they overflow. */
+const MANY = 6;
+
+export function TabStrip({ app, group, icon }: { app: MoonGlass; group: Group; icon?: (glyph: string) => ComponentChildren }) {
+  const strip = useRef<HTMLDivElement>(null);
+  const [fade, setFade] = useState({ left: false, right: false });
+  const [listing, setListing] = useState(false);
+
+  // The edges fade where there is more to scroll to, and the tab showing is kept in sight.
+  useLayoutEffect(() => {
+    const el = strip.current!;
+    const measure = () => {
+      const left = el.scrollLeft > 1;
+      const right = el.scrollLeft + el.clientWidth < el.scrollWidth - 1;
+      setFade((was) => (was.left === left && was.right === right ? was : { left, right }));
+    };
+    measure();
+    const watch = new ResizeObserver(measure);
+    watch.observe(el);
+    el.addEventListener('scroll', measure, { passive: true });
+    return () => {
+      watch.disconnect();
+      el.removeEventListener('scroll', measure);
+    };
+  }, []);
+  useLayoutEffect(() => {
+    strip.current?.querySelector<HTMLElement>('[aria-selected="true"]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  }, [group.active, group.tabs.length]);
+
+  const show = (id: string, focus: boolean) => {
+    app.setDock((was) => activate(was, id));
+    if (focus) requestAnimationFrame(() => document.querySelector<HTMLElement>(`[data-group="${CSS.escape(group.id)}"] [role="tab"][aria-selected="true"]`)?.focus());
+  };
+  const onKeyDown = (event: KeyboardEvent) => {
+    const at = group.tabs.indexOf(group.active ?? '');
+    const to = { ArrowLeft: at - 1, ArrowRight: at + 1, Home: 0, End: group.tabs.length - 1 }[event.key];
+    if (to === undefined) return;
+    event.preventDefault();
+    const next = group.tabs[(to + group.tabs.length) % group.tabs.length];
+    if (next) show(next, true);
+  };
+  const overflow = fade.left || fade.right || group.tabs.length >= MANY;
+
+  return (
+    <div class="mg-tabbar" data-fade-left={fade.left || undefined} data-fade-right={fade.right || undefined}>
+      <div class="mg-tabs" role="tablist" aria-label="Views" ref={strip} onKeyDown={onKeyDown}>
+        {group.tabs.map((id) => {
+          const view = app.views.get(id);
+          const title = view?.title ?? id;
+          const showing = id === group.active;
+          return (
+            <div
+              key={id}
+              class="mg-tab"
+              role="tab"
+              id={`tab-${id}`}
+              aria-selected={showing}
+              aria-controls={`view-${id}`}
+              tabIndex={showing ? 0 : -1}
+              title={title}
+              onPointerDown={(event) => !(event.target as Element).closest('.mg-tab-close') && pressTab(app, id, title, event)}
+              onClick={() => !justDropped() && show(id, false)}
+              onAuxClick={(event) => event.button === 1 && app.setDock((was) => close(was, id))}
+              onMouseDown={(event) => event.button === 1 && event.preventDefault()}
+            >
+              {view?.glyph && icon && (
+                <span class="mg-tab-icon" aria-hidden="true">
+                  {icon(view.glyph)}
+                </span>
+              )}
+              <span class="mg-tab-title">{title}</span>
+              <button class="mg-tab-close" aria-label={`Close ${title}`} title={`Close ${title}`} tabIndex={-1} onClick={() => app.setDock((was) => close(was, id))}>
+                <svg viewBox="0 0 12 12" aria-hidden="true">
+                  <path d="M3 3l6 6M9 3l-6 6" />
+                </svg>
+              </button>
+            </div>
+          );
+        })}
+      </div>
+      {overflow && (
+        <div class="mg-tabs-all">
+          <button class="mg-tabs-all-button" aria-haspopup="menu" aria-expanded={listing} aria-label="All tabs" title="All tabs" onClick={() => setListing(!listing)}>
+            <svg viewBox="0 0 12 12" aria-hidden="true">
+              <path d="M3 4.5l3 3 3-3" />
+            </svg>
+          </button>
+          {listing && <TabList app={app} group={group} icon={icon} done={() => setListing(false)} pick={(id) => show(id, true)} />}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function TabList({ app, group, icon, done, pick }: { app: MoonGlass; group: Group; icon?: (glyph: string) => ComponentChildren; done: () => void; pick: (id: string) => void }) {
+  const menu = useRef<HTMLUListElement>(null);
+  useLayoutEffect(() => {
+    menu.current?.querySelector<HTMLElement>('[aria-checked="true"], [role="menuitemradio"]')?.focus();
+    const away = (event: PointerEvent) => !menu.current?.parentElement?.contains(event.target as Node) && done();
+    window.addEventListener('pointerdown', away, true);
+    return () => window.removeEventListener('pointerdown', away, true);
+  }, []);
+  const onKeyDown = (event: KeyboardEvent) => {
+    const items = [...(menu.current?.querySelectorAll<HTMLElement>('[role="menuitemradio"]') ?? [])];
+    const at = items.indexOf(document.activeElement as HTMLElement);
+    const to = { ArrowDown: at + 1, ArrowUp: at - 1, Home: 0, End: items.length - 1 }[event.key];
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      event.stopPropagation();
+      done();
+    } else if (to !== undefined) {
+      event.preventDefault();
+      items[(to + items.length) % items.length]?.focus();
+    }
+  };
+  return (
+    <ul class="mg-tabs-menu" role="menu" aria-label="All tabs" ref={menu} onKeyDown={onKeyDown}>
+      {group.tabs.map((id) => {
+        const view = app.views.get(id);
+        return (
+          <li
+            key={id}
+            role="menuitemradio"
+            aria-checked={id === group.active}
+            tabIndex={-1}
+            onClick={() => {
+              pick(id);
+              done();
+            }}
+            onKeyDown={(event) => {
+              if (event.key !== 'Enter' && event.key !== ' ') return;
+              event.preventDefault();
+              pick(id);
+              done();
+            }}
+          >
+            <span class="mg-tab-icon" aria-hidden="true">
+              {view?.glyph && icon ? icon(view.glyph) : null}
+            </span>
+            {view?.title ?? id}
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+/**
+ * A segmented control: two to five views of one thing (Map, List, Chart of the same data), not documents, so none
+ * closes, moves or overflows. A radio group to a screen reader; the arrow keys choose.
+ */
+export function Segmented<T extends string>({ label, options, value, onChange, names }: { label: string; options: readonly T[]; value: T; onChange: (value: T) => void; names?: Partial<Record<T, string>> }) {
+  const onKeyDown = (event: KeyboardEvent) => {
+    const step = { ArrowLeft: -1, ArrowUp: -1, ArrowRight: 1, ArrowDown: 1 }[event.key];
+    if (!step) return;
+    event.preventDefault();
+    const next = options[(options.indexOf(value) + step + options.length) % options.length]!;
+    onChange(next);
+    const group = (event.currentTarget as HTMLElement).parentElement;
+    requestAnimationFrame(() => group?.querySelector<HTMLElement>('[aria-checked="true"]')?.focus());
+  };
+  return (
+    <div class="mg-segmented" role="radiogroup" aria-label={label}>
+      {options.map((one) => (
+        <button key={one} role="radio" aria-checked={one === value} tabIndex={one === value ? 0 : -1} onClick={() => onChange(one)} onKeyDown={onKeyDown}>
+          {names?.[one] ?? one}
+        </button>
+      ))}
+    </div>
+  );
+}

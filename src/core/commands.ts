@@ -150,11 +150,19 @@ export function resolve(bindings: readonly Binding[], press: string, here: Reado
     .sort((a, b) => depth(b.context) - depth(a.context));
 }
 
+/** How a key reads where its kept name is not how people know it. */
+const SAID: Record<string, string> = { pagedown: 'PgDn', pageup: 'PgUp', plus: '+', escape: 'Esc', delete: 'Del', meta: 'Cmd', space: 'Space' };
+
 /** The keys bound to a command, as a person reads them, for the palette. */
 export function keysOf(bindings: readonly Binding[], command: string, mac = false): string[] {
   return effective(bindings)
     .filter((one) => one.command === command)
-    .map((one) => onKeyboard(one.keys, mac).split('+').map((part) => (part.length === 1 ? part.toUpperCase() : part[0]!.toUpperCase() + part.slice(1))).join('+'));
+    .map((one) =>
+      onKeyboard(one.keys, mac)
+        .split('+')
+        .map((part) => SAID[part] ?? (part.length === 1 ? part.toUpperCase() : part[0]!.toUpperCase() + part.slice(1)))
+        .join('+'),
+    );
 }
 
 /** Whether `query` is found in `name` letter by letter, in order; the palette's filter. Lower is better; -1 is no. */

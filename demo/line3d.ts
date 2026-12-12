@@ -4,7 +4,7 @@
 
 import type { Object3D } from 'three/webgpu';
 import { BoxGeometry, Color, CylinderGeometry, DirectionalLight, Fog, Group, HemisphereLight, Mesh, MeshStandardMaterial, PerspectiveCamera, PlaneGeometry, Scene, Vector3 } from 'three/webgpu';
-import type { Surface } from '../src/core/app.ts';
+import type { MoonGlass, Surface } from '../src/core/app.ts';
 import type { FrameScheduler } from '../src/core/frames.ts';
 import type { Selection } from '../src/core/selection.ts';
 import type { Tier } from '../src/core/tiers.ts';
@@ -14,6 +14,7 @@ import { PAINT_HEX, paintOf, START, STATION_NAMES, stepped } from './line/scene.
 import type { StationKind } from './line/scene.ts';
 
 export interface Line3dView {
+  app: MoonGlass;
   frames: FrameScheduler;
   selection: Selection;
   time(): number;
@@ -200,5 +201,13 @@ export function lineScene3d(view: Line3dView): (into: HTMLElement) => Surface {
     bloom: { strength: 0.6, radius: 0.4, threshold: 0.8 },
     rig: { centre: new Vector3(0, 1.5, 0), span: length() * 0.85, near: 6, far: 200 },
     report: view.report,
+    app: view.app,
+    // F frames what is selected: a gantry, or a car where it is now.
+    frameSelection: (rig) => {
+      const pick = view.selection.current;
+      const target = pick?.startsWith('station:') ? gantries.children.find((g) => g.userData.pick === pick) : pick?.startsWith('car:') ? carGroup.children.find((c) => c.visible && c.userData.pick === pick) : undefined;
+      if (target) rig.frame(new Vector3(target.position.x, 2, 0), 18);
+      else rig.home(new Vector3(0, 1.5, 0), length() * 0.85);
+    },
   });
 }

@@ -18,3 +18,6 @@ export type { RailButton, RailItem } from './shell.tsx';
 export { TransportBar } from './transport.tsx';
 export { Glyph } from './glyphs.tsx';
 export type { TableProps } from './table.tsx';
+export { Segmented, TabStrip } from './tabstrip.tsx';
+export { ShortcutsSheet } from './shortcuts.tsx';
+export { StatTile } from './stat.tsx';

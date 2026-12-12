@@ -2,90 +2,68 @@
 // whose tab is not showing stays drawn but hidden, as Mythwright keeps tabs, so a viewport is not built again on
 // every switch; its surface is told it is hidden and draws nothing.
 
-import type { ComponentType } from 'preact';
-import { useEffect, useReducer, useRef } from 'preact/hooks';
+import type { ComponentChildren, ComponentType } from 'preact';
+import { useEffect, useLayoutEffect, useReducer, useRef } from 'preact/hooks';
 import type { MoonGlass, Surface, View } from '../core/app.ts';
 import type { DockNode, Group } from '../core/dock.ts';
-import { activate, close } from '../core/dock.ts';
 import { Edge, flexOf } from './edge.tsx';
 import { ImmediateView } from './immediate.tsx';
 import { PropertyView } from './props.tsx';
-import { justDropped, pressTab } from './tabdrag.ts';
 import { TableView } from './table.tsx';
+import { TabStrip } from './tabstrip.tsx';
 
-/** Draws again whenever `listen` says something changed. */
-export function useHeard(listen: (heard: () => void) => () => void): void {
+/**
+ * Draws again whenever `listen` says something changed. It listens as the component is laid out (a layout effect,
+ * in the same task as the drawing), not after the browser has painted: a change made in that gap (a saved layout
+ * set, a server's first state) was missed, and the component showed what it drew first until the next change,
+ * which after a reload could be an empty dock. With `read`, a change made before it began to listen is caught up
+ * on: if what `read` gives is not what it gave when drawn, it draws again. (ArgoFab's panel found and fixed this.)
+ */
+export function useHeard(listen: (heard: () => void) => () => void, read?: () => unknown): void {
   const [, again] = useReducer((n: number) => n + 1, 0);
-  // Heard from the first drawing on: what is listened to does not change for a component.
-  useEffect(() => listen(() => again(0)), []);
+  const drawn = read?.();
+  // What is listened to does not change for a component.
+  useLayoutEffect(() => {
+    const unlisten = listen(() => again(0));
+    if (read && read() !== drawn) again(0);
+    return unlisten;
+  }, []);
 }
 
-export function Workbench({ app }: { app: MoonGlass }) {
-  useHeard((heard) => app.listen(heard));
-  useHeard((heard) => app.views.listen(heard));
+/**
+ * The dock. `icon` draws a view's glyph in its tab (the app's own icons); `density` is `compact` for dense editors,
+ * with shorter tabs and tighter panels.
+ */
+export function Workbench({ app, icon, density = 'comfortable' }: { app: MoonGlass; icon?: (glyph: string) => ComponentChildren; density?: 'comfortable' | 'compact' }) {
+  useHeard((heard) => app.listen(heard), () => app.dock);
+  useHeard((heard) => app.views.listen(heard), () => app.views.list().length);
   return (
-    <div class="mg-workbench">
-      <NodeView app={app} node={app.dock.root} />
+    <div class="mg-workbench" data-density={density}>
+      <NodeView app={app} node={app.dock.root} icon={icon} />
     </div>
   );
 }
 
-function NodeView({ app, node }: { app: MoonGlass; node: DockNode }) {
-  if (node.kind === 'group') return <GroupView app={app} group={node} />;
+function NodeView({ app, node, icon }: { app: MoonGlass; node: DockNode; icon?: (glyph: string) => ComponentChildren }) {
+  if (node.kind === 'group') return <GroupView app={app} group={node} icon={icon} />;
   const [first, second] = flexOf(node.sizing);
   return (
     <div class={`mg-split mg-split-${node.dir}`} data-split={node.id}>
       <div class="mg-part" style={{ flex: first }}>
-        <NodeView app={app} node={node.first} />
+        <NodeView app={app} node={node.first} icon={icon} />
       </div>
       <Edge app={app} split={node} />
       <div class="mg-part" style={{ flex: second }}>
-        <NodeView app={app} node={node.second} />
+        <NodeView app={app} node={node.second} icon={icon} />
       </div>
     </div>
   );
 }
 
-function GroupView({ app, group }: { app: MoonGlass; group: Group }) {
-  const onKeyDown = (event: KeyboardEvent) => {
-    const step = { ArrowLeft: -1, ArrowRight: 1 }[event.key];
-    if (!step) return;
-    event.preventDefault();
-    const at = group.tabs.indexOf(group.active ?? '');
-    const next = group.tabs[(at + step + group.tabs.length) % group.tabs.length];
-    if (!next) return;
-    app.setDock((was) => activate(was, next));
-    requestAnimationFrame(() => document.querySelector<HTMLElement>(`[data-group="${group.id}"] [role="tab"][aria-selected="true"]`)?.focus());
-  };
+function GroupView({ app, group, icon }: { app: MoonGlass; group: Group; icon?: (glyph: string) => ComponentChildren }) {
   return (
     <section class="mg-group" data-group={group.id}>
-      <div class="mg-tabs" role="tablist" onKeyDown={onKeyDown}>
-        {group.tabs.map((id) => {
-          const view = app.views.get(id);
-          const title = view?.title ?? id;
-          const showing = id === group.active;
-          return (
-            <div
-              key={id}
-              class="mg-tab"
-              role="tab"
-              id={`tab-${id}`}
-              aria-selected={showing}
-              aria-controls={`view-${id}`}
-              tabIndex={showing ? 0 : -1}
-              onPointerDown={(event) => !(event.target as Element).closest('.mg-tab-close') && pressTab(app, id, title, event)}
-              onClick={() => !justDropped() && app.setDock((was) => activate(was, id))}
-              onAuxClick={(event) => event.button === 1 && app.setDock((was) => close(was, id))}
-            >
-              {view?.glyph && <span class={`mg-glyph mg-glyph-${view.glyph}`} aria-hidden="true" />}
-              <span class="mg-tab-title">{title}</span>
-              <button class="mg-tab-close" aria-label={`Close ${title}`} tabIndex={-1} onClick={() => app.setDock((was) => close(was, id))}>
-                ×
-              </button>
-            </div>
-          );
-        })}
-      </div>
+      <TabStrip app={app} group={group} icon={icon} />
       <div class="mg-body">
         {group.tabs.map((id) => {
           const view = app.views.get(id);

@@ -1,12 +1,13 @@
 // The demo's views beyond the line itself: the resources tree, the inspector (a property grid over the selection),
 // the throughput charts and the log of cars built. Each reads the one line model and the one selection.
 
-import { useMemo } from 'preact/hooks';
+import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { MoonGlass } from '../src/core/app.ts';
 import { propertyGrid } from '../src/core/props.ts';
 import { idOf, kindOf } from '../src/core/selection.ts';
 import type { TreeNode } from '../src/core/tree.ts';
-import { Chart, TreeView, useHeard } from '../src/preact/index.ts';
+import { Chart, Segmented, StatTile, TreeView, useHeard } from '../src/preact/index.ts';
+import { ZoomArea } from '../src/nav/index.ts';
 import { carId, whereIs } from './model.ts';
 import type { LineModel } from './model.ts';
 import { PAINT_NAMES, paintOf, STATION_KINDS, STATION_NAMES } from './line/scene.ts';
@@ -94,15 +95,91 @@ export function inspectorOf(app: MoonGlass, line: LineModel) {
   );
 }
 
-/** Live charts: cars built, the cost of a frame against its budget, and each station's crew. */
+/** Live figures: as charts, or as stat tiles with sparklines (a segmented control switches: two views of one thing). */
 export function Throughput({ line }: { line: LineModel }) {
   useHeard((heard) => line.listen(heard));
+  const [as, setAs] = useState<'charts' | 'tiles'>('charts');
   const budget = useMemo(() => line.frameSamples.map(() => 1000 / 60), [line.frameSamples.length]);
+  const frameMs = line.frameSamples.at(-1) ?? 0;
+  const crew = line.kinds.reduce((sum, kind) => sum + line.setting(kind).crew, 0);
+  const idle = line.kinds.filter((kind) => line.setting(kind).crew === 0);
   return (
-    <div class="throughput">
-      <Chart title="Cars built" values={line.builtSamples} unit="cars" empty="Play the line to sample it" />
-      <Chart title="Frame cost (CPU)" values={line.frameSamples} unit="ms" digits={2} reference={{ values: budget, name: '60 Hz' }} empty="Play the line to sample it" />
-      <Chart title="Crew by station" kind="bars" values={line.kinds.map((kind) => line.setting(kind).crew)} labels={line.kinds.map((kind) => STATION_NAMES[kind])} unit="people" colour="var(--mg-ember)" />
+    <div class="throughput-box">
+      <div class="throughput-head">
+        <Segmented label="Show as" options={['charts', 'tiles'] as const} value={as} onChange={setAs} names={{ charts: 'Charts', tiles: 'Tiles' }} />
+      </div>
+      {as === 'charts' ? (
+        <div class="throughput">
+          <Chart title="Cars built" values={line.builtSamples} unit="cars" empty="Play the line to sample it" />
+          <Chart title="Frame cost (CPU)" values={line.frameSamples} unit="ms" digits={2} reference={{ values: budget, name: '60 Hz' }} empty="Play the line to sample it" />
+          <Chart title="Crew by station" kind="bars" values={line.kinds.map((kind) => line.setting(kind).crew)} labels={line.kinds.map((kind) => STATION_NAMES[kind])} unit="people" colour="var(--mg-ember)" />
+        </div>
+      ) : (
+        <div class="throughput tiles">
+          <StatTile label="Cars built" value={line.built()} unit="cars" values={line.builtSamples} sentence="Cars that have left the line since it started." />
+          <StatTile label="Frame cost" value={frameMs.toFixed(2)} unit="ms" values={line.frameSamples} tone={frameMs > 16.7 ? 'bad' : frameMs > 8 ? 'warn' : 'good'} sentence="The line's own work a frame, against 16.7 ms at 60 Hz." />
+          <StatTile label="Crew" value={crew} unit="people" tone={idle.length ? 'warn' : 'good'} sentence={idle.length ? `No crew at ${idle.map((kind) => STATION_NAMES[kind]).join(', ')}.` : 'Every station has a crew.'} />
+        </div>
+      )}
+    </div>
+  );
+}
+
+const CARD = { width: 180, height: 120 };
+
+/**
+ * The floor plan: each station a card on a board that zooms and pans with the keys and gestures every surface has.
+ * Drag a card to move it (Esc while dragging puts it back), or select it and nudge it with the arrow keys (Shift
+ * for ten).
+ */
+export function FloorPlan({ app, line }: { app: MoonGlass; line: LineModel }) {
+  useHeard((heard) => line.listen(heard));
+  useHeard((heard) => app.selection.listen(heard));
+  const frame = useRef<HTMLDivElement>(null);
+  const content = useRef<HTMLDivElement>(null);
+  const [zoom, setZoom] = useState(1);
+  useEffect(() => {
+    const area = new ZoomArea(app, frame.current!, content.current!, {
+      bounds: () => {
+        const all = line.kinds.map((kind) => line.floor.get(kind)!);
+        const left = Math.min(...all.map((one) => one.x));
+        const top = Math.min(...all.map((one) => one.y));
+        return { x: left, y: top, width: Math.max(...all.map((one) => one.x)) + CARD.width - left, height: Math.max(...all.map((one) => one.y)) + CARD.height - top };
+      },
+      selected: () => {
+        const pick = app.selection.current;
+        return pick && kindOf(pick) === 'station' ? idOf(pick) : null;
+      },
+      itemAt: (id) => {
+        const at = line.floor.get(id as StationKind);
+        return at ? { ...at, ...CARD } : null;
+      },
+      moveItem: (id, x, y) => line.place(id as StationKind, x, y),
+      pick: (id) => id && app.selection.select(`station:${id}`, 'floor'),
+      viewed: (view) => setZoom(view.scale),
+      limits: { min: 0.2, max: 4 },
+    });
+    return () => area.dispose();
+  }, []);
+  const picked = app.selection.current;
+  return (
+    <div class="floor" ref={frame} aria-label="Floor plan: drag to pan, Ctrl and the wheel to zoom, drag a station to move it">
+      <div class="floor-content" ref={content}>
+        {line.kinds.map((kind) => {
+          const at = line.floor.get(kind)!;
+          const settings = line.setting(kind);
+          return (
+            <div key={kind} class="floor-card" data-drag={kind} aria-selected={picked === `station:${kind}`} style={{ transform: `translate(${at.x}px, ${at.y}px)`, width: `${CARD.width}px`, height: `${CARD.height}px` }}>
+              <b>{STATION_NAMES[kind]}</b>
+              <span>
+                {settings.crew} crew · {settings.cycle} s
+              </span>
+              <span class={settings.lamp ? 'floor-lamp on' : 'floor-lamp'}>{settings.lamp ? 'lamp on' : 'lamp off'}</span>
+            </div>
+          );
+        })}
+      </div>
+      <div class="floor-zoom">{Math.round(zoom * 100)}%</div>
     </div>
   );
 }

@@ -201,3 +201,87 @@
   width: 30px;
   height: 28px;
 }
+
+.throughput-box {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.throughput-head {
+  display: flex;
+  justify-content: flex-end;
+  padding: 8px 10px 0;
+}
+
+.throughput.tiles {
+  padding: 8px 10px;
+  gap: 8px;
+}
+
+/* The floor plan: a board that zooms and pans, with a card a station. */
+.floor {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background-color: var(--mg-bg);
+  background-image: radial-gradient(circle, color-mix(in srgb, var(--mg-text) 10%, transparent) 1px, transparent 1.5px);
+  background-size: 22px 22px;
+}
+
+.floor-content {
+  position: absolute;
+  left: 0;
+  top: 0;
+  will-change: transform;
+}
+
+.floor-card {
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 14px 16px;
+  border-radius: 12px;
+  border: 1px solid var(--mg-line-strong);
+  background: var(--mg-raised-solid);
+  color: var(--mg-dim);
+  cursor: grab;
+  user-select: none;
+}
+
+.floor-card b {
+  color: var(--mg-text);
+  font-size: 15px;
+}
+
+.floor-card[aria-selected='true'] {
+  border-color: var(--mg-accent);
+  box-shadow: 0 0 0 1px var(--mg-accent);
+}
+
+.floor-lamp {
+  margin-top: auto;
+  font-size: 11px;
+  color: var(--mg-faint);
+}
+
+.floor-lamp.on {
+  color: var(--mg-go);
+}
+
+.floor-zoom {
+  position: absolute;
+  right: 10px;
+  bottom: 10px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--mg-line-strong);
+  background: color-mix(in srgb, var(--mg-bg) 75%, transparent);
+  color: var(--mg-dim);
+  font-family: var(--mg-mono);
+  font-size: 11px;
+  pointer-events: none;
+}

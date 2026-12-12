@@ -1,21 +1,26 @@
 // The assembly line's surface: a canvas on the first rung of the ladder that opens, the stations' names in HTML over
 // it, and a badge in the corner saying which path and tier it got. It draws in the app's frame scheduler and only
-// when a frame was asked for: while the line runs, or once when something it shows changes. A click picks a car or
-// a station into the shared selection.
+// when a frame was asked for: while the line runs, or once when something it shows changes. It zooms and pans with
+// the keys and gestures every surface has (`nav/controller.ts`), and a click picks a car or a station into the
+// shared selection.
 
 import { askedPath, PATH_NAMES } from '../../src/canvas/ladder.ts';
-import type { Surface } from '../../src/core/app.ts';
+import type { MoonGlass, Surface } from '../../src/core/app.ts';
 import type { FrameScheduler } from '../../src/core/frames.ts';
+import type { View2D } from '../../src/core/navigate.ts';
+import { panBy, toContent, toSurface, zoomAbout } from '../../src/core/navigate.ts';
 import type { Selection } from '../../src/core/selection.ts';
 import { detailOf } from '../../src/core/tiers.ts';
 import type { Path, Tier } from '../../src/core/tiers.ts';
+import { navigate } from '../../src/nav/controller.ts';
 import type { Painter } from './paths.ts';
 import { openPainter } from './paths.ts';
-import { built, DrawList, drawLine, layoutOf, pickAt, STATION_NAMES } from './scene.ts';
-import type { LineExtras, Stage, StationKind } from './scene.ts';
+import { built, DrawList, drawLine, layoutOf, pickAt, START, STATION_NAMES, stepped } from './scene.ts';
+import type { Layout, LineExtras, Stage, StationKind } from './scene.ts';
 
 /** What the line's surface is told, and what it tells back. */
 export interface LineView {
+  app: MoonGlass;
   frames: FrameScheduler;
   selection: Selection;
   /** The line's time, kept by the model so a surface mounted again carries on where it was. */
@@ -29,6 +34,8 @@ export interface LineView {
   /** The path the canvas got, the cost of a frame in milliseconds, the headroom and how many cars were built. */
   report(path: Path, detail: string, frameMs: number, headroom: number, cars: number): void;
 }
+
+const WHOLE: View2D = { x: 0, y: 0, scale: 1 };
 
 export function lineSurface(view: LineView): (into: HTMLElement) => Surface {
   return (into) => {
@@ -54,6 +61,23 @@ export function lineSurface(view: LineView): (into: HTMLElement) => Surface {
     let told = 0;
     let gone = false;
     let laidFor = '';
+    // The view the picture is drawn through: the whole line fitted, until zoomed or panned.
+    let seen: View2D = WHOLE;
+    const look = (next: View2D) => {
+      seen = next;
+      frames.invalidate();
+    };
+    const layout = (): Layout => layoutOf(size.width, size.height, view.stations().length);
+    /** Where a pick is on the picture, in its own pixels, for F. */
+    const whereIs = (pick: string): number | null => {
+      const at = layout();
+      if (pick.startsWith('station:')) return at.stations[view.stations().indexOf(pick.slice(8) as StationKind)] ?? null;
+      if (pick.startsWith('car:')) {
+        const u = stepped(view.time() + START) - Number(pick.slice(4));
+        return u >= -1 && u <= at.slots ? at.left + (u + 0.5) * at.slot : null;
+      }
+      return null;
+    };
 
     void openPainter(() => {
       const made = document.createElement('canvas');
@@ -84,18 +108,20 @@ export function lineSurface(view: LineView): (into: HTMLElement) => Surface {
     const placeLabels = () => {
       const kinds = view.stations();
       const selected = view.selection.current;
-      const key = `${size.width}x${size.height}:${kinds.join(',')}:${selected}`;
+      const key = `${size.width}x${size.height}:${kinds.join(',')}:${selected}:${seen.x},${seen.y},${seen.scale}`;
       if (key === laidFor) return;
       laidFor = key;
-      const at = layoutOf(size.width, size.height, kinds.length);
+      const at = layout();
       labels.replaceChildren(
         ...kinds.map((kind, j) => {
           const label = document.createElement('div');
           label.className = 'line-label';
           label.dataset.selected = String(selected === `station:${kind}`);
           label.textContent = STATION_NAMES[kind];
-          label.style.width = `${Math.floor(at.slot)}px`;
-          label.style.transform = `translate(${at.stations[j]! - at.slot / 2}px, ${at.belt + at.beltHeight * 0.5 + 14}px)`;
+          const width = at.slot * seen.scale;
+          const place = toSurface(seen, at.stations[j]! - at.slot / 2, at.belt + at.beltHeight * 0.5 + 14 / seen.scale);
+          label.style.width = `${Math.floor(width)}px`;
+          label.style.transform = `translate(${place.x}px, ${place.y}px)`;
           return label;
         }),
       );
@@ -105,15 +131,17 @@ export function lineSurface(view: LineView): (into: HTMLElement) => Surface {
       if (!painter || !canvas || size.width === 0 || !shown || gone) return;
       const kinds = view.stations();
       const tier = view.tier();
-      const look = view.stage();
+      const stageNow = view.stage();
       fit();
-      list.clear(canvas.width / size.width);
-      drawLine(list, view.time(), layoutOf(size.width, size.height, kinds.length), kinds, tier, look, { ...view.extras(), selected: view.selection.current });
-      painter.draw(list, canvas.width, canvas.height, look.background);
+      list.clear(canvas.width / size.width, seen);
+      drawLine(list, view.time(), layout(), kinds, tier, stageNow, { ...view.extras(), selected: view.selection.current });
+      painter.draw(list, canvas.width, canvas.height, stageNow.background);
       placeLabels();
+      const zoom = seen.scale === 1 ? '' : ` · zoom ${Math.round(seen.scale * 100)}%`;
+      const said = `${PATH_NAMES[painter.path]} · ${tier} · ${Math.round((canvas.width / Math.max(1, size.width * size.ratio)) * 100)}%${zoom}`;
+      if (badge.textContent !== said) badge.textContent = said;
       if (now - told > 250) {
         told = now;
-        badge.textContent = `${PATH_NAMES[painter.path]} · ${tier} · ${Math.round((canvas.width / Math.max(1, size.width * size.ratio)) * 100)}%`;
         badge.title = painter.detail;
         const cars = built(view.time());
         if (count.textContent !== String(cars)) count.textContent = String(cars);
@@ -126,12 +154,37 @@ export function lineSurface(view: LineView): (into: HTMLElement) => Surface {
     const unlisten = view.listen(frames.invalidate);
     const unselect = view.selection.listen(frames.invalidate);
 
+    // Zoom, pan and frame with the keys and gestures every surface has; a left drag pans the picture.
+    const unnavigate = navigate(
+      view.app,
+      into,
+      {
+        zoomBy: (factor, at) => look(zoomAbout(seen, factor, at ?? { x: size.width / 2, y: size.height / 2 }, { min: 1, max: 8 })),
+        panBy: (dx, dy) => look(panBy(seen, dx, dy)),
+        fit: () => look(WHOLE),
+        // At 100% the line is laid out to the surface, so 100% is the whole line.
+        actualSize: () => look(WHOLE),
+        frameSelection: () => {
+          const pick = view.selection.current;
+          const x = pick ? whereIs(pick) : null;
+          if (x === null) return look(WHOLE);
+          const k = 2.4;
+          look({ x: x - size.width / 2 / k, y: layout().belt - size.height / 2 / k, scale: k });
+        },
+      },
+      { wheel: 'pan', leftPans: true },
+    );
+
+    // A click that did not pan picks what is under it.
+    let pressedAt = { x: 0, y: 0 };
+    const onDown = (event: PointerEvent) => (pressedAt = { x: event.clientX, y: event.clientY });
     const onClick = (event: MouseEvent) => {
-      if (event.button !== 0) return;
+      if (event.button !== 0 || Math.hypot(event.clientX - pressedAt.x, event.clientY - pressedAt.y) > 4) return;
       const box = into.getBoundingClientRect();
-      const kinds = view.stations();
-      view.selection.select(pickAt(event.clientX - box.left, event.clientY - box.top, view.time(), layoutOf(size.width, size.height, kinds.length), kinds), 'line');
+      const at = toContent(seen, event.clientX - box.left, event.clientY - box.top);
+      view.selection.select(pickAt(at.x, at.y, view.time(), layout(), view.stations()), 'line');
     };
+    into.addEventListener('pointerdown', onDown);
     into.addEventListener('click', onClick);
 
     return {
@@ -149,6 +202,8 @@ export function lineSurface(view: LineView): (into: HTMLElement) => Surface {
         unhear();
         unlisten();
         unselect();
+        unnavigate();
+        into.removeEventListener('pointerdown', onDown);
         into.removeEventListener('click', onClick);
         painter?.dispose();
         into.replaceChildren();

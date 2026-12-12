@@ -3,10 +3,11 @@
 // one frame scheduler, both following the one selection with the tree, the inspector and the tables.
 
 import { render } from 'preact';
+import { useLayoutEffect, useState } from 'preact/hooks';
 import { MoonGlass } from '../src/core/app.ts';
 import type { Binding } from '../src/core/commands.ts';
 import type { Dock } from '../src/core/dock.ts';
-import { close, dock, group, groups, open, openBeside, reopen, split } from '../src/core/dock.ts';
+import { close, dock, group, groups, openBeside, reopen, split } from '../src/core/dock.ts';
 import { panel } from '../src/core/immediate.ts';
 import { idOf, kindOf } from '../src/core/selection.ts';
 import { lazySurface } from '../src/core/surfaces.ts';
@@ -14,15 +15,15 @@ import type { Theme, Tier } from '../src/core/tiers.ts';
 import { applyTheme, applyTier, LEAST_HEADROOM, THEMES, TIERS, tierOf } from '../src/core/tiers.ts';
 import { transportCommands } from '../src/core/transport.ts';
 import { PATH_NAMES } from '../src/canvas/ladder.ts';
-import { hearKeys, Palette, useHeard, Workbench } from '../src/preact/index.ts';
+import { hearKeys, Palette, ShortcutsSheet, useHeard, Workbench } from '../src/preact/index.ts';
 import { orders, stations as stationRows } from './data.ts';
 import { START, STAGES, STATION_KINDS } from './line/scene.ts';
 import { lineSurface } from './line/surface.ts';
 import { carOf, LineModel, logOf, transportOf } from './model.ts';
-import { DemoBar, DemoRail } from './shell.tsx';
-import { inspectorOf, Resources, Throughput } from './views.tsx';
+import { DemoBar, DemoRail, Icon } from './shell.tsx';
+import { FloorPlan, inspectorOf, Resources, Throughput } from './views.tsx';
 
-const LAYOUT_KEY = 'moonglass-demo-layout-3';
+const LAYOUT_KEY = 'moonglass-demo-layout-4';
 const startLayout = (): Dock =>
   dock(
     split(
@@ -34,7 +35,7 @@ const startLayout = (): Dock =>
         's-drawer',
         'row',
         { secondPx: 310 },
-        split('s-bottom', 'column', { secondPx: 250 }, group('main', ['viewport', 'viewport3d', 'orders']), group('bottom', ['stations', 'log', 'throughput'])),
+        split('s-bottom', 'column', { secondPx: 250 }, group('main', ['viewport', 'viewport3d', 'floor', 'orders']), group('bottom', ['stations', 'log', 'throughput'])),
         split('s-drawer-column', 'column', { ratio: 0.52 }, group('drawer', ['line']), group('drawer-lower', ['inspector'])),
       ),
     ),
@@ -66,6 +67,7 @@ const linePanel = panel('Line', (ui) => {
   ui.heading('Look');
   ui.choice('tier', ['auto', ...TIERS], 'auto');
   ui.choice('theme', THEMES, 'moon');
+  ui.choice('tabs', ['comfortable', 'compact'] as const, 'comfortable');
   ui.heading(`Stations · ${line.kinds.length}`);
   if (ui.button('Add station') && line.kinds.length < STATION_KINDS.length) line.kinds = STATION_KINDS.slice(0, line.kinds.length + 1);
   if (ui.button('Remove station') && line.kinds.length > 1) line.kinds = line.kinds.slice(0, -1);
@@ -120,6 +122,7 @@ const extras = () => ({ crew: (kind: (typeof STATION_KINDS)[number]) => line.set
 const theme = () => linePanel.state.get<Theme>('theme', 'moon');
 
 const surface = lineSurface({
+  app,
   frames,
   selection: app.selection,
   time: () => line.time,
@@ -134,6 +137,7 @@ const surface3d = lazySurface(
   () =>
     import('./line3d.ts').then(({ lineScene3d }) =>
       lineScene3d({
+        app,
         frames,
         selection: app.selection,
         time: () => line.time,
@@ -155,15 +159,17 @@ const logIndexOf = (pick: string | null) => {
   const index = Number(idOf(pick)) - (START + 1 - slots());
   return index >= 0 && index < line.built() ? index : null;
 };
-app.views.add({ id: 'resources', title: 'Resources', glyph: 'tree', body: { kind: 'custom', component: () => <Resources app={app} line={line} /> } });
-app.views.add({ id: 'viewport', title: 'Body line', glyph: 'viewport', body: { kind: 'surface', mount: surface } });
-app.views.add({ id: 'viewport3d', title: 'Body line 3D', glyph: 'cube', body: { kind: 'surface', mount: surface3d } });
-app.views.add({ id: 'stations', title: 'Stations', glyph: 'stations', body: { kind: 'table', source: stationRows, onChoose: (index) => app.selection.select(`station:${stationOfRow(index)}`, 'stations') } });
-app.views.add({ id: 'orders', title: 'Orders', glyph: 'orders', body: { kind: 'table', source: orders } });
-app.views.add({ id: 'log', title: 'Cars built', glyph: 'log', body: { kind: 'table', source: logOf(line), follow: true, onChoose: (index) => app.selection.select(`car:${carOf(index, slots()).k}`, 'log'), chosen: () => logIndexOf(app.selection.current) } });
-app.views.add({ id: 'throughput', title: 'Throughput', glyph: 'chart', body: { kind: 'custom', component: () => <Throughput line={line} /> } });
-app.views.add({ id: 'inspector', title: 'Inspector', glyph: 'inspect', body: { kind: 'props', grid: inspectorOf(app, line) }, forward: ['inspect'] });
-app.views.add({ id: 'line', title: 'Line', glyph: 'line', body: { kind: 'immediate', panel: linePanel } });
+// Each view names its home group, where it opens when it was not open; the kit makes its `view.open.<id>` command.
+app.views.add({ id: 'resources', title: 'Resources', glyph: 'tree', home: 'side', body: { kind: 'custom', component: () => <Resources app={app} line={line} /> } });
+app.views.add({ id: 'viewport', title: 'Body line', glyph: 'viewport', home: 'main', body: { kind: 'surface', mount: surface } });
+app.views.add({ id: 'viewport3d', title: 'Body line 3D', glyph: 'cube', home: 'main', body: { kind: 'surface', mount: surface3d } });
+app.views.add({ id: 'floor', title: 'Floor plan', glyph: 'floor', home: 'main', body: { kind: 'custom', component: () => <FloorPlan app={app} line={line} /> } });
+app.views.add({ id: 'stations', title: 'Stations', glyph: 'stations', home: 'bottom', body: { kind: 'table', source: stationRows, onChoose: (index) => app.selection.select(`station:${stationOfRow(index)}`, 'stations') } });
+app.views.add({ id: 'orders', title: 'Orders', glyph: 'orders', home: 'main', body: { kind: 'table', source: orders } });
+app.views.add({ id: 'log', title: 'Cars built', glyph: 'log', home: 'bottom', body: { kind: 'table', source: logOf(line), follow: true, onChoose: (index) => app.selection.select(`car:${carOf(index, slots()).k}`, 'log'), chosen: () => logIndexOf(app.selection.current) } });
+app.views.add({ id: 'throughput', title: 'Throughput', glyph: 'chart', home: 'bottom', body: { kind: 'custom', component: () => <Throughput line={line} /> } });
+app.views.add({ id: 'inspector', title: 'Inspector', glyph: 'inspect', home: 'drawer-lower', body: { kind: 'props', grid: inspectorOf(app, line) }, forward: ['inspect'] });
+app.views.add({ id: 'line', title: 'Line', glyph: 'line', home: 'drawer', body: { kind: 'immediate', panel: linePanel } });
 
 // A pick that names a view (a line of the tree) opens it.
 app.selection.listen((pick) => pick && kindOf(pick) === 'view' && app.run(`view.open.${idOf(pick)}`));
@@ -174,18 +180,7 @@ app.contexts.add({ id: 'table', name: 'In a table', depth: 2, applies: (at) => B
 
 // The commands.
 const set = (label: string, value: unknown) => linePanel.state.set(label, value);
-const focusView = (id: string) => requestAnimationFrame(() => document.querySelector<HTMLElement>(`[data-view="${id}"] [tabindex="0"], [data-view="${id}"] button, [data-view="${id}"] .mg-surface`)?.focus());
 const activeView = () => document.activeElement?.closest<HTMLElement>('[data-view]')?.dataset.view ?? groups(app.dock.root).find((one) => one.id === 'main')?.active ?? null;
-for (const view of app.views.list()) {
-  app.commands.add({
-    id: `view.open.${view.id}`,
-    name: `Open view: ${view.title}`,
-    run: () => {
-      app.setDock((was) => open(was, view.id, 'main'));
-      focusView(view.id);
-    },
-  });
-}
 app.commands.add({
   id: 'view.close',
   name: 'Close the view that has the keyboard',
@@ -196,17 +191,20 @@ app.commands.add({
   },
 });
 app.commands.add({ id: 'view.reopen', name: 'Reopen the view closed last', run: () => app.setDock(reopen) });
-app.commands.add({ id: 'layout.reset', name: 'Reset the layout', run: () => app.setDock(() => startLayout()) });
-app.commands.add({ id: 'throughput.beside', name: 'Open Throughput beside the viewport', run: () => app.setDock((was) => openBeside(was, 'throughput', 'main', 'right', { secondPx: 360 })) });
-app.commands.add({ id: 'viewport3d.beside', name: 'Open the 3D view beside the 2D one', run: () => app.setDock((was) => openBeside(was, 'viewport3d', 'main', 'right')) });
+// Commands reached from the palette alone, on purpose, are marked so: the keys check leaves them out.
+app.commands.add({ id: 'layout.reset', name: 'Reset the layout', paletteOnly: true, run: () => app.setDock(() => startLayout()) });
+app.commands.add({ id: 'throughput.beside', name: 'Open Throughput beside the viewport', paletteOnly: true, run: () => app.setDock((was) => openBeside(was, 'throughput', 'main', 'right', { secondPx: 360 })) });
+app.commands.add({ id: 'viewport3d.beside', name: 'Open the 3D view beside the 2D one', paletteOnly: true, run: () => app.setDock((was) => openBeside(was, 'viewport3d', 'main', 'right')) });
+app.commands.add({ id: 'inspector.toggle', name: 'Show or hide the Inspector', run: () => app.toggleView('inspector') });
 transportCommands(app, transport);
 app.commands.add({ id: 'station.add', name: 'Add a station', run: () => linePanel.state.press('Add station') });
 app.commands.add({ id: 'station.remove', name: 'Remove a station', run: () => linePanel.state.press('Remove station') });
 app.commands.add({ id: 'select.none', name: 'Select nothing', run: () => (app.selection.current ? app.selection.select(null) : false) });
 const tierChoices = ['auto', ...TIERS] as const;
 app.commands.add({ id: 'tier.next', name: 'Next tier (auto, full, reduced, flat)', run: () => set('tier', tierChoices[(tierChoices.indexOf(linePanel.state.get('tier', 'auto')) + 1) % tierChoices.length]) });
-for (const one of tierChoices) app.commands.add({ id: `tier.${one}`, name: `Tier: ${one}`, run: () => set('tier', one) });
-for (const one of THEMES) app.commands.add({ id: `theme.${one}`, name: `Look: ${one}`, run: () => set('theme', one) });
+for (const one of tierChoices) app.commands.add({ id: `tier.${one}`, name: `Tier: ${one}`, paletteOnly: true, run: () => set('tier', one) });
+for (const one of THEMES) app.commands.add({ id: `theme.${one}`, name: `Look: ${one}`, paletteOnly: true, run: () => set('theme', one) });
+app.commands.add({ id: 'theme.next', name: 'Next look (moon, neutral, calm)', run: () => set('theme', THEMES[(THEMES.indexOf(theme()) + 1) % THEMES.length]) });
 
 // The tools: each is given its `tool.<id>` command and key by the registry. Inspecting is a context the app enters,
 // which brings the Inspector forward (its view names it).
@@ -220,7 +218,7 @@ app.listen(() => {
   document.documentElement.dataset.tool = app.tool ?? '';
 });
 
-// A held key: the line runs at a fifth of its speed while `.` is held.
+// A held key: the line runs at a fifth of its speed while `S` is held.
 const slow = (on: boolean) => () => {
   line.slowHeld = on;
   linePanel.state.refresh();
@@ -238,20 +236,26 @@ app.keymaps.add({
       'alt+1': 'view.open.resources',
       'alt+2': 'view.open.viewport',
       'alt+3': 'view.open.viewport3d',
-      'alt+4': 'view.open.stations',
-      'alt+5': 'view.open.line',
+      'alt+4': 'view.open.floor',
+      'alt+5': 'view.open.stations',
+      'alt+6': 'view.open.log',
+      'alt+7': 'view.open.throughput',
+      'alt+8': 'view.open.orders',
+      'alt+9': 'view.open.inspector',
+      'alt+0': 'view.open.line',
+      'alt+i': 'inspector.toggle',
       p: 'transport.play',
       ']': 'transport.faster',
       '[': 'transport.slower',
-      'alt+right': 'transport.step',
-      'alt+left': 'transport.back',
+      '.': 'transport.step',
+      ',': 'transport.back',
       t: 'tier.next',
-      '=': 'station.add',
-      '-': 'station.remove',
+      l: 'theme.next',
+      'alt+=': 'station.add',
+      'alt+-': 'station.remove',
       escape: 'select.none',
     }),
-    ...bind('package', 'viewport', { space: 'transport.play' }),
-    { keys: '.', command: 'line.slow', up: 'line.slow.end', context: 'anywhere', layer: 'package' },
+    { keys: 's', command: 'line.slow', up: 'line.slow.end', context: 'anywhere', layer: 'package' },
   ],
 });
 
@@ -268,20 +272,32 @@ function Bar() {
   return <DemoBar app={app} transport={transport} status={() => ({ path: line.stats.path === 'opening' ? 'opening…' : PATH_NAMES[line.stats.path], tier, built: line.stats.built, frames: line.frameSamples })} />;
 }
 
+/** The dock, at the density the Line panel chose. */
+function Dock() {
+  const chosen = () => linePanel.state.get<'comfortable' | 'compact'>('tabs', 'comfortable');
+  // Drawn again only when the density changes, not at each of the panel's read-outs.
+  const [density, setDensity] = useState(chosen);
+  useLayoutEffect(() => linePanel.state.listen(() => setDensity(chosen())), []);
+  return <Workbench app={app} icon={(glyph) => <Icon name={glyph} />} density={density} />;
+}
+
 function Shell() {
   return (
     <div class="shell">
       <DemoRail app={app} />
       <div class="shell-main">
         <Bar />
-        <Workbench app={app} />
+        <Dock />
       </div>
       <Palette app={app} />
+      <ShortcutsSheet app={app} />
     </div>
   );
 }
 
 retier();
 hearKeys(app);
+// For the browser check: it holds every command to having keys (`app.unreachable()`), as an app's own check would.
+(window as unknown as { moonglassDemo: { app: MoonGlass } }).moonglassDemo = { app };
 render(<Shell />, document.getElementById('root')!);
 frames.invalidate();

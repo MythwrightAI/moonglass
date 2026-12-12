@@ -29,6 +29,8 @@ export class LineModel {
   kinds: StationKind[] = STATION_KINDS.slice(0, 5);
   readonly settings = new Map<StationKind, StationSettings>(STATION_KINDS.map((kind, i) => [kind, { crew: 2 + (i % 3), lamp: true, cycle: 40 + i * 6 }]));
   slowHeld = false;
+  /** Where each station's card stands on the floor plan, in its units. */
+  readonly floor = new Map<StationKind, { x: number; y: number }>(STATION_KINDS.map((kind, i) => [kind, { x: 40 + (i % 4) * 220, y: 40 + Math.floor(i / 4) * 170 }]));
   readonly stats = { path: 'opening' as Path | 'opening', detail: '', frameMs: 0, headroom: 1, built: 0 };
   /** Frame cost samples (ms) and cars built, a sample each quarter second while the line runs. */
   readonly frameSamples: number[] = [];
@@ -73,6 +75,12 @@ export class LineModel {
 
   change(kind: StationKind, change: Partial<StationSettings>): void {
     Object.assign(this.setting(kind), change);
+    this.tell();
+  }
+
+  /** Moves a station's card on the floor plan; `done` once let go. */
+  place(kind: StationKind, x: number, y: number): void {
+    this.floor.set(kind, { x, y });
     this.tell();
   }
 

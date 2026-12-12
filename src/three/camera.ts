@@ -61,6 +61,24 @@ export class CameraRig {
     this.changed();
   }
 
+  /** Dollies nearer (a factor over 1) or further, as the wheel does. */
+  zoomBy(factor: number): void {
+    this.spherical.radius /= factor;
+    this.apply();
+    this.changed();
+  }
+
+  /** Pans by `dx`, `dy` pixels of the element, as a right drag does. */
+  panBy(dx: number, dy: number): void {
+    const scale = (this.spherical.radius * 1.1) / (this.element.clientHeight || 1);
+    const right = new Vector3().setFromMatrixColumn(this.camera.matrixWorld, 0);
+    const up = new Vector3().setFromMatrixColumn(this.camera.matrixWorld, 1);
+    this.target.addScaledVector(right, -dx * scale).addScaledVector(up, dy * scale);
+    this.target.y = Math.max(0, this.target.y);
+    this.apply();
+    this.changed();
+  }
+
   /** Back to a view of the whole line, `span` metres long, fitted to the viewport's width and height. */
   home(centre: Vector3, span = 120): void {
     this.target.copy(centre);

@@ -1,0 +1,319 @@
+/*
+ * The dock's tab strip, as tabs are in the editors people know. The tab showing takes the panel's own surface and
+ * joins the panel below it, its top and sides edged; the others sit on a slightly darker strip, their labels in the
+ * dim text colour (at least 4.5:1 against the strip in every look). No glow and no coloured underline: the chosen tab
+ * is told by its surface. The close button shows on the tab showing and under the pointer. Too many tabs scroll,
+ * the edges faded, and a button lists them all. `data-density="compact"` on the workbench makes it shorter.
+ */
+
+.mg-tabbar {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  flex: 0 0 auto;
+  min-width: 0;
+  background: color-mix(in srgb, var(--mg-bg) 55%, transparent);
+  border-bottom: 1px solid var(--mg-line);
+}
+
+.mg-tabs {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  gap: 1px;
+  /* Over the strip's edge by its width, so the tab showing covers the edge and joins the panel. */
+  margin-bottom: -1px;
+  padding: 5px 6px 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
+  scroll-behavior: smooth;
+}
+
+.mg-tabs::-webkit-scrollbar {
+  display: none;
+}
+
+.mg-tabbar[data-fade-left] .mg-tabs {
+  mask-image: linear-gradient(90deg, transparent 0, #000 28px);
+}
+
+.mg-tabbar[data-fade-right] .mg-tabs {
+  mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent 100%);
+}
+
+.mg-tabbar[data-fade-left][data-fade-right] .mg-tabs {
+  mask-image: linear-gradient(90deg, transparent 0, #000 28px, #000 calc(100% - 28px), transparent 100%);
+}
+
+.mg-tab {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 0 1 auto;
+  min-width: 72px;
+  max-width: 220px;
+  height: 32px;
+  padding: 0 6px 0 12px;
+  border: 1px solid transparent;
+  border-bottom: 0;
+  border-radius: 8px 8px 0 0;
+  color: var(--mg-dim);
+  white-space: nowrap;
+  cursor: default;
+  user-select: none;
+  transition:
+    background-color var(--mg-fast) var(--mg-ease),
+    color var(--mg-fast) var(--mg-ease);
+}
+
+.mg-tab:hover {
+  color: var(--mg-text);
+  background: color-mix(in srgb, var(--mg-text) 5%, transparent);
+}
+
+.mg-tab[aria-selected='true'] {
+  color: var(--mg-text);
+  background: var(--mg-glass, var(--mg-panel-solid));
+  border-color: var(--mg-line);
+  z-index: 1;
+}
+
+.mg-tab:focus-visible {
+  outline: 2px solid var(--mg-accent);
+  outline-offset: -3px;
+}
+
+.mg-tab-icon {
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: 16px;
+  height: 16px;
+  color: var(--mg-faint);
+}
+
+.mg-tab[aria-selected='true'] .mg-tab-icon {
+  color: var(--mg-accent);
+}
+
+.mg-tab-icon svg {
+  width: 15px;
+  height: 15px;
+}
+
+.mg-tab-title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.mg-tab-close {
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: 0;
+  border-radius: 5px;
+  background: none;
+  color: var(--mg-dim);
+  opacity: 0;
+  cursor: pointer;
+}
+
+.mg-tab-close svg {
+  width: 10px;
+  height: 10px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+}
+
+.mg-tab:hover .mg-tab-close,
+.mg-tab[aria-selected='true'] .mg-tab-close,
+.mg-tab:focus-within .mg-tab-close {
+  opacity: 1;
+}
+
+.mg-tab-close:hover {
+  background: color-mix(in srgb, var(--mg-text) 12%, transparent);
+  color: var(--mg-text);
+}
+
+/* All tabs, listed. */
+.mg-tabs-all {
+  position: relative;
+  flex: 0 0 auto;
+  align-self: center;
+  padding: 0 6px;
+}
+
+.mg-tabs-all-button {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--mg-dim);
+  cursor: pointer;
+}
+
+.mg-tabs-all-button:hover,
+.mg-tabs-all-button[aria-expanded='true'] {
+  color: var(--mg-text);
+  background: color-mix(in srgb, var(--mg-text) 8%, transparent);
+}
+
+.mg-tabs-all-button svg {
+  width: 12px;
+  height: 12px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.mg-tabs-menu {
+  position: absolute;
+  right: 6px;
+  top: calc(100% + 4px);
+  z-index: 30;
+  min-width: 200px;
+  max-height: 320px;
+  margin: 0;
+  padding: 4px;
+  overflow: auto;
+  list-style: none;
+  border-radius: 9px;
+  border: 1px solid var(--mg-line-strong);
+  background: var(--mg-raised-solid);
+  box-shadow: 0 14px 40px rgba(0, 0, 0, 0.45);
+}
+
+.mg-tabs-menu li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 10px;
+  border-radius: 6px;
+  color: var(--mg-dim);
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.mg-tabs-menu li:hover,
+.mg-tabs-menu li:focus {
+  color: var(--mg-text);
+  background: color-mix(in srgb, var(--mg-text) 8%, transparent);
+  outline: none;
+}
+
+.mg-tabs-menu li[aria-checked='true'] {
+  color: var(--mg-text);
+  font-weight: 600;
+}
+
+/* A tab dragged: its ghost under the pointer, and where it lands, an area of a group or a line among tabs. */
+.mg-tab-held,
+.mg-tab-held * {
+  cursor: grabbing !important;
+  user-select: none !important;
+}
+
+.mg-tab-ghost {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 50;
+  max-width: 220px;
+  padding: 7px 14px;
+  border-radius: 8px;
+  background: var(--mg-raised-solid);
+  border: 1px solid var(--mg-line-strong);
+  color: var(--mg-text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  pointer-events: none;
+  opacity: 0.92;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5);
+}
+
+.mg-drop {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 40;
+  border-radius: var(--mg-radius-small);
+  border: 1px solid var(--mg-accent);
+  background: color-mix(in srgb, var(--mg-accent) 12%, transparent);
+  pointer-events: none;
+  transition:
+    transform var(--mg-fast) var(--mg-ease),
+    width var(--mg-fast) var(--mg-ease),
+    height var(--mg-fast) var(--mg-ease);
+}
+
+.mg-drop[data-zone='line'] {
+  border: 0;
+  border-radius: 1px;
+  background: var(--mg-accent);
+}
+
+/* Compact, for dense editors. */
+.mg-workbench[data-density='compact'] .mg-tabs {
+  padding: 3px 4px 0;
+}
+
+.mg-workbench[data-density='compact'] .mg-tab {
+  height: 26px;
+  gap: 6px;
+  padding: 0 4px 0 9px;
+  font-size: 12px;
+  border-radius: 6px 6px 0 0;
+}
+
+.mg-workbench[data-density='compact'] .mg-tab-close {
+  width: 18px;
+  height: 18px;
+}
+
+/* A segmented control: views of one thing, not documents. */
+.mg-segmented {
+  display: inline-flex;
+  gap: 2px;
+  padding: 2px;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--mg-bg) 55%, transparent);
+  border: 1px solid var(--mg-line);
+}
+
+.mg-segmented button {
+  padding: 4px 12px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--mg-dim);
+  cursor: pointer;
+  transition:
+    background-color var(--mg-fast) var(--mg-ease),
+    color var(--mg-fast) var(--mg-ease);
+}
+
+.mg-segmented button:hover {
+  color: var(--mg-text);
+}
+
+.mg-segmented button[aria-checked='true'] {
+  color: var(--mg-text);
+  background: var(--mg-raised-solid);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
+}

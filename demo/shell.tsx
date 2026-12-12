@@ -20,6 +20,7 @@ const ICONS: Record<string, string> = {
   cube: 'M12 3l8 4.5v9L12 21l-8-4.5v-9zM12 12l8-4.5M12 12v9M12 12L4 7.5',
   log: 'M4 6h16M4 10h16M4 14h10M4 18h7',
   chart: 'M4 20V10M10 20V4M16 20v-7M22 20H2',
+  floor: 'M3 3h7v7H3zM14 3h7v5h-7zM14 12h7v9h-7zM3 14h7v7H3z',
 };
 
 export function Icon({ name }: { name: string }) {
@@ -34,6 +35,7 @@ const RAIL: RailItem[] = [
   { view: 'resources', icon: 'tree', name: 'Resources' },
   { view: 'viewport', icon: 'viewport', name: 'Body line' },
   { view: 'viewport3d', icon: 'cube', name: 'Body line in 3D' },
+  { view: 'floor', icon: 'floor', name: 'Floor plan' },
   { view: 'stations', icon: 'stations', name: 'Stations' },
   { view: 'log', icon: 'log', name: 'Cars built' },
   { view: 'throughput', icon: 'chart', name: 'Throughput' },

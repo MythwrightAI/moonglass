@@ -14,7 +14,8 @@ import { pass } from 'three/tsl';
 import type { Object3D, PerspectiveCamera, Scene, Vector3 } from 'three/webgpu';
 import { ACESFilmicToneMapping, PCFShadowMap, Raycaster, RenderPipeline, SRGBColorSpace, Vector2, WebGPURenderer } from 'three/webgpu';
 import { askedPath, PATH_NAMES } from '../canvas/ladder.ts';
-import type { Surface } from '../core/app.ts';
+import type { MoonGlass, Surface } from '../core/app.ts';
+import { navigate } from '../nav/controller.ts';
 import type { FrameScheduler } from '../core/frames.ts';
 import type { Path, Tier } from '../core/tiers.ts';
 import { CameraRig } from './camera.ts';
@@ -25,6 +26,8 @@ export interface ThreeLabel {
   text: string;
   at: Vector3;
   selected?: boolean;
+  /** A state for the label's colour: `good`, `warn`, `bad`, `dim`. */
+  tone?: string;
 }
 
 export interface ThreeStats {
@@ -59,6 +62,10 @@ export interface ThreeView {
   rig?: { centre: Vector3; span: number; near?: number; far?: number } | false;
   /** Told the path once known, and the figures as they change. */
   report?(stats: ThreeStats): void;
+  /** The app, to give the scene the navigation keys and gestures every surface has (zoom, pan, fit, frame). */
+  app?: MoonGlass;
+  /** Frames what is selected, for F; the camera's home view where none is given. */
+  frameSelection?(rig: CameraRig): void;
 }
 
 export interface ThreeHandle {
@@ -173,6 +180,8 @@ export function threeSurface(view: ThreeView, handle?: (made: ThreeHandle | null
         projected.set(((v.x + 1) / 2) * size.width, ((1 - v.y) / 2) * size.height);
         el.style.transform = `translate(${projected.x.toFixed(1)}px, ${projected.y.toFixed(1)}px) translate(-50%, -100%)`;
         el.dataset.selected = String(Boolean(one.selected));
+        if (one.tone) el.dataset.tone = one.tone;
+        else delete el.dataset.tone;
       });
     };
 
@@ -218,13 +227,32 @@ export function threeSurface(view: ThreeView, handle?: (made: ThreeHandle | null
     };
     into.addEventListener('click', onClick);
     labels.addEventListener('click', onLabel);
-    home();
+    // The keys and gestures every surface has: the camera's own drag and wheel stay its own.
+    const unnavigate =
+      view.app && rig
+        ? navigate(
+            view.app,
+            into,
+            {
+              zoomBy: (factor) => rig.zoomBy(factor),
+              panBy: (dx, dy) => rig.panBy(dx, dy),
+              fit: home,
+              frameSelection: () => (view.frameSelection ? view.frameSelection(rig) : home()),
+            },
+            { wheel: 'none', leftPans: false },
+          )
+        : () => {};
+    // The home view is fitted once the surface has a size: before, its aspect is not known.
     handle?.({ rig, renderer: () => renderer, home });
     void make(view.tier());
 
     return {
       resize(width, height, ratio) {
+        const first = size.width <= 1;
         size = { width, height, ratio };
+        camera.aspect = width / Math.max(1, height);
+        camera.updateProjectionMatrix();
+        if (first) home();
         fit();
         frames.invalidate();
       },
@@ -236,6 +264,7 @@ export function threeSurface(view: ThreeView, handle?: (made: ThreeHandle | null
         gone = true;
         unhear();
         unkeep();
+        unnavigate();
         handle?.(null);
         rig?.dispose();
         into.removeEventListener('click', onClick);

@@ -17,10 +17,13 @@ export class DrawList {
   data = new Float32Array(STRIDE * 1024);
   count = 0;
   scale = 1;
+  /** The view drawn through (zoom and pan), in CSS pixels of the picture. */
+  view = { x: 0, y: 0, scale: 1 };
 
-  clear(scale: number): void {
+  clear(scale: number, view = { x: 0, y: 0, scale: 1 }): void {
     this.count = 0;
     this.scale = scale;
+    this.view = view;
   }
 
   quad(x: number, y: number, w: number, h: number, colour: Rgb, alpha: number, shape = SOLID, corner = 0): void {
@@ -30,8 +33,8 @@ export class DrawList {
       grown.set(this.data);
       this.data = grown;
     }
-    const s = this.scale;
-    this.data.set([x * s, y * s, w * s, h * s, colour[0], colour[1], colour[2], alpha, shape, corner * s], this.count * STRIDE);
+    const k = this.scale * this.view.scale;
+    this.data.set([(x - this.view.x) * k, (y - this.view.y) * k, w * k, h * k, colour[0], colour[1], colour[2], alpha, shape, corner * k], this.count * STRIDE);
     this.count += 1;
   }
 }

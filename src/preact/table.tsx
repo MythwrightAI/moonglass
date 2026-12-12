@@ -35,7 +35,8 @@ export function TableView({ source, label, onChoose, chosen: asked, follow = fal
   const box = useRef<HTMLDivElement>(null);
   const [scrollTop, setScrollTop] = useState(0);
   const [height, setHeight] = useState(400);
-  const [chosen, setChosen] = useState<number | null>(asked === undefined ? 0 : asked);
+  // A table that follows chooses nothing at first, so it is not held at its top.
+  const [chosen, setChosen] = useState<number | null>(asked === undefined ? (follow ? null : 0) : asked);
   const [widths, setWidths] = useState(() => source.fields.map((field) => field.width ?? 140));
   const count = source.count();
   const counted = useRef(count);
@@ -58,6 +59,14 @@ export function TableView({ source, label, onChoose, chosen: asked, follow = fal
       el.removeEventListener('scroll', onScroll);
       if (waiting !== null) cancelAnimationFrame(waiting);
     };
+  }, []);
+
+  // A table that follows opens at its end, where the newest rows are.
+  useLayoutEffect(() => {
+    if (!follow) return;
+    const el = box.current!;
+    el.scrollTop = el.scrollHeight;
+    setScrollTop(el.scrollTop);
   }, []);
 
   // Rows came: a table at its end goes to the new end.

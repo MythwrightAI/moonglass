@@ -7,6 +7,7 @@
  * (the system asked for reduced motion) makes every change instant on any tier.
  */
 
+@import './tabs.css';
 @import './parts.css';
 
 :root {
@@ -62,7 +63,6 @@ button {
 }
 
 /* Motion: eased by default, instant when calm. */
-.mg-tab,
 .mg-control,
 .mg-row,
 .mg-edge,
@@ -170,74 +170,6 @@ button {
   overflow: hidden;
 }
 
-.mg-tabs {
-  display: flex;
-  gap: 2px;
-  padding: 5px 6px 0;
-  min-height: 34px;
-  overflow-x: auto;
-  scrollbar-width: none;
-  border-bottom: 1px solid var(--mg-line);
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.03), transparent);
-}
-
-.mg-tab {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  height: 28px;
-  padding: 0 6px 0 11px;
-  border-radius: var(--mg-radius-small) var(--mg-radius-small) 0 0;
-  color: var(--mg-dim);
-  white-space: nowrap;
-  cursor: default;
-  user-select: none;
-  position: relative;
-}
-
-.mg-tab:hover {
-  color: var(--mg-text);
-  background: rgba(255, 255, 255, 0.04);
-}
-
-.mg-tab[aria-selected='true'] {
-  color: var(--mg-text);
-  background: var(--mg-raised-solid);
-}
-
-.mg-tab[aria-selected='true']::after {
-  content: '';
-  position: absolute;
-  left: 8px;
-  right: 8px;
-  bottom: 0;
-  height: 2px;
-  border-radius: 2px;
-  background: var(--mg-accent);
-}
-
-.mg-tab-close {
-  width: 18px;
-  height: 18px;
-  border: 0;
-  border-radius: 4px;
-  background: none;
-  color: var(--mg-faint);
-  line-height: 1;
-  opacity: 0;
-  cursor: pointer;
-}
-
-.mg-tab:hover .mg-tab-close,
-.mg-tab[aria-selected='true'] .mg-tab-close {
-  opacity: 1;
-}
-
-.mg-tab-close:hover {
-  background: rgba(255, 255, 255, 0.08);
-  color: var(--mg-text);
-}
-
 .mg-body {
   position: relative;
   flex: 1;
@@ -264,34 +196,6 @@ button {
 .mg-tab-held * {
   cursor: grabbing !important;
   user-select: none !important;
-}
-
-.mg-tab-ghost {
-  position: fixed;
-  left: 0;
-  top: 0;
-  z-index: 50;
-  padding: 6px 12px;
-  border-radius: var(--mg-radius-small);
-  background: var(--mg-raised-solid);
-  border: 1px solid var(--mg-line-strong);
-  pointer-events: none;
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
-}
-
-.mg-drop {
-  position: fixed;
-  left: 0;
-  top: 0;
-  z-index: 40;
-  border-radius: var(--mg-radius-small);
-  border: 1px solid var(--mg-accent);
-  background: rgba(70, 227, 255, 0.12);
-  pointer-events: none;
-  transition:
-    transform var(--mg-fast) var(--mg-ease),
-    width var(--mg-fast) var(--mg-ease),
-    height var(--mg-fast) var(--mg-ease);
 }
 
 /* The immediate panel's controls. */
