@@ -26,3 +26,5 @@ export type { ComposerAction, ComposerHands, ComposerProps, Sent } from './compo
 export { ExtensionsView, SettingField } from './extensions.tsx';
 export { FilesView } from './files.tsx';
 export type { FilesProps } from './files.tsx';
+export { Pins } from './pins.tsx';
+export type { PinsProps } from './pins.tsx';
