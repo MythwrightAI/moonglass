@@ -9,6 +9,7 @@ import type { DockNode, Group } from '../core/dock.ts';
 import { activate, close } from '../core/dock.ts';
 import { Edge, flexOf } from './edge.tsx';
 import { ImmediateView } from './immediate.tsx';
+import { PropertyView } from './props.tsx';
 import { justDropped, pressTab } from './tabdrag.ts';
 import { TableView } from './table.tsx';
 
@@ -106,7 +107,9 @@ function ViewBody({ view, shown }: { view: View; shown: boolean }) {
     case 'immediate':
       return <ImmediateView panel={body.panel} />;
     case 'table':
-      return <TableView source={body.source} label={view.title} />;
+      return <TableView source={body.source} label={view.title} onChoose={body.onChoose} chosen={body.chosen?.()} follow={body.follow} />;
+    case 'props':
+      return <PropertyView grid={body.grid} />;
     case 'surface':
       return <SurfaceHost mount={body.mount} shown={shown} label={view.title} />;
     case 'custom': {

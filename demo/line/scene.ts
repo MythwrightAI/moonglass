@@ -48,7 +48,8 @@ export interface Stage {
   light: Rgb;
   glows: boolean;
 }
-export const STAGES: Readonly<Record<'moon' | 'neutral', Stage>> = {
+export const STAGES: Readonly<Record<'moon' | 'neutral' | 'calm', Stage>> = {
+  calm: { background: rgb(0x14181d), floor: rgb(0x222a33), belt: rgb(0x1f262e), tread: rgb(0x34404c), light: rgb(0x6ea8fe), glows: false },
   moon: { background: rgb(0x070a14), floor: rgb(0x18203a), belt: rgb(0x111829), tread: rgb(0x26314f), light: rgb(0x46e3ff), glows: true },
   neutral: { background: rgb(0x1c1c1c), floor: rgb(0x2a2a2a), belt: rgb(0x262626), tread: rgb(0x3a3a3a), light: rgb(0x9fb4cc), glows: false },
 };
@@ -60,7 +61,9 @@ const HUB = rgb(0xb8c2d6);
 const EMBER = rgb(0xff8a3d);
 const GO = rgb(0x5dffa8);
 const WHITE = rgb(0xffffff);
-const PAINTS: Rgb[] = [0xe8364f, 0x2f7bff, 0xffc23d, 0x16d6a0, 0xb04dff, 0xf4f6fb, 0xff6a1f, 0x1c2230].map(rgb);
+export const PAINTS: Rgb[] = [0xe8364f, 0x2f7bff, 0xffc23d, 0x16d6a0, 0xb04dff, 0xf4f6fb, 0xff6a1f, 0x1c2230].map(rgb);
+export const PAINT_HEX = ['#e8364f', '#2f7bff', '#ffc23d', '#16d6a0', '#b04dff', '#f4f6fb', '#ff6a1f', '#1c2230'];
+export const PAINT_NAMES = ['Red', 'Blue', 'Gold', 'Teal', 'Violet', 'White', 'Orange', 'Night'];
 
 /** The stations a line may have, in the order they are added. */
 export const STATION_KINDS = ['frame', 'drivetrain', 'body', 'paint', 'wheels', 'inspection', 'polish', 'lights'] as const;
@@ -112,6 +115,35 @@ const hash = (n: number) => {
   return s - Math.floor(s);
 };
 
+/** Which paint car `k` gets, as an index into the paints. */
+export const paintOf = (k: number): number => Math.floor(hash(k) * PAINTS.length);
+
+/** What the scene is told beside the time: what is selected, and each station's crew and lamp. */
+export interface LineExtras {
+  selected?: string | null;
+  crew?: (kind: StationKind) => number;
+  lamp?: (kind: StationKind) => boolean;
+}
+
+/** What is under a point of the picture: a car (`car:<k>`), a station's gantry (`station:<kind>`), or nothing. */
+export function pickAt(x: number, y: number, t: number, at: Layout, kinds: readonly StationKind[]): string | null {
+  const p = stepped(t + START);
+  const carLength = Math.min(at.slot * 0.72, at.height * 0.42);
+  const carHeight = carLength * 0.42;
+  const top = at.belt - at.beltHeight * 0.5 - carHeight * 1.2;
+  if (y >= top && y <= at.belt + at.beltHeight * 0.5) {
+    const k = Math.round(p - ((x - at.left) / at.slot - 0.5));
+    const u = p - k;
+    if (u >= 0 && u <= at.slots && Math.abs(at.left + (u + 0.5) * at.slot - x) <= carLength * 0.55) return `car:${k}`;
+  }
+  const beamY = at.belt - at.beltHeight * 0.5 - carHeight * 1.9;
+  if (y >= beamY - 12 && y <= at.belt + at.beltHeight * 0.5 + 30) {
+    const j = at.stations.findIndex((sx) => Math.abs(sx - x) <= at.slot * 0.5);
+    if (j >= 0 && kinds[j]) return `station:${kinds[j]}`;
+  }
+  return null;
+}
+
 /** How many cars have left the line by time `t`. */
 export function built(t: number): number {
   return Math.max(0, Math.floor(stepped(t + START)) - START);
@@ -120,7 +152,8 @@ export function built(t: number): number {
 /** The line starts this many steps in, so it is full from the first frame. */
 export const START = 24;
 
-export function drawLine(list: DrawList, t: number, at: Layout, kinds: readonly StationKind[], tier: Tier, stage: Stage = STAGES.moon): void {
+export function drawLine(list: DrawList, t: number, at: Layout, kinds: readonly StationKind[], tier: Tier, stage: Stage = STAGES.moon, extras: LineExtras = {}): void {
+  const selected = extras.selected ?? null;
   const glow = !stage.glows ? 0 : tier === 'full' ? 1 : tier === 'reduced' ? 0.4 : 0;
   const lavish = tier === 'full' && stage.glows;
   const { floor: FLOOR_LINE, belt: BELT, tread: TREAD, light: ION, background: BACKGROUND } = stage;
@@ -150,8 +183,16 @@ export function drawLine(list: DrawList, t: number, at: Layout, kinds: readonly 
   at.stations.forEach((x, j) => {
     const working = dwelling;
     const beamY = belt - beltHeight * 0.5 - carHeight * 1.9;
-    const lit = working ? Math.sin(Math.PI * dwell) : 0;
-    const colour = kinds[j] === 'paint' ? EMBER : ION;
+    const kind = kinds[j]!;
+    const lamp = extras.lamp ? extras.lamp(kind) : true;
+    const lit = working && lamp ? Math.sin(Math.PI * dwell) : 0;
+    const colour = kind === 'paint' ? EMBER : ION;
+    if (selected === `station:${kind}`) {
+      list.quad(x - slot * 0.56, beamY - 10, slot * 1.12, belt - beamY + beltHeight * 0.5 + 12, ION, 0.12, SOLID, 8);
+      list.quad(x - slot * 0.56, beamY - 10, slot * 1.12, 2, ION, 0.9);
+    }
+    const crew = extras.crew ? extras.crew(kind) : 0;
+    for (let c = 0; c < crew; c++) list.quad(x - (crew * 7) / 2 + c * 7 + 1, beamY - 12, 4, 4, lamp ? ION : STEEL, lamp ? 0.85 : 0.5, SOLID, 2);
     list.quad(x - slot * 0.48, beamY, 3, belt - beamY - beltHeight * 0.5, STEEL, 0.55);
     list.quad(x + slot * 0.48 - 3, beamY, 3, belt - beamY - beltHeight * 0.5, STEEL, 0.55);
     list.quad(x - slot * 0.5, beamY - 4, slot, 6, STEEL, 0.9, SOLID, 3);
@@ -168,7 +209,8 @@ export function drawLine(list: DrawList, t: number, at: Layout, kinds: readonly 
     const entering = clamp(u + 1);
     const leaving = clamp(at.slots - u);
     const shown = Math.min(entering, leaving);
-    const paint = PAINTS[Math.floor(hash(k) * PAINTS.length)]!;
+    const paint = PAINTS[paintOf(k)]!;
+    if (selected === `car:${k}`) list.quad(x - carLength * 0.62, belt - beltHeight * 0.5 - carLength * 0.42 * 1.25, carLength * 1.24, carLength * 0.42 * 1.25 + 4, ION, 0.16 * shown, SOLID, 6);
     const amounts = at.stations.map((_, j) => {
       const there = j + 1;
       if (u < there - 1e-6) return 0;

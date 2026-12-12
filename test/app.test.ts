@@ -70,3 +70,36 @@ test('the binding a press ran is handed back, with what its release runs', () =>
   assert.equal(app.pressed('\\', null)?.up, 'before.off');
   assert.equal(app.pressed('x', null), null);
 });
+
+test('a surface loaded on demand begins loading when first shown, and is told the size it missed', async () => {
+  const told: string[] = [];
+  const { lazySurface } = await import('../src/core/surfaces.ts');
+  const into = { replaceChildren: () => told.push('cleared') } as unknown as HTMLElement;
+  const real = () => ({ resize: (w: number) => told.push(`resize ${w}`), shown: (on: boolean) => told.push(`shown ${on}`), dispose: () => told.push('disposed') });
+  let loads = 0;
+  const surface = lazySurface(async () => {
+    loads += 1;
+    return real;
+  })(into);
+  surface.shown(false);
+  surface.resize(640, 480, 1);
+  await new Promise((done) => setTimeout(done, 0));
+  assert.equal(loads, 0, 'a hidden tab loads nothing');
+  surface.shown(true);
+  await new Promise((done) => setTimeout(done, 0));
+  assert.equal(loads, 1);
+  assert.deepEqual(told, ['cleared', 'resize 640', 'shown true']);
+  surface.dispose();
+  assert.equal(told.at(-1), 'disposed');
+});
+
+test('a surface loaded on demand and taken down before it loaded is never made', async () => {
+  const { lazySurface } = await import('../src/core/surfaces.ts');
+  const made: string[] = [];
+  const into = { replaceChildren: () => made.push('cleared') } as unknown as HTMLElement;
+  const early = lazySurface(async () => () => ({ resize() {}, shown() {}, dispose() {} }))(into);
+  early.resize(10, 10, 1);
+  early.dispose();
+  await new Promise((done) => setTimeout(done, 0));
+  assert.deepEqual(made, []);
+});

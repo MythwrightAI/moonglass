@@ -28,6 +28,14 @@ may use it. See [docs/decisions/](docs/decisions/README.md) for why it is shaped
   - `immediate.ts`: panels written the way Dear ImGui's are, `panel("Line", ui => { ui.slider("speed", 0, 10) })`.
     A slider rounds to its step, resets on a double click (to `reset`, else `init`), and says when it is let go
     (`ui.released("speed")`, or a `released` callback), where an editor makes its undo step.
+  - `selection.ts`: one selection (`kind:id`) every view follows, told with who made it; `app.selection`.
+  - `tree.ts`: a tree's lines for what is open and a filter, the way to a pick, what each key does.
+  - `frames.ts`: one frame scheduler (`app.frames`): frames only when asked (`invalidate`), kept going while
+    something says so (`keepGoing`), a burst owed after a renderer is made, then rest.
+  - `props.ts`: a property grid bound to a model's get and set, keeping nothing: `propertyGrid('Station', g => {
+    g.number('Crew', get, set, { min, max, step, unit }) })`.
+  - `charts.ts`: small charts' geometry; `transport.ts`: what a transport drives, and its commands.
+  - `surfaces.ts`: `lazySurface`, a surface whose code loads when its view is first shown.
   - `app.ts`: one editor's registries and dock held together. A tool registered gets a `tool.<id>` command and its
     key; `app.useTool` and `app.tool` choose and read it. `app.enter(context)` and `leave` put the app in a context
     (cropping, inspecting): its keys are heard, and views that name it in `forward` come forward.
@@ -36,15 +44,21 @@ may use it. See [docs/decisions/](docs/decisions/README.md) for why it is shaped
   reads `?path=`; `openGpu` opens WebGPU on a canvas; `checked` builds what WebGPU may refuse in an error scope, so
   a refused shader goes on down the ladder instead of leaving a black canvas.
 - `src/preact/`: the first binding: the dock in HTML, tab drag, held edges, the command palette, immediate panels,
-  the windowed table, keys (held keys too), and `ToolStrip`, drawn from the tool registry.
-- `src/styles/`: the tokens, the components' styles, a rule per tier (`tiers.css`), and the neutral theme
-  (`neutral.css`, on `data-theme="neutral"`: grey surfaces, no glow or backdrop on any tier).
+  the windowed table (a chosen-row callback, a row chosen from outside, following new rows, widened columns), keys
+  (held keys too), `ToolStrip`, `TreeView`, `PropertyView`, `Chart` and `Sparkline`, `Rail`, `TopBar`, `Pill`,
+  `SearchButton` and `TransportBar`.
+- `src/three/`: an optional three.js module, three a peer the app supplies: `threeSurface`, a tiered `WebGPURenderer`
+  (WebGL2 where WebGPU is not offered) that draws only when asked, with three's own frame loop stopped and its
+  bookkeeping done, warm-up frames, picking, labels, a badge and an orbit, pan and fly camera; types in `three.d.ts`.
+- `src/styles/`: the tokens and the components' styles (`moonglass.css`, `parts.css`); the tiers as a mechanism
+  (`tiered.css`) and the looks over it (`looks/glow.css`, the default; `looks/neutral.css` and `looks/calm.css`, on
+  `data-theme`); `tiers.css` is the mechanism with the glow look, as before.
 - `demo/`: a vehicle factory, laid out as Mythwright is, with an assembly line in the viewport.
 - `test/`: the core's tests, run by node's own test runner.
 
 ## Build, serve and try it
 
-Nothing is installed here. Until moon glass is allowed dependencies of its own, it **borrows esbuild, TypeScript,
+Nothing is installed here. Until moon glass is allowed dependencies of its own, it **borrows esbuild, TypeScript, three (for `src/three` and the demo's 3D view),
 preact and the type declarations, read only, from Mythwright's client checked out beside this repository**
 (`../mythwright-app/ui/node_modules`). Set `MOONGLASS_NODE_MODULES` to point at another `node_modules` that has them.
 
@@ -57,7 +71,7 @@ preact and the type declarations, read only, from Mythwright's client checked ou
 
 A short frame check drives the built demo in a headless Chromium (it needs a browser, so it is not part of
 `./check`): a paused line asks for no frame, each tier is drawn when chosen, the table keeps at most 200 rows in the
-page. `BROWSER` names a Chromium binary (the newest Playwright headless shell is used otherwise), and `BROWSER_LIBS`
+page, keys typed straight after Ctrl+K reach the palette, and the three.js view rests while the line is paused. `BROWSER` names a Chromium binary (the newest Playwright headless shell is used otherwise), and `BROWSER_LIBS`
 directories of shared libraries it needs.
 
 ```sh
@@ -84,10 +98,21 @@ What to try:
    Page Up and Down, Home and End.
 7. **Keys:** `Alt+1`…`Alt+5` open the views, `[` and `]` change the speed, `=` and `-` add and remove a station, `T`
    cycles the tier. Hold `.` for slow motion; let go and it runs at speed again.
-8. **Tools:** the strip in the top bar, or `V` (select), `H` (pan), `I` (inspect parts). Inspecting brings the
-   Stations table forward, opening it if it was closed.
-9. **The theme:** *theme* in the Line panel switches to neutral grey, with no glow anywhere, the viewport too.
+8. **Tools:** the strip in the top bar, or `V` (select), `H` (pan), `I` (inspect). Inspecting brings the Inspector
+   forward, opening it if it was closed.
+9. **The look:** *theme* in the Line panel: moon (glass and glow at full), neutral (grey, no glow) or calm (slate, a
+   soft depth); the viewports follow.
 10. **The slider:** drag *speed* and let go (*speed set* counts each time it is let go); double-click it to reset.
+11. **One selection:** pick a station or a car in the tree, in either viewport (click it), in the *Stations* table
+    or the *Cars built* log; every other view follows, and the *Inspector* edits it (drag a number's label, or type,
+    or use the arrow keys). Crew shows as dots on the gantry; *Lamp* turns its light off.
+12. **The transport** in the bar: play and pause (`P`, Space in a viewport), step (`Alt+→`, `Alt+←`), speeds (`[`,
+    `]`), and the timeline: drag it back and the line plays on from there.
+13. **3D:** the *Body line 3D* tab loads three.js only when first opened; drag to orbit, right-drag to pan, the wheel
+    to zoom, click a car or a gantry to select it. Paused, it asks for no frames.
+14. **Charts:** *Throughput* draws cars built, the frame's cost against 60 Hz, and crew by station, live.
+15. **The dock:** *Open Throughput beside the viewport* in the palette splits it in; close a tab and the one shown
+    before it comes back. Widen a table's column by dragging its header's right edge.
 
 ## Licence
 

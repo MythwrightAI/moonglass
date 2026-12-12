@@ -1,0 +1,50 @@
+/*
+ * The calm look (data-theme="calm"): an editor for long days. Dark slate panels with a soft shadow of depth at full,
+ * no glass, no glow and no drift on any tier; one quiet blue accent. Motion still eases unless the system asks for
+ * reduced motion.
+ */
+
+:root[data-theme='calm'] {
+  --mg-bg: #111418;
+  --mg-bg-2: #15191e;
+  --mg-panel: #1a1f25;
+  --mg-panel-solid: #1a1f25;
+  --mg-raised: #232a31;
+  --mg-raised-solid: #232a31;
+  --mg-line: rgba(200, 215, 235, 0.08);
+  --mg-line-strong: rgba(200, 215, 235, 0.17);
+  --mg-text: #dfe5ec;
+  --mg-dim: #95a1ae;
+  --mg-faint: #66717d;
+  --mg-accent: #6ea8fe;
+  --mg-accent-2: #6ea8fe;
+  --mg-ember: #e0a46e;
+  --mg-go: #7fcf9f;
+  --mg-glow: none;
+  --look-glass: #1a1f25;
+  --look-glass-reduced: #1a1f25;
+  --look-glass-filter: none;
+  --look-depth: 0 8px 24px rgba(0, 0, 0, 0.28);
+  --look-focus-depth: 0 8px 28px rgba(0, 0, 0, 0.34);
+  --look-focus-border: rgba(110, 168, 254, 0.28);
+  --look-control: #232a31;
+  --look-chosen-glow: none;
+  --look-chosen-mark: inset 0 -2px 0 var(--mg-accent);
+  --look-thumb-glow: none;
+  --look-mark: var(--mg-accent);
+  --look-mark-glow: none;
+  --look-backdrop: none;
+  --look-backdrop-reduced: none;
+  --look-drift: none;
+  --look-palette: #1e242b;
+  --look-palette-filter: none;
+  --look-palette-depth: 0 24px 60px rgba(0, 0, 0, 0.5);
+  --look-scrim-filter: none;
+  --look-head: #1a1f25;
+  --look-row-chosen: inset 2px 0 0 var(--mg-accent);
+  --look-text-glow: none;
+}
+
+:root[data-theme='calm'] .mg-row[aria-selected='true'] {
+  background: rgba(110, 168, 254, 0.1);
+}

@@ -1,0 +1,30 @@
+/*
+ * The glow look, moon glass's own and the default: dark, tinted blue, glass over a slowly drifting gradient at full,
+ * light on what is chosen. It is also data-theme="moon". The tiers (tiered.css) decide which of it is drawn.
+ */
+
+:root,
+:root[data-theme='moon'] {
+  --look-glass: rgba(13, 19, 36, 0.66);
+  --look-glass-reduced: rgba(13, 19, 36, 0.88);
+  --look-glass-filter: blur(22px) saturate(150%);
+  --look-depth: 0 1px 0 rgba(255, 255, 255, 0.05) inset, 0 18px 50px rgba(0, 0, 0, 0.35);
+  --look-focus-depth: 0 1px 0 rgba(255, 255, 255, 0.06) inset, 0 0 0 1px rgba(70, 227, 255, 0.12), 0 18px 60px rgba(0, 0, 0, 0.4), 0 0 40px rgba(70, 227, 255, 0.08);
+  --look-focus-border: rgba(70, 227, 255, 0.35);
+  --look-control: rgba(28, 38, 66, 0.7);
+  --look-chosen-glow: 0 0 0 1px rgba(70, 227, 255, 0.45), 0 0 18px rgba(70, 227, 255, 0.35);
+  --look-chosen-mark: 0 0 0 1px rgba(70, 227, 255, 0.45), 0 0 18px rgba(70, 227, 255, 0.35);
+  --look-thumb-glow: 0 0 0 3px rgba(70, 227, 255, 0.3), 0 0 14px rgba(70, 227, 255, 0.9);
+  --look-mark: linear-gradient(90deg, var(--mg-accent), var(--mg-accent-2));
+  --look-mark-glow: 0 0 12px rgba(70, 227, 255, 0.8);
+  --look-backdrop: radial-gradient(60% 50% at 20% 10%, rgba(70, 227, 255, 0.16), transparent 70%), radial-gradient(50% 45% at 85% 20%, rgba(255, 79, 216, 0.13), transparent 70%), radial-gradient(70% 60% at 60% 100%, rgba(255, 138, 61, 0.1), transparent 70%);
+  --look-backdrop-reduced: radial-gradient(60% 50% at 20% 10%, rgba(70, 227, 255, 0.08), transparent 70%), radial-gradient(50% 45% at 85% 20%, rgba(255, 79, 216, 0.06), transparent 70%);
+  --look-drift: mg-drift 28s var(--mg-ease) infinite alternate;
+  --look-palette: rgba(13, 19, 36, 0.78);
+  --look-palette-filter: blur(28px) saturate(160%);
+  --look-palette-depth: 0 30px 80px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(70, 227, 255, 0.15), 0 0 60px rgba(70, 227, 255, 0.12);
+  --look-scrim-filter: blur(3px);
+  --look-head: rgba(13, 19, 36, 0.92);
+  --look-row-chosen: inset 2px 0 0 var(--mg-accent), inset 40px 0 40px -40px rgba(70, 227, 255, 0.4);
+  --look-text-glow: 0 0 10px rgba(70, 227, 255, 0.6);
+}

@@ -1,5 +1,6 @@
 // A short frame check of the built demo in a headless Chromium: a paused line asks for no frame, a running one
-// draws within its budget, each tier is drawn when chosen, and a table of 10,000 rows keeps at most 200 in the page.
+// draws within its budget, each tier is drawn when chosen, a table of 10,000 rows keeps at most 200 in the page, keys
+// typed straight after Ctrl+K reach the palette, and the three.js view rests while the line is paused.
 //
 //   node test/frames.mjs [address]     the address defaults to http://127.0.0.1:7791 (./serve first)
 //
@@ -91,6 +92,24 @@ try {
   const last = await page.locator('[data-view="stations"] .mg-row[aria-selected="true"] .mg-frozen').textContent();
   said(rows <= 200, `the table of 10,000 rows holds ${rows} in the page`);
   said(last === '10000', `End reaches the last row (${last})`);
+
+  await page.keyboard.press('Control+k');
+  await page.keyboard.type('stat');
+  const typed = await page.locator('.mg-palette-field').inputValue();
+  said(typed === 'stat', `keys typed straight after Ctrl+K reach the palette ("${typed}")`);
+  await page.keyboard.press('Escape');
+
+  // The three.js view, loaded only now, draws its warm-up frames and then rests while the line is paused.
+  await page.click('[role="tab"]:has-text("Body line 3D")');
+  await page.waitForFunction(() => /WebGPU|WebGL2|cannot draw/.test(document.querySelector('.mg-three-badge')?.textContent ?? ''), null, { timeout: 30000 });
+  const threePath = await page.locator('.mg-three-badge').textContent();
+  await page.waitForTimeout(1500);
+  const threeStill = await frames(1500);
+  said(threeStill.asked === 0, `the three.js view (${threePath}) asks for no frame while the line is paused (${threeStill.asked} in 1.5 s)`);
+  await page.keyboard.press('p');
+  const threeRun = await frames(1500);
+  said(threeRun.asked > 5, `and draws while it runs: ${threeRun.asked} frames in 1.5 s, mean gap ${threeRun.mean.toFixed(1)} ms`);
+  await page.keyboard.press('p');
 } finally {
   await browser.close();
 }

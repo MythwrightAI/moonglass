@@ -1,0 +1,53 @@
+/*
+ * The neutral look (data-theme="neutral"): for work that judges colour. Every surface a neutral grey with no tint,
+ * nothing glows, blurs or drifts on any tier; the one accent a quiet grey-blue for small marks.
+ */
+
+:root[data-theme='neutral'] {
+  --mg-bg: #161616;
+  --mg-bg-2: #1b1b1b;
+  --mg-panel: #202020;
+  --mg-panel-solid: #202020;
+  --mg-raised: #2a2a2a;
+  --mg-raised-solid: #2a2a2a;
+  --mg-line: rgba(255, 255, 255, 0.07);
+  --mg-line-strong: rgba(255, 255, 255, 0.16);
+  --mg-text: #e4e4e4;
+  --mg-dim: #a0a0a0;
+  --mg-faint: #6e6e6e;
+  --mg-accent: #9fb4cc;
+  --mg-accent-2: #9fb4cc;
+  --mg-ember: #c8a07a;
+  --mg-go: #9cc4a8;
+  --mg-glow: none;
+  --look-glass: #202020;
+  --look-glass-reduced: #202020;
+  --look-glass-filter: none;
+  --look-depth: none;
+  --look-focus-depth: none;
+  --look-focus-border: rgba(255, 255, 255, 0.07);
+  --look-control: #2a2a2a;
+  --look-chosen-glow: none;
+  --look-chosen-mark: inset 0 -2px 0 var(--mg-accent);
+  --look-thumb-glow: none;
+  --look-mark: var(--mg-accent);
+  --look-mark-glow: none;
+  --look-backdrop: none;
+  --look-backdrop-reduced: none;
+  --look-drift: none;
+  --look-palette: #242424;
+  --look-palette-filter: none;
+  --look-palette-depth: 0 24px 60px rgba(0, 0, 0, 0.55);
+  --look-scrim-filter: none;
+  --look-head: #202020;
+  --look-row-chosen: inset 2px 0 0 var(--mg-accent);
+  --look-text-glow: none;
+}
+
+:root[data-theme='neutral'] .mg-row[aria-selected='true'] {
+  background: rgba(255, 255, 255, 0.06);
+}
+
+:root[data-theme='neutral'] .mg-tool[aria-pressed='true'] {
+  background: rgba(255, 255, 255, 0.08);
+}

@@ -1,0 +1,676 @@
+/*
+ * The kit's parts beyond the dock: the rail and the bar, the transport, the tree, the property grid, the charts, and
+ * the table's widening edges. Their costly looks (a glow on the rail's mark, the brand's gradient) are read from the
+ * tier tokens (tiered.css), so a look decides them.
+ */
+
+.mg-icon {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* The rail. */
+.mg-rail {
+  flex: 0 0 52px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 12px 0 10px;
+}
+
+.mg-rail-mark {
+  width: 26px;
+  height: 26px;
+  margin-bottom: 14px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #fff 0, var(--mg-accent) 35%, color-mix(in srgb, var(--mg-accent) 40%, #1a2a80) 75%, transparent 76%);
+  box-shadow: var(--mg-mark-glow);
+}
+
+.mg-rail-button {
+  width: 36px;
+  height: 36px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  color: var(--mg-faint);
+  cursor: pointer;
+  position: relative;
+  transition:
+    color var(--mg-fast) var(--mg-ease),
+    background-color var(--mg-fast) var(--mg-ease);
+}
+
+.mg-rail-button:hover {
+  color: var(--mg-text);
+  background: rgba(255, 255, 255, 0.05);
+}
+
+.mg-rail-button[aria-pressed='true'] {
+  color: var(--mg-accent);
+  background: color-mix(in srgb, var(--mg-accent) 9%, transparent);
+}
+
+.mg-rail-button[aria-pressed='true']::before {
+  content: '';
+  position: absolute;
+  left: -8px;
+  top: 9px;
+  bottom: 9px;
+  width: 3px;
+  border-radius: 2px;
+  background: var(--mg-accent);
+  box-shadow: var(--mg-mark-glow);
+}
+
+.mg-rail-gap {
+  flex: 1;
+}
+
+/* The bar across the top. */
+.mg-topbar {
+  flex: 0 0 52px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0 12px 0 4px;
+  min-width: 0;
+}
+
+.mg-brand {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.15;
+  white-space: nowrap;
+}
+
+.mg-brand-name {
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+.mg-brand-sub {
+  font-size: 10.5px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--mg-faint);
+}
+
+.mg-topbar-end {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.mg-search {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: min(240px, 18vw);
+  height: 32px;
+  padding: 0 8px 0 10px;
+  border-radius: 9px;
+  border: 1px solid var(--mg-line);
+  background: rgba(255, 255, 255, 0.03);
+  color: var(--mg-faint);
+  cursor: pointer;
+  transition: border-color var(--mg-fast) var(--mg-ease);
+}
+
+.mg-search span {
+  flex: 1;
+  text-align: left;
+}
+
+.mg-search:hover {
+  border-color: var(--mg-line-strong);
+  color: var(--mg-dim);
+}
+
+.mg-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 9px;
+  border-radius: 999px;
+  border: 1px solid var(--mg-line);
+  color: var(--mg-dim);
+  font-size: 11.5px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.mg-pill-accent {
+  color: var(--mg-accent);
+  border-color: color-mix(in srgb, var(--mg-accent) 35%, transparent);
+}
+
+/* The transport. */
+.mg-transport {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px;
+  border-radius: 10px;
+  border: 1px solid var(--mg-line);
+}
+
+.mg-tbtn {
+  width: 30px;
+  height: 28px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 7px;
+  background: none;
+  color: var(--mg-dim);
+  cursor: pointer;
+}
+
+.mg-tbtn:hover {
+  color: var(--mg-text);
+  background: rgba(255, 255, 255, 0.05);
+}
+
+.mg-tbtn-play[aria-pressed='true'] {
+  color: var(--mg-accent);
+}
+
+.mg-tbtn .mg-icon {
+  width: 16px;
+  height: 16px;
+  fill: currentColor;
+  stroke: none;
+}
+
+.mg-speeds {
+  display: flex;
+  gap: 1px;
+  padding: 2px;
+  border-radius: 7px;
+  background: rgba(0, 0, 0, 0.25);
+}
+
+.mg-speeds button {
+  min-width: 34px;
+  padding: 3px 6px;
+  border: 0;
+  border-radius: 5px;
+  background: none;
+  color: var(--mg-faint);
+  font-family: var(--mg-mono);
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.mg-speeds button[aria-checked='true'] {
+  color: var(--mg-text);
+  background: var(--mg-raised-solid);
+  box-shadow: var(--mg-chosen-mark);
+}
+
+.mg-scrub {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 6px;
+}
+
+.mg-scrub input {
+  width: min(140px, 9vw);
+  accent-color: var(--mg-accent);
+}
+
+.mg-scrub-at {
+  min-width: 56px;
+  font-family: var(--mg-mono);
+  font-size: 11px;
+  color: var(--mg-dim);
+  font-variant-numeric: tabular-nums;
+}
+
+/* The tree. */
+.mg-tree-box {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.mg-tree-filter {
+  margin: 8px 8px 4px;
+  padding: 6px 9px;
+  border-radius: 7px;
+  border: 1px solid var(--mg-line);
+  background: rgba(0, 0, 0, 0.2);
+  color: var(--mg-text);
+  font: inherit;
+}
+
+.mg-tree {
+  flex: 1;
+  margin: 0;
+  padding: 4px 6px 12px;
+  list-style: none;
+  overflow: auto;
+}
+
+.mg-tree li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding-right: 8px;
+  border-radius: 6px;
+  color: var(--mg-dim);
+  cursor: pointer;
+  user-select: none;
+  white-space: nowrap;
+  transition:
+    background-color var(--mg-fast) var(--mg-ease),
+    color var(--mg-fast) var(--mg-ease);
+}
+
+.mg-tree li:hover {
+  color: var(--mg-text);
+  background: rgba(255, 255, 255, 0.04);
+}
+
+.mg-tree li[aria-selected='true'] {
+  color: var(--mg-text);
+  background: color-mix(in srgb, var(--mg-accent) 12%, transparent);
+}
+
+.mg-tree-name {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.mg-tree-badge {
+  font-family: var(--mg-mono);
+  font-size: 10.5px;
+  color: var(--mg-faint);
+}
+
+.mg-tree-none {
+  padding: 8px 12px;
+  color: var(--mg-faint);
+  cursor: default !important;
+}
+
+.mg-twist {
+  width: 12px;
+  height: 12px;
+  flex: 0 0 12px;
+  position: relative;
+}
+
+.mg-twist::before {
+  content: '';
+  position: absolute;
+  left: 3px;
+  top: 2px;
+  border: 4px solid transparent;
+  border-left: 5px solid var(--mg-faint);
+  transition: transform var(--mg-fast) var(--mg-ease);
+  transform-origin: 2px 4px;
+}
+
+.mg-twist-open::before {
+  transform: rotate(90deg);
+}
+
+.mg-twist-none::before {
+  display: none;
+}
+
+.mg-kind {
+  width: 8px;
+  height: 8px;
+  flex: 0 0 8px;
+  border-radius: 2px;
+  background: var(--mg-faint);
+}
+
+.mg-tone-good {
+  background: var(--mg-go);
+}
+
+.mg-tone-warn {
+  background: var(--mg-ember);
+}
+
+.mg-tone-bad {
+  background: #ff5d6c;
+}
+
+.mg-tone-dim {
+  opacity: 0.4;
+}
+
+/* The property grid. */
+.mg-props {
+  display: flex;
+  flex-direction: column;
+  padding: 6px 10px 14px;
+}
+
+.mg-props-section {
+  margin: 12px 0 4px;
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--mg-faint);
+}
+
+.mg-props-empty {
+  margin: 14px 4px;
+  color: var(--mg-faint);
+}
+
+.mg-prop {
+  display: grid;
+  grid-template-columns: minmax(90px, 42%) 1fr;
+  align-items: center;
+  gap: 8px;
+  min-height: 30px;
+  padding: 2px 4px;
+  border-radius: 6px;
+}
+
+.mg-prop:hover {
+  background: rgba(255, 255, 255, 0.025);
+}
+
+.mg-prop-label {
+  color: var(--mg-dim);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mg-prop-scrub {
+  cursor: ew-resize;
+  user-select: none;
+}
+
+.mg-scrubbing,
+.mg-scrubbing * {
+  cursor: ew-resize !important;
+  user-select: none !important;
+}
+
+.mg-prop-value {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.mg-prop-input,
+.mg-prop-select {
+  width: 100%;
+  min-width: 0;
+  padding: 4px 8px;
+  border-radius: 6px;
+  border: 1px solid var(--mg-line);
+  background: rgba(0, 0, 0, 0.22);
+  color: var(--mg-text);
+  font-family: var(--mg-mono);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.mg-prop-text,
+.mg-prop-select {
+  font-family: var(--mg-font);
+}
+
+.mg-prop-input:focus {
+  border-color: var(--mg-accent);
+  outline: none;
+}
+
+.mg-prop-unit {
+  color: var(--mg-faint);
+  font-size: 11px;
+}
+
+.mg-prop-read {
+  font-family: var(--mg-mono);
+  font-size: 12px;
+  color: var(--mg-text);
+}
+
+.mg-prop-read.mg-tone-good,
+.mg-prop-read.mg-tone-warn,
+.mg-prop-read.mg-tone-bad {
+  background: none;
+}
+
+.mg-prop-read.mg-tone-good {
+  color: var(--mg-go);
+}
+
+.mg-prop-read.mg-tone-warn {
+  color: var(--mg-ember);
+}
+
+.mg-prop-read.mg-tone-bad {
+  color: #ff5d6c;
+}
+
+.mg-prop-switch {
+  width: 30px;
+  height: 16px;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.12);
+  position: relative;
+  cursor: pointer;
+}
+
+.mg-prop-switch span {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: #fff;
+  transition: transform var(--mg-slow) var(--mg-ease);
+}
+
+.mg-prop-switch[aria-checked='true'] {
+  background: var(--mg-accent);
+}
+
+.mg-prop-switch[aria-checked='true'] span {
+  transform: translateX(14px);
+}
+
+/* The charts. */
+.mg-spark {
+  display: block;
+}
+
+.mg-spark path {
+  fill: none;
+  stroke: var(--mg-accent);
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+}
+
+.mg-chart {
+  position: relative;
+  margin: 0;
+  padding: 8px 10px 4px;
+}
+
+.mg-chart figcaption {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  color: var(--mg-dim);
+  font-size: 12px;
+}
+
+.mg-chart figcaption b {
+  font-family: var(--mg-mono);
+  color: var(--mg-text);
+  font-weight: 600;
+}
+
+.mg-chart figcaption small {
+  color: var(--mg-faint);
+  font-weight: 400;
+}
+
+.mg-chart svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.mg-chart-grid {
+  stroke: var(--mg-line);
+  stroke-width: 1;
+}
+
+.mg-chart-tick {
+  fill: var(--mg-faint);
+  font-family: var(--mg-mono);
+  font-size: 9px;
+}
+
+.mg-chart-reference {
+  stroke: var(--mg-dim);
+  stroke-width: 1;
+  stroke-dasharray: 4 3;
+}
+
+.mg-chart-cross {
+  stroke: var(--mg-line-strong);
+  stroke-width: 1;
+}
+
+.mg-chart-tip {
+  position: absolute;
+  right: 10px;
+  top: 28px;
+  padding: 3px 7px;
+  border-radius: 6px;
+  background: var(--mg-raised-solid);
+  border: 1px solid var(--mg-line-strong);
+  color: var(--mg-text);
+  font-family: var(--mg-mono);
+  font-size: 11px;
+  pointer-events: none;
+}
+
+/* The table's columns, read from its own variables so widening one is a write to the table alone. */
+.mg-table-head,
+.mg-row {
+  grid-template-columns: var(--mg-cols);
+  width: var(--mg-cols-width);
+}
+
+.mg-table-rows {
+  width: var(--mg-cols-width);
+}
+
+.mg-table-head .mg-cell {
+  position: relative;
+}
+
+.mg-col-edge {
+  position: absolute;
+  top: 4px;
+  right: -3px;
+  bottom: 4px;
+  width: 7px;
+  cursor: col-resize;
+  z-index: 1;
+  touch-action: none;
+}
+
+.mg-col-edge::after {
+  content: '';
+  position: absolute;
+  left: 3px;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background: var(--mg-line);
+}
+
+.mg-col-edge:hover::after {
+  background: var(--mg-accent);
+}
+
+/* A three.js surface (src/three): the canvas, its labels and the badge. */
+.mg-three-stage,
+.mg-three-labels {
+  position: absolute;
+  inset: 0;
+}
+
+.mg-three-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.mg-three-labels {
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.mg-three-label {
+  position: absolute;
+  left: 0;
+  top: 0;
+  padding: 2px 7px;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--mg-bg) 75%, transparent);
+  border: 1px solid var(--mg-line-strong);
+  color: var(--mg-dim);
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  pointer-events: auto;
+  cursor: pointer;
+}
+
+.mg-three-label[data-selected='true'] {
+  color: var(--mg-text);
+  border-color: var(--mg-accent);
+}
+
+.mg-three-badge {
+  position: absolute;
+  right: 10px;
+  top: 10px;
+  padding: 4px 9px;
+  border-radius: 999px;
+  border: 1px solid var(--mg-line-strong);
+  background: color-mix(in srgb, var(--mg-bg) 70%, transparent);
+  color: var(--mg-dim);
+  font-family: var(--mg-mono);
+  font-size: 11px;
+  pointer-events: none;
+}

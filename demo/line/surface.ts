@@ -1,37 +1,36 @@
 // The assembly line's surface: a canvas on the first rung of the ladder that opens, the stations' names in HTML over
-// it, and a badge in the corner saying which path and tier it got. It draws only while the line runs and is showing;
-// paused, hidden or at speed 0 it asks for no frame at all, and draws once when something it shows changes.
+// it, and a badge in the corner saying which path and tier it got. It draws in the app's frame scheduler and only
+// when a frame was asked for: while the line runs, or once when something it shows changes. A click picks a car or
+// a station into the shared selection.
 
+import { askedPath, PATH_NAMES } from '../../src/canvas/ladder.ts';
 import type { Surface } from '../../src/core/app.ts';
-import { detailOf, FrameCost } from '../../src/core/tiers.ts';
+import type { FrameScheduler } from '../../src/core/frames.ts';
+import type { Selection } from '../../src/core/selection.ts';
+import { detailOf } from '../../src/core/tiers.ts';
 import type { Path, Tier } from '../../src/core/tiers.ts';
 import type { Painter } from './paths.ts';
 import { openPainter } from './paths.ts';
-import { askedPath, PATH_NAMES } from '../../src/canvas/ladder.ts';
-import { built, DrawList, drawLine, layoutOf, STATION_NAMES } from './scene.ts';
-import type { Stage, StationKind } from './scene.ts';
+import { built, DrawList, drawLine, layoutOf, pickAt, STATION_NAMES } from './scene.ts';
+import type { LineExtras, Stage, StationKind } from './scene.ts';
 
-/** What the line is told, and what it tells back. */
-export interface LineModel {
+/** What the line's surface is told, and what it tells back. */
+export interface LineView {
+  frames: FrameScheduler;
+  selection: Selection;
   /** The line's time, kept by the model so a surface mounted again carries on where it was. */
   time(): number;
-  advance(by: number): void;
-  paused(): boolean;
-  speed(): number;
   stations(): readonly StationKind[];
   tier(): Tier;
-  /** The floor's colours: moon glass's own, or neutral grey. */
   stage(): Stage;
-  /** Hears anything above change. */
+  extras(): LineExtras;
+  /** Hears anything it shows change, so a frame is asked for. */
   listen(heard: () => void): () => void;
-  /** The path the canvas got, the cost of a frame in milliseconds and how many cars were built. */
+  /** The path the canvas got, the cost of a frame in milliseconds, the headroom and how many cars were built. */
   report(path: Path, detail: string, frameMs: number, headroom: number, cars: number): void;
 }
 
-/** Steps a second at speed 1. */
-const RATE = 0.12;
-
-export function lineSurface(model: LineModel): (into: HTMLElement) => Surface {
+export function lineSurface(view: LineView): (into: HTMLElement) => Surface {
   return (into) => {
     const stage = document.createElement('div');
     stage.className = 'line-stage';
@@ -46,39 +45,32 @@ export function lineSurface(model: LineModel): (into: HTMLElement) => Surface {
     const count = hud.querySelector('b')!;
     into.append(stage, labels, hud, badge);
 
+    const { frames } = view;
     const list = new DrawList();
-    // The line's own time a frame, and the gaps between frames drawn one after another, which show what the page as
-    // a whole costs (glass and glows included).
-    const cost = new FrameCost();
     let painter: Painter | null = null;
     let canvas: HTMLCanvasElement | null = null;
     let size = { width: 0, height: 0, ratio: 1 };
     let shown = true;
-    let frame: number | null = null;
-    let last = 0;
     let told = 0;
     let gone = false;
     let laidFor = '';
 
-    const asked = askedPath(location.search);
     void openPainter(() => {
       const made = document.createElement('canvas');
       made.className = 'line-canvas';
       stage.append(made);
       return made;
-    }, asked).then((opened) => {
+    }, askedPath(location.search)).then((opened) => {
       if (gone) return opened.painter.dispose();
       painter = opened.painter;
       canvas = opened.canvas;
       if (opened.missed.length) console.info('moon glass demo: rungs missed on the way down:', opened.missed.join('; '));
       fit();
-      wake();
+      frames.invalidate();
     });
 
-    const running = () => shown && !model.paused() && model.speed() > 0 && painter !== null;
-
     /** Device pixels per CSS pixel the canvas is drawn at: the screen's, times the detail the tier asks (at least half). */
-    const scale = () => size.ratio * Math.max(0.5, detailOf(model.tier()));
+    const scale = () => size.ratio * Math.max(0.5, detailOf(view.tier()));
     const fit = () => {
       if (!canvas) return;
       const w = Math.max(1, Math.round(size.width * scale()));
@@ -90,8 +82,9 @@ export function lineSurface(model: LineModel): (into: HTMLElement) => Surface {
     };
 
     const placeLabels = () => {
-      const kinds = model.stations();
-      const key = `${size.width}x${size.height}:${kinds.join(',')}`;
+      const kinds = view.stations();
+      const selected = view.selection.current;
+      const key = `${size.width}x${size.height}:${kinds.join(',')}:${selected}`;
       if (key === laidFor) return;
       laidFor = key;
       const at = layoutOf(size.width, size.height, kinds.length);
@@ -99,6 +92,7 @@ export function lineSurface(model: LineModel): (into: HTMLElement) => Surface {
         ...kinds.map((kind, j) => {
           const label = document.createElement('div');
           label.className = 'line-label';
+          label.dataset.selected = String(selected === `station:${kind}`);
           label.textContent = STATION_NAMES[kind];
           label.style.width = `${Math.floor(at.slot)}px`;
           label.style.transform = `translate(${at.stations[j]! - at.slot / 2}px, ${at.belt + at.beltHeight * 0.5 + 14}px)`;
@@ -107,64 +101,55 @@ export function lineSurface(model: LineModel): (into: HTMLElement) => Surface {
       );
     };
 
-    const draw = (now: number) => {
-      if (!painter || !canvas || size.width === 0) return;
-      const began = performance.now();
-      const kinds = model.stations();
-      const tier = model.tier();
+    const draw = (_dt: number, now: number) => {
+      if (!painter || !canvas || size.width === 0 || !shown || gone) return;
+      const kinds = view.stations();
+      const tier = view.tier();
+      const look = view.stage();
       fit();
       list.clear(canvas.width / size.width);
-      const stage = model.stage();
-      drawLine(list, model.time(), layoutOf(size.width, size.height, kinds.length), kinds, tier, stage);
-      painter.draw(list, canvas.width, canvas.height, stage.background);
-      cost.add(performance.now() - began);
+      drawLine(list, view.time(), layoutOf(size.width, size.height, kinds.length), kinds, tier, look, { ...view.extras(), selected: view.selection.current });
+      painter.draw(list, canvas.width, canvas.height, look.background);
       placeLabels();
       if (now - told > 250) {
         told = now;
         badge.textContent = `${PATH_NAMES[painter.path]} · ${tier} · ${Math.round((canvas.width / Math.max(1, size.width * size.ratio)) * 100)}%`;
         badge.title = painter.detail;
-        const cars = built(model.time());
+        const cars = built(view.time());
         if (count.textContent !== String(cars)) count.textContent = String(cars);
         // The first frames, drawn while the page is still being laid out, say nothing of what it costs at rest.
-        model.report(painter.path, painter.detail, cost.mean(), cost.gapsKept() >= 30 ? cost.headroom() : 1, cars);
+        const cost = frames.cost;
+        view.report(painter.path, painter.detail, cost.mean(), cost.gapsKept() >= 30 ? cost.headroom() : 1, cars);
       }
     };
+    const unhear = frames.onFrame(draw);
+    const unlisten = view.listen(frames.invalidate);
+    const unselect = view.selection.listen(frames.invalidate);
 
-    const tick = (now: number) => {
-      frame = null;
-      cost.frame(now);
-      const dt = last ? Math.min(0.1, (now - last) / 1000) : 0;
-      last = now;
-      model.advance(dt * model.speed() * RATE);
-      draw(now);
-      // A change heard while drawing may have asked for a frame already.
-      if (running() && frame === null) frame = requestAnimationFrame(tick);
-      else {
-        last = 0;
-        cost.rest();
-      }
+    const onClick = (event: MouseEvent) => {
+      if (event.button !== 0) return;
+      const box = into.getBoundingClientRect();
+      const kinds = view.stations();
+      view.selection.select(pickAt(event.clientX - box.left, event.clientY - box.top, view.time(), layoutOf(size.width, size.height, kinds.length), kinds), 'line');
     };
-
-    /** Asks for a frame: the next of a running line, or one to show a change on a still one. */
-    const wake = () => {
-      if (frame === null && !gone) frame = requestAnimationFrame(tick);
-    };
-    const unlisten = model.listen(wake);
+    into.addEventListener('click', onClick);
 
     return {
       resize(width, height, ratio) {
         size = { width, height, ratio };
         fit();
-        wake();
+        frames.invalidate();
       },
       shown(now) {
         shown = now;
-        if (now) wake();
+        if (now) frames.invalidate();
       },
       dispose() {
         gone = true;
+        unhear();
         unlisten();
-        if (frame !== null) cancelAnimationFrame(frame);
+        unselect();
+        into.removeEventListener('click', onClick);
         painter?.dispose();
         into.replaceChildren();
       },

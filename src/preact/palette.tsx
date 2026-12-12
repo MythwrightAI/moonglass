@@ -1,7 +1,7 @@
 // The command palette: every command offered, found by its letters, with the keys bound to it. Opened by the command
 // `palette.open` (Ctrl+K in the built-in keymap); Escape or a click outside closes it and gives the keyboard back.
 
-import { useEffect, useRef, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import type { MoonGlass } from '../core/app.ts';
 import { fits, keysOf } from '../core/commands.ts';
 
@@ -29,7 +29,8 @@ export function Palette({ app }: { app: MoonGlass }) {
       }),
     [],
   );
-  useEffect(() => {
+  // Focused as it is drawn, before the browser hears another key: keys typed straight after Ctrl+K go to the field.
+  useLayoutEffect(() => {
     if (open) field.current?.focus();
   }, [open]);
 

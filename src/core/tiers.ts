@@ -38,9 +38,13 @@ export function detailOf(tier: Tier): number {
   return DETAIL[tier];
 }
 
-/** The looks: moon glass's own (dark, blue-tinted, glowing at full) and neutral (grey, no glow or backdrop on any tier). */
-export type Theme = 'moon' | 'neutral';
-export const THEMES: readonly Theme[] = ['moon', 'neutral'];
+/**
+ * The looks, each a set of tokens over the one set of tier rules (`styles/tiered.css`): moon glass's own glow (dark,
+ * blue-tinted, glass and light at full), neutral (grey, nothing glows or blurs on any tier) and calm (dark slate, a
+ * soft depth at full, no glass or glow).
+ */
+export type Theme = 'moon' | 'neutral' | 'calm';
+export const THEMES: readonly Theme[] = ['moon', 'neutral', 'calm'];
 
 /** Puts a theme on the root, where the stylesheet reads it. */
 export function applyTheme(root: { dataset: Record<string, string | undefined> }, theme: Theme): void {

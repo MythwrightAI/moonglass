@@ -36,7 +36,7 @@ never a deletion.
   functions with tests; the binding (`src/preact/`) draws and listens and keeps no rule of its own.
 - **Registries first.** Something new an editor has (a view, a widget, a tool, a command, keys, a context) is
   registered by name, never written into the frame.
-- **Tiers on everything** (0001): a component's costly look is drawn at `full` only, in `src/styles/tiers.css`;
+- **Tiers on everything** (0001, 0004): a component's costly look is a token `src/styles/tiered.css` draws at `full` only, set by a look;
   calm motion (`data-motion="calm"`) makes every change instant on any tier.
 - **Frame rules** as Mythwright keeps them: a drag writes at most once a frame and tells its owner on release; a
   list draws only the rows in sight; a viewport draws nothing while nothing moves.

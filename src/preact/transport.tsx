@@ -1,0 +1,56 @@
+// A transport bar: back, play and pause, step, the speeds, and a timeline to scrub, over a `TransportModel`
+// (`core/transport.ts`). Each button names its command's keys in its title where the app registered the commands.
+
+import type { MoonGlass } from '../core/app.ts';
+import { keysOf } from '../core/commands.ts';
+import type { TransportModel } from '../core/transport.ts';
+import { Glyph } from './glyphs.tsx';
+import { mac } from './palette.tsx';
+import { useHeard } from './workbench.tsx';
+
+export function TransportBar({ model, app, prefix = 'transport', label = 'Playback' }: { model: TransportModel; app?: MoonGlass; prefix?: string; label?: string }) {
+  useHeard((heard) => model.listen(heard));
+  const bindings = app?.bindings() ?? [];
+  const tip = (name: string, command: string) => [name, ...keysOf(bindings, `${prefix}.${command}`, mac)].join('  ·  ');
+  const playing = model.playing();
+  const line = model.timeline;
+  const shown = (speed: number) => `${speed}×`;
+  return (
+    <div class="mg-transport" role="group" aria-label={label}>
+      {model.back && (
+        <button class="mg-tbtn" aria-label="Step back" title={tip('Step back', 'back')} onClick={() => model.back!()}>
+          <Glyph name="back" />
+        </button>
+      )}
+      <button class="mg-tbtn mg-tbtn-play" aria-label={playing ? 'Pause' : 'Play'} aria-pressed={playing} title={tip(playing ? 'Pause' : 'Play', 'play')} onClick={() => model.play(!playing)}>
+        <Glyph name={playing ? 'pause' : 'play'} />
+      </button>
+      <button class="mg-tbtn" aria-label="Step forward" title={tip('Step forward', 'step')} onClick={() => model.step()}>
+        <Glyph name="step" />
+      </button>
+      <div class="mg-speeds" role="radiogroup" aria-label="Speed">
+        {model.speeds.map((speed) => (
+          <button key={speed} role="radio" aria-checked={Math.abs(model.speed() - speed) < 1e-9} onClick={() => model.setSpeed(speed)}>
+            {shown(speed)}
+          </button>
+        ))}
+      </div>
+      {line && (
+        <label class="mg-scrub" title="Drag to go back; it plays on from there">
+          <input
+            type="range"
+            min={line.from()}
+            max={Math.max(line.from(), line.to())}
+            step={line.step ?? 'any'}
+            value={line.at()}
+            aria-label="Timeline"
+            aria-valuetext={line.label?.(line.at())}
+            onInput={(event) => line.seek(Number(event.currentTarget.value), false)}
+            onChange={(event) => line.seek(Number(event.currentTarget.value), true)}
+          />
+          <span class="mg-scrub-at">{line.label ? line.label(line.at()) : Math.round(line.at())}</span>
+        </label>
+      )}
+    </div>
+  );
+}

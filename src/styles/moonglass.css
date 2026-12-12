@@ -7,6 +7,8 @@
  * (the system asked for reduced motion) makes every change instant on any tier.
  */
 
+@import './parts.css';
+
 :root {
   --mg-bg: #05070e;
   --mg-bg-2: #0a1020;

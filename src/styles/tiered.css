@@ -1,0 +1,144 @@
+/*
+ * The tiers, as a mechanism with no look of its own. A look (looks/*.css) says what each effect is: the glass behind
+ * panels, their depth, the glow on what is chosen, the backdrop and its drift. The tier says which effects may be
+ * drawn: all of them at full; at reduced, the panels' translucent colour and the marks, but no blur, glow, depth or
+ * drift; at flat, none (the solid panels moonglass.css draws). The components read only the --mg-* tokens set here.
+ *
+ * A look sets --look-* tokens on its own root selector; a token it leaves out falls back to the solid flat value.
+ */
+
+:root {
+  --mg-glass: var(--mg-panel-solid);
+  --mg-glass-filter: none;
+  --mg-depth: none;
+  --mg-focus-depth: none;
+  --mg-focus-border: var(--mg-line);
+  --mg-control-bg: var(--mg-raised-solid);
+  --mg-chosen-glow: none;
+  --mg-chosen-mark: inset 0 -2px 0 var(--mg-accent);
+  --mg-thumb-glow: none;
+  --mg-mark: var(--mg-accent);
+  --mg-mark-glow: none;
+  --mg-backdrop-image: none;
+  --mg-drift: none;
+  --mg-palette-bg: var(--mg-panel-solid);
+  --mg-palette-filter: none;
+  --mg-palette-depth: 0 30px 80px rgba(0, 0, 0, 0.6);
+  --mg-scrim-filter: none;
+  --mg-head-bg: var(--mg-panel-solid);
+  --mg-row-chosen: inset 2px 0 0 var(--mg-accent);
+  --mg-text-glow: none;
+}
+
+:root[data-tier='full'] {
+  --mg-glass: var(--look-glass, var(--mg-panel-solid));
+  --mg-glass-filter: var(--look-glass-filter, none);
+  --mg-depth: var(--look-depth, none);
+  --mg-focus-depth: var(--look-focus-depth, var(--look-depth, none));
+  --mg-focus-border: var(--look-focus-border, var(--mg-line));
+  --mg-control-bg: var(--look-control, var(--mg-raised-solid));
+  --mg-chosen-glow: var(--look-chosen-glow, none);
+  --mg-chosen-mark: var(--look-chosen-mark, inset 0 -2px 0 var(--mg-accent));
+  --mg-thumb-glow: var(--look-thumb-glow, none);
+  --mg-mark: var(--look-mark, var(--mg-accent));
+  --mg-mark-glow: var(--look-mark-glow, none);
+  --mg-backdrop-image: var(--look-backdrop, none);
+  --mg-drift: var(--look-drift, none);
+  --mg-palette-bg: var(--look-palette, var(--mg-panel-solid));
+  --mg-palette-filter: var(--look-palette-filter, none);
+  --mg-palette-depth: var(--look-palette-depth, 0 30px 80px rgba(0, 0, 0, 0.6));
+  --mg-scrim-filter: var(--look-scrim-filter, none);
+  --mg-head-bg: var(--look-head, var(--mg-panel-solid));
+  --mg-row-chosen: var(--look-row-chosen, inset 2px 0 0 var(--mg-accent));
+  --mg-text-glow: var(--look-text-glow, none);
+}
+
+:root[data-tier='reduced'] {
+  --mg-glass: var(--look-glass-reduced, var(--mg-panel-solid));
+  --mg-focus-border: var(--look-focus-border, var(--mg-line));
+  --mg-mark: var(--look-mark, var(--mg-accent));
+  --mg-backdrop-image: var(--look-backdrop-reduced, none);
+}
+
+/* The components, reading the tokens. */
+.mg-backdrop {
+  background: var(--mg-backdrop-image), var(--mg-bg);
+  animation: var(--mg-drift);
+  animation-play-state: paused;
+}
+
+/* The backdrop drifts only while something on the page moves (the root's data-moving), so a still screen keeps the
+   GPU idle: glass over it is blurred again on every frame the backdrop moves. */
+:root[data-moving='true'] .mg-backdrop {
+  animation-play-state: running;
+}
+
+@keyframes mg-drift {
+  from {
+    transform: scale(1.15) translate(-2%, -1%) rotate(0deg);
+  }
+  to {
+    transform: scale(1.15) translate(2%, 1.5%) rotate(4deg);
+  }
+}
+
+.mg-group {
+  background: var(--mg-glass);
+  backdrop-filter: var(--mg-glass-filter);
+  box-shadow: var(--mg-depth);
+}
+
+.mg-group:focus-within {
+  border-color: var(--mg-focus-border);
+  box-shadow: var(--mg-focus-depth);
+}
+
+.mg-tab[aria-selected='true']::after {
+  background: var(--mg-mark);
+  box-shadow: var(--mg-mark-glow);
+}
+
+.mg-control {
+  background: var(--mg-control-bg);
+}
+
+.mg-readout {
+  background: transparent;
+}
+
+.mg-switch[aria-checked='true'] .mg-knob,
+.mg-button:hover,
+.mg-tool[aria-pressed='true'] {
+  box-shadow: var(--mg-chosen-glow);
+}
+
+.mg-segments button[aria-checked='true'] {
+  box-shadow: var(--mg-chosen-mark);
+}
+
+.mg-slider input::-webkit-slider-thumb {
+  box-shadow: var(--mg-thumb-glow);
+}
+
+.mg-slider input::-moz-range-thumb {
+  box-shadow: var(--mg-thumb-glow);
+}
+
+.mg-palette {
+  background: var(--mg-palette-bg);
+  backdrop-filter: var(--mg-palette-filter);
+  box-shadow: var(--mg-palette-depth);
+}
+
+.mg-scrim {
+  backdrop-filter: var(--mg-scrim-filter);
+}
+
+.mg-frozen,
+.mg-table-head {
+  background: var(--mg-head-bg);
+}
+
+.mg-row[aria-selected='true'] {
+  box-shadow: var(--mg-row-chosen);
+}

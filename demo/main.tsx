@@ -1,22 +1,28 @@
 // The vehicle factory demo: moon glass's registries filled by a package (this file), its dock drawn by the Preact
-// binding, and a viewport on the graphics ladder showing cars down an assembly line.
+// binding, and the line shown twice, in 2D on the graphics ladder and in 3D on the three.js module, both drawn by the
+// one frame scheduler, both following the one selection with the tree, the inspector and the tables.
 
 import { render } from 'preact';
 import { MoonGlass } from '../src/core/app.ts';
 import type { Binding } from '../src/core/commands.ts';
 import type { Dock } from '../src/core/dock.ts';
-import { close, dock, group, groups, open, reopen, split } from '../src/core/dock.ts';
+import { close, dock, group, groups, open, openBeside, reopen, split } from '../src/core/dock.ts';
 import { panel } from '../src/core/immediate.ts';
-import type { Path, Theme, Tier } from '../src/core/tiers.ts';
+import { idOf, kindOf } from '../src/core/selection.ts';
+import { lazySurface } from '../src/core/surfaces.ts';
+import type { Theme, Tier } from '../src/core/tiers.ts';
 import { applyTheme, applyTier, LEAST_HEADROOM, THEMES, TIERS, tierOf } from '../src/core/tiers.ts';
+import { transportCommands } from '../src/core/transport.ts';
+import { PATH_NAMES } from '../src/canvas/ladder.ts';
 import { hearKeys, Palette, useHeard, Workbench } from '../src/preact/index.ts';
 import { orders, stations as stationRows } from './data.ts';
-import { STAGES, STATION_KINDS } from './line/scene.ts';
-import type { StationKind } from './line/scene.ts';
+import { START, STAGES, STATION_KINDS } from './line/scene.ts';
 import { lineSurface } from './line/surface.ts';
-import { Rail, Resources, TopBar } from './shell.tsx';
+import { carOf, LineModel, logOf, transportOf } from './model.ts';
+import { DemoBar, DemoRail } from './shell.tsx';
+import { inspectorOf, Resources, Throughput } from './views.tsx';
 
-const LAYOUT_KEY = 'moonglass-demo-layout-1';
+const LAYOUT_KEY = 'moonglass-demo-layout-3';
 const startLayout = (): Dock =>
   dock(
     split(
@@ -24,7 +30,13 @@ const startLayout = (): Dock =>
       'row',
       { firstPx: 232 },
       group('side', ['resources']),
-      split('s-drawer', 'row', { secondPx: 300 }, split('s-bottom', 'column', { secondPx: 250 }, group('main', ['viewport', 'orders']), group('bottom', ['stations'])), group('drawer', ['line'])),
+      split(
+        's-drawer',
+        'row',
+        { secondPx: 310 },
+        split('s-bottom', 'column', { secondPx: 250 }, group('main', ['viewport', 'viewport3d', 'orders']), group('bottom', ['stations', 'log', 'throughput'])),
+        split('s-drawer-column', 'column', { ratio: 0.52 }, group('drawer', ['line']), group('drawer-lower', ['inspector'])),
+      ),
     ),
   );
 const saved = (): Dock | null => {
@@ -39,17 +51,14 @@ const saved = (): Dock | null => {
 const app = new MoonGlass(saved() ?? startLayout());
 app.listen(() => localStorage.setItem(LAYOUT_KEY, JSON.stringify(app.dock)));
 
-// What the line is and what it reports.
-let kinds: StationKind[] = STATION_KINDS.slice(0, 5);
 const calmQuery = matchMedia('(prefers-reduced-motion: reduce)');
-const stats = { path: 'opening' as Path | 'opening', detail: '', frameMs: 0, headroom: 1, built: 0 };
 let tier: Tier = 'full';
-
 /** Times the speed was set and let go: what an editor would make an undo step of. */
 let speedSettings = 0;
-let slowHeld = false;
+// Once frames run short at full, auto stays a tier down: going back up would only run short again, and flicker.
+let short = false;
 
-const line = panel('Line', (ui) => {
+const linePanel = panel('Line', (ui) => {
   ui.heading('Run');
   ui.toggle('paused', false);
   ui.slider('speed', 0, 10, { step: 0.1, init: 3 });
@@ -57,85 +66,130 @@ const line = panel('Line', (ui) => {
   ui.heading('Look');
   ui.choice('tier', ['auto', ...TIERS], 'auto');
   ui.choice('theme', THEMES, 'moon');
-  ui.heading(`Stations · ${kinds.length}`);
-  if (ui.button('Add station') && kinds.length < STATION_KINDS.length) kinds = STATION_KINDS.slice(0, kinds.length + 1);
-  if (ui.button('Remove station') && kinds.length > 1) kinds = kinds.slice(0, -1);
+  ui.heading(`Stations · ${line.kinds.length}`);
+  if (ui.button('Add station') && line.kinds.length < STATION_KINDS.length) line.kinds = STATION_KINDS.slice(0, line.kinds.length + 1);
+  if (ui.button('Remove station') && line.kinds.length > 1) line.kinds = line.kinds.slice(0, -1);
   ui.heading('Now');
-  ui.readout('graphics', stats.path === 'opening' ? 'opening…' : { webgpu: 'WebGPU', webgl2: 'WebGL2', canvas2d: 'Canvas 2D' }[stats.path]);
-  ui.readout('tier drawn', short && line.state.get('tier', 'auto') === 'auto' ? `${tier} (frames ran short)` : tier);
-  ui.readout('cars built', stats.built);
-  ui.readout('speed set', `${speedSettings} ${speedSettings === 1 ? 'time' : 'times'}${slowHeld ? ' · slow (held)' : ''}`);
-  ui.readout('frame cost (CPU)', `${stats.frameMs.toFixed(2)} ms`);
+  ui.readout('graphics', line.stats.path === 'opening' ? 'opening…' : PATH_NAMES[line.stats.path]);
+  ui.readout('tier drawn', short && linePanel.state.get('tier', 'auto') === 'auto' ? `${tier} (frames ran short)` : tier);
+  ui.readout('speed set', `${speedSettings} ${speedSettings === 1 ? 'time' : 'times'}${line.slowHeld ? ' · slow (held)' : ''}`);
+  ui.readout('frame cost (CPU)', `${line.stats.frameMs.toFixed(2)} ms`);
 });
+const line = new LineModel(linePanel);
+const transport = transportOf(line, linePanel);
 
 /** The tier drawn: the Line panel's choice, or what the path, the frames and reduced motion allow. */
-// Once frames run short at full, auto stays a tier down: going back up would only run short again, and flicker.
-let short = false;
 const retier = () => {
-  const path = stats.path === 'opening' ? 'webgpu' : stats.path;
-  const chosen = line.state.get<Tier | 'auto'>('tier', 'auto');
-  if (chosen === 'auto' && tier === 'full' && stats.headroom < LEAST_HEADROOM) short = true;
+  const path = line.stats.path === 'opening' ? 'webgpu' : line.stats.path;
+  const chosen = linePanel.state.get<Tier | 'auto'>('tier', 'auto');
+  if (chosen === 'auto' && tier === 'full' && line.stats.headroom < LEAST_HEADROOM) short = true;
   tier = tierOf(chosen, { path, reducedMotion: calmQuery.matches, headroom: short ? 0 : 1 });
   applyTier(document.documentElement, tier, calmQuery.matches);
-  applyTheme(document.documentElement, line.state.get<Theme>('theme', 'moon'));
-  const moving = String(!line.state.get('paused', false) && line.state.get('speed', 3) > 0);
+  applyTheme(document.documentElement, linePanel.state.get<Theme>('theme', 'moon'));
+  const moving = String(line.playing());
   if (document.documentElement.dataset.moving !== moving) document.documentElement.dataset.moving = moving;
 };
-line.state.listen(retier);
+linePanel.state.listen(retier);
 calmQuery.addEventListener('change', () => {
   retier();
-  line.state.refresh();
+  linePanel.state.refresh();
 });
 
-// The line's time is kept here, not in its surface, so a viewport mounted again (its tab moved) carries on.
-let lineTime = 0;
-const surface = lineSurface({
-  time: () => lineTime,
-  advance: (by) => (lineTime += by),
-  paused: () => line.state.get('paused', false),
-  speed: () => line.state.get('speed', 3) * (slowHeld ? 0.2 : 1),
-  stations: () => kinds,
-  tier: () => tier,
-  stage: () => STAGES[line.state.get<Theme>('theme', 'moon')],
-  listen: (heard) => line.state.listen(heard),
-  report(path, detail, frameMs, headroom, built) {
-    const changed = path !== stats.path || built !== stats.built || Math.abs(frameMs - stats.frameMs) > 0.05;
-    Object.assign(stats, { path, detail, frameMs, headroom, built });
-    if (changed) {
-      retier();
-      line.state.refresh();
-      shellHeard.forEach((one) => one());
-    }
-  },
-});
+// The one frame loop: the line moves on in it while it plays, and every surface draws in it. Anything shown that
+// changes asks for a frame; nothing else does, so a paused factory asks the browser for no frame at all.
+const { frames } = app;
+frames.onFrame((dt) => line.advance(dt));
+frames.keepGoing(() => line.playing());
+linePanel.state.listen(frames.invalidate);
+line.listen(frames.invalidate);
+app.selection.listen(frames.invalidate);
+
 const shellHeard = new Set<() => void>();
+const report = (path: typeof line.stats.path, detail: string, frameMs: number, headroom: number, built: number) => {
+  const changed = path !== line.stats.path || built !== line.stats.built || Math.abs(frameMs - line.stats.frameMs) > 0.05;
+  Object.assign(line.stats, { path, detail, frameMs, headroom, built });
+  if (line.playing()) line.sample(frameMs);
+  if (changed || line.playing()) {
+    retier();
+    linePanel.state.refresh();
+    line.tell();
+    shellHeard.forEach((one) => one());
+  }
+};
+const extras = () => ({ crew: (kind: (typeof STATION_KINDS)[number]) => line.setting(kind).crew, lamp: (kind: (typeof STATION_KINDS)[number]) => line.setting(kind).lamp });
+const theme = () => linePanel.state.get<Theme>('theme', 'moon');
+
+const surface = lineSurface({
+  frames,
+  selection: app.selection,
+  time: () => line.time,
+  stations: () => line.kinds,
+  tier: () => tier,
+  stage: () => STAGES[theme()],
+  extras,
+  listen: (heard) => line.listen(heard),
+  report,
+});
+const surface3d = lazySurface(
+  () =>
+    import('./line3d.ts').then(({ lineScene3d }) =>
+      lineScene3d({
+        frames,
+        selection: app.selection,
+        time: () => line.time,
+        stations: () => line.kinds,
+        tier: () => tier,
+        lamp: (kind) => line.setting(kind).lamp,
+        neutral: () => theme() !== 'moon',
+        report: () => {},
+      }),
+    ),
+  (into) => (into.innerHTML = '<div class="mg-three-badge">loading three.js…</div>'),
+);
 
 // The views, by name.
-app.views.add({ id: 'resources', title: 'Resources', glyph: 'tree', body: { kind: 'custom', component: () => <Resources app={app} /> } });
+const stationOfRow = (index: number) => String(stationRows.read(index, index + 1)[0]?.station ?? '').toLowerCase();
+const slots = () => line.kinds.length + 2;
+const logIndexOf = (pick: string | null) => {
+  if (!pick || kindOf(pick) !== 'car') return null;
+  const index = Number(idOf(pick)) - (START + 1 - slots());
+  return index >= 0 && index < line.built() ? index : null;
+};
+app.views.add({ id: 'resources', title: 'Resources', glyph: 'tree', body: { kind: 'custom', component: () => <Resources app={app} line={line} /> } });
 app.views.add({ id: 'viewport', title: 'Body line', glyph: 'viewport', body: { kind: 'surface', mount: surface } });
-app.views.add({ id: 'stations', title: 'Stations', glyph: 'stations', body: { kind: 'table', source: stationRows }, forward: ['inspect'] });
+app.views.add({ id: 'viewport3d', title: 'Body line 3D', glyph: 'cube', body: { kind: 'surface', mount: surface3d } });
+app.views.add({ id: 'stations', title: 'Stations', glyph: 'stations', body: { kind: 'table', source: stationRows, onChoose: (index) => app.selection.select(`station:${stationOfRow(index)}`, 'stations') } });
 app.views.add({ id: 'orders', title: 'Orders', glyph: 'orders', body: { kind: 'table', source: orders } });
-app.views.add({ id: 'line', title: 'Line', glyph: 'line', body: { kind: 'immediate', panel: line } });
+app.views.add({ id: 'log', title: 'Cars built', glyph: 'log', body: { kind: 'table', source: logOf(line), follow: true, onChoose: (index) => app.selection.select(`car:${carOf(index, slots()).k}`, 'log'), chosen: () => logIndexOf(app.selection.current) } });
+app.views.add({ id: 'throughput', title: 'Throughput', glyph: 'chart', body: { kind: 'custom', component: () => <Throughput line={line} /> } });
+app.views.add({ id: 'inspector', title: 'Inspector', glyph: 'inspect', body: { kind: 'props', grid: inspectorOf(app, line) }, forward: ['inspect'] });
+app.views.add({ id: 'line', title: 'Line', glyph: 'line', body: { kind: 'immediate', panel: linePanel } });
+
+// A pick that names a view (a line of the tree) opens it.
+app.selection.listen((pick) => pick && kindOf(pick) === 'view' && app.run(`view.open.${idOf(pick)}`));
 
 // Where the keyboard is: a context a provider names, how narrow it is and when it applies.
-app.contexts.add({ id: 'viewport', name: 'In the viewport', depth: 2, applies: (at) => Boolean(at?.closest('[data-view="viewport"]')) });
+app.contexts.add({ id: 'viewport', name: 'In a viewport', depth: 2, applies: (at) => Boolean(at?.closest('[data-view="viewport"], [data-view="viewport3d"]')) });
 app.contexts.add({ id: 'table', name: 'In a table', depth: 2, applies: (at) => Boolean(at?.closest('.mg-table')) });
 
 // The commands.
-const set = (label: string, value: unknown) => line.state.set(label, value);
+const set = (label: string, value: unknown) => linePanel.state.set(label, value);
 const focusView = (id: string) => requestAnimationFrame(() => document.querySelector<HTMLElement>(`[data-view="${id}"] [tabindex="0"], [data-view="${id}"] button, [data-view="${id}"] .mg-surface`)?.focus());
-const activeView = () => {
-  const at = document.activeElement?.closest<HTMLElement>('[data-view]')?.dataset.view;
-  return at ?? groups(app.dock.root).find((one) => one.id === 'main')?.active ?? null;
-};
+const activeView = () => document.activeElement?.closest<HTMLElement>('[data-view]')?.dataset.view ?? groups(app.dock.root).find((one) => one.id === 'main')?.active ?? null;
 for (const view of app.views.list()) {
-  app.commands.add({ id: `view.open.${view.id}`, name: `Open view: ${view.title}`, run: () => {
+  app.commands.add({
+    id: `view.open.${view.id}`,
+    name: `Open view: ${view.title}`,
+    run: () => {
       app.setDock((was) => open(was, view.id, 'main'));
       focusView(view.id);
     },
   });
 }
-app.commands.add({ id: 'view.close', name: 'Close the view that has the keyboard', run: () => {
+app.commands.add({
+  id: 'view.close',
+  name: 'Close the view that has the keyboard',
+  run: () => {
     const view = activeView();
     if (!view) return false;
     app.setDock((was) => close(was, view));
@@ -143,24 +197,22 @@ app.commands.add({ id: 'view.close', name: 'Close the view that has the keyboard
 });
 app.commands.add({ id: 'view.reopen', name: 'Reopen the view closed last', run: () => app.setDock(reopen) });
 app.commands.add({ id: 'layout.reset', name: 'Reset the layout', run: () => app.setDock(() => startLayout()) });
-app.commands.add({ id: 'line.pause', name: 'Pause or run the line', context: 'anywhere', run: () => set('paused', !line.state.get('paused', false)) });
-app.commands.add({ id: 'line.faster', name: 'Run the line faster', run: () => set('speed', Math.min(10, Math.round((line.state.get('speed', 3) + 0.5) * 10) / 10)) });
-app.commands.add({ id: 'line.slower', name: 'Run the line slower', run: () => set('speed', Math.max(0, Math.round((line.state.get('speed', 3) - 0.5) * 10) / 10)) });
-app.commands.add({ id: 'station.add', name: 'Add a station', run: () => line.state.press('Add station') });
-app.commands.add({ id: 'station.remove', name: 'Remove a station', run: () => line.state.press('Remove station') });
+app.commands.add({ id: 'throughput.beside', name: 'Open Throughput beside the viewport', run: () => app.setDock((was) => openBeside(was, 'throughput', 'main', 'right', { secondPx: 360 })) });
+app.commands.add({ id: 'viewport3d.beside', name: 'Open the 3D view beside the 2D one', run: () => app.setDock((was) => openBeside(was, 'viewport3d', 'main', 'right')) });
+transportCommands(app, transport);
+app.commands.add({ id: 'station.add', name: 'Add a station', run: () => linePanel.state.press('Add station') });
+app.commands.add({ id: 'station.remove', name: 'Remove a station', run: () => linePanel.state.press('Remove station') });
+app.commands.add({ id: 'select.none', name: 'Select nothing', run: () => (app.selection.current ? app.selection.select(null) : false) });
 const tierChoices = ['auto', ...TIERS] as const;
-app.commands.add({
-  id: 'tier.next',
-  name: 'Next tier (auto, full, reduced, flat)',
-  run: () => set('tier', tierChoices[(tierChoices.indexOf(line.state.get('tier', 'auto')) + 1) % tierChoices.length]),
-});
+app.commands.add({ id: 'tier.next', name: 'Next tier (auto, full, reduced, flat)', run: () => set('tier', tierChoices[(tierChoices.indexOf(linePanel.state.get('tier', 'auto')) + 1) % tierChoices.length]) });
 for (const one of tierChoices) app.commands.add({ id: `tier.${one}`, name: `Tier: ${one}`, run: () => set('tier', one) });
+for (const one of THEMES) app.commands.add({ id: `theme.${one}`, name: `Look: ${one}`, run: () => set('theme', one) });
 
 // The tools: each is given its `tool.<id>` command and key by the registry. Inspecting is a context the app enters,
-// which brings the Stations table forward (its view names it).
+// which brings the Inspector forward (its view names it).
 app.tools.add({ id: 'select', name: 'Select', key: 'v', glyph: 'select' });
 app.tools.add({ id: 'pan', name: 'Pan', key: 'h', glyph: 'pan' });
-app.tools.add({ id: 'inspect', name: 'Inspect parts', key: 'i', glyph: 'inspect' });
+app.tools.add({ id: 'inspect', name: 'Inspect', key: 'i', glyph: 'inspect' });
 app.useTool('select');
 app.listen(() => {
   if (app.tool === 'inspect') app.enter('inspect');
@@ -170,8 +222,8 @@ app.listen(() => {
 
 // A held key: the line runs at a fifth of its speed while `.` is held.
 const slow = (on: boolean) => () => {
-  slowHeld = on;
-  line.state.refresh();
+  line.slowHeld = on;
+  linePanel.state.refresh();
 };
 app.commands.add({ id: 'line.slow', name: 'Slow motion while held', run: slow(true) });
 app.commands.add({ id: 'line.slow.end', name: 'End slow motion', run: slow(false), shown: () => false });
@@ -185,17 +237,20 @@ app.keymaps.add({
     ...bind('package', 'anywhere', {
       'alt+1': 'view.open.resources',
       'alt+2': 'view.open.viewport',
-      'alt+3': 'view.open.stations',
-      'alt+4': 'view.open.orders',
+      'alt+3': 'view.open.viewport3d',
+      'alt+4': 'view.open.stations',
       'alt+5': 'view.open.line',
-      p: 'line.pause',
-      ']': 'line.faster',
-      '[': 'line.slower',
+      p: 'transport.play',
+      ']': 'transport.faster',
+      '[': 'transport.slower',
+      'alt+right': 'transport.step',
+      'alt+left': 'transport.back',
       t: 'tier.next',
       '=': 'station.add',
       '-': 'station.remove',
+      escape: 'select.none',
     }),
-    ...bind('package', 'viewport', { space: 'line.pause' }),
+    ...bind('package', 'viewport', { space: 'transport.play' }),
     { keys: '.', command: 'line.slow', up: 'line.slow.end', context: 'anywhere', layer: 'package' },
   ],
 });
@@ -204,19 +259,19 @@ app.keymaps.add({
 function Bar() {
   useHeard((heard) => {
     shellHeard.add(heard);
-    const unlisten = line.state.listen(heard);
+    const unlisten = linePanel.state.listen(heard);
     return () => {
       shellHeard.delete(heard);
       unlisten();
     };
   });
-  return <TopBar app={app} status={() => ({ path: stats.path === 'opening' ? 'opening…' : { webgpu: 'WebGPU', webgl2: 'WebGL2', canvas2d: 'Canvas 2D' }[stats.path], tier, built: stats.built })} />;
+  return <DemoBar app={app} transport={transport} status={() => ({ path: line.stats.path === 'opening' ? 'opening…' : PATH_NAMES[line.stats.path], tier, built: line.stats.built, frames: line.frameSamples })} />;
 }
 
 function Shell() {
   return (
     <div class="shell">
-      <Rail app={app} />
+      <DemoRail app={app} />
       <div class="shell-main">
         <Bar />
         <Workbench app={app} />
@@ -229,3 +284,4 @@ function Shell() {
 retier();
 hearKeys(app);
 render(<Shell />, document.getElementById('root')!);
+frames.invalidate();
