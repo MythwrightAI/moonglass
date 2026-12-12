@@ -50,13 +50,22 @@ export class Eased {
 export class Easing {
   private all = new Set<Eased>();
   private readonly frames: FrameScheduler;
+  private readonly removers: (() => void)[];
 
   constructor(frames: FrameScheduler) {
     this.frames = frames;
-    frames.onFrame((dt) => {
-      for (const one of this.all) one.step(dt);
-    });
-    frames.keepGoing(() => [...this.all].some((one) => !one.arrived));
+    this.removers = [
+      frames.onFrame((dt) => {
+        for (const one of this.all) one.step(dt);
+      }),
+      frames.keepGoing(() => [...this.all].some((one) => !one.arrived)),
+    ];
+  }
+
+  /** Stops easing in the frame loop (the surface that eased was taken down). */
+  dispose(): void {
+    for (const remove of this.removers) remove();
+    this.all.clear();
   }
 
   /** A value that eases in this loop. */

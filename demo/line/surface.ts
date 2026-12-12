@@ -10,6 +10,7 @@ import type { FrameScheduler } from '../../src/core/frames.ts';
 import type { View2D } from '../../src/core/navigate.ts';
 import { panBy, toContent, toSurface, zoomAbout } from '../../src/core/navigate.ts';
 import type { Selection } from '../../src/core/selection.ts';
+import { Easing } from '../../src/core/easing.ts';
 import { detailOf } from '../../src/core/tiers.ts';
 import type { Path, Tier } from '../../src/core/tiers.ts';
 import { navigate } from '../../src/nav/controller.ts';
@@ -61,12 +62,20 @@ export function lineSurface(view: LineView): (into: HTMLElement) => Surface {
     let told = 0;
     let gone = false;
     let laidFor = '';
-    // The view the picture is drawn through: the whole line fitted, until zoomed or panned.
+    // The view the picture is drawn through: the whole line fitted, until zoomed or panned. Fitting and framing the
+    // selection glide there (the kit's easing keeps frames coming until they arrive); a zoom or a pan goes at once.
+    const easing = new Easing(frames);
+    const glide = { x: easing.value(0, 14, 0.05), y: easing.value(0, 14, 0.05), scale: easing.value(1, 14, 0.0005) };
     let seen: View2D = WHOLE;
-    const look = (next: View2D) => {
+    const look = (next: View2D, smooth = false) => {
       seen = next;
+      for (const key of ['x', 'y', 'scale'] as const) {
+        if (smooth) easing.to(glide[key], next[key]);
+        else glide[key].set(next[key], true);
+      }
       frames.invalidate();
     };
+    const drawn = (): View2D => ({ x: glide.x.value, y: glide.y.value, scale: glide.scale.value });
     const layout = (): Layout => layoutOf(size.width, size.height, view.stations().length);
     /** Where a pick is on the picture, in its own pixels, for F. */
     const whereIs = (pick: string): number | null => {
@@ -108,7 +117,8 @@ export function lineSurface(view: LineView): (into: HTMLElement) => Surface {
     const placeLabels = () => {
       const kinds = view.stations();
       const selected = view.selection.current;
-      const key = `${size.width}x${size.height}:${kinds.join(',')}:${selected}:${seen.x},${seen.y},${seen.scale}`;
+      const now = drawn();
+      const key = `${size.width}x${size.height}:${kinds.join(',')}:${selected}:${now.x},${now.y},${now.scale}`;
       if (key === laidFor) return;
       laidFor = key;
       const at = layout();
@@ -118,8 +128,8 @@ export function lineSurface(view: LineView): (into: HTMLElement) => Surface {
           label.className = 'line-label';
           label.dataset.selected = String(selected === `station:${kind}`);
           label.textContent = STATION_NAMES[kind];
-          const width = at.slot * seen.scale;
-          const place = toSurface(seen, at.stations[j]! - at.slot / 2, at.belt + at.beltHeight * 0.5 + 14 / seen.scale);
+          const width = at.slot * now.scale;
+          const place = toSurface(now, at.stations[j]! - at.slot / 2, at.belt + at.beltHeight * 0.5 + 14 / now.scale);
           label.style.width = `${Math.floor(width)}px`;
           label.style.transform = `translate(${place.x}px, ${place.y}px)`;
           return label;
@@ -133,11 +143,11 @@ export function lineSurface(view: LineView): (into: HTMLElement) => Surface {
       const tier = view.tier();
       const stageNow = view.stage();
       fit();
-      list.clear(canvas.width / size.width, seen);
+      list.clear(canvas.width / size.width, drawn());
       drawLine(list, view.time(), layout(), kinds, tier, stageNow, { ...view.extras(), selected: view.selection.current });
       painter.draw(list, canvas.width, canvas.height, stageNow.background);
       placeLabels();
-      const zoom = seen.scale === 1 ? '' : ` · zoom ${Math.round(seen.scale * 100)}%`;
+      const zoom = Math.abs(seen.scale - 1) < 1e-6 ? '' : ` · zoom ${Math.round(seen.scale * 100)}%`;
       const said = `${PATH_NAMES[painter.path]} · ${tier} · ${Math.round((canvas.width / Math.max(1, size.width * size.ratio)) * 100)}%${zoom}`;
       if (badge.textContent !== said) badge.textContent = said;
       if (now - told > 250) {
@@ -161,15 +171,15 @@ export function lineSurface(view: LineView): (into: HTMLElement) => Surface {
       {
         zoomBy: (factor, at) => look(zoomAbout(seen, factor, at ?? { x: size.width / 2, y: size.height / 2 }, { min: 1, max: 8 })),
         panBy: (dx, dy) => look(panBy(seen, dx, dy)),
-        fit: () => look(WHOLE),
+        fit: () => look(WHOLE, true),
         // At 100% the line is laid out to the surface, so 100% is the whole line.
-        actualSize: () => look(WHOLE),
+        actualSize: () => look(WHOLE, true),
         frameSelection: () => {
           const pick = view.selection.current;
           const x = pick ? whereIs(pick) : null;
-          if (x === null) return look(WHOLE);
+          if (x === null) return look(WHOLE, true);
           const k = 2.4;
-          look({ x: x - size.width / 2 / k, y: layout().belt - size.height / 2 / k, scale: k });
+          look({ x: x - size.width / 2 / k, y: layout().belt - size.height / 2 / k, scale: k }, true);
         },
       },
       { wheel: 'pan', leftPans: true },
@@ -181,7 +191,7 @@ export function lineSurface(view: LineView): (into: HTMLElement) => Surface {
     const onClick = (event: MouseEvent) => {
       if (event.button !== 0 || Math.hypot(event.clientX - pressedAt.x, event.clientY - pressedAt.y) > 4) return;
       const box = into.getBoundingClientRect();
-      const at = toContent(seen, event.clientX - box.left, event.clientY - box.top);
+      const at = toContent(drawn(), event.clientX - box.left, event.clientY - box.top);
       view.selection.select(pickAt(at.x, at.y, view.time(), layout(), view.stations()), 'line');
     };
     into.addEventListener('pointerdown', onDown);
@@ -203,6 +213,7 @@ export function lineSurface(view: LineView): (into: HTMLElement) => Surface {
         unlisten();
         unselect();
         unnavigate();
+        easing.dispose();
         into.removeEventListener('pointerdown', onDown);
         into.removeEventListener('click', onClick);
         painter?.dispose();
