@@ -1,9 +1,10 @@
 // One editor's registries and its dock, held together. A binding draws it; recipes and agents register into it.
 
 import type { Binding, Command, Context, Keymap } from './commands.ts';
-import { keysKept, resolve } from './commands.ts';
-import type { Dock } from './dock.ts';
-import { groupOf, known, open } from './dock.ts';
+import { commandsWithoutKeys, keysKept, resolve } from './commands.ts';
+import type { Dock, Group } from './dock.ts';
+import { activate, close, groupOf, groups, known, open } from './dock.ts';
+import { NAV_COMMANDS, Navigation } from './navigate.ts';
 import { FrameScheduler } from './frames.ts';
 import type { ImmediatePanel } from './immediate.ts';
 import type { PropertyGrid } from './props.ts';
@@ -49,6 +50,8 @@ export interface View extends Named {
   body: ViewBody;
   /** Contexts that bring it forward when entered (`app.enter('crop')` shows *Properties*), opening it if it was closed. */
   forward?: string[];
+  /** The group it opens into when it was not open (and was not closed from somewhere it can go back to). */
+  home?: string;
 }
 
 /** A control kind the immediate API can describe; the binding draws it. */
@@ -81,6 +84,8 @@ export class MoonGlass {
   readonly selection = new Selection();
   /** The one frame loop: surfaces draw in it, and only when something asked. */
   readonly frames = new FrameScheduler();
+  /** The surface the person is navigating (zoom, pan, drag), which the navigation commands act on. */
+  readonly navigation = new Navigation();
   private layout: Dock;
   private heard = new Set<Heard>();
   private chosenTool: string | null = null;
@@ -93,6 +98,90 @@ export class MoonGlass {
     this.contexts.add({ id: 'anywhere', name: 'Anywhere', depth: 0, applies: () => true });
     for (const kind of ['heading', 'slider', 'toggle', 'button', 'choice', 'readout']) this.widgets.add({ id: kind, name: kind });
     this.tools.listen(() => this.toolsChanged());
+    this.views.listen(() => this.viewsChanged());
+    this.builtIns();
+  }
+
+  /**
+   * What every app is given: zoom, pan and nudge in the surface the person is in (`navigable`, any element marked
+   * `data-navigable`), the tab keys of the group that has the keyboard, and their keys in the built-in layer, so a
+   * person rebinds them in their own.
+   */
+  private builtIns(): void {
+    this.contexts.add({ id: 'navigable', name: 'In a surface that zooms and pans', depth: 2, applies: (at) => Boolean(at?.closest('[data-navigable]')) });
+    const bindings: Binding[] = [];
+    for (const one of NAV_COMMANDS) {
+      this.commands.add({ id: one.id, name: one.name, context: 'navigable', run: () => (this.navigation.active ? one.act(this.navigation.active) : false) });
+      for (const keys of one.keys) bindings.push({ keys, command: one.id, context: 'navigable', layer: 'builtin' });
+    }
+    const groupNow = (): Group | undefined => {
+      const at = typeof document === 'undefined' ? null : document.activeElement?.closest<HTMLElement>('[data-group]')?.dataset.group;
+      const all = groups(this.dock.root);
+      return all.find((one) => one.id === at) ?? all.find((one) => one.tabs.length > 1) ?? all[0];
+    };
+    const turn = (by: number) => () => {
+      const holder = groupNow();
+      if (!holder || holder.tabs.length < 2) return false;
+      const at = holder.tabs.indexOf(holder.active ?? '');
+      this.setDock((was) => activate(was, holder.tabs[(at + by + holder.tabs.length) % holder.tabs.length]!));
+    };
+    this.commands.add({ id: 'tabs.next', name: 'Next tab', run: turn(1) });
+    this.commands.add({ id: 'tabs.previous', name: 'Previous tab', run: turn(-1) });
+    this.commands.add({
+      id: 'tabs.close',
+      name: 'Close the tab showing',
+      run: () => {
+        const holder = groupNow();
+        if (!holder?.active) return false;
+        this.setDock((was) => close(was, holder.active!));
+      },
+    });
+    // Browsers keep Ctrl+Tab, Ctrl+W and Ctrl+PgUp/PgDn for their own tabs: those reach a desktop window only, and
+    // the Alt keys beside them work everywhere.
+    const tabKeys: [string, string][] = [
+      ['ctrl+tab', 'tabs.next'],
+      ['ctrl+shift+tab', 'tabs.previous'],
+      ['ctrl+pagedown', 'tabs.next'],
+      ['ctrl+pageup', 'tabs.previous'],
+      ['alt+pagedown', 'tabs.next'],
+      ['alt+pageup', 'tabs.previous'],
+      ['mod+w', 'tabs.close'],
+    ];
+    for (const [keys, command] of tabKeys) bindings.push({ keys, command, context: 'anywhere', layer: 'builtin' });
+    this.keymaps.add({ id: 'moonglass.builtin', bindings });
+  }
+
+  /** The commands made for views: `view.open.<id>`, unless the app registered its own. */
+  private madeForViews = new Map<string, () => void>();
+
+  private viewsChanged(): void {
+    const views = this.views.list();
+    for (const view of views) {
+      const id = `view.open.${view.id}`;
+      if (this.commands.has(id)) continue;
+      this.madeForViews.set(id, this.commands.add({ id, name: `Open view: ${view.title}`, run: () => this.openView(view.id) }));
+    }
+    for (const [id, remove] of this.madeForViews) {
+      if (views.some((view) => `view.open.${view.id}` === id)) continue;
+      remove();
+      this.madeForViews.delete(id);
+    }
+  }
+
+  /** Opens a view and shows it: where it was, or in its home group, or the first; the keyboard is given to it. */
+  openView(id: string): void {
+    this.setDock((was) => open(was, id, this.views.get(id)?.home));
+    if (typeof document !== 'undefined') requestAnimationFrame(() => document.querySelector<HTMLElement>(`[data-view="${CSS.escape(id)}"] [tabindex="0"], [data-view="${CSS.escape(id)}"] button`)?.focus());
+  }
+
+  /** Closes a view that is open, or opens one that is not (into its home group, or `into`). */
+  toggleView(id: string, into?: string): void {
+    this.setDock((was) => (groupOf(was.root, id) ? close(was, id) : open(was, id, into ?? this.views.get(id)?.home)));
+  }
+
+  /** The commands no key reaches, that are not palette-only: none, where every command is reachable by keyboard. */
+  unreachable(): Command[] {
+    return commandsWithoutKeys(this.commands.list(), this.bindings());
   }
 
   /** The tool chosen, or none. */

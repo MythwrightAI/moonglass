@@ -18,6 +18,18 @@ export interface Command extends Named {
   run: () => boolean | void;
   /** Whether it is offered in the palette now. */
   shown?: () => boolean;
+  /** Reached from the palette alone, on purpose: the keys check (`commandsWithoutKeys`) leaves it out. */
+  paletteOnly?: boolean;
+}
+
+/**
+ * The commands no key reaches and that are not marked palette-only, nor hidden from the palette (a held key's
+ * release, a command only another runs): what an app's check holds to none, so every command is reachable by
+ * keyboard (the owner, 2026-12-11: "we need to make sure we have hotkeys for every app we ship").
+ */
+export function commandsWithoutKeys(commands: readonly Command[], bindings: readonly Binding[]): Command[] {
+  const bound = new Set(effective(bindings).flatMap((one) => [one.command, one.up].filter((id): id is string => Boolean(id))));
+  return commands.filter((one) => !bound.has(one.id) && !one.paletteOnly && one.shown?.() !== false);
 }
 
 export interface Context extends Named {

@@ -231,3 +231,8 @@ export function firstOf(sizing: Sizing, span: number): number {
   if ('secondPx' in sizing) return Math.max(0, span - sizing.secondPx);
   return span * sizing.ratio;
 }
+
+/** Closes a view that is open, or opens one that is not (into `into`, else as `open` places it). */
+export function toggle(state: Dock, view: string, into?: string): Dock {
+  return groupOf(state.root, view) ? close(state, view) : open(state, view, into);
+}
