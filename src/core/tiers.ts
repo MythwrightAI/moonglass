@@ -5,8 +5,9 @@
 // flat: no costly effect, on Canvas 2D or where the system asks for reduced motion.
 //
 // Motion is held apart from the tier as well: a person who asks the system for reduced motion gets calm motion
-// (nothing drifts or slides; changes are instant) on whatever tier they then choose by hand. The canvas reports its path; moon glass chooses from it and
-// never talks to WebGPU or WebGL itself.
+// (nothing drifts or slides; changes are instant) on whatever tier they then choose by hand. The canvas reports its
+// path (the rung it got on the ladder, `src/gpu`); the tier is chosen from it and is a separate thing: the rung is
+// what the machine allows, fixed when a device is acquired, the tier what is drawn with it (decision 0008).
 
 export type Tier = 'full' | 'reduced' | 'flat';
 export type Path = 'webgpu' | 'webgl2' | 'canvas2d';

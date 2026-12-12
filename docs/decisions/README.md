@@ -46,10 +46,11 @@ that exists, and this index to every entry with its status and date.
 
 | Number | Title | Status | Date |
 |---|---|---|---|
-| [0001](0001-the-look-degrades-on-purpose.md) | moon glass degrades the look on purpose; the canvas falls back between technologies | accepted | 2026-12-11 |
+| [0001](0001-the-look-degrades-on-purpose.md) | moon glass degrades the look on purpose; the canvas falls back between technologies | superseded by [0008](0008-gpu-primitives-on-a-ladder-and-native-shaders.md) | 2026-12-11 |
 | [0002](0002-panels-are-html-viewports-are-canvas.md) | Panels are HTML; viewports are canvas | accepted | 2026-12-11 |
 | [0003](0003-a-pure-core-a-thin-binding-and-the-docks-contract.md) | A pure core, a thin binding, and the dock's contract | proposed | 2026-12-11 |
 | [0004](0004-looks-apart-from-tiers-and-an-optional-three-module.md) | Looks apart from the tiers, and an optional three.js module | proposed | 2026-12-11 |
 | [0005](0005-every-app-has-keys-and-one-navigation.md) | Every app has keys for everything, and one way to zoom, pan and drag | accepted | 2026-12-11 |
 | [0006](0006-extensions-through-the-registries.md) | Extensions add to an app through its registries, off until the person turns them on | proposed | 2026-12-11 |
 | [0007](0007-a-host-plays-a-transport-by-its-own-protocol.md) | A host page plays a transport by its own protocol, through an optional bridge, its word given as data | proposed | 2026-12-12 |
+| [0008](0008-gpu-primitives-on-a-ladder-and-native-shaders.md) | moon glass provides the visual layer: GPU primitives on a ladder, native shaders, and the tiers | accepted | 2026-12-12 |

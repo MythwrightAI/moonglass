@@ -39,7 +39,10 @@ test('a rung asked for starts the climb lower, and the 2D canvas is always there
   assert.deepEqual([got.path, got.missed], ['canvas2d', ['WebGL2: not offered']]);
 });
 
-test('the rung an address asks for is read from ?path=', () => {
+test('the rung an address asks for is read from ?gpu=, or the older ?path=', () => {
+  assert.equal(askedPath('?gpu=webgl2'), 'webgl2');
+  assert.equal(askedPath('?gpu=canvas2d&path=webgpu'), 'canvas2d');
+  assert.equal(askedPath('?gpu=vulkan&path=webgl2'), 'webgl2');
   assert.equal(askedPath('?path=webgl2'), 'webgl2');
   assert.equal(askedPath('?x=1&path=canvas2d'), 'canvas2d');
   assert.equal(askedPath('?path=vulkan'), null);

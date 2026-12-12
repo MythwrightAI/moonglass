@@ -6,8 +6,12 @@
 // playwright-core is borrowed from the node_modules the build borrows (MOONGLASS_NODE_MODULES, else Mythwright's
 // client beside this repository). The browser is the Chromium BROWSER names, or the newest headless shell in
 // Playwright's cache; BROWSER_LIBS names directories of shared libraries it needs, colon-separated. Without a GPU,
-// Chromium draws WebGL2 in software (SwiftShader) at a fraction of a real machine's rate, and claims WebGPU only
-// with a flag under which it then crashes: run it without the flag, and three.js falls back to WebGL2 cleanly.
+// Chromium draws WebGL2 in software (SwiftShader) at a fraction of a real machine's rate. It offers WebGPU only with
+// `--enable-unsafe-webgpu` and only to a secure page (127.0.0.1 is one); with that flag alone a device opens but is
+// destroyed the moment it presents to a canvas ("A valid external Instance reference no longer exists"). With
+// SwiftShader's Vulkan, which the headless shell carries, asked for whole (`WEBGPU_FLAGS`), it presents and reads
+// back: `launch({ webgpu: true })` passes them. three.js is run without them, and falls back to WebGL2 cleanly;
+// `src/gpu` is run both ways (test/effects.mjs).
 
 import { mkdir, readdir } from 'node:fs/promises';
 import { homedir } from 'node:os';
@@ -27,12 +31,15 @@ async function browserPath() {
   return join(cache, shells.at(-1), 'chrome-headless-shell-linux64/chrome-headless-shell');
 }
 
-/** A headless Chromium, with the libraries BROWSER_LIBS names. */
-export async function launch() {
+/** The flags under which the headless shell offers WebGPU here, on SwiftShader's Vulkan, presenting to a canvas. */
+export const WEBGPU_FLAGS = ['--enable-unsafe-webgpu', '--use-angle=swiftshader', '--enable-features=Vulkan', '--use-vulkan=swiftshader', '--use-webgpu-adapter=swiftshader'];
+
+/** A headless Chromium, with the libraries BROWSER_LIBS names; `webgpu` offers WebGPU, `args` adds flags. */
+export async function launch({ webgpu = false, args = [] } = {}) {
   const { chromium } = await import(pathToFileURL(join(modules, 'playwright-core/index.mjs')).href);
   const libs = (process.env.BROWSER_LIBS ?? '').split(':').filter(Boolean);
   const env = libs.length ? { ...process.env, LD_LIBRARY_PATH: [...libs, process.env.LD_LIBRARY_PATH].filter(Boolean).join(':') } : process.env;
-  return chromium.launch({ executablePath: await browserPath(), env });
+  return chromium.launch({ executablePath: await browserPath(), env, args: [...(webgpu ? WEBGPU_FLAGS : []), ...args] });
 }
 
 /** A reporter: each check a line, and at the end how many failed. */

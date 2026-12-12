@@ -66,6 +66,11 @@ export interface ThreeView {
   app?: MoonGlass;
   /** Frames what is selected, for F; the camera's home view where none is given. */
   frameSelection?(rig: CameraRig): void;
+  /**
+   * The rung to draw on, where the app holds it already (a `src/gpu` device's rung, so the two report the same one);
+   * the address's `?gpu=` where not. three has no 2D canvas renderer: `canvas2d` draws on WebGL2 and says so.
+   */
+  rung?: Path;
 }
 
 export interface ThreeHandle {
@@ -90,7 +95,8 @@ export function threeSurface(view: ThreeView, handle?: (made: ThreeHandle | null
     const rigAt = view.rig === false ? null : view.rig;
     const rig = rigAt ? new CameraRig(camera, into, frames.invalidate, { near: rigAt.near, far: rigAt.far }) : null;
     const home = () => rigAt && rig?.home(rigAt.centre, rigAt.span);
-    const asked = askedPath(location.search);
+    const asked = view.rung ?? askedPath(location.search);
+    const askedBy = view.rung ? 'by the app' : 'in the address';
     const forceWebGL = asked === 'webgl2' || asked === 'canvas2d';
     const stats: ThreeStats = { path: 'opening', detail: '', frameMs: 0, drawCalls: 0, triangles: 0, frames: 0 };
 
@@ -142,7 +148,7 @@ export function threeSurface(view: ThreeView, handle?: (made: ThreeHandle | null
       }
       const path = backendOf(next);
       stats.path = path;
-      stats.detail = forceWebGL ? `WebGL2 asked for in the address${asked === 'canvas2d' ? ' (three has no 2D canvas renderer)' : ''}` : path === 'webgl2' ? 'WebGPU not offered; three fell back to WebGL2' : 'WebGPU';
+      stats.detail = forceWebGL ? `WebGL2 asked for ${askedBy}${asked === 'canvas2d' ? ' (three has no 2D canvas renderer)' : ''}` : path === 'webgl2' ? 'WebGPU not offered; three fell back to WebGL2' : 'WebGPU';
       badge.textContent = `${PATH_NAMES[path]} · ${tier}`;
       badge.dataset.path = path;
       fit();

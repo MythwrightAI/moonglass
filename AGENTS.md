@@ -19,14 +19,16 @@ Python's standard library, git and node, with TypeScript borrowed as the README 
 - **sizes**: a source file stays under 1,000 lines. Split before you add;
 - **budget**: the last line of `docs/build-history.csv` within `build-budget.toml`. Nothing is measured yet, and the
   gate says so;
-- **types**: `tsc --noEmit` over `src/`, `demo/` and `test/`, strict;
+- **types**: `tsc --noEmit` over `src/`, `demo/`, `examples/`, `starter/` and `test/`, strict;
 - **tests**: `node --test test/*.test.ts`, the core's tests (node strips the types itself).
 
 The browser is checked apart, since it needs one: `./serve`, then `node test/frames.mjs` (frames, tiers, keys,
 navigation, the three.js view at rest), `node test/cells.mjs` (the demo's Parts table edited by the keys),
 `node test/extensions.mjs` (an extension turned on, a file opened and saved
-through it, against a stand-in, with every request off the machine refused) and `node test/shots.mjs` (the tabs in
-every look and the starter, into `docs/shots/`; look at them, and commit them). All four use `src/check/browser.mjs`.
+through it, against a stand-in, with every request off the machine refused), `node test/effects.mjs` (the GPU
+primitives on WebGPU, WebGL2 and the 2D canvas: the rung and its reason, the effect chain's pixel table on each, a
+lost WebGL2 context rebuilt) and `node test/shots.mjs` (the tabs in every look and the starter, into `docs/shots/`;
+look at them, and commit them). All five use `src/check/browser.mjs`.
 
 ## The decisions ledger
 
@@ -42,13 +44,18 @@ never a deletion.
   functions with tests; the binding (`src/preact/`) draws and listens and keeps no rule of its own.
 - **Registries first.** Something new an editor has (a view, a widget, a tool, a command, keys, a context) is
   registered by name, never written into the frame.
-- **Tiers on everything** (0001, 0004): a component's costly look is a token `src/styles/tiered.css` draws at `full` only, set by a look;
+- **Tiers on everything** (0008, 0004): a component's costly look is a token `src/styles/tiered.css` draws at `full` only, set by a look;
   calm motion (`data-motion="calm"`) makes every change instant on any tier.
 - **Frame rules** as Mythwright keeps them: a drag writes at most once a frame and tells its owner on release; a
   list draws only the rows in sight; a viewport draws nothing while nothing moves.
 - **Keys for everything** (0005): a new command is bound in a keymap or marked `paletteOnly`; a surface that zooms or
   pans uses `navigate` (or `ZoomArea`, or `threeSurface` with `app`), so it has the keys and gestures every app has.
   The browser checks hold the demo and the starter to `app.unreachable()` being empty.
+- **GPU work is built from `src/gpu`** (0008): primitives, not an engine. A device comes from `acquire` (the ladder,
+  with its reason shown); only textures, a full-screen pass, targets and read-back are shared, everything else is the
+  rung's own through `raw`; a shader is the app's own forms (WGSL, GLSL ES 3.0, a 2D form), never translated, never
+  taken from another project; it draws in `app.frames`, never a loop of its own. A shader in the kit or an example
+  claims a rung only if it meets the same pixel table there (`examples/effects/expect.ts`).
 - **A service is an extension** (0006): one module under `src/extensions/`, adding only through `on` (the
   registries), off until the person turns it on, reaching only the origins it declares, tested against a stand-in
   server. [docs/extensions.md](docs/extensions.md) is the guide, with Google Drive worked through.

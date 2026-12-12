@@ -1,0 +1,48 @@
+// moon glass's GPU primitives (decision 0008): what an app builds its own canvas engine from, not an engine. A ladder
+// (WebGPU, WebGL2, the 2D canvas) that says which rung it got and why; a small shared surface over each rung (textures
+// in, a full-screen image pass with uniforms, a target out, read back) with each rung's own API beside it in `raw`;
+// shaders the app writes in each form it wants, native here, with no translator; and a surface that draws in the
+// app's frame scheduler. `examples/effects/` composes an effect chain from these and nothing else.
+
+export { acquire, ladderAsk } from './acquire.ts';
+export type { AcquireAsk } from './acquire.ts';
+export {
+  askedRung,
+  bindingsOf,
+  cannotRun,
+  chooseRung,
+  climbOrder,
+  lineOf,
+  missSaid,
+  passedOver,
+  reasonOf,
+  refusalOf,
+  RUNG_NAMES,
+  RUNGS,
+  rungSaid,
+  runsOn,
+  shadersLacking,
+} from './rungs.ts';
+export type { CapabilityReport, Chosen, LadderAsk, Miss, MissKind, Rung } from './rungs.ts';
+export { GLSL_VERTEX, shader, WGSL_VERTEX } from './shader.ts';
+export { CANVAS2D_CANNOT, scratchCanvas } from './canvas2d.ts';
+export type { WebGpuAsk } from './webgpu.ts';
+export { gpuSurface } from './surface.ts';
+export type { Engine, GpuHandle, GpuView } from './surface.ts';
+export type {
+  Canvas2dDevice,
+  Canvas2dPass,
+  Device,
+  Lost,
+  PassAsk,
+  PixelSource,
+  Pixels,
+  Sampler,
+  SamplerAsk,
+  Shader,
+  ShaderAsk,
+  Target,
+  Texture,
+  WebGl2Device,
+  WebGpuDevice,
+} from './types.ts';

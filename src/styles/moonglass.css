@@ -13,6 +13,7 @@
 @import './composer.css';
 @import './pins.css';
 @import './extensions.css';
+@import './gpu.css';
 
 :root {
   --mg-bg: #05070e;

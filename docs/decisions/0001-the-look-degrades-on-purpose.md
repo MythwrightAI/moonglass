@@ -2,7 +2,7 @@
 
 ## Status
 
-accepted
+superseded by [0008](0008-gpu-primitives-on-a-ladder-and-native-shaders.md)
 
 ## Date
 
