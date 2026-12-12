@@ -118,3 +118,8 @@
 :root[data-tier='flat'] .mg-tab[aria-selected='true']::after {
   height: 1px;
 }
+
+/* Reduced keeps the accent's colour where full adds its light. */
+:root[data-tier='reduced'] .mg-tab[aria-selected='true']::after {
+  background: linear-gradient(90deg, var(--mg-accent), var(--mg-accent-2));
+}

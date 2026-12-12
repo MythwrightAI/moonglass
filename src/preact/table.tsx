@@ -1,6 +1,6 @@
 // A table over a data interface (`core/windowed.ts`): only the rows in sight and a few around them are drawn, so
 // 10,000 rows scroll as smoothly as 40. The first column is frozen; the arrow keys, Page Up and Down, Home and End
-// move through the rows, and the row chosen is kept in sight.
+// move through the rows, and the row chosen is kept in sight. Sizes are written with their units: Preact 11 adds none.
 
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { TableSource } from '../core/windowed.ts';
@@ -58,7 +58,7 @@ export function TableView({ source, label }: { source: TableSource; label: strin
 
   return (
     <div class="mg-table" ref={box} tabIndex={0} role="grid" aria-label={label} aria-rowcount={count + 1} aria-colcount={source.fields.length + 1} aria-activedescendant={`row-${label}-${chosen}`} onKeyDown={onKeyDown}>
-      <div class="mg-table-head" role="row" aria-rowindex={1} style={{ gridTemplateColumns: columns, width }}>
+      <div class="mg-table-head" role="row" aria-rowindex={1} style={{ gridTemplateColumns: columns, width: `${width}px` }}>
         <div class="mg-cell mg-frozen" role="columnheader">
           #
         </div>
@@ -68,7 +68,7 @@ export function TableView({ source, label }: { source: TableSource; label: strin
           </div>
         ))}
       </div>
-      <div class="mg-table-rows" style={{ height: at.height, width }}>
+      <div class="mg-table-rows" style={{ height: `${at.height}px`, width: `${width}px` }}>
         {rows.map((row, offset) => {
           const index = at.first + offset;
           return (

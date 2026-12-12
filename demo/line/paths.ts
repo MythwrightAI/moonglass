@@ -104,6 +104,9 @@ async function webgpu(canvas: HTMLCanvasElement): Promise<Painter | null> {
   if (!context) return null;
   const format = gpu.getPreferredCanvasFormat();
   context.configure({ device, format, alphaMode: 'opaque' });
+  // A shader or pipeline WebGPU will not take is told later, not thrown: it is caught here, and the ladder goes on
+  // down rather than leaving a black canvas.
+  device.pushErrorScope('validation');
   const module = device.createShaderModule({ code: WGSL });
   const blend = { srcFactor: 'one', dstFactor: 'one-minus-src-alpha', operation: 'add' };
   const pipeline = device.createRenderPipeline({
@@ -128,6 +131,11 @@ async function webgpu(canvas: HTMLCanvasElement): Promise<Painter | null> {
   });
   const uniform = device.createBuffer({ size: 16, usage: BUFFER_UNIFORM | BUFFER_COPY_DST });
   const group = device.createBindGroup({ layout: pipeline.getBindGroupLayout(0), entries: [{ binding: 0, resource: { buffer: uniform } }] });
+  const refused = await device.popErrorScope();
+  if (refused) {
+    device.destroy();
+    throw new Error(refused.message);
+  }
   let instances: Loose = null;
   let room = 0;
   const info = adapter.info ?? {};
@@ -158,6 +166,7 @@ async function webgpu(canvas: HTMLCanvasElement): Promise<Painter | null> {
       instances?.destroy();
       uniform.destroy();
       context.unconfigure();
+      device.destroy();
     },
   };
 }

@@ -73,7 +73,11 @@ calmQuery.addEventListener('change', () => {
   line.state.refresh();
 });
 
+// The line's time is kept here, not in its surface, so a viewport mounted again (its tab moved) carries on.
+let lineTime = 0;
 const surface = lineSurface({
+  time: () => lineTime,
+  advance: (by) => (lineTime += by),
   paused: () => line.state.get('paused', false),
   speed: () => line.state.get('speed', 3),
   stations: () => kinds,
@@ -164,7 +168,11 @@ app.keymaps.add({
 function Bar() {
   useHeard((heard) => {
     shellHeard.add(heard);
-    return () => shellHeard.delete(heard);
+    const unlisten = line.state.listen(heard);
+    return () => {
+      shellHeard.delete(heard);
+      unlisten();
+    };
   });
   return <TopBar app={app} status={() => ({ path: stats.path === 'opening' ? 'opening…' : { webgpu: 'WebGPU', webgl2: 'WebGL2', canvas2d: 'Canvas 2D' }[stats.path], tier, built: stats.built })} />;
 }

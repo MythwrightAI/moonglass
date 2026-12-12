@@ -12,6 +12,9 @@ import type { StationKind } from './scene.ts';
 
 /** What the line is told, and what it tells back. */
 export interface LineModel {
+  /** The line's time, kept by the model so a surface mounted again carries on where it was. */
+  time(): number;
+  advance(by: number): void;
   paused(): boolean;
   speed(): number;
   stations(): readonly StationKind[];
@@ -46,7 +49,6 @@ export function lineSurface(model: LineModel): (into: HTMLElement) => Surface {
     let canvas: HTMLCanvasElement | null = null;
     let size = { width: 0, height: 0, ratio: 1 };
     let shown = true;
-    let time = 0;
     let frame: number | null = null;
     let last = 0;
     let told = 0;
@@ -91,7 +93,8 @@ export function lineSurface(model: LineModel): (into: HTMLElement) => Surface {
           const label = document.createElement('div');
           label.className = 'line-label';
           label.textContent = STATION_NAMES[kind];
-          label.style.transform = `translate(${at.stations[j]!}px, ${at.belt + at.beltHeight * 0.5 + 14}px) translateX(-50%)`;
+          label.style.width = `${Math.floor(at.slot)}px`;
+          label.style.transform = `translate(${at.stations[j]! - at.slot / 2}px, ${at.belt + at.beltHeight * 0.5 + 14}px)`;
           return label;
         }),
       );
@@ -103,7 +106,7 @@ export function lineSurface(model: LineModel): (into: HTMLElement) => Surface {
       const kinds = model.stations();
       const tier = model.tier();
       list.clear(size.ratio);
-      drawLine(list, time, layoutOf(size.width, size.height, kinds.length), kinds, tier);
+      drawLine(list, model.time(), layoutOf(size.width, size.height, kinds.length), kinds, tier);
       painter.draw(list, canvas.width, canvas.height, BACKGROUND);
       cost.add(performance.now() - began);
       placeLabels();
@@ -111,7 +114,7 @@ export function lineSurface(model: LineModel): (into: HTMLElement) => Surface {
         told = now;
         badge.textContent = `${{ webgpu: 'WebGPU', webgl2: 'WebGL2', canvas2d: 'Canvas 2D' }[painter.path]} · ${tier}`;
         badge.title = painter.detail;
-        const cars = built(time);
+        const cars = built(model.time());
         if (count.textContent !== String(cars)) count.textContent = String(cars);
         model.report(painter.path, painter.detail, cost.mean(), cost.headroom(), cars);
       }
@@ -121,7 +124,7 @@ export function lineSurface(model: LineModel): (into: HTMLElement) => Surface {
       frame = null;
       const dt = last ? Math.min(0.1, (now - last) / 1000) : 0;
       last = now;
-      time += dt * model.speed() * RATE;
+      model.advance(dt * model.speed() * RATE);
       draw(now);
       // A change heard while drawing may have asked for a frame already.
       if (running() && frame === null) frame = requestAnimationFrame(tick);
