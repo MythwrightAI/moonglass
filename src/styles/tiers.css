@@ -12,6 +12,13 @@
     radial-gradient(70% 60% at 60% 100%, rgba(255, 138, 61, 0.1), transparent 70%),
     var(--mg-bg);
   animation: mg-drift 28s var(--mg-ease) infinite alternate;
+  animation-play-state: paused;
+}
+
+/* It drifts only while something on the page moves (the root's data-moving), so a still screen keeps the GPU idle:
+   the glass over it is blurred again on every frame the gradient moves. */
+:root[data-tier='full'][data-moving='true'] .mg-backdrop {
+  animation-play-state: running;
 }
 
 @keyframes mg-drift {

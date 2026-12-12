@@ -8,7 +8,7 @@ import type { Dock } from '../src/core/dock.ts';
 import { close, dock, group, groups, open, reopen, split } from '../src/core/dock.ts';
 import { panel } from '../src/core/immediate.ts';
 import type { Path, Tier } from '../src/core/tiers.ts';
-import { applyTier, TIERS, tierOf } from '../src/core/tiers.ts';
+import { applyTier, LEAST_HEADROOM, TIERS, tierOf } from '../src/core/tiers.ts';
 import { hearKeys, Palette, useHeard, Workbench } from '../src/preact/index.ts';
 import { orders, stations as stationRows } from './data.ts';
 import { STATION_KINDS } from './line/scene.ts';
@@ -56,16 +56,22 @@ const line = panel('Line', (ui) => {
   if (ui.button('Remove station') && kinds.length > 1) kinds = kinds.slice(0, -1);
   ui.heading('Now');
   ui.readout('graphics', stats.path === 'opening' ? 'opening…' : { webgpu: 'WebGPU', webgl2: 'WebGL2', canvas2d: 'Canvas 2D' }[stats.path]);
-  ui.readout('tier drawn', tier);
+  ui.readout('tier drawn', short && line.state.get('tier', 'auto') === 'auto' ? `${tier} (frames ran short)` : tier);
   ui.readout('cars built', stats.built);
   ui.readout('frame cost (CPU)', `${stats.frameMs.toFixed(2)} ms`);
 });
 
 /** The tier drawn: the Line panel's choice, or what the path, the frames and reduced motion allow. */
+// Once frames run short at full, auto stays a tier down: going back up would only run short again, and flicker.
+let short = false;
 const retier = () => {
   const path = stats.path === 'opening' ? 'webgpu' : stats.path;
-  tier = tierOf(line.state.get<Tier | 'auto'>('tier', 'auto'), { path, reducedMotion: calmQuery.matches, headroom: stats.headroom });
+  const chosen = line.state.get<Tier | 'auto'>('tier', 'auto');
+  if (chosen === 'auto' && tier === 'full' && stats.headroom < LEAST_HEADROOM) short = true;
+  tier = tierOf(chosen, { path, reducedMotion: calmQuery.matches, headroom: short ? 0 : 1 });
   applyTier(document.documentElement, tier, calmQuery.matches);
+  const moving = String(!line.state.get('paused', false) && line.state.get('speed', 3) > 0);
+  if (document.documentElement.dataset.moving !== moving) document.documentElement.dataset.moving = moving;
 };
 line.state.listen(retier);
 calmQuery.addEventListener('change', () => {

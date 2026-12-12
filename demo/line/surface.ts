@@ -45,6 +45,9 @@ export function lineSurface(model: LineModel): (into: HTMLElement) => Surface {
 
     const list = new DrawList();
     const cost = new FrameCost();
+    // The gaps between frames drawn one after another: what the page as a whole costs, glass and glows included,
+    // which the line's own time does not show.
+    const gaps = new FrameCost();
     let painter: Painter | null = null;
     let canvas: HTMLCanvasElement | null = null;
     let size = { width: 0, height: 0, ratio: 1 };
@@ -116,12 +119,14 @@ export function lineSurface(model: LineModel): (into: HTMLElement) => Surface {
         badge.title = painter.detail;
         const cars = built(model.time());
         if (count.textContent !== String(cars)) count.textContent = String(cars);
-        model.report(painter.path, painter.detail, cost.mean(), cost.headroom(), cars);
+        const missed = gaps.mean() ? Math.max(0, Math.min(1, 2 - gaps.mean() / (1000 / 60))) : 1;
+        model.report(painter.path, painter.detail, cost.mean(), Math.min(cost.headroom(), missed), cars);
       }
     };
 
     const tick = (now: number) => {
       frame = null;
+      if (last) gaps.add(now - last);
       const dt = last ? Math.min(0.1, (now - last) / 1000) : 0;
       last = now;
       model.advance(dt * model.speed() * RATE);

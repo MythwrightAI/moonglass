@@ -42,6 +42,15 @@ preact and the type declarations, read only, from Mythwright's client checked ou
 ./check          # the gate: the ledger, sizes, the budget, the type check and the tests
 ```
 
+A short frame check drives the built demo in a headless Chromium (it needs a browser, so it is not part of
+`./check`): a paused line asks for no frame, each tier is drawn when chosen, the table keeps at most 200 rows in the
+page. `BROWSER` names a Chromium binary (the newest Playwright headless shell is used otherwise), and `BROWSER_LIBS`
+directories of shared libraries it needs.
+
+```sh
+./serve && node test/frames.mjs
+```
+
 Open <http://127.0.0.1:7791>. From Windows with this checkout in WSL, open the same address in a Windows browser:
 WSL forwards localhost. Add `?path=webgl2` or `?path=canvas2d` to the address to start the viewport lower on the
 graphics ladder.
@@ -53,7 +62,7 @@ What to try:
 2. **The Line panel** on the right drives it: pause, speed, the tier (auto, full, reduced, flat) and Add or Remove
    station. Watch the whole page change with the tier: glass and glows at full, plain at flat.
 3. **Paused draws nothing.** Pause the line (the switch, `P`, or Space in the viewport); no frame is drawn until
-   something changes.
+   something changes, and at full the gradient behind the glass stops drifting, so a still screen is still.
 4. **The dock.** Drag a tab to another group, or to a group's edge to split it. Drag the edges between groups
    (or focus one with Tab and use the arrow keys). Close a tab with its ×, and reopen it from the rail or with
    `Alt+Shift+T`. The layout is kept in the browser; *Reset the layout* in the palette puts it back.
