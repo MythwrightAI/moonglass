@@ -1,0 +1,12 @@
+# What a build may take.
+#
+# Nothing has been measured yet (2026-12-11: the first prototype, bundled by esbuild in well under a second on a
+# loaded machine), so this file holds no figure. `./check` (its `budget` gate) says so and passes.
+#
+# When the build is measured, write its first figures here as `name_s = seconds`, with a line saying when and at
+# what load they were measured, and keep each run as a line of docs/build-history.csv. From then the gate holds the
+# last line of that file to the figures ending in `_s`. Raise a figure only after finding out what made the build
+# slower, and say why beside it.
+
+[measure]
+project = "moonglass"

@@ -1,0 +1,50 @@
+# Architectural decisions
+
+The ledger of the decisions that shape moon glass: each with the reasons it was made, the alternatives that lost
+and what it costs. It is kept the way Mythwright and carmack-factory keep theirs, so that when a part of the design
+is questioned again, the conversation already had is read first, and a change of mind is made in the open.
+
+moon glass was first decided in carmack-factory's ledger (its 0008 and 0009) and given a repository of its own by
+that ledger's 0010. The first two entries here restate those decisions as moon glass's own, citing where they were
+first recorded; carmack-factory's entries are not changed.
+
+## Reading it
+
+- Read the entries that touch an area before you propose new structure there.
+- An **accepted** decision holds. A proposal that goes against one says so, names the entry, and argues for a new
+  entry that supersedes it. A change that quietly undoes an accepted decision is a fault even when every check
+  passes.
+- A **proposed** decision is still being designed or reviewed. Nothing may rely on it yet.
+- A **superseded** decision no longer holds. It stays, so the reasons it lost are still on record, and it links to
+  the entry that replaced it.
+
+## Adding one
+
+1. Copy [template.md](template.md) to `NNNN-short-name.md`, with the next unused number, four digits, and a name of
+   lowercase letters, digits and dashes.
+2. Fill in every section. Keep it short. Write the reasons as they were given, and cite where (the owner's word with
+   its date, the spec, a commit). A reason found later belongs in a new entry.
+3. Add a row for it to the index below with the same status and date.
+
+## Superseding one
+
+A decision is never rewritten to say something it did not say, and its file is never deleted.
+
+1. Write the new decision as a new entry. Say in its Context which entry it replaces and why.
+2. In the old entry, change only the Status, to `superseded by [NNNN](NNNN-short-name.md)`.
+3. Change the old entry's status in the index too.
+
+## The format
+
+Each entry has these sections, in this order: Status (`accepted`, `proposed`, or `superseded by
+[NNNN](NNNN-short-name.md)`), Date (`YYYY-MM-DD`), Context, Decision, Reasons, Alternatives considered,
+Consequences, Where it lives. `./check` (its `ledger` gate) holds every entry to them, a superseded entry to an entry
+that exists, and this index to every entry with its status and date.
+
+## Index
+
+| Number | Title | Status | Date |
+|---|---|---|---|
+| [0001](0001-the-look-degrades-on-purpose.md) | moon glass degrades the look on purpose; the canvas falls back between technologies | accepted | 2026-12-11 |
+| [0002](0002-panels-are-html-viewports-are-canvas.md) | Panels are HTML; viewports are canvas | accepted | 2026-12-11 |
+| [0003](0003-a-pure-core-a-thin-binding-and-the-docks-contract.md) | A pure core, a thin binding, and the dock's contract | proposed | 2026-12-11 |

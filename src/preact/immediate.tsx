@@ -1,0 +1,92 @@
+// An immediate-style panel drawn as real HTML controls: a range, a switch, a button, a group of choices, read-outs.
+// Each is reachable by keyboard and named for a screen reader. The panel is described again whenever a value changes.
+
+import type { Control, ImmediatePanel } from '../core/immediate.ts';
+import { describe } from '../core/immediate.ts';
+import { useHeard } from './workbench.tsx';
+
+const shown = (value: number, step: number) => (step >= 1 ? String(Math.round(value)) : value.toFixed(step >= 0.1 ? 1 : 2));
+
+export function ImmediateView({ panel }: { panel: ImmediatePanel }) {
+  useHeard((heard) => panel.state.listen(heard));
+  const controls = describe(panel);
+  return (
+    <div class="mg-immediate" role="group" aria-label={panel.title}>
+      {controls.map((control, at) => (
+        <ControlView key={`${control.kind}:${control.label}:${at}`} panel={panel} control={control} />
+      ))}
+    </div>
+  );
+}
+
+function ControlView({ panel, control }: { panel: ImmediatePanel; control: Control }) {
+  const { state } = panel;
+  const { label, value, options } = control;
+  switch (control.kind) {
+    case 'heading':
+      return <h3 class="mg-heading">{label}</h3>;
+    case 'slider': {
+      const min = options.min as number;
+      const max = options.max as number;
+      const step = options.step as number;
+      const fill = ((value as number) - min) / (max - min || 1);
+      return (
+        <label class="mg-control mg-slider" style={{ '--fill': fill }}>
+          <span class="mg-label">{label}</span>
+          <output class="mg-value">{shown(value as number, step)}</output>
+          <input type="range" min={min} max={max} step={step} value={value as number} onInput={(event) => state.set(label, Number(event.currentTarget.value))} />
+        </label>
+      );
+    }
+    case 'toggle':
+      return (
+        <button class="mg-control mg-switch" role="switch" aria-checked={value as boolean} onClick={() => state.set(label, !value)}>
+          <span class="mg-label">{label}</span>
+          <span class="mg-knob" aria-hidden="true" />
+        </button>
+      );
+    case 'button':
+      return (
+        <button class="mg-control mg-button" onClick={() => state.press(label)}>
+          {label}
+        </button>
+      );
+    case 'choice': {
+      const list = options.options as string[];
+      const pick = (one: string, focus: boolean, from?: HTMLElement) => {
+        state.set(label, one);
+        if (focus) requestAnimationFrame(() => from?.parentElement?.querySelector<HTMLElement>('[aria-checked="true"]')?.focus());
+      };
+      const onKeyDown = (event: KeyboardEvent) => {
+        const step = { ArrowLeft: -1, ArrowUp: -1, ArrowRight: 1, ArrowDown: 1 }[event.key];
+        if (!step) return;
+        event.preventDefault();
+        const at = list.indexOf(value as string);
+        pick(list[(at + step + list.length) % list.length]!, true, event.currentTarget as HTMLElement);
+      };
+      return (
+        <div class="mg-control mg-choice">
+          <span class="mg-label" id={`choice-${panel.id}-${label}`}>
+            {label}
+          </span>
+          <div class="mg-segments" role="radiogroup" aria-labelledby={`choice-${panel.id}-${label}`}>
+            {list.map((one) => (
+              <button key={one} role="radio" aria-checked={one === value} tabIndex={one === value ? 0 : -1} onClick={() => pick(one, false)} onKeyDown={onKeyDown}>
+                {one}
+              </button>
+            ))}
+          </div>
+        </div>
+      );
+    }
+    case 'readout':
+      return (
+        <div class="mg-control mg-readout">
+          <span class="mg-label">{label}</span>
+          <span class="mg-value">{String(value)}</span>
+        </div>
+      );
+    default:
+      return null;
+  }
+}

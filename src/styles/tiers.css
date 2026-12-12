@@ -1,0 +1,120 @@
+/*
+ * The tiers. Everything here is a look laid over the same layout: at full, glass (backdrop blur over a slowly
+ * drifting gradient) and glows; at reduced, translucent panels with no blur and thin lines of light; at flat, the
+ * solid panels moonglass.css draws and nothing more.
+ */
+
+/* Full: the gradient behind everything drifts, slowly, on the compositor alone (a transform and an angle). */
+:root[data-tier='full'] .mg-backdrop {
+  background:
+    radial-gradient(60% 50% at 20% 10%, rgba(70, 227, 255, 0.16), transparent 70%),
+    radial-gradient(50% 45% at 85% 20%, rgba(255, 79, 216, 0.13), transparent 70%),
+    radial-gradient(70% 60% at 60% 100%, rgba(255, 138, 61, 0.1), transparent 70%),
+    var(--mg-bg);
+  animation: mg-drift 28s var(--mg-ease) infinite alternate;
+}
+
+@keyframes mg-drift {
+  from {
+    transform: scale(1.15) translate(-2%, -1%) rotate(0deg);
+  }
+  to {
+    transform: scale(1.15) translate(2%, 1.5%) rotate(4deg);
+  }
+}
+
+:root[data-tier='full'] .mg-group {
+  background: var(--mg-panel);
+  backdrop-filter: blur(22px) saturate(150%);
+  border-color: rgba(150, 180, 255, 0.14);
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.05) inset,
+    0 18px 50px rgba(0, 0, 0, 0.35);
+}
+
+:root[data-tier='full'] .mg-group:focus-within {
+  border-color: rgba(70, 227, 255, 0.35);
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.06) inset,
+    0 0 0 1px rgba(70, 227, 255, 0.12),
+    0 18px 60px rgba(0, 0, 0, 0.4),
+    0 0 40px rgba(70, 227, 255, 0.08);
+}
+
+:root[data-tier='full'] .mg-tab[aria-selected='true'] {
+  background: var(--mg-raised);
+}
+
+:root[data-tier='full'] .mg-tab[aria-selected='true']::after {
+  background: linear-gradient(90deg, var(--mg-accent), var(--mg-accent-2));
+  box-shadow: 0 0 12px rgba(70, 227, 255, 0.8);
+}
+
+:root[data-tier='full'] .mg-control {
+  background: var(--mg-raised);
+}
+
+:root[data-tier='full'] .mg-readout {
+  background: transparent;
+}
+
+:root[data-tier='full'] .mg-switch[aria-checked='true'] .mg-knob,
+:root[data-tier='full'] .mg-button:hover,
+:root[data-tier='full'] .mg-segments button[aria-checked='true'] {
+  box-shadow: var(--mg-glow);
+}
+
+:root[data-tier='full'] .mg-slider input::-webkit-slider-thumb {
+  box-shadow: 0 0 0 3px rgba(70, 227, 255, 0.3), 0 0 14px rgba(70, 227, 255, 0.9);
+}
+
+:root[data-tier='full'] .mg-slider input::-moz-range-thumb {
+  box-shadow: 0 0 0 3px rgba(70, 227, 255, 0.3), 0 0 14px rgba(70, 227, 255, 0.9);
+}
+
+:root[data-tier='full'] .mg-palette {
+  background: rgba(13, 19, 36, 0.78);
+  backdrop-filter: blur(28px) saturate(160%);
+  box-shadow:
+    0 30px 80px rgba(0, 0, 0, 0.6),
+    0 0 0 1px rgba(70, 227, 255, 0.15),
+    0 0 60px rgba(70, 227, 255, 0.12);
+}
+
+:root[data-tier='full'] .mg-scrim {
+  backdrop-filter: blur(3px);
+}
+
+:root[data-tier='full'] .mg-frozen,
+:root[data-tier='full'] .mg-table-head {
+  background: rgba(13, 19, 36, 0.92);
+}
+
+:root[data-tier='full'] .mg-row[aria-selected='true'] {
+  box-shadow: inset 2px 0 0 var(--mg-accent), inset 40px 0 40px -40px rgba(70, 227, 255, 0.4);
+}
+
+/* Reduced: the same panels, translucent with no blur, and lines of light in place of glows. */
+:root[data-tier='reduced'] .mg-backdrop {
+  background:
+    radial-gradient(60% 50% at 20% 10%, rgba(70, 227, 255, 0.08), transparent 70%),
+    radial-gradient(50% 45% at 85% 20%, rgba(255, 79, 216, 0.06), transparent 70%),
+    var(--mg-bg);
+}
+
+:root[data-tier='reduced'] .mg-group {
+  background: rgba(13, 19, 36, 0.88);
+}
+
+:root[data-tier='reduced'] .mg-group:focus-within {
+  border-color: rgba(70, 227, 255, 0.3);
+}
+
+/* Flat: solid, still. */
+:root[data-tier='flat'] .mg-backdrop {
+  background: var(--mg-bg);
+}
+
+:root[data-tier='flat'] .mg-tab[aria-selected='true']::after {
+  height: 1px;
+}

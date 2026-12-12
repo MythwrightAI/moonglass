@@ -1,0 +1,23 @@
+#!/bin/sh
+# Bundles the demo into dist/ with esbuild.
+#
+# Nothing is installed here: esbuild and preact are borrowed, read only, from Mythwright's client checked out beside
+# this repository (../mythwright-app/ui/node_modules), until moon glass is allowed dependencies of its own. Point
+# MOONGLASS_NODE_MODULES at another node_modules that has them to build from elsewhere.
+#
+#   ./build            bundle once, minified
+#   ./build --watch    bundle again on every change, for working on it
+set -eu
+here=$(cd "$(dirname "$0")" && pwd)
+modules=${MOONGLASS_NODE_MODULES:-$here/../mythwright-app/ui/node_modules}
+if [ ! -x "$modules/.bin/esbuild" ] || [ ! -d "$modules/preact" ]; then
+  echo "build: no esbuild and preact in $modules; check out Mythwright's client beside this repository, or set MOONGLASS_NODE_MODULES." >&2
+  exit 1
+fi
+mkdir -p "$here/dist"
+cp "$here/demo/index.html" "$here/dist/index.html"
+mode=--minify
+[ "${1:-}" = --watch ] && mode=--watch
+NODE_PATH=$modules exec "$modules/.bin/esbuild" "$here/demo/main.tsx" "$here/demo/demo.css" \
+  --bundle --format=esm --target=es2022 --jsx=automatic --jsx-import-source=preact \
+  --sourcemap --outdir="$here/dist" --entry-names='[name]' --log-level=warning $mode

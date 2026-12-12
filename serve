@@ -1,0 +1,20 @@
+#!/bin/sh
+# Serves the built demo on http://127.0.0.1:7791 (Python's http.server, this machine only), in the background, and
+# writes its process id to .serve.pid. From Windows under WSL, open the same address: WSL forwards localhost.
+#
+#   ./serve           build, then serve in the background
+#   ./serve --stop    stop the server this script started
+set -eu
+here=$(cd "$(dirname "$0")" && pwd)
+port=${MOONGLASS_PORT:-7791}
+pidfile=$here/.serve.pid
+if [ -f "$pidfile" ] && kill -0 "$(cat "$pidfile")" 2>/dev/null; then
+  if [ "${1:-}" = --stop ]; then kill "$(cat "$pidfile")" && rm -f "$pidfile" && echo "stopped"; exit 0; fi
+  echo "already serving on http://127.0.0.1:$port (process $(cat "$pidfile")); ./serve --stop stops it"
+  exit 0
+fi
+[ "${1:-}" = --stop ] && { rm -f "$pidfile"; echo "nothing was being served"; exit 0; }
+"$here/build"
+nohup python3 -m http.server "$port" --bind 127.0.0.1 --directory "$here/dist" >"$here/.serve.log" 2>&1 &
+echo $! > "$pidfile"
+echo "serving on http://127.0.0.1:$port (process $!); ./serve --stop stops it"

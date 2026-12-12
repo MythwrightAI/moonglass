@@ -1,0 +1,121 @@
+// Commands and a layered keymap, ported as a contract from Mythwright's client (`ui/src/commands.ts`, `keyed.ts`).
+//
+// Every action is a command: an id, a name, the context it applies in, and what it does. Keys are bound to commands
+// per context in layers: the built-in, then a package's, then the person's own. A later layer's binding of the same
+// keys in the same context takes the place of the earlier's, and one bound to nothing (`command: null`) unbinds
+// them. Of the bindings left, the one in the narrowest context where the keyboard is is heard first.
+//
+// Contexts are an open registry: a provider names one, says how narrow it is and when it applies. Mythwright's are a
+// closed list; that is the one change the survey asked for.
+
+import type { Named } from './registry.ts';
+
+export interface Command extends Named {
+  name: string;
+  /** Where it applies; `anywhere` where none is said. */
+  context?: string;
+  /** Does it; `false` where it did nothing here, so the next binding of the keys is tried. */
+  run: () => boolean | void;
+  /** Whether it is offered in the palette now. */
+  shown?: () => boolean;
+}
+
+export interface Context extends Named {
+  name: string;
+  /** How narrow it is: of two bindings of the same keys, the deeper is heard. `anywhere` is 0. */
+  depth: number;
+  /** Whether it applies where the keyboard is. */
+  applies: (at: Element | null) => boolean;
+}
+
+export type Layer = 'builtin' | 'package' | 'own';
+export const LAYERS: readonly Layer[] = ['builtin', 'package', 'own'];
+
+export interface Binding {
+  /** As kept: `mod+k`, `ctrl+shift+p`. `mod` is Ctrl, or Command on a Mac. */
+  keys: string;
+  command: string | null;
+  context: string;
+  layer: Layer;
+}
+
+/** A keymap is a named set of bindings: the built-in one, a package's, the person's own. */
+export interface Keymap extends Named {
+  bindings: Binding[];
+}
+
+export const MODIFIERS = ['mod', 'ctrl', 'alt', 'shift', 'meta'] as const;
+const NAMED: Record<string, string> = { ' ': 'space', arrowup: 'up', arrowdown: 'down', arrowleft: 'left', arrowright: 'right', esc: 'escape', '+': 'plus' };
+
+/** Keys as kept, in small letters with the modifiers in their order, or `null` where they are not keys. */
+export function keysKept(written: string): string | null {
+  const parts = written.trim().toLowerCase().split('+');
+  const key = parts.pop();
+  if (!key) return null;
+  const held = MODIFIERS.filter((one) => parts.includes(one));
+  if (held.length !== parts.length) return null;
+  return [...held, NAMED[key] ?? key].join('+');
+}
+
+/** Keys as this keyboard sends them: `mod` made Ctrl, or Command on a Mac. */
+export function onKeyboard(keys: string, mac: boolean): string {
+  const parts = keys.split('+');
+  const key = parts.pop()!;
+  const held = new Set(parts.map((one) => (one === 'mod' ? (mac ? 'meta' : 'ctrl') : one)));
+  return [...MODIFIERS.filter((one) => held.has(one)), key].join('+');
+}
+
+export interface Pressed {
+  key: string;
+  ctrlKey: boolean;
+  metaKey: boolean;
+  altKey: boolean;
+  shiftKey: boolean;
+}
+
+/** A press as kept, or `null` for a modifier pressed alone. */
+export function pressOf(event: Pressed): string | null {
+  const key = event.key.toLowerCase();
+  if (['control', 'meta', 'alt', 'shift', 'os'].includes(key)) return null;
+  const held = [event.ctrlKey && 'ctrl', event.altKey && 'alt', event.shiftKey && key.length > 1 && 'shift', event.metaKey && 'meta'];
+  return [...held.filter(Boolean), NAMED[key] ?? key].join('+');
+}
+
+/** The bindings in force: each keys-and-context pair taken by the latest layer that binds it. */
+export function effective(bindings: readonly Binding[]): Binding[] {
+  const byPlace = new Map<string, Binding>();
+  for (const layer of LAYERS) for (const one of bindings) if (one.layer === layer) byPlace.set(`${one.context}|${one.keys}`, one);
+  return [...byPlace.values()];
+}
+
+/** The commands a press comes to where the contexts `here` apply, the narrowest first. */
+export function resolve(bindings: readonly Binding[], press: string, here: ReadonlySet<string>, depth: (context: string) => number, mac = false): Binding[] {
+  return effective(bindings)
+    .filter((one) => one.command !== null && here.has(one.context) && onKeyboard(one.keys, mac) === press)
+    .sort((a, b) => depth(b.context) - depth(a.context));
+}
+
+/** The keys bound to a command, as a person reads them, for the palette. */
+export function keysOf(bindings: readonly Binding[], command: string, mac = false): string[] {
+  return effective(bindings)
+    .filter((one) => one.command === command)
+    .map((one) => onKeyboard(one.keys, mac).split('+').map((part) => (part.length === 1 ? part.toUpperCase() : part[0]!.toUpperCase() + part.slice(1))).join('+'));
+}
+
+/** Whether `query` is found in `name` letter by letter, in order; the palette's filter. Lower is better; -1 is no. */
+export function fits(name: string, query: string): number {
+  const said = name.toLowerCase();
+  const asked = query.toLowerCase().replace(/\s+/g, '');
+  if (!asked) return 0;
+  const whole = said.indexOf(query.toLowerCase().trim());
+  if (whole >= 0) return whole;
+  let at = -1;
+  let gaps = 0;
+  for (const letter of asked) {
+    const found = said.indexOf(letter, at + 1);
+    if (found < 0) return -1;
+    gaps += found - at - 1;
+    at = found;
+  }
+  return 100 + gaps;
+}

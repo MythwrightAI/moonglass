@@ -1,0 +1,199 @@
+// The dock: a split tree with tab groups, ported as a contract from Argo's dock model (`argo-ui/src/dock.rs`) and
+// Mythwright's split tree (`ui/src/panes.ts`), neither of which is depended on.
+//
+// A leaf is a group: a row of tabs, one of them showing. Anything else is a split of two nodes, side by side (`row`)
+// or one above the other (`column`), sharing the space by a sizing. A tab is a view's id from the views registry: a
+// string, so a saved layout names what it holds and survives views being added. Sizing is Argo's: a ratio, or a
+// pixel width kept by one side while the other takes the rest, so widening one side panel never resizes the other.
+//
+// Everything here returns a new dock and changes nothing, so it is tested without a screen.
+
+export type Dir = 'row' | 'column';
+export type Sizing = { ratio: number } | { firstPx: number } | { secondPx: number };
+
+export interface Group {
+  kind: 'group';
+  id: string;
+  tabs: string[];
+  active: string | null;
+}
+
+export interface Split {
+  kind: 'split';
+  id: string;
+  dir: Dir;
+  sizing: Sizing;
+  first: DockNode;
+  second: DockNode;
+}
+
+export type DockNode = Group | Split;
+
+/** Where a closed view was, so reopening puts it back. */
+export interface Closed {
+  view: string;
+  group: string;
+  index: number;
+}
+
+export interface Dock {
+  root: DockNode;
+  /** Views closed, the last closed last. */
+  closed: Closed[];
+  /** The next number for a new group's or split's id. */
+  next: number;
+}
+
+/** Where on a group a tab is dropped: among its tabs, or at one of its edges, which splits it. */
+export type Zone = 'center' | 'left' | 'right' | 'top' | 'bottom';
+
+export function group(id: string, tabs: string[], active: string | null = tabs[0] ?? null): Group {
+  return { kind: 'group', id, tabs, active };
+}
+
+export function split(id: string, dir: Dir, sizing: Sizing, first: DockNode, second: DockNode): Split {
+  return { kind: 'split', id, dir, sizing, first, second };
+}
+
+export function dock(root: DockNode): Dock {
+  return { root, closed: [], next: 1 };
+}
+
+export function groups(node: DockNode): Group[] {
+  return node.kind === 'group' ? [node] : [...groups(node.first), ...groups(node.second)];
+}
+
+export function views(node: DockNode): string[] {
+  return groups(node).flatMap((one) => one.tabs);
+}
+
+/** The group a view is in. */
+export function groupOf(node: DockNode, view: string): Group | null {
+  return groups(node).find((one) => one.tabs.includes(view)) ?? null;
+}
+
+function eachGroup(node: DockNode, change: (one: Group) => DockNode): DockNode {
+  if (node.kind === 'group') return change(node);
+  return { ...node, first: eachGroup(node.first, change), second: eachGroup(node.second, change) };
+}
+
+function eachSplit(node: DockNode, change: (one: Split) => Split): DockNode {
+  if (node.kind === 'group') return node;
+  return change({ ...node, first: eachSplit(node.first, change), second: eachSplit(node.second, change) });
+}
+
+/** Takes groups with no tabs away, giving their space to what was beside them. One group always remains. */
+function tidy(node: DockNode): DockNode {
+  if (node.kind === 'group') return node;
+  const first = tidy(node.first);
+  const second = tidy(node.second);
+  const empty = (side: DockNode) => side.kind === 'group' && side.tabs.length === 0;
+  if (empty(first)) return second;
+  if (empty(second)) return first;
+  return { ...node, first, second };
+}
+
+function without(one: Group, view: string): Group {
+  const at = one.tabs.indexOf(view);
+  if (at < 0) return one;
+  const tabs = one.tabs.filter((tab) => tab !== view);
+  const active = one.active === view ? (tabs[Math.min(at, tabs.length - 1)] ?? null) : one.active;
+  return { ...one, tabs, active };
+}
+
+/** Shows a view that is open. */
+export function activate(state: Dock, view: string): Dock {
+  const holder = groupOf(state.root, view);
+  if (!holder) return state;
+  return { ...state, root: eachGroup(state.root, (one) => (one.id === holder.id ? { ...one, active: view } : one)) };
+}
+
+/** Closes a view, remembering where it was. */
+export function close(state: Dock, view: string): Dock {
+  const holder = groupOf(state.root, view);
+  if (!holder) return state;
+  const closed = [...state.closed.filter((one) => one.view !== view), { view, group: holder.id, index: holder.tabs.indexOf(view) }];
+  return { ...state, closed, root: tidy(eachGroup(state.root, (one) => (one.id === holder.id ? without(one, view) : one))) };
+}
+
+/**
+ * Opens a view and shows it: where it is open already, it is shown there; where it was closed, it goes back to its
+ * group if that is still there; otherwise it goes into the group `into`, or the first group.
+ */
+export function open(state: Dock, view: string, into?: string): Dock {
+  if (groupOf(state.root, view)) return activate(state, view);
+  const all = groups(state.root);
+  const was = state.closed.find((one) => one.view === view);
+  const target = all.find((one) => one.id === was?.group) ?? all.find((one) => one.id === into) ?? all[0]!;
+  const index = was && was.group === target.id ? Math.min(was.index, target.tabs.length) : target.tabs.length;
+  const root = eachGroup(state.root, (one) => {
+    if (one.id !== target.id) return one;
+    const tabs = [...one.tabs];
+    tabs.splice(index, 0, view);
+    return { ...one, tabs, active: view };
+  });
+  return { ...state, root, closed: state.closed.filter((one) => one.view !== view) };
+}
+
+/** Opens the view closed last; the dock as it was where none was. */
+export function reopen(state: Dock): Dock {
+  const last = state.closed[state.closed.length - 1];
+  return last ? open(state, last.view) : state;
+}
+
+/**
+ * Moves a view by dragging its tab: dropped among a group's tabs (`center`), it joins that group at `index` (at the
+ * end where none is given); dropped on an edge, that group is split and the view is given a new group on that side.
+ * A group's only tab dropped on its own edge stays where it is: there is nothing to split from.
+ */
+export function move(state: Dock, view: string, target: string, zone: Zone, index?: number): Dock {
+  const from = groupOf(state.root, view);
+  const into = groups(state.root).find((one) => one.id === target);
+  if (!from || !into) return state;
+  if (zone === 'center') {
+    const root = eachGroup(state.root, (one) => {
+      const left = without(one, view);
+      if (one.id !== target) return left;
+      const tabs = [...left.tabs];
+      tabs.splice(Math.max(0, Math.min(index ?? tabs.length, tabs.length)), 0, view);
+      return { ...left, tabs, active: view };
+    });
+    return { ...state, root: tidy(root) };
+  }
+  if (from.id === target && from.tabs.length === 1) return state;
+  const fresh = group(`g${state.next}`, [view]);
+  const dir: Dir = zone === 'left' || zone === 'right' ? 'row' : 'column';
+  const leads = zone === 'left' || zone === 'top';
+  const root = eachGroup(state.root, (one) => {
+    const left = without(one, view);
+    if (one.id !== target) return left;
+    return split(`s${state.next}`, dir, { ratio: 0.5 }, leads ? fresh : left, leads ? left : fresh);
+  });
+  return { ...state, root: tidy(root), next: state.next + 1 };
+}
+
+/** Gives a split a new sizing. */
+export function resize(state: Dock, splitId: string, sizing: Sizing): Dock {
+  return { ...state, root: eachSplit(state.root, (one) => (one.id === splitId ? { ...one, sizing } : one)) };
+}
+
+/** Takes away views the registry does not know (a saved layout from before a view was removed), and tidies. */
+export function known(state: Dock, knows: (view: string) => boolean): Dock {
+  const root = tidy(eachGroup(state.root, (one) => one.tabs.filter((tab) => !knows(tab)).reduce(without, one)));
+  return { ...state, root, closed: state.closed.filter((one) => knows(one.view)) };
+}
+
+/** A sizing for a split `span` pixels long whose first part is asked to be `first` pixels, in the kind it was. */
+export function sized(was: Sizing, first: number, span: number, least = 80): Sizing {
+  const px = Math.max(least, Math.min(span - least, first));
+  if ('firstPx' in was) return { firstPx: Math.round(px) };
+  if ('secondPx' in was) return { secondPx: Math.round(span - px) };
+  return { ratio: span > 0 ? px / span : 0.5 };
+}
+
+/** How many pixels the first part of a split `span` long takes. */
+export function firstOf(sizing: Sizing, span: number): number {
+  if ('firstPx' in sizing) return Math.min(span, sizing.firstPx);
+  if ('secondPx' in sizing) return Math.max(0, span - sizing.secondPx);
+  return span * sizing.ratio;
+}

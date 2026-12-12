@@ -1,0 +1,52 @@
+# moon glass: a guide for agents
+
+How to work on this repository. It holds itself to the discipline Mythwright holds itself to; Mythwright's own
+`AGENTS.md` (Part 2, in the application's repository) is the long form of every rule here. Read
+[README.md](README.md) for what moon glass is, and the spec, the factory page @-topics-1272 (carmack-factory's),
+*Settled*.
+
+## The gate
+
+```sh
+./check          # every gate; it passes before work is called done
+./check --fast   # the gates that build nothing
+```
+
+Python's standard library, git and node, with TypeScript borrowed as the README says. It runs:
+
+- **ledger**: every entry of `docs/decisions/` has the template's sections and a status of `accepted`, `proposed` or
+  `superseded by` an entry that exists, and the README's index lists every entry with its status and date;
+- **sizes**: a source file stays under 1,000 lines. Split before you add;
+- **budget**: the last line of `docs/build-history.csv` within `build-budget.toml`. Nothing is measured yet, and the
+  gate says so;
+- **types**: `tsc --noEmit` over `src/`, `demo/` and `test/`, strict;
+- **tests**: `node --test test/*.test.ts`, the core's tests (node strips the types itself).
+
+## The decisions ledger
+
+[docs/decisions/](docs/decisions/README.md) records each architectural decision with its reasons, the alternatives
+that lost, and the owner's word with its date. Read the entries that touch an area **before you propose new
+structure** there. An accepted decision holds; a proposal against one names it and argues for a new entry. A
+reversal is a **new entry that supersedes the old**, whose Status alone changes: never an edit of what it said,
+never a deletion.
+
+## How the code is written
+
+- **The core is plain TypeScript with no framework** (0002, 0003): state and rules live in `src/core/`, as pure
+  functions with tests; the binding (`src/preact/`) draws and listens and keeps no rule of its own.
+- **Registries first.** Something new an editor has (a view, a widget, a tool, a command, keys, a context) is
+  registered by name, never written into the frame.
+- **Tiers on everything** (0001): a component's costly look is drawn at `full` only, in `src/styles/tiers.css`;
+  calm motion (`data-motion="calm"`) makes every change instant on any tier.
+- **Frame rules** as Mythwright keeps them: a drag writes at most once a frame and tells its owner on release; a
+  list draws only the rows in sight; a viewport draws nothing while nothing moves.
+- Tests are the specification; a test's name is a sentence that says what is true.
+- Errors are sentences for the person reading them, and say what to do next.
+
+## Rules of the repository
+
+- Never download or install anything without the owner's word. Tools are borrowed, read only, from Mythwright's
+  client beside this repository; nothing here writes into it.
+- No CI of GitHub's: pipelines are run through Mythwright's own events.
+- Written as if public: nothing personal in a commit or a file. Keys go in `~/.config`, never here.
+- Ideas are ported from Mythwright's client and Argo (read only) as contracts, without their history.
