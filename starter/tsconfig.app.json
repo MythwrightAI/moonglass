@@ -1,0 +1,27 @@
+{
+  "//": "A tsconfig to copy into an app beside moonglass (rename it tsconfig.json): preact from the borrowed node_modules, moon glass's three.js types, and moon glass's own sources type-checked with the app's.",
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "lib": ["ES2023", "DOM", "DOM.Iterable"],
+    "jsx": "react-jsx",
+    "jsxImportSource": "preact",
+    "strict": true,
+    "noUncheckedIndexedAccess": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "verbatimModuleSyntax": true,
+    "erasableSyntaxOnly": true,
+    "allowImportingTsExtensions": true,
+    "noEmit": true,
+    "skipLibCheck": true,
+    "paths": {
+      "preact": ["../mythwright-app/ui/node_modules/preact"],
+      "preact/*": ["../mythwright-app/ui/node_modules/preact/*"]
+    },
+    "typeRoots": ["../mythwright-app/ui/node_modules/@types"],
+    "types": ["node"]
+  },
+  "include": ["src", "app", "test", "../moonglass/src/three/three.d.ts"]
+}

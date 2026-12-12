@@ -20,6 +20,12 @@ mkdir -p "$here/dist"
 cp "$here/demo/index.html" "$here/dist/index.html"
 mode=--minify
 [ "${1:-}" = --watch ] && mode=--watch
+# The starter is built too, into dist/starter/, so it is known to bundle (and served beside the demo).
+mkdir -p "$here/dist/starter"
+cp "$here/starter/index.html" "$here/dist/starter/index.html"
+[ "${1:-}" = --watch ] || NODE_PATH=$modules "$modules/.bin/esbuild" "$here/starter/main.tsx" "$here/starter/app.css" \
+  --bundle --format=esm --target=es2022 --jsx=automatic --jsx-import-source=preact \
+  --outdir="$here/dist/starter" --entry-names='[name]' --log-level=warning --minify
 NODE_PATH=$modules exec "$modules/.bin/esbuild" "$here/demo/main.tsx" "$here/demo/demo.css" \
   --bundle --format=esm --target=es2022 --jsx=automatic --jsx-import-source=preact \
   --splitting --chunk-names='chunks/[name]-[hash]' \

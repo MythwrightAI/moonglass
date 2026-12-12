@@ -36,6 +36,11 @@ may use it. See [docs/decisions/](docs/decisions/README.md) for why it is shaped
     g.number('Crew', get, set, { min, max, step, unit }) })`.
   - `charts.ts`: small charts' geometry; `transport.ts`: what a transport drives, and its commands.
   - `surfaces.ts`: `lazySurface`, a surface whose code loads when its view is first shown.
+  - `navigate.ts`: zoom, pan and nudge as pure functions (`zoomAbout`, `panBy`, `fitBox`), the `NavTarget` a surface
+    offers, and the navigation commands every app is given (decision 0005).
+  - `clock.ts`: `SimClock`, fixed simulation steps from real time and speed, capped a frame, panels told ten times a
+    second; `easing.ts`: values easing to a target, frames kept coming until they arrive; `path.ts`: a path of
+    straights and arcs with `pointAt(s)`.
   - `app.ts`: one editor's registries and dock held together. A tool registered gets a `tool.<id>` command and its
     key; `app.useTool` and `app.tool` choose and read it. `app.enter(context)` and `leave` put the app in a context
     (cropping, inspecting): its keys are heard, and views that name it in `forward` come forward.
@@ -45,8 +50,16 @@ may use it. See [docs/decisions/](docs/decisions/README.md) for why it is shaped
   a refused shader goes on down the ladder instead of leaving a black canvas.
 - `src/preact/`: the first binding: the dock in HTML, tab drag, held edges, the command palette, immediate panels,
   the windowed table (a chosen-row callback, a row chosen from outside, following new rows, widened columns), keys
-  (held keys too), `ToolStrip`, `TreeView`, `PropertyView`, `Chart` and `Sparkline`, `Rail`, `TopBar`, `Pill`,
-  `SearchButton` and `TransportBar`.
+  (held keys too), `ToolStrip`, `TreeView`, `PropertyView`, `Chart` and `Sparkline`, `StatTile`, `Rail`, `TopBar`,
+  `Pill`, `SearchButton`, `TransportBar`, `ShortcutsSheet` (on `?`), and the tab strip (`TabStrip`: the tab showing
+  joins its panel, icons, close on hover, overflow with a list of all tabs, a ghost and a drop line while dragging,
+  a compact density) with `Segmented` for views of one thing. Shots of the tabs in each look are in `docs/shots/`.
+- `src/nav/`: `navigate(app, element, target)`, the gestures every surface has, and `ZoomArea`, a zoomable DOM area
+  (a page, a board) with draggable, nudgeable items.
+- `src/check/browser.mjs`: helpers for an app's browser check (launching Chromium here, counting frames asked,
+  waiting for a badge, the commands with no keys, screenshots).
+- `starter/`: a starter for a new editor: `main.tsx` with the standard dock, keys, commands, palette, sheet, frame loop
+  and a navigable canvas; `tsconfig.app.json` and `build.app` to copy beside it.
 - `src/three/`: an optional three.js module, three a peer the app supplies: `threeSurface`, a tiered `WebGPURenderer`
   (WebGL2 where WebGPU is not offered) that draws only when asked, with three's own frame loop stopped and its
   bookkeeping done, warm-up frames, picking, labels, a badge and an orbit, pan and fly camera; types in `three.d.ts`.
@@ -82,6 +95,8 @@ Open <http://127.0.0.1:7791>. From Windows with this checkout in WSL, open the s
 WSL forwards localhost. Add `?path=webgl2` or `?path=canvas2d` to the address to start the viewport lower on the
 graphics ladder.
 
+Open <http://127.0.0.1:7791/starter/> for the starter.
+
 What to try:
 
 1. **The viewport.** The badge in its corner says which graphics path it got (WebGPU, WebGL2 or Canvas 2D) and the
@@ -93,11 +108,11 @@ What to try:
 4. **The dock.** Drag a tab to another group, or to a group's edge to split it. Drag the edges between groups
    (or focus one with Tab and use the arrow keys). Close a tab with its ×, and reopen it from the rail or with
    `Alt+Shift+T`. The layout is kept in the browser; *Reset the layout* in the palette puts it back.
-5. **The palette.** `Ctrl+K` lists every command with its keys.
+5. **The palette and the sheet.** `Ctrl+K` lists every command with its keys; `?` shows every shortcut, grouped.
 6. **The tables.** *Stations* holds 10,000 rows, *Orders* 2,400; scroll, or click in one and use the arrow keys,
    Page Up and Down, Home and End.
-7. **Keys:** `Alt+1`…`Alt+5` open the views, `[` and `]` change the speed, `=` and `-` add and remove a station, `T`
-   cycles the tier. Hold `.` for slow motion; let go and it runs at speed again.
+7. **Keys:** `Alt+1`…`Alt+0` open the views, `[` and `]` change the speed, `.` and `,` step, `Alt+=` and `Alt+-` add
+   and remove a station, `T` cycles the tier, `L` the look. Hold `S` for slow motion; let go and it runs at speed.
 8. **Tools:** the strip in the top bar, or `V` (select), `H` (pan), `I` (inspect). Inspecting brings the Inspector
    forward, opening it if it was closed.
 9. **The look:** *theme* in the Line panel: moon (glass and glow at full), neutral (grey, no glow) or calm (slate, a
@@ -106,13 +121,19 @@ What to try:
 11. **One selection:** pick a station or a car in the tree, in either viewport (click it), in the *Stations* table
     or the *Cars built* log; every other view follows, and the *Inspector* edits it (drag a number's label, or type,
     or use the arrow keys). Crew shows as dots on the gantry; *Lamp* turns its light off.
-12. **The transport** in the bar: play and pause (`P`, Space in a viewport), step (`Alt+→`, `Alt+←`), speeds (`[`,
-    `]`), and the timeline: drag it back and the line plays on from there.
+12. **The transport** in the bar: play and pause (`P`), step (`.` and `,`), speeds (`[`, `]`), and the timeline: drag
+    it back and the line plays on from there.
 13. **3D:** the *Body line 3D* tab loads three.js only when first opened; drag to orbit, right-drag to pan, the wheel
     to zoom, click a car or a gantry to select it. Paused, it asks for no frames.
 14. **Charts:** *Throughput* draws cars built, the frame's cost against 60 Hz, and crew by station, live.
 15. **The dock:** *Open Throughput beside the viewport* in the palette splits it in; close a tab and the one shown
-    before it comes back. Widen a table's column by dragging its header's right edge.
+    before it comes back; `Alt+PgUp`/`Alt+PgDn` turn tabs (Ctrl+Tab, Ctrl+W and Ctrl+PgUp/PgDn in a desktop window,
+    where the browser does not keep them). *tabs* in the Line panel switches to the compact density. Widen a table's
+    column by dragging its header's right edge.
+16. **Zoom, pan and drag, the same everywhere:** in the 2D line, the 3D view or the *Floor plan*: Ctrl+wheel or a
+    pinch zooms, `Ctrl+=`/`Ctrl+-` too, `0` fits, `F` frames the selection, Space and a drag or a middle drag pans,
+    the arrows pan. On the floor plan, drag a station card; Esc while dragging puts it back; select one and the arrows
+    nudge it (Shift for ten).
 
 ## Licence
 

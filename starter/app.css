@@ -1,0 +1,23 @@
+/* The starter's stylesheet: moon glass's components, the tiers and the looks, and the frame around the dock. In a
+   copy, change ../src/ to ../moonglass/src/. */
+@import '../src/styles/moonglass.css';
+@import '../src/styles/tiered.css';
+@import '../src/styles/looks/glow.css';
+@import '../src/styles/looks/neutral.css';
+@import '../src/styles/looks/calm.css';
+
+body {
+  background: var(--mg-bg);
+}
+
+.starter {
+  display: flex;
+  height: 100vh;
+}
+
+.starter-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}

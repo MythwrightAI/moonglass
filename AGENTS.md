@@ -22,6 +22,10 @@ Python's standard library, git and node, with TypeScript borrowed as the README 
 - **types**: `tsc --noEmit` over `src/`, `demo/` and `test/`, strict;
 - **tests**: `node --test test/*.test.ts`, the core's tests (node strips the types itself).
 
+The browser is checked apart, since it needs one: `./serve`, then `node test/frames.mjs` (frames, tiers, keys,
+navigation, the three.js view at rest) and `node test/shots.mjs` (the tabs in every look and the starter, into
+`docs/shots/`; look at them, and commit them). Both use `src/check/browser.mjs`.
+
 ## The decisions ledger
 
 [docs/decisions/](docs/decisions/README.md) records each architectural decision with its reasons, the alternatives
@@ -40,6 +44,9 @@ never a deletion.
   calm motion (`data-motion="calm"`) makes every change instant on any tier.
 - **Frame rules** as Mythwright keeps them: a drag writes at most once a frame and tells its owner on release; a
   list draws only the rows in sight; a viewport draws nothing while nothing moves.
+- **Keys for everything** (0005): a new command is bound in a keymap or marked `paletteOnly`; a surface that zooms or
+  pans uses `navigate` (or `ZoomArea`, or `threeSurface` with `app`), so it has the keys and gestures every app has.
+  The browser checks hold the demo and the starter to `app.unreachable()` being empty.
 - Tests are the specification; a test's name is a sentence that says what is true.
 - Errors are sentences for the person reading them, and say what to do next.
 

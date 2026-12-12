@@ -51,8 +51,8 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  flex: 0 1 auto;
-  min-width: 72px;
+  /* Tabs keep their width, up to a label cut short at 220 pixels; too many scroll, rather than shrink to nothing. */
+  flex: 0 0 auto;
   max-width: 220px;
   height: 32px;
   padding: 0 6px 0 12px;
