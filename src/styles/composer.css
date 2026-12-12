@@ -1,5 +1,5 @@
 /*
- * The composer: flush, with no border. The field has its own fill and a focus ring when it has the keyboard; the +
+ * The composer: flush, with no border. The field has its own fill and no ring while typed in (the caret shows it); the +
  * at its start and the send button at its end sit inside the same row. Text and icons are the look's text and dim
  * colours on the field's fill (at least 4.5:1 in every look); the send button, when it can send, is the accent.
  */
@@ -19,10 +19,6 @@
   border-radius: 12px;
   background: color-mix(in srgb, var(--mg-text) 7%, var(--mg-panel-solid));
   transition: box-shadow var(--mg-fast) var(--mg-ease);
-}
-
-.mg-composer-row:focus-within {
-  box-shadow: 0 0 0 2px var(--mg-accent);
 }
 
 .mg-composer[data-over] .mg-composer-row {
@@ -46,7 +42,7 @@
   outline: none;
 }
 
-/* The row carries the focus ring; the field draws none of its own inside it. */
+/* No ring while typing: the caret says where the keyboard is. The buttons keep theirs, for the keyboard only. */
 .mg-composer-field:focus,
 .mg-composer-field:focus-visible {
   outline: none;

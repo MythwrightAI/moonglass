@@ -4,7 +4,7 @@
 // attached by dropping them on it or pasting them in; each shows as a chip above the field with a remove ×, a picture
 // as a thumbnail. It uploads nothing: the app is handed `{ text, files }` and decides where files go.
 //
-// The look is flush: the field has its own fill and no border, and a focus ring when it has the keyboard.
+// The look is flush: the field has its own fill and no border, and no ring while typed in: the caret shows it.
 
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { canSend, dataOf, fitWay, isPicture, keyOf, pasteOf, pasteSaid, pastedName, sizeSaid } from '../core/compose.ts';
@@ -46,6 +46,8 @@ export interface ComposerProps {
   initial?: string;
   /** Lines the field grows to before it scrolls. */
   rows?: number;
+  /** Send may be pressed with nothing written or attached (as when choices picked elsewhere are what is sent). */
+  mayBeEmpty?: boolean;
 }
 
 interface Attached {
@@ -57,7 +59,7 @@ interface Attached {
 
 let next = 1;
 
-export function Composer({ onSend, placeholder = 'Write a message', label = 'Message', accept, actions = [], disabled = false, onText, initial = '', rows = 8 }: ComposerProps) {
+export function Composer({ onSend, placeholder = 'Write a message', label = 'Message', accept, actions = [], disabled = false, onText, initial = '', rows = 8, mayBeEmpty = false }: ComposerProps) {
   const [text, setText] = useState(initial);
   const [attached, setAttached] = useState<Attached[]>([]);
   const [over, setOver] = useState(false);
@@ -104,7 +106,7 @@ export function Composer({ onSend, placeholder = 'Write a message', label = 'Mes
     setNote(null);
   };
 
-  const ready = canSend(text, attached) && !disabled && !busy;
+  const ready = (mayBeEmpty || canSend(text, attached)) && !disabled && !busy;
   const send = async () => {
     if (!ready) return;
     setBusy(true);
