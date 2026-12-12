@@ -1,0 +1,137 @@
+// Presence: a thing appearing and leaving (a dialog, a drawer, a menu, a popover, a toast), and kept in the page until
+// it has left (decision 0009). Four phases: gone (not in the page), entering, shown, leaving. Whether it moves at all
+// is decided here, from the motion the person asked for and the tier drawn: calm motion (the system asked for reduced
+// motion) and the flat tier make it instant; the reduced tier makes every kind a shorter fade; full plays the kind.
+// How long it takes and how it eases are tokens (`--mg-motion-*` in styles/moonglass.css), read by the binding and
+// handed in here; the defaults below are those tokens' values, for where they are not set.
+//
+// Pure: the binding (`src/preact/presence.tsx`) keeps the phase, sets the classes and the style this says, and ends a
+// phase when its time is up.
+
+import type { Tier } from './tiers.ts';
+import { TIERS } from './tiers.ts';
+
+export type Phase = 'gone' | 'entering' | 'shown' | 'leaving';
+
+/**
+ * How it comes and goes. `pop`: a small rise and grow from its origin (a menu or a popover from its anchor); `fade`;
+ * `scale`: a grow from its middle (a dialog); `slide-left`, `slide-right`, `slide-up`, `slide-down`: it moves that way
+ * as it comes, by `--mg-presence-distance` (all of its width or height unless given), and back as it leaves, so a
+ * drawer on the right is `slide-left`, one on the left `slide-right`, a sheet or toast from below `slide-up`.
+ */
+export type PresenceKind = 'pop' | 'fade' | 'scale' | 'slide-left' | 'slide-right' | 'slide-up' | 'slide-down';
+export const PRESENCE_KINDS: readonly PresenceKind[] = ['pop', 'fade', 'scale', 'slide-left', 'slide-right', 'slide-up', 'slide-down'];
+
+/** What changed: asked to show, asked to hide, or the phase's time is up. */
+export type PresenceEvent = 'show' | 'hide' | 'ended';
+
+/** Milliseconds to come in and to go. */
+export interface Durations {
+  enter: number;
+  leave: number;
+}
+
+/** The tokens' values: `--mg-motion-enter` and `--mg-motion-leave`. Leaving is quicker than coming. */
+export const MOTION: Readonly<Durations> = { enter: 180, leave: 130 };
+
+/** At the reduced tier every kind is a fade, and this share of the time. */
+export const REDUCED_SHARE = 0.75;
+
+/** The motion asked for: the tier drawn, and whether motion is calm (reduced motion asked of the system). */
+export interface Motion {
+  tier: Tier;
+  calm: boolean;
+}
+
+/** What a presence will do: whether it moves, as which kind, and for how long each way. */
+export interface PresencePlan {
+  animate: boolean;
+  kind: PresenceKind;
+  enter: number;
+  leave: number;
+}
+
+/** The plan for a kind under the motion asked for, with the durations the tokens (or the app) give. */
+export function planOf(kind: PresenceKind, motion: Motion, durations: Durations = MOTION): PresencePlan {
+  if (motion.calm || motion.tier === 'flat') return { animate: false, kind, enter: 0, leave: 0 };
+  if (motion.tier === 'reduced') {
+    return { animate: true, kind: 'fade', enter: Math.round(durations.enter * REDUCED_SHARE), leave: Math.round(durations.leave * REDUCED_SHARE) };
+  }
+  const enter = Math.max(0, durations.enter);
+  const leave = Math.max(0, durations.leave);
+  return { animate: enter > 0 || leave > 0, kind, enter, leave };
+}
+
+/** The phase to begin in: shown, entering (`appear` and it moves), or gone. */
+export function startOf(show: boolean, plan: PresencePlan, appear = true): Phase {
+  if (!show) return 'gone';
+  return appear && plan.animate && plan.enter > 0 ? 'entering' : 'shown';
+}
+
+/**
+ * The phase after an event. Asked to show while leaving, it comes back; asked to hide while entering, it leaves from
+ * there. A phase whose time is zero is skipped.
+ */
+export function nextPhase(phase: Phase, event: PresenceEvent, plan: PresencePlan): Phase {
+  const enters = plan.animate && plan.enter > 0;
+  const leaves = plan.animate && plan.leave > 0;
+  switch (event) {
+    case 'show':
+      return phase === 'gone' || phase === 'leaving' ? (enters ? 'entering' : 'shown') : phase;
+    case 'hide':
+      return phase === 'shown' || phase === 'entering' ? (leaves ? 'leaving' : 'gone') : phase;
+    case 'ended':
+      return phase === 'entering' ? 'shown' : phase === 'leaving' ? 'gone' : phase;
+  }
+}
+
+/** Whether it is in the page: every phase but gone. */
+export function rendered(phase: Phase): boolean {
+  return phase !== 'gone';
+}
+
+/** How long a phase lasts before it ends by itself, or null for one that waits on an event. */
+export function lastsOf(phase: Phase, plan: PresencePlan): number | null {
+  return phase === 'entering' ? plan.enter : phase === 'leaving' ? plan.leave : null;
+}
+
+/** The classes the stylesheet reads: `mg-presence`, the kind, and the phase. */
+export function classOf(plan: PresencePlan, phase: Phase): string {
+  return `mg-presence mg-presence-${plan.kind} is-${phase}`;
+}
+
+/**
+ * The style a phase is drawn with: its duration, where it grows from (`origin`, as CSS's `transform-origin`: `top
+ * right` for a popover from a button at the top right), which way a pop rises (up from an origin at the bottom), and
+ * how far a slide goes (`distance`, a length or a share, as `24px` or `100%`).
+ */
+export function styleOf(plan: PresencePlan, phase: Phase, origin?: string, distance?: string): Record<string, string> {
+  const style: Record<string, string> = {};
+  const lasts = lastsOf(phase, plan);
+  if (lasts !== null) style['--mg-presence-ms'] = `${lasts}ms`;
+  if (origin) {
+    style['transform-origin'] = origin;
+    if (/\bbottom\b/.test(origin)) style['--mg-presence-nudge'] = '4px';
+  }
+  if (distance) style['--mg-presence-distance'] = distance;
+  return style;
+}
+
+/** A duration as CSS writes it (`180ms`, `0.2s`) in milliseconds, or null where it is not one. */
+export function msOf(written: string | null | undefined): number | null {
+  const found = /^\s*(-?\d*\.?\d+)(ms|s)\s*$/.exec(written ?? '');
+  if (!found) return null;
+  const value = Number(found[1]) * (found[2] === 's' ? 1000 : 1);
+  return Number.isFinite(value) && value >= 0 ? Math.round(value) : null;
+}
+
+/** The durations the tokens say, each falling back to moon glass's own where it is not set or not a duration. */
+export function durationsOf(enter: string | null | undefined, leave: string | null | undefined, fallback: Durations = MOTION): Durations {
+  return { enter: msOf(enter) ?? fallback.enter, leave: msOf(leave) ?? fallback.leave };
+}
+
+/** The motion the root says (`data-tier`, `data-motion`, as `applyTier` puts them), and the system's own wish. */
+export function motionFrom(dataset: { tier?: string; motion?: string }, reducedMotion: boolean): Motion {
+  const tier = (TIERS as readonly string[]).includes(dataset.tier ?? '') ? (dataset.tier as Tier) : 'full';
+  return { tier, calm: reducedMotion || dataset.motion === 'calm' };
+}

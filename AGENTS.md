@@ -30,8 +30,9 @@ navigation, the three.js view at rest), `node test/cells.mjs` (the demo's Parts 
 `node test/extensions.mjs` (an extension turned on, a file opened and saved
 through it, against a stand-in, with every request off the machine refused), `node test/effects.mjs` (the GPU
 primitives on WebGPU, WebGL2 and the 2D canvas: the rung and its reason, the effect chain's pixel table on each, a
-lost WebGL2 context rebuilt) and `node test/shots.mjs` (the tabs in every look and the starter, into `docs/shots/`;
-look at them, and commit them). All five use `src/check/browser.mjs`.
+lost WebGL2 context rebuilt), `node test/presence.mjs` (appearing and leaving: each kind's phases, every way of
+dismissing, the reduced and flat tiers and reduced motion) and `node test/shots.mjs` (the tabs in every look and the
+starter, into `docs/shots/`; look at them, and commit them). All six use `src/check/browser.mjs`.
 
 ## The decisions ledger
 
@@ -49,6 +50,8 @@ never a deletion.
   registered by name, never written into the frame.
 - **Tiers on everything** (0008, 0004): a component's costly look is a token `src/styles/tiered.css` draws at `full` only, set by a look;
   calm motion (`data-motion="calm"`) makes every change instant on any tier.
+- **What opens and closes goes through presence** (0009): never `return null` the moment it is closed; wrap it in
+  `<Presence>` (or `usePresence`), so it leaves softly and the tier and the motion decide whether it moves.
 - **Frame rules** as Mythwright keeps them: a drag writes at most once a frame and tells its owner on release; a
   list draws only the rows in sight; a viewport draws nothing while nothing moves.
 - **Keys for everything** (0005): a new command is bound in a keymap or marked `paletteOnly`; a surface that zooms or

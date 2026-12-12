@@ -8,6 +8,8 @@
 
 import type { ComponentChildren } from 'preact';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
+import type { Presented } from './presence.tsx';
+import { presenceProps, usePresence } from './presence.tsx';
 import { canSend, dataOf, fitWay, isPicture, keyOf, pasteOf, pasteSaid, pastedName, sizeSaid } from '../core/compose.ts';
 
 export interface Sent {
@@ -67,6 +69,8 @@ export function Composer({ onSend, placeholder = 'Write a message', label = 'Mes
   const [attached, setAttached] = useState<Attached[]>([]);
   const [over, setOver] = useState(false);
   const [menu, setMenu] = useState(false);
+  // The + menu rises from the button at its bottom left, and leaves the same way.
+  const menuShown = usePresence(menu, { kind: 'pop', origin: 'bottom left' });
   const [note, setNote] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const field = useRef<HTMLTextAreaElement>(null);
@@ -222,8 +226,9 @@ export function Composer({ onSend, placeholder = 'Write a message', label = 'Mes
               <path d="M8 3v10M3 8h10" />
             </svg>
           </button>
-          {menu && (
+          {menuShown.rendered && (
             <ComposerMenu
+              shown={menuShown}
               hands={hands}
               items={[{ id: 'files', label: 'Attach files…', run: () => picker.current?.click() }, ...actions]}
               done={() => {
@@ -276,11 +281,12 @@ export function Composer({ onSend, placeholder = 'Write a message', label = 'Mes
   );
 }
 
-function ComposerMenu({ items, done, hands }: { items: readonly ComposerAction[]; done: () => void; hands: ComposerHands }) {
+function ComposerMenu({ items, done, hands, shown }: { items: readonly ComposerAction[]; done: () => void; hands: ComposerHands; shown: Presented }) {
   const list = useRef<HTMLUListElement>(null);
   useLayoutEffect(() => {
     list.current?.querySelector<HTMLElement>('[role="menuitem"]')?.focus();
-    const away = (event: PointerEvent) => !list.current?.parentElement?.contains(event.target as Node) && done();
+    // Leaving, it is no longer there to be clicked away from (and the field is not taken back from where one clicked).
+    const away = (event: PointerEvent) => !list.current?.inert && !list.current?.parentElement?.contains(event.target as Node) && done();
     window.addEventListener('pointerdown', away, true);
     return () => window.removeEventListener('pointerdown', away, true);
   }, []);
@@ -298,7 +304,7 @@ function ComposerMenu({ items, done, hands }: { items: readonly ComposerAction[]
     }
   };
   return (
-    <ul class="mg-composer-menu" role="menu" aria-label="Attach" ref={list} onKeyDown={onKeyDown}>
+    <ul {...presenceProps(shown, 'mg-composer-menu')} role="menu" aria-label="Attach" ref={list} onKeyDown={onKeyDown}>
       {items.map((item) => (
         <li
           key={item.id}

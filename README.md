@@ -53,6 +53,9 @@ may use it. See [docs/decisions/](docs/decisions/README.md) for why it is shaped
     keys, views, settings and file sources through the registries, off until the person turns it on, and taking all
     of it away when turned off. **[docs/extensions.md](docs/extensions.md) is the guide to adding one**, with Google
     Drive (`src/extensions/google-drive/`) worked through.
+  - `presence.ts`: a thing appearing and leaving (decision 0009): the phases (gone, entering, shown, leaving),
+    whether it moves (the kind at full, a shorter fade at reduced, nothing at flat or with reduced motion) and for how
+    long (the `--mg-motion-*` tokens). See *Appearing and leaving* below.
   - `settings.ts`: settings, registered by name (`app.settings`, `app.settingValues`); `files.ts`: file sources, the
     places files are opened from and saved to (`app.fileSources`); `localfiles.ts`: the built-in one, this computer.
   - `app.ts`: one editor's registries and dock held together. A tool registered gets a `tool.<id>` command and its
@@ -90,6 +93,9 @@ may use it. See [docs/decisions/](docs/decisions/README.md) for why it is shaped
   dropped or pasted show as chips, pictures as thumbnails; the app is handed `{ text, files }` and uploads them), and the tab strip (`TabStrip`: the tab showing
   joins its panel, icons, close on hover, overflow with a list of all tabs, a ghost and a drop line while dragging,
   a compact density) with `Segmented` for views of one thing. Shots of the tabs in each look are in `docs/shots/`.
+- `src/preact/presence.tsx`: `<Presence>` and `usePresence`, which keep a thing in the page while it leaves; every
+  overlay of the kit (the palette, the sheet, the tab list, the composer's menu, a pin's dialogue) appears and leaves
+  through it.
 - `src/extensions/google-drive/`: the Google Drive extension, a file source over Drive's REST API v3 signed in with
   Google Identity Services' token flow, using the person's own OAuth client id; the example the guide works through.
   The binding draws extensions and files with `ExtensionsView` and `FilesView`.
@@ -107,6 +113,42 @@ may use it. See [docs/decisions/](docs/decisions/README.md) for why it is shaped
   `data-theme`); `tiers.css` is the mechanism with the glow look, as before.
 - `demo/`: a vehicle factory, laid out as Mythwright is, with an assembly line in the viewport.
 - `test/`: the core's tests, run by node's own test runner.
+
+## Appearing and leaving
+
+A modal, a drawer, a menu or a popover appears and leaves with one line: wrap the element in `<Presence>` and give it
+whether it is shown. It stays in the page until it has left, however it was dismissed.
+
+```tsx
+import { Presence } from '../moonglass/src/preact/index.ts'; // where moon glass sits beside the app
+
+<Presence show={open} kind="slide-left"><aside class="drawer">…</aside></Presence>
+```
+
+- `kind`: `pop` (the default: a small rise and grow, for a menu or a popover), `fade`, `scale` (a dialog), or
+  `slide-left`, `slide-right`, `slide-up`, `slide-down`, the way it moves as it comes (a drawer on the right is
+  `slide-left`, a toast from below `slide-up`).
+- `origin`: where it grows from, as CSS's `transform-origin` (`top right` for a popover under a button at the right);
+  `distance`: how far a slide goes (all of its width or height unless given); `duration`: milliseconds, over the
+  tokens; `appear={false}`: no entrance when first drawn already shown; `onGone`: told once it has left.
+- A modal is two that share `show`: the scrim fades and the dialog in it pops or scales.
+
+  ```tsx
+  <Presence show={open} kind="fade">
+    <div class="mg-scrim" onPointerDown={(e) => e.target === e.currentTarget && close()} onMouseDown={keepFocus}>
+      <Presence show={open} kind="scale"><div role="dialog">…</div></Presence>
+    </div>
+  </Presence>
+  ```
+
+- `usePresence(show, options)` gives `{ rendered, phase, class, style, inert }` for an element of one's own, with
+  `presenceProps(shown, 'my-menu')` to put them on it.
+
+The tier and the motion decide whether it moves, never the component: at *full* the kind plays, at *reduced* every
+kind is a shorter fade, at *flat* or with reduced motion asked of the system it appears and leaves at once. The lengths
+and easing are tokens (`--mg-motion-enter`, `--mg-motion-leave`, `--mg-motion-ease-enter`, `--mg-motion-ease-leave`).
+Focus stays the component's to move (in as it appears, back as it is dismissed); a leaving element is inert. Draw an
+overlay at the app's root: inside a panel, the panel's glass holds anything `position: fixed` to the panel.
 
 ## Build, serve and try it
 
@@ -131,6 +173,7 @@ directories of shared libraries it needs.
 node test/cells.mjs        # the Parts table edited by the keys: each kind of cell, a no with its sentence, the New row
 node test/extensions.mjs   # Google Drive turned on, connected, a file opened and saved, against a stand-in of Drive
 node test/effects.mjs      # the GPU primitives on WebGPU, WebGL2 and the 2D canvas: rung, reason, the pixel table
+node test/presence.mjs     # appearing and leaving: each kind, each way of dismissing, reduced, flat and reduced motion
 ```
 
 `test/effects.mjs` offers WebGPU to the headless shell with the flags in `src/check/browser.mjs` (`WEBGPU_FLAGS`:
@@ -191,6 +234,10 @@ What to try:
 18. **Files and extensions:** *Files* (`Alt+F`) opens a file from this computer (`Ctrl+O`) into a box; `Ctrl+S` saves it
     back. *Extensions* (`Alt+X`) offers Google Drive: give it your own OAuth client id (see
     [docs/extensions.md](docs/extensions.md)), turn it on, and Drive appears in *Files*, with Connect.
+
+19. **Motion** (`Alt+M`): each kind of presence toggled by its button, and a dialog and a drawer dismissed by Esc, a
+    click outside or Close, each leaving before it goes. Change the tier: at reduced every kind fades, at flat nothing
+    moves.
 
 ## Licence
 

@@ -27,10 +27,11 @@ import { carOf, LineModel, logOf, transportOf } from './model.ts';
 import { DemoFiles, OpenFile } from './files.tsx';
 import { DemoBar, DemoRail, Icon } from './shell.tsx';
 import { FloorPlan, inspectorOf, Notes, Resources, Throughput } from './views.tsx';
+import { Motion } from './motion.tsx';
 import { effectsViews } from './effects.ts';
 import type { EffectsHook } from './effects.ts';
 
-const LAYOUT_KEY = 'moonglass-demo-layout-7';
+const LAYOUT_KEY = 'moonglass-demo-layout-8';
 const startLayout = (): Dock =>
   dock(
     split(
@@ -42,7 +43,7 @@ const startLayout = (): Dock =>
         's-drawer',
         'row',
         { secondPx: 310 },
-        split('s-bottom', 'column', { secondPx: 250 }, group('main', ['viewport', 'viewport3d', 'effects', 'floor', 'orders']), group('bottom', ['stations', 'parts', 'log', 'throughput'])),
+        split('s-bottom', 'column', { secondPx: 250 }, group('main', ['viewport', 'viewport3d', 'effects', 'floor', 'orders', 'motion']), group('bottom', ['stations', 'parts', 'log', 'throughput'])),
         split('s-drawer-column', 'column', { ratio: 0.52 }, group('drawer', ['line', 'effect-chain']), group('drawer-lower', ['inspector', 'notes', 'files', 'extensions'])),
       ),
     ),
@@ -183,6 +184,8 @@ app.views.add({ id: 'line', title: 'Line', glyph: 'line', home: 'drawer', body: 
 // The effect chain on the GPU primitives (src/gpu, examples/effects): a view and its panel.
 // Its tier is its own rung's: the person's choice, or what that rung, the frames and reduced motion allow.
 const effects = effectsViews(app, (path) => tierOf(linePanel.state.get<Tier | 'auto'>('tier', 'auto'), { path, reducedMotion: calmQuery.matches, headroom: short ? 0 : 1 }), theme);
+// Every kind of presence, and a dialog and a drawer that appear and leave with one line each.
+app.views.add({ id: 'motion', title: 'Motion', glyph: 'motion', home: 'main', body: { kind: 'custom', component: () => <Motion /> } });
 app.views.add({ id: 'notes', title: 'Notes', glyph: 'note', home: 'drawer-lower', body: { kind: 'custom', component: () => <Notes line={line} /> } });
 
 // Files, from every file source, and the extensions on offer (docs/extensions.md): Google Drive, off until the person
@@ -287,6 +290,7 @@ app.keymaps.add({
       'alt+p': 'view.open.parts',
       'alt+f': 'view.open.files',
       'alt+x': 'view.open.extensions',
+      'alt+m': 'view.open.motion',
       'alt+e': 'view.open.effects',
       'alt+shift+e': 'view.open.effect-chain',
       'mod+s': 'file.save',

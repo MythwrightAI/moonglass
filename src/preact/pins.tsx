@@ -11,6 +11,7 @@ import type { Pin } from '../core/pins.ts';
 import { shownPins, sideOf, spotOf } from '../core/pins.ts';
 import type { Sent } from './composer.tsx';
 import { Composer } from './composer.tsx';
+import { presenceProps, usePresence } from './presence.tsx';
 
 export interface PinsProps {
   pins: readonly Pin[];
@@ -59,9 +60,14 @@ export function Pins({ pins, active, onCreate, onReply, onResolve, names = {}, o
     onPlace?.(spot);
   };
   const shown = shownPins(pins, resolvedToo);
-  const chosen = open?.kind === 'pin' ? pins.find((one) => one.id === open.id) : undefined;
-  const at = open?.kind === 'new' ? open : chosen;
+  // The dialogue pops from its pin and leaves the same way, drawn as it was while it leaves.
+  const last = useRef<Open>(null);
+  if (open) last.current = open;
+  const drawn = open ?? last.current;
+  const chosen = drawn?.kind === 'pin' ? pins.find((one) => one.id === drawn.id) : undefined;
+  const at = drawn?.kind === 'new' ? drawn : chosen;
   const side = at ? sideOf(at.x, at.y) : null;
+  const dialog = usePresence(Boolean(open), { kind: 'pop', origin: side ? `${side.down === 'down' ? 'top' : 'bottom'} ${side.across === 'right' ? 'left' : 'right'}` : undefined });
   const resolvedCount = pins.filter((one) => one.resolved).length;
 
   return (
@@ -85,12 +91,12 @@ export function Pins({ pins, active, onCreate, onReply, onResolve, names = {}, o
           </button>
         ))}
         {open?.kind === 'new' && <span class="mg-pin is-draft" style={{ left: `${open.x * 100}%`, top: `${open.y * 100}%` }} aria-hidden="true" />}
-        {at && side && (
+        {dialog.rendered && at && side && (
           <div
-            class={`mg-pin-dialog to-${side.across} to-${side.down}`}
-            style={{ left: `${at.x * 100}%`, top: `${at.y * 100}%` }}
+            {...presenceProps(dialog, `mg-pin-dialog to-${side.across} to-${side.down}`)}
+            style={{ ...dialog.style, left: `${at.x * 100}%`, top: `${at.y * 100}%` }}
             role="dialog"
-            aria-label={open?.kind === 'new' ? 'A new comment' : `Pin ${chosen?.number}`}
+            aria-label={drawn?.kind === 'new' ? 'A new comment' : `Pin ${chosen?.number}`}
             onClick={(event) => event.stopPropagation()}
           >
             {chosen && (
@@ -113,9 +119,9 @@ export function Pins({ pins, active, onCreate, onReply, onResolve, names = {}, o
               </>
             )}
             <Composer
-              key={open?.kind === 'new' ? `new-${open.x}-${open.y}` : chosen?.id}
-              label={open?.kind === 'new' ? 'Your comment' : 'Answer in this thread'}
-              placeholder={open?.kind === 'new' ? 'What should change here?' : 'Answer'}
+              key={drawn?.kind === 'new' ? `new-${drawn.x}-${drawn.y}` : chosen?.id}
+              label={drawn?.kind === 'new' ? 'Your comment' : 'Answer in this thread'}
+              placeholder={drawn?.kind === 'new' ? 'What should change here?' : 'Answer'}
               rows={5}
               onSend={async (sent) => {
                 const kept = open?.kind === 'new' ? await onCreate({ x: open.x, y: open.y }, sent) : chosen ? await onReply(chosen.id, sent) : true;

@@ -803,7 +803,6 @@
   backdrop-filter: var(--mg-palette-filter, none);
   box-shadow: var(--mg-palette-depth, 0 30px 80px rgba(0, 0, 0, 0.6));
   overflow: hidden;
-  animation: mg-rise var(--mg-slow) var(--mg-ease);
 }
 
 .mg-sheet-head {

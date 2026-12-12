@@ -28,3 +28,5 @@ export { FilesView } from './files.tsx';
 export type { FilesProps } from './files.tsx';
 export { Pins } from './pins.tsx';
 export type { PinsProps } from './pins.tsx';
+export { keepFocus, motionNow, Presence, presenceProps, usePresence } from './presence.tsx';
+export type { PresenceOptions, PresenceProps, Presented } from './presence.tsx';

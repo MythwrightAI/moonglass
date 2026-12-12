@@ -11,6 +11,8 @@ import { useLayoutEffect, useRef, useState } from 'preact/hooks';
 import type { MoonGlass } from '../core/app.ts';
 import type { Group } from '../core/dock.ts';
 import { activate, close } from '../core/dock.ts';
+import type { Presented } from './presence.tsx';
+import { presenceProps, usePresence } from './presence.tsx';
 import { justDropped, pressTab } from './tabdrag.ts';
 
 /** Tabs from which the strip offers its list of all of them, whether or not they overflow. */
@@ -20,6 +22,8 @@ export function TabStrip({ app, group, icon }: { app: MoonGlass; group: Group; i
   const strip = useRef<HTMLDivElement>(null);
   const [fade, setFade] = useState({ left: false, right: false });
   const [listing, setListing] = useState(false);
+  // The list of all tabs pops from the button at the strip's right end, and leaves the same way.
+  const listed = usePresence(listing, { kind: 'pop', origin: 'top right' });
 
   // The edges fade where there is more to scroll to, and the tab showing is kept in sight.
   useLayoutEffect(() => {
@@ -100,18 +104,19 @@ export function TabStrip({ app, group, icon }: { app: MoonGlass; group: Group; i
               <path d="M3 4.5l3 3 3-3" />
             </svg>
           </button>
-          {listing && <TabList app={app} group={group} icon={icon} done={() => setListing(false)} pick={(id) => show(id, true)} />}
+          {listed.rendered && <TabList app={app} group={group} icon={icon} shown={listed} done={() => setListing(false)} pick={(id) => show(id, true)} />}
         </div>
       )}
     </div>
   );
 }
 
-function TabList({ app, group, icon, done, pick }: { app: MoonGlass; group: Group; icon?: (glyph: string) => ComponentChildren; done: () => void; pick: (id: string) => void }) {
+function TabList({ app, group, icon, shown, done, pick }: { app: MoonGlass; group: Group; icon?: (glyph: string) => ComponentChildren; shown: Presented; done: () => void; pick: (id: string) => void }) {
   const menu = useRef<HTMLUListElement>(null);
   useLayoutEffect(() => {
     menu.current?.querySelector<HTMLElement>('[aria-checked="true"], [role="menuitemradio"]')?.focus();
-    const away = (event: PointerEvent) => !menu.current?.parentElement?.contains(event.target as Node) && done();
+    // Leaving, it is no longer there to be clicked away from.
+    const away = (event: PointerEvent) => !menu.current?.inert && !menu.current?.parentElement?.contains(event.target as Node) && done();
     window.addEventListener('pointerdown', away, true);
     return () => window.removeEventListener('pointerdown', away, true);
   }, []);
@@ -129,7 +134,7 @@ function TabList({ app, group, icon, done, pick }: { app: MoonGlass; group: Grou
     }
   };
   return (
-    <ul class="mg-tabs-menu" role="menu" aria-label="All tabs" ref={menu} onKeyDown={onKeyDown}>
+    <ul {...presenceProps(shown, 'mg-tabs-menu')} role="menu" aria-label="All tabs" ref={menu} onKeyDown={onKeyDown}>
       {group.tabs.map((id) => {
         const view = app.views.get(id);
         return (

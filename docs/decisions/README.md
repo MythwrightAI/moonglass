@@ -54,3 +54,4 @@ that exists, and this index to every entry with its status and date.
 | [0006](0006-extensions-through-the-registries.md) | Extensions add to an app through its registries, off until the person turns them on | proposed | 2026-12-11 |
 | [0007](0007-a-host-plays-a-transport-by-its-own-protocol.md) | A host page plays a transport by its own protocol, through an optional bridge, its word given as data | proposed | 2026-12-12 |
 | [0008](0008-gpu-primitives-on-a-ladder-and-native-shaders.md) | moon glass provides the visual layer: GPU primitives on a ladder, native shaders, and the tiers | accepted | 2026-12-12 |
+| [0009](0009-presence-one-primitive-for-appearing-and-leaving.md) | Presence: one primitive for appearing and leaving, decided by the tier and the motion | accepted | 2026-12-12 |

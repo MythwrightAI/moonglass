@@ -14,6 +14,7 @@
 @import './pins.css';
 @import './extensions.css';
 @import './gpu.css';
+@import './presence.css';
 
 :root {
   --mg-bg: #05070e;
@@ -37,6 +38,11 @@
   --mg-ease: cubic-bezier(0.22, 1, 0.36, 1);
   --mg-fast: 160ms;
   --mg-slow: 420ms;
+  /* Presence (src/core/presence.ts): how long a thing takes to appear and to leave, and how it eases each way. */
+  --mg-motion-enter: 180ms;
+  --mg-motion-leave: 130ms;
+  --mg-motion-ease-enter: var(--mg-ease);
+  --mg-motion-ease-leave: cubic-bezier(0.4, 0, 1, 1);
   --mg-font: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   --mg-mono: ui-monospace, 'Cascadia Code', 'SF Mono', Consolas, monospace;
   color-scheme: dark;
@@ -453,7 +459,6 @@ button {
   align-items: flex-start;
   padding-top: 14vh;
   background: rgba(2, 4, 10, 0.55);
-  animation: mg-fade var(--mg-fast) var(--mg-ease);
 }
 
 .mg-palette {
@@ -463,7 +468,6 @@ button {
   background: var(--mg-panel-solid);
   box-shadow: 0 30px 80px rgba(0, 0, 0, 0.6);
   overflow: hidden;
-  animation: mg-rise var(--mg-slow) var(--mg-ease);
 }
 
 .mg-palette-field {
@@ -516,19 +520,6 @@ kbd {
   font-family: var(--mg-mono);
   font-size: 11px;
   color: var(--mg-dim);
-}
-
-@keyframes mg-fade {
-  from {
-    opacity: 0;
-  }
-}
-
-@keyframes mg-rise {
-  from {
-    opacity: 0;
-    transform: translateY(-10px) scale(0.98);
-  }
 }
 
 /* The tool strip. */

@@ -1,9 +1,11 @@
 // The command palette: every command offered, found by its letters, with the keys bound to it. Opened by the command
-// `palette.open` (Ctrl+K in the built-in keymap); Escape or a click outside closes it and gives the keyboard back.
+// `palette.open` (Ctrl+K in the built-in keymap); Escape or a click outside closes it and gives the keyboard back. It
+// appears and leaves as every overlay of the kit does (`Presence`): the scrim fades, the palette pops.
 
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import type { MoonGlass } from '../core/app.ts';
 import { fits, keysOf } from '../core/commands.ts';
+import { keepFocus, Presence } from './presence.tsx';
 
 export const mac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform);
 
@@ -34,7 +36,6 @@ export function Palette({ app }: { app: MoonGlass }) {
     if (open) field.current?.focus();
   }, [open]);
 
-  if (!open) return null;
   const bindings = app.bindings();
   const found = app.commands
     .list()
@@ -67,35 +68,39 @@ export function Palette({ app }: { app: MoonGlass }) {
   };
 
   return (
-    <div class="mg-scrim" onPointerDown={(event) => event.target === event.currentTarget && shut()}>
-      <div class="mg-palette" role="dialog" aria-modal="true" aria-label="Commands">
-        <input
-          ref={field}
-          class="mg-palette-field"
-          placeholder="Type a command"
-          value={query}
-          role="combobox"
-          aria-expanded="true"
-          aria-controls="mg-palette-list"
-          aria-activedescendant={found[chosen] ? `cmd-${found[chosen].id}` : undefined}
-          onInput={(event) => {
-            setQuery(event.currentTarget.value);
-            setAt(0);
-          }}
-          onKeyDown={onKeyDown}
-        />
-        <ul class="mg-palette-list" id="mg-palette-list" role="listbox">
-          {found.map((one, index) => (
-            <li key={one.id} id={`cmd-${one.id}`} role="option" aria-selected={index === chosen} onPointerMove={() => index !== chosen && setAt(index)} onClick={() => run(one.id)}>
-              <span>{one.name}</span>
-              {keysOf(bindings, one.id, mac).map((keys) => (
-                <kbd key={keys}>{keys}</kbd>
+    <Presence show={open} kind="fade">
+      <div class="mg-scrim" onPointerDown={(event) => event.target === event.currentTarget && shut()} onMouseDown={keepFocus}>
+        <Presence show={open} kind="pop">
+          <div class="mg-palette" role="dialog" aria-modal="true" aria-label="Commands">
+            <input
+              ref={field}
+              class="mg-palette-field"
+              placeholder="Type a command"
+              value={query}
+              role="combobox"
+              aria-expanded="true"
+              aria-controls="mg-palette-list"
+              aria-activedescendant={found[chosen] ? `cmd-${found[chosen].id}` : undefined}
+              onInput={(event) => {
+                setQuery(event.currentTarget.value);
+                setAt(0);
+              }}
+              onKeyDown={onKeyDown}
+            />
+            <ul class="mg-palette-list" id="mg-palette-list" role="listbox">
+              {found.map((one, index) => (
+                <li key={one.id} id={`cmd-${one.id}`} role="option" aria-selected={index === chosen} onPointerMove={() => index !== chosen && setAt(index)} onClick={() => run(one.id)}>
+                  <span>{one.name}</span>
+                  {keysOf(bindings, one.id, mac).map((keys) => (
+                    <kbd key={keys}>{keys}</kbd>
+                  ))}
+                </li>
               ))}
-            </li>
-          ))}
-          {found.length === 0 && <li class="mg-palette-none">No command is called that.</li>}
-        </ul>
+              {found.length === 0 && <li class="mg-palette-none">No command is called that.</li>}
+            </ul>
+          </div>
+        </Presence>
       </div>
-    </div>
+    </Presence>
   );
 }

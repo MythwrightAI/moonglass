@@ -386,3 +386,138 @@
   padding: 0 10px 10px;
   color: var(--mg-dim);
 }
+
+/* The Motion view: each kind of presence in a box of its own, and a dialog and a drawer. */
+.motion {
+  height: 100%;
+  overflow: auto;
+  padding: 14px 16px;
+}
+
+.motion-said {
+  margin: 0 0 12px;
+  color: var(--mg-dim);
+}
+
+.motion-kinds {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 12px;
+}
+
+.motion-cell {
+  display: grid;
+  gap: 6px;
+}
+
+.motion-box {
+  position: relative;
+  height: 110px;
+  overflow: hidden;
+  border-radius: var(--mg-radius-small);
+  border: 1px dashed var(--mg-line-strong);
+}
+
+.motion-sample {
+  position: absolute;
+  padding: 8px 10px;
+  border-radius: var(--mg-radius-small);
+  background: var(--mg-raised-solid);
+  border: 1px solid var(--mg-line-strong);
+  font-size: 12px;
+}
+
+.motion-sample.at-middle {
+  inset: 26px 14px;
+}
+
+.motion-sample.at-top-right {
+  top: 8px;
+  right: 8px;
+  width: 70%;
+}
+
+.motion-sample.at-right {
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: 60%;
+}
+
+.motion-sample.at-left {
+  top: 0;
+  left: 0;
+  bottom: 0;
+  width: 60%;
+}
+
+.motion-sample.at-bottom {
+  left: 8px;
+  right: 8px;
+  bottom: 8px;
+}
+
+.motion-sample.at-top {
+  left: 0;
+  right: 0;
+  top: 0;
+}
+
+.motion-toggle[aria-pressed='true'] {
+  color: var(--mg-accent);
+}
+
+.motion-row {
+  display: flex;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+.motion-code {
+  margin: 12px 0 0;
+  font-family: var(--mg-mono);
+  font-size: 11px;
+  color: var(--mg-dim);
+}
+
+.motion-dialog {
+  align-self: center;
+  width: min(380px, 90vw);
+  margin-bottom: 14vh;
+  padding: 16px 18px;
+  border-radius: 12px;
+  border: 1px solid var(--mg-line-strong);
+  background: var(--mg-palette-bg, var(--mg-panel-solid));
+  box-shadow: var(--mg-palette-depth);
+}
+
+.motion-dialog h3,
+.motion-drawer h3 {
+  margin: 0 0 8px;
+  font-size: 14px;
+}
+
+.motion-drawer-scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  background: rgba(2, 4, 10, 0.35);
+}
+
+.motion-drawer {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: min(340px, 86vw);
+  padding: 14px 16px;
+  border-left: 1px solid var(--mg-line-strong);
+  background: var(--mg-panel-solid);
+  box-shadow: -20px 0 50px rgba(0, 0, 0, 0.45);
+}
+
+.motion-drawer header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}

@@ -1,0 +1,94 @@
+/*
+ * Presence (src/core/presence.ts, decision 0009): a thing appearing and leaving. The binding puts `mg-presence`, the
+ * kind (`mg-presence-pop`, …) and the phase (`is-entering`, `is-shown`, `is-leaving`) on it, and the phase's length as
+ * --mg-presence-ms; it is in the page from entering to the end of leaving. Only `transform` and `opacity` move, so
+ * nothing around it is laid out again as it comes and goes. At the reduced tier the core makes every kind a fade, and
+ * at flat or with calm motion nothing moves at all (calm motion stops every animation in moonglass.css besides).
+ *
+ *   --mg-presence-origin   where a pop or a scale grows from (or set transform-origin, as the binding does)
+ *   --mg-presence-distance how far a slide goes; all of the element's width or height unless set
+ *   --mg-presence-nudge    how far a pop rises as it comes: -4px (down from above), 4px from an origin at the bottom
+ */
+
+.mg-presence.is-entering,
+.mg-presence.is-leaving {
+  animation-duration: var(--mg-presence-ms, var(--mg-motion-enter));
+  animation-fill-mode: both;
+}
+
+.mg-presence.is-entering {
+  animation-timing-function: var(--mg-motion-ease-enter);
+}
+
+/* Leaving, it is still drawn but no longer there: nothing in it is clicked (the binding makes it inert as well). */
+.mg-presence.is-leaving {
+  animation-timing-function: var(--mg-motion-ease-leave);
+  pointer-events: none;
+}
+
+.mg-presence-pop {
+  transform-origin: var(--mg-presence-origin, top center);
+}
+
+.mg-presence-scale {
+  transform-origin: var(--mg-presence-origin, center);
+}
+
+.mg-presence-pop.is-entering { animation-name: mg-presence-pop-in; }
+.mg-presence-pop.is-leaving { animation-name: mg-presence-pop-out; }
+.mg-presence-fade.is-entering { animation-name: mg-presence-fade-in; }
+.mg-presence-fade.is-leaving { animation-name: mg-presence-fade-out; }
+.mg-presence-scale.is-entering { animation-name: mg-presence-scale-in; }
+.mg-presence-scale.is-leaving { animation-name: mg-presence-scale-out; }
+.mg-presence-slide-left.is-entering { animation-name: mg-presence-slide-left-in; }
+.mg-presence-slide-left.is-leaving { animation-name: mg-presence-slide-left-out; }
+.mg-presence-slide-right.is-entering { animation-name: mg-presence-slide-right-in; }
+.mg-presence-slide-right.is-leaving { animation-name: mg-presence-slide-right-out; }
+.mg-presence-slide-up.is-entering { animation-name: mg-presence-slide-up-in; }
+.mg-presence-slide-up.is-leaving { animation-name: mg-presence-slide-up-out; }
+.mg-presence-slide-down.is-entering { animation-name: mg-presence-slide-down-in; }
+.mg-presence-slide-down.is-leaving { animation-name: mg-presence-slide-down-out; }
+
+/* Each kind's hidden state, once coming (from it) and once going (to it), so a change of phase starts afresh. */
+@keyframes mg-presence-pop-in {
+  from { opacity: 0; transform: translateY(var(--mg-presence-nudge, -4px)) scale(0.96); }
+}
+@keyframes mg-presence-pop-out {
+  to { opacity: 0; transform: translateY(var(--mg-presence-nudge, -4px)) scale(0.96); }
+}
+@keyframes mg-presence-fade-in {
+  from { opacity: 0; }
+}
+@keyframes mg-presence-fade-out {
+  to { opacity: 0; }
+}
+@keyframes mg-presence-scale-in {
+  from { opacity: 0; transform: scale(0.92); }
+}
+@keyframes mg-presence-scale-out {
+  to { opacity: 0; transform: scale(0.92); }
+}
+@keyframes mg-presence-slide-left-in {
+  from { opacity: 0; transform: translateX(var(--mg-presence-distance, 100%)); }
+}
+@keyframes mg-presence-slide-left-out {
+  to { opacity: 0; transform: translateX(var(--mg-presence-distance, 100%)); }
+}
+@keyframes mg-presence-slide-right-in {
+  from { opacity: 0; transform: translateX(calc(-1 * var(--mg-presence-distance, 100%))); }
+}
+@keyframes mg-presence-slide-right-out {
+  to { opacity: 0; transform: translateX(calc(-1 * var(--mg-presence-distance, 100%))); }
+}
+@keyframes mg-presence-slide-up-in {
+  from { opacity: 0; transform: translateY(var(--mg-presence-distance, 100%)); }
+}
+@keyframes mg-presence-slide-up-out {
+  to { opacity: 0; transform: translateY(var(--mg-presence-distance, 100%)); }
+}
+@keyframes mg-presence-slide-down-in {
+  from { opacity: 0; transform: translateY(calc(-1 * var(--mg-presence-distance, 100%))); }
+}
+@keyframes mg-presence-slide-down-out {
+  to { opacity: 0; transform: translateY(calc(-1 * var(--mg-presence-distance, 100%))); }
+}

@@ -69,8 +69,9 @@
   margin-left: 20px;
 }
 
+/* Placed by `translate`, so the transform it appears and leaves with (presence.css) moves it from where it stands. */
 .mg-pin-dialog.to-left {
-  transform: translateX(-100%);
+  translate: -100% 0;
   margin-left: -20px;
 }
 
@@ -80,6 +81,10 @@
 
 .mg-pin-dialog.to-up {
   translate: 0 calc(-100% + 10px);
+}
+
+.mg-pin-dialog.to-left.to-up {
+  translate: -100% calc(-100% + 10px);
 }
 
 .mg-pin-head {

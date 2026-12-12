@@ -24,6 +24,7 @@ const ICONS: Record<string, string> = {
   note: 'M5 4h14v12l-4 4H5zM15 20v-4h4M8 9h8M8 13h5',
   folder: 'M3 6h6l2 2h10v11H3zM3 10h18',
   plug: 'M9 3v5M15 3v5M6 8h12v4a6 6 0 0 1-12 0zM12 18v3',
+  motion: 'M4 12h4M3 7h6M5 17h5M14 5h6v14h-6z',
 };
 
 export function Icon({ name }: { name: string }) {
