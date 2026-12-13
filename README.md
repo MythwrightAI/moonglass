@@ -350,6 +350,15 @@ What to try:
     click outside or Close, each leaving before it goes. Change the tier: at reduced every kind fades, at flat nothing
     moves.
 
+## A desktop window
+
+`moonglass-window` (in `desktop/`, decision 0049) runs any moon glass app in a native window: WebView2 on Windows,
+WebKitGTK on Linux and WKWebView on macOS. It serves a built folder (`--dist dist`) or opens an address
+(`--url http://127.0.0.1:7794`). It reopens where it was left, keeps one window per app, and sends links to the web to
+the system's browser. In it the kit's `TopBar` becomes the title bar: its empty parts move the window and it ends
+with the window's three buttons (`desktopChrome()`, `isDesktop()`); in a browser it is the same bar and nothing more.
+`desktop/build-windows.sh` builds `moonglass-window.exe` from Linux. [desktop/README.md](desktop/README.md) says how.
+
 ## Licence
 
 Dual-licensed under either of

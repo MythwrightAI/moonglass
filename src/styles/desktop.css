@@ -1,0 +1,104 @@
+/*
+ * The frame's desktop chrome (decision 0049): drawn only in moonglass-window, where the root says
+ * `data-desktop-chrome`. In a browser none of these elements exists.
+ */
+
+/* The window's three buttons, flush with the top right corner, as tall as the bar they end. */
+.mg-window-slot {
+  flex: none;
+  display: flex;
+  align-self: stretch;
+  margin-right: -12px;
+}
+
+.mg-window-buttons {
+  display: flex;
+  align-items: stretch;
+  height: 100%;
+}
+
+.mg-window-buttons[hidden] {
+  display: none;
+}
+
+.mg-window-button {
+  width: 46px;
+  min-height: 32px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--mg-dim);
+  cursor: default;
+}
+
+.mg-window-button:hover,
+.mg-window-button:focus-visible {
+  background: var(--mg-raised);
+  color: var(--mg-text);
+  outline: none;
+}
+
+.mg-window-close:hover,
+.mg-window-close:focus-visible {
+  background: #c42b1c;
+  color: #fff;
+}
+
+/* Where the app has no bar of its own to put them in: a corner of their own. */
+.mg-window-corner {
+  position: fixed;
+  top: 0;
+  right: 0;
+  height: 32px;
+  z-index: 2147483000;
+}
+
+.mg-window-corner[hidden] {
+  display: none;
+}
+
+/* The edges the window is resized by, where the system draws no frame: thin and unseen, above everything. */
+.mg-window-edge {
+  position: fixed;
+  z-index: 2147483001;
+}
+
+.mg-window-edge[data-edge='n'] { top: 0; left: 8px; right: 8px; height: 4px; cursor: ns-resize; }
+.mg-window-edge[data-edge='s'] { bottom: 0; left: 8px; right: 8px; height: 4px; cursor: ns-resize; }
+.mg-window-edge[data-edge='w'] { left: 0; top: 8px; bottom: 8px; width: 4px; cursor: ew-resize; }
+.mg-window-edge[data-edge='e'] { right: 0; top: 8px; bottom: 8px; width: 4px; cursor: ew-resize; }
+.mg-window-edge[data-edge='nw'] { top: 0; left: 0; width: 8px; height: 8px; cursor: nwse-resize; }
+.mg-window-edge[data-edge='se'] { bottom: 0; right: 0; width: 8px; height: 8px; cursor: nwse-resize; }
+.mg-window-edge[data-edge='ne'] { top: 0; right: 0; width: 8px; height: 8px; cursor: nesw-resize; }
+.mg-window-edge[data-edge='sw'] { bottom: 0; left: 0; width: 8px; height: 8px; cursor: nesw-resize; }
+
+/* A drag region is not chosen as text while the window is moved by it. */
+[data-desktop-chrome] [data-drag-region] {
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+/* The kit's bar: the room the system's buttons take on macOS, and its buttons flush with the corner. */
+[data-desktop-chrome] .mg-topbar {
+  padding-left: calc(4px + var(--mg-desktop-safe-left, 0px));
+}
+
+/* The window's buttons take 150 px of the bar, so the bar gives up its words sooner than in a browser. */
+@container topbar (max-width: 1400px) {
+  [data-desktop-frame='page'] .mg-brand-sub,
+  [data-desktop-frame='page'] .mg-search span {
+    display: none;
+  }
+
+  [data-desktop-frame='page'] .mg-search {
+    width: auto;
+  }
+}
+
+@container topbar (max-width: 910px) {
+  [data-desktop-frame='page'] .mg-brand {
+    display: none;
+  }
+}

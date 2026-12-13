@@ -87,6 +87,10 @@ try {
   await page.click('.mg-leaving [data-answer="save"]');
   await page.waitForSelector('.mg-leaving-refused');
   const refusal = (await page.locator('.mg-leaving-refused').textContent()).trim();
+  // The pointer put at rest on an empty part of the page: left on the button it pressed, the button's hover was drawn or
+  // not by when the refusal came (424 px, one of three copies at once).
+  await page.mouse.move(1280, 640);
+  await page.waitForTimeout(100);
   await pictures.look(page, 'places-leaving', { mask: ['.mg-topbar .mg-spark', '.mg-toasts'] });
   await page.click('.mg-leaving [data-answer="discard"]');
   await page.waitForSelector('.mg-view:not([hidden]) .demo-places-line');

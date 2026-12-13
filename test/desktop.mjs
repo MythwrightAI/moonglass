@@ -1,0 +1,117 @@
+// The frame's desktop chrome (decision 0049), on the demo: in a browser nothing of the desktop's is drawn; told it
+// is in moonglass-window, as the window tells it (`window.moonglassDesktop` before the page's script, a channel
+// that records what the page asks, the `moonglass-desktop` event for what changed), the kit's bar claims the
+// window's top, draws the three buttons flush with the corner, the edges, and moves, maximises and resizes the window
+// by asking; the buttons and edges follow the window maximised; macOS keeps its own buttons and the bar their room.
+// Its shot, `desktop-chrome`, is held to its baseline (decision 0026).
+//
+//   node test/desktop.mjs [address] [--shots] [--accept]   the address defaults to http://127.0.0.1:7791 (./serve first)
+
+import { baselines } from '../src/check/baseline.mjs';
+import { launch, reporter } from '../src/check/browser.mjs';
+
+const args = process.argv.slice(2);
+const address = args.find((one) => !one.startsWith('--')) ?? 'http://127.0.0.1:7791';
+const { said, end } = reporter();
+const pictures = baselines('desktop', said);
+const browser = await launch();
+
+/** What the window would put in a page before its own script: what it is, and a channel that keeps what is asked. */
+const windowSays = ({ frame, platform, safeLeft }) => {
+  window.asked = [];
+  window.ipc = { postMessage: (message) => window.asked.push(JSON.parse(message).window) };
+  Object.defineProperty(window, 'moonglassDesktop', {
+    value: { frame, platform, id: 'demo', version: '0.1.0', safe: { top: 0, left: safeLeft, right: 0 }, state: { maximized: false, fullscreen: false, focused: true } },
+    writable: false,
+  });
+};
+const tell = (page, detail) => page.evaluate((detail) => window.dispatchEvent(new CustomEvent('moonglass-desktop', { detail })), detail);
+const asked = (page) => page.evaluate(() => window.asked.splice(0));
+const chrome = (page) =>
+  page.evaluate(() => ({
+    root: document.documentElement.hasAttribute('data-desktop-chrome'),
+    frame: document.documentElement.dataset.desktopFrame ?? null,
+    maximized: document.documentElement.hasAttribute('data-desktop-maximized'),
+    buttons: [...document.querySelectorAll('.mg-window-button')].map((one) => ({ label: one.getAttribute('aria-label'), box: one.getBoundingClientRect().toJSON() })),
+    edges: [...document.querySelectorAll('.mg-window-edge')].map((one) => one.dataset.edge),
+    region: document.querySelector('.mg-topbar')?.hasAttribute('data-drag-region') ?? false,
+    padLeft: getComputedStyle(document.querySelector('.mg-topbar')).paddingLeft,
+  }));
+
+try {
+  // A browser: the bar is the bar, and nothing more.
+  const plain = await browser.newPage({ viewport: { width: 1440, height: 860 } });
+  await plain.goto(`${address}/?still`);
+  await plain.waitForSelector('.mg-topbar');
+  const inBrowser = await chrome(plain);
+  said(!inBrowser.root && inBrowser.buttons.length === 0 && inBrowser.edges.length === 0 && !(await plain.$('.mg-window-slot')), 'in a browser nothing of the desktop is drawn, set or listened for');
+  said(inBrowser.region, 'the bar is marked as the window’s drag region, which a browser ignores');
+  await plain.close();
+
+  // The window, opened with the system's title bar: the bar claims the top, then the window says it has.
+  const page = await browser.newPage({ viewport: { width: 1440, height: 860 } });
+  const errors = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  await page.addInitScript(windowSays, { frame: 'system', platform: 'windows', safeLeft: 0 });
+  await page.goto(`${address}/?still`);
+  await page.waitForSelector('.mg-topbar');
+  await page.waitForTimeout(200);
+  let first = await asked(page);
+  let now = await chrome(page);
+  said(first.some((one) => one?.chrome === true) && first.includes('state'), `the bar claims the window’s top and asks how the window is (${JSON.stringify(first)})`);
+  said(now.root && now.frame === 'system' && now.buttons.length === 0 && now.edges.length === 0, 'until the window says it gave the top, the system’s bar stands and nothing is drawn');
+  await tell(page, { frame: 'page', maximized: false, fullscreen: false, focused: true, safe: { top: 0, left: 0, right: 0 } });
+  now = await chrome(page);
+  const close = now.buttons.at(-1)?.box;
+  const top = await page.locator('.mg-topbar').boundingBox();
+  said(now.buttons.map((one) => one.label).join() === 'Minimise,Maximise,Close', `the three buttons are drawn (${now.buttons.map((one) => one.label).join(', ')})`);
+  said(close && Math.abs(close.right - 1440) < 0.5 && Math.abs(close.top - top.y) < 0.5 && Math.abs(close.height - top.height) < 0.5, `close ends the bar flush with the window's right side, as tall as the bar (${close?.right}, ${close?.top}, ${close?.height})`);
+  const fits = await page.evaluate(() => [...document.querySelectorAll('.mg-topbar > *')].every((one) => one.getBoundingClientRect().right <= window.innerWidth + 0.5));
+  said(fits, 'everything of the bar stays inside the window beside the buttons');
+  said(now.edges.length === 8, `eight edges and corners to resize by (${now.edges.join(' ')})`);
+  await pictures.look(page, 'desktop-chrome', { clip: { x: 840, y: 0, width: 600, height: 60 }, mask: ['.mg-topbar .mg-spark', '.mg-transport'] });
+
+  // The buttons, the bar and the edges ask the window.
+  await page.click('.mg-window-button[aria-label="Maximise"]');
+  await page.click('.mg-window-button[aria-label="Minimise"]');
+  const bar = await page.locator('.mg-topbar').boundingBox();
+  const search = await page.locator('.mg-search').boundingBox();
+  const brand = await page.locator('.mg-brand').boundingBox();
+  // An empty part of the bar: just past the brand's name, where nothing is pressed for itself.
+  const emptyX = brand.x + brand.width + 6;
+  await page.mouse.move(emptyX, bar.y + bar.height / 2);
+  await page.mouse.down();
+  await page.mouse.up();
+  await page.mouse.dblclick(emptyX, bar.y + bar.height / 2);
+  await page.mouse.click(search.x + 10, search.y + search.height / 2);
+  await page.keyboard.press('Escape');
+  const edge = await page.locator('.mg-window-edge[data-edge="se"]').boundingBox();
+  await page.mouse.move(edge.x + edge.width / 2, edge.y + edge.height / 2);
+  await page.mouse.down();
+  await page.mouse.up();
+  const pressed = (await asked(page)).map((one) => JSON.stringify(one));
+  said(pressed.join() === '"maximize","minimize","drag","drag","maximize",{"resize":"se"}', `maximise, minimise, a press on the bar, a double press, a press on its search (nothing), the corner (${pressed.join(' ')})`);
+
+  // Maximised: Restore in Maximise's place, and no edges.
+  await tell(page, { maximized: true });
+  now = await chrome(page);
+  said(now.maximized && now.buttons[1]?.label === 'Restore' && now.edges.length === 0, `maximised, the middle button restores and the edges go (${now.buttons.map((one) => one.label).join(', ')})`);
+  await tell(page, { frame: 'system' });
+  now = await chrome(page);
+  said(now.frame === 'system' && now.buttons.length === 0, 'the top given back to the system, the buttons go');
+  said(errors.length === 0, `no errors (${errors.join('; ')})`);
+  await page.close();
+
+  // macOS: the system's buttons stay in their corner, and the bar leaves them their room.
+  const mac = await browser.newPage({ viewport: { width: 1440, height: 860 } });
+  await mac.addInitScript(windowSays, { frame: 'overlay', platform: 'macos', safeLeft: 78 });
+  await mac.goto(`${address}/?still`);
+  await mac.waitForSelector('.mg-topbar');
+  await mac.waitForTimeout(200);
+  now = await chrome(mac);
+  said(now.buttons.length === 0 && now.edges.length === 0 && now.padLeft === '82px', `on macOS no buttons or edges are drawn, and the bar starts past the system’s buttons (${now.padLeft})`);
+  await mac.close();
+} finally {
+  await browser.close();
+}
+process.exit(end('desktop'));

@@ -94,3 +94,4 @@ that exists, and this index to every entry with its status and date.
 | [0046](0046-addresses-walks-and-sets-of-tabs.md) | Every view has an address; a tab walks back and forth in place under a breadcrumb, is shown again as it was left, and asks before unsaved changes go; each workspace has its own tabs | accepted | 2026-12-13 |
 | [0047](0047-the-chosen-ones-mark-glides-by-default.md) | The chosen one's mark glides by default in every tab and section list, as Mythwright's does | accepted | 2026-12-13 |
 | [0048](0048-motion-has-one-source-an-app-can-say.md) | Motion has one source an app can say: system, on or off, read by every part | accepted | 2026-12-13 |
+| [0049](0049-a-desktop-window-every-app-can-run-in.md) | A desktop window every app can run in, whose top the page draws | accepted | 2026-12-13 |

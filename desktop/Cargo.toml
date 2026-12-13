@@ -1,0 +1,50 @@
+[package]
+name = "moonglass-window"
+description = "A native window any moon glass app runs in: a system web view onto the app, served from a folder or an address."
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.95"
+publish = false
+license = "MIT OR Apache-2.0"
+
+# A crate of its own, with its own lockfile: moon glass is TypeScript, and this is the one program it ships. Every
+# dependency is one the cargo cache already has (the same versions Mythwright's window builds), so it is built with
+# `--offline` and fetches nothing.
+
+[lib]
+name = "moonglass_window"
+path = "src/lib.rs"
+test = false
+doctest = false
+
+[[bin]]
+name = "moonglass-window"
+path = "src/main.rs"
+test = false
+
+[[test]]
+name = "suite"
+path = "tests/suite/main.rs"
+
+[dependencies]
+wry = "=0.57.2"
+tao = "=0.37.2"
+serde_json = "1.0.154"
+# An app's icon, given as a PNG (`--icon`), read into the pixels a window is given.
+png = "0.18.1"
+
+[target.'cfg(target_os = "linux")'.dependencies]
+gtk = "=0.18.2"
+
+[lints.rust]
+unsafe_code = "forbid"
+unused_must_use = "deny"
+
+[lints.clippy]
+all = { level = "deny", priority = -1 }
+
+[profile.release]
+opt-level = "s"
+lto = "thin"
+codegen-units = 4
+strip = true

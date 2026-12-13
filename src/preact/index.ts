@@ -15,6 +15,7 @@ export { PropertyView } from './props.tsx';
 export { Chart, Sparkline } from './charts.tsx';
 export type { ChartProps } from './charts.tsx';
 export { Pill, Rail, SearchButton, TopBar } from './shell.tsx';
+export { DesktopChrome } from './desktop.tsx';
 export type { RailButton, RailItem } from './shell.tsx';
 export { TransportBar } from './transport.tsx';
 export { Glyph } from './glyphs.tsx';

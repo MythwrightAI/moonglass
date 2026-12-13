@@ -4,6 +4,25 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.30.0 (2026-12-13)
+
+The desktop window (decision 0049).
+
+- `moonglass-window` (`desktop/`, a Rust crate on `wry` and `tao`, built offline): a native window for any moon glass
+  app. It opens an address (`--url`) or serves a built folder on the loopback (`--dist`) on the same port each time,
+  and takes its title and icon from the app (`--title`, `--icon`). It reopens where it was left, keeps one window per
+  app id, sends pages of the web to the system's browser and has no network of its own. `--probe` checks it with no
+  window shown.
+- `desktop/build-windows.sh`: `moonglass-window.exe` from Linux, with `WebView2Loader.dll`, as a folder and a zip.
+- The frame's desktop chrome: `isDesktop()`, `desktopChrome()` (drag regions by `data-drag-region`, the window's
+  three buttons, the edges to resize by, the safe areas, the window's top claimed for the page) and `DesktopChrome`.
+  The kit's `TopBar` is the window's title bar in the window and nothing more in a browser.
+- Pure, with tests: `desktopOf`, `askMessage`, `told`, `pressAsk`, `chromeLayout`, `windowButtons`.
+- `./check` gains the `window` gate (fmt, clippy and the crate's tests, where there is cargo); `test/desktop.mjs` in the
+  browser, with the shot `desktop-chrome`.
+- `test/places.mjs` puts the pointer at rest before the shot `places-leaving`: the button it pressed was drawn hovered
+  or not, one copy in three.
+
 ## 0.29.1 (2026-12-13)
 
 Motion has one source an app can say (decision 0048): on a system that asks for less motion, an app's own "animations
