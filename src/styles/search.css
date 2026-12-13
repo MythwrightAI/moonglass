@@ -18,7 +18,7 @@
 }
 
 .mg-search-problem {
-  color: #ff8a8a;
+  color: var(--mg-error);
   font-size: calc(12px * var(--mg-size));
 }
 

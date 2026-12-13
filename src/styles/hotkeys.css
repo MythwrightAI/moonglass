@@ -35,7 +35,7 @@
 .mg-hotkeys-problems {
   margin: 6px 0 0;
   padding-left: calc(18px * var(--mg-density));
-  color: #ff8a8a;
+  color: var(--mg-error);
   font-size: calc(12px * var(--mg-size));
 }
 

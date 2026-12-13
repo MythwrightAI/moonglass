@@ -348,7 +348,7 @@
 }
 
 .mg-composer-note.is-refusal {
-  color: #ff8a8a;
+  color: var(--mg-error);
 }
 
 /* Who is typing, and what was sent drawn faint while it is on its way. */

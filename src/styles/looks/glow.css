@@ -5,6 +5,7 @@
 
 :root,
 :root[data-theme='moon'] {
+  --mg-error: #ff8a8a;
   --look-glass: rgba(13, 19, 36, 0.66);
   --look-glass-reduced: rgba(13, 19, 36, 0.88);
   --look-glass-filter: blur(22px) saturate(150%);

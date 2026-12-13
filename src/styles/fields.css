@@ -22,7 +22,7 @@
 }
 
 .mg-field-problem {
-  color: #ff8a8a;
+  color: var(--mg-error);
 }
 
 .mg-field-hint {
@@ -53,7 +53,7 @@
 .mg-field[data-problem] .mg-input,
 .mg-field[data-problem] .mg-select,
 .mg-field[data-problem] .mg-tagbox {
-  border-color: #ff8a8a;
+  border-color: var(--mg-error);
 }
 
 .mg-select {

@@ -54,7 +54,7 @@
 }
 
 .mg-board-count[data-over] {
-  color: #ff8a8a;
+  color: var(--mg-error);
 }
 
 .mg-board-cards {

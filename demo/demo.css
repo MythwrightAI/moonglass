@@ -812,7 +812,7 @@
 
 .demo-places-refused {
   margin: 0;
-  color: var(--mg-tint-red);
+  color: var(--mg-error);
 }
 
 .demo-menu-workspaces {

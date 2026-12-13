@@ -74,7 +74,7 @@ a.mg-crumb:focus-visible {
 
 .mg-leaving-refused {
   margin: 10px 0 0;
-  color: var(--mg-tint-red);
+  color: var(--mg-error);
 }
 
 .mg-leaving .mg-dialog-foot .mg-button {

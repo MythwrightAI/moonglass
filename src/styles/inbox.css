@@ -32,7 +32,7 @@
 }
 
 .mg-inbox-refused {
-  color: var(--mg-bad, #ff6b6b);
+  color: var(--mg-error);
 }
 
 .mg-inbox-lines {

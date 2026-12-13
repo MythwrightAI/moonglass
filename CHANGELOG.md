@@ -4,6 +4,17 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.42.0 (2026-12-13)
+
+One error ink (decision 0066).
+
+- `--mg-error` draws every refusal, problem and error the kit shows: a field's problem and its border, a refusal under
+  a list, a table or a calendar, a failed row, a search's problem, a refused send, a toast's error mark, a column over
+  its limit. Each was a red of its stylesheet's own.
+- Every look says its own, the same at every tier: the glow look's in the base stylesheet, a quieter red for neutral
+  and calm, and Mythwright's looks their `--bad`, dark and light (it was `--mg-bad`).
+- `test/ink.test.ts` holds every look to saying it and every stylesheet to no red of its own.
+
 ## 0.41.0 (2026-12-13)
 
 An inbox change answered later (decision 0065), which Mythwright's client needs of its daemon.

@@ -74,6 +74,9 @@
   --mg-cat-7: #5b9dff;
   --mg-cat-8: #c9d36b;
   --mg-go: #5dffa8;
+  /* The error ink (decision 0066): a refusal's sentence, a field's problem, a failed row, an error's mark; every look says
+     its own, the same at every tier. */
+  --mg-error: #ff8a8a;
   --mg-glow: 0 0 0 1px rgba(70, 227, 255, 0.45), 0 0 18px rgba(70, 227, 255, 0.35);
   /* Corners nearly square (decision 0021): `--mg-radius` for panels, rows, fields, buttons, menus and the rest,
      `--mg-radius-small` for what is barely rounded at all; `--mg-radius-round` only for what is meant to be a circle

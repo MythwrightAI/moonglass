@@ -150,7 +150,7 @@ never a deletion.
   words an app tunes (a line, examples, a choice of backdrop) are tokens of words (0057), read with `text`, `lines` and
   `choice`. **A size of text is written times `--mg-size`**, a row's or control's height times `--mg-tall` and its
   padding times `--mg-density`, and rows laid out by number read `useRowHeight` (0061); a person's look is
-  `wearLooks`. **Markdown is drawn by `Prose`** from plain values, never as HTML; an image only through the app's
+  `wearLooks`; **a refusal or an error is drawn in `var(--mg-error)`** (0066). **Markdown is drawn by `Prose`** from plain values, never as HTML; an image only through the app's
   `resolveImage` (0062).
 - **The desktop window is `moonglass-window`** (0049): an app runs in it unchanged; what it knows of the window is
   `src/core/desktop.ts` (`isDesktop()`), and its top is drawn by `desktopChrome()` (the kit's `TopBar` draws it), with

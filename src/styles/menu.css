@@ -121,7 +121,7 @@
 }
 
 .mg-toast.is-error {
-  border-left-color: #ff6b6b;
+  border-left-color: var(--mg-error);
 }
 
 .mg-toast.is-done {

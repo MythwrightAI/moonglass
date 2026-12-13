@@ -80,7 +80,7 @@
 
 .mg-outline-said {
   margin: 0 8px 6px;
-  color: #ff8a8a;
+  color: var(--mg-error);
   font-size: calc(12px * var(--mg-size));
 }
 

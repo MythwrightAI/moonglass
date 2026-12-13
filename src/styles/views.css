@@ -185,7 +185,7 @@
 }
 
 .mg-bulk-action.mg-danger {
-  color: var(--mg-bad, #ff8a8a);
+  color: var(--mg-error);
 }
 
 .mg-bulk-clear {

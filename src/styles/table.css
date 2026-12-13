@@ -169,5 +169,5 @@ select.mg-cell-input {
 }
 
 .mg-row-failed .mg-row-said {
-  color: var(--mg-bad, #ff8a8a);
+  color: var(--mg-error);
 }

@@ -735,6 +735,11 @@ app.tokens.apply(lookTokens({ size: 'larger', density: 'compact', corners: 'squa
 `test/lookwords.test.ts`; `test/looks.mjs`, with the shots `looks-rose-pine` and `looks-grid-iron-light`. The demo's Help
 and settings (F1), and the palette's Look commands.
 
+## The error ink
+
+Every refusal, problem and error is drawn in `var(--mg-error)` (decision 0066), which every look says for itself, dark
+and light; never a red of a stylesheet's own (`test/ink.test.ts`).
+
 ## Square corners
 
 Every radius is a token (decision 0021): `--mg-radius` (2 px times `--mg-round`, decision 0061), `--mg-radius-small` (1 px), `--mg-radius-round` (circles
