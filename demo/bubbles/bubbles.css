@@ -114,3 +114,11 @@
   border: 1px solid rgba(255, 255, 255, 0.16);
   background: rgba(20, 21, 24, 0.85);
 }
+
+/* Settings (Ctrl+,): the background and calm motion, changed from inside a dialog. */
+.settings-rows {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: 10px 14px;
+}

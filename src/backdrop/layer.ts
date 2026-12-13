@@ -17,6 +17,7 @@ import { TIERS } from '../core/tiers.ts';
 import { acquire } from '../gpu/acquire.ts';
 import type { AcquireAsk } from '../gpu/acquire.ts';
 import type { Rung } from '../gpu/rungs.ts';
+import { RUNGS } from '../gpu/rungs.ts';
 import type { Device } from '../gpu/types.ts';
 import type { BackdropScene, SceneEngine, SceneSize, SceneStats } from './scene.ts';
 import type { HudState } from './hud.ts';
@@ -75,6 +76,7 @@ export interface BackdropStats {
 }
 
 export interface BackdropHandle {
+  /** The layer's canvas: a new one where a rung failed and the one below was taken (a canvas takes one kind only). */
   readonly canvas: HTMLCanvasElement;
   /** A new scene, or the same one with new options (kept in place where it can be). */
   scene(next: BackdropScene): void;
@@ -99,6 +101,10 @@ const MEAN_OVER = 60;
 const REST_AFTER_BLUR = 15_000;
 /** How long a resting layer draws after the places kept clear change: eviction has things out within about a second. */
 const CLEARING_MS = 1500;
+/** A device lost this soon after it was had is one the system will not keep: the rung below is taken, not it again. */
+const LOST_SOON_MS = 2000;
+/** What the person does on the page that says they are here, though no `focus` came (a window that tells none). */
+const HERE = ['pointerdown', 'keydown', 'wheel', 'touchstart'] as const;
 
 /** The tier the root says, as `applyTier` puts it. */
 function rootTier(): Tier {
@@ -115,12 +121,18 @@ function pageGround(): string {
   return 'rgb(11, 13, 18)';
 }
 
-export function mountBackdrop(ask: BackdropAsk): BackdropHandle {
+/** A canvas for the layer, behind everything and passed through by the pointer. */
+function layerCanvas(): HTMLCanvasElement {
   const canvas = document.createElement('canvas');
   canvas.className = 'mg-backdrop-layer';
   canvas.setAttribute('aria-hidden', 'true');
   // Inline, so it lies behind and lets the pointer through even where the kit's stylesheet is not loaded.
   Object.assign(canvas.style, { position: 'fixed', inset: '0', width: '100vw', height: '100vh', pointerEvents: 'none', zIndex: 'var(--mg-backdrop-z, -1)', display: 'block' });
+  return canvas;
+}
+
+export function mountBackdrop(ask: BackdropAsk): BackdropHandle {
+  let canvas = layerCanvas();
   const into = ask.into ?? document.body;
   into.prepend(canvas);
 
@@ -132,6 +144,8 @@ export function mountBackdrop(ask: BackdropAsk): BackdropHandle {
 
   let scene = ask.scene;
   let device: Device | null = null;
+  /** Where the ladder is climbed from once a rung failed here: the rung below it, on a canvas of its own. */
+  let from: Rung | null = null;
   let engine: SceneEngine | null = null;
   let opening: Promise<void> | null = null;
   let gone = false;
@@ -180,34 +194,61 @@ export function mountBackdrop(ask: BackdropAsk): BackdropHandle {
     engine?.resize(size, pace);
   };
 
+  /**
+   * The rung below `failed` is climbed from next, on a new canvas (one that took a kind of context takes no other);
+   * whether there is a rung below.
+   */
+  const stepDown = (failed: Rung): boolean => {
+    const below = RUNGS[RUNGS.indexOf(failed) + 1];
+    if (!below) return false;
+    from = below;
+    const fresh = layerCanvas();
+    canvas.replaceWith(fresh);
+    canvas = fresh;
+    return true;
+  };
+
   const open = (): Promise<void> => {
     if (opening) return opening;
     opening = (async () => {
+      let got: Device | null = null;
       try {
-        const got = await acquire(canvas, ask.ask);
+        got = await acquire(canvas, from ? { ...ask.ask, prefer: from, force: null } : ask.ask);
         if (gone) return got.dispose();
-        device = got;
-        reason = got.reason;
-        rungSaid = got.rung;
-        engine = scene.build(got, { ground: pageGround() });
-        canvas.dataset.rung = got.rung;
+        // Built before it is kept: a device that cannot build the scene is let go, and the rung below tried.
+        const built = scene.build(got, { ground: pageGround() });
+        const had = got;
+        const at = performance.now();
+        device = had;
+        engine = built;
+        reason = had.reason;
+        rungSaid = had.rung;
+        canvas.dataset.rung = had.rung;
         fit();
-        ask.report?.(got, got.reason);
-        void got.lost.then(async (lost) => {
-          if (gone || device !== got) return;
+        ask.report?.(had, had.reason);
+        void had.lost.then(async (lost) => {
+          if (gone || device !== had) return;
           engine?.dispose();
           engine = null;
           device = null;
           rungSaid = 'opening';
           reason = lost.why;
           ask.report?.(null, lost.why);
-          await lost.again;
-          got.dispose();
+          // Lost at once (as a real GPU may lose one had just after another was let go), the rung below is taken
+          // rather than this one asked for again and again; lost later, it is had again once it can be.
+          const soon = performance.now() - at < LOST_SOON_MS;
+          if (!(soon && stepDown(had.rung))) await lost.again;
+          had.dispose();
           opening = null;
           if (!gone) await open();
         });
         wake();
       } catch (error) {
+        got?.dispose();
+        if (got && !gone && stepDown(got.rung)) {
+          opening = null;
+          return open();
+        }
         reason = (error as Error).message;
         rungSaid = 'none';
         canvas.dataset.rung = 'none';
@@ -321,6 +362,12 @@ export function mountBackdrop(ask: BackdropAsk): BackdropHandle {
     lastDrawn = 0;
     wake();
   };
+  // A press, a key or a scroll on the page says the person is here, as `focus` would: a window that tells no focus
+  // (an embedded view, a page that never had it as the layer was put up) does not leave the layer resting for good.
+  const onHere = () => {
+    if (blurredAt !== null) onFocus();
+  };
+  for (const one of HERE) window.addEventListener(one, onHere, { capture: true, passive: true });
   window.addEventListener('resize', onResize);
   document.addEventListener('visibilitychange', onVisibility);
   window.addEventListener('blur', onBlur);
@@ -334,7 +381,9 @@ export function mountBackdrop(ask: BackdropAsk): BackdropHandle {
   wake();
 
   return {
-    canvas,
+    get canvas() {
+      return canvas;
+    },
     scene(next) {
       if (next === scene) return;
       const was = scene;
@@ -386,6 +435,7 @@ export function mountBackdrop(ask: BackdropAsk): BackdropHandle {
       document.removeEventListener('visibilitychange', onVisibility);
       window.removeEventListener('blur', onBlur);
       window.removeEventListener('focus', onFocus);
+      for (const one of HERE) window.removeEventListener(one, onHere, { capture: true });
       calmQuery?.removeEventListener('change', refresh);
       watcher?.disconnect();
       hud?.dispose();

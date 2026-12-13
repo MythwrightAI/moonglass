@@ -46,7 +46,9 @@ key, the layout's round trip and the flat tier; `--shots` writes their shots), `
 template exported as one file and run in a frame under ArgoFab's prototype policy: nothing fetched, storage refused,
 keys and the layout messages working; it needs no server), `node test/answered.mjs` (ArgoFab's answer in many copies
 at once: a hold, the next question just inside a bubble's room, a long frame; no bubble turns back), `node
-test/composer.mjs` (the composer's field at a device ratio of 1.25 with lines of fractional height, never scrolling),
+test/composer.mjs` (the composer's field at a device ratio of 1.25 with lines of fractional height, never scrolling), `node test/remount.mjs` (the
+backdrop put up again on every rung, three times, after calm and the flat tier, from inside a dialog, after a device lost
+at once or one that cannot build the scene, and with no focus said: drawing again within a second each time),
 `node test/resting.mjs` (a bubble and a petal resting against the content for 10 s while it is read a fraction off:
 no chatter, no nudge), `node test/kit.mjs` (the tooltip, the gliding Segmented, a dialog and the slide stage on the
 demo; `--shots`), `node test/menus.mjs` (a tab's menu by pointer and keys, a toast with Undo, the page waiting, a
@@ -67,7 +69,7 @@ boxes, Enter sending only in Insert, a search), `node test/search.mjs` (the pale
 everything with filters offered and read, opened by Enter), `node test/outline.mjs` (the Pages outline: Expand and
 Collapse all, Pinned and Recents, moves by Alt and the arrows and by a drag, columns, a panel folded with a slide) and
 `node test/shots.mjs` (the tabs in every look and the starter, into `docs/shots/`; look at them, and commit them).
-All thirty-two use `src/check/browser.mjs`.
+All thirty-three use `src/check/browser.mjs`.
 
 **Shots are held to baselines** (0026): every shot a check takes is compared with its baseline in
 `docs/shots/baseline/` as a person sees it (anti-aliasing forgiven, canvases and running figures hidden), and the

@@ -4,6 +4,23 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.28.1 (2026-12-13)
+
+The backdrop put up again draws again (decision 0045): turning a background off and on again could leave none.
+
+- A device that cannot build the scene is let go and the rung below taken, on a canvas of its own (a canvas takes one
+  kind of context); before, the layer said `none` and drew nothing until the page was read again.
+- A device lost within two seconds of being had (as a real GPU may lose one had just after another was let go) takes
+  the rung below too; before, the layer asked the same rung again and again.
+- A press, a key, a wheel or a touch on the page wakes a layer resting for want of focus, as `focus` does; before, one
+  put up while the page said it had no focus (an embedded view, a window that tells none) rested for good.
+- `BackdropHandle.canvas` is the canvas drawn now.
+- The bubbles demo: Background none (the knobs, and Settings by Ctrl+, with Calm motion), on the page's one frame loop
+  as an app's.
+- `test/remount.mjs` in the browser: on every rung, put up again three times, calm and the flat tier off and on, and
+  from inside a dialog, each drawing within a second; on WebGPU a device lost at once and one that cannot build the
+  scene; a layer put up with no focus woken by a key.
+
 ## 0.28.0 (2026-12-13)
 
 The inventory's ninth step, first part (decision 0044): the side panel.

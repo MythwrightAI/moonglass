@@ -4,7 +4,8 @@
 // any of them to start (`?density=0.6&speed=1.5&hue=40&palette=autumn&wind=0.1&tier=reduced`), with `?gpu=` for the
 // rung, `?clear=0` to let them cross the content, `?fps=` for the most frames a second, `?passevery=` for the mean
 // seconds between passers, `?restafter=` for the milliseconds without the keyboard before it rests, and `?measure=1`
-// to measure the device's time a frame (for the check).
+// to measure the device's time a frame (for the check). Ctrl+, opens Settings, whose Background (bubbles, flowers or
+// none) and Calm motion take the layer down and put it up again from inside a dialog, as an app's settings do.
 
 import { render } from 'preact';
 import { useEffect, useState } from 'preact/hooks';
@@ -17,7 +18,8 @@ import type { Rect } from '../../src/backdrop/bubbles/index.ts';
 import { rectsOf, watchClear } from '../../src/backdrop/clear.ts';
 import type { Tier } from '../../src/core/tiers.ts';
 import { applyTier, TIERS } from '../../src/core/tiers.ts';
-import { Backdrop, Composer, Tips } from '../../src/preact/index.ts';
+import { FrameScheduler } from '../../src/core/frames.ts';
+import { Backdrop, Composer, Dialog, Tips } from '../../src/preact/index.ts';
 
 const address = new URLSearchParams(location.search);
 const number = (key: string, fallback: number) => {
@@ -113,8 +115,11 @@ let jittered: HTMLElement | null = null;
 const keepClear = (): Rect[] => rectsOf(content());
 
 let layer: BackdropHandle | null = null;
+/** One frame loop for the page, as an app's (`app.frames`): the layer is taken down and put up again on it. */
+const frames = new FrameScheduler();
+let watching: ReturnType<typeof watchClear> | null = null;
 
-type SceneName = 'bubbles' | 'flowers';
+type SceneName = 'bubbles' | 'flowers' | 'none';
 /** The scene: `?scene=`, or flowers at /flowers/, else bubbles. */
 const firstScene: SceneName = address.get('scene') === 'flowers' || location.pathname.includes('/flowers') ? 'flowers' : 'bubbles';
 type Knob = 'density' | 'speed' | 'hue' | 'wind';
@@ -154,6 +159,7 @@ function Knobs(props: KnobValues & { set: (key: Knob, value: number) => void; pi
       <select id="scene" value={props.scene} onChange={(event) => props.pick((event.target as HTMLSelectElement).value as SceneName, props.palette)}>
         <option value="bubbles">bubbles</option>
         <option value="flowers">flowers</option>
+        <option value="none">none</option>
       </select>
       {props.scene === 'flowers' && (
         <>
@@ -197,18 +203,47 @@ function Page() {
     knobs.scene === 'flowers'
       ? flowers({ palette: knobs.palette, density: knobs.density, speed: knobs.speed, wind: knobs.wind, keepClear, seed })
       : bubbles({ density: knobs.density, speed: knobs.speed, hue: knobs.hue, keepClear, seed, passEvery: number('passevery', 75) });
+  const [settings, setSettings] = useState(false);
+  const [calm, setCalm] = useState(false);
+  useEffect(() => {
+    const keys = (event: KeyboardEvent) => {
+      if (event.key !== ',' || !(event.ctrlKey || event.metaKey)) return;
+      event.preventDefault();
+      setSettings((was) => !was);
+    };
+    window.addEventListener('keydown', keys);
+    return () => window.removeEventListener('keydown', keys);
+  }, []);
+  useEffect(() => {
+    if (calm) document.documentElement.dataset.motion = 'calm';
+    else retier();
+  }, [calm]);
   return (
     <>
-      <Backdrop
+      <Dialog open={settings} onClose={() => setSettings(false)} label="Settings" size="small">
+        <div class="settings-rows">
+          <label for="background">Background</label>
+          <select id="background" data-autofocus value={knobs.scene} onChange={(event) => setKnobs((was) => ({ ...was, scene: (event.target as HTMLSelectElement).value as SceneName }))}>
+            <option value="bubbles">bubbles</option>
+            <option value="flowers">flowers</option>
+            <option value="none">none</option>
+          </select>
+          <label for="calm">Calm motion</label>
+          <input id="calm" type="checkbox" checked={calm} onChange={(event) => setCalm((event.target as HTMLInputElement).checked)} />
+        </div>
+      </Dialog>
+      {knobs.scene !== 'none' && <Backdrop
         scene={scene}
+        frames={frames}
         fps={number('fps', 30)}
         restAfterBlur={number('restafter', 15_000)}
         measure={address.get('measure') === '1'}
         handle={(made) => {
           layer = made;
-          if (made) watchClear(made, content);
+          watching?.stop();
+          watching = made ? watchClear(made, content) : null;
         }}
-      />
+      />}
       <main class="front">
         <h1>What shall we make?</h1>
         <div class="choices" role="group" aria-label="Start from">
