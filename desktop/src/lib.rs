@@ -24,7 +24,7 @@ pub fn help() -> String {
     format!(
         "moonglass-window {version}: a native window for a moon glass app.\n\n\
          usage: moonglass-window (--url ADDRESS | --dist FOLDER) [--id ID] [--title TITLE] [--icon PNG]\n\
-         \x20                       [--frame auto|page|system] [--port PORT] [--devtools] [--probe]\n\n\
+         \x20                       [--frame auto|page|system] [--port PORT] [--reach ORIGIN]... [--devtools] [--probe]\n\n\
          --url ADDRESS   open the app served at ADDRESS (http or https), such as http://127.0.0.1:7794.\n\
          --dist FOLDER   serve a built app's FOLDER on this machine's loopback, and open it. The same app is\n\
          \x20               served on the same port each time, so what it keeps in its storage is kept.\n\
@@ -35,6 +35,8 @@ pub fn help() -> String {
          --frame         who draws the window's top: `auto` (the system's until the page draws its own with\n\
          \x20               desktopChrome(), then the page's, remembered), `page`, or `system`.\n\
          --port PORT     the loopback port a --dist folder is served on.\n\
+         --reach ORIGIN  an origin a --dist folder's pages may load scripts and frames from and send requests to\n\
+         \x20               (an extension's service, such as https://www.googleapis.com); repeat it for more.\n\
          --devtools      the web view's developer tools may be opened.\n\
          --probe         open unseen, load the page, ask it one thing over the window's channel, print what\n\
          \x20               was found as one line of JSON and close: a check that needs no screen.\n\

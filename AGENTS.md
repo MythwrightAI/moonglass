@@ -201,6 +201,10 @@ never a deletion.
   lets it; an image is fetched only through the app's `resolveImage`. Nothing in `src/` makes markup from a string
   (`innerHTML`, `outerHTML`, `insertAdjacentHTML`, `dangerouslySetInnerHTML`): `test/markup.test.ts` fails on one,
   but where it is listed with why only the kit's own text can reach it. The list is empty.
+- **The desktop window holds to its app** (0.47.1): it serves only what is inside its folder once links are followed,
+  with a content policy and `nosniff`; its top goes only to the app's origin or a blank page; it hands out only whole
+  `http`, `https` and `mailto` addresses; each app's web view store and cookies are its own, by its id. Each has a
+  test that tries the way round it.
 - **An embedded part runs in a frame of no origin**: a template exported as one file runs under ArgoFab's prototype
   policy, nothing fetched and storage refused, which `node test/sandboxed.mjs` holds.
 

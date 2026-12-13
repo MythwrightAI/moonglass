@@ -36,6 +36,23 @@ pub fn app_folder(home: &Path, id: &str) -> PathBuf {
     home.join(id)
 }
 
+/// An app's web view storage and cookies: a folder of its own under its id's, never another app's (0.47.1). An id is
+/// never a path (`is_id`), so one app's folder is never inside another's.
+pub fn webview_folder(home: &Path, id: &str) -> PathBuf {
+    app_folder(home, id).join("webview")
+}
+
+/// The name of an app's store where the web view keeps no folder (WKWebView): sixteen bytes made from its id alone
+/// (FNV-1a, 128 bits), the same each opening and another for every other id.
+pub fn store_of(id: &str) -> [u8; 16] {
+    let mut hash: u128 = 0x6c62_272e_07bb_0142_62b8_2175_6295_c58d;
+    for byte in id.bytes() {
+        hash ^= u128::from(byte);
+        hash = hash.wrapping_mul(0x0000_0000_0100_0000_0000_0000_0000_013b);
+    }
+    hash.to_be_bytes()
+}
+
 /// What is remembered of an app's opening.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct Remembered {

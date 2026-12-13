@@ -33,6 +33,12 @@ fn what_it_does_not_take_is_refused_in_a_sentence() {
         (&["--url", "http://a", "--port", "17940"], "give it with `--dist`"),
         (&["--dist", "d", "--id", "../home"], "is not an app id"),
         (&["--dist", "d", "--no-such-thing"], "`--help` says what it does"),
+        (&["--dist", "d", "--reach", "https://example.com/path"], "is not an origin the page may reach"),
+        (
+            &["--dist", "d", "--reach", "https://example.com; script-src *"],
+            "is not an origin the page may reach",
+        ),
+        (&["--url", "http://a", "--reach", "https://example.com"], "says its own policy"),
         (&["--title", "x"], "Say what the window shows"),
     ] {
         let err = read(args).unwrap_err();
@@ -80,4 +86,17 @@ fn an_origin_is_its_scheme_host_and_port_always_said() {
     ] {
         assert_eq!(origin(url).as_deref(), expected, "{url}");
     }
+}
+
+#[test]
+fn a_dist_app_may_name_the_origins_its_page_reaches() {
+    let asked = read(&[
+        "--dist",
+        "d",
+        "--reach",
+        "https://www.googleapis.com",
+        "--reach=https://accounts.google.com",
+    ])
+    .unwrap();
+    assert_eq!(asked.reach, ["https://www.googleapis.com", "https://accounts.google.com"]);
 }

@@ -105,11 +105,53 @@ pub fn find(root: &Path, path: &str) -> Found {
         under.push("index.html");
     }
     if under.is_file() {
-        return Found::File(under);
+        return if inside(root, &under) { Found::File(under) } else { Found::Refused };
     }
     let last = relative.rsplit('/').next().unwrap_or_default();
     let index = root.join("index.html");
-    if !last.contains('.') && index.is_file() { Found::File(index) } else { Found::Missing }
+    if !last.contains('.') && index.is_file() {
+        if inside(root, &index) { Found::File(index) } else { Found::Refused }
+    } else {
+        Found::Missing
+    }
+}
+
+/// Whether a file is inside the folder once every link on the way to either is followed (0.47.1): a name checked one
+/// part at a time says nothing of a link in the folder that leads out of it.
+pub fn inside(root: &Path, file: &Path) -> bool {
+    match (file.canonicalize(), root.canonicalize()) {
+        (Ok(file), Ok(root)) => file.starts_with(&root) && file != root,
+        _ => false,
+    }
+}
+
+/// What a page served from the folder may load and reach (0.47.1): its own origin, pictures, media and fonts made on
+/// the page, workers from its own code, and the origins the app names (`--reach`, an extension's service) for
+/// scripts, frames and requests. Nothing is embedded as an object, the page is in no one's frame, and a form or a
+/// `<base>` goes nowhere else.
+pub fn policy(reach: &[String]) -> String {
+    let more: String = reach.iter().map(|one| format!(" {one}")).collect();
+    format!(
+        "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'{more}; style-src 'self' 'unsafe-inline'; \
+         img-src 'self' data: blob:{more}; media-src 'self' data: blob:; font-src 'self' data:; \
+         worker-src 'self' blob:; connect-src 'self'{more}; frame-src 'self' blob: data:{more}; object-src 'none'; \
+         base-uri 'none'; form-action 'self'; frame-ancestors 'none'"
+    )
+}
+
+/// Whether an address is one origin the app may name for its page to reach: `https`, or `http` on this machine, said
+/// as an origin and nothing more, so it cannot add a word of its own to the policy.
+pub fn may_reach(said: &str) -> bool {
+    let plain = said
+        .chars()
+        .all(|one| one.is_ascii_lowercase() || one.is_ascii_digit() || matches!(one, '.' | ':' | '/' | '-'));
+    let whole =
+        crate::asked::origin(said).is_some_and(|origin| origin == said || origin == format!("{said}:443"));
+    plain
+        && whole
+        && (said.starts_with("https://")
+            || said.starts_with("http://127.0.0.1:")
+            || said.starts_with("http://localhost:"))
 }
 
 /// The content type a file is served with, by its extension.
@@ -175,19 +217,21 @@ pub fn bind(ports: &[u16]) -> io::Result<TcpListener> {
 }
 
 /// Serves `root` on `listener` for as long as the program runs, a thread for each connection.
-pub fn serve(listener: TcpListener, root: PathBuf) {
+pub fn serve(listener: TcpListener, root: PathBuf, reach: Vec<String>) {
     let port = listener.local_addr().map(|at| at.port()).unwrap_or_default();
+    let policy: std::sync::Arc<str> = policy(&reach).into();
     std::thread::spawn(move || {
         for stream in listener.incoming().flatten() {
             let root = root.clone();
+            let policy = policy.clone();
             std::thread::spawn(move || {
-                let _ = connection(stream, &root, port);
+                let _ = connection(stream, &root, port, &policy);
             });
         }
     });
 }
 
-fn connection(stream: TcpStream, root: &Path, port: u16) -> io::Result<()> {
+fn connection(stream: TcpStream, root: &Path, port: u16, policy: &str) -> io::Result<()> {
     stream.set_read_timeout(Some(Duration::from_secs(30)))?;
     let mut reader = BufReader::new(stream.try_clone()?);
     let mut out = stream;
@@ -221,7 +265,7 @@ fn connection(stream: TcpStream, root: &Path, port: u16) -> io::Result<()> {
         } else {
             match find(root, &request.path) {
                 Found::File(path) => {
-                    answer_file(&mut out, &path, request.range.as_deref(), head_only, request.close)?
+                    answer_file(&mut out, &path, request.range.as_deref(), head_only, request.close, policy)?
                 }
                 Found::Missing => answer_plain(&mut out, 404, "Not Found", request.close)?,
                 Found::Refused => answer_plain(&mut out, 403, "Forbidden", request.close)?,
@@ -237,7 +281,8 @@ fn answer_plain(out: &mut TcpStream, status: u16, reason: &str, close: bool) -> 
     let body = format!("{status} {reason}\n");
     write!(
         out,
-        "HTTP/1.1 {status} {reason}\r\ncontent-type: text/plain; charset=utf-8\r\ncontent-length: {}\r\nconnection: {}\r\n\r\n{body}",
+        "HTTP/1.1 {status} {reason}\r\ncontent-type: text/plain; charset=utf-8\r\ncontent-length: {}\r\n\
+         x-content-type-options: nosniff\r\nconnection: {}\r\n\r\n{body}",
         body.len(),
         if close { "close" } else { "keep-alive" }
     )?;
@@ -250,6 +295,7 @@ fn answer_file(
     range: Option<&str>,
     head_only: bool,
     close: bool,
+    policy: &str,
 ) -> io::Result<()> {
     let mut file = File::open(path)?;
     let length = file.metadata()?.len();
@@ -268,7 +314,8 @@ fn answer_file(
     let count = if length == 0 { 0 } else { end - start + 1 };
     let mut head = format!(
         "HTTP/1.1 {status} {}\r\ncontent-type: {}\r\ncontent-length: {count}\r\naccept-ranges: bytes\r\n\
-         cache-control: no-cache\r\nx-content-type-options: nosniff\r\nconnection: {}\r\n",
+         cache-control: no-cache\r\nx-content-type-options: nosniff\r\ncontent-security-policy: {policy}\r\n\
+         connection: {}\r\n",
         if status == 206 { "Partial Content" } else { "OK" },
         content_type(path),
         if close { "close" } else { "keep-alive" }

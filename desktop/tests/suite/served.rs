@@ -4,7 +4,9 @@ use std::io::{Read, Write};
 use std::net::TcpStream;
 use std::path::Path;
 
-use moonglass_window::served::{Found, content_type, decode, find, host_is_ours, range_of, read_head};
+use moonglass_window::served::{
+    Found, content_type, decode, find, host_is_ours, may_reach, policy, range_of, read_head,
+};
 
 fn folder(name: &str) -> std::path::PathBuf {
     let root = crate::scratch(name);
@@ -102,7 +104,7 @@ fn the_folder_is_served_to_this_machine_as_a_browser_asks() {
     let root = folder("serve");
     let listener = moonglass_window::served::bind(&[0]).unwrap();
     let port = listener.local_addr().unwrap().port();
-    moonglass_window::served::serve(listener, root);
+    moonglass_window::served::serve(listener, root, Vec::new());
     let get = |path: &str, host: &str, more: &str| {
         ask(port, &format!("GET {path} HTTP/1.1\r\nHost: {host}\r\n{more}Connection: close\r\n\r\n"))
     };
@@ -133,7 +135,7 @@ fn one_connection_is_kept_for_many_requests() {
     let root = folder("keptalive");
     let listener = moonglass_window::served::bind(&[0]).unwrap();
     let port = listener.local_addr().unwrap().port();
-    moonglass_window::served::serve(listener, root);
+    moonglass_window::served::serve(listener, root, Vec::new());
     let here = format!("127.0.0.1:{port}");
     let said = ask(
         port,
@@ -143,4 +145,76 @@ fn one_connection_is_kept_for_many_requests() {
     );
     assert_eq!(said.matches("HTTP/1.1 200 OK").count(), 2, "{said}");
     assert!(said.contains("connection: keep-alive") && said.ends_with("console.log(1)"));
+}
+
+#[cfg(unix)]
+#[test]
+fn a_link_in_the_folder_that_leads_out_of_it_is_refused() {
+    let root = folder("linked");
+    let outside = crate::scratch("linked-outside");
+    std::fs::write(outside.join("secret.txt"), "not the app's").unwrap();
+    std::os::unix::fs::symlink(outside.join("secret.txt"), root.join("leak.txt")).unwrap();
+    std::os::unix::fs::symlink(&outside, root.join("away")).unwrap();
+    assert_eq!(find(&root, "/leak.txt"), Found::Refused, "a file linked from outside");
+    assert_eq!(find(&root, "/away/secret.txt"), Found::Refused, "a folder linked from outside");
+    // A link that stays inside the folder is the folder's own.
+    std::os::unix::fs::symlink(root.join("chunks/main-1.js"), root.join("main.js")).unwrap();
+    assert_eq!(find(&root, "/main.js"), Found::File(root.join("main.js")));
+    // The app's own route answered by an index.html that leads out is refused too.
+    let other = folder("linked-index");
+    std::fs::remove_file(other.join("index.html")).unwrap();
+    std::os::unix::fs::symlink(outside.join("secret.txt"), other.join("index.html")).unwrap();
+    assert_eq!(find(&other, "/orders/42"), Found::Refused);
+}
+
+#[test]
+fn every_answer_says_its_type_is_not_to_be_guessed_and_a_page_says_what_it_may_load() {
+    let root = folder("policy");
+    let listener = moonglass_window::served::bind(&[0]).unwrap();
+    let port = listener.local_addr().unwrap().port();
+    moonglass_window::served::serve(listener, root, vec!["https://www.googleapis.com".to_string()]);
+    let here = format!("127.0.0.1:{port}");
+    let page = ask(port, &format!("GET / HTTP/1.1\r\nHost: {here}\r\nConnection: close\r\n\r\n"));
+    let said = page
+        .lines()
+        .find_map(|line| line.strip_prefix("content-security-policy: "))
+        .unwrap_or_default()
+        .to_string();
+    assert!(
+        said.contains("default-src 'self'")
+            && said.contains("object-src 'none'")
+            && said.contains("frame-ancestors 'none'"),
+        "{said}"
+    );
+    assert!(
+        said.contains("connect-src 'self' https://www.googleapis.com"),
+        "the origin the app names: {said}"
+    );
+    assert!(page.contains("x-content-type-options: nosniff\r\n"));
+    let missing = ask(port, &format!("GET /gone.js HTTP/1.1\r\nHost: {here}\r\nConnection: close\r\n\r\n"));
+    assert!(
+        missing.starts_with("HTTP/1.1 404 ") && missing.contains("x-content-type-options: nosniff\r\n"),
+        "{missing}"
+    );
+}
+
+#[test]
+fn only_an_origin_is_added_to_the_policy_never_a_word_of_its_own() {
+    assert!(may_reach("https://www.googleapis.com"));
+    assert!(may_reach("https://accounts.google.com"));
+    assert!(may_reach("http://127.0.0.1:7800"));
+    for bad in [
+        "https://example.com/path",
+        "https://example.com; script-src *",
+        "https://example.com 'unsafe-eval'",
+        "http://example.com",
+        "*",
+        "'unsafe-inline'",
+        "javascript:alert(1)",
+        "data:",
+        "",
+    ] {
+        assert!(!may_reach(bad), "{bad}");
+    }
+    assert!(!policy(&[]).contains("https:"), "no origin of the web unless named");
 }

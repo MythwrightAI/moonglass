@@ -4,6 +4,25 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.47.1 (2026-12-13)
+
+Security faults in the desktop window (`moonglass-window`), found by the analyst.
+
+- Fixed: a link inside a `--dist` folder led out of it, since a path was checked a part at a time; a file is served
+  now only where it is inside the folder with every link followed (`inside`).
+- Every answer says `x-content-type-options: nosniff`, and a file says `content-security-policy` (`policy`): its own
+  origin, pictures, media and fonts made on the page, workers from its own code, no object, in no one's frame.
+  `--reach ORIGIN` (repeated) names an origin of an extension's service its pages may load from and send to; only an
+  origin is taken (`may_reach`), never a word of the policy's own.
+- Fixed: the window's top went to any `data:` or `about:` page; only `about:blank` now.
+- Fixed: an address handed to the system's browser is `http`, `https` or `mailto` only, with no white space, control
+  character or quote (`may_go_outside`), and on Windows goes to the shell's explorer, not `rundll32`'s
+  `FileProtocolHandler`.
+- Each app's web view store and cookies are its own (`webview_folder`); on macOS, where the web view keeps no folder,
+  a store is named from the app's id (`store_of`, built only there).
+- Each with a test that tries the way round it: a linked file and folder, the policy and `nosniff` on every answer,
+  words in `--reach`, `data:` and `about:srcdoc`, addresses with spaces, quotes or another scheme, and two ids' stores.
+
 ## 0.47.0 (2026-12-13)
 
 The look's text, its buttons and a page's type, as tokens (decision 0072; gaps 30, 31, 33 and 40).

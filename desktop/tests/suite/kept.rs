@@ -2,7 +2,7 @@
 
 use std::path::PathBuf;
 
-use moonglass_window::kept::{self, Remembered, hashed, named_port, ports};
+use moonglass_window::kept::{self, Remembered, hashed, named_port, ports, store_of, webview_folder};
 
 #[test]
 fn every_apps_folder_is_kept_where_the_system_keeps_a_users_data() {
@@ -59,4 +59,27 @@ fn an_app_is_served_on_the_same_port_each_time() {
     let fresh = ports(None, None, "argofab");
     assert_eq!(fresh, (0..10).map(|step| named + step).collect::<Vec<_>>());
     assert_eq!(ports(None, Some(named), "argofab"), fresh, "the port it had is not tried twice");
+}
+
+#[test]
+fn each_app_has_a_web_view_store_of_its_own_never_another_apps() {
+    let home = PathBuf::from("/home/someone/.local/share/moonglass-window");
+    let ids = ["argofab", "argofab.dev", "argofab-dev", "argofab_dev", "mythwright", "a", "a1"];
+    for (at, one) in ids.iter().enumerate() {
+        let folder = webview_folder(&home, one);
+        assert!(folder.starts_with(home.join(one)), "{one} keeps its store under its own folder");
+        for other in &ids[at + 1..] {
+            let theirs = webview_folder(&home, other);
+            assert!(!folder.starts_with(&theirs) && !theirs.starts_with(&folder), "{one} and {other}");
+            assert_ne!(store_of(one), store_of(other), "{one} and {other} name one store");
+        }
+    }
+    assert_eq!(store_of("argofab"), store_of("argofab"), "the same store each opening");
+    for not_an_id in ["", "../argofab", "argofab/../mythwright", "/abs", "a\\b", ".hidden", "Argofab", "a b"]
+    {
+        assert!(
+            !moonglass_window::asked::is_id(not_an_id),
+            "{not_an_id:?} would be a path, not an app's store"
+        );
+    }
 }

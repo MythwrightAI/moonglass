@@ -13,14 +13,19 @@ moonglass-window --dist dist --title "My editor" --icon icon.png            # a 
 
 - **Opens an address, or serves a folder.** `--url` opens a page that something else serves. `--dist` serves a built
   app's folder on this machine's loopback, on the same port each time, so the app's storage is kept. Only
-  `127.0.0.1` and `localhost` are answered, so a web name pointed at this machine gets nothing.
+  `127.0.0.1` and `localhost` are answered, so a web name pointed at this machine gets nothing. Only a file inside the
+  folder is served once every link on the way is followed, and every answer says `nosniff`. A page says what it may
+  load (`content-security-policy`): its own origin, and the origins `--reach` names for an extension's service.
 - **Takes its title and icon from the app.** `--title` sets the title, or the window follows the page's own `<title>`.
   `--icon` takes a PNG; without one, the window shows moon glass's mark.
 - **Opens where it was left.** Size, position, the screen it was on and whether it was maximised are kept per app id.
   The window is made to fit if that screen is gone or smaller.
 - **One window per app.** A second opening of the same app brings the open window forward and exits.
 - **Keeps the page on its own origin.** A link to the web opens in the system's browser and the window stays on the
-  app. A page asking for a new window gets the same. File addresses, script addresses and other schemes go nowhere.
+  app. A page asking for a new window gets the same. A blank page is the only other page the window stands on; a
+  `data:` page, file addresses, script addresses and other schemes go nowhere. Only `http`, `https` and `mailto`
+  addresses with no white space, control character or quote are handed out, to the system's opener (on Windows the
+  shell's explorer, never `rundll32`).
 - **Has no network of its own.** The program asks nothing of anywhere. Only the page makes requests, as it would in
   a browser.
 - **Lets the page draw the window's top.** moon glass's `desktopChrome()` (the kit's `TopBar` draws it) claims the
@@ -30,7 +35,7 @@ moonglass-window --dist dist --title "My editor" --icon icon.png            # a 
 Each app has a folder under `%LOCALAPPDATA%\moonglass-window` on Windows, `~/.local/share/moonglass-window` on Linux
 and `~/Library/Application Support/moonglass-window` on macOS. `MOONGLASS_WINDOW_HOME` names a different one. The
 folder holds `window.json` (the window's place), `app.json` (the port and whether the page draws the top) and
-`webview/` (the page's storage).
+`webview/` (the page's storage and cookies, never another app's; on macOS a store named from the app's id).
 
 ## What it says to the page
 

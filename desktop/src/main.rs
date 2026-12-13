@@ -85,7 +85,9 @@ fn run(asked: Asked) -> Result<ExitCode, String> {
 
     let url = match asked.source.clone() {
         Some(Source::Url(url)) => url,
-        Some(Source::Dist(dir)) => serve_folder(&dir, asked.port, &id, &folder, &mut remembered)?,
+        Some(Source::Dist(dir)) => {
+            serve_folder(&dir, asked.port, &asked.reach, &id, &folder, &mut remembered)?
+        }
         None => return Err("Say what the window shows: `--url` or `--dist`.".to_string()),
     };
     let app = origin(&url).ok_or_else(|| format!("`{url}` is not an address the window can open."))?;
@@ -146,7 +148,7 @@ fn run(asked: Asked) -> Result<ExitCode, String> {
     let window = builder.build(&event_loop).map_err(|err| format!("could not open a window: {err}"))?;
 
     // The web view's storage is the app's own, beside its window's place.
-    let mut context = WebContext::new(Some(folder.join("webview")));
+    let mut context = WebContext::new(Some(kept::webview_folder(&home, &id)));
     let to_loop = event_loop.create_proxy();
     let titled = event_loop.create_proxy();
     let loaded = event_loop.create_proxy();
@@ -191,6 +193,12 @@ fn run(asked: Asked) -> Result<ExitCode, String> {
         })
     } else {
         builder
+    };
+    // WKWebView keeps no folder of its own: the app's store is named by its id instead, never shared (0.47.1).
+    #[cfg(target_os = "macos")]
+    let builder = {
+        use wry::WebViewBuilderExtDarwin;
+        builder.with_data_store_identifier(kept::store_of(&id))
     };
     #[cfg(not(target_os = "linux"))]
     let webview = builder.build(&window);
@@ -353,6 +361,7 @@ fn run(asked: Asked) -> Result<ExitCode, String> {
 fn serve_folder(
     dir: &Path,
     asked_port: Option<u16>,
+    reach: &[String],
     id: &str,
     folder: &Path,
     remembered: &mut kept::Remembered,
@@ -377,7 +386,7 @@ fn serve_folder(
         )
     })?;
     let port = listener.local_addr().map_err(|err| err.to_string())?.port();
-    served::serve(listener, root);
+    served::serve(listener, root, reach.to_vec());
     if remembered.port != Some(port) {
         remembered.port = Some(port);
         // Not kept is not an error: the app is served on another port next time, and its storage starts again.

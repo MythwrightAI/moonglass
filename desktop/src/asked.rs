@@ -39,6 +39,8 @@ pub struct Asked {
     pub frame: FrameAsked,
     /// The loopback port a `--dist` folder is served on (`--port`); else one kept for the app.
     pub port: Option<u16>,
+    /// Origins beyond its own a `--dist` app's page may reach (`--reach`, repeated): an extension's service.
+    pub reach: Vec<String>,
     /// The web view's developer tools may be opened (`--devtools`).
     pub devtools: bool,
     /// Opened unseen, the page loaded and asked one thing over the window's channel, then closed with what was found
@@ -90,6 +92,16 @@ impl Asked {
                     }
                     asked.id = Some(id);
                 }
+                "--reach" => {
+                    let said =
+                        value("an origin the page may reach, such as `--reach https://www.googleapis.com`")?;
+                    if !crate::served::may_reach(&said) {
+                        return Err(format!(
+                            "`--reach {said}` is not an origin the page may reach: give one origin of https (or http on this machine), such as https://www.googleapis.com, with no path."
+                        ));
+                    }
+                    asked.reach.push(said);
+                }
                 "--title" => asked.title = Some(value("the window's title")?),
                 "--icon" => asked.icon = Some(PathBuf::from(value("a PNG file")?)),
                 "--frame" => {
@@ -121,6 +133,11 @@ impl Asked {
                     ));
                 }
             }
+        }
+        if !asked.reach.is_empty() && !matches!(asked.source, Some(Source::Dist(_))) {
+            return Err(
+                "`--reach` widens what a `--dist` folder's pages may reach: an app at a `--url` says its own policy.".to_string()
+            );
         }
         if asked.port.is_some() && !matches!(asked.source, Some(Source::Dist(_))) {
             return Err(
