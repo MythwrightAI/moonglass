@@ -4,7 +4,7 @@
 
 import { useState } from 'preact/hooks';
 import type { MoonGlass } from '../src/core/app.ts';
-import { HotkeysPage, Segmented, SlideStage, tooltip, useHeard, VIM_SETTING } from '../src/preact/index.ts';
+import { addSettingsPage, HotkeysPage, Segmented, SlideStage, tooltip, useHeard, VIM_SETTING } from '../src/preact/index.ts';
 
 const TOUR = [
   { id: 'dock', title: 'The dock', text: 'Every panel is a tab in a group: drag a tab to move it, drag an edge to resize, Alt and a number to open a view.' },
@@ -103,4 +103,6 @@ export function addHelp(app: MoonGlass, look: Look): void {
       </>
     ),
   });
+  // The same sections as a whole page (decision 0059), opened by Alt+Shift+S, each section at /settings/<id>.
+  addSettingsPage(app, { dialog: 'help', path: '/settings', glyph: 'help' });
 }

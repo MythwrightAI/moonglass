@@ -489,6 +489,7 @@ app.keymaps.add({
       'alt+m': 'view.open.motion',
       'alt+e': 'view.open.effects',
       'alt+shift+e': 'view.open.effect-chain',
+      'alt+shift+s': 'view.open.settings',
       'mod+s': 'file.save',
       'mod+o': 'file.pick',
       p: 'transport.play',

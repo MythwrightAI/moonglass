@@ -86,14 +86,16 @@ tools or sections, each line's mark, count and state, a dot on a folded group ho
 `node test/framed.mjs` (the framed stage's room: the first line under an element above or at a share of the window,
 the foot held, ‹ and › between the first line and the foot, a page-wide foot and the page's margin, a fitted question
 drawn anew, a grid's arrows kept from the stage, the display type's tokens; the shot `framed-stage`),
-`node test/peek.mjs` (a tab's side peek: a dealer beside the list, an order a step of the peek's own trail, Alt and
+`node test/settings.mjs` (Help and settings as a page: the dialog's sections in its order, ↑ ↓ Home End along them,
+each at its own address with Back and Forward, an address opened by itself, a section added later; the shot
+`settings-page`), `node test/peek.mjs` (a tab's side peek: a dealer beside the list, an order a step of the peek's own trail, Alt and
 the arrows along it, each tab its own, Esc giving the keyboard back, Ctrl+Enter as a tab; the shot `peek-open`),
 `node test/inbox.mjs` (inbox lines: read on sight, the keys along and on a line, Save, Put away and Done with Undo, a
 refusal, the list holding still while pointed at with what came counted; the shot `inbox-lines`),
 `node test/desktop.mjs` (the frame's desktop chrome as the desktop window frames the demo: nothing in a browser, the
 top claimed, the three buttons flush with the corner, drag regions, edges, maximised, macOS's room kept) and
 `node test/shots.mjs` (the tabs in every look and the starter, into `docs/shots/`; look at them, and commit them).
-All forty-three use `src/check/browser.mjs`.
+All forty-four use `src/check/browser.mjs`.
 
 **Shots are held to baselines** (0026): every shot a check takes is compared with its baseline in
 `docs/shots/baseline/` as a person sees it (anti-aliasing forgiven, canvases and running figures hidden), and the
@@ -117,7 +119,7 @@ never a deletion.
 - **Tiers on everything** (0008, 0004): a component's costly look is a token `src/styles/tiered.css` draws at `full` only, set by a look;
   calm motion (`data-motion="calm"`) makes every change instant on any tier.
 - **A dialog is registered** (0023): `app.dialogs` with its sections, drawn by `Workbench`, or `Dialog` for state the
-  app keeps. **A thing is named by `tooltip()`** (a native `title` is drawn by the kit too); a row of choices glides
+  app keeps; its sections as a whole page are `addSettingsPage` (0060). **A thing is named by `tooltip()`** (a native `title` is drawn by the kit too); a row of choices glides
   with `Glide` (every tab and section list has one mark that glides, 0047; `useGlide` for a row of a part's own). **A menu is registered** in `app.menus` and opened by `data-menu`; **a toast** is `app.toasts.add` (0027).
   **A form is made of `Field`s** with the kit's pickers, a refusal given to its field as a sentence (0028). **A board
   is fed through a `BoardSource`**, and anything dragged uses `src/core/drag.ts` (0030). **A table's views are data**,

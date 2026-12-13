@@ -43,6 +43,19 @@ export function sectionStep(count: number, at: number, key: string): number | nu
   return null;
 }
 
+/** The section shown of `sections`: the one asked for where it is one of them, else the first; null where there are none. */
+export function sectionChosen<T extends { id: string }>(sections: readonly T[], asked: string | null | undefined): T | null {
+  return sections.find((one) => one.id === asked) ?? sections[0] ?? null;
+}
+
+/**
+ * A settings page's address for a section (decision 0060): the page's own for its first section, else the section's
+ * under it (`/settings/keys`), so each section can be linked to and Back goes along them.
+ */
+export function sectionAddress(base: string, sections: readonly { id: string }[], id: string): string {
+  return sections[0]?.id === id || !sections.some((one) => one.id === id) ? base : `${base.replace(/\/$/, '')}/${encodeURIComponent(id)}`;
+}
+
 /** What may close a dialog: Esc, a click on its scrim, its key or its close button, or the app. */
 export type DialogDismissal = 'escape' | 'scrim' | 'toggle' | 'app';
 

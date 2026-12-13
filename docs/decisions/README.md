@@ -105,3 +105,4 @@ that exists, and this index to every entry with its status and date.
 | [0057](0057-tokens-of-words.md) | Tokens of words: a line, a list of lines and a choice, through the same apply, refusal and last good value as the numbers | accepted | 2026-12-13 |
 | [0058](0058-a-side-peek-for-each-tab.md) | A side peek for each tab: one thing more at its right, with a trail of its own | accepted | 2026-12-13 |
 | [0059](0059-a-framed-stage-measured-from-the-page.md) | A framed stage measured from the page: the first line from above it, the foot held, the nav between, a page-wide foot and margin | accepted | 2026-12-13 |
+| [0060](0060-a-settings-page-beside-the-dialog.md) | A settings page beside the dialog: the same sections as a whole page, each at its own address | accepted | 2026-12-13 |

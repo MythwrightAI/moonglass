@@ -126,6 +126,8 @@ export { AppDrawer, Drawer, drawerElementId, drawerToggle, focusablesIn } from '
 export type { AppDrawerProps, DrawerProps } from './drawer.tsx';
 export { addressInBar, AppLeaving, Breadcrumb, hearAddress, hrefOf, InPlace, peekLink, placeLink, useKept, usePlace, useUnsaved, ViewFrame } from './places.tsx';
 export { TabPeek } from './peek.tsx';
+export { addSettingsPage, SettingsPage } from './settings.tsx';
+export type { SettingsPageOptions } from './settings.tsx';
 export { ViewBody } from './viewbody.tsx';
 export { canPeekStep, PEEK_MOST, peekOpen, Peeks, peekShown, peekStep, peekWithout } from '../core/peek.ts';
 export type { Peek } from '../core/peek.ts';

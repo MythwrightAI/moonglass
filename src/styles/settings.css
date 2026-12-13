@@ -1,0 +1,51 @@
+/* A settings page (decision 0060): a dialog's sections as a whole page, the list at the left as the dialog has it. */
+.mg-settings-page {
+  display: flex;
+  height: 100%;
+  min-height: 0;
+}
+
+.mg-settings-list {
+  flex: 0 0 220px;
+  padding: 16px 0;
+}
+
+.mg-settings-list .mg-dialog-section {
+  display: block;
+  text-decoration: none;
+}
+
+.mg-settings-body {
+  flex: 1 1 auto;
+  min-width: 0;
+  max-width: 820px;
+  padding: 18px 28px 28px;
+  overflow-y: auto;
+}
+
+.mg-settings-title {
+  margin: 0 0 16px;
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--mg-text);
+}
+
+.mg-settings-none {
+  margin: 24px;
+  color: var(--mg-dim);
+}
+
+@media (max-width: 600px) {
+  .mg-settings-page {
+    flex-direction: column;
+  }
+
+  .mg-settings-list {
+    flex: 0 0 auto;
+    flex-direction: row;
+    padding: 0 8px;
+    border-right: 0;
+    border-bottom: 1px solid var(--mg-line);
+    overflow-x: auto;
+  }
+}

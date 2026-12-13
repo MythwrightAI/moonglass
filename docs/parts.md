@@ -86,7 +86,13 @@ app.dialogs.show('help', 'about');   app.dialogs.hide();   app.dialogs.toggle('h
 - `Dialog` alone draws one for state the app keeps. Sizes `small`, `medium`, `large`.
 - The pure parts: `Dialogs`, `sectionsInOrder`, `sectionStep`, and the drawer's `focusAfter` and `trapStep`.
 
-`test/dialog.test.ts`; `test/kit.mjs`. The demo's Help and settings (F1, or the rail's ?).
+- A settings page (decision 0060): `addSettingsPage(app, { dialog: 'help', path: '/settings' })` registers a view and
+  its routes that show a dialog's sections as a whole page, the list at the left as the dialog has it (the mark
+  gliding, ↑ ↓ Home End), the chosen one beside it under its heading. Each section has an address under the page's
+  (`/settings/keys`; the first is the page's own), a step of the tab's walk. Pure: `sectionChosen`, `sectionAddress`.
+
+`test/dialog.test.ts`; `test/kit.mjs`; `test/settings.mjs`, with the shot `settings-page`. The demo's Help and settings
+(F1, or the rail's ?), and as a page (Alt+Shift+S).
 
 ## The slide stage and the slow motion
 

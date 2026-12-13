@@ -72,7 +72,10 @@ try {
       const at = () => page.evaluate(() => Object.fromEntries((window.moonglassBubbles.probe()?.bubbles ?? []).map((one) => [one.id, [one.x, one.y]])));
       const before = await at();
       const drawn = (await page.evaluate(() => window.moonglassBubbles.stats()))?.drawn ?? 0;
-      await page.waitForTimeout(250);
+      // Moving, seen over frames it drew (decision 0050): at least a quarter of a second and three frames of its own on,
+      // however far apart a loaded machine puts them; a fixed 250 ms could hold no frame of it at all.
+      const since = await page.evaluate(() => performance.now());
+      await page.waitForFunction(([drawn, since]) => (window.moonglassBubbles.stats()?.drawn ?? 0) >= drawn + 3 && performance.now() - since >= 250, [drawn, since], { timeout: 5000, polling: 16 }).catch(() => {});
       const after = await at();
       const moved = Object.keys(before).some((id) => after[id] && Math.hypot(after[id][0] - before[id][0], after[id][1] - before[id][1]) > 0.05);
       const now = await page.evaluate(() => window.moonglassBubbles.stats());

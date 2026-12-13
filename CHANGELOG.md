@@ -4,6 +4,24 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.36.0 (2026-12-13)
+
+The inventory's ninth step, fifth part (decision 0060): a settings page.
+
+- `addSettingsPage(app, { dialog, path })` shows a registered dialog's sections as a whole page, beside the dialog
+  that shows them over the page. It registers a view and its routes, and the sections are the dialog's own
+  (`app.dialogs.addSection`).
+- The sections are listed down its left, as the dialog lists them, with the chosen one's mark gliding. ↑ ↓, Home and
+  End go along them, and the chosen one is drawn beside them under its own heading.
+- Each section has an address under the page's (`/settings/keys`, the first section the page's own). Choosing one is
+  a step of the tab's walk, so Back and Forward go along the sections, and an address opened by itself shows its
+  section.
+- Pure, with tests: `sectionChosen`, `sectionAddress`.
+- The demo's Help and settings as a page (Alt+Shift+S). `test/settings.mjs` in the browser, with the shot
+  `settings-page`.
+- `test/remount.mjs` sees the bubbles moving over three frames the layer drew, not over a fixed 250 ms that a loaded
+  machine could fill with no frame of it. It had failed one copy in three.
+
 ## 0.35.1 (2026-12-13)
 
 The framed slide stage gets what ArgoFab's carousel still drew with its own CSS (decision 0059).

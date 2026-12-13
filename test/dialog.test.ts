@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { MoonGlass } from '../src/core/app.ts';
 import { dock, group } from '../src/core/dock.ts';
-import { Dialogs, sectionStep, sectionsInOrder } from '../src/core/dialog.ts';
+import { Dialogs, sectionAddress, sectionChosen, sectionStep, sectionsInOrder } from '../src/core/dialog.ts';
 
 const body = () => null;
 
@@ -57,4 +57,17 @@ test('a registered dialog is given a command and its key, taken away with it', (
   remove();
   assert.equal(app.commands.has('dialog.help'), false);
   assert.equal(app.dialogs.open, null);
+});
+
+test('a settings page shows the section asked for, else its first, and each section has an address under the page', () => {
+  const sections = [{ id: 'settings' }, { id: 'keys' }, { id: 'about' }];
+  assert.equal(sectionChosen(sections, 'keys')?.id, 'keys');
+  assert.equal(sectionChosen(sections, 'gone')?.id, 'settings');
+  assert.equal(sectionChosen(sections, null)?.id, 'settings');
+  assert.equal(sectionChosen([], 'keys'), null);
+  assert.equal(sectionAddress('/settings', sections, 'settings'), '/settings', 'the first is the page itself');
+  assert.equal(sectionAddress('/settings', sections, 'keys'), '/settings/keys');
+  assert.equal(sectionAddress('/settings/', sections, 'about'), '/settings/about');
+  assert.equal(sectionAddress('/settings', sections, 'gone'), '/settings');
+  assert.equal(sectionAddress('/settings', [{ id: 'a b' }, { id: 'c/d' }], 'c/d'), '/settings/c%2Fd');
 });
