@@ -4,7 +4,8 @@
 import type { MoonGlass } from '../src/core/app.ts';
 import type { TransportModel } from '../src/core/transport.ts';
 import type { RailItem } from '../src/preact/index.ts';
-import { Pill, Rail, SearchButton, Sparkline, ToolStrip, TopBar, TransportBar } from '../src/preact/index.ts';
+import { Pill, Rail, SearchButton, Sparkline, ToolStrip, TopBar, TransportBar, useHeard } from '../src/preact/index.ts';
+import { inboxBox } from './inbox.tsx';
 
 const ICONS: Record<string, string> = {
   tree: 'M4 5h6M4 12h6M4 19h6M14 5h6M14 12h6M14 19h6',
@@ -22,6 +23,7 @@ const ICONS: Record<string, string> = {
   chart: 'M4 20V10M10 20V4M16 20v-7M22 20H2',
   floor: 'M3 3h7v7H3zM14 3h7v5h-7zM14 12h7v9h-7zM3 14h7v7H3z',
   note: 'M5 4h14v12l-4 4H5zM15 20v-4h4M8 9h8M8 13h5',
+  search: 'M10.5 4a6.5 6.5 0 1 0 0 13a6.5 6.5 0 1 0 0-13zM15.5 15.5L20 20',
   folder: 'M3 6h6l2 2h10v11H3zM3 10h18',
   plug: 'M9 3v5M15 3v5M6 8h12v4a6 6 0 0 1-12 0zM12 18v3',
   motion: 'M4 12h4M3 7h6M5 17h5M14 5h6v14h-6z',
@@ -51,11 +53,18 @@ const RAIL: RailItem[] = [
   { view: 'extensions', icon: 'plug', name: 'Extensions' },
 ];
 
+// Asked by the address (`?rail=more`): Search among the places as a command, and the Inbox with its count of unread
+// lines (decision 0070). Not by default, so the demo's pictures stay as they are.
+const MORE = typeof location !== 'undefined' && new URLSearchParams(location.search).get('rail') === 'more';
+
 export function DemoRail({ app }: { app: MoonGlass }) {
+  useHeard((heard) => inboxBox.listen(heard));
+  const unread = inboxBox.lines().filter((one) => !one.read).length;
+  const items: RailItem[] = MORE ? [...RAIL.slice(0, 1), { command: 'search.everything', icon: 'search', name: 'Search' }, { view: 'inbox', icon: 'note', name: 'Inbox', badge: unread }, ...RAIL.slice(1)] : RAIL;
   return (
     <Rail
       app={app}
-      items={RAIL}
+      items={items}
       icon={(name) => <Icon name={name} />}
       end={[
         { command: 'drawer.menu', icon: 'menu', name: 'Menu' },

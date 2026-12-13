@@ -7,7 +7,7 @@ import { Menus } from './menu.ts';
 import { Toasts } from './toast.ts';
 import { Drawers } from './drawer.ts';
 import type { Dock, Group } from './dock.ts';
-import { activate, close, fold, groupOf, groups, known, move, open } from './dock.ts';
+import { activate, close, fold, groupOf, groups, known, move, open, withStrip } from './dock.ts';
 import { NAV_COMMANDS, Navigation } from './navigate.ts';
 import { FrameScheduler } from './frames.ts';
 import type { ImmediatePanel } from './immediate.ts';
@@ -308,6 +308,11 @@ export class MoonGlass {
   }
 
   private folding: ReturnType<typeof setTimeout> | undefined;
+
+  /** Draws a group's tab strip, or not (decision 0070): a group with none shows one view at a time in place. */
+  stripGroup(id: string, on: boolean): void {
+    this.setDock((was) => withStrip(was, id, on));
+  }
 
   /** Where the keyboard last was in each pane, so F6 goes back to it. */
   private remembered = new WeakMap<Element, HTMLElement>();

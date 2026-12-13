@@ -1,0 +1,59 @@
+// A frame as a browser in place draws it (decision 0070), on the demo asked `?rail=more&strip=none`: the main group with
+// no tab strip, one view at a time, gone to by the rail and the keys; Search among the rail's places running its command;
+// the Inbox's count on its rail item, said, and gone once its lines are read. Its shot `frame-bare` is held to a baseline.
+//
+//   node test/frame.mjs [address] [--accept]   the address defaults to http://127.0.0.1:7791 (./serve first)
+
+import { baselines } from '../src/check/baseline.mjs';
+import { launch, reporter, unreachable, waitForBadge } from '../src/check/browser.mjs';
+
+const address = process.argv.slice(2).find((one) => !one.startsWith('--')) ?? 'http://127.0.0.1:7791';
+const { said, end } = reporter();
+const pictures = baselines('frame', said);
+const browser = await launch();
+
+try {
+  const page = await browser.newPage({ viewport: { width: 1440, height: 860 } });
+  const errors = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  await page.goto(`${address}/?still&tier=full&rail=more&strip=none`);
+  await page.evaluate(() => localStorage.clear());
+  await page.reload();
+  await waitForBadge(page, '.line-badge');
+  await page.evaluate(() => document.activeElement?.blur());
+  const main = '[data-group="main"]';
+
+  // The main group: no strip, the view showing in place; the others keep theirs.
+  const bare = await page.evaluate((main) => ({ strip: document.querySelector(main)?.dataset.strip, tabs: document.querySelectorAll(`${main} .mg-tab`).length, others: document.querySelectorAll('[data-group="bottom"] .mg-tab').length }), main);
+  await page.keyboard.press('Alt+8');
+  await page.waitForFunction((main) => document.querySelector(`${main} .mg-view:not([hidden]) .mg-views-tab`), main, { timeout: 5000 }).catch(() => {});
+  const orders = await page.evaluate((main) => Boolean(document.querySelector(`${main} .mg-view:not([hidden]) .mg-views-tab`)), main);
+  said(bare.strip === 'none' && bare.tabs === 0 && bare.others > 0 && orders, `the main group has no tab strip (${bare.tabs} tabs; the bottom keeps ${bare.others}), and Alt+8 shows the Orders in place`);
+
+  // The rail: Search among the places, running its command.
+  const rail = await page.evaluate(() => [...document.querySelectorAll('.mg-rail > .mg-rail-button')].slice(0, 3).map((one) => one.getAttribute('aria-label')));
+  await page.click('.mg-rail-button[aria-label="Search"]');
+  await page.waitForSelector('.mg-search, [role="dialog"] input', { timeout: 3000 }).catch(() => {});
+  const searching = await page.evaluate(() => Boolean(document.querySelector('.mg-search')));
+  await page.keyboard.press('Escape');
+  said(rail[1] === 'Search' && searching, `Search stands among the rail's places (${rail.join(', ')}) and runs its command`);
+
+  // The Inbox's count: said, drawn, and gone once its lines are read on sight.
+  const inbox = '.mg-rail-button[aria-label^="Inbox"]';
+  const before = await page.evaluate((inbox) => ({ said: document.querySelector(inbox)?.getAttribute('aria-label'), count: document.querySelector(`${inbox} .mg-rail-badge-count`)?.textContent }), inbox);
+  await page.mouse.move(700, 845);
+  await pictures.look(page, 'frame-bare', { mask: ['.mg-topbar .mg-spark', '.mg-toasts'] });
+  await page.click(inbox);
+  await page.waitForFunction((inbox) => !document.querySelector(`${inbox} .mg-rail-badge`), inbox, { timeout: 8000 }).catch(() => {});
+  const after = await page.evaluate((inbox) => ({ said: document.querySelector(inbox)?.getAttribute('aria-label'), badge: Boolean(document.querySelector(`${inbox} .mg-rail-badge`)) }), inbox);
+  said(before.said === 'Inbox, 3 new' && before.count === '3' && after.said === 'Inbox' && !after.badge, `the Inbox's count on the rail (${before.said}), gone once its lines are read (${after.said})`);
+
+  const left = await unreachable(page);
+  said(left.length === 0, `every command has keys (${left.join(', ') || 'none left'})`);
+  said(errors.length === 0, `no page errors (${errors.join('; ') || 'none'})`);
+} catch (error) {
+  said(false, error.message.split('\n')[0]);
+} finally {
+  await browser.close();
+}
+process.exit(end('frame'));

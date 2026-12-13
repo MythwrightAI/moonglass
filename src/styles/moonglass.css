@@ -40,6 +40,7 @@
 @import './prose.css';
 @import './calendar.css';
 @import './avatar.css';
+@import './rail.css';
 
 :root {
   --mg-bg: #05070e;

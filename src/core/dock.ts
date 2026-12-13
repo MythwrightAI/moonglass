@@ -20,6 +20,11 @@ export interface Group {
   shown?: string[];
   /** Folded to a strip of its tabs' marks at the edge (decision 0044); unfolded, its size is as it was. */
   folded?: boolean;
+  /**
+   * Whether its tab strip is drawn (decision 0070): `false` for a group that shows one view at a time in place, as a
+   * browser does, its views gone to by places, commands and keys.
+   */
+  strip?: boolean;
 }
 
 export interface Split {
@@ -244,6 +249,20 @@ export function fold(state: Dock, groupId: string, to?: boolean): Dock {
   const turn = (node: DockNode): DockNode => (node.kind === 'group' ? (node.id === groupId ? { ...node, folded: to ?? !node.folded } : node) : { ...node, first: turn(node.first), second: turn(node.second) });
   return { ...state, root: turn(state.root) };
 }
+
+/** A group with its tab strip drawn or not (decision 0070); the strip is drawn where nothing says otherwise. */
+export function withStrip(state: Dock, groupId: string, on: boolean): Dock {
+  const turn = (node: DockNode): DockNode => {
+    if (node.kind !== 'group') return { ...node, first: turn(node.first), second: turn(node.second) };
+    if (node.id !== groupId) return node;
+    const { strip: _drop, ...rest } = node;
+    return on ? rest : { ...rest, strip: false };
+  };
+  return { ...state, root: turn(state.root) };
+}
+
+/** Whether a group's tab strip is drawn. */
+export const stripShown = (group: Group): boolean => group.strip !== false;
 
 /**
  * Puts `next` in the place of `view`, at its index in its group, showing where `view` showed (decision 0046: a place

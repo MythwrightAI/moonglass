@@ -6,6 +6,7 @@ import type { ComponentChildren } from 'preact';
 import { useLayoutEffect, useReducer } from 'preact/hooks';
 import type { MoonGlass } from '../core/app.ts';
 import type { DockNode, Group } from '../core/dock.ts';
+import { stripShown } from '../core/dock.ts';
 import { Edge, flexOf } from './edge.tsx';
 import { TabStrip } from './tabstrip.tsx';
 import { Tips } from './tooltip.tsx';
@@ -98,8 +99,8 @@ function GroupView({ app, group, icon }: { app: MoonGlass; group: Group; icon?: 
     );
   }
   return (
-    <section class="mg-group" data-group={group.id}>
-      <TabStrip app={app} group={group} icon={icon} />
+    <section class="mg-group" data-group={group.id} data-strip={stripShown(group) ? undefined : 'none'}>
+      {stripShown(group) && <TabStrip app={app} group={group} icon={icon} />}
       <div class="mg-body">
         {group.tabs.map((id) => {
           const view = app.views.get(id);

@@ -6,7 +6,7 @@ import { render } from 'preact';
 import { useLayoutEffect, useState } from 'preact/hooks';
 import { MoonGlass } from '../src/core/app.ts';
 import type { Binding } from '../src/core/commands.ts';
-import type { Dock } from '../src/core/dock.ts';
+import type { Dock, Group } from '../src/core/dock.ts';
 import { dock, group, groups, openBeside, reopen, split } from '../src/core/dock.ts';
 import { panel } from '../src/core/immediate.ts';
 import { idOf, kindOf } from '../src/core/selection.ts';
@@ -65,7 +65,7 @@ const startLayout = (): Dock =>
         's-drawer',
         'row',
         { secondPx: 310 },
-        split('s-bottom', 'column', { secondPx: 250 }, group('main', ['viewport', 'viewport3d', 'effects', 'floor', 'orders', 'motion']), group('bottom', ['stations', 'parts', 'log', 'throughput'])),
+        split('s-bottom', 'column', { secondPx: 250 }, stripped(group('main', ['viewport', 'viewport3d', 'effects', 'floor', 'orders', 'motion'])), group('bottom', ['stations', 'parts', 'log', 'throughput'])),
         split('s-drawer-column', 'column', { ratio: 0.52 }, group('drawer', ['line', 'effect-chain']), group('drawer-lower', ['inspector', 'notes', 'files', 'extensions'])),
       ),
     ),
@@ -240,6 +240,11 @@ app.rowActions.add({
     changeOrders(at, { state: 'On hold' });
   },
 });
+// Asked by the address (`?strip=none`): the main group shows one view at a time in place, with no tab strip (decision
+// 0070), its views gone to by the rail, the palette and the keys.
+function stripped(main: Group): Group {
+  return new URLSearchParams(location.search).get('strip') === 'none' ? { ...main, strip: false } : main;
+}
 // The ledger: a million entries from a server that takes a moment, read a page at a time (decision 0034), Alt+J.
 let ledgerDown = false;
 // How many of the ledger's rows were fetched one by one: none, for its views.

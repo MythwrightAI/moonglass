@@ -13,11 +13,20 @@ import { useHeard } from './workbench.tsx';
 import { tooltip } from '../core/tooltip.ts';
 
 export interface RailItem {
-  /** The view it opens. */
-  view: string;
+  /** The view it opens; or, with `command` instead, the command it runs, standing among the places (decision 0070). */
+  view?: string;
+  command?: string;
   /** Its icon's name, given to `icon`. */
   icon: string;
   name: string;
+  /** A dot (true) or a count (a number above 0) on it, as an inbox has; none where false, 0 or not given. */
+  badge?: boolean | number;
+}
+
+/** What a rail item's badge says: a count, a dot, or nothing. */
+export function badgeOf(badge: boolean | number | undefined): { kind: 'count'; said: string } | { kind: 'dot' } | null {
+  if (typeof badge === 'number') return badge > 0 ? { kind: 'count', said: badge > 99 ? '99+' : String(badge) } : null;
+  return badge ? { kind: 'dot' } : null;
 }
 
 export interface RailButton {
@@ -36,11 +45,29 @@ export function Rail({ app, items, end = [], icon, mark = true }: { app: MoonGla
   return (
     <nav class="mg-rail" aria-label="Views" data-pane="rail">
       {mark && <div class="mg-rail-mark" aria-hidden="true" />}
-      {items.map((item) => (
-        <button key={item.view} type="button" class="mg-rail-button" aria-pressed={groupOf(app.dock.root, item.view)?.active === item.view} aria-label={item.name} {...tip(item.name, `view.open.${item.view}`)} onClick={() => openView(item.view)}>
-          {draw(item.icon)}
-        </button>
-      ))}
+      {items.map((item) => {
+        const badge = badgeOf(item.badge);
+        const said = badge ? `${item.name}, ${badge.kind === 'count' ? `${badge.said} new` : 'something new'}` : item.name;
+        const command = item.command ?? `view.open.${item.view}`;
+        return (
+          <button
+            key={item.view ?? item.command}
+            type="button"
+            class="mg-rail-button"
+            aria-pressed={item.view ? groupOf(app.dock.root, item.view)?.active === item.view : undefined}
+            aria-label={said}
+            {...tip(item.name, command)}
+            onClick={() => (item.command ? app.run(item.command) : openView(item.view!))}
+          >
+            {draw(item.icon)}
+            {badge && (
+              <span class={`mg-rail-badge mg-rail-badge-${badge.kind}`} aria-hidden="true">
+                {badge.kind === 'count' ? badge.said : ''}
+              </span>
+            )}
+          </button>
+        );
+      })}
       <div class="mg-rail-gap" />
       {end.map((button) => (
         <button key={button.command} type="button" class="mg-rail-button" aria-label={button.name} {...tip(button.name, button.command)} onClick={() => app.run(button.command)}>

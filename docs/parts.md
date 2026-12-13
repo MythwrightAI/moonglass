@@ -659,6 +659,12 @@ const source: BoardSource = {
 
 `test/field.test.ts`; `test/fields.mjs`. The demo's New order (Alt+O).
 
+## A group with no tab strip, and rail items
+
+`group('main', views)` with `strip: false` (or `app.stripGroup('main', false)`) shows one view at a time in place, its
+views gone to by places, the rail and keys (decision 0070). A `RailItem` is `{ view }` or `{ command }`, with a
+`badge`: true for a dot, a number for a count. `test/dock.test.ts`; `test/frame.mjs`, with the shot `frame-bare`.
+
 ## Avatars, a workspace switcher and a page head
 
 ```tsx

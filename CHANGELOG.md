@@ -4,6 +4,18 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.45.0 (2026-12-13)
+
+A frame as a browser in place draws it (decision 0070).
+
+- A dock group's tab strip is optional: `strip: false` (`withStrip`, `app.stripGroup`) shows its view alone, gone to
+  by places, the rail and the keys.
+- A rail item may run a command (`{ command }`), standing among the places, and carry a badge: a dot, or a count
+  ("99+" past 99), said in its name (`badgeOf`).
+- Pure, with tests: `withStrip`, `stripShown`.
+- The demo asked `?rail=more&strip=none`: Search among the rail's places, the Inbox with its count, the main group
+  with no strip. `test/frame.mjs` in the browser, with the shot `frame-bare`.
+
 ## 0.44.0 (2026-12-13)
 
 The frame's first parts for Mythwright's client to look as it does today (decision 0069): avatars, a workspace

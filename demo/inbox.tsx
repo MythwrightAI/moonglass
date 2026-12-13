@@ -70,8 +70,11 @@ export function standInInbox(): InboxSource & { arrive(): void; slow: boolean; a
   }
 }
 
+/** The demo's inbox, for the rail's count. */
+export const inboxBox = standInInbox();
+
 export function addInbox(app: MoonGlass): void {
-  const box = standInInbox();
+  const box = inboxBox;
   (window as unknown as { moonglassInbox: unknown }).moonglassInbox = box;
   app.commands.add({ id: 'inbox.arrive', name: 'A line arrives in the inbox', paletteOnly: true, run: () => box.arrive() });
   app.commands.add({ id: 'inbox.slow', name: 'Answer the inbox as a server would, or at once', paletteOnly: true, run: () => void (box.slow = !box.slow) });

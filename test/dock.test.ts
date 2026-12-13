@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { activate, close, dock, group, groupOf, groups, known, move, open, openBeside, reopen, resize, sized, split, views } from '../src/core/dock.ts';
+import { activate, close, dock, group, groupOf, groups, known, move, open, openBeside, reopen, resize, sized, split, stripShown, views, withStrip } from '../src/core/dock.ts';
 
 const start = () => dock(split('s0', 'row', { firstPx: 240 }, group('side', ['tree']), group('main', ['viewport', 'stations', 'orders'])));
 
@@ -93,4 +93,16 @@ test('a pinned side keeps its pixels as its split is resized, and a ratio stays 
   assert.deepEqual(sized({ firstPx: 240 }, 10, 1000), { firstPx: 80 }, 'never narrower than the least');
   const resized = resize(start(), 's0', { firstPx: 320 });
   assert.deepEqual(resized.root.kind === 'split' && resized.root.sizing, { firstPx: 320 });
+});
+
+test('a group may go without its tab strip, and back; the strip is drawn where nothing says otherwise (decision 0070)', () => {
+  const state = dock(split('s', 'row', { firstPx: 240 }, group('side', ['tree']), group('main', ['a', 'b'])));
+  assert.equal(stripShown(groups(state.root)[1]!), true);
+  const bare = withStrip(state, 'main', false);
+  assert.equal(groups(bare.root)[1]!.strip, false);
+  assert.equal(stripShown(groups(bare.root)[1]!), false);
+  assert.equal(stripShown(groups(bare.root)[0]!), true, 'another group keeps its strip');
+  const gone = groups(activate(bare, 'b').root)[1]!;
+  assert.ok(gone.active === 'b' && gone.strip === false, 'its views are still gone to, the strip still not drawn');
+  assert.equal('strip' in groups(withStrip(bare, 'main', true).root)[1]!, false, 'back, nothing is said of it');
 });
