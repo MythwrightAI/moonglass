@@ -4,6 +4,22 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.25.0 (2026-12-13)
+
+The inventory's eighth step, first part (decision 0040): a person's own keys, and F6.
+
+- `HotkeysPage`: every command with its keys, by where they are heard, searched by name or keys. Change records the
+  next keys pressed, takes them where nothing clashes and says the clashes first where something does; Put back, Put
+  every key back, Export and Import (a sentence for each binding that cannot be read).
+- `app.setOwnKeys` and `app.ownKeys`: the person's own layer, kept by the app.
+- F6 and Shift+F6 go round the panes (the bar, the rail, the dock's groups, anything marked `data-pane`), the keyboard
+  back where it last was in each.
+- Pure, with tests: `rebind`, `reset`, `changed`, `clashesOf`, `clashSaid`, `keptFromPress`, `ownToJson`,
+  `ownFromJson`, `paneStep`.
+- The demo's Help and settings, Keyboard shortcuts, is the page; the demo keeps the keys in the browser.
+- `test/hotkeys.test.ts`; `test/hotkeys.mjs` in the browser, with the shot `hotkeys-page`.
+- Next, as 0.26.0: Vim mode.
+
 ## 0.24.0 (2026-12-13)
 
 The inventory's seventh step, third part (decision 0039): charts of several series.

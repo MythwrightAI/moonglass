@@ -22,6 +22,12 @@ import type { Setting } from './settings.ts';
 import { SettingValues } from './settings.ts';
 import type { TableSource } from './windowed.ts';
 import type { RowAction } from './picking.ts';
+import { paneStep } from './hotkeys.ts';
+
+/** What F6 goes round: the bar, the rail, a dock's groups, and anything else an app marks as a pane. */
+const PANES = '[data-pane], [data-group]';
+const FOCUSABLE = '[tabindex="0"], button:not([disabled]), input:not([disabled]), textarea, select, a[href]';
+const paneOf = (at: Element | null): Element | null => at?.closest?.(PANES) ?? null;
 
 /**
  * A surface a viewport shows, behind one interface whatever draws it (a carmack-canvas surface, a Canvas 2D stand-in):
@@ -205,8 +211,45 @@ export class MoonGlass {
       ['mod+w', 'tabs.close'],
     ];
     for (const [keys, command] of tabKeys) bindings.push({ keys, command, context: 'anywhere', layer: 'builtin' });
+    // F6 round the panes (the bar, the rail, each group of the dock), the keyboard going back where it was in each.
+    this.commands.add({ id: 'panes.next', name: 'Go to the next pane', run: () => this.focusPane(1) });
+    this.commands.add({ id: 'panes.previous', name: 'Go to the pane before', run: () => this.focusPane(-1) });
+    bindings.push({ keys: 'f6', command: 'panes.next', context: 'anywhere', layer: 'builtin' }, { keys: 'shift+f6', command: 'panes.previous', context: 'anywhere', layer: 'builtin' });
     this.keymaps.add({ id: 'moonglass.builtin', bindings });
+    if (typeof document !== 'undefined') document.addEventListener('focusin', (event) => this.remembered.set(paneOf(event.target as Element) ?? document.body, event.target as HTMLElement));
   }
+
+  /** Where the keyboard last was in each pane, so F6 goes back to it. */
+  private remembered = new WeakMap<Element, HTMLElement>();
+
+  /** Gives the keyboard to the next pane (`1`) or the one before (`-1`); whether there was one. */
+  focusPane(way: 1 | -1): boolean {
+    if (typeof document === 'undefined') return false;
+    const panes = [...document.querySelectorAll<HTMLElement>(PANES)].filter((one) => one.getClientRects().length > 0 && !one.parentElement?.closest(PANES));
+    const at = paneStep(panes.length, panes.indexOf(paneOf(document.activeElement) as HTMLElement), way);
+    const pane = at === null ? undefined : panes[at];
+    if (!pane) return false;
+    const was = this.remembered.get(pane);
+    const to = was?.isConnected && pane.contains(was) ? was : pane.querySelector<HTMLElement>(FOCUSABLE);
+    (to ?? pane).focus();
+    return true;
+  }
+
+  /** The person's own keys: the last layer, over a package's and the built-in. */
+  ownKeys(): readonly Binding[] {
+    return this.own;
+  }
+
+  /** Sets the person's own keys (the app keeps them where it keeps a person's settings, told by `listen`). */
+  setOwnKeys(next: readonly Binding[]): void {
+    this.own = next.map((one) => ({ ...one, layer: 'own' }));
+    this.ownTaken?.();
+    this.ownTaken = this.keymaps.add({ id: 'moonglass.own', bindings: this.own });
+    this.tell();
+  }
+
+  private own: Binding[] = [];
+  private ownTaken: (() => void) | null = null;
 
   /** The commands made for views: `view.open.<id>`, unless the app registered its own. */
   private madeForViews = new Map<string, () => void>();

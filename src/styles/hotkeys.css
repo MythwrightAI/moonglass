@@ -1,0 +1,125 @@
+/* The Hotkeys page (decision 0040): the commands by where they are heard, their keys, Change and Put back. */
+
+.mg-hotkeys {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.mg-hotkeys-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+
+.mg-hotkeys-search {
+  flex: 1;
+  min-width: 200px;
+}
+
+.mg-hotkeys-share p {
+  margin: 0 0 6px;
+  color: var(--mg-faint);
+  font-size: 12px;
+}
+
+.mg-hotkeys-json {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 120px;
+  font-family: var(--mg-mono);
+  font-size: 12px;
+}
+
+.mg-hotkeys-problems {
+  margin: 6px 0 0;
+  padding-left: 18px;
+  color: #ff8a8a;
+  font-size: 12px;
+}
+
+.mg-hotkeys-group h3 {
+  margin: 0 0 4px;
+  color: var(--mg-faint);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.mg-hotkeys-group ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.mg-hotkeys-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  gap: 10px;
+  align-items: center;
+  padding: 4px 6px;
+  border-bottom: 1px solid var(--mg-line);
+}
+
+.mg-hotkeys-asking {
+  background: color-mix(in srgb, var(--mg-accent) 8%, transparent);
+}
+
+.mg-hotkeys-name {
+  color: var(--mg-text);
+  font-size: 13px;
+}
+
+.mg-hotkeys-mine {
+  margin-left: 8px;
+  padding: 0 5px;
+  border: 1px solid var(--mg-accent);
+  border-radius: var(--mg-radius-small);
+  color: var(--mg-accent);
+  font-size: 10px;
+}
+
+.mg-hotkeys-keys {
+  display: inline-flex;
+  gap: 4px;
+}
+
+.mg-hotkeys-keys kbd {
+  padding: 1px 6px;
+  border: 1px solid var(--mg-line-strong);
+  border-radius: var(--mg-radius-small);
+  background: color-mix(in srgb, var(--mg-text) 6%, transparent);
+  font-family: var(--mg-mono);
+  font-size: 11px;
+}
+
+.mg-hotkeys-none {
+  color: var(--mg-faint);
+  font-size: 12px;
+}
+
+.mg-hotkeys-actions {
+  display: inline-flex;
+  gap: 4px;
+}
+
+.mg-hotkeys-record,
+.mg-hotkeys-clash {
+  grid-column: 1 / -1;
+  padding: 6px 8px;
+  border: 1px dashed var(--mg-accent);
+  border-radius: var(--mg-radius);
+  color: var(--mg-text);
+  font-size: 12px;
+  outline: none;
+}
+
+.mg-hotkeys-clash p {
+  margin: 0 0 6px;
+}
+
+.mg-hotkeys-clash .mg-button {
+  margin-right: 6px;
+}

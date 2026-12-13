@@ -28,6 +28,7 @@
 @import './comments.css';
 @import './viewer.css';
 @import './plot.css';
+@import './hotkeys.css';
 
 :root {
   --mg-bg: #05070e;

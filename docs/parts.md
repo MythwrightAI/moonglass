@@ -198,6 +198,22 @@ const views: View[] = [
 
 `test/views.test.ts`; `test/views.mjs`. The demo's Orders.
 
+## A person's own keys, and F6
+
+```tsx
+app.setOwnKeys(ownFromJson(kept, [], [], false).own);                 // as the app starts, from where it keeps them
+app.listen(() => keep(ownToJson(app.ownKeys())));
+app.dialogs.addSection('help', { id: 'keys', title: 'Keyboard shortcuts', body: () => <HotkeysPage app={app} /> });
+```
+
+- Change records the next keys pressed (Esc stops). Where they clash (the same keys in the same place, or heard before
+  or after another), the page says so and asks Use or Cancel. Put back, Put every key back, Export, Import.
+- F6 and Shift+F6 go round the panes: the bar, the rail, the dock's groups, and anything marked `data-pane`.
+- Pure: `rebind`, `reset`, `changed` (offered as `keysChanged`), `clashesOf`, `clashSaid`, `keptFromPress`,
+  `ownToJson`, `ownFromJson`, `paneStep`.
+
+`test/hotkeys.test.ts`; `test/hotkeys.mjs`. The demo's Help and settings (F1), Keyboard shortcuts.
+
 ## Charts of several series
 
 ```tsx

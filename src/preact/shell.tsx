@@ -33,7 +33,7 @@ export function Rail({ app, items, end = [], icon, mark = true }: { app: MoonGla
   const draw = (name: string) => (icon ? icon(name) : <Glyph name={name} />);
   const openView = (view: string) => (app.commands.has(`view.open.${view}`) ? app.run(`view.open.${view}`) : app.setDock((was) => open(was, view)));
   return (
-    <nav class="mg-rail" aria-label="Views">
+    <nav class="mg-rail" aria-label="Views" data-pane="rail">
       {mark && <div class="mg-rail-mark" aria-hidden="true" />}
       {items.map((item) => (
         <button key={item.view} class="mg-rail-button" aria-pressed={groupOf(app.dock.root, item.view)?.active === item.view} aria-label={item.name} {...tip(item.name, `view.open.${item.view}`)} onClick={() => openView(item.view)}>
@@ -52,7 +52,7 @@ export function Rail({ app, items, end = [], icon, mark = true }: { app: MoonGla
 
 export function TopBar({ name, sub, children, end }: { name: string; sub?: string; children?: ComponentChildren; end?: ComponentChildren }) {
   return (
-    <header class="mg-topbar">
+    <header class="mg-topbar" data-pane="top">
       <div class="mg-brand">
         <span class="mg-brand-name">{name}</span>
         {sub && <span class="mg-brand-sub">{sub}</span>}

@@ -4,8 +4,7 @@
 
 import { useState } from 'preact/hooks';
 import type { MoonGlass } from '../src/core/app.ts';
-import { keysOf } from '../src/core/commands.ts';
-import { mac, Segmented, SlideStage, tooltip, useHeard } from '../src/preact/index.ts';
+import { HotkeysPage, Segmented, SlideStage, tooltip, useHeard } from '../src/preact/index.ts';
 
 const TOUR = [
   { id: 'dock', title: 'The dock', text: 'Every panel is a tab in a group: drag a tab to move it, drag an edge to resize, Alt and a number to open a view.' },
@@ -78,32 +77,11 @@ function Settings({ theme, setTheme, listen }: Look) {
   );
 }
 
-function Shortcuts({ app }: { app: MoonGlass }) {
-  const bindings = app.bindings();
-  const listed = app.commands
-    .list()
-    .map((one) => ({ name: one.name, keys: keysOf(bindings, one.id, mac) }))
-    .filter((one) => one.keys.length)
-    .slice(0, 24);
-  return (
-    <dl class="demo-help-keys">
-      {listed.map((one) => (
-        <div key={one.name}>
-          <dt>{one.name}</dt>
-          <dd>
-            <kbd>{one.keys[0]}</kbd>
-          </dd>
-        </div>
-      ))}
-    </dl>
-  );
-}
-
 /** Registers Help and settings and its sections with the app. */
 export function addHelp(app: MoonGlass, look: Look): void {
   app.dialogs.add({ id: 'help', title: 'Help and settings', key: 'f1', size: 'large' });
   app.dialogs.addSection('help', { id: 'settings', title: 'Settings', body: () => <Settings {...look} /> });
-  app.dialogs.addSection('help', { id: 'keys', title: 'Keyboard shortcuts', body: () => <Shortcuts app={app} /> });
+  app.dialogs.addSection('help', { id: 'keys', title: 'Keyboard shortcuts', body: () => <HotkeysPage app={app} /> });
   app.dialogs.addSection('help', { id: 'tour', title: 'Tour', body: () => <Tour /> });
   app.dialogs.addSection('help', {
     id: 'about',
