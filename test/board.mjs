@@ -107,6 +107,70 @@ try {
   const answered = await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(() => done(true))))).catch(() => false);
   said(answered && Date.now() - away < 5000, `the board put out of sight with a card picked, the page still answers (${Date.now() - away} ms)`);
   await page.keyboard.press('Alt+b');
+
+  // The Lanes (decision 0074): the same orders as Mythwright draws a board, columns open and cards as tall as their face.
+  await page.evaluate(() => document.activeElement?.blur());
+  await page.keyboard.press('Alt+Shift+B');
+  const lanes = '.mg-board[data-columns="open"]';
+  await page.waitForSelector(`${lanes} .mg-board-card`);
+  const laid = () =>
+    page.evaluate((lanes) => {
+      const board = document.querySelector(lanes);
+      const columns = [...board.querySelectorAll('.mg-board-column')];
+      const stacks = columns.map((column) => [...column.querySelectorAll('.mg-board-card')].map((card) => ({ id: card.dataset.card, top: parseFloat(card.style.top), height: card.getBoundingClientRect().height })).sort((a, b) => a.top - b.top));
+      return {
+        borders: columns.map((one) => getComputedStyle(one).borderTopColor),
+        widths: columns.map((one) => Math.round(one.getBoundingClientRect().width)),
+        says: columns.map((one) => one.querySelector('.mg-board-says')?.textContent ?? ''),
+        letters: columns.filter((one) => getComputedStyle(one.querySelector('.mg-board-letter')).display !== 'none').length,
+        heights: [...new Set(stacks.flat().map((one) => Math.round(one.height)))].length,
+        // Each card stands its own height and the gap under the one above it.
+        overlaps: stacks.flatMap((cards) => cards.slice(1).filter((card, at) => Math.abs(card.top - (cards[at].top + cards[at].height + 6)) > 0.5).map((card) => card.id)),
+        ordered: columns[0].querySelectorAll('.mg-board-card').length,
+      };
+    }, lanes);
+  await page.waitForFunction((lanes) => [...document.querySelectorAll(`${lanes} .mg-board-card`)].every((card) => card.getBoundingClientRect().height > 0), lanes, { timeout: 5000 }).catch(() => {});
+  // Cards are measured as they are drawn; wait until each stands under the one above it, or say what is left.
+  const settled = (lanes) => {
+    const lists = [...document.querySelectorAll(`${lanes} .mg-board-space`)];
+    return lists.every((list) => {
+      const cards = [...list.querySelectorAll('.mg-board-card')].map((card) => ({ top: parseFloat(card.style.top), height: card.getBoundingClientRect().height })).sort((a, b) => a.top - b.top);
+      return cards.every((card, at) => at === 0 || Math.abs(card.top - (cards[at - 1].top + cards[at - 1].height + 6)) <= 0.5);
+    });
+  };
+  await page.waitForFunction(settled, lanes, { timeout: 5000 }).catch(() => {});
+  const open = await laid();
+  said(open.borders.every((one) => one === 'rgba(0, 0, 0, 0)') && new Set(open.widths).size === 1 && open.says[1] === 'On the body line, a shift each.' && open.letters === 0, `columns open: no box, sharing the width (${open.widths[0]} px each), a sentence under each name, no letters until m`);
+  said(open.heights >= 2 && open.overlaps.length === 0 && open.ordered <= 30, `each card as tall as its face (${open.heights} heights), one under the other with nothing overlapping (${open.overlaps.join(", ") || "none"}), a column of 300 still drawing ${open.ordered}`);
+  await page.mouse.move(700, 845);
+  await pictures.look(page, 'board-lanes', { mask: ['.mg-topbar .mg-spark', '.mg-toasts'] });
+  await page.locator(`${lanes} [data-card="SO-52000"]`).focus();
+  await page.keyboard.press('m');
+  await page.waitForSelector(`${lanes}[data-naming]`, { timeout: 3000 }).catch(() => {});
+  const naming = (await laid()).letters;
+  await page.keyboard.press('Escape');
+  await page.locator(`${lanes} [data-card="SO-52011"]`).focus();
+  await page.keyboard.press('End');
+  await page.waitForFunction((lanes) => document.activeElement?.closest(lanes) && document.activeElement?.dataset.card === 'SO-52310', lanes, { timeout: 5000 }).catch(() => {});
+  // The card is in sight once the cards drawn on the way are measured and their moves have run (`top` eases).
+  await page
+    .waitForFunction(() => {
+      const card = document.activeElement;
+      const list = card?.closest('.mg-board-cards');
+      return list && card.getBoundingClientRect().bottom <= list.getBoundingClientRect().bottom + 0.5 && card.getBoundingClientRect().top >= list.getBoundingClientRect().top - 0.5;
+    }, null, { timeout: 5000 })
+    .catch(() => {});
+  const lastLane = await page.evaluate((lanes) => {
+    const card = document.activeElement;
+    const list = card?.closest('.mg-board-cards');
+    if (!card || !list) return null;
+    const box = card.getBoundingClientRect();
+    const room = list.getBoundingClientRect();
+    return { id: card.dataset.card, whole: box.top >= room.top - 0.5 && box.bottom <= room.bottom + 0.5, drawn: list.querySelectorAll('.mg-board-card').length };
+  }, lanes);
+  await page.waitForFunction(settled, lanes, { timeout: 5000 }).catch(() => {});
+  const after = await laid();
+  said(naming === 5 && lastLane?.id === 'SO-52310' && lastLane.whole && lastLane.drawn <= 30 && after.overlaps.length === 0, `m shows the letters (${naming}); End reaches the last of 300 whole in sight, ${lastLane?.drawn} drawn, nothing overlapping`);
   said(errors.length === 0, `the page threw nothing${errors.length ? `: ${errors.join(' | ')}` : ''}`);
   await page.close();
 } finally {

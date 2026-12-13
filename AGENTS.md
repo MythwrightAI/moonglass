@@ -56,7 +56,8 @@ no chatter, no nudge), `node test/kit.mjs` (the tooltip, the gliding Segmented, 
 demo; `--shots`), `node test/menus.mjs` (a tab's menu by pointer and keys, a toast with Undo, the page waiting, a
 native title drawn by the kit), `node test/fields.mjs` (New order: each field and picker by keys and pointer, a
 refusal under its field), `node test/sending.mjs` (Notes: offers after @ and /, faint sending, recall, a refusal's
-words back, typing), `node test/board.mjs` (the orders' board: windowed columns, keys, moves refused, a drag and Esc),
+words back, typing), `node test/board.mjs` (the orders' board: windowed columns, keys, moves refused, a drag and Esc; the Lanes' open
+columns and cards as tall as their face, still windowed; the shot `board-lanes`),
 `node test/views.mjs` (the Orders' views: rules, search, a column's menu, bands, drafts, rename and duplicate),
 `node test/graph.mjs` (the supply graph: laid out in a worker then still, to the same places on the page, the arrows
 along links, F, a click and a drag, Enter, kinds and search; `--measure` times 2,000 and 8,000 things), `node test/rows.mjs` (rows chosen by pointer and keys, the bar's actions, a grouped view's numbers,
@@ -144,7 +145,7 @@ never a deletion.
   app keeps; its sections as a whole page are `addSettingsPage` (0060). **A thing is named by `tooltip()`** (a native `title` is drawn by the kit too); a row of choices glides
   with `Glide` (every tab and section list has one mark that glides, 0047; `useGlide` for a row of a part's own). **A menu is registered** in `app.menus` and opened by `data-menu`; **a toast** is `app.toasts.add` (0027).
   **A form is made of `Field`s** with the kit's pickers, a refusal given to its field as a sentence (0028). **A board
-  is fed through a `BoardSource`**, and anything dragged uses `src/core/drag.ts` (0030). **A table's views are data**,
+  is fed through a `BoardSource`**, its columns open and its cards sized by their face as options (0074), and anything dragged uses `src/core/drag.ts` (0030). **A table's views are data**,
   drawn by `TableViews` over the windowed table (0031). **A graph is fed through a `GraphSource`**, laid out in
   a worker from the kit's own text, or on the page where none can be had, and still at rest (0035). **Rows chosen are acted on through `app.rowActions`**, and a big source is
   read a page at a time with `pagedSource` (0034), its views shown by the server where it takes them (`view`, 0064). **A view's layout and colours are its data** (0036). **Comments on words are

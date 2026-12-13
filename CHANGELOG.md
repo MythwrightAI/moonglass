@@ -4,6 +4,20 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.49.0 (2026-12-13)
+
+A board as Mythwright draws one (decision 0074; gaps 21 and 22).
+
+- `columns="open"`: no box round a column, the columns sharing the width, a column's `says` under its name, and its
+  letter shown only while `m` asks which column.
+- `fit="face"`: each card as tall as its face, measured as it is drawn and as it changes, the column still drawing only
+  the cards in sight. The column's arithmetic is the cards' heights (`stacked`, `inSight`, `scrollToCard`,
+  `landingAt`); with every card the usual height it is the fixed board's own, held to the pixel by a test.
+- The demo's Lanes (Alt+Shift+B): the orders with every third title long. `test/board.mjs` holds the columns open, the
+  cards one under the other with nothing overlapping, a column of 300 still drawing a few, `m` showing the letters and
+  End reaching the last card whole; the shot `board-lanes`.
+- A board's head and views (gap 23) wait for the page head they share (gap 35).
+
 ## 0.48.1 (2026-12-13)
 
 A fault in the board, found while building 0.49.0.

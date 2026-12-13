@@ -18,7 +18,16 @@ const COLOURS = ['red', 'blue', 'white', 'night', 'teal', 'gold'];
 const WHO = ['Ada', 'Lin', 'Sam', null];
 
 /** The orders, the same each time: a long queue still to start, and a few in each step. */
-function orders(): BoardCard[] {
+/** What each column says under its name on the Lanes (decision 0074). */
+const SAYS: Record<string, string> = {
+  ordered: 'Waiting for a slot on the line.',
+  building: 'On the body line, a shift each.',
+  painting: 'In the paint shop.',
+  testing: 'On the test track.',
+  shipped: 'Gone to the dealer.',
+};
+
+function orders(long = false): BoardCard[] {
   const cards: BoardCard[] = [];
   const place = ['building', 'building', 'building', 'building', 'painting', 'painting', 'painting', 'testing', 'testing', 'shipped', 'shipped'];
   for (let i = 0; i < 300 + place.length; i += 1) {
@@ -26,7 +35,8 @@ function orders(): BoardCard[] {
     const column = place[i] ?? 'ordered';
     cards.push({
       id,
-      title: `${MODELS[i % MODELS.length]} for ${['Turku', 'Lyon', 'Porto', 'Graz', 'Oslo'][i % 5]}`,
+      // On the Lanes, every third title runs long, so a card is as tall as its words.
+      title: `${MODELS[i % MODELS.length]} for ${['Turku', 'Lyon', 'Porto', 'Graz', 'Oslo'][i % 5]}${long && i % 3 === 1 ? ', with the towing pack, the winter tyres and a roof box the dealer asked for last week' : ''}`,
       column,
       kind: MODELS[i % MODELS.length]!.split(' ')[0]!.toLowerCase(),
       labels: [COLOURS[i % COLOURS.length]!],
@@ -38,12 +48,13 @@ function orders(): BoardCard[] {
 }
 
 /** The orders as a board source, kept in memory, refusing as a server would. */
-export function ordersBoard(): BoardSource & { reset(): void } {
-  let cards = orders();
+export function ordersBoard(long = false): BoardSource & { reset(): void } {
+  let cards = orders(long);
+  const columns = long ? COLUMNS.map((one) => ({ ...one, says: SAYS[one.id] })) : COLUMNS;
   const heard = new Set<() => void>();
   const tell = () => heard.forEach((one) => one());
   return {
-    columns: () => COLUMNS,
+    columns: () => columns,
     cards: (column) => cards.filter((one) => one.column === column),
     move(id, column, before) {
       const card = cards.find((one) => one.id === id);
@@ -66,7 +77,7 @@ export function ordersBoard(): BoardSource & { reset(): void } {
       return () => void heard.delete(one);
     },
     reset() {
-      cards = orders();
+      cards = orders(long);
       tell();
     },
   };
@@ -75,4 +86,9 @@ export function ordersBoard(): BoardSource & { reset(): void } {
 /** The Board view: the orders, a card opened to the inspector's word, a refusal said as a toast. */
 export function OrdersBoard({ app, source }: { app: MoonGlass; source: BoardSource }) {
   return <Board source={source} label="Orders by status" onOpen={(card) => app.toasts.add(`${card.id}: ${card.title}`)} onRefused={(said) => app.toasts.add(said, { kind: 'error' })} />;
+}
+
+/** The Lanes (Alt+Shift+B): the same orders as Mythwright draws a board, columns open and each card as tall as its face. */
+export function OrdersLanes({ app, source }: { app: MoonGlass; source: BoardSource }) {
+  return <Board source={source} label="Orders in lanes" columns="open" fit="face" onOpen={(card) => app.toasts.add(`${card.id}: ${card.title}`)} onRefused={(said) => app.toasts.add(said, { kind: 'error' })} />;
 }

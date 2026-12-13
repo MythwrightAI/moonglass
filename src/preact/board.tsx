@@ -7,14 +7,17 @@
 // names (`names`) for its checks and stylesheets. The rules are `src/core/board.ts` and `src/core/drag.ts`.
 //
 //   <Board source={source} label="Orders" onOpen={(card) => open(card)} onRefused={(said) => app.toasts.add(said, { kind: 'error' })} />
+//
+// As Mythwright draws one (decision 0074): `columns="open"` (no box round a column, the columns sharing the width, a
+// column's `says` under its name, its letter shown only once `m` asks for one) and `fit="face"` (a card as tall as its
+// face, measured, the column still drawing only the cards in sight).
 
 import type { ComponentChildren } from 'preact';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import type { BoardCard, BoardColumn, BoardSource, Spot } from '../core/board.ts';
-import { beforeOf, boardStep, CARD_GAP, CARD_HEIGHT, columnLetter, columnOf, matches, moveKey, waitingOn } from '../core/board.ts';
+import { beforeOf, boardStep, CARD_GAP, CARD_HEIGHT, columnLetter, columnOf, inSight, landingAt, matches, moveKey, scrollToCard, stacked, waitingOn } from '../core/board.ts';
 import { dragging, listAt } from '../core/drag.ts';
 import type { Answer } from '../core/windowed.ts';
-import { scrollFor, windowOf } from '../core/windowed.ts';
 
 type Names = Partial<Record<'board' | 'column' | 'head' | 'cards' | 'card' | 'picked' | 'moving', string>>;
 
@@ -31,9 +34,12 @@ export interface BoardProps {
   onRefused?: (said: string) => void;
   /** Only the cards that match it are shown (`matches`: every word, `@name` for who has it). */
   query?: string;
+  /** Each column in a box of its own (the usual), or open: no box, the columns sharing the width, letters only after `m`. */
+  columns?: 'boxed' | 'open';
+  /** Every card the usual height (`fixed`), or each as tall as its face, measured (`face`). */
+  fit?: 'fixed' | 'face';
 }
 
-const ROW = CARD_HEIGHT + CARD_GAP;
 const cls = (own: string, app?: string) => (app ? `${own} ${app}` : own);
 
 interface Moving {
@@ -43,7 +49,7 @@ interface Moving {
 }
 
 /** The board: its columns and their cards, the keyboard and the pointer moving them. */
-export function Board({ source, label, face, names = {}, onOpen, onRefused, query = '' }: BoardProps) {
+export function Board({ source, label, face, names = {}, onOpen, onRefused, query = '', columns: look = 'boxed', fit = 'fixed' }: BoardProps) {
   const [, redraw] = useState(0);
   const [picked, setPicked] = useState<string | null>(null);
   const [pending, setPending] = useState<Moving | null>(null);
@@ -56,6 +62,43 @@ export function Board({ source, label, face, names = {}, onOpen, onRefused, quer
   const keyed = useRef(false);
   const frame = useRef(0);
   useEffect(() => source.listen?.(() => redraw((n) => n + 1)), [source]);
+  // Each card's height as its face draws it (`fit="face"`), measured as it is drawn and as it changes.
+  const [sizes, setSizes] = useState<ReadonlyMap<string, number>>(() => new Map());
+  const sizing = useRef<ResizeObserver | null>(null);
+  const drawn = useRef(new Map<string, HTMLElement>());
+  useEffect(() => {
+    if (fit !== 'face' || typeof ResizeObserver !== 'function') return;
+    const observer = new ResizeObserver((entries) => {
+      setSizes((was) => {
+        let next: Map<string, number> | null = null;
+        for (const entry of entries) {
+          const id = (entry.target as HTMLElement).dataset.card;
+          const height = entry.borderBoxSize?.[0]?.blockSize ?? (entry.target as HTMLElement).offsetHeight;
+          if (!id || !height || was.get(id) === height) continue;
+          next ??= new Map(was);
+          next.set(id, height);
+        }
+        return next ?? was;
+      });
+    });
+    sizing.current = observer;
+    for (const element of drawn.current.values()) observer.observe(element);
+    return () => {
+      observer.disconnect();
+      sizing.current = null;
+    };
+  }, [fit]);
+  const measure = (id: string) => (element: HTMLElement | null) => {
+    if (fit !== 'face') return;
+    const was = drawn.current.get(id);
+    if (element === was) return;
+    if (was) sizing.current?.unobserve(was);
+    if (element) {
+      drawn.current.set(id, element);
+      sizing.current?.observe(element);
+    } else drawn.current.delete(id);
+  };
+  const heightOf = (id: string) => (fit === 'face' ? (sizes.get(id) ?? CARD_HEIGHT) : CARD_HEIGHT);
 
   // The columns and their cards as they will be once a move under way is made.
   const columns: readonly BoardColumn[] = source.columns();
@@ -74,6 +117,7 @@ export function Board({ source, label, face, names = {}, onOpen, onRefused, quer
     }
   }
   const counts = shown.map((one) => one.length);
+  const stacks = shown.map((cards) => stacked(cards.map((one) => heightOf(one.id))));
   const spotOf = (id: string | null): Spot | null => {
     if (!id) return null;
     for (let column = 0; column < shown.length; column += 1) {
@@ -111,7 +155,7 @@ export function Board({ source, label, face, names = {}, onOpen, onRefused, quer
     const list = holder.current?.querySelector<HTMLElement>(`[data-column-id="${CSS.escape(column.id)}"] .mg-board-cards`);
     // A board out of sight (its view hidden) has no room to scroll in: asking it to would ask again every frame (0.48.1).
     if (list && list.clientHeight > 0) {
-      const to = scrollFor(at.index, list.scrollTop, list.clientHeight, ROW);
+      const to = scrollToCard(stacks[at.column]!, at.index, list.scrollTop, list.clientHeight);
       if (to !== null && Math.abs(list.scrollTop - to) > 0.5) {
         list.scrollTop = to;
         setTops((was) => (was[column.id] === to ? was : { ...was, [column.id]: to }));
@@ -172,7 +216,7 @@ export function Board({ source, label, face, names = {}, onOpen, onRefused, quer
     if (over === null) return null;
     const column = Number(over);
     const list = boxes[column]!;
-    const index = Math.max(0, Math.min(counts[column] ?? 0, Math.round((y - list.box.top + list.scroll - CARD_HEIGHT / 2) / ROW)));
+    const index = Math.min(counts[column] ?? 0, landingAt(stacks[column]!, y - list.box.top + list.scroll));
     return { id: '', column, index };
   };
   useEffect(() => {
@@ -211,12 +255,15 @@ export function Board({ source, label, face, names = {}, onOpen, onRefused, quer
 
   const ghost = drag ? byId.get(drag.id) : undefined;
   return (
-    <div ref={holder} class={cls('mg-board', names.board)} role="group" aria-label={label} data-moving={moving ? '' : undefined} onKeyDown={onKeyDown}>
+    <div ref={holder} class={cls('mg-board', names.board)} role="group" aria-label={label} data-moving={moving ? '' : undefined} data-columns={look === 'open' ? 'open' : undefined} data-fit={fit === 'face' ? 'face' : undefined} data-naming={naming || undefined} onKeyDown={onKeyDown}>
       {columns.map((column, c) => {
         const cards = shown[c]!;
         const top = tops[column.id] ?? 0;
         const height = heights[column.id] ?? 600;
-        const window = windowOf(top, height, ROW, cards.length, 4);
+        const stack = stacks[c]!;
+        const window = inSight(stack, top, height, 4);
+        // Where a card dragged here would stand, the cards from there on moved down by its height.
+        const room = drag ? heightOf(drag.id) + CARD_GAP : 0;
         const over = column.limit !== undefined && cards.length > column.limit;
         const dropping = drag?.to && drag.to.column === c ? drag.to.index : null;
         return (
@@ -229,6 +276,7 @@ export function Board({ source, label, face, names = {}, onOpen, onRefused, quer
               <span class="mg-board-count" data-over={over || undefined}>
                 {column.limit !== undefined ? `${cards.length} / ${column.limit}` : cards.length}
               </span>
+              {column.says && <p class="mg-board-says">{column.says}</p>}
             </header>
             <div
               class={cls('mg-board-cards', names.cards)}
@@ -242,7 +290,7 @@ export function Board({ source, label, face, names = {}, onOpen, onRefused, quer
                 frame.current = requestAnimationFrame(() => setTops((was) => ({ ...was, [column.id]: now })));
               }}
             >
-              <div class="mg-board-space" style={{ height: `${Math.max(window.height, (dropping !== null ? cards.length + 1 : 0) * ROW)}px` }}>
+              <div class="mg-board-space" style={{ height: `${stack.height + (dropping !== null ? room : 0)}px` }}>
                 {cards.slice(window.first, window.last).map((card, k) => {
                   const index = window.first + k;
                   const waiting = waitingOn(card, byId, columns);
@@ -255,7 +303,8 @@ export function Board({ source, label, face, names = {}, onOpen, onRefused, quer
                       tabIndex={chosen || (!picked && c === counts.findIndex(Boolean) && index === 0) ? 0 : -1}
                       data-card={card.id}
                       aria-label={`${card.title}${card.assignee ? `, ${card.assignee}` : ''}${waiting.length ? `, waits on ${waiting.length}` : ''}`}
-                      style={{ top: `${index * ROW + (dropping !== null && index >= dropping && drag?.id !== card.id ? ROW : 0)}px`, height: `${CARD_HEIGHT}px` }}
+                      ref={measure(card.id)}
+                      style={{ top: `${stack.tops[index]! + (dropping !== null && index >= dropping && drag?.id !== card.id ? room : 0)}px`, height: fit === 'face' ? undefined : `${CARD_HEIGHT}px` }}
                       onFocus={() => setPicked(card.id)}
                       onPointerDown={(event) => {
                         if (event.button !== 0) return;
@@ -269,7 +318,7 @@ export function Board({ source, label, face, names = {}, onOpen, onRefused, quer
                     </div>
                   );
                 })}
-                {dropping !== null && <div class="mg-board-drop" style={{ top: `${dropping * ROW - CARD_GAP / 2 - 1}px` }} aria-hidden="true" />}
+                {dropping !== null && <div class="mg-board-drop" style={{ top: `${(stack.tops[dropping] ?? stack.height) - CARD_GAP / 2 - 1}px` }} aria-hidden="true" />}
               </div>
             </div>
           </section>

@@ -29,7 +29,7 @@ import { lineSurface } from './line/surface.ts';
 import { carOf, LineModel, logOf, transportOf } from './model.ts';
 import { DemoFiles, OpenFile } from './files.tsx';
 import { addHelp } from './help.tsx';
-import { OrdersBoard, ordersBoard } from './board.tsx';
+import { OrdersBoard, ordersBoard, OrdersLanes } from './board.tsx';
 import * as graphs from './graph.tsx';
 import { bigGraph, SupplyGraph, supplyGraph } from './graph.tsx';
 import { specComments, SpecView } from './spec.tsx';
@@ -274,6 +274,8 @@ app.views.add({ id: 'ledger', title: 'Ledger', glyph: 'log', home: 'main', body:
 // The orders as a board (decision 0030), opened with Alt+B; not in the layout the demo starts with.
 const board = ordersBoard();
 app.views.add({ id: 'board', title: 'Board', glyph: 'stations', home: 'main', body: { kind: 'custom', component: () => <OrdersBoard app={app} source={board} /> } });
+const lanes = ordersBoard(true);
+app.views.add({ id: 'lanes', title: 'Lanes', glyph: 'stations', home: 'main', body: { kind: 'custom', component: () => <OrdersLanes app={app} source={lanes} /> } });
 // A day on the body line as charts of several series (decision 0039), opened with Alt+C.
 app.views.add({ id: 'charts', title: 'Charts', glyph: 'chart', home: 'main', body: { kind: 'custom', component: () => <ChartsView /> } });
 // The body line's pages as a side panel's outline (decision 0044), opened with Alt+S beside the resources.
@@ -501,6 +503,7 @@ app.keymaps.add({
       'alt+i': 'inspector.toggle',
       'alt+n': 'view.open.notes',
       'alt+b': 'view.open.board',
+      'alt+shift+b': 'view.open.lanes',
       'alt+j': 'view.open.ledger',
       'alt+k': 'view.open.spec',
       'alt+u': 'view.open.attached',

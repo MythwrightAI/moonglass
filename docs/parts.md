@@ -631,7 +631,12 @@ const source: BoardSource = {
   waits on not yet done (`waitingOn`). `query` filters (`matches`: every word, `@name` for who has it).
 - The drag primitive (`src/core/drag.ts`): `dragging`, `dropIndex`, `listAt`, `moveItem`, `reorderKey`.
 
-`test/board.test.ts`; `test/board.mjs`. The demo's Board (Alt+B).
+- As Mythwright draws one (decision 0074): `columns="open"` (no box, the columns sharing the width, a column's `says`
+  under its name, letters only while `m` asks) and `fit="face"` (each card as tall as its face, measured, the column
+  still drawing only the cards in sight: `stacked`, `inSight`, `scrollToCard`, `landingAt`).
+
+`test/board.test.ts`; `test/board.mjs`, with the shots `board-drag` and `board-lanes`. The demo's Board (Alt+B) and Lanes
+(Alt+Shift+B).
 
 ## The composer's sending
 

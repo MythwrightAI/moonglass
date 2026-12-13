@@ -71,3 +71,34 @@ test('a card waits only on cards not yet done; a search matches every word, @ fo
   assert.equal(matches(cards[0]!, '@sam'), false);
   assert.equal(matches(cards[0]!, ''), true);
 });
+
+// Decision 0074: a card as tall as its face.
+import { CARD_GAP as GAP, CARD_HEIGHT as HEIGHT, inSight, landingAt, scrollToCard, stacked } from '../src/core/board.ts';
+import { scrollFor, windowOf } from '../src/core/windowed.ts';
+
+test('cards of the usual height stack, window, scroll and land as the fixed board did, to the pixel', () => {
+  const row = HEIGHT + GAP;
+  const stack = stacked(Array.from({ length: 40 }, () => HEIGHT));
+  assert.equal(stack.height, 40 * row);
+  for (const top of [0, 10, row, 5 * row + 3, 30 * row]) {
+    const fixed = windowOf(top, 600, row, 40, 4);
+    assert.deepEqual(inSight(stack, top, 600), { first: fixed.first, last: fixed.last }, `at ${top}`);
+  }
+  for (const [index, top] of [[0, 0], [12, 0], [3, 400], [39, 100]] as const) assert.equal(scrollToCard(stack, index, top, 600), scrollFor(index, top, 600, row), `card ${index} from ${top}`);
+  for (const y of [0, 30, 38, 39, 70, 120, 500, 4000]) assert.equal(landingAt(stack, y), Math.max(0, Math.min(40, Math.round((y - HEIGHT / 2) / row))), `at ${y}`);
+});
+
+test('cards of their own heights stand one under the other, and a window, a scroll and a drop go by them', () => {
+  const stack = stacked([40, 120, 60, 200]);
+  assert.deepEqual(stack.tops, [0, 46, 172, 238]);
+  assert.equal(stack.height, 444);
+  assert.deepEqual(inSight(stack, 0, 100, 0), { first: 0, last: 2 });
+  assert.deepEqual(inSight(stack, 180, 50, 0), { first: 2, last: 3 });
+  assert.equal(scrollToCard(stack, 3, 0, 200), 238 + 206 - 200);
+  assert.equal(scrollToCard(stack, 0, 100, 200), 0);
+  assert.equal(scrollToCard(stack, 1, 0, 200), null);
+  assert.equal(landingAt(stack, 10), 0);
+  assert.equal(landingAt(stack, 44), 1);
+  assert.equal(landingAt(stack, 400), 3);
+  assert.equal(landingAt(stack, 450), 4);
+});

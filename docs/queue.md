@@ -7,16 +7,13 @@ demo entries, a decision entry, `docs/parts.md` and the changelog. Versions stay
 
 ## Landed but not yet run in full
 
-- None: 0.47.0 (gaps 30, 31, 33 and 40, `display-base`, and the security section and markup gate) was run whole with
-  0.46.1 and 0.46.2 in it.
+- None: 0.49.0 was run whole (every shot check in three copies, and the others) with 0.47.1 (the window crate's
+  security, its own tests) and 0.48.1 (a hidden board's endless scroll, its check in three copies) in it.
 
 ## Next, in order
 
-1. **The board** (Mythwright client worker): **21** columns as Mythwright draws them (no box round a column, the
-   columns sharing the width, a sentence under a column's name from the app, a column's letter shown only after `m`);
-   **22** a card's height set by its face, measured, the windowing still working (the fixed 76 px cuts a title to one
-   line); **23** a board's head and views (its name and count of cards, view tabs, tools as icons), shared with the page
-   head (`PageHead`, 0.44.0) where it can be.
+1. **Heads and tables** (Mythwright client worker): **23** a board's head and views (its name and count of cards, view
+   tabs, tools as icons), shared with the page head (`PageHead`, 0.44.0) where it can be (21 and 22 are in 0.49.0).
    Beside it, the same kind of work from the client's table side by side: **35** `PageHead` as Mythwright draws it (the
    title 20 px at weight 650 with no rule under the head; where it is, `shop › Notes`, above the title; what is said
    beside the title, not under it; at the right words then icons: Edited …, Follow, the link, Pin, a gear; today's

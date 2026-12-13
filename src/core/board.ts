@@ -13,6 +13,8 @@ export interface BoardColumn {
   limit?: number;
   /** A column cards are done in: a card waiting only on cards here waits on nothing. */
   done?: boolean;
+  /** A sentence under its name, from the app (what goes here, what happens next). */
+  says?: string;
 }
 
 /** A card: its title, its column, and what an app says of it. */
@@ -116,3 +118,56 @@ export function matches(card: BoardCard, query: string): boolean {
 /** A column's height of cards: each card is `CARD_HEIGHT` tall with `CARD_GAP` below, so a column is windowed. */
 export const CARD_HEIGHT = 76;
 export const CARD_GAP = 6;
+
+/** Where each card stands down a column, from each card's height and the gap below it, and the column's whole height. */
+export interface Stack {
+  tops: number[];
+  heights: number[];
+  height: number;
+}
+
+/**
+ * A column's cards stacked from their heights (decision 0074): a card as tall as its face where it was measured, else
+ * `CARD_HEIGHT`, each with `gap` below. With every card the usual height it is the fixed board's own arithmetic.
+ */
+export function stacked(heights: readonly number[], gap = CARD_GAP): Stack {
+  const tops: number[] = [];
+  let at = 0;
+  for (const one of heights) {
+    tops.push(at);
+    at += one + gap;
+  }
+  return { tops, heights: [...heights], height: at };
+}
+
+/** The cards in sight of a column scrolled to `top` and `height` tall, `over` more either way: from `first` to `last`. */
+export function inSight(stack: Stack, top: number, height: number, over = 4, gap = CARD_GAP): { first: number; last: number } {
+  const count = stack.tops.length;
+  // The card holding `top` (its slot, the card and the gap under it), and how many begin above the bottom.
+  let holding = 0;
+  while (holding < count - 1 && stack.tops[holding]! + stack.heights[holding]! + gap <= top) holding += 1;
+  let above = 0;
+  while (above < count && stack.tops[above]! < top + height) above += 1;
+  const first = Math.max(0, holding - over);
+  return { first, last: Math.max(first, Math.min(count, above + over)) };
+}
+
+/** Where a column scrolls to show card `index` whole (its gap with it), or null where it is in sight. */
+export function scrollToCard(stack: Stack, index: number, top: number, height: number, gap = CARD_GAP): number | null {
+  const at = stack.tops[index];
+  if (at === undefined) return null;
+  const slot = stack.heights[index]! + gap;
+  if (at < top) return at;
+  if (at + slot > top + height) return at + slot - height;
+  return null;
+}
+
+/**
+ * Where a card dropped at `y` (down the column's cards) lands: before the first card the pointer is not half a slot
+ * past the middle of.
+ */
+export function landingAt(stack: Stack, y: number, gap = CARD_GAP): number {
+  let index = 0;
+  while (index < stack.tops.length && stack.tops[index]! + stack.heights[index]! / 2 + (stack.heights[index]! + gap) / 2 <= y) index += 1;
+  return index;
+}

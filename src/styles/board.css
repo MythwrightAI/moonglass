@@ -193,3 +193,51 @@
   color: var(--mg-text);
   font-size: calc(12px * var(--mg-size));
 }
+
+/* Columns open (decision 0074): no box round a column, the columns sharing the width, a sentence under a name, a
+   column's letter shown only once `m` asks which. */
+.mg-board[data-columns='open'] {
+  gap: 12px;
+}
+
+.mg-board[data-columns='open'] .mg-board-column {
+  flex: 1 1 0;
+  min-width: 200px;
+  border-color: transparent;
+  background: transparent;
+}
+
+.mg-board[data-columns='open'] .mg-board-head {
+  flex-wrap: wrap;
+  border-bottom: 0;
+  font-size: calc(13px * var(--mg-size));
+}
+
+.mg-board[data-columns='open'] .mg-board-name {
+  flex: 0 1 auto;
+}
+
+.mg-board[data-columns='open'] .mg-board-count {
+  margin-right: auto;
+}
+
+.mg-board[data-columns='open']:not([data-naming]) .mg-board-letter {
+  display: none;
+}
+
+.mg-board-says {
+  flex: 1 0 100%;
+  margin: 0;
+  color: var(--mg-dim);
+  font-size: calc(12px * var(--mg-size));
+  font-weight: 400;
+}
+
+/* A card as tall as its face (decision 0074): its title whole, on as many lines as it takes. */
+.mg-board[data-fit='face'] .mg-board-title {
+  display: block;
+  overflow: visible;
+  white-space: normal;
+  -webkit-line-clamp: unset;
+  overflow-wrap: anywhere;
+}
