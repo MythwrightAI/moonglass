@@ -54,9 +54,16 @@
 }
 
 .demo-layout-stage {
+  display: flex;
+  flex-direction: column;
   min-width: 0;
   min-height: 0;
   padding-bottom: 8px;
+}
+
+.demo-layout-stage > .mg-stage-frame {
+  flex: 1 1 auto;
+  height: auto;
 }
 
 .demo-layout-slide {
@@ -166,4 +173,42 @@
 .demo-places-peek:focus-visible {
   border-color: var(--mg-line);
   color: var(--mg-text);
+}
+
+/* The Layout's framing (0.35.1): its choices, the head above the stage, and a remark under the field. */
+.demo-layout-frame {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 12px;
+}
+
+.demo-layout-check {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--mg-dim);
+}
+
+.demo-layout-head {
+  flex: 0 0 auto;
+  padding: 6px 12px;
+  border-bottom: 1px solid var(--mg-line);
+  color: var(--mg-dim);
+  font-size: 12px;
+}
+
+.demo-layout-under {
+  margin: 8px 0 0;
+  color: var(--mg-dim);
+  font-size: 12px;
+}
+
+.demo-layout-choices li[aria-checked='true'] {
+  border-color: var(--mg-accent);
+  color: var(--mg-text);
+}
+
+.demo-layout-again {
+  align-self: flex-start;
 }

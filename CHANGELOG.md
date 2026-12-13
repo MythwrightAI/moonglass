@@ -4,6 +4,29 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.35.1 (2026-12-13)
+
+The framed slide stage gets what ArgoFab's carousel still drew with its own CSS (decision 0059).
+
+- `firstLine: { share, gap, from }`: the first line is measured from a share of the window and a gap under an element
+  above the stage, the lower of the two. It is measured again as either changes size and as a token is applied.
+- `upper`: the upper part's height is held, so the field in the foot stays where it is as a remark under it comes and
+  goes.
+- `navAt="between"` puts ‹ and › midway between the first line and the foot's top. `footWidth="page"` makes the foot
+  as wide as the page.
+- New tokens: `page-margin` (the page's margin outside ‹ and ›, and either side of a page-wide foot), and
+  `display-min` and `display-vw` (`.mg-display`'s smallest size and its growth with the window, beside `display-max`).
+- Fixed: `FitText` read its own size only when it was not fitted. A slide arriving already fitted, or a question drawn
+  anew on one, was set at 0.86 of 1em, not of its own size. It now reads its own size at every level.
+- Fixed: the stage's ← and → no longer act on a press that a part of a slide already answered (`defaultPrevented`),
+  so a grid inside a slide needs no `stopPropagation`.
+- Fixed: the kit's buttons say `type="button"`. A `Segmented` inside a form submitted the form on every choice, as
+  did the transport's, the rail's, the tab strip's and an immediate panel's buttons.
+- Pure, with tests: `firstLineAt`, `stageHears`.
+- The demo's Layout frames its stage by these choices (a head above it, Foot held, Nav between, Foot: page, a remark
+  under the field), and its long question has a grid of choices and Ask it again. `test/framed.mjs` in the browser,
+  with the shot `framed-stage`. The shots `tokens-layout` and `tokens-words` show the head and the new tokens.
+
 ## 0.35.0 (2026-12-13)
 
 The inventory's ninth step, fourth part (decision 0058): a drawer for each tab, the side peek.

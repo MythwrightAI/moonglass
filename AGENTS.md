@@ -83,6 +83,9 @@ page's backdrop chosen by its token; the shot `tokens-words`),
 `node test/steps.mjs` (an outline the app keeps: its open branches folded once by the app and then the person's, no
 tools or sections, each line's mark, count and state, a dot on a folded group holding the step now; the shot
 `steps-outline`),
+`node test/framed.mjs` (the framed stage's room: the first line under an element above or at a share of the window,
+the foot held, ‹ and › between the first line and the foot, a page-wide foot and the page's margin, a fitted question
+drawn anew, a grid's arrows kept from the stage, the display type's tokens; the shot `framed-stage`),
 `node test/peek.mjs` (a tab's side peek: a dealer beside the list, an order a step of the peek's own trail, Alt and
 the arrows along it, each tab its own, Esc giving the keyboard back, Ctrl+Enter as a tab; the shot `peek-open`),
 `node test/inbox.mjs` (inbox lines: read on sight, the keys along and on a line, Save, Put away and Done with Undo, a
@@ -90,7 +93,7 @@ refusal, the list holding still while pointed at with what came counted; the sho
 `node test/desktop.mjs` (the frame's desktop chrome as the desktop window frames the demo: nothing in a browser, the
 top claimed, the three buttons flush with the corner, drag regions, edges, maximised, macOS's room kept) and
 `node test/shots.mjs` (the tabs in every look and the starter, into `docs/shots/`; look at them, and commit them).
-All forty-two use `src/check/browser.mjs`.
+All forty-three use `src/check/browser.mjs`.
 
 **Shots are held to baselines** (0026): every shot a check takes is compared with its baseline in
 `docs/shots/baseline/` as a person sees it (anti-aliasing forgiven, canvases and running figures hidden), and the

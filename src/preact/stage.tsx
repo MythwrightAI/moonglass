@@ -16,12 +16,19 @@
 // ‹ and › stand `--mg-stage-nav-gap` outside the column, still on every slide; `foot` stands `--mg-stage-field-gap`
 // under the stage. With `fit`, a slide too tall for the stage has its `FitText` a step smaller, then cut short with
 // "more" (`--mg-fit-cramped`, `--mg-fit-lines`); past that it scrolls. Every value is a layout token (`app.tokens`).
+//
+// Framed, it also takes (0.35.1): `firstLine` (the first line from a share of the window and a gap under an element
+// above, measured as they change), `upper` (the upper part's height held, so the field in the foot stays where it is
+// as what is under it comes and goes), `navAt="between"` (‹ and › at the middle of the first line and the foot's top),
+// and `footWidth="page"` (the foot as wide as the page). `--mg-stage-page-margin` is kept outside ‹ and ›. A press a
+// part of a slide answered (`defaultPrevented`) is not taken for the stage's ← →.
 
 import type { ComponentChildren, VNode } from 'preact';
 import { createContext, toChildArray } from 'preact';
 import { useLayoutEffect, useRef, useState } from 'preact/hooks';
 import type { FitLevel } from '../core/stage.ts';
-import { fitNext, navOf, SLIDE_DRIFT, slideKey, slideKeyOf, slideLook } from '../core/stage.ts';
+import type { FirstLine } from '../core/stage.ts';
+import { firstLineAt, fitNext, navOf, SLIDE_DRIFT, slideKey, slideKeyOf, slideLook, stageHears } from '../core/stage.ts';
 import { tooltip } from '../core/tooltip.ts';
 
 export interface SlideStageProps {
@@ -43,6 +50,14 @@ export interface SlideStageProps {
   fit?: boolean;
   /** What stands under the stage (a field, Back), the stage-to-field gap below it. */
   foot?: ComponentChildren;
+  /** Where the first line is measured from: a share of the window, a gap under an element above (`firstLineAt`). */
+  firstLine?: FirstLine;
+  /** The upper part's height (a CSS length, `calc(100% - 140px)`): held, so the foot's top never moves. */
+  upper?: string;
+  /** ‹ and › at the middle of the room from the first line down (`room`, the default) or of the first line and the foot's top. */
+  navAt?: 'room' | 'between';
+  /** The foot as wide as the column (the default) or the page. */
+  footWidth?: 'column' | 'page';
   class?: string;
   children: ComponentChildren;
 }
@@ -52,9 +67,11 @@ export const FitContext = createContext<{ level: FitLevel; opened: boolean; open
 
 const CHEVRONS = { before: 'M10.25 3.5 5.75 8l4.5 4.5', after: 'M5.75 3.5 10.25 8l-4.5 4.5' };
 
-export function SlideStage({ at, onGo, label, drift = SLIDE_DRIFT, column, nav, names, fit, foot, class: own, children }: SlideStageProps) {
+export function SlideStage({ at, onGo, label, drift = SLIDE_DRIFT, column, nav, names, fit, foot, firstLine, upper, navAt, footWidth, class: own, children }: SlideStageProps) {
   const slides = toChildArray(children);
   const stage = useRef<HTMLDivElement>(null);
+  const frame = useRef<HTMLDivElement>(null);
+  const measured = useFirstLine(frame, firstLine);
   const [overflowing, setOverflowing] = useState(false);
   const [level, setLevel] = useState<FitLevel>(0);
   const [opened, setOpened] = useState(false);
@@ -99,7 +116,7 @@ export function SlideStage({ at, onGo, label, drift = SLIDE_DRIFT, column, nav, 
     if (next !== level) setLevel(next);
   });
   const onKeyDown = (event: KeyboardEvent) => {
-    if (!onGo || (event.target as HTMLElement).closest('input, textarea, select, [contenteditable="true"]')) return;
+    if (!onGo || !stageHears({ defaultPrevented: event.defaultPrevented, inBox: Boolean((event.target as HTMLElement).closest('input, textarea, select, [contenteditable="true"]')) })) return;
     const to = slideKey(event.key, at, slides.length);
     if (to === null) return;
     event.preventDefault();
@@ -129,7 +146,7 @@ export function SlideStage({ at, onGo, label, drift = SLIDE_DRIFT, column, nav, 
       })}
     </div>
   );
-  if (!column && !nav && foot === undefined) return shown;
+  if (!column && !nav && foot === undefined && !firstLine && !upper) return shown;
   const along = navOf(at, slides.length);
   const step = (side: 'before' | 'after') => {
     const to = along[side];
@@ -153,7 +170,15 @@ export function SlideStage({ at, onGo, label, drift = SLIDE_DRIFT, column, nav, 
     );
   };
   return (
-    <div class={`mg-stage-frame${column ? ' is-column' : ''}`}>
+    <div
+      ref={frame}
+      class={`mg-stage-frame${column ? ' is-column' : ''}`}
+      data-upper={upper ? '' : undefined}
+      data-nav-at={navAt === 'between' ? 'between' : undefined}
+      data-foot-width={footWidth === 'page' ? 'page' : undefined}
+      data-first-line={measured !== null ? '' : undefined}
+      style={{ ...(upper ? { '--mg-stage-upper': upper } : {}), ...(measured !== null ? { '--mg-stage-first-line-at': `${measured}px` } : {}) }}
+    >
       <div class="mg-stage-upper">
         {nav && step('before')}
         {shown}
@@ -162,4 +187,52 @@ export function SlideStage({ at, onGo, label, drift = SLIDE_DRIFT, column, nav, 
       {foot !== undefined && <div class="mg-stage-foot">{foot}</div>}
     </div>
   );
+}
+
+/** A px or cqh token's number as the root's style says it, or `fallback`. */
+function tokenNumber(name: string, fallback: number): number {
+  const said = parseFloat(getComputedStyle(document.documentElement).getPropertyValue(name));
+  return Number.isFinite(said) ? said : fallback;
+}
+
+/**
+ * The first line's inset in pixels where `firstLine` is given, measured as the window, the frame or the element above
+ * change size, and as a token is applied; its share and gap default to the tokens (`stage-first-share`, `stage-first-gap`).
+ */
+function useFirstLine(frame: { current: HTMLElement | null }, firstLine: FirstLine | undefined): number | null {
+  const [inset, setInset] = useState<number | null>(null);
+  const said = firstLine ? `${firstLine.share ?? ''}|${firstLine.gap ?? ''}|${typeof firstLine.from === 'string' ? firstLine.from : firstLine.from ? 'fn' : ''}` : '';
+  useLayoutEffect(() => {
+    if (!firstLine) return setInset(null);
+    const box = frame.current;
+    if (!box) return;
+    const above = () => (typeof firstLine.from === 'function' ? firstLine.from() : firstLine.from ? document.querySelector(firstLine.from) : null);
+    const measure = () => {
+      const upper = box.querySelector('.mg-stage-upper') ?? box;
+      const from = above();
+      setInset(
+        firstLineAt({
+          stageTop: upper.getBoundingClientRect().top,
+          windowHeight: window.innerHeight,
+          fromBottom: from ? from.getBoundingClientRect().bottom : null,
+          share: firstLine.share ?? tokenNumber('--mg-stage-first-share', 0),
+          gap: firstLine.gap ?? tokenNumber('--mg-stage-first-gap', 0),
+        }),
+      );
+    };
+    measure();
+    const sizes = typeof ResizeObserver === 'function' ? new ResizeObserver(measure) : null;
+    sizes?.observe(box);
+    const from = above();
+    if (from) sizes?.observe(from);
+    const tokens = typeof MutationObserver === 'function' ? new MutationObserver(measure) : null;
+    tokens?.observe(document.documentElement, { attributes: true, attributeFilter: ['style'] });
+    window.addEventListener('resize', measure);
+    return () => {
+      sizes?.disconnect();
+      tokens?.disconnect();
+      window.removeEventListener('resize', measure);
+    };
+  }, [said]);
+  return inset;
 }

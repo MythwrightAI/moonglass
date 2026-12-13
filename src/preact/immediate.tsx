@@ -60,14 +60,14 @@ function ControlView({ panel, control }: { panel: ImmediatePanel; control: Contr
     }
     case 'toggle':
       return (
-        <button class="mg-control mg-switch" role="switch" aria-checked={value as boolean} onClick={() => state.set(label, !value)}>
+        <button type="button" class="mg-control mg-switch" role="switch" aria-checked={value as boolean} onClick={() => state.set(label, !value)}>
           <span class="mg-label">{label}</span>
           <span class="mg-knob" aria-hidden="true" />
         </button>
       );
     case 'button':
       return (
-        <button class="mg-control mg-button" onClick={() => state.press(label)}>
+        <button type="button" class="mg-control mg-button" onClick={() => state.press(label)}>
           {label}
         </button>
       );
@@ -92,7 +92,7 @@ function ControlView({ panel, control }: { panel: ImmediatePanel; control: Contr
           <div class="mg-segments" role="radiogroup" aria-labelledby={`choice-${panel.id}-${label}`}>
             <Glide chosen='[aria-checked="true"]' class="mg-segments-mark" />
             {list.map((one) => (
-              <button key={one} role="radio" aria-checked={one === value} tabIndex={one === value ? 0 : -1} onClick={() => pick(one, false)} onKeyDown={onKeyDown}>
+              <button key={one} type="button" role="radio" aria-checked={one === value} tabIndex={one === value ? 0 : -1} onClick={() => pick(one, false)} onKeyDown={onKeyDown}>
                 {one}
               </button>
             ))}

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { fitNext, navOf, placeOf, SLIDE_DRIFT, SLIDE_EASE, SLIDE_MS, slideKey, slideKeyOf, slideLook } from '../src/core/stage.ts';
+import { firstLineAt, fitNext, navOf, placeOf, SLIDE_DRIFT, SLIDE_EASE, SLIDE_MS, slideKey, slideKeyOf, slideLook, stageHears } from '../src/core/stage.ts';
 
 test('only the slide at the stage is shown; those before drift left, those after drift right', () => {
   assert.deepEqual(slideLook(2, 2), { opacity: 1, x: 0 });
@@ -52,4 +52,18 @@ test('the ‹ and › go one slide along, and at an end there is none to go to',
   assert.deepEqual(navOf(1, 3), { before: 0, after: 2 });
   assert.deepEqual(navOf(2, 3), { before: 1, after: null });
   assert.deepEqual(navOf(0, 1), { before: null, after: null });
+});
+
+test('a first line measured from an element above is its gap under that element, or the share of the window, the lower', () => {
+  assert.equal(firstLineAt({ stageTop: 100, windowHeight: 800, fromBottom: 60, gap: 64 }), 24, 'a gap under a header above the stage');
+  assert.equal(firstLineAt({ stageTop: 100, windowHeight: 800, fromBottom: 60, gap: 64, share: 30 }), 140, 'the share of the window, lower');
+  assert.equal(firstLineAt({ stageTop: 100, windowHeight: 800, gap: 20 }), 20, 'with nothing above, the gap from the stage');
+  assert.equal(firstLineAt({ stageTop: 300, windowHeight: 800, share: 10 }), 0, 'never above the stage');
+  assert.equal(firstLineAt({ stageTop: 0, windowHeight: 777, share: 16 }), 124, 'whole pixels');
+});
+
+test('a stage answers ← and → only where nothing inside it answered them, and never while typing', () => {
+  assert.equal(stageHears({ defaultPrevented: false, inBox: false }), true);
+  assert.equal(stageHears({ defaultPrevented: true, inBox: false }), false, 'a grid in a slide that moved along its own cells');
+  assert.equal(stageHears({ defaultPrevented: false, inBox: true }), false);
 });

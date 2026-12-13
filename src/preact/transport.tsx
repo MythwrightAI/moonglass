@@ -19,19 +19,19 @@ export function TransportBar({ model, app, prefix = 'transport', label = 'Playba
   return (
     <div class="mg-transport" role="group" aria-label={label}>
       {model.back && (
-        <button class="mg-tbtn" aria-label="Step back" {...tip('Step back', 'back')} onClick={() => model.back!()}>
+        <button type="button" class="mg-tbtn" aria-label="Step back" {...tip('Step back', 'back')} onClick={() => model.back!()}>
           <Glyph name="back" />
         </button>
       )}
-      <button class="mg-tbtn mg-tbtn-play" aria-label={playing ? 'Pause' : 'Play'} aria-pressed={playing} {...tip(playing ? 'Pause' : 'Play', 'play')} onClick={() => model.play(!playing)}>
+      <button type="button" class="mg-tbtn mg-tbtn-play" aria-label={playing ? 'Pause' : 'Play'} aria-pressed={playing} {...tip(playing ? 'Pause' : 'Play', 'play')} onClick={() => model.play(!playing)}>
         <Glyph name={playing ? 'pause' : 'play'} />
       </button>
-      <button class="mg-tbtn" aria-label="Step forward" {...tip('Step forward', 'step')} onClick={() => model.step()}>
+      <button type="button" class="mg-tbtn" aria-label="Step forward" {...tip('Step forward', 'step')} onClick={() => model.step()}>
         <Glyph name="step" />
       </button>
       <div class="mg-speeds" role="radiogroup" aria-label="Speed">
         {model.speeds.map((speed) => (
-          <button key={speed} role="radio" aria-checked={Math.abs(model.speed() - speed) < 1e-9} onClick={() => model.setSpeed(speed)}>
+          <button key={speed} type="button" role="radio" aria-checked={Math.abs(model.speed() - speed) < 1e-9} onClick={() => model.setSpeed(speed)}>
             {shown(speed)}
           </button>
         ))}

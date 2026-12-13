@@ -37,13 +37,13 @@ export function Rail({ app, items, end = [], icon, mark = true }: { app: MoonGla
     <nav class="mg-rail" aria-label="Views" data-pane="rail">
       {mark && <div class="mg-rail-mark" aria-hidden="true" />}
       {items.map((item) => (
-        <button key={item.view} class="mg-rail-button" aria-pressed={groupOf(app.dock.root, item.view)?.active === item.view} aria-label={item.name} {...tip(item.name, `view.open.${item.view}`)} onClick={() => openView(item.view)}>
+        <button key={item.view} type="button" class="mg-rail-button" aria-pressed={groupOf(app.dock.root, item.view)?.active === item.view} aria-label={item.name} {...tip(item.name, `view.open.${item.view}`)} onClick={() => openView(item.view)}>
           {draw(item.icon)}
         </button>
       ))}
       <div class="mg-rail-gap" />
       {end.map((button) => (
-        <button key={button.command} class="mg-rail-button" aria-label={button.name} {...tip(button.name, button.command)} onClick={() => app.run(button.command)}>
+        <button key={button.command} type="button" class="mg-rail-button" aria-label={button.name} {...tip(button.name, button.command)} onClick={() => app.run(button.command)}>
           {draw(button.icon)}
         </button>
       ))}
@@ -82,7 +82,7 @@ export function Pill({ children, title, tone }: { children: ComponentChildren; t
 /** The palette's button, with its keys. */
 export function SearchButton({ app, label = 'Search commands' }: { app: MoonGlass; label?: string }) {
   return (
-    <button class="mg-search" onClick={() => app.run('palette.open')}>
+    <button type="button" class="mg-search" onClick={() => app.run('palette.open')}>
       <Glyph name="palette" />
       <span>{label}</span>
       <kbd>{mac ? '⌘K' : 'Ctrl K'}</kbd>

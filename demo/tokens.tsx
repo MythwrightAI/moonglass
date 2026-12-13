@@ -8,7 +8,7 @@
 import { useState } from 'preact/hooks';
 import type { MoonGlass } from '../src/core/app.ts';
 import type { TokenValue } from '../src/core/tokens.ts';
-import { Clamped, Composer, Field, FitText, SlideStage, useHeard } from '../src/preact/index.ts';
+import { Clamped, Composer, Field, FitText, Segmented, SlideStage, useHeard } from '../src/preact/index.ts';
 
 /** The look the demo starts the box with: a few values changed, as a person tuning by eye would. */
 const FIRST_LOOK = JSON.stringify(
@@ -35,6 +35,8 @@ const SLIDES = [
   { id: 'done', name: 'Done' },
 ];
 
+const CHOICES = ['The paint shop', 'The body line', 'The coupe’s own station', 'None yet'];
+
 const REMARK =
   'The stage keeps every slide’s first line at the same height, and the column keeps the content to one width whatever the window. A remark this long stands as a few lines, cut short with more, so it never pushes the field under the stage out of its place.';
 const LONG_QUESTION =
@@ -52,6 +54,15 @@ function Layout({ app }: { app: MoonGlass }) {
   const [file, setFile] = useState(FIRST_LOOK);
   const [refused, setRefused] = useState<string | null>(null);
   const [at, setAt] = useState(0);
+  // How the stage is framed (0.35.1): where the first line is measured from, the foot held, ‹ and ›, the foot's width,
+  // what stands under the field, and the question asked again (its fitted text drawn anew on a fitted slide).
+  const [lineFrom, setLineFrom] = useState<'stage' | 'head'>('stage');
+  const [held, setHeld] = useState<'moves' | 'held'>('moves');
+  const [navAt, setNavAt] = useState<'room' | 'between'>('room');
+  const [footWidth, setFootWidth] = useState<'column' | 'page'>('column');
+  const [under, setUnder] = useState(false);
+  const [asked, setAsked] = useState(0);
+  const [choice, setChoice] = useState(0);
   const apply = () => {
     let said: unknown;
     try {
@@ -109,6 +120,15 @@ function Layout({ app }: { app: MoonGlass }) {
             Put back the defaults
           </button>
         </div>
+        <div class="demo-layout-frame" role="group" aria-label="How the stage is framed">
+          <Segmented label="First line from" options={['stage', 'head'] as const} value={lineFrom} onChange={setLineFrom} names={{ stage: 'From the stage', head: 'Under the head' }} />
+          <Segmented label="The foot" options={['moves', 'held'] as const} value={held} onChange={setHeld} names={{ moves: 'Foot moves', held: 'Foot held' }} />
+          <Segmented label="‹ and ›" options={['room', 'between'] as const} value={navAt} onChange={setNavAt} names={{ room: 'Nav in the room', between: 'Nav between' }} />
+          <Segmented label="The foot's width" options={['column', 'page'] as const} value={footWidth} onChange={setFootWidth} names={{ column: 'Foot: column', page: 'Foot: page' }} />
+          <label class="demo-layout-check">
+            <input type="checkbox" checked={under} onChange={(event) => setUnder((event.target as HTMLInputElement).checked)} /> A remark under the field
+          </label>
+        </div>
         <table class="demo-layout-now" aria-label="The tokens now">
           <tbody>
             {app.tokens.list().map((one) => (
@@ -121,7 +141,26 @@ function Layout({ app }: { app: MoonGlass }) {
         </table>
       </form>
       <div class="demo-layout-stage" data-backdrop={app.tokens.choice('backdrop')}>
-        <SlideStage at={at} onGo={setAt} label="Layout" column nav fit names={SLIDES.map((one) => one.name)} foot={<Composer placeholder={examples[0]} label="Say what you want" onSend={() => setAt(Math.min(SLIDES.length - 1, at + 1))} />}>
+        <div class="demo-layout-head">An interview</div>
+        <SlideStage
+          at={at}
+          onGo={setAt}
+          label="Layout"
+          column
+          nav
+          fit
+          names={SLIDES.map((one) => one.name)}
+          firstLine={lineFrom === 'head' ? { from: '.demo-layout-head', gap: 48, share: 0 } : undefined}
+          upper={held === 'held' ? 'calc(100% - 120px)' : undefined}
+          navAt={navAt}
+          footWidth={footWidth}
+          foot={
+            <>
+              <Composer placeholder={examples[0]} label="Say what you want" onSend={() => setAt(Math.min(SLIDES.length - 1, at + 1))} />
+              {under && <p class="demo-layout-under">A remark under the field comes and goes; with the foot held, the field stays where it is.</p>}
+            </>
+          }
+        >
           <section key="start" class="demo-layout-slide" data-slide="start">
             <h2 class="mg-display">{app.tokens.text('front-line')}</h2>
             <Clamped class="demo-layout-remark">{REMARK}</Clamped>
@@ -132,14 +171,35 @@ function Layout({ app }: { app: MoonGlass }) {
             </ul>
           </section>
           <section key="long" class="demo-layout-slide" data-slide="long">
-            <FitText as="h2" class="mg-display">
+            <FitText key={asked} as="h2" class="mg-display">
               {LONG_QUESTION}
             </FitText>
-            <ul class="demo-layout-choices">
-              {['The paint shop', 'The body line', 'The coupe’s own station', 'None yet'].map((one) => (
-                <li key={one}>{one}</li>
+            {/* A grid of its own: ← and → move along the choices, answered here, so the stage leaves them be. */}
+            <ul class="demo-layout-choices" role="radiogroup" aria-label="Which first">
+              {CHOICES.map((one, i) => (
+                <li
+                  key={one}
+                  role="radio"
+                  aria-checked={i === choice}
+                  tabIndex={i === choice ? 0 : -1}
+                  onClick={() => setChoice(i)}
+                  onKeyDown={(event) => {
+                    const step = event.key === 'ArrowRight' ? 1 : event.key === 'ArrowLeft' ? -1 : 0;
+                    if (!step) return;
+                    event.preventDefault();
+                    const next = (i + step + CHOICES.length) % CHOICES.length;
+                    setChoice(next);
+                    const list = (event.currentTarget as HTMLElement).parentElement;
+                    requestAnimationFrame(() => (list?.children[next] as HTMLElement | undefined)?.focus());
+                  }}
+                >
+                  {one}
+                </li>
               ))}
             </ul>
+            <button type="button" class="mg-button quiet demo-layout-again" onClick={() => setAsked(asked + 1)}>
+              Ask it again
+            </button>
           </section>
           <section key="done" class="demo-layout-slide" data-slide="done">
             <h2 class="mg-display">Done</h2>

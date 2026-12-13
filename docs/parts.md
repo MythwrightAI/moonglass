@@ -133,7 +133,8 @@ app.tokens.text('front-line'); app.tokens.lines('front-examples'); app.tokens.ch
 - The kit's tokens (decision 0052), each with its default and range: `slide-ms` (560; `--mg-motion-slow`),
   `stage-first-gap` (0 px) and `stage-first-share` (0, in hundredths of the stage's height): the first line stands at
   the larger. Then `stage-field-gap` (8 px), `nav-gap` (14 px), `content-width` (1080 px), `fit-cramped` (0.86),
-  `fit-lines` (3), `clamp-lines` (2), `display-max` (28 px), and `backdrop-density`, `backdrop-speed`, `backdrop-pops`.
+  `fit-lines` (3), `clamp-lines` (2), `display-max` (28 px), `display-min` (18 px), `display-vw` (1.2),
+  `page-margin` (0 px), and `backdrop-density`, `backdrop-speed`, `backdrop-pops`.
 - Each value is checked on its own: a refused one is said in a sentence (`"content-width" is a number of pixels from
   320 to 2400 (by default 1080); 9000 is outside that.`) and keeps its last good value.
 - Tokens of words (decision 0057): `text` (one line by default, `lines` for more, never empty unless `blank`, at most
@@ -146,12 +147,21 @@ app.tokens.text('front-line'); app.tokens.lines('front-examples'); app.tokens.ch
   at the middle of the room below the first line (still on every slide, put away at an end, with their keys ← →), and
   the foot under the stage. With `fit`, a slide too tall has its `FitText` a step smaller, then cut short with "more";
   past that it scrolls. A token applied fits it afresh.
+- Framed, it also takes (decision 0059): `firstLine: { share, gap, from }` (the first line at the lower of a share of
+  the window and a gap under an element above, `from` a selector or a function; measured again as they change);
+  `upper` (the upper part's height held, a CSS length, so the field in the foot never moves as what is under it comes
+  and goes); `navAt: 'between'` (‹ and › midway between the first line and the foot's top); `footWidth: 'page'`. The
+  `page-margin` token keeps a margin outside ‹ and ›. A press a slide's part answered (`defaultPrevented`) is never the
+  stage's.
+- `FitText` reads its own size at every level, so a slide arriving already fitted is a share of its own size.
 - `Clamped`: a long text as `clamp-lines` lines, with more and less shown only where it was cut. `.mg-display`: the
-  display type, at most `display-max`.
+  display type, from `display-min` to `display-max`, growing `display-vw` hundredths of the window's width (with 12 px).
 - Pure: `KIT_TOKENS`, `checkTokens`, `tokenRefusal`, `definedRefusal`, `sameValue`, `cssString`, `cssValueOf`,
-  `tokensCss`, `backdropOptions`; `fitNext`, `navOf`.
+  `tokensCss`, `backdropOptions`; `fitNext`, `navOf`, `firstLineAt`,
+  `stageHears`.
 
-`test/tokens.test.ts`, `test/stage.test.ts`; `test/tokens.mjs`, with the shot `tokens-layout`; `test/words.mjs`, with
+`test/tokens.test.ts`, `test/stage.test.ts`; `test/tokens.mjs`, with the shot `tokens-layout`; `test/framed.mjs`, with
+the shot `framed-stage`; `test/words.mjs`, with
 the shot `tokens-words`. The demo's Layout (Alt+T: its first slide's line, the examples under it and what stands behind
 the stage are tokens of words), and the bubbles page's `moonglassBubbles.tokens` (`front-line`, `front-examples`,
 `backdrop`).

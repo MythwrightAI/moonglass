@@ -57,3 +57,30 @@ export function fitNext(level: FitLevel, over: boolean): FitLevel {
 export function navOf(at: number, count: number): { before: number | null; after: number | null } {
   return { before: at > 0 ? at - 1 : null, after: at < count - 1 ? at + 1 : null };
 }
+
+/**
+ * Where a framed stage's first line is measured from (0.35.1): a share of the window's height, and a gap counted down
+ * from an element above the stage (a header, a pill's foot), the lower of the two; without `from`, the gap is counted
+ * from the stage's own top. `share` is in hundredths, `gap` in pixels.
+ */
+export interface FirstLine {
+  share?: number;
+  gap?: number;
+  /** What the gap is counted from: an element, or a selector for one, above the stage. */
+  from?: string | (() => Element | null);
+}
+
+/**
+ * The first line's inset inside the stage, in whole pixels: the lower of the gap under `fromBottom` (or under the stage's
+ * top) and the share of the window, never above the stage's top. All positions are the window's (`getBoundingClientRect`).
+ */
+export function firstLineAt(at: { stageTop: number; windowHeight: number; fromBottom?: number | null; share?: number; gap?: number }): number {
+  const fromGap = (at.fromBottom ?? at.stageTop) + (at.gap ?? 0);
+  const fromShare = (at.windowHeight * (at.share ?? 0)) / 100;
+  return Math.max(0, Math.round(Math.max(fromGap, fromShare) - at.stageTop));
+}
+
+/** Whether a stage's keys may answer a press: not one something inside it answered already, nor one typed in a box. */
+export function stageHears(press: { defaultPrevented: boolean; inBox: boolean }): boolean {
+  return !press.defaultPrevented && !press.inBox;
+}

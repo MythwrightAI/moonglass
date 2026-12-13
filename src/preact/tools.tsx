@@ -17,7 +17,7 @@ export function ToolStrip({ app, icon, label = 'Tools', vertical = false }: { ap
       {app.tools.list().map((tool) => {
         const keys = keysOf(bindings, `tool.${tool.id}`, mac);
         return (
-          <button key={tool.id} class="mg-tool" aria-pressed={app.tool === tool.id} aria-label={tool.name} {...tooltip(tool.name, keys[0], vertical ? 'right' : 'below')} onClick={() => app.run(`tool.${tool.id}`)}>
+          <button key={tool.id} type="button" class="mg-tool" aria-pressed={app.tool === tool.id} aria-label={tool.name} {...tooltip(tool.name, keys[0], vertical ? 'right' : 'below')} onClick={() => app.run(`tool.${tool.id}`)}>
             {icon ? icon(tool) : <span class="mg-tool-letter">{(tool.key ?? tool.name[0] ?? '?').toUpperCase()}</span>}
           </button>
         );

@@ -45,14 +45,19 @@
 .mg-stage-frame {
   /* The room ‹ or › takes beside the column: its gap and its own width. */
   --mg-stage-nav-room: calc(var(--mg-stage-nav-gap, 14px) + 36px);
-  /* The column: the content's width, never so wide that ‹ and › would stand over it. */
-  --mg-stage-column: min(var(--mg-content-width, 1080px), 100% - 2 * var(--mg-stage-nav-room));
+  /* The column: the content's width, never so wide that ‹ and › would stand over it or within the page's margin. */
+  --mg-stage-column: min(var(--mg-content-width, 1080px), 100% - 2 * (var(--mg-stage-nav-room) + var(--mg-stage-page-margin, 0px)));
   --mg-stage-first-line: max(var(--mg-stage-first-gap, 0px), var(--mg-stage-first-share, 0cqh));
   display: flex;
   flex-direction: column;
   width: 100%;
   height: 100%;
   min-height: 0;
+}
+
+/* The first line measured from elsewhere (`firstLine`), in pixels. */
+.mg-stage-frame[data-first-line] {
+  --mg-stage-first-line: var(--mg-stage-first-line-at);
 }
 
 .mg-stage-upper {
@@ -74,6 +79,22 @@
   box-sizing: border-box;
   width: var(--mg-stage-column);
   margin: var(--mg-stage-field-gap, 8px) auto 0;
+}
+
+/* The upper part held at a height: the foot's top stays where it is as what is under the field comes and goes. */
+.mg-stage-frame[data-upper] > .mg-stage-upper {
+  flex: 0 0 var(--mg-stage-upper);
+}
+
+.mg-stage-frame[data-upper] > .mg-stage-foot {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+/* The foot as wide as the page, inside its margin. */
+.mg-stage-frame[data-foot-width='page'] > .mg-stage-foot {
+  width: calc(100% - 2 * var(--mg-stage-page-margin, 0px));
 }
 
 /* ‹ and ›: still on every slide, at the middle of the room from the first line down, the nav gap outside the column. */
@@ -99,11 +120,16 @@
 }
 
 .mg-stage-nav.is-before {
-  left: max(4px, (100% - var(--mg-stage-column)) / 2 - var(--mg-stage-nav-room));
+  left: max(4px, var(--mg-stage-page-margin, 0px), (100% - var(--mg-stage-column)) / 2 - var(--mg-stage-nav-room));
 }
 
 .mg-stage-nav.is-after {
-  right: max(4px, (100% - var(--mg-stage-column)) / 2 - var(--mg-stage-nav-room));
+  right: max(4px, var(--mg-stage-page-margin, 0px), (100% - var(--mg-stage-column)) / 2 - var(--mg-stage-nav-room));
+}
+
+/* ‹ and › at the middle of the first line and the foot's top (the field gap under the upper part). */
+.mg-stage-frame[data-nav-at='between'] .mg-stage-nav {
+  top: calc((var(--mg-stage-first-line) + 100cqh + var(--mg-stage-field-gap, 8px)) / 2);
 }
 
 .mg-stage-nav:hover:not(:disabled) {
@@ -176,7 +202,7 @@
 /* The display type: a line that leads a page or a slide, at most `--mg-display-max`, smaller on a narrow window. */
 .mg-display {
   margin: 0;
-  font-size: clamp(min(18px, var(--mg-display-max, 28px)), 1.2vw + 12px, var(--mg-display-max, 28px));
+  font-size: clamp(min(var(--mg-display-min, 18px), var(--mg-display-max, 28px)), var(--mg-display-vw, 1.2) * 1vw + 12px, var(--mg-display-max, 28px));
   font-weight: 600;
   line-height: 1.25;
   letter-spacing: -0.01em;

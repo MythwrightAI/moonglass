@@ -19,13 +19,19 @@ const cutShort = (element: HTMLElement | null) => Boolean(element && element.scr
 export function FitText({ as = 'div', class: own, id, children }: { as?: Tag; class?: string; id?: string; children: ComponentChildren }) {
   const { level, opened, open } = useContext(FitContext);
   const text = useRef<HTMLElement>(null);
-  // Its own size as the app's style sheet sets it, read while it is as it is: a step smaller is a share of that.
-  const natural = useRef('');
+  // Its own size as the app's style sheet (or a token) sets it, read at any level with the fit's own size taken off for
+  // the reading, so a slide that arrives already fitted is a share of that, not of 1em (0.35.1).
+  const [natural, setNatural] = useState('');
   const [cut, setCut] = useState(false);
   useLayoutEffect(() => {
-    if (!text.current) return;
-    if (level === 0) natural.current = getComputedStyle(text.current).fontSize;
-    setCut(level === 2 && !opened && cutShort(text.current));
+    const element = text.current;
+    if (!element) return;
+    const fitted = element.getAttribute('data-fit');
+    if (fitted) element.removeAttribute('data-fit');
+    const own = getComputedStyle(element).fontSize;
+    if (fitted) element.setAttribute('data-fit', fitted);
+    if (own !== natural) setNatural(own);
+    setCut(level === 2 && !opened && cutShort(element));
   });
   const Element = as;
   return (
@@ -36,7 +42,7 @@ export function FitText({ as = 'div', class: own, id, children }: { as?: Tag; cl
         class={`mg-fit${own ? ` ${own}` : ''}`}
         data-fit={level || undefined}
         data-opened={opened || undefined}
-        style={level && natural.current ? { '--mg-fit-natural': natural.current } : undefined}
+        style={level && natural ? { '--mg-fit-natural': natural } : undefined}
       >
         {children}
       </Element>

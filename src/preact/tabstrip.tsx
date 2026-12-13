@@ -94,7 +94,7 @@ export function TabStrip({ app, group, icon }: { app: MoonGlass; group: Group; i
                 </span>
               )}
               <span class="mg-tab-title">{title}</span>
-              <button class="mg-tab-close" aria-label={`Close ${title}`} {...tooltip(`Close ${title}`)} tabIndex={-1} onClick={() => app.closeTab(id)}>
+              <button type="button" class="mg-tab-close" aria-label={`Close ${title}`} {...tooltip(`Close ${title}`)} tabIndex={-1} onClick={() => app.closeTab(id)}>
                 <svg viewBox="0 0 12 12" aria-hidden="true">
                   <path d="M3 3l6 6M9 3l-6 6" />
                 </svg>
@@ -105,7 +105,7 @@ export function TabStrip({ app, group, icon }: { app: MoonGlass; group: Group; i
       </div>
       {overflow && (
         <div class="mg-tabs-all">
-          <button class="mg-tabs-all-button" aria-haspopup="menu" aria-expanded={listing} aria-label="All tabs" {...tooltip('All tabs')} onClick={() => setListing(!listing)}>
+          <button type="button" class="mg-tabs-all-button" aria-haspopup="menu" aria-expanded={listing} aria-label="All tabs" {...tooltip('All tabs')} onClick={() => setListing(!listing)}>
             <svg viewBox="0 0 12 12" aria-hidden="true">
               <path d="M3 4.5l3 3 3-3" />
             </svg>
@@ -190,7 +190,7 @@ export function Segmented<T extends string>({ label, options, value, onChange, n
     <div class="mg-segmented" role="radiogroup" aria-label={label}>
       <Glide chosen='[aria-checked="true"]' class="mg-segmented-mark" />
       {options.map((one) => (
-        <button key={one} role="radio" aria-checked={one === value} tabIndex={one === value ? 0 : -1} onClick={() => onChange(one)} onKeyDown={onKeyDown}>
+        <button key={one} type="button" role="radio" aria-checked={one === value} tabIndex={one === value ? 0 : -1} onClick={() => onChange(one)} onKeyDown={onKeyDown}>
           {names?.[one] ?? one}
         </button>
       ))}
