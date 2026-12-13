@@ -23,7 +23,7 @@
   gap: 1px;
   /* Over the strip's edge by its width, so the tab showing covers the edge and joins the panel. */
   margin-bottom: -1px;
-  padding: 5px 6px 0;
+  padding: calc(5px * var(--mg-density)) calc(6px * var(--mg-density)) 0;
   overflow-x: auto;
   overflow-y: hidden;
   scrollbar-width: none;
@@ -54,8 +54,8 @@
   /* Tabs keep their width, up to a label cut short at 220 pixels; too many scroll, rather than shrink to nothing. */
   flex: 0 0 auto;
   max-width: 220px;
-  height: 32px;
-  padding: 0 6px 0 12px;
+  height: calc(32px * var(--mg-tall));
+  padding: 0 calc(6px * var(--mg-density)) 0 calc(12px * var(--mg-density));
   border: 1px solid transparent;
   border-bottom: 0;
   border-radius: var(--mg-radius) var(--mg-radius) 0 0;
@@ -150,7 +150,7 @@
   position: relative;
   flex: 0 0 auto;
   align-self: center;
-  padding: 0 6px;
+  padding: 0 calc(6px * var(--mg-density));
 }
 
 .mg-tabs-all-button {
@@ -189,7 +189,7 @@
   min-width: 200px;
   max-height: 320px;
   margin: 0;
-  padding: 4px;
+  padding: calc(4px * var(--mg-density));
   overflow: auto;
   list-style: none;
   border-radius: var(--mg-radius);
@@ -202,7 +202,7 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 7px 10px;
+  padding: calc(7px * var(--mg-density)) calc(10px * var(--mg-density));
   border-radius: var(--mg-radius);
   color: var(--mg-dim);
   cursor: pointer;
@@ -234,7 +234,7 @@
   top: 0;
   z-index: 50;
   max-width: 220px;
-  padding: 7px 14px;
+  padding: calc(7px * var(--mg-density)) calc(14px * var(--mg-density));
   border-radius: var(--mg-radius);
   background: var(--mg-raised-solid);
   border: 1px solid var(--mg-line-strong);
@@ -270,14 +270,14 @@
 
 /* Compact, for dense editors. */
 .mg-workbench[data-density='compact'] .mg-tabs {
-  padding: 3px 4px 0;
+  padding: calc(3px * var(--mg-density)) calc(4px * var(--mg-density)) 0;
 }
 
 .mg-workbench[data-density='compact'] .mg-tab {
-  height: 26px;
+  height: calc(26px * var(--mg-tall));
   gap: 6px;
-  padding: 0 4px 0 9px;
-  font-size: 12px;
+  padding: 0 calc(4px * var(--mg-density)) 0 calc(9px * var(--mg-density));
+  font-size: calc(12px * var(--mg-size));
   border-radius: var(--mg-radius) var(--mg-radius) 0 0;
 }
 
@@ -300,7 +300,7 @@
 .mg-segmented button {
   position: relative;
   z-index: 1;
-  padding: 4px 12px;
+  padding: calc(4px * var(--mg-density)) calc(12px * var(--mg-density));
   border: 0;
   border-radius: var(--mg-radius);
   background: none;

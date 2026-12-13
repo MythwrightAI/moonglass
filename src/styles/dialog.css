@@ -49,14 +49,14 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 12px 12px 10px 18px;
+  padding: calc(12px * var(--mg-density)) calc(12px * var(--mg-density)) calc(10px * var(--mg-density)) calc(18px * var(--mg-density));
   border-bottom: 1px solid var(--mg-line);
 }
 
 .mg-dialog-title {
   flex: 1;
   margin: 0;
-  font-size: 15px;
+  font-size: calc(15px * var(--mg-size));
   font-weight: 600;
 }
 
@@ -75,7 +75,7 @@
 
 .mg-dialog-close:hover {
   color: var(--mg-text);
-  background: rgba(255, 255, 255, 0.06);
+  background: var(--mg-hover, rgba(255, 255, 255, 0.06));
 }
 
 .mg-dialog-close svg {
@@ -98,13 +98,13 @@
   flex: 0 0 190px;
   flex-direction: column;
   gap: 1px;
-  padding: 10px 0;
+  padding: calc(10px * var(--mg-density)) 0;
   border-right: 1px solid var(--mg-line);
   overflow-y: auto;
 }
 
 .mg-dialog-section {
-  padding: 8px 16px;
+  padding: calc(8px * var(--mg-density)) calc(16px * var(--mg-density));
   border: 0;
   border-radius: 0;
   background: transparent;
@@ -116,7 +116,7 @@
 
 .mg-dialog-section:hover {
   color: var(--mg-text);
-  background: rgba(255, 255, 255, 0.03);
+  background: var(--mg-hover, rgba(255, 255, 255, 0.03));
 }
 
 .mg-dialog-section[aria-selected='true'] {
@@ -128,13 +128,13 @@
 .mg-dialog-body {
   flex: 1;
   min-width: 0;
-  padding: 14px 18px 18px;
+  padding: calc(14px * var(--mg-density)) calc(18px * var(--mg-density)) calc(18px * var(--mg-density));
   overflow-y: auto;
 }
 
 .mg-dialog-section-title {
   margin: 0 0 12px;
-  font-size: 13px;
+  font-size: calc(13px * var(--mg-size));
   font-weight: 600;
   color: var(--mg-text);
 }
@@ -143,7 +143,7 @@
   display: flex;
   justify-content: flex-end;
   gap: 8px;
-  padding: 10px 14px;
+  padding: calc(10px * var(--mg-density)) calc(14px * var(--mg-density));
   border-top: 1px solid var(--mg-line);
 }
 
@@ -155,7 +155,7 @@
   .mg-dialog-sections {
     flex: 0 0 auto;
     flex-direction: row;
-    padding: 0 8px;
+    padding: 0 calc(8px * var(--mg-density));
     border-right: 0;
     border-bottom: 1px solid var(--mg-line);
     overflow-x: auto;

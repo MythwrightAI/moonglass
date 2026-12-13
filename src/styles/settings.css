@@ -7,7 +7,7 @@
 
 .mg-settings-list {
   flex: 0 0 220px;
-  padding: 16px 0;
+  padding: calc(16px * var(--mg-density)) 0;
 }
 
 .mg-settings-list .mg-dialog-section {
@@ -19,13 +19,13 @@
   flex: 1 1 auto;
   min-width: 0;
   max-width: 820px;
-  padding: 18px 28px 28px;
+  padding: calc(18px * var(--mg-density)) calc(28px * var(--mg-density)) calc(28px * var(--mg-density));
   overflow-y: auto;
 }
 
 .mg-settings-title {
   margin: 0 0 16px;
-  font-size: 18px;
+  font-size: calc(18px * var(--mg-size));
   font-weight: 600;
   color: var(--mg-text);
 }
@@ -43,9 +43,29 @@
   .mg-settings-list {
     flex: 0 0 auto;
     flex-direction: row;
-    padding: 0 8px;
+    padding: 0 calc(8px * var(--mg-density));
     border-right: 0;
     border-bottom: 1px solid var(--mg-line);
     overflow-x: auto;
   }
+}
+
+/* A look's settings (decision 0061): a row of choices each, under its label. */
+.mg-look-settings {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: calc(6px * var(--mg-density));
+}
+
+.mg-look-label {
+  margin: calc(8px * var(--mg-density)) 0 0;
+  color: var(--mg-dim);
+  font-size: calc(12px * var(--mg-size));
+}
+
+.mg-look-row {
+  display: flex;
+  flex-direction: column;
+  gap: calc(6px * var(--mg-density));
 }

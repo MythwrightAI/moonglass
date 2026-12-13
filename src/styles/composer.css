@@ -15,7 +15,7 @@
   display: flex;
   align-items: flex-end;
   gap: 4px;
-  padding: 4px;
+  padding: calc(4px * var(--mg-density));
   border-radius: var(--mg-radius);
   background: color-mix(in srgb, var(--mg-text) 7%, var(--mg-panel-solid));
   transition: box-shadow var(--mg-fast) var(--mg-ease);
@@ -29,9 +29,9 @@
 .mg-composer-field {
   flex: 1;
   min-width: 0;
-  min-height: 32px;
+  min-height: calc(32px * var(--mg-tall));
   margin: 0;
-  padding: 6px 4px;
+  padding: calc(6px * var(--mg-density)) calc(4px * var(--mg-density));
   border: 0;
   background: transparent;
   color: var(--mg-text);
@@ -137,11 +137,11 @@
   align-items: center;
   gap: 8px;
   max-width: 260px;
-  padding: 4px 4px 4px 4px;
+  padding: calc(4px * var(--mg-density)) calc(4px * var(--mg-density)) calc(4px * var(--mg-density)) calc(4px * var(--mg-density));
   border-radius: var(--mg-radius);
   background: color-mix(in srgb, var(--mg-text) 7%, var(--mg-panel-solid));
   color: var(--mg-text);
-  font-size: 12px;
+  font-size: calc(12px * var(--mg-size));
 }
 
 .mg-composer-chip img,
@@ -212,7 +212,7 @@
 .mg-composer-note {
   margin: 0;
   color: var(--mg-dim);
-  font-size: 12px;
+  font-size: calc(12px * var(--mg-size));
 }
 
 /* The + button's menu. */
@@ -227,7 +227,7 @@
   z-index: 30;
   min-width: 190px;
   margin: 0;
-  padding: 4px;
+  padding: calc(4px * var(--mg-density));
   list-style: none;
   border-radius: var(--mg-radius);
   border: 1px solid var(--mg-line-strong);
@@ -236,7 +236,7 @@
 }
 
 .mg-composer-menu li {
-  padding: 7px 10px;
+  padding: calc(7px * var(--mg-density)) calc(10px * var(--mg-density));
   border-radius: var(--mg-radius);
   color: var(--mg-text);
   cursor: pointer;
@@ -258,7 +258,7 @@
  */
 .mg-composer[data-look='glass'] .mg-composer-row {
   position: relative;
-  padding: 6px 8px;
+  padding: calc(6px * var(--mg-density)) calc(8px * var(--mg-density));
   border: 1px solid rgba(255, 255, 255, 0.22);
   border-radius: var(--mg-radius-glass);
   background: linear-gradient(180deg, rgba(255, 255, 255, 0.048), rgba(255, 255, 255, 0.01) 55%, rgba(255, 255, 255, 0.024));
@@ -285,9 +285,9 @@
 
 .mg-composer[data-look='glass'] .mg-composer-field {
   position: relative;
-  min-height: 38px;
-  font-size: 17px;
-  line-height: 26px;
+  min-height: calc(38px * var(--mg-tall));
+  font-size: calc(17px * var(--mg-size));
+  line-height: calc(26px * var(--mg-tall));
   padding-top: calc(6px - var(--mg-field-shift, 0px));
   padding-bottom: calc(6px + var(--mg-field-shift, 0px));
   letter-spacing: 0.005em;
@@ -296,7 +296,7 @@
 
 .mg-composer[data-look='glass'] .mg-composer-button {
   position: relative;
-  height: 38px;
+  height: calc(38px * var(--mg-tall));
 }
 
 :root[data-tier='flat'] .mg-composer[data-look='glass'] .mg-composer-row {
@@ -318,7 +318,7 @@
   max-width: min(420px, 100%);
   max-height: 240px;
   margin: 0;
-  padding: 4px 0;
+  padding: calc(4px * var(--mg-density)) 0;
   overflow-y: auto;
   list-style: none;
   border: 1px solid var(--mg-line-strong);
@@ -327,14 +327,14 @@
   -webkit-backdrop-filter: var(--mg-palette-filter);
   backdrop-filter: var(--mg-palette-filter);
   box-shadow: var(--mg-palette-depth);
-  font-size: 13px;
+  font-size: calc(13px * var(--mg-size));
 }
 
 .mg-composer-offers li {
   display: flex;
   align-items: baseline;
   gap: 10px;
-  padding: 5px 12px;
+  padding: calc(5px * var(--mg-density)) calc(12px * var(--mg-density));
   cursor: default;
 }
 
@@ -344,7 +344,7 @@
 
 .mg-composer-offer-hint {
   color: var(--mg-faint);
-  font-size: 12px;
+  font-size: calc(12px * var(--mg-size));
 }
 
 .mg-composer-note.is-refusal {
@@ -356,7 +356,7 @@
   min-height: 16px;
   margin: 2px 0 0;
   color: var(--mg-faint);
-  font-size: 12px;
+  font-size: calc(12px * var(--mg-size));
 }
 
 .mg-sending[data-state='sending'] {
@@ -367,5 +367,5 @@
   display: block;
   margin-top: 2px;
   color: var(--mg-faint);
-  font-size: 11px;
+  font-size: calc(11px * var(--mg-size));
 }

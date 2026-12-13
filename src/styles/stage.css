@@ -186,7 +186,7 @@
   background: none;
   color: var(--mg-accent);
   font: inherit;
-  font-size: 12px;
+  font-size: calc(12px * var(--mg-size));
   cursor: pointer;
 }
 

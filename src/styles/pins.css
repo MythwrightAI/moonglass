@@ -56,7 +56,7 @@
   width: min(340px, 80vw);
   display: grid;
   gap: 8px;
-  padding: 12px;
+  padding: calc(12px * var(--mg-density));
   border-radius: var(--mg-radius);
   background: var(--mg-panel-solid);
   color: var(--mg-text);
@@ -92,7 +92,7 @@
   align-items: center;
   justify-content: space-between;
   font-weight: 600;
-  font-size: 13px;
+  font-size: calc(13px * var(--mg-size));
 }
 
 .mg-pin-resolve,
@@ -101,7 +101,7 @@
   background: transparent;
   color: var(--mg-dim);
   font: inherit;
-  font-size: 12px;
+  font-size: calc(12px * var(--mg-size));
   cursor: pointer;
 }
 
@@ -114,7 +114,7 @@
   position: absolute;
   right: 8px;
   bottom: 8px;
-  padding: 4px 8px;
+  padding: calc(4px * var(--mg-density)) calc(8px * var(--mg-density));
   border-radius: var(--mg-radius);
   background: var(--mg-panel-solid);
 }
@@ -132,17 +132,17 @@
 .mg-pin-thread li {
   display: grid;
   gap: 2px;
-  font-size: 13px;
+  font-size: calc(13px * var(--mg-size));
   line-height: 1.45;
 }
 
 .mg-pin-who {
-  font-size: 11px;
+  font-size: calc(11px * var(--mg-size));
   color: var(--mg-dim);
 }
 
 .mg-pin-thread .is-other .mg-pin-text {
-  padding: 6px 8px;
+  padding: calc(6px * var(--mg-density)) calc(8px * var(--mg-density));
   border-radius: var(--mg-radius);
   background: color-mix(in srgb, var(--mg-text) 7%, var(--mg-panel-solid));
 }
@@ -153,6 +153,6 @@
 
 .mg-pin-note {
   margin: 0;
-  font-size: 12px;
+  font-size: calc(12px * var(--mg-size));
   color: var(--mg-dim);
 }

@@ -1,10 +1,15 @@
 // The demo's Help and settings (decision 0023): a dialog registered with the app (F1, the rail's ? button), its sections
-// added by name: Settings (the look as a gliding Segmented), Keyboard shortcuts, a Tour on a slide stage, and About.
+// added by name: Settings (the look as a gliding Segmented, light or dark and the look's words), Keyboard shortcuts, a Tour on a slide stage, and About.
 // What any editor made on moon glass would have, in a few lines each.
 
 import { useState } from 'preact/hooks';
 import type { MoonGlass } from '../src/core/app.ts';
-import { addSettingsPage, HotkeysPage, Segmented, SlideStage, tooltip, useHeard, VIM_SETTING } from '../src/preact/index.ts';
+import type { Theme } from '../src/core/tiers.ts';
+import { THEMES } from '../src/core/tiers.ts';
+import { addSettingsPage, HotkeysPage, LookSettings, Segmented, SlideStage, tooltip, useHeard, VIM_SETTING } from '../src/preact/index.ts';
+
+/** Each look's name as a person reads it. */
+export const THEME_NAMES: Record<Theme, string> = { moon: 'Moon', neutral: 'Neutral', calm: 'Calm', 'grid-iron': 'Grid iron', 'rose-pine': 'Rosé pine', 'tokyo-midnight': 'Tokyo midnight' };
 
 const TOUR = [
   { id: 'dock', title: 'The dock', text: 'Every panel is a tab in a group: drag a tab to move it, drag an edge to resize, Alt and a number to open a view.' },
@@ -62,7 +67,7 @@ function Tour() {
 
 interface Look {
   theme: () => string;
-  setTheme: (one: 'moon' | 'neutral' | 'calm') => void;
+  setTheme: (one: Theme) => void;
   /** Hears the look change. */
   listen: (heard: () => void) => () => void;
 }
@@ -73,7 +78,8 @@ function Settings({ theme, setTheme, listen, app }: Look & { app: MoonGlass }) {
   return (
     <div class="demo-help-settings">
       <p class="demo-help-label">Look</p>
-      <Segmented label="Look" options={['moon', 'neutral', 'calm'] as const} value={theme() as 'moon' | 'neutral' | 'calm'} onChange={setTheme} names={{ moon: 'Moon', neutral: 'Neutral', calm: 'Calm' }} />
+      <Segmented label="Look" options={THEMES} value={theme() as Theme} onChange={setTheme} names={THEME_NAMES} />
+      <LookSettings app={app} />
       <p class="demo-help-label">Writing</p>
       <label class="demo-help-check">
         <input type="checkbox" checked={app.settingValues.get<boolean>(VIM_SETTING) === true} onChange={(event) => app.settingValues.set(VIM_SETTING, event.currentTarget.checked)} /> Vim mode in text fields

@@ -1,0 +1,106 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { applyLight, hasLight, isLight, LIGHT_THEMES, LOOK_SETTINGS, lookRefusal, lookSaid, lookTokens, rowHeight, scaleOf, STACKS, USUAL, wordOf } from '../src/core/looks.ts';
+import { checkTokens, cssValueOf, KIT_TOKENS, Tokens } from '../src/core/tokens.ts';
+import { THEMES } from '../src/core/tiers.ts';
+
+const root = join(import.meta.dirname, '..');
+
+test('a look that says nothing comes to every token as usual, so applying it puts back what an earlier look changed', () => {
+  assert.deepEqual(lookTokens(null), { letters: 'usual', size: 1, density: 1, round: 1 });
+  assert.deepEqual(lookTokens({}), lookTokens(undefined));
+});
+
+test("each of Mythwright's words comes to the value its client gives it, and corners keep moon glass's nearly square usual", () => {
+  assert.deepEqual(lookTokens({ size: 'largest', density: 'compact' }), { letters: 'usual', size: 1.2, density: 0.8, round: 1 });
+  assert.deepEqual(lookTokens({ size: 'smaller', density: 'roomy', corners: 'square', letters: 'mono' }), { letters: 'mono', size: 0.9, density: 1.25, round: 0 });
+  // Mythwright's own corner (7 px) is moon glass's round: 3.5 times the usual 2 px.
+  assert.equal(lookTokens({ corners: 'round' }).round, 3.5);
+});
+
+test('every value a look comes to is one its token takes', () => {
+  for (const setting of LOOK_SETTINGS) {
+    for (const word of setting.words) {
+      const { refused } = checkTokens(KIT_TOKENS, { [setting.token]: word.value });
+      assert.deepEqual(refused, [], `${setting.setting} ${word.word}`);
+    }
+    assert.ok(setting.words.some((one) => one.word === USUAL), `${setting.setting} has a usual word`);
+  }
+});
+
+test("a look that is not one is refused in a sentence, as Mythwright's client says it", () => {
+  assert.equal(lookRefusal(null), null);
+  assert.equal(lookRefusal({ size: 'larger', corners: 'square' }), null);
+  assert.equal(lookRefusal('big'), 'A look is a mapping of what it says of letters, size, density, corners.');
+  assert.equal(lookRefusal({ colour: 'red' }), '`colour` is nothing a look says: it says letters, size, density, corners.');
+  assert.equal(lookRefusal({ size: 'huge' }), 'A look\'s size is one of smaller, usual, larger, largest, and "huge" is none of them.');
+});
+
+test('what a look says is put in a few words, the usual ones left out', () => {
+  assert.equal(lookSaid({}), '');
+  assert.equal(lookSaid({ size: 'larger', density: USUAL, corners: 'square' }), 'Size: larger, Corners: square');
+  assert.equal(wordOf({ size: 'larger' }, 'density'), USUAL);
+});
+
+test('a row laid out by number is its base times the size and the density, in whole pixels', () => {
+  assert.equal(rowHeight(28, 1, 1), 28);
+  assert.equal(rowHeight(28, 1.2, 0.8), 27);
+  assert.equal(rowHeight(28, 1.1, 1), 31);
+  assert.equal(rowHeight(28, 0, 1), 1);
+});
+
+test('a scale read from the page is its number, or 1 where it says none', () => {
+  assert.equal(scaleOf(' 1.25 '), 1.25);
+  assert.equal(scaleOf(''), 1);
+  assert.equal(scaleOf(null), 1);
+  assert.equal(scaleOf('calc(1)'), 1);
+  assert.equal(scaleOf('-2'), 1);
+});
+
+test('the letters token sets the stack of letters as the font, never the name', () => {
+  const letters = KIT_TOKENS.find((one) => one.id === 'letters')!;
+  assert.equal(cssValueOf(letters, 'serif'), STACKS.serif);
+  const vars = new Map<string, string>();
+  const tokens = new Tokens(() => ({ style: { setProperty: (name, value) => void vars.set(name, value), removeProperty: (name) => void vars.delete(name) } }));
+  tokens.apply(lookTokens({ letters: 'mono', size: 'larger' }));
+  assert.equal(vars.get('--mg-font'), STACKS.mono);
+  assert.equal(vars.get('--mg-size'), '1.1');
+  tokens.apply(lookTokens({}));
+  assert.equal(tokens.get('size'), 1);
+  assert.equal(tokens.get('letters'), 'usual');
+});
+
+test("light is the person's word, else the system's, and only for a look with a light variant", () => {
+  assert.deepEqual(LIGHT_THEMES, ['grid-iron', 'rose-pine', 'tokyo-midnight']);
+  for (const one of LIGHT_THEMES) assert.ok(THEMES.includes(one));
+  assert.equal(isLight('rose-pine', 'system', true), true);
+  assert.equal(isLight('rose-pine', 'system', false), false);
+  assert.equal(isLight('rose-pine', 'dark', true), false);
+  assert.equal(isLight('grid-iron', 'light', false), true);
+  assert.equal(isLight('moon', 'light', true), false);
+  assert.equal(hasLight('calm'), false);
+  const page = { dataset: {} as Record<string, string | undefined> };
+  applyLight(page, true);
+  assert.equal(page.dataset.light, 'true');
+  applyLight(page, false);
+  assert.equal('light' in page.dataset, false);
+});
+
+test("each look carried over says every colour token for its dark and its light variant, from Mythwright's lists", () => {
+  const css = readFileSync(join(root, 'src/styles/looks/mythwright.css'), 'utf8');
+  const wanted = ['--mg-bg', '--mg-panel-solid', '--mg-raised-solid', '--mg-line', '--mg-text', '--mg-dim', '--mg-faint', '--mg-accent', '--mg-cat-8', '--look-glass', '--look-control'];
+  for (const theme of LIGHT_THEMES) {
+    for (const light of ['', '[data-light]']) {
+      const at = css.indexOf(`:root[data-theme='${theme}']${light} {`);
+      assert.ok(at >= 0, `${theme}${light}`);
+      const body = css.slice(at, css.indexOf('}', at));
+      for (const one of wanted) assert.match(body, new RegExp(`${one}: `), `${theme}${light} ${one}`);
+      assert.match(body, light ? /color-scheme: light/ : /color-scheme: dark/);
+    }
+  }
+  // Grid iron's ground and accent, dark and light, as its client has them.
+  assert.match(css, /:root\[data-theme='grid-iron'\] \{\n {2}--mg-bg: #0c0c0c;/);
+  assert.match(css, /:root\[data-theme='grid-iron'\]\[data-light\] \{\n {2}--mg-bg: #f1f1f1;/);
+});

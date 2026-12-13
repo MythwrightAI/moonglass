@@ -9,6 +9,7 @@
 // of text, as the examples a field types out in turn) and `choice` (one of a few names, as the backdrop: bubbles,
 // flowers or none). They go through the same apply, refusal and last good value as the numbers.
 
+import { STACKS } from './looks.ts';
 import type { Named } from './registry.ts';
 
 /** What a number token's value is: pixels, milliseconds, a plain number, a whole number of lines, or a share (0 to 100). */
@@ -67,6 +68,8 @@ export interface ChoiceToken extends Said {
   choices: readonly string[];
   /** The CSS variable it sets to the name chosen, where it is one. */
   css?: string;
+  /** What the variable is set to for each choice, where it is not the name (a stack of letters for `letters`). */
+  values?: Readonly<Record<string, string>>;
 }
 
 export type Token = NumberToken | TextToken | ListToken | ChoiceToken;
@@ -75,7 +78,7 @@ const TEXT_MOST = 200;
 const LIST_MOST = 100;
 
 /** The kit's own tokens; an app defines its own beside them (`app.tokens.define`). */
-export const KIT_TOKENS: readonly NumberToken[] = [
+export const KIT_TOKENS: readonly Token[] = [
   { id: 'slide-ms', kind: 'ms', says: 'How long going from one slide to another takes, the crossfade and its drift (the slow motion)', init: 560, least: 0, most: 3000, css: '--mg-motion-slow' },
   { id: 'stage-first-gap', kind: 'px', says: "The least room above a slide's first line, under whatever stands over the stage", init: 0, least: 0, most: 400, css: '--mg-stage-first-gap' },
   { id: 'stage-first-share', kind: 'share', says: "How far down the stage a slide's first line stands, in hundredths of its height, where that is lower than the gap", init: 0, least: 0, most: 50, css: '--mg-stage-first-share' },
@@ -89,6 +92,11 @@ export const KIT_TOKENS: readonly NumberToken[] = [
   { id: 'display-min', kind: 'px', says: 'The display type at its smallest, on a narrow window', init: 18, least: 10, most: 64, css: '--mg-display-min' },
   { id: 'display-vw', kind: 'number', says: "How much the display type grows with the window's width, in hundredths of it (with 12 px), between its smallest and largest", init: 1.2, least: 0, most: 10, css: '--mg-display-vw' },
   { id: 'page-margin', kind: 'px', says: "The page's margin outside the stage's ‹ and ›, and either side of a foot as wide as the page", init: 0, least: 0, most: 400, css: '--mg-stage-page-margin' },
+  // A look's scales (decision 0061): every size of text, the room within things, every corner the radius tokens draw.
+  { id: 'size', kind: 'number', says: 'How big text is, as a share of the usual (heights of rows and controls go by it too)', init: 1, least: 0.75, most: 1.5, css: '--mg-size' },
+  { id: 'density', kind: 'number', says: 'How close things stand: the room within rows, cells and controls, and their heights, as a share', init: 1, least: 0.6, most: 1.6, css: '--mg-density' },
+  { id: 'round', kind: 'number', says: 'How round corners are, as a share of the nearly square usual (2 px); 0 is square', init: 1, least: 0, most: 6, css: '--mg-round' },
+  { id: 'letters', kind: 'choice', says: 'What everything is written in: the usual letters, a serif, a humanist or a monospace, each what a system has', init: 'usual', choices: ['usual', 'serif', 'humanist', 'mono'], css: '--mg-font', values: STACKS },
   { id: 'backdrop-density', kind: 'number', says: "How many bubbles or petals, as a share of the number the window's size is given", init: 1, least: 0, most: 4 },
   { id: 'backdrop-speed', kind: 'number', says: 'How fast the bubbles drift or the petals fall, as a share', init: 1, least: 0, most: 4 },
   { id: 'backdrop-pops', kind: 'number', says: 'How likely a bubble is to pop at the end of its life rather than fade, 0 to 1', init: 0.5, least: 0, most: 1 },
@@ -193,7 +201,7 @@ export function cssString(text: string): string {
 /** A token's value as its CSS variable says it: `560ms`, `14px`, `16cqh`, the number, a choice's name or a quoted text. */
 export function cssValueOf(token: Token, value: TokenValue): string {
   if (token.kind === 'text') return cssString(String(value));
-  if (token.kind === 'choice') return String(value);
+  if (token.kind === 'choice') return token.values?.[String(value)] ?? String(value);
   if (token.kind === 'list') return '';
   return token.kind === 'px' ? `${value}px` : token.kind === 'ms' ? `${value}ms` : token.kind === 'share' ? `${value}cqh` : String(value);
 }

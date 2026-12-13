@@ -5,6 +5,7 @@
 @import '../../src/styles/looks/glow.css';
 @import '../../src/styles/looks/neutral.css';
 @import '../../src/styles/looks/calm.css';
+@import '../../src/styles/looks/mythwright.css';
 
 :root {
   --mg-bg: #141518;

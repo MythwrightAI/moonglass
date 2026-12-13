@@ -9,7 +9,7 @@
   gap: 20px;
   height: 100%;
   overflow: auto;
-  padding: 16px 20px;
+  padding: calc(16px * var(--mg-density)) calc(20px * var(--mg-density));
   align-items: start;
 }
 
@@ -19,9 +19,9 @@
 
 .mg-commented-text {
   max-width: 68ch;
-  padding: 2px 6px;
+  padding: 2px calc(6px * var(--mg-density));
   color: var(--mg-text);
-  font-size: 14px;
+  font-size: calc(14px * var(--mg-size));
   line-height: 1.7;
   white-space: pre-wrap;
   outline: none;
@@ -46,13 +46,13 @@
 .mg-commented-ask {
   position: absolute;
   z-index: 2;
-  padding: 3px 10px;
+  padding: calc(3px * var(--mg-density)) calc(10px * var(--mg-density));
   border: 1px solid var(--mg-accent);
   border-radius: var(--mg-radius);
   background: var(--mg-panel-solid);
   color: var(--mg-text);
   font: inherit;
-  font-size: 12px;
+  font-size: calc(12px * var(--mg-size));
   cursor: pointer;
 }
 
@@ -67,7 +67,7 @@
   align-items: center;
   margin-bottom: 8px;
   color: var(--mg-faint);
-  font-size: 12px;
+  font-size: calc(12px * var(--mg-size));
 }
 
 .mg-commented-resolved {
@@ -89,7 +89,7 @@
 .mg-commented-gone {
   margin-top: 16px;
   color: var(--mg-faint);
-  font-size: 12px;
+  font-size: calc(12px * var(--mg-size));
 }
 
 .mg-commented-gone > p {
@@ -97,7 +97,7 @@
 }
 
 .mg-thread {
-  padding: 8px 10px;
+  padding: calc(8px * var(--mg-density)) calc(10px * var(--mg-density));
   border: 1px solid var(--mg-line-strong);
   border-radius: var(--mg-radius);
   background: var(--mg-panel-solid);
@@ -129,10 +129,10 @@
 
 .mg-thread-quote {
   margin: 0 0 6px;
-  padding-left: 8px;
+  padding-left: calc(8px * var(--mg-density));
   border-left: 2px solid var(--mg-tint-yellow);
   color: var(--mg-faint);
-  font-size: 12px;
+  font-size: calc(12px * var(--mg-size));
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -147,7 +147,7 @@
   display: flex;
   gap: 8px;
   align-items: baseline;
-  font-size: 12px;
+  font-size: calc(12px * var(--mg-size));
 }
 
 .mg-said-who {
@@ -158,13 +158,13 @@
 .mg-said-at {
   color: var(--mg-faint);
   font-family: var(--mg-mono);
-  font-size: 11px;
+  font-size: calc(11px * var(--mg-size));
 }
 
 .mg-said-text {
   margin: 2px 0 0;
   color: var(--mg-text);
-  font-size: 13px;
+  font-size: calc(13px * var(--mg-size));
   line-height: 1.5;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
@@ -185,7 +185,7 @@
   background: transparent;
   color: var(--mg-accent);
   font: inherit;
-  font-size: 12px;
+  font-size: calc(12px * var(--mg-size));
   cursor: pointer;
 }
 

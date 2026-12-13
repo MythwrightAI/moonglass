@@ -12,7 +12,7 @@
   align-items: center;
   gap: 8px;
   max-width: min(320px, calc(100vw - 16px));
-  padding: 5px 8px;
+  padding: calc(5px * var(--mg-density)) calc(8px * var(--mg-density));
   border: 1px solid var(--mg-line-strong);
   border-radius: var(--mg-radius);
   background: var(--mg-tip-bg);
@@ -20,19 +20,19 @@
   backdrop-filter: var(--mg-tip-filter);
   box-shadow: var(--mg-tip-depth);
   color: var(--mg-text);
-  font-size: 12px;
+  font-size: calc(12px * var(--mg-size));
   line-height: 1.35;
   pointer-events: none;
 }
 
 .mg-tip kbd {
   flex: 0 0 auto;
-  padding: 0 5px;
+  padding: 0 calc(5px * var(--mg-density));
   border: 1px solid var(--mg-line-strong);
   border-radius: var(--mg-radius-small);
   background: transparent;
   color: var(--mg-dim);
   font-family: var(--mg-mono);
-  font-size: 11px;
+  font-size: calc(11px * var(--mg-size));
   line-height: 16px;
 }

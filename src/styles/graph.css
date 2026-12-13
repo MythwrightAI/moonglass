@@ -15,27 +15,27 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 6px;
-  padding: 6px 8px;
+  padding: calc(6px * var(--mg-density)) calc(8px * var(--mg-density));
   border-bottom: 1px solid var(--mg-line);
 }
 
 .mg-graph-search {
   width: 180px;
-  min-height: 26px;
-  padding: 2px 8px;
+  min-height: calc(26px * var(--mg-tall));
+  padding: 2px calc(8px * var(--mg-density));
 }
 
 .mg-graph-kind {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 3px 8px;
+  padding: calc(3px * var(--mg-density)) calc(8px * var(--mg-density));
   border: 1px solid var(--mg-line-strong);
   border-radius: var(--mg-radius);
   background: transparent;
   color: var(--mg-text);
   font: inherit;
-  font-size: 12px;
+  font-size: calc(12px * var(--mg-size));
   cursor: pointer;
 }
 
@@ -58,7 +58,7 @@
   margin-left: auto;
   color: var(--mg-faint);
   font-family: var(--mg-mono);
-  font-size: 11px;
+  font-size: calc(11px * var(--mg-size));
 }
 
 .mg-graph-surface {
@@ -86,11 +86,11 @@
   left: 10px;
   bottom: 8px;
   margin: 0;
-  padding: 4px 8px;
+  padding: calc(4px * var(--mg-density)) calc(8px * var(--mg-density));
   border: 1px solid var(--mg-line-strong);
   border-radius: var(--mg-radius);
   background: var(--mg-panel-solid);
   color: var(--mg-text);
-  font-size: 12px;
+  font-size: calc(12px * var(--mg-size));
   pointer-events: none;
 }

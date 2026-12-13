@@ -51,7 +51,10 @@ export interface Stage {
   light: Rgb;
   glows: boolean;
 }
-export const STAGES: Readonly<Record<'moon' | 'neutral' | 'calm', Stage>> = {
+export const STAGES: Readonly<Record<'moon' | 'neutral' | 'calm' | 'grid-iron' | 'rose-pine' | 'tokyo-midnight', Stage>> = {
+  'grid-iron': { background: rgb(0x0c0c0c), floor: rgb(0x1b1b1b), belt: rgb(0x141414), tread: rgb(0x262626), light: rgb(0xdc7b32), glows: false },
+  'rose-pine': { background: rgb(0x191724), floor: rgb(0x26233a), belt: rgb(0x1f1d2e), tread: rgb(0x34314c), light: rgb(0xebbcba), glows: false },
+  'tokyo-midnight': { background: rgb(0x16161e), floor: rgb(0x1f2231), belt: rgb(0x1a1b26), tread: rgb(0x292e42), light: rgb(0x7aa2f7), glows: false },
   calm: { background: rgb(0x14181d), floor: rgb(0x222a33), belt: rgb(0x1f262e), tread: rgb(0x34404c), light: rgb(0x6ea8fe), glows: false },
   moon: { background: rgb(0x070a14), floor: rgb(0x18203a), belt: rgb(0x111829), tread: rgb(0x26314f), light: rgb(0x46e3ff), glows: true },
   neutral: { background: rgb(0x1c1c1c), floor: rgb(0x2a2a2a), belt: rgb(0x262626), tread: rgb(0x3a3a3a), light: rgb(0x9fb4cc), glows: false },

@@ -92,10 +92,13 @@ each at its own address with Back and Forward, an address opened by itself, a se
 the arrows along it, each tab its own, Esc giving the keyboard back, Ctrl+Enter as a tab; the shot `peek-open`),
 `node test/inbox.mjs` (inbox lines: read on sight, the keys along and on a line, Save, Put away and Done with Undo, a
 refusal, the list holding still while pointed at with what came counted; the shot `inbox-lines`),
+`node test/looks.mjs` (Mythwright's looks from the palette, dark, light and as the system says, the look's words worn
+through the tokens: a row's height laid out by number, the Ledger's window a thousand rows down, corners, letters,
+the Help dialog's look settings; the shots `looks-rose-pine` and `looks-grid-iron-light`),
 `node test/desktop.mjs` (the frame's desktop chrome as the desktop window frames the demo: nothing in a browser, the
 top claimed, the three buttons flush with the corner, drag regions, edges, maximised, macOS's room kept) and
 `node test/shots.mjs` (the tabs in every look and the starter, into `docs/shots/`; look at them, and commit them).
-All forty-four use `src/check/browser.mjs`.
+All forty-five use `src/check/browser.mjs`.
 
 **Shots are held to baselines** (0026): every shot a check takes is compared with its baseline in
 `docs/shots/baseline/` as a person sees it (anti-aliasing forgiven, canvases and running figures hidden), and the
@@ -136,7 +139,9 @@ never a deletion.
   `app.peeks`, with a trail of its own (0058). **A focus given a frame later goes through `focusLater`** (0056). **A
   value tuned by eye is a layout token** (`app.tokens`, 0052), read from its CSS variable with the default as fallback;
   words an app tunes (a line, examples, a choice of backdrop) are tokens of words (0057), read with `text`, `lines` and
-  `choice`.
+  `choice`. **A size of text is written times `--mg-size`**, a row's or control's height times `--mg-tall` and its
+  padding times `--mg-density`, and rows laid out by number read `useRowHeight` (0061); a person's look is
+  `wearLooks`.
 - **The desktop window is `moonglass-window`** (0049): an app runs in it unchanged; what it knows of the window is
   `src/core/desktop.ts` (`isDesktop()`), and its top is drawn by `desktopChrome()` (the kit's `TopBar` draws it), with
   `data-drag-region` on what moves the window. The window's crate keeps Mythwright's rules: no `unsafe`, clippy

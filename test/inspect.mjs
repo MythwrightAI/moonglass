@@ -41,19 +41,30 @@ const things = async (page) => {
 const pick = async (page) => (await things(page)).filter((one) => one.live && one.room > 40 && !one.passer && one.x < 1000 && one.grown !== false && !(one.left < 4)).sort((a, b) => b.reach - a.reach)[0];
 /**
  * Waits for the display to say `phase`, and says how long it took from the last press or key (stamped in the page as it
- * was heard) and the longest gap between the page's frames meanwhile: { took, worst, phase }. A display that keeps its
- * time takes at most `ms` and the frame it is seen in after, so `took <= ms + 2 * worst` holds however slow the frames.
+ * was heard) and the longest gap between frames meanwhile: { took, worst, phase }. The display advances in the layer's
+ * own frames, which come at the backdrop's pace and wait on the GPU (decision 0051), so a gap is the longer of the
+ * page's and the layer's. A display that keeps its time takes at most `ms` and the frame it is seen in after, so
+ * `took <= ms + 2 * worst` holds however slow the frames.
  */
 const settled = (page, phase, ms) =>
   page.evaluate(
     ({ phase, ms }) =>
       new Promise((done) => {
         const from = window.__pressed ?? performance.now();
-        let last = performance.now();
+        let last = from;
         let worst = 0;
+        // The layer's frames, by the count it has drawn: the gap between two it drew, from the press on.
+        let drawn = window.moonglassBubbles.stats()?.drawn ?? 0;
+        let drewAt = from;
         const look = (t) => {
           worst = Math.max(worst, t - last);
           last = t;
+          const count = window.moonglassBubbles.stats()?.drawn ?? 0;
+          if (count !== drawn) {
+            worst = Math.max(worst, t - drewAt);
+            drawn = count;
+            drewAt = t;
+          }
           const now = window.moonglassBubbles.inspected()?.phase;
           if (now === phase || performance.now() - from > 4000) done({ took: Math.round(performance.now() - from), worst: Math.round(worst), phase: now, ok: now === phase && performance.now() - from <= ms + 2 * worst });
           else requestAnimationFrame(look);

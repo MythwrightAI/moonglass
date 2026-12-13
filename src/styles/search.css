@@ -1,9 +1,9 @@
 /* The palette's headings, and the search of everything (decision 0043). */
 
 .mg-palette-heading {
-  padding: 6px 12px 2px;
+  padding: calc(6px * var(--mg-density)) calc(12px * var(--mg-density)) 2px;
   color: var(--mg-faint);
-  font-size: 11px;
+  font-size: calc(11px * var(--mg-size));
   font-weight: 600;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -14,12 +14,12 @@
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
-  padding: 6px 12px 0;
+  padding: calc(6px * var(--mg-density)) calc(12px * var(--mg-density)) 0;
 }
 
 .mg-search-problem {
   color: #ff8a8a;
-  font-size: 12px;
+  font-size: calc(12px * var(--mg-size));
 }
 
 .mg-search-offers {
@@ -27,17 +27,17 @@
   flex-wrap: wrap;
   gap: 4px;
   margin: 0;
-  padding: 6px 12px 0;
+  padding: calc(6px * var(--mg-density)) calc(12px * var(--mg-density)) 0;
   list-style: none;
 }
 
 .mg-search-offers li {
-  padding: 2px 8px;
+  padding: 2px calc(8px * var(--mg-density));
   border: 1px solid var(--mg-line-strong);
   border-radius: var(--mg-radius);
   color: var(--mg-text);
   font-family: var(--mg-mono);
-  font-size: 11px;
+  font-size: calc(11px * var(--mg-size));
   cursor: pointer;
 }
 
@@ -48,5 +48,5 @@
 
 .mg-search-said {
   color: var(--mg-faint);
-  font-size: 12px;
+  font-size: calc(12px * var(--mg-size));
 }

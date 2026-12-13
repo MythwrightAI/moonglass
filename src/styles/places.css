@@ -17,9 +17,9 @@
 
 .mg-crumbs {
   flex: 0 0 auto;
-  padding: 6px 12px 5px;
+  padding: calc(6px * var(--mg-density)) calc(12px * var(--mg-density)) calc(5px * var(--mg-density));
   border-bottom: 1px solid var(--mg-line);
-  font-size: 12px;
+  font-size: calc(12px * var(--mg-size));
 }
 
 .mg-crumbs ol {
@@ -42,7 +42,7 @@
 .mg-crumb {
   max-width: 24ch;
   overflow: hidden;
-  padding: 1px 4px;
+  padding: 1px calc(4px * var(--mg-density));
   border-radius: var(--mg-radius);
   color: var(--mg-faint);
   text-decoration: none;
@@ -78,5 +78,5 @@ a.mg-crumb:focus-visible {
 }
 
 .mg-leaving .mg-dialog-foot .mg-button {
-  padding: 5px 12px;
+  padding: calc(5px * var(--mg-density)) calc(12px * var(--mg-density));
 }

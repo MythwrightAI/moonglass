@@ -19,7 +19,7 @@
 .mg-plot-title {
   margin-right: 6px;
   font-weight: 600;
-  font-size: 13px;
+  font-size: calc(13px * var(--mg-size));
 }
 
 .mg-plot-legend {
@@ -32,13 +32,13 @@
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  padding: 2px 8px;
+  padding: 2px calc(8px * var(--mg-density));
   border: 1px solid var(--mg-line-strong);
   border-radius: var(--mg-radius);
   background: transparent;
   color: var(--mg-text);
   font: inherit;
-  font-size: 12px;
+  font-size: calc(12px * var(--mg-size));
   cursor: pointer;
 }
 
@@ -53,13 +53,13 @@
 
 .mg-plot-reset {
   margin-left: auto;
-  padding: 2px 8px;
+  padding: 2px calc(8px * var(--mg-density));
   border: 1px solid var(--mg-line-strong);
   border-radius: var(--mg-radius);
   background: transparent;
   color: var(--mg-text);
   font: inherit;
-  font-size: 12px;
+  font-size: calc(12px * var(--mg-size));
   cursor: pointer;
 }
 
@@ -68,7 +68,7 @@
   margin: 0 0 2px;
   color: var(--mg-faint);
   font-family: var(--mg-mono);
-  font-size: 11px;
+  font-size: calc(11px * var(--mg-size));
 }
 
 .mg-plot-panel {
@@ -93,7 +93,7 @@
 .mg-plot-unit {
   fill: var(--mg-faint);
   font-family: var(--mg-mono);
-  font-size: 10px;
+  font-size: calc(10px * var(--mg-size));
 }
 
 .mg-plot-line {
@@ -121,7 +121,7 @@
 
 .mg-plot-tip text {
   fill: var(--mg-text);
-  font-size: 11px;
+  font-size: calc(11px * var(--mg-size));
   paint-order: stroke;
   stroke: var(--mg-panel-solid);
   stroke-width: 4px;

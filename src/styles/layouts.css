@@ -58,11 +58,11 @@
 .mg-cards-band {
   display: flex;
   align-items: flex-end;
-  height: 34px;
-  padding-bottom: 6px;
+  height: calc(34px * var(--mg-tall));
+  padding-bottom: calc(6px * var(--mg-density));
   color: var(--mg-text);
   font-weight: 600;
-  font-size: 12px;
+  font-size: calc(12px * var(--mg-size));
 }
 
 .mg-cards-line {
@@ -73,7 +73,7 @@
 .mg-card {
   position: relative;
   min-width: 0;
-  padding: 10px 12px;
+  padding: calc(10px * var(--mg-density)) calc(12px * var(--mg-density));
   border: 1px solid var(--mg-line-strong);
   border-radius: var(--mg-radius);
   background: var(--mg-panel-solid);
@@ -111,7 +111,7 @@
 }
 
 .mg-card-title {
-  padding-right: 18px;
+  padding-right: calc(18px * var(--mg-density));
   margin-bottom: 8px;
   color: var(--mg-text);
   font-weight: 600;
@@ -130,7 +130,7 @@
   display: flex;
   justify-content: space-between;
   gap: 8px;
-  font-size: 12px;
+  font-size: calc(12px * var(--mg-size));
   line-height: 18px;
 }
 
@@ -150,7 +150,7 @@
   display: flex;
   align-items: center;
   gap: 16px;
-  padding: 0 12px;
+  padding: 0 calc(12px * var(--mg-density));
   height: 100%;
 }
 
@@ -179,7 +179,7 @@
   inset: 0;
   display: flex;
   flex-direction: column;
-  padding: 8px 12px 12px;
+  padding: calc(8px * var(--mg-density)) calc(12px * var(--mg-density)) calc(12px * var(--mg-density));
   min-height: 0;
   overflow: auto;
 }
@@ -201,7 +201,7 @@
 .mg-month-name {
   min-width: 150px;
   margin: 0;
-  font-size: 14px;
+  font-size: calc(14px * var(--mg-size));
   font-weight: 600;
   color: var(--mg-text);
   text-align: center;
@@ -209,7 +209,7 @@
 
 .mg-month-step,
 .mg-month-today {
-  padding: 3px 10px;
+  padding: calc(3px * var(--mg-density)) calc(10px * var(--mg-density));
   border: 1px solid var(--mg-line-strong);
   border-radius: var(--mg-radius);
   background: transparent;
@@ -220,7 +220,7 @@
 
 .mg-month-today {
   margin-left: auto;
-  font-size: 12px;
+  font-size: calc(12px * var(--mg-size));
 }
 
 .mg-month-grid {
@@ -239,11 +239,11 @@
 }
 
 .mg-month-weekdays [role='columnheader'] {
-  padding: 4px 6px;
+  padding: calc(4px * var(--mg-density)) calc(6px * var(--mg-density));
   border-right: 1px solid var(--mg-line);
   border-bottom: 1px solid var(--mg-line);
   color: var(--mg-faint);
-  font-size: 11px;
+  font-size: calc(11px * var(--mg-size));
   text-transform: uppercase;
   letter-spacing: 0.06em;
 }
@@ -253,7 +253,7 @@
   flex-direction: column;
   gap: 2px;
   min-height: 0;
-  padding: 3px 4px;
+  padding: calc(3px * var(--mg-density)) calc(4px * var(--mg-density));
   border-right: 1px solid var(--mg-line);
   border-bottom: 1px solid var(--mg-line);
   overflow: hidden;
@@ -280,7 +280,7 @@
   flex: none;
   color: var(--mg-text);
   font-family: var(--mg-mono);
-  font-size: 11px;
+  font-size: calc(11px * var(--mg-size));
 }
 
 .mg-month-today-day .mg-month-date {
@@ -292,13 +292,13 @@
   display: block;
   flex: none;
   width: 100%;
-  padding: 1px 6px;
+  padding: 1px calc(6px * var(--mg-density));
   border: 0;
   border-radius: var(--mg-radius-small);
   background: color-mix(in srgb, var(--mg-text) 8%, transparent);
   color: var(--mg-text);
   font: inherit;
-  font-size: 11px;
+  font-size: calc(11px * var(--mg-size));
   line-height: 16px;
   text-align: left;
   white-space: nowrap;
@@ -314,12 +314,12 @@
 
 .mg-month-more {
   flex: none;
-  padding: 0 6px;
+  padding: 0 calc(6px * var(--mg-density));
   border: 0;
   background: transparent;
   color: var(--mg-faint);
   font: inherit;
-  font-size: 11px;
+  font-size: calc(11px * var(--mg-size));
   text-align: left;
   cursor: pointer;
 }
@@ -328,13 +328,13 @@
   min-width: 220px;
   max-height: 320px;
   overflow: auto;
-  padding: 8px;
+  padding: calc(8px * var(--mg-density));
 }
 
 .mg-month-list-head {
   margin: 0 0 6px;
   color: var(--mg-faint);
-  font-size: 12px;
+  font-size: calc(12px * var(--mg-size));
 }
 
 .mg-month-list-items {
@@ -347,7 +347,7 @@
 
 /* The layout's pickers sit in the views' tools at the height of a chip. */
 .mg-views-layout .mg-select {
-  min-height: 24px;
-  padding: 1px 8px;
-  font-size: 12px;
+  min-height: calc(24px * var(--mg-tall));
+  padding: 1px calc(8px * var(--mg-density));
+  font-size: calc(12px * var(--mg-size));
 }

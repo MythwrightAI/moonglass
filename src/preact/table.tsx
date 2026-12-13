@@ -24,9 +24,11 @@ import type { Cell, Row, TableSource } from '../core/windowed.ts';
 import { followed, scrollFor, widened, windowOf } from '../core/windowed.ts';
 import { CellEdit } from './celledit.tsx';
 import { mac } from './palette.tsx';
+import { useRowHeight } from './scale.ts';
 import { useHeard } from './workbench.tsx';
 
-const ROW = 28;
+/** A row's height at the usual size and density; the look's scales change it (`useRowHeight`, decision 0061). */
+const ROW_BASE = 28;
 const NUMBER = 64;
 
 export interface TableProps {
@@ -64,7 +66,9 @@ export function TableView({ source, label, onChoose, chosen: asked, follow = fal
   useHeard((heard) => (source.listen ? source.listen(heard) : () => {}));
   const box = useRef<HTMLDivElement>(null);
   const [scrollTop, setScrollTop] = useState(0);
-  const [height, setHeight] = useState(400);
+  const ROW = useRowHeight(ROW_BASE);
+  const [boxHeight, setBoxHeight] = useState(400 + ROW_BASE);
+  const height = boxHeight - ROW;
   // A table that follows chooses nothing at first, so it is not held at its top.
   const [chosen, setChosen] = useState<number | null>(asked === undefined ? (follow ? null : 0) : asked);
   const [col, setCol] = useState(0);
@@ -107,7 +111,7 @@ export function TableView({ source, label, onChoose, chosen: asked, follow = fal
 
   useLayoutEffect(() => {
     const el = box.current!;
-    const watch = new ResizeObserver(([entry]) => entry && setHeight(entry.contentRect.height - ROW));
+    const watch = new ResizeObserver(([entry]) => entry && setBoxHeight(entry.contentRect.height));
     watch.observe(el);
     let waiting: number | null = null;
     const onScroll = () => {
@@ -158,9 +162,15 @@ export function TableView({ source, label, onChoose, chosen: asked, follow = fal
     }
   }, [asked]);
 
+  // The chosen row kept in sight as it is chosen, and as the table changes size only if it was in sight: a table
+  // scrolled away from it before its first size came is not pulled back.
+  const sighted = useRef({ chosen, height });
   useEffect(() => {
     const el = box.current!;
+    const was = sighted.current;
+    sighted.current = { chosen, height };
     if (chosen === null) return;
+    if (was.chosen === chosen && scrollFor(chosen, el.scrollTop, was.height, ROW) !== null) return;
     const to = scrollFor(chosen, el.scrollTop, height, ROW);
     if (to !== null) el.scrollTop = to;
   }, [chosen, height]);
@@ -419,7 +429,7 @@ export function TableView({ source, label, onChoose, chosen: asked, follow = fal
       aria-colcount={fields.length + 1}
       aria-activedescendant={chosen === null || editing ? undefined : cellId(chosen, col)}
       aria-busy={busy || undefined}
-      style={{ '--mg-cols': columnsOf(widths), '--mg-cols-width': `${widthOf(widths)}px` }}
+      style={{ '--mg-cols': columnsOf(widths), '--mg-cols-width': `${widthOf(widths)}px`, '--mg-row': `${ROW}px` }}
       onKeyDown={onKeyDown}
       onFocus={() => keys.current?.activate((command) => acting.current(command))}
     >

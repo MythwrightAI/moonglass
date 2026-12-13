@@ -31,7 +31,7 @@
   flex: 0 0 auto;
   align-items: center;
   gap: 4px;
-  padding: 6px 8px;
+  padding: calc(6px * var(--mg-density)) calc(8px * var(--mg-density));
   border-bottom: 1px solid var(--mg-line);
 }
 
@@ -39,7 +39,7 @@
   flex: 1 1 auto;
   min-width: 0;
   overflow: hidden;
-  padding: 0 6px;
+  padding: 0 calc(6px * var(--mg-density));
   font-weight: 600;
   white-space: nowrap;
   text-overflow: ellipsis;
@@ -48,19 +48,19 @@
 .mg-peek-button {
   min-width: 26px;
   height: 26px;
-  padding: 0 6px;
+  padding: 0 calc(6px * var(--mg-density));
   border: 1px solid transparent;
   border-radius: var(--mg-radius);
   background: none;
   color: var(--mg-dim);
   font: inherit;
-  font-size: 15px;
+  font-size: calc(15px * var(--mg-size));
   line-height: 1;
   cursor: pointer;
 }
 
 .mg-peek-wide {
-  font-size: 12px;
+  font-size: calc(12px * var(--mg-size));
 }
 
 .mg-peek-button:hover:not(:disabled),

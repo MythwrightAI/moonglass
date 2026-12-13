@@ -4,6 +4,38 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.37.0 (2026-12-13)
+
+The inventory's tenth step, first part (decision 0061): Mythwright's client's looks, and a look's scales.
+
+- Three looks more, `grid-iron`, `rose-pine` and `tokyo-midnight`, carried over colour for colour from the client's
+  lists, each dark and light, solid at every tier. Light is `data-light` on the root (`applyLight`), said as `system`,
+  `light` or `dark` (`isLight`); the system's change is followed while the page is open.
+- The scales are layout tokens: `size` (`--mg-size`), `density` (`--mg-density`), `round` (`--mg-round`) and
+  `letters` (a choice whose variable is a stack of letters the system has; a choice token may now set a value of its
+  own for each name, `values`). `--mg-tall` is size times density.
+- Every size of text in the kit is written times `--mg-size`, the heights of rows and controls times `--mg-tall`, and
+  the padding of rows, cells, controls, tabs, menus and fields times `--mg-density`. As usual each comes to the same
+  pixels, so every baseline holds. `test/corners.test.ts` fails on a size of text written as pixels alone.
+- `--mg-radius` and `--mg-radius-small` are 2 px and 1 px times `--mg-round`, 1 as usual: corners stay nearly square,
+  `square` is 0, and the client's own corner (7 px) is the word `round`.
+- The windowed table's rows are as tall as the look draws them (`useRowHeight`, read again as the root's style
+  changes); the outline measures its own lines for a drag. Hover fills go through `--mg-hover`.
+- `wearLooks(app, { theme })` keeps light or dark and the look's words as settings, with a palette command for each
+  choice, worn through the tokens; `LookSettings` draws them a row of choices each.
+- An immediate panel's choice of five or more is a list that opens (the kit's `Select`), not a row of segments that
+  would not fit the panel; the demo's Line panel chooses among the six looks so.
+- Fixed: a table scrolled before its first size came was pulled back to its chosen row as the size came. The chosen
+  row is kept in sight as the table changes size only where it was in sight.
+- Pure, with tests: `lookTokens`, `lookRefusal`, `lookSaid`, `wordOf`, `rowHeight`, `scaleOf`, `isLight`, `hasLight`,
+  `applyLight`.
+- The demo's Help and settings: the six looks, then light or dark, letters, size, density and corners.
+  `test/looks.mjs` in the browser, with the shots `looks-rose-pine` and `looks-grid-iron-light`. `test/graph.mjs`
+  goes round the six looks and waits for the graph drawn in the new look's ink, not a fixed 300 ms. The shots with the
+  Line panel in them show its list of looks.
+- `test/inspect.mjs` bounds the display's fade by the layer's own frames as well as the page's: the display advances
+  in the layer's frames, which wait on the GPU (decision 0051), and one copy in three found the fade a frame late.
+
 ## 0.36.1 (2026-12-13)
 
 The kit's check measures a glide's step by time (decision 0050).

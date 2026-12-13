@@ -166,8 +166,10 @@ export function Outline({ source, label, onOpen, pinned = [], onPinned, recent: 
     if (!drag && Math.hypot(event.clientX - from.x, event.clientY - from.y) < DRAG_FROM) return;
     const list = box.current!;
     const top = list.getBoundingClientRect().top;
-    const index = Math.floor((event.clientY - top) / ROW);
-    const fraction = (event.clientY - top) / ROW - index;
+    // A line is as tall as the look draws it (decision 0061): its height is read, the usual where there is none.
+    const row = list.querySelector('.mg-outline-line')?.getBoundingClientRect().height || ROW;
+    const index = Math.floor((event.clientY - top) / row);
+    const fraction = (event.clientY - top) / row - index;
     const onLine = dropOn(lines, Math.max(0, Math.min(lines.length - 1, index)), index < 0 ? 0 : index >= lines.length ? 1 : fraction);
     const drop = onLine && dropPlace(nodes, from.id, onLine) ? onLine : null;
     (event.currentTarget as HTMLElement).setPointerCapture?.(event.pointerId);

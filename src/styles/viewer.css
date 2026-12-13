@@ -29,12 +29,12 @@
   align-items: center;
   gap: 8px;
   min-width: 0;
-  padding: 4px 8px 4px 4px;
+  padding: calc(4px * var(--mg-density)) calc(8px * var(--mg-density)) calc(4px * var(--mg-density)) calc(4px * var(--mg-density));
   border: 0;
   background: transparent;
   color: var(--mg-text);
   font: inherit;
-  font-size: 12px;
+  font-size: calc(12px * var(--mg-size));
   text-align: left;
   cursor: pointer;
 }
@@ -66,7 +66,7 @@
   background: color-mix(in srgb, var(--mg-text) 8%, transparent);
   color: var(--mg-faint);
   font-family: var(--mg-mono);
-  font-size: 9px;
+  font-size: calc(9px * var(--mg-size));
 }
 
 .mg-attachment-name {
@@ -78,7 +78,7 @@
 .mg-attachment-size {
   color: var(--mg-faint);
   font-family: var(--mg-mono);
-  font-size: 11px;
+  font-size: calc(11px * var(--mg-size));
 }
 
 .mg-attachment-progress {
@@ -98,7 +98,7 @@
 
 .mg-attachment-remove {
   align-self: stretch;
-  padding: 0 8px;
+  padding: 0 calc(8px * var(--mg-density));
   border: 0;
   border-left: 1px solid var(--mg-line);
   background: transparent;
@@ -129,7 +129,7 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 8px 10px;
+  padding: calc(8px * var(--mg-density)) calc(10px * var(--mg-density));
   border-bottom: 1px solid var(--mg-line);
 }
 
@@ -145,17 +145,17 @@
 .mg-viewer-said {
   color: var(--mg-faint);
   font-family: var(--mg-mono);
-  font-size: 12px;
+  font-size: calc(12px * var(--mg-size));
 }
 
 .mg-viewer-button {
-  padding: 3px 10px;
+  padding: calc(3px * var(--mg-density)) calc(10px * var(--mg-density));
   border: 1px solid var(--mg-line-strong);
   border-radius: var(--mg-radius);
   background: transparent;
   color: var(--mg-text);
   font: inherit;
-  font-size: 12px;
+  font-size: calc(12px * var(--mg-size));
   text-decoration: none;
   cursor: pointer;
 }
@@ -178,7 +178,7 @@
   border-radius: var(--mg-radius);
   background: color-mix(in srgb, var(--mg-panel-solid) 85%, transparent);
   color: var(--mg-text);
-  font-size: 22px;
+  font-size: calc(22px * var(--mg-size));
   cursor: pointer;
 }
 
@@ -216,7 +216,7 @@
   margin-top: -40px;
   justify-self: center;
   align-self: end;
-  padding: 3px;
+  padding: calc(3px * var(--mg-density));
   border: 1px solid var(--mg-line-strong);
   border-radius: var(--mg-radius);
   background: var(--mg-panel-solid);
@@ -224,12 +224,12 @@
 
 .mg-viewer-zoom button {
   min-width: 28px;
-  padding: 2px 8px;
+  padding: 2px calc(8px * var(--mg-density));
   border: 0;
   background: transparent;
   color: var(--mg-text);
   font: inherit;
-  font-size: 12px;
+  font-size: calc(12px * var(--mg-size));
   cursor: pointer;
 }
 
@@ -258,11 +258,11 @@
 .mg-viewer-text {
   flex: 1;
   margin: 0;
-  padding: 12px 16px;
+  padding: calc(12px * var(--mg-density)) calc(16px * var(--mg-density));
   overflow: auto;
   color: var(--mg-text);
   font-family: var(--mg-mono);
-  font-size: 12px;
+  font-size: calc(12px * var(--mg-size));
   line-height: 1.6;
   white-space: pre-wrap;
   outline: none;
@@ -277,7 +277,7 @@
 .mg-viewer-strip {
   display: flex;
   gap: 6px;
-  padding: 8px 10px;
+  padding: calc(8px * var(--mg-density)) calc(10px * var(--mg-density));
   border-top: 1px solid var(--mg-line);
   overflow-x: auto;
 }
@@ -294,7 +294,7 @@
   background: color-mix(in srgb, var(--mg-text) 6%, transparent);
   color: var(--mg-faint);
   font-family: var(--mg-mono);
-  font-size: 9px;
+  font-size: calc(9px * var(--mg-size));
   overflow: hidden;
   cursor: pointer;
 }

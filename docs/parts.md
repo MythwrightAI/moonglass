@@ -650,8 +650,31 @@ const source: BoardSource = {
 
 `test/field.test.ts`; `test/fields.mjs`. The demo's New order (Alt+O).
 
+## Mythwright's looks, and a look's scales
+
+```tsx
+applyTheme(document.documentElement, 'rose-pine');       // grid-iron, rose-pine, tokyo-midnight beside moon's own
+wearLooks(app, { theme, listen });                       // light or dark and the words, as settings with commands
+<LookSettings app={app} />                               // a row of choices each, for a settings section
+app.tokens.apply(lookTokens({ size: 'larger', density: 'compact', corners: 'square' }));
+```
+
+- The client's three looks, each dark and light (`data-light`, by `applyLight`), solid at every tier (decision 0061).
+- The scales are tokens: `size` (every size of text), `density` (the room within rows, cells, controls, tabs, menus and
+  fields), `round` (the radius tokens, 1 as usual) and `letters` (a stack of letters the system has). Heights of rows
+  and controls go by `--mg-tall`, size times density.
+- A stylesheet writes a size of text as `calc(12px * var(--mg-size))`. A part laying out rows by number reads
+  `useRowHeight(28)`; the table does.
+- Words, as the client says them: letters `usual`, `serif`, `humanist`, `mono`; size `smaller` to `largest`; density
+  `compact`, `usual`, `roomy`; corners `square`, `usual` (2 px), `round` (the client's 7 px). `lookRefusal` says why a
+  look is not one.
+- Pure: `lookTokens`, `lookRefusal`, `lookSaid`, `wordOf`, `rowHeight`, `scaleOf`, `isLight`, `hasLight`, `applyLight`.
+
+`test/lookwords.test.ts`; `test/looks.mjs`, with the shots `looks-rose-pine` and `looks-grid-iron-light`. The demo's Help
+and settings (F1), and the palette's Look commands.
+
 ## Square corners
 
-Every radius is a token (decision 0021): `--mg-radius` (2 px), `--mg-radius-small` (1 px), `--mg-radius-round` (circles
+Every radius is a token (decision 0021): `--mg-radius` (2 px times `--mg-round`, decision 0061), `--mg-radius-small` (1 px), `--mg-radius-round` (circles
 only), `--mg-radius-pill` (a switch's track only) and `--mg-radius-glass` (14 px, the glass composer only, decision
 0023). `test/corners.test.ts` fails on any other.

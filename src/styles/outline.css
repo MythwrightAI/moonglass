@@ -6,33 +6,33 @@
   height: 100%;
   min-height: 0;
   overflow: auto;
-  padding: 4px 0;
+  padding: calc(4px * var(--mg-density)) 0;
 }
 
 .mg-outline-tools {
   display: flex;
   align-items: center;
   gap: 4px;
-  padding: 2px 8px 6px;
+  padding: 2px calc(8px * var(--mg-density)) calc(6px * var(--mg-density));
 }
 
 .mg-outline-title {
   flex: 1;
   color: var(--mg-faint);
-  font-size: 11px;
+  font-size: calc(11px * var(--mg-size));
   font-weight: 600;
   letter-spacing: 0.06em;
   text-transform: uppercase;
 }
 
 .mg-outline-tool {
-  padding: 1px 6px;
+  padding: 1px calc(6px * var(--mg-density));
   border: 1px solid transparent;
   border-radius: var(--mg-radius);
   background: transparent;
   color: var(--mg-faint);
   font: inherit;
-  font-size: 11px;
+  font-size: calc(11px * var(--mg-size));
   cursor: pointer;
 }
 
@@ -45,14 +45,14 @@
 .mg-outline-section {
   display: flex;
   flex-direction: column;
-  padding: 0 4px 6px;
+  padding: 0 calc(4px * var(--mg-density)) calc(6px * var(--mg-density));
 }
 
 .mg-outline-heading {
   margin: 0;
-  padding: 2px 6px;
+  padding: 2px calc(6px * var(--mg-density));
   color: var(--mg-faint);
-  font-size: 10px;
+  font-size: calc(10px * var(--mg-size));
   letter-spacing: 0.06em;
   text-transform: uppercase;
 }
@@ -61,14 +61,14 @@
   display: flex;
   align-items: center;
   gap: 6px;
-  height: 26px;
-  padding: 0 8px;
+  height: calc(26px * var(--mg-tall));
+  padding: 0 calc(8px * var(--mg-density));
   border: 0;
   border-radius: var(--mg-radius);
   background: transparent;
   color: var(--mg-text);
   font: inherit;
-  font-size: 13px;
+  font-size: calc(13px * var(--mg-size));
   text-align: left;
   cursor: pointer;
 }
@@ -81,12 +81,12 @@
 .mg-outline-said {
   margin: 0 8px 6px;
   color: #ff8a8a;
-  font-size: 12px;
+  font-size: calc(12px * var(--mg-size));
 }
 
 .mg-outline-tree {
   margin: 0;
-  padding: 0 4px;
+  padding: 0 calc(4px * var(--mg-density));
   list-style: none;
 }
 
@@ -95,11 +95,11 @@
   display: flex;
   align-items: center;
   gap: 6px;
-  height: 28px;
-  padding-right: 6px;
+  height: calc(28px * var(--mg-tall));
+  padding-right: calc(6px * var(--mg-density));
   border-radius: var(--mg-radius);
   color: var(--mg-text);
-  font-size: 13px;
+  font-size: calc(13px * var(--mg-size));
   outline: none;
   cursor: default;
   user-select: none;
@@ -149,7 +149,7 @@
   flex: none;
   width: 14px;
   color: var(--mg-faint);
-  font-size: 11px;
+  font-size: calc(11px * var(--mg-size));
 }
 
 .mg-outline[data-fold='chevron'] .mg-outline-twist:not(.mg-outline-leaf)::before {
@@ -182,7 +182,7 @@
   right: calc(var(--mg-outline-cols, 0) * 26px + 6px);
   display: inline-flex;
   gap: 2px;
-  padding-left: 12px;
+  padding-left: calc(12px * var(--mg-density));
   background: linear-gradient(to right, transparent, var(--mg-panel-solid) 12px);
   opacity: 0;
   pointer-events: none;
@@ -207,7 +207,7 @@
   background: transparent;
   color: var(--mg-faint);
   font: inherit;
-  font-size: 12px;
+  font-size: calc(12px * var(--mg-size));
   cursor: pointer;
 }
 
@@ -236,12 +236,12 @@
   left: 0;
   top: 0;
   z-index: 150;
-  padding: 3px 8px;
+  padding: calc(3px * var(--mg-density)) calc(8px * var(--mg-density));
   border: 1px solid var(--mg-accent);
   border-radius: var(--mg-radius);
   background: var(--mg-panel-solid);
   color: var(--mg-text);
-  font-size: 12px;
+  font-size: calc(12px * var(--mg-size));
   pointer-events: none;
 }
 
@@ -251,7 +251,7 @@
   min-width: 14px;
   color: var(--mg-dim);
   font-family: var(--mg-mono);
-  font-size: 11px;
+  font-size: calc(11px * var(--mg-size));
   text-align: center;
 }
 
@@ -259,7 +259,7 @@
   flex: 0 0 auto;
   color: var(--mg-dim);
   font-family: var(--mg-mono);
-  font-size: 11px;
+  font-size: calc(11px * var(--mg-size));
   font-variant-numeric: tabular-nums;
 }
 

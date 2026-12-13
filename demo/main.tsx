@@ -19,7 +19,7 @@ import { bridgeSim } from '../src/core/simbridge.ts';
 import { storageStore } from '../src/core/extensions.ts';
 import { googleDrive } from '../src/extensions/google-drive/index.ts';
 import { PATH_NAMES } from '../src/canvas/ladder.ts';
-import { ExtensionsView, hearAddress, hearKeys, hearVim, holds, Outline, SearchEverything, ownFromJson, ownToJson, pagedSource, Palette, ShortcutsSheet, TableViews, useHeard, Workbench } from '../src/preact/index.ts';
+import { ExtensionsView, hearAddress, hearKeys, hearVim, holds, Outline, SearchEverything, ownFromJson, ownToJson, pagedSource, Palette, ShortcutsSheet, TableViews, useHeard, wearLooks, Workbench } from '../src/preact/index.ts';
 import type { ColourRule } from '../src/core/layouts.ts';
 import type { View } from '../src/core/views.ts';
 import { changeOrders, ledgerRows, orders, stations as stationRows } from './data.ts';
@@ -430,7 +430,9 @@ for (const one of THEMES) app.commands.add({ id: `theme.${one}`, name: `Look: ${
 let openOrder: (on: boolean) => void = () => {};
 addNewOrder(app, (on) => openOrder(on));
 addHelp(app, { theme, setTheme: (one) => set('theme', one), listen: (heard) => linePanel.state.listen(heard) });
-app.commands.add({ id: 'theme.next', name: 'Next look (moon, neutral, calm)', run: () => set('theme', THEMES[(THEMES.indexOf(theme()) + 1) % THEMES.length]) });
+// Light or dark and the look's words (decision 0061), kept as settings and worn through the tokens.
+wearLooks(app, { theme, listen: (heard) => linePanel.state.listen(heard) });
+app.commands.add({ id: 'theme.next', name: 'Next look (moon, neutral, calm, grid iron, rosé pine, tokyo midnight)', run: () => set('theme', THEMES[(THEMES.indexOf(theme()) + 1) % THEMES.length]) });
 
 // The tools: each is given its `tool.<id>` command and key by the registry. Inspecting is a context the app enters,
 // which brings the Inspector forward (its view names it).

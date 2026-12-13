@@ -14,20 +14,20 @@
 .mg-inbox-waiting {
   align-self: center;
   margin: 6px 0;
-  padding: 3px 10px;
+  padding: calc(3px * var(--mg-density)) calc(10px * var(--mg-density));
   border: 1px solid var(--mg-line-strong, var(--mg-line));
   border-radius: var(--mg-radius);
   background: var(--mg-panel-solid);
   color: var(--mg-accent);
   font: inherit;
-  font-size: 12px;
+  font-size: calc(12px * var(--mg-size));
   cursor: pointer;
 }
 
 .mg-inbox-refused,
 .mg-inbox-empty {
   margin: 8px 12px;
-  font-size: 12px;
+  font-size: calc(12px * var(--mg-size));
   color: var(--mg-dim);
 }
 
@@ -39,7 +39,7 @@
   flex: 1 1 auto;
   min-height: 0;
   margin: 0;
-  padding: 4px;
+  padding: calc(4px * var(--mg-density));
   overflow-y: auto;
   list-style: none;
 }
@@ -49,7 +49,7 @@
   display: flex;
   align-items: flex-start;
   gap: 8px;
-  padding: 7px 8px;
+  padding: calc(7px * var(--mg-density)) calc(8px * var(--mg-density));
   border-radius: var(--mg-radius);
   cursor: pointer;
   outline: none;
@@ -106,7 +106,7 @@
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
-  font-size: 12px;
+  font-size: calc(12px * var(--mg-size));
   color: var(--mg-dim);
 }
 
@@ -114,7 +114,7 @@
   display: flex;
   flex: 0 0 auto;
   gap: 8px;
-  font-size: 11px;
+  font-size: calc(11px * var(--mg-size));
   color: var(--mg-dim);
 }
 
@@ -128,7 +128,7 @@
   right: 6px;
   display: inline-flex;
   gap: 2px;
-  padding-left: 14px;
+  padding-left: calc(14px * var(--mg-density));
   background: linear-gradient(to right, transparent, var(--mg-panel-solid) 14px);
   opacity: 0;
   pointer-events: none;

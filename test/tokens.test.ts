@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { backdropOptions, checkTokens, cssValueOf, KIT_TOKENS, tokenRefusal, Tokens, tokensCss } from '../src/core/tokens.ts';
+import { backdropOptions, checkTokens, cssValueOf, definedRefusal, KIT_TOKENS, tokenRefusal, Tokens, tokensCss } from '../src/core/tokens.ts';
 import type { Token } from '../src/core/tokens.ts';
 
 const byId = (id: string) => KIT_TOKENS.find((one) => one.id === id)!;
@@ -13,11 +13,12 @@ function standInRoot() {
 
 test('every kit token starts inside its own range, and each one that is CSS names a variable of the kit', () => {
   for (const one of KIT_TOKENS) {
-    assert.ok(one.init >= one.least && one.init <= one.most, one.id);
-    if (one.css) assert.match(one.css, /^--mg-/, one.id);
+    assert.equal(definedRefusal(one), null, one.id);
+    const css = 'css' in one ? one.css : undefined;
+    if (css) assert.match(css, /^--mg-/, one.id);
   }
   assert.equal(new Set(KIT_TOKENS.map((one) => one.id)).size, KIT_TOKENS.length, 'no two tokens share a name');
-  assert.equal(byId('slide-ms').css, '--mg-motion-slow');
+  assert.equal((byId('slide-ms') as { css?: string }).css, '--mg-motion-slow');
 });
 
 test('a value is refused in a sentence naming the token, what it takes and its default', () => {
@@ -43,7 +44,7 @@ test('a value is said as its variable takes it, every variable from the values o
   const css = tokensCss(KIT_TOKENS, { 'content-width': 900 });
   assert.equal(css['--mg-content-width'], '900px');
   assert.equal(css['--mg-motion-slow'], '560ms');
-  assert.equal(Object.keys(css).length, KIT_TOKENS.filter((one) => one.css).length, 'the backdrop tokens set no variable');
+  assert.equal(Object.keys(css).length, KIT_TOKENS.filter((one) => 'css' in one && one.css).length, 'the backdrop tokens set no variable');
 });
 
 test('applied, a value is on the root at once and every listener told; a refused one keeps the last good value', () => {

@@ -5,6 +5,7 @@ import type { Control, ImmediatePanel } from '../core/immediate.ts';
 import { describe, rounded } from '../core/immediate.ts';
 import { useHeard } from './workbench.tsx';
 import { tooltip } from '../core/tooltip.ts';
+import { Select } from './fields.tsx';
 import { Glide } from './glide.tsx';
 
 const shown = (value: number, step: number) => value.toFixed(Math.min(4, (String(step).split('.')[1] ?? '').length));
@@ -84,6 +85,17 @@ function ControlView({ panel, control }: { panel: ImmediatePanel; control: Contr
         const at = list.indexOf(value as string);
         pick(list[(at + step + list.length) % list.length]!, true, event.currentTarget as HTMLElement);
       };
+      // Five choices or more are a list that opens, as a select: a row of them would not fit a panel's width.
+      if (list.length > 4) {
+        return (
+          <div class="mg-control mg-choice mg-choice-list">
+            <span class="mg-label" id={`choice-${panel.id}-${label}`}>
+              {label}
+            </span>
+            <Select label={label} value={value as string} options={list} onChange={(one) => state.set(label, one)} />
+          </div>
+        );
+      }
       return (
         <div class="mg-control mg-choice">
           <span class="mg-label" id={`choice-${panel.id}-${label}`}>

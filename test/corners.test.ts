@@ -27,10 +27,21 @@ test('no corner is rounded by a number of its own: every border-radius is one of
   assert.deepEqual(literal, []);
 });
 
-test('the corners are nearly square: the radius 2 px, the small one 1 px; round and pill kept for circles and switches', () => {
+test('the corners are nearly square: the radius 2 px, the small one 1 px, each by the round of the look (1 as usual); round and pill kept for circles and switches', () => {
   const css = readFileSync(join(root, 'src/styles/moonglass.css'), 'utf8');
-  assert.match(css, /--mg-radius: 2px;/);
-  assert.match(css, /--mg-radius-small: 1px;/);
+  assert.match(css, /--mg-radius: calc\(2px \* var\(--mg-round\)\);/);
+  assert.match(css, /--mg-radius-small: calc\(1px \* var\(--mg-round\)\);/);
+  assert.match(css, /--mg-round: 1;/);
   assert.match(css, /--mg-radius-round: 50%;/);
   assert.match(css, /--mg-radius-pill: 999px;/);
+});
+
+test('every size of text in the kit goes by the size of the look (decision 0061): a number of pixels is written times --mg-size', () => {
+  const unscaled: string[] = [];
+  for (const path of sheets('src/styles')) {
+    readFileSync(join(root, path), 'utf8').split('\n').forEach((line, i) => {
+      if (/(?<![-\w])font-size:\s*\d+(\.\d+)?px;/.test(line)) unscaled.push(`${path}:${i + 1}: ${line.trim()}`);
+    });
+  }
+  assert.deepEqual(unscaled, []);
 });

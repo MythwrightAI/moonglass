@@ -5,13 +5,13 @@
   left: 12px;
   bottom: 10px;
   z-index: 120;
-  padding: 2px 8px;
+  padding: 2px calc(8px * var(--mg-density));
   border: 1px solid var(--mg-line-strong);
   border-radius: var(--mg-radius);
   background: var(--mg-panel-solid);
   color: var(--mg-text);
   font-family: var(--mg-mono);
-  font-size: 11px;
+  font-size: calc(11px * var(--mg-size));
   pointer-events: none;
 }
 

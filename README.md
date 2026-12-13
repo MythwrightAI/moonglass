@@ -131,8 +131,10 @@ may use it. See [docs/decisions/](docs/decisions/README.md) for why it is shaped
   (WebGL2 where WebGPU is not offered) that draws only when asked, with three's own frame loop stopped and its
   bookkeeping done, warm-up frames, picking, labels, a badge and an orbit, pan and fly camera; types in `three.d.ts`.
 - `src/styles/`: the tokens and the components' styles (`moonglass.css`, `parts.css`); the tiers as a mechanism
-  (`tiered.css`) and the looks over it (`looks/glow.css`, the default; `looks/neutral.css` and `looks/calm.css`, on
-  `data-theme`); `tiers.css` is the mechanism with the glow look, as before.
+  (`tiered.css`) and the looks over it (`looks/glow.css`, the default; `looks/neutral.css`, `looks/calm.css` and
+  Mythwright's client's three, each dark and light, in `looks/mythwright.css`, on `data-theme` and `data-light`);
+  `tiers.css` is the mechanism with the glow look, as before. Every size of text, row height and padding goes by the
+  look's scales (`--mg-size`, `--mg-density`, `--mg-tall`), and the radii by `--mg-round` (decision 0061).
 - `demo/`: a vehicle factory, laid out as Mythwright is, with an assembly line in the viewport.
 - `test/`: the core's tests, run by node's own test runner.
 
@@ -326,7 +328,8 @@ What to try:
 8. **Tools:** the strip in the top bar, or `V` (select), `H` (pan), `I` (inspect). Inspecting brings the Inspector
    forward, opening it if it was closed.
 9. **The look:** *theme* in the Line panel: moon (glass and glow at full), neutral (grey, no glow) or calm (slate, a
-   soft depth); the viewports follow.
+   soft depth), or Mythwright's grid iron, rosé pine and tokyo midnight; the viewports follow. Help and settings (F1)
+   says light or dark and the look's size, density, corners and letters.
 10. **The slider:** drag *speed* and let go (*speed set* counts each time it is let go); double-click it to reset.
 11. **One selection:** pick a station or a car in the tree, in either viewport (click it), in the *Stations* table
     or the *Cars built* log; every other view follows, and the *Inspector* edits it (drag a number's label, or type,
