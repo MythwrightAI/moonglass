@@ -77,7 +77,9 @@ and the browser's, each place shown again as it was left, the question before un
 two workspaces, and in place with a crumb opened apart),
 `node test/tokens.mjs` (the layout tokens applied while the page runs: the column, the first line, ‹ and ›, the field's
 gap, the display type, a slide's time, the lines of a long and a fitted text, a refusal, a whole look by Ctrl+Enter, the
-backdrop's density, with no reload; the shot `tokens-layout`),
+backdrop's density, with no reload; the shot `tokens-layout`), `node test/words.mjs` (tokens of words: a line, a list
+and a choice applied by the app and by the keys, each refused in a sentence with its last good value kept, the bubbles
+page's backdrop chosen by its token; the shot `tokens-words`),
 `node test/steps.mjs` (an outline the app keeps: its open branches folded once by the app and then the person's, no
 tools or sections, each line's mark, count and state, a dot on a folded group holding the step now; the shot
 `steps-outline`),
@@ -86,7 +88,7 @@ refusal, the list holding still while pointed at with what came counted; the sho
 `node test/desktop.mjs` (the frame's desktop chrome as the desktop window frames the demo: nothing in a browser, the
 top claimed, the three buttons flush with the corner, drag regions, edges, maximised, macOS's room kept) and
 `node test/shots.mjs` (the tabs in every look and the starter, into `docs/shots/`; look at them, and commit them).
-All forty use `src/check/browser.mjs`.
+All forty-one use `src/check/browser.mjs`.
 
 **Shots are held to baselines** (0026): every shot a check takes is compared with its baseline in
 `docs/shots/baseline/` as a person sees it (anti-aliasing forgiven, canvases and running figures hidden), and the
@@ -124,7 +126,9 @@ never a deletion.
   side panel is an `Outline`** fed through an `OutlineSource`, its open branches the app's where it keeps them (0053); a panel folds with `app.foldGroup` (0044). **Every view has an
   address** through `app.places.routes`; a place goes on in its tab with `placeLink` or `app.places.go`, keeps what it
   would lose with `useKept`, says it is unsaved with `useUnsaved`, and a tab is closed with `app.closeTab` (0046). **A
-  value tuned by eye is a layout token** (`app.tokens`, 0052), read from its CSS variable with the default as fallback.
+  value tuned by eye is a layout token** (`app.tokens`, 0052), read from its CSS variable with the default as fallback;
+  words an app tunes (a line, examples, a choice of backdrop) are tokens of words (0057), read with `text`, `lines` and
+  `choice`.
 - **The desktop window is `moonglass-window`** (0049): an app runs in it unchanged; what it knows of the window is
   `src/core/desktop.ts` (`isDesktop()`), and its top is drawn by `desktopChrome()` (the kit's `TopBar` draws it), with
   `data-drag-region` on what moves the window. The window's crate keeps Mythwright's rules: no `unsafe`, clippy

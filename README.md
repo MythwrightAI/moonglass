@@ -105,7 +105,7 @@ may use it. See [docs/decisions/](docs/decisions/README.md) for why it is shaped
   it has, what is missing and in what order.
 - **[docs/parts.md](docs/parts.md)**: the parts lifted from ArgoFab, each with its API: the glass composer, the
   tooltip, the gliding `Segmented`, dialogs (`app.dialogs`), the slide stage, the layout tokens an app applies while
-  it runs (`app.tokens`), an outline an app keeps, and inbox lines.
+  it runs (`app.tokens`: numbers, and words: a line, a list of lines, a choice), an outline an app keeps, and inbox lines.
 - `src/core/drawer.ts` and `src/preact/drawer.tsx`: drawers (decision 0011), a side menu or a sheet registered by name,
   with its command and key; see *A side menu: drawers* below.
 - `src/preact/presence.tsx`: `<Presence>` and `usePresence`, which keep a thing in the page while it leaves; every

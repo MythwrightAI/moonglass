@@ -1,0 +1,141 @@
+/* The demo's later views: the Layout's look and stage, the Steps, and what follows them. */
+
+/* The Layout (Alt+T): a look applied on the left, a framed slide stage on the right. */
+.demo-layout {
+  display: grid;
+  grid-template-columns: minmax(260px, 320px) 1fr;
+  gap: 16px;
+  height: 100%;
+  box-sizing: border-box;
+  padding: 12px;
+}
+
+.demo-layout-file {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.demo-layout-text {
+  width: 100%;
+  box-sizing: border-box;
+  font-family: var(--mg-mono);
+  font-size: 12px;
+  resize: vertical;
+}
+
+.demo-layout-buttons {
+  display: flex;
+  gap: 8px;
+}
+
+.demo-layout-now {
+  border-collapse: collapse;
+  font-size: 12px;
+}
+
+.demo-layout-now th {
+  padding: 2px 12px 2px 0;
+  font-weight: 400;
+  text-align: left;
+  color: var(--mg-dim);
+  font-family: var(--mg-mono);
+}
+
+.demo-layout-now td {
+  font-family: var(--mg-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.demo-layout-now tr[data-set] th {
+  color: var(--mg-text);
+}
+
+.demo-layout-stage {
+  min-width: 0;
+  min-height: 0;
+  padding-bottom: 8px;
+}
+
+.demo-layout-slide {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.demo-layout-remark {
+  margin: 0;
+  color: var(--mg-dim);
+}
+
+.demo-layout-choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.demo-layout-choices li {
+  padding: 6px 10px;
+  border: 1px solid var(--mg-line);
+  border-radius: var(--mg-radius);
+}
+
+.demo-layout-examples {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 12px;
+  color: var(--mg-dim);
+}
+
+.demo-layout-examples li {
+  padding: 3px 8px;
+  border: 1px solid var(--mg-line);
+  border-radius: var(--mg-radius);
+}
+
+/* What stands behind the stage, a choice token (decision 0057): a field of rings, of petals, or nothing. */
+.demo-layout-stage[data-backdrop='bubbles'] {
+  background:
+    radial-gradient(circle at 30% 40%, transparent 15px, color-mix(in srgb, var(--mg-accent) 14%, transparent) 16px, transparent 18px) 0 0 / 170px 150px,
+    radial-gradient(circle at 70% 80%, transparent 7px, color-mix(in srgb, var(--mg-accent) 12%, transparent) 8px, transparent 10px) 0 0 / 130px 110px;
+}
+
+.demo-layout-stage[data-backdrop='flowers'] {
+  background:
+    radial-gradient(ellipse 4px 7px at 25% 35%, color-mix(in srgb, var(--mg-accent-2) 16%, transparent) 90%, transparent) 0 0 / 150px 130px,
+    radial-gradient(ellipse 6px 3px at 70% 75%, color-mix(in srgb, var(--mg-accent-2) 12%, transparent) 90%, transparent) 0 0 / 110px 170px;
+}
+
+.demo-layout-remark,
+.demo-layout-slide p {
+  line-height: 1.5;
+}
+
+/* The Steps (Alt+Y): an outline kept by the app, and what moves it. */
+.demo-steps {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  height: 100%;
+  min-height: 0;
+}
+
+.demo-steps .mg-outline {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.demo-steps-buttons {
+  display: flex;
+  gap: 8px;
+  padding: 0 8px 8px;
+}

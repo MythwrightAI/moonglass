@@ -102,3 +102,4 @@ that exists, and this index to every entry with its status and date.
 | [0054](0054-a-still-demo-is-still-and-no-tip-under-a-held-button.md) | A still demo is still from its first frame, and no tooltip comes up while a button is held | accepted | 2026-12-13 |
 | [0055](0055-inbox-lines.md) | Inbox lines: read on sight, saved, put away or done, and a list that holds still while pointed at | accepted | 2026-12-13 |
 | [0056](0056-a-focus-asked-for-earlier-never-takes-the-keyboard.md) | A focus asked for a frame ago is given only where the keyboard has not gone since, and never out of a modal | accepted | 2026-12-13 |
+| [0057](0057-tokens-of-words.md) | Tokens of words: a line, a list of lines and a choice, through the same apply, refusal and last good value as the numbers | accepted | 2026-12-13 |

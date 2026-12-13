@@ -116,6 +116,11 @@ const { refused } = app.tokens.apply({ 'slide-ms': 400, 'content-width': 720 });
 app.tokens.apply(readFromFile, { whole: true });   // a whole look: what it does not name goes back to its default
 app.tokens.define({ id: 'rail-width', kind: 'px', says: 'The rail', init: 48, least: 32, most: 96, css: '--app-rail' });
 app.tokens.listen((changed) => …);                 // get, set (the applied), values, reset
+// Words (decision 0057): a line, lines, or one of a few names, through the same apply, refusal and last good value.
+app.tokens.define({ id: 'front-line', kind: 'text', says: "The front screen's line", init: 'What shall we make?', most: 80 });
+app.tokens.define({ id: 'front-examples', kind: 'list', says: 'Examples', init: ['A map editor'], least: 1, most: 40, longest: 80 });
+app.tokens.define({ id: 'backdrop', kind: 'choice', says: 'What is behind', init: 'bubbles', choices: ['bubbles', 'flowers', 'none'] });
+app.tokens.text('front-line'); app.tokens.lines('front-examples'); app.tokens.choice('backdrop'); app.tokens.number('slide-ms');
 ```
 
 ```tsx
@@ -131,16 +136,25 @@ app.tokens.listen((changed) => …);                 // get, set (the applied), 
   `fit-lines` (3), `clamp-lines` (2), `display-max` (28 px), and `backdrop-density`, `backdrop-speed`, `backdrop-pops`.
 - Each value is checked on its own: a refused one is said in a sentence (`"content-width" is a number of pixels from
   320 to 2400 (by default 1080); 9000 is outside that.`) and keeps its last good value.
+- Tokens of words (decision 0057): `text` (one line by default, `lines` for more, never empty unless `blank`, at most
+  `most` characters, 200 by default; with `css`, set as a CSS string), `list` (`least` to `most` lines, each one line,
+  never empty, at most `longest` characters; copied and frozen as taken) and `choice` (one of `choices`, said exactly;
+  one written another way is pointed to: `did you mean "bubbles"?`; with `css`, set as the name). A list the same as
+  before changes nothing. Read with `text`, `lines`, `choice` and `number`; one read as another kind is said as the
+  app's mistake. An app's own must start at a value it takes (`definedRefusal`).
 - A framed `SlideStage` (`column`, `nav`, `foot`): the content column, the first-line inset, ‹ and › outside the column
   at the middle of the room below the first line (still on every slide, put away at an end, with their keys ← →), and
   the foot under the stage. With `fit`, a slide too tall has its `FitText` a step smaller, then cut short with "more";
   past that it scrolls. A token applied fits it afresh.
 - `Clamped`: a long text as `clamp-lines` lines, with more and less shown only where it was cut. `.mg-display`: the
   display type, at most `display-max`.
-- Pure: `KIT_TOKENS`, `checkTokens`, `tokenRefusal`, `cssValueOf`, `tokensCss`, `backdropOptions`; `fitNext`, `navOf`.
+- Pure: `KIT_TOKENS`, `checkTokens`, `tokenRefusal`, `definedRefusal`, `sameValue`, `cssString`, `cssValueOf`,
+  `tokensCss`, `backdropOptions`; `fitNext`, `navOf`.
 
-`test/tokens.test.ts`, `test/stage.test.ts`; `test/tokens.mjs`, with the shot `tokens-layout`. The demo's Layout
-(Alt+T), and the bubbles page's `moonglassBubbles.tokens`.
+`test/tokens.test.ts`, `test/stage.test.ts`; `test/tokens.mjs`, with the shot `tokens-layout`; `test/words.mjs`, with
+the shot `tokens-words`. The demo's Layout (Alt+T: its first slide's line, the examples under it and what stands behind
+the stage are tokens of words), and the bubbles page's `moonglassBubbles.tokens` (`front-line`, `front-examples`,
+`backdrop`).
 
 ## Menus: `app.menus`
 

@@ -4,16 +4,27 @@
 // Each token has one default, one check and, where it is one, the CSS variable it sets on the page's root; the parts
 // read the variables (or, for what is not CSS, the values). Pure: the table, the checks and the variables. The app's
 // `tokens` (`Tokens`, in `src/core/app.ts`) keeps the values and puts them on the root.
+//
+// Beside numbers, a token may be words (decision 0057): `text` (a line, or lines, as a front screen's line), `list` (lines
+// of text, as the examples a field types out in turn) and `choice` (one of a few names, as the backdrop: bubbles,
+// flowers or none). They go through the same apply, refusal and last good value as the numbers.
 
 import type { Named } from './registry.ts';
 
-/** What a token's value is: pixels, milliseconds, a plain number, a whole number of lines, or a share (0 to 100). */
-export type TokenKind = 'px' | 'ms' | 'number' | 'lines' | 'share';
+/** What a number token's value is: pixels, milliseconds, a plain number, a whole number of lines, or a share (0 to 100). */
+export type NumberKind = 'px' | 'ms' | 'number' | 'lines' | 'share';
+/** What a token's value is: one of the numbers, or text, a list of text, or one of a few choices. */
+export type TokenKind = NumberKind | 'text' | 'list' | 'choice';
+/** A token's value: a number, a text or a choice's name, or a list of text. */
+export type TokenValue = number | string | readonly string[];
 
-export interface Token extends Named {
-  kind: TokenKind;
+interface Said extends Named {
   /** What it is, in a sentence, for a person tuning it (and a file that says every token, commented out). */
   says: string;
+}
+
+export interface NumberToken extends Said {
+  kind: NumberKind;
   init: number;
   least: number;
   most: number;
@@ -24,8 +35,47 @@ export interface Token extends Named {
   css?: string;
 }
 
+/** Words: one line by default, or lines; never blank unless `blank`. */
+export interface TextToken extends Said {
+  kind: 'text';
+  init: string;
+  /** The most characters it may have (by default 200). */
+  most?: number;
+  /** Whether it may run over lines (by default one line, no line breaks). */
+  lines?: boolean;
+  /** Whether it may be empty (by default not). */
+  blank?: boolean;
+  /** The CSS variable it sets, as a CSS string (for `content`), where it is one. */
+  css?: string;
+}
+
+/** Lines of text, each one line and never blank. */
+export interface ListToken extends Said {
+  kind: 'list';
+  init: readonly string[];
+  /** How few and how many lines it may have (by default 0 and 100). */
+  least?: number;
+  most?: number;
+  /** The most characters a line may have (by default 200). */
+  longest?: number;
+}
+
+/** One of a few names, said exactly. */
+export interface ChoiceToken extends Said {
+  kind: 'choice';
+  init: string;
+  choices: readonly string[];
+  /** The CSS variable it sets to the name chosen, where it is one. */
+  css?: string;
+}
+
+export type Token = NumberToken | TextToken | ListToken | ChoiceToken;
+
+const TEXT_MOST = 200;
+const LIST_MOST = 100;
+
 /** The kit's own tokens; an app defines its own beside them (`app.tokens.define`). */
-export const KIT_TOKENS: readonly Token[] = [
+export const KIT_TOKENS: readonly NumberToken[] = [
   { id: 'slide-ms', kind: 'ms', says: 'How long going from one slide to another takes, the crossfade and its drift (the slow motion)', init: 560, least: 0, most: 3000, css: '--mg-motion-slow' },
   { id: 'stage-first-gap', kind: 'px', says: "The least room above a slide's first line, under whatever stands over the stage", init: 0, least: 0, most: 400, css: '--mg-stage-first-gap' },
   { id: 'stage-first-share', kind: 'share', says: "How far down the stage a slide's first line stands, in hundredths of its height, where that is lower than the gap", init: 0, least: 0, most: 50, css: '--mg-stage-first-share' },
@@ -41,20 +91,66 @@ export const KIT_TOKENS: readonly Token[] = [
   { id: 'backdrop-pops', kind: 'number', says: 'How likely a bubble is to pop at the end of its life rather than fade, 0 to 1', init: 0.5, least: 0, most: 1 },
 ];
 
-const UNITS: Record<TokenKind, string> = { px: 'a number of pixels', ms: 'a number of milliseconds', number: 'a number', lines: 'a whole number of lines', share: 'a share of the height, in hundredths' };
+const UNITS: Record<NumberKind, string> = { px: 'a number of pixels', ms: 'a number of milliseconds', number: 'a number', lines: 'a whole number of lines', share: 'a share of the height, in hundredths' };
+
+/** A value as a sentence quotes it. */
+const quoted = (value: unknown): string => JSON.stringify(value) ?? String(value);
+/** `a, b or c`. */
+const either = (names: readonly string[]): string => (names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} or ${names.at(-1)}`);
+/** 1st, 2nd, 3rd, 4th. */
+const nth = (n: number): string => `${n}${n % 100 >= 11 && n % 100 <= 13 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] ?? 'th'}`;
+
+/** Why `value` is not a line of text `token` takes, or null. */
+function textRefusal(token: TextToken, value: unknown): string | null {
+  const most = token.most ?? TEXT_MOST;
+  const wants = `"${token.id}" is ${token.lines ? 'text' : 'a line of text'} of at most ${most} characters (by default ${quoted(token.init)})`;
+  if (typeof value !== 'string') return `${wants}, not ${quoted(value)}.`;
+  if (!token.lines && /[\r\n]/.test(value)) return `${wants}; a line has no line breaks.`;
+  if (!token.blank && !value.trim()) return `${wants}, and is never empty.`;
+  if ([...value].length > most) return `${wants}; this has ${[...value].length}.`;
+  return null;
+}
+
+/** Why `value` is not a list `token` takes, or null. */
+function listRefusal(token: ListToken, value: unknown): string | null {
+  const least = token.least ?? 0;
+  const most = token.most ?? LIST_MOST;
+  const longest = token.longest ?? TEXT_MOST;
+  const wants = `"${token.id}" is a list of ${least === 0 ? `at most ${most}` : `${least} to ${most}`} lines of text, each at most ${longest} characters (by default ${token.init.length} ${token.init.length === 1 ? 'line' : 'lines'})`;
+  if (!Array.isArray(value)) return `${wants}, not ${quoted(value)}.`;
+  if (value.length < least || value.length > most) return `${wants}; this has ${value.length}.`;
+  for (const [at, one] of value.entries()) {
+    if (typeof one !== 'string') return `${wants}; the ${nth(at + 1)} is ${quoted(one)}, not text.`;
+    if (/[\r\n]/.test(one)) return `${wants}; the ${nth(at + 1)} has a line break.`;
+    if (!one.trim()) return `${wants}; the ${nth(at + 1)} is empty.`;
+    if ([...one].length > longest) return `${wants}; the ${nth(at + 1)} has ${[...one].length}.`;
+  }
+  return null;
+}
+
+/** Why `value` is not one of `token`'s choices, or null; a name written another way is pointed to. */
+function choiceRefusal(token: ChoiceToken, value: unknown): string | null {
+  const wants = `"${token.id}" is one of ${either(token.choices.map((one) => `"${one}"`))} (by default "${token.init}")`;
+  if (typeof value === 'string' && token.choices.includes(value)) return null;
+  const near = typeof value === 'string' ? token.choices.find((one) => one.toLowerCase() === value.trim().toLowerCase()) : undefined;
+  return `${wants}, not ${quoted(value)}${near ? `; did you mean "${near}"?` : '.'}`;
+}
 
 /** Why `value` is not one `token` takes, in a sentence naming it, what it takes and its default; null where it is one. */
 export function tokenRefusal(token: Token, value: unknown): string | null {
+  if (token.kind === 'text') return textRefusal(token, value);
+  if (token.kind === 'list') return listRefusal(token, value);
+  if (token.kind === 'choice') return choiceRefusal(token, value);
   const wants = `"${token.id}" is ${UNITS[token.kind]} from ${token.least} to ${token.most} (by default ${token.init})`;
-  if (typeof value !== 'number' || !Number.isFinite(value)) return `${wants}, not ${JSON.stringify(value) ?? String(value)}.`;
+  if (typeof value !== 'number' || !Number.isFinite(value)) return `${wants}, not ${quoted(value)}.`;
   if (token.kind === 'lines' && !Number.isInteger(value)) return `${wants}, not ${value}.`;
   if (value < token.least || value > token.most) return `${wants}; ${value} is outside that.`;
   return null;
 }
 
 export interface TokensChecked {
-  /** The values taken, by token. */
-  taken: Record<string, number>;
+  /** The values taken, by token (a list a copy that cannot change). */
+  taken: Record<string, TokenValue>;
   /** A sentence for each value not taken: a token there is none of, or a value it does not take. */
   refused: string[];
 }
@@ -64,7 +160,7 @@ export interface TokensChecked {
  * are still taken, so one slip in a file never loses the rest.
  */
 export function checkTokens(tokens: readonly Token[], said: Record<string, unknown>): TokensChecked {
-  const taken: Record<string, number> = {};
+  const taken: Record<string, TokenValue> = {};
   const refused: string[] = [];
   for (const [id, value] of Object.entries(said)) {
     const token = tokens.find((one) => one.id === id);
@@ -75,20 +171,34 @@ export function checkTokens(tokens: readonly Token[], said: Record<string, unkno
     }
     const why = tokenRefusal(token, value);
     if (why) refused.push(why);
-    else taken[id] = value as number;
+    else taken[id] = Array.isArray(value) ? Object.freeze([...(value as string[])]) : (value as number | string);
   }
   return { taken, refused };
 }
 
-/** A token's value as its CSS variable says it: `560ms`, `14px`, `16cqh`, or the number. */
-export function cssValueOf(token: Token, value: number): string {
+/** Whether two values are the same: equal numbers or text, or lists of the same lines in the same order. */
+export function sameValue(a: TokenValue | undefined, b: TokenValue | undefined): boolean {
+  if (Array.isArray(a) && Array.isArray(b)) return a.length === b.length && a.every((one, at) => one === b[at]);
+  return a === b;
+}
+
+/** Text as a CSS string, for `content: var(--x)`. */
+export function cssString(text: string): string {
+  return `"${text.replace(/\\/g, '\\\\').replace(/"/g, '\\"').replace(/\r?\n/g, '\\A ')}"`;
+}
+
+/** A token's value as its CSS variable says it: `560ms`, `14px`, `16cqh`, the number, a choice's name or a quoted text. */
+export function cssValueOf(token: Token, value: TokenValue): string {
+  if (token.kind === 'text') return cssString(String(value));
+  if (token.kind === 'choice') return String(value);
+  if (token.kind === 'list') return '';
   return token.kind === 'px' ? `${value}px` : token.kind === 'ms' ? `${value}ms` : token.kind === 'share' ? `${value}cqh` : String(value);
 }
 
 /** Every CSS variable the tokens set, from their values (each token's `init` where it has none). */
-export function tokensCss(tokens: readonly Token[], values: Record<string, number>): Record<string, string> {
+export function tokensCss(tokens: readonly Token[], values: Record<string, TokenValue>): Record<string, string> {
   const out: Record<string, string> = {};
-  for (const one of tokens) if (one.css) out[one.css] = cssValueOf(one, values[one.id] ?? one.init);
+  for (const one of tokens) if (one.kind !== 'list' && one.css) out[one.css] = cssValueOf(one, values[one.id] ?? one.init);
   return out;
 }
 
@@ -96,11 +206,11 @@ export function tokensCss(tokens: readonly Token[], values: Record<string, numbe
  * A backdrop scene's options with the backdrop tokens an app set laid over them (density, speed, and pops where the
  * scene has them); a token never set leaves the scene's own value.
  */
-export function backdropOptions<T extends object>(options: T, set: Record<string, number>, pops: boolean): T {
+export function backdropOptions<T extends object>(options: T, set: Record<string, TokenValue>, pops: boolean): T {
   const out: Record<string, unknown> = { ...(options as Record<string, unknown>) };
-  if (set['backdrop-density'] !== undefined) out.density = set['backdrop-density'];
-  if (set['backdrop-speed'] !== undefined) out.speed = set['backdrop-speed'];
-  if (pops && set['backdrop-pops'] !== undefined) out.pops = set['backdrop-pops'];
+  if (typeof set['backdrop-density'] === 'number') out.density = set['backdrop-density'];
+  if (typeof set['backdrop-speed'] === 'number') out.speed = set['backdrop-speed'];
+  if (pops && typeof set['backdrop-pops'] === 'number') out.pops = set['backdrop-pops'];
   return out as T;
 }
 
@@ -110,6 +220,21 @@ export interface TokensApplied extends TokensChecked {
 }
 
 type Heard = (changed: readonly string[]) => void;
+/** Why a token an app defines cannot be had as it is, or null: its default must be one it takes. */
+export function definedRefusal(token: Token): string | null {
+  if (token.kind === 'choice') {
+    if (!token.choices.length) return `The token "${token.id}" has no choices.`;
+    if (new Set(token.choices).size !== token.choices.length) return `The token "${token.id}" names a choice twice.`;
+    if (!token.choices.includes(token.init)) return `The token "${token.id}" starts at "${token.init}", which is not one of its choices (${either(token.choices.map((one) => `"${one}"`))}).`;
+    return null;
+  }
+  if (token.kind === 'text' || token.kind === 'list') {
+    const why = tokenRefusal(token, token.init);
+    return why && `The token "${token.id}" starts at a value it does not take: ${why}`;
+  }
+  return token.init < token.least || token.init > token.most ? `The token "${token.id}" starts at ${token.init}, outside its own ${token.least} to ${token.most}.` : null;
+}
+
 /** Where the CSS variables go (the page's root; a stand-in in a test). */
 type Root = { style: { setProperty(name: string, value: string): void; removeProperty(name: string): void } };
 
@@ -120,7 +245,7 @@ type Root = { style: { setProperty(name: string, value: string): void; removePro
  */
 export class Tokens {
   private table = new Map<string, Token>(KIT_TOKENS.map((one) => [one.id, one]));
-  private said: Record<string, number> = {};
+  private said: Record<string, TokenValue> = {};
   private heard = new Set<Heard>();
   private root: () => Root | null;
 
@@ -130,12 +255,13 @@ export class Tokens {
 
   /** Adds a token of the app's own beside the kit's (or replaces one of its name); the function handed back takes it away. */
   define(token: Token): () => void {
-    if (token.init < token.least || token.init > token.most) throw new Error(`The token "${token.id}" starts at ${token.init}, outside its own ${token.least} to ${token.most}.`);
+    const why = definedRefusal(token);
+    if (why) throw new Error(why);
     this.table.set(token.id, token);
     return () => {
       if (this.table.get(token.id) !== token) return;
       if (this.said[token.id] !== undefined) {
-        if (token.css) this.root()?.style.removeProperty(token.css);
+        if (token.kind !== 'list' && token.css) this.root()?.style.removeProperty(token.css);
         delete this.said[token.id];
         for (const one of this.heard) one([token.id]);
       }
@@ -148,19 +274,37 @@ export class Tokens {
   }
 
   /** A token's value: what was applied, else its default. */
-  get(id: string): number {
-    const token = this.table.get(id);
-    if (!token) throw new Error(`There is no token "${id}": the tokens are ${this.list().map((one) => one.id).join(', ')}.`);
-    return this.said[id] ?? token.init;
+  get(id: string): TokenValue {
+    return this.said[id] ?? this.token(id).init;
+  }
+
+  /** A number token's value; one of another kind is a mistake in the app, said as one. */
+  number(id: string): number {
+    return this.kindOf(id, 'a number', (one) => one.kind !== 'text' && one.kind !== 'list' && one.kind !== 'choice') as number;
+  }
+
+  /** A text token's value. */
+  text(id: string): string {
+    return this.kindOf(id, 'text', (one) => one.kind === 'text') as string;
+  }
+
+  /** A list token's value, a list that cannot change. */
+  lines(id: string): readonly string[] {
+    return this.kindOf(id, 'a list', (one) => one.kind === 'list') as readonly string[];
+  }
+
+  /** A choice token's value: the name chosen. */
+  choice(id: string): string {
+    return this.kindOf(id, 'a choice', (one) => one.kind === 'choice') as string;
   }
 
   /** The values applied (not the defaults), for an app to keep or a part to lay over its own. */
-  set(): Record<string, number> {
+  set(): Record<string, TokenValue> {
     return { ...this.said };
   }
 
   /** Every token's value. */
-  values(): Record<string, number> {
+  values(): Record<string, TokenValue> {
     return Object.fromEntries(this.list().map((one) => [one.id, this.get(one.id)]));
   }
 
@@ -170,11 +314,11 @@ export class Tokens {
    */
   apply(values: Record<string, unknown>, ask: { whole?: boolean } = {}): TokensApplied {
     const { taken, refused } = checkTokens(this.list(), values);
-    const next: Record<string, number> = ask.whole ? {} : { ...this.said };
+    const next: Record<string, TokenValue> = ask.whole ? {} : { ...this.said };
     // Read whole, a value refused keeps its last good one rather than going back to the default.
     if (ask.whole) for (const id of Object.keys(values)) if (!(id in taken) && this.said[id] !== undefined) next[id] = this.said[id]!;
     Object.assign(next, taken);
-    const changed = [...new Set([...Object.keys(this.said), ...Object.keys(next)])].filter((id) => this.said[id] !== next[id]);
+    const changed = [...new Set([...Object.keys(this.said), ...Object.keys(next)])].filter((id) => !sameValue(this.said[id], next[id]));
     this.said = next;
     if (changed.length) {
       this.put(changed);
@@ -200,10 +344,22 @@ export class Tokens {
     if (!root) return;
     for (const id of changed) {
       const token = this.table.get(id);
-      if (!token?.css) continue;
+      if (!token || token.kind === 'list' || !token.css) continue;
       const value = this.said[id];
       if (value === undefined) root.style.removeProperty(token.css);
       else root.style.setProperty(token.css, cssValueOf(token, value));
     }
+  }
+
+  private token(id: string): Token {
+    const token = this.table.get(id);
+    if (!token) throw new Error(`There is no token "${id}": the tokens are ${this.list().map((one) => one.id).join(', ')}.`);
+    return token;
+  }
+
+  private kindOf(id: string, said: string, is: (token: Token) => boolean): TokenValue {
+    const token = this.token(id);
+    if (!is(token)) throw new Error(`The token "${id}" is ${token.kind === 'list' ? 'a list' : token.kind === 'choice' ? 'a choice' : token.kind === 'text' ? 'text' : 'a number'}, not ${said}.`);
+    return this.get(id);
   }
 }

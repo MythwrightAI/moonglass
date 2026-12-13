@@ -4,6 +4,30 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.34.0 (2026-12-13)
+
+Tokens of words (decision 0057): what ArgoFab's look.toml says in words goes through the same apply, refusal and last
+good value as the numbers.
+
+- `app.tokens` takes three more kinds beside the numbers: `text` (a line, or lines), `list` (lines of text) and
+  `choice` (one of a few names). Each is checked on its own and refused in a sentence that names what it takes:
+  `"backdrop" is one of "bubbles", "flowers" or "none" (by default "bubbles"), not "Bubbles"; did you mean "bubbles"?`
+- A list is copied and frozen as it is taken, and the same list again changes nothing. A text or a choice may set a CSS
+  variable (a CSS string, or the name).
+- `text`, `lines`, `choice` and `number` read a token as its kind; `get` reads any. An app's own token must start at a
+  value it takes.
+- Pure, with tests: `definedRefusal`, `sameValue`, `cssString`; `tokenRefusal` and `cssValueOf` for the new kinds.
+- The demo's Layout: the first slide's line, the examples under it (the first the field's hint) and what stands behind
+  the stage are tokens of words. The bubbles page's `front-line`, `front-examples` and `backdrop` change its front
+  screen and its scene.
+- `test/words.mjs` in the browser, with the shot `tokens-words`; the shot `tokens-layout` shows the new tokens.
+- `test/kit.mjs` waits for what it names: the dialog's next section by its state, and the Segmented's glide seen half
+  way along by its own clock. Under load a frame came after the whole glide had run, and the section was read 150 ms
+  after ↓; each had failed one copy in three.
+- `test/motion.mjs` waits for the drawer to be shown, not a fixed 500 ms, and reads the tab mark's glide as the click
+  makes it, not a frame on. It had failed one copy in three.
+- The demo's later views' styles are in `demo/views.css`.
+
 ## 0.33.1 (2026-12-13)
 
 A view opened by a command never takes the keyboard from a palette opened since (decision 0056). `test/search.mjs`

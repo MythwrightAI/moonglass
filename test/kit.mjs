@@ -54,11 +54,12 @@ try {
   // A dialog: F1 opens Help and settings with the keyboard in it; ↓ moves along its sections; Tab stays inside.
   await page.evaluate(() => document.activeElement?.blur());
   await page.keyboard.press('F1');
-  await page.waitForTimeout(400);
+  // Waited for as it names it (decision 0050): the dialog open with the keyboard on a section.
+  await page.waitForFunction(() => document.activeElement?.closest('.mg-dialog[aria-label="Help and settings"]'), null, { timeout: 5000 }).catch(() => {});
   const opened = await page.evaluate(() => ({ open: Boolean(document.querySelector('.mg-dialog[aria-label="Help and settings"]')), inside: Boolean(document.activeElement?.closest('.mg-dialog')), on: document.activeElement?.textContent }));
   said(opened.open && opened.inside && opened.on === 'Settings', `F1 opens Help and settings with the keyboard on its first section (${opened.on})`);
   await page.keyboard.press('ArrowDown');
-  await page.waitForTimeout(150);
+  await page.waitForFunction(() => document.querySelector('.mg-dialog-section[aria-selected="true"]')?.textContent === 'Keyboard shortcuts' && document.activeElement?.textContent === 'Keyboard shortcuts', null, { timeout: 3000 }).catch(() => {});
   const second = await page.evaluate(() => ({ chosen: document.querySelector('.mg-dialog-section[aria-selected="true"]')?.textContent, focused: document.activeElement?.textContent, title: document.querySelector('.mg-dialog-section-title')?.textContent }));
   said(second.chosen === 'Keyboard shortcuts' && second.focused === 'Keyboard shortcuts' && second.title === 'Keyboard shortcuts', `↓ goes to the next section and shows it (${second.chosen})`);
   let stayed = true;
@@ -77,11 +78,23 @@ try {
     const x = () => new DOMMatrixReadOnly(getComputedStyle(mark).transform).m41;
     const from = x();
     row.querySelector('[role="radio"]:nth-of-type(3)').click();
-    // Part of the way: once its glide has run a while (a heavy look on a software renderer starts it a frame or two late).
+    // Part of the way, by the glide's own clock: under load a frame can come after the whole glide has run, so it is
+    // taken as it is made (in the click's render) and seen half way along, then let run to its end.
     const began = performance.now();
-    while (performance.now() - began < 1000 && !(Number(mark.getAnimations()[0]?.currentTime ?? 0) > 60)) await new Promise((done) => requestAnimationFrame(done));
-    const during = x();
-    await new Promise((done) => setTimeout(done, 400));
+    let going = mark.getAnimations()[0];
+    while (!going && performance.now() - began < 2000) {
+      await new Promise((done) => setTimeout(done, 0));
+      going = mark.getAnimations()[0];
+    }
+    let during = from;
+    if (going) {
+      going.pause();
+      going.currentTime = going.effect.getComputedTiming().duration / 2;
+      during = x();
+      going.play();
+      await going.finished.catch(() => {});
+    }
+    await new Promise((done) => requestAnimationFrame(done));
     const to = x();
     const chosen = row.querySelector('[aria-checked="true"]');
     const under = chosen.getBoundingClientRect().left - row.getBoundingClientRect().left - row.clientLeft;

@@ -2,14 +2,32 @@
 // look.toml. On the left, a look as a file would say it (JSON here), applied whole with Apply (Ctrl+Enter), a refused
 // value said under it and its last good value kept, and every token's value now; on the right, a framed slide stage
 // with its content column, first-line inset, ‹ and ›, fitted text, a long text cut short and a field under it, each
-// changing as the tokens do, with no reload.
+// changing as the tokens do, with no reload. The demo's own tokens are words (decision 0057): the first slide's line
+// (text), the examples under it, the first the field's hint (a list), and what stands behind the stage (a choice).
 
 import { useState } from 'preact/hooks';
 import type { MoonGlass } from '../src/core/app.ts';
+import type { TokenValue } from '../src/core/tokens.ts';
 import { Clamped, Composer, Field, FitText, SlideStage, useHeard } from '../src/preact/index.ts';
 
 /** The look the demo starts the box with: a few values changed, as a person tuning by eye would. */
-const FIRST_LOOK = JSON.stringify({ 'slide-ms': 560, 'stage-first-gap': 24, 'stage-first-share': 12, 'content-width': 560, 'nav-gap': 14, 'fit-lines': 3, 'clamp-lines': 2, 'display-max': 28 }, null, 2);
+const FIRST_LOOK = JSON.stringify(
+  {
+    'slide-ms': 560,
+    'stage-first-gap': 24,
+    'stage-first-share': 12,
+    'content-width': 560,
+    'nav-gap': 14,
+    'fit-lines': 3,
+    'clamp-lines': 2,
+    'display-max': 28,
+    'front-line': 'What shall we make?',
+    'front-examples': ['A paint shop planner', 'A dealer’s order book'],
+    backdrop: 'bubbles',
+  },
+  null,
+  2,
+);
 
 const SLIDES = [
   { id: 'start', name: 'Start' },
@@ -23,6 +41,9 @@ const LONG_QUESTION =
   'Which of the line’s stations should be rebuilt first, given that the paint shop is the slowest, the body line runs two shifts, the dealers want the coupe a month sooner, and every station rebuilt stops the line for a week while it is done, with the parts for it ordered three weeks before?';
 
 export function addTokens(app: MoonGlass): void {
+  app.tokens.define({ id: 'front-line', kind: 'text', says: "The first slide's line", init: 'What shall we make?', most: 80 });
+  app.tokens.define({ id: 'front-examples', kind: 'list', says: 'Examples under it, the first the field’s hint', init: ['A paint shop planner'], least: 1, most: 6, longest: 40 });
+  app.tokens.define({ id: 'backdrop', kind: 'choice', says: 'What stands behind the stage', init: 'none', choices: ['bubbles', 'flowers', 'none'] });
   app.views.add({ id: 'tokens', title: 'Layout', glyph: 'viewport', home: 'main', body: { kind: 'custom', component: () => <Layout app={app} /> } });
 }
 
@@ -48,6 +69,7 @@ function Layout({ app }: { app: MoonGlass }) {
   };
   const values = app.tokens.values();
   const set = app.tokens.set();
+  const examples = app.tokens.lines('front-examples');
   return (
     <div class="demo-layout">
       <form
@@ -92,17 +114,22 @@ function Layout({ app }: { app: MoonGlass }) {
             {app.tokens.list().map((one) => (
               <tr key={one.id} data-token={one.id} data-set={one.id in set || undefined}>
                 <th scope="row">{one.id}</th>
-                <td>{values[one.id]}</td>
+                <td>{said(values[one.id]!)}</td>
               </tr>
             ))}
           </tbody>
         </table>
       </form>
-      <div class="demo-layout-stage">
-        <SlideStage at={at} onGo={setAt} label="Layout" column nav fit names={SLIDES.map((one) => one.name)} foot={<Composer placeholder="Say what you want" label="Say what you want" onSend={() => setAt(Math.min(SLIDES.length - 1, at + 1))} />}>
+      <div class="demo-layout-stage" data-backdrop={app.tokens.choice('backdrop')}>
+        <SlideStage at={at} onGo={setAt} label="Layout" column nav fit names={SLIDES.map((one) => one.name)} foot={<Composer placeholder={examples[0]} label="Say what you want" onSend={() => setAt(Math.min(SLIDES.length - 1, at + 1))} />}>
           <section key="start" class="demo-layout-slide" data-slide="start">
-            <h2 class="mg-display">What shall we make?</h2>
+            <h2 class="mg-display">{app.tokens.text('front-line')}</h2>
             <Clamped class="demo-layout-remark">{REMARK}</Clamped>
+            <ul class="demo-layout-examples" aria-label="Examples">
+              {examples.map((one) => (
+                <li key={one}>{one}</li>
+              ))}
+            </ul>
           </section>
           <section key="long" class="demo-layout-slide" data-slide="long">
             <FitText as="h2" class="mg-display">
@@ -122,4 +149,9 @@ function Layout({ app }: { app: MoonGlass }) {
       </div>
     </div>
   );
+}
+
+/** A token's value as the table says it: a number as it is, words in quotes, a list's lines one after another. */
+function said(value: TokenValue): string {
+  return typeof value === 'number' ? String(value) : typeof value === 'string' ? `"${value}"` : value.map((one) => `"${one}"`).join(', ');
 }

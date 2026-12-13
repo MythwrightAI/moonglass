@@ -97,3 +97,85 @@ test('the backdrop tokens set are laid over a scene’s options, and one never s
   assert.deepEqual(backdropOptions({ density: 0.6, hue: 40 }, { 'backdrop-density': 2, 'backdrop-pops': 0.1 }, true), { density: 2, hue: 40, pops: 0.1 });
   assert.deepEqual(backdropOptions({ palette: 'autumn' }, { 'backdrop-speed': 1.5, 'backdrop-pops': 0.1 }, false), { palette: 'autumn', speed: 1.5 });
 });
+
+// Words beside the numbers (decision 0057): a line of text, a list of lines and a choice, as ArgoFab's look.toml has.
+const frontLine: Token = { id: 'front-line', kind: 'text', says: "The front screen's line", init: 'Describe your next workspace', most: 60 };
+const examples: Token = { id: 'front-examples', kind: 'list', says: 'What the field types out in turn', init: ['A video editor…', 'A trading terminal…'], least: 1, most: 4, longest: 40 };
+const backdrop: Token = { id: 'backdrop', kind: 'choice', says: 'What is drawn behind', init: 'bubbles', choices: ['bubbles', 'flowers', 'none'], css: '--app-backdrop' };
+
+test('a text token takes one line of words of its length, and refuses a break, an empty one, a long one or a number', () => {
+  assert.equal(tokenRefusal(frontLine, 'What shall we make?'), null);
+  assert.equal(tokenRefusal(frontLine, 'Two\nlines'), '"front-line" is a line of text of at most 60 characters (by default "Describe your next workspace"); a line has no line breaks.');
+  assert.equal(tokenRefusal(frontLine, '   '), '"front-line" is a line of text of at most 60 characters (by default "Describe your next workspace"), and is never empty.');
+  assert.match(tokenRefusal(frontLine, 'x'.repeat(61)) ?? '', /; this has 61\.$/);
+  assert.match(tokenRefusal(frontLine, 7) ?? '', /, not 7\.$/);
+  assert.equal(tokenRefusal({ ...frontLine, lines: true }, 'Two\nlines'), null, 'one that may run over lines takes a break');
+  assert.equal(tokenRefusal({ ...frontLine, blank: true }, ''), null, 'one that may be empty takes nothing');
+  assert.equal(tokenRefusal(frontLine, 'é'.repeat(60)), null, 'characters are counted as a person counts them');
+});
+
+test('a list token takes lines of text, as many as it allows, and says which line it refuses', () => {
+  assert.equal(tokenRefusal(examples, ['One', 'Two', 'Three']), null);
+  assert.equal(tokenRefusal(examples, []), '"front-examples" is a list of 1 to 4 lines of text, each at most 40 characters (by default 2 lines); this has 0.');
+  assert.match(tokenRefusal(examples, ['a', 'b', 'c', 'd', 'e']) ?? '', /; this has 5\.$/);
+  assert.match(tokenRefusal(examples, ['One', 2]) ?? '', /; the 2nd is 2, not text\.$/);
+  assert.match(tokenRefusal(examples, ['One', 'Two', 'x\ny']) ?? '', /; the 3rd has a line break\.$/);
+  assert.match(tokenRefusal(examples, [' ']) ?? '', /; the 1st is empty\.$/);
+  assert.match(tokenRefusal(examples, ['y'.repeat(41)]) ?? '', /; the 1st has 41\.$/);
+  assert.match(tokenRefusal(examples, 'One') ?? '', /, not "One"\.$/);
+});
+
+test('a choice token takes one of its names exactly, and points to the one written another way', () => {
+  assert.equal(tokenRefusal(backdrop, 'flowers'), null);
+  assert.equal(tokenRefusal(backdrop, 'petals'), '"backdrop" is one of "bubbles", "flowers" or "none" (by default "bubbles"), not "petals".');
+  assert.equal(tokenRefusal(backdrop, 'Flowers '), '"backdrop" is one of "bubbles", "flowers" or "none" (by default "bubbles"), not "Flowers "; did you mean "flowers"?');
+  assert.match(tokenRefusal(backdrop, 1) ?? '', /, not 1\.$/);
+});
+
+test('words go through the same apply as numbers: taken at once, a refused one keeping its last good value, a list kept whole', () => {
+  const { vars, root } = standInRoot();
+  const tokens = new Tokens(() => root);
+  for (const one of [frontLine, examples, backdrop]) tokens.define(one);
+  const heard: string[][] = [];
+  tokens.listen((changed) => heard.push([...changed]));
+  const given = ['A map editor…', 'A lab notebook…'];
+  const first = tokens.apply({ 'front-line': 'What shall we make?', 'front-examples': given, backdrop: 'flowers', 'slide-ms': 300 });
+  assert.deepEqual(first.refused, []);
+  assert.deepEqual(first.changed, ['front-line', 'front-examples', 'backdrop', 'slide-ms']);
+  given.push('changed after');
+  assert.deepEqual(tokens.lines('front-examples'), ['A map editor…', 'A lab notebook…'], 'a list is copied as it is taken');
+  assert.ok(Object.isFrozen(tokens.lines('front-examples')));
+  assert.equal(vars.get('--app-backdrop'), 'flowers');
+  const second = tokens.apply({ 'front-examples': ['A map editor…', 'A lab notebook…'], backdrop: 'petals', 'front-line': '' });
+  assert.deepEqual(second.changed, [], 'the same list again changes nothing');
+  assert.equal(second.refused.length, 2);
+  assert.equal(tokens.choice('backdrop'), 'flowers', 'the last good choice is kept');
+  assert.equal(tokens.text('front-line'), 'What shall we make?', 'the last good line is kept');
+  const whole = tokens.apply({ backdrop: 'none' }, { whole: true });
+  assert.deepEqual(whole.changed.sort(), ['backdrop', 'front-examples', 'front-line', 'slide-ms']);
+  assert.equal(tokens.text('front-line'), 'Describe your next workspace');
+  assert.deepEqual(tokens.lines('front-examples'), ['A video editor…', 'A trading terminal…']);
+  assert.equal(tokens.number('slide-ms'), 560);
+  assert.equal(heard.length, 2);
+});
+
+test('a token read as another kind is said as the app’s mistake, and a text token’s variable is a CSS string', () => {
+  const tokens = new Tokens(() => null);
+  tokens.define(frontLine);
+  tokens.define(backdrop);
+  assert.throws(() => tokens.number('front-line'), /The token "front-line" is text, not a number\./);
+  assert.throws(() => tokens.text('slide-ms'), /The token "slide-ms" is a number, not text\./);
+  assert.throws(() => tokens.lines('backdrop'), /The token "backdrop" is a choice, not a list\./);
+  assert.equal(cssValueOf({ ...frontLine, css: '--app-line' }, 'Say "hi"\\now'), '"Say \\"hi\\"\\\\now"');
+  assert.equal(cssValueOf({ ...frontLine, lines: true, css: '--app-line' }, 'a\nb'), '"a\\A b"');
+  assert.equal(cssValueOf(backdrop, 'none'), 'none');
+});
+
+test('an app’s token of words must start at a value it takes, and a choice must name each choice once', () => {
+  const tokens = new Tokens(() => null);
+  assert.throws(() => tokens.define({ ...backdrop, init: 'petals' }), /starts at "petals", which is not one of its choices \("bubbles", "flowers" or "none"\)/);
+  assert.throws(() => tokens.define({ ...backdrop, choices: ['bubbles', 'bubbles'] }), /names a choice twice/);
+  assert.throws(() => tokens.define({ ...backdrop, choices: [] }), /has no choices/);
+  assert.throws(() => tokens.define({ ...frontLine, init: '' }), /starts at a value it does not take: "front-line" is a line of text/);
+  assert.throws(() => tokens.define({ ...examples, init: [] }), /starts at a value it does not take/);
+});

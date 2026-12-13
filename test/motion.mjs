@@ -28,7 +28,8 @@ try {
     await page.keyboard.press('Alt+g');
     await page.waitForSelector('.mg-drawer');
     const phase = await page.evaluate(() => document.querySelector('.mg-drawer').getAttribute('data-presence'));
-    await page.waitForTimeout(500);
+    // Waited for as it names it (decision 0050): shown, once its 180 ms are up, however late the page's timers come.
+    await page.waitForFunction(() => document.querySelector('.mg-drawer')?.getAttribute('data-presence') === 'shown', null, { timeout: 5000 }).catch(() => {});
     const after = await page.evaluate(() => document.querySelector('.mg-drawer').getAttribute('data-presence'));
     await page.evaluate(() => window.moonglassDemo.app.drawers.hide('menu'));
     await page.waitForFunction(() => !document.querySelector('.mg-drawer'), null, { timeout: 3000 });
@@ -37,8 +38,10 @@ try {
       const tabs = [...list.querySelectorAll(':scope > [role="tab"]')];
       const chosen = tabs.findIndex((one) => one.getAttribute('aria-selected') === 'true');
       tabs[(chosen + 1) % tabs.length].click();
-      await new Promise((done) => requestAnimationFrame(done));
-      return list.querySelector('.mg-tab-mark').getAnimations().length > 0;
+      // Read as the click's render makes it, not a frame on: under load a frame can come after the whole glide has run.
+      const mark = list.querySelector('.mg-tab-mark');
+      for (let i = 0; i < 20 && !mark.getAnimations().length; i += 1) await new Promise((done) => setTimeout(done, 0));
+      return mark.getAnimations().length > 0;
     });
     await page.waitForTimeout(300);
     return { phase, after, glides, root: await page.evaluate(() => document.documentElement.dataset.motion) };

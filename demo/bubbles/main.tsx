@@ -6,7 +6,8 @@
 // seconds between passers, `?restafter=` for the milliseconds without the keyboard before it rests, and `?measure=1`
 // to measure the device's time a frame (for the check). Ctrl+, opens Settings, whose Background (bubbles, flowers or
 // none) and Calm motion take the layer down and put it up again from inside a dialog, as an app's settings do.
-// `moonglassBubbles.tokens.apply({ 'backdrop-density': 2 })` lays the layout tokens over the knobs (decision 0052).
+// `moonglassBubbles.tokens.apply({ 'backdrop-density': 2 })` lays the layout tokens over the knobs (decision 0052), and
+// `{ backdrop: 'flowers', 'front-line': '…' }` changes the scene and the front screen's words (decision 0057).
 
 import { render } from 'preact';
 import { useEffect, useState } from 'preact/hooks';
@@ -117,7 +118,10 @@ let jittered: HTMLElement | null = null;
 const keepClear = (): Rect[] => rectsOf(content());
 
 let layer: BackdropHandle | null = null;
-/** The page's layout tokens (decision 0052): the backdrop's density, speed and pops applied over the knobs while it runs. */
+/**
+ * The page's layout tokens (decision 0052): the backdrop's density, speed and pops applied over the knobs while it runs;
+ * and words (decision 0057): the front screen's line, the examples its field offers, and which backdrop is drawn.
+ */
 const tokens = new Tokens();
 /** One frame loop for the page, as an app's (`app.frames`): the layer is taken down and put up again on it. */
 const frames = new FrameScheduler();
@@ -126,6 +130,9 @@ let watching: ReturnType<typeof watchClear> | null = null;
 type SceneName = 'bubbles' | 'flowers' | 'none';
 /** The scene: `?scene=`, or flowers at /flowers/, else bubbles. */
 const firstScene: SceneName = address.get('scene') === 'flowers' || location.pathname.includes('/flowers') ? 'flowers' : 'bubbles';
+tokens.define({ id: 'front-line', kind: 'text', says: "The front screen's line", init: 'What shall we make?', most: 80 });
+tokens.define({ id: 'front-examples', kind: 'list', says: "What the front screen's field offers, the first as its hint", init: ['Describe it'], least: 1, most: 40, longest: 80 });
+tokens.define({ id: 'backdrop', kind: 'choice', says: 'What is drawn behind the front screen', init: firstScene, choices: ['bubbles', 'flowers', 'none'] });
 type Knob = 'density' | 'speed' | 'hue' | 'wind';
 interface KnobValues {
   scene: SceneName;
@@ -209,6 +216,16 @@ function Page() {
       : bubbles({ density: knobs.density, speed: knobs.speed, hue: knobs.hue, keepClear, seed, passEvery: number('passevery', 75) });
   const [settings, setSettings] = useState(false);
   const [calm, setCalm] = useState(false);
+  // The words and the backdrop the tokens say, taken as they are applied; a backdrop chosen in Settings after stays.
+  const [, heard] = useState(0);
+  useEffect(
+    () =>
+      tokens.listen((changed) => {
+        heard((n) => n + 1);
+        if (changed.includes('backdrop')) setKnobs((was) => ({ ...was, scene: tokens.choice('backdrop') as SceneName }));
+      }),
+    [],
+  );
   useEffect(() => {
     const keys = (event: KeyboardEvent) => {
       if (event.key !== ',' || !(event.ctrlKey || event.metaKey)) return;
@@ -250,7 +267,7 @@ function Page() {
         }}
       />}
       <main class="front">
-        <h1>What shall we make?</h1>
+        <h1>{tokens.text('front-line')}</h1>
         <div class="choices" role="group" aria-label="Start from">
           {['A game', 'A tool for data', 'A drawing app', 'Something else'].map((one) => (
             <button type="button" class="choice">
@@ -259,7 +276,7 @@ function Page() {
           ))}
         </div>
         <div class="glass">
-          <Composer look="glass" placeholder="Describe it" label="Describe it" onSend={() => {}} />
+          <Composer look="glass" placeholder={tokens.lines('front-examples')[0]} label="Describe it" onSend={() => {}} />
           <Tips />
         </div>
       </main>
