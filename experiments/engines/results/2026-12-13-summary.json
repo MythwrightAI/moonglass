@@ -1,0 +1,1011 @@
+{
+ "webview2": {
+  "demo": {
+   "start": {
+    "toNavigation": 448.2,
+    "toFirstPaint": 732.2,
+    "toInteractive": 2006.1,
+    "navToPaint": 284,
+    "navToInteractive": 1557.9,
+    "responseEnd": 20.9,
+    "lastResourceEnd": 291.6,
+    "runs": 1
+   },
+   "memory": {
+    "workingSetMB": 546.4,
+    "privateMB": 540.2,
+    "rssMB": null,
+    "pssMB": null,
+    "processes": 7,
+    "runs": 1,
+    "names": [
+     "moonglass-window.exe",
+     "msedgewebview2.exe"
+    ]
+   }
+  },
+  "graphics": {
+   "webgpu": true,
+   "adapter": "nvidia lovelace",
+   "webgl2": "ANGLE (NVIDIA, NVIDIA GeForce RTX 4070 Ti (0x00002782) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+   "line": "WebGPU \u00b7 full \u00b7 100%",
+   "tables": [
+    "webgpu: 8/8"
+   ]
+  },
+  "offered": {
+   "css backdrop-filter": true,
+   "css -webkit-backdrop-filter only": false,
+   "css :has()": true,
+   "css color-mix()": true,
+   "css oklch()": true,
+   "css container queries": true,
+   "css @property": true,
+   "css anchor positioning": true,
+   "css text-wrap balance": true,
+   "css field-sizing": true,
+   "css nesting": true,
+   "view transitions": true,
+   "popover": true,
+   "dialog element": true,
+   "requestIdleCallback": true,
+   "scheduler.postTask": true,
+   "OffscreenCanvas": true,
+   "OffscreenCanvas webgl2": true,
+   "File System Access pickers": true,
+   "WebCodecs VideoDecoder": true,
+   "CompressionStream": true,
+   "Intl.Segmenter": true,
+   "pointer getCoalescedEvents": true,
+   "EyeDropper": true,
+   "crossOriginIsolated": false,
+   "clipboard API": true,
+   "long task timing": true,
+   "paint timing": true,
+   "largest contentful paint": true,
+   "performance.memory": true,
+   "module worker": true,
+   "localStorage": true,
+   "indexedDB": true,
+   "clipboard write without a press": true
+  },
+  "smoke": {
+   "smoke": {
+    "every command has keys": true,
+    "the palette opens": true,
+    "Escape closes the palette": true,
+    "Ctrl+K opens the palette": true
+   },
+   "errors": [],
+   "notClosed": [],
+   "notReady": []
+  }
+ },
+ "headless": {
+  "demo": {
+   "start": {
+    "toNavigation": 81.5,
+    "toFirstPaint": 329.5,
+    "toInteractive": 659.4,
+    "navToPaint": 248,
+    "navToInteractive": 578,
+    "responseEnd": 228.2,
+    "lastResourceEnd": 279.1,
+    "runs": 3
+   },
+   "memory": {
+    "workingSetMB": null,
+    "privateMB": null,
+    "rssMB": 545.4,
+    "pssMB": 173.3,
+    "processes": 7,
+    "runs": 3,
+    "names": [
+     "chrome-headless"
+    ]
+   }
+  },
+  "bubbles": {
+   "start": {
+    "toNavigation": 110.9,
+    "toFirstPaint": 546.9,
+    "toInteractive": 916.7,
+    "navToPaint": 436,
+    "navToInteractive": 805.8,
+    "responseEnd": 306,
+    "lastResourceEnd": 317.2,
+    "runs": 3
+   },
+   "memory": {
+    "workingSetMB": null,
+    "privateMB": null,
+    "rssMB": 585.2,
+    "pssMB": 193.5,
+    "processes": 7,
+    "runs": 3,
+    "names": [
+     "chrome-headless"
+    ]
+   },
+   "frames": {
+    "fps": 60,
+    "median": 16.7,
+    "p95": 16.8,
+    "p99": 16.8,
+    "worst": 16.8,
+    "over33": 0,
+    "hiddenFrames": 0,
+    "rung": "webgl2",
+    "tier": "full",
+    "drawnPerSecond": 29,
+    "cpuMs": 0.3,
+    "waited": 0,
+    "runs": 3
+   }
+  },
+  "video": {
+   "start": {
+    "toNavigation": 72.8,
+    "toFirstPaint": 246.7,
+    "toInteractive": 377.6,
+    "navToPaint": 173.7,
+    "navToInteractive": 304.6,
+    "responseEnd": 157.9,
+    "lastResourceEnd": 168,
+    "runs": 3
+   },
+   "memory": {
+    "workingSetMB": null,
+    "privateMB": null,
+    "rssMB": 511.1,
+    "pssMB": 157.6,
+    "processes": 7,
+    "runs": 3,
+    "names": [
+     "chrome-headless"
+    ]
+   },
+   "frames": {
+    "fps": 60,
+    "median": 16.7,
+    "p95": 16.8,
+    "p99": 16.8,
+    "worst": 16.8,
+    "over33": 0,
+    "hiddenFrames": 0,
+    "appFrameMs": 0.7,
+    "spacePlays": true,
+    "runs": 3
+   }
+  },
+  "image": {
+   "start": {
+    "toNavigation": 62.3,
+    "toFirstPaint": 190.4,
+    "toInteractive": 291.3,
+    "navToPaint": 144,
+    "navToInteractive": 232.9,
+    "responseEnd": 118.8,
+    "lastResourceEnd": 138.2,
+    "runs": 3
+   },
+   "memory": {
+    "workingSetMB": null,
+    "privateMB": null,
+    "rssMB": 530.5,
+    "pssMB": 176.4,
+    "processes": 7,
+    "runs": 3,
+    "names": [
+     "chrome-headless"
+    ]
+   },
+   "frames": {
+    "fps": 60,
+    "median": 16.7,
+    "p95": 16.7,
+    "p99": 16.8,
+    "worst": 16.8,
+    "over33": 0,
+    "hiddenFrames": 0,
+    "appFrameMs": 0.1,
+    "zoomsSeen": 46,
+    "runs": 3
+   }
+  },
+  "flowers": {
+   "memory": {
+    "workingSetMB": null,
+    "privateMB": null,
+    "rssMB": 575.8,
+    "pssMB": 189.9,
+    "processes": 7,
+    "runs": 3,
+    "names": [
+     "chrome-headless"
+    ]
+   },
+   "frames": {
+    "fps": 60,
+    "median": 16.7,
+    "p95": 16.7,
+    "p99": 16.8,
+    "worst": 16.8,
+    "over33": 0,
+    "hiddenFrames": 0,
+    "rung": "webgl2",
+    "tier": "full",
+    "drawnPerSecond": 30,
+    "cpuMs": 0.4,
+    "waited": 0,
+    "runs": 3
+   }
+  },
+  "graphics": {
+   "webgpu": true,
+   "adapter": null,
+   "webgl2": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+   "line": "WebGL2 \u00b7 reduced \u00b7 50%",
+   "tables": [
+    "webgl2: 8/8",
+    "webgl2: 8/8",
+    "canvas2d: 8/8"
+   ]
+  },
+  "offered": {
+   "css backdrop-filter": true,
+   "css -webkit-backdrop-filter only": false,
+   "css :has()": true,
+   "css color-mix()": true,
+   "css oklch()": true,
+   "css container queries": true,
+   "css @property": true,
+   "css anchor positioning": true,
+   "css text-wrap balance": true,
+   "css field-sizing": true,
+   "css nesting": true,
+   "view transitions": true,
+   "popover": true,
+   "dialog element": true,
+   "requestIdleCallback": true,
+   "scheduler.postTask": true,
+   "OffscreenCanvas": true,
+   "OffscreenCanvas webgl2": true,
+   "File System Access pickers": true,
+   "WebCodecs VideoDecoder": true,
+   "CompressionStream": true,
+   "Intl.Segmenter": true,
+   "pointer getCoalescedEvents": true,
+   "EyeDropper": true,
+   "crossOriginIsolated": false,
+   "clipboard API": true,
+   "long task timing": true,
+   "paint timing": true,
+   "largest contentful paint": true,
+   "performance.memory": true,
+   "module worker": true,
+   "localStorage": true,
+   "indexedDB": true
+  },
+  "smoke": {
+   "smoke": {
+    "every command has keys": true,
+    "the palette opens": true,
+    "Escape closes the palette": true,
+    "Ctrl+K opens the palette": true
+   },
+   "errors": [],
+   "notClosed": [],
+   "notReady": []
+  }
+ },
+ "headless-webgpu": {
+  "demo": {
+   "start": {
+    "toNavigation": 53.6,
+    "toFirstPaint": 245.7,
+    "toInteractive": 877.8,
+    "navToPaint": 200,
+    "navToInteractive": 824.2,
+    "responseEnd": 184.3,
+    "lastResourceEnd": 207.2,
+    "runs": 3
+   },
+   "memory": {
+    "workingSetMB": null,
+    "privateMB": null,
+    "rssMB": 770.7,
+    "pssMB": 407.8,
+    "processes": 7,
+    "runs": 3,
+    "names": [
+     "chrome-headless"
+    ]
+   }
+  },
+  "bubbles": {
+   "start": {
+    "toNavigation": 76.0,
+    "toFirstPaint": 527.9,
+    "toInteractive": 711.0,
+    "navToPaint": 468,
+    "navToInteractive": 651.1,
+    "responseEnd": 353.7,
+    "lastResourceEnd": 366,
+    "runs": 3
+   },
+   "memory": {
+    "workingSetMB": null,
+    "privateMB": null,
+    "rssMB": 556.2,
+    "pssMB": 194.8,
+    "processes": 7,
+    "runs": 3,
+    "names": [
+     "chrome-headless"
+    ]
+   },
+   "frames": {
+    "fps": 45.9,
+    "median": 16.7,
+    "p95": 49.9,
+    "p99": 50.1,
+    "worst": 66.7,
+    "over33": 24,
+    "hiddenFrames": 0,
+    "rung": "webgpu",
+    "tier": "full",
+    "drawnPerSecond": 21,
+    "cpuMs": 0.7,
+    "waited": 0,
+    "runs": 3
+   }
+  },
+  "video": {
+   "start": {
+    "toNavigation": 48.0,
+    "toFirstPaint": 204.0,
+    "toInteractive": 678.9,
+    "navToPaint": 156,
+    "navToInteractive": 630.9,
+    "responseEnd": 141.4,
+    "lastResourceEnd": 149.8,
+    "runs": 3
+   },
+   "memory": {
+    "workingSetMB": null,
+    "privateMB": null,
+    "rssMB": 604.7,
+    "pssMB": 249.6,
+    "processes": 7,
+    "runs": 3,
+    "names": [
+     "chrome-headless"
+    ]
+   },
+   "frames": {
+    "fps": 59.8,
+    "median": 16.7,
+    "p95": 16.8,
+    "p99": 16.8,
+    "worst": 33.3,
+    "over33": 0,
+    "hiddenFrames": 0,
+    "appFrameMs": 0.7,
+    "spacePlays": true,
+    "runs": 3
+   }
+  },
+  "image": {
+   "start": {
+    "toNavigation": 54.2,
+    "toFirstPaint": 218.2,
+    "toInteractive": 280.7,
+    "navToPaint": 164,
+    "navToInteractive": 226.5,
+    "responseEnd": 143.3,
+    "lastResourceEnd": 157.5,
+    "runs": 3
+   },
+   "memory": {
+    "workingSetMB": null,
+    "privateMB": null,
+    "rssMB": 561.7,
+    "pssMB": 209.1,
+    "processes": 7,
+    "runs": 3,
+    "names": [
+     "chrome-headless"
+    ]
+   },
+   "frames": {
+    "fps": 60,
+    "median": 16.7,
+    "p95": 16.8,
+    "p99": 16.8,
+    "worst": 16.8,
+    "over33": 0,
+    "hiddenFrames": 0,
+    "appFrameMs": 0.1,
+    "zoomsSeen": 46,
+    "runs": 3
+   }
+  },
+  "flowers": {
+   "memory": {
+    "workingSetMB": null,
+    "privateMB": null,
+    "rssMB": 554.7,
+    "pssMB": 198.1,
+    "processes": 7,
+    "runs": 3,
+    "names": [
+     "chrome-headless"
+    ]
+   },
+   "frames": {
+    "fps": 59,
+    "median": 16.7,
+    "p95": 16.8,
+    "p99": 33.3,
+    "worst": 33.4,
+    "over33": 1,
+    "hiddenFrames": 0,
+    "rung": "webgpu",
+    "tier": "full",
+    "drawnPerSecond": 27,
+    "cpuMs": 0.6,
+    "waited": 0,
+    "runs": 3
+   }
+  },
+  "graphics": {
+   "webgpu": true,
+   "adapter": "google swiftshader (fallback)",
+   "webgl2": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+   "line": "WebGPU \u00b7 full \u00b7 100%",
+   "tables": [
+    "webgpu: 8/8",
+    "webgl2: 8/8",
+    "canvas2d: 8/8"
+   ]
+  },
+  "offered": {
+   "css backdrop-filter": true,
+   "css -webkit-backdrop-filter only": false,
+   "css :has()": true,
+   "css color-mix()": true,
+   "css oklch()": true,
+   "css container queries": true,
+   "css @property": true,
+   "css anchor positioning": true,
+   "css text-wrap balance": true,
+   "css field-sizing": true,
+   "css nesting": true,
+   "view transitions": true,
+   "popover": true,
+   "dialog element": true,
+   "requestIdleCallback": true,
+   "scheduler.postTask": true,
+   "OffscreenCanvas": true,
+   "OffscreenCanvas webgl2": true,
+   "File System Access pickers": true,
+   "WebCodecs VideoDecoder": true,
+   "CompressionStream": true,
+   "Intl.Segmenter": true,
+   "pointer getCoalescedEvents": true,
+   "EyeDropper": true,
+   "crossOriginIsolated": false,
+   "clipboard API": true,
+   "long task timing": true,
+   "paint timing": true,
+   "largest contentful paint": true,
+   "performance.memory": true,
+   "module worker": true,
+   "localStorage": true,
+   "indexedDB": true
+  },
+  "smoke": {
+   "smoke": {
+    "every command has keys": true,
+    "the palette opens": true,
+    "Escape closes the palette": true,
+    "Ctrl+K opens the palette": true
+   },
+   "errors": [],
+   "notClosed": [],
+   "notReady": []
+  }
+ },
+ "chromium-win-headless": {
+  "demo": {
+   "start": {
+    "toNavigation": 311.4,
+    "toFirstPaint": 847.4,
+    "toInteractive": 1597.1,
+    "navToPaint": 536.0,
+    "navToInteractive": 1285.6,
+    "responseEnd": 110.5,
+    "lastResourceEnd": 477.0,
+    "runs": 4
+   },
+   "memory": {
+    "workingSetMB": 655.5,
+    "privateMB": 606.2,
+    "rssMB": null,
+    "pssMB": null,
+    "processes": 9.5,
+    "runs": 4,
+    "names": [
+     "chrome.exe"
+    ]
+   }
+  },
+  "bubbles": {
+   "start": {
+    "toNavigation": 248.8,
+    "toFirstPaint": 844.8,
+    "toInteractive": 1057,
+    "navToPaint": 596,
+    "navToInteractive": 811.2,
+    "responseEnd": 96.6,
+    "lastResourceEnd": 156.8,
+    "runs": 3
+   },
+   "memory": {
+    "workingSetMB": 613.3,
+    "privateMB": 493.8,
+    "rssMB": null,
+    "pssMB": null,
+    "processes": 10,
+    "runs": 3,
+    "names": [
+     "chrome.exe"
+    ]
+   },
+   "frames": {
+    "fps": 60,
+    "median": 16.7,
+    "p95": 16.8,
+    "p99": 16.9,
+    "worst": 17.4,
+    "over33": 0,
+    "hiddenFrames": 0,
+    "rung": "webgpu",
+    "tier": "full",
+    "drawnPerSecond": 30,
+    "cpuMs": 0.3,
+    "waited": 0,
+    "runs": 3
+   }
+  },
+  "video": {
+   "start": {
+    "toNavigation": 212.8,
+    "toFirstPaint": 393.8,
+    "toInteractive": 894.3,
+    "navToPaint": 186.1,
+    "navToInteractive": 714.5,
+    "responseEnd": 89.9,
+    "lastResourceEnd": 106.5,
+    "runs": 3
+   },
+   "memory": {
+    "workingSetMB": 542.3,
+    "privateMB": 374.8,
+    "rssMB": null,
+    "pssMB": null,
+    "processes": 9,
+    "runs": 3,
+    "names": [
+     "chrome.exe"
+    ]
+   },
+   "frames": {
+    "fps": 60,
+    "median": 16.7,
+    "p95": 16.8,
+    "p99": 16.8,
+    "worst": 16.9,
+    "over33": 0,
+    "hiddenFrames": 0,
+    "appFrameMs": 0.5,
+    "spacePlays": true,
+    "runs": 3
+   }
+  },
+  "image": {
+   "start": {
+    "toNavigation": 251.1,
+    "toFirstPaint": 458.7,
+    "toInteractive": 869.2,
+    "navToPaint": 207.6,
+    "navToInteractive": 618.1,
+    "responseEnd": 97.3,
+    "lastResourceEnd": 158.4,
+    "runs": 3
+   },
+   "memory": {
+    "workingSetMB": 517.3,
+    "privateMB": 448.5,
+    "rssMB": null,
+    "pssMB": null,
+    "processes": 10,
+    "runs": 3,
+    "names": [
+     "chrome.exe"
+    ]
+   },
+   "frames": {
+    "fps": 60,
+    "median": 16.7,
+    "p95": 16.8,
+    "p99": 16.9,
+    "worst": 16.9,
+    "over33": 0,
+    "hiddenFrames": 0,
+    "appFrameMs": 0.1,
+    "zoomsSeen": 46,
+    "runs": 3
+   }
+  },
+  "flowers": {
+   "memory": {
+    "workingSetMB": 598.2,
+    "privateMB": 483.0,
+    "rssMB": null,
+    "pssMB": null,
+    "processes": 10,
+    "runs": 3,
+    "names": [
+     "chrome.exe"
+    ]
+   },
+   "frames": {
+    "fps": 60,
+    "median": 16.7,
+    "p95": 16.8,
+    "p99": 17,
+    "worst": 17.5,
+    "over33": 0,
+    "hiddenFrames": 0,
+    "rung": "webgpu",
+    "tier": "full",
+    "drawnPerSecond": 30,
+    "cpuMs": 0.4,
+    "waited": 0,
+    "runs": 3
+   }
+  },
+  "graphics": {
+   "webgpu": true,
+   "adapter": "nvidia lovelace",
+   "webgl2": "ANGLE (NVIDIA, NVIDIA GeForce RTX 4070 Ti (0x00002782) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+   "line": "WebGPU \u00b7 full \u00b7 100%",
+   "tables": [
+    "webgpu: 8/8",
+    "webgl2: 8/8",
+    "canvas2d: 8/8"
+   ]
+  },
+  "offered": {
+   "css backdrop-filter": true,
+   "css -webkit-backdrop-filter only": false,
+   "css :has()": true,
+   "css color-mix()": true,
+   "css oklch()": true,
+   "css container queries": true,
+   "css @property": true,
+   "css anchor positioning": true,
+   "css text-wrap balance": true,
+   "css field-sizing": true,
+   "css nesting": true,
+   "view transitions": true,
+   "popover": true,
+   "dialog element": true,
+   "requestIdleCallback": true,
+   "scheduler.postTask": true,
+   "OffscreenCanvas": true,
+   "OffscreenCanvas webgl2": true,
+   "File System Access pickers": true,
+   "WebCodecs VideoDecoder": true,
+   "CompressionStream": true,
+   "Intl.Segmenter": true,
+   "pointer getCoalescedEvents": true,
+   "EyeDropper": true,
+   "crossOriginIsolated": false,
+   "clipboard API": true,
+   "long task timing": true,
+   "paint timing": true,
+   "largest contentful paint": true,
+   "performance.memory": true,
+   "module worker": true,
+   "localStorage": true,
+   "indexedDB": true
+  },
+  "smoke": {
+   "smoke": {
+    "every command has keys": true,
+    "the palette opens": true,
+    "Escape closes the palette": true,
+    "Ctrl+K opens the palette": true
+   },
+   "errors": [],
+   "notClosed": [],
+   "notReady": []
+  }
+ },
+ "edge-win-headless": {
+  "demo": {
+   "start": {
+    "toNavigation": 263.3,
+    "toFirstPaint": 798.2,
+    "toInteractive": 1433.8,
+    "navToPaint": 538.0,
+    "navToInteractive": 1170.8,
+    "responseEnd": 198.2,
+    "lastResourceEnd": 397.4,
+    "runs": 4
+   },
+   "memory": {
+    "workingSetMB": 970.3,
+    "privateMB": 786.2,
+    "rssMB": null,
+    "pssMB": null,
+    "processes": 16.0,
+    "runs": 4,
+    "names": [
+     "identity_helper.exe",
+     "msedge.exe"
+    ]
+   }
+  },
+  "bubbles": {
+   "start": {
+    "toNavigation": 252.2,
+    "toFirstPaint": 972.2,
+    "toInteractive": 1334.5,
+    "navToPaint": 692,
+    "navToInteractive": 1006.2,
+    "responseEnd": 221,
+    "lastResourceEnd": 377.5,
+    "runs": 3
+   },
+   "memory": {
+    "workingSetMB": 897.5,
+    "privateMB": 572.1,
+    "rssMB": null,
+    "pssMB": null,
+    "processes": 16,
+    "runs": 3,
+    "names": [
+     "identity_helper.exe",
+     "msedge.exe"
+    ]
+   },
+   "frames": {
+    "fps": 60,
+    "median": 16.7,
+    "p95": 16.8,
+    "p99": 16.9,
+    "worst": 16.9,
+    "over33": 0,
+    "hiddenFrames": 0,
+    "rung": "webgpu",
+    "tier": "full",
+    "drawnPerSecond": 30,
+    "cpuMs": 0.3,
+    "waited": 0,
+    "runs": 3
+   }
+  },
+  "video": {
+   "start": {
+    "toNavigation": 264.2,
+    "toFirstPaint": 437.0,
+    "toInteractive": 1046,
+    "navToPaint": 208.4,
+    "navToInteractive": 832.9,
+    "responseEnd": 190,
+    "lastResourceEnd": 204.6,
+    "runs": 3
+   },
+   "memory": {
+    "workingSetMB": 853.6,
+    "privateMB": 514.3,
+    "rssMB": null,
+    "pssMB": null,
+    "processes": 16,
+    "runs": 3,
+    "names": [
+     "identity_helper.exe",
+     "msedge.exe"
+    ]
+   },
+   "frames": {
+    "fps": 60,
+    "median": 16.7,
+    "p95": 16.8,
+    "p99": 16.8,
+    "worst": 16.9,
+    "over33": 0,
+    "hiddenFrames": 0,
+    "appFrameMs": 0.5,
+    "spacePlays": true,
+    "runs": 3
+   }
+  },
+  "image": {
+   "start": {
+    "toNavigation": 254.5,
+    "toFirstPaint": 453.7,
+    "toInteractive": 708.9,
+    "navToPaint": 199.2,
+    "navToInteractive": 454.4,
+    "responseEnd": 194.5,
+    "lastResourceEnd": 323,
+    "runs": 3
+   },
+   "memory": {
+    "workingSetMB": 821.8,
+    "privateMB": 584.3,
+    "rssMB": null,
+    "pssMB": null,
+    "processes": 16,
+    "runs": 3,
+    "names": [
+     "identity_helper.exe",
+     "msedge.exe"
+    ]
+   },
+   "frames": {
+    "fps": 60,
+    "median": 16.7,
+    "p95": 16.8,
+    "p99": 16.8,
+    "worst": 16.9,
+    "over33": 0,
+    "hiddenFrames": 0,
+    "appFrameMs": 0.1,
+    "zoomsSeen": 46,
+    "runs": 3
+   }
+  },
+  "flowers": {
+   "memory": {
+    "workingSetMB": 898.4,
+    "privateMB": 542.4,
+    "rssMB": null,
+    "pssMB": null,
+    "processes": 16,
+    "runs": 3,
+    "names": [
+     "identity_helper.exe",
+     "msedge.exe"
+    ]
+   },
+   "frames": {
+    "fps": 60,
+    "median": 16.7,
+    "p95": 16.8,
+    "p99": 16.9,
+    "worst": 18.6,
+    "over33": 0,
+    "hiddenFrames": 0,
+    "rung": "webgpu",
+    "tier": "full",
+    "drawnPerSecond": 31,
+    "cpuMs": 0.4,
+    "waited": 0,
+    "runs": 3
+   }
+  },
+  "graphics": {
+   "webgpu": true,
+   "adapter": "nvidia lovelace",
+   "webgl2": "ANGLE (NVIDIA, NVIDIA GeForce RTX 4070 Ti (0x00002782) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+   "line": "WebGPU \u00b7 full \u00b7 100%",
+   "tables": [
+    "webgpu: 8/8",
+    "webgl2: 8/8",
+    "canvas2d: 8/8"
+   ]
+  },
+  "offered": {
+   "css backdrop-filter": true,
+   "css -webkit-backdrop-filter only": false,
+   "css :has()": true,
+   "css color-mix()": true,
+   "css oklch()": true,
+   "css container queries": true,
+   "css @property": true,
+   "css anchor positioning": true,
+   "css text-wrap balance": true,
+   "css field-sizing": true,
+   "css nesting": true,
+   "view transitions": true,
+   "popover": true,
+   "dialog element": true,
+   "requestIdleCallback": true,
+   "scheduler.postTask": true,
+   "OffscreenCanvas": true,
+   "OffscreenCanvas webgl2": true,
+   "File System Access pickers": true,
+   "WebCodecs VideoDecoder": true,
+   "CompressionStream": true,
+   "Intl.Segmenter": true,
+   "pointer getCoalescedEvents": true,
+   "EyeDropper": true,
+   "crossOriginIsolated": false,
+   "clipboard API": true,
+   "long task timing": true,
+   "paint timing": true,
+   "largest contentful paint": true,
+   "performance.memory": true,
+   "module worker": true,
+   "localStorage": true,
+   "indexedDB": true
+  },
+  "smoke": {
+   "smoke": {
+    "every command has keys": true,
+    "the palette opens": true,
+    "Escape closes the palette": true,
+    "Ctrl+K opens the palette": true
+   },
+   "errors": [],
+   "notClosed": [],
+   "notReady": []
+  }
+ },
+ "webkitgtk-unseen": {
+  "graphics": {
+   "webgpu": false,
+   "adapter": null,
+   "webgl2": "Apple GPU",
+   "line": null,
+   "tables": []
+  },
+  "offered": {
+   "css backdrop-filter": true,
+   "css -webkit-backdrop-filter only": false,
+   "css :has()": true,
+   "css color-mix()": true,
+   "css oklch()": true,
+   "css container queries": true,
+   "css @property": true,
+   "css anchor positioning": true,
+   "css text-wrap balance": true,
+   "css field-sizing": true,
+   "css nesting": true,
+   "view transitions": true,
+   "popover": true,
+   "dialog element": true,
+   "requestIdleCallback": false,
+   "scheduler.postTask": false,
+   "OffscreenCanvas": true,
+   "OffscreenCanvas webgl2": false,
+   "File System Access pickers": false,
+   "WebCodecs VideoDecoder": true,
+   "CompressionStream": true,
+   "Intl.Segmenter": true,
+   "pointer getCoalescedEvents": true,
+   "EyeDropper": false,
+   "crossOriginIsolated": false,
+   "clipboard API": true,
+   "long task timing": false,
+   "paint timing": true,
+   "largest contentful paint": true,
+   "performance.memory": false,
+   "module worker": true,
+   "localStorage": true,
+   "indexedDB": true
+  },
+  "smoke": {
+   "smoke": null,
+   "errors": [],
+   "notClosed": [],
+   "notReady": []
+  }
+ }
+}

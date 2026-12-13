@@ -1,0 +1,22 @@
+[package]
+name = "engines-gpui"
+description = "The engines experiment's native contestant: moon glass's bubbles front screen drawn by GPUI, measuring itself."
+version = "0.1.0"
+edition = "2024"
+publish = false
+license = "MIT OR Apache-2.0"
+
+# A crate of its own, outside the window's: the owner approved fetching GPUI's crates for this experiment (2026-12-13);
+# FETCHED.md lists every crate the fetch brought.
+
+[dependencies]
+gpui = { version = "=0.3.0", default-features = false, features = ["font-kit"] }
+gpui_platform = { version = "=0.3.0", default-features = false }
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 4
+strip = true
+
+[workspace]
