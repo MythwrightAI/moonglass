@@ -2,7 +2,7 @@
 
 ## Status
 
-accepted
+superseded by [0018](0018-inspecting-by-a-click-the-label-kept-off-the-content.md)
 
 ## Date
 

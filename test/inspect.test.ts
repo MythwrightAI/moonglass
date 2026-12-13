@@ -4,7 +4,7 @@ import { paceOf } from '../src/core/backdrop.ts';
 import { BubbleField } from '../src/core/bubbles.ts';
 import { PetalField } from '../src/core/flowers.ts';
 import type { Hittable } from '../src/core/inspect.ts';
-import { bubbleReadout, filmOf, headerOf, hitAt, integrityOf, LEADER, petalReadout, placeLabel, RUPTURE_NM } from '../src/core/inspect.ts';
+import { bubbleReadout, filmOf, headerOf, hitAt, integrityOf, petalReadout, RUPTURE_NM } from '../src/core/inspect.ts';
 
 const things: Hittable[] = [
   { id: 1, x: 100, y: 100, reach: 40, depth: 0.2 },
@@ -27,27 +27,6 @@ test('the thing at a point: none where nothing reaches, the one that does, the n
 test('nothing is hit over the page’s content, even a thing that reaches there', () => {
   assert.equal(hitAt(things, 100, 100, [{ x: 80, y: 80, width: 40, height: 40 }]), null);
   assert.equal(hitAt(things, 70, 100, [{ x: 80, y: 80, width: 40, height: 40 }])?.id, 1);
-});
-
-test('the label stays inside the window near every edge and corner, and flips side and below where it must', () => {
-  const view = { width: 1000, height: 700 };
-  const label = { width: 214, height: 180 };
-  for (const [x, y] of [[50, 50], [950, 50], [50, 650], [950, 650], [500, 350], [999, 1], [1, 699]] as const) {
-    const at = placeLabel(x, y, 40, label, view);
-    assert.ok(at.box.x >= LEADER.margin && at.box.x + label.width <= view.width - LEADER.margin, `x at ${x}, ${y}: ${at.box.x}`);
-    assert.ok(at.box.y >= LEADER.margin && at.box.y + label.height <= view.height - LEADER.margin, `y at ${x}, ${y}: ${at.box.y}`);
-  }
-  assert.equal(placeLabel(950, 350, 40, label, view).side, 'left');
-  assert.equal(placeLabel(100, 350, 40, label, view).side, 'right');
-  assert.equal(placeLabel(500, 30, 40, label, view).below, true);
-  assert.equal(placeLabel(500, 400, 40, label, view).below, false);
-});
-
-test('the leader leaves the rim at 45° and runs level into the label', () => {
-  const at = placeLabel(300, 300, 50, { width: 200, height: 120 }, { width: 1200, height: 800 });
-  assert.ok(Math.abs(Math.hypot(at.from.x - 300, at.from.y - 300) - 50) < 1e-9);
-  assert.ok(Math.abs(at.elbow.x - at.from.x - (at.from.y - at.elbow.y)) < 1e-9);
-  assert.equal(at.to.y, at.elbow.y);
 });
 
 test('the film thins towards black only late in its life, and its integrity is what is left of film and life', () => {

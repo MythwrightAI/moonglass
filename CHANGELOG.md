@@ -4,6 +4,22 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.10.4 (2026-12-12)
+
+- **The inspector opens on a click** (decision 0018, superseding 0016): hovering a bubble or petal draws nothing and
+  shows a pointer; a click or a tap locks the display onto it, and it stays as the thing drifts until a click on empty
+  space, Esc, its pop or fade, or its leaving the window. The press is the inspector's alone and only when it hit a
+  thing: the composer keeps the keyboard. `inspect: 'click' | 'hover' | true | false` (`click` the default).
+- **The label keeps off the content**: tried at 45° to the upper right, upper left, lower right and lower left, then
+  straight right and left, leading away from the nearest content first; taken only where it fits on screen as it is,
+  12 px clear of the content, its leader crossing none; the short label (header and bar) where the whole fits nowhere,
+  the reticle alone where neither does. Steady as the thing drifts: it moves when its place stops fitting, or after a
+  second if a clearly better side fits.
+- **The leader is thin and grey**: one device pixel, a neutral grey at 55% (`--mg-hud-leader`), no anchor dot; the
+  reticle and the label keep the accent.
+- `test/placement.test.ts`; `test/inspect.mjs` checks the click, the pointer, the dismissals, the composer keeping the
+  keyboard and the label off the content.
+
 ## 0.10.3 (2026-12-12)
 
 - **The spreadsheet's cell name box keeps what is typed until Enter.** It showed the selection's name and was put back

@@ -238,9 +238,11 @@ layer.dispose();
   ground })`, petals and blossoms tumbling down round the content; `palette` is `cherry` (the default), `autumn` or
   `wildflower`, `wind` a steady push across (0.04 of the shorter side a second; negative to the left), `blossoms` the
   share that are whole blossoms (0.12). `<Backdrop scene={flowers({ palette: 'autumn' })} />` swaps scenes in place.
-- **Inspecting** (decision 0016): hover a bubble or a petal and a targeting display reads out the model's own figures,
-  a bubble's structural integrity among them; nothing over the page's content or a control, a tap for three seconds,
-  at full only. `inspect: false` on `mountBackdrop` (or `<Backdrop inspect={false}>`) turns it off;
+- **Inspecting** (decisions 0016, 0018): click (or tap) a bubble or a petal and a targeting display reads out the
+  model's own figures, a bubble's structural integrity among them, until a click on empty space, Esc, or the thing
+  pops or leaves; hovering one only shows a pointer. The label keeps off the page's content and the window's edges, its
+  thin grey leader (`--mg-hud-leader`) crossing no content. Nothing over the content or a control, at full only.
+  `inspect: 'click'` (the default), `'hover'` or false on `mountBackdrop` (or `<Backdrop inspect={…}>`);
   `layer.inspected()` says what it shows.
 - Open <http://127.0.0.1:7791/bubbles/> or <http://127.0.0.1:7791/flowers/> for the demo (`?density=`, `?speed=`,
   `?hue=`, `?palette=`, `?wind=`, `?tier=`, `?fps=`, `?gpu=`).

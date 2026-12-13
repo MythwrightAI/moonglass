@@ -61,5 +61,6 @@ that exists, and this index to every entry with its status and date.
 | [0013](0013-a-passer-now-and-then.md) | A passer now and then drifts behind the content | accepted | 2026-12-12 |
 | [0014](0014-bubbles-that-wobble-and-stream.md) | Bubbles that wobble and whose film streams | accepted | 2026-12-12 |
 | [0015](0015-flowers-the-second-scene.md) | Flowers, the second backdrop scene | accepted | 2026-12-12 |
-| [0016](0016-inspecting-a-backdrops-things.md) | Inspecting a backdrop's things: a targeting display of the model's own figures | accepted | 2026-12-12 |
+| [0016](0016-inspecting-a-backdrops-things.md) | Inspecting a backdrop's things: a targeting display of the model's own figures | superseded by [0018](0018-inspecting-by-a-click-the-label-kept-off-the-content.md) | 2026-12-12 |
 | [0017](0017-editor-templates-playable-from-the-first-description.md) | Editor templates: playable layouts an agent starts a prototype from, as data and parts, exported as one file | accepted | 2026-12-12 |
+| [0018](0018-inspecting-by-a-click-the-label-kept-off-the-content.md) | Inspecting by a click, with the label kept off the content and a grey leader | accepted | 2026-12-12 |

@@ -1,5 +1,5 @@
-// Inspecting a backdrop's things (decision 0016), pure: which thing is under a point, where the targeting label goes so
-// it stays on screen, and what the readout says, every figure the model's own. A bubble's structural integrity is
+// Inspecting a backdrop's things (decision 0016), pure: which thing is under a point and what the readout says (where
+// the label goes is `placement.ts`), every figure the model's own. A bubble's structural integrity is
 // derived from its film, as the shaders draw it, and its life:
 //
 //   fresh     = 0.47·T             the film's thinnest point at birth (its top, at the noise's middle: 0.85 − 0.38 of
@@ -46,42 +46,7 @@ export function bubbleHittable(one: Bubble): Hittable {
   return { id: one.id, x: one.x, y: one.y, reach: one.radius * (0.08 + 0.92 * grownOf(one)) * SHAPE_BOUND, depth: one.depth };
 }
 
-/** Where the label goes: the leader from the rim out at 45°, then level, to the label's near edge. */
-export interface Placement {
-  /** The leader's three points: on the rim, the elbow, and the label's edge. */
-  from: { x: number; y: number };
-  elbow: { x: number; y: number };
-  to: { x: number; y: number };
-  /** The label's top left corner. */
-  box: { x: number; y: number };
-  /** The side it is on, and whether it went below. */
-  side: 'right' | 'left';
-  below: boolean;
-}
-
-/** The leader's diagonal and level runs, in CSS pixels, and the least room kept to the window's edge. */
-export const LEADER = { diagonal: 26, level: 30, margin: 8 } as const;
-
-/**
- * The label's place for a thing at (x, y) of radius `r`: up and to the right, flipped left near the right edge and
- * below near the top, and held inside the window whatever happens.
- */
-export function placeLabel(x: number, y: number, r: number, label: { width: number; height: number }, view: { width: number; height: number }): Placement {
-  const { diagonal, level, margin } = LEADER;
-  const reach = diagonal + level + label.width + margin;
-  const side: 'right' | 'left' = x + r * Math.SQRT1_2 + reach <= view.width || x - r * Math.SQRT1_2 - reach < 0 ? 'right' : 'left';
-  const below = y - r * Math.SQRT1_2 - diagonal - label.height / 2 < margin;
-  const sx = side === 'right' ? 1 : -1;
-  const sy = below ? 1 : -1;
-  const from = { x: x + sx * r * Math.SQRT1_2, y: y + sy * r * Math.SQRT1_2 };
-  const elbow = { x: from.x + sx * diagonal, y: from.y + sy * diagonal };
-  const to = { x: elbow.x + sx * level, y: elbow.y };
-  const box = {
-    x: Math.min(view.width - margin - label.width, Math.max(margin, side === 'right' ? to.x : to.x - label.width)),
-    y: Math.min(view.height - margin - label.height, Math.max(margin, to.y - label.height / 2)),
-  };
-  return { from, elbow, to, box, side, below };
-}
+/** Where the label goes is `placement.ts`: away from the content and the window's edges, steady as the thing drifts. */
 
 /** The black-film threshold: thinner than this a soap film breaks. */
 export const RUPTURE_NM = 30;

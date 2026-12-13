@@ -36,8 +36,9 @@ lost WebGL2 context rebuilt), `node test/presence.mjs` (appearing and leaving: e
 dismissing, the reduced and flat tiers and reduced motion), `node test/backdrop.mjs` (the backdrop layer's bubbles on
 every rung, the tiers, reduced motion, a hidden tab and a window left, and what it costs at rest; `--shots` writes its
 shots), `node test/flowers.mjs` (the flowers scene on every rung, the content kept clear, the tiers and the scene picker;
-`--shots` writes its shots), `node test/inspect.mjs` (hovering a bubble or a petal: the targeting display, its readout,
-following, RUPTURE, nothing over the content, a control or the reduced tier; `--shots`), `node test/drawer.mjs` (the demo's and the starter's menus: opened and closed by key and pointer, the
+`--shots` writes its shots), `node test/inspect.mjs` (a click on a bubble or a petal: the targeting display, its readout,
+following, the dismissals, the composer keeping the keyboard, the label off the content, RUPTURE, nothing on the reduced
+tier; `--shots`), `node test/drawer.mjs` (the demo's and the starter's menus: opened and closed by key and pointer, the
 keyboard's way in and back, Tab kept inside, a click on the scrim never falling through, instant with reduced motion,
 solid at flat), `node test/tiers.mjs` (the tier key in six copies at once: auto settles without a flash of full, and
 `t` holds), `node test/templates.mjs` (each editor template's interactions by key and pointer, its menus, a panel's

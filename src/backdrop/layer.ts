@@ -43,10 +43,11 @@ export interface BackdropAsk {
   /** Measures the device's time each frame (a wait on the GPU): for a check, never for a page in use. */
   measure?: boolean;
   /**
-   * The inspector (decision 0016): hover a bubble or petal and a targeting display reads it out. On unless false, and
-   * only ever at full: off on the reduced tier, at flat and with calm motion.
+   * The inspector (decision 0016): click (or tap) a bubble or petal and a targeting display reads it out until it is
+   * dismissed (`click`, the default, or true); `hover` shows it while the pointer is over one; false turns it off. Only
+   * ever at full: off on the reduced tier, at flat and with calm motion.
    */
-  inspect?: boolean;
+  inspect?: boolean | 'click' | 'hover';
 }
 
 /** What the layer says of itself. */
@@ -224,8 +225,10 @@ export function mountBackdrop(ask: BackdropAsk): BackdropHandle {
           after: canvas,
           inspect: (x, y) => engine?.inspect?.(x, y) ?? null,
           track: (id) => engine?.track?.(id) ?? null,
+          clear: () => engine?.clearRects?.() ?? [],
           active: () => Boolean(engine?.inspect) && pace.breaks && state() === 'running',
           wake: () => frames.invalidate(),
+          mode: ask.inspect === 'hover' ? 'hover' : 'click',
         });
 
   const unhear = frames.onFrame(() => {

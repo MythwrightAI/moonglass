@@ -4,21 +4,33 @@
 // the pointer like the backdrop. Lines are one device pixel, set on the device pixel grid, so nothing is blurred.
 //
 // It listens to the pointer on the document (the backdrop takes no pointer), hit-tests the scene's model (`inspect`),
-// and is skipped over the page's content and anything a person can press. Nothing runs while nothing is hovered and the
-// pointer is still. A tap shows a thing for three seconds.
+// and is skipped over the page's content and anything a person can press. By default a thing is chosen by a click (or
+// a tap): hovering one shows only a pointer, the click locks the display onto it, and it stays until a click on empty
+// space, Esc, its pop or its leaving the window; the press is the inspector's alone (no focus moves). `hover` shows a
+// thing while the pointer is over it instead. Nothing runs while nothing is chosen and the pointer is still.
 
 import type { Readout } from '../core/inspect.ts';
-import { headerOf, placeLabel } from '../core/inspect.ts';
+import type { Rect } from '../core/flow.ts';
+import { headerOf } from '../core/inspect.ts';
+import type { Kept } from '../core/placement.ts';
+import { steadyPlacement } from '../core/placement.ts';
 
 export interface HudAsk {
   /** The backdrop's canvas: the display's canvas is put just after it, so it is drawn above it. */
   after: HTMLCanvasElement;
   inspect(x: number, y: number): Readout | null;
   track(id: number): Readout | null;
+  /** The page's content as the scene keeps it clear: the label and its leader keep off it. */
+  clear(): readonly Rect[];
   /** Whether inspecting is on now (the full tier, the backdrop running). */
   active(): boolean;
   /** Asks for a frame (the display draws in the layer's frames). */
   wake(): void;
+  /**
+   * How a thing is chosen: `click` (the default), where hovering one only shows a pointer and a click or a tap locks
+   * the display onto it until it is dismissed; or `hover`, where the pointer over one shows it and leaving lets it go.
+   */
+  mode?: 'click' | 'hover';
 }
 
 export interface HudState {
@@ -59,6 +71,7 @@ export function mountHud(ask: HudAsk): Hud {
   let endedAt = 0;
   let leavingAt = 0;
   let drawnLabel: HudState['label'] = null;
+  let kept: Kept | null = null;
   let dirty = false;
 
   const fit = () => {
@@ -70,6 +83,8 @@ export function mountHud(ask: HudAsk): Hud {
   fit();
 
   const pressable = (x: number, y: number) => Boolean(document.elementFromPoint(x, y)?.closest(PRESSABLE));
+  /** Whether a point is over the page's content as the scene keeps it clear. */
+  const overContent = (x: number, y: number) => ask.clear().some((r) => x >= r.x && x <= r.x + r.width && y >= r.y && y <= r.y + r.height);
   const lockAt = (x: number, y: number, until: number | null) => {
     if (!ask.active() || pressable(x, y)) return false;
     const hit = ask.inspect(x, y);
@@ -77,6 +92,7 @@ export function mountHud(ask: HudAsk): Hud {
     if (locked?.id !== hit.id) {
       locked = { id: hit.id, since: performance.now(), until };
       phase = 'locking';
+      kept = null;
     } else if (until) locked.until = until;
     readout = hit;
     ask.wake();
@@ -90,27 +106,92 @@ export function mountHud(ask: HudAsk): Hud {
     ask.wake();
   };
 
+  const mode = ask.mode ?? 'click';
+  // The pointer over a thing shows the hand, so a thing can be found to click; it is put back as it was after.
+  let pointing = false;
+  let cursorWas = '';
+  const point = (on: boolean) => {
+    if (on === pointing) return;
+    pointing = on;
+    const style = document.documentElement.style;
+    if (on) {
+      cursorWas = style.cursor;
+      style.cursor = 'pointer';
+    } else style.cursor = cursorWas;
+  };
+  /** The thing a press at (x, y) would choose: none over a control, the content, or while text is being selected. */
+  const choosable = (x: number, y: number, target: EventTarget | null) => {
+    if (!ask.active()) return null;
+    if (target instanceof Element && target.closest(PRESSABLE)) return null;
+    if (pressable(x, y)) return null;
+    const selected = document.getSelection?.();
+    if (selected && !selected.isCollapsed) return null;
+    return ask.inspect(x, y);
+  };
+  let consumed = false;
+
   const onMove = (event: PointerEvent) => {
     pointer = { x: event.clientX, y: event.clientY, touch: event.pointerType === 'touch' };
     if (pointer.touch) return;
+    if (mode === 'click') {
+      point(Boolean(choosable(pointer.x, pointer.y, event.target)));
+      return;
+    }
     if (locked && readout && !readout.ended && Math.hypot(pointer.x - readout.x, pointer.y - readout.y) <= readout.reach * 1.25 + 4) return;
     if (!lockAt(pointer.x, pointer.y, null)) release();
   };
   const onDown = (event: PointerEvent) => {
-    if (event.pointerType !== 'touch') return;
-    lockAt(event.clientX, event.clientY, performance.now() + TAP_MS);
+    consumed = false;
+    if (mode === 'hover') {
+      if (event.pointerType === 'touch') lockAt(event.clientX, event.clientY, performance.now() + TAP_MS);
+      return;
+    }
+    if (event.button !== 0) return;
+    const hit = choosable(event.clientX, event.clientY, event.target);
+    if (hit) {
+      // A press on a thing is the inspector's alone: no focus moves (the composer keeps it), nothing is selected,
+      // and the page's own handlers never hear it.
+      consumed = true;
+      event.preventDefault();
+      event.stopPropagation();
+      lockAt(event.clientX, event.clientY, null);
+    } else if (locked) {
+      // A press on empty space lets it go; one on the content or a control leaves it be.
+      const target = event.target as Element | null;
+      const empty = !target?.closest?.(PRESSABLE) && !pressable(event.clientX, event.clientY) && !ask.inspect(event.clientX, event.clientY) && !overContent(event.clientX, event.clientY);
+      if (empty) release();
+    }
+  };
+  /** Swallows the rest of a press the inspector took: the mouse's own down and the click. */
+  const swallow = (event: Event) => {
+    if (!consumed) return;
+    event.preventDefault();
+    event.stopPropagation();
+    if (event.type === 'click') consumed = false;
+  };
+  const onKey = (event: KeyboardEvent) => {
+    if (event.key === 'Escape' && locked && mode === 'click') release();
   };
   const onLeave = () => {
     pointer = null;
-    release();
+    point(false);
+    if (mode === 'hover') release();
   };
   document.addEventListener('pointermove', onMove, { passive: true });
-  document.addEventListener('pointerdown', onDown, { passive: true });
+  document.addEventListener('pointerdown', onDown, { capture: true });
+  document.addEventListener('mousedown', swallow, { capture: true });
+  document.addEventListener('click', swallow, { capture: true });
+  // Heard first, and passed on: a field with the keyboard (the composer) may stop Esc for its own use, and still the
+  // display goes.
+  document.addEventListener('keydown', onKey, { capture: true });
   document.documentElement.addEventListener('pointerleave', onLeave);
   window.addEventListener('blur', onLeave);
   window.addEventListener('resize', fit);
 
-  const accent = () => getComputedStyle(document.documentElement).getPropertyValue('--mg-accent').trim() || '#46e3ff';
+  const root = () => getComputedStyle(document.documentElement);
+  const accent = () => root().getPropertyValue('--mg-accent').trim() || '#46e3ff';
+  /** The leader's colour: a thin neutral grey, so the reticle and the label carry the accent and the line does not. */
+  const leaderColour = () => root().getPropertyValue('--mg-hud-leader').trim() || 'rgba(150, 156, 166, 0.55)';
   /** A coordinate on the device pixel grid's middle, so a one-pixel line is one pixel and not two half ones. */
   const crisp = (v: number) => (Math.round(v * ratio) + 0.5) / ratio;
   const line = (points: [number, number][]) => {
@@ -146,13 +227,27 @@ export function mountHud(ask: HudAsk): Hud {
       line([[x + sx * half, y + sy * (half - arm)], [x + sx * half, y + sy * half], [x + sx * (half - arm), y + sy * half]]);
     }
     for (const [dx, dy] of [[0, -1], [1, 0], [0, 1], [-1, 0]] as const) line([[x + dx * (half + 3), y + dy * (half + 3)], [x + dx * (half + 7), y + dy * (half + 7)]]);
-    // The label: header, fields, the bar.
+    // The label: header, fields, the bar, placed away from the content and the edges, steady as the thing drifts; the
+    // short label (header and bar) where the whole one fits nowhere, and the reticle alone where neither does.
     const rows = phase === 'rupture' ? 0 : readout.fields.length;
-    const height = 22 + rows * ROW + (readout.bar && phase !== 'rupture' ? 26 : 0) + 6;
+    const bar = readout.bar && phase !== 'rupture' ? 26 : 0;
+    const sizes = { full: { width: LABEL_WIDTH, height: 22 + rows * ROW + bar + 6 }, short: { width: LABEL_WIDTH, height: 22 + bar + 6 } };
     const view = { width: window.innerWidth, height: window.innerHeight };
-    const place = placeLabel(x, y, reach, { width: LABEL_WIDTH, height }, view);
+    const placed = steadyPlacement(kept, x, y, reach, sizes, view, ask.clear(), now);
+    kept = placed.kept;
+    const place = placed.shown.candidate;
+    if (!place) {
+      ctx.globalAlpha = 1;
+      return;
+    }
+    const short = placed.shown.short;
+    const height = place.box.height;
+    // The leader: one device pixel of neutral grey, on the pixel grid, with no glow and no anchor dot.
+    ctx.save();
+    ctx.globalAlpha = alpha * eased;
+    ctx.strokeStyle = leaderColour();
     line([[place.from.x, place.from.y], [place.elbow.x, place.elbow.y], [place.to.x, place.to.y]]);
-    ctx.fillRect(Math.round(place.from.x) - 1, Math.round(place.from.y) - 1, 3, 3);
+    ctx.restore();
     const box = { x: Math.round(place.box.x), y: Math.round(place.box.y), width: LABEL_WIDTH, height };
     drawnLabel = box;
     ctx.globalAlpha = alpha * eased * 0.82;
@@ -179,7 +274,7 @@ export function mountHud(ask: HudAsk): Hud {
       ctx.fillText(readout.tag, box.x + box.width - 8, box.y + 12);
     }
     let at = box.y + 22 + ROW / 2;
-    for (const [name, value] of phase === 'rupture' ? [] : readout.fields) {
+    for (const [name, value] of phase === 'rupture' || short ? [] : readout.fields) {
       ctx.textAlign = 'left';
       ctx.font = `500 9px ${mono}`;
       ctx.globalAlpha = alpha * eased * 0.7;
@@ -239,9 +334,14 @@ export function mountHud(ask: HudAsk): Hud {
         else {
           readout = now2;
           if (phase === 'locking' && now - locked.since >= SNAP_MS) phase = 'locked';
-          // The pointer kept still while the thing drifted from under it: let it go (a tap holds it its three seconds).
-          const held = locked.until !== null;
-          if (held ? now > (locked.until ?? 0) : !pointer || Math.hypot(pointer.x - readout.x, pointer.y - readout.y) > readout.reach * 1.25 + 4) release();
+          if (mode === 'hover') {
+            // The pointer kept still while the thing drifted from under it: let it go (a tap holds it three seconds).
+            const held = locked.until !== null;
+            if (held ? now > (locked.until ?? 0) : !pointer || Math.hypot(pointer.x - readout.x, pointer.y - readout.y) > readout.reach * 1.25 + 4) release();
+          } else if (readout.x < -readout.reach || readout.y < -readout.reach || readout.x > window.innerWidth + readout.reach || readout.y > window.innerHeight + readout.reach) {
+            // Chosen by a click, it stays until dismissed, or until it has left the window.
+            release();
+          }
         }
       }
       if (phase === 'rupture' && now - endedAt > RUPTURE_MS) {
@@ -258,8 +358,12 @@ export function mountHud(ask: HudAsk): Hud {
     },
     state: () => ({ id: locked?.id ?? null, readout, phase, label: drawnLabel }),
     dispose() {
+      point(false);
       document.removeEventListener('pointermove', onMove);
-      document.removeEventListener('pointerdown', onDown);
+      document.removeEventListener('pointerdown', onDown, { capture: true });
+      document.removeEventListener('mousedown', swallow, { capture: true });
+      document.removeEventListener('click', swallow, { capture: true });
+      document.removeEventListener('keydown', onKey, { capture: true });
       document.documentElement.removeEventListener('pointerleave', onLeave);
       window.removeEventListener('blur', onLeave);
       window.removeEventListener('resize', fit);

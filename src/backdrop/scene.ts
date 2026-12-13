@@ -4,6 +4,7 @@
 // on and its own pure model in `src/core/`.
 
 import type { Pace } from '../core/backdrop.ts';
+import type { Rect } from '../core/flow.ts';
 import type { Readout } from '../core/inspect.ts';
 import type { Device } from '../gpu/types.ts';
 
@@ -48,6 +49,8 @@ export interface SceneEngine {
   inspect?(x: number, y: number): Readout | null;
   /** The thing inspected, read again as it drifts; `ended` once it has popped or gone. */
   track?(id: number): Readout | null;
+  /** The places it keeps clear as last read (the inspector's label keeps off them too). */
+  clearRects?(): readonly Rect[];
   /** The places the scene keeps clear moved: read them again now, not at the next regular read. */
   clearChanged?(): void;
   stats(): SceneStats;

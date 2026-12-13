@@ -1,9 +1,10 @@
 // The inspector's browser check (decision 0016), on the demo's bubbles and flowers pages, in a headless Chromium on
 // WebGPU (helpers in src/check/browser.mjs, the page seeded):
 //
-// - the pointer over a bubble locks the targeting display onto it, with its readout and the structural integrity, drawn
-//   on its own canvas; it follows the bubble as it drifts; popped, it says RUPTURE; left, it fades;
-// - nothing over the page's content or a button, and nothing on the reduced tier;
+// - hovering a bubble draws nothing and shows a pointer; a click locks the targeting display onto it (the composer
+//   keeping the keyboard), with its readout and structural integrity; it follows the bubble with the pointer away;
+//   Esc and a click on empty space let it go; a click on the composer's field locks nothing; popped, it says RUPTURE;
+// - the label keeps 12 px off the content for the bubbles nearest it; nothing on the reduced tier;
 // - a petal on the flowers page, with its own fields.
 //
 //   node test/inspect.mjs [address] [--shots]   --shots writes docs/shots/inspect-*.png at twice the pixels (look: crisp)
@@ -52,53 +53,95 @@ try {
   page.on('pageerror', (error) => said(false, `the page threw: ${error.message}`));
   await page.goto(`${root}/bubbles/?seed=5`);
   await page.waitForFunction(() => window.moonglassBubbles?.stats()?.drawn > 30, null, { timeout: 30000 });
-  said((await drawn(page)) === 0, 'nothing is shown before the pointer is over a bubble');
+  said((await drawn(page)) === 0, 'nothing is shown before a bubble is chosen');
+  const locked = (id) => page.waitForFunction((id) => { const now = window.moonglassBubbles.inspected(); return now?.phase === 'locked' && (id === undefined || now.id === id); }, id, { timeout: 3000 }).catch(() => {});
+  const cursor = () => page.evaluate(() => document.documentElement.style.cursor);
 
+  // Hovering shows only a pointer.
   let target = await pick(page);
   await page.mouse.move(target.x, target.y);
-  await page.waitForFunction((id) => window.moonglassBubbles.inspected()?.phase === 'locked' && window.moonglassBubbles.inspected().id === id, target.id, { timeout: 3000 }).catch(() => {});
+  await page.waitForTimeout(300);
+  said((await inspected(page))?.phase === 'none' && (await drawn(page)) === 0 && (await cursor()) === 'pointer', `hovering a bubble draws nothing and shows a pointer (${await cursor()})`);
+
+  // A click on it, with the composer's field holding the keyboard: it locks, and the field keeps the keyboard.
+  await page.focus('.glass .mg-composer-field');
+  target = await pick(page);
+  await page.mouse.click(target.x, target.y);
+  await locked(target.id);
   let state = await inspected(page);
   const names = state?.readout?.fields.map(([name]) => name) ?? [];
-  said(state?.id === target.id && state.phase === 'locked', `the pointer over a bubble locks onto it (${state?.phase}, ${state?.id} for ${target.id})`);
+  said(state?.id === target.id && state.phase === 'locked', `a click on a bubble locks onto it (${state?.phase}, ${state?.id} for ${target.id})`);
+  said(await page.evaluate(() => document.activeElement?.classList.contains('mg-composer-field')), 'and the composer keeps the keyboard');
   said(['radius', 'depth', 'velocity', 'age', 'life used', 'film mean', 'film min', 'wobble', 'ends'].every((one) => names.includes(one)) && state.readout.bar?.name === 'structural integrity', `with its readout and its structural integrity (${names.join(', ')}; ${state?.readout?.bar?.said})`);
   const pixels = await drawn(page);
   said(pixels > 2000, `the reticle, the leader and the label are drawn (${pixels} pixels)`);
   await shot(page, target, 'bubble');
 
+  // It stays locked as the bubble drifts, the pointer gone elsewhere.
+  await page.mouse.move(30, 845);
   const was = { x: state.readout.x, y: state.readout.y };
   await page.waitForTimeout(700);
   state = await inspected(page);
   const moved = Math.hypot(state.readout.x - was.x, state.readout.y - was.y);
-  said(state.id === target.id && moved > 1, `it follows the bubble as it drifts (${moved.toFixed(1)} px in 0.7 s, still on ${state.id})`);
+  said(state.id === target.id && state.phase === 'locked' && moved > 1, `it stays on the bubble and follows it as it drifts (${moved.toFixed(1)} px in 0.7 s, the pointer away)`);
+
+  // Esc lets it go; a click on empty space lets it go; a click on the composer's field does not lock.
+  await page.keyboard.press('Escape');
+  await page.waitForTimeout(400);
+  said((await inspected(page))?.phase === 'none', 'Esc lets it go');
+  target = await pick(page);
+  await page.mouse.click(target.x, target.y);
+  await locked();
+  const empty = await page.evaluate(() => {
+    const p = window.moonglassBubbles.probe();
+    for (let y = 840; y > 600; y -= 20) for (let x = 20; x < 900; x += 20) {
+      if (!document.elementFromPoint(x, y)?.closest('button, input, textarea, .knobs, .mg-composer-row') && p.bubbles.every((b) => Math.hypot(b.x - x, b.y - y) > b.radius * 1.3 + 10)) return { x, y };
+    }
+    return null;
+  });
+  await page.mouse.click(empty.x, empty.y);
+  await page.waitForTimeout(400);
+  said((await inspected(page))?.phase === 'none', `a click on empty space lets it go (at ${empty.x}, ${empty.y})`);
+  const field = await page.evaluate(() => { const box = document.querySelector('.glass .mg-composer-row').getBoundingClientRect(); return { x: box.x + box.width / 2, y: box.y + box.height / 2 }; });
+  await page.mouse.click(field.x, field.y);
+  await page.waitForTimeout(300);
+  said((await inspected(page))?.phase === 'none', 'a click on the composer’s field locks nothing');
+
+  // The label keeps off the content: every bubble near it, clicked in turn (one just under the field among them).
+  const content = (await page.evaluate(() => window.moonglassBubbles.probe())).clear;
+  const near = (await things(page)).filter((one) => one.live && !one.passer && one.room > 4).sort((a, b) => a.room - b.room).slice(0, 6);
+  let clashes = 0;
+  let checked = 0;
+  for (const one of near) {
+    const now = (await things(page)).find((b) => b.id === one.id);
+    if (!now) continue;
+    await page.mouse.click(now.x, now.y);
+    await page.waitForTimeout(300);
+    const seen = await inspected(page);
+    if (seen?.phase !== 'locked' || !seen.label) continue;
+    checked += 1;
+    const box = seen.label;
+    if (content.some((r) => box.x < r.x + r.width + 12 && box.x + box.width > r.x - 12 && box.y < r.y + r.height + 12 && box.y + box.height > r.y - 12)) clashes += 1;
+    await page.keyboard.press('Escape');
+    await page.waitForTimeout(300);
+  }
+  said(checked >= 3 && clashes === 0, `the label keeps 12 px off the content, for the ${checked} bubbles nearest it (${clashes} clashed)`);
 
   // Popped while locked: RUPTURE.
+  target = await pick(page);
+  await page.mouse.click(target.x, target.y);
+  await locked(target.id);
   await page.evaluate((id) => window.moonglassBubbles.probe().pop(id), target.id);
   await page.waitForFunction(() => window.moonglassBubbles.inspected()?.phase === 'rupture', null, { timeout: 2000 }).catch(() => {});
   said((await inspected(page))?.phase === 'rupture', 'popped, it says RUPTURE');
   await page.waitForFunction(() => window.moonglassBubbles.inspected()?.phase === 'none', null, { timeout: 3000 }).catch(() => {});
   said((await inspected(page))?.phase === 'none', 'and then it is gone');
 
-  // Left: it fades.
-  target = await pick(page);
-  await page.mouse.move(target.x, target.y);
-  await page.waitForFunction(() => window.moonglassBubbles.inspected()?.phase === 'locked', null, { timeout: 3000 }).catch(() => {});
-  await page.mouse.move(30, 845);
-  await page.waitForTimeout(500);
-  said((await inspected(page))?.phase === 'none' && (await drawn(page)) === 0, 'the pointer gone from the bubble, it fades away');
-
-  // Over the content, a button, or on the reduced tier: nothing.
-  const field = await page.evaluate(() => { const box = document.querySelector('.glass .mg-composer-row').getBoundingClientRect(); return { x: box.x + box.width / 2, y: box.y + box.height / 2 }; });
-  await page.mouse.move(field.x, field.y);
-  await page.waitForTimeout(300);
-  said((await inspected(page))?.phase === 'none', 'nothing over the page’s content');
-  const chip = await page.evaluate(() => { const box = document.querySelector('.choice').getBoundingClientRect(); return { x: box.x + 5, y: box.y + 5 }; });
-  await page.mouse.move(chip.x, chip.y);
-  await page.waitForTimeout(300);
-  said((await inspected(page))?.phase === 'none', 'nothing over a button');
+  // On the reduced tier: nothing.
   await page.evaluate(() => window.moonglassBubbles.tier('reduced'));
   await page.waitForTimeout(500);
   target = await pick(page);
-  await page.mouse.move(target.x, target.y);
+  await page.mouse.click(target.x, target.y);
   await page.waitForTimeout(500);
   said((await inspected(page))?.phase === 'none', 'nothing on the reduced tier');
   await page.close();
@@ -110,17 +153,14 @@ try {
   let petal = null;
   for (let i = 0; i < 20 && !petal; i += 1) {
     const one = await pick(flowers);
-    await flowers.mouse.move(one.x, one.y);
-    await flowers.waitForTimeout(150);
+    await flowers.mouse.click(one.x, one.y);
+    await flowers.waitForTimeout(250);
     const now = await inspected(flowers);
     if (now?.phase === 'locking' || now?.phase === 'locked') petal = { one, now };
   }
   const fields = petal?.now.readout.fields.map(([name]) => name) ?? [];
   said(Boolean(petal) && /PETAL|BLOSSOM/.test(petal.now.readout.kind) && fields.includes('spin') && fields.includes('fall'), `a petal shows its own readout (${petal?.now.readout.kind}: ${fields.join(', ')})`);
-  if (petal) {
-    await flowers.waitForTimeout(250);
-    if ((await inspected(flowers))?.phase === 'locked') await shot(flowers, petal.one, 'petal');
-  }
+  if (petal && (await inspected(flowers))?.phase === 'locked') await shot(flowers, petal.one, 'petal');
   await flowers.close();
 } catch (error) {
   said(false, error.message.split('\n')[0]);
