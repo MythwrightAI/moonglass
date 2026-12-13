@@ -1,7 +1,7 @@
 // The bubbles demo (decision 0010): the backdrop layer with the bubbles scene behind a front screen whose field is a
 // pane of glass, as an app's first screen would have it, and a small panel to change the density, the speed, the hue
 // and the tier. The address sets any of them to start (`?density=0.6&speed=1.5&hue=40&tier=reduced`), with `?gpu=` for
-// the rung, `?clear=0` to let bubbles cross the content, `?fps=` for the most frames a second, `?restafter=` for the milliseconds
+// the rung, `?clear=0` to let bubbles cross the content, `?fps=` for the most frames a second, `?passevery=` for the mean seconds between passers, `?restafter=` for the milliseconds
 // without the keyboard before it rests, and `?measure=1` to measure the device's time a frame (for the check).
 
 import { render } from 'preact';
@@ -86,7 +86,7 @@ function Page() {
   return (
     <>
       <Backdrop
-        scene={bubbles({ ...knobs, keepClear, seed: number('seed', 7) })}
+        scene={bubbles({ ...knobs, keepClear, seed: number('seed', 7), passEvery: number('passevery', 75) })}
         fps={number('fps', 30)}
         restAfterBlur={number('restafter', 15_000)}
         measure={address.get('measure') === '1'}

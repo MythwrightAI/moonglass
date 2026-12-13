@@ -135,6 +135,6 @@ void main() {
   vec3 rim = smoothstep(0.93, 0.995, d) * (film * 0.3 + vec3(0.08));
   vec2 bent = (va.xy + p * va.z * (1.0 - 0.1 * dd * dd * dd)) / res;
   vec3 refracted = texture(ground, bent).rgb;
-  float through = alpha * 0.92 * smoothstep(0.2, 0.97, dd);
+  float through = alpha * 0.8 * smoothstep(0.84, 0.985, dd);
   colour = vec4(refracted * through + (reflected + shine + rim + torn * (film * 0.5 + vec3(0.25))) * alpha, through);
 }`;

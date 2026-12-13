@@ -58,3 +58,4 @@ that exists, and this index to every entry with its status and date.
 | [0010](0010-a-backdrop-layer-with-scenes-on-the-ladder.md) | A backdrop layer behind the page, with scenes drawn on the ladder, and bubbles the first | accepted | 2026-12-12 |
 | [0011](0011-drawers-a-side-menu-every-app-gets.md) | Drawers: a side menu or sheet every app gets, sliding by presence, registered by name | accepted | 2026-12-12 |
 | [0012](0012-the-flow-goes-round-the-content.md) | A backdrop's flow goes round the page's content, as obstacles in a curl-noise field | accepted | 2026-12-12 |
+| [0013](0013-a-passer-now-and-then.md) | A passer now and then drifts behind the content | accepted | 2026-12-12 |

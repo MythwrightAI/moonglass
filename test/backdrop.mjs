@@ -5,7 +5,8 @@
 // - the rung acquired and why, the canvas behind everything and passed through by the pointer;
 // - it draws something that looks like bubbles: bright highlights and coloured rims over the ground, not a blank;
 // - it keeps to its frame rate (30 a second at full);
-// - the page's content is kept clear: the bubbles flow round it, and no disc comes into the room kept round it.
+// - the page's content is kept clear: the bubbles flow round it, and no disc comes into the room kept round it, but
+//   for a passer now and then, one at a time, drawn faint while it drifts across behind the content.
 //
 // Then, on the top rung: the flat tier draws nothing and asks for no frame; the reduced tier draws fewer bubbles at a
 // lower rate; reduced motion (the system's) makes it near still; a hidden tab and a window left for a while rest it,
@@ -135,7 +136,7 @@ for (const run of RUNS) {
     for (let i = 0; i < 12; i += 1) {
       const now = await probe(page);
       places = now.clear.length;
-      for (const one of now.bubbles) if (one.state === 'live') worst = Math.min(worst, one.room);
+      for (const one of now.bubbles) if (one.state === 'live' && !one.passer) worst = Math.min(worst, one.room);
       await page.waitForTimeout(250);
     }
     said(places === 4 && worst > -1, `${run.title}: the bubbles flow round the content and never cross it (${places} places; the nearest disc ${worst.toFixed(1)} px from the room kept)`);
@@ -199,6 +200,26 @@ for (const run of RUNS) {
       const back = await stats(page);
       said(back.state === 'running' && back.drawn > drawnHidden, `shown again: it draws again (${back.state})`);
       await page.close();
+
+      // A passer, now and then, drifts across behind the content, one at a time, drawn fainter while over it.
+      const passing = await open(browser, 'passevery=2&speed=3');
+      let passers = new Set();
+      let most = 0;
+      let faintest = 1;
+      for (let i = 0; i < 100; i += 1) {
+        const now = await probe(passing);
+        const on = now.bubbles.filter((one) => one.passer);
+        most = Math.max(most, on.length);
+        for (const one of on) {
+          passers.add(one.id);
+          faintest = Math.min(faintest, one.clear);
+        }
+        if (passers.size >= 1 && faintest < 0.6) break;
+        await passing.waitForTimeout(250);
+      }
+      said(passers.size >= 1 && most === 1, `a passer comes now and then, one at a time (${passers.size} seen, at most ${most} at once)`);
+      said(faintest < 0.6, `over the content a passer is drawn faint (${faintest.toFixed(2)})`);
+      await passing.close();
 
       // A window left for a while rests it (here after 300 ms), and coming back brings it back.
       const left = await open(browser, 'restafter=300');

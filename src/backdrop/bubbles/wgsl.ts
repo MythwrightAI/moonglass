@@ -197,10 +197,12 @@ fn box(w: vec2f, half: vec2f, soft: f32) -> f32 {
   let shine = (pane * 1.25 + farSide * 0.55 * nz) * mix(vec3f(1.0), film * 1.7, 0.22);
   let rim = smoothstep(0.93, 0.995, d) * (film * 0.3 + vec3f(0.08));
   let tornLight = torn * (film * 0.5 + vec3f(0.25));
-  // The ground behind, bent a little towards the rim.
+  // The ground behind, bent a little, only in the rim's band: what a pass draws there replaces what is behind it, and a
+  // wider band erased the bubble behind where two overlap (a dark crescent between their rims), since the ground it
+  // reads holds no bubble. Drawn back to front (\`pack\`), a nearer bubble's rim covers a farther one's as a rim would.
   let bent = (v.a.xy + p * v.a.z * (1.0 - 0.1 * dd * dd * dd)) / u.res;
   let refracted = textureSampleLevel(ground, gs, bent, 0.0).rgb;
-  let through = alpha * 0.92 * smoothstep(0.2, 0.97, dd);
+  let through = alpha * 0.8 * smoothstep(0.84, 0.985, dd);
   let rgb = refracted * through + (reflected + shine + rim + tornLight) * alpha;
   return vec4f(rgb, through);
 }

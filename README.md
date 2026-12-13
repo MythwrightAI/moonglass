@@ -208,7 +208,8 @@ layer.dispose();
   `ground` (the colour it floats over; the page's background where none is given), `keepClear` (a function giving the
   page's content as places `{ x, y, width, height, radius }` in CSS pixels, which the bubbles flow round and never
   cross: decision 0012), `clearMargin` (how far outside a place a disc keeps, 18), `clearAlpha` (a fade near the
-  places as well, 1: none), `seed`.
+  places as well, 1: none), `passEvery` (the mean seconds between passers, bubbles that drift behind the content now and
+  then: 75; 0 for never; decision 0013), `passAlpha` (how much of a passer shows over the content, 0.5), `seed`.
 - The content's places, from the page: `rectsOf(elements, pad)` gives each element's box with its rounded corners, and
   `watchClear(layer, elements)` tells the layer whenever one changes size (and `refresh()` after a new slide), so the
   scene reads them at once instead of at its read about once a second; `layer.clearChanged()` says so by hand.

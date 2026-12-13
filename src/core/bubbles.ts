@@ -14,6 +14,11 @@
 import type { Rect } from './flow.ts';
 import { clearDistance, clearNormal, flowAround } from './flow.ts';
 
+/** No places: the free flow, as a passer goes. */
+const NONE: readonly Rect[] = [];
+/** A passer rises this many times as readily as the others, so it passes rather than lingers over the content. */
+export const PASSER_LIFT = 3.5;
+
 export type { Rect } from './flow.ts';
 export { flowAt } from './flow.ts';
 
@@ -38,6 +43,13 @@ export interface BubblesOptions {
   clearMargin?: number;
   /** How much of a bubble is drawn near a place kept clear, 0 to 1: 1 (no fading) unless an app wants it as well. */
   clearAlpha?: number;
+  /**
+   * Now and then one bubble, a passer, ignores the places kept clear and drifts across behind the content on the free
+   * flow: the mean seconds of the scene's time between passers (75), 0 for never. One at a time, at full only.
+   */
+  passEvery?: number;
+  /** How much of a passer is drawn while it is over a place kept clear, 0 to 1 (0.5), so text stays readable. */
+  passAlpha?: number;
   /** The seed of everything random, for a scene that plays the same each time. */
   seed?: number;
 }
@@ -45,7 +57,7 @@ export interface BubblesOptions {
 /** The options with every default filled. */
 export type BubblesSettings = Required<Omit<BubblesOptions, 'keepClear' | 'ground'>> & Pick<BubblesOptions, 'keepClear' | 'ground'>;
 
-export const BUBBLES_DEFAULTS: Readonly<BubblesSettings> = { density: 1, speed: 1, hue: 0, pops: 0.5, clearMargin: 18, clearAlpha: 1, seed: 7 };
+export const BUBBLES_DEFAULTS: Readonly<BubblesSettings> = { density: 1, speed: 1, hue: 0, pops: 0.5, clearMargin: 18, clearAlpha: 1, passEvery: 75, passAlpha: 0.5, seed: 7 };
 
 export function settingsOf(options: BubblesOptions = {}): BubblesSettings {
   const clamp = (value: number | undefined, low: number, high: number, fallback: number) =>
@@ -57,6 +69,8 @@ export function settingsOf(options: BubblesOptions = {}): BubblesSettings {
     pops: clamp(options.pops, 0, 1, BUBBLES_DEFAULTS.pops),
     clearMargin: clamp(options.clearMargin, 0, 400, BUBBLES_DEFAULTS.clearMargin),
     clearAlpha: clamp(options.clearAlpha, 0, 1, BUBBLES_DEFAULTS.clearAlpha),
+    passEvery: clamp(options.passEvery, 0, 3600, BUBBLES_DEFAULTS.passEvery),
+    passAlpha: clamp(options.passAlpha, 0, 1, BUBBLES_DEFAULTS.passAlpha),
     seed: Number.isFinite(options.seed) ? Math.floor(options.seed as number) : BUBBLES_DEFAULTS.seed,
     keepClear: options.keepClear,
     ground: options.ground,
@@ -101,6 +115,8 @@ export interface Bubble {
   thickness: number;
   /** A number of its own, for its film's swirl. */
   seed: number;
+  /** A passer: it goes on the free flow, behind the content, drawn fainter while over it. */
+  passer: boolean;
   /** How much of it is drawn behind a place kept clear: eased, so it fades as it passes behind. */
   clear: number;
 }
@@ -160,6 +176,10 @@ export class BubbleField {
   private spawnIn = 0;
   private clearRects: readonly Rect[] = [];
   private clearReadIn = 0;
+  /** Seconds of the scene's time until the next passer is due; drawn as it is first needed. */
+  private passIn = Number.NaN;
+  /** Passers sent so far. */
+  passersSent = 0;
 
   constructor(options: BubblesOptions = {}) {
     this.settings = settingsOf(options);
@@ -216,12 +236,14 @@ export class BubbleField {
     for (const one of this.bubbles) {
       one.age += t;
       if (one.state !== 'live') one.since += t;
+      // A passer is only at full: on another tier, or with calm motion, it is an ordinary bubble again, kept out.
+      if (one.passer && !pace.breaks) one.passer = false;
       const keep = this.settings.clearMargin + one.radius;
-      const flow = flowAround(one.x, one.y, this.time, scale, this.clearRects, keep, reach);
+      const flow = flowAround(one.x, one.y, this.time, scale, one.passer ? NONE : this.clearRects, keep, reach);
       const drift = 0.55 + 0.6 * one.depth;
       // The lift has divergence, so it is not bent by the ramp: near a place it loses what would press it in, and slides.
       let bx = 0;
-      let by = -lift;
+      let by = -lift * (one.passer ? PASSER_LIFT : 1);
       const inward = bx * flow.nx + by * flow.ny;
       if (inward < 0 && flow.ramp < 1) {
         bx -= (1 - flow.ramp) * inward * flow.nx;
@@ -229,12 +251,13 @@ export class BubbleField {
       }
       one.x += (flow.vx + bx) * drift * t;
       one.y += (flow.vy + by) * drift * t;
-      this.keepOut(one, keep, real, pace);
-      if (one.state === 'live' && one.age >= one.grow + one.life) {
+      if (!one.passer) this.keepOut(one, keep, real, pace);
+      if (one.state === 'live' && one.age >= one.grow + one.life && !one.passer) {
         one.state = this.ends(pace);
         one.since = 0;
       }
-      one.clear += (this.clearOf(one) - one.clear) * Math.min(1, t * 3);
+      const shown = one.passer ? this.passingAlpha(one) : this.clearOf(one);
+      one.clear += (shown - one.clear) * Math.min(1, t * 3);
     }
     for (const one of this.bubbles) {
       if (one.state === 'popping' && one.since >= POP_SECONDS) this.burst(one);
@@ -248,6 +271,84 @@ export class BubbleField {
     }
     this.droplets = this.droplets.filter((drop) => drop.age < drop.life);
     this.spawn(t, pace);
+    this.pass(t, pace);
+  }
+
+  /** The passer on screen, if there is one. */
+  get passer(): Bubble | undefined {
+    return this.bubbles.find((one) => one.passer);
+  }
+
+  /**
+   * Passers come as a Poisson process in the scene's time, a mean of `passEvery` seconds apart: one is due after an
+   * exponential wait. One due while another is still on screen waits for it to leave, so there is never more than one;
+   * none comes where nothing may break (the reduced tier, calm motion) or where nothing is kept clear (it would pass
+   * nothing).
+   */
+  private pass(t: number, pace: StepPace): void {
+    const every = this.settings.passEvery;
+    if (every <= 0) return;
+    if (Number.isNaN(this.passIn)) this.passIn = this.waitFor(every);
+    this.passIn -= t;
+    if (this.passIn > 0 || !pace.breaks || this.passer) return;
+    if (!this.clearRects.length) {
+      this.passIn = this.waitFor(every);
+      return;
+    }
+    const one = this.passerBorn();
+    if (!one) {
+      // No path across the content from here just now: try again shortly, the passer still due.
+      this.passIn = 2;
+      return;
+    }
+    this.bubbles.push(one);
+    this.passersSent += 1;
+    this.passIn = this.waitFor(every);
+  }
+
+  /** An exponential wait of mean `every`: the time to a Poisson process's next event. */
+  private waitFor(every: number): number {
+    return -Math.log(1 - this.rand()) * every;
+  }
+
+  /**
+   * A passer: a bubble of modest size (never the nearest, largest), at an edge upstream of the content, on a path the
+   * free flow and the lift carry across a place kept clear; null where none of a few tries crosses one.
+   */
+  private passerBorn(): Bubble | null {
+    for (let tries = 0; tries < 12; tries += 1) {
+      const one = this.born('drift', 0.15 + this.rand() * 0.4);
+      if (!one || !this.crossesClear(one)) continue;
+      one.passer = true;
+      one.life = 600;
+      one.clear = 1;
+      return one;
+    }
+    return null;
+  }
+
+  /** Whether a bubble on the free flow from where it is now crosses behind a place kept clear before it leaves. */
+  private crossesClear(one: Bubble): boolean {
+    const scale = this.scale;
+    const lift = scale * 0.012 * PASSER_LIFT;
+    const drift = 0.55 + 0.6 * one.depth;
+    let { x, y } = one;
+    for (let at = 0, time = this.time; at < 90; at += 0.25, time += 0.25) {
+      const flow = flowAround(x, y, time, scale, NONE, 0, 1);
+      x += flow.vx * drift * 0.25;
+      y += (flow.vy - lift) * drift * 0.25;
+      if (clearDistance(x, y, this.clearRects) < -one.radius * 0.25) return true;
+      const margin = one.radius * 1.2 + 4;
+      if (at > 2 && (x < -margin || x > this.width + margin || y < -margin || y > this.height + margin)) return false;
+    }
+    return false;
+  }
+
+  /** How much of a passer is drawn: `passAlpha` while its disc is over a place kept clear, all of it away from one. */
+  private passingAlpha(one: Bubble): number {
+    if (!this.clearRects.length) return 1;
+    const over = Math.min(1, Math.max(0, (one.radius - clearDistance(one.x, one.y, this.clearRects)) / (2 * one.radius)));
+    return 1 - (1 - this.settings.passAlpha) * over * over * (3 - 2 * over);
   }
 
   /** How far out the flow bends round a place kept clear, in pixels. */
@@ -370,9 +471,9 @@ export class BubbleField {
    * A new bubble: popping up in place, or drifting in from an edge, never in the room kept round the places kept
    * clear (nor so near it that it grows into it); null where no place for it was found this time.
    */
-  private born(how: 'appear' | 'drift'): Bubble | null {
+  private born(how: 'appear' | 'drift', depthAsked?: number): Bubble | null {
     const scale = this.scale;
-    const depth = this.rand();
+    const depth = depthAsked ?? this.rand();
     // A few large, many small: the radius's square is spread evenly, at the depth's size.
     const size = Math.sqrt(0.04 + this.rand() * 0.96);
     const radius = scale * (0.022 + 0.07 * size) * (0.55 + 0.7 * depth);
@@ -390,6 +491,7 @@ export class BubbleField {
       breakAt: this.rand() * Math.PI * 2,
       thickness: 380 + this.rand() * 320,
       seed: this.rand() * 100,
+      passer: false,
       clear: 1,
     };
     let placed = false;
@@ -459,6 +561,11 @@ export function popOf(one: Bubble): number {
   return one.state === 'popping' ? Math.min(1, one.since / POP_SECONDS) : -1;
 }
 
+/** The bubbles from the farthest to the nearest, the order they are drawn in, so a nearer one is drawn over. */
+export function backToFront(bubbles: readonly Bubble[]): Bubble[] {
+  return [...bubbles].sort((a, b) => a.depth - b.depth);
+}
+
 /** Floats per instance a painter is handed: two of four. */
 export const INSTANCE_FLOATS = 8;
 
@@ -469,7 +576,7 @@ export const INSTANCE_FLOATS = 8;
 export function pack(field: BubbleField, ratio: number, into: Float32Array): { bubbles: number; droplets: number } {
   let at = 0;
   let bubbles = 0;
-  for (const one of field.bubbles) {
+  for (const one of backToFront(field.bubbles)) {
     if (at + INSTANCE_FLOATS > into.length) break;
     const grown = grownOf(one);
     const fading = one.state === 'fading' ? Math.max(0, 1 - one.since / FADE_SECONDS) : 1;

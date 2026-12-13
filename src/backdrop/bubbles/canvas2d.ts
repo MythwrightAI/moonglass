@@ -3,7 +3,7 @@
 // whose colours turn slowly, the window's highlight and the small one opposite, a pop as an arc left of the rim and its
 // droplets. The ground is drawn once a size into a canvas of its own and copied each frame.
 
-import { alphaOf, grownOf, popOf } from '../../core/bubbles.ts';
+import { alphaOf, backToFront, grownOf, popOf } from '../../core/bubbles.ts';
 import type { BubbleField } from '../../core/bubbles.ts';
 import { scratchCanvas } from '../../gpu/canvas2d.ts';
 import type { Canvas2dDevice } from '../../gpu/types.ts';
@@ -58,7 +58,7 @@ export function canvas2dPainter(device: Canvas2dDevice): Painter {
     ctx.globalCompositeOperation = 'source-over';
     ctx.drawImage(ground, 0, 0);
     const turn = (ask.hue * Math.PI) / 180;
-    for (const one of field.bubbles) {
+    for (const one of backToFront(field.bubbles)) {
       const alpha = alphaOf(one);
       if (alpha <= 0.01) continue;
       const x = one.x * ratio;

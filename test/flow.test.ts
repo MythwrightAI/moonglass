@@ -109,7 +109,7 @@ function play(field: BubbleField, seconds: number, each?: (intrusion: number, mo
     let intrusion = 0;
     let move = 0;
     for (const one of field.bubbles) {
-      if (one.state !== 'live') continue;
+      if (one.state !== 'live' || one.passer) continue;
       intrusion = Math.max(intrusion, -field.roomOf(one));
       const before = was.get(one.id);
       if (before) move = Math.max(move, Math.hypot(one.x - before[0], one.y - before[1]));
@@ -131,7 +131,7 @@ test('over thousands of steps no bubble’s disc comes into the room kept round 
         if (seen.has(one.id)) continue;
         seen.add(one.id);
         births += 1;
-        assert.ok(field.roomOf(one) > 0, `bubble ${one.id} was born in the room kept`);
+        if (!one.passer) assert.ok(field.roomOf(one) > 0, `bubble ${one.id} was born in the room kept`);
       }
     });
     // A step's own error is set right at once: under a pixel of the margin, never the content.
@@ -194,4 +194,65 @@ test('with obstacles there is no fading by default, and an app may still ask for
   const faded = new BubbleField({ keepClear: () => CONTENT, clearAlpha: 0.4 });
   faded.resize(W, H, stepOf(full));
   assert.ok(Math.abs(faded.clearOf({ x: 700, y: 280, radius: 40 }) - 0.4) < 1e-9);
+});
+
+test('passers come about as often as asked, one at a time, cross behind the content, and every other bubble keeps out', () => {
+  const every = 120;
+  const seconds = 6000;
+  const field = new BubbleField({ seed: 21, passEvery: every, keepClear: () => CONTENT });
+  field.resize(W, H, stepOf(full));
+  let most = 0;
+  let crossed = 0;
+  let worst = 0;
+  let faintest = 1;
+  let onScreen = 0;
+  const over = new Set<number>();
+  for (let t = 0; t < seconds; t += 0.1) {
+    field.step(0.1, stepOf(full));
+    const passers = field.bubbles.filter((one) => one.passer);
+    most = Math.max(most, passers.length);
+    if (passers.length) onScreen += 0.1;
+    for (const one of passers) {
+      if (clearDistance(one.x, one.y, CONTENT) < 0 && !over.has(one.id)) {
+        over.add(one.id);
+        crossed += 1;
+      }
+      if (clearDistance(one.x, one.y, CONTENT) < -one.radius) faintest = Math.min(faintest, one.clear);
+    }
+    for (const one of field.bubbles) if (one.state === 'live' && !one.passer) worst = Math.max(worst, -field.roomOf(one));
+  }
+  const expected = seconds / every;
+  // A Poisson count's spread is its square root; one due while another passes waits, which costs a little more.
+  assert.ok(field.passersSent > expected * 0.6 && field.passersSent < expected + 3 * Math.sqrt(expected), `${field.passersSent} passers in ${seconds} s, ${expected} expected`);
+  assert.ok(onScreen / field.passersSent < 60, `a passer is on screen ${(onScreen / field.passersSent).toFixed(0)} s on average: it passes, it does not linger`);
+  assert.equal(most, 1, 'never more than one at a time');
+  assert.ok(crossed >= field.passersSent * 0.8, `${crossed} of ${field.passersSent} passed behind the content`);
+  assert.ok(faintest <= 0.55, `over the content a passer is drawn at ${faintest.toFixed(2)}`);
+  assert.ok(worst < 1, `every other bubble kept out: the deepest disc ${worst.toFixed(2)} px in`);
+});
+
+test('no passer comes on the reduced tier, with calm motion, when asked for none, or with nothing kept clear', () => {
+  const run = (pace: Pace, options: object) => {
+    const field = new BubbleField({ seed: 5, passEvery: 10, keepClear: () => CONTENT, ...options });
+    field.resize(W, H, stepOf(pace));
+    for (let t = 0; t < 300; t += 0.1) field.step(0.1, stepOf(pace));
+    return field.passersSent;
+  };
+  assert.ok(run(full, {}) >= 3);
+  assert.equal(run(paceOf({ tier: 'reduced', calm: false }), {}), 0);
+  assert.equal(run(paceOf({ tier: 'full', calm: true }), {}), 0);
+  assert.equal(run(full, { passEvery: 0 }), 0);
+  assert.equal(run(full, { keepClear: () => [] }), 0);
+});
+
+test('a passer is a bubble of modest size, never the nearest and largest', () => {
+  const field = new BubbleField({ seed: 8, passEvery: 5, keepClear: () => CONTENT });
+  field.resize(W, H, stepOf(full));
+  const depths: number[] = [];
+  for (let t = 0; t < 600; t += 0.1) {
+    field.step(0.1, stepOf(full));
+    const one = field.passer;
+    if (one && !depths.includes(one.depth)) depths.push(one.depth);
+  }
+  assert.ok(depths.length > 5 && depths.every((depth) => depth >= 0.15 && depth <= 0.55), depths.map((one) => one.toFixed(2)).join(' '));
 });

@@ -5,6 +5,7 @@ import type { Pace } from '../src/core/backdrop.ts';
 import {
   alphaOf,
   AREA_PER_BUBBLE,
+  backToFront,
   BubbleField,
   bubbleCount,
   flowAt,
@@ -187,7 +188,7 @@ test('the same seed plays the same bubbles', () => {
   );
 });
 
-test('the painters are handed bubbles then droplets, in device pixels, a droplet marked by its pop of −2', () => {
+test('the painters are handed bubbles from the farthest to the nearest, then droplets, in device pixels, a droplet marked by its pop of −2', () => {
   const field = fresh(full, { pops: 1 });
   for (const one of field.bubbles) one.age = one.grow + one.life;
   played(field, full, POP_SECONDS + 0.1);
@@ -195,7 +196,7 @@ test('the painters are handed bubbles then droplets, in device pixels, a droplet
   const counted = pack(field, 2, into);
   assert.equal(counted.bubbles, field.bubbles.length);
   assert.equal(counted.droplets, field.droplets.length);
-  if (counted.bubbles) assert.equal(into[0], field.bubbles[0]!.x * 2);
+  if (counted.bubbles) assert.equal(into[0], backToFront(field.bubbles)[0]!.x * 2);
   assert.equal(into[(counted.bubbles + counted.droplets - 1) * INSTANCE_FLOATS + 5], counted.droplets ? -2 : into[5]);
 });
 
@@ -207,4 +208,10 @@ test('when fewer are wanted (a lower tier), the oldest over the number fade away
   assert.ok(field.bubbles.some((one) => one.state === 'fading'));
   played(field, reduced, 4);
   assert.ok(field.bubbles.length <= target + 1, `${field.bubbles.length} for ${target}`);
+});
+
+test('bubbles are drawn from the farthest to the nearest', () => {
+  const field = played(fresh(), full, 3);
+  const depths = backToFront(field.bubbles).map((one) => one.depth);
+  assert.deepEqual(depths, [...depths].sort((a, b) => a - b));
 });

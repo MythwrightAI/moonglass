@@ -4,6 +4,18 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.6.0 (2026-12-12)
+
+- **Passers** (decision 0013): now and then one bubble ignores the content and drifts across behind it on the free
+  flow, rising faster than the others so it passes rather than lingers, drawn at `passAlpha` (0.5) while over the
+  content. They come as a Poisson process a mean of `passEvery` seconds apart (75; 0 for never), one at a time, of
+  modest size, chosen so their path crosses the content; none on the reduced tier or with calm motion.
+- **Overlapping bubbles no longer draw a dark crescent between their rims.** The bent ground behind a bubble was drawn
+  over a wide band of it, erasing a bubble behind where two overlapped (the ground holds no bubble). The bend is now
+  only in the rim's band, and bubbles are drawn from the farthest to the nearest (`backToFront`), so two overlap as
+  two films do. A drawing fault, fixed in the drawing: no repulsion was needed.
+- The bubbles demo takes `?passevery=`; the browser check sees a passer cross.
+
 ## 0.5.0 (2026-12-12)
 
 - **Bubbles flow round the page's content and never cross it** (decision 0012). The places kept clear are obstacles
