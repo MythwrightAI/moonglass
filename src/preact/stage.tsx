@@ -88,7 +88,7 @@ export function SlideStage({ at, onGo, label, drift = SLIDE_DRIFT, column, nav, 
     setOpened(false);
   }, [at]);
   // Whether the slide in view is taller than the stage: measured as it changes, and as it or the stage change size.
-  // The stage changing size, or a token applied (on the root's style), fits it afresh.
+  // The stage changing size, a token applied (on the root's style), or words placed into the slide fit it afresh.
   useLayoutEffect(() => {
     const box = stage.current;
     const here = box?.querySelector<HTMLElement>(':scope > [data-place="here"]');
@@ -109,9 +109,20 @@ export function SlideStage({ at, onGo, label, drift = SLIDE_DRIFT, column, nav, 
     for (const one of here.children) sizes?.observe(one);
     const tokens = fit && typeof MutationObserver === 'function' ? new MutationObserver(refit) : null;
     tokens?.observe(document.documentElement, { attributes: true, attributeFilter: ['style'] });
+    // Words or parts placed into the slide after it was fitted fit it afresh, as if they had been there from the first
+    // (0.46.2): a level is only ever raised, so words shorter than those it was fitted for were kept a step or two too
+    // small. The "more" a fitted text shows is the fit's own doing, and is no reason to fit again.
+    const own = (node: Node) => node instanceof HTMLElement && node.classList.contains('mg-more');
+    const placed = fit && typeof MutationObserver === 'function'
+      ? new MutationObserver((changes) => {
+          if (changes.some((one) => one.type === 'characterData' || [...one.addedNodes, ...one.removedNodes].some((node) => !own(node)))) refit();
+        })
+      : null;
+    placed?.observe(here, { childList: true, characterData: true, subtree: true });
     return () => {
       sizes?.disconnect();
       tokens?.disconnect();
+      placed?.disconnect();
     };
   }, [at, slides.length, fit]);
   // A slide over the stage is fitted one level further each time it is measured over, until it fits or is cut short.

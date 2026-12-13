@@ -4,6 +4,18 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.46.2 (2026-12-13)
+
+A fault in the fitting stage, found by ArgoFab.
+
+- Fixed: a slide's fit level was only ever raised, so words placed into a slide after it was fitted (a question that
+  came after a longer one, or after what stood there first) kept the level fitted for what was there before, a step or
+  two too small and cut short. Words or parts placed into the slide now fit it afresh, as if there from the first;
+  the "more" a fitted text shows is no reason to fit again.
+- The demo's long question has "A shorter question"; `test/framed.mjs` places it into the fitted slide at 1920 by 1080
+  and 1000 by 605 and holds its size, height and level to the same words there from the first (it failed before the
+  fix at 1920: 24 px at level 2, where 32 px at level 0).
+
 ## 0.46.1 (2026-12-13)
 
 A fault in the framed stage, found by ArgoFab.

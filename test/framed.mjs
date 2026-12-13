@@ -160,6 +160,36 @@ try {
   const again = await fitted();
   said(Math.abs(first.size - first.own * 0.75) < 0.5 && Math.abs(again.size - again.own * 0.75) < 0.5, `a fitted question is a step smaller than its own ${again.own} px, drawn anew on a fitted slide too (${first.size}, then ${again.size} px)`);
 
+  // Words placed into a slide already fitted (0.46.2) end as they would have, had they been there when it was first
+  // fitted: the slide is fitted afresh. At two window sizes, as ArgoFab found it.
+  const question = () =>
+    page.evaluate(() => {
+      const text = document.querySelector('[data-slide="long"] .mg-fit');
+      const slide = text.closest('.mg-stage-slide');
+      return { size: parseFloat(getComputedStyle(text).fontSize), height: Math.round(text.getBoundingClientRect().height), level: slide.dataset.fit ?? '0' };
+    });
+  const placed = [];
+  for (const [width, height] of [[1920, 1080], [1000, 605]]) {
+    await page.setViewportSize({ width, height });
+    await frames(page, 3);
+    await page.evaluate(() => document.querySelector('.demo-layout-shorter').click());
+    await frames(page, 3);
+    const late = await question();
+    // Away and back: the same words there as the slide is first fitted.
+    await page.locator('.demo-layout .mg-stage').focus();
+    await page.keyboard.press('ArrowLeft');
+    await frames(page, 2);
+    await page.keyboard.press('ArrowRight');
+    await page.waitForFunction(() => document.querySelector('.demo-layout .mg-stage-slide[data-place="here"]')?.dataset.slide === 'long', null, { timeout: 5000 }).catch(() => {});
+    await frames(page, 3);
+    const there = await question();
+    await page.evaluate(() => document.querySelector('.demo-layout-shorter').click());
+    await frames(page, 3);
+    placed.push({ width, late, there });
+  }
+  await page.setViewportSize({ width: 1440, height: 860 });
+  said(placed.every(({ late, there }) => late.size === there.size && late.height === there.height && late.level === there.level), `words placed into a fitted slide end as if there from the first (${placed.map(({ width, late, there }) => `${width}: ${late.size} px, ${late.height} tall, level ${late.level}; ${there.size}, ${there.height}, ${there.level}`).join('; ')})`);
+
   // A grid in a slide answers ← and → itself; the stage does not also go along.
   await page.locator('[data-slide="long"] [role="radio"][aria-checked="true"]').focus();
   await page.keyboard.press('ArrowRight');

@@ -161,6 +161,8 @@ app.tokens.text('front-line'); app.tokens.lines('front-examples'); app.tokens.ch
   `page-margin` token keeps a margin outside ‹ and ›. A press a slide's part answered (`defaultPrevented`) is never the
   stage's.
 - `FitText` reads its own size at every level, so a slide arriving already fitted is a share of its own size.
+- Words or parts placed into a slide after it was fitted fit it afresh, from the first level, as if there from the
+  first; the "more" a fitted text shows does not.
 - `Clamped`: a long text as `clamp-lines` lines, with more and less shown only where it was cut. `.mg-display`: the
   display type, from `display-min` to `display-max`, growing `display-vw` hundredths of the window's width (with 12 px).
 - Pure: `KIT_TOKENS`, `checkTokens`, `tokenRefusal`, `definedRefusal`, `sameValue`, `cssString`, `cssValueOf`,

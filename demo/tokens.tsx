@@ -39,6 +39,9 @@ const CHOICES = ['The paint shop', 'The body line', 'The coupe’s own station',
 
 const REMARK =
   'The stage keeps every slide’s first line at the same height, and the column keeps the content to one width whatever the window. A remark this long stands as a few lines, cut short with more, so it never pushes the field under the stage out of its place.';
+/** The question shortened, placed into the slide after it was fitted (0.46.2): fitted afresh, as if it had been there. */
+const SHORT_QUESTION = 'Which station first?';
+
 const LONG_QUESTION =
   'Which of the line’s stations should be rebuilt first, given that the paint shop is the slowest, the body line runs two shifts, the dealers want the coupe a month sooner, and every station rebuilt stops the line for a week while it is done, with the parts for it ordered three weeks before?';
 
@@ -91,6 +94,7 @@ function Layout({ app }: { app: MoonGlass }) {
   const [footWidth, setFootWidth] = useState<'column' | 'page'>('column');
   const [under, setUnder] = useState(false);
   const [asked, setAsked] = useState(0);
+  const [short, setShort] = useState(false);
   const [choice, setChoice] = useState(0);
   const apply = () => {
     let said: unknown;
@@ -202,7 +206,7 @@ function Layout({ app }: { app: MoonGlass }) {
           </section>
           <section key="long" class="demo-layout-slide" data-slide="long">
             <FitText key={asked} as="h2" class="mg-display">
-              {LONG_QUESTION}
+              {short ? SHORT_QUESTION : LONG_QUESTION}
             </FitText>
             {/* A grid of its own: ← and → move along the choices, answered here, so the stage leaves them be. */}
             <ul class="demo-layout-choices" role="radiogroup" aria-label="Which first">
@@ -229,6 +233,9 @@ function Layout({ app }: { app: MoonGlass }) {
             </ul>
             <button type="button" class="mg-button quiet demo-layout-again" onClick={() => setAsked(asked + 1)}>
               Ask it again
+            </button>
+            <button type="button" class="mg-button quiet demo-layout-shorter" onClick={() => setShort(!short)}>
+              {short ? 'The long question' : 'A shorter question'}
             </button>
           </section>
           <section key="done" class="demo-layout-slide" data-slide="done">
