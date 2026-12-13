@@ -122,3 +122,4 @@ that exists, and this index to every entry with its status and date.
 | [0074](0074-a-board-with-open-columns-and-cards-sized-by-their-face.md) | A board with open columns, and cards as tall as their face | accepted | 2026-12-13 |
 | [0075](0075-a-compact-page-head-and-views-as-icons.md) | A compact page head, and a thing's views and tools as icons | accepted | 2026-12-13 |
 | [0076](0076-a-tables-look-as-options.md) | A table's look as options: a grid and a list in columns | accepted | 2026-12-13 |
+| [0077](0077-a-view-the-app-draws-and-a-field-as-a-form-draws-it.md) | A view the app draws, and a field as a form draws it | accepted | 2026-12-13 |

@@ -100,7 +100,7 @@ try {
       search: box.querySelectorAll('.mg-views-search, .mg-views-filter').length,
     };
   }, view);
-  said(bar.tabs.join(',') === 'All,Cards,Due' && bar.icons === 3 && bar.chosen === '600' && bar.shared === 0, `the views as tabs (${bar.tabs.join(', ')}), each with its layout's icon, the one shown at ${bar.chosen}, no word of sharing`);
+  said(bar.tabs.join(',') === 'All,Cards,Due,Ask' && bar.icons === 4 && bar.chosen === '600' && bar.shared === 0, `the views as tabs (${bar.tabs.join(', ')}), each with its layout's icon, the one shown at ${bar.chosen}, no word of sharing`);
   said(bar.tools.join(',') === 'Filter,Sort,Search Inspections' && bar.primary && bar.search === 0, `the tools as icons (${bar.tools.join(', ')}) and New the primary button at the right, no search box or + Filter`);
 
   // + adds a view of a layout chosen from its menu; a view's layout from its tab's menu.
@@ -112,7 +112,7 @@ try {
   await page.keyboard.press('Enter');
   await page.waitForSelector(`${view} .mg-views-table[data-layout="list"]`, { timeout: 3000 }).catch(() => {});
   const added = await page.evaluate((view) => ({ tab: document.querySelector(`${view} .mg-viewtab[aria-selected="true"]`)?.textContent, layout: document.querySelector(`${view} .mg-views-table`)?.dataset.layout }), view);
-  said(kinds.join(',') === 'Table,Gallery,List,Calendar' && added.tab === 'List 4' && added.layout === 'list', `+ offers the layouts (${kinds.join(', ')}); List added a view (${added.tab}) shown as a ${added.layout}`);
+  said(kinds.join(',') === 'Table,Gallery,List,Calendar,Form' && added.tab === 'List 5' && added.layout === 'list', `+ offers the layouts (${kinds.join(', ')}); List added a view (${added.tab}) shown as a ${added.layout}`);
   await page.locator(`${view} .mg-viewtab[aria-selected="true"]`).click({ button: 'right' });
   await waitMenu();
   await page.keyboard.press('ArrowDown');
@@ -188,7 +188,7 @@ try {
   await page.waitForSelector(`${lanes} .mg-board-card`);
   const board = await page.evaluate((lanes) => {
     const box = document.querySelector(lanes);
-    return { title: box.querySelector('.mg-page-title').textContent, said: box.querySelector('.mg-page-said').textContent, tabs: [...box.querySelectorAll('.mg-viewtab')].map((one) => one.textContent), tools: [...box.querySelectorAll('.mg-viewtools .mg-icon-button')].map((one) => one.getAttribute('aria-label')) };
+    return { title: box.querySelector('.mg-page-title').textContent, said: box.querySelector('.mg-page-said').textContent, tabs: [...box.querySelectorAll('.mg-viewtab')].map((one) => one.textContent), tools: [...box.querySelectorAll('.mg-viewtools .mg-icon-button')].map((one) => one.getAttribute('aria-label')), end: (() => { const row = box.querySelector('.mg-viewtabs-row'); const end = row?.querySelector('.mg-viewtabs-end'); return end && Math.abs(end.getBoundingClientRect().right - row.getBoundingClientRect().right) < 1 ? end.textContent.trim() : null; })() };
   }, lanes);
   await page.locator(`${lanes} .mg-viewtools [aria-label="Filter"]`).click();
   await waitMenu();
@@ -196,7 +196,7 @@ try {
   await page.keyboard.press('Enter');
   await page.waitForFunction((lanes) => document.querySelector(`${lanes} .mg-page-said`)?.textContent !== '311 cards', lanes, { timeout: 3000 }).catch(() => {});
   const narrowed = await page.evaluate((lanes) => ({ said: document.querySelector(`${lanes} .mg-page-said`).textContent, kinds: [...new Set([...document.querySelectorAll(`${lanes} .mg-board-card .mg-board-kind`)].map((one) => one.textContent))] }), lanes);
-  said(board.title === 'Orders' && board.said === '311 cards' && board.tabs.join() === 'Board' && board.tools.join(',') === 'Filter,Sort,Search Orders' && narrowed.said !== '311 cards' && narrowed.kinds.length === 1, `the board's head: ${board.title}, ${board.said}, its view (${board.tabs.join()}) and tools as icons; Filter narrowed it to ${narrowed.said} (${narrowed.kinds.join(', ')})`);
+  said(board.title === 'Orders' && board.said === '311 cards' && board.tabs.join() === 'Board' && board.tools.join(',') === 'Filter,Sort,Search Orders' && board.end === 'Add card' && narrowed.said !== '311 cards' && narrowed.kinds.length === 1, `the board's head: ${board.title}, ${board.said}, its view (${board.tabs.join()}) with ${board.end} at the row's end, and tools as icons; Filter narrowed it to ${narrowed.said} (${narrowed.kinds.join(', ')})`);
 
   const left = await unreachable(page);
   said(left.length === 0, `every command has keys (${left.join(', ') || 'none left'})`);

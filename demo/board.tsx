@@ -105,7 +105,8 @@ function narrowed(source: BoardSource, kind: string | null, words: string, byTit
 
 /**
  * The Lanes (Alt+Shift+B): the same orders as Mythwright draws a board, columns open and each card as tall as its face,
- * under a board's head (gap 23): its name and count of cards, its view tab and +, its tools as icons, New at the right.
+ * under a board's head (gap 23): its name and count of cards, its view tab and +, Add card at the end of the tabs' row
+ * (gap 50), its tools as icons.
  */
 export function OrdersLanes({ app, source }: { app: MoonGlass; source: BoardSource }) {
   const [kind, setKind] = useState<string | null>(null);
@@ -126,8 +127,20 @@ export function OrdersLanes({ app, source }: { app: MoonGlass; source: BoardSour
   return (
     <PageHead look="compact" label="Orders in lanes" title="Orders" said={`${count.toLocaleString('en')} cards`}>
       <div class="demo-lanes">
-        <ViewTabs label="Orders" tabs={[{ id: 'board', name: 'Board', icon: <Glyph name="board" /> }]} at="board" onPick={() => {}} addMenu="demo.lanes.add" />
-        <ViewTools label="Orders" end={<button type="button" class="mg-button primary mg-viewtools-new" onClick={() => app.toasts.add('A new order')}>New</button>}>
+        <ViewTabs
+          label="Orders"
+          tabs={[{ id: 'board', name: 'Board', icon: <Glyph name="board" /> }]}
+          at="board"
+          onPick={() => {}}
+          addMenu="demo.lanes.add"
+          end={
+            <button type="button" class="mg-icon-button mg-icon-worded" onClick={() => app.toasts.add('A new order')}>
+              <Glyph name="plus" />
+              Add card
+            </button>
+          }
+        />
+        <ViewTools label="Orders">
           <IconButton label="Filter" icon="filter" menu="demo.lanes.filter" count={kind ? 1 : 0} />
           <IconButton label="Sort" icon="sort" menu="demo.lanes.sort" count={byTitle ? 1 : 0} />
           <FindWords label="Orders" words={words} onWords={setWords} open={finding} onOpen={setFinding} />

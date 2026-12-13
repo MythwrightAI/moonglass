@@ -45,6 +45,8 @@ export interface View {
   order?: readonly string[];
   /** How the rows are shown: a table where none is said (decision 0036). */
   layout?: ViewLayout;
+  /** A body the app draws in place of a layout (a form), by the name the app gave it (`TableViews`' `bodies`, 0077). */
+  body?: string;
   /** The field a card or a line of a list is titled by; the first where none is said. */
   title?: string;
   /** The date a calendar places rows by; the first date where none is said. */

@@ -211,3 +211,8 @@
 .mg-views-tabs:has(> .mg-views-mark) > .mg-views-tab[aria-selected='true'] {
   box-shadow: none;
 }
+
+/* A view whose body the app draws (decision 0077): the app's, scrolling in the views' room. */
+.mg-views-body {
+  overflow: auto;
+}

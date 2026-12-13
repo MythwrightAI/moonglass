@@ -7,16 +7,12 @@ demo entries, a decision entry, `docs/parts.md` and the changelog. Versions stay
 
 ## Landed but not yet run in full
 
-- None: 0.50.0 and 0.51.0 were each run whole (every shot check in three copies, and the others).
+- None: 0.50.0, 0.51.0 and 0.52.0 were each run whole (every shot check in three copies, and the others).
 
 ## Next, in order
 
-1. **Heads and tables** (Mythwright client worker; 35, 36 and 23 are in 0.50.0, with 45; 37 and 41 in 0.51.0).
-   And from the client's forms: **38** `TableViews` holding a view the app draws (a view kind whose body the app gives,
-   a form, among the tabs like any other with its own icon); **39** `Field` as a form draws it, as an option (the label
-   at weight 600 in the text's ink; a required mark the kit draws, not words passed in; help above the control at
-   13 px; a box of several lines at 64 px; a title edited in place, drawn as words with no box until it has the
-   keyboard).
+1. **Heads and tables** (Mythwright client worker): done; 35, 36, 23 and 45 in 0.50.0, 37 and 41 in 0.51.0, 38 and 39
+   in 0.52.0 with 49 (the side peek's tokens) and 50 (`ViewTabs`' end).
 2. **16** the composer's folding toolbar, drawn flush (Mythwright client worker; inventory row 5).
 3. **MessageList** (Mythwright client worker): windowed, older messages fetched on scroll up, merged by id as they
    come, grouped by author within minutes, day dividers, a "new since you last read" line, a thread beside it, words

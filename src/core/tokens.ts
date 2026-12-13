@@ -107,6 +107,14 @@ export const KIT_TOKENS: readonly Token[] = [
   { id: 'line', kind: 'number', says: "The line height of the look's text, as a share of its size; 0 is the font's own", init: 0, least: 0, most: 3, css: '--mg-line-height', zero: 'normal' },
   { id: 'button-height', kind: 'px', says: "A button's height at the look's usual size and density, its words centred in it", init: 34, least: 16, most: 64, css: '--mg-button-height' },
   { id: 'letters', kind: 'choice', says: 'What everything is written in: the usual letters, a serif, a humanist or a monospace, each what a system has', init: 'usual', choices: ['usual', 'serif', 'humanist', 'mono'], css: '--mg-font', values: STACKS },
+  // A tab's side peek (gap 49): its width, its head's height, its title's type, and the controls its head has: Back,
+  // Forward, Open as a tab and Close (`trail`, the usual), or a close alone at the left (`close`).
+  { id: 'peek-width', kind: 'px', says: "A side peek's width, at most 45% of its tab", init: 440, least: 200, most: 1200, css: '--mg-peek-size' },
+  { id: 'peek-head-height', kind: 'px', says: "A side peek's head's height; 0 is as tall as what is in it", init: 0, least: 0, most: 120, css: '--mg-peek-head-height' },
+  { id: 'peek-title-size', kind: 'px', says: "A side peek's title's size at the look's usual size; 0 is the words' around it", init: 0, least: 0, most: 40, css: '--mg-peek-title-size', zero: 'initial' },
+  { id: 'peek-title-weight', kind: 'number', says: "A side peek's title's weight, 100 to 900", init: 600, least: 100, most: 900, css: '--mg-peek-title-weight' },
+  { id: 'peek-title-line', kind: 'px', says: "A side peek's title's line height; 0 is the words' around it", init: 0, least: 0, most: 80, css: '--mg-peek-title-line', zero: 'initial' },
+  { id: 'peek-controls', kind: 'choice', says: "A side peek's head: Back, Forward, Open as a tab and Close, or a close alone at the left", init: 'trail', choices: ['trail', 'close'], css: '--mg-peek-controls', values: { trail: 'trail', close: 'close' } },
   // The type of prose and of an outline's lines (decision 0071), so an app matches another's to the half pixel.
   { id: 'prose-size', kind: 'px', says: "Prose's size of text, at the look's usual size", init: 14, least: 8, most: 32, css: '--mg-prose-size' },
   { id: 'prose-line', kind: 'number', says: "Prose's line height, as a share of its size", init: 1.6, least: 1, most: 3, css: '--mg-prose-line' },

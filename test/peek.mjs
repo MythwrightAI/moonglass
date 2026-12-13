@@ -91,6 +91,38 @@ try {
   const tabbed = await page.evaluate(() => [...document.querySelectorAll('[data-group="main"] .mg-tab')].map((one) => one.textContent.trim()));
   said((await hash()) === '#/dealers/oslo' && tabbed.includes('Oslo Motors') && tabbed.includes('Dealers') && (await page.locator('.mg-peek').count()) === 0, `Enter on a Peek opens it, and Ctrl+Enter opens what it shows as a tab of its own (${tabbed.join(', ')})`);
 
+  // The peek's measures and controls as tokens (gap 49): Mythwright's width, a head 52 px tall, its title 15 px at 650
+  // on 29 px, and a close alone at the left; Esc still shuts it, and the usual comes back.
+  await page.evaluate(() => window.moonglassDemo.app.tokens.apply({ 'peek-width': 400, 'peek-head-height': 52, 'peek-title-size': 15, 'peek-title-weight': 650, 'peek-title-line': 29, 'peek-controls': 'close' }));
+  await page.evaluate(() => document.activeElement?.blur());
+  await page.keyboard.press('Alt+r');
+  await page.waitForSelector('.mg-view[data-view="dealers"]:not([hidden]) .demo-places-peek');
+  await page.click('.mg-view[data-view="dealers"]:not([hidden]) .demo-places-peek[aria-label="Peek at Lyon Motors"]');
+  await titled('Lyon Motors');
+  const tuned = await page.evaluate(() => {
+    const one = document.querySelector('.mg-peek:not([hidden]):not([data-presence="leaving"])');
+    const head = one.querySelector('.mg-peek-head');
+    const title = one.querySelector('.mg-peek-title');
+    const room = one.parentElement.getBoundingClientRect().width;
+    return {
+      width: one.getBoundingClientRect().width,
+      wanted: Math.min(400, room * 0.45),
+      head: head.getBoundingClientRect().height,
+      size: getComputedStyle(title).fontSize,
+      weight: getComputedStyle(title).fontWeight,
+      line: getComputedStyle(title).lineHeight,
+      buttons: [...head.querySelectorAll('button')].map((button) => `${button.textContent.trim()}:${button.getAttribute('aria-label')}`),
+      first: head.firstElementChild?.getAttribute('aria-label'),
+    };
+  });
+  await page.waitForFunction(() => document.querySelector('.mg-peek:not([hidden])')?.contains(document.activeElement), null, { timeout: 3000 }).catch(() => {});
+  await page.keyboard.press('Escape');
+  await page.waitForFunction(() => !document.querySelector('.mg-peek:not([hidden]):not([data-presence="leaving"])'), null, { timeout: 3000 }).catch(() => {});
+  const shutTuned = await page.evaluate(() => !document.querySelector('.mg-peek:not([hidden]):not([data-presence="leaving"])'));
+  await page.evaluate(() => window.moonglassDemo.app.tokens.apply({ 'peek-width': 440, 'peek-head-height': 0, 'peek-title-size': 0, 'peek-title-weight': 600, 'peek-title-line': 0, 'peek-controls': 'trail' }));
+  said(Math.abs(tuned.width - tuned.wanted) < 1 && Math.abs(tuned.head - 52) < 0.5 && tuned.size === '15px' && tuned.weight === '650' && tuned.line === '29px', `the peek's measures as tokens: ${Math.round(tuned.width)} px wide (400 at most 45%), a head ${tuned.head} px tall, its title ${tuned.size} at ${tuned.weight} on ${tuned.line}`);
+  said(tuned.buttons.join() === '»:Close the side peek' && tuned.first === 'Close the side peek' && shutTuned, `its controls a token: a close alone at the left (${tuned.buttons.join(', ')}), Esc still shutting it`);
+
   const left = await unreachable(page);
   said(left.length === 0, `every command has keys (${left.join(', ') || 'none left'})`);
   said(errors.length === 0, `no page errors (${errors.join('; ') || 'none'})`);

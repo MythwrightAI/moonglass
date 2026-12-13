@@ -752,6 +752,23 @@ views gone to by places, the rail and keys (decision 0070). A `RailItem` is `{ v
 
 `test/grids.mjs`, with the shots `table-grid` and `table-list`. The demo's Inspections and Crew (Alt+Shift+C).
 
+## A view the app draws, and a field as a form draws it
+
+```tsx
+<TableViews … views={[…, { id: 'ask', name: 'Ask', shared: true, body: 'form' }]}
+  bodies={{ form: { name: 'Form', icon: <Glyph name="form" />, draw: (view) => <AskForm view={view} /> } }} />
+<TitleField label="The form's title" value={title} onDone={(words) => save(words)} />    // a sentence back refuses
+<Field look="form" label="What is checked" required help="One thing." problem={problem}><input class="mg-input" … /></Field>
+<Field look="form" label="Notes"><TextBox value={notes} onInput={setNotes} /></Field>
+<ViewTabs … end={<button …>Add card</button>} />
+```
+
+- Decision 0077. A view's body is the app's while it is shown; its tab, menu and draft stay the views'.
+- The side peek's tokens: `peek-width` (440), `peek-head-height` (0, as tall as what is in it), `peek-title-size` and
+  `peek-title-line` (0, the words' around it), `peek-title-weight` (600), `peek-controls` (`trail`, `close`).
+
+`test/forms.mjs`, with the shot `form-view`; `test/peek.mjs`. The demo's Inspections, its Ask view.
+
 ## A view the server shows
 
 ```ts

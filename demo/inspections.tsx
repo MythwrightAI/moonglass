@@ -8,7 +8,7 @@ import { useEffect, useMemo, useState } from 'preact/hooks';
 import type { MoonGlass } from '../src/core/app.ts';
 import type { View } from '../src/core/views.ts';
 import type { Row, TableSource } from '../src/core/windowed.ts';
-import { IconButton, PageHead, TableView, TableViews, viewedSource } from '../src/preact/index.ts';
+import { Field, Glyph, IconButton, PageHead, Select, TableView, TableViews, TextBox, TitleField, viewedSource } from '../src/preact/index.ts';
 
 const STATIONS = ['Frame jig', 'Body weld', 'Paint booth', 'Final check'];
 const FIRST: Row[] = [
@@ -59,7 +59,46 @@ const VIEWS: View[] = [
   { id: 'all', name: 'All', shared: true },
   { id: 'cards', name: 'Cards', shared: true, layout: 'gallery', title: 'title' },
   { id: 'due', name: 'Due', shared: false, layout: 'calendar', date: 'due', title: 'title' },
+  // A view whose body the app draws (decision 0077): the form an inspection is asked for by.
+  { id: 'ask', name: 'Ask', shared: true, body: 'form' },
 ];
+
+/** The Ask view's body: a form as the client draws one, its title edited in place, each question a field. */
+function AskForm({ source, app }: { source: TableSource; app: MoonGlass }) {
+  const [title, setTitle] = useState('Ask for an inspection');
+  const [what, setWhat] = useState('');
+  const [station, setStation] = useState(STATIONS[0]!);
+  const [notes, setNotes] = useState('');
+  const [problem, setProblem] = useState<string | null>(null);
+  return (
+    <form
+      class="demo-ask"
+      onSubmit={async (event) => {
+        event.preventDefault();
+        const said = await source.add!({ title: what.trim(), station, result: 'Open' });
+        if (typeof said === 'string') return setProblem(said);
+        setProblem(null);
+        setWhat('');
+        setNotes('');
+        app.toasts.add('Sent');
+      }}
+    >
+      <TitleField label="The form's title" value={title} onDone={(words) => (words.length > 60 ? 'A title is at most 60 letters: say it shorter.' : void setTitle(words))} />
+      <Field look="form" label="What is checked" required help="One thing, as it is written on the line's sheet." problem={problem}>
+        <input class="mg-input" value={what} onInput={(event) => (setWhat(event.currentTarget.value), setProblem(null))} />
+      </Field>
+      <Field look="form" label="Station">
+        <Select label="Station" value={station} options={STATIONS} onChange={setStation} />
+      </Field>
+      <Field look="form" label="Notes" help="What the checker should know first.">
+        <TextBox value={notes} onInput={setNotes} />
+      </Field>
+      <button type="submit" class="mg-button primary">
+        Send
+      </button>
+    </form>
+  );
+}
 
 function Inspections({ app, source }: { app: MoonGlass; source: TableSource }) {
   const [count, setCount] = useState(source.count());
@@ -95,6 +134,7 @@ function Inspections({ app, source }: { app: MoonGlass; source: TableSource }) {
         newLabel="New"
         onNew={() => app.toasts.add('A new inspection')}
         onOpen={(row) => app.toasts.add(`${row.title}`)}
+        bodies={{ form: { name: 'Form', icon: <Glyph name="form" />, draw: () => <AskForm source={source} app={app} /> } }}
         table={{ look: 'grid', onAddField: () => app.toasts.add('A new field'), foot: { adding: 'New inspection', count: count === 1 ? '1 inspection' : `${count} inspections`, onAdd: () => void source.add!({ title: `Inspection ${count + 1}` }) } }}
       />
     </PageHead>

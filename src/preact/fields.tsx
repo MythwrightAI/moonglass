@@ -23,23 +23,109 @@ function useId(given?: string): string {
 
 /**
  * A field: its label, the control (given the label's id, `aria-describedby` and `aria-invalid`), and under it the
- * sentence saying what is wrong (`problem`, as an alert) or a hint.
+ * sentence saying what is wrong (`problem`, as an alert) or a hint. As a form draws it (`look="form"`, decision 0077):
+ * the label in the words' ink at 600, a mark the kit draws where it is to be answered (`required`), and its help
+ * between the label and the control.
  */
-export function Field({ label, problem, hint, id: given, class: own, children }: { label: string; problem?: string | null; hint?: string; id?: string; class?: string; children: ComponentChildren }) {
+export function Field({ label, problem, hint, help, required = false, look = 'usual', id: given, class: own, children }: { label: string; problem?: string | null; hint?: string; /** What the question asks, between its label and the control. */ help?: ComponentChildren; /** To be answered: a mark by the label, and the control told. */ required?: boolean; look?: 'usual' | 'form'; id?: string; class?: string; children: ComponentChildren }) {
   const id = useId(given);
   const said = problem || hint;
   const [control, ...rest] = toChildArray(children);
-  const wired = control && typeof control === 'object' ? cloneElement(control as VNode, { id, 'aria-describedby': said ? `${id}-said` : undefined, 'aria-invalid': problem ? true : undefined }) : control;
+  const described = [help ? `${id}-help` : '', said ? `${id}-said` : ''].filter(Boolean).join(' ') || undefined;
+  const wired = control && typeof control === 'object' ? cloneElement(control as VNode, { id, 'aria-describedby': described, 'aria-invalid': problem ? true : undefined, 'aria-required': required || undefined }) : control;
   return (
-    <div class={`mg-field${own ? ` ${own}` : ''}`} data-problem={problem ? '' : undefined}>
+    <div class={`mg-field${look === 'form' ? ' mg-field-form' : ''}${own ? ` ${own}` : ''}`} data-problem={problem ? '' : undefined}>
       <label class="mg-field-label" for={id}>
         {label}
+        {required && (
+          <span class="mg-field-required" aria-hidden="true">
+            {' '}*
+          </span>
+        )}
       </label>
+      {help && (
+        <p id={`${id}-help`} class="mg-field-help">
+          {help}
+        </p>
+      )}
       {wired}
       {rest}
       {said && (
         <p id={`${id}-said`} class={problem ? 'mg-field-problem' : 'mg-field-hint'} role={problem ? 'alert' : undefined}>
           {said}
+        </p>
+      )}
+    </div>
+  );
+}
+
+/** A box of several lines of words, two lines tall at first, taller as the person drags it. */
+export function TextBox({ value, onInput, rows = 2, placeholder, id, ...aria }: { value: string; onInput: (value: string) => void; rows?: number; placeholder?: string; id?: string; 'aria-describedby'?: string; 'aria-invalid'?: boolean; 'aria-required'?: boolean; 'aria-label'?: string }) {
+  return <textarea id={id} class="mg-input mg-textbox" rows={rows} placeholder={placeholder} value={value} onInput={(event) => onInput(event.currentTarget.value)} {...aria} />;
+}
+
+/**
+ * A title edited in place: drawn as the words it is, with no box, until it has the keyboard; Enter keeps it, Esc puts
+ * back what it was, and leaving keeps what was written (`onDone` told each, the app answering with a sentence or not).
+ */
+export function TitleField({ value, label, onDone, placeholder }: { value: string; label: string; onDone: (value: string) => void | string | Promise<void | string>; placeholder?: string }) {
+  // The words are the field's own while they are written (an uncontrolled field), so no draw in between puts back a
+  // letter just typed; what the app holds is written into it as it changes, and on Esc or a refusal.
+  const box = useRef<HTMLInputElement>(null);
+  const [refused, setRefused] = useState<string | null>(null);
+  const putBack = useRef(false);
+  const fit = (element: HTMLInputElement) => (element.size = Math.max(4, (element.value || placeholder || '').length));
+  const show = (words: string) => {
+    const element = box.current;
+    if (!element) return;
+    element.value = words;
+    fit(element);
+  };
+  // Written in only as the app's value changes, never as it is first drawn: an effect run late on a busy page would put
+  // back words typed since.
+  const held = useRef(value);
+  useLayoutEffect(() => {
+    if (held.current === value) return;
+    held.current = value;
+    show(value);
+  }, [value]);
+  useLayoutEffect(() => void (box.current && fit(box.current)), []);
+  const keep = async (words: string) => {
+    if (words === value) return (show(value), setRefused(null));
+    const said = await onDone(words);
+    const no = typeof said === 'string' && said ? said : null;
+    setRefused(no);
+    if (no) show(value);
+  };
+  return (
+    <div class="mg-titlefield" data-problem={refused ? '' : undefined}>
+      <input
+        ref={box}
+        class="mg-titlefield-words"
+        aria-label={label}
+        aria-invalid={refused ? true : undefined}
+        placeholder={placeholder}
+        defaultValue={value}
+        onInput={(event) => (fit(event.currentTarget), refused && setRefused(null))}
+        onKeyDown={(event) => {
+          if (event.key === 'Enter') (event.preventDefault(), event.currentTarget.blur());
+          if (event.key === 'Escape') {
+            event.preventDefault();
+            event.stopPropagation();
+            putBack.current = true;
+            show(value);
+            setRefused(null);
+            event.currentTarget.blur();
+          }
+        }}
+        onBlur={(event) => {
+          if (putBack.current) return void (putBack.current = false);
+          void keep(event.currentTarget.value.trim() || value);
+        }}
+      />
+      {refused && (
+        <p class="mg-field-problem" role="alert">
+          {refused}
         </p>
       )}
     </div>

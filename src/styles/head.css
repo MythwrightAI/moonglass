@@ -264,6 +264,26 @@ a.mg-page-crumb:focus-visible {
   height: calc(14px * var(--mg-size));
 }
 
+/* The tabs with something at the right end of their row (gap 50): the tabs scroll, the end stays. */
+.mg-viewtabs-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.mg-viewtabs-row > .mg-viewtabs {
+  flex: 0 1 auto;
+}
+
+.mg-viewtabs-end {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+}
+
 /* A view's tools: icons at the left, the main action at the right. */
 .mg-viewtools {
   display: flex;

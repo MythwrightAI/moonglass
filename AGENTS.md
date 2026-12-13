@@ -120,12 +120,16 @@ Filter, the magnifier's search and New; two tables' menus kept apart; the Lanes'
 field bold, the width filled, + at the end, a foot adding a row, the keys still moving; the Crew's list with bands apart,
 the name in the link's ink, the app's cell, rows of two lines as tall as they measure, each line's menu by pointer and
 keys; the shots `table-grid` and `table-list`),
+`node test/forms.mjs` (the Inspections' Ask: a view the app draws among the tabs with its own icon, the rows' tools gone
+while it shows, a form's title as words until it has the keyboard, kept, put back and refused, questions with the
+label at 600, the kit's mark where one is to be answered, help above the control, a box of two lines, a row sent; the
+shot `form-view`),
 `node test/frame.mjs` (the demo with no strip on its main group, Search among the rail's places and the Inbox's count
 gone once read; the shot `frame-bare`),
 `node test/desktop.mjs` (the frame's desktop chrome as the desktop window frames the demo: nothing in a browser, the
 top claimed, the three buttons flush with the corner, drag regions, edges, maximised, macOS's room kept) and
 `node test/shots.mjs` (the tabs in every look and the starter, into `docs/shots/`; look at them, and commit them).
-All fifty-four use `src/check/browser.mjs`.
+All fifty-five use `src/check/browser.mjs`.
 
 **Shots are held to baselines** (0026): every shot a check takes is compared with its baseline in
 `docs/shots/baseline/` as a person sees it (anti-aliasing forgiven, canvases and running figures hidden), and the
@@ -151,9 +155,11 @@ never a deletion.
 - **A dialog is registered** (0023): `app.dialogs` with its sections, drawn by `Workbench`, or `Dialog` for state the
   app keeps; its sections as a whole page are `addSettingsPage` (0060). **A thing is named by `tooltip()`** (a native `title` is drawn by the kit too); a row of choices glides
   with `Glide` (every tab and section list has one mark that glides, 0047; `useGlide` for a row of a part's own). **A menu is registered** in `app.menus` and opened by `data-menu`; **a toast** is `app.toasts.add` (0027).
-  **A form is made of `Field`s** with the kit's pickers, a refusal given to its field as a sentence (0028). **A board
+  **A form is made of `Field`s** with the kit's pickers, a refusal given to its field as a sentence (0028), drawn as a
+  form draws it with `look="form"` (0077). **A board
   is fed through a `BoardSource`**, its columns open and its cards sized by their face as options (0074), and anything dragged uses `src/core/drag.ts` (0030). **A table's views are data**,
-  drawn by `TableViews` over the windowed table (0031), its look options (`look="grid"`, `"list"`, 0076). **A page's head is `PageHead`**, compact as a table's
+  drawn by `TableViews` over the windowed table (0031), its look options (`look="grid"`, `"list"`, 0076), a view's
+  body the app's where it names one (`bodies`, 0077). **A page's head is `PageHead`**, compact as a table's
   with `look="compact"`, its buttons `IconButton`s, and a thing's views and tools `ViewTabs` and `ViewTools` (0075). **A graph is fed through a `GraphSource`**, laid out in
   a worker from the kit's own text, or on the page where none can be had, and still at rest (0035). **Rows chosen are acted on through `app.rowActions`**, and a big source is
   read a page at a time with `pagedSource` (0034), its views shown by the server where it takes them (`view`, 0064). **A view's layout and colours are its data** (0036). **Comments on words are

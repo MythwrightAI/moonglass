@@ -865,3 +865,20 @@
 .demo-doing[data-doing='away'] .demo-dot {
   background: var(--mg-warn, #d29922);
 }
+
+/* The Inspections' Ask (decision 0077): a form's column, at the width a form is read at. */
+.demo-ask {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  max-width: 40rem;
+  padding: 8px 0 24px;
+}
+
+.demo-ask > .mg-field {
+  margin: 0;
+}
+
+.demo-ask > .mg-button {
+  align-self: flex-start;
+}

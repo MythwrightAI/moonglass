@@ -27,6 +27,9 @@ function bodyAt(app: MoonGlass, address: string): Body | null {
 
 export function TabPeek({ app, tab, shown }: { app: MoonGlass; tab: string; shown: boolean }) {
   useHeard((heard) => app.peeks.listen((one) => one === tab && heard()));
+  // Its head's controls are a token (gap 49): the trail's, or a close alone at the left.
+  useHeard((heard) => app.tokens.listen((ids) => ids.includes('peek-controls') && heard()));
+  const closeOnly = app.tokens.choice('peek-controls') === 'close';
   const peek = app.peeks.of(tab);
   const address = peekShown(peek);
   // What it showed stays drawn as it leaves.
@@ -49,7 +52,16 @@ export function TabPeek({ app, tab, shown }: { app: MoonGlass; tab: string; show
   return (
     <Presence show={address !== null} kind="slide-left">
       <aside ref={panel} class="mg-peek" data-peek={tab} hidden={!shown} tabIndex={-1} aria-label={`Side peek: ${title}`}>
-        <header class="mg-peek-head">
+        <header class="mg-peek-head" data-controls={closeOnly ? 'close' : undefined}>
+          {closeOnly ? (
+            <>
+              <button type="button" class="mg-peek-button" aria-label="Close the side peek" {...tooltip('Close', 'Esc')} onClick={close}>
+                »
+              </button>
+              <span class="mg-peek-title">{title}</span>
+            </>
+          ) : (
+          <>
           <button type="button" class="mg-peek-button" aria-label="Back" disabled={!canPeekStep(peek, -1)} {...tooltip('Back', 'Alt+←')} onClick={() => app.peeks.step(tab, -1)}>
             ‹
           </button>
@@ -63,6 +75,8 @@ export function TabPeek({ app, tab, shown }: { app: MoonGlass; tab: string; show
           <button type="button" class="mg-peek-button" aria-label="Close the side peek" {...tooltip('Close', 'Esc')} onClick={close}>
             ×
           </button>
+          </>
+          )}
         </header>
         <div class="mg-peek-body" key={drawn ?? ''}>
           {drawn && body ? (

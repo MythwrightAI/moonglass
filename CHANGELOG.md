@@ -4,6 +4,22 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.52.0 (2026-12-13)
+
+A view the app draws and a field as a form draws it (decision 0077; gaps 38, 39, 49 and 50).
+
+- `TableViews` `bodies`: a view may name a body the app draws (`View.body`), a form among the tabs with its own icon,
+  offered under + and in a tab's Layout beside the kit's layouts; while it is shown the rows' tools are not drawn.
+- `Field look="form"`: the label at 600 in the words' ink, `required` drawing the kit's mark and telling the control,
+  `help` between the label and the control. `TextBox`, a box of two lines; `TitleField`, a title drawn as words until
+  it has the keyboard, Enter keeping it, Esc putting it back, a refusal said under it.
+- The side peek's width, head height, title size, weight and line as tokens, and its controls a choice
+  (`peek-controls`: `trail`, or `close` alone at the left). Defaults unchanged.
+- `ViewTabs` `end`: something at the right end of the tabs' row; the Lanes' Add card stands there (the shot
+  `board-lanes` taken again).
+- The demo's Inspections have an Ask view. `test/forms.mjs` with the shot `form-view`; `test/peek.mjs` holds the
+  tokens; the shots `head-compact` and `table-grid` taken again with the Ask tab.
+
 ## 0.51.0 (2026-12-13)
 
 A table's grid and a list in columns as Mythwright draws them (decision 0076; gaps 37 and 41).

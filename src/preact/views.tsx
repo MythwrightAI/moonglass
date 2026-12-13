@@ -54,9 +54,24 @@ export interface TableViewsProps {
   icons?: Partial<Record<ViewLayout, ComponentChildren>>;
   /** How the table layout is drawn (decision 0076): `{ look: 'grid' }`, a foot, the app's cells, a row's menu. */
   table?: TableLookProps;
+  /** Views whose body the app draws (decision 0077), by name: a form among the tabs with its own icon. */
+  bodies?: Record<string, DrawnView>;
+}
+
+/** A body the app draws for a view (a form): what it is called among the layouts, its icon, and the drawing. */
+export interface DrawnView {
+  name: string;
+  icon?: ComponentChildren;
+  /** The view's body, given the view as shown (its draft where it has one). */
+  draw: (view: View) => ComponentChildren;
 }
 
 let made = 0;
+
+/** The body the app draws a view with, where it names one the app gave; null for a layout of the kit's. */
+function drawnBy(view: View, bodies: Record<string, DrawnView> | undefined): string | null {
+  return view.body && bodies?.[view.body] ? view.body : null;
+}
 
 /** A record without one of its keys. */
 function withoutKey<T>(was: Record<string, T>, key: string): Record<string, T> {
@@ -65,7 +80,7 @@ function withoutKey<T>(was: Record<string, T>, key: string): Record<string, T> {
   return next;
 }
 
-export function TableViews({ app, source, label, views: given, onViews, onOpen, today, bar = 'words', onNew, newLabel = 'New', icons, table: look }: TableViewsProps) {
+export function TableViews({ app, source, label, views: given, onViews, onOpen, today, bar = 'words', onNew, newLabel = 'New', icons, table: look, bodies }: TableViewsProps) {
   // Each table's menus are its own, so two tables drawn at once never answer for each other.
   const menus = useMemo(() => ({ column: `mg.column-${++made}`, view: `mg.view-${made}`, add: `mg.view-add-${made}`, sort: `mg.view-sort-${made}` }), []);
   const [finding, setFinding] = useState(false);
@@ -113,8 +128,8 @@ export function TableViews({ app, source, label, views: given, onViews, onOpen, 
   const nameOf = (id: string) => fields.find((one) => one.id === id)?.name ?? id;
 
   // The column heads' menu and the views' menu, registered while the views are drawn; they read the latest state.
-  const now = useRef({ view, shown, change, views, setViews, layouts });
-  now.current = { view, shown, change, views, setViews, layouts };
+  const now = useRef({ view, shown, change, views, setViews, layouts, bodies });
+  now.current = { view, shown, change, views, setViews, layouts, bodies };
   useEffect(() => {
     const column = app.menus.add({
       id: menus.column,
@@ -142,14 +157,21 @@ export function TableViews({ app, source, label, views: given, onViews, onOpen, 
       id: menus.view,
       title: 'View',
       items: (id): MenuItem[] => {
-        const { views: all, setViews: set, layouts: may, view: atNow, change: alter } = now.current;
+        const { views: all, setViews: set, layouts: may, view: atNow, change: alter, bodies: own } = now.current;
         const one = all.find((each) => each.id === id);
         if (!one) return [];
         // As icons, a view's layout and its colours are lines of its menu, for the view shown.
         const laid: MenuItem[] =
           bar === 'icons' && one.id === atNow.id
             ? [
-                { id: 'layout', label: 'Layout', items: may.map((kind) => ({ id: kind, label: LAYOUT_NAMES[kind], checked: (one.layout ?? 'table') === kind, run: () => alter({ layout: kind }) })) },
+                {
+                  id: 'layout',
+                  label: 'Layout',
+                  items: [
+                    ...may.map((kind) => ({ id: kind, label: LAYOUT_NAMES[kind], checked: !drawnBy(one, own) && (one.layout ?? 'table') === kind, run: () => alter({ layout: kind, body: undefined }) })),
+                    ...Object.entries(own ?? {}).map(([id, body]) => ({ id: `body-${id}`, label: body.name, checked: drawnBy(one, own) === id, run: () => alter({ body: id }) })),
+                  ],
+                },
                 { id: 'colour', label: 'Colour rows by a rule…', run: () => setColouring({ field: fields[0]?.id ?? '', op: 'is', value: '' }) },
                 { kind: 'separator' },
               ]
@@ -168,17 +190,18 @@ export function TableViews({ app, source, label, views: given, onViews, onOpen, 
     const add = app.menus.add({
       id: menus.add,
       title: 'New view',
-      items: (): MenuItem[] =>
-        now.current.layouts.map((kind) => ({
-          id: kind,
-          label: LAYOUT_NAMES[kind],
-          run: () => {
-            const { views: all, setViews: set } = now.current;
-            const id = `view-${++made}`;
-            set([...all, { id, name: `${LAYOUT_NAMES[kind]} ${all.length + 1}`, shared: false, layout: kind }]);
-            setAt(id);
-          },
-        })),
+      items: (): MenuItem[] => {
+        const added = (name: string, what: Partial<View>) => () => {
+          const { views: all, setViews: set } = now.current;
+          const id = `view-${++made}`;
+          set([...all, { id, name: `${name} ${all.length + 1}`, shared: false, ...what }]);
+          setAt(id);
+        };
+        return [
+          ...now.current.layouts.map((kind) => ({ id: kind, label: LAYOUT_NAMES[kind], run: added(LAYOUT_NAMES[kind], { layout: kind }) })),
+          ...Object.entries(now.current.bodies ?? {}).map(([id, body]) => ({ id: `body-${id}`, label: body.name, run: added(body.name, { body: id }) })),
+        ];
+      },
     });
     const sort = app.menus.add({
       id: menus.sort,
@@ -247,6 +270,13 @@ export function TableViews({ app, source, label, views: given, onViews, onOpen, 
     </>
   );
   const laidOf = (one: View): ViewLayout => (source.viewed ? 'table' : (one.layout ?? 'table'));
+  const own = drawnBy(shown, bodies);
+  const iconOf = (one: View) => {
+    const body = drawnBy(one.id === view.id ? shown : one, bodies);
+    if (body) return bodies![body]!.icon ?? <Glyph name="form" />;
+    const kind = one.id === view.id ? layout : laidOf(one);
+    return icons?.[kind] ?? <Glyph name={kind} />;
+  };
   const choices = (
     <>
       {(layout === 'gallery' || layout === 'list') && <Select label="Titled by" value={title?.id ?? ''} options={shownFields.map((one) => ({ value: one.id, label: one.name }))} onChange={(next) => change({ title: next })} />}
@@ -258,7 +288,7 @@ export function TableViews({ app, source, label, views: given, onViews, onOpen, 
       <>
         <ViewTabs
           label={label}
-          tabs={views.map((one) => ({ id: one.id, name: one.name, icon: icons?.[one.id === view.id ? layout : laidOf(one)] ?? <Glyph name={one.id === view.id ? layout : laidOf(one)} /> }))}
+          tabs={views.map((one) => ({ id: one.id, name: one.name, icon: iconOf(one) }))}
           at={view.id}
           onPick={setAt}
           menu={menus.view}
@@ -267,12 +297,17 @@ export function TableViews({ app, source, label, views: given, onViews, onOpen, 
           addMenu={menus.add}
         />
         <ViewTools label={label} end={onNew && <button type="button" class="mg-button primary mg-viewtools-new" onClick={onNew}>{newLabel}</button>}>
-          <IconButton label="Filter" icon="filter" buttonRef={adder} count={rules.length} pressed={asking !== null} onPress={() => setAsking({ field: fields[0]?.id ?? '', op: 'is', value: '' })} />
-          <IconButton label="Sort" icon="sort" menu={menus.sort} count={shown.sorts?.length} />
-          <FindWords label={label} words={words} onWords={setWords} open={finding} onOpen={setFinding} />
-          {choices}
+          {/* A body the app draws is the app's whole: the rows' tools are not its. */}
+          {!own && (
+            <>
+              <IconButton label="Filter" icon="filter" buttonRef={adder} count={rules.length} pressed={asking !== null} onPress={() => setAsking({ field: fields[0]?.id ?? '', op: 'is', value: '' })} />
+              <IconButton label="Sort" icon="sort" menu={menus.sort} count={shown.sorts?.length} />
+              <FindWords label={label} words={words} onWords={setWords} open={finding} onOpen={setFinding} />
+              {choices}
+            </>
+          )}
         </ViewTools>
-        {(rules.length > 0 || (shown.sorts ?? []).length > 0 || shown.group || (shown.colours ?? []).length > 0) && <div class="mg-views-chips">{chips}</div>}
+        {!own && (rules.length > 0 || (shown.sorts ?? []).length > 0 || shown.group || (shown.colours ?? []).length > 0) && <div class="mg-views-chips">{chips}</div>}
       </>
     ) : (
       <>
@@ -324,7 +359,12 @@ export function TableViews({ app, source, label, views: given, onViews, onOpen, 
           + Colour
         </button>
         <span class="mg-views-layout">
-          <Select label="Layout" value={layout} options={layouts.map((one) => ({ value: one, label: LAYOUT_NAMES[one] }))} onChange={(next: ViewLayout) => change({ layout: next })} />
+          <Select
+            label="Layout"
+            value={own ? `body:${own}` : layout}
+            options={[...layouts.map((one) => ({ value: one as string, label: LAYOUT_NAMES[one] })), ...Object.entries(bodies ?? {}).map(([id, body]) => ({ value: `body:${id}`, label: body.name }))]}
+            onChange={(next: string) => change(next.startsWith('body:') ? { body: next.slice(5) } : { layout: next as ViewLayout, body: undefined })}
+          />
           {choices}
         </span>
         <span class="mg-views-count">{viewed.rows()} of {viewed.total()}</span>
@@ -358,6 +398,12 @@ export function TableViews({ app, source, label, views: given, onViews, onOpen, 
       <Popover open={colouring !== null} anchor={() => colourer.current ?? adder.current} close={() => setColouring(null)} label="A colour for the rows that keep to a rule" class="mg-views-rule">
         {colouring && <ColourEditor rule={colouring} fields={fields.map((one) => ({ value: one.id, label: one.name }))} onDone={(made) => (setColouring(null), change({ colours: [...(shown.colours ?? []), made] }))} onCancel={() => setColouring(null)} />}
       </Popover>
+      {own && (
+        <div class="mg-views-table mg-views-body" data-layout="body" data-body={own}>
+          {bodies![own]!.draw(shown)}
+        </div>
+      )}
+      {!own && (
       <div class="mg-views-table" data-layout={layout}>
         {layout === 'table' && <TableView key={view.id} {...look} source={viewed} label={label} app={app} headMenu={menus.column} picked={picked} onPick={setPicked} />}
         {(layout === 'gallery' || layout === 'list') && (
@@ -383,6 +429,7 @@ export function TableViews({ app, source, label, views: given, onViews, onOpen, 
         )}
         <BulkBar app={app} table={label} source={viewed} picked={picked} onPick={setPicked} />
       </div>
+      )}
     </div>
   );
 }

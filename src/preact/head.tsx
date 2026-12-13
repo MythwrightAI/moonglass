@@ -155,11 +155,13 @@ export interface ViewTabsProps {
   onAdd?: () => void;
   addMenu?: string;
   addLabel?: string;
+  /** What stands at the right end of the tabs' row (gap 50): an action of the thing's own, as a board's Add card. */
+  end?: ComponentChildren;
 }
 
 /** A thing's views as tabs, each with its layout's icon, the one shown in the text's ink with a line under it. */
-export function ViewTabs({ label, tabs, at, onPick, menu, renaming, onRenamed, onAdd, addMenu, addLabel = 'New view' }: ViewTabsProps) {
-  return (
+export function ViewTabs({ label, tabs, at, onPick, menu, renaming, onRenamed, onAdd, addMenu, addLabel = 'New view', end }: ViewTabsProps) {
+  const list = (
     <div class="mg-viewtabs" role="tablist" aria-label={`${label}: views`}>
       <Glide chosen='[aria-selected="true"]' class="mg-viewtabs-mark" axis="x" />
       {tabs.map((one) =>
@@ -176,6 +178,13 @@ export function ViewTabs({ label, tabs, at, onPick, menu, renaming, onRenamed, o
         ),
       )}
       {(onAdd || addMenu) && <IconButton label={addLabel} icon="plus" class="mg-viewtabs-add" menu={addMenu} onPress={onAdd} />}
+    </div>
+  );
+  if (!end) return list;
+  return (
+    <div class="mg-viewtabs-row">
+      {list}
+      <span class="mg-viewtabs-end">{end}</span>
     </div>
   );
 }

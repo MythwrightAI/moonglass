@@ -329,3 +329,68 @@
   outline: 2px solid var(--mg-text);
   outline-offset: 1px;
 }
+
+/* A field as a form draws it (decision 0077): the label in the words' ink at 600, a mark in the error ink where it is
+   to be answered, its help between the label and the control in the faint ink, at the words' size. */
+.mg-field-form {
+  gap: calc(5px * var(--mg-density));
+}
+
+.mg-field-form .mg-field-label {
+  color: var(--mg-text);
+  font-size: calc(13px * var(--mg-size));
+  font-weight: 600;
+}
+
+.mg-field-required {
+  color: var(--mg-error);
+}
+
+.mg-field-help {
+  margin: 0;
+  color: var(--mg-faint);
+  font-size: calc(12px * var(--mg-size));
+}
+
+.mg-field-form .mg-field-help {
+  font-size: calc(13px * var(--mg-size));
+}
+
+/* A box of several lines, two lines tall at first. */
+.mg-textbox {
+  width: 100%;
+  min-height: calc(64px * var(--mg-tall));
+  resize: vertical;
+  font: inherit;
+  line-height: inherit;
+}
+
+/* A title edited in place: the words as they are, a box only while it has the keyboard. */
+.mg-titlefield-words {
+  box-sizing: border-box;
+  max-width: 100%;
+  margin: 0 0 0 -5px;
+  padding: 1px 4px;
+  border: 1px solid transparent;
+  border-radius: var(--mg-radius);
+  background: transparent;
+  color: var(--mg-text);
+  font: inherit;
+  font-size: 1.4em;
+  font-weight: 600;
+  line-height: inherit;
+}
+
+.mg-titlefield-words:hover {
+  background: var(--mg-hover, rgba(255, 255, 255, 0.05));
+}
+
+.mg-titlefield-words:focus {
+  border-color: var(--mg-line-strong);
+  background: var(--mg-raised-solid);
+  outline: none;
+}
+
+.mg-titlefield[data-problem] .mg-titlefield-words {
+  border-color: var(--mg-error);
+}
