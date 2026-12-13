@@ -315,6 +315,24 @@ app.foldGroup('side');                                             // or Ctrl+\,
 
 `test/outline.test.ts`; `test/outline.mjs`. The demo's Pages (Alt+S).
 
+## An outline the app keeps
+
+```tsx
+<Outline source={steps} label="Build" expanded={open} onExpanded={setOpen} show={{ tools: false, pinned: false, recents: false }} current={now} />
+```
+
+- `expanded` and `onExpanded` (decision 0053): the branches open, kept by the app, which may fold a group once at a
+  moment of its own and then keep the person's choice. Without `expanded` the outline keeps its own and still tells
+  `onExpanded`. (`onOpen` opens a thing, as before.)
+- `show`: leave out the tools (Expand all, Collapse all), Pinned or Recents; each is shown by default.
+- A node's own `mark` (✓, a number), `count` and `state` (`done`, `now`, `in-view`, `later`, or the app's own; the line's
+  class `is-<state>` and `data-state`).
+- `current` (`aria-current`; else the first line whose state is `now`): a folded branch holding it shows a dot, said
+  "The current one is inside".
+- Pure: `currentOf`, `holding`, `foldedHolding`, `toggled`.
+
+`test/outline.test.ts`; `test/steps.mjs`, with the shot `steps-outline`. The demo's Steps (Alt+Y).
+
 ## The palette's recent commands, and the search of everything
 
 ```tsx

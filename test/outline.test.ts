@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import type { OutlineNode } from '../src/core/outline.ts';
-import { altMove, branches, dropOn, dropPlace, mayGo, moved, nextMark, opened, placeOf } from '../src/core/outline.ts';
+import { altMove, branches, currentOf, dropOn, dropPlace, foldedHolding, holding, mayGo, moved, nextMark, opened, placeOf, toggled } from '../src/core/outline.ts';
 import { linesOf } from '../src/core/tree.ts';
 
 const tree: OutlineNode[] = [
@@ -51,4 +51,33 @@ test('Expand all opens every branch; the things opened lately are kept, the last
   const column = { id: 'flag', name: 'Flag', kind: 'mark' as const, marks: ['', '!', '?'] };
   assert.equal(nextMark(column, undefined), '!');
   assert.equal(nextMark(column, '?'), '');
+});
+
+const steps: OutlineNode[] = [
+  { id: 'setup', name: 'Initial setup', children: [{ id: 'stack', name: 'Stack', mark: '✓', state: 'done' }, { id: 'windows', name: 'Windows', mark: '2', state: 'now' }] },
+  { id: 'build', name: 'Build setup', count: 3, children: [{ id: 'board', name: 'Board', state: 'later' }] },
+];
+
+test('the current thing is the one given, else the first whose state is now; one not in the tree is none', () => {
+  assert.equal(currentOf(steps), 'windows');
+  assert.equal(currentOf(steps, 'board'), 'board');
+  assert.equal(currentOf(steps, null), null, 'an app may say there is none');
+  assert.equal(currentOf(steps, 'gone'), null);
+  assert.equal(currentOf([{ id: 'a', name: 'A' }]), null);
+});
+
+test('a folded branch holding the current thing is dotted, and an open one or one not holding it is not', () => {
+  assert.deepEqual(holding(steps, 'windows'), ['setup']);
+  assert.deepEqual([...foldedHolding(steps, 'windows', new Set())], ['setup']);
+  assert.deepEqual([...foldedHolding(steps, 'windows', new Set(['setup']))], []);
+  assert.deepEqual([...foldedHolding(steps, 'stack', new Set(['build']))], ['setup']);
+  assert.deepEqual([...foldedHolding(steps, null, new Set())], []);
+});
+
+test('a branch opened or shut gives a new set, the one given kept as it was', () => {
+  const was = new Set(['setup']);
+  const next = toggled(was, 'build', true);
+  assert.deepEqual([...next].sort(), ['build', 'setup']);
+  assert.deepEqual([...was], ['setup']);
+  assert.deepEqual([...toggled(next, 'setup', false)], ['build']);
 });

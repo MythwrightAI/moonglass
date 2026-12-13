@@ -244,3 +244,55 @@
   font-size: 12px;
   pointer-events: none;
 }
+
+/* A line's own mark, count and state (decision 0053), and the dot on a folded branch holding the current thing. */
+.mg-outline-mark {
+  flex: 0 0 auto;
+  min-width: 14px;
+  color: var(--mg-dim);
+  font-family: var(--mg-mono);
+  font-size: 11px;
+  text-align: center;
+}
+
+.mg-outline-count {
+  flex: 0 0 auto;
+  color: var(--mg-dim);
+  font-family: var(--mg-mono);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+
+.mg-outline-dot {
+  flex: 0 0 auto;
+  width: 6px;
+  height: 6px;
+  border-radius: var(--mg-radius);
+  background: var(--mg-accent);
+}
+
+.mg-outline-line.is-done .mg-outline-name {
+  color: var(--mg-dim);
+}
+
+.mg-outline-line.is-done .mg-outline-mark {
+  color: var(--mg-good, var(--mg-accent));
+}
+
+.mg-outline-line.is-now .mg-outline-name,
+.mg-outline-line[aria-current='true'] .mg-outline-name {
+  font-weight: 600;
+}
+
+.mg-outline-line.is-now .mg-outline-mark,
+.mg-outline-line[aria-current='true'] .mg-outline-mark {
+  color: var(--mg-accent);
+}
+
+.mg-outline-line.is-in-view .mg-outline-name {
+  color: var(--mg-text);
+}
+
+.mg-outline-line.is-later {
+  opacity: 0.6;
+}

@@ -5,12 +5,18 @@
 // are `src/core/outline.ts` and `src/core/tree.ts`.
 //
 //   <Outline source={pages} label="Pages" onOpen={(node) => open(node.id)} pinned={pinned} onPinned={setPinned} />
+//   <Outline source={steps} label="Build" expanded={open} onExpanded={setOpen} show={{ tools: false, pinned: false, recents: false }} current={now} />
+//
+// Controlled (decision 0053): `expanded` and `onExpanded` keep which branches are open outside it (an app folds a group
+// once, at a moment of its own, then keeps the person's choice), and `show` leaves out the tools, Pinned or Recents. A
+// line carries its own `mark` (✓, a number), `count` and `state` (a class `is-<state>`); a folded branch holding the
+// current thing shows a dot.
 
 import { useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { ask } from '../core/cells.ts';
 import { DRAG_FROM } from '../core/drag.ts';
 import type { OutlineNode, OutlineSource, Place } from '../core/outline.ts';
-import { altMove, branches, dropOn, dropPlace, nextMark, nodeOf, opened } from '../core/outline.ts';
+import { altMove, branches, currentOf, dropOn, dropPlace, foldedHolding, nextMark, nodeOf, opened, toggled } from '../core/outline.ts';
 import { linesOf, treeKey } from '../core/tree.ts';
 import { useHeard } from './workbench.tsx';
 
@@ -40,13 +46,30 @@ export interface OutlineProps {
   buttons?: readonly LineButton[];
   /** Told a sentence a move or a change was refused with. */
   onRefused?: (said: string) => void;
+  /** The branches open, kept by the app (with `onExpanded`); the outline keeps its own where none is given. */
+  expanded?: readonly string[];
+  /** Told the branches open after each change, whoever keeps them. */
+  onExpanded?: (ids: string[]) => void;
+  /** What is drawn above the tree: Expand all and Collapse all (`tools`), Pinned and Recents. Each shown by default. */
+  show?: { tools?: boolean; pinned?: boolean; recents?: boolean };
+  /** The current thing (`aria-current`, and a dot on a folded branch holding it); else the first whose state is `now`. */
+  current?: string | null;
 }
 
-export function Outline({ source, label, onOpen, pinned = [], onPinned, recent: given, onRecent, fold = 'chevron', buttons = [], onRefused }: OutlineProps) {
+export function Outline({ source, label, onOpen, pinned = [], onPinned, recent: given, onRecent, fold = 'chevron', buttons = [], onRefused, expanded, onExpanded, show = {}, current: currentGiven }: OutlineProps) {
   useHeard((heard) => (source.listen ? source.listen(heard) : () => {}));
   const nodes = source.nodes();
   const columns = source.columns ?? [];
-  const [open, setOpen] = useState<Set<string>>(() => new Set());
+  const [own, setOwn] = useState<Set<string>>(() => new Set(expanded ?? []));
+  // Kept by the app where it gives them, else by the outline; either way the app is told each change.
+  const open = useMemo(() => (expanded ? new Set(expanded) : own), [expanded, own]);
+  const setOpen = (change: (was: ReadonlySet<string>) => Set<string>) => {
+    const next = change(open);
+    if (!expanded) setOwn(next);
+    onExpanded?.([...next]);
+  };
+  const current = currentOf(nodes, currentGiven);
+  const dotted = foldedHolding(nodes, current, open);
   const [cursor, setCursor] = useState<string | null>(null);
   const [kept, setKept] = useState<readonly string[]>([]);
   const [drag, setDrag] = useState<{ id: string; drop: { line: string; where: 'before' | 'inside' | 'after' } | null; x: number; y: number } | null>(null);
@@ -67,7 +90,7 @@ export function Outline({ source, label, onOpen, pinned = [], onPinned, recent: 
     moving.current = true;
     setCursor(id);
   };
-  const toggle = (id: string, to: boolean) => setOpen((was) => (to ? new Set([...was, id]) : new Set([...was].filter((one) => one !== id))));
+  const toggle = (id: string, to: boolean) => setOpen((was) => toggled(was, id, to));
   const openThing = (node: OutlineNode) => {
     const next = opened(recent, node.id);
     setKept(next);
@@ -176,17 +199,19 @@ export function Outline({ source, label, onOpen, pinned = [], onPinned, recent: 
 
   return (
     <div class="mg-outline" data-fold={fold} onKeyDown={(event) => event.key === 'Escape' && drag && (event.preventDefault(), (pressed.current = null), setDrag(null))}>
-      <div class="mg-outline-tools">
-        <span class="mg-outline-title">{label}</span>
-        <button type="button" class="mg-outline-tool" onClick={() => setOpen(new Set(branches(nodes)))}>
-          Expand all
-        </button>
-        <button type="button" class="mg-outline-tool" onClick={() => setOpen(new Set())}>
-          Collapse all
-        </button>
-      </div>
-      {section('Pinned', pinned.filter((id) => nodeOf(nodes, id)))}
-      {section('Recents', recent)}
+      {show.tools !== false && (
+        <div class="mg-outline-tools">
+          <span class="mg-outline-title">{label}</span>
+          <button type="button" class="mg-outline-tool" onClick={() => setOpen(() => new Set(branches(nodes)))}>
+            Expand all
+          </button>
+          <button type="button" class="mg-outline-tool" onClick={() => setOpen(() => new Set())}>
+            Collapse all
+          </button>
+        </div>
+      )}
+      {show.pinned !== false && section('Pinned', pinned.filter((id) => nodeOf(nodes, id)))}
+      {show.recents !== false && section('Recents', recent)}
       {said && (
         <p class="mg-outline-said" role="alert">
           {said}
@@ -200,8 +225,11 @@ export function Outline({ source, label, onOpen, pinned = [], onPinned, recent: 
             <li
               key={node.id}
               role="treeitem"
-              class={`mg-outline-line${drag?.id === node.id ? ' mg-outline-dragged' : ''}`}
+              class={`mg-outline-line${drag?.id === node.id ? ' mg-outline-dragged' : ''}${node.state ? ` is-${node.state}` : ''}`}
               data-line={node.id}
+              data-state={node.state}
+              data-holds-current={dotted.has(node.id) || undefined}
+              aria-current={node.id === current ? 'true' : undefined}
               data-drop={target}
               aria-level={line.depth + 1}
               aria-expanded={line.branch ? line.open : undefined}
@@ -220,7 +248,10 @@ export function Outline({ source, label, onOpen, pinned = [], onPinned, recent: 
                 {twist(line.branch, line.open)}
               </span>
               {node.kind && <span class={`mg-kind mg-kind-${node.kind}`} aria-hidden="true" />}
+              {node.mark !== undefined && <span class="mg-outline-mark">{node.mark}</span>}
               <span class="mg-outline-name">{node.name}</span>
+              {dotted.has(node.id) && <span class="mg-outline-dot" role="img" aria-label="The current one is inside" />}
+              {node.count !== undefined && <span class="mg-outline-count">{node.count}</span>}
               <span class="mg-outline-buttons">
                 {onPinned && (
                   <button type="button" tabIndex={-1} aria-label={`${pinned.includes(node.id) ? 'Unpin' : 'Pin'} ${node.name}`} onClick={(event) => (event.stopPropagation(), onPinned(pinned.includes(node.id) ? pinned.filter((one) => one !== node.id) : [...pinned, node.id]))}>

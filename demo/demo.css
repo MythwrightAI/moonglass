@@ -902,3 +902,23 @@
 .demo-layout-slide p {
   line-height: 1.5;
 }
+
+/* The Steps (Alt+Y): an outline kept by the app, and what moves it. */
+.demo-steps {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  height: 100%;
+  min-height: 0;
+}
+
+.demo-steps .mg-outline {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.demo-steps-buttons {
+  display: flex;
+  gap: 8px;
+  padding: 0 8px 8px;
+}

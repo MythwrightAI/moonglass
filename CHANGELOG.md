@@ -4,6 +4,19 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.32.0 (2026-12-13)
+
+An outline an app keeps (decision 0053), so a column of steps such as ArgoFab's is the kit's `Outline`.
+
+- `expanded` and `onExpanded`: the branches open, kept by the app (folded once at a moment of its own, then the
+  person's choice kept); without them the outline keeps its own, as before, and still tells `onExpanded`.
+- `show`: the tools (Expand all, Collapse all), Pinned and Recents each optional, shown by default.
+- A line's own `mark`, `count` and `state` (`is-<state>`, `data-state`; the kit draws done, now, in view and later).
+- `current`, else the first line `now`: `aria-current`, and a dot on a folded branch holding it.
+- Pure, with tests: `currentOf`, `holding`, `foldedHolding`, `toggled`.
+- The demo's Steps (Alt+Y): Approve folds Initial setup once; Next step moves the step now.
+- `test/steps.mjs` in the browser, with the shot `steps-outline`; `test/outline.mjs` holds the outline as it was.
+
 ## 0.31.0 (2026-12-13)
 
 Layout tokens an app loads from data and applies while it runs (decision 0052): what ArgoFab tunes live from its

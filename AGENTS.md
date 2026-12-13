@@ -78,10 +78,13 @@ two workspaces, and in place with a crumb opened apart),
 `node test/tokens.mjs` (the layout tokens applied while the page runs: the column, the first line, ‹ and ›, the field's
 gap, the display type, a slide's time, the lines of a long and a fitted text, a refusal, a whole look by Ctrl+Enter, the
 backdrop's density, with no reload; the shot `tokens-layout`),
+`node test/steps.mjs` (an outline the app keeps: its open branches folded once by the app and then the person's, no
+tools or sections, each line's mark, count and state, a dot on a folded group holding the step now; the shot
+`steps-outline`),
 `node test/desktop.mjs` (the frame's desktop chrome as the desktop window frames the demo: nothing in a browser, the
 top claimed, the three buttons flush with the corner, drag regions, edges, maximised, macOS's room kept) and
 `node test/shots.mjs` (the tabs in every look and the starter, into `docs/shots/`; look at them, and commit them).
-All thirty-eight use `src/check/browser.mjs`.
+All thirty-nine use `src/check/browser.mjs`.
 
 **Shots are held to baselines** (0026): every shot a check takes is compared with its baseline in
 `docs/shots/baseline/` as a person sees it (anti-aliasing forgiven, canvases and running figures hidden), and the
@@ -116,7 +119,7 @@ never a deletion.
   on the page's body (0038). **A chart of several series is a `Plot`**, its colours the look's eight (0039). **A person's
   keys are the own layer** (`app.setOwnKeys`), changed on the `HotkeysPage` (0040). **Vim mode is `hearVim`**, off
   until a person turns it on (0041). **What the search of everything looks through is registered** in `app.searches` (0043). **A
-  side panel is an `Outline`** fed through an `OutlineSource`; a panel folds with `app.foldGroup` (0044). **Every view has an
+  side panel is an `Outline`** fed through an `OutlineSource`, its open branches the app's where it keeps them (0053); a panel folds with `app.foldGroup` (0044). **Every view has an
   address** through `app.places.routes`; a place goes on in its tab with `placeLink` or `app.places.go`, keeps what it
   would lose with `useKept`, says it is unsaved with `useUnsaved`, and a tab is closed with `app.closeTab` (0046). **A
   value tuned by eye is a layout token** (`app.tokens`, 0052), read from its CSS variable with the default as fallback.

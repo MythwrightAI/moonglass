@@ -19,6 +19,15 @@ export interface OutlineNode extends TreeNode {
   children?: OutlineNode[];
   /** Each column's value: a toggle's on or off, a mark's mark. */
   values?: Readonly<Record<string, boolean | string>>;
+  /** A mark of its own before its name: ✓, a number, a letter. */
+  mark?: string;
+  /** A count of its own after its name. */
+  count?: number | string;
+  /**
+   * Where it stands, as the app says it (`done`, `now`, `in-view`, `later`, or its own): the line's class `is-<state>`
+   * and `data-state`. A line `now` is the current one where the outline is given none (`current`).
+   */
+  state?: string;
 }
 
 export interface OutlineSource {
@@ -146,4 +155,40 @@ export function nextMark(column: OutlineColumn, now: string | boolean | undefine
 /** A thing by its id, for the sections that name things (Pinned, Recents). */
 export function nodeOf(nodes: readonly OutlineNode[], id: string): OutlineNode | null {
   return find(nodes, id);
+}
+
+/** The current thing: the one given, else the first whose state is `now`; null where there is none. */
+export function currentOf(nodes: readonly OutlineNode[], given?: string | null): string | null {
+  if (given !== undefined) return given && nodeOf(nodes, given) ? given : null;
+  const walk = (list: readonly OutlineNode[]): string | null => {
+    for (const one of list) {
+      if (one.state === 'now') return one.id;
+      const below = walk(one.children ?? []);
+      if (below) return below;
+    }
+    return null;
+  };
+  return walk(nodes);
+}
+
+/** The branches that hold `current` somewhere below them (its ancestors), outermost first. */
+export function holding(nodes: readonly OutlineNode[], current: string | null): string[] {
+  if (!current) return [];
+  const way: string[] = [];
+  const walk = (list: readonly OutlineNode[], trail: string[]): boolean => list.some((one) => (one.id === current ? (way.push(...trail), true) : walk(one.children ?? [], [...trail, one.id])));
+  walk(nodes, []);
+  return way;
+}
+
+/** The branches to show a dot on: those holding the current thing that are folded, so it cannot be seen. */
+export function foldedHolding(nodes: readonly OutlineNode[], current: string | null, open: ReadonlySet<string>): Set<string> {
+  return new Set(holding(nodes, current).filter((id) => !open.has(id)));
+}
+
+/** The branches open after one is opened or shut: a new set, the one given left as it is. */
+export function toggled(open: ReadonlySet<string>, id: string, to: boolean): Set<string> {
+  const next = new Set(open);
+  if (to) next.add(id);
+  else next.delete(id);
+  return next;
 }

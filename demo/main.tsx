@@ -44,6 +44,7 @@ import { DemoMenu, registerMenu } from './menu.tsx';
 import { effectsViews } from './effects.ts';
 import { addPlaces } from './places.tsx';
 import { addTokens } from './tokens.tsx';
+import { addSteps } from './steps.tsx';
 import type { EffectsHook } from './effects.ts';
 
 const LAYOUT_KEY = 'moonglass-demo-layout-8';
@@ -339,6 +340,7 @@ app.extensions.available.add(googleDrive());
 // what was kept of them is read once the routes are there, so the tabs made for addresses are made again.
 addPlaces(app, startLayout);
 addTokens(app);
+addSteps(app);
 const PLACES_KEY = 'moonglass-demo-places-1';
 try {
   app.places.restore(JSON.parse(localStorage.getItem(PLACES_KEY) ?? 'null'));
@@ -472,6 +474,7 @@ app.keymaps.add({
       'alt+l': 'view.open.graph',
       'alt+r': 'view.open.dealers',
       'alt+t': 'view.open.tokens',
+      'alt+y': 'view.open.steps',
       'alt+o': 'order.new',
       'alt+p': 'view.open.parts',
       'alt+f': 'view.open.files',
