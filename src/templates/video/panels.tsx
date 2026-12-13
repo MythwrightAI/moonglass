@@ -9,7 +9,7 @@ import { idOf } from '../../core/selection.ts';
 import type { Clip } from '../../core/timeline.ts';
 import { clipsAt, shownAt, trackOf, trimClip } from '../../core/timeline.ts';
 import { TransportBar, useHeard } from '../../preact/index.ts';
-import { drawLook, thumbOf, waveOf } from './looks.ts';
+import { atLeast, drawLook, thumbOf, waveOf } from './looks.ts';
 import type { VideoModel } from './model.ts';
 import { clock } from './model.ts';
 
@@ -34,12 +34,13 @@ const sizeOf = (canvas: HTMLCanvasElement, holder: HTMLElement) => {
 
 /** Draws the frame at the playhead: each video track's clip there, the lowest first, with its effects. */
 function drawFrame(g: CanvasRenderingContext2D, model: VideoModel, w: number, h: number): void {
+  if (!(w >= 1 && h >= 1)) return;
   g.fillStyle = '#000';
   g.fillRect(0, 0, w, h);
   const layers = shownAt(model.line, model.at).reverse();
   if (!layers.length) {
     g.fillStyle = '#5a6488';
-    g.font = `${Math.round(h * 0.045)}px system-ui, sans-serif`;
+    g.font = `${Math.round(atLeast(1, h * 0.045))}px system-ui, sans-serif`;
     g.textAlign = 'center';
     g.fillText('No clip at the playhead', w / 2, h / 2);
     g.textAlign = 'start';
@@ -56,7 +57,7 @@ function drawFrame(g: CanvasRenderingContext2D, model: VideoModel, w: number, h:
     drawLook(g, media.look, w, h, clip.in + (model.at - clip.start), media.hue);
     g.restore();
     if (clip.effects?.includes('vignette')) {
-      const shade = g.createRadialGradient(w / 2, h / 2, h * 0.3, w / 2, h / 2, h * 0.85);
+      const shade = g.createRadialGradient(w / 2, h / 2, atLeast(0, h * 0.3), w / 2, h / 2, atLeast(0, h * 0.85));
       shade.addColorStop(0, 'rgba(0,0,0,0)');
       shade.addColorStop(1, 'rgba(0,0,0,0.75)');
       g.fillStyle = shade;
@@ -78,9 +79,11 @@ export function Preview({ app, model }: { app: MoonGlass; model: VideoModel }) {
       g.setTransform(ratio, 0, 0, ratio, 0, 0);
       g.fillStyle = '#05070e';
       g.fillRect(0, 0, width, height);
-      // The picture, 16:9, as large as fits.
+      // The picture, 16:9, as large as fits; none in a box too small to hold one (hidden, or squeezed to nothing by the
+      // timeline), whose sizes would be nought or negative.
       const fw = Math.min(width - 16, ((height - 16) * 16) / 9);
       const fh = (fw * 9) / 16;
+      if (!(fw >= 1 && fh >= 1)) return;
       const [x, y] = [(width - fw) / 2, (height - fh) / 2];
       g.save();
       g.translate(x, y);

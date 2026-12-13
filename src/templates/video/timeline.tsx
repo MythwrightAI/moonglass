@@ -201,7 +201,10 @@ export function TimelineView({ app, model }: { app: MoonGlass; model: VideoModel
     const draw = () => {
       const { view: v, width } = live.current;
       const ratio = Math.min(2, window.devicePixelRatio || 1);
-      if (canvas.width !== Math.round(width * ratio)) canvas.width = Math.round(width * ratio);
+      // A canvas's width is never negative (a width set below nought wraps round to an enormous one).
+      const pixels = Math.max(1, Math.round(width * ratio));
+      if (canvas.width !== pixels) canvas.width = pixels;
+      if (!(width >= 1)) return;
       if (canvas.height !== RULER * ratio) canvas.height = RULER * ratio;
       g.setTransform(ratio, 0, 0, ratio, 0, 0);
       g.clearRect(0, 0, width, RULER);

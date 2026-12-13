@@ -4,6 +4,20 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.10.2 (2026-12-12)
+
+- **The video template no longer throws when its preview measures nothing.** With the preview hidden or squeezed to
+  nothing (a timeline kept at its width in a small window), the picture's size came out negative and the countdown
+  look's `arc` threw ("the radius provided (-1.44) is negative"). The preview now draws nothing in a box too small to
+  hold a picture, every look and the frame draw nothing below a pixel, and every radius and font size taken from a
+  size is held at nought or one (`atLeast`), so a NaN or negative size never reaches the canvas.
+- **Audited the other templates for the same pattern**: the image template's layers (the sun, the clouds, the halo),
+  its vignette and its brush dab now hold their radii the same way (and a picture of no size paints nothing, where a
+  step of w / 40 along nought would never have ended); the timeline's ruler never sets a canvas width below one.
+- `test/looks.test.ts` draws every video look and picture layer at 0×0, 1×1 and negative and NaN sizes against a
+  context as strict as a browser's (it failed on the old code); `test/templates.mjs` hides the preview and squeezes
+  it to nothing and to a pixel while it plays, with no page error (it reproduced the error on the old code).
+
 ## 0.10.1 (2026-12-12)
 
 - **A passer is as faint as asked whenever its middle is over the content.** Its fade reached `passAlpha` only once its

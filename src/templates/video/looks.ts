@@ -5,10 +5,20 @@ import type { Look } from './info.ts';
 
 type G = CanvasRenderingContext2D;
 
+/**
+ * A length a canvas call takes that must not be negative (a radius, a font size): nought or more, never NaN. A size
+ * derived from a box that measured nothing (a hidden or tiny panel) is negative, and `arc` and `createRadialGradient`
+ * throw on a negative radius.
+ */
+export const atLeast = (low: number, value: number): number => (Number.isFinite(value) ? Math.max(low, value) : low);
+
 const bars = ['#c0c0c0', '#c0c000', '#00c0c0', '#00c000', '#c000c0', '#c00000', '#0000c0'];
 
 /** Draws `look` at `t` seconds into its source, filling `w` by `h`. */
 export function drawLook(g: G, look: Look, w: number, h: number, t: number, hue: number): void {
+  // A box that measured nothing (a hidden or squeezed preview) draws nothing: its sizes would be nought or negative,
+  // and a step of w / 24 along nought would never end.
+  if (!(w >= 1 && h >= 1)) return;
   switch (look) {
     case 'bars': {
       const bw = w / bars.length;
@@ -64,7 +74,7 @@ export function drawLook(g: G, look: Look, w: number, h: number, t: number, hue:
       g.fillRect(0, 0, w, h);
       g.fillStyle = 'rgba(255,236,190,0.9)';
       g.beginPath();
-      g.arc(w * 0.7, h * 0.55, h * 0.09, 0, Math.PI * 2);
+      g.arc(w * 0.7, h * 0.55, atLeast(0, h * 0.09), 0, Math.PI * 2);
       g.fill();
       for (const [depth, shade] of [[0.25, '#3a2b55'], [0.55, '#241a3a'], [1, '#120d1f']] as const) {
         g.fillStyle = shade;
@@ -103,7 +113,7 @@ export function drawLook(g: G, look: Look, w: number, h: number, t: number, hue:
       g.fillStyle = '#d8d2c4';
       g.fillRect(0, 0, w, h);
       const n = Math.max(1, 8 - Math.floor(t));
-      const r = Math.min(w, h) * 0.38;
+      const r = atLeast(0, Math.min(w, h) * 0.38);
       g.fillStyle = '#9e978a';
       g.beginPath();
       g.moveTo(w / 2, h / 2);
@@ -123,7 +133,7 @@ export function drawLook(g: G, look: Look, w: number, h: number, t: number, hue:
       g.lineTo(w / 2, h);
       g.stroke();
       g.fillStyle = '#1d1b18';
-      g.font = `700 ${Math.round(r * 1.1)}px ui-monospace, monospace`;
+      g.font = `700 ${Math.round(atLeast(1, r * 1.1))}px ui-monospace, monospace`;
       g.textAlign = 'center';
       g.textBaseline = 'middle';
       g.fillText(String(n), w / 2, h / 2 + r * 0.05);
@@ -140,10 +150,10 @@ export function drawLook(g: G, look: Look, w: number, h: number, t: number, hue:
       g.fillRect(w * 0.06, h * 0.83, w * 0.3 * k, h * 0.06);
       if (k > 0.6) {
         g.fillStyle = '#fff';
-        g.font = `700 ${Math.round(h * 0.055)}px system-ui, sans-serif`;
+        g.font = `700 ${Math.round(atLeast(1, h * 0.055))}px system-ui, sans-serif`;
         g.fillText('MARA OKONJO', w * 0.08, h * 0.795);
         g.fillStyle = '#c9d3ea';
-        g.font = `${Math.round(h * 0.035)}px system-ui, sans-serif`;
+        g.font = `${Math.round(atLeast(1, h * 0.035))}px system-ui, sans-serif`;
         g.fillText('Harbour pilot, night shift', w * 0.08, h * 0.872);
       }
       break;

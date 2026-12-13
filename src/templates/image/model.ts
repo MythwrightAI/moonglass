@@ -160,7 +160,9 @@ export class ImageModel {
     }
     if (this.state.adjust.vignette) {
       const k = this.state.adjust.vignette / 100;
-      const shade = g.createRadialGradient(this.width / 2, this.height / 2, Math.min(this.width, this.height) * (0.55 - 0.3 * k), this.width / 2, this.height / 2, Math.hypot(this.width, this.height) / 2);
+      // Radii never below nought, whatever the vignette's setting or the picture's size.
+      const inner = Math.max(0, Math.min(this.width, this.height) * (0.55 - 0.3 * Math.min(1, Math.max(0, k))));
+      const shade = g.createRadialGradient(this.width / 2, this.height / 2, inner, this.width / 2, this.height / 2, Math.max(inner, Math.hypot(this.width, this.height) / 2));
       shade.addColorStop(0, 'rgba(0,0,0,0)');
       shade.addColorStop(1, `rgba(0,0,0,${0.85 * k})`);
       g.save();

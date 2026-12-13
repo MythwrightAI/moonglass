@@ -14,7 +14,13 @@ function seeded(seed: number): () => number {
   };
 }
 
+/** A radius or a size a canvas call takes: nought or more, never NaN (a negative radius makes `arc` throw). */
+const atLeast = (low: number, value: number): number => (Number.isFinite(value) ? Math.max(low, value) : low);
+
 export function paintBase(g: G, base: Base, w: number, h: number): void {
+  // A picture of no size paints nothing: its sizes would be nought or negative, and a step of w / 40 along nought
+  // would never end.
+  if (!(w >= 1 && h >= 1)) return;
   g.clearRect(0, 0, w, h);
   switch (base) {
     case 'sky': {
@@ -33,7 +39,7 @@ export function paintBase(g: G, base: Base, w: number, h: number): void {
         g.fillRect(random() * w, y, 1 + random() * 1.6, 1 + random() * 1.6);
       }
       g.globalAlpha = 1;
-      const sun = g.createRadialGradient(w * 0.66, h * 0.62, 0, w * 0.66, h * 0.62, h * 0.35);
+      const sun = g.createRadialGradient(w * 0.66, h * 0.62, 0, w * 0.66, h * 0.62, atLeast(0, h * 0.35));
       sun.addColorStop(0, 'rgba(255,236,190,1)');
       sun.addColorStop(0.18, 'rgba(255,214,150,0.95)');
       sun.addColorStop(0.2, 'rgba(255,170,120,0.45)');
@@ -49,7 +55,7 @@ export function paintBase(g: G, base: Base, w: number, h: number): void {
         band.addColorStop(1, 'rgba(90,50,100,0)');
         g.fillStyle = band;
         g.beginPath();
-        g.ellipse(random() * w, y, w * (0.15 + random() * 0.2), 10 + random() * 14, 0, 0, Math.PI * 2);
+        g.ellipse(random() * w, y, atLeast(0, w * (0.15 + random() * 0.2)), 10 + random() * 14, 0, 0, Math.PI * 2);
         g.fill();
       }
       break;
@@ -150,7 +156,7 @@ export function paintBase(g: G, base: Base, w: number, h: number): void {
       g.lineTo(w * 0.1, y + h * 0.1);
       g.lineTo(x, y + h * 0.012);
       g.fill();
-      const halo = g.createRadialGradient(x, y, 0, x, y, h * 0.12);
+      const halo = g.createRadialGradient(x, y, 0, x, y, atLeast(0, h * 0.12));
       halo.addColorStop(0, 'rgba(255,245,210,0.95)');
       halo.addColorStop(1, 'rgba(255,200,140,0)');
       g.fillStyle = halo;
@@ -165,15 +171,16 @@ export function paintBase(g: G, base: Base, w: number, h: number): void {
 
 /** A round dab of a brush at `x`, `y`: solid to `hardness` of its radius, then fading to nothing. */
 export function dab(g: G, x: number, y: number, radius: number, hardness: number, colour: string): void {
-  const r = Math.max(0.5, radius);
-  if (hardness >= 0.99) {
+  const r = atLeast(0.5, radius);
+  const firm = Math.min(1, atLeast(0, hardness));
+  if (firm >= 0.99) {
     g.fillStyle = colour;
     g.beginPath();
     g.arc(x, y, r, 0, Math.PI * 2);
     g.fill();
     return;
   }
-  const soft = g.createRadialGradient(x, y, r * hardness, x, y, r);
+  const soft = g.createRadialGradient(x, y, r * firm, x, y, r);
   soft.addColorStop(0, colour);
   soft.addColorStop(1, transparent(colour));
   g.fillStyle = soft;

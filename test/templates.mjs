@@ -307,6 +307,44 @@ async function sheet() {
   await page.close();
 }
 
+/**
+ * The video preview hidden, squeezed to nothing or to a pixel or two while it plays (as a timeline kept at its width
+ * squeezes it in a small window): no page error. Every look, the countdown's among them, is played through by
+ * stepping the playhead edit by edit across the whole sequence.
+ */
+async function squeezedPreview() {
+  const { page, errors } = await open('video-editor');
+  await page.evaluate(() => document.activeElement?.blur());
+  const sizes = [
+    ['hidden', 'display: none'],
+    ['nothing tall', 'height: 0px; min-height: 0px; flex: 0 0 0px'],
+    ['nothing wide', 'width: 0px; min-width: 0px; flex: 0 0 0px'],
+    ['a few pixels', 'height: 17px; min-height: 0px; flex: 0 0 17px'],
+    ['one pixel', 'height: 1px; width: 1px; min-height: 0px; min-width: 0px; flex: 0 0 1px'],
+  ];
+  for (const [name, style] of sizes) {
+    await page.evaluate((style) => (document.querySelector('.vp-frame').style.cssText = style), style);
+    // Through the sequence edit by edit (Down), playing a little at each, so each clip's look is drawn at that size.
+    await page.keyboard.press('Home');
+    for (let i = 0; i < 16; i += 1) {
+      await page.keyboard.press('ArrowDown');
+      await page.keyboard.press('Space');
+      await page.waitForTimeout(120);
+      await page.keyboard.press('Space');
+    }
+    said(errors.length === 0, `video: the preview ${name} while it plays draws without an error${errors.length ? `: ${errors[0]}` : ''}`);
+    errors.length = 0;
+  }
+  // A window too small for the preview beside the timeline.
+  await page.evaluate(() => (document.querySelector('.vp-frame').style.cssText = ''));
+  await page.setViewportSize({ width: 320, height: 240 });
+  await page.keyboard.press('Space');
+  await page.waitForTimeout(800);
+  await page.keyboard.press('Space');
+  said(errors.length === 0, `video: in a window too small for the preview it draws without an error${errors.length ? `: ${errors[0]}` : ''}`);
+  await page.close();
+}
+
 try {
   const gallery = await browser.newPage({ viewport: { width: 1200, height: 800 } });
   await gallery.goto(`${address}/templates/`);
@@ -315,6 +353,7 @@ try {
   if (shooting) await gallery.screenshot({ path: join(out, 'templates-gallery.png') });
   await gallery.close();
   await video();
+  await squeezedPreview();
   await image();
   await sheet();
 } finally {
