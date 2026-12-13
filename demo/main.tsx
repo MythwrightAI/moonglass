@@ -86,8 +86,10 @@ const linePanel = panel('Line', (ui) => {
   ui.choice('theme', THEMES, 'moon');
   ui.choice('tabs', ['comfortable', 'compact'] as const, 'comfortable');
   ui.heading(`Stations · ${line.kinds.length}`);
-  if (ui.button('Add station') && line.kinds.length < STATION_KINDS.length) line.kinds = STATION_KINDS.slice(0, line.kinds.length + 1);
-  if (ui.button('Remove station') && line.kinds.length > 1) line.kinds = line.kinds.slice(0, -1);
+  // A station added or removed shows in the heading above at once: the panel is drawn again after the change.
+  const again = () => queueMicrotask(() => linePanel.state.refresh());
+  if (ui.button('Add station') && line.kinds.length < STATION_KINDS.length) (line.kinds = STATION_KINDS.slice(0, line.kinds.length + 1)), again();
+  if (ui.button('Remove station') && line.kinds.length > 1) (line.kinds = line.kinds.slice(0, -1)), again();
   ui.heading('Now');
   ui.readout('graphics', line.stats.path === 'opening' ? 'opening…' : PATH_NAMES[line.stats.path]);
   ui.readout('tier drawn', short && linePanel.state.get('tier', 'auto') === 'auto' ? `${tier} (frames ran short)` : tier);
@@ -243,7 +245,24 @@ transportCommands(app, transport);
 const simWord = new URLSearchParams(location.search).get('sim');
 if (simWord) bridgeSim({ word: simWord, model: transport, figure: () => line.built() });
 app.commands.add({ id: 'station.add', name: 'Add a station', run: () => linePanel.state.press('Add station') });
-app.commands.add({ id: 'station.remove', name: 'Remove a station', run: () => linePanel.state.press('Remove station') });
+app.commands.add({
+  id: 'station.remove',
+  name: 'Remove a station',
+  run: () => {
+    linePanel.state.press('Remove station');
+    // A toast with Undo (decision 0027): the station back if asked within its seven seconds.
+    app.toasts.add('Station removed', { action: { label: 'Undo', run: () => linePanel.state.press('Add station') } });
+  },
+});
+app.commands.add({
+  id: 'server.wait',
+  name: 'Show the page waiting for its server, for three seconds',
+  paletteOnly: true,
+  run: () => {
+    app.toasts.wait('Waiting for the server…');
+    setTimeout(() => app.toasts.wait(null), 3000);
+  },
+});
 app.commands.add({ id: 'file.save', name: 'Save the open file to where it came from', run: () => file.save(app) });
 app.commands.add({
   id: 'file.pick',

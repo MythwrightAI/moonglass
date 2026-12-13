@@ -105,5 +105,19 @@ export function addHelp(app: MoonGlass, look: Look): void {
   app.dialogs.addSection('help', { id: 'settings', title: 'Settings', body: () => <Settings {...look} /> });
   app.dialogs.addSection('help', { id: 'keys', title: 'Keyboard shortcuts', body: () => <Shortcuts app={app} /> });
   app.dialogs.addSection('help', { id: 'tour', title: 'Tour', body: () => <Tour /> });
-  app.dialogs.addSection('help', { id: 'about', title: 'About', body: () => <p>moon glass, the editor kit: this demo is a vehicle factory laid out as an editor is.</p> });
+  app.dialogs.addSection('help', {
+    id: 'about',
+    title: 'About',
+    body: () => (
+      <>
+        <p>moon glass, the editor kit: this demo is a vehicle factory laid out as an editor is.</p>
+        <p>
+          A native title is shown by the kit's own tooltip, never the browser's:{' '}
+          <button type="button" class="mg-button quiet demo-titled" title="Said by a title attribute, drawn by moon glass">
+            point here
+          </button>
+        </p>
+      </>
+    ),
+  });
 }

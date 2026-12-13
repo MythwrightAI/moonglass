@@ -38,7 +38,8 @@ corners). In the bubbles demo (`/bubbles/`).
 - Where it stands is `tipPlace(thing, size, view, prefer = 'below', gap = 6, margin = 8)` (pure): the side it asks for
   where it fits, else the opposite, else one of the other two; centred on its thing and kept 8 px inside the window.
 - Never the browser's own `title`: the kit's rail, tools, tabs, transport, composer, drawer, dialog, pills, props and
-  the three templates name their things with `tooltip()`.
+  the three templates name their things with `tooltip()`. A native `title` an app has is moved to `data-tip` as the
+  pointer or the keyboard comes (decision 0027), so it is drawn by the kit's tooltip too and the browser's never shows.
 
 `test/tooltip.test.ts`; `test/kit.mjs`. On the demo's rail, tools and top bar.
 
@@ -101,6 +102,51 @@ app.dialogs.show('help', 'about');   app.dialogs.hide();   app.dialogs.toggle('h
 - `slideLook(index, at, drift)`, `placeOf`, `slideKey` and `slideKeyOf` are its pure part.
 
 `test/stage.test.ts`; `test/kit.mjs`. The Tour in the demo's Help and settings.
+
+## Menus: `app.menus`
+
+```tsx
+app.menus.add({
+  id: 'row',
+  title: 'Row',
+  items: (id) => [
+    { id: 'open', command: 'row.open' },                         // the command's name and key
+    { id: 'pin', label: 'Pin', checked: pinned(id), run: () => pin(id) },
+    { kind: 'separator' },
+    { id: 'move', label: 'Move to', items: places.map((one) => ({ id: one.id, label: one.name, run: () => move(id, one) })) },
+    { id: 'remove', label: 'Remove', danger: true, run: () => remove(id) },
+  ],
+});
+<li data-menu="row" data-menu-context={row.id}>…</li>                 // Workbench draws the menu
+app.menus.show('row', { x, y }, id);   app.menus.hide();
+```
+
+- Opened by a right-click at the pointer, Shift+F10 or the menu key beside what has the keyboard, or a long press;
+  one at a time, on the page's body by presence, kept inside the window (`menuPlace`), a submenu beside its item
+  (`submenuPlace`).
+- The keyboard throughout: ↑ ↓ Home End skip lines and what is off (`menuStep`), letters jump (`typeahead`), → opens a
+  submenu and ← closes it, Enter and Space choose, Esc and Tab close and give the keyboard back; no key reaches the
+  app's keymaps while it is open. A submenu opens as the pointer rests on its item and stays open while the pointer
+  heads for it (`headingFor`).
+- Every dock's tab has a menu (`mg.tab`): close it, close the others, move it to another group.
+
+`test/menu.test.ts`; `test/menus.mjs`. Right-click a tab in the demo.
+
+## Toasts: `app.toasts`
+
+```ts
+app.toasts.add('Station removed', { action: { label: 'Undo', run: undo } });   // 7 s, with an action
+app.toasts.add('Saved');                                                         // 3.5 s
+app.toasts.add('Could not save: the disk is full', { kind: 'error' });          // 7 s
+app.toasts.wait('Waiting for the server…');   app.toasts.wait(null);
+```
+
+- A stack in the bottom-right corner by presence, four at most (the oldest leaves), `role="status"`; held while the
+  pointer or the keyboard is on it. `lifeOf`, `Toasts` (with a clock of its own, for tests) are the pure part.
+- `wait(words)` dims the page with a word while it waits for its server, said as a status.
+
+`test/toast.test.ts`; `test/menus.mjs`. In the demo, Remove a station (Alt+-) and its Undo; `server.wait` in the
+palette.
 
 ## Square corners
 

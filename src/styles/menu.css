@@ -1,0 +1,184 @@
+/*
+ * Menus and toasts (decision 0027). A menu is a small sheet on the page's body, square corners (decision 0021), the
+ * item the keyboard is on filled, never outlined; a toast a word in the bottom-right corner; the page dimmed with a
+ * word while it waits for its server. Glass at full, solid below, like the palette.
+ */
+
+.mg-menu-layer {
+  position: fixed;
+  inset: 0;
+  z-index: var(--mg-menu-z, 120);
+  pointer-events: none;
+}
+
+.mg-menu {
+  position: fixed;
+  left: 0;
+  top: 0;
+  min-width: 180px;
+  max-width: min(360px, calc(100vw - 12px));
+  max-height: calc(100vh - 12px);
+  padding: 4px 0;
+  overflow-y: auto;
+  border: 1px solid var(--mg-line-strong);
+  border-radius: var(--mg-radius);
+  background: var(--mg-palette-bg);
+  -webkit-backdrop-filter: var(--mg-palette-filter);
+  backdrop-filter: var(--mg-palette-filter);
+  box-shadow: var(--mg-palette-depth);
+  color: var(--mg-text);
+  font-size: 13px;
+  outline: none;
+  pointer-events: auto;
+}
+
+.mg-menu:focus,
+.mg-menu:focus-visible {
+  outline: none;
+}
+
+.mg-menu-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 28px;
+  padding: 0 10px 0 6px;
+  cursor: default;
+  user-select: none;
+  white-space: nowrap;
+}
+
+.mg-menu-item[data-current] {
+  background: color-mix(in srgb, var(--mg-accent) 16%, transparent);
+}
+
+.mg-menu-item[aria-disabled='true'] {
+  color: var(--mg-faint);
+}
+
+.mg-menu-item.is-danger {
+  color: #ff7a7a;
+}
+
+.mg-menu-check {
+  width: 14px;
+  color: var(--mg-accent);
+  text-align: center;
+}
+
+.mg-menu-label {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.mg-menu-more {
+  color: var(--mg-dim);
+}
+
+.mg-menu kbd {
+  color: var(--mg-faint);
+  font-family: var(--mg-mono);
+  font-size: 11px;
+  background: none;
+  border: 0;
+}
+
+.mg-menu-line {
+  height: 1px;
+  margin: 4px 0;
+  background: var(--mg-line);
+}
+
+.mg-toasts {
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+  z-index: var(--mg-toast-z, 110);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+  pointer-events: none;
+}
+
+.mg-toast {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  max-width: min(420px, calc(100vw - 32px));
+  padding: 8px 8px 8px 12px;
+  border: 1px solid var(--mg-line-strong);
+  border-left: 2px solid var(--mg-dim);
+  border-radius: var(--mg-radius);
+  background: var(--mg-palette-bg);
+  -webkit-backdrop-filter: var(--mg-palette-filter);
+  backdrop-filter: var(--mg-palette-filter);
+  box-shadow: var(--mg-palette-depth);
+  color: var(--mg-text);
+  font-size: 13px;
+  pointer-events: auto;
+}
+
+.mg-toast.is-error {
+  border-left-color: #ff6b6b;
+}
+
+.mg-toast.is-done {
+  border-left-color: var(--mg-go);
+}
+
+.mg-toast-text {
+  flex: 1;
+}
+
+.mg-toast-action {
+  padding: 3px 8px;
+  border: 1px solid var(--mg-line-strong);
+  border-radius: var(--mg-radius);
+  background: transparent;
+  color: var(--mg-accent);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.mg-toast-close {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--mg-radius);
+  background: transparent;
+  color: var(--mg-dim);
+  cursor: pointer;
+}
+
+.mg-toast-close svg {
+  width: 10px;
+  height: 10px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+}
+
+.mg-waiting {
+  position: fixed;
+  inset: 0;
+  z-index: var(--mg-waiting-z, 130);
+  display: grid;
+  place-items: center;
+  background: rgba(5, 7, 12, 0.55);
+  cursor: progress;
+}
+
+.mg-waiting-word {
+  padding: 10px 16px;
+  border: 1px solid var(--mg-line-strong);
+  border-radius: var(--mg-radius);
+  background: var(--mg-panel-solid);
+  color: var(--mg-text);
+  font-size: 13px;
+}

@@ -3,9 +3,11 @@
 import type { Binding, Command, Context, Keymap } from './commands.ts';
 import { commandsWithoutKeys, keysKept, resolve } from './commands.ts';
 import { Dialogs } from './dialog.ts';
+import { Menus } from './menu.ts';
+import { Toasts } from './toast.ts';
 import { Drawers } from './drawer.ts';
 import type { Dock, Group } from './dock.ts';
-import { activate, close, groupOf, groups, known, open } from './dock.ts';
+import { activate, close, groupOf, groups, known, move, open } from './dock.ts';
 import { NAV_COMMANDS, Navigation } from './navigate.ts';
 import { FrameScheduler } from './frames.ts';
 import type { ImmediatePanel } from './immediate.ts';
@@ -102,6 +104,10 @@ export class MoonGlass {
   readonly drawers = new Drawers();
   /** The dialogs (a sheet over the page, with sections) and which is open; each is given `dialog.<id>` and its key. */
   readonly dialogs = new Dialogs();
+  /** The menus (on a right-click, Shift+F10 or the menu key over what says `data-menu`), by name, and the one open. */
+  readonly menus = new Menus();
+  /** The toasts in the corner, and whether the page is waiting for its server. */
+  readonly toasts = new Toasts();
   /** The extensions offered, and those the person turned on (`docs/extensions.md`). */
   readonly extensions: Extensions = new Extensions(this);
   private layout: Dock;
@@ -133,6 +139,29 @@ export class MoonGlass {
    * person rebinds them in their own.
    */
   private builtIns(): void {
+    // A tab's menu (what every dock's tab says it has): close it or the others in its group, or move it to another.
+    this.menus.add({
+      id: 'mg.tab',
+      title: 'Tab',
+      items: (view) => {
+        if (!view) return [];
+        const holder = groupOf(this.dock.root, view);
+        const others = holder?.tabs.filter((one) => one !== view) ?? [];
+        const elsewhere = groups(this.dock.root).filter((one) => one.id !== holder?.id);
+        const named = (id: string) => this.views.get(id)?.title ?? id;
+        return [
+          { id: 'close', label: `Close ${named(view)}`, run: () => this.setDock((was) => close(was, view)) },
+          { id: 'close-others', label: 'Close the others', disabled: !others.length, run: () => this.setDock((was) => others.reduce((now, one) => close(now, one), was)) },
+          { kind: 'separator' },
+          {
+            id: 'move',
+            label: 'Move to',
+            disabled: !elsewhere.length,
+            items: elsewhere.map((one) => ({ id: `to-${one.id}`, label: `Beside ${one.tabs.map(named).slice(0, 2).join(', ') || one.id}`, run: () => this.setDock((was) => move(was, view, one.id, 'center')) })),
+          },
+        ];
+      },
+    });
     this.contexts.add({ id: 'navigable', name: 'In a surface that zooms and pans', depth: 2, applies: (at) => Boolean(at?.closest('[data-navigable]')) });
     const bindings: Binding[] = [];
     for (const one of NAV_COMMANDS) {

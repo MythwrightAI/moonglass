@@ -67,7 +67,8 @@ export function Dialog(props: DialogProps) {
     wasOpen.current = open;
     if (!open) return;
     const away = (event: KeyboardEvent) => {
-      if (event.key !== 'Escape' || event.defaultPrevented) return;
+      // A menu open over it closes first (its own Esc).
+      if (event.key !== 'Escape' || event.defaultPrevented || document.activeElement?.closest('.mg-menu')) return;
       event.preventDefault();
       event.stopPropagation();
       onClose('escape');

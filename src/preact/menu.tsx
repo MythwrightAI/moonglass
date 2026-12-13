@@ -1,0 +1,246 @@
+// Menus in Preact (decision 0027): the one menu open, drawn on the page's body by presence, for anything that says
+// `data-menu` (and `data-menu-context`): a right-click opens it at the pointer, Shift+F10 or the menu key beside what
+// has the keyboard, a long press on a touch screen at the finger. The keyboard is in it as it opens: ↑ ↓ Home End move
+// (skipping what cannot be chosen), letters jump to what starts with them, → opens a submenu and ← closes it, Enter
+// and Space choose, Esc and Tab close it and give the keyboard back. A submenu opens as the pointer rests on its item,
+// and stays open while the pointer crosses other items on its way there. The rules are the core's (`src/core/menu.ts`).
+//
+//   app.menus.add({ id: 'row', title: 'Row', items: (id) => [{ id: 'open', command: 'row.open' }, { id: 'remove', label: 'Remove', run: () => remove(id) }] });
+//   <li data-menu="row" data-menu-context={row.id}>…</li>                    // Workbench draws the menu
+
+import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
+import type { MoonGlass } from '../core/app.ts';
+import { keysOf } from '../core/commands.ts';
+import type { Box, MenuItem } from '../core/menu.ts';
+import { choosable, headingFor, labelOf, menuPlace, menuStep, submenuPlace, typeahead } from '../core/menu.ts';
+import { mac } from './palette.tsx';
+import { presenceProps, usePresence } from './presence.tsx';
+import { useHeard } from './workbench.tsx';
+
+/** How long a press lasts before it is a long press, and letters typed within it are one word, in milliseconds. */
+const LONG_PRESS_MS = 500;
+const TYPED_MS = 700;
+const OPEN_AFTER_MS = 160;
+
+const boxOf = (element: Element): Box => {
+  const at = element.getBoundingClientRect();
+  return { left: at.left, top: at.top, width: at.width, height: at.height };
+};
+
+/** The open menu of `app.menus`, and what opens one. `Workbench` draws one. */
+export function AppMenus({ app }: { app: MoonGlass }) {
+  useHeard((heard) => app.menus.listen(heard));
+  const opener = useRef<HTMLElement | null>(null);
+  const last = useRef(app.menus.open);
+  if (app.menus.open) last.current = app.menus.open;
+  const shown = usePresence(Boolean(app.menus.open), { kind: 'pop', origin: 'top left' });
+
+  useEffect(() => {
+    const target = (at: EventTarget | null) => (at instanceof Element ? at.closest<HTMLElement>('[data-menu]') : null);
+    const openOn = (element: HTMLElement, at: { x: number; y: number } | Box, byKeys: boolean) => {
+      if (!app.menus.show(element.dataset.menu ?? '', at, element.dataset.menuContext ?? null, byKeys)) return false;
+      opener.current = element;
+      return true;
+    };
+    const onContext = (event: MouseEvent) => {
+      const element = target(event.target);
+      if (element && openOn(element, { x: event.clientX, y: event.clientY }, false)) event.preventDefault();
+    };
+    const onKey = (event: KeyboardEvent) => {
+      if (!((event.key === 'F10' && event.shiftKey) || event.key === 'ContextMenu')) return;
+      const element = target(document.activeElement);
+      if (!element || !openOn(element, boxOf(element), true)) return;
+      event.preventDefault();
+      event.stopPropagation();
+    };
+    let pressed: ReturnType<typeof setTimeout> | null = null;
+    const onDown = (event: PointerEvent) => {
+      if (event.pointerType !== 'touch') return;
+      const element = target(event.target);
+      if (!element) return;
+      const at = { x: event.clientX, y: event.clientY };
+      pressed = setTimeout(() => openOn(element, at, false), LONG_PRESS_MS);
+    };
+    const onUp = () => pressed !== null && (clearTimeout(pressed), (pressed = null));
+    document.addEventListener('contextmenu', onContext);
+    window.addEventListener('keydown', onKey, true);
+    document.addEventListener('pointerdown', onDown);
+    document.addEventListener('pointerup', onUp);
+    document.addEventListener('pointercancel', onUp);
+    return () => {
+      document.removeEventListener('contextmenu', onContext);
+      window.removeEventListener('keydown', onKey, true);
+      document.removeEventListener('pointerdown', onDown);
+      document.removeEventListener('pointerup', onUp);
+      document.removeEventListener('pointercancel', onUp);
+    };
+  }, []);
+
+  const now = last.current;
+  const spec = now ? app.menus.get(now.id) : undefined;
+  if (!shown.rendered || !now || !spec) return null;
+  const close = (giveBack: boolean) => {
+    app.menus.hide();
+    if (giveBack && opener.current?.isConnected) opener.current.focus();
+  };
+  return (
+    <div {...presenceProps(shown, 'mg-menu-layer')}>
+      <MenuList key={`${now.id}:${now.context}:${JSON.stringify(now.at)}`} app={app} items={spec.items(now.context)} label={spec.title} at={now.at} first={now.byKeys} close={close} level={0} />
+    </div>
+  );
+}
+
+function MenuList({ app, items, label, at, first, close, level, back }: { app: MoonGlass; items: readonly MenuItem[]; label: string; at: { x: number; y: number } | Box; first: boolean; close: (giveBack: boolean) => void; level: number; back?: () => void }) {
+  const list = useRef<HTMLDivElement>(null);
+  const [active, setActive] = useState(first ? (menuStep(items, -1, 'Home') ?? -1) : -1);
+  const [sub, setSub] = useState<{ index: number; byKeys: boolean } | null>(null);
+  const typed = useRef({ word: '', at: 0 });
+  const pointer = useRef<{ x: number; y: number } | null>(null);
+  const opening = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const bindings = app.bindings();
+  const labels = items.map((one) => labelOf(one, (id) => app.commands.get(id)?.name));
+
+  // Placed before it is painted, from its own size; the keyboard in it.
+  useLayoutEffect(() => {
+    const element = list.current;
+    if (!element) return;
+    const size = { width: element.offsetWidth, height: element.offsetHeight };
+    const view = { width: innerWidth, height: innerHeight };
+    const place = level > 0 && !('x' in at) ? submenuPlace(at, size, view) : menuPlace(at, size, view);
+    element.style.left = `${place.x}px`;
+    element.style.top = `${place.y}px`;
+    element.focus();
+  }, []);
+  useEffect(() => () => void (opening.current && clearTimeout(opening.current)), []);
+  // Outside it, a press closes every menu (the root's list hears it).
+  useEffect(() => {
+    if (level > 0) return;
+    const away = (event: PointerEvent) => !(event.target as Element | null)?.closest?.('.mg-menu') && close(false);
+    window.addEventListener('pointerdown', away, true);
+    return () => window.removeEventListener('pointerdown', away, true);
+  }, []);
+  useEffect(() => {
+    if (active >= 0) list.current?.querySelector<HTMLElement>(`[data-index="${active}"]`)?.scrollIntoView?.({ block: 'nearest' });
+  }, [active]);
+
+  const choose = (index: number, byKeys: boolean) => {
+    const item = items[index];
+    if (!item || item.kind === 'separator' || item.disabled) return;
+    if (item.items) return setSub({ index, byKeys });
+    close(true);
+    if (item.run) item.run();
+    else if (item.command) app.run(item.command);
+  };
+  const onKeyDown = (event: KeyboardEvent) => {
+    if (sub) return;
+    // Every key is the menu's while it has the keyboard: none reaches the app's keymaps.
+    event.stopPropagation();
+    const step = menuStep(items, active, event.key);
+    if (step !== null) {
+      event.preventDefault();
+      return setActive(step);
+    }
+    if (event.key === 'Enter' || event.key === ' ') {
+      event.preventDefault();
+      return choose(active, true);
+    }
+    if (event.key === 'ArrowRight' && items[active]?.kind !== 'separator' && (items[active] as { items?: unknown })?.items) {
+      event.preventDefault();
+      return setSub({ index: active, byKeys: true });
+    }
+    if (event.key === 'ArrowLeft' && back) {
+      event.preventDefault();
+      return back();
+    }
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      event.stopPropagation();
+      return back ? back() : close(true);
+    }
+    if (event.key === 'Tab') {
+      event.preventDefault();
+      return close(true);
+    }
+    if (event.key.length === 1 && !event.ctrlKey && !event.metaKey && !event.altKey) {
+      const time = performance.now();
+      typed.current = { word: time - typed.current.at < TYPED_MS ? typed.current.word + event.key : event.key, at: time };
+      const to = typeahead(labels, items, active, typed.current.word);
+      if (to !== null) setActive(to);
+      event.preventDefault();
+    }
+  };
+  const onPointerMove = (event: PointerEvent) => {
+    const was = pointer.current;
+    pointer.current = { x: event.clientX, y: event.clientY };
+    const row = (event.target as Element).closest<HTMLElement>('[data-index]');
+    if (!row) return;
+    const index = Number(row.dataset.index);
+    if (index === active) return;
+    // On its way to the submenu open, crossing other items leaves it open.
+    const open = sub ? list.current?.parentElement?.querySelector<HTMLElement>(`.mg-menu[data-level="${level + 1}"]`) : null;
+    if (open && was) {
+      const box = boxOf(open);
+      if (headingFor(was, pointer.current, box, box.left >= (list.current?.getBoundingClientRect().right ?? 0) - 4 ? 'right' : 'left')) return;
+    }
+    if (!choosable(items[index])) return;
+    setActive(index);
+    if (opening.current) clearTimeout(opening.current);
+    const item = items[index] as { items?: unknown };
+    if (item.items) opening.current = setTimeout(() => setSub({ index, byKeys: false }), OPEN_AFTER_MS);
+    else if (sub) setSub(null);
+  };
+  const subItem = sub ? (items[sub.index] as { items?: readonly MenuItem[]; label?: string } | undefined) : undefined;
+  const subRow = sub ? list.current?.querySelector<HTMLElement>(`[data-index="${sub.index}"]`) : null;
+  return (
+    <>
+      <div ref={list} class="mg-menu" role="menu" aria-label={label} tabIndex={-1} data-level={level} onKeyDown={onKeyDown} onPointerMove={onPointerMove}>
+        {items.map((item, index) =>
+          item.kind === 'separator' ? (
+            <div key={`sep-${index}`} class="mg-menu-line" role="separator" />
+          ) : (
+            <div
+              key={item.id}
+              class={`mg-menu-item${item.danger ? ' is-danger' : ''}`}
+              role={item.checked === undefined ? 'menuitem' : 'menuitemcheckbox'}
+              aria-checked={item.checked === undefined ? undefined : item.checked}
+              aria-disabled={item.disabled || undefined}
+              aria-haspopup={item.items ? 'menu' : undefined}
+              aria-expanded={item.items ? sub?.index === index : undefined}
+              data-index={index}
+              data-current={index === active || undefined}
+              onClick={() => choose(index, false)}
+            >
+              <span class="mg-menu-check" aria-hidden="true">
+                {item.checked ? '✓' : ''}
+              </span>
+              <span class="mg-menu-label">{labels[index]}</span>
+              {item.items ? (
+                <span class="mg-menu-more" aria-hidden="true">
+                  ›
+                </span>
+              ) : (
+                (item.key ?? (item.command ? keysOf(bindings, item.command, mac)[0] : undefined)) && <kbd>{item.key ?? keysOf(bindings, item.command!, mac)[0]}</kbd>
+              )}
+            </div>
+          ),
+        )}
+      </div>
+      {sub && subItem?.items && subRow && (
+        <MenuList
+          key={sub.index}
+          app={app}
+          items={subItem.items}
+          label={subItem.label ?? ''}
+          at={boxOf(subRow)}
+          first={sub.byKeys}
+          close={close}
+          level={level + 1}
+          back={() => {
+            setSub(null);
+            list.current?.focus();
+          }}
+        />
+      )}
+    </>
+  );
+}

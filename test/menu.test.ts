@@ -1,0 +1,84 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { MoonGlass } from '../src/core/app.ts';
+import { dock, group, split } from '../src/core/dock.ts';
+import type { MenuItem } from '../src/core/menu.ts';
+import { headingFor, labelOf, menuPlace, menuStep, Menus, submenuPlace, typeahead } from '../src/core/menu.ts';
+
+const items: MenuItem[] = [
+  { id: 'cut', label: 'Cut' },
+  { id: 'copy', label: 'Copy', disabled: true },
+  { kind: 'separator' },
+  { id: 'paste', label: 'Paste' },
+  { id: 'pin', label: 'Pin' },
+  { id: 'move', label: 'Move to', items: [{ id: 'a', label: 'A' }] },
+];
+
+test('the arrows move to the next item that can be chosen, round the ends, past lines and what is off', () => {
+  assert.equal(menuStep(items, -1, 'ArrowDown'), 0);
+  assert.equal(menuStep(items, 0, 'ArrowDown'), 3);
+  assert.equal(menuStep(items, 5, 'ArrowDown'), 0);
+  assert.equal(menuStep(items, 0, 'ArrowUp'), 5);
+  assert.equal(menuStep(items, 4, 'Home'), 0);
+  assert.equal(menuStep(items, 0, 'End'), 5);
+  assert.equal(menuStep(items, 0, 'x'), null);
+  assert.equal(menuStep([{ kind: 'separator' }], -1, 'ArrowDown'), null);
+});
+
+test('a letter goes to the next item that starts with it, again to the one after; a word to the one it fits', () => {
+  const labels = items.map((one) => labelOf(one));
+  assert.equal(typeahead(labels, items, -1, 'p'), 3);
+  assert.equal(typeahead(labels, items, 3, 'p'), 4);
+  assert.equal(typeahead(labels, items, 4, 'p'), 3, 'round');
+  assert.equal(typeahead(labels, items, 3, 'pi'), 4);
+  assert.equal(typeahead(labels, items, 0, 'c'), 0, 'Copy is off, so Cut again');
+  assert.equal(typeahead(labels, items, 0, 'z'), null);
+});
+
+test("an item that names a command is labelled with the command's name", () => {
+  assert.equal(labelOf({ id: 'u', command: 'edit.undo' }, (id) => (id === 'edit.undo' ? 'Undo' : undefined)), 'Undo');
+  assert.equal(labelOf({ id: 'u', command: 'edit.nope' }), 'edit.nope');
+});
+
+test('a menu opens at the pointer, flipped where it would leave the window, and kept inside it', () => {
+  const view = { width: 1000, height: 600 };
+  const size = { width: 200, height: 150 };
+  assert.deepEqual(menuPlace({ x: 100, y: 100 }, size, view), { x: 100, y: 100 });
+  assert.deepEqual(menuPlace({ x: 900, y: 500 }, size, view), { x: 700, y: 350 });
+  assert.deepEqual(menuPlace({ left: 100, top: 40, width: 80, height: 20 }, size, view), { x: 100, y: 62 }, 'below a box, by keys');
+});
+
+test('a submenu stands to the right of its item, or to the left where there is no room', () => {
+  const view = { width: 1000, height: 600 };
+  const size = { width: 200, height: 100 };
+  assert.deepEqual(submenuPlace({ left: 300, top: 100, width: 180, height: 28 }, size, view), { x: 478, y: 96, side: 'right' });
+  assert.equal(submenuPlace({ left: 700, top: 100, width: 180, height: 28 }, size, view).side, 'left');
+});
+
+test('a pointer moving towards an open submenu is heading for it; one moving away is not', () => {
+  const box = { left: 300, top: 100, width: 200, height: 200 };
+  assert.equal(headingFor({ x: 250, y: 120 }, { x: 270, y: 140 }, box, 'right'), true);
+  assert.equal(headingFor({ x: 250, y: 120 }, { x: 230, y: 160 }, box, 'right'), false);
+});
+
+test('a menu with nothing to choose does not open; one at a time', () => {
+  const menus = new Menus();
+  menus.add({ id: 'empty', title: 'Empty', items: () => [{ id: 'x', label: 'X', disabled: true }] });
+  menus.add({ id: 'row', title: 'Row', items: (id) => [{ id: 'open', label: `Open ${id}` }] });
+  assert.equal(menus.show('empty', { x: 0, y: 0 }), false);
+  assert.equal(menus.show('row', { x: 0, y: 0 }, 'r1'), true);
+  assert.equal(menus.open?.context, 'r1');
+  assert.equal(menus.hide(), true);
+  assert.equal(menus.open, null);
+});
+
+test("every app has a tab's menu: close it, close the others, move it to another group", () => {
+  const app = new MoonGlass(dock(split('s', 'row', { ratio: 0.5 }, group('left', ['a', 'b', 'c']), group('right', ['d']))));
+  for (const id of ['a', 'b', 'c', 'd']) app.views.add({ id, title: id.toUpperCase(), home: 'left', body: { kind: 'custom', component: () => null } });
+  const menu = app.menus.get('mg.tab')!;
+  const ids = menu.items('b').map((one) => one.id ?? 'line');
+  assert.deepEqual(ids, ['close', 'close-others', 'line', 'move']);
+  const others = menu.items('b').find((one) => one.id === 'close-others') as { run: () => void };
+  others.run();
+  assert.deepEqual(app.dock.root.kind === 'split' && app.dock.root.first.kind === 'group' ? app.dock.root.first.tabs : null, ['b']);
+});

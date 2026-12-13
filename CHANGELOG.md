@@ -4,6 +4,21 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.14.0 (2026-12-13)
+
+The first step of the inventory's order (decision 0027): the shared parts every later surface uses.
+
+- **Menus** (`app.menus`): registered by name, opened on anything that says `data-menu` by a right-click, Shift+F10,
+  the menu key or a long press; submenus, typeahead, the keyboard throughout, by presence, kept inside the window, and
+  no key reaching the app while one is open. Every dock's tab has a menu: close it, close the others, move it.
+- **Toasts** (`app.toasts`): a corner stack with one action (Undo), 3.5 s or 7 s, held while the pointer or the
+  keyboard is on it, four at most, `role="status"`; and `wait(words)`, the page dimmed while it waits for its server.
+- **A native `title`** is moved to `data-tip` as the pointer comes, so the kit's tooltip draws it and the browser's
+  never shows (Mythwright's client keeps its titles; `tooltip()` stays).
+- The demo: Remove a station toasts with Undo, `server.wait` dims the page, and its About section has a native title.
+  A station added or removed now shows in the Line panel's heading at once.
+- `test/menu.test.ts`, `test/toast.test.ts`; `test/menus.mjs` in the browser, with the shots `menu-tab` and `toast`.
+
 ## 0.13.1 (2026-12-13)
 
 Three things ArgoFab found adopting 0.12.0, and one in the baselines.

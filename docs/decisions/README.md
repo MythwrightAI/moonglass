@@ -72,3 +72,4 @@ that exists, and this index to every entry with its status and date.
 | [0024](0024-shots-held-to-baselines.md) | Every shot is held to a baseline | superseded by [0026](0026-what-moves-is-hidden-for-a-shot.md) | 2026-12-13 |
 | [0025](0025-eviction-goes-by-the-clock.md) | Eviction goes by the clock, and a bubble moved out stays out | accepted | 2026-12-13 |
 | [0026](0026-what-moves-is-hidden-for-a-shot.md) | What moves is hidden for a shot, not painted over | accepted | 2026-12-13 |
+| [0027](0027-menus-and-toasts.md) | Menus and toasts are the kit's, and a native title is the kit's tooltip | accepted | 2026-12-13 |

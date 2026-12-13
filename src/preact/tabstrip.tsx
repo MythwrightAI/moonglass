@@ -75,6 +75,8 @@ export function TabStrip({ app, group, icon }: { app: MoonGlass; group: Group; i
               class="mg-tab"
               role="tab"
               id={`tab-${id}`}
+              data-menu="mg.tab"
+              data-menu-context={id}
               aria-selected={showing}
               aria-controls={`view-${id}`}
               tabIndex={showing ? 0 : -1}

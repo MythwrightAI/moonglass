@@ -1,0 +1,171 @@
+// Menus (decision 0027), pure: what a menu holds, how the keyboard moves through it (the arrows skipping what cannot be
+// chosen, letters jumping to what starts with them), where it stands beside a point or a box and where a submenu
+// stands beside its item, both kept inside the window, and whether a pointer on its way to a submenu is still
+// heading there. `Menus` keeps the menus an app registers by name and the one open; the binding
+// (`src/preact/menu.tsx`) draws it on the page's body, by presence, for anything that says `data-menu`.
+
+import type { Named } from './registry.ts';
+import { Registry } from './registry.ts';
+
+/** An item of a menu: a command's (its name and key from the command), its own, a submenu, or a line between. */
+export type MenuItem =
+  | { kind?: 'item'; id: string; label?: string; command?: string; run?: () => void; key?: string; disabled?: boolean; checked?: boolean; danger?: boolean; items?: undefined }
+  | { kind?: 'item'; id: string; label: string; items: readonly MenuItem[]; disabled?: boolean; command?: undefined; run?: undefined; key?: undefined; checked?: undefined; danger?: undefined }
+  | { kind: 'separator'; id?: string };
+
+/** A menu an app registers: its items for what it was opened on (`context`, the element's `data-menu-context`). */
+export interface MenuSpec extends Named {
+  /** Its name, said to a screen reader. */
+  title: string;
+  items: (context: string | null) => readonly MenuItem[];
+}
+
+/** Whether an item may be moved to and chosen. */
+export function choosable(item: MenuItem | undefined): boolean {
+  return Boolean(item && item.kind !== 'separator' && !item.disabled);
+}
+
+/**
+ * Where the keyboard goes in `items` from `at` (−1 for none yet): ↓ and ↑ to the next that can be chosen, round the
+ * ends; Home and End to the first and last. Null for a key that does not move, or where nothing can be chosen.
+ */
+export function menuStep(items: readonly MenuItem[], at: number, key: string): number | null {
+  const ok = items.map((one, i) => (choosable(one) ? i : -1)).filter((i) => i >= 0);
+  if (!ok.length) return null;
+  if (key === 'Home') return ok[0]!;
+  if (key === 'End') return ok[ok.length - 1]!;
+  if (key === 'ArrowDown') return ok.find((i) => i > at) ?? ok[0]!;
+  if (key === 'ArrowUp') return [...ok].reverse().find((i) => i < at) ?? ok[ok.length - 1]!;
+  return null;
+}
+
+/** The label an item is shown with: its own, or its command's name. */
+export function labelOf(item: MenuItem, commandName: (id: string) => string | undefined = () => undefined): string {
+  if (item.kind === 'separator') return '';
+  return item.label ?? (item.command ? (commandName(item.command) ?? item.command) : item.id);
+}
+
+/**
+ * The item typing `typed` goes to from `at`: the next, after it and round, whose label starts with what was typed
+ * (letters typed within a moment of each other are one word); the same letter again goes on to the next. Null where
+ * none starts so.
+ */
+export function typeahead(labels: readonly string[], items: readonly MenuItem[], at: number, typed: string): number | null {
+  const word = typed.toLowerCase();
+  if (!word) return null;
+  const same = [...word].every((one) => one === word[0]);
+  const count = labels.length;
+  // One letter, or the same letter again: the next after this one; a longer word: this one too, if it still fits.
+  const from = word.length === 1 || same ? at + 1 : at;
+  const wanted = same ? word[0]! : word;
+  for (let k = 0; k < count; k += 1) {
+    const i = (((from + k) % count) + count) % count;
+    if (choosable(items[i]) && labels[i]!.toLowerCase().startsWith(wanted)) return i;
+  }
+  return null;
+}
+
+export interface Box {
+  left: number;
+  top: number;
+  width: number;
+  height: number;
+}
+
+/**
+ * Where a menu of `size` stands opened at `at` (the pointer's point, or the box of what it was opened on, below it):
+ * its top-left corner, flipped up or to the left where it would leave the window, and kept `margin` inside it.
+ */
+export function menuPlace(at: { x: number; y: number } | Box, size: { width: number; height: number }, view: { width: number; height: number }, margin = 6): { x: number; y: number } {
+  const box = 'x' in at ? { left: at.x, top: at.y, width: 0, height: 0 } : at;
+  let x = box.left;
+  let y = box.top + box.height + ('x' in at ? 0 : 2);
+  if (x + size.width > view.width - margin) x = Math.max(margin, ('x' in at ? box.left : box.left + box.width) - size.width);
+  if (y + size.height > view.height - margin) {
+    const above = box.top - size.height - ('x' in at ? 0 : 2);
+    y = above >= margin ? above : Math.max(margin, view.height - margin - size.height);
+  }
+  return { x: Math.round(Math.max(margin, x)), y: Math.round(Math.max(margin, y)) };
+}
+
+/** Where a submenu stands beside its item's box: to the right, overlapping by 2 px, else to the left; kept inside. */
+export function submenuPlace(item: Box, size: { width: number; height: number }, view: { width: number; height: number }, margin = 6): { x: number; y: number; side: 'right' | 'left' } {
+  const right = item.left + item.width - 2;
+  const side = right + size.width <= view.width - margin || item.left - size.width + 2 < margin ? 'right' : 'left';
+  const x = side === 'right' ? Math.min(right, view.width - margin - size.width) : item.left - size.width + 2;
+  const y = Math.min(item.top - 4, view.height - margin - size.height);
+  return { x: Math.round(Math.max(margin, x)), y: Math.round(Math.max(margin, y)), side };
+}
+
+/**
+ * Whether a pointer that moved from `from` to `to` is heading for a submenu at `box` (inside the triangle from `from` to
+ * the submenu's near corners): while it is, crossing other items on the way leaves the submenu open.
+ */
+export function headingFor(from: { x: number; y: number }, to: { x: number; y: number }, box: Box, side: 'right' | 'left'): boolean {
+  const edge = side === 'right' ? box.left : box.left + box.width;
+  const a = { x: edge, y: box.top };
+  const b = { x: edge, y: box.top + box.height };
+  const sign = (p: { x: number; y: number }, q: { x: number; y: number }, r: { x: number; y: number }) => (p.x - r.x) * (q.y - r.y) - (q.x - r.x) * (p.y - r.y);
+  const d1 = sign(to, from, a);
+  const d2 = sign(to, a, b);
+  const d3 = sign(to, b, from);
+  const negative = d1 < 0 || d2 < 0 || d3 < 0;
+  const positive = d1 > 0 || d2 > 0 || d3 > 0;
+  return !(negative && positive);
+}
+
+type Heard = () => void;
+
+/** What a menu was opened on: where, for which element's context, and by what (to give the keyboard back to). */
+export interface Opened {
+  id: string;
+  context: string | null;
+  at: { x: number; y: number } | Box;
+  /** Opened by the keyboard (Shift+F10, the menu key): its first item is chosen at once. */
+  byKeys: boolean;
+}
+
+/** The menus an app has, by name, and the one open: one at a time. */
+export class Menus {
+  readonly registry = new Registry<MenuSpec>('menus');
+  private opened: Opened | null = null;
+  private heard = new Set<Heard>();
+
+  add(spec: MenuSpec): () => void {
+    return this.registry.add(spec);
+  }
+
+  get(id: string): MenuSpec | undefined {
+    return this.registry.get(id);
+  }
+
+  /** The menu open, or null. */
+  get open(): Opened | null {
+    return this.opened;
+  }
+
+  /** Opens a registered menu at a point or beside a box; false for one not registered, or with nothing in it. */
+  show(id: string, at: Opened['at'], context: string | null = null, byKeys = false): boolean {
+    const spec = this.registry.get(id);
+    if (!spec || !spec.items(context).some(choosable)) return false;
+    this.opened = { id, context, at, byKeys };
+    this.tell();
+    return true;
+  }
+
+  hide(): boolean {
+    if (!this.opened) return false;
+    this.opened = null;
+    this.tell();
+    return true;
+  }
+
+  listen(heard: Heard): () => void {
+    this.heard.add(heard);
+    return () => this.heard.delete(heard);
+  }
+
+  private tell(): void {
+    for (const one of this.heard) one();
+  }
+}

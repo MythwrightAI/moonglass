@@ -13,6 +13,8 @@ import { TableView } from './table.tsx';
 import { TabStrip } from './tabstrip.tsx';
 import { Tips } from './tooltip.tsx';
 import { AppDialogs } from './dialog.tsx';
+import { AppMenus } from './menu.tsx';
+import { AppToasts } from './toast.tsx';
 
 /**
  * Draws again whenever `listen` says something changed. It listens as the component is laid out (a layout effect,
@@ -46,6 +48,9 @@ export function Workbench({ app, icon, density = 'comfortable' }: { app: MoonGla
       <Tips />
       {/* The dialog registered with the app that is open (app.dialogs), with its sections. */}
       <AppDialogs dialogs={app.dialogs} />
+      {/* The menu open (app.menus, for whatever says data-menu), and the toasts in the corner (app.toasts). */}
+      <AppMenus app={app} />
+      <AppToasts toasts={app.toasts} />
     </div>
   );
 }

@@ -1,6 +1,7 @@
 // The kit's tooltips (decision 0023), in place of the browser's own `title`: a small pane in the page's type, the label
 // and its key as a chip, shown about 400 ms after the pointer rests on (or the keyboard reaches) anything that says
-// `data-tip` (and `data-tip-key`; `tooltip(label, key)` gives the props), by presence. It stands below its thing, or
+// `data-tip` (and `data-tip-key`; `tooltip(label, key)` gives the props), or a native `title`, which is moved to
+// `data-tip` as the pointer comes so the browser's own never shows; by presence. It stands below its thing, or
 // where it fits (`tipPlace`), and goes as the pointer or the keyboard leaves, on Esc, on a press or as the page scrolls.
 // The thing keeps its own name for a screen reader (its text, or aria-label) and says its key in aria-keyshortcuts.
 // One `<Tips />` for the whole page; `Workbench` draws one.
@@ -51,8 +52,26 @@ export function Tips({ wait = TIP_WAIT_MS }: { wait?: number }) {
       if (timer.current) clearTimeout(timer.current);
       setTip(null);
     };
-    const over = (event: Event) => (event.target instanceof Element && event.target.closest('[data-tip]') ? later(event.target) : away());
-    const focus = (event: FocusEvent) => event.target instanceof HTMLElement && event.target.matches(':focus-visible') && event.target.closest('[data-tip]') && later(event.target);
+    // A native `title` is moved to data-tip as the pointer comes, so the browser's own tooltip never shows (an element
+    // with no name of its own keeps the words as its aria-label).
+    const adopt = (target: Element) => {
+      const thing = target.closest<HTMLElement>('[title]:not([data-tip])');
+      const words = thing?.getAttribute('title');
+      if (!thing || !words) return;
+      thing.dataset.tip = words;
+      thing.removeAttribute('title');
+      if (!thing.hasAttribute('aria-label') && !thing.hasAttribute('aria-labelledby') && !thing.textContent?.trim()) thing.setAttribute('aria-label', words);
+    };
+    const over = (event: Event) => {
+      if (!(event.target instanceof Element)) return away();
+      adopt(event.target);
+      return event.target.closest('[data-tip]') ? later(event.target) : away();
+    };
+    const focus = (event: FocusEvent) => {
+      if (!(event.target instanceof HTMLElement) || !event.target.matches(':focus-visible')) return;
+      adopt(event.target);
+      if (event.target.closest('[data-tip]')) later(event.target);
+    };
     const key = (event: KeyboardEvent) => event.key === 'Escape' && away();
     // The page scrolled (not a panel inside it, which may scroll by itself as content arrives): the tip would float.
     const scrolled = (event: Event) => (event.target === document || event.target === document.documentElement) && away();
