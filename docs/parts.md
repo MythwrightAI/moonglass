@@ -148,6 +148,30 @@ app.toasts.wait('Waiting for the server…');   app.toasts.wait(null);
 `test/toast.test.ts`; `test/menus.mjs`. In the demo, Remove a station (Alt+-) and its Undo; `server.wait` in the
 palette.
 
+## A table's views
+
+```tsx
+const views: View[] = [
+  { id: 'all', name: 'All orders', shared: true },
+  { id: 'coupes', name: 'Coupes', shared: true, filter: { join: 'all', rules: [{ field: 'model', op: 'is', value: 'Coupe GT' }] } },
+  { id: 'mine', name: 'By state', shared: false, group: 'state', sorts: [{ field: 'due', dir: 'up' }], hidden: ['dealer'] },
+];
+<TableViews app={app} source={orders} label="Orders" views={views} onViews={keep} />
+```
+
+- A view: a filter (`{ join: 'all' | 'any', rules }`, rules `{ field, op, value }` or filters within; ops `is`, `is
+  not`, `contains`, `does not contain`, `>`, `<`, `≥`, `≤`, `is empty`, `is not empty`), sorts, a group, hidden
+  columns and their order, and whether it is shared.
+- The views as tabs, each with its menu (rename, duplicate, share or keep, remove), + for a new one; a search; chips
+  for the rules (+ Filter adds one, × takes it away, all or any), the sorts (a click turns one round) and the group.
+- A column's head has a menu: sort, group by it or ungroup, filter by it, move it, hide it, show every column.
+- A change to a shared view is a draft for you only, with a bar to Reset or Save for everyone (`changed`, `drafted`).
+- Pure: `keeps`, `matchesFilter`, `searched`, `sortRows`, `viewedRows`, `viewedFields`, `ruleSaid`, and
+  `viewedSource(source, view, words)`, a table source of the view (a band's heading a row of its own, a change sent to
+  the source's own row), which `TableView` draws with `headMenu`.
+
+`test/views.test.ts`; `test/views.mjs`. The demo's Orders.
+
 ## The board
 
 ```tsx

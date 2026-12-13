@@ -1,0 +1,196 @@
+// A table's views (decision 0031), pure: a view is what a person sees of a table, as data (a filter of rules joined
+// by all or any and nested, sorts, a column to group by, columns hidden and their order), private or shared; a change
+// to a shared view is a person's own draft until they save it for everyone. The rows a view shows (filtered, searched,
+// sorted, grouped into bands) and a table source that shows them, so the windowed table draws a view as it draws any
+// source. The binding (`src/preact/views.tsx`) draws the views' tabs, the chips and the draft bar.
+
+import type { Cell, Field, Row, TableSource } from './windowed.ts';
+
+/** How a rule compares a cell with its value. */
+export type Op = 'is' | 'is not' | 'contains' | 'does not contain' | '>' | '<' | '≥' | '≤' | 'is empty' | 'is not empty';
+export const OPS: readonly Op[] = ['is', 'is not', 'contains', 'does not contain', '>', '<', '≥', '≤', 'is empty', 'is not empty'];
+
+export interface Rule {
+  field: string;
+  op: Op;
+  value?: string;
+}
+
+/** Rules (and filters within) joined by all of them or any of them. */
+export interface Filter {
+  join: 'all' | 'any';
+  rules: readonly (Rule | Filter)[];
+}
+
+export interface Sort {
+  field: string;
+  dir: 'up' | 'down';
+}
+
+export interface View {
+  id: string;
+  name: string;
+  /** Seen by everyone (a change is a person's draft until saved for everyone), or by its maker alone. */
+  shared: boolean;
+  filter?: Filter;
+  sorts?: readonly Sort[];
+  /** The column rows are grouped into bands by. */
+  group?: string | null;
+  /** Columns not shown, by id. */
+  hidden?: readonly string[];
+  /** The columns' order, by id; those not named after, in the table's order. */
+  order?: readonly string[];
+}
+
+const isFilter = (one: Rule | Filter): one is Filter => 'rules' in one;
+const text = (value: Cell) => (value === null || value === undefined ? '' : String(value));
+const empty = (value: Cell) => value === null || value === undefined || value === '' || value === false;
+
+/** Whether a cell keeps to a rule: text compared without case, numbers and dates by their order. */
+export function keeps(value: Cell, rule: Rule): boolean {
+  const want = (rule.value ?? '').toLowerCase();
+  const have = text(value).toLowerCase();
+  const number = typeof value === 'number' ? value : Number.NaN;
+  const wanted = Number(rule.value);
+  const order = !Number.isNaN(number) && rule.value !== undefined && rule.value !== '' && !Number.isNaN(wanted) ? number - wanted : have.localeCompare(want);
+  switch (rule.op) {
+    case 'is':
+      return have === want;
+    case 'is not':
+      return have !== want;
+    case 'contains':
+      return have.includes(want);
+    case 'does not contain':
+      return !have.includes(want);
+    case '>':
+      return order > 0;
+    case '<':
+      return order < 0;
+    case '≥':
+      return order >= 0;
+    case '≤':
+      return order <= 0;
+    case 'is empty':
+      return empty(value);
+    case 'is not empty':
+      return !empty(value);
+  }
+}
+
+/** Whether a row keeps to a filter: all of its rules, or any (a filter with none keeps every row). */
+export function matchesFilter(row: Row, filter: Filter | undefined): boolean {
+  if (!filter || !filter.rules.length) return true;
+  const each = (one: Rule | Filter) => (isFilter(one) ? matchesFilter(row, one) : keeps(row[one.field] ?? null, one));
+  return filter.join === 'all' ? filter.rules.every(each) : filter.rules.some(each);
+}
+
+/** Whether a row holds every word searched for, in any of its cells. */
+export function searched(row: Row, words: string): boolean {
+  const all = words.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  if (!all.length) return true;
+  const said = Object.values(row).map(text).join(' ').toLowerCase();
+  return all.every((word) => said.includes(word));
+}
+
+/** The rows in a view's sorts' order, each sort after the one before, empty cells last; ties keep their order. */
+export function sortRows<T extends { row: Row }>(rows: readonly T[], sorts: readonly Sort[] | undefined): T[] {
+  if (!sorts?.length) return [...rows];
+  return rows
+    .map((one, i) => ({ one, i }))
+    .sort((a, b) => {
+      for (const sort of sorts) {
+        const x = a.one.row[sort.field] ?? null;
+        const y = b.one.row[sort.field] ?? null;
+        if (empty(x) !== empty(y)) return empty(x) ? 1 : -1;
+        const by = typeof x === 'number' && typeof y === 'number' ? x - y : text(x).localeCompare(text(y), undefined, { numeric: true });
+        if (by) return sort.dir === 'up' ? by : -by;
+      }
+      return a.i - b.i;
+    })
+    .map(({ one }) => one);
+}
+
+/** What a view shows: each row's index in the source, or a band's heading (its value and how many rows it holds). */
+export type Shown = { at: number; row: Row } | { band: string; count: number };
+
+/**
+ * The rows a view shows of `rows`: filtered, searched, sorted, and where it groups, in bands of the group's value in
+ * the order the sorts leave them (empty last), each led by its heading.
+ */
+export function viewedRows(rows: readonly Row[], view: View, words = ''): Shown[] {
+  const kept = rows.map((row, at) => ({ at, row })).filter(({ row }) => matchesFilter(row, view.filter) && searched(row, words));
+  const sorted = sortRows(kept, view.sorts);
+  if (!view.group) return sorted;
+  const bands = new Map<string, { at: number; row: Row }[]>();
+  for (const one of sorted) {
+    const key = text(one.row[view.group] ?? null);
+    bands.set(key, [...(bands.get(key) ?? []), one]);
+  }
+  const keys = [...bands.keys()].sort((a, b) => (a === '' ? 1 : b === '' ? -1 : 0));
+  return keys.flatMap((key) => [{ band: key || 'Empty', count: bands.get(key)!.length }, ...bands.get(key)!]);
+}
+
+/** The fields a view shows, in its order, those hidden left out. */
+export function viewedFields(fields: readonly Field[], view: View): Field[] {
+  const order = view.order ?? [];
+  const placed = [...fields].sort((a, b) => {
+    const x = order.indexOf(a.id);
+    const y = order.indexOf(b.id);
+    return (x < 0 ? order.length + fields.indexOf(a) : x) - (y < 0 ? order.length + fields.indexOf(b) : y);
+  });
+  return placed.filter((one) => !(view.hidden ?? []).includes(one.id));
+}
+
+/** A rule said as a chip says it: "Model is Coupe GT", "Due is empty". */
+export function ruleSaid(rule: Rule, fields: readonly Field[]): string {
+  const name = fields.find((one) => one.id === rule.field)?.name ?? rule.field;
+  return rule.op === 'is empty' || rule.op === 'is not empty' ? `${name} ${rule.op}` : `${name} ${rule.op} ${rule.value ?? ''}`.trim();
+}
+
+/** A change to a view: for a shared one, made as a person's draft; for a private one, made to it. */
+export function changed(view: View, draft: View | undefined, change: Partial<View>): { view: View; draft: View | undefined } {
+  if (!view.shared) return { view: { ...view, ...change }, draft: undefined };
+  return { view, draft: { ...(draft ?? view), ...change } };
+}
+
+/** Whether a draft differs from its shared view in what it shows. */
+export function drafted(view: View, draft: View | undefined): boolean {
+  if (!draft) return false;
+  const shape = (one: View) => JSON.stringify([one.filter ?? null, one.sorts ?? [], one.group ?? null, one.hidden ?? [], one.order ?? []]);
+  return shape(view) !== shape(draft);
+}
+
+/**
+ * A table source showing a view of another: the rows it keeps, in its order, a band's heading as a row of its own
+ * (`bandAt`), the columns it shows; a change to a cell goes to the source's own row. Read again when the source
+ * changes.
+ */
+export function viewedSource(source: TableSource, view: View, words = ''): TableSource & { bandAt(index: number): string | null; total(): number } {
+  let shown: Shown[] | null = null;
+  const now = () => (shown ??= viewedRows(source.read(0, source.count()), view, words));
+  const fields = viewedFields(source.fields, view);
+  return {
+    fields,
+    count: () => now().length,
+    total: () => source.count(),
+    read: (from, to) => now().slice(from, to).map((one) => ('band' in one ? {} : one.row)),
+    bandAt: (index) => {
+      const one = now()[index];
+      return one && 'band' in one ? `${one.band} · ${one.count}` : null;
+    },
+    listen: source.listen
+      ? (heard) =>
+          source.listen!(() => {
+            shown = null;
+            heard();
+          })
+      : undefined,
+    change: source.change
+      ? (index, field, value) => {
+          const one = now()[index];
+          if (!one || 'band' in one) return 'A band’s heading is not a row: choose a row to change.';
+          return source.change!(one.at, field, value);
+        }
+      : undefined,
+  };
+}

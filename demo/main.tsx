@@ -18,7 +18,8 @@ import { bridgeSim } from '../src/core/simbridge.ts';
 import { storageStore } from '../src/core/extensions.ts';
 import { googleDrive } from '../src/extensions/google-drive/index.ts';
 import { PATH_NAMES } from '../src/canvas/ladder.ts';
-import { ExtensionsView, hearKeys, Palette, ShortcutsSheet, useHeard, Workbench } from '../src/preact/index.ts';
+import { ExtensionsView, hearKeys, Palette, ShortcutsSheet, TableViews, useHeard, Workbench } from '../src/preact/index.ts';
+import type { View } from '../src/core/views.ts';
 import { orders, stations as stationRows } from './data.ts';
 import { partsTable } from './parts.ts';
 import { START, STAGES, STATION_KINDS } from './line/scene.ts';
@@ -189,7 +190,13 @@ app.views.add({ id: 'viewport', title: 'Body line', glyph: 'viewport', home: 'ma
 app.views.add({ id: 'viewport3d', title: 'Body line 3D', glyph: 'cube', home: 'main', body: { kind: 'surface', mount: surface3d } });
 app.views.add({ id: 'floor', title: 'Floor plan', glyph: 'floor', home: 'main', body: { kind: 'custom', component: () => <FloorPlan app={app} line={line} /> } });
 app.views.add({ id: 'stations', title: 'Stations', glyph: 'stations', home: 'bottom', body: { kind: 'table', source: stationRows, onChoose: (index) => app.selection.select(`station:${stationOfRow(index)}`, 'stations') } });
-app.views.add({ id: 'orders', title: 'Orders', glyph: 'orders', home: 'main', body: { kind: 'table', source: orders } });
+// The orders through views (decision 0031): All shared, Coupes shared with a rule, and one's own grouped by state.
+const ORDER_VIEWS: View[] = [
+  { id: 'all', name: 'All orders', shared: true },
+  { id: 'coupes', name: 'Coupes', shared: true, filter: { join: 'all', rules: [{ field: 'model', op: 'is', value: 'Coupe GT' }] } },
+  { id: 'by-state', name: 'By state', shared: false, group: 'state', sorts: [{ field: 'due', dir: 'up' }] },
+];
+app.views.add({ id: 'orders', title: 'Orders', glyph: 'orders', home: 'main', body: { kind: 'custom', component: () => <TableViews app={app} source={orders} label="Orders" views={ORDER_VIEWS} /> } });
 // The orders as a board (decision 0030), opened with Alt+B; not in the layout the demo starts with.
 const board = ordersBoard();
 app.views.add({ id: 'board', title: 'Board', glyph: 'stations', home: 'main', body: { kind: 'custom', component: () => <OrdersBoard app={app} source={board} /> } });

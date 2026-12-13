@@ -40,6 +40,8 @@ export interface TableProps {
   onWidths?: (widths: number[]) => void;
   /** The app: the table's keys are then its commands, listed in the palette and the sheet, and rebound by a person. */
   app?: MoonGlass;
+  /** The menu each column's head opens (`app.menus`, its context the column's id), as a table's views give. */
+  headMenu?: string;
 }
 
 interface Editing {
@@ -52,7 +54,7 @@ const columnsOf = (widths: readonly number[]) => `${NUMBER}px ${widths.map((one)
 const widthOf = (widths: readonly number[]) => NUMBER + widths.reduce((a, b) => a + b, 0);
 const idOf = (label: string) => label.replace(/[^A-Za-z0-9_-]/g, '-');
 
-export function TableView({ source, label, onChoose, chosen: asked, follow = false, onWidths, app }: TableProps) {
+export function TableView({ source, label, onChoose, chosen: asked, follow = false, onWidths, app, headMenu }: TableProps) {
   useHeard((heard) => (source.listen ? source.listen(heard) : () => {}));
   const box = useRef<HTMLDivElement>(null);
   const [scrollTop, setScrollTop] = useState(0);
@@ -400,7 +402,7 @@ export function TableView({ source, label, onChoose, chosen: asked, follow = fal
           #
         </div>
         {fields.map((field, index) => (
-          <div key={field.id} class={`mg-cell${numeric(field.kind)}`} role="columnheader">
+          <div key={field.id} class={`mg-cell${numeric(field.kind)}`} role="columnheader" tabIndex={headMenu ? -1 : undefined} data-menu={headMenu} data-menu-context={headMenu ? field.id : undefined}>
             {field.name}
             <span class="mg-col-edge" role="separator" aria-orientation="vertical" aria-label={`Widen ${field.name}`} onPointerDown={(event) => widen(index, event)} />
           </div>
@@ -409,6 +411,17 @@ export function TableView({ source, label, onChoose, chosen: asked, follow = fal
       <div class="mg-table-rows" style={{ height: `${at.height}px` }}>
         {drawn.map(({ index, row }) => {
           const isNew = index === newRow;
+          // A band's heading (a view grouped by a column): one cell across the row, its value and its count.
+          const band = isNew ? null : ((source as { bandAt?: (index: number) => string | null }).bandAt?.(index) ?? null);
+          if (band !== null) {
+            return (
+              <div key={index} class="mg-row mg-band" role="row" aria-rowindex={index + 2} style={{ transform: `translateY(${index * ROW}px)` }}>
+                <div class="mg-cell mg-band-cell" role="rowheader">
+                  {band}
+                </div>
+              </div>
+            );
+          }
           return (
             <div key={isNew ? 'new' : index} id={`row-${label}-${index}`} class={`mg-row${isNew ? ' mg-row-new' : ''}`} role="row" aria-rowindex={index + 2} aria-selected={index === chosen} style={{ transform: `translateY(${index * ROW}px)` }}>
               <div class="mg-cell mg-frozen mg-number" role="rowheader" onClick={() => (isNew ? begin(index, col) : choose(index))}>

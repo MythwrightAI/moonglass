@@ -57,7 +57,7 @@ export function FieldGroup({ legend, disabled = false, children }: { legend: str
 }
 
 /** A popup below `anchor`, by presence, closed by a press outside it or `close`; placed before it is painted. */
-function Popup({ open, anchor, close, class: own, label, role = 'dialog', children }: { open: boolean; anchor: () => HTMLElement | null; close: () => void; class?: string; label: string; role?: string; children: ComponentChildren }) {
+export function Popover({ open, anchor, close, class: own, label, role = 'dialog', children }: { open: boolean; anchor: () => HTMLElement | null; close: () => void; class?: string; label: string; role?: string; children: ComponentChildren }) {
   const shown = usePresence(open, { kind: 'pop', origin: 'top left' });
   const pane = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
@@ -155,7 +155,7 @@ export function Select<T extends string>({ value, options, onChange, label, id, 
           <path d="M3 4.5l3 3 3-3" />
         </svg>
       </button>
-      <Popup open={open} anchor={() => button.current} close={() => setOpen(false)} class="mg-listbox-pop" label={label} role="presentation">
+      <Popover open={open} anchor={() => button.current} close={() => setOpen(false)} class="mg-listbox-pop" label={label} role="presentation">
         <ul class="mg-listbox" role="listbox" id={listId} aria-label={label}>
           {choices.map((one, index) => (
             <li key={one.value} id={`${listId}-${index}`} role="option" aria-selected={one.value === value} data-current={index === at || undefined} onPointerMove={() => setAt(index)} onPointerDown={(event) => event.preventDefault()} onClick={() => pick(index)}>
@@ -163,7 +163,7 @@ export function Select<T extends string>({ value, options, onChange, label, id, 
             </li>
           ))}
         </ul>
-      </Popup>
+      </Popover>
     </>
   );
 }
@@ -227,7 +227,7 @@ export function TagBox({ tags, onChange, all = [], label, placeholder = 'Add a t
         onFocus={() => setOpen(true)}
         onKeyDown={onKeyDown}
       />
-      <Popup open={open && offers.length > 0} anchor={() => box.current} close={() => setOpen(false)} class="mg-listbox-pop" label={`${label}: offered`} role="presentation">
+      <Popover open={open && offers.length > 0} anchor={() => box.current} close={() => setOpen(false)} class="mg-listbox-pop" label={`${label}: offered`} role="presentation">
         <ul class="mg-listbox" role="listbox" id={listId}>
           {offers.map((one, index) => (
             <li key={one} id={`${listId}-${index}`} role="option" aria-selected={index === at} data-current={index === at || undefined} onPointerDown={(event) => event.preventDefault()} onClick={() => add(one)}>
@@ -235,7 +235,7 @@ export function TagBox({ tags, onChange, all = [], label, placeholder = 'Add a t
             </li>
           ))}
         </ul>
-      </Popup>
+      </Popover>
     </div>
   );
 }
@@ -310,7 +310,7 @@ export function DateField({ value, onChange, onProblem, label, today = new Date(
           <path d="M3 4h10v9H3zM3 7h10M6 2.5v3M10 2.5v3" />
         </svg>
       </button>
-      <Popup open={open} anchor={() => holder.current} close={() => setOpen(false)} class="mg-calendar" label={`${label}: a calendar`}>
+      <Popover open={open} anchor={() => holder.current} close={() => setOpen(false)} class="mg-calendar" label={`${label}: a calendar`}>
         <div class="mg-calendar-head">
           <button type="button" aria-label="The month before" onClick={() => setAt(dateStep(at, 'PageUp')!)}>
             ‹
@@ -352,7 +352,7 @@ export function DateField({ value, onChange, onProblem, label, today = new Date(
             </div>
           ))}
         </div>
-      </Popup>
+      </Popover>
     </div>
   );
 }
@@ -403,7 +403,7 @@ export function ColourField({ value, onChange, label, swatches = [], id, ...rest
         onBlur={() => setWords(value)}
         onKeyDown={(event) => event.key === 'ArrowDown' && event.altKey && (event.preventDefault(), setOpen(true))}
       />
-      <Popup open={open} anchor={() => holder.current} close={() => setOpen(false)} class="mg-colourpicker" label={`${label}: a picker`}>
+      <Popover open={open} anchor={() => holder.current} close={() => setOpen(false)} class="mg-colourpicker" label={`${label}: a picker`}>
         <div
           ref={square}
           class="mg-colour-square"
@@ -434,7 +434,7 @@ export function ColourField({ value, onChange, label, swatches = [], id, ...rest
             ))}
           </div>
         )}
-      </Popup>
+      </Popover>
     </div>
   );
 }

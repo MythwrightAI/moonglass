@@ -53,8 +53,8 @@ try {
   await page.setViewportSize({ width: 1440, height: 860 });
   await page.waitForTimeout(300);
   // A tab mid-drag: its ghost under the pointer, and the line where it would land.
-  const tab = await page.locator('[data-group="main"] [role="tab"]:has-text("Orders")').boundingBox();
-  const first = await page.locator('[data-group="main"] [role="tab"]').first().boundingBox();
+  const tab = await page.locator('[data-group="main"] .mg-tab[role="tab"]:has-text("Orders")').boundingBox();
+  const first = await page.locator('[data-group="main"] .mg-tab[role="tab"]').first().boundingBox();
   await page.mouse.move(tab.x + 20, tab.y + tab.height / 2);
   await page.mouse.down();
   await page.mouse.move(first.x + first.width + 10, first.y + 14, { steps: 8 });

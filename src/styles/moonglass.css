@@ -22,6 +22,7 @@
 @import './menu.css';
 @import './fields.css';
 @import './board.css';
+@import './views.css';
 
 :root {
   --mg-bg: #05070e;

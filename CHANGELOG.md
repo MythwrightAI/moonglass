@@ -4,6 +4,20 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.18.0 (2026-12-13)
+
+The inventory's fifth step (decision 0031): a table's views.
+
+- A view is data: a filter of rules joined by all or any and nested, sorts, a group into bands, hidden columns and
+  their order, shared or private. `viewedSource` shows it as a table source; a change goes to the source's own row.
+- `TableViews`: the views as tabs with their menu (rename, duplicate, share, remove), a search, chips for the rules,
+  sorts and group (+ Filter adds a rule), and a column head's menu (sort, group, filter, move, hide, show every column).
+  A change to a shared view is a draft for you only until Reset or Save for everyone.
+- `TableView` takes `headMenu` and draws a band's heading across a row; `Popover` is exported from the fields.
+- The demo's Orders: All orders and Coupes shared, By state one's own and grouped.
+- `test/views.test.ts`; `test/views.mjs` in the browser, with the shot `views-grouped`; the menus check's `toast` shot
+  taken again, the Orders it shows now with its views.
+
 ## 0.17.0 (2026-12-13)
 
 The inventory's fourth step (decision 0030): a board, and the drag primitive.
