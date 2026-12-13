@@ -69,4 +69,6 @@ export interface BackdropScene<Options = unknown> {
   readonly options: Options;
   /** Builds it on a device; the ground colour is the page's background where the scene has none of its own. */
   build(device: Device, page: { ground: string }): SceneEngine;
+  /** The same scene with other options (the layout tokens' density, speed and pops laid over its own: decision 0052). */
+  remake?(options: Options): BackdropScene<Options>;
 }

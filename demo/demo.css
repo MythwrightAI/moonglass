@@ -812,3 +812,93 @@
   display: flex;
   flex-direction: column;
 }
+
+/* The Layout (Alt+T): a look applied on the left, a framed slide stage on the right. */
+.demo-layout {
+  display: grid;
+  grid-template-columns: minmax(260px, 320px) 1fr;
+  gap: 16px;
+  height: 100%;
+  box-sizing: border-box;
+  padding: 12px;
+}
+
+.demo-layout-file {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.demo-layout-text {
+  width: 100%;
+  box-sizing: border-box;
+  font-family: var(--mg-mono);
+  font-size: 12px;
+  resize: vertical;
+}
+
+.demo-layout-buttons {
+  display: flex;
+  gap: 8px;
+}
+
+.demo-layout-now {
+  border-collapse: collapse;
+  font-size: 12px;
+}
+
+.demo-layout-now th {
+  padding: 2px 12px 2px 0;
+  font-weight: 400;
+  text-align: left;
+  color: var(--mg-dim);
+  font-family: var(--mg-mono);
+}
+
+.demo-layout-now td {
+  font-family: var(--mg-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.demo-layout-now tr[data-set] th {
+  color: var(--mg-text);
+}
+
+.demo-layout-stage {
+  min-width: 0;
+  min-height: 0;
+  padding-bottom: 8px;
+}
+
+.demo-layout-slide {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.demo-layout-remark {
+  margin: 0;
+  color: var(--mg-dim);
+}
+
+.demo-layout-choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.demo-layout-choices li {
+  padding: 6px 10px;
+  border: 1px solid var(--mg-line);
+  border-radius: var(--mg-radius);
+}
+
+.demo-layout-remark,
+.demo-layout-slide p {
+  line-height: 1.5;
+}

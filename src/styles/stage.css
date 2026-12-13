@@ -9,7 +9,9 @@
   width: 100%;
   height: 100%;
   min-height: 0;
-  overflow: hidden;
+  /* Clipped, never scrolled: a slide drifting in stands outside it for a moment, and a focus or a click on something in
+     it then (the browser bringing it into view) scrolled the stage sideways for good, every slide drawn 24 px off. */
+  overflow: clip;
   outline: none;
 }
 
@@ -34,4 +36,148 @@
 
 :root[data-tier='flat'] .mg-stage-slide {
   transition: none;
+}
+
+/*
+ * A framed stage (decision 0052): the content column, the first-line inset, ‹ and › outside the column, and what stands
+ * under it. Each value is a layout token (`app.tokens`), with the kit's default as its fallback.
+ */
+.mg-stage-frame {
+  /* The room ‹ or › takes beside the column: its gap and its own width. */
+  --mg-stage-nav-room: calc(var(--mg-stage-nav-gap, 14px) + 36px);
+  /* The column: the content's width, never so wide that ‹ and › would stand over it. */
+  --mg-stage-column: min(var(--mg-content-width, 1080px), 100% - 2 * var(--mg-stage-nav-room));
+  --mg-stage-first-line: max(var(--mg-stage-first-gap, 0px), var(--mg-stage-first-share, 0cqh));
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+}
+
+.mg-stage-upper {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  /* Its height is what a share of the first line is of (cqh). */
+  container-type: size;
+}
+
+.mg-stage-frame.is-column .mg-stage-slide {
+  box-sizing: border-box;
+  padding-inline: max(0px, (100% - var(--mg-stage-column)) / 2);
+  padding-block-start: var(--mg-stage-first-line);
+}
+
+.mg-stage-foot {
+  flex: 0 0 auto;
+  box-sizing: border-box;
+  width: var(--mg-stage-column);
+  margin: var(--mg-stage-field-gap, 8px) auto 0;
+}
+
+/* ‹ and ›: still on every slide, at the middle of the room from the first line down, the nav gap outside the column. */
+.mg-stage-nav {
+  position: absolute;
+  z-index: 1;
+  top: calc((var(--mg-stage-first-line) + 100cqh) / 2);
+  translate: 0 -50%;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 1px solid var(--mg-line);
+  border-radius: var(--mg-radius);
+  background: var(--mg-glass, var(--mg-panel-solid));
+  color: var(--mg-dim);
+  cursor: pointer;
+  transition:
+    opacity var(--mg-fast) var(--mg-ease),
+    color var(--mg-fast) var(--mg-ease),
+    border-color var(--mg-fast) var(--mg-ease);
+}
+
+.mg-stage-nav.is-before {
+  left: max(4px, (100% - var(--mg-stage-column)) / 2 - var(--mg-stage-nav-room));
+}
+
+.mg-stage-nav.is-after {
+  right: max(4px, (100% - var(--mg-stage-column)) / 2 - var(--mg-stage-nav-room));
+}
+
+.mg-stage-nav:hover:not(:disabled) {
+  color: var(--mg-text);
+  border-color: var(--mg-focus-border, var(--mg-line));
+}
+
+.mg-stage-nav:focus-visible {
+  outline: 2px solid var(--mg-accent);
+  outline-offset: 1px;
+}
+
+/* At an end there is nowhere to go: put away, still in its place, so nothing else moves. */
+.mg-stage-nav:disabled {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.mg-stage-nav svg {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* Fitted text: a step smaller, then cut short; opened by "more", whole again. */
+.mg-fit[data-fit] {
+  font-size: calc(var(--mg-fit-natural, 1em) * var(--mg-fit-cramped, 0.86));
+}
+
+.mg-fit[data-fit='2']:not([data-opened]),
+.mg-clamped:not([data-opened]) {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.mg-fit[data-fit='2']:not([data-opened]) {
+  -webkit-line-clamp: var(--mg-fit-lines, 3);
+  line-clamp: var(--mg-fit-lines, 3);
+}
+
+.mg-clamped:not([data-opened]) {
+  -webkit-line-clamp: var(--mg-clamp-lines, 2);
+  line-clamp: var(--mg-clamp-lines, 2);
+}
+
+.mg-more {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--mg-accent);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.mg-more:hover {
+  text-decoration: underline;
+}
+
+.mg-more:focus-visible {
+  outline: 2px solid var(--mg-accent);
+  outline-offset: 2px;
+}
+
+/* The display type: a line that leads a page or a slide, at most `--mg-display-max`, smaller on a narrow window. */
+.mg-display {
+  margin: 0;
+  font-size: clamp(min(18px, var(--mg-display-max, 28px)), 1.2vw + 12px, var(--mg-display-max, 28px));
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
 }

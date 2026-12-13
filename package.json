@@ -1,6 +1,6 @@
 {
   "name": "moonglass",
-  "version": "0.30.2",
+  "version": "0.31.0",
   "description": "An editor kit: registries, a dock, commands and keymaps, panels in HTML with an immediate-style API, tables, navigation, and visual tiers that degrade the look on purpose.",
   "private": true,
   "type": "module",

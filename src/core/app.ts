@@ -27,6 +27,7 @@ import { paneStep } from './hotkeys.ts';
 import { Places } from './places.ts';
 import type { MotionChoice } from './presence.ts';
 import { calmOf } from './presence.ts';
+import { Tokens } from './tokens.ts';
 
 /** What F6 goes round: the bar, the rail, a dock's groups, and anything else an app marks as a pane. */
 const PANES = '[data-pane], [data-group]';
@@ -119,6 +120,11 @@ export class MoonGlass {
   readonly menus = new Menus();
   /** The toasts in the corner, and whether the page is waiting for its server. */
   readonly toasts = new Toasts();
+  /**
+   * The layout tokens (decision 0052): the values an app tunes by eye, applied while it runs (`apply`), on the page's
+   * root as CSS variables and told to whoever listens, a value refused keeping the last good one.
+   */
+  readonly tokens = new Tokens();
   /** What looks through the app's things for the search of everything (decision 0043). */
   readonly searches = new Registry<Searcher>('searches');
   /** What may be done with the rows chosen in a table, offered in its bar (decision 0034). */

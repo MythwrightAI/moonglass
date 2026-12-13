@@ -20,7 +20,7 @@ export type { FlowersOptions, Palette } from '../../core/flowers.ts';
 
 /** The flowers scene, with its options; the same options again keep the petals there as they are. */
 export function flowers(options: FlowersOptions = {}): BackdropScene<FlowersOptions> {
-  return { name: 'flowers', options, build: (device, page) => flowersEngine(device, options, page.ground) };
+  return { name: 'flowers', options, build: (device, page) => flowersEngine(device, options, page.ground), remake: flowers };
 }
 
 function painterFor(device: Device): FlowerPainter {

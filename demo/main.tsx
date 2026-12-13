@@ -43,6 +43,7 @@ import { Motion } from './motion.tsx';
 import { DemoMenu, registerMenu } from './menu.tsx';
 import { effectsViews } from './effects.ts';
 import { addPlaces } from './places.tsx';
+import { addTokens } from './tokens.tsx';
 import type { EffectsHook } from './effects.ts';
 
 const LAYOUT_KEY = 'moonglass-demo-layout-8';
@@ -337,6 +338,7 @@ app.extensions.available.add(googleDrive());
 // The dealers and their orders as places with addresses, and two workspaces each with its own tabs (decision 0046):
 // what was kept of them is read once the routes are there, so the tabs made for addresses are made again.
 addPlaces(app, startLayout);
+addTokens(app);
 const PLACES_KEY = 'moonglass-demo-places-1';
 try {
   app.places.restore(JSON.parse(localStorage.getItem(PLACES_KEY) ?? 'null'));
@@ -469,6 +471,7 @@ app.keymaps.add({
       'alt+s': 'view.open.pages',
       'alt+l': 'view.open.graph',
       'alt+r': 'view.open.dealers',
+      'alt+t': 'view.open.tokens',
       'alt+o': 'order.new',
       'alt+p': 'view.open.parts',
       'alt+f': 'view.open.files',

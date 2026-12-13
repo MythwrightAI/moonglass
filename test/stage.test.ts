@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { placeOf, SLIDE_DRIFT, SLIDE_EASE, SLIDE_MS, slideKey, slideKeyOf, slideLook } from '../src/core/stage.ts';
+import { fitNext, navOf, placeOf, SLIDE_DRIFT, SLIDE_EASE, SLIDE_MS, slideKey, slideKeyOf, slideLook } from '../src/core/stage.ts';
 
 test('only the slide at the stage is shown; those before drift left, those after drift right', () => {
   assert.deepEqual(slideLook(2, 2), { opacity: 1, x: 0 });
@@ -37,4 +37,19 @@ test("a slide is kept by its own key, so one inserted before it leaves its state
   assert.equal(slideKeyOf(12, 0), 12);
   assert.equal(slideKeyOf(null, 2), 'at-2');
   assert.equal(slideKeyOf(undefined, 2), 'at-2');
+});
+
+test('a slide over its stage is fitted a step at a time, a step smaller and then cut short, and never further', () => {
+  assert.equal(fitNext(0, false), 0);
+  assert.equal(fitNext(0, true), 1);
+  assert.equal(fitNext(1, true), 2);
+  assert.equal(fitNext(2, true), 2, 'past the last level it scrolls in the stage');
+  assert.equal(fitNext(1, false), 1, 'a level that fits is kept');
+});
+
+test('the ‹ and › go one slide along, and at an end there is none to go to', () => {
+  assert.deepEqual(navOf(0, 3), { before: null, after: 1 });
+  assert.deepEqual(navOf(1, 3), { before: 0, after: 2 });
+  assert.deepEqual(navOf(2, 3), { before: 1, after: null });
+  assert.deepEqual(navOf(0, 1), { before: null, after: null });
 });

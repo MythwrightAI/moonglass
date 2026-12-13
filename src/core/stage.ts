@@ -41,3 +41,19 @@ export function slideKey(key: string, at: number, count: number): number | null 
 export function slideKeyOf(own: string | number | null | undefined, index: number): string | number {
   return own ?? `at-${index}`;
 }
+
+/**
+ * How a slide too tall for its stage is fitted (decision 0052): 0 as it is, 1 its fitted text a step smaller
+ * (`--mg-fit-cramped`), 2 that text cut to a few lines (`--mg-fit-lines`) with "more"; past that it scrolls in the stage.
+ */
+export type FitLevel = 0 | 1 | 2;
+
+/** The next level for a slide measured `over` the stage at `level`: one step further, never past the last. */
+export function fitNext(level: FitLevel, over: boolean): FitLevel {
+  return over && level < 2 ? ((level + 1) as FitLevel) : level;
+}
+
+/** The ‹ and › of a stage at `at` of `count`: the slide each goes to, or null at an end (the button is then put away). */
+export function navOf(at: number, count: number): { before: number | null; after: number | null } {
+  return { before: at > 0 ? at - 1 : null, after: at < count - 1 ? at + 1 : null };
+}

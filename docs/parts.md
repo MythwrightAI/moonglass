@@ -108,6 +108,39 @@ app.dialogs.show('help', 'about');   app.dialogs.hide();   app.dialogs.toggle('h
 
 `test/stage.test.ts`; `test/kit.mjs`. The Tour in the demo's Help and settings.
 
+## Layout tokens: `app.tokens`
+
+```ts
+const { refused } = app.tokens.apply({ 'slide-ms': 400, 'content-width': 720 }); // at once, no reload
+app.tokens.apply(readFromFile, { whole: true });   // a whole look: what it does not name goes back to its default
+app.tokens.define({ id: 'rail-width', kind: 'px', says: 'The rail', init: 48, least: 32, most: 96, css: '--app-rail' });
+app.tokens.listen((changed) => …);                 // get, set (the applied), values, reset
+```
+
+```tsx
+<SlideStage at={at} onGo={setAt} label="Interview" column nav names={names} fit foot={<Composer … />}>
+  <section key="q1"><FitText as="h2" class="mg-display">{question}</FitText><Clamped>{remark}</Clamped></section>
+</SlideStage>
+<Backdrop scene={bubbles()} tokens={app.tokens} />
+```
+
+- The kit's tokens (decision 0052), each with its default and range: `slide-ms` (560; `--mg-motion-slow`),
+  `stage-first-gap` (0 px) and `stage-first-share` (0, in hundredths of the stage's height): the first line stands at
+  the larger. Then `stage-field-gap` (8 px), `nav-gap` (14 px), `content-width` (1080 px), `fit-cramped` (0.86),
+  `fit-lines` (3), `clamp-lines` (2), `display-max` (28 px), and `backdrop-density`, `backdrop-speed`, `backdrop-pops`.
+- Each value is checked on its own: a refused one is said in a sentence (`"content-width" is a number of pixels from
+  320 to 2400 (by default 1080); 9000 is outside that.`) and keeps its last good value.
+- A framed `SlideStage` (`column`, `nav`, `foot`): the content column, the first-line inset, ‹ and › outside the column
+  at the middle of the room below the first line (still on every slide, put away at an end, with their keys ← →), and
+  the foot under the stage. With `fit`, a slide too tall has its `FitText` a step smaller, then cut short with "more";
+  past that it scrolls. A token applied fits it afresh.
+- `Clamped`: a long text as `clamp-lines` lines, with more and less shown only where it was cut. `.mg-display`: the
+  display type, at most `display-max`.
+- Pure: `KIT_TOKENS`, `checkTokens`, `tokenRefusal`, `cssValueOf`, `tokensCss`, `backdropOptions`; `fitNext`, `navOf`.
+
+`test/tokens.test.ts`, `test/stage.test.ts`; `test/tokens.mjs`, with the shot `tokens-layout`. The demo's Layout
+(Alt+T), and the bubbles page's `moonglassBubbles.tokens`.
+
 ## Menus: `app.menus`
 
 ```tsx

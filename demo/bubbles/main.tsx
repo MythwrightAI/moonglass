@@ -6,6 +6,7 @@
 // seconds between passers, `?restafter=` for the milliseconds without the keyboard before it rests, and `?measure=1`
 // to measure the device's time a frame (for the check). Ctrl+, opens Settings, whose Background (bubbles, flowers or
 // none) and Calm motion take the layer down and put it up again from inside a dialog, as an app's settings do.
+// `moonglassBubbles.tokens.apply({ 'backdrop-density': 2 })` lays the layout tokens over the knobs (decision 0052).
 
 import { render } from 'preact';
 import { useEffect, useState } from 'preact/hooks';
@@ -19,6 +20,7 @@ import { rectsOf, watchClear } from '../../src/backdrop/clear.ts';
 import type { Tier } from '../../src/core/tiers.ts';
 import { applyTier, TIERS } from '../../src/core/tiers.ts';
 import { FrameScheduler } from '../../src/core/frames.ts';
+import { Tokens } from '../../src/core/tokens.ts';
 import { Backdrop, Composer, Dialog, Tips } from '../../src/preact/index.ts';
 
 const address = new URLSearchParams(location.search);
@@ -115,6 +117,8 @@ let jittered: HTMLElement | null = null;
 const keepClear = (): Rect[] => rectsOf(content());
 
 let layer: BackdropHandle | null = null;
+/** The page's layout tokens (decision 0052): the backdrop's density, speed and pops applied over the knobs while it runs. */
+const tokens = new Tokens();
 /** One frame loop for the page, as an app's (`app.frames`): the layer is taken down and put up again on it. */
 const frames = new FrameScheduler();
 let watching: ReturnType<typeof watchClear> | null = null;
@@ -238,6 +242,7 @@ function Page() {
         fps={number('fps', 30)}
         restAfterBlur={number('restafter', 15_000)}
         measure={address.get('measure') === '1'}
+        tokens={tokens}
         handle={(made) => {
           layer = made;
           watching?.stop();
@@ -271,6 +276,7 @@ function Page() {
   slidePanel,
   answerPanel,
   jitterClear,
+  tokens,
   tier: (next: Tier) => {
     tier = next;
     retier();

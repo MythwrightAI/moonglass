@@ -4,6 +4,31 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.31.0 (2026-12-13)
+
+Layout tokens an app loads from data and applies while it runs (decision 0052): what ArgoFab tunes live from its
+look.toml, now the kit's.
+
+- `app.tokens`: `apply(values)` checks each value on its own. One taken is set on the page's root at once and told to
+  listeners; one refused is said in a sentence and keeps its last good value. `{ whole: true }` reads a whole look, and
+  what it does not name goes back to its default. Also `define` for an app's own, `get`, `set`, `values`, `reset`,
+  `listen`.
+- The kit's thirteen tokens: `slide-ms`, `stage-first-gap`, `stage-first-share`, `stage-field-gap`, `nav-gap`,
+  `content-width`, `fit-cramped`, `fit-lines`, `clamp-lines`, `display-max`, `backdrop-density`, `backdrop-speed`,
+  `backdrop-pops`.
+- `SlideStage` framed (`column`, `nav`, `names`, `fit`, `foot`): the content column, the first-line inset, ‹ and ›
+  outside the column, still on every slide and put away at an end, and a field under the stage. A slide too tall has
+  its `FitText` a step smaller, then cut short with "more"; a token applied fits it afresh.
+- `Clamped`, a long text cut short with more and less. `.mg-display`, the display type at most `display-max`.
+- `<Backdrop tokens>` lays the backdrop tokens over its scene, taken in place; scenes have `remake`.
+- The slide stage is clipped, never scrolled. A focus or a click on a slide drifting in scrolled it sideways for good,
+  every slide then 24 px off.
+- Pure, with tests: `KIT_TOKENS`, `checkTokens`, `tokenRefusal`, `cssValueOf`, `tokensCss`, `backdropOptions`,
+  `fitNext`, `navOf`.
+- The demo's Layout (Alt+T): a look applied whole from a box by Ctrl+Enter, every token's value, and a framed stage.
+  The bubbles page has `moonglassBubbles.tokens`.
+- `test/tokens.test.ts`; `test/tokens.mjs` in the browser, with the shot `tokens-layout`.
+
 ## 0.30.2 (2026-12-13)
 
 The backdrop never leaves the GPU a backlog (decision 0051). On a slow or busy GPU, a layer put up again could show

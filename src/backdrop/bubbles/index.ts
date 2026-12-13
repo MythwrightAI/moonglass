@@ -21,7 +21,7 @@ export type { BubblesOptions, Rect } from '../../core/bubbles.ts';
 
 /** The bubbles scene, with its options; the same options again keep the bubbles there as they are. */
 export function bubbles(options: BubblesOptions = {}): BackdropScene<BubblesOptions> {
-  return { name: 'bubbles', options, build: (device, page) => bubblesEngine(device, options, page.ground) };
+  return { name: 'bubbles', options, build: (device, page) => bubblesEngine(device, options, page.ground), remake: bubbles };
 }
 
 function painterFor(device: Device): Painter {
