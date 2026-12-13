@@ -119,6 +119,8 @@ export interface Bubble {
   seed: number;
   /** A passer: it goes on the free flow, behind the content, drawn fainter while over it. */
   passer: boolean;
+  /** How its life ends where breaking is allowed, cast as it is born (`pops` the chance of a pop). */
+  fate: 'pop' | 'fade';
   /** Its surface's ringing (decision 0014), and how it moved last, in pixels a second. */
   wobble: Wobble;
   vx: number;
@@ -262,7 +264,7 @@ export class BubbleField {
       this.wobbles(one, vx, vy, t, pace);
       if (!one.passer) this.keepOut(one, keep, real, pace);
       if (one.state === 'live' && one.age >= one.grow + one.life && !one.passer) {
-        one.state = this.ends(pace);
+        one.state = this.ends(pace, one);
         one.since = 0;
       }
       const shown = one.passer ? this.passingAlpha(one) : this.clearOf(one);
@@ -456,8 +458,9 @@ export class BubbleField {
   }
 
   /** How a life ends: a pop where breaking is allowed and the dice say so, else a fade. */
-  private ends(pace: StepPace): BubbleState {
-    return pace.breaks && this.rand() < this.settings.pops ? 'popping' : 'fading';
+  private ends(pace: StepPace, one: Bubble): BubbleState {
+    // Its fate was cast as it was born, so how it will end is known all its life (the inspector's time to rupture).
+    return pace.breaks && one.fate === 'pop' ? 'popping' : 'fading';
   }
 
   /** Pops a bubble now (the one of that id, else the largest whole one), whatever the dice say; false where none is. */
@@ -551,6 +554,7 @@ export class BubbleField {
       age: 0,
       grow: 0,
       life: 14 + this.rand() * 22,
+      fate: this.rand() < this.settings.pops ? 'pop' : 'fade',
       state: 'live',
       since: 0,
       breakAt: this.rand() * Math.PI * 2,

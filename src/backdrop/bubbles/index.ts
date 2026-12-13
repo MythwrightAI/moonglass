@@ -8,6 +8,7 @@
 import type { Pace } from '../../core/backdrop.ts';
 import { BubbleField, settingsOf } from '../../core/bubbles.ts';
 import type { BubblesOptions } from '../../core/bubbles.ts';
+import { bubbleHittable, bubbleReadout, hitAt } from '../../core/inspect.ts';
 import type { Device } from '../../gpu/types.ts';
 import type { BackdropScene, SceneEngine, SceneSize } from '../scene.ts';
 import { canvas2dPainter } from './canvas2d.ts';
@@ -36,6 +37,8 @@ function bubblesEngine(device: Device, first: BubblesOptions, pageGround: string
   let ground = channelsOf(options.ground ?? pageGround);
   let size: SceneSize | null = null;
   let lastCount = 1;
+  let rate = 1;
+  let lively = true;
   const askOf = (pace: Pace): PaintAsk => ({ ground, hue: settingsOf(options).hue, quality: pace.detail >= 1 ? 1 : 0.5 });
   const stepPace = (pace: Pace) => ({ speed: pace.speed, breaks: pace.breaks, count: pace.count });
 
@@ -47,6 +50,8 @@ function bubblesEngine(device: Device, first: BubblesOptions, pageGround: string
     },
     step(dt, pace) {
       lastCount = pace.count;
+      rate = pace.speed * settingsOf(options).speed;
+      lively = pace.breaks;
       field.step(dt, stepPace(pace));
     },
     draw(pace) {
@@ -63,6 +68,19 @@ function bubblesEngine(device: Device, first: BubblesOptions, pageGround: string
     },
     clearChanged() {
       field.clearChanged();
+    },
+    inspect(x, y) {
+      const hit = hitAt(field.bubbles.filter((one) => one.state === 'live').map(bubbleHittable), x, y, field.clear);
+      const one = hit && field.bubbles.find((bubble) => bubble.id === hit.id);
+      return one ? bubbleReadout(one, rate, lively) : null;
+    },
+    track(id) {
+      const one = field.bubbles.find((bubble) => bubble.id === id);
+      if (!one) return { id, x: 0, y: 0, reach: 0, kind: 'BUBBLE', fields: [], ended: 'gone' };
+      const said = bubbleReadout(one, rate, lively);
+      if (one.state === 'popping') said.ended = 'rupture';
+      else if (one.state === 'fading') said.ended = 'gone';
+      return said;
     },
     stats() {
       return { target: field.target(lastCount), things: field.bubbles.length + field.droplets.length, bubbles: field.bubbles.length, droplets: field.droplets.length, popping: field.bubbles.filter((one) => one.state === 'popping').length, passers: field.passersSent };

@@ -147,6 +147,9 @@ export interface Petal {
   age: number;
   /** Fading out (a moved place covered it); seconds into the fade, or −1. */
   fading: number;
+  /** How it moved last, in pixels a second. */
+  vx: number;
+  vy: number;
 }
 
 export const PETAL_FADE = 1.2;
@@ -244,8 +247,10 @@ export class PetalField {
         gx -= (1 - flow.ramp) * inward * flow.nx;
         gy -= (1 - flow.ramp) * inward * flow.ny;
       }
-      one.x += (flow.vx * 0.8 + gx) * drift * t;
-      one.y += (flow.vy * 0.8 + gy) * drift * t;
+      one.vx = (flow.vx * 0.8 + gx) * drift;
+      one.vy = (flow.vy * 0.8 + gy) * drift;
+      one.x += one.vx * t;
+      one.y += one.vy * t;
       // It tumbles; its spin wanders a little, so no two turn alike for long.
       const wander = (this.rand() - 0.5) * 1.2 * t;
       one.spin = [one.spin[0] + wander, one.spin[1] - wander * 0.6, one.spin[2] + wander * 0.3];
@@ -323,6 +328,8 @@ export class PetalField {
       seed: this.rand() * 100,
       age: 0,
       fading: -1,
+      vx: 0,
+      vy: 0,
     };
     for (let tries = 0; tries < 10; tries += 1) {
       if (anywhere) {

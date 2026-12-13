@@ -7,6 +7,7 @@
 import type { Pace } from '../../core/backdrop.ts';
 import { PetalField } from '../../core/flowers.ts';
 import type { FlowersOptions } from '../../core/flowers.ts';
+import { hitAt, petalReadout } from '../../core/inspect.ts';
 import type { Device } from '../../gpu/types.ts';
 import { channelsOf } from '../bubbles/paint.ts';
 import type { BackdropScene, SceneEngine, SceneSize } from '../scene.ts';
@@ -60,6 +61,17 @@ function flowersEngine(device: Device, first: FlowersOptions, pageGround: string
     },
     clearChanged() {
       field.clearChanged();
+    },
+    inspect(x, y) {
+      const things = field.petals.filter((one) => one.fading < 0).map((one) => ({ id: one.id, x: one.x, y: one.y, reach: Math.max(12, one.size * 1.15), depth: one.depth }));
+      const hit = hitAt(things, x, y, field.clear);
+      const one = hit && field.petals.find((petal) => petal.id === hit.id);
+      return one ? petalReadout(one, field.height) : null;
+    },
+    track(id) {
+      const one = field.petals.find((petal) => petal.id === id);
+      if (!one || one.fading >= 0) return { id, x: one?.x ?? 0, y: one?.y ?? 0, reach: 0, kind: 'PETAL', fields: [], ended: 'gone' };
+      return petalReadout(one, field.height);
     },
     stats() {
       return {

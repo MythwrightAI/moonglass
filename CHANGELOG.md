@@ -4,6 +4,20 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.9.0 (2026-12-12)
+
+- **Inspecting a backdrop's things** (decision 0016): hover a bubble or a petal and a targeting display locks onto it:
+  corner brackets snapping in, a one-pixel leader from its rim to a compact mono label of its readout, ticks and faint
+  scanlines, in the look's accent; it follows the thing as it drifts, flips near the window's edges, says RUPTURE at a
+  pop and fades when left. Crisp: every line on the device pixel grid. The layer still takes no pointer: it listens on
+  the document, and nothing is inspected over the page's content or a control. A tap shows a thing for three seconds.
+- **The readout is the model's own**: a bubble's radius, depth, velocity, age, life used, film mean and thinnest (nm),
+  wobble, how and when it ends, and its **structural integrity** = clamp((thinnest − 30 nm) / (fresh − 30 nm), 0, 1) ×
+  (1 − life used); a passer is tagged PASSER. A petal's kind, size, depth, spin, openness, fall, drift and descent.
+- `inspect` on `mountBackdrop` (on unless false), at full only. A bubble's fate (pop or fade) is now cast as it is
+  born, so the time to a rupture is known. `layer.inspected()` says what is shown.
+- `test/inspect.test.ts` and `test/inspect.mjs`; shots `docs/shots/inspect-bubble.png`, `inspect-petal.png`.
+
 ## 0.8.0 (2026-12-12)
 
 - **Flowers, the second backdrop scene** (decision 0015): `flowers({ palette, density, speed, wind, blossoms, keepClear,

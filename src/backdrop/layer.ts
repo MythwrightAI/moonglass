@@ -19,6 +19,8 @@ import type { AcquireAsk } from '../gpu/acquire.ts';
 import type { Rung } from '../gpu/rungs.ts';
 import type { Device } from '../gpu/types.ts';
 import type { BackdropScene, SceneEngine, SceneSize, SceneStats } from './scene.ts';
+import type { HudState } from './hud.ts';
+import { mountHud } from './hud.ts';
 
 export interface BackdropAsk {
   scene: BackdropScene;
@@ -40,6 +42,11 @@ export interface BackdropAsk {
   report?: (device: Device | null, why: string) => void;
   /** Measures the device's time each frame (a wait on the GPU): for a check, never for a page in use. */
   measure?: boolean;
+  /**
+   * The inspector (decision 0016): hover a bubble or petal and a targeting display reads it out. On unless false, and
+   * only ever at full: off on the reduced tier, at flat and with calm motion.
+   */
+  inspect?: boolean;
 }
 
 /** What the layer says of itself. */
@@ -77,6 +84,8 @@ export interface BackdropHandle {
   stats(): BackdropStats;
   /** The scene's model, for a check. */
   probe(): unknown;
+  /** What the inspector shows now. */
+  inspected(): HudState | null;
   dispose(): void;
 }
 
@@ -132,6 +141,8 @@ export function mountBackdrop(ask: BackdropAsk): BackdropHandle {
   const cpu: number[] = [];
   const gpu: number[] = [];
   let measuring = false;
+  // The inspector is made below, after the frame's pacing it hooks into; until then there is none to tell.
+  let hudNow: () => ReturnType<typeof mountHud> | null = () => null;
 
   const state = (): LayerState =>
     stateOf({ pace, hidden: document.visibilityState === 'hidden', blurredFor: blurredAt === null ? null : performance.now() - blurredAt, restAfter });
@@ -191,7 +202,11 @@ export function mountBackdrop(ask: BackdropAsk): BackdropHandle {
     canvas.style.visibility = now === 'off' ? 'hidden' : 'visible';
     if (pacer !== null) clearTimeout(pacer);
     pacer = null;
-    if (now !== 'running') return;
+    if (now !== 'running') {
+      // Resting or off: the inspector's display is taken away too (it draws nothing while inactive).
+      hudNow()?.frame(performance.now());
+      return;
+    }
     if (!device) {
       void open();
       return;
@@ -200,6 +215,18 @@ export function mountBackdrop(ask: BackdropAsk): BackdropHandle {
     if (wait <= 0) frames.invalidate();
     else pacer = setTimeout(() => ((pacer = null), frames.invalidate()), wait);
   };
+
+  hudNow = () => hud;
+  const hud =
+    ask.inspect === false
+      ? null
+      : mountHud({
+          after: canvas,
+          inspect: (x, y) => engine?.inspect?.(x, y) ?? null,
+          track: (id) => engine?.track?.(id) ?? null,
+          active: () => Boolean(engine?.inspect) && pace.breaks && state() === 'running',
+          wake: () => frames.invalidate(),
+        });
 
   const unhear = frames.onFrame(() => {
     if (gone || !engine || state() !== 'running') return;
@@ -221,6 +248,7 @@ export function mountBackdrop(ask: BackdropAsk): BackdropHandle {
       });
     } else engine.draw(pace);
     keep(cpu, performance.now() - now);
+    hud?.frame(now);
     drawn += 1;
     drawnAt.push(now);
     while (drawnAt.length && now - (drawnAt[0] ?? now) > 1000) drawnAt.shift();
@@ -317,6 +345,7 @@ export function mountBackdrop(ask: BackdropAsk): BackdropHandle {
       };
     },
     probe: () => engine?.probe?.() ?? null,
+    inspected: () => hud?.state() ?? null,
     dispose() {
       gone = true;
       unhear();
@@ -328,6 +357,7 @@ export function mountBackdrop(ask: BackdropAsk): BackdropHandle {
       window.removeEventListener('focus', onFocus);
       calmQuery?.removeEventListener('change', refresh);
       watcher?.disconnect();
+      hud?.dispose();
       engine?.dispose();
       device?.dispose();
       canvas.remove();

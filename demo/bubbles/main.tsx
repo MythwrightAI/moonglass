@@ -156,6 +156,7 @@ function Page() {
 (window as unknown as { moonglassBubbles: unknown }).moonglassBubbles = {
   stats: () => layer?.stats() ?? null,
   probe: () => layer?.probe() ?? null,
+  inspected: () => layer?.inspected() ?? null,
   tier: (next: Tier) => {
     tier = next;
     retier();

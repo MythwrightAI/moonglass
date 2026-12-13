@@ -232,6 +232,10 @@ layer.dispose();
   ground })`, petals and blossoms tumbling down round the content; `palette` is `cherry` (the default), `autumn` or
   `wildflower`, `wind` a steady push across (0.04 of the shorter side a second; negative to the left), `blossoms` the
   share that are whole blossoms (0.12). `<Backdrop scene={flowers({ palette: 'autumn' })} />` swaps scenes in place.
+- **Inspecting** (decision 0016): hover a bubble or a petal and a targeting display reads out the model's own figures,
+  a bubble's structural integrity among them; nothing over the page's content or a control, a tap for three seconds,
+  at full only. `inspect: false` on `mountBackdrop` (or `<Backdrop inspect={false}>`) turns it off;
+  `layer.inspected()` says what it shows.
 - Open <http://127.0.0.1:7791/bubbles/> or <http://127.0.0.1:7791/flowers/> for the demo (`?density=`, `?speed=`,
   `?hue=`, `?palette=`, `?wind=`, `?tier=`, `?fps=`, `?gpu=`).
 
@@ -261,6 +265,7 @@ node test/effects.mjs      # the GPU primitives on WebGPU, WebGL2 and the 2D can
 node test/presence.mjs     # appearing and leaving: each kind, each way of dismissing, reduced, flat and reduced motion
 node test/backdrop.mjs     # the bubbles on every rung, the tiers, reduced motion, hidden and left, and what they cost
 node test/flowers.mjs      # the flowers on every rung, the content kept clear, the tiers and the picker
+node test/inspect.mjs      # hovering a bubble or petal: the targeting display, its readout, RUPTURE, never over content
 node test/tiers.mjs        # the tier key, in six copies at once: no flash of full on auto, and `t` holds
 node test/drawer.mjs       # the menus: key and pointer, the keyboard in and back, Tab kept in, the scrim, calm, flat
 ```

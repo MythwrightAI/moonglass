@@ -4,6 +4,7 @@
 // on and its own pure model in `src/core/`.
 
 import type { Pace } from '../core/backdrop.ts';
+import type { Readout } from '../core/inspect.ts';
 import type { Device } from '../gpu/types.ts';
 
 /** The size a scene is drawn at: the viewport in CSS pixels, and the canvas's own pixels. */
@@ -40,6 +41,13 @@ export interface SceneEngine {
    * time and the wait for it, measured only when the layer is asked to measure.
    */
   measure?(pace: Pace): Promise<number>;
+  /**
+   * The thing at a point (CSS pixels), for the inspector (decision 0016): its readout, or null where there is none
+   * or the point is over the page's content.
+   */
+  inspect?(x: number, y: number): Readout | null;
+  /** The thing inspected, read again as it drifts; `ended` once it has popped or gone. */
+  track?(id: number): Readout | null;
   /** The places the scene keeps clear moved: read them again now, not at the next regular read. */
   clearChanged?(): void;
   stats(): SceneStats;
