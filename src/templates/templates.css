@@ -1,0 +1,268 @@
+/* What every editor template shares: the kit's styles and looks, the frame round the dock (the bar, its menus, the
+   tools' rail, the options' bar), the word said at the foot, and the templates' page. Each template's own is beside
+   it (video/video.css, image/image.css, sheet/sheet.css). */
+@import '../styles/moonglass.css';
+@import '../styles/tiered.css';
+@import '../styles/looks/glow.css';
+@import '../styles/looks/neutral.css';
+@import '../styles/looks/calm.css';
+
+html,
+body {
+  margin: 0;
+  height: 100%;
+  background: var(--mg-bg);
+  color: var(--mg-text);
+  font-family: var(--mg-font);
+  overflow: hidden;
+}
+
+.tpl {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  min-width: 0;
+}
+
+.tpl .mg-topbar {
+  padding-left: 12px;
+  flex-basis: 48px;
+}
+
+.tpl .mg-brand {
+  padding-right: 6px;
+  max-width: 220px;
+}
+
+.tpl .mg-brand-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.tpl-body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+}
+
+.tpl-dock {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  padding-left: 8px;
+}
+
+.tpl-tools {
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 0 0 8px 8px;
+}
+
+.tpl-options {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 36px;
+  margin: 0 8px 8px;
+  padding: 0 12px;
+  border: 1px solid var(--mg-line);
+  border-radius: var(--mg-radius);
+  background: var(--mg-panel-solid);
+  font-size: 12px;
+  color: var(--mg-dim);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+/* The menus. */
+.tpl-menubar {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.tpl-menu {
+  position: relative;
+}
+
+.tpl-menu-name {
+  height: 28px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--mg-dim);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.tpl-menu-name:hover,
+.tpl-menu-name[aria-expanded='true'] {
+  background: var(--mg-raised-solid);
+  color: var(--mg-text);
+}
+
+.tpl-menu-list {
+  position: absolute;
+  z-index: 40;
+  top: calc(100% + 6px);
+  left: 0;
+  min-width: 270px;
+  padding: 5px;
+  border: 1px solid var(--mg-line-strong);
+  border-radius: 10px;
+  background: var(--mg-palette-bg, var(--mg-panel-solid));
+  backdrop-filter: var(--mg-palette-filter, none);
+  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.5);
+}
+
+.tpl-menu-list hr {
+  border: 0;
+  border-top: 1px solid var(--mg-line);
+  margin: 4px 6px;
+}
+
+.tpl-menu-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  height: 28px;
+  padding: 0 8px 0 4px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--mg-text);
+  font: inherit;
+  font-size: 12.5px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.tpl-menu-item:hover,
+.tpl-menu-item:focus-visible {
+  background: color-mix(in srgb, var(--mg-accent) 16%, transparent);
+  outline: none;
+}
+
+.tpl-menu-check {
+  width: 14px;
+  color: var(--mg-accent);
+  text-align: center;
+}
+
+.tpl-menu-label {
+  flex: 1;
+  white-space: nowrap;
+}
+
+.tpl-menu-item kbd {
+  font-family: var(--mg-mono);
+  font-size: 11px;
+  color: var(--mg-faint);
+}
+
+/* A word said at the foot, for a moment. */
+.tpl-said {
+  position: fixed;
+  z-index: 50;
+  left: 50%;
+  bottom: 22px;
+  translate: -50% 0;
+  max-width: min(560px, 90vw);
+  padding: 9px 14px;
+  border: 1px solid var(--mg-line-strong);
+  border-radius: 10px;
+  background: var(--mg-raised-solid);
+  color: var(--mg-text);
+  font-size: 13px;
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.5);
+  pointer-events: none;
+}
+
+/* Small controls the templates share. */
+.tpl-chip,
+.vt-chip {
+  height: 24px;
+  padding: 0 10px;
+  border: 1px solid var(--mg-line);
+  border-radius: 7px;
+  background: transparent;
+  color: var(--mg-dim);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.tpl-chip[aria-pressed='true'],
+.vt-chip[aria-pressed='true'] {
+  color: var(--mg-accent);
+  border-color: color-mix(in srgb, var(--mg-accent) 45%, transparent);
+  background: color-mix(in srgb, var(--mg-accent) 10%, transparent);
+}
+
+/* The templates' page. */
+.tpl-gallery {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 48px 24px;
+  height: 100vh;
+  overflow: auto;
+  box-sizing: border-box;
+}
+
+.tpl-gallery h1 {
+  margin: 0 0 6px;
+  font-size: 26px;
+}
+
+.tpl-gallery p {
+  color: var(--mg-dim);
+  margin: 0 0 26px;
+}
+
+.tpl-gallery ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 18px;
+  padding: 0;
+  list-style: none;
+}
+
+.tpl-gallery a {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 12px;
+  border: 1px solid var(--mg-line);
+  border-radius: 12px;
+  background: var(--mg-panel-solid);
+  color: var(--mg-text);
+  text-decoration: none;
+}
+
+.tpl-gallery a:hover,
+.tpl-gallery a:focus-visible {
+  border-color: var(--mg-accent);
+}
+
+.tpl-thumb svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.tpl-gallery small {
+  color: var(--mg-dim);
+  line-height: 1.4;
+}
+
+.tpl-gallery code {
+  color: var(--mg-faint);
+  font-size: 11.5px;
+}

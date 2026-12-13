@@ -4,6 +4,33 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## Unreleased
+
+- **Editor templates** (decision 0017): playable editors of a known kind to start a prototype from, registered in
+  `templates` (`src/templates/`), each its data (panels, dock, options with defaults) and its parts (views, commands,
+  keys, menus), drawn in a frame of the bar, its menus, a Prototype label, the palette and the `?` sheet:
+  - a **video editor**: a media library of test-card tiles in bins, a preview playing the cut with transport (Space,
+    J K L, the frame keys), an inspector, a timeline of V and A tracks where clips are dragged across tracks, trimmed
+    at either edge, split with S and deleted, free or rippling (R), sticking to edges and the playhead (N), zoomed with
+    the standard keys, and audio meters;
+  - an **image editor**: a canvas zoomed and panned, seven tools by their letters (a brush and an eraser that paint,
+    a marquee, an eyedropper), layers (order, visibility, opacity, blend, rename), adjustments that change the picture
+    (exposure, contrast, saturation, hue, warmth, blur, vignette) with a histogram, and history;
+  - a **spreadsheet**: a grid of 1,000 rows drawn only where in sight, a formula bar, sheet tabs, formulas evaluated
+    across sheets, copy and paste that move references, fill, AutoSum, formats, the selection's sum, and a chart of it.
+- An agent changes a template by its **options**, not its code (panels, title, accent, labels for extra commands,
+  track counts, media, a document's size, sheets and cells); one that does not fit is said in a sentence and left
+  out. `docs/templates.md` is the guide.
+- The **layout as JSON**: `layout()`, `apply(json)`, `reset()`, `listen()`; in a frame it is posted to the page round
+  it on each change, and taken back by message.
+- **`node scripts/template.mjs <id> --out file.html`** writes a template as one self-contained HTML file in about a
+  tenth of a second, to run in a sandboxed frame (`--list`, `--find`, `--options`, `--layout`, `--title`, `--accent`).
+- Pure and tested in `src/core/`: `templates.ts` (options, layout JSON, boxes, thumbnails drawn from a layout,
+  finding a template by its words), `timeline.ts` (edits free and ripple), `formula.ts` and `workbook.ts` (formulas,
+  values and errors, number formats), `history.ts` (undo and redo), `imaging.ts` (layers, adjustments, histogram).
+- The templates' page is built into `dist/templates/`; `test/templates.mjs` and `test/sandboxed.mjs` check them, and
+  their shots are `docs/shots/template-*.png`.
+
 ## 0.5.0 (2026-12-12)
 
 - **Bubbles flow round the page's content and never cross it** (decision 0012). The places kept clear are obstacles

@@ -1,0 +1,340 @@
+/* The image editor template's own: the canvas and its status line, the tools' rail, the options' bar, the layers,
+   the adjustments' histogram and the history. */
+
+.ic {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+}
+
+.ic-host {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  outline: none;
+  touch-action: none;
+}
+
+.ic-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.ic-status {
+  display: flex;
+  gap: 18px;
+  padding: 4px 10px;
+  border-top: 1px solid var(--mg-line);
+  font-family: var(--mg-mono);
+  font-size: 11px;
+  color: var(--mg-faint);
+}
+
+.ic-status-file {
+  margin-left: auto;
+}
+
+/* The tools' rail. */
+.tpl-tools .mg-tools-vertical {
+  padding: 6px;
+  border: 1px solid var(--mg-line);
+  border-radius: var(--mg-radius);
+  background: var(--mg-panel-solid);
+}
+
+.tpl-tools .mg-tool {
+  width: 34px;
+  height: 34px;
+}
+
+.it-colours {
+  position: relative;
+  width: 40px;
+  height: 40px;
+  margin-top: 4px;
+}
+
+.it-front,
+.it-back {
+  position: absolute;
+  width: 24px;
+  height: 24px;
+  border: 2px solid var(--mg-panel-solid);
+  border-radius: 5px;
+  outline: 1px solid var(--mg-line-strong);
+  cursor: pointer;
+  padding: 0;
+}
+
+.it-front {
+  left: 0;
+  top: 0;
+  z-index: 1;
+}
+
+.it-back {
+  right: 0;
+  bottom: 0;
+}
+
+/* The options' bar. */
+.io-tool {
+  font-weight: 700;
+  color: var(--mg-text);
+  min-width: 70px;
+}
+
+.io-range {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+}
+
+.io-range input {
+  width: 110px;
+  accent-color: var(--mg-accent);
+}
+
+.io-range b {
+  min-width: 42px;
+  font-family: var(--mg-mono);
+  font-weight: 400;
+  color: var(--mg-text);
+}
+
+.io-swatches {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.io-swatches button {
+  width: 18px;
+  height: 18px;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 4px;
+  padding: 0;
+  cursor: pointer;
+}
+
+.io-swatches button[aria-checked='true'] {
+  outline: 2px solid var(--mg-accent);
+  outline-offset: 1px;
+}
+
+.io-swatches input[type='color'] {
+  width: 24px;
+  height: 20px;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+
+.io-hint {
+  color: var(--mg-faint);
+  white-space: nowrap;
+}
+
+/* The layers. */
+.il {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+}
+
+.il-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px;
+  border-bottom: 1px solid var(--mg-line);
+  font-size: 11.5px;
+  color: var(--mg-dim);
+}
+
+.il-blend {
+  height: 24px;
+  border: 1px solid var(--mg-line);
+  border-radius: 6px;
+  background: var(--mg-raised-solid);
+  color: var(--mg-text);
+  font: inherit;
+  font-size: 11.5px;
+}
+
+.il-opacity {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: 1;
+}
+
+.il-opacity input {
+  flex: 1;
+  min-width: 40px;
+  accent-color: var(--mg-accent);
+}
+
+.il-opacity b {
+  font-family: var(--mg-mono);
+  font-weight: 400;
+  color: var(--mg-text);
+}
+
+.il-list {
+  flex: 1;
+  overflow: auto;
+  margin: 0;
+  padding: 4px;
+  list-style: none;
+  outline: none;
+}
+
+.il-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 40px;
+  padding: 0 6px;
+  border-radius: 7px;
+  cursor: default;
+  font-size: 12.5px;
+}
+
+.il-row:hover {
+  background: rgba(255, 255, 255, 0.03);
+}
+
+.il-row[aria-selected='true'] {
+  background: color-mix(in srgb, var(--mg-accent) 15%, transparent);
+  box-shadow: inset 2px 0 0 var(--mg-accent);
+}
+
+.il-list:focus-visible .il-row[aria-selected='true'] {
+  outline: 1px solid var(--mg-accent);
+}
+
+.il-eye {
+  width: 22px;
+  height: 22px;
+  border: 0;
+  background: transparent;
+  color: var(--mg-dim);
+  cursor: pointer;
+  padding: 0;
+}
+
+.il-eye[aria-pressed='false'] {
+  color: var(--mg-faint);
+}
+
+.il-thumb {
+  width: 48px;
+  height: 30px;
+  border-radius: 3px;
+  background: repeating-conic-gradient(#cfcfcf 0% 25%, #f0f0f0 0% 50%) 0 0 / 8px 8px;
+  outline: 1px solid var(--mg-line-strong);
+}
+
+.il-name {
+  flex: 1;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.il-name-edit {
+  flex: 1;
+  min-width: 0;
+  height: 24px;
+  border: 1px solid var(--mg-accent);
+  border-radius: 5px;
+  background: var(--mg-bg);
+  color: var(--mg-text);
+  font: inherit;
+  padding: 0 6px;
+}
+
+.il-meta {
+  font-size: 10.5px;
+  color: var(--mg-faint);
+}
+
+.il-foot {
+  display: flex;
+  justify-content: flex-end;
+  gap: 4px;
+  padding: 6px 8px;
+  border-top: 1px solid var(--mg-line);
+}
+
+.il-button {
+  width: 28px;
+  height: 24px;
+  border: 1px solid var(--mg-line);
+  border-radius: 6px;
+  background: transparent;
+  color: var(--mg-dim);
+  cursor: pointer;
+}
+
+.il-button:hover {
+  color: var(--mg-text);
+  border-color: var(--mg-line-strong);
+}
+
+/* The adjustments. */
+.ia {
+  height: 100%;
+  overflow: auto;
+}
+
+.ia-histogram {
+  display: block;
+  width: calc(100% - 16px);
+  height: 70px;
+  margin: 8px 8px 0;
+  border-radius: 6px;
+  background: #070a14;
+  border: 1px solid var(--mg-line);
+}
+
+/* The history. */
+.ih {
+  margin: 0;
+  padding: 6px;
+  list-style: none;
+  overflow: auto;
+  height: 100%;
+  box-sizing: border-box;
+}
+
+.ih-step {
+  display: block;
+  width: 100%;
+  height: 26px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--mg-text);
+  font: inherit;
+  font-size: 12.5px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.ih-step[aria-current='step'] {
+  background: color-mix(in srgb, var(--mg-accent) 15%, transparent);
+  box-shadow: inset 2px 0 0 var(--mg-accent);
+}
+
+.ih-step[data-later] {
+  color: var(--mg-faint);
+}

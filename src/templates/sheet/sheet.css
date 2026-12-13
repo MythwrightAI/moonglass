@@ -1,0 +1,345 @@
+/* The spreadsheet template's own: the toolbar, the formula bar, the grid, the sheet tabs and the chart. */
+
+.sg {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  font-size: 12.5px;
+}
+
+.sg-tools {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 5px 8px;
+  border-bottom: 1px solid var(--mg-line);
+}
+
+.sg-tool {
+  min-width: 28px;
+  height: 26px;
+  padding: 0 6px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--mg-dim);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.sg-tool:hover {
+  background: var(--mg-raised-solid);
+  color: var(--mg-text);
+}
+
+.sg-tool-bold {
+  font-weight: 800;
+}
+
+.sg-tool-italic {
+  font-style: italic;
+  font-family: Georgia, serif;
+}
+
+.sg-tool-less,
+.sg-tool-more {
+  font-family: var(--mg-mono);
+  font-size: 11px;
+}
+
+.sg-sep {
+  width: 1px;
+  height: 18px;
+  margin: 0 6px;
+  background: var(--mg-line-strong);
+}
+
+.sg-bar {
+  display: flex;
+  align-items: center;
+  gap: 0;
+  border-bottom: 1px solid var(--mg-line);
+}
+
+.sg-name {
+  width: 92px;
+  height: 28px;
+  padding: 0 8px;
+  border: 0;
+  border-right: 1px solid var(--mg-line);
+  background: transparent;
+  color: var(--mg-text);
+  font-family: var(--mg-mono);
+  font-size: 12px;
+}
+
+.sg-fx {
+  padding: 0 10px;
+  color: var(--mg-faint);
+  font-style: italic;
+  font-family: Georgia, serif;
+}
+
+.sg-formula {
+  flex: 1;
+  height: 28px;
+  border: 0;
+  background: transparent;
+  color: var(--mg-text);
+  font-family: var(--mg-mono);
+  font-size: 12.5px;
+  outline: none;
+}
+
+.sg-name:focus,
+.sg-formula:focus {
+  outline: none;
+  background: rgba(255, 255, 255, 0.03);
+}
+
+.sg-scroll {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  outline: none;
+  user-select: none;
+  background: var(--mg-panel-solid);
+}
+
+.sg-colhead {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  height: 24px;
+  background: var(--mg-raised-solid);
+}
+
+.sg-corner {
+  position: sticky;
+  left: 0;
+  z-index: 4;
+  width: 46px;
+  height: 24px;
+  background: var(--mg-raised-solid);
+  border-right: 1px solid var(--mg-line-strong);
+  border-bottom: 1px solid var(--mg-line-strong);
+  box-sizing: border-box;
+}
+
+.sg-colname,
+.sg-rowname {
+  position: absolute;
+  top: 0;
+  left: 0;
+  box-sizing: border-box;
+  color: var(--mg-dim);
+  font-size: 11px;
+  text-align: center;
+  border-right: 1px solid var(--mg-line);
+  border-bottom: 1px solid var(--mg-line-strong);
+}
+
+.sg-colname {
+  height: 24px;
+  line-height: 24px;
+}
+
+.sg-in {
+  color: var(--mg-accent);
+  background: color-mix(in srgb, var(--mg-accent) 12%, transparent);
+}
+
+.sg-resize {
+  position: absolute;
+  top: 0;
+  right: -3px;
+  width: 6px;
+  height: 100%;
+  cursor: col-resize;
+  z-index: 1;
+}
+
+.sg-body {
+  position: relative;
+}
+
+.sg-rowhead {
+  position: sticky;
+  left: 0;
+  z-index: 2;
+  width: 46px;
+  background: var(--mg-raised-solid);
+}
+
+.sg-rowname {
+  width: 46px;
+  height: 24px;
+  line-height: 24px;
+  border-right: 1px solid var(--mg-line-strong);
+  border-bottom: 1px solid var(--mg-line);
+}
+
+.sg-cells {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  background-image: linear-gradient(to bottom, var(--mg-line) 1px, transparent 1px);
+  background-size: 100% 24px;
+}
+
+.sg-cell {
+  position: absolute;
+  top: 0;
+  left: 0;
+  height: 24px;
+  padding: 0 6px;
+  box-sizing: border-box;
+  line-height: 24px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--mg-text);
+  font-variant-numeric: tabular-nums;
+  border-right: 1px solid var(--mg-line);
+}
+
+.sg-error {
+  color: #ff7a7a;
+}
+
+.sg-range {
+  position: absolute;
+  top: 0;
+  left: 0;
+  box-sizing: border-box;
+  border: 1px solid var(--mg-accent);
+  background: color-mix(in srgb, var(--mg-accent) 9%, transparent);
+  pointer-events: none;
+}
+
+.sg-cursor {
+  position: absolute;
+  top: 0;
+  left: 0;
+  height: 24px;
+  box-sizing: border-box;
+  border: 2px solid var(--mg-accent);
+  box-shadow: var(--mg-chosen-glow, none);
+  pointer-events: none;
+}
+
+.sg-editor {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 1;
+  height: 24px;
+  box-sizing: border-box;
+  padding: 0 5px;
+  border: 2px solid var(--mg-accent);
+  background: var(--mg-bg);
+  color: var(--mg-text);
+  font-family: var(--mg-mono);
+  font-size: 12.5px;
+  outline: none;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.5);
+}
+
+.sg-foot {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  border-top: 1px solid var(--mg-line);
+  padding-right: 10px;
+}
+
+.sg-tabs {
+  display: flex;
+  align-items: stretch;
+  min-width: 0;
+  overflow-x: auto;
+}
+
+.sg-tab,
+.sg-add {
+  height: 30px;
+  padding: 0 14px;
+  border: 0;
+  border-right: 1px solid var(--mg-line);
+  background: transparent;
+  color: var(--mg-dim);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.sg-tab[aria-selected='true'] {
+  color: var(--mg-text);
+  background: var(--mg-raised-solid);
+  box-shadow: inset 0 -2px 0 var(--mg-accent);
+}
+
+.sg-tab-edit {
+  width: 110px;
+  height: 26px;
+  margin: 2px 4px;
+  border: 1px solid var(--mg-accent);
+  border-radius: 5px;
+  background: var(--mg-bg);
+  color: var(--mg-text);
+  font: inherit;
+}
+
+.sg-sum {
+  margin-left: auto;
+  display: flex;
+  gap: 16px;
+  color: var(--mg-dim);
+  font-size: 11.5px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* The chart. */
+.sc {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  padding: 8px 10px;
+  box-sizing: border-box;
+  gap: 6px;
+}
+
+.sc-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--mg-dim);
+}
+
+.sc-hint {
+  color: var(--mg-faint);
+  font-size: 12px;
+}
+
+.sc .mg-chart {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+}
+
+/* The kit's chart keeps its proportions: in a wide panel it is as tall as the panel lets it be, and centred. */
+.sc .mg-chart svg {
+  flex: 1;
+  min-height: 0;
+  height: 100%;
+}

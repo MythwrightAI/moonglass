@@ -36,8 +36,11 @@ every rung, the tiers, reduced motion, a hidden tab and a window left, and what 
 shots), `node test/drawer.mjs` (the demo's and the starter's menus: opened and closed by key and pointer, the
 keyboard's way in and back, Tab kept inside, a click on the scrim never falling through, instant with reduced motion,
 solid at flat), `node test/tiers.mjs` (the tier key in six copies at once: auto settles without a flash of full, and
-`t` holds) and `node test/shots.mjs` (the tabs in every look and the starter, into `docs/shots/`; look at them, and
-commit them). All nine use `src/check/browser.mjs`.
+`t` holds), `node test/templates.mjs` (each editor template's interactions by key and pointer, its menus, a panel's
+key, the layout's round trip and the flat tier; `--shots` writes their shots), `node test/sandboxed.mjs` (each
+template exported as one file and run in a frame under ArgoFab's prototype policy: nothing fetched, storage refused,
+keys and the layout messages working; it needs no server) and `node test/shots.mjs` (the tabs in every look and the
+starter, into `docs/shots/`; look at them, and commit them). All eleven use `src/check/browser.mjs`.
 
 ## The decisions ledger
 
@@ -71,6 +74,10 @@ never a deletion.
   claims a rung only if it meets the same pixel table there (`examples/effects/expect.ts`).
 - **A backdrop is a scene on the layer** (0010): its model pure in `src/core/` with tests, a painter for each rung it
   draws on, its pace from the manners (`src/core/backdrop.ts`), never a loop or a rate of its own.
+- **An editor template is data plus parts** (0017): its panels, dock and options as data (`info.ts`, pure, tested
+  in `test/templates.test.ts`), its parts registering views, commands, keys and menus; the common changes go through
+  its options, never its code. It keeps the kit's rules, and comes with its checks and shots. See
+  [docs/templates.md](docs/templates.md).
 - **A service is an extension** (0006): one module under `src/extensions/`, adding only through `on` (the
   registries), off until the person turns it on, reaching only the origins it declares, tested against a stand-in
   server. [docs/extensions.md](docs/extensions.md) is the guide, with Google Drive worked through.
