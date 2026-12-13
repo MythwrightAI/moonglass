@@ -4,6 +4,25 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.51.0 (2026-12-13)
+
+A table's grid and a list in columns as Mythwright draws them (decision 0076; gaps 37 and 41).
+
+- `TableView look="grid"`: no column of numbers, heads in the words' case at 12.5 px with their kind's icon, the first
+  field bold, the columns filling the width with + at the end (`onAddField`), rows of 34 px with lines between the
+  columns, and a foot with + New and the count (`foot`).
+- `look="list"`: no numbers, a band's name in capitals with its count apart (`bandCount`), the first field bold in the
+  link's ink (`--mg-link`, said by Mythwright's looks), rows of 36 px with a rule between, a menu at each line's end
+  (`rowMenu`), and rows of two lines where asked (`sub`: a faint line under the first field's words, each row as tall
+  as a row drawn measures, still windowed by arithmetic; the heads stay a line tall).
+- Each is options one may give alone (`numbers`, `heads`, `lead`, `fill`, `lined`, `ruled`, `rowHeight`, `bands`), and
+  the app may draw a cell (`cell`) and a head's icon (`headIcon`); `TableViews` passes them through (`table`).
+- A band's parts (`bandOf`) from a view kept on the page and one the server shows.
+- Fixed: a button in a table (a row's menu, the foot's +) had Enter taken as a cell's key, and a table drawn without the
+  app's keys had them answered by the last table that had them. A table's keys now act only inside it.
+- The demo's Inspections drawn as a grid; its Crew (Alt+Shift+C) a list in columns. `test/grids.mjs` with the shots
+  `table-grid` and `table-list`; the shot `head-compact` taken again over the grid.
+
 ## 0.50.0 (2026-12-13)
 
 A page head and a table's views as Mythwright draws them (decision 0075; gaps 35, 36, 23 and 45).

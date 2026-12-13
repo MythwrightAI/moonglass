@@ -171,3 +171,154 @@ select.mg-cell-input {
 .mg-row-failed .mg-row-said {
   color: var(--mg-error);
 }
+
+/* A table's look (decision 0076): heads in the words' case, the first field bold or in the link's ink, lines between the
+   columns, rules between rows, what fills the width, the + column, a row's menu, bands drawn apart and a foot. */
+.mg-table[data-heads='words'] .mg-table-head {
+  color: var(--mg-dim);
+  font-size: calc(12.5px * var(--mg-size));
+  font-weight: 400;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.mg-table[data-heads='words'] .mg-table-head .mg-cell {
+  gap: 7px;
+}
+
+.mg-head-icon {
+  display: inline-flex;
+  flex: none;
+  color: var(--mg-faint);
+}
+
+.mg-head-icon .mg-icon {
+  width: calc(14px * var(--mg-size));
+  height: calc(14px * var(--mg-size));
+}
+
+.mg-head-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.mg-table[data-look='grid'] .mg-cell {
+  padding: 0 calc(9px * var(--mg-density));
+}
+
+.mg-table[data-lead] .mg-cell-lead {
+  font-weight: 600;
+}
+
+.mg-table[data-lead='link'] .mg-cell-lead {
+  color: var(--mg-link, var(--mg-accent));
+}
+
+.mg-table[data-lined] .mg-cell + .mg-cell {
+  border-left: 1px solid var(--mg-line);
+}
+
+.mg-table[data-ruled] .mg-row {
+  border-bottom-color: var(--mg-line);
+}
+
+.mg-table .mg-cell-fill,
+.mg-table .mg-cell-add,
+.mg-table .mg-cell-menu {
+  justify-content: center;
+  padding: 0;
+}
+
+.mg-cell-menu .mg-icon-button {
+  width: calc(24px * var(--mg-tall));
+  height: calc(24px * var(--mg-tall));
+}
+
+/* A band drawn apart: its name in small capitals, its count in the faint ink beside it, standing on the row's foot. */
+.mg-band-apart .mg-band-cell {
+  align-items: flex-end;
+  gap: 8px;
+  padding-bottom: 5px;
+  background: transparent;
+  color: var(--mg-dim);
+  font-size: calc(11px * var(--mg-size));
+}
+
+.mg-band-name {
+  font-weight: 650;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.mg-band-count {
+  color: var(--mg-faint);
+  font-weight: 400;
+}
+
+/* A list's heads have no line between them; the edge that widens a column is drawn as it is pointed at. */
+.mg-table[data-look='list'] .mg-col-edge:not(:hover)::after {
+  background: transparent;
+}
+
+/* The foot under the rows: + and what adds a row, then how many there are. */
+.mg-table-foot {
+  position: sticky;
+  left: 0;
+  display: flex;
+  align-items: center;
+  gap: 22px;
+  width: max-content;
+  height: calc(30px * var(--mg-tall));
+  padding: 0 calc(8px * var(--mg-density));
+  color: var(--mg-faint);
+  font-size: calc(13px * var(--mg-size));
+}
+
+.mg-table-foot-add {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--mg-dim);
+  font: inherit;
+  cursor: pointer;
+}
+
+.mg-table-foot-add:hover,
+.mg-table-foot-add:focus-visible {
+  color: var(--mg-text);
+}
+
+.mg-table-foot-add .mg-icon {
+  width: calc(13px * var(--mg-size));
+  height: calc(13px * var(--mg-size));
+}
+
+/* Rows of two lines: the first field's words over a faint line, every cell's words at the row's top. */
+.mg-table[data-two] .mg-row:not(.mg-band) > .mg-cell {
+  align-items: flex-start;
+  padding-top: calc(8px * var(--mg-density));
+  padding-bottom: calc(8px * var(--mg-density));
+}
+
+.mg-cell-two {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.mg-cell-title,
+.mg-cell-sub {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.mg-cell-sub {
+  color: var(--mg-faint);
+  font-size: calc(12px * var(--mg-size));
+  font-weight: 400;
+}

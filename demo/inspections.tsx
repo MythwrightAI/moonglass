@@ -1,12 +1,14 @@
 // The demo's Inspections (Alt+Shift+I), a table laid out as Mythwright's client lays out a table's page (decision 0075):
 // a compact head (where it is above it, its count beside its title, when it was edited, Follow, its link, its pin and
-// a gear), and its views as icons with the New row as the primary button.
+// a gear), its views as icons with the New row as the primary button, and its grid as the client's (decision 0076). And
+// the Crew (Alt+Shift+C): a list in columns as the client lists its agents, in bands of their station, each a name over
+// a faint line.
 
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import type { MoonGlass } from '../src/core/app.ts';
 import type { View } from '../src/core/views.ts';
 import type { Row, TableSource } from '../src/core/windowed.ts';
-import { IconButton, PageHead, TableViews } from '../src/preact/index.ts';
+import { IconButton, PageHead, TableView, TableViews, viewedSource } from '../src/preact/index.ts';
 
 const STATIONS = ['Frame jig', 'Body weld', 'Paint booth', 'Final check'];
 const FIRST: Row[] = [
@@ -83,13 +85,74 @@ function Inspections({ app, source }: { app: MoonGlass; source: TableSource }) {
         </>
       }
     >
-      <TableViews app={app} source={source} label="Inspections" views={VIEWS} bar="icons" today="2026-12-13" newLabel="New" onNew={() => app.toasts.add('A new inspection')} onOpen={(row) => app.toasts.add(`${row.title}`)} />
+      <TableViews
+        app={app}
+        source={source}
+        label="Inspections"
+        views={VIEWS}
+        bar="icons"
+        today="2026-12-13"
+        newLabel="New"
+        onNew={() => app.toasts.add('A new inspection')}
+        onOpen={(row) => app.toasts.add(`${row.title}`)}
+        table={{ look: 'grid', onAddField: () => app.toasts.add('A new field'), foot: { adding: 'New inspection', count: count === 1 ? '1 inspection' : `${count} inspections`, onAdd: () => void source.add!({ title: `Inspection ${count + 1}` }) } }}
+      />
     </PageHead>
   );
 }
 
-/** Registers the Inspections page. */
+const CREW: Row[] = [
+  { name: 'ana-lima', role: 'Lead', doing: 'on shift', station: 'Body weld', since: 'since 06:00' },
+  { name: 'ben-okafor', role: 'Welder', doing: 'on shift', station: 'Body weld', since: 'since 06:00' },
+  { name: 'cleo-varga', role: 'Painter', doing: 'on a break', station: 'Paint booth', since: 'back at 10:15' },
+  { name: 'dev-rao', role: 'Painter', doing: 'off', station: 'Paint booth', since: 'next on tomorrow' },
+  { name: 'eli-brandt', role: 'Checker', doing: 'on shift', station: 'Final check', since: 'since 07:30' },
+];
+
+/** The crew, grouped by station, drawn as a list in columns: a band each, the name in the link's ink, a dot for each. */
+function Crew({ app }: { app: MoonGlass }) {
+  const source = useMemo(() => {
+    const own: TableSource = {
+      fields: [
+        { id: 'name', name: 'Name', width: 200 },
+        { id: 'role', name: 'Role', width: 140 },
+        { id: 'doing', name: 'Now', width: 160 },
+        { id: 'station', name: 'Station', width: 140 },
+      ],
+      count: () => CREW.length,
+      read: (from, to) => CREW.slice(from, to),
+    };
+    return viewedSource(own, { id: 'crew', name: 'Crew', shared: true, group: 'station' });
+  }, []);
+  useEffect(() => app.menus.add({ id: 'demo.crew', title: 'Crew', items: (who) => [{ id: 'message', label: `Message ${who}`, run: () => app.toasts.add(`A message to ${who}`) }, { id: 'stand-down', label: `Stand ${who} down`, run: () => app.toasts.add(`${who} stood down`) }] }), []);
+  return (
+    <PageHead look="compact" label="Crew" title="Crew" said={`${CREW.length} people`}>
+      <div class="demo-crew">
+        <TableView
+          source={source}
+          label="Crew"
+          look="list"
+          bandCount={(n) => (n === 1 ? '1 person' : `${n} people`)}
+          sub={(row) => (row.since ? String(row.since) : null)}
+          rowMenu="demo.crew"
+          rowMenuContext={(row) => String(row.name)}
+          cell={(field, value) =>
+            field.id === 'doing' ? (
+              <span class="demo-doing" data-doing={value === 'on shift' ? 'on' : value === 'off' ? 'off' : 'away'}>
+                <span class="demo-dot" aria-hidden="true" />
+                {String(value)}
+              </span>
+            ) : undefined
+          }
+        />
+      </div>
+    </PageHead>
+  );
+}
+
+/** Registers the Inspections and Crew pages. */
 export function addInspections(app: MoonGlass): void {
   const source = inspections();
   app.views.add({ id: 'inspections', title: 'Inspections', glyph: 'orders', home: 'main', body: { kind: 'custom', component: () => <Inspections app={app} source={source} /> } });
+  app.views.add({ id: 'crew', title: 'Crew', glyph: 'tree', home: 'main', body: { kind: 'custom', component: () => <Crew app={app} /> } });
 }

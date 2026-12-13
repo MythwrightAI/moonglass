@@ -11,7 +11,14 @@
 // is ticked with Space, Enter or a click. Where the source adds rows, a New row at the end is filled in a cell at a
 // time and added with Enter. The table only asks; the app answers yes, or no with a sentence, which the table shows.
 // Given the app, the table's keys are its commands, in the palette and the `?` sheet and rebound in a person's layer.
+//
+// Its look is options (decision 0076, gaps 37 and 41): `look="grid"` as a table's page draws one (no numbers, heads in
+// the words' case with their kind's icon, the first field bold, the columns filling the width with + at the end, rows
+// of 34 px, a foot with + New and the count), `look="list"` as a list in columns (no numbers, bands named in capitals
+// with their count apart, the first field bold in the link's ink, rows of 36 px with a rule between); each option may
+// be given alone, and the app may draw a cell (`cell`) and give each row a menu at its end (`rowMenu`).
 
+import type { ComponentChildren } from 'preact';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import type { MoonGlass } from '../core/app.ts';
 import type { CellAt } from '../core/cells.ts';
@@ -20,9 +27,11 @@ import { pressOf } from '../core/commands.ts';
 import { hold } from '../core/held.ts';
 import type { Picked } from '../core/picking.ts';
 import { NOTHING_PICKED, pickAll, pickClick, pickStretch } from '../core/picking.ts';
-import type { Cell, Row, TableSource } from '../core/windowed.ts';
+import type { Cell, Field, Row, TableSource } from '../core/windowed.ts';
 import { followed, scrollFor, widened, windowOf } from '../core/windowed.ts';
 import { CellEdit } from './celledit.tsx';
+import { Glyph } from './glyphs.tsx';
+import { IconButton } from './head.tsx';
 import { mac } from './palette.tsx';
 import { useRowHeight } from './scale.ts';
 import { useHeard } from './workbench.tsx';
@@ -30,6 +39,65 @@ import { useHeard } from './workbench.tsx';
 /** A row's height at the usual size and density; the look's scales change it (`useRowHeight`, decision 0061). */
 const ROW_BASE = 28;
 const NUMBER = 64;
+/** A row of two lines before one is measured: two lines of words, the room between and round them. */
+const TWO_LINES = 55;
+/** The column of + at the end of a table whose columns fill its width. */
+const ADD = 40;
+/** The column of a row's menu at its end. */
+const MENU = 36;
+
+/** How a table is drawn (decision 0076); each is the usual where not said, or the look's where one is. */
+export interface TableLook {
+  /** The column of row numbers, which is also a row's box to tick. */
+  numbers?: boolean;
+  /** Column heads in small capitals, or in the words' case with their kind's icon. */
+  heads?: 'capitals' | 'words';
+  /** The first field's cells as the rest, bold, or bold in the link's ink. */
+  lead?: 'plain' | 'bold' | 'link';
+  /** The columns fill the table's width, a column of nothing taking what is left. */
+  fill?: boolean;
+  /** Lines between the columns. */
+  lined?: boolean;
+  /** A row's height at the usual size and density. */
+  rowHeight?: number;
+  /** A band's heading as a row of bold words, or its name in capitals with its count apart. */
+  bands?: 'row' | 'apart';
+  /** A rule between rows in the look's line, where the usual is fainter. */
+  ruled?: boolean;
+}
+
+/** The looks a table may take whole: the usual sheet, a table's page, a list in columns. */
+export const TABLE_LOOKS: Record<'sheet' | 'grid' | 'list', Required<TableLook>> = {
+  sheet: { numbers: true, heads: 'capitals', lead: 'plain', fill: false, lined: false, rowHeight: ROW_BASE, bands: 'row', ruled: false },
+  grid: { numbers: false, heads: 'words', lead: 'bold', fill: true, lined: true, rowHeight: 34, bands: 'row', ruled: true },
+  list: { numbers: false, heads: 'capitals', lead: 'link', fill: true, lined: false, rowHeight: 36, bands: 'apart', ruled: true },
+};
+
+/** A field's kind as the kit draws it in a head: a glyph by name. */
+const KIND_GLYPH: Record<string, string> = { text: 'kind-text', number: 'kind-number', choice: 'kind-choice', checkbox: 'kind-checkbox', date: 'calendar' };
+
+/** What a table drawn as a look is given besides its look. */
+export interface TableLookProps extends TableLook {
+  look?: 'sheet' | 'grid' | 'list';
+  /** The + at the end of the heads, where the columns fill the width: what adds a field. */
+  onAddField?: () => void;
+  /** A foot under the rows: + and what adds a row (the New row begun, or the app's own `onAdd`), and the count. */
+  foot?: { adding?: string; count?: string; onAdd?: () => void };
+  /** The app's drawing of a cell, where it has one; the kit's words where it gives nothing. */
+  cell?: (field: Field, value: Cell | undefined, row: Row, index: number) => ComponentChildren | undefined;
+  /** A head's icon, the app's own in place of its kind's. */
+  headIcon?: (field: Field) => ComponentChildren;
+  /** The menu each row opens from its end (`app.menus`), its context said for the row. */
+  rowMenu?: string;
+  rowMenuContext?: (row: Row, index: number) => string;
+  /**
+   * A faint line under the first field's words (a name over its state): each row two lines, as tall as they come to,
+   * measured from a row drawn, so the rows are still windowed by arithmetic. A `rowHeight` given is kept to instead.
+   */
+  sub?: (row: Row, index: number) => ComponentChildren | null;
+  /** A band's count said with its words (`2 agents`), where bands are drawn apart. */
+  bandCount?: (count: number) => string;
+}
 
 export interface TableProps {
   source: TableSource;
@@ -52,23 +120,54 @@ export interface TableProps {
   onPick?: (next: Picked) => void;
 }
 
+export type TableViewProps = TableProps & TableLookProps;
+
 interface Editing {
   row: number;
   col: number;
   text: string;
 }
 
-const columnsOf = (widths: readonly number[]) => `${NUMBER}px ${widths.map((one) => `${one}px`).join(' ')}`;
-const widthOf = (widths: readonly number[]) => NUMBER + widths.reduce((a, b) => a + b, 0);
+/** The columns' template and width: the numbers where shown, each field, then what fills the width, + and a row's menu. */
+interface Laid {
+  number: number;
+  fill: boolean;
+  add: boolean;
+  menu: boolean;
+}
+const columnsOf = (widths: readonly number[], laid: Laid) =>
+  [laid.number ? `${laid.number}px` : '', ...widths.map((one) => `${one}px`), laid.fill ? 'minmax(0, 1fr)' : '', laid.add ? `${ADD}px` : '', laid.menu ? `${MENU}px` : ''].filter(Boolean).join(' ');
+const widthOf = (widths: readonly number[], laid: Laid) => {
+  const px = laid.number + widths.reduce((a, b) => a + b, 0) + (laid.add ? ADD : 0) + (laid.menu ? MENU : 0);
+  return laid.fill ? `max(100%, ${px}px)` : `${px}px`;
+};
 const idOf = (label: string) => label.replace(/[^A-Za-z0-9_-]/g, '-');
 
-export function TableView({ source, label, onChoose, chosen: asked, follow = false, onWidths, app, headMenu, picked = NOTHING_PICKED, onPick }: TableProps) {
+export function TableView(props: TableViewProps) {
+  const { source, label, onChoose, chosen: asked, follow = false, onWidths, app, headMenu, picked = NOTHING_PICKED, onPick } = props;
+  const { onAddField, foot, cell: drawCell, headIcon, rowMenu, rowMenuContext, bandCount, sub } = props;
+  const base = TABLE_LOOKS[props.look ?? 'sheet'];
+  const numbers = props.numbers ?? base.numbers;
+  const heads = props.heads ?? base.heads;
+  const lead = props.lead ?? base.lead;
+  const fill = props.fill ?? base.fill;
+  const lined = props.lined ?? base.lined;
+  const bands = props.bands ?? base.bands;
+  const ruled = props.ruled ?? base.ruled;
+  const laid: Laid = { number: numbers ? NUMBER : 0, fill, add: fill && Boolean(onAddField), menu: Boolean(rowMenu) };
   useHeard((heard) => (source.listen ? source.listen(heard) : () => {}));
   const box = useRef<HTMLDivElement>(null);
   const [scrollTop, setScrollTop] = useState(0);
-  const ROW = useRowHeight(ROW_BASE);
+  // Rows of two lines are as tall as a row drawn measures; until one is, a guess at two lines and their room.
+  const [twoTall, setTwoTall] = useState<number | null>(null);
+  const measures = Boolean(sub) && props.rowHeight === undefined;
+  const lineRow = useRowHeight(props.rowHeight ?? base.rowHeight);
+  const guessed = useRowHeight(TWO_LINES);
+  const ROW = measures ? (twoTall ?? guessed) : lineRow;
+  // The heads stay a line tall over rows of two.
+  const HEAD = lineRow;
   const [boxHeight, setBoxHeight] = useState(400 + ROW_BASE);
-  const height = boxHeight - ROW;
+  const height = boxHeight - HEAD;
   // A table that follows chooses nothing at first, so it is not held at its top.
   const [chosen, setChosen] = useState<number | null>(asked === undefined ? (follow ? null : 0) : asked);
   const [col, setCol] = useState(0);
@@ -89,8 +188,10 @@ export function TableView({ source, label, onChoose, chosen: asked, follow = fal
   const counted = useRef(count);
   const fields = source.fields;
   const takes = Boolean(source.change);
-  const adds = Boolean(source.add);
-  const edits = fields.some((field) => canEdit(field, takes || adds));
+  // With a foot, the New row is drawn only once its + has begun it.
+  const [footAdding, setFootAdding] = useState(false);
+  const adds = Boolean(source.add) && (!foot || footAdding);
+  const edits = fields.some((field) => canEdit(field, takes || Boolean(source.add)));
   const total = count + (adds ? 1 : 0);
   const newRow = adds ? count : -1;
   const id = idOf(label);
@@ -177,7 +278,7 @@ export function TableView({ source, label, onChoose, chosen: asked, follow = fal
 
   useEffect(() => {
     const el = box.current!;
-    const to = scrollAcross(col, widths, NUMBER, el.scrollLeft, el.clientWidth);
+    const to = scrollAcross(col, widths, laid.number, el.scrollLeft, el.clientWidth);
     if (to !== null) el.scrollLeft = to;
   }, [col]);
 
@@ -238,7 +339,7 @@ export function TableView({ source, label, onChoose, chosen: asked, follow = fal
     const was = edit.current;
     if (!was) return;
     setEditing(null);
-    if (was.row === newRow) setDraft(null);
+    if (was.row === newRow) (setDraft(null), setFootAdding(false));
     setSaid('');
     focusTable();
   };
@@ -290,8 +391,15 @@ export function TableView({ source, label, onChoose, chosen: asked, follow = fal
       setDraft(null);
       setEditing(null);
       setSaid('');
-      onNew.current = true;
-      setCol(firstEditable(fields, adds) ?? 0);
+      // A foot's New row goes once it is added, the row added chosen; else the New row stays chosen for the next.
+      if (foot) {
+        setFootAdding(false);
+        onNew.current = false;
+        choose(count, firstEditable(fields, true) ?? 0);
+      } else {
+        onNew.current = true;
+        setCol(firstEditable(fields, adds) ?? 0);
+      }
       focusTable();
       return;
     }
@@ -398,8 +506,8 @@ export function TableView({ source, label, onChoose, chosen: asked, follow = fal
       fit: (want) => Math.max(48, want),
       draw: (size) => {
         now = widened(widths, index, size - widths[index]!);
-        el.style.setProperty('--mg-cols', columnsOf(now));
-        el.style.setProperty('--mg-cols-width', `${widthOf(now)}px`);
+        el.style.setProperty('--mg-cols', columnsOf(now, laid));
+        el.style.setProperty('--mg-cols-width', widthOf(now, laid));
       },
     });
     const move = (moved: PointerEvent) => held.move(moved.clientX);
@@ -416,33 +524,79 @@ export function TableView({ source, label, onChoose, chosen: asked, follow = fal
 
   const cellId = (row: number, column: number) => `cell-${id}-${row}-${column}`;
   const numeric = (kind: string | undefined) => (kind === 'number' ? ' mg-number' : '');
+  // What stands after the fields in every row: the room that fills the width, the + column, a row's menu.
+  const after = (key: string) => (
+    <>
+      {laid.fill && <div key={`${key}-fill`} class="mg-cell mg-cell-fill" role="presentation" />}
+      {laid.add && <div key={`${key}-add`} class="mg-cell mg-cell-add" role="presentation" />}
+    </>
+  );
+  // A foot's + begins the New row, or asks the app's own.
+  const footAdd = () => {
+    if (foot?.onAdd) return foot.onAdd();
+    if (!source.add) return;
+    onNew.current = true;
+    setFootAdding(true);
+  };
+  useEffect(() => {
+    if (footAdding && !edit.current) begin(count, firstEditable(fields, true) ?? 0);
+  }, [footAdding]);
+  // A row of two lines measured as drawn: its lines, the cell's room above and below them, and the rule under it.
+  useLayoutEffect(() => {
+    if (!measures) return;
+    const two = box.current?.querySelector<HTMLElement>('.mg-row .mg-cell-two');
+    const cell = two?.parentElement;
+    const line = cell?.parentElement;
+    if (!two || !cell || !line) return;
+    const room = getComputedStyle(cell);
+    const tall = two.getBoundingClientRect().height + parseFloat(room.paddingTop) + parseFloat(room.paddingBottom) + parseFloat(getComputedStyle(line).borderBottomWidth);
+    if (Math.abs(tall - (twoTall ?? 0)) > 0.25) setTwoTall(tall);
+  });
 
   return (
     <div
       class={`mg-table${edits ? ' mg-table-edits' : ''}`}
+      data-look={props.look && props.look !== 'sheet' ? props.look : undefined}
+      data-heads={heads === 'words' ? 'words' : undefined}
+      data-lead={lead === 'plain' ? undefined : lead}
+      data-lined={lined || undefined}
+      data-ruled={ruled || undefined}
+      data-numbers={numbers ? undefined : 'none'}
+      data-foot={foot ? '' : undefined}
+      data-two={sub ? '' : undefined}
       ref={box}
       tabIndex={0}
       role="grid"
       aria-label={label}
       aria-multiselectable={picking || undefined}
       aria-rowcount={total + 1}
-      aria-colcount={fields.length + 1}
+      aria-colcount={fields.length + (numbers ? 1 : 0)}
       aria-activedescendant={chosen === null || editing ? undefined : cellId(chosen, col)}
       aria-busy={busy || undefined}
-      style={{ '--mg-cols': columnsOf(widths), '--mg-cols-width': `${widthOf(widths)}px`, '--mg-row': `${ROW}px` }}
+      style={{ '--mg-cols': columnsOf(widths, laid), '--mg-cols-width': widthOf(widths, laid), '--mg-row': `${ROW}px`, '--mg-head-row': `${HEAD}px` }}
       onKeyDown={onKeyDown}
-      onFocus={() => keys.current?.activate((command) => acting.current(command))}
+      onFocus={() => keys.current?.activate((command) => (box.current?.contains(document.activeElement) ? acting.current(command) : false))}
     >
       <div class="mg-table-head" role="row" aria-rowindex={1}>
-        <div class="mg-cell mg-frozen" role="columnheader">
-          #
-        </div>
+        {numbers && (
+          <div class="mg-cell mg-frozen" role="columnheader">
+            #
+          </div>
+        )}
         {fields.map((field, index) => (
           <div key={field.id} class={`mg-cell${numeric(field.kind)}`} role="columnheader" tabIndex={headMenu ? -1 : undefined} data-menu={headMenu} data-menu-context={headMenu ? field.id : undefined}>
-            {field.name}
+            {heads === 'words' && <span class="mg-head-icon">{headIcon?.(field) ?? <Glyph name={KIND_GLYPH[field.kind ?? 'text'] ?? 'kind-text'} />}</span>}
+            {heads === 'words' ? <span class="mg-head-name">{field.name}</span> : field.name}
             <span class="mg-col-edge" role="separator" aria-orientation="vertical" aria-label={`Widen ${field.name}`} onPointerDown={(event) => widen(index, event)} />
           </div>
         ))}
+        {laid.fill && <div class="mg-cell mg-cell-fill" role="presentation" />}
+        {laid.add && (
+          <div class="mg-cell mg-cell-add" role="presentation">
+            <IconButton label="New field" icon="plus" onPress={onAddField} />
+          </div>
+        )}
+        {laid.menu && <div class="mg-cell mg-cell-menu" role="presentation" />}
       </div>
       <div class="mg-table-rows" style={{ height: `${at.height}px` }}>
         {drawn.map(({ index, row }) => {
@@ -450,10 +604,19 @@ export function TableView({ source, label, onChoose, chosen: asked, follow = fal
           // A band's heading (a view grouped by a column): one cell across the row, its value and its count.
           const band = isNew ? null : (source.bandAt?.(index) ?? null);
           if (band !== null) {
+            // Drawn apart: its name in capitals and its count in the faint ink beside it.
+            const parts = bands === 'apart' ? (source.bandOf?.(index) ?? null) : null;
             return (
-              <div key={index} class="mg-row mg-band" role="row" aria-rowindex={index + 2} style={{ transform: `translateY(${index * ROW}px)` }}>
+              <div key={index} class={`mg-row mg-band${parts ? ' mg-band-apart' : ''}`} role="row" aria-rowindex={index + 2} style={{ transform: `translateY(${index * ROW}px)` }}>
                 <div class="mg-cell mg-band-cell" role="rowheader">
-                  {band}
+                  {parts ? (
+                    <>
+                      <span class="mg-band-name">{parts.band}</span>
+                      <span class="mg-band-count">{bandCount ? bandCount(parts.count) : parts.count}</span>
+                    </>
+                  ) : (
+                    band
+                  )}
                 </div>
               </div>
             );
@@ -464,9 +627,11 @@ export function TableView({ source, label, onChoose, chosen: asked, follow = fal
           if (failed || loading) {
             return (
               <div key={index} class={`mg-row ${failed ? 'mg-row-failed' : 'mg-row-loading'}`} role="row" aria-rowindex={index + 2} aria-busy={loading || undefined} style={{ transform: `translateY(${index * ROW}px)` }}>
-                <div class="mg-cell mg-frozen mg-number" role="rowheader">
-                  {source.numberAt?.(index) ?? index + 1}
-                </div>
+                {numbers && (
+                  <div class="mg-cell mg-frozen mg-number" role="rowheader">
+                    {source.numberAt?.(index) ?? index + 1}
+                  </div>
+                )}
                 <div class="mg-cell mg-row-said" role="gridcell">
                   {failed ?? <span class="mg-row-loading-bar" aria-label="Loading" />}
                 </div>
@@ -495,25 +660,37 @@ export function TableView({ source, label, onChoose, chosen: asked, follow = fal
               data-colour={isNew ? undefined : (source.colourAt?.(index) ?? undefined)}
               style={{ transform: `translateY(${index * ROW}px)` }}
             >
-              <div
-                class={`mg-cell mg-frozen mg-number${picking && !isNew ? ' mg-pickable' : ''}`}
-                role="rowheader"
-                onClick={(event) => {
-                  if (isNew) return void begin(index, col);
-                  // The number is the row's box to tick: a click toggles it, with Shift picks the range.
-                  if (onPick) onPick(pickClick(picked, index, event.shiftKey ? 'range' : 'toggle', pickable));
-                  choose(index);
-                }}
-              >
-                {picking && !isNew && <span class="mg-pick" data-on={isPicked ? 'true' : 'false'} aria-hidden="true" />}
-                <span class="mg-number-said">{isNew ? '+' : (source.numberAt?.(index) ?? index + 1)}</span>
-              </div>
+              {numbers && (
+                <div
+                  class={`mg-cell mg-frozen mg-number${picking && !isNew ? ' mg-pickable' : ''}`}
+                  role="rowheader"
+                  onClick={(event) => {
+                    if (isNew) return void begin(index, col);
+                    // The number is the row's box to tick: a click toggles it, with Shift picks the range.
+                    if (onPick) onPick(pickClick(picked, index, event.shiftKey ? 'range' : 'toggle', pickable));
+                    choose(index);
+                  }}
+                >
+                  {picking && !isNew && <span class="mg-pick" data-on={isPicked ? 'true' : 'false'} aria-hidden="true" />}
+                  <span class="mg-number-said">{isNew ? '+' : (source.numberAt?.(index) ?? index + 1)}</span>
+                </div>
+              )}
               {fields.map((field, column) => {
                 const here = index === chosen && column === col;
                 const value = isNew ? draft?.[field.id] : row?.[field.id];
                 const open = editing && editing.row === index && editing.col === column;
                 const may = mayEdit(index, column);
-                const classes = `mg-cell${numeric(field.kind)}${here ? ' mg-at' : ''}${open ? ' mg-cell-edit' : ''}${may ? ' mg-may' : ''}`;
+                const classes = `mg-cell${numeric(field.kind)}${column === 0 && lead !== 'plain' ? ' mg-cell-lead' : ''}${here ? ' mg-at' : ''}${open ? ' mg-cell-edit' : ''}${may ? ' mg-may' : ''}`;
+                const own = !isNew && row && drawCell ? drawCell(field, value, row, index) : undefined;
+                const under = column === 0 && !isNew && row && sub ? sub(row, index) : null;
+                const drawn = under !== null && under !== undefined ? (
+                  <span class="mg-cell-two">
+                    <span class="mg-cell-title">{own !== undefined ? own : shownCell(field, value)}</span>
+                    <span class="mg-cell-sub">{under}</span>
+                  </span>
+                ) : (
+                  own
+                );
                 if (open) {
                   return (
                     <div key={field.id} id={cellId(index, column)} class={classes} role="gridcell">
@@ -540,6 +717,8 @@ export function TableView({ source, label, onChoose, chosen: asked, follow = fal
                   >
                     {empty ? (
                       <span class="mg-new-says">{source.adding ?? 'New'}</span>
+                    ) : drawn !== undefined ? (
+                      drawn
                     ) : field.kind === 'checkbox' ? (
                       <span class="mg-check" data-on={value ? 'true' : 'false'} role="img" aria-label={shownCell(field, value)} />
                     ) : (
@@ -548,10 +727,27 @@ export function TableView({ source, label, onChoose, chosen: asked, follow = fal
                   </div>
                 );
               })}
+              {after(String(index))}
+              {laid.menu && (
+                <div class="mg-cell mg-cell-menu" role="gridcell">
+                  {!isNew && row && <IconButton label={`More for row ${source.numberAt?.(index) ?? index + 1}`} icon="more" menu={rowMenu} menuContext={rowMenuContext ? rowMenuContext(row, index) : String(index)} />}
+                </div>
+              )}
             </div>
           );
         })}
       </div>
+      {foot && (
+        <div class="mg-table-foot">
+          {(foot.onAdd || source.add) && (
+            <button type="button" class="mg-table-foot-add" onClick={footAdd}>
+              <Glyph name="plus" />
+              {foot.adding ?? source.adding ?? 'New'}
+            </button>
+          )}
+          {foot.count && <span class="mg-table-foot-count">{foot.count}</span>}
+        </div>
+      )}
       {said && (
         <div class="mg-table-said" role="alert">
           {said}

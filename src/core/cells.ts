@@ -244,7 +244,8 @@ export function tableKeys(app: MoonGlass): TableKeys {
   if (!one) {
     const made: Held = { count: 0, remove: () => {}, active: null };
     const undo = [
-      app.contexts.add({ id: TABLE_CONTEXT, name: 'In a table', depth: 2, applies: (at) => Boolean(at?.closest('.mg-table')) }),
+      // A button or a link in a table (a row's menu, the foot's +) is pressed as any is, not a cell's key.
+      app.contexts.add({ id: TABLE_CONTEXT, name: 'In a table', depth: 2, applies: (at) => Boolean(at?.closest('.mg-table')) && !at?.closest('.mg-table button, .mg-table a') }),
       app.contexts.add({ id: EDITING_CONTEXT, name: 'Editing a cell of a table', depth: 3, applies: (at) => Boolean(at?.closest('.mg-cell-edit')) }),
       ...TABLE_COMMANDS.map((command) => app.commands.add({ id: command.id, name: `Table: ${command.name}`, context: command.editing ? EDITING_CONTEXT : TABLE_CONTEXT, run: () => made.active?.(command.id) ?? false })),
       app.keymaps.add({ id: 'moonglass.table', bindings: [...TABLE_BINDINGS] }),

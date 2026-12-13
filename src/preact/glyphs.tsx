@@ -30,6 +30,11 @@ const PATHS: Record<string, string> = {
   gear: 'M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6zM12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1',
   bell: 'M6 16v-5a6 6 0 0 1 12 0v5l2 2H4zM10 20.5h4',
   more: 'M5 12h1M11.5 12h1M18 12h1',
+  // A field's kind, in a table's head drawn in the words' case (gap 37).
+  'kind-text': 'M3.5 18L8 6h1.4l4.5 12M5.2 14h7M17.5 11.5a2.5 3 0 1 0 0 6 2.5 3 0 0 0 0-6zM20 11v7',
+  'kind-number': 'M10 4L8 20M16 4l-2 16M4.5 9h15M4 15h15',
+  'kind-choice': 'M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16zM8.5 10.5L12 14l3.5-3.5',
+  'kind-checkbox': 'M5 5h14v14H5zM8.5 12l2.5 2.5 4.5-5',
 };
 
 export function Glyph({ name, path }: { name: string; path?: string }) {

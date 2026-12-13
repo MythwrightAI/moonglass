@@ -209,6 +209,10 @@ export function viewedSource(source: TableSource, view: View, words = ''): Viewe
     count: () => now().length,
     total: () => source.count(),
     read: (from, to) => now().slice(from, to).map((one) => ('band' in one ? {} : one.row)),
+    bandOf: (index) => {
+      const one = now()[index];
+      return one && 'band' in one ? { band: one.band, count: one.count } : null;
+    },
     bandAt: (index) => {
       const one = now()[index];
       return one && 'band' in one ? `${one.band} · ${one.count}` : null;

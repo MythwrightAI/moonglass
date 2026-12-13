@@ -837,3 +837,31 @@
   padding-left: 0;
   padding-right: 0;
 }
+
+/* The Crew (decision 0076): the list takes the page's body; what each is doing, a dot in its colour and its words. */
+.demo-crew {
+  position: relative;
+  height: 100%;
+}
+
+.demo-doing {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--mg-dim);
+}
+
+.demo-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: var(--mg-radius-round);
+  background: var(--mg-faint);
+}
+
+.demo-doing[data-doing='on'] .demo-dot {
+  background: var(--mg-good, #3fb950);
+}
+
+.demo-doing[data-doing='away'] .demo-dot {
+  background: var(--mg-warn, #d29922);
+}

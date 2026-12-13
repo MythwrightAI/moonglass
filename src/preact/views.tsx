@@ -28,6 +28,7 @@ import { CalendarView } from './calendar.tsx';
 import { Cards } from './gallery.tsx';
 import { Popover, Select } from './fields.tsx';
 import { TableView } from './table.tsx';
+import type { TableLookProps } from './table.tsx';
 import { Glide } from './glide.tsx';
 import { Glyph } from './glyphs.tsx';
 import { FindWords, IconButton, ViewTabs, ViewTools } from './head.tsx';
@@ -51,6 +52,8 @@ export interface TableViewsProps {
   newLabel?: string;
   /** The app's drawing for each layout, in place of the kit's (`icons`). */
   icons?: Partial<Record<ViewLayout, ComponentChildren>>;
+  /** How the table layout is drawn (decision 0076): `{ look: 'grid' }`, a foot, the app's cells, a row's menu. */
+  table?: TableLookProps;
 }
 
 let made = 0;
@@ -62,7 +65,7 @@ function withoutKey<T>(was: Record<string, T>, key: string): Record<string, T> {
   return next;
 }
 
-export function TableViews({ app, source, label, views: given, onViews, onOpen, today, bar = 'words', onNew, newLabel = 'New', icons }: TableViewsProps) {
+export function TableViews({ app, source, label, views: given, onViews, onOpen, today, bar = 'words', onNew, newLabel = 'New', icons, table: look }: TableViewsProps) {
   // Each table's menus are its own, so two tables drawn at once never answer for each other.
   const menus = useMemo(() => ({ column: `mg.column-${++made}`, view: `mg.view-${made}`, add: `mg.view-add-${made}`, sort: `mg.view-sort-${made}` }), []);
   const [finding, setFinding] = useState(false);
@@ -356,7 +359,7 @@ export function TableViews({ app, source, label, views: given, onViews, onOpen, 
         {colouring && <ColourEditor rule={colouring} fields={fields.map((one) => ({ value: one.id, label: one.name }))} onDone={(made) => (setColouring(null), change({ colours: [...(shown.colours ?? []), made] }))} onCancel={() => setColouring(null)} />}
       </Popover>
       <div class="mg-views-table" data-layout={layout}>
-        {layout === 'table' && <TableView key={view.id} source={viewed} label={label} app={app} headMenu={menus.column} picked={picked} onPick={setPicked} />}
+        {layout === 'table' && <TableView key={view.id} {...look} source={viewed} label={label} app={app} headMenu={menus.column} picked={picked} onPick={setPicked} />}
         {(layout === 'gallery' || layout === 'list') && (
           <Cards key={`${view.id}-${layout}`} shown={viewed.shown()} colourAt={viewed.colourAt} fields={shownFields} title={title} label={label} list={layout === 'list'} picked={picked} onPick={setPicked} onOpen={opened} />
         )}

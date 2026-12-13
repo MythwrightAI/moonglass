@@ -62,6 +62,7 @@ test('a view the server shows is loading until its count comes, then reads only 
   await (viewed as unknown as { settled(): Promise<void> }).settled();
   assert.equal(stand.asked.rows, 50, 'one page asked for, not the view');
   assert.equal(viewed.bandAt(0), 'bolt · 3334');
+  assert.deepEqual(viewed.bandOf!(0), { band: 'bolt', count: 3334 });
   assert.equal(viewed.numberAt(1), 1);
   assert.deepEqual(viewed.read(1, 3), [rowAt(9999), rowAt(9996)]);
   assert.equal(viewed.sourceAt(1), 9999);

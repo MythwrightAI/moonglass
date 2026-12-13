@@ -733,6 +733,25 @@ views gone to by places, the rail and keys (decision 0070). A `RailItem` is `{ v
 
 `test/heads.mjs`, with the shot `head-compact`. The demo's Inspections (Alt+Shift+I) and Lanes (Alt+Shift+B).
 
+## A table's grid and a list in columns
+
+```tsx
+<TableView source={notes} label="Notes" look="grid" onAddField={addField} foot={{ adding: 'New note', count: '3 notes' }} />
+<TableView source={agents} label="Agents" look="list" bandCount={(n) => `${n} agents`} rowMenu="app.agent"
+  rowMenuContext={(row) => String(row.name)} sub={(row) => String(row.state)} cell={(field, value) => (field.id === 'now' ? <Doing value={value} /> : undefined)} />
+<TableViews … table={{ look: 'grid', foot: { … } }} />
+```
+
+- Decision 0076. `grid`: no numbers, heads in the words' case with their kind's icon, the first field bold, the columns
+  filling the width with + at the end, rows of 34 px, lines between the columns, a foot. `list`: no numbers, bands named
+  in capitals with their count apart, the first field bold in the link's ink (`--mg-link`), rows of 36 px, a rule
+  between, a menu at each line's end; `sub` puts a faint line under the first field's words, each row as tall as its two
+  lines measure (the client's blueprints, 55 px).
+- Each option alone: `numbers`, `heads`, `lead`, `fill`, `lined`, `ruled`, `rowHeight`, `bands`. A foot's + begins the
+  New row where the source adds rows, or runs the app's `onAdd`.
+
+`test/grids.mjs`, with the shots `table-grid` and `table-list`. The demo's Inspections and Crew (Alt+Shift+C).
+
 ## A view the server shows
 
 ```ts

@@ -7,22 +7,16 @@ demo entries, a decision entry, `docs/parts.md` and the changelog. Versions stay
 
 ## Landed but not yet run in full
 
-- None: 0.50.0 was run whole (every shot check in three copies, and the others).
+- None: 0.50.0 and 0.51.0 were each run whole (every shot check in three copies, and the others).
 
 ## Next, in order
 
-1. **Heads and tables** (Mythwright client worker; 35, 36 and 23 are in 0.50.0, with 45): **37** the table's grid as
-   an option (no row-number column; a field's head with its kind's icon, in normal case at 12.5 px, today 11 px
-   capitals; the first field bold; columns filling the width with "+" at the end; rows of 34 px, today 28, the cells on
-   the text's line height of gap 30; a foot with "+ New <thing>" and the count).
+1. **Heads and tables** (Mythwright client worker; 35, 36 and 23 are in 0.50.0, with 45; 37 and 41 in 0.51.0).
    And from the client's forms: **38** `TableViews` holding a view the app draws (a view kind whose body the app gives,
    a form, among the tabs like any other with its own icon); **39** `Field` as a form draws it, as an option (the label
    at weight 600 in the text's ink; a required mark the kit draws, not words passed in; help above the control at
    13 px; a box of several lines at 64 px; a title edited in place, drawn as words with no box until it has the
    keyboard).
-   **41** a list in columns as Mythwright draws it, with 37 (no number column; band heads in capitals with the count
-   set apart; the name bold in the link's ink; a dot cell; a menu at the line's end; lines of 36 px, where the table
-   draws 28).
 2. **16** the composer's folding toolbar, drawn flush (Mythwright client worker; inventory row 5).
 3. **MessageList** (Mythwright client worker): windowed, older messages fetched on scroll up, merged by id as they
    come, grouped by author within minutes, day dividers, a "new since you last read" line, a thread beside it, words
@@ -38,6 +32,10 @@ demo entries, a decision entry, `docs/parts.md` and the changelog. Versions stay
    types, Copy and a search; a large value windowed); **48** a graph laid out left to right in the order it ran, a
    layered layout beside `GraphCanvas`'s force layout, each node its mark, name, action and time, with the list beside
    it, choosing in one choosing in the other.
+   Then a diff view (inventory 21, Mythwright client worker), for History's "What it changed" and later git and review:
+   two texts the app gives, side by side or in one column, the words changed marked within a line, unchanged runs
+   folded, windowed for a long file, and keys to the next and previous change. A value diff (two JSON values as a tree,
+   the changes marked) comes with 47.
 4. **EmojiPicker and Reactions** (Mythwright client worker): searchable by name, recent first, the app's own emoji
    from the source (a name and a picture); reactions as chips with counts and who, one's own lit; a toggle answered
    later and maybe refused.

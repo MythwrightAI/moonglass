@@ -499,7 +499,7 @@ button {
   top: 0;
   z-index: 2;
   display: grid;
-  height: var(--mg-row, 28px);
+  height: var(--mg-head-row, var(--mg-row, 28px));
   background: var(--mg-panel-solid);
   border-bottom: 1px solid var(--mg-line);
   color: var(--mg-faint);

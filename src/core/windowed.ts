@@ -46,6 +46,8 @@ export interface TableSource {
   adding?: string;
   /** A band's heading drawn across row `index` (a view grouped by a column), or null for a row of data. */
   bandAt?(index: number): string | null;
+  /** A band's heading as its parts, its value and how many rows it holds, for a table that draws them apart. */
+  bandOf?(index: number): { band: string; count: number } | null;
   /** The number row `index` is shown with: its place among the rows of data (bands not counted). `index + 1` where none. */
   numberAt?(index: number): number | null;
   /** Whether row `index` is still being fetched (`paged.ts`): drawn as loading. */

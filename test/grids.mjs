@@ -1,0 +1,147 @@
+// A table's looks (decision 0076, gaps 37 and 41), on the demo's Inspections (Alt+Shift+I) and Crew (Alt+Shift+C): the
+// grid with no column of numbers, heads in the words' case at 12.5 px with their kind's icon, the first field bold, the
+// columns filling the width with + at the end, rows of 34 px with lines between the columns, a foot with + New and the
+// count, the keys still moving from cell to cell; and the list in columns with no numbers, bands named in capitals with
+// their count apart, the first field bold in the link's ink, the app's own cell, a menu at each line's end by pointer
+// and keys, a rule between lines, and rows of two lines (a name over a faint line) as tall as they measure. Its shots `table-grid` and `table-list` are held to baselines.
+//
+//   node test/grids.mjs [address] [--accept]   the address defaults to http://127.0.0.1:7791 (./serve first)
+
+import { baselines } from '../src/check/baseline.mjs';
+import { launch, reporter, unreachable, waitForBadge } from '../src/check/browser.mjs';
+
+const address = process.argv.slice(2).find((one) => !one.startsWith('--')) ?? 'http://127.0.0.1:7791';
+const { said, end } = reporter();
+const pictures = baselines('grids', said);
+const browser = await launch();
+
+try {
+  const page = await browser.newPage({ viewport: { width: 1440, height: 860 } });
+  const errors = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  await page.goto(`${address}/?still&tier=full`);
+  await page.evaluate(() => localStorage.clear());
+  await page.reload();
+  await waitForBadge(page, '.line-badge');
+  const menuItems = () => page.evaluate(() => [...document.querySelectorAll('.mg-menu:not([data-presence="leaving"]) [role^="menuitem"]')].map((one) => one.textContent.trim()));
+  const waitMenu = () => page.waitForSelector('.mg-menu:not([data-presence="leaving"]) [role^="menuitem"]', { timeout: 3000 }).catch(() => {});
+  const menuGone = () => page.waitForFunction(() => !document.querySelector('.mg-menu:not([data-presence="leaving"])'), null, { timeout: 3000 }).catch(() => {});
+
+  // The grid.
+  await page.evaluate(() => document.activeElement?.blur());
+  await page.keyboard.press('Alt+Shift+I');
+  const grid = '.mg-view:not([hidden]) .mg-table[data-look="grid"]';
+  await page.waitForSelector(`${grid} .mg-row`);
+  const laid = await page.evaluate((grid) => {
+    const table = document.querySelector(grid);
+    const head = table.querySelector('.mg-table-head');
+    const heads = [...head.querySelectorAll('[role="columnheader"]')];
+    const first = heads[0];
+    const row = table.querySelector('.mg-row');
+    const lead = row.querySelector('[role="gridcell"]');
+    const second = row.querySelectorAll('[role="gridcell"]')[1];
+    return {
+      numbers: table.querySelectorAll('.mg-number, .mg-frozen').length,
+      heads: heads.map((one) => one.textContent),
+      icons: heads.filter((one) => one.querySelector('.mg-head-icon svg')).length,
+      size: parseFloat(getComputedStyle(head).fontSize),
+      case: getComputedStyle(head).textTransform,
+      leadWeight: getComputedStyle(lead).fontWeight,
+      otherWeight: getComputedStyle(second).fontWeight,
+      filled: Math.abs(head.getBoundingClientRect().right - table.getBoundingClientRect().right + (table.offsetWidth - table.clientWidth)) < 1.5,
+      add: head.querySelector('.mg-cell-add [aria-label="New field"]') !== null,
+      height: Math.round(row.getBoundingClientRect().height),
+      lined: getComputedStyle(second).borderLeftWidth,
+      foot: table.querySelector('.mg-table-foot')?.textContent,
+    };
+  }, grid);
+  said(laid.numbers === 0 && laid.heads.join(',') === 'Title,Station,Result,Due' && laid.icons === 4 && laid.size === 12.5 && laid.case === 'none', `no column of numbers; heads in the words' case at ${laid.size} px, each with its kind's icon (${laid.heads.join(', ')})`);
+  said(laid.leadWeight === '600' && laid.otherWeight === '400' && laid.filled && laid.add && laid.height === 34 && laid.lined === '1px', `the first field bold (${laid.leadWeight}), the columns filling the width with + at the end, rows of ${laid.height} px with lines between the columns`);
+  said(laid.foot === 'New inspection5 inspections', `a foot with + New and the count (${laid.foot})`);
+
+  // The keys still move from cell to cell; the foot's + adds a row, counted.
+  await page.locator(`${grid} .mg-row [role="gridcell"]`).first().click();
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('ArrowRight');
+  const at = await page.evaluate((grid) => document.querySelector(`${grid} .mg-cell.mg-at`)?.textContent, grid);
+  await page.locator(`${grid} .mg-table-foot-add`).click();
+  await page.waitForFunction((grid) => document.querySelector(`${grid} .mg-table-foot`)?.textContent.endsWith('6 inspections'), grid, { timeout: 3000 }).catch(() => {});
+  const added = await page.evaluate((grid) => ({ foot: document.querySelector(`${grid} .mg-table-foot`).textContent, rows: document.querySelectorAll(`${grid} .mg-row`).length }), grid);
+  await page.locator(`${grid} .mg-cell-add button`).click();
+  await page.waitForFunction(() => [...document.querySelectorAll('.mg-toast')].some((one) => one.textContent.includes('A new field')), null, { timeout: 3000 }).catch(() => {});
+  const field = await page.evaluate(() => [...document.querySelectorAll('.mg-toast')].some((one) => one.textContent.includes('A new field')));
+  said(at === 'Body weld' && added.rows === 6 && added.foot.endsWith('6 inspections') && field, `the keys move from cell to cell (${at}); the foot's + added a row (${added.rows}, ${added.foot.replace('New inspection', '')}); + at the heads' end is the app's`);
+
+  await page.evaluate(() => document.activeElement?.blur());
+  await page.mouse.move(700, 845);
+  await page.waitForFunction(() => !document.querySelector('.mg-toast'), null, { timeout: 8000 }).catch(() => {});
+  await pictures.look(page, 'table-grid', { mask: ['.mg-topbar .mg-spark', '.mg-toasts'] });
+
+  // The list in columns.
+  await page.keyboard.press('Alt+Shift+C');
+  const list = '.mg-view:not([hidden]) .mg-table[data-look="list"]';
+  await page.waitForSelector(`${list} .mg-row`);
+  const lines = await page.evaluate((list) => {
+    const table = document.querySelector(list);
+    const band = table.querySelector('.mg-band-apart');
+    const row = table.querySelector('.mg-row:not(.mg-band)');
+    const lead = row.querySelector('[role="gridcell"]');
+    return {
+      numbers: table.querySelectorAll('.mg-number, .mg-frozen').length,
+      band: band && { name: band.querySelector('.mg-band-name').textContent, shown: getComputedStyle(band.querySelector('.mg-band-name')).textTransform, count: band.querySelector('.mg-band-count').textContent, countInk: getComputedStyle(band.querySelector('.mg-band-count')).color, nameInk: getComputedStyle(band.querySelector('.mg-band-name')).color },
+      lead: { text: (lead.querySelector('.mg-cell-title') ?? lead).textContent, weight: getComputedStyle(lead).fontWeight, ink: getComputedStyle(lead).color, link: (() => { const probe = document.createElement('span'); probe.style.color = 'var(--mg-link, var(--mg-accent))'; table.append(probe); const ink = getComputedStyle(probe).color; probe.remove(); return ink; })() },
+      dot: row.querySelector('.demo-doing .demo-dot') !== null,
+      height: Math.round(row.getBoundingClientRect().height),
+      rule: getComputedStyle(row).borderBottomColor === getComputedStyle(document.documentElement).getPropertyValue('--mg-line').trim() || getComputedStyle(row).borderBottomWidth === '1px',
+      menus: table.querySelectorAll('.mg-row:not(.mg-band) .mg-cell-menu [aria-haspopup="menu"]').length,
+    };
+  }, list);
+  said(lines.numbers === 0 && lines.band?.name === 'Body weld' && lines.band.shown === 'uppercase' && lines.band.count === '2 people' && lines.band.countInk !== lines.band.nameInk, `no numbers; a band named in capitals (${lines.band?.name}) with its count apart in the faint ink (${lines.band?.count})`);
+  said(lines.lead.text === 'ana-lima' && lines.lead.weight === '600' && lines.lead.ink === lines.lead.link && lines.dot && lines.height > 40 && lines.rule && lines.menus === 5, `the name bold in the link's ink (${lines.lead.ink}), the app's own cell (a dot), a rule between lines, a menu at each line's end (${lines.menus})`);
+
+  // Rows of two lines: the name over a faint line, the row as tall as the two measure, still windowed by arithmetic.
+  const two = await page.evaluate((list) => {
+    const table = document.querySelector(list);
+    const rows = [...table.querySelectorAll('.mg-row')].sort((a, b) => a.getBoundingClientRect().top - b.getBoundingClientRect().top);
+    const row = rows.find((one) => !one.classList.contains('mg-band'));
+    const lines = row.querySelector('.mg-cell-two');
+    const cell = lines.parentElement;
+    const room = getComputedStyle(cell);
+    const natural = lines.getBoundingClientRect().height + parseFloat(room.paddingTop) + parseFloat(room.paddingBottom) + 1;
+    const sub = row.querySelector('.mg-cell-sub');
+    const gaps = rows.slice(1).map((one, at) => Math.round(one.getBoundingClientRect().top - rows[at].getBoundingClientRect().bottom));
+    return { title: row.querySelector('.mg-cell-title').textContent, sub: sub.textContent, subSize: parseFloat(getComputedStyle(sub).fontSize), height: row.getBoundingClientRect().height, natural, gaps: [...new Set(gaps)] };
+  }, list);
+  said(two.title === 'ana-lima' && two.sub === 'since 06:00' && two.subSize === 12 && Math.abs(two.height - two.natural) < 0.5 && two.height > 40 && two.gaps.join() === '0', `rows of two lines: ${two.title} over "${two.sub}" at ${two.subSize} px, each row ${two.height.toFixed(1)} px, as tall as its lines measure, one under the other`);
+
+  // A line's menu by the pointer, then by the keys.
+  await page.locator(`${list} .mg-cell-menu button`).first().click();
+  await waitMenu();
+  const byPointer = await menuItems();
+  await page.keyboard.press('Escape');
+  await page.waitForFunction(() => !document.querySelector('.mg-menu'), null, { timeout: 3000 }).catch(() => {});
+  const back = await page.evaluate(() => document.activeElement?.getAttribute('aria-label'));
+  await page.locator(`${list} .mg-cell-menu button`).nth(2).focus();
+  await page.keyboard.press('Enter');
+  await waitMenu();
+  const byKeys = await menuItems();
+  await page.keyboard.press('Enter');
+  await menuGone();
+  await page.waitForFunction(() => [...document.querySelectorAll('.mg-toast')].some((one) => one.textContent.includes('cleo-varga')), null, { timeout: 3000 }).catch(() => {});
+  const done = await page.evaluate(() => [...document.querySelectorAll('.mg-toast')].map((one) => one.textContent).find((one) => one.includes('cleo-varga')));
+  said(byPointer[0] === 'Message ana-lima' && /^More for row/.test(back ?? '') && byKeys[0] === 'Message cleo-varga' && /A message to cleo-varga/.test(done ?? ''), `a line's menu by the pointer (${byPointer.join(', ')}), Esc giving the keyboard back; by the keys for another line (${done})`);
+
+  await page.evaluate(() => document.activeElement?.blur());
+  await page.mouse.move(700, 845);
+  await page.waitForFunction(() => !document.querySelector('.mg-toast'), null, { timeout: 8000 }).catch(() => {});
+  await pictures.look(page, 'table-list', { mask: ['.mg-topbar .mg-spark', '.mg-toasts'] });
+
+  const left = await unreachable(page);
+  said(left.length === 0, `every command has keys (${left.join(', ') || 'none left'})`);
+  said(errors.length === 0, `no page errors (${errors.join('; ') || 'none'})`);
+} catch (error) {
+  said(false, error.message.split('\n')[0]);
+} finally {
+  await browser.close();
+}
+process.exit(end('grids'));

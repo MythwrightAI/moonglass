@@ -136,6 +136,10 @@ export function pagedView(ask: PagedViewAsk): PagedView {
     },
     loading: (index) => (counted ? entries.loading(index) : refused === null),
     failed: (index) => (counted ? entries.failed(index) : refused),
+    bandOf: (index) => {
+      const one = counted ? at(index) : undefined;
+      return one && 'band' in one ? { band: one.band, count: one.count } : null;
+    },
     bandAt: (index) => {
       const one = counted ? at(index) : undefined;
       return one && 'band' in one ? `${one.band} · ${one.count}` : null;

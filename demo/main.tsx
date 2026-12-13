@@ -526,6 +526,7 @@ app.keymaps.add({
       'alt+z': 'view.open.archive',
       'alt+a': 'view.open.handbook',
       'alt+shift+i': 'view.open.inspections',
+      'alt+shift+c': 'view.open.crew',
       'alt+o': 'order.new',
       'alt+p': 'view.open.parts',
       'alt+f': 'view.open.files',

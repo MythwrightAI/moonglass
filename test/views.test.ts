@@ -69,6 +69,8 @@ test('a viewed source reads the view, says where bands are, and sends a change t
   assert.equal(viewed.count(), 5);
   assert.equal(viewed.bandAt(0), 'Coupe GT · 2');
   assert.equal(viewed.bandAt(1), null);
+  assert.deepEqual(viewed.bandOf!(0), { band: 'Coupe GT', count: 2 }, 'its parts, for a table that draws them apart');
+  assert.equal(viewed.bandOf!(1), null);
   viewed.change!(4, 'qty', 8);
   assert.deepEqual(changes, [[3, 'qty', 8]], 'SO-4 is the source’s fourth row');
   assert.match(String(viewed.change!(0, 'qty', 1)), /heading is not a row/);
