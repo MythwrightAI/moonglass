@@ -282,20 +282,22 @@
   background: linear-gradient(135deg, #2b6cb0, #f6ad55);
 }
 
-.ve-swatch[data-effect='mono'] {
-  filter: grayscale(1);
+.ve-head {
+  margin: 10px 4px 6px;
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--mg-faint);
 }
 
-.ve-swatch[data-effect='warm'] {
-  filter: sepia(0.6) saturate(1.4);
+/* A transition's swatch: the picture coming in over black, as it does. */
+.ve-swatch[data-transition] {
+  background: linear-gradient(90deg, #111 0%, #111 30%, #2b6cb0 55%, #f6ad55 100%);
 }
 
-.ve-swatch[data-effect='cool'] {
-  filter: hue-rotate(40deg);
-}
-
-.ve-swatch[data-effect='blur'] {
-  filter: blur(2px);
+.ve-swatch[data-transition='dip-white'] {
+  background: linear-gradient(90deg, #2b6cb0 0%, #fff 50%, #f6ad55 100%);
 }
 
 .ve-swatch[data-effect='vignette'] {
@@ -433,6 +435,17 @@
   overflow: hidden;
   pointer-events: none;
   border: 1px solid rgba(255, 255, 255, 0.18);
+}
+
+/* A transition in: a wedge over the clip's first moments. */
+.vt-in {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  background: linear-gradient(to top right, rgba(255, 255, 255, 0.32) 50%, transparent 50%);
+  border-right: 1px solid rgba(255, 255, 255, 0.4);
+  pointer-events: none;
 }
 
 .vt-clip-video {

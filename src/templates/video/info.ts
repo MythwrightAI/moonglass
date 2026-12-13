@@ -18,6 +18,61 @@ export interface MediaItem {
   look?: Look;
 }
 
+/** An effect a clip may be given: its look in the preview as a canvas filter (the vignette is drawn apart). */
+export interface Effect {
+  id: string;
+  name: string;
+  filter?: string;
+  about: string;
+}
+
+/** Every effect the template knows; the `effects` option chooses which the Effects panel lists, in its order. */
+export const EFFECTS: readonly Effect[] = [
+  { id: 'mono', name: 'Black and white', filter: 'grayscale(1) contrast(1.1)', about: 'Takes the colour out.' },
+  { id: 'warm', name: 'Warm grade', filter: 'sepia(0.35) saturate(1.35) hue-rotate(-8deg)', about: 'A golden-hour grade.' },
+  { id: 'cool', name: 'Cool grade', filter: 'saturate(1.2) hue-rotate(18deg) brightness(0.95)', about: 'A blue, night-time grade.' },
+  { id: 'blur', name: 'Gaussian blur', filter: 'blur(6px)', about: 'Softens the picture.' },
+  { id: 'vignette', name: 'Vignette', about: 'Darkens the corners.' },
+  { id: 'sepia', name: 'Sepia', filter: 'sepia(0.85)', about: 'An old photograph\'s brown.' },
+  { id: 'punch', name: 'Punch', filter: 'contrast(1.35) saturate(1.25)', about: 'More contrast and colour.' },
+  { id: 'faded', name: 'Faded film', filter: 'contrast(0.78) brightness(1.08) saturate(0.8)', about: 'Lifted blacks, washed colour.' },
+  { id: 'brighten', name: 'Brighten', filter: 'brightness(1.25)', about: 'Lifts the whole picture.' },
+  { id: 'invert', name: 'Invert', filter: 'invert(1)', about: 'A negative.' },
+];
+
+/** A transition: how a clip comes in over its first moments. */
+export interface Transition {
+  id: string;
+  name: string;
+  about: string;
+}
+
+/** Every transition the template knows; the `transitions` option chooses which are listed. */
+export const TRANSITIONS: readonly Transition[] = [
+  { id: 'dissolve', name: 'Cross dissolve', about: 'Fades in over what is beneath it.' },
+  { id: 'dip-black', name: 'Dip to black', about: 'Through black, then up from it.' },
+  { id: 'dip-white', name: 'Dip to white', about: 'Through white, then down from it.' },
+  { id: 'wipe', name: 'Wipe', about: 'Uncovered from the left edge.' },
+  { id: 'slide', name: 'Slide', about: 'Pushed in from the right.' },
+];
+
+/** Those of `known` that `asked` names, in its order, an unknown name left out; all of them where nothing is asked. */
+export function listed<T extends { id: string }>(known: readonly T[], asked: readonly string[] | undefined): T[] {
+  if (!asked) return [...known];
+  return [...new Set(asked)].map((id) => known.find((one) => one.id === id)).filter((one): one is T => Boolean(one));
+}
+
+/**
+ * How far a clip's transition has come at `at` (timeline seconds), 0 to 1, or null once it is done or where the clip
+ * has none. It takes `seconds`, or half the clip where that is shorter.
+ */
+export function entering(clip: { start: number; duration: number; transition?: string }, at: number, seconds: number): number | null {
+  if (!clip.transition || !(seconds > 0)) return null;
+  const span = Math.min(seconds, clip.duration / 2);
+  const t = (at - clip.start) / span;
+  return t >= 0 && t < 1 ? t : null;
+}
+
 export interface VideoOptions extends TemplateOptions {
   /** How many video and audio tracks the sequence has. */
   tracks: { video: number; audio: number };
@@ -32,6 +87,12 @@ export interface VideoOptions extends TemplateOptions {
   media: MediaItem[];
   /** Whether the sample's clips are laid on the timeline at the start. */
   sample: boolean;
+  /** The effects listed, by id from EFFECTS, in order; `[]` for none. */
+  effects: string[];
+  /** The transitions listed, by id from TRANSITIONS; `[]` for none. */
+  transitions: string[];
+  /** How long a transition takes, in seconds. */
+  transitionSeconds: number;
 }
 
 export const videoInfo: TemplateInfo<VideoOptions> = {
@@ -48,7 +109,8 @@ export const videoInfo: TemplateInfo<VideoOptions> = {
     { id: 'meters', title: 'Meters', kind: 'meter', home: 'levels' },
   ],
   chrome: { bar: true },
-  defaults: { title: 'Untitled project', tracks: { video: 2, audio: 2 }, fps: 25, ripple: false, snapping: true, sequence: 'Sequence 01', media: [], sample: true },
+  choices: { effects: EFFECTS.map((one) => one.id), transitions: TRANSITIONS.map((one) => one.id) },
+  defaults: { title: 'Untitled project', tracks: { video: 2, audio: 2 }, fps: 25, ripple: false, snapping: true, sequence: 'Sequence 01', media: [], sample: true, effects: ['mono', 'warm', 'cool', 'blur', 'vignette'], transitions: ['dissolve', 'dip-black', 'wipe'], transitionSeconds: 1 },
   dock: () =>
     dock(
       split(

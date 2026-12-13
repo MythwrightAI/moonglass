@@ -338,3 +338,57 @@
 .ih-step[data-later] {
   color: var(--mg-faint);
 }
+
+/* The text being typed on the canvas: a field over the picture, its words at the size they will be. */
+.ic-text {
+  position: absolute;
+  min-width: 2ch;
+  margin: 0;
+  padding: 0;
+  border: 1px dashed rgba(255, 255, 255, 0.6);
+  background: transparent;
+  font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
+  font-weight: 600;
+  line-height: 1.2;
+  resize: none;
+  outline: none;
+  overflow: hidden;
+  field-sizing: content;
+  white-space: pre;
+}
+
+.io-button {
+  padding: 3px 10px;
+  border: 1px solid var(--mg-line-strong);
+  border-radius: 6px;
+  background: var(--mg-raised-solid);
+  color: var(--mg-text);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.io-apply {
+  border-color: var(--mg-accent);
+}
+
+.io-shapes {
+  display: inline-flex;
+  gap: 2px;
+}
+
+.io-shapes button {
+  padding: 2px 8px;
+  border: 1px solid var(--mg-line);
+  border-radius: 5px;
+  background: transparent;
+  color: var(--mg-dim);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.io-shapes button[aria-checked='true'] {
+  color: var(--mg-text);
+  border-color: var(--mg-accent);
+}

@@ -71,6 +71,11 @@ export interface TemplateInfo<O extends TemplateOptions = TemplateOptions> {
   chrome: Chrome;
   /** Every option and its value where none is given. */
   defaults: O;
+  /**
+   * The names a list option may hold, by option (`{ tools: ['move', 'lasso', ...] }`): one given is kept in its order
+   * with the names it does not know left out, each said as a problem. `[]` is none.
+   */
+  choices?: Readonly<Record<string, readonly string[]>>;
   /** The dock it starts with, every panel in it where it shows by default. */
   dock(options: O): Dock;
 }
@@ -116,6 +121,19 @@ export function optionsOf<O extends TemplateOptions>(info: TemplateInfo<O>, give
       const kept = value.filter((one) => panelIds.includes(one));
       if (kept.length) out.panels = kept;
       else if (value.length) problems.push('With none of its panels left, every panel is shown.');
+      continue;
+    }
+    const names = info.choices?.[key];
+    if (names) {
+      if (!Array.isArray(value) || value.some((one) => typeof one !== 'string')) {
+        problems.push(`"${key}" is a list of names from ${names.join(', ')}.`);
+        continue;
+      }
+      const unknown = value.filter((one) => !names.includes(one));
+      if (unknown.length) problems.push(`"${key}" has no ${unknown.map((one) => `"${one}"`).join(', ')}; it takes ${names.join(', ')}.`);
+      const kept = [...new Set(value.filter((one) => names.includes(one)))];
+      if (kept.length || !value.length) out[key] = kept;
+      else problems.push(`With none of "${key}" known, it is left as ${JSON.stringify(had)}.`);
       continue;
     }
     if (key === 'commands') {

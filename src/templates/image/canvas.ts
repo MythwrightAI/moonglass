@@ -1,7 +1,9 @@
 // The image editor's canvas: the document on a pasteboard, zoomed and panned with the keys and gestures every surface
 // has (decision 0005), and the tools: Move drags the active layer, the Brush and the Eraser paint on it, the Marquee
-// selects a box, the Eyedropper picks a colour, the Hand pans, Zoom zooms where it is clicked (Alt to zoom out). It
-// draws in the app's frames, only when something changed, and the composite only when the picture did.
+// selects a box, the Lasso a freehand shape, the Magic wand the like colours round a click, Crop a box by its handles
+// (Enter applies it, Esc puts it back), Shapes draws a rectangle, an ellipse or a line, Text places an editable text
+// layer, the Eyedropper picks a colour, the Hand pans, Zoom zooms where it is clicked (Alt to zoom out). It draws in the
+// app's frames, only when something changed, and the composite only when the picture did.
 
 import type { MoonGlass, Surface } from '../../core/app.ts';
 import type { View2D } from '../../core/navigate.ts';
@@ -9,6 +11,8 @@ import { actualSize, fitBox, panBy, toContent, zoomAbout } from '../../core/navi
 import type { Tier } from '../../core/tiers.ts';
 import { filterOf } from '../../core/imaging.ts';
 import { navigate } from '../../nav/index.ts';
+import type { Handle, Point, Selection } from '../../core/selecting.ts';
+import { boxFrom, handleAt, handleNear, HANDLES, resizeBox } from '../../core/selecting.ts';
 import type { ImageModel, Rect } from './model.ts';
 import { dab } from './paint.ts';
 
@@ -18,7 +22,35 @@ export interface CanvasStatus {
   colour: string | null;
 }
 
-type Stroke = { kind: 'paint'; layer: string; last: { x: number; y: number }; box: Rect; erase: boolean } | { kind: 'move'; layer: string; from: { x: number; y: number }; dx: number; dy: number } | { kind: 'marquee'; from: { x: number; y: number }; dx: number; dy: number } | { kind: 'eat' };
+type Stroke =
+  | { kind: 'paint'; layer: string; last: { x: number; y: number }; box: Rect; erase: boolean }
+  | { kind: 'move'; layer: string; from: { x: number; y: number }; dx: number; dy: number }
+  | { kind: 'marquee'; from: { x: number; y: number }; dx: number; dy: number }
+  | { kind: 'lasso'; points: Point[]; last: Point }
+  | { kind: 'crop'; handle: Handle; from: Rect; dx: number; dy: number }
+  | { kind: 'shape'; from: Point; to: Point }
+  | { kind: 'eat' };
+
+/** A tinted picture of a selection's mask, made once a selection. */
+const tints = new WeakMap<Selection, HTMLCanvasElement>();
+function tintOf(selection: Selection): HTMLCanvasElement | null {
+  if (!selection.mask) return null;
+  let made = tints.get(selection);
+  if (!made) {
+    made = document.createElement('canvas');
+    made.width = Math.max(1, selection.box.width);
+    made.height = Math.max(1, selection.box.height);
+    const g = made.getContext('2d')!;
+    const pixels = g.createImageData(made.width, made.height);
+    selection.mask.forEach((on, i) => {
+      if (!on) return;
+      pixels.data.set([70, 160, 255, 80], i * 4);
+    });
+    g.putImageData(pixels, 0, 0);
+    tints.set(selection, made);
+  }
+  return made;
+}
 
 export function canvasSurface(app: MoonGlass, model: ImageModel, status: (now: CanvasStatus) => void, say: (text: string) => void): (into: HTMLElement) => Surface {
   return (into) => {
@@ -32,13 +64,19 @@ export function canvasSurface(app: MoonGlass, model: ImageModel, status: (now: C
     let hover: { x: number; y: number } | null = null;
     let stroke: Stroke | null = null;
     const docBox = { x: 0, y: 0, width: model.width, height: model.height };
+    /** The crop box being set while the Crop tool is chosen: the crop as it stands, until changed. */
+    let cropping: Rect | null = null;
+    /** The text layer being typed into, and the field it is typed in. */
+    let typing: { id: string; field: HTMLTextAreaElement } | null = null;
     const tell = () => status({ zoom: view.scale, at: hover ? toContent(view, hover.x, hover.y) : null, colour: null });
     const look = (next: View2D) => {
       view = next;
       app.frames.invalidate();
       tell();
     };
-    const fit = () => look(fitBox(docBox, size.width, size.height, 36, { min: 0.02, max: 32 }));
+    /** What is shown: the crop (the whole document while cropping, to see what is cut). */
+    const showing = () => (tool() === 'crop' ? docBox : model.frame);
+    const fit = () => look(fitBox(showing(), size.width, size.height, 36, { min: 0.02, max: 32 }));
     const tool = () => app.tool ?? 'brush';
     const checker = (() => {
       const tile = document.createElement('canvas');
@@ -62,10 +100,11 @@ export function canvasSurface(app: MoonGlass, model: ImageModel, status: (now: C
       g.setTransform(ratio, 0, 0, ratio, 0, 0);
       g.fillStyle = '#1a1d27';
       g.fillRect(0, 0, size.width, size.height);
-      const left = (0 - view.x) * view.scale;
-      const top = (0 - view.y) * view.scale;
-      const w = model.width * view.scale;
-      const h = model.height * view.scale;
+      const shown = showing();
+      const left = (shown.x - view.x) * view.scale;
+      const top = (shown.y - view.y) * view.scale;
+      const w = shown.width * view.scale;
+      const h = shown.height * view.scale;
       if (tier === 'full') {
         g.fillStyle = 'rgba(0,0,0,0.5)';
         g.fillRect(left + 4, top + 6, w, h);
@@ -74,11 +113,21 @@ export function canvasSurface(app: MoonGlass, model: ImageModel, status: (now: C
       g.fillRect(left, top, w, h);
       const picture = model.compose();
       g.imageSmoothingEnabled = view.scale < 2;
-      g.drawImage(picture, left, top, w, h);
+      g.drawImage(picture, shown.x, shown.y, shown.width, shown.height, left, top, w, h);
       canvas.style.filter = model.filters ? '' : filterOf(model.state.adjust);
       g.strokeStyle = 'rgba(0,0,0,0.6)';
       g.strokeRect(left - 0.5, top - 0.5, w + 1, h + 1);
-      const box = stroke?.kind === 'marquee' ? marqueeOf(stroke) : model.marquee;
+      const screen = (r: Rect) => ({ x: (r.x - view.x) * view.scale, y: (r.y - view.y) * view.scale, w: r.width * view.scale, h: r.height * view.scale });
+      // A lasso or a wand's selection: its pixels tinted, and the path the lasso drew.
+      const chosen = stroke?.kind === 'marquee' ? null : model.selection;
+      const tint = chosen ? tintOf(chosen) : null;
+      if (chosen && tint) {
+        const at = screen(chosen.box);
+        g.drawImage(tint, at.x, at.y, at.w, at.h);
+      }
+      const path = stroke?.kind === 'lasso' ? stroke.points : chosen?.path;
+      if (path && path.length > 1) ants(path.map((one) => ({ x: (one.x - view.x) * view.scale, y: (one.y - view.y) * view.scale })), stroke?.kind !== 'lasso');
+      const box = stroke?.kind === 'marquee' ? marqueeOf(stroke) : chosen && !chosen.path ? chosen.box : null;
       if (box) {
         const at = { x: (box.x - view.x) * view.scale, y: (box.y - view.y) * view.scale, w: box.width * view.scale, h: box.height * view.scale };
         g.lineWidth = 1;
@@ -91,6 +140,27 @@ export function canvasSurface(app: MoonGlass, model: ImageModel, status: (now: C
         g.setLineDash([]);
         g.lineDashOffset = 0;
       }
+      if (stroke?.kind === 'shape') {
+        const [a, b] = [stroke.from, stroke.to].map((one) => ({ x: (one.x - view.x) * view.scale, y: (one.y - view.y) * view.scale }));
+        g.save();
+        g.strokeStyle = model.brush.colour;
+        g.fillStyle = model.brush.colour;
+        g.globalAlpha = 0.7;
+        g.lineWidth = Math.max(1, (model.brush.size / 4) * view.scale);
+        g.beginPath();
+        if (model.shape === 'line') {
+          g.moveTo(a!.x, a!.y);
+          g.lineTo(b!.x, b!.y);
+          g.stroke();
+        } else if (model.shape === 'ellipse') {
+          g.ellipse((a!.x + b!.x) / 2, (a!.y + b!.y) / 2, Math.abs(b!.x - a!.x) / 2, Math.abs(b!.y - a!.y) / 2, 0, 0, Math.PI * 2);
+          g.fill();
+        } else {
+          g.fillRect(Math.min(a!.x, b!.x), Math.min(a!.y, b!.y), Math.abs(b!.x - a!.x), Math.abs(b!.y - a!.y));
+        }
+        g.restore();
+      }
+      if (tool() === 'crop') drawCrop(screen(cropBox()), left, top, w, h);
       if (hover && (tool() === 'brush' || tool() === 'eraser')) {
         g.strokeStyle = 'rgba(255,255,255,0.85)';
         g.lineWidth = 1;
@@ -102,6 +172,87 @@ export function canvasSurface(app: MoonGlass, model: ImageModel, status: (now: C
         g.arc(hover.x, hover.y, Math.max(1.5, (model.brush.size / 2) * view.scale) + 1, 0, Math.PI * 2);
         g.stroke();
       }
+    };
+
+    /** A closed path's marching ants: black under white, dashed. */
+    const ants = (points: Point[], closed: boolean) => {
+      g.lineWidth = 1;
+      for (const [colour, offset] of [['#000', 0], ['#fff', 4.5]] as const) {
+        g.setLineDash([5, 4]);
+        g.lineDashOffset = offset;
+        g.strokeStyle = colour;
+        g.beginPath();
+        points.forEach((one, i) => (i ? g.lineTo(one.x + 0.5, one.y + 0.5) : g.moveTo(one.x + 0.5, one.y + 0.5)));
+        if (closed) g.closePath();
+        g.stroke();
+      }
+      g.setLineDash([]);
+      g.lineDashOffset = 0;
+    };
+
+    /** The crop box shown: the one being set, or the crop as it stands. */
+    const cropBox = (): Rect => cropping ?? model.frame;
+    /** The crop's look: what is cut darkened, the box, its thirds, and a handle at each corner and side. */
+    const drawCrop = (box: { x: number; y: number; w: number; h: number }, left: number, top: number, w: number, h: number) => {
+      g.save();
+      g.fillStyle = 'rgba(0,0,0,0.55)';
+      g.beginPath();
+      g.rect(left, top, w, h);
+      g.rect(box.x, box.y, box.w, box.h);
+      g.fill('evenodd');
+      g.strokeStyle = 'rgba(255,255,255,0.9)';
+      g.lineWidth = 1;
+      g.strokeRect(Math.round(box.x) + 0.5, Math.round(box.y) + 0.5, Math.round(box.w), Math.round(box.h));
+      g.strokeStyle = 'rgba(255,255,255,0.35)';
+      for (const k of [1 / 3, 2 / 3]) {
+        g.beginPath();
+        g.moveTo(Math.round(box.x + box.w * k) + 0.5, box.y);
+        g.lineTo(Math.round(box.x + box.w * k) + 0.5, box.y + box.h);
+        g.moveTo(box.x, Math.round(box.y + box.h * k) + 0.5);
+        g.lineTo(box.x + box.w, Math.round(box.y + box.h * k) + 0.5);
+        g.stroke();
+      }
+      g.fillStyle = '#fff';
+      g.strokeStyle = '#000';
+      for (const one of HANDLES) {
+        const p = handleAt({ x: box.x, y: box.y, width: box.w, height: box.h }, one);
+        g.fillRect(Math.round(p.x) - 4, Math.round(p.y) - 4, 8, 8);
+        g.strokeRect(Math.round(p.x) - 3.5, Math.round(p.y) - 3.5, 7, 7);
+      }
+      g.restore();
+    };
+
+    /** Places a text layer at a document point and opens a field over it to type into. */
+    const placeText = (p: Point) => {
+      finishText();
+      const id = model.addText(p.x, p.y);
+      const field = document.createElement('textarea');
+      field.className = 'ic-text';
+      field.setAttribute('aria-label', 'Text');
+      const scaled = model.textSize * view.scale;
+      Object.assign(field.style, { left: `${(p.x - view.x) * view.scale}px`, top: `${(p.y - view.y) * view.scale - scaled}px`, fontSize: `${scaled}px`, color: model.brush.colour });
+      field.rows = 1;
+      field.addEventListener('input', () => model.setText(id, field.value, false));
+      field.addEventListener('keydown', (event) => {
+        event.stopPropagation();
+        if ((event.key === 'Enter' && !event.shiftKey) || event.key === 'Escape') {
+          event.preventDefault();
+          finishText();
+        }
+      });
+      field.addEventListener('blur', () => finishText());
+      into.append(field);
+      typing = { id, field };
+      requestAnimationFrame(() => field.focus());
+    };
+    /** Ends typing: the text is one step, or the layer is taken away if nothing was typed. */
+    const finishText = () => {
+      const now = typing;
+      if (!now) return;
+      typing = null;
+      model.setText(now.id, now.field.value, true);
+      now.field.remove();
+      into.focus?.();
     };
 
     const marqueeOf = (one: { from: { x: number; y: number }; dx: number; dy: number }): Rect => {
@@ -133,6 +284,33 @@ export function canvasSurface(app: MoonGlass, model: ImageModel, status: (now: C
       app.frames.invalidate();
     };
 
+    // The crop's Apply and Cancel, as the commands and the options bar reach them.
+    model.cropActions = {
+      pending: () => cropBox(),
+      apply: () => {
+        const box = cropping;
+        cropping = null;
+        const done = box ? model.applyCrop(box) : false;
+        fit();
+        return done;
+      },
+      cancel: () => {
+        if (!cropping) return false;
+        cropping = null;
+        model.tell(false);
+        return true;
+      },
+    };
+    let toolWas = tool();
+    const untoolFit = app.listen(() => {
+      // Choosing Crop shows the whole document to crop from; leaving it shows the crop again.
+      if ((tool() === 'crop') !== (toolWas === 'crop')) {
+        cropping = null;
+        fit();
+      }
+      if (toolWas === 'text' && tool() !== 'text') finishText();
+      toolWas = tool();
+    });
     const unframe = app.frames.onFrame(draw);
     const unlisten = model.listen(app.frames.invalidate);
     const untool = app.listen(app.frames.invalidate);
@@ -171,6 +349,27 @@ export function canvasSurface(app: MoonGlass, model: ImageModel, status: (now: C
           case 'marquee':
             stroke = { kind: 'marquee', from: p, dx: 0, dy: 0 };
             return true;
+          case 'lasso':
+            stroke = { kind: 'lasso', points: [p], last: p };
+            return true;
+          case 'wand':
+            if (!model.selectLike(p.x, p.y)) say('The Magic wand selects only on the picture.');
+            stroke = { kind: 'eat' };
+            return true;
+          case 'crop': {
+            const box = cropBox();
+            const handle = handleNear(box, p.x, p.y, 10 / view.scale);
+            // A drag away from the box draws a new one from where it began.
+            stroke = handle ? { kind: 'crop', handle, from: box, dx: 0, dy: 0 } : { kind: 'crop', handle: 'se', from: { x: Math.round(p.x), y: Math.round(p.y), width: 0, height: 0 }, dx: 0, dy: 0 };
+            return true;
+          }
+          case 'shapes':
+            stroke = { kind: 'shape', from: p, to: p };
+            return true;
+          case 'text':
+            placeText(p);
+            stroke = { kind: 'eat' };
+            return true;
           case 'move':
             if (!one) return false;
             stroke = { kind: 'move', layer: one.id, from: { x: one.x, y: one.y }, dx: 0, dy: 0 };
@@ -202,6 +401,19 @@ export function canvasSurface(app: MoonGlass, model: ImageModel, status: (now: C
           stroke.dx += dx;
           stroke.dy += dy;
           app.frames.invalidate();
+        } else if (stroke.kind === 'lasso') {
+          stroke.last = { x: stroke.last.x + dx / view.scale, y: stroke.last.y + dy / view.scale };
+          stroke.points.push(stroke.last);
+          app.frames.invalidate();
+        } else if (stroke.kind === 'crop') {
+          stroke.dx += dx / view.scale;
+          stroke.dy += dy / view.scale;
+          const from = stroke.from;
+          cropping = from.width === 0 && from.height === 0 ? boxFrom(from, { x: from.x + stroke.dx, y: from.y + stroke.dy }, docBox) : resizeBox(from, stroke.handle, stroke.dx, stroke.dy, docBox);
+          model.tell(false);
+        } else if (stroke.kind === 'shape') {
+          stroke.to = { x: stroke.to.x + dx / view.scale, y: stroke.to.y + dy / view.scale };
+          app.frames.invalidate();
         }
       },
       dragEnd: () => {
@@ -215,12 +427,17 @@ export function canvasSurface(app: MoonGlass, model: ImageModel, status: (now: C
           model.marquee = box.width > 2 && box.height > 2 ? box : null;
           model.tell(false);
         }
+        if (one.kind === 'lasso') model.selectPath(one.points);
+        if (one.kind === 'crop' && cropping && (cropping.width < 8 || cropping.height < 8)) cropping = null;
+        if (one.kind === 'shape' && Math.hypot(one.to.x - one.from.x, one.to.y - one.from.y) > 2) model.drawShape(one.from, one.to);
+        app.frames.invalidate();
       },
       dragCancel: () => {
         const one = stroke;
         stroke = null;
         if (one?.kind === 'move') model.changeLayer(one.layer, one.from, 'Move layer', false);
         if (one?.kind === 'paint') model.endStroke(one.layer, one.box, 'Brush');
+        if (one?.kind === 'crop') cropping = null;
         app.frames.invalidate();
       },
     }, { wheel: 'pan', leftPans: true });
@@ -234,7 +451,7 @@ export function canvasSurface(app: MoonGlass, model: ImageModel, status: (now: C
       hover = { x: event.clientX - box.left, y: event.clientY - box.top };
       const p = toContent(view, hover.x, hover.y);
       into.dataset.tool = tool();
-      into.style.cursor = { brush: 'none', eraser: 'none', move: 'move', marquee: 'crosshair', eyedropper: 'copy', hand: 'grab', zoom: altHeld ? 'zoom-out' : 'zoom-in' }[tool()] ?? '';
+      into.style.cursor = { brush: 'none', eraser: 'none', move: 'move', marquee: 'crosshair', lasso: 'crosshair', wand: 'crosshair', crop: 'crosshair', shapes: 'crosshair', text: 'text', eyedropper: 'copy', hand: 'grab', zoom: altHeld ? 'zoom-out' : 'zoom-in' }[tool()] ?? '';
       status({ zoom: view.scale, at: p.x >= 0 && p.y >= 0 && p.x < model.width && p.y < model.height ? { x: Math.floor(p.x), y: Math.floor(p.y) } : null, colour: null });
       if (tool() === 'brush' || tool() === 'eraser') app.frames.invalidate();
     };
@@ -257,6 +474,9 @@ export function canvasSurface(app: MoonGlass, model: ImageModel, status: (now: C
       },
       shown: (now) => now && app.frames.invalidate(),
       dispose() {
+        finishText();
+        model.cropActions = null;
+        untoolFit();
         unframe();
         unlisten();
         untool();

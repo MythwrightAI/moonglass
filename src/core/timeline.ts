@@ -37,6 +37,8 @@ export interface Clip {
   gain?: number;
   /** Effects applied, by name. */
   effects?: string[];
+  /** How it comes in over its first moments, by name (a cross dissolve, a dip to black). */
+  transition?: string;
 }
 
 export interface Timeline {

@@ -3,6 +3,25 @@
 
 export type Base = 'sky' | 'harbour' | 'lighthouse' | 'beam' | 'empty';
 
+/** A text layer's content: what it says, where (the first line's baseline at `x`, `y`), how large, in what colour. */
+export interface TextBase {
+  kind: 'text';
+  text: string;
+  x: number;
+  y: number;
+  size: number;
+  colour: string;
+}
+
+/** Paints a text layer: each line of its text, in the document's own sans, on a cleared canvas. */
+export function paintText(g: G, base: TextBase, w: number, h: number): void {
+  g.clearRect(0, 0, w, h);
+  g.fillStyle = base.colour;
+  g.font = `600 ${Math.max(1, Math.round(base.size))}px system-ui, -apple-system, 'Segoe UI', sans-serif`;
+  g.textBaseline = 'alphabetic';
+  base.text.split('\n').forEach((line, i) => g.fillText(line, base.x, base.y + i * base.size * 1.2));
+}
+
 type G = CanvasRenderingContext2D;
 
 /** A random number the same each time for the same seed. */

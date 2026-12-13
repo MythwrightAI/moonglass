@@ -12,6 +12,7 @@ import type { PropertyGrid } from '../../core/props.ts';
 import { ImmediateView, ToolStrip, useHeard } from '../../preact/index.ts';
 import type { CanvasStatus } from './canvas.ts';
 import { canvasSurface } from './canvas.ts';
+import type { AdjustmentId, ShapeKind } from './info.ts';
 import type { ImageModel } from './model.ts';
 
 /** The canvas, its surface mounted once and told its size, with the status line under it. */
@@ -145,39 +146,59 @@ export function LayersView({ app, model }: { app: MoonGlass; model: ImageModel }
   );
 }
 
-const SLIDERS: [keyof Adjustments, string, number, number, number][] = [
-  ['exposure', 'Exposure', -2, 2, 0.05],
-  ['contrast', 'Contrast', -100, 100, 1],
-  ['saturation', 'Saturation', -100, 100, 1],
-  ['hue', 'Hue', -180, 180, 1],
-  ['warmth', 'Warmth', -100, 100, 1],
-  ['blur', 'Blur', 0, 20, 0.5],
-  ['vignette', 'Vignette', 0, 100, 1],
-];
+type Slider = [keyof Adjustments, string, number, number, number];
+
+/** Each adjustment the template has, by its id in `adjustments`: the sliders it shows. */
+const SLIDERS_OF: Record<AdjustmentId, Slider[]> = {
+  brightness: [['brightness', 'Brightness', -100, 100, 1]],
+  contrast: [['contrast', 'Contrast', -100, 100, 1]],
+  exposure: [['exposure', 'Exposure', -2, 2, 0.05]],
+  saturation: [['saturation', 'Saturation', -100, 100, 1]],
+  hue: [['hue', 'Hue', -180, 180, 1]],
+  temperature: [['warmth', 'Temperature', -100, 100, 1]],
+  vibrance: [['vibrance', 'Vibrance', -100, 100, 1]],
+  levels: [
+    ['levelsBlack', 'Levels: black', 0, 200, 1],
+    ['levelsWhite', 'Levels: white', 55, 255, 1],
+  ],
+  curves: [['curve', 'Curve: midtones', -100, 100, 1]],
+  blur: [['blur', 'Blur', 0, 20, 0.5]],
+  vignette: [['vignette', 'Vignette', 0, 100, 1]],
+};
 
 /** The adjustments as an immediate panel: each slider changes the picture as it moves, and is one step when let go. */
-export function adjustmentsPanel(model: ImageModel): ImmediatePanel {
+export function adjustmentsPanel(model: ImageModel, shown: readonly AdjustmentId[]): ImmediatePanel {
+  const sliders = shown.flatMap((id) => SLIDERS_OF[id]);
+  const effects = new Set<keyof Adjustments>(['blur', 'vignette']);
+  sliderCache.set(model, sliders);
   const made = panel('Adjustments', (ui) => {
-    ui.heading('Light and colour');
+    if (sliders.some(([key]) => !effects.has(key))) ui.heading('Light and colour');
     const next = { ...model.state.adjust };
-    for (const [key, label, min, max, step] of SLIDERS) {
-      if (key === 'blur') ui.heading('Effects');
+    let headed = false;
+    for (const [key, label, min, max, step] of sliders) {
+      if (effects.has(key) && !headed) {
+        ui.heading('Effects');
+        headed = true;
+      }
       next[key] = ui.slider(label, min, max, { step, init: NEUTRAL[key], reset: NEUTRAL[key], released: () => model.commit(model.state, label) });
     }
+    if (!sliders.length) return void ui.heading('No adjustments in this editor');
     if (ui.button('Reset all')) return void queueMicrotask(() => resetAdjustments(model, made));
-    if (SLIDERS.some(([key]) => next[key] !== model.state.adjust[key])) queueMicrotask(() => model.show({ ...model.state, adjust: next }));
+    if (sliders.some(([key]) => next[key] !== model.state.adjust[key])) queueMicrotask(() => model.show({ ...model.state, adjust: next }));
   });
   // An undo puts the sliders back where the state has them.
   model.listen(() => {
-    for (const [key, label] of SLIDERS) made.state.set(label, model.state.adjust[key]);
+    for (const [key, label] of sliders) made.state.set(label, model.state.adjust[key]);
   });
   return made;
 }
 
+const sliderCache = new WeakMap<ImageModel, Slider[]>();
+
 /** Every adjustment back to none: one step. */
 export function resetAdjustments(model: ImageModel, made: ImmediatePanel): boolean {
-  for (const [key, label] of SLIDERS) made.state.set(label, NEUTRAL[key]);
-  if (SLIDERS.every(([key]) => model.state.adjust[key] === NEUTRAL[key])) return false;
+  for (const [key, label] of sliderCache.get(model) ?? []) made.state.set(label, NEUTRAL[key]);
+  if ((Object.keys(NEUTRAL) as (keyof Adjustments)[]).every((key) => model.state.adjust[key] === NEUTRAL[key])) return false;
   model.commit({ ...model.state, adjust: { ...NEUTRAL } }, 'Reset adjustments');
   return true;
 }
@@ -272,6 +293,11 @@ const ICONS: Record<string, string> = {
   brush: 'M20.7 3.3a1 1 0 0 0-1.4 0L10 12.6l1.4 1.4 9.3-9.3a1 1 0 0 0 0-1.4zM8.6 13.4c-1.9 0-3.4 1.5-3.4 3.4 0 1.2-.8 2.1-2.2 2.6 1.1 1 2.5 1.6 4.1 1.6 2.6 0 4.6-2 4.6-4.6z',
   eraser: 'M16.2 3.6l4.2 4.2a2 2 0 0 1 0 2.8L11 20H6.5l-3-3a2 2 0 0 1 0-2.8L13.4 3.6a2 2 0 0 1 2.8 0zM9 11.6l-4.1 4.1 2.4 2.3h2.9l2.9-2.9z',
   eyedropper: 'M19.4 4.6a2.6 2.6 0 0 0-3.7 0l-2.4 2.4-1.4-1.4-1.4 1.4 1.4 1.4-7.4 7.4V19h3.2l7.4-7.4 1.4 1.4 1.4-1.4-1.4-1.4 2.4-2.4a2.6 2.6 0 0 0 0-3.7z',
+  lasso: 'M12 4c4.4 0 8 2.2 8 5s-3.6 5-8 5c-.8 0-1.6-.1-2.3-.2-.3 1.6-1.2 3.4-3.2 4.7l-1-1.6c1.3-.9 2-2 2.2-3.5C5.5 12.4 4 10.8 4 9c0-2.8 3.6-5 8-5zm0 2C8.7 6 6 7.4 6 9s2.7 3 6 3 6-1.4 6-3-2.7-3-6-3z',
+  wand: 'M5 19l9.5-9.5 1.4 1.4L6.4 20.4zM16 3l.9 2.1L19 6l-2.1.9L16 9l-.9-2.1L13 6l2.1-.9zm4 6l.6 1.4L22 11l-1.4.6L20 13l-.6-1.4L18 11l1.4-.6zM10 2l.6 1.4L12 4l-1.4.6L10 6l-.6-1.4L8 4l1.4-.6z',
+  crop: 'M6 2h2v14h14v2h-4v4h-2v-4H6zm4 4h8v8h-2V8h-6z',
+  shapes: 'M3 13h8v8H3zm2 2v4h4v-4zM17 3a4 4 0 1 1 0 8 4 4 0 0 1 0-8zm0 2a2 2 0 1 0 0 4 2 2 0 0 0 0-4zM13 21l4-7 4 7z',
+  text: 'M5 4h14v4h-2V6h-4v12h2v2H9v-2h2V6H7v2H5z',
   hand: 'M9 3a1.5 1.5 0 0 1 3 0v7h1V4a1.5 1.5 0 0 1 3 0v6h1V6a1.5 1.5 0 0 1 3 0v8c0 4-3 7-7 7-2.4 0-4.4-1.2-5.7-3.1L4 13.6a1.5 1.5 0 0 1 2.5-1.6L8 14V5a1 1 0 0 1 1 0z',
   zoom: 'M10 3a7 7 0 0 1 5.6 11.2l5.6 5.6-1.4 1.4-5.6-5.6A7 7 0 1 1 10 3zm0 2a5 5 0 1 0 0 10 5 5 0 0 0 0-10zm-1 2h2v2h2v2h-2v2H9v-2H7V9h2z',
 };
@@ -303,9 +329,11 @@ const HINTS: Record<string, string> = {
   eyedropper: 'Click the picture to take its colour for the brush.',
   hand: 'Drag to pan. Hold Space with any tool to pan too.',
   zoom: 'Click to zoom in, Alt and click to zoom out; 0 fits the picture, 1 shows it at 100%.',
+  lasso: 'Drag round what to select. Delete clears it on the active layer; Ctrl+D or Esc lets go of it.',
+  text: 'Click to place a text layer and type; Enter or Esc ends it, Shift+Enter starts a new line.',
 };
 
-export function OptionsBar({ app, model, swatches }: { app: MoonGlass; model: ImageModel; swatches: readonly string[] }) {
+export function OptionsBar({ app, model, swatches, shapes }: { app: MoonGlass; model: ImageModel; swatches: readonly string[]; shapes: readonly ShapeKind[] }) {
   useHeard((heard) => app.listen(heard));
   useHeard((heard) => model.listen(heard));
   const tool = app.tool ?? 'brush';
@@ -334,6 +362,43 @@ export function OptionsBar({ app, model, swatches }: { app: MoonGlass; model: Im
             </span>
           )}
           <span class="io-hint">[ and ] change the size</span>
+        </>
+      ) : tool === 'wand' ? (
+        <>
+          {range('Tolerance', model.tolerance, 0, 255, (n) => (model.tolerance = n), String(model.tolerance))}
+          <span class="io-hint">Click the picture to select its like colours; Shift+] and Shift+[ take more or fewer.</span>
+        </>
+      ) : tool === 'crop' ? (
+        <>
+          <span class="io-hint">
+            {(() => {
+              const box = model.cropActions?.pending() ?? model.frame;
+              return `${box.width} × ${box.height} px. Drag the handles, or a new box.`;
+            })()}
+          </span>
+          <button type="button" class="io-button io-apply" onClick={() => app.run('image.crop.apply')}>
+            Apply (Enter)
+          </button>
+          <button type="button" class="io-button" onClick={() => app.run('image.select.none')}>
+            Cancel (Esc)
+          </button>
+        </>
+      ) : tool === 'shapes' ? (
+        <>
+          <span class="io-shapes" role="radiogroup" aria-label="Shape">
+            {shapes.map((one) => (
+              <button key={one} type="button" role="radio" aria-checked={model.shape === one} onClick={() => ((model.shape = one), model.tell(false))}>
+                {one}
+              </button>
+            ))}
+          </span>
+          {range('Line', model.brush.size, 1, 300, (n) => (model.brush.size = n), `${Math.max(1, Math.round(model.brush.size / 4))} px`)}
+          <span class="io-hint">Drag to draw it in the brush's colour on the active layer.</span>
+        </>
+      ) : tool === 'text' ? (
+        <>
+          {range('Size', model.textSize, 8, 300, (n) => (model.textSize = n), `${model.textSize} px`)}
+          <span class="io-hint">{HINTS.text}</span>
         </>
       ) : (
         <span class="io-hint">{HINTS[tool] ?? ''}</span>

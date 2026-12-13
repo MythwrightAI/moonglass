@@ -7,7 +7,7 @@ content that behaves. You start a prototype from one and change its options, not
 | id | What it is |
 |---|---|
 | `video-editor` | Media library, preview with transport, inspector, a timeline of tracks to cut on, audio meters. |
-| `image-editor` | Canvas with zoom and pan, tools, layers, adjustments that change the picture, history. |
+| `image-editor` | Canvas with zoom and pan, tools chosen from twelve (lasso, magic wand, crop, text, shapes…), layers, adjustments chosen from eleven, history. |
 | `spreadsheet` | A virtualised grid, a formula bar, sheet tabs, formulas that evaluate, formats, a chart of the selection. |
 
 ## Start a prototype in one command
@@ -47,7 +47,11 @@ as `&options={"title":"Promo"}`.
 ```
 
 - `panels`: the panels shown at the start. The others start closed and reopen from the Window menu, or by Alt and
-  their number.
+  their number. Any panel may be left out (an image editor of `["canvas", "layers"]` has no Adjustments, History or
+  Properties until they are opened).
+
+A list option (`tools`, `adjustments`, `effects`, …) keeps the names it knows in the order given. Each name it does not
+know is said as a problem, as an option it does not have is, and the editor still opens.
 - `commands`: things the prototype shows but does not do. Each is listed in its menu, the palette and the `?` sheet,
   and says it is a label when used. Without a `key` it is reached from the palette.
 - `theme`: `moon`, `neutral` or `calm`. `tier`: `full`, `reduced` or `flat` (Alt+T changes it).
@@ -65,11 +69,41 @@ as `&options={"title":"Promo"}`.
 `kind` is `video`, `audio` or `graphic`; `look` is `bars`, `gradient`, `city`, `waves`, `countdown`, `title` or
 `tone`. Given media replace the sample, and the timeline starts empty.
 
-**image-editor**: `document` (`{ "name": "poster.psd", "width": 1600, "height": 1000 }`), `tools` (any of `move`,
-`marquee`, `brush`, `eraser`, `eyedropper`, `hand`, `zoom`, in order), `swatches` (colours beside the brush), and
-`sample` (the sample picture's layers, or one blank layer).
+The Effects panel lists what `effects` and `transitions` name, in their order; `[]` lists none and hides the section.
 
-**spreadsheet**: `rows` (1000), `cols` (26), and `sheets`. Given sheets replace the sample:
+- `effects`, of `mono` (black and white), `warm`, `cool`, `blur`, `vignette`, `sepia`, `punch`, `faded`, `brighten`
+  and `invert`. The first five are the default.
+- `transitions`, of `dissolve`, `dip-black`, `dip-white`, `wipe` and `slide`, each bringing a clip in over its first
+  `transitionSeconds` (1). The default is `dissolve`, `dip-black` and `wipe`.
+
+```json
+{ "effects": ["warm", "punch", "faded"], "transitions": ["dissolve", "dip-black"], "transitionSeconds": 0.5 }
+```
+
+**image-editor**: `document` (`{ "name": "poster.psd", "width": 1600, "height": 1000 }`), `swatches` (colours beside
+the brush), `sample` (the sample picture's layers, or one blank layer), and three lists:
+
+- `tools`: the rail, in order, each with the key image editors give it. `move` (V), `marquee` (M), `lasso` (L, a
+  freehand selection), `wand` (W, the magic wand: like colours round a click, `{` and `}` change its tolerance),
+  `crop` (C: handles, Enter applies, Esc cancels, Alt+Shift+C takes the crop away), `brush` (B), `eraser` (E),
+  `shapes` (U), `text` (T: a click places a text layer, typed in place), `eyedropper` (I), `hand` (H) and `zoom` (Z).
+  All twelve by default; a tool left out has no key either.
+- `adjustments`: the sliders the Adjustments panel shows, in order, of `brightness`, `contrast`, `exposure`,
+  `saturation`, `hue`, `temperature`, `vibrance`, `levels` (black and white points), `curves` (a simple midtone
+  curve), `blur` and `vignette`. The default is `exposure`, `contrast`, `saturation`, `hue`, `temperature`, `blur`
+  and `vignette`; `[]` shows none.
+- `shapes`: what the Shapes tool draws, of `rectangle`, `ellipse` and `line`.
+
+```json
+{ "tools": ["move", "lasso", "wand", "crop", "brush", "text"], "adjustments": ["brightness", "contrast", "levels", "curves"], "panels": ["canvas", "layers", "adjustments"] }
+```
+
+A selection from the marquee, the lasso or the wand is cleared from the active layer with Delete. The lasso, the
+wand's fill and the crop's handles are pure functions in `src/core/selecting.ts`, with tests.
+
+**spreadsheet**: `rows` (1000), `cols` (26), `fills` (the Format panel's fills, as
+`[{ "name": "brand", "colour": "#ffd76a" }]`, after `none`), `charts` (the chart's kinds, of `bars` and `line`, the
+first shown first), and `sheets`. Given sheets replace the sample:
 
 ```json
 {

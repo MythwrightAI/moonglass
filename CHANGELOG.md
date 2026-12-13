@@ -4,6 +4,26 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.10.6 (2026-12-13)
+
+- **The image editor's tools and adjustments are options**, so a prototype can match the editor its spec asks for.
+  `tools` chooses the rail from twelve, each with its usual key: Move (V), Marquee (M), **Lasso** (L, freehand),
+  **Magic wand** (W, like colours round a click on the picture, `{` and `}` for its tolerance), **Crop** (C, a box
+  with eight handles and thirds, Enter applies, Esc cancels, Alt+Shift+C uncrops), Brush (B), Eraser (E), **Shapes**
+  (U: rectangle, ellipse, line, chosen by `shapes`), **Text** (T, a click places an editable text layer), Eyedropper
+  (I), Hand (H) and Zoom (Z). `adjustments` chooses the sliders from brightness, contrast, exposure, saturation, hue,
+  temperature, vibrance, levels, curves (a simple midtone curve), blur and vignette; only those listed show.
+- **The video editor's effects and transitions are options**: `effects` from ten (sepia, punch, faded film, brighten
+  and invert are new) and `transitions` from cross dissolve, dip to black, dip to white, wipe and slide, which now
+  work: one given to a clip brings it in over `transitionSeconds`, is marked on the clip and is undone as one step.
+- **The spreadsheet's fills and chart kinds are options** (`fills`, `charts`).
+- A template's list options are checked by name (`choices` on its info): the names it knows are kept in order, each
+  other is said as a problem. `panels` may leave out any panel, as before; the browser check now shows it.
+- `src/core/selecting.ts`: the lasso's polygon, the wand's flood fill with a tolerance, the crop's handles and boxes,
+  pure, with `test/selecting.test.ts`; levels, the curve and vibrance in `src/core/imaging.ts`.
+- `test/templates.mjs` uses each new tool by its key and the pointer, a transition, and each option list; new shots
+  `template-image-editor-tools.png`, `template-image-editor-chosen.png` and `template-video-editor-effects.png`.
+
 ## 0.10.5 (2026-12-12)
 
 - **A bubble beside content that comes in no longer jitters** (decision 0019). The places kept clear are morphed to

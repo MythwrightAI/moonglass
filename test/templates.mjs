@@ -15,11 +15,11 @@ const out = join(dirname(fileURLToPath(import.meta.url)), '..', 'docs', 'shots')
 const browser = await launch();
 const { said, end } = reporter();
 
-async function open(id) {
+async function open(id, options) {
   const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
   const errors = [];
   page.on('pageerror', (error) => errors.push(error.message));
-  await page.goto(`${address}/templates/?t=${id}&keep=0`);
+  await page.goto(`${address}/templates/?t=${id}&keep=0${options ? `&options=${encodeURIComponent(JSON.stringify(options))}` : ''}`);
   await page.waitForSelector('.tpl');
   await page.waitForTimeout(500);
   return { page, errors };
@@ -170,6 +170,47 @@ async function video() {
   await page.close();
 }
 
+/** The Effects panel's effects and transitions: a transition given to a clip changes the frame, and the options choose them. */
+async function videoEffects() {
+  const { page, errors } = await open('video-editor');
+  const harbour = await box(page, '.vt-clip:has-text("Harbour wide")');
+  const ruler = await box(page, '.vt-ruler');
+  // The playhead a few frames into the clip, where a transition is under way.
+  await page.mouse.click(harbour.x + 5, ruler.y + ruler.height / 2);
+  await page.mouse.click(harbour.x + harbour.width / 2, harbour.y + harbour.height / 2);
+  await page.click('[role="tab"]:has-text("Effects")');
+  await page.waitForTimeout(250);
+  const effects = await page.locator('[data-list="effects"] b').allTextContents();
+  const transitions = await page.locator('[data-list="transitions"] b').allTextContents();
+  said(effects.join() === 'Black and white,Warm grade,Cool grade,Gaussian blur,Vignette' && transitions.join() === 'Cross dissolve,Dip to black,Wipe', `video: the Effects panel lists the effects and transitions chosen by default (${effects.length} and ${transitions.join(', ')})`);
+  const frame = () => page.evaluate(() => {
+    const canvas = document.querySelector('[data-view="preview"] canvas');
+    return [...canvas.getContext('2d').getImageData(canvas.width / 2, canvas.height / 2, 1, 1).data].slice(0, 3).join();
+  });
+  const plain = await frame();
+  await page.click('[data-list="transitions"] .ve-item:has-text("Dip to black")');
+  await page.waitForTimeout(250);
+  const dipped = await frame();
+  const marked = await page.locator('.vt-clip:has-text("Harbour wide") .vt-in').count();
+  const inspector = (await page.locator('[data-view="inspector"]').textContent()) ?? '';
+  if (shooting) await page.screenshot({ path: join(out, 'template-video-editor-effects.png') });
+  said(dipped !== plain && marked === 1 && inspector.includes('Dip to black'), `video: a transition given to a clip changes its first moments (${plain} became ${dipped}), is marked on the clip and named in the inspector`);
+  await page.evaluate(() => document.activeElement?.blur());
+  await page.keyboard.press('Control+z');
+  await page.waitForTimeout(200);
+  said((await page.locator('.vt-in').count()) === 0 && (await frame()) === plain, 'video: Ctrl+Z takes the transition off');
+  said(errors.length === 0, `video: the effects threw nothing${errors.length ? `: ${errors.join(' | ')}` : ''}`);
+  await page.close();
+
+  const chosen = await open('video-editor', { effects: ['sepia', 'punch', 'glow'], transitions: [] });
+  await chosen.page.click('[role="tab"]:has-text("Effects")');
+  await chosen.page.waitForTimeout(200);
+  const listed = await chosen.page.locator('[data-list="effects"] b').allTextContents();
+  const none = await chosen.page.locator('[data-list="transitions"]').count();
+  said(listed.join() === 'Sepia,Punch' && none === 0, `video: the effects and transitions options are what the panel lists (${listed.join(', ')}; no transitions)`);
+  await chosen.page.close();
+}
+
 async function image() {
   const { page, errors } = await open('image-editor');
   if (shooting) await page.screenshot({ path: join(out, 'template-image-editor.png') });
@@ -227,6 +268,156 @@ async function image() {
   const nearer = await page.locator('[data-zoom]').textContent();
   said(parseInt(nearer) > parseInt(zoom), `image: = zooms the canvas in (${zoom}, then ${nearer})`);
   await common(page, errors, 'image', { id: 'history', key: 5, shot: 'image-editor' });
+  await page.close();
+}
+
+/** Each of the image editor's tools by its key and the pointer: what it does to the picture, and its step in History. */
+async function imageTools() {
+  const { page, errors } = await open('image-editor');
+  const host = await box(page, '.ic-host');
+  const pixel = (fx, fy) => page.evaluate(([x, y]) => [...document.querySelector('.ic-canvas').getContext('2d').getImageData(x, y, 1, 1).data].slice(0, 3).join(), [Math.round(host.width * fx), Math.round(host.height * fy)]);
+  const at = (fx, fy) => [host.x + host.width * fx, host.y + host.height * fy];
+  const tool = () => page.locator('.mg-tool[aria-pressed="true"]').getAttribute('aria-label');
+  const key = async (one) => {
+    await page.evaluate(() => document.activeElement?.blur());
+    await page.keyboard.press(one);
+    await page.waitForTimeout(120);
+  };
+  const drag = async (points) => {
+    await page.mouse.move(...at(...points[0]));
+    await page.mouse.down();
+    for (const one of points.slice(1)) await page.mouse.move(...at(...one), { steps: 6 });
+    await page.mouse.up();
+    await page.waitForTimeout(200);
+  };
+  const steps = async () => {
+    await page.click('[role="tab"]:has-text("History")');
+    await page.waitForTimeout(120);
+    const all = await page.locator('.ih-step').allTextContents();
+    await page.click('[role="tab"]:has-text("Layers")');
+    await page.evaluate(() => document.activeElement?.blur());
+    return all;
+  };
+  const hint = () => page.locator('.io-hint').first().textContent();
+
+  // The Sky, the layer at the bottom, is chosen with Alt+[ twice, so a clear shows.
+  await key('Alt+BracketLeft');
+  await key('Alt+BracketLeft');
+  const active = await page.locator('.il-row[aria-selected="true"] .il-name').first().textContent();
+
+  await key('l');
+  const lassoTool = await tool();
+  const [inside, outside] = [await pixel(0.32, 0.3), await pixel(0.12, 0.3)];
+  await drag([[0.25, 0.22], [0.4, 0.2], [0.42, 0.38], [0.26, 0.4], [0.25, 0.23]]);
+  await key('Delete');
+  const lassoed = [await pixel(0.32, 0.3), await pixel(0.12, 0.3)];
+  said(lassoTool === 'Lasso' && lassoed[0] !== inside && lassoed[1] === outside && (await steps()).at(-1) === 'Clear', `image: L chooses the Lasso (${lassoTool}); a shape dragged on ${active || 'the layer'} and Delete clears inside it and nothing outside`);
+  await key('Control+z');
+  await key('Escape');
+
+  await key('w');
+  const wandTool = await tool();
+  const tolerance = await page.locator('.io-range b').first().textContent();
+  await key('}');
+  const wider = await page.locator('.io-range b').first().textContent();
+  const [sky, water] = [await pixel(0.3, 0.1), await pixel(0.3, 0.88)];
+  await page.mouse.click(...at(0.3, 0.1));
+  await page.waitForTimeout(250);
+  await key('Delete');
+  const wanded = [await pixel(0.3, 0.1), await pixel(0.3, 0.88)];
+  said(wandTool === 'Magic wand' && Number(wider) === Number(tolerance) + 8 && wanded[0] !== sky && wanded[1] === water && (await steps()).at(-1) === 'Clear', `image: W chooses the Magic wand (${wandTool}), } widens its tolerance (${tolerance} to ${wider}), and a click selects the like colours, the sky and not the water`);
+  await key('Control+z');
+  await key('Escape');
+
+  await key('c');
+  const cropTool = await tool();
+  const whole = await hint();
+  await page.mouse.move(host.x + 4, host.y + 4);
+  await page.mouse.down();
+  await page.mouse.move(...at(0.5, 0.5), { steps: 6 });
+  await page.mouse.up();
+  await page.waitForTimeout(150);
+  const set = await hint();
+  await key('Escape');
+  const cancelled = await hint();
+  said(cropTool === 'Crop' && set !== whole && cancelled === whole, `image: C chooses Crop (${cropTool}); a box dragged sets it (${set.split(' px')[0]}) and Esc puts it back (${cancelled.split(' px')[0]})`);
+  await page.mouse.move(host.x + 4, host.y + 4);
+  await page.mouse.down();
+  await page.mouse.move(...at(0.5, 0.5), { steps: 6 });
+  await page.mouse.up();
+  await key('Enter');
+  const cropped = await steps();
+  await key('b');
+  said(cropped.at(-1) === 'Crop', `image: Enter applies the crop, one step in History (${cropped.slice(-2).join(', ')})`);
+  await key('Alt+Shift+c');
+  said((await steps()).at(-1) === 'Uncrop', 'image: Alt+Shift+C takes the crop away, one step');
+
+  await key('u');
+  const shapeTool = await tool();
+  const blank = await pixel(0.5, 0.3);
+  await drag([[0.44, 0.24], [0.56, 0.36]]);
+  said(shapeTool === 'Shapes' && (await pixel(0.5, 0.3)) !== blank && (await steps()).at(-1) === 'Rectangle', `image: U chooses Shapes (${shapeTool}) and a drag draws a rectangle, one step`);
+  await page.click('.io-shapes [role="radio"]:has-text("ellipse")');
+  await key('u');
+  await drag([[0.6, 0.7], [0.7, 0.8]]);
+  said((await steps()).at(-1) === 'Ellipse', 'image: the shape chosen in the options bar is the one drawn (an ellipse)');
+
+  await key('t');
+  const textTool = await tool();
+  await page.mouse.click(...at(0.2, 0.75));
+  await page.waitForTimeout(150);
+  const editing = await page.evaluate(() => document.activeElement?.classList.contains('ic-text'));
+  await page.keyboard.type('Harbour light');
+  await page.keyboard.press('Enter');
+  await page.waitForTimeout(200);
+  const layers = await page.locator('.il-row .il-name').allTextContents();
+  said(textTool === 'Text' && editing && layers.includes('Harbour light') && (await steps()).at(-1) === 'Text', `image: T chooses Text (${textTool}); a click places it, typing writes it and Enter makes it a layer (${layers.join(', ')})`);
+
+  await key('Alt+BracketLeft');
+  await key('Alt+BracketLeft');
+  await key('Alt+BracketLeft');
+  await key('e');
+  const eraserTool = await tool();
+  const before = await pixel(0.15, 0.15);
+  await drag([[0.1, 0.15], [0.2, 0.15]]);
+  said(eraserTool === 'Eraser' && (await pixel(0.15, 0.15)) !== before && (await steps()).at(-1) === 'Eraser', `image: E chooses the Eraser (${eraserTool}) and a stroke rubs out the layer, one step`);
+
+  await key('i');
+  const dropperTool = await tool();
+  await page.mouse.click(...at(0.75, 0.62));
+  await page.waitForTimeout(150);
+  const picked = (await page.locator('.tpl-said').textContent().catch(() => '')) ?? '';
+  await key('b');
+  const colour = await page.locator('input[aria-label="Any colour"]').inputValue();
+  said(dropperTool === 'Eyedropper' && picked.includes(colour) && (await tool()) === 'Brush', `image: I chooses the Eyedropper (${dropperTool}); a click picks the colour the brush then paints in (${colour}), and B the Brush`);
+  if (shooting) {
+    await key('l');
+    await drag([[0.3, 0.3], [0.45, 0.25], [0.5, 0.45], [0.33, 0.5], [0.3, 0.31]]);
+    await page.screenshot({ path: join(out, 'template-image-editor-tools.png') });
+  }
+  said(errors.length === 0, `image: the tools threw nothing${errors.length ? `: ${errors.join(' | ')}` : ''}`);
+  await page.close();
+}
+
+/** The image editor as an agent chose it: some tools, some adjustments, some panels. */
+async function imageChosen() {
+  const { page, errors } = await open('image-editor', { tools: ['move', 'lasso', 'crop', 'text'], adjustments: ['brightness', 'levels', 'curves'], panels: ['canvas', 'layers'] });
+  const rail = await page.locator('.mg-tool').evaluateAll((all) => all.map((one) => one.getAttribute('aria-label')));
+  said(rail.join() === 'Move,Lasso,Crop,Text', `image: the tools option is the rail, in its order (${rail.join(', ')})`);
+  const shown = await page.evaluate(() => ['canvas', 'layers', 'adjustments', 'history', 'properties'].filter((id) => document.querySelector(`[data-view="${id}"]`)));
+  said(shown.join() === 'canvas,layers', `image: the panels option drops the panels left out (${shown.join(', ')})`);
+  await page.evaluate(() => document.activeElement?.blur());
+  await page.keyboard.press('w');
+  await page.waitForTimeout(120);
+  const still = await page.locator('.mg-tool[aria-pressed="true"]').getAttribute('aria-label');
+  said(still !== 'Magic wand', `image: a tool left out has no key (W leaves ${still})`);
+  await page.click('.tpl-menu-name:has-text("Window")');
+  await page.click('.tpl-menu-list [role^="menuitem"]:has-text("Adjustments")');
+  await page.waitForTimeout(250);
+  const sliders = await page.locator('[data-view="adjustments"] .mg-slider .mg-label').allTextContents();
+  said(sliders.join() === 'Brightness,Levels: black,Levels: white,Curve: midtones', `image: the adjustments option is the sliders, only those (${sliders.join(', ')})`);
+  if (shooting) await page.screenshot({ path: join(out, 'template-image-editor-chosen.png') });
+  said(errors.length === 0, `image: chosen so, it threw nothing${errors.length ? `: ${errors.join(' | ')}` : ''}`);
   await page.close();
 }
 
@@ -325,6 +516,20 @@ async function sheet() {
  * squeezes it in a small window): no page error. Every look, the countdown's among them, is played through by
  * stepping the playhead edit by edit across the whole sequence.
  */
+/** The spreadsheet's fills and chart kinds as the options chose them, a fill set from the Format panel. */
+async function sheetChosen() {
+  const { page, errors } = await open('spreadsheet', { fills: [{ name: 'brand', colour: 'rgb(255, 215, 106)' }], charts: ['line'] });
+  const fills = await page.locator('[data-view="format"] select[aria-label="Fill"] option').allTextContents();
+  await page.selectOption('[data-view="format"] select[aria-label="Fill"]', 'brand');
+  await page.waitForTimeout(200);
+  const filled = await page.evaluate(() => [...document.querySelectorAll('[data-sheet-grid] [style*="background"]')].some((one) => getComputedStyle(one).backgroundColor === 'rgb(255, 215, 106)'));
+  said(fills.join() === 'none,brand' && filled, `sheet: the fills option is the Format panel's fills, and one fills the cell (${fills.join(', ')})`);
+  const kinds = await page.locator('[data-view="chart"] [role="radiogroup"]').count();
+  said(kinds === 0, 'sheet: with one chart kind chosen, the chart offers no other');
+  said(errors.length === 0, `sheet: chosen so, it threw nothing${errors.length ? `: ${errors.join(' | ')}` : ''}`);
+  await page.close();
+}
+
 async function squeezedPreview() {
   const { page, errors } = await open('video-editor');
   await page.evaluate(() => document.activeElement?.blur());
@@ -367,8 +572,12 @@ try {
   await gallery.close();
   await video();
   await squeezedPreview();
+  await videoEffects();
   await image();
+  await imageTools();
+  await imageChosen();
   await sheet();
+  await sheetChosen();
 } finally {
   await browser.close();
 }

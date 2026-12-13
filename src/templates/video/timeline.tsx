@@ -304,6 +304,7 @@ function ClipView({ clip, track, top, view, chosen, model }: { clip: Clip; track
   return (
     <div class={`vt-clip vt-clip-${track.kind}${chosen ? ' vt-chosen' : ''}`} style={style} data-clip={clip.id} title={`${clip.name} · ${clock(clip.duration, model.line.fps)}`}>
       {track.kind === 'video' ? <span class="vt-strip" data-look={media?.look} style={media ? { backgroundImage: `url(${thumbCached(media.look, media.hue)})` } : undefined} /> : <Wave clip={clip} width={width} height={height} />}
+      {clip.transition ? <span class="vt-in" data-transition={clip.transition} style={{ width: `${Math.min(clip.duration / 2, model.transitionSeconds) * view.scale}px` }} title="Transition" /> : null}
       <span class="vt-label">
         {clip.effects?.length ? <b class="vt-fx">fx</b> : null}
         {clip.name}

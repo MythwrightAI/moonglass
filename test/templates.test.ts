@@ -3,9 +3,9 @@ import assert from 'node:assert/strict';
 import { groupOf, move, resize, views } from '../src/core/dock.ts';
 import type { TemplateInfo } from '../src/core/templates.ts';
 import { boxesOf, findTemplates, layoutOf, optionsOf, readLayout, startingDock, thumbnailSvg } from '../src/core/templates.ts';
-import { imageInfo } from '../src/templates/image/info.ts';
-import { sheetInfo } from '../src/templates/sheet/info.ts';
-import { videoInfo } from '../src/templates/video/info.ts';
+import { ADJUSTMENT_IDS, imageInfo, TOOL_IDS, TOOLS } from '../src/templates/image/info.ts';
+import { fillsOf, sheetInfo } from '../src/templates/sheet/info.ts';
+import { EFFECTS, entering, listed, TRANSITIONS, videoInfo } from '../src/templates/video/info.ts';
 
 const all: TemplateInfo<any>[] = [videoInfo, imageInfo, sheetInfo];
 const panels = (info: { panels: readonly { id: string }[] }) => info.panels.map((one) => one.id);
@@ -58,6 +58,45 @@ test('options given are merged over the defaults a level deep, and what does not
   assert.equal(problems.length, 4);
   assert.match(problems.join(' '), /no option "colour"/);
   assert.match(problems.join(' '), /no panel "scopes"/);
+});
+
+test("a list option keeps the names it knows, in the order given, and says each it does not", () => {
+  const { options, problems } = optionsOf(imageInfo, { tools: ['lasso', 'wand', 'crop', 'text', 'lasso', 'healing'], adjustments: ['brightness', 'levels', 'curves'], shapes: 'ellipse' });
+  assert.deepEqual(options.tools, ['lasso', 'wand', 'crop', 'text']);
+  assert.deepEqual(options.adjustments, ['brightness', 'levels', 'curves']);
+  assert.deepEqual(options.shapes, ['rectangle', 'ellipse', 'line']);
+  assert.match(problems.join(' '), /"tools" has no "healing"/);
+  assert.match(problems.join(' '), /"shapes" is a list of names from rectangle, ellipse, line/);
+  assert.deepEqual(optionsOf(videoInfo, { transitions: [] }).options.transitions, []);
+  const none = optionsOf(videoInfo, { effects: ['glow'] });
+  assert.deepEqual(none.options.effects, videoInfo.defaults.effects);
+  assert.match(none.problems.join(' '), /none of "effects" known/);
+});
+
+test('every tool has its own key, and every adjustment, effect and transition listed by default is one the template has', () => {
+  const keys = TOOL_IDS.map((id) => TOOLS[id].key);
+  assert.equal(new Set(keys).size, keys.length);
+  assert.deepEqual([TOOLS.lasso.key, TOOLS.wand.key, TOOLS.crop.key, TOOLS.text.key, TOOLS.brush.key, TOOLS.eraser.key, TOOLS.eyedropper.key, TOOLS.shapes.key], ['l', 'w', 'c', 't', 'b', 'e', 'i', 'u']);
+  for (const id of imageInfo.defaults.adjustments) assert.ok((ADJUSTMENT_IDS as readonly string[]).includes(id), id);
+  assert.deepEqual(listed(EFFECTS, videoInfo.defaults.effects).map((one) => one.id), videoInfo.defaults.effects);
+  assert.deepEqual(listed(TRANSITIONS, ['wipe', 'nope', 'dissolve']).map((one) => one.id), ['wipe', 'dissolve']);
+  assert.equal(listed(TRANSITIONS, undefined).length, TRANSITIONS.length);
+});
+
+test("a clip's transition runs over its first seconds, or half the clip where that is shorter", () => {
+  const clip = { start: 10, duration: 6, transition: 'dissolve' };
+  assert.equal(entering(clip, 9.9, 1), null);
+  assert.equal(entering(clip, 10, 1), 0);
+  assert.equal(entering(clip, 10.25, 1), 0.25);
+  assert.equal(entering(clip, 11, 1), null);
+  assert.equal(entering({ ...clip, duration: 1 }, 10.25, 1), 0.5);
+  assert.equal(entering({ start: 10, duration: 6 }, 10.5, 1), null);
+});
+
+test('the fills given are kept by name and colour, each name once, none never among them', () => {
+  assert.deepEqual(fillsOf([{ name: 'sun', colour: '#fd0' }, { name: 'sun', colour: '#000' }, { name: 'none', colour: '#fff' }, { name: 'sea' }, 'red', { name: 'sea', colour: '#0af' }]), [{ name: 'sun', colour: '#fd0' }, { name: 'sea', colour: '#0af' }]);
+  assert.deepEqual(fillsOf('red'), []);
+  assert.deepEqual(optionsOf(sheetInfo, { charts: ['line', 'pie'] }).options.charts, ['line']);
 });
 
 test('panels left out of the options start closed, and come back to their home group when opened', () => {

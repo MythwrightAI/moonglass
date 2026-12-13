@@ -4,23 +4,18 @@
 import type { MoonGlass } from '../../core/app.ts';
 import type { Kit, Parts, Template } from '../kit.tsx';
 import type { ImageOptions } from './info.ts';
-import { imageInfo, TOOL_IDS } from './info.ts';
+import { ADJUSTMENT_IDS, imageInfo, SHAPES, TOOL_IDS, TOOLS } from './info.ts';
+import type { AdjustmentId, ShapeKind, ToolId } from './info.ts';
 import { ImageModel } from './model.ts';
 import { adjustmentsPanel, AdjustmentsView, CanvasView, HistoryView, LayersView, OptionsBar, propertiesGrid, resetAdjustments, ToolsRail } from './panels.tsx';
 
-const TOOLS: Record<string, { name: string; key: string }> = {
-  move: { name: 'Move', key: 'v' },
-  marquee: { name: 'Marquee', key: 'm' },
-  brush: { name: 'Brush', key: 'b' },
-  eraser: { name: 'Eraser', key: 'e' },
-  eyedropper: { name: 'Eyedropper', key: 'i' },
-  hand: { name: 'Hand', key: 'h' },
-  zoom: { name: 'Zoom', key: 'z' },
-};
-
 function parts(app: MoonGlass, options: ImageOptions, kit: Kit): Parts {
   const model = new ImageModel(app, options);
-  const adjust = adjustmentsPanel(model);
+  // The adjustments shown are the ones asked for, in the order asked, those it does not know left out.
+  // The lists are as optionsOf kept them; a name is checked again here for a template mounted with options of its own.
+  const adjust = adjustmentsPanel(model, options.adjustments.filter((one): one is AdjustmentId => (ADJUSTMENT_IDS as readonly string[]).includes(one)));
+  const shapes = options.shapes.filter((one): one is ShapeKind => (SHAPES as readonly string[]).includes(one));
+  if (shapes.length) model.shape = shapes[0]!;
   const title = (id: string) => imageInfo.panels.find((one) => one.id === id)!.title;
   app.views.add({ id: 'canvas', title: options.document.name, home: 'main', body: { kind: 'custom', component: () => <CanvasView app={app} model={model} say={kit.say} /> } });
   app.views.add({ id: 'adjustments', title: title('adjustments'), home: 'upper', body: { kind: 'custom', component: () => <AdjustmentsView app={app} model={model} adjust={adjust} /> } });
@@ -28,8 +23,8 @@ function parts(app: MoonGlass, options: ImageOptions, kit: Kit): Parts {
   app.views.add({ id: 'layers', title: title('layers'), home: 'lower', body: { kind: 'custom', component: () => <LayersView app={app} model={model} /> } });
   app.views.add({ id: 'history', title: title('history'), home: 'lower', body: { kind: 'custom', component: () => <HistoryView model={model} /> } });
 
-  const tools = options.tools.filter((one) => (TOOL_IDS as readonly string[]).includes(one));
-  for (const id of tools.length ? tools : TOOL_IDS) app.tools.add({ id, name: TOOLS[id]!.name, key: TOOLS[id]!.key });
+  const tools = options.tools.filter((one): one is ToolId => (TOOL_IDS as readonly string[]).includes(one));
+  for (const id of tools.length ? tools : TOOL_IDS) app.tools.add({ id, name: TOOLS[id].name, key: TOOLS[id].key });
   app.useTool(tools.includes('brush') || !tools.length ? 'brush' : tools[0]!);
 
   const pickLayer = (by: number) => () => {
@@ -54,7 +49,11 @@ function parts(app: MoonGlass, options: ImageOptions, kit: Kit): Parts {
     ['image.colours.swap', 'Swap the brush and background colours', () => (([model.brush.colour, model.brush.back] = [model.brush.back, model.brush.colour]), model.tell(false))],
     ['image.colours.reset', 'Default colours', () => ((model.brush.colour = '#f4efe6'), (model.brush.back = '#1b1f2a'), model.tell(false))],
     ['image.select.all', 'Select all', () => ((model.marquee = { x: 0, y: 0, width: model.width, height: model.height }), model.tell(false))],
-    ['image.select.none', 'Deselect', () => (model.marquee ? ((model.marquee = null), model.tell(false)) : false)],
+    ['image.select.none', 'Deselect, or put back the crop being set', () => (model.cropActions?.cancel() ? true : model.selection ? ((model.selection = null), model.tell(false)) : false)],
+    ['image.crop.apply', 'Apply the crop', () => (app.tool === 'crop' ? (model.cropActions?.apply() ?? false) : false)],
+    ['image.crop.reset', 'Take the crop away (the whole picture again)', () => (model.state.crop ? (model.commit({ ...model.state, crop: null }, 'Uncrop'), true) : false)],
+    ['image.wand.wider', 'Magic wand: take more like colours', () => ((model.tolerance = Math.min(255, model.tolerance + 8)), model.tell(false))],
+    ['image.wand.narrower', 'Magic wand: take fewer like colours', () => ((model.tolerance = Math.max(0, model.tolerance - 8)), model.tell(false))],
     ['image.clear', 'Clear the selection on the layer', () => model.clearMarquee()],
     ['image.adjust.reset', 'Reset the adjustments', () => resetAdjustments(model, adjust)],
     ['image.export', 'Export as PNG', () => kit.say('Export: a label in this prototype; nothing is saved.')],
@@ -81,6 +80,10 @@ function parts(app: MoonGlass, options: ImageOptions, kit: Kit): Parts {
       'mod+a': 'image.select.all',
       'mod+d': 'image.select.none',
       escape: 'image.select.none',
+      enter: 'image.crop.apply',
+      'alt+shift+c': 'image.crop.reset',
+      '}': 'image.wand.wider',
+      '{': 'image.wand.narrower',
       delete: 'image.clear',
       backspace: 'image.clear',
       'alt+r': 'image.adjust.reset',
@@ -93,12 +96,12 @@ function parts(app: MoonGlass, options: ImageOptions, kit: Kit): Parts {
     menus: [
       { name: 'File', items: ['image.new', 'image.export'] },
       { name: 'Edit', items: ['image.undo', 'image.redo', '-', 'image.clear', 'image.colours.swap', 'image.colours.reset'] },
-      { name: 'Select', items: ['image.select.all', 'image.select.none'] },
+      { name: 'Select', items: ['image.select.all', 'image.select.none', '-', 'image.wand.wider', 'image.wand.narrower'] },
       { name: 'Layer', items: ['image.layer.new', 'image.layer.duplicate', 'image.layer.delete', '-', 'image.layer.up', 'image.layer.down', 'image.layer.above', 'image.layer.below', 'image.layer.visible'] },
-      { name: 'Image', items: ['image.adjust.reset', 'image.brush.bigger', 'image.brush.smaller'] },
+      { name: 'Image', items: ['image.crop.apply', 'image.crop.reset', '-', 'image.adjust.reset', 'image.brush.bigger', 'image.brush.smaller'] },
     ],
     tools: () => <ToolsRail app={app} model={model} />,
-    options: () => <OptionsBar app={app} model={model} swatches={options.swatches} />,
+    options: () => <OptionsBar app={app} model={model} swatches={options.swatches} shapes={shapes.length ? shapes : [...SHAPES]} />,
   };
 }
 

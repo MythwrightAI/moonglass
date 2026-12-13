@@ -8,13 +8,14 @@ import type { PropertyGrid } from '../../core/props.ts';
 import type { NumberFormat } from '../../core/workbook.ts';
 import { isError, shown } from '../../core/workbook.ts';
 import { Chart, Segmented, useHeard } from '../../preact/index.ts';
+import type { ChartKind } from './info.ts';
 import type { CellStyle, SheetModel } from './model.ts';
 
 const FORMATS: readonly NumberFormat[] = ['general', 'number', 'currency', 'percent'];
 const ALIGNS = ['auto', 'left', 'center', 'right'] as const;
-const FILLS: Record<string, string | undefined> = { none: undefined, sky: 'rgba(70,160,255,0.18)', mint: 'rgba(60,210,150,0.18)', sun: 'rgba(255,200,70,0.2)', rose: 'rgba(255,90,120,0.18)' };
-
-export function formatGrid(model: SheetModel): PropertyGrid {
+/** The Format panel, with the fills the options offer (`none` first). */
+export function formatGrid(model: SheetModel, fills: readonly { name: string; colour: string }[]): PropertyGrid {
+  const FILLS: Record<string, string | undefined> = { none: undefined, ...Object.fromEntries(fills.map((one) => [one.name, one.colour])) };
   return propertyGrid(
     'Format',
     (g) => {
@@ -64,15 +65,15 @@ export function seriesOf(model: SheetModel): { title: string; values: number[]; 
   return { title: typeof head === 'string' ? head : cellName({ col: column, row: from.row }), values, labels };
 }
 
-export function ChartView({ model }: { model: SheetModel }) {
+export function ChartView({ model, kinds }: { model: SheetModel; kinds: readonly ChartKind[] }) {
   useHeard((heard) => model.listen(heard));
-  const [kind, setKind] = useState<'bars' | 'line'>('bars');
+  const [kind, setKind] = useState<ChartKind>(kinds[0] ?? 'bars');
   const series = seriesOf(model);
   return (
     <div class="sc">
       <div class="sc-head">
         <span>{series ? `${series.title} · ${model.rangeName}` : 'Chart'}</span>
-        <Segmented label="Chart kind" options={['bars', 'line'] as const} value={kind} onChange={setKind} names={{ bars: 'Bars', line: 'Line' }} />
+        {kinds.length > 1 && <Segmented label="Chart kind" options={kinds} value={kind} onChange={setKind} names={{ bars: 'Bars', line: 'Line' }} />}
       </div>
       {series ? <Chart title={series.title} values={series.values} labels={series.labels} kind={kind} digits={0} /> : <p class="sc-hint">Select a range with numbers in it to chart it.</p>}
     </div>

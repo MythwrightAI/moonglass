@@ -7,7 +7,8 @@ import type { CellStyle } from './model.ts';
 import { SheetModel } from './model.ts';
 import type { Kit, Parts, Template } from '../kit.tsx';
 import type { SheetOptions } from './info.ts';
-import { sheetInfo } from './info.ts';
+import { CHART_KINDS, fillsOf, sheetInfo } from './info.ts';
+import type { ChartKind } from './info.ts';
 import { SheetView } from './grid.tsx';
 import { ChartView, formatGrid } from './panels.tsx';
 
@@ -17,8 +18,9 @@ function parts(app: MoonGlass, options: SheetOptions, kit: Kit): Parts {
   const model = new SheetModel(options);
   const title = (id: string) => sheetInfo.panels.find((one) => one.id === id)!.title;
   app.views.add({ id: 'sheet', title: title('sheet'), home: 'main', body: { kind: 'custom', component: () => <SheetView app={app} model={model} /> } });
-  app.views.add({ id: 'format', title: title('format'), home: 'side', body: { kind: 'props', grid: formatGrid(model) } });
-  app.views.add({ id: 'chart', title: title('chart'), home: 'below', body: { kind: 'custom', component: () => <ChartView model={model} /> } });
+  app.views.add({ id: 'format', title: title('format'), home: 'side', body: { kind: 'props', grid: formatGrid(model, fillsOf(options.fills)) } });
+  const kinds = options.charts.filter((one): one is ChartKind => (CHART_KINDS as readonly string[]).includes(one));
+  app.views.add({ id: 'chart', title: title('chart'), home: 'below', body: { kind: 'custom', component: () => <ChartView model={model} kinds={kinds.length ? kinds : CHART_KINDS} /> } });
 
   app.contexts.add({ id: 'sheet', name: 'In the grid', depth: 2, applies: (at) => Boolean(at?.closest('[data-sheet-grid]')) && !typing(at) });
 

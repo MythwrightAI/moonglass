@@ -10,17 +10,9 @@ import type { Clip } from '../../core/timeline.ts';
 import { clipsAt, shownAt, trackOf, trimClip } from '../../core/timeline.ts';
 import { TransportBar, useHeard } from '../../preact/index.ts';
 import { atLeast, drawLook, thumbOf, waveOf } from './looks.ts';
+import { EFFECTS, entering, TRANSITIONS } from './info.ts';
 import type { VideoModel } from './model.ts';
 import { clock } from './model.ts';
-
-/** The effects a clip may be given, and what each does to the preview. */
-export const EFFECTS: { id: string; name: string; filter?: string; about: string }[] = [
-  { id: 'mono', name: 'Black and white', filter: 'grayscale(1) contrast(1.1)', about: 'Takes the colour out.' },
-  { id: 'warm', name: 'Warm grade', filter: 'sepia(0.35) saturate(1.35) hue-rotate(-8deg)', about: 'A golden-hour grade.' },
-  { id: 'cool', name: 'Cool grade', filter: 'saturate(1.2) hue-rotate(18deg) brightness(0.95)', about: 'A blue, night-time grade.' },
-  { id: 'blur', name: 'Gaussian blur', filter: 'blur(6px)', about: 'Softens the picture.' },
-  { id: 'vignette', name: 'Vignette', about: 'Darkens the corners.' },
-];
 
 const sizeOf = (canvas: HTMLCanvasElement, holder: HTMLElement) => {
   const ratio = Math.min(2, window.devicePixelRatio || 1);
@@ -50,18 +42,36 @@ function drawFrame(g: CanvasRenderingContext2D, model: VideoModel, w: number, h:
     if (trackOf(model.line, clip.track)?.muted) continue;
     const media = model.media.find((one) => one.id === clip.source);
     if (!media) continue;
+    // A transition coming in: how far it has come, 0 to 1, and what it does to the clip.
+    const t = entering(clip, model.at, model.transitionSeconds);
+    const kind = t === null ? null : clip.transition;
     g.save();
-    g.globalAlpha = clip.opacity ?? 1;
+    g.globalAlpha = (clip.opacity ?? 1) * (kind === 'dissolve' ? t! : kind === 'dip-black' || kind === 'dip-white' ? Math.max(0, t! * 2 - 1) : 1);
+    if (kind === 'wipe') {
+      g.beginPath();
+      g.rect(0, 0, w * t!, h);
+      g.clip();
+    }
+    if (kind === 'slide') g.translate(w * (1 - t!), 0);
     const filters = (clip.effects ?? []).map((id) => EFFECTS.find((one) => one.id === id)?.filter).filter(Boolean);
     if (filters.length && 'filter' in g) g.filter = filters.join(' ');
     drawLook(g, media.look, w, h, clip.in + (model.at - clip.start), media.hue);
-    g.restore();
     if (clip.effects?.includes('vignette')) {
+      g.filter = 'none';
       const shade = g.createRadialGradient(w / 2, h / 2, atLeast(0, h * 0.3), w / 2, h / 2, atLeast(0, h * 0.85));
       shade.addColorStop(0, 'rgba(0,0,0,0)');
       shade.addColorStop(1, 'rgba(0,0,0,0.75)');
       g.fillStyle = shade;
       g.fillRect(0, 0, w, h);
+    }
+    g.restore();
+    // A dip: the first half goes to black (or white) over what is beneath, the second half comes up from it.
+    if (kind === 'dip-black' || kind === 'dip-white') {
+      g.save();
+      g.globalAlpha = 1 - Math.abs(t! * 2 - 1);
+      g.fillStyle = kind === 'dip-black' ? '#000' : '#fff';
+      g.fillRect(0, 0, w, h);
+      g.restore();
     }
   }
 }
@@ -192,32 +202,52 @@ export function MediaView({ app, model }: { app: MoonGlass; model: VideoModel })
   );
 }
 
-/** The effects: Enter or a click gives the chosen one to the selected clip, or takes it off. */
-export function EffectsView({ app, model }: { app: MoonGlass; model: VideoModel }) {
+/** The effects and transitions the options chose: a click (or Enter) gives one to the selected clip, or takes it off. */
+export function EffectsView({ model }: { app: MoonGlass; model: VideoModel }) {
   useHeard((heard) => model.listenChanges(heard));
   const clip = model.chosen;
+  const visual = Boolean(clip) && trackOf(model.line, clip!.track)?.kind !== 'audio';
   const toggle = (id: string) => {
     if (!clip) return;
     const has = clip.effects?.includes(id);
     model.changeClip(clip.id, { effects: has ? clip.effects!.filter((one) => one !== id) : [...(clip.effects ?? []), id] }, has ? 'Remove effect' : 'Add effect');
   };
+  const transition = (id: string) => {
+    if (!clip) return;
+    const has = clip.transition === id;
+    model.changeClip(clip.id, { transition: has ? undefined : id }, has ? 'Remove transition' : 'Add transition');
+  };
+  const item = (id: string, name: string, about: string, on: boolean, pick: () => void, swatch: Record<string, string>) => (
+    <li key={id}>
+      <button type="button" class="ve-item" disabled={!visual} aria-pressed={on} onClick={pick}>
+        <span class="ve-swatch" {...swatch} />
+        <span>
+          <b>{name}</b>
+          <small>{about}</small>
+        </span>
+      </button>
+    </li>
+  );
   return (
     <div class="ve">
       <p class="ve-hint">{clip ? `Applied to ${clip.name}` : 'Select a clip on the timeline to give it an effect.'}</p>
-      <ul class="ve-list">
-        {EFFECTS.map((one) => (
-          <li key={one.id}>
-            <button type="button" class="ve-item" disabled={!clip || (trackOf(model.line, clip.track)?.kind === 'audio')} aria-pressed={Boolean(clip?.effects?.includes(one.id))} onClick={() => toggle(one.id)}>
-              <span class="ve-swatch" data-effect={one.id} />
-              <span>
-                <b>{one.name}</b>
-                <small>{one.about}</small>
-              </span>
-            </button>
-          </li>
-        ))}
-      </ul>
-      <p class="ve-hint">{app.selection.kind() === 'clip' ? '' : 'Transitions and keyframes are not in this prototype.'}</p>
+      {model.effects.length > 0 && (
+        <>
+          <h3 class="ve-head">Effects</h3>
+          <ul class="ve-list" data-list="effects">
+            {model.effects.map((one) => item(one.id, one.name, one.about, Boolean(clip?.effects?.includes(one.id)), () => toggle(one.id), { 'data-effect': one.id, style: one.filter ? `filter: ${one.filter.replace(/blur\(\d+px\)/, 'blur(2px)')}` : '' }))}
+          </ul>
+        </>
+      )}
+      {model.transitions.length > 0 && (
+        <>
+          <h3 class="ve-head">Transitions</h3>
+          <ul class="ve-list" data-list="transitions">
+            {model.transitions.map((one) => item(one.id, one.name, one.about, clip?.transition === one.id, () => transition(one.id), { 'data-transition': one.id }))}
+          </ul>
+          <p class="ve-hint">A transition brings the clip in over its first {model.transitionSeconds} s.</p>
+        </>
+      )}
     </div>
   );
 }
@@ -255,6 +285,7 @@ export function inspectorGrid(model: VideoModel): PropertyGrid {
       if (audio) g.number('Gain', () => clip.gain ?? 0, (gain) => model.changeClip(clip.id, { gain }, 'Gain', false), { min: -24, max: 12, step: 0.5, unit: 'dB', released: () => model.commit(model.line, 'Gain') });
       else g.number('Opacity', () => clip.opacity ?? 1, (opacity) => model.changeClip(clip.id, { opacity }, 'Opacity', false), { min: 0, max: 1, step: 0.01, percent: true, released: () => model.commit(model.line, 'Opacity') });
       if (!audio) g.read('Effects', () => clip.effects?.length ? clip.effects.map((id) => EFFECTS.find((one) => one.id === id)?.name ?? id).join(', ') : 'none');
+      if (!audio) g.read('Transition', () => TRANSITIONS.find((one) => one.id === clip.transition)?.name ?? 'none');
       g.read('Source', () => model.media.find((one) => one.id === clip.source)?.name ?? '');
     },
     { listen: (heard) => model.listenChanges(heard) },

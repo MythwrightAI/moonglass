@@ -7,8 +7,8 @@ import { idOf } from '../../core/selection.ts';
 import type { Clip, EditMode, Timeline, Track } from '../../core/timeline.ts';
 import { clipOf, insertClip, lengthOf, onFrame, removeClips, splitAt, trackOf } from '../../core/timeline.ts';
 import type { TransportModel } from '../../core/transport.ts';
-import type { Look, MediaItem, VideoOptions } from './info.ts';
-import { LOOKS } from './info.ts';
+import type { Effect, Look, MediaItem, Transition, VideoOptions } from './info.ts';
+import { EFFECTS, listed, LOOKS, TRANSITIONS } from './info.ts';
 
 export interface Media extends Required<MediaItem> {
   id: string;
@@ -84,9 +84,17 @@ export class VideoModel implements TransportModel {
   private heard = new Set<Heard>();
   private changes = new Set<Heard>();
   private readonly app: MoonGlass;
+  /** The effects and transitions the Effects panel lists, as the options chose them. */
+  readonly effects: readonly Effect[];
+  readonly transitions: readonly Transition[];
+  /** How long a transition takes, in seconds. */
+  readonly transitionSeconds: number;
 
   constructor(app: MoonGlass, options: VideoOptions) {
     this.app = app;
+    this.effects = listed(EFFECTS, options.effects);
+    this.transitions = listed(TRANSITIONS, options.transitions);
+    this.transitionSeconds = Number.isFinite(options.transitionSeconds) ? Math.max(0.1, Math.min(10, options.transitionSeconds)) : 1;
     this.media = mediaOf(options);
     const tracks = tracksOf(options);
     const fps = Math.max(1, Math.min(120, Math.round(options.fps)));
