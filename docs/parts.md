@@ -368,6 +368,9 @@ app.foldGroup('side');                                             // or Ctrl+\,
 
 ## Inbox lines
 
+An inbox change may be answered later (decision 0065): `change` returns a promise of true or a sentence, the line is
+drawn as it will be meanwhile (`pendingLine`), and a refusal puts it back with its sentence and the keyboard.
+
 ```tsx
 <InboxLines source={box} label="Inbox" app={app} onOpen={(line) => open(line)} />
 ```

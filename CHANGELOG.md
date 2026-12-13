@@ -4,6 +4,21 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.41.0 (2026-12-13)
+
+An inbox change answered later (decision 0065), which Mythwright's client needs of its daemon.
+
+- `InboxSource.change` may answer with a promise of true or a sentence; a promise that fails is a refusal, its message
+  the sentence (`inboxAnswer`).
+- Meanwhile the line is drawn as it will be (`pendingLine`): read or unread, saved or not, and going while it is put
+  away or done, faint and out of the keys' way.
+- A refusal puts the line back, says the sentence on the list and in a toast, and gives the keyboard back to the line.
+  Undo goes through the same change, so a refused Undo is said too.
+- Pure, with tests: `inboxAnswer`, `pendingLine`.
+- The demo's Inbox answers as a server would by the palette's "Answer the inbox as a server would", refusing to put
+  away one line. `test/inbox.mjs` holds a line going at once and staying gone, and a refused one coming back with its
+  sentence and the keyboard.
+
 ## 0.40.0 (2026-12-13)
 
 A view the server shows (decision 0064): table views over a million rows that never load them.

@@ -18,11 +18,47 @@ export interface InboxLine {
 /** What may be done to lines: read or unread, saved or not, put away (kept, off the list) or done, and back again. */
 export type InboxChange = 'read' | 'unread' | 'save' | 'unsave' | 'away' | 'done' | 'back';
 
+/** A change's answer: done, or the sentence that refuses it. */
+export type InboxAnswer = true | string;
+
+/** A change asked and not yet answered. */
+export interface InboxPending {
+  ids: readonly string[];
+  change: InboxChange;
+}
+
+/** What an app's answer comes to: done, or a sentence (a failed promise's message, or one said for it). */
+export function inboxAnswer(said: unknown): InboxAnswer {
+  if (said === true) return true;
+  if (typeof said === 'string' && said.trim()) return said;
+  if (said instanceof Error && said.message) return said.message;
+  return 'That change was not made: try it again in a moment.';
+}
+
+/**
+ * A line as it will be once the changes asked of it are made, while they are not yet answered: read or unread, saved
+ * or not, and `going` where it is being put away or done (drawn going, and put back if it is refused).
+ */
+export function pendingLine(line: InboxLine, pending: readonly InboxPending[]): InboxLine & { going?: boolean } {
+  let out: InboxLine & { going?: boolean } = line;
+  for (const one of pending) {
+    if (!one.ids.includes(line.id)) continue;
+    if (one.change === 'read' || one.change === 'unread') out = { ...out, read: one.change === 'read' };
+    else if (one.change === 'save' || one.change === 'unsave') out = { ...out, saved: one.change === 'save' };
+    else if (one.change === 'away' || one.change === 'done') out = { ...out, going: true };
+    else if (one.change === 'back') out = { ...out, going: false };
+  }
+  return out;
+}
+
 /** The box, as the app keeps it: its lines (those put away or done are not among them), and each change answered. */
 export interface InboxSource {
   lines(): readonly InboxLine[];
-  /** True where done, or a sentence where it is refused, said on the list. */
-  change(ids: readonly string[], change: InboxChange): true | string;
+  /**
+   * True where done, or a sentence where it is refused, said on the list; or a promise of either (decision 0065), the
+   * line shown as it will be meanwhile and put back where the answer is a refusal, or the promise fails.
+   */
+  change(ids: readonly string[], change: InboxChange): InboxAnswer | Promise<InboxAnswer>;
   listen(heard: () => void): () => void;
 }
 

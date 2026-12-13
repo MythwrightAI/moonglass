@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { changeOfKey, changeSaid, heldOrder, inboxStep, readsBySight, seenLong, waitingSaid } from '../src/core/inbox.ts';
+import { changeOfKey, changeSaid, heldOrder, inboxAnswer, inboxStep, pendingLine, readsBySight, seenLong, waitingSaid } from '../src/core/inbox.ts';
 
 test('the inbox holds still while pointed at: what comes waits at its head, what goes stays in its place', () => {
   assert.deepEqual(heldOrder(['a', 'b'], ['c', 'a', 'b'], false), { order: ['c', 'a', 'b'], waiting: [], gone: [] });
@@ -39,4 +39,21 @@ test('a line is read by sight only while unread and not marked unread by the per
   assert.equal(readsBySight({}, false), true);
   assert.equal(readsBySight({ read: true }, false), false);
   assert.equal(readsBySight({ read: false }, true), false);
+});
+
+test('an answer is done, or a sentence: a failed promise says its message, an empty or odd answer a sentence of its own', () => {
+  assert.equal(inboxAnswer(true), true);
+  assert.equal(inboxAnswer('The server refused: the line is locked.'), 'The server refused: the line is locked.');
+  assert.equal(inboxAnswer(new Error('The daemon is not answering.')), 'The daemon is not answering.');
+  assert.equal(inboxAnswer(''), 'That change was not made: try it again in a moment.');
+  assert.equal(inboxAnswer(undefined), 'That change was not made: try it again in a moment.');
+});
+
+test('a line is drawn as it will be while its changes are asked: read, saved, going, and back again', () => {
+  const line = { id: 'a', title: 'A', read: false, saved: false };
+  assert.deepEqual(pendingLine(line, []), line);
+  assert.deepEqual(pendingLine(line, [{ ids: ['a'], change: 'read' }, { ids: ['a'], change: 'save' }]), { ...line, read: true, saved: true });
+  assert.equal(pendingLine(line, [{ ids: ['b', 'a'], change: 'away' }]).going, true);
+  assert.equal(pendingLine(line, [{ ids: ['a'], change: 'done' }, { ids: ['a'], change: 'back' }]).going, false);
+  assert.deepEqual(pendingLine(line, [{ ids: ['b'], change: 'read' }]), line, 'another line asked of changes nothing');
 });

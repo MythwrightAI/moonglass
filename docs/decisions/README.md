@@ -110,4 +110,5 @@ that exists, and this index to every entry with its status and date.
 | [0062](0062-prose-drawn-from-plain-values.md) | Prose is Markdown read into plain values and drawn element by element, never as HTML | accepted | 2026-12-13 |
 | [0063](0063-a-calendars-week-and-day.md) | A calendar's week and day, a row moved by a drag or the keys and asked of the source | accepted | 2026-12-13 |
 | [0064](0064-a-view-the-server-shows.md) | A view the server shows: its filter, sorts, group and words asked of a paged source | accepted | 2026-12-13 |
+| [0065](0065-an-inbox-change-answered-later.md) | An inbox change may be answered later, the line drawn as it will be and put back if refused | accepted | 2026-12-13 |
 | [0068](0068-the-design-canvas-is-a-moon-glass-part.md) | The design canvas is a moon glass part: `FrameCanvas`, an endless board of frames drawn as HTML | accepted | 2026-12-13 |

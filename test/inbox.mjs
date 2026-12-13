@@ -80,6 +80,29 @@ try {
   said((await lines()).includes('l3 unread'), 'a line marked unread by hand is not read again by sight');
   await pictures.look(page, 'inbox-lines', { clip: await page.locator('.mg-inbox').boundingBox() });
 
+  // Answered as a server would (decision 0065): a line put away goes at once, then stays gone once the answer comes;
+  // the line the server will not put away goes, comes back with its sentence and the keyboard, and is still there.
+  await page.evaluate(() => {
+    window.moonglassInbox.slow = true;
+    window.moonglassInbox.answerMs = 600;
+  });
+  const going = async (id) => {
+    await page.locator(`.mg-inbox-line[data-line="${id}"]`).focus();
+    await page.keyboard.press('e');
+    await page.waitForSelector(`.mg-inbox-line[data-line="${id}"][data-gone]`, { timeout: 3000 }).catch(() => {});
+    return page.evaluate((id) => Boolean(document.querySelector(`.mg-inbox-line[data-line="${id}"][data-gone]`)) && window.moonglassInbox.lines().some((one) => one.id === id), id);
+  };
+  const meanwhile = await going('l1');
+  await page.waitForFunction(() => !window.moonglassInbox.lines().some((one) => one.id === 'l1'), null, { timeout: 5000 }).catch(() => {});
+  const goneAway = !(await page.evaluate(() => window.moonglassInbox.lines().some((one) => one.id === 'l1')));
+  said(meanwhile && goneAway && (await toast()) === 'A line put away', `answered later, a line goes at once and stays gone once the answer comes (${await toast()})`);
+  const goingRefused = await going('l2');
+  await page.waitForSelector('.mg-inbox-refused', { timeout: 5000 }).catch(() => {});
+  await page.waitForFunction(() => document.activeElement?.dataset.line === 'l2' && !document.querySelector('.mg-inbox-line[data-line="l2"][data-gone]'), null, { timeout: 3000 }).catch(() => {});
+  const back = await page.evaluate(() => ({ refused: document.querySelector('.mg-inbox-refused')?.textContent, gone: Boolean(document.querySelector('.mg-inbox-line[data-line="l2"][data-gone]')), focused: document.activeElement?.dataset.line }));
+  said(goingRefused && back.refused === 'The factory keeps this line until order VF-01042 ships: it cannot be put away yet.' && !back.gone && back.focused === 'l2', `refused, the line comes back with the server's sentence and the keyboard (${back.refused})`);
+  await page.evaluate(() => (window.moonglassInbox.slow = false));
+
   const left = await unreachable(page);
   said(left.length === 0, `every command has keys (${left.join(', ') || 'none left'})`);
   said(errors.length === 0, `no page errors (${errors.join('; ') || 'none'})`);
