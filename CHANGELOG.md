@@ -4,6 +4,21 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.17.0 (2026-12-13)
+
+The inventory's fourth step (decision 0030): a board, and the drag primitive.
+
+- `Board`, fed through a `BoardSource` of plain data (columns as statuses, with limits and a done column; cards with a
+  kind, labels, who has them and what they wait on), knowing nothing of where it comes from. A move is shown at once
+  and asked; refused, the card goes back and the sentence is said.
+- Each column draws only the cards in sight; the keyboard through the cards, Enter opens, Alt and the arrows or `m` and
+  a column's letter move; the pointer drags with a ghost and a drop line, Esc calling it off. The app's face and class
+  names, or the board's own face.
+- `src/core/drag.ts`: `dragging`, `dropIndex`, `listAt`, `moveItem`, `reorderKey`.
+- The demo's Board (Alt+B): 311 orders in five columns, refusing a full column and an order shipped before what it
+  waits on.
+- `test/board.test.ts`; `test/board.mjs` in the browser, with the shot `board-drag`.
+
 ## 0.16.0 (2026-12-13)
 
 The inventory's third step (decision 0029): the composer sends as a conversation does.

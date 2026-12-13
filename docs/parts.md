@@ -148,6 +148,32 @@ app.toasts.wait('Waiting for the server…');   app.toasts.wait(null);
 `test/toast.test.ts`; `test/menus.mjs`. In the demo, Remove a station (Alt+-) and its Undo; `server.wait` in the
 palette.
 
+## The board
+
+```tsx
+const source: BoardSource = {
+  columns: () => [{ id: 'todo', name: 'To do' }, { id: 'doing', name: 'Doing', limit: 5 }, { id: 'done', name: 'Done', done: true }],
+  cards: (column) => cards.filter((one) => one.column === column),          // { id, title, column, kind, labels, assignee, waitsOn }
+  move: async (id, column, before) => ((await server.move(id, column, before)) ? undefined : 'Why it was refused.'),
+  listen: (heard) => events.on('cards', heard),
+};
+<Board source={source} label="Board" onOpen={open} onRefused={(said) => app.toasts.add(said, { kind: 'error' })} names={{ card: 'card' }} />
+```
+
+- Plain data through the source; the board changes nothing itself. A move is shown at once and asked of the source;
+  `false` or a sentence takes it back and says why through `onRefused`.
+- Each column draws only the cards in sight (`CARD_HEIGHT` 76 px, `CARD_GAP` 6 px), its head its count against its
+  limit, over it in the error colour.
+- Keys: the arrows across and along (`boardStep`), Home and End, Enter opens, Alt and the arrows move (`moveKey`),
+  `m` and a column's letter move to that column's end (`columnLetter`, `columnOf`).
+- The pointer: a press that moves four pixels drags (`dragging`), a ghost following and a line where it lands, written
+  at most once a frame; Esc calls it off.
+- `face(card, { waiting })` draws an app's own face; the board's shows kind, title, labels, who has it and what it
+  waits on not yet done (`waitingOn`). `query` filters (`matches`: every word, `@name` for who has it).
+- The drag primitive (`src/core/drag.ts`): `dragging`, `dropIndex`, `listAt`, `moveItem`, `reorderKey`.
+
+`test/board.test.ts`; `test/board.mjs`. The demo's Board (Alt+B).
+
 ## The composer's sending
 
 ```tsx

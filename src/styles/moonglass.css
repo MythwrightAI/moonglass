@@ -21,6 +21,7 @@
 @import './stage.css';
 @import './menu.css';
 @import './fields.css';
+@import './board.css';
 
 :root {
   --mg-bg: #05070e;

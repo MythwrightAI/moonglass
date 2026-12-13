@@ -1,0 +1,118 @@
+// A board (decision 0030), pure: columns as statuses and cards in them, as plain data an app gives through a
+// `BoardSource`, knowing nothing of where they come from. Which card the keyboard goes to (the arrows across and
+// along), where a card goes by keys (Alt and the arrows; `m` and a column's letter), a card waiting on others not done,
+// a board searched, and a window of cards per column so a column draws only the cards in sight. The binding
+// (`src/preact/board.tsx`) draws it, drags its cards, and asks the source to move them.
+
+import type { Answer } from './windowed.ts';
+
+/** A column: a status cards stand in, with how many it holds at most (`limit`), where it says. */
+export interface BoardColumn {
+  id: string;
+  name: string;
+  limit?: number;
+  /** A column cards are done in: a card waiting only on cards here waits on nothing. */
+  done?: boolean;
+}
+
+/** A card: its title, its column, and what an app says of it. */
+export interface BoardCard {
+  id: string;
+  title: string;
+  column: string;
+  /** What kind of thing it is (a feature, a fix), drawn as a mark. */
+  kind?: string;
+  labels?: readonly string[];
+  /** Who has it, by name; null for nobody. */
+  assignee?: string | null;
+  /** The cards it waits on, by id. */
+  waitsOn?: readonly string[];
+}
+
+/**
+ * Where a board's data comes from: its columns, the cards of each in order, a move asked for (answered yes, or no
+ * with a sentence), and a way to hear them change. The board changes nothing itself.
+ */
+export interface BoardSource {
+  columns(): readonly BoardColumn[];
+  cards(column: string): readonly BoardCard[];
+  /** Asked to move a card into `column`, before the card `before` (at the end where null). */
+  move(id: string, column: string, before: string | null): Answer | Promise<Answer>;
+  listen?(heard: () => void): () => void;
+}
+
+/** A place on a board: a column, and a card's index in it. */
+export interface Spot {
+  column: number;
+  index: number;
+}
+
+/**
+ * Where the keyboard goes on a board of `counts` (cards in each column) from `at`: ↑ ↓ along a column, ← → to the
+ * column beside (to the same index, or its last card), skipping empty columns; Home and End a column's ends. Null for a
+ * key that does not move.
+ */
+export function boardStep(counts: readonly number[], at: Spot, key: string): Spot | null {
+  const count = counts[at.column] ?? 0;
+  if (key === 'ArrowUp') return at.index > 0 ? { ...at, index: at.index - 1 } : null;
+  if (key === 'ArrowDown') return at.index < count - 1 ? { ...at, index: at.index + 1 } : null;
+  if (key === 'Home') return count ? { ...at, index: 0 } : null;
+  if (key === 'End') return count ? { ...at, index: count - 1 } : null;
+  const way = key === 'ArrowLeft' ? -1 : key === 'ArrowRight' ? 1 : 0;
+  if (!way) return null;
+  for (let column = at.column + way; column >= 0 && column < counts.length; column += way) {
+    if (counts[column]! > 0) return { column, index: Math.min(at.index, counts[column]! - 1) };
+  }
+  return null;
+}
+
+/** The letter a column is moved to by (`m` and the letter): a, b, c… in order. */
+export function columnLetter(index: number): string {
+  return String.fromCharCode(97 + index);
+}
+
+/** The column a letter names, or null. */
+export function columnOf(letter: string, count: number): number | null {
+  const index = letter.toLowerCase().charCodeAt(0) - 97;
+  return letter.length === 1 && index >= 0 && index < count ? index : null;
+}
+
+/** Where Alt and an arrow move a card: ← → to the column beside (its end), ↑ ↓ one place along its own. */
+export function moveKey(counts: readonly number[], at: Spot, key: string): Spot | null {
+  if (key === 'ArrowLeft' && at.column > 0) return { column: at.column - 1, index: counts[at.column - 1] ?? 0 };
+  if (key === 'ArrowRight' && at.column < counts.length - 1) return { column: at.column + 1, index: counts[at.column + 1] ?? 0 };
+  const count = counts[at.column] ?? 0;
+  if (key === 'ArrowUp' && at.index > 0) return { ...at, index: at.index - 1 };
+  if (key === 'ArrowDown' && at.index < count - 1) return { ...at, index: at.index + 1 };
+  return null;
+}
+
+/**
+ * The card a move puts a card before: in its own column, the card now at `index` among the others; in another, the
+ * card at `index` there. Null for the end.
+ */
+export function beforeOf(cards: readonly BoardCard[], moving: string, index: number): string | null {
+  const others = cards.filter((one) => one.id !== moving);
+  return others[index]?.id ?? null;
+}
+
+/** The cards a card waits on that are not done (not in a column that says `done`, and still on the board). */
+export function waitingOn(card: BoardCard, byId: ReadonlyMap<string, BoardCard>, columns: readonly BoardColumn[]): string[] {
+  const done = new Set(columns.filter((one) => one.done).map((one) => one.id));
+  return (card.waitsOn ?? []).filter((id) => {
+    const other = byId.get(id);
+    return other !== undefined && !done.has(other.column);
+  });
+}
+
+/** Whether a card matches a search: every word in its title, kind, labels or assignee (`@name` for the assignee). */
+export function matches(card: BoardCard, query: string): boolean {
+  const words = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  if (!words.length) return true;
+  const said = [card.title, card.kind ?? '', ...(card.labels ?? [])].join(' ').toLowerCase();
+  return words.every((word) => (word.startsWith('@') ? (card.assignee ?? '').toLowerCase().startsWith(word.slice(1)) : said.includes(word)));
+}
+
+/** A column's height of cards: each card is `CARD_HEIGHT` tall with `CARD_GAP` below, so a column is windowed. */
+export const CARD_HEIGHT = 76;
+export const CARD_GAP = 6;

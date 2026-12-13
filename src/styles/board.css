@@ -1,0 +1,195 @@
+/*
+ * A board (decision 0030): columns side by side, square corners (decision 0021), each card a fixed height so a column
+ * draws only the cards in sight; the card the keyboard is on a straight accent bar, never a rounded outline; a dragged
+ * card faint where it was, a ghost under the pointer and a line where it would land.
+ */
+
+.mg-board {
+  position: relative;
+  display: flex;
+  gap: 10px;
+  height: 100%;
+  min-height: 0;
+  padding: 10px;
+  overflow-x: auto;
+  box-sizing: border-box;
+}
+
+.mg-board-column {
+  display: flex;
+  flex: 0 0 260px;
+  flex-direction: column;
+  min-height: 0;
+  border: 1px solid var(--mg-line);
+  border-radius: var(--mg-radius);
+  background: color-mix(in srgb, var(--mg-text) 3%, transparent);
+}
+
+.mg-board-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--mg-line);
+  font-size: 12px;
+}
+
+.mg-board-letter {
+  color: var(--mg-faint);
+  font-family: var(--mg-mono);
+  font-size: 10px;
+  text-transform: uppercase;
+}
+
+.mg-board-name {
+  flex: 1;
+  color: var(--mg-text);
+  font-weight: 600;
+}
+
+.mg-board-count {
+  color: var(--mg-dim);
+  font-family: var(--mg-mono);
+  font-size: 11px;
+}
+
+.mg-board-count[data-over] {
+  color: #ff8a8a;
+}
+
+.mg-board-cards {
+  flex: 1;
+  min-height: 0;
+  padding: 6px 8px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+
+.mg-board-space {
+  position: relative;
+}
+
+.mg-board-card {
+  position: absolute;
+  left: 0;
+  right: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  box-sizing: border-box;
+  padding: 7px 9px;
+  overflow: hidden;
+  border: 1px solid var(--mg-line-strong);
+  border-radius: var(--mg-radius);
+  background: var(--mg-raised-solid);
+  color: var(--mg-text);
+  font-size: 12.5px;
+  cursor: grab;
+  user-select: none;
+  transition: top var(--mg-fast) var(--mg-ease);
+}
+
+.mg-board-card:focus-visible {
+  outline: none;
+}
+
+.mg-board-card.is-picked {
+  background: color-mix(in srgb, var(--mg-accent) 12%, var(--mg-raised-solid));
+  box-shadow: inset 2px 0 0 var(--mg-accent);
+}
+
+.mg-board-card.is-dragged {
+  opacity: 0.4;
+}
+
+.mg-board-top {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 16px;
+  font-size: 11px;
+}
+
+.mg-board-kind {
+  color: var(--mg-dim);
+  text-transform: lowercase;
+}
+
+.mg-board-waits {
+  color: #ffb36b;
+}
+
+.mg-board-who {
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  margin-left: auto;
+  border-radius: var(--mg-radius-small);
+  background: color-mix(in srgb, var(--mg-accent) 22%, transparent);
+  color: var(--mg-text);
+  font-size: 9.5px;
+  text-transform: uppercase;
+}
+
+.mg-board-title {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  line-height: 1.3;
+}
+
+.mg-board-labels {
+  display: flex;
+  gap: 4px;
+  overflow: hidden;
+}
+
+.mg-board-label {
+  padding: 0 5px;
+  border: 1px solid var(--mg-line);
+  border-radius: var(--mg-radius-small);
+  color: var(--mg-dim);
+  font-size: 10.5px;
+  white-space: nowrap;
+}
+
+.mg-board-drop {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: var(--mg-accent);
+}
+
+.mg-board-ghost {
+  position: fixed;
+  z-index: var(--mg-ghost-z, 140);
+  max-width: 240px;
+  padding: 6px 10px;
+  border: 1px solid var(--mg-accent);
+  border-radius: var(--mg-radius);
+  background: var(--mg-raised-solid);
+  color: var(--mg-text);
+  font-size: 12.5px;
+  pointer-events: none;
+  box-shadow: var(--mg-palette-depth);
+}
+
+.mg-board[data-moving] .mg-board-card {
+  cursor: grabbing;
+}
+
+.mg-board-naming {
+  position: absolute;
+  left: 12px;
+  bottom: 8px;
+  margin: 0;
+  padding: 6px 10px;
+  border: 1px solid var(--mg-line-strong);
+  border-radius: var(--mg-radius);
+  background: var(--mg-panel-solid);
+  color: var(--mg-text);
+  font-size: 12px;
+}
