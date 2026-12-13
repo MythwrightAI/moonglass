@@ -1,0 +1,5 @@
+/* The templates' page: every template's styles, since any may be opened from it. */
+@import './templates.css';
+@import './video/video.css';
+@import './image/image.css';
+@import './sheet/sheet.css';

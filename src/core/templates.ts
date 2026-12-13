@@ -1,0 +1,388 @@
+// Editor templates as data (decision 0014): what a template is (an id, a name, a line, the words it is known by, its
+// panels and its dock), the options an agent changes instead of code, the layout read and written as JSON, the boxes
+// a dock comes to in a frame, a thumbnail drawn from those boxes, and finding a template by what someone called it.
+//
+// Everything here is pure and works without a screen; the parts that draw (src/templates/) build on it.
+
+import type { Dock, DockNode, Sizing } from './dock.ts';
+import { close, firstOf, groups, known, open, views } from './dock.ts';
+import type { Theme, Tier } from './tiers.ts';
+import { THEMES, TIERS } from './tiers.ts';
+
+/** What a panel shows, for its thumbnail and for a tool that lists a template's panels. */
+export type PanelKind = 'viewport' | 'timeline' | 'list' | 'tiles' | 'props' | 'grid' | 'chart' | 'meter' | 'sliders' | 'layers';
+export const PANEL_KINDS: readonly PanelKind[] = ['viewport', 'timeline', 'list', 'tiles', 'props', 'grid', 'chart', 'meter', 'sliders', 'layers'];
+
+export interface PanelInfo {
+  /** The view's id in the dock, and in `options.panels`. */
+  id: string;
+  title: string;
+  kind: PanelKind;
+  /** The group it opens into when it was not open. */
+  home: string;
+}
+
+/** A command an agent adds as a label: it shows in the palette, a menu and the `?` sheet, and says it is a label. */
+export interface ExtraCommand {
+  name: string;
+  /** Its keys, as kept (`mod+e`); a label with none is reached from the palette alone. */
+  key?: string;
+  /** The menu it is listed in (`File`, `Edit`…); the template's last menu where none is said. */
+  menu?: string;
+}
+
+/** What every template takes. A template's own options sit beside these. */
+export interface TemplateOptions {
+  /** The editor's name in its bar. */
+  title?: string;
+  /** The accent colour, any CSS colour. */
+  accent?: string;
+  /** The panels shown at the start, by id; the others are closed and reopen from the menu. All where none is said. */
+  panels?: string[];
+  /** Commands that are labels only, for what the prototype shows and does not do. */
+  commands?: ExtraCommand[];
+  theme?: Theme;
+  tier?: Tier;
+  density?: 'comfortable' | 'compact';
+  /** The small label that says this is a prototype; empty for none. */
+  label?: string;
+}
+
+/** The parts of the frame around the dock a template draws, for its thumbnail. */
+export interface Chrome {
+  /** A bar across the top (the name, the menus). */
+  bar: boolean;
+  /** A rail of tools down the left. */
+  tools?: boolean;
+  /** A bar of the tool's options under the top bar. */
+  options?: boolean;
+  /** A status line along the bottom. */
+  status?: boolean;
+}
+
+export interface TemplateInfo<O extends TemplateOptions = TemplateOptions> {
+  id: string;
+  name: string;
+  /** One line: what it is. */
+  description: string;
+  /** What people call it ("video editor", "nle", "timeline"), for finding it from a description. */
+  words: readonly string[];
+  panels: readonly PanelInfo[];
+  chrome: Chrome;
+  /** Every option and its value where none is given. */
+  defaults: O;
+  /** The dock it starts with, every panel in it where it shows by default. */
+  dock(options: O): Dock;
+}
+
+/** The common options' values where neither the template nor the agent says. */
+export const COMMON: Required<Omit<TemplateOptions, 'panels'>> & { panels: string[] | undefined } = {
+  title: '',
+  accent: '',
+  panels: undefined,
+  commands: [],
+  theme: 'moon',
+  tier: 'reduced',
+  density: 'compact',
+  label: 'Prototype',
+};
+
+const plain = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value);
+
+/**
+ * A template's options: its defaults with what was given over them (an object given for an object is merged a level
+ * deep, so `{ tracks: { video: 3 } }` keeps the audio tracks), and a sentence for each thing given that does not fit.
+ * What does not fit is left out, so the editor still opens.
+ */
+export function optionsOf<O extends TemplateOptions>(info: TemplateInfo<O>, given: unknown = {}): { options: O; problems: string[] } {
+  const problems: string[] = [];
+  const base = { ...COMMON, ...info.defaults } as unknown as Record<string, unknown>;
+  if (!plain(given)) return { options: base as O, problems: given === undefined ? [] : [`The options for ${info.id} are an object of names and values; they were ${JSON.stringify(given)}.`] };
+  const out: Record<string, unknown> = { ...base };
+  const panelIds = info.panels.map((one) => one.id);
+  for (const [key, value] of Object.entries(given)) {
+    if (!(key in base)) {
+      problems.push(`${info.id} has no option "${key}"; it has ${Object.keys(base).join(', ')}.`);
+      continue;
+    }
+    const had = base[key];
+    if (key === 'panels') {
+      if (!Array.isArray(value) || value.some((one) => typeof one !== 'string')) {
+        problems.push(`"panels" is a list of panel ids (${panelIds.join(', ')}).`);
+        continue;
+      }
+      const unknown = value.filter((one) => !panelIds.includes(one));
+      if (unknown.length) problems.push(`${info.id} has no panel ${unknown.map((one) => `"${one}"`).join(', ')}; its panels are ${panelIds.join(', ')}.`);
+      const kept = value.filter((one) => panelIds.includes(one));
+      if (kept.length) out.panels = kept;
+      else if (value.length) problems.push('With none of its panels left, every panel is shown.');
+      continue;
+    }
+    if (key === 'commands') {
+      const fine = Array.isArray(value) && value.every((one) => plain(one) && typeof one.name === 'string' && one.name.trim() && (one.key === undefined || typeof one.key === 'string') && (one.menu === undefined || typeof one.menu === 'string'));
+      if (fine) out.commands = value;
+      else problems.push('"commands" is a list of { "name": "Export", "key": "mod+e", "menu": "File" }, the key and menu optional.');
+      continue;
+    }
+    if (key === 'theme' && !THEMES.includes(value as Theme)) {
+      problems.push(`"theme" is one of ${THEMES.join(', ')}.`);
+      continue;
+    }
+    if (key === 'tier' && !TIERS.includes(value as Tier)) {
+      problems.push(`"tier" is one of ${TIERS.join(', ')}.`);
+      continue;
+    }
+    if (key === 'density' && value !== 'comfortable' && value !== 'compact') {
+      problems.push('"density" is comfortable or compact.');
+      continue;
+    }
+    if (had !== undefined && had !== null && typeof had !== typeof value) {
+      problems.push(`"${key}" is ${Array.isArray(had) ? 'a list' : `a ${typeof had}`}, as ${JSON.stringify(had)}; it was given ${JSON.stringify(value)}.`);
+      continue;
+    }
+    out[key] = plain(had) && plain(value) ? { ...had, ...value } : value;
+  }
+  return { options: out as O, problems };
+}
+
+/** The dock a template starts with for these options: the panels not asked for closed, those asked for opened. */
+export function startingDock<O extends TemplateOptions>(info: TemplateInfo<O>, options: O): Dock {
+  let made = info.dock(options);
+  const wanted = options.panels;
+  if (!wanted?.length) return made;
+  for (const view of views(made.root)) if (!wanted.includes(view) && views(made.root).length > 1) made = close(made, view);
+  for (const view of wanted) if (!views(made.root).includes(view)) made = open(made, view, info.panels.find((one) => one.id === view)?.home);
+  return made;
+}
+
+/** A layout as it is read and written: which template it is of, and the dock. */
+export interface TemplateLayout {
+  template: string;
+  version: number;
+  dock: Dock;
+}
+
+export const LAYOUT_VERSION = 1;
+
+/** The layout of a template's dock, as plain JSON data. */
+export function layoutOf(template: string, state: Dock): TemplateLayout {
+  return JSON.parse(JSON.stringify({ template, version: LAYOUT_VERSION, dock: state })) as TemplateLayout;
+}
+
+/**
+ * The dock a layout says, held to what a template has: the shape checked (each mistake a sentence, thrown), a panel
+ * the template does not have left out, and a layout of another template refused.
+ */
+export function readLayout(given: unknown, template: string, panels: readonly string[]): Dock {
+  const said = typeof given === 'string' ? parse(given) : given;
+  if (!plain(said)) throw new Error('A layout is an object: { "template", "version", "dock" }, as layout() gives it.');
+  if (said.template !== undefined && said.template !== template) throw new Error(`That layout is of the template "${String(said.template)}", and this is "${template}".`);
+  if (said.version !== undefined && said.version !== LAYOUT_VERSION) throw new Error(`That layout is of version ${String(said.version)}; this reads version ${LAYOUT_VERSION}.`);
+  const state = plain(said.dock) ? said.dock : said;
+  if (!plain(state) || !plain(state.root)) throw new Error('A layout\'s dock has a "root": a group or a split.');
+  const ids = new Set<string>();
+  const seen = new Set<string>();
+  const node = (one: unknown, where: string): DockNode => {
+    if (!plain(one)) throw new Error(`${where} is not a group or a split.`);
+    if (typeof one.id !== 'string' || !one.id) throw new Error(`${where} has no id.`);
+    if (ids.has(one.id)) throw new Error(`Two parts of the layout have the id "${one.id}".`);
+    ids.add(one.id);
+    if (one.kind === 'group') {
+      if (!Array.isArray(one.tabs) || one.tabs.some((tab) => typeof tab !== 'string')) throw new Error(`The group "${one.id}" has no list of tabs.`);
+      for (const tab of one.tabs as string[]) {
+        if (seen.has(tab)) throw new Error(`The panel "${tab}" is in the layout twice.`);
+        seen.add(tab);
+      }
+      const tabs = one.tabs as string[];
+      const active = typeof one.active === 'string' && tabs.includes(one.active) ? one.active : (tabs[0] ?? null);
+      return { kind: 'group', id: one.id, tabs: [...tabs], active };
+    }
+    if (one.kind === 'split') {
+      if (one.dir !== 'row' && one.dir !== 'column') throw new Error(`The split "${one.id}" is a row or a column.`);
+      return { kind: 'split', id: one.id, dir: one.dir, sizing: sizingOf(one.sizing, one.id), first: node(one.first, `The first part of "${one.id}"`), second: node(one.second, `The second part of "${one.id}"`) };
+    }
+    throw new Error(`${where} is of the kind ${JSON.stringify(one.kind)}; a part is a "group" or a "split".`);
+  };
+  const root = node(state.root, 'The root');
+  const closed = Array.isArray(state.closed)
+    ? state.closed.filter((one): one is { view: string; group: string; index: number } => plain(one) && typeof one.view === 'string' && typeof one.group === 'string' && typeof one.index === 'number' && !seen.has(one.view))
+    : [];
+  const next = typeof state.next === 'number' && Number.isFinite(state.next) ? state.next : 1;
+  const kept = known({ root, closed, next }, (view) => panels.includes(view));
+  if (!views(kept.root).length) throw new Error(`That layout shows none of this template's panels (${panels.join(', ')}).`);
+  return kept;
+}
+
+function parse(text: string): unknown {
+  try {
+    return JSON.parse(text);
+  } catch (error) {
+    throw new Error(`That layout is not JSON: ${(error as Error).message}.`);
+  }
+}
+
+function sizingOf(given: unknown, id: string): Sizing {
+  const fine = (n: unknown): n is number => typeof n === 'number' && Number.isFinite(n) && n >= 0;
+  if (plain(given)) {
+    if (fine(given.ratio) && given.ratio <= 1) return { ratio: given.ratio };
+    if (fine(given.firstPx)) return { firstPx: given.firstPx };
+    if (fine(given.secondPx)) return { secondPx: given.secondPx };
+  }
+  throw new Error(`The split "${id}" has a sizing of { "ratio": 0 to 1 }, { "firstPx": n } or { "secondPx": n }.`);
+}
+
+/** A group's place in a frame. */
+export interface Box {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  group: string;
+  /** The view showing, or none. */
+  view: string | null;
+  tabs: string[];
+}
+
+/** Where each group of a dock is in a frame `width` by `height`; pixel sizings are multiplied by `scale`. */
+export function boxesOf(node: DockNode, width: number, height: number, scale = 1, x = 0, y = 0): Box[] {
+  if (node.kind === 'group') return [{ x, y, width, height, group: node.id, view: node.active, tabs: [...node.tabs] }];
+  const scaled: Sizing = 'firstPx' in node.sizing ? { firstPx: node.sizing.firstPx * scale } : 'secondPx' in node.sizing ? { secondPx: node.sizing.secondPx * scale } : node.sizing;
+  const span = node.dir === 'row' ? width : height;
+  const first = Math.max(0, Math.min(span, firstOf(scaled, span)));
+  return node.dir === 'row'
+    ? [...boxesOf(node.first, first, height, scale, x, y), ...boxesOf(node.second, width - first, height, scale, x + first, y)]
+    : [...boxesOf(node.first, width, first, scale, x, y), ...boxesOf(node.second, width, height - first, scale, x, y + first)];
+}
+
+/** The frame a template is drawn for when its thumbnail is made, in pixels. */
+export const NOMINAL = { width: 1440, height: 900 };
+
+const round = (n: number) => Math.round(n * 10) / 10;
+const escape = (text: string) => text.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
+
+/**
+ * A thumbnail of a template drawn from its own layout, as an SVG text: the frame's bars, each group a box, and in each
+ * a small figure of what its panel shows (a timeline's clips, a grid's lines). The same layout gives the same picture.
+ */
+export function thumbnailSvg<O extends TemplateOptions>(info: TemplateInfo<O>, state?: Dock, size = { width: 240, height: 150 }, accent = '#46e3ff'): string {
+  const { width, height } = size;
+  const dockOf = state ?? startingDock(info, { ...COMMON, ...info.defaults } as O);
+  const k = width / NOMINAL.width;
+  const parts: string[] = [`<rect width="${width}" height="${height}" rx="6" fill="#070a14"/>`];
+  let top = 2;
+  let left = 2;
+  let bottom = height - 2;
+  if (info.chrome.bar) {
+    parts.push(`<rect x="2" y="2" width="${width - 4}" height="${round(46 * k)}" rx="2" fill="#0d1324"/>`, `<circle cx="${round(2 + 20 * k)}" cy="${round(2 + 23 * k)}" r="${round(9 * k)}" fill="${accent}"/>`);
+    top += 46 * k + 2;
+  }
+  if (info.chrome.options) {
+    parts.push(`<rect x="2" y="${round(top)}" width="${width - 4}" height="${round(34 * k)}" rx="2" fill="#0b1020"/>`);
+    top += 34 * k + 2;
+  }
+  if (info.chrome.status) {
+    parts.push(`<rect x="2" y="${round(bottom - 22 * k)}" width="${width - 4}" height="${round(22 * k)}" rx="2" fill="#0b1020"/>`);
+    bottom -= 22 * k + 2;
+  }
+  if (info.chrome.tools) {
+    parts.push(`<rect x="2" y="${round(top)}" width="${round(44 * k)}" height="${round(bottom - top)}" rx="2" fill="#0b1020"/>`);
+    for (let i = 0; i < 6; i += 1) parts.push(`<rect x="${round(2 + 12 * k)}" y="${round(top + (14 + i * 40) * k)}" width="${round(20 * k)}" height="${round(20 * k)}" rx="1.5" fill="${i === 1 ? accent : '#26304f'}"/>`);
+    left += 44 * k + 2;
+  }
+  const kinds = new Map(info.panels.map((one) => [one.id, one.kind]));
+  for (const box of boxesOf(dockOf.root, width - left - 2, bottom - top, k, left, top)) {
+    const b = { x: box.x + 1, y: box.y + 1, width: Math.max(0, box.width - 2), height: Math.max(0, box.height - 2) };
+    parts.push(`<g data-view="${escape(box.view ?? '')}"><rect x="${round(b.x)}" y="${round(b.y)}" width="${round(b.width)}" height="${round(b.height)}" rx="3" fill="#0f1628" stroke="#222c48" stroke-width="0.6"/>`);
+    const tab = Math.min(b.height, 30 * k + 3);
+    box.tabs.forEach((one, i) => parts.push(`<rect x="${round(b.x + 4 + i * 26)}" y="${round(b.y + 2)}" width="22" height="${round(Math.max(2, tab - 4))}" rx="1" fill="${one === box.view ? '#2a3760' : '#182038'}"/>`));
+    const inner = { x: b.x + 4, y: b.y + tab + 2, width: Math.max(0, b.width - 8), height: Math.max(0, b.height - tab - 6) };
+    parts.push(figure(kinds.get(box.view ?? '') ?? 'list', inner, accent), '</g>');
+  }
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${height}" width="${width}" height="${height}" role="img" aria-label="${escape(info.name)}">${parts.join('')}</svg>`;
+}
+
+/** A panel's small figure inside its box. Every kind is drawn from the box alone, so it is the same each time. */
+function figure(kind: PanelKind, b: { x: number; y: number; width: number; height: number }, accent: string): string {
+  if (b.width < 4 || b.height < 4) return '';
+  const r = (x: number, y: number, w: number, h: number, fill: string, rx = 1) => `<rect x="${round(x)}" y="${round(y)}" width="${round(Math.max(0, w))}" height="${round(Math.max(0, h))}" rx="${rx}" fill="${fill}"/>`;
+  const out: string[] = [];
+  const rows = (n: number, from = 0) => Math.max(1, Math.min(n, Math.floor((b.height - from) / 9)));
+  switch (kind) {
+    case 'viewport': {
+      const w = Math.min(b.width, b.height * 1.6);
+      const h = w / 1.6;
+      out.push(r(b.x + (b.width - w) / 2, b.y + (b.height - h) / 2, w, h, '#000'), r(b.x + (b.width - w) / 2, b.y + (b.height - h) / 2, w * 0.55, h, accent, 0), r(b.x + (b.width - w) / 2 + w * 0.55, b.y + (b.height - h) / 2, w * 0.45, h, '#ff4fd8', 0));
+      break;
+    }
+    case 'timeline': {
+      const n = rows(4);
+      const lane = b.height / n;
+      for (let i = 0; i < n; i += 1) {
+        const y = b.y + i * lane + 1;
+        const fill = i < n / 2 ? '#3a6bd8' : '#2fae7c';
+        for (let c = 0; c < 3; c += 1) out.push(r(b.x + ((c * 0.31 + i * 0.07) % 0.8) * b.width, y, b.width * (0.16 + ((c + i) % 3) * 0.05), lane - 2, fill));
+      }
+      out.push(r(b.x + b.width * 0.42, b.y, 1, b.height, '#ff5a5a', 0));
+      break;
+    }
+    case 'tiles': {
+      const cols = Math.max(1, Math.floor(b.width / 22));
+      const w = b.width / cols;
+      for (let i = 0; i < cols * Math.max(1, Math.floor(b.height / 18)); i += 1) out.push(r(b.x + (i % cols) * w + 1, b.y + Math.floor(i / cols) * 18 + 1, w - 2, 12, ['#3a6bd8', '#c0563f', '#2fae7c', '#8a5cd8'][i % 4]!));
+      break;
+    }
+    case 'grid': {
+      for (let y = b.y; y <= b.y + b.height; y += 7) out.push(r(b.x, y, b.width, 0.5, '#2a3456', 0));
+      for (let x = b.x; x <= b.x + b.width; x += 22) out.push(r(x, b.y, 0.5, b.height, '#2a3456', 0));
+      out.push(`<rect x="${round(b.x + 22)}" y="${round(b.y + 14)}" width="22" height="7" fill="none" stroke="${accent}" stroke-width="1"/>`);
+      break;
+    }
+    case 'chart': {
+      const points = Array.from({ length: 8 }, (_, i) => `${round(b.x + (i / 7) * b.width)},${round(b.y + b.height * (0.75 - 0.5 * Math.abs(Math.sin(i * 1.3))))}`).join(' ');
+      out.push(`<polyline points="${points}" fill="none" stroke="${accent}" stroke-width="1.2"/>`);
+      break;
+    }
+    case 'meter':
+      out.push(r(b.x + b.width * 0.2, b.y + b.height * 0.3, b.width * 0.22, b.height * 0.7, '#2fae7c'), r(b.x + b.width * 0.58, b.y + b.height * 0.45, b.width * 0.22, b.height * 0.55, '#2fae7c'));
+      break;
+    case 'sliders':
+      for (let i = 0; i < rows(7, 0); i += 1) out.push(r(b.x, b.y + i * 9 + 4, b.width, 1.2, '#2a3456', 0), r(b.x + b.width * (0.3 + ((i * 0.37) % 0.5)), b.y + i * 9 + 2, 4, 5, accent, 2));
+      break;
+    case 'layers':
+      for (let i = 0; i < rows(5); i += 1) out.push(r(b.x, b.y + i * 9, 10, 7, ['#3a6bd8', '#c0563f', '#2fae7c', '#8a5cd8', '#d8b23a'][i % 5]!), r(b.x + 13, b.y + i * 9 + 2, b.width * 0.5, 3, i === 1 ? accent : '#3a4466'));
+      break;
+    case 'props':
+      for (let i = 0; i < rows(6); i += 1) out.push(r(b.x, b.y + i * 9 + 2, b.width * 0.35, 3, '#3a4466'), r(b.x + b.width * 0.45, b.y + i * 9 + 1, b.width * 0.5, 5, '#1f2a48'));
+      break;
+    case 'list':
+      for (let i = 0; i < rows(8); i += 1) out.push(r(b.x + (i % 3 ? 6 : 0), b.y + i * 9 + 2, b.width * (0.4 + ((i * 0.23) % 0.4)), 3, i === 1 ? accent : '#3a4466'));
+      break;
+  }
+  return out.join('');
+}
+
+/**
+ * The templates that fit what someone said ("an NLE for trailers"), the best first: a template's word found whole in
+ * it counts by its length, and each word of it among a template's words counts a little. None where nothing fits.
+ */
+export function findTemplates<T extends Pick<TemplateInfo, 'id' | 'name' | 'words'>>(all: readonly T[], said: string): T[] {
+  const text = ` ${said.toLowerCase().replace(/[^a-z0-9]+/g, ' ')} `;
+  const words = text.trim().split(' ').filter((one) => one.length > 1);
+  const scored = all.map((one) => {
+    const names = [one.id.replace(/-/g, ' '), one.name.toLowerCase(), ...one.words.map((word) => word.toLowerCase())];
+    let score = 0;
+    for (const name of names) if (text.includes(` ${name} `)) score += 10 + name.length;
+    const known = new Set(names.flatMap((name) => name.split(' ')));
+    for (const word of words) if (known.has(word)) score += 2;
+    return { one, score };
+  });
+  return scored
+    .filter((one) => one.score > 0)
+    .sort((a, b) => b.score - a.score)
+    .map((one) => one.one);
+}
+
+/** Every group's id, for a tool that says where a panel may go. */
+export function groupIds(state: Dock): string[] {
+  return groups(state.root).map((one) => one.id);
+}

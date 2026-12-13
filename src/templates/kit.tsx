@@ -1,0 +1,395 @@
+// What every editor template shares (decision 0014): a template's parts beside its data, and `mountTemplate`, which
+// makes the app, registers what the template brings, and draws the frame round the dock: the bar with the editor's
+// name, its menus, a label saying it is a prototype, the palette, the `?` sheet, and a word when a label-only command
+// is used. It also keeps the layout (`layout()`, `apply(json)`), offers it to a page that frames the editor
+// (`postMessage`), and keeps it between visits where the browser lets it.
+
+import type { ComponentType } from 'preact';
+import { render } from 'preact';
+import { useEffect, useRef, useState } from 'preact/hooks';
+import { MoonGlass } from '../core/app.ts';
+import type { Binding } from '../core/commands.ts';
+import { keysOf } from '../core/commands.ts';
+import { groupOf } from '../core/dock.ts';
+import type { TemplateInfo, TemplateLayout, TemplateOptions } from '../core/templates.ts';
+import { layoutOf, optionsOf, readLayout, startingDock } from '../core/templates.ts';
+import type { Tier } from '../core/tiers.ts';
+import { applyTheme, applyTier, TIERS } from '../core/tiers.ts';
+import { hearKeys, mac, Palette, Pill, Presence, SearchButton, ShortcutsSheet, TopBar, useHeard, Workbench } from '../preact/index.ts';
+
+/** A menu of the bar: its name and its commands by id, `-` for a line between them. */
+export interface Menu {
+  name: string;
+  items: string[];
+}
+
+/** What a template draws round the dock, beside its views. */
+export interface Parts {
+  menus: Menu[];
+  /** A rail of tools down the left. */
+  tools?: ComponentType;
+  /** A bar of options under the top bar. */
+  options?: ComponentType;
+  /** Something in the top bar, after the menus. */
+  bar?: ComponentType;
+  dispose?: () => void;
+}
+
+/** A template: its data (`core/templates.ts`) and its parts, which register its views, commands and keys. */
+export interface Template<O extends TemplateOptions = TemplateOptions> extends TemplateInfo<O> {
+  parts(app: MoonGlass, options: O, kit: Kit): Parts;
+}
+
+/** What the kit hands a template's parts. */
+export interface Kit {
+  /** Says something for a moment at the foot of the editor. */
+  say(text: string): void;
+  /** Keys bound in the template's own layer (the package's), in a context (`anywhere` unless said; `not-typing` for
+   *  keys that act on the editor's work, so a box keeps its own). */
+  bind(bindings: Record<string, string>, context?: string): void;
+}
+
+/** A template running in the page. */
+export interface TemplateHandle<O extends TemplateOptions = TemplateOptions> {
+  id: string;
+  app: MoonGlass;
+  options: O;
+  /** What did not fit in the options given, each a sentence; they were left out. */
+  problems: string[];
+  /** The layout now, as JSON data. */
+  layout(): TemplateLayout;
+  /** Puts a layout back (an object or its JSON text); a mistake is thrown as a sentence and changes nothing. */
+  apply(layout: unknown): void;
+  /** The layout the template starts with. */
+  reset(): void;
+  /** Hears the layout change. */
+  listen(heard: (layout: TemplateLayout) => void): () => void;
+  dispose(): void;
+}
+
+export interface MountOptions {
+  options?: unknown;
+  /** A layout to start with, over the one kept. */
+  layout?: unknown;
+  /** Keeps the layout between visits where the browser lets the page keep anything (not in a sandboxed frame). */
+  keep?: boolean;
+}
+
+/** A place to keep text between visits, or only in memory where the browser refuses (a sandboxed frame, no origin). */
+export interface Kept {
+  read(key: string): string | null;
+  write(key: string, value: string): void;
+  lasting: boolean;
+}
+
+export function keptStore(): Kept {
+  try {
+    const storage = window.localStorage;
+    storage.setItem('moonglass.probe', '1');
+    storage.removeItem('moonglass.probe');
+    return {
+      read: (key) => {
+        try {
+          return storage.getItem(key);
+        } catch {
+          return null;
+        }
+      },
+      write: (key, value) => {
+        try {
+          storage.setItem(key, value);
+        } catch {
+          /* full, or taken away since: the layout lives as long as the page */
+        }
+      },
+      lasting: true,
+    };
+  } catch {
+    const memory = new Map<string, string>();
+    return { read: (key) => memory.get(key) ?? null, write: (key, value) => void memory.set(key, value), lasting: false };
+  }
+}
+
+/** Words said at the foot of the editor, one at a time. */
+class Words {
+  text = '';
+  shown = false;
+  private timer: ReturnType<typeof setTimeout> | null = null;
+  private heard = new Set<() => void>();
+  say = (text: string) => {
+    this.text = text;
+    this.shown = true;
+    if (this.timer) clearTimeout(this.timer);
+    this.timer = setTimeout(() => {
+      this.shown = false;
+      this.tell();
+    }, 2600);
+    this.tell();
+  };
+  listen = (heard: () => void) => (this.heard.add(heard), () => void this.heard.delete(heard));
+  private tell() {
+    for (const one of this.heard) one();
+  }
+}
+
+const typing = (at: Element | null) => Boolean(at && (at.tagName === 'INPUT' || at.tagName === 'TEXTAREA' || at.tagName === 'SELECT' || (at as HTMLElement).isContentEditable));
+
+const slug = (text: string) => text.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'command';
+
+/** Starts a template in `root`: its options read (what does not fit is said in `problems`), its frame drawn. */
+export function mountTemplate<O extends TemplateOptions>(template: Template<O>, root: HTMLElement, mount: MountOptions = {}): TemplateHandle<O> {
+  const { options, problems } = optionsOf(template, mount.options);
+  for (const one of problems) console.warn(`${template.id}: ${one}`);
+  const start = startingDock(template, options);
+  const app = new MoonGlass(start);
+  const words = new Words();
+  const kept = keptStore();
+  const key = `moonglass.template.${template.id}.layout`;
+  const panelIds = template.panels.map((one) => one.id);
+  const html = document.documentElement;
+
+  const tierNow = () => (html.dataset.tier as Tier) ?? 'reduced';
+  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  applyTheme(html, options.theme ?? 'moon');
+  applyTier(html, options.tier ?? 'reduced', calm);
+  if (options.accent) html.style.setProperty('--mg-accent', options.accent);
+  document.title = `${options.title || template.name} · ${template.name}`;
+
+  const bindings: Binding[] = [];
+  const keymapId = `template.${template.id}`;
+  const bind = (map: Record<string, string>, context = 'anywhere') => {
+    for (const [keys, command] of Object.entries(map)) bindings.push({ keys, command, context, layer: 'package' });
+    app.keymaps.add({ id: keymapId, bindings: [...bindings] });
+  };
+  // Keys an editor binds to its own work (undo, delete, a format) are heard only where nothing is being typed, so
+  // Ctrl+Z in a box undoes the typing and Ctrl+Backspace deletes a word, not a layer.
+  app.contexts.add({ id: 'not-typing', name: 'Not typing in a box', depth: 1, applies: (at) => !typing(at) });
+  const kit: Kit = { say: words.say, bind };
+  const parts = template.parts(app, options, kit);
+
+  // The panels: each shown or hidden by Alt and its number, and opened from the palette.
+  const windowItems: string[] = [];
+  template.panels.forEach((panel, i) => {
+    app.commands.add({ id: `panel.${panel.id}`, name: `Show or hide ${panel.title}`, run: () => app.toggleView(panel.id) });
+    app.commands.add({ id: `view.open.${panel.id}`, name: `Open view: ${panel.title}`, run: () => app.openView(panel.id), paletteOnly: true });
+    if (i < 9) bind({ [`alt+${i + 1}`]: `panel.${panel.id}` });
+    windowItems.push(`panel.${panel.id}`);
+  });
+  app.commands.add({ id: 'layout.reset', name: 'Reset the layout', run: () => handle.reset() });
+  app.commands.add({
+    id: 'look.tier',
+    name: 'Next look tier (full, reduced, flat)',
+    run: () => {
+      const next = TIERS[(TIERS.indexOf(tierNow()) + 1) % TIERS.length]!;
+      applyTier(html, next, calm);
+      words.say(`Look: ${next}`);
+    },
+  });
+  bind({ 'mod+k': 'palette.open', 'alt+0': 'layout.reset', 'alt+t': 'look.tier' });
+
+  // Commands the agent added as labels: listed and keyed as any other, saying they are labels when used.
+  const menus = parts.menus.map((one) => ({ ...one, items: [...one.items] }));
+  for (const extra of options.commands ?? []) {
+    const id = `label.${slug(extra.name)}`;
+    app.commands.add({ id, name: extra.name, run: () => words.say(`${extra.name}: a label in this prototype; it does nothing yet.`), paletteOnly: !extra.key });
+    if (extra.key) bind({ [extra.key]: id });
+    const into = menus.find((one) => one.name.toLowerCase() === (extra.menu ?? '').toLowerCase()) ?? (extra.menu ? (menus.push({ name: extra.menu, items: [] }), menus.at(-1)!) : menus.at(-1));
+    into?.items.push(id);
+  }
+  menus.push({ name: 'Window', items: [...windowItems, '-', 'layout.reset', 'look.tier'] }, { name: 'Help', items: ['help.shortcuts', 'palette.open'] });
+
+  const heard = new Set<(layout: TemplateLayout) => void>();
+  const framed = window.parent !== window;
+  const told = () => {
+    const now = layoutOf(template.id, app.dock);
+    if (mount.keep !== false) kept.write(key, JSON.stringify(now));
+    for (const one of heard) one(now);
+    if (framed) window.parent.postMessage({ type: 'moonglass:layout', template: template.id, layout: now }, '*');
+  };
+  const handle: TemplateHandle<O> = {
+    id: template.id,
+    app,
+    options,
+    problems,
+    layout: () => layoutOf(template.id, app.dock),
+    apply: (given) => {
+      const next = readLayout(given, template.id, panelIds);
+      app.setDock(() => next);
+    },
+    reset: () => app.setDock(() => startingDock(template, options)),
+    listen: (one) => (heard.add(one), () => void heard.delete(one)),
+    dispose: () => {
+      unlisten();
+      unkeys();
+      removeEventListener('message', onMessage);
+      parts.dispose?.();
+      app.frames.stop();
+      render(null, root);
+    },
+  };
+  const startWith = mount.layout ?? (mount.keep !== false ? kept.read(key) : null);
+  if (startWith) {
+    try {
+      handle.apply(startWith);
+    } catch (error) {
+      console.warn(`${template.id}: the layout kept was not used: ${(error as Error).message}`);
+    }
+  }
+  const unlisten = app.listen(told);
+  // A page that frames the editor may ask for its layout, or put one back.
+  const onMessage = (event: MessageEvent) => {
+    const said = event.data as { type?: string; layout?: unknown } | null;
+    if (!said || typeof said !== 'object') return;
+    if (said.type === 'moonglass:layout?') (event.source as Window | null)?.postMessage({ type: 'moonglass:layout', template: template.id, layout: handle.layout() }, '*');
+    if (said.type === 'moonglass:apply') {
+      try {
+        handle.apply(said.layout);
+      } catch (error) {
+        (event.source as Window | null)?.postMessage({ type: 'moonglass:problem', template: template.id, problem: (error as Error).message }, '*');
+      }
+    }
+  };
+  addEventListener('message', onMessage);
+  const unkeys = hearKeys(app);
+  render(<Frame template={template} options={options} parts={parts} menus={menus} app={app} words={words} />, root);
+  return handle;
+}
+
+function Frame<O extends TemplateOptions>({ template, options, parts, menus, app, words }: { template: Template<O>; options: O; parts: Parts; menus: Menu[]; app: MoonGlass; words: Words }) {
+  const { tools: Tools, options: Options, bar: Bar } = parts;
+  return (
+    <div class="tpl" data-template={template.id}>
+      <TopBar
+        name={options.title || template.name}
+        sub={template.name}
+        end={
+          <>
+            {options.label ? (
+              <Pill tone="accent" title="A sketch to agree on, not the application">
+                {options.label}
+              </Pill>
+            ) : null}
+            <SearchButton app={app} />
+          </>
+        }
+      >
+        <MenuBar app={app} menus={menus} />
+        {Bar && <Bar />}
+      </TopBar>
+      {Options && (
+        <div class="tpl-options">
+          <Options />
+        </div>
+      )}
+      <div class="tpl-body">
+        {Tools && (
+          <aside class="tpl-tools">
+            <Tools />
+          </aside>
+        )}
+        <div class="tpl-dock">
+          <Workbench app={app} density={options.density ?? 'compact'} />
+        </div>
+      </div>
+      <Said words={words} />
+      <Palette app={app} />
+      <ShortcutsSheet app={app} />
+    </div>
+  );
+}
+
+function Said({ words }: { words: Words }) {
+  useHeard(words.listen);
+  return (
+    <Presence show={words.shown} kind="slide-up" distance="12px">
+      <div class="tpl-said" role="status">
+        {words.text}
+      </div>
+    </Presence>
+  );
+}
+
+/** The bar's menus: each opens a list of its commands with their keys; the arrows move in it, Esc closes it. */
+function MenuBar({ app, menus }: { app: MoonGlass; menus: Menu[] }) {
+  useHeard((heard) => app.commands.listen(heard));
+  useHeard((heard) => app.listen(heard));
+  const [open, setOpen] = useState<number | null>(null);
+  const bar = useRef<HTMLDivElement>(null);
+  const before = useRef<Element | null>(null);
+  const bindings = app.bindings();
+  const shut = (focusBack = true) => {
+    setOpen(null);
+    if (focusBack) (before.current as HTMLElement | null)?.focus?.();
+  };
+  useEffect(() => {
+    if (open === null) return;
+    const away = (event: PointerEvent) => {
+      if (!bar.current?.contains(event.target as Node)) shut(false);
+    };
+    addEventListener('pointerdown', away, true);
+    requestAnimationFrame(() => bar.current?.querySelector<HTMLElement>('.tpl-menu-list [role^="menuitem"]')?.focus());
+    return () => removeEventListener('pointerdown', away, true);
+  }, [open]);
+  const pressed = (event: KeyboardEvent) => {
+    const items = [...(bar.current?.querySelectorAll<HTMLElement>('.tpl-menu-list [role^="menuitem"]') ?? [])];
+    const at = items.indexOf(document.activeElement as HTMLElement);
+    const go = (by: number) => items[(at + by + items.length) % items.length]?.focus();
+    if (event.key === 'Escape') shut();
+    else if (event.key === 'ArrowDown') go(1);
+    else if (event.key === 'ArrowUp') go(-1);
+    else if (event.key === 'ArrowRight' && open !== null) setOpen((open + 1) % menus.length);
+    else if (event.key === 'ArrowLeft' && open !== null) setOpen((open - 1 + menus.length) % menus.length);
+    else return;
+    event.preventDefault();
+    event.stopPropagation();
+  };
+  return (
+    <div class="tpl-menubar" role="menubar" ref={bar} onKeyDown={pressed}>
+      {menus.map((menu, i) => (
+        <div class="tpl-menu" key={menu.name}>
+          <button
+            type="button"
+            role="menuitem"
+            aria-haspopup="menu"
+            aria-expanded={open === i}
+            class="tpl-menu-name"
+            onClick={() => {
+              if (open === null) before.current = document.activeElement;
+              setOpen(open === i ? null : i);
+            }}
+            onPointerEnter={() => open !== null && open !== i && setOpen(i)}
+          >
+            {menu.name}
+          </button>
+          <Presence show={open === i} kind="pop" origin="top left">
+            <div class="tpl-menu-list" role="menu" aria-label={menu.name}>
+              {menu.items.map((id, at) => {
+                if (id === '-') return <hr key={`line${at}`} />;
+                const command = app.commands.get(id);
+                if (!command) return null;
+                const checked = id.startsWith('panel.') ? Boolean(groupOf(app.dock.root, id.slice(6))) : undefined;
+                return (
+                  <button
+                    key={id}
+                    type="button"
+                    role={checked === undefined ? 'menuitem' : 'menuitemcheckbox'}
+                    aria-checked={checked}
+                    class="tpl-menu-item"
+                    onClick={() => {
+                      shut();
+                      app.run(id);
+                    }}
+                  >
+                    <span class="tpl-menu-check">{checked ? '✓' : ''}</span>
+                    <span class="tpl-menu-label">{command.name}</span>
+                    <kbd>{keysOf(bindings, id, mac)[0] ?? ''}</kbd>
+                  </button>
+                );
+              })}
+            </div>
+          </Presence>
+        </div>
+      ))}
+    </div>
+  );
+}
