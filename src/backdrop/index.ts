@@ -6,6 +6,8 @@ export { mountBackdrop } from './layer.ts';
 export type { BackdropAsk, BackdropHandle, BackdropStats } from './layer.ts';
 export type { BackdropScene, SceneEngine, SceneSize, SceneStats } from './scene.ts';
 export { bubbles } from './bubbles/index.ts';
+export { flowers } from './flowers/index.ts';
+export type { FlowersOptions, Palette } from './flowers/index.ts';
 export { rectsOf, watchClear } from './clear.ts';
 export type { ClearWatch } from './clear.ts';
 export type { BubblesOptions, Rect } from './bubbles/index.ts';

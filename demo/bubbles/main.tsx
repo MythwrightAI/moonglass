@@ -1,13 +1,18 @@
-// The bubbles demo (decision 0010): the backdrop layer with the bubbles scene behind a front screen whose field is a
-// pane of glass, as an app's first screen would have it, and a small panel to change the density, the speed, the hue
-// and the tier. The address sets any of them to start (`?density=0.6&speed=1.5&hue=40&tier=reduced`), with `?gpu=` for
-// the rung, `?clear=0` to let bubbles cross the content, `?fps=` for the most frames a second, `?passevery=` for the mean seconds between passers, `?restafter=` for the milliseconds
-// without the keyboard before it rests, and `?measure=1` to measure the device's time a frame (for the check).
+// The backdrop demo (decisions 0010, 0015): the backdrop layer with the bubbles scene, or the flowers (`?scene=flowers`,
+// or /flowers/), behind a front screen whose field is a pane of glass, as an app's first screen would have it, and a
+// small panel to pick the scene and change its density, speed, hue or palette and wind, and the tier. The address sets
+// any of them to start (`?density=0.6&speed=1.5&hue=40&palette=autumn&wind=0.1&tier=reduced`), with `?gpu=` for the
+// rung, `?clear=0` to let them cross the content, `?fps=` for the most frames a second, `?passevery=` for the mean
+// seconds between passers, `?restafter=` for the milliseconds without the keyboard before it rests, and `?measure=1`
+// to measure the device's time a frame (for the check).
 
 import { render } from 'preact';
 import { useEffect, useState } from 'preact/hooks';
 import type { BackdropHandle } from '../../src/backdrop/layer.ts';
 import { bubbles } from '../../src/backdrop/bubbles/index.ts';
+import { flowers } from '../../src/backdrop/flowers/index.ts';
+import type { Palette } from '../../src/core/flowers.ts';
+import { PALETTES } from '../../src/core/flowers.ts';
 import type { Rect } from '../../src/backdrop/bubbles/index.ts';
 import { rectsOf, watchClear } from '../../src/backdrop/clear.ts';
 import type { Tier } from '../../src/core/tiers.ts';
@@ -34,7 +39,20 @@ const keepClear = (): Rect[] => rectsOf(content());
 
 let layer: BackdropHandle | null = null;
 
-function Knobs(props: { density: number; speed: number; hue: number; set: (key: 'density' | 'speed' | 'hue', value: number) => void }) {
+type SceneName = 'bubbles' | 'flowers';
+/** The scene: `?scene=`, or flowers at /flowers/, else bubbles. */
+const firstScene: SceneName = address.get('scene') === 'flowers' || location.pathname.includes('/flowers') ? 'flowers' : 'bubbles';
+type Knob = 'density' | 'speed' | 'hue' | 'wind';
+interface KnobValues {
+  scene: SceneName;
+  palette: Palette;
+  density: number;
+  speed: number;
+  hue: number;
+  wind: number;
+}
+
+function Knobs(props: KnobValues & { set: (key: Knob, value: number) => void; pick: (scene: SceneName, palette: Palette) => void }) {
   const [shownTier, setTier] = useState(tier);
   const [info, setInfo] = useState('opening…');
   useEffect(() => {
@@ -44,11 +62,11 @@ function Knobs(props: { density: number; speed: number; hue: number; set: (key: 
       const stats = layer?.stats();
       if (!stats) return;
       const scene = stats.sceneStats;
-      setInfo(`${stats.rung} · ${stats.tier}${stats.calm ? ' · calm' : ''} · ${stats.state} · ${stats.rate} fps · ${stats.cpuMs.toFixed(2)} ms · ${scene ? scene.bubbles : 0} bubbles`);
+      setInfo(`${stats.rung} · ${stats.tier}${stats.calm ? ' · calm' : ''} · ${stats.state} · ${stats.rate} fps · ${stats.cpuMs.toFixed(2)} ms · ${scene ? scene.things : 0} ${stats.scene === 'flowers' ? 'petals' : 'bubbles'}`);
     }, 500);
     return () => clearInterval(every);
   }, []);
-  const slider = (key: 'density' | 'speed' | 'hue', low: number, high: number, step: number) => (
+  const slider = (key: Knob, low: number, high: number, step: number) => (
     <>
       <label for={key}>{key}</label>
       <input id={key} type="range" min={low} max={high} step={step} value={props[key]} onInput={(event) => props.set(key, Number((event.target as HTMLInputElement).value))} />
@@ -56,10 +74,25 @@ function Knobs(props: { density: number; speed: number; hue: number; set: (key: 
     </>
   );
   return (
-    <div class="knobs" aria-label="Bubbles">
+    <div class="knobs" aria-label="Backdrop">
+      <label for="scene">scene</label>
+      <select id="scene" value={props.scene} onChange={(event) => props.pick((event.target as HTMLSelectElement).value as SceneName, props.palette)}>
+        <option value="bubbles">bubbles</option>
+        <option value="flowers">flowers</option>
+      </select>
+      {props.scene === 'flowers' && (
+        <>
+          <label for="palette">palette</label>
+          <select id="palette" value={props.palette} onChange={(event) => props.pick('flowers', (event.target as HTMLSelectElement).value as Palette)}>
+            {Object.keys(PALETTES).map((one) => (
+              <option value={one}>{one}</option>
+            ))}
+          </select>
+        </>
+      )}
       {slider('density', 0, 3, 0.1)}
       {slider('speed', 0, 3, 0.1)}
-      {slider('hue', 0, 360, 5)}
+      {props.scene === 'flowers' ? slider('wind', -0.2, 0.2, 0.01) : slider('hue', 0, 360, 5)}
       <label for="tier">tier</label>
       <select
         id="tier"
@@ -82,11 +115,17 @@ function Knobs(props: { density: number; speed: number; hue: number; set: (key: 
 }
 
 function Page() {
-  const [knobs, setKnobs] = useState({ density: number('density', 1), speed: number('speed', 1), hue: number('hue', 0) });
+  const palette = (address.get('palette') ?? 'cherry') as Palette;
+  const [knobs, setKnobs] = useState<KnobValues>({ scene: firstScene, palette: palette in PALETTES ? palette : 'cherry', density: number('density', 1), speed: number('speed', 1), hue: number('hue', 0), wind: number('wind', 0.04) });
+  const seed = number('seed', 7);
+  const scene =
+    knobs.scene === 'flowers'
+      ? flowers({ palette: knobs.palette, density: knobs.density, speed: knobs.speed, wind: knobs.wind, keepClear, seed })
+      : bubbles({ density: knobs.density, speed: knobs.speed, hue: knobs.hue, keepClear, seed, passEvery: number('passevery', 75) });
   return (
     <>
       <Backdrop
-        scene={bubbles({ ...knobs, keepClear, seed: number('seed', 7), passEvery: number('passevery', 75) })}
+        scene={scene}
         fps={number('fps', 30)}
         restAfterBlur={number('restafter', 15_000)}
         measure={address.get('measure') === '1'}
@@ -108,7 +147,7 @@ function Page() {
           <Composer placeholder="Describe it" label="Describe it" onSend={() => {}} />
         </div>
       </main>
-      <Knobs {...knobs} set={(key, value) => setKnobs((was) => ({ ...was, [key]: value }))} />
+      <Knobs {...knobs} set={(key, value) => setKnobs((was) => ({ ...was, [key]: value }))} pick={(name, chosen) => setKnobs((was) => ({ ...was, scene: name, palette: chosen }))} />
     </>
   );
 }

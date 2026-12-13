@@ -33,11 +33,12 @@ primitives on WebGPU, WebGL2 and the 2D canvas: the rung and its reason, the eff
 lost WebGL2 context rebuilt), `node test/presence.mjs` (appearing and leaving: each kind's phases, every way of
 dismissing, the reduced and flat tiers and reduced motion), `node test/backdrop.mjs` (the backdrop layer's bubbles on
 every rung, the tiers, reduced motion, a hidden tab and a window left, and what it costs at rest; `--shots` writes its
-shots), `node test/drawer.mjs` (the demo's and the starter's menus: opened and closed by key and pointer, the
+shots), `node test/flowers.mjs` (the flowers scene on every rung, the content kept clear, the tiers and the scene picker;
+`--shots` writes its shots), `node test/drawer.mjs` (the demo's and the starter's menus: opened and closed by key and pointer, the
 keyboard's way in and back, Tab kept inside, a click on the scrim never falling through, instant with reduced motion,
 solid at flat), `node test/tiers.mjs` (the tier key in six copies at once: auto settles without a flash of full, and
 `t` holds) and `node test/shots.mjs` (the tabs in every look and the starter, into `docs/shots/`; look at them, and
-commit them). All nine use `src/check/browser.mjs`.
+commit them). All ten use `src/check/browser.mjs`.
 
 ## The decisions ledger
 

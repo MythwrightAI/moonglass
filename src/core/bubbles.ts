@@ -266,7 +266,8 @@ export class BubbleField {
         one.since = 0;
       }
       const shown = one.passer ? this.passingAlpha(one) : this.clearOf(one);
-      one.clear += (shown - one.clear) * Math.min(1, t * 3);
+      // A passer crosses a line of text in a moment: its fading follows it closely.
+      one.clear += (shown - one.clear) * Math.min(1, t * (one.passer ? 10 : 3));
     }
     for (const one of this.bubbles) {
       if (one.state === 'popping' && one.since >= POP_SECONDS) this.burst(one);
@@ -402,7 +403,9 @@ export class BubbleField {
   /** How much of a passer is drawn: `passAlpha` while its disc is over a place kept clear, all of it away from one. */
   private passingAlpha(one: Bubble): number {
     if (!this.clearRects.length) return 1;
-    const over = Math.min(1, Math.max(0, (one.radius - clearDistance(one.x, one.y, this.clearRects)) / (2 * one.radius)));
+    // Fainter from when its disc is half over the content, and all the way once its middle is half a radius in, so a
+    // passer behind a thin line of text is faint while it crosses it.
+    const over = Math.min(1, Math.max(0, (one.radius * 0.5 - clearDistance(one.x, one.y, this.clearRects)) / one.radius));
     return 1 - (1 - this.settings.passAlpha) * over * over * (3 - 2 * over);
   }
 

@@ -1,0 +1,83 @@
+// Flowers, the second backdrop scene (decision 0015): petals and small blossoms drifting and tumbling down on the
+// curl flow round the page's content, a blossom opening as it falls. The model is `src/core/flowers.ts`; a painter for
+// each rung draws it (WebGPU lit through, WebGL2 more simply, the 2D canvas flat and soft).
+//
+//   mountBackdrop({ scene: flowers({ palette: 'cherry', density: 1, wind: 0.04 }) })
+
+import type { Pace } from '../../core/backdrop.ts';
+import { PetalField } from '../../core/flowers.ts';
+import type { FlowersOptions } from '../../core/flowers.ts';
+import type { Device } from '../../gpu/types.ts';
+import { channelsOf } from '../bubbles/paint.ts';
+import type { BackdropScene, SceneEngine, SceneSize } from '../scene.ts';
+import { canvas2dFlowers } from './canvas2d.ts';
+import type { FlowerPainter, FlowerPaintAsk } from './paint.ts';
+import { webGl2Flowers } from './webgl2.ts';
+import { webGpuFlowers } from './webgpu.ts';
+
+export type { FlowersOptions, Palette } from '../../core/flowers.ts';
+
+/** The flowers scene, with its options; the same options again keep the petals there as they are. */
+export function flowers(options: FlowersOptions = {}): BackdropScene<FlowersOptions> {
+  return { name: 'flowers', options, build: (device, page) => flowersEngine(device, options, page.ground) };
+}
+
+function painterFor(device: Device): FlowerPainter {
+  if (device.rung === 'webgpu') return webGpuFlowers(device);
+  if (device.rung === 'webgl2') return webGl2Flowers(device);
+  return canvas2dFlowers(device);
+}
+
+function flowersEngine(device: Device, first: FlowersOptions, pageGround: string): SceneEngine {
+  const field = new PetalField(first);
+  const painter = painterFor(device);
+  let ground = channelsOf(first.ground ?? pageGround);
+  let size: SceneSize | null = null;
+  let count = 1;
+  const askOf = (pace: Pace): FlowerPaintAsk => ({ ground, quality: pace.detail >= 1 ? 1 : 0.5 });
+  const stepPace = (pace: Pace) => ({ speed: pace.speed, count: pace.count, lively: pace.breaks });
+  return {
+    resize(next, pace) {
+      size = next;
+      field.resize(next.width, next.height, pace.count);
+      painter.resize(next);
+    },
+    step(dt, pace) {
+      count = pace.count;
+      field.step(dt, stepPace(pace));
+    },
+    draw(pace) {
+      if (size) painter.paint(field, askOf(pace));
+    },
+    measure(pace) {
+      return size && painter.measure ? painter.measure(field, askOf(pace)) : Promise.resolve(0);
+    },
+    configure(scene) {
+      const options = scene.options as FlowersOptions;
+      field.configure(options);
+      ground = channelsOf(options.ground ?? pageGround);
+      return true;
+    },
+    clearChanged() {
+      field.clearChanged();
+    },
+    stats() {
+      return {
+        target: field.target(count),
+        things: field.petals.length,
+        petals: field.petals.filter((one) => one.kind === 'petal').length,
+        blossoms: field.petals.filter((one) => one.kind === 'blossom').length,
+      };
+    },
+    probe() {
+      return {
+        time: field.time,
+        things: field.petals.map((one) => ({ id: one.id, kind: one.kind, x: one.x, y: one.y, size: one.size, room: field.roomOf(one), live: one.fading < 0, open: one.open })),
+        clear: field.clear,
+      };
+    },
+    dispose() {
+      painter.dispose();
+    },
+  };
+}

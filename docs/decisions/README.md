@@ -60,3 +60,4 @@ that exists, and this index to every entry with its status and date.
 | [0012](0012-the-flow-goes-round-the-content.md) | A backdrop's flow goes round the page's content, as obstacles in a curl-noise field | accepted | 2026-12-12 |
 | [0013](0013-a-passer-now-and-then.md) | A passer now and then drifts behind the content | accepted | 2026-12-12 |
 | [0014](0014-bubbles-that-wobble-and-stream.md) | Bubbles that wobble and whose film streams | accepted | 2026-12-12 |
+| [0015](0015-flowers-the-second-scene.md) | Flowers, the second backdrop scene | accepted | 2026-12-12 |

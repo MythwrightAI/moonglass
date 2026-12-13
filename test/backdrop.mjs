@@ -202,24 +202,27 @@ for (const run of RUNS) {
       said(back.state === 'running' && back.drawn > drawnHidden, `shown again: it draws again (${back.state})`);
       await page.close();
 
-      // A passer, now and then, drifts across behind the content, one at a time, drawn fainter while over it.
+      // A passer, now and then, drifts across behind the content, one at a time, drawn fainter while over it. Waited
+      // for by what is seen, not a time: until a passer's middle has been inside the content, up to forty seconds.
       const passing = await open(browser, 'passevery=2&speed=3');
-      let passers = new Set();
+      const passers = new Set();
       let most = 0;
-      let faintest = 1;
-      for (let i = 0; i < 100; i += 1) {
+      let over = null;
+      let sinceOver = 0;
+      for (let i = 0; i < 200 && sinceOver < 8; i += 1) {
         const now = await probe(passing);
         const on = now.bubbles.filter((one) => one.passer);
         most = Math.max(most, on.length);
         for (const one of on) {
           passers.add(one.id);
-          faintest = Math.min(faintest, one.clear);
+          // room is the distance less the margin (18) and the outline's reach (1.08 of the radius): its middle inside.
+          if (one.room < -(18 + 1.08 * one.radius)) over = Math.min(over ?? 1, one.clear);
         }
-        if (passers.size >= 1 && faintest < 0.6) break;
+        if (over !== null) sinceOver += 1;
         await passing.waitForTimeout(250);
       }
       said(passers.size >= 1 && most === 1, `a passer comes now and then, one at a time (${passers.size} seen, at most ${most} at once)`);
-      said(faintest < 0.6, `over the content a passer is drawn faint (${faintest.toFixed(2)})`);
+      said(over !== null && over < 0.65, `over the content a passer is drawn faint (${over === null ? 'none was seen over it' : over.toFixed(2)})`);
       await passing.close();
 
       // A window left for a while rests it (here after 300 ms), and coming back brings it back.

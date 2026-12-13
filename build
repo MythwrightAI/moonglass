@@ -32,6 +32,9 @@ cp "$here/demo/bubbles/index.html" "$here/dist/bubbles/index.html"
 [ "${1:-}" = --watch ] || NODE_PATH=$modules "$modules/.bin/esbuild" "$here/demo/bubbles/main.tsx" "$here/demo/bubbles/bubbles.css" \
   --bundle --format=esm --target=es2022 --jsx=automatic --jsx-import-source=preact \
   --outdir="$here/dist/bubbles" --entry-names='[name]' --log-level=warning --minify
+# The flowers page: the same page, its scene flowers, into dist/flowers/.
+mkdir -p "$here/dist/flowers"
+cp "$here/demo/flowers/index.html" "$here/dist/flowers/index.html"
 NODE_PATH=$modules exec "$modules/.bin/esbuild" "$here/demo/main.tsx" "$here/demo/demo.css" \
   --bundle --format=esm --target=es2022 --jsx=automatic --jsx-import-source=preact \
   --splitting --chunk-names='chunks/[name]-[hash]' \

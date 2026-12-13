@@ -4,6 +4,21 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.8.0 (2026-12-12)
+
+- **Flowers, the second backdrop scene** (decision 0015): `flowers({ palette, density, speed, wind, blossoms, keepClear,
+  clearMargin, seed, ground })`. Petals and small blossoms drift and tumble down on the same curl flow round the page's
+  content, with a gentle fall, a steady wind and a sway; blossoms open slowly as they fall. Palettes `cherry` (the
+  default), `autumn` and `wildflower`; a change of palette recolours those falling. Each petal turns in three
+  dimensions and is drawn in its own plane: on WebGPU cupped, veined, glowing through where the light is behind it,
+  its edge brightening edge-on; on WebGL2 more simply; on the 2D canvas flat and soft. The same manners and the same
+  rule for the content as the bubbles.
+- **The demo picks the scene**: `/flowers/`, and a picker with palette and wind on the bubbles page;
+  `test/flowers.mjs` checks every rung, the content kept clear, the tiers and the picker.
+- **A passer is faint over a thin line of text too**: it fades from when its disc is half over the content and fully
+  once its middle is half a radius in (it had needed its middle a radius in, which a passer crossing a single line
+  never reached), and its fading follows it closely. The browser check waits until a passer is seen over the content.
+
 ## 0.7.0 (2026-12-12)
 
 - **Bubbles wobble** (decision 0014): their surface's two lowest modes (squash and stretch, three lobes) ring when a

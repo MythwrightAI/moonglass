@@ -228,7 +228,12 @@ layer.dispose();
   popping at 24, flat nothing at all; reduced motion makes it near still at 4. It draws nothing while the tab is hidden
   or the window has been left for a while. The page's own background belongs on the root (`html`): an opaque one on
   `body` hides the layer.
-- Open <http://127.0.0.1:7791/bubbles/> for the demo (`?density=`, `?speed=`, `?hue=`, `?tier=`, `?fps=`, `?gpu=`).
+- **Flowers**, the second scene: `flowers({ palette, density, speed, wind, blossoms, keepClear, clearMargin, seed,
+  ground })`, petals and blossoms tumbling down round the content; `palette` is `cherry` (the default), `autumn` or
+  `wildflower`, `wind` a steady push across (0.04 of the shorter side a second; negative to the left), `blossoms` the
+  share that are whole blossoms (0.12). `<Backdrop scene={flowers({ palette: 'autumn' })} />` swaps scenes in place.
+- Open <http://127.0.0.1:7791/bubbles/> or <http://127.0.0.1:7791/flowers/> for the demo (`?density=`, `?speed=`,
+  `?hue=`, `?palette=`, `?wind=`, `?tier=`, `?fps=`, `?gpu=`).
 
 ## Build, serve and try it
 
@@ -255,6 +260,7 @@ node test/extensions.mjs   # Google Drive turned on, connected, a file opened an
 node test/effects.mjs      # the GPU primitives on WebGPU, WebGL2 and the 2D canvas: rung, reason, the pixel table
 node test/presence.mjs     # appearing and leaving: each kind, each way of dismissing, reduced, flat and reduced motion
 node test/backdrop.mjs     # the bubbles on every rung, the tiers, reduced motion, hidden and left, and what they cost
+node test/flowers.mjs      # the flowers on every rung, the content kept clear, the tiers and the picker
 node test/tiers.mjs        # the tier key, in six copies at once: no flash of full on auto, and `t` holds
 node test/drawer.mjs       # the menus: key and pointer, the keyboard in and back, Tab kept in, the scrim, calm, flat
 ```
