@@ -178,7 +178,21 @@ export function drafted(view: View, draft: View | undefined): boolean {
  * (`bandAt`), the columns it shows; a change to a cell goes to the source's own row. Read again when the source
  * changes.
  */
-export function viewedSource(source: TableSource, view: View, words = ''): TableSource & { bandAt(index: number): string | null; numberAt(index: number): number | null; sourceAt(index: number): number | null; colourAt(index: number): string | null; shown(): readonly Shown[]; total(): number } {
+/** A table source showing a view: kept on the page (`viewedSource`) or shown by the server (`pagedView`, decision 0064). */
+export interface ViewedSource extends TableSource {
+  bandAt(index: number): string | null;
+  numberAt(index: number): number | null;
+  sourceAt(index: number): number | null;
+  colourAt(index: number): string | null;
+  /** Every row and band the view shows, for the layouts that draw them all; none for a view the server shows. */
+  shown(): readonly Shown[];
+  /** How many rows the source has. */
+  total(): number;
+  /** How many rows the view keeps, bands not counted. */
+  rows(): number;
+}
+
+export function viewedSource(source: TableSource, view: View, words = ''): ViewedSource {
   let shown: Shown[] | null = null;
   // Each row's number among the rows of data, bands not counted.
   let numbers: (number | null)[] | null = null;
@@ -205,6 +219,7 @@ export function viewedSource(source: TableSource, view: View, words = ''): Table
       return one && !('band' in one) ? colourOf(one.row, view.colours) : null;
     },
     shown: () => now(),
+    rows: () => now().filter((one) => !('band' in one)).length,
     sourceAt: (index) => {
       const one = now()[index];
       return one && !('band' in one) ? one.at : null;

@@ -2,6 +2,8 @@
 // schema of fields, how many rows there are, and the rows from one place to another. Any editor feeds a table this
 // way; the table draws only the rows in sight and a few around them, so 10,000 rows cost what 40 do.
 
+import type { View, ViewedSource } from './views.ts';
+
 /** What a column holds, which is how it is shown and what it is edited with (`cells.ts`). */
 export type FieldKind = 'text' | 'number' | 'choice' | 'checkbox' | 'date';
 
@@ -52,6 +54,11 @@ export interface TableSource {
   failed?(index: number): string | null;
   /** The colour a view's rules give row `index` (`layouts.ts`), drawn as a tint; null for none. */
   colourAt?(index: number): string | null;
+  /**
+   * The source's rows as a view shows them, where its server shows views itself (decision 0064): a table's views read
+   * through it and never load the rows. With none, a view is kept on the page (`viewedSource`).
+   */
+  viewed?(view: View, words: string): ViewedSource;
 }
 
 /** Where a table scrolled to its end goes as rows are added: to the new end, if it was at the end before. */

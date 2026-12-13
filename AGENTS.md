@@ -101,10 +101,13 @@ Copy and a task by the keys, a footnote and back; the shots `prose-readme` and `
 `node test/calendar.mjs` (the Deliveries' week: each at its time and side by side, a day's strip, the keys along the
 days and into a day's rows, Alt and the arrows moving one, a Sunday refused, a drag landing on the quarter hour, one
 taken back by Esc, a drop in a strip, the span by M, W and D; the shot `calendar-week`),
+`node test/serverviews.mjs` (the Ledger views: a million rows whose views a stand-in server works out, the page asking
+only for the count and the pages in sight, a filter and sort kept to, far down one page more, bands, words searched,
+the server down said and back; the shot `serverviews`),
 `node test/desktop.mjs` (the frame's desktop chrome as the desktop window frames the demo: nothing in a browser, the
 top claimed, the three buttons flush with the corner, drag regions, edges, maximised, macOS's room kept) and
 `node test/shots.mjs` (the tabs in every look and the starter, into `docs/shots/`; look at them, and commit them).
-All forty-seven use `src/check/browser.mjs`.
+All forty-eight use `src/check/browser.mjs`.
 
 **Shots are held to baselines** (0026): every shot a check takes is compared with its baseline in
 `docs/shots/baseline/` as a person sees it (anti-aliasing forgiven, canvases and running figures hidden), and the
@@ -134,7 +137,7 @@ never a deletion.
   is fed through a `BoardSource`**, and anything dragged uses `src/core/drag.ts` (0030). **A table's views are data**,
   drawn by `TableViews` over the windowed table (0031). **A graph is fed through a `GraphSource`**, laid out in
   a worker from the kit's own text, or on the page where none can be had, and still at rest (0035). **Rows chosen are acted on through `app.rowActions`**, and a big source is
-  read a page at a time with `pagedSource` (0034). **A view's layout and colours are its data** (0036). **Comments on words are
+  read a page at a time with `pagedSource` (0034), its views shown by the server where it takes them (`view`, 0064). **A view's layout and colours are its data** (0036). **Comments on words are
   fed through a `CommentSource`** and stand in a margin beside them (0037). **A file is seen in the one `Viewer`**, drawn
   on the page's body (0038). **A chart of several series is a `Plot`**, its colours the look's eight (0039). **A person's
   keys are the own layer** (`app.setOwnKeys`), changed on the `HotkeysPage` (0040). **Vim mode is `hearVim`**, off

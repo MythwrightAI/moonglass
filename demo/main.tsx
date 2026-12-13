@@ -48,6 +48,7 @@ import { addSteps } from './steps.tsx';
 import { addInbox } from './inbox.tsx';
 import { addReadme } from './readme.tsx';
 import { addDeliveries } from './deliveries.tsx';
+import { ledgerServer as serverOfLedger } from './ledgerserver.ts';
 import type { EffectsHook } from './effects.ts';
 
 const LAYOUT_KEY = 'moonglass-demo-layout-8';
@@ -239,6 +240,14 @@ app.rowActions.add({
 });
 // The ledger: a million entries from a server that takes a moment, read a page at a time (decision 0034), Alt+J.
 let ledgerDown = false;
+// How many of the ledger's rows were fetched one by one: none, for its views.
+let ledgerFetched = 0;
+const ledgerServer = serverOfLedger(() => ledgerDown);
+const LEDGER_VIEWS: View[] = [
+  { id: 'all', name: 'All', shared: false },
+  { id: 'over', name: 'Over 30', shared: false, filter: { join: 'all', rules: [{ field: 'qty', op: '>', value: '30' }] }, sorts: [{ field: 'cost', dir: 'down' }], colours: [{ colour: 'teal', rule: { field: 'qty', op: '≥', value: '38' } }] },
+  { id: 'supplier', name: 'By supplier', shared: false, group: 'supplier', sorts: [{ field: 'cost', dir: 'down' }] },
+];
 const ledger = pagedSource({
   fields: [
     { id: 'entry', name: 'Entry', width: 110 },
@@ -248,8 +257,11 @@ const ledger = pagedSource({
     { id: 'cost', name: 'Cost', width: 100, kind: 'number' },
   ],
   count: () => 1_000_000,
-  fetch: (from, to) => new Promise((done, fail) => setTimeout(() => (ledgerDown ? fail(new Error('The ledger is not answering: these rows are asked for again in a moment.')) : done(ledgerRows(from, to))), 150)),
+  fetch: (from, to) => new Promise((done, fail) => setTimeout(() => (ledgerFetched += to - from, ledgerDown ? fail(new Error('The ledger is not answering: these rows are asked for again in a moment.')) : done(ledgerRows(from, to))), 150)),
+  // Its views are the server's to work out (decision 0064): the Ledger views (Alt+H) never load the rows.
+  view: ledgerServer,
 });
+app.views.add({ id: 'ledgerviews', title: 'Ledger views', glyph: 'log', home: 'main', body: { kind: 'custom', component: () => <TableViews app={app} source={ledger} label="Ledger views" views={LEDGER_VIEWS} onOpen={(row) => app.toasts.add(`${row.entry}: ${row.part}, ${row.supplier}`)} /> } });
 app.views.add({ id: 'ledger', title: 'Ledger', glyph: 'log', home: 'main', body: { kind: 'table', source: ledger } });
 // The orders as a board (decision 0030), opened with Alt+B; not in the layout the demo starts with.
 const board = ordersBoard();
@@ -490,6 +502,7 @@ app.keymaps.add({
       'alt+q': 'view.open.inbox',
       'alt+d': 'view.open.readme',
       'alt+v': 'view.open.deliveries',
+      'alt+h': 'view.open.ledgerviews',
       'alt+o': 'order.new',
       'alt+p': 'view.open.parts',
       'alt+f': 'view.open.files',
@@ -562,7 +575,7 @@ hearKeys(app);
 // thing at a time where places go, as a web page does.
 hearAddress(app, { mode: asked.has('inplace') ? 'in-place' : 'tabs' });
 // For the browser check: it holds every command to having keys (`app.unreachable()`), as an app's own check would.
-(window as unknown as { moonglassDemo: { app: MoonGlass; effects: EffectsHook; graph: typeof graph; graphSettled: () => typeof graphs.graphSettled; ledger: typeof ledger; ledgerDown: (down: boolean) => void } }).moonglassDemo = { app, effects, graph, graphSettled: () => graphs.graphSettled, ledger, ledgerDown: (down) => void (ledgerDown = down) };
+(window as unknown as { moonglassDemo: { app: MoonGlass; effects: EffectsHook; graph: typeof graph; graphSettled: () => typeof graphs.graphSettled; ledger: typeof ledger; ledgerDown: (down: boolean) => void; ledgerServer: typeof ledgerServer; ledgerFetched: () => number } }).moonglassDemo = { app, effects, graph, graphSettled: () => graphs.graphSettled, ledger, ledgerDown: (down) => void (ledgerDown = down), ledgerServer, ledgerFetched: () => ledgerFetched };
 // A person's own keys (decision 0040), kept in this browser where it allows: read once the page's commands are made.
 render(<Shell />, document.getElementById('root')!);
 // Vim mode in the boxes written in (decision 0041), off until turned on in Help and settings.

@@ -650,6 +650,24 @@ const source: BoardSource = {
 
 `test/field.test.ts`; `test/fields.mjs`. The demo's New order (Alt+O).
 
+## A view the server shows
+
+```ts
+const ledger = pagedSource({ fields, count, fetch, view: { countView: (query) => api.count(query), fetchView: (query, from, to) => api.rows(query, from, to) } });
+<TableViews app={app} source={ledger} views={views} label="Ledger" />   // the views read through the server
+```
+
+- A source read a page at a time may take the view (decision 0064): the view's filter, sorts, group and words
+  (`queryOf`, said the same way each time by `queryKey`) are asked of the server. It answers a count (`entries`,
+  `rows`) and a page of entries: `{ band, count }` or `{ row, at, number }`.
+- `TableViews` asks `source.viewed(view, words)` where the source offers it; columns and colours stay the page's. Only
+  the table layout is offered for such a view.
+- Loading until the count and each page come; a refusal said in the rows, asked again after a while. A change goes to
+  the source's row, and the view is read again.
+- Pure: `queryOf`, `queryKey`, `pagedView`, `pager`.
+
+`test/pagedview.test.ts`; `test/serverviews.mjs`, with the shot `serverviews`. The demo's Ledger views (Alt+H).
+
 ## A calendar's week and day
 
 ```tsx

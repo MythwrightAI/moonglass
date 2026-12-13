@@ -65,7 +65,10 @@ export function TableViews({ app, source, label, views: given, onViews, onOpen, 
   const view = views.find((one) => one.id === at) ?? views[0]!;
   const draft = drafts[view.id];
   const shown = draft ?? view;
-  const viewed = useMemo(() => viewedSource(source, shown, words), [source, shown, words]);
+  // A source whose server shows views is asked for the view a page at a time (decision 0064); else it is kept here.
+  const viewed = useMemo(() => (source.viewed ? source.viewed(shown, words) : viewedSource(source, shown, words)), [source, shown, words]);
+  // A view the server shows is a table: the other layouts draw every row they show, which is never had here.
+  const layouts = source.viewed ? (['table'] as const) : LAYOUTS;
   // Drawn again as the source's rows change, whatever the layout: a calendar's row moved, a gallery's card changed.
   const [, redraw] = useState(0);
   useEffect(() => viewed.listen?.(() => redraw((n) => n + 1)), [viewed]);
@@ -80,7 +83,7 @@ export function TableViews({ app, source, label, views: given, onViews, onOpen, 
     else setViews(views.map((one) => (one.id === view.id ? next.view : one)));
   };
   const rules = (shown.filter?.rules ?? []).filter((one): one is Rule => 'field' in one);
-  const layout: ViewLayout = shown.layout ?? 'table';
+  const layout: ViewLayout = source.viewed ? 'table' : (shown.layout ?? 'table');
   const shownFields = viewedFields(source.fields, shown);
   const title = titleField(shownFields, shown.title);
   const dates = source.fields.filter((one) => one.kind === 'date' || one.id === shown.date);
@@ -227,11 +230,11 @@ export function TableViews({ app, source, label, views: given, onViews, onOpen, 
           + Colour
         </button>
         <span class="mg-views-layout">
-          <Select label="Layout" value={layout} options={LAYOUTS.map((one) => ({ value: one, label: LAYOUT_NAMES[one] }))} onChange={(next: ViewLayout) => change({ layout: next })} />
+          <Select label="Layout" value={layout} options={layouts.map((one) => ({ value: one, label: LAYOUT_NAMES[one] }))} onChange={(next: ViewLayout) => change({ layout: next })} />
           {(layout === 'gallery' || layout === 'list') && <Select label="Titled by" value={title?.id ?? ''} options={shownFields.map((one) => ({ value: one.id, label: one.name }))} onChange={(next) => change({ title: next })} />}
           {layout === 'calendar' && dates.length > 0 && <Select label="Placed by" value={date?.id ?? ''} options={dates.map((one) => ({ value: one.id, label: one.name }))} onChange={(next) => change({ date: next })} />}
         </span>
-        <span class="mg-views-count">{viewed.count() - (shown.group ? new Set(Array.from({ length: viewed.count() }, (_, i) => viewed.bandAt(i)).filter(Boolean)).size : 0)} of {viewed.total()}</span>
+        <span class="mg-views-count">{viewed.rows()} of {viewed.total()}</span>
       </div>
       {drafted(view, draft) && (
         <div class="mg-views-draft" role="status">

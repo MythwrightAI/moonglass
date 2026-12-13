@@ -4,6 +4,24 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.40.0 (2026-12-13)
+
+A view the server shows (decision 0064): table views over a million rows that never load them.
+
+- `pagedSource({ …, view: { countView, fetchView } })` takes the view: a table's filter, sorts, group and words
+  (`queryOf`) are asked of the server, which answers how many rows and bands the view comes to and those of a page,
+  each row with its place in the source and its number. `source.viewed(view, words)` gives the view, read a page at a
+  time (`pagedView`).
+- A view the server shows has the shape of one kept on the page (`ViewedSource`): `TableViews` draws either alike, and
+  asks the source wherever it offers `viewed`. Such a view is a table; the other layouts need every row.
+- Until the count comes the view is one loading row; a count or a page refused is said in the rows and asked again
+  after a while. A cell changed goes to the source by its place there, and the view is read again.
+- The pager is general (`pager`): `pagedSource` and `pagedView` both read through it.
+- Pure, with tests: `queryOf`, `queryKey`, `pagedView` against a stand-in server, compared with the same view on the
+  page.
+- The demo's Ledger views (Alt+H): a million entries, the views worked out by a stand-in server. `test/serverviews.mjs`
+  in the browser, with the shot `serverviews`.
+
 ## 0.39.0 (2026-12-13)
 
 A calendar's week and day (decision 0063).

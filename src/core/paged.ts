@@ -7,7 +7,10 @@
 //   const ledger = pagedSource({ fields, count: () => 1_000_000, fetch: (from, to) => api.rows(from, to) });
 //   <TableView source={ledger} label="Ledger" />
 
+import type { View } from './views.ts';
 import type { Field, Row, TableSource } from './windowed.ts';
+import type { ViewTaker } from './pagedview.ts';
+import { pagedView } from './pagedview.ts';
 
 export interface PagedAsk {
   fields: Field[];
@@ -27,6 +30,11 @@ export interface PagedAsk {
   later?: (ms: number, run: () => void) => void;
   change?: TableSource['change'];
   add?: TableSource['add'];
+  /**
+   * Where the server shows a view itself (decision 0064): its rows and bands for a view's filter, sorts, group and
+   * words, counted and fetched a page at a time. Given, a table's views read through it and never load the rows.
+   */
+  view?: ViewTaker;
 }
 
 /** The pages rows `from` to `to` (not including `to`) lie on. */
@@ -38,14 +46,14 @@ export function pagesOf(from: number, to: number, page: number): number[] {
 }
 
 /** The pages kept, those read longest ago let go first once there are more than `keep`. */
-export class PageCache {
-  private pages = new Map<number, Row[]>();
+export class PageCache<T = Row> {
+  private pages = new Map<number, T[]>();
   readonly keep: number;
   constructor(keep: number) {
     this.keep = keep;
   }
 
-  get(page: number): Row[] | undefined {
+  get(page: number): T[] | undefined {
     const rows = this.pages.get(page);
     if (rows) {
       // Read now: the last to be let go.
@@ -55,7 +63,7 @@ export class PageCache {
     return rows;
   }
 
-  put(page: number, rows: Row[]): void {
+  put(page: number, rows: T[]): void {
     this.pages.delete(page);
     this.pages.set(page, rows);
     while (this.pages.size > this.keep) this.pages.delete(this.pages.keys().next().value!);
@@ -83,9 +91,33 @@ export interface PagedSource extends TableSource {
   settled(): Promise<void>;
 }
 
-export function pagedSource(ask: PagedAsk): PagedSource {
+/** What a pager is asked: how many things there are, and those from `from` up to `to`, a page at a time. */
+export interface PagerAsk<T> {
+  count(): number;
+  fetch(from: number, to: number): Promise<T[]>;
+  page?: number;
+  keep?: number;
+  retryAfter?: number;
+  now?: () => number;
+  later?: (ms: number, run: () => void) => void;
+}
+
+/** Things read a page at a time, of any kind: rows for `pagedSource`, a view's rows and bands for `pagedView`. */
+export interface Pager<T> {
+  /** The thing at `index` where its page is here; its page is asked for where not. */
+  get(index: number): T | undefined;
+  loading(index: number): boolean;
+  failed(index: number): string | null;
+  listen(heard: () => void): () => void;
+  /** Tells whoever listens, as when something read for it came. */
+  tell(): void;
+  refresh(): void;
+  settled(): Promise<void>;
+}
+
+export function pager<T>(ask: PagerAsk<T>): Pager<T> {
   const page = Math.max(1, ask.page ?? 100);
-  const cache = new PageCache(Math.max(2, ask.keep ?? 60));
+  const cache = new PageCache<T>(Math.max(2, ask.keep ?? 60));
   const now = ask.now ?? (() => Date.now());
   const retryAfter = ask.retryAfter ?? 2000;
   const later = ask.later ?? ((ms: number, run: () => void) => void setTimeout(run, ms));
@@ -126,19 +158,14 @@ export function pagedSource(ask: PagedAsk): PagedSource {
   };
 
   return {
-    fields: ask.fields,
-    count: () => ask.count(),
-    read(from, to) {
-      const end = Math.min(to, ask.count());
-      const rows: Row[] = [];
-      for (const p of pagesOf(from, end, page)) {
-        const kept = cache.get(p);
-        if (!kept) want(p);
-        const first = Math.max(from, p * page);
-        const last = Math.min(end, (p + 1) * page);
-        for (let i = first; i < last; i += 1) rows.push(kept?.[i - p * page] ?? {});
+    get(index) {
+      const p = Math.floor(index / page);
+      const kept = cache.get(p);
+      if (!kept) {
+        want(p);
+        return undefined;
       }
-      return rows;
+      return kept[index - p * page];
     },
     loading: (index) => !cache.has(Math.floor(index / page)) && !failures.has(Math.floor(index / page)),
     failed: (index) => (cache.has(Math.floor(index / page)) ? null : (failures.get(Math.floor(index / page))?.why ?? null)),
@@ -146,6 +173,7 @@ export function pagedSource(ask: PagedAsk): PagedSource {
       heard.add(one);
       return () => void heard.delete(one);
     },
+    tell,
     refresh() {
       round += 1;
       cache.clear();
@@ -156,7 +184,27 @@ export function pagedSource(ask: PagedAsk): PagedSource {
     async settled() {
       while (fetching.size) await Promise.allSettled([...fetching.values()]);
     },
+  };
+}
+
+export function pagedSource(ask: PagedAsk): PagedSource {
+  const rows = pager<Row>(ask);
+  return {
+    fields: ask.fields,
+    count: () => ask.count(),
+    read(from, to) {
+      const end = Math.min(to, ask.count());
+      const out: Row[] = [];
+      for (let i = from; i < end; i += 1) out.push(rows.get(i) ?? {});
+      return out;
+    },
+    loading: rows.loading,
+    failed: rows.failed,
+    listen: rows.listen,
+    refresh: rows.refresh,
+    settled: rows.settled,
     change: ask.change,
     add: ask.add,
+    ...(ask.view ? { viewed: (view: View, words = '') => pagedView({ ...ask, ...ask.view!, fields: ask.fields, view, words, total: ask.count, base: ask.change }) } : {}),
   };
 }
