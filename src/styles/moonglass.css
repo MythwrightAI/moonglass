@@ -113,6 +113,8 @@
   color-scheme: dark;
   font-family: var(--mg-font);
   font-size: calc(13px * var(--mg-size));
+  /* The `line` token (decision 0072): the font's own line height until a look says one. */
+  line-height: var(--mg-line-height, normal);
   color: var(--mg-text);
   background: var(--mg-bg);
 }
@@ -399,8 +401,39 @@ button {
   text-align: center;
 }
 
+/* The `button-height` token (decision 0072). Unsaid, a kit's button is at least 34 px times `--mg-tall` and as tall as
+   its words and padding make it; said, it is that height times `--mg-tall`, its line centred by the padding. The two
+   derived variables are left with no value while the token has none (a var() of nothing), so each falls back. */
+.mg-control.mg-button {
+  --mg-button-tall: calc(var(--mg-button-height) * var(--mg-tall));
+  --mg-button-pad: max(0px, calc((var(--mg-button-height) * var(--mg-tall) - 1lh) / 2 - 1px));
+  height: var(--mg-button-tall, auto);
+  min-height: var(--mg-button-tall, calc(34px * var(--mg-tall)));
+  padding-top: var(--mg-button-pad, calc(6px * var(--mg-density)));
+  padding-bottom: var(--mg-button-pad, calc(6px * var(--mg-density)));
+}
+
 .mg-button:active {
   background: rgba(70, 227, 255, 0.16);
+}
+
+/* A primary button (decision 0072, gap 40): the one main action of a view (Send, New, Share), in the look's accent,
+   its words in the ink drawn on the accent; at the look's control height like any other. */
+.mg-button.primary {
+  border: 1px solid var(--mg-accent);
+  background: var(--mg-accent);
+  color: var(--mg-accent-ink, var(--mg-bg));
+  font-weight: 600;
+}
+
+.mg-button.primary:hover {
+  border-color: var(--mg-accent);
+  filter: brightness(1.08);
+}
+
+.mg-button.primary:active {
+  background: var(--mg-accent);
+  filter: brightness(0.94);
 }
 
 .mg-choice {

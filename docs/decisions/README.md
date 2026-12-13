@@ -117,3 +117,4 @@ that exists, and this index to every entry with its status and date.
 | [0069](0069-avatars-a-switcher-and-a-page-head.md) | Avatars, a workspace switcher and a page head are the kit's | accepted | 2026-12-13 |
 | [0070](0070-a-group-with-no-strip-and-rail-items.md) | A dock group may go without its tab strip, and a rail item may run a command and carry a badge | accepted | 2026-12-13 |
 | [0071](0071-prose-for-messages-contents-and-the-apps-marks.md) | Prose for messages, a page's contents, and marks the app draws in the words | accepted | 2026-12-13 |
+| [0072](0072-the-looks-text-buttons-and-a-pages-type-as-tokens.md) | The look's text, its buttons and a page's type, as tokens | accepted | 2026-12-13 |

@@ -569,8 +569,11 @@ async function squeezedPreview() {
 try {
   const gallery = await browser.newPage({ viewport: { width: 1200, height: 800 } });
   await gallery.goto(`${address}/templates/`);
-  const cards = await gallery.locator('[data-template-card] svg').count();
-  said(cards === 3, `the templates' page shows each template with a thumbnail drawn from its layout (${cards})`);
+  // Each thumbnail an image of the layout's picture, never markup in the page (AGENTS.md, Security); drawn once loaded.
+  await gallery.waitForFunction(() => [...document.querySelectorAll('[data-template-card] img')].every((one) => one.complete && one.naturalWidth > 0), null, { timeout: 5000 }).catch(() => {});
+  const cards = await gallery.evaluate(() => [...document.querySelectorAll('[data-template-card] img')].filter((one) => one.src.startsWith('data:image/svg+xml') && one.naturalWidth === 240).length);
+  const markup = await gallery.locator('[data-template-card] svg').count();
+  said(cards === 3 && markup === 0, `the templates' page shows each template with a thumbnail drawn from its layout, as an image (${cards}, ${markup} as markup)`);
   await look(gallery, 'templates-gallery');
   await gallery.close();
   await video();

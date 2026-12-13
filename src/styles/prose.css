@@ -22,7 +22,7 @@
 .mg-prose .mg-prose-code,
 .mg-prose .mg-prose-table,
 .mg-prose .mg-prose-html {
-  margin: 0 0 calc(12px * var(--mg-density));
+  margin: 0 0 calc(var(--mg-prose-gap, 12px) * var(--mg-density));
 }
 
 .mg-prose h1,
@@ -42,13 +42,17 @@
 }
 
 .mg-prose h2 {
-  padding-bottom: calc(4px * var(--mg-density));
-  border-bottom: 1px solid var(--mg-line);
-  font-size: calc(20px * var(--mg-size));
+  /* `prose-h2-rule` (decision 0072): 1 draws the rule under it and its room, 0 neither. */
+  padding-bottom: calc(4px * var(--mg-density) * var(--mg-prose-h2-rule, 1));
+  border-bottom: calc(1px * var(--mg-prose-h2-rule, 1)) solid var(--mg-line);
+  font-size: calc(var(--mg-prose-h2-size, 20px) * var(--mg-size));
+  font-weight: var(--mg-prose-h2-weight, 650);
 }
 
 .mg-prose h3 {
-  font-size: calc(16px * var(--mg-size));
+  color: var(--mg-prose-h3-ink, inherit);
+  font-size: calc(var(--mg-prose-h3-size, 16px) * var(--mg-size));
+  text-transform: var(--mg-prose-h3-case, none);
 }
 
 .mg-prose h4,
@@ -72,14 +76,14 @@
 }
 
 .mg-prose a {
-  color: var(--mg-accent);
+  color: var(--mg-prose-link, var(--mg-accent));
   text-decoration: underline;
-  text-decoration-color: color-mix(in srgb, var(--mg-accent) 45%, transparent);
+  text-decoration-color: color-mix(in srgb, var(--mg-prose-link, var(--mg-accent)) 45%, transparent);
   text-underline-offset: 2px;
 }
 
 .mg-prose a:hover {
-  text-decoration-color: var(--mg-accent);
+  text-decoration-color: var(--mg-prose-link, var(--mg-accent));
 }
 
 .mg-prose code {
@@ -96,7 +100,7 @@
 }
 
 .mg-prose li + li {
-  margin-top: calc(3px * var(--mg-density));
+  margin-top: calc(var(--mg-prose-item-gap, 3px) * var(--mg-density));
 }
 
 .mg-prose li > p {
@@ -176,7 +180,7 @@
 }
 
 .mg-prose-code-head {
-  display: flex;
+  display: var(--mg-prose-code-head, flex);
   align-items: center;
   justify-content: space-between;
   padding: calc(3px * var(--mg-density)) calc(6px * var(--mg-density)) calc(3px * var(--mg-density)) calc(12px * var(--mg-density));
@@ -186,6 +190,7 @@
 }
 
 .mg-prose-copy {
+  display: var(--mg-prose-code-copy, inline-block);
   padding: calc(2px * var(--mg-density)) calc(8px * var(--mg-density));
   border: 1px solid transparent;
   border-radius: var(--mg-radius);
@@ -207,7 +212,7 @@
   padding: calc(10px * var(--mg-density)) calc(12px * var(--mg-density));
   overflow: auto;
   font-family: var(--mg-mono);
-  font-size: calc(12.5px * var(--mg-size));
+  font-size: calc(var(--mg-prose-code-size, 12.5px) * var(--mg-size));
   line-height: 1.55;
   tab-size: 2;
 }
@@ -259,8 +264,9 @@
 }
 
 .mg-prose table {
+  width: var(--mg-prose-table-width, auto);
   border-collapse: collapse;
-  font-size: calc(13px * var(--mg-size));
+  font-size: calc(var(--mg-prose-table-size, 13px) * var(--mg-size));
   font-variant-numeric: tabular-nums;
 }
 
@@ -268,6 +274,9 @@
 .mg-prose td {
   padding: calc(5px * var(--mg-density)) calc(12px * var(--mg-density));
   border: 1px solid var(--mg-line);
+  /* `prose-table-lines` (decision 0072): `rows` draws the lines between rows only. */
+  border-left-width: var(--mg-prose-table-sides, 1px);
+  border-right-width: var(--mg-prose-table-sides, 1px);
   text-align: left;
 }
 
@@ -324,6 +333,13 @@
   padding-bottom: 0;
   border-bottom: 0;
   font-size: calc(14px * var(--mg-size));
+  font-weight: 650;
+}
+
+/* A page's heading type, as a look says it, is no message's. */
+.mg-prose-compact h3 {
+  color: inherit;
+  text-transform: none;
 }
 
 .mg-prose-compact > :last-child {
@@ -349,7 +365,7 @@
 
 .mg-contents-title {
   color: var(--mg-faint);
-  font-size: calc(11px * var(--mg-size));
+  font-size: calc(var(--mg-contents-title-size, 11px) * var(--mg-size));
   font-weight: 600;
   letter-spacing: 0.06em;
   text-transform: uppercase;

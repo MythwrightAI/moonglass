@@ -207,7 +207,7 @@
 /* The display type: a line that leads a page or a slide, at most `--mg-display-max`, smaller on a narrow window. */
 .mg-display {
   margin: 0;
-  font-size: clamp(min(var(--mg-display-min, 18px), var(--mg-display-max, 28px)), var(--mg-display-vw, 1.2) * 1vw + 12px, var(--mg-display-max, 28px));
+  font-size: clamp(min(var(--mg-display-min, 18px), var(--mg-display-max, 28px)), var(--mg-display-vw, 1.2) * 1vw + var(--mg-display-base, 12px), var(--mg-display-max, 28px));
   font-weight: 600;
   line-height: 1.25;
   letter-spacing: -0.01em;

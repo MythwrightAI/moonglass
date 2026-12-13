@@ -7,7 +7,7 @@
 // - the foot as wide as the page (`footWidth="page"`);
 // - a slide arriving already fitted: its text a step smaller than its own size, not than 1em (FitText at any level);
 // - ← and → answered by a grid in a slide never also go to another slide (`defaultPrevented`);
-// - the display type's smallest and growth by tokens (`display-min`, `display-vw`);
+// - the display type's smallest, constant and growth by tokens (`display-min`, `display-base`, `display-vw`);
 // - every command has keys; the shot `framed-stage` held to its baseline.
 //
 //   node test/framed.mjs [address] [--shots] [--accept]   the address defaults to http://127.0.0.1:7791 (./serve first)
@@ -205,7 +205,11 @@ try {
   await page.evaluate(() => window.moonglassDemo.app.tokens.apply({ 'display-vw': 3 }));
   await frames(page);
   const grown = await page.evaluate(() => parseFloat(getComputedStyle(document.querySelector('.mg-display')).fontSize));
-  said(flat === 20 && Math.abs(grown - (0.03 * 1440 + 12)) < 0.5, `the display type's smallest and growth are tokens (${flat} px at 0 vw, ${grown} px at 3)`);
+  // ArgoFab's question, 16 px and 0.9 hundredths of the window's width: the constant is a token too.
+  await page.evaluate(() => window.moonglassDemo.app.tokens.apply({ 'display-base': 16, 'display-vw': 0.9 }));
+  await frames(page);
+  const based = await page.evaluate(() => parseFloat(getComputedStyle(document.querySelector('.mg-display')).fontSize));
+  said(flat === 20 && Math.abs(grown - (0.03 * 1440 + 12)) < 0.5 && Math.abs(based - (16 + 0.009 * 1440)) < 0.5, `the display type's smallest, growth and constant are tokens (${flat} px at 0 vw, ${grown} px at 3, ${based} px at 16 px and 0.9)`);
 
   const left = await unreachable(page);
   said(left.length === 0, `every command has keys (${left.join(', ') || 'none left'})`);

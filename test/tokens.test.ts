@@ -189,3 +189,34 @@ test("prose's and the outline's type are tokens, at Mythwright's numbers: a mess
   assert.equal(value('outline-line'), 1.45);
   assert.equal(cssValueOf(byId('prose-size'), 15), '15px');
 });
+
+test("the look's line height is the font's own until said, 0 standing for it as CSS's word, and a button's height is a token", () => {
+  const line = byId('line');
+  assert.equal((line as { init: number }).init, 0);
+  assert.equal(cssValueOf(line, 0), 'normal');
+  assert.equal(cssValueOf(line, 1.45), '1.45');
+  assert.equal(cssValueOf(byId('button-height'), 28), '28px');
+  assert.equal((byId('button-height') as { init: number }).init, 34);
+  assert.equal(tokenRefusal(line, 4), '"line" is a number from 0 to 3 (by default 0); 4 is outside that.');
+  // Unsaid, neither is put on the root, so the stylesheet's own fallbacks (`normal`, 34 px) stand.
+  const put: Record<string, string> = {};
+  const tokens = new Tokens(() => ({ style: { setProperty: (name: string, value: string) => void (put[name] = value), removeProperty: (name: string) => void delete put[name] } }));
+  tokens.apply({ line: 1.45, 'button-height': 28 });
+  assert.deepEqual(put, { '--mg-line-height': '1.45', '--mg-button-height': '28px' });
+  tokens.apply({ line: 0 });
+  assert.equal(put['--mg-line-height'], 'normal');
+  tokens.reset();
+  assert.deepEqual(put, {});
+});
+
+test("no kit token's variable is one the stylesheets keep for a colour (a line's colour is --mg-line)", async () => {
+  const { readdir, readFile } = await import('node:fs/promises');
+  const sheets = ['src/styles', 'src/styles/looks'];
+  const declared: string[] = [];
+  for (const dir of sheets) for (const name of await readdir(dir)) if (name.endsWith('.css')) declared.push(...(await readFile(`${dir}/${name}`, 'utf8')).match(/--mg-[\w-]+:\s*[^;]+/g) ?? []);
+  for (const one of KIT_TOKENS) {
+    const css = 'css' in one ? one.css : undefined;
+    if (!css) continue;
+    for (const said of declared.filter((line) => line.startsWith(`${css}:`))) assert.doesNotMatch(said, /:\s*(#|rgba?\(|hsla?\(|color-mix)/, `${one.id} sets ${css}, which a stylesheet keeps as a colour`);
+  }
+});

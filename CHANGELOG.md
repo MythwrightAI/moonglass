@@ -4,6 +4,39 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.47.0 (2026-12-13)
+
+The look's text, its buttons and a page's type, as tokens (decision 0072; gaps 30, 31, 33 and 40).
+
+- `line`: the line height the look's text inherits; 0, the usual, is the font's own. A number token may say what its
+  variable is at 0 (`zero`).
+- `button-height`: a kit button's height times `--mg-tall`, its line centred at any line height, size and density.
+  Unsaid, a button is as before.
+- Mythwright's looks say 1.45 and 28 px; a value the app applies lies over them. Their shots changed.
+- A page's type as tokens, each default as before: `prose-gap`, `prose-item-gap`, `prose-h2-size`, `prose-h2-weight`,
+  `prose-h2-rule`, `prose-h3-size`, `prose-h3-ink`, `prose-h3-case`, `prose-code-size`, `prose-code-head`,
+  `prose-code-copy`, `prose-table-width`, `prose-table-size`, `prose-table-lines`, `prose-link-ink` and
+  `contents-title-size`. Mythwright's pages, the words at 15 px on 1.68: `prose-size` 15, `prose-line` 1.68,
+  `prose-gap` 10.5, `prose-item-gap` 3, `prose-h2-size` 21.75, `prose-h2-weight` 700, `prose-h2-rule` `none`,
+  `prose-h3-size` 17.7, `prose-h3-ink` `faint`, `prose-h3-case` `capitals`, `prose-code-size` 15, `prose-code-head`
+  `none`, `prose-table-width` `full`, `prose-table-size` 14.1, `prose-table-lines` `rows`, `prose-link-ink` `text`,
+  `contents-title-size` 11.5. Compact prose keeps its own headings.
+- A primary button, `mg-button primary`, for the one main action of a view (gap 40): the look's accent and the ink on it,
+  at the control height. The demo's New order draws Cancel and Place the order as kit buttons, the second primary; the
+  shots `fields-calendar` and `fields-refused` changed.
+- `display-base`: the display type's constant (12 px, as before), so ArgoFab's `16px + 0.9vw` is said by tokens.
+- Security (the owner's word: Mythwright is the only authority): `AGENTS.md` says moon glass holds none, draws untrusted
+  text and runs an embedded part in a frame of no origin. `test/markup.test.ts` fails any `innerHTML`, `outerHTML`,
+  `insertAdjacentHTML` or `dangerouslySetInnerHTML` in `src/` not listed with its reason; the list is empty. The desktop
+  chrome's glyphs are made as elements, the gallery's thumbnails are images, and `thumbnailSvg` escapes the app's
+  accent. The shot `templates-gallery` changed by a few pixels of the image's drawing.
+- The full browser suite found the token table of the Layout longer by `display-base`: the shot `tokens-layout`.
+- A test reads every stylesheet so no token's variable is one kept for a colour (the first name tried, `--mg-line`,
+  was a line's colour).
+- `test/looks.mjs` holds a button at 28 px with its line centred and the text at 1.45 in Mythwright's look, the kit's
+  own at 34 px and the font's own, and an app's tokens over the look; `test/prose.mjs` a page's type by tokens and back,
+  with the shot `prose-page`.
+
 ## 0.46.2 (2026-12-13)
 
 A fault in the fitting stage, found by ArgoFab.

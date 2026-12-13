@@ -284,6 +284,8 @@ const escape = (text: string) => text.replace(/[&<>"]/g, (c) => ({ '&': '&amp;',
  */
 export function thumbnailSvg<O extends TemplateOptions>(info: TemplateInfo<O>, state?: Dock, size = { width: 240, height: 150 }, accent = '#46e3ff'): string {
   const { width, height } = size;
+  // The accent is the app's: written into the picture only as an attribute's escaped words.
+  accent = escape(accent);
   const dockOf = state ?? startingDock(info, { ...COMMON, ...info.defaults } as O);
   const k = width / NOMINAL.width;
   const parts: string[] = [`<rect width="${width}" height="${height}" rx="1" fill="#070a14"/>`];

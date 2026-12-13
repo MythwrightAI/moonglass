@@ -4,6 +4,12 @@
  * every tier: solid panels, a soft depth, no glass, glow or drift, so a picture of the client does not change with the
  * machine. A colour changed in those lists is changed here alike.
  */
+/* The client's text and buttons, the same in all three (decision 0072): its lines at 1.45 of their size and its buttons
+   28 px, said as the tokens' variables, which a value the app applies lies over. */
+:root:is([data-theme='grid-iron'], [data-theme='rose-pine'], [data-theme='tokyo-midnight']) {
+  --mg-line-height: 1.45;
+  --mg-button-height: 28px;
+}
 /* Grid iron: greys and blacks, and a burnt orange for what is live. */
 :root[data-theme='grid-iron'] {
   --mg-bg: #0c0c0c;

@@ -34,6 +34,11 @@ export interface NumberToken extends Said {
    * (`16cqh`), so a part that is a size container reads it against its own height.
    */
   css?: string;
+  /**
+   * What the CSS variable says at 0, where 0 stands for a word CSS has rather than a number (a line height of 0 is the
+   * font's own, `normal`).
+   */
+  zero?: string;
 }
 
 /** Words: one line by default, or lines; never blank unless `blank`. */
@@ -90,12 +95,17 @@ export const KIT_TOKENS: readonly Token[] = [
   { id: 'clamp-lines', kind: 'lines', says: 'A long text stands as this many lines, with "more"', init: 2, least: 1, most: 12, css: '--mg-clamp-lines' },
   { id: 'display-max', kind: 'px', says: 'The display type at its largest (smaller on a narrow window)', init: 28, least: 14, most: 64, css: '--mg-display-max' },
   { id: 'display-min', kind: 'px', says: 'The display type at its smallest, on a narrow window', init: 18, least: 10, most: 64, css: '--mg-display-min' },
-  { id: 'display-vw', kind: 'number', says: "How much the display type grows with the window's width, in hundredths of it (with 12 px), between its smallest and largest", init: 1.2, least: 0, most: 10, css: '--mg-display-vw' },
+  { id: 'display-base', kind: 'px', says: "The display type's constant, to which its share of the window's width is added, between its smallest and largest", init: 12, least: 0, most: 64, css: '--mg-display-base' },
+  { id: 'display-vw', kind: 'number', says: "How much the display type grows with the window's width, in hundredths of it (with display-base), between its smallest and largest", init: 1.2, least: 0, most: 10, css: '--mg-display-vw' },
   { id: 'page-margin', kind: 'px', says: "The page's margin outside the stage's ‹ and ›, and either side of a foot as wide as the page", init: 0, least: 0, most: 400, css: '--mg-stage-page-margin' },
   // A look's scales (decision 0061): every size of text, the room within things, every corner the radius tokens draw.
   { id: 'size', kind: 'number', says: 'How big text is, as a share of the usual (heights of rows and controls go by it too)', init: 1, least: 0.75, most: 1.5, css: '--mg-size' },
   { id: 'density', kind: 'number', says: 'How close things stand: the room within rows, cells and controls, and their heights, as a share', init: 1, least: 0.6, most: 1.6, css: '--mg-density' },
   { id: 'round', kind: 'number', says: 'How round corners are, as a share of the nearly square usual (2 px); 0 is square', init: 1, least: 0, most: 6, css: '--mg-round' },
+  // The look's text and its buttons (decision 0072): the line height everything inherits, 0 the font's own (`normal`,
+  // the usual); and the height of a kit's button, its words centred in it.
+  { id: 'line', kind: 'number', says: "The line height of the look's text, as a share of its size; 0 is the font's own", init: 0, least: 0, most: 3, css: '--mg-line-height', zero: 'normal' },
+  { id: 'button-height', kind: 'px', says: "A button's height at the look's usual size and density, its words centred in it", init: 34, least: 16, most: 64, css: '--mg-button-height' },
   { id: 'letters', kind: 'choice', says: 'What everything is written in: the usual letters, a serif, a humanist or a monospace, each what a system has', init: 'usual', choices: ['usual', 'serif', 'humanist', 'mono'], css: '--mg-font', values: STACKS },
   // The type of prose and of an outline's lines (decision 0071), so an app matches another's to the half pixel.
   { id: 'prose-size', kind: 'px', says: "Prose's size of text, at the look's usual size", init: 14, least: 8, most: 32, css: '--mg-prose-size' },
@@ -103,6 +113,24 @@ export const KIT_TOKENS: readonly Token[] = [
   { id: 'message-size', kind: 'px', says: "Compact prose's size of text (a message's words), at the look's usual size", init: 13, least: 8, most: 32, css: '--mg-message-size' },
   { id: 'message-line', kind: 'number', says: "Compact prose's line height, as a share of its size", init: 1.45, least: 1, most: 3, css: '--mg-message-line' },
   { id: 'outline-line', kind: 'number', says: "An outline's lines' line height, as a share of their size", init: 1.45, least: 1, most: 3, css: '--mg-outline-line' },
+  // Prose's page type (decision 0072), so a look matches another app's pages without CSS of its own: the room after a
+  // paragraph and between list items, the second and third headings, code blocks, tables, links and the contents' title.
+  { id: 'prose-gap', kind: 'px', says: 'The room after a paragraph, a list, a quote, a code block or a table in prose', init: 12, least: 0, most: 48, css: '--mg-prose-gap' },
+  { id: 'prose-item-gap', kind: 'px', says: "The room between a list's items in prose", init: 3, least: 0, most: 24, css: '--mg-prose-item-gap' },
+  { id: 'prose-h2-size', kind: 'px', says: "A second-level heading's size in prose, at the look's usual size", init: 20, least: 8, most: 64, css: '--mg-prose-h2-size' },
+  { id: 'prose-h2-weight', kind: 'number', says: "A second-level heading's weight in prose, 100 to 900", init: 650, least: 100, most: 900, css: '--mg-prose-h2-weight' },
+  { id: 'prose-h2-rule', kind: 'choice', says: 'Whether a second-level heading in prose has a rule under it', init: 'line', choices: ['line', 'none'], css: '--mg-prose-h2-rule', values: { line: '1', none: '0' } },
+  { id: 'prose-h3-size', kind: 'px', says: "A third-level heading's size in prose, at the look's usual size", init: 16, least: 8, most: 64, css: '--mg-prose-h3-size' },
+  { id: 'prose-h3-ink', kind: 'choice', says: "A third-level heading's ink in prose: the words', dim or faint", init: 'text', choices: ['text', 'dim', 'faint'], css: '--mg-prose-h3-ink', values: { text: 'inherit', dim: 'var(--mg-dim)', faint: 'var(--mg-faint)' } },
+  { id: 'prose-h3-case', kind: 'choice', says: 'A third-level heading in prose as written or in capitals', init: 'as-written', choices: ['as-written', 'capitals'], css: '--mg-prose-h3-case', values: { 'as-written': 'none', capitals: 'uppercase' } },
+  { id: 'prose-code-size', kind: 'px', says: "A code block's size of text in prose, at the look's usual size", init: 12.5, least: 8, most: 32, css: '--mg-prose-code-size' },
+  { id: 'prose-code-head', kind: 'choice', says: "Whether a code block in prose has its head, its language and Copy", init: 'shown', choices: ['shown', 'none'], css: '--mg-prose-code-head', values: { shown: 'flex', none: 'none' } },
+  { id: 'prose-code-copy', kind: 'choice', says: "Whether a code block's head in prose has Copy", init: 'shown', choices: ['shown', 'none'], css: '--mg-prose-code-copy', values: { shown: 'inline-block', none: 'none' } },
+  { id: 'prose-table-width', kind: 'choice', says: 'A table in prose as wide as its words, or the full width', init: 'fit', choices: ['fit', 'full'], css: '--mg-prose-table-width', values: { fit: 'auto', full: '100%' } },
+  { id: 'prose-table-size', kind: 'px', says: "A table's size of text in prose, at the look's usual size", init: 13, least: 8, most: 32, css: '--mg-prose-table-size' },
+  { id: 'prose-table-lines', kind: 'choice', says: "A table's lines in prose: round every cell, or between rows only", init: 'grid', choices: ['grid', 'rows'], css: '--mg-prose-table-sides', values: { grid: '1px', rows: '0px' } },
+  { id: 'prose-link-ink', kind: 'choice', says: "A link's ink in prose: the accent, or the words' own (underlined either way)", init: 'accent', choices: ['accent', 'text'], css: '--mg-prose-link', values: { accent: 'var(--mg-accent)', text: 'currentColor' } },
+  { id: 'contents-title-size', kind: 'px', says: "The size of a document's contents' title, at the look's usual size", init: 11, least: 8, most: 24, css: '--mg-contents-title-size' },
   { id: 'backdrop-density', kind: 'number', says: "How many bubbles or petals, as a share of the number the window's size is given", init: 1, least: 0, most: 4 },
   { id: 'backdrop-speed', kind: 'number', says: 'How fast the bubbles drift or the petals fall, as a share', init: 1, least: 0, most: 4 },
   { id: 'backdrop-pops', kind: 'number', says: 'How likely a bubble is to pop at the end of its life rather than fade, 0 to 1', init: 0.5, least: 0, most: 1 },
@@ -209,6 +237,7 @@ export function cssValueOf(token: Token, value: TokenValue): string {
   if (token.kind === 'text') return cssString(String(value));
   if (token.kind === 'choice') return token.values?.[String(value)] ?? String(value);
   if (token.kind === 'list') return '';
+  if (value === 0 && token.zero) return token.zero;
   return token.kind === 'px' ? `${value}px` : token.kind === 'ms' ? `${value}ms` : token.kind === 'share' ? `${value}cqh` : String(value);
 }
 

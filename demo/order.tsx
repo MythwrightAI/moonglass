@@ -55,10 +55,10 @@ function NewOrder({ close, today, done }: { close: () => void; today: Day; done:
         </Field>
       </FieldGroup>
       <div class="demo-order-foot">
-        <button type="button" class="mg-button quiet" onClick={close}>
+        <button type="button" class="mg-control mg-button quiet" onClick={close}>
           Cancel
         </button>
-        <button type="submit" class="mg-button demo-order-send">
+        <button type="submit" class="mg-control mg-button primary demo-order-send">
           Place the order
         </button>
       </div>

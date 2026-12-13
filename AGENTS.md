@@ -156,7 +156,8 @@ never a deletion.
   value tuned by eye is a layout token** (`app.tokens`, 0052), read from its CSS variable with the default as fallback;
   words an app tunes (a line, examples, a choice of backdrop) are tokens of words (0057), read with `text`, `lines` and
   `choice`. **A size of text is written times `--mg-size`**, a row's or control's height times `--mg-tall` and its
-  padding times `--mg-density`, and rows laid out by number read `useRowHeight` (0061); a person's look is
+  padding times `--mg-density`, and rows laid out by number read `useRowHeight` (0061); the text's line height is the
+  `line` token, a kit button's height `button-height`, and prose's page type tokens (0072); a person's look is
   `wearLooks`; **a refusal or an error is drawn in `var(--mg-error)`** (0066). **Markdown is drawn by `Prose`** from plain values, never as HTML; an image only through the app's
   `resolveImage` (0062).
 - **The desktop window is `moonglass-window`** (0049): an app runs in it unchanged; what it knows of the window is
@@ -190,6 +191,18 @@ never a deletion.
 - **A browser check waits for what it names** (0050), never a fixed while: a part that moves in frames is timed from the
   press as the page heard it to the frame its state is seen in, allowed its duration and two of the longest frame gaps.
 - Errors are sentences for the person reading them, and say what to do next.
+
+## Security
+
+- **moon glass holds no authority.** Mythwright is the only authority across the repositories (the owner, 2026-12-13):
+  the kit keeps no keys, sessions or permissions, decides nothing about who may do what, and asks the app, which asks
+  its server. A part that seems to need a rule of who may is an app's source answering yes or no with a sentence.
+- **It draws untrusted text.** Prose is drawn from plain values, never as HTML (0062); a link goes only where `safeHref`
+  lets it; an image is fetched only through the app's `resolveImage`. Nothing in `src/` makes markup from a string
+  (`innerHTML`, `outerHTML`, `insertAdjacentHTML`, `dangerouslySetInnerHTML`): `test/markup.test.ts` fails on one,
+  but where it is listed with why only the kit's own text can reach it. The list is empty.
+- **An embedded part runs in a frame of no origin**: a template exported as one file runs under ArgoFab's prototype
+  policy, nothing fetched and storage refused, which `node test/sandboxed.mjs` holds.
 
 ## Rules of the repository
 

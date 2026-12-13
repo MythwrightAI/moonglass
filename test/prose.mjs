@@ -137,6 +137,54 @@ try {
   await page.evaluate(() => document.querySelector('.mg-view:not([hidden]) .demo-message').scrollIntoView({ block: 'center' }));
   await pictures.look(page, 'prose-message', { clip: await page.locator('.mg-view:not([hidden]) .demo-message').boundingBox() });
 
+  // A page's type as a look sets it by tokens (decision 0072): Mythwright's pages, the words at 15 px on 1.68.
+  const typeOf = () =>
+    page.evaluate(() => {
+      const box = document.querySelector('.mg-view:not([hidden]) .demo-readme .mg-prose');
+      const style = (one) => getComputedStyle(one);
+      const h2 = style(box.querySelector('#readme-stations'));
+      const h3 = style(box.querySelector('#readme-today'));
+      const items = box.querySelectorAll('li + li');
+      const link = box.querySelector('a[href="mailto:line@example.org"]');
+      const table = box.querySelector('table');
+      return {
+        words: style(box).fontSize,
+        h2: `${h2.fontSize} ${h2.fontWeight} ${h2.borderBottomWidth}`,
+        h3: `${h3.fontSize} ${h3.color === style(box).color ? 'text' : h3.color} ${h3.textTransform}`,
+        gap: style(box.querySelector('p')).marginBottom,
+        item: items.length ? style(items[0]).marginTop : '',
+        code: style(box.querySelector('.mg-prose-code pre')).fontSize,
+        head: style(box.querySelector('.mg-prose-code-head')).display,
+        table: `${Math.round(table.getBoundingClientRect().width) === Math.round(box.getBoundingClientRect().width) ? 'full' : 'fit'} ${style(table).fontSize} ${style(box.querySelector('td')).borderLeftWidth}`,
+        link: style(link).color === style(box).color ? 'text' : 'accent',
+        title: style(document.querySelector('.mg-view:not([hidden]) .mg-contents-title')).fontSize,
+        message: style(document.querySelector('.mg-view:not([hidden]) .demo-message h3')).textTransform,
+      };
+    });
+  const kitType = await typeOf();
+  await page.evaluate(() =>
+    window.moonglassDemo.app.tokens.apply({
+      'prose-size': 15, 'prose-line': 1.68, 'prose-gap': 10.5, 'prose-item-gap': 3, 'prose-h2-size': 21.75, 'prose-h2-weight': 700, 'prose-h2-rule': 'none',
+      'prose-h3-size': 17.7, 'prose-h3-ink': 'faint', 'prose-h3-case': 'capitals', 'prose-code-size': 15, 'prose-code-head': 'none', 'prose-code-copy': 'none',
+      'prose-table-width': 'full', 'prose-table-size': 14.1, 'prose-table-lines': 'rows', 'prose-link-ink': 'text', 'contents-title-size': 11.5,
+    }),
+  );
+  const paged = await typeOf();
+  // The contents folded for the picture: the demo floats them beside the words, over a table the full width.
+  await page.click(`${contents} .mg-contents-hide`);
+  await page.waitForFunction((contents) => !document.querySelector(`${contents} .mg-contents-list`), contents, { timeout: 3000 }).catch(() => {});
+  await page.evaluate(() => document.getElementById('readme-throughput').scrollIntoView({ block: 'start' }));
+  await page.evaluate(() => document.activeElement?.blur());
+  await pictures.look(page, 'prose-page', { clip: await page.locator('.mg-view:not([hidden]) .demo-readme').boundingBox() });
+  await page.click(`${contents} .mg-contents-hide`);
+  await page.waitForSelector(`${contents} .mg-contents-list`, { timeout: 3000 }).catch(() => {});
+  await page.evaluate(() => window.moonglassDemo.app.tokens.reset());
+  const after = await typeOf();
+  const wanted = { words: '15px', h2: '21.75px 700 0px', h3: '17.7px', gap: '10.5px', item: '3px', code: '15px', head: 'none', table: 'full 14.1px 0px', link: 'text', title: '11.5px', message: 'none' };
+  const fits = Object.entries(wanted).every(([key, value]) => (key === 'h3' ? paged.h3.startsWith(value) && paged.h3.endsWith('uppercase') && !paged.h3.includes('text') : paged[key] === value));
+  said(fits, `a page's type set by tokens alone: h2 ${paged.h2}, h3 ${paged.h3}, ${paged.gap} after a paragraph, code ${paged.code} with its head ${paged.head}, a table ${paged.table}, links in the words' ink, the contents' title ${paged.title}; a message's heading as written`);
+  said(JSON.stringify(kitType) === JSON.stringify(after) && kitType.h2 === '20px 650 1px' && kitType.head === 'flex' && kitType.table.startsWith('fit') && kitType.link === 'accent', `taken off, the type is the kit's own again (h2 ${after.h2}, code head ${after.head}, a table ${after.table})`);
+
   said(fetched.length === 0, `nothing fetched off the page (${fetched.join(', ') || 'none'})`);
   const left = await unreachable(page);
   said(left.length === 0, `every command has keys (${left.join(', ') || 'none left'})`);

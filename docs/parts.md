@@ -139,7 +139,7 @@ app.tokens.text('front-line'); app.tokens.lines('front-examples'); app.tokens.ch
 - The kit's tokens (decision 0052), each with its default and range: `slide-ms` (560; `--mg-motion-slow`),
   `stage-first-gap` (0 px) and `stage-first-share` (0, in hundredths of the stage's height): the first line stands at
   the larger. Then `stage-field-gap` (8 px), `nav-gap` (14 px), `content-width` (1080 px), `fit-cramped` (0.86),
-  `fit-lines` (3), `clamp-lines` (2), `display-max` (28 px), `display-min` (18 px), `display-vw` (1.2),
+  `fit-lines` (3), `clamp-lines` (2), `display-max` (28 px), `display-min` (18 px), `display-base` (12 px), `display-vw` (1.2),
   `page-margin` (0 px), and `backdrop-density`, `backdrop-speed`, `backdrop-pops`.
 - Each value is checked on its own: a refused one is said in a sentence (`"content-width" is a number of pixels from
   320 to 2400 (by default 1080); 9000 is outside that.`) and keeps its last good value.
@@ -164,7 +164,7 @@ app.tokens.text('front-line'); app.tokens.lines('front-examples'); app.tokens.ch
 - Words or parts placed into a slide after it was fitted fit it afresh, from the first level, as if there from the
   first; the "more" a fitted text shows does not.
 - `Clamped`: a long text as `clamp-lines` lines, with more and less shown only where it was cut. `.mg-display`: the
-  display type, from `display-min` to `display-max`, growing `display-vw` hundredths of the window's width (with 12 px).
+  display type, from `display-min` to `display-max`, growing `display-vw` hundredths of the window's width on top of `display-base` (12 px).
 - Pure: `KIT_TOKENS`, `checkTokens`, `tokenRefusal`, `definedRefusal`, `sameValue`, `cssString`, `cssValueOf`,
   `tokensCss`, `backdropOptions`; `fitNext`, `navOf`, `firstLineAt`,
   `stageHears`.
@@ -743,8 +743,15 @@ const doc = parseMarkdown(markdown);                     // the same tree, read 
 
 - `compact` draws a message's words; `Contents` lists a document's headings numbered beside it, with Hide; `marks`
   draws the app's elements where its patterns match the words (`marked`), never HTML (decision 0071).
+- A page's type is tokens a look or an app says, each default today's (decision 0072): `prose-gap` (12 px after a
+  paragraph), `prose-item-gap` (3), `prose-h2-size` (20), `prose-h2-weight` (650), `prose-h2-rule` (`line`, `none`),
+  `prose-h3-size` (16), `prose-h3-ink` (`text`, `dim`, `faint`), `prose-h3-case` (`as-written`, `capitals`),
+  `prose-code-size` (12.5), `prose-code-head` and `prose-code-copy` (`shown`, `none`), `prose-table-width` (`fit`,
+  `full`), `prose-table-size` (13), `prose-table-lines` (`grid`, `rows`), `prose-link-ink` (`accent`, `text`) and
+  `contents-title-size` (11). Compact prose keeps its own headings.
 
-`test/markdown.test.ts`; `test/prose.mjs`, with the shots `prose-readme`, `prose-code` and `prose-message`. The demo's Readme (Alt+D).
+`test/markdown.test.ts`; `test/prose.mjs`, with the shots `prose-readme`, `prose-code`, `prose-message` and
+`prose-page` (a page's type said by tokens, Mythwright's words at 15 px on 1.68). The demo's Readme (Alt+D).
 
 ## Mythwright's looks, and a look's scales
 
@@ -764,6 +771,11 @@ app.tokens.apply(lookTokens({ size: 'larger', density: 'compact', corners: 'squa
 - Words, as the client says them: letters `usual`, `serif`, `humanist`, `mono`; size `smaller` to `largest`; density
   `compact`, `usual`, `roomy`; corners `square`, `usual` (2 px), `round` (the client's 7 px). `lookRefusal` says why a
   look is not one.
+- The look's text and buttons (decision 0072): `line`, the line height everything inherits (0, the usual, is the font's
+  own), and `button-height`, a kit button's (`mg-control mg-button`) height times `--mg-tall`, its line centred
+  (unsaid, at least 34 px as before). Mythwright's looks say 1.45 and 28 px; an app's value lies over them.
+- A primary button, `class="mg-control mg-button primary"`: the one main action of a view, in the look's accent with
+  the ink drawn on it (`--mg-accent-ink`), at the control height.
 - Pure: `lookTokens`, `lookRefusal`, `lookSaid`, `wordOf`, `rowHeight`, `scaleOf`, `isLight`, `hasLight`, `applyLight`.
 
 `test/lookwords.test.ts`; `test/looks.mjs`, with the shots `looks-rose-pine` and `looks-grid-iron-light`. The demo's Help

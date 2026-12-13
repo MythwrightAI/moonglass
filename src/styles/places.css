@@ -78,5 +78,5 @@ a.mg-crumb:focus-visible {
 }
 
 .mg-leaving .mg-dialog-foot .mg-button {
-  padding: calc(5px * var(--mg-density)) calc(12px * var(--mg-density));
+  padding: var(--mg-button-pad, calc(5px * var(--mg-density))) calc(12px * var(--mg-density));
 }

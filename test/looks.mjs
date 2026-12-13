@@ -27,7 +27,12 @@ try {
     page.evaluate(() => {
       const html = document.documentElement;
       const style = getComputedStyle(html);
-      return { theme: html.dataset.theme, light: html.dataset.light ?? null, bg: style.backgroundColor, font: style.fontFamily, size: style.getPropertyValue('--mg-size').trim() };
+      const button = [...document.querySelectorAll('.mg-control.mg-button')].find((one) => one.getBoundingClientRect().height > 0);
+      const box = button?.getBoundingClientRect();
+      // Whether the button's line is centred: its padding the same above and below, and the room between just the line.
+      const own = button && getComputedStyle(button);
+      const off = own && box ? Math.abs(parseFloat(own.paddingTop) - parseFloat(own.paddingBottom)) + Math.abs(box.height - 2 * parseFloat(own.borderTopWidth) - parseFloat(own.paddingTop) - parseFloat(own.paddingBottom) - parseFloat(own.lineHeight)) : NaN;
+      return { theme: html.dataset.theme, light: html.dataset.light ?? null, bg: style.backgroundColor, font: style.fontFamily, size: style.getPropertyValue('--mg-size').trim(), line: style.lineHeight, button: box?.height ?? 0, off };
     });
   // A command from the palette, by its name, as a person runs it.
   const palette = async (name) => {
@@ -58,6 +63,36 @@ try {
   const pine = await root();
   said(iron.bg === 'rgb(12, 12, 12)' && ironLight.bg === 'rgb(241, 241, 241)' && dawn.bg === 'rgb(250, 244, 237)' && pine.bg === 'rgb(25, 23, 36)', `the looks wear Mythwright's grounds, dark and light (${iron.bg}, ${ironLight.bg}, ${dawn.bg}, ${pine.bg})`);
   said(moonLight.light === null && moonLight.bg === 'rgb(5, 7, 14)', `a look with no light variant stays dark when light is said (${moonLight.bg})`);
+  // The look's text and buttons (decision 0072): Mythwright's at 1.45 and 28 px, words centred; the kit's own as before.
+  said(iron.line === '18.85px' && iron.button === 28 && Math.abs(iron.off) <= 0.5 && moonLight.line === 'normal' && moonLight.button === 34, `Mythwright's look writes its lines at 1.45 (${iron.line}) and its buttons ${iron.button} px, its line centred (${iron.off.toFixed(2)} px off); the kit's own look ${moonLight.line} and ${moonLight.button} px`);
+  // A primary button (gap 40): the look's accent and the ink on it, at the look's control height.
+  const primary = () =>
+    page.evaluate(() => {
+      const button = document.createElement('button');
+      button.className = 'mg-control mg-button primary';
+      button.textContent = 'Send';
+      document.body.append(button);
+      const style = getComputedStyle(button);
+      const probe = document.createElement('span');
+      document.body.append(probe);
+      probe.style.color = 'var(--mg-accent)';
+      const accent = getComputedStyle(probe).color;
+      probe.style.color = 'var(--mg-accent-ink)';
+      const onAccent = getComputedStyle(probe).color;
+      probe.remove();
+      const said = { ground: style.backgroundColor, ink: style.color, height: button.getBoundingClientRect().height, accent, onAccent };
+      button.remove();
+      return said;
+    });
+  const ironPrimary = await primary();
+  said(ironPrimary.ground === ironPrimary.accent && ironPrimary.ink === ironPrimary.onAccent && ironPrimary.ground !== ironPrimary.ink && ironPrimary.height === 28, `a primary button wears the look's accent and the ink on it (${ironPrimary.ground}, ${ironPrimary.ink}) at its control height (${ironPrimary.height} px)`);
+  await page.evaluate(() => window.moonglassDemo.app.tokens.apply({ line: 1.3, 'button-height': 30 }));
+  const tokened = await root();
+  await page.evaluate(() => window.moonglassDemo.app.tokens.apply({ line: 0, 'button-height': 34 }));
+  const fontOwn = await root();
+  await page.evaluate(() => window.moonglassDemo.app.tokens.reset());
+  const unsaid = await root();
+  said(tokened.line === '16.9px' && tokened.button === 30 && Math.abs(tokened.off) <= 0.5 && fontOwn.line === 'normal' && unsaid.line === '18.85px' && unsaid.button === 28, `an app's tokens lie over the look (${tokened.line}, ${tokened.button} px, then 0 as the font's own: ${fontOwn.line}), and taken off the look's stand again (${unsaid.line}, ${unsaid.button} px)`);
   // As the system says: the system's light followed while the page is open, and its dark.
   await palette('Look: as the system');
   await page.emulateMedia({ colorScheme: 'light' });

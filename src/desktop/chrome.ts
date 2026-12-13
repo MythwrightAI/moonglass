@@ -39,6 +39,16 @@ export interface DesktopChrome {
   dispose(): void;
 }
 
+/** A window button's glyph, made as elements (never markup): a 12 px path in the button's ink. */
+function glyph(doc: Document, path: string): SVGSVGElement {
+  const svg = doc.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  for (const [name, value] of Object.entries({ width: '12', height: '12', viewBox: '0 0 12 12', 'aria-hidden': 'true' })) svg.setAttribute(name, value);
+  const line = doc.createElementNS('http://www.w3.org/2000/svg', 'path');
+  for (const [name, value] of Object.entries({ d: path, fill: 'none', stroke: 'currentColor', 'stroke-width': '1' })) line.setAttribute(name, value);
+  svg.append(line);
+  return svg;
+}
+
 const GLYPHS: Record<'minimize' | 'maximize' | 'restore' | 'close', string> = {
   minimize: 'M2 6.5h8',
   maximize: 'M2.5 2.5h7v7h-7z',
@@ -93,7 +103,7 @@ export function desktopChrome(options: ChromeOptions = {}): DesktopChrome {
         button.className = `mg-window-button mg-window-${one.kind}`;
         button.setAttribute('aria-label', one.label);
         for (const [name, value] of Object.entries(tooltip(one.label))) button.setAttribute(name, value);
-        button.innerHTML = `<svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="${GLYPHS[one.kind]}" fill="none" stroke="currentColor" stroke-width="1"/></svg>`;
+        button.append(glyph(doc, GLYPHS[one.kind]));
         button.addEventListener('click', () => ask(one.ask));
         return button;
       }),

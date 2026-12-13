@@ -31,7 +31,10 @@ if (template) {
         {templates.list().map((one) => (
           <li key={one.id}>
             <a href={`?t=${one.id}`} data-template-card={one.id}>
-              <span class="tpl-thumb" dangerouslySetInnerHTML={{ __html: thumbnailSvg(one) }} />
+              {/* The picture as an image of its own, never markup in the page (AGENTS.md, Security). */}
+              <span class="tpl-thumb">
+                <img src={`data:image/svg+xml;charset=utf-8,${encodeURIComponent(thumbnailSvg(one))}`} alt="" width={240} height={150} />
+              </span>
               <b>{one.name}</b>
               <small>{one.description}</small>
               <code>{one.id}</code>
