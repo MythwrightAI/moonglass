@@ -328,7 +328,7 @@ export class BubbleField {
       const ay = (vy - one.vy) / t;
       const bend = Math.hypot(ax, ay);
       // Only a natural bend rings it: none while the places move or it is being eased out of one.
-      if ((one.vx || one.vy) && !this.regions.moving && !one.escape) kick(one.wobble, Math.atan2(ay, ax), Math.min(0.01, (bend / this.scale) * 0.01) * t * 10);
+      if ((one.vx || one.vy) && !this.regions.moving && !(one.escape && one.escape.speed > 0)) kick(one.wobble, Math.atan2(ay, ax), Math.min(0.01, (bend / this.scale) * 0.01) * t * 10);
       ring(one.wobble, t);
     }
     one.vx = vx;
@@ -458,10 +458,9 @@ export class BubbleField {
       return;
     }
     const edge = clearDistance(one.x, one.y, places);
-    if (edge - keep >= 0) {
-      one.escape = null;
-      return;
-    }
+    // Out, and not on its way or settling: nothing to do. (One that is goes on through evictStep, which lets it go
+    // once it is well clear.)
+    if (edge - keep >= 0 && !one.escape) return;
     if (pace.speed < 0.1 && edge - keep < -1) {
       one.since = Infinity;
       one.state = 'fading';

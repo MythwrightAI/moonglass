@@ -84,11 +84,19 @@ export function Composer({ onSend, placeholder = 'Write a message', label = 'Mes
   useLayoutEffect(() => {
     const area = field.current;
     if (!area) return;
+    // Whole pixels, rounded up, so a line of a fractional height (17 px at 1.5 is 25.5) never leaves it a fraction
+    // short and scrolling; and where the browser's rounded measures still leave it short, a pixel more.
+    const fit = () => {
+      area.style.height = `${Math.ceil(area.scrollHeight)}px`;
+      // (Not once it is as tall as it grows: then it is meant to scroll.)
+      const most = parseFloat(getComputedStyle(area).maxHeight);
+      if (area.scrollHeight > area.clientHeight && !(area.offsetHeight >= most)) area.style.height = `${Math.ceil(area.scrollHeight) + 1}px`;
+    };
     if (fitWay(text.length, fittedTo.current) === 'grown') {
-      if (area.scrollHeight > area.clientHeight) area.style.height = `${area.scrollHeight}px`;
+      if (area.scrollHeight > area.clientHeight) fit();
     } else {
       area.style.height = 'auto';
-      area.style.height = `${area.scrollHeight}px`;
+      fit();
     }
     fittedTo.current = text.length;
   }, [text]);

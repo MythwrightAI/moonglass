@@ -2,33 +2,62 @@
 // out is chosen once (the distance's gradient where it was caught) and kept, unless going on that way would take it
 // deeper; it speeds up and slows down at no more than `accel`, never beyond `speed`, and slows to a stop at the edge
 // (coasting on outward a pixel or two if it arrives still moving, never stopping dead); within `tolerance` of the edge
-// it is out, so a thing at the edge never trembles to and fro.
+// it is out, so a thing at the edge never trembles to and fro; and once out, it is not carried back in.
 
 import type { Rect } from './flow.ts';
 import { clearDistance, clearNormal } from './flow.ts';
 
-/** The eviction's limits: pixels a second squared, pixels a second, pixels. */
-export const EVICT = { accel: 700, speed: 260, tolerance: 0.75 } as const;
+/**
+ * The eviction's limits: pixels a second squared, pixels a second, pixels. Within `tolerance` of the edge a thing is
+ * out. Once out it keeps its way out until it is `settle` pixels clear (or the places go), and nothing of its drift
+ * carries it back along that way meanwhile: a thing moved out never drifts back in to be moved out again (decision
+ * 0020). A frame longer than `longest` seconds is not caught up: the eviction is integrated over at most that, in
+ * steps of `substep`, so a long frame (content mounting as the places are read) is never one leap past the edge.
+ */
+export const EVICT = { accel: 700, speed: 260, tolerance: 0.75, settle: 6, longest: 1 / 30, substep: 1 / 120 } as const;
 
-/** A thing on its way out: the way, a unit vector, and how fast it is going. */
+/** A thing on its way out: the way, a unit vector, and how fast it is going (0 once it is out and settling). */
 export interface Escape {
   dx: number;
   dy: number;
   speed: number;
 }
 
+interface Moved {
+  x: number;
+  y: number;
+  escape: Escape | null;
+  inside: number;
+}
+
 /**
- * One step of moving a thing at (x, y), whose reach keeps `keep` pixels off the places, out of `places` (where they
- * will be); `dt` in seconds. Hands back where it is, its escape (null once it is out), and how far in it still is.
+ * One frame of moving a thing at (x, y), whose reach keeps `keep` pixels off the places, out of `places` (where they
+ * will be); `dt` in seconds. Hands back where it is, its escape (null once it has settled clear), and how far in it
+ * still is.
  */
-export function evictStep(x: number, y: number, keep: number, places: readonly Rect[], escape: Escape | null, dt: number): { x: number; y: number; escape: Escape | null; inside: number } {
+export function evictStep(x: number, y: number, keep: number, places: readonly Rect[], escape: Escape | null, dt: number): Moved {
+  let left = Math.min(Math.max(0, dt), EVICT.longest);
+  let now: Moved = { x, y, escape, inside: 0 };
+  do {
+    const h = Math.min(EVICT.substep, left);
+    now = evictOnce(now.x, now.y, keep, places, now.escape, h);
+    left -= h;
+  } while (left > 1e-9 && now.escape);
+  return now;
+}
+
+function evictOnce(x: number, y: number, keep: number, places: readonly Rect[], escape: Escape | null, dt: number): Moved {
   const d = clearDistance(x, y, places) - keep;
   if (!(d < -EVICT.tolerance)) {
-    // Out: one still moving coasts on outward and slows to a stop at no more than `accel`, never stopping dead.
-    if (!escape || escape.speed <= 0) return { x, y, escape: null, inside: 0 };
-    const speed = Math.max(0, escape.speed - EVICT.accel * dt);
-    const step = speed * dt;
-    return { x: x + escape.dx * step, y: y + escape.dy * step, escape: speed > 0 ? { ...escape, speed } : null, inside: 0 };
+    if (!escape) return { x, y, escape: null, inside: 0 };
+    if (escape.speed > 0) {
+      // Out and still moving: it coasts on outward and slows to a stop at no more than `accel`, never stopping dead.
+      const speed = Math.max(0, escape.speed - EVICT.accel * dt);
+      const step = speed * dt;
+      return { x: x + escape.dx * step, y: y + escape.dy * step, escape: { ...escape, speed }, inside: 0 };
+    }
+    // At rest just outside: it keeps its way out (so nothing carries it back) until it is well clear.
+    return { x, y, escape: d >= EVICT.settle ? null : escape, inside: 0 };
   }
   let way = escape;
   if (way) {
@@ -42,10 +71,11 @@ export function evictStep(x: number, y: number, keep: number, places: readonly R
   }
   const remaining = -d;
   // As fast as it may be and still slow to a stop at the edge, reached at no more than `accel` either way.
-  // (Planned at four fifths of it, so the slowing keeps up with the plan a frame at a time.)
+  // (Planned at four fifths of it, so the slowing keeps up with the plan a step at a time.)
   const wanted = Math.min(EVICT.speed, Math.sqrt(2 * 0.8 * EVICT.accel * remaining));
   const change = EVICT.accel * dt;
   const speed = way.speed < wanted ? Math.min(wanted, way.speed + change) : Math.max(wanted, way.speed - change);
-  const step = speed * dt;
+  // Never past the edge in one step: what is left of the speed is coasted off outside.
+  const step = Math.min(speed * dt, remaining);
   return { x: x + way.dx * step, y: y + way.dy * step, escape: { dx: way.dx, dy: way.dy, speed }, inside: Math.max(0, remaining - step) };
 }

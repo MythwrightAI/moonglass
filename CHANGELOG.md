@@ -4,6 +4,20 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.10.7 (2026-12-13)
+
+- **A bubble beside the next question no longer turns back** (decision 0020). ArgoFab's sequence (a 1.5 s hold, the
+  next question's box appearing just inside a bubble's room, read in the long frame the question mounts in) made the
+  eviction take the whole long frame at once and overshoot the edge by 2 to 3 px; let go, the bubble's lift carried it
+  back in, and it was moved out again. Now the eviction takes at most 1/30 s of a frame, in 1/120 s steps, never past
+  the edge; and a bubble moved out keeps its way out until it is 6 px clear (`EVICT.settle`), nothing of its drift
+  carrying it back along it. The flowers the same.
+- **The composer's field rounds its height up** (`Math.ceil(scrollHeight)`, and a pixel more where the browser's
+  rounded measures still leave it short), so a line of a fractional height never makes it scroll.
+- `test/answered.mjs` plays ArgoFab's answer in the browser in many copies at once (on 0.10.6, 2 of 48 turned back; now
+  none of 96); `test/regions.test.ts` plays it on the model 576 ways; `test/composer.mjs` holds one, two and three lines
+  at a device ratio of 1.25 with lines of 25.5, 22.185 and 20.55 px to fitting without a scroll.
+
 ## 0.10.6 (2026-12-13)
 
 - **The image editor's tools and adjustments are options**, so a prototype can match the editor its spec asks for.

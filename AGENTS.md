@@ -44,8 +44,11 @@ solid at flat), `node test/tiers.mjs` (the tier key in six copies at once: auto 
 `t` holds), `node test/templates.mjs` (each editor template's interactions by key and pointer, its menus, a panel's
 key, the layout's round trip and the flat tier; `--shots` writes their shots), `node test/sandboxed.mjs` (each
 template exported as one file and run in a frame under ArgoFab's prototype policy: nothing fetched, storage refused,
-keys and the layout messages working; it needs no server) and `node test/shots.mjs` (the tabs in every look and the
-starter, into `docs/shots/`; look at them, and commit them). All thirteen use `src/check/browser.mjs`.
+keys and the layout messages working; it needs no server), `node test/answered.mjs` (ArgoFab's answer in many copies
+at once: a hold, the next question just inside a bubble's room, a long frame; no bubble turns back), `node
+test/composer.mjs` (the composer's field at a device ratio of 1.25 with lines of fractional height, never scrolling)
+and `node test/shots.mjs` (the tabs in every look and the starter, into `docs/shots/`; look at them, and commit them).
+All fifteen use `src/check/browser.mjs`.
 
 ## The decisions ledger
 

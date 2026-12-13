@@ -54,6 +54,40 @@ function slidePanel(box: { x: number; y: number; width: number; height: number }
   };
   requestAnimationFrame(tell);
 }
+
+/**
+ * An answer as ArgoFab's interview gives one, for the check that a bubble beside the next question does not jitter:
+ * the bubbles hold for `hold` ms (holdClear) while the question comes in; the question's box appears `at` ms in, beside
+ * bubble `id` with `room` pixels between its disc and the room it keeps (negative: just inside), on `side`, its size
+ * watched with a settle of 120 ms; and as the hold ends the page is busy for `stall` ms (the question mounting), so the
+ * read comes in one long frame.
+ */
+function answerPanel(ask: { id: number; room: number; side: 'above' | 'below' | 'left' | 'right'; hold: number; at: number; stall: number; stallAt?: number }): void {
+  document.querySelector('.demo-slide')?.remove();
+  layer?.holdClear(ask.hold);
+  setTimeout(() => {
+    const one = (layer?.probe() as { bubbles: { id: number; x: number; y: number; radius: number }[] } | null)?.bubbles.find((b) => b.id === ask.id);
+    if (!one) return;
+    // The room a bubble keeps: the margin (18) and its outline's reach (1.08 of its radius).
+    const d = 18 + one.radius * 1.08 + ask.room;
+    const [w, h] = [420, 140];
+    const box =
+      ask.side === 'above' ? { x: one.x - w / 2, y: one.y - d - h } : ask.side === 'below' ? { x: one.x - w / 2, y: one.y + d } : ask.side === 'left' ? { x: one.x - d - w, y: one.y - h / 2 } : { x: one.x + d, y: one.y - h / 2 };
+    const panel = document.createElement('div');
+    panel.className = 'demo-slide';
+    Object.assign(panel.style, { left: `${box.x}px`, top: `${box.y}px`, width: `${w}px`, height: `${h}px`, borderRadius: '0', border: '0' });
+    document.body.append(panel);
+    if (layer) watchClear(layer, () => [panel], { settle: 120 });
+  }, ask.at);
+  setTimeout(
+    () =>
+      requestAnimationFrame(() => {
+        const until = performance.now() + ask.stall;
+        while (performance.now() < until);
+      }),
+    ask.stallAt ?? ask.hold,
+  );
+}
 const keepClear = (): Rect[] => rectsOf(content());
 
 let layer: BackdropHandle | null = null;
@@ -177,6 +211,7 @@ function Page() {
   probe: () => layer?.probe() ?? null,
   inspected: () => layer?.inspected() ?? null,
   slidePanel,
+  answerPanel,
   tier: (next: Tier) => {
     tier = next;
     retier();

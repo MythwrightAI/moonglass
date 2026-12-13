@@ -87,11 +87,11 @@ test('eviction is monotone: one way, speeding up and slowing down within its lim
 });
 
 /** A field with one bubble placed by hand beside a place, and the trajectory of that bubble. */
-function placed(x: number, y: number, radius: number) {
+function placed(x: number, y: number, radius: number, seed = 4, height = 860) {
   // The fewest bubbles a field keeps (two), so the one placed by hand is not thinned away as one over the number.
-  const field = new BubbleField({ seed: 4, density: 0.01, passEvery: 0, keepClear: () => places });
+  const field = new BubbleField({ seed, density: 0.01, passEvery: 0, keepClear: () => places });
   let places: Rect[] = [];
-  field.resize(1440, 860, pace);
+  field.resize(1440, height, pace);
   const one: Bubble = {
     id: 999, x, y, radius, depth: 0.5, age: 5, grow: 0, life: 300, fate: 'fade', state: 'live', since: 0, breakAt: 0,
     thickness: 500, seed: 3, passer: false, escape: null, wobble: { c2: 0, s2: 0, c3: 0, s3: 0, vc2: 0, vs2: 0, vc3: 0, vs3: 0 }, vx: 0, vy: 0, clear: 1,
@@ -155,3 +155,70 @@ test('content held while it animates is read once it has come to rest', () => {
   for (let frame = 0; frame < 20; frame += 1) field.step(1 / 60, pace);
   assert.equal(field.clear.length, 1, 'read once the hold is over');
 });
+
+test('a long frame is not one leap: eviction takes at most a thirtieth of a second of it, in small steps', () => {
+  const place: Rect = { x: 0, y: 0, width: 400, height: 100 };
+  // Just inside the room kept (20): the read of a new question's box in the frame the question mounts in.
+  const one = evictStep(200, 117, 20, [place], null, 0.1);
+  assert.ok(one.y - 117 < 1, `it moved ${(one.y - 117).toFixed(2)} px in a 100 ms frame`);
+  // Close to the edge it arrives there and does not overshoot it, whatever the frame.
+  let [y, escape] = [118.5, null as ReturnType<typeof evictStep>['escape']];
+  for (const dt of [0.1, 0.1, 0.1, 1 / 60, 1 / 60]) [y, escape] = (({ y, escape }) => [y, escape])(evictStep(200, y, 20, [place], escape, dt));
+  assert.ok(y - 120 < 0.5, `no more than half a pixel past the edge (${(y - 120).toFixed(2)})`);
+});
+
+test('a bubble moved out keeps its way out until it is well clear: nothing of its drift carries it back in', () => {
+  const place: Rect = { x: 0, y: 0, width: 400, height: 100 };
+  let moved = evictStep(200, 110, 20, [place], null, 1 / 60);
+  for (let frame = 0; frame < 120; frame += 1) moved = evictStep(200, moved.y, 20, [place], moved.escape, 1 / 60);
+  assert.ok(moved.escape && moved.escape.speed === 0 && moved.escape.dy > 0.99, 'out, at rest, its way kept');
+  assert.equal(evictStep(200, 100 + 20 + EVICT.settle + 1, 20, [place], moved.escape, 1 / 60).escape, null, 'let go once it is settle pixels clear');
+});
+
+test("ArgoFab's answer in many copies: a 1.5 s hold, the next question's box just inside a bubble's room, a long frame as it is read; no bubble turns back", () => {
+  const sweep = [];
+  for (let copy = 0; copy < 36; copy += 1) {
+    const [seed, radius] = [1 + Math.floor(copy / 3), [20, 40, 60][copy % 3]!];
+    for (const side of ['above', 'below', 'left', 'right'] as const) {
+      for (const room of [-3, -1.5, -1, -0.5]) {
+        const { field, one, setPlaces } = placed(720, 600, radius, seed, 900);
+        // The question answered, above the bubble; the next takes its place (and morphs from it).
+        setPlaces([{ x: 400, y: 200, width: 640, height: 220, radius: 16 }]);
+        field.clearChanged();
+        for (let frame = 0; frame < 30; frame += 1) field.step(1 / 60, pace);
+        field.holdClear(1.5);
+        const path: [number, number][] = [];
+        for (let frame = 0; frame < 220; frame += 1) {
+          if (frame === 89) {
+            const d = 18 + one.radius * 1.08 + room;
+            const [w, h] = [500, 160];
+            const at = side === 'above' ? { x: one.x - w / 2, y: one.y - d - h } : side === 'below' ? { x: one.x - w / 2, y: one.y + d } : side === 'left' ? { x: one.x - d - w, y: one.y - h / 2 } : { x: one.x + d, y: one.y - h / 2 };
+            setPlaces([{ ...at, width: w, height: h, radius: 0 }]);
+            field.clearChanged();
+          }
+          field.step(frame === 91 ? 0.1 : 1 / 60, pace);
+          if (one.state === 'live') path.push([one.x, one.y]);
+        }
+        sweep.push({ seed, side, room, turns: Math.max(turnsBack(path.map((p) => p[0])), turnsBack(path.map((p) => p[1]))) });
+      }
+    }
+  }
+  const jittered = sweep.filter((one) => one.turns > 1);
+  assert.equal(jittered.length, 0, `turned back more than once: ${JSON.stringify(jittered.slice(0, 3))}`);
+});
+
+/** ArgoFab's count: on one axis, a move one way, then back the other by more than 2 px from the furthest point. */
+function turnsBack(values: number[]): number {
+  let turned = 0;
+  let way = 0;
+  let far = values[0]!;
+  for (const value of values) {
+    if (way === 0) {
+      if (Math.abs(value - values[0]!) > 2) [way, far] = [value > values[0]! ? 1 : -1, value];
+      continue;
+    }
+    if ((way > 0 && value > far) || (way < 0 && value < far)) far = value;
+    else if (Math.abs(value - far) > 2) [turned, way, far] = [turned + 1, -way, value];
+  }
+  return turned;
+}

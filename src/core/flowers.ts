@@ -290,10 +290,7 @@ export class PetalField {
       return;
     }
     const edge = clearDistance(one.x, one.y, places);
-    if (edge - keep >= 0) {
-      one.escape = null;
-      return;
-    }
+    if (edge - keep >= 0 && !one.escape) return;
     if (speed < 0.1 && edge - keep < -1) one.fading = PETAL_FADE;
     else if (edge < -one.size) one.fading = 0;
     else {
