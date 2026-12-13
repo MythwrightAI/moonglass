@@ -4,6 +4,20 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.29.1 (2026-12-13)
+
+Motion has one source an app can say (decision 0048): on a system that asks for less motion, an app's own "animations
+on" now moves.
+
+- `app.setMotion('system' | 'on' | 'off')` and `app.motion` (`system` by default): `on` moves whatever the system asks,
+  `off` never moves, `system` follows it. The root carries it as `data-motion-choice`, and `data-motion` says the same
+  for the style sheet's tokens.
+- Read by presence (`motionFrom`, `calmOf`), the glide, the slide stage (by `data-motion`), the backdrop (its `calm`
+  still wins where given) and `applyTier`, which no longer makes an app's `on` calm.
+- The demo: Motion as the system says, on or off, from the palette.
+- `test/motion.mjs` in the browser, with the system's reduced motion emulated; `test/presence.test.ts` holds `calmOf`.
+- `test/remount.mjs` says which part of "drawing" was missing when it fails.
+
 ## 0.29.0 (2026-12-13)
 
 The inventory's ninth step, second part (decision 0046): routing and tabs.

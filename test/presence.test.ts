@@ -94,3 +94,20 @@ test('the motion is read from the root, and the system\'s reduced motion makes i
   assert.deepEqual(motionFrom({ tier: 'full' }, true), { tier: 'full', calm: true });
   assert.deepEqual(motionFrom({ tier: 'sparkly' }, false), { tier: 'full', calm: false });
 });
+
+test('what the app says of motion wins over the system: on moves, off never does, system follows it', async () => {
+  const { calmOf, motionFrom } = await import('../src/core/presence.ts');
+  const { applyTier } = await import('../src/core/tiers.ts');
+  assert.equal(calmOf('on', true, true), false);
+  assert.equal(calmOf('off', false), true);
+  assert.equal(calmOf('system', true), true);
+  assert.equal(calmOf(undefined, false, true), true);
+  assert.equal(motionFrom({ tier: 'full', motionChoice: 'on' }, true).calm, false);
+  assert.equal(motionFrom({ tier: 'full', motion: 'calm' }, false).calm, true);
+  const root = { dataset: { motionChoice: 'on' } as Record<string, string | undefined> };
+  applyTier(root, 'full', true);
+  assert.equal(root.dataset.motion, 'eased');
+  root.dataset.motionChoice = 'off';
+  applyTier(root, 'full', false);
+  assert.equal(root.dataset.motion, 'calm');
+});

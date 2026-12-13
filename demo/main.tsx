@@ -13,6 +13,7 @@ import { idOf, kindOf } from '../src/core/selection.ts';
 import { lazySurface } from '../src/core/surfaces.ts';
 import type { Theme, Tier } from '../src/core/tiers.ts';
 import { applyTheme, applyTier, LEAST_HEADROOM, THEMES, TIERS, tierOf } from '../src/core/tiers.ts';
+import { calmOf } from '../src/core/presence.ts';
 import { transportCommands } from '../src/core/transport.ts';
 import { bridgeSim } from '../src/core/simbridge.ts';
 import { storageStore } from '../src/core/extensions.ts';
@@ -118,8 +119,10 @@ const retier = () => {
   const path = line.stats.path === 'opening' ? 'webgl2' : line.stats.path;
   const chosen = linePanel.state.get<Tier | 'auto'>('tier', 'auto');
   if (chosen === 'auto' && tier === 'full' && line.stats.headroom < LEAST_HEADROOM) short = true;
-  tier = tierOf(chosen, { path, reducedMotion: calmQuery.matches, headroom: short ? 0 : 1 });
-  applyTier(document.documentElement, tier, calmQuery.matches);
+  // What the app says of motion (decision 0048) over the system's wish: `on` moves, and keeps the tier, whatever it asks.
+  const calm = calmOf(app.motion, calmQuery.matches);
+  tier = tierOf(chosen, { path, reducedMotion: calm, headroom: short ? 0 : 1 });
+  applyTier(document.documentElement, tier, calm);
   applyTheme(document.documentElement, linePanel.state.get<Theme>('theme', 'moon'));
   const moving = String(line.playing());
   if (document.documentElement.dataset.moving !== moving) document.documentElement.dataset.moving = moving;
@@ -410,6 +413,8 @@ app.commands.add({ id: 'select.none', name: 'Select nothing', run: () => (app.se
 const tierChoices = ['auto', ...TIERS] as const;
 app.commands.add({ id: 'tier.next', name: 'Next tier (auto, full, reduced, flat)', run: () => set('tier', tierChoices[(tierChoices.indexOf(linePanel.state.get('tier', 'auto')) + 1) % tierChoices.length]) });
 for (const one of tierChoices) app.commands.add({ id: `tier.${one}`, name: `Tier: ${one}`, paletteOnly: true, run: () => set('tier', one) });
+// How things move, said by the app over the system's wish (decision 0048), from the palette.
+for (const one of ['system', 'on', 'off'] as const) app.commands.add({ id: `motion.${one}`, name: `Motion: ${one === 'system' ? 'as the system says' : one}`, paletteOnly: true, run: () => (app.setMotion(one), retier()) });
 for (const one of THEMES) app.commands.add({ id: `theme.${one}`, name: `Look: ${one}`, paletteOnly: true, run: () => set('theme', one) });
 // New order: a dialog of fields (decision 0028), open while the shell says.
 let openOrder: (on: boolean) => void = () => {};

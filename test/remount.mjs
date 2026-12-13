@@ -55,7 +55,7 @@ try {
       const after = await at();
       const moved = Object.keys(before).some((id) => after[id] && Math.hypot(after[id][0] - before[id][0], after[id][1] - before[id][1]) > 0.05);
       const now = await page.evaluate(() => window.moonglassBubbles.stats());
-      return { ok: up && moved && now.drawn > drawn, ms: Date.now() - began, rung: now?.rung, state: now?.state, drawn: now?.drawn };
+      return { ok: up && moved && now.drawn > drawn, ms: Date.now() - began, rung: now?.rung, state: now?.state, drawn: now?.drawn, why: `${up ? 'up' : 'not up'}, ${moved ? 'moving' : 'still'}, ${now.drawn - drawn} more drawn, ${Object.keys(before).length} bubbles` };
     };
     const background = async (select, value) => {
       await page.selectOption(select, value);
@@ -88,7 +88,7 @@ try {
     await background('#background', 'bubbles');
     const inDialog = await drawing();
     const focused = await page.evaluate(() => document.activeElement?.id);
-    said(inDialog.ok && focused === 'background', `${run.title}: put up again from inside the Settings dialog, the keyboard in it (${inDialog.state} in ${inDialog.ms} ms, ${inDialog.drawn} frames; the keyboard in #${focused})`);
+    said(inDialog.ok && focused === 'background', `${run.title}: put up again from inside the Settings dialog, the keyboard in it (${inDialog.state} on ${inDialog.rung} in ${inDialog.ms} ms, ${inDialog.drawn} frames; the keyboard in #${focused}; ${inDialog.why})`);
     await page.keyboard.press('Escape');
     said(errors.length === 0, `${run.title}: no page errors (${errors.join('; ') || 'none'})`);
     await page.close();

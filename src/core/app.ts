@@ -25,6 +25,8 @@ import type { RowAction } from './picking.ts';
 import type { Searcher } from './finding.ts';
 import { paneStep } from './hotkeys.ts';
 import { Places } from './places.ts';
+import type { MotionChoice } from './presence.ts';
+import { calmOf } from './presence.ts';
 
 /** What F6 goes round: the bar, the rail, a dock's groups, and anything else an app marks as a pane. */
 const PANES = '[data-pane], [data-group]';
@@ -271,6 +273,28 @@ export class MoonGlass {
     (to ?? pane).focus();
     return true;
   }
+
+  /** What the app says of motion (decision 0048): `system` (the default), `on` or `off`. */
+  get motion(): MotionChoice {
+    return this.motionChoice;
+  }
+
+  /**
+   * Says how things move, for every part at once: presence, the glide, the slide stage, the backdrop and the style
+   * sheet's tokens (`data-motion`). `on` moves whatever the system asks; `off` never moves; `system` follows it.
+   */
+  setMotion(choice: MotionChoice): void {
+    this.motionChoice = choice;
+    if (typeof document !== 'undefined') {
+      const root = document.documentElement;
+      root.dataset.motionChoice = choice;
+      const reduced = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+      root.dataset.motion = calmOf(choice, reduced) ? 'calm' : 'eased';
+    }
+    this.tell();
+  }
+
+  private motionChoice: MotionChoice = 'system';
 
   /** The person's own keys: the last layer, over a package's and the built-in. */
   ownKeys(): readonly Binding[] {

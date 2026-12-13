@@ -68,12 +68,13 @@ toggles, a tip, the labels walked by the keys, a zoom, stacked bars, a logarithm
 boxes, Enter sending only in Insert, a search), `node test/search.mjs` (the palette's recently used, the search of
 everything with filters offered and read, opened by Enter), `node test/outline.mjs` (the Pages outline: Expand and
 Collapse all, Pinned and Recents, moves by Alt and the arrows and by a drag, columns, a panel folded with a slide),
-`node test/glides.mjs` (the chosen one's mark gliding
+`node test/motion.mjs` (the app's motion, `system`,
+`on` and `off`, with the system's reduced motion emulated), `node test/glides.mjs` (the chosen one's mark gliding
 in the tab strip, a dialog's sections and the view tabs, at once on first paint and with calm motion), `node test/places.mjs` (the Dealers: a dealer and an order in the same tab under a breadcrumb, Back and Forward by keys
 and the browser's, each place shown again as it was left, the question before unsaved notes go, an address opened,
 two workspaces, and in place with a crumb opened apart) and
 `node test/shots.mjs` (the tabs in every look and the starter, into `docs/shots/`; look at them, and commit them).
-All thirty-five use `src/check/browser.mjs`.
+All thirty-six use `src/check/browser.mjs`.
 
 **Shots are held to baselines** (0026): every shot a check takes is compared with its baseline in
 `docs/shots/baseline/` as a person sees it (anti-aliasing forgiven, canvases and running figures hidden), and the

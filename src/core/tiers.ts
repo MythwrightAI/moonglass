@@ -69,7 +69,9 @@ export function applyTier(root: { dataset: Record<string, string | undefined> },
   if (root.dataset.tier !== tier) root.dataset.tier = tier;
   const detail = String(DETAIL[tier]);
   if (root.dataset.detail !== detail) root.dataset.detail = detail;
-  const motion = calm ? 'calm' : 'eased';
+  // What the app says of motion wins over what it is handed here (decision 0048).
+  const choice = root.dataset.motionChoice;
+  const motion = (choice === 'on' ? false : choice === 'off' ? true : calm) ? 'calm' : 'eased';
   if (root.dataset.motion !== motion) root.dataset.motion = motion;
 }
 

@@ -130,8 +130,24 @@ export function durationsOf(enter: string | null | undefined, leave: string | nu
   return { enter: msOf(enter) ?? fallback.enter, leave: msOf(leave) ?? fallback.leave };
 }
 
-/** The motion the root says (`data-tier`, `data-motion`, as `applyTier` puts them), and the system's own wish. */
-export function motionFrom(dataset: { tier?: string; motion?: string }, reducedMotion: boolean): Motion {
+/**
+ * What the app says of motion (decision 0048): `system`, the system's wish (the default); `on`, moving whatever the
+ * system says; `off`, at once whatever it says. The root carries it as `data-motion-choice` (`app.setMotion`).
+ */
+export type MotionChoice = 'system' | 'on' | 'off';
+
+/** Whether motion is calm: the app's `on` and `off` say so outright; `system` is the system's wish or the root's calm. */
+export function calmOf(choice: string | undefined, reducedMotion: boolean, rootCalm = false): boolean {
+  if (choice === 'on') return false;
+  if (choice === 'off') return true;
+  return reducedMotion || rootCalm;
+}
+
+/**
+ * The motion the root says (`data-tier`, `data-motion`, as `applyTier` puts them, and the app's `data-motion-choice`),
+ * and the system's own wish, which an app that says `on` or `off` does not take in.
+ */
+export function motionFrom(dataset: { tier?: string; motion?: string; motionChoice?: string }, reducedMotion: boolean): Motion {
   const tier = (TIERS as readonly string[]).includes(dataset.tier ?? '') ? (dataset.tier as Tier) : 'full';
-  return { tier, calm: reducedMotion || dataset.motion === 'calm' };
+  return { tier, calm: calmOf(dataset.motionChoice, reducedMotion, dataset.motion === 'calm') };
 }

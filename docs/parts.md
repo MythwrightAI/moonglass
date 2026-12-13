@@ -203,6 +203,18 @@ const views: View[] = [
 
 `test/views.test.ts`; `test/views.mjs`. The demo's Orders.
 
+## Motion: what the app says
+
+```ts
+app.setMotion('on');      // moves whatever the system asks; 'off' never moves; 'system' (the default) follows it
+```
+
+- One source for every part (decision 0048): presence, the glide, the slide stage, the backdrop and the style sheet's
+  tokens. The root carries it as `data-motion-choice`; `data-motion` (`calm` or `eased`) says the result, and
+  `applyTier` keeps to it. Pure: `calmOf(choice, systemReduced, rootCalm)`, `motionFrom`.
+
+`test/presence.test.ts`; `test/motion.mjs`. The demo's palette: Motion.
+
 ## Addresses, a tab's walk, and each workspace's tabs
 
 ```tsx

@@ -123,3 +123,5 @@ export { canStep, fillPath, KEPT_BEHIND, leavingAsks, matchPath, openedFrom, ope
 export type { Crumb, LeavingAnswer, Params, Read, Walk } from '../core/address.ts';
 export { Places } from '../core/places.ts';
 export type { Asking, Door, Place as PlaceAt, PlacesSaved, Route, TabSet, Workspace } from '../core/places.ts';
+export { calmOf, motionFrom } from '../core/presence.ts';
+export type { MotionChoice } from '../core/presence.ts';

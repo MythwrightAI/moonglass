@@ -14,6 +14,7 @@ import type { LayerState, Manners } from '../core/backdrop.ts';
 import { FrameScheduler } from '../core/frames.ts';
 import type { Tier } from '../core/tiers.ts';
 import { TIERS } from '../core/tiers.ts';
+import { motionFrom } from '../core/presence.ts';
 import { acquire } from '../gpu/acquire.ts';
 import type { AcquireAsk } from '../gpu/acquire.ts';
 import type { Rung } from '../gpu/rungs.ts';
@@ -139,7 +140,7 @@ export function mountBackdrop(ask: BackdropAsk): BackdropHandle {
   const frames = ask.frames ?? new FrameScheduler();
   const calmQuery = typeof matchMedia === 'function' ? matchMedia('(prefers-reduced-motion: reduce)') : null;
   const tierNow = ask.tier ?? rootTier;
-  const calmNow = ask.calm ?? (() => document.documentElement.dataset.motion === 'calm' || Boolean(calmQuery?.matches));
+  const calmNow = ask.calm ?? (() => motionFrom(document.documentElement.dataset, Boolean(calmQuery?.matches)).calm);
   const restAfter = ask.restAfterBlur ?? REST_AFTER_BLUR;
 
   let scene = ask.scene;
@@ -374,7 +375,7 @@ export function mountBackdrop(ask: BackdropAsk): BackdropHandle {
   window.addEventListener('focus', onFocus);
   calmQuery?.addEventListener('change', refresh);
   const watcher = typeof MutationObserver === 'function' ? new MutationObserver(refresh) : null;
-  watcher?.observe(document.documentElement, { attributes: true, attributeFilter: ['data-tier', 'data-motion'] });
+  watcher?.observe(document.documentElement, { attributes: true, attributeFilter: ['data-tier', 'data-motion', 'data-motion-choice'] });
   if (blurredAt !== null) onBlur();
 
   fit();
