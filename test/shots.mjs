@@ -58,11 +58,24 @@ try {
   await page.mouse.move(tab.x + 20, tab.y + tab.height / 2);
   await page.mouse.down();
   await page.mouse.move(first.x + first.width + 10, first.y + 14, { steps: 8 });
-  await page.waitForTimeout(250);
+  // The ghost is drawn at the pointer once a frame: the shot waits for the frame that puts it at the last move.
+  await page.waitForFunction(
+    ([x, y]) => {
+      const at = /translate\(([-\d.]+)px, ([-\d.]+)px\)/.exec(document.querySelector('.mg-tab-ghost')?.style.transform ?? '');
+      return Boolean(at) && Math.abs(Number(at[1]) - (x + 12)) < 1.5 && Math.abs(Number(at[2]) - (y + 8)) < 1.5;
+    },
+    [first.x + first.width + 10, first.y + 14],
+    { timeout: 5000 },
+  );
+  await page.waitForTimeout(100);
   const box = await page.locator('[data-group="main"]').boundingBox();
   await pictures.look(page, 'tabs-drag', { clip: { x: box.x - 6, y: box.y - 6, width: 900, height: 150 }, mask: MOVING });
   await page.keyboard.press('Escape');
   await page.mouse.up();
+  // The pointer off every tab, so no tab's tooltip comes in partway through the shot (it did now and then).
+  await page.mouse.move(700, 500);
+  await page.waitForFunction(() => !document.querySelector('.mg-tip:not([data-presence="leaving"])'), null, { timeout: 3000 }).catch(() => {});
+  await page.waitForTimeout(300);
   await pictures.look(page, 'demo-1440x860', { mask: MOVING });
 
   const starter = await browser.newPage({ viewport: { width: 1280, height: 760 } });

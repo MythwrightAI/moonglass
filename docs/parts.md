@@ -198,6 +198,23 @@ const views: View[] = [
 
 `test/views.test.ts`; `test/views.mjs`. The demo's Orders.
 
+## Attachments and the viewer
+
+```tsx
+const files: Viewable[] = [{ name: 'parts.csv', type: 'text/csv', size: 412, url: '/files/parts.csv' }, { name: 'side.png', type: 'image/png', file }];
+<Attachments items={files} label="Attached" progress={(i) => uploads[i] ?? null} onRemove={(i) => drop(i)} />
+<Viewer items={files} at={at} open={open} onAt={setAt} onClose={() => setOpen(false)} />
+```
+
+- A chip opens the viewer among the others. The viewer: Previous and Next (the arrows, round the ends, Home and End), a
+  strip, Save, × and Esc. A picture: fitted, 1 for 100%, + and − to zoom, 0 to fit, a drag to pan. Video and sound in the
+  browser's player, a PDF in its viewer (Save where there is none), a CSV as a windowed table, text as it is.
+- `progress` draws a bar and says "1.2 MB of 3.4 MB, 35%", then "Sent". The composer's own chips open the same viewer.
+- `OnBody` draws anything on the page's body, as the viewer is.
+- Pure: `viewKind`, `csvRows`, `fitScale`, `ZOOMS`, `zoomStep`, `carouselStep`, `uploadSaid`.
+
+`test/viewers.test.ts`; `test/attached.mjs`. The demo's Attachments (Alt+U).
+
 ## Comments on a text
 
 ```tsx

@@ -13,6 +13,7 @@ import { presenceProps, usePresence } from './presence.tsx';
 import type { Offer } from '../core/compose.ts';
 import { canSend, completeWith, dataOf, fitWay, GLASS_LINE, GLASS_SIZE, isPicture, keyOf, letterShift, pasteOf, pasteSaid, pastedName, recallStep, sizeSaid, triggerAt, typingSaid } from '../core/compose.ts';
 import { tooltip } from '../core/tooltip.ts';
+import { Viewer } from './viewer.tsx';
 
 /**
  * Where the font the page has draws the middle of its lower-case letters against a glass field's line, set on the root
@@ -105,6 +106,7 @@ export function Composer({ onSend, placeholder = 'Write a message', label = 'Mes
   // The offers' list has an id of its own, so two composers on a page (a reply beside a new comment) never share one.
   const [offersId] = useState(() => `mg-composer-offers-${(offerLists += 1)}`);
   const [attached, setAttached] = useState<Attached[]>([]);
+  const [viewing, setViewing] = useState<number | null>(null);
   const [over, setOver] = useState(false);
   const [menu, setMenu] = useState(false);
   // The + menu rises from the button at its bottom left, and leaves the same way.
@@ -342,9 +344,12 @@ export function Composer({ onSend, placeholder = 'Write a message', label = 'Mes
         <ul class="mg-composer-chips" aria-label="Attached">
           {attached.map((one) => (
             <li key={one.id} class="mg-composer-chip" {...tooltip(`${one.file.name} · ${sizeSaid(one.file.size)}`)}>
-              {one.url ? <img src={one.url} alt="" /> : <span class="mg-composer-file" aria-hidden="true" />}
-              <span class="mg-composer-chip-name">{one.file.name}</span>
-              <span class="mg-composer-chip-size">{sizeSaid(one.file.size)}</span>
+              {/* A click shows it in the viewer before it is sent (decision 0038). */}
+              <button type="button" class="mg-composer-chip-open" aria-label={`View ${one.file.name}`} onClick={() => setViewing(attached.indexOf(one))}>
+                {one.url ? <img src={one.url} alt="" /> : <span class="mg-composer-file" aria-hidden="true" />}
+                <span class="mg-composer-chip-name">{one.file.name}</span>
+                <span class="mg-composer-chip-size">{sizeSaid(one.file.size)}</span>
+              </button>
               <button type="button" aria-label={`Remove ${one.file.name}`} {...tooltip('Remove')} onClick={() => remove(one.id)}>
                 <svg viewBox="0 0 12 12" aria-hidden="true">
                   <path d="M3 3l6 6M9 3l-6 6" />
@@ -354,6 +359,7 @@ export function Composer({ onSend, placeholder = 'Write a message', label = 'Mes
           ))}
         </ul>
       )}
+      <Viewer items={attached.map((one) => ({ name: one.file.name, type: one.file.type, size: one.file.size, file: one.file }))} at={viewing ?? 0} open={viewing !== null && viewing < attached.length} onAt={setViewing} onClose={() => setViewing(null)} />
       {offersShown.rendered && (
         <ul {...presenceProps(offersShown, 'mg-composer-offers')} id={offersId} role="listbox" aria-label={asked?.trigger === '/' ? 'Commands' : 'Offered'}>
           {kept.current.map((one, index) => (

@@ -4,6 +4,25 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.23.0 (2026-12-13)
+
+The inventory's seventh step, second part (decision 0038): attachments and their viewer.
+
+- `Viewer`: one of several files over the page, with its name, size and place, Previous and Next (the arrows, round
+  the ends), a strip of the others, Save and ×. A picture fitted, at 100% (1), zoomed (+, −, 0 to fit) and panned; a
+  video or a sound in the browser's player; a PDF in its viewer, or Save; a CSV as a windowed table; text as it is;
+  anything else said and offered to save. Esc closes, the keyboard back where it was.
+- `Attachments`: chips with a thumbnail or kind, name, size and a bar of how far each has been sent; a click opens the
+  viewer among them.
+- The composer's chips open the same viewer before anything is sent.
+- `OnBody`: something drawn on the page's body wherever it is asked for from.
+- Pure, with tests: `viewKind`, `csvRows`, `fitScale`, `zoomStep`, `carouselStep`, `uploadSaid`.
+- The demo's Attachments (Alt+U): a drawing, a CSV of parts, a note, a tone, a PDF and a file that cannot be shown, and
+  Send them.
+- `test/viewers.test.ts`; `test/attached.mjs` in the browser, with the shot `attached-viewer`. The shots check waits for
+  the frame that puts the dragged tab's ghost at the pointer, and takes the demo's shot with the pointer off the tabs:
+  a tab's tooltip came in partway through it now and then (its baseline had one).
+
 ## 0.22.0 (2026-12-13)
 
 The inventory's seventh step, first part (decision 0037): comments on a text.

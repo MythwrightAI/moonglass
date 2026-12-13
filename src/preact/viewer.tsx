@@ -1,0 +1,224 @@
+// Attachments seen whole (decision 0038): a viewer over the page, by presence, of one file of several at a time, with
+// its name, where it is among them, Previous and Next (the arrows, round the ends) and a strip of the others. A
+// picture fits its box, or is seen at 100% or zoomed (+, −, 0 to fit, 1 for 100%) and panned; a video or a sound plays
+// in the browser's own player; a PDF in the browser's own viewer where it has one; a CSV as a windowed table; text as
+// it is. Anything else says what it is and offers to save it. Esc closes, and the keyboard goes back where it was.
+//
+//   <Viewer items={files} at={0} open={shown} onAt={setAt} onClose={() => setShown(false)} />
+
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { sizeSaid } from '../core/compose.ts';
+import { carouselStep, csvRows, fitScale, viewKind, zoomStep } from '../core/viewers.ts';
+import type { Row, TableSource } from '../core/windowed.ts';
+import { OnBody } from './onbody.tsx';
+import { Presence, keepFocus } from './presence.tsx';
+import { TableView } from './table.tsx';
+
+/** A thing to view: a file, or what an app has of one (a name, a type, an address or its bytes). */
+export interface Viewable {
+  name: string;
+  type: string;
+  /** Its size in bytes, said beside its name. */
+  size?: number;
+  /** Where it is: an address the page may load (a blob, its server's). */
+  url?: string;
+  /** Its bytes, where it is in hand (a file chosen, not yet sent). */
+  file?: Blob;
+}
+
+export interface ViewerProps {
+  items: readonly Viewable[];
+  at: number;
+  open: boolean;
+  onAt: (at: number) => void;
+  onClose: () => void;
+}
+
+/** An address for each item: its own, or one made for its bytes, let go when the viewer no longer needs it. */
+function useAddresses(items: readonly Viewable[]): string[] {
+  const made = useMemo(() => items.map((one) => one.url ?? (one.file ? URL.createObjectURL(one.file) : '')), [items]);
+  useEffect(() => () => made.forEach((url, i) => !items[i]?.url && url && URL.revokeObjectURL(url)), [made]);
+  return made;
+}
+
+export function Viewer({ items, at, open, onAt, onClose }: ViewerProps) {
+  const addresses = useAddresses(items);
+  const panel = useRef<HTMLDivElement>(null);
+  const back = useRef<HTMLElement | null>(null);
+  const item = items[Math.min(at, items.length - 1)];
+  useEffect(() => {
+    if (!open) return;
+    back.current = document.activeElement as HTMLElement | null;
+    requestAnimationFrame(() => panel.current?.focus());
+    return () => back.current?.focus?.();
+  }, [open]);
+  const onKeyDown = (event: KeyboardEvent) => {
+    if ((event.target as HTMLElement).closest('input, textarea, video, audio, [role="grid"]') && event.key !== 'Escape') return;
+    const to = carouselStep(at, event.key, items.length);
+    if (event.key === 'Escape') onClose();
+    else if (to !== null && !event.altKey && !event.ctrlKey && !event.metaKey) onAt(to);
+    else return;
+    event.preventDefault();
+    event.stopPropagation();
+  };
+  return (
+    <OnBody>
+    <Presence show={open} kind="fade">
+      <div class="mg-scrim mg-viewer-scrim" onPointerDown={(event) => event.target === event.currentTarget && onClose()} onMouseDown={keepFocus}>
+        <div ref={panel} class="mg-viewer" role="dialog" aria-modal="true" aria-label={item ? `${item.name}, ${at + 1} of ${items.length}` : 'Nothing to view'} tabIndex={-1} onKeyDown={onKeyDown}>
+          {item && (
+            <>
+              <header class="mg-viewer-head">
+                <span class="mg-viewer-name">{item.name}</span>
+                <span class="mg-viewer-said">
+                  {item.size !== undefined ? `${sizeSaid(item.size)} · ` : ''}
+                  {at + 1} of {items.length}
+                </span>
+                <a class="mg-viewer-button" href={addresses[at]} download={item.name}>
+                  Save
+                </a>
+                <button type="button" class="mg-viewer-button" aria-label="Close" onClick={onClose}>
+                  ×
+                </button>
+              </header>
+              <div class="mg-viewer-stage">
+                {items.length > 1 && (
+                  <button type="button" class="mg-viewer-step mg-viewer-before" aria-label="The one before" onClick={() => onAt(carouselStep(at, 'ArrowLeft', items.length)!)}>
+                    ‹
+                  </button>
+                )}
+                <Shown key={`${at}-${item.name}`} item={item} url={addresses[at] ?? ''} />
+                {items.length > 1 && (
+                  <button type="button" class="mg-viewer-step mg-viewer-after" aria-label="The one after" onClick={() => onAt(carouselStep(at, 'ArrowRight', items.length)!)}>
+                    ›
+                  </button>
+                )}
+              </div>
+              {items.length > 1 && (
+                <div class="mg-viewer-strip" role="tablist" aria-label="Attachments">
+                  {items.map((one, i) => (
+                    <button key={i} type="button" role="tab" class="mg-viewer-thumb" aria-selected={i === at} aria-label={one.name} onClick={() => onAt(i)}>
+                      {viewKind(one.name, one.type) === 'picture' ? <img src={addresses[i]} alt="" /> : <span>{one.name.split('.').pop()?.toUpperCase()}</span>}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </>
+          )}
+        </div>
+      </div>
+    </Presence>
+    </OnBody>
+  );
+}
+
+/** The one item shown, as its kind is shown. */
+function Shown({ item, url }: { item: Viewable; url: string }) {
+  const kind = viewKind(item.name, item.type);
+  if (kind === 'picture') return <Picture url={url} name={item.name} />;
+  if (kind === 'video') return <video class="mg-viewer-media" src={url} controls aria-label={item.name} />;
+  if (kind === 'audio') return <audio class="mg-viewer-audio" src={url} controls aria-label={item.name} />;
+  if (kind === 'pdf') return <object class="mg-viewer-pdf" data={url} type="application/pdf" aria-label={item.name}><Other item={item} url={url} said="This browser shows no PDF here." /></object>;
+  if (kind === 'table' || kind === 'text') return <Words item={item} url={url} kind={kind} />;
+  return <Other item={item} url={url} said="This kind of file cannot be shown here." />;
+}
+
+/** A picture: fitted, at 100% or zoomed by the buttons and keys, panned by dragging or scrolling where it is larger. */
+function Picture({ url, name }: { url: string; name: string }) {
+  const box = useRef<HTMLDivElement>(null);
+  const [natural, setNatural] = useState<{ width: number; height: number } | null>(null);
+  const [scale, setScale] = useState<number | 'fit'>('fit');
+  const [room, setRoom] = useState({ width: 800, height: 500 });
+  useLayoutEffect(() => {
+    const watch = new ResizeObserver(([entry]) => entry && setRoom({ width: entry.contentRect.width, height: entry.contentRect.height }));
+    watch.observe(box.current!);
+    return () => watch.disconnect();
+  }, []);
+  const fitted = natural ? fitScale(natural.width, natural.height, room.width, room.height) : 1;
+  const now = scale === 'fit' ? fitted : scale;
+  const onKeyDown = (event: KeyboardEvent) => {
+    if (event.ctrlKey || event.metaKey || event.altKey) return;
+    if (event.key === '+' || event.key === '=') setScale(zoomStep(now, 1));
+    else if (event.key === '-') setScale(zoomStep(now, -1));
+    else if (event.key === '0') setScale('fit');
+    else if (event.key === '1') setScale(1);
+    else return;
+    event.preventDefault();
+  };
+  // A drag pans a picture larger than its box.
+  const drag = useRef<{ x: number; y: number; left: number; top: number } | null>(null);
+  return (
+    <div class="mg-viewer-picture" ref={box} tabIndex={0} aria-label={`${name}, ${Math.round(now * 100)}%: + and − zoom, 0 fits, 1 is 100%`} onKeyDown={onKeyDown}
+      onPointerDown={(event) => {
+        const element = box.current!;
+        drag.current = { x: event.clientX, y: event.clientY, left: element.scrollLeft, top: element.scrollTop };
+        element.setPointerCapture(event.pointerId);
+      }}
+      onPointerMove={(event) => {
+        if (!drag.current) return;
+        box.current!.scrollLeft = drag.current.left - (event.clientX - drag.current.x);
+        box.current!.scrollTop = drag.current.top - (event.clientY - drag.current.y);
+      }}
+      onPointerUp={() => (drag.current = null)}
+    >
+      <img src={url} alt={name} draggable={false} onLoad={(event) => setNatural({ width: event.currentTarget.naturalWidth, height: event.currentTarget.naturalHeight })} style={natural ? { width: `${natural.width * now}px`, height: `${natural.height * now}px` } : { maxWidth: '100%', maxHeight: '100%' }} />
+      <div class="mg-viewer-zoom" role="group" aria-label="Zoom">
+        <button type="button" aria-label="Zoom out" onClick={() => setScale(zoomStep(now, -1))}>
+          −
+        </button>
+        <button type="button" class="mg-viewer-zoom-said" onClick={() => setScale(scale === 'fit' ? 1 : 'fit')}>
+          {scale === 'fit' ? `Fit · ${Math.round(now * 100)}%` : `${Math.round(now * 100)}%`}
+        </button>
+        <button type="button" aria-label="Zoom in" onClick={() => setScale(zoomStep(now, 1))}>
+          +
+        </button>
+      </div>
+    </div>
+  );
+}
+
+/** A CSV as a windowed table, or text as it is: read when shown. */
+function Words({ item, url, kind }: { item: Viewable; url: string; kind: 'table' | 'text' }) {
+  const [text, setText] = useState<string | null>(null);
+  const [failed, setFailed] = useState<string | null>(null);
+  useEffect(() => {
+    let gone = false;
+    (item.file ? item.file.text() : fetch(url).then((answer) => answer.text())).then((read) => !gone && setText(read), (error: Error) => !gone && setFailed(`It could not be read: ${error.message}`));
+    return () => void (gone = true);
+  }, [url]);
+  const source = useMemo((): TableSource | null => {
+    if (kind !== 'table' || text === null) return null;
+    const rows = csvRows(text);
+    const head = rows[0] ?? [];
+    const fields = head.map((name, i) => ({ id: `c${i}`, name: name || `Column ${i + 1}`, width: 140 }));
+    const body: Row[] = rows.slice(1).map((one) => Object.fromEntries(fields.map((field, i) => [field.id, one[i] ?? ''])));
+    return { fields, count: () => body.length, read: (from, to) => body.slice(from, to) };
+  }, [text, kind]);
+  if (failed) return <p class="mg-viewer-other">{failed}</p>;
+  if (text === null) return <p class="mg-viewer-other">Reading…</p>;
+  if (source) {
+    return (
+      <div class="mg-viewer-table">
+        <TableView source={source} label={item.name} />
+      </div>
+    );
+  }
+  return (
+    <pre class="mg-viewer-text" tabIndex={0} aria-label={item.name}>
+      {text}
+    </pre>
+  );
+}
+
+function Other({ item, url, said }: { item: Viewable; url: string; said: string }) {
+  return (
+    <div class="mg-viewer-other">
+      <p>
+        {item.name}: {said}
+      </p>
+      <a class="mg-viewer-button" href={url} download={item.name}>
+        Save it
+      </a>
+    </div>
+  );
+}

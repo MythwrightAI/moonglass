@@ -26,6 +26,7 @@
 @import './graph.css';
 @import './layouts.css';
 @import './comments.css';
+@import './viewer.css';
 
 :root {
   --mg-bg: #05070e;
