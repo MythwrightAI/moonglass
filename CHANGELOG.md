@@ -4,6 +4,24 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.46.0 (2026-12-13)
+
+Prose for messages, a page's contents, and the app's marks (decision 0071).
+
+- `compact`: a message's words, lines closer, no rule under a heading, the full width.
+- `Contents`: a document's headings numbered (`1`, `1.1`), each going to its heading as a link in the page does; Hide
+  folds the list to Show, by presence.
+- `marks`: the app gives what each matches and the element it is drawn as (a mention's chip, a card's link); the words
+  are cut where marks match (`marked`) and the app's element drawn, never HTML.
+- The type is tokens, matched to Mythwright's client to the half pixel: `prose-size` and `prose-line` (14 px on 1.6, as
+  before), `message-size` and `message-line` for compact prose (13 px on 1.45, its 18.85 px line), and `outline-line`
+  (1.45): an outline's lines had no line height of their own and took the font's normal.
+- An avatar takes the app's own initials or how it makes them (`initials`; `firstWordsInitials` makes them by the first
+  two words, `shop-architect-1` SA), and the workspace switcher its tile's text (`tile`) or one letter (`letters: 1`).
+- Pure, with tests: `marked`, `contentsOf`, `firstWordsInitials`.
+- The demo's Readme has its contents beside it and a compact message with people and cards marked. `test/prose.mjs`
+  holds them, with the shot `prose-message`; `prose-readme` and `prose-code` show the contents.
+
 ## 0.45.0 (2026-12-13)
 
 A frame as a browser in place draws it (decision 0070).

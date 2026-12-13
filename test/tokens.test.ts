@@ -180,3 +180,12 @@ test('an app’s token of words must start at a value it takes, and a choice mus
   assert.throws(() => tokens.define({ ...frontLine, init: '' }), /starts at a value it does not take: "front-line" is a line of text/);
   assert.throws(() => tokens.define({ ...examples, init: [] }), /starts at a value it does not take/);
 });
+
+test("prose's and the outline's type are tokens, at Mythwright's numbers: a message 13 px on 1.45, its 18.85 px line", () => {
+  const value = (id: string) => (KIT_TOKENS.find((one) => one.id === id) as { init: number }).init;
+  assert.equal(value('prose-size'), 14);
+  assert.equal(value('prose-line'), 1.6);
+  assert.equal(Math.round(value('message-size') * value('message-line') * 100) / 100, 18.85);
+  assert.equal(value('outline-line'), 1.45);
+  assert.equal(cssValueOf(byId('prose-size'), 15), '15px');
+});

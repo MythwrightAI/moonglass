@@ -5,7 +5,8 @@
 
 import { useState } from 'preact/hooks';
 import type { MoonGlass } from '../src/core/app.ts';
-import { Prose } from '../src/preact/index.ts';
+import type { ProseMark } from '../src/preact/index.ts';
+import { Contents, Prose } from '../src/preact/index.ts';
 
 /** A small car drawn here, so the picture comes from the page itself and nothing is fetched. */
 const CAR = `data:image/svg+xml,${encodeURIComponent(
@@ -87,16 +88,42 @@ export function tickTask(source: string, index: number, done: boolean): string {
   });
 }
 
-function Readme() {
+/** A message, drawn compact as a message list draws it, with the app's marks: people and cards (decision 0071). */
+const MESSAGE = `Ask @ben about shop-12 before the night shift; @ana has the paint numbers. <b>not bold</b>
+
+### What changed
+- shop-7 moved to Friday
+- the primer nozzle, \`booth 2\``;
+
+function Readme({ app }: { app: MoonGlass }) {
   const [source, setSource] = useState(README);
+  const marks: ProseMark[] = [
+    { id: 'mention', pattern: /@([a-z]+)/, draw: (match) => <span class="demo-mention">{match[0]}</span> },
+    {
+      id: 'card',
+      pattern: /\b(shop)-(\d+)\b/,
+      draw: (match) => (
+        <button type="button" class="demo-card-link" onClick={() => app.toasts.add(`${match[0]}: opened`)}>
+          {match[0]}
+        </button>
+      ),
+    },
+  ];
   return (
     <div class="demo-readme">
+      <aside class="demo-readme-contents">
+        <Contents source={source} id="readme" />
+      </aside>
       <Prose source={source} id="readme" resolveImage={(src) => IMAGES[src] ?? null} onTask={(index, done) => setSource((was) => tickTask(was, index, done))} />
+      <h3 class="demo-readme-label">As a message</h3>
+      <div class="demo-message">
+        <Prose source={MESSAGE} id="message" compact marks={marks} />
+      </div>
     </div>
   );
 }
 
 /** Registers the Readme. */
 export function addReadme(app: MoonGlass): void {
-  app.views.add({ id: 'readme', title: 'Readme', glyph: 'note', home: 'main', body: { kind: 'custom', component: () => <Readme /> } });
+  app.views.add({ id: 'readme', title: 'Readme', glyph: 'note', home: 'main', body: { kind: 'custom', component: () => <Readme app={app} /> } });
 }

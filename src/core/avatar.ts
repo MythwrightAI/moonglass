@@ -17,6 +17,18 @@ export function initialsOf(name: string): string {
   return `${first}${[...words.at(-1)!][0]!}`.toUpperCase();
 }
 
+/**
+ * Initials by a name's first two words, as some apps make them (`shop-architect-1` is SA): of the name before what is
+ * said after it (`conductor · Build times`, `Ada (with the key)`), the first letters of its first two words, or the
+ * first two letters of one word. Give it to an avatar as its `initials` where an app makes them so.
+ */
+export function firstWordsInitials(name: string): string {
+  const proper = name.split(/ · | \(/)[0]!.trim();
+  const words = proper.split(/[\s\-_]+/).filter(Boolean);
+  const letters = words.length > 1 ? `${[...words[0]!][0]}${[...words[1]!][0]}` : [...proper].slice(0, 2).join('');
+  return letters.toUpperCase() || '?';
+}
+
 /** One of the look's eight colours (`--mg-cat-1` to `--mg-cat-8`) for a name, the same each time. */
 export function colourOf(key: string): number {
   let hash = 0;
@@ -38,9 +50,9 @@ export function stackSaid(names: readonly string[], most: number): string {
   return `${shown.join(', ')} and ${more} more`;
 }
 
-/** A workspace's tile: its first letter, or the first of its first two words. */
-export function tileLetters(name: string): string {
+/** A workspace's tile: its first letter, or the first of its first two words; `most` 1 for one letter only. */
+export function tileLetters(name: string, most: 1 | 2 = 2): string {
   const words = name.trim().split(/\s+/).filter(Boolean);
   if (!words.length) return '?';
-  return (words.length > 1 ? [...words[0]!][0]! + [...words[1]!][0]! : [...words[0]!][0]!).toUpperCase();
+  return (words.length > 1 && most > 1 ? [...words[0]!][0]! + [...words[1]!][0]! : [...words[0]!][0]!).toUpperCase();
 }

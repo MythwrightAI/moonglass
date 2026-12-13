@@ -16,10 +16,13 @@ export interface AvatarProps {
   round?: boolean;
   /** Coloured by the name from the look's eight; by default the look's quiet ground. */
   coloured?: boolean;
+  /** The app's own initials, or how it makes them from a name (`firstWordsInitials`); by default `initialsOf`. */
+  initials?: string | ((name: string) => string);
 }
 
 /** A person or an agent: their picture where the app gives one, else their initials. */
-export function Avatar({ who, size = 'medium', round = false, coloured = false }: AvatarProps) {
+export function Avatar({ who, size = 'medium', round = false, coloured = false, initials }: AvatarProps) {
+  const letters = typeof initials === 'string' ? initials : (initials ?? initialsOf)(who.name);
   return (
     <span
       class={`mg-avatar mg-avatar-${size}${round ? ' mg-avatar-round' : ''}`}
@@ -28,19 +31,19 @@ export function Avatar({ who, size = 'medium', round = false, coloured = false }
       data-colour={coloured ? colourOf(who.id) : undefined}
       {...tooltip(who.name)}
     >
-      {who.picture ? <img src={who.picture} alt="" draggable={false} /> : initialsOf(who.name)}
+      {who.picture ? <img src={who.picture} alt="" draggable={false} /> : letters}
     </span>
   );
 }
 
 /** Several avatars overlapping, the last place "+N" where there are more than `most`. */
-export function AvatarStack({ people, most = 4, size = 'small', round = true, label }: { people: readonly Someone[]; most?: number; size?: AvatarSize; round?: boolean; label?: string }) {
+export function AvatarStack({ people, most = 4, size = 'small', round = true, label, initials }: { people: readonly Someone[]; most?: number; size?: AvatarSize; round?: boolean; label?: string; initials?: (name: string) => string }) {
   const { shown, more } = stackOf(people, most);
   const said = stackSaid(people.map((one) => one.name), most);
   return (
     <span class={`mg-avatars mg-avatars-${size}`} role="group" aria-label={label ? `${label}: ${said}` : said}>
       {shown.map((one) => (
-        <Avatar key={one.id} who={one} size={size} round={round} coloured />
+        <Avatar key={one.id} who={one} size={size} round={round} coloured initials={initials} />
       ))}
       {more > 0 && (
         <span class={`mg-avatar mg-avatar-${size} mg-avatar-more${round ? ' mg-avatar-round' : ''}`} aria-hidden="true" {...tooltip(people.slice(people.length - more).map((one) => one.name).join(', '))}>
@@ -56,7 +59,7 @@ export function AvatarStack({ people, most = 4, size = 'small', round = true, la
  * Space) opens the menu the app registered (`app.menus`, by `menu`), its context the workspace's id, below it. It opens
  * as a menu on an element opens by the keys, so the keyboard goes into it and comes back on Esc.
  */
-export function WorkspaceSwitcher({ name, id, menu, picture }: { name: string; id: string; menu: string; picture?: string }) {
+export function WorkspaceSwitcher({ name, id, menu, picture, tile, letters = 2 }: { name: string; id: string; menu: string; picture?: string; /** The tile's own text. */ tile?: string; /** How many letters the tile takes of the name. */ letters?: 1 | 2 }) {
   return (
     <button
       type="button"
@@ -72,7 +75,7 @@ export function WorkspaceSwitcher({ name, id, menu, picture }: { name: string; i
       }}
     >
       <span class="mg-switcher-tile" data-colour={colourOf(id)} aria-hidden="true">
-        {picture ? <img src={picture} alt="" draggable={false} /> : tileLetters(name)}
+        {picture ? <img src={picture} alt="" draggable={false} /> : (tile ?? tileLetters(name, letters))}
       </span>
       <span class="mg-switcher-name">{name}</span>
       <span class="mg-switcher-chevron" aria-hidden="true" />

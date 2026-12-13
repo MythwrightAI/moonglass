@@ -6,9 +6,10 @@
 import type { ComponentChildren, JSX } from 'preact';
 import { useMemo, useRef, useState } from 'preact/hooks';
 import { highlight } from '../core/highlight.ts';
-import type { Block, Inline, MarkdownDocument } from '../core/markdown.ts';
-import { parseMarkdown, safeHref } from '../core/markdown.ts';
+import type { Block, Inline, MarkdownDocument, MarkMatcher } from '../core/markdown.ts';
+import { contentsOf, marked, parseMarkdown, safeHref } from '../core/markdown.ts';
 import { tooltip } from '../core/tooltip.ts';
+import { Presence } from './presence.tsx';
 
 export interface ProseProps {
   /** The Markdown, read here; or `doc`, read already. */
@@ -27,7 +28,18 @@ export interface ProseProps {
   onLink?: (href: string, event: MouseEvent) => boolean | void;
   /** How a code block's text is copied; by default the clipboard. */
   copy?: (text: string) => Promise<void> | void;
+  /**
+   * Marks the app draws in the words (decision 0071): what each matches, and the element it is drawn as (a mention's
+   * chip, a card's link). Its match is given as words; it is drawn as an element, never as HTML.
+   */
+  marks?: readonly ProseMark[];
+  /** Lines closer together, no rule under a heading, the words the full width, as a message list draws them. */
+  compact?: boolean;
   class?: string;
+}
+
+export interface ProseMark extends MarkMatcher {
+  draw: (match: readonly string[]) => ComponentChildren;
 }
 
 /** An image's address the page may load: the app's own, a `blob:` or a picture's `data:`; anything else stands as words. */
@@ -59,8 +71,19 @@ function inPage(event: MouseEvent, id: string): void {
 function inline(nodes: readonly Inline[], drawing: Drawing): ComponentChildren[] {
   return nodes.map((one, at) => {
     switch (one.kind) {
-      case 'text':
-        return one.text;
+      case 'text': {
+        const marks = drawing.props.marks;
+        if (!marks?.length) return one.text;
+        return marked(one.text, marks).map((piece, part) => {
+          if (typeof piece === 'string') return piece;
+          const mark = marks.find((each) => each.id === piece.mark)!;
+          return (
+            <span key={`${at}-${part}`} class="mg-prose-mark" data-mark={piece.mark}>
+              {mark.draw(piece.match)}
+            </span>
+          );
+        });
+      }
       case 'code':
         return <code key={at}>{one.text}</code>;
       case 'em':
@@ -236,7 +259,7 @@ export function Prose(props: ProseProps): JSX.Element {
   const drawing: Drawing = { props, prefix, tasks: 0, refs: new Map(), numbers: new Map(doc.footnotes.map((note) => [note.label.toLowerCase(), note.number])) };
   const body = blocks(doc.blocks, drawing);
   return (
-    <div class={`mg-prose${props.class ? ` ${props.class}` : ''}`}>
+    <div class={`mg-prose${props.compact ? ' mg-prose-compact' : ''}${props.class ? ` ${props.class}` : ''}`}>
       {body}
       {doc.footnotes.length > 0 && (
         <section class="mg-prose-footnotes" aria-label="Notes">
@@ -253,5 +276,36 @@ export function Prose(props: ProseProps): JSX.Element {
         </section>
       )}
     </div>
+  );
+}
+
+/**
+ * A document's contents beside it (decision 0071): its headings numbered, each going to its heading in the page (the
+ * keyboard with it, the address left alone), and Hide, which folds the list to a button that brings it back.
+ */
+export function Contents({ source, doc, id = 'prose', label = 'Contents' }: { source?: string; doc?: MarkdownDocument; id?: string; label?: string }): JSX.Element {
+  const read = useMemo(() => doc ?? parseMarkdown(source ?? ''), [doc, source]);
+  const lines = useMemo(() => contentsOf(read), [read]);
+  const [hidden, setHidden] = useState(false);
+  return (
+    <nav class="mg-contents" aria-label={label} data-hidden={hidden || undefined}>
+      <div class="mg-contents-head">
+        <span class="mg-contents-title">{label}</span>
+        <button type="button" class="mg-contents-hide" aria-expanded={!hidden} onClick={() => setHidden(!hidden)}>
+          {hidden ? 'Show' : 'Hide'}
+        </button>
+      </div>
+      <Presence show={!hidden} kind="slide-down" distance="6px">
+        <ol class="mg-contents-list">
+          {lines.map((line) => (
+            <li key={line.id} data-level={line.level}>
+              <a href={`#${id}-${line.id}`} onClick={(event) => inPage(event, `${id}-${line.id}`)}>
+                <span class="mg-contents-number">{line.number}</span> {line.text}
+              </a>
+            </li>
+          ))}
+        </ol>
+      </Presence>
+    </nav>
   );
 }

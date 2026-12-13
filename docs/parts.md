@@ -738,7 +738,10 @@ const doc = parseMarkdown(markdown);                     // the same tree, read 
 - Pure: `parseMarkdown`, `parseInline`, `plainOf`, `safeHref`, `slugOf`, `highlight`, `knowsLanguage`, `linesOf`;
   `loadableImage`.
 
-`test/markdown.test.ts`; `test/prose.mjs`, with the shots `prose-readme` and `prose-code`. The demo's Readme (Alt+D).
+- `compact` draws a message's words; `Contents` lists a document's headings numbered beside it, with Hide; `marks`
+  draws the app's elements where its patterns match the words (`marked`), never HTML (decision 0071).
+
+`test/markdown.test.ts`; `test/prose.mjs`, with the shots `prose-readme`, `prose-code` and `prose-message`. The demo's Readme (Alt+D).
 
 ## Mythwright's looks, and a look's scales
 

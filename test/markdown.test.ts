@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { highlight, knowsLanguage, linesOf } from '../src/core/highlight.ts';
 import type { Block, Inline } from '../src/core/markdown.ts';
-import { parseInline, parseMarkdown, plainOf, safeHref, slugOf } from '../src/core/markdown.ts';
+import { contentsOf, marked, parseInline, parseMarkdown, plainOf, safeHref, slugOf } from '../src/core/markdown.ts';
 
 const text = (said: string): Inline => ({ kind: 'text', text: said });
 const one = (source: string): Block => parseMarkdown(source).blocks[0]!;
@@ -143,4 +143,30 @@ test('the highlighter marks comments, strings, numbers, keywords and types, and 
 test('tokens split into lines, a comment across lines kept a comment on each', () => {
   const lines = linesOf(highlight('/* one\ntwo */ x', 'c'));
   assert.deepEqual(lines, [[{ kind: 'comment', text: '/* one' }], [{ kind: 'comment', text: 'two */' }, { kind: 'plain', text: ' x' }]]);
+});
+
+test("words are cut where the app's marks match, the earliest first, the first mark winning a tie", () => {
+  const marks = [
+    { id: 'card', pattern: /\b([a-z]+)-(\d+)\b/ },
+    { id: 'mention', pattern: /@([a-z-]+)/i },
+  ];
+  assert.deepEqual(marked('Ask @ana about shop-12, then shop-7.', marks), [
+    'Ask ',
+    { mark: 'mention', match: ['@ana', 'ana'] },
+    ' about ',
+    { mark: 'card', match: ['shop-12', 'shop', '12'] },
+    ', then ',
+    { mark: 'card', match: ['shop-7', 'shop', '7'] },
+    '.',
+  ]);
+  assert.deepEqual(marked('nothing here', marks), ['nothing here']);
+  assert.deepEqual(marked('a', [{ id: 'empty', pattern: /x*/ }]), ['a'], 'a match of nothing is passed over');
+  assert.deepEqual(marked('', marks), []);
+});
+
+test("a document's contents are its headings numbered from its shallowest, the deepest left out", () => {
+  const doc = parseMarkdown('# Title\n\n## One\n\n### One a\n\n#### Deep\n\n##### Deeper\n\n## Two\n\n### Two a\n\n### Two b');
+  assert.deepEqual(contentsOf(doc).map((one) => `${one.number} ${one.text}`), ['1 Title', '1.1 One', '1.1.1 One a', '1.2 Two', '1.2.1 Two a', '1.2.2 Two b']);
+  assert.deepEqual(contentsOf(parseMarkdown('### A\n\n### B')).map((one) => `${one.number}:${one.level}`), ['1:1', '2:1']);
+  assert.deepEqual(contentsOf(parseMarkdown('words only')), []);
 });

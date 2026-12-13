@@ -238,3 +238,44 @@
 .demo-gear {
   font-size: calc(15px * var(--mg-size));
 }
+
+/* The Readme's message (decision 0071): compact prose with the demo's marks. */
+.demo-readme-label {
+  margin: 28px 0 8px;
+  color: var(--mg-dim);
+  font-size: calc(12px * var(--mg-size));
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.demo-message {
+  padding: 8px 12px;
+  border: 1px solid var(--mg-line);
+  border-radius: var(--mg-radius);
+}
+
+.demo-mention {
+  padding: 0 4px;
+  border-radius: var(--mg-radius-small);
+  background: color-mix(in srgb, var(--mg-accent) 18%, transparent);
+  color: var(--mg-accent);
+}
+
+.demo-card-link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--mg-accent);
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+/* The Readme's contents beside it, at the right, staying as the page scrolls. */
+.demo-readme-contents {
+  position: sticky;
+  top: 0;
+  float: right;
+  width: 220px;
+  margin-left: 24px;
+}

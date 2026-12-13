@@ -337,3 +337,65 @@ export function parseMarkdown(source: string): MarkdownDocument {
   }
   return { blocks, footnotes };
 }
+
+/** A mark an app draws in prose's words (decision 0071): what it matches, by name. */
+export interface MarkMatcher {
+  id: string;
+  /** What it matches in words (a mention, a card's id); its flags are kept, and it is read from each place on. */
+  pattern: RegExp;
+}
+
+/** A piece of words: plain, or a mark's match with its groups. */
+export type MarkedPiece = string | { mark: string; match: readonly string[] };
+
+/**
+ * Words cut where the app's marks match: the earliest match first, the first mark given winning a tie, a match of
+ * nothing passed over. Pure; the marks are drawn by the app as elements, never as HTML.
+ */
+export function marked(text: string, marks: readonly MarkMatcher[]): MarkedPiece[] {
+  if (!marks.length || !text) return text ? [text] : [];
+  const out: MarkedPiece[] = [];
+  const sticky = marks.map((one) => ({ id: one.id, re: new RegExp(one.pattern.source, one.pattern.flags.replace(/[gy]/g, '') + 'g') }));
+  let at = 0;
+  while (at < text.length) {
+    let best: { id: string; found: RegExpExecArray } | null = null;
+    for (const one of sticky) {
+      one.re.lastIndex = at;
+      const found = one.re.exec(text);
+      if (found && found[0] && (!best || found.index < best.found.index)) best = { id: one.id, found };
+    }
+    if (!best) break;
+    if (best.found.index > at) out.push(text.slice(at, best.found.index));
+    out.push({ mark: best.id, match: [...best.found].map((one) => one ?? '') });
+    at = best.found.index + best.found[0].length;
+  }
+  if (at < text.length) out.push(text.slice(at));
+  return out;
+}
+
+/** A heading in a document's contents: its level, anchor, words and number (`2.1`). */
+export interface ContentsLine {
+  level: number;
+  id: string;
+  text: string;
+  number: string;
+}
+
+/**
+ * A document's contents (decision 0071): its headings from the shallowest level it has, numbered as a person reads
+ * them (`1`, `1.1`, `2`); a heading deeper than three below the first left out.
+ */
+export function contentsOf(doc: MarkdownDocument, deepest = 3): ContentsLine[] {
+  const headings = doc.blocks.filter((one): one is Extract<Block, { kind: 'heading' }> => one.kind === 'heading');
+  if (!headings.length) return [];
+  const top = Math.min(...headings.map((one) => one.level));
+  const counts: number[] = [];
+  return headings.flatMap((one) => {
+    const depth = one.level - top;
+    if (depth >= deepest) return [];
+    counts.length = depth + 1;
+    counts[depth] = (counts[depth] ?? 0) + 1;
+    for (let at = 0; at < depth; at += 1) counts[at] ??= 1;
+    return [{ level: depth + 1, id: one.id, text: plainOf(one.children), number: counts.join('.') }];
+  });
+}

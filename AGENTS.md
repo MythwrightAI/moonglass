@@ -97,7 +97,8 @@ through the tokens: a row's height laid out by number, the Ledger's window a tho
 the Help dialog's look settings; the shots `looks-rose-pine` and `looks-grid-iron-light`),
 `node test/prose.mjs` (the Readme's Markdown: anchors, a link in the page followed without the address changing, a
 link that would run and HTML kept as words, a picture resolved and one not, nothing fetched, the highlighter's marks,
-Copy and a task by the keys, a footnote and back; the shots `prose-readme` and `prose-code`),
+Copy and a task by the keys, a footnote and back, its numbered contents with Hide, a compact message with the app's
+marks; the shots `prose-readme`, `prose-code` and `prose-message`),
 `node test/calendar.mjs` (the Deliveries' week: each at its time and side by side, a day's strip, the keys along the
 days and into a day's rows, Alt and the arrows moving one, a Sunday refused, a drag landing on the quarter hour, one
 taken back by Esc, a drop in a strip, the span by M, W and D; the shot `calendar-week`),

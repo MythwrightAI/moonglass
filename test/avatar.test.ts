@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { colourOf, initialsOf, stackOf, stackSaid, tileLetters } from '../src/core/avatar.ts';
+import { colourOf, firstWordsInitials, initialsOf, stackOf, stackSaid, tileLetters } from '../src/core/avatar.ts';
 
 test("a name's initials are its first and last words' first letters, or two of one word", () => {
   assert.equal(initialsOf('Ana Lima'), 'AL');
@@ -31,4 +31,12 @@ test("a workspace's tile is its first letter, or its first two words' first lett
   assert.equal(tileLetters('Mythwright'), 'M');
   assert.equal(tileLetters('big leagues'), 'BL');
   assert.equal(tileLetters(''), '?');
+});
+
+test("initials by the first two words, as some apps make them, of the name before what is said after it", () => {
+  assert.equal(firstWordsInitials('shop-architect-1'), 'SA');
+  assert.equal(firstWordsInitials('conductor · Build times'), 'CO');
+  assert.equal(firstWordsInitials('Ada Lovelace (with the key)'), 'AL');
+  assert.equal(tileLetters('Upper Works', 1), 'U');
+  assert.equal(tileLetters('Upper Works'), 'UW');
 });

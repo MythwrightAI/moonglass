@@ -97,6 +97,12 @@ export const KIT_TOKENS: readonly Token[] = [
   { id: 'density', kind: 'number', says: 'How close things stand: the room within rows, cells and controls, and their heights, as a share', init: 1, least: 0.6, most: 1.6, css: '--mg-density' },
   { id: 'round', kind: 'number', says: 'How round corners are, as a share of the nearly square usual (2 px); 0 is square', init: 1, least: 0, most: 6, css: '--mg-round' },
   { id: 'letters', kind: 'choice', says: 'What everything is written in: the usual letters, a serif, a humanist or a monospace, each what a system has', init: 'usual', choices: ['usual', 'serif', 'humanist', 'mono'], css: '--mg-font', values: STACKS },
+  // The type of prose and of an outline's lines (decision 0071), so an app matches another's to the half pixel.
+  { id: 'prose-size', kind: 'px', says: "Prose's size of text, at the look's usual size", init: 14, least: 8, most: 32, css: '--mg-prose-size' },
+  { id: 'prose-line', kind: 'number', says: "Prose's line height, as a share of its size", init: 1.6, least: 1, most: 3, css: '--mg-prose-line' },
+  { id: 'message-size', kind: 'px', says: "Compact prose's size of text (a message's words), at the look's usual size", init: 13, least: 8, most: 32, css: '--mg-message-size' },
+  { id: 'message-line', kind: 'number', says: "Compact prose's line height, as a share of its size", init: 1.45, least: 1, most: 3, css: '--mg-message-line' },
+  { id: 'outline-line', kind: 'number', says: "An outline's lines' line height, as a share of their size", init: 1.45, least: 1, most: 3, css: '--mg-outline-line' },
   { id: 'backdrop-density', kind: 'number', says: "How many bubbles or petals, as a share of the number the window's size is given", init: 1, least: 0, most: 4 },
   { id: 'backdrop-speed', kind: 'number', says: 'How fast the bubbles drift or the petals fall, as a share', init: 1, least: 0, most: 4 },
   { id: 'backdrop-pops', kind: 'number', says: 'How likely a bubble is to pop at the end of its life rather than fade, 0 to 1', init: 0.5, least: 0, most: 1 },

@@ -99,6 +99,44 @@ try {
   await page.evaluate(() => document.getElementById('readme-throughput').scrollIntoView({ block: 'start' }));
   await pictures.look(page, 'prose-code', { clip: await page.locator('.mg-view:not([hidden]) .demo-readme').boundingBox() });
 
+  // The contents beside the page: numbered headings, one followed by the keys, Hide and Show.
+  const contents = '.mg-view:not([hidden]) .demo-readme-contents .mg-contents';
+  const listed = await page.evaluate((contents) => [...document.querySelectorAll(`${contents} li`)].map((one) => one.textContent.trim()), contents);
+  await page.focus(`${contents} a[href="#readme-throughput"]`);
+  await page.keyboard.press('Enter');
+  await page.waitForFunction(() => document.activeElement?.id === 'readme-throughput', null, { timeout: 3000 }).catch(() => {});
+  const went = await page.evaluate(() => ({ on: document.activeElement?.id, hash: location.hash }));
+  await page.click(`${contents} .mg-contents-hide`);
+  await page.waitForFunction((contents) => !document.querySelector(`${contents} .mg-contents-list`), contents, { timeout: 3000 }).catch(() => {});
+  const hid = await page.evaluate((contents) => ({ list: Boolean(document.querySelector(`${contents} .mg-contents-list`)), button: document.querySelector(`${contents} .mg-contents-hide`).textContent }), contents);
+  await page.click(`${contents} .mg-contents-hide`);
+  await page.waitForSelector(`${contents} .mg-contents-list`, { timeout: 3000 }).catch(() => {});
+  said(listed.slice(0, 4).join('|') === '1 The body line|1.1 Stations|1.1.1 Today|1.2 Throughput' && went.on === 'readme-throughput' && went.hash === '#/readme' && !hid.list && hid.button === 'Show', `the contents beside the page, numbered (${listed.slice(0, 4).join(', ')}), one followed by the keys, Hide and Show`);
+  await page.evaluate(() => document.activeElement?.blur());
+
+  // A message, compact, with the app's marks (decision 0071): no rule under its heading, the full width; a mention
+  // and a card drawn by the app as elements, a card's link by the keys; HTML still words.
+  const message = await page.evaluate(() => {
+    const box = document.querySelector('.mg-view:not([hidden]) .demo-message .mg-prose');
+    const heading = box.querySelector('h3');
+    return {
+      compact: box.classList.contains('mg-prose-compact'),
+      rule: getComputedStyle(heading).borderBottomStyle,
+      width: getComputedStyle(box).maxWidth,
+      marks: [...box.querySelectorAll('.mg-prose-mark')].map((one) => `${one.dataset.mark}:${one.textContent}`),
+      bold: box.querySelectorAll('b').length,
+      said: box.textContent.includes('<b>not bold</b>'),
+    };
+  });
+  await page.focus('.mg-view:not([hidden]) .demo-message .demo-card-link');
+  await page.keyboard.press('Enter');
+  await page.waitForFunction(() => [...document.querySelectorAll('.mg-toast-text')].some((one) => one.textContent === 'shop-12: opened'), null, { timeout: 3000 }).catch(() => {});
+  const opened = await page.evaluate(() => [...document.querySelectorAll('.mg-toast-text')].some((one) => one.textContent === 'shop-12: opened'));
+  said(message.compact && message.rule === 'none' && message.width === 'none' && message.marks.join(' ') === 'mention:@ben card:shop-12 mention:@ana card:shop-7' && message.bold === 0 && message.said && opened, `a compact message with the app's marks (${message.marks.join(', ')}), a card's link by the keys, HTML still words`);
+  await page.evaluate(() => document.activeElement?.blur());
+  await page.evaluate(() => document.querySelector('.mg-view:not([hidden]) .demo-message').scrollIntoView({ block: 'center' }));
+  await pictures.look(page, 'prose-message', { clip: await page.locator('.mg-view:not([hidden]) .demo-message').boundingBox() });
+
   said(fetched.length === 0, `nothing fetched off the page (${fetched.join(', ') || 'none'})`);
   const left = await unreachable(page);
   said(left.length === 0, `every command has keys (${left.join(', ') || 'none left'})`);
