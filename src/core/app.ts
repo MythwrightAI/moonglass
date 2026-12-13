@@ -7,7 +7,7 @@ import { Menus } from './menu.ts';
 import { Toasts } from './toast.ts';
 import { Drawers } from './drawer.ts';
 import type { Dock, Group } from './dock.ts';
-import { activate, close, groupOf, groups, known, move, open } from './dock.ts';
+import { activate, close, fold, groupOf, groups, known, move, open } from './dock.ts';
 import { NAV_COMMANDS, Navigation } from './navigate.ts';
 import { FrameScheduler } from './frames.ts';
 import type { ImmediatePanel } from './immediate.ts';
@@ -214,6 +214,19 @@ export class MoonGlass {
       ['mod+w', 'tabs.close'],
     ];
     for (const [keys, command] of tabKeys) bindings.push({ keys, command, context: 'anywhere', layer: 'builtin' });
+    // A panel folded to a strip at its edge, and back: the group the keyboard is in, else the first.
+    this.commands.add({
+      id: 'panel.fold',
+      name: 'Fold or unfold the panel',
+      run: () => {
+        const at = typeof document === 'undefined' ? null : document.activeElement?.closest<HTMLElement>('[data-group]')?.dataset.group;
+        const all = groups(this.dock.root);
+        const holder = all.find((one) => one.id === at) ?? all[0];
+        if (!holder) return false;
+        this.foldGroup(holder.id);
+      },
+    });
+    bindings.push({ keys: 'mod+\\', command: 'panel.fold', context: 'anywhere', layer: 'builtin' });
     // F6 round the panes (the bar, the rail, each group of the dock), the keyboard going back where it was in each.
     this.commands.add({ id: 'panes.next', name: 'Go to the next pane', run: () => this.focusPane(1) });
     this.commands.add({ id: 'panes.previous', name: 'Go to the pane before', run: () => this.focusPane(-1) });
@@ -221,6 +234,22 @@ export class MoonGlass {
     this.keymaps.add({ id: 'moonglass.builtin', bindings });
     if (typeof document !== 'undefined') document.addEventListener('focusin', (event) => this.remembered.set(paneOf(event.target as Element) ?? document.body, event.target as HTMLElement));
   }
+
+  /**
+   * Folds a group of the dock to a strip at its edge, or unfolds it (and shows `show` in it), sliding as it goes:
+   * the slide is on only while it folds, so no other change of the dock moves.
+   */
+  foldGroup(id: string, to?: boolean, show?: string): void {
+    if (typeof document !== 'undefined') {
+      const root = document.documentElement;
+      root.classList.add('mg-folding');
+      clearTimeout(this.folding);
+      this.folding = setTimeout(() => root.classList.remove('mg-folding'), 600);
+    }
+    this.setDock((was) => (show ? activate(fold(was, id, to), show) : fold(was, id, to)));
+  }
+
+  private folding: ReturnType<typeof setTimeout> | undefined;
 
   /** Where the keyboard last was in each pane, so F6 goes back to it. */
   private remembered = new WeakMap<Element, HTMLElement>();

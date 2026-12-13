@@ -64,8 +64,10 @@ toggles, a tip, the labels walked by the keys, a zoom, stacked bars, a logarithm
 (a key changed by pressing it, a clash said, Put back, Export and Import, kept across a reload, F6 round the panes),
 `node test/vim.mjs` (Vim mode turned on and off, Normal, Insert and Visual, operators, u and ., registers shared by the
 boxes, Enter sending only in Insert, a search), `node test/search.mjs` (the palette's recently used, the search of
-everything with filters offered and read, opened by Enter) and `node test/shots.mjs` (the tabs in every look and the starter, into `docs/shots/`; look at them, and commit them).
-All thirty-one use `src/check/browser.mjs`.
+everything with filters offered and read, opened by Enter), `node test/outline.mjs` (the Pages outline: Expand and
+Collapse all, Pinned and Recents, moves by Alt and the arrows and by a drag, columns, a panel folded with a slide) and
+`node test/shots.mjs` (the tabs in every look and the starter, into `docs/shots/`; look at them, and commit them).
+All thirty-two use `src/check/browser.mjs`.
 
 **Shots are held to baselines** (0026): every shot a check takes is compared with its baseline in
 `docs/shots/baseline/` as a person sees it (anti-aliasing forgiven, canvases and running figures hidden), and the
@@ -99,7 +101,8 @@ never a deletion.
   fed through a `CommentSource`** and stand in a margin beside them (0037). **A file is seen in the one `Viewer`**, drawn
   on the page's body (0038). **A chart of several series is a `Plot`**, its colours the look's eight (0039). **A person's
   keys are the own layer** (`app.setOwnKeys`), changed on the `HotkeysPage` (0040). **Vim mode is `hearVim`**, off
-  until a person turns it on (0041). **What the search of everything looks through is registered** in `app.searches` (0043).
+  until a person turns it on (0041). **What the search of everything looks through is registered** in `app.searches` (0043). **A
+  side panel is an `Outline`** fed through an `OutlineSource`; a panel folds with `app.foldGroup` (0044).
 - **A side menu or sheet is a drawer** (0011): registered in `app.drawers` (its command and key come with it) and
   drawn by `AppDrawer`, or `Drawer` for state the app keeps; never a panel of an app's own with its own focus rules.
 - **What opens and closes goes through presence** (0009): never `return null` the moment it is closed; wrap it in

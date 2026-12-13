@@ -18,7 +18,7 @@ import { bridgeSim } from '../src/core/simbridge.ts';
 import { storageStore } from '../src/core/extensions.ts';
 import { googleDrive } from '../src/extensions/google-drive/index.ts';
 import { PATH_NAMES } from '../src/canvas/ladder.ts';
-import { ExtensionsView, hearKeys, hearVim, holds, SearchEverything, ownFromJson, ownToJson, pagedSource, Palette, ShortcutsSheet, TableViews, useHeard, Workbench } from '../src/preact/index.ts';
+import { ExtensionsView, hearKeys, hearVim, holds, Outline, SearchEverything, ownFromJson, ownToJson, pagedSource, Palette, ShortcutsSheet, TableViews, useHeard, Workbench } from '../src/preact/index.ts';
 import type { ColourRule } from '../src/core/layouts.ts';
 import type { View } from '../src/core/views.ts';
 import { changeOrders, ledgerRows, orders, stations as stationRows } from './data.ts';
@@ -34,6 +34,7 @@ import { bigGraph, SupplyGraph, supplyGraph } from './graph.tsx';
 import { specComments, SpecView } from './spec.tsx';
 import { AttachedView } from './attached.tsx';
 import { ChartsView } from './charts.tsx';
+import { pagesSource } from './pages.ts';
 import { addNewOrder, NewOrderDialog } from './order.tsx';
 import { DemoBar, DemoRail, Icon } from './shell.tsx';
 import { FloorPlan, inspectorOf, Notes, Resources, Throughput } from './views.tsx';
@@ -242,6 +243,25 @@ const board = ordersBoard();
 app.views.add({ id: 'board', title: 'Board', glyph: 'stations', home: 'main', body: { kind: 'custom', component: () => <OrdersBoard app={app} source={board} /> } });
 // A day on the body line as charts of several series (decision 0039), opened with Alt+C.
 app.views.add({ id: 'charts', title: 'Charts', glyph: 'chart', home: 'main', body: { kind: 'custom', component: () => <ChartsView /> } });
+// The body line's pages as a side panel's outline (decision 0044), opened with Alt+S beside the resources.
+const pages = pagesSource();
+let pinnedPages: string[] = ['safety'];
+function PagesView() {
+  const [pinned, setPinned] = useState(pinnedPages);
+  return (
+    <Outline
+      source={pages}
+      label="Pages"
+      fold="chevron"
+      pinned={pinned}
+      onPinned={(next) => setPinned((pinnedPages = next))}
+      buttons={[{ id: 'copy', label: 'Copy the link', mark: '⧉', run: (node) => app.toasts.add(`The link to ${node.name} was copied`) }]}
+      onOpen={(node) => app.toasts.add(`${node.name} opened`)}
+      onRefused={(said) => app.toasts.add(said, { kind: 'error' })}
+    />
+  );
+}
+app.views.add({ id: 'pages', title: 'Pages', glyph: 'tree', home: 'side', body: { kind: 'custom', component: () => <PagesView /> } });
 // Files of each kind, opened in the viewer, and their progress as they are sent (decision 0038), opened with Alt+U.
 app.views.add({ id: 'attached', title: 'Attachments', glyph: 'folder', home: 'main', body: { kind: 'custom', component: () => <AttachedView /> } });
 // The body line's spec with comments on its words (decision 0037), opened with Alt+K.
@@ -429,6 +449,7 @@ app.keymaps.add({
       'alt+k': 'view.open.spec',
       'alt+u': 'view.open.attached',
       'alt+c': 'view.open.charts',
+      'alt+s': 'view.open.pages',
       'alt+l': 'view.open.graph',
       'alt+o': 'order.new',
       'alt+p': 'view.open.parts',

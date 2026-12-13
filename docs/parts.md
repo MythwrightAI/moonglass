@@ -198,6 +198,29 @@ const views: View[] = [
 
 `test/views.test.ts`; `test/views.mjs`. The demo's Orders.
 
+## The side panel's outline, and a folded panel
+
+```tsx
+const pages: OutlineSource = {
+  nodes: () => tree,                                                // { id, name, kind, children, values }
+  columns: [{ id: 'shown', name: 'Shown', kind: 'toggle' }, { id: 'flag', name: 'Flag', kind: 'mark', marks: ['', '!'] }],
+  move: (id, parent, index) => server.move(id, parent, index),     // yes, or a sentence
+  set: (id, column, value) => server.set(id, column, value),
+  listen: (heard) => events.on('pages', heard),
+};
+<Outline source={pages} label="Pages" pinned={pinned} onPinned={setPinned} onOpen={(node) => open(node.id)} fold="chevron" />
+app.foldGroup('side');                                             // or Ctrl+\, "Fold or unfold the panel"
+```
+
+- Pinned and Recents above the tree; Expand all, Collapse all; `x` ticks the first toggle column, `m` turns the first
+  mark; a line's buttons fade in as it is pointed at or has the keyboard.
+- Alt and the arrows move a line up, down, in and out; a drag lands before, inside or after a line, Esc calls it off.
+- A folded group stands as a strip of its views' marks, sliding there and back; a mark unfolds it to that view.
+- Pure: `placeOf` (offered as `outlinePlace`), `mayGo`, `moved`, `altMove`, `dropOn`, `dropPlace`, `branches`,
+  `opened`, `nextMark`; `fold` in the dock.
+
+`test/outline.test.ts`; `test/outline.mjs`. The demo's Pages (Alt+S).
+
 ## The palette's recent commands, and the search of everything
 
 ```tsx

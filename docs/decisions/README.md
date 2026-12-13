@@ -89,3 +89,4 @@ that exists, and this index to every entry with its status and date.
 | [0041](0041-vim-mode.md) | Vim mode in the boxes written in, off until a person turns it on | accepted | 2026-12-13 |
 | [0042](0042-vim-search-and-parity.md) | Vim mode searches, and has what Mythwright's Vim has | accepted | 2026-12-13 |
 | [0043](0043-recent-commands-and-search-everything.md) | The palette puts commands used lately first, and one box searches everything the app registers | accepted | 2026-12-13 |
+| [0044](0044-a-side-panels-outline-and-a-folded-panel.md) | A side panel is an outline a person rearranges, and a panel folds to a strip at its edge | accepted | 2026-12-13 |

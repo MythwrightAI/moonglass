@@ -18,6 +18,8 @@ export interface Group {
   active: string | null;
   /** The views shown before the one showing, the latest last: a view leaving shows the one shown before it. */
   shown?: string[];
+  /** Folded to a strip of its tabs' marks at the edge (decision 0044); unfolded, its size is as it was. */
+  folded?: boolean;
 }
 
 export interface Split {
@@ -235,4 +237,10 @@ export function firstOf(sizing: Sizing, span: number): number {
 /** Closes a view that is open, or opens one that is not (into `into`, else as `open` places it). */
 export function toggle(state: Dock, view: string, into?: string): Dock {
   return groupOf(state.root, view) ? close(state, view) : open(state, view, into);
+}
+
+/** Folds a group to a strip at its edge, or unfolds it (`to` where said, else the other way). */
+export function fold(state: Dock, groupId: string, to?: boolean): Dock {
+  const turn = (node: DockNode): DockNode => (node.kind === 'group' ? (node.id === groupId ? { ...node, folded: to ?? !node.folded } : node) : { ...node, first: turn(node.first), second: turn(node.second) });
+  return { ...state, root: turn(state.root) };
 }

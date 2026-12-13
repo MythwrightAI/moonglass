@@ -12,6 +12,7 @@ import { PropertyView } from './props.tsx';
 import { TableView } from './table.tsx';
 import { TabStrip } from './tabstrip.tsx';
 import { Tips } from './tooltip.tsx';
+import { tooltip } from '../core/tooltip.ts';
 import { AppDialogs } from './dialog.tsx';
 import { AppMenus } from './menu.tsx';
 import { AppToasts } from './toast.tsx';
@@ -57,21 +58,44 @@ export function Workbench({ app, icon, density = 'comfortable' }: { app: MoonGla
 
 function NodeView({ app, node, icon }: { app: MoonGlass; node: DockNode; icon?: (glyph: string) => ComponentChildren }) {
   if (node.kind === 'group') return <GroupView app={app} group={node} icon={icon} />;
-  const [first, second] = flexOf(node.sizing);
+  const [sized1, sized2] = flexOf(node.sizing);
+  // A folded group stands as a strip at its edge; the other part takes the room, and the sizes are kept for unfolding.
+  const folded = (one: DockNode) => one.kind === 'group' && one.folded === true;
+  const first = folded(node.first) ? `0 0 ${FOLDED}px` : folded(node.second) ? '1 1 0' : sized1;
+  const second = folded(node.second) ? `0 0 ${FOLDED}px` : folded(node.first) ? '1 1 0' : sized2;
   return (
     <div class={`mg-split mg-split-${node.dir}`} data-split={node.id}>
-      <div class="mg-part" style={{ flex: first }}>
+      <div class={`mg-part${folded(node.first) ? ' mg-part-folded' : ''}`} style={{ flex: first }}>
         <NodeView app={app} node={node.first} icon={icon} />
       </div>
       <Edge app={app} split={node} />
-      <div class="mg-part" style={{ flex: second }}>
+      <div class={`mg-part${folded(node.second) ? ' mg-part-folded' : ''}`} style={{ flex: second }}>
         <NodeView app={app} node={node.second} icon={icon} />
       </div>
     </div>
   );
 }
 
+/** How wide a folded group's strip is. */
+const FOLDED = 34;
+
 function GroupView({ app, group, icon }: { app: MoonGlass; group: Group; icon?: (glyph: string) => ComponentChildren }) {
+  if (group.folded) {
+    return (
+      <section class="mg-group mg-group-folded" data-group={group.id} aria-label="A folded panel">
+        <div class="mg-fold-strip" role="toolbar" aria-orientation="vertical" aria-label="A folded panel: choose a view to unfold it">
+          {group.tabs.map((id) => {
+            const view = app.views.get(id);
+            return (
+              <button key={id} type="button" class="mg-fold-tab" aria-label={`Unfold to ${view?.title ?? id}`} {...tooltip(view?.title ?? id)} onClick={() => app.foldGroup(group.id, false, id)}>
+                {icon && view?.glyph ? icon(view.glyph) : (view?.title ?? id).slice(0, 1)}
+              </button>
+            );
+          })}
+        </div>
+      </section>
+    );
+  }
   return (
     <section class="mg-group" data-group={group.id}>
       <TabStrip app={app} group={group} icon={icon} />

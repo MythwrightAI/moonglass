@@ -31,6 +31,7 @@
 @import './hotkeys.css';
 @import './vim.css';
 @import './search.css';
+@import './outline.css';
 
 :root {
   --mg-bg: #05070e;
@@ -623,4 +624,41 @@ kbd {
   font-family: var(--mg-mono);
   font-size: 12px;
   font-weight: 600;
+}
+
+/* A folded panel (decision 0044): a strip of its views' marks at its edge, sliding to it and back. */
+/* Only while a panel folds or unfolds: other changes of the dock (a split made, an edge dragged) are instant. */
+:root.mg-folding .mg-part {
+  transition: flex var(--mg-slow) var(--mg-ease);
+}
+
+.mg-group-folded {
+  align-items: stretch;
+}
+
+.mg-fold-strip {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 0;
+}
+
+.mg-fold-tab {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: var(--mg-radius);
+  background: transparent;
+  color: var(--mg-faint);
+  cursor: pointer;
+}
+
+.mg-fold-tab:hover,
+.mg-fold-tab:focus-visible {
+  border-color: var(--mg-line-strong);
+  color: var(--mg-text);
 }

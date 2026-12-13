@@ -4,6 +4,21 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.28.0 (2026-12-13)
+
+The inventory's ninth step, first part (decision 0044): the side panel.
+
+- `Outline`, fed through an `OutlineSource`: Pinned and Recents above the tree; Expand all and Collapse all; toggle and
+  mark columns (`x` and `m`); a line's buttons fading in over the end of its name (Pin, and the app's own); the twist
+  as a chevron, a plus or a triangle; a line moved by Alt and the arrows or dragged before, inside or after another,
+  the source asked, a refusal said.
+- A group of the dock folds to a strip of its views' marks at its edge with a slide, and unfolds from a mark:
+  `fold`, `app.foldGroup`, "Fold or unfold the panel" (Ctrl+\).
+- Pure, with tests: `placeOf`, `mayGo`, `moved`, `altMove`, `dropOn`, `dropPlace`, `branches`, `opened`, `nextMark`,
+  `childrenOf`, `nodeOf`.
+- The demo's Pages (Alt+S) beside the resources.
+- `test/outline.test.ts`; `test/outline.mjs` in the browser, with the shot `outline-drag`.
+
 ## 0.27.0 (2026-12-13)
 
 The inventory's eighth step, third part (decision 0043): the palette's additions.
