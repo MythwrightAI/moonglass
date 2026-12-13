@@ -9,7 +9,7 @@ export { bubbles } from './bubbles/index.ts';
 export { flowers } from './flowers/index.ts';
 export type { FlowersOptions, Palette } from './flowers/index.ts';
 export { rectsOf, watchClear } from './clear.ts';
-export type { ClearWatch } from './clear.ts';
+export type { ClearWatch, WatchAsk } from './clear.ts';
 export type { BubblesOptions, Rect } from './bubbles/index.ts';
 export { BACKDROP_FPS, CALM_SPEED, paceOf, stateOf } from '../core/backdrop.ts';
 export type { LayerState, Manners, Pace } from '../core/backdrop.ts';

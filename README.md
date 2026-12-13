@@ -218,7 +218,9 @@ layer.dispose();
   then: 75; 0 for never; decision 0013), `passAlpha` (how much of a passer shows over the content, 0.5), `seed`.
 - The content's places, from the page: `rectsOf(elements, pad)` gives each element's box with its rounded corners, and
   `watchClear(layer, elements)` tells the layer whenever one changes size (and `refresh()` after a new slide), so the
-  scene reads them at once instead of at its read about once a second; `layer.clearChanged()` says so by hand.
+  scene reads them at once instead of at its read about once a second; `layer.clearChanged()` says so by hand. A change
+  of places is morphed to, never jumped to (decision 0019); while content animates (a slide's crossfade),
+  `layer.holdClear(ms)` or `watchClear(layer, elements, { settle: ms })` reads them once it has come to rest.
 
   ```ts
   const content = () => document.querySelectorAll('.steps, .question, .choices, .visual, .field');

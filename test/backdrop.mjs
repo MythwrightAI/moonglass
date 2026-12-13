@@ -226,6 +226,44 @@ for (const run of RUNS) {
       said(over !== null && over <= 0.55, `over the content a passer is drawn at its faintness (${over === null ? 'none was seen over it' : over.toFixed(2)}, 0.5 asked)`);
       await passing.close();
 
+      // A panel sliding in beside a bubble, its box told every frame of the slide (as a crossfade's many reports are):
+      // the bubble moves aside without jittering, no turn back of more than 2 px over the second after.
+      const sliding = await open(browser, 'passevery=0');
+      const beside = (await probe(sliding)).bubbles.filter((one) => one.state === 'live' && one.room > 30 && one.x - one.radius > 380 && one.x < 1000 && one.y > 120 && one.y < 740).sort((a, b) => b.radius - a.radius)[0];
+      if (beside) {
+        // The panel comes from the left to stop 10 px short of the bubble's rim, inside the room it keeps.
+        const box = { x: beside.x - beside.radius - 10 - 300, y: beside.y - 60, width: 300, height: 120 };
+        await sliding.evaluate(([box]) => window.moonglassBubbles.slidePanel(box, -260, 560), [box]);
+        const path = await sliding.evaluate((id) => new Promise((done) => {
+          const out = [];
+          const began = performance.now();
+          const look = () => {
+            const one = window.moonglassBubbles.probe().bubbles.find((b) => b.id === id);
+            if (one) out.push([one.x, one.y]);
+            if (performance.now() - began < 1000) requestAnimationFrame(look);
+            else done(out);
+          };
+          look();
+        }), beside.id);
+        // A turn back: along either axis, a run one way then back the other by more than 2 px. The panel pushing a
+        // bubble against its drift turns it once; jitter is turning to and fro.
+        const turns = [0, 1].map((axis) => {
+          let count = 0;
+          let direction = 0;
+          let extreme = path[0]?.[axis] ?? 0;
+          for (const point of path) {
+            const v = point[axis];
+            if (direction >= 0 && v > extreme) [extreme, direction] = [v, 1];
+            else if (direction <= 0 && v < extreme) [extreme, direction] = [v, -1];
+            else if (Math.abs(v - extreme) > 2) [count, direction, extreme] = [count + 1, -direction || Math.sign(v - extreme), v];
+          }
+          return count;
+        });
+        const room = (await probe(sliding)).bubbles.find((b) => b.id === beside.id)?.room;
+        said(path.length > 10 && Math.max(...turns) <= 1, `a panel sliding in beside a bubble moves it aside without jitter (turns back over 2 px: ${turns.join(' and ')} in ${path.length} samples; it ends ${room?.toFixed(1)} px out)`);
+      } else said(false, 'no bubble was free to slide a panel beside');
+      await sliding.close();
+
       // A window left for a while rests it (here after 300 ms), and coming back brings it back.
       const left = await open(browser, 'restafter=300');
       await left.evaluate(() => window.dispatchEvent(new Event('blur')));

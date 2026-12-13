@@ -82,6 +82,11 @@ export interface BackdropHandle {
   refresh(): void;
   /** The places kept clear moved or changed size (a new slide, a taller question): the scene reads them again now. */
   clearChanged(): void;
+  /**
+   * The page's content is animating for `ms` (a slide's crossfade): the places are read once it has come to rest, and
+   * the bubbles morph round them there, rather than following every frame of the move.
+   */
+  holdClear(ms: number): void;
   stats(): BackdropStats;
   /** The scene's model, for a check. */
   probe(): unknown;
@@ -330,6 +335,9 @@ export function mountBackdrop(ask: BackdropAsk): BackdropHandle {
     refresh,
     clearChanged() {
       engine?.clearChanged?.();
+    },
+    holdClear(ms) {
+      engine?.holdClear?.(ms);
     },
     stats() {
       return {

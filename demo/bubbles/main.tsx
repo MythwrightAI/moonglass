@@ -34,7 +34,26 @@ retier();
  * The page's content, which the bubbles flow round and never cross: the question, its choices, the field and the panel
  * of knobs. Read by the scene about once a second, and at once when one changes size (`watchClear`).
  */
-const content = () => (address.get('clear') === '0' ? [] : document.querySelectorAll('.front h1, .front .choices, .glass .mg-composer-row, .knobs'));
+const content = () => (address.get('clear') === '0' ? [] : document.querySelectorAll('.front h1, .front .choices, .glass .mg-composer-row, .knobs, .demo-slide'));
+
+/**
+ * A panel sliding in (as an app's next question does, over `ms`), its box told to the layer every frame of the slide,
+ * as a crossfade's many reports would: for the check that a bubble beside it does not jitter.
+ */
+function slidePanel(box: { x: number; y: number; width: number; height: number }, from: number, ms: number): void {
+  document.querySelector('.demo-slide')?.remove();
+  const panel = document.createElement('div');
+  panel.className = 'demo-slide';
+  Object.assign(panel.style, { left: `${box.x}px`, top: `${box.y}px`, width: `${box.width}px`, height: `${box.height}px`, transform: `translateX(${from}px)`, transition: `transform ${ms}ms cubic-bezier(0.2, 0.8, 0.2, 1)` });
+  document.body.append(panel);
+  requestAnimationFrame(() => requestAnimationFrame(() => (panel.style.transform = 'translateX(0px)')));
+  const until = performance.now() + ms + 100;
+  const tell = () => {
+    layer?.clearChanged();
+    if (performance.now() < until) requestAnimationFrame(tell);
+  };
+  requestAnimationFrame(tell);
+}
 const keepClear = (): Rect[] => rectsOf(content());
 
 let layer: BackdropHandle | null = null;
@@ -157,6 +176,7 @@ function Page() {
   stats: () => layer?.stats() ?? null,
   probe: () => layer?.probe() ?? null,
   inspected: () => layer?.inspected() ?? null,
+  slidePanel,
   tier: (next: Tier) => {
     tier = next;
     retier();

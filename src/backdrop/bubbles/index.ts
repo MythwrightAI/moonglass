@@ -70,6 +70,9 @@ function bubblesEngine(device: Device, first: BubblesOptions, pageGround: string
       field.clearChanged();
     },
     clearRects: () => field.clear,
+    holdClear(ms) {
+      field.holdClear(ms / 1000);
+    },
     inspect(x, y) {
       const hit = hitAt(field.bubbles.filter((one) => one.state === 'live').map(bubbleHittable), x, y, field.clear);
       const one = hit && field.bubbles.find((bubble) => bubble.id === hit.id);

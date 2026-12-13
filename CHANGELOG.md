@@ -4,6 +4,18 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.10.5 (2026-12-12)
+
+- **A bubble beside content that comes in no longer jitters** (decision 0019). The places kept clear are morphed to
+  over 0.35 s instead of jumped to, so a crossfade's many reports come to one smooth move, and the flow goes round
+  each place's sweep. A bubble caught inside is moved out gently and one way only (capped at 700 px/s² and 260 px/s,
+  slowing to rest at the edge, a 0.75 px tolerance there), towards where the content will be; nothing of its drift
+  carries it back meanwhile; inside a moving place's sweep it follows the flow along the nearest edge instead of
+  stopping dead. No wobble kicks from places changing or from eviction. The flowers keep out the same way.
+- `layer.holdClear(ms)` reads the places once an app's content has come to rest; `watchClear(layer, elements, {
+  settle })` tells the layer only after the boxes have been quiet that long.
+- `test/regions.test.ts`; `test/backdrop.mjs` slides a panel in beside a bubble and holds it to no jitter.
+
 ## 0.10.4 (2026-12-12)
 
 - **The inspector opens on a click** (decision 0018, superseding 0016): hovering a bubble or petal draws nothing and

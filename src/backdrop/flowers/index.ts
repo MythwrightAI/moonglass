@@ -63,6 +63,9 @@ function flowersEngine(device: Device, first: FlowersOptions, pageGround: string
       field.clearChanged();
     },
     clearRects: () => field.clear,
+    holdClear(ms) {
+      field.holdClear(ms / 1000);
+    },
     inspect(x, y) {
       const things = field.petals.filter((one) => one.fading < 0).map((one) => ({ id: one.id, x: one.x, y: one.y, reach: Math.max(12, one.size * 1.15), depth: one.depth }));
       const hit = hitAt(things, x, y, field.clear);

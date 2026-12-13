@@ -12,7 +12,10 @@
 // them, the lift slides along them, no bubble is born in them, and one a moved place finds itself in eases out or fades.
 
 import type { Rect } from './flow.ts';
-import { clearDistance, clearNormal, flowAround } from './flow.ts';
+import { clearDistance, flowAround } from './flow.ts';
+import type { Escape } from './evict.ts';
+import { evictStep } from './evict.ts';
+import { Regions } from './regions.ts';
 import type { Shape, Wobble } from './wobble.ts';
 import { kick, ring, ROUND, SHAPE_BOUND, shapeOf, stillWobble } from './wobble.ts';
 
@@ -121,6 +124,8 @@ export interface Bubble {
   passer: boolean;
   /** How its life ends where breaking is allowed, cast as it is born (`pops` the chance of a pop). */
   fate: 'pop' | 'fade';
+  /** On its way out of a place that came over it (decision 0019), or null. */
+  escape: Escape | null;
   /** Its surface's ringing (decision 0014), and how it moved last, in pixels a second. */
   wobble: Wobble;
   vx: number;
@@ -182,8 +187,11 @@ export class BubbleField {
   private next = 1;
   private rand: () => number;
   private spawnIn = 0;
-  private clearRects: readonly Rect[] = [];
+  /** The places kept clear, morphing from one set to the next (decision 0019). */
+  private regions = new Regions();
   private clearReadIn = 0;
+  /** Seconds left before the places are read again, held by the app while its content animates. */
+  private holdFor = 0;
   /** Seconds of the scene's time until the next passer is due; drawn as it is first needed. */
   private passIn = Number.NaN;
   /** Passers sent so far. */
@@ -236,18 +244,28 @@ export class BubbleField {
     const t = Math.min(0.1, Math.max(0, dt)) * pace.speed * this.settings.speed;
     if (t <= 0) return;
     this.time += t;
+    const real = Math.min(0.1, Math.max(0, dt));
     this.readClear(dt);
+    this.regions.step(real);
     const scale = this.scale;
     const lift = scale * 0.012;
     const reach = this.reach;
-    const real = Math.min(0.1, Math.max(0, dt));
     for (const one of this.bubbles) {
       one.age += t;
       if (one.state !== 'live') one.since += t;
       // A passer is only at full: on another tier, or with calm motion, it is an ordinary bubble again, kept out.
       if (one.passer && !pace.breaks) one.passer = false;
       const keep = this.settings.clearMargin + one.radius * SHAPE_BOUND;
-      const flow = flowAround(one.x, one.y, this.time, scale, one.passer ? NONE : this.clearRects, keep, reach);
+      // Out of a place that came over it first (it may set out on its way out now), then its drift.
+      if (!one.passer) this.keepOut(one, keep, real, pace);
+      let flow = flowAround(one.x, one.y, this.time, scale, one.passer ? NONE : this.regions.obstacles, keep, reach);
+      // Inside a place's sweep as it morphs there is no flow round it to follow (it would stop dead and start again as
+      // the sweep passed, a jolt each way): it follows the flow along the sweep's edge, nearest it, as it did just
+      // outside, and is eased out besides.
+      if (flow.d < 0 && Number.isFinite(flow.d)) {
+        const out = -flow.d + 0.5;
+        flow = flowAround(one.x + flow.nx * out, one.y + flow.ny * out, this.time, scale, this.regions.obstacles, keep, reach);
+      }
       const drift = 0.55 + 0.6 * one.depth;
       // The lift has divergence, so it is not bent by the ramp: near a place it loses what would press it in, and slides.
       let bx = 0;
@@ -257,12 +275,19 @@ export class BubbleField {
         bx -= (1 - flow.ramp) * inward * flow.nx;
         by -= (1 - flow.ramp) * inward * flow.ny;
       }
-      const vx = (flow.vx + bx) * drift;
-      const vy = (flow.vy + by) * drift;
+      let vx = (flow.vx + bx) * drift;
+      let vy = (flow.vy + by) * drift;
+      if (one.escape) {
+        // On its way out, nothing carries it back: what of its drift points back in is set aside until it is out.
+        const back = vx * one.escape.dx + vy * one.escape.dy;
+        if (back < 0) {
+          vx -= back * one.escape.dx;
+          vy -= back * one.escape.dy;
+        }
+      }
       one.x += vx * t;
       one.y += vy * t;
       this.wobbles(one, vx, vy, t, pace);
-      if (!one.passer) this.keepOut(one, keep, real, pace);
       if (one.state === 'live' && one.age >= one.grow + one.life && !one.passer) {
         one.state = this.ends(pace, one);
         one.since = 0;
@@ -302,7 +327,8 @@ export class BubbleField {
       const ax = (vx - one.vx) / t;
       const ay = (vy - one.vy) / t;
       const bend = Math.hypot(ax, ay);
-      if (one.vx || one.vy) kick(one.wobble, Math.atan2(ay, ax), Math.min(0.01, (bend / this.scale) * 0.01) * t * 10);
+      // Only a natural bend rings it: none while the places move or it is being eased out of one.
+      if ((one.vx || one.vy) && !this.regions.moving && !one.escape) kick(one.wobble, Math.atan2(ay, ax), Math.min(0.01, (bend / this.scale) * 0.01) * t * 10);
       ring(one.wobble, t);
     }
     one.vx = vx;
@@ -418,34 +444,48 @@ export class BubbleField {
   }
 
   /**
-   * A bubble a step or a moved place left inside the room it keeps: a sliver (the step's own error) is set right at
-   * once, unseen; more eases out along the way out over about a second of the page's time; one whose middle the place
-   * now covers fades. With calm motion nothing moves: it is taken away at once.
+   * A bubble a moved place (or a step's own error) left inside the room it keeps (decision 0019): within a hair of the
+   * edge it is out; further in it is eased out, gently and one way only, towards where the place will be (never chasing
+   * it as it morphs); one whose middle the content covers by more than its radius fades. With calm motion nothing
+   * moves: it is taken away at once.
    */
   private keepOut(one: Bubble, keep: number, dt: number, pace: StepPace): void {
-    if (!this.clearRects.length || one.state === 'popping') return;
-    const edge = clearDistance(one.x, one.y, this.clearRects);
-    const d = edge - keep;
-    if (d >= 0) return;
-    const n = clearNormal(one.x, one.y, this.clearRects);
-    if (d > -3) {
-      one.x -= n.nx * d;
-      one.y -= n.ny * d;
+    // A bubble already going (popping or fading) is left to go where it is: moving it now would only jolt it.
+    if (one.state !== 'live') return;
+    const places = this.regions.target;
+    if (!places.length) {
+      one.escape = null;
       return;
     }
-    if (pace.speed < 0.1) {
+    const edge = clearDistance(one.x, one.y, places);
+    if (edge - keep >= 0) {
+      one.escape = null;
+      return;
+    }
+    if (pace.speed < 0.1 && edge - keep < -1) {
       one.since = Infinity;
       one.state = 'fading';
       return;
     }
-    if (edge < 0 && one.state === 'live') {
+    if (edge < -one.radius && one.state === 'live') {
       one.state = 'fading';
       one.since = 0;
+      one.escape = null;
       return;
     }
-    const share = Math.min(1, (dt * 3) / EASE_OUT_SECONDS);
-    one.x -= n.nx * d * share;
-    one.y -= n.ny * d * share;
+    const moved = evictStep(one.x, one.y, keep, places, one.escape, dt);
+    one.x = moved.x;
+    one.y = moved.y;
+    one.escape = moved.escape;
+  }
+
+  /**
+   * The app's content is animating (a slide's crossfade): the places are not read again for `seconds`, and are read
+   * once at its end, so the bubbles go round the content where it comes to rest.
+   */
+  holdClear(seconds: number): void {
+    this.holdFor = Math.max(this.holdFor, seconds);
+    this.clearReadIn = 0;
   }
 
   /** The places kept clear moved (a resize, a new slide): they are read again at the next step. */
@@ -453,9 +493,18 @@ export class BubbleField {
     this.clearReadIn = 0;
   }
 
-  /** The places kept clear as last read. */
+  /** The places kept clear as last read: where the content is coming to rest. */
   get clear(): readonly Rect[] {
-    return this.clearRects;
+    return this.regions.target;
+  }
+
+  /** The places as the flow goes round them now, part way through a morph. */
+  get clearNow(): readonly Rect[] {
+    return this.regions.current;
+  }
+
+  private get clearRects(): readonly Rect[] {
+    return this.regions.target;
   }
 
   /** How a life ends: a pop where breaking is allowed and the dice say so, else a fade. */
@@ -562,6 +611,7 @@ export class BubbleField {
       thickness: 400 + this.rand() * 280,
       seed: this.rand() * 100,
       passer: false,
+      escape: null,
       wobble: stillWobble(),
       vx: 0,
       vy: 0,
@@ -597,10 +647,15 @@ export class BubbleField {
 
   /** Reads the places kept clear about once a second (a layout read, so not every frame). */
   private readClear(dt: number): void {
+    if (this.holdFor > 0) {
+      this.holdFor -= dt;
+      if (this.holdFor > 0) return;
+    }
     this.clearReadIn -= dt;
     if (this.clearReadIn > 0) return;
     this.clearReadIn = 1;
-    this.clearRects = this.settings.keepClear?.() ?? [];
+    // The first read is taken at once; every later one is morphed to.
+    this.regions.set(this.settings.keepClear?.() ?? [], !Number.isFinite(dt));
   }
 
   /**

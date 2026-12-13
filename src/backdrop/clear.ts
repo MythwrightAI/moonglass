@@ -36,9 +36,23 @@ export interface ClearWatch {
   stop(): void;
 }
 
+export interface WatchAsk {
+  /**
+   * Milliseconds of quiet before the layer is told: a box that changes many times as content animates (a slide's
+   * crossfade) is told once, after it has settled. 0 (the default) tells at once.
+   */
+  settle?: number;
+}
+
 /** Tells the layer whenever one of the elements changes size, the window does, or the app says (`refresh`). */
-export function watchClear(layer: { clearChanged(): void }, elements: () => Iterable<Element | null | undefined>): ClearWatch {
-  const told = () => layer.clearChanged();
+export function watchClear(layer: { clearChanged(): void }, elements: () => Iterable<Element | null | undefined>, ask: WatchAsk = {}): ClearWatch {
+  const settle = Math.max(0, ask.settle ?? 0);
+  let quiet: ReturnType<typeof setTimeout> | null = null;
+  const told = () => {
+    if (!settle) return layer.clearChanged();
+    if (quiet !== null) clearTimeout(quiet);
+    quiet = setTimeout(() => ((quiet = null), layer.clearChanged()), settle);
+  };
   const sizes = typeof ResizeObserver === 'function' ? new ResizeObserver(told) : null;
   const watch = () => {
     sizes?.disconnect();
@@ -53,6 +67,7 @@ export function watchClear(layer: { clearChanged(): void }, elements: () => Iter
       told();
     },
     stop() {
+      if (quiet !== null) clearTimeout(quiet);
       sizes?.disconnect();
       window.removeEventListener('resize', told);
       window.removeEventListener('scroll', told, { capture: true });

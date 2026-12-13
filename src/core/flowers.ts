@@ -5,7 +5,10 @@
 // side) and fall out of the frame. The painters draw each in its own plane, projected: a petal seen edge-on is a sliver.
 
 import type { Rect } from './flow.ts';
-import { clearDistance, clearNormal, flowAround } from './flow.ts';
+import { clearDistance, flowAround } from './flow.ts';
+import type { Escape } from './evict.ts';
+import { evictStep } from './evict.ts';
+import { Regions } from './regions.ts';
 import { random } from './bubbles.ts';
 
 export type Palette = 'cherry' | 'autumn' | 'wildflower';
@@ -150,6 +153,8 @@ export interface Petal {
   /** How it moved last, in pixels a second. */
   vx: number;
   vy: number;
+  /** On its way out of a place that came over it (decision 0019), or null. */
+  escape: Escape | null;
 }
 
 export const PETAL_FADE = 1.2;
@@ -166,8 +171,9 @@ export class PetalField {
   private next = 1;
   private rand: () => number;
   private spawnIn = 0;
-  private clearRects: readonly Rect[] = [];
+  private regions = new Regions();
   private clearReadIn = 0;
+  private holdFor = 0;
 
   constructor(options: FlowersOptions = {}) {
     this.settings = flowersSettingsOf(options);
@@ -210,12 +216,12 @@ export class PetalField {
   }
 
   get clear(): readonly Rect[] {
-    return this.clearRects;
+    return this.regions.target;
   }
 
   /** How far a petal's reach is from the room kept round the content (negative: inside it). */
   roomOf(one: Pick<Petal, 'x' | 'y' | 'size'>): number {
-    return clearDistance(one.x, one.y, this.clearRects) - this.settings.clearMargin - one.size;
+    return clearDistance(one.x, one.y, this.regions.target) - this.settings.clearMargin - one.size;
   }
 
   /** Moves on by `dt` seconds of the page's time, at the pace allowed (`lively`: full, tumbling at its whole rate). */
@@ -226,6 +232,7 @@ export class PetalField {
     if (t <= 0) return;
     this.time += t;
     this.readClear(dt);
+    this.regions.step(real);
     const scale = this.scale;
     const fall = scale * 0.035;
     const wind = this.settings.wind * scale;
@@ -235,7 +242,13 @@ export class PetalField {
       if (one.fading >= 0) one.fading += t;
       if (one.kind === 'blossom') one.open = Math.min(1, 0.2 + one.age / OPEN_SECONDS);
       const keep = this.settings.clearMargin + one.size;
-      const flow = flowAround(one.x, one.y, this.time, scale, this.clearRects, keep, reach);
+      this.keepOut(one, keep, real, pace.speed);
+      let flow = flowAround(one.x, one.y, this.time, scale, this.regions.obstacles, keep, reach);
+      // Inside a place's sweep as it morphs: the flow along its edge, nearest it, so nothing stops dead (decision 0019).
+      if (flow.d < 0 && Number.isFinite(flow.d)) {
+        const out = -flow.d + 0.5;
+        flow = flowAround(one.x + flow.nx * out, one.y + flow.ny * out, this.time, scale, this.regions.obstacles, keep, reach);
+      }
       const drift = 0.6 + 0.6 * one.depth;
       // A petal flutters across as it falls: a sway at its own pace, more for a petal than a blossom.
       const sway = Math.sin(this.time * (1.3 + one.seed * 0.01) + one.seed) * scale * (one.kind === 'petal' ? 0.03 : 0.012);
@@ -249,6 +262,14 @@ export class PetalField {
       }
       one.vx = (flow.vx * 0.8 + gx) * drift;
       one.vy = (flow.vy * 0.8 + gy) * drift;
+      if (one.escape) {
+        // On its way out, nothing carries it back in.
+        const back = one.vx * one.escape.dx + one.vy * one.escape.dy;
+        if (back < 0) {
+          one.vx -= back * one.escape.dx;
+          one.vy -= back * one.escape.dy;
+        }
+      }
       one.x += one.vx * t;
       one.y += one.vy * t;
       // It tumbles; its spin wanders a little, so no two turn alike for long.
@@ -256,29 +277,37 @@ export class PetalField {
       one.spin = [one.spin[0] + wander, one.spin[1] - wander * 0.6, one.spin[2] + wander * 0.3];
       const rate = pace.lively ? 1 : 0.5;
       one.orientation = turnBy(one.orientation, one.spin[0] * rate, one.spin[1] * rate, one.spin[2] * rate, t);
-      this.keepOut(one, keep, real, pace.speed);
     }
     this.petals = this.petals.filter((one) => this.stays(one));
     this.spawn(t, pace.count);
   }
 
-  /** As the bubbles keep out (decision 0012): a sliver set right at once, more eased out, one covered faded. */
+  /** As the bubbles keep out (decision 0019): eased out gently and one way only, one deep in faded, calm taken away. */
   private keepOut(one: Petal, keep: number, dt: number, speed: number): void {
-    if (!this.clearRects.length || one.fading >= 0) return;
-    const edge = clearDistance(one.x, one.y, this.clearRects);
-    const d = edge - keep;
-    if (d >= 0) return;
-    const n = clearNormal(one.x, one.y, this.clearRects);
-    if (d > -3) {
-      one.x -= n.nx * d;
-      one.y -= n.ny * d;
-    } else if (speed < 0.1) one.fading = PETAL_FADE;
-    else if (edge < 0) one.fading = 0;
-    else {
-      const share = Math.min(1, dt * 3);
-      one.x -= n.nx * d * share;
-      one.y -= n.ny * d * share;
+    const places = this.regions.target;
+    if (!places.length || one.fading >= 0) {
+      one.escape = null;
+      return;
     }
+    const edge = clearDistance(one.x, one.y, places);
+    if (edge - keep >= 0) {
+      one.escape = null;
+      return;
+    }
+    if (speed < 0.1 && edge - keep < -1) one.fading = PETAL_FADE;
+    else if (edge < -one.size) one.fading = 0;
+    else {
+      const moved = evictStep(one.x, one.y, keep, places, one.escape, dt);
+      one.x = moved.x;
+      one.y = moved.y;
+      one.escape = moved.escape;
+    }
+  }
+
+  /** The app's content is animating: the places are not read again for `seconds`, then once. */
+  holdClear(seconds: number): void {
+    this.holdFor = Math.max(this.holdFor, seconds);
+    this.clearReadIn = 0;
   }
 
   private stays(one: Petal): boolean {
@@ -330,6 +359,7 @@ export class PetalField {
       fading: -1,
       vx: 0,
       vy: 0,
+      escape: null,
     };
     for (let tries = 0; tries < 10; tries += 1) {
       if (anywhere) {
@@ -351,10 +381,14 @@ export class PetalField {
   }
 
   private readClear(dt: number): void {
+    if (this.holdFor > 0) {
+      this.holdFor -= dt;
+      if (this.holdFor > 0) return;
+    }
     this.clearReadIn -= dt;
     if (this.clearReadIn > 0) return;
     this.clearReadIn = 1;
-    this.clearRects = this.settings.keepClear?.() ?? [];
+    this.regions.set(this.settings.keepClear?.() ?? [], !Number.isFinite(dt));
   }
 }
 

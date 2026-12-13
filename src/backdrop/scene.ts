@@ -51,6 +51,8 @@ export interface SceneEngine {
   track?(id: number): Readout | null;
   /** The places it keeps clear as last read (the inspector's label keeps off them too). */
   clearRects?(): readonly Rect[];
+  /** The page's content is animating for `ms`: read the places once it has come to rest, not while it moves. */
+  holdClear?(ms: number): void;
   /** The places the scene keeps clear moved: read them again now, not at the next regular read. */
   clearChanged?(): void;
   stats(): SceneStats;

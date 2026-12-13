@@ -128,3 +128,11 @@
 .choice:hover {
   background: rgba(255, 255, 255, 0.09);
 }
+
+/* The panel the check slides in beside a bubble (main.tsx, slidePanel). */
+.demo-slide {
+  position: fixed;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(20, 21, 24, 0.85);
+}
