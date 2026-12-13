@@ -14,7 +14,7 @@
 import type { Rect } from './flow.ts';
 import { clearDistance, flowAround } from './flow.ts';
 import type { Escape } from './evict.ts';
-import { evictStep, heldOut } from './evict.ts';
+import { EVICT, evictStep, heldOut } from './evict.ts';
 import { Regions } from './regions.ts';
 import type { Shape, Wobble } from './wobble.ts';
 import { kick, ring, ROUND, SHAPE_BOUND, shapeOf, stillWobble } from './wobble.ts';
@@ -257,7 +257,8 @@ export class BubbleField {
       if (one.passer && !pace.breaks) one.passer = false;
       const keep = this.settings.clearMargin + one.radius * SHAPE_BOUND;
       // Out of a place that came over it first (it may set out on its way out now), then its drift.
-      if (!one.passer) this.keepOut(one, keep, real, pace);
+      // Out by the clock: the frame's whole time, even a long one (decision 0025).
+      if (!one.passer) this.keepOut(one, keep, Math.min(EVICT.longest, Math.max(0, dt)), pace);
       let flow = flowAround(one.x, one.y, this.time, scale, one.passer ? NONE : this.regions.obstacles, keep, reach);
       // Inside a place's sweep as it morphs there is no flow round it to follow (it would stop dead and start again as
       // the sweep passed, a jolt each way): it follows the flow along the sweep's edge, nearest it, as it did just

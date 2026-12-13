@@ -5,6 +5,9 @@
 // hold ends for 1.5 s, and the times either axis turns back by more than 2 px are counted, as ArgoFab's check counts
 // them: the box pushing it once is one turn; more is jitter. It says the most a bubble moved in one frame besides.
 //
+// Then the same box put 28.8 px into a bubble's room on four pages at once whose every frame is drawn 80 to 150 ms late:
+// eviction goes by the clock (decision 0025), so the bubble is out within 1.5 s of the box being read.
+//
 //   node test/answered.mjs [address] [--copies N]   the address defaults to http://127.0.0.1:7791 (./serve first);
 //                                                   24 copies by default, six at a time
 
@@ -78,13 +81,65 @@ async function copy(browser, n) {
   return { n, ask, samples: path.length, turns: Math.max(turns(path.map((p) => p[0])), turns(path.map((p) => p[1]))), leap, errors, path: path.map((p) => `${p[1].toFixed(1)}/${p[2].toFixed(1)}`).join(' ') };
 }
 
+/** A bubble with a box put 28.8 px into its room, on a page whose every frame is drawn 80 to 150 ms late. */
+async function late(browser, n) {
+  const page = await browser.newPage({ viewport: { width: 1440, height: 860 } });
+  await page.goto(`${address}?seed=${41 + n}&gpu=canvas2d&fps=60&passevery=0`);
+  await page.waitForFunction(() => window.moonglassBubbles?.stats()?.drawn > 10, null, { timeout: 30000 });
+  await page.waitForTimeout(1500);
+  const bubble = await page.evaluate(() => window.moonglassBubbles.probe().bubbles.filter((one) => one.state === 'live' && one.radius > 18 && one.room > 50 && one.x > 150 && one.x < 1290 && one.y > 120 && one.y < 740).sort((a, b) => b.radius - a.radius)[0] ?? null);
+  if (!bubble) {
+    await page.close();
+    return { n, skipped: true };
+  }
+  const result = await page.evaluate(
+    ([id, side]) =>
+      new Promise((done) => {
+        // Every frame made late: work of 80 to 150 ms in each, as a machine under load draws them.
+        let busy = true;
+        const lag = () => {
+          if (!busy) return;
+          const until = performance.now() + 80 + Math.random() * 70;
+          while (performance.now() < until);
+          requestAnimationFrame(lag);
+        };
+        requestAnimationFrame(lag);
+        const places = () => window.moonglassBubbles.probe().clear.length;
+        const was = places();
+        window.moonglassBubbles.answerPanel({ id, room: -28.8, side, hold: 0, at: 300, stall: 0 });
+        let read = null;
+        const deepest = { room: 0 };
+        const began = performance.now();
+        const look = () => {
+          const now = performance.now();
+          const one = window.moonglassBubbles.probe().bubbles.find((b) => b.id === id);
+          if (read === null && places() > was) read = now;
+          if (read !== null && one) deepest.room = Math.min(deepest.room, one.room);
+          const out = read !== null && one && one.room >= -1;
+          if (out || !one || one.state !== 'live' || now - began > 8000) {
+            busy = false;
+            done({ read: read !== null, seconds: read === null ? null : (now - read) / 1000, out: Boolean(out), state: one?.state ?? 'gone', deepest: deepest.room });
+          } else requestAnimationFrame(look);
+        };
+        requestAnimationFrame(look);
+      }),
+    [bubble.id, ['above', 'below', 'left', 'right'][n % 4]],
+  );
+  await page.close();
+  return { n, ...result };
+}
+
 const browser = await launch();
 const results = [];
+const slow = [];
 try {
   for (let start = 0; start < copies; start += 6) {
     const batch = Array.from({ length: Math.min(6, copies - start) }, (_, i) => copy(browser, start + i));
     results.push(...(await Promise.all(batch)));
   }
+  // Then under load: four copies at once, each page drawing every frame late (80 to 150 ms of work in each), and a box
+  // put 28.8 px into a bubble's room. Eviction goes by the clock, so it is out within 1.5 s of the box being read.
+  slow.push(...(await Promise.all([0, 1, 2, 3].map((n) => late(browser, n)))));
 } finally {
   await browser.close();
 }
@@ -94,4 +149,7 @@ const worst = [...run].sort((a, b) => b.turns - a.turns || b.leap - a.leap)[0];
 said(run.length >= copies * 0.75, `${run.length} of ${copies} copies had a bubble free to put the question beside`);
 said(jittered.length === 0, `no bubble beside the question that came in turns back more than once (${jittered.length} of ${run.length} did; the most a bubble moved in a frame, the long one included, ${worst ? worst.leap.toFixed(1) : '-'} px${jittered.length ? `; ${JSON.stringify(jittered[0].ask)}: y/room ${jittered[0].path}` : ''})`);
 said(run.every((one) => one.errors.length === 0), 'no page threw');
+const lateRun = slow.filter((one) => !one.skipped && one.read);
+const tooSlow = lateRun.filter((one) => !one.out || one.seconds > 1.5);
+said(lateRun.length >= 3 && tooSlow.length === 0, `under load (four copies, every frame 80 to 150 ms late), a bubble 28.8 px inside the room kept is out within 1.5 s of the clock (${lateRun.map((one) => (one.out ? `${one.seconds.toFixed(2)} s` : `not out, ${one.state}, ${one.deepest.toFixed(1)} px in`)).join(', ')})`);
 process.exit(end('answered'));

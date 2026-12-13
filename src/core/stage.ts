@@ -33,3 +33,11 @@ export function slideKey(key: string, at: number, count: number): number | null 
   const kept = Math.max(0, Math.min(count - 1, to));
   return kept === at ? null : kept;
 }
+
+/**
+ * The key a slide is kept by: its own, where the app gave it one, so a slide keeps its state (a half-done edit) as
+ * others come and go before it; its place where it has none.
+ */
+export function slideKeyOf(own: string | number | null | undefined, index: number): string | number {
+  return own ?? `at-${index}`;
+}

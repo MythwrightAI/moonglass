@@ -614,3 +614,20 @@
   display: flex;
   justify-content: space-between;
 }
+
+.demo-tour-note {
+  width: 100%;
+  margin-top: 8px;
+  padding: 6px 8px;
+  border: 1px solid var(--mg-line);
+  border-radius: var(--mg-radius);
+  background: transparent;
+  color: var(--mg-text);
+  font: inherit;
+  resize: none;
+}
+
+/* The stage's own word for a slide taller than it: a fade at its foot. */
+.demo-tour-stage .mg-stage[data-overflowing] {
+  mask-image: linear-gradient(to bottom, black 85%, transparent);
+}

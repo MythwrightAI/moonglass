@@ -4,6 +4,27 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.13.1 (2026-12-13)
+
+Three things ArgoFab found adopting 0.12.0, and one in the baselines.
+
+- **Eviction goes by the clock** (decision 0025, superseding 0020): a frame's whole time is integrated (up to a quarter
+  of a second), in small steps, held to its speed and never past the edge. Under load, with every frame 80 to 150 ms
+  late, a bubble 28.8 px inside the room kept was out after 1.9 to 3.0 s; it is now out in 0.6 to 0.8 s. A bubble moved
+  out still keeps its way out until 6 px clear.
+- **A glide under way goes on when its segment changes size** mid-move (a mark leaving it as it is chosen): from where
+  the mark is drawn, for what was left of the glide (`glides({ …, moving })`, `glideLeft`), never a jump.
+- **`SlideStage` keeps each slide by its own key** (`slideKeyOf`), so a slide put before the others leaves the one in
+  view and its half-done state where they were; and it says `data-overflowing` while the slide in view is taller than
+  it, for fades.
+- **What moves is hidden for a shot, not painted over** (decision 0026, superseding 0024): painting the demo's viewport
+  over also covered the dialog above it, so the dialog's shot compared nothing of it. The video editor's flat shot is taken with the playhead at the start,
+  not where playback left it. The baselines were taken again; every shot check passed in three copies at once.
+- The demo's Tour puts a slide before the first, keeps a note on each slide and has a long one that overflows.
+- Tests: the clock in `test/regions.test.ts` (out within 1.5 s under 80 to 150 ms frames) and `test/answered.mjs`
+  (four late pages at once); the retarget in `test/glide.test.ts` and `test/kit.mjs` (a segment grown half way: at
+  most 11 px a frame, 42 before); the keys and overflow in `test/stage.test.ts` and `test/kit.mjs`.
+
 ## 0.13.0 (2026-12-13)
 
 - **Every shot is held to a baseline** (decision 0024). Each shot a check takes (the backdrop, flowers, inspector,

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { placeOf, SLIDE_DRIFT, SLIDE_EASE, SLIDE_MS, slideKey, slideLook } from '../src/core/stage.ts';
+import { placeOf, SLIDE_DRIFT, SLIDE_EASE, SLIDE_MS, slideKey, slideKeyOf, slideLook } from '../src/core/stage.ts';
 
 test('only the slide at the stage is shown; those before drift left, those after drift right', () => {
   assert.deepEqual(slideLook(2, 2), { opacity: 1, x: 0 });
@@ -30,4 +30,11 @@ test('← → go one along without going round, Home and End to the ends, and a 
 test('the slow motion is 560 ms, eased in and out', () => {
   assert.equal(SLIDE_MS, 560);
   assert.equal(SLIDE_EASE, 'cubic-bezier(0.65, 0, 0.35, 1)');
+});
+
+test("a slide is kept by its own key, so one inserted before it leaves its state where it was; its place where it has none", () => {
+  assert.equal(slideKeyOf('q-7', 3), 'q-7');
+  assert.equal(slideKeyOf(12, 0), 12);
+  assert.equal(slideKeyOf(null, 2), 'at-2');
+  assert.equal(slideKeyOf(undefined, 2), 'at-2');
 });

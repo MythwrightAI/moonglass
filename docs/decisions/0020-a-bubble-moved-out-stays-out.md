@@ -2,7 +2,7 @@
 
 ## Status
 
-accepted
+superseded by [0025](0025-eviction-goes-by-the-clock.md)
 
 ## Date
 

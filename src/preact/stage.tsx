@@ -5,10 +5,15 @@
 // slide taller than the stage scrolls inside it. With calm motion, or at flat, it changes at once.
 //
 //   <SlideStage at={at} onGo={setAt} label="Tour">{slides.map((one) => <Slide key={one.id} … />)}</SlideStage>
+//
+// Each slide is kept by its own key (its place where it has none), so a slide inserted before another leaves that one's
+// state where it was. While the slide in view is taller than the stage, the stage says `data-overflowing`, for an app
+// to draw fades at its edges.
 
-import type { ComponentChildren } from 'preact';
+import type { ComponentChildren, VNode } from 'preact';
 import { toChildArray } from 'preact';
-import { SLIDE_DRIFT, slideKey, slideLook } from '../core/stage.ts';
+import { useLayoutEffect, useRef, useState } from 'preact/hooks';
+import { SLIDE_DRIFT, slideKey, slideKeyOf, slideLook } from '../core/stage.ts';
 
 export interface SlideStageProps {
   /** The slide shown, by its index among the children. */
@@ -25,6 +30,21 @@ export interface SlideStageProps {
 
 export function SlideStage({ at, onGo, label, drift = SLIDE_DRIFT, class: own, children }: SlideStageProps) {
   const slides = toChildArray(children);
+  const stage = useRef<HTMLDivElement>(null);
+  const [overflowing, setOverflowing] = useState(false);
+  // Whether the slide in view is taller than the stage: measured as it changes, and as it or the stage change size.
+  useLayoutEffect(() => {
+    const box = stage.current;
+    const here = box?.querySelector<HTMLElement>(':scope > [data-place="here"]');
+    if (!box || !here) return setOverflowing(false);
+    const measure = () => setOverflowing(here.scrollHeight > here.clientHeight + 1);
+    measure();
+    if (typeof ResizeObserver !== 'function') return;
+    const sizes = new ResizeObserver(measure);
+    sizes.observe(box);
+    for (const one of here.children) sizes.observe(one);
+    return () => sizes.disconnect();
+  }, [at, slides.length]);
   const onKeyDown = (event: KeyboardEvent) => {
     if (!onGo || (event.target as HTMLElement).closest('input, textarea, select, [contenteditable="true"]')) return;
     const to = slideKey(event.key, at, slides.length);
@@ -33,13 +53,13 @@ export function SlideStage({ at, onGo, label, drift = SLIDE_DRIFT, class: own, c
     onGo(to);
   };
   return (
-    <div class={`mg-stage${own ? ` ${own}` : ''}`} role="region" aria-roledescription="carousel" aria-label={label} tabIndex={onGo ? 0 : undefined} onKeyDown={onKeyDown}>
+    <div ref={stage} class={`mg-stage${own ? ` ${own}` : ''}`} role="region" aria-roledescription="carousel" aria-label={label} data-overflowing={overflowing || undefined} tabIndex={onGo ? 0 : undefined} onKeyDown={onKeyDown}>
       {slides.map((slide, index) => {
         const look = slideLook(index, at, drift);
         const here = index === at;
         return (
           <div
-            key={index}
+            key={slideKeyOf(typeof slide === 'object' && slide !== null ? (slide as VNode).key : null, index)}
             class="mg-stage-slide"
             role="group"
             aria-roledescription="slide"

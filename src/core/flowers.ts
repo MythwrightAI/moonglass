@@ -7,7 +7,7 @@
 import type { Rect } from './flow.ts';
 import { clearDistance, flowAround } from './flow.ts';
 import type { Escape } from './evict.ts';
-import { evictStep, heldOut } from './evict.ts';
+import { EVICT, evictStep, heldOut } from './evict.ts';
 import { Regions } from './regions.ts';
 import { random } from './bubbles.ts';
 
@@ -242,7 +242,7 @@ export class PetalField {
       if (one.fading >= 0) one.fading += t;
       if (one.kind === 'blossom') one.open = Math.min(1, 0.2 + one.age / OPEN_SECONDS);
       const keep = this.settings.clearMargin + one.size;
-      this.keepOut(one, keep, real, pace.speed);
+      this.keepOut(one, keep, Math.min(EVICT.longest, Math.max(0, dt)), pace.speed);
       let flow = flowAround(one.x, one.y, this.time, scale, this.regions.obstacles, keep, reach);
       // Inside a place's sweep as it morphs: the flow along its edge, nearest it, so nothing stops dead (decision 0019).
       if (flow.d < 0 && Number.isFinite(flow.d)) {

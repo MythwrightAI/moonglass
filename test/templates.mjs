@@ -167,6 +167,10 @@ async function video() {
   await page.keyboard.press('Enter');
   await page.waitForTimeout(200);
   said((await clipCount(page)) === count + 1, 'video: Enter on a media tile puts it on the timeline');
+  // The playhead back at the start, where it is the same each time (played above, it stops wherever the clock left it).
+  await page.evaluate(() => document.activeElement?.blur());
+  await page.keyboard.press('Home');
+  await page.waitForTimeout(150);
   await common(page, errors, 'video', { id: 'meters', key: 6, shot: 'video-editor' });
   await page.close();
 }

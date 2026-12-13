@@ -2,7 +2,7 @@
 
 ## Status
 
-accepted
+superseded by [0026](0026-what-moves-is-hidden-for-a-shot.md)
 
 ## Date
 

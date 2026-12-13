@@ -22,9 +22,18 @@ export function glideTo(tab: Box, row: RowBox): Box {
   return { left: tab.left - row.left - row.clientLeft + row.scrollLeft, top: tab.top - row.top - row.clientTop, width: tab.width, height: tab.height };
 }
 
-/** Whether a move glides or is put at once: only where it was shown before, goes to another segment, and may move. */
-export function glides(ask: { shown: boolean; other: boolean; still: boolean }): boolean {
-  return ask.shown && ask.other && !ask.still;
+/**
+ * Whether a move glides or is put at once: it glides where it was shown before and may move, to another segment, or
+ * to the same one changed while a glide to it is under way (it changed size mid-move): that glide goes on, retargeted
+ * from where it is drawn, never started again from the old segment nor jumped.
+ */
+export function glides(ask: { shown: boolean; other: boolean; still: boolean; moving?: boolean }): boolean {
+  return ask.shown && !ask.still && (ask.other || Boolean(ask.moving));
+}
+
+/** How long a glide retargeted `elapsed` ms into one takes: what was left of it, and never less than a third of one. */
+export function glideLeft(elapsed: number): number {
+  return Math.max(GLIDE_MS / 3, GLIDE_MS - Math.max(0, elapsed));
 }
 
 /** How long the mark glides, in milliseconds, and how: the slow motion's curve, quicker. */

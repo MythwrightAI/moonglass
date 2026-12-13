@@ -156,15 +156,36 @@ test('content held while it animates is read once it has come to rest', () => {
   assert.equal(field.clear.length, 1, 'read once the hold is over');
 });
 
-test('a long frame is not one leap: eviction takes at most a thirtieth of a second of it, in small steps', () => {
+test('a long frame moves a thing only as far as its time allows, in small steps, and never past the edge', () => {
   const place: Rect = { x: 0, y: 0, width: 400, height: 100 };
-  // Just inside the room kept (20): the read of a new question's box in the frame the question mounts in.
-  const one = evictStep(200, 117, 20, [place], null, 0.1);
-  assert.ok(one.y - 117 < 1, `it moved ${(one.y - 117).toFixed(2)} px in a 100 ms frame`);
+  // Deep inside the room kept (20), from rest, in one 100 ms frame: no further than half its acceleration by the time.
+  const one = evictStep(200, 90, 20, [place], null, 0.1);
+  assert.ok(one.y - 90 > 0 && one.y - 90 <= 0.5 * EVICT.accel * 0.1 * (0.1 + EVICT.substep) + 0.01, `it moved ${(one.y - 90).toFixed(2)} px in a 100 ms frame`);
   // Close to the edge it arrives there and does not overshoot it, whatever the frame.
   let [y, escape] = [118.5, null as ReturnType<typeof evictStep>['escape']];
   for (const dt of [0.1, 0.1, 0.1, 1 / 60, 1 / 60]) [y, escape] = (({ y, escape }) => [y, escape])(evictStep(200, y, 20, [place], escape, dt));
   assert.ok(y - 120 < 0.5, `no more than half a pixel past the edge (${(y - 120).toFixed(2)})`);
+});
+
+test('under frames of 80 to 150 ms for seconds on end, a bubble well inside is out within 1.5 s of the clock', () => {
+  for (const [inside, radius] of [[28.8, 30], [12, 45], [60, 22]] as const) {
+    const { field, one, setPlaces } = placed(700, 500, radius);
+    field.step(1 / 60, pace);
+    const keep = 18 + radius * 1.08;
+    // A box whose lower edge leaves the bubble `inside` pixels inside the room kept round it.
+    setPlaces([{ x: 400, y: one.y - keep + inside - 200, width: 600, height: 200, radius: 0 }]);
+    field.clearChanged();
+    let clock = 0;
+    let out = -1;
+    for (let frame = 0; clock < 4; frame += 1) {
+      const dt = 0.08 + ((frame * 37) % 8) / 100;
+      field.step(dt, pace);
+      clock += dt;
+      if (out < 0 && field.roomOf(one) >= -EVICT.tolerance) out = clock;
+    }
+    assert.ok(out >= 0 && out <= 1.5, `${inside} px inside: out after ${out < 0 ? 'never' : `${out.toFixed(2)} s`}`);
+    assert.equal(one.state, 'live');
+  }
 });
 
 test('a bubble moved out keeps its way out until it is well clear: nothing of its drift carries it back in', () => {

@@ -11,10 +11,11 @@ import { clearDistance, clearNormal } from './flow.ts';
  * The eviction's limits: pixels a second squared, pixels a second, pixels. Within `tolerance` of the edge a thing is
  * out. Once out it keeps its way out until it is `settle` pixels clear (or the places go), and nothing of its drift
  * carries it back along that way meanwhile: a thing moved out never drifts back in to be moved out again (decision
- * 0020). A frame longer than `longest` seconds is not caught up: the eviction is integrated over at most that, in
- * steps of `substep`, so a long frame (content mounting as the places are read) is never one leap past the edge.
+ * 0020). It goes by the clock, not by frames (decision 0025): a frame's whole time is integrated, in steps of
+ * `substep`, held to its speed and never past the edge, so frames drawn slowly (a machine under load) still see it out
+ * in the same time; only what is beyond `longest` seconds (a tab come back after a while) is not caught up.
  */
-export const EVICT = { accel: 700, speed: 260, tolerance: 0.75, settle: 6, longest: 1 / 30, substep: 1 / 120, band: 2 } as const;
+export const EVICT = { accel: 700, speed: 260, tolerance: 0.75, settle: 6, longest: 0.25, substep: 1 / 120, band: 2 } as const;
 
 /**
  * A thing's motion in the band round the places' edge (decision 0022), from `tolerance` inside it to `band` pixels

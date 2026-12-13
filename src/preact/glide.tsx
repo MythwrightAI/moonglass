@@ -5,7 +5,7 @@
 // first paint it is put in place at once. With calm motion, or at the flat tier, it moves at once.
 
 import { useLayoutEffect, useRef } from 'preact/hooks';
-import { GLIDE_EASE, GLIDE_MS, glides, glideTo } from '../core/glide.ts';
+import { GLIDE_EASE, GLIDE_MS, glideLeft, glides, glideTo } from '../core/glide.ts';
 import { motionNow } from './presence.tsx';
 
 const CHOSEN = '[aria-checked="true"], [aria-selected="true"], [aria-pressed="true"]';
@@ -48,12 +48,15 @@ function follow(row: HTMLElement, mark: HTMLElement, chosen: string): () => void
     const width = `${to.width}px`;
     if (shown && !other && mark.style.transform === transform && mark.style.width === width) return;
     // Where it is drawn now, part of the way along a glide: the next goes on from there.
+    const wasMoving = moving !== null;
+    const elapsed = moving ? Number(moving.currentTime ?? 0) : 0;
     const from = moving ? { transform: getComputedStyle(mark).transform, width: getComputedStyle(mark).width } : { transform: mark.style.transform, width: mark.style.width };
     moving?.cancel();
     moving = null;
     Object.assign(mark.style, { display: 'block', transform, width, height: `${to.height}px` });
-    if (!glides({ shown, other, still: still() }) || typeof mark.animate !== 'function') return;
-    const going = mark.animate([from, { transform, width }], { duration: GLIDE_MS, easing: GLIDE_EASE });
+    if (!glides({ shown, other, still: still(), moving: wasMoving }) || typeof mark.animate !== 'function') return;
+    // A new segment glides the whole way; the same one, changed mid-move, for what was left of the glide.
+    const going = mark.animate([from, { transform, width }], { duration: other ? GLIDE_MS : glideLeft(elapsed), easing: other ? GLIDE_EASE : 'ease-out' });
     moving = going;
     going.onfinish = () => {
       if (moving === going) moving = null;

@@ -86,6 +86,41 @@ try {
     return { from, during, to, under, width: mark.getBoundingClientRect().width, chosenWidth: chosen.getBoundingClientRect().width };
   });
   said(glide.during > glide.from + 1 && glide.during < glide.to - 1 && Math.abs(glide.to - glide.under) < 1 && Math.abs(glide.width - glide.chosenWidth) < 1, `the Segmented's mark glides to the choice clicked (${Math.round(glide.from)}, ${Math.round(glide.during)} on the way, ${Math.round(glide.to)})`);
+  // Half way along, the segment it goes to grows (as a mark leaving it would): the glide goes on from where it is.
+  const resized = await page.evaluate(async () => {
+    const row = document.querySelector('.mg-dialog .mg-segmented');
+    const mark = row.querySelector('.mg-segmented-mark');
+    const target = row.querySelector('[role="radio"]:nth-of-type(2)');
+    const path = [];
+    const at = () => {
+      const box = mark.getBoundingClientRect();
+      return { left: box.left, right: box.right };
+    };
+    target.click();
+    const began = performance.now();
+    let grown = false;
+    await new Promise((done) => {
+      const look = () => {
+        if (!grown && performance.now() - began > 140) {
+          target.style.paddingRight = '48px';
+          grown = true;
+        }
+        path.push(at());
+        if (performance.now() - began < 700) requestAnimationFrame(look);
+        else done();
+      };
+      requestAnimationFrame(look);
+    });
+    let jump = 0;
+    for (let i = 1; i < path.length; i += 1) jump = Math.max(jump, Math.abs(path[i].left - path[i - 1].left), Math.abs(path[i].right - path[i - 1].right));
+    const end = target.getBoundingClientRect();
+    const last = path.at(-1);
+    target.style.paddingRight = '';
+    return { jump, steps: path.length, onIt: Math.abs(last.left - end.left) < 1 && Math.abs(last.right - end.right) < 1 };
+  });
+  said(resized.onIt && resized.jump < 30, `a glide whose segment grows half way goes on from where it is, without a jump (the most in a frame ${resized.jump.toFixed(1)} px of ${resized.steps} frames), and ends on it`);
+  await page.click('.mg-dialog .mg-segmented [role="radio"]:nth-of-type(3)');
+  await page.waitForTimeout(400);
   await page.focus('.mg-dialog .mg-segmented [aria-checked="true"]');
   await page.keyboard.press('ArrowLeft');
   await page.waitForTimeout(450);
@@ -131,18 +166,37 @@ try {
   let between = 0;
   for (let i = 0; i < 8; i += 1) {
     const now = await looks();
-    between = Math.max(between, now[1], now[2]);
+    between = Math.max(between, now[1], now[2], now[3]);
     await page.waitForTimeout(60);
   }
   await page.waitForTimeout(300);
-  said(between < 0.02 && (await looks())[3] === 1, `End is one move: the slides between are never shown (at most ${between.toFixed(2)})`);
+  said(between < 0.02 && (await looks())[4] === 1, `End is one move: the slides between are never shown (at most ${between.toFixed(2)})`);
   await page.keyboard.press('ArrowLeft');
   await page.keyboard.press('ArrowLeft');
   await page.waitForTimeout(80);
   await page.keyboard.press('ArrowRight');
   await page.waitForTimeout(800);
   const settled = await looks();
-  said(settled.join() === '0,0,1,0', `rapid keys retarget, and it rests on the last asked (${settled.join(', ')})`);
+  said(settled.join() === '0,0,0,1,0', `rapid keys retarget, and it rests on the last asked (${settled.join(', ')})`);
+
+  // A long slide says so on the stage, for fades; a slide put before the others leaves the one in view its own state.
+  await page.keyboard.press('End');
+  await page.waitForTimeout(700);
+  const long = await page.evaluate(() => document.querySelector('.mg-dialog .mg-stage').hasAttribute('data-overflowing'));
+  await page.keyboard.press('Home');
+  await page.waitForTimeout(700);
+  const short = await page.evaluate(() => document.querySelector('.mg-dialog .mg-stage').hasAttribute('data-overflowing'));
+  said(long && !short, `the stage says data-overflowing while its slide is taller than it, and not otherwise (${long}, then ${short})`);
+  await page.keyboard.press('ArrowRight');
+  await page.waitForTimeout(700);
+  await page.fill('.mg-stage-slide[data-place="here"] .demo-tour-note', 'Half done');
+  await page.click('.demo-tour-insert');
+  await page.waitForTimeout(700);
+  const kept = await page.evaluate(() => {
+    const here = document.querySelector('.mg-dialog .mg-stage-slide[data-place="here"]');
+    return { id: here.querySelector('[data-slide-id]')?.dataset.slideId, note: here.querySelector('.demo-tour-note')?.value, count: document.querySelectorAll('.mg-dialog .mg-stage-slide').length };
+  });
+  said(kept.id === 'keys' && kept.note === 'Half done' && kept.count === 6, `a slide put before the first leaves the one in view in view, with its half-done note (${kept.id}: "${kept.note}", ${kept.count} slides)`);
 
   // Esc closes it, and the keyboard goes back where it was; the rail's ? opens it and the scrim closes it.
   await page.keyboard.press('Escape');

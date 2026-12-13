@@ -8,34 +8,52 @@ import { keysOf } from '../src/core/commands.ts';
 import { mac, Segmented, SlideStage, tooltip, useHeard } from '../src/preact/index.ts';
 
 const TOUR = [
-  { title: 'The dock', text: 'Every panel is a tab in a group: drag a tab to move it, drag an edge to resize, Alt and a number to open a view.' },
-  { title: 'Keys for everything', text: 'Every command has a key or is in the palette (Ctrl+K). Press ? for the sheet of them all.' },
-  { title: 'Tiers', text: 'Full draws the glass, reduced draws less, flat draws none. T moves through them, and calm motion makes every change instant.' },
-  { title: 'Made of parts', text: 'Drawers, dialogs, tooltips, a gliding Segmented, a slide stage: registered by name, each with its key.' },
+  { id: 'dock', title: 'The dock', text: 'Every panel is a tab in a group: drag a tab to move it, drag an edge to resize, Alt and a number to open a view.' },
+  { id: 'keys', title: 'Keys for everything', text: 'Every command has a key or is in the palette (Ctrl+K). Press ? for the sheet of them all.' },
+  { id: 'tiers', title: 'Tiers', text: 'Full draws the glass, reduced draws less, flat draws none. T moves through them, and calm motion makes every change instant.' },
+  { id: 'parts', title: 'Made of parts', text: 'Drawers, dialogs, tooltips, a gliding Segmented, a slide stage: registered by name, each with its key.' },
+  {
+    id: 'long',
+    title: 'A long one',
+    text: 'A slide taller than its stage scrolls inside it, and the stage says so (data-overflowing), for fades at its edges. '.repeat(14),
+  },
 ];
 
+let inserted = 0;
+
+/** A Tour on a slide stage: each slide kept by its id, with a note of its own; a slide can be put before the first. */
 function Tour() {
+  const [slides, setSlides] = useState(TOUR);
   const [at, setAt] = useState(0);
+  const before = () => {
+    inserted += 1;
+    setSlides((was) => [{ id: `inserted-${inserted}`, title: `Inserted ${inserted}`, text: 'Put before the others: the slide you were on keeps its note, and stays in view.' }, ...was]);
+    setAt((was) => was + 1);
+  };
   return (
     <div class="demo-tour">
       <div class="demo-tour-stage">
         <SlideStage at={at} onGo={setAt} label="Tour">
-          {TOUR.map((one, i) => (
-            <article key={one.title} class="demo-tour-slide">
+          {slides.map((one, i) => (
+            <article key={one.id} class="demo-tour-slide" data-slide-id={one.id}>
               <p class="demo-tour-count">
-                {i + 1} of {TOUR.length}
+                {i + 1} of {slides.length}
               </p>
               <h4>{one.title}</h4>
               <p>{one.text}</p>
+              <textarea class="demo-tour-note" rows={1} aria-label={`A note on ${one.title}`} placeholder="A note of your own" />
             </article>
           ))}
         </SlideStage>
       </div>
       <div class="demo-tour-steps">
-        <button type="button" class="mg-button" disabled={at === 0} onClick={() => setAt(at - 1)} {...tooltip(at > 0 ? TOUR[at - 1]!.title : 'The first', '←')}>
+        <button type="button" class="mg-button" disabled={at === 0} onClick={() => setAt(at - 1)} {...tooltip(at > 0 ? slides[at - 1]!.title : 'The first', '←')}>
           ‹ Before
         </button>
-        <button type="button" class="mg-button" disabled={at === TOUR.length - 1} onClick={() => setAt(at + 1)} {...tooltip(at < TOUR.length - 1 ? TOUR[at + 1]!.title : 'The last', '→')}>
+        <button type="button" class="mg-button quiet demo-tour-insert" onClick={before}>
+          A slide before the first
+        </button>
+        <button type="button" class="mg-button" disabled={at === slides.length - 1} onClick={() => setAt(at + 1)} {...tooltip(at < slides.length - 1 ? slides[at + 1]!.title : 'The last', '→')}>
           After ›
         </button>
       </div>

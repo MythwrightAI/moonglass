@@ -65,8 +65,10 @@ that exists, and this index to every entry with its status and date.
 | [0017](0017-editor-templates-playable-from-the-first-description.md) | Editor templates: playable layouts an agent starts a prototype from, as data and parts, exported as one file | accepted | 2026-12-12 |
 | [0018](0018-inspecting-by-a-click-the-label-kept-off-the-content.md) | Inspecting by a click, with the label kept off the content and a grey leader | accepted | 2026-12-12 |
 | [0019](0019-places-change-smoothly-and-eviction-is-gentle.md) | The places kept clear change smoothly, and a bubble is moved out gently and one way | accepted | 2026-12-12 |
-| [0020](0020-a-bubble-moved-out-stays-out.md) | A bubble moved out stays out, and a long frame is not one leap | accepted | 2026-12-13 |
+| [0020](0020-a-bubble-moved-out-stays-out.md) | A bubble moved out stays out, and a long frame is not one leap | superseded by [0025](0025-eviction-goes-by-the-clock.md) | 2026-12-13 |
 | [0021](0021-corners-nearly-square.md) | Corners nearly square | accepted | 2026-12-13 |
 | [0022](0022-no-chatter-at-the-edge.md) | No chatter at the edge, and a read off by a fraction is no change | accepted | 2026-12-13 |
 | [0023](0023-the-visual-layer-lifted-from-argofab.md) | The visual layer ArgoFab built is lifted into moon glass | accepted | 2026-12-13 |
-| [0024](0024-shots-held-to-baselines.md) | Every shot is held to a baseline | accepted | 2026-12-13 |
+| [0024](0024-shots-held-to-baselines.md) | Every shot is held to a baseline | superseded by [0026](0026-what-moves-is-hidden-for-a-shot.md) | 2026-12-13 |
+| [0025](0025-eviction-goes-by-the-clock.md) | Eviction goes by the clock, and a bubble moved out stays out | accepted | 2026-12-13 |
+| [0026](0026-what-moves-is-hidden-for-a-shot.md) | What moves is hidden for a shot, not painted over | accepted | 2026-12-13 |

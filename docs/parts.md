@@ -52,7 +52,9 @@ corners). In the bubbles demo (`/bubbles/`).
 - One mark under the chosen choice glides to the next (280 ms, `cubic-bezier(0.65, 0, 0.35, 1)`), as Mythwright's
   client slides its tabs' mark; ← → (and ↑ ↓) choose. At once on first paint, with calm or reduced motion, or at flat.
 - `Glide` keeps a mark (its row `position: relative`) on whatever `chosen` finds among the row's children, told by the
-  row changing, never looking. `glideTo(tab, row)` and `glides({ shown, other, still })` are its pure part.
+  row changing, never looking. A glide under way whose segment changes size (a mark leaving it as it is chosen) goes
+  on from where the mark is drawn, for what was left of it: never started again, never a jump. `glideTo(tab, row)`,
+  `glides({ shown, other, still, moving })` and `glideLeft(elapsed)` are its pure part.
 - An immediate panel's choices (`ui.choice`) glide the same way.
 
 `test/glide.test.ts`; `test/kit.mjs`. In the demo's Help and settings, and its Charts/Tiles views.
@@ -92,7 +94,11 @@ app.dialogs.show('help', 'about');   app.dialogs.hide();   app.dialogs.toggle('h
 - Going to another is a crossfade and a short drift (`SLIDE_DRIFT`, 24 px) inside the stage alone, so nothing outside
   it is laid out again; a new go while one is under way turns from where it is; a far jump is one move (the slides
   between are never shown). ← →, Home and End go, where `onGo` is given. Instant with calm motion, or at flat.
-- `slideLook(index, at, drift)`, `placeOf` and `slideKey` are its pure part.
+- Each slide is kept by its child's own `key` (its place where it has none, `slideKeyOf`), so a slide put before the
+  others leaves the one in view, and its state (a half-done edit), where they were. Give slides keys.
+- While the slide in view is taller than the stage, the stage says `data-overflowing`, for an app to draw fades at
+  its edges (`.mg-stage[data-overflowing] { mask-image: … }`).
+- `slideLook(index, at, drift)`, `placeOf`, `slideKey` and `slideKeyOf` are its pure part.
 
 `test/stage.test.ts`; `test/kit.mjs`. The Tour in the demo's Help and settings.
 
