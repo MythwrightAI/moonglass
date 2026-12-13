@@ -712,6 +712,27 @@ views gone to by places, the rail and keys (decision 0070). A `RailItem` is `{ v
 
 `test/avatar.test.ts`; `test/avatars.mjs`, with the shot `page-head`. The demo's Handbook (Alt+A).
 
+## A compact page head, and views and tools as icons
+
+```tsx
+<PageHead look="compact" where={[{ title: 'shop', link: placeLink(app, 'shop') }, { title: 'Notes' }]} title="Notes"
+  said="3 notes" quiet="Edited 3:01 PM" actions={<>
+    <IconButton label="Follow" icon="bell" words="Follow" pressed={following} onPress={toggle} />
+    <IconButton label="Copy link" icon="link" onPress={copy} />
+    <IconButton label="More for this page" icon="gear" menu="app.page" />
+  </>}>
+  <TableViews app={app} source={notes} label="Notes" views={views} bar="icons" onNew={addNote} />
+</PageHead>
+```
+
+- Decision 0075. A compact head: the title at 20 px and 650, no rule, the path above, what is said beside the title,
+  quiet words that give way before the buttons. `IconButton` takes the app's drawing or a kit glyph by name.
+- `bar="icons"`: the views as tabs with their layout's icons (the app's by `icons`), + a menu of layouts, Filter, Sort
+  (a menu) and the magnifier's search, New at the right. A view's layout and colours are lines of its tab's menu.
+- A board's head is the same parts: `ViewTabs`, `ViewTools` with `IconButton`s and `FindWords`, then the board.
+
+`test/heads.mjs`, with the shot `head-compact`. The demo's Inspections (Alt+Shift+I) and Lanes (Alt+Shift+B).
+
 ## A view the server shows
 
 ```ts
@@ -774,8 +795,8 @@ const doc = parseMarkdown(markdown);                     // the same tree, read 
 - A page's type is tokens a look or an app says, each default today's (decision 0072): `prose-gap` (12 px after a
   paragraph), `prose-item-gap` (3), `prose-h2-size` (20), `prose-h2-weight` (650), `prose-h2-rule` (`line`, `none`),
   `prose-h3-size` (16), `prose-h3-ink` (`text`, `dim`, `faint`), `prose-h3-case` (`as-written`, `capitals`),
-  `prose-code-size` (12.5), `prose-code-head` and `prose-code-copy` (`shown`, `none`), `prose-table-width` (`fit`,
-  `full`), `prose-table-size` (13), `prose-table-lines` (`grid`, `rows`), `prose-link-ink` (`accent`, `text`) and
+  `prose-code-size` (12.5), `prose-code-line` (1.55), `prose-code-head` and `prose-code-copy` (`shown`, `none`), `prose-table-width` (`fit`,
+  `full`), `prose-table-size` (13), `prose-table-line` (0, the prose's own), `prose-table-lines` (`grid`, `rows`), `prose-link-ink` (`accent`, `text`) and
   `contents-title-size` (11). Compact prose keeps its own headings.
 
 `test/markdown.test.ts`; `test/prose.mjs`, with the shots `prose-readme`, `prose-code`, `prose-message` and

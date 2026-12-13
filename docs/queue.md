@@ -7,22 +7,14 @@ demo entries, a decision entry, `docs/parts.md` and the changelog. Versions stay
 
 ## Landed but not yet run in full
 
-- None: 0.49.0 was run whole (every shot check in three copies, and the others) with 0.47.1 (the window crate's
-  security, its own tests) and 0.48.1 (a hidden board's endless scroll, its check in three copies) in it.
+- None: 0.50.0 was run whole (every shot check in three copies, and the others).
 
 ## Next, in order
 
-1. **Heads and tables** (Mythwright client worker): **23** a board's head and views (its name and count of cards, view
-   tabs, tools as icons), shared with the page head (`PageHead`, 0.44.0) where it can be (21 and 22 are in 0.49.0).
-   Beside it, the same kind of work from the client's table side by side: **35** `PageHead` as Mythwright draws it (the
-   title 20 px at weight 650 with no rule under the head; where it is, `shop › Notes`, above the title; what is said
-   beside the title, not under it; at the right words then icons: Edited …, Follow, the link, Pin, a gear; today's
-   title is 24 px), which serves the channel's head too; **36** `TableViews`' views and tools as an app arranges them,
-   an option beside today's default (view tabs with their layout's icon and no "shared" word; filter, sort and search
-   as icons; New the primary button at the right); **37** the table's grid as an option (no row-number column; a field's
-   head with its kind's icon, in normal case at 12.5 px, today 11 px capitals; the first field bold; columns filling
-   the width with "+" at the end; rows of 34 px, today 28, the cells on the text's line height of gap 30; a foot with
-   "+ New <thing>" and the count).
+1. **Heads and tables** (Mythwright client worker; 35, 36 and 23 are in 0.50.0, with 45): **37** the table's grid as
+   an option (no row-number column; a field's head with its kind's icon, in normal case at 12.5 px, today 11 px
+   capitals; the first field bold; columns filling the width with "+" at the end; rows of 34 px, today 28, the cells on
+   the text's line height of gap 30; a foot with "+ New <thing>" and the count).
    And from the client's forms: **38** `TableViews` holding a view the app draws (a view kind whose body the app gives,
    a form, among the tabs like any other with its own icon); **39** `Field` as a form draws it, as an option (the label
    at weight 600 in the text's ink; a required mark the kit draws, not words passed in; help above the control at
@@ -40,6 +32,12 @@ demo entries, a decision entry, `docs/parts.md` and the changelog. Versions stay
    lines appended as they come and the view kept to its foot unless the person has scrolled up; windowed, so a long
    log stays fast; monospace, a line's time and level shown quietly; search within it and Copy; an app's source, read
    from what is kept first, then followed.
+   After the log view, from the client's runs (Mythwright client worker): **46** a row of steps drawn as boxes with
+   arrows between them, each lit by its step's state (waiting, running, done, failed), a press choosing that step, and
+   the keys along them; **47** a value shown raw or as a tree (JSON as formatted text, or a tree that folds, with its
+   types, Copy and a search; a large value windowed); **48** a graph laid out left to right in the order it ran, a
+   layered layout beside `GraphCanvas`'s force layout, each node its mark, name, action and time, with the list beside
+   it, choosing in one choosing in the other.
 4. **EmojiPicker and Reactions** (Mythwright client worker): searchable by name, recent first, the app's own emoji
    from the source (a name and a picture); reactions as chips with counts and who, one's own lit; a toggle answered
    later and maybe refused.
@@ -69,6 +67,14 @@ the words' colour, underlined; the Contents title 11.5 px with its lines in dim 
 a sub-page's block in prose (a line with the page's icon and title that opens it) and a "+ New page" line the app
 handles. Gaps 25 and 26 (an avatar's initials and the switcher's tile, given by the app) and 18 and 24 (prose's and an
 outline's type as tokens) are in 0.46.0.
+
+From the client's side by side at 0.49.0 (Mythwright client worker): **43** an outline's head and lines as options or
+tokens (the head's title 14 px at 700, today 13 px at 600; its tools 24 px tall, today 22; a line 27 px tall, today
+28, and a member's line 26 px with 12.5 px words; a `tag` drawn as faint words after the name rather than a boxed tag
+at the right; the search's keys at 11 px; the keyboard's line not marked while the panel has no focus); **44** a board's
+open columns by tokens, the defaults kept (a column's count at the head's right end at 13 px and 650, today after the
+name at 11 px; the head's padding 10, 12 and 6; a card's padding 9 by 10 with a gap of 7, today 7 by 9 and 6); **45**
+the line heights of Prose's code and table cells as tokens (Mythwright's 1.5 and 1.4): in 0.50.0.
 
 Not to start until the coordinator says: forum parts (votes, post cards, polls, templates).
 

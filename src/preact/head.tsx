@@ -1,0 +1,262 @@
+// A page's head and what stands under it (decisions 0069 and 0075): the page head, big as a document's or compact as a
+// table's or a channel's (where it is above the title, what is said beside the title, quiet words and icon buttons at
+// the right, no rule under it); and the row of a thing's views and the row of its tools, which a table's views and a
+// board's head share: view tabs each with its layout's icon, a + that adds one, the tools as icons named by their tips,
+// a search opened by its magnifier, and the one main action at the right.
+
+import type { AnchorHTMLAttributes, ComponentChildren, RefObject } from 'preact';
+import { useCallback, useEffect, useRef } from 'preact/hooks';
+import { tooltip } from '../core/tooltip.ts';
+import { Glide } from './glide.tsx';
+import { Glyph } from './glyphs.tsx';
+
+/** A step of where a page is: its title, and where it goes (an `href`, or `placeLink`'s props); the last is the page. */
+export interface PageWhere {
+  title: string;
+  link?: AnchorHTMLAttributes<HTMLAnchorElement>;
+}
+
+export interface PageHeadProps {
+  title: ComponentChildren;
+  /** Said under a big title; beside a compact one, on its baseline (a table's "3 notes"). */
+  said?: ComponentChildren;
+  /** The page's buttons at the right of its head. */
+  actions?: ComponentChildren;
+  /** Quiet words before the buttons (when it was edited), giving way before any button does. */
+  quiet?: ComponentChildren;
+  children?: ComponentChildren;
+  label?: string;
+  /** `big` (the usual): a document's head, its title big with a rule under it. `compact`: a table's or a channel's. */
+  look?: 'big' | 'compact';
+  /** Where the page is, a path above its head (`shop › Notes`); each step but the last goes there. */
+  where?: readonly PageWhere[];
+}
+
+/** A page's head (decision 0069): its title, its buttons at the right; the body scrolls under it. */
+export function PageHead({ title, said, actions, quiet, children, label, look = 'big', where }: PageHeadProps) {
+  return (
+    <section class={look === 'compact' ? 'mg-page mg-page-compact' : 'mg-page'} aria-label={label}>
+      {where && where.length > 0 && (
+        <nav class="mg-page-where" aria-label="Where this is">
+          {where.map((step, at) => {
+            const last = at === where.length - 1;
+            return (
+              <span key={`${at}-${step.title}`} class="mg-page-step">
+                {last || !step.link ? (
+                  <span class={last ? 'mg-page-crumb mg-page-here' : 'mg-page-crumb'} aria-current={last ? 'page' : undefined}>
+                    {step.title}
+                  </span>
+                ) : (
+                  <a class="mg-page-crumb" {...step.link}>
+                    {step.title}
+                  </a>
+                )}
+                {!last && (
+                  <span class="mg-page-sep" aria-hidden="true">
+                    ›
+                  </span>
+                )}
+              </span>
+            );
+          })}
+        </nav>
+      )}
+      <header class="mg-page-head">
+        <div class="mg-page-titles">
+          <h1 class="mg-page-title">{title}</h1>
+          {said && <p class="mg-page-said">{said}</p>}
+        </div>
+        {(actions || quiet) && (
+          <div class="mg-page-actions">
+            {quiet && <span class="mg-page-quiet">{quiet}</span>}
+            {actions}
+          </div>
+        )}
+      </header>
+      <div class="mg-page-body" tabIndex={0}>
+        {children}
+      </div>
+    </section>
+  );
+}
+
+export interface IconButtonProps {
+  /** What it is called, said by its tip and to a screen reader. */
+  label: string;
+  /** The app's drawing, or a kit glyph by name. */
+  icon: ComponentChildren | string;
+  onPress?: (event: MouseEvent) => void;
+  /** A button that stays pressed while what it opens is open (a panel, a search, Follow). */
+  pressed?: boolean;
+  /** A count beside its drawing (the rules a filter has). */
+  count?: number;
+  /** Words beside its drawing, where a head says it (Follow). */
+  words?: string;
+  /** The key that presses it, said in its tip. */
+  keys?: string;
+  /** The menu it opens (`app.menus`), as a press opens a menu by the keys. */
+  menu?: string;
+  menuContext?: string;
+  buttonRef?: RefObject<HTMLButtonElement | null>;
+  class?: string;
+}
+
+/** Opens the menu an element names (`data-menu`) under it, as the keys open one, so the keyboard goes in and back. */
+export function openMenuOf(element: HTMLElement): void {
+  element.focus();
+  element.dispatchEvent(new KeyboardEvent('keydown', { key: 'ContextMenu', bubbles: true, cancelable: true }));
+}
+
+/** A square button drawn as an icon, named by its tip: a head's link, pin and gear, a view's filter, sort and search. */
+export function IconButton({ label, icon, onPress, pressed, count, words, keys, menu, menuContext, buttonRef, class: own }: IconButtonProps) {
+  return (
+    <button
+      ref={buttonRef}
+      type="button"
+      class={`mg-icon-button${count ? ' mg-icon-counted' : ''}${words ? ' mg-icon-worded' : ''}${own ? ` ${own}` : ''}`}
+      aria-label={label}
+      aria-pressed={pressed}
+      aria-haspopup={menu ? 'menu' : undefined}
+      data-menu={menu}
+      data-menu-context={menu ? menuContext : undefined}
+      {...tooltip(label, keys)}
+      onClick={(event) => {
+        if (menu) return openMenuOf(event.currentTarget as HTMLElement);
+        onPress?.(event);
+      }}
+    >
+      {typeof icon === 'string' ? <Glyph name={icon} /> : icon}
+      {count ? <span class="mg-icon-count">{count}</span> : null}
+      {words && <span class="mg-icon-words">{words}</span>}
+    </button>
+  );
+}
+
+/** A view among a thing's views: its name, and its layout's icon. */
+export interface ViewTabItem {
+  id: string;
+  name: string;
+  icon?: ComponentChildren;
+}
+
+export interface ViewTabsProps {
+  /** What they are the views of, said as "<label>: views". */
+  label: string;
+  tabs: readonly ViewTabItem[];
+  /** The view shown. */
+  at: string;
+  onPick: (id: string) => void;
+  /** The menu each tab opens (`app.menus`, its context the view's id): rename, duplicate, remove. */
+  menu?: string;
+  /** The view being renamed in its tab, and what is told the name written (nothing on Esc). */
+  renaming?: string | null;
+  onRenamed?: (id: string, name: string | null) => void;
+  /** The + at the end: a press, or the menu it opens (the layouts a view may have). */
+  onAdd?: () => void;
+  addMenu?: string;
+  addLabel?: string;
+}
+
+/** A thing's views as tabs, each with its layout's icon, the one shown in the text's ink with a line under it. */
+export function ViewTabs({ label, tabs, at, onPick, menu, renaming, onRenamed, onAdd, addMenu, addLabel = 'New view' }: ViewTabsProps) {
+  return (
+    <div class="mg-viewtabs" role="tablist" aria-label={`${label}: views`}>
+      <Glide chosen='[aria-selected="true"]' class="mg-viewtabs-mark" axis="x" />
+      {tabs.map((one) =>
+        renaming === one.id ? (
+          <span key={one.id} role="tab" class="mg-viewtab mg-viewtab-naming" aria-selected={one.id === at}>
+            {one.icon && <span class="mg-viewtab-icon">{one.icon}</span>}
+            <Renamed name={one.name} onDone={(name) => onRenamed?.(one.id, name)} />
+          </span>
+        ) : (
+          <button key={one.id} type="button" role="tab" class="mg-viewtab" aria-selected={one.id === at} data-menu={menu} data-menu-context={menu ? one.id : undefined} onClick={() => onPick(one.id)}>
+            {one.icon && <span class="mg-viewtab-icon">{one.icon}</span>}
+            <span class="mg-viewtab-name">{one.name}</span>
+          </button>
+        ),
+      )}
+      {(onAdd || addMenu) && <IconButton label={addLabel} icon="plus" class="mg-viewtabs-add" menu={addMenu} onPress={onAdd} />}
+    </div>
+  );
+}
+
+/** A view's name written in its tab: Enter keeps it, Esc leaves it as it was, as does the caret leaving with nothing. */
+function Renamed({ name, onDone }: { name: string; onDone: (name: string | null) => void }) {
+  const box = useRef<HTMLInputElement>(null);
+  const done = useRef(false);
+  useEffect(() => {
+    const element = box.current;
+    if (element) requestAnimationFrame(() => (element.focus(), element.select()));
+  }, []);
+  const finish = (name: string | null) => {
+    if (done.current) return;
+    done.current = true;
+    onDone(name);
+  };
+  return (
+    <input
+      ref={box}
+      class="mg-viewtab-field"
+      aria-label="The view's name"
+      defaultValue={name}
+      size={Math.max(2, name.length)}
+      onInput={(event) => (event.currentTarget.size = Math.max(2, event.currentTarget.value.length))}
+      onKeyDown={(event) => {
+        if (event.key === 'Enter') (event.preventDefault(), finish(event.currentTarget.value.trim() || null));
+        if (event.key === 'Escape') (event.preventDefault(), event.stopPropagation(), finish(null));
+      }}
+      onBlur={(event) => finish(event.currentTarget.value.trim() || null)}
+    />
+  );
+}
+
+/** A row of a view's tools: icons at the left, what the app adds after them, and its one main action at the right. */
+export function ViewTools({ label, children, end }: { label: string; children?: ComponentChildren; end?: ComponentChildren }) {
+  return (
+    <div class="mg-viewtools" role="toolbar" aria-label={`${label}: tools`}>
+      {children}
+      {end && <span class="mg-viewtools-end">{end}</span>}
+    </div>
+  );
+}
+
+/**
+ * A search opened by its magnifier: words beside it with no box round them, narrowing what is shown as they are typed.
+ * Esc empties it, and a second Esc (or the magnifier) closes it; it stays open while it has words.
+ */
+export function FindWords({ label, words, onWords, open, onOpen }: { label: string; words: string; onWords: (words: string) => void; open: boolean; onOpen: (open: boolean) => void }) {
+  const box = useRef<HTMLInputElement>(null);
+  const shown = open || words !== '';
+  // Opened (by its magnifier, or by the app): the keyboard goes to the words as they are drawn, before a key typed next
+  // can miss them.
+  const opening = useRef(open);
+  opening.current = open;
+  const words$ = useCallback((element: HTMLInputElement | null) => {
+    box.current = element;
+    if (element && opening.current) element.focus();
+  }, []);
+  return (
+    <span class={`mg-find${shown ? ' mg-find-open' : ''}`}>
+      <IconButton label={`Search ${label}`} icon="search" pressed={shown} onPress={() => (shown ? (onWords(''), onOpen(false)) : onOpen(true))} />
+      {shown && (
+        <input
+          ref={words$}
+          class="mg-find-words"
+          type="search"
+          placeholder="Search"
+          aria-label={`Search ${label}`}
+          value={words}
+          onInput={(event) => onWords(event.currentTarget.value)}
+          onKeyDown={(event) => {
+            if (event.key !== 'Escape') return;
+            event.preventDefault();
+            event.stopPropagation();
+            if (words) onWords('');
+            else onOpen(false);
+          }}
+          onBlur={() => !words && onOpen(false)}
+        />
+      )}
+    </span>
+  );
+}

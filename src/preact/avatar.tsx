@@ -1,8 +1,7 @@
 // Avatars and the parts made of them (decision 0069): a person or an agent as initials or a picture, in sizes, square by
 // the kit's corners or a circle; a stack of them with "+N"; a workspace switcher (a lettered tile, a bold name, the
-// app's menu); and a page head (a big title, buttons at its right, the body scrolling under it).
+// app's menu). The page head that was here is in `head.tsx`.
 
-import type { ComponentChildren } from 'preact';
 import type { Someone } from '../core/avatar.ts';
 import { colourOf, initialsOf, stackOf, stackSaid, tileLetters } from '../core/avatar.ts';
 import { tooltip } from '../core/tooltip.ts';
@@ -80,23 +79,5 @@ export function WorkspaceSwitcher({ name, id, menu, picture, tile, letters = 2 }
       <span class="mg-switcher-name">{name}</span>
       <span class="mg-switcher-chevron" aria-hidden="true" />
     </button>
-  );
-}
-
-/** A page's head: a big title (and a line under it), the page's buttons at its right; the body scrolls under it. */
-export function PageHead({ title, said, actions, children, label }: { title: ComponentChildren; said?: ComponentChildren; actions?: ComponentChildren; children?: ComponentChildren; label?: string }) {
-  return (
-    <section class="mg-page" aria-label={label}>
-      <header class="mg-page-head">
-        <div class="mg-page-titles">
-          <h1 class="mg-page-title">{title}</h1>
-          {said && <p class="mg-page-said">{said}</p>}
-        </div>
-        {actions && <div class="mg-page-actions">{actions}</div>}
-      </header>
-      <div class="mg-page-body" tabIndex={0}>
-        {children}
-      </div>
-    </section>
   );
 }

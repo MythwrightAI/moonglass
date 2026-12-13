@@ -4,6 +4,29 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.50.0 (2026-12-13)
+
+A page head and a table's views as Mythwright draws them (decision 0075; gaps 35, 36, 23 and 45).
+
+- `PageHead look="compact"`: the title at 20 px and 650 with no rule under it, `where` a path above it (each step but
+  the last a link), `said` beside the title on its baseline, `quiet` words then the buttons at the right. The big head
+  is unchanged; `PageHead` now lives in `src/preact/head.tsx`.
+- `IconButton`: a square icon named by its tip, pressed, counted or opening a registered menu, with words where a head
+  says them (Follow). `ViewTabs`, `ViewTools` and `FindWords`: a thing's views with their layout's icons and +, its
+  tools as icons with the main action at the right, a search opened by its magnifier.
+- `TableViews bar="icons"`: those parts over the table; + adds a view of a layout from its menu, Sort a menu of the
+  fields, a view's layout and colours in its tab's menu, New the primary button (`onNew`, `newLabel`), the app's
+  drawings per layout (`icons`).
+- A board's head (gap 23): the demo's Lanes under a compact head with its view, +, filter, sort, search and New; the
+  shot `board-lanes` taken again.
+- Fixed: two `TableViews` drawn at once shared their menus' names, so a column's menu could act on the other table.
+  Each now registers its own.
+- `prose-code-line` (1.55) and `prose-table-line` (0, the prose's own) as tokens (gap 45); Mythwright's are 1.5 and 1.4.
+- The kit's glyphs gain each layout's mark, filter, sort, search, link, pin, gear, bell and more.
+- The demo's Inspections (Alt+Shift+I); `test/heads.mjs` with the shot `head-compact`.
+- `test/remount.mjs` waits for the backdrop's layer to have gone before it counts it, where it waited a fixed 120 ms
+  that a loaded machine outlasted (one copy in three failed so).
+
 ## 0.49.0 (2026-12-13)
 
 A board as Mythwright draws one (decision 0074; gaps 21 and 22).

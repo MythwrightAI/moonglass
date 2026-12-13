@@ -213,7 +213,7 @@
   overflow: auto;
   font-family: var(--mg-mono);
   font-size: calc(var(--mg-prose-code-size, 12.5px) * var(--mg-size));
-  line-height: 1.55;
+  line-height: var(--mg-prose-code-line, 1.55);
   tab-size: 2;
 }
 
@@ -277,6 +277,8 @@
   /* `prose-table-lines` (decision 0072): `rows` draws the lines between rows only. */
   border-left-width: var(--mg-prose-table-sides, 1px);
   border-right-width: var(--mg-prose-table-sides, 1px);
+  /* `prose-table-line` (gap 45): with none said, the declaration has no value and the cell keeps the prose's own line. */
+  line-height: var(--mg-prose-table-line);
   text-align: left;
 }
 

@@ -120,3 +120,4 @@ that exists, and this index to every entry with its status and date.
 | [0072](0072-the-looks-text-buttons-and-a-pages-type-as-tokens.md) | The look's text, its buttons and a page's type, as tokens | accepted | 2026-12-13 |
 | [0073](0073-one-outline-for-a-side-panel-and-a-step-rail.md) | One outline for a side panel and a step rail | accepted | 2026-12-13 |
 | [0074](0074-a-board-with-open-columns-and-cards-sized-by-their-face.md) | A board with open columns, and cards as tall as their face | accepted | 2026-12-13 |
+| [0075](0075-a-compact-page-head-and-views-as-icons.md) | A compact page head, and a thing's views and tools as icons | accepted | 2026-12-13 |

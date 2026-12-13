@@ -15,6 +15,21 @@ const PATHS: Record<string, string> = {
   plus: 'M12 5v14M5 12h14',
   'folder-plus': 'M3 7h6l2 2h10v10H3zM15 12v5M12.5 14.5h5',
   fold: 'M4 5h16v14H4zM9 5v14',
+  // A page's head and a table's views (gaps 35 and 36): each layout's mark, the tools of a view, and a head's buttons.
+  table: 'M4 5h16v14H4zM4 10h16M10 10v9',
+  gallery: 'M4 5h7v6H4zM13 5h7v6h-7zM4 13h7v6H4zM13 13h7v6h-7z',
+  list: 'M9 7h11M9 12h11M9 17h11M4.5 7h1M4.5 12h1M4.5 17h1',
+  calendar: 'M4 6h16v14H4zM4 10h16M8 4v4M16 4v4',
+  board: 'M4 5h4v14H4zM10 5h4v9h-4zM16 5h4v11h-4z',
+  form: 'M5 4h14v16H5zM8 9l2 2 4-4M8 15h8',
+  filter: 'M4 6h16M7 12h10M10 18h4',
+  sort: 'M8 19V5M5 8l3-3 3 3M16 5v14M13 16l3 3 3-3',
+  search: 'M10.5 4a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13zM15.5 15.5L20 20',
+  link: 'M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1',
+  pin: 'M9 4h6l-1 6 3 3H7l3-3zM12 13v7',
+  gear: 'M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6zM12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1',
+  bell: 'M6 16v-5a6 6 0 0 1 12 0v5l2 2H4zM10 20.5h4',
+  more: 'M5 12h1M11.5 12h1M18 12h1',
 };
 
 export function Glyph({ name, path }: { name: string; path?: string }) {

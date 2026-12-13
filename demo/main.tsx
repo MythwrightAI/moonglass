@@ -51,6 +51,7 @@ import { addReadme } from './readme.tsx';
 import { addDeliveries } from './deliveries.tsx';
 import { addArchive } from './archive.tsx';
 import { addTeam } from './team.tsx';
+import { addInspections } from './inspections.tsx';
 import { ledgerServer as serverOfLedger } from './ledgerserver.ts';
 import type { EffectsHook } from './effects.ts';
 
@@ -376,6 +377,7 @@ addReadme(app);
 addDeliveries(app);
 addArchive(app);
 addTeam(app);
+addInspections(app);
 const PLACES_KEY = 'moonglass-demo-places-1';
 try {
   app.places.restore(JSON.parse(localStorage.getItem(PLACES_KEY) ?? 'null'));
@@ -523,6 +525,7 @@ app.keymaps.add({
       'alt+h': 'view.open.ledgerviews',
       'alt+z': 'view.open.archive',
       'alt+a': 'view.open.handbook',
+      'alt+shift+i': 'view.open.inspections',
       'alt+o': 'order.new',
       'alt+p': 'view.open.parts',
       'alt+f': 'view.open.files',

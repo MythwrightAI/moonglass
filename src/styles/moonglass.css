@@ -40,6 +40,7 @@
 @import './prose.css';
 @import './calendar.css';
 @import './avatar.css';
+@import './head.css';
 @import './rail.css';
 
 :root {

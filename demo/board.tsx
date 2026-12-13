@@ -3,8 +3,9 @@
 // as a server would: an order shipped while what it waits on is not, or a column filled past its limit.
 
 import type { BoardCard, BoardColumn, BoardSource } from '../src/core/board.ts';
+import { useEffect, useMemo, useState } from 'preact/hooks';
 import type { MoonGlass } from '../src/core/app.ts';
-import { Board } from '../src/preact/index.ts';
+import { Board, FindWords, Glyph, IconButton, PageHead, ViewTabs, ViewTools } from '../src/preact/index.ts';
 
 const COLUMNS: BoardColumn[] = [
   { id: 'ordered', name: 'Ordered' },
@@ -88,7 +89,51 @@ export function OrdersBoard({ app, source }: { app: MoonGlass; source: BoardSour
   return <Board source={source} label="Orders by status" onOpen={(card) => app.toasts.add(`${card.id}: ${card.title}`)} onRefused={(said) => app.toasts.add(said, { kind: 'error' })} />;
 }
 
-/** The Lanes (Alt+Shift+B): the same orders as Mythwright draws a board, columns open and each card as tall as its face. */
+/** The cards a board shows narrowed to a model and to words, and sorted by title where asked; moves go to the board. */
+function narrowed(source: BoardSource, kind: string | null, words: string, byTitle: boolean): BoardSource {
+  const wanted = words.trim().toLowerCase();
+  return {
+    columns: () => source.columns(),
+    cards: (column) => {
+      const cards = source.cards(column).filter((one) => (!kind || one.kind === kind) && (!wanted || `${one.id} ${one.title}`.toLowerCase().includes(wanted)));
+      return byTitle ? [...cards].sort((a, b) => a.title.localeCompare(b.title)) : cards;
+    },
+    move: (id, column, before) => source.move(id, column, before),
+    listen: source.listen ? (heard) => source.listen!(heard) : undefined,
+  };
+}
+
+/**
+ * The Lanes (Alt+Shift+B): the same orders as Mythwright draws a board, columns open and each card as tall as its face,
+ * under a board's head (gap 23): its name and count of cards, its view tab and +, its tools as icons, New at the right.
+ */
 export function OrdersLanes({ app, source }: { app: MoonGlass; source: BoardSource }) {
-  return <Board source={source} label="Orders in lanes" columns="open" fit="face" onOpen={(card) => app.toasts.add(`${card.id}: ${card.title}`)} onRefused={(said) => app.toasts.add(said, { kind: 'error' })} />;
+  const [kind, setKind] = useState<string | null>(null);
+  const [words, setWords] = useState('');
+  const [finding, setFinding] = useState(false);
+  const [byTitle, setByTitle] = useState(false);
+  const [, redraw] = useState(0);
+  useEffect(() => source.listen?.(() => redraw((n) => n + 1)), [source]);
+  const shown = useMemo(() => narrowed(source, kind, words, byTitle), [source, kind, words, byTitle]);
+  const kinds = [...new Set(MODELS.map((one) => one.split(' ')[0]!.toLowerCase()))];
+  useEffect(() => {
+    const filter = app.menus.add({ id: 'demo.lanes.filter', title: 'Filter', items: () => [{ id: 'all', label: 'Every model', checked: kind === null, run: () => setKind(null) }, { kind: 'separator' }, ...kinds.map((one) => ({ id: one, label: `Only ${one}`, checked: kind === one, run: () => setKind(one) }))] });
+    const sort = app.menus.add({ id: 'demo.lanes.sort', title: 'Sort', items: () => [{ id: 'placed', label: 'As placed', checked: !byTitle, run: () => setByTitle(false) }, { id: 'title', label: 'By title', checked: byTitle, run: () => setByTitle(true) }] });
+    const add = app.menus.add({ id: 'demo.lanes.add', title: 'New view', items: () => [{ id: 'board', label: 'Board', run: () => app.toasts.add('A board has one view here') }] });
+    return () => (filter(), sort(), add());
+  }, [kind, byTitle]);
+  const count = shown.columns().reduce((sum, one) => sum + shown.cards(one.id).length, 0);
+  return (
+    <PageHead look="compact" label="Orders in lanes" title="Orders" said={`${count.toLocaleString('en')} cards`}>
+      <div class="demo-lanes">
+        <ViewTabs label="Orders" tabs={[{ id: 'board', name: 'Board', icon: <Glyph name="board" /> }]} at="board" onPick={() => {}} addMenu="demo.lanes.add" />
+        <ViewTools label="Orders" end={<button type="button" class="mg-button primary mg-viewtools-new" onClick={() => app.toasts.add('A new order')}>New</button>}>
+          <IconButton label="Filter" icon="filter" menu="demo.lanes.filter" count={kind ? 1 : 0} />
+          <IconButton label="Sort" icon="sort" menu="demo.lanes.sort" count={byTitle ? 1 : 0} />
+          <FindWords label="Orders" words={words} onWords={setWords} open={finding} onOpen={setFinding} />
+        </ViewTools>
+        <Board source={shown} label="Orders in lanes" columns="open" fit="face" onOpen={(card) => app.toasts.add(`${card.id}: ${card.title}`)} onRefused={(said) => app.toasts.add(said, { kind: 'error' })} />
+      </div>
+    </PageHead>
+  );
 }

@@ -4,6 +4,11 @@
 // the view, its column heads each with a menu (sort, group, filter, hide, move). The rules are `src/core/views.ts`.
 //
 //   <TableViews app={app} source={orders} label="Orders" views={[{ id: 'all', name: 'All', shared: true }]} onViews={keep} />
+//
+// With `bar="icons"` (decision 0075, gap 36) the views are drawn as an app's page head arranges them: each tab with its
+// layout's icon and no word of whether it is shared, a + that adds a view of a layout chosen from its menu, filter, sort
+// and search as icons with the rules as chips under them, and the app's New as the primary button at the right; a
+// view's layout and its colours are lines of the tab's menu.
 
 import type { ComponentChildren } from 'preact';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
@@ -24,6 +29,8 @@ import { Cards } from './gallery.tsx';
 import { Popover, Select } from './fields.tsx';
 import { TableView } from './table.tsx';
 import { Glide } from './glide.tsx';
+import { Glyph } from './glyphs.tsx';
+import { FindWords, IconButton, ViewTabs, ViewTools } from './head.tsx';
 
 export interface TableViewsProps {
   app: MoonGlass;
@@ -37,6 +44,13 @@ export interface TableViewsProps {
   onOpen?: (row: Row, at: number) => void;
   /** Today, as `YYYY-MM-DD`, for a calendar (a check gives its own). */
   today?: string;
+  /** `words` (the usual): tabs, a search box, + Filter, + Colour and a layout's choice. `icons`: as a page head has them. */
+  bar?: 'words' | 'icons';
+  /** The app's one main action at the right of the tools (`icons`): a new row, as the app makes one. */
+  onNew?: () => void;
+  newLabel?: string;
+  /** The app's drawing for each layout, in place of the kit's (`icons`). */
+  icons?: Partial<Record<ViewLayout, ComponentChildren>>;
 }
 
 let made = 0;
@@ -48,7 +62,10 @@ function withoutKey<T>(was: Record<string, T>, key: string): Record<string, T> {
   return next;
 }
 
-export function TableViews({ app, source, label, views: given, onViews, onOpen, today }: TableViewsProps) {
+export function TableViews({ app, source, label, views: given, onViews, onOpen, today, bar = 'words', onNew, newLabel = 'New', icons }: TableViewsProps) {
+  // Each table's menus are its own, so two tables drawn at once never answer for each other.
+  const menus = useMemo(() => ({ column: `mg.column-${++made}`, view: `mg.view-${made}`, add: `mg.view-add-${made}`, sort: `mg.view-sort-${made}` }), []);
+  const [finding, setFinding] = useState(false);
   const [views, setViewsNow] = useState<View[]>(() => [...given]);
   const [at, setAt] = useState(given[0]?.id ?? '');
   const [drafts, setDrafts] = useState<Record<string, View>>({});
@@ -93,11 +110,11 @@ export function TableViews({ app, source, label, views: given, onViews, onOpen, 
   const nameOf = (id: string) => fields.find((one) => one.id === id)?.name ?? id;
 
   // The column heads' menu and the views' menu, registered while the views are drawn; they read the latest state.
-  const now = useRef({ view, shown, change, views, setViews });
-  now.current = { view, shown, change, views, setViews };
+  const now = useRef({ view, shown, change, views, setViews, layouts });
+  now.current = { view, shown, change, views, setViews, layouts };
   useEffect(() => {
     const column = app.menus.add({
-      id: 'mg.column',
+      id: menus.column,
       title: 'Column',
       items: (id): MenuItem[] => {
         if (!id) return [];
@@ -119,13 +136,23 @@ export function TableViews({ app, source, label, views: given, onViews, onOpen, 
       },
     });
     const tab = app.menus.add({
-      id: 'mg.view',
+      id: menus.view,
       title: 'View',
       items: (id): MenuItem[] => {
-        const { views: all, setViews: set } = now.current;
+        const { views: all, setViews: set, layouts: may, view: atNow, change: alter } = now.current;
         const one = all.find((each) => each.id === id);
         if (!one) return [];
+        // As icons, a view's layout and its colours are lines of its menu, for the view shown.
+        const laid: MenuItem[] =
+          bar === 'icons' && one.id === atNow.id
+            ? [
+                { id: 'layout', label: 'Layout', items: may.map((kind) => ({ id: kind, label: LAYOUT_NAMES[kind], checked: (one.layout ?? 'table') === kind, run: () => alter({ layout: kind }) })) },
+                { id: 'colour', label: 'Colour rows by a rule…', run: () => setColouring({ field: fields[0]?.id ?? '', op: 'is', value: '' }) },
+                { kind: 'separator' },
+              ]
+            : [];
         return [
+          ...laid,
           { id: 'rename', label: 'Rename', run: () => setRenaming(one.id) },
           { id: 'duplicate', label: 'Duplicate', run: () => set([...all, { ...one, id: `view-${++made}`, name: `${one.name} copy`, shared: false }]) },
           { id: 'share', label: one.shared ? 'Keep it to myself' : 'Share with everyone', run: () => set(all.map((each) => (each.id === one.id ? { ...each, shared: !each.shared } : each))) },
@@ -134,15 +161,118 @@ export function TableViews({ app, source, label, views: given, onViews, onOpen, 
         ];
       },
     });
-    return () => (column(), tab());
+    // As icons, + adds a view of a layout chosen, and Sort is a menu of the fields each way.
+    const add = app.menus.add({
+      id: menus.add,
+      title: 'New view',
+      items: (): MenuItem[] =>
+        now.current.layouts.map((kind) => ({
+          id: kind,
+          label: LAYOUT_NAMES[kind],
+          run: () => {
+            const { views: all, setViews: set } = now.current;
+            const id = `view-${++made}`;
+            set([...all, { id, name: `${LAYOUT_NAMES[kind]} ${all.length + 1}`, shared: false, layout: kind }]);
+            setAt(id);
+          },
+        })),
+    });
+    const sort = app.menus.add({
+      id: menus.sort,
+      title: 'Sort',
+      items: (): MenuItem[] => {
+        const { shown: current, change: alter } = now.current;
+        const by = current.sorts?.[0];
+        return [
+          ...fields.flatMap((one): MenuItem[] => [
+            { id: `${one.id}-up`, label: `${one.name} ascending`, checked: by?.field === one.id && by.dir === 'up', run: () => alter({ sorts: [{ field: one.id, dir: 'up' }] }) },
+            { id: `${one.id}-down`, label: `${one.name} descending`, checked: by?.field === one.id && by.dir === 'down', run: () => alter({ sorts: [{ field: one.id, dir: 'down' }] }) },
+          ]),
+          ...(current.sorts?.length ? [{ kind: 'separator' } as const, { id: 'none', label: 'Stop sorting', run: () => alter({ sorts: [] }) }] : []),
+        ];
+      },
+    });
+    return () => (column(), tab(), add(), sort());
   }, [app]);
 
   const addRule = (rule: Rule) => {
     change({ filter: { join: shown.filter?.join ?? 'all', rules: [...(shown.filter?.rules ?? []), rule] } });
     setAsking(null);
   };
-  return (
-    <div class="mg-views">
+  const chips = (
+    <>
+    {rules.map((rule, i) => (
+      <span key={`${rule.field}-${i}`} class="mg-views-chip">
+        {ruleSaid(rule, fields)}
+        <button type="button" aria-label={`Remove the rule ${ruleSaid(rule, fields)}`} onClick={() => change({ filter: { join: shown.filter?.join ?? 'all', rules: rules.filter((_, k) => k !== i) } })}>
+          ×
+        </button>
+      </span>
+    ))}
+    {rules.length > 1 && (
+      <button type="button" class="mg-views-join" onClick={() => change({ filter: { join: shown.filter?.join === 'any' ? 'all' : 'any', rules } })}>
+        {shown.filter?.join === 'any' ? 'Any of these' : 'All of these'}
+      </button>
+    )}
+    {(shown.sorts ?? []).map((sort) => (
+      <span key={sort.field} class="mg-views-chip">
+        <button type="button" class="mg-views-chip-word" onClick={() => change({ sorts: (shown.sorts ?? []).map((one) => (one.field === sort.field ? { ...one, dir: one.dir === 'up' ? 'down' : 'up' } : one)) })}>
+          {nameOf(sort.field)} {sort.dir === 'up' ? '↑' : '↓'}
+        </button>
+        <button type="button" aria-label={`Stop sorting by ${nameOf(sort.field)}`} onClick={() => change({ sorts: (shown.sorts ?? []).filter((one) => one.field !== sort.field) })}>
+          ×
+        </button>
+      </span>
+    ))}
+    {shown.group && (
+      <span class="mg-views-chip">
+        Grouped by {nameOf(shown.group)}
+        <button type="button" aria-label="Ungroup" onClick={() => change({ group: null })}>
+          ×
+        </button>
+      </span>
+    )}
+    {(shown.colours ?? []).map((one, i) => (
+      <span key={`colour-${i}`} class="mg-views-chip mg-views-colour" data-colour={one.colour}>
+        <span class="mg-views-swatch" aria-hidden="true" />
+        {ruleSaid(one.rule, fields)}
+        <button type="button" aria-label={`Remove the colour for ${ruleSaid(one.rule, fields)}`} onClick={() => change({ colours: (shown.colours ?? []).filter((_, k) => k !== i) })}>
+          ×
+        </button>
+      </span>
+    ))}
+    </>
+  );
+  const laidOf = (one: View): ViewLayout => (source.viewed ? 'table' : (one.layout ?? 'table'));
+  const choices = (
+    <>
+      {(layout === 'gallery' || layout === 'list') && <Select label="Titled by" value={title?.id ?? ''} options={shownFields.map((one) => ({ value: one.id, label: one.name }))} onChange={(next) => change({ title: next })} />}
+      {layout === 'calendar' && dates.length > 0 && <Select label="Placed by" value={date?.id ?? ''} options={dates.map((one) => ({ value: one.id, label: one.name }))} onChange={(next) => change({ date: next })} />}
+    </>
+  );
+  const head =
+    bar === 'icons' ? (
+      <>
+        <ViewTabs
+          label={label}
+          tabs={views.map((one) => ({ id: one.id, name: one.name, icon: icons?.[one.id === view.id ? layout : laidOf(one)] ?? <Glyph name={one.id === view.id ? layout : laidOf(one)} /> }))}
+          at={view.id}
+          onPick={setAt}
+          menu={menus.view}
+          renaming={renaming}
+          onRenamed={(id, name) => (setRenaming(null), name && setViews(views.map((each) => (each.id === id ? { ...each, name } : each))))}
+          addMenu={menus.add}
+        />
+        <ViewTools label={label} end={onNew && <button type="button" class="mg-button primary mg-viewtools-new" onClick={onNew}>{newLabel}</button>}>
+          <IconButton label="Filter" icon="filter" buttonRef={adder} count={rules.length} pressed={asking !== null} onPress={() => setAsking({ field: fields[0]?.id ?? '', op: 'is', value: '' })} />
+          <IconButton label="Sort" icon="sort" menu={menus.sort} count={shown.sorts?.length} />
+          <FindWords label={label} words={words} onWords={setWords} open={finding} onOpen={setFinding} />
+          {choices}
+        </ViewTools>
+        {(rules.length > 0 || (shown.sorts ?? []).length > 0 || shown.group || (shown.colours ?? []).length > 0) && <div class="mg-views-chips">{chips}</div>}
+      </>
+    ) : (
+      <>
       <div class="mg-views-tabs" role="tablist" aria-label={`${label}: views`}>
         <Glide chosen='[aria-selected="true"]' class="mg-views-mark" axis="x" />
         {views.map((one) =>
@@ -162,7 +292,7 @@ export function TableViews({ app, source, label, views: given, onViews, onOpen, 
               onBlur={() => setRenaming(null)}
             />
           ) : (
-            <button key={one.id} type="button" role="tab" class="mg-views-tab" aria-selected={one.id === view.id} data-menu="mg.view" data-menu-context={one.id} onClick={() => setAt(one.id)}>
+            <button key={one.id} type="button" role="tab" class="mg-views-tab" aria-selected={one.id === view.id} data-menu={menus.view} data-menu-context={one.id} onClick={() => setAt(one.id)}>
               {one.name}
               {one.shared && <span class="mg-views-shared">shared</span>}
             </button>
@@ -183,46 +313,7 @@ export function TableViews({ app, source, label, views: given, onViews, onOpen, 
       </div>
       <div class="mg-views-tools">
         <input class="mg-input mg-views-search" type="search" placeholder="Search" aria-label={`Search ${label}`} value={words} onInput={(event) => setWords(event.currentTarget.value)} />
-        {rules.map((rule, i) => (
-          <span key={`${rule.field}-${i}`} class="mg-views-chip">
-            {ruleSaid(rule, fields)}
-            <button type="button" aria-label={`Remove the rule ${ruleSaid(rule, fields)}`} onClick={() => change({ filter: { join: shown.filter?.join ?? 'all', rules: rules.filter((_, k) => k !== i) } })}>
-              ×
-            </button>
-          </span>
-        ))}
-        {rules.length > 1 && (
-          <button type="button" class="mg-views-join" onClick={() => change({ filter: { join: shown.filter?.join === 'any' ? 'all' : 'any', rules } })}>
-            {shown.filter?.join === 'any' ? 'Any of these' : 'All of these'}
-          </button>
-        )}
-        {(shown.sorts ?? []).map((sort) => (
-          <span key={sort.field} class="mg-views-chip">
-            <button type="button" class="mg-views-chip-word" onClick={() => change({ sorts: (shown.sorts ?? []).map((one) => (one.field === sort.field ? { ...one, dir: one.dir === 'up' ? 'down' : 'up' } : one)) })}>
-              {nameOf(sort.field)} {sort.dir === 'up' ? '↑' : '↓'}
-            </button>
-            <button type="button" aria-label={`Stop sorting by ${nameOf(sort.field)}`} onClick={() => change({ sorts: (shown.sorts ?? []).filter((one) => one.field !== sort.field) })}>
-              ×
-            </button>
-          </span>
-        ))}
-        {shown.group && (
-          <span class="mg-views-chip">
-            Grouped by {nameOf(shown.group)}
-            <button type="button" aria-label="Ungroup" onClick={() => change({ group: null })}>
-              ×
-            </button>
-          </span>
-        )}
-        {(shown.colours ?? []).map((one, i) => (
-          <span key={`colour-${i}`} class="mg-views-chip mg-views-colour" data-colour={one.colour}>
-            <span class="mg-views-swatch" aria-hidden="true" />
-            {ruleSaid(one.rule, fields)}
-            <button type="button" aria-label={`Remove the colour for ${ruleSaid(one.rule, fields)}`} onClick={() => change({ colours: (shown.colours ?? []).filter((_, k) => k !== i) })}>
-              ×
-            </button>
-          </span>
-        ))}
+        {chips}
         <button ref={adder} type="button" class="mg-views-filter" onClick={() => setAsking({ field: fields[0]?.id ?? '', op: 'is', value: '' })}>
           + Filter
         </button>
@@ -231,11 +322,15 @@ export function TableViews({ app, source, label, views: given, onViews, onOpen, 
         </button>
         <span class="mg-views-layout">
           <Select label="Layout" value={layout} options={layouts.map((one) => ({ value: one, label: LAYOUT_NAMES[one] }))} onChange={(next: ViewLayout) => change({ layout: next })} />
-          {(layout === 'gallery' || layout === 'list') && <Select label="Titled by" value={title?.id ?? ''} options={shownFields.map((one) => ({ value: one.id, label: one.name }))} onChange={(next) => change({ title: next })} />}
-          {layout === 'calendar' && dates.length > 0 && <Select label="Placed by" value={date?.id ?? ''} options={dates.map((one) => ({ value: one.id, label: one.name }))} onChange={(next) => change({ date: next })} />}
+          {choices}
         </span>
         <span class="mg-views-count">{viewed.rows()} of {viewed.total()}</span>
       </div>
+      </>
+    );
+  return (
+    <div class={bar === 'icons' ? 'mg-views mg-views-icons' : 'mg-views'}>
+      {head}
       {drafted(view, draft) && (
         <div class="mg-views-draft" role="status">
           <span>Changed for you only.</span>
@@ -257,11 +352,11 @@ export function TableViews({ app, source, label, views: given, onViews, onOpen, 
       <Popover open={asking !== null} anchor={() => adder.current} close={() => setAsking(null)} label="A filter's rule" class="mg-views-rule">
         {asking && <RuleEditor rule={asking} fields={fields.map((one) => ({ value: one.id, label: one.name }))} onDone={addRule} onCancel={() => setAsking(null)} />}
       </Popover>
-      <Popover open={colouring !== null} anchor={() => colourer.current} close={() => setColouring(null)} label="A colour for the rows that keep to a rule" class="mg-views-rule">
+      <Popover open={colouring !== null} anchor={() => colourer.current ?? adder.current} close={() => setColouring(null)} label="A colour for the rows that keep to a rule" class="mg-views-rule">
         {colouring && <ColourEditor rule={colouring} fields={fields.map((one) => ({ value: one.id, label: one.name }))} onDone={(made) => (setColouring(null), change({ colours: [...(shown.colours ?? []), made] }))} onCancel={() => setColouring(null)} />}
       </Popover>
       <div class="mg-views-table" data-layout={layout}>
-        {layout === 'table' && <TableView key={view.id} source={viewed} label={label} app={app} headMenu="mg.column" picked={picked} onPick={setPicked} />}
+        {layout === 'table' && <TableView key={view.id} source={viewed} label={label} app={app} headMenu={menus.column} picked={picked} onPick={setPicked} />}
         {(layout === 'gallery' || layout === 'list') && (
           <Cards key={`${view.id}-${layout}`} shown={viewed.shown()} colourAt={viewed.colourAt} fields={shownFields} title={title} label={label} list={layout === 'list'} picked={picked} onPick={setPicked} onOpen={opened} />
         )}

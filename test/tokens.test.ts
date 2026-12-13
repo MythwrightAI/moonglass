@@ -209,6 +209,16 @@ test("the look's line height is the font's own until said, 0 standing for it as 
   assert.deepEqual(put, {});
 });
 
+test("a code block's line and a table cell's are tokens: 1.55 and the prose's own until said, Mythwright's 1.5 and 1.4 when said", () => {
+  assert.equal((byId('prose-code-line') as { init: number }).init, 1.55);
+  assert.equal(cssValueOf(byId('prose-code-line'), 1.5), '1.5');
+  const cell = byId('prose-table-line');
+  assert.equal((cell as { init: number }).init, 0);
+  // 0 leaves the variable with no value, so the cell's line height is the prose's own, inherited.
+  assert.equal(cssValueOf(cell, 0), 'initial');
+  assert.equal(cssValueOf(cell, 1.4), '1.4');
+});
+
 test("no kit token's variable is one the stylesheets keep for a colour (a line's colour is --mg-line)", async () => {
   const { readdir, readFile } = await import('node:fs/promises');
   const sheets = ['src/styles', 'src/styles/looks'];

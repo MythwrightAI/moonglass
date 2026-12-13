@@ -101,6 +101,8 @@ may use it. See [docs/decisions/](docs/decisions/README.md) for why it is shaped
   `look="glass"` draws it as a pane of glass), and the tab strip (`TabStrip`: the tab showing
   joins its panel, icons, close on hover, overflow with a list of all tabs, a ghost and a drop line while dragging,
   a compact density) with `Segmented` for views of one thing. Shots of the tabs in each look are in `docs/shots/`.
+- `src/preact/head.tsx`: a page's head (`PageHead`, big or compact, decisions 0069 and 0075), `IconButton`, and the
+  rows of a thing's views and tools (`ViewTabs`, `ViewTools`, `FindWords`) that a table's views and a board's head share.
 - **[docs/mythwright-inventory.md](docs/mythwright-inventory.md)**: what Mythwright's client needs from moon glass, what
   it has, what is missing and in what order.
 - **[docs/parts.md](docs/parts.md)**: the parts lifted from ArgoFab, each with its API: the glass composer, the

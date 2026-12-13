@@ -106,9 +106,11 @@ try {
         why: `its device had in ${hadIn ?? 'never'} ms, four frames drawn ${fourth === null ? 'never' : `in ${Math.round(fourth - from)} ms`}, ${held} frames held for the GPU, ${idle} due and not drawn; ${moved ? 'moving' : 'still'}, ${Object.keys(before).length} bubbles`,
       };
     };
+    // Background none: waited for until the layer has gone (decision 0050), a second at most, rather than a fixed while
+    // a loaded machine may outlast.
     const background = async (select, value) => {
       await page.selectOption(select, value);
-      await page.waitForTimeout(value === 'none' ? 120 : 0);
+      if (value === 'none') await page.waitForFunction(() => document.querySelectorAll('canvas.mg-backdrop-layer').length === 0, null, { timeout: 1000, polling: 16 }).catch(() => {});
     };
 
     for (let time = 1; time <= 3; time += 1) {

@@ -1,0 +1,209 @@
+// A page's head as a table's (decision 0075, gaps 35, 36 and 23), on the demo's Inspections (Alt+Shift+I) and Lanes
+// (Alt+Shift+B): the compact head's title at 20 px and 650 with no rule under it, where it is above it with each step
+// but the last going there, its count beside the title on its baseline, quiet words then icon buttons at the right
+// (Follow pressed by the keys, the gear's menu by the keys); the views as tabs with their layout's icons and no word of
+// sharing, + adding a view of a layout chosen from its menu, a view's layout from its tab's menu, Filter, Sort and the
+// magnifier's search as icons, New as the primary button; two tables drawn at once each answering its own menus; and the
+// board's head with its tabs and tools narrowing the cards. Its shot `head-compact` is held to a baseline.
+//
+//   node test/heads.mjs [address] [--accept]   the address defaults to http://127.0.0.1:7791 (./serve first)
+
+import { baselines } from '../src/check/baseline.mjs';
+import { launch, reporter, unreachable, waitForBadge } from '../src/check/browser.mjs';
+
+const address = process.argv.slice(2).find((one) => !one.startsWith('--')) ?? 'http://127.0.0.1:7791';
+const { said, end } = reporter();
+const pictures = baselines('heads', said);
+const browser = await launch();
+
+try {
+  const page = await browser.newPage({ viewport: { width: 1440, height: 860 } });
+  const errors = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  await page.goto(`${address}/?still&tier=full`);
+  await page.evaluate(() => localStorage.clear());
+  await page.reload();
+  await waitForBadge(page, '.line-badge');
+  const menuItems = () => page.evaluate(() => [...document.querySelectorAll('.mg-menu:not([data-presence="leaving"]) [role^="menuitem"]')].map((one) => one.textContent.trim()));
+  const waitMenu = () => page.waitForSelector('.mg-menu:not([data-presence="leaving"]) [role^="menuitem"]', { timeout: 3000 }).catch(() => {});
+  const menuGone = () => page.waitForFunction(() => !document.querySelector('.mg-menu:not([data-presence="leaving"])'), null, { timeout: 3000 }).catch(() => {});
+
+  // Orders first, so two tables with views are drawn at once.
+  await page.evaluate(() => document.activeElement?.blur());
+  await page.keyboard.press('Alt+8');
+  await page.waitForSelector('.mg-view:not([hidden]) .mg-views .mg-table');
+  await page.evaluate(() => document.activeElement?.blur());
+  await page.keyboard.press('Alt+Shift+I');
+  const view = '.mg-view:not([hidden]) .mg-page-compact';
+  await page.waitForSelector(`${view} .mg-views-icons .mg-table`);
+  await page.evaluate(() => document.activeElement?.blur());
+
+  const head = await page.evaluate((view) => {
+    const box = document.querySelector(view);
+    const title = box.querySelector('.mg-page-title');
+    const said = box.querySelector('.mg-page-said');
+    const style = getComputedStyle(title);
+    const headStyle = getComputedStyle(box.querySelector('.mg-page-head'));
+    const baseline = (element) => {
+      const range = document.createRange();
+      range.selectNodeContents(element);
+      const rect = range.getBoundingClientRect();
+      // The baseline of a single line of text sits at the same place within its line box for one font: compare bottoms less the descent.
+      return rect.bottom - parseFloat(getComputedStyle(element).fontSize) * 0.24;
+    };
+    const steps = [...box.querySelectorAll('.mg-page-where .mg-page-crumb')].map((one) => ({ text: one.textContent, link: one.tagName === 'A', here: one.getAttribute('aria-current') }));
+    const where = box.querySelector('.mg-page-where').getBoundingClientRect();
+    return {
+      size: parseFloat(style.fontSize),
+      weight: style.fontWeight,
+      rule: headStyle.borderBottomWidth,
+      said: said.textContent,
+      beside: said.getBoundingClientRect().left > title.getBoundingClientRect().right && Math.abs(baseline(said) - baseline(title)) < 3,
+      steps,
+      above: where.bottom <= title.getBoundingClientRect().top + 1,
+      quiet: box.querySelector('.mg-page-quiet')?.textContent,
+      icons: [...box.querySelectorAll('.mg-page-actions .mg-icon-button')].map((one) => one.getAttribute('aria-label')),
+    };
+  }, view);
+  said(head.size === 20 && head.weight === '650' && head.rule === '0px', `the compact head's title at ${head.size} px and ${head.weight}, no rule under it (${head.rule})`);
+  said(head.steps.map((one) => one.text).join(' › ') === 'Line › Inspections' && head.steps[0].link && head.steps[1].here === 'page' && head.above, `where it is above the title (${head.steps.map((one) => one.text).join(' › ')}), each step but the last going there`);
+  said(head.said === '5 inspections' && head.beside, `what is said stands beside the title on its baseline (${head.said})`);
+  said(head.quiet === 'Edited 3:01 PM' && head.icons.join(',') === 'Follow,Copy link,Pin,More for this page', `quiet words then icon buttons at the right (${head.quiet}; ${head.icons.join(', ')})`);
+
+  // Follow by the keys; the gear's menu by the keys.
+  await page.focus(`${view} .mg-page-actions .mg-icon-worded`);
+  await page.keyboard.press('Enter');
+  await page.waitForFunction((view) => document.querySelector(`${view} .mg-icon-worded`)?.getAttribute('aria-pressed') === 'true', view, { timeout: 3000 }).catch(() => {});
+  const follow = await page.evaluate((view) => document.querySelector(`${view} .mg-icon-worded`).textContent, view);
+  await page.focus(`${view} [aria-label="More for this page"]`);
+  await page.keyboard.press('Enter');
+  await waitMenu();
+  const gear = await menuItems();
+  await page.keyboard.press('Escape');
+  await menuGone();
+  const back = await page.evaluate(() => document.activeElement?.getAttribute('aria-label'));
+  said(follow === 'Following' && gear.join(',') === 'Export as CSV,History' && back === 'More for this page', `Follow pressed by the keys (${follow}); the gear's menu by the keys (${gear.join(', ')}), Esc giving the keyboard back`);
+
+  // The views as tabs with their layout's icons and no word of sharing; New the primary button at the right.
+  const bar = await page.evaluate((view) => {
+    const box = document.querySelector(view);
+    const tabs = [...box.querySelectorAll('.mg-viewtab')];
+    const tools = box.querySelector('.mg-viewtools');
+    const add = box.querySelector('.mg-viewtools-new');
+    return {
+      tabs: tabs.map((one) => one.textContent),
+      icons: tabs.filter((one) => one.querySelector('.mg-viewtab-icon svg')).length,
+      chosen: getComputedStyle(box.querySelector('.mg-viewtab[aria-selected="true"]')).fontWeight,
+      shared: box.querySelectorAll('.mg-views-shared').length,
+      tools: [...tools.querySelectorAll('.mg-icon-button')].map((one) => one.getAttribute('aria-label')),
+      primary: add?.classList.contains('primary') && Math.abs(tools.getBoundingClientRect().right - add.getBoundingClientRect().right) < 1,
+      search: box.querySelectorAll('.mg-views-search, .mg-views-filter').length,
+    };
+  }, view);
+  said(bar.tabs.join(',') === 'All,Cards,Due' && bar.icons === 3 && bar.chosen === '600' && bar.shared === 0, `the views as tabs (${bar.tabs.join(', ')}), each with its layout's icon, the one shown at ${bar.chosen}, no word of sharing`);
+  said(bar.tools.join(',') === 'Filter,Sort,Search Inspections' && bar.primary && bar.search === 0, `the tools as icons (${bar.tools.join(', ')}) and New the primary button at the right, no search box or + Filter`);
+
+  // + adds a view of a layout chosen from its menu; a view's layout from its tab's menu.
+  await page.locator(`${view} .mg-viewtabs-add`).click();
+  await waitMenu();
+  const kinds = await menuItems();
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('Enter');
+  await page.waitForSelector(`${view} .mg-views-table[data-layout="list"]`, { timeout: 3000 }).catch(() => {});
+  const added = await page.evaluate((view) => ({ tab: document.querySelector(`${view} .mg-viewtab[aria-selected="true"]`)?.textContent, layout: document.querySelector(`${view} .mg-views-table`)?.dataset.layout }), view);
+  said(kinds.join(',') === 'Table,Gallery,List,Calendar' && added.tab === 'List 4' && added.layout === 'list', `+ offers the layouts (${kinds.join(', ')}); List added a view (${added.tab}) shown as a ${added.layout}`);
+  await page.locator(`${view} .mg-viewtab[aria-selected="true"]`).click({ button: 'right' });
+  await waitMenu();
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('ArrowRight');
+  await page.waitForFunction(() => document.querySelectorAll('.mg-menu:not([data-presence="leaving"])').length === 2, null, { timeout: 3000 }).catch(() => {});
+  await page.keyboard.press('Enter');
+  await page.waitForSelector(`${view} .mg-views-table[data-layout="table"]`, { timeout: 3000 }).catch(() => {});
+  await menuGone();
+  const relaid = await page.evaluate((view) => ({ layout: document.querySelector(`${view} .mg-views-table`)?.dataset.layout, icon: document.querySelector(`${view} .mg-viewtab[aria-selected="true"] path`)?.getAttribute('d') === document.querySelector(`${view} .mg-viewtab path`)?.getAttribute('d') }), view);
+  said(relaid.layout === 'table' && relaid.icon, `the tab's menu changes its layout to a ${relaid.layout}, its icon with it`);
+  await page.locator(`${view} .mg-viewtab`).first().click();
+
+  // Sort is a menu of the fields each way; Filter asks for a rule, counted on its icon.
+  const first = () => page.evaluate((view) => document.querySelector(`${view} .mg-table .mg-row[aria-rowindex="2"] [role="gridcell"]`)?.textContent, view);
+  await page.locator(`${view} .mg-viewtools [aria-label="Sort"]`).click();
+  await waitMenu();
+  const sorts = await menuItems();
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('Enter');
+  await menuGone();
+  await page.waitForFunction((view) => document.querySelector(`${view} .mg-table .mg-row[aria-rowindex="2"] [role="gridcell"]`)?.textContent === 'Weld seams on the sills', view, { timeout: 3000 }).catch(() => {});
+  const sortedFirst = await first();
+  await page.locator(`${view} .mg-viewtools [aria-label="Filter"]`).click();
+  await page.waitForSelector('.mg-views-rule-form input', { timeout: 3000 }).catch(() => {});
+  await page.locator('.mg-views-rule-form input').fill('Doors close flush');
+  await page.locator('.mg-views-rule-form input').press('Enter');
+  await page.waitForFunction((view) => document.querySelectorAll(`${view} .mg-table .mg-row`).length === 1, view, { timeout: 3000 }).catch(() => {});
+  const filtered = await page.evaluate((view) => ({ rows: document.querySelectorAll(`${view} .mg-table .mg-row`).length, count: document.querySelector(`${view} [aria-label="Filter"] .mg-icon-count`)?.textContent, chips: document.querySelectorAll(`${view} .mg-views-chips .mg-views-chip`).length }), view);
+  said(sorts[0] === 'Title ascending' && sorts[1] === 'Title descending' && sortedFirst === 'Weld seams on the sills', `Sort's menu (${sorts.slice(0, 2).join(', ')}…) sorts (${sortedFirst} first)`);
+  said(filtered.rows === 1 && filtered.count === '1' && filtered.chips === 2, `Filter asks for a rule, counted on its icon (${filtered.count}), the rule and the sort as chips under the tools (${filtered.chips}), ${filtered.rows} row left`);
+  await page.locator(`${view} .mg-views-chips button[aria-label^="Remove the rule"]`).click();
+  await page.locator(`${view} .mg-views-chips button[aria-label^="Stop sorting"]`).click();
+  await page.waitForFunction((view) => !document.querySelector(`${view} .mg-views-chips`), view, { timeout: 3000 }).catch(() => {});
+
+  // The magnifier opens the search: words with no box; Esc empties it, a second Esc closes it.
+  await page.locator(`${view} .mg-viewtools [aria-label="Search Inspections"]`).first().click();
+  await page.waitForFunction((view) => document.activeElement === document.querySelector(`${view} .mg-find-words`), view, { timeout: 3000 }).catch(() => {});
+  await page.keyboard.type('weld');
+  await page.waitForFunction((view) => document.querySelectorAll(`${view} .mg-table .mg-row`).length === 1, view, { timeout: 3000 }).catch(() => {});
+  const found = await page.evaluate((view) => ({ rows: document.querySelectorAll(`${view} .mg-table .mg-row`).length, border: getComputedStyle(document.querySelector(`${view} .mg-find-words`)).borderTopWidth }), view);
+  await page.keyboard.press('Escape');
+  const emptied = await page.evaluate((view) => document.querySelector(`${view} .mg-find-words`)?.value, view);
+  await page.keyboard.press('Escape');
+  await page.waitForFunction((view) => !document.querySelector(`${view} .mg-find-words`), view, { timeout: 3000 }).catch(() => {});
+  const closed = await page.evaluate((view) => !document.querySelector(`${view} .mg-find-words`) && document.querySelectorAll(`${view} .mg-table .mg-row`).length, view);
+  said(found.rows === 1 && found.border === '0px' && emptied === '' && closed === 5, `the magnifier's search narrows to ${found.rows} as typed, no box round it; Esc empties it, a second closes it (${closed} rows)`);
+
+  // New, the app's.
+  await page.locator(`${view} .mg-viewtools-new`).click();
+  await page.waitForFunction(() => [...document.querySelectorAll('.mg-toast')].some((one) => one.textContent.includes('A new inspection')), null, { timeout: 3000 }).catch(() => {});
+  said(await page.evaluate(() => [...document.querySelectorAll('.mg-toast')].some((one) => one.textContent.includes('A new inspection'))), 'New is the app’s, answered by it');
+
+  await page.evaluate(() => document.activeElement?.blur());
+  await page.mouse.move(700, 845);
+  await page.waitForFunction(() => !document.querySelector('.mg-toast'), null, { timeout: 8000 }).catch(() => {});
+  await pictures.look(page, 'head-compact', { mask: ['.mg-topbar .mg-spark', '.mg-toasts'] });
+
+  // Two tables drawn at once: the Orders' column menu is the Orders', with Inspections drawn after it.
+  await page.keyboard.press('Alt+8');
+  const orders = '.mg-view:not([hidden]) .mg-views';
+  await page.waitForSelector(`${orders} .mg-table`);
+  await page.locator(`${orders} .mg-table-head [role="columnheader"]`).nth(2).click({ button: 'right' });
+  await waitMenu();
+  const column = await menuItems();
+  await page.keyboard.press('Escape');
+  await menuGone();
+  said(column.includes('Group by Model') && !column.some((one) => one.includes('Station')), `two tables drawn at once each answer their own menus (the Orders' column: ${column.filter((one) => one.startsWith('Group')).join(', ')})`);
+
+  // The board's head: its name and count, its view and +, its tools narrowing the cards.
+  await page.evaluate(() => document.activeElement?.blur());
+  await page.keyboard.press('Alt+Shift+B');
+  const lanes = '.mg-view:not([hidden]) .mg-page-compact';
+  await page.waitForSelector(`${lanes} .mg-board-card`);
+  const board = await page.evaluate((lanes) => {
+    const box = document.querySelector(lanes);
+    return { title: box.querySelector('.mg-page-title').textContent, said: box.querySelector('.mg-page-said').textContent, tabs: [...box.querySelectorAll('.mg-viewtab')].map((one) => one.textContent), tools: [...box.querySelectorAll('.mg-viewtools .mg-icon-button')].map((one) => one.getAttribute('aria-label')) };
+  }, lanes);
+  await page.locator(`${lanes} .mg-viewtools [aria-label="Filter"]`).click();
+  await waitMenu();
+  await page.keyboard.press('End');
+  await page.keyboard.press('Enter');
+  await page.waitForFunction((lanes) => document.querySelector(`${lanes} .mg-page-said`)?.textContent !== '311 cards', lanes, { timeout: 3000 }).catch(() => {});
+  const narrowed = await page.evaluate((lanes) => ({ said: document.querySelector(`${lanes} .mg-page-said`).textContent, kinds: [...new Set([...document.querySelectorAll(`${lanes} .mg-board-card .mg-board-kind`)].map((one) => one.textContent))] }), lanes);
+  said(board.title === 'Orders' && board.said === '311 cards' && board.tabs.join() === 'Board' && board.tools.join(',') === 'Filter,Sort,Search Orders' && narrowed.said !== '311 cards' && narrowed.kinds.length === 1, `the board's head: ${board.title}, ${board.said}, its view (${board.tabs.join()}) and tools as icons; Filter narrowed it to ${narrowed.said} (${narrowed.kinds.join(', ')})`);
+
+  const left = await unreachable(page);
+  said(left.length === 0, `every command has keys (${left.join(', ') || 'none left'})`);
+  said(errors.length === 0, `no page errors (${errors.join('; ') || 'none'})`);
+} catch (error) {
+  said(false, error.message.split('\n')[0]);
+} finally {
+  await browser.close();
+}
+process.exit(end('heads'));
