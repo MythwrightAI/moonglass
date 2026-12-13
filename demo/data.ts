@@ -54,6 +54,16 @@ const MODELS = ['Coupe GT', 'Hatch E', 'Estate', 'Roadster', 'Van L2'];
 const STATES = ['Queued', 'On the line', 'Painting', 'Testing', 'Shipped'];
 const PLACES = ['Oslo', 'Lyon', 'Leeds', 'Porto', 'Graz', 'Turku', 'Bilbao'];
 
+// What has been changed of the orders (a state set by a row action), over what each row is worked out to be.
+const changedOrders = new Map<number, Row>();
+const ordersHeard = new Set<() => void>();
+
+/** Sets fields of the orders at `at` (places in the source), and tells the tables showing them. */
+export function changeOrders(at: readonly number[], change: Row): void {
+  for (const one of at) changedOrders.set(one, { ...(changedOrders.get(one) ?? {}), ...change });
+  ordersHeard.forEach((one) => one());
+}
+
 export const orders: TableSource = {
   fields: [
     { id: 'order', name: 'Order', width: 100 },
@@ -75,8 +85,22 @@ export const orders: TableSource = {
         state: STATES[Math.min(4, Math.floor(hash(n, 9) * 2 + (n < 600 ? 3 : n < 1400 ? 1.5 : 0)))]!,
         dealer: pick(PLACES, n, 10),
         due: `2027-${String(1 + (Math.floor(day / 28) % 12)).padStart(2, '0')}-${String(1 + (day % 28)).padStart(2, '0')}`,
+        ...changedOrders.get(n),
       });
     }
     return rows;
   },
+  listen(heard) {
+    ordersHeard.add(heard);
+    return () => void ordersHeard.delete(heard);
+  },
 };
+
+/** The ledger: a million entries, fetched a page at a time from a server that takes a moment (made up here). */
+export function ledgerRows(from: number, to: number): Row[] {
+  const rows: Row[] = [];
+  for (let n = from; n < to; n++) {
+    rows.push({ entry: `L-${String(n + 1).padStart(7, '0')}`, part: pick(Object.values(PARTS).flat(), n, 21), supplier: pick(SUPPLIERS, n, 22), qty: 1 + Math.floor(hash(n, 23) * 40), cost: Math.round(hash(n, 24) * 90000) / 100 });
+  }
+  return rows;
+}

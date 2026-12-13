@@ -39,6 +39,7 @@ test('mod is Ctrl, or Command on a Mac', () => {
 test('a press is kept as a binding is written', () => {
   assert.equal(pressOf({ key: 'K', ctrlKey: false, metaKey: false, altKey: false, shiftKey: true }), 'k', 'a capital alone is its letter');
   assert.equal(pressOf({ key: 'ArrowDown', ctrlKey: false, metaKey: false, altKey: false, shiftKey: true }), 'shift+down');
+  assert.equal(pressOf({ key: ' ', ctrlKey: false, metaKey: false, altKey: false, shiftKey: true }), 'shift+space', 'Space is a named key: Shift is kept with it');
   assert.equal(pressOf({ key: 'Shift', ctrlKey: false, metaKey: false, altKey: false, shiftKey: true }), null);
   assert.equal(keysKept('Shift+Ctrl+P'), 'ctrl+shift+p');
   assert.equal(keysKept('hyper+p'), null);

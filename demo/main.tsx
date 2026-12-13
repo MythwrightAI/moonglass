@@ -18,9 +18,9 @@ import { bridgeSim } from '../src/core/simbridge.ts';
 import { storageStore } from '../src/core/extensions.ts';
 import { googleDrive } from '../src/extensions/google-drive/index.ts';
 import { PATH_NAMES } from '../src/canvas/ladder.ts';
-import { ExtensionsView, hearKeys, Palette, ShortcutsSheet, TableViews, useHeard, Workbench } from '../src/preact/index.ts';
+import { ExtensionsView, hearKeys, pagedSource, Palette, ShortcutsSheet, TableViews, useHeard, Workbench } from '../src/preact/index.ts';
 import type { View } from '../src/core/views.ts';
-import { orders, stations as stationRows } from './data.ts';
+import { changeOrders, ledgerRows, orders, stations as stationRows } from './data.ts';
 import { partsTable } from './parts.ts';
 import { START, STAGES, STATION_KINDS } from './line/scene.ts';
 import { lineSurface } from './line/surface.ts';
@@ -198,6 +198,32 @@ const ORDER_VIEWS: View[] = [
   { id: 'by-state', name: 'By state', shared: false, group: 'state', sorts: [{ field: 'due', dir: 'up' }] },
 ];
 app.views.add({ id: 'orders', title: 'Orders', glyph: 'orders', home: 'main', body: { kind: 'custom', component: () => <TableViews app={app} source={orders} label="Orders" views={ORDER_VIEWS} /> } });
+// What may be done with orders chosen (decision 0034): shipped, or put on hold, which a shipped order refuses.
+app.rowActions.add({ id: 'orders.ship', name: 'Mark shipped', tables: ['Orders'], run: (_rows, at) => changeOrders(at, { state: 'Shipped' }) });
+app.rowActions.add({
+  id: 'orders.hold',
+  name: 'Put on hold',
+  tables: ['Orders'],
+  run: (rows, at) => {
+    const shipped = rows.find((one) => one.state === 'Shipped');
+    if (shipped) return `${shipped.order} has shipped: it cannot be put on hold. Choose orders not yet shipped.`;
+    changeOrders(at, { state: 'On hold' });
+  },
+});
+// The ledger: a million entries from a server that takes a moment, read a page at a time (decision 0034), Alt+J.
+let ledgerDown = false;
+const ledger = pagedSource({
+  fields: [
+    { id: 'entry', name: 'Entry', width: 110 },
+    { id: 'part', name: 'Part', width: 150 },
+    { id: 'supplier', name: 'Supplier', width: 160 },
+    { id: 'qty', name: 'Qty', width: 70, kind: 'number' },
+    { id: 'cost', name: 'Cost', width: 100, kind: 'number' },
+  ],
+  count: () => 1_000_000,
+  fetch: (from, to) => new Promise((done, fail) => setTimeout(() => (ledgerDown ? fail(new Error('The ledger is not answering: these rows are asked for again in a moment.')) : done(ledgerRows(from, to))), 150)),
+});
+app.views.add({ id: 'ledger', title: 'Ledger', glyph: 'log', home: 'main', body: { kind: 'table', source: ledger } });
 // The orders as a board (decision 0030), opened with Alt+B; not in the layout the demo starts with.
 const board = ordersBoard();
 app.views.add({ id: 'board', title: 'Board', glyph: 'stations', home: 'main', body: { kind: 'custom', component: () => <OrdersBoard app={app} source={board} /> } });
@@ -342,6 +368,7 @@ app.keymaps.add({
       'alt+i': 'inspector.toggle',
       'alt+n': 'view.open.notes',
       'alt+b': 'view.open.board',
+      'alt+j': 'view.open.ledger',
       'alt+l': 'view.open.graph',
       'alt+o': 'order.new',
       'alt+p': 'view.open.parts',
@@ -410,7 +437,7 @@ function Shell() {
 retier();
 hearKeys(app);
 // For the browser check: it holds every command to having keys (`app.unreachable()`), as an app's own check would.
-(window as unknown as { moonglassDemo: { app: MoonGlass; effects: EffectsHook; graph: typeof graph } }).moonglassDemo = { app, effects, graph };
+(window as unknown as { moonglassDemo: { app: MoonGlass; effects: EffectsHook; graph: typeof graph; ledger: typeof ledger; ledgerDown: (down: boolean) => void } }).moonglassDemo = { app, effects, graph, ledger, ledgerDown: (down) => void (ledgerDown = down) };
 render(<Shell />, document.getElementById('root')!);
 void app.extensions.restore();
 frames.invalidate();

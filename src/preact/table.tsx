@@ -18,6 +18,8 @@ import type { CellAt } from '../core/cells.ts';
 import { afterSave, ask, canEdit, drafted, editText, firstEditable, moveCell, nextEditable, readCell, sameCell, scrollAcross, shownCell, TABLE_BINDINGS, tableAction, tableKeys, typedStart } from '../core/cells.ts';
 import { pressOf } from '../core/commands.ts';
 import { hold } from '../core/held.ts';
+import type { Picked } from '../core/picking.ts';
+import { NOTHING_PICKED, pickAll, pickClick, pickStretch } from '../core/picking.ts';
 import type { Cell, Row, TableSource } from '../core/windowed.ts';
 import { followed, scrollFor, widened, windowOf } from '../core/windowed.ts';
 import { CellEdit } from './celledit.tsx';
@@ -42,6 +44,10 @@ export interface TableProps {
   app?: MoonGlass;
   /** The menu each column's head opens (`app.menus`, its context the column's id), as a table's views give. */
   headMenu?: string;
+  /** The rows chosen (decision 0034), kept by the app: given with `onPick`, rows may be chosen. */
+  picked?: Picked;
+  /** Told the rows chosen as a click, Ctrl, Shift or the keys change them. */
+  onPick?: (next: Picked) => void;
 }
 
 interface Editing {
@@ -54,7 +60,7 @@ const columnsOf = (widths: readonly number[]) => `${NUMBER}px ${widths.map((one)
 const widthOf = (widths: readonly number[]) => NUMBER + widths.reduce((a, b) => a + b, 0);
 const idOf = (label: string) => label.replace(/[^A-Za-z0-9_-]/g, '-');
 
-export function TableView({ source, label, onChoose, chosen: asked, follow = false, onWidths, app, headMenu }: TableProps) {
+export function TableView({ source, label, onChoose, chosen: asked, follow = false, onWidths, app, headMenu, picked = NOTHING_PICKED, onPick }: TableProps) {
   useHeard((heard) => (source.listen ? source.listen(heard) : () => {}));
   const box = useRef<HTMLDivElement>(null);
   const [scrollTop, setScrollTop] = useState(0);
@@ -84,6 +90,9 @@ export function TableView({ source, label, onChoose, chosen: asked, follow = fal
   const total = count + (adds ? 1 : 0);
   const newRow = adds ? count : -1;
   const id = idOf(label);
+  // A row may be chosen where it is a row of data that has come: not a band's heading, the New row or one loading.
+  const pickable = (index: number) => index >= 0 && index < count && !source.bandAt?.(index) && !source.loading?.(index) && !source.failed?.(index);
+  const picking = Boolean(onPick);
 
   // The app's commands for the table's keys, while it is drawn.
   const keys = useRef<ReturnType<typeof tableKeys> | null>(null);
@@ -303,6 +312,22 @@ export function TableView({ source, label, onChoose, chosen: asked, follow = fal
       return true;
     }
     const at: CellAt = { row: chosen ?? -1, col };
+    if (command.startsWith('table.pick')) {
+      if (!onPick) return false;
+      if (command === 'table.pick-none') {
+        if (!picked.rows.size) return false;
+        onPick(NOTHING_PICKED);
+        return true;
+      }
+      if (command === 'table.pick-all') return count > 0 && (onPick(pickAll(count, pickable)), true);
+      if (chosen === null || chosen >= count) return false;
+      if (command === 'table.pick') return (onPick(pickClick(picked, chosen, 'toggle', pickable)), true);
+      const to = moveCell(at, command === 'table.pick-up' ? 'table.up' : 'table.down', count, fields.length);
+      if (!to) return false;
+      onPick(pickStretch(picked, chosen, to.row, pickable));
+      choose(to.row, to.col);
+      return true;
+    }
     if (command === 'table.edit') return chosen !== null && begin(chosen, col);
     if (command === 'table.toggle') {
       if (chosen === null || fields[col]?.kind !== 'checkbox' || !mayEdit(chosen, col)) return false;
@@ -389,6 +414,7 @@ export function TableView({ source, label, onChoose, chosen: asked, follow = fal
       tabIndex={0}
       role="grid"
       aria-label={label}
+      aria-multiselectable={picking || undefined}
       aria-rowcount={total + 1}
       aria-colcount={fields.length + 1}
       aria-activedescendant={chosen === null || editing ? undefined : cellId(chosen, col)}
@@ -412,7 +438,7 @@ export function TableView({ source, label, onChoose, chosen: asked, follow = fal
         {drawn.map(({ index, row }) => {
           const isNew = index === newRow;
           // A band's heading (a view grouped by a column): one cell across the row, its value and its count.
-          const band = isNew ? null : ((source as { bandAt?: (index: number) => string | null }).bandAt?.(index) ?? null);
+          const band = isNew ? null : (source.bandAt?.(index) ?? null);
           if (band !== null) {
             return (
               <div key={index} class="mg-row mg-band" role="row" aria-rowindex={index + 2} style={{ transform: `translateY(${index * ROW}px)` }}>
@@ -422,10 +448,54 @@ export function TableView({ source, label, onChoose, chosen: asked, follow = fal
               </div>
             );
           }
+          // A row still being fetched, or one that could not be had: said across the row, nothing to edit or choose.
+          const failed = isNew ? null : (source.failed?.(index) ?? null);
+          const loading = !isNew && !failed && Boolean(source.loading?.(index));
+          if (failed || loading) {
+            return (
+              <div key={index} class={`mg-row ${failed ? 'mg-row-failed' : 'mg-row-loading'}`} role="row" aria-rowindex={index + 2} aria-busy={loading || undefined} style={{ transform: `translateY(${index * ROW}px)` }}>
+                <div class="mg-cell mg-frozen mg-number" role="rowheader">
+                  {source.numberAt?.(index) ?? index + 1}
+                </div>
+                <div class="mg-cell mg-row-said" role="gridcell">
+                  {failed ?? <span class="mg-row-loading-bar" aria-label="Loading" />}
+                </div>
+              </div>
+            );
+          }
+          const isPicked = picking && picked.rows.has(index);
+          // A click with Shift picks the range, with Ctrl or Cmd toggles the row; a plain click lets the rows go.
+          const pickBy = (event: MouseEvent): boolean => {
+            if (!onPick || isNew) return false;
+            if (event.shiftKey || event.ctrlKey || event.metaKey) {
+              onPick(pickClick(picked, index, event.shiftKey ? 'range' : 'toggle', pickable));
+              return true;
+            }
+            if (picked.rows.size) onPick(NOTHING_PICKED);
+            return false;
+          };
           return (
-            <div key={isNew ? 'new' : index} id={`row-${label}-${index}`} class={`mg-row${isNew ? ' mg-row-new' : ''}`} role="row" aria-rowindex={index + 2} aria-selected={index === chosen} style={{ transform: `translateY(${index * ROW}px)` }}>
-              <div class="mg-cell mg-frozen mg-number" role="rowheader" onClick={() => (isNew ? begin(index, col) : choose(index))}>
-                {isNew ? '+' : index + 1}
+            <div
+              key={isNew ? 'new' : index}
+              id={`row-${label}-${index}`}
+              class={`mg-row${isNew ? ' mg-row-new' : ''}${isPicked ? ' mg-row-picked' : ''}`}
+              role="row"
+              aria-rowindex={index + 2}
+              aria-selected={picking ? isPicked : index === chosen}
+              style={{ transform: `translateY(${index * ROW}px)` }}
+            >
+              <div
+                class={`mg-cell mg-frozen mg-number${picking && !isNew ? ' mg-pickable' : ''}`}
+                role="rowheader"
+                onClick={(event) => {
+                  if (isNew) return void begin(index, col);
+                  // The number is the row's box to tick: a click toggles it, with Shift picks the range.
+                  if (onPick) onPick(pickClick(picked, index, event.shiftKey ? 'range' : 'toggle', pickable));
+                  choose(index);
+                }}
+              >
+                {picking && !isNew && <span class="mg-pick" data-on={isPicked ? 'true' : 'false'} aria-hidden="true" />}
+                <span class="mg-number-said">{isNew ? '+' : (source.numberAt?.(index) ?? index + 1)}</span>
               </div>
               {fields.map((field, column) => {
                 const here = index === chosen && column === col;
@@ -451,6 +521,7 @@ export function TableView({ source, label, onChoose, chosen: asked, follow = fal
                     aria-readonly={edits && !may ? true : undefined}
                     onClick={(event) => {
                       if (isNew) return void begin(index, column);
+                      pickBy(event);
                       choose(index, column);
                       if (field.kind === 'checkbox' && (event.target as Element).closest('.mg-check')) void toggle(index, column);
                     }}

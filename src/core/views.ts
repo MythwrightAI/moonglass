@@ -165,9 +165,17 @@ export function drafted(view: View, draft: View | undefined): boolean {
  * (`bandAt`), the columns it shows; a change to a cell goes to the source's own row. Read again when the source
  * changes.
  */
-export function viewedSource(source: TableSource, view: View, words = ''): TableSource & { bandAt(index: number): string | null; total(): number } {
+export function viewedSource(source: TableSource, view: View, words = ''): TableSource & { bandAt(index: number): string | null; numberAt(index: number): number | null; sourceAt(index: number): number | null; total(): number } {
   let shown: Shown[] | null = null;
+  // Each row's number among the rows of data, bands not counted.
+  let numbers: (number | null)[] | null = null;
   const now = () => (shown ??= viewedRows(source.read(0, source.count()), view, words));
+  const numbered = () => {
+    if (numbers) return numbers;
+    let n = 0;
+    numbers = now().map((one) => ('band' in one ? null : (n += 1)));
+    return numbers;
+  };
   const fields = viewedFields(source.fields, view);
   return {
     fields,
@@ -178,10 +186,16 @@ export function viewedSource(source: TableSource, view: View, words = ''): Table
       const one = now()[index];
       return one && 'band' in one ? `${one.band} · ${one.count}` : null;
     },
+    numberAt: (index) => numbered()[index] ?? null,
+    sourceAt: (index) => {
+      const one = now()[index];
+      return one && !('band' in one) ? one.at : null;
+    },
     listen: source.listen
       ? (heard) =>
           source.listen!(() => {
             shown = null;
+            numbers = null;
             heard();
           })
       : undefined,

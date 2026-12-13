@@ -195,6 +195,35 @@ const views: View[] = [
 
 `test/views.test.ts`; `test/views.mjs`. The demo's Orders.
 
+## Rows chosen, and rows fetched a page at a time
+
+```tsx
+app.rowActions.add({
+  id: 'orders.hold',
+  name: 'Put on hold',
+  tables: ['Orders'],                                   // every table where none is said
+  when: (rows) => rows.every((one) => one.state !== 'Shipped'),
+  run: async (rows, at) => ((await server.hold(at)) ? undefined : 'Why it was refused.'),
+});
+const [picked, setPicked] = useState(NOTHING_PICKED);
+<TableView source={source} label="Orders" picked={picked} onPick={setPicked} />
+<BulkBar app={app} table="Orders" source={source} picked={picked} onPick={setPicked} />   // TableViews does both itself
+
+const ledger = pagedSource({ fields, count: () => 1_000_000, fetch: (from, to) => api.rows(from, to), page: 100 });
+<TableView source={ledger} label="Ledger" />
+```
+
+- Choosing: a click on a row's number toggles it; Ctrl or Cmd and a click toggles any row; Shift and a click picks the
+  range from the last picked. Shift and the arrows stretch, Shift+Space toggles, Ctrl+A picks all, Esc lets go. A plain
+  click on a cell lets the rows go. Bands, rows loading and the New row are never picked.
+- The bar says how many, offers the actions for the table and rows, and Clear. An answer of no is said as a toast; yes
+  lets the rows go.
+- `pagedSource` asks each page once, keeps sixty, draws rows not yet come as loading. A page refused says its error's
+  message in its rows and is fetched again after `retryAfter` (2 s) while in sight.
+- Pure: `pickClick`, `pickStretch`, `pickAll`, `pickedRows`, `pickedSaid`, `actionsFor`, `pagesOf`, `PageCache`.
+
+`test/picking.test.ts`; `test/rows.mjs`. The demo's Orders and Ledger (Alt+J).
+
 ## The board
 
 ```tsx

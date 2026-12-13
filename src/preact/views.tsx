@@ -10,7 +10,10 @@ import type { MoonGlass } from '../core/app.ts';
 import { moveItem } from '../core/drag.ts';
 import type { MenuItem } from '../core/menu.ts';
 import type { Op, Rule, View } from '../core/views.ts';
+import type { Picked } from '../core/picking.ts';
+import { NOTHING_PICKED } from '../core/picking.ts';
 import { changed, drafted, OPS, ruleSaid, viewedFields, viewedSource } from '../core/views.ts';
+import { BulkBar } from './bulk.tsx';
 import type { TableSource } from '../core/windowed.ts';
 import { Popover, Select } from './fields.tsx';
 import { TableView } from './table.tsx';
@@ -50,6 +53,9 @@ export function TableViews({ app, source, label, views: given, onViews }: TableV
   const draft = drafts[view.id];
   const shown = draft ?? view;
   const viewed = useMemo(() => viewedSource(source, shown, words), [source, shown, words]);
+  // The rows chosen are places in what the view shows: another view, or other words, lets them go.
+  const [picked, setPicked] = useState<Picked>(NOTHING_PICKED);
+  useEffect(() => setPicked(NOTHING_PICKED), [viewed]);
 
   // A change to what the view shows: a draft of a shared view, the view itself if it is one's own.
   const change = (what: Partial<View>) => {
@@ -209,7 +215,8 @@ export function TableViews({ app, source, label, views: given, onViews }: TableV
         {asking && <RuleEditor rule={asking} fields={fields.map((one) => ({ value: one.id, label: one.name }))} onDone={addRule} onCancel={() => setAsking(null)} />}
       </Popover>
       <div class="mg-views-table">
-        <TableView key={view.id} source={viewed} label={label} app={app} headMenu="mg.column" />
+        <TableView key={view.id} source={viewed} label={label} app={app} headMenu="mg.column" picked={picked} onPick={setPicked} />
+        <BulkBar app={app} table={label} source={viewed} picked={picked} onPick={setPicked} />
       </div>
     </div>
   );

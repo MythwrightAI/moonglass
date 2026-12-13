@@ -79,3 +79,4 @@ that exists, and this index to every entry with its status and date.
 | [0031](0031-a-tables-views.md) | A table's views are data, shared ones drafted | accepted | 2026-12-13 |
 | [0032](0032-a-graph-laid-out-in-the-frames.md) | A graph fed through a source, laid out in the app's frames | accepted | 2026-12-13 |
 | [0033](0033-a-way-out-leads-out-and-a-resting-layer-keeps-clear.md) | A way out leads out, and a resting layer still keeps content clear | accepted | 2026-12-13 |
+| [0034](0034-rows-chosen-and-rows-fetched.md) | Rows are chosen as a person expects, acted on through the app's actions, and fetched a page at a time | accepted | 2026-12-13 |

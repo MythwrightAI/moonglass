@@ -73,3 +73,11 @@ test('a viewed source reads the view, says where bands are, and sends a change t
   assert.deepEqual(changes, [[3, 'qty', 8]], 'SO-4 is the source’s fourth row');
   assert.match(String(viewed.change!(0, 'qty', 1)), /heading is not a row/);
 });
+
+test('a grouped view numbers its rows of data only, the bands left unnumbered, and maps each to the source’s own', () => {
+  const source: TableSource = { fields, count: () => rows.length, read: (a, b) => rows.slice(a, b) };
+  const viewed = viewedSource(source, { ...base, group: 'model' });
+  const said = Array.from({ length: viewed.count() }, (_, i) => viewed.numberAt(i));
+  assert.deepEqual(said, [null, 1, 2, null, 3, null, 4], 'bands: Coupe GT (2), Van L2 (1), Estate (1)');
+  assert.deepEqual(Array.from({ length: viewed.count() }, (_, i) => viewed.sourceAt(i)), [null, 0, 2, null, 1, null, 3]);
+});

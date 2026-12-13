@@ -42,6 +42,14 @@ export interface TableSource {
   add?(row: Row): Answer | Promise<Answer>;
   /** What the New row says: `New` where none is said. */
   adding?: string;
+  /** A band's heading drawn across row `index` (a view grouped by a column), or null for a row of data. */
+  bandAt?(index: number): string | null;
+  /** The number row `index` is shown with: its place among the rows of data (bands not counted). `index + 1` where none. */
+  numberAt?(index: number): number | null;
+  /** Whether row `index` is still being fetched (`paged.ts`): drawn as loading. */
+  loading?(index: number): boolean;
+  /** Why row `index` could not be had, said in it; null where it was. */
+  failed?(index: number): string | null;
 }
 
 /** Where a table scrolled to its end goes as rows are added: to the new end, if it was at the end before. */

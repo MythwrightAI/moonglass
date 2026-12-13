@@ -142,3 +142,53 @@
   font-weight: 600;
   background: color-mix(in srgb, var(--mg-text) 4%, transparent);
 }
+
+/* The bar while rows are chosen (decision 0034), over the foot of the table. */
+.mg-bulk {
+  position: absolute;
+  left: 50%;
+  bottom: 14px;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 8px;
+  transform: translateX(-50%);
+  border: 1px solid var(--mg-line-strong);
+  border-radius: var(--mg-radius);
+  background: var(--mg-panel-solid);
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.35);
+  white-space: nowrap;
+}
+
+.mg-bulk-said {
+  padding: 0 6px;
+  color: var(--mg-text);
+  font-size: 12px;
+}
+
+.mg-bulk-action,
+.mg-bulk-clear {
+  padding: 4px 10px;
+  border: 1px solid var(--mg-line-strong);
+  border-radius: var(--mg-radius);
+  background: transparent;
+  color: var(--mg-text);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.mg-bulk-action:hover,
+.mg-bulk-clear:hover {
+  border-color: var(--mg-accent);
+}
+
+.mg-bulk-action.mg-danger {
+  color: var(--mg-bad, #ff8a8a);
+}
+
+.mg-bulk-clear {
+  border-color: transparent;
+  color: var(--mg-faint);
+}

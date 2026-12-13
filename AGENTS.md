@@ -55,8 +55,9 @@ refusal under its field), `node test/sending.mjs` (Notes: offers after @ and /, 
 words back, typing), `node test/board.mjs` (the orders' board: windowed columns, keys, moves refused, a drag and Esc),
 `node test/views.mjs` (the Orders' views: rules, search, a column's menu, bands, drafts, rename and duplicate),
 `node test/graph.mjs` (the supply graph: laid out then still, the arrows along links, F, a click and a drag, Enter,
-kinds and search) and `node test/shots.mjs` (the tabs in every look and the starter, into `docs/shots/`; look at them, and commit them).
-All twenty-three use `src/check/browser.mjs`.
+kinds and search), `node test/rows.mjs` (rows chosen by pointer and keys, the bar's actions, a grouped view's numbers,
+the Ledger read a page at a time) and `node test/shots.mjs` (the tabs in every look and the starter, into `docs/shots/`; look at them, and commit them).
+All twenty-four use `src/check/browser.mjs`.
 
 **Shots are held to baselines** (0026): every shot a check takes is compared with its baseline in
 `docs/shots/baseline/` as a person sees it (anti-aliasing forgiven, canvases and running figures hidden), and the
@@ -85,7 +86,8 @@ never a deletion.
   **A form is made of `Field`s** with the kit's pickers, a refusal given to its field as a sentence (0028). **A board
   is fed through a `BoardSource`**, and anything dragged uses `src/core/drag.ts` (0030). **A table's views are data**,
   drawn by `TableViews` over the windowed table (0031). **A graph is fed through a `GraphSource`**, laid out in
-  the app's frames and still at rest (0032).
+  the app's frames and still at rest (0032). **Rows chosen are acted on through `app.rowActions`**, and a big source is
+  read a page at a time with `pagedSource` (0034).
 - **A side menu or sheet is a drawer** (0011): registered in `app.drawers` (its command and key come with it) and
   drawn by `AppDrawer`, or `Drawer` for state the app keeps; never a panel of an app's own with its own focus rules.
 - **What opens and closes goes through presence** (0009): never `return null` the moment it is closed; wrap it in

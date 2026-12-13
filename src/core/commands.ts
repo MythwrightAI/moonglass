@@ -91,7 +91,7 @@ export interface Pressed {
 }
 
 /**
- * A press as kept, or `null` for a modifier pressed alone. Shift is kept with a named key (`shift+down`) and with any
+ * A press as kept, or `null` for a modifier pressed alone. Shift is kept with a named key (`shift+down`, `shift+space`) and with any
  * key held with Ctrl, Alt or Command (`ctrl+shift+z`); with a letter or sign alone it is the character typed (`K` is
  * `k`, and `?` is `?`), so `shift+k` is never a press.
  */
@@ -99,7 +99,7 @@ export function pressOf(event: Pressed): string | null {
   const key = event.key.toLowerCase();
   if (['control', 'meta', 'alt', 'shift', 'os'].includes(key)) return null;
   const chorded = event.ctrlKey || event.altKey || event.metaKey;
-  const held = [event.ctrlKey && 'ctrl', event.altKey && 'alt', event.shiftKey && (key.length > 1 || chorded) && 'shift', event.metaKey && 'meta'];
+  const held = [event.ctrlKey && 'ctrl', event.altKey && 'alt', event.shiftKey && (key.length > 1 || key === ' ' || chorded) && 'shift', event.metaKey && 'meta'];
   return [...held.filter(Boolean), NAMED[key] ?? key].join('+');
 }
 

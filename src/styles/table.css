@@ -122,3 +122,52 @@ select.mg-cell-input {
   font-size: 12px;
   white-space: normal;
 }
+
+/* Rows chosen (decision 0034): the number cell is the row's box to tick, shown on a row pointed at and on one chosen. */
+.mg-number.mg-pickable {
+  justify-content: space-between;
+  gap: 6px;
+  cursor: pointer;
+}
+
+.mg-pick {
+  flex: none;
+  width: 12px;
+  height: 12px;
+  border: 1px solid var(--mg-line-strong);
+  border-radius: var(--mg-radius-small);
+  visibility: hidden;
+}
+
+.mg-row:hover .mg-pick,
+.mg-table:focus-visible .mg-row[aria-selected='true'] .mg-pick,
+.mg-pick[data-on='true'] {
+  visibility: visible;
+}
+
+.mg-pick[data-on='true'] {
+  border-color: var(--mg-accent);
+  background: var(--mg-accent);
+  box-shadow: inset 0 0 0 2px var(--mg-panel-solid);
+}
+
+.mg-row-picked {
+  background: rgba(70, 227, 255, 0.08);
+}
+
+/* A row still coming, and one that could not be had. */
+.mg-row-said {
+  grid-column: 2 / -1;
+}
+
+.mg-row-loading-bar {
+  display: block;
+  width: min(60%, 320px);
+  height: 8px;
+  border-radius: var(--mg-radius-small);
+  background: var(--mg-line);
+}
+
+.mg-row-failed .mg-row-said {
+  color: var(--mg-bad, #ff8a8a);
+}

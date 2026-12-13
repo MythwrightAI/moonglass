@@ -21,6 +21,7 @@ import { localFiles } from './localfiles.ts';
 import type { Setting } from './settings.ts';
 import { SettingValues } from './settings.ts';
 import type { TableSource } from './windowed.ts';
+import type { RowAction } from './picking.ts';
 
 /**
  * A surface a viewport shows, behind one interface whatever draws it (a carmack-canvas surface, a Canvas 2D stand-in):
@@ -108,6 +109,8 @@ export class MoonGlass {
   readonly menus = new Menus();
   /** The toasts in the corner, and whether the page is waiting for its server. */
   readonly toasts = new Toasts();
+  /** What may be done with the rows chosen in a table, offered in its bar (decision 0034). */
+  readonly rowActions = new Registry<RowAction>('row actions');
   /** The extensions offered, and those the person turned on (`docs/extensions.md`). */
   readonly extensions: Extensions = new Extensions(this);
   private layout: Dock;

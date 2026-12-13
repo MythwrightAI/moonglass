@@ -1,0 +1,162 @@
+// A table source read from somewhere slow a page at a time (decision 0034), pure but for the fetch it is given: the
+// table reads the rows in sight as ever (`read`), and what is not here yet is asked for a page at a time, shown as
+// loading meanwhile and drawn when it comes (the source tells the table, `listen`). Only so many pages are kept, those
+// read longest ago let go first, so a source of millions of rows costs what a few thousand do. A page that could not be
+// had is said in its rows, and asked again when they are read after a while.
+//
+//   const ledger = pagedSource({ fields, count: () => 1_000_000, fetch: (from, to) => api.rows(from, to) });
+//   <TableView source={ledger} label="Ledger" />
+
+import type { Field, Row, TableSource } from './windowed.ts';
+
+export interface PagedAsk {
+  fields: Field[];
+  /** How many rows there are. */
+  count(): number;
+  /** The rows from `from` up to but not including `to`; refused with an error whose message is said in its rows. */
+  fetch(from: number, to: number): Promise<Row[]>;
+  /** Rows a page: 100 where none is said. */
+  page?: number;
+  /** Pages kept: 60 where none is said. */
+  keep?: number;
+  /** Milliseconds before a page that could not be had is asked for again: 2,000 where none is said. */
+  retryAfter?: number;
+  /** The clock, in milliseconds (a check gives its own). */
+  now?: () => number;
+  /** Runs `run` after `ms`: how a page that failed is read again by itself (a check gives its own). */
+  later?: (ms: number, run: () => void) => void;
+  change?: TableSource['change'];
+  add?: TableSource['add'];
+}
+
+/** The pages rows `from` to `to` (not including `to`) lie on. */
+export function pagesOf(from: number, to: number, page: number): number[] {
+  if (to <= from) return [];
+  const out: number[] = [];
+  for (let p = Math.floor(from / page); p <= Math.floor((to - 1) / page); p += 1) out.push(p);
+  return out;
+}
+
+/** The pages kept, those read longest ago let go first once there are more than `keep`. */
+export class PageCache {
+  private pages = new Map<number, Row[]>();
+  readonly keep: number;
+  constructor(keep: number) {
+    this.keep = keep;
+  }
+
+  get(page: number): Row[] | undefined {
+    const rows = this.pages.get(page);
+    if (rows) {
+      // Read now: the last to be let go.
+      this.pages.delete(page);
+      this.pages.set(page, rows);
+    }
+    return rows;
+  }
+
+  put(page: number, rows: Row[]): void {
+    this.pages.delete(page);
+    this.pages.set(page, rows);
+    while (this.pages.size > this.keep) this.pages.delete(this.pages.keys().next().value!);
+  }
+
+  has(page: number): boolean {
+    return this.pages.has(page);
+  }
+
+  get size(): number {
+    return this.pages.size;
+  }
+
+  clear(): void {
+    this.pages.clear();
+  }
+}
+
+export interface PagedSource extends TableSource {
+  loading(index: number): boolean;
+  failed(index: number): string | null;
+  /** Lets every page go and reads what is in sight again (the rows changed where they are kept). */
+  refresh(): void;
+  /** Settles once no page is being fetched: for a check. */
+  settled(): Promise<void>;
+}
+
+export function pagedSource(ask: PagedAsk): PagedSource {
+  const page = Math.max(1, ask.page ?? 100);
+  const cache = new PageCache(Math.max(2, ask.keep ?? 60));
+  const now = ask.now ?? (() => Date.now());
+  const retryAfter = ask.retryAfter ?? 2000;
+  const later = ask.later ?? ((ms: number, run: () => void) => void setTimeout(run, ms));
+  const fetching = new Map<number, Promise<void>>();
+  const failures = new Map<number, { why: string; at: number }>();
+  const heard = new Set<() => void>();
+  let round = 0;
+  const tell = () => heard.forEach((one) => one());
+
+  const want = (p: number) => {
+    if (cache.has(p) || fetching.has(p)) return;
+    const failed = failures.get(p);
+    if (failed && now() - failed.at < retryAfter) return;
+    const from = p * page;
+    const to = Math.min(ask.count(), from + page);
+    if (to <= from) return;
+    const asked = round;
+    const job = ask
+      .fetch(from, to)
+      .then(
+        (rows) => {
+          if (asked !== round) return;
+          failures.delete(p);
+          cache.put(p, rows.slice(0, to - from));
+        },
+        (error: unknown) => {
+          if (asked !== round) return;
+          failures.set(p, { why: (error as Error)?.message || String(error) || 'The rows could not be had.', at: now() });
+          // The table is told again once it may ask again, so rows in sight are fetched without a scroll.
+          later(retryAfter, () => asked === round && tell());
+        },
+      )
+      .finally(() => {
+        if (fetching.get(p) === job) fetching.delete(p);
+        if (asked === round) tell();
+      });
+    fetching.set(p, job);
+  };
+
+  return {
+    fields: ask.fields,
+    count: () => ask.count(),
+    read(from, to) {
+      const end = Math.min(to, ask.count());
+      const rows: Row[] = [];
+      for (const p of pagesOf(from, end, page)) {
+        const kept = cache.get(p);
+        if (!kept) want(p);
+        const first = Math.max(from, p * page);
+        const last = Math.min(end, (p + 1) * page);
+        for (let i = first; i < last; i += 1) rows.push(kept?.[i - p * page] ?? {});
+      }
+      return rows;
+    },
+    loading: (index) => !cache.has(Math.floor(index / page)) && !failures.has(Math.floor(index / page)),
+    failed: (index) => (cache.has(Math.floor(index / page)) ? null : (failures.get(Math.floor(index / page))?.why ?? null)),
+    listen(one) {
+      heard.add(one);
+      return () => void heard.delete(one);
+    },
+    refresh() {
+      round += 1;
+      cache.clear();
+      fetching.clear();
+      failures.clear();
+      tell();
+    },
+    async settled() {
+      while (fetching.size) await Promise.allSettled([...fetching.values()]);
+    },
+    change: ask.change,
+    add: ask.add,
+  };
+}

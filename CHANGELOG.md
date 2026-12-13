@@ -4,6 +4,26 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.20.0 (2026-12-13)
+
+What 0.18.0 left out of a table (decision 0034).
+
+- A grouped view numbers its rows of data only: the bands' headings are no longer counted (a fault). A table source
+  may say `numberAt`, `bandAt`, `loading` and `failed`; `viewedSource` gives `numberAt` and `sourceAt`.
+- Rows chosen: a click on a row's number toggles it, Ctrl or Cmd and a click any row, Shift and a click the range;
+  Shift and the arrows, Shift+Space, Ctrl+A and Esc by the keys (new table commands, listed and rebound). `TableView`
+  takes `picked` and `onPick`; `TableViews` keeps them, letting them go when the view or the search changes.
+- What may be done with rows chosen is registered: `app.rowActions` (`RowAction`: a name, the tables it is for,
+  whether it fits the rows, `run` answering yes or a sentence). `BulkBar` offers them, by presence, and says the
+  answer as a toast.
+- `pagedSource`: a big source read a page at a time, sixty pages kept, rows not yet come drawn as loading, a page that
+  failed said in its rows and fetched again after two seconds by itself.
+- `pressOf` keeps Shift with Space (`shift+space`): a binding of `space` no longer hears Shift+Space.
+- The demo: the Orders' bar offers Mark shipped and Put on hold (refused for an order shipped); the Ledger (Alt+J), a
+  million rows from a server that takes 150 ms a page.
+- `test/picking.test.ts`; `test/rows.mjs` in the browser, with the shot `rows-chosen`.
+- Next, as 0.21.0: gallery, list and calendar layouts of a table's views, and conditional colour.
+
 ## 0.19.1 (2026-12-13)
 
 ArgoFab's check in four copies at once (decision 0033).
