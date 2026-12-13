@@ -21,7 +21,9 @@ Python's standard library, git and node, with TypeScript borrowed as the README 
   gate says so;
 - **version**: the version is written once, in `package.json` (three numbers), and `CHANGELOG.md`'s newest heading says
   the same. Applications built on moon glass record the version they were checked with (ArgoFab's check fails on
-  another), so a change they build on raises the version and says what changed at the top of the changelog;
+  another), so a change they build on raises the version and says what changed at the top of the changelog. The
+  version stays below 1.0 until the owner says otherwise (2026-12-12): after 0.9 come 0.10, 0.11 and on, and the gate
+  refuses a major version of 1 or more; lifting it is a decision entry with the owner's word and removing that line;
 - **types**: `tsc --noEmit` over `src/`, `demo/`, `examples/`, `starter/` and `test/`, strict;
 - **tests**: `node --test test/*.test.ts`, the core's tests (node strips the types itself).
 

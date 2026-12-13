@@ -256,6 +256,12 @@ def version(_: list[str]) -> tuple[str, list[str]]:
         return "", [f"package.json says no version ({error}): it is where moon glass's version is written once"]
     if not re.fullmatch(r"\d+\.\d+\.\d+", said):
         return "", [f"package.json's version is {said!r}; a version is three numbers, as 0.1.0"]
+    # The owner keeps moon glass below 1.0 until they say otherwise (2026-12-12): 0.9 is followed by 0.10, 0.11, ...
+    # Lifting it is a decision entry with the owner's word, and taking this line away.
+    if int(said.split(".")[0]) >= 1:
+        return "", [f"package.json's version is {said}, and moon glass stays below 1.0 until its owner says otherwise "
+                    "(2026-12-12): go on as 0.x (after 0.9 comes 0.10); lifting it is a decision entry with the owner's "
+                    "word, and removing this line of ./check"]
     log = ROOT / "CHANGELOG.md"
     newest = re.search(r"^## (\S+)", log.read_text(), re.M) if log.is_file() else None
     if not newest or newest.group(1) != said:

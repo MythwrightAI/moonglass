@@ -4,6 +4,12 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.9.1 (2026-12-12)
+
+- **The version stays below 1.0** until the owner says otherwise: `./check`'s version gate refuses a major version of 1
+  or more (after 0.9 come 0.10, 0.11 and on). Lifting it is a decision entry with the owner's word and removing that
+  line of the gate.
+
 ## 0.9.0 (2026-12-12)
 
 - **Inspecting a backdrop's things** (decision 0016): hover a bubble or a petal and a targeting display locks onto it:
