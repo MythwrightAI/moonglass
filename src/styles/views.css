@@ -192,3 +192,22 @@
   border-color: transparent;
   color: var(--mg-faint);
 }
+
+/* The chosen view's underline, one mark that glides to the next chosen (decision 0047). */
+.mg-views-tabs {
+  position: relative;
+}
+
+.mg-views-mark {
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: none;
+  height: 2px;
+  background: var(--mg-accent);
+  pointer-events: none;
+}
+
+.mg-views-tabs:has(> .mg-views-mark) > .mg-views-tab[aria-selected='true'] {
+  box-shadow: none;
+}

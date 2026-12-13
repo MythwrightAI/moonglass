@@ -50,13 +50,18 @@ corners). In the bubbles demo (`/bubbles/`).
 <div class="my-row"><Glide chosen='[aria-selected="true"]' class="my-mark" />…</div>   // any row of choices
 ```
 
-- One mark under the chosen choice glides to the next (280 ms, `cubic-bezier(0.65, 0, 0.35, 1)`), as Mythwright's
+- One mark under the chosen choice glides to the next (180 ms, `cubic-bezier(0.2, 0, 0, 1)`), as Mythwright's
   client slides its tabs' mark; ← → (and ↑ ↓) choose. At once on first paint, with calm or reduced motion, or at flat.
 - `Glide` keeps a mark (its row `position: relative`) on whatever `chosen` finds among the row's children, told by the
   row changing, never looking. A glide under way whose segment changes size (a mark leaving it as it is chosen) goes
   on from where the mark is drawn, for what was left of it: never started again, never a jump. `glideTo(tab, row)`,
   `glides({ shown, other, still, moving })` and `glideLeft(elapsed)` are its pure part.
 - An immediate panel's choices (`ui.choice`) glide the same way.
+- **Every tab and section list glides by default** (decision 0047): the dock's tab strip, a dialog's sections and the
+  table views' tabs, as Mythwright's do: 180 ms, `cubic-bezier(0.2, 0, 0, 1)`, held to whole device pixels. `axis`
+  says how the mark stands: `box` (all of the chosen one), `x` (a line along its foot) or `y` (a bar down its left).
+  A part that draws its own row: `<Glide axis="x" class="my-mark" />` in it, or `useGlide(rowRef, 'my-mark', { axis })`.
+  While a row has its mark, its chosen one draws no indicator of its own.
 
 `test/glide.test.ts`; `test/kit.mjs`. In the demo's Help and settings, and its Charts/Tiles views.
 
@@ -197,6 +202,50 @@ const views: View[] = [
   the source's own row), which `TableView` draws with `headMenu`.
 
 `test/views.test.ts`; `test/views.mjs`. The demo's Orders.
+
+## Addresses, a tab's walk, and each workspace's tabs
+
+```tsx
+app.places.routes.add({ id: 'dealers', path: '/dealers', title: () => 'Dealers', view: 'dealers' });    // a view's address
+app.places.routes.add({
+  id: 'order',
+  path: '/dealers/:dealer/orders/:order',                                    // `:value`, or `*rest` for the rest
+  title: (place) => place.params.order,
+  make: (place) => ({ kind: 'custom', component: OrderPage }),               // a view for each address, its tab
+  up: (place) => fillPath('/dealers/:dealer', place.params),                 // the crumb above it
+});
+app.places.workspaces.add({ id: 'paint', name: 'Paint shop', start: () => dock(group('main', ['dealers'])) });
+hearAddress(app, { mode: 'tabs', addressIn: 'hash' });                       // the bar, Back, Forward, a reload
+app.places.go('/dealers/oslo', 'here');                                      // or 'tab', or 'apart'
+
+<a {...placeLink(app, '/dealers/oslo')}>Oslo</a>                             // in its tab's place; Ctrl or the middle button apart
+const [open, setOpen] = useKept('history', false);                          // kept while the place is away
+useUnsaved(draft !== saved, () => save(draft));                              // true, or a sentence why not
+<div data-kept="list">…</div>                                                // a scroller kept with the place
+```
+
+- Every view has an address: its route's, or `/<id>`. A route's `view` shows a registered view; `make` makes one for
+  each address (a made view has no `view.open` command), its tab id the address without its `#`.
+- `go(address, how)`: `here` puts the place in the place of the tab showing (the tab the link is in, for
+  `placeLink`), a step of its walk; `tab` opens it as a tab of its own (shown where it is open); `apart` asks the
+  browser for a tab of its own. The default is `tab` in `tabs` and `here` in `in-place`, where `openView` of a view
+  of the group places go in (`app.places.group`, `main`) goes there too. Nothing at the address is a sentence.
+- A tab's walk: Alt+← and Alt+→ (not while typing in a box), and the browser's Back and Forward; Alt+↑ goes up the
+  breadcrumb. How a thing is shown (`#at`) changed in place is no step.
+- `ViewFrame` (drawn by `Workbench`) draws a breadcrumb in the tab where a place is under another (`up`) or was opened
+  from one (`?from=`, `openedFrom`), its body scrolling under it.
+- A place is shown again as it was left while its tab is open or among the 20 left last (`KEPT_BEHIND`): the view's
+  scroll, its body's, anything marked `data-kept`, what `useKept` keeps, and (for made places) the shared selection.
+- Unsaved: going on in place, or closing a tab (`app.closeTab`, which the tab strip, its menu and `tabs.close` use),
+  asks Stay, Discard them, or Save and go (shown only where it is drawn with a save; a refusal said under the
+  question). Back, Forward, another tab and another workspace ask nothing; the page asks before it unloads.
+- Workspaces: `switchTo(id)`, Alt+Shift+W (`workspace.next`), `workspace.<id>` in the palette; `saved()` and
+  `restore()` to keep them across a reload.
+- The pure part (`src/core/address.ts`): `readAddress`, `writeAddress`, `matchPath`, `fillPath`, `routeOf`,
+  `particular`, `thingOf`, `walkOf`, `walked`, `stepped`, `canStep`, `parked`, `opensApart`, `trailOf`, `openedFrom`,
+  `setsTo`, `leavingAsks`; `swap` in `dock.ts`.
+
+`test/places.test.ts`; `test/places.mjs`. The demo's Dealers (Alt+R), its menu's Workspace, and `?inplace`.
 
 ## The side panel's outline, and a folded panel
 

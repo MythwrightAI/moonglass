@@ -53,8 +53,21 @@ export function baselines(check, said, args = process.argv.slice(2)) {
           },
           [on, hide],
         );
-      // At rest: the fonts in, two frames drawn, no caret, transitions and animations at their end.
+      // At rest: the fonts in, two frames drawn, no caret, transitions and animations at their end, and nothing still
+      // scrolling (a row of tabs scrolls smoothly to the one chosen, which a loaded machine draws late: three copies at
+      // once caught one part of the way, a tab strip 8 px off, 2026-12-13).
       await page.evaluate(() => document.fonts?.ready.then(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)))));
+      await page.evaluate(async () => {
+        const scrolled = () => [...document.querySelectorAll('*')].filter((one) => one.scrollLeft || one.scrollTop).map((one) => `${one.scrollLeft},${one.scrollTop}`).join(' ');
+        const frame = () => new Promise((done) => requestAnimationFrame(done));
+        let was = scrolled();
+        for (let still = 0, frames = 0; still < 3 && frames < 120; frames += 1) {
+          await frame();
+          const now = scrolled();
+          still = now === was ? still + 1 : 0;
+          was = now;
+        }
+      });
       if (shooting && plain) await page.screenshot({ path: join(SHOTS, `${name}.png`), clip, caret: 'hide' });
       await hiding(true);
       const png = await page.screenshot({ clip, caret: 'hide', animations: 'disabled' }).finally(() => hiding(false));

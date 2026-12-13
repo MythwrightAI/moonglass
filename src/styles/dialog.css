@@ -161,3 +161,29 @@
     overflow-x: auto;
   }
 }
+
+/* The chosen section's surface and bar, one mark that glides to the next chosen (decision 0047). */
+.mg-dialog-sections {
+  position: relative;
+}
+
+.mg-section-mark {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 0;
+  display: none;
+  background: color-mix(in srgb, var(--mg-accent) 12%, transparent);
+  box-shadow: inset 2px 0 0 var(--mg-accent);
+  pointer-events: none;
+}
+
+.mg-dialog-sections:has(> .mg-section-mark) > .mg-dialog-section {
+  position: relative;
+  z-index: 1;
+}
+
+.mg-dialog-sections:has(> .mg-section-mark) > .mg-dialog-section[aria-selected='true'] {
+  background: transparent;
+  box-shadow: none;
+}

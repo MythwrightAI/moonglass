@@ -689,3 +689,126 @@
   color: var(--mg-text);
   font-size: 13px;
 }
+
+/* The dealers and their orders, as places (decision 0046). */
+.demo-places {
+  padding: 12px 16px 24px;
+  color: var(--mg-text);
+  font-size: 13px;
+}
+
+.demo-places-title {
+  margin: 0 0 6px;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.demo-places-faint {
+  color: var(--mg-dim);
+}
+
+.demo-places-lines {
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.demo-places-line {
+  display: grid;
+  grid-template-columns: 110px 110px 100px 1fr;
+  gap: 8px;
+  padding: 5px 8px;
+  border-radius: var(--mg-radius);
+  color: var(--mg-text);
+  text-decoration: none;
+}
+
+.demo-places-line:hover,
+.demo-places-line:focus-visible {
+  background: var(--mg-raised);
+}
+
+.demo-places-line[data-chosen] {
+  box-shadow: inset 2px 0 0 var(--mg-accent);
+  background: var(--mg-raised);
+}
+
+.demo-places-fields {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  margin: 12px 0;
+}
+
+.demo-places-fields dt {
+  color: var(--mg-dim);
+  font-size: 11px;
+}
+
+.demo-places-fields dd {
+  margin: 2px 0 0;
+}
+
+.demo-places-section {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 14px;
+}
+
+.demo-places-fold {
+  align-self: flex-start;
+  padding: 3px 8px;
+  border: 1px solid var(--mg-line);
+  border-radius: var(--mg-radius);
+  background: transparent;
+  color: var(--mg-text);
+  font: inherit;
+  cursor: pointer;
+}
+
+.demo-places-fold::before {
+  content: '▸ ';
+}
+
+.demo-places-fold[aria-expanded='true']::before {
+  content: '▾ ';
+}
+
+.demo-places-history {
+  margin: 0;
+  padding-left: 22px;
+  color: var(--mg-dim);
+  line-height: 1.7;
+}
+
+.demo-places-notes {
+  min-height: 90px;
+  padding: 8px;
+  border: 1px solid var(--mg-line);
+  border-radius: var(--mg-radius-small);
+  background: rgba(0, 0, 0, 0.22);
+  color: var(--mg-text);
+  font: inherit;
+  resize: vertical;
+}
+
+.demo-places-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.demo-places-row .mg-button {
+  padding: 4px 12px;
+}
+
+.demo-places-refused {
+  margin: 0;
+  color: var(--mg-tint-red);
+}
+
+.demo-menu-workspaces {
+  display: flex;
+  flex-direction: column;
+}

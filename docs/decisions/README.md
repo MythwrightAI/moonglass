@@ -91,3 +91,5 @@ that exists, and this index to every entry with its status and date.
 | [0043](0043-recent-commands-and-search-everything.md) | The palette puts commands used lately first, and one box searches everything the app registers | accepted | 2026-12-13 |
 | [0044](0044-a-side-panels-outline-and-a-folded-panel.md) | A side panel is an outline a person rearranges, and a panel folds to a strip at its edge | accepted | 2026-12-13 |
 | [0045](0045-a-backdrop-put-up-again-draws-again.md) | A backdrop put up again draws again: a failed or soon-lost device takes the rung below, and the person's presence wakes a rest | accepted | 2026-12-13 |
+| [0046](0046-addresses-walks-and-sets-of-tabs.md) | Every view has an address; a tab walks back and forth in place under a breadcrumb, is shown again as it was left, and asks before unsaved changes go; each workspace has its own tabs | accepted | 2026-12-13 |
+| [0047](0047-the-chosen-ones-mark-glides-by-default.md) | The chosen one's mark glides by default in every tab and section list, as Mythwright's does | accepted | 2026-12-13 |

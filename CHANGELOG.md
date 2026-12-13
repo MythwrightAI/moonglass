@@ -4,6 +4,39 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.29.0 (2026-12-13)
+
+The inventory's ninth step, second part (decision 0046): routing and tabs.
+
+- Every view has an address: routes registered in `app.places.routes` (`/dealers/:dealer`, `*rest`), each naming a
+  view or making one for each address; `/<id>` for a view with none.
+- A tab walks: `app.places.go(address, 'here' | 'tab' | 'apart')`, the place put in the tab's place (`swap` in the
+  dock); Back and Forward along it by Alt and the arrows and by the browser's own; Alt+↑ up the breadcrumb.
+- `hearAddress(app)`: the address after the bar's `#` (or as the path), each step an entry of the browser's history,
+  an address read at the start or typed shown, the page asking before it unloads with anything unsaved. `tabs` or
+  `in-place` (one thing at a time where places go, as a web page shows it).
+- A place shown again as it was left (its scroll, `data-kept`, `useKept`, the selection of a made place) while its tab
+  is open or among the 20 left last.
+- A breadcrumb in the tab (`ViewFrame`), from a route's `up` or a place's `?from=`.
+- Unsaved changes ask before going on or closing a tab (`useUnsaved`; Stay, Discard them, Save and go, a refusal
+  said); Back asks nothing. `app.closeTab`, which the tab strip, its menu and `tabs.close` now use.
+- Each workspace has its own set of tabs and walks (`app.places.workspaces`, Alt+Shift+W); `saved()` and `restore()`.
+- Pure, with tests: `readAddress`, `writeAddress`, `matchPath`, `fillPath`, `routeOf`, `thingOf`, `walked`, `stepped`,
+  `parked`, `opensApart`, `trailOf`, `openedFrom`, `setsTo`, `leavingAsks`, `swap`.
+- The demo's Dealers (Alt+R), a dealer's orders and an order's page with its history and notes; two workspaces in its
+  menu; `?inplace`.
+- `test/places.test.ts`; `test/places.mjs` in the browser, with the shots `places-order` and `places-leaving`.
+
+The owner's word (decision 0047): the chosen one's mark glides by default.
+
+- One mark glides in every tab and section list: the dock's tab strip (the tab showing's surface), a dialog's section
+  list (the surface and bar), the table views' tabs (the underline), `Segmented` and an immediate panel's choices.
+- Mythwright's feel: 180 ms, `cubic-bezier(0.2, 0, 0, 1)` (was 280 ms), held to whole device pixels, at once on first
+  paint, with calm motion and at flat. `Glide` takes `axis` (`box`, `x`, `y`); `useGlide(row, class, ask)` for a row a
+  part draws itself; pure `markBox` and `snapped`.
+- `test/glides.mjs` in the browser.
+- A shot is taken once nothing on the page still scrolls (a tab strip scrolls smoothly to its chosen tab): the layouts
+  shots, three copies at once, caught one part of the way. The kit check reads the slide stage at rest from its moves.
 ## 0.28.1 (2026-12-13)
 
 The backdrop put up again draws again (decision 0045): turning a background off and on again could leave none.

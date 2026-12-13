@@ -16,6 +16,7 @@ import { tooltip } from '../core/tooltip.ts';
 import { AppDialogs } from './dialog.tsx';
 import { AppMenus } from './menu.tsx';
 import { AppToasts } from './toast.tsx';
+import { AppLeaving, ViewFrame } from './places.tsx';
 
 /**
  * Draws again whenever `listen` says something changed. It listens as the component is laid out (a layout effect,
@@ -52,6 +53,8 @@ export function Workbench({ app, icon, density = 'comfortable' }: { app: MoonGla
       {/* The menu open (app.menus, for whatever says data-menu), and the toasts in the corner (app.toasts). */}
       <AppMenus app={app} />
       <AppToasts toasts={app.toasts} />
+      {/* The question before unsaved changes are let go of (app.places). */}
+      <AppLeaving app={app} />
     </div>
   );
 }
@@ -104,9 +107,9 @@ function GroupView({ app, group, icon }: { app: MoonGlass; group: Group; icon?: 
           const view = app.views.get(id);
           const showing = id === group.active;
           return (
-            <div key={id} class="mg-view" id={`view-${id}`} role="tabpanel" aria-labelledby={`tab-${id}`} hidden={!showing} data-view={id}>
+            <ViewFrame key={id} app={app} tab={id} shown={showing}>
               {view && <ViewBody app={app} view={view} shown={showing} />}
-            </div>
+            </ViewFrame>
           );
         })}
       </div>

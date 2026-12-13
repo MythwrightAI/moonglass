@@ -244,3 +244,23 @@ export function fold(state: Dock, groupId: string, to?: boolean): Dock {
   const turn = (node: DockNode): DockNode => (node.kind === 'group' ? (node.id === groupId ? { ...node, folded: to ?? !node.folded } : node) : { ...node, first: turn(node.first), second: turn(node.second) });
   return { ...state, root: turn(state.root) };
 }
+
+/**
+ * Puts `next` in the place of `view`, at its index in its group, showing where `view` showed (decision 0046: a place
+ * gone on to in the same tab). `next` is taken from wherever else it was; where `view` is not open, `next` opens as
+ * `open` places it.
+ */
+export function swap(state: Dock, view: string, next: string): Dock {
+  if (view === next) return activate(state, view);
+  if (!groupOf(state.root, view)) return open(state, next);
+  const elsewhere = groupOf(state.root, next);
+  const root = elsewhere ? eachGroup(state.root, (one) => without(one, next)) : state.root;
+  const holder = groupOf(root, view)!;
+  const swapped = eachGroup(root, (one) => {
+    if (one.id !== holder.id) return one;
+    const tabs = one.tabs.map((tab) => (tab === view ? next : tab));
+    const shown = (one.shown ?? []).filter((tab) => tab !== view);
+    return remembering({ ...one, tabs, active: one.active === view ? next : one.active }, shown);
+  });
+  return { ...state, root: tidy(swapped), closed: state.closed.filter((one) => one.view !== next) };
+}

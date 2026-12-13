@@ -88,7 +88,7 @@ try {
     await background('#background', 'bubbles');
     const inDialog = await drawing();
     const focused = await page.evaluate(() => document.activeElement?.id);
-    said(inDialog.ok && focused === 'background', `${run.title}: put up again from inside the Settings dialog, the keyboard in it (${inDialog.state}, ${inDialog.drawn} frames)`);
+    said(inDialog.ok && focused === 'background', `${run.title}: put up again from inside the Settings dialog, the keyboard in it (${inDialog.state} in ${inDialog.ms} ms, ${inDialog.drawn} frames; the keyboard in #${focused})`);
     await page.keyboard.press('Escape');
     said(errors.length === 0, `${run.title}: no page errors (${errors.join('; ') || 'none'})`);
     await page.close();

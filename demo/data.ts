@@ -52,7 +52,7 @@ export const stations: TableSource = {
 
 const MODELS = ['Coupe GT', 'Hatch E', 'Estate', 'Roadster', 'Van L2'];
 const STATES = ['Queued', 'On the line', 'Painting', 'Testing', 'Shipped'];
-const PLACES = ['Oslo', 'Lyon', 'Leeds', 'Porto', 'Graz', 'Turku', 'Bilbao'];
+export const DEALERS = ['Oslo', 'Lyon', 'Leeds', 'Porto', 'Graz', 'Turku', 'Bilbao'];
 
 // What has been changed of the orders (a state set by a row action), over what each row is worked out to be.
 const changedOrders = new Map<number, Row>();
@@ -83,7 +83,7 @@ export const orders: TableSource = {
         model: pick(MODELS, n, 7),
         colour: pick(['Red', 'Blue', 'Gold', 'Teal', 'Violet', 'White', 'Orange', 'Night'], n, 8),
         state: STATES[Math.min(4, Math.floor(hash(n, 9) * 2 + (n < 600 ? 3 : n < 1400 ? 1.5 : 0)))]!,
-        dealer: pick(PLACES, n, 10),
+        dealer: pick(DEALERS, n, 10),
         due: `2027-${String(1 + (Math.floor(day / 28) % 12)).padStart(2, '0')}-${String(1 + (day % 28)).padStart(2, '0')}`,
         ...changedOrders.get(n),
       });

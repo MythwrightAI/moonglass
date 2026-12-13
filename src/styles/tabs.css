@@ -330,3 +330,32 @@
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
   pointer-events: none;
 }
+
+/* The tab showing's surface, one mark that glides to the tab shown next (decision 0047): it is drawn by the mark, and
+   the tab showing draws none of its own while the strip has one. */
+.mg-tabs {
+  position: relative;
+}
+
+.mg-tab-mark {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 0;
+  display: none;
+  box-sizing: border-box;
+  border: 1px solid var(--mg-line);
+  border-bottom: 0;
+  border-radius: var(--mg-radius) var(--mg-radius) 0 0;
+  background: var(--mg-glass, var(--mg-panel-solid));
+  pointer-events: none;
+}
+
+.mg-tabs:has(> .mg-tab-mark) > .mg-tab {
+  z-index: 1;
+}
+
+.mg-tabs:has(> .mg-tab-mark) > .mg-tab[aria-selected='true'] {
+  background: transparent;
+  border-color: transparent;
+}

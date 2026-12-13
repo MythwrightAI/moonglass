@@ -22,6 +22,7 @@ import { CalendarView } from './calendar.tsx';
 import { Cards } from './gallery.tsx';
 import { Popover, Select } from './fields.tsx';
 import { TableView } from './table.tsx';
+import { Glide } from './glide.tsx';
 
 export interface TableViewsProps {
   app: MoonGlass;
@@ -136,6 +137,7 @@ export function TableViews({ app, source, label, views: given, onViews, onOpen, 
   return (
     <div class="mg-views">
       <div class="mg-views-tabs" role="tablist" aria-label={`${label}: views`}>
+        <Glide chosen='[aria-selected="true"]' class="mg-views-mark" axis="x" />
         {views.map((one) =>
           renaming === one.id ? (
             <input

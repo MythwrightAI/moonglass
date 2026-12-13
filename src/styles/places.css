@@ -1,0 +1,82 @@
+/* Places (decision 0046): a breadcrumb in the tab, the place's body under it, and the question before unsaved changes
+   are let go of. Square corners (decision 0021). */
+
+.mg-place {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+}
+
+.mg-place-body {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+}
+
+.mg-crumbs {
+  flex: 0 0 auto;
+  padding: 6px 12px 5px;
+  border-bottom: 1px solid var(--mg-line);
+  font-size: 12px;
+}
+
+.mg-crumbs ol {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.mg-crumbs li {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+}
+
+.mg-crumb {
+  max-width: 24ch;
+  overflow: hidden;
+  padding: 1px 4px;
+  border-radius: var(--mg-radius);
+  color: var(--mg-faint);
+  text-decoration: none;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+a.mg-crumb:hover,
+a.mg-crumb:focus-visible {
+  background: var(--mg-raised);
+  color: var(--mg-text);
+}
+
+.mg-crumb-here {
+  color: var(--mg-text);
+  font-weight: 500;
+}
+
+.mg-crumb-gap {
+  color: var(--mg-faint);
+  opacity: 0.7;
+}
+
+.mg-leaving-said {
+  margin: 0;
+  color: var(--mg-text);
+  line-height: 1.5;
+}
+
+.mg-leaving-refused {
+  margin: 10px 0 0;
+  color: var(--mg-tint-red);
+}
+
+.mg-leaving .mg-dialog-foot .mg-button {
+  padding: 5px 12px;
+}

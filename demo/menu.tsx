@@ -22,6 +22,7 @@ export function registerMenu(app: MoonGlass): void {
 
 export function DemoMenu({ app, panel, built }: { app: MoonGlass; panel: ImmediatePanel; built: () => number }) {
   useHeard((heard) => panel.state.listen(heard));
+  useHeard((heard) => app.places.listen(heard), () => app.places.workspace);
   const bindings = app.bindings();
   const run = (command: string) => {
     app.drawers.hide('menu');
@@ -52,6 +53,27 @@ export function DemoMenu({ app, panel, built }: { app: MoonGlass; panel: Immedia
           </button>
         ))}
       </nav>
+      {/* Each workspace with its own set of tabs (decision 0046), kept as it was while the other shows. */}
+      <h3 class="demo-menu-heading">Workspace</h3>
+      <div class="demo-menu-workspaces" role="radiogroup" aria-label="Workspace">
+        {app.places.workspaces.list().map((one) => (
+          <button
+            key={one.id}
+            type="button"
+            role="radio"
+            class="mg-drawer-item"
+            aria-checked={app.places.workspace === one.id}
+            data-workspace={one.id}
+            onClick={() => {
+              app.drawers.hide('menu');
+              app.places.switchTo(one.id);
+            }}
+          >
+            <span>{one.name}</span>
+            <kbd>{app.places.workspace === one.id ? '●' : ''}</kbd>
+          </button>
+        ))}
+      </div>
       <h3 class="demo-menu-heading">Recent cars</h3>
       <ol class="demo-menu-recent">
         {Array.from({ length: 24 }, (_, i) => (

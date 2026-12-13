@@ -24,6 +24,7 @@ import type { TableSource } from './windowed.ts';
 import type { RowAction } from './picking.ts';
 import type { Searcher } from './finding.ts';
 import { paneStep } from './hotkeys.ts';
+import { Places } from './places.ts';
 
 /** What F6 goes round: the bar, the rail, a dock's groups, and anything else an app marks as a pane. */
 const PANES = '[data-pane], [data-group]';
@@ -122,6 +123,8 @@ export class MoonGlass {
   readonly rowActions = new Registry<RowAction>('row actions');
   /** The extensions offered, and those the person turned on (`docs/extensions.md`). */
   readonly extensions: Extensions = new Extensions(this);
+  /** Addresses, each tab's walk, what a place keeps, the sets of tabs of each workspace (decision 0046). */
+  readonly places: Places;
   private layout: Dock;
   private heard = new Set<Heard>();
   private chosenTool: string | null = null;
@@ -143,6 +146,7 @@ export class MoonGlass {
     this.dialogs.registry.listen(() => this.dialogsChanged());
     this.views.listen(() => this.viewsChanged());
     this.builtIns();
+    this.places = new Places(this);
   }
 
   /**
@@ -162,8 +166,9 @@ export class MoonGlass {
         const elsewhere = groups(this.dock.root).filter((one) => one.id !== holder?.id);
         const named = (id: string) => this.views.get(id)?.title ?? id;
         return [
-          { id: 'close', label: `Close ${named(view)}`, run: () => this.setDock((was) => close(was, view)) },
-          { id: 'close-others', label: 'Close the others', disabled: !others.length, run: () => this.setDock((was) => others.reduce((now, one) => close(now, one), was)) },
+          { id: 'close', label: `Close ${named(view)}`, run: () => void this.closeTab(view) },
+          // Each closed as its own close button would, stopping at one that asks first.
+          { id: 'close-others', label: 'Close the others', disabled: !others.length, run: () => void others.every((one) => this.closeTab(one)) },
           { kind: 'separator' },
           {
             id: 'move',
@@ -199,7 +204,7 @@ export class MoonGlass {
       run: () => {
         const holder = groupNow();
         if (!holder?.active) return false;
-        this.setDock((was) => close(was, holder.active!));
+        this.closeTab(holder.active);
       },
     });
     // Browsers keep Ctrl+Tab, Ctrl+W and Ctrl+PgUp/PgDn for their own tabs: those reach a desktop window only, and
@@ -289,6 +294,8 @@ export class MoonGlass {
   private viewsChanged(): void {
     const views = this.views.list();
     for (const view of views) {
+      // A view made for an address (an order's page) is reached by its address, not a command of its own.
+      if (view.id.startsWith('/')) continue;
       const id = `view.open.${view.id}`;
       if (this.commands.has(id)) continue;
       this.madeForViews.set(id, this.commands.add({ id, name: `Open view: ${view.title}`, run: () => this.openView(view.id) }));
@@ -300,10 +307,18 @@ export class MoonGlass {
     }
   }
 
-  /** Opens a view and shows it: where it was, or in its home group, or the first; the keyboard is given to it. */
+  /** Opens a view and shows it: where it was, or in its home group, or the first; the keyboard is given to it. In place, one of the group places go in is gone to there. */
   openView(id: string): void {
-    this.setDock((was) => open(was, id, this.views.get(id)?.home));
+    // Shown one thing at a time (decision 0046), a view of the group places go in is gone to there, a step back from.
+    const home = this.views.get(id)?.home;
+    if (this.places.mode === 'in-place' && (home === undefined || home === this.places.group) && !groupOf(this.dock.root, id)) this.places.go(this.places.addressOf(id), 'here');
+    else this.setDock((was) => open(was, id, home));
     if (typeof document !== 'undefined') requestAnimationFrame(() => document.querySelector<HTMLElement>(`[data-view="${CSS.escape(id)}"] [tabindex="0"], [data-view="${CSS.escape(id)}"] button`)?.focus());
+  }
+
+  /** Closes a tab, asking first where it holds unsaved changes (decision 0046); whether it closed. */
+  closeTab(id: string): boolean {
+    return this.places.close(id);
   }
 
   /** Closes a view that is open, or opens one that is not (into its home group, or `into`). */

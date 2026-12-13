@@ -67,9 +67,13 @@ toggles, a tip, the labels walked by the keys, a zoom, stacked bars, a logarithm
 `node test/vim.mjs` (Vim mode turned on and off, Normal, Insert and Visual, operators, u and ., registers shared by the
 boxes, Enter sending only in Insert, a search), `node test/search.mjs` (the palette's recently used, the search of
 everything with filters offered and read, opened by Enter), `node test/outline.mjs` (the Pages outline: Expand and
-Collapse all, Pinned and Recents, moves by Alt and the arrows and by a drag, columns, a panel folded with a slide) and
+Collapse all, Pinned and Recents, moves by Alt and the arrows and by a drag, columns, a panel folded with a slide),
+`node test/glides.mjs` (the chosen one's mark gliding
+in the tab strip, a dialog's sections and the view tabs, at once on first paint and with calm motion), `node test/places.mjs` (the Dealers: a dealer and an order in the same tab under a breadcrumb, Back and Forward by keys
+and the browser's, each place shown again as it was left, the question before unsaved notes go, an address opened,
+two workspaces, and in place with a crumb opened apart) and
 `node test/shots.mjs` (the tabs in every look and the starter, into `docs/shots/`; look at them, and commit them).
-All thirty-three use `src/check/browser.mjs`.
+All thirty-five use `src/check/browser.mjs`.
 
 **Shots are held to baselines** (0026): every shot a check takes is compared with its baseline in
 `docs/shots/baseline/` as a person sees it (anti-aliasing forgiven, canvases and running figures hidden), and the
@@ -94,7 +98,7 @@ never a deletion.
   calm motion (`data-motion="calm"`) makes every change instant on any tier.
 - **A dialog is registered** (0023): `app.dialogs` with its sections, drawn by `Workbench`, or `Dialog` for state the
   app keeps. **A thing is named by `tooltip()`** (a native `title` is drawn by the kit too); a row of choices glides
-  with `Glide`. **A menu is registered** in `app.menus` and opened by `data-menu`; **a toast** is `app.toasts.add` (0027).
+  with `Glide` (every tab and section list has one mark that glides, 0047; `useGlide` for a row of a part's own). **A menu is registered** in `app.menus` and opened by `data-menu`; **a toast** is `app.toasts.add` (0027).
   **A form is made of `Field`s** with the kit's pickers, a refusal given to its field as a sentence (0028). **A board
   is fed through a `BoardSource`**, and anything dragged uses `src/core/drag.ts` (0030). **A table's views are data**,
   drawn by `TableViews` over the windowed table (0031). **A graph is fed through a `GraphSource`**, laid out in
@@ -104,7 +108,9 @@ never a deletion.
   on the page's body (0038). **A chart of several series is a `Plot`**, its colours the look's eight (0039). **A person's
   keys are the own layer** (`app.setOwnKeys`), changed on the `HotkeysPage` (0040). **Vim mode is `hearVim`**, off
   until a person turns it on (0041). **What the search of everything looks through is registered** in `app.searches` (0043). **A
-  side panel is an `Outline`** fed through an `OutlineSource`; a panel folds with `app.foldGroup` (0044).
+  side panel is an `Outline`** fed through an `OutlineSource`; a panel folds with `app.foldGroup` (0044). **Every view has an
+  address** through `app.places.routes`; a place goes on in its tab with `placeLink` or `app.places.go`, keeps what it
+  would lose with `useKept`, says it is unsaved with `useUnsaved`, and a tab is closed with `app.closeTab` (0046).
 - **A side menu or sheet is a drawer** (0011): registered in `app.drawers` (its command and key come with it) and
   drawn by `AppDrawer`, or `Drawer` for state the app keeps; never a panel of an app's own with its own focus rules.
 - **What opens and closes goes through presence** (0009): never `return null` the moment it is closed; wrap it in

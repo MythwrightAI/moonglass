@@ -10,7 +10,7 @@ import type { ComponentChildren } from 'preact';
 import { useLayoutEffect, useRef, useState } from 'preact/hooks';
 import type { MoonGlass } from '../core/app.ts';
 import type { Group } from '../core/dock.ts';
-import { activate, close } from '../core/dock.ts';
+import { activate } from '../core/dock.ts';
 import type { Presented } from './presence.tsx';
 import { presenceProps, usePresence } from './presence.tsx';
 import { justDropped, pressTab } from './tabdrag.ts';
@@ -65,6 +65,8 @@ export function TabStrip({ app, group, icon }: { app: MoonGlass; group: Group; i
   return (
     <div class="mg-tabbar" data-fade-left={fade.left || undefined} data-fade-right={fade.right || undefined}>
       <div class="mg-tabs" role="tablist" aria-label="Views" ref={strip} onKeyDown={onKeyDown}>
+        {/* The tab showing's surface glides to the tab shown next (decision 0047). */}
+        <Glide chosen='[aria-selected="true"]' class="mg-tab-mark" />
         {group.tabs.map((id) => {
           const view = app.views.get(id);
           const title = view?.title ?? id;
@@ -83,7 +85,7 @@ export function TabStrip({ app, group, icon }: { app: MoonGlass; group: Group; i
               {...tooltip(title)}
               onPointerDown={(event) => !(event.target as Element).closest('.mg-tab-close') && pressTab(app, id, title, event)}
               onClick={() => !justDropped() && show(id, false)}
-              onAuxClick={(event) => event.button === 1 && app.setDock((was) => close(was, id))}
+              onAuxClick={(event) => event.button === 1 && app.closeTab(id)}
               onMouseDown={(event) => event.button === 1 && event.preventDefault()}
             >
               {view?.glyph && icon && (
@@ -92,7 +94,7 @@ export function TabStrip({ app, group, icon }: { app: MoonGlass; group: Group; i
                 </span>
               )}
               <span class="mg-tab-title">{title}</span>
-              <button class="mg-tab-close" aria-label={`Close ${title}`} {...tooltip(`Close ${title}`)} tabIndex={-1} onClick={() => app.setDock((was) => close(was, id))}>
+              <button class="mg-tab-close" aria-label={`Close ${title}`} {...tooltip(`Close ${title}`)} tabIndex={-1} onClick={() => app.closeTab(id)}>
                 <svg viewBox="0 0 12 12" aria-hidden="true">
                   <path d="M3 3l6 6M9 3l-6 6" />
                 </svg>

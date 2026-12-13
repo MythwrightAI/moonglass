@@ -145,6 +145,9 @@ try {
   said(calm < 1, `with reduced motion the mark is there at once (${calm.toFixed(1)} px off after 40 ms)`);
   await page.emulateMedia({ reducedMotion: 'no-preference' });
 
+  // The slides' own moves ended, as a person sees them come to rest: a loaded machine draws a fade's last frames late
+  // (0.99 at a fixed 800 ms, three copies at once; a slide left by Home still 0.03 at 700 ms, counted as one between).
+  const settledSlides = () => page.waitForFunction(() => [...document.querySelectorAll('.mg-dialog .mg-stage-slide')].every((one) => one.getAnimations().every((move) => move.playState !== 'running')), null, { timeout: 3000 }).catch(() => {});
   // The slide stage, in Tour: a crossfade and drift; a far jump as one move; rapid keys retarget.
   await page.click('.mg-dialog-section:has-text("Tour")');
   await page.waitForTimeout(200);
@@ -163,7 +166,8 @@ try {
   said(crossing && crossed[1] === 1 && crossed[0] === 0, `→ crossfades to the next slide (${crossing ? crossing.map((v) => v.toFixed(2)).join(', ') : 'never both partly shown'} on the way)`);
   await pictures.look(page, 'kit-dialog', { mask: DEMO_MOVING });
   await page.keyboard.press('Home');
-  await page.waitForTimeout(700);
+  await page.waitForTimeout(200);
+  await settledSlides();
   await page.keyboard.press('End');
   let between = 0;
   for (let i = 0; i < 8; i += 1) {
@@ -178,7 +182,8 @@ try {
   await page.keyboard.press('ArrowLeft');
   await page.waitForTimeout(80);
   await page.keyboard.press('ArrowRight');
-  await page.waitForTimeout(800);
+  await page.waitForTimeout(200);
+  await settledSlides();
   const settled = await looks();
   said(settled.join() === '0,0,0,1,0', `rapid keys retarget, and it rests on the last asked (${settled.join(', ')})`);
 

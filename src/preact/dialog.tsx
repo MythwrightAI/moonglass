@@ -19,6 +19,7 @@ import { tooltip } from '../core/tooltip.ts';
 import { focusablesIn } from './drawer.tsx';
 import { keepFocus, usePresence } from './presence.tsx';
 import { useHeard } from './workbench.tsx';
+import { Glide } from './glide.tsx';
 
 export interface DialogProps {
   open: boolean;
@@ -134,6 +135,8 @@ export function Dialog(props: DialogProps) {
           <div class="mg-dialog-main">
             {listed && (
               <div class="mg-dialog-sections" role="tablist" aria-orientation="vertical" aria-label={label} onKeyDown={onListKey}>
+                {/* The chosen section's surface and bar glide to the next chosen (decision 0047). */}
+                <Glide chosen='[aria-selected="true"]' class="mg-section-mark" />
                 {sections.map((one) => (
                   <button
                     key={one.id}

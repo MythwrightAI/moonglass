@@ -7,7 +7,7 @@ import { useLayoutEffect, useState } from 'preact/hooks';
 import { MoonGlass } from '../src/core/app.ts';
 import type { Binding } from '../src/core/commands.ts';
 import type { Dock } from '../src/core/dock.ts';
-import { close, dock, group, groups, openBeside, reopen, split } from '../src/core/dock.ts';
+import { dock, group, groups, openBeside, reopen, split } from '../src/core/dock.ts';
 import { panel } from '../src/core/immediate.ts';
 import { idOf, kindOf } from '../src/core/selection.ts';
 import { lazySurface } from '../src/core/surfaces.ts';
@@ -18,7 +18,7 @@ import { bridgeSim } from '../src/core/simbridge.ts';
 import { storageStore } from '../src/core/extensions.ts';
 import { googleDrive } from '../src/extensions/google-drive/index.ts';
 import { PATH_NAMES } from '../src/canvas/ladder.ts';
-import { ExtensionsView, hearKeys, hearVim, holds, Outline, SearchEverything, ownFromJson, ownToJson, pagedSource, Palette, ShortcutsSheet, TableViews, useHeard, Workbench } from '../src/preact/index.ts';
+import { ExtensionsView, hearAddress, hearKeys, hearVim, holds, Outline, SearchEverything, ownFromJson, ownToJson, pagedSource, Palette, ShortcutsSheet, TableViews, useHeard, Workbench } from '../src/preact/index.ts';
 import type { ColourRule } from '../src/core/layouts.ts';
 import type { View } from '../src/core/views.ts';
 import { changeOrders, ledgerRows, orders, stations as stationRows } from './data.ts';
@@ -41,6 +41,7 @@ import { FloorPlan, inspectorOf, Notes, Resources, Throughput } from './views.ts
 import { Motion } from './motion.tsx';
 import { DemoMenu, registerMenu } from './menu.tsx';
 import { effectsViews } from './effects.ts';
+import { addPlaces } from './places.tsx';
 import type { EffectsHook } from './effects.ts';
 
 const LAYOUT_KEY = 'moonglass-demo-layout-8';
@@ -330,6 +331,17 @@ app.views.add({ id: 'extensions', title: 'Extensions', glyph: 'plug', home: 'dra
 app.extensions.useStore(storageStore(localStorage, 'moonglass-demo-extensions'));
 app.extensions.available.add(googleDrive());
 
+// The dealers and their orders as places with addresses, and two workspaces each with its own tabs (decision 0046):
+// what was kept of them is read once the routes are there, so the tabs made for addresses are made again.
+addPlaces(app, startLayout);
+const PLACES_KEY = 'moonglass-demo-places-1';
+try {
+  app.places.restore(JSON.parse(localStorage.getItem(PLACES_KEY) ?? 'null'));
+} catch {
+  // Nothing kept, or what was kept is not read: the workspaces start as they would the first time.
+}
+app.places.listen(() => localStorage.setItem(PLACES_KEY, JSON.stringify(app.places.saved())));
+
 // The menu, a drawer from the left: Alt+G, the rail's Menu button, or the palette (decision 0011).
 registerMenu(app);
 
@@ -349,7 +361,7 @@ app.commands.add({
   run: () => {
     const view = activeView();
     if (!view) return false;
-    app.setDock((was) => close(was, view));
+    app.closeTab(view);
   },
 });
 app.commands.add({ id: 'view.reopen', name: 'Reopen the view closed last', run: () => app.setDock(reopen) });
@@ -451,6 +463,7 @@ app.keymaps.add({
       'alt+c': 'view.open.charts',
       'alt+s': 'view.open.pages',
       'alt+l': 'view.open.graph',
+      'alt+r': 'view.open.dealers',
       'alt+o': 'order.new',
       'alt+p': 'view.open.parts',
       'alt+f': 'view.open.files',
@@ -518,6 +531,9 @@ function Shell() {
 
 retier();
 hearKeys(app);
+// The address in the bar after its `#` (any server serves the demo), followed as places are shown; `?inplace` shows one
+// thing at a time where places go, as a web page does.
+hearAddress(app, { mode: asked.has('inplace') ? 'in-place' : 'tabs' });
 // For the browser check: it holds every command to having keys (`app.unreachable()`), as an app's own check would.
 (window as unknown as { moonglassDemo: { app: MoonGlass; effects: EffectsHook; graph: typeof graph; graphSettled: () => typeof graphs.graphSettled; ledger: typeof ledger; ledgerDown: (down: boolean) => void } }).moonglassDemo = { app, effects, graph, graphSettled: () => graphs.graphSettled, ledger, ledgerDown: (down) => void (ledgerDown = down) };
 // A person's own keys (decision 0040), kept in this browser where it allows: read once the page's commands are made.
