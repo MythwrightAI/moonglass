@@ -284,6 +284,19 @@ async function sheet() {
   const weight = await page.evaluate(() => getComputedStyle([...document.querySelectorAll('.sg-cell')].find((one) => one.textContent === '$12,400')).fontWeight);
   said(weight === '700', `sheet: Ctrl+B sets the selection in bold (${weight})`);
 
+  // What is typed into the cell name box survives a render before Enter (here a resize, as a sheet's tab chosen or the
+  // selection told would): it once put the selection's name back over what was typed, and Enter went to the old place.
+  await page.click('.sg-name');
+  await page.fill('.sg-name', 'D5');
+  await page.setViewportSize({ width: 1400, height: 880 });
+  await page.waitForFunction(() => document.querySelector('.sg-scroll')?.getBoundingClientRect().width < 1400, null, { timeout: 3000 }).catch(() => {});
+  await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+  const kept = await page.inputValue('.sg-name');
+  await page.press('.sg-name', 'Enter');
+  const went = await page.inputValue('.sg-name');
+  said(kept === 'D5' && went === 'D5', `sheet: what is typed into the cell name box survives a render before Enter (${kept}, then ${went})`);
+  await page.setViewportSize({ width: 1440, height: 900 });
+
   // A thousand rows, and the page holds only those in sight.
   await go('M1');
   await page.keyboard.press('Control+ArrowDown');

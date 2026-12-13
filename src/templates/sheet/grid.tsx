@@ -37,6 +37,10 @@ export function SheetView({ app, model }: { app: MoonGlass; model: SheetModel })
   const editor = useRef<HTMLInputElement>(null);
   const [port, setPort] = useState({ top: 0, left: 0, width: 800, height: 500 });
   const [naming, setNaming] = useState<number | null>(null);
+  // What is being typed into the cell name box, kept while it has the keyboard: the box shows the selection's name
+  // otherwise, and a render in between (a sheet's tab chosen, the selection told) must not put that back over what was
+  // typed, or Enter would go to the old place.
+  const [nameDraft, setNameDraft] = useState<string | null>(null);
   const starts = startsOf(model);
   const totalWidth = starts[model.cols]!;
 
@@ -227,8 +231,16 @@ export function SheetView({ app, model }: { app: MoonGlass; model: SheetModel })
         <input
           class="sg-name"
           aria-label="Cell name"
-          value={model.rangeName}
+          value={nameDraft ?? model.rangeName}
+          onFocus={(event) => setNameDraft(event.currentTarget.value)}
+          onInput={(event) => setNameDraft(event.currentTarget.value)}
+          onBlur={() => setNameDraft(null)}
           onKeyDown={(event) => {
+            if (event.key === 'Escape') {
+              setNameDraft(null);
+              scroller.current?.focus();
+              return;
+            }
             if (event.key !== 'Enter') return;
             const [a, b] = event.currentTarget.value.split(':');
             const at = cellOf(a ?? '');
@@ -236,6 +248,7 @@ export function SheetView({ app, model }: { app: MoonGlass; model: SheetModel })
               model.go(at);
               const end = cellOf(b ?? '');
               if (end) model.go(end, true);
+              setNameDraft(null);
               scroller.current?.focus();
             }
           }}

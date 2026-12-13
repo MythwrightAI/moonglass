@@ -4,6 +4,17 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.10.3 (2026-12-12)
+
+- **The spreadsheet's cell name box keeps what is typed until Enter.** It showed the selection's name and was put back
+  to it at every render, so a render landing between typing a name and pressing Enter (a sheet's tab just chosen, the
+  selection told, a resize) put the old name back, and Enter went to the old place. Crowded twelve copies of the
+  templates' check at once: six went to A1 instead of B2 after choosing the Assumptions tab ("typed B2, then A1"), so
+  10% went into the wrong cell; the earlier flake (a range selected from B7, not B2: Sum 175,100.31, Count 4) was the
+  same race. What is typed is now kept while the box has the keyboard; Esc lets it go. Twelve copies after the fix:
+  every one passed. `test/templates.mjs` holds it without timing: a name typed, a render forced by a resize, then
+  Enter (the old box put "B2:B7" back).
+
 ## 0.10.2 (2026-12-12)
 
 - **The video template no longer throws when its preview measures nothing.** With the preview hidden or squeezed to
