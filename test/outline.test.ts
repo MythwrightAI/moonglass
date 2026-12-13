@@ -1,7 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import type { OutlineNode } from '../src/core/outline.ts';
-import { altMove, branches, currentOf, dropOn, dropPlace, foldedHolding, holding, mayGo, moved, nextMark, opened, placeOf, toggled } from '../src/core/outline.ts';
+import { altMove, branches, currentOf, dropOn, dropPlace, foldedHolding, holding, loadRefusal, mayGo, moved, nextMark, opened, placeholderId, placeOf, toggled, toLoad, withLoaded } from '../src/core/outline.ts';
+import type { Loaded } from '../src/core/outline.ts';
 import { linesOf } from '../src/core/tree.ts';
 
 const tree: OutlineNode[] = [
@@ -80,4 +81,27 @@ test('a branch opened or shut gives a new set, the one given kept as it was', ()
   assert.deepEqual([...next].sort(), ['build', 'setup']);
   assert.deepEqual([...was], ['setup']);
   assert.deepEqual([...toggled(next, 'setup', false)], ['build']);
+});
+
+test('a lazy thing opens to a loading line, then its children, or the sentence that refused them', () => {
+  const tree: OutlineNode[] = [{ id: 'a', name: 'Archive', lazy: true }, { id: 'b', name: 'Board', lazy: true, children: [{ id: 'b1', name: 'Own' }] }, { id: 'c', name: 'Cards' }];
+  const loading = withLoaded(tree, new Map());
+  assert.deepEqual(loading[0]!.children, [{ id: placeholderId('a'), name: 'Loading…', placeholder: 'loading' }]);
+  assert.deepEqual(loading[1]!.children, [{ id: 'b1', name: 'Own' }], 'children the app gave are its own');
+  assert.equal(loading[2], tree[2], 'a thing with nothing lazy is the same thing');
+  assert.deepEqual(linesOf(loading, new Set(['a'])).map((line) => line.node.name), ['Archive', 'Loading…', 'Board', 'Cards']);
+  const refused = withLoaded(tree, new Map<string, Loaded>([['a', { state: 'refused', why: 'The archive is locked.' }]]));
+  assert.deepEqual(refused[0]!.children, [{ id: placeholderId('a'), name: 'The archive is locked.', placeholder: 'refused' }]);
+  const had = withLoaded(tree, new Map<string, Loaded>([['a', { state: 'done', children: [{ id: 'a1', name: '2026', lazy: true }] }]]));
+  assert.deepEqual(had[0]!.children!.map((one) => one.name), ['2026']);
+  assert.equal(had[0]!.children![0]!.children![0]!.placeholder, 'loading', 'a lazy child is lazy in its turn');
+});
+
+test('only lazy things open and never asked are fetched, and a refusal is said in a sentence', () => {
+  const tree: OutlineNode[] = [{ id: 'a', name: 'A', lazy: true }, { id: 'b', name: 'B', lazy: true }, { id: 'c', name: 'C', lazy: true, children: [{ id: 'c1', name: 'C1' }] }];
+  assert.deepEqual(toLoad(tree, new Set(['a', 'c']), new Map()), ['a']);
+  assert.deepEqual(toLoad(tree, new Set(['a']), new Map<string, Loaded>([['a', { state: 'loading' }]])), []);
+  assert.deepEqual(toLoad(tree, new Set(['a', 'a1']), new Map<string, Loaded>([['a', { state: 'done', children: [{ id: 'a1', name: 'A1', lazy: true }] }]])), ['a1']);
+  assert.equal(loadRefusal(new Error('The server said no.')), 'The server said no.');
+  assert.equal(loadRefusal(null), 'These could not be had: open it again to ask once more.');
 });

@@ -54,8 +54,8 @@ export { anchorNow, anchorOf, folded, foldSaid, marginTops, mentionsIn, stranger
 export type { Anchor, CommentSource, Said, Stretch, Thread } from '../core/comments.ts';
 export { Outline } from './outline.tsx';
 export type { LineButton, OutlineProps } from './outline.tsx';
-export { altMove, branches, childrenOf, dropOn, dropPlace, mayGo, moved, nextMark, nodeOf, opened, placeOf as outlinePlace } from '../core/outline.ts';
-export type { OutlineColumn, OutlineNode, OutlineSource, Place } from '../core/outline.ts';
+export { altMove, branches, childrenOf, dropOn, dropPlace, loadRefusal, mayGo, moved, nextMark, nodeOf, opened, placeholderId, placeOf as outlinePlace, toLoad, withLoaded } from '../core/outline.ts';
+export type { Loaded, OutlineColumn, OutlineNode, OutlineSource, Place } from '../core/outline.ts';
 export { SearchEverything } from './search.tsx';
 export { filterOffers, holds, paletteOrder, readSearch, used as usedCommands } from '../core/finding.ts';
 export type { Asked, FilterSpec, Found, Searcher } from '../core/finding.ts';

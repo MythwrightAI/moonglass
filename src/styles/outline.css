@@ -162,7 +162,8 @@
   transition: transform var(--mg-fast) var(--mg-ease);
 }
 
-.mg-outline[data-fold='chevron'] .mg-outline-open::before {
+/* As specific as the rule above, or an open branch's chevron never turns down. */
+.mg-outline[data-fold='chevron'] .mg-outline-twist.mg-outline-open:not(.mg-outline-leaf)::before {
   transform: rotate(45deg);
 }
 
@@ -295,4 +296,34 @@
 
 .mg-outline-line.is-later {
   opacity: 0.6;
+}
+
+/* A line in place of a lazy thing's children (decision 0067): loading, faint and pulsing at full; or the refusal. */
+.mg-outline-placeholder {
+  color: var(--mg-faint);
+  font-style: italic;
+  cursor: default;
+}
+
+.mg-outline-placeholder.is-refused {
+  color: var(--mg-error);
+  font-style: normal;
+  cursor: pointer;
+}
+
+.mg-outline-placeholder .mg-outline-twist {
+  visibility: hidden;
+}
+
+:root[data-tier='full'] .mg-outline-placeholder.is-loading .mg-outline-name {
+  animation: mg-outline-loading 1.2s var(--mg-ease) infinite alternate;
+}
+
+@keyframes mg-outline-loading {
+  from {
+    opacity: 0.45;
+  }
+  to {
+    opacity: 1;
+  }
 }

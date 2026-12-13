@@ -104,10 +104,12 @@ taken back by Esc, a drop in a strip, the span by M, W and D; the shot `calendar
 `node test/serverviews.mjs` (the Ledger views: a million rows whose views a stand-in server works out, the page asking
 only for the count and the pages in sight, a filter and sort kept to, far down one page more, bands, words searched,
 the server down said and back; the shot `serverviews`),
+`node test/lazy.mjs` (the Archive's lazy branches: a loading line then the months, asked once, a month in turn,
+nothing asked again, a refusal in its place in the error ink and asked again by Enter; the shot `lazy-outline`),
 `node test/desktop.mjs` (the frame's desktop chrome as the desktop window frames the demo: nothing in a browser, the
 top claimed, the three buttons flush with the corner, drag regions, edges, maximised, macOS's room kept) and
 `node test/shots.mjs` (the tabs in every look and the starter, into `docs/shots/`; look at them, and commit them).
-All forty-eight use `src/check/browser.mjs`.
+All forty-nine use `src/check/browser.mjs`.
 
 **Shots are held to baselines** (0026): every shot a check takes is compared with its baseline in
 `docs/shots/baseline/` as a person sees it (anti-aliasing forgiven, canvases and running figures hidden), and the
@@ -142,7 +144,7 @@ never a deletion.
   on the page's body (0038). **A chart of several series is a `Plot`**, its colours the look's eight (0039). **A person's
   keys are the own layer** (`app.setOwnKeys`), changed on the `HotkeysPage` (0040). **Vim mode is `hearVim`**, off
   until a person turns it on (0041). **What the search of everything looks through is registered** in `app.searches` (0043). **A
-  side panel is an `Outline`** fed through an `OutlineSource`, its open branches the app's where it keeps them (0053); a panel folds with `app.foldGroup` (0044). **Every view has an
+  side panel is an `Outline`** fed through an `OutlineSource`, its open branches the app's where it keeps them (0053), its lazy branches fetched as first opened (`load`, 0067); a panel folds with `app.foldGroup` (0044). **Every view has an
   address** through `app.places.routes`; a place goes on in its tab with `placeLink` or `app.places.go`, keeps what it
   would lose with `useKept`, says it is unsaved with `useUnsaved`, and a tab is closed with `app.closeTab` (0046). **One thing more beside a tab is its side peek**: `peekLink`, kept per tab in
   `app.peeks`, with a trail of its own (0058). **A focus given a frame later goes through `focusLater`** (0056). **A

@@ -112,4 +112,5 @@ that exists, and this index to every entry with its status and date.
 | [0064](0064-a-view-the-server-shows.md) | A view the server shows: its filter, sorts, group and words asked of a paged source | accepted | 2026-12-13 |
 | [0065](0065-an-inbox-change-answered-later.md) | An inbox change may be answered later, the line drawn as it will be and put back if refused | accepted | 2026-12-13 |
 | [0066](0066-one-error-ink.md) | One error ink, said by every look | accepted | 2026-12-13 |
+| [0067](0067-an-outlines-lazy-children.md) | An outline's lazy children: fetched as a branch is first opened, a loading line then the children or the refusal | accepted | 2026-12-13 |
 | [0068](0068-the-design-canvas-is-a-moon-glass-part.md) | The design canvas is a moon glass part: `FrameCanvas`, an endless board of frames drawn as HTML | accepted | 2026-12-13 |

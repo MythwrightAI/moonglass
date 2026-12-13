@@ -366,6 +366,12 @@ app.foldGroup('side');                                             // or Ctrl+\,
 
 `test/outline.test.ts`; `test/outline.mjs`. The demo's Pages (Alt+S).
 
+## An outline's lazy children
+
+A thing marked `lazy` has its children asked of the source's `load(id)` as it is first opened (decision 0067): a loading
+line meanwhile, then the children, or the refusal's sentence in their place (Enter asks again). `withLoaded` and
+`toLoad` are the rules. `test/outline.test.ts`; `test/lazy.mjs`, with the shot `lazy-outline`. The demo's Archive (Alt+Z).
+
 ## Inbox lines
 
 An inbox change may be answered later (decision 0065): `change` returns a promise of true or a sentence, the line is

@@ -28,6 +28,13 @@ export interface OutlineNode extends TreeNode {
    * and `data-state`. A line `now` is the current one where the outline is given none (`current`).
    */
   state?: string;
+  /**
+   * Its children are fetched when it is first opened (decision 0067), through the source's `load`: a loading line
+   * shows under it meanwhile, then the children, or the sentence that refused them.
+   */
+  lazy?: boolean;
+  /** Drawn in place of children not yet had: `loading`, or `refused` with the sentence as its name. */
+  placeholder?: 'loading' | 'refused';
 }
 
 export interface OutlineSource {
@@ -38,6 +45,55 @@ export interface OutlineSource {
   /** Asked to set a column of a thing. */
   set?(id: string, column: string, value: boolean | string): Answer | Promise<Answer>;
   listen?(heard: () => void): () => void;
+  /** Asked for the children of a `lazy` thing as it is first opened; refused by an error whose message is said. */
+  load?(id: string): readonly OutlineNode[] | Promise<readonly OutlineNode[]>;
+}
+
+/** Where a lazy thing's children are: being fetched, refused with a sentence, or had. */
+export type Loaded = { state: 'loading' } | { state: 'refused'; why: string } | { state: 'done'; children: readonly OutlineNode[] };
+
+/** The id of the line drawn in place of a lazy thing's children. */
+export const placeholderId = (id: string): string => `${id}\u0000children`;
+
+/**
+ * The tree with what lazy things have of their children laid in: the children had, or one line in their place (loading
+ * where they are being fetched or not yet asked for, so the thing opens; refused with the sentence where they were).
+ * Children the app gives a lazy thing itself are its own and stay.
+ */
+export function withLoaded(nodes: readonly OutlineNode[], loads: ReadonlyMap<string, Loaded>): OutlineNode[] {
+  return nodes.map((node) => {
+    const below = node.children ? withLoaded(node.children, loads) : undefined;
+    if (!node.lazy || below?.length) return below === node.children ? node : { ...node, children: below };
+    const loaded = loads.get(node.id);
+    if (loaded?.state === 'done') return { ...node, children: withLoaded(loaded.children, loads) };
+    const line: OutlineNode =
+      loaded?.state === 'refused'
+        ? { id: placeholderId(node.id), name: loaded.why, placeholder: 'refused' }
+        : { id: placeholderId(node.id), name: 'Loading…', placeholder: 'loading' };
+    return { ...node, children: [line] };
+  });
+}
+
+/** The lazy things open whose children have not been asked for: those to fetch now. */
+export function toLoad(nodes: readonly OutlineNode[], open: ReadonlySet<string>, loads: ReadonlyMap<string, Loaded>): string[] {
+  const out: string[] = [];
+  const walk = (list: readonly OutlineNode[]) => {
+    for (const node of list) {
+      if (node.lazy && !node.children?.length && open.has(node.id) && !loads.has(node.id)) out.push(node.id);
+      if (node.children) walk(node.children);
+      const loaded = loads.get(node.id);
+      if (loaded?.state === 'done') walk(loaded.children);
+    }
+  };
+  walk(nodes);
+  return out;
+}
+
+/** A refusal said in the sentence an app gave, or one of its own. */
+export function loadRefusal(failed: unknown): string {
+  if (failed instanceof Error && failed.message) return failed.message;
+  if (typeof failed === 'string' && failed.trim()) return failed;
+  return 'These could not be had: open it again to ask once more.';
 }
 
 /** Where a thing is: its parent (null at the top) and its place among the parent's children. */

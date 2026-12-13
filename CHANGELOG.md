@@ -4,6 +4,22 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.43.0 (2026-12-13)
+
+An outline's lazy children (decision 0067), as Mythwright's side panel has its workspaces sent.
+
+- A thing may be `lazy`: its children are asked of the source's `load(id)` as it is first opened, once, at once or by a
+  promise. Meanwhile a loading line stands in their place, faint (pulsing at full).
+- A refusal (a failed promise, its message the sentence) stands in their place in the error ink; Enter or a click on it
+  asks again.
+- What came is kept: shut and opened again, nothing is asked. A lazy child is lazy in its turn; children the app gives
+  itself are its own. A line in place of children is never moved or dropped on.
+- Pure, with tests: `withLoaded`, `toLoad`, `placeholderId`, `loadRefusal`.
+- The demo's Archive (Alt+Z): years of reports, a month at a time, the oldest year on tape refused once. `test/lazy.mjs`
+  in the browser, with the shot `lazy-outline`.
+- Fixed: an open branch's chevron turns down. The rule that turned it was less specific than the one that drew it, so
+  every branch looked shut; the shots of open outlines show it now.
+
 ## 0.42.0 (2026-12-13)
 
 One error ink (decision 0066).

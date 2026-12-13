@@ -12,11 +12,11 @@
 // line carries its own `mark` (✓, a number), `count` and `state` (a class `is-<state>`); a folded branch holding the
 // current thing shows a dot.
 
-import { useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { ask } from '../core/cells.ts';
 import { DRAG_FROM } from '../core/drag.ts';
-import type { OutlineNode, OutlineSource, Place } from '../core/outline.ts';
-import { altMove, branches, currentOf, dropOn, dropPlace, foldedHolding, nextMark, nodeOf, opened, toggled } from '../core/outline.ts';
+import type { Loaded, OutlineNode, OutlineSource, Place } from '../core/outline.ts';
+import { altMove, branches, currentOf, dropOn, dropPlace, foldedHolding, loadRefusal, nextMark, nodeOf, opened, toggled, toLoad, withLoaded } from '../core/outline.ts';
 import { linesOf, treeKey } from '../core/tree.ts';
 import { useHeard } from './workbench.tsx';
 
@@ -58,7 +58,10 @@ export interface OutlineProps {
 
 export function Outline({ source, label, onOpen, pinned = [], onPinned, recent: given, onRecent, fold = 'chevron', buttons = [], onRefused, expanded, onExpanded, show = {}, current: currentGiven }: OutlineProps) {
   useHeard((heard) => (source.listen ? source.listen(heard) : () => {}));
-  const nodes = source.nodes();
+  const had = source.nodes();
+  // Lazy things' children as they are fetched (decision 0067): a loading line, then the children or the refusal.
+  const [loads, setLoads] = useState<ReadonlyMap<string, Loaded>>(() => new Map());
+  const nodes = useMemo(() => withLoaded(had, loads), [had, loads]);
   const columns = source.columns ?? [];
   const [own, setOwn] = useState<Set<string>>(() => new Set(expanded ?? []));
   // Kept by the app where it gives them, else by the outline; either way the app is told each change.
@@ -90,6 +93,26 @@ export function Outline({ source, label, onOpen, pinned = [], onPinned, recent: 
     moving.current = true;
     setCursor(id);
   };
+  // A lazy thing opened whose children were never asked for: asked now, once.
+  useEffect(() => {
+    if (!source.load) return;
+    for (const id of toLoad(had, open, loads)) {
+      setLoads((was) => new Map(was).set(id, { state: 'loading' }));
+      const settle = (loaded: Loaded) => setLoads((was) => (was.get(id)?.state === 'loading' ? new Map(was).set(id, loaded) : was));
+      Promise.resolve()
+        .then(() => source.load!(id))
+        .then((children) => settle({ state: 'done', children }), (failed: unknown) => settle({ state: 'refused', why: loadRefusal(failed) }));
+    }
+  }, [had, open, loads]);
+  /** A refused line asked again: its refusal let go, so the thing open asks for its children once more. */
+  const askAgain = (node: OutlineNode) => {
+    const parent = lines.find((line) => line.node.id === node.id)?.parent;
+    if (parent) setLoads((was) => {
+      const next = new Map(was);
+      next.delete(parent);
+      return next;
+    });
+  };
   const toggle = (id: string, to: boolean) => setOpen((was) => toggled(was, id, to));
   const openThing = (node: OutlineNode) => {
     const next = opened(recent, node.id);
@@ -106,7 +129,8 @@ export function Outline({ source, label, onOpen, pinned = [], onPinned, recent: 
     go(id);
   };
   const move = async (id: string, place: Place | null) => {
-    if (!place || !source.move) return;
+    // A line in place of children is nothing to move, nor a place to move to.
+    if (!place || !source.move || nodeOf(nodes, id)?.placeholder || (place.parent && nodeOf(nodes, place.parent)?.placeholder)) return;
     const answer = await ask(() => source.move!(id, place.parent, place.index));
     if (!answer.ok) {
       setSaid(answer.why!);
@@ -138,6 +162,7 @@ export function Outline({ source, label, onOpen, pinned = [], onPinned, recent: 
     if (event.altKey || event.ctrlKey || event.metaKey) return;
     if (event.key === 'Enter' && node) {
       event.preventDefault();
+      if (node.placeholder) return node.placeholder === 'refused' ? askAgain(node) : undefined;
       return openThing(node);
     }
     // x ticks the first toggle column, m turns the first mark column.
@@ -157,7 +182,7 @@ export function Outline({ source, label, onOpen, pinned = [], onPinned, recent: 
   // A drag: once the pointer has gone a few pixels, a ghost follows it and a line shows where it would land.
   const pressed = useRef<{ id: string; x: number; y: number } | null>(null);
   const onPointerDown = (event: PointerEvent, id: string) => {
-    if (event.button !== 0 || (event.target as HTMLElement).closest('button')) return;
+    if (event.button !== 0 || (event.target as HTMLElement).closest('button') || nodeOf(nodes, id)?.placeholder) return;
     pressed.current = { id, x: event.clientX, y: event.clientY };
   };
   const onPointerMove = (event: PointerEvent) => {
@@ -227,7 +252,8 @@ export function Outline({ source, label, onOpen, pinned = [], onPinned, recent: 
             <li
               key={node.id}
               role="treeitem"
-              class={`mg-outline-line${drag?.id === node.id ? ' mg-outline-dragged' : ''}${node.state ? ` is-${node.state}` : ''}`}
+              class={`mg-outline-line${drag?.id === node.id ? ' mg-outline-dragged' : ''}${node.state ? ` is-${node.state}` : ''}${node.placeholder ? ` mg-outline-placeholder is-${node.placeholder}` : ''}`}
+              aria-busy={node.placeholder === 'loading' || undefined}
               data-line={node.id}
               data-state={node.state}
               data-holds-current={dotted.has(node.id) || undefined}
@@ -242,6 +268,7 @@ export function Outline({ source, label, onOpen, pinned = [], onPinned, recent: 
               onClick={(event) => {
                 if (drag) return;
                 setCursor(node.id);
+                if (node.placeholder) return node.placeholder === 'refused' ? askAgain(node) : undefined;
                 if ((event.target as HTMLElement).closest('.mg-outline-twist') && line.branch) return toggle(node.id, !line.open);
                 openThing(node);
               }}
