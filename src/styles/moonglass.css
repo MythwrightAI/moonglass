@@ -37,6 +37,7 @@
 @import './settings.css';
 @import './desktop.css';
 @import './inbox.css';
+@import './prose.css';
 
 :root {
   --mg-bg: #05070e;

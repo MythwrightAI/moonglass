@@ -75,6 +75,9 @@ try {
   const two = await value();
   await keys('V');
   const visualLine = await mode();
+  // The pointer put where the shot is the same each time: left where the page began, it stood over the edge between
+  // the panes in one run and not in another, as the panes settled (the edge lit when hovered).
+  await page.mouse.move(700, 845);
   await pictures.look(page, 'vim-visual-line', { mask: ['.mg-topbar .mg-spark', '.mg-toasts'] });
   await keys('d');
   const one = await value();

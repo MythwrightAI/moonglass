@@ -4,6 +4,31 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.38.0 (2026-12-13)
+
+The inventory's tenth step, second part (decision 0062): prose.
+
+- `Prose` draws Markdown in the kit's type: headings with anchors, paragraphs, quotes, lists and task items, code
+  fenced and indented, rules, pipe tables with their alignment, footnotes, and links inline, by reference and bare.
+- Nothing written in the text becomes markup. `parseMarkdown` reads it into plain values, drawn element by element:
+  HTML stays text, and a link leads only to http, https, mailto, the same site or a place on the page (`safeHref`,
+  any other scheme refused however its letters are spelled or split).
+- An image is fetched only where the app's `resolveImage` gives an address the page may load (its own, a `blob:`, a
+  picture's `data:`); else its words stand in. The kit fetches nothing.
+- A link to a place in the page takes the keyboard to its anchor and leaves the address, which is the app's places',
+  alone. Anchors begin with the document's `id`; a footnote's number goes to its note and the note's ↩ back.
+- Code has its language, Copy (a button by the keys, which says what it did) and a plain highlighter's marks in the
+  look's colours: comments, strings, numbers, keywords, types, punctuation, tags and attributes, by a few rules for
+  each family of languages (`highlight`); a language it does not know is plain.
+- A task item is ticked only where the app takes it (`onTask`).
+- Pure, with tests: `parseMarkdown`, `parseInline`, `plainOf`, `safeHref`, `slugOf`, `highlight`, `knowsLanguage`,
+  `codeLines`.
+- The demo's Readme (Alt+D), its tasks written back into the text. `test/prose.mjs` in the browser, with the shots
+  `prose-readme` and `prose-code`.
+- `test/vim.mjs` puts the pointer in one place before its shot. Left where the page began, it stood over the edge
+  between the panes in one run and not in another as the panes settled, and the edge is lit when hovered: one copy in
+  three differed.
+
 ## 0.37.0 (2026-12-13)
 
 The inventory's tenth step, first part (decision 0061): Mythwright's client's looks, and a look's scales.

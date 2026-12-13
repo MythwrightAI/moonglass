@@ -1,0 +1,257 @@
+// Rendered Markdown in the kit's type (decision 0062): headings, lists and task items, code with a plain highlighter
+// and Copy, tables, quotes, links, images and footnotes. It draws the plain values `parseMarkdown` reads, element by
+// element, so nothing written in the text becomes markup: HTML stays text, a link leads only where a page may follow
+// it, and an image is fetched only where the app resolves it (`resolveImage`); without it, its words stand in.
+
+import type { ComponentChildren, JSX } from 'preact';
+import { useMemo, useRef, useState } from 'preact/hooks';
+import { highlight } from '../core/highlight.ts';
+import type { Block, Inline, MarkdownDocument } from '../core/markdown.ts';
+import { parseMarkdown, safeHref } from '../core/markdown.ts';
+import { tooltip } from '../core/tooltip.ts';
+
+export interface ProseProps {
+  /** The Markdown, read here; or `doc`, read already. */
+  source?: string;
+  doc?: MarkdownDocument;
+  /**
+   * Where an image is had: an address the page may load (the app's own, a `blob:`, a picture's `data:`), or null for
+   * its words to stand in. Without it no image is fetched.
+   */
+  resolveImage?: (src: string, alt: string) => string | null;
+  /** What the anchors begin with, so two documents on one page keep apart; by default `prose`. */
+  id?: string;
+  /** Told a task item ticked or unticked, by its place among the document's tasks; without it they are only shown. */
+  onTask?: (index: number, done: boolean) => void;
+  /** Told a link is followed, before the page follows it; true where the app went there itself. */
+  onLink?: (href: string, event: MouseEvent) => boolean | void;
+  /** How a code block's text is copied; by default the clipboard. */
+  copy?: (text: string) => Promise<void> | void;
+  class?: string;
+}
+
+/** An image's address the page may load: the app's own, a `blob:` or a picture's `data:`; anything else stands as words. */
+export function loadableImage(src: string | null): string | null {
+  if (src === null) return null;
+  const bare = src.trim().toLowerCase();
+  if (bare.startsWith('blob:') || bare.startsWith('data:image/')) return src;
+  return safeHref(src) !== null && !bare.startsWith('mailto:') ? src : null;
+}
+
+interface Drawing {
+  props: ProseProps;
+  prefix: string;
+  tasks: number;
+  /** How many times each footnote has been referred to so far, for each reference's own anchor. */
+  refs: Map<string, number>;
+  numbers: Map<string, number>;
+}
+
+/** A link inside the page goes to its anchor without changing the address, the keyboard with it. */
+function inPage(event: MouseEvent, id: string): void {
+  const target = document.getElementById(id);
+  if (!target) return;
+  event.preventDefault();
+  target.scrollIntoView({ block: 'start' });
+  target.focus({ preventScroll: true });
+}
+
+function inline(nodes: readonly Inline[], drawing: Drawing): ComponentChildren[] {
+  return nodes.map((one, at) => {
+    switch (one.kind) {
+      case 'text':
+        return one.text;
+      case 'code':
+        return <code key={at}>{one.text}</code>;
+      case 'em':
+        return <em key={at}>{inline(one.children, drawing)}</em>;
+      case 'strong':
+        return <strong key={at}>{inline(one.children, drawing)}</strong>;
+      case 'del':
+        return <del key={at}>{inline(one.children, drawing)}</del>;
+      case 'break':
+        return <br key={at} />;
+      case 'footref': {
+        const number = drawing.numbers.get(one.label.toLowerCase()) ?? 0;
+        const seen = (drawing.refs.get(one.label) ?? 0) + 1;
+        drawing.refs.set(one.label, seen);
+        const id = `${drawing.prefix}-fnref-${number}${seen > 1 ? `-${seen}` : ''}`;
+        return (
+          <sup key={at} class="mg-prose-footref">
+            <a id={id} href={`#${drawing.prefix}-fn-${number}`} onClick={(event) => inPage(event, `${drawing.prefix}-fn-${number}`)} aria-label={`Note ${number}`}>
+              {number}
+            </a>
+          </sup>
+        );
+      }
+      case 'image': {
+        const src = loadableImage(drawing.props.resolveImage?.(one.src, one.alt) ?? null);
+        if (src === null) {
+          return (
+            <span key={at} class="mg-prose-image-missing" role="img" aria-label={one.alt || 'An image'}>
+              {one.alt || 'An image'}
+            </span>
+          );
+        }
+        return <img key={at} class="mg-prose-image" src={src} alt={one.alt} loading="lazy" {...(one.title ? tooltip(one.title) : {})} />;
+      }
+      case 'link': {
+        const local = one.href.startsWith('#');
+        const away = /^https?:/i.test(one.href);
+        const onClick = (event: MouseEvent) => {
+          if (drawing.props.onLink?.(one.href, event)) {
+            event.preventDefault();
+            return;
+          }
+          if (local) inPage(event, `${drawing.prefix}-${one.href.slice(1)}`);
+        };
+        return (
+          <a key={at} href={local ? `#${drawing.prefix}-${one.href.slice(1)}` : one.href} onClick={onClick} {...(away ? { target: '_blank', rel: 'noopener noreferrer' } : {})} {...(one.title ? tooltip(one.title) : {})}>
+            {inline(one.children, drawing)}
+          </a>
+        );
+      }
+    }
+  });
+}
+
+/** A block of code: its language, Copy, and its words marked by the plain highlighter. */
+function CodeBlock({ lang, text, copy }: { lang: string; text: string; copy?: (text: string) => Promise<void> | void }) {
+  const [copied, setCopied] = useState<'no' | 'yes' | 'failed'>('no');
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const tokens = useMemo(() => highlight(text, lang), [text, lang]);
+  const onCopy = async () => {
+    try {
+      await (copy ?? ((said: string) => navigator.clipboard.writeText(said)))(text);
+      setCopied('yes');
+    } catch {
+      setCopied('failed');
+    }
+    if (timer.current) clearTimeout(timer.current);
+    timer.current = setTimeout(() => setCopied('no'), 1600);
+  };
+  return (
+    <div class="mg-prose-code" data-lang={lang || undefined}>
+      <div class="mg-prose-code-head">
+        <span class="mg-prose-code-lang">{lang || 'text'}</span>
+        <button type="button" class="mg-prose-copy" onClick={() => void onCopy()} {...tooltip('Copy the code')}>
+          {copied === 'yes' ? 'Copied' : copied === 'failed' ? 'Not copied' : 'Copy'}
+        </button>
+        <span class="mg-prose-said" aria-live="polite">
+          {copied === 'yes' ? 'The code is copied.' : copied === 'failed' ? 'The code could not be copied: the page may not use the clipboard.' : ''}
+        </span>
+      </div>
+      <pre tabIndex={0} aria-label={`Code${lang ? ` in ${lang}` : ''}`}>
+        <code>
+          {tokens.map((token, at) => (token.kind === 'plain' ? token.text : <span key={at} class={`mg-tok-${token.kind}`}>{token.text}</span>))}
+        </code>
+      </pre>
+    </div>
+  );
+}
+
+function blocks(list: readonly Block[], drawing: Drawing, tight = false): ComponentChildren[] {
+  return list.map((one, at) => {
+    switch (one.kind) {
+      case 'heading': {
+        const Tag = `h${one.level}` as 'h1';
+        return (
+          <Tag key={at} id={`${drawing.prefix}-${one.id}`} tabIndex={-1}>
+            {inline(one.children, drawing)}
+          </Tag>
+        );
+      }
+      case 'paragraph':
+        return tight ? <span key={at}>{inline(one.children, drawing)}</span> : <p key={at}>{inline(one.children, drawing)}</p>;
+      case 'quote':
+        return <blockquote key={at}>{blocks(one.children, drawing)}</blockquote>;
+      case 'rule':
+        return <hr key={at} />;
+      case 'html':
+        return (
+          <pre key={at} class="mg-prose-html">
+            {one.text}
+          </pre>
+        );
+      case 'code':
+        return <CodeBlock key={at} lang={one.lang} text={one.text} copy={drawing.props.copy} />;
+      case 'table':
+        return (
+          <div key={at} class="mg-prose-table" tabIndex={0} role="region" aria-label="Table">
+            <table>
+              <thead>
+                <tr>
+                  {one.head.map((cell, column) => (
+                    <th key={column} style={one.align[column] ? { textAlign: one.align[column]! } : undefined}>
+                      {inline(cell, drawing)}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {one.rows.map((row, line) => (
+                  <tr key={line}>
+                    {row.map((cell, column) => (
+                      <td key={column} style={one.align[column] ? { textAlign: one.align[column]! } : undefined}>
+                        {inline(cell, drawing)}
+                      </td>
+                    ))}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        );
+      case 'list': {
+        const items = one.items.map((item, index) => {
+          if (item.task === null) return <li key={index}>{blocks(item.children, drawing, one.tight)}</li>;
+          const task = drawing.tasks++;
+          const onTask = drawing.props.onTask;
+          return (
+            <li key={index} class="mg-prose-task" data-done={item.task ? 'true' : 'false'}>
+              <input type="checkbox" checked={item.task} disabled={!onTask} aria-label={item.task ? 'Done' : 'To do'} onChange={(event) => onTask?.(task, (event.currentTarget as HTMLInputElement).checked)} />
+              <div class="mg-prose-task-body">{blocks(item.children, drawing, one.tight)}</div>
+            </li>
+          );
+        });
+        const tasks = one.items.some((item) => item.task !== null);
+        return one.ordered ? (
+          <ol key={at} start={one.start === 1 ? undefined : one.start} class={tasks ? 'mg-prose-tasks' : undefined}>
+            {items}
+          </ol>
+        ) : (
+          <ul key={at} class={tasks ? 'mg-prose-tasks' : undefined}>
+            {items}
+          </ul>
+        );
+      }
+    }
+  });
+}
+
+/** Markdown drawn in the kit's type. */
+export function Prose(props: ProseProps): JSX.Element {
+  const doc = useMemo(() => props.doc ?? parseMarkdown(props.source ?? ''), [props.doc, props.source]);
+  const prefix = props.id ?? 'prose';
+  const drawing: Drawing = { props, prefix, tasks: 0, refs: new Map(), numbers: new Map(doc.footnotes.map((note) => [note.label.toLowerCase(), note.number])) };
+  const body = blocks(doc.blocks, drawing);
+  return (
+    <div class={`mg-prose${props.class ? ` ${props.class}` : ''}`}>
+      {body}
+      {doc.footnotes.length > 0 && (
+        <section class="mg-prose-footnotes" aria-label="Notes">
+          <ol>
+            {doc.footnotes.map((note) => (
+              <li key={note.number} id={`${prefix}-fn-${note.number}`} tabIndex={-1}>
+                {blocks(note.children, drawing, true)}{' '}
+                <a href={`#${prefix}-fnref-${note.number}`} class="mg-prose-back" onClick={(event) => inPage(event, `${prefix}-fnref-${note.number}`)} aria-label={`Back to where note ${note.number} is referred to`}>
+                  ↩
+                </a>
+              </li>
+            ))}
+          </ol>
+        </section>
+      )}
+    </div>
+  );
+}

@@ -212,3 +212,11 @@
 .demo-layout-again {
   align-self: flex-start;
 }
+
+/* The Readme (decision 0062): the prose in a column that scrolls. */
+.demo-readme {
+  position: absolute;
+  inset: 0;
+  padding: calc(18px * var(--mg-density)) calc(28px * var(--mg-density));
+  overflow: auto;
+}

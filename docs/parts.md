@@ -650,6 +650,27 @@ const source: BoardSource = {
 
 `test/field.test.ts`; `test/fields.mjs`. The demo's New order (Alt+O).
 
+## Prose
+
+```tsx
+<Prose source={markdown} id="readme" resolveImage={(src) => mine[src] ?? null} onTask={(index, done) => …} />
+const doc = parseMarkdown(markdown);                     // the same tree, read for other ends (headings, words)
+```
+
+- Markdown drawn in the kit's type (decision 0062): headings with anchors, paragraphs, quotes, lists and task items,
+  code fenced and indented, rules, pipe tables with their alignment, footnotes, links inline, by reference and bare.
+- Nothing written in the text becomes markup: it is read into plain values and drawn element by element. HTML stays
+  text, and a link leads only to http, https, mailto, the same site or a place on the page (`safeHref`).
+- An image is fetched only where `resolveImage` gives an address the page may load; else its words stand in.
+- A link to a place in the page takes the keyboard to its anchor and leaves the address alone. Anchors begin with `id`.
+- Code: its language, Copy (a button by the keys, saying what it did), and the plain highlighter's marks in the look's
+  colours (`highlight`, `linesOf`): comments, strings, numbers, keywords, types, punctuation, tags and attributes.
+- A task item is ticked only where the app takes it (`onTask`, by its place among the document's tasks).
+- Pure: `parseMarkdown`, `parseInline`, `plainOf`, `safeHref`, `slugOf`, `highlight`, `knowsLanguage`, `linesOf`;
+  `loadableImage`.
+
+`test/markdown.test.ts`; `test/prose.mjs`, with the shots `prose-readme` and `prose-code`. The demo's Readme (Alt+D).
+
 ## Mythwright's looks, and a look's scales
 
 ```tsx

@@ -1,0 +1,111 @@
+// Prose (decision 0062), on the demo's Readme (Alt+D): Markdown drawn in the kit's type: headings with anchors, a
+// link in the page followed without the address changing, a link that would run kept as words, HTML kept as text,
+// a picture the app resolves and one it does not (nothing fetched off the page), the plain highlighter's marks, Copy
+// by the keys, a task ticked by Space and written back, a table's alignment, a footnote and its way back by the keys.
+// Its shots `prose-readme` and `prose-code` are held to baselines.
+//
+//   node test/prose.mjs [address] [--accept]   the address defaults to http://127.0.0.1:7791 (./serve first)
+
+import { baselines } from '../src/check/baseline.mjs';
+import { launch, reporter, unreachable, waitForBadge } from '../src/check/browser.mjs';
+
+const address = process.argv.slice(2).find((one) => !one.startsWith('--')) ?? 'http://127.0.0.1:7791';
+const { said, end } = reporter();
+const pictures = baselines('prose', said);
+const browser = await launch();
+
+try {
+  const context = await browser.newContext({ viewport: { width: 1440, height: 860 }, colorScheme: 'dark' });
+  await context.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: address });
+  const page = await context.newPage();
+  const errors = [];
+  const fetched = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  page.on('dialog', (dialog) => (errors.push(`a dialog opened: ${dialog.message()}`), dialog.dismiss()));
+  await page.goto(`${address}/?still&tier=full`);
+  await page.evaluate(() => localStorage.clear());
+  await page.reload();
+  await waitForBadge(page, '.line-badge');
+  await page.evaluate(() => document.activeElement?.blur());
+  page.on('request', (request) => {
+    if (!request.url().startsWith(address) && !request.url().startsWith('data:')) fetched.push(request.url());
+  });
+  await page.keyboard.press('Alt+d');
+  const prose = '.mg-view:not([hidden]) .mg-prose';
+  await page.waitForSelector(`${prose} h1`);
+
+  const read = await page.evaluate((prose) => {
+    const box = document.querySelector(prose);
+    return {
+      headings: [...box.querySelectorAll('h1, h2, h3')].map((one) => `${one.tagName.toLowerCase()}#${one.id}`),
+      links: [...box.querySelectorAll('a:not(.mg-prose-back):not(.mg-prose-footref a)')].map((one) => one.getAttribute('href')),
+      words: box.textContent.includes('a link that would run'),
+      html: box.querySelector('.mg-prose-html')?.textContent ?? null,
+      injected: box.querySelectorAll('div[onclick], script').length,
+      images: [...box.querySelectorAll('img')].map((one) => one.getAttribute('src').slice(0, 18)),
+      missing: [...box.querySelectorAll('.mg-prose-image-missing')].map((one) => one.getAttribute('aria-label')),
+      marks: [...new Set([...box.querySelectorAll('.mg-prose-code [class^="mg-tok-"]')].map((one) => one.className))].sort().join(' '),
+      aligned: [...box.querySelectorAll('thead th')].map((one) => one.style.textAlign || '-').join(' '),
+      tasks: [...box.querySelectorAll('.mg-prose-task')].map((one) => one.dataset.done).join(' '),
+    };
+  }, prose);
+  said(read.headings.join(' ') === 'h1#readme-the-body-line h2#readme-stations h3#readme-today h2#readme-throughput h2#readme-code', `headings drawn with their anchors (${read.headings.join(', ')})`);
+  said(!read.links.some((one) => /javascript/i.test(one ?? '')) && read.words && read.links.includes('#readme-stations') && read.links.includes('mailto:line@example.org'), `links lead only where a page may follow; the one that would run is its words (${read.links.join(', ')})`);
+  said(read.injected === 0 && read.html === '<div onclick="alert(1)">Written as HTML, kept as text.</div>', 'HTML written in the text is drawn as text, never as markup');
+  said(read.images.length === 1 && read.images[0] === 'data:image/svg+xml' && read.missing.join('|') === 'A plan nobody resolved', `the picture the app resolves is drawn, the other stands as its words (${read.missing.join(', ')})`);
+  said(read.marks === 'mg-tok-attr mg-tok-comment mg-tok-keyword mg-tok-number mg-tok-punct mg-tok-string mg-tok-type', `the plain highlighter marks the code (${read.marks})`);
+  said(read.aligned === 'left right center' && read.tasks === 'true false false', `the table's columns aligned as written (${read.aligned}), the tasks as written (${read.tasks})`);
+
+  // A link in the page: followed to its heading, the keyboard there, the address as it was.
+  const before = await page.evaluate(() => location.hash);
+  await page.click(`${prose} a[href="#readme-stations"]`);
+  await page.waitForFunction(() => document.activeElement?.id === 'readme-stations', null, { timeout: 3000 }).catch(() => {});
+  const followed = await page.evaluate(() => ({ on: document.activeElement?.id, hash: location.hash }));
+  said(followed.on === 'readme-stations' && followed.hash === before, `a link in the page takes the keyboard to its heading, the address kept (${followed.on}, ${followed.hash})`);
+
+  // A task ticked by Space, written back into the text and drawn again done.
+  await page.focus(`${prose} .mg-prose-task:nth-child(2) input`);
+  await page.keyboard.press('Space');
+  await page.waitForFunction((prose) => document.querySelector(`${prose} .mg-prose-task:nth-child(2)`)?.dataset.done === 'true', prose, { timeout: 3000 }).catch(() => {});
+  const ticked = await page.evaluate((prose) => [...document.querySelectorAll(`${prose} .mg-prose-task`)].map((one) => one.dataset.done).join(' '), prose);
+  said(ticked === 'true true false', `Space ticks a task, written back and drawn done (${ticked})`);
+
+  // Copy by the keys: Tab from the code's head to its button, Enter, the clipboard holds the code.
+  await page.focus(`${prose} .mg-prose-code[data-lang="python"] .mg-prose-copy`);
+  await page.keyboard.press('Enter');
+  await page.waitForFunction((prose) => document.querySelector(`${prose} .mg-prose-code[data-lang="python"] .mg-prose-copy`)?.textContent === 'Copied', prose, { timeout: 3000 }).catch(() => {});
+  const copied = await page.evaluate(() => navigator.clipboard.readText());
+  const button = await page.locator(`${prose} .mg-prose-code[data-lang="python"] .mg-prose-copy`).textContent();
+  said(button === 'Copied' && copied.startsWith('def rate(stations):') && copied.endsWith('else None'), `Enter on Copy puts the code on the clipboard and says so (${button})`);
+
+  // A footnote: its reference to the note and back, by the keys.
+  await page.focus(`${prose} .mg-prose-footref a`);
+  await page.keyboard.press('Enter');
+  await page.waitForFunction(() => document.activeElement?.id === 'readme-fn-1', null, { timeout: 3000 }).catch(() => {});
+  const note = await page.evaluate(() => ({ on: document.activeElement?.id, says: document.activeElement?.textContent?.trim() }));
+  await page.keyboard.press('Tab');
+  await page.keyboard.press('Enter');
+  await page.waitForFunction(() => document.activeElement?.id === 'readme-fnref-1', null, { timeout: 3000 }).catch(() => {});
+  const back = await page.evaluate(() => document.activeElement?.id);
+  said(note.on === 'readme-fn-1' && note.says?.startsWith('Each crew works one shift') && back === 'readme-fnref-1', `Enter on a note's number goes to the note (${note.on}), and its ↩ back (${back})`);
+
+  // The pictures once Copy has gone back to saying Copy, a moment after it was pressed.
+  await page.waitForFunction((prose) => [...document.querySelectorAll(`${prose} .mg-prose-copy`)].every((one) => one.textContent === 'Copy'), prose, { timeout: 5000 }).catch(() => {});
+  await page.evaluate((prose) => document.querySelector(prose).closest('.demo-readme').scrollTo(0, 0), prose);
+  await page.evaluate(() => document.activeElement?.blur());
+  await page.mouse.move(700, 840);
+  await pictures.look(page, 'prose-readme', { mask: ['.mg-topbar .mg-spark', '.mg-toasts'] });
+  // Further down: the table, the quote and the code, each highlighted.
+  await page.evaluate(() => document.getElementById('readme-throughput').scrollIntoView({ block: 'start' }));
+  await pictures.look(page, 'prose-code', { clip: await page.locator('.mg-view:not([hidden]) .demo-readme').boundingBox() });
+
+  said(fetched.length === 0, `nothing fetched off the page (${fetched.join(', ') || 'none'})`);
+  const left = await unreachable(page);
+  said(left.length === 0, `every command has keys (${left.join(', ') || 'none left'})`);
+  said(errors.length === 0, `no page errors (${errors.join('; ') || 'none'})`);
+} catch (error) {
+  said(false, error.message.split('\n')[0]);
+} finally {
+  await browser.close();
+}
+process.exit(end('prose'));

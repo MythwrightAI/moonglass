@@ -46,6 +46,7 @@ import { addPlaces } from './places.tsx';
 import { addTokens } from './tokens.tsx';
 import { addSteps } from './steps.tsx';
 import { addInbox } from './inbox.tsx';
+import { addReadme } from './readme.tsx';
 import type { EffectsHook } from './effects.ts';
 
 const LAYOUT_KEY = 'moonglass-demo-layout-8';
@@ -347,6 +348,7 @@ addPlaces(app, startLayout);
 addTokens(app);
 addSteps(app);
 addInbox(app);
+addReadme(app);
 const PLACES_KEY = 'moonglass-demo-places-1';
 try {
   app.places.restore(JSON.parse(localStorage.getItem(PLACES_KEY) ?? 'null'));
@@ -484,6 +486,7 @@ app.keymaps.add({
       'alt+t': 'view.open.tokens',
       'alt+y': 'view.open.steps',
       'alt+q': 'view.open.inbox',
+      'alt+d': 'view.open.readme',
       'alt+o': 'order.new',
       'alt+p': 'view.open.parts',
       'alt+f': 'view.open.files',

@@ -1,0 +1,339 @@
+// Markdown read into plain values (decision 0062), for the kit's prose to draw: headings, paragraphs, quotes, lists
+// with task items, code fenced and indented, rules, tables, footnotes and reference links. Nothing here makes HTML:
+// HTML written in the text is kept as text, a link's address is kept only where a page may follow it, and an image
+// is only its address and words, which the app resolves or not. Pure, with its cases (`test/markdown.test.ts`).
+
+import type { Inline, References } from './inline.ts';
+import { labelOf, parseInline, plainOf } from './inline.ts';
+
+export type { Inline } from './inline.ts';
+export { parseInline, plainOf, safeHref } from './inline.ts';
+
+export type Align = 'left' | 'center' | 'right' | null;
+
+/** A list's item: its blocks, and whether it is a task (`[ ]` or `[x]`) and done. */
+export interface ListItem {
+  task: boolean | null;
+  children: Block[];
+}
+
+export type Block =
+  | { kind: 'heading'; level: 1 | 2 | 3 | 4 | 5 | 6; id: string; children: Inline[] }
+  | { kind: 'paragraph'; children: Inline[] }
+  | { kind: 'quote'; children: Block[] }
+  | { kind: 'list'; ordered: boolean; start: number; tight: boolean; items: ListItem[] }
+  | { kind: 'code'; lang: string; text: string }
+  | { kind: 'rule' }
+  | { kind: 'table'; align: Align[]; head: Inline[][]; rows: Inline[][][] }
+  | { kind: 'html'; text: string };
+
+/** A footnote: its label as written, its number by first reference, and what it says. */
+export interface Footnote {
+  label: string;
+  number: number;
+  children: Block[];
+}
+
+export interface MarkdownDocument {
+  blocks: Block[];
+  /** The footnotes referred to, in the order of their numbers; one never referred to is left out. */
+  footnotes: Footnote[];
+}
+
+/** A block before its inline parts are read: a paragraph's or a heading's text kept raw until the references are known. */
+type Raw =
+  | { kind: 'heading'; level: 1 | 2 | 3 | 4 | 5 | 6; text: string }
+  | { kind: 'paragraph'; text: string }
+  | { kind: 'quote'; children: Raw[] }
+  | { kind: 'list'; ordered: boolean; start: number; tight: boolean; items: { task: boolean | null; children: Raw[] }[] }
+  | { kind: 'code'; lang: string; text: string }
+  | { kind: 'rule' }
+  | { kind: 'table'; align: Align[]; head: string[]; rows: string[][] }
+  | { kind: 'html'; text: string };
+
+interface Gathered {
+  refs: Map<string, { href: string; title?: string }>;
+  notes: Map<string, Raw[]>;
+}
+
+const FENCE = /^( {0,3})(`{3,}|~{3,})\s*([^`\s]*)[^`]*$/;
+const ATX = /^ {0,3}(#{1,6})(?:[ \t]+(.*?))?(?:[ \t]+#+)?[ \t]*$/;
+const RULE = /^ {0,3}([-*_])(?:[ \t]*\1){2,}[ \t]*$/;
+const QUOTE = /^ {0,3}> ?/;
+const ITEM = /^( {0,3})([-+*]|\d{1,9}[.)])(?:([ \t]+)(.*)|$)/;
+const SETEXT = /^ {0,3}(=+|-+)[ \t]*$/;
+const HTML = /^ {0,3}<(?:\/?[a-zA-Z][\w-]*(?:[\s/>]|$)|!--)/;
+const REF = /^ {0,3}\[([^\]^][^\]]*)\]:[ \t]*(<[^>]*>|\S+)(?:[ \t]+("[^"]*"|'[^']*'|\([^)]*\)))?[ \t]*$/;
+const NOTE = /^ {0,3}\[\^([^\]\s]+)\]:[ \t]?(.*)$/;
+const DELIMITER = /^ {0,3}\|?[ \t]*:?-+:?[ \t]*(?:\|[ \t]*:?-+:?[ \t]*)*\|?[ \t]*$/;
+
+const blank = (line: string) => /^[ \t]*$/.test(line);
+/** A line with its tabs made spaces, to the next stop of four. */
+const untab = (line: string) => line.replace(/^[ \t]+/, (lead) => lead.replace(/\t/g, '    '));
+const indentOf = (line: string) => /^ */.exec(untab(line))![0].length;
+/** A line with up to `n` spaces of indent taken off. */
+const dedent = (line: string, n: number) => {
+  const flat = untab(line);
+  const lead = Math.min(n, indentOf(flat));
+  return flat.slice(lead);
+};
+
+/** The cells of a table's row, an escaped `|` kept in its cell. */
+function cells(line: string): string[] {
+  let said = line.trim();
+  if (said.startsWith('|')) said = said.slice(1);
+  if (said.endsWith('|') && !said.endsWith('\\|')) said = said.slice(0, -1);
+  const out: string[] = [];
+  let cell = '';
+  let code = false;
+  for (let at = 0; at < said.length; at += 1) {
+    const one = said[at]!;
+    if (one === '\\' && said[at + 1] === '|') {
+      cell += '|';
+      at += 1;
+    } else if (one === '`') {
+      code = !code;
+      cell += one;
+    } else if (one === '|' && !code) {
+      out.push(cell.trim());
+      cell = '';
+    } else cell += one;
+  }
+  out.push(cell.trim());
+  return out;
+}
+
+/** Whether a line begins a block that ends a paragraph before it. */
+function interrupts(line: string): boolean {
+  if (FENCE.test(line) || ATX.test(line) || RULE.test(line) || QUOTE.test(line) || HTML.test(line)) return true;
+  const item = ITEM.exec(line);
+  // An ordered item interrupts a paragraph only from 1, and an empty item never does.
+  return Boolean(item && item[4] && (!/\d/.test(item[2]!) || /^1[.)]$/.test(item[2]!)));
+}
+
+/** The blocks of some lines, references and footnotes gathered as they are met. */
+function blocksOf(lines: readonly string[], gathered: Gathered): Raw[] {
+  const out: Raw[] = [];
+  let at = 0;
+  while (at < lines.length) {
+    const line = lines[at]!;
+    if (blank(line)) {
+      at += 1;
+      continue;
+    }
+    const fence = FENCE.exec(line);
+    if (fence) {
+      const [, lead, mark] = fence;
+      const body: string[] = [];
+      at += 1;
+      const closes = new RegExp(`^ {0,3}${mark![0] === '`' ? '`' : '~'}{${mark!.length},}[ \\t]*$`);
+      while (at < lines.length && !closes.test(lines[at]!)) body.push(dedent(lines[at++]!, lead!.length));
+      at += 1;
+      out.push({ kind: 'code', lang: fence[3]!.toLowerCase(), text: body.join('\n') });
+      continue;
+    }
+    const atx = ATX.exec(line);
+    if (atx) {
+      out.push({ kind: 'heading', level: atx[1]!.length as 1, text: (atx[2] ?? '').trim() });
+      at += 1;
+      continue;
+    }
+    if (RULE.test(line)) {
+      out.push({ kind: 'rule' });
+      at += 1;
+      continue;
+    }
+    if (QUOTE.test(line)) {
+      const inner: string[] = [];
+      while (at < lines.length && !blank(lines[at]!) && (QUOTE.test(lines[at]!) || !interrupts(lines[at]!))) {
+        inner.push(lines[at]!.replace(QUOTE, ''));
+        at += 1;
+      }
+      out.push({ kind: 'quote', children: blocksOf(inner, gathered) });
+      continue;
+    }
+    const item = ITEM.exec(line);
+    if (item) {
+      const [list, next] = listFrom(lines, at, gathered);
+      out.push(list);
+      at = next;
+      continue;
+    }
+    if (indentOf(line) >= 4) {
+      const body: string[] = [];
+      while (at < lines.length && (blank(lines[at]!) || indentOf(lines[at]!) >= 4)) body.push(dedent(lines[at++]!, 4));
+      while (body.length && blank(body.at(-1)!)) body.pop();
+      out.push({ kind: 'code', lang: '', text: body.join('\n') });
+      continue;
+    }
+    const note = NOTE.exec(line);
+    if (note) {
+      const body = [note[2]!];
+      at += 1;
+      while (at < lines.length && (indentOf(lines[at]!) >= 4 || (blank(lines[at]!) && at + 1 < lines.length && indentOf(lines[at + 1]!) >= 4) || (!blank(lines[at]!) && !blank(lines[at - 1]!) && !interrupts(lines[at]!) && !NOTE.test(lines[at]!)))) {
+        body.push(dedent(lines[at]!, 4));
+        at += 1;
+      }
+      const label = labelOf(note[1]!);
+      if (!gathered.notes.has(label)) gathered.notes.set(label, blocksOf(body, gathered));
+      continue;
+    }
+    const ref = REF.exec(line);
+    if (ref) {
+      const label = labelOf(ref[1]!);
+      const href = ref[2]!.replace(/^<|>$/g, '');
+      if (!gathered.refs.has(label)) gathered.refs.set(label, { href, ...(ref[3] ? { title: ref[3].slice(1, -1) } : {}) });
+      at += 1;
+      continue;
+    }
+    if (HTML.test(line)) {
+      const body: string[] = [];
+      while (at < lines.length && !blank(lines[at]!)) body.push(lines[at++]!);
+      out.push({ kind: 'html', text: body.join('\n') });
+      continue;
+    }
+    if (line.includes('|') && at + 1 < lines.length && DELIMITER.test(lines[at + 1]!)) {
+      const head = cells(line);
+      const align = cells(lines[at + 1]!).map((one): Align => (one.startsWith(':') && one.endsWith(':') ? 'center' : one.endsWith(':') ? 'right' : one.startsWith(':') ? 'left' : null));
+      if (align.length === head.length) {
+        at += 2;
+        const rows: string[][] = [];
+        while (at < lines.length && !blank(lines[at]!) && lines[at]!.includes('|') && !interrupts(lines[at]!)) {
+          const row = cells(lines[at++]!);
+          rows.push(head.map((_, column) => row[column] ?? ''));
+        }
+        out.push({ kind: 'table', align, head, rows });
+        continue;
+      }
+    }
+    // A paragraph: lines until a blank one or a block that interrupts it; a line of = or - under it makes it a heading.
+    const text: string[] = [line];
+    at += 1;
+    let heading: 1 | 2 | null = null;
+    while (at < lines.length && !blank(lines[at]!)) {
+      const setext = SETEXT.exec(lines[at]!);
+      if (setext) {
+        heading = setext[1]![0] === '=' ? 1 : 2;
+        at += 1;
+        break;
+      }
+      if (interrupts(lines[at]!)) break;
+      text.push(lines[at]!);
+      at += 1;
+    }
+    const said = text.map((one) => one.replace(/^[ \t]+/, '')).join('\n').replace(/[ \t]+$/, '');
+    out.push(heading ? { kind: 'heading', level: heading, text: said } : { kind: 'paragraph', text: said });
+  }
+  return out;
+}
+
+/** A list from the item at `from`: its items, how they are spaced, and the line after it. */
+function listFrom(lines: readonly string[], from: number, gathered: Gathered): [Raw, number] {
+  const first = ITEM.exec(lines[from]!)!;
+  const ordered = /\d/.test(first[2]!);
+  const mark = ordered ? first[2]!.slice(-1) : first[2]!;
+  const items: { task: boolean | null; children: Raw[] }[] = [];
+  let tight = true;
+  let at = from;
+  while (at < lines.length) {
+    const item = ITEM.exec(lines[at]!);
+    if (!item || (ordered ? !/\d/.test(item[2]!) || item[2]!.slice(-1) !== mark : item[2] !== mark)) break;
+    // What the item says stands at its content's indent: its marker and the spaces after (one, where there are five or more).
+    const gap = item[3] ? untab(item[3]).length : 1;
+    const width = item[1]!.length + item[2]!.length + (gap > 4 || !item[4] ? 1 : gap);
+    const body: string[] = [item[4] ?? ''];
+    at += 1;
+    let sawBlank = false;
+    while (at < lines.length) {
+      const line = lines[at]!;
+      if (blank(line)) {
+        body.push('');
+        sawBlank = true;
+        at += 1;
+        continue;
+      }
+      if (indentOf(line) >= width) {
+        if (sawBlank && body.some((one) => !blank(one))) tight = false;
+        body.push(dedent(line, width));
+        sawBlank = false;
+        at += 1;
+        continue;
+      }
+      // A lazy line goes on the paragraph before it.
+      if (!sawBlank && !interrupts(line) && !ITEM.test(line)) {
+        body.push(line.trim());
+        at += 1;
+        continue;
+      }
+      break;
+    }
+    while (body.length && blank(body.at(-1)!)) body.pop();
+    let task: boolean | null = null;
+    const checked = /^\[([ xX])\](?:[ \t]+|$)/.exec(body[0] ?? '');
+    if (checked) {
+      task = checked[1] !== ' ';
+      body[0] = body[0]!.slice(checked[0].length);
+    }
+    items.push({ task, children: blocksOf(body, gathered) });
+    // A blank line between two items makes the list loose.
+    if (sawBlank && at < lines.length && ITEM.test(lines[at]!)) tight = false;
+  }
+  return [{ kind: 'list', ordered, start: ordered ? Number.parseInt(first[2]!, 10) : 1, tight, items }, at];
+}
+
+/** A heading's anchor: its words in lower case, joined by hyphens, a second of the same name numbered. */
+export function slugOf(text: string, taken: Map<string, number>): string {
+  const base = text.toLowerCase().replace(/[^\p{L}\p{N}\s-]/gu, '').trim().replace(/\s+/g, '-') || 'section';
+  const seen = taken.get(base) ?? 0;
+  taken.set(base, seen + 1);
+  return seen ? `${base}-${seen + 1}` : base;
+}
+
+/** Markdown read into blocks and footnotes. */
+export function parseMarkdown(source: string): MarkdownDocument {
+  const gathered: Gathered = { refs: new Map(), notes: new Map() };
+  const raw = blocksOf(source.replace(/\r\n?/g, '\n').split('\n'), gathered);
+  const refs: References = gathered.refs;
+  const slugs = new Map<string, number>();
+  const numbered = new Map<string, number>();
+  const footnotes: Footnote[] = [];
+
+  /** A footnote reference numbered as it is met; one to a note that is not there is kept as its words. */
+  const footref = (one: Extract<Inline, { kind: 'footref' }>): Inline => {
+    const label = labelOf(one.label);
+    if (!gathered.notes.has(label)) return { kind: 'text', text: `[^${one.label}]` };
+    if (!numbered.has(label)) {
+      numbered.set(label, numbered.size + 1);
+      footnotes.push({ label: one.label, number: numbered.size, children: [] });
+    }
+    return one;
+  };
+  const walk = (one: Inline): Inline => (one.kind === 'footref' ? footref(one) : 'children' in one ? { ...one, children: one.children.map(walk) } : one);
+  const inline = (text: string): Inline[] => parseInline(text, refs).map(walk);
+
+  const resolve = (one: Raw): Block => {
+    switch (one.kind) {
+      case 'heading': {
+        const children = inline(one.text);
+        return { kind: 'heading', level: one.level, id: slugOf(plainOf(children), slugs), children };
+      }
+      case 'paragraph':
+        return { kind: 'paragraph', children: inline(one.text) };
+      case 'quote':
+        return { kind: 'quote', children: one.children.map(resolve) };
+      case 'list':
+        return { ...one, items: one.items.map((item) => ({ task: item.task, children: item.children.map(resolve) })) };
+      case 'table':
+        return { kind: 'table', align: one.align, head: one.head.map(inline), rows: one.rows.map((row) => row.map(inline)) };
+      default:
+        return one;
+    }
+  };
+  const blocks = raw.map(resolve);
+  // A note's own words may refer to a note not yet numbered: they are read in turn until none is left.
+  for (let at = 0; at < footnotes.length; at += 1) {
+    const note = footnotes[at]!;
+    note.children = gathered.notes.get(labelOf(note.label))!.map(resolve);
+  }
+  return { blocks, footnotes };
+}
