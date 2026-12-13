@@ -4,6 +4,28 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.24.0 (2026-12-13)
+
+The inventory's seventh step, third part (decision 0039): charts of several series.
+
+- `Plot`: series as lines, bars side by side, stacked bars or a scatter, in SVG, on a linear scale from nought (or
+  below) in round steps or a logarithmic one between powers of ten. Each series takes one of the look's eight colours
+  (`--mg-cat-1` to `--mg-cat-8`, each look its own) and one of four shapes; its legend entry turns it off and on.
+- A tip near the pointer; a drag across zooms to a stretch, Reset or a double click goes back; the arrows walk the
+  labels when the chart has the keyboard, the values said under it (Home, End, Esc). Series of different units stand
+  in panels of their own, sharing the labels.
+- Pure, with tests: `axisOf`, `round`, `barsOf`, `stackTops`, `pathOf`, `xOfLabel`, `rangeOf`, `nearestMark`,
+  `panelsOf`, `tickSaid`. `Chart`, `Sparkline` and `StatTile` are unchanged.
+- The demo's Charts (Alt+C): station times and cars through in two panels, cars each hour stacked by station, and the
+  parts' cost against stock scattered on a logarithmic scale.
+- `test/plot.test.ts`; `test/charts.mjs` in the browser, with the shot `charts`.
+- A fault in the demo: a page that drew its first frame within a quarter second of loading and then nothing more
+  (paused, as every check's page is) never said its graphics path, so the tier asked for in the address (`?tier=full`)
+  was held to reduced. It says it on its first frame now; the demo's shots were taken again at the tier they ask for
+  (on a slower run they had been, now and then, which made them differ). The kit check reads the Segmented's mark once
+  its glide is under way, and waits for the slide stage's last slide to come in whole: at the full tier a software
+  renderer starts them a frame or two late.
+
 ## 0.23.0 (2026-12-13)
 
 The inventory's seventh step, second part (decision 0038): attachments and their viewer.

@@ -27,6 +27,7 @@
 @import './layouts.css';
 @import './comments.css';
 @import './viewer.css';
+@import './plot.css';
 
 :root {
   --mg-bg: #05070e;
@@ -52,6 +53,15 @@
   --mg-tint-blue: #5b9dff;
   --mg-tint-violet: #a98bff;
   --mg-tint-grey: #9aa3b5;
+  /* Eight colours a chart's series take in turn (decision 0039), each look its own. */
+  --mg-cat-1: #46e3ff;
+  --mg-cat-2: #ff9f45;
+  --mg-cat-3: #a98bff;
+  --mg-cat-4: #4fd58a;
+  --mg-cat-5: #f2d04b;
+  --mg-cat-6: #ff6bb5;
+  --mg-cat-7: #5b9dff;
+  --mg-cat-8: #c9d36b;
   --mg-go: #5dffa8;
   --mg-glow: 0 0 0 1px rgba(70, 227, 255, 0.45), 0 0 18px rgba(70, 227, 255, 0.35);
   /* Corners nearly square (decision 0021): `--mg-radius` for panels, rows, fields, buttons, menus and the rest,

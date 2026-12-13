@@ -663,3 +663,21 @@
   max-width: 640px;
   margin-top: auto;
 }
+
+/* The demo's Charts (decision 0039). */
+.demo-charts {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  height: 100%;
+  padding: 14px 18px;
+  overflow: auto;
+}
+
+.demo-charts-log {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  color: var(--mg-faint);
+  font-size: 12px;
+}

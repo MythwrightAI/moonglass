@@ -77,7 +77,9 @@ try {
     const x = () => new DOMMatrixReadOnly(getComputedStyle(mark).transform).m41;
     const from = x();
     row.querySelector('[role="radio"]:nth-of-type(3)').click();
-    await new Promise((done) => setTimeout(done, 110));
+    // Part of the way: once its glide has run a while (a heavy look on a software renderer starts it a frame or two late).
+    const began = performance.now();
+    while (performance.now() - began < 1000 && !(Number(mark.getAnimations()[0]?.currentTime ?? 0) > 60)) await new Promise((done) => requestAnimationFrame(done));
     const during = x();
     await new Promise((done) => setTimeout(done, 400));
     const to = x();
@@ -169,7 +171,8 @@ try {
     between = Math.max(between, now[1], now[2], now[3]);
     await page.waitForTimeout(60);
   }
-  await page.waitForTimeout(300);
+  // The last slide come in whole, however late a loaded machine draws it.
+  await page.waitForFunction(() => Number(getComputedStyle([...document.querySelectorAll('.mg-dialog .mg-stage-slide')][4]).opacity) === 1, null, { timeout: 3000 }).catch(() => {});
   said(between < 0.02 && (await looks())[4] === 1, `End is one move: the slides between are never shown (at most ${between.toFixed(2)})`);
   await page.keyboard.press('ArrowLeft');
   await page.keyboard.press('ArrowLeft');

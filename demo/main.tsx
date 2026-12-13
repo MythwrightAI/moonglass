@@ -33,6 +33,7 @@ import * as graphs from './graph.tsx';
 import { bigGraph, SupplyGraph, supplyGraph } from './graph.tsx';
 import { specComments, SpecView } from './spec.tsx';
 import { AttachedView } from './attached.tsx';
+import { ChartsView } from './charts.tsx';
 import { addNewOrder, NewOrderDialog } from './order.tsx';
 import { DemoBar, DemoRail, Icon } from './shell.tsx';
 import { FloorPlan, inspectorOf, Notes, Resources, Throughput } from './views.tsx';
@@ -239,6 +240,8 @@ app.views.add({ id: 'ledger', title: 'Ledger', glyph: 'log', home: 'main', body:
 // The orders as a board (decision 0030), opened with Alt+B; not in the layout the demo starts with.
 const board = ordersBoard();
 app.views.add({ id: 'board', title: 'Board', glyph: 'stations', home: 'main', body: { kind: 'custom', component: () => <OrdersBoard app={app} source={board} /> } });
+// A day on the body line as charts of several series (decision 0039), opened with Alt+C.
+app.views.add({ id: 'charts', title: 'Charts', glyph: 'chart', home: 'main', body: { kind: 'custom', component: () => <ChartsView /> } });
 // Files of each kind, opened in the viewer, and their progress as they are sent (decision 0038), opened with Alt+U.
 app.views.add({ id: 'attached', title: 'Attachments', glyph: 'folder', home: 'main', body: { kind: 'custom', component: () => <AttachedView /> } });
 // The body line's spec with comments on its words (decision 0037), opened with Alt+K.
@@ -389,6 +392,7 @@ app.keymaps.add({
       'alt+j': 'view.open.ledger',
       'alt+k': 'view.open.spec',
       'alt+u': 'view.open.attached',
+      'alt+c': 'view.open.charts',
       'alt+l': 'view.open.graph',
       'alt+o': 'order.new',
       'alt+p': 'view.open.parts',

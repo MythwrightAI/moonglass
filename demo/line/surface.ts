@@ -59,7 +59,10 @@ export function lineSurface(view: LineView): (into: HTMLElement) => Surface {
     let canvas: HTMLCanvasElement | null = null;
     let size = { width: 0, height: 0, ratio: 1 };
     let shown = true;
-    let told = 0;
+    // Never told yet: the first frame drawn says the path at once. Starting from nought, a page that drew its first
+    // frame within a quarter second of loading (a quick machine) and then nothing more (paused) never said its path,
+    // and the tier asked for in the address was held to what an unknown path allows.
+    let told = -Infinity;
     let gone = false;
     let laidFor = '';
     // The view the picture is drawn through: the whole line fitted, until zoomed or panned. Fitting and framing the

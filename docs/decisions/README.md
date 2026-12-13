@@ -84,3 +84,4 @@ that exists, and this index to every entry with its status and date.
 | [0036](0036-a-views-layouts-and-colours.md) | A view shows its rows as a table, a gallery, a list or a calendar, coloured by rules | accepted | 2026-12-13 |
 | [0037](0037-comments-on-a-text.md) | Comments stand in a margin beside the words they are on, fed through a source | accepted | 2026-12-13 |
 | [0038](0038-attachments-and-the-viewer.md) | Attachments are chips that open one viewer, before and after they are sent | accepted | 2026-12-13 |
+| [0039](0039-charts-of-several-series.md) | Charts of several series, each told by colour and shape, zoomed and walked by the keys | accepted | 2026-12-13 |

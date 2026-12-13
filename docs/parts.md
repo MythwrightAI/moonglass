@@ -198,6 +198,25 @@ const views: View[] = [
 
 `test/views.test.ts`; `test/views.mjs`. The demo's Orders.
 
+## Charts of several series
+
+```tsx
+<Plot title="Station times" labels={hours} series={[{ name: 'Frame', values, unit: 'min' }, { name: 'Cars', values: cars, unit: 'cars' }]} kind="line" />
+<Plot title="Cars by station" labels={hours} series={stations} kind="stacked" />
+<Plot title="Cost against stock" series={kinds} points={[{ x: 40, y: 1200, series: 0, label: 'Gearbox' }]} kind="scatter" log />
+```
+
+- `kind`: `line`, `bars` (side by side), `stacked` or `scatter`; `log` for a logarithmic scale. Series of different
+  `unit`s stand in panels of their own.
+- Each series a colour of the look's eight (`--mg-cat-1` to `--mg-cat-8`) and a shape (circle, square, triangle,
+  diamond); its legend entry turns it off and on.
+- A tip near the pointer; a drag across zooms, Reset or a double click goes back; with the keyboard, the arrows walk the
+  labels and the values are said under the chart (Home, End, Esc).
+- Pure: `axisOf`, `barsOf`, `stackTops`, `pathOf`, `xOfLabel`, `rangeOf` (offered as `plotRange`), `nearestMark`,
+  `panelsOf`, `tickSaid`.
+
+`test/plot.test.ts`; `test/charts.mjs`. The demo's Charts (Alt+C).
+
 ## Attachments and the viewer
 
 ```tsx

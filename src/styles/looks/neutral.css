@@ -4,6 +4,14 @@
  */
 
 :root[data-theme='neutral'] {
+  --mg-cat-1: #5fb3d9;
+  --mg-cat-2: #e09a5a;
+  --mg-cat-3: #a396d8;
+  --mg-cat-4: #6cbf8a;
+  --mg-cat-5: #d6c160;
+  --mg-cat-6: #d97aa8;
+  --mg-cat-7: #7d9fe0;
+  --mg-cat-8: #b7bd78;
   --mg-bg: #161616;
   --mg-bg-2: #1b1b1b;
   --mg-panel: #202020;

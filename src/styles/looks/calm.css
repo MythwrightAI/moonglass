@@ -5,6 +5,14 @@
  */
 
 :root[data-theme='calm'] {
+  --mg-cat-1: #7fb8c9;
+  --mg-cat-2: #d1a47c;
+  --mg-cat-3: #a9a1cf;
+  --mg-cat-4: #8dbf9f;
+  --mg-cat-5: #cdbf86;
+  --mg-cat-6: #c993ad;
+  --mg-cat-7: #93a9d3;
+  --mg-cat-8: #b2b88f;
   --mg-bg: #111418;
   --mg-bg-2: #15191e;
   --mg-panel: #1a1f25;

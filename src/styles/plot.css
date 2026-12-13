@@ -1,0 +1,128 @@
+/*
+ * Charts of several series (decision 0039): a legend of toggles, panels of SVG, ticks, lines, bars and marks in the
+ * look's eight categorical colours, a tip near the pointer and the stretch being dragged. Square corners (0021).
+ */
+
+.mg-plot {
+  margin: 0;
+  color: var(--mg-text);
+}
+
+.mg-plot-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+
+.mg-plot-title {
+  margin-right: 6px;
+  font-weight: 600;
+  font-size: 13px;
+}
+
+.mg-plot-legend {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.mg-plot-key {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 8px;
+  border: 1px solid var(--mg-line-strong);
+  border-radius: var(--mg-radius);
+  background: transparent;
+  color: var(--mg-text);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.mg-plot-key[aria-pressed='false'] {
+  color: var(--mg-faint);
+  border-style: dashed;
+}
+
+.mg-plot-key[aria-pressed='false'] svg {
+  opacity: 0.3;
+}
+
+.mg-plot-reset {
+  margin-left: auto;
+  padding: 2px 8px;
+  border: 1px solid var(--mg-line-strong);
+  border-radius: var(--mg-radius);
+  background: transparent;
+  color: var(--mg-text);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.mg-plot-said {
+  min-height: 16px;
+  margin: 0 0 2px;
+  color: var(--mg-faint);
+  font-family: var(--mg-mono);
+  font-size: 11px;
+}
+
+.mg-plot-panel {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  outline: none;
+  touch-action: none;
+  user-select: none;
+}
+
+.mg-plot-panel:focus-visible {
+  box-shadow: inset 0 0 0 2px var(--mg-accent);
+}
+
+.mg-plot-tick line {
+  stroke: var(--mg-line);
+}
+
+.mg-plot-tick text,
+.mg-plot-labels text,
+.mg-plot-unit {
+  fill: var(--mg-faint);
+  font-family: var(--mg-mono);
+  font-size: 10px;
+}
+
+.mg-plot-line {
+  fill: none;
+  stroke-width: 1.8;
+  stroke-linejoin: round;
+}
+
+.mg-plot-at {
+  stroke: var(--mg-text);
+  stroke-dasharray: 3 3;
+  opacity: 0.6;
+}
+
+.mg-plot-drag {
+  fill: color-mix(in srgb, var(--mg-accent) 15%, transparent);
+  stroke: var(--mg-accent);
+}
+
+.mg-plot-tip circle {
+  fill: none;
+  stroke: var(--mg-text);
+  stroke-width: 1.5;
+}
+
+.mg-plot-tip text {
+  fill: var(--mg-text);
+  font-size: 11px;
+  paint-order: stroke;
+  stroke: var(--mg-panel-solid);
+  stroke-width: 4px;
+}
