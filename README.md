@@ -243,6 +243,7 @@ node test/extensions.mjs   # Google Drive turned on, connected, a file opened an
 node test/effects.mjs      # the GPU primitives on WebGPU, WebGL2 and the 2D canvas: rung, reason, the pixel table
 node test/presence.mjs     # appearing and leaving: each kind, each way of dismissing, reduced, flat and reduced motion
 node test/backdrop.mjs     # the bubbles on every rung, the tiers, reduced motion, hidden and left, and what they cost
+node test/tiers.mjs        # the tier key, in six copies at once: no flash of full on auto, and `t` holds
 node test/drawer.mjs       # the menus: key and pointer, the keyboard in and back, Tab kept in, the scrim, calm, flat
 ```
 

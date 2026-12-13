@@ -91,7 +91,10 @@ const transport = transportOf(line, linePanel);
 
 /** The tier drawn: the Line panel's choice, or what the path, the frames and reduced motion allow. */
 const retier = () => {
-  const path = line.stats.path === 'opening' ? 'webgpu' : line.stats.path;
+  // Until the line's graphics path is known, auto draws what WebGL2 would (reduced), never full: assuming the top rung
+  // drew the full look for the first half second and then dropped it on a machine without WebGPU, which read as the
+  // tier changing by itself, and a `t` pressed in that half second chose the tier already showing.
+  const path = line.stats.path === 'opening' ? 'webgl2' : line.stats.path;
   const chosen = linePanel.state.get<Tier | 'auto'>('tier', 'auto');
   if (chosen === 'auto' && tier === 'full' && line.stats.headroom < LEAST_HEADROOM) short = true;
   tier = tierOf(chosen, { path, reducedMotion: calmQuery.matches, headroom: short ? 0 : 1 });

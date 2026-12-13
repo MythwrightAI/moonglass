@@ -35,8 +35,9 @@ dismissing, the reduced and flat tiers and reduced motion), `node test/backdrop.
 every rung, the tiers, reduced motion, a hidden tab and a window left, and what it costs at rest; `--shots` writes its
 shots), `node test/drawer.mjs` (the demo's and the starter's menus: opened and closed by key and pointer, the
 keyboard's way in and back, Tab kept inside, a click on the scrim never falling through, instant with reduced motion,
-solid at flat) and `node test/shots.mjs` (the tabs in every look and the starter, into `docs/shots/`; look at them, and
-commit them). All eight use `src/check/browser.mjs`.
+solid at flat), `node test/tiers.mjs` (the tier key in six copies at once: auto settles without a flash of full, and
+`t` holds) and `node test/shots.mjs` (the tabs in every look and the starter, into `docs/shots/`; look at them, and
+commit them). All nine use `src/check/browser.mjs`.
 
 ## The decisions ledger
 

@@ -4,6 +4,15 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.4.1 (2026-12-12)
+
+- **The demo's tier no longer changes by itself as it opens.** On auto, the demo drew the full look until the line's
+  graphics were known (its page said `full`, and auto assumed WebGPU), then dropped to reduced on a machine without
+  WebGPU half a second later, which read as `t` being undone. It now says reduced until the graphics are known.
+  Crowded twenty copies at once: what looked like a choice overwritten was auto settling; a pressed `t` always held.
+  `test/tiers.mjs` (several copies at once) holds it: auto never says full before the graphics are known, and `t`
+  pressed while they open, or after, sets full and full holds two seconds.
+
 ## 0.4.0 (2026-12-12)
 
 - **Drawers** (decision 0011): a side menu or a sheet over the page from the left, the right or the bottom (and from
