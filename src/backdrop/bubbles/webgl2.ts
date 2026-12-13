@@ -48,6 +48,8 @@ export function webGl2Painter(device: WebGl2Device): Painter {
   for (const [location, offset] of [
     [0, 0],
     [1, 16],
+    [2, 32],
+    [3, 48],
   ] as const) {
     gl.enableVertexAttribArray(location);
     gl.vertexAttribPointer(location, 4, gl.FLOAT, false, INSTANCE_FLOATS * 4, offset);

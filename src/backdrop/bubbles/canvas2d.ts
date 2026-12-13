@@ -7,6 +7,8 @@ import { alphaOf, backToFront, grownOf, popOf } from '../../core/bubbles.ts';
 import type { BubbleField } from '../../core/bubbles.ts';
 import { scratchCanvas } from '../../gpu/canvas2d.ts';
 import type { Canvas2dDevice } from '../../gpu/types.ts';
+import type { Shape } from '../../core/wobble.ts';
+import { radiusAt } from '../../core/wobble.ts';
 import type { SceneSize } from '../scene.ts';
 import type { Painter, PaintAsk } from './paint.ts';
 
@@ -22,7 +24,26 @@ const RIM = [
   [255, 120, 200],
 ] as const;
 
-function drawGround(ctx: Ctx, width: number, height: number, ground: readonly number[]): void {
+/** A bubble's outline as it wobbles: sixteen points on r(θ), joined by curves through their midpoints. */
+function outline(ctx: Ctx, x: number, y: number, radius: number, shape: Shape): void {
+  const points: [number, number][] = [];
+  for (let i = 0; i < 16; i += 1) {
+    const angle = (i / 16) * Math.PI * 2;
+    const r = radius * radiusAt(shape, angle);
+    points.push([x + Math.cos(angle) * r, y + Math.sin(angle) * r]);
+  }
+  ctx.beginPath();
+  const mid = (a: [number, number], b: [number, number]): [number, number] => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+  const start = mid(points[15]!, points[0]!);
+  ctx.moveTo(start[0], start[1]);
+  for (let i = 0; i < 16; i += 1) {
+    const to = mid(points[i]!, points[(i + 1) % 16]!);
+    ctx.quadraticCurveTo(points[i]![0], points[i]![1], to[0], to[1]);
+  }
+  ctx.closePath();
+}
+
+export function drawGround(ctx: Ctx, width: number, height: number, ground: readonly number[]): void {
   const [r, g, b] = ground.map((one) => Math.round(one * 255)) as [number, number, number];
   ctx.fillStyle = `rgb(${r}, ${g}, ${b})`;
   ctx.fillRect(0, 0, width, height);
@@ -73,17 +94,18 @@ export function canvas2dPainter(device: Canvas2dDevice): Painter {
       body.addColorStop(0.93, 'rgba(225, 235, 255, 0.11)');
       body.addColorStop(1, 'rgba(255, 255, 255, 0.2)');
       ctx.fillStyle = body;
-      ctx.beginPath();
-      ctx.arc(x, y, radius, 0, Math.PI * 2);
+      const shape = field.shapeOf(one);
+      outline(ctx, x, y, radius, shape);
       ctx.fill();
       // The rim's colours, turning slowly with the film.
       const rim = ctx.createConicGradient(one.seed + field.time * 0.25 + turn, x, y);
       RIM.forEach(([r, g, b], i) => rim.addColorStop(i / (RIM.length - 1), `rgba(${r}, ${g}, ${b}, 0.38)`));
       ctx.strokeStyle = rim;
       ctx.lineWidth = Math.max(1, radius * 0.045);
-      ctx.beginPath();
-      if (pop >= 0) ctx.arc(x, y, radius * 0.965, one.breakAt + pop * Math.PI, one.breakAt + Math.PI * 2 - pop * Math.PI);
-      else ctx.arc(x, y, radius * 0.965, 0, Math.PI * 2);
+      if (pop >= 0) {
+        ctx.beginPath();
+        ctx.arc(x, y, radius * 0.965, one.breakAt + pop * Math.PI, one.breakAt + Math.PI * 2 - pop * Math.PI);
+      } else outline(ctx, x, y, radius * 0.965, shape);
       ctx.stroke();
       if (pop >= 0) continue;
       // The window's highlight, up and to the left, and the small one from the far side.

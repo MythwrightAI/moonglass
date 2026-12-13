@@ -13,6 +13,8 @@
 
 import type { Rect } from './flow.ts';
 import { clearDistance, clearNormal, flowAround } from './flow.ts';
+import type { Shape, Wobble } from './wobble.ts';
+import { kick, ring, ROUND, SHAPE_BOUND, shapeOf, stillWobble } from './wobble.ts';
 
 /** No places: the free flow, as a passer goes. */
 const NONE: readonly Rect[] = [];
@@ -117,6 +119,10 @@ export interface Bubble {
   seed: number;
   /** A passer: it goes on the free flow, behind the content, drawn fainter while over it. */
   passer: boolean;
+  /** Its surface's ringing (decision 0014), and how it moved last, in pixels a second. */
+  wobble: Wobble;
+  vx: number;
+  vy: number;
   /** How much of it is drawn behind a place kept clear: eased, so it fades as it passes behind. */
   clear: number;
 }
@@ -238,7 +244,7 @@ export class BubbleField {
       if (one.state !== 'live') one.since += t;
       // A passer is only at full: on another tier, or with calm motion, it is an ordinary bubble again, kept out.
       if (one.passer && !pace.breaks) one.passer = false;
-      const keep = this.settings.clearMargin + one.radius;
+      const keep = this.settings.clearMargin + one.radius * SHAPE_BOUND;
       const flow = flowAround(one.x, one.y, this.time, scale, one.passer ? NONE : this.clearRects, keep, reach);
       const drift = 0.55 + 0.6 * one.depth;
       // The lift has divergence, so it is not bent by the ramp: near a place it loses what would press it in, and slides.
@@ -249,8 +255,11 @@ export class BubbleField {
         bx -= (1 - flow.ramp) * inward * flow.nx;
         by -= (1 - flow.ramp) * inward * flow.ny;
       }
-      one.x += (flow.vx + bx) * drift * t;
-      one.y += (flow.vy + by) * drift * t;
+      const vx = (flow.vx + bx) * drift;
+      const vy = (flow.vy + by) * drift;
+      one.x += vx * t;
+      one.y += vy * t;
+      this.wobbles(one, vx, vy, t, pace);
       if (!one.passer) this.keepOut(one, keep, real, pace);
       if (one.state === 'live' && one.age >= one.grow + one.life && !one.passer) {
         one.state = this.ends(pace);
@@ -262,6 +271,8 @@ export class BubbleField {
     for (const one of this.bubbles) {
       if (one.state === 'popping' && one.since >= POP_SECONDS) this.burst(one);
     }
+    if (pace.breaks) this.nearKicks(t);
+    this.lively = pace.breaks;
     this.bubbles = this.bubbles.filter((one) => this.stays(one));
     for (const drop of this.droplets) {
       drop.age += t;
@@ -272,6 +283,50 @@ export class BubbleField {
     this.droplets = this.droplets.filter((drop) => drop.age < drop.life);
     this.spawn(t, pace);
     this.pass(t, pace);
+  }
+
+  /** Whether the full tier's liveliness is on (pops, passers, the wobble): the painters draw round bubbles otherwise. */
+  lively = true;
+
+  /**
+   * A bubble's surface rings on, kicked a little as its course bends (an acceleration of a shorter side a second
+   * squared rings it by about 1%); with nothing lively it is still.
+   */
+  private wobbles(one: Bubble, vx: number, vy: number, t: number, pace: StepPace): void {
+    if (!pace.breaks) {
+      one.wobble = stillWobble();
+    } else if (t > 0) {
+      const ax = (vx - one.vx) / t;
+      const ay = (vy - one.vy) / t;
+      const bend = Math.hypot(ax, ay);
+      if (one.vx || one.vy) kick(one.wobble, Math.atan2(ay, ax), Math.min(0.01, (bend / this.scale) * 0.01) * t * 10);
+      ring(one.wobble, t);
+    }
+    one.vx = vx;
+    one.vy = vy;
+  }
+
+  /** Two bubbles passing close ring each other, the more the closer, pressed in on the sides that face. */
+  private nearKicks(t: number): void {
+    const live = this.bubbles.filter((one) => one.state === 'live');
+    for (let i = 0; i < live.length; i += 1) {
+      for (let j = i + 1; j < live.length; j += 1) {
+        const a = live[i]!;
+        const b = live[j]!;
+        const reach = (a.radius + b.radius) * 1.1;
+        const apart = Math.hypot(a.x - b.x, a.y - b.y);
+        if (apart >= reach) continue;
+        const strength = 0.12 * (1 - apart / reach) * t;
+        const angle = Math.atan2(b.y - a.y, b.x - a.x);
+        kick(a.wobble, angle, strength);
+        kick(b.wobble, angle + Math.PI, strength);
+      }
+    }
+  }
+
+  /** The outline a painter draws a bubble with: its wobble and squash where the tier is lively, round elsewhere. */
+  shapeOf(one: Bubble): Shape {
+    return this.lively ? shapeOf(one.wobble, one.vx, one.vy) : ROUND;
   }
 
   /** The passer on screen, if there is one. */
@@ -414,6 +469,12 @@ export class BubbleField {
 
   /** A pop's droplets, flung from its rim. */
   private burst(one: Bubble): void {
+    // Those near a pop ring with it.
+    for (const other of this.bubbles) {
+      if (other === one || !this.lively) continue;
+      const apart = Math.hypot(other.x - one.x, other.y - one.y);
+      if (apart < one.radius * 3) kick(other.wobble, Math.atan2(one.y - other.y, one.x - other.x), 0.045 * (1 - apart / (one.radius * 3)));
+    }
     const count = 6 + Math.floor(this.rand() * 5);
     const room = MOST_DROPLETS - this.droplets.length;
     for (let i = 0; i < Math.min(count, room); i += 1) {
@@ -464,7 +525,8 @@ export class BubbleField {
 
   /** How far a bubble's disc is from the room it keeps round the places kept clear (negative: inside it). */
   roomOf(one: Pick<Bubble, 'x' | 'y' | 'radius'>): number {
-    return clearDistance(one.x, one.y, this.clearRects) - this.settings.clearMargin - one.radius;
+    // Its outline may reach out to SHAPE_BOUND of its radius as it wobbles: that is the disc kept out.
+    return clearDistance(one.x, one.y, this.clearRects) - this.settings.clearMargin - one.radius * SHAPE_BOUND;
   }
 
   /**
@@ -489,9 +551,12 @@ export class BubbleField {
       state: 'live',
       since: 0,
       breakAt: this.rand() * Math.PI * 2,
-      thickness: 380 + this.rand() * 320,
+      thickness: 400 + this.rand() * 280,
       seed: this.rand() * 100,
       passer: false,
+      wobble: stillWobble(),
+      vx: 0,
+      vy: 0,
       clear: 1,
     };
     let placed = false;
@@ -515,6 +580,8 @@ export class BubbleField {
       }
     }
     if (!placed) return null;
+    // It swells with a wobble: kicked as it is born, harder as it pops up than as it drifts in.
+    kick(one.wobble, this.rand() * Math.PI * 2, how === 'appear' ? 0.05 : 0.02);
     one.id = this.next++;
     one.clear = this.clearOf(one);
     return one;
@@ -566,12 +633,13 @@ export function backToFront(bubbles: readonly Bubble[]): Bubble[] {
   return [...bubbles].sort((a, b) => a.depth - b.depth);
 }
 
-/** Floats per instance a painter is handed: two of four. */
-export const INSTANCE_FLOATS = 8;
+/** Floats per instance a painter is handed: four of four. */
+export const INSTANCE_FLOATS = 16;
 
 /**
- * What the painters draw, packed for a GPU: per bubble `(x, y, radius, alpha)` and `(seed, pop, breakAt, thickness)`
- * in device pixels; then per droplet `(x, y, size, alpha)` and `(seed, −2, 0, 0)`. Hands back how many of each.
+ * What the painters draw, packed for a GPU, in device pixels: per bubble `(x, y, radius, alpha)`, `(seed, pop, breakAt,
+ * thickness)`, its outline `(c₂, s₂, c₃, s₃)` and `(life, 0, 0, 0)`, `life` its share of its life gone (the film thins
+ * towards its end); then per droplet `(x, y, size, alpha)` and `(seed, −2, 0, 0)` and noughts. Hands back how many.
  */
 export function pack(field: BubbleField, ratio: number, into: Float32Array): { bubbles: number; droplets: number } {
   let at = 0;
@@ -580,7 +648,12 @@ export function pack(field: BubbleField, ratio: number, into: Float32Array): { b
     if (at + INSTANCE_FLOATS > into.length) break;
     const grown = grownOf(one);
     const fading = one.state === 'fading' ? Math.max(0, 1 - one.since / FADE_SECONDS) : 1;
-    into.set([one.x * ratio, one.y * ratio, one.radius * ratio * (0.08 + 0.92 * grown) * (0.9 + 0.1 * fading), alphaOf(one), one.seed, popOf(one), one.breakAt, one.thickness], at);
+    const shape = field.shapeOf(one);
+    const life = one.passer ? 0 : Math.min(1, one.age / Math.max(1e-6, one.grow + one.life));
+    into.set(
+      [one.x * ratio, one.y * ratio, one.radius * ratio * (0.08 + 0.92 * grown) * (0.9 + 0.1 * fading), alphaOf(one), one.seed, popOf(one), one.breakAt, one.thickness, shape.c2, shape.s2, shape.c3, shape.s3, life, 0, 0, 0],
+      at,
+    );
     at += INSTANCE_FLOATS;
     bubbles += 1;
   }
@@ -588,7 +661,7 @@ export function pack(field: BubbleField, ratio: number, into: Float32Array): { b
   for (const drop of field.droplets) {
     if (at + INSTANCE_FLOATS > into.length) break;
     const left = 1 - drop.age / drop.life;
-    into.set([drop.x * ratio, drop.y * ratio, drop.size * ratio, left * left, drop.size * 13.7, -2, 0, 0], at);
+    into.set([drop.x * ratio, drop.y * ratio, drop.size * ratio, left * left, drop.size * 13.7, -2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], at);
     at += INSTANCE_FLOATS;
     droplets += 1;
   }

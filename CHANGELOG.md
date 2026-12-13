@@ -4,6 +4,17 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.7.0 (2026-12-12)
+
+- **Bubbles wobble** (decision 0014): their surface's two lowest modes (squash and stretch, three lobes) ring when a
+  bubble is born, passes close to another, is near a pop or bends its course, and settle in about a second and a half;
+  each is squashed a touch along its way. The outline stays within 8% of its radius, and the room kept round the
+  content is kept by that bound. Drawn from the deformed outline on every rung; round on the reduced tier and when calm.
+- **The film streams**: long, flowing bands, near-white where thick and coloured where thin, drainage streaks running
+  down from the top, and the film thinning towards black at the top late in its life, before it pops.
+- **Clearer bodies**: the middle nearly clear and the colour at the rim, the upper half showing the bands, a faint
+  horizon, and the window again small and upside down low on the right.
+
 ## 0.6.0 (2026-12-12)
 
 - **Passers** (decision 0013): now and then one bubble ignores the content and drifts across behind it on the free

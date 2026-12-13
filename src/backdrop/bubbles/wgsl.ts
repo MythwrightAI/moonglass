@@ -39,7 +39,10 @@ export const COPY_WGSL = /* wgsl */ `
 @fragment fn fs(@location(0) uv: vec2f) -> @location(0) vec4f { return textureSampleLevel(t, s, uv, 0.0); }
 `;
 
-/** The bubbles and droplets, instanced: a = (x, y, radius, alpha) in pixels, b = (seed, pop, breakAt, thickness). */
+/**
+ * The bubbles and droplets, instanced: a = (x, y, radius, alpha) in pixels, b = (seed, pop, breakAt, thickness),
+ * c = the outline's wobble (c₂, s₂, c₃, s₃), e = (life gone, 0, 0, 0).
+ */
 export const BUBBLES_WGSL = /* wgsl */ `
 struct U { res: vec2f, time: f32, hue: f32, quality: f32, light: f32, pad0: f32, pad1: f32 };
 @group(0) @binding(0) var<uniform> u: U;
@@ -51,18 +54,23 @@ struct V {
   @location(0) local: vec2f,
   @location(1) @interpolate(flat) a: vec4f,
   @location(2) @interpolate(flat) b: vec4f,
+  @location(3) @interpolate(flat) c: vec4f,
+  @location(4) @interpolate(flat) e: vec4f,
 };
 
-@vertex fn vs(@builtin(vertex_index) vi: u32, @location(0) a: vec4f, @location(1) b: vec4f) -> V {
+@vertex fn vs(@builtin(vertex_index) vi: u32, @location(0) a: vec4f, @location(1) b: vec4f, @location(2) c: vec4f, @location(3) e: vec4f) -> V {
   var corners = array<vec2f, 6>(vec2f(-1.0, -1.0), vec2f(1.0, -1.0), vec2f(-1.0, 1.0), vec2f(-1.0, 1.0), vec2f(1.0, -1.0), vec2f(1.0, 1.0));
-  let c = corners[vi];
-  let pad = 1.0 + 2.0 / max(a.z, 1.0);
-  let p = a.xy + c * a.z * pad;
+  let corner = corners[vi];
+  // Room for the wobble's reach (8% of the radius) and the edge's smoothing.
+  let pad = 1.1 + 2.0 / max(a.z, 1.0);
+  let p = a.xy + corner * a.z * pad;
   var o: V;
   o.pos = vec4f(p.x / u.res.x * 2.0 - 1.0, 1.0 - p.y / u.res.y * 2.0, 0.0, 1.0);
-  o.local = c * pad;
+  o.local = corner * pad;
   o.a = a;
   o.b = b;
+  o.c = c;
+  o.e = e;
   return o;
 }
 
@@ -104,12 +112,22 @@ fn turn(p: vec2f, angle: f32) -> vec2f {
 }
 
 // The film's thickness, in nanometres: swirled, the inside turning faster than the rim, and thicker below.
-fn thicknessAt(p: vec2f, mean: f32, seed: f32, t: f32, octaves: i32) -> f32 {
+fn thicknessAt(p: vec2f, mean: f32, seed: f32, t: f32, octaves: i32, life: f32) -> f32 {
   let r = length(p);
   let q = turn(p, t * 0.32 + (1.0 - r) * 2.4 + seed);
-  let warp = vec2f(fbm(q * 1.7 + vec2f(seed, 0.0), octaves), fbm(q * 1.7 + vec2f(4.0 - seed, 2.0), octaves));
-  let n = fbm(q * 1.25 + warp * 1.9 + vec2f(t * 0.06, 0.0), octaves);
-  return mean * max(0.05, 0.85 + 2.2 * (n - 0.5) + 0.38 * p.y);
+  // Warped noise, low in frequency, so the bands are long and flowing rather than blotched.
+  let warp = vec2f(fbm(q * 1.3 + vec2f(seed, 0.0), octaves), fbm(q * 1.3 + vec2f(4.0 - seed, 2.0), octaves));
+  let n = fbm(q * 0.85 + warp * 2.6 + vec2f(t * 0.06, 0.0), min(octaves, 3));
+  var d = mean * max(0.05, 0.85 + 2.8 * (n - 0.5) + 0.38 * p.y);
+  if (octaves > 2) {
+    // Drainage: streaks running down from the top, long and thin, the film sliding down them.
+    let streak = vnoise(vec2f(p.x * 17.0 + seed * 3.0, p.y * 1.2 - t * 0.55));
+    d = d * (1.0 + 0.6 * (streak - 0.5) * smoothstep(0.7, -0.6, p.y));
+  }
+  // Late in its life the film thins at the top towards black film, in spots, as a bubble does before it pops.
+  let late = smoothstep(0.7, 1.0, life) * smoothstep(0.25, -0.75, p.y);
+  let spots = smoothstep(0.42, 0.68, vnoise(p * 3.2 + vec2f(seed * 1.7, t * 0.1)));
+  return d * (1.0 - 0.94 * late * mix(0.35, 1.0, spots));
 }
 
 // Two beams from a film's faces, one turned by half a wave: dark where the film is very thin, as a bubble about to pop.
@@ -131,7 +149,7 @@ fn filmColour(d: f32, cosT: f32) -> vec3f {
   c += beams(d, cosT, 660.0) * vec3f(0.5, -0.02, 0.0);
   c = c / vec3f(2.15, 2.86, 2.05);
   let grey = dot(c, vec3f(0.299, 0.587, 0.114));
-  return max(vec3f(0.0), mix(vec3f(grey), c, 1.5));
+  return max(vec3f(0.0), mix(vec3f(grey), c, 1.8));
 }
 
 fn hueTurn(c: vec3f, degrees: f32) -> vec3f {
@@ -147,9 +165,12 @@ fn box(w: vec2f, half: vec2f, soft: f32) -> f32 {
 }
 
 @fragment fn fs(v: V) -> @location(0) vec4f {
-  let p = v.local;
+  // The outline wobbles: the point is measured against the radius at its angle, so the shape is drawn whole.
+  let angle = atan2(v.local.y, v.local.x);
+  let reachOut = 1.0 + v.c.x * cos(2.0 * angle) + v.c.y * sin(2.0 * angle) + v.c.z * cos(3.0 * angle) + v.c.w * sin(3.0 * angle);
+  let p = v.local / reachOut;
   let d = length(p);
-  let px = 1.5 / max(v.a.z, 1.0);
+  let px = 1.5 / max(v.a.z * reachOut, 1.0);
   if (v.b.y < -1.5) {
     // A droplet: a small bright bead, a little coloured.
     let core = 1.0 - smoothstep(0.2, 1.0 + px, d);
@@ -179,22 +200,26 @@ fn box(w: vec2f, half: vec2f, soft: f32) -> f32 {
   let n = vec3f(p / max(d, 0.0001) * dd, nz);
   let cosT = sqrt(1.0 - (1.0 - nz * nz) / (1.33 * 1.33));
   let octaves = select(2, 4, u.quality > 0.75);
-  let film = hueTurn(filmColour(thicknessAt(p, v.b.w, v.b.x, u.time, octaves), cosT), u.hue);
+  let film = hueTurn(filmColour(thicknessAt(p, v.b.w, v.b.x, u.time, octaves, v.e.x), cosT), u.hue);
   let fresnel = 0.02 + 0.98 * pow(1.0 - nz, 5.0);
   // What the face mirrors, along the direction the viewer's line leaves it.
   let r = vec3f(2.0 * nz * n.xy, 2.0 * nz * nz - 1.0);
-  let sky = (0.1 + 1.0 * smoothstep(0.3, -0.9, r.y)) * mix(0.35, 1.0, smoothstep(-0.7, 0.1, r.z));
+  let sky = (0.08 + 1.6 * smoothstep(0.3, -0.9, r.y)) * mix(0.35, 1.0, smoothstep(-0.7, 0.1, r.z));
   // The window: a soft pane, brightest at its upper corner; at full a faint bar across it, as a sash.
   var pane = box(r.xy - vec2f(-0.48, -0.58), vec2f(0.24, 0.17), 0.08) * step(0.0, r.z);
   pane = pane * (0.6 + 0.4 * smoothstep(0.1, -0.35, r.x + r.y + 1.06));
   if (u.quality > 0.75) {
     pane = pane * (1.0 - 0.35 * (1.0 - smoothstep(0.01, 0.035, abs(r.y + 0.6))));
   }
-  let farSide = 1.0 - smoothstep(0.03, 0.11, length(r.xy - vec2f(0.5, 0.6)));
+  // The world again, small and upside down, from the film's far side: a little window low on the right.
+  let farSide = box(vec2f(r.x - 0.42, -(r.y - 0.56)), vec2f(0.075, 0.055), 0.03);
+  // A faint horizon, where the line of sight leaves the face level.
+  let horizon = (1.0 - smoothstep(0.0, 0.05, abs(r.y + 0.04))) * smoothstep(-0.3, 0.4, r.z);
   let behind = textureSampleLevel(ground, gs, (v.a.xy - p * v.a.z * 0.85) / u.res, 0.0).rgb;
-  let env = vec3f(0.86, 0.92, 1.0) * sky * u.light + behind * 1.4;
-  let reflected = env * film * (0.11 + 2.2 * fresnel);
-  let shine = (pane * 1.25 + farSide * 0.55 * nz) * mix(vec3f(1.0), film * 1.7, 0.22);
+  let env = vec3f(0.86, 0.92, 1.0) * (sky + horizon * 0.35) * u.light + behind * 1.4;
+  // The middle nearly clear, the colour gathered at the rim.
+  let reflected = env * film * (0.05 + 2.8 * fresnel);
+  let shine = (pane * 1.25 + farSide * 0.6 * nz) * mix(vec3f(1.0), film * 1.7, 0.22);
   let rim = smoothstep(0.93, 0.995, d) * (film * 0.3 + vec3f(0.08));
   let tornLight = torn * (film * 0.5 + vec3f(0.25));
   // The ground behind, bent a little, only in the rim's band: what a pass draws there replaces what is behind it, and a

@@ -158,7 +158,8 @@ for (const run of RUNS) {
       await page.evaluate(() => window.moonglassBubbles.tier('reduced'));
       // Those over the number fade at the reduced speed (about three seconds here): wait for it, up to ten.
       await page
-        .waitForFunction(() => { const now = window.moonglassBubbles.stats().sceneStats; return now.bubbles <= now.target + 1; }, null, { timeout: 10000, polling: 250 })
+        // The scene says the reduced number only once it has stepped at the reduced pace: wait for that too.
+        .waitForFunction((full) => { const now = window.moonglassBubbles.stats().sceneStats; return now.target < full && now.bubbles <= now.target + 1; }, fullTarget, { timeout: 10000, polling: 250 })
         .catch(() => {});
       await page.waitForTimeout(1200);
       const less = await stats(page);
