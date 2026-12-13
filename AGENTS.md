@@ -98,10 +98,13 @@ the Help dialog's look settings; the shots `looks-rose-pine` and `looks-grid-iro
 `node test/prose.mjs` (the Readme's Markdown: anchors, a link in the page followed without the address changing, a
 link that would run and HTML kept as words, a picture resolved and one not, nothing fetched, the highlighter's marks,
 Copy and a task by the keys, a footnote and back; the shots `prose-readme` and `prose-code`),
+`node test/calendar.mjs` (the Deliveries' week: each at its time and side by side, a day's strip, the keys along the
+days and into a day's rows, Alt and the arrows moving one, a Sunday refused, a drag landing on the quarter hour, one
+taken back by Esc, a drop in a strip, the span by M, W and D; the shot `calendar-week`),
 `node test/desktop.mjs` (the frame's desktop chrome as the desktop window frames the demo: nothing in a browser, the
 top claimed, the three buttons flush with the corner, drag regions, edges, maximised, macOS's room kept) and
 `node test/shots.mjs` (the tabs in every look and the starter, into `docs/shots/`; look at them, and commit them).
-All forty-six use `src/check/browser.mjs`.
+All forty-seven use `src/check/browser.mjs`.
 
 **Shots are held to baselines** (0026): every shot a check takes is compared with its baseline in
 `docs/shots/baseline/` as a person sees it (anti-aliasing forgiven, canvases and running figures hidden), and the

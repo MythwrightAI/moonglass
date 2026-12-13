@@ -4,6 +4,32 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.39.0 (2026-12-13)
+
+A calendar's week and day (decision 0063).
+
+- A view's calendar shows a month, a week or a day (`View.span`), chosen by M, W and D in the calendar or by a row of
+  choices in its head; ‹ and › go a month, a week or a day.
+- A week or a day is a column for each day with its hours down it. A row whose date says a time stands at it, an hour
+  long, rows at once side by side; a row with only a day stands in the day's strip at the top.
+- A row is dragged to another day or time (the drag primitive): it lands on the quarter hour under where it was
+  gripped, a ghost showing where, at most one write a frame; dropped in a day's strip it keeps only the day; Esc takes
+  the drag back.
+- Or moved by the keys: on a row, Alt with ← or → a day, with ↑ or ↓ a quarter hour, the keyboard staying on it. The
+  keyboard is on a day or one of its rows: ← → a day, ↓ into the day's rows and along them, ↑ back, Enter opens a row,
+  Esc back to the day, Page Up and Down a span.
+- A move is asked of the source through `change`, in the form the value was written (a day stays a day, a time keeps
+  its separator and what followed); a refusal is said under the calendar.
+- Fixed: a table's views draw again as the source's rows change, whatever the layout. A calendar or a gallery showed
+  the rows as they were when the view was chosen.
+- Pure, with tests: `weekStart`, `spanDays`, `spanStep`, `spanSaid`, `whenOf`, `timeSaid`, `movedValue`, `placedByDay`,
+  `lanesOf`, `minutesAt`, `moveByKey`, `spanDayStep`.
+- The demo's Deliveries (Alt+V), the yard refusing a Sunday. `test/calendar.mjs` in the browser, with the shot
+  `calendar-week`; the shot `layouts-calendar` shows the month's choice of span.
+- `test/kit.mjs` reads the gliding mark's places with their frames' own times, which the glide is drawn at, not the
+  time its script ran: under load that came later by whatever ran first, and one copy in three read a step of 31.5 px
+  in a sliver of time.
+
 ## 0.38.0 (2026-12-13)
 
 The inventory's tenth step, second part (decision 0062): prose.

@@ -1,0 +1,181 @@
+/*
+ * A calendar's week and day (decision 0063): a column for each day with its hours down it, rows with no time in a
+ * strip at the top. Heights go by the look's scales; corners by the radius tokens; a row's tint by the view's colours.
+ */
+
+.mg-month-spans {
+  display: flex;
+  gap: 2px;
+}
+
+.mg-week {
+  display: grid;
+  grid-template-rows: auto auto minmax(0, 1fr) auto;
+  flex: 1;
+  min-height: 0;
+  border-top: 1px solid var(--mg-line);
+  border-left: 1px solid var(--mg-line);
+  user-select: none;
+}
+
+.mg-week-head,
+.mg-week-strips,
+.mg-week-grid {
+  display: grid;
+  grid-template-columns: calc(52px * var(--mg-size)) repeat(var(--mg-week-days), minmax(0, 1fr));
+}
+
+.mg-week-gutter {
+  border-right: 1px solid var(--mg-line);
+  color: var(--mg-faint);
+  font-size: calc(10px * var(--mg-size));
+  text-align: right;
+}
+
+.mg-week-strips .mg-week-gutter {
+  padding: calc(4px * var(--mg-density)) calc(6px * var(--mg-density));
+}
+
+.mg-week-day {
+  padding: calc(4px * var(--mg-density)) calc(6px * var(--mg-density));
+  border-right: 1px solid var(--mg-line);
+  border-bottom: 1px solid var(--mg-line);
+  color: var(--mg-dim);
+  font-size: calc(11px * var(--mg-size));
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  outline: none;
+}
+
+.mg-week-day[aria-selected='true'] {
+  background: color-mix(in srgb, var(--mg-accent) 7%, transparent);
+  color: var(--mg-text);
+}
+
+.mg-week-day:focus-visible {
+  box-shadow: inset 0 0 0 2px var(--mg-accent);
+}
+
+.mg-week-today {
+  color: var(--mg-accent);
+  font-weight: 700;
+}
+
+.mg-week-strip {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-height: calc(26px * var(--mg-tall));
+  padding: 2px;
+  border-right: 1px solid var(--mg-line);
+  border-bottom: 1px solid var(--mg-line-strong);
+}
+
+.mg-week-strip[data-dropping='true'] {
+  background: color-mix(in srgb, var(--mg-accent) 12%, transparent);
+}
+
+.mg-week-hours {
+  position: relative;
+  min-height: 0;
+  overflow: auto;
+}
+
+.mg-week-grid {
+  position: relative;
+  background-image: repeating-linear-gradient(to bottom, transparent 0, transparent calc(var(--mg-week-hour) - 1px), var(--mg-line) calc(var(--mg-week-hour) - 1px), var(--mg-line) var(--mg-week-hour));
+}
+
+.mg-week-times {
+  position: relative;
+}
+
+.mg-week-times span {
+  position: absolute;
+  right: calc(6px * var(--mg-density));
+  transform: translateY(-50%);
+  font-family: var(--mg-mono);
+}
+
+.mg-week-column {
+  position: relative;
+  border-right: 1px solid var(--mg-line);
+}
+
+.mg-week-row {
+  display: flex;
+  gap: 6px;
+  align-items: baseline;
+  min-width: 0;
+  padding: 1px calc(6px * var(--mg-density));
+  border: 0;
+  border-radius: var(--mg-radius-small);
+  background: color-mix(in srgb, var(--mg-text) 9%, var(--mg-panel-solid));
+  box-shadow: inset 2px 0 0 var(--mg-line-strong);
+  color: var(--mg-text);
+  font: inherit;
+  font-size: calc(11px * var(--mg-size));
+  line-height: calc(16px * var(--mg-tall));
+  text-align: left;
+  white-space: nowrap;
+  overflow: hidden;
+  cursor: grab;
+  touch-action: none;
+}
+
+.mg-week-row[data-colour] {
+  background: color-mix(in srgb, var(--mg-tint) 24%, var(--mg-panel-solid));
+  box-shadow: inset 2px 0 0 var(--mg-tint);
+}
+
+.mg-week-row:focus-visible {
+  outline: 2px solid var(--mg-accent);
+  outline-offset: -1px;
+}
+
+.mg-week-timed {
+  position: absolute;
+  flex-direction: column;
+  gap: 0;
+  align-items: stretch;
+  padding-top: 2px;
+  border-left: 1px solid var(--mg-panel-solid);
+}
+
+.mg-week-lifted {
+  opacity: 0.45;
+}
+
+.mg-week-time {
+  color: var(--mg-dim);
+  font-family: var(--mg-mono);
+  font-size: calc(10px * var(--mg-size));
+}
+
+.mg-week-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.mg-week-ghost {
+  position: absolute;
+  left: 2px;
+  right: 2px;
+  padding: 1px calc(6px * var(--mg-density));
+  border: 1px dashed var(--mg-accent);
+  border-radius: var(--mg-radius-small);
+  background: color-mix(in srgb, var(--mg-accent) 12%, transparent);
+  color: var(--mg-accent);
+  font-family: var(--mg-mono);
+  font-size: calc(10px * var(--mg-size));
+  pointer-events: none;
+}
+
+.mg-week-refused {
+  margin: 0;
+  padding: calc(6px * var(--mg-density)) calc(10px * var(--mg-density));
+  border-right: 1px solid var(--mg-line);
+  border-bottom: 1px solid var(--mg-line);
+  color: var(--mg-bad, #ff6b6b);
+  font-size: calc(12px * var(--mg-size));
+}

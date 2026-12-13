@@ -650,6 +650,26 @@ const source: BoardSource = {
 
 `test/field.test.ts`; `test/fields.mjs`. The demo's New order (Alt+O).
 
+## A calendar's week and day
+
+```tsx
+{ id: 'week', name: 'Week', shared: false, layout: 'calendar', date: 'slot', span: 'week' }   // a view, as data
+<CalendarView … span={span} onSpan={setSpan} onMove={(index, value) => ask(index, value)} />
+```
+
+- A month, a week or a day (decision 0063); M, W and D choose it, ‹ and › go by it. In a week or a day each row with
+  a time stands at it, rows at once side by side (`lanesOf`), rows with only a day in the day's strip.
+- A row is dragged to a day and a quarter hour, or into a day's strip (only its day kept); Esc takes it back. Or moved
+  by Alt and the arrows: a day across, a quarter hour up and down.
+- Keys: ← → a day, ↓ into a day's rows and along them, ↑ back, Enter opens one, Esc back to the day, Page Up and Down
+  a span.
+- `TableViews` asks the source's `change` for a move; a refusal is said under the calendar. The value keeps its form
+  (`movedValue`).
+- Pure: `weekStart`, `spanDays`, `spanStep`, `spanSaid`, `whenOf`, `timeSaid`, `movedValue`, `placedByDay`, `lanesOf`,
+  `minutesAt`, `moveByKey`, `spanDayStep`.
+
+`test/calendar.test.ts`; `test/calendar.mjs`, with the shot `calendar-week`. The demo's Deliveries (Alt+V).
+
 ## Prose
 
 ```tsx

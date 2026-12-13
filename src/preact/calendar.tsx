@@ -2,14 +2,18 @@
 // rows as chips (three, then "+N more"), tinted by the view's colours. ‹ and › go a month, Today to this month. The
 // keyboard is on one day at a time: the arrows go a day or a week, Page Up and Down a month (the month shown follows);
 // Enter opens the day's one row, or a list of its rows to choose from; a click on a chip opens its row. The rules are
-// `src/core/layouts.ts`.
+// `src/core/layouts.ts`. A week or a day (decision 0063) is `WeekView`, chosen by the span (M, W and D on the calendar).
 
 import { useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { shownCell } from '../core/cells.ts';
-import { dateMoved, dayStep, monthDays, monthSaid, rowsByDay } from '../core/layouts.ts';
+import type { Span } from '../core/calendar.ts';
+import { SPAN_NAMES, SPANS, spanSaid, spanStep } from '../core/calendar.ts';
+import { dayStep, monthDays, monthSaid, rowsByDay } from '../core/layouts.ts';
 import type { Shown } from '../core/views.ts';
 import type { Field, Row } from '../core/windowed.ts';
+import { WeekView } from './calweek.tsx';
 import { Popover } from './fields.tsx';
+import { Segmented } from './tabstrip.tsx';
 
 const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 const CHIPS = 3;
@@ -24,25 +28,34 @@ export interface CalendarProps {
   /** Today, as `YYYY-MM-DD` (a check gives its own); the month first shown is that of the first row placed, or today's. */
   today?: string;
   onOpen?: (row: Row, index: number) => void;
+  /** A month, a week or a day; a month where none is said. */
+  span?: Span;
+  /** Told the span a person chose; with none, the span cannot be changed here. */
+  onSpan?: (span: Span) => void;
+  /** Asked to move row `index` to a value of its date, in a week or a day; a sentence refuses it. */
+  onMove?: (index: number, value: string) => Promise<string | null>;
 }
+
+const SPAN_KEYS: Readonly<Record<string, Span>> = { m: 'month', w: 'week', d: 'day' };
 
 const todayOf = () => new Date().toISOString().slice(0, 10);
 const daySaid = (date: string) => new Date(`${date}T00:00:00Z`).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
 
-export function CalendarView({ shown, colourAt, date, title, label, today = todayOf(), onOpen }: CalendarProps) {
+export function CalendarView({ shown, colourAt, date, title, label, today = todayOf(), onOpen, span = 'month', onSpan, onMove }: CalendarProps) {
   const byDay = useMemo(() => (date ? rowsByDay(shown, date.id) : new Map<string, number[]>()), [shown, date?.id]);
   const first = useMemo(() => [...byDay.keys()].sort()[0] ?? today, [byDay]);
   const [focused, setFocused] = useState(first);
   const [listing, setListing] = useState<string | null>(null);
   const grid = useRef<HTMLDivElement>(null);
   const moved = useRef(false);
+  const root = useRef<HTMLDivElement>(null);
   const days = monthDays(focused);
   const rowOf = (index: number): Row => (shown[index] && !('band' in shown[index]!) ? (shown[index] as { row: Row }).row : {});
   const named = (index: number) => (title ? shownCell(title, rowOf(index)[title.id]) || 'Untitled' : 'Untitled');
 
   useLayoutEffect(() => {
     if (!moved.current) return;
-    grid.current?.querySelector<HTMLElement>(`[data-date="${focused}"]`)?.focus();
+    root.current?.querySelector<HTMLElement>(`[data-date="${focused}"], [data-day="${focused}"]`)?.focus();
     moved.current = false;
   });
 
@@ -73,22 +86,38 @@ export function CalendarView({ shown, colourAt, date, title, label, today = toda
     event.stopPropagation();
   };
 
+  // M, W and D choose the span while the keyboard is in the calendar, not in a field of it.
+  const onSpanKey = (event: KeyboardEvent) => {
+    const to = SPAN_KEYS[event.key];
+    if (!to || !onSpan || event.altKey || event.ctrlKey || event.metaKey || (event.target as HTMLElement).closest('input, textarea, [contenteditable]')) return;
+    event.preventDefault();
+    onSpan(to);
+    moved.current = true;
+  };
+
   return (
-    <div class="mg-month">
+    <div class="mg-month" ref={root} data-span={span} onKeyDown={onSpanKey}>
       <div class="mg-month-head">
-        <button type="button" class="mg-month-step" aria-label="The month before" onClick={() => go(dateMoved(focused, 0, -1))}>
+        <button type="button" class="mg-month-step" aria-label={`The ${span} before`} onClick={() => go(spanStep(focused, span, -1))}>
           ‹
         </button>
         <h3 class="mg-month-name" aria-live="polite">
-          {monthSaid(focused)}
+          {spanSaid(focused, span)}
         </h3>
-        <button type="button" class="mg-month-step" aria-label="The month after" onClick={() => go(dateMoved(focused, 0, 1))}>
+        <button type="button" class="mg-month-step" aria-label={`The ${span} after`} onClick={() => go(spanStep(focused, span, 1))}>
           ›
         </button>
+        {onSpan && (
+          <span class="mg-month-spans">
+            <Segmented label="Span" options={SPANS} value={span} onChange={onSpan} names={SPAN_NAMES} />
+          </span>
+        )}
         <button type="button" class="mg-month-today" onClick={() => go(today)}>
           Today
         </button>
       </div>
+      {span !== 'month' && <WeekView shown={shown} colourAt={colourAt} date={date} title={title} label={label} span={span} focused={focused} onFocused={setFocused} today={today} onOpen={onOpen} onMove={onMove} />}
+      {span === 'month' && (
       <div class="mg-month-grid" ref={grid} role="grid" aria-label={`${label} by ${date.name}, ${monthSaid(focused)}`} onKeyDown={onKeyDown}>
         <div class="mg-month-week mg-month-weekdays" role="row">
           {WEEKDAYS.map((one) => (
@@ -131,6 +160,7 @@ export function CalendarView({ shown, colourAt, date, title, label, today = toda
           </div>
         ))}
       </div>
+      )}
       <Popover open={listing !== null} anchor={() => (listing ? (grid.current?.querySelector<HTMLElement>(`[data-date="${listing}"]`) ?? null) : null)} close={() => setListing(null)} label={listing ? daySaid(listing) : ''} class="mg-month-list">
         <DayList
           title={listing ? daySaid(listing) : ''}

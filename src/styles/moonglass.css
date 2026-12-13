@@ -38,6 +38,7 @@
 @import './desktop.css';
 @import './inbox.css';
 @import './prose.css';
+@import './calendar.css';
 
 :root {
   --mg-bg: #05070e;

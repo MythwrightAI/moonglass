@@ -4,6 +4,7 @@
 // sorted, grouped into bands) and a table source that shows them, so the windowed table draws a view as it draws any
 // source. The binding (`src/preact/views.tsx`) draws the views' tabs, the chips and the draft bar.
 
+import type { Span } from './calendar.ts';
 import type { ColourRule, ViewLayout } from './layouts.ts';
 import { colourOf } from './layouts.ts';
 import type { Cell, Field, Row, TableSource } from './windowed.ts';
@@ -48,6 +49,8 @@ export interface View {
   title?: string;
   /** The date a calendar places rows by; the first date where none is said. */
   date?: string;
+  /** How much a calendar shows at once: a month where none is said (decision 0063). */
+  span?: Span;
   /** Colours given to the rows that keep to rules, the first a row keeps to winning. */
   colours?: readonly ColourRule[];
 }

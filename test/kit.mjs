@@ -107,20 +107,22 @@ try {
     const mark = row.querySelector('.mg-segmented-mark');
     const target = row.querySelector('[role="radio"]:nth-of-type(2)');
     const path = [];
-    const at = () => {
+    // Each place read with its frame's own time, which the glide is drawn at: the time the script ran is later by
+    // whatever ran before it, so under load two places a frame apart could read as a step in a sliver of time.
+    const at = (time) => {
       const box = mark.getBoundingClientRect();
-      return { left: box.left, right: box.right, t: performance.now() };
+      return { left: box.left, right: box.right, t: time };
     };
     target.click();
     const began = performance.now();
     let grown = false;
     await new Promise((done) => {
-      const look = () => {
+      const look = (time) => {
         if (!grown && performance.now() - began > 140) {
           target.style.paddingRight = '48px';
           grown = true;
         }
-        path.push(at());
+        path.push(at(time));
         if (performance.now() - began < 700) requestAnimationFrame(look);
         else done();
       };

@@ -15,6 +15,7 @@ import { COLOURS, dateField, LAYOUT_NAMES, LAYOUTS, titleField } from '../core/l
 import type { Op, Rule, View } from '../core/views.ts';
 import type { Picked } from '../core/picking.ts';
 import { NOTHING_PICKED } from '../core/picking.ts';
+import { ask } from '../core/cells.ts';
 import { changed, drafted, OPS, ruleSaid, viewedFields, viewedSource } from '../core/views.ts';
 import { BulkBar } from './bulk.tsx';
 import type { Row, TableSource } from '../core/windowed.ts';
@@ -65,6 +66,9 @@ export function TableViews({ app, source, label, views: given, onViews, onOpen, 
   const draft = drafts[view.id];
   const shown = draft ?? view;
   const viewed = useMemo(() => viewedSource(source, shown, words), [source, shown, words]);
+  // Drawn again as the source's rows change, whatever the layout: a calendar's row moved, a gallery's card changed.
+  const [, redraw] = useState(0);
+  useEffect(() => viewed.listen?.(() => redraw((n) => n + 1)), [viewed]);
   // The rows chosen are places in what the view shows: another view, or other words, lets them go.
   const [picked, setPicked] = useState<Picked>(NOTHING_PICKED);
   useEffect(() => setPicked(NOTHING_PICKED), [viewed]);
@@ -258,7 +262,24 @@ export function TableViews({ app, source, label, views: given, onViews, onOpen, 
         {(layout === 'gallery' || layout === 'list') && (
           <Cards key={`${view.id}-${layout}`} shown={viewed.shown()} colourAt={viewed.colourAt} fields={shownFields} title={title} label={label} list={layout === 'list'} picked={picked} onPick={setPicked} onOpen={opened} />
         )}
-        {layout === 'calendar' && <CalendarView key={view.id} shown={viewed.shown()} colourAt={viewed.colourAt} date={date} title={titleField(shownFields, shown.title)} label={label} today={today} onOpen={opened} />}
+        {layout === 'calendar' && (
+          <CalendarView
+            key={view.id}
+            shown={viewed.shown()}
+            colourAt={viewed.colourAt}
+            date={date}
+            title={titleField(shownFields, shown.title)}
+            label={label}
+            today={today}
+            onOpen={opened}
+            span={shown.span ?? 'month'}
+            onSpan={(next) => change({ span: next })}
+            onMove={viewed.change && date ? async (index, value) => {
+              const said = await ask(() => viewed.change!(index, date.id, value));
+              return said.ok ? null : (said.why ?? 'That move was not taken.');
+            } : undefined}
+          />
+        )}
         <BulkBar app={app} table={label} source={viewed} picked={picked} onPick={setPicked} />
       </div>
     </div>
