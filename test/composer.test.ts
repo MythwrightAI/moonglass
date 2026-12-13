@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { canSend, dataOf, filesOf, fitWay, GLASS_LINE, GLASS_SIZE, isPicture, keyOf, letterShift, pasteOf, pasteSaid, pastedName, picturesIn, sizeSaid } from '../src/core/compose.ts';
+import { canSend, completeWith, dataOf, filesOf, fitWay, GLASS_LINE, GLASS_SIZE, isPicture, keyOf, letterShift, Outbox, pasteOf, pasteSaid, pastedName, picturesIn, recallStep, sizeSaid, triggerAt, typingSaid } from '../src/core/compose.ts';
 
 const file = (name: string, type = 'image/png', size = 10) => ({ name, type, size });
 
@@ -69,4 +69,46 @@ test("a font's letters are put on the line's middle by whole pixels: none for a 
   assert.equal(Number.isInteger(letterShift(15.9, 4.2, 8.8)), true);
   assert.equal(GLASS_SIZE, 17);
   assert.equal(GLASS_LINE, 26);
+});
+
+test('a word after @ anywhere, or / at the very start, asks for offers while the caret is in it', () => {
+  assert.deepEqual(triggerAt('ask @ad', 7), { trigger: '@', query: 'ad', start: 4 });
+  assert.deepEqual(triggerAt('/sta', 4), { trigger: '/', query: 'sta', start: 0 });
+  assert.equal(triggerAt('a/b', 3), null, 'a slash later on is a path');
+  assert.equal(triggerAt('ask @ada now', 12), null, 'a space typed since');
+  assert.equal(triggerAt('email@host', 10), null, 'not at a word’s start');
+});
+
+test('an offer taken replaces the word typed, with a space after, and the caret after it', () => {
+  assert.deepEqual(completeWith('ask @ad please', 4, 7, '@Ada'), { text: 'ask @Ada please', caret: 9 });
+  assert.deepEqual(completeWith('/sta', 0, 4, '/station.add'), { text: '/station.add ', caret: 13 });
+});
+
+test('Up in an empty field recalls what was sent, Down goes back towards the empty field', () => {
+  const sent = ['first', 'second'];
+  assert.deepEqual(recallStep(sent, null, 'ArrowUp', ''), { at: 1, text: 'second' });
+  assert.deepEqual(recallStep(sent, 1, 'ArrowUp', 'second'), { at: 0, text: 'first' });
+  assert.deepEqual(recallStep(sent, 0, 'ArrowDown', 'first'), { at: 1, text: 'second' });
+  assert.deepEqual(recallStep(sent, 1, 'ArrowDown', 'second'), { at: null, text: '' });
+  assert.equal(recallStep(sent, null, 'ArrowUp', 'words of my own'), null, 'the field’s own words are kept');
+  assert.equal(recallStep([], null, 'ArrowUp', ''), null);
+});
+
+test('who is typing is said as a person would', () => {
+  assert.equal(typingSaid([]), '');
+  assert.equal(typingSaid(['Ada']), 'Ada is typing…');
+  assert.equal(typingSaid(['Ada', 'Lin']), 'Ada and Lin are typing…');
+  assert.equal(typingSaid(['A', 'B', 'C', 'D']), 'Several people are typing…');
+});
+
+test('what is sent is drawn at once, never twice while on its way, and a refused one hands its words back', () => {
+  const box = new Outbox();
+  const one = box.add('hello')!;
+  assert.equal(box.add('hello'), null, 'not twice while sending');
+  assert.equal(box.list[0]!.state, 'sending');
+  box.sent(one);
+  assert.equal(box.list[0]!.state, 'sent');
+  const two = box.add('fail me')!;
+  assert.equal(box.refuse(two), 'fail me');
+  assert.equal(box.list.length, 1);
 });

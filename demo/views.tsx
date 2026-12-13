@@ -6,7 +6,8 @@ import type { MoonGlass } from '../src/core/app.ts';
 import { propertyGrid } from '../src/core/props.ts';
 import { idOf, kindOf } from '../src/core/selection.ts';
 import type { TreeNode } from '../src/core/tree.ts';
-import { Chart, Composer, Segmented, StatTile, TreeView, useHeard } from '../src/preact/index.ts';
+import { Chart, Composer, Segmented, Sending, StatTile, TreeView, Typing, useHeard } from '../src/preact/index.ts';
+import type { Offer } from '../src/core/compose.ts';
 import { ZoomArea } from '../src/nav/index.ts';
 import { carId, whereIs } from './model.ts';
 import type { LineModel } from './model.ts';
@@ -189,15 +190,34 @@ interface Note {
   text: string;
   files: { name: string; url: string | null; size: number }[];
   at: string;
+  state: 'sending' | 'sent';
 }
+
+/** Who may be named in a note, after @. */
+const PEOPLE = [
+  { id: 'ada', label: '@Ada', hint: 'Line lead' },
+  { id: 'lin', label: '@Lin', hint: 'Paint shop' },
+  { id: 'sam', label: '@Sam', hint: 'Quality' },
+  { id: 'builder', label: '@builder', hint: 'An agent: builds what is asked' },
+];
 
 /**
  * Notes on the line, written in the kit's composer: + attaches files (or, from its menu, a snapshot of the line or
  * the count built), and a file can be dropped or pasted in. The demo keeps what is sent in memory; an app decides
  * where files go.
  */
-export function Notes({ line }: { line: LineModel }) {
+export function Notes({ line, app }: { line: LineModel; app?: MoonGlass }) {
   const [notes, setNotes] = useState<Note[]>([]);
+  const [typing, setTyping] = useState<string[]>([]);
+  // @ names a person or an agent; / at the start runs one of the app's commands (decision 0029).
+  const offers = ({ trigger, query }: { trigger: string; query: string }): Offer[] => {
+    const q = query.toLowerCase();
+    if (trigger === '@') return PEOPLE.filter((one) => one.label.slice(1).toLowerCase().startsWith(q)).map((one) => ({ ...one, insert: one.label }));
+    return (app?.commands.list() ?? [])
+      .filter((one) => one.id.startsWith(q) || one.name.toLowerCase().includes(q))
+      .slice(0, 8)
+      .map((one) => ({ id: one.id, label: `/${one.id}`, insert: `/${one.id}`, hint: one.name }));
+  };
   const list = useRef<HTMLOListElement>(null);
   useEffect(() => list.current?.lastElementChild?.scrollIntoView({ block: 'nearest' }), [notes.length]);
   return (
@@ -206,6 +226,7 @@ export function Notes({ line }: { line: LineModel }) {
         {notes.length === 0 && <li class="notes-none">No notes yet. Write one below; attach a file with +, or drop or paste one.</li>}
         {notes.map((note) => (
           <li key={note.id} class="notes-note">
+            <Sending state={note.state}>
             <span class="notes-at">{note.at}</span>
             {note.text && <p>{note.text}</p>}
             {note.files.length > 0 && (
@@ -215,12 +236,17 @@ export function Notes({ line }: { line: LineModel }) {
                 ))}
               </ul>
             )}
+            </Sending>
           </li>
         ))}
       </ol>
+      <Typing names={typing} />
       <Composer
-        placeholder="Note something about the line"
+        placeholder="Note something about the line: @ names someone, / at the start a command"
         label="Note"
+        offers={offers}
+        recall={notes.filter((one) => one.state === 'sent' && one.text).map((one) => one.text)}
+        clearAtOnce
         actions={[
           {
             id: 'snapshot',
@@ -233,9 +259,26 @@ export function Notes({ line }: { line: LineModel }) {
           },
           { id: 'built', label: 'Insert the number built', run: ({ insert }) => insert(`${line.built()} built`) },
         ]}
-        onSend={({ text, files }) => {
+        onSend={async ({ text, files }) => {
+          // A command at the start is run, not noted.
+          const command = /^\/(\S+)\s*$/.exec(text)?.[1];
+          if (command && app?.commands.has(command)) return void app.run(command);
+          // Drawn at once, faint, while it is on its way; a note that says "refuse" is refused, as a server might.
           const at = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
-          setNotes((was) => [...was, { id: was.length + 1, text, at, files: files.map((one) => ({ name: one.name, size: one.size, url: one.type.startsWith('image/') ? URL.createObjectURL(one) : null })) }]);
+          const id = Date.now();
+          setNotes((was) => [...was, { id, text, at, state: 'sending', files: files.map((one) => ({ name: one.name, size: one.size, url: one.type.startsWith('image/') ? URL.createObjectURL(one) : null })) }]);
+          await new Promise((done) => setTimeout(done, 700));
+          if (/\brefuse\b/i.test(text)) {
+            setNotes((was) => was.filter((one) => one.id !== id));
+            return 'The line refused this note: it says "refuse". Change it and send it again.';
+          }
+          setNotes((was) => was.map((one) => (one.id === id ? { ...one, state: 'sent' } : one)));
+          // Someone named answers: they are shown typing for a moment.
+          const named = PEOPLE.find((one) => text.includes(one.label));
+          if (named) {
+            setTyping([named.label.slice(1)]);
+            setTimeout(() => setTyping([]), 1800);
+          }
         }}
       />
     </div>

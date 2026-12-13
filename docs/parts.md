@@ -148,6 +148,28 @@ app.toasts.wait('Waiting for the server…');   app.toasts.wait(null);
 `test/toast.test.ts`; `test/menus.mjs`. In the demo, Remove a station (Alt+-) and its Undo; `server.wait` in the
 palette.
 
+## The composer's sending
+
+```tsx
+<Typing names={typing} />
+<Composer
+  offers={({ trigger, query }) => (trigger === '@' ? people(query) : commands(query))}   // { id, label, insert, hint }
+  recall={sent}                       // ↑ in the empty field brings these back, newest first
+  clearAtOnce                         // out of the field at once; words back if refused
+  onSend={async ({ text }) => { const id = draw(text); const ok = await post(text); return ok ? void arrived(id) : 'Why it was refused.'; }}
+/>
+<Sending state={note.state}>…</Sending>   // faint, with "Sending…", while on its way
+```
+
+- `offers`: a word after `@` anywhere, or `/` at the very start (`triggerAt`), lists what the app offers above the
+  field; ↑ ↓ move, Enter or Tab take one (`completeWith`), Esc lets them go for that word.
+- `clearAtOnce`: the field empties the moment it is sent, once only while busy; `onSend` answering `false` or a
+  sentence puts the words and files back, the sentence said under the field as an alert. `Outbox` keeps what is on
+  its way for the app's list (`add` refuses words already on their way, `sent`, `refuse` hands the words back).
+- `recall`: ↑ in the empty field and ↓ back (`recallStep`). `Typing` says who is typing (`typingSaid`).
+
+`test/composer.test.ts`; `test/sending.mjs`. The demo's Notes (Alt+N).
+
 ## Fields and pickers
 
 ```tsx

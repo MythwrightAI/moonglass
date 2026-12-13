@@ -307,3 +307,65 @@
 :root[data-tier='flat'] .mg-composer[data-look='glass'] .mg-composer-row::before {
   display: none;
 }
+
+/* What is offered after @ or / (decision 0029): a list above the field, the one the keyboard is on filled. */
+.mg-composer-offers {
+  position: absolute;
+  left: 0;
+  bottom: calc(100% + 4px);
+  z-index: 5;
+  min-width: 220px;
+  max-width: min(420px, 100%);
+  max-height: 240px;
+  margin: 0;
+  padding: 4px 0;
+  overflow-y: auto;
+  list-style: none;
+  border: 1px solid var(--mg-line-strong);
+  border-radius: var(--mg-radius);
+  background: var(--mg-palette-bg);
+  -webkit-backdrop-filter: var(--mg-palette-filter);
+  backdrop-filter: var(--mg-palette-filter);
+  box-shadow: var(--mg-palette-depth);
+  font-size: 13px;
+}
+
+.mg-composer-offers li {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  padding: 5px 12px;
+  cursor: default;
+}
+
+.mg-composer-offers li[aria-selected='true'] {
+  background: color-mix(in srgb, var(--mg-accent) 16%, transparent);
+}
+
+.mg-composer-offer-hint {
+  color: var(--mg-faint);
+  font-size: 12px;
+}
+
+.mg-composer-note.is-refusal {
+  color: #ff8a8a;
+}
+
+/* Who is typing, and what was sent drawn faint while it is on its way. */
+.mg-typing {
+  min-height: 16px;
+  margin: 2px 0 0;
+  color: var(--mg-faint);
+  font-size: 12px;
+}
+
+.mg-sending[data-state='sending'] {
+  opacity: 0.55;
+}
+
+.mg-sending-said {
+  display: block;
+  margin-top: 2px;
+  color: var(--mg-faint);
+  font-size: 11px;
+}

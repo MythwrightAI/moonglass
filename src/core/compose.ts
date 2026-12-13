@@ -158,3 +158,93 @@ export function letterShift(ascent: number, descent: number, xHeight: number, li
   const baseline = (line - (ascent + descent)) / 2 + ascent;
   return Math.round(baseline - xHeight / 2 - line / 2);
 }
+
+/** What a composer offers as a word is typed after `@` (people, agents) or `/` (commands): what is put in its place. */
+export interface Offer {
+  id: string;
+  label: string;
+  /** What replaces the trigger and the words typed after it, a space following. */
+  insert: string;
+  /** A second line, quieter (an agent's role, a command's key). */
+  hint?: string;
+}
+
+/**
+ * The word being typed at the caret that asks for offers (decision 0029): one starting with a trigger (`@`, `/`) at the
+ * start of the text or after a space, the caret in it, no space typed since. Null where there is none.
+ */
+export function triggerAt(text: string, caret: number, triggers: readonly string[] = ['@', '/']): { trigger: string; query: string; start: number } | null {
+  const before = text.slice(0, caret);
+  const start = Math.max(before.lastIndexOf(' '), before.lastIndexOf('\n')) + 1;
+  const word = before.slice(start);
+  const trigger = triggers.find((one) => word.startsWith(one));
+  if (!trigger) return null;
+  // A slash asks for a command only at the very start (a path or a fraction later in the text does not).
+  if (trigger === '/' && start !== 0) return null;
+  return { trigger, query: word.slice(trigger.length), start };
+}
+
+/** The text with the word from `start` to the caret replaced by `insert` and a space, and where the caret goes. */
+export function completeWith(text: string, start: number, caret: number, insert: string): { text: string; caret: number } {
+  const after = text.slice(caret).replace(/^\S*/, '');
+  const put = `${insert} `;
+  return { text: text.slice(0, start) + put + after.replace(/^ /, ''), caret: start + put.length };
+}
+
+/**
+ * Up and Down through what was sent (`sent`, oldest first) from the field: Up with the field empty, or at what was
+ * recalled, goes to the one before; Down to the one after, then empty. Null where the key is the field's own.
+ */
+export function recallStep(sent: readonly string[], at: number | null, key: string, text: string): { at: number | null; text: string } | null {
+  if (!sent.length) return null;
+  const recalled = at !== null && text === sent[at];
+  if (key === 'ArrowUp' && (text === '' || recalled)) {
+    const to = at === null ? sent.length - 1 : Math.max(0, at - 1);
+    return { at: to, text: sent[to]! };
+  }
+  if (key === 'ArrowDown' && recalled) return at! + 1 < sent.length ? { at: at! + 1, text: sent[at! + 1]! } : { at: null, text: '' };
+  return null;
+}
+
+/** Who is typing, said as a person would: "Ada is typing…", "Ada and Lin are typing…", "Several people are typing…". */
+export function typingSaid(names: readonly string[]): string {
+  if (!names.length) return '';
+  if (names.length === 1) return `${names[0]} is typing…`;
+  if (names.length === 2) return `${names[0]} and ${names[1]} are typing…`;
+  if (names.length === 3) return `${names[0]}, ${names[1]} and ${names[2]} are typing…`;
+  return 'Several people are typing…';
+}
+
+/** A sent message's way: drawn at once, faint, while it is sending; as itself once sent. A refused one leaves. */
+export interface Outgoing {
+  id: number;
+  text: string;
+  state: 'sending' | 'sent';
+}
+
+/** What was sent and how far it has got: each drawn at once, faint, never sent twice, its words back if refused. */
+export class Outbox {
+  list: Outgoing[] = [];
+  private next = 1;
+
+  /** Something sent: drawn at once, sending. Its id; nothing is added for words already on their way. */
+  add(text: string): number | null {
+    if (this.list.some((one) => one.state === 'sending' && one.text === text)) return null;
+    const id = this.next++;
+    this.list = [...this.list, { id, text, state: 'sending' }];
+    return id;
+  }
+
+  /** It arrived. */
+  sent(id: number): void {
+    this.list = this.list.map((one) => (one.id === id ? { ...one, state: 'sent' } : one));
+  }
+
+  /** It was refused: it leaves the list, and its words are handed back, for the field to hold again. */
+  refuse(id: number): string | null {
+    const one = this.list.find((item) => item.id === id);
+    if (!one) return null;
+    this.list = this.list.filter((item) => item.id !== id);
+    return one.text;
+  }
+}

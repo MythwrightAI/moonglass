@@ -10,7 +10,8 @@ import type { ComponentChildren } from 'preact';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import type { Presented } from './presence.tsx';
 import { presenceProps, usePresence } from './presence.tsx';
-import { canSend, dataOf, fitWay, GLASS_LINE, GLASS_SIZE, isPicture, keyOf, letterShift, pasteOf, pasteSaid, pastedName, sizeSaid } from '../core/compose.ts';
+import type { Offer } from '../core/compose.ts';
+import { canSend, completeWith, dataOf, fitWay, GLASS_LINE, GLASS_SIZE, isPicture, keyOf, letterShift, pasteOf, pasteSaid, pastedName, recallStep, sizeSaid, triggerAt, typingSaid } from '../core/compose.ts';
 import { tooltip } from '../core/tooltip.ts';
 
 /**
@@ -47,7 +48,7 @@ export interface ComposerAction {
 
 export interface ComposerProps {
   /** Told what was written and attached; return `false` (or a promise of it) to keep both, as when sending failed. */
-  onSend: (sent: Sent) => void | boolean | Promise<void | boolean>;
+  onSend: (sent: Sent) => void | boolean | string | Promise<void | boolean | string>;
   /** What the field says while empty. */
   placeholder?: string;
   /** The field's name for a screen reader. */
@@ -73,6 +74,20 @@ export interface ComposerProps {
    * the line's middle for the font the page has; 14 px corners, the owner's one exception to square corners).
    */
   look?: 'plain' | 'glass';
+  /**
+   * What is offered as a word is typed after a trigger (`@` anywhere, `/` at the start): people, agents, commands. ↑ ↓
+   * move, Enter or Tab take one, Esc lets the offers go (decision 0029).
+   */
+  offers?: (ask: { trigger: string; query: string }) => readonly Offer[];
+  /** The triggers that ask for offers; `@` and `/` unless said. */
+  triggers?: readonly string[];
+  /** What was sent before, oldest first: ↑ in the empty field recalls it, ↓ goes back (decision 0029). */
+  recall?: readonly string[];
+  /**
+   * Cleared the moment it is sent, the app drawing what was sent at once, faint (decision 0029); if `onSend` answers
+   * `false`, or a sentence (the refusal), the words and files are put back, and the sentence said under the field.
+   */
+  clearAtOnce?: boolean;
 }
 
 interface Attached {
@@ -84,7 +99,7 @@ interface Attached {
 
 let next = 1;
 
-export function Composer({ onSend, placeholder = 'Write a message', label = 'Message', accept, actions = [], disabled = false, onText, initial = '', rows = 8, mayBeEmpty = false, end, look = 'plain' }: ComposerProps) {
+export function Composer({ onSend, placeholder = 'Write a message', label = 'Message', accept, actions = [], disabled = false, onText, initial = '', rows = 8, mayBeEmpty = false, end, look = 'plain', offers, triggers = ['@', '/'], recall, clearAtOnce = false }: ComposerProps) {
   const [text, setText] = useState(initial);
   const [attached, setAttached] = useState<Attached[]>([]);
   const [over, setOver] = useState(false);
@@ -93,7 +108,26 @@ export function Composer({ onSend, placeholder = 'Write a message', label = 'Mes
   const menuShown = usePresence(menu, { kind: 'pop', origin: 'bottom left' });
   const [note, setNote] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  // The note under the field is a refusal (said as an alert) rather than a word about a paste.
+  const [refused, setRefused] = useState(false);
   const field = useRef<HTMLTextAreaElement>(null);
+  const [caret, setCaret] = useState(initial.length);
+  const [offerAt, setOfferAt] = useState(0);
+  // Offers let go by Esc for the word they were for, until another is typed.
+  const [letGo, setLetGo] = useState<number | null>(null);
+  const recalled = useRef<number | null>(null);
+  // Where the caret goes once new words are in the field: put there as they are drawn, before the next key.
+  const placeCaret = useRef<number | null>(null);
+  useLayoutEffect(() => {
+    if (placeCaret.current === null) return;
+    field.current?.setSelectionRange(placeCaret.current, placeCaret.current);
+    placeCaret.current = null;
+  });
+  const asked = offers ? triggerAt(text, caret, triggers) : null;
+  const offered = asked && asked.start !== letGo ? offers!(asked) : [];
+  const offersShown = usePresence(offered.length > 0, { kind: 'pop', origin: 'bottom left' });
+  const kept = useRef(offered);
+  if (offered.length) kept.current = offered;
   const picker = useRef<HTMLInputElement>(null);
   const fittedTo = useRef(-1);
 
@@ -148,6 +182,7 @@ export function Composer({ onSend, placeholder = 'Write a message', label = 'Mes
     setText(value);
     onText?.(value);
     setNote(null);
+    setRefused(false);
   };
 
   const ready = (mayBeEmpty || canSend(text, attached)) && !disabled && !busy;
@@ -155,20 +190,79 @@ export function Composer({ onSend, placeholder = 'Write a message', label = 'Mes
     if (!ready) return;
     setBusy(true);
     const files = attached.map((one) => one.file);
-    let kept = false;
+    const words = text;
+    const were = attached;
+    recalled.current = null;
+    if (clearAtOnce) {
+      // Cleared at once; the app draws what was sent, faint, until it has arrived (decision 0029).
+      setAttached([]);
+      write('');
+    }
+    let answer: void | boolean | string = undefined;
     try {
-      kept = (await onSend({ text: text.trim(), files })) === false;
+      answer = await onSend({ text: words.trim(), files });
+    } catch (error) {
+      answer = error instanceof Error ? error.message : String(error);
     } finally {
       setBusy(false);
     }
-    if (kept) return;
-    attached.forEach((one) => one.url && URL.revokeObjectURL(one.url));
-    setAttached([]);
-    write('');
+    const refused = answer === false || typeof answer === 'string';
+    if (refused) {
+      // Refused: the words and files back in the field, and why under it.
+      if (clearAtOnce) {
+        setAttached(were);
+        write(words);
+      }
+      if (typeof answer === 'string') (setNote(answer), setRefused(true));
+      field.current?.focus();
+      return;
+    }
+    if (!clearAtOnce) {
+      attached.forEach((one) => one.url && URL.revokeObjectURL(one.url));
+      setAttached([]);
+      write('');
+    } else were.forEach((one) => one.url && URL.revokeObjectURL(one.url));
     field.current?.focus();
+  };
+  const take = (offer: Offer) => {
+    if (!asked) return;
+    const done = completeWith(text, asked.start, caret, offer.insert);
+    write(done.text);
+    setCaret(done.caret);
+    setOfferAt(0);
+    placeCaret.current = done.caret;
   };
 
   const onKeyDown = (event: KeyboardEvent) => {
+    // The offers first, while they are shown: ↑ ↓ move, Enter or Tab take one, Esc lets them go.
+    if (offered.length && !event.isComposing) {
+      const at = Math.min(offerAt, offered.length - 1);
+      if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+        event.preventDefault();
+        return setOfferAt((at + (event.key === 'ArrowDown' ? 1 : offered.length - 1)) % offered.length);
+      }
+      if ((event.key === 'Enter' && !event.shiftKey) || event.key === 'Tab') {
+        event.preventDefault();
+        return take(offered[at]!);
+      }
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        event.stopPropagation();
+        return setLetGo(asked!.start);
+      }
+    }
+    // What was sent before, by ↑ in the empty field (and ↓ back).
+    if (recall && (event.key === 'ArrowUp' || event.key === 'ArrowDown') && !event.shiftKey) {
+      const step = recallStep(recall, recalled.current, event.key, text);
+      if (step) {
+        event.preventDefault();
+        recalled.current = step.at;
+        write(step.text);
+        setCaret(step.text.length);
+        placeCaret.current = step.text.length;
+        return;
+      }
+    }
     const does = keyOf(event.key, { shift: event.shiftKey, ctrl: event.ctrlKey, meta: event.metaKey, composing: event.isComposing });
     if (does === 'send') {
       event.preventDefault();
@@ -257,6 +351,24 @@ export function Composer({ onSend, placeholder = 'Write a message', label = 'Mes
           ))}
         </ul>
       )}
+      {offersShown.rendered && (
+        <ul {...presenceProps(offersShown, 'mg-composer-offers')} id="mg-composer-offers" role="listbox" aria-label={asked?.trigger === '/' ? 'Commands' : 'Offered'}>
+          {kept.current.map((one, index) => (
+            <li
+              key={one.id}
+              id={`mg-composer-offer-${index}`}
+              role="option"
+              aria-selected={index === Math.min(offerAt, kept.current.length - 1)}
+              onPointerDown={(event) => event.preventDefault()}
+              onPointerMove={() => setOfferAt(index)}
+              onClick={() => take(one)}
+            >
+              <span class="mg-composer-offer-label">{one.label}</span>
+              {one.hint && <span class="mg-composer-offer-hint">{one.hint}</span>}
+            </li>
+          ))}
+        </ul>
+      )}
       <div class="mg-composer-row">
         <div class="mg-composer-plus">
           <button type="button" class="mg-composer-button" aria-label="Attach" {...tooltip('Attach files (drop or paste them here too)')} aria-haspopup={actions.length ? 'menu' : undefined} aria-expanded={actions.length ? menu : undefined} disabled={disabled} onClick={plus}>
@@ -285,7 +397,17 @@ export function Composer({ onSend, placeholder = 'Write a message', label = 'Mes
           placeholder={placeholder}
           aria-label={label}
           disabled={disabled}
-          onInput={(event) => write(event.currentTarget.value)}
+          aria-autocomplete={offers ? 'list' : undefined}
+          aria-controls={offered.length ? 'mg-composer-offers' : undefined}
+          aria-activedescendant={offered.length ? `mg-composer-offer-${Math.min(offerAt, offered.length - 1)}` : undefined}
+          onInput={(event) => {
+            write(event.currentTarget.value);
+            setCaret(event.currentTarget.selectionStart ?? event.currentTarget.value.length);
+            setOfferAt(0);
+            if (letGo !== null && !triggerAt(event.currentTarget.value, event.currentTarget.selectionStart ?? 0, triggers)) setLetGo(null);
+          }}
+          onKeyUp={(event) => (event.key === 'ArrowLeft' || event.key === 'ArrowRight' || event.key === 'Home' || event.key === 'End') && setCaret(event.currentTarget.selectionStart ?? 0)}
+          onClick={(event) => setCaret(event.currentTarget.selectionStart ?? 0)}
           onKeyDown={onKeyDown}
           onPaste={onPaste}
         />
@@ -298,7 +420,7 @@ export function Composer({ onSend, placeholder = 'Write a message', label = 'Mes
         )}
       </div>
       {note && (
-        <p class="mg-composer-note" role="status">
+        <p class={`mg-composer-note${refused ? ' is-refusal' : ''}`} role={refused ? 'alert' : 'status'}>
           {note}
         </p>
       )}
@@ -363,5 +485,25 @@ function ComposerMenu({ items, done, hands, shown }: { items: readonly ComposerA
         </li>
       ))}
     </ul>
+  );
+}
+
+/** Who is typing, said as a person would, under a conversation (`typingSaid`); nothing while no one is. */
+export function Typing({ names }: { names: readonly string[] }) {
+  const said = typingSaid(names);
+  return (
+    <p class="mg-typing" role="status" aria-live="polite">
+      {said}
+    </p>
+  );
+}
+
+/** A sent message's own line while it is on its way: drawn faint, with "Sending…" (decision 0029). */
+export function Sending({ state, children }: { state: 'sending' | 'sent'; children: ComponentChildren }) {
+  return (
+    <div class="mg-sending" data-state={state} aria-busy={state === 'sending' || undefined}>
+      {children}
+      {state === 'sending' && <span class="mg-sending-said">Sending…</span>}
+    </div>
   );
 }

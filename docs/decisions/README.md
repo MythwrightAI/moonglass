@@ -74,3 +74,4 @@ that exists, and this index to every entry with its status and date.
 | [0026](0026-what-moves-is-hidden-for-a-shot.md) | What moves is hidden for a shot, not painted over | accepted | 2026-12-13 |
 | [0027](0027-menus-and-toasts.md) | Menus and toasts are the kit's, and a native title is the kit's tooltip | accepted | 2026-12-13 |
 | [0028](0028-fields-and-pickers.md) | Fields and pickers are the kit's | accepted | 2026-12-13 |
+| [0029](0029-the-composer-sends-as-a-conversation-does.md) | The composer sends as a conversation does | accepted | 2026-12-13 |

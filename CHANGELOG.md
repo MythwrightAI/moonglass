@@ -4,6 +4,21 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.16.0 (2026-12-13)
+
+The inventory's third step (decision 0029): the composer sends as a conversation does.
+
+- `offers`: `@` anywhere and `/` at the start ask the app for offers (people, agents, commands), listed above the
+  field; ↑ ↓, Enter or Tab, Esc.
+- `clearAtOnce`: out of the field the moment it is sent, once only; `onSend` answering `false` or a refusal sentence
+  puts the words and files back with the sentence as an alert. `Sending` draws a sent message faint with "Sending…";
+  `Outbox` keeps what is on its way.
+- `recall`: ↑ in the empty field recalls what was sent. `Typing` says who is typing.
+- The caret is put where new words end as they are drawn, before the next key (a recall or an offer taken while one
+  types on no longer moves it).
+- The demo's Notes: @ people and an agent, / the app's commands (one sent is run), faint sending, a refusal, typing.
+- `test/composer.test.ts`; `test/sending.mjs` in the browser, with the shot `sending-offers`.
+
 ## 0.15.0 (2026-12-13)
 
 The inventory's second step (decision 0028): fields and pickers, the kit's own, never the browser's.

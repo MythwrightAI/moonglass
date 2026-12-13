@@ -201,7 +201,7 @@ app.views.add({ id: 'line', title: 'Line', glyph: 'line', home: 'drawer', body: 
 const effects = effectsViews(app, (path) => tierOf(linePanel.state.get<Tier | 'auto'>('tier', 'auto'), { path, reducedMotion: calmQuery.matches, headroom: short ? 0 : 1 }), theme);
 // Every kind of presence, and a dialog and a drawer that appear and leave with one line each.
 app.views.add({ id: 'motion', title: 'Motion', glyph: 'motion', home: 'main', body: { kind: 'custom', component: () => <Motion /> } });
-app.views.add({ id: 'notes', title: 'Notes', glyph: 'note', home: 'drawer-lower', body: { kind: 'custom', component: () => <Notes line={line} /> } });
+app.views.add({ id: 'notes', title: 'Notes', glyph: 'note', home: 'drawer-lower', body: { kind: 'custom', component: () => <Notes line={line} app={app} /> } });
 
 // Files, from every file source, and the extensions on offer (docs/extensions.md): Google Drive, off until the person
 // turns it on with their own OAuth client id. What they gave is kept in this browser; nothing is sent anywhere until

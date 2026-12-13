@@ -51,8 +51,9 @@ test/composer.mjs` (the composer's field at a device ratio of 1.25 with lines of
 no chatter, no nudge), `node test/kit.mjs` (the tooltip, the gliding Segmented, a dialog and the slide stage on the
 demo; `--shots`), `node test/menus.mjs` (a tab's menu by pointer and keys, a toast with Undo, the page waiting, a
 native title drawn by the kit), `node test/fields.mjs` (New order: each field and picker by keys and pointer, a
-refusal under its field) and `node test/shots.mjs` (the tabs in every look and the starter, into `docs/shots/`; look
-at them, and commit them). All nineteen use `src/check/browser.mjs`.
+refusal under its field), `node test/sending.mjs` (Notes: offers after @ and /, faint sending, recall, a refusal's
+words back, typing) and `node test/shots.mjs` (the tabs in every look and the starter, into `docs/shots/`; look at
+them, and commit them). All twenty use `src/check/browser.mjs`.
 
 **Shots are held to baselines** (0026): every shot a check takes is compared with its baseline in
 `docs/shots/baseline/` as a person sees it (anti-aliasing forgiven, canvases and running figures hidden), and the
