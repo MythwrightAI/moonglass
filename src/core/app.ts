@@ -25,6 +25,7 @@ import type { RowAction } from './picking.ts';
 import type { Searcher } from './finding.ts';
 import { paneStep } from './hotkeys.ts';
 import { focusLater } from './keyboard.ts';
+import { Peeks } from './peek.ts';
 import { Places } from './places.ts';
 import type { MotionChoice } from './presence.ts';
 import { calmOf } from './presence.ts';
@@ -134,6 +135,8 @@ export class MoonGlass {
   readonly extensions: Extensions = new Extensions(this);
   /** Addresses, each tab's walk, what a place keeps, the sets of tabs of each workspace (decision 0046). */
   readonly places: Places;
+  /** Each tab's side peek (decision 0058): one thing more at its right, with a trail of its own. */
+  readonly peeks = new Peeks();
   private layout: Dock;
   private heard = new Set<Heard>();
   private chosenTool: string | null = null;
@@ -156,6 +159,47 @@ export class MoonGlass {
     this.views.listen(() => this.viewsChanged());
     this.builtIns();
     this.places = new Places(this);
+    this.peeksAdded();
+  }
+
+  /**
+   * The side peek's commands, heard while the keyboard is in a peek (Esc shuts it, Alt and the arrows walk its trail,
+   * Ctrl+Enter opens what it shows as a tab), and a tab's peek shut with the tab (decision 0058).
+   */
+  private peeksAdded(): void {
+    const peekNow = (): string | null => (typeof document === 'undefined' ? null : (document.activeElement?.closest<HTMLElement>('[data-peek]')?.dataset.peek ?? null));
+    this.contexts.add({ id: 'peek', name: 'In a side peek', depth: 3, applies: (at) => Boolean(at?.closest('[data-peek]')) });
+    const shutting = (tab: string) => {
+      this.peeks.close(tab);
+      focusLater(() => document.querySelector<HTMLElement>(`[data-view="${CSS.escape(tab)}"] [data-peeked-from]`) ?? document.querySelector<HTMLElement>(`[data-view="${CSS.escape(tab)}"] [tabindex="0"], [data-view="${CSS.escape(tab)}"] a, [data-view="${CSS.escape(tab)}"] button`));
+    };
+    this.commands.add({ id: 'peek.close', name: 'Close the side peek', context: 'peek', run: () => (peekNow() ? (shutting(peekNow()!), true) : false) });
+    this.commands.add({ id: 'peek.back', name: 'Side peek: go back', context: 'peek', run: () => this.peeks.step(peekNow() ?? '', -1) });
+    this.commands.add({ id: 'peek.forward', name: 'Side peek: go forward', context: 'peek', run: () => this.peeks.step(peekNow() ?? '', 1) });
+    this.commands.add({
+      id: 'peek.tab',
+      name: 'Open the side peek as a tab',
+      context: 'peek',
+      run: () => {
+        const tab = peekNow();
+        const address = tab && this.peeks.shown(tab);
+        if (!tab || !address) return false;
+        this.peeks.close(tab);
+        return this.places.go(address, 'tab') === true;
+      },
+    });
+    this.keymaps.add({
+      id: 'moonglass.peek',
+      bindings: [
+        { keys: 'escape', command: 'peek.close', context: 'peek', layer: 'builtin' },
+        { keys: 'alt+left', command: 'peek.back', context: 'peek', layer: 'builtin' },
+        { keys: 'alt+right', command: 'peek.forward', context: 'peek', layer: 'builtin' },
+        { keys: 'mod+enter', command: 'peek.tab', context: 'peek', layer: 'builtin' },
+      ],
+    });
+    this.listen(() => {
+      for (const tab of this.peeks.tabs()) if (!groupOf(this.dock.root, tab)) this.peeks.close(tab);
+    });
   }
 
   /**

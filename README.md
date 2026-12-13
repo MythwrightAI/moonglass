@@ -107,7 +107,8 @@ may use it. See [docs/decisions/](docs/decisions/README.md) for why it is shaped
   tooltip, the gliding `Segmented`, dialogs (`app.dialogs`), the slide stage, the layout tokens an app applies while
   it runs (`app.tokens`: numbers, and words: a line, a list of lines, a choice), an outline an app keeps, and inbox lines.
 - `src/core/drawer.ts` and `src/preact/drawer.tsx`: drawers (decision 0011), a side menu or a sheet registered by name,
-  with its command and key; see *A side menu: drawers* below.
+  with its command and key; see *A side menu: drawers* below. `src/core/peek.ts` and `src/preact/peek.tsx`: a tab's
+  side peek (decision 0058), one thing more at the tab's right with a trail of its own, opened by `peekLink`.
 - `src/preact/presence.tsx`: `<Presence>` and `usePresence`, which keep a thing in the page while it leaves; every
   overlay of the kit (the palette, the sheet, the tab list, the composer's menu, a pin's dialogue) appears and leaves
   through it.

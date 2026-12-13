@@ -83,12 +83,14 @@ page's backdrop chosen by its token; the shot `tokens-words`),
 `node test/steps.mjs` (an outline the app keeps: its open branches folded once by the app and then the person's, no
 tools or sections, each line's mark, count and state, a dot on a folded group holding the step now; the shot
 `steps-outline`),
+`node test/peek.mjs` (a tab's side peek: a dealer beside the list, an order a step of the peek's own trail, Alt and
+the arrows along it, each tab its own, Esc giving the keyboard back, Ctrl+Enter as a tab; the shot `peek-open`),
 `node test/inbox.mjs` (inbox lines: read on sight, the keys along and on a line, Save, Put away and Done with Undo, a
 refusal, the list holding still while pointed at with what came counted; the shot `inbox-lines`),
 `node test/desktop.mjs` (the frame's desktop chrome as the desktop window frames the demo: nothing in a browser, the
 top claimed, the three buttons flush with the corner, drag regions, edges, maximised, macOS's room kept) and
 `node test/shots.mjs` (the tabs in every look and the starter, into `docs/shots/`; look at them, and commit them).
-All forty-one use `src/check/browser.mjs`.
+All forty-two use `src/check/browser.mjs`.
 
 **Shots are held to baselines** (0026): every shot a check takes is compared with its baseline in
 `docs/shots/baseline/` as a person sees it (anti-aliasing forgiven, canvases and running figures hidden), and the
@@ -125,7 +127,8 @@ never a deletion.
   until a person turns it on (0041). **What the search of everything looks through is registered** in `app.searches` (0043). **A
   side panel is an `Outline`** fed through an `OutlineSource`, its open branches the app's where it keeps them (0053); a panel folds with `app.foldGroup` (0044). **Every view has an
   address** through `app.places.routes`; a place goes on in its tab with `placeLink` or `app.places.go`, keeps what it
-  would lose with `useKept`, says it is unsaved with `useUnsaved`, and a tab is closed with `app.closeTab` (0046). **A
+  would lose with `useKept`, says it is unsaved with `useUnsaved`, and a tab is closed with `app.closeTab` (0046). **One thing more beside a tab is its side peek**: `peekLink`, kept per tab in
+  `app.peeks`, with a trail of its own (0058). **A focus given a frame later goes through `focusLater`** (0056). **A
   value tuned by eye is a layout token** (`app.tokens`, 0052), read from its CSS variable with the default as fallback;
   words an app tunes (a line, examples, a choice of backdrop) are tokens of words (0057), read with `text`, `lines` and
   `choice`.

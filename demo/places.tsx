@@ -8,7 +8,7 @@ import type { Dock } from '../src/core/dock.ts';
 import { dock, group, split } from '../src/core/dock.ts';
 import { fillPath } from '../src/core/address.ts';
 import type { Row } from '../src/core/windowed.ts';
-import { placeLink, useHeard, useKept, usePlace, useUnsaved } from '../src/preact/index.ts';
+import { peekLink, placeLink, useHeard, useKept, usePlace, useUnsaved } from '../src/preact/index.ts';
 import { DEALERS, orders } from './data.ts';
 
 /** Each dealer's orders, read once (they are made up from their place in the source). */
@@ -40,6 +40,9 @@ function Dealers({ app }: { app: MoonGlass }) {
             <a class="demo-places-line" {...placeLink(app, dealerAt(one))}>
               <span>{one} Motors</span>
               <span class="demo-places-faint">{ordersOf(one).length} orders</span>
+            </a>
+            <a class="demo-places-peek" aria-label={`Peek at ${one} Motors`} {...peekLink(app, dealerAt(one))}>
+              Peek
             </a>
           </li>
         ))}

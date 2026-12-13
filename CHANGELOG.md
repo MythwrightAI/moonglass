@@ -4,6 +4,21 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.35.0 (2026-12-13)
+
+The inventory's ninth step, fourth part (decision 0058): a drawer for each tab, the side peek.
+
+- A tab shows one thing more at its right without leaving where it is. `peekLink` opens it and `app.peeks` keeps one
+  for each tab. The tab's view narrows beside it, and the address stays the tab's.
+- A place linked inside the peek is a step of the peek's own trail. ‹ and › (Alt+← and Alt+→ in it) go along that
+  trail, which keeps its last 20 steps.
+- Open as a tab (Ctrl+Enter) and Close (Esc) are commands of the new `peek` context. The keyboard goes in as the peek
+  opens and back to its link as it shuts. Each tab's peek is kept while another tab shows, and shut with its tab.
+- What it shows is drawn as its tab would draw it. `usePlace`, `useKept` and `useUnsaved` read the peek's address
+  (`InPlace`), and `ViewBody` is its own module.
+- Pure, with tests: `peekOpen`, `peekStep`, `canPeekStep`, `peekShown`, `peekWithout`, `Peeks`.
+- The demo's Dealers: Peek beside each dealer. `test/peek.mjs` in the browser, with the shot `peek-open`.
+
 ## 0.34.0 (2026-12-13)
 
 Tokens of words (decision 0057): what ArgoFab's look.toml says in words goes through the same apply, refusal and last

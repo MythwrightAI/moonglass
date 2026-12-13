@@ -1,0 +1,105 @@
+// A drawer per tab (decision 0058): the side peek. A tab may show one thing more at its right, beside what it shows,
+// without leaving it: an order opened from a list, a dealer from an order. The peek belongs to its tab (another tab
+// has its own, and each is kept while the other is shown), one thing at a time, with its own trail: a link followed
+// inside the peek is a step of the peek's trail, Back and Forward go along it, and what the peek shows can be opened
+// as a tab of its own. Pure: the trail and its steps. `Peeks` holds a trail for each tab and tells who listens.
+
+/** What a tab's peek shows: the addresses it has walked, and the one shown. */
+export interface Peek {
+  trail: readonly string[];
+  at: number;
+}
+
+/** The most steps a peek's trail keeps; the oldest are let go past it. */
+export const PEEK_MOST = 20;
+
+/** The peek showing `address`: the same where it shows it already, else a step after the one shown, what was ahead let go. */
+export function peekOpen(peek: Peek | null, address: string, most: number = PEEK_MOST): Peek {
+  if (!peek) return { trail: [address], at: 0 };
+  if (peek.trail[peek.at] === address) return peek;
+  const trail = [...peek.trail.slice(0, peek.at + 1), address];
+  const over = Math.max(0, trail.length - most);
+  return { trail: trail.slice(over), at: trail.length - 1 - over };
+}
+
+/** Whether the peek can go a step back (`-1`) or on (`1`). */
+export function canPeekStep(peek: Peek | null, way: -1 | 1): boolean {
+  if (!peek) return false;
+  const to = peek.at + way;
+  return to >= 0 && to < peek.trail.length;
+}
+
+/** The peek a step back or on, or the same where there is none. */
+export function peekStep(peek: Peek, way: -1 | 1): Peek {
+  return canPeekStep(peek, way) ? { trail: peek.trail, at: peek.at + way } : peek;
+}
+
+/** The address a peek shows, or null where it is shut. */
+export function peekShown(peek: Peek | null): string | null {
+  return peek ? (peek.trail[peek.at] ?? null) : null;
+}
+
+/** A peek whose addresses `gone` says are gone (a thing taken away) is walked back to the nearest left, or shut. */
+export function peekWithout(peek: Peek, gone: (address: string) => boolean): Peek | null {
+  const trail = peek.trail.filter((one) => !gone(one));
+  if (!trail.length) return null;
+  const before = peek.trail.slice(0, peek.at + 1).filter((one) => !gone(one)).length;
+  return { trail, at: Math.max(0, before - 1) };
+}
+
+type Heard = (tab: string) => void;
+
+/** Each tab's peek, by the tab's id: opened, walked, shut; whoever listens is told the tab that changed. */
+export class Peeks {
+  private by = new Map<string, Peek>();
+  private heard = new Set<Heard>();
+
+  /** The peek of a tab, or null where it is shut. */
+  of(tab: string): Peek | null {
+    return this.by.get(tab) ?? null;
+  }
+
+  /** The address a tab's peek shows, or null. */
+  shown(tab: string): string | null {
+    return peekShown(this.of(tab));
+  }
+
+  /** Shows an address in a tab's peek: opening it, or a step of its trail where it is open. */
+  open(tab: string, address: string): void {
+    const was = this.of(tab);
+    const next = peekOpen(was, address);
+    if (next === was) return;
+    this.by.set(tab, next);
+    this.tell(tab);
+  }
+
+  /** A step back or on along a tab's peek; whether there was one. */
+  step(tab: string, way: -1 | 1): boolean {
+    const was = this.of(tab);
+    if (!was || !canPeekStep(was, way)) return false;
+    this.by.set(tab, peekStep(was, way));
+    this.tell(tab);
+    return true;
+  }
+
+  /** Shuts a tab's peek; whether it was open. */
+  close(tab: string): boolean {
+    if (!this.by.delete(tab)) return false;
+    this.tell(tab);
+    return true;
+  }
+
+  /** The tabs with a peek open. */
+  tabs(): string[] {
+    return [...this.by.keys()];
+  }
+
+  listen(heard: Heard): () => void {
+    this.heard.add(heard);
+    return () => this.heard.delete(heard);
+  }
+
+  private tell(tab: string): void {
+    for (const one of this.heard) one(tab);
+  }
+}

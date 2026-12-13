@@ -18,6 +18,7 @@ import { opensApart, thingOf } from '../core/address.ts';
 import type { Place } from '../core/places.ts';
 import { Dialog } from './dialog.tsx';
 import { useHeard } from './workbench.tsx';
+import { TabPeek } from './peek.tsx';
 
 /** Where the address is kept in the browser's bar: after the `#` (any server will do) or as the path (one that serves every path). */
 export type AddressIn = 'hash' | 'path';
@@ -85,9 +86,33 @@ export function placeLink(app: MoonGlass, address: string, how: 'here' | 'tab' =
     onClick: (event: MouseEvent) => {
       if (opensApart(event)) return;
       event.preventDefault();
-      // In the place of the tab the link is in, wherever that tab is.
+      // In a side peek, a step of the peek's own trail (decision 0058); else in the place of the tab the link is in.
+      const peek = (event.currentTarget as HTMLElement | null)?.closest<HTMLElement>('[data-peek]')?.dataset.peek;
+      if (peek && how === 'here') return app.peeks.open(peek, address);
       const within = (event.currentTarget as HTMLElement | null)?.closest<HTMLElement>('[data-view]')?.dataset.view;
       said(app, app.places.go(address, how, within));
+    },
+  };
+}
+
+/**
+ * What a link that opens a place in the side peek of its tab is given (decision 0058): its address, as a link opened
+ * apart is the place, and a press that shows it at the tab's right, a step of the peek's trail where one is open.
+ */
+export function peekLink(app: MoonGlass, address: string) {
+  return {
+    href: hrefOf(address, heardIn),
+    'data-address': address,
+    onClick: (event: MouseEvent) => {
+      if (opensApart(event)) return;
+      event.preventDefault();
+      const from = event.currentTarget as HTMLElement | null;
+      const tab = from?.closest<HTMLElement>('[data-peek]')?.dataset.peek ?? from?.closest<HTMLElement>('[data-view]')?.dataset.view ?? app.places.showing();
+      if (!tab) return;
+      // Where the keyboard goes back to as the peek is shut.
+      for (const one of document.querySelectorAll('[data-peeked-from]')) if (one.closest('[data-view]') === from?.closest('[data-view]')) one.removeAttribute('data-peeked-from');
+      if (from && !from.closest('[data-peek]')) from.setAttribute('data-peeked-from', '');
+      app.peeks.open(tab, address);
     },
   };
 }
@@ -98,7 +123,12 @@ interface PlaceShown {
   app: MoonGlass;
   /** The tab's id (a view's, or a made view's address). */
   tab: string;
+  /** The address shown, where it is not the tab's own: a side peek's (decision 0058). */
+  address?: string;
 }
+
+/** The address a part is drawn at: its side peek's, else its tab's. */
+const addressShown = (shown: PlaceShown): string => shown.address ?? shown.app.places.addressOf(shown.tab);
 
 const PlaceContext = createContext<PlaceShown | null>(null);
 
@@ -106,7 +136,7 @@ const PlaceContext = createContext<PlaceShown | null>(null);
 export function usePlace(): (Place & { app: MoonGlass }) | null {
   const shown = useContext(PlaceContext);
   if (!shown) return null;
-  const address = shown.app.places.addressOf(shown.tab);
+  const address = addressShown(shown);
   const place = shown.app.places.placeAt(address);
   return place ? { ...place, app: shown.app } : { address, route: '', params: {}, query: {}, app: shown.app };
 }
@@ -117,7 +147,7 @@ export function usePlace(): (Place & { app: MoonGlass }) | null {
  */
 export function useKept<T>(name: string, initial: T | (() => T)): [T, (next: T) => void] {
   const shown = useContext(PlaceContext);
-  const thing = shown ? thingOf(shown.app.places.addressOf(shown.tab)) : null;
+  const thing = shown ? thingOf(addressShown(shown)) : null;
   const [value, setValue] = useState<T>(() => {
     const kept = thing && shown ? shown.app.places.recall<T>(thing, name) : undefined;
     return kept !== undefined ? kept : typeof initial === 'function' ? (initial as () => T)() : initial;
@@ -132,7 +162,7 @@ export function useKept<T>(name: string, initial: T | (() => T)): [T, (next: T) 
 /** Says whether the place drawn has unsaved changes, and how to save them, so leaving it asks first. */
 export function useUnsaved(unsaved: boolean, save?: () => Promise<true | string> | true | string): void {
   const shown = useContext(PlaceContext);
-  const thing = shown ? thingOf(shown.app.places.addressOf(shown.tab)) : null;
+  const thing = shown ? thingOf(addressShown(shown)) : null;
   const saving = useRef(save);
   saving.current = save;
   // Said as it is drawn (not after the browser paints), so a key pressed at once to leave is asked about.
@@ -195,6 +225,11 @@ const trailSaid = (app: MoonGlass, tab: string) =>
  * A view in its tab (`.mg-view`): given its place, its scroll kept, and a breadcrumb where its place is under another
  * (or was opened from one), its body scrolling beneath it.
  */
+/** A part drawn at an address of a tab that is not the tab's own: what a side peek shows (decision 0058). */
+export function InPlace({ app, tab, address, children }: { app: MoonGlass; tab: string; address: string; children: ComponentChildren }) {
+  return <PlaceContext.Provider value={{ app, tab, address }}>{children}</PlaceContext.Provider>;
+}
+
 export function ViewFrame({ app, tab, shown, children }: { app: MoonGlass; tab: string; shown: boolean; children: ComponentChildren }) {
   const holder = useRef<HTMLDivElement>(null);
   const trail = app.places.trail(app.places.addressOf(tab));
@@ -203,8 +238,11 @@ export function ViewFrame({ app, tab, shown, children }: { app: MoonGlass; tab: 
   const [, again] = useReducer((n: number) => n + 1, 0);
   useLayoutEffect(() => app.places.listen(() => trailSaid(app, tab) !== said && again(0)), [said]);
   useKeptScroll(app, tab, shown, holder);
+  useHeard((heard) => app.peeks.listen((one) => one === tab && heard()));
+  const peeked = app.peeks.of(tab) !== null;
   return (
-    <div ref={holder} class="mg-view" id={`view-${tab}`} role="tabpanel" aria-labelledby={`tab-${tab}`} hidden={!shown} data-view={tab} data-kept="mg.view">
+    <>
+    <div ref={holder} class="mg-view" id={`view-${tab}`} role="tabpanel" aria-labelledby={`tab-${tab}`} hidden={!shown} data-view={tab} data-kept="mg.view" data-peeked={peeked || undefined}>
       <PlaceContext.Provider value={{ app, tab }}>
         {trail.length > 1 ? (
           <div class="mg-place">
@@ -218,6 +256,8 @@ export function ViewFrame({ app, tab, shown, children }: { app: MoonGlass; tab: 
         )}
       </PlaceContext.Provider>
     </div>
+    <TabPeek app={app} tab={tab} shown={shown} />
+    </>
   );
 }
 

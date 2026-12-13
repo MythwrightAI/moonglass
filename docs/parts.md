@@ -307,6 +307,26 @@ useUnsaved(draft !== saved, () => save(draft));                              // 
 
 `test/places.test.ts`; `test/places.mjs`. The demo's Dealers (Alt+R), its menu's Workspace, and `?inplace`.
 
+## A tab's side peek
+
+```tsx
+<a {...peekLink(app, '/dealers/lyon')}>Peek</a>        // shown at the tab's right, the tab where it was
+app.peeks.open('dealers', '/dealers/lyon');            // the same from code; step, close, of, shown, tabs, listen
+```
+
+- One thing more at a tab's right, beside what the tab shows (decision 0058). The tab's view narrows beside it
+  (`--mg-peek-width`, by default `min(440px, 45%)`), and the address stays the tab's.
+- Its own trail: a `placeLink` inside it is a step of the peek's trail, not the tab's; ‹ and › (Alt+← and Alt+→ while
+  the keyboard is in it) go along it, keeping the last 20 (`PEEK_MOST`).
+- Each tab has its own, kept while another tab is shown, and shut with its tab.
+- What it shows is drawn as a tab would draw it: a route's `make`, or its view's body. `usePlace`, `useKept` and
+  `useUnsaved` read the peek's address (`InPlace`).
+- Open as a tab (Ctrl+Enter) and Close (Esc), commands of the `peek` context; the keyboard goes into it as it opens or
+  walks (through `focusLater`) and back to the link that opened it as it shuts. It comes and goes by presence.
+- Pure: `peekOpen`, `peekStep`, `canPeekStep`, `peekShown`, `peekWithout`; `Peeks`. `ViewBody` draws a view's body.
+
+`test/peek.test.ts`; `test/peek.mjs`, with the shot `peek-open`. The demo's Dealers (Alt+R): Peek beside each dealer.
+
 ## The side panel's outline, and a folded panel
 
 ```tsx

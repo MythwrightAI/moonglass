@@ -1,0 +1,91 @@
+/* A tab's side peek (decision 0058): one thing more at the tab's right; the tab's own view narrows beside it. */
+:root {
+  --mg-peek-width: min(440px, 45%);
+}
+
+.mg-view[data-peeked] {
+  right: var(--mg-peek-width);
+}
+
+.mg-peek {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  width: var(--mg-peek-width);
+  min-width: 0;
+  background: var(--mg-panel-solid);
+  border-left: 1px solid var(--mg-line);
+  outline: none;
+}
+
+.mg-peek[hidden] {
+  display: none;
+}
+
+.mg-peek-head {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--mg-line);
+}
+
+.mg-peek-title {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  padding: 0 6px;
+  font-weight: 600;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.mg-peek-button {
+  min-width: 26px;
+  height: 26px;
+  padding: 0 6px;
+  border: 1px solid transparent;
+  border-radius: var(--mg-radius);
+  background: none;
+  color: var(--mg-dim);
+  font: inherit;
+  font-size: 15px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.mg-peek-wide {
+  font-size: 12px;
+}
+
+.mg-peek-button:hover:not(:disabled),
+.mg-peek-button:focus-visible {
+  border-color: var(--mg-line);
+  color: var(--mg-text);
+}
+
+.mg-peek-button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.mg-peek:focus-visible {
+  box-shadow: inset 0 0 0 1px var(--mg-accent);
+}
+
+.mg-peek-body {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+}
+
+.mg-peek-none {
+  margin: 16px;
+  color: var(--mg-dim);
+}

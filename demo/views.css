@@ -139,3 +139,31 @@
   gap: 8px;
   padding: 0 8px 8px;
 }
+
+/* The Dealers' Peek (decision 0058): a dealer opened in the tab's side peek, beside its line. */
+.demo-places-lines li:has(> .demo-places-peek) {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.demo-places-lines li > .demo-places-line {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.demo-places-peek {
+  flex: 0 0 auto;
+  padding: 3px 8px;
+  border: 1px solid transparent;
+  border-radius: var(--mg-radius);
+  color: var(--mg-dim);
+  font-size: 12px;
+  text-decoration: none;
+}
+
+.demo-places-peek:hover,
+.demo-places-peek:focus-visible {
+  border-color: var(--mg-line);
+  color: var(--mg-text);
+}

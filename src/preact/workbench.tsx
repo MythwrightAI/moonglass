@@ -2,14 +2,11 @@
 // whose tab is not showing stays drawn but hidden, as Mythwright keeps tabs, so a viewport is not built again on
 // every switch; its surface is told it is hidden and draws nothing.
 
-import type { ComponentChildren, ComponentType } from 'preact';
-import { useEffect, useLayoutEffect, useReducer, useRef } from 'preact/hooks';
-import type { MoonGlass, Surface, View } from '../core/app.ts';
+import type { ComponentChildren } from 'preact';
+import { useLayoutEffect, useReducer } from 'preact/hooks';
+import type { MoonGlass } from '../core/app.ts';
 import type { DockNode, Group } from '../core/dock.ts';
 import { Edge, flexOf } from './edge.tsx';
-import { ImmediateView } from './immediate.tsx';
-import { PropertyView } from './props.tsx';
-import { TableView } from './table.tsx';
 import { TabStrip } from './tabstrip.tsx';
 import { Tips } from './tooltip.tsx';
 import { tooltip } from '../core/tooltip.ts';
@@ -17,6 +14,7 @@ import { AppDialogs } from './dialog.tsx';
 import { AppMenus } from './menu.tsx';
 import { AppToasts } from './toast.tsx';
 import { AppLeaving, ViewFrame } from './places.tsx';
+import { ViewBody } from './viewbody.tsx';
 
 /**
  * Draws again whenever `listen` says something changed. It listens as the component is laid out (a layout effect,
@@ -117,44 +115,3 @@ function GroupView({ app, group, icon }: { app: MoonGlass; group: Group; icon?: 
   );
 }
 
-function ViewBody({ app, view, shown }: { app: MoonGlass; view: View; shown: boolean }) {
-  const body = view.body;
-  switch (body.kind) {
-    case 'immediate':
-      return <ImmediateView panel={body.panel} />;
-    case 'table':
-      return <TableView source={body.source} label={view.title} onChoose={body.onChoose} chosen={body.chosen?.()} follow={body.follow} app={app} />;
-    case 'props':
-      return <PropertyView grid={body.grid} />;
-    case 'surface':
-      return <SurfaceHost mount={body.mount} shown={shown} label={view.title} />;
-    case 'custom': {
-      const Component = body.component as ComponentType;
-      return <Component />;
-    }
-  }
-}
-
-/** Hosts a surface: mounted once, told its size as it changes and whether it is showing. */
-function SurfaceHost({ mount, shown, label }: { mount: (into: HTMLElement) => Surface; shown: boolean; label: string }) {
-  const holder = useRef<HTMLDivElement>(null);
-  const surface = useRef<Surface | null>(null);
-  useEffect(() => {
-    const into = holder.current!;
-    const made = mount(into);
-    surface.current = made;
-    const watch = new ResizeObserver(([entry]) => {
-      if (!entry) return;
-      const { width, height } = entry.contentRect;
-      if (width > 0 && height > 0) made.resize(width, height, window.devicePixelRatio || 1);
-    });
-    watch.observe(into);
-    return () => {
-      watch.disconnect();
-      made.dispose();
-      surface.current = null;
-    };
-  }, [mount]);
-  useEffect(() => surface.current?.shown(shown), [shown]);
-  return <div class="mg-surface" ref={holder} tabIndex={0} aria-label={label} role="img" />;
-}
