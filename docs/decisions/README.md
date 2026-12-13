@@ -66,3 +66,4 @@ that exists, and this index to every entry with its status and date.
 | [0018](0018-inspecting-by-a-click-the-label-kept-off-the-content.md) | Inspecting by a click, with the label kept off the content and a grey leader | accepted | 2026-12-12 |
 | [0019](0019-places-change-smoothly-and-eviction-is-gentle.md) | The places kept clear change smoothly, and a bubble is moved out gently and one way | accepted | 2026-12-12 |
 | [0020](0020-a-bubble-moved-out-stays-out.md) | A bubble moved out stays out, and a long frame is not one leap | accepted | 2026-12-13 |
+| [0021](0021-corners-nearly-square.md) | Corners nearly square | accepted | 2026-12-13 |

@@ -34,8 +34,13 @@
   --mg-ember: #ff8a3d;
   --mg-go: #5dffa8;
   --mg-glow: 0 0 0 1px rgba(70, 227, 255, 0.45), 0 0 18px rgba(70, 227, 255, 0.35);
-  --mg-radius: 10px;
-  --mg-radius-small: 6px;
+  /* Corners nearly square (decision 0021): `--mg-radius` for panels, rows, fields, buttons, menus and the rest,
+     `--mg-radius-small` for what is barely rounded at all; `--mg-radius-round` only for what is meant to be a circle
+     (a radio's dot, a slider's thumb, a switch's knob) and `--mg-radius-pill` only for a switch's track. */
+  --mg-radius: 2px;
+  --mg-radius-small: 1px;
+  --mg-radius-round: 50%;
+  --mg-radius-pill: 999px;
   --mg-ease: cubic-bezier(0.22, 1, 0.36, 1);
   --mg-fast: 160ms;
   --mg-slow: 420ms;
@@ -147,7 +152,7 @@ button {
   content: '';
   position: absolute;
   inset: 0 3px;
-  border-radius: 2px;
+  border-radius: var(--mg-radius);
   background: transparent;
   transition: background-color var(--mg-fast) var(--mg-ease);
 }
@@ -262,13 +267,13 @@ button {
 
 .mg-slider input::-webkit-slider-runnable-track {
   height: 4px;
-  border-radius: 2px;
+  border-radius: var(--mg-radius);
   background: linear-gradient(90deg, var(--mg-accent) calc(var(--fill) * 100%), rgba(255, 255, 255, 0.1) 0);
 }
 
 .mg-slider input::-moz-range-track {
   height: 4px;
-  border-radius: 2px;
+  border-radius: var(--mg-radius);
   background: linear-gradient(90deg, var(--mg-accent) calc(var(--fill) * 100%), rgba(255, 255, 255, 0.1) 0);
 }
 
@@ -277,7 +282,7 @@ button {
   width: 14px;
   height: 14px;
   margin-top: -5px;
-  border-radius: 50%;
+  border-radius: var(--mg-radius-round);
   background: #fff;
   border: 0;
 }
@@ -285,7 +290,7 @@ button {
 .mg-slider input::-moz-range-thumb {
   width: 14px;
   height: 14px;
-  border-radius: 50%;
+  border-radius: var(--mg-radius-round);
   background: #fff;
   border: 0;
 }
@@ -303,7 +308,7 @@ button {
 .mg-knob {
   width: 30px;
   height: 16px;
-  border-radius: 8px;
+  border-radius: var(--mg-radius-pill);
   background: rgba(255, 255, 255, 0.12);
   position: relative;
   transition: background-color var(--mg-fast) var(--mg-ease);
@@ -316,7 +321,7 @@ button {
   left: 2px;
   width: 12px;
   height: 12px;
-  border-radius: 50%;
+  border-radius: var(--mg-radius-round);
   background: #fff;
   transition: transform var(--mg-slow) var(--mg-ease);
 }
@@ -355,7 +360,7 @@ button {
   flex: 1;
   padding: 5px 0;
   border: 0;
-  border-radius: 4px;
+  border-radius: var(--mg-radius);
   background: none;
   color: var(--mg-dim);
   cursor: pointer;
@@ -464,7 +469,7 @@ button {
 
 .mg-palette {
   width: min(560px, 92vw);
-  border-radius: 14px;
+  border-radius: var(--mg-radius);
   border: 1px solid var(--mg-line-strong);
   background: var(--mg-panel-solid);
   box-shadow: 0 30px 80px rgba(0, 0, 0, 0.6);
@@ -496,7 +501,7 @@ button {
   align-items: center;
   gap: 8px;
   padding: 9px 12px;
-  border-radius: 8px;
+  border-radius: var(--mg-radius);
   color: var(--mg-dim);
   cursor: pointer;
 }
@@ -516,7 +521,7 @@ button {
 
 kbd {
   padding: 2px 6px;
-  border-radius: 4px;
+  border-radius: var(--mg-radius);
   border: 1px solid var(--mg-line-strong);
   font-family: var(--mg-mono);
   font-size: 11px;
@@ -543,7 +548,7 @@ kbd {
   display: grid;
   place-items: center;
   border: 0;
-  border-radius: 7px;
+  border-radius: var(--mg-radius);
   background: none;
   color: var(--mg-dim);
   cursor: pointer;

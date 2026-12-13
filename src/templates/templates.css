@@ -93,7 +93,7 @@ body {
   height: 28px;
   padding: 0 10px;
   border: 0;
-  border-radius: 7px;
+  border-radius: var(--mg-radius);
   background: transparent;
   color: var(--mg-dim);
   font: inherit;
@@ -115,7 +115,7 @@ body {
   min-width: 270px;
   padding: 5px;
   border: 1px solid var(--mg-line-strong);
-  border-radius: 10px;
+  border-radius: var(--mg-radius);
   background: var(--mg-palette-bg, var(--mg-panel-solid));
   backdrop-filter: var(--mg-palette-filter, none);
   box-shadow: 0 18px 50px rgba(0, 0, 0, 0.5);
@@ -135,7 +135,7 @@ body {
   height: 28px;
   padding: 0 8px 0 4px;
   border: 0;
-  border-radius: 6px;
+  border-radius: var(--mg-radius);
   background: transparent;
   color: var(--mg-text);
   font: inherit;
@@ -177,7 +177,7 @@ body {
   max-width: min(560px, 90vw);
   padding: 9px 14px;
   border: 1px solid var(--mg-line-strong);
-  border-radius: 10px;
+  border-radius: var(--mg-radius);
   background: var(--mg-raised-solid);
   color: var(--mg-text);
   font-size: 13px;
@@ -191,7 +191,7 @@ body {
   height: 24px;
   padding: 0 10px;
   border: 1px solid var(--mg-line);
-  border-radius: 7px;
+  border-radius: var(--mg-radius);
   background: transparent;
   color: var(--mg-dim);
   font: inherit;
@@ -240,7 +240,7 @@ body {
   gap: 6px;
   padding: 12px;
   border: 1px solid var(--mg-line);
-  border-radius: 12px;
+  border-radius: var(--mg-radius);
   background: var(--mg-panel-solid);
   color: var(--mg-text);
   text-decoration: none;

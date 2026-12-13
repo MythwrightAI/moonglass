@@ -16,7 +16,7 @@
   align-items: flex-end;
   gap: 4px;
   padding: 4px;
-  border-radius: 12px;
+  border-radius: var(--mg-radius);
   background: color-mix(in srgb, var(--mg-text) 7%, var(--mg-panel-solid));
   transition: box-shadow var(--mg-fast) var(--mg-ease);
 }
@@ -60,7 +60,7 @@
   height: 32px;
   padding: 0;
   border: 0;
-  border-radius: 8px;
+  border-radius: var(--mg-radius);
   background: none;
   color: var(--mg-dim);
   cursor: pointer;
@@ -131,7 +131,7 @@
   gap: 8px;
   max-width: 260px;
   padding: 4px 4px 4px 4px;
-  border-radius: 9px;
+  border-radius: var(--mg-radius);
   background: color-mix(in srgb, var(--mg-text) 7%, var(--mg-panel-solid));
   color: var(--mg-text);
   font-size: 12px;
@@ -142,7 +142,7 @@
   flex: 0 0 auto;
   width: 32px;
   height: 32px;
-  border-radius: 6px;
+  border-radius: var(--mg-radius);
   object-fit: cover;
 }
 
@@ -156,7 +156,7 @@
   position: absolute;
   inset: 8px 10px;
   border: 1.5px solid var(--mg-dim);
-  border-radius: 2px;
+  border-radius: var(--mg-radius);
 }
 
 .mg-composer-chip-name {
@@ -180,7 +180,7 @@
   height: 22px;
   padding: 0;
   border: 0;
-  border-radius: 6px;
+  border-radius: var(--mg-radius);
   background: none;
   color: var(--mg-dim);
   cursor: pointer;
@@ -222,7 +222,7 @@
   margin: 0;
   padding: 4px;
   list-style: none;
-  border-radius: 10px;
+  border-radius: var(--mg-radius);
   border: 1px solid var(--mg-line-strong);
   background: var(--mg-raised-solid);
   box-shadow: 0 14px 40px rgba(0, 0, 0, 0.45);
@@ -230,7 +230,7 @@
 
 .mg-composer-menu li {
   padding: 7px 10px;
-  border-radius: 6px;
+  border-radius: var(--mg-radius);
   color: var(--mg-text);
   cursor: pointer;
 }

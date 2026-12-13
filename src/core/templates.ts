@@ -286,31 +286,31 @@ export function thumbnailSvg<O extends TemplateOptions>(info: TemplateInfo<O>, s
   const { width, height } = size;
   const dockOf = state ?? startingDock(info, { ...COMMON, ...info.defaults } as O);
   const k = width / NOMINAL.width;
-  const parts: string[] = [`<rect width="${width}" height="${height}" rx="6" fill="#070a14"/>`];
+  const parts: string[] = [`<rect width="${width}" height="${height}" rx="1" fill="#070a14"/>`];
   let top = 2;
   let left = 2;
   let bottom = height - 2;
   if (info.chrome.bar) {
-    parts.push(`<rect x="2" y="2" width="${width - 4}" height="${round(46 * k)}" rx="2" fill="#0d1324"/>`, `<circle cx="${round(2 + 20 * k)}" cy="${round(2 + 23 * k)}" r="${round(9 * k)}" fill="${accent}"/>`);
+    parts.push(`<rect x="2" y="2" width="${width - 4}" height="${round(46 * k)}" rx="1" fill="#0d1324"/>`, `<circle cx="${round(2 + 20 * k)}" cy="${round(2 + 23 * k)}" r="${round(9 * k)}" fill="${accent}"/>`);
     top += 46 * k + 2;
   }
   if (info.chrome.options) {
-    parts.push(`<rect x="2" y="${round(top)}" width="${width - 4}" height="${round(34 * k)}" rx="2" fill="#0b1020"/>`);
+    parts.push(`<rect x="2" y="${round(top)}" width="${width - 4}" height="${round(34 * k)}" rx="1" fill="#0b1020"/>`);
     top += 34 * k + 2;
   }
   if (info.chrome.status) {
-    parts.push(`<rect x="2" y="${round(bottom - 22 * k)}" width="${width - 4}" height="${round(22 * k)}" rx="2" fill="#0b1020"/>`);
+    parts.push(`<rect x="2" y="${round(bottom - 22 * k)}" width="${width - 4}" height="${round(22 * k)}" rx="1" fill="#0b1020"/>`);
     bottom -= 22 * k + 2;
   }
   if (info.chrome.tools) {
-    parts.push(`<rect x="2" y="${round(top)}" width="${round(44 * k)}" height="${round(bottom - top)}" rx="2" fill="#0b1020"/>`);
-    for (let i = 0; i < 6; i += 1) parts.push(`<rect x="${round(2 + 12 * k)}" y="${round(top + (14 + i * 40) * k)}" width="${round(20 * k)}" height="${round(20 * k)}" rx="1.5" fill="${i === 1 ? accent : '#26304f'}"/>`);
+    parts.push(`<rect x="2" y="${round(top)}" width="${round(44 * k)}" height="${round(bottom - top)}" rx="1" fill="#0b1020"/>`);
+    for (let i = 0; i < 6; i += 1) parts.push(`<rect x="${round(2 + 12 * k)}" y="${round(top + (14 + i * 40) * k)}" width="${round(20 * k)}" height="${round(20 * k)}" rx="1" fill="${i === 1 ? accent : '#26304f'}"/>`);
     left += 44 * k + 2;
   }
   const kinds = new Map(info.panels.map((one) => [one.id, one.kind]));
   for (const box of boxesOf(dockOf.root, width - left - 2, bottom - top, k, left, top)) {
     const b = { x: box.x + 1, y: box.y + 1, width: Math.max(0, box.width - 2), height: Math.max(0, box.height - 2) };
-    parts.push(`<g data-view="${escape(box.view ?? '')}"><rect x="${round(b.x)}" y="${round(b.y)}" width="${round(b.width)}" height="${round(b.height)}" rx="3" fill="#0f1628" stroke="#222c48" stroke-width="0.6"/>`);
+    parts.push(`<g data-view="${escape(box.view ?? '')}"><rect x="${round(b.x)}" y="${round(b.y)}" width="${round(b.width)}" height="${round(b.height)}" rx="1" fill="#0f1628" stroke="#222c48" stroke-width="0.6"/>`);
     const tab = Math.min(b.height, 30 * k + 3);
     box.tabs.forEach((one, i) => parts.push(`<rect x="${round(b.x + 4 + i * 26)}" y="${round(b.y + 2)}" width="22" height="${round(Math.max(2, tab - 4))}" rx="1" fill="${one === box.view ? '#2a3760' : '#182038'}"/>`));
     const inner = { x: b.x + 4, y: b.y + tab + 2, width: Math.max(0, b.width - 8), height: Math.max(0, b.height - tab - 6) };

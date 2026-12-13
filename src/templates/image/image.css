@@ -64,7 +64,7 @@
   width: 24px;
   height: 24px;
   border: 2px solid var(--mg-panel-solid);
-  border-radius: 5px;
+  border-radius: var(--mg-radius);
   outline: 1px solid var(--mg-line-strong);
   cursor: pointer;
   padding: 0;
@@ -117,7 +117,7 @@
   width: 18px;
   height: 18px;
   border: 1px solid rgba(255, 255, 255, 0.2);
-  border-radius: 4px;
+  border-radius: var(--mg-radius);
   padding: 0;
   cursor: pointer;
 }
@@ -161,7 +161,7 @@
 .il-blend {
   height: 24px;
   border: 1px solid var(--mg-line);
-  border-radius: 6px;
+  border-radius: var(--mg-radius);
   background: var(--mg-raised-solid);
   color: var(--mg-text);
   font: inherit;
@@ -202,7 +202,7 @@
   gap: 8px;
   height: 40px;
   padding: 0 6px;
-  border-radius: 7px;
+  border-radius: 0;
   cursor: default;
   font-size: 12.5px;
 }
@@ -217,7 +217,8 @@
 }
 
 .il-list:focus-visible .il-row[aria-selected='true'] {
-  outline: 1px solid var(--mg-accent);
+  background: color-mix(in srgb, var(--mg-accent) 24%, transparent);
+  box-shadow: inset 3px 0 0 var(--mg-accent);
 }
 
 .il-eye {
@@ -237,7 +238,7 @@
 .il-thumb {
   width: 48px;
   height: 30px;
-  border-radius: 3px;
+  border-radius: var(--mg-radius);
   background: repeating-conic-gradient(#cfcfcf 0% 25%, #f0f0f0 0% 50%) 0 0 / 8px 8px;
   outline: 1px solid var(--mg-line-strong);
 }
@@ -254,7 +255,7 @@
   min-width: 0;
   height: 24px;
   border: 1px solid var(--mg-accent);
-  border-radius: 5px;
+  border-radius: var(--mg-radius);
   background: var(--mg-bg);
   color: var(--mg-text);
   font: inherit;
@@ -278,7 +279,7 @@
   width: 28px;
   height: 24px;
   border: 1px solid var(--mg-line);
-  border-radius: 6px;
+  border-radius: var(--mg-radius);
   background: transparent;
   color: var(--mg-dim);
   cursor: pointer;
@@ -300,7 +301,7 @@
   width: calc(100% - 16px);
   height: 70px;
   margin: 8px 8px 0;
-  border-radius: 6px;
+  border-radius: var(--mg-radius);
   background: #070a14;
   border: 1px solid var(--mg-line);
 }
@@ -321,7 +322,7 @@
   height: 26px;
   padding: 0 10px;
   border: 0;
-  border-radius: 6px;
+  border-radius: 0;
   background: transparent;
   color: var(--mg-text);
   font: inherit;
@@ -360,7 +361,7 @@
 .io-button {
   padding: 3px 10px;
   border: 1px solid var(--mg-line-strong);
-  border-radius: 6px;
+  border-radius: var(--mg-radius);
   background: var(--mg-raised-solid);
   color: var(--mg-text);
   font: inherit;
@@ -380,7 +381,7 @@
 .io-shapes button {
   padding: 2px 8px;
   border: 1px solid var(--mg-line);
-  border-radius: 5px;
+  border-radius: var(--mg-radius);
   background: transparent;
   color: var(--mg-dim);
   font: inherit;

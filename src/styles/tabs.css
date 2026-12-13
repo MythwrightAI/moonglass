@@ -58,7 +58,7 @@
   padding: 0 6px 0 12px;
   border: 1px solid transparent;
   border-bottom: 0;
-  border-radius: 8px 8px 0 0;
+  border-radius: var(--mg-radius) var(--mg-radius) 0 0;
   color: var(--mg-dim);
   white-space: nowrap;
   cursor: default;
@@ -118,7 +118,7 @@
   height: 20px;
   padding: 0;
   border: 0;
-  border-radius: 5px;
+  border-radius: var(--mg-radius);
   background: none;
   color: var(--mg-dim);
   opacity: 0;
@@ -159,7 +159,7 @@
   width: 24px;
   height: 24px;
   border: 0;
-  border-radius: 6px;
+  border-radius: var(--mg-radius);
   background: none;
   color: var(--mg-dim);
   cursor: pointer;
@@ -192,7 +192,7 @@
   padding: 4px;
   overflow: auto;
   list-style: none;
-  border-radius: 9px;
+  border-radius: var(--mg-radius);
   border: 1px solid var(--mg-line-strong);
   background: var(--mg-raised-solid);
   box-shadow: 0 14px 40px rgba(0, 0, 0, 0.45);
@@ -203,7 +203,7 @@
   align-items: center;
   gap: 8px;
   padding: 7px 10px;
-  border-radius: 6px;
+  border-radius: var(--mg-radius);
   color: var(--mg-dim);
   cursor: pointer;
   white-space: nowrap;
@@ -235,7 +235,7 @@
   z-index: 50;
   max-width: 220px;
   padding: 7px 14px;
-  border-radius: 8px;
+  border-radius: var(--mg-radius);
   background: var(--mg-raised-solid);
   border: 1px solid var(--mg-line-strong);
   color: var(--mg-text);
@@ -264,7 +264,7 @@
 
 .mg-drop[data-zone='line'] {
   border: 0;
-  border-radius: 1px;
+  border-radius: var(--mg-radius-small);
   background: var(--mg-accent);
 }
 
@@ -278,7 +278,7 @@
   gap: 6px;
   padding: 0 4px 0 9px;
   font-size: 12px;
-  border-radius: 6px 6px 0 0;
+  border-radius: var(--mg-radius) var(--mg-radius) 0 0;
 }
 
 .mg-workbench[data-density='compact'] .mg-tab-close {
@@ -291,7 +291,7 @@
   display: inline-flex;
   gap: 2px;
   padding: 2px;
-  border-radius: 8px;
+  border-radius: var(--mg-radius);
   background: color-mix(in srgb, var(--mg-bg) 55%, transparent);
   border: 1px solid var(--mg-line);
 }
@@ -299,7 +299,7 @@
 .mg-segmented button {
   padding: 4px 12px;
   border: 0;
-  border-radius: 6px;
+  border-radius: var(--mg-radius);
   background: none;
   color: var(--mg-dim);
   cursor: pointer;

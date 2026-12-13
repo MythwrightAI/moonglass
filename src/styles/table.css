@@ -69,7 +69,7 @@ select.mg-cell-input {
   width: 14px;
   height: 14px;
   border: 1px solid var(--mg-line-strong);
-  border-radius: 3px;
+  border-radius: var(--mg-radius);
   background: var(--mg-raised-solid);
 }
 

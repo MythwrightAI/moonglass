@@ -39,7 +39,7 @@
   position: relative;
   padding: 6px 8px;
   border: 1px solid rgba(255, 255, 255, 0.22);
-  border-radius: 14px;
+  border-radius: var(--mg-radius);
   background: linear-gradient(180deg, rgba(255, 255, 255, 0.05), rgba(255, 255, 255, 0.012) 55%, rgba(255, 255, 255, 0.026));
   -webkit-backdrop-filter: blur(10px) saturate(1.6) brightness(1.08);
   backdrop-filter: blur(10px) saturate(1.6) brightness(1.08);
@@ -70,7 +70,7 @@
   align-items: center;
   gap: 6px 10px;
   padding: 12px 14px;
-  border-radius: 12px;
+  border-radius: var(--mg-radius);
   border: 1px solid rgba(255, 255, 255, 0.12);
   background: rgba(20, 21, 24, 0.72);
   -webkit-backdrop-filter: blur(14px);
@@ -97,7 +97,7 @@
   color: var(--mg-text);
   background: rgba(255, 255, 255, 0.06);
   border: 1px solid rgba(255, 255, 255, 0.14);
-  border-radius: 6px;
+  border-radius: var(--mg-radius);
   padding: 2px 4px;
 }
 
@@ -118,7 +118,7 @@
 .choice {
   padding: 7px 14px;
   border: 1px solid rgba(255, 255, 255, 0.18);
-  border-radius: 999px;
+  border-radius: var(--mg-radius);
   background: rgba(255, 255, 255, 0.04);
   color: var(--mg-text);
   font: inherit;
@@ -132,7 +132,7 @@
 /* The panel the check slides in beside a bubble (main.tsx, slidePanel). */
 .demo-slide {
   position: fixed;
-  border-radius: 12px;
+  border-radius: var(--mg-radius);
   border: 1px solid rgba(255, 255, 255, 0.16);
   background: rgba(20, 21, 24, 0.85);
 }

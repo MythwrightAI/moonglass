@@ -4,6 +4,18 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.11.0 (2026-12-13)
+
+- **Corners nearly square** (decision 0021, the owner's rule: "let's try to avoid these curved borders; they're
+  overused in AI apps"). `--mg-radius` is 2 px (was 10) and `--mg-radius-small` 1 px (was 6); `--mg-radius-round`
+  (50%) is for circles only (radio and rail dots, slider thumbs, switch knobs) and `--mg-radius-pill` for a switch's
+  track only. Every `border-radius` in the kit, the three templates, the demo and the starter goes through them (99
+  literal radii replaced); chips, badges, choice tiles and the Prototype label are no longer pills.
+- **A selected row is a straight accent bar or a flat fill**: the image editor's layer and history rows, the tree, the
+  video editor's effects; no rounded outline round a selected row.
+- The templates' thumbnails and the chart's bars are near square.
+- `test/corners.test.ts` fails on any literal radius in a stylesheet. Apps that set `--mg-radius` themselves keep theirs.
+
 ## 0.10.7 (2026-12-13)
 
 - **A bubble beside the next question no longer turns back** (decision 0020). ArgoFab's sequence (a 1.5 s hold, the

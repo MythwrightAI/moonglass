@@ -62,7 +62,7 @@ export function Chart({ title, values, labels, reference, unit = '', kind = 'lin
           </g>
         ))}
         {kind === 'bars'
-          ? barsOf(values, scale, BOX).map((bar, i) => <rect key={i} x={bar.x} y={bar.y} width={bar.width} height={bar.height} rx={1.5} fill={colour} />)
+          ? barsOf(values, scale, BOX).map((bar, i) => <rect key={i} x={bar.x} y={bar.y} width={bar.width} height={bar.height} rx={0.5} fill={colour} />)
           : <path d={linePath(values, scale)} fill="none" stroke={colour} stroke-width={2} stroke-linejoin="round" />}
         {reference && (
           <>

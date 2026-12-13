@@ -13,7 +13,7 @@
   right: 10px;
   top: 10px;
   padding: 4px 9px;
-  border-radius: 999px;
+  border-radius: var(--mg-radius);
   border: 1px solid var(--mg-line-strong);
   background: color-mix(in srgb, var(--mg-bg) 70%, transparent);
   color: var(--mg-dim);

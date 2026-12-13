@@ -58,7 +58,7 @@
   bottom: 0;
   height: var(--mg-drawer-size, min(70vh, 560px));
   border-top: 1px solid var(--mg-line);
-  border-radius: 14px 14px 0 0;
+  border-radius: var(--mg-radius) var(--mg-radius) 0 0;
 }
 
 .mg-drawer-head {
@@ -87,7 +87,7 @@
   height: 30px;
   padding: 0;
   border: 0;
-  border-radius: 8px;
+  border-radius: var(--mg-radius);
   background: none;
   color: var(--mg-dim);
   cursor: pointer;

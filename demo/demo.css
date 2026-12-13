@@ -85,7 +85,7 @@
   right: 10px;
   top: 10px;
   padding: 4px 9px;
-  border-radius: 999px;
+  border-radius: var(--mg-radius);
   border: 1px solid var(--mg-line-strong);
   background: rgba(5, 7, 14, 0.7);
   color: var(--mg-dim);
@@ -244,7 +244,7 @@
   flex-direction: column;
   gap: 6px;
   padding: 14px 16px;
-  border-radius: 12px;
+  border-radius: var(--mg-radius);
   border: 1px solid var(--mg-line-strong);
   background: var(--mg-raised-solid);
   color: var(--mg-dim);
@@ -259,7 +259,7 @@
 
 .floor-card[aria-selected='true'] {
   border-color: var(--mg-accent);
-  box-shadow: 0 0 0 1px var(--mg-accent);
+  background: color-mix(in srgb, var(--mg-accent) 8%, transparent);
 }
 
 .floor-lamp {
@@ -277,7 +277,7 @@
   right: 10px;
   bottom: 10px;
   padding: 3px 8px;
-  border-radius: 999px;
+  border-radius: var(--mg-radius);
   border: 1px solid var(--mg-line-strong);
   background: color-mix(in srgb, var(--mg-bg) 75%, transparent);
   color: var(--mg-dim);
@@ -339,7 +339,7 @@
 .notes-files img {
   max-width: 160px;
   max-height: 90px;
-  border-radius: 6px;
+  border-radius: var(--mg-radius);
 }
 
 /* The files view: the kit's FilesView, and the file opened below it. */
@@ -485,7 +485,7 @@
   width: min(380px, 90vw);
   margin-bottom: 14vh;
   padding: 16px 18px;
-  border-radius: 12px;
+  border-radius: var(--mg-radius);
   border: 1px solid var(--mg-line-strong);
   background: var(--mg-palette-bg, var(--mg-panel-solid));
   box-shadow: var(--mg-palette-depth);
