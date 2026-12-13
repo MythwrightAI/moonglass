@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { BACKDROP_FPS, CALM_SPEED, paceOf, pixelsOf, stateOf, waitOf } from '../src/core/backdrop.ts';
+import { BACKDROP_FPS, CALM_SPEED, IN_FLIGHT, LET_GO_WITHIN_MS, letGoNow, mayDraw, paceOf, pixelsOf, stateOf, waitOf } from '../src/core/backdrop.ts';
 import type { Pace } from '../src/core/backdrop.ts';
 import {
   alphaOf,
@@ -214,4 +214,19 @@ test('bubbles are drawn from the farthest to the nearest', () => {
   const field = played(fresh(), full, 3);
   const depths = backToFront(field.bubbles).map((one) => one.depth);
   assert.deepEqual(depths, [...depths].sort((a, b) => a - b));
+});
+
+test('a layer draws no frame while the GPU has two of its frames still to finish, and draws again once it has one', () => {
+  assert.equal(IN_FLIGHT, 2);
+  assert.equal(mayDraw(0), true);
+  assert.equal(mayDraw(1), true);
+  assert.equal(mayDraw(2), false);
+  assert.equal(mayDraw(5), false);
+});
+
+test('a device let go waits for the GPU to finish the frames it was given, but never longer than two seconds', () => {
+  assert.equal(letGoNow(0, 0), true);
+  assert.equal(letGoNow(2, 16), false);
+  assert.equal(letGoNow(1, LET_GO_WITHIN_MS - 1), false);
+  assert.equal(letGoNow(1, LET_GO_WITHIN_MS), true);
 });

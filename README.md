@@ -72,7 +72,8 @@ may use it. See [docs/decisions/](docs/decisions/README.md) for why it is shaped
   - the shared surface, only what every rung does honestly: `texture(source)` (an image, a video frame, a canvas,
     ImageData; `update` for the next frame), `target(w, h)`, `sampler({ filter, wrap })`, `pass(shader, { into,
     inputs, uniforms, sampler })` (a full-screen pass into a target or `'screen'`), `read(target)` (RGBA, top row
-    first), `prepare(shader)` (compile now, rejecting with the compiler's words), `cannot` (what the rung cannot do).
+    first), `prepare(shader)` (compile now, rejecting with the compiler's words), `cannot` (what the rung cannot do),
+    `fence()` and `inFlight()` (a frame's work marked, and the marked frames the GPU has not finished; decision 0051).
     Each rung's own API is in `raw` (WebGPU's adapter, device and context; WebGL2's context; the 2D context), with
     `gpuTexture`, `glTexture` and `canvasOf` to reach a texture's own object.
   - `shader({ name, inputs, uniforms, wgsl, glsl, canvas2d })`: the app's own forms, no translator; `runs` says which
@@ -241,7 +242,10 @@ layer.dispose();
   popping at 24, flat nothing at all; reduced motion makes it near still at 4. It draws nothing while the tab is hidden
   or the window has been left for a while; a press, a key or a scroll on the page wakes it as `focus` does, so a window
   that tells no focus never leaves it resting. A device that cannot build the scene, or is lost at once, is let go and
-  the rung below taken on a canvas of its own (decision 0045). The page's own background belongs on the root (`html`):
+  the rung below taken on a canvas of its own (decision 0045). It gives the GPU no frame while two of its own are
+  still on it, so a slow or busy GPU is never left a backlog that the page's own frames wait behind, and a device it
+  lets go is disposed once its frames are done (decision 0051); `stats()` says `inFlight` and how many frames it
+  `waited`. The page's own background belongs on the root (`html`):
   an opaque one on `body` hides the layer.
 - **Flowers**, the second scene: `flowers({ palette, density, speed, wind, blossoms, keepClear, clearMargin, seed,
   ground })`, petals and blossoms tumbling down round the content; `palette` is `cherry` (the default), `autumn` or

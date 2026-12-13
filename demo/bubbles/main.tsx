@@ -142,7 +142,7 @@ function Knobs(props: KnobValues & { set: (key: Knob, value: number) => void; pi
       const stats = layer?.stats();
       if (!stats) return;
       const scene = stats.sceneStats;
-      setInfo(`${stats.rung} · ${stats.tier}${stats.calm ? ' · calm' : ''} · ${stats.state} · ${stats.rate} fps · ${stats.cpuMs.toFixed(2)} ms · ${scene ? scene.things : 0} ${stats.scene === 'flowers' ? 'petals' : 'bubbles'}`);
+      setInfo(`${stats.rung} · ${stats.tier}${stats.calm ? ' · calm' : ''} · ${stats.state} · ${stats.rate} fps · ${stats.cpuMs.toFixed(2)} ms${stats.waited ? ` · ${stats.waited} held for the GPU` : ''} · ${scene ? scene.things : 0} ${stats.scene === 'flowers' ? 'petals' : 'bubbles'}`);
     }, 500);
     return () => clearInterval(every);
   }, []);

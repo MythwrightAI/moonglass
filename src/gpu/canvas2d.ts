@@ -134,6 +134,8 @@ export function openCanvas2d(canvas: Surface, missed: Miss[], reason: string): C
       const image = one.ctx.getImageData(0, 0, one.width, one.height);
       return { width: one.width, height: one.height, data: new Uint8Array(image.data.buffer, image.data.byteOffset, image.data.byteLength) };
     },
+    fence() {},
+    inFlight: () => 0,
     dispose() {
       gone = true;
       canvas.removeEventListener('contextlost', onLost);

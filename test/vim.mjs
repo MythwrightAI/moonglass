@@ -131,9 +131,12 @@ try {
   await page.click('.mg-dialog-section:has-text("Settings")');
   await page.uncheck('label:has-text("Vim mode in text fields") input');
   await page.keyboard.press('Escape');
-  await page.waitForTimeout(400);
+  // The dialog gone, then the field holding the keyboard, and the letter typed at once: a key that comes before the
+  // frame the box lets go of the letter Vim had under its caret is typed after it, never over it (it was, one copy in
+  // three, when the frames were slow).
+  await page.waitForFunction(() => !document.querySelector('.mg-dialog'), null, { timeout: 5000 });
   await other.focus();
-  await page.waitForTimeout(100);
+  await page.waitForFunction(() => document.activeElement?.matches('.demo-attached-composer .mg-composer-field'), null, { timeout: 2000 });
   await page.keyboard.type('x');
   const typedOff = await other.inputValue();
   const offNow = await page.evaluate(() => window.moonglassDemo.app.settingValues.get('vim'));

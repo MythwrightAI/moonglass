@@ -85,8 +85,11 @@ function webGpuDevice(canvas: HTMLCanvasElement | OffscreenCanvas, adapter: Loos
   const made = new Map<Shader, Made>();
   const fallback = makeSampler(device, { filter: 'linear', wrap: 'clamp' });
   let gone = false;
+  /** Frames marked and not yet said done by the queue. */
+  let inFlight = 0;
   const lost = new Promise<Lost>((resolve) => {
     void device.lost.then((info: Loose) => {
+      inFlight = 0;
       if (gone) return;
       resolve({ why: `The WebGPU device was lost (${info?.reason ?? 'unknown'}${info?.message ? `: ${info.message}` : ''}); acquire it again.`, again: Promise.resolve() });
     });
@@ -242,6 +245,15 @@ function webGpuDevice(canvas: HTMLCanvasElement | OffscreenCanvas, adapter: Loos
       buffer.destroy();
       return { width: one.width, height: one.height, data };
     },
+    fence() {
+      inFlight += 1;
+      // Told when everything submitted so far is done; a lost device may never tell, and counts nothing from then.
+      void device.queue.onSubmittedWorkDone().then(
+        () => (inFlight = Math.max(0, inFlight - 1)),
+        () => (inFlight = 0),
+      );
+    },
+    inFlight: () => (gone ? 0 : inFlight),
     dispose() {
       gone = true;
       for (const one of made.values()) one.uniforms?.destroy();

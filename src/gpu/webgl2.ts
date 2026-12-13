@@ -43,6 +43,8 @@ export function openWebGl2(
   const programs = new Map<Shader, Program>();
   const fallback = makeSampler(gl, { filter: 'linear', wrap: 'clamp' });
   let gone = false;
+  /** The fences of frames marked and not yet seen finished, oldest first. */
+  const fences: WebGLSync[] = [];
 
   // A context taken back by the browser is told, and the canvas may be acquired again once it is restored.
   let tellLost: (lost: Lost) => void = () => {};
@@ -221,8 +223,21 @@ export function openWebGl2(
       gl.readPixels(0, 0, one.width, one.height, gl.RGBA, gl.UNSIGNED_BYTE, data);
       return { width: one.width, height: one.height, data };
     },
+    fence() {
+      const one = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
+      if (!one) return; // a lost context makes none: nothing is in flight on it
+      fences.push(one);
+      gl.flush();
+    },
+    inFlight() {
+      // A fence's status changes only between tasks (WebGL's rule), so this is the state as last told: never a wait.
+      while (fences.length && gl.getSyncParameter(fences[0]!, gl.SYNC_STATUS) === gl.SIGNALED) gl.deleteSync(fences.shift()!);
+      if (gl.isContextLost()) fences.length = 0;
+      return fences.length;
+    },
     dispose() {
       gone = true;
+      for (const one of fences.splice(0)) gl.deleteSync(one);
       canvas.removeEventListener('webglcontextlost', onLost as EventListener);
       for (const one of programs.values()) gl.deleteProgram(one.program);
       programs.clear();

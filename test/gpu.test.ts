@@ -128,3 +128,33 @@ test('WebGPU is passed with the reason the adapter gives: none, a missing featur
   assert.deepEqual(refused, { miss: { kind: 'no-device', detail: 'limits too high' } });
   assert.deepEqual(asked, [], 'the canvas is left untaken by every miss');
 });
+
+test('a frame marked on WebGPU is in flight until the queue says the work before it is done; the 2D canvas has none', async () => {
+  const told: (() => void)[] = [];
+  const device = {
+    queue: { onSubmittedWorkDone: () => new Promise<void>((done) => told.push(done)) },
+    lost: new Promise(() => {}),
+    createSampler: () => ({}),
+    destroy: () => {},
+  };
+  const adapter = { features: new Set(), requestDevice: async () => device };
+  const gpu = { requestAdapter: async () => adapter, getPreferredCanvasFormat: () => 'bgra8unorm' };
+  const { canvas } = standInCanvas({ webgpu: { configure: () => {}, unconfigure: () => {} } });
+  const opened = await openWebGpu(canvas, [], () => 'WebGPU', {}, gpu);
+  assert.ok('opened' in opened);
+  const one = opened.opened;
+  assert.equal(one.inFlight(), 0);
+  one.fence();
+  one.fence();
+  assert.equal(one.inFlight(), 2);
+  told.shift()!();
+  await Promise.resolve();
+  await Promise.resolve();
+  assert.equal(one.inFlight(), 1);
+  one.dispose();
+  assert.equal(one.inFlight(), 0, 'a device let go counts nothing');
+
+  const flat = await acquire(standInCanvas({ '2d': {} }).canvas, { gpu: null, search: '' });
+  flat.fence();
+  assert.equal(flat.inFlight(), 0);
+});

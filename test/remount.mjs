@@ -1,10 +1,12 @@
 // The backdrop taken down and put up again (decision 0045), on the bubbles demo (`dist/bubbles/`), on every rung:
 // WebGPU (offered with WEBGPU_FLAGS, on SwiftShader here), WebGL2 and the 2D canvas (forced). Each time it must be
-// drawing again within a second: frames drawn going up, and the bubbles moving.
+// drawing again, held to its own frames (decision 0051): its device had within a second, then a frame drawn in every
+// frame of the page one was due unless the GPU still had two of its frames, four drawn, and the bubbles moving.
 //
 // - put up again three times (Background none, then bubbles);
 // - calm motion on and off, and the flat tier and back;
-// - put up again from inside the Settings dialog (Ctrl+,), the keyboard in it;
+// - put up again from inside the Settings dialog (Ctrl+,), the keyboard in it, the GPU given no frame while two of
+//   the layer's are still on it (decision 0051);
 // - on WebGPU, as a real GPU may: every device had after the first lost at once, and a device that cannot build
 //   the scene: the layer takes the rung below rather than asking for the same again and again, or drawing nothing;
 // - put up while the page says it has no focus and no `focus` ever comes (an embedded view): it rests a moment later
@@ -29,12 +31,31 @@ try {
     const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
     const errors = [];
     page.on('pageerror', (error) => errors.push(error.message));
+    // What the layer says of itself in each frame of the page, kept for ten seconds; and when it was last put up (a
+    // background chosen, the tier or calm motion changed).
+    await page.addInitScript(() => {
+      const kept = (window.layerFrames = []);
+      const look = (t) => {
+        const now = window.moonglassBubbles?.stats?.();
+        if (now) kept.push({ t, state: now.state, rung: now.rung, drawn: now.drawn, waited: now.waited, fps: now.fps });
+        while (kept.length && t - kept[0].t > 10000) kept.shift();
+        requestAnimationFrame(look);
+      };
+      requestAnimationFrame(look);
+      document.addEventListener('change', () => (window.putUpAt = performance.now()), true);
+    });
     await page.goto(`${address}?seed=5&restafter=60000${run.query}`);
     await page.waitForFunction(() => window.moonglassBubbles?.stats()?.drawn > 10, null, { timeout: 30000 });
 
-    /** Whether, within a second, it draws again and its bubbles move; with what it says of itself. */
+    /**
+     * Whether it draws again, held to its own frames (decision 0051): its device had within a second of being put up;
+     * from then on, in every frame of the page that a frame of its own was due, it drew one or was held because the
+     * GPU had not finished the two before; four drawn (within five seconds at most, or it is said to hang), and its
+     * bubbles moving. How long the GPU takes over its frames is the machine's, not the layer's: three browsers on one
+     * software GPU took over a second to finish a new context's first two frames, the layer asking for each in time.
+     */
     const drawing = async (rung = run.rung) => {
-      const began = Date.now();
+      const from = await page.evaluate(() => window.putUpAt);
       const up = await page
         .waitForFunction(
           (rung) => {
@@ -42,7 +63,7 @@ try {
             return now && now.state === 'running' && now.rung === rung && now.drawn >= 4 && (now.sceneStats?.things ?? 0) > 0;
           },
           rung,
-          { timeout: 1000, polling: 16 },
+          { timeout: 5000, polling: 16 },
         )
         .then(
           () => true,
@@ -55,7 +76,32 @@ try {
       const after = await at();
       const moved = Object.keys(before).some((id) => after[id] && Math.hypot(after[id][0] - before[id][0], after[id][1] - before[id][1]) > 0.05);
       const now = await page.evaluate(() => window.moonglassBubbles.stats());
-      return { ok: up && moved && now.drawn > drawn, ms: Date.now() - began, rung: now?.rung, state: now?.state, drawn: now?.drawn, why: `${up ? 'up' : 'not up'}, ${moved ? 'moving' : 'still'}, ${now.drawn - drawn} more drawn, ${Object.keys(before).length} bubbles` };
+      // The page's frames since it was put up, as the layer said of itself in each.
+      const frames = await page.evaluate((from) => window.layerFrames.filter((one) => one.t >= from), from);
+      const had = frames.findIndex((one) => one.state === 'running' && one.rung === rung);
+      let idle = 0;
+      let held = 0;
+      let lastDrawn = frames[had]?.t ?? 0;
+      let fourth = null;
+      for (let i = had + 1; had >= 0 && i < frames.length; i += 1) {
+        const [was, one] = [frames[i - 1], frames[i]];
+        if (one.drawn > was.drawn) lastDrawn = one.t;
+        else if (one.waited > was.waited) held += 1;
+        else if (was.t - lastDrawn >= 1000 / was.fps + 34) idle += 1;
+        if (one.drawn >= 4) {
+          fourth = one.t;
+          break;
+        }
+      }
+      const hadIn = had >= 0 ? Math.round(frames[had].t - from) : null;
+      const ok = up && moved && now.drawn > drawn && hadIn !== null && hadIn <= 1000 && idle === 0;
+      return {
+        ok,
+        rung: now?.rung,
+        state: now?.state,
+        drawn: now?.drawn,
+        why: `its device had in ${hadIn ?? 'never'} ms, four frames drawn ${fourth === null ? 'never' : `in ${Math.round(fourth - from)} ms`}, ${held} frames held for the GPU, ${idle} due and not drawn; ${moved ? 'moving' : 'still'}, ${Object.keys(before).length} bubbles`,
+      };
     };
     const background = async (select, value) => {
       await page.selectOption(select, value);
@@ -67,7 +113,7 @@ try {
       const gone = await page.evaluate(() => document.querySelectorAll('canvas.mg-backdrop-layer').length);
       await background('#scene', 'bubbles');
       const now = await drawing();
-      said(gone === 0 && now.ok, `${run.title}: put up again (${time} of 3), drawing within a second (${now.state} on ${now.rung}, ${now.drawn} frames)`);
+      said(gone === 0 && now.ok, `${run.title}: put up again (${time} of 3), drawing again (${now.state} on ${now.rung}: ${now.why})`);
     }
 
     await page.keyboard.press('Control+,');
@@ -79,16 +125,27 @@ try {
     await page.evaluate(() => window.moonglassBubbles.tier('flat'));
     await page.waitForTimeout(150);
     const off = await page.evaluate(() => window.moonglassBubbles.stats().state);
-    await page.evaluate(() => window.moonglassBubbles.tier('full'));
+    await page.evaluate(() => (window.moonglassBubbles.tier('full'), (window.putUpAt = performance.now())));
     const flat = await drawing();
-    said(calm.ok && off === 'off' && flat.ok, `${run.title}: calm motion on and off, and the flat tier (${off}) and back, drawing again each time`);
+    said(calm.ok && off === 'off' && flat.ok, `${run.title}: calm motion on and off, and the flat tier (${off}) and back, drawing again each time (calm: ${calm.why}; flat: ${flat.why})`);
 
+    // What the layer gives the GPU is watched every frame from here: never more than two frames it has not finished.
+    await page.evaluate(() => {
+      window.mostInFlight = 0;
+      const look = () => {
+        window.mostInFlight = Math.max(window.mostInFlight, window.moonglassBubbles.stats()?.inFlight ?? 0);
+        window.watching = requestAnimationFrame(look);
+      };
+      look();
+    });
     await page.focus('#background');
     await background('#background', 'none');
     await background('#background', 'bubbles');
     const inDialog = await drawing();
     const focused = await page.evaluate(() => document.activeElement?.id);
-    said(inDialog.ok && focused === 'background', `${run.title}: put up again from inside the Settings dialog, the keyboard in it (${inDialog.state} on ${inDialog.rung} in ${inDialog.ms} ms, ${inDialog.drawn} frames; the keyboard in #${focused}; ${inDialog.why})`);
+    const most = await page.evaluate(() => (cancelAnimationFrame(window.watching), window.mostInFlight));
+    said(most <= 2, `${run.title}: the GPU is given no frame while two of the layer's are still on it (${most} at most)`);
+    said(inDialog.ok && focused === 'background', `${run.title}: put up again from inside the Settings dialog, the keyboard in it (${inDialog.state} on ${inDialog.rung}: ${inDialog.why}; the keyboard in #${focused})`);
     await page.keyboard.press('Escape');
     said(errors.length === 0, `${run.title}: no page errors (${errors.join('; ') || 'none'})`);
     await page.close();

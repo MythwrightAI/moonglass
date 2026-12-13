@@ -127,6 +127,16 @@ interface DeviceShared {
   prepare(shader: Shader): Promise<void>;
   /** A target's pixels, the top row first. */
   read(target: Target): Promise<Pixels>;
+  /**
+   * Marks the end of a frame's work: what has been asked of the device so far is one frame, which `inFlight` counts
+   * until the GPU has finished it. A layer that draws in frames marks each, and draws no more while the GPU is behind.
+   */
+  fence(): void;
+  /**
+   * The frames marked by `fence` that the GPU has not finished yet, as last told (WebGL2 hears it between tasks, WebGPU
+   * when the queue says so). Always 0 on the 2D canvas, which draws as it is asked.
+   */
+  inFlight(): number;
   dispose(): void;
 }
 

@@ -4,6 +4,28 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.30.2 (2026-12-13)
+
+The backdrop never leaves the GPU a backlog (decision 0051). On a slow or busy GPU, a layer put up again could show
+nothing, and the page no frame, for up to two seconds.
+
+- Each rung's device marks a frame's work and says how many marked frames the GPU has not finished: `fence()` and
+  `inFlight()` (WebGL2's fences, WebGPU's `onSubmittedWorkDone`, none on the 2D canvas).
+- The layer draws no frame while two of its own are still on the GPU (`mayDraw`). Under load, a software GPU was 0.6 to
+  1.6 s behind the layer, and is now 17 to 83 ms behind. `stats()` says `inFlight` and how many frames it `waited`.
+- A device the layer lets go is disposed once its frames are done, or after two seconds (`letGoNow`), and a WebGL2
+  context is lost on purpose, not left to garbage collection. Before, the browser's GPU process spent 1.2 to 1.4 s
+  waiting on the backlog, with no context made and no frame of the page shown meanwhile.
+- Pure, with tests: `IN_FLIGHT`, `mayDraw`, `LET_GO_WITHIN_MS`, `letGoNow`; a WebGPU device's frames counted.
+- `test/remount.mjs` holds the layer to its own frames: device had within a second (now 20 to 30 ms; before, 1 to 2 s),
+  then a frame drawn whenever one was due unless the GPU still had two of its own, four drawn and the bubbles moving. It
+  says how many frames were held for the GPU, and never gives the GPU a third. A software GPU shared by three browsers
+  takes about a second over a new context's first frames, which is the machine's time, not the layer's. The WebGL2
+  dialog step had failed in all three copies of the full check.
+- Vim mode turned off: a key typed into a box before the frame in which the box lets go of Vim's letter is typed after
+  that letter, not over it. Under load, `test/vim.mjs` had failed in all three copies.
+- The bubbles demo's knobs say how many frames were held for the GPU.
+
 ## 0.30.1 (2026-12-13)
 
 The inspector's check waits for what it names (decision 0050): it failed one copy in three, on a page drawing a frame

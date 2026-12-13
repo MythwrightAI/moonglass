@@ -9,7 +9,7 @@
 //   layer.dispose();
 
 import type { Pace } from '../core/backdrop.ts';
-import { pixelsOf, paceOf, stateOf, waitOf } from '../core/backdrop.ts';
+import { letGoNow, mayDraw, pixelsOf, paceOf, stateOf, waitOf } from '../core/backdrop.ts';
 import type { LayerState, Manners } from '../core/backdrop.ts';
 import { FrameScheduler } from '../core/frames.ts';
 import type { Tier } from '../core/tiers.ts';
@@ -73,6 +73,10 @@ export interface BackdropStats {
   cpuMs: number;
   /** The mean device time of a frame when measuring (`measure`), in milliseconds; null when not measured. */
   gpuMs: number | null;
+  /** Frames not drawn since it was mounted because the GPU had not finished the last two it was given (`mayDraw`). */
+  waited: number;
+  /** The frames given to the GPU that it has not finished, as last told (never more than two while it draws). */
+  inFlight: number;
   sceneStats: SceneStats | null;
 }
 
@@ -106,6 +110,22 @@ const CLEARING_MS = 1500;
 const LOST_SOON_MS = 2000;
 /** What the person does on the page that says they are here, though no `focus` came (a window that tells none). */
 const HERE = ['pointerdown', 'keydown', 'wheel', 'touchstart'] as const;
+
+/** A device let go once the GPU has finished the frames it was given (`letGoNow`, decision 0051); a WebGL2 context is then
+ * lost on purpose, not when the page's garbage is next collected, which would wait the same at a moment nobody chose. */
+function letGo(device: Device): void {
+  const from = performance.now();
+  const go = () => {
+    if (!letGoNow(device.inFlight(), performance.now() - from)) {
+      setTimeout(go, 16);
+      return;
+    }
+    const canvas = device.canvas;
+    device.dispose();
+    if (device.rung === 'webgl2') (canvas.getContext('webgl2') as WebGL2RenderingContext | null)?.getExtension('WEBGL_lose_context')?.loseContext();
+  };
+  go();
+}
 
 /** The tier the root says, as `applyTier` puts it. */
 function rootTier(): Tier {
@@ -160,6 +180,7 @@ export function mountBackdrop(ask: BackdropAsk): BackdropHandle {
   let pacer: ReturnType<typeof setTimeout> | null = null;
   let restTimer: ReturnType<typeof setTimeout> | null = null;
   let drawn = 0;
+  let waited = 0;
   const drawnAt: number[] = [];
   const cpu: number[] = [];
   const gpu: number[] = [];
@@ -302,6 +323,12 @@ export function mountBackdrop(ask: BackdropAsk): BackdropHandle {
       wake();
       return;
     }
+    // The GPU still on the frames before: this one is not given it, and the next frame asks again.
+    if (!mayDraw(device?.inFlight() ?? 0)) {
+      waited += 1;
+      frames.invalidate();
+      return;
+    }
     // A frame after a rest counts as one frame's time, not the whole rest: nothing jumps on coming back.
     const dt = lastDrawn ? Math.min(0.1, (now - lastDrawn) / 1000) : 1 / pace.fps;
     lastDrawn = now;
@@ -314,6 +341,7 @@ export function mountBackdrop(ask: BackdropAsk): BackdropHandle {
         keep(gpu, ms);
       });
     } else engine.draw(pace);
+    device?.fence();
     keep(cpu, performance.now() - now);
     hud?.frame(now);
     drawn += 1;
@@ -421,6 +449,8 @@ export function mountBackdrop(ask: BackdropAsk): BackdropHandle {
         rate: drawnAt.length,
         cpuMs: mean(cpu),
         gpuMs: gpu.length ? mean(gpu) : null,
+        waited,
+        inFlight: device?.inFlight() ?? 0,
         sceneStats: engine?.stats() ?? null,
       };
     },
@@ -441,7 +471,7 @@ export function mountBackdrop(ask: BackdropAsk): BackdropHandle {
       watcher?.disconnect();
       hud?.dispose();
       engine?.dispose();
-      device?.dispose();
+      if (device) letGo(device);
       canvas.remove();
     },
   };

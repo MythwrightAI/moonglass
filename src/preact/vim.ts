@@ -43,7 +43,13 @@ export function hearVim(app: MoonGlass): () => void {
     box.setSelectionRange(chosen.start, chosen.end, state.mode === 'visual' || state.mode === 'visual-line' ? (state.caret < (state.anchor ?? 0) ? 'backward' : 'forward') : 'forward');
   };
 
+  /** A box met again after Vim was turned off lets go of the letter under its caret (the selection Vim drew). */
+  const release = (box: Box) => {
+    if (letGo.delete(box) && box.selectionStart !== box.selectionEnd) box.setSelectionRange(box.selectionEnd, box.selectionEnd);
+  };
   const onKey = (event: KeyboardEvent) => {
+    // Turned off: a key that comes before the frame the box lets go in is typed after the letter, never over it.
+    if (!on() && isBox(event.target)) release(event.target);
     if (!on() || event.isComposing || !isBox(event.target)) return;
     const box = event.target;
     const key = vimKeyOf(event);
@@ -78,7 +84,7 @@ export function hearVim(app: MoonGlass): () => void {
     if (!on()) {
       // Met again after Vim was turned off: a box may put back the selection it had as it is focused, so the letter
       // under the caret is let go once that is done.
-      if (letGo.delete(box)) requestAnimationFrame(() => box.selectionStart !== box.selectionEnd && box.setSelectionRange(box.selectionEnd, box.selectionEnd));
+      if (letGo.has(box)) requestAnimationFrame(() => release(box));
       return show(null);
     }
     const state = stateOf(box);
