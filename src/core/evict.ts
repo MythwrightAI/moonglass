@@ -13,9 +13,10 @@ import { clearDistance, clearNormal } from './flow.ts';
  * carries it back along that way meanwhile: a thing moved out never drifts back in to be moved out again (decision
  * 0020). It goes by the clock, not by frames (decision 0025): a frame's whole time is integrated, in steps of
  * `substep`, held to its speed and never past the edge, so frames drawn slowly (a machine under load) still see it out
- * in the same time; only what is beyond `longest` seconds (a tab come back after a while) is not caught up.
+ * in the same time; only what is beyond `longest` seconds (a tab come back after a while) is not caught up. A way kept
+ * must take it out by at least `gains` of each pixel it goes, or another is chosen.
  */
-export const EVICT = { accel: 700, speed: 260, tolerance: 0.75, settle: 6, longest: 0.25, substep: 1 / 120, band: 2 } as const;
+export const EVICT = { accel: 700, speed: 260, tolerance: 0.75, settle: 6, longest: 0.25, substep: 1 / 120, band: 2, gains: 0.5 } as const;
 
 /**
  * A thing's motion in the band round the places' edge (decision 0022), from `tolerance` inside it to `band` pixels
@@ -78,9 +79,11 @@ function evictOnce(x: number, y: number, keep: number, places: readonly Rect[], 
   }
   let way = escape;
   if (way) {
-    // Going on this way would take it deeper: choose again (the place moved round it, or it reached a corner).
+    // Going on this way would not take it out: choose again. Deeper (the place moved round it, or it reached a corner),
+    // or along the edge, gaining less than half of what the way straight out gains (more than 60° off it): kept, that
+    // way slid a thing the length of wide content at the same depth (0.19.1).
     const ahead = clearDistance(x + way.dx * 2, y + way.dy * 2, places) - keep;
-    if (ahead < d - 0.01) way = null;
+    if (ahead < d + 2 * EVICT.gains) way = null;
   }
   if (!way) {
     const n = clearNormal(x, y, places);

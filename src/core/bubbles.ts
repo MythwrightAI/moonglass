@@ -495,6 +495,16 @@ export class BubbleField {
     this.clearReadIn = 0;
   }
 
+  /**
+   * Reads the places now (unless content is held while it animates) and says whether a bubble is in the room kept
+   * round them: a layer resting asks, so it draws again only when there is something to move out (0.19.1).
+   */
+  clearInside(): boolean {
+    this.clearReadIn = 0;
+    this.readClear(0);
+    return this.holdFor > 0 || this.bubbles.some((one) => one.state === 'live' && !one.passer && this.roomOf(one) < -EVICT.tolerance);
+  }
+
   /** The places kept clear as last read: where the content is coming to rest. */
   get clear(): readonly Rect[] {
     return this.regions.target;

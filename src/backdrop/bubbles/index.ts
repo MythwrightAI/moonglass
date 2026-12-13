@@ -69,6 +69,7 @@ function bubblesEngine(device: Device, first: BubblesOptions, pageGround: string
     clearChanged() {
       field.clearChanged();
     },
+    clearInside: () => field.clearInside(),
     clearRects: () => field.clear,
     holdClear(ms) {
       field.holdClear(ms / 1000);

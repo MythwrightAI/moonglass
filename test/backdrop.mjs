@@ -275,6 +275,19 @@ for (const run of RUNS) {
       await left.waitForTimeout(800);
       const stillAway = await stats(left);
       said(away.state === 'away' && stillAway.drawn === away.drawn, `left for a while: it rests (${away.state}, ${stillAway.drawn - away.drawn} frames in 0.8 s)`);
+      // Content that comes over a bubble while it rests is still kept clear: it draws until the bubble is out, then
+      // rests again (0.19.1).
+      const under = await left.evaluate(() => window.moonglassBubbles.probe().bubbles.filter((one) => one.state === 'live' && !one.passer && one.radius > 18 && one.room > 50 && one.x > 200 && one.x < 1240 && one.y > 200 && one.y < 660).sort((a, b) => b.radius - a.radius)[0] ?? null);
+      if (under) {
+        await left.evaluate((id) => window.moonglassBubbles.answerPanel({ id, room: -27, side: 'right', hold: 0, at: 0, stall: 0 }), under.id);
+        await left.waitForTimeout(1500);
+        const cleared = await left.evaluate((id) => window.moonglassBubbles.probe().bubbles.find((one) => one.id === id) ?? null, under.id);
+        await left.waitForTimeout(1500);
+        const restedAgain = await stats(left);
+        await left.waitForTimeout(600);
+        const stillRested = await stats(left);
+        said(cleared && (cleared.state !== 'live' || cleared.room > -1) && restedAgain.state === 'away' && stillRested.drawn === restedAgain.drawn, `content come over a bubble while it rests: it is kept clear (${cleared ? `${cleared.state}, ${cleared.room.toFixed(1)} px from the room` : 'gone'}), then it rests again (${restedAgain.state}, ${stillRested.drawn - restedAgain.drawn} frames in 0.6 s)`);
+      } else said(false, 'no bubble was free to put content over while it rests');
       await left.evaluate(() => window.dispatchEvent(new Event('focus')));
       await left.waitForTimeout(400);
       said((await stats(left)).state === 'running', 'the window back: it draws again');

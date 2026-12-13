@@ -4,6 +4,18 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.19.1 (2026-12-13)
+
+ArgoFab's check in four copies at once (decision 0033).
+
+- A bubble's way out must lead out: a way kept that runs along the content's edge, gaining less than half of each
+  pixel it goes, is chosen again. A large bubble caught under wide content (a window made small) went the length of
+  the content at the same depth; it now leaves by the near side. The layer was running throughout: rest was not the
+  cause.
+- A layer resting because the window was left still keeps content clear: a change of the places that puts a thing in
+  the room kept wakes it for 1.5 s, and it rests again. Scenes answer `clearInside()`.
+- `test/regions.test.ts` and `test/backdrop.mjs` hold both.
+
 ## 0.19.0 (2026-12-13)
 
 The inventory's sixth step (decision 0032): the graph.

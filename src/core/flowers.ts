@@ -215,6 +215,13 @@ export class PetalField {
     this.clearReadIn = 0;
   }
 
+  /** Reads the places now (unless held) and says whether a petal still falling is in the room kept round them. */
+  clearInside(): boolean {
+    this.clearReadIn = 0;
+    this.readClear(0);
+    return this.holdFor > 0 || this.petals.some((one) => one.fading < 0 && this.roomOf(one) < 0);
+  }
+
   get clear(): readonly Rect[] {
     return this.regions.target;
   }

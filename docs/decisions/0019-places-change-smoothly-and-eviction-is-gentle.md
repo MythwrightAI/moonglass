@@ -2,7 +2,7 @@
 
 ## Status
 
-accepted
+superseded by [0033](0033-a-way-out-leads-out-and-a-resting-layer-keeps-clear.md)
 
 ## Date
 

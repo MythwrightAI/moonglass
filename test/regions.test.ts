@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { paceOf } from '../src/core/backdrop.ts';
 import type { Bubble } from '../src/core/bubbles.ts';
 import { BubbleField } from '../src/core/bubbles.ts';
+import type { Escape } from '../src/core/evict.ts';
 import { EVICT, evictStep } from '../src/core/evict.ts';
 import type { Rect } from '../src/core/flow.ts';
 import { clearDistance } from '../src/core/flow.ts';
@@ -194,6 +195,37 @@ test('a bubble moved out keeps its way out until it is well clear: nothing of it
   for (let frame = 0; frame < 120; frame += 1) moved = evictStep(200, moved.y, 20, [place], moved.escape, 1 / 60);
   assert.ok(moved.escape && moved.escape.speed === 0 && moved.escape.dy > 0.99, 'out, at rest, its way kept');
   assert.equal(evictStep(200, 100 + 20 + EVICT.settle + 1, 20, [place], moved.escape, 1 / 60).escape, null, 'let go once it is settle pixels clear');
+});
+
+test('a way out that runs along the edge, gaining nothing, is chosen again: a bubble deep under wide content leaves by the nearest side', () => {
+  // A window made small puts wide content over a large bubble; the way it had (along the content's long side) would
+  // carry it 700 px at the same depth before it came out (ArgoFab's check in four copies, 0.19.1).
+  const place: Rect = { x: 0, y: 0, width: 800, height: 200 };
+  const keep = 120;
+  let at = { x: 100, y: 190 };
+  let escape: Escape = { dx: 1, dy: 0, speed: EVICT.speed };
+  let out = -1;
+  for (let frame = 0; frame < 90; frame += 1) {
+    const moved = evictStep(at.x, at.y, keep, [place], escape, 1 / 30);
+    at = { x: moved.x, y: moved.y };
+    escape = moved.escape ?? { dx: 0, dy: 0, speed: 0 };
+    if (out < 0 && clearDistance(at.x, at.y, [place]) - keep >= -EVICT.tolerance) out = (frame + 1) / 30;
+  }
+  assert.ok(out > 0 && out <= 1, `out after ${out < 0 ? 'never' : `${out.toFixed(2)} s`}, at ${at.x.toFixed(0)}, ${at.y.toFixed(0)}`);
+  assert.ok(Math.abs(at.x - 100) < 40, `it left by the near side, not along the content (x ${at.x.toFixed(0)})`);
+});
+
+test('a resting layer asks whether changed places put a bubble in their room, and is told no for content clear of every one', () => {
+  const { field, one, setPlaces } = placed(700, 420, 50);
+  field.step(1 / 60, pace);
+  for (const other of field.bubbles) if (other !== one) other.state = 'fading';
+  setPlaces([{ x: 0, y: 0, width: 200, height: 100 }]);
+  assert.equal(field.clearInside(), false, 'content far from the bubble');
+  setPlaces([{ x: 600, y: 380, width: 300, height: 120 }]);
+  assert.equal(field.clearInside(), true, 'content over the bubble');
+  field.holdClear(1);
+  setPlaces([{ x: 0, y: 0, width: 200, height: 100 }]);
+  assert.equal(field.clearInside(), true, 'content held while it animates is not yet known to be clear');
 });
 
 test("ArgoFab's answer in many copies: a 1.5 s hold, the next question's box just inside a bubble's room, a long frame as it is read; no bubble turns back", () => {

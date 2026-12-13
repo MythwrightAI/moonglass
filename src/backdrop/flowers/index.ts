@@ -62,6 +62,7 @@ function flowersEngine(device: Device, first: FlowersOptions, pageGround: string
     clearChanged() {
       field.clearChanged();
     },
+    clearInside: () => field.clearInside(),
     clearRects: () => field.clear,
     holdClear(ms) {
       field.holdClear(ms / 1000);

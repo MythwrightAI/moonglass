@@ -97,6 +97,8 @@ export interface BackdropHandle {
 
 const MEAN_OVER = 60;
 const REST_AFTER_BLUR = 15_000;
+/** How long a resting layer draws after the places kept clear change: eviction has things out within about a second. */
+const CLEARING_MS = 1500;
 
 /** The tier the root says, as `applyTier` puts it. */
 function rootTier(): Tier {
@@ -150,8 +152,23 @@ export function mountBackdrop(ask: BackdropAsk): BackdropHandle {
   // The inspector is made below, after the frame's pacing it hooks into; until then there is none to tell.
   let hudNow: () => ReturnType<typeof mountHud> | null = () => null;
 
-  const state = (): LayerState =>
-    stateOf({ pace, hidden: document.visibilityState === 'hidden', blurredFor: blurredAt === null ? null : performance.now() - blurredAt, restAfter });
+  // A window left rests, but content that changes meanwhile is still kept clear: the layer draws for a moment until
+  // what came under the content has gone (0.19.1). A hidden tab draws nothing; it is kept clear as it comes back.
+  let clearingUntil = 0;
+  const seen = (): LayerState => stateOf({ pace, hidden: document.visibilityState === 'hidden', blurredFor: blurredAt === null ? null : performance.now() - blurredAt, restAfter });
+  const state = (): LayerState => {
+    const now = seen();
+    return now === 'away' && performance.now() < clearingUntil ? 'running' : now;
+  };
+  /** Resting because the window was left (not hidden, not off): what a change of the places may wake. */
+  const resting = () => seen() === 'away';
+  let clearingTimer: ReturnType<typeof setTimeout> | null = null;
+  const clearWhileAway = (ms: number) => {
+    clearingUntil = Math.max(clearingUntil, performance.now() + ms);
+    if (clearingTimer !== null) clearTimeout(clearingTimer);
+    clearingTimer = setTimeout(() => ((clearingTimer = null), wake()), clearingUntil - performance.now() + 5);
+    wake();
+  };
 
   const fit = () => {
     const width = window.innerWidth;
@@ -335,9 +352,11 @@ export function mountBackdrop(ask: BackdropAsk): BackdropHandle {
     refresh,
     clearChanged() {
       engine?.clearChanged?.();
+      if (resting() && (engine?.clearInside?.() ?? true)) clearWhileAway(CLEARING_MS);
     },
     holdClear(ms) {
       engine?.holdClear?.(ms);
+      if (resting()) clearWhileAway(ms + CLEARING_MS);
     },
     stats() {
       return {
@@ -362,6 +381,7 @@ export function mountBackdrop(ask: BackdropAsk): BackdropHandle {
       unhear();
       if (pacer !== null) clearTimeout(pacer);
       if (restTimer !== null) clearTimeout(restTimer);
+      if (clearingTimer !== null) clearTimeout(clearingTimer);
       window.removeEventListener('resize', onResize);
       document.removeEventListener('visibilitychange', onVisibility);
       window.removeEventListener('blur', onBlur);
