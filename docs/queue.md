@@ -7,7 +7,7 @@ demo entries, a decision entry, `docs/parts.md` and the changelog. Versions stay
 
 ## Landed but not yet run in full
 
-- None: 0.50.0, 0.51.0 and 0.52.0 were each run whole (every shot check in three copies, and the others).
+- None: 0.50.0 to 0.53.0 were each run whole (every shot check in three copies, and the others).
 
 ## Next, in order
 
@@ -48,10 +48,7 @@ demo entries, a decision entry, `docs/parts.md` and the changelog. Versions stay
    moves, resizing, snapping with guides and rulers, a layers outline and an inspector, every change answered by the
    app. Mythwright's Design page as it looks today is the bar.
 
-Also from the client's start page (Mythwright client worker), after the board: **27** the search of everything placed
-in a page, not only as a dialog; **28** a boxed panel (a head, then rows, each a badge, a bold title over its words and
-a button at the right); **29** a status badge (a word with a dot on a soft ground, in a tone: good, warn, error,
-neutral). Then three more from the same worker's side by side, after 27 to 29 (33 early, as a theming job): **32** a
+From the client's start page (Mythwright client worker): 27, 28 and 29 are in 0.53.0, with 51 (a tag's tones). Then three more from the same worker's side by side, after 27 to 29 (33 early, as a theming job): **32** a
 page's top row (where it is, as a path, then the title; at the right its icon, a Design button, the link and a gear),
 shared with `PageHead` where it fits; **33** prose's page type as a look sets it, by tokens or a page variant and never
 by the app's CSS, measured against Mythwright's words at 15 px on 1.68: h2 1.45 times the words, weight 700, no rule
@@ -67,7 +64,9 @@ tokens (the head's title 14 px at 700, today 13 px at 600; its tools 24 px tall,
 28, and a member's line 26 px with 12.5 px words; a `tag` drawn as faint words after the name rather than a boxed tag
 at the right; the search's keys at 11 px; the keyboard's line not marked while the panel has no focus); **44** a board's
 open columns by tokens, the defaults kept (a column's count at the head's right end at 13 px and 650, today after the
-name at 11 px; the head's padding 10, 12 and 6; a card's padding 9 by 10 with a gap of 7, today 7 by 9 and 6); **45**
+name at 11 px; the head's padding 10, 12 and 6; a card's padding 9 by 10 with a gap of 7, today 7 by 9 and 6; and a
+menu beside a column's name, filled by the app through `app.menus`: the bot's rules, what is said of the column, its
+own filter and sort); **45**
 the line heights of Prose's code and table cells as tokens (Mythwright's 1.5 and 1.4): in 0.50.0.
 
 Not to start until the coordinator says: forum parts (votes, post cards, polls, templates).

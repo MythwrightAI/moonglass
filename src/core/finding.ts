@@ -115,7 +115,49 @@ export interface Found {
   id: string;
   title: string;
   said?: string;
+  /** What kind of thing it is (a page, a row), said beside its title where the search is placed in a page. */
+  kind?: string;
+  /** Where it is (its project), said quietly at the right. */
+  where?: string;
   open(): void;
+}
+
+/** A piece of text, marked where it holds a word or a phrase asked for. */
+export interface FoundPiece {
+  text: string;
+  marked: boolean;
+}
+
+/**
+ * `text` in pieces, each word or phrase asked for marked wherever it stands, without regard to case; the pieces put
+ * together are the text unchanged. The longest asked is marked where two would overlap.
+ */
+export function markedFound(text: string, asked: Pick<Asked, 'words' | 'phrases'>): FoundPiece[] {
+  const sought = [...asked.phrases, ...asked.words].map((one) => one.toLowerCase()).filter(Boolean).sort((a, b) => b.length - a.length);
+  if (!sought.length || !text) return text ? [{ text, marked: false }] : [];
+  const lower = text.toLowerCase();
+  const pieces: FoundPiece[] = [];
+  let plain = '';
+  let at = 0;
+  while (at < text.length) {
+    const hit = sought.find((one) => lower.startsWith(one, at));
+    if (!hit) {
+      plain += text[at];
+      at += 1;
+      continue;
+    }
+    if (plain) pieces.push({ text: plain, marked: false });
+    plain = '';
+    pieces.push({ text: text.slice(at, at + hit.length), marked: true });
+    at += hit.length;
+  }
+  if (plain) pieces.push({ text: plain, marked: false });
+  return pieces;
+}
+
+/** How many were found, as a line over them says it. */
+export function foundCount(count: number): string {
+  return count === 0 ? 'Nothing is found' : count === 1 ? '1 found' : `${count} found`;
 }
 
 /** Something that looks through the app's things: its name, the filters it takes, and what it finds. */

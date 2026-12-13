@@ -6,6 +6,7 @@
 @import '../src/styles/looks/calm.css';
 @import '../src/styles/looks/mythwright.css';
 @import './views.css';
+@import './start.css';
 
 .mg-backdrop {
   position: fixed;

@@ -393,8 +393,14 @@ export class MoonGlass {
     const home = this.views.get(id)?.home;
     if (this.places.mode === 'in-place' && (home === undefined || home === this.places.group) && !groupOf(this.dock.root, id)) this.places.go(this.places.addressOf(id), 'here');
     else this.setDock((was) => open(was, id, home));
-    // Given in the next frame, as the view is drawn, unless the keyboard has gone somewhere chosen since (0056).
-    focusLater(() => document.querySelector<HTMLElement>(`[data-view="${CSS.escape(id)}"] [tabindex="0"], [data-view="${CSS.escape(id)}"] button`));
+    // Given in the next frame, as the view is drawn, unless the keyboard has gone somewhere chosen since (0056), or is in
+    // the view already: a field of it given the keyboard in between (even the one that held it before the view was
+    // shown again) keeps it.
+    focusLater(() => {
+      const view = document.querySelector<HTMLElement>(`[data-view="${CSS.escape(id)}"]`);
+      if (view?.contains(document.activeElement)) return null;
+      return view?.querySelector<HTMLElement>('[tabindex="0"], button');
+    });
   }
 
   /** Closes a tab, asking first where it holds unsaved changes (decision 0046); whether it closed. */

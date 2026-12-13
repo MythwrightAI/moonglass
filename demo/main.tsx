@@ -52,6 +52,7 @@ import { addDeliveries } from './deliveries.tsx';
 import { addArchive } from './archive.tsx';
 import { addTeam } from './team.tsx';
 import { addInspections } from './inspections.tsx';
+import { addStart } from './start.tsx';
 import { ledgerServer as serverOfLedger } from './ledgerserver.ts';
 import type { EffectsHook } from './effects.ts';
 
@@ -328,7 +329,7 @@ app.searches.add({
       .filter((row) => (!want('state') || row.state === want('state')) && (!want('after') || String(row.due) > want('after')!) && (!want('before') || String(row.due) < want('before')!))
       .filter((row) => holds(Object.values(row).join(' '), asked))
       .slice(0, 20)
-      .map((row) => ({ id: String(row.order), title: `${row.order} · ${row.model}`, said: `${row.state}, due ${row.due}, ${row.dealer}`, open: () => (app.openView('orders'), app.toasts.add(`${row.order}: ${row.model}, ${row.state}`)) }));
+      .map((row) => ({ id: String(row.order), title: `${row.order} · ${row.model}`, said: `${row.state}, due ${row.due}, ${row.dealer}`, kind: 'order', where: String(row.dealer), open: () => (app.openView('orders'), app.toasts.add(`${row.order}: ${row.model}, ${row.state}`)) }));
   },
 });
 app.searches.add({
@@ -342,7 +343,7 @@ app.searches.add({
       .read(0, parts.source.count())
       .filter((row) => holds(Object.values(row).join(' '), asked))
       .slice(0, 20)
-      .map((row) => ({ id: String(row.name), title: String(row.name), said: `${row.station}, ${row.qty} held, from ${row.supplier}`, open: () => (app.openView('parts'), app.toasts.add(`${row.name}: ${row.qty} held`)) }));
+      .map((row) => ({ id: String(row.name), title: String(row.name), said: `${row.station}, ${row.qty} held, from ${row.supplier}`, kind: 'part', where: String(row.station), open: () => (app.openView('parts'), app.toasts.add(`${row.name}: ${row.qty} held`)) }));
   },
 });
 app.views.add({ id: 'parts', title: 'Parts', glyph: 'orders', home: 'bottom', body: { kind: 'table', source: parts.source } });
@@ -378,6 +379,7 @@ addDeliveries(app);
 addArchive(app);
 addTeam(app);
 addInspections(app);
+addStart(app);
 const PLACES_KEY = 'moonglass-demo-places-1';
 try {
   app.places.restore(JSON.parse(localStorage.getItem(PLACES_KEY) ?? 'null'));
@@ -527,6 +529,7 @@ app.keymaps.add({
       'alt+a': 'view.open.handbook',
       'alt+shift+i': 'view.open.inspections',
       'alt+shift+c': 'view.open.crew',
+      'alt+shift+h': 'view.open.start',
       'alt+o': 'order.new',
       'alt+p': 'view.open.parts',
       'alt+f': 'view.open.files',

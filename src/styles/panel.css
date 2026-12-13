@@ -1,0 +1,198 @@
+/*
+ * A boxed panel and a status badge (decision 0078), and the search of everything placed in a page. Corners by the
+ * radius tokens: a badge's by `badge-shape` (square by default, a pill where a look says so).
+ */
+
+.mg-badge {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 5px;
+  height: calc(20px * var(--mg-tall));
+  padding: 0 7px;
+  border-radius: var(--mg-radius-badge);
+  background: color-mix(in srgb, var(--mg-text) 8%, var(--mg-raised-solid));
+  color: var(--mg-dim);
+  font-size: calc(11px * var(--mg-size));
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.mg-badge[data-dot]::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: var(--mg-radius-round);
+  background: currentColor;
+}
+
+.mg-badge[data-tone='good'] {
+  background: color-mix(in srgb, var(--mg-good, var(--mg-go)) 10%, transparent);
+  color: var(--mg-good, var(--mg-go));
+}
+
+.mg-badge[data-tone='warn'] {
+  background: color-mix(in srgb, var(--mg-warn, var(--mg-ember)) 12%, transparent);
+  color: var(--mg-warn, var(--mg-ember));
+}
+
+.mg-badge[data-tone='error'] {
+  background: color-mix(in srgb, var(--mg-error) 10%, transparent);
+  color: var(--mg-error);
+}
+
+/* A boxed panel: a head over lines divided by rules. */
+.mg-boxed {
+  border: 1px solid var(--mg-line);
+  border-radius: var(--mg-radius);
+  background: var(--mg-panel);
+}
+
+.mg-boxed-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: calc(10px * var(--mg-density)) calc(14px * var(--mg-density));
+  border-bottom: 1px solid var(--mg-line);
+}
+
+.mg-boxed-title {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  color: var(--mg-text);
+  font-size: calc(15px * var(--mg-size));
+  font-weight: 650;
+}
+
+.mg-boxed-end {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  color: var(--mg-dim);
+}
+
+.mg-boxed-line {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: calc(10px * var(--mg-density)) calc(14px * var(--mg-density));
+  border-bottom: 1px solid var(--mg-line);
+}
+
+.mg-boxed-line:last-child {
+  border-bottom: 0;
+}
+
+.mg-boxed-line > .mg-badge {
+  margin-top: 1px;
+}
+
+.mg-boxed-words {
+  flex: 1;
+  min-width: 0;
+}
+
+.mg-boxed-line-title {
+  color: var(--mg-text);
+  font-weight: 600;
+}
+
+.mg-boxed-said {
+  color: var(--mg-dim);
+}
+
+.mg-boxed-action {
+  display: inline-flex;
+  flex: none;
+  gap: 6px;
+  white-space: nowrap;
+}
+
+/* The search of everything placed in a page: a box a little taller than a form's, what it finds under it. */
+.mg-search-page {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.mg-search-page-box.mg-input {
+  width: 100%;
+  height: calc(40px * var(--mg-tall));
+  padding: 0 14px;
+  font-size: calc(15px * var(--mg-size));
+}
+
+.mg-search-page-found {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  max-height: 50vh;
+  overflow-y: auto;
+  padding: 4px;
+  border: 1px solid var(--mg-line);
+  border-radius: var(--mg-radius);
+  background: var(--mg-panel);
+}
+
+.mg-search-page-count {
+  padding: 2px 8px 4px;
+  color: var(--mg-faint);
+  font-size: calc(11.5px * var(--mg-size));
+}
+
+.mg-search-page-hit {
+  display: grid;
+  gap: 2px;
+  width: 100%;
+  padding: calc(8px * var(--mg-density)) 10px;
+  border: 0;
+  border-radius: var(--mg-radius);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.mg-search-page-hit[aria-selected='true'],
+.mg-search-page-hit:hover {
+  background: var(--mg-raised);
+}
+
+.mg-search-page-top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.mg-search-page-title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mg-search-page-where {
+  flex: none;
+  max-width: 40%;
+  overflow: hidden;
+  color: var(--mg-faint);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mg-search-page-said {
+  color: var(--mg-dim);
+  font-size: calc(12px * var(--mg-size));
+}
+
+.mg-search-page mark {
+  background: var(--mg-raised);
+  color: var(--mg-text);
+  font-weight: 600;
+}

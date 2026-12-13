@@ -107,6 +107,8 @@ export const KIT_TOKENS: readonly Token[] = [
   { id: 'line', kind: 'number', says: "The line height of the look's text, as a share of its size; 0 is the font's own", init: 0, least: 0, most: 3, css: '--mg-line-height', zero: 'normal' },
   { id: 'button-height', kind: 'px', says: "A button's height at the look's usual size and density, its words centred in it", init: 34, least: 16, most: 64, css: '--mg-button-height' },
   { id: 'letters', kind: 'choice', says: 'What everything is written in: the usual letters, a serif, a humanist or a monospace, each what a system has', init: 'usual', choices: ['usual', 'serif', 'humanist', 'mono'], css: '--mg-font', values: STACKS },
+  // A status badge's corners (gap 29): square as everything is, or a pill where a look says so.
+  { id: 'badge-shape', kind: 'choice', says: "A status badge's corners: square as the rest, or a pill", init: 'square', choices: ['square', 'pill'], css: '--mg-radius-badge', values: { square: 'var(--mg-radius)', pill: '999px' } },
   // A tab's side peek (gap 49): its width, its head's height, its title's type, and the controls its head has: Back,
   // Forward, Open as a tab and Close (`trail`, the usual), or a close alone at the left (`close`).
   { id: 'peek-width', kind: 'px', says: "A side peek's width, at most 45% of its tab", init: 440, least: 200, most: 1200, css: '--mg-peek-size' },

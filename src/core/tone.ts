@@ -1,0 +1,21 @@
+// A tag's tone (gap 51): one of nine a look colours, 0 its quiet one, chosen by the app or worked out from the tag's
+// name, the same name the same tone in every look and every session.
+
+/** How many tones a tag may take: 0, the quiet one, and 1 to 8. */
+export const TAG_TONES = 9;
+
+/** The tone a name comes to, 1 to 8 (never the quiet 0), without regard to case: a stable hash of its letters. */
+export function tagTone(name: string): number {
+  let sum = 2166136261;
+  for (const letter of name.toLowerCase()) sum = Math.imul(sum ^ letter.charCodeAt(0), 16777619) >>> 0;
+  sum ^= sum >>> 15;
+  sum = Math.imul(sum, 3266489917) >>> 0;
+  sum ^= sum >>> 13;
+  return 1 + ((sum >>> 0) % (TAG_TONES - 1));
+}
+
+/** A tone the app gave, kept to 0 to 8, or the one a name comes to. */
+export function toneOf(tag: number | string): number {
+  if (typeof tag === 'string') return tagTone(tag);
+  return Number.isInteger(tag) && tag >= 0 && tag < TAG_TONES ? tag : 0;
+}

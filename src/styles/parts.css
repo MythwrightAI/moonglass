@@ -158,6 +158,29 @@
   border-color: color-mix(in srgb, var(--mg-accent) 35%, transparent);
 }
 
+/* A tag in one of nine tones (gap 51): its tone mixed into its ground and its ring, its words in the text's ink. Each
+   look's tones are made of its own colours; Mythwright's looks say an info and a card colour for them. */
+.mg-pill[data-tone] {
+  height: calc(18px * var(--mg-tall));
+  box-sizing: border-box;
+  padding: 0 6px;
+  border-color: transparent;
+  background: color-mix(in srgb, var(--mg-tag) 18%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--mg-tag) 46%, transparent);
+  color: var(--mg-text);
+  font-size: calc(11px * var(--mg-size));
+}
+
+.mg-pill[data-tone='0'] { --mg-tag: var(--mg-faint); }
+.mg-pill[data-tone='1'] { --mg-tag: color-mix(in srgb, var(--mg-faint), var(--mg-info, var(--mg-cat-7))); }
+.mg-pill[data-tone='2'] { --mg-tag: var(--mg-card, var(--mg-cat-5)); }
+.mg-pill[data-tone='3'] { --mg-tag: var(--mg-good, var(--mg-go)); }
+.mg-pill[data-tone='4'] { --mg-tag: var(--mg-info, var(--mg-cat-7)); }
+.mg-pill[data-tone='5'] { --mg-tag: var(--mg-error); }
+.mg-pill[data-tone='6'] { --mg-tag: var(--mg-link, var(--mg-cat-3)); }
+.mg-pill[data-tone='7'] { --mg-tag: color-mix(in srgb, var(--mg-info, var(--mg-cat-7)), var(--mg-error)); }
+.mg-pill[data-tone='8'] { --mg-tag: color-mix(in srgb, var(--mg-good, var(--mg-go)), var(--mg-card, var(--mg-cat-5))); }
+
 /* The transport. */
 .mg-transport {
   display: flex;

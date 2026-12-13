@@ -4,6 +4,24 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.53.0 (2026-12-13)
+
+The start page's parts as Mythwright draws them (decision 0078; gaps 27, 28, 29 and 51).
+
+- `SearchInPage`: the search of everything placed in a page, its box 40 px tall at 15 px, what it finds under it with
+  how many, each its kind, title, where it is and its words with what was asked marked; ↑ ↓, Enter, Tab and Esc.
+  `Found` takes `kind` and `where`; `markedFound` and `foundCount` are the core's.
+- `Panel` and `PanelLine`: a boxed panel with a head over lines divided by rules, each a badge, a bold title over what
+  it says and an action at the right.
+- `Badge`: a word on a soft ground in a tone (`good`, `warn`, `error`, `neutral`), its dot or none; `badge-shape` makes it
+  a pill where a look asks.
+- `Pill tag`: a tag in one of nine tones, chosen (0 to 8) or worked out from its name (`tagTone`); Mythwright's looks say
+  `--mg-info` and `--mg-card` for its tones.
+- Fixed: a view opened by its key gave itself the keyboard a frame later even where a field of it had been given the
+  keyboard in between, the field that had it before the view was hidden among them; keys typed there went to the view.
+  The keyboard inside the view now stays where it is.
+- The demo's Start (Alt+Shift+H); `test/start.mjs` with the shot `start-page`.
+
 ## 0.52.0 (2026-12-13)
 
 A view the app draws and a field as a form draws it (decision 0077; gaps 38, 39, 49 and 50).

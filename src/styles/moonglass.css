@@ -41,6 +41,7 @@
 @import './calendar.css';
 @import './avatar.css';
 @import './head.css';
+@import './panel.css';
 @import './rail.css';
 
 :root {
@@ -96,6 +97,8 @@
   --mg-tall: calc(var(--mg-size) * var(--mg-density));
   --mg-radius-round: 50%;
   --mg-radius-pill: 999px;
+  /* A status badge's corners (decision 0078): the panels' own, or a pill where a look says so (`badge-shape`). */
+  --mg-radius-badge: var(--mg-radius);
   /* The glass composer's corners, the owner's one exception to square corners (decision 0023). */
   --mg-radius-glass: 14px;
   --mg-ease: cubic-bezier(0.22, 1, 0.36, 1);

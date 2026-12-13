@@ -2,6 +2,7 @@
 // top. The rail's buttons open their views (by `view.open.<id>` where the app registered it, or straight into the
 // dock), pressed while their view shows; the bar holds a name and whatever the app puts in it.
 
+import { toneOf } from '../core/tone.ts';
 import type { ComponentChildren } from 'preact';
 import type { MoonGlass } from '../core/app.ts';
 import { keysOf } from '../core/commands.ts';
@@ -97,10 +98,13 @@ export function TopBar({ name, sub, children, end, window: chrome = true }: { na
   );
 }
 
-/** A small figure in a rounded box, for the bar's end. */
-export function Pill({ children, title, tone }: { children: ComponentChildren; title?: string; tone?: 'accent' }) {
+/**
+ * A small figure in a box, for the bar's end; or a tag (gap 51) in one of nine tones, the one the app gives (`tag` a
+ * number, 0 to 8) or the one its name comes to (`tag` a name), as a kind's or a label's tag is drawn.
+ */
+export function Pill({ children, title, tone, tag }: { children: ComponentChildren; title?: string; tone?: 'accent'; tag?: number | string }) {
   return (
-    <span class={`mg-pill${tone ? ` mg-pill-${tone}` : ''}`} {...(title ? tooltip(title) : {})}>
+    <span class={`mg-pill${tone ? ` mg-pill-${tone}` : ''}`} data-tone={tag === undefined ? undefined : toneOf(tag)} {...(title ? tooltip(title) : {})}>
       {children}
     </span>
   );

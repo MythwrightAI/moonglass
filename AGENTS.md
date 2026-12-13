@@ -123,13 +123,15 @@ keys; the shots `table-grid` and `table-list`),
 `node test/forms.mjs` (the Inspections' Ask: a view the app draws among the tabs with its own icon, the rows' tools gone
 while it shows, a form's title as words until it has the keyboard, kept, put back and refused, questions with the
 label at 600, the kit's mark where one is to be answered, help above the control, a box of two lines, a row sent; the
-shot `form-view`),
+shot `form-view`), `node test/start.mjs` (the Start: the search placed in the page, what it finds with its kind, title,
+where and marks, ↓ and Enter, a filter by Tab, Esc; a boxed panel's head and lines, badges in their tones; tags from
+their names and in the tones chosen; the shot `start-page`),
 `node test/frame.mjs` (the demo with no strip on its main group, Search among the rail's places and the Inbox's count
 gone once read; the shot `frame-bare`),
 `node test/desktop.mjs` (the frame's desktop chrome as the desktop window frames the demo: nothing in a browser, the
 top claimed, the three buttons flush with the corner, drag regions, edges, maximised, macOS's room kept) and
 `node test/shots.mjs` (the tabs in every look and the starter, into `docs/shots/`; look at them, and commit them).
-All fifty-five use `src/check/browser.mjs`.
+All fifty-six use `src/check/browser.mjs`.
 
 **Shots are held to baselines** (0026): every shot a check takes is compared with its baseline in
 `docs/shots/baseline/` as a person sees it (anti-aliasing forgiven, canvases and running figures hidden), and the
@@ -166,7 +168,8 @@ never a deletion.
   fed through a `CommentSource`** and stand in a margin beside them (0037). **A file is seen in the one `Viewer`**, drawn
   on the page's body (0038). **A chart of several series is a `Plot`**, its colours the look's eight (0039). **A person's
   keys are the own layer** (`app.setOwnKeys`), changed on the `HotkeysPage` (0040). **Vim mode is `hearVim`**, off
-  until a person turns it on (0041). **What the search of everything looks through is registered** in `app.searches` (0043). **A
+  until a person turns it on (0041). **What the search of everything looks through is registered** in `app.searches` (0043), and the search placed in a
+  page is `SearchInPage` (0078); **a boxed panel is `Panel`**, a state a `Badge`, a tag a `Pill` with its `tag` (0078). **A
   side panel is an `Outline`** fed through an `OutlineSource`, its open branches the app's where it keeps them (0053), its lazy branches fetched as first opened (`load`, 0067), a side panel's head, boxed folds and a step rail's lines its options (0073); a panel folds with `app.foldGroup` (0044). **Every view has an
   address** through `app.places.routes`; a place goes on in its tab with `placeLink` or `app.places.go`, keeps what it
   would lose with `useKept`, says it is unsaved with `useUnsaved`, and a tab is closed with `app.closeTab` (0046). **One thing more beside a tab is its side peek**: `peekLink`, kept per tab in

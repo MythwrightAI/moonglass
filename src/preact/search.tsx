@@ -5,27 +5,52 @@
 //
 //   app.searches.add({ id: 'orders', name: 'Orders', filters, find: (asked) => orders.filter(…).map(…) });
 //   <SearchEverything app={app} />
+//
+// The same search placed in a page (`SearchInPage`, decision 0078): its box on the page, and what it finds listed under
+// it as words are typed, each with its kind, its title, where it is and its words with what was asked marked.
 
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import type { MoonGlass } from '../core/app.ts';
 import type { Asked, FilterSpec, Found } from '../core/finding.ts';
-import { filterOffers, readSearch } from '../core/finding.ts';
+import { filterOffers, foundCount, markedFound, readSearch } from '../core/finding.ts';
+import { Badge } from './panel.tsx';
 import { keepFocus, Presence } from './presence.tsx';
 import { useHeard } from './workbench.tsx';
 
 const todayOf = () => new Date().toISOString().slice(0, 10);
 
-export function SearchEverything({ app, today }: { app: MoonGlass; today?: string }) {
+/** Every searcher the app registered, asked as the words change while `active`: the filters they take, what was asked
+ *  and offered, and what each found; an answer to words since changed is let go. */
+function useFinding(app: MoonGlass, typed: string, caret: number, active: boolean, today?: string) {
   useHeard((heard) => app.searches.listen(heard));
+  const [groups, setGroups] = useState<{ id: string; name: string; found: readonly Found[] }[]>([]);
+  const asking = useRef(0);
+  const searchers = app.searches.list();
+  const filters: FilterSpec[] = [];
+  for (const one of searchers) for (const spec of one.filters ?? []) if (!filters.some((each) => each.key === spec.key)) filters.push(spec);
+  const asked: Asked = readSearch(typed, filters, today ?? todayOf());
+  const offers = filterOffers(typed, caret, filters).slice(0, 8);
+  useEffect(() => {
+    if (!active) return;
+    const round = ++asking.current;
+    const nothing = !asked.words.length && !asked.phrases.length && !asked.filters.length;
+    if (nothing) return setGroups([]);
+    void Promise.all(searchers.map(async (one) => ({ id: one.id, name: one.name, found: await Promise.resolve(one.find(asked)).catch(() => [] as Found[]) }))).then((all) => {
+      if (round === asking.current) setGroups(all.filter((group) => group.found.length));
+    });
+  }, [typed, active, searchers.length]);
+  return { filters, asked, offers, groups, setGroups, found: groups.flatMap((group) => group.found) };
+}
+
+export function SearchEverything({ app, today }: { app: MoonGlass; today?: string }) {
   const [open, setOpen] = useState(false);
   const [typed, setTyped] = useState('');
   const [caret, setCaret] = useState(0);
-  const [groups, setGroups] = useState<{ id: string; name: string; found: readonly Found[] }[]>([]);
   const [at, setAt] = useState(0);
   const [offerAt, setOfferAt] = useState(0);
   const field = useRef<HTMLInputElement>(null);
   const before = useRef<Element | null>(null);
-  const asking = useRef(0);
+  const { filters, asked, offers, groups, setGroups, found } = useFinding(app, typed, caret, open, today);
 
   useEffect(() => {
     const removeCommand = app.commands.add({
@@ -49,24 +74,7 @@ export function SearchEverything({ app, today }: { app: MoonGlass; today?: strin
     if (open) field.current?.focus();
   }, [open]);
 
-  const searchers = app.searches.list();
-  const filters: FilterSpec[] = [];
-  for (const one of searchers) for (const spec of one.filters ?? []) if (!filters.some((each) => each.key === spec.key)) filters.push(spec);
-  const asked: Asked = readSearch(typed, filters, today ?? todayOf());
-  const offers = filterOffers(typed, caret, filters).slice(0, 8);
-  const found = groups.flatMap((group) => group.found);
   const chosen = Math.min(at, Math.max(0, found.length - 1));
-
-  // Every searcher asked again as the words change; an answer to words since changed is let go.
-  useEffect(() => {
-    if (!open) return;
-    const round = ++asking.current;
-    const nothing = !asked.words.length && !asked.phrases.length && !asked.filters.length;
-    if (nothing) return setGroups([]);
-    void Promise.all(searchers.map(async (one) => ({ id: one.id, name: one.name, found: await Promise.resolve(one.find(asked)).catch(() => [] as Found[]) }))).then((all) => {
-      if (round === asking.current) setGroups(all.filter((group) => group.found.length));
-    });
-  }, [typed, open, searchers.length]);
 
   const shut = () => {
     setOpen(false);
@@ -177,5 +185,98 @@ export function SearchEverything({ app, today }: { app: MoonGlass; today?: strin
         </Presence>
       </div>
     </Presence>
+  );
+}
+
+/**
+ * The search of everything placed in a page (decision 0078, gap 27): a box on the page, and under it, once words are
+ * typed, how many were found and each thing found (its kind, its title in bold, where it is, its words with what was
+ * asked marked). ↑ and ↓ go through them, Enter opens one, Tab takes a filter offered, Esc empties the box.
+ */
+export function SearchInPage({ app, today, label = 'Search everything', placeholder = 'Search everything' }: { app: MoonGlass; today?: string; label?: string; placeholder?: string }) {
+  const [typed, setTyped] = useState('');
+  const [caret, setCaret] = useState(0);
+  const [at, setAt] = useState(0);
+  const [offerAt, setOfferAt] = useState(0);
+  const { asked, offers, found } = useFinding(app, typed, caret, true, today);
+  const chosen = Math.min(at, Math.max(0, found.length - 1));
+  const shown = typed.trim() !== '';
+  const list = useRef(`mg-found-${Math.random().toString(36).slice(2, 8)}`);
+  const take = (offer: { insert: string; start: number }) => {
+    setTyped(typed.slice(0, offer.start) + offer.insert + typed.slice(caret).replace(/^\S*/, ''));
+    setCaret(offer.start + offer.insert.length);
+    setOfferAt(0);
+  };
+  const onKeyDown = (event: KeyboardEvent) => {
+    if (event.key === 'Escape' && typed) {
+      event.preventDefault();
+      event.stopPropagation();
+      setTyped('');
+    } else if (offers.length && (event.key === 'Tab' || (event.key === 'Enter' && !found.length))) {
+      event.preventDefault();
+      take(offers[Math.min(offerAt, offers.length - 1)]!);
+    } else if ((event.key === 'ArrowDown' || event.key === 'ArrowUp') && (found.length || offers.length)) {
+      event.preventDefault();
+      const step = event.key === 'ArrowDown' ? 1 : -1;
+      if (offers.length && !found.length) setOfferAt((offerAt + step + offers.length) % offers.length);
+      else setAt((chosen + step + found.length) % found.length);
+    } else if (event.key === 'Enter' && found[chosen]) {
+      event.preventDefault();
+      found[chosen].open();
+    }
+  };
+  const words = (text: string) => markedFound(text, asked).map((piece, i) => (piece.marked ? <mark key={i}>{piece.text}</mark> : piece.text));
+  return (
+    <div class="mg-search-page">
+      <input
+        class="mg-input mg-search-page-box"
+        aria-label={label}
+        placeholder={placeholder}
+        value={typed}
+        role="combobox"
+        aria-expanded={shown}
+        aria-controls={list.current}
+        aria-activedescendant={shown && found[chosen] ? `${list.current}-${chosen}` : undefined}
+        onInput={(event) => {
+          setTyped(event.currentTarget.value);
+          setCaret(event.currentTarget.selectionStart ?? event.currentTarget.value.length);
+          setAt(0);
+          setOfferAt(0);
+        }}
+        onKeyUp={(event) => setCaret(event.currentTarget.selectionStart ?? 0)}
+        onKeyDown={onKeyDown}
+      />
+      {shown && offers.length > 0 && (
+        <ul class="mg-search-offers" role="listbox" aria-label="Filters">
+          {offers.map((one, i) => (
+            <li key={one.label} role="option" aria-selected={i === offerAt} onPointerDown={(event) => (event.preventDefault(), take(one))}>
+              {one.label}
+            </li>
+          ))}
+        </ul>
+      )}
+      {shown && (
+        <div class="mg-search-page-found" id={list.current} role="listbox" aria-label="Found">
+          <div class="mg-search-page-count" aria-live="polite">
+            {foundCount(found.length)}
+          </div>
+          {asked.problems.map((one) => (
+            <div key={one} class="mg-search-problem" role="alert">
+              {one}
+            </div>
+          ))}
+          {found.map((one, i) => (
+            <button key={`${i}-${one.id}`} id={`${list.current}-${i}`} type="button" class="mg-search-page-hit" role="option" aria-selected={i === chosen} tabIndex={-1} onPointerMove={() => i !== chosen && setAt(i)} onClick={() => one.open()}>
+              <span class="mg-search-page-top">
+                {one.kind && <Badge dot={false}>{one.kind}</Badge>}
+                <strong class="mg-search-page-title">{words(one.title)}</strong>
+                {one.where && <span class="mg-search-page-where">{one.where}</span>}
+              </span>
+              {one.said && <span class="mg-search-page-said">{words(one.said)}</span>}
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
   );
 }

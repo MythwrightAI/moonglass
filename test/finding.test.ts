@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { fits } from '../src/core/commands.ts';
 import type { FilterSpec } from '../src/core/finding.ts';
-import { filterOffers, holds, paletteOrder, readSearch, used } from '../src/core/finding.ts';
+import { filterOffers, foundCount, holds, markedFound, paletteOrder, readSearch, used } from '../src/core/finding.ts';
 
 const commands = [
   { id: 'a', name: 'Open view: Board' },
@@ -47,4 +47,28 @@ test('a filter is offered as its key is typed, and its values after the colon', 
 test('a thing holds a search where it has every word and phrase', () => {
   assert.equal(holds('Door, left; body line', { words: ['door'], phrases: ['door, left'] }), true);
   assert.equal(holds('Door, right', { words: ['door'], phrases: ['door, left'] }), false);
+});
+
+test('what is found is marked wherever a word or phrase asked stands, without regard to case, the text kept whole', () => {
+  const pieces = markedFound('Frame jig squared on the frame line', { words: ['frame'], phrases: [] });
+  assert.deepEqual(pieces, [
+    { text: 'Frame', marked: true },
+    { text: ' jig squared on the ', marked: false },
+    { text: 'frame', marked: true },
+    { text: ' line', marked: false },
+  ]);
+  assert.equal(pieces.map((one) => one.text).join(''), 'Frame jig squared on the frame line');
+  // The longer of two that overlap is marked whole.
+  assert.deepEqual(markedFound('the paint booth', { words: ['paint'], phrases: ['paint booth'] }), [
+    { text: 'the ', marked: false },
+    { text: 'paint booth', marked: true },
+  ]);
+  assert.deepEqual(markedFound('nothing here', { words: [], phrases: [] }), [{ text: 'nothing here', marked: false }]);
+  assert.deepEqual(markedFound('', { words: ['a'], phrases: [] }), []);
+});
+
+test('how many were found is said in a line: nothing, one, or the count', () => {
+  assert.equal(foundCount(0), 'Nothing is found');
+  assert.equal(foundCount(1), '1 found');
+  assert.equal(foundCount(12), '12 found');
 });

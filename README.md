@@ -103,6 +103,8 @@ may use it. See [docs/decisions/](docs/decisions/README.md) for why it is shaped
   a compact density) with `Segmented` for views of one thing. Shots of the tabs in each look are in `docs/shots/`.
 - `src/preact/head.tsx`: a page's head (`PageHead`, big or compact, decisions 0069 and 0075), `IconButton`, and the
   rows of a thing's views and tools (`ViewTabs`, `ViewTools`, `FindWords`) that a table's views and a board's head share.
+- `src/preact/panel.tsx`: a boxed panel (`Panel`, `PanelLine`) and a status badge (`Badge`), decision 0078; the search
+  of everything placed in a page is `SearchInPage` (`src/preact/search.tsx`).
 - **[docs/mythwright-inventory.md](docs/mythwright-inventory.md)**: what Mythwright's client needs from moon glass, what
   it has, what is missing and in what order.
 - **[docs/parts.md](docs/parts.md)**: the parts lifted from ArgoFab, each with its API: the glass composer, the

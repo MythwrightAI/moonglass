@@ -769,6 +769,22 @@ views gone to by places, the rail and keys (decision 0070). A `RailItem` is `{ v
 
 `test/forms.mjs`, with the shot `form-view`; `test/peek.mjs`. The demo's Inspections, its Ask view.
 
+## The search placed in a page, a boxed panel, a status badge and tags
+
+```tsx
+<SearchInPage app={app} />                                   // the searchers of app.searches; Found's kind and where said
+<Panel title="Setup guide" end="1 of 5 done">
+  <PanelLine badge={<Badge tone="good">done</Badge>} title="Install" said="It is on this machine." action={<button …>Open</button>} />
+</Panel>
+<Badge dot={false}>page</Badge>   <Pill tag="bug">bug</Pill>   <Pill tag={3}>chosen</Pill>
+```
+
+- Decision 0078. A badge's tones: `good`, `warn`, `error`, `neutral`; its corners by `badge-shape` (`square`, `pill`).
+- A tag's tone is the app's (0 to 8) or its name's (`tagTone`), each look's tones its own colours.
+
+`test/start.mjs`, with the shot `start-page`; `test/finding.test.ts`, `test/tone.test.ts`. The demo's Start
+(Alt+Shift+H).
+
 ## A view the server shows
 
 ```ts
