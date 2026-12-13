@@ -288,6 +288,7 @@
 
 /* A segmented control: views of one thing, not documents. */
 .mg-segmented {
+  position: relative;
   display: inline-flex;
   gap: 2px;
   padding: 2px;
@@ -297,6 +298,8 @@
 }
 
 .mg-segmented button {
+  position: relative;
+  z-index: 1;
   padding: 4px 12px;
   border: 0;
   border-radius: var(--mg-radius);
@@ -314,6 +317,16 @@
 
 .mg-segmented button[aria-checked='true'] {
   color: var(--mg-text);
+}
+
+/* The one mark under the chosen segment, gliding to the next (decision 0023); placed by glide.tsx. */
+.mg-segmented-mark {
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: none;
+  border-radius: var(--mg-radius);
   background: var(--mg-raised-solid);
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
+  pointer-events: none;
 }

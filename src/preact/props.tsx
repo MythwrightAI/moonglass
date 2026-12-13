@@ -6,6 +6,7 @@ import { useState } from 'preact/hooks';
 import type { PropertyGrid, PropRow } from '../core/props.ts';
 import { rowsOf, scrubbed, shownNumber, stepped, typedNumber } from '../core/props.ts';
 import { useHeard } from './workbench.tsx';
+import { tooltip } from '../core/tooltip.ts';
 
 export function PropertyView({ grid }: { grid: PropertyGrid }) {
   useHeard((heard) => (grid.listen ? grid.listen(heard) : () => {}));
@@ -29,7 +30,7 @@ function Row({ row }: { row: PropRow }) {
       return <NumberRow row={row} />;
     case 'toggle':
       return (
-        <div class="mg-prop" title={row.hint}>
+        <div class="mg-prop" {...(row.hint ? tooltip(row.hint) : {})}>
           <span class="mg-prop-label">{row.label}</span>
           <span class="mg-prop-value">
             <button class="mg-prop-switch" role="switch" aria-checked={row.value} aria-label={row.label} onClick={() => row.set(!row.value)}>
@@ -40,7 +41,7 @@ function Row({ row }: { row: PropRow }) {
       );
     case 'choice':
       return (
-        <div class="mg-prop" title={row.hint}>
+        <div class="mg-prop" {...(row.hint ? tooltip(row.hint) : {})}>
           <span class="mg-prop-label">{row.label}</span>
           <span class="mg-prop-value">
             <select class="mg-prop-select" aria-label={row.label} value={row.value} onChange={(event) => row.set(event.currentTarget.value)}>
@@ -57,7 +58,7 @@ function Row({ row }: { row: PropRow }) {
       return <TextRow row={row} />;
     case 'read':
       return (
-        <div class="mg-prop" title={row.hint}>
+        <div class="mg-prop" {...(row.hint ? tooltip(row.hint) : {})}>
           <span class="mg-prop-label">{row.label}</span>
           <span class={`mg-prop-value mg-prop-read${row.tone ? ` mg-tone-${row.tone}` : ''}`}>{row.value}</span>
         </div>
@@ -111,8 +112,8 @@ function NumberRow({ row }: { row: Extract<PropRow, { kind: 'number' }> }) {
     }
   };
   return (
-    <label class="mg-prop mg-prop-number" title={hint}>
-      <span class="mg-prop-label mg-prop-scrub" onPointerDown={onPointerDown} title="Drag to change; Alt for fine steps">
+    <label class="mg-prop mg-prop-number" {...(hint ? tooltip(hint) : {})}>
+      <span class="mg-prop-label mg-prop-scrub" onPointerDown={onPointerDown} {...tooltip('Drag to change; Alt for fine steps')}>
         {row.label}
       </span>
       <span class="mg-prop-value">
@@ -134,7 +135,7 @@ function NumberRow({ row }: { row: Extract<PropRow, { kind: 'number' }> }) {
 function TextRow({ row }: { row: Extract<PropRow, { kind: 'text' }> }) {
   const [typing, setTyping] = useState<string | null>(null);
   return (
-    <label class="mg-prop" title={row.hint}>
+    <label class="mg-prop" {...(row.hint ? tooltip(row.hint) : {})}>
       <span class="mg-prop-label">{row.label}</span>
       <span class="mg-prop-value">
         <input

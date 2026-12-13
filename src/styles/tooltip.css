@@ -1,0 +1,38 @@
+/*
+ * The kit's tooltip (decision 0023): a small pane in the page's type, the label and its key as a chip, beside what it
+ * names. At the full tier a little glass; at reduced and flat, solid. Square corners, as everything (decision 0021).
+ */
+
+.mg-tip {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: min(320px, calc(100vw - 16px));
+  padding: 5px 8px;
+  border: 1px solid var(--mg-line-strong);
+  border-radius: var(--mg-radius);
+  background: var(--mg-tip-bg);
+  -webkit-backdrop-filter: var(--mg-tip-filter);
+  backdrop-filter: var(--mg-tip-filter);
+  box-shadow: var(--mg-tip-depth);
+  color: var(--mg-text);
+  font-size: 12px;
+  line-height: 1.35;
+  pointer-events: none;
+}
+
+.mg-tip kbd {
+  flex: 0 0 auto;
+  padding: 0 5px;
+  border: 1px solid var(--mg-line-strong);
+  border-radius: var(--mg-radius-small);
+  background: transparent;
+  color: var(--mg-dim);
+  font-family: var(--mg-mono);
+  font-size: 11px;
+  line-height: 16px;
+}

@@ -2,6 +2,7 @@
 
 import type { Binding, Command, Context, Keymap } from './commands.ts';
 import { commandsWithoutKeys, keysKept, resolve } from './commands.ts';
+import { Dialogs } from './dialog.ts';
 import { Drawers } from './drawer.ts';
 import type { Dock, Group } from './dock.ts';
 import { activate, close, groupOf, groups, known, open } from './dock.ts';
@@ -99,6 +100,8 @@ export class MoonGlass {
   readonly fileSources = new Registry<FileSource>('file sources');
   /** The drawers (side menus, sheets) and which is open; each is given a command `drawer.<id>` and its key. */
   readonly drawers = new Drawers();
+  /** The dialogs (a sheet over the page, with sections) and which is open; each is given `dialog.<id>` and its key. */
+  readonly dialogs = new Dialogs();
   /** The extensions offered, and those the person turned on (`docs/extensions.md`). */
   readonly extensions: Extensions = new Extensions(this);
   private layout: Dock;
@@ -109,6 +112,8 @@ export class MoonGlass {
   private madeForTools = new Map<string, () => void>();
   /** The commands made for drawers, each with what takes it away again. */
   private madeForDrawers = new Map<string, () => void>();
+  /** The commands made for dialogs, each with what takes it away again. */
+  private madeForDialogs = new Map<string, () => void>();
 
   constructor(layout: Dock) {
     this.layout = layout;
@@ -117,6 +122,7 @@ export class MoonGlass {
     for (const kind of ['heading', 'slider', 'toggle', 'button', 'choice', 'readout']) this.widgets.add({ id: kind, name: kind });
     this.tools.listen(() => this.toolsChanged());
     this.drawers.registry.listen(() => this.drawersChanged());
+    this.dialogs.registry.listen(() => this.dialogsChanged());
     this.views.listen(() => this.viewsChanged());
     this.builtIns();
   }
@@ -255,6 +261,26 @@ export class MoonGlass {
       return keys ? [{ keys, command: `drawer.${drawer.id}`, context: 'anywhere', layer: 'builtin' as const }] : [];
     });
     this.keymaps.add({ id: 'moonglass.drawers', bindings });
+  }
+
+  /** Keeps each dialog's command (open it, or close it if open) and its key as the dialogs registry changes. */
+  private dialogsChanged(): void {
+    const dialogs = this.dialogs.list();
+    for (const dialog of dialogs) {
+      const id = `dialog.${dialog.id}`;
+      if (this.commands.has(id)) continue;
+      this.madeForDialogs.set(id, this.commands.add({ id, name: `Open or close ${dialog.title}`, run: () => this.dialogs.toggle(dialog.id) }));
+    }
+    for (const [id, remove] of this.madeForDialogs) {
+      if (dialogs.some((dialog) => `dialog.${dialog.id}` === id)) continue;
+      remove();
+      this.madeForDialogs.delete(id);
+    }
+    const bindings: Binding[] = dialogs.flatMap((dialog) => {
+      const keys = dialog.key ? keysKept(dialog.key) : null;
+      return keys ? [{ keys, command: `dialog.${dialog.id}`, context: 'anywhere', layer: 'builtin' as const }] : [];
+    });
+    this.keymaps.add({ id: 'moonglass.dialogs', bindings });
   }
 
   /**

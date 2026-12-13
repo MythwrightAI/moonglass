@@ -9,6 +9,7 @@ import { groupOf, open } from '../core/dock.ts';
 import { Glyph } from './glyphs.tsx';
 import { mac } from './palette.tsx';
 import { useHeard } from './workbench.tsx';
+import { tooltip } from '../core/tooltip.ts';
 
 export interface RailItem {
   /** The view it opens. */
@@ -28,20 +29,20 @@ export interface RailButton {
 export function Rail({ app, items, end = [], icon, mark = true }: { app: MoonGlass; items: readonly RailItem[]; end?: readonly RailButton[]; icon?: (name: string) => ComponentChildren; mark?: boolean }) {
   useHeard((heard) => app.listen(heard));
   const bindings = app.bindings();
-  const tip = (name: string, command: string) => [name, ...keysOf(bindings, command, mac)].join('  ·  ');
+  const tip = (name: string, command: string) => tooltip(name, keysOf(bindings, command, mac)[0], 'right');
   const draw = (name: string) => (icon ? icon(name) : <Glyph name={name} />);
   const openView = (view: string) => (app.commands.has(`view.open.${view}`) ? app.run(`view.open.${view}`) : app.setDock((was) => open(was, view)));
   return (
     <nav class="mg-rail" aria-label="Views">
       {mark && <div class="mg-rail-mark" aria-hidden="true" />}
       {items.map((item) => (
-        <button key={item.view} class="mg-rail-button" aria-pressed={groupOf(app.dock.root, item.view)?.active === item.view} aria-label={item.name} title={tip(item.name, `view.open.${item.view}`)} onClick={() => openView(item.view)}>
+        <button key={item.view} class="mg-rail-button" aria-pressed={groupOf(app.dock.root, item.view)?.active === item.view} aria-label={item.name} {...tip(item.name, `view.open.${item.view}`)} onClick={() => openView(item.view)}>
           {draw(item.icon)}
         </button>
       ))}
       <div class="mg-rail-gap" />
       {end.map((button) => (
-        <button key={button.command} class="mg-rail-button" aria-label={button.name} title={tip(button.name, button.command)} onClick={() => app.run(button.command)}>
+        <button key={button.command} class="mg-rail-button" aria-label={button.name} {...tip(button.name, button.command)} onClick={() => app.run(button.command)}>
           {draw(button.icon)}
         </button>
       ))}
@@ -65,7 +66,7 @@ export function TopBar({ name, sub, children, end }: { name: string; sub?: strin
 /** A small figure in a rounded box, for the bar's end. */
 export function Pill({ children, title, tone }: { children: ComponentChildren; title?: string; tone?: 'accent' }) {
   return (
-    <span class={`mg-pill${tone ? ` mg-pill-${tone}` : ''}`} title={title}>
+    <span class={`mg-pill${tone ? ` mg-pill-${tone}` : ''}`} {...(title ? tooltip(title) : {})}>
       {children}
     </span>
   );

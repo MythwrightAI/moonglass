@@ -10,7 +10,21 @@ import type { ComponentChildren } from 'preact';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import type { Presented } from './presence.tsx';
 import { presenceProps, usePresence } from './presence.tsx';
-import { canSend, dataOf, fitWay, isPicture, keyOf, pasteOf, pasteSaid, pastedName, sizeSaid } from '../core/compose.ts';
+import { canSend, dataOf, fitWay, GLASS_LINE, GLASS_SIZE, isPicture, keyOf, letterShift, pasteOf, pasteSaid, pastedName, sizeSaid } from '../core/compose.ts';
+import { tooltip } from '../core/tooltip.ts';
+
+/**
+ * Where the font the page has draws the middle of its lower-case letters against a glass field's line, set on the root
+ * as `--mg-field-shift` (whole pixels), so the words sit on the line's middle with the + and Send beside them.
+ */
+export function centreLetters(): void {
+  const pen = typeof document === 'undefined' ? null : document.createElement('canvas').getContext('2d');
+  if (!pen) return;
+  pen.font = `400 ${GLASS_SIZE}px ${getComputedStyle(document.body).fontFamily}`;
+  const x = pen.measureText('x');
+  if (!x.fontBoundingBoxAscent) return;
+  document.documentElement.style.setProperty('--mg-field-shift', `${letterShift(x.fontBoundingBoxAscent, x.fontBoundingBoxDescent, x.actualBoundingBoxAscent, GLASS_LINE)}px`);
+}
 
 export interface Sent {
   text: string;
@@ -53,6 +67,12 @@ export interface ComposerProps {
   mayBeEmpty?: boolean;
   /** Drawn where the send button is, in its place (as a step that must come first, before anything can be sent). */
   end?: ComponentChildren;
+  /**
+   * How it is drawn: `plain` (flush, its own fill) or `glass` (a pane of glass over what is behind it: a thin light
+   * edge, a sheen, what is behind blurred at the full tier; 17 px words on a 26 px line, whole pixels, the letters on
+   * the line's middle for the font the page has; 14 px corners, the owner's one exception to square corners).
+   */
+  look?: 'plain' | 'glass';
 }
 
 interface Attached {
@@ -64,7 +84,7 @@ interface Attached {
 
 let next = 1;
 
-export function Composer({ onSend, placeholder = 'Write a message', label = 'Message', accept, actions = [], disabled = false, onText, initial = '', rows = 8, mayBeEmpty = false, end }: ComposerProps) {
+export function Composer({ onSend, placeholder = 'Write a message', label = 'Message', accept, actions = [], disabled = false, onText, initial = '', rows = 8, mayBeEmpty = false, end, look = 'plain' }: ComposerProps) {
   const [text, setText] = useState(initial);
   const [attached, setAttached] = useState<Attached[]>([]);
   const [over, setOver] = useState(false);
@@ -99,7 +119,16 @@ export function Composer({ onSend, placeholder = 'Write a message', label = 'Mes
       fit();
     }
     fittedTo.current = text.length;
+    // It scrolls only once it is as tall as it grows: marked full while its words are more than it shows.
+    area.toggleAttribute('data-full', area.scrollHeight > area.clientHeight + 1);
   }, [text]);
+
+  // In glass, the letters on the line's middle for the font the page has (once, and again when the fonts are in).
+  useEffect(() => {
+    if (look !== 'glass') return;
+    centreLetters();
+    void document.fonts?.ready.then(centreLetters);
+  }, [look]);
 
   const attach = (files: File[]) => {
     if (!files.length) return;
@@ -195,6 +224,7 @@ export function Composer({ onSend, placeholder = 'Write a message', label = 'Mes
   return (
     <div
       class="mg-composer"
+      data-look={look}
       data-over={over || undefined}
       data-disabled={disabled || undefined}
       onDragOver={(event) => {
@@ -214,11 +244,11 @@ export function Composer({ onSend, placeholder = 'Write a message', label = 'Mes
       {attached.length > 0 && (
         <ul class="mg-composer-chips" aria-label="Attached">
           {attached.map((one) => (
-            <li key={one.id} class="mg-composer-chip" title={`${one.file.name} · ${sizeSaid(one.file.size)}`}>
+            <li key={one.id} class="mg-composer-chip" {...tooltip(`${one.file.name} · ${sizeSaid(one.file.size)}`)}>
               {one.url ? <img src={one.url} alt="" /> : <span class="mg-composer-file" aria-hidden="true" />}
               <span class="mg-composer-chip-name">{one.file.name}</span>
               <span class="mg-composer-chip-size">{sizeSaid(one.file.size)}</span>
-              <button type="button" aria-label={`Remove ${one.file.name}`} title="Remove" onClick={() => remove(one.id)}>
+              <button type="button" aria-label={`Remove ${one.file.name}`} {...tooltip('Remove')} onClick={() => remove(one.id)}>
                 <svg viewBox="0 0 12 12" aria-hidden="true">
                   <path d="M3 3l6 6M9 3l-6 6" />
                 </svg>
@@ -229,7 +259,7 @@ export function Composer({ onSend, placeholder = 'Write a message', label = 'Mes
       )}
       <div class="mg-composer-row">
         <div class="mg-composer-plus">
-          <button type="button" class="mg-composer-button" aria-label="Attach" title="Attach files (drop or paste them here too)" aria-haspopup={actions.length ? 'menu' : undefined} aria-expanded={actions.length ? menu : undefined} disabled={disabled} onClick={plus}>
+          <button type="button" class="mg-composer-button" aria-label="Attach" {...tooltip('Attach files (drop or paste them here too)')} aria-haspopup={actions.length ? 'menu' : undefined} aria-expanded={actions.length ? menu : undefined} disabled={disabled} onClick={plus}>
             <svg viewBox="0 0 16 16" aria-hidden="true">
               <path d="M8 3v10M3 8h10" />
             </svg>
@@ -250,7 +280,7 @@ export function Composer({ onSend, placeholder = 'Write a message', label = 'Mes
           ref={field}
           class="mg-composer-field"
           rows={1}
-          style={{ maxHeight: `${rows * 1.5 + 1}em` }}
+          style={{ maxHeight: look === 'glass' ? `${rows * GLASS_LINE + 12}px` : `${rows * 1.5 + 1}em` }}
           value={text}
           placeholder={placeholder}
           aria-label={label}
@@ -260,7 +290,7 @@ export function Composer({ onSend, placeholder = 'Write a message', label = 'Mes
           onPaste={onPaste}
         />
         {end ?? (
-          <button type="button" class="mg-composer-button mg-composer-send" aria-label="Send" title="Send (Enter)" disabled={!ready} aria-busy={busy || undefined} onMouseDown={(event) => event.preventDefault()} onClick={() => void send()}>
+          <button type="button" class="mg-composer-button mg-composer-send" aria-label="Send" {...tooltip('Send', 'Enter')} disabled={!ready} aria-busy={busy || undefined} onMouseDown={(event) => event.preventDefault()} onClick={() => void send()}>
             <svg viewBox="0 0 18 18" aria-hidden="true">
               <path d="M2.6 15.2 16 9 2.6 2.8l2 6.2zM4.6 9H10" />
             </svg>

@@ -33,6 +33,11 @@
   --mg-drawer-filter: none;
   --mg-drawer-depth: none;
   --mg-drawer-scrim: rgba(0, 0, 0, 0.3);
+  --mg-composer-glass-filter: none;
+  --mg-composer-glass-depth: inset 0 1px 0 rgba(255, 255, 255, 0.2);
+  --mg-tip-bg: var(--mg-panel-solid);
+  --mg-tip-filter: none;
+  --mg-tip-depth: 0 4px 14px rgba(0, 0, 0, 0.35);
 }
 
 :root[data-tier='full'] {
@@ -61,6 +66,11 @@
   --mg-drawer-filter: var(--look-drawer-filter, var(--look-glass-filter, none));
   --mg-drawer-depth: var(--look-drawer-depth, 0 16px 48px rgba(0, 0, 0, 0.45));
   --mg-drawer-scrim: var(--look-drawer-scrim, rgba(0, 0, 0, 0.18));
+  --mg-composer-glass-filter: blur(10px) saturate(1.6) brightness(1.08);
+  --mg-tip-bg: var(--look-tip, color-mix(in srgb, var(--mg-panel-solid) 82%, transparent));
+  --mg-tip-filter: blur(12px) saturate(1.3);
+  --mg-tip-depth: 0 8px 24px rgba(0, 0, 0, 0.4);
+  --mg-composer-glass-depth: inset 0 1px 0 rgba(255, 255, 255, 0.2), inset 0 -10px 18px rgba(0, 0, 0, 0.22), 0 10px 30px rgba(0, 0, 0, 0.28);
 }
 
 :root[data-tier='reduced'] {
@@ -120,7 +130,7 @@
   box-shadow: var(--mg-chosen-glow);
 }
 
-.mg-segments button[aria-checked='true'] {
+.mg-segments-mark {
   box-shadow: var(--mg-chosen-mark);
 }
 

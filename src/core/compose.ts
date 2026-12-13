@@ -144,3 +144,17 @@ export const isPicture = (type: string): boolean => /^image\/(png|jpeg|gif|webp|
 export function fitWay(length: number, was: number): 'grown' | 'anew' {
   return was >= 0 && length > was ? 'grown' : 'anew';
 }
+
+/** A glass composer's words and line, in whole pixels, so one line's box is 38 px at any device ratio. */
+export const GLASS_SIZE = 17;
+export const GLASS_LINE = 26;
+
+/**
+ * How far below a line's middle a font draws the middle of its lower-case letters (half its x-height above the
+ * baseline), in whole pixels, from its ascent, descent and x-height: a field's padding is moved by it, so the letters
+ * sit on the middle whatever the font (one centres them, another, as on Windows, sets them low).
+ */
+export function letterShift(ascent: number, descent: number, xHeight: number, line = GLASS_LINE): number {
+  const baseline = (line - (ascent + descent)) / 2 + ascent;
+  return Math.round(baseline - xHeight / 2 - line / 2);
+}

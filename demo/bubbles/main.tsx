@@ -17,7 +17,7 @@ import type { Rect } from '../../src/backdrop/bubbles/index.ts';
 import { rectsOf, watchClear } from '../../src/backdrop/clear.ts';
 import type { Tier } from '../../src/core/tiers.ts';
 import { applyTier, TIERS } from '../../src/core/tiers.ts';
-import { Backdrop, Composer } from '../../src/preact/index.ts';
+import { Backdrop, Composer, Tips } from '../../src/preact/index.ts';
 
 const address = new URLSearchParams(location.search);
 const number = (key: string, fallback: number) => {
@@ -219,7 +219,8 @@ function Page() {
           ))}
         </div>
         <div class="glass">
-          <Composer placeholder="Describe it" label="Describe it" onSend={() => {}} />
+          <Composer look="glass" placeholder="Describe it" label="Describe it" onSend={() => {}} />
+          <Tips />
         </div>
       </main>
       <Knobs {...knobs} set={(key, value) => setKnobs((was) => ({ ...was, [key]: value }))} pick={(name, chosen) => setKnobs((was) => ({ ...was, scene: name, palette: chosen }))} />

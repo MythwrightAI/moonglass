@@ -4,6 +4,31 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.12.0 (2026-12-13)
+
+The visual layer ArgoFab built for itself, lifted into moon glass (decision 0023; the owner: "moonglass should
+essentially handle 99% of what needs to be done with the visual layer"). `docs/parts.md` gives each API.
+
+- **Dialogs, registered**: `app.dialogs.add({ id, title, key, size })` gives a dialog its command (`dialog.<id>`) and
+  key; `app.dialogs.addSection(id, { id, title, body, order })` adds a section, listed down its left (↑ ↓, Home, End).
+  `Workbench` draws the one open; `Dialog` draws one for state the app keeps. Presence, the keyboard taken in, kept in
+  and given back, Esc, its key, the close button and the scrim.
+- **One tooltip**: `tooltip(label, key, side)` names a thing; `<Tips />` (drawn by `Workbench`) shows it after 400 ms,
+  by presence, beside it and flipped at the window's edges (`tipPlace`), the key as a chip. The kit's own parts and the
+  templates no longer carry a native `title`.
+- **A gliding mark**: `Segmented` and an immediate panel's choices have one mark that glides to the chosen choice
+  (280 ms); `Glide` puts one in any row. ← → choose.
+- **The slow motion and a slide stage**: `--mg-motion-slow` (560 ms) and `--mg-motion-slow-ease`; `SlideStage`, a fixed
+  stage of top-aligned slides that crossfade and drift, retarget on rapid input, and make a far jump one move.
+- **The glass composer**: `<Composer look="glass">`, whole pixels (17 px on a 26 px line, one line 38 px at any device
+  ratio), its letters on the line's middle for the page's font (`letterShift`, `--mg-field-shift`), 14 px corners
+  (`--mg-radius-glass`, the owner's exception to square corners). Any composer now scrolls only once it is full
+  (`data-full`).
+- The demo has Help and settings (F1, the rail's ?) with Settings, Keyboard shortcuts, a Tour on a slide stage and
+  About; the bubbles demo uses the glass composer.
+- `test/dialog.test.ts`, `tooltip.test.ts`, `glide.test.ts`, `stage.test.ts`, more in `composer.test.ts`;
+  `test/kit.mjs` in the browser, and the glass in `test/composer.mjs`.
+
 ## 0.11.1 (2026-12-13)
 
 - **Nothing chatters by the composer** (decision 0022; the owner: "we still get weird jitters for objects that end up

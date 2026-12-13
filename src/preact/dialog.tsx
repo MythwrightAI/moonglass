@@ -1,0 +1,192 @@
+// Dialogs in Preact (decision 0023): a sheet over the middle of the page and a scrim, by presence, so it leaves softly
+// however it is dismissed; the keyboard taken in as it opens (to what says data-autofocus, else its first section or
+// control), kept in it (Tab goes round) and given back as it closes; Esc wherever the keyboard is, its key, its close
+// button or a click on the scrim close it. With sections, they are listed down its left (↑ ↓, Home, End move along
+// them) and the one chosen drawn beside them, its body scrolling. The rules are the core's (`src/core/dialog.ts`,
+// and the drawer's `focusAfter` and `trapStep`).
+//
+//   <Dialog open={open} onClose={() => setOpen(false)} label="Load project">…</Dialog>      // state the app keeps
+//   app.dialogs.add({ id: 'help', title: 'Help and settings', key: 'f1', size: 'large' });   // registered: Workbench draws it
+//   app.dialogs.addSection('help', { id: 'about', title: 'About', body: () => <About /> });
+
+import type { ComponentChildren } from 'preact';
+import { useLayoutEffect, useRef } from 'preact/hooks';
+import type { DialogDismissal, DialogSection, Dialogs } from '../core/dialog.ts';
+import { sectionStep } from '../core/dialog.ts';
+import type { FocusAt } from '../core/drawer.ts';
+import { focusAfter, trapStep } from '../core/drawer.ts';
+import { tooltip } from '../core/tooltip.ts';
+import { focusablesIn } from './drawer.tsx';
+import { keepFocus, usePresence } from './presence.tsx';
+import { useHeard } from './workbench.tsx';
+
+export interface DialogProps {
+  open: boolean;
+  /** Told why it was asked to close; the app closes it. */
+  onClose: (why: DialogDismissal) => void;
+  /** Its name, said to a screen reader and drawn at its head. */
+  label: string;
+  size?: 'small' | 'medium' | 'large';
+  /** Whether a click on the scrim closes it (the default). */
+  scrimCloses?: boolean;
+  /** Sections listed down its left; the one shown is `section`, and `onSection` is told of another chosen. */
+  sections?: readonly { id: string; title: string }[];
+  section?: string | null;
+  onSection?: (id: string) => void;
+  /** Drawn at its foot (Cancel and OK). */
+  footer?: ComponentChildren;
+  class?: string;
+  children?: ComponentChildren;
+}
+
+function focusAt(sheet: HTMLElement | null): FocusAt {
+  const active = document.activeElement;
+  if (!active || active === document.body || active === document.documentElement) return 'body';
+  return sheet?.contains(active) ? 'inside' : 'elsewhere';
+}
+
+export function Dialog(props: DialogProps) {
+  const { open, onClose, label, size = 'medium', scrimCloses = true, sections = [], section } = props;
+  const sheet = useRef<HTMLDivElement>(null);
+  const opener = useRef<HTMLElement | null>(null);
+  const wasOpen = useRef(false);
+  const shown = usePresence(open, { kind: 'pop', origin: 'center' });
+  const scrim = usePresence(open, { kind: 'fade' });
+  const listed = sections.length > 1;
+  const chosen = sections.find((one) => one.id === section) ?? sections[0];
+
+  // In as it opens, back as it closes, before the page is painted; and Esc wherever the keyboard is while it is open.
+  useLayoutEffect(() => {
+    const step = focusAfter({ open, wasOpen: wasOpen.current, at: focusAt(sheet.current) });
+    if (step === 'into' && sheet.current) {
+      const active = document.activeElement;
+      opener.current = active instanceof HTMLElement && active !== document.body ? active : null;
+      const first = sheet.current.querySelector<HTMLElement>('[data-autofocus], [autofocus]') ?? sheet.current.querySelector<HTMLElement>('.mg-dialog-section[aria-selected="true"]') ?? focusablesIn(sheet.current)[0] ?? sheet.current;
+      first.focus();
+    } else if (step === 'back' && opener.current?.isConnected) opener.current.focus();
+    wasOpen.current = open;
+    if (!open) return;
+    const away = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape' || event.defaultPrevented) return;
+      event.preventDefault();
+      event.stopPropagation();
+      onClose('escape');
+    };
+    window.addEventListener('keydown', away, true);
+    return () => window.removeEventListener('keydown', away, true);
+  }, [open]);
+
+  const onKeyDown = (event: KeyboardEvent) => {
+    if (event.key !== 'Tab' || !sheet.current) return;
+    const all = focusablesIn(sheet.current);
+    const to = trapStep(all.length, all.indexOf(document.activeElement as HTMLElement), event.shiftKey);
+    if (to === null) return;
+    event.preventDefault();
+    (all[to] ?? sheet.current).focus();
+  };
+  const onListKey = (event: KeyboardEvent) => {
+    const at = sections.findIndex((one) => one.id === chosen?.id);
+    const to = sectionStep(sections.length, at, event.key);
+    if (to === null) return;
+    event.preventDefault();
+    const next = sections[to]!;
+    props.onSection?.(next.id);
+    requestAnimationFrame(() => sheet.current?.querySelector<HTMLElement>(`[data-section="${CSS.escape(next.id)}"]`)?.focus());
+  };
+
+  return (
+    <>
+      {scrim.rendered && (
+        <div
+          class={`mg-dialog-scrim ${scrim.class}`}
+          style={scrim.style}
+          data-presence={scrim.phase}
+          aria-hidden="true"
+          onMouseDown={keepFocus}
+          onClick={(event) => {
+            event.stopPropagation();
+            if (scrimCloses) onClose('scrim');
+          }}
+        />
+      )}
+      {shown.rendered && (
+        <div
+          ref={sheet}
+          class={`mg-dialog mg-dialog-${size}${listed ? ' has-sections' : ''}${props.class ? ` ${props.class}` : ''} ${shown.class}`}
+          style={shown.style}
+          data-presence={shown.phase}
+          role="dialog"
+          aria-modal="true"
+          aria-label={label}
+          tabIndex={-1}
+          inert={shown.inert}
+          onKeyDown={onKeyDown}
+        >
+          <header class="mg-dialog-head">
+            <h2 class="mg-dialog-title">{label}</h2>
+            <button type="button" class="mg-dialog-close" aria-label={`Close ${label}`} {...tooltip('Close', 'Esc')} onClick={() => onClose('toggle')}>
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M6 6l12 12M18 6L6 18" />
+              </svg>
+            </button>
+          </header>
+          <div class="mg-dialog-main">
+            {listed && (
+              <div class="mg-dialog-sections" role="tablist" aria-orientation="vertical" aria-label={label} onKeyDown={onListKey}>
+                {sections.map((one) => (
+                  <button
+                    key={one.id}
+                    type="button"
+                    role="tab"
+                    class="mg-dialog-section"
+                    data-section={one.id}
+                    id={`mg-dialog-tab-${one.id}`}
+                    aria-selected={one.id === chosen?.id}
+                    aria-controls="mg-dialog-panel"
+                    tabIndex={one.id === chosen?.id ? 0 : -1}
+                    onClick={() => props.onSection?.(one.id)}
+                  >
+                    {one.title}
+                  </button>
+                ))}
+              </div>
+            )}
+            <section id="mg-dialog-panel" class="mg-dialog-body" role={listed ? 'tabpanel' : undefined} aria-labelledby={listed && chosen ? `mg-dialog-tab-${chosen.id}` : undefined}>
+              {listed && chosen && <h3 class="mg-dialog-section-title">{chosen.title}</h3>}
+              {props.children}
+            </section>
+          </div>
+          {props.footer && <footer class="mg-dialog-foot">{props.footer}</footer>}
+        </div>
+      )}
+    </>
+  );
+}
+
+/** The registered dialog open (`app.dialogs`), with its sections; `Workbench` draws one. */
+export function AppDialogs({ dialogs }: { dialogs: Dialogs }) {
+  useHeard((heard) => dialogs.listen(heard));
+  // Kept while it leaves: the dialog last open, so it leaves as it was.
+  const last = useRef<string | null>(null);
+  if (dialogs.open) last.current = dialogs.open;
+  const id = last.current;
+  const spec = id ? dialogs.get(id) : undefined;
+  if (!id || !spec) return null;
+  const sections: DialogSection[] = dialogs.sectionsOf(id);
+  const at = dialogs.isOpen(id) ? dialogs.section : (sections[0]?.id ?? null);
+  const section = sections.find((one) => one.id === at);
+  return (
+    <Dialog
+      open={dialogs.isOpen(id)}
+      onClose={(why) => dialogs.hide(id, why)}
+      label={spec.title}
+      size={spec.size ?? (sections.length > 1 ? 'large' : 'medium')}
+      scrimCloses={spec.scrimCloses}
+      sections={sections}
+      section={at}
+      onSection={(one) => dialogs.choose(one)}
+    >
+      {section?.body() as ComponentChildren}
+    </Dialog>
+  );
+}

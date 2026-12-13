@@ -1,0 +1,60 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { MoonGlass } from '../src/core/app.ts';
+import { dock, group } from '../src/core/dock.ts';
+import { Dialogs, sectionStep, sectionsInOrder } from '../src/core/dialog.ts';
+
+const body = () => null;
+
+test('sections are listed by their order, then as added; one of the same id takes its place', () => {
+  const dialogs = new Dialogs();
+  dialogs.addSection('help', { id: 'keys', title: 'Keyboard shortcuts', body });
+  dialogs.addSection('help', { id: 'about', title: 'About', body, order: 90 });
+  dialogs.addSection('help', { id: 'settings', title: 'Settings', body, order: 0 });
+  dialogs.addSection('help', { id: 'keys', title: 'Keys', body });
+  assert.deepEqual(dialogs.sectionsOf('help').map((one) => one.title), ['Settings', 'About', 'Keys']);
+  assert.deepEqual(sectionsInOrder([]), []);
+});
+
+test('the arrows move along the sections without going round; Home and End go to the ends', () => {
+  assert.equal(sectionStep(4, 1, 'ArrowDown'), 2);
+  assert.equal(sectionStep(4, 3, 'ArrowDown'), 3);
+  assert.equal(sectionStep(4, 0, 'ArrowUp'), 0);
+  assert.equal(sectionStep(4, 2, 'Home'), 0);
+  assert.equal(sectionStep(4, 0, 'End'), 3);
+  assert.equal(sectionStep(4, 0, 'a'), null);
+  assert.equal(sectionStep(0, 0, 'ArrowDown'), null);
+});
+
+test('one dialog open at a time, at its first section or the one asked for; a click beside it closes it unless it says not', () => {
+  const dialogs = new Dialogs();
+  dialogs.add({ id: 'help', title: 'Help and settings' });
+  dialogs.add({ id: 'confirm', title: 'New project', scrimCloses: false });
+  dialogs.addSection('help', { id: 'settings', title: 'Settings', body });
+  dialogs.addSection('help', { id: 'about', title: 'About', body });
+  assert.equal(dialogs.show('nope'), false);
+  dialogs.show('help');
+  assert.equal(dialogs.section, 'settings');
+  dialogs.choose('about');
+  assert.equal(dialogs.section, 'about');
+  dialogs.show('confirm');
+  assert.equal(dialogs.isOpen('help'), false);
+  assert.equal(dialogs.hide('confirm', 'scrim'), false);
+  assert.equal(dialogs.hide('confirm', 'escape'), true);
+  dialogs.show('help', 'about');
+  assert.equal(dialogs.section, 'about');
+  assert.equal(dialogs.toggle('help'), true);
+  assert.equal(dialogs.open, null);
+});
+
+test('a registered dialog is given a command and its key, taken away with it', () => {
+  const app = new MoonGlass(dock(group('main', [])));
+  const remove = app.dialogs.add({ id: 'help', title: 'Help and settings', key: 'f1' });
+  assert.ok(app.commands.has('dialog.help'));
+  assert.ok(app.bindings().some((one) => one.command === 'dialog.help'));
+  app.run('dialog.help');
+  assert.equal(app.dialogs.open, 'help');
+  remove();
+  assert.equal(app.commands.has('dialog.help'), false);
+  assert.equal(app.dialogs.open, null);
+});

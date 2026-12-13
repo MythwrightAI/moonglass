@@ -549,3 +549,68 @@
   color: var(--mg-dim);
   line-height: 2;
 }
+
+/* Help and settings (demo/help.tsx). */
+.demo-help-label {
+  margin: 0 0 8px;
+  color: var(--mg-dim);
+  font-size: 12px;
+}
+
+.demo-help-keys {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 4px;
+  margin: 0;
+}
+
+.demo-help-keys div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 4px 0;
+  border-bottom: 1px solid var(--mg-line);
+}
+
+.demo-help-keys dt {
+  color: var(--mg-dim);
+}
+
+.demo-help-keys dd {
+  margin: 0;
+}
+
+.demo-tour {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  height: 100%;
+}
+
+.demo-tour-stage {
+  height: 220px;
+  border: 1px solid var(--mg-line);
+  border-radius: var(--mg-radius);
+}
+
+.demo-tour-slide {
+  padding: 16px 20px;
+}
+
+.demo-tour-slide h4 {
+  margin: 0 0 8px;
+  font-size: 18px;
+}
+
+.demo-tour-count {
+  margin: 0 0 6px;
+  color: var(--mg-faint);
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.demo-tour-steps {
+  display: flex;
+  justify-content: space-between;
+}

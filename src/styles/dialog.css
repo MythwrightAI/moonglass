@@ -1,0 +1,163 @@
+/*
+ * Dialogs (decision 0023): a sheet over the middle of the page and a scrim. Square corners (decision 0021); the sheet
+ * is the drawer's glass at full, solid below. Sections are listed down its left, the chosen one a straight accent bar.
+ */
+
+.mg-dialog-scrim {
+  position: fixed;
+  inset: 0;
+  z-index: var(--mg-dialog-z, 80);
+  background: var(--mg-drawer-scrim);
+  -webkit-backdrop-filter: var(--mg-scrim-filter);
+  backdrop-filter: var(--mg-scrim-filter);
+}
+
+.mg-dialog-scrim.is-leaving {
+  pointer-events: auto;
+}
+
+.mg-dialog {
+  position: fixed;
+  left: 50%;
+  top: 50%;
+  z-index: calc(var(--mg-dialog-z, 80) + 1);
+  display: flex;
+  flex-direction: column;
+  width: var(--mg-dialog-width, min(520px, calc(100vw - 32px)));
+  max-height: min(80vh, 720px);
+  translate: -50% -50%;
+  border: 1px solid var(--mg-line-strong);
+  border-radius: var(--mg-radius);
+  background: var(--mg-drawer-bg);
+  -webkit-backdrop-filter: var(--mg-drawer-filter);
+  backdrop-filter: var(--mg-drawer-filter);
+  box-shadow: var(--mg-palette-depth);
+  color: var(--mg-text);
+  outline: none;
+}
+
+.mg-dialog-small {
+  --mg-dialog-width: min(400px, calc(100vw - 32px));
+}
+
+.mg-dialog-large {
+  --mg-dialog-width: min(860px, calc(100vw - 32px));
+  height: min(80vh, 640px);
+}
+
+.mg-dialog-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 12px 10px 18px;
+  border-bottom: 1px solid var(--mg-line);
+}
+
+.mg-dialog-title {
+  flex: 1;
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.mg-dialog-close {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--mg-radius);
+  background: transparent;
+  color: var(--mg-dim);
+  cursor: pointer;
+}
+
+.mg-dialog-close:hover {
+  color: var(--mg-text);
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.mg-dialog-close svg {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+.mg-dialog-main {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+
+.mg-dialog-sections {
+  display: flex;
+  flex: 0 0 190px;
+  flex-direction: column;
+  gap: 1px;
+  padding: 10px 0;
+  border-right: 1px solid var(--mg-line);
+  overflow-y: auto;
+}
+
+.mg-dialog-section {
+  padding: 8px 16px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--mg-dim);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.mg-dialog-section:hover {
+  color: var(--mg-text);
+  background: rgba(255, 255, 255, 0.03);
+}
+
+.mg-dialog-section[aria-selected='true'] {
+  color: var(--mg-text);
+  background: color-mix(in srgb, var(--mg-accent) 12%, transparent);
+  box-shadow: inset 2px 0 0 var(--mg-accent);
+}
+
+.mg-dialog-body {
+  flex: 1;
+  min-width: 0;
+  padding: 14px 18px 18px;
+  overflow-y: auto;
+}
+
+.mg-dialog-section-title {
+  margin: 0 0 12px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--mg-text);
+}
+
+.mg-dialog-foot {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 10px 14px;
+  border-top: 1px solid var(--mg-line);
+}
+
+@media (max-width: 600px) {
+  .mg-dialog-main {
+    flex-direction: column;
+  }
+
+  .mg-dialog-sections {
+    flex: 0 0 auto;
+    flex-direction: row;
+    padding: 0 8px;
+    border-right: 0;
+    border-bottom: 1px solid var(--mg-line);
+    overflow-x: auto;
+  }
+}

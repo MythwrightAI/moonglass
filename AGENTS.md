@@ -48,8 +48,9 @@ keys and the layout messages working; it needs no server), `node test/answered.m
 at once: a hold, the next question just inside a bubble's room, a long frame; no bubble turns back), `node
 test/composer.mjs` (the composer's field at a device ratio of 1.25 with lines of fractional height, never scrolling),
 `node test/resting.mjs` (a bubble and a petal resting against the content for 10 s while it is read a fraction off:
-no chatter, no nudge) and `node test/shots.mjs` (the tabs in every look and the starter, into `docs/shots/`; look at
-them, and commit them). All sixteen use `src/check/browser.mjs`.
+no chatter, no nudge), `node test/kit.mjs` (the tooltip, the gliding Segmented, a dialog and the slide stage on the
+demo; `--shots`) and `node test/shots.mjs` (the tabs in every look and the starter, into `docs/shots/`; look at
+them, and commit them). All seventeen use `src/check/browser.mjs`.
 
 ## The decisions ledger
 
@@ -67,6 +68,8 @@ never a deletion.
   registered by name, never written into the frame.
 - **Tiers on everything** (0008, 0004): a component's costly look is a token `src/styles/tiered.css` draws at `full` only, set by a look;
   calm motion (`data-motion="calm"`) makes every change instant on any tier.
+- **A dialog is registered** (0023): `app.dialogs` with its sections, drawn by `Workbench`, or `Dialog` for state the
+  app keeps. **A thing is named by `tooltip()`**, never a native `title`; a row of choices glides with `Glide`.
 - **A side menu or sheet is a drawer** (0011): registered in `app.drawers` (its command and key come with it) and
   drawn by `AppDrawer`, or `Drawer` for state the app keeps; never a panel of an app's own with its own focus rules.
 - **What opens and closes goes through presence** (0009): never `return null` the moment it is closed; wrap it in

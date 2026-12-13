@@ -7,25 +7,26 @@ import type { TransportModel } from '../core/transport.ts';
 import { Glyph } from './glyphs.tsx';
 import { mac } from './palette.tsx';
 import { useHeard } from './workbench.tsx';
+import { tooltip } from '../core/tooltip.ts';
 
 export function TransportBar({ model, app, prefix = 'transport', label = 'Playback' }: { model: TransportModel; app?: MoonGlass; prefix?: string; label?: string }) {
   useHeard((heard) => model.listen(heard));
   const bindings = app?.bindings() ?? [];
-  const tip = (name: string, command: string) => [name, ...keysOf(bindings, `${prefix}.${command}`, mac)].join('  ·  ');
+  const tip = (name: string, command: string) => tooltip(name, keysOf(bindings, `${prefix}.${command}`, mac)[0]);
   const playing = model.playing();
   const line = model.timeline;
   const shown = (speed: number) => `${speed}×`;
   return (
     <div class="mg-transport" role="group" aria-label={label}>
       {model.back && (
-        <button class="mg-tbtn" aria-label="Step back" title={tip('Step back', 'back')} onClick={() => model.back!()}>
+        <button class="mg-tbtn" aria-label="Step back" {...tip('Step back', 'back')} onClick={() => model.back!()}>
           <Glyph name="back" />
         </button>
       )}
-      <button class="mg-tbtn mg-tbtn-play" aria-label={playing ? 'Pause' : 'Play'} aria-pressed={playing} title={tip(playing ? 'Pause' : 'Play', 'play')} onClick={() => model.play(!playing)}>
+      <button class="mg-tbtn mg-tbtn-play" aria-label={playing ? 'Pause' : 'Play'} aria-pressed={playing} {...tip(playing ? 'Pause' : 'Play', 'play')} onClick={() => model.play(!playing)}>
         <Glyph name={playing ? 'pause' : 'play'} />
       </button>
-      <button class="mg-tbtn" aria-label="Step forward" title={tip('Step forward', 'step')} onClick={() => model.step()}>
+      <button class="mg-tbtn" aria-label="Step forward" {...tip('Step forward', 'step')} onClick={() => model.step()}>
         <Glyph name="step" />
       </button>
       <div class="mg-speeds" role="radiogroup" aria-label="Speed">
@@ -36,7 +37,7 @@ export function TransportBar({ model, app, prefix = 'transport', label = 'Playba
         ))}
       </div>
       {line && (
-        <label class="mg-scrub" title="Drag to go back; it plays on from there">
+        <label class="mg-scrub" {...tooltip('Drag to go back; it plays on from there')}>
           <input
             type="range"
             min={line.from()}

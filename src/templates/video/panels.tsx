@@ -13,6 +13,7 @@ import { atLeast, drawLook, thumbOf, waveOf } from './looks.ts';
 import { EFFECTS, entering, TRANSITIONS } from './info.ts';
 import type { VideoModel } from './model.ts';
 import { clock } from './model.ts';
+import { tooltip } from '../../core/tooltip.ts';
 
 const sizeOf = (canvas: HTMLCanvasElement, holder: HTMLElement) => {
   const ratio = Math.min(2, window.devicePixelRatio || 1);
@@ -181,7 +182,7 @@ export function MediaView({ app, model }: { app: MoonGlass; model: VideoModel })
               data-media={one.id}
               draggable
               aria-pressed={app.selection.is(`media:${one.id}`)}
-              title={`${one.name} · double-click or Enter puts it at the playhead`}
+              {...tooltip(`${one.name}: double-click or Enter puts it at the playhead`)}
               onClick={() => app.selection.select(`media:${one.id}`, 'media')}
               onDblClick={() => model.insert(one.id)}
               onKeyDown={(event) => move(event, one.id)}

@@ -12,6 +12,7 @@ import type { Dismissal, DrawerSide, Drawers, FocusAt } from '../core/drawer.ts'
 import { closesOn, DRAWER_SIZE, focusAfter, sideFor, slideOf, trapStep } from '../core/drawer.ts';
 import { keepFocus, usePresence } from './presence.tsx';
 import { useHeard } from './workbench.tsx';
+import { tooltip } from '../core/tooltip.ts';
 
 export interface DrawerProps {
   open: boolean;
@@ -139,7 +140,7 @@ export function Drawer(props: DrawerProps) {
             <header class="mg-drawer-head">
               <div class="mg-drawer-heading">{props.header}</div>
               {closer && (
-                <button type="button" class="mg-drawer-close" aria-label={`Close the ${label}`} title="Close (Esc)" onClick={() => onClose('toggle')}>
+                <button type="button" class="mg-drawer-close" aria-label={`Close the ${label}`} {...tooltip('Close', 'Esc')} onClick={() => onClose('toggle')}>
                   <svg viewBox="0 0 24 24" aria-hidden="true">
                     <path d="M6 6l12 12M18 6L6 18" />
                   </svg>

@@ -4,6 +4,8 @@
 import type { Control, ImmediatePanel } from '../core/immediate.ts';
 import { describe, rounded } from '../core/immediate.ts';
 import { useHeard } from './workbench.tsx';
+import { tooltip } from '../core/tooltip.ts';
+import { Glide } from './glide.tsx';
 
 const shown = (value: number, step: number) => value.toFixed(Math.min(4, (String(step).split('.')[1] ?? '').length));
 
@@ -36,7 +38,7 @@ function ControlView({ panel, control }: { panel: ImmediatePanel; control: Contr
         released?.(now);
       };
       return (
-        <label class="mg-control mg-slider" style={{ '--fill': fill }} title="Double-click to reset">
+        <label class="mg-control mg-slider" style={{ '--fill': fill }} {...tooltip('Double-click to reset')}>
           <span class="mg-label">{label}</span>
           <output class="mg-value">{shown(value as number, step)}</output>
           <input
@@ -88,6 +90,7 @@ function ControlView({ panel, control }: { panel: ImmediatePanel; control: Contr
             {label}
           </span>
           <div class="mg-segments" role="radiogroup" aria-labelledby={`choice-${panel.id}-${label}`}>
+            <Glide chosen='[aria-checked="true"]' class="mg-segments-mark" />
             {list.map((one) => (
               <button key={one} role="radio" aria-checked={one === value} tabIndex={one === value ? 0 : -1} onClick={() => pick(one, false)} onKeyDown={onKeyDown}>
                 {one}

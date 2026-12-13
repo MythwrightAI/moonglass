@@ -25,6 +25,7 @@ import { START, STAGES, STATION_KINDS } from './line/scene.ts';
 import { lineSurface } from './line/surface.ts';
 import { carOf, LineModel, logOf, transportOf } from './model.ts';
 import { DemoFiles, OpenFile } from './files.tsx';
+import { addHelp } from './help.tsx';
 import { DemoBar, DemoRail, Icon } from './shell.tsx';
 import { FloorPlan, inspectorOf, Notes, Resources, Throughput } from './views.tsx';
 import { Motion } from './motion.tsx';
@@ -253,6 +254,7 @@ const tierChoices = ['auto', ...TIERS] as const;
 app.commands.add({ id: 'tier.next', name: 'Next tier (auto, full, reduced, flat)', run: () => set('tier', tierChoices[(tierChoices.indexOf(linePanel.state.get('tier', 'auto')) + 1) % tierChoices.length]) });
 for (const one of tierChoices) app.commands.add({ id: `tier.${one}`, name: `Tier: ${one}`, paletteOnly: true, run: () => set('tier', one) });
 for (const one of THEMES) app.commands.add({ id: `theme.${one}`, name: `Look: ${one}`, paletteOnly: true, run: () => set('theme', one) });
+addHelp(app, { theme, setTheme: (one) => set('theme', one), listen: (heard) => linePanel.state.listen(heard) });
 app.commands.add({ id: 'theme.next', name: 'Next look (moon, neutral, calm)', run: () => set('theme', THEMES[(THEMES.indexOf(theme()) + 1) % THEMES.length]) });
 
 // The tools: each is given its `tool.<id>` command and key by the registry. Inspecting is a context the app enters,

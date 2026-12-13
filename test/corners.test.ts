@@ -16,12 +16,12 @@ function sheets(folder: string): string[] {
   return out;
 }
 
-test('no corner is rounded by a number of its own: every border-radius is one of the tokens, or 0 (decision 0021)', () => {
+test('no corner is rounded by a number of its own: every border-radius is one of the tokens, 0 or inherit (decisions 0021, 0023)', () => {
   const literal: string[] = [];
   for (const path of ['src', 'demo', 'starter', 'examples'].flatMap(sheets)) {
     readFileSync(join(root, path), 'utf8').split('\n').forEach((line, i) => {
       const said = /border(?:-[a-z]+)*-radius:\s*([^;]+);/.exec(line);
-      if (said && !said[1]!.split(/\s+/).every((one) => one === '0' || /^var\(--mg-radius(-small|-round|-pill)?\)$/.test(one))) literal.push(`${path}:${i + 1}: ${said[1]}`);
+      if (said && !said[1]!.split(/\s+/).every((one) => one === '0' || one === 'inherit' || /^var\(--mg-radius(-small|-round|-pill|-glass)?\)$/.test(one))) literal.push(`${path}:${i + 1}: ${said[1]}`);
     });
   }
   assert.deepEqual(literal, []);

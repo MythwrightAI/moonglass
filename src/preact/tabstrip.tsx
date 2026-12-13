@@ -14,6 +14,8 @@ import { activate, close } from '../core/dock.ts';
 import type { Presented } from './presence.tsx';
 import { presenceProps, usePresence } from './presence.tsx';
 import { justDropped, pressTab } from './tabdrag.ts';
+import { tooltip } from '../core/tooltip.ts';
+import { Glide } from './glide.tsx';
 
 /** Tabs from which the strip offers its list of all of them, whether or not they overflow. */
 const MANY = 6;
@@ -76,7 +78,7 @@ export function TabStrip({ app, group, icon }: { app: MoonGlass; group: Group; i
               aria-selected={showing}
               aria-controls={`view-${id}`}
               tabIndex={showing ? 0 : -1}
-              title={title}
+              {...tooltip(title)}
               onPointerDown={(event) => !(event.target as Element).closest('.mg-tab-close') && pressTab(app, id, title, event)}
               onClick={() => !justDropped() && show(id, false)}
               onAuxClick={(event) => event.button === 1 && app.setDock((was) => close(was, id))}
@@ -88,7 +90,7 @@ export function TabStrip({ app, group, icon }: { app: MoonGlass; group: Group; i
                 </span>
               )}
               <span class="mg-tab-title">{title}</span>
-              <button class="mg-tab-close" aria-label={`Close ${title}`} title={`Close ${title}`} tabIndex={-1} onClick={() => app.setDock((was) => close(was, id))}>
+              <button class="mg-tab-close" aria-label={`Close ${title}`} {...tooltip(`Close ${title}`)} tabIndex={-1} onClick={() => app.setDock((was) => close(was, id))}>
                 <svg viewBox="0 0 12 12" aria-hidden="true">
                   <path d="M3 3l6 6M9 3l-6 6" />
                 </svg>
@@ -99,7 +101,7 @@ export function TabStrip({ app, group, icon }: { app: MoonGlass; group: Group; i
       </div>
       {overflow && (
         <div class="mg-tabs-all">
-          <button class="mg-tabs-all-button" aria-haspopup="menu" aria-expanded={listing} aria-label="All tabs" title="All tabs" onClick={() => setListing(!listing)}>
+          <button class="mg-tabs-all-button" aria-haspopup="menu" aria-expanded={listing} aria-label="All tabs" {...tooltip('All tabs')} onClick={() => setListing(!listing)}>
             <svg viewBox="0 0 12 12" aria-hidden="true">
               <path d="M3 4.5l3 3 3-3" />
             </svg>
@@ -167,7 +169,8 @@ function TabList({ app, group, icon, shown, done, pick }: { app: MoonGlass; grou
 
 /**
  * A segmented control: two to five views of one thing (Map, List, Chart of the same data), not documents, so none
- * closes, moves or overflows. A radio group to a screen reader; the arrow keys choose.
+ * closes, moves or overflows. A radio group to a screen reader; ← and → (and ↑ ↓) choose. Its one mark glides from the
+ * choice before to the one now (decision 0023), at once with calm motion or at flat.
  */
 export function Segmented<T extends string>({ label, options, value, onChange, names }: { label: string; options: readonly T[]; value: T; onChange: (value: T) => void; names?: Partial<Record<T, string>> }) {
   const onKeyDown = (event: KeyboardEvent) => {
@@ -181,6 +184,7 @@ export function Segmented<T extends string>({ label, options, value, onChange, n
   };
   return (
     <div class="mg-segmented" role="radiogroup" aria-label={label}>
+      <Glide chosen='[aria-checked="true"]' class="mg-segmented-mark" />
       {options.map((one) => (
         <button key={one} role="radio" aria-checked={one === value} tabIndex={one === value ? 0 : -1} onClick={() => onChange(one)} onKeyDown={onKeyDown}>
           {names?.[one] ?? one}

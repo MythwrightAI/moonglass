@@ -26,6 +26,7 @@ const ICONS: Record<string, string> = {
   plug: 'M9 3v5M15 3v5M6 8h12v4a6 6 0 0 1-12 0zM12 18v3',
   motion: 'M4 12h4M3 7h6M5 17h5M14 5h6v14h-6z',
   menu: 'M4 7h16M4 12h16M4 17h16',
+  help: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6v.6M12 17h.01',
 };
 
 export function Icon({ name }: { name: string }) {
@@ -60,6 +61,7 @@ export function DemoRail({ app }: { app: MoonGlass }) {
         { command: 'drawer.menu', icon: 'menu', name: 'Menu' },
         { command: 'palette.open', icon: 'palette', name: 'Commands' },
         { command: 'tier.next', icon: 'tier', name: 'Next tier' },
+        { command: 'dialog.help', icon: 'help', name: 'Help and settings' },
       ]}
     />
   );

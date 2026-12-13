@@ -1,0 +1,37 @@
+/*
+ * A slide stage (decision 0023): a fixed box, every slide laid in it top-aligned, one shown at a time; going to another
+ * is a crossfade and a short drift inside it alone, the slow motion. Calm motion makes it instant (moonglass.css), and
+ * so does the flat tier.
+ */
+
+.mg-stage {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
+  outline: none;
+}
+
+.mg-stage:focus-visible {
+  box-shadow: inset 0 0 0 2px var(--mg-accent);
+}
+
+.mg-stage-slide {
+  position: absolute;
+  inset: 0;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  transition:
+    opacity var(--mg-motion-slow) var(--mg-motion-slow-ease),
+    transform var(--mg-motion-slow) var(--mg-motion-slow-ease);
+}
+
+.mg-stage-slide[data-place='before'],
+.mg-stage-slide[data-place='after'] {
+  pointer-events: none;
+}
+
+:root[data-tier='flat'] .mg-stage-slide {
+  transition: none;
+}

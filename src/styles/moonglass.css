@@ -16,6 +16,9 @@
 @import './gpu.css';
 @import './presence.css';
 @import './drawer.css';
+@import './tooltip.css';
+@import './dialog.css';
+@import './stage.css';
 
 :root {
   --mg-bg: #05070e;
@@ -41,6 +44,8 @@
   --mg-radius-small: 1px;
   --mg-radius-round: 50%;
   --mg-radius-pill: 999px;
+  /* The glass composer's corners, the owner's one exception to square corners (decision 0023). */
+  --mg-radius-glass: 14px;
   --mg-ease: cubic-bezier(0.22, 1, 0.36, 1);
   --mg-fast: 160ms;
   --mg-slow: 420ms;
@@ -49,6 +54,9 @@
   --mg-motion-leave: 130ms;
   --mg-motion-ease-enter: var(--mg-ease);
   --mg-motion-ease-leave: cubic-bezier(0.4, 0, 1, 1);
+  /* The slow motion (decision 0023): a slide's crossfade and drift, a stage changing; eased in and out. */
+  --mg-motion-slow: 560ms;
+  --mg-motion-slow-ease: cubic-bezier(0.65, 0, 0.35, 1);
   --mg-font: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   --mg-mono: ui-monospace, 'Cascadia Code', 'SF Mono', Consolas, monospace;
   color-scheme: dark;
@@ -349,6 +357,7 @@ button {
 }
 
 .mg-segments {
+  position: relative;
   display: flex;
   gap: 2px;
   padding: 2px;
@@ -357,6 +366,8 @@ button {
 }
 
 .mg-segments button {
+  position: relative;
+  z-index: 1;
   flex: 1;
   padding: 5px 0;
   border: 0;
@@ -367,9 +378,19 @@ button {
 }
 
 .mg-segments button[aria-checked='true'] {
-  background: var(--mg-raised-solid);
   color: var(--mg-text);
+}
+
+/* The chosen choice's fill and underline, one mark gliding to the next (decision 0023); placed by glide.tsx. */
+.mg-segments-mark {
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: none;
+  border-radius: var(--mg-radius);
+  background: var(--mg-raised-solid);
   box-shadow: inset 0 -2px 0 var(--mg-accent);
+  pointer-events: none;
 }
 
 .mg-readout {

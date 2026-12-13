@@ -16,6 +16,7 @@ import { Segmented, useHeard } from '../../preact/index.ts';
 import { thumbCached, waveOf } from './looks.ts';
 import type { VideoModel } from './model.ts';
 import { clock } from './model.ts';
+import { tooltip } from '../../core/tooltip.ts';
 
 const RULER = 28;
 const EDGE = 7;
@@ -258,10 +259,10 @@ export function TimelineView({ app, model }: { app: MoonGlass; model: VideoModel
           {line.tracks.map((track, i) => (
             <div key={track.id} class={`vt-track vt-track-${track.kind}`} style={{ top: `${tops[i]}px`, height: `${heightOf(track)}px` }} data-track={track.id}>
               <span class="vt-track-name">{track.name}</span>
-              <button type="button" class="vt-toggle" aria-pressed={!track.muted} title={track.kind === 'video' ? 'Show or hide this track' : 'Mute or unmute this track'} onClick={() => model.toggleTrack(track.id, 'muted')}>
+              <button type="button" class="vt-toggle" aria-pressed={!track.muted} {...tooltip(track.kind === 'video' ? 'Show or hide this track' : 'Mute or unmute this track')} onClick={() => model.toggleTrack(track.id, 'muted')}>
                 {track.kind === 'video' ? (track.muted ? '◌' : '◉') : track.muted ? 'M' : '♪'}
               </button>
-              <button type="button" class="vt-toggle" aria-pressed={Boolean(track.locked)} title="Lock or unlock this track" onClick={() => model.toggleTrack(track.id, 'locked')}>
+              <button type="button" class="vt-toggle" aria-pressed={Boolean(track.locked)} {...tooltip('Lock or unlock this track')} onClick={() => model.toggleTrack(track.id, 'locked')}>
                 {track.locked ? '🔒︎' : '⊡'}
               </button>
             </div>
@@ -285,7 +286,7 @@ export function TimelineView({ app, model }: { app: MoonGlass; model: VideoModel
       </div>
       <div class="vt-foot">
         <Segmented label="Edit mode" options={['free', 'ripple'] as const} value={model.mode} onChange={(mode) => ((model.mode = mode), model.tell())} names={{ free: 'Free', ripple: 'Ripple' }} />
-        <button type="button" class="vt-chip" aria-pressed={model.snapping} onClick={() => ((model.snapping = !model.snapping), model.tell())} title="Snapping  ·  N">
+        <button type="button" class="vt-chip" aria-pressed={model.snapping} onClick={() => ((model.snapping = !model.snapping), model.tell())} {...tooltip('Snapping', 'N')}>
           Snapping
         </button>
         <span class="vt-hint">S split · Del delete · Shift+Del ripple delete · R ripple · drag edges to trim</span>
@@ -302,9 +303,9 @@ function ClipView({ clip, track, top, view, chosen, model }: { clip: Clip; track
   const media = model.media.find((one) => one.id === clip.source);
   const style: Record<string, string> = { transform: `translate(${left}px, ${top + 3}px)`, width: `${width}px`, height: `${height}px`, '--hue': String(clip.hue) };
   return (
-    <div class={`vt-clip vt-clip-${track.kind}${chosen ? ' vt-chosen' : ''}`} style={style} data-clip={clip.id} title={`${clip.name} · ${clock(clip.duration, model.line.fps)}`}>
+    <div class={`vt-clip vt-clip-${track.kind}${chosen ? ' vt-chosen' : ''}`} style={style} data-clip={clip.id} {...tooltip(`${clip.name} · ${clock(clip.duration, model.line.fps)}`)}>
       {track.kind === 'video' ? <span class="vt-strip" data-look={media?.look} style={media ? { backgroundImage: `url(${thumbCached(media.look, media.hue)})` } : undefined} /> : <Wave clip={clip} width={width} height={height} />}
-      {clip.transition ? <span class="vt-in" data-transition={clip.transition} style={{ width: `${Math.min(clip.duration / 2, model.transitionSeconds) * view.scale}px` }} title="Transition" /> : null}
+      {clip.transition ? <span class="vt-in" data-transition={clip.transition} style={{ width: `${Math.min(clip.duration / 2, model.transitionSeconds) * view.scale}px` }} {...tooltip('Transition')} /> : null}
       <span class="vt-label">
         {clip.effects?.length ? <b class="vt-fx">fx</b> : null}
         {clip.name}

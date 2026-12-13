@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { canSend, dataOf, filesOf, fitWay, isPicture, keyOf, pasteOf, pasteSaid, pastedName, picturesIn, sizeSaid } from '../src/core/compose.ts';
+import { canSend, dataOf, filesOf, fitWay, GLASS_LINE, GLASS_SIZE, isPicture, keyOf, letterShift, pasteOf, pasteSaid, pastedName, picturesIn, sizeSaid } from '../src/core/compose.ts';
 
 const file = (name: string, type = 'image/png', size = 10) => ({ name, type, size });
 
@@ -59,4 +59,14 @@ test('sizes read as people read them, pictures are known by their kind, and the 
   assert.equal(fitWay(10, 5), 'grown');
   assert.equal(fitWay(4, 5), 'anew');
   assert.equal(fitWay(3, -1), 'anew');
+});
+
+test("a font's letters are put on the line's middle by whole pixels: none for a centred font, down for one set low", () => {
+  // Ascent and descent equal about the line's middle, the x-height's middle on it: no shift.
+  assert.equal(letterShift(13, 13, 0, 26), 0);
+  // A font whose letters sit low (a large ascent): its padding moves up by whole pixels.
+  assert.equal(letterShift(18.5, 4.5, 10, 26), 2);
+  assert.equal(Number.isInteger(letterShift(15.9, 4.2, 8.8)), true);
+  assert.equal(GLASS_SIZE, 17);
+  assert.equal(GLASS_LINE, 26);
 });

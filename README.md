@@ -94,9 +94,12 @@ may use it. See [docs/decisions/](docs/decisions/README.md) for why it is shaped
   (held keys too), `ToolStrip`, `TreeView`, `PropertyView`, `Chart` and `Sparkline`, `StatTile`, `Rail`, `TopBar`,
   `Pill`, `SearchButton`, `TransportBar`, `ShortcutsSheet` (on `?`), `Composer` (a field that grows, + to attach at its
   start with an optional menu, inline send at its end; Enter sends, Shift+Enter a new line, Esc lets go; files picked,
-  dropped or pasted show as chips, pictures as thumbnails; the app is handed `{ text, files }` and uploads them), and the tab strip (`TabStrip`: the tab showing
+  dropped or pasted show as chips, pictures as thumbnails; the app is handed `{ text, files }` and uploads them;
+  `look="glass"` draws it as a pane of glass), and the tab strip (`TabStrip`: the tab showing
   joins its panel, icons, close on hover, overflow with a list of all tabs, a ghost and a drop line while dragging,
   a compact density) with `Segmented` for views of one thing. Shots of the tabs in each look are in `docs/shots/`.
+- **[docs/parts.md](docs/parts.md)**: the parts lifted from ArgoFab, each with its API: the glass composer, the
+  tooltip, the gliding `Segmented`, dialogs (`app.dialogs`) and the slide stage.
 - `src/core/drawer.ts` and `src/preact/drawer.tsx`: drawers (decision 0011), a side menu or a sheet registered by name,
   with its command and key; see *A side menu: drawers* below.
 - `src/preact/presence.tsx`: `<Presence>` and `usePresence`, which keep a thing in the page while it leaves; every

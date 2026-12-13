@@ -11,6 +11,7 @@ import { isError, shown } from '../../core/workbook.ts';
 import { useHeard } from '../../preact/index.ts';
 import type { SheetModel } from './model.ts';
 import { HEADER, ROW } from './model.ts';
+import { tooltip } from '../../core/tooltip.ts';
 
 /** Where each column starts, from the grid's left after the row numbers. */
 function startsOf(model: SheetModel): number[] {
@@ -186,7 +187,7 @@ export function SheetView({ app, model }: { app: MoonGlass; model: SheetModel })
           key={`${col}:${row}`}
           class={`sg-cell${isError(value) ? ' sg-error' : ''}`}
           style={{ transform: `translate(${starts[col]}px, ${row * ROW}px)`, width: `${model.width(col)}px`, textAlign: align, fontWeight: style?.bold ? 700 : undefined, fontStyle: style?.italic ? 'italic' : undefined, background: style?.fill }}
-          title={isError(value) ? value.why : undefined}
+          {...(isError(value) ? tooltip(value.why) : {})}
         >
           {shown(value, style?.format, style?.decimals ?? 2)}
         </div>,
@@ -221,7 +222,7 @@ export function SheetView({ app, model }: { app: MoonGlass; model: SheetModel })
           command === '-' ? (
             <span key={i} class="sg-sep" />
           ) : (
-            <button key={command} type="button" class={`sg-tool sg-tool-${command.split('.').pop()}`} title={name} aria-label={name} onClick={() => app.run(command)}>
+            <button key={command} type="button" class={`sg-tool sg-tool-${command.split('.').pop()}`} {...tooltip(name)} aria-label={name} onClick={() => app.run(command)}>
               {mark}
             </button>
           ),
@@ -329,7 +330,7 @@ export function SheetView({ app, model }: { app: MoonGlass; model: SheetModel })
               </button>
             ),
           )}
-          <button type="button" class="sg-add" aria-label="Add a sheet" title="Add a sheet" onClick={() => app.run('sheet.add')}>
+          <button type="button" class="sg-add" aria-label="Add a sheet" {...tooltip('Add a sheet')} onClick={() => app.run('sheet.add')}>
             +
           </button>
         </div>

@@ -38,8 +38,15 @@
   font: inherit;
   line-height: 1.5;
   resize: none;
-  overflow-y: auto;
+  /* It scrolls only once it is as tall as it grows (marked data-full): below that no scrollbar, whatever a fraction
+     of a pixel does. */
+  overflow-y: hidden;
+  scrollbar-width: thin;
   outline: none;
+}
+
+.mg-composer-field[data-full] {
+  overflow-y: auto;
 }
 
 /* No ring while typing: the caret says where the keyboard is. The buttons keep theirs, for the keyboard only. */
@@ -239,4 +246,64 @@
 .mg-composer-menu li:focus {
   background: color-mix(in srgb, var(--mg-text) 9%, transparent);
   outline: none;
+}
+
+/*
+ * The glass look (`look="glass"`): the field as a pane of glass over what is behind it, a thin light edge, a clear body
+ * with a sheen across its top like a lens, what is behind it blurred and brightened at the full tier. Its corners are
+ * 14 px, the owner's one exception to square corners (decision 0023). Whole pixels: 17 px words on a 26 px line and
+ * 6 px above and below, so one line's box is 38 px at any device ratio; the padding moved by whole pixels for the
+ * font's letters to sit on the line's middle (--mg-field-shift); the + and Send as tall as one line. The flat tier keeps
+ * the edge alone, on the page's own ground.
+ */
+.mg-composer[data-look='glass'] .mg-composer-row {
+  position: relative;
+  padding: 6px 8px;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  border-radius: var(--mg-radius-glass);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.048), rgba(255, 255, 255, 0.01) 55%, rgba(255, 255, 255, 0.024));
+  -webkit-backdrop-filter: var(--mg-composer-glass-filter);
+  backdrop-filter: var(--mg-composer-glass-filter);
+  box-shadow: var(--mg-composer-glass-depth);
+  overflow: hidden;
+}
+
+.mg-composer[data-look='glass'] .mg-composer-row::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background:
+    radial-gradient(120% 90% at 28% -20%, rgba(255, 255, 255, 0.14), transparent 55%),
+    radial-gradient(80% 60% at 85% 120%, rgba(255, 255, 255, 0.05), transparent 60%);
+  pointer-events: none;
+}
+
+.mg-composer[data-look='glass'] .mg-composer-row:focus-within {
+  border-color: rgba(255, 255, 255, 0.32);
+}
+
+.mg-composer[data-look='glass'] .mg-composer-field {
+  position: relative;
+  min-height: 38px;
+  font-size: 17px;
+  line-height: 26px;
+  padding-top: calc(6px - var(--mg-field-shift, 0px));
+  padding-bottom: calc(6px + var(--mg-field-shift, 0px));
+  letter-spacing: 0.005em;
+  scrollbar-color: rgba(255, 255, 255, 0.28) transparent;
+}
+
+.mg-composer[data-look='glass'] .mg-composer-button {
+  position: relative;
+  height: 38px;
+}
+
+:root[data-tier='flat'] .mg-composer[data-look='glass'] .mg-composer-row {
+  background: var(--mg-bg);
+  box-shadow: none;
+}
+
+:root[data-tier='flat'] .mg-composer[data-look='glass'] .mg-composer-row::before {
+  display: none;
 }

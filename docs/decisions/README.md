@@ -68,3 +68,4 @@ that exists, and this index to every entry with its status and date.
 | [0020](0020-a-bubble-moved-out-stays-out.md) | A bubble moved out stays out, and a long frame is not one leap | accepted | 2026-12-13 |
 | [0021](0021-corners-nearly-square.md) | Corners nearly square | accepted | 2026-12-13 |
 | [0022](0022-no-chatter-at-the-edge.md) | No chatter at the edge, and a read off by a fraction is no change | accepted | 2026-12-13 |
+| [0023](0023-the-visual-layer-lifted-from-argofab.md) | The visual layer ArgoFab built is lifted into moon glass | accepted | 2026-12-13 |

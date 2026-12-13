@@ -14,6 +14,7 @@ import type { CanvasStatus } from './canvas.ts';
 import { canvasSurface } from './canvas.ts';
 import type { AdjustmentId, ShapeKind } from './info.ts';
 import type { ImageModel } from './model.ts';
+import { tooltip } from '../../core/tooltip.ts';
 
 /** The canvas, its surface mounted once and told its size, with the status line under it. */
 export function CanvasView({ app, model, say }: { app: MoonGlass; model: ImageModel; say: (text: string) => void }) {
@@ -135,7 +136,7 @@ export function LayersView({ app, model }: { app: MoonGlass; model: ImageModel }
             ['image.layer.delete', 'M9 3h6l1 2h4v2H4V5h4zM6 8h12l-1 13H7zm3 2v9h2v-9zm4 0v9h2v-9z', 'Delete layer'],
           ] as const
         ).map(([command, path, name]) => (
-          <button key={command} type="button" class="il-button" aria-label={name} title={name} onClick={() => app.run(command)}>
+          <button key={command} type="button" class="il-button" aria-label={name} {...tooltip(name)} onClick={() => app.run(command)}>
             <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true">
               <path d={path} fill="currentColor" />
             </svg>
@@ -315,7 +316,7 @@ export function ToolsRail({ app, model }: { app: MoonGlass; model: ImageModel })
   return (
     <>
       <ToolStrip app={app} icon={icon} vertical label="Tools" />
-      <div class="it-colours" title="Brush and background colours  ·  X swaps them, D resets">
+      <div class="it-colours" {...tooltip('Brush and background colours: X swaps them, D resets')}>
         <button type="button" class="it-back" style={{ background: model.brush.back }} aria-label="Swap colours" onClick={() => app.run('image.colours.swap')} />
         <button type="button" class="it-front" style={{ background: model.brush.colour }} aria-label="Swap colours" onClick={() => app.run('image.colours.swap')} />
       </div>

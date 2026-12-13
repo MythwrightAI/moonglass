@@ -11,6 +11,8 @@ import { ImmediateView } from './immediate.tsx';
 import { PropertyView } from './props.tsx';
 import { TableView } from './table.tsx';
 import { TabStrip } from './tabstrip.tsx';
+import { Tips } from './tooltip.tsx';
+import { AppDialogs } from './dialog.tsx';
 
 /**
  * Draws again whenever `listen` says something changed. It listens as the component is laid out (a layout effect,
@@ -40,6 +42,10 @@ export function Workbench({ app, icon, density = 'comfortable' }: { app: MoonGla
   return (
     <div class="mg-workbench" data-density={density}>
       <NodeView app={app} node={app.dock.root} icon={icon} />
+      {/* The page's one tooltip, for everything that says data-tip (a second Tips anywhere draws nothing). */}
+      <Tips />
+      {/* The dialog registered with the app that is open (app.dialogs), with its sections. */}
+      <AppDialogs dialogs={app.dialogs} />
     </div>
   );
 }
