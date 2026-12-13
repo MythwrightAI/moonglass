@@ -1,0 +1,192 @@
+/*
+ * Avatars, a workspace switcher and a page head (decision 0069). Corners by the radius tokens (an avatar asked for as a
+ * circle is a true circle); sizes by the look's scales; colours by the look's eight.
+ */
+
+.mg-avatar {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  overflow: hidden;
+  border-radius: var(--mg-radius);
+  background: var(--mg-raised-solid);
+  color: var(--mg-dim);
+  font-weight: 700;
+  line-height: 1;
+  user-select: none;
+}
+
+.mg-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.mg-avatar[data-colour] {
+  background: color-mix(in srgb, var(--mg-tint) 30%, var(--mg-panel-solid));
+  color: var(--mg-text);
+}
+
+.mg-avatar-round {
+  border-radius: var(--mg-radius-round);
+}
+
+.mg-avatar-small {
+  width: calc(20px * var(--mg-tall));
+  height: calc(20px * var(--mg-tall));
+  font-size: calc(8.5px * var(--mg-size));
+}
+
+.mg-avatar-medium {
+  width: calc(28px * var(--mg-tall));
+  height: calc(28px * var(--mg-tall));
+  font-size: calc(11px * var(--mg-size));
+}
+
+.mg-avatar-large {
+  width: calc(40px * var(--mg-tall));
+  height: calc(40px * var(--mg-tall));
+  font-size: calc(15px * var(--mg-size));
+}
+
+.mg-avatar[data-colour='1'], .mg-switcher-tile[data-colour='1'] { --mg-tint: var(--mg-cat-1); }
+.mg-avatar[data-colour='2'], .mg-switcher-tile[data-colour='2'] { --mg-tint: var(--mg-cat-2); }
+.mg-avatar[data-colour='3'], .mg-switcher-tile[data-colour='3'] { --mg-tint: var(--mg-cat-3); }
+.mg-avatar[data-colour='4'], .mg-switcher-tile[data-colour='4'] { --mg-tint: var(--mg-cat-4); }
+.mg-avatar[data-colour='5'], .mg-switcher-tile[data-colour='5'] { --mg-tint: var(--mg-cat-5); }
+.mg-avatar[data-colour='6'], .mg-switcher-tile[data-colour='6'] { --mg-tint: var(--mg-cat-6); }
+.mg-avatar[data-colour='7'], .mg-switcher-tile[data-colour='7'] { --mg-tint: var(--mg-cat-7); }
+.mg-avatar[data-colour='8'], .mg-switcher-tile[data-colour='8'] { --mg-tint: var(--mg-cat-8); }
+
+/* A stack: each over the one before, a ring of the ground between them. */
+.mg-avatars {
+  display: inline-flex;
+  align-items: center;
+}
+
+.mg-avatars > .mg-avatar {
+  box-shadow: 0 0 0 2px var(--mg-panel-solid);
+}
+
+.mg-avatars > .mg-avatar + .mg-avatar {
+  margin-left: calc(-5px * var(--mg-tall));
+}
+
+.mg-avatar-more {
+  background: var(--mg-raised-solid);
+  color: var(--mg-dim);
+  font-weight: 600;
+}
+
+/* The workspace switcher. */
+.mg-switcher {
+  display: flex;
+  align-items: center;
+  gap: calc(8px * var(--mg-density));
+  min-width: 0;
+  padding: calc(4px * var(--mg-density)) calc(6px * var(--mg-density));
+  border: 0;
+  border-radius: var(--mg-radius);
+  background: transparent;
+  color: var(--mg-text);
+  cursor: pointer;
+}
+
+.mg-switcher:hover {
+  background: var(--mg-hover, rgba(255, 255, 255, 0.05));
+}
+
+.mg-switcher-tile {
+  display: grid;
+  flex: none;
+  place-items: center;
+  overflow: hidden;
+  width: calc(24px * var(--mg-tall));
+  height: calc(24px * var(--mg-tall));
+  border-radius: var(--mg-radius);
+  background: color-mix(in srgb, var(--mg-tint, var(--mg-accent)) 45%, var(--mg-panel-solid));
+  color: var(--mg-text);
+  font-size: calc(11px * var(--mg-size));
+  font-weight: 800;
+}
+
+.mg-switcher-tile img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.mg-switcher-name {
+  min-width: 0;
+  overflow: hidden;
+  font-size: calc(13px * var(--mg-size));
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mg-switcher-chevron::before {
+  content: '';
+  display: block;
+  width: 5px;
+  height: 5px;
+  margin-top: -3px;
+  border-right: 1.5px solid var(--mg-faint);
+  border-bottom: 1.5px solid var(--mg-faint);
+  transform: rotate(45deg);
+}
+
+/* A page head: the title big, its buttons at the right; the body scrolls under it. */
+.mg-page {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.mg-page-head {
+  display: flex;
+  flex: none;
+  align-items: flex-start;
+  gap: calc(12px * var(--mg-density));
+  padding: calc(18px * var(--mg-density)) calc(28px * var(--mg-density)) calc(10px * var(--mg-density));
+  border-bottom: 1px solid var(--mg-line);
+}
+
+.mg-page-titles {
+  flex: 1;
+  min-width: 0;
+}
+
+.mg-page-title {
+  margin: 0;
+  overflow: hidden;
+  color: var(--mg-text);
+  font-size: calc(24px * var(--mg-size));
+  font-weight: 700;
+  line-height: 1.2;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mg-page-said {
+  margin: calc(4px * var(--mg-density)) 0 0;
+  color: var(--mg-dim);
+  font-size: calc(13px * var(--mg-size));
+}
+
+.mg-page-actions {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: calc(8px * var(--mg-density));
+}
+
+.mg-page-body {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: calc(16px * var(--mg-density)) calc(28px * var(--mg-density));
+  outline: none;
+}

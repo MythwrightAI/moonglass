@@ -106,10 +106,12 @@ only for the count and the pages in sight, a filter and sort kept to, far down o
 the server down said and back; the shot `serverviews`),
 `node test/lazy.mjs` (the Archive's lazy branches: a loading line then the months, asked once, a month in turn,
 nothing asked again, a refusal in its place in the error ink and asked again by Enter; the shot `lazy-outline`),
+`node test/avatars.mjs` (the Handbook: a page head's title and buttons, the body scrolling under it, Follow by the keys,
+a stack with "+4", avatars in sizes and shapes, the workspace switcher's menu by the keys; the shot `page-head`),
 `node test/desktop.mjs` (the frame's desktop chrome as the desktop window frames the demo: nothing in a browser, the
 top claimed, the three buttons flush with the corner, drag regions, edges, maximised, macOS's room kept) and
 `node test/shots.mjs` (the tabs in every look and the starter, into `docs/shots/`; look at them, and commit them).
-All forty-nine use `src/check/browser.mjs`.
+All fifty use `src/check/browser.mjs`.
 
 **Shots are held to baselines** (0026): every shot a check takes is compared with its baseline in
 `docs/shots/baseline/` as a person sees it (anti-aliasing forgiven, canvases and running figures hidden), and the

@@ -4,6 +4,21 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.44.0 (2026-12-13)
+
+The frame's first parts for Mythwright's client to look as it does today (decision 0069): avatars, a workspace
+switcher and a page head.
+
+- `Avatar`: a picture the app gives, else initials, in three sizes by the look's scales, nearly square or a true
+  circle, coloured by the name from the look's eight where asked.
+- `AvatarStack`: avatars overlapping, "+N" in the last place where there are more, who is in it said.
+- `WorkspaceSwitcher`: a lettered tile, the name in bold, a chevron; a press (click, Enter or Space) opens the app's
+  registered menu below it, the keyboard going in and back on Esc.
+- `PageHead`: a big title and a line under it, the page's buttons at the right, the body scrolling under a head that
+  stays.
+- Pure, with tests: `initialsOf`, `colourOf` (as `avatarColour`), `stackOf`, `stackSaid`, `tileLetters`.
+- The demo's Handbook (Alt+A). `test/avatars.mjs` in the browser, with the shot `page-head`.
+
 ## 0.43.0 (2026-12-13)
 
 An outline's lazy children (decision 0067), as Mythwright's side panel has its workspaces sent.

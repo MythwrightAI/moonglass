@@ -659,6 +659,22 @@ const source: BoardSource = {
 
 `test/field.test.ts`; `test/fields.mjs`. The demo's New order (Alt+O).
 
+## Avatars, a workspace switcher and a page head
+
+```tsx
+<Avatar who={{ id: 'ana', name: 'Ana Lima', picture }} size="medium" round coloured />
+<AvatarStack people={here} most={4} label="Here" />
+<WorkspaceSwitcher id={ws.id} name={ws.name} menu="app.workspaces" />      // the app's registered menu
+<PageHead title="Safety" said="Handbook" actions={<>…</>}>{body}</PageHead>
+```
+
+- Decision 0069. An avatar is initials where no picture is given (`initialsOf`), nearly square or a circle, in three
+  sizes; a stack shows its last place as "+N" (`stackOf`) and says who is in it.
+- The switcher opens the app's menu on a press, as a menu opens by the keys. The page head keeps its title and buttons
+  while the body scrolls under it.
+
+`test/avatar.test.ts`; `test/avatars.mjs`, with the shot `page-head`. The demo's Handbook (Alt+A).
+
 ## A view the server shows
 
 ```ts

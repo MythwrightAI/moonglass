@@ -220,3 +220,21 @@
   padding: calc(18px * var(--mg-density)) calc(28px * var(--mg-density));
   overflow: auto;
 }
+
+/* The Handbook page (decision 0069): the switcher and the avatars above its words. */
+.demo-team {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  margin-bottom: 12px;
+}
+
+.demo-team-avatars {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.demo-gear {
+  font-size: calc(15px * var(--mg-size));
+}
