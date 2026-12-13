@@ -30,6 +30,7 @@
 @import './plot.css';
 @import './hotkeys.css';
 @import './vim.css';
+@import './search.css';
 
 :root {
   --mg-bg: #05070e;

@@ -5,11 +5,21 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import type { MoonGlass } from '../core/app.ts';
 import { fits, keysOf } from '../core/commands.ts';
+import { paletteOrder, used } from '../core/finding.ts';
 import { keepFocus, Presence } from './presence.tsx';
 
 export const mac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform);
 
-export function Palette({ app }: { app: MoonGlass }) {
+export interface PaletteProps {
+  app: MoonGlass;
+  /** The commands run from the palette lately, kept by the app (decision 0043); the palette keeps its own where not. */
+  recent?: readonly string[];
+  onRecent?: (recent: string[]) => void;
+}
+
+export function Palette({ app, recent: given, onRecent }: PaletteProps) {
+  const [kept, setKept] = useState<readonly string[]>(given ?? []);
+  const recent = given ?? kept;
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
   const [at, setAt] = useState(0);
@@ -37,19 +47,24 @@ export function Palette({ app }: { app: MoonGlass }) {
   }, [open]);
 
   const bindings = app.bindings();
-  const found = app.commands
-    .list()
-    .filter((one) => one.shown?.() !== false)
-    .map((one) => ({ one, score: fits(one.name, query) }))
-    .filter((each) => each.score >= 0)
-    .sort((a, b) => a.score - b.score)
-    .map((each) => each.one);
+  // Used lately first with nothing typed; typed, the better fit, then the one used more lately.
+  const ordered = paletteOrder(
+    app.commands.list().filter((one) => one.shown?.() !== false),
+    query,
+    recent,
+    fits,
+  );
+  const found = ordered.map((each) => each.command);
+  const lately = ordered.filter((each) => each.recent).length;
   const chosen = Math.min(at, Math.max(0, found.length - 1));
   const shut = () => {
     setOpen(false);
     (before.current as HTMLElement | null)?.focus?.();
   };
   const run = (id: string) => {
+    const next = used(recent, id);
+    setKept(next);
+    onRecent?.(next);
     shut();
     requestAnimationFrame(() => app.run(id));
   };
@@ -88,14 +103,19 @@ export function Palette({ app }: { app: MoonGlass }) {
               onKeyDown={onKeyDown}
             />
             <ul class="mg-palette-list" id="mg-palette-list" role="listbox">
-              {found.map((one, index) => (
-                <li key={one.id} id={`cmd-${one.id}`} role="option" aria-selected={index === chosen} onPointerMove={() => index !== chosen && setAt(index)} onClick={() => run(one.id)}>
+              {found.map((one, index) => [
+                !query.trim() && lately > 0 && (index === 0 || index === lately) && (
+                  <li key={`heading-${index}`} role="presentation" class="mg-palette-heading">
+                    {index === 0 ? 'Recently used' : 'Every command'}
+                  </li>
+                ),
+                <li key={one.id} id={`cmd-${one.id}`} role="option" aria-selected={index === chosen} data-recent={!query.trim() && index < lately ? 'true' : undefined} onPointerMove={() => index !== chosen && setAt(index)} onClick={() => run(one.id)}>
                   <span>{one.name}</span>
                   {keysOf(bindings, one.id, mac).map((keys) => (
                     <kbd key={keys}>{keys}</kbd>
                   ))}
-                </li>
-              ))}
+                </li>,
+              ])}
               {found.length === 0 && <li class="mg-palette-none">No command is called that.</li>}
             </ul>
           </div>

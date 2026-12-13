@@ -3,6 +3,7 @@
 
 export { Workbench, useHeard } from './workbench.tsx';
 export { Palette, mac } from './palette.tsx';
+export type { PaletteProps } from './palette.tsx';
 export { ImmediateView } from './immediate.tsx';
 export { TableView } from './table.tsx';
 export { hearKeys } from './keys.ts';
@@ -46,6 +47,9 @@ export { CommentedText, Discussion } from './comments.tsx';
 export type { CommentedTextProps, DiscussionProps } from './comments.tsx';
 export { anchorNow, anchorOf, folded, foldSaid, marginTops, mentionsIn, strangersIn, stretchesOf } from '../core/comments.ts';
 export type { Anchor, CommentSource, Said, Stretch, Thread } from '../core/comments.ts';
+export { SearchEverything } from './search.tsx';
+export { filterOffers, holds, paletteOrder, readSearch, used as usedCommands } from '../core/finding.ts';
+export type { Asked, FilterSpec, Found, Searcher } from '../core/finding.ts';
 export { HotkeysPage } from './hotkeys.tsx';
 export { hearVim, VIM_SETTING } from './vim.ts';
 export { VIM_START, vimKey, vimKeyOf, vimSaid, vimSelection } from '../core/vim.ts';

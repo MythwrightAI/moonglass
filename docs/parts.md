@@ -198,6 +198,27 @@ const views: View[] = [
 
 `test/views.test.ts`; `test/views.mjs`. The demo's Orders.
 
+## The palette's recent commands, and the search of everything
+
+```tsx
+app.searches.add({
+  id: 'orders',
+  name: 'Orders',
+  filters: [{ key: 'state', name: 'State', values: ['Queued', 'Shipped'] }, { key: 'after', name: 'Due after', date: true }],
+  find: (asked) => server.orders(asked).then((rows) => rows.map((row) => ({ id: row.id, title: row.name, said: row.state, open: () => open(row) }))),
+});
+<Palette app={app} recent={kept} onRecent={keep} />
+<SearchEverything app={app} />
+```
+
+- The palette: commands run from it lately first, under Recently used; of equal fits, the one used more lately.
+- Ctrl+Shift+F: words, "phrases" and `key:value` filters (a value of two words with a dash, a date as `2026-12-01` or
+  `today`); chips for the filters, keys and values offered as typed (Tab takes one), a sentence for one that cannot be;
+  what is found by searcher, the arrows, Enter, Esc.
+- Pure: `paletteOrder`, `used` (offered as `usedCommands`), `readSearch`, `filterOffers`, `holds`.
+
+`test/finding.test.ts`; `test/search.mjs`. The demo's orders and parts.
+
 ## Vim mode
 
 ```ts

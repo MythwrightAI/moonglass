@@ -18,7 +18,7 @@ import { bridgeSim } from '../src/core/simbridge.ts';
 import { storageStore } from '../src/core/extensions.ts';
 import { googleDrive } from '../src/extensions/google-drive/index.ts';
 import { PATH_NAMES } from '../src/canvas/ladder.ts';
-import { ExtensionsView, hearKeys, hearVim, ownFromJson, ownToJson, pagedSource, Palette, ShortcutsSheet, TableViews, useHeard, Workbench } from '../src/preact/index.ts';
+import { ExtensionsView, hearKeys, hearVim, holds, SearchEverything, ownFromJson, ownToJson, pagedSource, Palette, ShortcutsSheet, TableViews, useHeard, Workbench } from '../src/preact/index.ts';
 import type { ColourRule } from '../src/core/layouts.ts';
 import type { View } from '../src/core/views.ts';
 import { changeOrders, ledgerRows, orders, stations as stationRows } from './data.ts';
@@ -253,6 +253,42 @@ const graph = bigAsked > 0 ? bigGraph(bigAsked) : supplyGraph();
 app.views.add({ id: 'graph', title: 'Graph', glyph: 'stations', home: 'main', body: { kind: 'custom', component: () => <SupplyGraph app={app} source={graph} /> } });
 // The table that edits: Enter or typing edits a cell, Enter saves and goes down, Tab right, Esc leaves it; New part adds.
 const parts = partsTable();
+// What the search of everything looks through (decision 0043): the orders and the parts, each with its filters.
+const ORDER_STATES = ['Queued', 'On the line', 'Painting', 'Testing', 'Shipped', 'On hold'];
+app.searches.add({
+  id: 'orders',
+  name: 'Orders',
+  filters: [
+    { key: 'kind', name: 'Kind', values: ['order', 'part'] },
+    { key: 'state', name: 'State', values: ORDER_STATES },
+    { key: 'after', name: 'Due after', date: true },
+    { key: 'before', name: 'Due before', date: true },
+  ],
+  find: (asked) => {
+    const want = (key: string) => asked.filters.find((one) => one.key === key)?.value;
+    if (want('kind') && want('kind') !== 'order') return [];
+    return orders
+      .read(0, orders.count())
+      .filter((row) => (!want('state') || row.state === want('state')) && (!want('after') || String(row.due) > want('after')!) && (!want('before') || String(row.due) < want('before')!))
+      .filter((row) => holds(Object.values(row).join(' '), asked))
+      .slice(0, 20)
+      .map((row) => ({ id: String(row.order), title: `${row.order} · ${row.model}`, said: `${row.state}, due ${row.due}, ${row.dealer}`, open: () => (app.openView('orders'), app.toasts.add(`${row.order}: ${row.model}, ${row.state}`)) }));
+  },
+});
+app.searches.add({
+  id: 'parts',
+  name: 'Parts',
+  filters: [{ key: 'kind', name: 'Kind', values: ['order', 'part'] }],
+  find: (asked) => {
+    const kind = asked.filters.find((one) => one.key === 'kind')?.value;
+    if (kind && kind !== 'part') return [];
+    return parts.source
+      .read(0, parts.source.count())
+      .filter((row) => holds(Object.values(row).join(' '), asked))
+      .slice(0, 20)
+      .map((row) => ({ id: String(row.name), title: String(row.name), said: `${row.station}, ${row.qty} held, from ${row.supplier}`, open: () => (app.openView('parts'), app.toasts.add(`${row.name}: ${row.qty} held`)) }));
+  },
+});
 app.views.add({ id: 'parts', title: 'Parts', glyph: 'orders', home: 'bottom', body: { kind: 'table', source: parts.source } });
 app.views.add({ id: 'log', title: 'Cars built', glyph: 'log', home: 'bottom', body: { kind: 'table', source: logOf(line), follow: true, onChoose: (index) => app.selection.select(`car:${carOf(index, slots()).k}`, 'log'), chosen: () => logIndexOf(app.selection.current) } });
 app.views.add({ id: 'throughput', title: 'Throughput', glyph: 'chart', home: 'bottom', body: { kind: 'custom', component: () => <Throughput line={line} /> } });
@@ -452,6 +488,7 @@ function Shell() {
       </div>
       <DemoMenu app={app} panel={linePanel} built={() => line.built()} />
       <Palette app={app} />
+      <SearchEverything app={app} today={new URLSearchParams(location.search).get('today') ?? '2026-12-13'} />
       <ShortcutsSheet app={app} />
       <NewOrderDialog app={app} open={ordering} setOpen={setOrdering} />
     </div>

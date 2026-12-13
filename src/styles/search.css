@@ -1,0 +1,52 @@
+/* The palette's headings, and the search of everything (decision 0043). */
+
+.mg-palette-heading {
+  padding: 6px 12px 2px;
+  color: var(--mg-faint);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  pointer-events: none;
+}
+
+.mg-search-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 6px 12px 0;
+}
+
+.mg-search-problem {
+  color: #ff8a8a;
+  font-size: 12px;
+}
+
+.mg-search-offers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 0;
+  padding: 6px 12px 0;
+  list-style: none;
+}
+
+.mg-search-offers li {
+  padding: 2px 8px;
+  border: 1px solid var(--mg-line-strong);
+  border-radius: var(--mg-radius);
+  color: var(--mg-text);
+  font-family: var(--mg-mono);
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.mg-search-offers li[aria-selected='true'] {
+  border-color: var(--mg-accent);
+  color: var(--mg-accent);
+}
+
+.mg-search-said {
+  color: var(--mg-faint);
+  font-size: 12px;
+}

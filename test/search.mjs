@@ -1,0 +1,84 @@
+// The palette's recently used commands and the search of everything (decision 0043), on the demo: a command run
+// from the palette comes first next time, under Recently used, and first among equal fits; Ctrl+Shift+F searches the
+// orders and the parts, a filter offered as its key is typed and its values after the colon, taken with Tab and shown
+// as a chip, a filter that cannot be said in a sentence, what is found grouped by searcher and opened with Enter. Its
+// shot is held to a baseline.
+//
+//   node test/search.mjs [address] [--shots] [--accept]   the address defaults to http://127.0.0.1:7791 (./serve first)
+
+import { baselines } from '../src/check/baseline.mjs';
+import { launch, reporter, unreachable, waitForBadge } from '../src/check/browser.mjs';
+
+const address = process.argv.slice(2).find((one) => !one.startsWith('--')) ?? 'http://127.0.0.1:7791';
+const { said, end } = reporter();
+const pictures = baselines('search', said);
+const browser = await launch();
+
+try {
+  const page = await browser.newPage({ viewport: { width: 1440, height: 860 } });
+  const errors = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  await page.goto(`${address}/?still&tier=full`);
+  await waitForBadge(page, '.line-badge');
+  await page.evaluate(() => document.activeElement?.blur());
+  const options = () => page.evaluate(() => [...document.querySelectorAll('.mg-palette:not([data-presence="leaving"]) .mg-palette-list li')].map((one) => (one.getAttribute('role') === 'presentation' ? `[${one.textContent}]` : one.querySelector('span')?.textContent)));
+  const toast = () => page.evaluate(() => [...document.querySelectorAll('.mg-toast-text')].map((one) => one.textContent).at(-1) ?? null);
+
+  // A command run from the palette comes first next time, and first among equal fits.
+  await page.keyboard.press('Control+k');
+  await page.waitForSelector('.mg-palette-field');
+  const first = (await options())[0];
+  await page.keyboard.type('view: board');
+  await page.keyboard.press('Enter');
+  await page.waitForTimeout(400);
+  await page.evaluate(() => document.activeElement?.blur());
+  await page.keyboard.press('Control+k');
+  await page.waitForSelector('.mg-palette-field');
+  const next = await options();
+  await page.keyboard.type('open view');
+  await page.waitForTimeout(100);
+  const fitted = await options();
+  await page.keyboard.press('Escape');
+  await page.waitForTimeout(300);
+  said(!String(first).startsWith('[') && next[0] === '[Recently used]' && next[1] === 'Open view: Board' && next[2] === '[Every command]' && fitted[0] === 'Open view: Board', `a command run from the palette comes first next time (${next.slice(0, 3).join(' ')}), and first among equal fits`);
+
+  // The search of everything: a filter offered as its key is typed, and its values; taken with Tab, shown as a chip.
+  await page.keyboard.press('Control+Shift+f');
+  await page.waitForSelector('.mg-search-all .mg-palette-field');
+  await page.keyboard.type('ki');
+  const keyOffer = await page.locator('.mg-search-offers li').allTextContents();
+  await page.keyboard.press('Tab');
+  await page.keyboard.type('p');
+  const valueOffer = await page.locator('.mg-search-offers li').allTextContents();
+  await page.keyboard.press('Tab');
+  await page.keyboard.type('gear');
+  await page.waitForTimeout(200);
+  const chip = await page.locator('.mg-search-chip').allTextContents();
+  const typed = await page.locator('.mg-search-all .mg-palette-field').inputValue();
+  const found = await options();
+  said(keyOffer.join(',') === 'kind: Kind' && valueOffer.join(',') === 'part' && typed === 'kind:part gear' && chip.join(',') === 'Kind: part' && found[0] === '[Parts · 1]' && found[1] === 'Gearbox', `a filter offered and taken with Tab (${typed}), a chip for it, the parts found (${found.join(' ')})`);
+  await page.keyboard.press('Enter');
+  await page.waitForTimeout(400);
+  said(/^Gearbox: \d+ held$/.test((await toast()) ?? ''), `Enter opens what was found (${await toast()})`);
+
+  // The orders, by a state and a word; a filter that cannot be is said.
+  await page.evaluate(() => document.activeElement?.blur());
+  await page.keyboard.press('Control+Shift+f');
+  await page.waitForSelector('.mg-search-all .mg-palette-field');
+  await page.keyboard.type('state:shipped lyon after:monday');
+  await page.waitForTimeout(250);
+  const orders = await page.evaluate(() => [...document.querySelectorAll('.mg-search-all .mg-search-said')].map((one) => one.textContent));
+  const problem = await page.locator('.mg-search-problem').textContent();
+  const heading = (await options())[0];
+  await pictures.look(page, 'search-found', { mask: ['.mg-topbar .mg-spark', '.mg-toasts'] });
+  said(/^\[Orders · \d+\]$/.test(heading) && orders.length > 0 && orders.every((one) => /^Shipped, due .*, Lyon$/.test(one)) && /Due after: "monday" is not a date/.test(problem ?? ''), `orders found by a state and a word (${heading}); a filter that cannot be is said (${problem})`);
+  await page.keyboard.press('Escape');
+  const closed = await page.waitForSelector('.mg-search-all', { state: 'detached', timeout: 3000 }).then(() => true, () => false);
+  said(closed, 'Esc closes the search');
+
+  said((await unreachable(page)).length === 0, `every command of the demo has a key or the palette (${(await unreachable(page)).join(', ') || 'none left'})`);
+  said(errors.length === 0, `no page errors (${errors.join('; ') || 'none'})`);
+} finally {
+  await browser.close();
+}
+process.exit(end('search'));

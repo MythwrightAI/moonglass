@@ -22,6 +22,7 @@ import type { Setting } from './settings.ts';
 import { SettingValues } from './settings.ts';
 import type { TableSource } from './windowed.ts';
 import type { RowAction } from './picking.ts';
+import type { Searcher } from './finding.ts';
 import { paneStep } from './hotkeys.ts';
 
 /** What F6 goes round: the bar, the rail, a dock's groups, and anything else an app marks as a pane. */
@@ -115,6 +116,8 @@ export class MoonGlass {
   readonly menus = new Menus();
   /** The toasts in the corner, and whether the page is waiting for its server. */
   readonly toasts = new Toasts();
+  /** What looks through the app's things for the search of everything (decision 0043). */
+  readonly searches = new Registry<Searcher>('searches');
   /** What may be done with the rows chosen in a table, offered in its bar (decision 0034). */
   readonly rowActions = new Registry<RowAction>('row actions');
   /** The extensions offered, and those the person turned on (`docs/extensions.md`). */

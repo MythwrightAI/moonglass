@@ -4,6 +4,19 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.27.0 (2026-12-13)
+
+The inventory's eighth step, third part (decision 0043): the palette's additions.
+
+- The palette puts the commands run from it lately first (Recently used, then Every command), and of equal fits the
+  one used more lately; an app may keep the list (`recent`, `onRecent`).
+- `app.searches`: searchers registered by the app, each with its filters and `find`.
+- `SearchEverything` (Ctrl+Shift+F): words, "phrases" and `key:value` filters read as typed (`readSearch`), the filters
+  as chips, keys and values offered (`filterOffers`, Tab), a filter that cannot be said; what is found grouped by
+  searcher, the arrows and Enter to open.
+- The demo searches its orders (kind, state, due after, due before) and parts.
+- `test/finding.test.ts`; `test/search.mjs` in the browser, with the shot `search-found`.
+
 ## 0.26.1 (2026-12-13)
 
 Vim mode's parity with Mythwright's (decision 0042).
