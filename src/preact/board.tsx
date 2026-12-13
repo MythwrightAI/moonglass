@@ -109,11 +109,12 @@ export function Board({ source, label, face, names = {}, onOpen, onRefused, quer
     if (!at || !picked) return;
     const column = columns[at.column]!;
     const list = holder.current?.querySelector<HTMLElement>(`[data-column-id="${CSS.escape(column.id)}"] .mg-board-cards`);
-    if (list) {
+    // A board out of sight (its view hidden) has no room to scroll in: asking it to would ask again every frame (0.48.1).
+    if (list && list.clientHeight > 0) {
       const to = scrollFor(at.index, list.scrollTop, list.clientHeight, ROW);
       if (to !== null && Math.abs(list.scrollTop - to) > 0.5) {
         list.scrollTop = to;
-        setTops((was) => ({ ...was, [column.id]: to }));
+        setTops((was) => (was[column.id] === to ? was : { ...was, [column.id]: to }));
       }
     }
     const card = holder.current?.querySelector<HTMLElement>(`[data-card="${CSS.escape(picked)}"]`);

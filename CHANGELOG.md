@@ -4,6 +4,16 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.48.1 (2026-12-13)
+
+A fault in the board, found while building 0.49.0.
+
+- Fixed: a board whose view was put out of sight with a card picked near a column's end asked its hidden column to
+  scroll every frame, for ever, and the page stopped answering. A board with no room to scroll in asks nothing, and
+  the scroll kept is set again only where it changed.
+- `test/board.mjs` puts the Orders' board out of sight after End and holds the page to answering within a frame or two
+  (it hung before the fix).
+
 ## 0.48.0 (2026-12-13)
 
 One outline for a side panel and a step rail (decision 0073; gaps 11 and 12, and ArgoFab's eight needs).

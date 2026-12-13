@@ -98,6 +98,15 @@ try {
   const bottom = await focused();
   const stillFew = await page.locator('[data-column-id="ordered"] .mg-board-card').count();
   said(/^SO-52012:/.test(opened ?? '') && bottom === 'SO-52310' && stillFew <= 24, `Enter opens a card; End reaches the last of 300, still drawing only ${stillFew} (${bottom})`);
+
+  // The board's view put out of sight with a card picked at a column's end: the page goes on answering (0.48.1; it asked
+  // the hidden column to scroll every frame, for ever).
+  await page.evaluate(() => document.activeElement?.blur());
+  const away = Date.now();
+  await page.keyboard.press('Alt+8');
+  const answered = await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(() => done(true))))).catch(() => false);
+  said(answered && Date.now() - away < 5000, `the board put out of sight with a card picked, the page still answers (${Date.now() - away} ms)`);
+  await page.keyboard.press('Alt+b');
   said(errors.length === 0, `the page threw nothing${errors.length ? `: ${errors.join(' | ')}` : ''}`);
   await page.close();
 } finally {
