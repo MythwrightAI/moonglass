@@ -1,19 +1,22 @@
 // The editor templates' check, in a headless Chromium (helpers in src/check/browser.mjs). For each template: it
 // opens with no error, every command has keys or is palette-only, its main interactions work by key and by pointer,
 // the menus open and close, a panel hides and shows by its key, the layout reads back and is put back, and it is fine
-// at the flat tier. With --shots it writes each at 1440×900 into docs/shots/ (look at them, and commit them).
+// at the flat tier. Each shot is held to its baseline in docs/shots/baseline/ (decision 0024); --shots also writes the
+// plain shots into docs/shots/ (look at them, and commit them), --accept keeps new baselines once looked at.
 //
-//   node test/templates.mjs [address] [--shots]     the address defaults to http://127.0.0.1:7791 (./serve first)
+//   node test/templates.mjs [address] [--shots] [--accept]   the address defaults to http://127.0.0.1:7791 (./serve first)
 
-import { dirname, join } from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { framesAsked, launch, reporter, unreachable } from '../src/check/browser.mjs';
+import { baselines } from '../src/check/baseline.mjs';
 
 const address = process.argv.slice(2).find((one) => !one.startsWith('--')) ?? 'http://127.0.0.1:7791';
-const shooting = process.argv.includes('--shots');
-const out = join(dirname(fileURLToPath(import.meta.url)), '..', 'docs', 'shots');
 const browser = await launch();
 const { said, end } = reporter();
+// Each shot held to its baseline (decision 0024), the word a command says left out.
+const pictures = baselines('templates', said);
+// The templates' canvases are drawn the same each time at rest (the picture, the preview, the timeline): they are
+// kept in the comparison; the meters, which move only while playing, too.
+const look = (page, name, ask = {}) => pictures.look(page, name, { canvases: false, ...ask, mask: ['.tpl-said', ...(ask.mask ?? [])] });
 
 async function open(id, options) {
   const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
@@ -62,11 +65,9 @@ async function common(page, errors, id, panel) {
   const tier = await page.evaluate(() => document.documentElement.dataset.tier);
   said(tier === 'flat', `${id}: Alt+T moves the look from reduced to flat (${tier})`);
   await page.waitForTimeout(300);
-  if (shooting) {
-    // The word Alt+T says is let go before the shot.
-    await page.waitForSelector('.tpl-said', { state: 'detached', timeout: 5000 }).catch(() => {});
-    await page.screenshot({ path: join(out, `template-${panel.shot}-flat.png`) });
-  }
+  // The word Alt+T says is let go before the shot.
+  await page.waitForSelector('.tpl-said', { state: 'detached', timeout: 5000 }).catch(() => {});
+  await look(page, `template-${panel.shot}-flat`);
   await page.keyboard.press('Alt+t');
   await page.keyboard.press('Alt+t');
   await page.keyboard.press('?');
@@ -86,7 +87,7 @@ const box = (page, selector) => page.locator(selector).first().boundingBox();
 
 async function video() {
   const { page, errors } = await open('video-editor');
-  if (shooting) await page.screenshot({ path: join(out, 'template-video-editor.png') });
+  await look(page, 'template-video-editor');
   const clips = await clipCount(page);
   const harbour = await box(page, '.vt-clip:has-text("Harbour wide")');
   await page.mouse.click(harbour.x + harbour.width / 2, harbour.y + harbour.height / 2);
@@ -193,7 +194,7 @@ async function videoEffects() {
   const dipped = await frame();
   const marked = await page.locator('.vt-clip:has-text("Harbour wide") .vt-in').count();
   const inspector = (await page.locator('[data-view="inspector"]').textContent()) ?? '';
-  if (shooting) await page.screenshot({ path: join(out, 'template-video-editor-effects.png') });
+  await look(page, 'template-video-editor-effects');
   said(dipped !== plain && marked === 1 && inspector.includes('Dip to black'), `video: a transition given to a clip changes its first moments (${plain} became ${dipped}), is marked on the clip and named in the inspector`);
   await page.evaluate(() => document.activeElement?.blur());
   await page.keyboard.press('Control+z');
@@ -213,7 +214,7 @@ async function videoEffects() {
 
 async function image() {
   const { page, errors } = await open('image-editor');
-  if (shooting) await page.screenshot({ path: join(out, 'template-image-editor.png') });
+  await look(page, 'template-image-editor');
   const host = await box(page, '.ic-host');
   const pixel = (x, y) => page.evaluate(([x, y]) => [...document.querySelector('.ic-canvas').getContext('2d').getImageData(x, y, 1, 1).data].slice(0, 3), [x, y]);
   // Paint a stroke with the brush.
@@ -390,11 +391,9 @@ async function imageTools() {
   await key('b');
   const colour = await page.locator('input[aria-label="Any colour"]').inputValue();
   said(dropperTool === 'Eyedropper' && picked.includes(colour) && (await tool()) === 'Brush', `image: I chooses the Eyedropper (${dropperTool}); a click picks the colour the brush then paints in (${colour}), and B the Brush`);
-  if (shooting) {
-    await key('l');
-    await drag([[0.3, 0.3], [0.45, 0.25], [0.5, 0.45], [0.33, 0.5], [0.3, 0.31]]);
-    await page.screenshot({ path: join(out, 'template-image-editor-tools.png') });
-  }
+  await key('l');
+  await drag([[0.3, 0.3], [0.45, 0.25], [0.5, 0.45], [0.33, 0.5], [0.3, 0.31]]);
+  await look(page, 'template-image-editor-tools');
   said(errors.length === 0, `image: the tools threw nothing${errors.length ? `: ${errors.join(' | ')}` : ''}`);
   await page.close();
 }
@@ -416,14 +415,14 @@ async function imageChosen() {
   await page.waitForTimeout(250);
   const sliders = await page.locator('[data-view="adjustments"] .mg-slider .mg-label').allTextContents();
   said(sliders.join() === 'Brightness,Levels: black,Levels: white,Curve: midtones', `image: the adjustments option is the sliders, only those (${sliders.join(', ')})`);
-  if (shooting) await page.screenshot({ path: join(out, 'template-image-editor-chosen.png') });
+  await look(page, 'template-image-editor-chosen');
   said(errors.length === 0, `image: chosen so, it threw nothing${errors.length ? `: ${errors.join(' | ')}` : ''}`);
   await page.close();
 }
 
 async function sheet() {
   const { page, errors } = await open('spreadsheet');
-  if (shooting) await page.screenshot({ path: join(out, 'template-spreadsheet.png') });
+  await look(page, 'template-spreadsheet');
   const go = async (name) => {
     await page.fill('.sg-name', name);
     await page.press('.sg-name', 'Enter');
@@ -568,7 +567,7 @@ try {
   await gallery.goto(`${address}/templates/`);
   const cards = await gallery.locator('[data-template-card] svg').count();
   said(cards === 3, `the templates' page shows each template with a thumbnail drawn from its layout (${cards})`);
-  if (shooting) await gallery.screenshot({ path: join(out, 'templates-gallery.png') });
+  await look(gallery, 'templates-gallery');
   await gallery.close();
   await video();
   await squeezedPreview();

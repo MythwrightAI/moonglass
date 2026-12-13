@@ -38,7 +38,10 @@
   right: 16px;
   bottom: 16px;
   display: grid;
-  grid-template-columns: auto 140px auto;
+  /* A fixed width: the running figures under the knobs never widen the panel, which the content kept clear reads. */
+  width: 360px;
+  box-sizing: border-box;
+  grid-template-columns: 70px 1fr 40px;
   align-items: center;
   gap: 6px 10px;
   padding: 12px 14px;
@@ -75,6 +78,9 @@
 
 .knobs .info {
   grid-column: 1 / 4;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
   font-family: var(--mg-mono);
   font-size: 11px;
   color: var(--mg-faint);

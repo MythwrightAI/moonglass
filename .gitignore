@@ -3,3 +3,4 @@ node_modules/
 dist/
 *.key
 .serve.log
+test/out/

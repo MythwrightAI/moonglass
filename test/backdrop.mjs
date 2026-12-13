@@ -21,12 +21,15 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { framesAsked, launch, reporter } from '../src/check/browser.mjs';
+import { baselines } from '../src/check/baseline.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const args = process.argv.slice(2);
 const address = (args.find((one) => !one.startsWith('--')) ?? 'http://127.0.0.1:7791') + '/bubbles/';
 const shots = args.includes('--shots');
 const { said, end } = reporter();
+// Each shot held to its baseline, the canvas (the scene, which moves) and the knobs' running figures left out.
+const pictures = baselines('backdrop', said);
 const SIZE = { width: 1440, height: 860 };
 
 const RUNS = [
@@ -52,7 +55,7 @@ async function looked(page, name) {
   await page.waitForTimeout(150);
   const png = await page.screenshot();
   await page.evaluate(() => document.querySelectorAll('.front, .knobs').forEach((one) => (one.style.visibility = '')));
-  if (shots && name) await page.screenshot({ path: join(here, '../docs/shots', `backdrop-${name}.png`) });
+  if (name) await pictures.look(page, `backdrop-${name}`, { mask: ['.knobs .info'] });
   return page.evaluate(async (base64) => {
     const bitmap = await createImageBitmap(await (await fetch(`data:image/png;base64,${base64}`)).blob());
     const canvas = new OffscreenCanvas(bitmap.width, bitmap.height);
@@ -150,7 +153,7 @@ for (const run of RUNS) {
       const flat = await stats(page);
       const asked = await framesAsked(page, 1200);
       said(flat.state === 'off' && asked.asked === 0, `flat: it is off and asks for no frame (${flat.state}, ${asked.asked} frames in 1.2 s)`);
-      const bare = await looked(page, shots ? 'flat' : null);
+      const bare = await looked(page, 'flat');
       said(bare.bright === 0 && bare.coloured === 0, `flat: nothing of it is drawn (${bare.bright} bright, ${bare.coloured} coloured pixels)`);
 
       // Reduced: fewer bubbles, a lower rate, nothing popping.
@@ -166,7 +169,7 @@ for (const run of RUNS) {
       said(less.tier === 'reduced' && less.fps === 24 && less.rate <= 26, `reduced: it draws at most 24 frames a second (${less.rate} in the last second)`);
       said(less.sceneStats.target < fullTarget && less.sceneStats.bubbles <= less.sceneStats.target + 1, `reduced: fewer bubbles, those over the number faded (${less.sceneStats.bubbles} for ${less.sceneStats.target}; ${fullTarget} at full)`);
       said(less.sceneStats.popping === 0, 'reduced: nothing pops');
-      if (shots) await looked(page, 'reduced');
+      await looked(page, 'reduced');
       await page.evaluate(() => window.moonglassBubbles.tier('full'));
 
       // Reduced motion asked of the system: near still, a few frames a second.

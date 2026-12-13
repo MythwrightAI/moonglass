@@ -12,12 +12,16 @@
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { launch, reporter } from '../src/check/browser.mjs';
+import { baselines } from '../src/check/baseline.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const args = process.argv.slice(2);
 const root = args.find((one) => !one.startsWith('--')) ?? 'http://127.0.0.1:7791';
 const shots = args.includes('--shots');
 const { said, end } = reporter();
+// Each shot held to its baseline: the whole page, its canvases (the scene and the display, which move) and the knobs'
+// running figures left out; the crop round the thing is written for people with --shots.
+const pictures = baselines('inspect', said);
 
 const inspected = (page) => page.evaluate(() => window.moonglassBubbles.inspected());
 const things = async (page) => {
@@ -144,6 +148,8 @@ try {
   await page.mouse.click(target.x, target.y);
   await page.waitForTimeout(500);
   said((await inspected(page))?.phase === 'none', 'nothing on the reduced tier');
+  // Held to its baseline once the behaviours are checked, so taking it never delays them.
+  await pictures.look(page, 'inspect-bubble', { mask: ['.knobs .info'], plain: false });
   await page.close();
 
   // A petal.
@@ -161,6 +167,7 @@ try {
   const fields = petal?.now.readout.fields.map(([name]) => name) ?? [];
   said(Boolean(petal) && /PETAL|BLOSSOM/.test(petal.now.readout.kind) && fields.includes('spin') && fields.includes('fall'), `a petal shows its own readout (${petal?.now.readout.kind}: ${fields.join(', ')})`);
   if (petal && (await inspected(flowers))?.phase === 'locked') await shot(flowers, petal.one, 'petal');
+  await pictures.look(flowers, 'inspect-petal', { mask: ['.knobs .info'], plain: false });
   await flowers.close();
 } catch (error) {
   said(false, error.message.split('\n')[0]);

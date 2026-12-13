@@ -69,13 +69,20 @@ let speedSettings = 0;
 // Once frames run short at full, auto stays a tier down: going back up would only run short again, and flicker.
 let short = false;
 
+/**
+ * For a check's pictures: `?still` starts the line paused with nothing built, so nothing of the demo moves by itself;
+ * `?tier=` starts the tier chosen rather than auto, which settles by how fast frames are drawn.
+ */
+const asked = new URLSearchParams(location.search);
+const startTier = asked.get('tier') ?? 'auto';
+
 const linePanel = panel('Line', (ui) => {
   ui.heading('Run');
-  ui.toggle('paused', false);
+  ui.toggle('paused', asked.has('still'));
   ui.slider('speed', 0, 10, { step: 0.1, init: 3 });
   if (ui.released('speed')) speedSettings += 1;
   ui.heading('Look');
-  ui.choice('tier', ['auto', ...TIERS], 'auto');
+  ui.choice('tier', ['auto', ...TIERS], (['auto', ...TIERS] as string[]).includes(startTier) ? (startTier as Tier | 'auto') : 'auto');
   ui.choice('theme', THEMES, 'moon');
   ui.choice('tabs', ['comfortable', 'compact'] as const, 'comfortable');
   ui.heading(`Stations · ${line.kinds.length}`);

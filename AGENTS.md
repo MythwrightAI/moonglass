@@ -52,6 +52,11 @@ no chatter, no nudge), `node test/kit.mjs` (the tooltip, the gliding Segmented, 
 demo; `--shots`) and `node test/shots.mjs` (the tabs in every look and the starter, into `docs/shots/`; look at
 them, and commit them). All seventeen use `src/check/browser.mjs`.
 
+**Shots are held to baselines** (0024): every shot a check takes is compared with its baseline in
+`docs/shots/baseline/` as a person sees it (anti-aliasing forgiven, canvases and running figures left out), and the
+check fails on a real change, writing `test/out/<name>.new.png` and `.diff.png`. Look at them; if the change is meant,
+run the check again with `--accept` and commit the baselines with the change.
+
 ## The decisions ledger
 
 [docs/decisions/](docs/decisions/README.md) records each architectural decision with its reasons, the alternatives

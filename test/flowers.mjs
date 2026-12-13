@@ -10,12 +10,15 @@
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { framesAsked, launch, reporter } from '../src/check/browser.mjs';
+import { baselines } from '../src/check/baseline.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const args = process.argv.slice(2);
 const root = args.find((one) => !one.startsWith('--')) ?? 'http://127.0.0.1:7791';
 const shots = args.includes('--shots');
 const { said, end } = reporter();
+// Each shot held to its baseline, the canvas (the scene, which moves) and the knobs' running figures left out.
+const pictures = baselines('flowers', said);
 
 const RUNS = [
   { title: 'WebGPU', query: '', rung: 'webgpu', shot: 'webgpu' },
@@ -40,7 +43,7 @@ async function bright(page, name) {
   await page.waitForTimeout(150);
   const png = await page.screenshot();
   await page.evaluate(() => document.querySelectorAll('.front, .knobs').forEach((one) => (one.style.visibility = '')));
-  if (shots && name) await page.screenshot({ path: join(here, '../docs/shots', `flowers-${name}.png`) });
+  if (name) await pictures.look(page, `flowers-${name}`, { mask: ['.knobs .info'] });
   return page.evaluate(async (base64) => {
     const bitmap = await createImageBitmap(await (await fetch(`data:image/png;base64,${base64}`)).blob());
     const canvas = new OffscreenCanvas(bitmap.width, bitmap.height);
@@ -100,7 +103,7 @@ for (const run of RUNS) {
       await picked.selectOption('#palette', 'autumn');
       await picked.waitForTimeout(1500);
       said((await stats(picked)).scene === 'flowers', 'the bubbles page’s scene picker switches to the flowers');
-      if (shots) await bright(picked, 'autumn');
+      await bright(picked, 'autumn');
       await picked.close();
     } else await page.close();
   } catch (error) {

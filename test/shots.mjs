@@ -1,26 +1,29 @@
-// Screenshots of the dock's tabs in every look and density, its list of all tabs, a tab mid-drag, and the starter,
-// into docs/shots/: run after changing how tabs look, look at them, and commit them.
+// Screenshots of the dock's tabs in every look and density, its list of all tabs, a tab mid-drag, the demo and the
+// starter, each held to its baseline in docs/shots/baseline/ (decision 0024); --shots writes the plain shots into
+// docs/shots/ (look at them, and commit them), --accept keeps new baselines once looked at. The demo is opened
+// still, so nothing of the demo moves but its canvases and its frame-cost sparkline, which are left out.
 //
-//   node test/shots.mjs [address]     the address defaults to http://127.0.0.1:7791 (./serve first)
+//   node test/shots.mjs [address] [--shots] [--accept]   the address defaults to http://127.0.0.1:7791 (./serve first)
 
-import { dirname, join } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { baselines } from '../src/check/baseline.mjs';
 import { launch, reporter, unreachable, waitForBadge } from '../src/check/browser.mjs';
 
-const address = process.argv[2] ?? 'http://127.0.0.1:7791';
-const out = join(dirname(fileURLToPath(import.meta.url)), '..', 'docs', 'shots');
+const address = process.argv.slice(2).find((one) => !one.startsWith('--')) ?? 'http://127.0.0.1:7791';
 const browser = await launch();
 const { said, end } = reporter();
+const pictures = baselines('shots', said);
+/** What moves by itself in the still demo besides its canvases: the frame-cost sparkline. */
+const MOVING = ['.mg-topbar .mg-spark'];
 try {
   const page = await browser.newPage({ viewport: { width: 1440, height: 860 } });
-  await page.goto(address);
+  // Still: the line paused with nothing built; the tier full, not auto, which settles by how fast frames are drawn.
+  await page.goto(`${address}/?still&tier=full`);
   await page.evaluate(() => localStorage.clear());
   await page.reload();
   await waitForBadge(page, '.line-badge');
-  await page.keyboard.press('p');
   const strip = async (name) => {
     const box = await page.locator('[data-group="main"]').boundingBox();
-    await page.screenshot({ path: join(out, `${name}.png`), clip: { x: box.x - 6, y: box.y - 6, width: Math.min(900, box.width + 12), height: 150 } });
+    await pictures.look(page, name, { clip: { x: box.x - 6, y: box.y - 6, width: Math.min(900, box.width + 12), height: 150 }, mask: MOVING });
   };
   for (const look of ['moon', 'neutral', 'calm']) {
     await page.click(`.mg-segments button:has-text("${look}")`);
@@ -45,7 +48,7 @@ try {
   await page.waitForTimeout(400);
   await page.locator('[data-group="main"] .mg-tabs-all-button').click().catch(() => {});
   await page.waitForTimeout(300);
-  await page.screenshot({ path: join(out, 'tabs-all.png'), clip: { x: 230, y: 40, width: 760, height: 260 } });
+  await pictures.look(page, 'tabs-all', { clip: { x: 230, y: 40, width: 760, height: 260 }, mask: MOVING });
   await page.keyboard.press('Escape');
   await page.setViewportSize({ width: 1440, height: 860 });
   await page.waitForTimeout(300);
@@ -57,10 +60,10 @@ try {
   await page.mouse.move(first.x + first.width + 10, first.y + 14, { steps: 8 });
   await page.waitForTimeout(250);
   const box = await page.locator('[data-group="main"]').boundingBox();
-  await page.screenshot({ path: join(out, 'tabs-drag.png'), clip: { x: box.x - 6, y: box.y - 6, width: 900, height: 150 } });
+  await pictures.look(page, 'tabs-drag', { clip: { x: box.x - 6, y: box.y - 6, width: 900, height: 150 }, mask: MOVING });
   await page.keyboard.press('Escape');
   await page.mouse.up();
-  await page.screenshot({ path: join(out, 'demo-1440x860.png') });
+  await pictures.look(page, 'demo-1440x860', { mask: MOVING });
 
   const starter = await browser.newPage({ viewport: { width: 1280, height: 760 } });
   await starter.goto(`${address}/starter/`);
@@ -72,8 +75,7 @@ try {
   await starter.waitForTimeout(200);
   const x = await starter.locator('.mg-prop-number:has-text("X") input').inputValue();
   said(x === '70', `in the starter, a click selects an item and Shift and an arrow nudge it (x ${x})`);
-  await starter.screenshot({ path: join(out, 'starter-1280x760.png') });
-  said(true, `shots in ${out}`);
+  await pictures.look(starter, 'starter-1280x760');
 } finally {
   await browser.close();
 }

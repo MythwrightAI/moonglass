@@ -4,23 +4,24 @@
 // given back) and the slide stage (a crossfade and drift, a far jump as one move, rapid keys retargeting). The glass
 // composer is test/composer.mjs's.
 //
-//   node test/kit.mjs [address] [--shots]   the address defaults to http://127.0.0.1:7791 (./serve first)
+//   node test/kit.mjs [address] [--shots] [--accept]   the address defaults to http://127.0.0.1:7791 (./serve first);
+//   its shots are held to docs/shots/baseline/ (decision 0024)
 
-import { dirname, join } from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { launch, reporter } from '../src/check/browser.mjs';
+import { baselines } from '../src/check/baseline.mjs';
 
 const address = process.argv.slice(2).find((one) => !one.startsWith('--')) ?? 'http://127.0.0.1:7791';
-const shooting = process.argv.includes('--shots');
-const out = join(dirname(fileURLToPath(import.meta.url)), '..', 'docs', 'shots');
 const { said, end } = reporter();
+const pictures = baselines('kit', said);
+// What moves by itself in the still demo, left out of its pictures besides the canvases: the frame-cost sparkline.
+const DEMO_MOVING = ['.mg-topbar .mg-spark'];
 const browser = await launch();
 
 try {
   const page = await browser.newPage({ viewport: { width: 1440, height: 860 } });
   const errors = [];
   page.on('pageerror', (error) => errors.push(error.message));
-  await page.goto(`${address}/?tier=full`);
+  await page.goto(`${address}/?still&tier=full`);
   await page.waitForSelector('.mg-rail-button');
   await page.waitForTimeout(500);
 
@@ -36,7 +37,7 @@ try {
     return one ? { text: one.querySelector('span')?.textContent, key: one.querySelector('kbd')?.textContent ?? '', side: one.dataset.side, box: one.getBoundingClientRect().toJSON() } : null;
   });
   said(early === 0 && tip?.text === 'Commands' && tip.key !== '' && tip.side === 'right' && tip.box.left > box.x + box.width, `a tip shows after a rest, beside a rail button, its key as a chip (${tip ? `${tip.text} ${tip.key}, ${tip.side}` : 'none'}; ${early} before 400 ms)`);
-  if (shooting) await page.screenshot({ path: join(out, 'kit-tooltip.png'), clip: { x: 0, y: Math.max(0, box.y - 60), width: 420, height: 160 } });
+  await pictures.look(page, 'kit-tooltip', { clip: { x: 0, y: Math.max(0, box.y - 60), width: 420, height: 160 } });
   await page.keyboard.press('Escape');
   await page.waitForTimeout(300);
   said((await page.locator('.mg-tip').count()) === 0, 'Esc puts the tip away');
@@ -113,12 +114,17 @@ try {
   await page.focus('.mg-dialog .mg-stage');
   const looks = () => page.evaluate(() => [...document.querySelectorAll('.mg-dialog .mg-stage-slide')].map((one) => Number(getComputedStyle(one).opacity)));
   await page.keyboard.press('ArrowRight');
-  await page.waitForTimeout(200);
-  const crossing = await looks();
-  await page.waitForTimeout(600);
+  // Sampled along the way, so a frame the machine is slow to draw is not taken for no crossfade.
+  let crossing = null;
+  for (let i = 0; i < 14 && !crossing; i += 1) {
+    const now = await looks();
+    if (now[0] > 0.02 && now[0] < 0.98 && now[1] > 0.02 && now[1] < 0.98) crossing = now;
+    else await page.waitForTimeout(40);
+  }
+  await page.waitForTimeout(700);
   const crossed = await looks();
-  said(crossing[0] > 0.02 && crossing[0] < 0.98 && crossing[1] > 0.02 && crossing[1] < 0.98 && crossed[1] === 1 && crossed[0] === 0, `→ crossfades to the next slide (${crossing.map((v) => v.toFixed(2)).join(', ')} on the way)`);
-  if (shooting) await page.screenshot({ path: join(out, 'kit-dialog.png') });
+  said(crossing && crossed[1] === 1 && crossed[0] === 0, `→ crossfades to the next slide (${crossing ? crossing.map((v) => v.toFixed(2)).join(', ') : 'never both partly shown'} on the way)`);
+  await pictures.look(page, 'kit-dialog', { mask: DEMO_MOVING });
   await page.keyboard.press('Home');
   await page.waitForTimeout(700);
   await page.keyboard.press('End');

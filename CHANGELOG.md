@@ -4,6 +4,23 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.13.0 (2026-12-13)
+
+- **Every shot is held to a baseline** (decision 0024). Each shot a check takes (the backdrop, flowers, inspector,
+  templates, kit and dock checks; 31 of them) is compared on every run with its baseline in `docs/shots/baseline/`, as
+  a person sees it: a pixel differs where its colour moves more than 0.1 in YIQ space, anti-aliased edges are forgiven,
+  and more than a ten-thousandth of the pixels (at least 24) differing fails the check, writing
+  `test/out/<name>.new.png` and `.diff.png`. `--accept` keeps the new shots once looked at; `--shots` still writes the
+  plain shots for people.
+- What moves by itself is left out: the backdrop's layers are hidden for the shot, every other canvas and what a check
+  names are painted one colour in both; shots are taken at rest (fonts in, no caret, transitions at their end).
+- `src/check/png.mjs` (PNG read and written with node's zlib) and `src/check/imagediff.mjs` (the comparison), pure,
+  nothing downloaded; `test/imagediff.test.ts`.
+- The demo takes `?still` (the line paused, nothing built) and `?tier=` (a tier chosen rather than auto), so its
+  pictures are the same each time.
+- `docs/mythwright-inventory.md`: what Mythwright's client needs from moon glass, what it has, what is missing, sizes
+  and an order.
+
 ## 0.12.0 (2026-12-13)
 
 The visual layer ArgoFab built for itself, lifted into moon glass (decision 0023; the owner: "moonglass should
