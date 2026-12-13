@@ -55,3 +55,4 @@ that exists, and this index to every entry with its status and date.
 | [0007](0007-a-host-plays-a-transport-by-its-own-protocol.md) | A host page plays a transport by its own protocol, through an optional bridge, its word given as data | proposed | 2026-12-12 |
 | [0008](0008-gpu-primitives-on-a-ladder-and-native-shaders.md) | moon glass provides the visual layer: GPU primitives on a ladder, native shaders, and the tiers | accepted | 2026-12-12 |
 | [0009](0009-presence-one-primitive-for-appearing-and-leaving.md) | Presence: one primitive for appearing and leaving, decided by the tier and the motion | accepted | 2026-12-12 |
+| [0010](0010-a-backdrop-layer-with-scenes-on-the-ladder.md) | A backdrop layer behind the page, with scenes drawn on the ladder, and bubbles the first | accepted | 2026-12-12 |

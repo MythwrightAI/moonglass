@@ -4,6 +4,26 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.3.0 (2026-12-12)
+
+- **A backdrop layer** (decision 0010): `mountBackdrop({ scene })`, or `<Backdrop scene={…} />` in Preact, puts one
+  canvas over the whole viewport behind the page's content, passed through by the pointer, and draws a scene on it on
+  the graphics ladder, in the app's frames (`frames`) or a scheduler of its own. It follows the page's tier and motion
+  as they change: full draws everything at 30 frames a second, reduced fewer and slower at 24 with nothing popping,
+  flat nothing (hidden, no frame asked for); reduced motion makes it near still at 4 frames a second. It rests while
+  the tab is hidden and after 15 seconds without the keyboard (`restAfterBlur`); `fps` caps it lower.
+- **Bubbles, the first scene**: `bubbles({ density, speed, hue, pops, ground, keepClear, clearAlpha, seed })`.
+  Realistic soap bubbles that pop up growing from small or drift in from an edge, swirl on a curl-noise flow with a
+  little buoyancy, and leave the frame, fade, or now and then pop (a torn rim and a few droplets). On WebGPU,
+  thin-film interference over eight wavelengths on a swirling, draining film, a Fresnel rim, a window's highlight and
+  a small one opposite, the ground mirrored and bent at the rim; on WebGL2 the same with three wavelengths and simpler
+  noise; on the 2D canvas soft gradients with an iridescent rim. `keepClear` names places (a composer's field) that
+  bubbles fade behind. The model is `src/core/bubbles.ts`, pure and tested; the manners `src/core/backdrop.ts`.
+- **The bubbles demo** at `/bubbles/`: the scene behind a front screen with a glass composer, and a panel for the
+  density, the speed, the hue and the tier (each also in the address). `test/backdrop.mjs` checks each rung, the
+  tiers, reduced motion, a hidden tab and a window left, and prints what it costs; `--shots` writes
+  `docs/shots/backdrop-*.png`.
+
 ## 0.2.0 (2026-12-12)
 
 - **Presence** (decision 0009): a thing appearing and leaving, kept in the page until it has left. `src/core/presence.ts`

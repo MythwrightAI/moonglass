@@ -1,0 +1,331 @@
+// The backdrop layer (decision 0010): one canvas over the whole viewport, behind the page's content, that the pointer
+// passes through, with a scene drawn on it. The device comes from the ladder (`acquire`); the scene is stepped and
+// drawn in the app's frame scheduler (its own where none is given), never a loop of its own, at no more than the
+// pace's frame rate. It reads the page's manners as they change: the tier (`data-tier` on the root, or the app's own),
+// calm motion (`data-motion="calm"`, or the system's reduced motion), whether the tab is hidden and whether the window
+// has been left for a while. At flat it is off: hidden, drawing nothing and asking for no frame.
+//
+//   const layer = mountBackdrop({ scene: bubbles({ density: 1 }) });
+//   layer.dispose();
+
+import type { Pace } from '../core/backdrop.ts';
+import { pixelsOf, paceOf, stateOf, waitOf } from '../core/backdrop.ts';
+import type { LayerState, Manners } from '../core/backdrop.ts';
+import { FrameScheduler } from '../core/frames.ts';
+import type { Tier } from '../core/tiers.ts';
+import { TIERS } from '../core/tiers.ts';
+import { acquire } from '../gpu/acquire.ts';
+import type { AcquireAsk } from '../gpu/acquire.ts';
+import type { Rung } from '../gpu/rungs.ts';
+import type { Device } from '../gpu/types.ts';
+import type { BackdropScene, SceneEngine, SceneSize, SceneStats } from './scene.ts';
+
+export interface BackdropAsk {
+  scene: BackdropScene;
+  /** Where the canvas is put, first: the page's body where none is given. */
+  into?: HTMLElement;
+  /** The app's frame scheduler (`app.frames`); one of its own where none is given. */
+  frames?: FrameScheduler;
+  /** The tier drawn; the root's `data-tier` where none is given (`full` where it says none). */
+  tier?: () => Tier;
+  /** Whether motion is calm; the root's `data-motion="calm"` or the system's reduced motion where none is given. */
+  calm?: () => boolean;
+  /** The most frames a second, under the tier's own (30 at full, 24 at reduced, 4 when calm). */
+  fps?: number;
+  /** Milliseconds without the keyboard after which it rests (15 seconds where none is given). */
+  restAfterBlur?: number;
+  /** What the ladder is asked: `?gpu=` in the address forces a rung, as for every canvas. */
+  ask?: AcquireAsk;
+  /** Told the device once acquired, or null with why (none could be, or it was lost). */
+  report?: (device: Device | null, why: string) => void;
+  /** Measures the device's time each frame (a wait on the GPU): for a check, never for a page in use. */
+  measure?: boolean;
+}
+
+/** What the layer says of itself. */
+export interface BackdropStats {
+  scene: string;
+  rung: Rung | 'opening' | 'none';
+  reason: string;
+  tier: Tier;
+  calm: boolean;
+  state: LayerState | 'opening';
+  /** The frame rate allowed now. */
+  fps: number;
+  /** Frames drawn since it was mounted. */
+  drawn: number;
+  /** Frames drawn in the last second. */
+  rate: number;
+  /**
+   * The mean script time of a frame (stepping and handing the device its work), in milliseconds, over the last 60; when
+   * measuring, a measured frame's includes any wait the rung makes in script (WebGL2's and the 2D canvas's read).
+   */
+  cpuMs: number;
+  /** The mean device time of a frame when measuring (`measure`), in milliseconds; null when not measured. */
+  gpuMs: number | null;
+  sceneStats: SceneStats | null;
+}
+
+export interface BackdropHandle {
+  readonly canvas: HTMLCanvasElement;
+  /** A new scene, or the same one with new options (kept in place where it can be). */
+  scene(next: BackdropScene): void;
+  /** Reads the page's manners again (the layer also hears the root's attributes and the system's wish itself). */
+  refresh(): void;
+  stats(): BackdropStats;
+  /** The scene's model, for a check. */
+  probe(): unknown;
+  dispose(): void;
+}
+
+const MEAN_OVER = 60;
+const REST_AFTER_BLUR = 15_000;
+
+/** The tier the root says, as `applyTier` puts it. */
+function rootTier(): Tier {
+  const said = document.documentElement.dataset.tier ?? '';
+  return (TIERS as readonly string[]).includes(said) ? (said as Tier) : 'full';
+}
+
+/** The page's own background, the ground a scene floats over when it says none of its own. */
+function pageGround(): string {
+  for (const element of [document.body, document.documentElement]) {
+    const said = getComputedStyle(element).backgroundColor;
+    if (said && !/rgba\(.*,\s*0\)$/.test(said) && said !== 'transparent') return said;
+  }
+  return 'rgb(11, 13, 18)';
+}
+
+export function mountBackdrop(ask: BackdropAsk): BackdropHandle {
+  const canvas = document.createElement('canvas');
+  canvas.className = 'mg-backdrop-layer';
+  canvas.setAttribute('aria-hidden', 'true');
+  // Inline, so it lies behind and lets the pointer through even where the kit's stylesheet is not loaded.
+  Object.assign(canvas.style, { position: 'fixed', inset: '0', width: '100vw', height: '100vh', pointerEvents: 'none', zIndex: 'var(--mg-backdrop-z, -1)', display: 'block' });
+  const into = ask.into ?? document.body;
+  into.prepend(canvas);
+
+  const frames = ask.frames ?? new FrameScheduler();
+  const calmQuery = typeof matchMedia === 'function' ? matchMedia('(prefers-reduced-motion: reduce)') : null;
+  const tierNow = ask.tier ?? rootTier;
+  const calmNow = ask.calm ?? (() => document.documentElement.dataset.motion === 'calm' || Boolean(calmQuery?.matches));
+  const restAfter = ask.restAfterBlur ?? REST_AFTER_BLUR;
+
+  let scene = ask.scene;
+  let device: Device | null = null;
+  let engine: SceneEngine | null = null;
+  let opening: Promise<void> | null = null;
+  let gone = false;
+  let reason = '';
+  let rungSaid: BackdropStats['rung'] = 'opening';
+  let manners: Manners = { tier: tierNow(), calm: calmNow() };
+  let pace: Pace = paceOf(manners, ask.fps);
+  let blurredAt: number | null = typeof document.hasFocus === 'function' && !document.hasFocus() ? performance.now() : null;
+  let size: SceneSize = { width: 0, height: 0, ratio: 1, pixelWidth: 0, pixelHeight: 0 };
+  let lastDrawn = 0;
+  let pacer: ReturnType<typeof setTimeout> | null = null;
+  let restTimer: ReturnType<typeof setTimeout> | null = null;
+  let drawn = 0;
+  const drawnAt: number[] = [];
+  const cpu: number[] = [];
+  const gpu: number[] = [];
+  let measuring = false;
+
+  const state = (): LayerState =>
+    stateOf({ pace, hidden: document.visibilityState === 'hidden', blurredFor: blurredAt === null ? null : performance.now() - blurredAt, restAfter });
+
+  const fit = () => {
+    const width = window.innerWidth;
+    const height = window.innerHeight;
+    const ratio = window.devicePixelRatio || 1;
+    const pixels = pixelsOf(width, height, ratio, pace.detail || 1);
+    size = { width, height, ratio: pixels.width / Math.max(1, width), pixelWidth: pixels.width, pixelHeight: pixels.height };
+    if (device) device.size(pixels.width, pixels.height);
+    engine?.resize(size, pace);
+  };
+
+  const open = (): Promise<void> => {
+    if (opening) return opening;
+    opening = (async () => {
+      try {
+        const got = await acquire(canvas, ask.ask);
+        if (gone) return got.dispose();
+        device = got;
+        reason = got.reason;
+        rungSaid = got.rung;
+        engine = scene.build(got, { ground: pageGround() });
+        canvas.dataset.rung = got.rung;
+        fit();
+        ask.report?.(got, got.reason);
+        void got.lost.then(async (lost) => {
+          if (gone || device !== got) return;
+          engine?.dispose();
+          engine = null;
+          device = null;
+          rungSaid = 'opening';
+          reason = lost.why;
+          ask.report?.(null, lost.why);
+          await lost.again;
+          got.dispose();
+          opening = null;
+          if (!gone) await open();
+        });
+        wake();
+      } catch (error) {
+        reason = (error as Error).message;
+        rungSaid = 'none';
+        canvas.dataset.rung = 'none';
+        ask.report?.(null, reason);
+      }
+    })();
+    return opening;
+  };
+
+  /** Asks for a frame when the next is due, if it draws at all; otherwise asks for none and hides the canvas. */
+  const wake = () => {
+    if (gone) return;
+    const now = state();
+    canvas.dataset.state = now;
+    canvas.style.visibility = now === 'off' ? 'hidden' : 'visible';
+    if (pacer !== null) clearTimeout(pacer);
+    pacer = null;
+    if (now !== 'running') return;
+    if (!device) {
+      void open();
+      return;
+    }
+    const wait = waitOf(pace.fps, performance.now() - lastDrawn);
+    if (wait <= 0) frames.invalidate();
+    else pacer = setTimeout(() => ((pacer = null), frames.invalidate()), wait);
+  };
+
+  const unhear = frames.onFrame(() => {
+    if (gone || !engine || state() !== 'running') return;
+    const now = performance.now();
+    if (waitOf(pace.fps, now - lastDrawn) > 0) {
+      wake();
+      return;
+    }
+    // A frame after a rest counts as one frame's time, not the whole rest: nothing jumps on coming back.
+    const dt = lastDrawn ? Math.min(0.1, (now - lastDrawn) / 1000) : 1 / pace.fps;
+    lastDrawn = now;
+    engine.step(dt, pace);
+    if (ask.measure && engine.measure && !measuring) {
+      // One frame at a time is waited for; the frames between are drawn as ever.
+      measuring = true;
+      void engine.measure(pace).then((ms) => {
+        measuring = false;
+        keep(gpu, ms);
+      });
+    } else engine.draw(pace);
+    keep(cpu, performance.now() - now);
+    drawn += 1;
+    drawnAt.push(now);
+    while (drawnAt.length && now - (drawnAt[0] ?? now) > 1000) drawnAt.shift();
+    wake();
+  });
+
+  const keep = (into: number[], ms: number) => {
+    into.push(ms);
+    if (into.length > MEAN_OVER) into.shift();
+  };
+  const mean = (of: number[]) => (of.length ? of.reduce((a, b) => a + b, 0) / of.length : 0);
+
+  const refresh = () => {
+    const next: Manners = { tier: tierNow(), calm: calmNow() };
+    const changed = next.tier !== manners.tier || next.calm !== manners.calm;
+    manners = next;
+    pace = paceOf(manners, ask.fps);
+    if (changed) fit();
+    wake();
+  };
+
+  let resizeAsked = false;
+  const onResize = () => {
+    if (resizeAsked) return;
+    resizeAsked = true;
+    requestAnimationFrame(() => {
+      resizeAsked = false;
+      fit();
+      wake();
+    });
+  };
+  const onVisibility = () => {
+    lastDrawn = 0;
+    wake();
+  };
+  const onBlur = () => {
+    blurredAt = performance.now();
+    if (restTimer !== null) clearTimeout(restTimer);
+    restTimer = setTimeout(wake, restAfter + 5);
+  };
+  const onFocus = () => {
+    blurredAt = null;
+    if (restTimer !== null) clearTimeout(restTimer);
+    restTimer = null;
+    lastDrawn = 0;
+    wake();
+  };
+  window.addEventListener('resize', onResize);
+  document.addEventListener('visibilitychange', onVisibility);
+  window.addEventListener('blur', onBlur);
+  window.addEventListener('focus', onFocus);
+  calmQuery?.addEventListener('change', refresh);
+  const watcher = typeof MutationObserver === 'function' ? new MutationObserver(refresh) : null;
+  watcher?.observe(document.documentElement, { attributes: true, attributeFilter: ['data-tier', 'data-motion'] });
+  if (blurredAt !== null) onBlur();
+
+  fit();
+  wake();
+
+  return {
+    canvas,
+    scene(next) {
+      if (next === scene) return;
+      const was = scene;
+      scene = next;
+      if (!engine || !device) return;
+      if (next.name === was.name && engine.configure?.(next)) {
+        wake();
+        return;
+      }
+      engine.dispose();
+      engine = next.build(device, { ground: pageGround() });
+      fit();
+      wake();
+    },
+    refresh,
+    stats() {
+      return {
+        scene: scene.name,
+        rung: rungSaid,
+        reason,
+        tier: manners.tier,
+        calm: manners.calm,
+        state: device || state() !== 'running' ? state() : 'opening',
+        fps: pace.fps,
+        drawn,
+        rate: drawnAt.length,
+        cpuMs: mean(cpu),
+        gpuMs: gpu.length ? mean(gpu) : null,
+        sceneStats: engine?.stats() ?? null,
+      };
+    },
+    probe: () => engine?.probe?.() ?? null,
+    dispose() {
+      gone = true;
+      unhear();
+      if (pacer !== null) clearTimeout(pacer);
+      if (restTimer !== null) clearTimeout(restTimer);
+      window.removeEventListener('resize', onResize);
+      document.removeEventListener('visibilitychange', onVisibility);
+      window.removeEventListener('blur', onBlur);
+      window.removeEventListener('focus', onFocus);
+      calmQuery?.removeEventListener('change', refresh);
+      watcher?.disconnect();
+      engine?.dispose();
+      device?.dispose();
+      canvas.remove();
+    },
+  };
+}

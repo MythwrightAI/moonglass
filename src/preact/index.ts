@@ -30,3 +30,5 @@ export { Pins } from './pins.tsx';
 export type { PinsProps } from './pins.tsx';
 export { keepFocus, motionNow, Presence, presenceProps, usePresence } from './presence.tsx';
 export type { PresenceOptions, PresenceProps, Presented } from './presence.tsx';
+export { Backdrop } from './backdrop.tsx';
+export type { BackdropProps } from './backdrop.tsx';

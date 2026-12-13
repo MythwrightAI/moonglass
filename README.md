@@ -81,6 +81,9 @@ may use it. See [docs/decisions/](docs/decisions/README.md) for why it is shaped
   - `gpuSurface({ frames, tier, ask, build })`: a device as a surface in the dock, drawn in the app's frame scheduler
     only when asked, sized at the detail of the tier its rung allows (`tier(rung)`), with a badge (`WebGPU · full`, the reason as its title), rebuilt
     after a loss. The pure parts (`chooseRung`, `climbOrder`, `reasonOf`, `runsOn`, …) are in `rungs.ts`.
+- `src/backdrop/`: **a backdrop layer** (decision 0010), one canvas over the whole viewport behind the page's content,
+  passed through by the pointer, with a scene drawn on it on the ladder in the app's frames. See *A backdrop behind
+  the page* below. Its manners are `src/core/backdrop.ts`; the first scene's model, the bubbles, `src/core/bubbles.ts`.
 - `examples/effects/`: an effect chain (exposure, a two-pass blur, a vignette) built from `src/gpu` and nothing else,
   each shader in WGSL, GLSL and a 2D form, held on every rung to one table of pixel expectations (`expect.ts`). How an
   app composes its own engine; not part of the kit's API.
@@ -150,6 +153,42 @@ and easing are tokens (`--mg-motion-enter`, `--mg-motion-leave`, `--mg-motion-ea
 Focus stays the component's to move (in as it appears, back as it is dismissed); a leaving element is inert. Draw an
 overlay at the app's root: inside a panel, the panel's glass holds anything `position: fixed` to the panel.
 
+## A backdrop behind the page
+
+A scene drawn behind everything, on its own canvas over the whole viewport, that the pointer passes through. Bubbles
+is the first scene: realistic soap bubbles that pop up, swirl in and out of the frame, and now and then pop.
+
+```tsx
+import { Backdrop } from '../moonglass/src/preact/index.ts';
+import { bubbles } from '../moonglass/src/backdrop/index.ts';
+
+<Backdrop scene={bubbles({ density: 1, speed: 1, hue: 0 })} frames={app.frames} />
+```
+
+```ts
+import { bubbles, mountBackdrop } from '../moonglass/src/backdrop/index.ts';
+
+const layer = mountBackdrop({ scene: bubbles({ density: 0.8 }) });
+layer.scene(bubbles({ density: 1.2 })); // new options, the bubbles there kept
+layer.dispose();
+```
+
+- `bubbles({ … })`: `density` (a share of the number the viewport's area is given, 1), `speed` (1), `hue` (degrees the
+  film's colours are turned, 0), `pops` (how likely a bubble pops at the end of its life rather than fading, 0.5),
+  `ground` (the colour it floats over; the page's background where none is given), `keepClear` (a function giving the
+  places bubbles fade behind, in CSS pixels, read about once a second: a composer's field), `clearAlpha` (how much is
+  drawn there, 0.4), `seed`.
+- `mountBackdrop({ scene, frames, tier, calm, fps, restAfterBlur, ask, into, report })`: `frames` the app's frame
+  scheduler (one of its own where none is given); `tier` and `calm` functions where the app keeps its own (the root's
+  `data-tier` and `data-motion`, and the system's reduced motion, where not); `fps` a lower cap than 30;
+  `restAfterBlur` milliseconds without the keyboard before it rests (15,000). The handle's `stats()` says the rung,
+  the tier, whether it runs or why not, the frame rate and the time a frame takes.
+- It follows the page's tier: full is everything at 30 frames a second, reduced fewer and slower bubbles with none
+  popping at 24, flat nothing at all; reduced motion makes it near still at 4. It draws nothing while the tab is hidden
+  or the window has been left for a while. The page's own background belongs on the root (`html`): an opaque one on
+  `body` hides the layer.
+- Open <http://127.0.0.1:7791/bubbles/> for the demo (`?density=`, `?speed=`, `?hue=`, `?tier=`, `?fps=`, `?gpu=`).
+
 ## Build, serve and try it
 
 Nothing is installed here. Until moon glass is allowed dependencies of its own, it **borrows esbuild, TypeScript, three (for `src/three` and the demo's 3D view),
@@ -174,6 +213,7 @@ node test/cells.mjs        # the Parts table edited by the keys: each kind of ce
 node test/extensions.mjs   # Google Drive turned on, connected, a file opened and saved, against a stand-in of Drive
 node test/effects.mjs      # the GPU primitives on WebGPU, WebGL2 and the 2D canvas: rung, reason, the pixel table
 node test/presence.mjs     # appearing and leaving: each kind, each way of dismissing, reduced, flat and reduced motion
+node test/backdrop.mjs     # the bubbles on every rung, the tiers, reduced motion, hidden and left, and what they cost
 ```
 
 `test/effects.mjs` offers WebGPU to the headless shell with the flags in `src/check/browser.mjs` (`WEBGPU_FLAGS`:

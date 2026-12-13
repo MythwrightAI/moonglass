@@ -1,0 +1,55 @@
+// What a backdrop scene is (decision 0010): a preset an app hands the layer, built on whatever device the ladder gave,
+// stepped and drawn in the app's frames at the pace the manners allow. Bubbles (`./bubbles/`) is the first; another
+// scene (snow, dust in a light, a slow aurora) is one more object of this shape, with a painter for each rung it draws
+// on and its own pure model in `src/core/`.
+
+import type { Pace } from '../core/backdrop.ts';
+import type { Device } from '../gpu/types.ts';
+
+/** The size a scene is drawn at: the viewport in CSS pixels, and the canvas's own pixels. */
+export interface SceneSize {
+  width: number;
+  height: number;
+  /** Canvas pixels to a CSS pixel. */
+  ratio: number;
+  pixelWidth: number;
+  pixelHeight: number;
+}
+
+/** What a scene reports of itself, for an app's info line and the checks. */
+export interface SceneStats {
+  /** How many things it draws now (bubbles, droplets). */
+  things: number;
+  /** Anything else it says, by name. */
+  [name: string]: number | string;
+}
+
+/** A scene built on a device. */
+export interface SceneEngine {
+  resize(size: SceneSize, pace: Pace): void;
+  /** Moves on by `dt` seconds of the page's time at the pace allowed. */
+  step(dt: number, pace: Pace): void;
+  draw(pace: Pace): void;
+  /**
+   * The same scene with new options (a density, a speed): taken in place, the things there kept. False where it
+   * cannot be, and the layer builds the scene again.
+   */
+  configure?(scene: BackdropScene): boolean;
+  /**
+   * Draws, then waits until the device has done the work, handing back how long that took in milliseconds: the GPU's
+   * time and the wait for it, measured only when the layer is asked to measure.
+   */
+  measure?(pace: Pace): Promise<number>;
+  stats(): SceneStats;
+  /** The scene's own model, for a check (the bubbles' places). */
+  probe?(): unknown;
+  dispose(): void;
+}
+
+/** A backdrop scene: a name, its options, and how it is built on a device. */
+export interface BackdropScene<Options = unknown> {
+  readonly name: string;
+  readonly options: Options;
+  /** Builds it on a device; the ground colour is the page's background where the scene has none of its own. */
+  build(device: Device, page: { ground: string }): SceneEngine;
+}

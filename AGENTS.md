@@ -31,8 +31,10 @@ navigation, the three.js view at rest), `node test/cells.mjs` (the demo's Parts 
 through it, against a stand-in, with every request off the machine refused), `node test/effects.mjs` (the GPU
 primitives on WebGPU, WebGL2 and the 2D canvas: the rung and its reason, the effect chain's pixel table on each, a
 lost WebGL2 context rebuilt), `node test/presence.mjs` (appearing and leaving: each kind's phases, every way of
-dismissing, the reduced and flat tiers and reduced motion) and `node test/shots.mjs` (the tabs in every look and the
-starter, into `docs/shots/`; look at them, and commit them). All six use `src/check/browser.mjs`.
+dismissing, the reduced and flat tiers and reduced motion), `node test/backdrop.mjs` (the backdrop layer's bubbles on
+every rung, the tiers, reduced motion, a hidden tab and a window left, and what it costs at rest; `--shots` writes its
+shots) and `node test/shots.mjs` (the tabs in every look and the starter, into `docs/shots/`; look at them, and commit
+them). All seven use `src/check/browser.mjs`.
 
 ## The decisions ledger
 
@@ -62,6 +64,8 @@ never a deletion.
   rung's own through `raw`; a shader is the app's own forms (WGSL, GLSL ES 3.0, a 2D form), never translated, never
   taken from another project; it draws in `app.frames`, never a loop of its own. A shader in the kit or an example
   claims a rung only if it meets the same pixel table there (`examples/effects/expect.ts`).
+- **A backdrop is a scene on the layer** (0010): its model pure in `src/core/` with tests, a painter for each rung it
+  draws on, its pace from the manners (`src/core/backdrop.ts`), never a loop or a rate of its own.
 - **A service is an extension** (0006): one module under `src/extensions/`, adding only through `on` (the
   registries), off until the person turns it on, reaching only the origins it declares, tested against a stand-in
   server. [docs/extensions.md](docs/extensions.md) is the guide, with Google Drive worked through.

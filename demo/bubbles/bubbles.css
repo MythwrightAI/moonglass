@@ -1,0 +1,109 @@
+/* The bubbles demo: the backdrop layer behind a front screen with a glass composer, and a small panel to change it.
+   The looks are the kit's; the glass is the demo's own, as an app would write its own. */
+@import '../../src/styles/moonglass.css';
+@import '../../src/styles/tiered.css';
+@import '../../src/styles/looks/glow.css';
+@import '../../src/styles/looks/neutral.css';
+@import '../../src/styles/looks/calm.css';
+
+:root {
+  --mg-bg: #141518;
+}
+
+.front {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 28px;
+  padding: 24px;
+}
+
+.front h1 {
+  margin: 0;
+  font-size: 38px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  color: #e9ebf0;
+  text-shadow: 0 2px 18px rgba(0, 0, 0, 0.45);
+}
+
+.front .mg-composer {
+  width: min(720px, calc(100vw - 48px));
+}
+
+/* The field as a pane of glass: a thin light edge, a clear body with a sheen across its top, what is behind it
+   blurred and brightened. The flat tier keeps the edge alone, on the page's own ground. */
+.glass .mg-composer-row {
+  position: relative;
+  padding: 6px 8px;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  border-radius: 14px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.05), rgba(255, 255, 255, 0.012) 55%, rgba(255, 255, 255, 0.026));
+  -webkit-backdrop-filter: blur(10px) saturate(1.6) brightness(1.08);
+  backdrop-filter: blur(10px) saturate(1.6) brightness(1.08);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.2),
+    inset 0 -10px 18px rgba(0, 0, 0, 0.22),
+    0 10px 30px rgba(0, 0, 0, 0.28);
+  overflow: hidden;
+}
+
+.glass .mg-composer-field {
+  font-size: 17px;
+}
+
+:root[data-tier='flat'] .glass .mg-composer-row {
+  background: var(--mg-bg);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  box-shadow: none;
+}
+
+.knobs {
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+  display: grid;
+  grid-template-columns: auto 140px auto;
+  align-items: center;
+  gap: 6px 10px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(20, 21, 24, 0.72);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+  color: var(--mg-dim);
+  font-size: 12px;
+}
+
+:root[data-tier='flat'] .knobs {
+  background: var(--mg-bg);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+.knobs output {
+  font-family: var(--mg-mono);
+  color: var(--mg-text);
+  min-width: 3em;
+}
+
+.knobs select {
+  grid-column: 2 / 4;
+  font: inherit;
+  color: var(--mg-text);
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 6px;
+  padding: 2px 4px;
+}
+
+.knobs .info {
+  grid-column: 1 / 4;
+  font-family: var(--mg-mono);
+  font-size: 11px;
+  color: var(--mg-faint);
+}

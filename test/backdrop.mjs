@@ -1,0 +1,232 @@
+// The backdrop layer's browser check (decision 0010), on the bubbles demo (`dist/bubbles/`), in a headless Chromium
+// (helpers in src/check/browser.mjs). On each rung, WebGPU (offered with WEBGPU_FLAGS, on SwiftShader here), WebGL2
+// (WebGPU not offered, and forced) and the 2D canvas (forced):
+//
+// - the rung acquired and why, the canvas behind everything and passed through by the pointer;
+// - it draws something that looks like bubbles: bright highlights and coloured rims over the ground, not a blank;
+// - it keeps to its frame rate (30 a second at full).
+//
+// Then, on the top rung: the flat tier draws nothing and asks for no frame; the reduced tier draws fewer bubbles at a
+// lower rate; reduced motion (the system's) makes it near still; a hidden tab and a window left for a while rest it,
+// and it comes back. Last, what it costs: the script's and the device's time a frame on each rung, and the page's
+// time a second at rest with the backdrop on and off (flat), with the whole browser's processor time beside it.
+//
+//   node test/backdrop.mjs [address] [--shots]   the address defaults to http://127.0.0.1:7791 (./serve first);
+//                                                --shots writes docs/shots/backdrop-*.png (look at them, commit them)
+//   MOONGLASS_NO_WEBGPU=1 leaves the WebGPU rung out, for a browser that cannot offer it.
+
+import { readdirSync, readFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { framesAsked, launch, reporter } from '../src/check/browser.mjs';
+
+const here = dirname(fileURLToPath(import.meta.url));
+const args = process.argv.slice(2);
+const address = (args.find((one) => !one.startsWith('--')) ?? 'http://127.0.0.1:7791') + '/bubbles/';
+const shots = args.includes('--shots');
+const { said, end } = reporter();
+const SIZE = { width: 1440, height: 860 };
+
+const RUNS = [
+  { title: 'WebGPU', webgpu: true, query: '', rung: 'webgpu', reason: /^WebGPU, the top rung$/ },
+  { title: 'WebGL2, WebGPU not offered', webgpu: false, query: '', rung: 'webgl2', reason: /^WebGL2, since WebGPU: / },
+  { title: 'WebGL2 forced', webgpu: true, query: 'gpu=webgl2', rung: 'webgl2', reason: /^WebGL2, asked for in the address/ },
+  { title: 'Canvas 2D forced', webgpu: true, query: 'gpu=canvas2d', rung: 'canvas2d', reason: /^Canvas 2D, asked for in the address/ },
+].filter((run) => !(run.rung === 'webgpu' && process.env.MOONGLASS_NO_WEBGPU));
+
+const stats = (page) => page.evaluate(() => window.moonglassBubbles.stats());
+const probe = (page) => page.evaluate(() => window.moonglassBubbles.probe());
+const open = async (browser, query) => {
+  const page = await browser.newPage({ viewport: SIZE });
+  page.on('pageerror', (error) => said(false, `the page threw: ${error.message}`));
+  await page.goto(`${address}?seed=5${query ? `&${query}` : ''}`);
+  await page.waitForFunction(() => window.moonglassBubbles?.stats()?.drawn > 10, null, { timeout: 30000 });
+  return page;
+};
+
+/** What the backdrop shows with the page's own content hidden: pixels far brighter than the ground, and coloured ones. */
+async function looked(page, name) {
+  await page.evaluate(() => document.querySelectorAll('.front, .knobs').forEach((one) => (one.style.visibility = 'hidden')));
+  await page.waitForTimeout(150);
+  const png = await page.screenshot();
+  await page.evaluate(() => document.querySelectorAll('.front, .knobs').forEach((one) => (one.style.visibility = '')));
+  if (shots && name) await page.screenshot({ path: join(here, '../docs/shots', `backdrop-${name}.png`) });
+  return page.evaluate(async (base64) => {
+    const bitmap = await createImageBitmap(await (await fetch(`data:image/png;base64,${base64}`)).blob());
+    const canvas = new OffscreenCanvas(bitmap.width, bitmap.height);
+    const ctx = canvas.getContext('2d');
+    ctx.drawImage(bitmap, 0, 0);
+    const data = ctx.getImageData(0, 0, bitmap.width, bitmap.height).data;
+    let bright = 0;
+    let coloured = 0;
+    for (let i = 0; i < data.length; i += 4) {
+      const [r, g, b] = [data[i], data[i + 1], data[i + 2]];
+      if (0.299 * r + 0.587 * g + 0.114 * b > 90) bright += 1;
+      if (Math.max(r, g, b) - Math.min(r, g, b) > 28) coloured += 1;
+    }
+    return { bright, coloured, of: data.length / 4 };
+  }, png.toString('base64'));
+}
+
+/** The processor time, in milliseconds, of every process this one started (the browser and its helpers). */
+function childrenTime() {
+  const parent = new Map();
+  const time = new Map();
+  for (const pid of readdirSync('/proc').filter((one) => /^\d+$/.test(one))) {
+    try {
+      const fields = readFileSync(`/proc/${pid}/stat`, 'utf8').replace(/^.*\) /, '').split(' ');
+      parent.set(pid, fields[1]);
+      time.set(pid, Number(fields[11]) + Number(fields[12]));
+    } catch {
+      // gone while read
+    }
+  }
+  const ours = (pid) => {
+    for (let at = parent.get(pid); at && at !== '0' && at !== '1'; at = parent.get(at)) if (at === String(process.pid)) return true;
+    return false;
+  };
+  let ticks = 0;
+  for (const [pid, spent] of time) if (ours(pid)) ticks += spent;
+  return (ticks * 1000) / 100;
+}
+
+/** The page's main-thread work and the whole browser's processor time, a second, over `ms` at rest. */
+async function restingCost(page, ms = 5000) {
+  const session = await page.context().newCDPSession(page);
+  await session.send('Performance.enable');
+  const metric = async () => Object.fromEntries((await session.send('Performance.getMetrics')).metrics.map((one) => [one.name, one.value]));
+  const before = await metric();
+  const cpuBefore = childrenTime();
+  const began = Date.now();
+  await page.waitForTimeout(ms);
+  const after = await metric();
+  const seconds = (Date.now() - began) / 1000;
+  return {
+    task: ((after.TaskDuration - before.TaskDuration) * 1000) / seconds,
+    script: ((after.ScriptDuration - before.ScriptDuration) * 1000) / seconds,
+    browser: (childrenTime() - cpuBefore) / seconds,
+  };
+}
+
+const ms = (value) => (value === null || value === undefined ? 'n/a' : `${value.toFixed(2)} ms`);
+const costs = [];
+
+for (const run of RUNS) {
+  const browser = await launch({ webgpu: run.webgpu });
+  try {
+    const page = await open(browser, run.query);
+    const got = await stats(page);
+    said(got.rung === run.rung, `${run.title}: the backdrop is on ${run.rung} (${got.rung})`);
+    said(run.reason.test(got.reason), `${run.title}: it says why: "${got.reason}"`);
+    const layer = await page.evaluate(() => {
+      const canvas = document.querySelector('canvas.mg-backdrop-layer');
+      const style = getComputedStyle(canvas);
+      const box = canvas.getBoundingClientRect();
+      return { first: document.body.firstElementChild === canvas, events: style.pointerEvents, z: style.zIndex, position: style.position, w: box.width, h: box.height, hit: document.elementFromPoint(40, 40) === canvas };
+    });
+    said(layer.first && layer.position === 'fixed' && Number(layer.z) < 0 && layer.w === SIZE.width && layer.h === SIZE.height, `${run.title}: the canvas covers the viewport, behind the page (${layer.position}, z ${layer.z}, ${layer.w}×${layer.h})`);
+    said(layer.events === 'none' && !layer.hit, `${run.title}: the pointer passes through it`);
+    const seen = await looked(page, run.query ? run.rung : run.webgpu ? 'webgpu' : null);
+    said(seen.bright > 150 && seen.coloured > 300, `${run.title}: it draws bubbles, not a blank (${seen.bright} bright and ${seen.coloured} coloured pixels of ${seen.of})`);
+    await page.waitForTimeout(1200);
+    const rate = (await stats(page)).rate;
+    said(rate <= 32, `${run.title}: it keeps to 30 frames a second (${rate} in the last second)`);
+
+    if (run === RUNS[0]) {
+      // Flat: off, hidden, no frame asked for, nothing of it in the page.
+      await page.evaluate(() => window.moonglassBubbles.tier('flat'));
+      await page.waitForTimeout(300);
+      const flat = await stats(page);
+      const asked = await framesAsked(page, 1200);
+      said(flat.state === 'off' && asked.asked === 0, `flat: it is off and asks for no frame (${flat.state}, ${asked.asked} frames in 1.2 s)`);
+      const bare = await looked(page, shots ? 'flat' : null);
+      said(bare.bright === 0 && bare.coloured === 0, `flat: nothing of it is drawn (${bare.bright} bright, ${bare.coloured} coloured pixels)`);
+
+      // Reduced: fewer bubbles, a lower rate, nothing popping.
+      const fullTarget = got.sceneStats.target;
+      await page.evaluate(() => window.moonglassBubbles.tier('reduced'));
+      await page.waitForTimeout(4500);
+      const less = await stats(page);
+      said(less.tier === 'reduced' && less.fps === 24 && less.rate <= 26, `reduced: it draws at most 24 frames a second (${less.rate} in the last second)`);
+      said(less.sceneStats.target < fullTarget && less.sceneStats.bubbles <= less.sceneStats.target + 1, `reduced: fewer bubbles, those over the number faded (${less.sceneStats.bubbles} for ${less.sceneStats.target}; ${fullTarget} at full)`);
+      said(less.sceneStats.popping === 0, 'reduced: nothing pops');
+      if (shots) await looked(page, 'reduced');
+      await page.evaluate(() => window.moonglassBubbles.tier('full'));
+
+      // Reduced motion asked of the system: near still, a few frames a second.
+      await page.emulateMedia({ reducedMotion: 'reduce' });
+      await page.waitForTimeout(600);
+      const was = await probe(page);
+      await page.waitForTimeout(2000);
+      const now = await probe(page);
+      const calm = await stats(page);
+      const kept = now.bubbles.filter((one) => was.bubbles.some((other) => other.id === one.id));
+      const moved = Math.max(0, ...kept.map((one) => { const other = was.bubbles.find((b) => b.id === one.id); return Math.hypot(one.x - other.x, one.y - other.y); }));
+      said(calm.calm && calm.rate <= 5, `reduced motion: calm, at most 4 frames a second (${calm.rate})`);
+      said(moved < 3, `reduced motion: near still, no bubble moving 3 pixels in 2 seconds (${moved.toFixed(2)} at most)`);
+      await page.emulateMedia({ reducedMotion: 'no-preference' });
+
+      // A hidden tab rests it, and showing it again brings it back.
+      await page.evaluate(() => {
+        Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'hidden' });
+        document.dispatchEvent(new Event('visibilitychange'));
+      });
+      await page.waitForTimeout(200);
+      const hidden = await stats(page);
+      const drawnHidden = hidden.drawn;
+      await page.waitForTimeout(1000);
+      const stillHidden = await stats(page);
+      said(hidden.state === 'hidden' && stillHidden.drawn === drawnHidden, `hidden: it rests and draws nothing (${hidden.state}, ${stillHidden.drawn - drawnHidden} frames in 1 s)`);
+      await page.evaluate(() => {
+        delete document.visibilityState;
+        document.dispatchEvent(new Event('visibilitychange'));
+      });
+      await page.waitForTimeout(500);
+      const back = await stats(page);
+      said(back.state === 'running' && back.drawn > drawnHidden, `shown again: it draws again (${back.state})`);
+      await page.close();
+
+      // A window left for a while rests it (here after 300 ms), and coming back brings it back.
+      const left = await open(browser, 'restafter=300');
+      await left.evaluate(() => window.dispatchEvent(new Event('blur')));
+      await left.waitForTimeout(600);
+      const away = await stats(left);
+      await left.waitForTimeout(800);
+      const stillAway = await stats(left);
+      said(away.state === 'away' && stillAway.drawn === away.drawn, `left for a while: it rests (${away.state}, ${stillAway.drawn - away.drawn} frames in 0.8 s)`);
+      await left.evaluate(() => window.dispatchEvent(new Event('focus')));
+      await left.waitForTimeout(400);
+      said((await stats(left)).state === 'running', 'the window back: it draws again');
+      await left.close();
+    } else await page.close();
+
+    // What it costs on this rung: a frame's script and device time, and the page and browser at rest.
+    const measured = await open(browser, [run.query, 'measure=1'].filter(Boolean).join('&'));
+    await measured.waitForTimeout(3000);
+    const timed = await stats(measured);
+    await measured.close();
+    const resting = await open(browser, run.query);
+    await resting.waitForTimeout(1000);
+    const on = await restingCost(resting);
+    const cpu = (await stats(resting)).cpuMs;
+    await resting.evaluate(() => window.moonglassBubbles.tier('flat'));
+    await resting.waitForTimeout(2000);
+    const off = await restingCost(resting);
+    await resting.close();
+    costs.push({ run: run.title, cpu, gpu: timed.gpuMs, on, off });
+  } catch (error) {
+    said(false, `${run.title}: ${error.message.split('\n')[0]}`);
+  } finally {
+    await browser.close();
+  }
+}
+
+console.log('\nWhat it costs (1440×860, device ratio 1, SwiftShader: the GPU is the processor here, so a real one costs far less):');
+for (const one of costs) {
+  console.log(
+    `  ${one.run}: a frame ${ms(one.cpu)} of script, ${ms(one.gpu)} to the device's done; at rest, the page's main thread ` +
+      `${one.on.task.toFixed(1)} ms a second on (${one.on.script.toFixed(1)} of it script), ${one.off.task.toFixed(1)} off; the whole ` +
+      `browser ${one.on.browser.toFixed(0)} ms of processor a second on, ${one.off.browser.toFixed(0)} off`,
+  );
+}
+process.exit(end('backdrop'));
