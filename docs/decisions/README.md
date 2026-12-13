@@ -77,3 +77,4 @@ that exists, and this index to every entry with its status and date.
 | [0029](0029-the-composer-sends-as-a-conversation-does.md) | The composer sends as a conversation does | accepted | 2026-12-13 |
 | [0030](0030-a-board-and-the-drag-primitive.md) | A board fed through a source, and one drag primitive | accepted | 2026-12-13 |
 | [0031](0031-a-tables-views.md) | A table's views are data, shared ones drafted | accepted | 2026-12-13 |
+| [0032](0032-a-graph-laid-out-in-the-frames.md) | A graph fed through a source, laid out in the app's frames | accepted | 2026-12-13 |

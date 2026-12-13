@@ -4,6 +4,22 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.19.0 (2026-12-13)
+
+The inventory's sixth step (decision 0032): the graph.
+
+- `GraphCanvas`, fed through a `GraphSource` of plain data (things with a label and a kind, and links), knowing nothing
+  of where it comes from. Laid out by forces a few steps a frame in `app.frames`, the same each time, then still: no
+  frame is asked for at rest.
+- A navigable surface: zoom, pan and fit by the keys every surface has; the arrows choose the thing nearest the middle
+  and then go along its links, F frames it, a click chooses, Esc lets go, Enter or a double click opens. Pointing lights
+  a thing and its neighbours; labels never cover one another; kinds are toggles beside a search and a count.
+- Pure, with tests: `placesOf`, `layoutStep`, `strengthAt`, `neighboursOf`, `linkedToward`, `onScreen`, `hitAt`,
+  `labelsPlaced`, `kept`; 8,000 things a step in about 32 ms.
+- The demo's Graph (Alt+L): stations, parts, suppliers and cars.
+- Lines and words are drawn in the look's own ink, and drawn again when the look changes.
+- `test/graph.test.ts`; `test/graph.mjs` in the browser, with the shot `graph-chosen`.
+
 ## 0.18.0 (2026-12-13)
 
 The inventory's fifth step (decision 0031): a table's views.
@@ -16,7 +32,8 @@ The inventory's fifth step (decision 0031): a table's views.
 - `TableView` takes `headMenu` and draws a band's heading across a row; `Popover` is exported from the fields.
 - The demo's Orders: All orders and Coupes shared, By state one's own and grouped.
 - `test/views.test.ts`; `test/views.mjs` in the browser, with the shot `views-grouped`; the menus check's `toast` shot
-  taken again, the Orders it shows now with its views.
+  taken again, the Orders it shows now with its views. The shots check names the dock's tabs alone, since a view's
+  tabs are tabs too.
 
 ## 0.17.0 (2026-12-13)
 

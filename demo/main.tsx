@@ -28,6 +28,7 @@ import { carOf, LineModel, logOf, transportOf } from './model.ts';
 import { DemoFiles, OpenFile } from './files.tsx';
 import { addHelp } from './help.tsx';
 import { OrdersBoard, ordersBoard } from './board.tsx';
+import { SupplyGraph, supplyGraph } from './graph.tsx';
 import { addNewOrder, NewOrderDialog } from './order.tsx';
 import { DemoBar, DemoRail, Icon } from './shell.tsx';
 import { FloorPlan, inspectorOf, Notes, Resources, Throughput } from './views.tsx';
@@ -200,6 +201,9 @@ app.views.add({ id: 'orders', title: 'Orders', glyph: 'orders', home: 'main', bo
 // The orders as a board (decision 0030), opened with Alt+B; not in the layout the demo starts with.
 const board = ordersBoard();
 app.views.add({ id: 'board', title: 'Board', glyph: 'stations', home: 'main', body: { kind: 'custom', component: () => <OrdersBoard app={app} source={board} /> } });
+// The stations, their parts, who supplies them and the cars at each, as a graph (decision 0032), opened with Alt+L.
+const graph = supplyGraph();
+app.views.add({ id: 'graph', title: 'Graph', glyph: 'stations', home: 'main', body: { kind: 'custom', component: () => <SupplyGraph app={app} source={graph} /> } });
 // The table that edits: Enter or typing edits a cell, Enter saves and goes down, Tab right, Esc leaves it; New part adds.
 const parts = partsTable();
 app.views.add({ id: 'parts', title: 'Parts', glyph: 'orders', home: 'bottom', body: { kind: 'table', source: parts.source } });
@@ -338,6 +342,7 @@ app.keymaps.add({
       'alt+i': 'inspector.toggle',
       'alt+n': 'view.open.notes',
       'alt+b': 'view.open.board',
+      'alt+l': 'view.open.graph',
       'alt+o': 'order.new',
       'alt+p': 'view.open.parts',
       'alt+f': 'view.open.files',
@@ -405,7 +410,7 @@ function Shell() {
 retier();
 hearKeys(app);
 // For the browser check: it holds every command to having keys (`app.unreachable()`), as an app's own check would.
-(window as unknown as { moonglassDemo: { app: MoonGlass; effects: EffectsHook } }).moonglassDemo = { app, effects };
+(window as unknown as { moonglassDemo: { app: MoonGlass; effects: EffectsHook; graph: typeof graph } }).moonglassDemo = { app, effects, graph };
 render(<Shell />, document.getElementById('root')!);
 void app.extensions.restore();
 frames.invalidate();

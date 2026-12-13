@@ -53,9 +53,10 @@ demo; `--shots`), `node test/menus.mjs` (a tab's menu by pointer and keys, a toa
 native title drawn by the kit), `node test/fields.mjs` (New order: each field and picker by keys and pointer, a
 refusal under its field), `node test/sending.mjs` (Notes: offers after @ and /, faint sending, recall, a refusal's
 words back, typing), `node test/board.mjs` (the orders' board: windowed columns, keys, moves refused, a drag and Esc),
-`node test/views.mjs` (the Orders' views: rules, search, a column's menu, bands, drafts, rename and duplicate) and
-`node test/shots.mjs` (the tabs in every look and the starter, into `docs/shots/`; look at them, and commit them).
-All twenty-two use `src/check/browser.mjs`.
+`node test/views.mjs` (the Orders' views: rules, search, a column's menu, bands, drafts, rename and duplicate),
+`node test/graph.mjs` (the supply graph: laid out then still, the arrows along links, F, a click and a drag, Enter,
+kinds and search) and `node test/shots.mjs` (the tabs in every look and the starter, into `docs/shots/`; look at them, and commit them).
+All twenty-three use `src/check/browser.mjs`.
 
 **Shots are held to baselines** (0026): every shot a check takes is compared with its baseline in
 `docs/shots/baseline/` as a person sees it (anti-aliasing forgiven, canvases and running figures hidden), and the
@@ -83,7 +84,8 @@ never a deletion.
   with `Glide`. **A menu is registered** in `app.menus` and opened by `data-menu`; **a toast** is `app.toasts.add` (0027).
   **A form is made of `Field`s** with the kit's pickers, a refusal given to its field as a sentence (0028). **A board
   is fed through a `BoardSource`**, and anything dragged uses `src/core/drag.ts` (0030). **A table's views are data**,
-  drawn by `TableViews` over the windowed table (0031).
+  drawn by `TableViews` over the windowed table (0031). **A graph is fed through a `GraphSource`**, laid out in
+  the app's frames and still at rest (0032).
 - **A side menu or sheet is a drawer** (0011): registered in `app.drawers` (its command and key come with it) and
   drawn by `AppDrawer`, or `Drawer` for state the app keeps; never a panel of an app's own with its own focus rules.
 - **What opens and closes goes through presence** (0009): never `return null` the moment it is closed; wrap it in

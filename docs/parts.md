@@ -148,6 +148,29 @@ app.toasts.wait('Waiting for the server…');   app.toasts.wait(null);
 `test/toast.test.ts`; `test/menus.mjs`. In the demo, Remove a station (Alt+-) and its Undo; `server.wait` in the
 palette.
 
+## The graph
+
+```tsx
+const source: GraphSource = {
+  nodes: () => things,            // { id, label, kind }
+  links: () => links,             // { from, to }
+  listen: (heard) => events.on('graph', heard),
+};
+<GraphCanvas app={app} source={source} label="Workspace" onOpen={open} colourOf={(kind) => KIND_COLOURS[kind]} />
+```
+
+- Laid out by forces a few steps a frame in `app.frames` (8 ms of each, `STEPS` in all), fitted as it settles, then
+  still: no frame is asked for until something changes. The same graph lays out the same way each time.
+- A navigable surface: zoom, pan and fit by the keys and gestures every surface has. The arrows choose the thing
+  nearest the middle, then go along its links to the nearest that lies their way; F frames it; a click chooses, a
+  drag pans; Esc lets go; Enter or a double click opens (`onOpen`). Pointing at a thing lights it and its neighbours.
+- Its kinds are toggles in their colours, beside a search and a count; labels never cover one another. Lines and
+  words are in the look's ink (`--mg-text`), drawn again when the look changes.
+- Pure: `placesOf`, `layoutStep`, `strengthAt`, `neighboursOf`, `linkedToward`, `onScreen`, `hitAt`, `labelsPlaced`,
+  `kept`.
+
+`test/graph.test.ts`; `test/graph.mjs`. The demo's Graph (Alt+L).
+
 ## A table's views
 
 ```tsx
