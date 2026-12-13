@@ -25,7 +25,9 @@ Python's standard library, git and node, with TypeScript borrowed as the README 
   version stays below 1.0 until the owner says otherwise (2026-12-12): after 0.9 come 0.10, 0.11 and on, and the gate
   refuses a major version of 1 or more; lifting it is a decision entry with the owner's word and removing that line;
 - **types**: `tsc --noEmit` over `src/`, `demo/`, `examples/`, `starter/` and `test/`, strict;
-- **tests**: `node --test test/*.test.ts`, the core's tests (node strips the types itself).
+- **tests**: `node --test test/*.test.ts`, the core's tests (node strips the types itself);
+- **window**: the desktop window's crate (`desktop/`): `cargo fmt --check`, clippy with every warning an error, and its
+  tests, offline. Where there is no cargo, it says so and passes.
 
 The browser is checked apart, since it needs one: `./serve`, then `node test/frames.mjs` (frames, tiers, keys,
 navigation, the three.js view at rest), `node test/cells.mjs` (the demo's Parts table edited by the keys),
@@ -65,9 +67,11 @@ toggles, a tip, the labels walked by the keys, a zoom, stacked bars, a logarithm
 `node test/vim.mjs` (Vim mode turned on and off, Normal, Insert and Visual, operators, u and ., registers shared by the
 boxes, Enter sending only in Insert, a search), `node test/search.mjs` (the palette's recently used, the search of
 everything with filters offered and read, opened by Enter), `node test/outline.mjs` (the Pages outline: Expand and
-Collapse all, Pinned and Recents, moves by Alt and the arrows and by a drag, columns, a panel folded with a slide) and
+Collapse all, Pinned and Recents, moves by Alt and the arrows and by a drag, columns, a panel folded with a slide),
+`node test/desktop.mjs` (the frame's desktop chrome as the desktop window frames the demo: nothing in a browser, the
+top claimed, the three buttons flush with the corner, drag regions, edges, maximised, macOS's room kept) and
 `node test/shots.mjs` (the tabs in every look and the starter, into `docs/shots/`; look at them, and commit them).
-All thirty-two use `src/check/browser.mjs`.
+All thirty-three use `src/check/browser.mjs`.
 
 **Shots are held to baselines** (0026): every shot a check takes is compared with its baseline in
 `docs/shots/baseline/` as a person sees it (anti-aliasing forgiven, canvases and running figures hidden), and the
@@ -103,6 +107,10 @@ never a deletion.
   keys are the own layer** (`app.setOwnKeys`), changed on the `HotkeysPage` (0040). **Vim mode is `hearVim`**, off
   until a person turns it on (0041). **What the search of everything looks through is registered** in `app.searches` (0043). **A
   side panel is an `Outline`** fed through an `OutlineSource`; a panel folds with `app.foldGroup` (0044).
+- **The desktop window is `moonglass-window`** (0045): an app runs in it unchanged; what it knows of the window is
+  `src/core/desktop.ts` (`isDesktop()`), and its top is drawn by `desktopChrome()` (the kit's `TopBar` draws it), with
+  `data-drag-region` on what moves the window. The window's crate keeps Mythwright's rules: no `unsafe`, clippy
+  denies all, one test binary (`tests/suite`), offline with cached crates only. `desktop/README.md` says the rest.
 - **A side menu or sheet is a drawer** (0011): registered in `app.drawers` (its command and key come with it) and
   drawn by `AppDrawer`, or `Drawer` for state the app keeps; never a panel of an app's own with its own focus rules.
 - **What opens and closes goes through presence** (0009): never `return null` the moment it is closed; wrap it in

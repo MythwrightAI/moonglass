@@ -1,0 +1,79 @@
+# moonglass-window
+
+A native window any moon glass app runs in (decision 0045). It wraps the system's web view: WebView2 on Windows,
+WebKitGTK on Linux and WKWebView on macOS, through `wry` and `tao`. What it shows is the app's own page, so the app is
+the same in a browser and in the window.
+
+```sh
+moonglass-window --url http://127.0.0.1:7794 --id argofab --title ArgoFab   # an app served already
+moonglass-window --dist dist --title "My editor" --icon icon.png            # a built folder, served by the window
+```
+
+## What it does
+
+- **Opens an address, or serves a folder.** `--url` opens a page that something else serves. `--dist` serves a built
+  app's folder on this machine's loopback, on the same port each time, so the app's storage is kept. Only
+  `127.0.0.1` and `localhost` are answered, so a web name pointed at this machine gets nothing.
+- **Takes its title and icon from the app.** `--title` sets the title, or the window follows the page's own `<title>`.
+  `--icon` takes a PNG; without one, the window shows moon glass's mark.
+- **Opens where it was left.** Size, position, the screen it was on and whether it was maximised are kept per app id.
+  The window is made to fit if that screen is gone or smaller.
+- **One window per app.** A second opening of the same app brings the open window forward and exits.
+- **Keeps the page on its own origin.** A link to the web opens in the system's browser and the window stays on the
+  app. A page asking for a new window gets the same. File addresses, script addresses and other schemes go nowhere.
+- **Has no network of its own.** The program asks nothing of anywhere. Only the page makes requests, as it would in
+  a browser.
+- **Lets the page draw the window's top.** moon glass's `desktopChrome()` (the kit's `TopBar` draws it) claims the
+  top. The window then drops the system's title bar and remembers that for next time. A page that stops claiming it
+  within four seconds of loading gets the system's bar back, so a window never opens with no bar at all.
+
+Each app has a folder under `%LOCALAPPDATA%\moonglass-window` on Windows, `~/.local/share/moonglass-window` on Linux
+and `~/Library/Application Support/moonglass-window` on macOS. `MOONGLASS_WINDOW_HOME` names a different one. The
+folder holds `window.json` (the window's place), `app.json` (the port and whether the page draws the top) and
+`webview/` (the page's storage).
+
+## What it says to the page
+
+Before the page's own script runs, the page finds `window.moonglassDesktop`: `frame` (`page`, `overlay` or `system`),
+`platform`, `id`, `version`, `safe` (the room the system's buttons take) and `state`. The page asks over
+`window.ipc.postMessage` with `{"window": …}`: `"drag"`, `"minimize"`, `"maximize"` (which also restores), `"close"`,
+`"state"`, `{"resize": "se"}` or `{"chrome": true}`. Anything else is ignored. The window tells the page what changed
+with the event `moonglass-desktop`. `src/core/desktop.ts` reads all of this, and `isDesktop()` says whether it is
+there.
+
+## Build and check
+
+The crate has its own `Cargo.toml` and lockfile. Its dependencies are the versions Mythwright's window builds
+(`wry` 0.57.2, `tao` 0.37.2), and it builds with `--offline`. On Linux it needs WebKitGTK 4.1 from the system.
+
+```sh
+cd desktop
+cargo test --offline                 # the parts, with no window (./check runs this, with fmt and clippy)
+cargo build --offline --release      # target/release/moonglass-window
+./build-windows.sh                   # moonglass-window.exe from Linux, with WebView2Loader.dll, and a zip
+```
+
+`build-windows.sh` cross-builds the same way Mythwright's Windows package is built: `cargo zigbuild` for
+`x86_64-pc-windows-gnu`. It needs `cargo-zigbuild` (`ZIGBUILD_BIN` names its folder), `zig` and the Rust target. It
+writes `target/windows/moonglass-window/` and `target/windows/moonglass-window-<version>-windows-x64.zip`. Keep
+`WebView2Loader.dll` next to the program: that is how it finds the WebView2 runtime. Windows 11 has the runtime, and
+Windows 10 gets it from Microsoft's Evergreen installer.
+
+`--probe` checks the whole program without a screen. It opens the window unseen and loads the page. It asks the page,
+over the window's channel, what it found, then prints that as one line of JSON and closes:
+
+```sh
+MOONGLASS_WINDOW_HOME=/tmp/mgw ./target/debug/moonglass-window --dist ../dist/starter --probe
+{"chrome":true,"desktop":true,"frame":"page","id":"starter",…,"title":"Starter · moon glass"}
+```
+
+The window's chrome is checked in a browser by `test/desktop.mjs`, as the window frames the page. Moving and resizing
+a real window still needs a person at a screen.
+
+## Where it has been run
+
+- Linux (WSLg, WebKitGTK 4.1): the tests, and `--probe` on the demo and the starter.
+- Windows 11: built from Linux and clippy-checked for that target, then `--version` run there.
+- macOS: written from tao's and wry's documentation (a transparent title bar, the system's buttons left in their
+  corner, the page told how much room they take). It compiles and passes clippy for `aarch64-apple-darwin` from
+  Linux, but has never been linked or run.

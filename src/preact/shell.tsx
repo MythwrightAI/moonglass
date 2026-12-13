@@ -6,6 +6,7 @@ import type { ComponentChildren } from 'preact';
 import type { MoonGlass } from '../core/app.ts';
 import { keysOf } from '../core/commands.ts';
 import { groupOf, open } from '../core/dock.ts';
+import { DesktopChrome } from './desktop.tsx';
 import { Glyph } from './glyphs.tsx';
 import { mac } from './palette.tsx';
 import { useHeard } from './workbench.tsx';
@@ -50,15 +51,21 @@ export function Rail({ app, items, end = [], icon, mark = true }: { app: MoonGla
   );
 }
 
-export function TopBar({ name, sub, children, end }: { name: string; sub?: string; children?: ComponentChildren; end?: ComponentChildren }) {
+/**
+ * The bar across the top. In the desktop window (decision 0045) it is the window's title bar: its empty parts move
+ * the window (`data-drag-region`), and it ends with the window's buttons (`DesktopChrome`), unless `window` is false.
+ * In a browser it is the same bar and nothing more.
+ */
+export function TopBar({ name, sub, children, end, window: chrome = true }: { name: string; sub?: string; children?: ComponentChildren; end?: ComponentChildren; window?: boolean }) {
   return (
-    <header class="mg-topbar" data-pane="top">
+    <header class="mg-topbar" data-pane="top" data-drag-region>
       <div class="mg-brand">
         <span class="mg-brand-name">{name}</span>
         {sub && <span class="mg-brand-sub">{sub}</span>}
       </div>
       {children}
       <div class="mg-topbar-end">{end}</div>
+      {chrome && <DesktopChrome />}
     </header>
   );
 }

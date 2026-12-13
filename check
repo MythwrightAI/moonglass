@@ -293,6 +293,25 @@ def run(name: str, command: list[str], wants: str):
     return gate
 
 
+def window(_: list[str]) -> tuple[str, list[str]]:
+    """The desktop window's crate (`desktop/`): formatted, clippy with every warning an error, and its tests, all with
+    the crates already in cargo's cache (`--offline`). Where there is no cargo the gate says so and passes: the window
+    is Rust, the rest of moon glass is not, and a machine for the TypeScript alone needs none."""
+    import shutil
+    if shutil.which("cargo") is None:
+        return "no cargo here, so the window's crate is not built", []
+    began = time.monotonic()
+    for command in (["cargo", "fmt", "--check"],
+                    ["cargo", "clippy", "--offline", "--all-targets", "--", "-D", "warnings"],
+                    ["cargo", "test", "--offline"]):
+        done = subprocess.run(command, cwd=ROOT / "desktop", capture_output=True, text=True)
+        if done.returncode != 0:
+            lines = (done.stdout + done.stderr).rstrip().splitlines()
+            return "", [f"`{' '.join(command)}` in desktop/ ended with {done.returncode}; its last lines:"] + lines[-60:]
+        passed = re.search(r"test result: ok\. (\d+) passed", done.stdout)
+    return f"{time.monotonic() - began:.1f} s" + (f", {passed.group(1)} tests" if passed else ""), []
+
+
 def main() -> int:
     fast = "--fast" in sys.argv[1:]
     gates = [ledger, sizes, budget, version]
@@ -301,6 +320,7 @@ def main() -> int:
         gates += [
             run("types", [str(modules() / ".bin" / "tsc"), "--noEmit", "-p", "."], ".bin/tsc"),
             run("tests", ["node", "--test", *tests], "preact"),
+            window,
         ]
     began = time.monotonic()
     kept = files()

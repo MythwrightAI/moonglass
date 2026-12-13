@@ -32,6 +32,7 @@
 @import './vim.css';
 @import './search.css';
 @import './outline.css';
+@import './desktop.css';
 
 :root {
   --mg-bg: #05070e;
