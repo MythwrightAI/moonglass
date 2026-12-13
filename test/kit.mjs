@@ -109,7 +109,7 @@ try {
     const path = [];
     const at = () => {
       const box = mark.getBoundingClientRect();
-      return { left: box.left, right: box.right };
+      return { left: box.left, right: box.right, t: performance.now() };
     };
     target.click();
     const began = performance.now();
@@ -127,13 +127,18 @@ try {
       requestAnimationFrame(look);
     });
     let jump = 0;
-    for (let i = 1; i < path.length; i += 1) jump = Math.max(jump, Math.abs(path[i].left - path[i - 1].left), Math.abs(path[i].right - path[i - 1].right));
+    // A step in a frame, as it would be in a frame of 60 a second: a loaded machine's frames come further apart, and a
+    // glide covers more between them without jumping (decision 0050).
+    for (let i = 1; i < path.length; i += 1) {
+      const frames = Math.max(1, (path[i].t - path[i - 1].t) / (1000 / 60));
+      jump = Math.max(jump, Math.abs(path[i].left - path[i - 1].left) / frames, Math.abs(path[i].right - path[i - 1].right) / frames);
+    }
     const end = target.getBoundingClientRect();
     const last = path.at(-1);
     target.style.paddingRight = '';
     return { jump, steps: path.length, onIt: Math.abs(last.left - end.left) < 1 && Math.abs(last.right - end.right) < 1 };
   });
-  said(resized.onIt && resized.jump < 30, `a glide whose segment grows half way goes on from where it is, without a jump (the most in a frame ${resized.jump.toFixed(1)} px of ${resized.steps} frames), and ends on it`);
+  said(resized.onIt && resized.jump < 30, `a glide whose segment grows half way goes on from where it is, without a jump (the most in a 60th of a second ${resized.jump.toFixed(1)} px of ${resized.steps} frames), and ends on it`);
   await page.click('.mg-dialog .mg-segmented [role="radio"]:nth-of-type(3)');
   await page.waitForTimeout(400);
   await page.focus('.mg-dialog .mg-segmented [aria-checked="true"]');

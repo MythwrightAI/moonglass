@@ -4,6 +4,16 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.36.1 (2026-12-13)
+
+The kit's check measures a glide's step by time (decision 0050).
+
+- `test/kit.mjs` holds a glide whose segment grows half way to its step in a 60th of a second, not in a frame. Under
+  load the frames came further apart and a smooth glide covered 34.6 px between two, failing one copy in three. Three
+  copies at once now pass, at most 25 px a 60th of a second.
+- Every check passed in three copies at once on 0.36.0 but this one. The remount check's crowd (six copies, twice)
+  passes 12 of 12.
+
 ## 0.36.0 (2026-12-13)
 
 The inventory's ninth step, fifth part (decision 0060): a settings page.
