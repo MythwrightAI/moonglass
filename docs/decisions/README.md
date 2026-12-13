@@ -100,3 +100,4 @@ that exists, and this index to every entry with its status and date.
 | [0052](0052-layout-tokens-applied-while-the-app-runs.md) | Layout tokens are data an app applies while it runs: checked one by one, the last good kept, read by the stage, fitted text, display type and backdrop | accepted | 2026-12-13 |
 | [0053](0053-an-outline-an-app-keeps.md) | An outline an app keeps: its open branches, its sections, and each line's mark, count and state | accepted | 2026-12-13 |
 | [0054](0054-a-still-demo-is-still-and-no-tip-under-a-held-button.md) | A still demo is still from its first frame, and no tooltip comes up while a button is held | accepted | 2026-12-13 |
+| [0055](0055-inbox-lines.md) | Inbox lines: read on sight, saved, put away or done, and a list that holds still while pointed at | accepted | 2026-12-13 |

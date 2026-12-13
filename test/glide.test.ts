@@ -43,3 +43,10 @@ test('a list that runs down reckons the mark from how far it is scrolled', () =>
   const row = { left: 0, top: 100, width: 200, height: 300, clientLeft: 0, clientTop: 0, scrollLeft: 0, scrollTop: 40 };
   assert.deepEqual(glideTo({ left: 0, top: 120, width: 200, height: 32 }, row), { left: 0, top: 60, width: 200, height: 32 });
 });
+
+test('a row drawn scaled by an ancestor (a dialog coming in) is measured in its own pixels, so the mark rests in place', () => {
+  const row = { left: 100, top: 50, width: 192, height: 96, clientLeft: 0, clientTop: 0, scrollLeft: 0, scrollTop: 0, scale: 0.96 };
+  const at = glideTo({ left: 100, top: 74.96, width: 192, height: 24 }, row);
+  assert.deepEqual([at.left, Math.round(at.top * 1000) / 1000, at.width, at.height], [0, 26, 200, 25]);
+  assert.ok(Math.abs(glideTo({ left: 100, top: 74.96, width: 192, height: 24 }, { ...row, scale: undefined }).top - 24.96) < 1e-9, "unscaled, as drawn");
+});

@@ -316,6 +316,24 @@ app.foldGroup('side');                                             // or Ctrl+\,
 
 `test/outline.test.ts`; `test/outline.mjs`. The demo's Pages (Alt+S).
 
+## Inbox lines
+
+```tsx
+<InboxLines source={box} label="Inbox" app={app} onOpen={(line) => open(line)} />
+```
+
+- An `InboxSource` gives the lines (`id`, `title`, `said`, `from`, `when`, `read`, `saved`), answers each change (`read`,
+  `unread`, `save`, `unsave`, `away`, `done`, `back`) with true or a sentence, and is listened to (decision 0055).
+- A line unread is read once it has been in sight `READ_DWELL_MS` (800 ms); one marked unread by hand stays unread until
+  it is opened or marked read.
+- Save, Put away and Done fade in over a line's end. Keys: ↑ ↓ (j k), Home, End, Enter; r read or unread, s saved, e
+  put away, d done, the last two with Undo in a toast (with `app`). A refusal is said on the list.
+- While the pointer is on the inbox it holds still: what came is counted at its head and shown by a press, and a line
+  taken away by somebody else stays faint in its place.
+- Pure: `heldOrder`, `seenLong`, `readsBySight`, `inboxStep`, `changeOfKey`, `changeSaid`, `waitingSaid`.
+
+`test/inbox.test.ts`; `test/inbox.mjs`, with the shot `inbox-lines`. The demo's Inbox (Alt+Q).
+
 ## An outline the app keeps
 
 ```tsx

@@ -81,10 +81,12 @@ backdrop's density, with no reload; the shot `tokens-layout`),
 `node test/steps.mjs` (an outline the app keeps: its open branches folded once by the app and then the person's, no
 tools or sections, each line's mark, count and state, a dot on a folded group holding the step now; the shot
 `steps-outline`),
+`node test/inbox.mjs` (inbox lines: read on sight, the keys along and on a line, Save, Put away and Done with Undo, a
+refusal, the list holding still while pointed at with what came counted; the shot `inbox-lines`),
 `node test/desktop.mjs` (the frame's desktop chrome as the desktop window frames the demo: nothing in a browser, the
 top claimed, the three buttons flush with the corner, drag regions, edges, maximised, macOS's room kept) and
 `node test/shots.mjs` (the tabs in every look and the starter, into `docs/shots/`; look at them, and commit them).
-All thirty-nine use `src/check/browser.mjs`.
+All forty use `src/check/browser.mjs`.
 
 **Shots are held to baselines** (0026): every shot a check takes is compared with its baseline in
 `docs/shots/baseline/` as a person sees it (anti-aliasing forgiven, canvases and running figures hidden), and the

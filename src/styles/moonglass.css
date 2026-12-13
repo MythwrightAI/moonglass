@@ -34,6 +34,7 @@
 @import './outline.css';
 @import './places.css';
 @import './desktop.css';
+@import './inbox.css';
 
 :root {
   --mg-bg: #05070e;

@@ -64,7 +64,7 @@ try {
   await page.waitForSelector('.mg-dialog .mg-section-mark');
   await page.waitForTimeout(300);
   const sections = await glide('.mg-dialog-sections', '.mg-section-mark', 'next', 'y');
-  said(sections.atFirst && sections.idle && sections.between && sections.rests, `the dialog's chosen section is marked at once as it opens, and its bar glides down (${sections.distance} px in 180 ms), resting on the section chosen`);
+  said(sections.atFirst && sections.idle && sections.between && sections.rests, `the dialog's chosen section is marked at once as it opens, and its bar glides down (${sections.distance} px in 180 ms), resting on the section chosen (at once: ${sections.atFirst}, still before: ${sections.idle}, glided: ${sections.between}, rests: ${sections.rests})`);
   await page.keyboard.press('Escape');
   await page.waitForTimeout(300);
 

@@ -72,7 +72,9 @@ function follow(row: HTMLElement, mark: HTMLElement, chosen: string, axis: Glide
       return;
     }
     const frame = row.getBoundingClientRect();
-    const at = glideTo(tab.getBoundingClientRect(), { left: frame.left, top: frame.top, width: frame.width, height: frame.height, clientLeft: row.clientLeft, clientTop: row.clientTop, scrollLeft: row.scrollLeft, scrollTop: row.scrollTop });
+    // Measured as drawn, in the row's own pixels: a dialog coming in scaled would otherwise leave the mark short of its place.
+    const scale = row.offsetWidth > 0 ? frame.width / row.offsetWidth : 1;
+    const at = glideTo(tab.getBoundingClientRect(), { left: frame.left, top: frame.top, width: frame.width, height: frame.height, clientLeft: row.clientLeft, clientTop: row.clientTop, scrollLeft: row.scrollLeft, scrollTop: row.scrollTop, scale });
     const shown = mark.style.display === 'block';
     if (!shown) mark.style.display = 'block';
     // The mark's own thickness (an underline's height, a bar's width) is its style sheet's.

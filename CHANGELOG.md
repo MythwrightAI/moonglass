@@ -4,6 +4,24 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.33.0 (2026-12-13)
+
+The inventory's ninth step, third part (decision 0055): inbox lines.
+
+- `InboxLines` over an `InboxSource`: a dot while unread, the title and what was said, who and when. Save, Put away and
+  Done fade in over a line's end.
+- Read on sight after 800 ms. A line marked unread by hand stays unread until it is opened or marked read.
+- Keys: ↑ ↓ (j k), Home, End and Enter. r reads or unreads, s saves, e puts away and d marks done, the last two with
+  Undo. The keyboard moves at once, so keys pressed quickly go on from where the last left.
+- The list holds still while the pointer is on the inbox: what came is counted at its head ("2 new lines") and shown by
+  a press. A line taken away elsewhere stays faint in its place. A refusal is said on the list.
+- Pure, with tests: `heldOrder`, `seenLong`, `readsBySight`, `inboxStep`, `changeOfKey`, `changeSaid`, `waitingSaid`.
+- The demo's Inbox (Alt+Q), and "A line arrives in the inbox" in the palette.
+- `test/inbox.mjs` in the browser, with the shot `inbox-lines`.
+- A gliding mark measures its row in the row's own pixels, as an ancestor's transform scales it. A dialog opened while
+  still scaling in had its section bar rest about a pixel short of the chosen section (`glideTo`'s `scale`). Under
+  load, `test/glides.mjs` had failed one copy in three; six copies twice now pass 12 of 12.
+
 ## 0.32.1 (2026-12-13)
 
 The shots check's Line panel, scrolled now and then, found and fixed (decision 0054).

@@ -1,0 +1,87 @@
+// Inbox lines (decision 0055): what each line shows and does, as Mythwright's inbox has it (`ui/src/inbox.ts`,
+// `views/inbox.tsx`, `docs/working/inbox.md`, *The inbox in the client*), none of which is depended on. A line is
+// something addressed to the person: read on sight, saved, put away or done. The list holds still while it is
+// pointed at, counting what arrives at its head, so nothing moves under the pointer. What the box holds and what each
+// change does are the app's (an `InboxSource`); here are its rules, pure.
+
+/** A line: what it is (`title`), what was said (`said`), who by and when, whether it was read and whether it is saved. */
+export interface InboxLine {
+  id: string;
+  title: string;
+  said?: string;
+  from?: string;
+  when?: string;
+  read?: boolean;
+  saved?: boolean;
+}
+
+/** What may be done to lines: read or unread, saved or not, put away (kept, off the list) or done, and back again. */
+export type InboxChange = 'read' | 'unread' | 'save' | 'unsave' | 'away' | 'done' | 'back';
+
+/** The box, as the app keeps it: its lines (those put away or done are not among them), and each change answered. */
+export interface InboxSource {
+  lines(): readonly InboxLine[];
+  /** True where done, or a sentence where it is refused, said on the list. */
+  change(ids: readonly string[], change: InboxChange): true | string;
+  listen(heard: () => void): () => void;
+}
+
+/** How long a line is in sight before it is read (Mythwright's lines are read as they are seen). */
+export const READ_DWELL_MS = 800;
+
+/**
+ * The lines in the order they are drawn: as they are, where nobody is pointing at the list; while it is pointed at,
+ * as they were drawn (those taken away by somebody else left in their place, `gone`), and those that came meanwhile
+ * counted at its head (`waiting`), so nothing moves under the pointer.
+ */
+export function heldOrder(shown: readonly string[], now: readonly string[], holding: boolean): { order: string[]; waiting: string[]; gone: string[] } {
+  if (!holding) return { order: [...now], waiting: [], gone: [] };
+  const there = new Set(now);
+  const drawn = new Set(shown);
+  return { order: [...shown], waiting: now.filter((one) => !drawn.has(one)), gone: shown.filter((one) => !there.has(one)) };
+}
+
+/** Of the lines in sight since when, those seen for `dwell` by `now`. */
+export function seenLong(since: ReadonlyMap<string, number>, now: number, dwell = READ_DWELL_MS): string[] {
+  return [...since].filter(([, at]) => now - at >= dwell).map(([id]) => id);
+}
+
+/**
+ * Whether a line in sight is read by sight: one unread, and not marked unread by the person (which holds until it is
+ * opened, or marked read again).
+ */
+export function readsBySight(line: Pick<InboxLine, 'read'>, markedUnread: boolean): boolean {
+  return !line.read && !markedUnread;
+}
+
+/** Where a key moves along `count` lines from `at`: ↑ ↓, j k, Home, End; `null` for another key. */
+export function inboxStep(count: number, at: number, key: string): number | null {
+  if (count === 0) return null;
+  const from = at < 0 ? -1 : at;
+  if (key === 'ArrowDown' || key === 'j') return Math.min(count - 1, from + 1);
+  if (key === 'ArrowUp' || key === 'k') return Math.max(0, from - 1);
+  if (key === 'Home') return 0;
+  if (key === 'End') return count - 1;
+  return null;
+}
+
+/** The change a key asks of a line: `r` read or unread, `s` saved or not, `e` put away, `d` done; `null` for another. */
+export function changeOfKey(key: string, line: Pick<InboxLine, 'read' | 'saved'>): InboxChange | null {
+  if (key === 'r') return line.read ? 'unread' : 'read';
+  if (key === 's') return line.saved ? 'unsave' : 'save';
+  if (key === 'e') return 'away';
+  if (key === 'd') return 'done';
+  return null;
+}
+
+/** What a change done is said as, in a toast. */
+export function changeSaid(change: InboxChange, count: number): string {
+  const lines = count === 1 ? 'A line' : `${count} lines`;
+  const done: Record<InboxChange, string> = { read: 'marked read', unread: 'marked unread', save: 'saved', unsave: 'no longer saved', away: 'put away', done: 'done', back: 'back in the inbox' };
+  return `${lines} ${done[change]}`;
+}
+
+/** What waits said at the list's head: nothing where nothing does. */
+export function waitingSaid(count: number): string {
+  return count === 0 ? '' : count === 1 ? '1 new line' : `${count} new lines`;
+}

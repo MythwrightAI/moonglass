@@ -17,6 +17,11 @@ export interface RowBox extends Box {
   scrollLeft: number;
   /** How far a list that runs down is scrolled (none where it runs across). */
   scrollTop?: number;
+  /**
+   * How much an ancestor's transform scales the row as drawn: its drawn width over its laid-out width. A row in a dialog
+   * still coming in at 96% is measured at 96%, and the mark, placed in the row's own pixels, is put where it will rest.
+   */
+  scale?: number;
 }
 
 /**
@@ -28,7 +33,8 @@ export type GlideAxis = 'box' | 'x' | 'y';
 
 /** Where the mark stands for a segment drawn at `tab`: from the row's padding edge, as wide and tall as the segment. */
 export function glideTo(tab: Box, row: RowBox): Box {
-  return { left: tab.left - row.left - row.clientLeft + row.scrollLeft, top: tab.top - row.top - row.clientTop + (row.scrollTop ?? 0), width: tab.width, height: tab.height };
+  const scale = row.scale && row.scale > 0 ? row.scale : 1;
+  return { left: (tab.left - row.left) / scale - row.clientLeft + row.scrollLeft, top: (tab.top - row.top) / scale - row.clientTop + (row.scrollTop ?? 0), width: tab.width / scale, height: tab.height / scale };
 }
 
 /** The mark's own box on a chosen one at `at`: all of it, a line along its foot, or a bar down its left side. */
