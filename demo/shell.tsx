@@ -25,6 +25,7 @@ const ICONS: Record<string, string> = {
   folder: 'M3 6h6l2 2h10v11H3zM3 10h18',
   plug: 'M9 3v5M15 3v5M6 8h12v4a6 6 0 0 1-12 0zM12 18v3',
   motion: 'M4 12h4M3 7h6M5 17h5M14 5h6v14h-6z',
+  menu: 'M4 7h16M4 12h16M4 17h16',
 };
 
 export function Icon({ name }: { name: string }) {
@@ -56,6 +57,7 @@ export function DemoRail({ app }: { app: MoonGlass }) {
       items={RAIL}
       icon={(name) => <Icon name={name} />}
       end={[
+        { command: 'drawer.menu', icon: 'menu', name: 'Menu' },
         { command: 'palette.open', icon: 'palette', name: 'Commands' },
         { command: 'tier.next', icon: 'tier', name: 'Next tier' },
       ]}

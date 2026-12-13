@@ -6,6 +6,7 @@
 // - the viewport on the frame scheduler, navigable with the keys and gestures every surface has (zoom, pan, fit,
 //   drag what is selected, nudge it with the arrows, Esc to call a drag off);
 // - a simulation clock driving a transport bar; a property grid with one undo step a change (`released`);
+// - a menu: a drawer (`app.drawers`) from the left, Alt+M or the rail's button;
 // - the built-in keys, the kit's `view.open.*` commands with home groups, the palette (Ctrl+K), the shortcuts sheet
 //   (?), and every command reachable by keyboard (`app.unreachable()` is empty; a check holds it so).
 //
@@ -25,7 +26,7 @@ import { applyTheme, applyTier } from '../src/core/tiers.ts';
 import { transportCommands } from '../src/core/transport.ts';
 import type { Row } from '../src/core/windowed.ts';
 import { navigate } from '../src/nav/index.ts';
-import { hearKeys, Palette, Pill, Rail, SearchButton, ShortcutsSheet, TopBar, TransportBar, TreeView, useHeard, Workbench } from '../src/preact/index.ts';
+import { AppDrawer, hearKeys, Palette, Pill, Rail, SearchButton, ShortcutsSheet, TopBar, TransportBar, TreeView, useHeard, Workbench } from '../src/preact/index.ts';
 
 // The model: plain data, told when it changes.
 interface Item {
@@ -221,11 +222,35 @@ app.keymaps.add({
   }).map(([keys, command]) => ({ keys, command, context: 'anywhere', layer: 'package' as const })),
 });
 
+// The menu: a drawer from the left (from below on a phone), Alt+M or the rail's button; its items close it as they run.
+app.drawers.add({ id: 'menu', title: 'Menu', key: 'alt+m', narrowSide: 'bottom' });
+const menuItems: [string, string][] = [
+  ['view.open.outliner', 'Outliner'],
+  ['view.open.viewport', 'Viewport'],
+  ['view.open.items', 'Items'],
+  ['view.open.inspector', 'Inspector'],
+  ['help.shortcuts', 'Keyboard shortcuts'],
+];
+function Menu() {
+  return (
+    <AppDrawer drawers={app.drawers} id="menu" header={<h2>Starter</h2>} footer={<small>Settings go here.</small>}>
+      {menuItems.map(([command, label]) => (
+        <button key={command} type="button" class="mg-drawer-item" onClick={() => (app.drawers.hide('menu'), app.run(command))}>
+          {label}
+        </button>
+      ))}
+    </AppDrawer>
+  );
+}
+
 function Shell() {
   useHeard(listen);
   return (
     <div class="starter">
-      <Rail app={app} items={[{ view: 'outliner', icon: 'dot', name: 'Outliner' }, { view: 'viewport', icon: 'dot', name: 'Viewport' }, { view: 'items', icon: 'dot', name: 'Items' }, { view: 'inspector', icon: 'dot', name: 'Inspector' }]} end={[{ command: 'help.shortcuts', icon: 'palette', name: 'Keyboard shortcuts' }]} />
+      <Rail app={app} items={[{ view: 'outliner', icon: 'dot', name: 'Outliner' }, { view: 'viewport', icon: 'dot', name: 'Viewport' }, { view: 'items', icon: 'dot', name: 'Items' }, { view: 'inspector', icon: 'dot', name: 'Inspector' }]} end={[
+          { command: 'drawer.menu', icon: 'menu', name: 'Menu' },
+          { command: 'help.shortcuts', icon: 'palette', name: 'Keyboard shortcuts' },
+        ]} />
       <div class="starter-main">
         <TopBar
           name="Starter"
@@ -241,6 +266,7 @@ function Shell() {
         </TopBar>
         <Workbench app={app} />
       </div>
+      <Menu />
       <Palette app={app} />
       <ShortcutsSheet app={app} />
     </div>

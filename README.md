@@ -96,6 +96,8 @@ may use it. See [docs/decisions/](docs/decisions/README.md) for why it is shaped
   dropped or pasted show as chips, pictures as thumbnails; the app is handed `{ text, files }` and uploads them), and the tab strip (`TabStrip`: the tab showing
   joins its panel, icons, close on hover, overflow with a list of all tabs, a ghost and a drop line while dragging,
   a compact density) with `Segmented` for views of one thing. Shots of the tabs in each look are in `docs/shots/`.
+- `src/core/drawer.ts` and `src/preact/drawer.tsx`: drawers (decision 0011), a side menu or a sheet registered by name,
+  with its command and key; see *A side menu: drawers* below.
 - `src/preact/presence.tsx`: `<Presence>` and `usePresence`, which keep a thing in the page while it leaves; every
   overlay of the kit (the palette, the sheet, the tab list, the composer's menu, a pin's dialogue) appears and leaves
   through it.
@@ -152,6 +154,33 @@ kind is a shorter fade, at *flat* or with reduced motion asked of the system it 
 and easing are tokens (`--mg-motion-enter`, `--mg-motion-leave`, `--mg-motion-ease-enter`, `--mg-motion-ease-leave`).
 Focus stays the component's to move (in as it appears, back as it is dismissed); a leaving element is inert. Draw an
 overlay at the app's root: inside a panel, the panel's glass holds anything `position: fixed` to the panel.
+
+## A side menu: drawers
+
+A drawer comes in over the page from an edge, slides by presence (instant with reduced motion or at flat), and gives
+the keyboard back to what opened it. Register it, and it has a command and a key:
+
+```tsx
+import { AppDrawer, drawerToggle } from '../moonglass/src/preact/index.ts';
+
+app.drawers.add({ id: 'menu', title: 'Menu', key: 'alt+m', narrowSide: 'bottom' });
+
+<button class="hamburger" aria-label="Menu" {...drawerToggle(app.drawers, 'menu')}>…</button>
+<AppDrawer drawers={app.drawers} id="menu" header={<h2>My app</h2>} footer={<Settings />}>
+  <button class="mg-drawer-item" onClick={() => (app.drawers.hide('menu'), newThing())}>New <kbd>Alt+N</kbd></button>
+</AppDrawer>
+```
+
+- `app.drawers.add({ id, title, side, narrowSide, size, key, modal, scrimCloses })`: `side` is `left` (the default),
+  `right` or `bottom`; `narrowSide` the side below 600 pixels wide; `size` its width (its height at the bottom);
+  `modal: false` for one beside a page still in use; `scrimCloses: false` for one that must be answered.
+  `app.drawers.show(id)`, `hide(id)`, `toggle(id)`, `isOpen(id)`, `listen(heard)`; the command `drawer.<id>`.
+- `<AppDrawer drawers id header footer closer returnFocus>` draws a registered one; `<Drawer open onClose label side
+  narrowSide size modal scrimCloses header footer closer returnFocus id>` one whose state the app keeps (`onClose` is
+  told why: `escape`, `scrim`, `toggle`). `closer={false}` leaves out its close button; `returnFocus` names where the
+  keyboard goes back to, where it should not be what had it as it opened. `data-autofocus` on an element inside
+  takes the keyboard first as it opens; otherwise the body's first button does.
+- `.mg-drawer-item` is a menu's row (its keys in a `kbd` at the end). Draw a drawer at the app's root.
 
 ## A backdrop behind the page
 
@@ -214,6 +243,7 @@ node test/extensions.mjs   # Google Drive turned on, connected, a file opened an
 node test/effects.mjs      # the GPU primitives on WebGPU, WebGL2 and the 2D canvas: rung, reason, the pixel table
 node test/presence.mjs     # appearing and leaving: each kind, each way of dismissing, reduced, flat and reduced motion
 node test/backdrop.mjs     # the bubbles on every rung, the tiers, reduced motion, hidden and left, and what they cost
+node test/drawer.mjs       # the menus: key and pointer, the keyboard in and back, Tab kept in, the scrim, calm, flat
 ```
 
 `test/effects.mjs` offers WebGPU to the headless shell with the flags in `src/check/browser.mjs` (`WEBGPU_FLAGS`:

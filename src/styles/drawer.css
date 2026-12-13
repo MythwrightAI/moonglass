@@ -1,0 +1,150 @@
+/*
+ * Drawers (src/core/drawer.ts, decision 0011): a side menu or a sheet over the page from an edge, with a scrim behind
+ * it while modal. It comes and goes by presence (presence.css): a slide at full, a short fade at reduced, nothing at
+ * flat or with calm motion. Its look is the tier's tokens (tiered.css): frosted glass at full where the look has
+ * glass, solid at reduced (it has no blur, and what shows through unblurred is noise) and at flat.
+ *
+ *   --mg-drawer-size   its width at a side, its height at the bottom (the binding sets it from `size`)
+ *   --mg-drawer-z      the layer it is drawn on (the scrim on it, the drawer one above)
+ */
+
+.mg-drawer-scrim {
+  position: fixed;
+  inset: 0;
+  z-index: var(--mg-drawer-z, 60);
+  background: var(--mg-drawer-scrim);
+}
+
+/* Leaving, the scrim still takes every click (presence lets the pointer through what leaves): nothing falls through. */
+.mg-drawer-scrim.is-leaving {
+  pointer-events: auto;
+}
+
+.mg-drawer {
+  position: fixed;
+  z-index: calc(var(--mg-drawer-z, 60) + 1);
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  color: var(--mg-text);
+  background: var(--mg-drawer-bg);
+  -webkit-backdrop-filter: var(--mg-drawer-filter);
+  backdrop-filter: var(--mg-drawer-filter);
+  box-shadow: var(--mg-drawer-depth);
+  outline: none;
+}
+
+.mg-drawer-left,
+.mg-drawer-right {
+  top: 0;
+  bottom: 0;
+  width: var(--mg-drawer-size, min(320px, 86vw));
+}
+
+.mg-drawer-left {
+  left: 0;
+  border-right: 1px solid var(--mg-line);
+}
+
+.mg-drawer-right {
+  right: 0;
+  border-left: 1px solid var(--mg-line);
+}
+
+.mg-drawer-bottom {
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: var(--mg-drawer-size, min(70vh, 560px));
+  border-top: 1px solid var(--mg-line);
+  border-radius: 14px 14px 0 0;
+}
+
+.mg-drawer-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 10px 6px 16px;
+}
+
+.mg-drawer-heading {
+  flex: 1;
+  min-width: 0;
+}
+
+.mg-drawer-heading h2 {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.mg-drawer-close {
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--mg-dim);
+  cursor: pointer;
+}
+
+.mg-drawer-close svg {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+.mg-drawer-close:hover {
+  color: var(--mg-text);
+  background: color-mix(in srgb, var(--mg-text) 9%, transparent);
+}
+
+/* The body takes what is left and scrolls on its own; a scroll that reaches its end stays in it. */
+.mg-drawer-body {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 4px 8px 8px;
+}
+
+.mg-drawer-foot {
+  padding: 10px 16px 14px;
+  border-top: 1px solid var(--mg-line);
+}
+
+/* A menu's items, for a drawer that is a menu: each a full-width row, its keys at the end. */
+.mg-drawer-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  padding: 9px 10px;
+  border: 0;
+  border-radius: var(--mg-radius-small);
+  background: transparent;
+  color: var(--mg-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.mg-drawer-item:hover,
+.mg-drawer-item:focus-visible {
+  background: color-mix(in srgb, var(--mg-text) 8%, transparent);
+  outline: none;
+}
+
+.mg-drawer-item kbd {
+  color: var(--mg-faint);
+  font: 12px var(--mg-mono);
+}

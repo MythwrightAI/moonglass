@@ -33,8 +33,10 @@ primitives on WebGPU, WebGL2 and the 2D canvas: the rung and its reason, the eff
 lost WebGL2 context rebuilt), `node test/presence.mjs` (appearing and leaving: each kind's phases, every way of
 dismissing, the reduced and flat tiers and reduced motion), `node test/backdrop.mjs` (the backdrop layer's bubbles on
 every rung, the tiers, reduced motion, a hidden tab and a window left, and what it costs at rest; `--shots` writes its
-shots) and `node test/shots.mjs` (the tabs in every look and the starter, into `docs/shots/`; look at them, and commit
-them). All seven use `src/check/browser.mjs`.
+shots), `node test/drawer.mjs` (the demo's and the starter's menus: opened and closed by key and pointer, the
+keyboard's way in and back, Tab kept inside, a click on the scrim never falling through, instant with reduced motion,
+solid at flat) and `node test/shots.mjs` (the tabs in every look and the starter, into `docs/shots/`; look at them, and
+commit them). All eight use `src/check/browser.mjs`.
 
 ## The decisions ledger
 
@@ -52,6 +54,8 @@ never a deletion.
   registered by name, never written into the frame.
 - **Tiers on everything** (0008, 0004): a component's costly look is a token `src/styles/tiered.css` draws at `full` only, set by a look;
   calm motion (`data-motion="calm"`) makes every change instant on any tier.
+- **A side menu or sheet is a drawer** (0011): registered in `app.drawers` (its command and key come with it) and
+  drawn by `AppDrawer`, or `Drawer` for state the app keeps; never a panel of an app's own with its own focus rules.
 - **What opens and closes goes through presence** (0009): never `return null` the moment it is closed; wrap it in
   `<Presence>` (or `usePresence`), so it leaves softly and the tier and the motion decide whether it moves.
 - **Frame rules** as Mythwright keeps them: a drag writes at most once a frame and tells its owner on release; a

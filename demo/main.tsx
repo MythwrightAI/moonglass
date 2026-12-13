@@ -28,6 +28,7 @@ import { DemoFiles, OpenFile } from './files.tsx';
 import { DemoBar, DemoRail, Icon } from './shell.tsx';
 import { FloorPlan, inspectorOf, Notes, Resources, Throughput } from './views.tsx';
 import { Motion } from './motion.tsx';
+import { DemoMenu, registerMenu } from './menu.tsx';
 import { effectsViews } from './effects.ts';
 import type { EffectsHook } from './effects.ts';
 
@@ -197,6 +198,9 @@ app.views.add({ id: 'extensions', title: 'Extensions', glyph: 'plug', home: 'dra
 app.extensions.useStore(storageStore(localStorage, 'moonglass-demo-extensions'));
 app.extensions.available.add(googleDrive());
 
+// The menu, a drawer from the left: Alt+G, the rail's Menu button, or the palette (decision 0011).
+registerMenu(app);
+
 // A pick that names a view (a line of the tree) opens it.
 app.selection.listen((pick) => pick && kindOf(pick) === 'view' && app.run(`view.open.${idOf(pick)}`));
 
@@ -340,6 +344,7 @@ function Shell() {
         <Bar />
         <Dock />
       </div>
+      <DemoMenu app={app} panel={linePanel} built={() => line.built()} />
       <Palette app={app} />
       <ShortcutsSheet app={app} />
     </div>

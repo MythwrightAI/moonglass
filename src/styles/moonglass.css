@@ -15,6 +15,7 @@
 @import './extensions.css';
 @import './gpu.css';
 @import './presence.css';
+@import './drawer.css';
 
 :root {
   --mg-bg: #05070e;

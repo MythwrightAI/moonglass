@@ -32,3 +32,5 @@ export { keepFocus, motionNow, Presence, presenceProps, usePresence } from './pr
 export type { PresenceOptions, PresenceProps, Presented } from './presence.tsx';
 export { Backdrop } from './backdrop.tsx';
 export type { BackdropProps } from './backdrop.tsx';
+export { AppDrawer, Drawer, drawerElementId, drawerToggle, focusablesIn } from './drawer.tsx';
+export type { AppDrawerProps, DrawerProps } from './drawer.tsx';

@@ -521,3 +521,31 @@
   justify-content: space-between;
   align-items: center;
 }
+
+/* The menu (demo/menu.tsx): a drawer from the kit, its items, a list long enough to scroll, and its settings. */
+.demo-menu-items {
+  display: grid;
+  gap: 2px;
+}
+
+.demo-menu-heading,
+.demo-menu-settings h3 {
+  margin: 14px 10px 6px;
+  color: var(--mg-dim);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.demo-menu-settings h3 {
+  margin: 0 0 8px;
+}
+
+.demo-menu-recent {
+  margin: 0;
+  padding: 0 10px;
+  list-style: none;
+  color: var(--mg-dim);
+  line-height: 2;
+}

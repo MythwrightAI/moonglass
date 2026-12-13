@@ -4,6 +4,23 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.4.0 (2026-12-12)
+
+- **Drawers** (decision 0011): a side menu or a sheet over the page from the left, the right or the bottom (and from
+  the bottom on a phone's width, `narrowSide`), animated by default: it slides by presence at full, fades at reduced,
+  and is instant at flat or with reduced motion. Frosted glass at full where the look has glass, solid at reduced and
+  flat (`--mg-drawer-*` tokens, `--look-drawer*` for a look's own). A header slot with a close button, a body that
+  scrolls on its own, a footer slot (`size` sets its width, or its height at the bottom).
+- **Its manners**: the keyboard goes in as it opens and back to what opened it as it closes, only after it was open (no
+  ring on the button after a reload); Tab stays inside while it is modal; Esc closes it, and so does a click on its
+  scrim (`scrimCloses`), a click that never reaches what is beneath. Not modal (`modal: false`): no scrim, the page
+  usable beside it.
+- **Registered by name**: `app.drawers.add({ id, title, side, key, … })` gives it a command `drawer.<id>` and its key;
+  `<AppDrawer drawers={app.drawers} id>` draws it, `<Drawer open onClose label>` for an app that keeps its own state,
+  `drawerToggle(app.drawers, id)` for its button. The rules are `src/core/drawer.ts`, pure and tested.
+- **The demo and the starter have a menu**: Alt+G in the demo, Alt+M in the starter, and a Menu button on each rail;
+  `test/drawer.mjs` checks both. A `menu` glyph in the kit's icons.
+
 ## 0.3.0 (2026-12-12)
 
 - **A backdrop layer** (decision 0010): `mountBackdrop({ scene })`, or `<Backdrop scene={…} />` in Preact, puts one

@@ -2,6 +2,7 @@
 
 import type { Binding, Command, Context, Keymap } from './commands.ts';
 import { commandsWithoutKeys, keysKept, resolve } from './commands.ts';
+import { Drawers } from './drawer.ts';
 import type { Dock, Group } from './dock.ts';
 import { activate, close, groupOf, groups, known, open } from './dock.ts';
 import { NAV_COMMANDS, Navigation } from './navigate.ts';
@@ -96,6 +97,8 @@ export class MoonGlass {
   readonly settingValues = new SettingValues(this.settings);
   /** Where files are opened from and saved to: `local` (this computer) is built in; extensions add more. */
   readonly fileSources = new Registry<FileSource>('file sources');
+  /** The drawers (side menus, sheets) and which is open; each is given a command `drawer.<id>` and its key. */
+  readonly drawers = new Drawers();
   /** The extensions offered, and those the person turned on (`docs/extensions.md`). */
   readonly extensions: Extensions = new Extensions(this);
   private layout: Dock;
@@ -104,6 +107,8 @@ export class MoonGlass {
   private inside = new Set<string>();
   /** The commands made for tools, each with what takes it away again. */
   private madeForTools = new Map<string, () => void>();
+  /** The commands made for drawers, each with what takes it away again. */
+  private madeForDrawers = new Map<string, () => void>();
 
   constructor(layout: Dock) {
     this.layout = layout;
@@ -111,6 +116,7 @@ export class MoonGlass {
     this.fileSources.add(localFiles());
     for (const kind of ['heading', 'slider', 'toggle', 'button', 'choice', 'readout']) this.widgets.add({ id: kind, name: kind });
     this.tools.listen(() => this.toolsChanged());
+    this.drawers.registry.listen(() => this.drawersChanged());
     this.views.listen(() => this.viewsChanged());
     this.builtIns();
   }
@@ -229,6 +235,26 @@ export class MoonGlass {
       return keys ? [{ keys, command: `tool.${tool.id}`, context: 'anywhere', layer: 'builtin' as const }] : [];
     });
     this.keymaps.add({ id: 'moonglass.tools', bindings });
+  }
+
+  /** Keeps each drawer's command (open it, or close it if open) and its key as the drawers registry changes. */
+  private drawersChanged(): void {
+    const drawers = this.drawers.list();
+    for (const drawer of drawers) {
+      const id = `drawer.${drawer.id}`;
+      if (this.commands.has(id)) continue;
+      this.madeForDrawers.set(id, this.commands.add({ id, name: `Open or close the ${drawer.title}`, run: () => this.drawers.toggle(drawer.id) }));
+    }
+    for (const [id, remove] of this.madeForDrawers) {
+      if (drawers.some((drawer) => `drawer.${drawer.id}` === id)) continue;
+      remove();
+      this.madeForDrawers.delete(id);
+    }
+    const bindings: Binding[] = drawers.flatMap((drawer) => {
+      const keys = drawer.key ? keysKept(drawer.key) : null;
+      return keys ? [{ keys, command: `drawer.${drawer.id}`, context: 'anywhere', layer: 'builtin' as const }] : [];
+    });
+    this.keymaps.add({ id: 'moonglass.drawers', bindings });
   }
 
   /**

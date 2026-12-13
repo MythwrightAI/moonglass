@@ -29,6 +29,10 @@
   --mg-row-chosen: inset 2px 0 0 var(--mg-accent);
   --mg-text-glow: none;
   --mg-cell-at: inset 0 0 0 1px var(--mg-accent);
+  --mg-drawer-bg: var(--mg-panel-solid);
+  --mg-drawer-filter: none;
+  --mg-drawer-depth: none;
+  --mg-drawer-scrim: rgba(0, 0, 0, 0.3);
 }
 
 :root[data-tier='full'] {
@@ -53,6 +57,10 @@
   --mg-row-chosen: var(--look-row-chosen, inset 2px 0 0 var(--mg-accent));
   --mg-text-glow: var(--look-text-glow, none);
   --mg-cell-at: var(--look-cell-at, inset 0 0 0 1px var(--mg-accent));
+  --mg-drawer-bg: var(--look-drawer, var(--look-glass, var(--mg-panel-solid)));
+  --mg-drawer-filter: var(--look-drawer-filter, var(--look-glass-filter, none));
+  --mg-drawer-depth: var(--look-drawer-depth, 0 16px 48px rgba(0, 0, 0, 0.45));
+  --mg-drawer-scrim: var(--look-drawer-scrim, rgba(0, 0, 0, 0.18));
 }
 
 :root[data-tier='reduced'] {
@@ -60,6 +68,9 @@
   --mg-focus-border: var(--look-focus-border, var(--mg-line));
   --mg-mark: var(--look-mark, var(--mg-accent));
   --mg-backdrop-image: var(--look-backdrop-reduced, none);
+  --mg-drawer-bg: var(--look-drawer-reduced, var(--mg-panel-solid));
+  --mg-drawer-depth: 0 12px 32px rgba(0, 0, 0, 0.35);
+  --mg-drawer-scrim: var(--look-drawer-scrim, rgba(0, 0, 0, 0.22));
 }
 
 /* The components, reading the tokens. */

@@ -8,6 +8,7 @@ const PATHS: Record<string, string> = {
   back: 'M18 5v14l-9-7zM5 5h2v14H5z',
   palette: 'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM16 16l5 5',
   dot: 'M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z',
+  menu: 'M4 7h16M4 12h16M4 17h16',
 };
 
 export function Glyph({ name, path }: { name: string; path?: string }) {
