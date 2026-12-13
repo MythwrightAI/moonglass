@@ -108,3 +108,4 @@ that exists, and this index to every entry with its status and date.
 | [0060](0060-a-settings-page-beside-the-dialog.md) | A settings page beside the dialog: the same sections as a whole page, each at its own address | accepted | 2026-12-13 |
 | [0061](0061-mythwrights-looks-and-a-looks-scales.md) | Mythwright's looks as moon glass looks, and a look's scales as layout tokens | accepted | 2026-12-13 |
 | [0062](0062-prose-drawn-from-plain-values.md) | Prose is Markdown read into plain values and drawn element by element, never as HTML | accepted | 2026-12-13 |
+| [0068](0068-the-design-canvas-is-a-moon-glass-part.md) | The design canvas is a moon glass part: `FrameCanvas`, an endless board of frames drawn as HTML | accepted | 2026-12-13 |

@@ -63,7 +63,7 @@ public repository (`ui/`, `docs/working/client*.md`, the client checks list) on 
 | 22 | Desktop window chrome | ~2,200 Rust, ~500 client | The tab strip | A title bar drawn by the page (drag region, window buttons over IPC the app wires); the tab strip as the title bar | S |
 | 23 | Live pages and visuals | ~1,200 | `simbridge.ts` (the frame protocol), the sandboxed template export | Nothing more for the kit; the pages themselves are the app's | S |
 | 24 | Settings | ~3,200 | Dialogs with sections (0023), the settings registry | A settings page laid out as a section list (the dialog's list, full page) | S |
-| 25 | The design canvas | ~13,400 | `navigate`, `ZoomArea`, selection, history, the templates' canvases | The canvas stays the app's (frames rendered as HTML); the kit can give snapping, a layers tree and an inspector from parts it has | XL |
+| 25 | The design canvas | ~13,400 | `navigate`, `ZoomArea`, selection, history, the templates' canvases | ~~The canvas stays the app's (frames rendered as HTML); the kit can give snapping, a layers tree and an inspector from parts it has~~ Superseded by [decision 0068](decisions/0068-the-design-canvas-is-a-moon-glass-part.md): `FrameCanvas` is a moon glass part, frames drawn as HTML, every change answered by the app | XL |
 | 26 | Rich text with live collaboration | ~11,700 | Nothing | A block editor (ProseMirror today, Markdown kept byte for byte), the `/` menu, block handles, a bubble bar, comments in the margin, carets of others, OT with the server as authority; the client's editor stays the app's until the last step | XL |
 
 ## Proposed order
@@ -84,7 +84,7 @@ frame, and rich text last as the largest. Each step lands with its checks passin
 | 8 | Keymaps page and Vim (10), palette additions (11) | Self-contained, and keyboard-first throughout | L |
 | 9 | The frame: side panel (12), routing and tabs (14), drawer per tab (15), inbox lines (16), settings page (24), desktop chrome (22) | Last of the frame, once its views have moved | M each |
 | 10 | Themes and looks (20), prose display (21) | The client's look carried over, so its pictures do not change | M |
-| 11 | The design canvas (25) | Stays the app's; the kit lends parts | XL |
+| 11 | The design canvas (25) | A moon glass part since decision 0068 | XL |
 | 12 | Rich text with collaboration (26) | The largest; stays the app's until here | XL |
 
 ## In one line
