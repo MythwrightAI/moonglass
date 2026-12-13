@@ -43,6 +43,8 @@ may use it. See [docs/decisions/](docs/decisions/README.md) for why it is shaped
   - `charts.ts`: small charts' geometry; `transport.ts`: what a transport drives, and its commands; `simbridge.ts`:
     `bridgeSim`, optional, which has the page around an embedded simulation play its transport by that page's own
     protocol (Mythwright's sim messages), the host's word given by the app as data (decision 0007).
+  - `keyboard.ts`: `focusLater`, a focus given in the next frame only where the keyboard has not gone since and
+    never out of a modal (decision 0056); `app.openView` gives a view the keyboard so.
   - `surfaces.ts`: `lazySurface`, a surface whose code loads when its view is first shown.
   - `navigate.ts`: zoom, pan and nudge as pure functions (`zoomAbout`, `panBy`, `fitBox`), the `NavTarget` a surface
     offers, and the navigation commands every app is given (decision 0005).

@@ -370,8 +370,10 @@ app.searches.add({
   `today`); chips for the filters, keys and values offered as typed (Tab takes one), a sentence for one that cannot be;
   what is found by searcher, the arrows, Enter, Esc.
 - Pure: `paletteOrder`, `used` (offered as `usedCommands`), `readSearch`, `filterOffers`, `holds`.
+- A view opened by a command is given the keyboard in its next frame by `focusLater`, which gives it only where the
+  keyboard has not gone since and never out of a palette or dialog open now (`mayFocusLater`, decision 0056).
 
-`test/finding.test.ts`; `test/search.mjs`. The demo's orders and parts.
+`test/finding.test.ts`, `test/keyboard.test.ts`; `test/search.mjs`. The demo's orders and parts.
 
 ## Vim mode
 

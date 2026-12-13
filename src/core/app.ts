@@ -24,6 +24,7 @@ import type { TableSource } from './windowed.ts';
 import type { RowAction } from './picking.ts';
 import type { Searcher } from './finding.ts';
 import { paneStep } from './hotkeys.ts';
+import { focusLater } from './keyboard.ts';
 import { Places } from './places.ts';
 import type { MotionChoice } from './presence.ts';
 import { calmOf } from './presence.ts';
@@ -343,7 +344,8 @@ export class MoonGlass {
     const home = this.views.get(id)?.home;
     if (this.places.mode === 'in-place' && (home === undefined || home === this.places.group) && !groupOf(this.dock.root, id)) this.places.go(this.places.addressOf(id), 'here');
     else this.setDock((was) => open(was, id, home));
-    if (typeof document !== 'undefined') requestAnimationFrame(() => document.querySelector<HTMLElement>(`[data-view="${CSS.escape(id)}"] [tabindex="0"], [data-view="${CSS.escape(id)}"] button`)?.focus());
+    // Given in the next frame, as the view is drawn, unless the keyboard has gone somewhere chosen since (0056).
+    focusLater(() => document.querySelector<HTMLElement>(`[data-view="${CSS.escape(id)}"] [tabindex="0"], [data-view="${CSS.escape(id)}"] button`));
   }
 
   /** Closes a tab, asking first where it holds unsaved changes (decision 0046); whether it closed. */

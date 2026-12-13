@@ -4,6 +4,19 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.33.1 (2026-12-13)
+
+A view opened by a command never takes the keyboard from a palette opened since (decision 0056). `test/search.mjs`
+had failed now and then; ten copies at once failed 9 of 20 runs.
+
+- `app.openView` gives the view the keyboard in its next frame. Under load that frame came up to half a second on,
+  after the check had opened the palette or the search and begun to type. The keys after it went to the view: the
+  board's card took "open view" and the palette's Esc, the Parts table took a search's last letters.
+- `focusLater` gives a focus asked for a frame ago only where the keyboard still is where it was, or nowhere, and
+  never out of a modal open now. Pure, with tests: `mayFocusLater`.
+- `test/search.mjs` opens a view and the palette in one frame and holds the keyboard to the palette. Ten copies at once
+  pass 20 of 20.
+
 ## 0.33.0 (2026-12-13)
 
 The inventory's ninth step, third part (decision 0055): inbox lines.

@@ -2,7 +2,8 @@
 // from the palette comes first next time, under Recently used, and first among equal fits; Ctrl+Shift+F searches the
 // orders and the parts, a filter offered as its key is typed and its values after the colon, taken with Tab and shown
 // as a chip, a filter that cannot be said in a sentence, what is found grouped by searcher and opened with Enter. Its
-// shot is held to a baseline.
+// shot is held to a baseline. A view opened by a command never takes the keyboard from a palette opened before its
+// frame came (decision 0056).
 //
 //   node test/search.mjs [address] [--shots] [--accept]   the address defaults to http://127.0.0.1:7791 (./serve first)
 
@@ -75,6 +76,20 @@ try {
   await page.keyboard.press('Escape');
   const closed = await page.waitForSelector('.mg-search-all', { state: 'detached', timeout: 3000 }).then(() => true, () => false);
   said(closed, 'Esc closes the search');
+
+  // A view opened by a command is given the keyboard in its next frame, but not once a palette has opened meanwhile
+  // (decision 0056): on a page drawing slowly, that frame came after the palette did, and the keys typed went to the view.
+  const kept = await page.evaluate(async () => {
+    const app = window.moonglassDemo.app;
+    document.activeElement?.blur();
+    app.openView('board');
+    app.run('palette.open');
+    for (let i = 0; i < 4; i += 1) await new Promise((done) => requestAnimationFrame(done));
+    return document.activeElement?.className ?? 'nothing';
+  });
+  await page.keyboard.press('Escape');
+  await page.waitForSelector('.mg-palette:not([data-presence="leaving"])', { state: 'detached', timeout: 3000 }).catch(() => {});
+  said(kept === 'mg-palette-field', `a view opened just before the palette leaves the keyboard in the palette (${kept})`);
 
   said((await unreachable(page)).length === 0, `every command of the demo has a key or the palette (${(await unreachable(page)).join(', ') || 'none left'})`);
   said(errors.length === 0, `no page errors (${errors.join('; ') || 'none'})`);

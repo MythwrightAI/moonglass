@@ -1,0 +1,27 @@
+// The keyboard given a frame later (decision 0056). A view opened by a command is drawn in the next frame, so the
+// keyboard is given to it then; but on a page drawing slowly that frame can come half a second on, after the person
+// (or a check) has opened the palette or a search and begun to type. A focus asked for a frame ago is given only where
+// the keyboard is still where it was when it was asked, or nowhere (what held it left the page), and never out of a
+// modal: keys already going somewhere chosen since are never taken.
+
+/** Whether a focus asked for when the keyboard was at `was` may be given now that it is at `now`. */
+export function mayFocusLater(was: unknown, now: unknown, nowhere: unknown, modalOpen: boolean): boolean {
+  if (modalOpen) return false;
+  return now === was || now === null || now === undefined || now === nowhere;
+}
+
+/** Whether a modal (a palette, a search, a dialog) is open and not leaving, which a focus asked for earlier is kept out of. */
+function modalOpenOutside(target: Element | null): boolean {
+  const modal = document.querySelector('[aria-modal="true"]:not([inert])');
+  return modal !== null && !(target && modal.contains(target));
+}
+
+/** Gives the keyboard to what `find` finds in the next frame, if nothing has taken it meanwhile (`mayFocusLater`). */
+export function focusLater(find: () => HTMLElement | null | undefined): void {
+  if (typeof document === 'undefined') return;
+  const was = document.activeElement;
+  requestAnimationFrame(() => {
+    const target = find() ?? null;
+    if (target && mayFocusLater(was, document.activeElement, document.body, modalOpenOutside(target))) target.focus();
+  });
+}
