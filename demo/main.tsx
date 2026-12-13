@@ -18,7 +18,7 @@ import { bridgeSim } from '../src/core/simbridge.ts';
 import { storageStore } from '../src/core/extensions.ts';
 import { googleDrive } from '../src/extensions/google-drive/index.ts';
 import { PATH_NAMES } from '../src/canvas/ladder.ts';
-import { ExtensionsView, hearKeys, ownFromJson, ownToJson, pagedSource, Palette, ShortcutsSheet, TableViews, useHeard, Workbench } from '../src/preact/index.ts';
+import { ExtensionsView, hearKeys, hearVim, ownFromJson, ownToJson, pagedSource, Palette, ShortcutsSheet, TableViews, useHeard, Workbench } from '../src/preact/index.ts';
 import type { ColourRule } from '../src/core/layouts.ts';
 import type { View } from '../src/core/views.ts';
 import { changeOrders, ledgerRows, orders, stations as stationRows } from './data.ts';
@@ -464,6 +464,8 @@ hearKeys(app);
 (window as unknown as { moonglassDemo: { app: MoonGlass; effects: EffectsHook; graph: typeof graph; graphSettled: () => typeof graphs.graphSettled; ledger: typeof ledger; ledgerDown: (down: boolean) => void } }).moonglassDemo = { app, effects, graph, graphSettled: () => graphs.graphSettled, ledger, ledgerDown: (down) => void (ledgerDown = down) };
 // A person's own keys (decision 0040), kept in this browser where it allows: read once the page's commands are made.
 render(<Shell />, document.getElementById('root')!);
+// Vim mode in the boxes written in (decision 0041), off until turned on in Help and settings.
+hearVim(app);
 queueMicrotask(() => {
   try {
     const kept = localStorage.getItem('moonglass-demo-keys');

@@ -1,0 +1,25 @@
+/* Vim mode (decision 0041): the status line at the foot of the page, and Normal's letter under the caret drawn solid. */
+
+.mg-vim-status {
+  position: fixed;
+  left: 12px;
+  bottom: 10px;
+  z-index: 120;
+  padding: 2px 8px;
+  border: 1px solid var(--mg-line-strong);
+  border-radius: var(--mg-radius);
+  background: var(--mg-panel-solid);
+  color: var(--mg-text);
+  font-family: var(--mg-mono);
+  font-size: 11px;
+  pointer-events: none;
+}
+
+[data-vim-mode='normal']::selection {
+  background: var(--mg-accent);
+  color: var(--mg-panel-solid);
+}
+
+[data-vim-mode='normal'] {
+  caret-color: transparent;
+}

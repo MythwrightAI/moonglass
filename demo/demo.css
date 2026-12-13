@@ -681,3 +681,11 @@
   color: var(--mg-faint);
   font-size: 12px;
 }
+
+.demo-help-check {
+  display: inline-flex;
+  gap: 8px;
+  align-items: center;
+  color: var(--mg-text);
+  font-size: 13px;
+}

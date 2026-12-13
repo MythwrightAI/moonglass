@@ -61,9 +61,10 @@ pointer, a colour by a rule), `node test/comments.mjs` (the Spec's threads besid
 `@` offer, refused, resolved), `node test/attached.mjs` (the viewer over each kind of file, by keys and pointer, the
 progress of each as it is sent, the composer's chip previewed), `node test/charts.mjs` (panels by unit, a legend's
 toggles, a tip, the labels walked by the keys, a zoom, stacked bars, a logarithmic scatter), `node test/hotkeys.mjs`
-(a key changed by pressing it, a clash said, Put back, Export and Import, kept across a reload, F6 round the panes) and
-`node test/shots.mjs` (the tabs in every look and the starter, into `docs/shots/`; look at them, and commit them).
-All twenty-nine use `src/check/browser.mjs`.
+(a key changed by pressing it, a clash said, Put back, Export and Import, kept across a reload, F6 round the panes),
+`node test/vim.mjs` (Vim mode turned on and off, Normal, Insert and Visual, operators, u and ., registers shared by the
+boxes, Enter sending only in Insert) and `node test/shots.mjs` (the tabs in every look and the starter, into `docs/shots/`; look at them, and commit them).
+All thirty use `src/check/browser.mjs`.
 
 **Shots are held to baselines** (0026): every shot a check takes is compared with its baseline in
 `docs/shots/baseline/` as a person sees it (anti-aliasing forgiven, canvases and running figures hidden), and the
@@ -96,7 +97,8 @@ never a deletion.
   read a page at a time with `pagedSource` (0034). **A view's layout and colours are its data** (0036). **Comments on words are
   fed through a `CommentSource`** and stand in a margin beside them (0037). **A file is seen in the one `Viewer`**, drawn
   on the page's body (0038). **A chart of several series is a `Plot`**, its colours the look's eight (0039). **A person's
-  keys are the own layer** (`app.setOwnKeys`), changed on the `HotkeysPage` (0040).
+  keys are the own layer** (`app.setOwnKeys`), changed on the `HotkeysPage` (0040). **Vim mode is `hearVim`**, off
+  until a person turns it on (0041).
 - **A side menu or sheet is a drawer** (0011): registered in `app.drawers` (its command and key come with it) and
   drawn by `AppDrawer`, or `Drawer` for state the app keeps; never a panel of an app's own with its own focus rules.
 - **What opens and closes goes through presence** (0009): never `return null` the moment it is closed; wrap it in

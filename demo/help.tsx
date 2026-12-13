@@ -4,7 +4,7 @@
 
 import { useState } from 'preact/hooks';
 import type { MoonGlass } from '../src/core/app.ts';
-import { HotkeysPage, Segmented, SlideStage, tooltip, useHeard } from '../src/preact/index.ts';
+import { HotkeysPage, Segmented, SlideStage, tooltip, useHeard, VIM_SETTING } from '../src/preact/index.ts';
 
 const TOUR = [
   { id: 'dock', title: 'The dock', text: 'Every panel is a tab in a group: drag a tab to move it, drag an edge to resize, Alt and a number to open a view.' },
@@ -67,12 +67,17 @@ interface Look {
   listen: (heard: () => void) => () => void;
 }
 
-function Settings({ theme, setTheme, listen }: Look) {
+function Settings({ theme, setTheme, listen, app }: Look & { app: MoonGlass }) {
   useHeard(listen, theme);
+  useHeard((heard) => app.settingValues.listen(heard));
   return (
     <div class="demo-help-settings">
       <p class="demo-help-label">Look</p>
       <Segmented label="Look" options={['moon', 'neutral', 'calm'] as const} value={theme() as 'moon' | 'neutral' | 'calm'} onChange={setTheme} names={{ moon: 'Moon', neutral: 'Neutral', calm: 'Calm' }} />
+      <p class="demo-help-label">Writing</p>
+      <label class="demo-help-check">
+        <input type="checkbox" checked={app.settingValues.get<boolean>(VIM_SETTING) === true} onChange={(event) => app.settingValues.set(VIM_SETTING, event.currentTarget.checked)} /> Vim mode in text fields
+      </label>
     </div>
   );
 }
@@ -80,7 +85,7 @@ function Settings({ theme, setTheme, listen }: Look) {
 /** Registers Help and settings and its sections with the app. */
 export function addHelp(app: MoonGlass, look: Look): void {
   app.dialogs.add({ id: 'help', title: 'Help and settings', key: 'f1', size: 'large' });
-  app.dialogs.addSection('help', { id: 'settings', title: 'Settings', body: () => <Settings {...look} /> });
+  app.dialogs.addSection('help', { id: 'settings', title: 'Settings', body: () => <Settings {...look} app={app} /> });
   app.dialogs.addSection('help', { id: 'keys', title: 'Keyboard shortcuts', body: () => <HotkeysPage app={app} /> });
   app.dialogs.addSection('help', { id: 'tour', title: 'Tour', body: () => <Tour /> });
   app.dialogs.addSection('help', {

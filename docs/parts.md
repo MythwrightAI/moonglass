@@ -198,6 +198,22 @@ const views: View[] = [
 
 `test/views.test.ts`; `test/views.mjs`. The demo's Orders.
 
+## Vim mode
+
+```ts
+hearVim(app);                                  // once; off until the setting `vim` is on
+app.settingValues.set(VIM_SETTING, true);      // or the palette's "Turn Vim mode on or off"
+```
+
+- Every textarea, and any box marked `data-vim`, starts in Normal: `i` `a` `I` `A` `o` `O` to write, Esc to stop;
+  counts; `d` `c` `y` `>` `<` over motions and text objects; `x X s S D C Y p P J r ~`; `u`, Ctrl+R and `.`; `v` and
+  `V`; registers `"a` to `"z` and `"0`, shared by the page's boxes.
+- Ctrl and a letter, Tab, and Esc in Normal with nothing typed are left to the app. A status line at the foot of the
+  page says the mode.
+- Pure: `vimKey`, `vimSelection`, `vimSaid`, `vimKeyOf`, `VIM_START`.
+
+`test/vim.test.ts`; `test/vim.mjs`. The demo's Help and settings, Settings.
+
 ## A person's own keys, and F6
 
 ```tsx

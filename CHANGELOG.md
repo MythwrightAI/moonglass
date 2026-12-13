@@ -4,6 +4,20 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.26.0 (2026-12-13)
+
+The inventory's eighth step, second part (decision 0041): Vim mode.
+
+- `vimKey`, a pure machine of one key at a time on a box's words and caret: Normal, Insert, Visual and Visual Line;
+  counts; d, c, y, > and < over motions (h j k l w b e W B E 0 ^ $ gg G f t F T ; ,) and text objects (iw aw iW aW
+  i" a" i' a' i( a( i[ a[ i{ a{ ip ap); x X s S D C Y p P J r ~; u and Ctrl+R; `.`; registers (unnamed, `"a`-`"z`,
+  `"0`). Ctrl and a letter, Tab, and Esc in Normal with nothing typed are left to the app.
+- `hearVim(app)`: off until the setting `vim` is on (or "Turn Vim mode on or off" in the palette); then every
+  textarea, and any box marked `data-vim`, starts in Normal. Registers are the page's; a status line at the foot of the
+  page says the mode and the keys of a command not yet whole. Turned off, each box lets go of its letter.
+- The demo: Help and settings, Settings, "Vim mode in text fields".
+- `test/vim.test.ts`; `test/vim.mjs` in the browser, with the shot `vim-visual-line`.
+
 ## 0.25.0 (2026-12-13)
 
 The inventory's eighth step, first part (decision 0040): a person's own keys, and F6.
