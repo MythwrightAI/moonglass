@@ -159,15 +159,18 @@ const source: GraphSource = {
 <GraphCanvas app={app} source={source} label="Workspace" onOpen={open} colourOf={(kind) => KIND_COLOURS[kind]} />
 ```
 
-- Laid out by forces a few steps a frame in `app.frames` (8 ms of each, `STEPS` in all), fitted as it settles, then
-  still: no frame is asked for until something changes. The same graph lays out the same way each time.
+- Laid out by forces in a worker made from the layout kit's own text, the page drawing the places it sends, fitted as
+  it settles, then still: no frame is asked for until something changes. Where no worker can be had (or with
+  `worker={false}`) the page lays out 8 ms of each frame, to the same places. `onSettled` is told the places;
+  the surface says `data-layout` (`worker` or `page`) and `data-layout-why`.
+- At 8,000 things a frame every 17 ms while it lays out (about 8 s); the same graph lays out the same way each time.
 - A navigable surface: zoom, pan and fit by the keys and gestures every surface has. The arrows choose the thing
   nearest the middle, then go along its links to the nearest that lies their way; F frames it; a click chooses, a
   drag pans; Esc lets go; Enter or a double click opens (`onOpen`). Pointing at a thing lights it and its neighbours.
 - Its kinds are toggles in their colours, beside a search and a count; labels never cover one another. Lines and
   words are in the look's ink (`--mg-text`), drawn again when the look changes.
 - Pure: `placesOf`, `layoutStep`, `strengthAt`, `neighboursOf`, `linkedToward`, `onScreen`, `hitAt`, `labelsPlaced`,
-  `kept`.
+  `kept`; the kit `graphLayoutKit` and `runLayout` (in a worker or on the page).
 
 `test/graph.test.ts`; `test/graph.mjs`. The demo's Graph (Alt+L).
 

@@ -1,9 +1,11 @@
 // A graph (decision 0032), on the demo's supply graph (Alt+L): laid out in the app's frames and then still, asking for
 // no frame at rest; the arrows choosing a thing and going along its links, F framing it, a click choosing what is under
 // it, Esc letting go, Enter opening; kinds turned off and words searched for; zoomed by the keys every surface has and
-// still again after. Its shot, laid out the same each time, is held to a baseline.
+// still again after; laid out in a worker, and to the same places on the page (asked to, a worker refused, a worker
+// that fails). Its shot, laid out the same each time, is held to a baseline.
 //
-//   node test/graph.mjs [address] [--shots] [--accept]   the address defaults to http://127.0.0.1:7791 (./serve first)
+//   node test/graph.mjs [address] [--shots] [--accept] [--measure]   the address defaults to http://127.0.0.1:7791 (./serve
+//   first); --measure also times the frames while 2,000 and 8,000 things lay out, in a worker and on the page
 
 import { baselines } from '../src/check/baseline.mjs';
 import { framesAsked, launch, reporter, unreachable, waitForBadge } from '../src/check/browser.mjs';
@@ -120,6 +122,66 @@ try {
   await page.keyboard.press('l');
   await page.keyboard.press('l');
   said(turned !== before && redrawn !== drawn && (await page.evaluate(() => document.documentElement.dataset.theme)) === before, `a look changed draws the graph again in its ink (${before} to ${turned})`);
+
+  // Laid out in a worker, and to the same places on the page: asked to, where no worker may be made, and where the
+  // worker fails as it starts (taken up on the page).
+  const whereLaid = await surface.getAttribute('data-layout');
+  const settledOf = async (query, before) => {
+    const other = await browser.newPage({ viewport: { width: 1440, height: 860 } });
+    other.on('pageerror', (error) => errors.push(error.message));
+    if (before) await other.addInitScript(before);
+    await other.goto(`${address}/?still&tier=full${query}`);
+    await waitForBadge(other, '.line-badge');
+    await other.evaluate(() => document.activeElement?.blur());
+    await other.keyboard.press('Alt+l');
+    await other.waitForFunction(() => window.moonglassDemo.graphSettled(), null, { timeout: 20000 });
+    const got = await other.evaluate(() => ({ places: JSON.stringify([...window.moonglassDemo.graphSettled()]), where: document.querySelector('.mg-graph-surface').dataset.layout, why: document.querySelector('.mg-graph-surface').dataset.layoutWhy ?? '' }));
+    await other.close();
+    return got;
+  };
+  const inWorker = await settledOf('');
+  const onPage = await settledOf('&graphworker=off');
+  const refused = await settledOf('', () => (window.Worker = function () { throw new Error('refused by the page’s policy'); }));
+  const broken = await settledOf('', () => {
+    const Real = window.Worker;
+    window.Worker = class extends Real { constructor() { super(URL.createObjectURL(new Blob(['throw new Error("broken")'], { type: 'text/javascript' }))); } };
+  });
+  said(whereLaid === 'worker' && inWorker.where === 'worker', `the graph is laid out in a worker (${whereLaid})`);
+  said(onPage.where === 'page' && onPage.places === inWorker.places, 'laid out on the page when asked, to the very same places');
+  said(refused.where === 'page' && /could not be made/.test(refused.why) && refused.places === inWorker.places, `where no worker may be made, on the page, to the same places (${refused.why})`);
+  said(broken.where === 'page' && /worker failed/.test(broken.why) && broken.places === inWorker.places, `a worker that fails is taken up on the page, to the same places (${broken.why})`);
+
+  // With --measure: the frames while 2,000 and 8,000 things lay out, in a worker and on the page.
+  if (process.argv.includes('--measure')) {
+    for (const n of [2000, 8000]) {
+      const gaps = {};
+      for (const worker of ['on', 'off']) {
+        const other = await browser.newPage({ viewport: { width: 1440, height: 860 } });
+        await other.goto(`${address}/?still&tier=full&graph=${n}&graphworker=${worker}`);
+        await waitForBadge(other, '.line-badge');
+        await other.evaluate(() => document.activeElement?.blur());
+        const measuring = other.evaluate(() => new Promise((done) => {
+          const all = [];
+          let last = performance.now();
+          const began = last;
+          const look = (t) => {
+            all.push(t - last);
+            last = t;
+            if (!window.moonglassDemo.graphSettled()) return void requestAnimationFrame(look);
+            const sorted = [...all].sort((a, b) => a - b);
+            done({ ms: Math.round(t - began), mean: all.reduce((a, b) => a + b, 0) / all.length, p95: sorted[Math.floor(sorted.length * 0.95)] });
+          };
+          requestAnimationFrame(look);
+        }));
+        await other.waitForTimeout(100);
+        await other.keyboard.press('Alt+l');
+        gaps[worker] = await measuring;
+        await other.close();
+      }
+      const line = (one) => `${(one.ms / 1000).toFixed(1)} s, a frame every ${one.mean.toFixed(1)} ms (95th ${one.p95.toFixed(1)})`;
+      said(gaps.on.mean <= gaps.off.mean + 1, `${n.toLocaleString('en')} things: in a worker ${line(gaps.on)}; on the page ${line(gaps.off)}`);
+    }
+  }
 
   said((await unreachable(page)).length === 0, `every command of the demo has a key or the palette (${(await unreachable(page)).join(', ') || 'none left'})`);
   said(errors.length === 0, `no page errors (${errors.join('; ') || 'none'})`);

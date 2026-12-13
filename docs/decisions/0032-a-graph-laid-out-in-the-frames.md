@@ -2,7 +2,7 @@
 
 ## Status
 
-accepted
+superseded by [0035](0035-a-graph-laid-out-in-a-worker.md)
 
 ## Date
 

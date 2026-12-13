@@ -39,7 +39,32 @@ export function supplyGraph(): GraphSource {
   return { nodes: () => nodes, links: () => links };
 }
 
-/** The Graph view: what is opened is said in a toast. */
+/** A big graph for measuring (`?graph=8000`): a tree of parts, three to a parent, with a link across every seventh. */
+export function bigGraph(n: number): GraphSource {
+  const kinds = ['station', 'part', 'supplier', 'car'];
+  const nodes: GraphNode[] = Array.from({ length: n }, (_, i) => ({ id: `g${i}`, label: `Part ${i + 1}`, kind: kinds[i % kinds.length]! }));
+  const links: GraphLink[] = [];
+  for (let i = 1; i < n; i += 1) {
+    links.push({ from: `g${i}`, to: `g${Math.floor((i - 1) / 3)}` });
+    if (i % 7 === 0) links.push({ from: `g${i}`, to: `g${Math.floor(i / 2)}` });
+  }
+  return { nodes: () => nodes, links: () => links };
+}
+
+/** The places the graph last settled at, for a check. */
+export let graphSettled: ReadonlyMap<string, { x: number; y: number }> | null = null;
+
+/** The Graph view: what is opened is said in a toast; `?graphworker=off` lays it out on the page. */
 export function SupplyGraph({ app, source }: { app: MoonGlass; source: GraphSource }) {
-  return <GraphCanvas app={app} source={source} label="Supply" onOpen={(node) => app.toasts.add(`${node.label}: a ${node.kind ?? 'thing'}`)} />;
+  const worker = new URLSearchParams(location.search).get('graphworker') !== 'off';
+  return (
+    <GraphCanvas
+      app={app}
+      source={source}
+      label="Supply"
+      worker={worker}
+      onSettled={(places) => (graphSettled = new Map([...places].map(([id, at]) => [id, { x: at.x, y: at.y }])))}
+      onOpen={(node) => app.toasts.add(`${node.label}: a ${node.kind ?? 'thing'}`)}
+    />
+  );
 }

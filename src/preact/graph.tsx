@@ -10,7 +10,9 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import type { MoonGlass } from '../core/app.ts';
 import type { GraphNode, GraphSource, GraphView, Point } from '../core/graph.ts';
-import { hitAt, kept, labelsPlaced, layoutStep, linkedToward, neighboursOf, onScreen, placesOf, STEPS, strengthAt } from '../core/graph.ts';
+import { hitAt, kept, labelsPlaced, linkedToward, neighboursOf, onScreen, placesOf } from '../core/graph.ts';
+import type { LayoutRun } from '../core/graphrun.ts';
+import { runLayout } from '../core/graphrun.ts';
 import { DRAG_FROM } from '../core/drag.ts';
 import { navigate } from '../nav/controller.ts';
 
@@ -26,16 +28,22 @@ export interface GraphCanvasProps {
   onOpen?: (node: GraphNode) => void;
   /** A kind's colour, where the board's own order of colours is not wanted. */
   colourOf?: (kind: string) => string;
+  /** Whether the layout may run in a worker (where one can be had); on the page a slice of each frame where not. */
+  worker?: boolean;
+  /** Told the places once the layout has settled: to keep them, or for a check. */
+  onSettled?: (places: ReadonlyMap<string, Point>) => void;
 }
 
-export function GraphCanvas({ app, source, label, onOpen, colourOf }: GraphCanvasProps) {
+export function GraphCanvas({ app, source, label, onOpen, colourOf, worker = true, onSettled }: GraphCanvasProps) {
   const holder = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const [, redraw] = useState(0);
   const [chosen, setChosen] = useState<string | null>(null);
   const [words, setWords] = useState('');
   const [off, setOff] = useState<ReadonlySet<string>>(new Set());
-  const state = useRef({ places: new Map<string, Point>(), step: 0, view: { x: 0, y: 0, scale: 1 } as GraphView, fitted: false, hover: null as string | null, chosen: null as string | null, shown: new Set<string>() });
+  const state = useRef({ places: new Map<string, Point>(), run: null as LayoutRun | null, settled: false, view: { x: 0, y: 0, scale: 1 } as GraphView, fitted: false, hover: null as string | null, chosen: null as string | null, shown: new Set<string>() });
+  const settledTold = useRef(onSettled);
+  settledTold.current = onSettled;
   const nodes = source.nodes();
   const links = source.links();
   const kinds = [...new Set(nodes.map((one) => one.kind ?? ''))];
@@ -49,16 +57,22 @@ export function GraphCanvas({ app, source, label, onOpen, colourOf }: GraphCanva
   useEffect(() => {
     const lay = () => {
       const now = state.current;
+      now.run?.stop();
       now.places = placesOf(source.nodes());
-      now.step = 0;
+      now.run = runLayout({ places: now.places, links: source.links(), worker, moved: () => app.frames.invalidate() });
+      now.settled = false;
       now.fitted = false;
       neighbours.current = neighboursOf(source.links());
       app.frames.invalidate();
       redraw((n) => n + 1);
     };
     lay();
-    return source.listen?.(lay);
-  }, [source]);
+    const unlisten = source.listen?.(lay);
+    return () => {
+      unlisten?.();
+      state.current.run?.stop();
+    };
+  }, [source, worker]);
 
   useEffect(() => {
     const element = holder.current!;
@@ -79,17 +93,23 @@ export function GraphCanvas({ app, source, label, onOpen, colourOf }: GraphCanva
       const scale = Math.min(4, Math.max(0.05, Math.min((width - 60) / Math.max(1, right - left), (height - 60) / Math.max(1, bottom - top))));
       state.current.view = { x: (left + right) / 2, y: (top + bottom) / 2, scale };
     };
-    // The layout, a few steps a frame while it has steps left; the app's frames keep going only while it has.
-    const stopGoing = app.frames.keepGoing(() => state.current.step < STEPS);
+    // The layout, in a worker or a few steps a frame on the page, while it has steps left; the app's frames keep
+    // going only while it has.
+    const stopGoing = app.frames.keepGoing(() => !(state.current.run?.done() ?? true));
     const unframe = app.frames.onFrame(() => {
       const now = state.current;
-      const began = performance.now();
-      while (now.step < STEPS && performance.now() - began < SLICE_MS) {
-        layoutStep(now.places, source.links(), strengthAt(now.step));
-        now.step += 1;
+      now.run?.frame(SLICE_MS);
+      const done = now.run?.done() ?? true;
+      // Where it was laid out, and why on the page, for a person's tools and the checks.
+      element.dataset.layout = now.run?.where ?? 'page';
+      if (now.run?.why) element.dataset.layoutWhy = now.run.why;
+      else delete element.dataset.layoutWhy;
+      if (!now.fitted || !done) fit();
+      if (done) now.fitted = true;
+      if (done && !now.settled) {
+        now.settled = true;
+        settledTold.current?.(now.places);
       }
-      if (!now.fitted || now.step < STEPS) fit();
-      if (now.step >= STEPS) now.fitted = true;
       const { width, height, ratio } = size();
       if (surface.width !== Math.round(width * ratio) || surface.height !== Math.round(height * ratio)) {
         surface.width = Math.max(1, Math.round(width * ratio));

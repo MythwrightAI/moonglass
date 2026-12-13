@@ -28,7 +28,8 @@ import { carOf, LineModel, logOf, transportOf } from './model.ts';
 import { DemoFiles, OpenFile } from './files.tsx';
 import { addHelp } from './help.tsx';
 import { OrdersBoard, ordersBoard } from './board.tsx';
-import { SupplyGraph, supplyGraph } from './graph.tsx';
+import * as graphs from './graph.tsx';
+import { bigGraph, SupplyGraph, supplyGraph } from './graph.tsx';
 import { addNewOrder, NewOrderDialog } from './order.tsx';
 import { DemoBar, DemoRail, Icon } from './shell.tsx';
 import { FloorPlan, inspectorOf, Notes, Resources, Throughput } from './views.tsx';
@@ -228,7 +229,8 @@ app.views.add({ id: 'ledger', title: 'Ledger', glyph: 'log', home: 'main', body:
 const board = ordersBoard();
 app.views.add({ id: 'board', title: 'Board', glyph: 'stations', home: 'main', body: { kind: 'custom', component: () => <OrdersBoard app={app} source={board} /> } });
 // The stations, their parts, who supplies them and the cars at each, as a graph (decision 0032), opened with Alt+L.
-const graph = supplyGraph();
+const bigAsked = Number(new URLSearchParams(location.search).get('graph') ?? 0);
+const graph = bigAsked > 0 ? bigGraph(bigAsked) : supplyGraph();
 app.views.add({ id: 'graph', title: 'Graph', glyph: 'stations', home: 'main', body: { kind: 'custom', component: () => <SupplyGraph app={app} source={graph} /> } });
 // The table that edits: Enter or typing edits a cell, Enter saves and goes down, Tab right, Esc leaves it; New part adds.
 const parts = partsTable();
@@ -437,7 +439,7 @@ function Shell() {
 retier();
 hearKeys(app);
 // For the browser check: it holds every command to having keys (`app.unreachable()`), as an app's own check would.
-(window as unknown as { moonglassDemo: { app: MoonGlass; effects: EffectsHook; graph: typeof graph; ledger: typeof ledger; ledgerDown: (down: boolean) => void } }).moonglassDemo = { app, effects, graph, ledger, ledgerDown: (down) => void (ledgerDown = down) };
+(window as unknown as { moonglassDemo: { app: MoonGlass; effects: EffectsHook; graph: typeof graph; graphSettled: () => typeof graphs.graphSettled; ledger: typeof ledger; ledgerDown: (down: boolean) => void } }).moonglassDemo = { app, effects, graph, graphSettled: () => graphs.graphSettled, ledger, ledgerDown: (down) => void (ledgerDown = down) };
 render(<Shell />, document.getElementById('root')!);
 void app.extensions.restore();
 frames.invalidate();

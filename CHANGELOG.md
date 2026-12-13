@@ -4,6 +4,20 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.20.1 (2026-12-13)
+
+The graph laid out in a worker (decision 0035, superseding 0032).
+
+- The layout is one kit with nothing outside it (`graphLayoutKit`), on arrays; a worker is made from its own text, so
+  the page and the worker lay a graph out to the same places, to the last bit, and as 0.19.0 did. It is about three
+  times as fast a step.
+- `GraphCanvas` lays out in a worker where one can be had, the page drawing the places it sends; on the page where
+  not (none, refused, failed part way, taken up from where it got). `worker={false}` asks for the page; `onSettled`
+  tells the places once settled; the surface says `data-layout` and why.
+- Measured: at 8,000 things a frame every 16.9 ms in a worker, against 33 ms on the page; at 2,000, 16.6 ms either
+  way (`node test/graph.mjs --measure`, the demo's `?graph=8000`).
+- `test/graph.test.ts` and `test/graph.mjs` hold the same places in a worker, on the page, refused and failed.
+
 ## 0.20.0 (2026-12-13)
 
 What 0.18.0 left out of a table (decision 0034).

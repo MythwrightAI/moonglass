@@ -4,6 +4,8 @@
 // labels placed so none covers another; what a point is over; a graph filtered by kind and by words. The binding
 // (`src/preact/graph.tsx`) draws it on a canvas in the app's frames.
 
+import { graphLayoutKit } from './graphkit.ts';
+
 export interface GraphNode {
   id: string;
   label: string;
@@ -28,97 +30,73 @@ export interface Point {
   y: number;
 }
 
-/** A number from a string, the same each time: a thing's first place comes from its id. */
-function seeded(text: string, salt: number): number {
-  let h = 2166136261 ^ salt;
-  for (let i = 0; i < text.length; i += 1) h = Math.imul(h ^ text.charCodeAt(i), 16777619);
-  return ((h >>> 0) % 100000) / 100000;
-}
+const kit = graphLayoutKit();
 
 /** Each thing's first place: on a disc as wide as the graph needs, from its id, so a graph lays out the same each time. */
 export function placesOf(nodes: readonly GraphNode[]): Map<string, Point> {
-  const radius = 40 * Math.sqrt(nodes.length + 1);
-  return new Map(
-    nodes.map((one) => {
-      const angle = seeded(one.id, 1) * Math.PI * 2;
-      const far = Math.sqrt(seeded(one.id, 2)) * radius;
-      return [one.id, { x: Math.cos(angle) * far, y: Math.sin(angle) * far }];
-    }),
-  );
+  const xy = kit.firstPlaces(nodes.map((one) => one.id));
+  return new Map(nodes.map((one, i) => [one.id, { x: xy[i * 2]!, y: xy[i * 2 + 1]! }]));
 }
 
 /** The forces' strengths: how far things keep apart, how hard links pull, how much each step is damped. */
-export const FORCES = { spacing: 60, pull: 0.04, push: 1600, damping: 0.6, most: 40 } as const;
+export const FORCES = kit.forces;
+
+/** A graph as the kit lays it out: its places side by side, its links as pairs of places, each thing's jitter. */
+export interface Arranged {
+  ids: string[];
+  at: Map<string, number>;
+  xy: Float64Array;
+  links: Int32Array;
+  jitter: Float64Array;
+}
+
+/** `places` and `links` as the kit takes them; a link to a thing not there is left out. */
+export function arranged(places: ReadonlyMap<string, Point>, links: readonly GraphLink[]): Arranged {
+  const ids = [...places.keys()];
+  const at = new Map(ids.map((id, i) => [id, i]));
+  const xy = new Float64Array(ids.length * 2);
+  ids.forEach((id, i) => {
+    const one = places.get(id)!;
+    xy[i * 2] = one.x;
+    xy[i * 2 + 1] = one.y;
+  });
+  const pairs: number[] = [];
+  for (const link of links) {
+    const a = at.get(link.from);
+    const b = at.get(link.to);
+    if (a !== undefined && b !== undefined) pairs.push(a, b);
+  }
+  return { ids, at, xy, links: Int32Array.from(pairs), jitter: kit.jitterOf(ids) };
+}
+
+/** The kit's places written back onto `places`, each point moved in place. */
+export function placedBack(places: Map<string, Point>, ids: readonly string[], xy: Float64Array): void {
+  ids.forEach((id, i) => {
+    const one = places.get(id);
+    if (one) {
+      one.x = xy[i * 2]!;
+      one.y = xy[i * 2 + 1]!;
+    }
+  });
+}
 
 /**
  * One step of the forces on `places` (moved in place): every link pulls its ends towards `spacing` apart; every thing
  * pushes its neighbours within three spacings off (found through a grid, so a step costs about as much as the things
- * do); a faint pull to the middle keeps parts together. Hands back how far the most moved thing went.
+ * do); a faint pull to the middle keeps parts together. Hands back how far the most moved thing went. (A surface
+ * laying out many steps keeps the arrays of `arranged` and calls the kit itself.)
  */
 export function layoutStep(places: Map<string, Point>, links: readonly GraphLink[], strength = 1): number {
-  const moves = new Map<string, Point>();
-  for (const id of places.keys()) moves.set(id, { x: 0, y: 0 });
-  const cell = FORCES.spacing * 3;
-  const grid = new Map<string, string[]>();
-  for (const [id, at] of places) {
-    const key = `${Math.floor(at.x / cell)},${Math.floor(at.y / cell)}`;
-    (grid.get(key) ?? grid.set(key, []).get(key)!).push(id);
-  }
-  for (const [id, at] of places) {
-    const gx = Math.floor(at.x / cell);
-    const gy = Math.floor(at.y / cell);
-    const move = moves.get(id)!;
-    for (let dx = -1; dx <= 1; dx += 1) {
-      for (let dy = -1; dy <= 1; dy += 1) {
-        for (const other of grid.get(`${gx + dx},${gy + dy}`) ?? []) {
-          if (other === id) continue;
-          const there = places.get(other)!;
-          let x = at.x - there.x;
-          let y = at.y - there.y;
-          let d2 = x * x + y * y;
-          if (d2 < 0.01) [x, y, d2] = [seeded(id, 3) - 0.5, seeded(other, 3) - 0.5, 0.5];
-          if (d2 > cell * cell) continue;
-          const push = FORCES.push / d2;
-          const d = Math.sqrt(d2);
-          move.x += (x / d) * push;
-          move.y += (y / d) * push;
-        }
-      }
-    }
-    move.x -= at.x * 0.002;
-    move.y -= at.y * 0.002;
-  }
-  for (const link of links) {
-    const a = places.get(link.from);
-    const b = places.get(link.to);
-    if (!a || !b || a === b) continue;
-    const x = b.x - a.x;
-    const y = b.y - a.y;
-    const d = Math.max(0.01, Math.hypot(x, y));
-    const pull = (d - FORCES.spacing) * FORCES.pull;
-    moves.get(link.from)!.x += (x / d) * pull;
-    moves.get(link.from)!.y += (y / d) * pull;
-    moves.get(link.to)!.x -= (x / d) * pull;
-    moves.get(link.to)!.y -= (y / d) * pull;
-  }
-  let most = 0;
-  for (const [id, move] of moves) {
-    const at = places.get(id)!;
-    const length = Math.hypot(move.x, move.y);
-    const kept = Math.min(length, FORCES.most) * FORCES.damping * strength;
-    if (length > 0) {
-      at.x += (move.x / length) * kept;
-      at.y += (move.y / length) * kept;
-    }
-    most = Math.max(most, kept);
-  }
+  const made = arranged(places, links);
+  const most = kit.step(made.xy, made.links, made.jitter, strength);
+  placedBack(places, made.ids, made.xy);
   return most;
 }
 
 /** How many steps a graph is given, and the strength each step has as they go (cooling, so it settles). */
-export const STEPS = 300;
+export const STEPS = kit.steps;
 export function strengthAt(step: number, steps = STEPS): number {
-  return Math.max(0.05, 1 - step / steps);
+  return kit.strengthAt(step, steps);
 }
 
 /** Each thing's linked things, both ways. */

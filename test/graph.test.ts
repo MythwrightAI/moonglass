@@ -1,7 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import type { GraphLink, GraphNode } from '../src/core/graph.ts';
-import { FORCES, hitAt, kept, labelsPlaced, layoutStep, linkedToward, neighboursOf, onScreen, placesOf, STEPS, strengthAt } from '../src/core/graph.ts';
+import { arranged, FORCES, hitAt, kept, labelsPlaced, layoutStep, linkedToward, neighboursOf, onScreen, placesOf, STEPS, strengthAt } from '../src/core/graph.ts';
+import type { LayoutKit, LayoutTold } from '../src/core/graphkit.ts';
+import { graphLayoutKit, graphWorkerMain } from '../src/core/graphkit.ts';
 
 const ring = (n: number): { nodes: GraphNode[]; links: GraphLink[] } => ({
   nodes: Array.from({ length: n }, (_, i) => ({ id: `n${i}`, label: `Node ${i}`, kind: i % 2 ? 'odd' : 'even' })),
@@ -73,4 +75,46 @@ test('a filter keeps the kinds on and the labels with every word', () => {
   const { nodes } = ring(6);
   assert.deepEqual([...kept(nodes, new Set(['odd']), '')], ['n1', 'n3', 'n5']);
   assert.deepEqual([...kept(nodes, null, 'node 4')], ['n4']);
+});
+
+test('the layout kit runs alone from its own text, to the same places to the last bit', () => {
+  const { nodes, links } = ring(200);
+  const alone = new Function(`return (${graphLayoutKit.toString()})`)()() as LayoutKit;
+  const here = graphLayoutKit();
+  const made = arranged(placesOf(nodes), links);
+  const one = made.xy.slice();
+  const two = made.xy.slice();
+  for (let step = 0; step < 60; step += 1) {
+    here.step(one, made.links, made.jitter, here.strengthAt(step));
+    alone.step(two, made.links, made.jitter, alone.strengthAt(step));
+  }
+  assert.deepEqual([...two], [...one]);
+});
+
+test('a worker’s body lays a graph out a slice at a time, telling its places, to where the page would lay it', async () => {
+  const { nodes, links } = ring(300);
+  const page = laid(nodes, links).places;
+  const made = arranged(placesOf(nodes), links);
+  const told: LayoutTold[] = [];
+  const scope: Parameters<typeof graphWorkerMain>[0] = { onmessage: null, postMessage: (one) => void told.push(one) };
+  graphWorkerMain(scope, graphLayoutKit);
+  scope.onmessage!({ data: { kind: 'lay', round: 1, xy: made.xy, links: made.links, jitter: made.jitter, from: 0, steps: STEPS } });
+  for (let turn = 0; turn < 10_000 && told.at(-1)?.step !== STEPS; turn += 1) await new Promise((done) => setImmediate(done));
+  const last = told.at(-1)!;
+  assert.equal(last.step, STEPS);
+  assert.ok(told.length >= 1 && told.every((one, i) => i === 0 || one.step > told[i - 1]!.step), 'its places told as it went, each further on');
+  const fromWorker = made.ids.map((id, i) => ({ id, x: last.xy[i * 2], y: last.xy[i * 2 + 1] }));
+  assert.deepEqual(fromWorker, made.ids.map((id) => ({ id, ...page.get(id)! })));
+});
+
+test('a new ask to a worker stops what it was doing: nothing more of the old is told', async () => {
+  const { nodes, links } = ring(2000);
+  const made = arranged(placesOf(nodes), links);
+  const told: LayoutTold[] = [];
+  const scope: Parameters<typeof graphWorkerMain>[0] = { onmessage: null, postMessage: (one) => void told.push(one) };
+  graphWorkerMain(scope, graphLayoutKit);
+  scope.onmessage!({ data: { kind: 'lay', round: 1, xy: made.xy.slice(), links: made.links, jitter: made.jitter, from: 0, steps: STEPS } });
+  scope.onmessage!({ data: { kind: 'stop', round: 2 } });
+  for (let turn = 0; turn < 50; turn += 1) await new Promise((done) => setImmediate(done));
+  assert.equal(told.filter((one) => one.round === 1).length, 1, 'only the slice already done when it was stopped');
 });
