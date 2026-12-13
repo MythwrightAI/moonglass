@@ -22,7 +22,7 @@ function typed(text: string, caret: number, keys: string, state: VimState = VIM_
   return { state: now, field };
 }
 /** `<Esc>` and `<C-r>` among plain letters. */
-const split = (keys: string) => keys.match(/<Esc>|<C-r>|<CR>|<BS>|./gu)!.map((one) => ({ '<Esc>': 'Escape', '<C-r>': 'ctrl+r', '<CR>': 'Enter', '<BS>': 'Backspace' })[one] ?? one);
+const split = (keys: string) => keys.match(/<Esc>|<C-r>|<C-d>|<CR>|<BS>|./gu)!.map((one) => ({ '<Esc>': 'Escape', '<C-r>': 'ctrl+r', '<C-d>': 'ctrl+d', '<CR>': 'Enter', '<BS>': 'Backspace' })[one] ?? one);
 const text = (start: string, caret: number, keys: string) => typed(start, caret, keys).field.text;
 const caret = (start: string, at: number, keys: string) => typed(start, at, keys).field.caret;
 
@@ -150,4 +150,53 @@ test('the status line says the mode and the keys of a command not yet whole; a k
   assert.equal(vimKey(VIM_START, { text: 'one', caret: 0 }, 'q').handled, true, 'a letter that is no command is still Vim’s, never typed');
   assert.equal(vimKeyOf({ key: 'Shift', ctrlKey: false, metaKey: false, altKey: false }), null);
   assert.equal(vimKeyOf({ key: 'k', ctrlKey: false, metaKey: false, altKey: true }), null, 'Alt keys are the app’s');
+});
+
+test('/ and ? search forward and back round the ends; n and N find it again either way, with counts', () => {
+  const lines = 'paint the body\nthen paint the roof\nand paint again';
+  assert.equal(caret(lines, 0, '/paint<CR>'), 20);
+  assert.equal(caret(lines, 0, '/paint<CR>n'), 39);
+  assert.equal(caret(lines, 0, '/paint<CR>nn'), 0, 'round the end to the first');
+  assert.equal(caret(lines, 0, '/paint<CR>2n'), 0);
+  assert.equal(caret(lines, 20, '?paint<CR>'), 0);
+  assert.equal(caret(lines, 20, '?paint<CR>N'), 20, 'N goes the other way');
+  assert.equal(caret(lines, 0, '/zebra<CR>'), 0, 'nothing found, nothing moves');
+  assert.equal(caret(lines, 0, '/paint<CR>/<CR>'), 39, 'Enter on nothing looks for the last again');
+});
+
+test('a search is typed in the status line: Backspace takes a letter off, or out of it when empty; Esc lets it go', () => {
+  const half = typed('one two', 0, '/twx<BS>');
+  assert.equal(vimSaid(half.state), '/tw');
+  assert.equal(typed('one two', 0, '/two<Esc>').field.caret, 0);
+  assert.equal(typed('one two', 0, '/<BS>').state.searching, null);
+  assert.equal(typed('one two', 0, '/two<CR>').field.caret, 4);
+});
+
+test('* and # look for the whole word under the caret, forward and back', () => {
+  const words = 'car cart car scar car';
+  assert.equal(caret(words, 0, '*'), 9, 'not cart, not scar');
+  assert.equal(caret(words, 0, '**'), 18);
+  assert.equal(caret(words, 18, '#'), 9);
+  assert.equal(caret(words, 0, '*N'), 0);
+});
+
+test('Ctrl+D and Ctrl+U go half the box down and up; + and - to the next and last lines’ first letter; } and { by paragraph', () => {
+  const many = Array.from({ length: 30 }, (_, i) => `line ${i}`).join('\n');
+  const down = vimKey(VIM_START, { text: many, caret: 0, half: 5 }, 'ctrl+d');
+  assert.equal(down.handled, true);
+  assert.equal(many.slice(0, down.field.caret).split('\n').length - 1, 5);
+  const up = vimKey(down.state, { ...down.field, half: 5 }, 'ctrl+u');
+  assert.equal(up.field.caret, 0);
+  assert.equal(text(many, 0, 'd<C-d>').split('\n')[0], 'line 11', 'd and Ctrl+D take the lines between (ten where the box says none)');
+  assert.equal(caret('one\n  two', 0, '+'), 6);
+  assert.equal(caret('one\n  two', 6, '-'), 0);
+  const paras = 'one\ntwo\n\nthree\nfour\n\nfive';
+  assert.equal(caret(paras, 0, '}'), 8);
+  assert.equal(caret(paras, 0, '}}'), 20);
+  assert.equal(caret(paras, 20, '{'), 8);
+});
+
+test('Delete takes the letter under the caret; "_ takes words away and keeps the registers as they were', () => {
+  assert.equal(vimKey(VIM_START, { text: 'abc', caret: 1 }, 'Delete').field.text, 'ac');
+  assert.equal(text('one two', 0, 'yw"_dwP'), 'one two', 'what was yanked is still there to put');
 });

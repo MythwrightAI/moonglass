@@ -4,6 +4,18 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.26.1 (2026-12-13)
+
+Vim mode's parity with Mythwright's (decision 0042).
+
+- `/` and `?` search, typed in the status line (Backspace, Esc, Enter; Enter on nothing looks for the last again),
+  round the ends; `n` and `N` find it again, with counts, in Normal and Visual; `*` and `#` the whole word under the
+  caret.
+- Ctrl+D and Ctrl+U by half the lines the box shows; `+`, `-` and Enter to the next and last lines' first letter; `}`
+  and `{` by paragraph; Delete; the `"_` register.
+- Macros and marks are not made: Mythwright's Vim has neither.
+- `test/vim.test.ts` and `test/vim.mjs` hold them.
+
 ## 0.26.0 (2026-12-13)
 
 The inventory's eighth step, second part (decision 0041): Vim mode.

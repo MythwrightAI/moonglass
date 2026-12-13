@@ -87,3 +87,4 @@ that exists, and this index to every entry with its status and date.
 | [0039](0039-charts-of-several-series.md) | Charts of several series, each told by colour and shape, zoomed and walked by the keys | accepted | 2026-12-13 |
 | [0040](0040-a-persons-own-keys.md) | A person changes any key on the Hotkeys page, told first what it would clash with, and F6 goes round the panes | accepted | 2026-12-13 |
 | [0041](0041-vim-mode.md) | Vim mode in the boxes written in, off until a person turns it on | accepted | 2026-12-13 |
+| [0042](0042-vim-search-and-parity.md) | Vim mode searches, and has what Mythwright's Vim has | accepted | 2026-12-13 |

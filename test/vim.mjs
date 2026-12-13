@@ -82,6 +82,15 @@ try {
   const put = await value();
   said(two === 'one one line\none one line' && visualLine === '-- VISUAL LINE --' && one === 'one one line' && put === 'oneone one line', `yy and p, Visual Line and d, Visual and y (${put}); the status line says ${visualLine}`);
 
+  // / searches, the words typed said in the status line; n finds it again round the end.
+  await keys('0/line');
+  const searching = await mode();
+  await keys('<Enter>');
+  const found = await field.evaluate((box) => box.selectionStart);
+  await keys('n');
+  const foundAgain = await field.evaluate((box) => box.selectionStart);
+  said(searching === '/line' && found === 11 && foundAgain === 11, `/ searches, said as it is typed (${searching}), and n finds it again round the end (at ${found}, then ${foundAgain})`);
+
   // Enter sends in Insert only; the app's own keys still work in Normal.
   const notes = () => page.locator('.notes .notes-note').count();
   const before = await notes();

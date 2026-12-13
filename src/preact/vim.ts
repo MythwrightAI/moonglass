@@ -52,7 +52,10 @@ export function hearVim(app: MoonGlass): () => void {
     // Where the caret is now, if the person moved it by the pointer since.
     const mine = vimSelection(was, { text: box.value, caret: was.caret });
     const caret = was.mode === 'insert' || box.selectionStart !== mine.start || box.selectionEnd !== mine.end ? (box.selectionStart ?? 0) : was.caret;
-    const done = vimKey({ ...was, registers }, { text: box.value, caret }, key);
+    // Half the lines the box shows, for Ctrl+D and Ctrl+U.
+    const line = parseFloat(getComputedStyle(box).lineHeight) || 20;
+    const half = Math.max(1, Math.floor(box.clientHeight / line / 2));
+    const done = vimKey({ ...was, registers }, { text: box.value, caret, half }, key);
     registers = done.state.registers;
     const next = { ...done.state, caret: done.field.caret };
     states.set(box, next);
