@@ -63,7 +63,8 @@ export function Tips({ wait = TIP_WAIT_MS }: { wait?: number }) {
       if (!thing.hasAttribute('aria-label') && !thing.hasAttribute('aria-labelledby') && !thing.textContent?.trim()) thing.setAttribute('aria-label', words);
     };
     const over = (event: Event) => {
-      if (!(event.target instanceof Element)) return away();
+      // Never while a button is held: a tab dragged over the others would have one's name come up under it.
+      if (!(event.target instanceof Element) || ((event as PointerEvent).buttons ?? 0) !== 0) return away();
       adopt(event.target);
       return event.target.closest('[data-tip]') ? later(event.target) : away();
     };

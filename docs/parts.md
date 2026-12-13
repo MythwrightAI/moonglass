@@ -33,7 +33,8 @@ corners). In the bubbles demo (`/bubbles/`).
 ```
 
 - Shown `TIP_WAIT_MS` (400 ms) after the pointer rests on, or the keyboard reaches, anything with `data-tip`; by
-  presence (a fade); put away as the pointer or the keyboard leaves, on Esc, on a press, or as the page scrolls.
+  presence (a fade); put away as the pointer or the keyboard leaves, on Esc, on a press, or as the page scrolls; never
+  while a pointer button is held (a drag).
 - A small pane, glass at the full tier and solid below, square corners: the label and the key as a chip.
 - Where it stands is `tipPlace(thing, size, view, prefer = 'below', gap = 6, margin = 8)` (pure): the side it asks for
   where it fits, else the opposite, else one of the other two; centred on its thing and kept 8 px inside the window.

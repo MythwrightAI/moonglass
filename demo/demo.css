@@ -19,6 +19,11 @@
   animation: shell-in 700ms var(--mg-ease);
 }
 
+/* A still demo (`?still`, for a check) is in its place from the first frame. */
+:root[data-still] .shell {
+  animation: none;
+}
+
 @keyframes shell-in {
   from {
     opacity: 0;

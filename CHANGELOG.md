@@ -4,6 +4,16 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.32.1 (2026-12-13)
+
+The shots check's Line panel, scrolled now and then, found and fixed (decision 0054).
+
+- `?still` keeps the demo's shell in its place from the first frame. It had slid up 8 px over 700 ms as it came in.
+  Under load, a check pressed a button while it slid. Playwright, finding the button not stable, tried again with a
+  forced alignment that scrolled the Line panel. Ten copies of `test/shots.mjs` at once had failed 17 of 20 runs.
+- The kit's tooltip shows no name while a pointer button is held. A tab dragged over the others had one's name come up
+  under it, which was the next failure in the same crowd. Ten copies now pass 20 of 20.
+
 ## 0.32.0 (2026-12-13)
 
 An outline an app keeps (decision 0053), so a column of steps such as ArgoFab's is the kit's `Outline`.

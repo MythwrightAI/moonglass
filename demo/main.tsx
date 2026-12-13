@@ -84,11 +84,15 @@ let speedSettings = 0;
 let short = false;
 
 /**
- * For a check's pictures: `?still` starts the line paused with nothing built, so nothing of the demo moves by itself;
+ * For a check's pictures: `?still` starts the line paused with nothing built and the shell in its place from the first
+ * frame, so nothing of the demo moves by itself;
  * `?tier=` starts the tier chosen rather than auto, which settles by how fast frames are drawn.
  */
 const asked = new URLSearchParams(location.search);
 const startTier = asked.get('tier') ?? 'auto';
+// Still from its first frame: the shell comes in at once rather than sliding up for 700 ms (decision 0054). A check
+// that pressed something while it slid found it moving, and Playwright, trying again, scrolled the panel it was in.
+if (asked.has('still')) document.documentElement.dataset.still = 'true';
 
 const linePanel = panel('Line', (ui) => {
   ui.heading('Run');
