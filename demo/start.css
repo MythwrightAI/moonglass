@@ -28,3 +28,8 @@
   max-width: 720px;
   padding: 24px 20px 48px 40px;
 }
+
+.demo-guide-comment {
+  margin-top: 24px;
+  border-top: 1px solid var(--mg-line);
+}

@@ -369,3 +369,68 @@
   color: var(--mg-faint);
   font-size: calc(11px * var(--mg-size));
 }
+
+/* The formatting toolbar (gap 16): one line over the words, quiet until pointed at, the least used under "…". */
+.mg-composer-tools {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 1px;
+  min-width: 0;
+  min-height: calc(30px * var(--mg-tall));
+  overflow: visible;
+}
+
+.mg-composer-tool {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: calc(26px * var(--mg-tall));
+  height: calc(26px * var(--mg-tall));
+  padding: 0;
+  border: 0;
+  border-radius: var(--mg-radius);
+  background: transparent;
+  color: var(--mg-faint);
+  font: inherit;
+  font-size: calc(14px * var(--mg-size));
+  line-height: 1;
+  opacity: 0.6;
+  cursor: pointer;
+}
+
+.mg-composer-tool .mg-icon {
+  width: calc(15px * var(--mg-size));
+  height: calc(15px * var(--mg-size));
+}
+
+.mg-composer-tool:hover,
+.mg-composer-tool:focus-visible,
+.mg-composer-tool[aria-expanded='true'] {
+  opacity: 1;
+  color: var(--mg-text);
+}
+
+.mg-composer-more-wrap {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+}
+
+.mg-composer-more-menu {
+  top: calc(100% + 4px);
+  bottom: auto;
+}
+
+/* The flush look (`look="flush"`): no box and no fill of its own, the tools over the words, as a channel draws it. */
+.mg-composer[data-look='flush'] {
+  gap: 6px;
+  padding: calc(10px * var(--mg-density)) calc(10px * var(--mg-density)) calc(8px * var(--mg-density));
+}
+
+.mg-composer[data-look='flush'] .mg-composer-row,
+.mg-composer[data-look='flush'] .mg-composer-row:focus-within {
+  padding: 0;
+  background: transparent;
+  box-shadow: none;
+}

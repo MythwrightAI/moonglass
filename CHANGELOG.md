@@ -4,6 +4,17 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.55.0 (2026-12-13)
+
+The composer's folding toolbar, drawn flush (decision 0080; gap 16).
+
+- `Composer tools`: bold, italic, struck, code, a link, the lists, a quote and a code block over the words, each with
+  its tip and keys, used on what is chosen; on one line at any width, the least used under "…" by the keys as by a
+  press. `formatWritten` and `foldTools` are the core's, with tests.
+- `Composer look="flush"`: no ground or box, the tools over the words.
+- The demo's Guide has a comment with them; `test/toolbar.mjs` with the shot `composer-tools`; the shot `page-top`
+  taken again with the comment under the page.
+
 ## 0.54.0 (2026-12-13)
 
 A page as Mythwright draws one (decision 0079; gaps 32, 33 and 34).

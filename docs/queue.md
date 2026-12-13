@@ -7,14 +7,20 @@ demo entries, a decision entry, `docs/parts.md` and the changelog. Versions stay
 
 ## Landed but not yet run in full
 
-- None: 0.50.0 to 0.54.0 were each run whole (every shot check in three copies, and the others).
+- None: 0.50.0 to 0.55.0 were each run whole (every shot check in three copies, and the others).
 
 ## Next, in order
 
 1. **Heads and tables** (Mythwright client worker): done; 35, 36, 23 and 45 in 0.50.0, 37 and 41 in 0.51.0, 38 and 39
    in 0.52.0 with 49 (the side peek's tokens) and 50 (`ViewTabs`' end).
-2. **16** the composer's folding toolbar, drawn flush (Mythwright client worker; inventory row 5).
-3. **MessageList** (Mythwright client worker): windowed, older messages fetched on scroll up, merged by id as they
+2. **16** the composer's folding toolbar, drawn flush: in 0.55.0.
+3. **Small, ahead of MessageList** (Mythwright client worker, from 0.51): **52** `TableViews`' view source passes
+   `change` on but not `add`, so a grid's foot + New does nothing under `TableViews`: pass `add` through the view source,
+   the new row landing where the view puts it; **53** a list's `sub` taking a tone (good, warn, error, neutral: "Running"
+   in green); **54** room under a list's band head for the app's own rows (Mythwright's team rows under each project's
+   band, above its agents); **55** `Field look="form"`'s label size and line as tokens (Mythwright's 12 px on 17.4 at
+   600; the kit draws 13 px on 18.85). With 43 and 44 these are the last beside failures the client has.
+4. **MessageList** (Mythwright client worker): windowed, older messages fetched on scroll up, merged by id as they
    come, grouped by author within minutes, day dividers, a "new since you last read" line, a thread beside it, words
    by `Prose` (`compact`, `marks`), arrows between messages and Enter for the thread, a source whose changes answer
    by a promise and may be refused in a sentence.
@@ -32,19 +38,19 @@ demo entries, a decision entry, `docs/parts.md` and the changelog. Versions stay
    two texts the app gives, side by side or in one column, the words changed marked within a line, unchanged runs
    folded, windowed for a long file, and keys to the next and previous change. A value diff (two JSON values as a tree,
    the changes marked) comes with 47.
-4. **EmojiPicker and Reactions** (Mythwright client worker): searchable by name, recent first, the app's own emoji
+5. **EmojiPicker and Reactions** (Mythwright client worker): searchable by name, recent first, the app's own emoji
    from the source (a name and a picture); reactions as chips with counts and who, one's own lit; a toggle answered
    later and maybe refused.
-5. **A sign-in page part** (Mythwright client worker): a factory's sign-in screen, a one-time link, a refusal as a
+6. **A sign-in page part** (Mythwright client worker): a factory's sign-in screen, a one-time link, a refusal as a
    sentence, plain, square corners.
-6. **How a canvas mixes HTML frames and GPU-drawn layers** (the coordinator): a small prototype of each, under
+7. **How a canvas mixes HTML frames and GPU-drawn layers** (the coordinator): a small prototype of each, under
    `experiments/canvas-mix/`: (a) separate planes, HTML in one and the GPU in another, no interleaving; (b) a `<canvas>`
    for each GPU layer inside the HTML, interleaved by z-order, under the cap on contexts a page has; (c) one WebGPU
    device drawing into many canvases, interleaved with no cap, and what the WebGL2 rung can do; (d) a frame either web
    or art, never mixed. Measure each on pan and zoom with 50 frames, where the context cap bites in each engine, one
    selection, snapping and undo across both kinds, exporting a mixed frame, and the WebGL2 and 2D rungs. Written up with
    figures and a recommendation in `docs/canvas-mix.md`; `FrameCanvas` follows from it. Headless only.
-7. **`FrameCanvas`** (decision 0068, the owner's word): frames as HTML on an endless board, pan and zoom, selection,
+8. **`FrameCanvas`** (decision 0068, the owner's word): frames as HTML on an endless board, pan and zoom, selection,
    moves, resizing, snapping with guides and rulers, a layers outline and an inspector, every change answered by the
    app. Mythwright's Design page as it looks today is the bar.
 
@@ -67,6 +73,15 @@ Not to start until the coordinator says: forum parts (votes, post cards, polls, 
 Near the tokens, from ArgoFab's hand-back: a size token that takes a length written in CSS (`clamp(18px, 3vw, 40px)`
 for `page-margin`), checked for safety as every value is; the display type's constant as a token is in 0.47.0
 (`display-base`).
+
+## Notes for whoever is next
+
+- **43** and **44** are small and token-shaped; they may ride with the next version, as 45, 49, 50 and 51 did.
+- `demo/demo.css` is near the 1,000-line limit: a new page's styles go in a file of their own beside it (`demo/start.css`,
+  imported by `demo.css`).
+- A field whose value the app may change and a person types in: write the app's value in only as it changes, never in
+  an effect run as it is first drawn (on a loaded page that effect comes after the first keys; `TitleField`, 0.52.0).
+- A check typing into something just opened waits for it to have the keyboard first (decision 0050).
 
 ## How the last versions were landed
 

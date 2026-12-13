@@ -799,6 +799,17 @@ views gone to by places, the rail and keys (decision 0070). A `RailItem` is `{ v
 
 `test/pages.mjs`, with the shot `page-top`. The demo's Guide (Alt+Shift+G).
 
+## The composer's formatting toolbar
+
+```tsx
+<Composer look="flush" tools onSend={send} />                       // every tool; or tools={['bold', 'link', 'bullets']}
+```
+
+- Decision 0080. Each tool named by its tip with its keys; the least used fold under "…" as the row narrows (`foldTools`,
+  `FORMAT_DROPS`); what each does is `formatWritten`.
+
+`test/format.test.ts`, `test/toolbar.mjs` with the shot `composer-tools`. The demo's Guide, its comment.
+
 ## A view the server shows
 
 ```ts

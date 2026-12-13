@@ -6,6 +6,9 @@
 //
 // The look is flush: the field has its own fill and no border, and no ring while typed in: the caret shows it.
 
+import type { FormatTool } from '../core/format.ts';
+import { FORMAT_TOOLS, formatWritten } from '../core/format.ts';
+import { ComposerTools, toolOfPress } from './composertools.tsx';
 import type { ComponentChildren } from 'preact';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import type { Presented } from './presence.tsx';
@@ -74,7 +77,12 @@ export interface ComposerProps {
    * edge, a sheen, what is behind blurred at the full tier; 17 px words on a 26 px line, whole pixels, the letters on
    * the line's middle for the font the page has; 14 px corners, the owner's one exception to square corners).
    */
-  look?: 'plain' | 'glass';
+  look?: 'plain' | 'glass' | 'flush';
+  /**
+   * The formatting toolbar over the words (gap 16): `true` for every tool, or the tools by name; folded under "…" where
+   * the row has no room for them all, each with its tip and keys (Ctrl+B, Ctrl+I, Ctrl+E, Ctrl+Shift+X).
+   */
+  tools?: boolean | readonly FormatTool[];
   /**
    * What is offered as a word is typed after a trigger (`@` anywhere, `/` at the start): people, agents, commands. ↑ ↓
    * move, Enter or Tab take one, Esc lets the offers go (decision 0029).
@@ -101,7 +109,8 @@ interface Attached {
 let next = 1;
 let offerLists = 0;
 
-export function Composer({ onSend, placeholder = 'Write a message', label = 'Message', accept, actions = [], disabled = false, onText, initial = '', rows = 8, mayBeEmpty = false, end, look = 'plain', offers, triggers = ['@', '/'], recall, clearAtOnce = false }: ComposerProps) {
+export function Composer({ onSend, placeholder = 'Write a message', label = 'Message', accept, actions = [], disabled = false, onText, initial = '', rows = 8, mayBeEmpty = false, end, look = 'plain', offers, triggers = ['@', '/'], recall, clearAtOnce = false, tools = false }: ComposerProps) {
+  const toolList: readonly FormatTool[] = tools === true ? FORMAT_TOOLS : tools || [];
   const [text, setText] = useState(initial);
   // The offers' list has an id of its own, so two composers on a page (a reply beside a new comment) never share one.
   const [offersId] = useState(() => `mg-composer-offers-${(offerLists += 1)}`);
@@ -239,6 +248,11 @@ export function Composer({ onSend, placeholder = 'Write a message', label = 'Mes
   };
 
   const onKeyDown = (event: KeyboardEvent) => {
+    const pressedTool = toolList.length && !event.isComposing ? toolOfPress(event, toolList) : null;
+    if (pressedTool) {
+      event.preventDefault();
+      return useTool(pressedTool);
+    }
     // The offers first, while they are shown: ↑ ↓ move, Enter or Tab take one, Esc lets them go.
     if (offered.length && !event.isComposing) {
       const at = Math.min(offerAt, offered.length - 1);
@@ -306,6 +320,17 @@ export function Composer({ onSend, placeholder = 'Write a message', label = 'Mes
   };
 
   const plus = () => (actions.length ? setMenu(!menu) : picker.current?.click());
+  // A formatting tool used on what is chosen, the caret or the choice put where the tool says, the keyboard kept.
+  const useTool = (tool: FormatTool) => {
+    const area = field.current;
+    if (!area) return;
+    const made = formatWritten({ text, start: area.selectionStart, end: area.selectionEnd }, tool);
+    write(made.text);
+    requestAnimationFrame(() => {
+      area.focus();
+      area.setSelectionRange(made.start, made.end);
+    });
+  };
   const hands: ComposerHands = {
     attach,
     insert(words) {
@@ -378,6 +403,7 @@ export function Composer({ onSend, placeholder = 'Write a message', label = 'Mes
           ))}
         </ul>
       )}
+      {toolList.length > 0 && <ComposerTools tools={toolList} use={useTool} disabled={disabled} />}
       <div class="mg-composer-row">
         <div class="mg-composer-plus">
           <button type="button" class="mg-composer-button" aria-label="Attach" {...tooltip('Attach files (drop or paste them here too)')} aria-haspopup={actions.length ? 'menu' : undefined} aria-expanded={actions.length ? menu : undefined} disabled={disabled} onClick={plus}>

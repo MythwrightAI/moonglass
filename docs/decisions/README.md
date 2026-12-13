@@ -125,3 +125,4 @@ that exists, and this index to every entry with its status and date.
 | [0077](0077-a-view-the-app-draws-and-a-field-as-a-form-draws-it.md) | A view the app draws, and a field as a form draws it | accepted | 2026-12-13 |
 | [0078](0078-search-placed-in-a-page-a-boxed-panel-badges-and-tags.md) | The search placed in a page, a boxed panel, a status badge and tags in tones | accepted | 2026-12-13 |
 | [0079](0079-a-pages-top-row-and-its-pages-as-blocks.md) | A page's top row, its type as a look sets it, and the pages under it as blocks | accepted | 2026-12-13 |
+| [0080](0080-the-composers-folding-toolbar.md) | The composer's formatting toolbar, folding, and the composer drawn flush | accepted | 2026-12-13 |

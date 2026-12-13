@@ -4,7 +4,7 @@
 
 import type { MoonGlass } from '../src/core/app.ts';
 import { useState } from 'preact/hooks';
-import { Badge, Glyph, IconButton, PageHead, Panel, PanelLine, Pill, Prose, SearchInPage } from '../src/preact/index.ts';
+import { Badge, Composer, Glyph, IconButton, PageHead, Panel, PanelLine, Pill, Prose, SearchInPage } from '../src/preact/index.ts';
 
 const STEPS = [
   { title: 'Square the frame jig', said: 'The jig is checked against its gauge before the first frame goes on.', state: 'done' as const },
@@ -102,6 +102,10 @@ function Guide({ app }: { app: MoonGlass }) {
           onLink={(href) => (titles[href] ? (app.toasts.add(`Open ${titles[href]}`), true) : false)}
           onNewPage={() => setTitles({ ...titles, [`#/guides/new-${Object.keys(titles).length}`]: 'Untitled' })}
         />
+        {/* A comment on the page (gap 16): the composer drawn flush, its formatting tools over the words. */}
+        <div class="demo-guide-comment">
+          <Composer look="flush" tools label="A comment on this page" placeholder="Write a comment" onSend={(sent) => void app.toasts.add(`Commented: ${sent.text}`)} />
+        </div>
       </div>
     </PageHead>
   );

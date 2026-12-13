@@ -128,12 +128,14 @@ where and marks, ↓ and Enter, a filter by Tab, Esc; a boxed panel's head and l
 their names and in the tones chosen; the shot `start-page`), `node test/pages.mjs` (the Guide: a page's top row, where
 it is, its icon and title, staying as the page scrolls; its pages as blocks opened by pointer and keys, New page; the
 row's inset, a third heading's weight and a mark before a link that leaves as tokens; the shot `page-top`),
+`node test/toolbar.mjs` (the Guide's comment: the composer flush, its tools over the words, Bold by its key and a
+press, a list begun, a narrow row folding under "…" offered by the keys, a comment sent; the shot `composer-tools`),
 `node test/frame.mjs` (the demo with no strip on its main group, Search among the rail's places and the Inbox's count
 gone once read; the shot `frame-bare`),
 `node test/desktop.mjs` (the frame's desktop chrome as the desktop window frames the demo: nothing in a browser, the
 top claimed, the three buttons flush with the corner, drag regions, edges, maximised, macOS's room kept) and
 `node test/shots.mjs` (the tabs in every look and the starter, into `docs/shots/`; look at them, and commit them).
-All fifty-seven use `src/check/browser.mjs`.
+All fifty-eight use `src/check/browser.mjs`.
 
 **Shots are held to baselines** (0026): every shot a check takes is compared with its baseline in
 `docs/shots/baseline/` as a person sees it (anti-aliasing forgiven, canvases and running figures hidden), and the
