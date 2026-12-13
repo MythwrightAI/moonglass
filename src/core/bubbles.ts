@@ -7,14 +7,15 @@
 // divergence: the flow neither gathers nor scatters them), each at a depth that makes it smaller and slower further
 // back. It leaves by drifting out of the frame or, at the end of its life, by popping (a quick break that runs round
 // its rim, and a few droplets flung out that fall and fade) or, where nothing may break, by fading.
+//
+// Places kept clear (the page's content) are obstacles in the flow (decision 0012, `flow.ts`): the flow goes round
+// them, the lift slides along them, no bubble is born in them, and one a moved place finds itself in eases out or fades.
 
-/** A place kept clear, in CSS pixels: bubbles behind it are drawn fainter. */
-export interface Rect {
-  x: number;
-  y: number;
-  width: number;
-  height: number;
-}
+import type { Rect } from './flow.ts';
+import { clearDistance, clearNormal, flowAround } from './flow.ts';
+
+export type { Rect } from './flow.ts';
+export { flowAt } from './flow.ts';
 
 export interface BubblesOptions {
   /** How many, as a share of the number the viewport's area is given (1). */
@@ -27,9 +28,15 @@ export interface BubblesOptions {
   pops?: number;
   /** The ground they float over, a CSS colour; the page's own background where none is given. */
   ground?: string;
-  /** Places kept clear (a composer's field): bubbles passing behind one fade to `clearAlpha`. Read about once a second. */
+  /**
+   * Places kept clear (the page's content), in CSS pixels, with `radius` for rounded corners: the flow goes round them
+   * and no bubble's disc comes within `clearMargin` of one. Read about once a second, and again when told
+   * (`clearChanged`).
+   */
   keepClear?: () => readonly Rect[];
-  /** How much of a bubble is drawn behind a place kept clear, 0 to 1. */
+  /** How far outside a place kept clear a bubble's disc keeps, in pixels (18). */
+  clearMargin?: number;
+  /** How much of a bubble is drawn near a place kept clear, 0 to 1: 1 (no fading) unless an app wants it as well. */
   clearAlpha?: number;
   /** The seed of everything random, for a scene that plays the same each time. */
   seed?: number;
@@ -38,7 +45,7 @@ export interface BubblesOptions {
 /** The options with every default filled. */
 export type BubblesSettings = Required<Omit<BubblesOptions, 'keepClear' | 'ground'>> & Pick<BubblesOptions, 'keepClear' | 'ground'>;
 
-export const BUBBLES_DEFAULTS: Readonly<BubblesSettings> = { density: 1, speed: 1, hue: 0, pops: 0.5, clearAlpha: 0.4, seed: 7 };
+export const BUBBLES_DEFAULTS: Readonly<BubblesSettings> = { density: 1, speed: 1, hue: 0, pops: 0.5, clearMargin: 18, clearAlpha: 1, seed: 7 };
 
 export function settingsOf(options: BubblesOptions = {}): BubblesSettings {
   const clamp = (value: number | undefined, low: number, high: number, fallback: number) =>
@@ -48,6 +55,7 @@ export function settingsOf(options: BubblesOptions = {}): BubblesSettings {
     speed: clamp(options.speed, 0, 5, BUBBLES_DEFAULTS.speed),
     hue: Number.isFinite(options.hue) ? (((options.hue as number) % 360) + 360) % 360 : BUBBLES_DEFAULTS.hue,
     pops: clamp(options.pops, 0, 1, BUBBLES_DEFAULTS.pops),
+    clearMargin: clamp(options.clearMargin, 0, 400, BUBBLES_DEFAULTS.clearMargin),
     clearAlpha: clamp(options.clearAlpha, 0, 1, BUBBLES_DEFAULTS.clearAlpha),
     seed: Number.isFinite(options.seed) ? Math.floor(options.seed as number) : BUBBLES_DEFAULTS.seed,
     keepClear: options.keepClear,
@@ -126,30 +134,10 @@ export function random(seed: number): () => number {
   };
 }
 
-/** The waves the flow is made of: a stream function, a sum of slow sines, whose curl is the flow. */
-const WAVES = [
-  { kx: 1.1, ky: 0.7, w: 0.11, p: 0.3, a: 1 },
-  { kx: -0.8, ky: 1.3, w: 0.07, p: 1.9, a: 0.8 },
-  { kx: 1.9, ky: -1.4, w: 0.16, p: 4.1, a: 0.45 },
-  { kx: -2.6, ky: -2.1, w: 0.21, p: 2.6, a: 0.25 },
-];
-
-/**
- * The flow at a point, in units of the viewport's shorter side a second: the curl of the stream function ψ, so
- * (∂ψ/∂y, −∂ψ/∂x), which has no divergence. `scale` is the shorter side, in pixels.
- */
-export function flowAt(x: number, y: number, time: number, scale: number): { vx: number; vy: number } {
-  const u = (x / scale) * Math.PI;
-  const v = (y / scale) * Math.PI;
-  let vx = 0;
-  let vy = 0;
-  for (const wave of WAVES) {
-    const c = Math.cos(wave.kx * u + wave.ky * v + wave.w * time + wave.p) * wave.a;
-    vx += c * wave.ky;
-    vy -= c * wave.kx;
-  }
-  return { vx: vx * 0.022, vy: vy * 0.022 };
-}
+/** How far out from a place kept clear the flow bends round it, as a share of the shorter side (Bridson's d₀). */
+export const REACH = 0.3;
+/** A bubble whose middle a moved place now covers fades; one only overlapping its edge eases out over this long. */
+export const EASE_OUT_SECONDS = 1;
 
 /** The pace a step is taken at: its share of time, whether bubbles may pop, and the share of them drawn. */
 export interface StepPace {
@@ -193,9 +181,11 @@ export class BubbleField {
     this.height = height;
     this.clearReadIn = 0;
     if (!first) return;
+    this.readClear(Infinity);
     // Half are there already, part way through their lives; the rest pop up over the first seconds.
     for (let i = 0; i < Math.ceil(this.target(pace.count) / 2); i += 1) {
       const one = this.born('appear');
+      if (!one) continue;
       one.age = one.grow + this.rand() * one.life * 0.5;
       this.bubbles.push(one);
     }
@@ -221,13 +211,25 @@ export class BubbleField {
     this.readClear(dt);
     const scale = this.scale;
     const lift = scale * 0.012;
+    const reach = this.reach;
+    const real = Math.min(0.1, Math.max(0, dt));
     for (const one of this.bubbles) {
       one.age += t;
       if (one.state !== 'live') one.since += t;
-      const flow = flowAt(one.x, one.y, this.time, scale);
+      const keep = this.settings.clearMargin + one.radius;
+      const flow = flowAround(one.x, one.y, this.time, scale, this.clearRects, keep, reach);
       const drift = 0.55 + 0.6 * one.depth;
-      one.x += flow.vx * scale * drift * t;
-      one.y += (flow.vy * scale - lift) * drift * t;
+      // The lift has divergence, so it is not bent by the ramp: near a place it loses what would press it in, and slides.
+      let bx = 0;
+      let by = -lift;
+      const inward = bx * flow.nx + by * flow.ny;
+      if (inward < 0 && flow.ramp < 1) {
+        bx -= (1 - flow.ramp) * inward * flow.nx;
+        by -= (1 - flow.ramp) * inward * flow.ny;
+      }
+      one.x += (flow.vx + bx) * drift * t;
+      one.y += (flow.vy + by) * drift * t;
+      this.keepOut(one, keep, real, pace);
       if (one.state === 'live' && one.age >= one.grow + one.life) {
         one.state = this.ends(pace);
         one.since = 0;
@@ -246,6 +248,52 @@ export class BubbleField {
     }
     this.droplets = this.droplets.filter((drop) => drop.age < drop.life);
     this.spawn(t, pace);
+  }
+
+  /** How far out the flow bends round a place kept clear, in pixels. */
+  get reach(): number {
+    return Math.max(60, REACH * this.scale);
+  }
+
+  /**
+   * A bubble a step or a moved place left inside the room it keeps: a sliver (the step's own error) is set right at
+   * once, unseen; more eases out along the way out over about a second of the page's time; one whose middle the place
+   * now covers fades. With calm motion nothing moves: it is taken away at once.
+   */
+  private keepOut(one: Bubble, keep: number, dt: number, pace: StepPace): void {
+    if (!this.clearRects.length || one.state === 'popping') return;
+    const edge = clearDistance(one.x, one.y, this.clearRects);
+    const d = edge - keep;
+    if (d >= 0) return;
+    const n = clearNormal(one.x, one.y, this.clearRects);
+    if (d > -3) {
+      one.x -= n.nx * d;
+      one.y -= n.ny * d;
+      return;
+    }
+    if (pace.speed < 0.1) {
+      one.since = Infinity;
+      one.state = 'fading';
+      return;
+    }
+    if (edge < 0 && one.state === 'live') {
+      one.state = 'fading';
+      one.since = 0;
+      return;
+    }
+    const share = Math.min(1, (dt * 3) / EASE_OUT_SECONDS);
+    one.x -= n.nx * d * share;
+    one.y -= n.ny * d * share;
+  }
+
+  /** The places kept clear moved (a resize, a new slide): they are read again at the next step. */
+  clearChanged(): void {
+    this.clearReadIn = 0;
+  }
+
+  /** The places kept clear as last read. */
+  get clear(): readonly Rect[] {
+    return this.clearRects;
   }
 
   /** How a life ends: a pop where breaking is allowed and the dice say so, else a fade. */
@@ -308,19 +356,28 @@ export class BubbleField {
       this.spawnIn = 0.5;
       return;
     }
-    this.bubbles.push(this.born(this.rand() < 0.62 ? 'appear' : 'drift'));
+    const one = this.born(this.rand() < 0.62 ? 'appear' : 'drift');
+    if (one) this.bubbles.push(one);
     this.spawnIn = 0.35 + this.rand() * 0.9;
   }
 
-  /** A new bubble: popping up in place, away from places kept clear, or drifting in from an edge. */
-  private born(how: 'appear' | 'drift'): Bubble {
+  /** How far a bubble's disc is from the room it keeps round the places kept clear (negative: inside it). */
+  roomOf(one: Pick<Bubble, 'x' | 'y' | 'radius'>): number {
+    return clearDistance(one.x, one.y, this.clearRects) - this.settings.clearMargin - one.radius;
+  }
+
+  /**
+   * A new bubble: popping up in place, or drifting in from an edge, never in the room kept round the places kept
+   * clear (nor so near it that it grows into it); null where no place for it was found this time.
+   */
+  private born(how: 'appear' | 'drift'): Bubble | null {
     const scale = this.scale;
     const depth = this.rand();
     // A few large, many small: the radius's square is spread evenly, at the depth's size.
     const size = Math.sqrt(0.04 + this.rand() * 0.96);
     const radius = scale * (0.022 + 0.07 * size) * (0.55 + 0.7 * depth);
     const one: Bubble = {
-      id: this.next++,
+      id: 0,
       x: 0,
       y: 0,
       radius,
@@ -335,20 +392,28 @@ export class BubbleField {
       seed: this.rand() * 100,
       clear: 1,
     };
+    let placed = false;
     if (how === 'appear') {
       one.grow = 1.1 + this.rand() * 0.9;
-      for (let tries = 0; tries < 6; tries += 1) {
+      for (let tries = 0; tries < 16 && !placed; tries += 1) {
         one.x = radius + this.rand() * Math.max(1, this.width - 2 * radius);
         one.y = radius + this.rand() * Math.max(1, this.height - 2 * radius);
-        if (this.clearOf(one) > 0.95) break;
+        placed = this.roomOf(one) > radius * 0.5;
       }
     } else {
-      const edge = Math.floor(this.rand() * 3); // the bottom, the left or the right: the lift carries them up and in
-      const along = this.rand();
-      if (edge === 0) [one.x, one.y] = [along * this.width, this.height + radius];
-      else if (edge === 1) [one.x, one.y] = [-radius, this.height * (0.3 + 0.7 * along)];
-      else [one.x, one.y] = [this.width + radius, this.height * (0.3 + 0.7 * along)];
+      for (let tries = 0; tries < 8 && !placed; tries += 1) {
+        const edge = Math.floor(this.rand() * 3); // the bottom, the left or the right: the lift carries them up and in
+        const along = this.rand();
+        if (edge === 0) [one.x, one.y] = [along * this.width, this.height + radius];
+        else if (edge === 1) [one.x, one.y] = [-radius, this.height * (0.3 + 0.7 * along)];
+        else [one.x, one.y] = [this.width + radius, this.height * (0.3 + 0.7 * along)];
+        // Its way in starts outside the room kept, and so does the first stretch of it.
+        const inward = edge === 0 ? { x: one.x, y: one.y - 3 * radius } : { x: one.x + (edge === 1 ? 3 : -3) * radius, y: one.y };
+        placed = this.roomOf(one) > 0 && this.roomOf({ ...inward, radius }) > 0;
+      }
     }
+    if (!placed) return null;
+    one.id = this.next++;
     one.clear = this.clearOf(one);
     return one;
   }
@@ -361,20 +426,17 @@ export class BubbleField {
     this.clearRects = this.settings.keepClear?.() ?? [];
   }
 
-  /** How much of a bubble is drawn where it is: less the further it is inside a place kept clear. */
+  /**
+   * How much of a bubble is drawn where it is, for an app that wants bubbles near its content faded as well as kept
+   * out (`clearAlpha` under 1): less the nearer its disc is to the room kept round a place, `clearAlpha` within it.
+   */
   clearOf(one: Pick<Bubble, 'x' | 'y' | 'radius'>): number {
-    let least = 1;
-    for (const rect of this.clearRects) {
-      // How far the bubble's middle is outside the place (negative inside), against its radius.
-      const dx = Math.max(rect.x - one.x, 0, one.x - (rect.x + rect.width));
-      const dy = Math.max(rect.y - one.y, 0, one.y - (rect.y + rect.height));
-      const outside = Math.hypot(dx, dy);
-      const reach = one.radius * 0.5 + 16;
-      const inside = outside >= reach ? 0 : 1 - outside / reach;
-      const eased = inside * inside * (3 - 2 * inside);
-      least = Math.min(least, 1 - (1 - this.settings.clearAlpha) * eased);
-    }
-    return least;
+    const alpha = this.settings.clearAlpha;
+    if (alpha >= 1 || !this.clearRects.length) return 1;
+    const d = clearDistance(one.x, one.y, this.clearRects) - this.settings.clearMargin;
+    const reach = one.radius * 0.5 + 16;
+    const inside = d <= 0 ? 1 : d >= reach ? 0 : 1 - d / reach;
+    return 1 - (1 - alpha) * inside * inside * (3 - 2 * inside);
   }
 }
 

@@ -83,7 +83,8 @@ may use it. See [docs/decisions/](docs/decisions/README.md) for why it is shaped
     after a loss. The pure parts (`chooseRung`, `climbOrder`, `reasonOf`, `runsOn`, …) are in `rungs.ts`.
 - `src/backdrop/`: **a backdrop layer** (decision 0010), one canvas over the whole viewport behind the page's content,
   passed through by the pointer, with a scene drawn on it on the ladder in the app's frames. See *A backdrop behind
-  the page* below. Its manners are `src/core/backdrop.ts`; the first scene's model, the bubbles, `src/core/bubbles.ts`.
+  the page* below. Its manners are `src/core/backdrop.ts`; the first scene's model, the bubbles, `src/core/bubbles.ts`,
+  and their flow round the page's content, `src/core/flow.ts`.
 - `examples/effects/`: an effect chain (exposure, a two-pass blur, a vignette) built from `src/gpu` and nothing else,
   each shader in WGSL, GLSL and a 2D form, held on every rung to one table of pixel expectations (`expect.ts`). How an
   app composes its own engine; not part of the kit's API.
@@ -205,8 +206,18 @@ layer.dispose();
 - `bubbles({ … })`: `density` (a share of the number the viewport's area is given, 1), `speed` (1), `hue` (degrees the
   film's colours are turned, 0), `pops` (how likely a bubble pops at the end of its life rather than fading, 0.5),
   `ground` (the colour it floats over; the page's background where none is given), `keepClear` (a function giving the
-  places bubbles fade behind, in CSS pixels, read about once a second: a composer's field), `clearAlpha` (how much is
-  drawn there, 0.4), `seed`.
+  page's content as places `{ x, y, width, height, radius }` in CSS pixels, which the bubbles flow round and never
+  cross: decision 0012), `clearMargin` (how far outside a place a disc keeps, 18), `clearAlpha` (a fade near the
+  places as well, 1: none), `seed`.
+- The content's places, from the page: `rectsOf(elements, pad)` gives each element's box with its rounded corners, and
+  `watchClear(layer, elements)` tells the layer whenever one changes size (and `refresh()` after a new slide), so the
+  scene reads them at once instead of at its read about once a second; `layer.clearChanged()` says so by hand.
+
+  ```ts
+  const content = () => document.querySelectorAll('.steps, .question, .choices, .visual, .field');
+  const layer = mountBackdrop({ scene: bubbles({ keepClear: () => rectsOf(content()) }) });
+  const watch = watchClear(layer, content);
+  ```
 - `mountBackdrop({ scene, frames, tier, calm, fps, restAfterBlur, ask, into, report })`: `frames` the app's frame
   scheduler (one of its own where none is given); `tier` and `calm` functions where the app keeps its own (the root's
   `data-tier` and `data-motion`, and the system's reduced motion, where not); `fps` a lower cap than 30;

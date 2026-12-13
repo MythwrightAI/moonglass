@@ -40,6 +40,8 @@ export interface SceneEngine {
    * time and the wait for it, measured only when the layer is asked to measure.
    */
   measure?(pace: Pace): Promise<number>;
+  /** The places the scene keeps clear moved: read them again now, not at the next regular read. */
+  clearChanged?(): void;
   stats(): SceneStats;
   /** The scene's own model, for a check (the bubbles' places). */
   probe?(): unknown;

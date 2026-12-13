@@ -4,6 +4,21 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.5.0 (2026-12-12)
+
+- **Bubbles flow round the page's content and never cross it** (decision 0012). The places kept clear are obstacles
+  in the curl-noise field, Bridson's way: the stream function is multiplied by a smooth ramp of the distance to them
+  (a signed distance field of rounded rectangles), so the flow keeps no divergence and runs along their edges. A
+  bubble keeps its whole disc `clearMargin` (18 px) outside; the lift slides along an edge instead of pressing in; no
+  bubble is born in the room kept; one that a moved place finds inside eases out over about a second, or fades if the
+  content now covers its middle (taken away at once with calm motion).
+- **Fading is off by default** (`clearAlpha: 1`); an app may still ask for it.
+- `layer.clearChanged()` says the places moved, beside the read about once a second; `rectsOf(elements, pad)` makes
+  the places from elements with their rounded corners, and `watchClear(layer, elements)` tells the layer when one
+  changes size (`refresh()` after a new slide). Places are `{ x, y, width, height, radius }`.
+- The bubbles demo keeps its question, choices, field and panel clear; `test/backdrop.mjs` checks the content is never
+  crossed on every rung, and waits for the reduced tier's extra bubbles to fade instead of a fixed time.
+
 ## 0.4.1 (2026-12-12)
 
 - **The demo's tier no longer changes by itself as it opens.** On auto, the demo drew the full look until the line's

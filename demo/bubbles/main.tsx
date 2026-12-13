@@ -1,7 +1,7 @@
 // The bubbles demo (decision 0010): the backdrop layer with the bubbles scene behind a front screen whose field is a
 // pane of glass, as an app's first screen would have it, and a small panel to change the density, the speed, the hue
 // and the tier. The address sets any of them to start (`?density=0.6&speed=1.5&hue=40&tier=reduced`), with `?gpu=` for
-// the rung, `?clear=0` to let bubbles pass behind the field at full strength, `?fps=` for the most frames a second, `?restafter=` for the milliseconds
+// the rung, `?clear=0` to let bubbles cross the content, `?fps=` for the most frames a second, `?restafter=` for the milliseconds
 // without the keyboard before it rests, and `?measure=1` to measure the device's time a frame (for the check).
 
 import { render } from 'preact';
@@ -9,6 +9,7 @@ import { useEffect, useState } from 'preact/hooks';
 import type { BackdropHandle } from '../../src/backdrop/layer.ts';
 import { bubbles } from '../../src/backdrop/bubbles/index.ts';
 import type { Rect } from '../../src/backdrop/bubbles/index.ts';
+import { rectsOf, watchClear } from '../../src/backdrop/clear.ts';
 import type { Tier } from '../../src/core/tiers.ts';
 import { applyTier, TIERS } from '../../src/core/tiers.ts';
 import { Backdrop, Composer } from '../../src/preact/index.ts';
@@ -24,12 +25,12 @@ const retier = () => applyTier(document.documentElement, tier, calmQuery.matches
 calmQuery.addEventListener('change', retier);
 retier();
 
-/** The field's place, which bubbles behind it fade in front of: read by the scene about once a second. */
-const keepClear = (): Rect[] => {
-  if (address.get('clear') === '0') return [];
-  const row = document.querySelector('.glass .mg-composer-row')?.getBoundingClientRect();
-  return row ? [{ x: row.x, y: row.y, width: row.width, height: row.height }] : [];
-};
+/**
+ * The page's content, which the bubbles flow round and never cross: the question, its choices, the field and the panel
+ * of knobs. Read by the scene about once a second, and at once when one changes size (`watchClear`).
+ */
+const content = () => (address.get('clear') === '0' ? [] : document.querySelectorAll('.front h1, .front .choices, .glass .mg-composer-row, .knobs'));
+const keepClear = (): Rect[] => rectsOf(content());
 
 let layer: BackdropHandle | null = null;
 
@@ -89,10 +90,20 @@ function Page() {
         fps={number('fps', 30)}
         restAfterBlur={number('restafter', 15_000)}
         measure={address.get('measure') === '1'}
-        handle={(made) => (layer = made)}
+        handle={(made) => {
+          layer = made;
+          if (made) watchClear(made, content);
+        }}
       />
       <main class="front">
         <h1>What shall we make?</h1>
+        <div class="choices" role="group" aria-label="Start from">
+          {['A game', 'A tool for data', 'A drawing app', 'Something else'].map((one) => (
+            <button type="button" class="choice">
+              {one}
+            </button>
+          ))}
+        </div>
         <div class="glass">
           <Composer placeholder="Describe it" label="Describe it" onSend={() => {}} />
         </div>

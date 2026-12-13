@@ -4,7 +4,8 @@
 //
 // - the rung acquired and why, the canvas behind everything and passed through by the pointer;
 // - it draws something that looks like bubbles: bright highlights and coloured rims over the ground, not a blank;
-// - it keeps to its frame rate (30 a second at full).
+// - it keeps to its frame rate (30 a second at full);
+// - the page's content is kept clear: the bubbles flow round it, and no disc comes into the room kept round it.
 //
 // Then, on the top rung: the flat tier draws nothing and asks for no frame; the reduced tier draws fewer bubbles at a
 // lower rate; reduced motion (the system's) makes it near still; a hidden tab and a window left for a while rest it,
@@ -128,7 +129,16 @@ for (const run of RUNS) {
     said(layer.events === 'none' && !layer.hit, `${run.title}: the pointer passes through it`);
     const seen = await looked(page, run.query ? run.rung : run.webgpu ? 'webgpu' : null);
     said(seen.bright > 150 && seen.coloured > 300, `${run.title}: it draws bubbles, not a blank (${seen.bright} bright and ${seen.coloured} coloured pixels of ${seen.of})`);
-    await page.waitForTimeout(1200);
+    // The content is kept clear: no live bubble's disc comes into the room kept round it, sampled for three seconds.
+    let worst = Infinity;
+    let places = 0;
+    for (let i = 0; i < 12; i += 1) {
+      const now = await probe(page);
+      places = now.clear.length;
+      for (const one of now.bubbles) if (one.state === 'live') worst = Math.min(worst, one.room);
+      await page.waitForTimeout(250);
+    }
+    said(places === 4 && worst > -1, `${run.title}: the bubbles flow round the content and never cross it (${places} places; the nearest disc ${worst.toFixed(1)} px from the room kept)`);
     const rate = (await stats(page)).rate;
     said(rate <= 32, `${run.title}: it keeps to 30 frames a second (${rate} in the last second)`);
 
@@ -145,7 +155,11 @@ for (const run of RUNS) {
       // Reduced: fewer bubbles, a lower rate, nothing popping.
       const fullTarget = got.sceneStats.target;
       await page.evaluate(() => window.moonglassBubbles.tier('reduced'));
-      await page.waitForTimeout(4500);
+      // Those over the number fade at the reduced speed (about three seconds here): wait for it, up to ten.
+      await page
+        .waitForFunction(() => { const now = window.moonglassBubbles.stats().sceneStats; return now.bubbles <= now.target + 1; }, null, { timeout: 10000, polling: 250 })
+        .catch(() => {});
+      await page.waitForTimeout(1200);
       const less = await stats(page);
       said(less.tier === 'reduced' && less.fps === 24 && less.rate <= 26, `reduced: it draws at most 24 frames a second (${less.rate} in the last second)`);
       said(less.sceneStats.target < fullTarget && less.sceneStats.bubbles <= less.sceneStats.target + 1, `reduced: fewer bubbles, those over the number faded (${less.sceneStats.bubbles} for ${less.sceneStats.target}; ${fullTarget} at full)`);

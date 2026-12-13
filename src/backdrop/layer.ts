@@ -72,6 +72,8 @@ export interface BackdropHandle {
   scene(next: BackdropScene): void;
   /** Reads the page's manners again (the layer also hears the root's attributes and the system's wish itself). */
   refresh(): void;
+  /** The places kept clear moved or changed size (a new slide, a taller question): the scene reads them again now. */
+  clearChanged(): void;
   stats(): BackdropStats;
   /** The scene's model, for a check. */
   probe(): unknown;
@@ -295,6 +297,9 @@ export function mountBackdrop(ask: BackdropAsk): BackdropHandle {
       wake();
     },
     refresh,
+    clearChanged() {
+      engine?.clearChanged?.();
+    },
     stats() {
       return {
         scene: scene.name,

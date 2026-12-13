@@ -6,6 +6,8 @@ export { mountBackdrop } from './layer.ts';
 export type { BackdropAsk, BackdropHandle, BackdropStats } from './layer.ts';
 export type { BackdropScene, SceneEngine, SceneSize, SceneStats } from './scene.ts';
 export { bubbles } from './bubbles/index.ts';
+export { rectsOf, watchClear } from './clear.ts';
+export type { ClearWatch } from './clear.ts';
 export type { BubblesOptions, Rect } from './bubbles/index.ts';
 export { BACKDROP_FPS, CALM_SPEED, paceOf, stateOf } from '../core/backdrop.ts';
 export type { LayerState, Manners, Pace } from '../core/backdrop.ts';
