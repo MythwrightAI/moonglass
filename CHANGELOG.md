@@ -4,6 +4,20 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.15.0 (2026-12-13)
+
+The inventory's second step (decision 0028): fields and pickers, the kit's own, never the browser's.
+
+- `Field`: a label, the control (given its id, `aria-describedby`, `aria-invalid`) and under it the sentence that says
+  what is wrong (a server's refusal, as an alert) or a hint; `FieldGroup` turns fields off together.
+- `Select` (a select that looks like a field, by the arrows and letters), `TagBox` (offers as one types, Enter or a
+  comma adds, Backspace takes the last), `DateField` (typed as ISO, day first or a word, a calendar by Alt+↓ moved by
+  the arrows and PageUp and PageDown) and `ColourField` (hex, or a square moved by the pointer or the arrows, a hue
+  slider and swatches). Every popup opens below its field by presence and takes the keyboard.
+- Esc in a menu or a field's popup closes it before the dialog it is in.
+- The demo's New order (Alt+O): each field, a refusal under the field it concerns, then the order placed with a toast.
+- `test/field.test.ts`; `test/fields.mjs` in the browser, with the shots `fields-calendar` and `fields-refused`.
+
 ## 0.14.0 (2026-12-13)
 
 The first step of the inventory's order (decision 0027): the shared parts every later surface uses.

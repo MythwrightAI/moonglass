@@ -50,8 +50,9 @@ test/composer.mjs` (the composer's field at a device ratio of 1.25 with lines of
 `node test/resting.mjs` (a bubble and a petal resting against the content for 10 s while it is read a fraction off:
 no chatter, no nudge), `node test/kit.mjs` (the tooltip, the gliding Segmented, a dialog and the slide stage on the
 demo; `--shots`), `node test/menus.mjs` (a tab's menu by pointer and keys, a toast with Undo, the page waiting, a
-native title drawn by the kit) and `node test/shots.mjs` (the tabs in every look and the starter, into
-`docs/shots/`; look at them, and commit them). All eighteen use `src/check/browser.mjs`.
+native title drawn by the kit), `node test/fields.mjs` (New order: each field and picker by keys and pointer, a
+refusal under its field) and `node test/shots.mjs` (the tabs in every look and the starter, into `docs/shots/`; look
+at them, and commit them). All nineteen use `src/check/browser.mjs`.
 
 **Shots are held to baselines** (0026): every shot a check takes is compared with its baseline in
 `docs/shots/baseline/` as a person sees it (anti-aliasing forgiven, canvases and running figures hidden), and the
@@ -77,6 +78,7 @@ never a deletion.
 - **A dialog is registered** (0023): `app.dialogs` with its sections, drawn by `Workbench`, or `Dialog` for state the
   app keeps. **A thing is named by `tooltip()`** (a native `title` is drawn by the kit too); a row of choices glides
   with `Glide`. **A menu is registered** in `app.menus` and opened by `data-menu`; **a toast** is `app.toasts.add` (0027).
+  **A form is made of `Field`s** with the kit's pickers, a refusal given to its field as a sentence (0028).
 - **A side menu or sheet is a drawer** (0011): registered in `app.drawers` (its command and key come with it) and
   drawn by `AppDrawer`, or `Drawer` for state the app keeps; never a panel of an app's own with its own focus rules.
 - **What opens and closes goes through presence** (0009): never `return null` the moment it is closed; wrap it in

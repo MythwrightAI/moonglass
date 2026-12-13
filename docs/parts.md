@@ -148,6 +148,36 @@ app.toasts.wait('Waiting for the server…');   app.toasts.wait(null);
 `test/toast.test.ts`; `test/menus.mjs`. In the demo, Remove a station (Alt+-) and its Undo; `server.wait` in the
 palette.
 
+## Fields and pickers
+
+```tsx
+<Field label="Due" problem={refused.due} hint="2026-12-13, 13/12/2026, or today">
+  <DateField label="Due" value={due} onChange={setDue} onProblem={setProblem} />
+</Field>
+<Field label="Model"><Select label="Model" value={model} options={['Coupe', 'Van']} onChange={setModel} /></Field>
+<Field label="Colour"><ColourField label="Colour" value={hex} onChange={setHex} swatches={['#d23c3c', '#2f6fd6']} /></Field>
+<Field label="Extras"><TagBox label="Extras" tags={tags} onChange={setTags} all={offeredTags} /></Field>
+<FieldGroup legend="Set by the dealer" disabled>…</FieldGroup>
+```
+
+- `Field` gives its control the label's id, `aria-describedby` and `aria-invalid`, and says under it the problem
+  (a server's refusal, or the field's own, as an alert) or a hint. Show a refusal by giving the field its sentence.
+- `Select` looks like a text field; ↓ ↑ Enter or Space open its list on the choice made; the arrows, Home, End and
+  letters move; Enter chooses and the keyboard stays on the field.
+- `TagBox`: chips and a line to type; offers as one types (those that start with the words first), ↓ and Enter take
+  one, Enter or a comma adds what was typed (once only), Backspace on nothing typed takes the last.
+- `DateField`: typed as `2026-12-13`, `13/12/2026` or `today`, read as it is left or on Enter, what cannot be read said
+  through `onProblem`; Alt+↓ or its button opens a calendar on the day: ← → a day, ↑ ↓ a week, PageUp and PageDown a
+  month (Shift a year), Home and End the week's ends, Enter chooses, Esc gives the keyboard back.
+- `ColourField`: hex typed, or its picker (the swatch, or Alt+↓): a square of saturation and value moved by the pointer
+  or the arrows (Shift a tenth), a hue slider, swatches.
+- Every popup opens below its field by presence, kept inside the window, and closes on a press outside; Esc in it
+  closes it before any dialog it is in.
+- The pure part (`src/core/field.ts`): `monthGrid`, `dateStep`, `readDay`, `addMonths`, `readColour`, `hexOf`,
+  `hsvOf`, `rgbOf`, `colourStep`, `tagKey`, `offered`.
+
+`test/field.test.ts`; `test/fields.mjs`. The demo's New order (Alt+O).
+
 ## Square corners
 
 Every radius is a token (decision 0021): `--mg-radius` (2 px), `--mg-radius-small` (1 px), `--mg-radius-round` (circles

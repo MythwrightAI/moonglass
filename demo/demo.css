@@ -632,3 +632,10 @@
   mask-image: linear-gradient(to bottom, black 85%, transparent);
 }
 
+/* New order (demo/order.tsx). */
+.demo-order-foot {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 4px;
+}

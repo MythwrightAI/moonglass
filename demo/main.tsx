@@ -26,6 +26,7 @@ import { lineSurface } from './line/surface.ts';
 import { carOf, LineModel, logOf, transportOf } from './model.ts';
 import { DemoFiles, OpenFile } from './files.tsx';
 import { addHelp } from './help.tsx';
+import { addNewOrder, NewOrderDialog } from './order.tsx';
 import { DemoBar, DemoRail, Icon } from './shell.tsx';
 import { FloorPlan, inspectorOf, Notes, Resources, Throughput } from './views.tsx';
 import { Motion } from './motion.tsx';
@@ -280,6 +281,9 @@ const tierChoices = ['auto', ...TIERS] as const;
 app.commands.add({ id: 'tier.next', name: 'Next tier (auto, full, reduced, flat)', run: () => set('tier', tierChoices[(tierChoices.indexOf(linePanel.state.get('tier', 'auto')) + 1) % tierChoices.length]) });
 for (const one of tierChoices) app.commands.add({ id: `tier.${one}`, name: `Tier: ${one}`, paletteOnly: true, run: () => set('tier', one) });
 for (const one of THEMES) app.commands.add({ id: `theme.${one}`, name: `Look: ${one}`, paletteOnly: true, run: () => set('theme', one) });
+// New order: a dialog of fields (decision 0028), open while the shell says.
+let openOrder: (on: boolean) => void = () => {};
+addNewOrder(app, (on) => openOrder(on));
 addHelp(app, { theme, setTheme: (one) => set('theme', one), listen: (heard) => linePanel.state.listen(heard) });
 app.commands.add({ id: 'theme.next', name: 'Next look (moon, neutral, calm)', run: () => set('theme', THEMES[(THEMES.indexOf(theme()) + 1) % THEMES.length]) });
 
@@ -322,6 +326,7 @@ app.keymaps.add({
       'alt+0': 'view.open.line',
       'alt+i': 'inspector.toggle',
       'alt+n': 'view.open.notes',
+      'alt+o': 'order.new',
       'alt+p': 'view.open.parts',
       'alt+f': 'view.open.files',
       'alt+x': 'view.open.extensions',
@@ -368,6 +373,8 @@ function Dock() {
 }
 
 function Shell() {
+  const [ordering, setOrdering] = useState(false);
+  openOrder = setOrdering;
   return (
     <div class="shell">
       <DemoRail app={app} />
@@ -378,6 +385,7 @@ function Shell() {
       <DemoMenu app={app} panel={linePanel} built={() => line.built()} />
       <Palette app={app} />
       <ShortcutsSheet app={app} />
+      <NewOrderDialog app={app} open={ordering} setOpen={setOrdering} />
     </div>
   );
 }

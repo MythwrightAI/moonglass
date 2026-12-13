@@ -20,6 +20,7 @@
 @import './dialog.css';
 @import './stage.css';
 @import './menu.css';
+@import './fields.css';
 
 :root {
   --mg-bg: #05070e;
