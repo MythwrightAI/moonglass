@@ -4,6 +4,23 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.48.0 (2026-12-13)
+
+One outline for a side panel and a step rail (decision 0073; gaps 11 and 12, and ArgoFab's eight needs).
+
+- A side panel as Mythwright draws it: `head` (a title, icon tools, Expand all and Collapse all among them, and a
+  search box with its keys that narrows the lines; `focusOutlineSearch` for the app's command), `fold="box"` (a square
+  with a plus or a minus), `guides` (a tree's lines, `guidesOf`), `icon` (the app's in place of the kind's square), a
+  node `strong` and its `tag`. New glyphs: `expand`, `collapse`, `plus`, `folder-plus`, `fold`.
+- A step rail as ArgoFab draws it: `sideKeys="branches"` (← → on a leaf left to the page, `outlineKey`), `cursor` and
+  `onCursor` (told as the keyboard moves, by keys, a click or the focus), several states a line (`statesOf`), a `note`
+  said and not drawn, `line: 'action'` (its `keys` shown, run by `onAction`, never opened or kept; `opens`),
+  `line: 'section'` (a heading with its count at the right), `current` as where the keyboard lands (`cursorOf`), and
+  `branchClick="toggle"`.
+- An outline given a `current` lands the keyboard there, where it landed on the first line before.
+- The demo's Workspace (Alt+Shift+K, its search Alt+Shift+J) and Rail (Alt+Shift+Y, Add a step Alt+Shift+N);
+  `test/outlines.mjs` holds them, with the shots `outline-workspace` and `outline-rail`.
+
 ## 0.47.1 (2026-12-13)
 
 Security faults in the desktop window (`moonglass-window`), found by the analyst.

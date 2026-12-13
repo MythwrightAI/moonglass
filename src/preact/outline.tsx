@@ -11,13 +11,21 @@
 // once, at a moment of its own, then keeps the person's choice), and `show` leaves out the tools, Pinned or Recents. A
 // line carries its own `mark` (✓, a number), `count` and `state` (a class `is-<state>`); a folded branch holding the
 // current thing shows a dot.
+//
+// As a side panel draws it (decision 0073): a `head` (a title, icon tools and a search box with its keys) in place of
+// the tools; `fold="box"` and `guides` (boxed folds with a tree's lines); an `icon` per line from the app; a line
+// `strong`, with a `tag` and a `note`. As a step rail: `sideKeys="branches"`, a `cursor` kept by the app or told,
+// several states, `action` lines and `section` lines, `current` as where the keyboard lands, `branchClick="toggle"`.
 
+import type { ComponentChildren } from 'preact';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { ask } from '../core/cells.ts';
 import { DRAG_FROM } from '../core/drag.ts';
 import type { Loaded, OutlineNode, OutlineSource, Place } from '../core/outline.ts';
-import { altMove, branches, currentOf, dropOn, dropPlace, foldedHolding, loadRefusal, nextMark, nodeOf, opened, toggled, toLoad, withLoaded } from '../core/outline.ts';
-import { linesOf, treeKey } from '../core/tree.ts';
+import { altMove, branches, currentOf, cursorOf, dropOn, dropPlace, foldedHolding, guidesOf, loadRefusal, nextMark, nodeOf, opened, opens, outlineKey, statesOf, toggled, toLoad, withLoaded } from '../core/outline.ts';
+import { linesOf } from '../core/tree.ts';
+import { tooltip } from '../core/tooltip.ts';
+import { Glyph } from './glyphs.tsx';
 import { useHeard } from './workbench.tsx';
 
 const ROW = 28;
@@ -31,6 +39,40 @@ export interface LineButton {
   run: (node: OutlineNode) => void;
 }
 
+/** A tool in an outline's head, drawn as an icon named by its tip: Expand all, Collapse all, or the app's own. */
+export interface OutlineTool {
+  id: string;
+  label: string;
+  /** The app's icon; else one of the kit's glyphs by name (`expand`, `collapse`, `plus`, `folder-plus`, `fold`). */
+  icon?: ComponentChildren;
+  glyph?: string;
+  /** Its keys, said in its tip. */
+  keys?: string;
+  run: 'expand' | 'collapse' | (() => void);
+}
+
+/** A side panel's head over its outline (decision 0073): its title, icon tools, and a search box that narrows the lines. */
+export interface OutlineHead {
+  title: string;
+  tools?: readonly OutlineTool[];
+  /** A search box under the title; its keys are said at its right (the app binds them to `focusOutlineSearch`). */
+  search?: { placeholder?: string; keys?: string };
+}
+
+/** Puts the keyboard in the search box of the outline labelled `label`, for the app's own command. */
+export function focusOutlineSearch(label: string): boolean {
+  const box = document.querySelector<HTMLInputElement>(`.mg-outline[data-label="${CSS.escape(label)}"] .mg-outline-search input`);
+  box?.focus();
+  return Boolean(box);
+}
+
+const BOX = (open: boolean) => (
+  <svg class="mg-outline-box" viewBox="0 0 11 11" aria-hidden="true">
+    <rect x="0.5" y="0.5" width="10" height="10" />
+    <path d={open ? 'M3 5.5h5' : 'M3 5.5h5M5.5 3v5'} />
+  </svg>
+);
+
 export interface OutlineProps {
   source: OutlineSource;
   label: string;
@@ -42,7 +84,7 @@ export interface OutlineProps {
   recent?: readonly string[];
   onRecent?: (recent: string[]) => void;
   /** How a branch's twist is drawn. */
-  fold?: 'chevron' | 'plus' | 'triangle';
+  fold?: 'chevron' | 'plus' | 'triangle' | 'box';
   buttons?: readonly LineButton[];
   /** Told a sentence a move or a change was refused with. */
   onRefused?: (said: string) => void;
@@ -52,11 +94,30 @@ export interface OutlineProps {
   onExpanded?: (ids: string[]) => void;
   /** What is drawn above the tree: Expand all and Collapse all (`tools`), Pinned and Recents. Each shown by default. */
   show?: { tools?: boolean; pinned?: boolean; recents?: boolean };
-  /** The current thing (`aria-current`, and a dot on a folded branch holding it); else the first whose state is `now`. */
+  /**
+   * The current thing (`aria-current`, a dot on a folded branch holding it, and where the keyboard lands while nothing
+   * else has had it); else the first whose state is `now`.
+   */
   current?: string | null;
+  /** A head over the tree in place of the tools: a title, icon tools, a search box (decision 0073). */
+  head?: OutlineHead;
+  /** An icon of the app's before a line's name, in place of the kind's square; nothing gives the square. */
+  icon?: (node: OutlineNode) => ComponentChildren;
+  /** A tree's lines drawn from each branch down to its children. */
+  guides?: boolean;
+  /** Whether ← and → on a leaf are the outline's (`all`, the usual) or left to the page (`branches`). */
+  sideKeys?: 'all' | 'branches';
+  /** The line with the keyboard, kept by the app; the outline keeps its own where none is given. */
+  cursor?: string | null;
+  /** Told the line with the keyboard as it moves, by the keys, a click or the focus. */
+  onCursor?: (id: string | null) => void;
+  /** What a click on a branch's line does: open the thing (the usual) or open and shut the branch. */
+  branchClick?: 'open' | 'toggle';
+  /** Told an action line run (by Enter or a click). */
+  onAction?: (node: OutlineNode) => void;
 }
 
-export function Outline({ source, label, onOpen, pinned = [], onPinned, recent: given, onRecent, fold = 'chevron', buttons = [], onRefused, expanded, onExpanded, show = {}, current: currentGiven }: OutlineProps) {
+export function Outline({ source, label, onOpen, pinned = [], onPinned, recent: given, onRecent, fold = 'chevron', buttons = [], onRefused, expanded, onExpanded, show = {}, current: currentGiven, head, icon, guides, sideKeys = 'all', cursor: cursorGiven, onCursor, branchClick = 'open', onAction }: OutlineProps) {
   useHeard((heard) => (source.listen ? source.listen(heard) : () => {}));
   const had = source.nodes();
   // Lazy things' children as they are fetched (decision 0067): a loading line, then the children or the refusal.
@@ -73,15 +134,22 @@ export function Outline({ source, label, onOpen, pinned = [], onPinned, recent: 
   };
   const current = currentOf(nodes, currentGiven);
   const dotted = foldedHolding(nodes, current, open);
-  const [cursor, setCursor] = useState<string | null>(null);
+  const [cursorOwn, setCursorOwn] = useState<string | null>(null);
+  const [filter, setFilter] = useState('');
   const [kept, setKept] = useState<readonly string[]>([]);
   const [drag, setDrag] = useState<{ id: string; drop: { line: string; where: 'before' | 'inside' | 'after' } | null; x: number; y: number } | null>(null);
   const [said, setSaid] = useState('');
   const box = useRef<HTMLUListElement>(null);
   const moving = useRef(false);
   const recent = (given ?? kept).filter((id) => nodeOf(nodes, id));
-  const lines = useMemo(() => linesOf(nodes, open, ''), [nodes, open]);
-  const at = cursor && lines.some((line) => line.node.id === cursor) ? cursor : (lines[0]?.node.id ?? null);
+  const lines = useMemo(() => linesOf(nodes, open, filter), [nodes, open, filter]);
+  const drawnGuides = useMemo(() => (guides ? guidesOf(lines) : null), [guides, lines]);
+  const asked = cursorGiven !== undefined ? cursorGiven : cursorOwn;
+  const at = cursorOf(lines, asked, current);
+  const setCursor = (id: string | null) => {
+    setCursorOwn(id);
+    if (id !== asked) onCursor?.(id);
+  };
 
   useLayoutEffect(() => {
     if (!moving.current || !at) return;
@@ -115,6 +183,8 @@ export function Outline({ source, label, onOpen, pinned = [], onPinned, recent: 
   };
   const toggle = (id: string, to: boolean) => setOpen((was) => toggled(was, id, to));
   const openThing = (node: OutlineNode) => {
+    if (node.line === 'action') return onAction?.(node);
+    if (!opens(node)) return;
     const next = opened(recent, node.id);
     setKept(next);
     onRecent?.(next);
@@ -171,7 +241,7 @@ export function Outline({ source, label, onOpen, pinned = [], onPinned, recent: 
       event.preventDefault();
       return void setColumn(node, column);
     }
-    const step = treeKey(lines, at, event.key);
+    const step = outlineKey(lines, at, event.key, sideKeys);
     if (!step) return;
     event.preventDefault();
     event.stopPropagation();
@@ -206,7 +276,18 @@ export function Outline({ source, label, onOpen, pinned = [], onPinned, recent: 
     setDrag(null);
     if (was?.drop) void move(was.id, dropPlace(nodes, was.id, was.drop));
   };
-  const twist = (branch: boolean, isOpen: boolean) => (!branch ? '' : fold === 'plus' ? (isOpen ? '−' : '+') : fold === 'triangle' ? (isOpen ? '▾' : '▸') : '');
+  const twist = (branch: boolean, isOpen: boolean) => (!branch ? '' : fold === 'box' ? BOX(isOpen) : fold === 'plus' ? (isOpen ? '−' : '+') : fold === 'triangle' ? (isOpen ? '▾' : '▸') : '');
+  const runTool = (tool: OutlineTool) => (tool.run === 'expand' ? setOpen(() => new Set(branches(nodes))) : tool.run === 'collapse' ? setOpen(() => new Set()) : tool.run());
+  const searchKeys = (event: KeyboardEvent) => {
+    if (event.key === 'ArrowDown' && lines[0]) {
+      event.preventDefault();
+      go(lines[0].node.id);
+    } else if (event.key === 'Escape' && filter) {
+      event.preventDefault();
+      event.stopPropagation();
+      setFilter('');
+    }
+  };
 
   const section = (title: string, ids: readonly string[]) =>
     ids.length > 0 && (
@@ -225,8 +306,26 @@ export function Outline({ source, label, onOpen, pinned = [], onPinned, recent: 
     );
 
   return (
-    <div class="mg-outline" data-fold={fold} onKeyDown={(event) => event.key === 'Escape' && drag && (event.preventDefault(), (pressed.current = null), setDrag(null))}>
-      {show.tools !== false && (
+    <div class="mg-outline" data-fold={fold} data-label={label} data-guides={guides || undefined} onKeyDown={(event) => event.key === 'Escape' && drag && (event.preventDefault(), (pressed.current = null), setDrag(null))}>
+      {head && (
+        <div class="mg-outline-head">
+          <div class="mg-outline-head-row">
+            <span class="mg-outline-head-title">{head.title}</span>
+            {(head.tools ?? []).map((tool) => (
+              <button key={tool.id} type="button" class="mg-outline-head-tool" aria-label={tool.label} data-tool={tool.id} onClick={() => runTool(tool)} {...tooltip(tool.label, tool.keys)}>
+                {tool.icon ?? <Glyph name={tool.glyph ?? (tool.run === 'expand' ? 'expand' : tool.run === 'collapse' ? 'collapse' : 'dot')} />}
+              </button>
+            ))}
+          </div>
+          {head.search && (
+            <label class="mg-outline-search">
+              <input type="search" value={filter} placeholder={head.search.placeholder ?? `Search ${label}`} aria-label={head.search.placeholder ?? `Search ${label}`} onInput={(event) => setFilter((event.currentTarget as HTMLInputElement).value)} onKeyDown={searchKeys} />
+              {head.search.keys && <kbd class="mg-outline-search-keys">{head.search.keys}</kbd>}
+            </label>
+          )}
+        </div>
+      )}
+      {!head && show.tools !== false && (
         <div class="mg-outline-tools">
           <span class="mg-outline-title">{label}</span>
           <button type="button" class="mg-outline-tool" onClick={() => setOpen(() => new Set(branches(nodes)))}>
@@ -244,18 +343,35 @@ export function Outline({ source, label, onOpen, pinned = [], onPinned, recent: 
           {said}
         </p>
       )}
-      <ul class="mg-outline-tree" role="tree" aria-label={label} ref={box} onKeyDown={onKeyDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp}>
-        {lines.map((line) => {
+      <ul
+        class="mg-outline-tree"
+        role="tree"
+        aria-label={label}
+        ref={box}
+        onKeyDown={onKeyDown}
+        onPointerMove={onPointerMove}
+        onPointerUp={onPointerUp}
+        onFocusIn={(event) => {
+          // The cursor follows the keyboard wherever it lands on a line, and the app is told.
+          const id = (event.target as HTMLElement).closest<HTMLElement>('.mg-outline-line')?.dataset.line;
+          if (id && id !== asked) setCursor(id);
+        }}
+      >
+        {lines.map((line, index) => {
           const { node } = line as { node: OutlineNode } & typeof line;
           const target = drag?.drop?.line === node.id ? drag.drop.where : undefined;
+          const states = statesOf(node);
+          const drawn = icon?.(node);
+          const guide = drawnGuides?.[index];
           return (
             <li
               key={node.id}
               role="treeitem"
-              class={`mg-outline-line${drag?.id === node.id ? ' mg-outline-dragged' : ''}${node.state ? ` is-${node.state}` : ''}${node.placeholder ? ` mg-outline-placeholder is-${node.placeholder}` : ''}`}
+              class={`mg-outline-line${drag?.id === node.id ? ' mg-outline-dragged' : ''}${states.map((one) => ` is-${one}`).join('')}${node.placeholder ? ` mg-outline-placeholder is-${node.placeholder}` : ''}${node.line && node.line !== 'thing' ? ` mg-outline-line-${node.line}` : ''}${node.strong ? ' is-strong' : ''}`}
               aria-busy={node.placeholder === 'loading' || undefined}
               data-line={node.id}
-              data-state={node.state}
+              data-kind={node.line && node.line !== 'thing' ? node.line : undefined}
+              data-state={states.length ? states.join(' ') : undefined}
               data-holds-current={dotted.has(node.id) || undefined}
               aria-current={node.id === current ? 'true' : undefined}
               data-drop={target}
@@ -269,20 +385,37 @@ export function Outline({ source, label, onOpen, pinned = [], onPinned, recent: 
                 if (drag) return;
                 setCursor(node.id);
                 if (node.placeholder) return node.placeholder === 'refused' ? askAgain(node) : undefined;
-                if ((event.target as HTMLElement).closest('.mg-outline-twist') && line.branch) return toggle(node.id, !line.open);
+                if (line.branch && ((event.target as HTMLElement).closest('.mg-outline-twist') || branchClick === 'toggle')) return toggle(node.id, !line.open);
                 openThing(node);
               }}
             >
+              {guide && (
+                <span class="mg-outline-guides" aria-hidden="true">
+                  {guide.guides.map((one, step) => one === 'through' && <span key={step} class="mg-outline-guide" style={{ left: `${6 + step * 16 + 7}px` }} />)}
+                  {guide.joint && <span class={`mg-outline-joint is-${guide.joint}`} style={{ left: `${6 + (line.depth - 1) * 16 + 7}px` }} />}
+                </span>
+              )}
               <span class={`mg-outline-twist${line.branch ? '' : ' mg-outline-leaf'}${line.open ? ' mg-outline-open' : ''}`} aria-hidden="true">
                 {twist(line.branch, line.open)}
               </span>
-              {node.kind && <span class={`mg-kind mg-kind-${node.kind}`} aria-hidden="true" />}
+              {drawn ? (
+                <span class="mg-outline-icon" aria-hidden="true">
+                  {drawn}
+                </span>
+              ) : (
+                node.kind && <span class={`mg-kind mg-kind-${node.kind}`} aria-hidden="true" />
+              )}
               {node.mark !== undefined && <span class="mg-outline-mark">{node.mark}</span>}
-              <span class="mg-outline-name">{node.name}</span>
+              <span class="mg-outline-name">
+                {node.name}
+                {node.note && <span class="mg-outline-note">, {node.note}</span>}
+              </span>
+              {node.tag && <span class="mg-outline-tag">{node.tag}</span>}
+              {node.line === 'action' && node.keys && <kbd class="mg-outline-keys">{node.keys}</kbd>}
               {dotted.has(node.id) && <span class="mg-outline-dot" role="img" aria-label="The current one is inside" />}
               {node.count !== undefined && <span class="mg-outline-count">{node.count}</span>}
               <span class="mg-outline-buttons">
-                {onPinned && (
+                {onPinned && node.line !== 'action' && (
                   <button type="button" tabIndex={-1} aria-label={`${pinned.includes(node.id) ? 'Unpin' : 'Pin'} ${node.name}`} onClick={(event) => (event.stopPropagation(), onPinned(pinned.includes(node.id) ? pinned.filter((one) => one !== node.id) : [...pinned, node.id]))}>
                     {pinned.includes(node.id) ? '★' : '☆'}
                   </button>

@@ -322,3 +322,22 @@
   width: 220px;
   margin-left: 24px;
 }
+
+/* The Workspace and the Rail (decision 0073): each outline in a panel of its own width. */
+.demo-outlines {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+}
+
+.demo-outlines .mg-outline {
+  flex: 1;
+}
+
+.demo-rail-said {
+  margin: 0;
+  padding: 6px 12px 10px;
+  color: var(--mg-dim);
+  font-size: calc(12px * var(--mg-size));
+}

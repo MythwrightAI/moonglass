@@ -12,17 +12,7 @@ demo entries, a decision entry, `docs/parts.md` and the changelog. Versions stay
 
 ## Next, in order
 
-1. **The outline, one version** (it touches one part twice; Mythwright's and ArgoFab's needs both stay working):
-   - from the Mythwright client worker: **11** a panel head (a title, icon tools for collapse, expand, new folder, + and
-     fold, then a search box with keys; in place of the outline's caps label and its Expand all / Collapse all words,
-     as an option); **12** lines as Mythwright draws them (boxed folds ⊞ ⊟ with tree lines, an icon per line the app
-     gives in place of the square dot, group names in bold);
-   - from the ArgoFab worker (its step rail onto `Outline`): ← and → on a leaf left to the page (`sideKeys:
-     'branches'`); the keyboard's cursor followed from outside (`cursor` and `onCursor`, or following focus); several
-     states per line (`state` as a list, or `classes`); a `note` for screen readers and a visible `tag`; action lines
-     (`kind: 'action'`, a quiet button with its key, running a command, skipped by open and recents); `current` as the
-     autofocus target; `branchClick: 'toggle'`; branch lines drawn as section headings with the count at the right.
-2. **The board** (Mythwright client worker): **21** columns as Mythwright draws them (no box round a column, the
+1. **The board** (Mythwright client worker): **21** columns as Mythwright draws them (no box round a column, the
    columns sharing the width, a sentence under a column's name from the app, a column's letter shown only after `m`);
    **22** a card's height set by its face, measured, the windowing still working (the fixed 76 px cuts a title to one
    line); **23** a board's head and views (its name and count of cards, view tabs, tools as icons), shared with the page
@@ -44,8 +34,8 @@ demo entries, a decision entry, `docs/parts.md` and the changelog. Versions stay
    **41** a list in columns as Mythwright draws it, with 37 (no number column; band heads in capitals with the count
    set apart; the name bold in the link's ink; a dot cell; a menu at the line's end; lines of 36 px, where the table
    draws 28).
-3. **16** the composer's folding toolbar, drawn flush (Mythwright client worker; inventory row 5).
-4. **MessageList** (Mythwright client worker): windowed, older messages fetched on scroll up, merged by id as they
+2. **16** the composer's folding toolbar, drawn flush (Mythwright client worker; inventory row 5).
+3. **MessageList** (Mythwright client worker): windowed, older messages fetched on scroll up, merged by id as they
    come, grouped by author within minutes, day dividers, a "new since you last read" line, a thread beside it, words
    by `Prose` (`compact`, `marks`), arrows between messages and Enter for the thread, a source whose changes answer
    by a promise and may be refused in a sentence.
@@ -53,19 +43,19 @@ demo entries, a decision entry, `docs/parts.md` and the changelog. Versions stay
    lines appended as they come and the view kept to its foot unless the person has scrolled up; windowed, so a long
    log stays fast; monospace, a line's time and level shown quietly; search within it and Copy; an app's source, read
    from what is kept first, then followed.
-5. **EmojiPicker and Reactions** (Mythwright client worker): searchable by name, recent first, the app's own emoji
+4. **EmojiPicker and Reactions** (Mythwright client worker): searchable by name, recent first, the app's own emoji
    from the source (a name and a picture); reactions as chips with counts and who, one's own lit; a toggle answered
    later and maybe refused.
-6. **A sign-in page part** (Mythwright client worker): a factory's sign-in screen, a one-time link, a refusal as a
+5. **A sign-in page part** (Mythwright client worker): a factory's sign-in screen, a one-time link, a refusal as a
    sentence, plain, square corners.
-7. **How a canvas mixes HTML frames and GPU-drawn layers** (the coordinator): a small prototype of each, under
+6. **How a canvas mixes HTML frames and GPU-drawn layers** (the coordinator): a small prototype of each, under
    `experiments/canvas-mix/`: (a) separate planes, HTML in one and the GPU in another, no interleaving; (b) a `<canvas>`
    for each GPU layer inside the HTML, interleaved by z-order, under the cap on contexts a page has; (c) one WebGPU
    device drawing into many canvases, interleaved with no cap, and what the WebGL2 rung can do; (d) a frame either web
    or art, never mixed. Measure each on pan and zoom with 50 frames, where the context cap bites in each engine, one
    selection, snapping and undo across both kinds, exporting a mixed frame, and the WebGL2 and 2D rungs. Written up with
    figures and a recommendation in `docs/canvas-mix.md`; `FrameCanvas` follows from it. Headless only.
-8. **`FrameCanvas`** (decision 0068, the owner's word): frames as HTML on an endless board, pan and zoom, selection,
+7. **`FrameCanvas`** (decision 0068, the owner's word): frames as HTML on an endless board, pan and zoom, selection,
    moves, resizing, snapping with guides and rulers, a layers outline and an inspector, every change answered by the
    app. Mythwright's Design page as it looks today is the bar.
 

@@ -369,6 +369,29 @@ app.foldGroup('side');                                             // or Ctrl+\,
 
 `test/outline.test.ts`; `test/outline.mjs`. The demo's Pages (Alt+S).
 
+## One outline for a side panel and a step rail
+
+```tsx
+<Outline source={workspace} label="Workspace" fold="box" guides icon={(node) => <MyIcon kind={node.kind} />}
+  head={{ title: 'Workspace', tools: [{ id: 'collapse', label: 'Collapse all', run: 'collapse' }, { id: 'new', label: 'New page', glyph: 'plus', run: add }],
+          search: { placeholder: 'Search the workspace', keys: 'Alt+Shift+J' } }} />
+app.commands.add({ id: 'workspace.search', name: 'Search the workspace', run: () => void focusOutlineSearch('Workspace') });
+<Outline source={steps} label="Steps" sideKeys="branches" branchClick="toggle" cursor={cursor} onCursor={setCursor} onAction={add} />
+// a node: { state: ['done', 'in-view'], note: 'done', tag: 'new', strong: true, line: 'action' | 'section', keys: 'Ctrl+N' }
+```
+
+- As a side panel (decision 0073): `head` in place of the tools' words (a title, icon tools, a search box with its keys
+  narrowing the lines, ↓ into them, Esc clearing it); `fold="box"` and `guides` (boxed folds and a tree's lines);
+  `icon` in place of the kind's square; a node `strong` in bold, with a `tag` drawn after its name.
+- As a step rail: several states a line (`state` a list); a `note` said and not drawn; `line: 'action'` with its `keys`,
+  told to `onAction` and never opened, pinned or kept; `line: 'section'` a heading with its count at the right;
+  `sideKeys="branches"` leaves ← and → on a leaf to the page; `cursor` and `onCursor`; the keyboard landing on
+  `current`; `branchClick="toggle"`.
+- Pure: `statesOf`, `opens`, `cursorOf`, `outlineKey`, `guidesOf`.
+
+`test/outline.test.ts`; `test/outlines.mjs`, with the shots `outline-workspace` and `outline-rail`. The demo's Workspace
+(Alt+Shift+K) and Rail (Alt+Shift+Y).
+
 ## An outline's lazy children
 
 A thing marked `lazy` has its children asked of the source's `load(id)` as it is first opened (decision 0067): a loading

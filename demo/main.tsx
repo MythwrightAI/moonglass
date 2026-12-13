@@ -45,6 +45,7 @@ import { effectsViews } from './effects.ts';
 import { addPlaces } from './places.tsx';
 import { addTokens } from './tokens.tsx';
 import { addSteps } from './steps.tsx';
+import { addOutlines } from './outlines.tsx';
 import { addInbox } from './inbox.tsx';
 import { addReadme } from './readme.tsx';
 import { addDeliveries } from './deliveries.tsx';
@@ -367,6 +368,7 @@ app.extensions.available.add(googleDrive());
 addPlaces(app, startLayout);
 addTokens(app);
 addSteps(app);
+addOutlines(app);
 addInbox(app);
 addReadme(app);
 addDeliveries(app);
@@ -508,6 +510,10 @@ app.keymaps.add({
       'alt+r': 'view.open.dealers',
       'alt+t': 'view.open.tokens',
       'alt+y': 'view.open.steps',
+      'alt+shift+k': 'view.open.workspace',
+      'alt+shift+y': 'view.open.rail',
+      'alt+shift+j': 'workspace.search',
+      'alt+shift+n': 'rail.add',
       'alt+q': 'view.open.inbox',
       'alt+d': 'view.open.readme',
       'alt+v': 'view.open.deliveries',

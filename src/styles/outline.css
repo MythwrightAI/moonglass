@@ -329,3 +329,217 @@
     opacity: 1;
   }
 }
+
+/* A side panel's head (decision 0073): its title and icon tools in a row, then a search box with its keys. */
+.mg-outline-head {
+  display: flex;
+  flex-direction: column;
+  gap: calc(6px * var(--mg-density));
+  padding: calc(6px * var(--mg-density)) calc(8px * var(--mg-density)) calc(8px * var(--mg-density));
+}
+
+.mg-outline-head-row {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+}
+
+.mg-outline-head-title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--mg-text);
+  font-size: calc(13px * var(--mg-size));
+  font-weight: 600;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.mg-outline-head-tool {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: calc(22px * var(--mg-tall));
+  height: calc(22px * var(--mg-tall));
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: var(--mg-radius);
+  background: transparent;
+  color: var(--mg-faint);
+  cursor: pointer;
+}
+
+.mg-outline-head-tool .mg-icon {
+  width: calc(15px * var(--mg-size));
+  height: calc(15px * var(--mg-size));
+}
+
+.mg-outline-head-tool:hover,
+.mg-outline-head-tool:focus-visible {
+  background: var(--mg-hover, rgba(255, 255, 255, 0.05));
+  color: var(--mg-text);
+}
+
+.mg-outline-search {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  height: calc(28px * var(--mg-tall));
+  padding: 0 5px 0 calc(8px * var(--mg-density));
+  border: 1px solid var(--mg-line);
+  border-radius: var(--mg-radius);
+  background: var(--mg-bg);
+}
+
+.mg-outline-search:focus-within {
+  border-color: var(--mg-line-strong);
+}
+
+.mg-outline-search input {
+  flex: 1;
+  width: 100%;
+  min-width: 0;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--mg-text);
+  font: inherit;
+  font-size: calc(12.5px * var(--mg-size));
+  outline: none;
+}
+
+.mg-outline-search input::-webkit-search-cancel-button {
+  display: none;
+}
+
+/* The keys that bring the keyboard here, said faintly at the box's right, never pressed. */
+.mg-outline-search-keys {
+  flex: none;
+  padding: 1px 5px;
+  border: 1px solid var(--mg-line);
+  border-radius: var(--mg-radius-small);
+  color: var(--mg-faint);
+  font-family: var(--mg-font);
+  font-size: calc(10.5px * var(--mg-size));
+  pointer-events: none;
+}
+
+/* A boxed fold (`fold="box"`): a square with a plus or a minus, its ground the panel's, so the tree's lines stop at it. */
+.mg-outline-box {
+  position: relative;
+  z-index: 1;
+  width: 11px;
+  height: 11px;
+  fill: var(--mg-panel-solid);
+  stroke: currentColor;
+  stroke-width: 1;
+  stroke-linecap: square;
+}
+
+.mg-outline[data-fold='box'] .mg-outline-line:hover .mg-outline-twist {
+  color: var(--mg-text);
+}
+
+/* A tree's lines (`guides`): down from each branch's fold past its children, across to each at its middle. */
+.mg-outline-guides {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.mg-outline-guide,
+.mg-outline-joint {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  border-left: 1px solid var(--mg-line-strong);
+}
+
+.mg-outline-joint.is-last {
+  bottom: 50%;
+}
+
+.mg-outline-joint::after {
+  content: '';
+  position: absolute;
+  top: 100%;
+  left: 0;
+  width: 9px;
+  border-top: 1px solid var(--mg-line-strong);
+}
+
+.mg-outline-joint.is-tee::after {
+  top: 50%;
+}
+
+/* An icon the app gives in place of the kind's square. */
+.mg-outline-icon {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 14px;
+  height: 14px;
+  color: var(--mg-faint);
+}
+
+.mg-outline-icon > svg {
+  width: 14px;
+  height: 14px;
+}
+
+.mg-outline-line.is-strong > .mg-outline-name {
+  font-weight: 600;
+}
+
+/* Said to a screen reader, never drawn. */
+.mg-outline-note {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.mg-outline-tag {
+  flex: none;
+  padding: 0 calc(5px * var(--mg-density));
+  border: 1px solid var(--mg-line);
+  border-radius: var(--mg-radius-small);
+  color: var(--mg-dim);
+  font-size: calc(10.5px * var(--mg-size));
+  line-height: 1.5;
+}
+
+/* An action line: quiet, its keys at its right. */
+.mg-outline-line-action {
+  color: var(--mg-dim);
+  cursor: pointer;
+}
+
+.mg-outline-line-action:hover {
+  color: var(--mg-text);
+}
+
+.mg-outline-keys {
+  flex: none;
+  color: var(--mg-faint);
+  font-family: var(--mg-font);
+  font-size: calc(10.5px * var(--mg-size));
+}
+
+/* A section's line: a heading over its children, its count at the right. */
+.mg-outline-line-section > .mg-outline-name {
+  color: var(--mg-dim);
+  font-size: calc(11px * var(--mg-size));
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.mg-outline-line-section > .mg-outline-count {
+  margin-left: auto;
+}

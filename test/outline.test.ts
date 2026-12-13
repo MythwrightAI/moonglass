@@ -105,3 +105,49 @@ test('only lazy things open and never asked are fetched, and a refusal is said i
   assert.equal(loadRefusal(new Error('The server said no.')), 'The server said no.');
   assert.equal(loadRefusal(null), 'These could not be had: open it again to ask once more.');
 });
+
+// Decision 0073: the outline as a side panel and as a step rail.
+import { cursorOf, guidesOf, opens, outlineKey, statesOf } from '../src/core/outline.ts';
+
+test('a line may stand in several states at once, and one of them now makes it the current one', () => {
+  assert.deepEqual(statesOf({}), []);
+  assert.deepEqual(statesOf({ state: 'done' }), ['done']);
+  assert.deepEqual(statesOf({ state: ['done', 'in-view'] }), ['done', 'in-view']);
+  const steps: OutlineNode[] = [{ id: 's', name: 'S', children: [{ id: 'one', name: 'One', state: ['done'] }, { id: 'two', name: 'Two', state: ['in-view', 'now'] }] }];
+  assert.equal(currentOf(steps), 'two');
+});
+
+test('an action line or a placeholder is never opened or kept among the recents; a thing or a section is', () => {
+  assert.equal(opens({ id: 'a', name: 'A' }), true);
+  assert.equal(opens({ id: 'a', name: 'A', line: 'section' }), true);
+  assert.equal(opens({ id: 'n', name: 'New step', line: 'action', keys: 'Ctrl+N' }), false);
+  assert.equal(opens({ id: 'p', name: 'Loading', placeholder: 'loading' }), false);
+});
+
+test('the keyboard lands on the line asked for, else on the current one, else on the first, each only where it shows', () => {
+  const lines = linesOf(tree, new Set(['a']));
+  assert.equal(cursorOf(lines, 'b', 'a1'), 'b');
+  assert.equal(cursorOf(lines, null, 'a1'), 'a1');
+  assert.equal(cursorOf(lines, undefined, 'a2x'), 'a', 'the current one folded away: the first line');
+  assert.equal(cursorOf(lines, 'gone', null), 'a');
+  assert.equal(cursorOf([], 'a', 'a'), null);
+});
+
+test('with the side keys left to the page, ← and → on a leaf are not the outline’s, and still open and shut a branch', () => {
+  const lines = linesOf(tree, new Set(['a']));
+  assert.deepEqual(outlineKey(lines, 'a1', 'ArrowLeft'), { focus: 'a' });
+  assert.equal(outlineKey(lines, 'a1', 'ArrowLeft', 'branches'), null);
+  assert.equal(outlineKey(lines, 'b', 'ArrowRight', 'branches'), null);
+  assert.deepEqual(outlineKey(lines, 'a', 'ArrowLeft', 'branches'), { toggle: 'a', to: false });
+  assert.deepEqual(outlineKey(lines, 'a2', 'ArrowRight', 'branches'), { toggle: 'a2', to: true });
+  assert.deepEqual(outlineKey(lines, 'a1', 'ArrowDown', 'branches'), { focus: 'a2' });
+});
+
+test('a tree’s lines run down from each branch past its children, a tee to each but the last, which ends the line', () => {
+  const lines = linesOf(tree, new Set(['a', 'a2']));
+  const drawn = guidesOf(lines).map(({ guides, joint }, at) => `${lines[at]!.node.id}:${guides.join(',')}:${joint ?? '-'}`);
+  assert.deepEqual(drawn, ['a::-', 'a1::tee', 'a2::last', 'a2x:none:last', 'b::-', 'c::-']);
+  const deeper: OutlineNode[] = [{ id: 'p', name: 'P', children: [{ id: 'q', name: 'Q', children: [{ id: 'r', name: 'R' }] }, { id: 's', name: 'S' }] }];
+  const more = guidesOf(linesOf(deeper, new Set(['p', 'q'])));
+  assert.deepEqual(more.map(({ guides, joint }) => `${guides.join(',')}:${joint ?? '-'}`), [':-', ':tee', 'through:last', ':last']);
+});

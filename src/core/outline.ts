@@ -3,7 +3,8 @@
 // inside or after a line; every branch opened or shut at once; the things used lately kept, and the place of each.
 // What the outline shows and where things go is the app's: `OutlineSource` answers a move yes or with a sentence.
 
-import type { TreeLine, TreeNode } from './tree.ts';
+import type { TreeLine, TreeMove, TreeNode } from './tree.ts';
+import { treeKey } from './tree.ts';
 import type { Answer } from './windowed.ts';
 
 /** A column beside the names: a toggle (a box ticked or not), or a mark that turns through its marks. */
@@ -24,10 +25,25 @@ export interface OutlineNode extends TreeNode {
   /** A count of its own after its name. */
   count?: number | string;
   /**
-   * Where it stands, as the app says it (`done`, `now`, `in-view`, `later`, or its own): the line's class `is-<state>`
-   * and `data-state`. A line `now` is the current one where the outline is given none (`current`).
+   * Where it stands, as the app says it (`done`, `now`, `in-view`, `later`, or its own), or several at once (`['done',
+   * 'in-view']`, decision 0073): a class `is-<state>` each, and `data-state` the list. A line `now` is the current one
+   * where the outline is given none (`current`).
    */
-  state?: string;
+  state?: string | readonly string[];
+  /** Said to a screen reader after its name, never drawn (`Done`, `Asked again`). */
+  note?: string;
+  /** A short word drawn after its name, in a quiet tag (`new`, `draft`). */
+  tag?: string;
+  /** Drawn in bold (a group, a project at the top). */
+  strong?: boolean;
+  /**
+   * What the line is (decision 0073): a thing (the usual); an `action`, a quiet line that runs the app's action with
+   * its `keys` shown, never opened, pinned or kept among the recents; or a `section`, a heading over its children with
+   * its count at the right.
+   */
+  line?: 'thing' | 'action' | 'section';
+  /** An action line's keys, as shown (`Ctrl+N`). */
+  keys?: string;
   /**
    * Its children are fetched when it is first opened (decision 0067), through the source's `load`: a loading line
    * shows under it meanwhile, then the children, or the sentence that refused them.
@@ -218,7 +234,7 @@ export function currentOf(nodes: readonly OutlineNode[], given?: string | null):
   if (given !== undefined) return given && nodeOf(nodes, given) ? given : null;
   const walk = (list: readonly OutlineNode[]): string | null => {
     for (const one of list) {
-      if (one.state === 'now') return one.id;
+      if (statesOf(one).includes('now')) return one.id;
       const below = walk(one.children ?? []);
       if (below) return below;
     }
@@ -247,4 +263,62 @@ export function toggled(open: ReadonlySet<string>, id: string, to: boolean): Set
   if (to) next.add(id);
   else next.delete(id);
   return next;
+}
+
+/** A line's states as a list, whether the app gave one or several. */
+export function statesOf(node: { state?: string | readonly string[] }): string[] {
+  return node.state === undefined ? [] : typeof node.state === 'string' ? [node.state] : [...node.state];
+}
+
+/** Whether a thing is opened and kept among the recents: an action line or a placeholder is neither. */
+export function opens(node: OutlineNode): boolean {
+  return node.line !== 'action' && !node.placeholder;
+}
+
+/**
+ * The line with the keyboard: the one asked for (by the app or the person) where it shows, else the current thing
+ * where it shows (the outline's autofocus target, decision 0073), else the first line.
+ */
+export function cursorOf(lines: readonly TreeLine[], asked: string | null | undefined, current: string | null): string | null {
+  const shows = (id: string | null | undefined) => Boolean(id && lines.some((line) => line.node.id === id));
+  return shows(asked) ? asked! : shows(current) ? current : (lines[0]?.node.id ?? null);
+}
+
+/**
+ * What a key does on an outline's line (`treeKey`), with ← and → on a leaf left to the page where `side` is
+ * `branches` (decision 0073): they open and shut branches only, and a page that moves between its steps by them has
+ * them back.
+ */
+export function outlineKey(lines: readonly TreeLine[], at: string, key: string, side: 'all' | 'branches' = 'all'): TreeMove {
+  const line = lines.find((one) => one.node.id === at);
+  if (side === 'branches' && line && !line.branch && (key === 'ArrowLeft' || key === 'ArrowRight')) return null;
+  return treeKey(lines, at, key);
+}
+
+/** One step of a tree's guide lines at a depth: a line running down past this one, or nothing. */
+export type Guide = 'through' | 'none';
+
+/**
+ * The guide lines drawn before a line, as a tree draws them (decision 0073): for each depth above its own, whether a
+ * line runs down past it (an ancestor there has a sibling after it), and its own joint, `tee` where siblings follow it
+ * and `last` where none do. A line at the top has none.
+ */
+export function guidesOf(lines: readonly TreeLine[]): { guides: Guide[]; joint: 'tee' | 'last' | null }[] {
+  // Whether each line has a sibling after it, among the lines shown: the next line at its depth before any shallower.
+  const later = lines.map((line, at) => {
+    for (let next = at + 1; next < lines.length; next += 1) {
+      if (lines[next]!.depth < line.depth) return false;
+      if (lines[next]!.depth === line.depth) return true;
+    }
+    return false;
+  });
+  const out: { guides: Guide[]; joint: 'tee' | 'last' | null }[] = [];
+  const open: boolean[] = [];
+  lines.forEach((line, at) => {
+    open.length = line.depth;
+    // Depths 1 to depth - 1 carry their ancestor's line; depth 0 has no guide of its own.
+    out.push({ guides: open.slice(1).map((one): Guide => (one ? 'through' : 'none')), joint: line.depth === 0 ? null : later[at] ? 'tee' : 'last' });
+    open[line.depth] = later[at]!;
+  });
+  return out;
 }
