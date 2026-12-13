@@ -4,6 +4,8 @@
 // sorted, grouped into bands) and a table source that shows them, so the windowed table draws a view as it draws any
 // source. The binding (`src/preact/views.tsx`) draws the views' tabs, the chips and the draft bar.
 
+import type { ColourRule, ViewLayout } from './layouts.ts';
+import { colourOf } from './layouts.ts';
 import type { Cell, Field, Row, TableSource } from './windowed.ts';
 
 /** How a rule compares a cell with its value. */
@@ -40,6 +42,14 @@ export interface View {
   hidden?: readonly string[];
   /** The columns' order, by id; those not named after, in the table's order. */
   order?: readonly string[];
+  /** How the rows are shown: a table where none is said (decision 0036). */
+  layout?: ViewLayout;
+  /** The field a card or a line of a list is titled by; the first where none is said. */
+  title?: string;
+  /** The date a calendar places rows by; the first date where none is said. */
+  date?: string;
+  /** Colours given to the rows that keep to rules, the first a row keeps to winning. */
+  colours?: readonly ColourRule[];
 }
 
 const isFilter = (one: Rule | Filter): one is Filter => 'rules' in one;
@@ -156,7 +166,7 @@ export function changed(view: View, draft: View | undefined, change: Partial<Vie
 /** Whether a draft differs from its shared view in what it shows. */
 export function drafted(view: View, draft: View | undefined): boolean {
   if (!draft) return false;
-  const shape = (one: View) => JSON.stringify([one.filter ?? null, one.sorts ?? [], one.group ?? null, one.hidden ?? [], one.order ?? []]);
+  const shape = (one: View) => JSON.stringify([one.filter ?? null, one.sorts ?? [], one.group ?? null, one.hidden ?? [], one.order ?? [], one.layout ?? 'table', one.title ?? null, one.date ?? null, one.colours ?? []]);
   return shape(view) !== shape(draft);
 }
 
@@ -165,7 +175,7 @@ export function drafted(view: View, draft: View | undefined): boolean {
  * (`bandAt`), the columns it shows; a change to a cell goes to the source's own row. Read again when the source
  * changes.
  */
-export function viewedSource(source: TableSource, view: View, words = ''): TableSource & { bandAt(index: number): string | null; numberAt(index: number): number | null; sourceAt(index: number): number | null; total(): number } {
+export function viewedSource(source: TableSource, view: View, words = ''): TableSource & { bandAt(index: number): string | null; numberAt(index: number): number | null; sourceAt(index: number): number | null; colourAt(index: number): string | null; shown(): readonly Shown[]; total(): number } {
   let shown: Shown[] | null = null;
   // Each row's number among the rows of data, bands not counted.
   let numbers: (number | null)[] | null = null;
@@ -187,6 +197,11 @@ export function viewedSource(source: TableSource, view: View, words = ''): Table
       return one && 'band' in one ? `${one.band} · ${one.count}` : null;
     },
     numberAt: (index) => numbered()[index] ?? null,
+    colourAt: (index) => {
+      const one = now()[index];
+      return one && !('band' in one) ? colourOf(one.row, view.colours) : null;
+    },
+    shown: () => now(),
     sourceAt: (index) => {
       const one = now()[index];
       return one && !('band' in one) ? one.at : null;

@@ -81,3 +81,4 @@ that exists, and this index to every entry with its status and date.
 | [0033](0033-a-way-out-leads-out-and-a-resting-layer-keeps-clear.md) | A way out leads out, and a resting layer still keeps content clear | accepted | 2026-12-13 |
 | [0034](0034-rows-chosen-and-rows-fetched.md) | Rows are chosen as a person expects, acted on through the app's actions, and fetched a page at a time | accepted | 2026-12-13 |
 | [0035](0035-a-graph-laid-out-in-a-worker.md) | A graph is laid out in a worker, to the same places as on the page | accepted | 2026-12-13 |
+| [0036](0036-a-views-layouts-and-colours.md) | A view shows its rows as a table, a gallery, a list or a calendar, coloured by rules | accepted | 2026-12-13 |

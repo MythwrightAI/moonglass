@@ -24,6 +24,7 @@
 @import './board.css';
 @import './views.css';
 @import './graph.css';
+@import './layouts.css';
 
 :root {
   --mg-bg: #05070e;
@@ -40,6 +41,15 @@
   --mg-accent: #46e3ff;
   --mg-accent-2: #ff4fd8;
   --mg-ember: #ff8a3d;
+  /* The colours a view's rules give its rows (decision 0036). */
+  --mg-tint-red: #ff6b6b;
+  --mg-tint-orange: #ff9f45;
+  --mg-tint-yellow: #f2d04b;
+  --mg-tint-green: #4fd58a;
+  --mg-tint-teal: #3fd0c9;
+  --mg-tint-blue: #5b9dff;
+  --mg-tint-violet: #a98bff;
+  --mg-tint-grey: #9aa3b5;
   --mg-go: #5dffa8;
   --mg-glow: 0 0 0 1px rgba(70, 227, 255, 0.45), 0 0 18px rgba(70, 227, 255, 0.35);
   /* Corners nearly square (decision 0021): `--mg-radius` for panels, rows, fields, buttons, menus and the rest,

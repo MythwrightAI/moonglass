@@ -19,6 +19,7 @@ import { storageStore } from '../src/core/extensions.ts';
 import { googleDrive } from '../src/extensions/google-drive/index.ts';
 import { PATH_NAMES } from '../src/canvas/ladder.ts';
 import { ExtensionsView, hearKeys, pagedSource, Palette, ShortcutsSheet, TableViews, useHeard, Workbench } from '../src/preact/index.ts';
+import type { ColourRule } from '../src/core/layouts.ts';
 import type { View } from '../src/core/views.ts';
 import { changeOrders, ledgerRows, orders, stations as stationRows } from './data.ts';
 import { partsTable } from './parts.ts';
@@ -193,12 +194,20 @@ app.views.add({ id: 'viewport3d', title: 'Body line 3D', glyph: 'cube', home: 'm
 app.views.add({ id: 'floor', title: 'Floor plan', glyph: 'floor', home: 'main', body: { kind: 'custom', component: () => <FloorPlan app={app} line={line} /> } });
 app.views.add({ id: 'stations', title: 'Stations', glyph: 'stations', home: 'bottom', body: { kind: 'table', source: stationRows, onChoose: (index) => app.selection.select(`station:${stationOfRow(index)}`, 'stations') } });
 // The orders through views (decision 0031): All shared, Coupes shared with a rule, and one's own grouped by state.
+const ORDER_COLOURS: ColourRule[] = [
+  { rule: { field: 'state', op: 'is', value: 'Shipped' }, colour: 'green' },
+  { rule: { field: 'state', op: 'is', value: 'On hold' }, colour: 'orange' },
+  { rule: { field: 'state', op: 'is', value: 'Painting' }, colour: 'violet' },
+];
 const ORDER_VIEWS: View[] = [
   { id: 'all', name: 'All orders', shared: true },
   { id: 'coupes', name: 'Coupes', shared: true, filter: { join: 'all', rules: [{ field: 'model', op: 'is', value: 'Coupe GT' }] } },
   { id: 'by-state', name: 'By state', shared: false, group: 'state', sorts: [{ field: 'due', dir: 'up' }] },
+  // A gallery and a calendar (decision 0036), each order coloured by its state.
+  { id: 'cards', name: 'Cards', shared: false, layout: 'gallery', title: 'order', group: 'model', colours: ORDER_COLOURS },
+  { id: 'due', name: 'Due', shared: false, layout: 'calendar', date: 'due', title: 'order', colours: ORDER_COLOURS },
 ];
-app.views.add({ id: 'orders', title: 'Orders', glyph: 'orders', home: 'main', body: { kind: 'custom', component: () => <TableViews app={app} source={orders} label="Orders" views={ORDER_VIEWS} /> } });
+app.views.add({ id: 'orders', title: 'Orders', glyph: 'orders', home: 'main', body: { kind: 'custom', component: () => <TableViews app={app} source={orders} label="Orders" views={ORDER_VIEWS} today={new URLSearchParams(location.search).get('today') ?? '2026-12-13'} onOpen={(row) => app.toasts.add(`${row.order}: ${row.model}, ${row.state}`)} /> } });
 // What may be done with orders chosen (decision 0034): shipped, or put on hold, which a shipped order refuses.
 app.rowActions.add({ id: 'orders.ship', name: 'Mark shipped', tables: ['Orders'], run: (_rows, at) => changeOrders(at, { state: 'Shipped' }) });
 app.rowActions.add({

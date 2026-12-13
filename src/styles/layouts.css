@@ -1,0 +1,353 @@
+/*
+ * A view's layouts and colours (decision 0036): a row tinted by a rule, a gallery of cards, a list, a month's calendar.
+ * Square corners (decision 0021).
+ */
+
+/* A colour: a bar at the row's or card's start, and a faint wash. */
+[data-colour='red'] { --mg-tint: var(--mg-tint-red); }
+[data-colour='orange'] { --mg-tint: var(--mg-tint-orange); }
+[data-colour='yellow'] { --mg-tint: var(--mg-tint-yellow); }
+[data-colour='green'] { --mg-tint: var(--mg-tint-green); }
+[data-colour='teal'] { --mg-tint: var(--mg-tint-teal); }
+[data-colour='blue'] { --mg-tint: var(--mg-tint-blue); }
+[data-colour='violet'] { --mg-tint: var(--mg-tint-violet); }
+[data-colour='grey'] { --mg-tint: var(--mg-tint-grey); }
+
+.mg-row[data-colour] {
+  background: color-mix(in srgb, var(--mg-tint) 9%, transparent);
+}
+
+.mg-row[data-colour] .mg-frozen {
+  box-shadow: inset 3px 0 0 var(--mg-tint);
+}
+
+.mg-views-colour .mg-views-swatch {
+  width: 9px;
+  height: 9px;
+  margin-right: 2px;
+  border-radius: var(--mg-radius-small);
+  background: var(--mg-tint);
+}
+
+.mg-views-layout {
+  display: inline-flex;
+  gap: 6px;
+  margin-left: 4px;
+}
+
+/* A gallery and a list. */
+.mg-cards {
+  position: absolute;
+  inset: 0;
+  overflow: auto;
+  outline: none;
+}
+
+.mg-cards-room {
+  position: relative;
+  margin: 12px;
+}
+
+.mg-cards-band,
+.mg-cards-line {
+  position: absolute;
+  left: 0;
+  right: 0;
+}
+
+.mg-cards-band {
+  display: flex;
+  align-items: flex-end;
+  height: 34px;
+  padding-bottom: 6px;
+  color: var(--mg-text);
+  font-weight: 600;
+  font-size: 12px;
+}
+
+.mg-cards-line {
+  display: grid;
+  gap: 12px;
+}
+
+.mg-card {
+  position: relative;
+  min-width: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--mg-line-strong);
+  border-radius: var(--mg-radius);
+  background: var(--mg-panel-solid);
+  outline: none;
+  cursor: default;
+  overflow: hidden;
+}
+
+.mg-card:focus-visible {
+  border-color: var(--mg-accent);
+  box-shadow: 0 0 0 1px var(--mg-accent);
+}
+
+.mg-card[data-colour] {
+  box-shadow: inset 3px 0 0 var(--mg-tint);
+}
+
+.mg-card[data-colour]:focus-visible {
+  box-shadow: inset 3px 0 0 var(--mg-tint), 0 0 0 1px var(--mg-accent);
+}
+
+.mg-card-picked {
+  background: color-mix(in srgb, var(--mg-accent) 10%, var(--mg-panel-solid));
+}
+
+.mg-card .mg-pick {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+}
+
+.mg-card:hover .mg-pick,
+.mg-card:focus-visible .mg-pick {
+  visibility: visible;
+}
+
+.mg-card-title {
+  padding-right: 18px;
+  margin-bottom: 8px;
+  color: var(--mg-text);
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.mg-card-fields {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+}
+
+.mg-card-field {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12px;
+  line-height: 18px;
+}
+
+.mg-card-field dt {
+  color: var(--mg-faint);
+}
+
+.mg-card-field dd {
+  margin: 0;
+  color: var(--mg-text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.mg-cards-list .mg-card {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 0 12px;
+  height: 100%;
+}
+
+.mg-cards-list .mg-card-title {
+  flex: 0 0 160px;
+  margin: 0;
+}
+
+.mg-cards-list .mg-card-fields {
+  display: flex;
+  gap: 20px;
+}
+
+.mg-cards-list .mg-card-field {
+  gap: 6px;
+}
+
+.mg-cards-list .mg-card .mg-pick {
+  position: static;
+  order: -1;
+}
+
+/* A month's calendar. */
+.mg-month {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 8px 12px 12px;
+  min-height: 0;
+  overflow: auto;
+}
+
+.mg-month-none {
+  align-items: center;
+  justify-content: center;
+  color: var(--mg-faint);
+}
+
+.mg-month-head {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.mg-month-name {
+  min-width: 150px;
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--mg-text);
+  text-align: center;
+}
+
+.mg-month-step,
+.mg-month-today {
+  padding: 3px 10px;
+  border: 1px solid var(--mg-line-strong);
+  border-radius: var(--mg-radius);
+  background: transparent;
+  color: var(--mg-text);
+  font: inherit;
+  cursor: pointer;
+}
+
+.mg-month-today {
+  margin-left: auto;
+  font-size: 12px;
+}
+
+.mg-month-grid {
+  display: grid;
+  /* A week is tall enough for three chips and how many more; a short panel scrolls rather than squeezing them. */
+  grid-template-rows: auto repeat(6, minmax(86px, 1fr));
+  flex: 1 0 auto;
+  border-left: 1px solid var(--mg-line);
+  border-top: 1px solid var(--mg-line);
+}
+
+.mg-month-week {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  min-height: 0;
+}
+
+.mg-month-weekdays [role='columnheader'] {
+  padding: 4px 6px;
+  border-right: 1px solid var(--mg-line);
+  border-bottom: 1px solid var(--mg-line);
+  color: var(--mg-faint);
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.mg-month-day {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-height: 0;
+  padding: 3px 4px;
+  border-right: 1px solid var(--mg-line);
+  border-bottom: 1px solid var(--mg-line);
+  overflow: hidden;
+  outline: none;
+}
+
+.mg-month-day[aria-selected='true'] {
+  background: color-mix(in srgb, var(--mg-accent) 7%, transparent);
+}
+
+.mg-month-day:focus-visible {
+  box-shadow: inset 0 0 0 2px var(--mg-accent);
+}
+
+.mg-month-other {
+  background: color-mix(in srgb, var(--mg-text) 3%, transparent);
+}
+
+.mg-month-other .mg-month-date {
+  color: var(--mg-faint);
+}
+
+.mg-month-date {
+  flex: none;
+  color: var(--mg-text);
+  font-family: var(--mg-mono);
+  font-size: 11px;
+}
+
+.mg-month-today-day .mg-month-date {
+  color: var(--mg-accent);
+  font-weight: 700;
+}
+
+.mg-month-chip {
+  display: block;
+  flex: none;
+  width: 100%;
+  padding: 1px 6px;
+  border: 0;
+  border-radius: var(--mg-radius-small);
+  background: color-mix(in srgb, var(--mg-text) 8%, transparent);
+  color: var(--mg-text);
+  font: inherit;
+  font-size: 11px;
+  line-height: 16px;
+  text-align: left;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+
+.mg-month-chip[data-colour] {
+  background: color-mix(in srgb, var(--mg-tint) 22%, transparent);
+  box-shadow: inset 2px 0 0 var(--mg-tint);
+}
+
+.mg-month-more {
+  flex: none;
+  padding: 0 6px;
+  border: 0;
+  background: transparent;
+  color: var(--mg-faint);
+  font: inherit;
+  font-size: 11px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.mg-month-list {
+  min-width: 220px;
+  max-height: 320px;
+  overflow: auto;
+  padding: 8px;
+}
+
+.mg-month-list-head {
+  margin: 0 0 6px;
+  color: var(--mg-faint);
+  font-size: 12px;
+}
+
+.mg-month-list-items {
+  display: grid;
+  gap: 3px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* The layout's pickers sit in the views' tools at the height of a chip. */
+.mg-views-layout .mg-select {
+  min-height: 24px;
+  padding: 1px 8px;
+  font-size: 12px;
+}

@@ -6,7 +6,7 @@
 //   <Backdrop scene={bubbles({ density: 0.7 })} />
 
 import type { Pace } from '../../core/backdrop.ts';
-import { BubbleField, settingsOf } from '../../core/bubbles.ts';
+import { BubbleField, grownOf, settingsOf } from '../../core/bubbles.ts';
 import type { BubblesOptions } from '../../core/bubbles.ts';
 import { bubbleHittable, bubbleReadout, hitAt } from '../../core/inspect.ts';
 import type { Device } from '../../gpu/types.ts';
@@ -92,7 +92,7 @@ function bubblesEngine(device: Device, first: BubblesOptions, pageGround: string
     },
     probe() {
       // `pop` is for a check or a demo that shows a pop on purpose; a page in use leaves popping to the dice.
-      return { pop: (id?: number) => field.pop(id), place: (x: number, y: number, radius: number) => field.place(x, y, radius), time: field.time, bubbles: field.bubbles.map((one) => ({ id: one.id, x: one.x, y: one.y, radius: one.radius, state: one.state, clear: one.clear, room: field.roomOf(one), passer: one.passer })), droplets: field.droplets.length, clear: field.clear };
+      return { pop: (id?: number) => field.pop(id), place: (x: number, y: number, radius: number) => field.place(x, y, radius), time: field.time, bubbles: field.bubbles.map((one) => ({ id: one.id, x: one.x, y: one.y, radius: one.radius, state: one.state, clear: one.clear, room: field.roomOf(one), passer: one.passer, grown: grownOf(one) >= 1, left: one.grow + one.life - one.age })), droplets: field.droplets.length, clear: field.clear };
     },
     dispose() {
       painter.dispose();

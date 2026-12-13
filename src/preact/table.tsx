@@ -482,6 +482,7 @@ export function TableView({ source, label, onChoose, chosen: asked, follow = fal
               role="row"
               aria-rowindex={index + 2}
               aria-selected={picking ? isPicked : index === chosen}
+              data-colour={isNew ? undefined : (source.colourAt?.(index) ?? undefined)}
               style={{ transform: `translateY(${index * ROW}px)` }}
             >
               <div

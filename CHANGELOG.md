@@ -4,6 +4,25 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.21.0 (2026-12-13)
+
+A view's layouts and colours (decision 0036), as 0.20.0 said.
+
+- A view says its `layout` (table, gallery, list or calendar), the field cards are titled by, the date a calendar
+  places rows by, and `colours`: rules each with one of eight tints, the first a row keeps to winning.
+- `Cards`: a gallery of cards as many as fit across, or a list of one a line, bands as headings, only the lines in
+  sight drawn; the arrows, Home, End, Enter; rows chosen as in a table.
+- `CalendarView`: six weeks from Monday, three chips a day then "+N more"; a day, a week and a month by the keys;
+  Enter lists a day's rows; a chip opens its row.
+- Colours drawn on a table's rows, cards and chips (`--mg-tint-*`); `viewedSource` gives `colourAt` and `shown`.
+- `TableViews`: Layout, Titled by and Placed by pickers, + Colour, and `onOpen` and `today`.
+- The demo's Orders: Cards (a gallery grouped by model) and Due (a calendar), coloured by state; the orders' due is a
+  date column.
+- `test/layouts.test.ts`; `test/layouts.mjs` in the browser, with the shots `layouts-gallery` and `layouts-calendar`;
+  the Orders' shots taken again with the new tools. The fields check names New order's select alone (the views' Layout
+  is a select too), and the inspect check pops only a bubble grown whole with a while to live (one still growing is not
+  popped: it failed once in three copies); the bubbles' probe says `grown` and `left`.
+
 ## 0.20.1 (2026-12-13)
 
 The graph laid out in a worker (decision 0035, superseding 0032).

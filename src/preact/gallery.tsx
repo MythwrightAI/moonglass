@@ -1,0 +1,167 @@
+// A view's rows as cards (decision 0036): a gallery of cards side by side, as many as fit across, or a list of one a
+// line; a band's heading a line of its own. Only the lines in sight are drawn. The arrows go from card to card (keeping
+// their place across), Home and End to the first and last, Enter or a double click opens one; rows are chosen as in a
+// table: Ctrl or Cmd and a click, Shift and a click, Shift+Space, Ctrl+A, Esc. Each card is titled by the view's
+// title field and shows a few of its other fields, tinted by the view's colours. The rules are `src/core/layouts.ts`.
+
+import { useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { shownCell } from '../core/cells.ts';
+import { pressOf } from '../core/commands.ts';
+import { cardStep, columnsIn, linesInSight, linesOf } from '../core/layouts.ts';
+import type { Picked } from '../core/picking.ts';
+import { NOTHING_PICKED, pickAll, pickClick, pickStretch } from '../core/picking.ts';
+import type { Shown } from '../core/views.ts';
+import type { Field, Row } from '../core/windowed.ts';
+
+const GAP = 12;
+const CARD_WIDTH = 220;
+const BAND_LINE = 34;
+
+export interface CardsProps {
+  /** What the view shows, in order (rows and bands' headings), and each row's colour. */
+  shown: readonly Shown[];
+  colourAt?: (index: number) => string | null;
+  /** The fields shown on a card, the title first. */
+  fields: readonly Field[];
+  title: Field | undefined;
+  label: string;
+  /** One card a line, across the width, its fields side by side. */
+  list?: boolean;
+  picked?: Picked;
+  onPick?: (next: Picked) => void;
+  /** Told a card opened: its row and its place in what the view shows. */
+  onOpen?: (row: Row, index: number) => void;
+}
+
+export function Cards({ shown, colourAt, fields, title, label, list = false, picked = NOTHING_PICKED, onPick, onOpen }: CardsProps) {
+  const box = useRef<HTMLDivElement>(null);
+  const [size, setSize] = useState({ width: 800, height: 400 });
+  const [scrollTop, setScrollTop] = useState(0);
+  const [at, setAt] = useState<number | null>(null);
+  const moved = useRef(false);
+  const rest = fields.filter((one) => one.id !== title?.id).slice(0, list ? 5 : 4);
+  const columns = list ? 1 : columnsIn(size.width - 2 * GAP, CARD_WIDTH, GAP);
+  const cardLine = list ? 40 : 34 + 22 * rest.length + 20 + GAP;
+  const lines = useMemo(() => linesOf(shown, columns, cardLine, BAND_LINE), [shown, columns, cardLine]);
+  const height = lines.length ? lines.at(-1)!.top + lines.at(-1)!.height : 0;
+  const sight = linesInSight(lines, scrollTop, size.height);
+  const pickable = (index: number) => Boolean(shown[index]) && !('band' in shown[index]!);
+  const firstCard = shown.findIndex((one) => !('band' in one));
+  const here = at !== null && pickable(at) ? at : firstCard;
+
+  useLayoutEffect(() => {
+    const element = box.current!;
+    const watch = new ResizeObserver(([entry]) => entry && setSize({ width: entry.contentRect.width, height: entry.contentRect.height }));
+    watch.observe(element);
+    let asked: number | null = null;
+    const onScroll = () => {
+      if (asked === null) asked = requestAnimationFrame(() => ((asked = null), setScrollTop(element.scrollTop)));
+    };
+    element.addEventListener('scroll', onScroll, { passive: true });
+    return () => {
+      watch.disconnect();
+      element.removeEventListener('scroll', onScroll);
+      if (asked !== null) cancelAnimationFrame(asked);
+    };
+  }, []);
+
+  // A card reached by the keys is scrolled to and given the keyboard, once it is drawn.
+  useLayoutEffect(() => {
+    if (!moved.current || here < 0) return;
+    const line = lines.find((one) => 'cards' in one && one.cards.includes(here));
+    const element = box.current!;
+    if (line && (line.top < element.scrollTop || line.top + line.height > element.scrollTop + element.clientHeight)) {
+      element.scrollTop = Math.max(0, line.top - (line.top < element.scrollTop ? 0 : element.clientHeight - line.height));
+      setScrollTop(element.scrollTop);
+    }
+    const card = element.querySelector<HTMLElement>(`[data-card-at="${here}"]`);
+    if (card) {
+      card.focus({ preventScroll: true });
+      moved.current = false;
+    }
+  });
+
+  const go = (to: number | null) => {
+    if (to === null || !pickable(to)) return;
+    moved.current = true;
+    setAt(to);
+  };
+  const rowOf = (index: number): Row => (shown[index] && !('band' in shown[index]!) ? (shown[index] as { row: Row }).row : {});
+
+  const onKeyDown = (event: KeyboardEvent) => {
+    if ((event.target as HTMLElement).closest('input, textarea')) return;
+    const press = pressOf(event);
+    if (!press || here < 0) return;
+    const step = cardStep(lines, here, event.key);
+    let done = true;
+    if (step !== null && !event.altKey && !event.ctrlKey && !event.metaKey) {
+      // Shift and an arrow stretch the rows chosen over every card between, in the view's order.
+      if (event.shiftKey && onPick) onPick(pickStretch(picked, here, step, pickable));
+      go(step);
+    } else if (press === 'enter') onOpen?.(rowOf(here), here);
+    else if (press === 'shift+space' && onPick) onPick(pickClick(picked, here, 'toggle', pickable));
+    else if ((press === 'ctrl+a' || press === 'meta+a') && onPick) onPick(pickAll(shown.length, pickable));
+    else if (press === 'escape' && onPick && picked.rows.size) onPick(NOTHING_PICKED);
+    else done = false;
+    if (done) {
+      event.preventDefault();
+      event.stopPropagation();
+    }
+  };
+
+  const drawn = lines.slice(sight.first, sight.last);
+  return (
+    <div class={`mg-cards${list ? ' mg-cards-list' : ''}`} ref={box} role="grid" aria-label={label} aria-multiselectable={onPick ? true : undefined} aria-rowcount={lines.length} onKeyDown={onKeyDown}>
+      <div class="mg-cards-room" style={{ height: `${height + GAP}px` }}>
+        {drawn.map((line, n) => {
+          const index = sight.first + n;
+          if ('band' in line) {
+            return (
+              <div key={`band-${index}`} class="mg-cards-band" role="row" aria-rowindex={index + 1} style={{ top: `${line.top}px` }}>
+                <div role="rowheader">{line.band}</div>
+              </div>
+            );
+          }
+          return (
+            <div key={`line-${index}`} class="mg-cards-line" role="row" aria-rowindex={index + 1} style={{ top: `${line.top}px`, height: `${line.height - GAP}px`, gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))` }}>
+              {line.cards.map((card) => {
+                const row = rowOf(card);
+                const isPicked = picked.rows.has(card);
+                return (
+                  <div
+                    key={card}
+                    class={`mg-card${isPicked ? ' mg-card-picked' : ''}`}
+                    role="gridcell"
+                    tabIndex={card === here ? 0 : -1}
+                    data-card-at={card}
+                    data-colour={colourAt?.(card) ?? undefined}
+                    aria-selected={onPick ? isPicked : undefined}
+                    onFocus={() => card !== at && setAt(card)}
+                    onClick={(event) => {
+                      setAt(card);
+                      if (!onPick) return;
+                      if (event.shiftKey || event.ctrlKey || event.metaKey) onPick(pickClick(picked, card, event.shiftKey ? 'range' : 'toggle', pickable));
+                      else if (picked.rows.size) onPick(NOTHING_PICKED);
+                    }}
+                    onDblClick={() => onOpen?.(row, card)}
+                  >
+                    {onPick && <span class="mg-pick" data-on={isPicked ? 'true' : 'false'} aria-hidden="true" onClick={(event) => (event.stopPropagation(), onPick(pickClick(picked, card, event.shiftKey ? 'range' : 'toggle', pickable)), setAt(card))} />}
+                    <div class="mg-card-title">{title ? shownCell(title, row[title.id]) || 'Untitled' : 'Untitled'}</div>
+                    <dl class="mg-card-fields">
+                      {rest.map((field) => (
+                        <div key={field.id} class="mg-card-field">
+                          <dt>{field.name}</dt>
+                          <dd>{shownCell(field, row[field.id]) || '—'}</dd>
+                        </div>
+                      ))}
+                    </dl>
+                  </div>
+                );
+              })}
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}

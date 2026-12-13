@@ -28,8 +28,11 @@ const things = async (page) => {
   const now = await page.evaluate(() => window.moonglassBubbles.probe());
   return (now.bubbles ?? now.things).map((one) => ({ ...one, reach: one.radius ?? Math.max(12, one.size * 1.15), live: one.state ? one.state === 'live' : one.live }));
 };
-/** A thing well away from the content and the panel, the largest. */
-const pick = async (page) => (await things(page)).filter((one) => one.live && one.room > 40 && !one.passer && one.x < 1000).sort((a, b) => b.reach - a.reach)[0];
+/**
+ * A thing well away from the content and the panel, the largest; a bubble grown whole and with a while to live, so a
+ * pop asked of it pops it (one still growing, or at the end of its life, is not popped).
+ */
+const pick = async (page) => (await things(page)).filter((one) => one.live && one.room > 40 && !one.passer && one.x < 1000 && one.grown !== false && !(one.left < 4)).sort((a, b) => b.reach - a.reach)[0];
 /** How many of the display's own pixels are drawn (its canvas is 2D: read straight). */
 const drawn = (page) =>
   page.evaluate(() => {
@@ -135,7 +138,8 @@ try {
   target = await pick(page);
   await page.mouse.click(target.x, target.y);
   await locked(target.id);
-  await page.evaluate((id) => window.moonglassBubbles.probe().pop(id), target.id);
+  const popped = await page.evaluate((id) => window.moonglassBubbles.probe().pop(id), target.id);
+  if (!popped) said(false, `the bubble chosen to pop could be popped (${JSON.stringify(target)})`);
   await page.waitForFunction(() => window.moonglassBubbles.inspected()?.phase === 'rupture', null, { timeout: 2000 }).catch(() => {});
   said((await inspected(page))?.phase === 'rupture', 'popped, it says RUPTURE');
   await page.waitForFunction(() => window.moonglassBubbles.inspected()?.phase === 'none', null, { timeout: 3000 }).catch(() => {});

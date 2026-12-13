@@ -50,6 +50,8 @@ export interface TableSource {
   loading?(index: number): boolean;
   /** Why row `index` could not be had, said in it; null where it was. */
   failed?(index: number): string | null;
+  /** The colour a view's rules give row `index` (`layouts.ts`), drawn as a tint; null for none. */
+  colourAt?(index: number): string | null;
 }
 
 /** Where a table scrolled to its end goes as rows are added: to the new end, if it was at the end before. */

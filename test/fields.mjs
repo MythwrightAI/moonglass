@@ -25,14 +25,14 @@ try {
   said((await page.locator('.mg-dialog[aria-label="New order"]').count()) === 1, 'Alt+O opens New order');
 
   // The select: ↓ opens its list on the choice made, a letter goes to what starts with it, Enter chooses.
-  await page.focus('.mg-select');
+  await page.focus('.mg-dialog .mg-select');
   await page.keyboard.press('ArrowDown');
   await page.waitForTimeout(200);
   const listed = await page.locator('.mg-listbox [role="option"]').count();
   await page.keyboard.press('r');
   await page.keyboard.press('Enter');
   await page.waitForTimeout(200);
-  const model = await page.evaluate(() => ({ value: document.querySelector('.mg-select-value')?.textContent, open: document.querySelectorAll('.mg-listbox').length, focused: document.activeElement?.classList.contains('mg-select') }));
+  const model = await page.evaluate(() => ({ value: document.querySelector('.mg-dialog .mg-select-value')?.textContent, open: document.querySelectorAll('.mg-listbox').length, focused: document.activeElement?.classList.contains('mg-select') }));
   said(listed === 5 && model.value === 'Roadster' && model.open === 0 && model.focused, `the select lists its choices by ↓, a letter goes to one, Enter chooses it and the keyboard stays (${model.value})`);
 
   // The colour: typed as hex; in the picker the arrows move its point, Esc gives the keyboard back.

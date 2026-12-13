@@ -71,7 +71,7 @@ export const orders: TableSource = {
     { id: 'colour', name: 'Colour', width: 90 },
     { id: 'state', name: 'State', width: 110 },
     { id: 'dealer', name: 'Dealer', width: 100 },
-    { id: 'due', name: 'Due', width: 100 },
+    { id: 'due', name: 'Due', width: 100, kind: 'date' },
   ],
   count: () => 2_400,
   read(from, to) {

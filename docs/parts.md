@@ -198,6 +198,31 @@ const views: View[] = [
 
 `test/views.test.ts`; `test/views.mjs`. The demo's Orders.
 
+## A view's layouts and colours
+
+```tsx
+const views: View[] = [
+  { id: 'cards', name: 'Cards', shared: false, layout: 'gallery', title: 'order', group: 'model', colours },
+  { id: 'due', name: 'Due', shared: false, layout: 'calendar', date: 'due', title: 'order', colours },
+];
+const colours: ColourRule[] = [{ rule: { field: 'state', op: 'is', value: 'Shipped' }, colour: 'green' }];
+<TableViews app={app} source={orders} label="Orders" views={views} onOpen={(row, at) => open(at)} />
+```
+
+- `layout`: `table` (where none is said), `gallery`, `list` or `calendar`; `title` the field a card is titled by (the
+  first where none), `date` the field a calendar places by (the first date where none). Pickers beside the search change
+  them, as a draft of a shared view.
+- Colours: rules each with one of `red`, `orange`, `yellow`, `green`, `teal`, `blue`, `violet`, `grey` (`--mg-tint-*`),
+  the first a row keeps to winning; + Colour adds one.
+- A gallery and a list: cards in lines, bands as headings, only those in sight drawn; the arrows, Home, End, Enter or
+  a double click to open; Ctrl or Shift and a click, Shift and the arrows, Shift+Space, Ctrl+A and Esc to choose.
+- A calendar: a month from Monday, three chips a day and "+N more"; the arrows a day or a week, Page Up and Down a
+  month, Enter the day's row or a list of them; ‹, › and Today. `Cards` and `CalendarView` may be used alone.
+- Pure: `colourOf`, `titleField`, `dateField`, `columnsIn`, `linesOf`, `linesInSight`, `cardStep`, `monthDays`,
+  `monthSaid`, `rowsByDay`, `dayStep`, `dateMoved`.
+
+`test/layouts.test.ts`; `test/layouts.mjs`. The demo's Orders: Cards and Due.
+
 ## Rows chosen, and rows fetched a page at a time
 
 ```tsx
