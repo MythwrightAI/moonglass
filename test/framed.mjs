@@ -94,6 +94,24 @@ try {
   const stayed = await remark();
   said(moved < 0 && stayed === 0, `the foot held keeps the field where it is as a remark under it comes (${stayed} px; ${moved} px not held)`);
 
+  // A menu opened upward from the held foot (0.46.1): whole in sight, over the slide, and a press on it reaching it.
+  await page.click('.demo-agent-pick');
+  await page.waitForSelector('.demo-agent-menu');
+  const upward = await page.evaluate(() => {
+    const menu = document.querySelector('.demo-agent-menu');
+    const box = menu.getBoundingClientRect();
+    const foot = document.querySelector('.demo-layout .mg-stage-foot').getBoundingClientRect();
+    const hit = (x, y) => menu.contains(document.elementFromPoint(x, y));
+    const middle = box.left + box.width / 2;
+    return { above: box.top < foot.top, whole: hit(middle, box.top + 2) && hit(middle, box.bottom - 2) && hit(box.left + 2, box.top + box.height / 2), top: Math.round(foot.top - box.top) };
+  });
+  const last = await page.$('.demo-agent-menu li:nth-child(2) button');
+  const lastBox = await last.boundingBox();
+  await page.mouse.click(lastBox.x + lastBox.width / 2, lastBox.y + 4);
+  await page.waitForSelector('.demo-agent-menu', { state: 'detached', timeout: 3000 }).catch(() => {});
+  const picked = await page.textContent('.demo-agent-pick');
+  said(upward.above && upward.whole && picked.trim() === 'Agent: Writer', `a menu opened upward from the held foot stands whole over the slide (${upward.top} px above the foot's top, every edge reached) and a press on an item reaches it (${picked.trim()})`);
+
   // ‹ and › at the middle of the first line and the foot's top.
   await choose(page, '‹ and ›', 'Nav between');
   await frames(page);

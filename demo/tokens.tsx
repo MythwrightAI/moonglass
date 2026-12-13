@@ -49,6 +49,35 @@ export function addTokens(app: MoonGlass): void {
   app.views.add({ id: 'tokens', title: 'Layout', glyph: 'viewport', home: 'main', body: { kind: 'custom', component: () => <Layout app={app} /> } });
 }
 
+const AGENTS = ['Planner', 'Writer', 'Checker'];
+
+/**
+ * A line under the field with a menu that opens upward over it, drawn by the page itself as an app draws one: the foot
+ * of a held stage must not clip it (0.46.1).
+ */
+function AgentLine() {
+  const [open, setOpen] = useState(false);
+  const [agent, setAgent] = useState(AGENTS[0]!);
+  return (
+    <div class="demo-agent-line" onKeyDown={(event) => event.key === 'Escape' && open && (event.preventDefault(), setOpen(false))}>
+      <button type="button" class="demo-agent-pick" aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen(!open)}>
+        Agent: {agent}
+      </button>
+      {open && (
+        <ul class="demo-agent-menu" role="menu" aria-label="Agents">
+          {AGENTS.map((one) => (
+            <li key={one} role="none">
+              <button type="button" role="menuitem" onClick={() => (setAgent(one), setOpen(false))}>
+                {one}
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
 function Layout({ app }: { app: MoonGlass }) {
   useHeard((heard) => app.tokens.listen(heard));
   const [file, setFile] = useState(FIRST_LOOK);
@@ -157,6 +186,7 @@ function Layout({ app }: { app: MoonGlass }) {
           foot={
             <>
               <Composer placeholder={examples[0]} label="Say what you want" onSend={() => setAt(Math.min(SLIDES.length - 1, at + 1))} />
+              <AgentLine />
               {under && <p class="demo-layout-under">A remark under the field comes and goes; with the foot held, the field stays where it is.</p>}
             </>
           }

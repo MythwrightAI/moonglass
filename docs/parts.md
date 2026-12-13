@@ -156,7 +156,8 @@ app.tokens.text('front-line'); app.tokens.lines('front-examples'); app.tokens.ch
 - Framed, it also takes (decision 0059): `firstLine: { share, gap, from }` (the first line at the lower of a share of
   the window and a gap under an element above, `from` a selector or a function; measured again as they change);
   `upper` (the upper part's height held, a CSS length, so the field in the foot never moves as what is under it comes
-  and goes); `navAt: 'between'` (‹ and › midway between the first line and the foot's top); `footWidth: 'page'`. The
+  and goes; the foot is no scroll box, so what opens upward from it, a menu over the field, stands whole and takes its
+  presses, unless the app asks it to scroll with `footScroll`); `navAt: 'between'` (‹ and › midway between the first line and the foot's top); `footWidth: 'page'`. The
   `page-margin` token keeps a margin outside ‹ and ›. A press a slide's part answered (`defaultPrevented`) is never the
   stage's.
 - `FitText` reads its own size at every level, so a slide arriving already fitted is a share of its own size.

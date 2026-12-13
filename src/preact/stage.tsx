@@ -20,8 +20,10 @@
 // Framed, it also takes (0.35.1): `firstLine` (the first line from a share of the window and a gap under an element
 // above, measured as they change), `upper` (the upper part's height held, so the field in the foot stays where it is
 // as what is under it comes and goes), `navAt="between"` (‹ and › at the middle of the first line and the foot's top),
-// and `footWidth="page"` (the foot as wide as the page). `--mg-stage-page-margin` is kept outside ‹ and ›. A press a
-// part of a slide answered (`defaultPrevented`) is not taken for the stage's ← →.
+// `footWidth="page"` (the foot as wide as the page), and `footScroll` (the held foot scrolls what is too long for it;
+// off, so what opens upward from the foot, a menu over the field, is never clipped by it: 0.46.1).
+// `--mg-stage-page-margin` is kept outside ‹ and ›. A press a part of a slide answered (`defaultPrevented`) is not taken
+// for the stage's ← →.
 
 import type { ComponentChildren, VNode } from 'preact';
 import { createContext, toChildArray } from 'preact';
@@ -58,6 +60,11 @@ export interface SlideStageProps {
   navAt?: 'room' | 'between';
   /** The foot as wide as the column (the default) or the page. */
   footWidth?: 'column' | 'page';
+  /**
+   * With `upper`, the foot scrolls what is too long for the room under the upper part. Off by default: a scroll box
+   * clips anything opening upward from the foot (a menu over the field), and a press there would land on the slide.
+   */
+  footScroll?: boolean;
   class?: string;
   children: ComponentChildren;
 }
@@ -67,7 +74,7 @@ export const FitContext = createContext<{ level: FitLevel; opened: boolean; open
 
 const CHEVRONS = { before: 'M10.25 3.5 5.75 8l4.5 4.5', after: 'M5.75 3.5 10.25 8l-4.5 4.5' };
 
-export function SlideStage({ at, onGo, label, drift = SLIDE_DRIFT, column, nav, names, fit, foot, firstLine, upper, navAt, footWidth, class: own, children }: SlideStageProps) {
+export function SlideStage({ at, onGo, label, drift = SLIDE_DRIFT, column, nav, names, fit, foot, firstLine, upper, navAt, footWidth, footScroll, class: own, children }: SlideStageProps) {
   const slides = toChildArray(children);
   const stage = useRef<HTMLDivElement>(null);
   const frame = useRef<HTMLDivElement>(null);
@@ -176,6 +183,7 @@ export function SlideStage({ at, onGo, label, drift = SLIDE_DRIFT, column, nav, 
       data-upper={upper ? '' : undefined}
       data-nav-at={navAt === 'between' ? 'between' : undefined}
       data-foot-width={footWidth === 'page' ? 'page' : undefined}
+      data-foot-scroll={upper && footScroll ? '' : undefined}
       data-first-line={measured !== null ? '' : undefined}
       style={{ ...(upper ? { '--mg-stage-upper': upper } : {}), ...(measured !== null ? { '--mg-stage-first-line-at': `${measured}px` } : {}) }}
     >

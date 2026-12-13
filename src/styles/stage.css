@@ -89,6 +89,11 @@
 .mg-stage-frame[data-upper] > .mg-stage-foot {
   flex: 1 1 auto;
   min-height: 0;
+}
+
+/* The foot scrolls only where the app asks (`footScroll`): a scroll box clips what opens upward from it (a menu over
+   the field), and a press on that part lands on the slide beneath. */
+.mg-stage-frame[data-upper][data-foot-scroll] > .mg-stage-foot {
   overflow-y: auto;
 }
 

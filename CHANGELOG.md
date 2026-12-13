@@ -4,6 +4,17 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.46.1 (2026-12-13)
+
+A fault in the framed stage, found by ArgoFab.
+
+- Fixed: with `upper`, the foot was a scroll box (0.35.1), so a menu opened upward from it (ArgoFab's agent menu in the
+  field's line) was clipped at the foot's top and a press on it landed on the slide beneath. The foot no longer
+  scrolls unless the app asks (`footScroll`), and what opens from it stands whole and takes its presses.
+- The demo's interview has an agent line under the field whose menu opens upward; `test/framed.mjs` holds it whole,
+  every edge reached and a press on an item reaching it (it failed before the fix). The shot `framed-stage` shows the
+  line.
+
 ## 0.46.0 (2026-12-13)
 
 Prose for messages, a page's contents, and the app's marks (decision 0071).
