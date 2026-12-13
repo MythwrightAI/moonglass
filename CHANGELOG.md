@@ -4,6 +4,15 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.30.1 (2026-12-13)
+
+The inspector's check waits for what it names (decision 0050): it failed one copy in three, on a page drawing a frame
+every 100 to 400 ms.
+
+- `test/inspect.mjs` waits for the display's `locked` and `none` from the press as the page heard it, held to the
+  display's own 160 and 220 ms and two of the longest frame gaps; it waited a fixed 300 or 400 ms. Six copies at once
+  pass 18 of 18, and the label is checked against all six bubbles nearest the content.
+
 ## 0.30.0 (2026-12-13)
 
 The desktop window (decision 0049).

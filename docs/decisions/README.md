@@ -95,3 +95,4 @@ that exists, and this index to every entry with its status and date.
 | [0047](0047-the-chosen-ones-mark-glides-by-default.md) | The chosen one's mark glides by default in every tab and section list, as Mythwright's does | accepted | 2026-12-13 |
 | [0048](0048-motion-has-one-source-an-app-can-say.md) | Motion has one source an app can say: system, on or off, read by every part | accepted | 2026-12-13 |
 | [0049](0049-a-desktop-window-every-app-can-run-in.md) | A desktop window every app can run in, whose top the page draws | accepted | 2026-12-13 |
+| [0050](0050-a-check-waits-for-what-it-names.md) | A check waits for what it names, timed from the page's own press and frames | accepted | 2026-12-13 |

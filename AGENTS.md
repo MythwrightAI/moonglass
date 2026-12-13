@@ -144,6 +144,8 @@ never a deletion.
   registries), off until the person turns it on, reaching only the origins it declares, tested against a stand-in
   server. [docs/extensions.md](docs/extensions.md) is the guide, with Google Drive worked through.
 - Tests are the specification; a test's name is a sentence that says what is true.
+- **A browser check waits for what it names** (0050), never a fixed while: a part that moves in frames is timed from the
+  press as the page heard it to the frame its state is seen in, allowed its duration and two of the longest frame gaps.
 - Errors are sentences for the person reading them, and say what to do next.
 
 ## Rules of the repository

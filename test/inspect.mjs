@@ -23,6 +23,12 @@ const { said, end } = reporter();
 // running figures left out; the crop round the thing is written for people with --shots.
 const pictures = baselines('inspect', said);
 
+// The display's own times (src/backdrop/hud.ts): it snaps onto a thing in SNAP_MS and fades out in LEAVE_MS, each
+// advanced in the layer's frames. A check waits for the phase it names, never a fixed while: three copies at once on
+// the software WebGPU draw a frame every 100 to 400 ms, and a fixed 300 or 400 ms raced the frames (one copy in three).
+const SNAP_MS = 160;
+const LEAVE_MS = 220;
+
 const inspected = (page) => page.evaluate(() => window.moonglassBubbles.inspected());
 const things = async (page) => {
   const now = await page.evaluate(() => window.moonglassBubbles.probe());
@@ -33,6 +39,29 @@ const things = async (page) => {
  * pop asked of it pops it (one still growing, or at the end of its life, is not popped).
  */
 const pick = async (page) => (await things(page)).filter((one) => one.live && one.room > 40 && !one.passer && one.x < 1000 && one.grown !== false && !(one.left < 4)).sort((a, b) => b.reach - a.reach)[0];
+/**
+ * Waits for the display to say `phase`, and says how long it took from the last press or key (stamped in the page as it
+ * was heard) and the longest gap between the page's frames meanwhile: { took, worst, phase }. A display that keeps its
+ * time takes at most `ms` and the frame it is seen in after, so `took <= ms + 2 * worst` holds however slow the frames.
+ */
+const settled = (page, phase, ms) =>
+  page.evaluate(
+    ({ phase, ms }) =>
+      new Promise((done) => {
+        const from = window.__pressed ?? performance.now();
+        let last = performance.now();
+        let worst = 0;
+        const look = (t) => {
+          worst = Math.max(worst, t - last);
+          last = t;
+          const now = window.moonglassBubbles.inspected()?.phase;
+          if (now === phase || performance.now() - from > 4000) done({ took: Math.round(performance.now() - from), worst: Math.round(worst), phase: now, ok: now === phase && performance.now() - from <= ms + 2 * worst });
+          else requestAnimationFrame(look);
+        };
+        requestAnimationFrame(look);
+      }),
+    { phase, ms },
+  );
 /** How many of the display's own pixels are drawn (its canvas is 2D: read straight). */
 const drawn = (page) =>
   page.evaluate(() => {
@@ -57,6 +86,10 @@ async function shot(page, target, name) {
 const browser = await launch({ webgpu: true });
 try {
   const page = await browser.newPage({ viewport: { width: 1440, height: 860 }, deviceScaleFactor: 2 });
+  // Each press and key stamped as the page hears it, so a wait is timed from it and not from a round trip.
+  await page.addInitScript(() => {
+    for (const kind of ['pointerdown', 'keydown']) document.addEventListener(kind, () => (window.__pressed = performance.now()), { capture: true });
+  });
   page.on('pageerror', (error) => said(false, `the page threw: ${error.message}`));
   await page.goto(`${root}/bubbles/?seed=5`);
   await page.waitForFunction(() => window.moonglassBubbles?.stats()?.drawn > 30, null, { timeout: 30000 });
@@ -94,8 +127,8 @@ try {
 
   // Esc lets it go; a click on empty space lets it go; a click on the composer's field does not lock.
   await page.keyboard.press('Escape');
-  await page.waitForTimeout(400);
-  said((await inspected(page))?.phase === 'none', 'Esc lets it go');
+  let gone = await settled(page, 'none', LEAVE_MS);
+  said(gone.ok, `Esc lets it go (in ${gone.took} ms, the frames ${gone.worst} ms apart at most)`);
   target = await pick(page);
   await page.mouse.click(target.x, target.y);
   await locked();
@@ -107,8 +140,8 @@ try {
     return null;
   });
   await page.mouse.click(empty.x, empty.y);
-  await page.waitForTimeout(400);
-  said((await inspected(page))?.phase === 'none', `a click on empty space lets it go (at ${empty.x}, ${empty.y})`);
+  gone = await settled(page, 'none', LEAVE_MS);
+  said(gone.ok, `a click on empty space lets it go (at ${empty.x}, ${empty.y}, in ${gone.took} ms, the frames ${gone.worst} ms apart at most)`);
   const field = await page.evaluate(() => { const box = document.querySelector('.glass .mg-composer-row').getBoundingClientRect(); return { x: box.x + box.width / 2, y: box.y + box.height / 2 }; });
   await page.mouse.click(field.x, field.y);
   await page.waitForTimeout(300);
@@ -123,14 +156,15 @@ try {
     const now = (await things(page)).find((b) => b.id === one.id);
     if (!now) continue;
     await page.mouse.click(now.x, now.y);
-    await page.waitForTimeout(300);
+    // A thing that ends as it is chosen (popped, gone off the edge) is let go; the next is tried.
+    if (!(await settled(page, 'locked', SNAP_MS)).ok) continue;
     const seen = await inspected(page);
     if (seen?.phase !== 'locked' || !seen.label) continue;
     checked += 1;
     const box = seen.label;
     if (content.some((r) => box.x < r.x + r.width + 12 && box.x + box.width > r.x - 12 && box.y < r.y + r.height + 12 && box.y + box.height > r.y - 12)) clashes += 1;
     await page.keyboard.press('Escape');
-    await page.waitForTimeout(300);
+    await settled(page, 'none', LEAVE_MS);
   }
   said(checked >= 3 && clashes === 0, `the label keeps 12 px off the content, for the ${checked} bubbles nearest it (${clashes} clashed)`);
 
