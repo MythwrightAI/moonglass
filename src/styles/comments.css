@@ -1,0 +1,198 @@
+/*
+ * Comments on a text (decision 0037): the text with its commented words marked, and a margin of threads beside them.
+ * Square corners (decision 0021).
+ */
+
+.mg-commented {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 300px;
+  gap: 20px;
+  height: 100%;
+  overflow: auto;
+  padding: 16px 20px;
+  align-items: start;
+}
+
+.mg-commented-body {
+  position: relative;
+}
+
+.mg-commented-text {
+  max-width: 68ch;
+  padding: 2px 6px;
+  color: var(--mg-text);
+  font-size: 14px;
+  line-height: 1.7;
+  white-space: pre-wrap;
+  outline: none;
+}
+
+.mg-commented-text:focus-visible {
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--mg-accent) 40%, transparent);
+}
+
+.mg-commented-mark {
+  background: color-mix(in srgb, var(--mg-tint-yellow) 18%, transparent);
+  color: inherit;
+  border-bottom: 2px solid color-mix(in srgb, var(--mg-tint-yellow) 70%, transparent);
+  cursor: pointer;
+}
+
+.mg-commented-mark.mg-commented-lit {
+  background: color-mix(in srgb, var(--mg-tint-yellow) 38%, transparent);
+  border-bottom-color: var(--mg-tint-yellow);
+}
+
+.mg-commented-ask {
+  position: absolute;
+  z-index: 2;
+  padding: 3px 10px;
+  border: 1px solid var(--mg-accent);
+  border-radius: var(--mg-radius);
+  background: var(--mg-panel-solid);
+  color: var(--mg-text);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.mg-commented-margin {
+  position: relative;
+  min-width: 0;
+}
+
+.mg-commented-margin-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 8px;
+  color: var(--mg-faint);
+  font-size: 12px;
+}
+
+.mg-commented-resolved {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+}
+
+.mg-commented-threads {
+  position: relative;
+}
+
+.mg-commented-threads > .mg-thread {
+  position: absolute;
+  left: 0;
+  right: 0;
+}
+
+.mg-commented-gone {
+  margin-top: 16px;
+  color: var(--mg-faint);
+  font-size: 12px;
+}
+
+.mg-commented-gone > p {
+  margin: 0 0 6px;
+}
+
+.mg-thread {
+  padding: 8px 10px;
+  border: 1px solid var(--mg-line-strong);
+  border-radius: var(--mg-radius);
+  background: var(--mg-panel-solid);
+  outline: none;
+  cursor: default;
+}
+
+.mg-thread + .mg-thread {
+  margin-top: 8px;
+}
+
+.mg-commented-threads > .mg-thread + .mg-thread {
+  margin-top: 0;
+}
+
+.mg-thread:focus-visible,
+.mg-thread-chosen {
+  border-color: var(--mg-accent);
+}
+
+.mg-thread-chosen {
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.3);
+  z-index: 1;
+}
+
+.mg-thread-resolved {
+  opacity: 0.6;
+}
+
+.mg-thread-quote {
+  margin: 0 0 6px;
+  padding-left: 8px;
+  border-left: 2px solid var(--mg-tint-yellow);
+  color: var(--mg-faint);
+  font-size: 12px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.mg-said + .mg-said,
+.mg-thread .mg-said {
+  margin-top: 6px;
+}
+
+.mg-said-head {
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+  font-size: 12px;
+}
+
+.mg-said-who {
+  color: var(--mg-text);
+  font-weight: 600;
+}
+
+.mg-said-at {
+  color: var(--mg-faint);
+  font-family: var(--mg-mono);
+  font-size: 11px;
+}
+
+.mg-said-text {
+  margin: 2px 0 0;
+  color: var(--mg-text);
+  font-size: 13px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.mg-mention {
+  padding: 0 2px;
+  border-radius: var(--mg-radius-small);
+  background: color-mix(in srgb, var(--mg-accent) 16%, transparent);
+  color: var(--mg-accent);
+}
+
+.mg-thread-fold,
+.mg-thread-quiet {
+  margin-top: 6px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--mg-accent);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.mg-thread-quiet {
+  color: var(--mg-faint);
+}
+
+.mg-thread-reply {
+  margin-top: 8px;
+}

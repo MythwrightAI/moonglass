@@ -1,0 +1,272 @@
+// Comments on a text in Preact (decision 0037): the text with the words commented on marked, and a margin beside it of
+// the threads on them, each as near its words as it can be and none covering another. Choosing words (by the pointer
+// or Shift and the arrows) offers Comment, as does Ctrl+Alt+M; a thread opened shows its comments (folded past three),
+// a reply with `@` offers of the people the page knows, and Resolve. What is sent is drawn at once, faint, until the
+// source answers; refused, the words go back to the field with the sentence. The rules are `src/core/comments.ts`.
+//
+//   <CommentedText text={spec} source={comments} label="Spec" people={people} offers={offers} me="Ada" />
+
+import { useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
+import type { Anchor, CommentSource, Said, Thread } from '../core/comments.ts';
+import { anchorNow, anchorOf, folded, foldSaid, marginTops, mentionsIn, stretchesOf } from '../core/comments.ts';
+import { ask } from '../core/cells.ts';
+import type { Offer } from '../core/compose.ts';
+import { Composer, Sending } from './composer.tsx';
+import { useHeard } from './workbench.tsx';
+
+export interface CommentedTextProps {
+  text: string;
+  source: CommentSource;
+  label: string;
+  /** The names that may be mentioned with `@`. */
+  people: readonly string[];
+  /** What is offered after `@` (and `/`) in a comment's field. */
+  offers?: (ask: { trigger: string; query: string }) => readonly Offer[];
+  /** Who is writing: the name drawn on what they send while it is on its way. */
+  me: string;
+}
+
+/** Where the words chosen in `root` start and end, counted in its text; null where nothing in it is chosen. */
+function chosenIn(root: HTMLElement): { start: number; end: number } | null {
+  const chosen = getSelection();
+  if (!chosen || chosen.rangeCount === 0 || chosen.isCollapsed) return null;
+  const range = chosen.getRangeAt(0);
+  if (!root.contains(range.startContainer) || !root.contains(range.endContainer)) return null;
+  const offset = (node: Node, at: number) => {
+    const before = document.createRange();
+    before.setStart(root, 0);
+    before.setEnd(node, at);
+    return before.toString().length;
+  };
+  return { start: offset(range.startContainer, range.startOffset), end: offset(range.endContainer, range.endOffset) };
+}
+
+export function CommentedText({ text, source, label, people, offers, me }: CommentedTextProps) {
+  useHeard((heard) => (source.listen ? source.listen(heard) : () => {}));
+  const words = useRef<HTMLDivElement>(null);
+  const margin = useRef<HTMLDivElement>(null);
+  const [chosen, setChosen] = useState<string | null>(null);
+  const [asking, setAsking] = useState<Anchor | null>(null);
+  const [drafting, setDrafting] = useState<Anchor | null>(null);
+  const [resolvedToo, setResolvedToo] = useState(false);
+  const [outgoing, setOutgoing] = useState<Record<string, Said[]>>({});
+  const threads = source.threads();
+  const placed = useMemo(() => threads.map((one) => ({ thread: one, anchor: anchorNow(text, one.anchor) })), [threads, text]);
+  const shown = placed.filter((one) => one.anchor && (resolvedToo || !one.thread.resolved));
+  const gone = placed.filter((one) => !one.anchor && (resolvedToo || !one.thread.resolved));
+  const marks = [...shown.map((one) => ({ id: one.thread.id, anchor: one.anchor! })), ...(drafting ? [{ id: 'new', anchor: drafting }] : [])];
+  const stretches = stretchesOf(text, marks);
+
+  // Each thread beside its words: read where the words and the threads are, then write every top once.
+  useLayoutEffect(() => {
+    const box = words.current!;
+    const side = margin.current!;
+    // Measured from the top of the threads' own box, beside the text.
+    const top = side.getBoundingClientRect().top;
+    const wanted: { id: string; y: number; height: number }[] = [];
+    for (const card of side.querySelectorAll<HTMLElement>('[data-thread]')) {
+      const id = card.dataset.thread!;
+      const mark = box.querySelector<HTMLElement>(`[data-threads~="${CSS.escape(id)}"]`);
+      if (mark) wanted.push({ id, y: mark.getBoundingClientRect().top - top, height: card.offsetHeight });
+    }
+    const tops = marginTops(wanted, drafting ? 'new' : chosen);
+    let lowest = 0;
+    for (const card of side.querySelectorAll<HTMLElement>('[data-thread]')) {
+      const at = tops.get(card.dataset.thread!);
+      if (at === undefined) continue;
+      card.style.top = `${at}px`;
+      lowest = Math.max(lowest, at + card.offsetHeight);
+    }
+    side.style.minHeight = `${lowest}px`;
+  });
+
+  // Words chosen in the text offer Comment beside them.
+  const lookAtChoice = () => {
+    const at = chosenIn(words.current!);
+    setAsking(at ? anchorOf(text, at.start, at.end) : null);
+  };
+  const begin = () => {
+    const at = chosenIn(words.current!);
+    const anchor = at ? anchorOf(text, at.start, at.end) : asking;
+    if (!anchor) return;
+    setAsking(null);
+    setChosen(null);
+    setDrafting(anchor);
+  };
+  const send = async (thread: string | null, said: string): Promise<string | void> => {
+    const key = thread ?? 'new';
+    const mine: Said = { id: `out-${Date.now()}`, who: me, text: said, sending: true };
+    setOutgoing((was) => ({ ...was, [key]: [...(was[key] ?? []), mine] }));
+    const answer = await ask(() => (thread ? source.reply(thread, said) : source.start(drafting!, said)));
+    setOutgoing((was) => ({ ...was, [key]: (was[key] ?? []).filter((one) => one !== mine) }));
+    if (!answer.ok) return answer.why!;
+    if (!thread) setDrafting(null);
+  };
+
+  const onTextKey = (event: KeyboardEvent) => {
+    if (event.key.toLowerCase() === 'm' && event.altKey && (event.ctrlKey || event.metaKey)) {
+      event.preventDefault();
+      begin();
+    } else if (event.key === 'Escape' && (asking || chosen)) {
+      setAsking(null);
+      setChosen(null);
+    } else if (event.shiftKey || event.key.startsWith('Arrow')) requestAnimationFrame(lookAtChoice);
+  };
+  const markClicked = (event: MouseEvent) => {
+    const ids = (event.target as HTMLElement).closest<HTMLElement>('[data-threads]')?.dataset.threads?.split(' ').filter((one) => one !== 'new');
+    if (ids?.length && getSelection()?.isCollapsed) setChosen(ids[0]!);
+  };
+
+  return (
+    <div class="mg-commented">
+      <div class="mg-commented-body">
+        <div
+          ref={words}
+          class="mg-commented-text"
+          tabIndex={0}
+          role="document"
+          aria-label={`${label}: choose words and press Ctrl+Alt+M to comment`}
+          onMouseUp={() => requestAnimationFrame(lookAtChoice)}
+          onKeyUp={onTextKey}
+          onKeyDown={(event) => event.key.toLowerCase() === 'm' && event.altKey && (event.ctrlKey || event.metaKey) && event.preventDefault()}
+          onClick={markClicked}
+        >
+          {stretches.map((one) => {
+            const ids = one.threads.join(' ');
+            if (!one.threads.length) return one.text;
+            const lit = one.threads.includes(chosen ?? '') || one.threads.includes('new');
+            return (
+              <mark key={one.start} class={`mg-commented-mark${lit ? ' mg-commented-lit' : ''}`} data-threads={ids}>
+                {one.text}
+              </mark>
+            );
+          })}
+        </div>
+        {asking && (
+          <button type="button" class="mg-commented-ask" onMouseDown={(event) => event.preventDefault()} onClick={begin} style={askAt(words.current)}>
+            Comment
+          </button>
+        )}
+      </div>
+      <aside class="mg-commented-margin" aria-label={`${label}: comments`}>
+        <div class="mg-commented-margin-head">
+          <span>
+            {shown.length} {shown.length === 1 ? 'thread' : 'threads'}
+          </span>
+          <label class="mg-commented-resolved">
+            <input type="checkbox" checked={resolvedToo} onChange={(event) => setResolvedToo(event.currentTarget.checked)} /> Show resolved
+          </label>
+        </div>
+        <div ref={margin} class="mg-commented-threads">
+          {drafting && (
+            <div class="mg-thread mg-thread-chosen" data-thread="new" role="group" aria-label={`A new comment on “${drafting.quote}”`}>
+              <p class="mg-thread-quote">{drafting.quote}</p>
+              {(outgoing.new ?? []).map((one) => (
+                <Sending key={one.id} state="sending">
+                  <SaidLine said={one} people={people} />
+                </Sending>
+              ))}
+              <Composer clearAtOnce label="Your comment" placeholder="Comment, @ to mention" offers={offers} onSend={(sent) => send(null, sent.text)} />
+              <button type="button" class="mg-thread-quiet" onClick={() => setDrafting(null)}>
+                Cancel
+              </button>
+            </div>
+          )}
+          {shown.map(({ thread }) => (
+            <Discussion key={thread.id} thread={thread} people={people} offers={offers} open={chosen === thread.id} outgoing={outgoing[thread.id] ?? []} onOpen={() => setChosen(thread.id)} onReply={(said) => send(thread.id, said)} onResolve={() => ask(() => source.resolve(thread.id, !thread.resolved))} />
+          ))}
+        </div>
+        {gone.length > 0 && (
+          <div class="mg-commented-gone">
+            <p>On words since changed</p>
+            {gone.map(({ thread }) => (
+              <Discussion key={thread.id} thread={thread} people={people} offers={offers} open={chosen === thread.id} outgoing={outgoing[thread.id] ?? []} onOpen={() => setChosen(thread.id)} onReply={(said) => send(thread.id, said)} onResolve={() => ask(() => source.resolve(thread.id, !thread.resolved))} still />
+            ))}
+          </div>
+        )}
+      </aside>
+    </div>
+  );
+}
+
+/** Where Comment stands: beside the end of the words chosen, inside the text's box. */
+function askAt(box: HTMLElement | null): Record<string, string> {
+  const chosen = getSelection();
+  if (!box || !chosen || chosen.rangeCount === 0) return {};
+  const rects = chosen.getRangeAt(0).getClientRects();
+  const last = rects[rects.length - 1];
+  const outer = box.getBoundingClientRect();
+  if (!last) return {};
+  return { left: `${Math.min(outer.width - 90, last.right - outer.left + 6)}px`, top: `${last.top - outer.top - 2}px` };
+}
+
+/** One comment: who, when, and its words with mentions drawn as such. */
+function SaidLine({ said, people }: { said: Said; people: readonly string[] }) {
+  return (
+    <div class="mg-said">
+      <div class="mg-said-head">
+        <span class="mg-said-who">{said.who}</span>
+        {said.at && <span class="mg-said-at">{said.at}</span>}
+      </div>
+      <p class="mg-said-text">{mentionsIn(said.text, people).map((one, i) => ('mention' in one ? <span key={i} class="mg-mention">@{one.mention}</span> : one.text))}</p>
+    </div>
+  );
+}
+
+export interface DiscussionProps {
+  thread: Thread;
+  people: readonly string[];
+  offers?: CommentedTextProps['offers'];
+  /** Open: its reply field and Resolve shown, and it stands at its words. */
+  open: boolean;
+  /** What was sent on it and not yet answered, drawn faint. */
+  outgoing?: readonly Said[];
+  onOpen: () => void;
+  /** Sends a reply: nothing, or the sentence it was refused with. */
+  onReply: (text: string) => Promise<string | void> | string | void;
+  onResolve: () => void;
+  /** Its words are gone from the text. */
+  still?: boolean;
+}
+
+/** A thread in the margin: its words, its comments folded past three, and, open, a reply and Resolve. */
+export function Discussion({ thread, people, offers, open, outgoing = [], onOpen, onReply, onResolve, still = false }: DiscussionProps) {
+  const [unfolded, setUnfolded] = useState(false);
+  const shown = folded(thread.said, unfolded);
+  return (
+    <div
+      class={`mg-thread${open ? ' mg-thread-chosen' : ''}${thread.resolved ? ' mg-thread-resolved' : ''}${still ? ' mg-thread-still' : ''}`}
+      data-thread={still ? undefined : thread.id}
+      role="group"
+      tabIndex={open ? -1 : 0}
+      aria-label={`Comments on “${thread.anchor.quote}”${thread.resolved ? ', resolved' : ''}`}
+      onFocus={(event) => event.target === event.currentTarget && !open && onOpen()}
+      onClick={() => !open && onOpen()}
+    >
+      <p class="mg-thread-quote">{thread.anchor.quote}</p>
+      {shown.shown.map((said, i) => (
+        <div key={said.id}>
+          {i === shown.after && shown.folded > 0 && (
+            <button type="button" class="mg-thread-fold" onClick={(event) => (event.stopPropagation(), setUnfolded(true))}>
+              {foldSaid(shown.folded)}
+            </button>
+          )}
+          <SaidLine said={said} people={people} />
+        </div>
+      ))}
+      {outgoing.map((one) => (
+        <Sending key={one.id} state="sending">
+          <SaidLine said={one} people={people} />
+        </Sending>
+      ))}
+      {open && (
+        <div class="mg-thread-reply">
+          <Composer clearAtOnce label={`Reply on “${thread.anchor.quote}”`} placeholder="Reply, @ to mention" offers={offers} onSend={(sent) => onReply(sent.text)} />
+          <button type="button" class="mg-thread-quiet" onClick={onResolve}>
+            {thread.resolved ? 'Reopen' : 'Resolve'}
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}

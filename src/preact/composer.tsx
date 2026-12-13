@@ -98,9 +98,12 @@ interface Attached {
 }
 
 let next = 1;
+let offerLists = 0;
 
 export function Composer({ onSend, placeholder = 'Write a message', label = 'Message', accept, actions = [], disabled = false, onText, initial = '', rows = 8, mayBeEmpty = false, end, look = 'plain', offers, triggers = ['@', '/'], recall, clearAtOnce = false }: ComposerProps) {
   const [text, setText] = useState(initial);
+  // The offers' list has an id of its own, so two composers on a page (a reply beside a new comment) never share one.
+  const [offersId] = useState(() => `mg-composer-offers-${(offerLists += 1)}`);
   const [attached, setAttached] = useState<Attached[]>([]);
   const [over, setOver] = useState(false);
   const [menu, setMenu] = useState(false);
@@ -352,11 +355,11 @@ export function Composer({ onSend, placeholder = 'Write a message', label = 'Mes
         </ul>
       )}
       {offersShown.rendered && (
-        <ul {...presenceProps(offersShown, 'mg-composer-offers')} id="mg-composer-offers" role="listbox" aria-label={asked?.trigger === '/' ? 'Commands' : 'Offered'}>
+        <ul {...presenceProps(offersShown, 'mg-composer-offers')} id={offersId} role="listbox" aria-label={asked?.trigger === '/' ? 'Commands' : 'Offered'}>
           {kept.current.map((one, index) => (
             <li
               key={one.id}
-              id={`mg-composer-offer-${index}`}
+              id={`${offersId}-${index}`}
               role="option"
               aria-selected={index === Math.min(offerAt, kept.current.length - 1)}
               onPointerDown={(event) => event.preventDefault()}
@@ -398,8 +401,8 @@ export function Composer({ onSend, placeholder = 'Write a message', label = 'Mes
           aria-label={label}
           disabled={disabled}
           aria-autocomplete={offers ? 'list' : undefined}
-          aria-controls={offered.length ? 'mg-composer-offers' : undefined}
-          aria-activedescendant={offered.length ? `mg-composer-offer-${Math.min(offerAt, offered.length - 1)}` : undefined}
+          aria-controls={offered.length ? offersId : undefined}
+          aria-activedescendant={offered.length ? `${offersId}-${Math.min(offerAt, offered.length - 1)}` : undefined}
           onInput={(event) => {
             write(event.currentTarget.value);
             setCaret(event.currentTarget.selectionStart ?? event.currentTarget.value.length);

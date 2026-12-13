@@ -31,6 +31,7 @@ import { addHelp } from './help.tsx';
 import { OrdersBoard, ordersBoard } from './board.tsx';
 import * as graphs from './graph.tsx';
 import { bigGraph, SupplyGraph, supplyGraph } from './graph.tsx';
+import { specComments, SpecView } from './spec.tsx';
 import { addNewOrder, NewOrderDialog } from './order.tsx';
 import { DemoBar, DemoRail, Icon } from './shell.tsx';
 import { FloorPlan, inspectorOf, Notes, Resources, Throughput } from './views.tsx';
@@ -237,6 +238,9 @@ app.views.add({ id: 'ledger', title: 'Ledger', glyph: 'log', home: 'main', body:
 // The orders as a board (decision 0030), opened with Alt+B; not in the layout the demo starts with.
 const board = ordersBoard();
 app.views.add({ id: 'board', title: 'Board', glyph: 'stations', home: 'main', body: { kind: 'custom', component: () => <OrdersBoard app={app} source={board} /> } });
+// The body line's spec with comments on its words (decision 0037), opened with Alt+K.
+const spec = specComments();
+app.views.add({ id: 'spec', title: 'Spec', glyph: 'log', home: 'main', body: { kind: 'custom', component: () => <SpecView source={spec} /> } });
 // The stations, their parts, who supplies them and the cars at each, as a graph (decision 0032), opened with Alt+L.
 const bigAsked = Number(new URLSearchParams(location.search).get('graph') ?? 0);
 const graph = bigAsked > 0 ? bigGraph(bigAsked) : supplyGraph();
@@ -380,6 +384,7 @@ app.keymaps.add({
       'alt+n': 'view.open.notes',
       'alt+b': 'view.open.board',
       'alt+j': 'view.open.ledger',
+      'alt+k': 'view.open.spec',
       'alt+l': 'view.open.graph',
       'alt+o': 'order.new',
       'alt+p': 'view.open.parts',

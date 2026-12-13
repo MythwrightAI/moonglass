@@ -4,6 +4,23 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.22.0 (2026-12-13)
+
+The inventory's seventh step, first part (decision 0037): comments on a text.
+
+- `CommentedText`: a text with its commented words marked and a margin of threads beside them, each level with its
+  words or just under the one above, the one chosen at its words, none above the margin's top. Choosing words offers
+  Comment, as does Ctrl+Alt+M; a click on marked words opens their thread; Show resolved; threads whose words are gone
+  stand under the margin.
+- `Discussion`: a thread, its comments folded past three ("Show N more replies"), mentions drawn as such, a reply (the
+  composer with `@` offers), Resolve and Reopen; what is sent drawn faint at once, refused words back with the sentence.
+- Fed through a `CommentSource` (`threads`, `start`, `reply`, `resolve`, `listen`). Pure, with tests: `anchorOf`,
+  `anchorNow`, `stretchesOf`, `folded`, `foldSaid`, `mentionsIn`, `strangersIn`, `marginTops`.
+- Each composer's offers list has an id of its own (two on a page shared one).
+- The demo's Spec (Alt+K): the body line's spec with three threads, a mention of someone not on the project refused.
+- `test/comments.test.ts`; `test/comments.mjs` in the browser, with the shot `comments-margin`. The answered check says
+  why copies were left out (none free, or too few frames drawn while followed).
+
 ## 0.21.0 (2026-12-13)
 
 A view's layouts and colours (decision 0036), as 0.20.0 said.

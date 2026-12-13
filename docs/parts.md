@@ -198,6 +198,30 @@ const views: View[] = [
 
 `test/views.test.ts`; `test/views.mjs`. The demo's Orders.
 
+## Comments on a text
+
+```tsx
+const comments: CommentSource = {
+  threads: () => threads,                                   // { id, anchor: { start, end, quote }, said: [{ id, who, text, at }], resolved }
+  start: (anchor, text) => server.comment(anchor, text),     // yes, or a sentence
+  reply: (thread, text) => server.reply(thread, text),
+  resolve: (thread, resolved) => server.resolve(thread, resolved),
+  listen: (heard) => events.on('comments', heard),
+};
+<CommentedText text={page} source={comments} label="Spec" people={['Ada', 'Lin', 'Planner']} offers={offers} me="Ada" />
+```
+
+- Choose words (the pointer, or Shift and the arrows) and Comment, or Ctrl+Alt+M. A click on marked words opens their
+  thread. Show resolved brings resolved threads back; threads whose words are gone stand under the margin.
+- A thread past three comments shows the first and the last two ("Show N more replies"). `@` names of the people given
+  are mentions; the source may refuse others (`strangersIn`), and the words come back to the field with the sentence.
+- What is sent is drawn at once, faint, "Sending…", until the source answers.
+- The margin: each thread level with its words or just under the one above, the chosen one at its words, none above
+  the margin's top. `Discussion` alone is a thread for a record's comments.
+- Pure: `anchorOf`, `anchorNow`, `stretchesOf`, `folded`, `foldSaid`, `mentionsIn`, `strangersIn`, `marginTops`.
+
+`test/comments.test.ts`; `test/comments.mjs`. The demo's Spec (Alt+K).
+
 ## A view's layouts and colours
 
 ```tsx

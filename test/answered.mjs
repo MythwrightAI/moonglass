@@ -146,7 +146,9 @@ try {
 const run = results.filter((one) => !one.skipped && one.samples > 30);
 const jittered = run.filter((one) => one.turns > 1);
 const worst = [...run].sort((a, b) => b.turns - a.turns || b.leap - a.leap)[0];
-said(run.length >= copies * 0.75, `${run.length} of ${copies} copies had a bubble free to put the question beside`);
+const skipped = results.filter((one) => one.skipped).length;
+const short = results.filter((one) => !one.skipped && !(one.samples > 30)).length;
+said(run.length >= copies * 0.75, `${run.length} of ${copies} copies had a bubble free to put the question beside (${skipped} found none free, ${short} drew 30 frames or fewer while it was followed)`);
 said(jittered.length === 0, `no bubble beside the question that came in turns back more than once (${jittered.length} of ${run.length} did; the most a bubble moved in a frame, the long one included, ${worst ? worst.leap.toFixed(1) : '-'} px${jittered.length ? `; ${JSON.stringify(jittered[0].ask)}: y/room ${jittered[0].path}` : ''})`);
 said(run.every((one) => one.errors.length === 0), 'no page threw');
 const lateRun = slow.filter((one) => !one.skipped && one.read);

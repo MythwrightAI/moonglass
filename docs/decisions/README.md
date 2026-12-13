@@ -82,3 +82,4 @@ that exists, and this index to every entry with its status and date.
 | [0034](0034-rows-chosen-and-rows-fetched.md) | Rows are chosen as a person expects, acted on through the app's actions, and fetched a page at a time | accepted | 2026-12-13 |
 | [0035](0035-a-graph-laid-out-in-a-worker.md) | A graph is laid out in a worker, to the same places as on the page | accepted | 2026-12-13 |
 | [0036](0036-a-views-layouts-and-colours.md) | A view shows its rows as a table, a gallery, a list or a calendar, coloured by rules | accepted | 2026-12-13 |
+| [0037](0037-comments-on-a-text.md) | Comments stand in a margin beside the words they are on, fed through a source | accepted | 2026-12-13 |
