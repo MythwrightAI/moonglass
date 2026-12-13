@@ -4,6 +4,20 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.11.1 (2026-12-13)
+
+- **Nothing chatters by the composer** (decision 0022; the owner: "we still get weird jitters for objects that end up
+  near the main composer area"). One rule in a band round each place's edge, from 0.75 px inside the room a thing keeps
+  to 2 px outside it (`heldOut`, `EVICT.band`): what of its motion points in is taken away, whatever moves it (flow,
+  lift or fall, wind, sway), and the eviction acts only beyond the band's inner edge. Both measure the same distance,
+  the outline's reach included. Bubbles and petals the same.
+- **A place read off by less than a pixel is no change** (`DEAD_BAND`): a box read again a fraction off (fonts, a focus
+  shadow, the field fitting its words) starts no morph, so nothing resting by it is nudged once a second.
+- `place(x, y, size)` on the bubbles' and the flowers' probe, for a check or a demo that shows one thing in a known
+  place; `jitterClear` in the bubbles demo.
+- `test/chatter.test.ts` rests a bubble and a petal against a box read ±0.4 px off for 20 s each; `test/resting.mjs`
+  does it in the browser for 10 s against the composer (a bubble) and the heading (a petal).
+
 ## 0.11.0 (2026-12-13)
 
 - **Corners nearly square** (decision 0021, the owner's rule: "let's try to avoid these curved borders; they're

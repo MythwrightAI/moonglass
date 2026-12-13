@@ -46,9 +46,10 @@ key, the layout's round trip and the flat tier; `--shots` writes their shots), `
 template exported as one file and run in a frame under ArgoFab's prototype policy: nothing fetched, storage refused,
 keys and the layout messages working; it needs no server), `node test/answered.mjs` (ArgoFab's answer in many copies
 at once: a hold, the next question just inside a bubble's room, a long frame; no bubble turns back), `node
-test/composer.mjs` (the composer's field at a device ratio of 1.25 with lines of fractional height, never scrolling)
-and `node test/shots.mjs` (the tabs in every look and the starter, into `docs/shots/`; look at them, and commit them).
-All fifteen use `src/check/browser.mjs`.
+test/composer.mjs` (the composer's field at a device ratio of 1.25 with lines of fractional height, never scrolling),
+`node test/resting.mjs` (a bubble and a petal resting against the content for 10 s while it is read a fraction off:
+no chatter, no nudge) and `node test/shots.mjs` (the tabs in every look and the starter, into `docs/shots/`; look at
+them, and commit them). All sixteen use `src/check/browser.mjs`.
 
 ## The decisions ledger
 

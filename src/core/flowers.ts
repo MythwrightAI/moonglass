@@ -7,7 +7,7 @@
 import type { Rect } from './flow.ts';
 import { clearDistance, flowAround } from './flow.ts';
 import type { Escape } from './evict.ts';
-import { evictStep } from './evict.ts';
+import { evictStep, heldOut } from './evict.ts';
 import { Regions } from './regions.ts';
 import { random } from './bubbles.ts';
 
@@ -270,6 +270,8 @@ export class PetalField {
           one.vy -= back * one.escape.dy;
         }
       }
+      // In the band round the edge nothing carries it in (decision 0022).
+      if (one.fading < 0) ({ vx: one.vx, vy: one.vy } = heldOut(one.vx, one.vy, one.x, one.y, keep, this.regions.target));
       one.x += one.vx * t;
       one.y += one.vy * t;
       // It tumbles; its spin wanders a little, so no two turn alike for long.
@@ -329,6 +331,15 @@ export class PetalField {
     if (one) this.petals.push(one);
     // Enough come to keep the number: a petal takes about the screen's height over its fall to cross.
     this.spawnIn = (0.4 + this.rand() * 0.6) * (40 / Math.max(10, target));
+  }
+
+  /** A petal put where a check or a demo asks (`size` its half length), kept out like any other; its id. */
+  place(x: number, y: number, size: number): number {
+    const one = this.born(true) ?? this.born(false);
+    if (!one) return -1;
+    Object.assign(one, { x, y, size, kind: 'petal', fading: -1, escape: null, vx: 0, vy: 0 });
+    this.petals.push(one);
+    return one.id;
   }
 
   /** A new petal or blossom: at the top (and the upwind side), or anywhere at the first size; never in the room kept. */

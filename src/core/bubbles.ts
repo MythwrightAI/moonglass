@@ -14,7 +14,7 @@
 import type { Rect } from './flow.ts';
 import { clearDistance, flowAround } from './flow.ts';
 import type { Escape } from './evict.ts';
-import { evictStep } from './evict.ts';
+import { evictStep, heldOut } from './evict.ts';
 import { Regions } from './regions.ts';
 import type { Shape, Wobble } from './wobble.ts';
 import { kick, ring, ROUND, SHAPE_BOUND, shapeOf, stillWobble } from './wobble.ts';
@@ -285,6 +285,8 @@ export class BubbleField {
           vy -= back * one.escape.dy;
         }
       }
+      // In the band round the edge nothing carries it in (decision 0022).
+      if (!one.passer && one.state === 'live') ({ vx, vy } = heldOut(vx, vy, one.x, one.y, keep, this.regions.target));
       one.x += vx * t;
       one.y += vy * t;
       this.wobbles(one, vx, vy, t, pace);
@@ -520,6 +522,19 @@ export class BubbleField {
     one.state = 'popping';
     one.since = 0;
     return true;
+  }
+
+  /**
+   * A bubble put where a check or a demo asks (`radius` in CSS pixels), grown, long-lived, kept out of the content like
+   * any other; its id. For showing or checking one thing in a known place, never for a page in use.
+   */
+  place(x: number, y: number, radius: number): number {
+    const one = this.born('appear');
+    if (!one) return -1;
+    Object.assign(one, { x, y, radius, grow: 0, age: 1, life: 600, fate: 'fade', state: 'live', escape: null, vx: 0, vy: 0, passer: false });
+    one.wobble = stillWobble();
+    this.bubbles.push(one);
+    return one.id;
   }
 
   /** A pop's droplets, flung from its rim. */

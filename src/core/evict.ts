@@ -14,7 +14,23 @@ import { clearDistance, clearNormal } from './flow.ts';
  * 0020). A frame longer than `longest` seconds is not caught up: the eviction is integrated over at most that, in
  * steps of `substep`, so a long frame (content mounting as the places are read) is never one leap past the edge.
  */
-export const EVICT = { accel: 700, speed: 260, tolerance: 0.75, settle: 6, longest: 1 / 30, substep: 1 / 120 } as const;
+export const EVICT = { accel: 700, speed: 260, tolerance: 0.75, settle: 6, longest: 1 / 30, substep: 1 / 120, band: 2 } as const;
+
+/**
+ * A thing's motion in the band round the places' edge (decision 0022), from `tolerance` inside it to `band` pixels
+ * outside: what of it points in is taken away, whatever moves it (the flow, the lift or fall, the wind), so nothing
+ * there is carried in to be moved out again, and it chatters at no edge. Measured on the same distance as the
+ * eviction (to where the places will be, less the room the thing keeps, its outline's reach included), so the two never
+ * disagree: the eviction acts only beyond the band's inner edge.
+ */
+export function heldOut(vx: number, vy: number, x: number, y: number, keep: number, places: readonly Rect[]): { vx: number; vy: number } {
+  if (!places.length) return { vx, vy };
+  const d = clearDistance(x, y, places) - keep;
+  if (!(d < EVICT.band)) return { vx, vy };
+  const n = clearNormal(x, y, places);
+  const inward = vx * n.nx + vy * n.ny;
+  return inward < 0 ? { vx: vx - inward * n.nx, vy: vy - inward * n.ny } : { vx, vy };
+}
 
 /** A thing on its way out: the way, a unit vector, and how fast it is going (0 once it is out and settling). */
 export interface Escape {

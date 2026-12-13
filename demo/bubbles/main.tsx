@@ -88,6 +88,28 @@ function answerPanel(ask: { id: number; room: number; side: 'above' | 'below' | 
     ask.stallAt ?? ask.hold,
   );
 }
+
+/**
+ * The field's box (or another of the content's) read a fraction of a pixel off each second, as a page's are (fonts, a focus shadow, a field fitting
+ * its words), for the check that nothing resting against it is nudged: ±0.4 px on each edge, the layer told.
+ */
+function jitterClear(on: boolean, selector = '.glass .mg-composer-row'): void {
+  clearInterval(jittering);
+  jittered?.style.removeProperty('transform');
+  const row = document.querySelector<HTMLElement>(selector);
+  jittered = row;
+  if (!row) return;
+  if (!on) return;
+  let n = 0;
+  jittering = setInterval(() => {
+    n += 1;
+    const off = (k: number) => (((Math.sin(n * 12.9898 + k * 78.233) * 43758.5453) % 1) * 0.4).toFixed(3);
+    row.style.transform = `translate(${off(1)}px, ${off(2)}px)`;
+    layer?.clearChanged();
+  }, 1000);
+}
+let jittering: ReturnType<typeof setInterval> | undefined;
+let jittered: HTMLElement | null = null;
 const keepClear = (): Rect[] => rectsOf(content());
 
 let layer: BackdropHandle | null = null;
@@ -212,6 +234,7 @@ function Page() {
   inspected: () => layer?.inspected() ?? null,
   slidePanel,
   answerPanel,
+  jitterClear,
   tier: (next: Tier) => {
     tier = next;
     retier();

@@ -88,6 +88,8 @@ function flowersEngine(device: Device, first: FlowersOptions, pageGround: string
     probe() {
       return {
         time: field.time,
+        // For a check or a demo that shows one petal in a known place.
+        place: (x: number, y: number, size: number) => field.place(x, y, size),
         things: field.petals.map((one) => ({ id: one.id, kind: one.kind, x: one.x, y: one.y, size: one.size, room: field.roomOf(one), live: one.fading < 0, open: one.open })),
         clear: field.clear,
       };
