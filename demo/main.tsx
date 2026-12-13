@@ -530,6 +530,7 @@ app.keymaps.add({
       'alt+shift+i': 'view.open.inspections',
       'alt+shift+c': 'view.open.crew',
       'alt+shift+h': 'view.open.start',
+      'alt+shift+g': 'view.open.guide',
       'alt+o': 'order.new',
       'alt+p': 'view.open.parts',
       'alt+f': 'view.open.files',

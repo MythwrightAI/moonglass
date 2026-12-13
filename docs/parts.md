@@ -785,6 +785,20 @@ views gone to by places, the rail and keys (decision 0070). A `RailItem` is `{ v
 `test/start.mjs`, with the shot `start-page`; `test/finding.test.ts`, `test/tone.test.ts`. The demo's Start
 (Alt+Shift+H).
 
+## A page's top row, and the pages under it as blocks
+
+```tsx
+<PageHead look="top" where={[{ title: 'shop', link: placeLink(app, 'shop') }]} sep="/" icon={<Glyph name="page" />}
+  title="Notes" actions={<>…</>}>
+  <Prose source={words} pageBlock={(href) => pages[href] ?? null} onLink={follow} onNewPage={canWrite ? addPage : undefined} />
+</PageHead>
+```
+
+- Decision 0079. The top row stays in sight; its inset is `page-top-inset`. A page block is a paragraph that is one link
+  the app names as a page. `prose-h3-weight` and `prose-away-mark` complete a page's type as a look sets it.
+
+`test/pages.mjs`, with the shot `page-top`. The demo's Guide (Alt+Shift+G).
+
 ## A view the server shows
 
 ```ts

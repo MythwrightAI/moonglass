@@ -4,6 +4,18 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.54.0 (2026-12-13)
+
+A page as Mythwright draws one (decision 0079; gaps 32, 33 and 34).
+
+- `PageHead look="top"`: a row 44 px tall that stays in sight, where it is (`sep` between the steps), the page's `icon`
+  and its title at 13 px and 600, what it offers at the right; `page-top-inset` its inset.
+- Prose's `prose-h3-weight` and `prose-away-mark` (a mark before a link that leaves) as tokens; the rest of gap 33 was
+  the prose tokens of 0.46 and 0.50. Defaults unchanged.
+- Prose's page blocks: `pageBlock` names the links that are pages, each drawn as a block with its icon and title as the
+  app says it is now; `onNewPage` draws New page under the last.
+- The demo's Guide (Alt+Shift+G); `test/pages.mjs` with the shot `page-top`.
+
 ## 0.53.0 (2026-12-13)
 
 The start page's parts as Mythwright draws them (decision 0078; gaps 27, 28, 29 and 51).

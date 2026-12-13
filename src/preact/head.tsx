@@ -26,39 +26,73 @@ export interface PageHeadProps {
   quiet?: ComponentChildren;
   children?: ComponentChildren;
   label?: string;
-  /** `big` (the usual): a document's head, its title big with a rule under it. `compact`: a table's or a channel's. */
-  look?: 'big' | 'compact';
-  /** Where the page is, a path above its head (`shop › Notes`); each step but the last goes there. */
+  /**
+   * `big` (the usual): a document's head, its title big with a rule under it. `compact`: a table's or a channel's.
+   * `top`: a page's top row (decision 0079), where it is then its icon and title on one line that stays in sight.
+   */
+  look?: 'big' | 'compact' | 'top';
+  /** Where the page is, a path above its head (`shop › Notes`), or before its title in the top row; each step but the
+   *  last goes there. */
   where?: readonly PageWhere[];
+  /** What stands between the steps of where it is: › by default. */
+  sep?: string;
+  /** The page's icon, before its title in the top row. */
+  icon?: ComponentChildren;
 }
 
 /** A page's head (decision 0069): its title, its buttons at the right; the body scrolls under it. */
-export function PageHead({ title, said, actions, quiet, children, label, look = 'big', where }: PageHeadProps) {
+export function PageHead({ title, said, actions, quiet, children, label, look = 'big', where, sep = '›', icon }: PageHeadProps) {
+  const path = (steps: readonly PageWhere[], lastIsPage: boolean) =>
+    steps.map((step, at) => {
+      const last = lastIsPage && at === steps.length - 1;
+      return (
+        <span key={`${at}-${step.title}`} class="mg-page-step">
+          {last || !step.link ? (
+            <span class={last ? 'mg-page-crumb mg-page-here' : 'mg-page-crumb'} aria-current={last ? 'page' : undefined}>
+              {step.title}
+            </span>
+          ) : (
+            <a class="mg-page-crumb" {...step.link}>
+              {step.title}
+            </a>
+          )}
+          {!last && (
+            <span class="mg-page-sep" aria-hidden="true">
+              {sep}
+            </span>
+          )}
+        </span>
+      );
+    });
+  if (look === 'top') {
+    // One row that stays in sight: the way to the page, then its icon and its title; what it offers at the right.
+    return (
+      <section class="mg-page mg-page-top" aria-label={label}>
+        <header class="mg-page-head">
+          <nav class="mg-page-where" aria-label="Where this is">
+            {path(where ?? [], false)}
+            {icon && <span class="mg-page-icon">{icon}</span>}
+            <h1 class="mg-page-title">{title}</h1>
+            {said && <span class="mg-page-said">{said}</span>}
+          </nav>
+          {(actions || quiet) && (
+            <div class="mg-page-actions">
+              {quiet && <span class="mg-page-quiet">{quiet}</span>}
+              {actions}
+            </div>
+          )}
+        </header>
+        <div class="mg-page-body" tabIndex={0}>
+          {children}
+        </div>
+      </section>
+    );
+  }
   return (
     <section class={look === 'compact' ? 'mg-page mg-page-compact' : 'mg-page'} aria-label={label}>
       {where && where.length > 0 && (
         <nav class="mg-page-where" aria-label="Where this is">
-          {where.map((step, at) => {
-            const last = at === where.length - 1;
-            return (
-              <span key={`${at}-${step.title}`} class="mg-page-step">
-                {last || !step.link ? (
-                  <span class={last ? 'mg-page-crumb mg-page-here' : 'mg-page-crumb'} aria-current={last ? 'page' : undefined}>
-                    {step.title}
-                  </span>
-                ) : (
-                  <a class="mg-page-crumb" {...step.link}>
-                    {step.title}
-                  </a>
-                )}
-                {!last && (
-                  <span class="mg-page-sep" aria-hidden="true">
-                    ›
-                  </span>
-                )}
-              </span>
-            );
-          })}
+          {path(where, true)}
         </nav>
       )}
       <header class="mg-page-head">

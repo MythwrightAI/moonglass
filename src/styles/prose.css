@@ -51,6 +51,7 @@
 
 .mg-prose h3 {
   color: var(--mg-prose-h3-ink, inherit);
+  font-weight: var(--mg-prose-h3-weight, 650);
   font-size: calc(var(--mg-prose-h3-size, 16px) * var(--mg-size));
   text-transform: var(--mg-prose-h3-case, none);
 }
@@ -417,4 +418,67 @@
 .mg-contents-number {
   color: var(--mg-faint);
   font-variant-numeric: tabular-nums;
+}
+
+/* A link that leaves the app, marked before it where a look says so (`prose-away-mark`, gap 33). */
+.mg-prose a[target='_blank']::before {
+  content: var(--mg-prose-away-mark, none);
+  margin-right: 2px;
+  color: var(--mg-faint);
+  font-size: 0.8em;
+}
+
+/* A page under this one, written into its words (decision 0079, gap 34): its icon and its title as it is now, a block
+   of its own that opens it; and "New page" under the last for whoever may write. */
+.mg-prose a.mg-prose-page {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: calc(32px * var(--mg-tall));
+  margin: 2px -6px;
+  padding: 4px 6px;
+  border-radius: var(--mg-radius);
+  color: var(--mg-text);
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.mg-prose a.mg-prose-page:hover,
+.mg-prose a.mg-prose-page:focus-visible {
+  background: var(--mg-hover, rgba(255, 255, 255, 0.05));
+}
+
+.mg-prose-page-icon {
+  display: inline-flex;
+  flex: none;
+  color: var(--mg-faint);
+}
+
+.mg-prose-page-title {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  text-decoration: underline;
+  text-decoration-color: var(--mg-line);
+  text-underline-offset: 3px;
+}
+
+.mg-prose-new-page {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: calc(32px * var(--mg-tall));
+  margin: 2px -6px;
+  padding: 4px 6px;
+  border: 0;
+  border-radius: var(--mg-radius);
+  background: none;
+  color: var(--mg-faint);
+  font: inherit;
+  cursor: pointer;
+}
+
+.mg-prose-new-page:hover,
+.mg-prose-new-page:focus-visible {
+  background: var(--mg-hover, rgba(255, 255, 255, 0.05));
+  color: var(--mg-text);
 }

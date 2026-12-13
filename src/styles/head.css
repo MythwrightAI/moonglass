@@ -364,3 +364,80 @@ a.mg-page-crumb:focus-visible {
 .mg-page-compact > .mg-page-body > :is(.mg-viewtabs, :has(> .mg-viewtabs:first-child)):first-child {
   margin-top: calc(7px - 10px * var(--mg-density));
 }
+
+/* A page's top row (decision 0079, gap 32): where it is, then its icon and its title at 13 px and 600, on one line
+   44 px tall that stays in sight; what the page offers at the right. Its inset at the left is `page-top-inset`. */
+.mg-page-top > .mg-page-head {
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 10px;
+  min-height: calc(44px * var(--mg-tall));
+  padding: 0 calc(16px * var(--mg-density)) 0 var(--mg-page-top-inset, 20px);
+  border-bottom: 0;
+  box-sizing: border-box;
+}
+
+.mg-page-top .mg-page-where {
+  flex: 1 1 auto;
+  flex-wrap: nowrap;
+  gap: 4px;
+  min-width: 0;
+  padding: 0;
+  overflow: hidden;
+}
+
+.mg-page-top .mg-page-step {
+  gap: 4px;
+  flex: 0 1 auto;
+}
+
+.mg-page-top .mg-page-crumb {
+  height: auto;
+  padding: 0;
+}
+
+.mg-page-top .mg-page-crumb:hover,
+.mg-page-top .mg-page-crumb:focus-visible {
+  color: var(--mg-text);
+  text-decoration: underline;
+}
+
+.mg-page-icon {
+  display: inline-flex;
+  flex: none;
+  color: var(--mg-faint);
+}
+
+.mg-page-icon .mg-icon {
+  width: calc(14px * var(--mg-size));
+  height: calc(14px * var(--mg-size));
+}
+
+.mg-page-top .mg-page-title {
+  flex: 0 1 auto;
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  color: var(--mg-text);
+  font-size: calc(13px * var(--mg-size));
+  font-weight: 600;
+  line-height: 22px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mg-page-top .mg-page-said {
+  flex: none;
+  margin: 0 0 0 6px;
+  color: var(--mg-faint);
+  font-size: calc(12px * var(--mg-size));
+}
+
+.mg-page-top .mg-page-actions {
+  gap: 2px;
+  margin-left: auto;
+}
+
+.mg-page-top > .mg-page-body {
+  padding: 0;
+}

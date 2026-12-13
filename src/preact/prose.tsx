@@ -3,6 +3,7 @@
 // element, so nothing written in the text becomes markup: HTML stays text, a link leads only where a page may follow
 // it, and an image is fetched only where the app resolves it (`resolveImage`); without it, its words stand in.
 
+import { Glyph } from './glyphs.tsx';
 import type { ComponentChildren, JSX } from 'preact';
 import { useMemo, useRef, useState } from 'preact/hooks';
 import { highlight } from '../core/highlight.ts';
@@ -35,6 +36,14 @@ export interface ProseProps {
   marks?: readonly ProseMark[];
   /** Lines closer together, no rule under a heading, the words the full width, as a message list draws them. */
   compact?: boolean;
+  /**
+   * A page under this one written into its words (decision 0079): a paragraph that is one link the app knows as a page
+   * is drawn as a block of its own, the page's icon and its title as the app says it is now, followed as any link is.
+   */
+  pageBlock?: (href: string) => { title: string; icon?: ComponentChildren } | null;
+  /** "New page" under the last page block, for whoever may write; without it, none. */
+  onNewPage?: () => void;
+  newPageLabel?: string;
   class?: string;
 }
 
@@ -173,6 +182,16 @@ function CodeBlock({ lang, text, copy }: { lang: string; text: string; copy?: (t
   );
 }
 
+/** The page a paragraph stands for, where it is one link the app knows as a page (`pageBlock`); else null. */
+function pageOf(one: Block, props: ProseProps): { href: string; title: string; icon?: ComponentChildren } | null {
+  if (one.kind !== 'paragraph' || !props.pageBlock) return null;
+  const parts = one.children.filter((part) => !(part.kind === 'text' && !part.text.trim()));
+  const link = parts.length === 1 ? parts[0] : null;
+  if (!link || link.kind !== 'link') return null;
+  const page = props.pageBlock(link.href);
+  return page ? { href: link.href, ...page } : null;
+}
+
 function blocks(list: readonly Block[], drawing: Drawing, tight = false): ComponentChildren[] {
   return list.map((one, at) => {
     switch (one.kind) {
@@ -184,8 +203,18 @@ function blocks(list: readonly Block[], drawing: Drawing, tight = false): Compon
           </Tag>
         );
       }
-      case 'paragraph':
+      case 'paragraph': {
+        const page = tight ? null : pageOf(one, drawing.props);
+        if (page) {
+          return (
+            <a key={at} class="mg-prose-page" href={page.href} onClick={(event) => drawing.props.onLink?.(page.href, event) && event.preventDefault()}>
+              <span class="mg-prose-page-icon">{page.icon ?? <Glyph name="page" />}</span>
+              <span class="mg-prose-page-title">{page.title}</span>
+            </a>
+          );
+        }
         return tight ? <span key={at}>{inline(one.children, drawing)}</span> : <p key={at}>{inline(one.children, drawing)}</p>;
+      }
       case 'quote':
         return <blockquote key={at}>{blocks(one.children, drawing)}</blockquote>;
       case 'rule':
@@ -258,6 +287,19 @@ export function Prose(props: ProseProps): JSX.Element {
   const prefix = props.id ?? 'prose';
   const drawing: Drawing = { props, prefix, tasks: 0, refs: new Map(), numbers: new Map(doc.footnotes.map((note) => [note.label.toLowerCase(), note.number])) };
   const body = blocks(doc.blocks, drawing);
+  // "New page" under the last page block, where the app offers one.
+  if (props.onNewPage) {
+    const last = doc.blocks.reduce((found, one, at) => (pageOf(one, props) ? at : found), -1);
+    if (last >= 0)
+      body.splice(
+        last + 1,
+        0,
+        <button key="new-page" type="button" class="mg-prose-new-page" onClick={props.onNewPage}>
+          <Glyph name="plus" />
+          {props.newPageLabel ?? 'New page'}
+        </button>,
+      );
+  }
   return (
     <div class={`mg-prose${props.compact ? ' mg-prose-compact' : ''}${props.class ? ` ${props.class}` : ''}`}>
       {body}

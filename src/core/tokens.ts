@@ -107,6 +107,11 @@ export const KIT_TOKENS: readonly Token[] = [
   { id: 'line', kind: 'number', says: "The line height of the look's text, as a share of its size; 0 is the font's own", init: 0, least: 0, most: 3, css: '--mg-line-height', zero: 'normal' },
   { id: 'button-height', kind: 'px', says: "A button's height at the look's usual size and density, its words centred in it", init: 34, least: 16, most: 64, css: '--mg-button-height' },
   { id: 'letters', kind: 'choice', says: 'What everything is written in: the usual letters, a serif, a humanist or a monospace, each what a system has', init: 'usual', choices: ['usual', 'serif', 'humanist', 'mono'], css: '--mg-font', values: STACKS },
+  // A page's top row (gap 32): how far in from the left where it is begins.
+  { id: 'page-top-inset', kind: 'px', says: "How far in from the page's left edge a page's top row begins", init: 20, least: 0, most: 120, css: '--mg-page-top-inset' },
+  // Prose's third heading's weight and a mark before a link that leaves (gap 33).
+  { id: 'prose-h3-weight', kind: 'number', says: "A third-level heading's weight in prose, 100 to 900", init: 650, least: 100, most: 900, css: '--mg-prose-h3-weight' },
+  { id: 'prose-away-mark', kind: 'choice', says: 'Whether a link in prose that leaves the app has a small mark before it', init: 'none', choices: ['none', 'arrow'], css: '--mg-prose-away-mark', values: { none: 'none', arrow: "'↗'" } },
   // A status badge's corners (gap 29): square as everything is, or a pill where a look says so.
   { id: 'badge-shape', kind: 'choice', says: "A status badge's corners: square as the rest, or a pill", init: 'square', choices: ['square', 'pill'], css: '--mg-radius-badge', values: { square: 'var(--mg-radius)', pill: '999px' } },
   // A tab's side peek (gap 49): its width, its head's height, its title's type, and the controls its head has: Back,

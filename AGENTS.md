@@ -125,13 +125,15 @@ while it shows, a form's title as words until it has the keyboard, kept, put bac
 label at 600, the kit's mark where one is to be answered, help above the control, a box of two lines, a row sent; the
 shot `form-view`), `node test/start.mjs` (the Start: the search placed in the page, what it finds with its kind, title,
 where and marks, ↓ and Enter, a filter by Tab, Esc; a boxed panel's head and lines, badges in their tones; tags from
-their names and in the tones chosen; the shot `start-page`),
+their names and in the tones chosen; the shot `start-page`), `node test/pages.mjs` (the Guide: a page's top row, where
+it is, its icon and title, staying as the page scrolls; its pages as blocks opened by pointer and keys, New page; the
+row's inset, a third heading's weight and a mark before a link that leaves as tokens; the shot `page-top`),
 `node test/frame.mjs` (the demo with no strip on its main group, Search among the rail's places and the Inbox's count
 gone once read; the shot `frame-bare`),
 `node test/desktop.mjs` (the frame's desktop chrome as the desktop window frames the demo: nothing in a browser, the
 top claimed, the three buttons flush with the corner, drag regions, edges, maximised, macOS's room kept) and
 `node test/shots.mjs` (the tabs in every look and the starter, into `docs/shots/`; look at them, and commit them).
-All fifty-six use `src/check/browser.mjs`.
+All fifty-seven use `src/check/browser.mjs`.
 
 **Shots are held to baselines** (0026): every shot a check takes is compared with its baseline in
 `docs/shots/baseline/` as a person sees it (anti-aliasing forgiven, canvases and running figures hidden), and the
@@ -162,7 +164,7 @@ never a deletion.
   is fed through a `BoardSource`**, its columns open and its cards sized by their face as options (0074), and anything dragged uses `src/core/drag.ts` (0030). **A table's views are data**,
   drawn by `TableViews` over the windowed table (0031), its look options (`look="grid"`, `"list"`, 0076), a view's
   body the app's where it names one (`bodies`, 0077). **A page's head is `PageHead`**, compact as a table's
-  with `look="compact"`, its buttons `IconButton`s, and a thing's views and tools `ViewTabs` and `ViewTools` (0075). **A graph is fed through a `GraphSource`**, laid out in
+  with `look="compact"` or a page's top row with `look="top"` (0079), its buttons `IconButton`s, and a thing's views and tools `ViewTabs` and `ViewTools` (0075). **A graph is fed through a `GraphSource`**, laid out in
   a worker from the kit's own text, or on the page where none can be had, and still at rest (0035). **Rows chosen are acted on through `app.rowActions`**, and a big source is
   read a page at a time with `pagedSource` (0034), its views shown by the server where it takes them (`view`, 0064). **A view's layout and colours are its data** (0036). **Comments on words are
   fed through a `CommentSource`** and stand in a margin beside them (0037). **A file is seen in the one `Viewer`**, drawn
@@ -180,7 +182,7 @@ never a deletion.
   padding times `--mg-density`, and rows laid out by number read `useRowHeight` (0061); the text's line height is the
   `line` token, a kit button's height `button-height`, and prose's page type tokens (0072); a person's look is
   `wearLooks`; **a refusal or an error is drawn in `var(--mg-error)`** (0066). **Markdown is drawn by `Prose`** from plain values, never as HTML; an image only through the app's
-  `resolveImage` (0062).
+  `resolveImage` (0062); a page under it as a block where the app names it (`pageBlock`, 0079).
 - **The desktop window is `moonglass-window`** (0049): an app runs in it unchanged; what it knows of the window is
   `src/core/desktop.ts` (`isDesktop()`), and its top is drawn by `desktopChrome()` (the kit's `TopBar` draws it), with
   `data-drag-region` on what moves the window. The window's crate keeps Mythwright's rules: no `unsafe`, clippy

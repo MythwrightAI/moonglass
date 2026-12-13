@@ -22,3 +22,9 @@
 .demo-start-tags + .demo-start-tags {
   border-top: 1px solid var(--mg-line);
 }
+
+/* The Guide (decision 0079): the words in a column under the top row. */
+.demo-guide {
+  max-width: 720px;
+  padding: 24px 20px 48px 40px;
+}

@@ -7,7 +7,7 @@ demo entries, a decision entry, `docs/parts.md` and the changelog. Versions stay
 
 ## Landed but not yet run in full
 
-- None: 0.50.0 to 0.53.0 were each run whole (every shot check in three copies, and the others).
+- None: 0.50.0 to 0.54.0 were each run whole (every shot check in three copies, and the others).
 
 ## Next, in order
 
@@ -48,15 +48,8 @@ demo entries, a decision entry, `docs/parts.md` and the changelog. Versions stay
    moves, resizing, snapping with guides and rulers, a layers outline and an inspector, every change answered by the
    app. Mythwright's Design page as it looks today is the bar.
 
-From the client's start page (Mythwright client worker): 27, 28 and 29 are in 0.53.0, with 51 (a tag's tones). Then three more from the same worker's side by side, after 27 to 29 (33 early, as a theming job): **32** a
-page's top row (where it is, as a path, then the title; at the right its icon, a Design button, the link and a gear),
-shared with `PageHead` where it fits; **33** prose's page type as a look sets it, by tokens or a page variant and never
-by the app's CSS, measured against Mythwright's words at 15 px on 1.68: h2 1.45 times the words, weight 700, no rule
-under it; h3 1.18 times, faint ink, capitals; 10.5 px after a paragraph and 3 px after a list item; code blocks at the
-words' size, their language head and Copy each optional; tables the full width at 0.94 times, row lines only; links in
-the words' colour, underlined; the Contents title 11.5 px with its lines in dim ink; the defaults as they are; **34**
-a sub-page's block in prose (a line with the page's icon and title that opens it) and a "+ New page" line the app
-handles. Gaps 25 and 26 (an avatar's initials and the switcher's tile, given by the app) and 18 and 24 (prose's and an
+From the client's start page and pages (Mythwright client worker): 27, 28 and 29 are in 0.53.0 with 51 (a tag's tones),
+and 32, 33 and 34 in 0.54.0. Gaps 25 and 26 (an avatar's initials and the switcher's tile, given by the app) and 18 and 24 (prose's and an
 outline's type as tokens) are in 0.46.0.
 
 From the client's side by side at 0.49.0 (Mythwright client worker): **43** an outline's head and lines as options or
