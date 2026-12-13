@@ -222,7 +222,8 @@ for (const run of RUNS) {
         await passing.waitForTimeout(250);
       }
       said(passers.size >= 1 && most === 1, `a passer comes now and then, one at a time (${passers.size} seen, at most ${most} at once)`);
-      said(over !== null && over < 0.65, `over the content a passer is drawn faint (${over === null ? 'none was seen over it' : over.toFixed(2)})`);
+      // With its middle over the content a passer is drawn at passAlpha (0.5), its fade caught up within a frame.
+      said(over !== null && over <= 0.55, `over the content a passer is drawn at its faintness (${over === null ? 'none was seen over it' : over.toFixed(2)}, 0.5 asked)`);
       await passing.close();
 
       // A window left for a while rests it (here after 300 ms), and coming back brings it back.

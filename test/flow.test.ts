@@ -205,6 +205,8 @@ test('passers come about as often as asked, one at a time, cross behind the cont
   let crossed = 0;
   let worst = 0;
   let faintest = 1;
+  let palest = 0;
+  const wasInside = new Set<number>();
   let onScreen = 0;
   const over = new Set<number>();
   for (let t = 0; t < seconds; t += 0.1) {
@@ -218,6 +220,11 @@ test('passers come about as often as asked, one at a time, cross behind the cont
         crossed += 1;
       }
       if (clearDistance(one.x, one.y, CONTENT) < -one.radius) faintest = Math.min(faintest, one.clear);
+      // Its middle over the content (and over it a step before, so its fade has had a frame): as faint as asked.
+      const inside = clearDistance(one.x, one.y, CONTENT) < 0;
+      if (inside && wasInside.has(one.id)) palest = Math.max(palest, one.clear);
+      if (inside) wasInside.add(one.id);
+      else wasInside.delete(one.id);
     }
     for (const one of field.bubbles) if (one.state === 'live' && !one.passer) worst = Math.max(worst, -field.roomOf(one));
   }
@@ -228,6 +235,7 @@ test('passers come about as often as asked, one at a time, cross behind the cont
   assert.equal(most, 1, 'never more than one at a time');
   assert.ok(crossed >= field.passersSent * 0.8, `${crossed} of ${field.passersSent} passed behind the content`);
   assert.ok(faintest <= 0.55, `over the content a passer is drawn at ${faintest.toFixed(2)}`);
+  assert.ok(palest <= 0.52, `with its middle over the content a passer is never drawn above passAlpha: ${palest.toFixed(3)} at most`);
   assert.ok(worst < 1, `every other bubble kept out: the deepest disc ${worst.toFixed(2)} px in`);
 });
 

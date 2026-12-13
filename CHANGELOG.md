@@ -4,6 +4,15 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.10.1 (2026-12-12)
+
+- **A passer is as faint as asked whenever its middle is over the content.** Its fade reached `passAlpha` only once its
+  middle was half a radius inside, so one crossing a thin line of text with its middle barely in was drawn at 0.7 or
+  more, and the browser check failed now and then (0.65, 0.72). Crowded: twelve copies at once at 0.9.1 and at 0.10.0
+  drew the same, and in every sample the drawn faintness equalled the fade's own aim, so it was the fade, not a lag. It
+  now fades from when its disc first touches the content to `passAlpha` with its middle over it; a model test holds
+  it, and the check expects `passAlpha` (0.5) within 0.05.
+
 ## 0.10.0 (2026-12-12)
 
 - **Editor templates** (decision 0017): playable editors of a known kind to start a prototype from, registered in

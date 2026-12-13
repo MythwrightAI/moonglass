@@ -405,9 +405,10 @@ export class BubbleField {
   /** How much of a passer is drawn: `passAlpha` while its disc is over a place kept clear, all of it away from one. */
   private passingAlpha(one: Bubble): number {
     if (!this.clearRects.length) return 1;
-    // Fainter from when its disc is half over the content, and all the way once its middle is half a radius in, so a
-    // passer behind a thin line of text is faint while it crosses it.
-    const over = Math.min(1, Math.max(0, (one.radius * 0.5 - clearDistance(one.x, one.y, this.clearRects)) / one.radius));
+    // Fainter from when its disc first touches the content, and all the way (`passAlpha`) once its middle is over it:
+    // whenever a passer's middle is over a line of text it is as faint as asked. (It reached `passAlpha` only half a
+    // radius in before, so a passer crossing a thin line with its middle barely inside was drawn at 0.7 or more.)
+    const over = Math.min(1, Math.max(0, (one.radius - clearDistance(one.x, one.y, this.clearRects)) / one.radius));
     return 1 - (1 - this.settings.passAlpha) * over * over * (3 - 2 * over);
   }
 
