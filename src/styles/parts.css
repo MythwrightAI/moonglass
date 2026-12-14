@@ -14,6 +14,12 @@
   stroke-linejoin: round;
 }
 
+/* A glyph's filled part (a ring's half, a diamond's heart), in the words' colour with no line round it. */
+.mg-icon .mg-icon-solid {
+  fill: currentColor;
+  stroke: none;
+}
+
 /* The rail. */
 .mg-rail {
   flex: 0 0 var(--mg-rail-width, 52px);

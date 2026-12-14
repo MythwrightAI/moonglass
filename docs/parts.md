@@ -2028,3 +2028,19 @@ app.places.routes.add({ id: 'article', path: '/articles/:id', title, make, headA
 - Gap 149: a mark after a tab's name and a count, faint. The kinds' own marks are the app's icons, handed in as `icon`.
 
 `test/tools.mjs`, the demo's Tools.
+
+## Glyphs for another app's marks
+
+```tsx
+<Glyph name="clip" />            // a file attached
+<Glyph name="chevron-left" />    // a way back (`back` is the transport's skip)
+<Glyph name="activity" />        // a kind of thing, before a tab's name
+```
+
+- Gaps 185, 190, 231 and 232: a paper clip, a way back, what is done to a thing (moved, opened elsewhere, talked over,
+  closed, archived, measured, locked, trusted, timed, stopped, sent, left, where it is, a pipeline) and the kinds of
+  things (Activity, an API, a package, a secret, layers, a branch, a repository, a record, a library and more). A
+  ring or a diamond with a part filled draws that part solid; `glyphDrawing(name)` says what a name draws.
+
+`test/glyphs.test.ts`; the demo's Icons and Library offer them all.
+

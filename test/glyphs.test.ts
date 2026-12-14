@@ -1,0 +1,58 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { GLYPH_NAMES, glyphDrawing, PATHS } from '../src/preact/glyphpaths.ts';
+
+// The points a path passes through, absolute, for the commands the kit's drawings use (an arc's end, not its bulge).
+function points(d: string): [number, number][] {
+  const tokens = d.match(/[A-Za-z]|-?(?:\d*\.\d+|\d+\.?)/g) ?? [];
+  const seen: [number, number][] = [];
+  let x = 0, y = 0, start: [number, number] = [0, 0], cmd = '', i = 0;
+  const num = () => Number(tokens[i++]);
+  while (i < tokens.length) {
+    const token = tokens[i] as string;
+    if (/[A-Za-z]/.test(token)) { cmd = token; i++; }
+    const rel = cmd === cmd.toLowerCase();
+    const at = (nx: number, ny: number) => { x = rel ? x + nx : nx; y = rel ? y + ny : ny; seen.push([x, y]); };
+    switch (cmd.toUpperCase()) {
+      case 'Z': x = start[0]; y = start[1]; break;
+      case 'M': at(num(), num()); start = [x, y]; cmd = rel ? 'l' : 'L'; break;
+      case 'L': case 'T': at(num(), num()); break;
+      case 'H': { const n = num(); x = rel ? x + n : n; seen.push([x, y]); break; }
+      case 'V': { const n = num(); y = rel ? y + n : n; seen.push([x, y]); break; }
+      case 'C': num(); num(); num(); num(); at(num(), num()); break;
+      case 'S': case 'Q': num(); num(); at(num(), num()); break;
+      case 'A': num(); num(); num(); num(); num(); at(num(), num()); break;
+      default: throw new Error(`a command the test does not read: ${cmd}`);
+    }
+  }
+  return seen;
+}
+
+test('the glyphs the client asked for are in the set: a paper clip, a way back, what is done to a thing and the kinds of things', () => {
+  const asked = ['clip', 'chevron-left', 'move', 'out', 'chat', 'cross', 'archive', 'bars', 'lock', 'shield', 'clock', 'stop',
+    'envelope', 'door', 'path', 'pipeline', 'activity', 'api', 'package', 'secret', 'layers', 'branch', 'repo', 'record',
+    'library', 'robot', 'person', 'key', 'home', 'folder', 'plug', 'eye', 'bolt', 'globe', 'graph', 'design', 'metrics',
+    'analytics', 'blueprint', 'diamond', 'type', 'news', 'council'];
+  for (const name of asked) assert.ok(GLYPH_NAMES.includes(name), `${name} is a glyph`);
+  assert.equal(new Set(GLYPH_NAMES).size, GLYPH_NAMES.length);
+});
+
+test('every glyph is drawn inside its grid of twenty-four, and a name the set has not is drawn as a dot', () => {
+  for (const name of GLYPH_NAMES) {
+    const { d, solid } = glyphDrawing(name);
+    assert.ok(d || solid, `${name} draws something`);
+    for (const part of [d, solid ?? '']) {
+      for (const [x, y] of points(part)) assert.ok(x >= 0 && x <= 24 && y >= 0 && y <= 24, `${name} stays in its grid (${x}, ${y})`);
+    }
+  }
+  assert.deepEqual(glyphDrawing('no-such-glyph'), { d: PATHS.dot });
+  assert.deepEqual(glyphDrawing('toString'), { d: PATHS.dot });
+});
+
+test('a ring or a diamond with a part filled says that part, a mark filled whole has no strokes, and the way back is a chevron', () => {
+  assert.ok(glyphDrawing('design').solid && glyphDrawing('blueprint').solid);
+  assert.equal(glyphDrawing('news').d, '');
+  assert.ok(glyphDrawing('council').solid);
+  assert.equal(glyphDrawing('chevron-left').solid, undefined);
+  assert.deepEqual(points(glyphDrawing('chevron-left').d), [[15, 5.4], [8.4, 12], [15, 18.6]]);
+});

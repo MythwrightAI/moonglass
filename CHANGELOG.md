@@ -4,6 +4,19 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.131.0 (2026-12-14)
+
+Glyphs another app's marks are drawn with (gaps 185, 190, 231 and 232).
+
+- `Glyph`'s set: `clip`, `chevron-left` (a way back; `back` stays the transport's skip), `move`, `out`, `chat`, `cross`,
+  `archive`, `bars`, `lock`, `shield`, `clock`, `stop`, `envelope`, `door`, `path` and `pipeline`; and kinds of things
+  for a tab or a line: `activity`, `api`, `package`, `secret`, `layers`, `branch`, `repo`, `record`, `library`,
+  `robot`, `person`, `key`, `home`, `folder`, `plug`, `eye`, `bolt`, `globe`, `graph`, `design`, `metrics`,
+  `analytics`, `blueprint`, `diamond`, `type`, `news` and `council`. A glyph may have a filled part (`mg-icon-solid`).
+- The drawings are plain values in `glyphpaths.ts`, `glyphDrawing(name)` saying what is drawn; `test/glyphs.test.ts`.
+- `IconPicker`'s grid is no stop of Tab now that it scrolls in a column's picker; the shots `icon-picker` and
+  `library-icons` taken again with the set's new glyphs.
+
 ## 0.130.0 (2026-12-14)
 
 A month of only the weeks it touches (gap 201).

@@ -283,6 +283,8 @@ export function IconPicker({ open, anchor, called, icons, drawIcon = glyphDrawn,
             id={`${id}-grid`}
             class="mg-iconpick-grid"
             role="listbox"
+            // Walked from the find box (its active descendant); a grid that scrolls is no stop of Tab of its own.
+            tabIndex={-1}
             aria-label={offering ? 'Emoji' : 'Icons'}
             data-tone={tinting ? (tintTone(tint, tints) ?? undefined) : undefined}
             onScroll={(event) => {

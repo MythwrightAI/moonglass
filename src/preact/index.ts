@@ -18,7 +18,7 @@ export { Pill, Rail, SearchButton, TopBar } from './shell.tsx';
 export { DesktopChrome } from './desktop.tsx';
 export type { RailButton, RailItem } from './shell.tsx';
 export { TransportBar } from './transport.tsx';
-export { Glyph, GLYPH_NAMES } from './glyphs.tsx';
+export { Glyph, GLYPH_NAMES, glyphDrawing } from './glyphs.tsx';
 export type { RowTool, TableLook, TableLookProps, TableProps, TableViewProps } from './table.tsx';
 export { Segmented, TabStrip } from './tabstrip.tsx';
 export { ShortcutsSheet } from './shortcuts.tsx';
