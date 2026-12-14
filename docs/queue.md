@@ -51,6 +51,8 @@ demo entries, a decision entry, `docs/parts.md` and the changelog. Versions stay
 - 0.92.0 (gap 119, moonglass-27): `columns.mjs` passed in three copies at once; `kit`, `trials`, `settings`, `drawer` and
   `glides` on its tree.
 - The whole suite on 0.95.0's tree (1c57986), the batch's end: 88 of 88 passed.
+- 0.100.0 (gap 129, moonglass-34): `designwhole.mjs` passed in three copies at once; `design` and `designside` on its
+  tree.
 - 0.99.0 (gap 128, moonglass-33): `tones.mjs` passed in three copies at once; `tools`, `icons`, `start`, `columns` and
   `properties` on its tree.
 - 0.98.0 (gaps 125 to 127, moonglass-32): `tools.mjs` passed in three copies at once; `outline`, `outlines`, `packages`,
@@ -161,7 +163,7 @@ A11. **Gaps 122 to 128 from the client** (its `docs/parity.md`, posted after 0.9
    row of tabs (the client's, not built; ViewTabs would carry it); **128** a tone's mark alone and a choice of the nine
    tones as round swatches outside the picker. Then **129** (the coordinator, 2026-12-14): `CanvasFrame` with no layers
    column and no side column, for views that span the whole frame (Mythwright's design Library and Site), before the
-   Simulation template.
+   Simulation template. Done in 0.100.0 (decision 0120).
 A10. **Gap 121 from the client** (the coordinator, 2026-12-14): a details list's value 25.6 px tall as Mythwright's
    `.doc-prop-value`, where 0.91.0 drew 22. Done in 0.94.0.
 A9. **Gap 120 from the client** (its `docs/parity.md`, phase 20): an inspector's own fields (Name, the kind and id

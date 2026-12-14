@@ -73,6 +73,11 @@
   grid-template-columns: minmax(160px, 224px) minmax(0, 1fr) minmax(208px, 272px);
 }
 
+/* The board across the whole frame (`whole`, gap 129), as Mythwright's design Library and Site: no layers, no side. */
+.mg-canvas-main[data-whole] {
+  grid-template-columns: minmax(0, 1fr);
+}
+
 .mg-canvas-board {
   position: relative;
   min-width: 0;
@@ -418,6 +423,11 @@
     flex: none;
     height: 62vh;
     min-height: 320px;
+  }
+
+  .mg-canvas-main[data-whole] > .mg-canvas-board {
+    flex: 1 0 auto;
+    height: auto;
   }
 
   .mg-canvas-layers {

@@ -115,3 +115,48 @@
 .demo-type-create {
   justify-self: end;
 }
+
+/* The demo's Design library (demo/designwhole.tsx): the Library and Site across the frame. */
+.demo-design-shown {
+  display: inline-flex;
+  gap: 4px;
+}
+
+.demo-design-library {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+  align-content: start;
+  gap: 12px;
+  height: 100%;
+  overflow: auto;
+  padding: 16px;
+}
+
+.demo-design-part {
+  display: grid;
+  gap: 6px;
+}
+
+.demo-design-part-face {
+  height: 96px;
+  border: 1px solid var(--mg-line);
+  border-radius: var(--mg-radius);
+  background: var(--mg-raised-solid);
+}
+
+.demo-design-site {
+  height: 100%;
+  overflow: auto;
+  padding: 16px 24px;
+}
+
+.demo-design-whole-says {
+  margin: 4px;
+  color: var(--mg-dim);
+}
+
+.demo-design-shown > [aria-pressed='true'] {
+  border-color: var(--mg-line-strong);
+  color: var(--mg-text);
+  font-weight: 600;
+}

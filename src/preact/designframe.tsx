@@ -33,10 +33,15 @@ export interface CanvasFrameProps {
   sideLabel?: string;
   /** The board. */
   children: ComponentChildren;
+  /**
+   * The board across the whole frame under its bar, with no layers column and no side (gap 129): Mythwright's design
+   * Library and Site. `layers` and `side` are not drawn while it is.
+   */
+  whole?: boolean;
 }
 
 /** A design canvas's frame: its bar, the layers, the board and the side. */
-export function CanvasFrame({ title, middle, end, layers, side, sideLabel = 'Insert and inspect', children }: CanvasFrameProps) {
+export function CanvasFrame({ title, middle, end, layers, side, sideLabel = 'Insert and inspect', children, whole = false }: CanvasFrameProps) {
   return (
     <div class="mg-canvas-frame">
       <div class="mg-canvas-bar">
@@ -46,12 +51,14 @@ export function CanvasFrame({ title, middle, end, layers, side, sideLabel = 'Ins
         <div class="mg-canvas-bar-middle">{middle}</div>
         <div class="mg-canvas-bar-end">{end}</div>
       </div>
-      <div class="mg-canvas-main">
-        {layers ?? <div class="mg-canvas-layers" />}
+      <div class="mg-canvas-main" data-whole={whole || undefined}>
+        {!whole && (layers ?? <div class="mg-canvas-layers" />)}
         <div class="mg-canvas-board">{children}</div>
-        <aside class="mg-canvas-side" aria-label={sideLabel}>
-          {side}
-        </aside>
+        {!whole && (
+          <aside class="mg-canvas-side" aria-label={sideLabel}>
+            {side}
+          </aside>
+        )}
       </div>
     </div>
   );

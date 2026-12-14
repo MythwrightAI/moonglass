@@ -908,6 +908,17 @@ const icons = [{ name: 'calendar', words: 'date,schedule' }, …];
 
 `test/tone.test.ts`, `test/tones.mjs` with the shot `tone-choice`. The demo's Tools, its Board tab.
 
+## A design canvas's frame across the whole frame
+
+```tsx
+<CanvasFrame title="Shop" middle={switch} whole={shown !== 'canvas'} layers={…} side={…}>{board}</CanvasFrame>
+```
+
+- Decision 0120, gap 129: with `whole`, the board spans the frame under its bar with no layers column and no side,
+  as Mythwright's design Library and Site; at a phone's width it fills what the bar leaves.
+
+`test/designwhole.mjs` with the shot `canvas-whole`. The demo's Design library, from the palette.
+
 ## A record's properties as a details list, and a row's Open
 
 ```tsx

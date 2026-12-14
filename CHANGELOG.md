@@ -4,6 +4,14 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.100.0 (2026-12-14)
+
+A design canvas's frame with its board across the whole frame (gap 129; decision 0120).
+
+- `CanvasFrame` takes `whole`: no layers column and no side, the board spanning the frame under its bar, as
+  Mythwright's design Library and Site; at a phone's width it fills what the bar leaves.
+- The demo's Design library, from the palette; `test/designwhole.mjs` with the shot `canvas-whole`.
+
 ## 0.99.0 (2026-12-14)
 
 A tone's mark on its own and a choice of the nine tones, as Mythwright's card types (gap 128; decision 0119).
