@@ -10,7 +10,7 @@ import { codeLines, indented, lineStarts, matchesIn, matchesOnLine, matchesSaid,
 import type { CodeToken } from '../core/highlight.ts';
 import { windowOf } from '../core/windowed.ts';
 import { IconButton } from './head.tsx';
-import { useRowHeight } from './scale.ts';
+import { useRowHeight, useScale } from './scale.ts';
 
 export interface CodeViewProps {
   text: string;
@@ -27,6 +27,12 @@ export interface CodeViewProps {
   tall?: string;
   /** What heads the bar. */
   head?: ComponentChildren;
+  /**
+   * `box` (the usual): a bordered box under its bar. `page` (decision 0126, gap 159): a file filling its page as
+   * Mythwright's editor draws it, no box or bar, its lines at 12.5 px on 1.55 with 4 px over and under them, the
+   * numbers in a gutter ruled off at their right; the search floats at its top right only once Ctrl+F asks for it.
+   */
+  look?: 'box' | 'page';
 }
 
 /** A line's tokens in their colours, what the search found marked over them. */
@@ -52,7 +58,8 @@ function Line({ tokens, marks }: { tokens: readonly CodeToken[]; marks: Readonly
   return <>{out}</>;
 }
 
-export function CodeView({ text: given, lang = '', label, editable = false, onChange, find = true, tall = '420px', head }: CodeViewProps) {
+export function CodeView({ text: given, lang = '', label, editable = false, onChange, find = true, tall, head, look = 'box' }: CodeViewProps) {
+  const paged = look === 'page';
   // What is shown: the app's text, or what the person typed since.
   const [text, setText] = useState(given);
   const last = useRef(given);
@@ -65,7 +72,14 @@ export function CodeView({ text: given, lang = '', label, editable = false, onCh
   const [sought, setSought] = useState('');
   const matches = useMemo(() => matchesIn(text, sought), [text, sought]);
   const [foundAt, setFoundAt] = useState<number | null>(null);
-  const row = useRowHeight(18);
+  const boxRow = useRowHeight(18);
+  const { size } = useScale();
+  // A page's lines are as tall as their words make them (12.5 px on 1.55), not rounded to whole pixels.
+  const row = paged ? 12.5 * 1.55 * size : boxRow;
+  // A page's search is shown only once asked for.
+  const [finding, setFinding] = useState(false);
+  // The room over the first line and under the last on a page, as Mythwright's editor keeps it.
+  const pad = paged ? 4 : 0;
   const box = useRef<HTMLDivElement>(null);
   const area = useRef<HTMLTextAreaElement>(null);
   const field = useRef<HTMLInputElement>(null);
@@ -93,8 +107,16 @@ export function CodeView({ text: given, lang = '', label, editable = false, onCh
     const el = box.current;
     if (!el) return;
     const { line } = placeOf(starts, offset);
-    const top = line * row;
+    const top = pad + line * row;
     if (top < el.scrollTop || top + row > el.scrollTop + el.clientHeight) el.scrollTop = Math.max(0, top - el.clientHeight / 3);
+  };
+  /** The search given the keyboard, shown first where it waits to be asked for. */
+  const openFind = () => {
+    setFinding(true);
+    requestAnimationFrame(() => {
+      field.current?.focus();
+      field.current?.select();
+    });
   };
   const findStep = (way: 1 | -1) => {
     const from = foundAt === null ? (area.current?.selectionStart ?? 0) : matches[foundAt]![0] + (way === 1 ? 1 : 0);
@@ -116,8 +138,7 @@ export function CodeView({ text: given, lang = '', label, editable = false, onCh
     const el = area.current!;
     if ((event.ctrlKey || event.metaKey) && event.key === 'f' && find) {
       event.preventDefault();
-      field.current?.focus();
-      field.current?.select();
+      openFind();
       return;
     }
     if (event.key === 'Escape') {
@@ -146,16 +167,15 @@ export function CodeView({ text: given, lang = '', label, editable = false, onCh
   const onBoxKey = (event: KeyboardEvent) => {
     if ((event.ctrlKey || event.metaKey) && event.key === 'f' && find) {
       event.preventDefault();
-      field.current?.focus();
-      field.current?.select();
+      openFind();
     }
   };
 
-  const sight = windowOf(view.top, view.height, row, lines.length, 16);
+  const sight = windowOf(Math.max(0, view.top - pad), view.height, row, lines.length, 16);
   const longest = useMemo(() => lines.reduce((most, one) => Math.max(most, one.reduce((sum, token) => sum + token.text.length, 0)), 0), [lines]);
   return (
-    <div class={`mg-code${editable ? ' is-editable' : ''}`} style={{ '--mg-code-digits': String(Math.max(2, digits)) }}>
-      {(find || head) && (
+    <div class={`mg-code${editable ? ' is-editable' : ''}`} data-look={paged ? 'page' : undefined} style={{ '--mg-code-digits': String(Math.max(paged ? 1 : 2, digits)) }}>
+      {(paged ? find && finding : find || head) && (
         <div class="mg-code-bar">
           {head}
           {find && (
@@ -181,7 +201,10 @@ export function CodeView({ text: given, lang = '', label, editable = false, onCh
                     if (sought) {
                       setSought('');
                       setFoundAt(null);
-                    } else (area.current ?? box.current)?.focus();
+                    } else {
+                      if (paged) setFinding(false);
+                      (area.current ?? box.current)?.focus();
+                    }
                   }
                 }}
               />
@@ -194,14 +217,14 @@ export function CodeView({ text: given, lang = '', label, editable = false, onCh
           )}
           {find && <IconButton label="The match before" icon="up" keys="Shift+Enter" onPress={() => findStep(-1)} />}
           {find && <IconButton label="The next match" icon="down" keys="Enter" onPress={() => findStep(1)} />}
-          <span class="mg-code-where">
+          {!paged && <span class="mg-code-where">
             {lines.length.toLocaleString('en-GB')} {lines.length === 1 ? 'line' : 'lines'}
             {lang ? ` · ${lang}` : ''}
-          </span>
+          </span>}
         </div>
       )}
-      <div class="mg-code-box" ref={box} tabIndex={editable ? -1 : 0} role={editable ? undefined : 'document'} aria-label={editable ? undefined : label} onKeyDown={onBoxKey} style={{ maxHeight: tall }}>
-        <div class="mg-code-space" style={{ height: `${lines.length * row}px`, width: `calc(${longest}ch + var(--mg-code-gutter) + 24px)` }}>
+      <div class="mg-code-box" ref={box} tabIndex={editable ? -1 : 0} role={editable ? undefined : 'document'} aria-label={editable ? undefined : label} onKeyDown={onBoxKey} style={{ maxHeight: tall ?? (paged ? undefined : '420px') }}>
+        <div class="mg-code-space" style={{ height: `${lines.length * row + 2 * pad}px`, width: `calc(${longest}ch + var(--mg-code-gutter) + 24px)` }}>
           {lines.slice(sight.first, sight.last).map((tokens, k) => {
             const at = sight.first + k;
             const start = starts[at] ?? 0;
@@ -209,7 +232,7 @@ export function CodeView({ text: given, lang = '', label, editable = false, onCh
             const marks = sought ? matchesOnLine(matches, start, end) : [];
             const now = foundAt !== null && matches[foundAt]![0] >= start && matches[foundAt]![0] <= end;
             return (
-              <div key={at} class={`mg-code-line${now ? ' is-found' : ''}`} style={{ top: `${at * row}px`, height: `${row}px`, lineHeight: `${row}px` }}>
+              <div key={at} class={`mg-code-line${now ? ' is-found' : ''}`} style={{ top: `${pad + at * row}px`, height: `${row}px`, lineHeight: `${row}px` }}>
                 <span class="mg-code-num" aria-hidden="true">
                   {at + 1}
                 </span>
@@ -219,7 +242,7 @@ export function CodeView({ text: given, lang = '', label, editable = false, onCh
               </div>
             );
           })}
-          {editable && <textarea ref={area} class="mg-code-area" aria-label={label} spellcheck={false} autocomplete="off" autocapitalize="off" wrap="off" defaultValue={text} onInput={typed} onKeyDown={onAreaKey} style={{ height: `${lines.length * row}px`, lineHeight: `${row}px` }} />}
+          {editable && <textarea ref={area} class="mg-code-area" aria-label={label} spellcheck={false} autocomplete="off" autocapitalize="off" wrap="off" defaultValue={text} onInput={typed} onKeyDown={onAreaKey} style={{ top: `${pad}px`, height: `${lines.length * row}px`, lineHeight: `${row}px` }} />}
         </div>
       </div>
     </div>

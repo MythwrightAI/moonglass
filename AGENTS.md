@@ -255,12 +255,16 @@ where it is and opened the app's way; the shot `card-parts`),
 tokens table, a colour's swatch, a length's bar, a radius's corner, a family and a weight in themselves, a type style's
 sample, a shadow, a curve, a reference as a chip, each measured; Dark only where it differs; a value pressed and by
 Enter; the shot `token-values`),
+`node test/filepage.mjs` (the Project file in grid iron: a file's head where it is and its name on one line at 15 px,
+what is said in the faint ink, the file filling the page at 12.5 px on 1.55 with its gutter ruled, each measured as
+Mythwright's; Ctrl+F's search floating at the top right, Esc and Esc again; edited with the text box on the words; the
+shot `file-page`),
 `node test/frame.mjs` (the demo with no strip on its main group, Search among the rail's places, panels meeting on one line, and the Inbox's count
 gone once read; the shot `frame-bare`),
 `node test/desktop.mjs` (the frame's desktop chrome as the desktop window frames the demo: nothing in a browser, the
 top claimed, the three buttons flush with the corner, drag regions, edges, maximised, macOS's room kept) and
 `node test/shots.mjs` (the tabs in every look and the starter, into `docs/shots/`; look at them, and commit them).
-All ninety-seven use `src/check/browser.mjs`.
+All ninety-eight use `src/check/browser.mjs`.
 
 **Shots are held to baselines** (0026): every shot a check takes is compared with its baseline in
 `docs/shots/baseline/` as a person sees it (anti-aliasing forgiven, canvases and running figures hidden), and the
@@ -291,7 +295,7 @@ never a deletion.
   is fed through a `BoardSource`**, its columns open and its cards sized by their face as options (0074), and anything dragged uses `src/core/drag.ts` (0030). **A table's views are data**,
   drawn by `TableViews` over the windowed table (0031), its look options (`look="grid"`, `"list"`, 0076), a view's
   body the app's where it names one (`bodies`, 0077). **A page's head is `PageHead`**, compact as a table's
-  with `look="compact"` or a page's top row with `look="top"` (0079), its buttons `IconButton`s, and a thing's views and tools `ViewTabs` and `ViewTools` (0075). **A graph is fed through a `GraphSource`**, laid out in
+  with `look="compact"`, a page's top row with `look="top"` (0079) or a file's with `look="path"` over a `CodeView look="page"` (0126), its buttons `IconButton`s, and a thing's views and tools `ViewTabs` and `ViewTools` (0075). **A graph is fed through a `GraphSource`**, laid out in
   a worker from the kit's own text, or on the page where none can be had, and still at rest (0035); its look, its forces
   and three dimensions (a painter the app hands it, the three module's `graphIn3d`) are its options (0088). **Rows chosen are acted on through `app.rowActions`**, and a big source is
   read a page at a time with `pagedSource` (0034), its views shown by the server where it takes them (`view`, 0064). **A view's layout and colours are its data** (0036). **Comments on words are

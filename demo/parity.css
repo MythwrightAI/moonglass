@@ -1,0 +1,7 @@
+/* The demo's pages for the client's gaps 134 to 181 (0.106.0 on), each measured as Mythwright's draws it. */
+
+/* The File (demo/filepage.tsx): a page head and the file filling the view under it. */
+.demo-file {
+  position: relative;
+  height: 100%;
+}

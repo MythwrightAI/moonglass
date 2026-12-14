@@ -1688,3 +1688,18 @@ and light; never a red of a stylesheet's own (`test/ink.test.ts`).
 Every radius is a token (decision 0021): `--mg-radius` (2 px times `--mg-round`, decision 0061), `--mg-radius-small` (1 px), `--mg-radius-round` (circles
 only), `--mg-radius-pill` (a switch's track only) and `--mg-radius-glass` (14 px, the glass composer only, decision
 0023). `test/corners.test.ts` fails on any other.
+
+## A file's head and its text filling the page
+
+```tsx
+<PageHead look="path" sep="/" title="prices.toml" where={[{ title: 'shop', link }, { title: 'menu', link }]} said="20 lines · 255 B" actions={…}>
+  <CodeView look="page" text={text} lang="toml" label="The words of prices.toml" editable={editing} onChange={setText} />
+</PageHead>
+```
+
+- Decision 0126, gap 159, as Mythwright's file head and editor: the path and title on one line at `page-path-size`
+  (15 px), the title at 650, what is said at 13 px in the faint ink; the file filling the body at 12.5 px on 1.55, 4 px
+  over its first line, the numbers ruled off and the words 6 px from the rule.
+- The search floats at the top right once Ctrl+F asks for it; Esc clears it, Esc again takes it away.
+
+`test/filepage.mjs` with the shot `file-page`. The demo's Project file, from the palette.

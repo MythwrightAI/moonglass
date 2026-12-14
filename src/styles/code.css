@@ -138,3 +138,63 @@
   background: color-mix(in srgb, var(--mg-accent) 30%, transparent);
   color: transparent;
 }
+
+/* A file filling its page (`look="page"`, decision 0126, gap 159), as Mythwright's editor draws one: no box, the page's
+   ground, 12.5 px on 1.55 with 4 px over the first line, the numbers 5 px in from the left and 3 from a rule at their
+   right, the words 6 px from it; the search floats at the top right once asked for. */
+.mg-code[data-look='page'] {
+  --mg-code-gutter: max(20px, calc(var(--mg-code-digits, 1) * 1ch + 9px));
+  --mg-code-inset: 6px;
+  position: relative;
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 0;
+  height: 100%;
+  min-height: 0;
+}
+
+.mg-code[data-look='page'] > .mg-code-box {
+  flex: 1 1 auto;
+  min-height: 0;
+  border: 0;
+  border-radius: 0;
+  font-size: calc(12.5px * var(--mg-size));
+}
+
+.mg-code[data-look='page'] .mg-code-num {
+  z-index: 1;
+  padding: 0 3px 0 5px;
+  border-right: 1px solid var(--mg-line);
+}
+
+.mg-code[data-look='page'] .mg-code-space::before {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  box-sizing: border-box;
+  width: var(--mg-code-gutter);
+  border-right: 1px solid var(--mg-line);
+  content: '';
+}
+
+.mg-code[data-look='page'] .mg-code-text {
+  padding-left: var(--mg-code-inset);
+}
+
+.mg-code[data-look='page'] .mg-code-area {
+  padding-left: calc(var(--mg-code-gutter) + var(--mg-code-inset));
+}
+
+.mg-code[data-look='page'] > .mg-code-bar {
+  position: absolute;
+  z-index: 3;
+  top: 6px;
+  right: 16px;
+  max-width: calc(100% - 24px);
+  padding: 4px;
+  border: 1px solid var(--mg-line);
+  border-radius: var(--mg-radius);
+  background: var(--mg-bg-2);
+}

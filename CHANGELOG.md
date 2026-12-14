@@ -4,6 +4,18 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.106.0 (2026-12-14)
+
+A file's head and its text filling the page (gap 159; decision 0126).
+
+- `PageHead look="path"`: where it is and the title at its end on one line at the path's size (`page-path-size`, 15 px),
+  each step a link underlined in the strong line's ink with " / " between, the title at 650, what is said beside it on its
+  baseline at 13 px in the faint ink, the body the app's to fill. Measured as Mythwright's file head.
+- `CodeView look="page"`: a file filling its page as Mythwright's editor draws it, no box or bar, 12.5 px on 1.55 with
+  4 px over the first line, the numbers ruled off at their right and the words 6 px from the rule; the search floats at
+  the top right once Ctrl+F asks for it, Esc clearing it and Esc again taking it away.
+- The demo's Project file, from the palette; `test/filepage.mjs` with the shot `file-page`.
+
 ## 0.105.0 (2026-12-14)
 
 The templates' gallery checked beside each template's own page at its three widths (decision 0125).

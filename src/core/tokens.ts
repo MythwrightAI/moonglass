@@ -136,6 +136,8 @@ export const KIT_TOKENS: readonly Token[] = [
   { id: 'page-top-title-size', kind: 'px', says: "A page's top row's title's size, at the look's usual size", init: 13, least: 8, most: 40, css: '--mg-page-top-title-size' },
   { id: 'page-top-title-weight', kind: 'number', says: "A page's top row's title's weight, 100 to 900", init: 600, least: 100, most: 900, css: '--mg-page-top-title-weight' },
   { id: 'page-head-top', kind: 'px', says: "The room above a compact head's title, at the look's usual density", init: 14, least: 0, most: 60, css: '--mg-page-head-top' },
+  // A file's head (`look="path"`, gap 159): the size of where it is and its title.
+  { id: 'page-path-size', kind: 'px', says: "A file's head's path and title's size, at the look's usual size", init: 15, least: 8, most: 40, css: '--mg-page-path-size' },
   // Prose's third heading's weight and a mark before a link that leaves (gap 33).
   { id: 'prose-h3-weight', kind: 'number', says: "A third-level heading's weight in prose, 100 to 900", init: 650, least: 100, most: 900, css: '--mg-prose-h3-weight' },
   { id: 'prose-away-mark', kind: 'choice', says: 'Whether a link in prose that leaves the app has a small mark before it', init: 'none', choices: ['none', 'arrow', 'circle'], css: '--mg-prose-away-mark', values: { none: 'none', arrow: "'↗'", circle: "'•'" } },

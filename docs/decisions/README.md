@@ -171,3 +171,4 @@ that exists, and this index to every entry with its status and date.
 | [0123](0123-a-design-tokens-value-drawn-by-its-kind.md) | A design token's value drawn by its kind | accepted | 2026-12-14 |
 | [0124](0124-a-simulations-own-model-and-stage.md) | A simulation's own model and stage, handed in by code | accepted | 2026-12-14 |
 | [0125](0125-a-templates-picture-by-its-frames-measures.md) | A template's picture drawn by its frame's own measures, and a frame kept inside its window | accepted | 2026-12-14 |
+| [0126](0126-a-files-head-and-text-as-a-page.md) | A file's head and its text filling the page | accepted | 2026-12-14 |

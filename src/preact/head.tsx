@@ -29,8 +29,10 @@ export interface PageHeadProps {
   /**
    * `big` (the usual): a document's head, its title big with a rule under it. `compact`: a table's or a channel's.
    * `top`: a page's top row (decision 0079), where it is then its icon and title on one line that stays in sight.
+   * `path`: a file's head (decision 0126, gap 159): where it is and the title at the end of it, on one line at the
+   * path's size (`page-path-size`), what is said beside it on its baseline in the faint ink, the body filling under it.
    */
-  look?: 'big' | 'compact' | 'top';
+  look?: 'big' | 'compact' | 'top' | 'path';
   /** Where the page is, a path above its head (`shop › Notes`), or before its title in the top row; each step but the
    *  last goes there. */
   where?: readonly PageWhere[];
@@ -81,6 +83,43 @@ export function PageHead({ title, said, actions, quiet, children, label, look = 
             <h1 class="mg-page-title">{title}</h1>
             {said && <span class="mg-page-said">{said}</span>}
           </nav>
+          {(actions || quiet) && (
+            <div class="mg-page-actions">
+              {quiet && <span class="mg-page-quiet">{quiet}</span>}
+              {actions}
+            </div>
+          )}
+        </header>
+        <div class="mg-page-body" tabIndex={0}>
+          {children}
+        </div>
+      </section>
+    );
+  }
+  if (look === 'path') {
+    // A compact head whose title stands at the end of where it is, as a file's head reads `shop / tools / prices.txt`.
+    return (
+      <section class="mg-page mg-page-compact mg-page-path" aria-label={label}>
+        <header class="mg-page-head" data-wrap={wrap || undefined}>
+          <div class="mg-page-titles">
+            <span class="mg-page-line">
+              {where && where.length > 0 && (
+                <nav class="mg-page-where" aria-label="Where this is">
+                  {path(where, false)}
+                </nav>
+              )}
+              <h1 class="mg-page-title">
+                {icon && (
+                  <span class="mg-page-icon mg-page-mark" aria-hidden="true">
+                    {icon}
+                  </span>
+                )}
+                {title}
+              </h1>
+            </span>
+            {said && <span class="mg-page-said">{said}</span>}
+          </div>
+          {wrap && (actions || quiet) && <span class="mg-page-grow" aria-hidden="true" />}
           {(actions || quiet) && (
             <div class="mg-page-actions">
               {quiet && <span class="mg-page-quiet">{quiet}</span>}

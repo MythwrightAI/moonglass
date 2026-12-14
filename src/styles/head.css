@@ -549,3 +549,80 @@ a.mg-page-crumb:focus-visible {
   align-self: center;
   margin-right: 2px;
 }
+
+/* A file's head (`look="path"`, decision 0126, gap 159), as Mythwright's: where it is and the title at its end on one
+   line at the path's size (`page-path-size`, 15 px), each step a link underlined in the strong line's ink and " / "
+   between them, the title at 650; what is said beside it on its baseline in the faint ink at 13 px; the body the app's
+   to fill, with no room of its own. */
+.mg-page-path .mg-page-titles {
+  align-items: baseline;
+}
+
+.mg-page-path .mg-page-line {
+  display: inline-flex;
+  flex: 0 1 auto;
+  align-items: baseline;
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+  color: var(--mg-text);
+  font-size: calc(var(--mg-page-path-size, 15px) * var(--mg-size));
+  white-space: nowrap;
+}
+
+.mg-page-path .mg-page-where {
+  display: inline-flex;
+  flex: 0 1 auto;
+  flex-wrap: nowrap;
+  align-items: baseline;
+  gap: 0;
+  padding: 0;
+  overflow: hidden;
+  color: inherit;
+  font-size: inherit;
+}
+
+.mg-page-path .mg-page-step {
+  align-items: baseline;
+  gap: 0;
+}
+
+.mg-page-path .mg-page-crumb {
+  display: inline;
+  height: auto;
+  max-width: 16em;
+  padding: 0;
+  border-radius: 0;
+  color: var(--mg-text);
+  text-decoration: underline;
+  text-decoration-color: var(--mg-line-strong);
+  text-underline-offset: 2px;
+}
+
+.mg-page-path a.mg-page-crumb:hover,
+.mg-page-path a.mg-page-crumb:focus-visible {
+  text-decoration-color: var(--mg-text);
+}
+
+.mg-page-path .mg-page-sep {
+  padding: 0 0.28em;
+  color: var(--mg-text);
+}
+
+.mg-page-path .mg-page-title {
+  flex: 0 1 auto;
+  min-width: 0;
+  font-size: inherit;
+  font-weight: 650;
+  letter-spacing: 0;
+}
+
+.mg-page-path .mg-page-said {
+  color: var(--mg-faint);
+}
+
+.mg-page-path > .mg-page-body {
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+}
