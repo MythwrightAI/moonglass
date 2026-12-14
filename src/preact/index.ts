@@ -82,6 +82,8 @@ export { PLOT_BINDINGS, PLOT_COMMANDS, PLOT_CONTEXT, plotKeys } from '../core/pl
 export { FigureTable } from './figures.tsx';
 export { SettingsLines } from './lines.tsx';
 export { EmojiFace, EmojiPicker, Reactions } from './emoji.tsx';
+export { SignIn } from './signin.tsx';
+export type { SignInField, SignInProps, SignInWay } from './signin.tsx';
 export type { EmojiPickerProps, ReactionsProps } from './emoji.tsx';
 export { chosenRecent, EMOJI_SET, emojiFound, gridStep, ownEmoji, reactedSaid, toggled as reactionToggled } from '../core/emoji.ts';
 export type { EmojiItem, Reaction } from '../core/emoji.ts';

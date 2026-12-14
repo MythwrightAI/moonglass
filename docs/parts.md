@@ -622,6 +622,32 @@ app.dialogs.addSection('help', { id: 'keys', title: 'Keyboard shortcuts', body: 
 - Pure: `zoomedAround`, `pannedBy`, `placesAround`, `placesPanned`, `levelOf`, `placesLevel`, `levelTyped`,
   `heldAxis`, `draggedAlong`, `keptNumber`, `csvOf`, `timeAxis`, `tickTime`, `momentSaid`.
 
+## A sign-in page
+
+```tsx
+<SignIn title="Shop" mark={<Mark />} beside={<Where />} intro={<p>To begin, run <code>shop open</code>…</p>}
+  refused={linkRefused} onAddress={spendLinkInBar}
+  ways={[{ id: 'in', label: 'Sign in', said: 'Or sign in with an email and a password.', submit: 'Sign in',
+           fields: [{ name: 'email', label: 'Email', type: 'email', autocomplete: 'username' }, …] }, …]}
+  onSubmit={(way, values) => server.signIn(values).then(() => undefined, (error) => error.message)} />
+```
+
+- What anyone sees with no session (moonglass-10, decision 0097): a page of its own on the bare ground, the box a little
+  above the middle (Mythwright's: 420 px wide, 22 px in, 14 px apart, a 20 px/650 title, labels at 12 px, a 34 px
+  button), square unless the app says (`--mg-radius-signin`). Its width, room and gap are `signin-width`
+  (420), `signin-pad` (22) and `signin-gap` (14); `--mg-signin-top` keeps room above it for a bar.
+- Its head is the app's mark, name and what stands beside it; then what is said first (how a one-time link is had);
+  then a refusal of the app's as a sentence (`refused`, a link already spent), in the error ink.
+- The ways in are the app's, chosen by a Segmented with what each says beside it; each is its fields (`Field`s with the
+  kit's box, `required` unless said) and its button. The first field has the keyboard as it is drawn.
+- Sent, the button waits ("One moment", `waiting`) while the app is asked; the app's answer is nothing where it let
+  them in, or a sentence where it refused, drawn under the fields; what was written is kept. Changing the way lets the
+  refusal go.
+- `onAddress` is told the address's `#` changed while it shows: a one-time link pasted into this page's bar.
+- The kit decides nothing of who may come in: it hands what was written to the app.
+
+`test/signin.mjs`, with the shot `signin-page`. The demo's Sign in (Alt+Shift+F).
+
 ## A table of figures
 
 ```tsx

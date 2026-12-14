@@ -21,7 +21,7 @@ test('no corner is rounded by a number of its own: every border-radius is one of
   for (const path of ['src', 'demo', 'starter', 'examples'].flatMap(sheets)) {
     readFileSync(join(root, path), 'utf8').split('\n').forEach((line, i) => {
       const said = /border(?:-[a-z]+)*-radius:\s*([^;]+);/.exec(line);
-      if (said && !said[1]!.split(/\s+/).every((one) => one === '0' || one === 'inherit' || /^var\(--mg-radius(-small|-round|-pill|-glass|-badge|-status|-reaction|-page-code|-page-block|-page-image)?\)$/.test(one))) literal.push(`${path}:${i + 1}: ${said[1]}`);
+      if (said && !said[1]!.split(/\s+/).every((one) => one === '0' || one === 'inherit' || /^var\(--mg-radius(-small|-round|-pill|-glass|-badge|-status|-reaction|-signin|-page-code|-page-block|-page-image)?\)$/.test(one))) literal.push(`${path}:${i + 1}: ${said[1]}`);
     });
   }
   assert.deepEqual(literal, []);

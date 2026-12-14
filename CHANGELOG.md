@@ -4,6 +4,20 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.75.0 (2026-12-13)
+
+A sign-in page (moonglass-10; decision 0097).
+
+- `SignIn`: what anyone sees with no session, a page of its own on the bare ground: the app's mark, name and where it
+  is; what is said first (how a one-time link is had); a refusal of the app's as a sentence (`refused`); and its ways
+  in as data (signing in, registering with an invitation), chosen by a Segmented, each its fields and its button.
+- What is written is handed to the app, whose answer is nothing where it let them in or a sentence where it refused,
+  drawn under the fields in the error ink, what was written kept; the button waits meanwhile. `onAddress` is told
+  the address's `#` changed (a one-time link pasted into the bar). The kit decides nothing of who comes in.
+- Measured against Mythwright's sign-in: a 420 px box, 22 px in, its parts 14 px apart, a 20 px/650 title, labels at
+  12 px, a 34 px button. Tokens `signin-width`, `signin-pad`, `signin-gap`; corners `--mg-radius-signin`, square.
+- The demo's Sign in (Alt+Shift+F) against a stand-in server; `test/signin.mjs` with the shot `signin-page`.
+
 ## 0.74.0 (2026-12-13)
 
 A dialog's width the app sets, and the 3D graph stage as Mythwright's (gaps 98 and 97; decision 0096).

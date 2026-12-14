@@ -49,6 +49,7 @@ import { addOutlines } from './outlines.tsx';
 import { addRepo } from './repo.tsx';
 import { addRequests } from './requests.tsx';
 import { addReactions } from './reactions.tsx';
+import { addSignIn } from './signin.tsx';
 import { addInbox } from './inbox.tsx';
 import { addReadme } from './readme.tsx';
 import { addDeliveries } from './deliveries.tsx';
@@ -401,6 +402,7 @@ addOutlines(app);
 addRepo(app);
 addRequests(app);
 addReactions(app);
+addSignIn(app);
 addInbox(app);
 addReadme(app);
 addDeliveries(app);
@@ -577,6 +579,7 @@ app.keymaps.add({
       'alt+shift+p': 'view.open.repo',
       'alt+shift+q': 'view.open.requests',
       'alt+shift+z': 'view.open.reactions',
+      'alt+shift+f': 'view.open.signin',
       'alt+shift+h': 'view.open.start',
       'alt+shift+g': 'view.open.guide',
       'alt+shift+x': 'view.open.published',

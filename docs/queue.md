@@ -17,6 +17,7 @@ demo entries, a decision entry, `docs/parts.md` and the changelog. Versions stay
   `measures.mjs` passed on its tree with their baselines unchanged. The whole suite is run at the end of the batch.
 - 0.74.0 (gaps 98 and 97): `trials.mjs` and `atlas.mjs` passed in three copies at once, `kit.mjs` and `fields.mjs` on
   its tree.
+- 0.75.0 (moonglass-10): `signin.mjs` passed in three copies at once.
 
 ## Next, in order
 
@@ -39,7 +40,7 @@ A2. **Two small gaps from the client**, in 0.74.0 (the coordinator, 2026-12-13, 
    (the kit's is a darker grey), titles under the dots (the kit's stand above them), no tier said at the top right
    (the kit's painter says "WebGL2 · reduced"), and Mythwright's small button at the right of the foot. Measured
    against Mythwright's 3D graph (`mythwright-app/ui`).
-B. **The sign-in part** (moonglass-10), drafted and kept outside the repository in
+B. **The sign-in part**, in 0.75.0 (moonglass-10), drafted and kept outside the repository in
    `compare/target/mg-signin-wip/` beside the workspace (the part, its stylesheet, the demo page, the check, its
    parts section and decision 0095 written as drafts). Left to do: the tokens `signin-width` (420), `signin-pad` (22)
    and `signin-gap` (14) in `core/tokens.ts`; `--mg-radius-signin: var(--mg-radius)` at the root of `moonglass.css`
@@ -166,7 +167,8 @@ it was to go with, are in 0.68.0 and 0.69.0):
   it; a view opened takes the keyboard still (0.72.0). Look for anything else placed past a group's edge.
 - A colour mixed with `color-mix` is said by the browser as `color(srgb …)`: a check normalises it before comparing
   with `rgb(…)` (`test/published.mjs`).
-- The demo's keys: `alt+shift+x` is the Published page; `alt+shift+f` is kept for the Sign in. `alt+shift+w` is the
+- The demo's keys: `alt+shift+x` is the Published page; `alt+shift+f` the Sign in; the Trials is opened from the
+  palette, for want of keys. `alt+shift+w` is the
   kit's (the next workspace). Few Alt+Shift letters are left.
 - A token of the kit's that names an app's word stays general: `--mg-record`, not an agent's ink; `segmented-height`
   is an option's height since 0.71.0.

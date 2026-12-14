@@ -1,0 +1,114 @@
+/*
+ * A sign-in page (moonglass-10): the page's own ground with nothing behind it, a box a little above the middle, its head,
+ * what is said first, a refusal in the error ink, the ways in and their fields. Square unless the app says
+ * (`--mg-radius-signin`); its width, room and gap are tokens (`signin-width`, `signin-pad`, `signin-gap`).
+ */
+
+.mg-signin {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  overflow: auto;
+  padding: var(--mg-signin-top, 0px) 0 8vh;
+  background: var(--mg-bg);
+}
+
+.mg-signin-box {
+  box-sizing: border-box;
+  display: grid;
+  gap: calc(var(--mg-signin-gap, 14px) * var(--mg-density));
+  width: min(var(--mg-signin-width, 420px), 92vw);
+  padding: calc(var(--mg-signin-pad, 22px) * var(--mg-density));
+  border: 1px solid var(--mg-line-strong);
+  border-radius: var(--mg-radius-signin);
+  background: var(--mg-panel-solid);
+  box-shadow: var(--mg-signin-depth, 0 12px 40px rgba(0, 0, 0, 0.45));
+}
+
+.mg-signin-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.mg-signin-mark {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: calc(26px * var(--mg-tall));
+  height: calc(26px * var(--mg-tall));
+  color: var(--mg-text);
+}
+
+.mg-signin-mark > svg {
+  width: 100%;
+  height: 100%;
+}
+
+.mg-signin-title {
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  color: var(--mg-text);
+  font-size: calc(20px * var(--mg-size));
+  font-weight: 650;
+  letter-spacing: -0.01em;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mg-signin-intro > :first-child {
+  margin-top: 0;
+}
+
+.mg-signin-intro > :last-child {
+  margin-bottom: 0;
+}
+
+.mg-signin-intro code {
+  padding: 1px calc(4px * var(--mg-density));
+  border-radius: var(--mg-radius-small);
+  background: var(--mg-raised-solid);
+  font-family: var(--mg-mono);
+  font-size: 0.92em;
+}
+
+.mg-signin-refused,
+.mg-signin-problem {
+  margin: 0;
+  color: var(--mg-error);
+}
+
+.mg-signin-ways {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.mg-signin-said {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  color: var(--mg-dim);
+}
+
+.mg-signin-form {
+  display: grid;
+  gap: calc(12px * var(--mg-density));
+}
+
+.mg-signin-form .mg-field {
+  margin: 0;
+}
+
+.mg-signin-form .mg-input {
+  box-sizing: border-box;
+  width: 100%;
+}
+
+.mg-signin-send {
+  justify-content: center;
+  height: calc(34px * var(--mg-tall));
+}

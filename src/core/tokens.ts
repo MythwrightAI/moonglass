@@ -172,6 +172,10 @@ export const KIT_TOKENS: readonly Token[] = [
   // A table of figures' heads (gap 82) and a stat tile's figure (gap 80), at the look's usual size.
   { id: 'figures-head-size', kind: 'px', says: "A table of figures' heads' size, in small capitals", init: 11, least: 8, most: 20, css: '--mg-figures-head-size' },
   { id: 'stat-figure-size', kind: 'px', says: "A stat tile's figure's size", init: 24, least: 12, most: 48, css: '--mg-stat-figure-size' },
+  // A sign-in page's box (moonglass-10), as Mythwright's: 420 px wide, 22 px in, its parts 14 px apart.
+  { id: 'signin-width', kind: 'px', says: "A sign-in page's box's width", init: 420, least: 280, most: 720, css: '--mg-signin-width' },
+  { id: 'signin-pad', kind: 'px', says: "The room inside a sign-in page's box, at the look's usual density", init: 22, least: 8, most: 48, css: '--mg-signin-pad' },
+  { id: 'signin-gap', kind: 'px', says: "The room between a sign-in page's parts, at the look's usual density", init: 14, least: 4, most: 32, css: '--mg-signin-gap' },
   // The frame's measures (gap 61): the rail's width, the room the dock's edges take and the width they are grabbed by,
   // and the dock's room at its right and foot; each default as before.
   { id: 'rail-width', kind: 'px', says: "The rail's width down the window's left", init: 52, least: 32, most: 96, css: '--mg-rail-width' },
