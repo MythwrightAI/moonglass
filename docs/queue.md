@@ -9,6 +9,8 @@ demo entries, a decision entry, `docs/parts.md` and the changelog. Versions stay
 
 ## Landed and run
 
+- 0.142.0 (gaps 228 and 229, moonglass-77): `plainrows.mjs` passed in three copies at once; `figurerows`, `measures`,
+  `trials` and `designtokens` on its tree.
 - 0.141.0 (gaps 183, 200, 210 and 215, moonglass-76): `commentedlist.mjs` and `systemswitches.mjs` passed in three copies
   at once; `filepage`, `needskey` (shots taken again), `commentedpage`, `comments`, `linesettings`, `properties`, `grids`,
   `heads`, `pages` and `requests` on its tree.

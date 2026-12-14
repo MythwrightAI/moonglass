@@ -4,6 +4,16 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.142.0 (2026-12-14)
+
+Tables of figures as Mythwright's plain lists (gaps 228 and 229).
+
+- `FigureTable rowsAs="least"`: a row at least 32 px with what it holds in the middle and no room of its own, so a
+  28 px value stands 2 px in, as Mythwright's tokens table (gap 228).
+- `rowsAs="list"`: lines 28 px tall with no heads seen (still read out) and no rules, the first column taking the room
+  and the rest 8 px apart, as its variables (gap 229).
+- The demo's Plain rows; `test/plainrows.mjs` with the shot `plain-rows`.
+
 ## 0.141.0 (2026-12-14)
 
 Comments in a narrow place, a file head's View and Edit, lines under a row, and System's switches (gaps 183, 200, 210

@@ -43,9 +43,11 @@ export interface FigureTableProps {
    * How tall a row is (gaps 163, 178 and 158): `fixed`, the kit's 34 px (the usual); `fit`, as tall as what it holds, 7
    * by 10 px in and its words at the top, as Mythwright's plain tables (a grant's row with its Withdraw 43 px); `middle`,
    * as tall as what it holds 6 by 10 px in and its words in the middle, as its table of controls (a flag's row with its
-   * on and off 41 px). A fitted row's words wrap rather than being cut.
+   * on and off 41 px). A fitted row's words wrap rather than being cut. `least`: at least 32 px with what it holds in
+   * the middle and no room of its own, as Mythwright's tokens table (gap 228). `list`: a plain list of lines 28 px tall
+   * with no heads seen and no rules, its first column taking the room and the rest 8 px apart, as its variables (gap 229).
    */
-  rowsAs?: 'fixed' | 'fit' | 'middle';
+  rowsAs?: 'fixed' | 'fit' | 'middle' | 'least' | 'list';
 }
 
 export function FigureTable({ label, columns, rows, keyOf, empty, across, rowsAs = 'fixed' }: FigureTableProps) {

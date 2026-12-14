@@ -98,3 +98,35 @@
 .mg-figures[data-rows] td.is-whole {
   white-space: nowrap;
 }
+
+/* At least 32 px with what it holds in the middle (gap 228, Mythwright's `.dt-row`): no room above or below of its own,
+   so a 28 px value stands 2 px in. */
+.mg-figures[data-rows='least'] td {
+  height: calc(32px * var(--mg-tall));
+  padding: 0 10px;
+  vertical-align: middle;
+  white-space: nowrap;
+}
+
+/* A plain list (gap 229, Mythwright's `.profile-vars-list`): lines 28 px tall, no heads seen (still read out), no rules,
+   the first column taking the room and the rest 8 px apart, a button as tall as the line. */
+.mg-figures[data-rows='list'] thead {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.mg-figures[data-rows='list'] td {
+  height: calc(28px * var(--mg-tall));
+  padding: 0 0 0 8px;
+  border-bottom: 0;
+  vertical-align: middle;
+  white-space: nowrap;
+}
+
+.mg-figures[data-rows='list'] td:first-child {
+  width: 100%;
+  padding-left: 0;
+}
