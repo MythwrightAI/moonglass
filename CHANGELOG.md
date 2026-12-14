@@ -4,6 +4,17 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.83.0 (2026-12-14)
+
+Send lit while nothing is written, and a column of times (gaps 108 and 109; decision 0105).
+
+- A composer's bar draws Send in the accent while nothing is written, dimmed to 0.4, as Mythwright's; the token
+  `send-idle` (`accent`, `dim`) gives the app the choice.
+- A field's kind `time`: a moment shown as how long ago (`5m ago`, `3d ago`) in the dim ink on one line, exactly when on
+  pointing (`29 Nov 2026, 10:07 PM MST`, in the field's `clock` or the browser's), a clock for its head's icon, never
+  edited, sorted by the moment. `since`, `exactly`, `timeSaidIn`, `momentOf`, `ReaderClock`.
+- The demo's Rules lists the orders kept newest first by Created; `test/rules.mjs` and `test/composerbar.mjs` hold both.
+
 ## 0.82.0 (2026-12-13)
 
 A filter builder of rules joined by and or or, in groups (gap 105; decision 0104).

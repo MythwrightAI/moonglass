@@ -195,6 +195,40 @@ try {
   const gone = await page.waitForSelector(`${bar} .mg-composer-second`, { state: 'detached', timeout: 3000 }).then(() => true, () => false);
   said(second.words === 'Ask them to discuss' && second.beside && second.height === 28 && short === 'Discuss' && toast && gone, `a second send beside Send where two are named ("${second.words}", 28 tall, 6 px from Send), "${short}" on a narrow bar; pressed, it sends with its flag and goes with the words`);
 
+  // Send while nothing is written: in the accent, dimmed, as Mythwright's (gap 108); in the dim ink by the app's token.
+  const idle = () => page.evaluate((bar) => {
+    const send = document.querySelector(`${bar} .mg-composer-send`);
+    const ink = (name) => {
+      const probe = document.createElement('span');
+      probe.style.color = `var(${name})`;
+      send.append(probe);
+      const said = getComputedStyle(probe).color;
+      probe.remove();
+      return said;
+    };
+    // Each colour as the browser paints it, whatever space it is said in.
+    const painted = (color) => {
+      const canvas = document.createElement('canvas');
+      canvas.width = canvas.height = 1;
+      const pen = canvas.getContext('2d');
+      pen.fillStyle = color;
+      pen.fillRect(0, 0, 1, 1);
+      return [...pen.getImageData(0, 0, 1, 1).data.slice(0, 3)].join(',');
+    };
+    const style = getComputedStyle(send);
+    return { disabled: send.disabled, color: painted(style.color), opacity: style.opacity, accent: painted(ink('--mg-accent')), dim: painted(ink('--mg-dim')) };
+  }, bar);
+  const lit = await idle();
+  await page.evaluate(() => window.moonglassDemo.app.tokens.apply({ 'send-idle': 'dim' }));
+  // Its colour eases over the kit's fast change; read once it has come to rest.
+  let dimmed = await idle();
+  for (let tries = 0; tries < 30 && dimmed.color !== dimmed.dim; tries++) {
+    await frame();
+    dimmed = await idle();
+  }
+  await page.evaluate(() => window.moonglassDemo.app.tokens.reset());
+  said(lit.disabled && lit.color === lit.accent && lit.opacity === '0.4' && dimmed.color === dimmed.dim, `Send with nothing written in the accent at 0.4 as Mythwright's (${lit.color}), in the dim ink by \`send-idle\` (${dimmed.color})`);
+
   said((await unreachable(page)).length === 0, `every command of the demo has a key or the palette (${(await unreachable(page)).join(', ') || 'none left'})`);
   said(errors.length === 0, `no page errors (${errors.join('; ') || 'none'})`);
 } catch (error) {

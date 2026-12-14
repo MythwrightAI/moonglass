@@ -1018,6 +1018,9 @@ views gone to by places, the rail and keys (decision 0070). A `RailItem` is `{ v
   in capitals with their count apart, the first field bold in the link's ink (`--mg-link`), rows of 36 px, a rule
   between, a menu at each line's end; `sub` puts a faint line under the first field's words, each row as tall as its two
   lines measure (the client's blueprints, 55 px), in a tone where `subTone` says one (0.56.0).
+- A field of kind `time` holds a moment (milliseconds or an ISO time): how long ago in the dim ink, exactly when on
+  pointing in its `clock` (`{ zone, hours }`), never edited, sorted by the moment (gap 109, decision 0105; `since`,
+  `exactly`).
 - Each option alone: `numbers`, `heads`, `lead`, `fill`, `lined`, `ruled`, `rowHeight`, `bands`. A foot's + begins the
   New row where the source adds rows, or runs the app's `onAdd`.
 - `bandRows(index, band)`: the app's own rows under a band's heading, above its rows (a project's team over its
@@ -1183,6 +1186,8 @@ grid whose tools are pinned.
 - `wide` is the app's: the composer takes the room it is given, its bar one run from the left; Enter makes a line and
   Ctrl+Enter sends. `second` draws a second send beside Send while given.
 - Its width is the `composer-width` token (720) less 20 px either side.
+- Send while nothing is written is in the accent, dimmed, as Mythwright's; the `send-idle` token (`dim`) draws it in
+  the dim ink (gap 108, decision 0105).
 
 `test/composerbar.test.ts`, `test/composerbar.mjs` with the shot `composer-bar`. The demo's Channel.
 

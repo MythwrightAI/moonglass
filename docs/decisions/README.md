@@ -150,3 +150,4 @@ that exists, and this index to every entry with its status and date.
 | [0102](0102-a-choices-options-and-a-line-chosen-by-a-box.md) | A choice's options as a list of tags, and a settings line chosen by a box | accepted | 2026-12-13 |
 | [0103](0103-replies-drawn-as-a-tree.md) | Replies drawn as a tree | accepted | 2026-12-13 |
 | [0104](0104-a-filter-builder-of-rules-in-groups.md) | A filter builder of rules joined by and or or, in groups | accepted | 2026-12-13 |
+| [0105](0105-send-lit-while-empty-and-a-column-of-times.md) | Send lit while nothing is written, and a column of times | accepted | 2026-12-14 |

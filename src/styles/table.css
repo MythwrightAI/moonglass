@@ -478,3 +478,9 @@ select.mg-cell-input {
 .mg-table[data-cards] .mg-row > .mg-cell-tools[data-menu-too] {
   right: calc(8px + 28px * var(--mg-tall));
 }
+
+/* A time's cell (gap 109): how long ago in the dim ink, on one line, as Mythwright's `.cell-when`. */
+.mg-cell-when {
+  color: var(--mg-dim);
+  white-space: nowrap;
+}

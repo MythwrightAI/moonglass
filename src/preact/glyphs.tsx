@@ -43,6 +43,7 @@ const PATHS: Record<string, string> = {
   minus: 'M5 12h14',
   down: 'M6 9l6 6 6-6',
   'kind-checkbox': 'M5 5h14v14H5zM8.5 12l2.5 2.5 4.5-5',
+  'kind-time': 'M12 4.5a7.5 7.5 0 1 0 0 15 7.5 7.5 0 0 0 0-15zM12 8v4.3l2.8 1.8',
 };
 
 export function Glyph({ name, path }: { name: string; path?: string }) {

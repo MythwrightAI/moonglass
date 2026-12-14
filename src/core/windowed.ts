@@ -2,10 +2,12 @@
 // schema of fields, how many rows there are, and the rows from one place to another. Any editor feeds a table this
 // way; the table draws only the rows in sight and a few around them, so 10,000 rows cost what 40 do.
 
+import type { ReaderClock } from './moments.ts';
 import type { View, ViewedSource } from './views.ts';
 
 /** What a column holds, which is how it is shown and what it is edited with (`cells.ts`). */
-export type FieldKind = 'text' | 'number' | 'choice' | 'checkbox' | 'date';
+/** A `time` is a moment (milliseconds, or a time written ISO's way), shown as how long ago and never typed (`moments.ts`). */
+export type FieldKind = 'text' | 'number' | 'choice' | 'checkbox' | 'date' | 'time';
 
 export interface Field {
   id: string;
@@ -18,6 +20,8 @@ export interface Field {
   editable?: boolean;
   /** A `choice` column's options, in the order offered. */
   options?: readonly string[];
+  /** A `time` column's reader's zone and clock, for the moment exactly; the browser's where none is said. */
+  clock?: ReaderClock;
 }
 
 /** A cell's value: a checkbox's is a boolean, a date's is written `YYYY-MM-DD`, and an empty cell is `null`. */

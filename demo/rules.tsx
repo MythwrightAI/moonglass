@@ -1,16 +1,21 @@
 // The demo's Rules (from the palette): which orders a table keeps, as rules of three boxes joined by and or by or, in
 // groups (gap 105), as Mythwright's filter builder draws them for a table filled from telemetry and an automation's If.
-// The rules are kept as the builder hands them back, and the orders they keep are counted under them.
+// The rules are kept as the builder hands them back, and the orders they keep are counted and listed under them, newest
+// first by their Created, a column of times (gap 109) shown as how long ago and sorted by the moment.
 
-import { useState } from 'preact/hooks';
+import { useMemo, useState } from 'preact/hooks';
 import type { MoonGlass } from '../src/core/app.ts';
 import type { RuleClause, RuleJoin, ThreeBoxes } from '../src/core/rulegroups.ts';
-import { FilterBuilder, RuleBoxes, rulesHold } from '../src/preact/index.ts';
+import type { TableSource } from '../src/core/windowed.ts';
+import { FilterBuilder, RuleBoxes, rulesHold, TableViews } from '../src/preact/index.ts';
 import type { RuleOp } from '../src/preact/index.ts';
 
 const STATIONS = ['Frame', 'Drivetrain', 'Body', 'Paint', 'Wheels'];
 const SUPPLIERS = ['Northgate Metals', 'Kestrel Drives', 'Roundhouse Wheels'];
-export const ORDERS = Array.from({ length: 24 }, (_, at) => ({ station: STATIONS[at % 5]!, supplier: SUPPLIERS[at % 3]!, qty: String(1 + ((at * 7) % 6)), note: at % 4 === 0 ? '' : `batch ${at}` }));
+/** How long before the page was opened each order was made, in minutes: its words sort otherwise than its moments. */
+const AGO = [5, 12, 125, 4320, 40, 1500, 9, 300, 2900, 20, 61, 7000];
+const OPENED = Date.now();
+export const ORDERS = Array.from({ length: 24 }, (_, at) => ({ station: STATIONS[at % 5]!, supplier: SUPPLIERS[at % 3]!, qty: String(1 + ((at * 7) % 6)), note: at % 4 === 0 ? '' : `batch ${at}`, created: OPENED - (AGO[at % 12]! + at) * 60_000 }));
 type Order = (typeof ORDERS)[number];
 
 const FIELDS = [
@@ -30,7 +35,7 @@ const OPS: RuleOp[] = [
 
 /** Whether an order meets a rule; a rule with nothing typed in its value holds nothing back. */
 function meets(order: Order, rule: ThreeBoxes): boolean | null {
-  const field = order[rule.field as keyof Order] ?? '';
+  const field = String(order[rule.field as keyof Order] ?? '');
   if (rule.op === 'empty') return field === '';
   if (!rule.value.trim()) return null;
   const value = rule.value.trim().toLowerCase();
@@ -45,10 +50,24 @@ export const FIRST_RULES: RuleClause<ThreeBoxes>[] = [
   { any: [{ field: 'supplier', op: 'is', value: 'Kestrel Drives' }, { field: 'qty', op: 'more', value: '4' }] },
 ];
 
-function Rules() {
+function Rules({ app }: { app: MoonGlass }) {
   const [join, setJoin] = useState<RuleJoin>('all');
   const [parts, setParts] = useState(FIRST_RULES);
-  const kept = ORDERS.filter((order) => rulesHold(parts, (rule) => meets(order, rule), join)).length;
+  const keeping = ORDERS.filter((order) => rulesHold(parts, (rule) => meets(order, rule), join));
+  const kept = keeping.length;
+  const source = useMemo<TableSource>(
+    () => ({
+      fields: [
+        { id: 'station', name: 'Station', width: 140 },
+        { id: 'supplier', name: 'Supplier', width: 180 },
+        { id: 'qty', name: 'Quantity', width: 100, kind: 'number' },
+        { id: 'created', name: 'Created', width: 120, kind: 'time' },
+      ],
+      count: () => keeping.length,
+      read: (from, to) => keeping.slice(from, to).map((one) => ({ station: one.station, supplier: one.supplier, qty: Number(one.qty), created: one.created })),
+    }),
+    [JSON.stringify(keeping)],
+  );
   return (
     <div class="demo-rules">
       <h3>Keep the orders where</h3>
@@ -66,6 +85,9 @@ function Rules() {
       <p class="demo-rules-kept" data-kept={kept}>
         {kept} of {ORDERS.length} orders kept
       </p>
+      <div class="demo-rules-table">
+        <TableViews key={`${join}:${JSON.stringify(parts)}`} app={app} source={source} label="Orders kept" table="grid" views={[{ id: 'newest', name: 'Newest first', shared: true, sorts: [{ field: 'created', dir: 'down' }] }]} />
+      </div>
     </div>
   );
 }
@@ -73,5 +95,5 @@ function Rules() {
 /** Registers the Rules, opened from the palette. */
 export function addRules(app: MoonGlass): void {
   app.commands.add({ id: 'view.open.rules', name: 'Open view: Rules', paletteOnly: true, run: () => app.openView('rules') });
-  app.views.add({ id: 'rules', title: 'Rules', glyph: 'list', home: 'main', body: { kind: 'custom', component: () => <Rules /> } });
+  app.views.add({ id: 'rules', title: 'Rules', glyph: 'list', home: 'main', body: { kind: 'custom', component: () => <Rules app={app} /> } });
 }

@@ -22,7 +22,10 @@ const line = (place) => `${builder} [data-line="${place}"]`;
 // The demo's orders, as `demo/rules.tsx` makes them, and which the first rules keep.
 const STATIONS = ['Frame', 'Drivetrain', 'Body', 'Paint', 'Wheels'];
 const SUPPLIERS = ['Northgate Metals', 'Kestrel Drives', 'Roundhouse Wheels'];
-const ORDERS = Array.from({ length: 24 }, (_, at) => ({ station: STATIONS[at % 5], supplier: SUPPLIERS[at % 3], qty: 1 + ((at * 7) % 6) }));
+const AGO = [5, 12, 125, 4320, 40, 1500, 9, 300, 2900, 20, 61, 7000];
+const ORDERS = Array.from({ length: 24 }, (_, at) => ({ station: STATIONS[at % 5], supplier: SUPPLIERS[at % 3], qty: 1 + ((at * 7) % 6), minutes: AGO[at % 12] + at }));
+// How long ago, as Mythwright's tables say it (`since`).
+const since = (minutes) => (minutes < 60 ? `${minutes}m ago` : minutes < 1440 ? `${Math.round(minutes / 60)}h ago` : `${Math.round(minutes / 1440)}d ago`);
 const notPaint = (one) => one.station !== 'Paint';
 const either = (one) => one.supplier === 'Kestrel Drives' || one.qty > 4;
 
@@ -65,6 +68,20 @@ try {
   const expected = ORDERS.filter((one) => notPaint(one) && either(one)).length;
   const first = await kept();
   said(laid.apart === 6 && laid.column === 64 && laid.where === 'Where' && laid.size === '12.5px' && laid.joined === 'And:26' && laid.out === '26x26' && laid.group === '8px 1px' && laid.innerJoin === 'Or' && laid.boxes === 'Field of rule 1 | How rule 1 holds | Value of rule 1' && first === expected, `laid out as Mythwright's: lines ${laid.apart} px apart, ${laid.where} in ${laid.column} px at ${laid.size}, the join ${laid.joined} px, remove ${laid.out}, a group boxed ${laid.group} joined ${laid.innerJoin}; three boxes a rule (${laid.boxes}); ${first} of 24 kept`);
+
+  // The orders kept, newest first by Created, a column of times: how long ago in the dim ink, sorted by the moment.
+  const times = await page.evaluate((view) => {
+    const cells = [...document.querySelectorAll(`${view} .demo-rules-table .mg-cell-when`)];
+    const probe = document.createElement('span');
+    probe.style.color = 'var(--mg-dim)';
+    document.body.append(probe);
+    const dim = getComputedStyle(probe).color;
+    probe.remove();
+    return { words: cells.map((one) => one.textContent), dim: cells.every((one) => getComputedStyle(one).color === dim && getComputedStyle(one).whiteSpace === 'nowrap'), tip: cells[0]?.getAttribute('data-tip') ?? cells[0]?.getAttribute('aria-label') ?? cells[0]?.title ?? '', iso: cells[0]?.getAttribute('datetime') ?? '', head: !!document.querySelector(`${view} .demo-rules-table [role="columnheader"] .mg-glyph, ${view} .demo-rules-table .mg-head-cell svg`) };
+  }, view);
+  const newest = ORDERS.filter((one) => notPaint(one) && either(one)).sort((a, b) => a.minutes - b.minutes).map((one) => since(one.minutes));
+  const byWords = [...newest].sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
+  said(times.words.join() === newest.slice(0, times.words.length).join() && times.words.length >= 6 && times.words.join() !== byWords.slice(0, times.words.length).join() && times.dim && /^\d{1,2} [A-Z][a-z]{2} \d{4}, \d{1,2}:\d{2} [AP]M /.test(times.tip) && times.iso.endsWith('Z'), `a column of times as Mythwright's: how long ago (${times.words.join(', ')}), sorted by the moment and not by the words, in the dim ink on one line, exactly when on pointing (${times.tip})`);
 
   await page.evaluate(() => document.activeElement?.blur());
   await page.mouse.move(1300, 850);

@@ -69,6 +69,8 @@ export { FilterBuilder, RuleBoxes } from './filterbuilder.tsx';
 export type { FilterBuilderProps, RuleBoxesProps, RuleOp } from './filterbuilder.tsx';
 export { groupDepth, groupSaid, rulesHoldOf, isRuleGroup, ruleJoinOf, keptRules, rulesListOf, mapRules, rulePartsOf, RULE_DEPTH, ruleGroup, rulesHold, rulesOf, rulesTopOf } from '../core/rulegroups.ts';
 export type { RuleClause, RuleGroup, RuleJoin, ThreeBoxes } from '../core/rulegroups.ts';
+export { exactly, momentOf, since, timeSaidIn } from '../core/moments.ts';
+export type { ReaderClock } from '../core/moments.ts';
 export type { CommentedProseProps } from './commentedprose.tsx';
 export { CommentMargin, SaidLine } from './comments.tsx';
 export type { CommentMarginProps } from './comments.tsx';

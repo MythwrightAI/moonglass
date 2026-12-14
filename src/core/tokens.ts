@@ -177,6 +177,8 @@ export const KIT_TOKENS: readonly Token[] = [
   { id: 'signin-pad', kind: 'px', says: "The room inside a sign-in page's box, at the look's usual density", init: 22, least: 8, most: 48, css: '--mg-signin-pad' },
   { id: 'signin-gap', kind: 'px', says: "The room between a sign-in page's parts, at the look's usual density", init: 14, least: 4, most: 32, css: '--mg-signin-gap' },
   { id: 'composer-width', kind: 'px', says: "A composer's width laid out as a bar (`layout=\"bar\"`), 20 px kept clear either side of it", init: 720, least: 280, most: 1600, css: '--mg-composer-width' },
+  // Send while nothing is written (gap 108): Mythwright's stays in the accent, dimmed; an app may have it in the dim ink.
+  { id: 'send-idle', kind: 'choice', says: "Send in a composer's bar while nothing is written: in the accent, dimmed, or in the dim ink", init: 'accent', choices: ['accent', 'dim'], css: '--mg-send-idle-lit', values: { accent: '1', dim: '0' } },
   // The frame's measures (gap 61): the rail's width, the room the dock's edges take and the width they are grabbed by,
   // and the dock's room at its right and foot; each default as before.
   { id: 'rail-width', kind: 'px', says: "The rail's width down the window's left", init: 52, least: 32, most: 96, css: '--mg-rail-width' },

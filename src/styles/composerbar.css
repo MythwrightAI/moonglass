@@ -147,6 +147,8 @@
 
 .mg-composer-bar > .mg-composer-send:disabled {
   opacity: 0.4;
+  /* In the accent while nothing is written, as Mythwright's (gap 108), or the dim ink where the app's `send-idle` says. */
+  color: color-mix(in srgb, var(--mg-accent) calc(var(--mg-send-idle-lit, 1) * 100%), var(--mg-dim));
 }
 
 /* A second send: words, quiet as a ghost button is, 28 px tall. */

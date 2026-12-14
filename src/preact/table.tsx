@@ -24,7 +24,9 @@ import type { MoonGlass } from '../core/app.ts';
 import type { CellAt } from '../core/cells.ts';
 import { afterSave, ask, canEdit, drafted, editText, firstEditable, moveCell, nextEditable, readCell, sameCell, scrollAcross, shownCell, TABLE_BINDINGS, tableAction, tableKeys, typedStart } from '../core/cells.ts';
 import { pressOf } from '../core/commands.ts';
+import { exactly, momentOf } from '../core/moments.ts';
 import { hold } from '../core/held.ts';
+import { tooltip } from '../core/tooltip.ts';
 import type { Picked } from '../core/picking.ts';
 import { NOTHING_PICKED, pickAll, pickClick, pickStretch } from '../core/picking.ts';
 import type { Cell, Field, Row, TableSource } from '../core/windowed.ts';
@@ -92,7 +94,18 @@ export const TABLE_LOOKS: Record<'sheet' | 'grid' | 'list', Required<TableLook>>
 };
 
 /** A field's kind as the kit draws it in a head: a glyph by name. */
-const KIND_GLYPH: Record<string, string> = { text: 'kind-text', number: 'kind-number', choice: 'kind-choice', checkbox: 'kind-checkbox', date: 'calendar' };
+/** A time's cell as Mythwright's: how long ago, in the dim ink, and exactly when where it is pointed at (gap 109). */
+function When({ field, value }: { field: Field; value: Cell | undefined }) {
+  const ms = momentOf(value);
+  if (ms === null) return null;
+  return (
+    <time class="mg-cell-when" dateTime={new Date(ms).toISOString()} {...tooltip(exactly(ms, field.clock))}>
+      {shownCell(field, value)}
+    </time>
+  );
+}
+
+const KIND_GLYPH: Record<string, string> = { text: 'kind-text', number: 'kind-number', choice: 'kind-choice', checkbox: 'kind-checkbox', date: 'calendar', time: 'kind-time' };
 
 /** What a table drawn as a look is given besides its look. */
 export interface TableLookProps extends TableLook {
@@ -852,6 +865,8 @@ export function TableView(props: TableViewProps) {
                       drawn
                     ) : field.kind === 'checkbox' ? (
                       <span class="mg-check" data-on={value ? 'true' : 'false'} role="img" aria-label={shownCell(field, value)} />
+                    ) : field.kind === 'time' ? (
+                      <When field={field} value={value} />
                     ) : (
                       shownCell(field, value)
                     )}

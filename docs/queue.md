@@ -31,6 +31,7 @@ demo entries, a decision entry, `docs/parts.md` and the changelog. Versions stay
 - The whole suite on 0.80.0's tree (dfc46dc), the batch's end: 78 of 78 passed.
 - 0.81.0 (gap 106): `discussion.mjs` passed in three copies at once.
 - 0.82.0 (gap 105): `rules.mjs` passed in three copies at once.
+- 0.83.0 (gaps 108 and 109): `rules.mjs` and `composerbar.mjs` passed in three copies at once; `messages` on its tree.
 
 ## Next, in order
 
@@ -79,6 +80,21 @@ A4. **Four more gaps from the client** (the coordinator, 2026-12-13, after 100 a
      past its third reply saying how many are under the fold, and a reply marked as what answered the page.
    - **107** (in 0.80.0): a settings line chosen by a box at its left, as Mythwright's History picks two revisions to compare, the
      line itself still opening what it is.
+A5. **Two more gaps from the client** (the coordinator, 2026-12-14, after 106 and 105): **108** (in 0.83.0) Send in the
+   accent while nothing is written, as Mythwright's, or the app's choice; **109** (in 0.83.0) a field kind for times,
+   sorted by the time and shown in Mythwright's words.
+A6. **What the client's road steps 9 and 10 wait on** (the coordinator, 2026-12-14: Mythwright 0.6 needs the client whole
+   first, so these go ahead of canvas-mix, FrameCanvas and the templates; the client's `docs/parity.md`, *Road to 0.6*,
+   and inventory 25 and 26 in `docs/mythwright-inventory.md`):
+   - **Step 9, writing pages: a block editor with live editing** (inventory 26, the largest): Markdown kept byte for
+     byte, blocks with handles to move them, the `/` menu to make one, a bubble bar over words chosen, comments in the
+     margin (0101's), the carets of others and the server as the one authority. Measured against Mythwright's page editor
+     (`mythwright-app/ui`: its writer, live page and drawer). In pieces, each a version: the block model and its
+     Markdown round trip (pure, with cases), the editor drawn and typed in, the `/` menu and handles, the bubble bar,
+     then live editing.
+   - **Step 10, design**: the parts the design canvas borrows from the kit (inventory 25, the parity's step 10): snapping
+     with guides, a layers tree and an inspector, measured against Mythwright's Design page; then `FrameCanvas` itself
+     (0068) after canvas-mix.
 B. **The sign-in part**, in 0.75.0 (moonglass-10), drafted and kept outside the repository in
    `compare/target/mg-signin-wip/` beside the workspace (the part, its stylesheet, the demo page, the check, its
    parts section and decision 0095 written as drafts). Left to do: the tokens `signin-width` (420), `signin-pad` (22)
@@ -90,7 +106,7 @@ B. **The sign-in part**, in 0.75.0 (moonglass-10), drafted and kept outside the 
    Its decision is drafted as 0095, which the charts took: it is 0097 when it lands.
    It was measured against Mythwright's `views/auth.tsx` and `dialogs.css`: a 420 px box on the bare ground, 22 px in,
    14 px apart, a 20 px/650 title, labels at 12 px, a 34 px button.
-C. Then, after A4, the canvas-mix prototypes (a first page of the four ways, `index.html` and `mix.js`, is drafted and
+C. Then, after A6, the canvas-mix prototypes (a first page of the four ways, `index.html` and `mix.js`, is drafted and
    kept outside the repository in `compare/target/mg-canvasmix-wip/` beside the workspace: the board as data, each way on
    WebGPU, WebGL2 and 2D, and the probes `bench`, `capProbe`, `hitProbe` and `exportProbe`, not yet run; the runner and
    `docs/canvas-mix.md` are still to write), and FrameCanvas, the content editor template and the Simulation template, as below

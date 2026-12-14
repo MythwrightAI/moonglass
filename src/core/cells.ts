@@ -9,6 +9,7 @@
 // their own layer. The table hears its own keys and resolves them through those bindings; the binding draws it
 // (`preact/table.tsx`).
 
+import { momentOf, since } from './moments.ts';
 import type { MoonGlass } from './app.ts';
 import type { Binding } from './commands.ts';
 import { keysOf, resolve } from './commands.ts';
@@ -112,8 +113,8 @@ export function afterSave(at: CellAt, how: 'down' | 'right' | 'left', rows: numb
   return moveCell(at, command, rows, cols) ?? at;
 }
 
-/** Whether a person may change a column's cells: one that says so, of a source that takes changes. */
-export const canEdit = (field: Field | undefined, takes: boolean): boolean => Boolean(field && takes && field.editable);
+/** Whether a cell may be changed: its column's say, never a time's, which nobody writes. */
+export const canEdit = (field: Field | undefined, takes: boolean): boolean => Boolean(field && takes && field.editable && field.kind !== 'time');
 
 /** The next column from `col` that may be changed, going `by` (1 or -1); `null` past the end. */
 export function nextEditable(fields: readonly Field[], col: number, by: 1 | -1, takes = true): number | null {
@@ -154,9 +155,13 @@ export function readCell(field: Field, written: string | boolean): Read {
   }
 }
 
-/** A cell as it reads: a checkbox's as Yes or No, an empty one as nothing. */
-export function shownCell(field: Field, value: Cell | undefined): string {
+/** A cell as it reads: a checkbox's as Yes or No, a time's as how long ago (gap 109), an empty one as nothing. */
+export function shownCell(field: Field, value: Cell | undefined, now = Date.now()): string {
   if (field.kind === 'checkbox') return value ? 'Yes' : 'No';
+  if (field.kind === 'time') {
+    const ms = momentOf(value);
+    return ms === null ? '' : since(ms, now);
+  }
   return value === null || value === undefined ? '' : String(value);
 }
 

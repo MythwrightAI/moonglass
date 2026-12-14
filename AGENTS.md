@@ -181,7 +181,7 @@ property hidden, a filter's chip, a sort and a group; the Workshops' Rows writte
 check at the right, by a press and the keys; the shot `line-choices`),
 `node test/composerbar.mjs` (the Channel's composer as Mythwright's: its bar measured, underline by its key, the kind
 of line by a press and the keys, the emoji from its button and by `:` and a name, the tools dropping under "…" in
-Mythwright's order as it narrows and "…" by the keys, Widen with Enter and Ctrl+Enter, a second send beside Send; the
+Mythwright's order as it narrows and "…" by the keys, Widen with Enter and Ctrl+Enter, a second send beside Send, Send lit while nothing is written; the
 shot `composer-bar`),
 `node test/commentedpage.mjs` (the Spec page: comments in the margin of a page drawn by Prose, their words found by
 their quote and marked by highlights, a passage over two items, Comment on words chosen by the pointer, a press on marked
@@ -196,7 +196,7 @@ fold, a box under a reply by Enter, a refusal with the words kept, Esc, no reply
 said on the page; the shot `reply-tree`),
 `node test/rules.mjs` (the Rules: a filter builder measured as Mythwright's, three boxes a rule, the orders kept
 counted, the join by the keys, a rule and a group added with the keys in them, none deeper than three, a value refused,
-a line removed with the keys in its place; the shot `filter-builder`),
+a line removed with the keys in its place, the orders kept newest first by a column of times; the shot `filter-builder`),
 `node test/frame.mjs` (the demo with no strip on its main group, Search among the rail's places, panels meeting on one line, and the Inbox's count
 gone once read; the shot `frame-bare`),
 `node test/desktop.mjs` (the frame's desktop chrome as the desktop window frames the demo: nothing in a browser, the
