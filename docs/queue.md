@@ -56,6 +56,7 @@ demo entries, a decision entry, `docs/parts.md` and the changelog. Versions stay
 - The whole suite on 0.111.0's tree (5de677f), the batch's end, covering 0.106.0 to 0.111.0: 102 of 103 passed;
   `changes` failed on 0.106.0's find field taking the keyboard a frame late, mended in 0.111.1, after which `changes` passed
   in six copies and `filepage` and `logs` in three.
+- The whole suite on 0.111.1's tree (fc964ee), the batch's end, covering 0.106.0 to 0.111.1: 103 of 103 passed.
 - 0.111.0 (gaps 175 and 176, moonglass-44): `notebook.mjs` passed in three copies at once; `layouts`, `calendar`,
   `cards`, `views`, `grids`, `heads`, `rows`, `records` and `looks` on its tree.
 - 0.110.0 (gaps 152, 153, 180 and 181, moonglass-43): `overlays.mjs` passed in three copies at once; every check in
