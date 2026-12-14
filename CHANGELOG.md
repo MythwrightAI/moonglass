@@ -4,6 +4,21 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.120.0 (2026-12-14)
+
+A graph's head and a table page's head as Mythwright's (gaps 171 and 170).
+
+- `mg-button chip`: a small toggle in a head's row, as Mythwright's graph says a kind: 26 px tall, 10 px in, its words at
+  12.5 px, faint while off and in the words' ink on the raised ground while on, its dot (`mg-chip-dot`) faded while off
+  and its count (`mg-chip-count`) faint.
+- `PageHead`'s `actionsAt="title"`: a compact head's tools beside its title, 8 px apart, each going under it alone where
+  the row runs out of room. With `Segmented`'s `height={24}` (30 px) and 28 px boxes the head is 54 px, the canvas of a
+  boxed graph under it 55 px down.
+- Under a compact head the view tabs stand `--mg-page-tabs-room` under its last line (7 px, the kit's), and a row of
+  `ViewTools` is `--mg-viewtools-least` tall at least; Mythwright's looks set 12 and 30, as its table head.
+- The demo's Atlas wears them; `test/atlas.mjs` measures its head at a wide window, `test/notebook.mjs` the table head's
+  room. The shots `graph-atlas` and `notebook-month` taken again.
+
 ## 0.119.0 (2026-12-14)
 
 A menu's look, its marks and its head (gaps 150, 172, 164 and 165; decision 0135).

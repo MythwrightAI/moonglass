@@ -3,8 +3,9 @@
 // line at its foot saying how it is moved, then the thing chosen and where it lives; each thing a round dot sized by its
 // links with its title under it, laid out tighter than the usual; a click, Enter and Esc; three dimensions through the
 // three module, drawn, a title written under each of the few most linked, the arrows choosing, and back to flat; the 3D
-// stage as Mythwright's (gap 97): the stage's own ground, no tier said, the app's mark at the right of its foot. Its
-// shot `graph-atlas` is held to a baseline.
+// stage as Mythwright's (gap 97): the stage's own ground, no tier said, the app's mark at the right of its foot; its head
+// as Mythwright's (gap 171), the tools beside the title, the kinds chips 26 px tall. Its shot `graph-atlas` is held to a
+// baseline.
 //
 //   node test/atlas.mjs [address] [--accept]   the address defaults to http://127.0.0.1:7791 (./serve first)
 
@@ -205,6 +206,23 @@ try {
   const back = await page.evaluate((view) => ({ flat: !document.querySelector(`${view} .mg-graph-canvas`).hidden, gone: !document.querySelector(`${view} .mg-three-canvas`) }), view);
   said(back.flat && back.gone, 'back to 2D: the flat canvas again, the scene let go');
 
+  // Its head as Mythwright's graph lays it (gap 171): the tools beside the title 8 px on, 2D and 3D 30 px tall, each kind a
+  // chip 26 px tall, the head 54 px, so the canvas begins 55 px down inside the stage's line, where the row has room
+  // for them all.
+  await page.setViewportSize({ width: 1920, height: 1000 });
+  await frame();
+  const head = await page.evaluate((view) => {
+    const root = document.querySelector(view);
+    const top = root.getBoundingClientRect().top;
+    const titles = root.querySelector('.mg-page-titles').getBoundingClientRect();
+    const tools = root.querySelector('.mg-page-actions > :first-child').getBoundingClientRect();
+    const chip = root.querySelector('.demo-atlas-kind');
+    const chipCss = getComputedStyle(chip);
+    return { head: root.querySelector('.mg-page-head').getBoundingClientRect().height, after: tools.left - titles.right, pair: root.querySelector('.mg-segmented').getBoundingClientRect().height, chip: chip.getBoundingClientRect().height, chipSize: chipCss.fontSize, canvas: root.querySelector('.mg-graph-surface canvas, .mg-graph-surface').getBoundingClientRect().top - top + parseFloat(getComputedStyle(root.querySelector('.mg-graph-surface')).borderTopWidth) };
+  }, view);
+  said(Math.abs(head.after - 8) < 0.6 && Math.abs(head.pair - 30) < 0.6, `the head's tools beside its title ${head.after.toFixed(1)} px on, 2D and 3D ${head.pair} px tall`);
+  said(Math.abs(head.chip - 26) < 0.6 && head.chipSize === '12.5px', `a kind a chip ${head.chip} px tall at ${head.chipSize}`);
+  said(Math.abs(head.head - 54) < 0.6 && Math.abs(head.canvas - 55) < 0.6, `the head ${head.head} px tall, the canvas ${head.canvas} px down`);
   const left = await unreachable(page);
   said(left.length === 0, `every command has keys (${left.join(', ') || 'none left'})`);
   said(errors.length === 0, `no page errors (${errors.join('; ') || 'none'})`);

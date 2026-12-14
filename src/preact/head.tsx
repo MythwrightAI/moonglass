@@ -46,10 +46,15 @@ export interface PageHeadProps {
    * is said giving way.
    */
   wrap?: boolean;
+  /**
+   * Where a compact head's tools stand: at its end (the usual), or beside its title, 8 px apart and wrapping under it
+   * where they run out of room, as Mythwright's graph lays its head (gap 171).
+   */
+  actionsAt?: 'end' | 'title';
 }
 
 /** A page's head (decision 0069): its title, its buttons at the right; the body scrolls under it. */
-export function PageHead({ title, said, actions, quiet, children, label, look = 'big', where, sep = '›', icon, wrap = false }: PageHeadProps) {
+export function PageHead({ title, said, actions, quiet, children, label, look = 'big', where, sep = '›', icon, wrap = false, actionsAt = 'end' }: PageHeadProps) {
   const path = (steps: readonly PageWhere[], lastIsPage: boolean) =>
     steps.map((step, at) => {
       const last = lastIsPage && at === steps.length - 1;
@@ -140,7 +145,7 @@ export function PageHead({ title, said, actions, quiet, children, label, look = 
           {path(where, true)}
         </nav>
       )}
-      <header class="mg-page-head" data-wrap={wrap || undefined}>
+      <header class="mg-page-head" data-wrap={wrap || undefined} data-actions={actionsAt === 'title' ? 'title' : undefined}>
         <div class="mg-page-titles">
           <h1 class="mg-page-title">
             {icon && (

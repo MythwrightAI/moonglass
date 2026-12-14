@@ -1886,3 +1886,18 @@ app.menus.add({ id: 'people', title: 'Who takes part', look: 'people', width: 28
   `disabled`, a sentence saying why it cannot be pressed.
 
 `test/menulooks.mjs` with the shots `menu-row`, `menu-people` and `menu-column`. The demo's Menus, from the palette.
+
+## A graph's head and a table page's head
+
+```tsx
+<PageHead look="compact" title="Atlas" said="Body line" actionsAt="title" actions={<>
+  <Segmented … height={24} />
+  <button class="mg-control mg-button chip" aria-pressed={shown}><span class="mg-chip-dot" style={…} />Guides<span class="mg-chip-count">4</span></button>
+</>} />
+```
+
+- Gap 171: the tools beside the title, each wrapping alone, a kind a chip 26 px tall; the head 54 px with a 30 px choice.
+- Gap 170: Mythwright's looks put the view tabs 12 px under a compact head (`--mg-page-tabs-room`) and make a row of
+  tools 30 px tall (`--mg-viewtools-least`).
+
+`test/atlas.mjs` (the demo's Atlas, Alt+Shift+A) and `test/notebook.mjs` (the Notebook in grid iron).

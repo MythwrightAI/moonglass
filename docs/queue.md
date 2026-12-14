@@ -235,9 +235,10 @@ A13. **Gaps 134 to 181 from the client** (the coordinator, 2026-12-14: Mythwrigh
      `mark`, a menu's `initials` and `head`, `TableViews`' `columnMenu` opened by a press on the head; the glyphs
      `pencil`, `bin`, `moon` and `sun`; `IconButton`'s `disabled`. The head menu's item reading (12 px on 17.4) is not
      what Mythwright's CSS says (13 px, and its words are as wide as the kit's at 13 in the shot): the kit draws 13.
-   - Left, most failing readings first (the client's heavy run at 0.105): **171**
-     the graph's head (55 px, 26 px kind pills), **178** a table in a panel (41 px rows), **156** the emoji picker's own
-     group, **170** a table page's head room, **168** a boxed member line, **167** a comment as a card draws it, **143
+   - **171 and 170** (in 0.120.0): `mg-button chip`, `PageHead`'s `actionsAt="title"` (with `Segmented`'s
+     `height={24}`), and Mythwright's looks' `--mg-page-tabs-room` (12) and `--mg-viewtools-least` (30).
+   - Left, most failing readings first (the client's heavy run at 0.105): **178** a table in a panel (41 px rows),
+     **156** the emoji picker's own group, **168** a boxed member line, **167** a comment as a card draws it, **143
      and 144** a peek's head holding the app's acts and prose read in a drawer, **139 and 140** cards with a cover and a
      top row's quiet button 20.3 px tall, **163** FigureTable rows as tall as they hold, **149** a tab's marks in a tools row, **169** a card's path
      drawn, **158** rows a half pixel apart, and the rest with no reading failing on them

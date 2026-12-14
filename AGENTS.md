@@ -155,7 +155,8 @@ search, edited with Tab and undo; the shot `changes-views`),
 `node test/atlas.mjs` (the Atlas, a graph drawn as Mythwright's: the kit's tools hidden for the page's head, its filter
 and kinds, the boxed stage and its status line, round dots sized by their links with titles under them, laid out tight, a
 click, Enter and Esc, 3D through the three module with the arrows, its stage as Mythwright's (the stage's ground, titles
-under the dots, no tier said, the app's mark at the foot), and back; the shot `graph-atlas`),
+under the dots, no tier said, the app's mark at the foot), and back; its head as Mythwright's, the tools beside the title
+and the kinds chips 26 px tall; the shot `graph-atlas`),
 `node test/measures.mjs` (the charts batch on the Measures: tiles on the panel's ground, a trend with no head the box's
 width, views as bars with viewers as dots, a chart following its box with its labels thinned, a scatter along a time
 with settings over it, a table of figures with bars and grouped heads; the shot `chart-measures`),
@@ -275,7 +276,8 @@ wide 40 px from the right and 60 from the foot, and the palette as the kit's own
 `overlays-palette`),
 `node test/notebook.mjs` (the Notebook in grid iron: a gallery's cards as Mythwright's, no Titled by, 96 px at least,
 20 px from the edges and 12 apart, on the panel's ground; a month placed by the moment each note was made, its name and
-dates measured, no Placed by or spans; a note opened from its day; the shot `notebook-month`),
+dates measured, no Placed by or spans; a note opened from its day; the tabs 12 px under the head and the tools 30 px, as
+Mythwright's table head; the shot `notebook-month`),
 `node test/linesettings.mjs` (the Line settings in grid iron: switch settings as Mythwright's settings sections, the
 label in the words' ink at 12 px and 600 on 17.4, the switch 30 by 18 px at the line's end with its knob 14, on in the
 words' ink and off on the look's third grey, each measured; turned by a press and by Space; the shot `switch-setting`),
@@ -337,7 +339,7 @@ never a deletion.
   is fed through a `BoardSource`**, its columns open and its cards sized by their face as options (0074), and anything dragged uses `src/core/drag.ts` (0030). **A table's views are data**,
   drawn by `TableViews` over the windowed table (0031), its look options (`look="grid"`, `"list"`, 0076), a line of the app's under one row its `under`, a view's
   body the app's where it names one (`bodies`, 0077). **A page's head is `PageHead`**, compact as a table's
-  with `look="compact"`, a page's top row with `look="top"` (0079) or a file's with `look="path"` over a `CodeView look="page"` (0126), its buttons `IconButton`s, and a thing's views and tools `ViewTabs` and `ViewTools` (0075). **A graph is fed through a `GraphSource`**, laid out in
+  with `look="compact"` (its tools beside the title with `actionsAt="title"`, a kind's toggle a `mg-button chip`), a page's top row with `look="top"` (0079) or a file's with `look="path"` over a `CodeView look="page"` (0126), its buttons `IconButton`s, and a thing's views and tools `ViewTabs` and `ViewTools` (0075). **A graph is fed through a `GraphSource`**, laid out in
   a worker from the kit's own text, or on the page where none can be had, and still at rest (0035); its look, its forces
   and three dimensions (a painter the app hands it, the three module's `graphIn3d`) are its options (0088). **Rows chosen are acted on through `app.rowActions`**, and a big source is
   read a page at a time with `pagedSource` (0034), its views shown by the server where it takes them (`view`, 0064). **A view's layout and colours are its data** (0036), how a gallery and a month are laid out its `layoutLook`, and a moment places a row on its day (0131). **Comments on words are

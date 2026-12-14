@@ -7,7 +7,7 @@
 import { useMemo, useState } from 'preact/hooks';
 import type { MoonGlass } from '../src/core/app.ts';
 import type { GraphLink, GraphNode, GraphSource } from '../src/core/graph.ts';
-import { GraphCanvas, Segmented, Select } from '../src/preact/index.ts';
+import { GraphCanvas, PageHead, Segmented, Select } from '../src/preact/index.ts';
 
 const KINDS = ['guide', 'spec', 'order', 'check'] as const;
 type Kind = (typeof KINDS)[number];
@@ -65,23 +65,29 @@ function Atlas({ app }: { app: MoonGlass }) {
   const toggle = (kind: Kind) => setHidden((was) => (was.has(kind) ? new Set([...was].filter((one) => one !== kind)) : new Set([...was, kind])));
   return (
     <div class="demo-atlas">
-      <div class="demo-atlas-head">
-        <h1>
-          Atlas <span class="demo-atlas-of">Body line</span>
-        </h1>
-        <Segmented label="Dimensions" options={['2', '3'] as const} value={dims} onChange={setDims} names={{ '2': '2D', '3': '3D' }} />
-        <Select label="Station" value={station} options={[{ value: '', label: 'Every station' }, ...STATIONS.map((one) => ({ value: one, label: one }))]} onChange={setStation} />
-        <div class="demo-atlas-kinds" role="group" aria-label="Kinds">
-          {KINDS.map((kind) => (
-            <button key={kind} type="button" class="demo-atlas-kind" data-kind={kind} aria-pressed={!hidden.has(kind)} onClick={() => toggle(kind)}>
-              <span class="demo-atlas-dot" style={{ background: INK[kind] }} />
-              {CALLED[kind]}
-              <span class="demo-atlas-count">{counts[kind]}</span>
-            </button>
-          ))}
-        </div>
-        <input class="mg-input demo-atlas-filter" type="search" placeholder="Filter by title" aria-label="Filter by title" value={words} onInput={(event) => setWords(event.currentTarget.value)} />
-      </div>
+      <PageHead
+        look="compact"
+        title="Atlas"
+        said="Body line"
+        label="Atlas"
+        actionsAt="title"
+        actions={
+          <>
+            <Segmented label="Dimensions" options={['2', '3'] as const} value={dims} onChange={setDims} names={{ '2': '2D', '3': '3D' }} height={24} />
+            <Select label="Station" value={station} options={[{ value: '', label: 'Every station' }, ...STATIONS.map((one) => ({ value: one, label: one }))]} onChange={setStation} />
+            <div class="demo-atlas-kinds" role="group" aria-label="Kinds">
+              {KINDS.map((kind) => (
+                <button key={kind} type="button" class="mg-control mg-button chip demo-atlas-kind" data-kind={kind} aria-pressed={!hidden.has(kind)} onClick={() => toggle(kind)}>
+                  <span class="mg-chip-dot" style={{ background: INK[kind] }} />
+                  {CALLED[kind]}
+                  <span class="mg-chip-count">{counts[kind]}</span>
+                </button>
+              ))}
+            </div>
+            <input class="mg-input demo-atlas-filter" type="search" placeholder="Filter by title" aria-label="Filter by title" value={words} onInput={(event) => setWords(event.currentTarget.value)} />
+          </>
+        }
+      >
       <GraphCanvas
         app={app}
         source={source}
@@ -115,6 +121,7 @@ function Atlas({ app }: { app: MoonGlass }) {
           )
         }
       />
+      </PageHead>
     </div>
   );
 }

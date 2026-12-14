@@ -2,7 +2,8 @@
 // no Titled by over the cards, each card 96 px tall at least, at least 220 px wide, 20 px from the page's edges and 12
 // apart, 12 px in on the panel's ground (Mythwright's first); the month placed by the moment each note was made (a time field), its name at
 // 15 px and its dates at 11.5 px in the words' letters, with no Placed by and no Month, Week and Day; a note opened from
-// its day. Its shot `notebook-month`.
+// its day; the head's room as Mythwright's table head, the tabs 12 px under it and the tools 30 px (gap 170). Its shot
+// `notebook-month`.
 //
 //   node test/notebook.mjs [address] [--accept]   the address defaults to http://127.0.0.1:7791 (./serve first)
 
@@ -59,6 +60,15 @@ try {
   const [a, b] = cards.all;
   const columns = Math.floor((cards.room.width - 40 + 12) / (220 + 12));
   const width = (cards.room.width - 40 - 12 * (columns - 1)) / columns;
+  // The head's room as Mythwright's table head (gap 170): the view tabs 12 px under the head's last line, the row of tools
+  // 30 px tall.
+  const head = await page.evaluate(() => {
+    const view = document.querySelector('.mg-view:not([hidden]) .demo-notebook');
+    const head = view.querySelector('.mg-page-head');
+    const last = head.getBoundingClientRect().bottom - parseFloat(getComputedStyle(head).paddingBottom);
+    return { tabs: view.querySelector('.mg-viewtabs').getBoundingClientRect().top - last, tools: view.querySelector('.mg-viewtools').getBoundingClientRect().height };
+  });
+  said(near(head.tabs, 12) && near(head.tools, 30), `the view tabs ${head.tabs.toFixed(1)} px under the head's last line, the row of tools ${head.tools} px tall`);
   said(!cards.titled, 'no Titled by stands over the cards');
   said(near(a.left - cards.room.left, 20) && near(a.top - cards.room.top, 20) && near(b.left - a.left - a.width, 12) && near(a.width, width, 0.6), `the cards stand 20 px from the page's edges and 12 apart, ${a.width.toFixed(1)} px wide (${columns} a line)`);
   said(near(a.height, Math.max(96, 34 + 22 * 2 + 20)) && a.height >= 96 && cards.padding === '12px', `a card is ${a.height} px tall, at least 96, ${cards.padding} in`);

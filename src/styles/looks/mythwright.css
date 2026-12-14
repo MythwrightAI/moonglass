@@ -47,6 +47,9 @@
   --mg-month-date-family: var(--mg-font);
   /* A menu's look's line the keyboard is on (decision 0135): the client's third grey. */
   --mg-menu-current: var(--mg-switch-off);
+  /* A table page's head (gap 170): the view tabs 12 px under the head's last line, the row of tools 30 px tall. */
+  --mg-page-tabs-room: 12px;
+  --mg-viewtools-least: 30px;
 }
 /* Grid iron: greys and blacks, and a burnt orange for what is live. */
 :root[data-theme='grid-iron'] {

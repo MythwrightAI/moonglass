@@ -321,6 +321,8 @@ a.mg-page-crumb:focus-visible {
   align-items: center;
   gap: 4px;
   min-width: 0;
+  /* A row as tall as its tools, or as a look says (`--mg-viewtools-least`; Mythwright's row is 30 px, gap 170). */
+  min-height: var(--mg-viewtools-least, 0);
 }
 
 .mg-viewtools .mg-icon-button {
@@ -390,9 +392,10 @@ a.mg-page-crumb:focus-visible {
   margin: calc(-6px * var(--mg-density)) 0 calc(10px * var(--mg-density));
 }
 
-/* Under a compact head, the tabs stand as near its title's line as a head's own second line would. */
+/* Under a compact head, the tabs stand as near its title's line as a head's own second line would: 7 px under the head's
+   last line, or the room a look says (`--mg-page-tabs-room`; Mythwright's table head has 12, gap 170). */
 .mg-page-compact > .mg-page-body > :is(.mg-viewtabs, :has(> .mg-viewtabs:first-child)):first-child {
-  margin-top: calc(7px - 10px * var(--mg-density));
+  margin-top: calc(var(--mg-page-tabs-room, 7px) - 10px * var(--mg-density));
 }
 
 /* A page's top row (decision 0079, gap 32): where it is, then its icon and its title at 13 px and 600, on one line
@@ -633,4 +636,61 @@ a.mg-page-crumb:focus-visible {
   display: flex;
   flex-direction: column;
   padding: 0;
+}
+
+/* A chip (gap 171): a small toggle in a head's row, as Mythwright's graph says a kind with its dot and count: 26 px
+   tall, 10 px in, its words at 12.5 px in the faint ink while off, the words' ink on the raised ground with the strong
+   line while on; an off chip's dot faded. */
+.mg-button.chip,
+.mg-control.mg-button.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: calc(26px * var(--mg-tall));
+  min-height: 0;
+  padding: 0 10px;
+  border: 1px solid var(--mg-line);
+  border-radius: var(--mg-radius);
+  background: transparent;
+  color: var(--mg-faint);
+  font-size: calc(12.5px * var(--mg-size));
+  font-weight: 400;
+  white-space: nowrap;
+}
+
+.mg-button.chip[aria-pressed='true'] {
+  border-color: var(--mg-line-strong);
+  background: var(--mg-raised-solid, var(--mg-raised));
+  color: var(--mg-text);
+}
+
+.mg-chip-dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: var(--mg-radius-round);
+}
+
+.mg-button.chip[aria-pressed='false'] .mg-chip-dot {
+  opacity: 0.3;
+}
+
+.mg-chip-count {
+  color: var(--mg-faint);
+  font-variant-numeric: tabular-nums;
+}
+
+/* A compact head's tools beside its title rather than at its end (`actionsAt="title"`, gap 171), 8 px apart. */
+.mg-page-compact > .mg-page-head[data-actions='title'] {
+  gap: calc(8px * var(--mg-density));
+}
+
+/* Each tool a part of the head's own row, so each goes under the title alone where the row runs out of room. */
+.mg-page-compact > .mg-page-head[data-actions='title'] > .mg-page-actions {
+  display: contents;
+}
+
+.mg-page-compact > .mg-page-head[data-actions='title'] > .mg-page-titles {
+  flex: none;
+  max-width: 100%;
 }
