@@ -158,3 +158,4 @@ that exists, and this index to every entry with its status and date.
 | [0110](0110-five-parts-drawn-as-mythwrights.md) | Five parts drawn as Mythwright's, as options of the kit's | accepted | 2026-12-14 |
 | [0111](0111-frame-canvas-layers-drawn-by-one-device.md) | FrameCanvas's GPU layers are canvases in the frames, drawn by one device | proposed | 2026-12-14 |
 | [0112](0112-an-icon-picker-and-a-pages-icon.md) | An icon picker and a page's icon over its title | accepted | 2026-12-14 |
+| [0113](0113-a-records-properties-as-a-details-list.md) | A record's properties as a details list, and a row's Open in its first cell | accepted | 2026-12-14 |

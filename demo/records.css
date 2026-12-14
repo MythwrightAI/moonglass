@@ -1,0 +1,32 @@
+/* The demo's Records (demo/records.tsx): the Parts at the left, the part opened beside them, 388 px as Mythwright's
+   row peek, 14 px in. */
+
+.demo-records {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 388px;
+  height: 100%;
+  min-height: 0;
+}
+
+.demo-records-table {
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.demo-records-side {
+  min-width: 0;
+  overflow: auto;
+  padding: 14px;
+  border-left: 1px solid var(--mg-line);
+}
+
+.demo-records-title {
+  margin: 0 0 12px;
+  font-size: calc(18px * var(--mg-size));
+}
+
+.demo-records-none {
+  color: var(--mg-dim);
+}

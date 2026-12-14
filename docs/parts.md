@@ -860,6 +860,20 @@ const icons = [{ name: 'calendar', words: 'date,schedule' }, …];
 
 `test/iconpick.test.ts`, `test/icons.mjs` with the shot `icon-picker`. The demo's Icons, from the palette.
 
+## A record's properties as a details list, and a row's Open
+
+```tsx
+<TableView source={rows} label="Parts" look="grid" openButton="Open" onOpen={(row, index) => open(index)} />
+<Inspector look="details" parts={[{ title: 'Fields', fields }, { title: 'Stamps', fields: [{ id: 'made', label: 'Created', value: made, fixed: true }] }]}
+  onChange={(id, value) => write(id, value)} />
+```
+
+- Decision 0113, gap 118: Mythwright's details list, a 96 px column of labels (`--mg-inspect-label`) beside values as
+  words, a box only while one is written in, no title or headings; `fixed` fields are the stamps.
+- `openButton` puts Open in each row's first cell as the row is pointed at; Enter on a row opens it as before.
+
+`test/records.mjs` with the shot `record-details`. The demo's Records, from the palette.
+
 ## A design canvas's marks, and snapping
 
 ```tsx

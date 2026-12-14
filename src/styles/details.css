@@ -1,0 +1,130 @@
+/* A record's properties as Mythwright's details list, and a row's Open in its first cell (gap 118, decision 0113), as its
+   client draws them (`topicpage.css`'s `.topic-details-list`, `rowpage.css`, `table.css`'s `.grid-open`): a 96 px column
+   of labels at 12 px in the dim ink, cut where long, beside values at 13.5 px, 8 px between lines and 14 between the
+   columns; a value is words on a line 22 px tall, starting 6 px out to the left, a ground under it as it is pointed at
+   and a box round it only while it is written in; a stamp is words alone. No title, no headings. The Open button is 22
+   px tall, 8 px in, 6 px from the cell's right and top, at 12 px on the second ground, shown as the row is pointed at. */
+
+.mg-inspector[data-look='details'] {
+  --mg-inspect-label: calc(96px * var(--mg-size));
+  --mg-field: calc(22px * var(--mg-tall));
+  display: grid;
+  gap: calc(8px * var(--mg-density));
+  align-content: start;
+  min-width: 0;
+}
+
+.mg-inspector[data-look='details'] .mg-inspect-part {
+  display: grid;
+  grid-template-columns: var(--mg-inspect-label) minmax(0, 1fr);
+  align-items: center;
+  gap: calc(8px * var(--mg-density)) 14px;
+  padding: 0;
+  border: 0;
+}
+
+.mg-inspector[data-look='details'] :is(.mg-inspect-field, .mg-inspect-field > label, .mg-inspect-pair) {
+  display: contents;
+}
+
+.mg-inspector[data-look='details'] .mg-inspect-label {
+  min-width: 0;
+  color: var(--mg-dim);
+  font-size: calc(12px * var(--mg-size));
+}
+
+.mg-inspector[data-look='details'] .mg-inspect-control {
+  justify-self: start;
+  align-items: center;
+  max-width: calc(100% + 6px);
+  min-height: var(--mg-field);
+  margin-left: -6px;
+  color: var(--mg-text);
+  font-size: calc(13.5px * var(--mg-size));
+}
+
+.mg-inspector[data-look='details'] .mg-inspect-control.mg-inspect-fixed {
+  margin-left: 0;
+}
+
+.mg-inspector[data-look='details'] .mg-inspect-control :is(input, select) {
+  field-sizing: content;
+  width: auto;
+  min-width: 4ch;
+  max-width: 100%;
+  height: var(--mg-field);
+  padding: 2px 6px;
+  border-color: transparent;
+  background-color: transparent;
+  font-size: calc(13.5px * var(--mg-size));
+}
+
+.mg-inspector[data-look='details'] .mg-inspect-control :is(input, select)::placeholder {
+  color: var(--mg-faint);
+}
+
+.mg-inspector[data-look='details'] .mg-inspect-control :is(input, select):hover {
+  background-color: var(--mg-hover, rgba(255, 255, 255, 0.05));
+}
+
+/* Written in, a value is a box on the ground, as tall as the line it stands on. */
+.mg-inspector[data-look='details'] .mg-inspect-control :is(input, select):focus {
+  border-color: var(--mg-line-strong);
+  background-color: var(--mg-bg);
+}
+
+.mg-inspector[data-look='details'] .mg-inspect-control select {
+  padding-right: 6px;
+  background-image: none;
+}
+
+.mg-inspector[data-look='details'] .mg-inspect-control select:is(:hover, :focus) {
+  padding-right: 20px;
+  background-image: linear-gradient(45deg, transparent 50%, var(--mg-dim) 50%), linear-gradient(135deg, var(--mg-dim) 50%, transparent 50%);
+}
+
+.mg-inspect-said {
+  min-width: 0;
+  overflow-wrap: break-word;
+}
+
+.mg-inspector[data-look='details'] :is(.mg-inspect-wrong, .mg-inspect-note, .mg-inspect-over) {
+  grid-column: 2;
+  margin: 0;
+  font-size: calc(12px * var(--mg-size));
+}
+
+.mg-cell-open {
+  position: absolute;
+  right: 6px;
+  top: 6px;
+  display: inline-flex;
+  align-items: center;
+  visibility: hidden;
+  height: calc(22px * var(--mg-tall));
+  box-sizing: border-box;
+  padding: 0 8px;
+  border: 1px solid var(--mg-line-strong);
+  border-radius: var(--mg-radius);
+  background: var(--mg-bg-2, var(--mg-raised));
+  color: var(--mg-dim);
+  font: inherit;
+  font-size: calc(12px * var(--mg-size));
+  font-weight: normal;
+  cursor: pointer;
+}
+
+.mg-cell-open:hover {
+  color: var(--mg-text);
+}
+
+.mg-row:hover .mg-cell-open,
+.mg-cell-open:focus-visible {
+  visibility: visible;
+}
+
+@media (hover: none) {
+  .mg-cell-open {
+    visibility: visible;
+  }
+}

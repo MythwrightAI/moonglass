@@ -4,6 +4,17 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.91.0 (2026-12-14)
+
+A record's properties as Mythwright's details list, and a row's Open in its first cell (gap 118; decision 0113).
+
+- `Inspector look="details"`: no title or headings, a 96 px column of labels at 12 px beside values at 13.5 px on lines
+  22 px tall, 8 px apart; a value is words starting 6 px out, a box only while it is written in. A field's `fixed` says
+  it as words, never written: the stamps.
+- A table's `openButton` (`Open`): a button in each row's first cell, 22 px tall 6 px from the cell's right and top,
+  shown as the row is pointed at, opening the row as `onOpen` does.
+- The demo's Records (from the palette); `test/records.mjs` with the shot `record-details`.
+
 ## 0.90.0 (2026-12-14)
 
 An icon picker, and a page's icon over its title, as Mythwright's (gap 112; decision 0112).

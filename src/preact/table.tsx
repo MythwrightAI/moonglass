@@ -123,6 +123,11 @@ export interface TableLookProps extends TableLook {
   /** Icon buttons at each row's end, before its menu where it has one (gap 59). */
   rowTools?: readonly RowTool[];
   /**
+   * A button in each row's first cell, these its words (`Open`), shown as the row is pointed at: pressed, the row is
+   * opened (`onOpen`), as Mythwright's table opens a row into its side peek (gap 118). The keys open it by Enter.
+   */
+  openButton?: string;
+  /**
    * The row's tools and menu held at the table's right edge as it scrolls sideways, under a head of their own (the
    * words given, or none with `true`), the columns before them cut (gap 68).
    */
@@ -203,7 +208,7 @@ const idOf = (label: string) => label.replace(/[^A-Za-z0-9_-]/g, '-');
 
 export function TableView(props: TableViewProps) {
   const { source, label, onChoose, chosen: asked, follow = false, onWidths, app, headMenu, picked = NOTHING_PICKED, onPick, onOpen } = props;
-  const { onAddField, foot, cell: drawCell, headIcon, rowMenu, rowMenuContext, rowTools = [], bandCount, sub, subTone, bandRows, cards, toolsPinned } = props;
+  const { onAddField, foot, cell: drawCell, headIcon, rowMenu, rowMenuContext, rowTools = [], bandCount, sub, subTone, bandRows, cards, toolsPinned, openButton } = props;
   // Narrower than the app says, each row is a card (gap 56): no numbers, nothing to fill the width or add a field.
   const [boxWidth, setBoxWidth] = useState(Number.POSITIVE_INFINITY);
   const asCards = cards === true || (typeof cards === 'number' && boxWidth < cards);
@@ -869,6 +874,19 @@ export function TableView(props: TableViewProps) {
                       <When field={field} value={value} />
                     ) : (
                       shownCell(field, value)
+                    )}
+                    {column === 0 && openButton && onOpen && !isNew && row && (
+                      <button
+                        type="button"
+                        class="mg-cell-open"
+                        tabIndex={-1}
+                        aria-label={`${openButton} ${shownCell(field, value)}`}
+                        onMouseDown={(event) => event.stopPropagation()}
+                        onClick={(event) => (event.stopPropagation(), openRow(index))}
+                        onDblClick={(event) => event.stopPropagation()}
+                      >
+                        {openButton}
+                      </button>
                     )}
                   </div>
                 );

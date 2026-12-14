@@ -46,6 +46,8 @@ demo entries, a decision entry, `docs/parts.md` and the changelog. Versions stay
   `steps`, `lazy`, `measures`, `start`, `workshops`, `viewparts`, `properties` and `avatars` on its tree.
 - The whole suite on 0.89.0's tree (9c3f0b5), the batch's end: 85 of 85 passed.
 - 0.90.0 (gap 112, moonglass-25): `icons.mjs` passed in three copies at once; `start` and `reactions` on its tree.
+- 0.91.0 (gap 118, moonglass-26): `records.mjs` passed in three copies at once; `designside`, `grids`, `workshops` and
+  `cards` on its tree.
 
 ## Next, in order
 
@@ -138,7 +140,8 @@ A8. **Gaps 118 and 119 from the client** (the coordinator, 2026-12-14, after 112
    `docs/parity.md` has the measures):
    - **118**: a record's properties as Mythwright's details list: a 96 px label column, values as plain words (13.5 px)
      that become a box only as they are pressed, no heading, the stamps (Created, Last edited, by whom) lines of the same
-     list; and an Open button inside a row's title cell as the row is pointed at. A look of the `Inspector`, or a part.
+     list; and an Open button inside a row's title cell as the row is pointed at. Done in 0.91.0 (`Inspector
+     look="details"`, a table's `openButton`, decision 0113).
    - **119**: a dialog 420 px wide with no head bar, its title over its words; an ordered box of pills, each with its ×,
      typed into to add one and dragged by a grip to move it (the board's columns dialog); System's Version's release
      lines as quiet buttons 28.8 px tall.

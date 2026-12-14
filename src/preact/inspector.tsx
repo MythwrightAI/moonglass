@@ -7,6 +7,12 @@
 //
 //   <Inspector title="Button" parts={[{ title: 'Size', fields: [width, height] }, { title: 'Type', fields: [[size, weight]] }]}
 //     onChange={(id, value) => app.set(id, value)} onReset={(id) => app.reset(id)} />
+//
+// `look="details"` draws a record's properties as Mythwright's details list (gap 118, decision 0113): no title and no
+// headings, a 96 px column of labels beside values said as plain words that are a box only while they are written in,
+// and the stamps (Created, Last edited) lines of the same list, `fixed`, never a box.
+//
+//   <Inspector look="details" parts={[{ title: 'Fields', fields }, { title: 'Stamps', fields: stamps }]} onChange={write} />
 
 import type { ComponentChildren } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
@@ -33,6 +39,8 @@ export interface InspectField {
   note?: string;
   /** A choice beside the box, in a third column (a size's fixed, hug or fill). */
   beside?: InspectField;
+  /** Said as words and never written: a stamp, as Created or Last edited by. */
+  fixed?: boolean;
 }
 
 export interface InspectPart {
@@ -45,8 +53,10 @@ export interface InspectPart {
 type Answer = string | null | void;
 
 export interface InspectorProps {
-  /** What is chosen: its name, "2 selected", "Nothing selected". */
-  title: ComponentChildren;
+  /** What is chosen: its name, "2 selected", "Nothing selected"; a details list has none. */
+  title?: ComponentChildren;
+  /** The design canvas's inspector (the usual), or a record's properties as Mythwright's details list. */
+  look?: 'inspector' | 'details';
   parts: readonly InspectPart[];
   /** A field written: the app writes it, or answers with a sentence why not. */
   onChange: (id: string, value: string) => Answer | Promise<Answer>;
@@ -63,7 +73,7 @@ export interface InspectorProps {
 
 let made = 0;
 
-function Field({ field, writes, onChange, onReset, offersOf }: { field: InspectField; writes: boolean; onChange: InspectorProps['onChange']; onReset?: InspectorProps['onReset']; offersOf: (field: InspectField) => string | undefined }) {
+function Field({ field, writes, onChange, onReset, offersOf, details }: { field: InspectField; writes: boolean; onChange: InspectorProps['onChange']; onReset?: InspectorProps['onReset']; offersOf: (field: InspectField) => string | undefined; details: boolean }) {
   const [text, setText] = useState(field.value);
   const [wrong, setWrong] = useState<string | null>(null);
   const shown = useRef(field.value);
@@ -81,6 +91,7 @@ function Field({ field, writes, onChange, onReset, offersOf }: { field: InspectF
     setWrong(typeof answer === 'string' && answer ? answer : null);
   };
   const box = (one: InspectField, own: boolean) => {
+    if (one.fixed) return <span class="mg-inspect-said">{one.value || (details ? 'Empty' : '')}</span>;
     const set = own ? commit : (said: string) => said !== one.value && void onChange(one.id, said);
     if (one.kind === 'choice')
       return (
@@ -97,7 +108,7 @@ function Field({ field, writes, onChange, onReset, offersOf }: { field: InspectF
       <input
         aria-label={one.label}
         value={text}
-        placeholder={one.placeholder}
+        placeholder={one.placeholder ?? (details ? 'Empty' : undefined)}
         list={offersOf(one)}
         readOnly={!writes}
         spellcheck={false}
@@ -119,7 +130,7 @@ function Field({ field, writes, onChange, onReset, offersOf }: { field: InspectF
     <div class="mg-inspect-field" data-field={field.id} data-marked={field.marked ? 'true' : undefined} data-beside={field.beside ? 'true' : undefined}>
       <label>
         <span class="mg-inspect-label">{field.label}</span>
-        <span class={`mg-inspect-control${colour ? ' mg-inspect-coloured' : ''}${field.suffix ? ' mg-inspect-suffixed' : ''}`} data-suffix={field.suffix}>
+        <span class={`mg-inspect-control${colour ? ' mg-inspect-coloured' : ''}${field.suffix ? ' mg-inspect-suffixed' : ''}${field.fixed ? ' mg-inspect-fixed' : ''}`} data-suffix={field.suffix}>
           {colour && <span class="mg-inspect-swatch" style={{ background: field.swatch ?? text }} />}
           {box(field, true)}
         </span>
@@ -146,7 +157,8 @@ function Field({ field, writes, onChange, onReset, offersOf }: { field: InspectF
 }
 
 /** The inspector of what is chosen: its title, the app's lines, and its parts of fields. */
-export function Inspector({ title, parts, onChange, onReset, writes = true, refused = null, empty, children }: InspectorProps) {
+export function Inspector({ title, look = 'inspector', parts, onChange, onReset, writes = true, refused = null, empty, children }: InspectorProps) {
+  const details = look === 'details';
   const own = useRef(`mg-inspect-${++made}`);
   const lists = new Map<string, string>();
   for (const part of parts)
@@ -157,7 +169,7 @@ export function Inspector({ title, parts, onChange, onReset, writes = true, refu
       }
   const offersOf = (one: InspectField) => (one.offers?.length ? lists.get(one.offers.join('\u0000')) : undefined);
   return (
-    <section class="mg-inspector" aria-label="Inspector">
+    <section class="mg-inspector" data-look={details ? 'details' : undefined} aria-label={details ? 'Details' : 'Inspector'}>
       {[...lists].map(([key, id]) => (
         <datalist key={id} id={id}>
           {key.split('\u0000').map((offer) => (
@@ -165,7 +177,7 @@ export function Inspector({ title, parts, onChange, onReset, writes = true, refu
           ))}
         </datalist>
       ))}
-      <h3 class="mg-canvas-heading mg-inspector-title">{title}</h3>
+      {title !== undefined && !details && <h3 class="mg-canvas-heading mg-inspector-title">{title}</h3>}
       {refused && (
         <p class="mg-inspect-wrong" role="alert">
           {refused}
@@ -175,14 +187,14 @@ export function Inspector({ title, parts, onChange, onReset, writes = true, refu
       {children}
       {parts.map((part) => (
         <div key={part.title} class="mg-inspect-part" data-part={part.title}>
-          <h4>{part.title}</h4>
+          {!details && <h4>{part.title}</h4>}
           {part.fields.map((one) =>
             'id' in one ? (
-              <Field key={one.id} field={one} writes={writes} onChange={onChange} onReset={onReset} offersOf={offersOf} />
+              <Field key={one.id} field={one} writes={writes} onChange={onChange} onReset={onReset} offersOf={offersOf} details={details} />
             ) : (
               <div key={`${one[0].id}+${one[1].id}`} class="mg-inspect-pair">
                 {one.map((each) => (
-                  <Field key={each.id} field={each} writes={writes} onChange={onChange} onReset={onReset} offersOf={offersOf} />
+                  <Field key={each.id} field={each} writes={writes} onChange={onChange} onReset={onReset} offersOf={offersOf} details={details} />
                 ))}
               </div>
             ),
