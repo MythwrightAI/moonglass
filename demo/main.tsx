@@ -53,6 +53,8 @@ import { addArchive } from './archive.tsx';
 import { addTeam } from './team.tsx';
 import { addInspections } from './inspections.tsx';
 import { addChannel } from './channel.tsx';
+import { addStream } from './stream.tsx';
+import { addRun } from './run.tsx';
 import { addStart } from './start.tsx';
 import { ledgerServer as serverOfLedger } from './ledgerserver.ts';
 import type { EffectsHook } from './effects.ts';
@@ -381,6 +383,8 @@ addArchive(app);
 addTeam(app);
 addInspections(app);
 addChannel(app);
+addStream(app, asked.has('still'));
+addRun(app);
 addStart(app);
 const PLACES_KEY = 'moonglass-demo-places-1';
 try {
@@ -532,6 +536,8 @@ app.keymaps.add({
       'alt+shift+i': 'view.open.inspections',
       'alt+shift+c': 'view.open.crew',
       'alt+shift+m': 'view.open.channel',
+      'alt+shift+l': 'view.open.stream',
+      'alt+shift+r': 'view.open.run',
       'alt+shift+h': 'view.open.start',
       'alt+shift+g': 'view.open.guide',
       'alt+o': 'order.new',

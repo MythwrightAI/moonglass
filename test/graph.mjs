@@ -1,6 +1,6 @@
 // A graph (decision 0032), on the demo's supply graph (Alt+L): laid out in the app's frames and then still, asking for
 // no frame at rest; the arrows choosing a thing and going along its links, F framing it, a click choosing what is under
-// it, Esc letting go, Enter opening; kinds turned off and words searched for; zoomed by the keys every surface has and
+// it, Esc letting go, Enter opening, the app told each choice; kinds turned off and words searched for; zoomed by the keys every surface has and
 // still again after; laid out in a worker, and to the same places on the page (asked to, a worker refused, a worker
 // that fails). Its shot, laid out the same each time, is held to a baseline.
 //
@@ -68,6 +68,8 @@ try {
   await page.mouse.click(middle.x, middle.y);
   await page.waitForTimeout(150);
   said(letGo === null && (await chosen()) === second, `F frames the chosen thing, Esc lets it go, a click on it chooses it again (${await chosen()})`);
+  const told = await page.evaluate(() => window.moonglassGraphChoices.slice(-4));
+  said(told.join() === [first, second, null, second].join(), `the app is told each choice: by the arrows, Esc letting go, and a single press (${told.map(String).join(', ')})`);
 
   // A press that pans is no click: what it ends over is not chosen.
   await page.mouse.move(middle.x + 200, middle.y + 120);

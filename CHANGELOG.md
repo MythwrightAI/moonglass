@@ -4,6 +4,28 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.60.0 (2026-12-13)
+
+A log that follows a stream, a run's steps as boxes and as a graph, and a message list's parts and reveal (decisions
+0084 and 0085; 42, 46, 48, gaps 70, 71 and 72).
+
+- `LogView` over a `LogSource`: what is kept read first, then lines as they come, followed at the foot; scrolled up,
+  what is read stays still and the lines come are counted on a button that goes back down. Windowed by measured
+  heights, wrapping or one row each; monospace, a line's time and level quiet, its tone by its level; earlier lines
+  fetched near the top, the start let go of said; a search (Ctrl+F, Enter and Shift+Enter) and Copy (42).
+- `MessageList`'s `parts` (the app's content under a message's words, measured with the line as it changes height),
+  `initials` (passed to its avatars) and `reveal` (a message brought into sight with the keyboard, older pages fetched
+  until it comes) (70).
+- `StepRow`: a run's steps as boxes with arrows between, lit by state, ← → Home End and a press choosing (46).
+  `RunGraph`: the steps' list beside a canvas of nodes laid out left to right in the order they ran, by what each
+  needs where said; chosen in one, chosen in the other; the canvas a `ZoomArea` that fits until moved (48).
+  `ZoomArea`'s `fitMost`, `fitLeast` and `fitView`.
+- Panels that meet with `dock-edge` 0 draw one line where they meet, not two (71).
+- `GraphCanvas`'s `onChoose`: each choice told, by a single press or the keys, null on letting go (72).
+- The demo's Run log (Alt+Shift+L) and Run (Alt+Shift+R); the Channel's avatars by `firstWordsInitials`, a choice answered in place under a
+  message, and Go to the channel's first message in the palette. `test/logs.mjs` and `test/runs.mjs` with the shots
+  `log-view` and `run-views`.
+
 ## 0.59.0 (2026-12-13)
 
 The frame's measures and quiet lines (decision 0083; gaps 61 and 62).

@@ -2,8 +2,9 @@
 // drawn; messages carried on by their author drawn without a name, a line for each day and one before what is new;
 // older messages fetched as the list nears its top, what was being read staying where it was; ↑ ↓ Home End from message
 // to message; Enter opening a thread beside the list and Esc closing it; an action answered and one refused in a
-// sentence; a message sent drawn faint until it is, one refused said under it, the list following at its foot. Its shot
-// `message-list` is held to a baseline.
+// sentence; a message sent drawn faint until it is, one refused said under it, the list following at its foot; the app's
+// initials and its part under a message's words, measured as it grows; a message revealed though older than what is
+// had. Its shot `message-list` is held to a baseline.
 //
 //   node test/messages.mjs [address] [--accept]   the address defaults to http://127.0.0.1:7791 (./serve first)
 
@@ -156,6 +157,42 @@ try {
   await page.mouse.move(700, 845);
   await page.waitForFunction(() => !document.querySelector('.mg-toast'), null, { timeout: 8000 }).catch(() => {});
   await pictures.look(page, 'message-list', { mask: ['.mg-topbar .mg-spark', '.mg-toasts'] });
+
+  // The app's initials, and its part under a message's words measured with the line as it grows.
+  await page.evaluate((list) => { const el = document.querySelector(list); el.scrollTop = el.scrollHeight; }, list);
+  await frames();
+  const letters = await page.evaluate((list) => [...document.querySelectorAll(`${list} .mg-message .mg-avatar`)].map((one) => `${one.getAttribute('aria-label')}=${one.textContent}`), list);
+  const asked = await page.evaluate((list) => [...document.querySelectorAll(`${list} .mg-message`)].reverse().find((one) => one.querySelector('.demo-asked button') && one.getBoundingClientRect().top > document.querySelector(list).getBoundingClientRect().top)?.dataset.key, list);
+  const grown = async () => page.evaluate(({ list, asked }) => {
+    const one = document.querySelector(`${list} .mg-messages-line[data-key="${asked}"]`);
+    const next = [...document.querySelectorAll(`${list} .mg-messages-line`)].filter((each) => parseFloat(each.style.top) > parseFloat(one.style.top)).sort((a, b) => parseFloat(a.style.top) - parseFloat(b.style.top))[0];
+    return { tall: one.getBoundingClientRect().height, gap: next ? Math.round(next.getBoundingClientRect().top - one.getBoundingClientRect().bottom) : 0 };
+  }, { list, asked });
+  const was = asked ? await grown() : null;
+  if (asked) await page.locator(`${list} .mg-message[data-key="${asked}"] .demo-asked button`, { hasText: 'Approve' }).click();
+  await page.waitForFunction(({ list, asked }) => document.querySelector(`${list} .mg-message[data-key="${asked}"] .demo-asked-said`), { list, asked }, { timeout: 3000 }).catch(() => {});
+  await frames();
+  await frames();
+  const now = asked ? await grown() : null;
+  const initialled = letters.length > 0 && letters.every((one) => { const [name, said] = one.split('='); const words = name.split('-'); return said === (words.length > 1 ? `${words[0][0]}${words[1][0]}` : name.slice(0, 2)).toUpperCase(); });
+  said(initialled && asked && now.tall > was.tall + 2 && was.gap === 0 && now.gap === 0, `the app's initials on the avatars (${letters.slice(0, 2).join(', ')}); its part answered in place under ${asked}'s words grows the line ${was && Math.round(now.tall - was.tall)} px, the next line under it with no gap or overlap (${now?.gap} px)`);
+
+  // A message revealed, fetched for though it is older than what is had: in sight with the keyboard.
+  await page.keyboard.press('Control+k');
+  await page.waitForSelector('.mg-palette-field');
+  await page.keyboard.type("Go to the channel's first message");
+  await page.waitForFunction(() => document.querySelector('.mg-palette:not([data-presence="leaving"]) .mg-palette-list [aria-selected="true"] span')?.textContent === "Go to the channel's first message", null, { timeout: 5000 }).catch(() => {});
+  await page.keyboard.press('Enter');
+  await page.waitForFunction(() => document.activeElement?.dataset?.key === 'm0000', null, { timeout: 15000 }).catch(() => {});
+  await frames();
+  const reached = await page.evaluate((list) => {
+    const el = document.querySelector(list);
+    const one = document.activeElement;
+    const box = one.getBoundingClientRect();
+    const room = el.getBoundingClientRect();
+    return { key: one.dataset?.key, inSight: box.top >= room.top - 1 && box.bottom <= room.bottom + 1, had: el.querySelectorAll('.mg-message').length };
+  }, list);
+  said(reached.key === 'm0000' && reached.inSight, `a message older than what was had revealed: older pages fetched until it came, then brought into sight with the keyboard (${reached.key ?? 'not reached'})`);
 
   const left = await unreachable(page);
   said(left.length === 0, `every command has keys (${left.join(', ') || 'none left'})`);

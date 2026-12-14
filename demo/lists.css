@@ -73,3 +73,49 @@
   height: auto;
   min-height: 0;
 }
+
+/* An app's part under a message: a choice answered in place, the line growing by the sentence said. */
+.demo-asked-choices {
+  display: inline-flex;
+  gap: 6px;
+}
+
+.demo-asked-said {
+  margin: 0;
+  color: var(--mg-dim);
+  font-size: calc(12px * var(--mg-size));
+}
+
+/* The Run log: the log view with the page's room round it. */
+.demo-stream {
+  box-sizing: border-box;
+  height: 100%;
+  padding: 12px 16px;
+}
+
+/* The Run: its row of boxes over its graphs. */
+.demo-run {
+  display: grid;
+  gap: 10px;
+  align-content: start;
+  padding: 16px 20px;
+}
+
+.demo-run-head {
+  margin: 6px 0 0;
+  font-size: 15px;
+}
+
+.demo-run-chosen {
+  margin: 0;
+  color: var(--mg-dim);
+  font-size: 12.5px;
+}
+
+.demo-run-graph {
+  height: 340px;
+}
+
+.demo-run-build {
+  height: 260px;
+}

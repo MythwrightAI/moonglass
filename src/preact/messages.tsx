@@ -44,6 +44,18 @@ export interface MessageListProps {
   thread?: ComponentChildren;
   /** Said where there are no messages. */
   empty?: ComponentChildren;
+  /**
+   * The app's own content under a message's words (choices answered in place, attachments, offers, reactions): drawn
+   * in the message's line and measured with it, so the list stays laid out exactly as it changes height.
+   */
+  parts?: (message: Message) => ComponentChildren;
+  /** The app's own initials for an author, or how it makes them from a name; the kit's `initialsOf` by default. */
+  initials?: string | ((name: string) => string);
+  /**
+   * A message to bring into sight and give the keyboard, as an address's `#` or an inbox line opening it would. One
+   * older than what is had is fetched for, older pages asked until it comes or there are none.
+   */
+  reveal?: string | null;
 }
 
 /** A line's height before it is measured: a day's line, the new line, a message with or without its name. */
@@ -60,7 +72,7 @@ const firstWhole = (laid: LaidLines, top: number) => {
 };
 
 export function MessageList(props: MessageListProps) {
-  const { source, label, lastRead, me, marks, resolveImage, actions = [], onThread, threadOf, thread, empty } = props;
+  const { source, label, lastRead, me, marks, resolveImage, actions = [], onThread, threadOf, thread, empty, parts, initials, reveal } = props;
   useHeard((heard) => (source.listen ? source.listen(heard) : () => {}));
   const messages = source.messages();
   const now = props.now ?? Date.now();
@@ -87,6 +99,13 @@ export function MessageList(props: MessageListProps) {
   const moving = useRef(false);
   const [refused, setRefused] = useState<ReadonlyMap<string, string>>(() => new Map());
   const placed = messages.map((one) => one.id);
+  // A message asked to be revealed, until it is (or cannot be): taken up as `reveal` changes, never again for the same.
+  const revealing = useRef<string | null>(null);
+  const revealed = useRef<string | null | undefined>(undefined);
+  if (reveal !== revealed.current) {
+    revealed.current = reveal;
+    revealing.current = reveal ?? null;
+  }
 
   // Asked once at a time, whichever drawing's listener asks.
   const asking = useRef(false);
@@ -116,6 +135,20 @@ export function MessageList(props: MessageListProps) {
 
   const reading = useRef(read);
   reading.current = read;
+  // A line that changes height on its own (an app's part answered, a picture come) is measured again as it does.
+  const lineWatch = useRef<ResizeObserver | null>(null);
+  const watched = useRef(new WeakSet<Element>());
+  if (!lineWatch.current && typeof ResizeObserver !== 'undefined')
+    lineWatch.current = new ResizeObserver((changed) => {
+      for (const one of changed) {
+        const key = (one.target as HTMLElement).dataset.key;
+        const tall = Math.round(one.target.getBoundingClientRect().height);
+        if (key !== undefined && heights.current.has(key) && heights.current.get(key) !== tall) {
+          remeasured((n) => n + 1);
+          return;
+        }
+      }
+    });
   useLayoutEffect(() => {
     const el = box.current!;
     let waiting: number | null = null;
@@ -131,6 +164,7 @@ export function MessageList(props: MessageListProps) {
     el.addEventListener('scroll', onScroll, { passive: true });
     return () => {
       watch.disconnect();
+      lineWatch.current?.disconnect();
       el.removeEventListener('scroll', onScroll);
       if (waiting !== null) cancelAnimationFrame(waiting);
     };
@@ -150,6 +184,10 @@ export function MessageList(props: MessageListProps) {
     }
     let changed = false;
     for (const line of el.querySelectorAll<HTMLElement>('.mg-messages-line')) {
+      if (!watched.current.has(line)) {
+        watched.current.add(line);
+        lineWatch.current?.observe(line);
+      }
       const key = line.dataset.key!;
       // In whole pixels, so every line stands on a whole pixel and its words are drawn the same each time.
       const tall = Math.round(line.getBoundingClientRect().height);
@@ -160,6 +198,15 @@ export function MessageList(props: MessageListProps) {
     }
     if (changed) remeasured((n) => n + 1);
     else if (view.top !== el.scrollTop) setView({ top: el.scrollTop, height: el.clientHeight });
+    // A message asked for: brought into sight once it is had, else older pages asked for until it is or none are left.
+    const sought = revealing.current;
+    if (sought) {
+      if (placed.includes(sought)) {
+        revealing.current = null;
+        goTo(sought);
+      } else if (source.older && source.hasOlder?.()) askOlder();
+      else if (!asking.current) revealing.current = null;
+    }
     // A list shorter than its room asks for older messages to fill it.
     if (!changed && laid.height <= el.clientHeight) askOlder();
   });
@@ -268,7 +315,7 @@ export function MessageList(props: MessageListProps) {
         aria-label={carried ? undefined : `${message.name}, ${messageTime(message.at)}`}
         onFocus={(event) => event.target === event.currentTarget && setChosen(message.id)}
       >
-        <span class="mg-message-side">{carried ? <span class="mg-message-time-side">{messageTime(message.at)}</span> : <Avatar who={{ id: message.author, name: message.name, picture: message.picture }} size="medium" />}</span>
+        <span class="mg-message-side">{carried ? <span class="mg-message-time-side">{messageTime(message.at)}</span> : <Avatar who={{ id: message.author, name: message.name, picture: message.picture }} size="medium" initials={initials} />}</span>
         <div class="mg-message-main">
           {!carried && (
             <div class="mg-message-head">
@@ -280,6 +327,7 @@ export function MessageList(props: MessageListProps) {
           <div class="mg-message-words">
             <Prose source={message.text} compact marks={marks} resolveImage={resolveImage} id={`m-${message.id}`} />
           </div>
+          {parts && <div class="mg-message-parts">{parts(message)}</div>}
           {why && (
             <p class="mg-message-refused" role="alert">
               {why}

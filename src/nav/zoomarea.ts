@@ -21,6 +21,12 @@ export interface ZoomAreaOptions {
   /** Told the view as it changes (to show the zoom). */
   viewed?: (view: View2D) => void;
   limits?: { min: number; max: number };
+  /**
+   * The scales a fit keeps between, within `limits`: never larger than `fitMost` (1 keeps it its own size), never
+   * smaller than `fitLeast`, where what does not fit then shows its start.
+   */
+  fitMost?: number;
+  fitLeast?: number;
 }
 
 export class ZoomArea implements NavTarget {
@@ -81,8 +87,23 @@ export class ZoomArea implements NavTarget {
   }
 
   fit(): void {
+    this.show(this.fitView());
+  }
+
+  /**
+   * The view a fit comes to: the content whole about the middle, within `fitLeast` and `fitMost`; where it cannot be
+   * whole at the least, its start (the top left) is shown rather than its middle.
+   */
+  fitView(): View2D {
     const { width, height } = this.size();
-    this.show(fitBox(this.options.bounds(), width, height, 24, this.options.limits));
+    const { limits, fitMost, fitLeast } = this.options;
+    const kept = fitMost === undefined && fitLeast === undefined ? limits : { min: fitLeast ?? limits?.min ?? 0.05, max: fitMost ?? limits?.max ?? 40 };
+    const box = this.options.bounds();
+    const view = fitBox(box, width, height, 24, kept);
+    if (fitLeast === undefined) return view;
+    const wide = box.width * view.scale > width - 48;
+    const tall = box.height * view.scale > height - 48;
+    return { scale: view.scale, x: wide ? box.x - 24 / view.scale : view.x, y: tall ? box.y - 24 / view.scale : view.y };
   }
 
   actualSize(): void {

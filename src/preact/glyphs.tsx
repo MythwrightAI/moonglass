@@ -35,6 +35,11 @@ const PATHS: Record<string, string> = {
   'kind-text': 'M3.5 18L8 6h1.4l4.5 12M5.2 14h7M17.5 11.5a2.5 3 0 1 0 0 6 2.5 3 0 0 0 0-6zM20 11v7',
   'kind-number': 'M10 4L8 20M16 4l-2 16M4.5 9h15M4 15h15',
   'kind-choice': 'M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16zM8.5 10.5L12 14l3.5-3.5',
+  // A log's tools (decision 0084): Copy, and the found lines before and after.
+  copy: 'M9 9h10v11H9zM15 9V4H5v11h4',
+  up: 'M6 15l6-6 6 6',
+  minus: 'M5 12h14',
+  down: 'M6 9l6 6 6-6',
   'kind-checkbox': 'M5 5h14v14H5zM8.5 12l2.5 2.5 4.5-5',
 };
 

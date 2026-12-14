@@ -54,6 +54,10 @@ export function bigGraph(n: number): GraphSource {
 /** The places the graph last settled at, for a check. */
 export let graphSettled: ReadonlyMap<string, { x: number; y: number }> | null = null;
 
+/** What the Graph was told was chosen, in turn: a check reads it (`window.moonglassGraphChoices`). */
+const graphChoices: Array<string | null> = [];
+(window as unknown as { moonglassGraphChoices: unknown }).moonglassGraphChoices = graphChoices;
+
 /** The Graph view: what is opened is said in a toast; `?graphworker=off` lays it out on the page. */
 export function SupplyGraph({ app, source }: { app: MoonGlass; source: GraphSource }) {
   const worker = new URLSearchParams(location.search).get('graphworker') !== 'off';
@@ -65,6 +69,7 @@ export function SupplyGraph({ app, source }: { app: MoonGlass; source: GraphSour
       worker={worker}
       onSettled={(places) => (graphSettled = new Map([...places].map(([id, at]) => [id, { x: at.x, y: at.y }])))}
       onOpen={(node) => app.toasts.add(`${node.label}: a ${node.kind ?? 'thing'}`)}
+      onChoose={(node) => graphChoices.push(node?.label ?? null)}
     />
   );
 }

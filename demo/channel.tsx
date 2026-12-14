@@ -4,12 +4,12 @@
 // Markdown with mentions marked; a message's thread beside the list; Pin and Remove answered by the source, Remove
 // refused for another's message; and a composer under it whose message is drawn faint until it is sent, or refused.
 
-import { useMemo, useState } from 'preact/hooks';
+import { useEffect, useMemo, useState } from 'preact/hooks';
 import type { MoonGlass } from '../src/core/app.ts';
 import type { Message, MessageSource } from '../src/core/messages.ts';
 import { mergeMessages } from '../src/core/messages.ts';
 import type { ProseMark } from '../src/preact/index.ts';
-import { Composer, IconButton, MessageList } from '../src/preact/index.ts';
+import { Composer, firstWordsInitials, IconButton, MessageList } from '../src/preact/index.ts';
 
 /** The demo's now, so its days and shots stay as they are: 13 December 2026, 15:00 on the person's clock. */
 export const CHANNEL_NOW = new Date(2026, 11, 13, 15, 0).getTime();
@@ -101,11 +101,50 @@ function channelSource(): MessageSource & { send(text: string): void; repliesOf(
   };
 }
 
+/** A message the Channel is asked to bring into sight (the palette's Go to the channel's first message), and who hears. */
+let asked: string | null = null;
+const askers = new Set<() => void>();
+
+/** An app's part under a message's words: a choice answered in place (growing the line by a sentence) and a count. */
+function Asked({ message }: { message: Message }) {
+  const [answer, setAnswer] = useState<string | null>(null);
+  return (
+    <div class="demo-asked">
+      {answer ? (
+        <p class="demo-asked-said">
+          {answer} by You.
+          <br />
+          The line is told at the next change of shift.
+        </p>
+      ) : (
+        <span class="demo-asked-choices" role="group" aria-label={`Answer ${message.name}`}>
+          <button type="button" class="mg-button" onClick={() => setAnswer('Approved')}>
+            Approve
+          </button>
+          <button type="button" class="mg-button" onClick={() => setAnswer('Held')}>
+            Hold
+          </button>
+        </span>
+      )}
+    </div>
+  );
+}
+
 const MARKS: ProseMark[] = [{ id: 'mention', pattern: /@([a-z]+)/, draw: (match) => <span class="demo-mention">{match[0]}</span> }];
 
 function Channel() {
   const source = useMemo(channelSource, []);
   const [open, setOpen] = useState<Message | null>(null);
+  const [reveal, setReveal] = useState<string | null>(() => asked);
+  useEffect(() => {
+    // Asked again for the same message: let go of it a frame, so it is revealed again.
+    const heard = () => {
+      setReveal(null);
+      requestAnimationFrame(() => setReveal(asked));
+    };
+    askers.add(heard);
+    return () => void askers.delete(heard);
+  }, []);
   const replies = useMemo<MessageSource>(() => ({ messages: () => (open ? [open, ...source.repliesOf(open.id)] : []) }), [open]);
   return (
     <div class="demo-channel">
@@ -121,6 +160,9 @@ function Channel() {
           { id: 'remove', label: 'Remove', icon: 'more' },
         ]}
         onThread={(message) => setOpen(message)}
+        initials={firstWordsInitials}
+        reveal={reveal}
+        parts={(message) => (message.text.startsWith('Moving the doors check') ? <Asked message={message} /> : null)}
         threadOf={open?.id ?? null}
         thread={
           open && (
@@ -143,5 +185,15 @@ function Channel() {
 
 /** Registers the Channel. */
 export function addChannel(app: MoonGlass): void {
+  app.commands.add({
+    id: 'channel.first',
+    name: "Go to the channel's first message",
+    paletteOnly: true,
+    run: () => {
+      asked = 'm0000';
+      app.openView('channel');
+      askers.forEach((one) => one());
+    },
+  });
   app.views.add({ id: 'channel', title: 'Channel', glyph: 'list', home: 'main', body: { kind: 'custom', component: () => <Channel /> } });
 }

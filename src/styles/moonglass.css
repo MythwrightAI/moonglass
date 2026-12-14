@@ -44,6 +44,8 @@
 @import './panel.css';
 @import './rail.css';
 @import './messages.css';
+@import './logs.css';
+@import './runs.css';
 
 :root {
   --mg-bg: #05070e;
@@ -201,6 +203,17 @@ button {
 
 .mg-part > * {
   flex: 1;
+}
+
+/* Two panels that meet with no edge between them (`dock-edge` 0, gap 71) draw one line, not two: the second laid 1 px
+   over the first, so their borders are the same line. (Not lifted by a z-index as the keyboard comes: a layer of its
+   own draws a panel's words another way, and every shot of a focused panel moved.) */
+.mg-split-row > .mg-edge + .mg-part {
+  margin-left: calc(-1 * clamp(0px, 1px - var(--mg-dock-edge, 8px), 1px));
+}
+
+.mg-split-column > .mg-edge + .mg-part {
+  margin-top: calc(-1 * clamp(0px, 1px - var(--mg-dock-edge, 8px), 1px));
 }
 
 /* An edge between two panels takes `dock-edge` of room (gap 61) and is grabbed over `dock-grab`, the part wider than its

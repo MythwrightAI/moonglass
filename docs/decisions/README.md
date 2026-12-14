@@ -129,3 +129,5 @@ that exists, and this index to every entry with its status and date.
 | [0081](0081-rows-under-a-band-a-table-as-cards-and-a-rows-tools.md) | The app's rows under a band, a narrow table as cards, and a row's tools | accepted | 2026-12-13 |
 | [0082](0082-a-message-list-laid-out-by-measured-heights.md) | A message list, laid out by measured heights and kept where it is read | accepted | 2026-12-13 |
 | [0083](0083-the-frames-measures-and-a-menus-quiet-lines.md) | The frame's measures as tokens, a thin edge between panels, and a menu's quiet lines | accepted | 2026-12-13 |
+| [0084](0084-a-log-that-follows-a-stream.md) | A log that follows a stream, and a message list's parts and reveal | accepted | 2026-12-13 |
+| [0085](0085-a-runs-steps-as-boxes-and-as-a-graph-in-run-order.md) | A run's steps as a row of boxes and as a graph laid out in the order they ran | accepted | 2026-12-13 |

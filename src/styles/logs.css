@@ -1,0 +1,174 @@
+/* A log that follows a stream (decision 0084): its tools over a box of monospace lines laid one under another by number,
+   each its quiet time and level before its words; a button over the foot says what came while it was read above. */
+.mg-log {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: calc(6px * var(--mg-density));
+  min-height: 0;
+  height: 100%;
+}
+
+.mg-log-tools {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex: none;
+}
+
+.mg-log-find {
+  display: flex;
+  align-items: center;
+  flex: 1 1 auto;
+  min-width: 0;
+  max-width: 360px;
+  height: calc(28px * var(--mg-tall));
+  border: 1px solid var(--mg-line);
+  border-radius: var(--mg-radius);
+  background: var(--mg-bg);
+}
+
+.mg-log-find:focus-within {
+  border-color: var(--mg-accent);
+}
+
+.mg-log-find-field {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 100%;
+  padding: 0 calc(8px * var(--mg-density));
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: var(--mg-text);
+  font: inherit;
+  font-size: calc(12.5px * var(--mg-size));
+}
+
+.mg-log-found {
+  flex: none;
+  padding: 0 calc(8px * var(--mg-density));
+  color: var(--mg-faint);
+  font-size: calc(11.5px * var(--mg-size));
+  font-variant-numeric: tabular-nums;
+}
+
+.mg-log-copy {
+  height: calc(28px * var(--mg-tall));
+  padding: 0 calc(10px * var(--mg-density));
+  border: 1px solid transparent;
+  border-radius: var(--mg-radius);
+  background: transparent;
+  color: var(--mg-dim);
+  cursor: pointer;
+  font: inherit;
+  font-size: calc(12px * var(--mg-size));
+}
+
+.mg-log-copy:hover,
+.mg-log-copy:focus-visible {
+  border-color: var(--mg-line);
+  background: var(--mg-hover, rgba(255, 255, 255, 0.05));
+  color: var(--mg-text);
+}
+
+/* The box, as Mythwright's log is drawn: 12 px monospace on a line half again as tall, 10 px and 12 px inside. */
+.mg-log-lines {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+  overflow-anchor: none;
+  padding: 10px 12px;
+  border: 1px solid var(--mg-line);
+  border-radius: var(--mg-radius);
+  background: var(--mg-bg);
+  color: var(--mg-text);
+  font: calc(12px * var(--mg-size)) / 1.5 var(--mg-mono);
+  outline: none;
+}
+
+.mg-log-lines:focus-visible {
+  border-color: var(--mg-accent);
+}
+
+.mg-log-space {
+  position: relative;
+}
+
+.mg-log-line {
+  position: absolute;
+  left: 0;
+  min-width: 100%;
+  box-sizing: border-box;
+  white-space: pre;
+}
+
+.mg-log.is-wrapped .mg-log-line {
+  right: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.mg-log-time,
+.mg-log-level {
+  margin-right: 1ch;
+  color: var(--mg-faint);
+  user-select: none;
+}
+
+.mg-log-level {
+  text-transform: lowercase;
+}
+
+.mg-log-line[data-tone='error'],
+.mg-log-line[data-tone='error'] .mg-log-level {
+  color: var(--mg-error);
+}
+
+.mg-log-line[data-tone='warn'] .mg-log-level,
+.mg-log-line[data-tone='warn'] .mg-log-text {
+  color: var(--mg-warn, var(--mg-ember));
+}
+
+.mg-log-line[data-tone='quiet'] {
+  color: var(--mg-faint);
+}
+
+.mg-log-said {
+  color: var(--mg-faint);
+}
+
+.mg-log-line mark {
+  background: color-mix(in srgb, var(--mg-accent) 28%, transparent);
+  color: inherit;
+}
+
+.mg-log-line.is-found {
+  background: color-mix(in srgb, var(--mg-accent) 10%, transparent);
+}
+
+.mg-log-line.is-found mark {
+  background: color-mix(in srgb, var(--mg-accent) 55%, transparent);
+}
+
+.mg-log-empty {
+  margin: 0;
+  color: var(--mg-dim);
+}
+
+.mg-log-came {
+  position: absolute;
+  bottom: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  height: calc(26px * var(--mg-tall));
+  padding: 0 calc(12px * var(--mg-density));
+  border: 1px solid var(--mg-line-strong);
+  border-radius: var(--mg-radius);
+  background: var(--mg-raised-solid);
+  color: var(--mg-text);
+  cursor: pointer;
+  font: inherit;
+  font-size: calc(12px * var(--mg-size));
+}

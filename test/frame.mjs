@@ -68,7 +68,19 @@ try {
   await page.mouse.up();
   await page.waitForFunction(({ main, was }) => Math.abs(document.querySelector(main).getBoundingClientRect().left - was) > 20, { main, was: thin.main }, { timeout: 3000 }).catch(() => {});
   const dragged = await frameOf();
+  // Meeting with no edge, two panels draw one line: the main group laid over the side group's border.
+  await page.evaluate(() => window.moonglassDemo.app.tokens.apply({ 'dock-edge': 0 }));
+  await page.waitForFunction(() => [...document.querySelectorAll('.mg-edge-row')].every((one) => one.getBoundingClientRect().width === 0), null, { timeout: 3000 }).catch(() => {});
+  const met = await page.evaluate((main) => {
+    const group = document.querySelector(main).closest('.mg-group');
+    // Up from the main group to the part that stands after a row's edge; the side group is the last before that edge.
+    let part = group.closest('.mg-part');
+    while (part && !part.previousElementSibling?.classList.contains('mg-edge-row')) part = part.parentElement.closest('.mg-part');
+    const side = part ? [...part.previousElementSibling.previousElementSibling.querySelectorAll('.mg-group')].at(-1) : null;
+    return { main: group.getBoundingClientRect().left, side: side?.getBoundingClientRect().right };
+  }, main);
   await page.evaluate(() => window.moonglassDemo.app.tokens.apply({ 'rail-width': 52, 'dock-edge': 8, 'dock-grab': 8 }));
+  said(met.side !== undefined && Math.round(met.side - met.main) === 1, `with no edge, the main group stands over the side group's border (${met.side === undefined ? 'no side group' : Math.round(met.side - met.main)} px), one line where they meet`);
   said(usual.rail === 52 && usual.edge === 8 && thin.rail === 44 && thin.edge === 1 && Math.round(usual.main - thin.main) === 15 && grabbed.every(Boolean) && Math.round(dragged.main - thin.main) === 40, `the rail ${usual.rail} then ${thin.rail} px wide, an edge ${usual.edge} then ${thin.edge} px of room, the main group ${Math.round(usual.main - thin.main)} px further left; the thin edge grabbed 4 px either side and dragged (${Math.round(dragged.main - thin.main)} px)`);
 
   const left = await unreachable(page);

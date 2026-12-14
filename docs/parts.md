@@ -242,7 +242,8 @@ const source: GraphSource = {
 - At 8,000 things a frame every 17 ms while it lays out (about 8 s); the same graph lays out the same way each time.
 - A navigable surface: zoom, pan and fit by the keys and gestures every surface has. The arrows choose the thing
   nearest the middle, then go along its links to the nearest that lies their way; F frames it; a click chooses, a
-  drag pans; Esc lets go; Enter or a double click opens (`onOpen`). Pointing at a thing lights it and its neighbours.
+  drag pans; Esc lets go; Enter or a double click opens (`onOpen`). Each choice is told (`onChoose`: a single press, the
+  arrows moving, null on letting go), so an app may open a drawer on a press. Pointing at a thing lights it and its neighbours.
 - Its kinds are toggles in their colours, beside a search and a count; labels never cover one another. Lines and
   words are in the look's ink (`--mg-text`), drawn again when the look changes.
 - Pure: `placesOf`, `layoutStep`, `strengthAt`, `neighboursOf`, `linkedToward`, `onScreen`, `hitAt`, `labelsPlaced`,
@@ -708,6 +709,7 @@ const source: BoardSource = {
 - Decision 0083 (gap 61): `rail-width` (52), `dock-edge` (8, the room an edge between panels takes), `dock-grab` (8, how
   wide it is grabbed, the rest lying over the panels and taking no room) and `dock-padding` (8) as tokens.
   `page-quiet-line` (0, the words' own height) is the line a page head's quiet words stand on.
+- Panels that meet with `dock-edge` 0 draw one line, not two: the second lies 1 px over the first's border (gap 71).
 
 `test/frame.mjs`; `test/heads.mjs`.
 
@@ -859,7 +861,53 @@ const channel: MessageSource = { messages: () => had, listen, older: fetchOlder,
 - Pure: `mergeMessages`, `carriesOn`, `entriesOf`, `daySaid`, `laidOut`, `lineAt`, `messagesInSight`, `keptAt`,
   `atFoot`, `messageStep`, `messageTime`.
 
+- `parts(message)`: the app's content under a message's words (choices answered in place, attachments, reactions),
+  in the line and measured with it as it changes height. `initials`: the app's own, passed to the avatars
+  (`firstWordsInitials`). `reveal`: a message brought into sight with the keyboard, older pages asked for until it
+  comes; set it again after `null` to reveal the same message again (0084).
+
 `test/messages.test.ts`; `test/messages.mjs`, with the shot `message-list`. The demo's Channel (Alt+Shift+M).
+
+## A log that follows a stream
+
+```tsx
+const log: LogSource = { lines: () => had, listen, earlier: fetchEarlier, hasEarlier: () => more, letGo: () => said };
+<LogView source={log} label="The step's log" wrap empty="Nothing written yet." end={<IconButton … />} />
+```
+
+- Decision 0084. Lines merged by their number (`mergeLines`), monospace on Mythwright's measures (12 px on 18 px rows,
+  10 px and 12 px inside), each its time and level said quietly before it, its tone by its level (`logTone`; a line's
+  own `tone` first): an error in the error ink, a warning in the warning's, debug faint.
+- Only the lines in sight are drawn, each as tall as it measured; lines wrap, or stay one row each (`wrap={false}`)
+  with the view scrolled sideways.
+- At its foot it follows what comes; scrolled up, what is read stays still and a button over the foot counts what came
+  (`3 new lines ↓`) and goes back down. Earlier lines are asked of `earlier` near the top, once at a time; `letGo` is
+  said over the first line once none are left.
+- `tools` (on): a search (Ctrl+F or / from the lines; Enter and Shift+Enter, F3 and Ctrl+G between the lines found,
+  round the ends; Esc clears, then gives the keyboard back) and Copy (the words a line a line, or with times and
+  levels with `copyWhole`; the clipboard's, or the app's `copy`). The app's own tools end the row (`end`).
+- Pure: `mergeLines`, `logTone`, `logTime`, `foundIn`, `linesFound`, `foundStep`, `foundSaid`, `logText`, `cameSaid`.
+
+`test/logs.test.ts`; `test/logs.mjs`, with the shot `log-view`. The demo's Run log (Alt+Shift+L).
+
+## A run's steps: a row of boxes, and a graph in the order they ran
+
+```tsx
+<StepRow steps={steps} label="The run's steps" chosen={chosen} onChoose={setChosen} />
+<RunGraph app={app} steps={steps} needs={needs} label="The run" chosen={chosen} onChoose={setChosen} />
+```
+
+- Decision 0085. A `RunStep` is its `id`, `name`, `state` (`waiting`, `running`, `done`, `failed`, `skipped`,
+  `cancelled`, `not-run`), `action`, `started` and `ended`; its mark is filled in the go ink, the error ink or the
+  accent, and dashed and faint where it never ran or was let be.
+- `StepRow`: a box a step, arrows between; ← → Home End along it, a press or Enter choosing.
+- `RunGraph`: the list beside a canvas, a node a step (mark, name, action, time). Laid out left to right by `needs`
+  where given (one column past the furthest needed), else by the run's times (begun before the column before it ended:
+  beside it). Chosen in either, chosen in both; ↑ ↓ j k Home End along the list. The canvas is a `ZoomArea`: the
+  surface's keys and gestures, its tools in the corner, fitted until moved, its start shown where it cannot be whole.
+- Pure: `layOutRun`, `nodeAt`, `runExtent`, `edgePath`, `stepAlong`, `stateSaid`, `tookOf`, `tookSaid`, `clipWords`.
+
+`test/runs.test.ts`; `test/runs.mjs`, with the shot `run-views`. The demo's Run (Alt+Shift+R).
 
 ## A view the server shows
 

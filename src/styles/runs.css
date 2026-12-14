@@ -1,0 +1,301 @@
+/* A run's views (decision 0085), as Mythwright draws them: a step's mark a dot filled in its state's ink (what ended,
+   what failed in the error ink, what runs in the accent), dashed and faint where it never ran or was let be; the row of
+   boxes with arrows between; the list beside a canvas of nodes and the edges between them. */
+.mg-step-mark {
+  flex: none;
+  box-sizing: border-box;
+  width: 10px;
+  height: 10px;
+  border: 1.5px solid var(--mg-dim);
+  border-radius: var(--mg-radius-round);
+}
+
+.mg-step-mark[data-state='done'] {
+  border-color: var(--mg-go);
+  background: var(--mg-go);
+}
+
+.mg-step-mark[data-state='failed'] {
+  border-color: var(--mg-error);
+  background: var(--mg-error);
+}
+
+.mg-step-mark[data-state='running'] {
+  border-color: var(--mg-accent);
+  background: var(--mg-accent);
+}
+
+.mg-step-mark[data-state='not-run'],
+.mg-step-mark[data-state='skipped'],
+.mg-step-mark[data-state='cancelled'] {
+  border-style: dashed;
+  border-color: var(--mg-faint);
+}
+
+/* The row of boxes. */
+.mg-step-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.mg-step-box {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+}
+
+.mg-step-arrow {
+  padding: 0 2px;
+  color: var(--mg-faint);
+}
+
+.mg-step-press {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  max-width: 220px;
+  padding: 3px 8px;
+  border: 1px solid var(--mg-line);
+  border-radius: var(--mg-radius);
+  background: transparent;
+  color: var(--mg-text);
+  cursor: pointer;
+  font: inherit;
+  font-size: calc(12.5px * var(--mg-size));
+}
+
+.mg-step-press:hover {
+  background: var(--mg-hover, rgba(255, 255, 255, 0.05));
+}
+
+.mg-step-press.is-chosen {
+  border-color: var(--mg-text);
+}
+
+.mg-step-press:focus-visible {
+  outline: 2px solid var(--mg-accent);
+  outline-offset: 1px;
+}
+
+.mg-step-words {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mg-step-box:is([data-state='not-run'], [data-state='skipped'], [data-state='cancelled']) .mg-step-press {
+  border-style: dashed;
+  color: var(--mg-faint);
+}
+
+/* The graph: its list at the left, the canvas the main room, its tools in its corner. */
+.mg-run-graph {
+  display: grid;
+  grid-template-columns: minmax(200px, 260px) minmax(0, 1fr);
+  gap: 14px;
+  height: 100%;
+  min-height: 0;
+}
+
+.mg-run-graph-none {
+  margin: 8px 0;
+  color: var(--mg-dim);
+}
+
+.mg-run-list {
+  margin: 0;
+  padding: 4px 0;
+  overflow: auto;
+  border-right: 1px solid var(--mg-line);
+  list-style: none;
+}
+
+.mg-run-list-line {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  height: calc(30px * var(--mg-tall));
+  padding: 0 10px;
+  border: 0;
+  border-radius: var(--mg-radius);
+  background: transparent;
+  color: var(--mg-text);
+  cursor: pointer;
+  font: inherit;
+  text-align: left;
+}
+
+.mg-run-list-line:hover {
+  background: var(--mg-hover, rgba(255, 255, 255, 0.05));
+}
+
+.mg-run-list-line.is-chosen {
+  background: color-mix(in srgb, var(--mg-text) 10%, transparent);
+}
+
+.mg-run-list-line:focus-visible {
+  outline: 2px solid var(--mg-accent);
+  outline-offset: -2px;
+}
+
+.mg-run-list-name {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mg-run-list-item:is([data-state='not-run'], [data-state='skipped']) .mg-run-list-name {
+  color: var(--mg-faint);
+}
+
+.mg-run-list-took {
+  flex: none;
+  color: var(--mg-faint);
+  font-size: calc(12px * var(--mg-size));
+  font-variant-numeric: tabular-nums;
+}
+
+.mg-run-canvas {
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  border: 1px solid var(--mg-line);
+  border-radius: var(--mg-radius);
+  background-color: var(--mg-panel-solid);
+  background-image: radial-gradient(var(--mg-line) 1px, transparent 1px);
+  background-size: 18px 18px;
+  outline: none;
+  cursor: grab;
+  touch-action: none;
+}
+
+.mg-run-canvas:focus-visible {
+  border-color: var(--mg-accent);
+}
+
+.mg-run-canvas.mg-panning {
+  cursor: grabbing;
+}
+
+.mg-run-canvas-content {
+  position: absolute;
+  top: 0;
+  left: 0;
+}
+
+.mg-run-edges {
+  position: absolute;
+  top: 0;
+  left: 0;
+  overflow: visible;
+}
+
+.mg-run-edge {
+  fill: none;
+  stroke: var(--mg-line-strong);
+  stroke-width: 1.5;
+}
+
+.mg-run-edge.is-never {
+  stroke-dasharray: 4 4;
+  opacity: 0.6;
+}
+
+.mg-run-node {
+  position: absolute;
+  top: 0;
+  left: 0;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 6px;
+  padding: 0 12px 0 12px;
+  border: 1px solid var(--mg-line-strong);
+  border-radius: var(--mg-radius);
+  background: var(--mg-bg);
+  color: var(--mg-text);
+  cursor: pointer;
+  font: inherit;
+  text-align: left;
+}
+
+.mg-run-node:hover {
+  border-color: var(--mg-dim);
+}
+
+.mg-run-node.is-chosen {
+  border: 2px solid var(--mg-text);
+}
+
+.mg-run-node[data-state='failed'] {
+  border-color: var(--mg-error);
+}
+
+.mg-run-node:is([data-state='not-run'], [data-state='skipped'], [data-state='cancelled']) {
+  border-style: dashed;
+  background: transparent;
+  opacity: 0.55;
+}
+
+.mg-run-node-head,
+.mg-run-node-foot {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  white-space: nowrap;
+}
+
+.mg-run-node-foot {
+  justify-content: space-between;
+}
+
+.mg-run-node-name {
+  font-size: calc(13px * var(--mg-size));
+  font-weight: 600;
+}
+
+.mg-run-node-action {
+  color: var(--mg-dim);
+  font: calc(12px * var(--mg-size)) var(--mg-mono);
+}
+
+.mg-run-node-took {
+  color: var(--mg-faint);
+  font-size: calc(12px * var(--mg-size));
+  font-variant-numeric: tabular-nums;
+}
+
+.mg-run-canvas-tools {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px;
+  border: 1px solid var(--mg-line);
+  border-radius: var(--mg-radius);
+  background: var(--mg-raised-solid);
+  cursor: default;
+}
+
+.mg-run-canvas-zoom {
+  min-width: 4ch;
+  color: var(--mg-dim);
+  font-size: calc(11.5px * var(--mg-size));
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}

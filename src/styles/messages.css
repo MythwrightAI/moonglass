@@ -148,6 +148,10 @@
   margin-bottom: 0;
 }
 
+.mg-message-parts {
+  margin-top: calc(4px * var(--mg-density));
+}
+
 .mg-message-refused {
   margin: 2px 0 0;
   color: var(--mg-error);

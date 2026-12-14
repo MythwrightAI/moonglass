@@ -25,7 +25,13 @@ export interface GraphCanvasProps {
   app: MoonGlass;
   source: GraphSource;
   label: string;
+  /** Enter, or a double press, on a thing. */
   onOpen?: (node: GraphNode) => void;
+  /**
+   * A thing chosen: a single press (each press, even of the one chosen), or the keyboard moving to it; null where the
+   * choice is let go (Esc, a press on nothing). An app may open a drawer on it, keeping Enter for `onOpen`.
+   */
+  onChoose?: (node: GraphNode | null) => void;
   /** A kind's colour, where the board's own order of colours is not wanted. */
   colourOf?: (kind: string) => string;
   /** Whether the layout may run in a worker (where one can be had); on the page a slice of each frame where not. */
@@ -34,7 +40,7 @@ export interface GraphCanvasProps {
   onSettled?: (places: ReadonlyMap<string, Point>) => void;
 }
 
-export function GraphCanvas({ app, source, label, onOpen, colourOf, worker = true, onSettled }: GraphCanvasProps) {
+export function GraphCanvas({ app, source, label, onOpen, onChoose, colourOf, worker = true, onSettled }: GraphCanvasProps) {
   const holder = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const [, redraw] = useState(0);
@@ -52,6 +58,13 @@ export function GraphCanvas({ app, source, label, onOpen, colourOf, worker = tru
   const shown = kept(nodes, off.size ? new Set(kinds.filter((one) => !off.has(one))) : null, words);
   state.current.shown = shown;
   state.current.chosen = chosen;
+  // Chosen and told: the app hears each choice, by a press or by the keys, as the node it is.
+  const told = useRef({ onChoose, nodes });
+  told.current = { onChoose, nodes };
+  const choose = (id: string | null) => {
+    setChosen(id);
+    told.current.onChoose?.(id === null ? null : (told.current.nodes.find((one) => one.id === id) ?? null));
+  };
 
   // A new graph lays out again from its first places.
   useEffect(() => {
@@ -202,12 +215,12 @@ export function GraphCanvas({ app, source, label, onOpen, colourOf, worker = tru
             const d = at ? (at.x - middle.x) ** 2 + (at.y - middle.y) ** 2 : Infinity;
             if (d < far) [best, far] = [id, d];
           }
-          setChosen(best);
+          choose(best);
           return best !== null;
         }
         const key = Math.abs(dx) >= Math.abs(dy) ? (dx < 0 ? 'ArrowLeft' : 'ArrowRight') : dy < 0 ? 'ArrowUp' : 'ArrowDown';
         const to = linkedToward(now.chosen, key, now.places, neighbours.current);
-        if (to && now.shown.has(to)) setChosen(to);
+        if (to && now.shown.has(to)) choose(to);
         return true;
       },
       frameSelection: () => {
@@ -245,7 +258,7 @@ export function GraphCanvas({ app, source, label, onOpen, colourOf, worker = tru
   const onKeyDown = (event: KeyboardEvent) => {
     if (event.altKey || event.ctrlKey || event.metaKey) return;
     if (event.key === 'Enter' && chosen && byId.get(chosen)) return (event.preventDefault(), event.stopPropagation(), onOpen?.(byId.get(chosen)!));
-    if (event.key === 'Escape' && chosen) return (event.preventDefault(), event.stopPropagation(), setChosen(null));
+    if (event.key === 'Escape' && chosen) return (event.preventDefault(), event.stopPropagation(), choose(null));
   };
   // A press that became a pan is not a click on what it ended over.
   const pressed = useRef({ x: 0, y: 0 });
@@ -283,7 +296,7 @@ export function GraphCanvas({ app, source, label, onOpen, colourOf, worker = tru
           app.frames.invalidate();
         }}
         onPointerDown={(event) => (pressed.current = { x: event.clientX, y: event.clientY })}
-        onClick={(event) => wasClick(event) && setChosen(pointAt(event))}
+        onClick={(event) => wasClick(event) && (pointAt(event) !== null || chosen !== null) && choose(pointAt(event))}
         onDblClick={(event) => {
           const hit = pointAt(event);
           if (hit && byId.get(hit)) onOpen?.(byId.get(hit)!);
