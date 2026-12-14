@@ -173,3 +173,26 @@
 .mg-path-opened {
   min-width: 0;
 }
+
+/* What the path's strokes mean (gap 234), as Mythwright's Stages say it under the path: 6 px under it at 12 px on 1.45 in
+   the faint ink, a stroke 18 px long and 2 thick in the dim ink before each, solid and dashed, 8 px before the second. */
+.mg-path-legend {
+  margin: 6px 0 0;
+  color: var(--mg-faint);
+  font-size: calc(12px * var(--mg-size));
+  line-height: 1.45;
+}
+
+.mg-path-stroke {
+  display: inline-block;
+  width: 18px;
+  height: 0;
+  margin: 0 4px 3px 0;
+  border-top: 2px solid var(--mg-dim);
+  vertical-align: middle;
+}
+
+.mg-path-stroke.is-ahead {
+  margin-left: 8px;
+  border-top-style: dashed;
+}

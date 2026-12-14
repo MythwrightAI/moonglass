@@ -20,6 +20,11 @@ export interface Reply {
   body: string;
   /** Taken away: its place kept, its words not. */
   deleted?: boolean;
+  /**
+   * A mark after its time (gap 233, Mythwright's "public" on a comment that may be told outside the factory): its words,
+   * and what it means in its tip.
+   */
+  mark?: { words: string; says?: string };
 }
 
 /** A reply in the tree: how deep it is drawn (the page's own replies at 1) and what answers it, oldest first. */

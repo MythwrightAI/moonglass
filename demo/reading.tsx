@@ -2,7 +2,8 @@
 // boxed on its own, a name over what they are at 11.5 px (gap 168); and an article opened beside the list, Open in
 // browser on the peek's own head line (gap 143), its words read as Mythwright's drawer reads an article (gap 144). What was
 // said on the card as Mythwright's card draws it (gap 167): the box to say something with Public beside Say, each comment
-// boxed with its face, "said · the time" and its reactions, a reply under one, and Reply under each thread. Its path drawn
+// boxed with its face, "said · the time", a mark "public" after one's time (gap 233) and its reactions, a reply under one,
+// and Reply under each thread; over the box, the faces of who is here and how many (gap 233). Its path drawn
 // as Mythwright's Stages draw it (gap 169): where it has been, where it is and where it is expected to go, each step
 // opening what happened there in place.
 
@@ -11,7 +12,7 @@ import type { MoonGlass } from '../src/core/app.ts';
 import { type Reaction, toggled } from '../src/core/emoji.ts';
 import type { Reply } from '../src/core/replies.ts';
 import type { PathStep } from '../src/core/stepspath.ts';
-import { Avatar, PanelLine, PathSteps, peekLink, Prose, Reactions, Replies } from '../src/preact/index.ts';
+import { Avatar, AvatarStack, PanelLine, PathSteps, peekLink, Prose, Reactions, Replies } from '../src/preact/index.ts';
 import { demoWhen } from './discussion.tsx';
 
 const MEMBERS = [
@@ -35,12 +36,12 @@ The first cars with the wider rim leave on Monday.`;
 const AT = Date.UTC(2026, 11, 12, 4, 34);
 const COMMENTS: Reply[] = [
   { seq: 1, parent: null, who: 'Ana Moreno', by: 'ana', at: AT, body: 'The arch needs another 4 mm at its lip.' },
-  { seq: 2, parent: null, who: 'line-worker-1', by: 'line-worker-1', at: AT + 9 * 60_000, body: 'The press can give it without a new die.' },
+  { seq: 2, parent: null, who: 'line-worker-1', by: 'line-worker-1', at: AT + 9 * 60_000, body: 'The press can give it without a new die.', mark: { words: 'public', says: 'Marked public by whoever said it: it may be told outside the factory.' } },
   { seq: 3, parent: 2, who: 'Ana Moreno', by: 'ana', at: AT + 14 * 60_000, body: 'Then the die stays.' },
 ];
 
-/** What was said on the card, as Mythwright's card draws it. */
-function CardComments() {
+/** What was said on the card, as Mythwright's card draws it, who is here over it (gap 233). */
+function CardComments({ app }: { app: MoonGlass }) {
   const [comments, setComments] = useState(COMMENTS);
   const [open, setOpen] = useState(false);
   const [reacted, setReacted] = useState<Record<number, readonly Reaction[]>>({ 2: [{ emoji: '👍', count: 1, mine: false, who: ['Ana Moreno'] }] });
@@ -53,6 +54,12 @@ function CardComments() {
         time={demoWhen}
         postLabel="Say something on this card"
         postSaid={{ placeholder: 'Say something on this card. Name somebody with @ and they are told in their inbox.', send: 'Say', sending: 'Saying…' }}
+        above={
+          <button type="button" class="mg-button ghost demo-reading-here" aria-label={`${MEMBERS.length} members are here`} onClick={() => app.toasts.add('Who is here')}>
+            <AvatarStack people={MEMBERS.map((one) => ({ id: one.id, name: one.name }))} most={3} />
+            <span>{MEMBERS.length} members are here</span>
+          </button>
+        }
         postBeside={
           <label class="demo-reading-public">
             <input type="checkbox" checked={open} onChange={(event) => setOpen(event.currentTarget.checked)} />
@@ -103,6 +110,7 @@ function CardPath() {
       <PathSteps
         label="Its stages"
         steps={PATH}
+        legend={{ past: 'where it has been', ahead: "where it is expected to go, as its board's rules say" }}
         chosen={chosen}
         onChoose={setChosen}
         opened={
@@ -128,7 +136,7 @@ function Reading({ app }: { app: MoonGlass }) {
           <PanelLine key={one.id} look="member" badge={<Avatar who={{ id: one.id, name: one.name }} size="small" round />} title={one.name} said={one.said} />
         ))}
       </section>
-      <CardComments />
+      <CardComments app={app} />
       <CardPath />
       <p>
         <a class="demo-reading-link" {...peekLink(app, '/reading/wider-rim')}>

@@ -291,9 +291,14 @@ export interface ViewTabsProps {
   /**
    * A thing's views (the usual), or the row of a tools panel beside a channel as Mythwright's (`tools`, gap 127): 14 px
    * over it and 10 at its sides, the tabs as tall as the row down to its foot, the one pointed at told by its words alone.
+   * Or a drawer's row of tabs as Mythwright's beside a page (`drawer`, gap 182, its `DrawerTabs`): close together, 6 px
+   * in, each as wide chosen as not, a count said "(3)" in the faint ink, nothing drawn behind the one pointed at.
    */
-  look?: 'views' | 'tools';
+  look?: 'views' | 'tools' | 'drawer';
 }
+
+/** A drawer's tab's count as Mythwright says it, " (3)", and nothing for none. */
+const drawerCount = (count: number | string | undefined): string => (count === undefined || count === '' || count === 0 ? '' : ` (${count})`);
 
 /** Turns a row of tabs wider than it is along with the wheel. */
 const sideways = (event: WheelEvent) => {
@@ -306,7 +311,7 @@ const sideways = (event: WheelEvent) => {
 /** A thing's views as tabs, each with its layout's icon, the one shown in the text's ink with a line under it. */
 export function ViewTabs({ label, tabs, at, onPick, menu, renaming, onRenamed, onAdd, addMenu, addLabel = 'New view', end, onDrop, start, look = 'views' }: ViewTabsProps) {
   const list = (
-    <div class="mg-viewtabs" role="tablist" aria-label={look === 'tools' ? label : `${label}: views`} onWheel={sideways}>
+    <div class="mg-viewtabs" data-look={look === 'views' ? undefined : look} role="tablist" aria-label={look === 'views' ? `${label}: views` : label} onWheel={sideways}>
       <Glide chosen='[aria-selected="true"]' class="mg-viewtabs-mark" axis="x" />
       {tabs.map((one) =>
         renaming === one.id ? (
@@ -329,8 +334,18 @@ export function ViewTabs({ label, tabs, at, onPick, menu, renaming, onRenamed, o
             onKeyDown={one.drop && onDrop ? (event) => event.key === 'Delete' && (event.preventDefault(), onDrop(one.id)) : undefined}
           >
             {one.icon && <span class="mg-viewtab-icon">{one.icon}</span>}
-            <span class="mg-viewtab-name">{one.name}</span>
-            {one.count !== undefined && <span class="mg-viewtab-count">{one.count}</span>}
+            {look === 'drawer' ? (
+              // Its words held at their width in bold (unseen, under them), so a tab is as wide chosen as not.
+              <span class="mg-viewtab-held" data-words={`${one.name}${drawerCount(one.count)}`}>
+                <span class="mg-viewtab-name">
+                  {one.name}
+                  {drawerCount(one.count) && <span class="mg-viewtab-count">{drawerCount(one.count)}</span>}
+                </span>
+              </span>
+            ) : (
+              <span class="mg-viewtab-name">{one.name}</span>
+            )}
+            {look !== 'drawer' && one.count !== undefined && <span class="mg-viewtab-count">{one.count}</span>}
             {one.after && <span class="mg-viewtab-after">{one.after}</span>}
             {one.drop && onDrop && (
               <span

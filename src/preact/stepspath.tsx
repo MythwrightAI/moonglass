@@ -22,6 +22,11 @@ export interface PathStepsProps {
   onChoose?: (id: string | null) => void;
   /** What the chosen step opens, the app's. */
   opened?: ComponentChildren;
+  /**
+   * What the path's strokes mean, said under it (gap 234, Mythwright's Stages): a solid stroke before `past`, a dashed one
+   * before `ahead`, and `more` after them.
+   */
+  legend?: { past: string; ahead: string; more?: string };
 }
 
 let made = 0;
@@ -35,7 +40,7 @@ const MOVES: Readonly<Record<string, (at: number, of: number) => number>> = {
   End: (_, of) => of - 1,
 };
 
-export function PathSteps({ label, steps, chosen = null, onChoose, opened }: PathStepsProps) {
+export function PathSteps({ label, steps, chosen = null, onChoose, opened, legend }: PathStepsProps) {
   const holder = useRef<HTMLDivElement>(null);
   const roomRef = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(0);
@@ -174,6 +179,12 @@ export function PathSteps({ label, steps, chosen = null, onChoose, opened }: Pat
         )}
         {laid?.narrow && what}
       </div>
+      {legend && (
+        <p class="mg-path-legend">
+          <span class="mg-path-stroke" aria-hidden="true" /> {legend.past} <span class="mg-path-stroke is-ahead" aria-hidden="true" /> {legend.ahead}
+          {legend.more}
+        </p>
+      )}
       {laid && !laid.narrow && what}
     </>
   );

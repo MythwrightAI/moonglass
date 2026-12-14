@@ -5,8 +5,23 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Vehicle Factory · moon glass</title>
     <link rel="stylesheet" href="./demo.css" />
+    <!-- The loading screen's lines shown in turn (gap 147): the sheet `bootingLinesSheet(3)` works out. -->
+    <style id="mg-booting-lines-sheet">.mg-booting-lines>span{animation:mg-booting-line 7200ms linear infinite;animation-delay:calc(var(--n) * 2400ms)}@keyframes mg-booting-line{0%{opacity:0}4.167%{opacity:1}29.167%{opacity:1}33.333%,100%{opacity:0}}</style>
   </head>
   <body>
+    <!-- A loading screen before any script runs (gap 147): the factory's mark in the faint ink, and three lines under it.
+         The demo shows it only where its address says `?booting` (its checks open it without), and with `?booting=hold`
+         keeps it until `moonglassDemo.booted()` is called. -->
+    <div id="mg-booting" class="mg-booting" role="status" aria-label="Loading">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 20V10l5 3V10l5 3V6l8 4v10z" /></svg>
+      <p class="mg-booting-lines" aria-hidden="true"><span style="--n: 0">Opening the body line</span><span style="--n: 1">Counting the parts</span><span style="--n: 2">Lighting the stations</span></p>
+    </div>
+    <script>
+      if (!/[?&]booting\b/.test(location.search)) {
+        document.getElementById('mg-booting').remove();
+        document.getElementById('mg-booting-lines-sheet').remove();
+      }
+    </script>
     <div class="mg-backdrop" aria-hidden="true"></div>
     <div id="root"></div>
     <script type="module" src="./main.js"></script>

@@ -5,9 +5,13 @@
 // faded, and a button lists them all. A tab is dragged to another group or an edge (`tabdrag.ts`), with a ghost of
 // it and a line where it will land. The arrow keys, Home and End move along the strip; the app's tab keys (Ctrl+Tab,
 // Ctrl+W, Ctrl+PgUp/PgDn) are in the built-in keymap.
+//
+// Its tabs are each as wide as their words, or all one width as Mythwright's window has them (the `tab-sizing` and
+// `tab-width` tokens, gap 205); where the app registers the command `tabs.new`, a + right after the last tab runs it.
 
 import type { ComponentChildren } from 'preact';
-import { useLayoutEffect, useRef, useState } from 'preact/hooks';
+import { useLayoutEffect, useReducer, useRef, useState } from 'preact/hooks';
+import { keysOf } from '../core/commands.ts';
 import type { MoonGlass } from '../core/app.ts';
 import type { Group } from '../core/dock.ts';
 import { activate } from '../core/dock.ts';
@@ -20,12 +24,24 @@ import { Glide } from './glide.tsx';
 /** Tabs from which the strip offers its list of all of them, whether or not they overflow. */
 const MANY = 6;
 
+/** The command whose + stands after the last tab, where the app registers it. */
+const NEW_TAB = 'tabs.new';
+const mac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform);
+
 export function TabStrip({ app, group, icon }: { app: MoonGlass; group: Group; icon?: (glyph: string) => ComponentChildren }) {
   const strip = useRef<HTMLDivElement>(null);
   const [fade, setFade] = useState({ left: false, right: false });
   const [listing, setListing] = useState(false);
   // The list of all tabs pops from the button at the strip's right end, and leaves the same way.
   const listed = usePresence(listing, { kind: 'pop', origin: 'top right' });
+  // The tokens that size the tabs, and the command a + runs, heard as they change.
+  const [, again] = useReducer((n: number) => n + 1, 0);
+  useLayoutEffect(() => {
+    const unheard = [app.tokens.listen((ids) => (ids.includes('tab-sizing') || ids.includes('tab-width')) && again(0)), app.commands.listen(() => again(0))];
+    return () => unheard.forEach((one) => one());
+  }, []);
+  const sizing = app.tokens.choice('tab-sizing');
+  const adding = app.commands.get(NEW_TAB);
 
   // The edges fade where there is more to scroll to, and the tab showing is kept in sight.
   useLayoutEffect(() => {
@@ -64,7 +80,7 @@ export function TabStrip({ app, group, icon }: { app: MoonGlass; group: Group; i
 
   return (
     <div class="mg-tabbar" data-fade-left={fade.left || undefined} data-fade-right={fade.right || undefined}>
-      <div class="mg-tabs" role="tablist" aria-label="Views" ref={strip} onKeyDown={onKeyDown}>
+      <div class="mg-tabs" data-sizing={sizing === 'words' ? undefined : sizing} role="tablist" aria-label="Views" ref={strip} onKeyDown={onKeyDown}>
         {/* The tab showing's surface glides to the tab shown next (decision 0047). */}
         <Glide chosen='[aria-selected="true"]' class="mg-tab-mark" />
         {group.tabs.map((id) => {
@@ -102,6 +118,20 @@ export function TabStrip({ app, group, icon }: { app: MoonGlass; group: Group; i
             </div>
           );
         })}
+        {/* Snug after the last tab, a + for a new one, as a browser's (gap 205). */}
+        {adding && (
+          <button
+            type="button"
+            class="mg-tabs-new"
+            aria-label={adding.name}
+            {...tooltip(adding.name, keysOf(app.bindings(), NEW_TAB, mac)[0])}
+            onClick={() => app.run(NEW_TAB)}
+          >
+            <svg viewBox="0 0 12 12" aria-hidden="true">
+              <path d="M6 2v8M2 6h8" />
+            </svg>
+          </button>
+        )}
       </div>
       {overflow && (
         <div class="mg-tabs-all">

@@ -422,3 +422,59 @@
   padding: 1px calc(8px * var(--mg-density));
   font-size: calc(12px * var(--mg-size));
 }
+
+/* A band drawn as a rule between groups of cards (gap 235), as Mythwright's mockups: the line's colour, 1 px, across the
+   room; none over the first group. */
+.mg-cards-rule {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 1px;
+  background: var(--mg-line);
+}
+
+.mg-cards-rule[data-first] {
+  display: none;
+}
+
+/* A month's head as Mythwright's (`head="end"`, gap 237): its name at the left at the look's month size, what places the
+   rows in the faint ink, then ‹ Today › quiet, 28 px tall, at the right; 8 px over the grid. */
+.mg-month-head[data-head='end'] {
+  gap: 6px;
+}
+
+.mg-month-head[data-head='end'] > .mg-month-name {
+  flex: 1 1 auto;
+  min-width: 0;
+  text-align: left;
+}
+
+.mg-month-said {
+  flex: none;
+  color: var(--mg-faint);
+  font-size: calc(13px * var(--mg-size));
+}
+
+.mg-month-head[data-head='end'] > :is(.mg-month-step, .mg-month-today) {
+  height: calc(28px * var(--mg-tall));
+  margin: 0;
+  padding: 0 10px;
+  border: 0;
+  color: var(--mg-dim);
+  font-size: calc(13px * var(--mg-size));
+}
+
+.mg-month-head[data-head='end'] > .mg-month-step {
+  width: calc(28px * var(--mg-tall));
+  padding: 0;
+}
+
+.mg-month-head[data-head='end'] > :is(.mg-month-step, .mg-month-today):hover {
+  background: var(--mg-hover, rgba(255, 255, 255, 0.05));
+  color: var(--mg-text);
+}
+
+/* With that head, the month stands as Mythwright's `.cal`: nothing over its head, 20 px at its sides and foot. */
+.mg-month:has(> .mg-month-head[data-head='end']) {
+  padding: 0 20px 20px;
+}

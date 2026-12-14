@@ -3,6 +3,7 @@
 import type { Binding, Command, Context, Keymap } from './commands.ts';
 import { commandsWithoutKeys, keysKept, resolve } from './commands.ts';
 import { Dialogs } from './dialog.ts';
+import type { MenuItem } from './menu.ts';
 import { Menus } from './menu.ts';
 import { Toasts } from './toast.ts';
 import { Drawers } from './drawer.ts';
@@ -94,6 +95,14 @@ export interface Tool extends Named {
   glyph?: string;
 }
 
+/**
+ * Lines an app adds to every tab's menu (gap 205, Mythwright's pinning a tab to a channel), before the kit's Close and
+ * Move: a function of the tab's view, none where it answers none.
+ */
+export interface TabLines extends Named {
+  items: (view: string) => readonly MenuItem[];
+}
+
 type Heard = () => void;
 
 export class MoonGlass {
@@ -131,6 +140,8 @@ export class MoonGlass {
   readonly searches = new Registry<Searcher>('searches');
   /** What may be done with the rows chosen in a table, offered in its bar (decision 0034). */
   readonly rowActions = new Registry<RowAction>('row actions');
+  /** What an app adds to every tab's menu (gap 205), each a function of the tab's view. */
+  readonly tabLines = new Registry<TabLines>('tab lines');
   /** The extensions offered, and those the person turned on (`docs/extensions.md`). */
   readonly extensions: Extensions = new Extensions(this);
   /** Addresses, each tab's walk, what a place keeps, the sets of tabs of each workspace (decision 0046). */
@@ -218,7 +229,10 @@ export class MoonGlass {
         const others = holder?.tabs.filter((one) => one !== view) ?? [];
         const elsewhere = groups(this.dock.root).filter((one) => one.id !== holder?.id);
         const named = (id: string) => this.views.get(id)?.title ?? id;
+        const own = this.tabLines.list().flatMap((one) => one.items(view));
         return [
+          ...own,
+          ...(own.length ? [{ kind: 'separator' as const }] : []),
           { id: 'close', label: `Close ${named(view)}`, run: () => void this.closeTab(view) },
           // Each closed as its own close button would, stopping at one that asks first.
           { id: 'close-others', label: 'Close the others', disabled: !others.length, run: () => void others.every((one) => this.closeTab(one)) },

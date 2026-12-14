@@ -75,6 +75,8 @@
 @import './propsetting.css';
 @import './more.css';
 @import './frames.css';
+@import './booting.css';
+@import './findoffers.css';
 
 :root {
   --mg-bg: #05070e;

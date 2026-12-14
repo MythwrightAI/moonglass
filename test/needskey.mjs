@@ -1,8 +1,8 @@
 // A line of the app's under one row and words in a tone with no ground (gaps 134 and 135), on the demo's Small parts
 // in its grid iron look: an agents list whose painter says under its line, across it, "Needs a key" in the warn ink at
 // 12.5 px and 600 with no ground, its key and Set 24 px tall; that row taller by the line, the rows under it laid on
-// after it, the others as tall as ever; Set pressed without choosing the row; the keys still moving along the rows.
-// Its shot `row-under`, the part alone.
+// after it, its own line 30 px over lines of 30 as Mythwright's agent's (gap 284), the others as tall as ever; Set
+// pressed without choosing the row; the keys still moving along the rows. Its shot `row-under`, the part alone.
 //
 //   node test/needskey.mjs [address] [--accept]   the address defaults to http://127.0.0.1:7791 (./serve first)
 
@@ -78,10 +78,11 @@ try {
   said(!first.under && painter.under && !last.under && inspector.under, 'only the painter and the inspector have lines under their rows');
   // Gap 210: an agent needing two keys has a line for each, its row taller by both.
   const lines = await page.evaluate((part) => document.querySelectorAll(`${part} .mg-row-under`).length, part);
-  said(lines === 3 && near(inspector.height, first.height + 2 * at.under.height, 1) && near(inspector.top, last.bottom, 1), `the inspector's two keys are a line each (${lines} lines in all), its row ${inspector.height.toFixed(1)} px`);
-  said(near(first.height, last.height) && near(painter.height, first.height + at.under.height, 1), `its row is ${painter.height} px, a row's ${first.height} and the line's ${at.under.height}`);
+  said(lines === 3 && near(inspector.height, 90, 0.5) && near(inspector.top, last.bottom, 1), `the inspector's two keys are a line each (${lines} lines in all), its row ${inspector.height.toFixed(1)} px as Mythwright's 90`);
+  // Gap 284: the row's own line 30 px over its keys (`underLead`), each key's line 30, as Mythwright's agent's line.
+  said(near(first.height, last.height) && near(at.under.height, 30) && near(painter.height, 30 + at.under.height, 0.5), `its row is ${painter.height} px, its own line 30 and the line's ${at.under.height}; a row's ${first.height}`);
   said(near(last.top, painter.bottom, 1) && near(painter.top, first.bottom, 1), 'the rows under it are laid on after it');
-  said(near(at.under.left, painter.left, 1) && near(at.under.width, painter.width, 1) && at.under.top >= painter.top + first.height - 1.5, `the line stands across the row (${at.under.width} px) under its cells`);
+  said(near(at.under.left, painter.left, 1) && near(at.under.width, painter.width, 1) && at.under.top >= painter.top + 30 - 1.5, `the line stands across the row (${at.under.width} px) under its cells`);
   said(at.word.size === '12.5px' && at.word.weight === '600' && at.word.colour === at.warn && at.word.ground === 'rgba(0, 0, 0, 0)', `"Needs a key" in the warn ink at ${at.word.size} and ${at.word.weight}, with no ground`);
   said(near(at.set.height, 24), `Set is ${at.set.height} px tall`);
   await letGo();

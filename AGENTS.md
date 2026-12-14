@@ -356,12 +356,34 @@ tallest, told the reader's colours, one that could not be read said so; a box in
 and Esc; a page in place in a message, its foot at 12 px, opened larger in the plain viewer; a hand-back the app draws in
 the viewer; a place to drop files 76.8 px tall, files chosen and dropped; a composer asking about three files as they
 come; the shot `framed-pages`),
+`node test/drawertabs.mjs` (the Running page's Settings and details in grid iron: the peek's head saying no title, a
+drawer's row of tabs 30 px tall 6 px in and together, the one shown at 600 over the accent's line, each as wide chosen as
+not, a count "(3)" faint, nothing behind one pointed at, a press and Enter; the shot `drawer-tabs`),
+`node test/windowtabs.mjs` (the dock's tabs all one width as Mythwright's window in grid iron: 220 px, 32 tall, 5 under
+the row's top, 2 apart, narrower together down to 76, a + 1 px after the last tab opening the Start, a tab's menu with the
+app's line first; as they were once turned off; the shot `window-tabs`),
+`node test/linkedcells.mjs` (the Stones in grid iron: a link column's rows as chips by their titles, 22 px, on the third
+grey underlined, an id with no title said as itself, a press opening the row; a day in words; the shot `linked-cells`),
+`node test/columnlines.mjs` (the Stones' column menu with Mythwright's lines: the head's mark a button, the kit's lines in
+the app's order among its own, what a line holds at its end faint at 12 px before its ›, a quiet line and words at the
+foot, End passing the words by, Calculate by the keys; the shot `column-lines`),
+`node test/owncolours.mjs` (colours of one's own over grid iron: Moss worn on the root, its panel and line worked out, the
+words' ink and a chosen row's ground its own, an unreadable theme refused in its sentence, the look's own again once off;
+the shot `own-colours`),
+`node test/booting.mjs` (the loading screen with `?booting`: unseen at first, then over everything on the page's ground
+with the mark 36 px faint, its lines one at a time, a fade taking no press once the first view is drawn, gone with its
+sheet; nothing of it without; the shot `booting-screen`),
+`node test/findoffers.mjs` (the Running page's + in grid iron: a find box over grouped offers in a popover 340 px wide,
+the box with the keyboard, quiet heads at 11.5, offers two rows 45.5 px, narrowed as words are typed, ↓ and Enter, nothing
+found said, Esc back to the +; the shot `find-offers`),
+`node test/cardrules.mjs` (the Mockups in grid iron: a gallery grouped by the page each is of, a rule 1 px in the line's
+colour 18 px under a group and 18 over the next, none over the first, ↓ from one group to the next; the shot `card-rules`),
 `node test/frame.mjs` (the demo with no strip on its main group, Search among the rail's places, panels meeting on one line, with no rim
 a page to the dock's edges, and the Inbox's count gone once read; the shot `frame-bare`),
 `node test/desktop.mjs` (the frame's desktop chrome as the desktop window frames the demo: nothing in a browser, the
 top claimed, the three buttons flush with the corner, drag regions, edges, maximised, macOS's room kept) and
 `node test/shots.mjs` (the tabs in every look and the starter, into `docs/shots/`; look at them, and commit them).
-All one hundred and thirty-three use `src/check/browser.mjs`.
+All one hundred and forty-one use `src/check/browser.mjs`.
 
 **Shots are held to baselines** (0026): every shot a check takes is compared with its baseline in
 `docs/shots/baseline/` as a person sees it (anti-aliasing forgiven, canvases and running figures hidden), and the
@@ -385,7 +407,7 @@ never a deletion.
 - **Tiers on everything** (0008, 0004): a component's costly look is a token `src/styles/tiered.css` draws at `full` only, set by a look;
   calm motion (`data-motion="calm"`) makes every change instant on any tier.
 - **A dialog is registered** (0023): `app.dialogs` with its sections, drawn by `Workbench`, or `Dialog` for state the
-  app keeps; its sections as a whole page are `addSettingsPage` (0060), as Mythwright's System with `look: 'page'` (0127), a section's own `mark`, words beside its title `said` and several `panels` its data (0150). **A thing is named by `tooltip()`** (a native `title` is drawn by the kit too); a row of choices glides
+  app keeps; its sections as a whole page are `addSettingsPage` (0060), as Mythwright's System with `look: 'page'` (0127), a section's own `mark`, words beside its title `said` and several `panels` its data (0150). Colours of one's own are worn by `wearOwnColours` over the look in use, a loading screen is `.mg-booting` in the page and `booted()`, a find box over grouped offers is `FindOffers`, the dock's tabs one width by `tab-sizing` with a + where the app registers `tabs.new` and its lines in every tab's menu by `app.tabLines`, a column's menu's lines the app's by `columnMenu.lines`, a linked row a chip by a field's `kind: 'link'` (0151). **A thing is named by `tooltip()`** (a native `title` is drawn by the kit too); a row of choices glides
   with `Glide` (every tab and section list has one mark that glides, 0047; `useGlide` for a row of a part's own). **A menu is registered** in `app.menus` and opened by `data-menu`, a width of its own its `width` (0129), drawn as Mythwright's by its `look`, an item's `mark` and its `head` (0135), a table's column menu so by `columnMenu`; **a toast** is `app.toasts.add` (0027).
   **A form is made of `Field`s** with the kit's pickers (a list of whom something is to `TagBox look="people"`, 0144), a refusal given to its field as a sentence (0028), drawn as a
   form draws it with `look="form"` (0077), its label in small capitals with `look="caps"`. **A board
@@ -404,7 +426,7 @@ never a deletion.
   side panel is an `Outline`** fed through an `OutlineSource`, its open branches the app's where it keeps them (0053), its lazy branches fetched as first opened (`load`, 0067), a side panel's head, boxed folds and a step rail's lines its options (0073), a rail drawn flat and columns of words too (0091); a panel folds with `app.foldGroup` (0044). **Every view has an
   address** through `app.places.routes`; a place goes on in its tab with `placeLink` or `app.places.go`, keeps what it
   would lose with `useKept`, says it is unsaved with `useUnsaved` (the question in the app's words by `app.places.leavingWords`, 0134), and a tab is closed with `app.closeTab` (0046). **One thing more beside a tab is its side peek**: `peekLink`, kept per tab in
-  `app.peeks`, with a trail of its own (0058), its head holding a route's `headActs`. **A focus given a frame later goes through `focusLater`** (0056). **A
+  `app.peeks`, with a trail of its own (0058), its head holding a route's `headActs`, and no title where the route is `untitled` (its own row of tabs `ViewTabs look="drawer"`, 0151). **A focus given a frame later goes through `focusLater`** (0056). **A
   value tuned by eye is a layout token** (`app.tokens`, 0052), read from its CSS variable with the default as fallback;
   words an app tunes (a line, examples, a choice of backdrop) are tokens of words (0057), read with `text`, `lines` and
   `choice`; a size that says `lengths` takes a length written in CSS, checked piece by piece (0091). **A size of text is written times `--mg-size`**, a row's or control's height times `--mg-tall` and its

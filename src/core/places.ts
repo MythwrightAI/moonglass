@@ -45,6 +45,11 @@ export interface Route extends Named {
    * Open in browser): children of the binding's, which the core does not read.
    */
   headActs?: (place: Place) => unknown;
+  /**
+   * A side peek showing it says no title in its head (gap 182, Mythwright's drawer beside the page it is of): what it
+   * shows heads itself, as a drawer's row of tabs (`ViewTabs look="drawer"`) does. The peek is still named by its title.
+   */
+  untitled?: boolean;
 }
 
 /** A workspace: a set of tabs of its own, kept while another is shown; `start` is what it shows the first time. */

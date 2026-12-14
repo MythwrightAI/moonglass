@@ -250,6 +250,7 @@ export function addSmallParts(app: MoonGlass): void {
               source={agents}
               label="Agents"
               look="list"
+              underLead={30}
               under={(index) => {
                 const key = AGENTS[index]?.key;
                 // One line a key (gap 210): an agent needing two has two.

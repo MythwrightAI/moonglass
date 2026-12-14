@@ -22,6 +22,7 @@ import type { ComponentChildren } from 'preact';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import type { MoonGlass } from '../core/app.ts';
 import type { CellAt } from '../core/cells.ts';
+import { LinkedRows } from './linked.tsx';
 import { afterSave, ask, canEdit, drafted, editText, firstEditable, moveCell, nextEditable, readCell, sameCell, scrollAcross, shownCell, TABLE_BINDINGS, tableAction, tableKeys, typedStart } from '../core/cells.ts';
 import { pressOf } from '../core/commands.ts';
 import { exactly, momentOf } from '../core/moments.ts';
@@ -105,7 +106,7 @@ function When({ field, value }: { field: Field; value: Cell | undefined }) {
   );
 }
 
-export const KIND_GLYPH: Record<string, string> = { text: 'kind-text', number: 'kind-number', choice: 'kind-choice', checkbox: 'kind-checkbox', date: 'calendar', time: 'kind-time' };
+export const KIND_GLYPH: Record<string, string> = { text: 'kind-text', number: 'kind-number', choice: 'kind-choice', checkbox: 'kind-checkbox', date: 'calendar', time: 'kind-time', link: 'out' };
 
 /** What a table drawn as a look is given besides its look. */
 export interface TableLookProps extends TableLook {
@@ -155,6 +156,8 @@ export interface TableLookProps extends TableLook {
    * their own, the row taller by each (gap 210: an agent needing two keys).
    */
   under?: (index: number) => ComponentChildren | readonly ComponentChildren[] | null;
+  /** The row's own line where lines stand under it, in px (gap 284: Mythwright's agent's line is 30 over its keys). */
+  underLead?: number;
   /**
    * Each row a card of its fields, each said by its field's name, where the table's own room is narrower than this
    * many pixels (a side peek beside it, a phone), or always with `true` (gap 56). A card is a line a field, cut where
@@ -217,7 +220,7 @@ const idOf = (label: string) => label.replace(/[^A-Za-z0-9_-]/g, '-');
 
 export function TableView(props: TableViewProps) {
   const { source, label, onChoose, chosen: asked, follow = false, onWidths, app, headMenu, headPress, picked = NOTHING_PICKED, onPick, onOpen } = props;
-  const { onAddField, foot, cell: drawCell, headIcon, rowMenu, rowMenuContext, rowTools = [], bandCount, sub, subTone, bandRows, cards, toolsPinned, openButton, under: rowUnder } = props;
+  const { onAddField, foot, cell: drawCell, headIcon, rowMenu, rowMenuContext, rowTools = [], bandCount, sub, subTone, bandRows, cards, toolsPinned, openButton, under: rowUnder, underLead } = props;
   // Narrower than the app says, each row is a card (gap 56): no numbers, nothing to fill the width or add a field.
   const [boxWidth, setBoxWidth] = useState(Number.POSITIVE_INFINITY);
   const asCards = cards === true || (typeof cards === 'number' && boxWidth < cards);
@@ -302,7 +305,7 @@ export function TableView(props: TableViewProps) {
       const lines = Array.isArray(given) ? (given as readonly ComponentChildren[]) : [given as ComponentChildren];
       if (!lines.length) continue;
       underRows.set(index, lines);
-      rooms.push({ at: index, px: (underTall ?? underGuess) * lines.length });
+      rooms.push({ at: index, px: (underTall ?? underGuess) * lines.length + (underLead === undefined ? 0 : underLead - ROW) });
     }
   }
   const space = spaced(ROW, total, rooms);
@@ -724,7 +727,7 @@ export function TableView(props: TableViewProps) {
       aria-colcount={fields.length + (numbers ? 1 : 0)}
       aria-activedescendant={chosen === null || editing ? undefined : cellId(chosen, col)}
       aria-busy={busy || undefined}
-      style={{ '--mg-cols': columnsOf(widths, laid), '--mg-cols-width': asCards ? '100%' : widthOf(widths, laid), '--mg-row': `${ROW}px`, '--mg-head-row': `${HEAD}px`, '--mg-band-row': `${bandRow}px`, '--mg-tools-width': `${toolsWidth(laid)}px`, '--mg-menu-width': laid.menu ? `${MENU}px` : '0px' }}
+      style={{ '--mg-cols': columnsOf(widths, laid), '--mg-cols-width': asCards ? '100%' : widthOf(widths, laid), '--mg-row': `${ROW}px`, '--mg-row-lead': `${underLead ?? ROW}px`, '--mg-head-row': `${HEAD}px`, '--mg-band-row': `${bandRow}px`, '--mg-tools-width': `${toolsWidth(laid)}px`, '--mg-menu-width': laid.menu ? `${MENU}px` : '0px' }}
       onKeyDown={onKeyDown}
       onFocus={() => keys.current?.activate((command) => (box.current?.contains(document.activeElement) ? acting.current(command) : false))}
     >
@@ -902,6 +905,8 @@ export function TableView(props: TableViewProps) {
                       <span class="mg-check" data-on={value ? 'true' : 'false'} role="img" aria-label={shownCell(field, value)} />
                     ) : field.kind === 'time' ? (
                       <When field={field} value={value} />
+                    ) : field.kind === 'link' ? (
+                      <LinkedRows field={field} value={value} />
                     ) : (
                       shownCell(field, value)
                     )}

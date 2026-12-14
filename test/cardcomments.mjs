@@ -3,7 +3,8 @@
 // the raised ground with the line's edge, a line at 11 px on 15.95 of its face (18 px), the name bold in the text's ink
 // and "said · the time" faint, the words at 13 px on 18.85, its reactions under them, the box 76.8 px with a line of
 // words and the + alone; a reply under it 12 px in by a 2 px rule, "replied"; Reply under each thread at 12 px in the
-// dim ink, 24 px in, opening a box there by a press and by Enter, a reply sent into the thread. Its shot `card-comments`.
+// dim ink, 24 px in, opening a box there by a press and by Enter, a reply sent into the thread; a mark "public" after a
+// comment's time at 10 px within a line and who is here over the box (gap 233). Its shot `card-comments`.
 //
 //   node test/cardcomments.mjs [address] [--accept]   the address defaults to http://127.0.0.1:7791 (./serve first)
 
@@ -91,10 +92,27 @@ try {
   said(read.words[0] === '13px' && read.words[1] === '18.85px', `its words at ${read.words[0]} on ${read.words[1]}`);
   said(read.open[0] === 'Reply' && read.open[1] === '12px' && read.open[2] === inks.dim && near(read.open[3], 24) && near(read.open[4], 4), `Reply under the thread at ${read.open[1]} in the dim ink, ${read.open[3]} px in and ${read.open[4]} under`);
   said(read.under[0] === '12px' && read.under[1] === '10px' && read.under[2] === '2px' && read.under[3] === inks.strong && /replied ·/.test(read.under[4]), `a reply ${read.under[0]} in by a ${read.under[2]} rule, "replied"`);
+  // Gap 233: a mark after a comment's time, and who is here over the box.
+  const marked = await page.evaluate((part) => {
+    const mark = document.querySelector(`${part} .mg-replies-tree > .mg-reply:nth-child(2) > .mg-reply-body .mg-reply-mark`);
+    const time = mark?.parentElement.querySelector('.mg-reply-time');
+    const m = mark ? getComputedStyle(mark) : null;
+    const above = document.querySelector(`${part} .mg-replies-above`);
+    const box = document.querySelector(`${part} .mg-reply-box`);
+    return {
+      mark: mark ? [mark.textContent, m.fontSize, m.borderTopWidth, m.color, mark.getBoundingClientRect().left - time.getBoundingClientRect().right, mark.dataset.tip ?? ''] : null,
+      first: Boolean(document.querySelector(`${part} .mg-replies-tree > .mg-reply:nth-child(1) > .mg-reply-body .mg-reply-mark`)),
+      above: above ? [above.querySelector('button > span:last-child')?.textContent, above.querySelectorAll('.mg-avatar').length, above.getBoundingClientRect().bottom <= box.getBoundingClientRect().top] : null,
+    };
+  }, part);
+  said(marked.mark?.[0] === 'public' && marked.mark[1] === '10px' && marked.mark[2] === '1px' && marked.mark[3] === inks.dim && near(marked.mark[4], 6, 1) && marked.mark[5].startsWith('Marked public') && !marked.first, `a mark "${marked.mark?.[0]}" ${marked.mark?.[4]} px after one comment's time, at ${marked.mark?.[1]} in the dim ink within a line, what it means in its tip`);
+  said(marked.above?.[0] === '3 members are here' && marked.above[1] === 3 && marked.above[2], `who is here over the box: ${marked.above?.[1]} faces and "${marked.above?.[0]}"`);
   said(read.reactions.join(' ') === '0 1 1', `a comment's reactions in its box: + alone where there are none, a chip where there is one`);
 
   const box = await page.locator(part).boundingBox();
   await page.mouse.move(10, 990);
+  // The view's first button is given the keyboard as it opens; the shot is of the comments at rest.
+  await page.evaluate(() => document.activeElement?.blur());
   await pictures.look(page, 'card-comments', { clip: { x: Math.floor(box.x) - 4, y: Math.floor(box.y) - 4, width: Math.ceil(box.width) + 8, height: Math.ceil(box.height) + 8 } });
 
   // Reply by a press: a box under the thread, written and sent into it.

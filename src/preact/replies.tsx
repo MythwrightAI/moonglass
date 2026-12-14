@@ -20,6 +20,7 @@
 import type { ComponentChildren } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { focusLater } from '../core/keyboard.ts';
+import { tooltip } from '../core/tooltip.ts';
 import { messageTime } from '../core/messages.ts';
 import type { Reply, ReplyNode } from '../core/replies.ts';
 import { answerOf, chainTo, drawnOrder, foldedAtFirst, moreReplies, REPLY_DEPTH, repliesSaid, repliesUnder, replyTree } from '../core/replies.ts';
@@ -61,6 +62,8 @@ export interface RepliesProps {
   after?: (reply: Reply) => ComponentChildren;
   /** What the app sets beside the post box's button, at its left (a mark of who may read it). */
   postBeside?: ComponentChildren;
+  /** What the app sets over the post box (gap 233, Mythwright's card's faces and how many members are here). */
+  above?: ComponentChildren;
   /** The post box's words: its placeholder, its button, and the button while it sends. */
   postSaid?: { placeholder?: string; send?: string; sending?: string };
   /** What a reply's line says of it after the name, in a card's look: by default "said", and "replied" under another. */
@@ -123,7 +126,7 @@ function ReplyBox({ label, placeholder, sendSaid, sendingSaid, onSend, onCancel,
 
 export function Replies(props: RepliesProps) {
   const card = props.look === 'card';
-  const { label = 'Replies', replies, answer = null, asked = null, onReply, post = true, postLabel = 'Reply to the page', heads = !card, words, time = messageTime, faces = card, depth = card ? 2 : REPLY_DEPTH, after, postBeside, postSaid = {} } = props;
+  const { label = 'Replies', replies, answer = null, asked = null, onReply, post = true, postLabel = 'Reply to the page', heads = !card, words, time = messageTime, faces = card, depth = card ? 2 : REPLY_DEPTH, after, postBeside, postSaid = {}, above } = props;
   const onMark = card ? undefined : props.onMark;
   const verb = props.verb ?? ((_: Reply, deep: number) => (deep > 1 ? 'replied' : 'said'));
   const top = replyTree(replies, depth);
@@ -198,6 +201,11 @@ export function Replies(props: RepliesProps) {
             <time class="mg-reply-time" dateTime={new Date(reply.at).toISOString()}>
               {time(reply.at)}
             </time>
+            {reply.mark && (
+              <span class="mg-reply-mark" {...(reply.mark.says ? tooltip(reply.mark.says) : {})}>
+                {reply.mark.words}
+              </span>
+            )}
             {isAnswer && <span class="mg-reply-answered">answered it</span>}
           </header>
           <div class="mg-reply-words">{reply.deleted ? <p class="mg-reply-gone">Deleted.</p> : words ? words(reply) : <Prose source={reply.body} compact />}</div>
@@ -287,6 +295,7 @@ export function Replies(props: RepliesProps) {
         </section>
       )}
       {heads && <h2 class="mg-replies-label mg-replies-count">{repliesSaid(replies)}</h2>}
+      {above && <div class="mg-replies-above">{above}</div>}
       {post && onReply && <ReplyBox label={postLabel} placeholder={postSaid.placeholder ?? 'Say something on this page'} sendSaid={postSaid.send ?? 'Post'} sendingSaid={postSaid.sending ?? 'Posting…'} beside={postBeside} quiet={card} onSend={(said) => onReply(said, null)} />}
       {top.length === 0 ? (
         <p class="mg-replies-none">Nobody has replied yet.</p>

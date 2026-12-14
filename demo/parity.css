@@ -428,3 +428,9 @@
   border: 1px solid var(--mg-line);
   color: var(--mg-faint);
 }
+
+/* Who is here over a card's comments (demo/reading.tsx, gap 233): their faces and how many, a quiet button. */
+.demo-reading-here {
+  gap: 8px;
+  color: var(--mg-dim);
+}

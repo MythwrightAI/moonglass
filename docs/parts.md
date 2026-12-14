@@ -2149,3 +2149,140 @@ app.dialogs.addSection('yard', { id: 'yard', title: 'Yard', body: () => null, pa
   its ⋯; `lineMenu` as a function draws a ⋯ only where a line has a menu; `lineHeight` sets this outline's lines alone.
 
 `test/pinnedlines.mjs` with the shot `pinned-lines`. The demo's Pinned lines, from the palette.
+
+## A peek with its own row of tabs
+
+```tsx
+app.places.routes.add({ id: 'run-settings', path: '/run/settings', title: () => 'Settings and details', untitled: true, make });
+<ViewTabs look="drawer" label="Settings and details" tabs={[{ id: 'settings', name: 'Settings' }, { id: 'comments', name: 'Comments', count: 3 }]} at={pane} onPick={setPane} />
+```
+
+- Decision 0151 (gap 182): a route `untitled` in a peek has no title in its head, the peek still named by it; the drawer
+  look's tabs are 30 px, 6 px in and together, each as wide chosen as not, a count said " (3)" in the faint ink.
+
+`test/drawertabs.mjs` with the shot `drawer-tabs`. The demo's Running page, from the palette.
+
+## The dock's tabs one width, a + after them, and an app's lines in a tab's menu
+
+```tsx
+app.tokens.apply({ 'tab-sizing': 'even', 'tab-width': 220 });
+app.commands.add({ id: 'tabs.new', name: 'New tab', run: () => app.openView('start') });
+app.tabLines.add({ id: 'pin', items: (view) => [{ id: 'pin', label: 'Pin to #yard', mark: 'pin', run }] });
+```
+
+- Decision 0151 (gap 205): `tab-sizing: even` gives every tab `tab-width` while there is room, narrower together down to
+  76 px; a registered `tabs.new` stands as a + 1 px after the last tab; `app.tabLines` come first in every tab's menu.
+
+`test/windowtabs.mjs` with the shot `window-tabs`. The demo's "Window tabs as Mythwright's", from the palette.
+
+## Linked rows and days in words in a cell
+
+```tsx
+{ id: 'carts', name: 'Carts', kind: 'link', linkTitle: (id) => titles[id], openLink: (id) => open(id) }
+{ id: 'cut', name: 'Cut', kind: 'date', dayAs: 'words' }
+```
+
+- Decision 0151 (gap 208): a link cell's value is the ids it names, apart by commas, each a chip 22 px tall by its title
+  (the id where it has none), its press opening it; a day in words as the reader's language says one. `LinkedRows` draws
+  the chips elsewhere.
+
+`test/linkedcells.mjs` with the shot `linked-cells`. The demo's Stones, from the palette.
+
+## A column's menu with an app's lines
+
+```tsx
+columnMenu={{ look: 'column', onMark: (field, from) => pickIcon(field, from), lines: (field, kit) => [
+  { id: 'type', label: 'Change type', said: 'Text', items: kinds }, { kind: 'separator' },
+  ...kit.filter((one) => one.id !== 'show'),
+  { id: 'declares', label: 'Declared by stones.toml', quiet: true, said: '›', run: openToml },
+  { kind: 'heading', note: true, label: 'Its columns are said there.' },
+] }}
+```
+
+- Decision 0151 (gap 226): `lines` is given the kit's lines by their ids and answers the lines drawn; `said` stands at a
+  line's end in the faint ink at 12 px; `quiet` draws a line's words faint and wrapping with no mark's room; a `note`
+  heading is words said, never chosen; `onMark` makes the head's mark a button.
+
+`test/columnlines.mjs` with the shot `column-lines`.
+
+## An agent's line over its keys
+
+```tsx
+<TableView … under={(index) => keysOf(index).map((key) => <NeedsKey name={key} />)} underLead={30} />
+```
+
+- Gap 284: `underLead` is a row's own line where lines stand under it (Mythwright's agent's 30 px), each line under it as
+  tall as one drawn measures.
+
+`test/needskey.mjs` with the shot `row-under`.
+
+## Colours of one's own
+
+```tsx
+const { refused, off } = wearOwnColours({ ground: '#101a14', text: '#dfeadf', accent: '#7fbf6a', ok, bad, info, agent, card });
+```
+
+- Decision 0151 (gap 146): the eight are worked out into every colour a look says (`ownColourList`, as Mythwright's
+  `listOf`) and put on the root over the look in use, marked `data-own-colours`; colours that cannot be read are refused
+  in a sentence and nothing is worn; `off()` takes them off. The app says which version, dark or light, it hands in.
+
+`test/owncolours.mjs` with the shot `own-colours`. The demo's "Look: colours of my own, Moss", from the palette.
+
+## A loading screen
+
+```html
+<style id="app-booting-lines">/* bootingLinesSheet(3), worked out where the page is made */</style>
+<div id="mg-booting" class="mg-booting" role="status" aria-label="Loading">
+  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="…" /></svg>
+  <p class="mg-booting-lines" aria-hidden="true"><span style="--n: 0">…</span><span style="--n: 1">…</span></p>
+</div>
+```
+
+```ts
+booted({ sheets: ['app-booting-lines'] }); // once the first view is drawn whole; booted({ failed: true }) where it could not start
+```
+
+- Decision 0151 (gap 147): it is in the page before any script runs, comes only once loading has taken 400 ms, and goes
+  as a fade of at most 300 ms (120 with less motion) that takes no press; an app's own picture is `data-own` with an img.
+
+`test/booting.mjs` with the shot `booting-screen`. The demo at `?booting` (`?booting=hold` keeps it for the check).
+
+## A find box over grouped offers
+
+```tsx
+<Popover open={open} anchor={() => plus.current} close={close} label="Add a tab" class="mg-find-offers-pop">
+  <FindOffers label="Tabs to add" offers={offers} groups={{ hidden: 'Hidden from you', pages: 'Pages' }} above={<Segmented … />} onChoose={pin} onClose={close} />
+</Popover>
+```
+
+- Decision 0151 (gap 148): the box has the keyboard, the offers narrowed by the words typed (or by the app with
+  `narrowed` and `onWords`), each group under a quiet head, each offer two rows after its mark; ↓ ↑ Enter and Esc.
+
+`test/findoffers.mjs` with the shot `find-offers`. The Running page's +.
+
+## A comment's mark, and who is here over the comments
+
+```tsx
+<Replies look="card" replies={[{ …, mark: { words: 'public', says: 'It may be told outside the factory.' } }]} above={<WhoIsHere />} … />
+```
+
+- Decision 0151 (gap 233): a reply's `mark` stands 6 px after its time at 10 px in the dim ink within a line, what it
+  means in its tip; `above` is the app's, over the box to say something.
+
+`test/cardcomments.mjs` with the shot `card-comments`.
+
+## A path's legend, rules between groups of cards, New page at the end, a month's head
+
+```tsx
+<PathSteps … legend={{ past: 'where it has been', ahead: "where it is expected to go, as its board's rules say" }} />
+layoutLook={{ card: { …, bands: 'rules' }, monthHead: 'end', monthSaid: 'by the day each was made' }}
+<Prose … newPageLook="button" newPageAt="end" onNewPage={add} />
+```
+
+- Decision 0151 (gaps 234 to 237): the legend stands 6 px under the path at 12 px faint, an 18 px stroke before each
+  part, solid then dashed; a grouped gallery's bands as rules stand 18 px under a group and 18 over the next, none over
+  the first; New page after everything, its words "+ New page" 8 px in on the words' line; a month's name at the left,
+  `said` faint and ‹ Today › quiet at the right, 20 px in with nothing over it.
+
+`test/pathsteps.mjs`, `test/cardrules.mjs` (the shot `card-rules`, the demo's Mockups), `test/pagelist.mjs` and
+`test/notebook.mjs`.

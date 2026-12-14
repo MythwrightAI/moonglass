@@ -95,6 +95,21 @@ try {
   said(month.date.size === '11.5px' && month.date.line === '16.675px' && month.date.family === month.date.words, `a date is at ${month.date.size} on ${month.date.line} in the words' own letters (${month.date.family} against ${month.date.words})`);
   said(!month.spans && !month.titled, 'no Month, Week and Day, and no Placed by');
   said(month.days === 35, `December 2026 is only the five weeks it touches (${month.days} days)`);
+  // Gap 237: the month's head as Mythwright's, the name at the left and ‹ Today › quiet at the right, the grid 8 px under.
+  const head2 = await page.evaluate((body) => {
+    const root = document.querySelector(body);
+    const month = root.querySelector('.mg-month').getBoundingClientRect();
+    const head = root.querySelector('.mg-month-head');
+    const order = [...head.children].map((one) => one.className.replace('mg-', '').split(' ')[0]);
+    const name = head.querySelector('.mg-month-name').getBoundingClientRect();
+    const today = head.querySelector('.mg-month-today');
+    const t = today.getBoundingClientRect();
+    const grid = root.querySelector('.mg-month-grid').getBoundingClientRect();
+    return { order: order.join(' '), said: head.querySelector('.mg-month-said')?.textContent, nameLeft: name.left - month.left, top: head.getBoundingClientRect().top - month.top, today: [t.height, getComputedStyle(today).borderTopWidth], right: month.right - head.lastElementChild.getBoundingClientRect().right, gap: grid.top - head.getBoundingClientRect().bottom };
+  }, body);
+  said(head2.order === 'month-name month-said month-step month-today month-step' && head2.said === 'by the day each was made', `its head as Mythwright's: ${head2.order} ("${head2.said}")`);
+  said(near(head2.nameLeft, 20) && near(head2.top, 0) && near(head2.right, 20) && near(head2.gap, 8), `the name 20 px in at the top, ‹ Today › 20 px from the right, the grid ${head2.gap} px under`);
+  said(near(head2.today[0], 28) && head2.today[1] === '0px', `Today quiet, ${head2.today[0]} px tall`);
   await page.mouse.move(1590, 990);
   await pictures.look(page, 'notebook-month', { mask: ['.mg-topbar .mg-spark', '.mg-toasts'] });
   await page.click(`${body} [data-date="2026-12-09"] .mg-month-chip`);

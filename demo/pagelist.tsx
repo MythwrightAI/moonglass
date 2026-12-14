@@ -1,5 +1,5 @@
 // The demo's Page list (from the palette): parts of Mythwright's page list (gaps 202 and 213). Pages as blocks with New
-// page under them as a quiet button, and a project's menu as wide as its lines with a mark before each, from 168 px.
+// page after everything the page says as a quiet button written "+ New page" (gap 236), and a project's menu as wide as its lines with a mark before each, from 168 px.
 
 import { useEffect, useState } from 'preact/hooks';
 import type { MoonGlass } from '../src/core/app.ts';
@@ -22,7 +22,8 @@ function PageList({ app }: { app: MoonGlass }) {
   }, []);
   const source = Object.keys(titles)
     .map((href) => `[${titles[href]}](${href})`)
-    .join('\n\n');
+    .join('\n\n')
+    .concat("\n\nEach shop's page holds its stations and who works them.");
   return (
     <div class="demo-pagelist">
       <div class="demo-pagelist-head">
@@ -35,6 +36,7 @@ function PageList({ app }: { app: MoonGlass }) {
         pageBlock={(href) => (titles[href] ? { title: titles[href]! } : null)}
         onLink={(href) => (titles[href] ? (app.toasts.add(`Open ${titles[href]}`), true) : false)}
         newPageLook="button"
+        newPageAt="end"
         onNewPage={() => setTitles({ ...titles, [`#/plant/new-${Object.keys(titles).length}`]: 'Untitled' })}
       />
     </div>

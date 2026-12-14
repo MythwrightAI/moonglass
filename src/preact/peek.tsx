@@ -43,6 +43,12 @@ export function TabPeek({ app, tab, shown }: { app: MoonGlass; tab: string; show
   if (address) lastWidth.current = app.peeks.width(tab);
   const body = useMemo(() => (drawn ? bodyAt(app, drawn) : null), [drawn]);
   const title = drawn ? app.places.titleOf(drawn) : '';
+  // A route may head what it shows itself (gap 182): its title is then the peek's name alone, said nowhere in its head.
+  const untitled = useMemo(() => {
+    const place = drawn ? app.places.placeAt(drawn) : null;
+    return Boolean(place && app.places.routes.get(place.route)?.untitled);
+  }, [drawn]);
+  const said = untitled ? null : title;
   // The app's acts in the head after the title, where its route draws any (gap 143).
   const acts = useMemo(() => {
     const place = drawn ? app.places.placeAt(drawn) : null;
@@ -77,7 +83,7 @@ export function TabPeek({ app, tab, shown }: { app: MoonGlass; tab: string; show
                   ‹
                 </button>
               )}
-              <span class="mg-peek-title">{title}</span>
+              <span class="mg-peek-title" data-untitled={untitled || undefined}>{said}</span>
               {acts}
             </>
           ) : (
@@ -88,7 +94,7 @@ export function TabPeek({ app, tab, shown }: { app: MoonGlass; tab: string; show
           <button type="button" class="mg-peek-button" aria-label="Forward" disabled={!canPeekStep(peek, 1)} {...tooltip('Forward', 'Alt+→')} onClick={() => app.peeks.step(tab, 1)}>
             ›
           </button>
-          <span class="mg-peek-title">{title}</span>
+          <span class="mg-peek-title" data-untitled={untitled || undefined}>{said}</span>
           {acts}
           <button type="button" class="mg-peek-button mg-peek-wide" aria-label="Open as a tab" {...tooltip('Open as a tab', 'Ctrl+Enter')} onClick={asTab}>
             Open as a tab

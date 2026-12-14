@@ -488,7 +488,7 @@ select.mg-cell-input {
 /* A line of the app's under one row, across it (gap 134), as Mythwright's agents list says Needs a key: its words at
    12.5 px, 6 px under it, its buttons 24 px tall. */
 .mg-row-roomed {
-  grid-template-rows: var(--mg-row, 28px) auto;
+  grid-template-rows: var(--mg-row-lead, var(--mg-row, 28px)) auto;
   align-content: start;
 }
 
@@ -508,4 +508,48 @@ select.mg-cell-input {
   height: calc(24px * var(--mg-tall));
   min-height: 0;
   padding: 0 10px;
+}
+
+/* A `link` cell (gap 208), as Mythwright's relation in a table: each row it names a chip 22 px tall, 6 px in, 4 apart,
+   on the look's third grey, its title underlined in the strong line's ink, cut short where the cell is narrow. */
+.mg-linked {
+  display: inline-flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+  vertical-align: middle;
+}
+
+.mg-linked-row {
+  display: inline-flex;
+  flex: 0 1 auto;
+  align-items: center;
+  min-width: 0;
+  max-width: 100%;
+  height: calc(22px * var(--mg-tall));
+  padding: 0 6px;
+  overflow: hidden;
+  border: 0;
+  border-radius: var(--mg-radius);
+  background: var(--mg-switch-off, var(--mg-raised-solid));
+  color: var(--mg-text);
+  font: inherit;
+  font-size: calc(13px * var(--mg-size));
+  text-decoration: underline;
+  text-decoration-color: var(--mg-line-strong);
+  text-underline-offset: 3px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+button.mg-linked-row {
+  cursor: pointer;
+}
+
+button.mg-linked-row:hover {
+  background: var(--mg-raised-solid);
+  text-decoration-color: currentColor;
 }

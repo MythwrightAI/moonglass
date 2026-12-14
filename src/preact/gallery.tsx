@@ -52,9 +52,15 @@ export interface CardsProps {
   coverHeight?: number;
   /** What a card with a cover says under it, in place of its title alone. */
   line?: (row: Row) => ComponentChildren;
+  /**
+   * A grouped view's bands as their headings (the usual), or as a rule between one group and the next with no words
+   * (`rules`, gap 235, Mythwright's mockups): `ruleRoom` px under the group's last cards and as much over the next.
+   */
+  bands?: 'heads' | 'rules';
+  ruleRoom?: number;
 }
 
-export function Cards({ shown, colourAt, fields, title, label, list = false, picked = NOTHING_PICKED, onPick, onOpen, least = 0, width = CARD_WIDTH, room = GAP, gap: between = GAP, roomTop = room, fixed = false, cover, coverHeight = Math.round((width * 5) / 8), line: lineOf }: CardsProps) {
+export function Cards({ shown, colourAt, fields, title, label, list = false, picked = NOTHING_PICKED, onPick, onOpen, least = 0, width = CARD_WIDTH, room = GAP, gap: between = GAP, roomTop = room, fixed = false, cover, coverHeight = Math.round((width * 5) / 8), line: lineOf, bands = 'heads', ruleRoom = 18 }: CardsProps) {
   const box = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState({ width: 800, height: 400 });
   const [scrollTop, setScrollTop] = useState(0);
@@ -63,7 +69,11 @@ export function Cards({ shown, colourAt, fields, title, label, list = false, pic
   const rest = fields.filter((one) => one.id !== title?.id).slice(0, list ? 5 : 4);
   const columns = list ? 1 : columnsIn(size.width - 2 * room, width, between);
   const cardLine = list ? 40 : Math.max(least, cover ? coverHeight + COVER_LINE : 34 + 22 * rest.length + 20) + between;
-  const lines = useMemo(() => linesOf(shown, columns, cardLine, BAND_LINE), [shown, columns, cardLine]);
+  // As rules, a band is the room under a group and over the next with its rule (less the gap the cards' line has), and
+  // the first is nothing.
+  const ruled = bands === 'rules';
+  const bandLine = ruled ? 2 * ruleRoom + 1 - between : BAND_LINE;
+  const lines = useMemo(() => linesOf(shown, columns, cardLine, bandLine, ruled ? 0 : bandLine), [shown, columns, cardLine, bandLine, ruled]);
   const height = lines.length ? lines.at(-1)!.top + lines.at(-1)!.height : 0;
   const sight = linesInSight(lines, scrollTop, size.height);
   const pickable = (index: number) => Boolean(shown[index]) && !('band' in shown[index]!);
@@ -137,7 +147,9 @@ export function Cards({ shown, colourAt, fields, title, label, list = false, pic
         {drawn.map((line, n) => {
           const index = sight.first + n;
           if ('band' in line) {
-            return (
+            return ruled ? (
+              <div key={`band-${index}`} class="mg-cards-rule" role="row" aria-rowindex={index + 1} aria-label={line.band} data-first={line.top === 0 || undefined} style={{ top: `${line.top + ruleRoom - between}px` }} />
+            ) : (
               <div key={`band-${index}`} class="mg-cards-band" role="row" aria-rowindex={index + 1} style={{ top: `${line.top}px` }}>
                 <div role="rowheader">{line.band}</div>
               </div>

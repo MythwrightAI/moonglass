@@ -67,6 +67,8 @@
   --mg-outline-ink: var(--mg-dim);
   --mg-code-ground: var(--mg-raised-solid);
 }
+/* A chosen row's ground in each look below is its own unless colours of the app's own are worn (`wearOwnColours`, gap
+   146), which say it as `--mg-own-row-chosen`. */
 /* Grid iron: greys and blacks, and a burnt orange for what is live. */
 :root[data-theme='grid-iron'] {
   --mg-bg: #0c0c0c;
@@ -145,7 +147,7 @@
 }
 
 :root[data-theme='grid-iron'] .mg-row[aria-selected='true'] {
-  background: rgba(220, 123, 50, 0.13);
+  background: var(--mg-own-row-chosen, rgba(220, 123, 50, 0.13));
 }
 
 :root[data-theme='grid-iron'][data-light] {
@@ -225,7 +227,7 @@
 }
 
 :root[data-theme='grid-iron'][data-light] .mg-row[aria-selected='true'] {
-  background: rgba(196, 84, 10, 0.1);
+  background: var(--mg-own-row-chosen, rgba(196, 84, 10, 0.1));
 }
 
 /* Rosé pine, and its dawn where the page is light. */
@@ -306,7 +308,7 @@
 }
 
 :root[data-theme='rose-pine'] .mg-row[aria-selected='true'] {
-  background: rgba(235, 188, 186, 0.14);
+  background: var(--mg-own-row-chosen, rgba(235, 188, 186, 0.14));
 }
 
 :root[data-theme='rose-pine'][data-light] {
@@ -386,7 +388,7 @@
 }
 
 :root[data-theme='rose-pine'][data-light] .mg-row[aria-selected='true'] {
-  background: rgba(180, 99, 122, 0.1);
+  background: var(--mg-own-row-chosen, rgba(180, 99, 122, 0.1));
 }
 
 /* Tokyo midnight: deep blues on its darkest ground, and its day where the page is light. */
@@ -467,7 +469,7 @@
 }
 
 :root[data-theme='tokyo-midnight'] .mg-row[aria-selected='true'] {
-  background: rgba(122, 162, 247, 0.14);
+  background: var(--mg-own-row-chosen, rgba(122, 162, 247, 0.14));
 }
 
 :root[data-theme='tokyo-midnight'][data-light] {
@@ -547,5 +549,5 @@
 }
 
 :root[data-theme='tokyo-midnight'][data-light] .mg-row[aria-selected='true'] {
-  background: rgba(46, 125, 233, 0.1);
+  background: var(--mg-own-row-chosen, rgba(46, 125, 233, 0.1));
 }

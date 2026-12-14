@@ -14,6 +14,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import type { MoonGlass } from '../core/app.ts';
 import { keysOf } from '../core/commands.ts';
 import type { Box, MenuHead, MenuItem, MenuLook } from '../core/menu.ts';
+import { tooltip } from '../core/tooltip.ts';
 import { choosable, headingFor, labelOf, menuPlace, menuStep, submenuPlace, typeahead } from '../core/menu.ts';
 import { mac } from './palette.tsx';
 import { presenceProps, usePresence } from './presence.tsx';
@@ -262,13 +263,13 @@ function MenuList({ app, items, label, at, first, close, level, back, wide, widt
           item.kind === 'separator' ? (
             <div key={`sep-${index}`} class="mg-menu-line" role="separator" />
           ) : item.kind === 'heading' ? (
-            <div key={`heading-${index}`} class="mg-menu-heading" role="presentation">
+            <div key={`heading-${index}`} class={item.note ? 'mg-menu-note' : 'mg-menu-heading'} role="presentation">
               {item.label}
             </div>
           ) : (
             <div
               key={item.id}
-              class={`mg-menu-item${item.danger ? ' is-danger' : ''}${item.hint ? ' has-hint' : ''}${item.wrap ? ' is-wrapped' : ''}`}
+              class={`mg-menu-item${item.danger ? ' is-danger' : ''}${item.hint ? ' has-hint' : ''}${item.wrap ? ' is-wrapped' : ''}${item.quiet ? ' is-quiet' : ''}`}
               role={item.checked === undefined ? 'menuitem' : 'menuitemcheckbox'}
               aria-checked={item.checked === undefined ? undefined : item.checked}
               aria-disabled={item.disabled || undefined}
@@ -282,7 +283,7 @@ function MenuList({ app, items, label, at, first, close, level, back, wide, widt
                 <span class="mg-menu-face" aria-hidden="true">
                   <Avatar who={item.face} size="small" round initials={initials} />
                 </span>
-              ) : marked ? (
+              ) : marked && !item.quiet ? (
                 <span class="mg-menu-mark" aria-hidden="true">
                   {item.mark && <Glyph name={item.mark} />}
                 </span>
@@ -306,6 +307,7 @@ function MenuList({ app, items, label, at, first, close, level, back, wide, widt
                   ✓
                 </span>
               )}
+              {item.said && <span class="mg-menu-said">{item.said}</span>}
               {item.items ? (
                 <span class="mg-menu-more" aria-hidden="true">
                   ›
@@ -363,9 +365,15 @@ function MenuHeadLine({ head }: { head: MenuHead }) {
   return (
     <div class="mg-menu-head" role="presentation">
       <div class="mg-menu-head-line">
-        <span class="mg-menu-head-mark" aria-hidden="true">
-          <Glyph name={head.mark ?? 'dot'} />
-        </span>
+        {head.onMark ? (
+          <button type="button" class="mg-menu-head-mark" aria-label={head.markLabel ?? `Icon of ${head.name}`} {...tooltip(head.markLabel ?? `Icon of ${head.name}`)} onClick={(event) => head.onMark?.(event.currentTarget)}>
+            <Glyph name={head.mark ?? 'dot'} />
+          </button>
+        ) : (
+          <span class="mg-menu-head-mark" aria-hidden="true">
+            <Glyph name={head.mark ?? 'dot'} />
+          </span>
+        )}
         {head.onName ? (
           <input
             ref={name}

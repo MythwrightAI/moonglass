@@ -374,3 +374,70 @@
   background: transparent;
   border-color: transparent;
 }
+
+/* Tabs all one width (`tab-sizing: even`, gap 205), as Mythwright's window has them: each `tab-width` wide while there is
+   room, narrower together as more are opened, down to 76 px, where the row scrolls; 2 px apart. */
+.mg-tabs[data-sizing='even'] {
+  gap: 2px;
+  padding-left: calc(7px * var(--mg-density));
+}
+
+.mg-tabs[data-sizing='even'] > .mg-tabs-new {
+  margin-left: -1px;
+}
+
+.mg-tabs[data-sizing='even'] > .mg-tab {
+  flex: 0 1 var(--mg-tab-width, 220px);
+  min-width: 76px;
+  max-width: none;
+}
+
+/* The + for a new tab (gap 205), as a browser's: snug after the last tab, over the room above the tabs too so its mark
+   is on the row's middle, 30 px wide, in the faint ink; a ground inside it as it is pointed at, as a tab's. */
+.mg-tabs-new {
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex: none;
+  align-self: stretch;
+  width: calc(30px * var(--mg-tall));
+  margin: calc(-5px * var(--mg-density)) 0 0;
+  padding: 0;
+  /* 1 px after the last tab, the row's gap being 1 (2 with the tabs all one width, the + held to 1). */
+  border: 0;
+  background: none;
+  color: var(--mg-faint);
+  cursor: pointer;
+}
+
+.mg-tabs-new::before {
+  content: '';
+  position: absolute;
+  inset: calc(4px * var(--mg-density)) 3px;
+  border-radius: var(--mg-radius);
+  background: transparent;
+  pointer-events: none;
+}
+
+.mg-tabs-new:hover {
+  color: var(--mg-text);
+}
+
+.mg-tabs-new:hover::before {
+  background: color-mix(in srgb, var(--mg-text) 5%, transparent);
+}
+
+.mg-tabs-new:focus-visible {
+  outline: 2px solid var(--mg-accent);
+  outline-offset: -2px;
+}
+
+.mg-tabs-new svg {
+  position: relative;
+  width: 12px;
+  height: 12px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.4;
+  stroke-linecap: round;
+}

@@ -4,6 +4,35 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.151.0 (2026-12-14)
+
+Mythwright's last small parts: a peek's own row of tabs, the window's tabs, linked rows and days, a column's menu's
+lines, an agent's line over its keys, colours of one's own, a loading screen, a find box over grouped offers, a
+comment's mark and who is here, a path's legend, rules between groups of cards, New page at the end and a month's head
+(gaps 146, 147, 148, 182, 205, 208, 226, 233 to 237 and 284; decision 0151).
+
+- `untitled` on a route: a peek showing it says no title in its head; `ViewTabs look="drawer"` as Mythwright's
+  `DrawerTabs`, 30 px tabs 6 px in and together, each as wide chosen as not, a count " (3)" faint (gap 182).
+- The tokens `tab-sizing` (`words`, `even`) and `tab-width`: the dock's tabs all 220 px, narrower together down to 76; a
+  + 1 px after the last tab where the app registers `tabs.new`; `app.tabLines`, an app's lines first in every tab's menu
+  (gap 205).
+- A field's `kind: 'link'` draws the rows it names as chips by `linkTitle`, opened by `openLink` (`LinkedRows`);
+  `dayAs: 'words'` says a day as Mar 1, 2026 (gap 208).
+- `columnMenu.lines` given the kit's lines, `onMark` the head's mark a button; a menu line's `said` at its end and
+  `quiet` words, a heading as a `note` (gap 226).
+- `underLead`: a row's own line where lines stand under it, 30 px as Mythwright's agent's (gap 284).
+- `wearOwnColours`: eight colours worked out into every colour a look says and worn over it (`ownColourList`), refused
+  in a sentence where they cannot be read (gap 146).
+- A loading screen: `.mg-booting` in the page before any script runs, `bootingLinesSheet` for its lines, `booted()` (gap
+  147). The demo shows it with `?booting`.
+- `FindOffers`: a find box over grouped offers in a `Popover` 340 px wide (gap 148).
+- A `Reply`'s `mark` after its time ("public") and `Replies above` (who is here) (gap 233).
+- `PathSteps legend` (gap 234); a gallery's `bands: 'rules'` (gap 235); Prose's `newPageAt: 'end'` and "+ New page" in
+  the button look (gap 236); a calendar's `head: 'end'` with `said`, by `layoutLook.monthHead` and `monthSaid` (gap 237).
+- The demo's Running page, Stones, Mockups, "Window tabs as Mythwright's" and colours of one's own; the checks
+  `drawertabs`, `windowtabs`, `linkedcells`, `columnlines`, `owncolours`, `booting`, `findoffers` and `cardrules`. The
+  shots `row-under`, `card-comments`, `path-steps`, `page-list` and `notebook-month` taken again.
+
 ## 0.150.0 (2026-12-14)
 
 A side inbox's search and Saved between its name and its lines (gap 199).

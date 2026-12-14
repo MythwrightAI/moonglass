@@ -1,0 +1,74 @@
+/* The Running page (demo/runningpage.tsx): a top row over the page in its frame, and its Settings and details in the
+   peek, 14 px in as Mythwright's drawer's body, the tabs 8 px over what they show. */
+.demo-running {
+  display: grid;
+  grid-template-rows: auto 1fr;
+  height: 100%;
+  box-sizing: border-box;
+  padding: 8px 20px 20px;
+}
+
+.demo-running-top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+}
+
+.demo-running-where {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.demo-running-gear,
+.demo-running-pin {
+  display: inline-grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+}
+
+.demo-running-frame {
+  border: 1px solid var(--mg-line);
+  padding: 0 14px;
+  background: var(--mg-bg);
+}
+
+.demo-running[data-width='phone'] .demo-running-frame {
+  width: 390px;
+}
+
+.demo-running[data-width='tablet'] .demo-running-frame {
+  width: 768px;
+}
+
+.demo-running-peek {
+  display: grid;
+  align-content: start;
+  gap: 8px;
+  padding: 14px;
+}
+
+.demo-running-list {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+}
+
+.demo-running-list dt {
+  color: var(--mg-dim);
+}
+
+.demo-running-list dd {
+  margin: 0 0 4px;
+}
+
+/* The Stones (demo/stones.tsx): a grid of three stones. */
+.demo-stones {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  box-sizing: border-box;
+  padding: 16px 20px;
+}

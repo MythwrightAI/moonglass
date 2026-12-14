@@ -155,9 +155,30 @@ export function readCell(field: Field, written: string | boolean): Read {
   }
 }
 
-/** A cell as it reads: a checkbox's as Yes or No, a time's as how long ago (gap 109), an empty one as nothing. */
+/** The ids a `link` cell names, in its order, written apart by commas (gap 208). */
+export function linkedIds(value: Cell | undefined): string[] {
+  if (value === null || value === undefined || typeof value === 'boolean') return [];
+  return String(value)
+    .split(',')
+    .map((one) => one.trim())
+    .filter(Boolean);
+}
+
+/** A day kept as `YYYY-MM-DD`, in words as `locale` says one (Mar 1, 2026), or as it was where it is no day. */
+export function dayInWords(value: string, locale?: string): string {
+  const found = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+  if (!found) return value;
+  return new Date(Date.UTC(Number(found[1]), Number(found[2]) - 1, Number(found[3]))).toLocaleDateString(locale, { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
+}
+
+/**
+ * A cell as it reads: a checkbox's as Yes or No, a time's as how long ago (gap 109), a day in words where its column says
+ * so and a link's by its rows' titles (gap 208), an empty one as nothing.
+ */
 export function shownCell(field: Field, value: Cell | undefined, now = Date.now()): string {
   if (field.kind === 'checkbox') return value ? 'Yes' : 'No';
+  if (field.kind === 'date' && field.dayAs === 'words' && typeof value === 'string') return dayInWords(value);
+  if (field.kind === 'link') return linkedIds(value).map((id) => field.linkTitle?.(id) || id).join(', ');
   if (field.kind === 'time') {
     const ms = momentOf(value);
     return ms === null ? '' : since(ms, now);

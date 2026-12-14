@@ -487,12 +487,16 @@
 }
 
 /* As a quiet button (gap 202): the kit's ghost button, 13 px, as tall as a button, as wide as its words. */
+/* Its words "+ New page" 8 px in, on the line of the words round it (1.45 in Mythwright's looks), as Mythwright's
+   `.topic-new-page` (gap 236). */
 .mg-control.mg-button.mg-prose-new-page-button {
   justify-self: start;
   align-self: flex-start;
   gap: 6px;
   margin: 4px 0;
+  padding: 0 8px;
   font-size: calc(13px * var(--mg-size));
+  line-height: var(--mg-line-height, 1.45);
 }
 
 .mg-prose-new-page-button .mg-icon {

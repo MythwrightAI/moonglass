@@ -3,7 +3,8 @@
 // strong line's edge, now with the text's edge 2 px and 13 px taller for its line more, ahead dashed in the dim ink; a
 // branch under its box 22 px in; the words of a turn at 11 px beside the line. Where it is now holds the keyboard; ↓ and
 // Home along the steps; Enter opens what happened there in place under the step, the steps after it moved down clear of
-// it; Esc lets it go with the keyboard back on the step; a press chooses one and again lets it go. Its shot `path-steps`.
+// it; Esc lets it go with the keyboard back on the step; a press chooses one and again lets it go; what its strokes mean
+// under it at 12 px, a solid stroke and a dashed one (gap 234). Its shot `path-steps`.
 //
 //   node test/pathsteps.mjs [address] [--accept]   the address defaults to http://127.0.0.1:7791 (./serve first)
 
@@ -79,6 +80,15 @@ try {
   said(near(read.apart, 18), `steps ${read.apart} px apart where nothing is said between`);
   said(read.when.includes('while it waits on an answer') && read.when.includes('once it is worked') && read.whenSize === '11px', `the words of each turn beside the line at ${read.whenSize}`);
   said(read.tabbed === 'doing', 'where it is now holds the keyboard');
+  // Gap 234: what the strokes mean, under the path.
+  const legend = await page.evaluate((part) => {
+    const p = document.querySelector(`${part} .mg-path-legend`);
+    const path = document.querySelector(`${part} .mg-path`).getBoundingClientRect();
+    const strokes = [...p.querySelectorAll('.mg-path-stroke')].map((one) => [one.getBoundingClientRect().width, getComputedStyle(one).borderTopWidth, getComputedStyle(one).borderTopStyle]);
+    return { words: p.textContent.replace(/\s+/g, ' ').trim(), size: getComputedStyle(p).fontSize, line: getComputedStyle(p).lineHeight, under: p.getBoundingClientRect().top - path.bottom, strokes };
+  }, part);
+  said(legend.words.startsWith('where it has been where it is expected to go') && legend.size === '12px' && legend.line === '17.4px' && near(legend.under, 6), `what its strokes mean under it at ${legend.size} on ${legend.line}, ${legend.under} px down`);
+  said(legend.strokes.map((one) => one.join(' ')).join(', ') === '18 2px solid, 18 2px dashed', `a solid stroke and a dashed one 18 px long (${legend.strokes.map((one) => one.join(' ')).join(', ')})`);
 
   const box = await page.locator(`${part} .mg-path`).boundingBox();
   await page.mouse.move(10, 990);

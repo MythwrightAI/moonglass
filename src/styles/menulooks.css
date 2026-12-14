@@ -238,3 +238,19 @@
 .mg-menu-head-box:focus {
   border-color: var(--mg-dim);
 }
+
+/* The head's mark a button (gap 226), choosing the thing's icon: its ink brightening and a strong line inside it as it
+   is pointed at or has the keyboard. */
+button.mg-menu-head-mark {
+  padding: 0;
+  border: 0;
+  font: inherit;
+  cursor: pointer;
+}
+
+button.mg-menu-head-mark:hover,
+button.mg-menu-head-mark:focus-visible {
+  outline: none;
+  color: var(--mg-text);
+  box-shadow: inset 0 0 0 1px var(--mg-line-strong);
+}

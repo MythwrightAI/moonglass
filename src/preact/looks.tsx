@@ -6,6 +6,8 @@
 import type { MoonGlass } from '../core/app.ts';
 import type { Appearance, Look, LookSetting } from '../core/looks.ts';
 import { APPEARANCES, applyLight, isLight, LOOK_SETTINGS, lookTokens, USUAL } from '../core/looks.ts';
+import type { OwnColours } from '../core/owncolours.ts';
+import { ownColourList, unreadableColours } from '../core/owncolours.ts';
 import { Segmented } from './tabstrip.tsx';
 import { useHeard } from './workbench.tsx';
 
@@ -95,4 +97,30 @@ export function LookSettings({ app, look }: { app: MoonGlass; look?: 'line' }) {
       ))}
     </div>
   );
+}
+
+/** What wearing colours of one's own left: the variables it said on the root, to be let go of. */
+const worn = new WeakMap<HTMLElement, string[]>();
+
+/**
+ * Wears an app's own colours over the look in use (gap 146): the eight a theme of one's own is made of, worked out into
+ * every colour the look says and put on `root` (the page's root where none is given), marked `data-own-colours`; null
+ * takes them off, the look's own colours showing again. Colours that could not be read are refused with the sentence
+ * that says why, and nothing is worn. The function handed back takes them off.
+ */
+export function wearOwnColours(colours: OwnColours | null, root: HTMLElement = document.documentElement): { refused: string | null; off: () => void } {
+  const off = () => {
+    for (const name of worn.get(root) ?? []) root.style.removeProperty(name);
+    worn.delete(root);
+    delete root.dataset.ownColours;
+  };
+  if (colours === null) return (off(), { refused: null, off });
+  const refused = unreadableColours(colours);
+  if (refused) return { refused, off: () => {} };
+  off();
+  const list = ownColourList(colours);
+  for (const [name, value] of Object.entries(list)) root.style.setProperty(name, value);
+  worn.set(root, Object.keys(list));
+  root.dataset.ownColours = '';
+  return { refused: null, off };
 }

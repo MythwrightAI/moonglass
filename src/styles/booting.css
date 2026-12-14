@@ -1,0 +1,72 @@
+/* A loading screen (gap 147, `src/core/booting.ts`), as Mythwright's client's: the app's mark in the faint ink on the
+   page's ground, over everything and taking every press, coming only once loading has taken a moment (400 ms) as a
+   260 ms fade, and where less motion is asked for at once after the same moment. An app's own picture (`data-own`) is
+   drawn as it says, never wider or taller than the window. Its lines under the mark are shown in turn by the sheet
+   `bootingLinesSheet` works out; going, it takes no press and whatever moves in it stops. */
+.mg-booting {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  background: var(--mg-bg, #0c0c0c);
+  color: var(--mg-faint, #6f6f6f);
+  opacity: 0;
+  animation: mg-booting-in 260ms ease-out 400ms forwards;
+}
+
+.mg-booting:not([data-own]) > svg {
+  width: 36px;
+  height: 36px;
+  fill: currentColor;
+}
+
+.mg-booting[data-own] > img {
+  display: block;
+  max-width: 100%;
+  max-height: 100%;
+}
+
+.mg-booting-lines {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(50% + 34px);
+  display: grid;
+  justify-items: center;
+  margin: 0;
+  padding: 0 24px;
+  color: var(--mg-faint, #6f6f6f);
+  font: calc(12.5px * var(--mg-size, 1)) var(--mg-font, system-ui, sans-serif);
+  letter-spacing: 0.01em;
+  text-align: center;
+  pointer-events: none;
+}
+
+.mg-booting-lines > span {
+  grid-area: 1 / 1;
+  opacity: 0;
+}
+
+.mg-booting-going {
+  pointer-events: none;
+}
+
+.mg-booting-going > .mg-booting-lines > span {
+  animation-play-state: paused;
+}
+
+@keyframes mg-booting-in {
+  to {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mg-booting {
+    animation: mg-booting-in 1ms step-end 400ms forwards;
+  }
+}

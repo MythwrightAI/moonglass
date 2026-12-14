@@ -36,6 +36,12 @@ export interface CalendarProps {
   onMove?: (index: number, value: string) => Promise<string | null>;
   /** A month's six weeks always (the usual), or only the weeks it touches, as Mythwright's (gap 201). */
   weeks?: 'six' | 'touched';
+  /**
+   * The head's ‹ and › round the month's name (the usual), or as Mythwright's (`end`, gap 237): the name at the left,
+   * then `said` in the faint ink and ‹ Today › quiet at the right.
+   */
+  head?: 'around' | 'end';
+  said?: string;
 }
 
 const SPAN_KEYS: Readonly<Record<string, Span>> = { m: 'month', w: 'week', d: 'day' };
@@ -43,7 +49,7 @@ const SPAN_KEYS: Readonly<Record<string, Span>> = { m: 'month', w: 'week', d: 'd
 const todayOf = () => new Date().toISOString().slice(0, 10);
 const daySaid = (date: string) => new Date(`${date}T00:00:00Z`).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
 
-export function CalendarView({ shown, colourAt, date, title, label, today = todayOf(), onOpen, span = 'month', onSpan, onMove, weeks = 'six' }: CalendarProps) {
+export function CalendarView({ shown, colourAt, date, title, label, today = todayOf(), onOpen, span = 'month', onSpan, onMove, weeks = 'six', head = 'around', said }: CalendarProps) {
   const byDay = useMemo(() => (date ? rowsByDay(shown, date.id) : new Map<string, number[]>()), [shown, date?.id]);
   const first = useMemo(() => [...byDay.keys()].sort()[0] ?? today, [byDay]);
   const [focused, setFocused] = useState(first);
@@ -97,26 +103,35 @@ export function CalendarView({ shown, colourAt, date, title, label, today = toda
     moved.current = true;
   };
 
+  const before = (
+    <button type="button" class="mg-month-step" aria-label={`The ${span} before`} onClick={() => go(spanStep(focused, span, -1))}>
+      ‹
+    </button>
+  );
+  const after = (
+    <button type="button" class="mg-month-step" aria-label={`The ${span} after`} onClick={() => go(spanStep(focused, span, 1))}>
+      ›
+    </button>
+  );
   return (
     <div class="mg-month" ref={root} data-span={span} onKeyDown={onSpanKey}>
-      <div class="mg-month-head">
-        <button type="button" class="mg-month-step" aria-label={`The ${span} before`} onClick={() => go(spanStep(focused, span, -1))}>
-          ‹
-        </button>
+      <div class="mg-month-head" data-head={head === 'end' ? 'end' : undefined}>
+        {head === 'around' && before}
         <h3 class="mg-month-name" aria-live="polite">
           {spanSaid(focused, span)}
         </h3>
-        <button type="button" class="mg-month-step" aria-label={`The ${span} after`} onClick={() => go(spanStep(focused, span, 1))}>
-          ›
-        </button>
+        {head === 'end' && said && <span class="mg-month-said">{said}</span>}
+        {head === 'around' && after}
         {onSpan && (
           <span class="mg-month-spans">
             <Segmented label="Span" options={SPANS} value={span} onChange={onSpan} names={SPAN_NAMES} />
           </span>
         )}
+        {head === 'end' && before}
         <button type="button" class="mg-month-today" onClick={() => go(today)}>
           Today
         </button>
+        {head === 'end' && after}
       </div>
       {span !== 'month' && <WeekView shown={shown} colourAt={colourAt} date={date} title={title} label={label} span={span} focused={focused} onFocused={setFocused} today={today} onOpen={onOpen} onMove={onMove} />}
       {span === 'month' && (

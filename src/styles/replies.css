@@ -328,3 +328,22 @@
 .mg-replies[data-look='card'] .mg-reply > .mg-reply-box {
   margin-left: 24px;
 }
+
+/* A mark after a reply's time (gap 233), as Mythwright's "public" on a card's comment: 6 px after it, 5 px in, its words
+   at 10 px in the dim ink within a strong line. And what the app sets over the post box (its faces and who is here). */
+.mg-reply-mark {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 0 5px;
+  border: 1px solid var(--mg-line-strong);
+  border-radius: var(--mg-radius);
+  color: var(--mg-dim);
+  font-size: calc(10px * var(--mg-size));
+  font-weight: 400;
+}
+
+.mg-replies-above {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}

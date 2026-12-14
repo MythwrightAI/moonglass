@@ -40,8 +40,11 @@ try {
     const s = getComputedStyle(one);
     const box = one.getBoundingClientRect();
     const prose = one.closest('.mg-prose').getBoundingClientRect();
-    return { size: s.fontSize, height: box.height, width: box.width, ground: s.backgroundColor, words: one.textContent, narrower: box.width < prose.width / 2 };
+    const words = [...one.closest('.mg-prose').querySelectorAll('p')].at(-1)?.getBoundingClientRect();
+    return { size: s.fontSize, line: s.lineHeight, pad: s.padding, height: box.height, width: box.width, ground: s.backgroundColor, words: one.textContent, narrower: box.width < prose.width / 2, after: words ? box.top >= words.bottom : false };
   }, view);
+  said(button.words === '+ New page' && button.line === '18.85px' && button.pad === '0px 8px', `its words "${button.words}" on ${button.line}, ${button.pad} in (gap 236)`);
+  said(button.after, 'after everything the page says (gap 236)');
   said(button.size === '13px' && near(button.height, 28) && button.ground === 'rgba(0, 0, 0, 0)' && button.narrower, `New page a quiet button at ${button.size}, ${button.height} px tall and ${button.width.toFixed(1)} wide`);
   await page.click(`${view} .mg-prose-new-page-button`);
   await page.waitForFunction((view) => [...document.querySelectorAll(`${view} .mg-prose a, ${view} .mg-prose [data-page-block]`)].some((one) => one.textContent.includes('Untitled')), view, { timeout: 3000 }).catch(() => {});

@@ -51,8 +51,13 @@ export interface ProseProps {
   /** "New page" under the last page block, for whoever may write; without it, none. */
   onNewPage?: () => void;
   newPageLabel?: string;
-  /** "New page" as a line under the pages (the usual), or a quiet button as Mythwright's page list has it (gap 202). */
+  /**
+   * "New page" as a line under the pages (the usual), or a quiet button as Mythwright's page list has it (gap 202), its
+   * words "+ New page" as Mythwright writes them on the line of its words (gap 236).
+   */
   newPageLook?: 'line' | 'button';
+  /** Where "New page" stands: under the last page block (the usual), or after everything the page says (gap 236). */
+  newPageAt?: 'pages' | 'end';
   class?: string;
 }
 
@@ -301,13 +306,13 @@ export function Prose(props: ProseProps): JSX.Element {
   // "New page" under the last page block, where the app offers one.
   if (props.onNewPage) {
     const last = doc.blocks.reduce((found, one, at) => (pageOf(one, props) ? at : found), -1);
+    const button = props.newPageLook === 'button';
     if (last >= 0)
       body.splice(
-        last + 1,
+        props.newPageAt === 'end' ? body.length : last + 1,
         0,
-        <button key="new-page" type="button" class={props.newPageLook === 'button' ? 'mg-control mg-button ghost mg-prose-new-page-button' : 'mg-prose-new-page'} onClick={props.onNewPage}>
-          <Glyph name="plus" />
-          {props.newPageLabel ?? 'New page'}
+        <button key="new-page" type="button" class={button ? 'mg-control mg-button ghost mg-prose-new-page-button' : 'mg-prose-new-page'} onClick={props.onNewPage}>
+          {button ? `+ ${props.newPageLabel ?? 'New page'}` : [<Glyph key="plus" name="plus" />, props.newPageLabel ?? 'New page']}
         </button>,
       );
   }

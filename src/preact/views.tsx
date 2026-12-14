@@ -86,7 +86,7 @@ export interface TableViewsProps {
    * Month, Week and Day; `card` a gallery card's least height and width and the room round the cards and between them,
    * and the app's picture over each with a line of its own under it (`cover`, `line`, decision 0138).
    */
-  layoutLook?: { choices?: boolean; spans?: boolean; weeks?: 'six' | 'touched'; card?: Pick<CardsProps, 'least' | 'width' | 'room' | 'gap' | 'roomTop' | 'fixed' | 'cover' | 'coverHeight' | 'line'> };
+  layoutLook?: { choices?: boolean; spans?: boolean; weeks?: 'six' | 'touched'; monthHead?: 'around' | 'end'; monthSaid?: string; card?: Pick<CardsProps, 'least' | 'width' | 'room' | 'gap' | 'roomTop' | 'fixed' | 'cover' | 'coverHeight' | 'line' | 'bands' | 'ruleRoom'> };
 }
 
 /** A body the app draws for a view (a form): what it is called among the layouts, its icon, and the drawing. */
@@ -130,6 +130,16 @@ export interface ColumnMenu {
   /** What the field is for, said under its name. */
   words?: (field: Field) => string | undefined;
   onWords?: (field: Field, words: string) => void;
+  /** The column's own mark heading its menu, a glyph by name; its kind's where none is said. */
+  mark?: (field: Field) => string | undefined;
+  /** The head's mark a button (gap 226, Mythwright's choosing the column's icon), told the field and the button. */
+  onMark?: (field: Field, from: HTMLElement) => void;
+  /**
+   * The menu's lines (gap 226): given the kit's own (sort, group, filter, move, hide, each by its id), the lines drawn,
+   * so an app keeps, orders, drops and adds to them as its column menu has them (Calculate, Freeze up to here, Insert,
+   * a note at its foot). With none, the kit's.
+   */
+  lines?: (field: Field, kit: readonly MenuItem[]) => readonly MenuItem[];
 }
 
 export function TableViews({ app, source, label, views: given, onViews, onOpen, today, bar = 'words', onNew, newLabel = 'New', icons, table: look, bodies, onShown, footOf, newItems, editing, columnLines, layoutLook, columnMenu }: TableViewsProps) {
@@ -217,8 +227,9 @@ export function TableViews({ app, source, label, views: given, onViews, onOpen, 
               const as = now.current.columnMenu;
               return field && as
                 ? {
-                    mark: KIND_GLYPH[field.kind ?? 'text'] ?? 'kind-text',
+                    mark: as.mark?.(field) ?? KIND_GLYPH[field.kind ?? 'text'] ?? 'kind-text',
                     name: field.name,
+                    onMark: as.onMark && ((from: HTMLElement) => as.onMark!(field, from)),
                     onName: as.rename && ((name: string) => as.rename!(field, name)),
                     words: as.words?.(field),
                     onWords: as.onWords && ((words: string) => as.onWords!(field, words)),
@@ -240,7 +251,7 @@ export function TableViews({ app, source, label, views: given, onViews, onOpen, 
         const as = now.current.columnMenu;
         // As Mythwright's, each line has its mark.
         const marked = (mark: string) => (as ? { mark } : {});
-        return [
+        const kit: MenuItem[] = [
           ...own,
           ...(own.length ? [{ kind: 'separator' as const }] : []),
           { id: 'up', label: 'Sort ascending', ...marked('sort-up'), run: () => alter({ sorts: [{ field: id, dir: 'up' }] }) },
@@ -253,6 +264,7 @@ export function TableViews({ app, source, label, views: given, onViews, onOpen, 
           { id: 'hide', label: `Hide ${nameOf(id)}`, ...marked('hide'), disabled: ordered.length <= 1, run: () => alter({ hidden: [...(current.hidden ?? []), id] }) },
           ...(current.hidden?.length ? [{ id: 'show', label: 'Show every column', ...marked('table'), run: () => alter({ hidden: [] }) }] : []),
         ];
+        return field && as?.lines ? [...as.lines(field, kit)] : kit;
       },
     });
     const tab = app.menus.add({
@@ -581,6 +593,8 @@ export function TableViews({ app, source, label, views: given, onViews, onOpen, 
             onOpen={opened}
             span={shown.span ?? 'month'}
             weeks={layoutLook?.weeks}
+            head={layoutLook?.monthHead}
+            said={layoutLook?.monthSaid}
             onSpan={layoutLook?.spans === false ? undefined : (next) => change({ span: next })}
             onMove={viewed.change && date && date.kind !== 'time' ? async (index, value) => {
               const said = await ask(() => viewed.change!(index, date.id, value));

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { afterSave, answered, ask, canEdit, drafted, firstEditable, moveCell, nextEditable, readCell, sameCell, scrollAcross, shownCell, TABLE_BINDINGS, TABLE_COMMANDS, tableAction, tableKeys, tableKeysSaid, typedStart } from '../src/core/cells.ts';
+import { afterSave, answered, ask, canEdit, dayInWords, drafted, firstEditable, linkedIds, moveCell, nextEditable, readCell, sameCell, scrollAcross, shownCell, TABLE_BINDINGS, TABLE_COMMANDS, tableAction, tableKeys, tableKeysSaid, typedStart } from '../src/core/cells.ts';
 import type { Field } from '../src/core/windowed.ts';
 import { MoonGlass } from '../src/core/app.ts';
 import type { Binding } from '../src/core/commands.ts';
@@ -139,4 +139,21 @@ test("the table's commands are the app's while a table is drawn, act on the tabl
   one.release();
   one.release();
   assert.ok(!app.commands.has('table.edit') && !app.keymaps.has('moonglass.table'), 'taken away with the last table');
+});
+
+test('a day reads as it is kept unless its column says words, then as the language says a day', () => {
+  const words: Field = { ...due, dayAs: 'words' };
+  const said = new Date(Date.UTC(2026, 2, 1)).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
+  assert.equal(shownCell(due, '2026-03-01'), '2026-03-01');
+  assert.equal(shownCell(words, '2026-03-01'), said);
+  assert.equal(dayInWords('2026-03-01', 'en-US'), 'Mar 1, 2026');
+  assert.equal(dayInWords('not a day', 'en-US'), 'not a day');
+  assert.equal(shownCell(words, null), '');
+});
+
+test("a link cell names its rows by their ids, read by their titles where the app gives them", () => {
+  const carts: Field = { id: 'carts', name: 'Carts', kind: 'link', linkTitle: (id) => ({ c1: 'The red cart' })[id] };
+  assert.deepEqual(linkedIds('c1, c2,,'), ['c1', 'c2']);
+  assert.deepEqual(linkedIds(null), []);
+  assert.equal(shownCell(carts, 'c1, c2'), 'The red cart, c2');
 });

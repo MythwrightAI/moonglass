@@ -735,3 +735,40 @@ a.mg-page-crumb:focus-visible {
   flex: none;
   max-width: 100%;
 }
+
+/* A drawer's row of tabs (`look="drawer"`, gap 182), as Mythwright's `DrawerTabs` beside a page: the tabs together, 6 px
+   in at their sides, the words of each held at their width in bold so a tab is as wide chosen as not, a count in the
+   faint ink after its name, and nothing drawn behind one pointed at, its words brightening alone. */
+.mg-viewtabs[data-look='drawer'] {
+  gap: 0;
+  overscroll-behavior-x: contain;
+}
+
+.mg-viewtabs[data-look='drawer'] > .mg-viewtab {
+  justify-content: center;
+  gap: 0;
+  padding: 0 6px;
+}
+
+.mg-viewtabs[data-look='drawer'] > .mg-viewtab:not([aria-selected='true']):hover::before {
+  background: transparent;
+}
+
+.mg-viewtab-held {
+  display: inline-grid;
+}
+
+.mg-viewtab-held > .mg-viewtab-name {
+  grid-area: 1 / 1;
+  white-space: pre;
+}
+
+.mg-viewtab-held::after {
+  content: attr(data-words);
+  grid-area: 1 / 1;
+  height: 0;
+  overflow: hidden;
+  visibility: hidden;
+  font-weight: 600;
+  white-space: pre;
+}

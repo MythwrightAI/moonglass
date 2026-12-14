@@ -19,7 +19,7 @@ import { bridgeSim } from '../src/core/simbridge.ts';
 import { storageStore } from '../src/core/extensions.ts';
 import { googleDrive } from '../src/extensions/google-drive/index.ts';
 import { PATH_NAMES } from '../src/canvas/ladder.ts';
-import { ExtensionsView, hearAddress, hearKeys, hearVim, holds, Outline, SearchEverything, ownFromJson, ownToJson, pagedSource, Palette, ShortcutsSheet, TableViews, useHeard, wearLooks, Workbench } from '../src/preact/index.ts';
+import { booted, ExtensionsView, hearAddress, hearKeys, hearVim, holds, Outline, SearchEverything, ownFromJson, ownToJson, pagedSource, Palette, ShortcutsSheet, TableViews, useHeard, wearLooks, Workbench } from '../src/preact/index.ts';
 import type { ColourRule } from '../src/core/layouts.ts';
 import type { View } from '../src/core/views.ts';
 import { changeOrders, ledgerRows, orders, stations as stationRows } from './data.ts';
@@ -94,6 +94,10 @@ import { addQuietWords } from './quietwords.tsx';
 import { addMessageFiles } from './messagefiles.tsx';
 import { addFramedPages } from './framedpages.tsx';
 import { addYard } from './yard.tsx';
+import { addRunningPage } from './runningpage.tsx';
+import { addWindowTabs } from './windowtabs.tsx';
+import { addStones } from './stones.tsx';
+import { addOwnColours } from './owncolours.tsx';
 import { addPinnedLines } from './pinnedlines.tsx';
 import { addWritingTo } from './writingto.tsx';
 import { addThemes } from './themes.tsx';
@@ -487,6 +491,10 @@ addQuietWords(app);
 addMessageFiles(app);
 addFramedPages(app);
 addYard(app);
+addRunningPage(app);
+addWindowTabs(app);
+addStones(app);
+addOwnColours(app);
 addPinnedLines(app);
 addWritingTo(app);
 addThemes(app);
@@ -730,9 +738,11 @@ hearKeys(app);
 // thing at a time where places go, as a web page does.
 hearAddress(app, { mode: asked.has('inplace') ? 'in-place' : 'tabs' });
 // For the browser check: it holds every command to having keys (`app.unreachable()`), as an app's own check would.
-(window as unknown as { moonglassDemo: { app: MoonGlass; effects: EffectsHook; graph: typeof graph; graphSettled: () => typeof graphs.graphSettled; ledger: typeof ledger; ledgerDown: (down: boolean) => void; ledgerServer: typeof ledgerServer; ledgerFetched: () => number } }).moonglassDemo = { app, effects, graph, graphSettled: () => graphs.graphSettled, ledger, ledgerDown: (down) => void (ledgerDown = down), ledgerServer, ledgerFetched: () => ledgerFetched };
+(window as unknown as { moonglassDemo: { app: MoonGlass; booted: () => void; effects: EffectsHook; graph: typeof graph; graphSettled: () => typeof graphs.graphSettled; ledger: typeof ledger; ledgerDown: (down: boolean) => void; ledgerServer: typeof ledgerServer; ledgerFetched: () => number } }).moonglassDemo = { app, booted: () => booted({ sheets: ['mg-booting-lines-sheet'] }), effects, graph, graphSettled: () => graphs.graphSettled, ledger, ledgerDown: (down) => void (ledgerDown = down), ledgerServer, ledgerFetched: () => ledgerFetched };
 // A person's own keys (decision 0040), kept in this browser where it allows: read once the page's commands are made.
 render(<Shell />, document.getElementById('root')!);
+// The loading screen goes as the first view is drawn whole (gap 147), but where the address holds it for a check.
+if (new URLSearchParams(location.search).get('booting') !== 'hold') requestAnimationFrame(() => booted({ sheets: ['mg-booting-lines-sheet'] }));
 // Vim mode in the boxes written in (decision 0041), off until turned on in Help and settings.
 hearVim(app);
 queueMicrotask(() => {

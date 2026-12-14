@@ -13,12 +13,20 @@ import { Registry } from './registry.ts';
  * have a face at its start (`face`, the app's someone, as an avatar) and lines that wrap rather than being cut (`wrap`,
  * gap 75).
  */
+/**
+ * A menu's line. `said` is words at its end in the faint ink (gap 226, what a column is figured or filtered by now, as
+ * Mythwright's column menu says it), before a › where it opens more; `quiet` draws its words in the faint ink and lets
+ * them wrap (a line at a menu's foot that opens what declares a thing).
+ */
 export type MenuItem =
-  | { kind?: 'item'; id: string; label?: string; hint?: string; face?: Someone; mark?: string; wrap?: boolean; command?: string; run?: () => void; key?: string; disabled?: boolean; checked?: boolean; danger?: boolean; items?: undefined }
-  | { kind?: 'item'; id: string; label: string; hint?: string; face?: Someone; mark?: string; wrap?: boolean; items: readonly MenuItem[]; disabled?: boolean; command?: undefined; run?: undefined; key?: undefined; checked?: undefined; danger?: undefined }
+  | { kind?: 'item'; id: string; label?: string; hint?: string; said?: string; quiet?: boolean; face?: Someone; mark?: string; wrap?: boolean; command?: string; run?: () => void; key?: string; disabled?: boolean; checked?: boolean; danger?: boolean; items?: undefined }
+  | { kind?: 'item'; id: string; label: string; hint?: string; said?: string; quiet?: boolean; face?: Someone; mark?: string; wrap?: boolean; items: readonly MenuItem[]; disabled?: boolean; command?: undefined; run?: undefined; key?: undefined; checked?: undefined; danger?: undefined }
   | { kind: 'separator'; id?: string }
-  /** A quiet heading over the items under it, never chosen (gap 62). */
-  | { kind: 'heading'; id?: string; label: string };
+  /**
+   * A quiet heading over the items under it, never chosen (gap 62); with `note`, words said rather than a heading, in
+   * the faint ink at 12 px and wrapping, as Mythwright's column menu says at its foot who keeps a table (gap 226).
+   */
+  | { kind: 'heading'; id?: string; label: string; note?: boolean };
 
 /**
  * The head of a menu of one thing (decision 0135, gap 172), as Mythwright's column menu is headed: the thing's mark, its
@@ -36,6 +44,12 @@ export interface MenuHead {
   /** The box's words while it is empty. */
   wordsHint?: string;
   onWords?: (words: string) => void;
+  /**
+   * The mark a button where given (gap 226, Mythwright's column menu choosing the column's icon): told the button, which
+   * what it opens is placed under; `markLabel` names it.
+   */
+  onMark?: (from: HTMLElement) => void;
+  markLabel?: string;
 }
 
 /**

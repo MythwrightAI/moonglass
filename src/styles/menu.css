@@ -253,3 +253,36 @@
   margin-left: auto;
   color: var(--mg-dim);
 }
+
+/* Words at a line's end (gap 226): what it holds now, in the faint ink at 12 px, before a › where it opens more. */
+.mg-menu-said {
+  flex: none;
+  color: var(--mg-faint);
+  font-size: calc(12px * var(--mg-size));
+  white-space: nowrap;
+}
+
+/* A quiet line (gap 226): its words in the faint ink at 12 px, wrapping, as Mythwright's column menu's foot. */
+.mg-menu-item.is-quiet,
+.mg-menu[data-look] .mg-menu-item.is-quiet {
+  height: auto;
+  min-height: 0;
+  padding: 2px 8px;
+  color: var(--mg-faint);
+  font-size: calc(12px * var(--mg-size));
+}
+
+.mg-menu-item.is-quiet .mg-menu-label {
+  overflow: visible;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+/* Words said in a menu, never chosen (gap 226): the faint ink at 12 px, wrapping, 2 by 8 px in. */
+.mg-menu-note {
+  padding: 2px 8px 4px;
+  color: var(--mg-faint);
+  font-size: calc(12px * var(--mg-size));
+  overflow-wrap: anywhere;
+  user-select: none;
+}

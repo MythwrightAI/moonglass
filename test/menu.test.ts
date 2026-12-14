@@ -84,6 +84,17 @@ test("every app has a tab's menu: close it, close the others, move it to another
   assert.deepEqual(app.dock.root.kind === 'split' && app.dock.root.first.kind === 'group' ? app.dock.root.first.tabs : null, ['b']);
 });
 
+test("an app's lines come first in every tab's menu, a function of the tab, then the kit's after a rule", () => {
+  const app = new MoonGlass(dock(group('left', ['a', 'b'])));
+  for (const id of ['a', 'b']) app.views.add({ id, title: id.toUpperCase(), home: 'left', body: { kind: 'custom', component: () => null } });
+  const menu = app.menus.get('mg.tab')!;
+  const gone = app.tabLines.add({ id: 'pin', items: (view) => (view === 'a' ? [{ id: 'pin', label: `Pin ${view}` }] : []) });
+  assert.deepEqual(menu.items('a').map((one) => one.id ?? 'line'), ['pin', 'line', 'close', 'close-others', 'line', 'move']);
+  assert.deepEqual(menu.items('b').map((one) => one.id ?? 'line'), ['close', 'close-others', 'line', 'move']);
+  gone();
+  assert.deepEqual(menu.items('a').map((one) => one.id ?? 'line'), ['close', 'close-others', 'line', 'move']);
+});
+
 test('a quiet heading is never chosen or typed to, and an item with words under it is chosen as any other', () => {
   const listed: MenuItem[] = [{ kind: 'heading', label: 'Follow' }, { id: 'all', label: 'Everything', hint: 'Every message and change' }, { id: 'mentions', label: 'Mentions' }];
   assert.equal(choosable(listed[0]), false);

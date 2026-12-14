@@ -152,6 +152,10 @@ export const KIT_TOKENS: readonly Token[] = [
   { id: 'peek-title-weight', kind: 'number', says: "A side peek's title's weight, 100 to 900", init: 600, least: 100, most: 900, css: '--mg-peek-title-weight' },
   { id: 'peek-title-line', kind: 'px', says: "A side peek's title's line height; 0 is the words' around it", init: 0, least: 0, most: 80, css: '--mg-peek-title-line', zero: 'initial' },
   { id: 'peek-controls', kind: 'choice', says: "A side peek's head: Back, Forward, Open as a tab and Close, or a close alone at the left", init: 'trail', choices: ['trail', 'close'], css: '--mg-peek-controls', values: { trail: 'trail', close: 'close' } },
+  // The dock's tabs (gap 205): each as wide as its words (up to 220 px), or all one width as Mythwright's window has them,
+  // narrower together as more are opened down to 76 px, where the row scrolls.
+  { id: 'tab-sizing', kind: 'choice', says: "The dock's tabs: each as wide as its words, or all one width, narrower together as more are opened", init: 'words', choices: ['words', 'even'], css: '--mg-tab-sizing', values: { words: 'words', even: 'even' } },
+  { id: 'tab-width', kind: 'px', says: "The width of each of the dock's tabs where they are all one width, while there is room", init: 220, least: 76, most: 400, css: '--mg-tab-width' },
   // The type of prose and of an outline's lines (decision 0071), so an app matches another's to the half pixel.
   { id: 'prose-size', kind: 'px', says: "Prose's size of text, at the look's usual size", init: 14, least: 8, most: 32, css: '--mg-prose-size' },
   { id: 'prose-line', kind: 'number', says: "Prose's line height, as a share of its size", init: 1.6, least: 1, most: 3, css: '--mg-prose-line' },

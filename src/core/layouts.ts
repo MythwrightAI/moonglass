@@ -47,8 +47,11 @@ export function columnsIn(width: number, least: number, gap: number): number {
   return Math.max(1, Math.floor((width + gap) / (least + gap)));
 }
 
-/** What a view shows, in lines of `columns` cards, a band's heading a line of its own; each line's height and top. */
-export function linesOf(shown: readonly Shown[], columns: number, cardLine: number, bandLine: number): Line[] {
+/**
+ * What a view shows, in lines of `columns` cards, a band's heading a line of its own; each line's height and top. The
+ * first band's line may be of another height (`firstBand`: none where bands are drawn as rules between groups).
+ */
+export function linesOf(shown: readonly Shown[], columns: number, cardLine: number, bandLine: number, firstBand: number = bandLine): Line[] {
   const lines: Line[] = [];
   let top = 0;
   let cards: number[] = [];
@@ -61,8 +64,9 @@ export function linesOf(shown: readonly Shown[], columns: number, cardLine: numb
   shown.forEach((one, at) => {
     if ('band' in one) {
       flush();
-      lines.push({ band: `${one.band} · ${one.count}`, height: bandLine, top });
-      top += bandLine;
+      const tall = lines.length ? bandLine : firstBand;
+      lines.push({ band: `${one.band} · ${one.count}`, height: tall, top });
+      top += tall;
       return;
     }
     cards.push(at);

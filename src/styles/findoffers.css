@@ -1,0 +1,87 @@
+/* A find box over a grouped list of offers (gap 148), as Mythwright's tools picker: in its popover 340 px wide and 6 px
+   in, the box then the list under it 6 px apart, at most 460 px (or 70% of the window) in all; a group's quiet head at
+   11.5 px in the faint ink, 8 by 8 px in over 3 under it; an offer two rows 5 by 8 px in after its 18 px mark, where it
+   is at 11.5 px in the faint ink, the one chosen on the look's third grey. */
+.mg-popup.mg-find-offers-pop {
+  box-sizing: border-box;
+  width: min(340px, calc(100vw - 24px));
+  padding: 6px;
+}
+
+.mg-find-offers {
+  display: grid;
+  grid-template-rows: auto auto minmax(0, 1fr);
+  gap: 6px;
+  max-height: calc(min(460px, 70vh) - 14px);
+  min-width: 0;
+}
+
+.mg-find-offers > .mg-find-offers-box:first-child {
+  grid-row: 2;
+}
+
+.mg-find-offers-box {
+  box-sizing: border-box;
+  width: 100%;
+}
+
+.mg-find-offers-list {
+  display: grid;
+  align-content: start;
+  min-height: 0;
+  overflow: auto;
+}
+
+.mg-find-offers-head {
+  padding: 8px 8px 3px;
+  color: var(--mg-faint);
+  font-size: calc(11.5px * var(--mg-size));
+  line-height: var(--mg-line-height, 1.45);
+}
+
+.mg-find-offer {
+  display: grid;
+  grid-template-columns: calc(18px * var(--mg-size)) minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 8px;
+  border-radius: var(--mg-radius);
+  cursor: pointer;
+}
+
+.mg-find-offer[aria-selected='true'] {
+  background: var(--mg-switch-off, var(--mg-raised-solid));
+}
+
+.mg-find-offer-mark {
+  display: grid;
+  place-items: center;
+  color: var(--mg-faint);
+}
+
+.mg-find-offer-mark .mg-icon {
+  width: calc(14px * var(--mg-size));
+  height: calc(14px * var(--mg-size));
+}
+
+.mg-find-offer-says {
+  display: grid;
+  min-width: 0;
+}
+
+.mg-find-offer-title,
+.mg-find-offer-where {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mg-find-offer-where {
+  color: var(--mg-faint);
+  font-size: calc(11.5px * var(--mg-size));
+}
+
+.mg-find-offers-none {
+  margin: 6px 8px;
+  color: var(--mg-faint);
+}

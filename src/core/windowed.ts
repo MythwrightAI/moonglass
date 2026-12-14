@@ -7,7 +7,8 @@ import type { View, ViewedSource } from './views.ts';
 
 /** What a column holds, which is how it is shown and what it is edited with (`cells.ts`). */
 /** A `time` is a moment (milliseconds, or a time written ISO's way), shown as how long ago and never typed (`moments.ts`). */
-export type FieldKind = 'text' | 'number' | 'choice' | 'checkbox' | 'date' | 'time';
+/** A `link` names rows of another table by their ids, written apart by commas, each drawn by its title (gap 208). */
+export type FieldKind = 'text' | 'number' | 'choice' | 'checkbox' | 'date' | 'time' | 'link';
 
 export interface Field {
   id: string;
@@ -22,6 +23,15 @@ export interface Field {
   options?: readonly string[];
   /** A `time` column's reader's zone and clock, for the moment exactly; the browser's where none is said. */
   clock?: ReaderClock;
+  /**
+   * How a `date` column's days read (gap 208): written as they are kept, 2026-03-01 (`kept`, where none is said), or in
+   * words as the reader's language says a day, as Mythwright's cells do, Mar 1, 2026 (`words`).
+   */
+  dayAs?: 'kept' | 'words';
+  /** A `link` column's title of a row it names, by its id; the id where none is given or it answers none. */
+  linkTitle?: (id: string) => string | null | undefined;
+  /** What a press on a row a `link` column names opens; with none, its titles are words and open nothing. */
+  openLink?: (id: string) => void;
 }
 
 /** A cell's value: a checkbox's is a boolean, a date's is written `YYYY-MM-DD`, and an empty cell is `null`. */
