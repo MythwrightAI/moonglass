@@ -137,6 +137,15 @@ interface DeviceShared {
    * when the queue says so). Always 0 on the 2D canvas, which draws as it is asked.
    */
   inFlight(): number;
+  /** Whether the canvas's surface is configured now: false once `unconfigure` let it go, until configured again. */
+  configured(): boolean;
+  /**
+   * Lets the canvas's surface go (its pixels and what the GPU holds for them), keeping the device it was configured
+   * from and what was made through it (decision 0142): for a canvas leaving sight. A pass into the screen is refused
+   * until the shared device's `configure` is asked for the same canvas again, which gives back this device.
+   */
+  unconfigure(): void;
+  /** Lets go of everything made through it and its surface; a device from `acquire` lets go of its device too. */
   dispose(): void;
 }
 
@@ -195,4 +204,43 @@ export function inputsSaid(shader: ShaderAsk, given: number): string {
 /** The error a pass throws where it is told to draw into a texture made from a source, not a target. */
 export function notTargetSaid(shader: ShaderAsk): string {
   return `The pass ${shader.name} was told to draw into a texture made from a source; draw into a target (device.target(width, height)).`;
+}
+
+/** The error a pass into the screen throws once its canvas was unconfigured. */
+export function unconfiguredSaid(shader: ShaderAsk): string {
+  return `The pass ${shader.name} draws into a canvas that was unconfigured; configure the canvas again from its shared device first.`;
+}
+
+/** How each rung configures a canvas again that it unconfigured, kept out of the device's own surface. */
+export const configureAgain = new WeakMap<object, () => void>();
+
+/**
+ * A canvas's surface on a rung whose context is the canvas's own (WebGL2, the 2D canvas): its pixels let go by making
+ * it one pixel, and given back at the size it had, or the size asked while it was let go.
+ */
+export function heldSurface(canvas: HTMLCanvasElement | OffscreenCanvas) {
+  let configured = true;
+  let kept = { width: canvas.width, height: canvas.height };
+  const set = (width: number, height: number) => {
+    if (canvas.width !== width) canvas.width = width;
+    if (canvas.height !== height) canvas.height = height;
+  };
+  return {
+    configured: () => configured,
+    size(width: number, height: number) {
+      if (configured) set(width, height);
+      else kept = { width, height };
+    },
+    letGo() {
+      if (!configured) return;
+      configured = false;
+      kept = { width: canvas.width, height: canvas.height };
+      set(1, 1);
+    },
+    again() {
+      if (configured) return;
+      configured = true;
+      set(kept.width, kept.height);
+    },
+  };
 }

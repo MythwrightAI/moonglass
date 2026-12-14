@@ -9,6 +9,8 @@ demo entries, a decision entry, `docs/parts.md` and the changelog. Versions stay
 
 ## Landed and run
 
+- 0.136.0 (moonglass-70, decision 0142): `onedevice.mjs` passed in three copies at once; `effects`, `backdrop`, `remount`,
+  `flowers`, `templates` and `frames` on its tree.
 - 0.71.0 (moonglass-18 with 96, 89's rest and 91): its own checks and those its faults touched passed in three copies
   on its tree; the whole suite passed on the tree before its last two fixes (views, failing there, was the popover
   fault those fixes mend). 0.72.0 (gap 90): its own check in three copies, and the whole suite on its tree, 72 of 72

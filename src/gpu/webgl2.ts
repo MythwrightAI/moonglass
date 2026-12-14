@@ -9,7 +9,7 @@ import { cannotRun, RUNG_NAMES } from './rungs.ts';
 import type { Miss } from './rungs.ts';
 import { GLSL_VERTEX } from './shader.ts';
 import type { Lost, PassAsk, PixelSource, Sampler, SamplerAsk, Shader, Target, Texture, WebGl2Device } from './types.ts';
-import { feedbackSaid, inputsSaid, notTargetSaid, sizeOf, uniformsOf } from './types.ts';
+import { configureAgain, feedbackSaid, heldSurface, inputsSaid, notTargetSaid, sizeOf, unconfiguredSaid, uniformsOf } from './types.ts';
 
 interface GlTexture extends Texture {
   target?: true;
@@ -32,8 +32,10 @@ export function openWebGl2(
   missed: Miss[],
   reason: string,
   attributes: WebGLContextAttributes = {},
+  alphaMode: 'premultiplied' | 'opaque' = 'opaque',
 ): WebGl2Device | null {
-  const gl = canvas.getContext('webgl2', { alpha: false, antialias: false, depth: false, stencil: false, premultipliedAlpha: false, ...attributes }) as WebGL2RenderingContext | null;
+  const alpha = alphaMode === 'premultiplied';
+  const gl = canvas.getContext('webgl2', { alpha, antialias: false, depth: false, stencil: false, premultipliedAlpha: alpha, ...attributes }) as WebGL2RenderingContext | null;
   if (!gl) return null;
   gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.NONE);
   gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
@@ -43,6 +45,7 @@ export function openWebGl2(
   const programs = new Map<Shader, Program>();
   const fallback = makeSampler(gl, { filter: 'linear', wrap: 'clamp' });
   let gone = false;
+  const surface = heldSurface(canvas);
   /** The fences of frames marked and not yet seen finished, oldest first. */
   const fences: WebGLSync[] = [];
 
@@ -166,8 +169,7 @@ export function openWebGl2(
     lost,
     raw: { gl },
     size(width, height) {
-      if (canvas.width !== width) canvas.width = width;
-      if (canvas.height !== height) canvas.height = height;
+      surface.size(width, height);
     },
     texture(source) {
       const size = sizeOf(source);
@@ -191,6 +193,7 @@ export function openWebGl2(
       const program = programOf(shader);
       const into = ask.into === 'screen' ? null : (ask.into as GlTexture);
       if (into && !into.fbo) throw new Error(notTargetSaid(shader));
+      if (!into && !surface.configured()) throw new Error(unconfiguredSaid(shader));
       gl.bindFramebuffer(gl.FRAMEBUFFER, into?.fbo ?? null);
       gl.viewport(0, 0, into?.width ?? canvas.width, into?.height ?? canvas.height);
       gl.useProgram(program.program);
@@ -235,6 +238,8 @@ export function openWebGl2(
       if (gl.isContextLost()) fences.length = 0;
       return fences.length;
     },
+    configured: () => surface.configured(),
+    unconfigure: () => surface.letGo(),
     dispose() {
       gone = true;
       for (const one of fences.splice(0)) gl.deleteSync(one);
@@ -246,6 +251,7 @@ export function openWebGl2(
       fallback.dispose();
     },
   };
+  configureAgain.set(device, () => surface.again());
   return device;
 }
 

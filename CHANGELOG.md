@@ -4,6 +4,20 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.136.0 (2026-12-14)
+
+One device acquired once, and each canvas's surface configured from it (moonglass-70, decision 0142, amending 0008).
+
+- `acquireDevice(ask)`: the ladder climbed once for a `SharedDevice` with no canvas, its rung and reason as `acquire`
+  says them; `configure(canvas, { alphaMode })` gives a canvas its device, premultiplied by default so what lies under
+  it shows, and the same device again when asked again.
+- A device's `unconfigure()` lets its canvas's surface go as it leaves sight, keeping what was made through it, and
+  `configured()` says which; a pass into an unconfigured canvas is refused in a sentence.
+- On WebGPU one GPUDevice serves every canvas: textures, targets and pipelines made once, a loss told by each. WebGL2
+  and the 2D canvas open a context a canvas on the rung chosen.
+- `acquire(canvas)` is unchanged to its callers: one canvas, configured opaque.
+- The demo's `moonglassDemo.effects.layers`; `test/onedevice.mjs` on every rung.
+
 ## 0.135.0 (2026-12-14)
 
 A thread's count under its message (gap 191).

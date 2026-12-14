@@ -3,7 +3,8 @@
 // device on the ladder, build on it, draw in the app's frame scheduler only when something changed.
 //
 // For the browser check (`test/effects.mjs`) it hands the page `moonglassDemo.effects`: the device's rung and reason,
-// the source's pixels, the chain run with given parameters and read back, and the WebGL2 context lost and restored.
+// the source's pixels, the chain run with given parameters and read back, and the WebGL2 context lost and restored;
+// and for `test/onedevice.mjs`, canvases among the page's HTML configured from one device (`layers`).
 
 import type { MoonGlass } from '../src/core/app.ts';
 import { panel } from '../src/core/immediate.ts';
@@ -13,6 +14,8 @@ import type { Device, Rung } from '../src/gpu/index.ts';
 import type { Chain, Params } from '../examples/effects/chain.ts';
 import { CHAIN_SHADERS, effectChain } from '../examples/effects/chain.ts';
 import { testCard } from '../examples/effects/source.ts';
+import { layersHook } from './layers.ts';
+import type { LayersHook } from './layers.ts';
 
 /** The screen's background behind the fitted picture, by look. */
 const BACKGROUND: Record<string, [number, number, number]> = { moon: [0.03, 0.04, 0.08], neutral: [0.12, 0.12, 0.13], calm: [0.08, 0.1, 0.12] };
@@ -23,6 +26,8 @@ export interface EffectsHook {
   render(params: Params, tier: Tier): Promise<{ width: number; height: number; data: number[] }>;
   lose(): boolean;
   restore(): boolean;
+  /** Canvases among the page's HTML configured from one device (`demo/layers.ts`, decision 0142). */
+  layers: LayersHook;
 }
 
 export function effectsViews(app: MoonGlass, tierFor: (rung: Rung) => Tier, theme: () => string): EffectsHook {
@@ -113,5 +118,6 @@ export function effectsViews(app: MoonGlass, tierFor: (rung: Rung) => Tier, them
     },
     lose: () => (loser ? (loser.loseContext(), true) : false),
     restore: () => (loser ? (loser.restoreContext(), true) : false),
+    layers: layersHook(),
   };
 }

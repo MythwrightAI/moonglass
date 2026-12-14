@@ -54,7 +54,7 @@ test/composer.mjs` (the composer's field at a device ratio of 1.25 with lines of
 backdrop put up again on every rung, three times, after calm and the flat tier, from inside a dialog, after a device lost
 at once or one that cannot build the scene, and with no focus said: drawing again within a second each time),
 `node test/resting.mjs` (a bubble and a petal resting against the content for 10 s while it is read a fraction off:
-no chatter, no nudge), `node test/kit.mjs` (the tooltip, the gliding Segmented, a dialog and the slide stage on the
+no chatter, no nudge), `node test/onedevice.mjs` (six canvases over the page configured from one device on each rung, premultiplied so what lies under them shows, three unconfigured and configured again with their devices given back), `node test/kit.mjs` (the tooltip, the gliding Segmented, a dialog and the slide stage on the
 demo; `--shots`), `node test/menus.mjs` (a tab's menu by pointer and keys, a toast with Undo, the page waiting, a
 native title drawn by the kit), `node test/fields.mjs` (New order: each field and picker by keys and pointer, a
 refusal under its field), `node test/sending.mjs` (Notes: offers after @ and /, faint sending, recall, a refusal's
@@ -348,7 +348,7 @@ gone once read; the shot `frame-bare`),
 `node test/desktop.mjs` (the frame's desktop chrome as the desktop window frames the demo: nothing in a browser, the
 top claimed, the three buttons flush with the corner, drag regions, edges, maximised, macOS's room kept) and
 `node test/shots.mjs` (the tabs in every look and the starter, into `docs/shots/`; look at them, and commit them).
-All one hundred and twenty-three use `src/check/browser.mjs`.
+All one hundred and twenty-four use `src/check/browser.mjs`.
 
 **Shots are held to baselines** (0026): every shot a check takes is compared with its baseline in
 `docs/shots/baseline/` as a person sees it (anti-aliasing forgiven, canvases and running figures hidden), and the
@@ -413,7 +413,8 @@ never a deletion.
   pans uses `navigate` (or `ZoomArea`, or `threeSurface` with `app`), so it has the keys and gestures every app has.
   The browser checks hold the demo and the starter to `app.unreachable()` being empty.
 - **GPU work is built from `src/gpu`** (0008): primitives, not an engine. A device comes from `acquire` (the ladder,
-  with its reason shown); only textures, a full-screen pass, targets and read-back are shared, everything else is the
+  with its reason shown), or for many canvases from `acquireDevice` once, each canvas configured from it and
+  unconfigured as it leaves sight (0142); only textures, a full-screen pass, targets and read-back are shared, everything else is the
   rung's own through `raw`; a shader is the app's own forms (WGSL, GLSL ES 3.0, a 2D form), never translated, never
   taken from another project; it draws in `app.frames`, never a loop of its own. A shader in the kit or an example
   claims a rung only if it meets the same pixel table there (`examples/effects/expect.ts`).

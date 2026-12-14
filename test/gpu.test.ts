@@ -4,6 +4,7 @@ import { acquire, ladderAsk } from '../src/gpu/acquire.ts';
 import { bindingsOf, cannotRun, chooseRung, climbOrder, lineOf, paddedRow, passedOver, reasonOf, refusalOf, runsOn, shadersLacking, uniformBytes } from '../src/gpu/rungs.ts';
 import { shader } from '../src/gpu/shader.ts';
 import { openWebGpu } from '../src/gpu/webgpu.ts';
+import { acquireDevice } from '../src/gpu/shared.ts';
 
 const GLSL = '#version 300 es\nprecision highp float; in vec2 uv; out vec4 c; void main() { c = vec4(uv, 0.0, 1.0); }';
 const both = shader({ name: 'both', inputs: 0, uniforms: 0, wgsl: '@fragment fn fs() -> @location(0) vec4f { return vec4f(1.0); }', glsl: GLSL });
@@ -157,4 +158,118 @@ test('a frame marked on WebGPU is in flight until the queue says the work before
   const flat = await acquire(standInCanvas({ '2d': {} }).canvas, { gpu: null, search: '' });
   flat.fence();
   assert.equal(flat.inFlight(), 0);
+});
+
+/** A WebGPU stand-in: one device, counted, and contexts that say how each was configured. */
+const standInGpu = () => {
+  const said = { devices: 0, destroyed: 0 };
+  let loseIt: (info: unknown) => void = () => {};
+  const device = {
+    queue: { onSubmittedWorkDone: async () => {} },
+    lost: new Promise((resolve) => (loseIt = resolve)),
+    createSampler: () => ({}),
+    destroy: () => (said.destroyed += 1),
+  };
+  const adapter = {
+    features: new Set(),
+    requestDevice: async () => {
+      said.devices += 1;
+      return device;
+    },
+  };
+  const gpu = { requestAdapter: async () => adapter, getPreferredCanvasFormat: () => 'bgra8unorm' };
+  const context = () => {
+    const one = { configs: [] as { device: unknown; alphaMode: string }[], unconfigured: 0, configure: (c: { device: unknown; alphaMode: string }) => one.configs.push(c), unconfigure: () => (one.unconfigured += 1) };
+    return one;
+  };
+  return { gpu, device, said, lose: (info: unknown) => loseIt(info), context };
+};
+
+test('one WebGPU device is acquired once and each canvas configured from it, premultiplied unless asked opaque', async () => {
+  const { gpu, device, said, context } = standInGpu();
+  const shared = await acquireDevice({ gpu, search: '' });
+  assert.equal(shared.rung, 'webgpu');
+  assert.equal(shared.raw?.device, device);
+  const contexts = [context(), context(), context()];
+  const devices = contexts.map((one, i) => shared.configure(standInCanvas({ webgpu: one }).canvas, i === 2 ? { alphaMode: 'opaque' } : {}));
+  assert.equal(said.devices, 1, 'three canvases, one device');
+  assert.deepEqual(contexts.map((one) => one.configs.map((c) => [c.device === device, c.alphaMode])), [[[true, 'premultiplied']], [[true, 'premultiplied']], [[true, 'opaque']]]);
+  assert.ok(devices.every((one) => one.rung === 'webgpu' && (one as { raw: { device: unknown } }).raw.device === device));
+  assert.equal(shared.configured(), 3);
+});
+
+test('a canvas unconfigured lets its surface go, refuses a pass into it, and is given back its device configured again', async () => {
+  const { gpu, said, context } = standInGpu();
+  const shared = await acquireDevice({ gpu, search: '' });
+  const ctx = context();
+  const { canvas } = standInCanvas({ webgpu: ctx });
+  const one = shared.configure(canvas);
+  one.unconfigure();
+  one.unconfigure();
+  assert.equal(ctx.unconfigured, 1, 'unconfigured once');
+  assert.equal(one.configured(), false);
+  assert.equal(shared.configured(), 0);
+  assert.throws(() => one.pass(both, { into: 'screen' }), /draws into a canvas that was unconfigured; configure the canvas again/);
+  const again = shared.configure(canvas);
+  assert.equal(again, one, 'the same device back');
+  assert.equal(one.configured(), true);
+  assert.equal(ctx.configs.length, 2, 'configured again');
+  one.dispose();
+  assert.equal(said.destroyed, 0, 'a canvas let go keeps the shared device');
+  assert.notEqual(shared.configure(canvas), one, 'a canvas let go is configured anew');
+  shared.dispose();
+  assert.equal(said.destroyed, 1, 'the shared device is let go with its canvases');
+  assert.equal(ctx.unconfigured, 3);
+});
+
+test('a lost WebGPU device is told by every canvas configured from it, but not by one already let go', async () => {
+  const { gpu, lose, context } = standInGpu();
+  const shared = await acquireDevice({ gpu, search: '' });
+  const kept = shared.configure(standInCanvas({ webgpu: context() }).canvas);
+  const gone = shared.configure(standInCanvas({ webgpu: context() }).canvas);
+  gone.dispose();
+  let goneTold = false;
+  void gone.lost.then(() => (goneTold = true));
+  lose({ reason: 'destroyed' });
+  const [onShared, onKept] = await Promise.all([shared.lost, kept.lost]);
+  assert.match(onShared.why, /The WebGPU device was lost \(destroyed\)/);
+  assert.equal(onKept.why, onShared.why);
+  await Promise.resolve();
+  assert.equal(goneTold, false);
+});
+
+test('a canvas holding another kind of context is refused by a shared device in a sentence, and acquire still configures opaque', async () => {
+  const { gpu, context } = standInGpu();
+  const shared = await acquireDevice({ gpu, search: '' });
+  const { canvas } = standInCanvas({ '2d': {} });
+  (canvas as unknown as { mgContextKind: string }).mgContextKind = 'canvas2d';
+  assert.throws(() => shared.configure(canvas), /already holds a canvas2d context, so it cannot be configured from a WebGPU device/);
+  assert.throws(() => shared.configure(standInCanvas({}).canvas), /gave no WebGPU context/);
+  const ctx = context();
+  const alone = await acquire(standInCanvas({ webgpu: ctx }).canvas, { gpu, search: '' });
+  assert.equal(alone.rung, 'webgpu');
+  assert.equal(ctx.configs[0]?.alphaMode, 'opaque');
+});
+
+test('on the 2D canvas a shared device opens each canvas’s own context; unconfigured it is one pixel, and its size comes back', async () => {
+  const first = standInCanvas({ '2d': {} });
+  const shared = await acquireDevice({ gpu: null, search: '' }, first.canvas);
+  assert.equal(shared.rung, 'canvas2d');
+  assert.equal(shared.raw, null);
+  assert.ok(shared.cannot.length >= 2);
+  const firstDevice = shared.configure(first.canvas);
+  assert.deepEqual(first.asked, ['webgl2', '2d'], 'the first canvas opened once, at acquiring');
+  const other = standInCanvas({ '2d': {} });
+  const device = shared.configure(other.canvas);
+  assert.equal(shared.configured(), 2);
+  device.size(640, 360);
+  device.unconfigure();
+  assert.deepEqual([other.canvas.width, other.canvas.height], [1, 1], 'its pixels let go');
+  device.size(800, 450);
+  assert.deepEqual([other.canvas.width, other.canvas.height], [1, 1], 'a size asked while let go waits');
+  shared.configure(other.canvas);
+  assert.deepEqual([other.canvas.width, other.canvas.height], [800, 450], 'and is taken once configured again');
+  assert.notEqual(firstDevice, device);
+  shared.dispose();
+  assert.equal(shared.configured(), 0);
 });

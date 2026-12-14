@@ -1,4 +1,5 @@
-// The WebGPU rung (decision 0008): opening it (with the reason when it does not open), textures uploaded with
+// The WebGPU rung (decisions 0008 and 0142): a device opened once with no canvas, each canvas's surface configured from
+// it (`webGpuCanvas`) and unconfigured again; opening it (with the reason when it does not open), textures uploaded with
 // `copyExternalImageToTexture` (or `writeTexture` for ImageData), targets, samplers, a full-screen pass whose bind
 // group layout is written out (uniforms at 0, the sampler at 1, input i at 2 + i), and a target read back through a
 // buffer with rows padded to 256 bytes. Each pass is its own command buffer, submitted at once: simple and in order,
@@ -10,7 +11,7 @@ import { cannotRun, paddedRow, RUNG_NAMES, uniformBytes } from './rungs.ts';
 import type { Miss, MissKind } from './rungs.ts';
 import { WGSL_VERTEX } from './shader.ts';
 import type { Lost, PassAsk, PixelSource, Sampler, SamplerAsk, Shader, Target, Texture, WebGpuDevice } from './types.ts';
-import { feedbackSaid, inputsSaid, notTargetSaid, sizeOf, uniformsOf } from './types.ts';
+import { configureAgain, feedbackSaid, inputsSaid, notTargetSaid, sizeOf, unconfiguredSaid, uniformsOf } from './types.ts';
 
 type Loose = any;
 
@@ -36,14 +37,15 @@ export interface WebGpuAsk {
 
 export type Opened<T> = { opened: T } | { miss: { kind: MissKind; detail?: string } };
 
-/** Opens WebGPU on a canvas: the adapter and device first, the canvas's context last, so a miss leaves it untaken. */
-export async function openWebGpu(
-  canvas: HTMLCanvasElement | OffscreenCanvas,
-  missed: Miss[],
-  reason: (rung: 'webgpu') => string,
-  ask: WebGpuAsk = {},
-  gpu: Loose = (globalThis.navigator as Loose)?.gpu,
-): Promise<Opened<WebGpuDevice>> {
+/** What a WebGPU device is opened with, before any canvas: the adapter, the device and the canvases' format. */
+export interface GpuOpened {
+  adapter: Loose;
+  device: Loose;
+  format: string;
+}
+
+/** Opens a WebGPU adapter and device with no canvas at all; a miss says why (decision 0142). */
+export async function openGpuDevice(ask: WebGpuAsk = {}, gpu: Loose = (globalThis.navigator as Loose)?.gpu): Promise<Opened<GpuOpened>> {
   if (!gpu) return { miss: { kind: 'no-api' } };
   const adapter = await gpu.requestAdapter({ powerPreference: ask.power ?? 'high-performance' }).catch(() => null);
   if (!adapter) return { miss: { kind: 'no-adapter' } };
@@ -56,17 +58,29 @@ export async function openWebGpu(
     return { miss: { kind: 'no-device', detail: (error as Error).message } };
   }
   if (!device) return { miss: { kind: 'no-device' } };
-  const context: Loose = canvas.getContext('webgpu' as '2d');
-  if (!context) {
-    device.destroy();
-    return { miss: { kind: 'no-context' } };
-  }
-  const format: string = gpu.getPreferredCanvasFormat();
-  context.configure({ device, format, alphaMode: 'opaque' });
-  return { opened: webGpuDevice(canvas, adapter, device, context, format, missed, reason('webgpu')) };
+  return { opened: { adapter, device, format: gpu.getPreferredCanvasFormat() } };
 }
 
-interface GpuTexture extends Texture {
+/** Opens WebGPU on a canvas: the adapter and device first, the canvas's context last, so a miss leaves it untaken. */
+export async function openWebGpu(
+  canvas: HTMLCanvasElement | OffscreenCanvas,
+  missed: Miss[],
+  reason: (rung: 'webgpu') => string,
+  ask: WebGpuAsk = {},
+  gpu: Loose = (globalThis.navigator as Loose)?.gpu,
+): Promise<Opened<WebGpuDevice>> {
+  const got = await openGpuDevice(ask, gpu);
+  if ('miss' in got) return got;
+  const context: Loose = canvas.getContext('webgpu' as '2d');
+  if (!context) {
+    got.opened.device.destroy();
+    return { miss: { kind: 'no-context' } };
+  }
+  const core = webGpuCore(got.opened);
+  return { opened: webGpuCanvas(core, canvas, context, 'opaque', missed, reason('webgpu'), () => core.dispose()) };
+}
+
+export interface GpuTexture extends Texture {
   target?: true;
   tex: Loose;
   view: Loose;
@@ -74,14 +88,35 @@ interface GpuTexture extends Texture {
   height: number;
 }
 
-interface Made {
+export interface Made {
   layout: Loose;
   pipelines: Map<string, Loose>;
   module: Loose;
   uniforms: Loose | null;
 }
 
-function webGpuDevice(canvas: HTMLCanvasElement | OffscreenCanvas, adapter: Loose, device: Loose, context: Loose, format: string, missed: Miss[], reason: string): WebGpuDevice {
+/**
+ * What every canvas configured from one WebGPU device shares (decision 0142): the device and its queue, the shaders'
+ * pipelines, the fallback sampler, the frames in flight and the loss. A texture made through one canvas's device is
+ * read by a pass on any other, since they are the same GPUDevice.
+ */
+export interface WebGpuCore extends GpuOpened {
+  lost: Promise<Lost>;
+  madeFor(shader: Shader): Made;
+  pipelineOf(shader: Shader, into: string): Loose;
+  make(width: number, height: number, isTarget: boolean): GpuTexture;
+  sampler(ask: Required<SamplerAsk>): GpuSampler;
+  fallback: GpuSampler;
+  prepare(shader: Shader): Promise<void>;
+  read(target: Target): Promise<{ width: number; height: number; data: Uint8Array }>;
+  fence(): void;
+  inFlight(): number;
+  gone(): boolean;
+  dispose(): void;
+}
+
+export function webGpuCore(opened: GpuOpened): WebGpuCore {
+  const { adapter, device, format } = opened;
   const made = new Map<Shader, Made>();
   const fallback = makeSampler(device, { filter: 'linear', wrap: 'clamp' });
   let gone = false;
@@ -164,57 +199,16 @@ function webGpuDevice(canvas: HTMLCanvasElement | OffscreenCanvas, adapter: Loos
     return one;
   };
 
-  const self: WebGpuDevice = {
-    rung: 'webgpu',
-    name: RUNG_NAMES.webgpu,
-    reason,
-    missed,
-    canvas,
-    cannot: [],
+  return {
+    adapter,
+    device,
+    format,
     lost,
-    raw: { adapter, device, context, format },
-    size(width, height) {
-      if (canvas.width !== width) canvas.width = width;
-      if (canvas.height !== height) canvas.height = height;
-    },
-    texture(source) {
-      const size = sizeOf(source);
-      const one = make(size.width, size.height, false);
-      one.update(source);
-      return one;
-    },
-    target(width, height) {
-      return make(width, height, true) as Target;
-    },
-    sampler(ask: SamplerAsk = {}) {
-      return makeSampler(device, { filter: ask.filter ?? 'linear', wrap: ask.wrap ?? 'clamp' });
-    },
-    gpuTexture(texture) {
-      return (texture as GpuTexture).tex;
-    },
-    pass(shader, ask: PassAsk) {
-      const inputs = (ask.inputs ?? []) as GpuTexture[];
-      if (inputs.length !== shader.inputs) throw new Error(inputsSaid(shader, inputs.length));
-      if (ask.into !== 'screen' && inputs.includes(ask.into as GpuTexture)) throw new Error(feedbackSaid(shader));
-      const into = ask.into === 'screen' ? null : (ask.into as GpuTexture);
-      if (into && !into.target) throw new Error(notTargetSaid(shader));
-      const one = madeFor(shader);
-      const pipeline = pipelineOf(shader, into ? TARGET_FORMAT : format);
-      if (one.uniforms) device.queue.writeBuffer(one.uniforms, 0, uniformsOf(shader, ask.uniforms));
-      const entries: Loose[] = [];
-      if (one.uniforms) entries.push({ binding: 0, resource: { buffer: one.uniforms } });
-      if (inputs.length) entries.push({ binding: 1, resource: ((ask.sampler as GpuSampler | undefined) ?? fallback).sampler });
-      inputs.forEach((input, i) => entries.push({ binding: 2 + i, resource: input.view }));
-      const group = device.createBindGroup({ layout: one.layout, entries });
-      const view = into ? into.view : context.getCurrentTexture().createView();
-      const encoder = device.createCommandEncoder({ label: shader.name });
-      const pass = encoder.beginRenderPass({ colorAttachments: [{ view, loadOp: 'clear', storeOp: 'store', clearValue: [0, 0, 0, 1] }] });
-      pass.setPipeline(pipeline);
-      pass.setBindGroup(0, group);
-      pass.draw(3);
-      pass.end();
-      device.queue.submit([encoder.finish()]);
-    },
+    madeFor,
+    pipelineOf,
+    make,
+    fallback,
+    sampler: (ask) => makeSampler(device, ask),
     async prepare(shader) {
       if (!shader.wgsl) throw new Error(cannotRun(shader, 'webgpu'));
       device.pushErrorScope('validation');
@@ -254,18 +248,117 @@ function webGpuDevice(canvas: HTMLCanvasElement | OffscreenCanvas, adapter: Loos
       );
     },
     inFlight: () => (gone ? 0 : inFlight),
+    gone: () => gone,
     dispose() {
+      if (gone) return;
       gone = true;
       for (const one of made.values()) one.uniforms?.destroy();
       made.clear();
-      context.unconfigure?.();
       device.destroy();
     },
   };
+}
+
+/**
+ * One canvas's surface configured from a WebGPU core (decision 0142): its context configured with the device, the
+ * canvases' format and the alpha mode asked (`premultiplied` for a canvas among a page's HTML, `opaque` for one alone),
+ * and unconfigured again with its pixels let go. `release` is what letting it go also does: nothing for a canvas
+ * configured from a shared device, the device destroyed for one `acquire` opened for it alone.
+ */
+export function webGpuCanvas(
+  core: WebGpuCore,
+  canvas: HTMLCanvasElement | OffscreenCanvas,
+  context: Loose,
+  alphaMode: 'premultiplied' | 'opaque',
+  missed: Miss[],
+  reason: string,
+  release: () => void = () => {},
+): WebGpuDevice {
+  const { adapter, device, format } = core;
+  context.configure({ device, format, alphaMode });
+  let configured = true;
+  let gone = false;
+  const lost = new Promise<Lost>((resolve) => void core.lost.then((said) => !gone && resolve(said)));
+  const letGo = () => {
+    if (!configured) return;
+    configured = false;
+    context.unconfigure?.();
+  };
+
+  const self: WebGpuDevice = {
+    rung: 'webgpu',
+    name: RUNG_NAMES.webgpu,
+    reason,
+    missed,
+    canvas,
+    cannot: [],
+    lost,
+    raw: { adapter, device, context, format },
+    size(width, height) {
+      if (canvas.width !== width) canvas.width = width;
+      if (canvas.height !== height) canvas.height = height;
+    },
+    texture(source) {
+      const size = sizeOf(source);
+      const one = core.make(size.width, size.height, false);
+      one.update(source);
+      return one;
+    },
+    target(width, height) {
+      return core.make(width, height, true) as Target;
+    },
+    sampler(ask: SamplerAsk = {}) {
+      return core.sampler({ filter: ask.filter ?? 'linear', wrap: ask.wrap ?? 'clamp' });
+    },
+    gpuTexture(texture) {
+      return (texture as GpuTexture).tex;
+    },
+    pass(shader, ask: PassAsk) {
+      const inputs = (ask.inputs ?? []) as GpuTexture[];
+      if (inputs.length !== shader.inputs) throw new Error(inputsSaid(shader, inputs.length));
+      if (ask.into !== 'screen' && inputs.includes(ask.into as GpuTexture)) throw new Error(feedbackSaid(shader));
+      const into = ask.into === 'screen' ? null : (ask.into as GpuTexture);
+      if (into && !into.target) throw new Error(notTargetSaid(shader));
+      if (!into && !configured) throw new Error(unconfiguredSaid(shader));
+      const one = core.madeFor(shader);
+      const pipeline = core.pipelineOf(shader, into ? TARGET_FORMAT : format);
+      if (one.uniforms) device.queue.writeBuffer(one.uniforms, 0, uniformsOf(shader, ask.uniforms));
+      const entries: Loose[] = [];
+      if (one.uniforms) entries.push({ binding: 0, resource: { buffer: one.uniforms } });
+      if (inputs.length) entries.push({ binding: 1, resource: ((ask.sampler as GpuSampler | undefined) ?? core.fallback).sampler });
+      inputs.forEach((input, i) => entries.push({ binding: 2 + i, resource: input.view }));
+      const group = device.createBindGroup({ layout: one.layout, entries });
+      const view = into ? into.view : context.getCurrentTexture().createView();
+      const encoder = device.createCommandEncoder({ label: shader.name });
+      const pass = encoder.beginRenderPass({ colorAttachments: [{ view, loadOp: 'clear', storeOp: 'store', clearValue: [0, 0, 0, alphaMode === 'opaque' ? 1 : 0] }] });
+      pass.setPipeline(pipeline);
+      pass.setBindGroup(0, group);
+      pass.draw(3);
+      pass.end();
+      device.queue.submit([encoder.finish()]);
+    },
+    prepare: (shader) => core.prepare(shader),
+    read: (target) => core.read(target),
+    fence: () => core.fence(),
+    inFlight: () => (gone ? 0 : core.inFlight()),
+    configured: () => configured,
+    unconfigure: letGo,
+    dispose() {
+      if (gone) return;
+      gone = true;
+      letGo();
+      release();
+    },
+  };
+  configureAgain.set(self, () => {
+    if (configured || gone) return;
+    context.configure({ device, format, alphaMode });
+    configured = true;
+  });
   return self;
 }
 
-interface GpuSampler extends Sampler {
+export interface GpuSampler extends Sampler {
   sampler: Loose;
 }
 

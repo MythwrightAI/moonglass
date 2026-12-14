@@ -5,7 +5,7 @@
 import { cannotRun, RUNG_NAMES } from './rungs.ts';
 import type { Miss } from './rungs.ts';
 import type { Canvas2dDevice, Lost, PassAsk, PixelSource, SamplerAsk, Target, Texture } from './types.ts';
-import { feedbackSaid, inputsSaid, notTargetSaid, sizeOf, uniformsOf } from './types.ts';
+import { configureAgain, feedbackSaid, heldSurface, inputsSaid, notTargetSaid, sizeOf, unconfiguredSaid, uniformsOf } from './types.ts';
 
 type Ctx = CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D;
 type Surface = HTMLCanvasElement | OffscreenCanvas;
@@ -37,6 +37,7 @@ export function openCanvas2d(canvas: Surface, missed: Miss[], reason: string): C
   const ctx = canvas.getContext('2d') as Ctx | null;
   if (!ctx) return null;
   let gone = false;
+  const surface = heldSurface(canvas);
   // A 2D context can be lost too (the GPU behind an accelerated canvas reset); the browser restores it itself.
   let tellLost: (lost: Lost) => void = () => {};
   const lost = new Promise<Lost>((resolve) => (tellLost = resolve));
@@ -87,8 +88,7 @@ export function openCanvas2d(canvas: Surface, missed: Miss[], reason: string): C
     lost,
     raw: { ctx },
     size(width, height) {
-      if (canvas.width !== width) canvas.width = width;
-      if (canvas.height !== height) canvas.height = height;
+      surface.size(width, height);
     },
     texture(source) {
       const size = sizeOf(source);
@@ -112,6 +112,7 @@ export function openCanvas2d(canvas: Surface, missed: Miss[], reason: string): C
       if (ask.into !== 'screen' && inputs.includes(ask.into as CanvasTexture)) throw new Error(feedbackSaid(shader));
       const into = ask.into === 'screen' ? null : (ask.into as CanvasTexture);
       if (into && !into.target) throw new Error(notTargetSaid(shader));
+      if (!into && !surface.configured()) throw new Error(unconfiguredSaid(shader));
       const target = into?.ctx ?? ctx;
       const width = into?.width ?? canvas.width;
       const height = into?.height ?? canvas.height;
@@ -136,10 +137,13 @@ export function openCanvas2d(canvas: Surface, missed: Miss[], reason: string): C
     },
     fence() {},
     inFlight: () => 0,
+    configured: () => surface.configured(),
+    unconfigure: () => surface.letGo(),
     dispose() {
       gone = true;
       canvas.removeEventListener('contextlost', onLost);
     },
   };
+  configureAgain.set(device, () => surface.again());
   return device;
 }
