@@ -1,0 +1,130 @@
+/*
+ * Themes to choose from (gaps 145 and 188, decision 0145, Mythwright's `.theme-sample`, themepanel.css): cards at least
+ * 190 px wide, 12 px apart and 14 px in; each on its own page ground with the strong line round it, a bar 26 px tall of
+ * its colours as 8 px dots over its name at 13 px, what it is at 12 px dim and whether it is in use; a group under a
+ * heading at 12 px and 600 in the dim ink; the app's acts under a card as quiet links at 12 px.
+ */
+
+.mg-theme-groups {
+  display: grid;
+  gap: 0;
+}
+
+.mg-theme-group {
+  display: grid;
+  gap: 0;
+}
+
+.mg-theme-heading {
+  margin: 0;
+  padding: 4px 14px 0;
+  color: var(--mg-dim);
+  font-size: calc(12px * var(--mg-size));
+  font-weight: 600;
+}
+
+.mg-theme-samples {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  gap: 12px;
+  padding: 14px;
+}
+
+.mg-theme-made {
+  display: grid;
+  grid-template-rows: 1fr auto;
+  gap: 4px;
+}
+
+.mg-theme-sample {
+  display: grid;
+  grid-template-rows: auto 1fr;
+  gap: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--mg-line-strong);
+  border-radius: var(--mg-radius);
+  background: var(--mg-page-ground, var(--mg-bg));
+  color: var(--mg-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.mg-theme-sample:hover {
+  border-color: var(--mg-faint);
+}
+
+.mg-theme-sample[aria-checked='true'] {
+  border-color: var(--mg-text);
+  box-shadow: 0 0 0 2px var(--mg-raised-solid);
+}
+
+.mg-theme-sample:focus-visible {
+  outline: 2px solid var(--mg-accent);
+  outline-offset: 2px;
+}
+
+.mg-theme-bar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: calc(26px * var(--mg-tall));
+  padding: 0 10px;
+  border-bottom: 1px solid var(--mg-line);
+  background: var(--mg-panel-solid);
+}
+
+.mg-theme-bar > i {
+  width: 8px;
+  height: 8px;
+  border-radius: var(--mg-radius-round);
+}
+
+.mg-theme-body {
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  align-content: start;
+  gap: 5px;
+  padding: 10px 12px 12px;
+  white-space: normal;
+}
+
+.mg-theme-name {
+  font-size: calc(13px * var(--mg-size));
+}
+
+.mg-theme-says {
+  color: var(--mg-dim);
+  font-size: calc(12px * var(--mg-size));
+}
+
+.mg-theme-used {
+  font-size: calc(13px * var(--mg-size));
+}
+
+.mg-theme-acts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 12px;
+  padding: 0 4px;
+  font-size: calc(12px * var(--mg-size));
+}
+
+.mg-theme-act {
+  height: auto;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--mg-text);
+  font: inherit;
+  text-decoration: underline;
+  text-decoration-color: var(--mg-line-strong);
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+
+.mg-theme-act:focus-visible {
+  outline: 2px solid var(--mg-accent);
+  outline-offset: 2px;
+}

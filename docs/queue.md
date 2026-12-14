@@ -9,6 +9,7 @@ demo entries, a decision entry, `docs/parts.md` and the changelog. Versions stay
 
 ## Landed and run
 
+- 0.140.0 (gaps 145 and 188, moonglass-75): `themes.mjs` passed in three copies at once.
 - 0.139.0 (gap 192, moonglass-74): `writingto.mjs` passed in three copies at once; `fields`, `forms` and `smallfields` on
   its tree.
 - 0.138.0 (gap 204, moonglass-73): `signin.mjs` passed in three copies at once.

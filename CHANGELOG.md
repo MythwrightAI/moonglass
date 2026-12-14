@@ -4,6 +4,16 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.140.0 (2026-12-14)
+
+Themes to choose from, each drawn in its own colours (gaps 145 and 188, decision 0145).
+
+- `ThemeSamples`: groups of theme cards as Mythwright's Settings lists them, at least 190 px wide and 12 apart, each in
+  the kit's variables the app gives it (`colours`) whatever the page wears, a bar of its `dots` over its name, what it
+  is and In use or Use it; a group under a heading at 12 px and 600; the app's `acts` under a card. A radiogroup with one
+  stop of Tab, the arrows, Home and End along the cards, Enter or a press choosing.
+- The demo's Themes; `test/themes.mjs` with the shot `theme-samples`.
+
 ## 0.139.0 (2026-12-14)
 
 Whom a conversation is to, as Mythwright's To (gap 192, decision 0144).

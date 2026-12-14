@@ -135,6 +135,8 @@ export { FigureTable } from './figures.tsx';
 export { SettingsLines } from './lines.tsx';
 export { EmojiFace, EmojiPicker, Reactions } from './emoji.tsx';
 export { SignIn } from './signin.tsx';
+export { ThemeSamples } from './themesamples.tsx';
+export type { ThemeGroup, ThemeSample, ThemeSamplesProps } from './themesamples.tsx';
 export { propertiesShown, shownSaid, VIEW_PARTS, ViewEditing } from '../core/viewparts.ts';
 export type { ViewPart } from '../core/viewparts.ts';
 export type { SignInField, SignInProps, SignInWay } from './signin.tsx';
