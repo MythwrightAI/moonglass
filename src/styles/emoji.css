@@ -195,12 +195,13 @@
   font-weight: 600;
 }
 
+/* Add emoji at the head's right as Mythwright's picker has it (gap 230, `.iconpick-add`): 24 px, 8 px in, 12 px at 500. */
 .mg-emoji-add.mg-button {
-  height: 26px;
+  height: 24px;
   min-height: 0;
   padding: 0 8px;
-  font-size: calc(12.5px * var(--mg-size));
-  font-weight: 400;
+  font-size: calc(12px * var(--mg-size));
+  font-weight: 500;
 }
 
 .mg-emoji-none.is-few {

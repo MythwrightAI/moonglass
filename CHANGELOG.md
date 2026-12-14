@@ -4,6 +4,16 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.143.0 (2026-12-14)
+
+Add emoji as Mythwright's picker has it (part of gap 230).
+
+- The grouped emoji picker's Add emoji 24 px tall at 12 px and 500, 8 px in (Mythwright's `.iconpick-add`); it was 26 px
+  at 12.5 and 400. The picker turned into the form and back, the rest of 230, is left.
+- `test/emojigroups.mjs` measures it.
+- The demo's System switches is called Section switches: its name began with the System view's, and the palette
+  offered it first now and then, which failed `test/system.mjs` once in the batch's whole suite.
+
 ## 0.142.0 (2026-12-14)
 
 Tables of figures as Mythwright's plain lists (gaps 228 and 229).

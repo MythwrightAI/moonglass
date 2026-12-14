@@ -1,4 +1,4 @@
-// Switches as Mythwright's System sections have them (gap 215), on the demo's System switches in grid iron: the switch
+// Switches as Mythwright's System sections have them (gap 215), on the demo's Section switches in grid iron: the switch
 // before its words, 8 px apart, the words at 13 px and 400 in the words' ink, the line 24 px; turned by a press and by
 // Space; one the reader may not turn faded, not turned by a press, and saying why after its words in the faint ink; the
 // shot `system-switches`.
@@ -32,7 +32,7 @@ try {
   };
   await palette('Look: grid-iron');
   await page.waitForFunction(() => document.documentElement.dataset.theme === 'grid-iron');
-  await palette('Open view: System switches');
+  await palette('Open view: Section switches');
   await page.waitForSelector(`${view} .mg-prop-switch`);
   await page.waitForFunction(() => document.querySelector('.mg-view:not([hidden])')?.contains(document.activeElement), null, { timeout: 1000 }).catch(() => {});
   await page.evaluate(() => document.activeElement?.blur());

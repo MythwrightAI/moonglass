@@ -23,10 +23,10 @@ const LINKS = propertyGrid('Links', (grid) => grid.toggle('Show a mark before a 
 const WALL = propertyGrid('Wall', (grid) => grid.toggle('Run code with no wall', () => kept.wall, (on) => set('wall', on), undefined, () => 'Only the owner may turn this.'), { listen });
 
 export function addLineSettings(app: MoonGlass): void {
-  app.commands.add({ id: 'view.open.system-switches', name: 'Open view: System switches', paletteOnly: true, run: () => app.openView('system-switches') });
+  app.commands.add({ id: 'view.open.system-switches', name: 'Open view: Section switches', paletteOnly: true, run: () => app.openView('system-switches') });
   app.views.add({
     id: 'system-switches',
-    title: 'System switches',
+    title: 'Section switches',
     glyph: 'gear',
     home: 'main',
     body: {

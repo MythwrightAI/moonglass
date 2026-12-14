@@ -60,6 +60,13 @@ try {
   said(first.heads.join(' | ') === 'CustomAdd emoji | Emoji' && first.headSize === '11.5px' && first.headWeight === '600', `the groups' heads (${first.heads.join(' | ')}) at ${first.headSize} and ${first.headWeight}`);
   said(first.none === 'None yet: add the first.', `"${first.none}" under Custom`);
   said(/^\d+ emoji$/.test(first.count ?? ''), `the count at the foot (${first.count})`);
+  // Gap 230: Add emoji as Mythwright's, 24 px tall at 12 px and 500.
+  const add = await page.evaluate((part) => {
+    const one = document.querySelector(`${part} .mg-emoji-add`) ?? document.querySelector('.mg-emoji-add');
+    const s = getComputedStyle(one);
+    return { height: one.getBoundingClientRect().height, size: s.fontSize, weight: s.fontWeight };
+  }, part);
+  said(add.height === 24 && add.size === '12px' && add.weight === '500', `Add emoji ${add.height} px tall at ${add.size} and ${add.weight}`);
   const b = await page.locator(picker).boundingBox();
   await page.mouse.move(1590, 1590);
   await pictures.look(page, 'emoji-groups', { clip: { x: Math.floor(b.x) - 4, y: Math.floor(b.y) - 4, width: Math.ceil(b.width) + 8, height: Math.ceil(b.height) + 8 } });
