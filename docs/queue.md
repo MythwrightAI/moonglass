@@ -7,7 +7,7 @@ demo entries, a decision entry, `docs/parts.md` and the changelog. Versions stay
 
 ## Landed but not yet run in full
 
-- None: 0.50.0 to 0.57.0 were each run whole (every shot check in three copies, and the others).
+- None: 0.50.0 to 0.58.0 were each run whole (every shot check in three copies, and the others).
 
 ## Next, in order
 
@@ -16,7 +16,15 @@ demo entries, a decision entry, `docs/parts.md` and the changelog. Versions stay
 2. **16** the composer's folding toolbar, drawn flush: in 0.55.0.
 3. **Small, ahead of MessageList** (Mythwright client worker): done; 52, 53 and 55 in 0.56.0; 54, 56, 59 (asked by the
    coordinator from the client's pipelines page), 43, 44, 57 and 58 in 0.57.0.
-4. **MessageList** (Mythwright client worker): windowed, older messages fetched on scroll up, merged by id as they
+   Next, right after MessageList's version, since it shifts every page: **61** the frame's measures (the client): the
+   rail is 52 px wide where Mythwright's is 44, and the dock's edge between the side group and the main group takes 8 px
+   of room, so every page's column starts 17 px further right and ends 9 px short. The rail's width a token, and the edge
+   between groups thin (0 to 1 px of room, a wider grab area for resizing that takes no layout room); defaults stay.
+   With it, **62** small type gaps (the client): `PageHead`'s quiet words ("Edited …") on an 18 px line, not 14; menu
+   lines with room for a second, faint line of words under them, and a quiet heading (Mythwright's Follow menu).
+   **60** a settings-lines list (the client), as Mythwright's Settings and Details panels: label and value lines with
+   actions, grouped (`PropertyView` with buttons under it stands in for now).
+4. **MessageList** (Mythwright client worker): in 0.58.0. It was asked as: windowed, older messages fetched on scroll up, merged by id as they
    come, grouped by author within minutes, day dividers, a "new since you last read" line, a thread beside it, words
    by `Prose` (`compact`, `marks`), arrows between messages and Enter for the thread, a source whose changes answer
    by a promise and may be refused in a sentence.

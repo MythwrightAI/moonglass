@@ -1,0 +1,147 @@
+// The demo's Channel (Alt+Shift+M), a message list as Mythwright's channel draws one (decision 0082): 1,200 messages
+// over four days, the newest 80 first and older ones fetched 80 at a time as the list nears its top; messages carried
+// on by their author within minutes, a line for each day and one before what came since the person last read; words in
+// Markdown with mentions marked; a message's thread beside the list; Pin and Remove answered by the source, Remove
+// refused for another's message; and a composer under it whose message is drawn faint until it is sent, or refused.
+
+import { useMemo, useState } from 'preact/hooks';
+import type { MoonGlass } from '../src/core/app.ts';
+import type { Message, MessageSource } from '../src/core/messages.ts';
+import { mergeMessages } from '../src/core/messages.ts';
+import type { ProseMark } from '../src/preact/index.ts';
+import { Composer, IconButton, MessageList } from '../src/preact/index.ts';
+
+/** The demo's now, so its days and shots stay as they are: 13 December 2026, 15:00 on the person's clock. */
+export const CHANNEL_NOW = new Date(2026, 11, 13, 15, 0).getTime();
+const PAGE = 80;
+const WHO = [
+  { author: 'ana', name: 'ana-lima' },
+  { author: 'ben', name: 'ben-okafor' },
+  { author: 'cleo', name: 'cleo-varga' },
+  { author: 'bot', name: 'line-bot', kind: 'bot' },
+  { author: 'me', name: 'You' },
+];
+const SAID = [
+  'The weld cell is back up after the tip change.',
+  'Paint booth 2 is **down** for twenty minutes; booth 1 takes the hatches.',
+  '@ben can you look at the sill seams on `VF-01012`?',
+  'Throughput this hour: 42 cars.\n\n- Frame: 44\n- Paint: 31\n- Wheels: 44',
+  'On it.',
+  'Torque checks passed for the last ten.',
+  'The night cover starts at 22:00 today, not 21:30.',
+  'Moving the doors check before the wheels for the rest of the shift.',
+  '@cleo the colours for Lyon came in.',
+  'Thanks!',
+];
+
+/** Every message the channel has ever held, said one to three minutes apart and in runs by one author. */
+function history(): Message[] {
+  const out: Message[] = [];
+  for (let n = 0; n < 1200; n += 1) {
+    const who = WHO[Math.floor(n / 3) % WHO.length]!;
+    // Runs of three by one author a minute apart, a run every fourteen minutes, the last ending five minutes ago.
+    const at = CHANNEL_NOW - 5 * 60_000 - (399 - Math.floor(n / 3)) * 14 * 60_000 + ((n % 3) - 2) * 70_000;
+    out.push({ id: `m${String(n).padStart(4, '0')}`, author: who.author, name: who.name, kind: who.kind, at, text: SAID[n % SAID.length]!, replies: n % 7 === 3 ? 1 + (n % 4) : undefined });
+  }
+  return out;
+}
+
+/** The channel as a server would answer it: the newest page first, older pages on asking, changes answered. */
+function channelSource(): MessageSource & { send(text: string): void; repliesOf(id: string): Message[] } {
+  const all = history();
+  let from = all.length - PAGE;
+  let shown: Message[] = all.slice(from);
+  const heard = new Set<() => void>();
+  const tell = () => heard.forEach((one) => one());
+  const replace = (id: string, change: Partial<Message> | null) => {
+    shown = change ? shown.map((one) => (one.id === id ? { ...one, ...change } : one)) : shown.filter((one) => one.id !== id);
+    tell();
+  };
+  return {
+    messages: () => shown,
+    listen(one) {
+      heard.add(one);
+      return () => void heard.delete(one);
+    },
+    hasOlder: () => from > 0,
+    older: () =>
+      new Promise<void>((done) =>
+        setTimeout(() => {
+          const to = from;
+          from = Math.max(0, from - PAGE);
+          shown = mergeMessages(shown, all.slice(from, to));
+          tell();
+          done();
+        }, 120),
+      ),
+    act: (id, action) =>
+      new Promise((done) =>
+        setTimeout(() => {
+          const message = shown.find((one) => one.id === id);
+          if (!message) return done('That message is gone.');
+          if (action === 'remove') {
+            if (message.author !== 'me') return done('Only whoever wrote a message may remove it.');
+            replace(id, null);
+          }
+          if (action === 'pin') replace(id, { text: `**Pinned.** ${message.text.replace(/^\*\*Pinned\.\*\* /, '')}` });
+          done(true);
+        }, 60),
+      ),
+    send(text) {
+      const id = `s${Date.now()}`;
+      shown = mergeMessages(shown, [{ id, author: 'me', name: 'You', at: Math.max(CHANNEL_NOW, (shown.at(-1)?.at ?? 0) + 1000), text, sending: true }]);
+      tell();
+      setTimeout(() => replace(id, /refuse/i.test(text) ? { sending: false, refused: 'The channel refused this message: it says "refuse".' } : { sending: false }), 300);
+    },
+    repliesOf: (id) => {
+      const root = all.find((one) => one.id === id) ?? shown.find((one) => one.id === id);
+      if (!root) return [];
+      return Array.from({ length: root.replies ?? 0 }, (_, n) => ({ id: `${id}-r${n}`, author: WHO[(n + 1) % 3]!.author, name: WHO[(n + 1) % 3]!.name, at: root.at + (n + 1) * 90_000, text: n === 0 ? 'Seen, thanks.' : 'Done on our side.' }));
+    },
+  };
+}
+
+const MARKS: ProseMark[] = [{ id: 'mention', pattern: /@([a-z]+)/, draw: (match) => <span class="demo-mention">{match[0]}</span> }];
+
+function Channel() {
+  const source = useMemo(channelSource, []);
+  const [open, setOpen] = useState<Message | null>(null);
+  const replies = useMemo<MessageSource>(() => ({ messages: () => (open ? [open, ...source.repliesOf(open.id)] : []) }), [open]);
+  return (
+    <div class="demo-channel">
+      <MessageList
+        source={source}
+        label="Messages in #line"
+        now={CHANNEL_NOW}
+        lastRead={CHANNEL_NOW - 40 * 60_000}
+        me="me"
+        marks={MARKS}
+        actions={[
+          { id: 'pin', label: 'Pin', icon: 'pin' },
+          { id: 'remove', label: 'Remove', icon: 'more' },
+        ]}
+        onThread={(message) => setOpen(message)}
+        threadOf={open?.id ?? null}
+        thread={
+          open && (
+            <div class="demo-thread" onKeyDown={(event) => event.key === 'Escape' && (event.preventDefault(), setOpen(null))}>
+              <div class="demo-thread-head">
+                <strong>Thread</strong>
+                <IconButton label="Close the thread" icon="collapse" onPress={() => setOpen(null)} />
+              </div>
+              <MessageList source={replies} label="The thread" now={CHANNEL_NOW} marks={MARKS} />
+            </div>
+          )
+        }
+      />
+      <div class="demo-channel-composer">
+        <Composer label="Message #line" placeholder="Message #line" clearAtOnce onSend={({ text }) => source.send(text)} />
+      </div>
+    </div>
+  );
+}
+
+/** Registers the Channel. */
+export function addChannel(app: MoonGlass): void {
+  app.views.add({ id: 'channel', title: 'Channel', glyph: 'list', home: 'main', body: { kind: 'custom', component: () => <Channel /> } });
+}

@@ -4,6 +4,20 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.58.0 (2026-12-13)
+
+A message list (decision 0082; the client's inventory, MessageList).
+
+- `MessageList` over a `MessageSource`: each message its author's picture, name, a quiet word and time, its words by
+  `Prose` (compact, the app's marks), one carried on by its author within five minutes drawn without its name; a line
+  for each day and one before what is new since `lastRead`.
+- Lines of their own heights measured as drawn, only those in sight drawn; older messages fetched near the top with the
+  first line in sight kept still; at its foot it follows what comes.
+- ↑ ↓ Home End from message to message, Enter a thread beside the list; the app's actions done by the source's `act`, a
+  refusal said under the message; a message sending drawn faint. The rules are `src/core/messages.ts`, with tests.
+- The demo's Channel (Alt+Shift+M): 1,200 messages over four days, 80 at a time; `test/messages.mjs` with the shot
+  `message-list`.
+
 ## 0.57.0 (2026-12-13)
 
 Six small gaps from the client's side by side (54, 56, 59, 43, 44, 57 and 58), on decision 0081 and the earlier looks.

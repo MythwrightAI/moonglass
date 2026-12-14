@@ -133,12 +133,15 @@ press, a list begun, a narrow row folding under "…" offered by the keys, a com
 `node test/cards.mjs` (a narrow table as cards: the Crew, the Inspections and the Orders below the app's width of their
 own room, a line a field said by its name, a menu at the corner, the heads out of sight, wide again as before, the keys
 and editing, 2,400 orders still windowed; the shot `table-cards`),
+`node test/messages.mjs` (the Channel: opened at its foot with only the lines in sight drawn, carried on, days and the
+new line, older messages fetched with what is read kept still, the keys from message to message, a thread by Enter and
+Esc, an action refused in a sentence, a message sent faint until it is; the shot `message-list`),
 `node test/frame.mjs` (the demo with no strip on its main group, Search among the rail's places and the Inbox's count
 gone once read; the shot `frame-bare`),
 `node test/desktop.mjs` (the frame's desktop chrome as the desktop window frames the demo: nothing in a browser, the
 top claimed, the three buttons flush with the corner, drag regions, edges, maximised, macOS's room kept) and
 `node test/shots.mjs` (the tabs in every look and the starter, into `docs/shots/`; look at them, and commit them).
-All fifty-nine use `src/check/browser.mjs`.
+All sixty use `src/check/browser.mjs`.
 
 **Shots are held to baselines** (0026): every shot a check takes is compared with its baseline in
 `docs/shots/baseline/` as a person sees it (anti-aliasing forgiven, canvases and running figures hidden), and the
@@ -176,7 +179,7 @@ never a deletion.
   on the page's body (0038). **A chart of several series is a `Plot`**, its colours the look's eight (0039). **A person's
   keys are the own layer** (`app.setOwnKeys`), changed on the `HotkeysPage` (0040). **Vim mode is `hearVim`**, off
   until a person turns it on (0041). **What the search of everything looks through is registered** in `app.searches` (0043), and the search placed in a
-  page is `SearchInPage` (0078); **a boxed panel is `Panel`**, a state a `Badge`, a tag a `Pill` with its `tag` (0078). **A
+  page is `SearchInPage` (0078); **a boxed panel is `Panel`**, a state a `Badge`, a tag a `Pill` with its `tag` (0078). **A list of messages is a `MessageList`** fed by a `MessageSource`, laid out by measured heights (0082). **A
   side panel is an `Outline`** fed through an `OutlineSource`, its open branches the app's where it keeps them (0053), its lazy branches fetched as first opened (`load`, 0067), a side panel's head, boxed folds and a step rail's lines its options (0073); a panel folds with `app.foldGroup` (0044). **Every view has an
   address** through `app.places.routes`; a place goes on in its tab with `placeLink` or `app.places.go`, keeps what it
   would lose with `useKept`, says it is unsaved with `useUnsaved`, and a tab is closed with `app.closeTab` (0046). **One thing more beside a tab is its side peek**: `peekLink`, kept per tab in

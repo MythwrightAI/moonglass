@@ -1,0 +1,174 @@
+// A list of messages, as a channel draws one (decision 0082), its rules pure: messages merged by id as they come, in
+// the order they were said; one carrying on from the one before it (the same author within minutes, the same day) drawn
+// without its name; a line for each day and one before the first message since the person last read; and messages
+// of their own heights laid out by arithmetic from what each measured, so a list of thousands draws only those in sight
+// and stays where it was as older ones come above it. The messages and what may be done with them are the app's (a
+// `MessageSource`), each change answered yes, or no with a sentence.
+
+import type { Answer } from './windowed.ts';
+
+/** A message: who said it, when (milliseconds), its words in Markdown, and how far it has come. */
+export interface Message {
+  id: string;
+  /** Who said it, by an id of the app's: messages are carried on by the same author. */
+  author: string;
+  /** Their name, as it is shown. */
+  name: string;
+  /** Their picture, an address the page may load; their initials where none. */
+  picture?: string;
+  at: number;
+  text: string;
+  /** On its way: drawn faint, saying so where its time would be. */
+  sending?: boolean;
+  /** Refused, with the sentence why: drawn in the error ink under its words. */
+  refused?: string;
+  /** How many replies its thread holds. */
+  replies?: number;
+  /** A quiet word after the name: `agent`, `bot`. */
+  kind?: string;
+}
+
+/** What a message list is fed by: the messages it has, those older fetched on asking, and what may be done with one. */
+export interface MessageSource {
+  messages(): readonly Message[];
+  listen?(heard: () => void): () => void;
+  /** Fetches older messages as the list nears its top; it says whether more are left with `hasOlder`. */
+  older?(): void | Promise<void>;
+  hasOlder?(): boolean;
+  /** Does an action of the app's to a message (`actions`): yes, or no with the sentence why. */
+  act?(id: string, action: string): Answer | Promise<Answer>;
+}
+
+/** Messages carried on within this long of the one before, by the same author, are drawn as one. */
+export const CARRIED_MS = 5 * 60_000;
+
+/** The messages had and those come, once each by id (one come replacing one had), in the order they were said. */
+export function mergeMessages(had: readonly Message[], came: readonly Message[]): Message[] {
+  const byId = new Map<string, Message>();
+  for (const one of had) byId.set(one.id, one);
+  for (const one of came) byId.set(one.id, one);
+  return [...byId.values()].sort((a, b) => a.at - b.at || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+}
+
+/** The local day a moment falls on, as a key: `2026-12-13`. */
+export function dayKey(at: number): string {
+  const day = new Date(at);
+  return `${day.getFullYear()}-${String(day.getMonth() + 1).padStart(2, '0')}-${String(day.getDate()).padStart(2, '0')}`;
+}
+
+/** What a day's line says: Today, Yesterday, else the weekday and the date, with the year where it is not this one. */
+export function daySaid(at: number, now: number): string {
+  const key = dayKey(at);
+  if (key === dayKey(now)) return 'Today';
+  const before = new Date(now);
+  before.setDate(before.getDate() - 1);
+  if (key === dayKey(before.getTime())) return 'Yesterday';
+  const day = new Date(at);
+  const said = day.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
+  return day.getFullYear() === new Date(now).getFullYear() ? said : `${said} ${day.getFullYear()}`;
+}
+
+/** Whether `message` carries on from `before`: the same author, said within `CARRIED_MS`, on the same day, neither refused. */
+export function carriesOn(before: Message | undefined, message: Message, within = CARRIED_MS): boolean {
+  return Boolean(before) && before!.author === message.author && message.at - before!.at >= 0 && message.at - before!.at < within && dayKey(before!.at) === dayKey(message.at) && !before!.refused;
+}
+
+/** One line of the list: a day's line, the line before what is new, or a message (`carried` where it carries on). */
+export type Entry = { kind: 'day'; key: string; said: string } | { kind: 'new'; key: string } | { kind: 'message'; key: string; message: Message; carried: boolean };
+
+/**
+ * The list's lines: a day's line before each day's first message, the new line before the first message said after
+ * `lastRead` (a moment) by someone other than `me`, and each message; one after either line never carries on.
+ */
+export function entriesOf(messages: readonly Message[], options: { now: number; lastRead?: number | null; me?: string | null; within?: number }): Entry[] {
+  const out: Entry[] = [];
+  let before: Message | undefined;
+  let newSaid = false;
+  for (const message of messages) {
+    let broken = false;
+    if (!before || dayKey(before.at) !== dayKey(message.at)) {
+      const key = dayKey(message.at);
+      out.push({ kind: 'day', key: `day:${key}`, said: daySaid(message.at, options.now) });
+      broken = true;
+    }
+    if (!newSaid && options.lastRead != null && message.at > options.lastRead && message.author !== options.me && !message.sending) {
+      out.push({ kind: 'new', key: 'new' });
+      newSaid = true;
+      broken = true;
+    }
+    out.push({ kind: 'message', key: message.id, message, carried: !broken && carriesOn(before, message, options.within) });
+    before = message;
+  }
+  return out;
+}
+
+/** Lines of their own heights, one under another: where each stands and how tall all are. */
+export interface LaidLines {
+  tops: number[];
+  height: number;
+}
+
+/** Lines laid one under another from each one's height (measured, else guessed). */
+export function laidOut(heights: readonly number[]): LaidLines {
+  const tops: number[] = [];
+  let at = 0;
+  for (const one of heights) {
+    tops.push(at);
+    at += one;
+  }
+  return { tops, height: at };
+}
+
+/** The line standing at `y` (the last where past the end, the first where above), found by halves. */
+export function lineAt(laid: LaidLines, y: number): number {
+  const { tops } = laid;
+  if (!tops.length || y <= 0) return 0;
+  let low = 0;
+  let high = tops.length - 1;
+  while (low < high) {
+    const mid = (low + high + 1) >> 1;
+    if (tops[mid]! <= y) low = mid;
+    else high = mid - 1;
+  }
+  return low;
+}
+
+/** The lines to draw of a list scrolled to `top`, `height` tall, `over` more either way: from `first` to `last`. */
+export function messagesInSight(laid: LaidLines, top: number, height: number, over = 6): { first: number; last: number } {
+  const count = laid.tops.length;
+  if (!count) return { first: 0, last: 0 };
+  const first = Math.max(0, lineAt(laid, top) - over);
+  const last = Math.min(count, lineAt(laid, top + height) + 1 + over);
+  return { first, last: Math.max(first, last) };
+}
+
+/**
+ * Where a list goes so that what the person was reading stays put as lines come or change above it: the line that was
+ * at the top (`anchor`, its key, `offset` pixels above the top) at the same place again. Null where it is gone.
+ */
+export function keptAt(keys: readonly string[], laid: LaidLines, anchor: { key: string; offset: number } | null): number | null {
+  if (!anchor) return null;
+  const at = keys.indexOf(anchor.key);
+  return at < 0 ? null : Math.max(0, laid.tops[at]! + anchor.offset);
+}
+
+/** Whether a list scrolled to `top` stands at its foot, within `slack` pixels: there it follows what comes. */
+export function atFoot(top: number, height: number, whole: number, slack = 24): boolean {
+  return top + height >= whole - slack;
+}
+
+/** The message the arrows go to from the one at `at` among the messages' places, or null where it stays. */
+export function messageStep(count: number, at: number | null, key: string): number | null {
+  if (!count) return null;
+  if (key === 'Home') return 0;
+  if (key === 'End') return count - 1;
+  if (at === null) return key === 'ArrowUp' || key === 'ArrowDown' ? count - 1 : null;
+  if (key === 'ArrowUp') return at > 0 ? at - 1 : null;
+  if (key === 'ArrowDown') return at < count - 1 ? at + 1 : null;
+  return null;
+}
+
+/** A message's time as it is shown beside its name: hours and minutes, on the person's clock. */
+export function messageTime(at: number): string {
+  return new Date(at).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+}

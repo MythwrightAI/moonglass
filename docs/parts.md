@@ -830,6 +830,27 @@ views gone to by places, the rail and keys (decision 0070). A `RailItem` is `{ v
 
 `test/format.test.ts`, `test/toolbar.mjs` with the shot `composer-tools`. The demo's Guide, its comment.
 
+## A message list
+
+```tsx
+const channel: MessageSource = { messages: () => had, listen, older: fetchOlder, hasOlder: () => more, act: (id, action) => api.act(id, action) };
+<MessageList source={channel} label="Messages in #line" lastRead={readAt} me={myId} marks={mentions}
+  actions={[{ id: 'pin', label: 'Pin', icon: 'pin' }]} onThread={setOpen} threadOf={open?.id} thread={open && <Thread of={open} />} />
+```
+
+- Decision 0082. Each message its author's picture, name, a quiet word (`kind`) and its time, its words by `Prose`
+  (`compact`, `marks`); one carried on from the one before by its author within five minutes drawn without its name; a
+  line for each day (Today, Yesterday, the date) and the new line before the first message since `lastRead` by another.
+- Only the lines in sight are drawn, each as tall as it measured; the first line in sight stays put as older messages
+  come above (asked of `older` near the top, once at a time) or a line changes height; at its foot it follows.
+- ↑ ↓ Home End from message to message, Enter its thread (beside the list, the app's `thread`); `actions` are pointed at
+  or reached by the keys, done by the source's `act`, a refusal said under the message in the error ink. A message
+  `sending` is faint, saying so; one `refused` says why.
+- Pure: `mergeMessages`, `carriesOn`, `entriesOf`, `daySaid`, `laidOut`, `lineAt`, `messagesInSight`, `keptAt`,
+  `atFoot`, `messageStep`, `messageTime`.
+
+`test/messages.test.ts`; `test/messages.mjs`, with the shot `message-list`. The demo's Channel (Alt+Shift+M).
+
 ## A view the server shows
 
 ```ts

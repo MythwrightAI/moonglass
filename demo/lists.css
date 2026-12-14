@@ -35,3 +35,41 @@
   color: var(--mg-text);
   font: inherit;
 }
+
+/* The Channel (decision 0082): the list over its composer, the thread beside the list. */
+.demo-channel {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+}
+
+.demo-channel > .mg-messages {
+  flex: 1 1 auto;
+  height: auto;
+}
+
+.demo-channel-composer {
+  flex: none;
+  padding: 8px 20px 12px;
+}
+
+.demo-thread {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.demo-thread-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 12px 8px 20px;
+  border-bottom: 1px solid var(--mg-line);
+}
+
+.demo-thread > .mg-messages {
+  flex: 1 1 auto;
+  height: auto;
+  min-height: 0;
+}

@@ -1,0 +1,321 @@
+// A list of messages (decision 0082), as a channel draws one: each message its author's picture, name, a quiet word,
+// its time and its words by `Prose` (compact, with the app's marks); one carrying on from the one before drawn without
+// its name; a line for each day and one before what is new since the person last read. It draws only the lines in
+// sight, each as tall as it measured, and keeps what is being read where it was as older messages come above it
+// (fetched as the list nears its top) or a line changes height; at its foot it follows what comes. ↑ and ↓ go from
+// message to message, Home and End to the ends, Enter opens a message's thread (beside the list, the app's), and the
+// app's actions on a message answer yes, or no with a sentence said under it. The rules are `core/messages.ts`.
+
+import type { ComponentChildren } from 'preact';
+import { useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
+import type { Entry, LaidLines, Message, MessageSource } from '../core/messages.ts';
+import { atFoot, entriesOf, keptAt, laidOut, lineAt, messagesInSight, messageStep, messageTime } from '../core/messages.ts';
+import { Avatar } from './avatar.tsx';
+import { IconButton } from './head.tsx';
+import type { ProseMark } from './prose.tsx';
+import { Prose } from './prose.tsx';
+import { useHeard } from './workbench.tsx';
+
+/** What may be done with a message, shown as it is pointed at or has the keyboard; done by the source's `act`. */
+export interface MessageAction {
+  id: string;
+  label: string;
+  icon: ComponentChildren | string;
+}
+
+export interface MessageListProps {
+  source: MessageSource;
+  label: string;
+  /** Now, for the days' lines (Today, Yesterday); the clock's where not given. */
+  now?: number;
+  /** When the person last read the list: the new line stands before the first message said since by someone else. */
+  lastRead?: number | null;
+  /** The person's own author id, whose messages are never new to them. */
+  me?: string | null;
+  /** The app's marks in the words (mentions, a card's link). */
+  marks?: readonly ProseMark[];
+  resolveImage?: (src: string, alt: string) => string | null;
+  actions?: readonly MessageAction[];
+  /** Opens a message's thread (Enter, or its replies' count); without it there are no threads. */
+  onThread?: (message: Message) => void;
+  /** The message whose thread is open, marked in the list. */
+  threadOf?: string | null;
+  /** The open thread, drawn beside the list. */
+  thread?: ComponentChildren;
+  /** Said where there are no messages. */
+  empty?: ComponentChildren;
+}
+
+/** A line's height before it is measured: a day's line, the new line, a message with or without its name. */
+const GUESS = { day: 34, new: 26, older: 30, headed: 58, carried: 28 };
+/** How near the top the list asks for older messages. */
+const NEAR_TOP = 320;
+
+type Line = Entry | { kind: 'older'; key: string };
+
+/** The first line whose top is in sight: what stays put, so a line above it changing height moves nothing read. */
+const firstWhole = (laid: LaidLines, top: number) => {
+  const at = lineAt(laid, top);
+  return laid.tops[at]! < top && at + 1 < laid.tops.length ? at + 1 : at;
+};
+
+export function MessageList(props: MessageListProps) {
+  const { source, label, lastRead, me, marks, resolveImage, actions = [], onThread, threadOf, thread, empty } = props;
+  useHeard((heard) => (source.listen ? source.listen(heard) : () => {}));
+  const messages = source.messages();
+  const now = props.now ?? Date.now();
+  const entries = useMemo(() => entriesOf(messages, { now, lastRead, me }), [messages, now, lastRead, me]);
+  const [fetching, setFetching] = useState(false);
+  const lines: Line[] = fetching ? [{ kind: 'older', key: 'older' }, ...entries] : entries;
+  const keys = lines.map((one) => one.key);
+
+  // Each line's height as it measured; a guess until it has.
+  const heights = useRef(new Map<string, number>());
+  const [, remeasured] = useState(0);
+  const guess = (line: Line) => (line.kind === 'message' ? (line.carried ? GUESS.carried : GUESS.headed) : GUESS[line.kind]);
+  const laid = laidOut(lines.map((one) => heights.current.get(one.key) ?? guess(one)));
+
+  const box = useRef<HTMLDivElement>(null);
+  const [view, setView] = useState({ top: 0, height: 600 });
+  // At the foot, it follows what comes; else the line at the top stays where it is.
+  const following = useRef(true);
+  const anchor = useRef<{ key: string; offset: number } | null>(null);
+  const shown = useRef({ keys, laid });
+  shown.current = { keys, laid };
+
+  const [chosen, setChosen] = useState<string | null>(null);
+  const moving = useRef(false);
+  const [refused, setRefused] = useState<ReadonlyMap<string, string>>(() => new Map());
+  const placed = messages.map((one) => one.id);
+
+  // Asked once at a time, whichever drawing's listener asks.
+  const asking = useRef(false);
+  const askOlder = () => {
+    if (asking.current || !source.older || !source.hasOlder?.()) return;
+    asking.current = true;
+    setFetching(true);
+    Promise.resolve()
+      .then(() => source.older!())
+      .catch(() => {})
+      .then(() => {
+        asking.current = false;
+        setFetching(false);
+      });
+  };
+
+  const read = () => {
+    const el = box.current;
+    if (!el) return;
+    const { keys: now, laid: was } = shown.current;
+    following.current = atFoot(el.scrollTop, el.clientHeight, el.scrollHeight);
+    const at = firstWhole(was, el.scrollTop);
+    anchor.current = now[at] === undefined ? null : { key: now[at]!, offset: el.scrollTop - was.tops[at]! };
+    setView((one) => (one.top === el.scrollTop && one.height === el.clientHeight ? one : { top: el.scrollTop, height: el.clientHeight }));
+    if (el.scrollTop < NEAR_TOP) askOlder();
+  };
+
+  const reading = useRef(read);
+  reading.current = read;
+  useLayoutEffect(() => {
+    const el = box.current!;
+    let waiting: number | null = null;
+    const onScroll = () => {
+      if (waiting === null)
+        waiting = requestAnimationFrame(() => {
+          waiting = null;
+          reading.current();
+        });
+    };
+    const watch = new ResizeObserver(() => reading.current());
+    watch.observe(el);
+    el.addEventListener('scroll', onScroll, { passive: true });
+    return () => {
+      watch.disconnect();
+      el.removeEventListener('scroll', onScroll);
+      if (waiting !== null) cancelAnimationFrame(waiting);
+    };
+  }, []);
+
+  // LaidLines out: at the foot it stays there; else what was at the top goes back where it was. Then each line drawn is
+  // measured, and laid out again where one came to another height.
+  useLayoutEffect(() => {
+    const el = box.current;
+    if (!el) return;
+    const foot = Math.max(0, laid.height - el.clientHeight);
+    if (following.current) {
+      if (Math.abs(el.scrollTop - foot) > 0.5) el.scrollTop = foot;
+    } else {
+      const to = keptAt(keys, laid, anchor.current);
+      if (to !== null && Math.abs(el.scrollTop - to) > 0.5) el.scrollTop = to;
+    }
+    let changed = false;
+    for (const line of el.querySelectorAll<HTMLElement>('.mg-messages-line')) {
+      const key = line.dataset.key!;
+      // In whole pixels, so every line stands on a whole pixel and its words are drawn the same each time.
+      const tall = Math.round(line.getBoundingClientRect().height);
+      if ((heights.current.get(key) ?? -1) !== tall) {
+        heights.current.set(key, tall);
+        changed = true;
+      }
+    }
+    if (changed) remeasured((n) => n + 1);
+    else if (view.top !== el.scrollTop) setView({ top: el.scrollTop, height: el.clientHeight });
+    // A list shorter than its room asks for older messages to fill it.
+    if (!changed && laid.height <= el.clientHeight) askOlder();
+  });
+
+  // The message the keyboard went to, given it once it is drawn.
+  useLayoutEffect(() => {
+    if (!moving.current || !chosen) return;
+    const line = box.current?.querySelector<HTMLElement>(`.mg-message[data-key="${CSS.escape(chosen)}"]`);
+    if (!line) return;
+    moving.current = false;
+    line.focus({ preventScroll: true });
+  });
+
+  const goTo = (id: string) => {
+    const el = box.current!;
+    const at = keys.indexOf(id);
+    if (at < 0) return;
+    const top = laid.tops[at]!;
+    const bottom = top + (heights.current.get(id) ?? GUESS.headed);
+    following.current = false;
+    if (top < el.scrollTop) el.scrollTop = top;
+    else if (bottom > el.scrollTop + el.clientHeight) el.scrollTop = Math.min(top, bottom - el.clientHeight);
+    // The line now at the top is what stays put.
+    const now = firstWhole(laid, el.scrollTop);
+    anchor.current = { key: keys[now]!, offset: el.scrollTop - laid.tops[now]! };
+    if (el.scrollTop + el.clientHeight >= laid.height - 1) following.current = true;
+    moving.current = true;
+    setChosen(id);
+    setView({ top: el.scrollTop, height: el.clientHeight });
+  };
+
+  const onKeyDown = (event: KeyboardEvent) => {
+    const target = event.target as HTMLElement;
+    if (!target.classList.contains('mg-message') || event.altKey || event.ctrlKey || event.metaKey) return;
+    if (event.key === 'Enter' && onThread) {
+      const message = messages.find((one) => one.id === target.dataset.key);
+      if (message && !message.sending) {
+        event.preventDefault();
+        onThread(message);
+      }
+      return;
+    }
+    const at = placed.indexOf(target.dataset.key ?? '');
+    const to = messageStep(placed.length, at < 0 ? null : at, event.key);
+    if (to === null) return;
+    event.preventDefault();
+    goTo(placed[to]!);
+  };
+
+  const act = async (message: Message, action: string) => {
+    if (!source.act) return;
+    let answer: unknown;
+    try {
+      answer = await source.act(message.id, action);
+    } catch (failed) {
+      answer = failed instanceof Error ? failed.message : 'That was not done: try it again in a moment.';
+    }
+    const why = typeof answer === 'string' && answer.trim() ? answer : answer === false ? 'That was not done.' : null;
+    setRefused((was) => {
+      const next = new Map(was);
+      if (why) next.set(message.id, why);
+      else next.delete(message.id);
+      return next;
+    });
+  };
+
+  // The keyboard's way in: the chosen message, else the newest.
+  const stop = chosen && placed.includes(chosen) ? chosen : (placed.at(-1) ?? null);
+  const sight = messagesInSight(laid, view.top, view.height);
+  const drawn = lines.slice(sight.first, sight.last);
+
+  const line = (one: Line, at: number) => {
+    const style = { top: `${laid.tops[at]}px` };
+    if (one.kind === 'older') {
+      return (
+        <div key={one.key} class="mg-messages-line mg-messages-older" data-key={one.key} style={style} role="status">
+          Loading earlier messages…
+        </div>
+      );
+    }
+    if (one.kind === 'day') {
+      return (
+        <div key={one.key} class="mg-messages-line mg-messages-day" data-key={one.key} style={style} role="separator" aria-label={one.said}>
+          <span>{one.said}</span>
+        </div>
+      );
+    }
+    if (one.kind === 'new') {
+      return (
+        <div key={one.key} class="mg-messages-line mg-messages-new" data-key={one.key} style={style} role="separator" aria-label="New since you last read">
+          <span>New</span>
+        </div>
+      );
+    }
+    const { message, carried } = one;
+    const why = refused.get(message.id) ?? message.refused;
+    return (
+      <div
+        key={one.key}
+        class={`mg-messages-line mg-message${carried ? ' is-carried' : ''}${message.sending ? ' is-sending' : ''}${threadOf === message.id ? ' is-threaded' : ''}`}
+        data-key={one.key}
+        style={style}
+        role="listitem"
+        tabIndex={message.id === stop ? 0 : -1}
+        aria-busy={message.sending || undefined}
+        aria-label={carried ? undefined : `${message.name}, ${messageTime(message.at)}`}
+        onFocus={(event) => event.target === event.currentTarget && setChosen(message.id)}
+      >
+        <span class="mg-message-side">{carried ? <span class="mg-message-time-side">{messageTime(message.at)}</span> : <Avatar who={{ id: message.author, name: message.name, picture: message.picture }} size="medium" />}</span>
+        <div class="mg-message-main">
+          {!carried && (
+            <div class="mg-message-head">
+              <span class="mg-message-name">{message.name}</span>
+              {message.kind && <span class="mg-message-quiet">{message.kind}</span>}
+              <span class="mg-message-quiet">{message.sending ? 'Sending…' : messageTime(message.at)}</span>
+            </div>
+          )}
+          <div class="mg-message-words">
+            <Prose source={message.text} compact marks={marks} resolveImage={resolveImage} id={`m-${message.id}`} />
+          </div>
+          {why && (
+            <p class="mg-message-refused" role="alert">
+              {why}
+            </p>
+          )}
+          {onThread && (message.replies ?? 0) > 0 && (
+            <button type="button" class="mg-message-replies" tabIndex={-1} onClick={() => onThread(message)}>
+              {message.replies === 1 ? '1 reply' : `${message.replies} replies`}
+            </button>
+          )}
+        </div>
+        {!message.sending && (actions.length > 0 || onThread) && (
+          <span class="mg-message-actions">
+            {actions.map((action) => (
+              <IconButton key={action.id} label={action.label} icon={action.icon} onPress={() => void act(message, action.id)} />
+            ))}
+            {onThread && <IconButton label="Reply in a thread" icon="page" onPress={() => onThread(message)} />}
+          </span>
+        )}
+      </div>
+    );
+  };
+
+  return (
+    <div class={`mg-messages${thread ? ' has-thread' : ''}`}>
+      <div class="mg-messages-list" ref={box} role="list" aria-label={label} onKeyDown={onKeyDown}>
+        {messages.length === 0 && !fetching ? (
+          <p class="mg-messages-empty">{empty ?? 'No messages yet.'}</p>
+        ) : (
+          <div class="mg-messages-space" style={{ height: `${laid.height}px` }}>
+            {drawn.map((one, k) => line(one, sight.first + k))}
+          </div>
+        )}
+      </div>
+      {thread && <aside class="mg-messages-thread">{thread}</aside>}
+    </div>
+  );
+}
+

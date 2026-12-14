@@ -43,6 +43,7 @@
 @import './head.css';
 @import './panel.css';
 @import './rail.css';
+@import './messages.css';
 
 :root {
   --mg-bg: #05070e;

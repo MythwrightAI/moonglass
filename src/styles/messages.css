@@ -1,0 +1,199 @@
+/* A list of messages (decision 0082): lines laid one under another by number, each a message, a day's line or the line
+   before what is new; a message its picture's column, then its head and words; the thread beside it. */
+.mg-messages {
+  display: flex;
+  height: 100%;
+  min-height: 0;
+}
+
+.mg-messages-list {
+  position: relative;
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-y: auto;
+  overflow-anchor: none;
+  outline: none;
+}
+
+.mg-messages-space {
+  position: relative;
+}
+
+.mg-messages-line {
+  position: absolute;
+  left: 0;
+  right: 0;
+  box-sizing: border-box;
+}
+
+.mg-messages-empty {
+  margin: calc(16px * var(--mg-density)) calc(20px * var(--mg-density));
+  color: var(--mg-dim);
+}
+
+.mg-messages-older {
+  padding: calc(6px * var(--mg-density)) calc(20px * var(--mg-density));
+  color: var(--mg-faint);
+  font-size: calc(12px * var(--mg-size));
+}
+
+/* A day's line and the new line: a rule across the list with its words on it. */
+.mg-messages-day,
+.mg-messages-new {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: calc(10px * var(--mg-density)) calc(20px * var(--mg-density)) calc(6px * var(--mg-density));
+  color: var(--mg-dim);
+  font-size: calc(11.5px * var(--mg-size));
+  font-weight: 600;
+}
+
+.mg-messages-day::after,
+.mg-messages-new::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--mg-line);
+}
+
+.mg-messages-new {
+  padding-top: calc(4px * var(--mg-density));
+  padding-bottom: calc(4px * var(--mg-density));
+  color: var(--mg-error);
+}
+
+.mg-messages-new::after {
+  background: color-mix(in srgb, var(--mg-error) 60%, transparent);
+}
+
+/* A message: the picture's column and the room after it, then its head and its words. */
+.mg-message {
+  display: grid;
+  grid-template-columns: calc(28px * var(--mg-tall)) minmax(0, 1fr);
+  column-gap: 10px;
+  padding: calc(7px * var(--mg-density)) calc(20px * var(--mg-density)) calc(5px * var(--mg-density));
+  outline: none;
+}
+
+.mg-message.is-carried {
+  padding-top: calc(1px * var(--mg-density));
+}
+
+.mg-message:hover,
+.mg-message:focus-within {
+  background: var(--mg-hover, rgba(255, 255, 255, 0.03));
+}
+
+.mg-message:focus-visible {
+  box-shadow: inset 2px 0 0 var(--mg-accent);
+}
+
+.mg-message.is-threaded {
+  background: color-mix(in srgb, var(--mg-accent) 8%, transparent);
+}
+
+.mg-message.is-sending {
+  opacity: 0.55;
+}
+
+.mg-message-side {
+  display: flex;
+  justify-content: flex-start;
+}
+
+.mg-message-time-side {
+  visibility: hidden;
+  padding-top: 2px;
+  color: var(--mg-faint);
+  font-size: calc(10px * var(--mg-size));
+  font-variant-numeric: tabular-nums;
+}
+
+.mg-message:hover .mg-message-time-side,
+.mg-message:focus-within .mg-message-time-side {
+  visibility: visible;
+}
+
+.mg-message-main {
+  min-width: 0;
+}
+
+.mg-message-head {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  min-width: 0;
+}
+
+.mg-message-name {
+  overflow: hidden;
+  color: var(--mg-text);
+  font-weight: 650;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.mg-message-quiet {
+  flex: none;
+  color: var(--mg-faint);
+  font-size: calc(11px * var(--mg-size));
+}
+
+.mg-message-words .mg-prose {
+  max-width: none;
+}
+
+.mg-message-words .mg-prose > :last-child {
+  margin-bottom: 0;
+}
+
+.mg-message-refused {
+  margin: 2px 0 0;
+  color: var(--mg-error);
+  font-size: calc(12px * var(--mg-size));
+}
+
+.mg-message-replies {
+  display: block;
+  padding: 2px 0;
+  border: 0;
+  background: transparent;
+  color: var(--mg-link, var(--mg-accent));
+  font: inherit;
+  font-size: calc(12px * var(--mg-size));
+  font-weight: 600;
+  cursor: pointer;
+}
+
+/* What may be done with a message, over its upper right as it is pointed at or has the keyboard; its room kept. */
+.mg-message-actions {
+  position: absolute;
+  top: -10px;
+  right: calc(16px * var(--mg-density));
+  z-index: 2;
+  display: inline-flex;
+  gap: 2px;
+  padding: 1px;
+  visibility: hidden;
+  border: 1px solid var(--mg-line-strong);
+  border-radius: var(--mg-radius);
+  background: var(--mg-panel-solid);
+}
+
+.mg-message:hover .mg-message-actions,
+.mg-message:focus-within .mg-message-actions {
+  visibility: visible;
+}
+
+.mg-message-actions .mg-icon-button {
+  width: calc(24px * var(--mg-tall));
+  height: calc(22px * var(--mg-tall));
+}
+
+.mg-messages-thread {
+  flex: 0 0 min(420px, 45%);
+  min-width: 0;
+  border-left: 1px solid var(--mg-line);
+  overflow: auto;
+}

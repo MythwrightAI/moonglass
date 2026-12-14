@@ -167,3 +167,7 @@ export { calmOf, motionFrom } from '../core/presence.ts';
 export type { MotionChoice } from '../core/presence.ts';
 export { changeOfKey, changeSaid, heldOrder, inboxStep, READ_DWELL_MS, readsBySight, seenLong, waitingSaid } from '../core/inbox.ts';
 export type { InboxChange, InboxLine, InboxSource } from '../core/inbox.ts';
+export { MessageList } from './messages.tsx';
+export type { MessageAction, MessageListProps } from './messages.tsx';
+export { atFoot, CARRIED_MS, carriesOn, daySaid, dayKey, entriesOf, keptAt, laidOut, lineAt, mergeMessages, messagesInSight, messageStep, messageTime } from '../core/messages.ts';
+export type { Entry, LaidLines, Message, MessageSource } from '../core/messages.ts';

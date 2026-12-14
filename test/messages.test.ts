@@ -1,0 +1,89 @@
+// A list of messages' rules (decision 0082): merged by id, carried on, days and the new line, laid out by heights.
+
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import type { Message } from '../src/core/messages.ts';
+import { atFoot, carriesOn, daySaid, entriesOf, keptAt, laidOut, lineAt, messagesInSight, mergeMessages, messageStep } from '../src/core/messages.ts';
+
+const at = (day: number, hour: number, minute = 0) => new Date(2026, 11, day, hour, minute).getTime();
+const said = (id: string, author: string, when: number, extra: Partial<Message> = {}): Message => ({ id, author, name: author, at: when, text: id, ...extra });
+
+test('messages merge by id as they come, one come replacing one had, in the order they were said', () => {
+  const had = [said('b', 'ana', at(13, 10)), said('c', 'ben', at(13, 11))];
+  const came = [said('a', 'ana', at(13, 9)), { ...said('c', 'ben', at(13, 11)), text: 'edited' }, said('d', 'ana', at(13, 12))];
+  const merged = mergeMessages(had, came);
+  assert.deepEqual(
+    merged.map((one) => one.id),
+    ['a', 'b', 'c', 'd'],
+  );
+  assert.equal(merged[2]!.text, 'edited');
+  // Two said at the same moment keep an order of their own.
+  assert.deepEqual(
+    mergeMessages([], [said('y', 'a', 5), said('x', 'a', 5)]).map((one) => one.id),
+    ['x', 'y'],
+  );
+});
+
+test('a message carries on from the one before by the same author within five minutes on the same day', () => {
+  assert.equal(carriesOn(said('a', 'ana', at(13, 10)), said('b', 'ana', at(13, 10, 4))), true);
+  assert.equal(carriesOn(said('a', 'ana', at(13, 10)), said('b', 'ana', at(13, 10, 5))), false);
+  assert.equal(carriesOn(said('a', 'ana', at(13, 10)), said('b', 'ben', at(13, 10, 1))), false);
+  assert.equal(carriesOn(said('a', 'ana', at(12, 23, 58)), said('b', 'ana', at(13, 0, 1))), false);
+  assert.equal(carriesOn(undefined, said('b', 'ana', at(13, 10))), false);
+  assert.equal(carriesOn(said('a', 'ana', at(13, 10), { refused: 'No.' }), said('b', 'ana', at(13, 10, 1))), false);
+});
+
+test('a day is said as today, yesterday, or its weekday and date, with its year where it is not this one', () => {
+  const now = at(13, 15);
+  assert.equal(daySaid(at(13, 9), now), 'Today');
+  assert.equal(daySaid(at(12, 9), now), 'Yesterday');
+  assert.equal(daySaid(at(9, 9), now), 'Wednesday 9 December');
+  assert.equal(daySaid(new Date(2025, 0, 2).getTime(), now), 'Thursday 2 January 2025');
+});
+
+test('the list has a line for each day, and one before the first message since it was last read by someone else', () => {
+  const messages = [said('a', 'ana', at(12, 9)), said('b', 'ana', at(12, 9, 1)), said('c', 'ana', at(13, 9)), said('d', 'me', at(13, 9, 1)), said('e', 'ben', at(13, 9, 2)), said('f', 'ben', at(13, 9, 3))];
+  const lines = entriesOf(messages, { now: at(13, 15), lastRead: at(13, 9), me: 'me' });
+  assert.deepEqual(
+    lines.map((one) => (one.kind === 'message' ? `${one.key}${one.carried ? '+' : ''}` : one.kind === 'day' ? one.said : 'new')),
+    ['Yesterday', 'a', 'b+', 'Today', 'c', 'd', 'new', 'e', 'f+'],
+  );
+  // With nothing read yet said, there is no new line.
+  assert.equal(entriesOf(messages, { now: at(13, 15) }).filter((one) => one.kind === 'new').length, 0);
+});
+
+test('lines of their own heights are laid one under another, the one at a point found by halves', () => {
+  const laid = laidOut([30, 50, 20, 100]);
+  assert.deepEqual(laid.tops, [0, 30, 80, 100]);
+  assert.equal(laid.height, 200);
+  assert.equal(lineAt(laid, 0), 0);
+  assert.equal(lineAt(laid, 79), 1);
+  assert.equal(lineAt(laid, 80), 2);
+  assert.equal(lineAt(laid, 5000), 3);
+  assert.deepEqual(messagesInSight(laid, 35, 50, 0), { first: 1, last: 3 });
+  assert.deepEqual(messagesInSight(laidOut([]), 0, 100), { first: 0, last: 0 });
+  const many = laidOut(Array.from({ length: 10_000 }, () => 40));
+  assert.deepEqual(messagesInSight(many, 40 * 5000, 400, 2), { first: 4998, last: 5013 });
+});
+
+test('what was read stays put as older lines come above it, and a list at its foot follows', () => {
+  const before = laidOut([40, 40, 40]);
+  const anchor = { key: 'b', offset: 10 };
+  assert.equal(keptAt(['a', 'b', 'c'], before, anchor), 50);
+  const after = laidOut([60, 60, 40, 40, 40]);
+  assert.equal(keptAt(['x', 'y', 'a', 'b', 'c'], after, anchor), 170);
+  assert.equal(keptAt(['x'], after, anchor), null);
+  assert.equal(atFoot(560, 400, 980), true);
+  assert.equal(atFoot(400, 400, 980), false);
+});
+
+test('the arrows go from message to message, Home and End to the ends, and with none chosen to the newest', () => {
+  assert.equal(messageStep(5, 2, 'ArrowUp'), 1);
+  assert.equal(messageStep(5, 0, 'ArrowUp'), null);
+  assert.equal(messageStep(5, 4, 'ArrowDown'), null);
+  assert.equal(messageStep(5, null, 'ArrowUp'), 4);
+  assert.equal(messageStep(5, 3, 'Home'), 0);
+  assert.equal(messageStep(5, 0, 'End'), 4);
+  assert.equal(messageStep(0, null, 'End'), null);
+  assert.equal(messageStep(5, 2, 'x'), null);
+});

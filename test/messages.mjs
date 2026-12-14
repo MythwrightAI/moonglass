@@ -1,0 +1,169 @@
+// A message list (decision 0082), on the demo's Channel (Alt+Shift+M): opened at its foot with only the lines in sight
+// drawn; messages carried on by their author drawn without a name, a line for each day and one before what is new;
+// older messages fetched as the list nears its top, what was being read staying where it was; ↑ ↓ Home End from message
+// to message; Enter opening a thread beside the list and Esc closing it; an action answered and one refused in a
+// sentence; a message sent drawn faint until it is, one refused said under it, the list following at its foot. Its shot
+// `message-list` is held to a baseline.
+//
+//   node test/messages.mjs [address] [--accept]   the address defaults to http://127.0.0.1:7791 (./serve first)
+
+import { baselines } from '../src/check/baseline.mjs';
+import { launch, reporter, unreachable, waitForBadge } from '../src/check/browser.mjs';
+
+const address = process.argv.slice(2).find((one) => !one.startsWith('--')) ?? 'http://127.0.0.1:7791';
+const { said, end } = reporter();
+const pictures = baselines('messages', said);
+const browser = await launch();
+
+try {
+  const page = await browser.newPage({ viewport: { width: 1440, height: 860 } });
+  const errors = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  await page.goto(`${address}/?still&tier=full`);
+  await page.evaluate(() => localStorage.clear());
+  await page.reload();
+  await waitForBadge(page, '.line-badge');
+  await page.evaluate(() => document.activeElement?.blur());
+  await page.keyboard.press('Alt+Shift+M');
+  const list = '.mg-view:not([hidden]) .demo-channel > .mg-messages > .mg-messages-list';
+  await page.waitForSelector(`${list} .mg-message`);
+  const errorInkOf = await page.evaluate(() => { const probe = document.createElement('span'); probe.style.color = 'var(--mg-error)'; document.body.append(probe); const ink = getComputedStyle(probe).color; probe.remove(); return ink; });
+  const atFoot = () => page.evaluate((list) => { const el = document.querySelector(list); return el.scrollTop + el.clientHeight >= el.scrollHeight - 2; }, list);
+  await page.waitForFunction((list) => { const el = document.querySelector(list); return el.scrollTop + el.clientHeight >= el.scrollHeight - 2 && el.scrollHeight > el.clientHeight; }, list, { timeout: 5000 }).catch(() => {});
+
+  // Opened at its foot, the lines in sight drawn; carried on, days and the new line.
+  const first = await page.evaluate((list) => {
+    const el = document.querySelector(list);
+    const lines = [...el.querySelectorAll('.mg-messages-line')].sort((a, b) => parseFloat(a.style.top) - parseFloat(b.style.top));
+    const gaps = lines.slice(1).map((one, at) => Math.round(parseFloat(one.style.top) - (parseFloat(lines[at].style.top) + lines[at].getBoundingClientRect().height)));
+    const messages = lines.filter((one) => one.classList.contains('mg-message'));
+    return {
+      drawn: lines.length,
+      gaps: [...new Set(gaps)],
+      carried: messages.filter((one) => one.classList.contains('is-carried')).length,
+      headed: messages.filter((one) => one.querySelector('.mg-message-name')).length,
+      carriedHasName: messages.some((one) => one.classList.contains('is-carried') && one.querySelector('.mg-message-name')),
+    };
+  }, list);
+  said((await atFoot()) && first.drawn < 40 && first.gaps.join() === '0' && first.carried > 0 && first.headed > 0 && !first.carriedHasName, `opened at its foot with ${first.drawn} lines drawn of 80 messages, one under another as tall as each measured; ${first.carried} carried on without a name, ${first.headed} with one`);
+  // Back to the foot for the new line.
+  await page.evaluate((list) => { const el = document.querySelector(list); el.scrollTop = el.scrollHeight; }, list);
+  await page.waitForSelector(`${list} .mg-messages-new`, { timeout: 5000 }).catch(() => {});
+  const fresh = await page.evaluate((list) => {
+    const line = document.querySelector(`${list} .mg-messages-new`);
+    if (!line) return null;
+    const next = [...document.querySelectorAll(`${list} .mg-message`)].find((one) => parseFloat(one.style.top) > parseFloat(line.style.top));
+    return { said: line.textContent, next: next?.querySelector('.mg-message-name')?.textContent ?? null, ink: getComputedStyle(line).color };
+  }, list);
+  said(fresh?.said === 'New' && fresh.next && fresh.next !== 'You' && fresh.ink === errorInkOf, `the new line before the first message since it was read by someone else (${fresh?.next}), in the error ink`);
+
+  // Older messages fetched near the top, what was being read staying where it was.
+  const frames = () => page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+  const before = await page.evaluate((list) => document.querySelectorAll(`${list} .mg-message`).length, list);
+  await page.evaluate((list) => (document.querySelector(list).scrollTop = 40), list);
+  await frames();
+  const read = await page.evaluate((list) => {
+    const el = document.querySelector(list);
+    const box = el.getBoundingClientRect();
+    const one = [...el.querySelectorAll('.mg-message')].sort((a, b) => a.getBoundingClientRect().top - b.getBoundingClientRect().top).find((each) => each.getBoundingClientRect().top >= box.top);
+    return { id: one.dataset.key, y: one.getBoundingClientRect().top };
+  }, list);
+  await page.waitForFunction((list) => document.querySelector(list).scrollTop > 1000 && !document.querySelector(`${list} .mg-messages-older`), list, { timeout: 5000 }).catch(() => {});
+  await frames();
+  const kept = await page.evaluate(({ list, id }) => {
+    const el = document.querySelector(list);
+    const one = el.querySelector(`.mg-message[data-key="${id}"]`);
+    return { y: one?.getBoundingClientRect().top ?? null, top: el.scrollTop };
+  }, { list, id: read.id });
+  said(kept.y !== null && Math.abs(kept.y - read.y) < 2 && kept.top > 1000, `older messages fetched near the top come above, what was being read (${read.id}) staying where it was (${kept.y === null ? 'gone' : (kept.y - read.y).toFixed(1)} px), ${before} drawn before`);
+
+  // Further up, a line for each day: the top asked for three times, older pages coming each time.
+  const days = new Set();
+  for (let round = 0; round < 3; round += 1) {
+    await page.evaluate((list) => (document.querySelector(list).scrollTop = 0), list);
+    await page.waitForFunction((list) => document.querySelector(list).scrollTop > 0 && !document.querySelector(`${list} .mg-messages-older`), list, { timeout: 5000 }).catch(() => {});
+    await frames();
+    for (const one of await page.evaluate((list) => [...document.querySelectorAll(`${list} .mg-messages-day`)].map((each) => each.textContent), list)) days.add(one);
+  }
+  const lines = [...days];
+  said(lines.includes('Yesterday') && lines.every((one) => /^(Today|Yesterday|[A-Z][a-z]+day \d+ [A-Z][a-z]+)$/.test(one)), `a line for each day (${lines.join(', ')})`);
+
+  // The keys from message to message.
+  await page.evaluate((list) => { const el = document.querySelector(list); el.scrollTop = el.scrollHeight; }, list);
+  await page.waitForFunction(() => true);
+  await page.locator(`${list} .mg-message[tabindex="0"]`).focus();
+  const newest = await page.evaluate(() => document.activeElement?.dataset.key);
+  await page.keyboard.press('ArrowUp');
+  await page.keyboard.press('ArrowUp');
+  await page.waitForFunction((newest) => document.activeElement?.dataset.key && document.activeElement.dataset.key !== newest, newest, { timeout: 3000 }).catch(() => {});
+  const up = await page.evaluate(() => document.activeElement?.dataset.key);
+  await page.keyboard.press('Home');
+  await page.waitForFunction(() => document.activeElement?.classList.contains('mg-message') && document.activeElement.dataset.key === [...document.querySelectorAll('.mg-view:not([hidden]) .demo-channel > .mg-messages .mg-message')].map((one) => one.dataset.key).sort()[0], null, { timeout: 3000 }).catch(() => {});
+  const home = await page.evaluate((list) => {
+    const el = document.querySelector(list);
+    const one = document.activeElement;
+    const box = one.getBoundingClientRect();
+    const room = el.getBoundingClientRect();
+    return { key: one.dataset.key, whole: box.top >= room.top - 1 && box.top < room.bottom };
+  }, list);
+  await page.keyboard.press('End');
+  await page.waitForFunction((newest) => document.activeElement?.dataset.key === newest, newest, { timeout: 3000 }).catch(() => {});
+  const back = await page.evaluate(() => document.activeElement?.dataset.key);
+  said(up && up < newest && home.key.startsWith('m') && home.key < up && home.whole && back === newest, `↑ ↑ from the newest (${newest} → ${up}), Home to the first had (${home.key}, in sight), End back to the newest`);
+
+  // Enter opens a message's thread beside the list; Esc in it closes it.
+  const withReplies = await page.evaluate((list) => [...document.querySelectorAll(`${list} .mg-message`)].reverse().find((one) => one.querySelector('.mg-message-replies'))?.dataset.key, list);
+  await page.locator(`${list} .mg-message[data-key="${withReplies}"]`).focus();
+  await page.keyboard.press('Enter');
+  await page.waitForSelector('.mg-view:not([hidden]) .mg-messages-thread .mg-message', { timeout: 3000 }).catch(() => {});
+  const thread = await page.evaluate((list) => ({ shown: document.querySelectorAll('.mg-view:not([hidden]) .mg-messages-thread .mg-message').length, marked: document.querySelector(`${list} .mg-message.is-threaded`)?.dataset.key }), list);
+  await page.locator('.mg-view:not([hidden]) .mg-messages-thread .mg-message').first().focus();
+  await page.keyboard.press('Escape');
+  await page.waitForFunction(() => !document.querySelector('.mg-view:not([hidden]) .mg-messages-thread'), null, { timeout: 3000 }).catch(() => {});
+  const closed = await page.evaluate(() => !document.querySelector('.mg-view:not([hidden]) .mg-messages-thread'));
+  said(Boolean(withReplies) && thread.shown >= 2 && thread.marked === withReplies && closed, `Enter opens ${withReplies}'s thread beside the list (${thread.shown} messages, the message marked), Esc closes it`);
+
+  // An action answered, and one refused in a sentence under the message.
+  const other = await page.evaluate((list) => [...document.querySelectorAll(`${list} .mg-message`)].reverse().find((one) => !one.querySelector('.mg-message-name')?.textContent.includes('You') && one.querySelector('.mg-message-name'))?.dataset.key, list);
+  const target = page.locator(`${list} .mg-message[data-key="${other}"]`);
+  await target.hover();
+  await target.locator('.mg-message-actions button[aria-label="Remove"]').click();
+  await page.waitForSelector(`${list} .mg-message[data-key="${other}"] .mg-message-refused`, { timeout: 3000 }).catch(() => {});
+  const refusal = await page.evaluate(({ list, other }) => { const one = document.querySelector(`${list} .mg-message[data-key="${other}"] .mg-message-refused`); return one && { text: one.textContent, ink: getComputedStyle(one).color }; }, { list, other });
+  const errorInk = await page.evaluate(() => { const probe = document.createElement('span'); probe.style.color = 'var(--mg-error)'; document.body.append(probe); const ink = getComputedStyle(probe).color; probe.remove(); return ink; });
+  await target.hover();
+  await target.locator('.mg-message-actions button[aria-label="Pin"]').focus();
+  await page.keyboard.press('Enter');
+  await page.waitForFunction(({ list, other }) => document.querySelector(`${list} .mg-message[data-key="${other}"] .mg-message-words`)?.textContent.startsWith('Pinned.'), { list, other }, { timeout: 3000 }).catch(() => {});
+  const pinned = await page.evaluate(({ list, other }) => document.querySelector(`${list} .mg-message[data-key="${other}"] .mg-message-words`)?.textContent.startsWith('Pinned.'), { list, other });
+  said(/Only whoever wrote/.test(refusal?.text ?? '') && refusal.ink === errorInk && pinned, `an action refused in a sentence under the message in the error ink (${refusal?.text}), another answered by the keys (pinned)`);
+
+  // A message sent: faint until it is, the list following at its foot; one refused, said under it.
+  await page.locator('.mg-view:not([hidden]) .demo-channel-composer [contenteditable], .mg-view:not([hidden]) .demo-channel-composer textarea').first().click();
+  await page.keyboard.type('Booth 2 is back.');
+  await page.keyboard.press('Enter');
+  await page.waitForSelector(`${list} .mg-message.is-sending`, { timeout: 3000 }).catch(() => {});
+  const sending = await page.evaluate((list) => { const one = document.querySelector(`${list} .mg-message.is-sending`); return one && { said: one.querySelector('.mg-message-quiet:last-child')?.textContent ?? one.textContent, faint: Number(getComputedStyle(one).opacity) < 1 }; }, list);
+  await page.waitForFunction((list) => !document.querySelector(`${list} .mg-message.is-sending`), list, { timeout: 3000 }).catch(() => {});
+  const followed = await atFoot();
+  await page.keyboard.type('Please refuse this one.');
+  await page.keyboard.press('Enter');
+  await page.waitForSelector(`${list} .mg-message .mg-message-refused`, { timeout: 3000 }).catch(() => {});
+  const refusedSent = await page.evaluate((list) => [...document.querySelectorAll(`${list} .mg-message-refused`)].map((one) => one.textContent).find((one) => one.includes('refuse')), list);
+  said(sending?.faint && /Sending/.test(sending.said) && followed && /refused this message/.test(refusedSent ?? ''), `a message sent is drawn faint saying Sending… until it is, the list following at its foot; one refused is said under it`);
+
+  await page.evaluate(() => document.activeElement?.blur());
+  await page.mouse.move(700, 845);
+  await page.waitForFunction(() => !document.querySelector('.mg-toast'), null, { timeout: 8000 }).catch(() => {});
+  await pictures.look(page, 'message-list', { mask: ['.mg-topbar .mg-spark', '.mg-toasts'] });
+
+  const left = await unreachable(page);
+  said(left.length === 0, `every command has keys (${left.join(', ') || 'none left'})`);
+  said(errors.length === 0, `no page errors (${errors.join('; ') || 'none'})`);
+} catch (error) {
+  said(false, error.message.split('\n')[0]);
+} finally {
+  await browser.close();
+}
+
+process.exit(end('messages'));
