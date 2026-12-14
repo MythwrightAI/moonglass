@@ -1,0 +1,1121 @@
+{
+ "when": "2026-12-14T20:03:40.916Z",
+ "browser": "158.0.8127.108",
+ "gpu": {
+  "devices": [
+   "NVIDIA GeForce RTX 4070 Ti 32.0.16.1088",
+   "AMD Radeon(TM) Graphics 32.0.21030.2001",
+   "Microsoft Basic Render Driver 10.0.26100.10248"
+  ],
+  "features": {
+   "2d_canvas": "enabled",
+   "direct_rendering_display_compositor": "disabled_off_ok",
+   "gpu_compositing": "enabled",
+   "multiple_raster_threads": "enabled_on",
+   "opengl": "enabled_on",
+   "rasterization": "enabled",
+   "skia_graphite": "enabled_on",
+   "trees_in_viz": "disabled_off",
+   "video_decode": "enabled",
+   "video_encode": "enabled",
+   "webgl": "enabled",
+   "webgpu": "enabled",
+   "webnn": "disabled_off"
+  }
+ },
+ "runs": [
+  {
+   "way": "c",
+   "keep": false,
+   "flags": "",
+   "rung": "webgpu",
+   "frames": 250,
+   "sizes": "mixed",
+   "dpr": 2,
+   "load": 11.05,
+   "memory": {
+    "before": {
+     "nvidiaMB": 3056,
+     "processMB": 83.8
+    },
+    "ready": {
+     "nvidiaMB": 3124,
+     "processMB": 154
+    },
+    "zoomed": {
+     "nvidiaMB": 3232,
+     "processMB": 261.9
+    },
+    "after": {
+     "nvidiaMB": 3054,
+     "processMB": 83.8
+    }
+   },
+   "readyMs": 319,
+   "openMs": 133.2,
+   "interval": 16.7,
+   "pan": {
+    "work": {
+     "median": 0.2,
+     "p95": 0.3,
+     "most": 6.8
+    },
+    "gaps": {
+     "median": 16.7,
+     "p95": 16.8,
+     "most": 16.8
+    },
+    "drawn": 3,
+    "inSightMost": 7,
+    "presented": {
+     "steps": {
+      "windows": 1,
+      "swaps": 90,
+      "gaps": {
+       "median": 16.61,
+       "p95": 17.67,
+       "most": 19.39
+      },
+      "missed": 0,
+      "dropped": 0
+     }
+    }
+   },
+   "zoomLive": {
+    "work": {
+     "median": 9.1,
+     "p95": 12.2,
+     "most": 13.1
+    },
+    "gaps": {
+     "median": 16.67,
+     "p95": 16.8,
+     "most": 16.8
+    },
+    "drawn": 227,
+    "inSightMost": 5,
+    "presented": {
+     "steps": {
+      "windows": 1,
+      "swaps": 60,
+      "gaps": {
+       "median": 16.59,
+       "p95": 18,
+       "most": 18.7
+      },
+      "missed": 0,
+      "dropped": 0
+     }
+    }
+   },
+   "gesture": {
+    "legs": [
+     {
+      "to": 0.25,
+      "moving": {
+       "work": {
+        "median": 0.2,
+        "p95": 6.7,
+        "most": 8.5
+       },
+       "gaps": {
+        "median": 16.7,
+        "p95": 16.8,
+        "most": 16.8
+       },
+       "drawn": 19,
+       "inSightMost": 23
+      },
+      "settle": {
+       "work": 11.3,
+       "total": 11.3,
+       "slices": 1,
+       "hitch": 16.8,
+       "drawn": 23,
+       "inSight": 23
+      }
+     },
+     {
+      "to": 4,
+      "moving": {
+       "work": {
+        "median": 0.2,
+        "p95": 0.3,
+        "most": 0.4
+       },
+       "gaps": {
+        "median": 16.7,
+        "p95": 16.8,
+        "most": 16.8
+       },
+       "drawn": 0,
+       "inSightMost": 23
+      },
+      "settle": {
+       "work": 7.8,
+       "total": 7.8,
+       "slices": 1,
+       "hitch": 16.7,
+       "drawn": 1,
+       "inSight": 1
+      }
+     },
+     {
+      "to": 0.5,
+      "moving": {
+       "work": {
+        "median": 0.2,
+        "p95": 7.5,
+        "most": 10.8
+       },
+       "gaps": {
+        "median": 16.7,
+        "p95": 16.8,
+        "most": 16.8
+       },
+       "drawn": 12,
+       "inSightMost": 13
+      },
+      "settle": {
+       "work": 9.4,
+       "total": 9.4,
+       "slices": 1,
+       "hitch": 16.8,
+       "drawn": 13,
+       "inSight": 13
+      }
+     }
+    ],
+    "settleWorst": {
+     "to": 0.25,
+     "work": 11.3,
+     "total": 11.3,
+     "slices": 1,
+     "hitch": 16.8,
+     "drawn": 23,
+     "inSight": 23
+    },
+    "lostNow": 0,
+    "lost": 0,
+    "losses": [],
+    "poolOver": 0,
+    "heldMB": 22.6,
+    "peakHeldMB": 132.2,
+    "inSight": 13,
+    "drawnWith": {
+     "webgpu": "nvidia lovelace NVIDIA GeForce RTX 4070 Ti"
+    },
+    "presented": {
+     "steps": {
+      "windows": 3,
+      "swaps": 135,
+      "gaps": {
+       "median": 16.66,
+       "p95": 18.39,
+       "most": 21.72
+      },
+      "missed": 0,
+      "dropped": 0
+     },
+     "settle": {
+      "windows": 3,
+      "swaps": 3,
+      "gaps": null,
+      "missed": 0,
+      "dropped": 0
+     }
+    }
+   },
+   "state": {
+    "lostNow": 0,
+    "lost": 0,
+    "losses": [],
+    "poolOver": 0,
+    "heldMB": 22.6,
+    "peakHeldMB": 132.2,
+    "inSight": 13,
+    "drawnWith": {
+     "webgpu": "nvidia lovelace NVIDIA GeForce RTX 4070 Ti"
+    }
+   },
+   "console": []
+  },
+  {
+   "way": "c",
+   "keep": false,
+   "flags": "levels",
+   "rung": "webgpu",
+   "frames": 250,
+   "sizes": "mixed",
+   "dpr": 2,
+   "load": 8.98,
+   "memory": {
+    "before": {
+     "nvidiaMB": 3054,
+     "processMB": 77.8
+    },
+    "ready": {
+     "nvidiaMB": 3123,
+     "processMB": 152.8
+    },
+    "zoomed": {
+     "nvidiaMB": 3223,
+     "processMB": 252.5
+    },
+    "after": {
+     "nvidiaMB": 3055,
+     "processMB": 85.3
+    }
+   },
+   "readyMs": 216,
+   "openMs": 131.6,
+   "interval": 16.7,
+   "pan": {
+    "work": {
+     "median": 0.2,
+     "p95": 0.4,
+     "most": 6.7
+    },
+    "gaps": {
+     "median": 16.7,
+     "p95": 16.8,
+     "most": 17.1
+    },
+    "drawn": 3,
+    "inSightMost": 7,
+    "presented": {
+     "steps": {
+      "windows": 1,
+      "swaps": 90,
+      "gaps": {
+       "median": 16.64,
+       "p95": 17.65,
+       "most": 19.21
+      },
+      "missed": 0,
+      "dropped": 0
+     }
+    }
+   },
+   "zoomLive": {
+    "work": {
+     "median": 0.2,
+     "p95": 7.8,
+     "most": 9.8
+    },
+    "gaps": {
+     "median": 16.7,
+     "p95": 16.8,
+     "most": 16.8
+    },
+    "drawn": 9,
+    "inSightMost": 5,
+    "presented": {
+     "steps": {
+      "windows": 1,
+      "swaps": 60,
+      "gaps": {
+       "median": 16.65,
+       "p95": 18.15,
+       "most": 18.45
+      },
+      "missed": 0,
+      "dropped": 0
+     }
+    }
+   },
+   "gesture": {
+    "legs": [
+     {
+      "to": 0.25,
+      "moving": {
+       "work": {
+        "median": 0.2,
+        "p95": 7.7,
+        "most": 9.6
+       },
+       "gaps": {
+        "median": 16.7,
+        "p95": 16.7,
+        "most": 16.8
+       },
+       "drawn": 19,
+       "inSightMost": 23
+      },
+      "settle": {
+       "work": 11.3,
+       "total": 11.3,
+       "slices": 1,
+       "hitch": 16.7,
+       "drawn": 21,
+       "inSight": 23
+      }
+     },
+     {
+      "to": 4,
+      "moving": {
+       "work": {
+        "median": 0.2,
+        "p95": 0.3,
+        "most": 0.4
+       },
+       "gaps": {
+        "median": 16.7,
+        "p95": 16.8,
+        "most": 16.8
+       },
+       "drawn": 0,
+       "inSightMost": 23
+      },
+      "settle": {
+       "work": 8.7,
+       "total": 8.7,
+       "slices": 1,
+       "hitch": 16.8,
+       "drawn": 1,
+       "inSight": 1
+      }
+     },
+     {
+      "to": 0.5,
+      "moving": {
+       "work": {
+        "median": 0.2,
+        "p95": 8.2,
+        "most": 8.6
+       },
+       "gaps": {
+        "median": 16.7,
+        "p95": 16.8,
+        "most": 16.8
+       },
+       "drawn": 12,
+       "inSightMost": 13
+      },
+      "settle": {
+       "work": 9.2,
+       "total": 9.2,
+       "slices": 1,
+       "hitch": 16.7,
+       "drawn": 11,
+       "inSight": 13
+      }
+     }
+    ],
+    "settleWorst": {
+     "to": 0.25,
+     "work": 11.3,
+     "total": 11.3,
+     "slices": 1,
+     "hitch": 16.7,
+     "drawn": 21,
+     "inSight": 23
+    },
+    "lostNow": 0,
+    "lost": 0,
+    "losses": [],
+    "poolOver": 0,
+    "heldMB": 22.6,
+    "peakHeldMB": 128.8,
+    "inSight": 13,
+    "drawnWith": {
+     "webgpu": "nvidia lovelace NVIDIA GeForce RTX 4070 Ti"
+    },
+    "presented": {
+     "steps": {
+      "windows": 3,
+      "swaps": 135,
+      "gaps": {
+       "median": 16.64,
+       "p95": 18.12,
+       "most": 19.17
+      },
+      "missed": 0,
+      "dropped": 0
+     },
+     "settle": {
+      "windows": 3,
+      "swaps": 3,
+      "gaps": null,
+      "missed": 0,
+      "dropped": 0
+     }
+    }
+   },
+   "state": {
+    "lostNow": 0,
+    "lost": 0,
+    "losses": [],
+    "poolOver": 0,
+    "heldMB": 22.6,
+    "peakHeldMB": 128.8,
+    "inSight": 13,
+    "drawnWith": {
+     "webgpu": "nvidia lovelace NVIDIA GeForce RTX 4070 Ti"
+    }
+   },
+   "console": []
+  },
+  {
+   "way": "c",
+   "keep": false,
+   "flags": "levels+slice4",
+   "rung": "webgpu",
+   "frames": 250,
+   "sizes": "mixed",
+   "dpr": 2,
+   "load": 7.6,
+   "memory": {
+    "before": {
+     "nvidiaMB": 3054,
+     "processMB": 78.4
+    },
+    "ready": {
+     "nvidiaMB": 3123,
+     "processMB": 152.8
+    },
+    "zoomed": {
+     "nvidiaMB": 3105,
+     "processMB": 130.2
+    },
+    "after": {
+     "nvidiaMB": 3060,
+     "processMB": 85.3
+    }
+   },
+   "readyMs": 250,
+   "openMs": 118.1,
+   "interval": 16.7,
+   "pan": {
+    "work": {
+     "median": 0.2,
+     "p95": 0.3,
+     "most": 5.5
+    },
+    "gaps": {
+     "median": 16.7,
+     "p95": 16.8,
+     "most": 16.8
+    },
+    "drawn": 3,
+    "inSightMost": 7,
+    "presented": {
+     "steps": {
+      "windows": 1,
+      "swaps": 90,
+      "gaps": {
+       "median": 16.64,
+       "p95": 17.57,
+       "most": 20.86
+      },
+      "missed": 0,
+      "dropped": 0
+     }
+    }
+   },
+   "zoomLive": {
+    "work": {
+     "median": 0.2,
+     "p95": 8.3,
+     "most": 9.4
+    },
+    "gaps": {
+     "median": 16.7,
+     "p95": 16.8,
+     "most": 16.8
+    },
+    "drawn": 9,
+    "inSightMost": 5,
+    "presented": {
+     "steps": {
+      "windows": 1,
+      "swaps": 60,
+      "gaps": {
+       "median": 16.63,
+       "p95": 18.42,
+       "most": 18.71
+      },
+      "missed": 0,
+      "dropped": 0
+     }
+    }
+   },
+   "gesture": {
+    "legs": [
+     {
+      "to": 0.25,
+      "moving": {
+       "work": {
+        "median": 0.2,
+        "p95": 7.1,
+        "most": 9.6
+       },
+       "gaps": {
+        "median": 16.7,
+        "p95": 16.8,
+        "most": 16.8
+       },
+       "drawn": 19,
+       "inSightMost": 23
+      },
+      "settle": {
+       "work": 7,
+       "total": 31.6,
+       "slices": 6,
+       "hitch": 16.8,
+       "drawn": 21,
+       "inSight": 23
+      }
+     },
+     {
+      "to": 4,
+      "moving": {
+       "work": {
+        "median": 0.2,
+        "p95": 0.3,
+        "most": 0.3
+       },
+       "gaps": {
+        "median": 16.7,
+        "p95": 16.8,
+        "most": 16.8
+       },
+       "drawn": 0,
+       "inSightMost": 23
+      },
+      "settle": {
+       "work": 8.8,
+       "total": 8.8,
+       "slices": 1,
+       "hitch": 16.8,
+       "drawn": 1,
+       "inSight": 1
+      }
+     },
+     {
+      "to": 0.5,
+      "moving": {
+       "work": {
+        "median": 0.2,
+        "p95": 9,
+        "most": 9.5
+       },
+       "gaps": {
+        "median": 16.7,
+        "p95": 16.7,
+        "most": 16.8
+       },
+       "drawn": 12,
+       "inSightMost": 13
+      },
+      "settle": {
+       "work": 6.8,
+       "total": 17.6,
+       "slices": 3,
+       "hitch": 33.33,
+       "drawn": 11,
+       "inSight": 13
+      }
+     }
+    ],
+    "settleWorst": {
+     "to": 0.5,
+     "work": 6.8,
+     "total": 17.6,
+     "slices": 3,
+     "hitch": 33.33,
+     "drawn": 11,
+     "inSight": 13
+    },
+    "lostNow": 0,
+    "lost": 0,
+    "losses": [],
+    "poolOver": 0,
+    "heldMB": 22.6,
+    "peakHeldMB": 128.8,
+    "inSight": 13,
+    "drawnWith": {
+     "webgpu": "nvidia lovelace NVIDIA GeForce RTX 4070 Ti"
+    },
+    "presented": {
+     "steps": {
+      "windows": 3,
+      "swaps": 135,
+      "gaps": {
+       "median": 16.67,
+       "p95": 18.19,
+       "most": 19.45
+      },
+      "missed": 0,
+      "dropped": 0
+     },
+     "settle": {
+      "windows": 3,
+      "swaps": 10,
+      "gaps": {
+       "median": 16.64,
+       "p95": 17.6,
+       "most": 17.6
+      },
+      "missed": 0,
+      "dropped": 0
+     }
+    }
+   },
+   "state": {
+    "lostNow": 0,
+    "lost": 0,
+    "losses": [],
+    "poolOver": 0,
+    "heldMB": 22.6,
+    "peakHeldMB": 128.8,
+    "inSight": 13,
+    "drawnWith": {
+     "webgpu": "nvidia lovelace NVIDIA GeForce RTX 4070 Ti"
+    }
+   },
+   "console": []
+  },
+  {
+   "way": "c",
+   "keep": false,
+   "flags": "levels+slice6",
+   "rung": "webgpu",
+   "frames": 250,
+   "sizes": "mixed",
+   "dpr": 2,
+   "load": 5.92,
+   "memory": {
+    "before": {
+     "nvidiaMB": 3064,
+     "processMB": 76.7
+    },
+    "ready": {
+     "nvidiaMB": 3128,
+     "processMB": 152.8
+    },
+    "zoomed": {
+     "nvidiaMB": 3152,
+     "processMB": 175.3
+    },
+    "after": {
+     "nvidiaMB": 3061,
+     "processMB": 84.4
+    }
+   },
+   "readyMs": 316,
+   "openMs": 134.9,
+   "interval": 16.7,
+   "pan": {
+    "work": {
+     "median": 0.2,
+     "p95": 0.4,
+     "most": 6.7
+    },
+    "gaps": {
+     "median": 16.7,
+     "p95": 16.7,
+     "most": 16.8
+    },
+    "drawn": 3,
+    "inSightMost": 7,
+    "presented": {
+     "steps": {
+      "windows": 1,
+      "swaps": 90,
+      "gaps": {
+       "median": 16.63,
+       "p95": 17.76,
+       "most": 18.88
+      },
+      "missed": 0,
+      "dropped": 0
+     }
+    }
+   },
+   "zoomLive": {
+    "work": {
+     "median": 0.2,
+     "p95": 8.1,
+     "most": 9.5
+    },
+    "gaps": {
+     "median": 16.7,
+     "p95": 16.8,
+     "most": 16.8
+    },
+    "drawn": 9,
+    "inSightMost": 5,
+    "presented": {
+     "steps": {
+      "windows": 1,
+      "swaps": 60,
+      "gaps": {
+       "median": 16.61,
+       "p95": 18.13,
+       "most": 18.17
+      },
+      "missed": 0,
+      "dropped": 0
+     }
+    }
+   },
+   "gesture": {
+    "legs": [
+     {
+      "to": 0.25,
+      "moving": {
+       "work": {
+        "median": 0.2,
+        "p95": 8,
+        "most": 9.5
+       },
+       "gaps": {
+        "median": 16.67,
+        "p95": 16.8,
+        "most": 16.8
+       },
+       "drawn": 19,
+       "inSightMost": 23
+      },
+      "settle": {
+       "work": 7.6,
+       "total": 25.6,
+       "slices": 4,
+       "hitch": 16.73,
+       "drawn": 21,
+       "inSight": 23
+      }
+     },
+     {
+      "to": 4,
+      "moving": {
+       "work": {
+        "median": 0.2,
+        "p95": 0.3,
+        "most": 0.4
+       },
+       "gaps": {
+        "median": 16.7,
+        "p95": 16.8,
+        "most": 16.8
+       },
+       "drawn": 0,
+       "inSightMost": 23
+      },
+      "settle": {
+       "work": 7.8,
+       "total": 7.8,
+       "slices": 1,
+       "hitch": 34.6,
+       "drawn": 1,
+       "inSight": 1
+      }
+     },
+     {
+      "to": 0.5,
+      "moving": {
+       "work": {
+        "median": 0.2,
+        "p95": 9,
+        "most": 9.2
+       },
+       "gaps": {
+        "median": 16.7,
+        "p95": 16.73,
+        "most": 16.8
+       },
+       "drawn": 12,
+       "inSightMost": 13
+      },
+      "settle": {
+       "work": 7.7,
+       "total": 13.5,
+       "slices": 2,
+       "hitch": 16.7,
+       "drawn": 11,
+       "inSight": 13
+      }
+     }
+    ],
+    "settleWorst": {
+     "to": 4,
+     "work": 7.8,
+     "total": 7.8,
+     "slices": 1,
+     "hitch": 34.6,
+     "drawn": 1,
+     "inSight": 1
+    },
+    "lostNow": 0,
+    "lost": 0,
+    "losses": [],
+    "poolOver": 0,
+    "heldMB": 22.6,
+    "peakHeldMB": 128.8,
+    "inSight": 13,
+    "drawnWith": {
+     "webgpu": "nvidia lovelace NVIDIA GeForce RTX 4070 Ti"
+    },
+    "presented": {
+     "steps": {
+      "windows": 3,
+      "swaps": 134,
+      "gaps": {
+       "median": 16.67,
+       "p95": 17.85,
+       "most": 18.7
+      },
+      "missed": 0,
+      "dropped": 0
+     },
+     "settle": {
+      "windows": 3,
+      "swaps": 7,
+      "gaps": {
+       "median": 16.4,
+       "p95": 16.96,
+       "most": 16.96
+      },
+      "missed": 0,
+      "dropped": 1
+     }
+    }
+   },
+   "state": {
+    "lostNow": 0,
+    "lost": 0,
+    "losses": [],
+    "poolOver": 0,
+    "heldMB": 22.6,
+    "peakHeldMB": 128.8,
+    "inSight": 13,
+    "drawnWith": {
+     "webgpu": "nvidia lovelace NVIDIA GeForce RTX 4070 Ti"
+    }
+   },
+   "console": []
+  },
+  {
+   "way": "c",
+   "keep": false,
+   "flags": "lazy+dom+preview512+levels+slice4",
+   "rung": "webgpu",
+   "frames": 250,
+   "sizes": "mixed",
+   "dpr": 2,
+   "load": 5.09,
+   "memory": {
+    "before": {
+     "nvidiaMB": 3062,
+     "processMB": 77.4
+    },
+    "ready": {
+     "nvidiaMB": 3123,
+     "processMB": 146.5
+    },
+    "zoomed": {
+     "nvidiaMB": 3099,
+     "processMB": 125
+    },
+    "after": {
+     "nvidiaMB": 3055,
+     "processMB": 82.3
+    }
+   },
+   "readyMs": 320,
+   "openMs": 119.9,
+   "interval": 16.7,
+   "pan": {
+    "work": {
+     "median": 0.3,
+     "p95": 0.5,
+     "most": 4.5
+    },
+    "gaps": {
+     "median": 16.7,
+     "p95": 16.8,
+     "most": 16.8
+    },
+    "drawn": 3,
+    "inSightMost": 7,
+    "presented": {
+     "steps": {
+      "windows": 1,
+      "swaps": 90,
+      "gaps": {
+       "median": 16.66,
+       "p95": 17.33,
+       "most": 19.78
+      },
+      "missed": 0,
+      "dropped": 0
+     }
+    }
+   },
+   "zoomLive": {
+    "work": {
+     "median": 0.3,
+     "p95": 7.5,
+     "most": 10
+    },
+    "gaps": {
+     "median": 16.7,
+     "p95": 16.7,
+     "most": 16.8
+    },
+    "drawn": 9,
+    "inSightMost": 5,
+    "presented": {
+     "steps": {
+      "windows": 1,
+      "swaps": 60,
+      "gaps": {
+       "median": 16.7,
+       "p95": 17.84,
+       "most": 18.04
+      },
+      "missed": 0,
+      "dropped": 0
+     }
+    }
+   },
+   "gesture": {
+    "legs": [
+     {
+      "to": 0.25,
+      "moving": {
+       "work": {
+        "median": 0.3,
+        "p95": 5.8,
+        "most": 9.6
+       },
+       "gaps": {
+        "median": 16.7,
+        "p95": 16.8,
+        "most": 16.8
+       },
+       "drawn": 19,
+       "inSightMost": 23
+      },
+      "settle": {
+       "work": 7.5,
+       "total": 38.4,
+       "slices": 6,
+       "hitch": 16.7,
+       "drawn": 21,
+       "inSight": 23
+      }
+     },
+     {
+      "to": 4,
+      "moving": {
+       "work": {
+        "median": 0.4,
+        "p95": 0.6,
+        "most": 0.6
+       },
+       "gaps": {
+        "median": 16.7,
+        "p95": 16.8,
+        "most": 16.8
+       },
+       "drawn": 0,
+       "inSightMost": 23
+      },
+      "settle": {
+       "work": 11.2,
+       "total": 11.2,
+       "slices": 1,
+       "hitch": 16.73,
+       "drawn": 1,
+       "inSight": 1
+      }
+     },
+     {
+      "to": 0.5,
+      "moving": {
+       "work": {
+        "median": 0.3,
+        "p95": 7,
+        "most": 7.3
+       },
+       "gaps": {
+        "median": 16.7,
+        "p95": 16.8,
+        "most": 16.8
+       },
+       "drawn": 12,
+       "inSightMost": 13
+      },
+      "settle": {
+       "work": 8.2,
+       "total": 22.3,
+       "slices": 3,
+       "hitch": 16.8,
+       "drawn": 12,
+       "inSight": 13
+      }
+     }
+    ],
+    "settleWorst": {
+     "to": 4,
+     "work": 11.2,
+     "total": 11.2,
+     "slices": 1,
+     "hitch": 16.73,
+     "drawn": 1,
+     "inSight": 1
+    },
+    "lostNow": 0,
+    "lost": 0,
+    "losses": [],
+    "poolOver": 0,
+    "heldMB": 22.6,
+    "peakHeldMB": 58.4,
+    "inSight": 13,
+    "drawnWith": {
+     "webgpu": "nvidia lovelace NVIDIA GeForce RTX 4070 Ti"
+    },
+    "presented": {
+     "steps": {
+      "windows": 3,
+      "swaps": 135,
+      "gaps": {
+       "median": 16.65,
+       "p95": 17.75,
+       "most": 27.66
+      },
+      "missed": 1,
+      "dropped": 0
+     },
+     "settle": {
+      "windows": 3,
+      "swaps": 10,
+      "gaps": {
+       "median": 16.52,
+       "p95": 17.49,
+       "most": 17.49
+      },
+      "missed": 0,
+      "dropped": 0
+     }
+    }
+   },
+   "state": {
+    "lostNow": 0,
+    "lost": 0,
+    "losses": [],
+    "poolOver": 0,
+    "heldMB": 22.6,
+    "peakHeldMB": 58.4,
+    "inSight": 13,
+    "drawnWith": {
+     "webgpu": "nvidia lovelace NVIDIA GeForce RTX 4070 Ti"
+    }
+   },
+   "console": []
+  }
+ ],
+ "caps": []
+}

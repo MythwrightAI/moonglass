@@ -1,5 +1,12 @@
-// canvas-mix: ways a board of frames could mix HTML and GPU-drawn layers (moonglass-11 and -59, docs/canvas-mix.md).
-// One page, chosen by its address: ?way=a|b|c|d&rung=webgpu|webgl2|2d&frames=50&sizes=small|mixed&keep=1.
+// canvas-mix: ways a board of frames could mix HTML and GPU-drawn layers (moonglass-11, -59 and -71, docs/canvas-mix.md).
+// One page, chosen by its address: ?way=a|b|c|d&rung=webgpu|webgl2|2d&frames=50&sizes=small|mixed&keep=1, and since
+// moonglass-71 &lazy=1 (a context made only as its layer first comes into sight, and its canvas swapped for a bare one as
+// it leaves), &dom=virtual (a frame's elements on the page only while it is in sight), &preview=512 (a layer coming into
+// sight during a zoom gesture drawn at most this many pixels a side until the settle), &levels=1 (a picture's scale held
+// to steps of a half octave, so a zoom redraws a layer only as it crosses one), &slice=6 (a settle drawing at most
+// this many layers a frame, the largest first) and, on WebGL2, &gl=bitmap|fixed|pool (how one context's pictures reach
+// the layers: a bitmap handed over, a target of a fixed size copied out cropped, or a pool of contexts lent), with
+// &target=2048 the fixed target's side.
 //
 //   a  separate planes: one GPU canvas under the whole board, the HTML over it, never interleaved
 //   b  a <canvas> for each GPU layer inside the frame's HTML, each with a context of its own (a device each on WebGPU)
@@ -14,12 +21,22 @@
 // offers what run.mjs measures as phases (`window.phases`), and `capProbe()`. Plain JavaScript, no build, nothing
 // fetched.
 
+import { fenceProbe, richExport, richPrepare } from './more.js';
+
 const asked = new URLSearchParams(location.search);
 const way = asked.get('way') ?? 'c';
 const rung = asked.get('rung') ?? 'webgpu';
 const count = Number(asked.get('frames') ?? 50);
 const sizes = asked.get('sizes') ?? 'mixed';
 const keep = asked.get('keep') === '1';
+const lazy = asked.get('lazy') === '1';
+const virtualDom = asked.get('dom') === 'virtual';
+const preview = Number(asked.get('preview') ?? 0);
+const slice = Number(asked.get('slice') ?? 0);
+const glWay = asked.get('gl') ?? 'bitmap';
+const levels = asked.get('levels') === '1';
+// gl=fixed's target, this many pixels a side (CAP where not said); a picture larger is drawn smaller to fit and scaled.
+const TARGET = Number(asked.get('target') ?? CAP);
 const dpr = window.devicePixelRatio || 1;
 const stage = document.getElementById('stage');
 const world = document.getElementById('world');
@@ -59,11 +76,20 @@ const onScreen = (frame) => {
   const y = view.y + (frame.y + frame.art.y) * view.zoom;
   return x + frame.art.w * view.zoom > 0 && y + frame.art.h * view.zoom > 0 && x < sw && y < sh;
 };
-/** The pixels a layer's picture wants at this zoom: CSS size by zoom by device ratio, at most CAP a side. */
-const wanted = (frame) => {
-  const w = frame.art.w * view.zoom * dpr;
-  const h = frame.art.h * view.zoom * dpr;
-  const s = Math.min(1, CAP / Math.max(w, h));
+/** Whether any of a frame's box is in the window (with dom=virtual, whether its elements are on the page). */
+const boxInSight = (frame) => {
+  const [sw, sh] = sight();
+  const x = view.x + frame.x * view.zoom;
+  const y = view.y + frame.y * view.zoom;
+  return x + frame.w * view.zoom > 0 && y + frame.h * view.zoom > 0 && x < sw && y < sh;
+};
+/** The pixels a layer's picture wants at this zoom: CSS size by zoom by device ratio, at most `most` (CAP) a side. */
+const wanted = (frame, most = CAP) => {
+  // levels=1: the scale rounded to the nearest power of the square root of two, within 0.84 and 1.19 of what is shown.
+  const scale = levels ? 2 ** (Math.round(2 * Math.log2(view.zoom * dpr)) / 2) : view.zoom * dpr;
+  const w = frame.art.w * scale;
+  const h = frame.art.h * scale;
+  const s = Math.min(1, Math.min(CAP, most) / Math.max(w, h));
   return [Math.max(1, Math.round(w * s)), Math.max(1, Math.round(h * s))];
 };
 
@@ -204,10 +230,30 @@ const layers = frames.map((frame) => {
     caption.append('A web frame ', field);
     box.append(caption);
   }
-  world.append(box);
-  return { frame, box, canvas, held: false, bw: 0, bh: 0 };
+  if (!virtualDom) world.append(box);
+  return { frame, box, canvas, held: false, bw: 0, bh: 0, mounted: !virtualDom };
 });
 const byId = new Map(layers.map((one) => [one.frame.id, one]));
+
+/** dom=virtual: a frame's elements are put on the page as its box comes into sight and taken off as it leaves. */
+function mount() {
+  if (!virtualDom) return;
+  for (const one of layers) {
+    const want = boxInSight(one.frame);
+    if (want && !one.mounted) world.append(one.box);
+    else if (!want && one.mounted) one.box.remove();
+    one.mounted = want;
+  }
+}
+
+/** lazy=1: a layer that leaves the window gives up its canvas, context and all, for a bare one in its place. */
+function bare(one) {
+  const fresh = document.createElement('canvas');
+  fresh.className = 'art';
+  fresh.style.cssText = one.canvas.style.cssText;
+  one.canvas.replaceWith(fresh);
+  Object.assign(one, { canvas: fresh, context: null, bitmap: null, pen: null, configured: false });
+}
 
 /**
  * What draws the art for the chosen way and rung. `frame({ stale, animate, t })` brings the layers in sight up to date
@@ -220,46 +266,63 @@ async function makePainter() {
   if (way === 'a') return planePainter(arts);
   const virtual = (way === 'c' || way === 'd') && !keep;
   const kit = await rungKit(arts);
-  const held = () => arts.reduce((sum, one) => sum + (one.held ? one.bw * one.bh * 4 : 0), 0);
-  const frame = async ({ stale = 'redraw', animate = 0, t = 0 } = {}) => {
+  // What the pictures hold, and what the rung holds beside them (a fixed target, a pool's canvases).
+  const held = () => arts.reduce((sum, one) => sum + (one.held ? one.bw * one.bh * 4 : 0), kit.beside?.() ?? 0);
+  /**
+   * `most` (a settle in slices) draws at most that many of the layers due, the largest first, and says how many are left.
+   * A layer coming into sight while a zoom moves (`stale: 'keep'`) is drawn at the preview's size where there is one.
+   */
+  const frame = async ({ stale = 'redraw', animate = 0, t = 0, most = Infinity } = {}) => {
+    mount();
     const here = arts.filter((one) => onScreen(one.frame));
-    if (virtual) for (const one of arts) if (one.held && !here.includes(one)) (kit.release(one), (one.held = false), (one.bw = one.bh = 0));
+    const seen = new Set(here);
+    if (virtual) for (const one of arts) if (one.held && !seen.has(one)) (kit.release(one), (one.held = false), (one.bw = one.bh = 0));
     const moving = new Set(here.slice(0, animate));
-    const due = here.filter((one) => {
-      if (moving.has(one) || !one.held) return true;
-      const [w, h] = wanted(one.frame);
-      return stale === 'redraw' && (w !== one.bw || h !== one.bh);
-    });
-    if (due.length) await kit.draw(due.map((one) => ({ one, t: moving.has(one) ? t : 0 })));
-    for (const one of due) [one.held, one.bw, one.bh] = [true, ...wanted(one.frame)];
+    const list = [];
+    for (const one of here) {
+      const [w, h] = !one.held && stale === 'keep' && preview ? wanted(one.frame, preview) : wanted(one.frame);
+      if (moving.has(one) || !one.held || (stale === 'redraw' && (w !== one.bw || h !== one.bh))) list.push({ one, t: moving.has(one) ? t : 0, w, h });
+    }
+    const due = Number.isFinite(most) ? list.sort((a, b) => b.w * b.h - a.w * a.h).slice(0, most) : list;
+    if (due.length) await kit.draw(due);
+    for (const { one, w, h } of due) [one.held, one.bw, one.bh] = [true, w, h];
     peakHeld = Math.max(peakHeld, held());
-    return { drawn: due.length, inSight: here.length };
+    return { drawn: due.length, inSight: here.length, left: list.length - due.length };
   };
   const layer = (id) => {
     const one = byId.get(id);
-    kit.draw([{ one, t: 0 }], true);
-    [one.held, one.bw, one.bh] = [true, ...wanted(one.frame)];
+    const [w, h] = wanted(one.frame);
+    kit.draw([{ one, t: 0, w, h }], true);
+    [one.held, one.bw, one.bh] = [true, w, h];
     return one.canvas;
   };
   return { frame, layer, held };
 }
 
-/** Sizes a layer's canvas to its picture at this zoom. */
-const sized = (one) => {
-  const [w, h] = wanted(one.frame);
-  if (one.canvas.width !== w || one.canvas.height !== h) [one.canvas.width, one.canvas.height] = [w, h];
+/** Sizes a canvas to a picture's pixels, only where they differ: setting a canvas's size, even to the same, clears it. */
+const sized = (canvas, w, h) => {
+  if (canvas.width !== w || canvas.height !== h) [canvas.width, canvas.height] = [w, h];
   return [w, h];
 };
+/** A layer let go of: with lazy=1 its canvas is swapped for a bare one, otherwise it keeps its context at one pixel. */
+const letGo = (one) => (lazy ? bare(one) : sized(one.canvas, 1, 1));
 
-/** b, c and d: each rung's way of drawing a list of layers, and of letting one's picture go. */
+/**
+ * b, c and d: each rung's way of drawing a list of layers ({ one, t, w, h }), and of letting one's picture go. A context is
+ * made as its layer is first drawn where lazy=1, and for every layer as the page opens otherwise.
+ */
 async function rungKit(arts) {
   if (rung === '2d') {
-    for (const one of arts) one.context = one.canvas.getContext('2d');
+    if (!lazy) for (const one of arts) one.context = one.canvas.getContext('2d');
     return {
       draw: (list) => {
-        for (const { one, t } of list) draw2d(one.context, one.frame.hue + t, 0, 0, ...sized(one));
+        for (const { one, t, w, h } of list) {
+          sized(one.canvas, w, h);
+          one.context ??= one.canvas.getContext('2d');
+          draw2d(one.context, one.frame.hue + t, 0, 0, w, h);
+        }
       },
-      release: (one) => ([one.canvas.width, one.canvas.height] = [1, 1]),
+      release: letGo,
     };
   }
   if (rung === 'webgpu') {
@@ -267,14 +330,14 @@ async function rungKit(arts) {
     for (const one of arts) {
       // A device each: an adapter gives one device and is then spent, so each asks for an adapter of its own.
       one.kit = shared ?? (await gpuKit(`${one.frame.id}'s device`));
-      one.context = one.canvas.getContext('webgpu');
+      if (!lazy || way === 'b') one.context = one.canvas.getContext('webgpu');
       if (way === 'b' || keep) configure(one);
     }
     return {
       draw: (list, now) => {
         const byDevice = new Map();
-        for (const { one, t } of list) {
-          const [w, h] = sized(one);
+        for (const { one, t, w, h } of list) {
+          sized(one.canvas, w, h);
           if (!one.configured) configure(one);
           const slot = 256 * (shared ? one.frame.i : 0);
           one.kit.device.queue.writeBuffer(one.kit.uniforms, slot, new Float32Array([one.frame.hue, w / h, t, 0]));
@@ -292,7 +355,7 @@ async function rungKit(arts) {
       release: (one) => {
         one.context.unconfigure();
         one.configured = false;
-        [one.canvas.width, one.canvas.height] = [1, 1];
+        letGo(one);
       },
     };
   }
@@ -301,38 +364,138 @@ async function rungKit(arts) {
     for (const one of arts) one.kit = glKit(one.canvas, {}, `${one.frame.id}'s context`);
     return {
       draw: (list) => {
-        for (const { one, t } of list) {
+        for (const { one, t, w, h } of list) {
           if (!one.kit || one.kit.gl.isContextLost()) continue;
-          glDraw(one.kit, one.frame.hue, t, 0, 0, ...sized(one));
+          glDraw(one.kit, one.frame.hue, t, 0, 0, ...sized(one.canvas, w, h));
           fenceGl(one.kit);
         }
       },
       release: () => {},
     };
   }
-  // One context, off the page, its picture handed to each layer's canvas as a bitmap.
+  if (glWay === 'fixed') return fixedKit(arts);
+  if (glWay === 'pool') return poolKit(arts);
+  // One context, off the page, resized to each picture and its picture handed to the layer's canvas as a bitmap.
   const off = new OffscreenCanvas(1, 1);
   const kit = glKit(off, {}, 'the context off the page');
-  for (const one of arts) one.bitmap = one.canvas.getContext('bitmaprenderer');
+  if (!lazy) for (const one of arts) one.bitmap = one.canvas.getContext('bitmaprenderer');
   return {
     draw: (list) => {
-      list.forEach(({ one, t }, at) => {
-        const [w, h] = wanted(one.frame);
-        [off.width, off.height] = [w, h];
+      list.forEach(({ one, t, w, h }, at) => {
+        sized(off, w, h);
         glDraw(kit, one.frame.hue, t, 0, 0, w, h);
         // The queue runs in order: a read after the last draw waits for every draw before it.
         if (at === list.length - 1) fenceGl(kit);
+        one.bitmap ??= one.canvas.getContext('bitmaprenderer');
         one.bitmap.transferFromImageBitmap(off.transferToImageBitmap());
       });
     },
     release: (one) => {
-      one.bitmap.transferFromImageBitmap(null);
-      [one.canvas.width, one.canvas.height] = [1, 1];
+      one.bitmap?.transferFromImageBitmap(null);
+      letGo(one);
     },
   };
 }
 
+/**
+ * gl=fixed: one context drawing into a target of CAP by CAP that is never resized. The pictures due are packed into it
+ * in shelves, drawn, its picture transferred once, and each copied out of that cropped (`drawImage`) into its layer's
+ * canvas, a 2D one; a target full is copied out and begun again. The fence is the context's, after its last draw: the copies are the 2D canvases' work, which no
+ * fence reaches, so they show in the frames presented.
+ */
+function fixedKit(arts, what = 'the fixed target', eager = !lazy) {
+  const off = new OffscreenCanvas(TARGET, TARGET);
+  const kit = glKit(off, { preserveDrawingBuffer: false }, what);
+  if (eager) for (const one of arts) one.pen = one.canvas.getContext('2d');
+  const copy = (shot, { one, w, h, x, y }) => {
+    sized(one.canvas, w, h);
+    one.pen ??= one.canvas.getContext('2d');
+    one.pen.drawImage(shot, x, y, w, h, 0, 0, w, h);
+  };
+  return {
+    draw: (list) => {
+      const placed = [];
+      let [x, y, row] = [0, 0, 0];
+      // The target's picture taken once (a transfer, not a copy), and every layer cropped out of it: a drawImage of the
+      // context's canvas itself would take a picture of the whole target for each layer.
+      const out = () => {
+        fenceGl(kit);
+        const shot = off.transferToImageBitmap();
+        for (const one of placed) copy(shot, one);
+        shot.close();
+        placed.length = 0;
+        [x, y, row] = [0, 0, 0];
+      };
+      for (const asked of list) {
+        const fit = Math.min(1, TARGET / Math.max(asked.w, asked.h));
+        const item = { ...asked, w: Math.max(1, Math.floor(asked.w * fit)), h: Math.max(1, Math.floor(asked.h * fit)) };
+        if (x + item.w > TARGET) [x, y, row] = [0, y + row, 0];
+        if (y + item.h > TARGET) out();
+        // GL counts y from the foot.
+        glDraw(kit, item.one.frame.hue, item.t, x, TARGET - y - item.h, item.w, item.h);
+        placed.push({ ...item, x, y });
+        x += item.w;
+        row = Math.max(row, item.h);
+      }
+      if (placed.length) out();
+    },
+    release: letGo,
+    beside: () => TARGET * TARGET * 4,
+  };
+}
+
+/**
+ * gl=pool: at most 16 contexts in all. Fifteen canvases each with a context of its own are lent to layers in sight, the
+ * canvas put in the layer's place and drawn there with nothing handed over; past fifteen in sight a layer is drawn by the
+ * sixteenth, a fixed target copied out (gl=fixed). A layer leaving gives its canvas back, at one pixel.
+ */
+function poolKit(arts) {
+  const pool = Array.from({ length: 15 }, (_, i) => {
+    const canvas = document.createElement('canvas');
+    canvas.className = 'art';
+    return { canvas, kit: glKit(canvas, {}, `pool context ${i}`), lent: null };
+  });
+  const over = fixedKit(arts, 'the pool\'s fixed target', false);
+  const lend = (one, member) => {
+    member.canvas.style.cssText = one.canvas.style.cssText;
+    one.canvas.replaceWith(member.canvas);
+    Object.assign(one, { own: one.canvas, canvas: member.canvas, member });
+    member.lent = one;
+  };
+  const back = (one) => {
+    sized(one.member.canvas, 1, 1);
+    one.member.canvas.replaceWith(one.own);
+    one.member.lent = null;
+    Object.assign(one, { canvas: one.own, own: null, member: null });
+  };
+  return {
+    draw: (list) => {
+      const rest = [];
+      const used = new Set();
+      for (const item of list) {
+        const { one, t, w, h } = item;
+        if (!one.member && !one.pen) {
+          const free = pool.find((member) => !member.lent);
+          if (free) lend(one, free);
+        }
+        if (!one.member) {
+          rest.push(item);
+          continue;
+        }
+        glDraw(one.member.kit, one.frame.hue, t, 0, 0, ...sized(one.canvas, w, h));
+        used.add(one.member.kit);
+      }
+      for (const kit of used) fenceGl(kit);
+      if (rest.length) over.draw(rest);
+      poolOver = Math.max(poolOver, arts.filter((one) => one.pen).length);
+    },
+    release: (one) => (one.member ? back(one) : (over.release(one), (one.pen = null))),
+    beside: over.beside,
+  };
+}
+
 function configure(one) {
+  one.context ??= one.canvas.getContext('webgpu');
   one.context.configure({ device: one.kit.device, format: one.kit.format, alphaMode: 'premultiplied' });
   one.configured = true;
 }
@@ -399,6 +562,7 @@ async function planePainter(arts) {
   }
   return {
     frame: async ({ animate = 0, t = 0 } = {}) => {
+      mount();
       const [drawn, done] = all(animate, t);
       await done;
       return { drawn, inSight: drawn };
@@ -441,6 +605,8 @@ async function steps(n, step) {
   let drawn = 0;
   let most = 0;
   let last = await nextFrame();
+  // Marks the trace is read between (run.mjs --trace): the frames presented while the steps ran.
+  performance.mark('mix-steps-begin');
   for (let i = 0; i < n; i += 1) {
     const began = performance.now();
     const said = await step(i);
@@ -451,12 +617,17 @@ async function steps(n, step) {
     gaps.push(now - last);
     last = now;
   }
+  performance.mark('mix-steps-end');
   return { work: stat(work), gaps: stat(gaps), drawn, inSightMost: most };
 }
 
 let painter = null;
 /** The most pixels the layers' pictures held at once (way a: its plane). */
 let peakHeld = 0;
+/** gl=pool: the most layers drawn by the pool's fixed target at once, past its fifteen canvases. */
+let poolOver = 0;
+/** The display's frame time, as `interval` measured it. */
+let frameMs = 1000 / 60;
 const home = async () => {
   Object.assign(view, { x: 20, y: 20, zoom: 1 });
   place();
@@ -466,7 +637,7 @@ const home = async () => {
 /** Where the board is now: contexts lost, the pixels held in layers' pictures, the layers in sight. */
 const state = () => {
   const lostNow = checks.filter((one) => one()).length;
-  return { lostNow, lost: losses.length, losses: losses.slice(0, 5), heldMB: +(painter.held() / 2 ** 20).toFixed(1), peakHeldMB: +(Math.max(peakHeld, painter.held()) / 2 ** 20).toFixed(1), inSight: frames.filter(onScreen).length, drawnWith };
+  return { lostNow, lost: losses.length, losses: losses.slice(0, 5), poolOver, heldMB: +(painter.held() / 2 ** 20).toFixed(1), peakHeldMB: +(Math.max(peakHeld, painter.held()) / 2 ** 20).toFixed(1), inSight: frames.filter(onScreen).length, drawnWith };
 };
 
 window.phases = {
@@ -475,7 +646,8 @@ window.phases = {
     const gaps = [];
     let last = await nextFrame();
     for (let i = 0; i < 30; i += 1) gaps.push(-last + (last = await nextFrame()));
-    return stat(gaps).median;
+    frameMs = stat(gaps).median;
+    return frameMs;
   },
   /** A pan from home: way a redraws its plane each step; the others draw only layers coming into sight. */
   pan: async () => {
@@ -520,14 +692,31 @@ window.phases = {
       });
       await rest(150);
       let last = await nextFrame();
-      const began = performance.now();
-      const settled = await painter.frame();
-      const work = performance.now() - began;
       const gaps = [];
+      const works = [];
+      let drawn = 0;
+      let inSight = 0;
+      performance.mark('mix-settle-begin');
+      // With slice=N a settle is drawn N layers a frame, the largest first, until none is left.
+      for (;;) {
+        const began = performance.now();
+        const settled = await painter.frame(slice ? { most: slice } : {});
+        works.push(performance.now() - began);
+        drawn += settled.drawn;
+        inSight = settled.inSight;
+        if (!settled.left) break;
+        gaps.push(-last + (last = await nextFrame()));
+      }
       for (let i = 0; i < 6; i += 1) gaps.push(-last + (last = await nextFrame()));
-      legs.push({ to, moving, settle: { work: +work.toFixed(2), hitch: +Math.max(...gaps).toFixed(2), drawn: settled.drawn, inSight: settled.inSight } });
+      performance.mark('mix-settle-end');
+      const work = +Math.max(...works).toFixed(2);
+      const total = +works.reduce((a, b) => a + b, 0).toFixed(2);
+      legs.push({ to, moving, settle: { work, total, slices: works.length, hitch: +Math.max(...gaps).toFixed(2), drawn, inSight } });
     }
-    const worst = legs.reduce((a, b) => (b.settle.hitch > a.settle.hitch ? b : a));
+    // The worst settle is the one that missed the most frames, and of those the one whose work was longest: a gap of
+    // 16.8 against 16.7 is the same frame shown, not a worse settle.
+    const missed = (one) => Math.max(0, Math.round(one.settle.hitch / frameMs) - 1);
+    const worst = legs.reduce((a, b) => (missed(b) > missed(a) || (missed(b) === missed(a) && b.settle.work > a.settle.work) ? b : a));
     return { legs, settleWorst: { to: worst.to, ...worst.settle }, ...state() };
   },
   /** `n` layers drawn again every frame at 0.25x while the board pans slowly, 120 frames. */
@@ -552,14 +741,19 @@ window.phases = {
     const [sw, sh] = sight();
     const wide = Math.max(...frames.map((one) => one.x + one.w));
     const tall = Math.max(...frames.map((one) => one.y + one.h));
+    // Only windows with a frame in them: the board's last row is short, and a window past it holds nothing, so what the
+    // pictures held at the end said 0 (the first pass's heldMB).
     const places = [];
-    for (let y = 0; y < tall; y += sh) for (let x = 0; x < wide; x += sw) places.push([x, y]);
-    const ran = await steps(places.length, (i) => {
+    for (let y = 0; y < tall; y += sh) for (let x = 0; x < wide; x += sw) if (frames.some((one) => one.x < x + sw && one.x + one.w > x && one.y < y + sh && one.y + one.h > y)) places.push([x, y]);
+    let heldMost = 0;
+    const ran = await steps(places.length, async (i) => {
       Object.assign(view, { zoom: 1, x: 20 - places[i][0], y: 20 - places[i][1] });
       place();
-      return painter.frame();
+      const said = await painter.frame();
+      heldMost = Math.max(heldMost, painter.held());
+      return said;
     });
-    return { windows: places.length, ...ran, heldMB: +(painter.held() / 2 ** 20).toFixed(1) };
+    return { windows: places.length, ...ran, heldMB: +(painter.held() / 2 ** 20).toFixed(1), heldMostMB: +(heldMost / 2 ** 20).toFixed(1) };
   },
   /** Choosing through the page's own hit test: a point on a web part and one on art, and the frame each finds. */
   hit: async () => {
@@ -598,7 +792,7 @@ window.phases = {
     await picture.decode();
     const out = document.createElement('canvas');
     [out.width, out.height] = [frame.w, frame.h];
-    const pen = out.getContext('2d');
+    const pen = out.getContext('2d', { willReadFrequently: true });
     pen.drawImage(picture, 0, 0);
     let png = null;
     try {
@@ -609,16 +803,82 @@ window.phases = {
     // What the art is there, drawn alone on a 2D canvas: the picture holds the art where the art's own colour is.
     const alone = document.createElement('canvas');
     [alone.width, alone.height] = [art.w, art.h];
-    draw2d(alone.getContext('2d'), frame.hue, 0, 0, art.w, art.h);
-    const expected = [...alone.getContext('2d').getImageData(art.w - 10, 4, 1, 1).data];
+    const lone = alone.getContext('2d', { willReadFrequently: true });
+    draw2d(lone, frame.hue, 0, 0, art.w, art.h);
+    const expected = [...lone.getImageData(art.w - 10, 4, 1, 1).data];
     const artPixel = [...pen.getImageData(art.x + art.w - 10, art.y + 4, 1, 1).data];
     const ok = artPixel.every((one, at) => Math.abs(one - expected[at]) <= 12);
     return { ok, ms: +(performance.now() - began).toFixed(1), bytes: png.length, artPixel, expected, why: ok ? undefined : 'the art is not in the picture' };
   },
   state: async () => state(),
+  /** The realistic export (more.js): the frame made rich and its box for a screenshot, then both exports held to it. */
+  richPrepare: () => richPrepare({ frames, byId, home }),
+  richExport: (png) => richExport({ byId, painter, dpr }, png),
+  /** Before run.mjs hides the page (a tab in front of it, or its window minimized): home, and every change heard after. */
+  seenArm: async () => {
+    await home();
+    seen = { changes: [], lostBefore: losses.length };
+    document.onvisibilitychange = () => {
+      const at = performance.now();
+      seen.changes.push({ state: document.visibilityState, at });
+      if (document.visibilityState === 'visible') requestAnimationFrame(() => (seen.firstFrameMs = +(performance.now() - at).toFixed(1)));
+    };
+    return document.visibilityState;
+  },
+  /** Once it is shown again: whether it was hidden and for how long, what was lost, and where each picture in sight is. */
+  seenBack: async () => {
+    await nextFrame();
+    await nextFrame();
+    const hidden = seen.changes.find((one) => one.state === 'hidden');
+    const shown = seen.changes.findLast((one) => one.state === 'visible');
+    return { wentHidden: !!hidden, hiddenMs: hidden && shown ? Math.round(shown.at - hidden.at) : null, firstFrameMs: seen.firstFrameMs ?? null, lostWhileHidden: losses.length - seen.lostBefore, lostNow: checks.filter((one) => one()).length, points: points() };
+  },
+  /** Every picture in sight drawn again, as a page that found them gone would: how long that takes. */
+  seenRedraw: async () => {
+    for (const one of layers) one.held = false;
+    const began = performance.now();
+    const said = await painter.frame();
+    await nextFrame();
+    return { ms: +(performance.now() - began).toFixed(1), drawn: said.drawn };
+  },
+  /** How many of `points` a screenshot (a PNG as base64, at the device ratio) shows in its picture's colour. */
+  pixels: async ({ png, at }) => {
+    const shot = new Image();
+    shot.src = `data:image/png;base64,${png}`;
+    await shot.decode();
+    const canvas = document.createElement('canvas');
+    [canvas.width, canvas.height] = [shot.width, shot.height];
+    const pen = canvas.getContext('2d', { willReadFrequently: true });
+    pen.drawImage(shot, 0, 0);
+    const kept = at.filter(({ x, y, expected }) => [...pen.getImageData(Math.round(x * dpr), Math.round(y * dpr), 1, 1).data].slice(0, 3).every((one, i) => Math.abs(one - expected[i]) <= 16));
+    return { kept: kept.length, of: at.length };
+  },
 };
 
+/** The visibility phase's record (seenArm, seenBack). */
+let seen = null;
+/** A point near the top right of each picture in sight (CSS pixels of the window), with the colour its art has there. */
+function points() {
+  const [sw, sh] = sight();
+  return layers
+    .filter((one) => (one.canvas || way === 'a') && onScreen(one.frame))
+    .map(({ frame }) => {
+      const { art } = frame;
+      const x = view.x + (frame.x + art.x + art.w - 10) * view.zoom;
+      const y = view.y + (frame.y + art.y + 6) * view.zoom;
+      const alone = document.createElement('canvas');
+      [alone.width, alone.height] = [art.w, art.h];
+      const pen = alone.getContext('2d', { willReadFrequently: true });
+      draw2d(pen, frame.hue, 0, 0, art.w, art.h);
+      return { id: frame.id, x, y, expected: [...pen.getImageData(art.w - 10, 6, 1, 1).data].slice(0, 3) };
+    })
+    .filter(({ x, y }) => x >= 0 && y >= 0 && x < sw - 1 && y < sh - 1)
+    .slice(0, 12);
+}
+
 /** Contexts made one by one, each drawn once: how many are lost, and the first lost. */
+window.fenceProbe = fenceProbe;
+
 window.capProbe = async (how, most = 64) => {
   const made = [];
   let failed = 0;
