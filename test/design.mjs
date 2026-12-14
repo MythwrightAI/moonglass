@@ -20,7 +20,7 @@ const view = '.mg-view:not([hidden]) .demo-design';
 const thing = (id) => `${view} [data-thing="${id}"]`;
 
 try {
-  const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+  const page = await browser.newPage({ viewport: { width: 1920, height: 1080 } });
   const errors = [];
   page.on('pageerror', (error) => errors.push(error.message));
   await page.goto(`${address}/?still&tier=full`);
@@ -76,7 +76,7 @@ try {
   // Chosen: a 1.5 px ring, its name, eight handles.
   await page.mouse.down();
   await page.mouse.up();
-  await page.mouse.move(1400, 880);
+  await page.mouse.move(1900, 1060);
   await frame();
   const chosen = await marks();
   const corners = Object.fromEntries(chosen.handles.map((one) => [one.side, one]));
@@ -119,7 +119,7 @@ try {
   const sizing = await marks();
   said(near(sized.x, before.x) && near(sized.x + sized.width, words.x + words.width) && sizing.guides.some((one) => one.axis === 'x' && near(one.x, words.x + words.width, 1)), `resized from its right handle 5 px short of the Words' right edge, its right is brought onto it and its left stays (${Math.round(sized.width)} px wide)`);
   await page.mouse.up();
-  await page.mouse.move(1400, 880);
+  await page.mouse.move(1900, 1060);
 
   // The arrows move the one chosen a pixel, Shift ten; Esc lets it go.
   await page.focus(`${view} .demo-design-board`);

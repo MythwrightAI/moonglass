@@ -4,6 +4,22 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.86.0 (2026-12-14)
+
+A design canvas's frame, layers and inspector (road step 10, gap 111; decision 0108).
+
+- `CanvasFrame`: Mythwright's Design page's frame, a bar 44 px tall (title, the app's middle and end) over the layers
+  (10 to 14 rem), the board and the side (13 to 17 rem); one under another, the board first, at a phone's width.
+- `LayersTree`: frames and nodes from `LayerNode`s, lines 28 px tall at 12 px, a level 10 px in, the chosen on bg3; ↑ ↓
+  Home End along the lines, Enter or a press choosing, Shift adding. `layersInOrder`, `layerStep`.
+- `Inspector`: parts of fields (`InspectPart`, `InspectField`) as Mythwright's, a label 4.6 rem wide beside a 26 px box,
+  pairs 8 px apart, a colour's swatch, a suffix, a choice beside a box, offers as a datalist, an override marked in
+  `--mg-overridden` with its Reset; written as left or by Enter, Esc putting back, a refusal the app's sentence under the
+  field with the words kept. `fieldWrites`.
+- `InsertTiles`: tiles at least 62 px wide, a 22 px mark over a name at 11 px.
+- The demo's Design stands in the frame, its layers, Insert and inspector working; `test/designside.mjs` with the shot
+  `canvas-frame`; `test/design.mjs` at 1920 by 1080.
+
 ## 0.85.0 (2026-12-14)
 
 A design canvas's marks, and snapping (road step 10's first part; decision 0107).

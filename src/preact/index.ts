@@ -79,6 +79,12 @@ export { atCaret, BLOCK_OFFERS, blockAtY, blocksMatching, dropLineAt, landedInde
 export type { BlockOffer, Boxed, Span as BlockSpan } from '../core/writing.ts';
 export { CanvasMarks } from './canvasmarks.tsx';
 export type { CanvasMarksProps, MarkedBox } from './canvasmarks.tsx';
+export { CanvasFrame, InsertTiles, LayersTree } from './designframe.tsx';
+export type { CanvasFrameProps, InsertTile, InsertTilesProps, LayersTreeProps } from './designframe.tsx';
+export { Inspector } from './inspector.tsx';
+export type { InspectField, InspectorProps, InspectPart } from './inspector.tsx';
+export { fieldWrites, layersInOrder, layerStep } from '../core/layers.ts';
+export type { LayerNode } from '../core/layers.ts';
 export { dropLine, gaps, HANDLES, placeAmong, resizedFrom, shiftBox, shiftGaps, shiftGuides, SNAP, snapped, snapWithin } from '../core/snapping.ts';
 export type { Box as SnapBox, Gap as SnapGap, Guide as SnapGuide, Handle as SnapHandle, Moving as SnapMoving } from '../core/snapping.ts';
 export type { CommentedProseProps } from './commentedprose.tsx';

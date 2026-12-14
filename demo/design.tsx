@@ -1,32 +1,38 @@
-// The demo's Design (from the palette): a board of two frames, as Mythwright's Design page, with the kit's marks over
-// them (road step 10). On the Card frame the boxes stand where they are put: one carried or resized from a handle is
+// The demo's Design (from the palette): a board of two frames in the kit's canvas frame, as Mythwright's Design page,
+// with the layers at its left, Insert and the inspector at its right, and the kit's marks over the board (road step 10). On the Card frame the boxes stand where they are put: one carried or resized from a handle is
 // brought onto the edges and middles of the others and of the frame within six pixels on the screen, with the guides
 // where they met and the room to its nearest neighbours. On the Row frame the boxes are laid out in a row: one carried
 // lands among the others at a line. The arrows move the one chosen a pixel (Shift, ten), Esc lets it go, + and −
-// zoom between 100% and 200%.
+// zoom between 100% and 200%. A line of the layers chooses what it names; the inspector writes the one chosen's name,
+// size, place, fill and opacity, refusing what cannot be; Insert puts a new box in the Card.
 
 import { useRef, useState } from 'preact/hooks';
 import type { MoonGlass } from '../src/core/app.ts';
 import type { Box, Gap, Guide, Handle } from '../src/core/snapping.ts';
 import { dropLine, gaps, placeAmong, resizedFrom, shiftBox, shiftGaps, shiftGuides, snapped, snapWithin } from '../src/core/snapping.ts';
-import { CanvasMarks } from '../src/preact/index.ts';
+import type { InspectPart, LayerNode } from '../src/preact/index.ts';
+import { CanvasFrame, CanvasMarks, Inspector, InsertTiles, LayersTree } from '../src/preact/index.ts';
 
 interface Thing {
   id: string;
   name: string;
   box: Box;
+  kind?: 'text' | 'image' | 'box';
+  fill?: string;
+  opacity?: number;
+  sized?: 'fixed' | 'hug' | 'fill';
 }
 
 /** The frames on the board, in its pixels. */
 const CARD = { x: 40, y: 40, width: 520, height: 320 };
-const ROW = { x: 620, y: 40, width: 380, height: 120 };
+const ROW = { x: 40, y: 420, width: 380, height: 120 };
 const ROW_PAD = 16;
 const ROW_GAP = 12;
 
 const START: Thing[] = [
-  { id: 'title', name: 'Title', box: { x: 24, y: 24, width: 240, height: 40 } },
-  { id: 'picture', name: 'Picture', box: { x: 296, y: 24, width: 200, height: 160 } },
-  { id: 'words', name: 'Words', box: { x: 24, y: 88, width: 200, height: 96 } },
+  { id: 'title', name: 'Title', kind: 'text', box: { x: 24, y: 24, width: 240, height: 40 } },
+  { id: 'picture', name: 'Picture', kind: 'image', box: { x: 296, y: 24, width: 200, height: 160 } },
+  { id: 'words', name: 'Words', kind: 'text', box: { x: 24, y: 88, width: 200, height: 96 } },
   { id: 'button', name: 'Button', box: { x: 24, y: 232, width: 120, height: 40 } },
 ];
 
@@ -154,70 +160,148 @@ function Design() {
 
   const pointed = hover && hover !== chosen && !held.current ? onBoard(hover) : null;
   const picked = chosen ? onBoard(chosen) : null;
+  const layers: LayerNode[] = [
+    { id: 'card', name: 'Card', children: things.map((one) => ({ id: one.id, name: one.name })) },
+    { id: 'row', name: 'Row', faint: '· a row', children: row.map((one) => ({ id: one.id, name: one.name })) },
+  ];
+  const kindOf = (id: string) => [...things, ...row].find((one) => one.id === id)?.kind ?? 'box';
+  const card = things.find((one) => one.id === chosen) ?? null;
+  const parts: InspectPart[] = card
+    ? [
+        {
+          title: 'Size',
+          fields: [
+            { id: 'width', label: 'Width', value: String(Math.round(card.box.width)), beside: { id: 'sized', label: 'Width as', kind: 'choice', value: card.sized ?? 'fixed', options: [{ value: 'fixed', label: 'Fixed' }, { value: 'hug', label: 'Hug' }, { value: 'fill', label: 'Fill' }] } },
+            { id: 'height', label: 'Height', value: String(Math.round(card.box.height)) },
+          ],
+        },
+        { title: 'Position', fields: [[{ id: 'x', label: 'Left', value: String(Math.round(card.box.x)) }, { id: 'y', label: 'Top', value: String(Math.round(card.box.y)) }]] },
+        { title: 'Fill', fields: [{ id: 'fill', label: 'Background', kind: 'colour', value: card.fill ?? '#eef0f5', offers: ['#eef0f5', '#ffd8a8', '#c3fae8'], marked: card.fill !== undefined }] },
+        { title: 'Effects', fields: [{ id: 'opacity', label: 'Opacity', value: String(Math.round((card.opacity ?? 1) * 100)), suffix: '%' }] },
+      ]
+    : [];
+  const write = (id: string, value: string): string | null => {
+    if (!card) return null;
+    const number = Number(value);
+    const whole = /^-?[0-9]+(\.[0-9]+)?$/.test(value);
+    const box = { ...card.box };
+    switch (id) {
+      case 'width':
+      case 'height':
+        if (!whole || number < 1) return `A ${id} is a number of pixels, 1 or more.`;
+        box[id] = number;
+        break;
+      case 'x':
+      case 'y':
+        if (!whole) return 'A place is a number of pixels from the frame\'s edge.';
+        box[id] = number;
+        break;
+      case 'opacity':
+        if (!whole || number < 0 || number > 100) return 'An opacity is a percentage from 0 to 100.';
+        setThings((was) => was.map((one) => (one.id === card.id ? { ...one, opacity: number / 100 } : one)));
+        return null;
+      case 'fill':
+        if (!CSS.supports('color', value)) return `${value} is not a colour: write one as #rrggbb or by its name.`;
+        setThings((was) => was.map((one) => (one.id === card.id ? { ...one, fill: value } : one)));
+        return null;
+      case 'sized':
+        setThings((was) => was.map((one) => (one.id === card.id ? { ...one, sized: value as Thing['sized'] } : one)));
+        return null;
+    }
+    put(card.id, box);
+    return null;
+  };
+  const insert = (kind: string) => {
+    const count = things.filter((one) => one.kind === kind || (kind === 'frame' && one.kind === 'box')).length + 1;
+    const name = `${kind === 'frame' ? 'Frame' : kind === 'text' ? 'Text' : 'Image'} ${count}`;
+    const id = `new-${things.length + 1}`;
+    setThings((was) => [...was, { id, name, kind: kind === 'frame' ? 'box' : (kind as Thing['kind']), box: { x: 296, y: 232, width: 120, height: 40 } }]);
+    setChosen(id);
+  };
+  const zoomTools = (
+    <span class="demo-design-zoom" role="group" aria-label="Zoom">
+      {[1, 2].map((one) => (
+        <button key={one} type="button" class="mg-control mg-button" aria-pressed={zoom === one} onClick={() => setZoom(one)}>
+          {one * 100}%
+        </button>
+      ))}
+    </span>
+  );
   return (
     <div class="demo-design">
-      <div class="demo-design-bar">
-        <span>Design</span>
-        <span class="demo-design-zoom" role="group" aria-label="Zoom">
-          {[1, 2].map((one) => (
-            <button key={one} type="button" class="mg-control mg-button" aria-pressed={zoom === one} onClick={() => setZoom(one)}>
-              {one * 100}%
-            </button>
-          ))}
-        </span>
-      </div>
-      <div class="demo-design-board" ref={board} tabIndex={0} aria-label="Board" onPointerMove={move} onPointerUp={up} onPointerCancel={up} onKeyDown={keys}>
-        <div class="demo-design-plane" style={{ transform: `scale(${zoom})` }}>
-          <div class="demo-design-frame" data-frame="card" style={{ left: `${CARD.x}px`, top: `${CARD.y}px`, width: `${CARD.width}px`, height: `${CARD.height}px` }}>
-            <span class="demo-design-frame-name">Card</span>
-            {things.map((one) => (
-              <div
-                key={one.id}
-                class="demo-design-thing"
-                data-thing={one.id}
-                role="button"
-                tabIndex={-1}
-                aria-pressed={chosen === one.id}
-                style={{ left: `${one.box.x}px`, top: `${one.box.y}px`, width: `${one.box.width}px`, height: `${one.box.height}px` }}
-                onPointerDown={(event) => down(event, one.id)}
-                onPointerEnter={() => setHover(one.id)}
-                onPointerLeave={() => setHover((was) => (was === one.id ? null : was))}
-              >
-                {one.name}
-              </div>
-            ))}
-          </div>
-          <div class="demo-design-frame" data-frame="row" style={{ left: `${ROW.x}px`, top: `${ROW.y}px`, width: `${ROW.width}px`, height: `${ROW.height}px` }}>
-            <span class="demo-design-frame-name">Row</span>
-            {row.map((one) => (
-              <div
-                key={one.id}
-                class="demo-design-thing"
-                data-thing={one.id}
-                role="button"
-                tabIndex={-1}
-                aria-pressed={chosen === one.id}
-                style={{ left: `${one.box.x}px`, top: `${one.box.y}px`, width: `${one.box.width}px`, height: `${one.box.height}px` }}
-                onPointerDown={(event) => down(event, one.id)}
-                onPointerEnter={() => setHover(one.id)}
-                onPointerLeave={() => setHover((was) => (was === one.id ? null : was))}
-              >
-                {one.name}
-              </div>
-            ))}
-          </div>
-          <CanvasMarks
-            zoom={zoom}
-            hover={pointed ? { box: pointed.box, name: pointed.name } : null}
-            selected={picked && chosen ? [{ id: chosen, box: picked.box, name: picked.name }] : []}
-            handles={!!chosen && things.some((one) => one.id === chosen)}
-            guides={marks.guides}
-            gaps={marks.gaps}
-            drop={marks.drop}
-            onHandle={startResize}
+      <CanvasFrame
+        title="Shop"
+        end={zoomTools}
+        layers={
+          <LayersTree
+            layers={layers}
+            chosen={chosen ? [chosen] : []}
+            onChoose={(id) => (id === 'card' || id === 'row' ? setChosen(null) : setChosen(id))}
+            mark={(node, depth) => (depth === 0 ? '#' : kindOf(node.id) === 'text' ? 'T' : kindOf(node.id) === 'image' ? '▣' : '▫')}
           />
+        }
+        side={
+          <>
+            <InsertTiles
+              tiles={[
+                { id: 'frame', name: 'Frame', mark: '#', title: 'Put in a frame' },
+                { id: 'text', name: 'Text', mark: 'T', title: 'Put in a text' },
+                { id: 'image', name: 'Image', mark: '▣', title: 'Put in an image' },
+              ]}
+              onInsert={insert}
+            />
+            <Inspector title={card ? card.name : chosen ? (onBoard(chosen)?.name ?? '') : 'Nothing selected'} parts={parts} onChange={write} onReset={(id) => id === 'fill' && setThings((was) => was.map((one) => (one.id === card?.id ? { ...one, fill: undefined } : one)))} empty="Select a box on a frame to see and change it here.">
+              {card && <p class="demo-design-kind">{card.kind ?? 'box'} · {card.id}</p>}
+            </Inspector>
+          </>
+        }
+      >
+        <div class="demo-design-board" ref={board} tabIndex={0} aria-label="Board" onPointerMove={move} onPointerUp={up} onPointerCancel={up} onKeyDown={keys}>
+          <div class="demo-design-plane" style={{ transform: `scale(${zoom})` }}>
+            <div class="demo-design-frame" data-frame="card" style={{ left: `${CARD.x}px`, top: `${CARD.y}px`, width: `${CARD.width}px`, height: `${CARD.height}px` }}>
+              <span class="demo-design-frame-name">Card</span>
+              {things.map((one) => (
+                <Drawn key={one.id} thing={one} chosen={chosen === one.id} down={down} setHover={setHover} />
+              ))}
+            </div>
+            <div class="demo-design-frame" data-frame="row" style={{ left: `${ROW.x}px`, top: `${ROW.y}px`, width: `${ROW.width}px`, height: `${ROW.height}px` }}>
+              <span class="demo-design-frame-name">Row</span>
+              {row.map((one) => (
+                <Drawn key={one.id} thing={one} chosen={chosen === one.id} down={down} setHover={setHover} />
+              ))}
+            </div>
+            <CanvasMarks
+              zoom={zoom}
+              hover={pointed ? { box: pointed.box, name: pointed.name } : null}
+              selected={picked && chosen ? [{ id: chosen, box: picked.box, name: picked.name }] : []}
+              handles={!!chosen && things.some((one) => one.id === chosen)}
+              guides={marks.guides}
+              gaps={marks.gaps}
+              drop={marks.drop}
+              onHandle={startResize}
+            />
+          </div>
         </div>
-      </div>
+      </CanvasFrame>
+    </div>
+  );
+}
+
+/** A box on a frame, carried by the pointer. */
+function Drawn({ thing, chosen, down, setHover }: { thing: Thing; chosen: boolean; down: (event: PointerEvent, id: string) => void; setHover: (set: (was: string | null) => string | null) => void }) {
+  return (
+    <div
+      class="demo-design-thing"
+      data-thing={thing.id}
+      role="button"
+      tabIndex={-1}
+      aria-pressed={chosen}
+      style={{ left: `${thing.box.x}px`, top: `${thing.box.y}px`, width: `${thing.box.width}px`, height: `${thing.box.height}px`, background: thing.fill, opacity: thing.opacity }}
+      onPointerDown={(event) => down(event, thing.id)}
+      onPointerEnter={() => setHover(() => thing.id)}
+      onPointerLeave={() => setHover((was) => (was === thing.id ? null : was))}
+    >
+      {thing.name}
     </div>
   );
 }

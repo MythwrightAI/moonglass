@@ -1,0 +1,194 @@
+// The inspector of what is chosen on a design canvas, as Mythwright's Design page draws it (road step 10, gap 111; its
+// `views/designinspector.tsx` and `views/designfields.tsx`): a title, a refusal of the last change, the app's own lines,
+// then parts under their headings, each a list of fields: a label 4.6 rem wide beside its box, two side by side where
+// they go together, every box 26 px tall. A box of words writes as it is left or Enter is pressed in it (Esc puts back
+// what it said); a choice writes as it is chosen. What the app answers is its own: a sentence refusing it is shown under
+// the field, the words kept. A field marked as an override says so, with its Reset.
+//
+//   <Inspector title="Button" parts={[{ title: 'Size', fields: [width, height] }, { title: 'Type', fields: [[size, weight]] }]}
+//     onChange={(id, value) => app.set(id, value)} onReset={(id) => app.reset(id)} />
+
+import type { ComponentChildren } from 'preact';
+import { useEffect, useRef, useState } from 'preact/hooks';
+import { fieldWrites } from '../core/layers.ts';
+
+export interface InspectField {
+  id: string;
+  label: string;
+  /** What it says now, as words. */
+  value: string;
+  /** Words (the default), a choice of `options`, or a colour with its swatch. */
+  kind?: 'text' | 'choice' | 'colour';
+  options?: readonly { value: string; label?: string }[];
+  /** Words offered as it is typed in (a datalist): the tokens of its type. */
+  offers?: readonly string[];
+  placeholder?: string;
+  /** What the swatch of a colour shows, where the value is a name the browser cannot draw (a token). */
+  swatch?: string;
+  /** Said at the end of the box, faint: `%`. */
+  suffix?: string;
+  /** Marked as an override, its label in the override's ink, with a Reset under it. */
+  marked?: boolean;
+  /** A note under it, faint. */
+  note?: string;
+  /** A choice beside the box, in a third column (a size's fixed, hug or fill). */
+  beside?: InspectField;
+}
+
+export interface InspectPart {
+  title: string;
+  /** Its fields, a pair as two side by side. */
+  fields: readonly (InspectField | readonly [InspectField, InspectField])[];
+}
+
+/** What a change is answered with: a sentence refusing it, or nothing. */
+type Answer = string | null | void;
+
+export interface InspectorProps {
+  /** What is chosen: its name, "2 selected", "Nothing selected". */
+  title: ComponentChildren;
+  parts: readonly InspectPart[];
+  /** A field written: the app writes it, or answers with a sentence why not. */
+  onChange: (id: string, value: string) => Answer | Promise<Answer>;
+  onReset?: (id: string) => void;
+  /** Whether the person may write here: false draws every box read only. */
+  writes?: boolean;
+  /** The last change refused by the app as a whole, said under the title. */
+  refused?: string | null;
+  /** Said where nothing is chosen. */
+  empty?: ComponentChildren;
+  /** The app's own lines between the title and the parts: a name, what kind of thing it is, a breakpoint. */
+  children?: ComponentChildren;
+}
+
+let made = 0;
+
+function Field({ field, writes, onChange, onReset, offersOf }: { field: InspectField; writes: boolean; onChange: InspectorProps['onChange']; onReset?: InspectorProps['onReset']; offersOf: (field: InspectField) => string | undefined }) {
+  const [text, setText] = useState(field.value);
+  const [wrong, setWrong] = useState<string | null>(null);
+  const shown = useRef(field.value);
+  // What the app says it is now, written in only as it changes: never over what is being typed on a first draw.
+  useEffect(() => {
+    if (shown.current === field.value) return;
+    shown.current = field.value;
+    setText(field.value);
+    setWrong(null);
+  }, [field.value]);
+  const commit = async (said: string) => {
+    const next = field.kind === 'choice' ? (said === field.value ? null : said) : fieldWrites(said, field.value);
+    if (next === null) return;
+    const answer = await onChange(field.id, next);
+    setWrong(typeof answer === 'string' && answer ? answer : null);
+  };
+  const box = (one: InspectField, own: boolean) => {
+    const set = own ? commit : (said: string) => said !== one.value && void onChange(one.id, said);
+    if (one.kind === 'choice')
+      return (
+        <select aria-label={one.label} data-field={own ? undefined : one.id} value={own ? text : one.value} disabled={!writes} onChange={(event) => (own && setText(event.currentTarget.value), set(event.currentTarget.value))} onKeyDown={(event) => event.stopPropagation()}>
+          {!(one.options ?? []).some((option) => option.value === '') && <option value="">{one.placeholder ?? '—'}</option>}
+          {(one.options ?? []).map((option) => (
+            <option key={option.value} value={option.value}>
+              {option.label ?? option.value}
+            </option>
+          ))}
+        </select>
+      );
+    return (
+      <input
+        aria-label={one.label}
+        value={text}
+        placeholder={one.placeholder}
+        list={offersOf(one)}
+        readOnly={!writes}
+        spellcheck={false}
+        onInput={(event) => setText(event.currentTarget.value)}
+        onChange={(event) => commit(event.currentTarget.value)}
+        onKeyDown={(event) => {
+          event.stopPropagation();
+          if (event.key === 'Enter') commit(event.currentTarget.value);
+          if (event.key === 'Escape') {
+            setText(field.value);
+            setWrong(null);
+          }
+        }}
+      />
+    );
+  };
+  const colour = field.kind === 'colour';
+  return (
+    <div class="mg-inspect-field" data-field={field.id} data-marked={field.marked ? 'true' : undefined} data-beside={field.beside ? 'true' : undefined}>
+      <label>
+        <span class="mg-inspect-label">{field.label}</span>
+        <span class={`mg-inspect-control${colour ? ' mg-inspect-coloured' : ''}${field.suffix ? ' mg-inspect-suffixed' : ''}`} data-suffix={field.suffix}>
+          {colour && <span class="mg-inspect-swatch" style={{ background: field.swatch ?? text }} />}
+          {box(field, true)}
+        </span>
+        {field.beside && <span class="mg-inspect-control">{box(field.beside, false)}</span>}
+      </label>
+      {wrong && (
+        <p class="mg-inspect-wrong" role="alert">
+          {wrong}
+        </p>
+      )}
+      {!wrong && field.note && <p class="mg-inspect-note">{field.note}</p>}
+      {field.marked && (
+        <span class="mg-inspect-over">
+          <span>Overridden</span>
+          {writes && onReset && (
+            <button type="button" class="mg-inspect-reset" aria-label={`Reset ${field.label}`} onClick={() => onReset(field.id)}>
+              Reset
+            </button>
+          )}
+        </span>
+      )}
+    </div>
+  );
+}
+
+/** The inspector of what is chosen: its title, the app's lines, and its parts of fields. */
+export function Inspector({ title, parts, onChange, onReset, writes = true, refused = null, empty, children }: InspectorProps) {
+  const own = useRef(`mg-inspect-${++made}`);
+  const lists = new Map<string, string>();
+  for (const part of parts)
+    for (const one of part.fields.flat())
+      if (one.offers?.length) {
+        const key = one.offers.join('\u0000');
+        if (!lists.has(key)) lists.set(key, `${own.current}-${lists.size}`);
+      }
+  const offersOf = (one: InspectField) => (one.offers?.length ? lists.get(one.offers.join('\u0000')) : undefined);
+  return (
+    <section class="mg-inspector" aria-label="Inspector">
+      {[...lists].map(([key, id]) => (
+        <datalist key={id} id={id}>
+          {key.split('\u0000').map((offer) => (
+            <option key={offer} value={offer} />
+          ))}
+        </datalist>
+      ))}
+      <h3 class="mg-canvas-heading mg-inspector-title">{title}</h3>
+      {refused && (
+        <p class="mg-inspect-wrong" role="alert">
+          {refused}
+        </p>
+      )}
+      {!parts.length && empty && <p class="mg-inspect-empty">{empty}</p>}
+      {children}
+      {parts.map((part) => (
+        <div key={part.title} class="mg-inspect-part" data-part={part.title}>
+          <h4>{part.title}</h4>
+          {part.fields.map((one) =>
+            'id' in one ? (
+              <Field key={one.id} field={one} writes={writes} onChange={onChange} onReset={onReset} offersOf={offersOf} />
+            ) : (
+              <div key={`${one[0].id}+${one[1].id}`} class="mg-inspect-pair">
+                {one.map((each) => (
+                  <Field key={each.id} field={each} writes={writes} onChange={onChange} onReset={onReset} offersOf={offersOf} />
+                ))}
+              </div>
+            ),
+          )}
+        </div>
+      ))}
+    </section>
+  );
+}

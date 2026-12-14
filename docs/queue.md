@@ -37,6 +37,8 @@ demo entries, a decision entry, `docs/parts.md` and the changelog. Versions stay
 - The whole suite on 0.84.0's tree (277c400), the batch's end: 81 of 81 passed.
 - 0.85.0 (step 10's first part, moonglass-21: snapping and a design canvas's marks): `design.mjs` passed in three copies
   at once.
+- 0.86.0 (step 10's frame, layers and inspector, gap 111, moonglass-22): `design.mjs` and `designside.mjs` passed in
+  three copies at once.
 
 ## Next, in order
 
@@ -107,7 +109,8 @@ A6. **What the client's road steps 9 and 10 wait on** (the coordinator, 2026-12-
      lines: `snapped` within 6 px over the zoom, `gaps` to the nearest neighbour each side, `placeAmong`) used by
      `views/designedit.tsx`, and `designauto.ts`; a first version is `snapping.ts` carried into the kit's core with its
      cases and an overlay drawing its guides and gaps (in 0.85.0: `core/snapping.ts` and `CanvasMarks`, decision 0107);
-     the kit has `Outline` for the tree and `PropertyView` and `SettingsLines` for an inspector to start from. Gap 111
+     the layers, the inspector, Insert and the frame in 0.86.0 (`LayersTree`, `Inspector`, `InsertTiles`,
+     `CanvasFrame`, decision 0108). Left of step 10: `FrameCanvas` itself after canvas-mix. Gap 111
      gives the frame's measures: a bar 44 px tall, the layers 10 to 14 rem (a line of 12 px, a 6 px gap, 10 px a level),
      the inspector 13 to 17 rem (a 4.6 rem label beside its box, pairs side by side, 26 px fields), Insert a grid of
      62 px tiles with a 22 px mark (`design.css`, `designbar.css`).

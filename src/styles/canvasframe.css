@@ -1,0 +1,439 @@
+/*
+ * A design canvas's frame, layers, Insert and inspector (road step 10, gap 111), measured against Mythwright's Design
+ * page (`designbar.css` and `design.css` in its client). Its bg1 is the ground mixed 4% toward the words, bg2 7.5% and
+ * bg3 13%. The bar: 44 px tall, 10 px in, the title at 13 px and 600. The columns: the layers 10 to 14 rem and the side
+ * 13 to 17 rem, each 8 px in on bg1 with a line at its edge, at 12 px. A heading at 12 px and 600 in the dim ink, in
+ * capitals 0.06 em apart. A layer a line 28 px tall, 2 by 6 px in, a 6 px gap after its mark, each level 10 px further
+ * in. Insert: tiles at least 62 px wide 4 px apart, 7 by 3 px in, a 22 px mark over a name at 11 px. The inspector: parts
+ * under a line, their headings at 12 px; a field's label a column 4.6 rem wide, 6 px before its box, 3 px over and
+ * under; every box 26 px tall, 6 px in, at 12 px on the ground; two side by side 8 px apart. Square corners (0021).
+ * Mythwright's rem is the browser's 16 px where the kit's root is 13: its rems are written here as the pixels they are.
+ */
+
+:root {
+  /* What an override is marked in: Mythwright's component violet, the same in every look. */
+  --mg-overridden: #9747ff;
+}
+
+.mg-canvas-frame {
+  container: mg-canvas / inline-size;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  min-width: 0;
+  font-family: var(--mg-font);
+  color: var(--mg-text);
+}
+
+.mg-canvas-bar {
+  box-sizing: border-box;
+  display: grid;
+  grid-template-columns: minmax(max-content, 1fr) auto minmax(max-content, 1fr);
+  align-items: center;
+  gap: 8px;
+  min-height: calc(44px * var(--mg-tall));
+  padding: 0 10px;
+  background: color-mix(in srgb, var(--mg-text) 4%, var(--mg-bg));
+  border-bottom: 1px solid var(--mg-line);
+}
+
+.mg-canvas-bar-start {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.mg-canvas-title {
+  margin: 0;
+  min-width: 0;
+  font-size: calc(13px * var(--mg-size));
+  font-weight: 600;
+  color: var(--mg-text);
+}
+
+.mg-canvas-bar-middle {
+  justify-self: center;
+}
+
+.mg-canvas-bar-end {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+  min-width: 0;
+}
+
+.mg-canvas-main {
+  flex: 1;
+  min-height: 0;
+  min-width: 0;
+  display: grid;
+  grid-template-columns: minmax(160px, 224px) minmax(0, 1fr) minmax(208px, 272px);
+}
+
+.mg-canvas-board {
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.mg-canvas-layers,
+.mg-canvas-side {
+  box-sizing: border-box;
+  overflow: auto;
+  min-width: 0;
+  padding: 8px;
+  background: color-mix(in srgb, var(--mg-text) 4%, var(--mg-bg));
+  font-size: calc(12px * var(--mg-size));
+}
+
+.mg-canvas-layers {
+  border-right: 1px solid var(--mg-line);
+}
+
+.mg-canvas-side {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  border-left: 1px solid var(--mg-line);
+}
+
+.mg-canvas-heading {
+  font-size: calc(12px * var(--mg-size));
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--mg-dim);
+}
+
+.mg-canvas-layers .mg-canvas-heading {
+  margin: 8px 4px 4px;
+}
+
+.mg-canvas-side .mg-canvas-heading {
+  margin: 2px 2px 6px;
+  overflow-wrap: anywhere;
+}
+
+.mg-canvas-layers ul {
+  margin: 0;
+  padding: 0 0 0 10px;
+  list-style: none;
+}
+
+.mg-canvas-layers > ul {
+  padding-left: 0;
+}
+
+.mg-layer {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  min-width: 0;
+  height: calc(28px * var(--mg-tall));
+  padding: 2px 6px;
+  border: 0;
+  border-radius: var(--mg-radius);
+  background: none;
+  color: var(--mg-text);
+  font: inherit;
+  text-align: left;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+
+.mg-layer:hover {
+  background: color-mix(in srgb, var(--mg-text) 7.5%, var(--mg-bg));
+}
+
+.mg-layer[aria-pressed='true'] {
+  background: color-mix(in srgb, var(--mg-text) 13%, var(--mg-bg));
+}
+
+.mg-layer:focus-visible {
+  outline: 2px solid var(--mg-line-strong);
+  outline-offset: -2px;
+}
+
+.mg-layer-mark {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  width: 1.2em;
+  color: var(--mg-dim);
+}
+
+.mg-layer-name,
+.mg-layer-faint {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.mg-layer-faint {
+  color: var(--mg-faint);
+}
+
+.mg-insert-tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(62px, 1fr));
+  gap: 4px;
+  min-width: 0;
+}
+
+.mg-insert-tile {
+  box-sizing: border-box;
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 3px;
+  min-width: 0;
+  padding: 7px 3px 5px;
+  border: 0;
+  border-radius: var(--mg-radius);
+  background: transparent;
+  color: var(--mg-dim);
+  font: inherit;
+  white-space: normal;
+  cursor: pointer;
+}
+
+.mg-insert-tile:hover {
+  background: color-mix(in srgb, var(--mg-text) 7.5%, var(--mg-bg));
+  color: var(--mg-text);
+}
+
+.mg-insert-mark {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  font-size: calc(14px * var(--mg-size));
+  color: var(--mg-text);
+}
+
+.mg-insert-name {
+  max-width: 100%;
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  text-align: center;
+  font-size: calc(11px * var(--mg-size));
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+.mg-inspector {
+  --mg-field: calc(26px * var(--mg-tall));
+}
+
+.mg-inspect-empty {
+  margin: 0;
+  color: var(--mg-dim);
+}
+
+.mg-inspect-part {
+  border-top: 1px solid var(--mg-line);
+  padding-top: 2px;
+}
+
+.mg-inspect-part h4 {
+  margin: 8px 0 4px;
+  font-weight: 700;
+  font-size: calc(12px * var(--mg-size));
+}
+
+.mg-inspect-field label {
+  display: grid;
+  grid-template-columns: 73.6px minmax(0, 1fr);
+  align-items: center;
+  gap: 6px;
+  margin: 3px 0;
+  color: var(--mg-dim);
+  font-size: calc(12px * var(--mg-size));
+}
+
+.mg-inspect-field[data-beside='true'] label {
+  grid-template-columns: 73.6px minmax(0, 1fr) minmax(0, 1fr);
+}
+
+.mg-inspect-pair {
+  display: grid;
+  grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+  gap: 0 8px;
+}
+
+.mg-inspect-pair .mg-inspect-field label {
+  grid-template-columns: auto minmax(0, 1fr);
+}
+
+.mg-inspect-pair .mg-inspect-field:first-child label {
+  grid-template-columns: 73.6px minmax(0, 1fr);
+}
+
+.mg-inspect-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mg-inspect-field[data-marked='true'] .mg-inspect-label {
+  color: var(--mg-overridden);
+  font-weight: 600;
+}
+
+.mg-inspect-control {
+  position: relative;
+  display: flex;
+  min-width: 0;
+}
+
+.mg-inspect-control :is(input, select) {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  height: var(--mg-field);
+  margin: 0;
+  padding: 0 6px;
+  border: 1px solid var(--mg-line);
+  border-radius: var(--mg-radius);
+  background-color: var(--mg-bg);
+  color: var(--mg-text);
+  font: inherit;
+  font-size: calc(12px * var(--mg-size));
+}
+
+.mg-inspect-control :is(input, select):focus {
+  outline: none;
+  border-color: var(--mg-dim);
+}
+
+/* A choice drawn as the box beside it, its caret two halves of a square in the dim ink, as Mythwright's. */
+.mg-inspect-control select {
+  appearance: none;
+  -webkit-appearance: none;
+  padding-right: 20px;
+  background-image: linear-gradient(45deg, transparent 50%, var(--mg-dim) 50%), linear-gradient(135deg, var(--mg-dim) 50%, transparent 50%);
+  background-position: calc(100% - 11px) 50%, calc(100% - 7px) 50%;
+  background-size: 4px 4px, 4px 4px;
+  background-repeat: no-repeat;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.mg-inspect-swatch {
+  position: absolute;
+  left: 6px;
+  top: 50%;
+  width: 14px;
+  height: 14px;
+  margin-top: -7px;
+  border-radius: var(--mg-radius-small);
+  box-shadow: inset 0 0 0 1px rgba(127, 127, 127, 0.4);
+  pointer-events: none;
+}
+
+.mg-inspect-control.mg-inspect-coloured input {
+  padding-left: 26px;
+}
+
+.mg-inspect-suffixed::after {
+  content: attr(data-suffix);
+  position: absolute;
+  right: 7px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--mg-faint);
+  pointer-events: none;
+}
+
+.mg-inspect-control.mg-inspect-suffixed input {
+  padding-right: 20px;
+}
+
+.mg-inspect-wrong {
+  margin: 2px 0 6px;
+  color: var(--mg-error);
+  overflow-wrap: anywhere;
+}
+
+.mg-inspect-note {
+  margin: 2px 0 6px;
+  color: var(--mg-dim);
+  font-style: italic;
+}
+
+.mg-inspect-over {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin: 0 0 2px;
+  font-size: calc(11px * var(--mg-size));
+  color: var(--mg-overridden);
+}
+
+.mg-inspect-reset {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--mg-link, var(--mg-accent));
+  font: inherit;
+  cursor: pointer;
+}
+
+.mg-inspect-reset:hover {
+  text-decoration: underline;
+}
+
+/* At a phone's width the three stand one under another, the board first. */
+@container mg-canvas (max-width: 600px) {
+  .mg-canvas-main {
+    display: flex;
+    flex-direction: column;
+    overflow-y: auto;
+  }
+
+  .mg-canvas-board {
+    order: -1;
+    flex: none;
+    height: 62vh;
+    min-height: 320px;
+  }
+
+  .mg-canvas-layers {
+    flex: none;
+    max-height: 220px;
+    border-right: 0;
+    border-top: 1px solid var(--mg-line);
+  }
+
+  .mg-canvas-side {
+    flex: none;
+    overflow: visible;
+    border-left: 0;
+    border-top: 1px solid var(--mg-line);
+  }
+}
+
+/* Touched: every box, layer and tile a finger's size. */
+@media (pointer: coarse) {
+  .mg-inspector {
+    --mg-field: 44px;
+  }
+
+  .mg-layer {
+    min-height: 44px;
+  }
+
+  .mg-insert-tile {
+    min-height: 56px;
+  }
+}

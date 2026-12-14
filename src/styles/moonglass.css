@@ -60,6 +60,7 @@
 @import './filterbuilder.css';
 @import './writing.css';
 @import './canvasmarks.css';
+@import './canvasframe.css';
 
 :root {
   --mg-bg: #05070e;

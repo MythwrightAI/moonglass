@@ -6,17 +6,6 @@
   min-height: 0;
 }
 
-.demo-design-bar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  height: 44px;
-  padding: 0 12px;
-  border-bottom: 1px solid var(--mg-line);
-  font-weight: 600;
-}
-
 .demo-design-zoom {
   display: flex;
   gap: 4px;
@@ -28,9 +17,8 @@
 }
 
 .demo-design-board {
-  position: relative;
-  flex: 1;
-  min-height: 0;
+  position: absolute;
+  inset: 0;
   overflow: auto;
   background: var(--mg-bg);
   outline: none;
@@ -41,8 +29,8 @@
   position: absolute;
   left: 0;
   top: 0;
-  width: 1100px;
-  height: 420px;
+  width: 600px;
+  height: 580px;
   transform-origin: 0 0;
 }
 
@@ -70,4 +58,9 @@
   font-size: calc(12px * var(--mg-size));
   user-select: none;
   cursor: default;
+}
+
+.demo-design-kind {
+  margin: 0 0 4px;
+  color: var(--mg-faint);
 }

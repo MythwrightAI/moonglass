@@ -825,6 +825,27 @@ const met = snapped(box, { x: 'both', y: 'both' }, others, snapWithin(zoom));
 
 `test/snapping.test.ts`, `test/design.mjs` with the shot `canvas-marks`. The demo's Design, from the palette.
 
+## A design canvas's frame, layers and inspector
+
+```tsx
+<CanvasFrame title="Shop" middle={<Switch />} end={<Acts />}
+  layers={<LayersTree layers={frames} chosen={chosen} onChoose={(id, adding) => choose(id, adding)} mark={markOf} />}
+  side={<><InsertTiles tiles={tiles} onInsert={insert} /><Inspector title={name} parts={parts} onChange={write} onReset={reset} /></>}>
+  <Board />
+</CanvasFrame>
+```
+
+- Decision 0108. Mythwright's Design page: the bar 44 px, the layers 10 to 14 rem, the side 13 to 17 rem (its rems, as
+  pixels), one under another at a phone's width.
+- `LayersTree`: `LayerNode`s (`id`, `name`, `faint`, `children`), lines 28 px, a level 10 px in; ↑ ↓ Home End, Enter,
+  Shift adding. `layersInOrder`, `layerStep`.
+- `Inspector`: `parts` of `InspectField`s (`kind` text, choice or colour, `options`, `offers`, `swatch`, `suffix`,
+  `marked`, `note`, `beside`), a pair as a tuple; `onChange(id, value)` answers a sentence to refuse; `onReset`;
+  `writes`; `refused`; `empty`; the app's lines as children. `fieldWrites`.
+- `InsertTiles`: `tiles` (`id`, `name`, `mark`, `title`) and `onInsert`.
+
+`test/layers.test.ts`, `test/designside.mjs` with the shot `canvas-frame`. The demo's Design, from the palette.
+
 ## Comments in the margin of a drawn page
 
 ```tsx
