@@ -152,3 +152,4 @@ that exists, and this index to every entry with its status and date.
 | [0104](0104-a-filter-builder-of-rules-in-groups.md) | A filter builder of rules joined by and or or, in groups | accepted | 2026-12-13 |
 | [0105](0105-send-lit-while-empty-and-a-column-of-times.md) | Send lit while nothing is written, and a column of times | accepted | 2026-12-14 |
 | [0106](0106-a-block-editors-parts-for-the-apps-own-editor.md) | A block editor's parts, for the app's own editor | accepted | 2026-12-14 |
+| [0107](0107-a-design-canvass-marks-and-snapping.md) | A design canvas's marks, and snapping | accepted | 2026-12-14 |

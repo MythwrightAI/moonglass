@@ -35,6 +35,8 @@ demo entries, a decision entry, `docs/parts.md` and the changelog. Versions stay
 - 0.84.0 (step 9's parts: the `/` menu, the bar over chosen words, a block's handle, the carets of others): `writer.mjs`
   passed in three copies at once.
 - The whole suite on 0.84.0's tree (277c400), the batch's end: 81 of 81 passed.
+- 0.85.0 (step 10's first part, moonglass-21: snapping and a design canvas's marks): `design.mjs` passed in three copies
+  at once.
 
 ## Next, in order
 
@@ -104,8 +106,23 @@ A6. **What the client's road steps 9 and 10 wait on** (the coordinator, 2026-12-
      `views/designinspector.tsx` (210), `views/designcanvas.tsx` (993), snapping as plain values in `snapping.ts` (108
      lines: `snapped` within 6 px over the zoom, `gaps` to the nearest neighbour each side, `placeAmong`) used by
      `views/designedit.tsx`, and `designauto.ts`; a first version is `snapping.ts` carried into the kit's core with its
-     cases and an overlay drawing its guides and gaps; the kit has `Outline` for the tree and `PropertyView` and `SettingsLines` for an inspector to start
-     from.
+     cases and an overlay drawing its guides and gaps (in 0.85.0: `core/snapping.ts` and `CanvasMarks`, decision 0107);
+     the kit has `Outline` for the tree and `PropertyView` and `SettingsLines` for an inspector to start from. Gap 111
+     gives the frame's measures: a bar 44 px tall, the layers 10 to 14 rem (a line of 12 px, a 6 px gap, 10 px a level),
+     the inspector 13 to 17 rem (a 4.6 rem label beside its box, pairs side by side, 26 px fields), Insert a grid of
+     62 px tiles with a 22 px mark (`design.css`, `designbar.css`).
+A7. **Gaps 110 to 113 from the client's inventory** (the coordinator, 2026-12-14; the client's `docs/parity.md` has the
+   measures of each):
+   - **110**, the block editor: check 0.84.0's parts against its measures (a handle two 22 by 24 buttons and an 18 px
+     grip, a 3 px drop line, the `/` menu 264 px wide and at most 320 tall, others as 26 px faces over the page and
+     2 px carets) and close any difference with step 9's remaining parts.
+   - **111**, the design canvas's frame: step 10 above.
+   - **112**, an icon picker, after step 10: a grid of 32 px cells 2 px apart (40 px on a phone), the factory's own emoji
+     among them at 22 px, a tint chosen by an 18 px round swatch; a page's icon 64 px over its title (`icons.css`,
+     `iconpicker`, `iconspanel`, `pageicons.css`).
+   - **113**, About's panel heads, small, whenever it fits: Mythwright's panels 14 by 16 px in, the heading at 14 px on
+     20.3 with its count beside it and a line under the head inside that room; the kit's `Panel` draws 15 on 21.75 across
+     the width with the count at its right (`about.css`).
 B. **The sign-in part**, in 0.75.0 (moonglass-10), drafted and kept outside the repository in
    `compare/target/mg-signin-wip/` beside the workspace (the part, its stylesheet, the demo page, the check, its
    parts section and decision 0095 written as drafts). Left to do: the tokens `signin-width` (420), `signin-pad` (22)

@@ -4,6 +4,21 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.85.0 (2026-12-14)
+
+A design canvas's marks, and snapping (road step 10's first part; decision 0107).
+
+- Mythwright's `snapping.ts` in the core, with its cases: `snapped` (what moves brought onto the edges and middles near
+  it, with the guides where they met), `gaps` (the room to the nearest neighbour each side), `placeAmong`. Beside them
+  `SNAP` and `snapWithin` (six pixels on the screen at any zoom), `resizedFrom` and `HANDLES`, `dropLine`, `shiftBox`,
+  `shiftGuides`, `shiftGaps`; the types as `SnapBox`, `SnapGuide`, `SnapGap`, `SnapMoving`, `SnapHandle`.
+- `CanvasMarks`: Mythwright's Design page's marks on a board's plane, one size on the screen at any zoom: a 1 px ring
+  on what is pointed at, a 1.5 px ring on what is selected with its name over it (11 px, 1 by 4 px in) and eight 8 px
+  handles told to the app, 1 px guides, gaps dashed with their size at 10 px, the line where something carried lands.
+  The tokens `--mg-pick`, `--mg-snap` and `--mg-marks-ink`, Mythwright's colours in every look.
+- The demo's Design (from the palette): a Card whose boxes snap as they are carried or resized, a Row whose boxes land
+  at a line, the arrows, Esc, and 100% or 200%; `test/design.mjs` with the shot `canvas-marks`.
+
 ## 0.84.0 (2026-12-14)
 
 A block editor's parts, for the app's own editor (road step 9; decision 0106).

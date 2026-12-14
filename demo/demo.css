@@ -15,6 +15,7 @@
 @import './repo.css';
 @import './requests.css';
 @import './reactions.css';
+@import './design.css';
 
 .mg-backdrop {
   position: fixed;

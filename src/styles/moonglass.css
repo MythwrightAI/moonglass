@@ -59,6 +59,7 @@
 @import './replies.css';
 @import './filterbuilder.css';
 @import './writing.css';
+@import './canvasmarks.css';
 
 :root {
   --mg-bg: #05070e;

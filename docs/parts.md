@@ -803,6 +803,28 @@ A settings line chosen by a box at its left: `{ id, label, press, pick: (on) => 
 
 `test/writing.test.ts`, `test/writer.mjs` with the shot `block-menu`. The demo's Writer, from the palette.
 
+## A design canvas's marks, and snapping
+
+```tsx
+const met = snapped(box, { x: 'both', y: 'both' }, others, snapWithin(zoom));
+<div class="plane" style={{ transform: `scale(${zoom})`, transformOrigin: '0 0' }}>
+  {frames}
+  <CanvasMarks zoom={zoom} selected={[{ id, box: shiftBox(met.box, frame), name }]} guides={shiftGuides(met.guides, frame)}
+    gaps={shiftGaps(gaps(met.box, neighbours), frame)} drop={line} onHandle={startResize} />
+</div>
+```
+
+- Decision 0107. Mythwright's `snapping.ts` carried whole with its cases: `snapped` (edges and middles brought onto
+  what is near, with the guides where they met), `gaps` (the room to the nearest neighbour each side), `placeAmong`
+  (where something dragged among others goes). Beside them: `SNAP` (6) and `snapWithin(zoom)`, `resizedFrom` (a box
+  resized from one of the `HANDLES`, and which edges moved), `dropLine`, `shiftBox`, `shiftGuides`, `shiftGaps`.
+- `CanvasMarks` is drawn on the board's plane, in its pixels, given its `zoom`: `hover` a 1 px ring, `selected` a 1.5 px
+  ring with its name over it (11 px, 1 by 4 px in) and eight 8 px handles (`handles`, `onHandle`), a guide 1 px, a gap
+  dashed with its size at 10 px, `drop` a line; all one size on the screen at any zoom. The app's own marks go in as
+  children. Colours: `--mg-pick` (#0d99ff), `--mg-snap` (#f24822), `--mg-marks-ink`, Mythwright's in every look.
+
+`test/snapping.test.ts`, `test/design.mjs` with the shot `canvas-marks`. The demo's Design, from the palette.
+
 ## Comments in the margin of a drawn page
 
 ```tsx

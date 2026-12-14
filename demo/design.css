@@ -1,0 +1,73 @@
+/* The demo's Design (`demo/design.tsx`): a bar, and a board with two frames on a plane the zoom scales. */
+.demo-design {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+}
+
+.demo-design-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  height: 44px;
+  padding: 0 12px;
+  border-bottom: 1px solid var(--mg-line);
+  font-weight: 600;
+}
+
+.demo-design-zoom {
+  display: flex;
+  gap: 4px;
+  font-weight: 400;
+}
+
+.demo-design-zoom button[aria-pressed='true'] {
+  border-color: var(--mg-accent);
+}
+
+.demo-design-board {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  background: var(--mg-bg);
+  outline: none;
+  touch-action: none;
+}
+
+.demo-design-plane {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 1100px;
+  height: 420px;
+  transform-origin: 0 0;
+}
+
+.demo-design-frame {
+  position: absolute;
+  background: #fff;
+  color: #222;
+}
+
+.demo-design-frame-name {
+  position: absolute;
+  left: 0;
+  bottom: calc(100% + 4px);
+  color: var(--mg-dim);
+  font-size: calc(11px * var(--mg-size));
+}
+
+.demo-design-thing {
+  position: absolute;
+  box-sizing: border-box;
+  display: grid;
+  place-items: center;
+  border: 1px solid #c9ccd6;
+  background: #eef0f5;
+  font-size: calc(12px * var(--mg-size));
+  user-select: none;
+  cursor: default;
+}

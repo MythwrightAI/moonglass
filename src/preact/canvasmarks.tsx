@@ -1,0 +1,87 @@
+// The marks of a design canvas, as Mythwright's Design page draws them (road step 10; its `EditLayer` in
+// `views/designedit.tsx`): what is pointed at outlined, what is selected outlined with its name over it and its eight
+// handles, the guides where edges met (`snapped`), the room to the nearest neighbours with its size (`gaps`), and the
+// line where something dragged among others lands (`dropLine`). Drawn on the board's plane, in its own pixels, inside
+// whatever the app scales by its zoom: given the zoom, every line, handle and label stays one size on the screen.
+//
+//   <div class="plane" style={{ transform: `scale(${zoom})`, transformOrigin: '0 0' }}>
+//     …frames…
+//     <CanvasMarks zoom={zoom} selected={[{ id, box, name }]} guides={guides} gaps={found} onHandle={startResize} />
+//   </div>
+//
+// Nothing here is pressed but the handles (`data-handle`), which the app hears through `onHandle` or its own listener.
+
+import type { ComponentChildren } from 'preact';
+import type { Box, Gap, Guide, Handle } from '../core/snapping.ts';
+import { HANDLES } from '../core/snapping.ts';
+
+export interface MarkedBox {
+  id: string;
+  box: Box;
+  /** Said over it while it is the one selected. */
+  name?: string;
+}
+
+export interface CanvasMarksProps {
+  /** The plane's zoom, so lines, handles and labels stay one size on the screen. */
+  zoom?: number;
+  hover?: { box: Box; name?: string } | null;
+  selected?: readonly MarkedBox[];
+  /** Whether the one selected has its handles: false where it may not be resized (read only, or inside something). */
+  handles?: boolean;
+  guides?: readonly Guide[];
+  gaps?: readonly Gap[];
+  drop?: Box | null;
+  /** A handle pressed: the app begins its resize from that side. */
+  onHandle?: (side: Handle, id: string, event: PointerEvent) => void;
+  /** The app's own marks on the same plane (a text written in place). */
+  children?: ComponentChildren;
+}
+
+const placed = (box: Box) => ({ left: `${box.x}px`, top: `${box.y}px`, width: `${box.width}px`, height: `${box.height}px` });
+
+const SIDE_WORDS: Record<Handle, string> = { nw: 'top left corner', n: 'top', ne: 'top right corner', e: 'right side', se: 'bottom right corner', s: 'bottom', sw: 'bottom left corner', w: 'left side' };
+
+/** The marks of a design canvas, on its plane. */
+export function CanvasMarks({ zoom = 1, hover = null, selected = [], handles = true, guides = [], gaps = [], drop = null, onHandle, children }: CanvasMarksProps) {
+  const one = selected.length === 1 ? selected[0]! : null;
+  return (
+    <div class="mg-marks" style={{ '--mg-zoom': String(zoom > 0 ? zoom : 1) }} aria-hidden={children ? undefined : 'true'}>
+      {hover && (
+        <div class="mg-marks-hover" style={placed(hover.box)}>
+          {hover.name && <span class="mg-marks-name">{hover.name}</span>}
+        </div>
+      )}
+      {selected.map((chosen) => (
+        <div key={chosen.id} class="mg-marks-selected" data-marked={chosen.id} style={placed(chosen.box)}>
+          {one && chosen.name && <span class="mg-marks-name">{chosen.name}</span>}
+          {one &&
+            handles &&
+            HANDLES.map((side) => (
+              <span
+                key={side}
+                class={`mg-marks-handle mg-marks-${side}`}
+                data-handle={side}
+                aria-label={`Resize from the ${SIDE_WORDS[side]}`}
+                onPointerDown={onHandle ? (event) => onHandle(side, chosen.id, event) : undefined}
+              />
+            ))}
+        </div>
+      ))}
+      {guides.map((guide, index) => (
+        <div key={`g${index}`} class="mg-marks-guide" data-axis={guide.axis} style={guide.axis === 'x' ? { left: `${guide.at}px`, top: `${guide.from}px`, height: `${guide.to - guide.from}px` } : { top: `${guide.at}px`, left: `${guide.from}px`, width: `${guide.to - guide.from}px` }} />
+      ))}
+      {gaps.map((gap, index) => {
+        const size = Math.round(gap.to - gap.from);
+        const box = gap.axis === 'x' ? { left: `${gap.from}px`, top: `${gap.at}px`, width: `${size}px` } : { top: `${gap.from}px`, left: `${gap.at}px`, height: `${size}px` };
+        return (
+          <div key={`d${index}`} class={`mg-marks-gap mg-marks-gap-${gap.axis}`} style={box}>
+            <span class="mg-marks-size">{size}</span>
+          </div>
+        );
+      })}
+      {drop && <div class="mg-marks-drop" style={placed(drop)} />}
+      {children}
+    </div>
+  );
+}

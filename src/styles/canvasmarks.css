@@ -1,0 +1,109 @@
+/*
+ * The marks of a design canvas (road step 10), measured against Mythwright's Design page (`design.css` in its client,
+ * the editor's marks): drawn on the board's plane in its own pixels, every line, handle and label divided or scaled by
+ * the plane's zoom (`--mg-zoom`) so it is one size on the screen. What is pointed at: a 1 px ring in the pick's blue;
+ * what is selected: a 1.5 px ring, its name over its top left at 11 px, 1 by 4 px in, and handles 8 px square, white
+ * with a 1 px blue line, centred on its corners and sides. A guide: 1 px in the snap's red; a gap: a 1 px dashed line
+ * with its size at 10 px, 3 px in at the sides, white on the red, at its middle. Where something lands: the blue.
+ * Both colours are tokens, Mythwright's by default, the same in every look. Corners square (0021).
+ */
+
+:root {
+  --mg-pick: #0d99ff;
+  --mg-snap: #f24822;
+  --mg-marks-ink: #fff;
+}
+
+.mg-marks {
+  --mg-zoom: 1;
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+  font-family: var(--mg-font);
+}
+
+.mg-marks > * {
+  position: absolute;
+}
+
+.mg-marks-hover {
+  box-shadow: 0 0 0 calc(1px / var(--mg-zoom)) var(--mg-pick);
+}
+
+.mg-marks-selected {
+  box-shadow: 0 0 0 calc(1.5px / var(--mg-zoom)) var(--mg-pick);
+}
+
+.mg-marks-name {
+  position: absolute;
+  left: 0;
+  bottom: 100%;
+  padding: 1px 4px;
+  white-space: nowrap;
+  color: var(--mg-marks-ink);
+  background: var(--mg-pick);
+  font-size: calc(11px * var(--mg-size));
+  border-radius: var(--mg-radius);
+  transform: scale(calc(1 / var(--mg-zoom)));
+  transform-origin: 0 100%;
+}
+
+.mg-marks-handle {
+  position: absolute;
+  box-sizing: border-box;
+  width: calc(8px / var(--mg-zoom));
+  height: calc(8px / var(--mg-zoom));
+  margin: calc(-4px / var(--mg-zoom)) 0 0 calc(-4px / var(--mg-zoom));
+  background: var(--mg-marks-ink);
+  border: calc(1px / var(--mg-zoom)) solid var(--mg-pick);
+  pointer-events: auto;
+}
+
+.mg-marks-nw { left: 0; top: 0; cursor: nwse-resize; }
+.mg-marks-n { left: 50%; top: 0; cursor: ns-resize; }
+.mg-marks-ne { left: 100%; top: 0; cursor: nesw-resize; }
+.mg-marks-e { left: 100%; top: 50%; cursor: ew-resize; }
+.mg-marks-se { left: 100%; top: 100%; cursor: nwse-resize; }
+.mg-marks-s { left: 50%; top: 100%; cursor: ns-resize; }
+.mg-marks-sw { left: 0; top: 100%; cursor: nesw-resize; }
+.mg-marks-w { left: 0; top: 50%; cursor: ew-resize; }
+
+.mg-marks-guide {
+  background: var(--mg-snap);
+  width: calc(1px / var(--mg-zoom));
+  height: calc(1px / var(--mg-zoom));
+}
+
+.mg-marks-gap {
+  border: 0 dashed var(--mg-snap);
+}
+
+.mg-marks-gap-x {
+  border-top-width: calc(1px / var(--mg-zoom));
+  height: 0;
+}
+
+.mg-marks-gap-y {
+  border-left-width: calc(1px / var(--mg-zoom));
+  width: 0;
+}
+
+.mg-marks-size {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  padding: 0 3px;
+  color: var(--mg-marks-ink);
+  background: var(--mg-snap);
+  font-size: calc(10px * var(--mg-size));
+  border-radius: var(--mg-radius);
+  transform: translate(-50%, -50%) scale(calc(1 / var(--mg-zoom)));
+  white-space: nowrap;
+}
+
+.mg-marks-drop {
+  background: var(--mg-pick);
+}
