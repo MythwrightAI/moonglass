@@ -1853,3 +1853,13 @@ app.places.leavingWords = {
   `segmented-height` token, the box 6 px taller (26 in 32).
 
 `test/pair.mjs` with the shot `choice-pair`, the part alone. The demo's Small parts, from the palette.
+
+## A field's label in small capitals
+
+```tsx
+<Field label="Who" look="caps"><input class="mg-input" … /></Field>
+```
+
+- Gap 162, as Mythwright's forms label a box: 11 px capitals 0.05em apart in the faint ink, 4 px over the box.
+
+`test/capsfield.mjs` with the shot `field-caps`, the part alone. The demo's Small parts, from the palette.

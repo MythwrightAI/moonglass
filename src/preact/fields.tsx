@@ -27,14 +27,14 @@ function useId(given?: string): string {
  * the label in the words' ink at 600, a mark the kit draws where it is to be answered (`required`), and its help
  * between the label and the control.
  */
-export function Field({ label, problem, hint, help, required = false, look = 'usual', labelAt = 'over', id: given, class: own, children }: { label: string; problem?: string | null; hint?: string; /** What the question asks, between its label and the control. */ help?: ComponentChildren; /** To be answered: a mark by the label, and the control told. */ required?: boolean; look?: 'usual' | 'form'; /** The label over its box (the usual), or beside it at its left in the code's dim type (gap 88). */ labelAt?: 'over' | 'beside'; id?: string; class?: string; children: ComponentChildren }) {
+export function Field({ label, problem, hint, help, required = false, look = 'usual', labelAt = 'over', id: given, class: own, children }: { label: string; problem?: string | null; hint?: string; /** What the question asks, between its label and the control. */ help?: ComponentChildren; /** To be answered: a mark by the label, and the control told. */ required?: boolean; /** `caps`: the label in small capitals in the faint ink, as Mythwright's forms label a box (gap 162). */ look?: 'usual' | 'form' | 'caps'; /** The label over its box (the usual), or beside it at its left in the code's dim type (gap 88). */ labelAt?: 'over' | 'beside'; id?: string; class?: string; children: ComponentChildren }) {
   const id = useId(given);
   const said = problem || hint;
   const [control, ...rest] = toChildArray(children);
   const described = [help ? `${id}-help` : '', said ? `${id}-said` : ''].filter(Boolean).join(' ') || undefined;
   const wired = control && typeof control === 'object' ? cloneElement(control as VNode, { id, 'aria-describedby': described, 'aria-invalid': problem ? true : undefined, 'aria-required': required || undefined }) : control;
   return (
-    <div class={`mg-field${look === 'form' ? ' mg-field-form' : ''}${labelAt === 'beside' ? ' mg-field-beside' : ''}${own ? ` ${own}` : ''}`} data-problem={problem ? '' : undefined}>
+    <div class={`mg-field${look === 'form' ? ' mg-field-form' : look === 'caps' ? ' mg-field-caps' : ''}${labelAt === 'beside' ? ' mg-field-beside' : ''}${own ? ` ${own}` : ''}`} data-problem={problem ? '' : undefined}>
       <label class="mg-field-label" for={id} id={`${id}-label`}>
         {label}
         {required && (

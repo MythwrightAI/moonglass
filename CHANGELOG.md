@@ -4,6 +4,14 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.118.0 (2026-12-14)
+
+A field's label in small capitals (gap 162).
+
+- `Field`'s `look="caps"`: its label at 11 px in capitals 0.05em apart, in the faint ink, 4 px over its box, as
+  Mythwright's forms label one (its give-a-grant form).
+- The demo's Small parts have two such fields; `test/capsfield.mjs` with the shot `field-caps`.
+
 ## 0.117.0 (2026-12-14)
 
 A two-way choice of its own height (gap 160).
