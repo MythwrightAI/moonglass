@@ -4,6 +4,14 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.94.0 (2026-12-14)
+
+A value in a details list as tall as Mythwright's (gap 121).
+
+- `Inspector look="details"`: a value is 22 px tall at least and as tall as its words at 1.45 with 2 px over and under
+  them and its 1 px edge, 25.6 px at 13.5 px, as Mythwright's `.doc-prop-value`; written in, its box is as tall.
+  `test/records.mjs` holds it (the shot `record-details` taken again).
+
 ## 0.93.0 (2026-12-14)
 
 An inspector's own fields over its parts, under no heading (gap 120; decision 0115).

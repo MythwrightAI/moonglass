@@ -1,7 +1,7 @@
 // A record's properties as Mythwright's details list, and a row's Open in its first cell (gap 118), on the demo's
 // Records in its grid iron look: Open hidden until its row is pointed at, 22 px tall 6 px from the cell's right and top
 // at 12 px, opening the row; its properties with no title or headings, a 96 px column of labels at 12 px beside values at
-// 13.5 px on lines 22 px tall, 8 px apart, a value starting 6 px out with no box until it is written in and then a box
+// 13.5 px on lines 25.6 px tall (gap 121), 8 px apart, a value starting 6 px out with no box until it is written in and then a box
 // as tall; a count refused in a sentence and put back by Esc, then written, the stamps lines of words that move with
 // it; a choice; a row opened by Enter. Its shot `record-details`.
 //
@@ -72,14 +72,14 @@ try {
   const station = lines.find((one) => one.id === 'station');
   const stamps = lines.filter((one) => one.fixed);
   const listed = await measure(`${details} .mg-inspect-part`);
-  said(heads === 0 && near(name.label.width, 96) && name.label.size === '12px' && name.control.size === '13.5px' && near(name.control.height, 22) && near(name.control.x - listed.x, 96 + 14 - 6) && near(station.control.y - name.control.bottom, 8) && name.border === 'rgba(0, 0, 0, 0)', `no title or headings; a ${name.label.width} px column of labels at ${name.label.size} beside values at ${name.control.size} on lines ${name.control.height} px tall ${station.control.y - name.control.bottom} px apart, a value 6 px out from its column with no box`);
+  said(heads === 0 && near(name.label.width, 96) && name.label.size === '12px' && name.control.size === '13.5px' && near(name.control.height, 25.6) && near(name.control.x - listed.x, 96 + 14 - 6) && near(station.control.y - name.control.bottom, 8) && name.border === 'rgba(0, 0, 0, 0)', `no title or headings; a ${name.label.width} px column of labels at ${name.label.size} beside values at ${name.control.size} on lines ${name.control.height} px tall ${station.control.y - name.control.bottom} px apart, a value 6 px out from its column with no box`);
   said(stamps.length === 4 && stamps.every((one) => near(one.control.x - listed.x, 96 + 14)) && (await page.evaluate((details) => [...document.querySelectorAll(`${details} .mg-inspect-said`)].map((one) => one.textContent).join('|'), details)) === '2 December 2026|Rowan|12 December 2026|Imani', 'the stamps are lines of the same list, words with no box');
 
   // Written in: a box as tall; a refusal, Esc, then a count written.
   const count = `${details} .mg-inspect-field[data-field="count"] input`;
   await page.click(count);
   const boxed = await measure(count, 'border-top-color');
-  said(boxed['border-top-color'] !== 'rgba(0, 0, 0, 0)' && near(boxed.height, 22), `pressed, a value is a box ${boxed.height} px tall (its border ${boxed['border-top-color']})`);
+  said(boxed['border-top-color'] !== 'rgba(0, 0, 0, 0)' && near(boxed.height, 25.6), `pressed, a value is a box ${boxed.height} px tall (its border ${boxed['border-top-color']})`);
   await page.keyboard.press('Control+a');
   await page.keyboard.type('many');
   await page.keyboard.press('Enter');

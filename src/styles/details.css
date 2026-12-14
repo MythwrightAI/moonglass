@@ -1,7 +1,8 @@
 /* A record's properties as Mythwright's details list, and a row's Open in its first cell (gap 118, decision 0113), as its
    client draws them (`topicpage.css`'s `.topic-details-list`, `rowpage.css`, `table.css`'s `.grid-open`): a 96 px column
    of labels at 12 px in the dim ink, cut where long, beside values at 13.5 px, 8 px between lines and 14 between the
-   columns; a value is words on a line 22 px tall, starting 6 px out to the left, a ground under it as it is pointed at
+   columns; a value is words on a line 22 px tall at least, 2 px in over and under its words at 1.45 with a 1 px edge
+   (25.6 px at 13.5 px, gap 121), starting 6 px out to the left, a ground under it as it is pointed at
    and a box round it only while it is written in; a stamp is words alone. No title, no headings. The Open button is 22
    px tall, 8 px in, 6 px from the cell's right and top, at 12 px on the second ground, shown as the row is pointed at. */
 
@@ -52,8 +53,10 @@
   width: auto;
   min-width: 4ch;
   max-width: 100%;
-  height: var(--mg-field);
+  height: auto;
+  min-height: var(--mg-field);
   padding: 2px 6px;
+  line-height: 1.45;
   border-color: transparent;
   background-color: transparent;
   font-size: calc(13.5px * var(--mg-size));
