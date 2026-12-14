@@ -58,6 +58,7 @@ demo entries, a decision entry, `docs/parts.md` and the changelog. Versions stay
   in six copies and `filepage` and `logs` in three.
 - The whole suite on 0.111.1's tree (fc964ee), the batch's end, covering 0.106.0 to 0.111.1: 103 of 103 passed.
 - The whole suite on 0.124.0's tree (befdcc6), the batch's end, covering 0.118.0 to 0.124.0: 114 of 114 passed.
+- 0.135.0 (moonglass-69): `messages.mjs` passed in three copies at once; `sending` and `composerbar` on its tree.
 - 0.134.0 (moonglass-68): `grounds.mjs` passed in three copies at once. The whole suite on its tree: 117 of 123 passed, the six others (`halfpixel`, `launch`, `packages`, `records`, `sidelines`, `tools`) failing only on their shots taking the quieter inks, taken again and passed.
 - 0.133.0 (moonglass-67): `smallfields.mjs` passed in three copies at once; `fields`, `designside`, `forms` and `columns` on its tree.
 - 0.132.0 (moonglass-66): `quietwords.mjs` passed in three copies at once; `looks`, `logs`, `sending` and `settings` on its tree.
@@ -279,6 +280,7 @@ A13. **Gaps 134 to 181 from the client** (the coordinator, 2026-12-14: Mythwrigh
    - **187 and 189** (in 0.133.0): `mg-fields-small`, a `Choice`'s `group`.
    - **217 to 221** (in 0.134.0, decision 0141): a group's `ground: 'page'`, the quieter inks as variables Mythwright's
      looks say, a message's `nameInk`. A table's head edge and the rail's edge (read "not found") are left.
+   - **191** (in 0.135.0): a message's `after`.
    - Left, with no reading failing on them: 137, 138, 141, 145 to 148.
 A10. **Gap 121 from the client** (the coordinator, 2026-12-14): a details list's value 25.6 px tall as Mythwright's
    `.doc-prop-value`, where 0.91.0 drew 22. Done in 0.94.0.

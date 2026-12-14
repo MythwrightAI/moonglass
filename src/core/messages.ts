@@ -28,6 +28,8 @@ export interface Message {
   kind?: string;
   /** The ink of the name, a colour the app says by who said it (`var(--mg-info)` for a bot); the words' ink where none. */
   nameInk?: string;
+  /** A quiet line under it across the list, a rule after its words: how many replies follow it in a thread (gap 191). */
+  after?: string;
 }
 
 /** What a message list is fed by: the messages it has, those older fetched on asking, and what may be done with one. */

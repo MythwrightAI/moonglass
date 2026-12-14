@@ -152,7 +152,14 @@ function Channel({ app }: { app: MoonGlass }) {
     askers.add(heard);
     return () => void askers.delete(heard);
   }, []);
-  const replies = useMemo<MessageSource>(() => ({ messages: () => (open ? [open, ...source.repliesOf(open.id)] : []) }), [open]);
+  const replies = useMemo<MessageSource>(() => {
+    // The message the thread is about, then how many replies follow it across the list (gap 191), then the replies.
+    const under = (one: Message): Message[] => {
+      const said = source.repliesOf(one.id);
+      return [{ ...one, after: said.length === 1 ? '1 reply' : `${said.length} replies` }, ...said];
+    };
+    return { messages: () => (open ? under(open) : []) };
+  }, [open]);
   return (
     <div class="demo-channel">
       <MessageList

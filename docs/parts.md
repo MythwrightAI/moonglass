@@ -2089,3 +2089,13 @@ group('pages', ['start', 'board'])           // in the app's layout, then:
 
 `test/grounds.mjs` with the shot `page-ground`; the demo with `?ground=page`.
 
+## A thread's count under its message
+
+```tsx
+<MessageList source={{ messages: () => [{ ...about, after: '2 replies' }, ...replies] }} label="The thread" now={now} />
+```
+
+- Gap 191: a message's `after` draws a quiet line under it across the list with a rule after its words.
+
+`test/messages.mjs`, the demo's Channel's thread.
+

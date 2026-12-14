@@ -124,12 +124,23 @@ try {
     theirs: document.querySelector('.mg-view:not([hidden]) .mg-messages-thread .mg-message-head .mg-message-quiet:last-child')?.textContent ?? '',
     read: document.querySelector('.mg-view:not([hidden]) .mg-messages-thread .mg-message')?.getAttribute('aria-label') ?? '',
     kits: document.querySelector(`${list} .mg-message:not(.is-carried) .mg-message-head .mg-message-quiet:last-child`)?.textContent ?? '',
+    // How many replies follow the message, said across the list under it with a rule after the words (gap 191).
+    after: (() => {
+      const one = document.querySelector('.mg-view:not([hidden]) .mg-messages-thread .mg-message .mg-message-after');
+      if (!one) return null;
+      const s = getComputedStyle(one);
+      const item = one.closest('.mg-message').getBoundingClientRect();
+      const rule = getComputedStyle(one, '::after');
+      return { text: one.textContent, size: s.fontSize, line: s.lineHeight, across: Math.abs(one.getBoundingClientRect().left - item.left - parseFloat(getComputedStyle(one.closest('.mg-message')).paddingLeft)) < 1, rule: rule.height };
+    })(),
   }), list);
   await page.locator('.mg-view:not([hidden]) .mg-messages-thread .mg-message').first().focus();
   await page.keyboard.press('Escape');
   await page.waitForFunction(() => !document.querySelector('.mg-view:not([hidden]) .mg-messages-thread'), null, { timeout: 3000 }).catch(() => {});
   const closed = await page.evaluate(() => !document.querySelector('.mg-view:not([hidden]) .mg-messages-thread'));
   said(Boolean(withReplies) && thread.shown >= 2 && thread.marked === withReplies && closed, `Enter opens ${withReplies}'s thread beside the list (${thread.shown} messages, the message marked), Esc closes it`);
+  const after = thread.after;
+  said(after && /^\d+ repl(y|ies)$/.test(after.text) && after.size === '12px' && after.line === '17.4px' && after.across && after.rule === '1px', `under the message the thread is about, "${after?.text}" at ${after?.size} on ${after?.line} across the list with a rule after it`);
   const twelve = /^\d{1,2}:\d{2}\s(AM|PM) UTC$/;
   said(twelve.test(thread.theirs) && thread.read.endsWith(thread.theirs) && /^\d{2}:\d{2}$/.test(thread.kits), `a message's time in the app's words where it gives them (${thread.theirs}, read out too), the kit's where not (${thread.kits})`);
 

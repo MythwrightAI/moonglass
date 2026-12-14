@@ -201,3 +201,25 @@
   border-left: 1px solid var(--mg-line);
   overflow: auto;
 }
+
+/* A quiet line under a message across the list (a message's `after`, gap 191): its words at 12 px in the faint ink, a
+   rule after them to the edge, as a thread says how many replies follow what it is about. */
+.mg-message-after {
+  display: flex;
+  grid-column: 1 / -1;
+  align-items: center;
+  gap: 8px;
+  margin: calc(4px * var(--mg-density)) 0 0;
+  padding: 6px 8px;
+  color: var(--mg-faint);
+  font-size: calc(12px * var(--mg-size));
+  line-height: 1.45;
+}
+
+.mg-message-after::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--mg-line);
+}
+

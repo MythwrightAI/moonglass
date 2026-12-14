@@ -348,6 +348,7 @@ export function MessageList(props: MessageListProps) {
             </button>
           )}
         </div>
+        {message.after && <p class="mg-message-after">{message.after}</p>}
         {!message.sending && (actions.length > 0 || onThread) && (
           <span class="mg-message-actions">
             {actions.map((action) => (

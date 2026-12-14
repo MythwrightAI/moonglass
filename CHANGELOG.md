@@ -4,6 +4,14 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.135.0 (2026-12-14)
+
+A thread's count under its message (gap 191).
+
+- A message's `after`: a quiet line under it across the list, its words at 12 px in the faint ink and a rule after them
+  to the edge, as a thread says how many replies follow what it is about.
+- The demo's thread says it under its first message; `test/messages.mjs` measures it.
+
 ## 0.134.0 (2026-12-14)
 
 The page's own ground, and quieter inks a look says (gaps 217 to 221, decision 0141).
