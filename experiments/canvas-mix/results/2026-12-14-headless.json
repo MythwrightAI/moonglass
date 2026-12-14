@@ -1,0 +1,4001 @@
+{
+ "when": "2026-12-14T16:08:25.749Z",
+ "browser": "149.0.7827.55",
+ "gpu": "software (SwiftShader), headless",
+ "runs": [
+  {
+   "way": "a",
+   "keep": false,
+   "rung": "webgpu",
+   "frames": 50,
+   "sizes": "small",
+   "dpr": 1,
+   "memory": {
+    "before": null
+   },
+   "readyMs": 65,
+   "openMs": 26.7,
+   "interval": 16.7,
+   "pan": {
+    "work": {
+     "median": 7.5,
+     "p95": 12.5,
+     "most": 16.2
+    },
+    "gaps": {
+     "median": 16.7,
+     "p95": 16.8,
+     "most": 16.8
+    },
+    "drawn": 1910,
+    "inSightMost": 35
+   },
+   "zoomLive": {
+    "work": {
+     "median": 17.5,
+     "p95": 26.8,
+     "most": 28.8
+    },
+    "gaps": {
+     "median": 16.7,
+     "p95": 33.3,
+     "most": 50
+    },
+    "drawn": 1540,
+    "inSightMost": 30
+   },
+   "gesture": {
+    "legs": [
+     {
+      "to": 0.25,
+      "moving": {
+       "work": {
+        "median": 10.9,
+        "p95": 18.6,
+        "most": 20.5
+       },
+       "gaps": {
+        "median": 16.7,
+        "p95": 16.8,
+        "most": 16.8
+       },
+       "drawn": 1528,
+       "inSightMost": 50
+      },
+      "settle": {
+       "work": 8.3,
+       "hitch": 16.7,
+       "drawn": 50,
+       "inSight": 50
+      }
+     },
+     {
+      "to": 4,
+      "moving": {
+       "work": {
+        "median": 10.6,
+        "p95": 14.5,
+        "most": 14.7
+       },
+       "gaps": {
+        "median": 16.7,
+        "p95": 16.7,
+        "most": 16.8
+       },
+       "drawn": 901,
+       "inSightMost": 50
+      },
+      "settle": {
+       "work": 6.9,
+       "hitch": 16.7,
+       "drawn": 2,
+       "inSight": 2
+      }
+     },
+     {
+      "to": 0.5,
+      "moving": {
+       "work": {
+        "median": 11.2,
+        "p95": 15,
+        "most": 16.5
+       },
+       "gaps": {
+        "median": 16.7,
+        "p95": 16.7,
+        "most": 16.8
+       },
+       "drawn": 598,
+       "inSightMost": 30
+      },
+      "settle": {
+       "work": 6.9,
+       "hitch": 16.7,
+       "drawn": 30,
+       "inSight": 30
+      }
+     }
+    ],
+    "settleWorst": {
+     "to": 0.25,
+     "work": 8.3,
+     "hitch": 16.7,
+     "drawn": 50,
+     "inSight": 50
+    },
+    "lostNow": 0,
+    "lost": 0,
+    "losses": [],
+    "heldMB": 4.9,
+    "inSight": 30,
+    "drawnWith": {
+     "webgpu": "google swiftshader"
+    }
+   },
+   "animate": {
+    "1": {
+     "asked": 1,
+     "animated": 1,
+     "work": {
+      "median": 7.6,
+      "p95": 9,
+      "most": 10.1
+     },
+     "gaps": {
+      "median": 16.7,
+      "p95": 16.8,
+      "most": 16.8
+     },
+     "drawn": 5110,
+     "inSightMost": 50
+    },
+    "10": {
+     "asked": 10,
+     "animated": 10,
+     "work": {
+      "median": 7.8,
+      "p95": 9.5,
+      "most": 10.5
+     },
+     "gaps": {
+      "median": 16.7,
+      "p95": 16.7,
+      "most": 16.8
+     },
+     "drawn": 5110,
+     "inSightMost": 50
+    },
+    "30": {
+     "asked": 30,
+     "animated": 30,
+     "work": {
+      "median": 7.8,
+      "p95": 9.7,
+      "most": 10.2
+     },
+     "gaps": {
+      "median": 16.7,
+      "p95": 16.8,
+      "most": 16.8
+     },
+     "drawn": 5110,
+     "inSightMost": 50
+    }
+   },
+   "hit": {
+    "web": true,
+    "art": true
+   },
+   "export": {
+    "ok": true,
+    "ms": 145.7,
+    "bytes": 10734,
+    "artPixel": [
+     252,
+     63,
+     72,
+     255
+    ],
+    "expected": [
+     251,
+     62,
+     73,
+     255
+    ]
+   },
+   "state": {
+    "lostNow": 0,
+    "lost": 0,
+    "losses": [],
+    "heldMB": 4.9,
+    "inSight": 30,
+    "drawnWith": {
+     "webgpu": "google swiftshader"
+    }
+   },
+   "console": []
+  },
+  {
+   "way": "b",
+   "keep": false,
+   "rung": "webgpu",
+   "frames": 50,
+   "sizes": "small",
+   "dpr": 1,
+   "memory": {
+    "before": null
+   },
+   "readyMs": 819,
+   "openMs": 433.4,
+   "interval": 16.7,
+   "pan": {
+    "work": {
+     "median": 0.2,
+     "p95": 0.3,
+     "most": 44.1
+    },
+    "gaps": {
+     "median": 16.7,
+     "p95": 16.8,
+     "most": 33.4
+    },
+    "drawn": 10,
+    "inSightMost": 35
+   },
+   "zoomLive": {
+    "work": {
+     "median": 16.8,
+     "p95": 26.1,
+     "most": 33.3
+    },
+    "gaps": {
+     "median": 16.67,
+     "p95": 50,
+     "most": 50
+    },
+    "drawn": 1530,
+    "inSightMost": 30
+   },
+   "gesture": {
+    "legs": [
+     {
+      "to": 0.25,
+      "moving": {
+       "work": {
+        "median": 0.1,
+        "p95": 0.2,
+        "most": 41.4
+       },
+       "gaps": {
+        "median": 16.7,
+        "p95": 16.8,
+        "most": 33.33
+       },
+       "drawn": 10,
+       "inSightMost": 50
+      },
+      "settle": {
+       "work": 17.1,
+       "hitch": 16.7,
+       "drawn": 50,
+       "inSight": 50
+      }
+     },
+     {
+      "to": 4,
+      "moving": {
+       "work": {
+        "median": 0.1,
+        "p95": 0.2,
+        "most": 0.4
+       },
+       "gaps": {
+        "median": 16.7,
+        "p95": 16.7,
+        "most": 16.7
+       },
+       "drawn": 0,
+       "inSightMost": 50
+      },
+      "settle": {
+       "work": 4.8,
+       "hitch": 16.8,
+       "drawn": 2,
+       "inSight": 2
+      }
+     },
+     {
+      "to": 0.5,
+      "moving": {
+       "work": {
+        "median": 0.1,
+        "p95": 0.2,
+        "most": 0.3
+       },
+       "gaps": {
+        "median": 16.7,
+        "p95": 16.7,
+        "most": 16.8
+       },
+       "drawn": 0,
+       "inSightMost": 30
+      },
+      "settle": {
+       "work": 11.4,
+       "hitch": 16.7,
+       "drawn": 30,
+       "inSight": 30
+      }
+     }
+    ],
+    "settleWorst": {
+     "to": 4,
+     "work": 4.8,
+     "hitch": 16.8,
+     "drawn": 2,
+     "inSight": 2
+    },
+    "lostNow": 0,
+    "lost": 0,
+    "losses": [],
+    "heldMB": 0.5,
+    "inSight": 30,
+    "drawnWith": {
+     "webgpu": "google swiftshader"
+    }
+   },
+   "animate": {
+    "1": {
+     "asked": 1,
+     "animated": 1,
+     "work": {
+      "median": 1.4,
+      "p95": 1.7,
+      "most": 3
+     },
+     "gaps": {
+      "median": 16.7,
+      "p95": 16.7,
+      "most": 16.8
+     },
+     "drawn": 120,
+     "inSightMost": 50
+    },
+    "10": {
+     "asked": 10,
+     "animated": 10,
+     "work": {
+      "median": 3.3,
+      "p95": 4.2,
+      "most": 4.8
+     },
+     "gaps": {
+      "median": 16.7,
+      "p95": 16.7,
+      "most": 16.7
+     },
+     "drawn": 1200,
+     "inSightMost": 50
+    },
+    "30": {
+     "asked": 30,
+     "animated": 30,
+     "work": {
+      "median": 7.1,
+      "p95": 10.4,
+      "most": 11.8
+     },
+     "gaps": {
+      "median": 16.7,
+      "p95": 16.7,
+      "most": 16.8
+     },
+     "drawn": 3600,
+     "inSightMost": 50
+    }
+   },
+   "hit": {
+    "web": true,
+    "art": true
+   },
+   "export": {
+    "ok": true,
+    "ms": 17.7,
+    "bytes": 10734,
+    "artPixel": [
+     252,
+     63,
+     72,
+     255
+    ],
+    "expected": [
+     251,
+     62,
+     73,
+     255
+    ]
+   },
+   "state": {
+    "lostNow": 0,
+    "lost": 0,
+    "losses": [],
+    "heldMB": 1.9,
+    "inSight": 30,
+    "drawnWith": {
+     "webgpu": "google swiftshader"
+    }
+   },
+   "console": []
+  },
+  {
+   "way": "c",
+   "keep": false,
+   "rung": "webgpu",
+   "frames": 50,
+   "sizes": "small",
+   "dpr": 1,
+   "memory": {
+    "before": null
+   },
+   "readyMs": 59,
+   "openMs": 29.6,
+   "interval": 16.7,
+   "pan": {
+    "work": {
+     "median": 0.2,
+     "p95": 0.3,
+     "most": 2.8
+    },
+    "gaps": {
+     "median": 16.7,
+     "p95": 16.8,
+     "most": 16.8
+    },
+    "drawn": 10,
+    "inSightMost": 35
+   },
+   "zoomLive": {
+    "work": {
+     "median": 11.6,
+     "p95": 23.4,
+     "most": 27.7
+    },
+    "gaps": {
+     "median": 16.67,
+     "p95": 16.7,
+     "most": 33.33
+    },
+    "drawn": 1540,
+    "inSightMost": 30
+   },
+   "gesture": {
+    "legs": [
+     {
+      "to": 0.25,
+      "moving": {
+       "work": {
+        "median": 0.2,
+        "p95": 2.2,
+        "most": 2.7
+       },
+       "gaps": {
+        "median": 16.7,
+        "p95": 16.8,
+        "most": 16.8
+       },
+       "drawn": 34,
+       "inSightMost": 50
+      },
+      "settle": {
+       "work": 5.4,
+       "hitch": 16.8,
+       "drawn": 50,
+       "inSight": 50
+      }
+     },
+     {
+      "to": 4,
+      "moving": {
+       "work": {
+        "median": 0.1,
+        "p95": 0.3,
+        "most": 0.6
+       },
+       "gaps": {
+        "median": 16.7,
+        "p95": 16.8,
+        "most": 16.8
+       },
+       "drawn": 0,
+       "inSightMost": 50
+      },
+      "settle": {
+       "work": 3,
+       "hitch": 16.7,
+       "drawn": 2,
+       "inSight": 2
+      }
+     },
+     {
+      "to": 0.5,
+      "moving": {
+       "work": {
+        "median": 0.1,
+        "p95": 2.7,
+        "most": 3.9
+       },
+       "gaps": {
+        "median": 16.7,
+        "p95": 16.8,
+        "most": 16.8
+       },
+       "drawn": 28,
+       "inSightMost": 30
+      },
+      "settle": {
+       "work": 3.9,
+       "hitch": 16.7,
+       "drawn": 30,
+       "inSight": 30
+      }
+     }
+    ],
+    "settleWorst": {
+     "to": 0.25,
+     "work": 5.4,
+     "hitch": 16.8,
+     "drawn": 50,
+     "inSight": 50
+    },
+    "lostNow": 0,
+    "lost": 0,
+    "losses": [],
+    "heldMB": 0.5,
+    "inSight": 30,
+    "drawnWith": {
+     "webgpu": "google swiftshader"
+    }
+   },
+   "animate": {
+    "1": {
+     "asked": 1,
+     "animated": 1,
+     "work": {
+      "median": 1.5,
+      "p95": 1.9,
+      "most": 3.9
+     },
+     "gaps": {
+      "median": 16.7,
+      "p95": 16.8,
+      "most": 16.8
+     },
+     "drawn": 120,
+     "inSightMost": 50
+    },
+    "10": {
+     "asked": 10,
+     "animated": 10,
+     "work": {
+      "median": 2.2,
+      "p95": 8.8,
+      "most": 11.3
+     },
+     "gaps": {
+      "median": 16.7,
+      "p95": 16.8,
+      "most": 16.8
+     },
+     "drawn": 1200,
+     "inSightMost": 50
+    },
+    "30": {
+     "asked": 30,
+     "animated": 30,
+     "work": {
+      "median": 3.8,
+      "p95": 21.4,
+      "most": 38.6
+     },
+     "gaps": {
+      "median": 16.7,
+      "p95": 16.8,
+      "most": 66.7
+     },
+     "drawn": 3600,
+     "inSightMost": 50
+    }
+   },
+   "hit": {
+    "web": true,
+    "art": true
+   },
+   "export": {
+    "ok": true,
+    "ms": 31.8,
+    "bytes": 10734,
+    "artPixel": [
+     252,
+     63,
+     72,
+     255
+    ],
+    "expected": [
+     251,
+     62,
+     73,
+     255
+    ]
+   },
+   "state": {
+    "lostNow": 0,
+    "lost": 0,
+    "losses": [],
+    "heldMB": 1.8,
+    "inSight": 30,
+    "drawnWith": {
+     "webgpu": "google swiftshader"
+    }
+   },
+   "console": []
+  },
+  {
+   "way": "d",
+   "keep": false,
+   "rung": "webgpu",
+   "frames": 50,
+   "sizes": "small",
+   "dpr": 1,
+   "memory": {
+    "before": null
+   },
+   "readyMs": 123,
+   "openMs": 69.3,
+   "interval": 16.7,
+   "pan": {
+    "work": {
+     "median": 0.2,
+     "p95": 0.3,
+     "most": 2.8
+    },
+    "gaps": {
+     "median": 16.7,
+     "p95": 16.8,
+     "most": 16.8
+    },
+    "drawn": 5,
+    "inSightMost": 20
+   },
+   "zoomLive": {
+    "work": {
+     "median": 12,
+     "p95": 38.1,
+     "most": 49.3
+    },
+    "gaps": {
+     "median": 16.67,
+     "p95": 50,
+     "most": 50
+    },
+    "drawn": 755,
+    "inSightMost": 15
+   },
+   "gesture": {
+    "legs": [
+     {
+      "to": 0.25,
+      "moving": {
+       "work": {
+        "median": 0.2,
+        "p95": 3.6,
+        "most": 28.8
+       },
+       "gaps": {
+        "median": 16.7,
+        "p95": 33.33,
+        "most": 33.4
+       },
+       "drawn": 17,
+       "inSightMost": 25
+      },
+      "settle": {
+       "work": 4.5,
+       "hitch": 16.7,
+       "drawn": 25,
+       "inSight": 25
+      }
+     },
+     {
+      "to": 4,
+      "moving": {
+       "work": {
+        "median": 0.2,
+        "p95": 0.4,
+        "most": 0.5
+       },
+       "gaps": {
+        "median": 16.7,
+        "p95": 16.8,
+        "most": 33.4
+       },
+       "drawn": 0,
+       "inSightMost": 25
+      },
+      "settle": {
+       "work": 9.4,
+       "hitch": 16.7,
+       "drawn": 3,
+       "inSight": 3
+      }
+     },
+     {
+      "to": 0.5,
+      "moving": {
+       "work": {
+        "median": 0.1,
+        "p95": 2.3,
+        "most": 3.1
+       },
+       "gaps": {
+        "median": 16.7,
+        "p95": 16.8,
+        "most": 16.8
+       },
+       "drawn": 12,
+       "inSightMost": 15
+      },
+      "settle": {
+       "work": 3.3,
+       "hitch": 16.73,
+       "drawn": 15,
+       "inSight": 15
+      }
+     }
+    ],
+    "settleWorst": {
+     "to": 0.5,
+     "work": 3.3,
+     "hitch": 16.73,
+     "drawn": 15,
+     "inSight": 15
+    },
+    "lostNow": 0,
+    "lost": 0,
+    "losses": [],
+    "heldMB": 0.5,
+    "inSight": 30,
+    "drawnWith": {
+     "webgpu": "google swiftshader"
+    }
+   },
+   "animate": {
+    "1": {
+     "asked": 1,
+     "animated": 1,
+     "work": {
+      "median": 1.2,
+      "p95": 1.6,
+      "most": 4.6
+     },
+     "gaps": {
+      "median": 16.7,
+      "p95": 16.8,
+      "most": 16.8
+     },
+     "drawn": 120,
+     "inSightMost": 25
+    },
+    "10": {
+     "asked": 10,
+     "animated": 10,
+     "work": {
+      "median": 2.1,
+      "p95": 3,
+      "most": 5.7
+     },
+     "gaps": {
+      "median": 16.7,
+      "p95": 16.8,
+      "most": 16.8
+     },
+     "drawn": 1200,
+     "inSightMost": 25
+    },
+    "30": {
+     "asked": 30,
+     "animated": 30,
+     "work": {
+      "median": 3.1,
+      "p95": 5,
+      "most": 8.9
+     },
+     "gaps": {
+      "median": 16.7,
+      "p95": 16.8,
+      "most": 16.8
+     },
+     "drawn": 2710,
+     "inSightMost": 25
+    }
+   },
+   "hit": {
+    "web": true,
+    "art": true
+   },
+   "export": {
+    "ok": true,
+    "ms": 16.5,
+    "bytes": 4066,
+    "artPixel": [
+     227,
+     11,
+     148,
+     255
+    ],
+    "expected": [
+     226,
+     11,
+     148,
+     255
+    ]
+   },
+   "state": {
+    "lostNow": 0,
+    "lost": 0,
+    "losses": [],
+    "heldMB": 2.2,
+    "inSight": 30,
+    "drawnWith": {
+     "webgpu": "google swiftshader"
+    }
+   },
+   "console": []
+  },
+  {
+   "way": "a",
+   "keep": false,
+   "rung": "webgl2",
+   "frames": 50,
+   "sizes": "small",
+   "dpr": 1,
+   "memory": {
+    "before": null
+   },
+   "readyMs": 105,
+   "openMs": 47.7,
+   "interval": 16.7,
+   "pan": {
+    "work": {
+     "median": 7,
+     "p95": 9.1,
+     "most": 9.5
+    },
+    "gaps": {
+     "median": 16.7,
+     "p95": 16.8,
+     "most": 16.8
+    },
+    "drawn": 1910,
+    "inSightMost": 35
+   },
+   "zoomLive": {
+    "work": {
+     "median": 6.8,
+     "p95": 7.8,
+     "most": 8.1
+    },
+    "gaps": {
+     "median": 16.7,
+     "p95": 16.7,
+     "most": 16.8
+    },
+    "drawn": 1540,
+    "inSightMost": 30
+   },
+   "gesture": {
+    "legs": [
+     {
+      "to": 0.25,
+      "moving": {
+       "work": {
+        "median": 5.7,
+        "p95": 7.3,
+        "most": 8.2
+       },
+       "gaps": {
+        "median": 16.7,
+        "p95": 16.7,
+        "most": 16.8
+       },
+       "drawn": 1528,
+       "inSightMost": 50
+      },
+      "settle": {
+       "work": 7.1,
+       "hitch": 16.7,
+       "drawn": 50,
+       "inSight": 50
+      }
+     },
+     {
+      "to": 4,
+      "moving": {
+       "work": {
+        "median": 5.8,
+        "p95": 7.5,
+        "most": 11.9
+       },
+       "gaps": {
+        "median": 16.7,
+        "p95": 16.7,
+        "most": 16.8
+       },
+       "drawn": 901,
+       "inSightMost": 50
+      },
+      "settle": {
+       "work": 6.9,
+       "hitch": 16.8,
+       "drawn": 2,
+       "inSight": 2
+      }
+     },
+     {
+      "to": 0.5,
+      "moving": {
+       "work": {
+        "median": 6,
+        "p95": 6.8,
+        "most": 7.3
+       },
+       "gaps": {
+        "median": 16.7,
+        "p95": 16.8,
+        "most": 16.8
+       },
+       "drawn": 598,
+       "inSightMost": 30
+      },
+      "settle": {
+       "work": 6,
+       "hitch": 16.8,
+       "drawn": 30,
+       "inSight": 30
+      }
+     }
+    ],
+    "settleWorst": {
+     "to": 4,
+     "work": 6.9,
+     "hitch": 16.8,
+     "drawn": 2,
+     "inSight": 2
+    },
+    "lostNow": 0,
+    "lost": 0,
+    "losses": [],
+    "heldMB": 4.9,
+    "inSight": 30,
+    "drawnWith": {
+     "webgl2": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)"
+    }
+   },
+   "animate": {
+    "1": {
+     "asked": 1,
+     "animated": 1,
+     "work": {
+      "median": 6,
+      "p95": 6.7,
+      "most": 7.9
+     },
+     "gaps": {
+      "median": 16.7,
+      "p95": 16.7,
+      "most": 16.8
+     },
+     "drawn": 5110,
+     "inSightMost": 50
+    },
+    "10": {
+     "asked": 10,
+     "animated": 10,
+     "work": {
+      "median": 6,
+      "p95": 7.3,
+      "most": 7.7
+     },
+     "gaps": {
+      "median": 16.7,
+      "p95": 16.7,
+      "most": 16.8
+     },
+     "drawn": 5110,
+     "inSightMost": 50
+    },
+    "30": {
+     "asked": 30,
+     "animated": 30,
+     "work": {
+      "median": 6,
+      "p95": 6.9,
+      "most": 7.3
+     },
+     "gaps": {
+      "median": 16.7,
+      "p95": 16.8,
+      "most": 16.8
+     },
+     "drawn": 5110,
+     "inSightMost": 50
+    }
+   },
+   "hit": {
+    "web": true,
+    "art": true
+   },
+   "export": {
+    "ok": true,
+    "ms": 25.8,
+    "bytes": 10738,
+    "artPixel": [
+     252,
+     63,
+     72,
+     255
+    ],
+    "expected": [
+     251,
+     62,
+     73,
+     255
+    ]
+   },
+   "state": {
+    "lostNow": 0,
+    "lost": 0,
+    "losses": [],
+    "heldMB": 4.9,
+    "inSight": 30,
+    "drawnWith": {
+     "webgl2": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)"
+    }
+   },
+   "console": [
+    "warning: [.WebGL-0xfac00131a00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+    "warning: [.WebGL-0xfac00131a00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+    "warning: [.WebGL-0xfac00131a00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels (this message will no longer repeat)"
+   ]
+  },
+  {
+   "way": "b",
+   "keep": false,
+   "rung": "webgl2",
+   "frames": 50,
+   "sizes": "small",
+   "dpr": 1,
+   "memory": {
+    "before": null
+   },
+   "readyMs": 417,
+   "openMs": 369.3,
+   "interval": 16.7,
+   "pan": {
+    "work": {
+     "median": 0.1,
+     "p95": 0.3,
+     "most": 25
+    },
+    "gaps": {
+     "median": 16.7,
+     "p95": 16.8,
+     "most": 16.8
+    },
+    "drawn": 10,
+    "inSightMost": 35
+   },
+   "zoomLive": {
+    "work": {
+     "median": 13.2,
+     "p95": 19.3,
+     "most": 20.3
+    },
+    "gaps": {
+     "median": 16.7,
+     "p95": 33.4,
+     "most": 33.4
+    },
+    "drawn": 1530,
+    "inSightMost": 30
+   },
+   "gesture": {
+    "legs": [
+     {
+      "to": 0.25,
+      "moving": {
+       "work": {
+        "median": 0.2,
+        "p95": 0.3,
+        "most": 28.4
+       },
+       "gaps": {
+        "median": 16.7,
+        "p95": 16.7,
+        "most": 33.5
+       },
+       "drawn": 10,
+       "inSightMost": 50
+      },
+      "settle": {
+       "work": 44.1,
+       "hitch": 50,
+       "drawn": 50,
+       "inSight": 50
+      }
+     },
+     {
+      "to": 4,
+      "moving": {
+       "work": {
+        "median": 0.2,
+        "p95": 0.2,
+        "most": 0.2
+       },
+       "gaps": {
+        "median": 16.7,
+        "p95": 16.7,
+        "most": 16.8
+       },
+       "drawn": 0,
+       "inSightMost": 50
+      },
+      "settle": {
+       "work": 0,
+       "hitch": 16.7,
+       "drawn": 2,
+       "inSight": 2
+      }
+     },
+     {
+      "to": 0.5,
+      "moving": {
+       "work": {
+        "median": 0.1,
+        "p95": 0.2,
+        "most": 0.3
+       },
+       "gaps": {
+        "median": 16.7,
+        "p95": 16.8,
+        "most": 16.8
+       },
+       "drawn": 0,
+       "inSightMost": 30
+      },
+      "settle": {
+       "work": 20.3,
+       "hitch": 16.8,
+       "drawn": 30,
+       "inSight": 30
+      }
+     }
+    ],
+    "settleWorst": {
+     "to": 0.25,
+     "work": 44.1,
+     "hitch": 50,
+     "drawn": 50,
+     "inSight": 50
+    },
+    "lostNow": 34,
+    "lost": 34,
+    "losses": [
+     {
+      "what": "f0's context",
+      "at": 397.1,
+      "why": "webglcontextlost"
+     },
+     {
+      "what": "f1's context",
+      "at": 397.1,
+      "why": "webglcontextlost"
+     },
+     {
+      "what": "f2's context",
+      "at": 397.2,
+      "why": "webglcontextlost"
+     },
+     {
+      "what": "f3's context",
+      "at": 397.2,
+      "why": "webglcontextlost"
+     },
+     {
+      "what": "f4's context",
+      "at": 397.2,
+      "why": "webglcontextlost"
+     }
+    ],
+    "heldMB": 0.5,
+    "inSight": 30,
+    "drawnWith": {
+     "webgl2": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)"
+    }
+   },
+   "animate": {
+    "1": {
+     "asked": 1,
+     "animated": 1,
+     "work": {
+      "median": 0.2,
+      "p95": 0.3,
+      "most": 0.3
+     },
+     "gaps": {
+      "median": 16.7,
+      "p95": 16.8,
+      "most": 16.8
+     },
+     "drawn": 120,
+     "inSightMost": 50
+    },
+    "10": {
+     "asked": 10,
+     "animated": 10,
+     "work": {
+      "median": 0.1,
+      "p95": 0.2,
+      "most": 0.3
+     },
+     "gaps": {
+      "median": 16.7,
+      "p95": 16.8,
+      "most": 16.8
+     },
+     "drawn": 1200,
+     "inSightMost": 50
+    },
+    "30": {
+     "asked": 30,
+     "animated": 30,
+     "work": {
+      "median": 0.3,
+      "p95": 4.5,
+      "most": 4.7
+     },
+     "gaps": {
+      "median": 16.7,
+      "p95": 16.7,
+      "most": 16.8
+     },
+     "drawn": 3600,
+     "inSightMost": 50
+    }
+   },
+   "hit": {
+    "web": true,
+    "art": true
+   },
+   "export": {
+    "ok": false,
+    "ms": 7.1,
+    "bytes": 8962,
+    "artPixel": [
+     26,
+     31,
+     46,
+     255
+    ],
+    "expected": [
+     251,
+     62,
+     73,
+     255
+    ],
+    "why": "the art is not in the picture"
+   },
+   "state": {
+    "lostNow": 34,
+    "lost": 34,
+    "losses": [
+     {
+      "what": "f0's context",
+      "at": 397.1,
+      "why": "webglcontextlost"
+     },
+     {
+      "what": "f1's context",
+      "at": 397.1,
+      "why": "webglcontextlost"
+     },
+     {
+      "what": "f2's context",
+      "at": 397.2,
+      "why": "webglcontextlost"
+     },
+     {
+      "what": "f3's context",
+      "at": 397.2,
+      "why": "webglcontextlost"
+     },
+     {
+      "what": "f4's context",
+      "at": 397.2,
+      "why": "webglcontextlost"
+     }
+    ],
+    "heldMB": 1.9,
+    "inSight": 30,
+    "drawnWith": {
+     "webgl2": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)"
+    }
+   },
+   "failed": "34 context(s) lost, the first at 397.1 ms (f0's context: webglcontextlost)",
+   "console": [
+    "warning: WARNING: Too many active WebGL contexts. Oldest context will be lost.",
+    "warning: WARNING: Too many active WebGL contexts. Oldest context will be lost.",
+    "warning: WARNING: Too many active WebGL contexts. Oldest context will be lost.",
+    "warning: WARNING: Too many active WebGL contexts. Oldest context will be lost.",
+    "warning: WARNING: Too many active WebGL contexts. Oldest context will be lost.",
+    "warning: WARNING: Too many active WebGL contexts. Oldest context will be lost.",
+    "warning: WARNING: Too many active WebGL contexts. Oldest context will be lost.",
+    "warning: WARNING: Too many active WebGL contexts. Oldest context will be lost.",
+    "warning: WARNING: Too many active WebGL contexts. Oldest context will be lost.",
+    "warning: WARNING: Too many active WebGL contexts. Oldest context will be lost."
+   ]
+  },
+  {
+   "way": "c",
+   "keep": false,
+   "rung": "webgl2",
+   "frames": 50,
+   "sizes": "small",
+   "dpr": 1,
+   "memory": {
+    "before": null
+   },
+   "readyMs": 78,
+   "openMs": 40.1,
+   "interval": 16.7,
+   "pan": {
+    "work": {
+     "median": 0.1,
+     "p95": 0.9,
+     "most": 4.2
+    },
+    "gaps": {
+     "median": 16.7,
+     "p95": 16.8,
+     "most": 16.8
+    },
+    "drawn": 10,
+    "inSightMost": 35
+   },
+   "zoomLive": {
+    "work": {
+     "median": 20.1,
+     "p95": 26.3,
+     "most": 29.1
+    },
+    "gaps": {
+     "median": 33.3,
+     "p95": 33.4,
+     "most": 33.4
+    },
+    "drawn": 1540,
+    "inSightMost": 30
+   },
+   "gesture": {
+    "legs": [
+     {
+      "to": 0.25,
+      "moving": {
+       "work": {
+        "median": 0.2,
+        "p95": 5.6,
+        "most": 5.7
+       },
+       "gaps": {
+        "median": 16.7,
+        "p95": 16.7,
+        "most": 16.8
+       },
+       "drawn": 34,
+       "inSightMost": 50
+      },
+      "settle": {
+       "work": 22.7,
+       "hitch": 33.3,
+       "drawn": 50,
+       "inSight": 50
+      }
+     },
+     {
+      "to": 4,
+      "moving": {
+       "work": {
+        "median": 0.2,
+        "p95": 0.6,
+        "most": 0.7
+       },
+       "gaps": {
+        "median": 16.7,
+        "p95": 16.7,
+        "most": 16.8
+       },
+       "drawn": 0,
+       "inSightMost": 50
+      },
+      "settle": {
+       "work": 15.1,
+       "hitch": 16.7,
+       "drawn": 2,
+       "inSight": 2
+      }
+     },
+     {
+      "to": 0.5,
+      "moving": {
+       "work": {
+        "median": 0.2,
+        "p95": 6.3,
+        "most": 15.1
+       },
+       "gaps": {
+        "median": 16.7,
+        "p95": 16.7,
+        "most": 16.8
+       },
+       "drawn": 28,
+       "inSightMost": 30
+      },
+      "settle": {
+       "work": 15.3,
+       "hitch": 16.7,
+       "drawn": 30,
+       "inSight": 30
+      }
+     }
+    ],
+    "settleWorst": {
+     "to": 0.25,
+     "work": 22.7,
+     "hitch": 33.3,
+     "drawn": 50,
+     "inSight": 50
+    },
+    "lostNow": 0,
+    "lost": 0,
+    "losses": [],
+    "heldMB": 0.5,
+    "inSight": 30,
+    "drawnWith": {
+     "webgl2": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)"
+    }
+   },
+   "animate": {
+    "1": {
+     "asked": 1,
+     "animated": 1,
+     "work": {
+      "median": 1.3,
+      "p95": 1.5,
+      "most": 1.5
+     },
+     "gaps": {
+      "median": 16.7,
+      "p95": 16.8,
+      "most": 16.8
+     },
+     "drawn": 120,
+     "inSightMost": 50
+    },
+    "10": {
+     "asked": 10,
+     "animated": 10,
+     "work": {
+      "median": 5,
+      "p95": 5.5,
+      "most": 5.7
+     },
+     "gaps": {
+      "median": 16.7,
+      "p95": 16.8,
+      "most": 16.8
+     },
+     "drawn": 1200,
+     "inSightMost": 50
+    },
+    "30": {
+     "asked": 30,
+     "animated": 30,
+     "work": {
+      "median": 12.8,
+      "p95": 13.9,
+      "most": 15.6
+     },
+     "gaps": {
+      "median": 16.7,
+      "p95": 16.7,
+      "most": 16.8
+     },
+     "drawn": 3600,
+     "inSightMost": 50
+    }
+   },
+   "hit": {
+    "web": true,
+    "art": true
+   },
+   "export": {
+    "ok": true,
+    "ms": 10.6,
+    "bytes": 10738,
+    "artPixel": [
+     252,
+     63,
+     72,
+     255
+    ],
+    "expected": [
+     251,
+     62,
+     73,
+     255
+    ]
+   },
+   "state": {
+    "lostNow": 0,
+    "lost": 0,
+    "losses": [],
+    "heldMB": 1.8,
+    "inSight": 30,
+    "drawnWith": {
+     "webgl2": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)"
+    }
+   },
+   "console": []
+  },
+  {
+   "way": "d",
+   "keep": false,
+   "rung": "webgl2",
+   "frames": 50,
+   "sizes": "small",
+   "dpr": 1,
+   "memory": {
+    "before": null
+   },
+   "readyMs": 71,
+   "openMs": 38.2,
+   "interval": 16.7,
+   "pan": {
+    "work": {
+     "median": 0.2,
+     "p95": 0.3,
+     "most": 5.5
+    },
+    "gaps": {
+     "median": 16.7,
+     "p95": 16.8,
+     "most": 16.8
+    },
+    "drawn": 5,
+    "inSightMost": 20
+   },
+   "zoomLive": {
+    "work": {
+     "median": 16.2,
+     "p95": 19.8,
+     "most": 20.9
+    },
+    "gaps": {
+     "median": 16.7,
+     "p95": 33.4,
+     "most": 33.4
+    },
+    "drawn": 755,
+    "inSightMost": 15
+   },
+   "gesture": {
+    "legs": [
+     {
+      "to": 0.25,
+      "moving": {
+       "work": {
+        "median": 0.1,
+        "p95": 5.3,
+        "most": 6
+       },
+       "gaps": {
+        "median": 16.7,
+        "p95": 16.8,
+        "most": 16.8
+       },
+       "drawn": 17,
+       "inSightMost": 25
+      },
+      "settle": {
+       "work": 13.8,
+       "hitch": 16.7,
+       "drawn": 25,
+       "inSight": 25
+      }
+     },
+     {
+      "to": 4,
+      "moving": {
+       "work": {
+        "median": 0.1,
+        "p95": 0.3,
+        "most": 0.6
+       },
+       "gaps": {
+        "median": 16.7,
+        "p95": 16.8,
+        "most": 16.8
+       },
+       "drawn": 0,
+       "inSightMost": 25
+      },
+      "settle": {
+       "work": 35.6,
+       "hitch": 33.4,
+       "drawn": 3,
+       "inSight": 3
+      }
+     },
+     {
+      "to": 0.5,
+      "moving": {
+       "work": {
+        "median": 0.2,
+        "p95": 5.7,
+        "most": 10.5
+       },
+       "gaps": {
+        "median": 16.7,
+        "p95": 16.7,
+        "most": 16.8
+       },
+       "drawn": 12,
+       "inSightMost": 15
+      },
+      "settle": {
+       "work": 12.7,
+       "hitch": 16.7,
+       "drawn": 15,
+       "inSight": 15
+      }
+     }
+    ],
+    "settleWorst": {
+     "to": 4,
+     "work": 35.6,
+     "hitch": 33.4,
+     "drawn": 3,
+     "inSight": 3
+    },
+    "lostNow": 0,
+    "lost": 0,
+    "losses": [],
+    "heldMB": 0.5,
+    "inSight": 30,
+    "drawnWith": {
+     "webgl2": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)"
+    }
+   },
+   "animate": {
+    "1": {
+     "asked": 1,
+     "animated": 1,
+     "work": {
+      "median": 1.3,
+      "p95": 1.6,
+      "most": 1.7
+     },
+     "gaps": {
+      "median": 16.7,
+      "p95": 16.8,
+      "most": 16.8
+     },
+     "drawn": 120,
+     "inSightMost": 25
+    },
+    "10": {
+     "asked": 10,
+     "animated": 10,
+     "work": {
+      "median": 5.3,
+      "p95": 5.9,
+      "most": 6.3
+     },
+     "gaps": {
+      "median": 16.7,
+      "p95": 16.8,
+      "most": 16.8
+     },
+     "drawn": 1200,
+     "inSightMost": 25
+    },
+    "30": {
+     "asked": 30,
+     "animated": 30,
+     "work": {
+      "median": 9.7,
+      "p95": 11.7,
+      "most": 12.2
+     },
+     "gaps": {
+      "median": 16.7,
+      "p95": 16.7,
+      "most": 16.8
+     },
+     "drawn": 2710,
+     "inSightMost": 25
+    }
+   },
+   "hit": {
+    "web": true,
+    "art": true
+   },
+   "export": {
+    "ok": true,
+    "ms": 9.3,
+    "bytes": 4066,
+    "artPixel": [
+     227,
+     11,
+     148,
+     255
+    ],
+    "expected": [
+     226,
+     11,
+     148,
+     255
+    ]
+   },
+   "state": {
+    "lostNow": 0,
+    "lost": 0,
+    "losses": [],
+    "heldMB": 2.2,
+    "inSight": 30,
+    "drawnWith": {
+     "webgl2": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)"
+    }
+   },
+   "console": []
+  },
+  {
+   "way": "a",
+   "keep": false,
+   "rung": "2d",
+   "frames": 50,
+   "sizes": "small",
+   "dpr": 1,
+   "memory": {
+    "before": null
+   },
+   "readyMs": 42,
+   "openMs": 7.5,
+   "interval": 16.7,
+   "pan": {
+    "work": {
+     "median": 0.3,
+     "p95": 0.4,
+     "most": 0.4
+    },
+    "gaps": {
+     "median": 16.7,
+     "p95": 16.7,
+     "most": 16.8
+    },
+    "drawn": 1910,
+    "inSightMost": 35
+   },
+   "zoomLive": {
+    "work": {
+     "median": 0.3,
+     "p95": 0.4,
+     "most": 0.6
+    },
+    "gaps": {
+     "median": 16.7,
+     "p95": 16.7,
+     "most": 16.8
+    },
+    "drawn": 1540,
+    "inSightMost": 30
+   },
+   "gesture": {
+    "legs": [
+     {
+      "to": 0.25,
+      "moving": {
+       "work": {
+        "median": 0.3,
+        "p95": 0.4,
+        "most": 0.4
+       },
+       "gaps": {
+        "median": 16.7,
+        "p95": 16.7,
+        "most": 16.8
+       },
+       "drawn": 1528,
+       "inSightMost": 50
+      },
+      "settle": {
+       "work": 0.3,
+       "hitch": 16.7,
+       "drawn": 50,
+       "inSight": 50
+      }
+     },
+     {
+      "to": 4,
+      "moving": {
+       "work": {
+        "median": 0.2,
+        "p95": 0.3,
+        "most": 0.4
+       },
+       "gaps": {
+        "median": 16.7,
+        "p95": 16.7,
+        "most": 16.8
+       },
+       "drawn": 901,
+       "inSightMost": 50
+      },
+      "settle": {
+       "work": 0,
+       "hitch": 16.8,
+       "drawn": 2,
+       "inSight": 2
+      }
+     },
+     {
+      "to": 0.5,
+      "moving": {
+       "work": {
+        "median": 0.2,
+        "p95": 0.3,
+        "most": 0.3
+       },
+       "gaps": {
+        "median": 16.7,
+        "p95": 16.8,
+        "most": 16.8
+       },
+       "drawn": 598,
+       "inSightMost": 30
+      },
+      "settle": {
+       "work": 0.2,
+       "hitch": 16.7,
+       "drawn": 30,
+       "inSight": 30
+      }
+     }
+    ],
+    "settleWorst": {
+     "to": 4,
+     "work": 0,
+     "hitch": 16.8,
+     "drawn": 2,
+     "inSight": 2
+    },
+    "lostNow": 0,
+    "lost": 0,
+    "losses": [],
+    "heldMB": 4.9,
+    "peakHeldMB": 4.9,
+    "inSight": 30,
+    "drawnWith": {}
+   },
+   "animate": {
+    "1": {
+     "asked": 1,
+     "animated": 1,
+     "work": {
+      "median": 0.3,
+      "p95": 0.4,
+      "most": 0.4
+     },
+     "gaps": {
+      "median": 16.7,
+      "p95": 16.8,
+      "most": 16.8
+     },
+     "drawn": 5110,
+     "inSightMost": 50
+    },
+    "10": {
+     "asked": 10,
+     "animated": 10,
+     "work": {
+      "median": 0.3,
+      "p95": 0.4,
+      "most": 0.4
+     },
+     "gaps": {
+      "median": 16.7,
+      "p95": 16.8,
+      "most": 16.8
+     },
+     "drawn": 5110,
+     "inSightMost": 50
+    },
+    "30": {
+     "asked": 30,
+     "animated": 30,
+     "work": {
+      "median": 0.3,
+      "p95": 0.4,
+      "most": 0.4
+     },
+     "gaps": {
+      "median": 16.7,
+      "p95": 16.7,
+      "most": 16.8
+     },
+     "drawn": 5110,
+     "inSightMost": 50
+    }
+   },
+   "hit": {
+    "web": true,
+    "art": true
+   },
+   "export": {
+    "ok": true,
+    "ms": 8.8,
+    "bytes": 13454,
+    "artPixel": [
+     252,
+     63,
+     72,
+     255
+    ],
+    "expected": [
+     251,
+     62,
+     73,
+     255
+    ]
+   },
+   "state": {
+    "lostNow": 0,
+    "lost": 0,
+    "losses": [],
+    "heldMB": 4.9,
+    "peakHeldMB": 4.9,
+    "inSight": 30,
+    "drawnWith": {}
+   },
+   "console": []
+  },
+  {
+   "way": "b",
+   "keep": false,
+   "rung": "2d",
+   "frames": 50,
+   "sizes": "small",
+   "dpr": 1,
+   "memory": {
+    "before": null
+   },
+   "readyMs": 52,
+   "openMs": 6.6,
+   "interval": 16.7,
+   "pan": {
+    "work": {
+     "median": 0.2,
+     "p95": 0.4,
+     "most": 0.5
+    },
+    "gaps": {
+     "median": 16.7,
+     "p95": 16.8,
+     "most": 16.8
+    },
+    "drawn": 10,
+    "inSightMost": 35
+   },
+   "zoomLive": {
+    "work": {
+     "median": 1.8,
+     "p95": 2.7,
+     "most": 3.5
+    },
+    "gaps": {
+     "median": 16.7,
+     "p95": 16.7,
+     "most": 16.8
+    },
+    "drawn": 1530,
+    "inSightMost": 30
+   },
+   "gesture": {
+    "legs": [
+     {
+      "to": 0.25,
+      "moving": {
+       "work": {
+        "median": 0.2,
+        "p95": 0.3,
+        "most": 0.4
+       },
+       "gaps": {
+        "median": 16.7,
+        "p95": 16.7,
+        "most": 16.8
+       },
+       "drawn": 10,
+       "inSightMost": 50
+      },
+      "settle": {
+       "work": 3.3,
+       "hitch": 16.7,
+       "drawn": 50,
+       "inSight": 50
+      }
+     },
+     {
+      "to": 4,
+      "moving": {
+       "work": {
+        "median": 0.2,
+        "p95": 0.2,
+        "most": 0.3
+       },
+       "gaps": {
+        "median": 16.7,
+        "p95": 16.7,
+        "most": 16.7
+       },
+       "drawn": 0,
+       "inSightMost": 50
+      },
+      "settle": {
+       "work": 1.2,
+       "hitch": 16.8,
+       "drawn": 2,
+       "inSight": 2
+      }
+     },
+     {
+      "to": 0.5,
+      "moving": {
+       "work": {
+        "median": 0.2,
+        "p95": 0.2,
+        "most": 0.3
+       },
+       "gaps": {
+        "median": 16.7,
+        "p95": 16.8,
+        "most": 16.8
+       },
+       "drawn": 0,
+       "inSightMost": 30
+      },
+      "settle": {
+       "work": 2,
+       "hitch": 16.7,
+       "drawn": 30,
+       "inSight": 30
+      }
+     }
+    ],
+    "settleWorst": {
+     "to": 4,
+     "work": 1.2,
+     "hitch": 16.8,
+     "drawn": 2,
+     "inSight": 2
+    },
+    "lostNow": 0,
+    "lost": 0,
+    "losses": [],
+    "heldMB": 0.5,
+    "peakHeldMB": 3.7,
+    "inSight": 30,
+    "drawnWith": {}
+   },
+   "animate": {
+    "1": {
+     "asked": 1,
+     "animated": 1,
+     "work": {
+      "median": 0.2,
+      "p95": 0.3,
+      "most": 0.4
+     },
+     "gaps": {
+      "median": 16.7,
+      "p95": 16.8,
+      "most": 16.8
+     },
+     "drawn": 120,
+     "inSightMost": 50
+    },
+    "10": {
+     "asked": 10,
+     "animated": 10,
+     "work": {
+      "median": 0.3,
+      "p95": 0.4,
+      "most": 0.5
+     },
+     "gaps": {
+      "median": 16.7,
+      "p95": 16.7,
+      "most": 16.8
+     },
+     "drawn": 1200,
+     "inSightMost": 50
+    },
+    "30": {
+     "asked": 30,
+     "animated": 30,
+     "work": {
+      "median": 0.4,
+      "p95": 0.5,
+      "most": 0.6
+     },
+     "gaps": {
+      "median": 16.7,
+      "p95": 16.8,
+      "most": 16.8
+     },
+     "drawn": 3600,
+     "inSightMost": 50
+    }
+   },
+   "hit": {
+    "web": true,
+    "art": true
+   },
+   "export": {
+    "ok": true,
+    "ms": 21.5,
+    "bytes": 13494,
+    "artPixel": [
+     252,
+     63,
+     72,
+     255
+    ],
+    "expected": [
+     251,
+     62,
+     73,
+     255
+    ]
+   },
+   "state": {
+    "lostNow": 0,
+    "lost": 0,
+    "losses": [],
+    "heldMB": 1.9,
+    "peakHeldMB": 3.7,
+    "inSight": 30,
+    "drawnWith": {}
+   },
+   "console": []
+  },
+  {
+   "way": "c",
+   "keep": false,
+   "rung": "2d",
+   "frames": 50,
+   "sizes": "small",
+   "dpr": 1,
+   "memory": {
+    "before": null
+   },
+   "readyMs": 72,
+   "openMs": 10.7,
+   "interval": 16.7,
+   "pan": {
+    "work": {
+     "median": 0.2,
+     "p95": 0.4,
+     "most": 0.7
+    },
+    "gaps": {
+     "median": 16.7,
+     "p95": 16.7,
+     "most": 16.8
+    },
+    "drawn": 10,
+    "inSightMost": 35
+   },
+   "zoomLive": {
+    "work": {
+     "median": 1.9,
+     "p95": 3,
+     "most": 3.7
+    },
+    "gaps": {
+     "median": 16.7,
+     "p95": 16.7,
+     "most": 16.8
+    },
+    "drawn": 1540,
+    "inSightMost": 30
+   },
+   "gesture": {
+    "legs": [
+     {
+      "to": 0.25,
+      "moving": {
+       "work": {
+        "median": 0.2,
+        "p95": 0.4,
+        "most": 0.5
+       },
+       "gaps": {
+        "median": 16.7,
+        "p95": 16.7,
+        "most": 16.8
+       },
+       "drawn": 34,
+       "inSightMost": 50
+      },
+      "settle": {
+       "work": 3,
+       "hitch": 16.8,
+       "drawn": 50,
+       "inSight": 50
+      }
+     },
+     {
+      "to": 4,
+      "moving": {
+       "work": {
+        "median": 0.2,
+        "p95": 0.5,
+        "most": 0.5
+       },
+       "gaps": {
+        "median": 16.7,
+        "p95": 16.7,
+        "most": 16.8
+       },
+       "drawn": 0,
+       "inSightMost": 50
+      },
+      "settle": {
+       "work": 1.4,
+       "hitch": 16.8,
+       "drawn": 2,
+       "inSight": 2
+      }
+     },
+     {
+      "to": 0.5,
+      "moving": {
+       "work": {
+        "median": 0.1,
+        "p95": 0.5,
+        "most": 1.7
+       },
+       "gaps": {
+        "median": 16.7,
+        "p95": 16.7,
+        "most": 16.7
+       },
+       "drawn": 28,
+       "inSightMost": 30
+      },
+      "settle": {
+       "work": 2.4,
+       "hitch": 16.7,
+       "drawn": 30,
+       "inSight": 30
+      }
+     }
+    ],
+    "settleWorst": {
+     "to": 0.25,
+     "work": 3,
+     "hitch": 16.8,
+     "drawn": 50,
+     "inSight": 50
+    },
+    "lostNow": 0,
+    "lost": 0,
+    "losses": [],
+    "heldMB": 0.5,
+    "peakHeldMB": 5.9,
+    "inSight": 30,
+    "drawnWith": {}
+   },
+   "animate": {
+    "1": {
+     "asked": 1,
+     "animated": 1,
+     "work": {
+      "median": 0.2,
+      "p95": 0.3,
+      "most": 0.5
+     },
+     "gaps": {
+      "median": 16.7,
+      "p95": 16.8,
+      "most": 16.8
+     },
+     "drawn": 120,
+     "inSightMost": 50
+    },
+    "10": {
+     "asked": 10,
+     "animated": 10,
+     "work": {
+      "median": 0.2,
+      "p95": 0.3,
+      "most": 0.6
+     },
+     "gaps": {
+      "median": 16.7,
+      "p95": 16.8,
+      "most": 16.8
+     },
+     "drawn": 1200,
+     "inSightMost": 50
+    },
+    "30": {
+     "asked": 30,
+     "animated": 30,
+     "work": {
+      "median": 0.4,
+      "p95": 0.5,
+      "most": 0.7
+     },
+     "gaps": {
+      "median": 16.7,
+      "p95": 16.7,
+      "most": 16.8
+     },
+     "drawn": 3600,
+     "inSightMost": 50
+    }
+   },
+   "hit": {
+    "web": true,
+    "art": true
+   },
+   "export": {
+    "ok": true,
+    "ms": 30.7,
+    "bytes": 13494,
+    "artPixel": [
+     252,
+     63,
+     72,
+     255
+    ],
+    "expected": [
+     251,
+     62,
+     73,
+     255
+    ]
+   },
+   "state": {
+    "lostNow": 0,
+    "lost": 0,
+    "losses": [],
+    "heldMB": 1.8,
+    "peakHeldMB": 5.9,
+    "inSight": 30,
+    "drawnWith": {}
+   },
+   "console": []
+  },
+  {
+   "way": "d",
+   "keep": false,
+   "rung": "2d",
+   "frames": 50,
+   "sizes": "small",
+   "dpr": 1,
+   "memory": {
+    "before": null
+   },
+   "readyMs": 53,
+   "openMs": 8.6,
+   "interval": 16.7,
+   "pan": {
+    "work": {
+     "median": 0.2,
+     "p95": 0.3,
+     "most": 0.5
+    },
+    "gaps": {
+     "median": 16.7,
+     "p95": 16.7,
+     "most": 16.8
+    },
+    "drawn": 5,
+    "inSightMost": 20
+   },
+   "zoomLive": {
+    "work": {
+     "median": 1,
+     "p95": 2.4,
+     "most": 3.3
+    },
+    "gaps": {
+     "median": 16.7,
+     "p95": 16.7,
+     "most": 16.7
+    },
+    "drawn": 755,
+    "inSightMost": 15
+   },
+   "gesture": {
+    "legs": [
+     {
+      "to": 0.25,
+      "moving": {
+       "work": {
+        "median": 0.1,
+        "p95": 0.5,
+        "most": 0.6
+       },
+       "gaps": {
+        "median": 16.7,
+        "p95": 16.8,
+        "most": 16.8
+       },
+       "drawn": 17,
+       "inSightMost": 25
+      },
+      "settle": {
+       "work": 1.6,
+       "hitch": 16.8,
+       "drawn": 25,
+       "inSight": 25
+      }
+     },
+     {
+      "to": 4,
+      "moving": {
+       "work": {
+        "median": 0.2,
+        "p95": 0.4,
+        "most": 0.5
+       },
+       "gaps": {
+        "median": 16.7,
+        "p95": 16.8,
+        "most": 16.8
+       },
+       "drawn": 0,
+       "inSightMost": 25
+      },
+      "settle": {
+       "work": 4,
+       "hitch": 16.8,
+       "drawn": 3,
+       "inSight": 3
+      }
+     },
+     {
+      "to": 0.5,
+      "moving": {
+       "work": {
+        "median": 0.1,
+        "p95": 0.4,
+        "most": 0.6
+       },
+       "gaps": {
+        "median": 16.7,
+        "p95": 16.8,
+        "most": 16.8
+       },
+       "drawn": 12,
+       "inSightMost": 15
+      },
+      "settle": {
+       "work": 2.4,
+       "hitch": 16.7,
+       "drawn": 15,
+       "inSight": 15
+      }
+     }
+    ],
+    "settleWorst": {
+     "to": 0.25,
+     "work": 1.6,
+     "hitch": 16.8,
+     "drawn": 25,
+     "inSight": 25
+    },
+    "lostNow": 0,
+    "lost": 0,
+    "losses": [],
+    "heldMB": 0.5,
+    "peakHeldMB": 8.6,
+    "inSight": 30,
+    "drawnWith": {}
+   },
+   "animate": {
+    "1": {
+     "asked": 1,
+     "animated": 1,
+     "work": {
+      "median": 0.2,
+      "p95": 0.3,
+      "most": 0.4
+     },
+     "gaps": {
+      "median": 16.7,
+      "p95": 16.8,
+      "most": 16.8
+     },
+     "drawn": 120,
+     "inSightMost": 25
+    },
+    "10": {
+     "asked": 10,
+     "animated": 10,
+     "work": {
+      "median": 0.2,
+      "p95": 0.3,
+      "most": 0.5
+     },
+     "gaps": {
+      "median": 16.7,
+      "p95": 16.8,
+      "most": 16.8
+     },
+     "drawn": 1200,
+     "inSightMost": 25
+    },
+    "30": {
+     "asked": 30,
+     "animated": 30,
+     "work": {
+      "median": 0.3,
+      "p95": 0.4,
+      "most": 0.5
+     },
+     "gaps": {
+      "median": 16.7,
+      "p95": 16.8,
+      "most": 16.8
+     },
+     "drawn": 2710,
+     "inSightMost": 25
+    }
+   },
+   "hit": {
+    "web": true,
+    "art": true
+   },
+   "export": {
+    "ok": true,
+    "ms": 11.7,
+    "bytes": 10546,
+    "artPixel": [
+     227,
+     11,
+     148,
+     255
+    ],
+    "expected": [
+     226,
+     11,
+     148,
+     255
+    ]
+   },
+   "state": {
+    "lostNow": 0,
+    "lost": 0,
+    "losses": [],
+    "heldMB": 2.2,
+    "peakHeldMB": 8.6,
+    "inSight": 30,
+    "drawnWith": {}
+   },
+   "console": []
+  },
+  {
+   "way": "a",
+   "keep": false,
+   "rung": "webgpu",
+   "frames": 50,
+   "sizes": "mixed",
+   "dpr": 2,
+   "load": 3.49,
+   "memory": {
+    "before": null
+   },
+   "readyMs": 108,
+   "openMs": 43.6,
+   "interval": 16.7,
+   "pan": {
+    "work": {
+     "median": 37.4,
+     "p95": 43.9,
+     "most": 58.2
+    },
+    "gaps": {
+     "median": 33.4,
+     "p95": 50.1,
+     "most": 66.7
+    },
+    "drawn": 472,
+    "inSightMost": 7
+   },
+   "zoomLive": {
+    "work": {
+     "median": 40.1,
+     "p95": 76.5,
+     "most": 77.2
+    },
+    "gaps": {
+     "median": 49.9,
+     "p95": 66.7,
+     "most": 83.3
+    },
+    "drawn": 227,
+    "inSightMost": 5
+   },
+   "gesture": {
+    "legs": [
+     {
+      "to": 0.25,
+      "moving": {
+       "work": {
+        "median": 40.6,
+        "p95": 48.1,
+        "most": 54.4
+       },
+       "gaps": {
+        "median": 49.9,
+        "p95": 50.1,
+        "most": 50.1
+       },
+       "drawn": 636,
+       "inSightMost": 23
+      },
+      "settle": {
+       "work": 23.3,
+       "hitch": 16.7,
+       "drawn": 23,
+       "inSight": 23
+      }
+     },
+     {
+      "to": 4,
+      "moving": {
+       "work": {
+        "median": 38.2,
+        "p95": 42,
+        "most": 42.7
+       },
+       "gaps": {
+        "median": 33.4,
+        "p95": 50,
+        "most": 66.7
+       },
+       "drawn": 344,
+       "inSightMost": 23
+      },
+      "settle": {
+       "work": 23.7,
+       "hitch": 16.7,
+       "drawn": 1,
+       "inSight": 1
+      }
+     },
+     {
+      "to": 0.5,
+      "moving": {
+       "work": {
+        "median": 37.1,
+        "p95": 41.3,
+        "most": 43.1
+       },
+       "gaps": {
+        "median": 33.4,
+        "p95": 50,
+        "most": 50.1
+       },
+       "drawn": 213,
+       "inSightMost": 13
+      },
+      "settle": {
+       "work": 22.8,
+       "hitch": 16.7,
+       "drawn": 13,
+       "inSight": 13
+      }
+     }
+    ],
+    "settleWorst": {
+     "to": 0.25,
+     "work": 23.3,
+     "hitch": 16.7,
+     "drawn": 23,
+     "inSight": 23
+    },
+    "lostNow": 0,
+    "lost": 0,
+    "losses": [],
+    "heldMB": 19.8,
+    "peakHeldMB": 19.8,
+    "inSight": 13,
+    "drawnWith": {
+     "webgpu": "google swiftshader"
+    }
+   },
+   "animate": {
+    "1": {
+     "asked": 1,
+     "animated": 1,
+     "work": {
+      "median": 29.6,
+      "p95": 33.5,
+      "most": 34.5
+     },
+     "gaps": {
+      "median": 33.3,
+      "p95": 50,
+      "most": 50.1
+     },
+     "drawn": 3484,
+     "inSightMost": 30
+    },
+    "10": {
+     "asked": 10,
+     "animated": 10,
+     "work": {
+      "median": 31.5,
+      "p95": 37.6,
+      "most": 39.9
+     },
+     "gaps": {
+      "median": 33.4,
+      "p95": 50.1,
+      "most": 66.7
+     },
+     "drawn": 3484,
+     "inSightMost": 30
+    },
+    "30": {
+     "asked": 30,
+     "animated": 30,
+     "work": {
+      "median": 34.3,
+      "p95": 41.5,
+      "most": 44.8
+     },
+     "gaps": {
+      "median": 33.4,
+      "p95": 50.1,
+      "most": 66.7
+     },
+     "drawn": 3484,
+     "inSightMost": 30
+    }
+   },
+   "hit": {
+    "web": true,
+    "art": true
+   },
+   "export": {
+    "ok": true,
+    "ms": 248.9,
+    "bytes": 17522,
+    "artPixel": [
+     254,
+     65,
+     68,
+     255
+    ],
+    "expected": [
+     253,
+     64,
+     68,
+     255
+    ]
+   },
+   "state": {
+    "lostNow": 0,
+    "lost": 0,
+    "losses": [],
+    "heldMB": 19.8,
+    "peakHeldMB": 19.8,
+    "inSight": 5,
+    "drawnWith": {
+     "webgpu": "google swiftshader"
+    }
+   },
+   "console": []
+  },
+  {
+   "way": "b",
+   "keep": false,
+   "rung": "webgpu",
+   "frames": 50,
+   "sizes": "mixed",
+   "dpr": 2,
+   "load": 3.26,
+   "memory": {
+    "before": null
+   },
+   "readyMs": 317,
+   "openMs": 260.9,
+   "interval": 16.7,
+   "pan": {
+    "work": {
+     "median": 0.2,
+     "p95": 0.3,
+     "most": 24.7
+    },
+    "gaps": {
+     "median": 16.7,
+     "p95": 16.8,
+     "most": 16.8
+    },
+    "drawn": 3,
+    "inSightMost": 7
+   },
+   "zoomLive": {
+    "work": {
+     "median": 61.3,
+     "p95": 80.9,
+     "most": 94
+    },
+    "gaps": {
+     "median": 66.66,
+     "p95": 83.34,
+     "most": 100
+    },
+    "drawn": 224,
+    "inSightMost": 5
+   },
+   "gesture": {
+    "legs": [
+     {
+      "to": 0.25,
+      "moving": {
+       "work": {
+        "median": 0.2,
+        "p95": 19,
+        "most": 46.6
+       },
+       "gaps": {
+        "median": 16.7,
+        "p95": 16.8,
+        "most": 50
+       },
+       "drawn": 13,
+       "inSightMost": 23
+      },
+      "settle": {
+       "work": 23.9,
+       "hitch": 16.7,
+       "drawn": 23,
+       "inSight": 23
+      }
+     },
+     {
+      "to": 4,
+      "moving": {
+       "work": {
+        "median": 0.1,
+        "p95": 0.2,
+        "most": 0.3
+       },
+       "gaps": {
+        "median": 16.7,
+        "p95": 16.7,
+        "most": 16.7
+       },
+       "drawn": 0,
+       "inSightMost": 23
+      },
+      "settle": {
+       "work": 62.6,
+       "hitch": 50.1,
+       "drawn": 1,
+       "inSight": 1
+      }
+     },
+     {
+      "to": 0.5,
+      "moving": {
+       "work": {
+        "median": 0.1,
+        "p95": 0.2,
+        "most": 0.2
+       },
+       "gaps": {
+        "median": 16.7,
+        "p95": 16.7,
+        "most": 16.7
+       },
+       "drawn": 0,
+       "inSightMost": 13
+      },
+      "settle": {
+       "work": 46.5,
+       "hitch": 33.33,
+       "drawn": 13,
+       "inSight": 13
+      }
+     }
+    ],
+    "settleWorst": {
+     "to": 4,
+     "work": 62.6,
+     "hitch": 50.1,
+     "drawn": 1,
+     "inSight": 1
+    },
+    "lostNow": 0,
+    "lost": 0,
+    "losses": [],
+    "heldMB": 27.9,
+    "peakHeldMB": 102.2,
+    "inSight": 13,
+    "drawnWith": {
+     "webgpu": "google swiftshader"
+    }
+   },
+   "animate": {
+    "1": {
+     "asked": 1,
+     "animated": 1,
+     "work": {
+      "median": 1.7,
+      "p95": 2.3,
+      "most": 6.5
+     },
+     "gaps": {
+      "median": 16.7,
+      "p95": 16.7,
+      "most": 16.8
+     },
+     "drawn": 120,
+     "inSightMost": 30
+    },
+    "10": {
+     "asked": 10,
+     "animated": 10,
+     "work": {
+      "median": 7.3,
+      "p95": 10.6,
+      "most": 13.8
+     },
+     "gaps": {
+      "median": 16.7,
+      "p95": 16.7,
+      "most": 16.8
+     },
+     "drawn": 1200,
+     "inSightMost": 30
+    },
+    "30": {
+     "asked": 30,
+     "animated": 30,
+     "work": {
+      "median": 20.1,
+      "p95": 25.6,
+      "most": 34.2
+     },
+     "gaps": {
+      "median": 16.7,
+      "p95": 50,
+      "most": 50.1
+     },
+     "drawn": 3484,
+     "inSightMost": 30
+    }
+   },
+   "hit": {
+    "web": true,
+    "art": true
+   },
+   "export": {
+    "ok": true,
+    "ms": 45.3,
+    "bytes": 17522,
+    "artPixel": [
+     254,
+     65,
+     68,
+     255
+    ],
+    "expected": [
+     253,
+     64,
+     68,
+     255
+    ]
+   },
+   "state": {
+    "lostNow": 0,
+    "lost": 0,
+    "losses": [],
+    "heldMB": 43.1,
+    "peakHeldMB": 102.2,
+    "inSight": 5,
+    "drawnWith": {
+     "webgpu": "google swiftshader"
+    }
+   },
+   "console": []
+  },
+  {
+   "way": "c",
+   "keep": false,
+   "rung": "webgpu",
+   "frames": 50,
+   "sizes": "mixed",
+   "dpr": 2,
+   "load": 5.81,
+   "memory": {
+    "before": null
+   },
+   "readyMs": 110,
+   "openMs": 53.5,
+   "interval": 16.7,
+   "pan": {
+    "work": {
+     "median": 0.1,
+     "p95": 0.3,
+     "most": 12.1
+    },
+    "gaps": {
+     "median": 16.7,
+     "p95": 16.7,
+     "most": 16.8
+    },
+    "drawn": 3,
+    "inSightMost": 7
+   },
+   "zoomLive": {
+    "work": {
+     "median": 77.8,
+     "p95": 98.2,
+     "most": 100.7
+    },
+    "gaps": {
+     "median": 83.33,
+     "p95": 100,
+     "most": 100
+    },
+    "drawn": 227,
+    "inSightMost": 5
+   },
+   "gesture": {
+    "legs": [
+     {
+      "to": 0.25,
+      "moving": {
+       "work": {
+        "median": 0.2,
+        "p95": 11.8,
+        "most": 26.9
+       },
+       "gaps": {
+        "median": 16.7,
+        "p95": 16.73,
+        "most": 33.3
+       },
+       "drawn": 19,
+       "inSightMost": 23
+      },
+      "settle": {
+       "work": 11.3,
+       "hitch": 16.7,
+       "drawn": 23,
+       "inSight": 23
+      }
+     },
+     {
+      "to": 4,
+      "moving": {
+       "work": {
+        "median": 0.2,
+        "p95": 0.2,
+        "most": 0.3
+       },
+       "gaps": {
+        "median": 16.7,
+        "p95": 16.7,
+        "most": 16.8
+       },
+       "drawn": 0,
+       "inSightMost": 23
+      },
+      "settle": {
+       "work": 48.6,
+       "hitch": 50,
+       "drawn": 1,
+       "inSight": 1
+      }
+     },
+     {
+      "to": 0.5,
+      "moving": {
+       "work": {
+        "median": 0.1,
+        "p95": 23.8,
+        "most": 34.4
+       },
+       "gaps": {
+        "median": 16.7,
+        "p95": 16.8,
+        "most": 50
+       },
+       "drawn": 12,
+       "inSightMost": 13
+      },
+      "settle": {
+       "work": 23.1,
+       "hitch": 16.8,
+       "drawn": 13,
+       "inSight": 13
+      }
+     }
+    ],
+    "settleWorst": {
+     "to": 4,
+     "work": 48.6,
+     "hitch": 50,
+     "drawn": 1,
+     "inSight": 1
+    },
+    "lostNow": 0,
+    "lost": 0,
+    "losses": [],
+    "heldMB": 22.6,
+    "peakHeldMB": 132.2,
+    "inSight": 13,
+    "drawnWith": {
+     "webgpu": "google swiftshader"
+    }
+   },
+   "animate": {
+    "1": {
+     "asked": 1,
+     "animated": 1,
+     "work": {
+      "median": 1.6,
+      "p95": 2.1,
+      "most": 3.6
+     },
+     "gaps": {
+      "median": 16.7,
+      "p95": 16.7,
+      "most": 16.8
+     },
+     "drawn": 120,
+     "inSightMost": 30
+    },
+    "10": {
+     "asked": 10,
+     "animated": 10,
+     "work": {
+      "median": 4.4,
+      "p95": 5.7,
+      "most": 8.4
+     },
+     "gaps": {
+      "median": 16.7,
+      "p95": 16.7,
+      "most": 16.8
+     },
+     "drawn": 1200,
+     "inSightMost": 30
+    },
+    "30": {
+     "asked": 30,
+     "animated": 30,
+     "work": {
+      "median": 22.1,
+      "p95": 25.2,
+      "most": 27.2
+     },
+     "gaps": {
+      "median": 16.7,
+      "p95": 50,
+      "most": 50.1
+     },
+     "drawn": 3484,
+     "inSightMost": 30
+    }
+   },
+   "hit": {
+    "web": true,
+    "art": true
+   },
+   "export": {
+    "ok": true,
+    "ms": 38.2,
+    "bytes": 17522,
+    "artPixel": [
+     254,
+     65,
+     68,
+     255
+    ],
+    "expected": [
+     253,
+     64,
+     68,
+     255
+    ]
+   },
+   "state": {
+    "lostNow": 0,
+    "lost": 0,
+    "losses": [],
+    "heldMB": 33,
+    "peakHeldMB": 132.2,
+    "inSight": 5,
+    "drawnWith": {
+     "webgpu": "google swiftshader"
+    }
+   },
+   "console": []
+  },
+  {
+   "way": "a",
+   "keep": false,
+   "rung": "webgl2",
+   "frames": 50,
+   "sizes": "mixed",
+   "dpr": 2,
+   "load": 4.68,
+   "memory": {
+    "before": null
+   },
+   "readyMs": 228,
+   "openMs": 158.7,
+   "interval": 16.7,
+   "pan": {
+    "work": {
+     "median": 26.5,
+     "p95": 30,
+     "most": 33
+    },
+    "gaps": {
+     "median": 50,
+     "p95": 50.1,
+     "most": 66.6
+    },
+    "drawn": 472,
+    "inSightMost": 7
+   },
+   "zoomLive": {
+    "work": {
+     "median": 23.2,
+     "p95": 26.5,
+     "most": 27.3
+    },
+    "gaps": {
+     "median": 33.4,
+     "p95": 50.1,
+     "most": 50.1
+    },
+    "drawn": 227,
+    "inSightMost": 5
+   },
+   "gesture": {
+    "legs": [
+     {
+      "to": 0.25,
+      "moving": {
+       "work": {
+        "median": 23.9,
+        "p95": 26,
+        "most": 27.2
+       },
+       "gaps": {
+        "median": 33.4,
+        "p95": 50.1,
+        "most": 50.1
+       },
+       "drawn": 636,
+       "inSightMost": 23
+      },
+      "settle": {
+       "work": 19.6,
+       "hitch": 49.9,
+       "drawn": 23,
+       "inSight": 23
+      }
+     },
+     {
+      "to": 4,
+      "moving": {
+       "work": {
+        "median": 25.2,
+        "p95": 30.8,
+        "most": 31.2
+       },
+       "gaps": {
+        "median": 50,
+        "p95": 50.1,
+        "most": 50.1
+       },
+       "drawn": 344,
+       "inSightMost": 23
+      },
+      "settle": {
+       "work": 28.7,
+       "hitch": 50,
+       "drawn": 1,
+       "inSight": 1
+      }
+     },
+     {
+      "to": 0.5,
+      "moving": {
+       "work": {
+        "median": 27.9,
+        "p95": 34.7,
+        "most": 36.9
+       },
+       "gaps": {
+        "median": 50,
+        "p95": 66.6,
+        "most": 66.7
+       },
+       "drawn": 213,
+       "inSightMost": 13
+      },
+      "settle": {
+       "work": 24,
+       "hitch": 33.4,
+       "drawn": 13,
+       "inSight": 13
+      }
+     }
+    ],
+    "settleWorst": {
+     "to": 4,
+     "work": 28.7,
+     "hitch": 50,
+     "drawn": 1,
+     "inSight": 1
+    },
+    "lostNow": 0,
+    "lost": 0,
+    "losses": [],
+    "heldMB": 19.8,
+    "peakHeldMB": 19.8,
+    "inSight": 13,
+    "drawnWith": {
+     "webgl2": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)"
+    }
+   },
+   "animate": {
+    "1": {
+     "asked": 1,
+     "animated": 1,
+     "work": {
+      "median": 23.5,
+      "p95": 26.4,
+      "most": 33.8
+     },
+     "gaps": {
+      "median": 49.9,
+      "p95": 50.1,
+      "most": 50.1
+     },
+     "drawn": 3484,
+     "inSightMost": 30
+    },
+    "10": {
+     "asked": 10,
+     "animated": 10,
+     "work": {
+      "median": 23.9,
+      "p95": 25.7,
+      "most": 26.4
+     },
+     "gaps": {
+      "median": 33.4,
+      "p95": 50.1,
+      "most": 50.1
+     },
+     "drawn": 3484,
+     "inSightMost": 30
+    },
+    "30": {
+     "asked": 30,
+     "animated": 30,
+     "work": {
+      "median": 24.4,
+      "p95": 27.3,
+      "most": 31.5
+     },
+     "gaps": {
+      "median": 49.9,
+      "p95": 50.1,
+      "most": 50.1
+     },
+     "drawn": 3484,
+     "inSightMost": 30
+    }
+   },
+   "hit": {
+    "web": true,
+    "art": true
+   },
+   "export": {
+    "ok": true,
+    "ms": 84.9,
+    "bytes": 17690,
+    "artPixel": [
+     254,
+     65,
+     68,
+     255
+    ],
+    "expected": [
+     254,
+     64,
+     68,
+     255
+    ]
+   },
+   "state": {
+    "lostNow": 0,
+    "lost": 0,
+    "losses": [],
+    "heldMB": 19.8,
+    "peakHeldMB": 19.8,
+    "inSight": 5,
+    "drawnWith": {
+     "webgl2": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)"
+    }
+   },
+   "console": [
+    "warning: [.WebGL-0x2c7400135a00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+    "warning: [.WebGL-0x2c7400135a00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+    "warning: [.WebGL-0x2c7400135a00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels (this message will no longer repeat)"
+   ]
+  },
+  {
+   "way": "b",
+   "keep": false,
+   "rung": "webgl2",
+   "frames": 50,
+   "sizes": "mixed",
+   "dpr": 2,
+   "load": 6.6,
+   "memory": {
+    "before": null
+   },
+   "readyMs": 224,
+   "openMs": 185.4,
+   "interval": 16.7,
+   "pan": {
+    "work": {
+     "median": 0.1,
+     "p95": 0.2,
+     "most": 0.3
+    },
+    "gaps": {
+     "median": 16.7,
+     "p95": 16.7,
+     "most": 16.8
+    },
+    "drawn": 3,
+    "inSightMost": 7
+   },
+   "zoomLive": {
+    "work": {
+     "median": 0.1,
+     "p95": 0.3,
+     "most": 0.3
+    },
+    "gaps": {
+     "median": 16.7,
+     "p95": 16.7,
+     "most": 16.8
+    },
+    "drawn": 224,
+    "inSightMost": 5
+   },
+   "gesture": {
+    "legs": [
+     {
+      "to": 0.25,
+      "moving": {
+       "work": {
+        "median": 0.1,
+        "p95": 0.2,
+        "most": 0.2
+       },
+       "gaps": {
+        "median": 16.7,
+        "p95": 16.8,
+        "most": 16.8
+       },
+       "drawn": 13,
+       "inSightMost": 23
+      },
+      "settle": {
+       "work": 0.1,
+       "hitch": 16.8,
+       "drawn": 23,
+       "inSight": 23
+      }
+     },
+     {
+      "to": 4,
+      "moving": {
+       "work": {
+        "median": 0.1,
+        "p95": 0.2,
+        "most": 0.2
+       },
+       "gaps": {
+        "median": 16.7,
+        "p95": 16.7,
+        "most": 16.8
+       },
+       "drawn": 0,
+       "inSightMost": 23
+      },
+      "settle": {
+       "work": 0,
+       "hitch": 16.8,
+       "drawn": 1,
+       "inSight": 1
+      }
+     },
+     {
+      "to": 0.5,
+      "moving": {
+       "work": {
+        "median": 0.1,
+        "p95": 0.2,
+        "most": 0.2
+       },
+       "gaps": {
+        "median": 16.7,
+        "p95": 16.7,
+        "most": 16.7
+       },
+       "drawn": 0,
+       "inSightMost": 13
+      },
+      "settle": {
+       "work": 0,
+       "hitch": 16.8,
+       "drawn": 13,
+       "inSight": 13
+      }
+     }
+    ],
+    "settleWorst": {
+     "to": 0.25,
+     "work": 0.1,
+     "hitch": 16.8,
+     "drawn": 23,
+     "inSight": 23
+    },
+    "lostNow": 34,
+    "lost": 34,
+    "losses": [
+     {
+      "what": "f0's context",
+      "at": 210,
+      "why": "webglcontextlost"
+     },
+     {
+      "what": "f1's context",
+      "at": 210,
+      "why": "webglcontextlost"
+     },
+     {
+      "what": "f2's context",
+      "at": 210,
+      "why": "webglcontextlost"
+     },
+     {
+      "what": "f3's context",
+      "at": 210,
+      "why": "webglcontextlost"
+     },
+     {
+      "what": "f4's context",
+      "at": 210,
+      "why": "webglcontextlost"
+     }
+    ],
+    "heldMB": 27.9,
+    "peakHeldMB": 102.2,
+    "inSight": 13,
+    "drawnWith": {
+     "webgl2": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)"
+    }
+   },
+   "animate": {
+    "1": {
+     "asked": 1,
+     "animated": 1,
+     "work": {
+      "median": 0.1,
+      "p95": 0.2,
+      "most": 0.2
+     },
+     "gaps": {
+      "median": 16.7,
+      "p95": 16.8,
+      "most": 16.8
+     },
+     "drawn": 120,
+     "inSightMost": 30
+    },
+    "10": {
+     "asked": 10,
+     "animated": 10,
+     "work": {
+      "median": 0.1,
+      "p95": 0.2,
+      "most": 0.2
+     },
+     "gaps": {
+      "median": 16.7,
+      "p95": 16.8,
+      "most": 16.8
+     },
+     "drawn": 1200,
+     "inSightMost": 30
+    },
+    "30": {
+     "asked": 30,
+     "animated": 30,
+     "work": {
+      "median": 0.1,
+      "p95": 0.2,
+      "most": 0.2
+     },
+     "gaps": {
+      "median": 16.7,
+      "p95": 16.8,
+      "most": 16.8
+     },
+     "drawn": 3484,
+     "inSightMost": 30
+    }
+   },
+   "hit": {
+    "web": true,
+    "art": true
+   },
+   "export": {
+    "ok": false,
+    "ms": 6.5,
+    "bytes": 12422,
+    "artPixel": [
+     26,
+     31,
+     46,
+     255
+    ],
+    "expected": [
+     254,
+     64,
+     68,
+     255
+    ],
+    "why": "the art is not in the picture"
+   },
+   "state": {
+    "lostNow": 34,
+    "lost": 34,
+    "losses": [
+     {
+      "what": "f0's context",
+      "at": 210,
+      "why": "webglcontextlost"
+     },
+     {
+      "what": "f1's context",
+      "at": 210,
+      "why": "webglcontextlost"
+     },
+     {
+      "what": "f2's context",
+      "at": 210,
+      "why": "webglcontextlost"
+     },
+     {
+      "what": "f3's context",
+      "at": 210,
+      "why": "webglcontextlost"
+     },
+     {
+      "what": "f4's context",
+      "at": 210,
+      "why": "webglcontextlost"
+     }
+    ],
+    "heldMB": 43.1,
+    "peakHeldMB": 102.2,
+    "inSight": 5,
+    "drawnWith": {
+     "webgl2": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)"
+    }
+   },
+   "failed": "34 context(s) lost, the first at 210 ms (f0's context: webglcontextlost)",
+   "console": [
+    "warning: WARNING: Too many active WebGL contexts. Oldest context will be lost.",
+    "warning: WARNING: Too many active WebGL contexts. Oldest context will be lost.",
+    "warning: WARNING: Too many active WebGL contexts. Oldest context will be lost.",
+    "warning: WARNING: Too many active WebGL contexts. Oldest context will be lost.",
+    "warning: WARNING: Too many active WebGL contexts. Oldest context will be lost.",
+    "warning: WARNING: Too many active WebGL contexts. Oldest context will be lost.",
+    "warning: WARNING: Too many active WebGL contexts. Oldest context will be lost.",
+    "warning: WARNING: Too many active WebGL contexts. Oldest context will be lost.",
+    "warning: WARNING: Too many active WebGL contexts. Oldest context will be lost.",
+    "warning: WARNING: Too many active WebGL contexts. Oldest context will be lost."
+   ]
+  },
+  {
+   "way": "c",
+   "keep": false,
+   "rung": "webgl2",
+   "frames": 50,
+   "sizes": "mixed",
+   "dpr": 2,
+   "load": 5.21,
+   "memory": {
+    "before": null
+   },
+   "readyMs": 343,
+   "openMs": 291.7,
+   "interval": 16.7,
+   "pan": {
+    "work": {
+     "median": 0.1,
+     "p95": 0.4,
+     "most": 53.6
+    },
+    "gaps": {
+     "median": 16.7,
+     "p95": 16.8,
+     "most": 50
+    },
+    "drawn": 3,
+    "inSightMost": 7
+   },
+   "zoomLive": {
+    "work": {
+     "median": 303.6,
+     "p95": 374.8,
+     "most": 418.4
+    },
+    "gaps": {
+     "median": 333.3,
+     "p95": 416.6,
+     "most": 449.9
+    },
+    "drawn": 227,
+    "inSightMost": 5
+   },
+   "gesture": {
+    "legs": [
+     {
+      "to": 0.25,
+      "moving": {
+       "work": {
+        "median": 0.2,
+        "p95": 43.7,
+        "most": 206.5
+       },
+       "gaps": {
+        "median": 16.7,
+        "p95": 149.9,
+        "most": 333.2
+       },
+       "drawn": 19,
+       "inSightMost": 23
+      },
+      "settle": {
+       "work": 99.3,
+       "hitch": 100,
+       "drawn": 23,
+       "inSight": 23
+      }
+     },
+     {
+      "to": 4,
+      "moving": {
+       "work": {
+        "median": 0.2,
+        "p95": 0.4,
+        "most": 0.7
+       },
+       "gaps": {
+        "median": 16.7,
+        "p95": 16.8,
+        "most": 16.8
+       },
+       "drawn": 0,
+       "inSightMost": 23
+      },
+      "settle": {
+       "work": 306,
+       "hitch": 333.2,
+       "drawn": 1,
+       "inSight": 1
+      }
+     },
+     {
+      "to": 0.5,
+      "moving": {
+       "work": {
+        "median": 0.1,
+        "p95": 234.6,
+        "most": 401.3
+       },
+       "gaps": {
+        "median": 16.7,
+        "p95": 233.3,
+        "most": 416.6
+       },
+       "drawn": 12,
+       "inSightMost": 13
+      },
+      "settle": {
+       "work": 243.6,
+       "hitch": 250,
+       "drawn": 13,
+       "inSight": 13
+      }
+     }
+    ],
+    "settleWorst": {
+     "to": 4,
+     "work": 306,
+     "hitch": 333.2,
+     "drawn": 1,
+     "inSight": 1
+    },
+    "lostNow": 0,
+    "lost": 0,
+    "losses": [],
+    "heldMB": 22.6,
+    "peakHeldMB": 132.2,
+    "inSight": 13,
+    "drawnWith": {
+     "webgl2": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)"
+    }
+   },
+   "animate": {
+    "1": {
+     "asked": 1,
+     "animated": 1,
+     "work": {
+      "median": 1.8,
+      "p95": 2.3,
+      "most": 10.6
+     },
+     "gaps": {
+      "median": 16.7,
+      "p95": 16.7,
+      "most": 16.8
+     },
+     "drawn": 120,
+     "inSightMost": 30
+    },
+    "10": {
+     "asked": 10,
+     "animated": 10,
+     "work": {
+      "median": 34.7,
+      "p95": 38.2,
+      "most": 40.7
+     },
+     "gaps": {
+      "median": 33.3,
+      "p95": 50,
+      "most": 50.1
+     },
+     "drawn": 1200,
+     "inSightMost": 30
+    },
+    "30": {
+     "asked": 30,
+     "animated": 30,
+     "work": {
+      "median": 115.8,
+      "p95": 137.4,
+      "most": 141.7
+     },
+     "gaps": {
+      "median": 116.7,
+      "p95": 133.4,
+      "most": 150
+     },
+     "drawn": 3484,
+     "inSightMost": 30
+    }
+   },
+   "hit": {
+    "web": true,
+    "art": true
+   },
+   "export": {
+    "ok": true,
+    "ms": 23.1,
+    "bytes": 17690,
+    "artPixel": [
+     254,
+     65,
+     68,
+     255
+    ],
+    "expected": [
+     254,
+     64,
+     68,
+     255
+    ]
+   },
+   "state": {
+    "lostNow": 0,
+    "lost": 0,
+    "losses": [],
+    "heldMB": 33,
+    "peakHeldMB": 132.2,
+    "inSight": 5,
+    "drawnWith": {
+     "webgl2": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)"
+    }
+   },
+   "console": []
+  }
+ ],
+ "caps": [
+  {
+   "how": "webgpu-each",
+   "made": 64,
+   "lost": 0,
+   "firstLost": null,
+   "failed": 0
+  },
+  {
+   "how": "webgpu-shared",
+   "made": 64,
+   "lost": 0,
+   "firstLost": null,
+   "failed": 0
+  },
+  {
+   "how": "webgl2",
+   "made": 64,
+   "lost": 48,
+   "firstLost": 0,
+   "failed": 0
+  },
+  {
+   "how": "2d",
+   "made": 64,
+   "lost": 0,
+   "firstLost": null,
+   "failed": 0
+  }
+ ]
+}
