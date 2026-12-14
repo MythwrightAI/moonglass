@@ -73,10 +73,10 @@
 .mg-card {
   position: relative;
   min-width: 0;
-  padding: calc(10px * var(--mg-density)) calc(12px * var(--mg-density));
-  border: 1px solid var(--mg-line-strong);
+  padding: var(--mg-card-pad, calc(10px * var(--mg-density)) calc(12px * var(--mg-density)));
+  border: 1px solid var(--mg-card-edge, var(--mg-line-strong));
   border-radius: var(--mg-radius);
-  background: var(--mg-panel-solid);
+  background: var(--mg-card-ground, var(--mg-panel-solid));
   outline: none;
   cursor: default;
   overflow: hidden;
@@ -201,7 +201,7 @@
 .mg-month-name {
   min-width: 150px;
   margin: 0;
-  font-size: calc(14px * var(--mg-size));
+  font-size: calc(var(--mg-month-name-size, 14px) * var(--mg-size));
   font-weight: 600;
   color: var(--mg-text);
   text-align: center;
@@ -279,8 +279,8 @@
 .mg-month-date {
   flex: none;
   color: var(--mg-text);
-  font-family: var(--mg-mono);
-  font-size: calc(11px * var(--mg-size));
+  font-family: var(--mg-month-date-family, var(--mg-mono));
+  font-size: calc(var(--mg-month-date-size, 11px) * var(--mg-size));
 }
 
 .mg-month-today-day .mg-month-date {

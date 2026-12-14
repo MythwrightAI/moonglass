@@ -4,6 +4,21 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.111.0 (2026-12-14)
+
+A gallery's cards and a month placed by a moment, as Mythwright's table layouts (gaps 175 and 176; decision 0131).
+
+- `TableViews`' `layoutLook`: `choices: false` leaves Titled by and Placed by out of the bar, `spans: false` leaves
+  the calendar a month with no Month, Week and Day, `card` a gallery card's least height and width and the room round
+  the cards and between them (`Cards`' `least`, `width`, `room`, `gap`).
+- A calendar places a row by a moment (a `time` field: milliseconds or a time written ISO's way) on the day it is
+  here, as by a date written as words; a time field is offered to Placed by and taken by `dateField` where there is no
+  date. A row placed by a moment is not moved by a drag. `dayOf` in `core/layouts.ts`.
+- Mythwright's looks: a card 12 px in with the line's edge; a month's name at 15 px and its dates
+  at 11.5 px in the words' letters (`--mg-card-pad`, `--mg-card-edge` (and `--mg-card-ground` for a look of one's own), `--mg-month-name-size`,
+  `--mg-month-date-size`, `--mg-month-date-family`).
+- The demo's Notebook, from the palette; `test/notebook.mjs` with the shot `notebook-month`.
+
 ## 0.110.0 (2026-12-14)
 
 The palette, the search, the keys' sheet, a dialog's place and a toast as Mythwright's looks draw them (gaps 152,

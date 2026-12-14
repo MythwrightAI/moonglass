@@ -74,6 +74,12 @@ export interface TableViewsProps {
    * its head, which what a line opens is put under (the icon picker). A field's own icon is drawn by `table.headIcon`.
    */
   columnLines?: (field: Field, head: () => HTMLElement | null) => readonly MenuItem[];
+  /**
+   * How a gallery and a calendar are laid out (decision 0131, gaps 175 and 176): `choices: false` leaves Titled by and
+   * Placed by out of the bar (the app offers them where it does), `spans: false` leaves the calendar a month with no
+   * Month, Week and Day; `card` a gallery card's least height and width and the room round the cards and between them.
+   */
+  layoutLook?: { choices?: boolean; spans?: boolean; card?: { least?: number; width?: number; room?: number; gap?: number } };
 }
 
 /** A body the app draws for a view (a form): what it is called among the layouts, its icon, and the drawing. */
@@ -109,7 +115,7 @@ const heldOf = (viewed: TableSource): number => {
   return 0;
 };
 
-export function TableViews({ app, source, label, views: given, onViews, onOpen, today, bar = 'words', onNew, newLabel = 'New', icons, table: look, bodies, onShown, footOf, newItems, editing, columnLines }: TableViewsProps) {
+export function TableViews({ app, source, label, views: given, onViews, onOpen, today, bar = 'words', onNew, newLabel = 'New', icons, table: look, bodies, onShown, footOf, newItems, editing, columnLines, layoutLook }: TableViewsProps) {
   // Each table's menus are its own, so two tables drawn at once never answer for each other.
   const menus = useMemo(() => ({ column: `mg.column-${++made}`, view: `mg.view-${made}`, add: `mg.view-add-${made}`, sort: `mg.view-sort-${made}`, made: `mg.view-new-${made}`, group: `mg.view-group-${made}` }), []);
   // Where a part opened from outside the bar stands (gap 102): under the app's line, else in the bar.
@@ -172,7 +178,7 @@ export function TableViews({ app, source, label, views: given, onViews, onOpen, 
   const layout: ViewLayout = source.viewed ? 'table' : (shown.layout ?? 'table');
   const shownFields = viewedFields(source.fields, shown);
   const title = titleField(shownFields, shown.title);
-  const dates = source.fields.filter((one) => one.kind === 'date' || one.id === shown.date);
+  const dates = source.fields.filter((one) => one.kind === 'date' || one.kind === 'time' || one.id === shown.date);
   const date = dateField(source.fields, shown.date);
   const opened = (row: Row, index: number) => onOpen?.(row, viewed.sourceAt(index) ?? index);
   const fields = source.fields;
@@ -357,7 +363,7 @@ export function TableViews({ app, source, label, views: given, onViews, onOpen, 
     const kind = one.id === view.id ? layout : laidOf(one);
     return icons?.[kind] ?? <Glyph name={kind} />;
   };
-  const choices = (
+  const choices = layoutLook?.choices === false ? null : (
     <>
       {(layout === 'gallery' || layout === 'list') && <Select label="Titled by" value={title?.id ?? ''} options={shownFields.map((one) => ({ value: one.id, label: one.name }))} onChange={(next) => change({ title: next })} />}
       {layout === 'calendar' && dates.length > 0 && <Select label="Placed by" value={date?.id ?? ''} options={dates.map((one) => ({ value: one.id, label: one.name }))} onChange={(next) => change({ date: next })} />}
@@ -521,7 +527,7 @@ export function TableViews({ app, source, label, views: given, onViews, onOpen, 
       <div class="mg-views-table" data-layout={layout}>
         {layout === 'table' && <TableView key={view.id} {...look} foot={footOf ? footOf(shown, heldOf(viewed)) : look?.foot} source={viewed} label={label} app={app} headMenu={menus.column} picked={picked} onPick={setPicked} onOpen={onOpen ? opened : undefined} />}
         {(layout === 'gallery' || layout === 'list') && (
-          <Cards key={`${view.id}-${layout}`} shown={viewed.shown()} colourAt={viewed.colourAt} fields={shownFields} title={title} label={label} list={layout === 'list'} picked={picked} onPick={setPicked} onOpen={opened} />
+          <Cards key={`${view.id}-${layout}`} {...(layout === 'gallery' ? layoutLook?.card : undefined)} shown={viewed.shown()} colourAt={viewed.colourAt} fields={shownFields} title={title} label={label} list={layout === 'list'} picked={picked} onPick={setPicked} onOpen={opened} />
         )}
         {layout === 'calendar' && (
           <CalendarView
@@ -534,8 +540,8 @@ export function TableViews({ app, source, label, views: given, onViews, onOpen, 
             today={today}
             onOpen={opened}
             span={shown.span ?? 'month'}
-            onSpan={(next) => change({ span: next })}
-            onMove={viewed.change && date ? async (index, value) => {
+            onSpan={layoutLook?.spans === false ? undefined : (next) => change({ span: next })}
+            onMove={viewed.change && date && date.kind !== 'time' ? async (index, value) => {
               const said = await ask(() => viewed.change!(index, date.id, value));
               return said.ok ? null : (said.why ?? 'That move was not taken.');
             } : undefined}

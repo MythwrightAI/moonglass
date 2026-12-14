@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { cardStep, colourOf, columnsIn, dateField, dateMoved, dayStep, linesInSight, linesOf, monthDays, monthSaid, rowsByDay, titleField } from '../src/core/layouts.ts';
+import { cardStep, colourOf, columnsIn, dateField, dateMoved, dayOf, dayStep, linesInSight, linesOf, monthDays, monthSaid, rowsByDay, titleField } from '../src/core/layouts.ts';
 import type { Shown } from '../src/core/views.ts';
 import { viewedSource } from '../src/core/views.ts';
 import type { Field, Row, TableSource } from '../src/core/windowed.ts';
@@ -74,6 +74,18 @@ test('a month is six weeks from the Monday on or before its first, said as a per
 test('rows are placed on their day; one without a date is left out', () => {
   const days = rowsByDay(shownOf(rows), 'due');
   assert.deepEqual([...days], [['2027-01-04', [0, 1]], ['2027-01-31', [2]]]);
+});
+
+test('a row is placed by a moment on the day it is here, as by a date written as words (gap 176)', () => {
+  const noon = new Date(2027, 0, 4, 12, 30).getTime();
+  assert.equal(dayOf('2027-01-04'), '2027-01-04');
+  assert.equal(dayOf(noon), '2027-01-04');
+  assert.equal(dayOf(new Date(2027, 0, 31, 23, 59).toISOString()), '2027-01-31');
+  assert.equal(dayOf('soon'), null);
+  assert.equal(dayOf(0), null);
+  const made = shownOf([{ id: 'a', made: noon }, { id: 'b', made: null }, { id: 'c', made: new Date(2027, 0, 5, 1).getTime() }] as never);
+  assert.deepEqual([...rowsByDay(made, 'made')], [['2027-01-04', [0]], ['2027-01-05', [2]]]);
+  assert.equal(dateField([{ id: 'made', name: 'Made', kind: 'time' }] as never)?.id, 'made');
 });
 
 test('the keys move a day, a week, and a month, a month keeping its day where it can', () => {

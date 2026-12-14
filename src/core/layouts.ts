@@ -7,6 +7,7 @@
 import type { Rule, Shown } from './views.ts';
 import { keeps } from './views.ts';
 import type { Field, Row } from './windowed.ts';
+import { momentOf } from './moments.ts';
 
 export type ViewLayout = 'table' | 'gallery' | 'list' | 'calendar';
 export const LAYOUTS: readonly ViewLayout[] = ['table', 'gallery', 'list', 'calendar'];
@@ -35,7 +36,7 @@ export function titleField(fields: readonly Field[], asked?: string | null): Fie
 
 /** The field a calendar places rows by: the one asked for (its cells read as dates where they are), or the first date. */
 export function dateField(fields: readonly Field[], asked?: string | null): Field | undefined {
-  return fields.find((one) => one.id === asked) ?? fields.find((one) => one.kind === 'date');
+  return fields.find((one) => one.id === asked) ?? fields.find((one) => one.kind === 'date') ?? fields.find((one) => one.kind === 'time');
 }
 
 /** A line of a gallery or a list: a band's heading, or the places (in what the view shows) of the cards side by side. */
@@ -154,14 +155,22 @@ export function monthSaid(date: string): string {
   return new Date(Date.UTC(y, m - 1, 1)).toLocaleDateString('en-GB', { month: 'long', year: 'numeric', timeZone: 'UTC' });
 }
 
-/** The places of the rows a view shows by their date in `field`, day by day; rows with none left out. */
+/** The day a value is on: a date written as words (`2026-12-14`), or a moment's day where it is on the page (gap 176). */
+export function dayOf(value: unknown): string | null {
+  if (typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value)) return value;
+  const ms = momentOf(value);
+  if (ms === null) return typeof value === 'string' && /^\d{4}-\d{2}-\d{2}/.test(value) ? value.slice(0, 10) : null;
+  const at = new Date(ms);
+  return `${at.getFullYear()}-${String(at.getMonth() + 1).padStart(2, '0')}-${String(at.getDate()).padStart(2, '0')}`;
+}
+
+/** The places of the rows a view shows by their date or moment in `field`, day by day; rows with none left out. */
 export function rowsByDay(shown: readonly Shown[], field: string): Map<string, number[]> {
   const days = new Map<string, number[]>();
   shown.forEach((one, at) => {
     if ('band' in one) return;
-    const value = one.row[field];
-    if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}/.test(value)) return;
-    const day = value.slice(0, 10);
+    const day = dayOf(one.row[field]);
+    if (!day) return;
     const list = days.get(day);
     if (list) list.push(at);
     else days.set(day, [at]);

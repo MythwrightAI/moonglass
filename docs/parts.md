@@ -1761,3 +1761,16 @@ app.menus.add({ id: 'spaces', title: 'Workspaces', width: 256, items: () => … 
   `--mg-toast-*` and `--mg-toasts-*` (the changelog of 0.110.0 lists each).
 
 `test/overlays.mjs` with the shot `overlays-palette`.
+
+## A gallery's cards and a month placed by a moment
+
+```tsx
+<TableViews … layoutLook={{ choices: false, spans: false, card: { least: 96, width: 220, room: 20, gap: 12 } }} />
+const VIEWS = [{ id: 'month', name: 'By day made', layout: 'calendar', date: 'made' }];   // `made` a time field
+```
+
+- Decision 0131, gaps 175 and 176, as Mythwright's table layouts: no Titled by or Placed by in the bar, no Month, Week
+  and Day; cards 96 px tall at least, 220 wide, 20 px from the edges and 12 apart.
+- A row is placed on the day of its moment where the page is (`dayOf`); a time field may place a calendar.
+
+`test/notebook.mjs` with the shot `notebook-month`. The demo's Notebook, from the palette.

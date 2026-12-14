@@ -176,3 +176,4 @@ that exists, and this index to every entry with its status and date.
 | [0128](0128-inbox-lines-as-a-side-panel-draws-them.md) | Inbox lines as Mythwright's side panel draws its inbox and Saved | accepted | 2026-12-14 |
 | [0129](0129-a-switcher-at-a-panels-foot-and-a-menus-width.md) | The workspace switcher at a side panel's foot, and a menu's own width | accepted | 2026-12-14 |
 | [0130](0130-overlays-measured-by-a-looks-variables.md) | The palette, the search, the keys' sheet, a dialog's place and a toast by a look's variables | accepted | 2026-12-14 |
+| [0131](0131-a-gallery-and-a-month-as-a-tables-layouts.md) | A gallery's cards and a month placed by a moment, as Mythwright's table layouts | accepted | 2026-12-14 |

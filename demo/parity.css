@@ -44,3 +44,9 @@
   border-top: 1px solid var(--mg-line);
   box-sizing: border-box;
 }
+
+/* The Notebook (demo/notebook.tsx): a page head over a table's views filling the view. */
+.demo-notebook {
+  position: relative;
+  height: 100%;
+}

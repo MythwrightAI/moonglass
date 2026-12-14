@@ -38,6 +38,13 @@
   --mg-toast-mark: 1px;
   --mg-toasts-right: 40px;
   --mg-toasts-bottom: 60px;
+  /* A gallery's cards and a month (decision 0131, gaps 175 and 176): a card 12 px in on the panel's ground with the
+     line's edge; a month's name at 15 px and its dates at 11.5 px in the words' own letters. */
+  --mg-card-pad: 12px;
+  --mg-card-edge: var(--mg-line);
+  --mg-month-name-size: 15px;
+  --mg-month-date-size: 11.5px;
+  --mg-month-date-family: var(--mg-font);
 }
 /* Grid iron: greys and blacks, and a burnt orange for what is live. */
 :root[data-theme='grid-iron'] {

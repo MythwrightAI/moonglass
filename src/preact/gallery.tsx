@@ -31,17 +31,22 @@ export interface CardsProps {
   onPick?: (next: Picked) => void;
   /** Told a card opened: its row and its place in what the view shows. */
   onOpen?: (row: Row, index: number) => void;
+  /** A card's least height, its least width, the room round the cards and between them (decision 0131, gap 175). */
+  least?: number;
+  width?: number;
+  room?: number;
+  gap?: number;
 }
 
-export function Cards({ shown, colourAt, fields, title, label, list = false, picked = NOTHING_PICKED, onPick, onOpen }: CardsProps) {
+export function Cards({ shown, colourAt, fields, title, label, list = false, picked = NOTHING_PICKED, onPick, onOpen, least = 0, width = CARD_WIDTH, room = GAP, gap: between = GAP }: CardsProps) {
   const box = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState({ width: 800, height: 400 });
   const [scrollTop, setScrollTop] = useState(0);
   const [at, setAt] = useState<number | null>(null);
   const moved = useRef(false);
   const rest = fields.filter((one) => one.id !== title?.id).slice(0, list ? 5 : 4);
-  const columns = list ? 1 : columnsIn(size.width - 2 * GAP, CARD_WIDTH, GAP);
-  const cardLine = list ? 40 : 34 + 22 * rest.length + 20 + GAP;
+  const columns = list ? 1 : columnsIn(size.width - 2 * room, width, between);
+  const cardLine = list ? 40 : Math.max(least, 34 + 22 * rest.length + 20) + between;
   const lines = useMemo(() => linesOf(shown, columns, cardLine, BAND_LINE), [shown, columns, cardLine]);
   const height = lines.length ? lines.at(-1)!.top + lines.at(-1)!.height : 0;
   const sight = linesInSight(lines, scrollTop, size.height);
@@ -112,7 +117,7 @@ export function Cards({ shown, colourAt, fields, title, label, list = false, pic
   const drawn = lines.slice(sight.first, sight.last);
   return (
     <div class={`mg-cards${list ? ' mg-cards-list' : ''}`} ref={box} role="grid" aria-label={label} aria-multiselectable={onPick ? true : undefined} aria-rowcount={lines.length} onKeyDown={onKeyDown}>
-      <div class="mg-cards-room" style={{ height: `${height + GAP}px` }}>
+      <div class="mg-cards-room" style={{ height: `${height + between}px`, margin: `${room}px` }}>
         {drawn.map((line, n) => {
           const index = sight.first + n;
           if ('band' in line) {
@@ -123,7 +128,7 @@ export function Cards({ shown, colourAt, fields, title, label, list = false, pic
             );
           }
           return (
-            <div key={`line-${index}`} class="mg-cards-line" role="row" aria-rowindex={index + 1} style={{ top: `${line.top}px`, height: `${line.height - GAP}px`, gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))` }}>
+            <div key={`line-${index}`} class="mg-cards-line" role="row" aria-rowindex={index + 1} style={{ top: `${line.top}px`, height: `${line.height - between}px`, gap: `${between}px`, gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))` }}>
               {line.cards.map((card) => {
                 const row = rowOf(card);
                 const isPicked = picked.rows.has(card);
