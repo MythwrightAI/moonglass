@@ -287,3 +287,11 @@
   align-self: center;
   margin: 0 4px;
 }
+
+/* A menu that is a choice of one (the kind of line the caret is in, moonglass-90): ✓ at the end of the one checked. */
+.mg-composer-bar-line-check {
+  flex: none;
+  width: 1em;
+  color: var(--mg-dim);
+  text-align: center;
+}

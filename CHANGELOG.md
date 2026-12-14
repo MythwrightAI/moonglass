@@ -4,6 +4,19 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.155.0 (2026-12-14)
+
+The row of tools over a page being written, as Mythwright's: kinds of line, a to-do list, rules between runs, and
+Comment at its size (moonglass-90 and 92, gaps 249 and 251; decision 0153).
+
+- `ComposerTools groups`: tools in runs with a rule between, 1 px in the line's colour, 6 px from the tools either side.
+- `ComposerTools kinds`, `kind` and `onKind`: ¶ and ▾ 36 px wide at the end of the first run, opening the kinds of line
+  the app offers with the one the caret is in checked (`LineKindOffer`).
+- The format tool `todo`: a to-do list, each line begun with `- [ ] `, drawn as a ticked box.
+- `IconButton look="worded"`: an icon and its words 30 px tall at 12.5 px on the look's line, 8 px in and 6 apart, dim.
+- The composer bar's menu takes a `checked` line, marked ✓ and given the keyboard.
+- The demo's Writing row; `test/writingrow.mjs` with the shot `writing-row`.
+
 ## 0.154.0 (2026-12-14)
 
 A list of many choices, in groups, with a find box (moonglass-89, for Mythwright's decide blocks and ArgoFab's

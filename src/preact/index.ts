@@ -33,6 +33,7 @@ export { ShortcutsSheet } from './shortcuts.tsx';
 export { StatTile } from './stat.tsx';
 export { centreLetters, Composer, Sending, Typing } from './composer.tsx';
 export { ComposerTools, formatKeysSaid, toolOfPress } from './composertools.tsx';
+export type { ComposerToolsProps, LineKindOffer } from './composertools.tsx';
 export { FORMAT_DROPS, FORMAT_SAID, FORMAT_TOOLS, foldTools, formatWritten, LINE_KINDS } from '../core/format.ts';
 export type { FormatTool, LineKind, Written } from '../core/format.ts';
 export { ClipMark, ComposerBar } from './composerbar.tsx';

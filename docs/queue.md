@@ -9,6 +9,8 @@ demo entries, a decision entry, `docs/parts.md` and the changelog. Versions stay
 
 ## Landed and run
 
+- 0.155.0 (moonglass-90 and 92, decision 0153): `writingrow.mjs` passed in three copies at once; `toolbar`,
+  `composerbar`, `composer` and `sending` in three copies on its tree.
 - 0.154.0 (moonglass-89, decision 0152): `longchoices.mjs` passed in three copies at once.
 - The whole suite on 0.142.0's tree (8bc48a9), the batch's end, covering 0.136.0 to 0.142.0: 129 of 130 passed; `system`
   failed once on the palette offering the demo's System switches before System (their names began alike). Renamed

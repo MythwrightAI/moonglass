@@ -1,8 +1,8 @@
 // The composer's formatting tools (gap 16), pure: what each does to the words written (bold, italic, underlined,
-// struck, code, a link, a list, numbered, a quote, a code block, the kind of line: gap 100), and which stay on a
+// struck, code, a link, a list, numbered, a to-do list, a quote, a code block, the kind of line: gap 100), and which stay on a
 // toolbar of a given room, the rest folded under "…" in the order a bar drops them.
 
-export type FormatTool = 'bold' | 'italic' | 'underline' | 'strike' | 'code' | 'link' | 'bullets' | 'numbers' | 'quote' | 'codeblock' | LineKind;
+export type FormatTool = 'bold' | 'italic' | 'underline' | 'strike' | 'code' | 'link' | 'bullets' | 'numbers' | 'quote' | 'codeblock' | 'todo' | LineKind;
 
 /** What a line may be made by the kind of line's menu (gap 100): words, or a heading of three sizes. */
 export type LineKind = 'text' | 'h1' | 'h2' | 'h3';
@@ -26,6 +26,7 @@ export const FORMAT_SAID: Record<FormatTool, { name: string; keys?: string }> = 
   link: { name: 'Link' },
   bullets: { name: 'Bulleted list' },
   numbers: { name: 'Numbered list' },
+  todo: { name: 'To-do list' },
   quote: { name: 'Quote' },
   codeblock: { name: 'Code block' },
   text: { name: 'Text' },
@@ -43,7 +44,7 @@ export interface Written {
 
 const WRAPS: Partial<Record<FormatTool, string>> = { bold: '**', italic: '_', underline: '++', strike: '~~', code: '`' };
 const KIND_PREFIX: Record<LineKind, string> = { text: '', h1: '# ', h2: '## ', h3: '### ' };
-const PREFIXES: Partial<Record<FormatTool, (line: number) => string>> = { bullets: () => '- ', numbers: (line) => `${line + 1}. `, quote: () => '> ' };
+const PREFIXES: Partial<Record<FormatTool, (line: number) => string>> = { bullets: () => '- ', numbers: (line) => `${line + 1}. `, quote: () => '> ', todo: () => '- [ ] ' };
 
 /**
  * A tool used on the words: what is chosen wrapped (bold, italic, underlined as `++`, struck, code), unwrapped where it

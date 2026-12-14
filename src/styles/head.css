@@ -189,6 +189,21 @@ a.mg-page-crumb:focus-visible {
   line-height: 1;
 }
 
+/* As Mythwright's Comment on the row over a page being written (moonglass-92, gap 251): 30 px tall, its words at 12.5 px
+   on the look's line, 6 px after the icon, in the dim ink until pointed at. */
+.mg-icon-button.mg-icon-worded[data-look='worded'] {
+  gap: 6px;
+  height: calc(30px * var(--mg-tall));
+  color: var(--mg-dim);
+  font-size: calc(12.5px * var(--mg-size));
+  line-height: var(--mg-line-height, 1.45);
+}
+
+.mg-icon-button.mg-icon-worded[data-look='worded']:hover,
+.mg-icon-button.mg-icon-worded[data-look='worded']:focus-visible {
+  color: var(--mg-text);
+}
+
 .mg-icon-count {
   font-size: calc(12px * var(--mg-size));
   font-variant-numeric: tabular-nums;

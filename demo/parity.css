@@ -460,3 +460,44 @@
   margin: 0;
   font-weight: 600;
 }
+
+/* The Writing row: the row of tools over a page being written, its Comment after a rule of the app's, and the words. */
+.demo-writingrow {
+  display: grid;
+  align-content: start;
+  gap: 10px;
+  max-width: 760px;
+  padding: 20px;
+}
+
+.demo-writingrow-tools {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  border-bottom: 1px solid var(--mg-line);
+}
+
+.demo-writingrow-tools .mg-composer-tools {
+  /* Room for all of its tools, as Mythwright's row has, so none goes under "…". */
+  flex: 0 1 auto;
+  width: 440px;
+}
+
+.demo-writingrow-rule {
+  width: 1px;
+  height: 16px;
+  background: var(--mg-line);
+}
+
+.demo-writingrow-words {
+  min-height: 160px;
+  padding: 10px 0;
+  border: 0;
+  background: transparent;
+  color: var(--mg-text);
+  font: inherit;
+  font-size: calc(15px * var(--mg-size));
+  line-height: 1.68;
+  resize: vertical;
+  outline: none;
+}

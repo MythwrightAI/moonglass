@@ -2318,3 +2318,17 @@ message.nameInk = 'var(--mg-agent)';
   "N more"; a find box past twelve. The words are the page's.
 
 `test/choicelist.test.ts`; `test/longchoices.mjs` with the shot `long-choices` (the demo's Long choices).
+
+## The row of tools over a page being written
+
+```tsx
+<ComposerTools groups={[['bold', 'italic', 'underline', 'strike'], ['link', 'numbers', 'bullets', 'todo'], ['quote', 'code', 'codeblock']]}
+  use={use} kinds={[{ value: 'text', label: 'Text' }, { value: 'h1', label: 'Heading 1' }, …]} kind={kindAtCaret} onKind={make} />
+<IconButton look="worded" icon="chat" words="Comment" label="Comment on the words chosen, or on the page" keys="Ctrl+Alt+M" onPress={comment} />
+```
+
+- Decision 0153 (moonglass-90 and 92): each tool 26 px tall, a rule 1 px in the line's colour 6 px from the tools either
+  side, ¶ and ▾ 36 px wide at the end of the first run with the kind the caret is in checked; Comment 30 px tall at
+  12.5 px on the look's line, 8 px in and 6 apart, dim.
+
+`test/format.test.ts`; `test/writingrow.mjs` with the shot `writing-row` (the demo's Writing row).

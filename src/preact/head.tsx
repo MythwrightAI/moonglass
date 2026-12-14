@@ -202,8 +202,10 @@ export interface IconButtonProps {
   /**
    * `more`: a line's ⋯ as Mythwright draws one (gaps 166 and 173): 22 px, quiet, no tip, not seen until the line or
    * row holding it (a table's row, an outline's line, or what says `data-more-row`) is pointed at or holds the keyboard.
+   * `worded`: an icon and its `words` as Mythwright's Comment on the row over a page being written (moonglass-92, gap
+   * 251): 30 px tall, the words at 12.5 px on the look's line, 8 px in, 6 apart, in the dim ink.
    */
-  look?: 'more';
+  look?: 'more' | 'worded';
   /** Left out of Tab's order, where the keys reach what it does another way (a tree's line by Shift+F10). */
   skip?: boolean;
   /**
@@ -227,6 +229,7 @@ export function IconButton({ label, icon, onPress, pressed, count, marked, words
       ref={buttonRef}
       type="button"
       class={`mg-icon-button${look === 'more' ? ' mg-more' : ''}${count ? ' mg-icon-counted' : ''}${words ? ' mg-icon-worded' : ''}${own ? ` ${own}` : ''}`}
+      data-look={look === 'worded' ? 'worded' : undefined}
       tabIndex={skip ? -1 : undefined}
       aria-label={named}
       aria-pressed={pressed}

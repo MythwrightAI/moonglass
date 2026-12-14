@@ -513,3 +513,22 @@
   background: transparent;
   box-shadow: none;
 }
+
+/* A rule between runs of tools (moonglass-90, as Mythwright's row over a page being written): 1 px in the line's colour,
+   6 px either side, as tall as the row less 6 px above and below. */
+.mg-composer-tools-rule {
+  flex: none;
+  align-self: stretch;
+  width: 1px;
+  /* With the row's gap of 1 px, 6 px from the tools either side. */
+  margin: 6px 5px;
+  background: var(--mg-line);
+}
+
+.mg-composer-tool .mg-composer-todo {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}

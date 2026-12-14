@@ -48,3 +48,9 @@ test('a kind of line makes each line chosen a heading of its size, or words agai
   // The caret stays on the words it was in.
   assert.deepEqual(formatWritten({ text: 'one', start: 2, end: 2 }, 'h1'), { text: '# one', start: 4, end: 4 });
 });
+
+test('a to-do list begins each line chosen with an open box, and ends it so where each was', () => {
+  const two = { text: 'milk\neggs', start: 0, end: 9 };
+  assert.equal(formatWritten(two, 'todo').text, '- [ ] milk\n- [ ] eggs');
+  assert.equal(formatWritten({ text: '- [ ] milk\n- [ ] eggs', start: 0, end: 21 }, 'todo').text, 'milk\neggs');
+});

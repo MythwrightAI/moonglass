@@ -115,14 +115,18 @@ function useFolded(bar: RefObject<HTMLElement | null>, room: RefObject<HTMLEleme
   return Math.min(count, most);
 }
 
-/** A menu of lines under (or over) the button that opened it, on the page's body: ↑ ↓ Home End, Enter, Esc back to the button. */
-function BarMenu({ open, opener, label, lines, choose, close }: { open: boolean; opener: RefObject<HTMLButtonElement | null>; label: string; lines: { id: string; name: string; keys?: string | null; kind?: string }[]; choose: (id: string) => void; close: () => void }) {
+/**
+ * A menu of lines under (or over) the button that opened it, on the page's body: ↑ ↓ Home End, Enter, Esc back to the
+ * button. With `checked` its lines are a choice of one, the one checked marked ✓ at its end and the keyboard on it.
+ */
+export function BarMenu({ open, opener, label, lines, choose, close, checked }: { open: boolean; opener: RefObject<HTMLButtonElement | null>; label: string; lines: { id: string; name: string; keys?: string | null; kind?: string }[]; choose: (id: string) => void; close: () => void; checked?: string | null }) {
   const list = useRef<HTMLDivElement>(null);
+  const choice = checked !== undefined;
   useEffect(() => {
-    if (open) requestAnimationFrame(() => list.current?.querySelector<HTMLElement>('[role="menuitem"]')?.focus({ preventScroll: true }));
+    if (open) requestAnimationFrame(() => (list.current?.querySelector<HTMLElement>('[aria-checked="true"]') ?? list.current?.querySelector<HTMLElement>('[role^="menuitem"]'))?.focus({ preventScroll: true }));
   }, [open]);
   const onKeyDown = (event: KeyboardEvent) => {
-    const all = [...(list.current?.querySelectorAll<HTMLElement>('[role="menuitem"]') ?? [])];
+    const all = [...(list.current?.querySelectorAll<HTMLElement>('[role^="menuitem"]') ?? [])];
     const at = all.indexOf(document.activeElement as HTMLElement);
     const to = { ArrowDown: at + 1, ArrowUp: at - 1, Home: 0, End: all.length - 1 }[event.key];
     if (event.key === 'Escape') {
@@ -140,9 +144,25 @@ function BarMenu({ open, opener, label, lines, choose, close }: { open: boolean;
       <Popover open={open} anchor={() => opener.current} close={close} label={label} role="presentation" class="mg-composer-bar-pop">
         <div ref={list} class="mg-composer-bar-menu" role="menu" aria-label={label} onKeyDown={onKeyDown}>
           {lines.map((line) => (
-            <button key={line.id} type="button" role="menuitem" tabIndex={-1} class="mg-composer-bar-line" data-tool={line.id} data-kind={line.kind} onMouseDown={(event) => event.preventDefault()} onClick={() => choose(line.id)}>
+            <button
+              key={line.id}
+              type="button"
+              role={choice ? 'menuitemradio' : 'menuitem'}
+              aria-checked={choice ? line.id === checked : undefined}
+              tabIndex={-1}
+              class="mg-composer-bar-line"
+              data-tool={line.id}
+              data-kind={line.kind}
+              onMouseDown={(event) => event.preventDefault()}
+              onClick={() => choose(line.id)}
+            >
               <span class="mg-composer-bar-line-name">{line.name}</span>
               {line.keys && <span class="mg-composer-bar-line-keys">{line.keys}</span>}
+              {choice && (
+                <span class="mg-composer-bar-line-check" aria-hidden="true">
+                  {line.id === checked ? '✓' : ''}
+                </span>
+              )}
             </button>
           ))}
         </div>
