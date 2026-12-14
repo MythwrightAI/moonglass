@@ -53,6 +53,8 @@ demo entries, a decision entry, `docs/parts.md` and the changelog. Versions stay
 - The whole suite on 0.95.0's tree (1c57986), the batch's end: 88 of 88 passed.
 - The whole suite on 0.101.0's tree (22d0018), the batch's end, covering 0.96.0 to 0.101.0: 93 of 93 passed.
 - The whole suite on 0.105.0's tree, the batch's end, covering 0.102.0 to 0.105.0: 97 of 97 passed.
+- 0.108.0 (gaps 154 and 174, moonglass-41): `inboxside.mjs` passed in three copies at once; `inbox` and `frame` on its
+  tree.
 - 0.107.0 (gap 155, moonglass-40): `system.mjs` passed in three copies at once; `settings`, `glides` and `looks` on its
   tree.
 - 0.106.0 (gap 159, moonglass-39): `filepage.mjs` passed in three copies at once; `changes`, `pages`, `heads` and
@@ -191,6 +193,7 @@ A13. **Gaps 134 to 181 from the client** (the coordinator, 2026-12-14: Mythwrigh
    first, a look or an option of an existing part where one will do, gaps on the same part in one version:
    - **159** (in 0.106.0, decision 0126): a file's head and text: `PageHead look="path"`, `CodeView look="page"`.
    - **155** (in 0.107.0, decision 0127): the System page: `addSettingsPage`'s `look: 'page'`.
+   - **154 and 174** (in 0.108.0, decision 0128): the inbox and Saved: `InboxLines look="side"`, its head and `where`.
 A10. **Gap 121 from the client** (the coordinator, 2026-12-14): a details list's value 25.6 px tall as Mythwright's
    `.doc-prop-value`, where 0.91.0 drew 22. Done in 0.94.0.
 A9. **Gap 120 from the client** (its `docs/parity.md`, phase 20): an inspector's own fields (Name, the kind and id

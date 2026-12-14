@@ -1716,3 +1716,17 @@ addSettingsPage(app, { dialog: 'help', id: 'system', path: '/system', title: 'Sy
 - The same sections, order, addresses and keys as the usual look (0060).
 
 `test/system.mjs` with the shot `system-page`. The demo's System, from the palette.
+
+## Inbox lines as a side panel draws them
+
+```tsx
+<InboxLines look="side" source={box} label="Inbox" title="Inbox" said="2 unread" all={{ label: 'Mark all as read', onPress }} />
+<InboxLines look="side" source={saved} label="Saved" title="Saved" back={{ label: 'Back to the inbox', onPress }} />
+```
+
+- Decision 0128, gaps 154 and 174, as Mythwright's side panel: a line 7 px over and under and 16 px in; its title and
+  when on its first row at 12.5 px (when 11.5 px, faint); the words under them on two lines at most, on 1.35; `where`
+  faint under them; the round unread dot 6 by 13 px in.
+- `title` (14 px, 700) with `back` and `titleEnd`; `said` and `all` a row over the lines.
+
+`test/inboxside.mjs` with the shot `inbox-side`. The demo's Side inbox, from the palette.

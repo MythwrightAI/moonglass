@@ -11,6 +11,8 @@ export interface InboxLine {
   said?: string;
   from?: string;
   when?: string;
+  /** Where it was said (a channel, a page), a faint line under its words in the side panel's look (gap 174). */
+  where?: string;
   read?: boolean;
   saved?: boolean;
 }

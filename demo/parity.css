@@ -5,3 +5,19 @@
   position: relative;
   height: 100%;
 }
+
+/* The Side inbox (demo/inboxside.tsx): two columns a side panel wide, each on the panel's ground. */
+.demo-sideinbox {
+  display: flex;
+  gap: 24px;
+  height: 100%;
+  padding: 0 16px;
+}
+
+.demo-sideinbox-panel {
+  flex: 0 0 251px;
+  min-height: 0;
+  border-right: 1px solid var(--mg-line);
+  border-left: 1px solid var(--mg-line);
+  background: var(--mg-panel-solid);
+}

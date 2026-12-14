@@ -7,6 +7,7 @@
 //
 //   <InboxLines source={box} label="Inbox" app={app} onOpen={(line) => open(line)} />
 
+import type { ComponentChildren } from 'preact';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { MoonGlass } from '../core/app.ts';
 import type { InboxAnswer, InboxChange, InboxLine, InboxPending, InboxSource } from '../core/inbox.ts';
@@ -23,6 +24,19 @@ export interface InboxProps {
   onOpen?: (line: InboxLine) => void;
   /** How long a line is in sight before it is read; 0 reads nothing by sight. */
   dwell?: number;
+  /**
+   * `side` (decision 0128, gaps 154 and 174): as Mythwright's side panel draws its inbox and Saved, each line its title
+   * and when on its first row at 12.5 px, what was said under them on two lines at most, where it was said faint under
+   * that, the unread dot at its left; the usual is a list of one line each.
+   */
+  look?: 'list' | 'side';
+  /** The panel's name over the lines (14 px, 700), with a way back before it (‹) and the app's buttons at its end. */
+  title?: ComponentChildren;
+  back?: { label: string; onPress: () => void };
+  titleEnd?: ComponentChildren;
+  /** A row over the lines: what waits said at its left (`3 unread`), a button for all of them at its right. */
+  said?: ComponentChildren;
+  all?: { label: string; onPress: () => void; disabled?: boolean };
 }
 
 const BUTTONS: { change: InboxChange; label: string; key: string; mark: string }[] = [
@@ -31,7 +45,7 @@ const BUTTONS: { change: InboxChange; label: string; key: string; mark: string }
   { change: 'done', label: 'Done', key: 'd', mark: '✓' },
 ];
 
-export function InboxLines({ source, label, app, onOpen, dwell = READ_DWELL_MS }: InboxProps) {
+export function InboxLines({ source, label, app, onOpen, dwell = READ_DWELL_MS, look = 'list', title, back, titleEnd, said: headSaid, all }: InboxProps) {
   useHeard((heard) => source.listen(heard));
   const lines = source.lines();
   const byId = useMemo(() => new Map(lines.map((one) => [one.id, one])), [lines]);
@@ -151,7 +165,32 @@ export function InboxLines({ source, label, app, onOpen, dwell = READ_DWELL_MS }
 
   return (
     // Held while the pointer is anywhere on the inbox, the count at its head too, so it can be pressed.
-    <div class="mg-inbox" aria-label={label} onPointerEnter={() => setHolding(true)} onPointerLeave={() => setHolding(false)} data-holding={holding || undefined}>
+    <div class="mg-inbox" aria-label={label} data-look={look === 'side' ? 'side' : undefined} onPointerEnter={() => setHolding(true)} onPointerLeave={() => setHolding(false)} data-holding={holding || undefined}>
+      {(title || back || titleEnd) && (
+        <div class="mg-inbox-top">
+          <span class="mg-inbox-name">
+            {back && (
+              <button type="button" class="mg-inbox-back" aria-label={back.label} {...tooltip(back.label)} onClick={back.onPress}>
+                ‹
+              </button>
+            )}
+            {title}
+          </span>
+          {titleEnd && <span class="mg-inbox-top-end">{titleEnd}</span>}
+        </div>
+      )}
+      {(headSaid || all) && (
+        <div class="mg-inbox-head">
+          <span class="mg-inbox-head-said" role="status">
+            {headSaid}
+          </span>
+          {all && (
+            <button type="button" class="mg-inbox-all" disabled={all.disabled} {...tooltip(all.label)} onClick={all.onPress}>
+              <span>{all.label}</span>
+            </button>
+          )}
+        </div>
+      )}
       <Presence show={held.waiting.length > 0} kind="slide-down" distance="8px">
         {/* Pressed: what came is shown at the head, and the list goes on holding still while pointed at. */}
         <button type="button" class="mg-inbox-waiting" onClick={() => setShown(now)}>
@@ -204,6 +243,7 @@ export function InboxLines({ source, label, app, onOpen, dwell = READ_DWELL_MS }
                 {line.from && <span>{line.from}</span>}
                 {line.when && <span>{line.when}</span>}
               </span>
+              {line.where && <span class="mg-inbox-where">{line.where}</span>}
               {!gone && (
                 <span class="mg-inbox-buttons">
                   {BUTTONS.map((one) => {

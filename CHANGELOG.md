@@ -4,6 +4,17 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.108.0 (2026-12-14)
+
+Inbox lines as Mythwright's side panel draws its inbox and Saved (gaps 154 and 174; decision 0128).
+
+- `InboxLines look="side"`: a line 7 px over and under and 16 px in, its title (500, 700 unread) and when (11.5 px,
+  faint) on its first row at 12.5 px, what was said under them at 12.5 px on 1.35 on two lines at most, the round
+  unread dot at its left, the list 6 px in; a line's `where` faint under its words.
+- `title`, `back` and `titleEnd`: the panel's name at 14 px and 700 over the lines, a way back (‹) before it; `said`
+  and `all`: what waits said at 12 px with a button for all of it, 26 px tall.
+- `InboxLine.where`. The demo's Side inbox, from the palette; `test/inboxside.mjs` with the shot `inbox-side`.
+
 ## 0.107.0 (2026-12-14)
 
 A settings page as Mythwright's System page (gap 155; decision 0127).

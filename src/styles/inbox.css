@@ -159,3 +159,203 @@
   color: var(--mg-text);
   background: color-mix(in srgb, var(--mg-text) 9%, transparent);
 }
+
+.mg-inbox-where {
+  overflow: hidden;
+  color: var(--mg-faint);
+  font-size: calc(11px * var(--mg-size));
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* The panel's name over the lines, with a way back before it, and a row of what waits with a button for all of it. */
+.mg-inbox-top {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 9px;
+  padding: calc(12px * var(--mg-density)) 14px calc(10px * var(--mg-density));
+  color: var(--mg-text);
+  font-size: calc(14px * var(--mg-size));
+  font-weight: 700;
+}
+
+.mg-inbox-name {
+  display: inline-flex;
+  flex: 1 1 auto;
+  align-items: center;
+  min-width: 0;
+}
+
+.mg-inbox-back {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: calc(24px * var(--mg-tall));
+  height: calc(24px * var(--mg-tall));
+  margin: -2px 2px -2px -6px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--mg-radius);
+  background: none;
+  color: var(--mg-dim);
+  font: inherit;
+  font-weight: 400;
+  cursor: pointer;
+}
+
+.mg-inbox-back:hover,
+.mg-inbox-back:focus-visible {
+  background: color-mix(in srgb, var(--mg-text) 9%, transparent);
+  color: var(--mg-text);
+}
+
+.mg-inbox-top-end {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 9px;
+  margin-left: auto;
+}
+
+.mg-inbox-head {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  min-height: calc(30px * var(--mg-tall));
+  margin: 0 8px 6px;
+  padding: 0 0 0 6px;
+  color: var(--mg-dim);
+  font-size: calc(12px * var(--mg-size));
+}
+
+.mg-inbox-head-said {
+  flex: 1 0 auto;
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mg-inbox-all {
+  flex: 0 100 auto;
+  min-width: 0;
+  height: calc(26px * var(--mg-tall));
+  padding: 0 6px;
+  overflow: hidden;
+  border: 0;
+  border-radius: var(--mg-radius);
+  background: none;
+  color: var(--mg-dim);
+  font: inherit;
+  font-size: calc(12px * var(--mg-size));
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.mg-inbox-all:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--mg-text) 9%, transparent);
+  color: var(--mg-text);
+}
+
+.mg-inbox-all:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.mg-inbox-all > span {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* As Mythwright's side panel draws its inbox and Saved (`look="side"`, decision 0128, gaps 154 and 174): a line 7 px
+   over and under, 16 px in at its left where the unread dot stands; its title (500, 700 unread) and when (11.5 px,
+   faint) on the first row at 12.5 px, what was said under them on two lines at most on 1.35, where faint under that. */
+.mg-inbox[data-look='side'] .mg-inbox-lines {
+  padding: 0 6px 12px;
+}
+
+.mg-inbox[data-look='side'] .mg-inbox-line {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 1px 8px;
+  padding: 7px 4px 7px 16px;
+  color: var(--mg-dim);
+  font-size: calc(12.5px * var(--mg-size));
+}
+
+.mg-inbox[data-look='side'] .mg-inbox-line:hover,
+.mg-inbox[data-look='side'] .mg-inbox-line:focus-visible {
+  background: color-mix(in srgb, var(--mg-text) 7.5%, var(--mg-bg));
+}
+
+.mg-inbox[data-look='side'] .mg-inbox-dot {
+  position: absolute;
+  top: 13px;
+  left: 6px;
+  margin: 0;
+  border-radius: var(--mg-radius-round);
+}
+
+.mg-inbox[data-look='side'] .mg-inbox-line[data-unread] .mg-inbox-dot {
+  background: var(--mg-text);
+}
+
+.mg-inbox[data-look='side'] .mg-inbox-text {
+  display: contents;
+}
+
+.mg-inbox[data-look='side'] .mg-inbox-title {
+  grid-row: 1;
+  grid-column: 1;
+  min-width: 0;
+  color: var(--mg-text);
+  font-weight: 500;
+}
+
+.mg-inbox[data-look='side'] .mg-inbox-line[data-unread] .mg-inbox-title {
+  font-weight: 700;
+}
+
+.mg-inbox[data-look='side'] .mg-inbox-meta {
+  grid-row: 1;
+  grid-column: 2;
+  color: var(--mg-faint);
+  font-size: calc(11.5px * var(--mg-size));
+  white-space: nowrap;
+}
+
+.mg-inbox[data-look='side'] .mg-inbox-said {
+  display: -webkit-box;
+  grid-row: 2;
+  grid-column: 1 / -1;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--mg-dim);
+  font-size: inherit;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+  white-space: normal;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.mg-inbox[data-look='side'] .mg-inbox-line[data-unread] .mg-inbox-said {
+  color: var(--mg-text);
+}
+
+.mg-inbox[data-look='side'] .mg-inbox-where {
+  grid-row: 3;
+  grid-column: 1 / -1;
+  min-width: 0;
+  font-size: calc(11.5px * var(--mg-size));
+}
+
+/* Saved is said by Save's own button in the line's acts, as Mythwright's, not by a mark beside when. */
+.mg-inbox[data-look='side'] .mg-inbox-mark {
+  display: none;
+}
