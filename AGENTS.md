@@ -283,12 +283,15 @@ words' ink and off on the look's third grey, each measured; turned by a press an
 end 8 px in from the panel's edge, seen as the line is pointed at or holds the keyboard; its menu by a press, Shift+F10
 and a right press, the keyboard coming back; a table's rows ending in the same ⋯, by Tab and Enter; the shot
 `line-more`),
+`node test/tiles.mjs` (the Small parts' tiles in grid iron: a tile on the panel's ground with a line round it, its label
+at 13 px, its figure at 22 px in the sans, 99.6 px tall, tiles in a row as tall; the shot `tiles-panel`, the part
+alone),
 `node test/frame.mjs` (the demo with no strip on its main group, Search among the rail's places, panels meeting on one line, and the Inbox's count
 gone once read; the shot `frame-bare`),
 `node test/desktop.mjs` (the frame's desktop chrome as the desktop window frames the demo: nothing in a browser, the
 top claimed, the three buttons flush with the corner, drag regions, edges, maximised, macOS's room kept) and
 `node test/shots.mjs` (the tabs in every look and the starter, into `docs/shots/`; look at them, and commit them).
-All one hundred and five use `src/check/browser.mjs`.
+All one hundred and six use `src/check/browser.mjs`.
 
 **Shots are held to baselines** (0026): every shot a check takes is compared with its baseline in
 `docs/shots/baseline/` as a person sees it (anti-aliasing forgiven, canvases and running figures hidden), and the

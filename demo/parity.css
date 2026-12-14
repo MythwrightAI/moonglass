@@ -93,3 +93,20 @@
   flex: 0 1 560px;
   padding: 16px 0 0 24px;
 }
+
+/* The Small parts (demo/smallparts.tsx): a column of parts, each pictured alone by its check. */
+.demo-smallparts {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  max-width: 760px;
+  height: 100%;
+  padding: 20px;
+  overflow: auto;
+}
+
+.demo-smallparts-tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 12px;
+}

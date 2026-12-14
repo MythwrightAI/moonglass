@@ -4,6 +4,15 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.114.0 (2026-12-14)
+
+A tile on the panel's ground (gap 157).
+
+- `StatTile`'s `look="tile"` takes `ground="panel"`: the panel's ground with a line round it, as Mythwright's
+  Measurements draws its tiles (a 13 px label, the figure at 22 px and 650 in the sans, 99.6 px tall).
+- The demo's Small parts, from the palette, a page of small parts each pictured alone; `test/tiles.mjs` with the shot
+  `tiles-panel`.
+
 ## 0.113.0 (2026-12-14)
 
 A line's ⋯, and an outline's line menu (gaps 166 and 173; decision 0133).

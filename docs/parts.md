@@ -1800,3 +1800,14 @@ const VIEWS = [{ id: 'month', name: 'By day made', layout: 'calendar', date: 'ma
   panel's edge, by a right press and by Shift+F10.
 
 `test/sidelines.mjs` with the shot `line-more`. The demo's Side lines, from the palette.
+
+## A tile on the panel's ground
+
+```tsx
+<StatTile look="tile" ground="panel" label="Cars built" value="41" unit="today" sentence="Two held at Final check" />
+```
+
+- Gap 157, as Mythwright's Measurements draws its tiles: a project's tile (0110) on the panel's ground with a line round
+  it, its label at 13 px, its figure at 22 px and 650 in the sans, 99.6 px tall with its line of words.
+
+`test/tiles.mjs` with the shot `tiles-panel`, the part alone. The demo's Small parts, from the palette.

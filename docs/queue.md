@@ -57,6 +57,7 @@ demo entries, a decision entry, `docs/parts.md` and the changelog. Versions stay
   `changes` failed on 0.106.0's find field taking the keyboard a frame late, mended in 0.111.1, after which `changes` passed
   in six copies and `filepage` and `logs` in three.
 - The whole suite on 0.111.1's tree (fc964ee), the batch's end, covering 0.106.0 to 0.111.1: 103 of 103 passed.
+- 0.114.0 (gap 157, moonglass-47): `tiles.mjs` passed in three copies at once; `packages` and `measures` on its tree.
 - 0.113.0 (gaps 166 and 173, moonglass-46): `sidelines.mjs` passed in three copies at once; `outline`, `outlines`,
   `heads`, `repo`, `tools`, `library`, `designtokens` and `views` on its tree.
 - 0.112.0 (gap 177, moonglass-45): `linesettings.mjs` passed in three copies at once; `templates` and `kit` on its tree.
@@ -216,9 +217,10 @@ A13. **Gaps 134 to 181 from the client** (the coordinator, 2026-12-14: Mythwrigh
    - **177** (in 0.112.0, decision 0132): a switch setting: `PropertyView look="setting"` (the 388 px peek is the app's
      width per opening, 0.71.0's).
    - **173 and 166** (in 0.113.0, decision 0133): a line's ⋯: `IconButton look="more"`, `Outline`'s `lineMenu`.
+   - **157** (in 0.114.0): a tile on the panel's ground: `StatTile look="tile" ground="panel"`.
    - Left, most failing readings first (the client's heavy run at 0.105): **150** a menu's look (a 12 px heading, a mark a line, the
      check at the end, names over their kind on 49 px lines; its widths are 0.109.0's `width`), **134 and 135** a line
-     under one row and words in a tone with no ground (Needs a key), **157** a tile (13 px label, 22 px value in the sans),
+     under one row and words in a tone with no ground (Needs a key),
      **136** the leaving question in the app's words, **172** a column's head menu (252 px, 30 px lines at 12 px), **171**
      the graph's head (55 px, 26 px kind pills), **178** a table in a panel (41 px rows), **156** the emoji picker's own
      group, **170** a table page's head room, **168** a boxed member line, **167** a comment as a card draws it, **143

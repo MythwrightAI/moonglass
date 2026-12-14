@@ -130,6 +130,12 @@
   text-align: left;
 }
 
+/* 157: a tile on the panel's ground with a line round it, as Mythwright's Measurements draws its tiles. */
+.mg-stat[data-look='tile'][data-ground='panel'] {
+  border: 1px solid var(--mg-line);
+  background: var(--mg-panel);
+}
+
 button.mg-stat[data-look='tile'] {
   width: 100%;
   border: 1px solid var(--mg-line);
