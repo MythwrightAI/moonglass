@@ -21,6 +21,7 @@ import { useLayoutEffect, useRef, useState } from 'preact/hooks';
 import type { Span } from '../core/writing.ts';
 import { blockAtY, dropLineAt, landedIndex, landingAt } from '../core/writing.ts';
 import { tooltip } from '../core/tooltip.ts';
+import { initialsOf } from '../core/avatar.ts';
 
 /** A block of the app's editor, in the measure of the box the handle lies in: its id, its span, its left and right, and its first line where it is not the block's top. */
 export interface HandleBlock extends Span {
@@ -174,6 +175,42 @@ export function LiveCarets({ others }: { others: readonly OtherWriter[] }) {
             </span>
           )}
         </div>
+      ))}
+    </div>
+  );
+}
+
+/** Somebody else on the page: their id, name, colour (a colour of the look), whether an agent, and what a tip says of them. */
+export interface LiveFace {
+  id: string;
+  name: string;
+  colour: string;
+  agent?: boolean;
+  /** Who they are and what they are doing, said when pointed at. */
+  said?: string;
+}
+
+/**
+ * The faces of everybody else on a page, at its head, each in their colour (Mythwright's `LiveFaces`): the first said
+ * stands in front. Where a face does something when pressed (`onFace`: a canvas follows them), it is a button, pressed
+ * while `pressed` names them.
+ */
+export function LiveFaces({ faces, onFace, pressed = null, label = 'Who is here' }: { faces: readonly LiveFace[]; onFace?: (id: string) => void; pressed?: string | null; label?: string }) {
+  if (!faces.length) return null;
+  return (
+    <div class="mg-live-faces" role="list" aria-label={label}>
+      {faces.map((face) => (
+        <span key={face.id} class="mg-live-face-item" role="listitem">
+          {onFace ? (
+            <button type="button" class="mg-live-face" data-face={face.id} data-agent={face.agent ? '' : undefined} aria-label={face.said ?? face.name} aria-pressed={pressed === face.id} {...tooltip(face.said ?? face.name)} style={{ '--mg-who': face.colour }} onClick={() => onFace(face.id)}>
+              {initialsOf(face.name)}
+            </button>
+          ) : (
+            <span class="mg-live-face" data-face={face.id} data-agent={face.agent ? '' : undefined} aria-label={face.said ?? face.name} {...tooltip(face.said ?? face.name)} style={{ '--mg-who': face.colour }}>
+              {initialsOf(face.name)}
+            </span>
+          )}
+        </span>
       ))}
     </div>
   );

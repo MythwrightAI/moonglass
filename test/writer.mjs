@@ -140,7 +140,7 @@ try {
       keys: document.querySelector(pageBox).contains(document.activeElement) || document.activeElement === document.querySelector(pageBox),
     };
   }, pageBox);
-  said(bar.over === 6 && bar.tool === '28x28' && bar.pad === '2px' && bar.rule === 16 && bar.tools === 'Bold,Italic,Underline,Comment' && bar.keys, `words chosen bring the bar ${bar.over} px over them as Mythwright's: ${bar.tool} tools, ${bar.pad} in, a ${bar.rule} px rule (${bar.tools}), the caret kept in the page`);
+  said(bar.over === 6 && bar.tool === '28x28' && bar.pad === '2px' && bar.rule === 16 && bar.tools === 'Bold,Italic,Underline,Link,Text colour,Background colour,Turn into,Comment' && bar.keys, `words chosen bring the bar ${bar.over} px over them as Mythwright's: ${bar.tool} tools, ${bar.pad} in, a ${bar.rule} px rule (${bar.tools}), the caret kept in the page`);
 
   // Bold by a press, said pressed; Alt+F10 into the bar, → along it, Esc back to the words, Esc again away.
   await page.click('.mg-format-tool[data-tool="bold"]');
@@ -216,7 +216,10 @@ try {
   await page.mouse.move(block.x, block.y);
   await page.waitForSelector(`.mg-block-handle[data-block="${block.id}"]`, { timeout: 3000 });
   await page.click('.mg-block-handle .mg-block-grip');
-  const menu2 = await page.waitForSelector('.mg-toast-text:text("The menu of block 2")', { timeout: 3000 }).then(() => true, () => false);
+  // The block's menu: the kit's menu with its lines (`test/barmenus.mjs` holds them), put away by Esc.
+  const menu2 = await page.waitForSelector('.mg-menu[aria-label="Block"]', { timeout: 3000 }).then(() => true, () => false);
+  await page.keyboard.press('Escape');
+  await page.waitForSelector('.mg-menu[aria-label="Block"]', { state: 'detached', timeout: 3000 }).catch(() => {});
   await page.focus('.mg-block-handle .mg-block-grip');
   await page.keyboard.press('Alt+ArrowUp');
   await frame();

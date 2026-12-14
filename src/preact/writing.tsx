@@ -6,24 +6,19 @@
 // put it away. While it is open its keys are heard before the editor's, so the editor keeps the caret and needs no rule
 // of its own for them.
 //
-// `FormatBar` is the bar over chosen words: the app's tools (a mark pressed where all the words wear it), rules between
-// groups, over the words' first line or under their last (`overWords`), pressed without taking the caret; Alt+F10
-// takes the keys into it, ← → along it, Esc back to the words (`onBack`), and Esc on the words puts it away.
+// `FormatBar`, the bar over chosen words, is `formatbar.tsx`.
 //
 //   <BlockMenu typed={asked} caret={caretBox} onPick={(block) => turnInto(block.id)} onPutAway={() => setAsked(null)} />
-//   <FormatBar words={chosenBox} tools={tools} onTool={(id) => apply(id)} onPutAway={() => setChosen(null)} />
 
-import type { ComponentChildren } from 'preact';
 import { useLayoutEffect, useRef, useState } from 'preact/hooks';
 import type { BlockOffer, Boxed } from '../core/writing.ts';
-import { atCaret, BLOCK_OFFERS, blocksMatching, overWords } from '../core/writing.ts';
-import { tooltip } from '../core/tooltip.ts';
+import { atCaret, BLOCK_OFFERS, blocksMatching } from '../core/writing.ts';
 import { OnBody } from './onbody.tsx';
 
-const room = () => ({ width: document.documentElement.clientWidth, height: document.documentElement.clientHeight });
+export const room = () => ({ width: document.documentElement.clientWidth, height: document.documentElement.clientHeight });
 
 /** Hears keys on the window before anything else while `on`, as long as the part is drawn. */
-function useKeysFirst(on: boolean, heard: (event: KeyboardEvent) => boolean) {
+export function useKeysFirst(on: boolean, heard: (event: KeyboardEvent) => boolean) {
   const latest = useRef(heard);
   latest.current = heard;
   useLayoutEffect(() => {
@@ -106,85 +101,6 @@ export function BlockMenu({ typed, caret, offers = BLOCK_OFFERS, onPick, onPutAw
             <span>{block.hint}</span>
           </div>
         ))}
-      </div>
-    </OnBody>
-  );
-}
-
-/** A tool of the bar over chosen words: its words or its glyph, pressed where the words wear it, its keys said in its tip. */
-export interface BarTool {
-  id: string;
-  label: string;
-  /** What it is drawn as, a square button (a glyph, a letter); its words where there is none ("Comment"). */
-  face?: ComponentChildren;
-  pressed?: boolean;
-  keys?: string;
-}
-
-export interface FormatBarProps {
-  /** The chosen words' box on the screen (their first line's top, their last's foot), or null while nothing is chosen. */
-  words: Boxed | null;
-  /** The tools, a `'rule'` between groups. */
-  tools: readonly (BarTool | 'rule')[];
-  onTool: (id: string) => void;
-  /** Esc on the words: the app takes the bar away (and keeps what is chosen). */
-  onPutAway: () => void;
-  /** Esc in the bar: the keys go back to the words. */
-  onBack?: () => void;
-  label?: string;
-}
-
-export function FormatBar({ words, tools, onTool, onPutAway, onBack, label = 'Chosen words' }: FormatBarProps) {
-  const bar = useRef<HTMLDivElement>(null);
-  const open = words !== null;
-  useLayoutEffect(() => {
-    const held = bar.current;
-    if (!held || !words) return;
-    held.style.maxWidth = `${window.innerWidth - 16}px`;
-    const put = overWords(words, { width: held.offsetWidth, height: held.offsetHeight || 34 }, room());
-    held.style.left = `${put.left}px`;
-    held.style.top = `${put.top}px`;
-  });
-  useKeysFirst(open, (event) => {
-    const inBar = bar.current?.contains(document.activeElement) ?? false;
-    if (event.key === 'F10' && event.altKey) return (bar.current?.querySelector<HTMLElement>('button')?.focus(), true);
-    if (event.key === 'Escape') {
-      if (inBar) onBack?.();
-      else onPutAway();
-      return true;
-    }
-    if (inBar && (event.key === 'ArrowRight' || event.key === 'ArrowLeft' || event.key === 'Home' || event.key === 'End')) {
-      const buttons = [...(bar.current?.querySelectorAll<HTMLElement>('button') ?? [])];
-      const here = buttons.indexOf(document.activeElement as HTMLElement);
-      const to = event.key === 'Home' ? 0 : event.key === 'End' ? buttons.length - 1 : (here + (event.key === 'ArrowRight' ? 1 : buttons.length - 1)) % buttons.length;
-      buttons[to]?.focus();
-      return true;
-    }
-    return false;
-  });
-  if (!open) return null;
-  return (
-    <OnBody>
-      <div ref={bar} class="mg-format-bar" role="toolbar" aria-label={label}>
-        {tools.map((tool, index) =>
-          tool === 'rule' ? (
-            <span key={`rule-${index}`} class="mg-format-rule" aria-hidden="true" />
-          ) : (
-            <button
-              key={tool.id}
-              type="button"
-              class={`mg-format-tool${tool.face ? ' mg-format-icon' : ''}`}
-              data-tool={tool.id}
-              aria-label={tool.label}
-              aria-pressed={tool.pressed === undefined ? undefined : tool.pressed}
-              {...tooltip(tool.label, tool.keys)}
-              onMouseDown={(event) => event.preventDefault()}
-              onClick={() => onTool(tool.id)}
-            >
-              {tool.face ?? tool.label}
-            </button>
-          ),
-        )}
       </div>
     </OnBody>
   );

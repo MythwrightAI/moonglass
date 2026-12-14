@@ -71,10 +71,14 @@ export { groupDepth, groupSaid, rulesHoldOf, isRuleGroup, ruleJoinOf, keptRules,
 export type { RuleClause, RuleGroup, RuleJoin, ThreeBoxes } from '../core/rulegroups.ts';
 export { exactly, momentOf, since, timeSaidIn } from '../core/moments.ts';
 export type { ReaderClock } from '../core/moments.ts';
-export { BlockMenu, FormatBar } from './writing.tsx';
-export type { BlockMenuProps, FormatBarProps, BarTool } from './writing.tsx';
-export { BlockHandle, boxWithin, LiveCarets } from './blockhandle.tsx';
-export type { BlockHandleProps, HandleBlock, OtherWriter } from './blockhandle.tsx';
+export { BlockMenu } from './writing.tsx';
+export type { BlockMenuProps } from './writing.tsx';
+export { FormatBar, InkFace } from './formatbar.tsx';
+export type { FormatBarProps, BarTool } from './formatbar.tsx';
+export { BLOCK_TURNS, barMenuAt, blockMenuItems, inkMenu, inkSaid, TURN_INTO, turnMenu, WORD_INKS, wordInkOf } from '../core/inks.ts';
+export type { BarMenu, BarMenuLine, InkSide, WordInk } from '../core/inks.ts';
+export { BlockHandle, boxWithin, LiveCarets, LiveFaces } from './blockhandle.tsx';
+export type { BlockHandleProps, HandleBlock, LiveFace, OtherWriter } from './blockhandle.tsx';
 export { atCaret, BLOCK_OFFERS, blockAtY, blocksMatching, dropLineAt, landedIndex, landingAt, overWords, slashAsked } from '../core/writing.ts';
 export type { BlockOffer, Boxed, Span as BlockSpan } from '../core/writing.ts';
 export { CanvasMarks } from './canvasmarks.tsx';

@@ -4,6 +4,23 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.87.0 (2026-12-14)
+
+The bar's menus and link box, a block's menu's lines, and the faces at a page's head (road step 9, gap 110; decision
+0109).
+
+- `FormatBar` (now `src/preact/formatbar.tsx`): a tool's `menu` opens under the bar as Mythwright's (at least 170 px, 4 px
+  in, lines 28 px with a 20 px swatch, a heading at 11 px in capitals), or over it where there is no room; a line is
+  `onTool(tool, line)`; ↓ or Enter opens it on what is checked, Esc back to the tool. `link`, `onLink`, `onLinkPutAway`:
+  the box asking where a link leads, under the tools.
+- The palette by name: `WORD_INKS`, `inkSaid`, `wordInkOf`, `inkMenu`, `InkFace`, the classes `mg-ink`, `mg-ink-face` and
+  `mg-ink-swatch`; `TURN_INTO`, `turnMenu`, `barMenuAt`; `BarMenu`, `BarMenuLine`, `InkSide`, `WordInk`.
+- `blockMenuItems` and `BLOCK_TURNS`: a block's menu's lines as Mythwright's, for the kit's menu.
+- `LiveFaces` and `LiveFace`: everybody else at a page's head, 26 px faces each 6 px over the next, an agent's square.
+- 0.84.0's parts held to gap 110's measures: the handle, the drop line, the `/` menu and the carets are as it says.
+- The demo's Writer: its bar's colours, Turn into and Link, the grip's menu, faces at its head; `test/barmenus.mjs` with
+  the shot `bar-menus`; `writer.mjs`'s shot `block-menu` with the head.
+
 ## 0.86.0 (2026-12-14)
 
 A design canvas's frame, layers and inspector (road step 10, gap 111; decision 0108).

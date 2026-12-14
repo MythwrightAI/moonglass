@@ -154,3 +154,4 @@ that exists, and this index to every entry with its status and date.
 | [0106](0106-a-block-editors-parts-for-the-apps-own-editor.md) | A block editor's parts, for the app's own editor | accepted | 2026-12-14 |
 | [0107](0107-a-design-canvass-marks-and-snapping.md) | A design canvas's marks, and snapping | accepted | 2026-12-14 |
 | [0108](0108-a-design-canvass-frame-layers-and-inspector.md) | A design canvas's frame, layers and inspector | accepted | 2026-12-14 |
+| [0109](0109-the-bars-menus-a-blocks-lines-and-live-faces.md) | The bar's menus and link box, a block's lines, and the faces at a page's head | accepted | 2026-12-14 |

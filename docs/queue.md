@@ -39,6 +39,7 @@ demo entries, a decision entry, `docs/parts.md` and the changelog. Versions stay
   at once.
 - 0.86.0 (step 10's frame, layers and inspector, gap 111, moonglass-22): `design.mjs` and `designside.mjs` passed in
   three copies at once.
+- 0.87.0 (step 9's remaining parts, gap 110, moonglass-23): `barmenus.mjs` and `writer.mjs` passed in three copies at once.
 
 ## Next, in order
 
@@ -99,9 +100,9 @@ A6. **What the client's road steps 9 and 10 wait on** (the coordinator, 2026-12-
      (`mythwright-app/ui`: its writer, live page and drawer). Its engine is ProseMirror with live editing over
      ProseMirror's steps to the daemon, so what the client draws went first (0.84.0, decision 0106: `BlockMenu`,
      `FormatBar`, `BlockHandle`, `LiveCarets`, the editor the app's). **Waiting on the owner's word**: whether the kit
-     holds the editor itself, ProseMirror as a module the app supplies as three is (0004). Left meanwhile: the bar's
-     menus (Text colour, Background, Turn into) and a link box, a block's menu's lines, and the live faces at a page's
-     head, each as Mythwright's.
+     holds the editor itself, ProseMirror as a module the app supplies as three is (0004). The bar's menus (Text colour,
+     Background, Turn into), its link box, a block's menu's lines and the live faces at a page's head are in 0.87.0
+     (decision 0109); nothing drawn of step 9 is left but the engine.
    - **Step 10, design**: the parts the design canvas borrows from the kit (inventory 25, the parity's step 10): snapping
      with guides, a layers tree and an inspector, measured against Mythwright's Design page; then `FrameCanvas` itself
      (0068) after canvas-mix. Where to read in `mythwright-app/ui/src`: `views/designlayers.tsx` (85 lines),
@@ -116,9 +117,9 @@ A6. **What the client's road steps 9 and 10 wait on** (the coordinator, 2026-12-
      62 px tiles with a 22 px mark (`design.css`, `designbar.css`).
 A7. **Gaps 110 to 113 from the client's inventory** (the coordinator, 2026-12-14; the client's `docs/parity.md` has the
    measures of each):
-   - **110**, the block editor: check 0.84.0's parts against its measures (a handle two 22 by 24 buttons and an 18 px
-     grip, a 3 px drop line, the `/` menu 264 px wide and at most 320 tall, others as 26 px faces over the page and
-     2 px carets) and close any difference with step 9's remaining parts.
+   - **110**, the block editor: done in 0.87.0. 0.84.0's parts met its measures (a handle two 22 by 24 buttons and an
+     18 px grip, a 3 px drop line, the `/` menu 264 px wide and at most 320 tall, 2 px carets); the 26 px faces came with
+     `LiveFaces`.
    - **111**, the design canvas's frame: step 10 above.
    - **112**, an icon picker, after step 10: a grid of 32 px cells 2 px apart (40 px on a phone), the factory's own emoji
      among them at 22 px, a tint chosen by an 18 px round swatch; a page's icon 64 px over its title (`icons.css`,

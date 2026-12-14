@@ -3,12 +3,17 @@
 // offers the blocks and turns the line into the one taken; words chosen bring the bar over them, Bold, Italic and
 // Underline pressed where the words wear them, and Comment. Each block has its handle at its left (`+` adds a line with
 // the menu open, the grip carries it or opens its menu), and Planner, another writer, has a caret and words chosen.
+// The bar's Text colour, Background and Turn into open their menus, Link its box; the grip's menu is the kit's menu with
+// a block's lines; the faces of the others stand at the page's head.
 
 import { useEffect, useRef, useState } from 'preact/hooks';
 import type { MoonGlass } from '../src/core/app.ts';
 import type { BlockOffer, Boxed } from '../src/core/writing.ts';
+import type { InkSide, WordInk } from '../src/core/inks.ts';
+import { blockMenuItems, inkMenu, turnMenu, wordInkOf } from '../src/core/inks.ts';
+import type { MenuItem } from '../src/core/menu.ts';
 import { slashAsked } from '../src/core/writing.ts';
-import { BlockHandle, BlockMenu, boxWithin, FormatBar, LiveCarets } from '../src/preact/index.ts';
+import { BlockHandle, BlockMenu, boxWithin, FormatBar, Glyph, InkFace, LiveCarets, LiveFaces } from '../src/preact/index.ts';
 import type { BarTool, HandleBlock, OtherWriter } from '../src/preact/index.ts';
 
 /** What each block becomes: the element it is drawn as. */
@@ -24,6 +29,9 @@ const MADE: Record<string, () => HTMLElement> = {
   code: () => document.createElement('pre'),
   divider: () => document.createElement('hr'),
 };
+
+/** What a block drawn as an element is, of what Turn into offers. */
+const TURNED: Record<string, string> = { P: 'text', H1: 'h1', H2: 'h2', H3: 'h3', UL: 'bullets', OL: 'numbers', BLOCKQUOTE: 'quote', PRE: 'code' };
 
 function listOf(kind: 'ul' | 'ol', class_?: string): HTMLElement {
   const list = document.createElement(kind);
@@ -53,6 +61,11 @@ function Writer({ app }: { app: MoonGlass }) {
   const [caretBlock, setCaretBlock] = useState<string | null>(null);
   const [others, setOthers] = useState<OtherWriter[]>([]);
   const made = useRef(0);
+  const [inks, setInks] = useState<Record<InkSide, WordInk | null>>({ text: null, ground: null });
+  const [line, setLine] = useState<string | null>(null);
+  const [link, setLink] = useState<string | null>(null);
+  // The words chosen as the link box opened, chosen again as it is sent: the box takes the caret meanwhile.
+  const linking = useRef<Range | null>(null);
 
   // Each block's span in the box the handle lies in, and Planner's caret and words, measured again as the page changes.
   const measure = () => {
@@ -85,6 +98,8 @@ function Writer({ app }: { app: MoonGlass }) {
   const look = () => {
     const held = page.current;
     const range = getSelection()?.rangeCount ? getSelection()!.getRangeAt(0) : null;
+    // The bar's own box (where a link leads) holds the keys: the words stay chosen meanwhile.
+    if (document.activeElement?.closest('.mg-format-bar')) return;
     if (!held || !range || !held.contains(range.startContainer)) return (setAsked(null), setChosen(null));
     if (!range.collapsed && range.toString().trim()) {
       const rects = range.getClientRects();
@@ -92,6 +107,10 @@ function Writer({ app }: { app: MoonGlass }) {
       const last = rects[rects.length - 1] ?? first;
       setChosen({ left: first.left, top: first.top, bottom: last.bottom });
       setMarks({ bold: document.queryCommandState('bold'), italic: document.queryCommandState('italic'), underline: document.queryCommandState('underline') });
+      const start = range.startContainer instanceof Element ? range.startContainer : range.startContainer.parentElement;
+      const inked = (side: InkSide) => wordInkOf((start?.closest(`.mg-ink[data-side="${side}"]`) as HTMLElement | null)?.dataset.ink);
+      setInks({ text: inked('text'), ground: inked('ground') });
+      setLine(TURNED[blockAt(held, range.startContainer)?.tagName ?? ''] ?? null);
       return setAsked(null);
     }
     setChosen(null);
@@ -146,9 +165,117 @@ function Writer({ app }: { app: MoonGlass }) {
     { id: 'bold', label: 'Bold', face: <b>B</b>, pressed: marks.bold, keys: 'Ctrl+B' },
     { id: 'italic', label: 'Italic', face: <i style="font-family: serif">I</i>, pressed: marks.italic, keys: 'Ctrl+I' },
     { id: 'underline', label: 'Underline', face: <u>U</u>, pressed: marks.underline, keys: 'Ctrl+U' },
+    { id: 'link', label: 'Link', face: <Glyph name="link" /> },
+    'rule',
+    { id: 'color', label: 'Text colour', face: <InkFace side="text" ink={inks.text} />, menu: inkMenu('text', inks.text) },
+    { id: 'bg', label: 'Background colour', face: <InkFace side="ground" ink={inks.ground} />, menu: inkMenu('ground', inks.ground) },
+    'rule',
+    { id: 'turn', label: 'Turn into', face: 'Turn into', menu: turnMenu(line) },
     'rule',
     { id: 'comment', label: 'Comment' },
   ];
+
+  /** The words chosen put in a colour, or on one: wrapped in a span the page draws by the kit's inks. */
+  const inkWords = (side: InkSide, ink: string) => {
+    const range = getSelection()?.rangeCount ? getSelection()!.getRangeAt(0) : null;
+    if (!range || range.collapsed) return;
+    const words = range.extractContents();
+    words.querySelectorAll(`.mg-ink[data-side="${side}"]`).forEach((one) => one.replaceWith(...one.childNodes));
+    const span = document.createElement('span');
+    span.className = 'mg-ink';
+    span.dataset.side = side;
+    if (ink) span.dataset.ink = ink;
+    span.append(words);
+    range.insertNode(span);
+    const again = document.createRange();
+    again.selectNodeContents(span);
+    getSelection()?.removeAllRanges();
+    getSelection()?.addRange(again);
+    look();
+  };
+  /** The line the words are in turned into another block, its words kept. */
+  const turnLine = (to: string) => {
+    const held = page.current;
+    const range = getSelection()?.rangeCount ? getSelection()!.getRangeAt(0) : null;
+    const block = held && range ? blockAt(held, range.startContainer) : null;
+    if (!block) return;
+    const made = MADE[to]!();
+    const into = made.querySelector('li') ?? made;
+    into.append(...block.childNodes);
+    made.dataset.id = block.dataset.id;
+    block.replaceWith(made);
+    const again = document.createRange();
+    again.selectNodeContents(into);
+    getSelection()?.removeAllRanges();
+    getSelection()?.addRange(again);
+    measure();
+    look();
+  };
+  const tool = (id: string, line?: string) => {
+    if (id === 'comment') return app.toasts.add('Comment on the words chosen');
+    if (id === 'color' || id === 'bg') return inkWords(id === 'color' ? 'text' : 'ground', line ?? '');
+    if (id === 'turn') return line && turnLine(line);
+    if (id === 'link') {
+      const range = getSelection()?.rangeCount ? getSelection()!.getRangeAt(0) : null;
+      linking.current = range?.cloneRange() ?? null;
+      return setLink((range?.startContainer.parentElement?.closest('a') as HTMLAnchorElement | null)?.getAttribute('href') ?? '');
+    }
+    document.execCommand(id);
+    look();
+  };
+  const linked = (href: string) => {
+    setLink(null);
+    const range = linking.current;
+    page.current?.focus();
+    if (range) {
+      getSelection()?.removeAllRanges();
+      getSelection()?.addRange(range);
+    }
+    if (href.trim()) document.execCommand('createLink', false, href.trim());
+    else document.execCommand('unlink');
+    look();
+  };
+
+  // A block's menu: the kit's menu with a block's lines, each done here.
+  useEffect(
+    () =>
+      app.menus.add({
+        id: 'writer.block',
+        title: 'Block',
+        items: (id) => {
+          const held = page.current;
+          const all = held ? ([...held.children] as HTMLElement[]) : [];
+          const at = all.findIndex((one) => one.dataset.id === id);
+          const block = all[at];
+          if (!block) return [];
+          const done = (item: MenuItem): MenuItem => {
+            if (item.kind === 'separator' || item.kind === 'heading') return item;
+            const run = () => {
+              if (item.id.startsWith('turn:')) {
+                const range = document.createRange();
+                range.selectNodeContents(block);
+                getSelection()?.removeAllRanges();
+                getSelection()?.addRange(range);
+                return turnLine(item.id.slice(5));
+              }
+              if (item.id === 'delete') block.remove();
+              else if (item.id === 'duplicate') {
+                const copy = block.cloneNode(true) as HTMLElement;
+                delete copy.dataset.id;
+                block.after(copy);
+              }
+              else if (item.id === 'up') block.previousElementSibling?.before(block);
+              else if (item.id === 'down') block.nextElementSibling?.after(block);
+              else if (item.id === 'comment') app.toasts.add('Comment on the block');
+              measure();
+            };
+            return { ...item, run } as MenuItem;
+          };
+          return blockMenuItems({ kind: TURNED[block.tagName] ?? (block.tagName === 'HR' ? 'divider' : null), at, of: all.length, comments: true }).map(done);
+        },
+      }),
+    [],
+  );
 
   const caretIn = (line: HTMLElement, at: number) => {
     const caret = document.createRange();
@@ -161,6 +288,16 @@ function Writer({ app }: { app: MoonGlass }) {
 
   return (
     <div class="demo-writer" ref={holder}>
+      <div class="demo-writer-head">
+        <span>Notes</span>
+        <LiveFaces
+          faces={[
+            { id: 'planner', name: 'Planner', colour: 'var(--mg-cat-2)', agent: true, said: 'Planner, an agent, is writing' },
+            { id: 'ada', name: 'Ada Byron', colour: 'var(--mg-cat-1)', said: 'Ada Byron is reading' },
+            { id: 'lin', name: 'Lin', colour: 'var(--mg-cat-4)', said: 'Lin is reading' },
+          ]}
+        />
+      </div>
       <div
         ref={page}
         class="demo-writer-page"
@@ -189,7 +326,10 @@ function Writer({ app }: { app: MoonGlass }) {
           measure();
           caretIn(line.firstChild as HTMLElement, 1);
         }}
-        onMenu={(id) => app.toasts.add(`The menu of block ${blocks.findIndex((one) => one.id === id) + 1}`)}
+        onMenu={(id, grip) => {
+          const at = grip.getBoundingClientRect();
+          app.menus.show('writer.block', { x: at.left, y: at.bottom + 2 }, id, grip.matches(':focus-visible'));
+        }}
         onMove={(id, to) => {
           const held = page.current;
           const one = blockOf(id);
@@ -212,13 +352,19 @@ function Writer({ app }: { app: MoonGlass }) {
       <FormatBar
         words={chosen}
         tools={tools}
-        onTool={(id) => {
-          if (id === 'comment') return app.toasts.add('Comment on the words chosen');
-          document.execCommand(id);
-          look();
-        }}
+        onTool={tool}
         onPutAway={() => setChosen(null)}
         onBack={() => page.current?.focus()}
+        link={link}
+        onLink={linked}
+        onLinkPutAway={() => {
+          setLink(null);
+          const range = linking.current;
+          if (range) {
+            getSelection()?.removeAllRanges();
+            getSelection()?.addRange(range);
+          }
+        }}
       />
     </div>
   );

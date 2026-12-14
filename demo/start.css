@@ -156,3 +156,13 @@
 .demo-writer-page ul.todo {
   list-style: '☐  ';
 }
+
+.demo-writer-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  max-width: 720px;
+  margin: 0 0 12px;
+  color: var(--mg-dim);
+  font-size: calc(12px * var(--mg-size));
+}

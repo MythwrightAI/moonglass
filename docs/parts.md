@@ -803,6 +803,24 @@ A settings line chosen by a box at its left: `{ id, label, press, pick: (on) => 
 
 `test/writing.test.ts`, `test/writer.mjs` with the shot `block-menu`. The demo's Writer, from the palette.
 
+The bar's menus, its link box, a block's menu and the faces at a page's head (decision 0109):
+
+```tsx
+<FormatBar words={box} tools={[bold, 'rule', { id: 'color', label: 'Text colour', face: <InkFace side="text" ink={ink} />, menu: inkMenu('text', ink) },
+  { id: 'turn', label: 'Turn into', face: 'Turn into', menu: turnMenu(line) }]} onTool={(id, line) => act(id, line)}
+  link={href} onLink={makeLink} onLinkPutAway={() => setHref(null)} onPutAway={hide} />
+app.menus.add({ id: 'block', title: 'Block', items: (id) => blockMenuItems({ kind, at, of, comments }).map(withRun) });
+<LiveFaces faces={[{ id, name, colour: 'var(--mg-cat-2)', agent: true, said: 'Planner is writing' }]} />
+```
+
+- A tool's `menu` (`BarMenu`: `heading`, `label`, `lines` with `ink` and `checked`) opens under the bar, over it where
+  there is no room (`barMenuAt`). `WORD_INKS` are Mythwright's eight names; a page draws words in one with
+  `<span class="mg-ink" data-side="text" data-ink="blue">`. `TURN_INTO`, `turnMenu`, `blockMenuItems`, `BLOCK_TURNS`.
+- `LiveFaces`: 26 px faces, 6 px over the next, a 2 px ring, initials at 10.5 px and 700; `onFace` and `pressed` make
+  them buttons.
+
+`test/inks.test.ts`, `test/barmenus.mjs` with the shot `bar-menus`.
+
 ## A design canvas's marks, and snapping
 
 ```tsx
