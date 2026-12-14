@@ -98,6 +98,9 @@
   align-items: center;
   gap: 6px;
   height: calc(var(--mg-outline-height, 28px) * var(--mg-tall));
+  /* The room at its left by its level, from the tokens `outline-in` and `outline-step` (moonglass-20): a stylesheet may
+     say another without !important, since nothing is written on the line itself but its level. */
+  padding-left: calc(var(--mg-outline-in, 6px) + var(--mg-outline-depth, 0) * var(--mg-outline-step, 16px));
   padding-right: calc(6px * var(--mg-density));
   border-radius: var(--mg-radius);
   color: var(--mg-text);
@@ -469,6 +472,8 @@
 .mg-outline-guide,
 .mg-outline-joint {
   position: absolute;
+  /* Under the twist of the level it is at (`--mg-outline-at`), 7 px into it. */
+  left: calc(var(--mg-outline-in, 6px) + var(--mg-outline-at, 0) * var(--mg-outline-step, 16px) + 7px);
   top: 0;
   bottom: 0;
   border-left: 1px solid var(--mg-line-strong);

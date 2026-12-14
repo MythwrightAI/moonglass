@@ -42,6 +42,24 @@ try {
   const recents = await page.locator('.mg-outline-section[aria-label="Recents"] .mg-outline-quick').allTextContents();
   said(shown && /^Safety opened$/.test((await toast()) ?? '') && recents.join(',') === 'Safety', `a pinned page opens and shows its line (${await toast()}), and is among the Recents`);
 
+  // A line's room at its left is the stylesheet's (moonglass-20): by its level and the tokens, or a rule of the app's own.
+  const room = await page.evaluate(() => {
+    const line = [...document.querySelectorAll('.mg-outline-line')].find((one) => Number(one.getAttribute('aria-level')) > 1);
+    if (!line) return null;
+    const level = Number(line.getAttribute('aria-level')) - 1;
+    const usual = getComputedStyle(line).paddingLeft;
+    const outline = line.closest('.mg-outline');
+    outline.style.setProperty('--mg-outline-step', '24px');
+    const stepped = getComputedStyle(line).paddingLeft;
+    outline.style.removeProperty('--mg-outline-step');
+    const own = Object.assign(document.createElement('style'), { textContent: '.mg-outline .mg-outline-line { padding-left: 30px; }' });
+    document.head.append(own);
+    const ruled = getComputedStyle(line).paddingLeft;
+    own.remove();
+    return { inline: line.style.paddingLeft, usual, stepped, ruled, level };
+  });
+  said(room && room.inline === '' && room.usual === `${6 + room.level * 16}px` && room.stepped === `${6 + room.level * 24}px` && room.ruled === '30px', `a line's room at its left is the stylesheet's: ${room?.usual} on a line of level ${(room?.level ?? 0) + 1}, ${room?.stepped} with a step of 24 px, and an app's own rule wins with no !important`);
+
   // Alt and the arrows move a page; a move the source refuses is said.
   await page.click('.mg-outline-tool:has-text("Expand all")');
   await line('Wheels').click();

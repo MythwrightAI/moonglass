@@ -464,7 +464,8 @@ app.commands.add({ id: 'workspace.search', name: 'Search the workspace', run: ()
   name; `cursorMark="focus"` marks the keyboard's line only while the outline has the keyboard; a node `small` is a
   lesser line (a channel's member). Tokens, each default today's: `outline-title-size` (13), `outline-title-weight`
   (600), `outline-tool` (22), `outline-height` (28), `outline-small-height` (26), `outline-small-size` (12.5) and
-  `outline-keys-size` (10.5).
+  `outline-keys-size` (10.5); a line's room at its left `outline-in` (6) and each level's `outline-step` (16), written in
+  the stylesheet, so an app's own rule for it needs no `!important` (0.88.0).
 - As a rail drawn flat (ArgoFab's asks, 0.68.0, decision 0091): `marks="drawn"` draws a line's `mark` and leaves it
   unread, its `note` saying it; `indent="none"` puts every line on one left edge, the levels still said; `insideSaid`
   gives the words of the dot on a folded heading holding the current one; `cursorMark="ring"` leaves the keyboard's line

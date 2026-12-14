@@ -40,6 +40,8 @@ demo entries, a decision entry, `docs/parts.md` and the changelog. Versions stay
 - 0.86.0 (step 10's frame, layers and inspector, gap 111, moonglass-22): `design.mjs` and `designside.mjs` passed in
   three copies at once.
 - 0.87.0 (step 9's remaining parts, gap 110, moonglass-23): `barmenus.mjs` and `writer.mjs` passed in three copies at once.
+- 0.88.0 (moonglass-20, an outline line's left room by the stylesheet): `outline.mjs` passed in three copies at once;
+  `outlines`, `lazy`, `repo`, `steps` and `tokens` on its tree.
 
 ## Next, in order
 

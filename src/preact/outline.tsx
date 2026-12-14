@@ -429,7 +429,7 @@ export function Outline({ source, label, onOpen, pinned = [], onPinned, recent: 
               aria-expanded={line.branch ? line.open : undefined}
               aria-selected={node.id === at}
               tabIndex={node.id === at ? 0 : -1}
-              style={{ paddingLeft: `${6 + depthOf(line.depth) * 16}px`, '--mg-outline-cols': String(columns.length), '--mg-outline-cols-room': `${colsRoom}px` }}
+              style={{ '--mg-outline-depth': String(depthOf(line.depth)), '--mg-outline-cols': String(columns.length), '--mg-outline-cols-room': `${colsRoom}px` }}
               onPointerDown={(event) => onPointerDown(event, node.id)}
               onClick={(event) => {
                 if (drag) return;
@@ -441,8 +441,8 @@ export function Outline({ source, label, onOpen, pinned = [], onPinned, recent: 
             >
               {guide && (
                 <span class="mg-outline-guides" aria-hidden="true">
-                  {guide.guides.map((one, step) => one === 'through' && <span key={step} class="mg-outline-guide" style={{ left: `${6 + depthOf(step) * 16 + 7}px` }} />)}
-                  {guide.joint && <span class={`mg-outline-joint is-${guide.joint}`} style={{ left: `${6 + depthOf(line.depth - 1) * 16 + 7}px` }} />}
+                  {guide.guides.map((one, step) => one === 'through' && <span key={step} class="mg-outline-guide" style={{ '--mg-outline-at': String(depthOf(step)) }} />)}
+                  {guide.joint && <span class={`mg-outline-joint is-${guide.joint}`} style={{ '--mg-outline-at': String(depthOf(line.depth - 1)) }} />}
                 </span>
               )}
               <span class={`mg-outline-twist${line.branch ? '' : ' mg-outline-leaf'}${line.open ? ' mg-outline-open' : ''}`} aria-hidden="true">

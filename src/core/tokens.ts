@@ -202,6 +202,8 @@ export const KIT_TOKENS: readonly Token[] = [
   { id: 'boxed-title-size', kind: 'px', says: "A boxed panel's title's size, at the look's usual size", init: 15, least: 8, most: 32, css: '--mg-boxed-title-size' },
   { id: 'boxed-title-weight', kind: 'number', says: "A boxed panel's title's weight, 100 to 900", init: 650, least: 100, most: 900, css: '--mg-boxed-title-weight' },
   { id: 'outline-tool', kind: 'px', says: "A side panel's head's icon tools' size, at the look's usual height", init: 22, least: 12, most: 48, css: '--mg-outline-tool' },
+  { id: 'outline-in', kind: 'px', says: "An outline's line's room at its left before its first level", init: 6, least: 0, most: 48, css: '--mg-outline-in' },
+  { id: 'outline-step', kind: 'px', says: "How much further in an outline's line is for each level", init: 16, least: 0, most: 48, css: '--mg-outline-step' },
   { id: 'outline-height', kind: 'px', says: "An outline's line's height, at the look's usual height", init: 28, least: 14, most: 64, css: '--mg-outline-height' },
   { id: 'outline-small-height', kind: 'px', says: "A lesser outline line's height (a member under its channel), at the look's usual height", init: 26, least: 12, most: 64, css: '--mg-outline-small-height' },
   { id: 'outline-small-size', kind: 'px', says: "A lesser outline line's size of text, at the look's usual size", init: 12.5, least: 8, most: 32, css: '--mg-outline-small-size' },

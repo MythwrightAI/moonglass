@@ -4,6 +4,15 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.88.0 (2026-12-14)
+
+An outline line's room at its left is the stylesheet's (moonglass-20, ArgoFab's ask).
+
+- An `Outline` line says only its level (`--mg-outline-depth`); its left padding is written in `outline.css` from the
+  tokens `outline-in` (6 px) and `outline-step` (16 px), and a guide's or joint's place the same way
+  (`--mg-outline-at`). An app's own rule for a line's padding now wins with no `!important`. The measures are unchanged.
+- `test/outline.mjs` holds a step changed by its token and an app's rule winning.
+
 ## 0.87.0 (2026-12-14)
 
 The bar's menus and link box, a block's menu's lines, and the faces at a page's head (road step 9, gap 110; decision
