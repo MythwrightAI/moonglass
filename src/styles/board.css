@@ -48,7 +48,7 @@
 }
 
 .mg-board-count {
-  color: var(--mg-dim);
+  color: var(--mg-board-count-ink, var(--mg-dim));
   font-family: var(--mg-mono);
   font-size: calc(var(--mg-board-count-size, 11px) * var(--mg-size));
   font-weight: var(--mg-board-count-weight, 400);
@@ -107,7 +107,7 @@
   box-sizing: border-box;
   padding: calc(var(--mg-board-card-block, 7px) * var(--mg-density)) calc(var(--mg-board-card-inline, 9px) * var(--mg-density));
   overflow: hidden;
-  border: 1px solid var(--mg-line-strong);
+  border: 1px solid var(--mg-board-card-edge, var(--mg-line-strong));
   border-radius: var(--mg-radius);
   background: var(--mg-raised-solid);
   color: var(--mg-text);

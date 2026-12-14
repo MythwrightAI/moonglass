@@ -339,12 +339,16 @@ chosen by a press and the arrows; the shot `quiet-words`),
 `node test/smallfields.mjs` (the Small fields in grid iron: a token's editor's boxes, select and colour 28 px tall at 12
 px; the select's list headed where its choices' group changes, ↓ passing over a heading, a press on one choosing nothing,
 End and Enter; the shot `small-fields`),
+`node test/grounds.mjs` (the demo with its main group on the page's ground in grid iron: the group of pages on the
+page's ground and its panels on the panel's, a side panel's line dim at rest and in the words' ink pointed at, a
+column's count faint and a card's edge the line's, a table's heads faint with its head and rows on the page's ground, a
+bot's name in the app's ink, code on the third grey in light; the shot `page-ground`),
 `node test/frame.mjs` (the demo with no strip on its main group, Search among the rail's places, panels meeting on one line, and the Inbox's count
 gone once read; the shot `frame-bare`),
 `node test/desktop.mjs` (the frame's desktop chrome as the desktop window frames the demo: nothing in a browser, the
 top claimed, the three buttons flush with the corner, drag regions, edges, maximised, macOS's room kept) and
 `node test/shots.mjs` (the tabs in every look and the starter, into `docs/shots/`; look at them, and commit them).
-All one hundred and twenty-two use `src/check/browser.mjs`.
+All one hundred and twenty-three use `src/check/browser.mjs`.
 
 **Shots are held to baselines** (0026): every shot a check takes is compared with its baseline in
 `docs/shots/baseline/` as a person sees it (anti-aliasing forgiven, canvases and running figures hidden), and the

@@ -286,8 +286,12 @@ app.rowActions.add({
 });
 // Asked by the address (`?strip=none`): the main group shows one view at a time in place, with no tab strip (decision
 // 0070), its views gone to by the rail, the palette and the keys.
+// Asked by the address (`?ground=page`): the main group stands on the page's own ground where the look says one
+// (decision 0141), its panels beside it on theirs.
 function stripped(main: Group): Group {
-  return new URLSearchParams(location.search).get('strip') === 'none' ? { ...main, strip: false } : main;
+  const asked = new URLSearchParams(location.search);
+  const one: Group = asked.get('ground') === 'page' ? { ...main, ground: 'page' } : main;
+  return asked.get('strip') === 'none' ? { ...one, strip: false } : one;
 }
 // The ledger: a million entries from a server that takes a moment, read a page at a time (decision 0034), Alt+J.
 let ledgerDown = false;

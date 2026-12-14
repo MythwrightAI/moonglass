@@ -18,7 +18,7 @@ const WHO = [
   { author: 'ana', name: 'ana-lima' },
   { author: 'ben', name: 'ben-okafor' },
   { author: 'cleo', name: 'cleo-varga' },
-  { author: 'bot', name: 'line-bot', kind: 'bot' },
+  { author: 'bot', name: 'line-bot', kind: 'bot', nameInk: 'var(--mg-info)' },
   { author: 'me', name: 'You' },
 ];
 const SAID = [
@@ -41,7 +41,7 @@ function history(): Message[] {
     const who = WHO[Math.floor(n / 3) % WHO.length]!;
     // Runs of three by one author a minute apart, a run every fourteen minutes, the last ending five minutes ago.
     const at = CHANNEL_NOW - 5 * 60_000 - (399 - Math.floor(n / 3)) * 14 * 60_000 + ((n % 3) - 2) * 70_000;
-    out.push({ id: `m${String(n).padStart(4, '0')}`, author: who.author, name: who.name, kind: who.kind, at, text: SAID[n % SAID.length]!, replies: n % 7 === 3 ? 1 + (n % 4) : undefined });
+    out.push({ id: `m${String(n).padStart(4, '0')}`, author: who.author, name: who.name, kind: who.kind, nameInk: who.nameInk, at, text: SAID[n % SAID.length]!, replies: n % 7 === 3 ? 1 + (n % 4) : undefined });
   }
   return out;
 }

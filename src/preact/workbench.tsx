@@ -84,7 +84,7 @@ const FOLDED = 34;
 function GroupView({ app, group, icon }: { app: MoonGlass; group: Group; icon?: (glyph: string) => ComponentChildren }) {
   if (group.folded) {
     return (
-      <section class="mg-group mg-group-folded" data-group={group.id} aria-label="A folded panel">
+      <section class="mg-group mg-group-folded" data-group={group.id} data-ground={group.ground} aria-label="A folded panel">
         <div class="mg-fold-strip" role="toolbar" aria-orientation="vertical" aria-label="A folded panel: choose a view to unfold it">
           {group.tabs.map((id) => {
             const view = app.views.get(id);
@@ -99,7 +99,7 @@ function GroupView({ app, group, icon }: { app: MoonGlass; group: Group; icon?: 
     );
   }
   return (
-    <section class="mg-group" data-group={group.id} data-strip={stripShown(group) ? undefined : 'none'}>
+    <section class="mg-group" data-group={group.id} data-ground={group.ground} data-strip={stripShown(group) ? undefined : 'none'}>
       {stripShown(group) && <TabStrip app={app} group={group} icon={icon} />}
       <div class="mg-body">
         {group.tabs.map((id) => {

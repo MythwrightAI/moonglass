@@ -2074,3 +2074,18 @@ app.places.routes.add({ id: 'article', path: '/articles/:id', title, make, headA
 
 `test/smallfields.mjs` with the shot `small-fields`. The demo's Small fields, from the palette.
 
+## The page's own ground, and quieter inks
+
+```tsx
+group('pages', ['start', 'board'])           // in the app's layout, then:
+{ ...pagesGroup, ground: 'page' }            // stands on --mg-page-ground where the look says one
+{ id, author, name: 'line-bot', nameInk: 'var(--mg-info)', at, text }   // a message's name in the app's ink
+```
+
+- Gap 217: the group of pages on the page's ground, its panels on the panel's. Gaps 218, 220 and 221: a column's count,
+  a table's heads in words, a card's edge, a side panel's line at rest and code's grey ground are variables a look says
+  (`--mg-board-count-ink`, `--mg-head-ink`, `--mg-board-card-edge`, `--mg-outline-ink`, `--mg-code-ground`). Gap 219: a
+  message's `nameInk`.
+
+`test/grounds.mjs` with the shot `page-ground`; the demo with `?ground=page`.
+

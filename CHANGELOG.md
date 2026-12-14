@@ -4,6 +4,19 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.134.0 (2026-12-14)
+
+The page's own ground, and quieter inks a look says (gaps 217 to 221, decision 0141).
+
+- A dock group's `ground: 'page'`: the group of pages on `--mg-page-ground` where a look says one, a table's head and
+  frozen columns in it too; its panels stay on the panel's ground (gap 217).
+- `--mg-board-count-ink`, `--mg-head-ink` (a table's heads in words) and `--mg-board-card-edge` (gap 218);
+  `--mg-outline-ink`, a side panel's line at rest, the words' ink pointed at, chosen or strong (gap 220);
+  `--mg-code-ground`, code on a grey ground (gap 221). Mythwright's looks say each: the page's ground, the faint ink,
+  the line's colour, dim and the third grey.
+- A message's `nameInk`: its sayer's name in a colour the app says (gap 219); the demo's line bot in the info ink.
+- The demo's `?ground=page`; `test/grounds.mjs` with the shot `page-ground`. Grid iron's shots take the quieter inks.
+
 ## 0.133.0 (2026-12-14)
 
 Fields at a small panel's height, and headings in a select's list (gaps 187 and 189).

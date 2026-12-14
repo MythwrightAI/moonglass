@@ -111,6 +111,16 @@
   box-shadow: var(--mg-depth);
 }
 
+/* A group that holds the pages stands on the page's own ground where the look says one (decision 0141, gap 217), and
+   a table's head and frozen columns in it with it. */
+.mg-group[data-ground='page'] {
+  background: var(--mg-page-ground, var(--mg-glass));
+}
+
+.mg-group[data-ground='page'] :is(.mg-frozen, .mg-table-head) {
+  background: var(--mg-page-ground, var(--mg-head-bg));
+}
+
 .mg-group:focus-within {
   border-color: var(--mg-focus-border);
   box-shadow: var(--mg-focus-depth);

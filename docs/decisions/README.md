@@ -186,3 +186,4 @@ that exists, and this index to every entry with its status and date.
 | [0138](0138-a-gallery-of-the-apps-pictures.md) | A gallery of the app's pictures | accepted | 2026-12-14 |
 | [0139](0139-a-path-of-steps.md) | A path of steps | accepted | 2026-12-14 |
 | [0140](0140-keys-as-caps.md) | Keys as caps, and a line bare until pointed at | accepted | 2026-12-14 |
+| [0141](0141-the-page-ground-and-quieter-inks.md) | The page's own ground, and quieter inks a look says | accepted | 2026-12-14 |

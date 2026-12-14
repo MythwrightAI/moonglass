@@ -25,6 +25,11 @@ export interface Group {
    * browser does, its views gone to by places, commands and keys.
    */
   strip?: boolean;
+  /**
+   * What it stands on (decision 0141): the panel's ground (the usual), or `page`, the page's own ground where a look
+   * says one (`--mg-page-ground`), for the group that holds the pages beside groups of panels.
+   */
+  ground?: 'page';
 }
 
 export interface Split {

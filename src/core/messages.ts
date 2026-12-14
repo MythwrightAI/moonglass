@@ -26,6 +26,8 @@ export interface Message {
   replies?: number;
   /** A quiet word after the name: `agent`, `bot`. */
   kind?: string;
+  /** The ink of the name, a colour the app says by who said it (`var(--mg-info)` for a bot); the words' ink where none. */
+  nameInk?: string;
 }
 
 /** What a message list is fed by: the messages it has, those older fetched on asking, and what may be done with one. */

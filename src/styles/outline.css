@@ -103,7 +103,9 @@
   padding-left: calc(var(--mg-outline-in, 6px) + var(--mg-outline-depth, 0) * var(--mg-outline-step, 16px));
   padding-right: calc(6px * var(--mg-density));
   border-radius: var(--mg-radius);
-  color: var(--mg-text);
+  /* `--mg-outline-ink`: the line's words at rest, in the words' ink unless a look says a quieter one (gap 220); pointed
+     at, chosen or strong (a project at the top) they are in the words' ink. */
+  color: var(--mg-outline-ink, var(--mg-text));
   font-size: calc(13px * var(--mg-size));
   outline: none;
   cursor: default;
@@ -112,6 +114,12 @@
 
 .mg-outline-line:hover {
   background: color-mix(in srgb, var(--mg-text) 5%, transparent);
+  color: var(--mg-text);
+}
+
+.mg-outline-line[aria-selected='true'],
+.mg-outline-line.is-strong {
+  color: var(--mg-text);
 }
 
 .mg-outline-line[aria-selected='true'] {

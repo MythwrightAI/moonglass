@@ -326,7 +326,9 @@ export function MessageList(props: MessageListProps) {
         <div class="mg-message-main">
           {!carried && (
             <div class="mg-message-head">
-              <span class="mg-message-name">{message.name}</span>
+              <span class="mg-message-name" style={message.nameInk ? { color: message.nameInk } : undefined}>
+                {message.name}
+              </span>
               {message.kind && <span class="mg-message-quiet">{message.kind}</span>}
               <span class="mg-message-quiet">{message.sending ? 'Sending…' : time(message.at)}</span>
             </div>

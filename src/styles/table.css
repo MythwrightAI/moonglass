@@ -175,7 +175,7 @@ select.mg-cell-input {
 /* A table's look (decision 0076): heads in the words' case, the first field bold or in the link's ink, lines between the
    columns, rules between rows, what fills the width, the + column, a row's menu, bands drawn apart and a foot. */
 .mg-table[data-heads='words'] .mg-table-head {
-  color: var(--mg-dim);
+  color: var(--mg-head-ink, var(--mg-dim));
   font-size: calc(12.5px * var(--mg-size));
   font-weight: 400;
   letter-spacing: 0;

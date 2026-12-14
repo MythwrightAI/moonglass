@@ -184,7 +184,8 @@
   --mg-code-grey: var(--mg-prose-code-grey, 0);
   border: calc(1px - 1px * var(--mg-code-grey)) solid var(--mg-line);
   border-radius: var(--mg-radius);
-  background: color-mix(in srgb, color-mix(in srgb, var(--mg-text) 7%, var(--mg-bg)) calc(100% * var(--mg-code-grey)), var(--mg-panel-solid));
+  /* The grey a look may say (`--mg-code-ground`, gap 221), else the words' ink a little over the page's ground. */
+  background: color-mix(in srgb, var(--mg-code-ground, color-mix(in srgb, var(--mg-text) 7%, var(--mg-bg))) calc(100% * var(--mg-code-grey)), var(--mg-panel-solid));
 }
 
 .mg-prose-code-head {
