@@ -269,12 +269,16 @@ under its way back with where each was said, each measured; Mark all as read, â†
 `node test/switcherfoot.mjs` (the Side inbox's foot in grid iron: the workspace switcher as Mythwright's side panel's
 foot, as wide as its room and 36 px tall, its name and tile measured; its menu 256 px wide, Esc, another workspace by
 the keys; the shot `switcher-foot`),
+`node test/overlays.mjs` (the overlays as Mythwright's looks draw them: the palette and Search everything 780 px wide
+12vh down with their field and lines measured, the keys' sheet 620 px, a short dialog 12vh from the top, a toast 380 px
+wide 40 px from the right and 60 from the foot, and the palette as the kit's own look draws it; the shot
+`overlays-palette`),
 `node test/frame.mjs` (the demo with no strip on its main group, Search among the rail's places, panels meeting on one line, and the Inbox's count
 gone once read; the shot `frame-bare`),
 `node test/desktop.mjs` (the frame's desktop chrome as the desktop window frames the demo: nothing in a browser, the
 top claimed, the three buttons flush with the corner, drag regions, edges, maximised, macOS's room kept) and
 `node test/shots.mjs` (the tabs in every look and the starter, into `docs/shots/`; look at them, and commit them).
-All one hundred and one use `src/check/browser.mjs`.
+All one hundred and two use `src/check/browser.mjs`.
 
 **Shots are held to baselines** (0026): every shot a check takes is compared with its baseline in
 `docs/shots/baseline/` as a person sees it (anti-aliasing forgiven, canvases and running figures hidden), and the
@@ -322,7 +326,7 @@ never a deletion.
   words an app tunes (a line, examples, a choice of backdrop) are tokens of words (0057), read with `text`, `lines` and
   `choice`; a size that says `lengths` takes a length written in CSS, checked piece by piece (0091). **A size of text is written times `--mg-size`**, a row's or control's height times `--mg-tall` and its
   padding times `--mg-density`, and rows laid out by number read `useRowHeight` (0061); the text's line height is the
-  `line` token, a kit button's height `button-height`, and prose's page type tokens (0072); a person's look is
+  `line` token, a kit button's height `button-height`, and prose's page type tokens (0072); an overlay's measures (the palette, the search, the keys' sheet, a dialog's place, a toast) are variables a look sets (0130); a person's look is
   `wearLooks`; **a refusal or an error is drawn in `var(--mg-error)`** (0066). **Markdown is drawn by `Prose`** from plain values, never as HTML; an image only through the app's
   `resolveImage` (0062); a page under it as a block where the app names it (`pageBlock`, 0079).
 - **The desktop window is `moonglass-window`** (0049): an app runs in it unchanged; what it knows of the window is

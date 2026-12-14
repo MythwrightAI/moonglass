@@ -1,0 +1,110 @@
+// The overlays as Mythwright's client draws them, worn by its looks (gaps 152, 153, 180 and 181), on the demo in grid
+// iron: the palette and Search everything 780 px wide 12vh from the top, the field 43.75 px tall with no line of its own,
+// a command 36 px tall and a found thing 38; the keys' sheet 620 px wide, its title at 13 px, its groups at 11 px, a
+// key's line 32 px; a short dialog 12vh from the top and a toast 380 px wide, 9 by 12 px in, 40 px from the right and
+// 60 from the foot; and the same overlays as the kit's own look draws them elsewhere. Its shot `overlays-palette`.
+//
+//   node test/overlays.mjs [address] [--accept]   the address defaults to http://127.0.0.1:7791 (./serve first)
+
+import { baselines } from '../src/check/baseline.mjs';
+import { launch, reporter, unreachable, waitForBadge } from '../src/check/browser.mjs';
+
+const address = process.argv.slice(2).find((one) => !one.startsWith('--')) ?? 'http://127.0.0.1:7791';
+const { said, end } = reporter();
+const pictures = baselines('overlays', said);
+const browser = await launch();
+const near = (a, b, by = 0.5) => Math.abs(a - b) <= by;
+const W = 1600;
+const H = 1000;
+
+try {
+  const page = await browser.newPage({ viewport: { width: W, height: H }, colorScheme: 'dark' });
+  const errors = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  await page.goto(`${address}/?still&tier=full`);
+  await waitForBadge(page, '.line-badge');
+  await page.evaluate(() => document.activeElement?.blur());
+  const box = (selector) =>
+    page.evaluate((selector) => {
+      const one = document.querySelector(selector);
+      if (!one) return null;
+      const b = one.getBoundingClientRect();
+      const s = getComputedStyle(one);
+      return { rule: s.borderBottomWidth, top: b.top, bottom: b.bottom, left: b.left, right: b.right, width: one.offsetWidth, height: b.height, size: s.fontSize, line: s.lineHeight, weight: s.fontWeight, padding: s.padding };
+    }, selector);
+  const palette = async (name) => {
+    await page.keyboard.press('Control+k');
+    await page.waitForSelector('.mg-palette-field');
+    await page.keyboard.type(name);
+    await page.waitForFunction((name) => document.querySelector('.mg-palette:not([data-presence="leaving"]) .mg-palette-list [aria-selected="true"] span')?.textContent === name, name, { timeout: 5000 });
+    await page.keyboard.press('Enter');
+    await page.waitForSelector('.mg-palette:not([data-presence="leaving"])', { state: 'detached', timeout: 5000 });
+  };
+  const steady = (selector) => page.waitForFunction((selector) => document.querySelector(selector)?.closest('[data-presence]')?.dataset.presence !== 'entering', selector, { timeout: 5000 });
+
+  // The kit's own look first: the palette 560 px wide 14vh down, its field with its line.
+  await page.keyboard.press('Control+k');
+  await page.waitForSelector('.mg-palette .mg-palette-field');
+  await steady('.mg-palette');
+  const own = { dialog: await box('.mg-palette'), field: await box('.mg-palette-field') };
+  said(near(own.dialog.width, 560) && near(own.dialog.top, 0.14 * H, 1) && own.field.rule === '1px', `in the kit's own look the palette is ${own.dialog.width} px wide, ${own.dialog.top.toFixed(0)} px down, its field with its line under it`);
+  await page.keyboard.press('Escape');
+  await page.waitForSelector('.mg-palette', { state: 'detached', timeout: 5000 });
+
+  await palette('Look: grid-iron');
+  await page.waitForFunction(() => document.documentElement.dataset.theme === 'grid-iron');
+
+  await page.keyboard.press('Control+k');
+  await page.waitForSelector('.mg-palette .mg-palette-field');
+  await steady('.mg-palette');
+  await page.keyboard.type('Open view');
+  await page.waitForSelector('.mg-palette-list li[role="option"]');
+  let at = { dialog: await box('.mg-palette'), field: await box('.mg-palette-field'), line: await box('.mg-palette-list li[role="option"]'), list: await box('.mg-palette-list') };
+  said(near(at.dialog.width, 780) && near(at.dialog.top, 0.12 * H, 1), `the palette is ${at.dialog.width} px wide, ${at.dialog.top.toFixed(0)} px down (12vh)`);
+  said(near(at.field.height, 43.75, 0.1) && at.field.padding === '14px 16px 8px' && at.field.rule === '0px' && at.list, `its field is ${at.field.height} px tall, ${at.field.padding} in, no line of its own`);
+  said(near(at.line.height, 36, 0.1) && at.line.padding === '6px 10px', `a command is ${at.line.height} px tall, ${at.line.padding} in`);
+  await page.mouse.move(W - 10, H - 10);
+  await pictures.look(page, 'overlays-palette', { mask: ['.mg-topbar .mg-spark', '.mg-toasts'] });
+  await page.keyboard.press('Escape');
+  await page.waitForSelector('.mg-palette', { state: 'detached', timeout: 5000 });
+
+  await page.keyboard.press('Control+Shift+f');
+  await page.waitForSelector('.mg-search-all .mg-palette-field');
+  await steady('.mg-search-all');
+  await page.keyboard.type('gear');
+  await page.waitForSelector('.mg-search-all li[role="option"]');
+  at = { dialog: await box('.mg-search-all'), field: await box('.mg-search-all .mg-palette-field'), line: await box('.mg-search-all li[role="option"]') };
+  said(near(at.dialog.width, 780) && near(at.field.height, 43.75, 0.1) && near(at.line.height, 38, 0.1) && at.line.padding === '8px 10px', `Search everything is ${at.dialog.width} px wide, its field ${at.field.height} px, a found thing ${at.line.height} px tall`);
+  await page.keyboard.press('Escape');
+  await page.waitForSelector('.mg-search-all', { state: 'detached', timeout: 5000 });
+
+  await page.keyboard.press('?');
+  await page.waitForSelector('.mg-sheet .mg-sheet-row');
+  await steady('.mg-sheet');
+  at = { sheet: await box('.mg-sheet'), title: await box('.mg-sheet-head h2'), group: await box('.mg-sheet-group h3'), row: await box('.mg-sheet-row') };
+  said(near(at.sheet.width, 620) && at.title.size === '13px' && at.title.line === '18.85px' && at.group.size === '11px' && at.group.line === '15.95px' && near(at.row.height, 32, 0.1), `the keys' sheet is ${at.sheet.width} px wide, its title at ${at.title.size} on ${at.title.line}, a group at ${at.group.size}, a key's line ${at.row.height} px`);
+  await page.keyboard.press('Escape');
+  await page.waitForSelector('.mg-sheet', { state: 'detached', timeout: 5000 });
+
+  await palette('Open view: Columns');
+  await page.click('.mg-view:not([hidden]) .demo-columns-arrange');
+  await page.waitForSelector('.mg-dialog');
+  await steady('.mg-dialog');
+  at = { dialog: await box('.mg-dialog') };
+  said(near(at.dialog.top, 0.12 * H, 1), `a short dialog stands ${at.dialog.top.toFixed(1)} px from the top (12vh), not centred`);
+  await page.keyboard.press('Escape');
+  await page.waitForSelector('.mg-dialog', { state: 'detached', timeout: 5000 });
+
+  await page.evaluate(() => window.moonglassDemo.app.toasts.add('The link to the Orders was copied to the clipboard, with the view and its filters as they are now.'));
+  await page.waitForSelector('.mg-toast');
+  await steady('.mg-toast');
+  at = { toast: await box('.mg-toast') };
+  said(near(at.toast.width, 380) && at.toast.padding === '9px 12px' && near(at.toast.right, W - 40) && near(at.toast.bottom, H - 60), `a toast is ${at.toast.width} px wide, ${at.toast.padding} in, ${(W - at.toast.right).toFixed(0)} px from the right and ${(H - at.toast.bottom).toFixed(0)} from the foot`);
+  said((await unreachable(page)).length === 0, `every command of the demo has a key or the palette (${(await unreachable(page)).join(', ') || 'none left'})`);
+  said(errors.length === 0, `no page errors (${errors.join('; ') || 'none'})`);
+} catch (error) {
+  said(false, error.message.split('\n').slice(0, 3).join(' '));
+} finally {
+  await browser.close();
+}
+process.exit(end('overlays'));

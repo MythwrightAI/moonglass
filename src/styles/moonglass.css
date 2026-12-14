@@ -690,12 +690,13 @@ button {
   display: flex;
   justify-content: center;
   align-items: flex-start;
-  padding-top: 14vh;
+  /* How far down the palette, the search and the keys' sheet stand (`--mg-overlay-top`, decision 0130). */
+  padding-top: var(--mg-overlay-top, 14vh);
   background: rgba(2, 4, 10, 0.55);
 }
 
 .mg-palette {
-  width: min(560px, 92vw);
+  width: var(--mg-palette-width, min(560px, 92vw));
   border-radius: var(--mg-radius);
   border: 1px solid var(--mg-line-strong);
   background: var(--mg-panel-solid);
@@ -705,9 +706,9 @@ button {
 
 .mg-palette-field {
   width: 100%;
-  padding: calc(16px * var(--mg-density)) calc(18px * var(--mg-density));
+  padding: var(--mg-palette-field-pad, calc(16px * var(--mg-density)) calc(18px * var(--mg-density)));
   border: 0;
-  border-bottom: 1px solid var(--mg-line);
+  border-bottom: var(--mg-palette-field-rule, 1px) solid var(--mg-line);
   background: transparent;
   color: var(--mg-text);
   font: inherit;
@@ -716,6 +717,8 @@ button {
 }
 
 .mg-palette-list {
+  /* Where the field draws no line under itself, the list draws it over itself. */
+  border-top: calc(1px - var(--mg-palette-field-rule, 1px)) solid var(--mg-line);
   max-height: 50vh;
   margin: 0;
   padding: calc(6px * var(--mg-density));
@@ -727,10 +730,17 @@ button {
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: calc(9px * var(--mg-density)) calc(12px * var(--mg-density));
+  box-sizing: border-box;
+  min-height: var(--mg-palette-line-least, 0);
+  padding: var(--mg-palette-line-pad, calc(9px * var(--mg-density)) calc(12px * var(--mg-density)));
   border-radius: var(--mg-radius);
   color: var(--mg-dim);
   cursor: pointer;
+}
+
+.mg-search-all .mg-palette-list li[role='option'] {
+  min-height: var(--mg-search-line-least, var(--mg-palette-line-least, 0));
+  padding: var(--mg-search-line-pad, var(--mg-palette-line-pad, calc(9px * var(--mg-density)) calc(12px * var(--mg-density))));
 }
 
 .mg-palette-list li > span {

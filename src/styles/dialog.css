@@ -25,7 +25,8 @@
   flex-direction: column;
   width: var(--mg-dialog-width, min(520px, calc(100vw - 32px)));
   max-height: min(80vh, 720px);
-  translate: -50% -50%;
+  /* Centred, or as `--mg-dialog-lift` says (decision 0130): a short dialog higher, a tall one still centred. */
+  translate: -50% var(--mg-dialog-lift, -50%);
   border: 1px solid var(--mg-line-strong);
   border-radius: var(--mg-radius);
   background: var(--mg-drawer-bg);

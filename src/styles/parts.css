@@ -841,7 +841,7 @@
 
 /* The shortcuts sheet. */
 .mg-sheet {
-  width: min(760px, 94vw);
+  width: var(--mg-sheet-width, min(760px, 94vw));
   max-height: 78vh;
   display: flex;
   flex-direction: column;
@@ -863,7 +863,8 @@
 
 .mg-sheet-head h2 {
   margin: 0;
-  font-size: calc(15px * var(--mg-size));
+  font-size: calc(var(--mg-sheet-title-size, 15px) * var(--mg-size));
+  font-weight: var(--mg-sheet-title-weight, 700);
   white-space: nowrap;
 }
 
@@ -886,14 +887,14 @@
 
 .mg-sheet-group {
   break-inside: avoid;
-  margin-top: 12px;
+  margin-top: var(--mg-sheet-group-top, 12px);
 }
 
 .mg-sheet-group h3 {
-  margin: 0 0 4px;
-  font-size: calc(10.5px * var(--mg-size));
+  margin: var(--mg-sheet-group-room, 0 0 4px);
+  font-size: calc(var(--mg-sheet-group-size, 10.5px) * var(--mg-size));
   font-weight: 600;
-  letter-spacing: 0.12em;
+  letter-spacing: var(--mg-sheet-group-spacing, 0.12em);
   text-transform: uppercase;
   color: var(--mg-faint);
 }
@@ -904,8 +905,11 @@
 
 .mg-sheet-row {
   display: flex;
+  align-items: center;
   justify-content: space-between;
   gap: 10px;
+  box-sizing: border-box;
+  min-height: var(--mg-sheet-row-least, 0);
   padding: calc(4px * var(--mg-density)) 0;
   border-bottom: 1px solid color-mix(in srgb, var(--mg-line) 60%, transparent);
 }

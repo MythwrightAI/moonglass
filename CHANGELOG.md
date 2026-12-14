@@ -4,6 +4,22 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.110.0 (2026-12-14)
+
+The palette, the search, the keys' sheet, a dialog's place and a toast as Mythwright's looks draw them (gaps 152,
+153, 180 and 181; decision 0130).
+
+- Each overlay's measures are variables with the kit's values as their defaults: `--mg-overlay-top`,
+  `--mg-palette-width`, `--mg-palette-field-pad`, `--mg-palette-field-rule`, `--mg-palette-line-pad` and `-least`,
+  `--mg-search-line-pad` and `-least`, `--mg-sheet-width`, `--mg-sheet-title-size` and `-weight`,
+  `--mg-sheet-group-size`, `-room`, `-spacing` and `-top`, `--mg-sheet-row-least`, `--mg-dialog-lift`,
+  `--mg-toast-width`, `-pad` and `-mark`, `--mg-toasts-right` and `-bottom`.
+- Mythwright's looks (grid iron, rosé pine, tokyo midnight) set them as its client draws them: a dialog 12vh from the
+  top unless too tall for it; the palette and the search 780 px wide, the field 43.75 px with no line of its own, a
+  command 36 px and a found thing 38; the keys' sheet 620 px, its title at 13 px, a group at 11 px, a key's line 32 px;
+  a toast 380 px wide, 9 by 12 px in, 40 px from the right and 60 from the foot.
+- `test/overlays.mjs` with the shot `overlays-palette`.
+
 ## 0.109.0 (2026-12-14)
 
 The workspace switcher at a side panel's foot, and a menu's own width (gap 179; decision 0129).

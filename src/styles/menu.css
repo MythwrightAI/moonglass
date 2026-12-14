@@ -152,8 +152,8 @@
 
 .mg-toasts {
   position: fixed;
-  right: 16px;
-  bottom: 16px;
+  right: var(--mg-toasts-right, 16px);
+  bottom: var(--mg-toasts-bottom, 16px);
   z-index: var(--mg-toast-z, 110);
   display: flex;
   flex-direction: column;
@@ -166,10 +166,10 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  max-width: min(420px, calc(100vw - 32px));
-  padding: calc(8px * var(--mg-density)) calc(8px * var(--mg-density)) calc(8px * var(--mg-density)) calc(12px * var(--mg-density));
+  max-width: var(--mg-toast-width, min(420px, calc(100vw - 32px)));
+  padding: var(--mg-toast-pad, calc(8px * var(--mg-density)) calc(8px * var(--mg-density)) calc(8px * var(--mg-density)) calc(12px * var(--mg-density)));
   border: 1px solid var(--mg-line-strong);
-  border-left: 2px solid var(--mg-dim);
+  border-left: var(--mg-toast-mark, 2px) solid var(--mg-dim);
   border-radius: var(--mg-radius);
   background: var(--mg-palette-bg);
   -webkit-backdrop-filter: var(--mg-palette-filter);

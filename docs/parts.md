@@ -1743,3 +1743,21 @@ app.menus.add({ id: 'spaces', title: 'Workspaces', width: 256, items: () => … 
 - A registered menu's `width` draws it that wide, within the window.
 
 `test/switcherfoot.mjs` with the shot `switcher-foot`. The demo's Side inbox, from the palette.
+
+## Overlays measured by a look's variables
+
+```css
+:root[data-theme='my-look'] {
+  --mg-overlay-top: 12vh;
+  --mg-dialog-lift: min(-38vh, -50%);
+  --mg-palette-width: min(780px, 94vw);
+  --mg-toast-width: min(380px, calc(100vw - 56px));
+}
+```
+
+- Decision 0130, gaps 152, 153, 180 and 181: the palette, the search, the keys' sheet, a dialog's place and a toast
+  each read their measures from variables whose defaults are the kit's; Mythwright's looks set its client's.
+- The variables: `--mg-overlay-top`, `--mg-palette-*`, `--mg-search-line-*`, `--mg-sheet-*`, `--mg-dialog-lift`,
+  `--mg-toast-*` and `--mg-toasts-*` (the changelog of 0.110.0 lists each).
+
+`test/overlays.mjs` with the shot `overlays-palette`.

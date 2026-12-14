@@ -10,6 +10,35 @@
   --mg-line-height: 1.45;
   --mg-button-height: 28px;
 }
+
+/* The client's overlays (decision 0130, gaps 152, 153, 180 and 181): a dialog 12vh from the top unless it is too tall
+   for that, centred then; the palette and the search 780 px wide 12vh down, the field 14 by 16 px in and 8 under with
+   no line of its own, a command 36 px tall and a found thing 38; the keys' sheet 620 px wide, its title at 13 px, its
+   groups at 11 px 14 px apart, a key's line 32 px; a toast 380 px wide, 9 by 12 px in, 40 px from the right and 60 from
+   the foot. */
+:root:is([data-theme='grid-iron'], [data-theme='rose-pine'], [data-theme='tokyo-midnight']) {
+  --mg-overlay-top: 12vh;
+  --mg-dialog-lift: min(-38vh, -50%);
+  --mg-palette-width: min(780px, 94vw);
+  --mg-palette-field-pad: 14px 16px 8px;
+  --mg-palette-field-rule: 0px;
+  --mg-palette-line-pad: 6px 10px;
+  --mg-palette-line-least: 36px;
+  --mg-search-line-pad: 8px 10px;
+  --mg-search-line-least: 38px;
+  --mg-sheet-width: min(620px, 94vw);
+  --mg-sheet-title-size: 13px;
+  --mg-sheet-group-top: 0px;
+  --mg-sheet-group-size: 11px;
+  --mg-sheet-group-room: 14px 0 4px;
+  --mg-sheet-group-spacing: 0.06em;
+  --mg-sheet-row-least: 32px;
+  --mg-toast-width: min(380px, calc(100vw - 56px));
+  --mg-toast-pad: 9px 12px;
+  --mg-toast-mark: 1px;
+  --mg-toasts-right: 40px;
+  --mg-toasts-bottom: 60px;
+}
 /* Grid iron: greys and blacks, and a burnt orange for what is live. */
 :root[data-theme='grid-iron'] {
   --mg-bg: #0c0c0c;
