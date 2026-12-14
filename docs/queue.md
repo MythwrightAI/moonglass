@@ -63,6 +63,18 @@ A3. **Five more gaps from the client** (the coordinator, 2026-12-13, after 97 an
      order and the order tools fold under "…" as Mythwright's; a second send beside Send ("Ask them to discuss").
    - **101** (in 0.79.0): `CommentedText` draws its own plain text with positions in it, so a page drawn by `Prose` cannot be
      commented on in its margin: find the commented words by their quote, as Mythwright does.
+A4. **Four more gaps from the client** (the coordinator, 2026-12-13, after 100 and 101 and before canvas-mix; the client's
+   `docs/parity.md` says each in full; measured against `mythwright-app/ui` as the others).
+   - **104**: a choice's options as Mythwright's list of tags put in order: a row an option drawn as a tag in its colour,
+     a grip at its left to drag it (or Alt and an arrow), Rename and Remove at its right, its colour and what it means
+     opened from a button beside it, a line at its foot to add one. The client uses a `TagBox` meanwhile.
+   - **105**: a filter builder of rules joined by and or or, in groups, as Mythwright's (`filtergroup.tsx`): a rule
+     three boxes (a field, how it is held, a value) the app gives; an automation's If is the same builder.
+   - **106**: replies drawn as a tree, a part of the kit: each reply under the one it answers, a step in with a line at
+     its left, no deeper than eight, face, name and time over its words, Reply opening a box under it, a long chain folded
+     past its third reply saying how many are under the fold, and a reply marked as what answered the page.
+   - **107**: a settings line chosen by a box at its left, as Mythwright's History picks two revisions to compare, the
+     line itself still opening what it is.
 B. **The sign-in part**, in 0.75.0 (moonglass-10), drafted and kept outside the repository in
    `compare/target/mg-signin-wip/` beside the workspace (the part, its stylesheet, the demo page, the check, its
    parts section and decision 0095 written as drafts). Left to do: the tokens `signin-width` (420), `signin-pad` (22)
@@ -74,7 +86,7 @@ B. **The sign-in part**, in 0.75.0 (moonglass-10), drafted and kept outside the 
    Its decision is drafted as 0095, which the charts took: it is 0097 when it lands.
    It was measured against Mythwright's `views/auth.tsx` and `dialogs.css`: a 420 px box on the bare ground, 22 px in,
    14 px apart, a 20 px/650 title, labels at 12 px, a 34 px button.
-C. Then the canvas-mix prototypes and FrameCanvas, the content editor template and the Simulation template, as below
+C. Then, after A4, the canvas-mix prototypes and FrameCanvas, the content editor template and the Simulation template, as below
    (items 7 and 8, then moonglass-16 and -17 on the board).
 
 Older, for the record:
