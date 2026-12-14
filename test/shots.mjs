@@ -25,8 +25,10 @@ try {
     const box = await page.locator('[data-group="main"]').boundingBox();
     await pictures.look(page, name, { clip: { x: box.x - 6, y: box.y - 6, width: Math.min(900, box.width + 12), height: 150 }, mask: MOVING });
   };
+  // The theme by its command (the Line's settings draw it as a choice, once a row of buttons).
+  const theme = (look) => page.evaluate((look) => window.moonglassDemo.app.run(`theme.${look}`), look);
   for (const look of ['moon', 'neutral', 'calm']) {
-    await page.click(`.mg-segments button:has-text("${look}")`);
+    await theme(look);
     await page.waitForTimeout(300);
     await strip(`tabs-${look}`);
   }
@@ -34,7 +36,7 @@ try {
   await page.waitForTimeout(300);
   await strip('tabs-compact');
   await page.click('.mg-segments button:has-text("comfortable")');
-  await page.click('.mg-segments button:has-text("moon")');
+  await theme('moon');
   // Many tabs in a narrow group: the strip scrolls with faded edges, and lists them all. The dock is plain data, so
   // the views of the bottom group are moved into the main one by hand.
   await page.evaluate(() => {

@@ -4,6 +4,12 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.68.1 (2026-12-13)
+
+- `test/shots.mjs` chooses each look by its command: it looked for the theme as a row of buttons, which the Line's
+  settings have drawn as a choice for some versions, and so stopped at its first step. Its shot `demo-1440x860` is
+  taken again with the choice in it.
+
 ## 0.68.0 (2026-12-13)
 
 A size token written in CSS, an outline drawn as a flat rail, columns of words, and a message's link opened in place
