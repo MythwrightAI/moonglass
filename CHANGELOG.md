@@ -4,6 +4,14 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.62.1 (2026-12-13)
+
+A fault in a check, found by the whole suite on 0.62.0.
+
+- `test/toolbar.mjs` blurred the composer's words before the tool from "…" had given them the keyboard back (a frame
+  after it writes), so in two copies of three the words took it again and drew their choice into the shot
+  `composer-tools`. It waits for the words to have the keyboard first.
+
 ## 0.62.0 (2026-12-13)
 
 What a change changed, and a text of code shown and edited (decision 0087; inventory 21, 67).

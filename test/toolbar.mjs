@@ -83,6 +83,9 @@ try {
   said(back === 'More formatting' && struck === '~~- hello~~', `Esc gives the keyboard back to "…"; a tool from it used on the words (${struck})`);
 
   await page.evaluate((box) => (document.querySelector(box).style.width = ''), box);
+  // The tool gives the words the keyboard back a frame after it writes them: waited for, or the blur below comes first
+  // and the words take the keyboard (and draw their choice) again before the shot.
+  await page.waitForFunction((field) => document.activeElement === document.querySelector(field), field, { timeout: 3000 }).catch(() => {});
   await page.evaluate(() => document.activeElement?.blur());
   await page.mouse.move(700, 845);
   await pictures.look(page, 'composer-tools', { mask: ['.mg-topbar .mg-spark', '.mg-toasts'] });
