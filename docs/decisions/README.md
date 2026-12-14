@@ -160,3 +160,4 @@ that exists, and this index to every entry with its status and date.
 | [0112](0112-an-icon-picker-and-a-pages-icon.md) | An icon picker and a page's icon over its title | accepted | 2026-12-14 |
 | [0113](0113-a-records-properties-as-a-details-list.md) | A record's properties as a details list, and a row's Open in its first cell | accepted | 2026-12-14 |
 | [0114](0114-a-plain-dialog-a-box-of-pills-and-button-lines.md) | A plain dialog, a box of pills put in order, and lines that open what they name | accepted | 2026-12-14 |
+| [0115](0115-an-inspectors-own-fields-under-no-heading.md) | An inspector's own fields under no heading, and lines of words among fields | accepted | 2026-12-14 |

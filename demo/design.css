@@ -60,11 +60,6 @@
   cursor: default;
 }
 
-.demo-design-kind {
-  margin: 0 0 4px;
-  color: var(--mg-faint);
-}
-
 /* The demo's Packages (`demo/packages.tsx`): the outline at the left, the page and the parts at the right. */
 .demo-packages {
   display: grid;

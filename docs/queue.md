@@ -50,6 +50,8 @@ demo entries, a decision entry, `docs/parts.md` and the changelog. Versions stay
   `cards` on its tree.
 - 0.92.0 (gap 119, moonglass-27): `columns.mjs` passed in three copies at once; `kit`, `trials`, `settings`, `drawer` and
   `glides` on its tree.
+- 0.93.0 (gap 120, moonglass-28): `designside.mjs` and `design.mjs` passed in three copies at once (their shots taken
+  again: the inspector says the node's own fields first); `records` on its tree.
 
 ## Next, in order
 
@@ -138,6 +140,8 @@ A7. **Gaps 110 to 113 from the client's inventory** (the coordinator, 2026-12-14
    - **113**, About's panel heads, done in 0.89.0: Mythwright's panels 14 by 16 px in, the heading at 14 px on
      20.3 with its count beside it and a line under the head inside that room; the kit's `Panel` draws 15 on 21.75 across
      the width with the count at its right (`about.css`).
+A9. **Gap 120 from the client** (its `docs/parity.md`, phase 20): an inspector's own fields (Name, the kind and id
+   faint, Text) over its parts with no heading. Done in 0.93.0 (decision 0115).
 A8. **Gaps 118 and 119 from the client** (the coordinator, 2026-12-14, after 112 and before the templates; the client's
    `docs/parity.md` has the measures):
    - **118**: a record's properties as Mythwright's details list: a 96 px label column, values as plain words (13.5 px)

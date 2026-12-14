@@ -43,10 +43,17 @@ export interface InspectField {
   fixed?: boolean;
 }
 
+/** A line of the app's words among the fields, in the faint ink: a node's kind and id under its Name (gap 120). */
+export interface InspectLine {
+  id: string;
+  line: ComponentChildren;
+}
+
 export interface InspectPart {
-  title: string;
-  /** Its fields, a pair as two side by side. */
-  fields: readonly (InspectField | readonly [InspectField, InspectField])[];
+  /** Its heading; a part with none stands first with no heading and no rule over it: a node's own fields (gap 120). */
+  title?: string;
+  /** Its fields, a pair as two side by side, and lines of words among them. */
+  fields: readonly (InspectField | readonly [InspectField, InspectField] | InspectLine)[];
 }
 
 /** What a change is answered with: a sentence refusing it, or nothing. */
@@ -163,7 +170,7 @@ export function Inspector({ title, look = 'inspector', parts, onChange, onReset,
   const lists = new Map<string, string>();
   for (const part of parts)
     for (const one of part.fields.flat())
-      if (one.offers?.length) {
+      if ('label' in one && one.offers?.length) {
         const key = one.offers.join('\u0000');
         if (!lists.has(key)) lists.set(key, `${own.current}-${lists.size}`);
       }
@@ -185,11 +192,15 @@ export function Inspector({ title, look = 'inspector', parts, onChange, onReset,
       )}
       {!parts.length && empty && <p class="mg-inspect-empty">{empty}</p>}
       {children}
-      {parts.map((part) => (
-        <div key={part.title} class="mg-inspect-part" data-part={part.title}>
-          {!details && <h4>{part.title}</h4>}
+      {parts.map((part, nth) => (
+        <div key={part.title ?? `part-${nth}`} class="mg-inspect-part" data-part={part.title} data-bare={part.title === undefined || undefined}>
+          {!details && part.title !== undefined && <h4>{part.title}</h4>}
           {part.fields.map((one) =>
-            'id' in one ? (
+            'line' in one ? (
+              <p key={one.id} class="mg-inspect-line" data-line={one.id}>
+                {one.line}
+              </p>
+            ) : 'id' in one ? (
               <Field key={one.id} field={one} writes={writes} onChange={onChange} onReset={onReset} offersOf={offersOf} details={details} />
             ) : (
               <div key={`${one[0].id}+${one[1].id}`} class="mg-inspect-pair">

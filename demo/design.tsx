@@ -21,6 +21,7 @@ interface Thing {
   fill?: string;
   opacity?: number;
   sized?: 'fixed' | 'hug' | 'fill';
+  text?: string;
 }
 
 /** The frames on the board, in its pixels. */
@@ -168,6 +169,14 @@ function Design() {
   const card = things.find((one) => one.id === chosen) ?? null;
   const parts: InspectPart[] = card
     ? [
+        // Its own fields first, under no heading, its kind and id between them (gap 120).
+        {
+          fields: [
+            { id: 'name', label: 'Name', value: card.name },
+            { id: 'kind', line: `${card.kind ?? 'box'} · ${card.id}` },
+            ...(card.kind === 'text' ? [{ id: 'text', label: 'Text', value: card.text ?? card.name }] : []),
+          ],
+        },
         {
           title: 'Size',
           fields: [
@@ -186,6 +195,13 @@ function Design() {
     const whole = /^-?[0-9]+(\.[0-9]+)?$/.test(value);
     const box = { ...card.box };
     switch (id) {
+      case 'name':
+        if (!value.trim()) return 'A layer needs a name.';
+        setThings((was) => was.map((one) => (one.id === card.id ? { ...one, name: value.trim() } : one)));
+        return null;
+      case 'text':
+        setThings((was) => was.map((one) => (one.id === card.id ? { ...one, text: value } : one)));
+        return null;
       case 'width':
       case 'height':
         if (!whole || number < 1) return `A ${id} is a number of pixels, 1 or more.`;
@@ -250,9 +266,7 @@ function Design() {
               ]}
               onInsert={insert}
             />
-            <Inspector title={card ? card.name : chosen ? (onBoard(chosen)?.name ?? '') : 'Nothing selected'} parts={parts} onChange={write} onReset={(id) => id === 'fill' && setThings((was) => was.map((one) => (one.id === card?.id ? { ...one, fill: undefined } : one)))} empty="Select a box on a frame to see and change it here.">
-              {card && <p class="demo-design-kind">{card.kind ?? 'box'} · {card.id}</p>}
-            </Inspector>
+            <Inspector title={card ? card.name : chosen ? (onBoard(chosen)?.name ?? '') : 'Nothing selected'} parts={parts} onChange={write} onReset={(id) => id === 'fill' && setThings((was) => was.map((one) => (one.id === card?.id ? { ...one, fill: undefined } : one)))} empty="Select a box on a frame to see and change it here." />
           </>
         }
       >

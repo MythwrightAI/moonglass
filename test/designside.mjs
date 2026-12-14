@@ -123,6 +123,24 @@ try {
   const suffix = await page.evaluate((selector) => getComputedStyle(document.querySelector(selector), '::after').content, `${field('opacity')} .mg-inspect-control`);
   said(near(swatch.width, 14) && near(swatch.x - fillBox.x, 6) && suffix === '"%"', `a colour's swatch is 14 px, 6 px in its box; an opacity says ${suffix} at its end`);
 
+  // Its own fields over the parts, under no heading (gap 120): Name, its kind and id faint under it, then Size.
+  const bare = await style(`${view} .mg-inspect-part[data-bare]`, 'border-top-width', 'padding-top');
+  const bareHeads = await page.evaluate((view) => document.querySelectorAll(`${view} .mg-inspect-part[data-bare] h4`).length, view);
+  const nameLabel = await rect(`${field('name')} .mg-inspect-label`);
+  const nameBox = await rect(`${field('name')} input`);
+  const kindLine = await rect(`${view} .mg-inspect-line[data-line="kind"]`);
+  const kindSaid = await style(`${view} .mg-inspect-line[data-line="kind"]`, 'color', 'margin-bottom');
+  const faint = await page.evaluate(() => {
+    const probe = document.createElement('span');
+    probe.style.color = 'var(--mg-faint)';
+    document.body.append(probe);
+    const said = getComputedStyle(probe).color;
+    probe.remove();
+    return said;
+  });
+  const kindWords = await page.evaluate((view) => document.querySelector(`${view} .mg-inspect-line[data-line="kind"]`).textContent, view);
+  const sizePart = await rect(`${view} .mg-inspect-part[data-part="Size"]`);
+  said(bare['border-top-width'] === '0px' && bare['padding-top'] === '0px' && bareHeads === 0 && near(nameBox.x - nameLabel.x, 73.6 + 6) && near(nameBox.height, 26) && kindLine.y >= nameBox.bottom && kindSaid.color === faint && kindSaid['margin-bottom'] === '4px' && kindWords === 'box · button' && sizePart.y > kindLine.bottom, `the node's own fields stand first under no heading or line: Name's box ${nameBox.height} px, then "${kindWords}" in the faint ink, then Size`);
   await pictures.look(page, 'canvas-frame', { mask: ['.mg-topbar .mg-spark', '.mg-toasts'] });
 
   // Written: a width by Enter; one refused, the words kept, Esc putting it back.

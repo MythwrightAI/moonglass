@@ -891,6 +891,18 @@ const icons = [{ name: 'calendar', words: 'date,schedule' }, …];
 
 `test/pillbox.test.ts`, `test/columns.mjs` with the shot `pill-box`. The demo's Columns, from the palette.
 
+## An inspector's own fields under no heading
+
+```tsx
+<Inspector title={node.name} parts={[
+  { fields: [{ id: 'name', label: 'Name', value: node.name }, { id: 'kind', line: `${node.kind} · ${node.id}` }, { id: 'text', label: 'Text', value: node.text }] },
+  { title: 'Size', fields: [width, height] },
+]} onChange={write} />
+```
+
+- Decision 0115, gap 120: a part with no `title` stands with no heading or rule; `{ id, line }` is a faint line among
+  the fields. `test/designside.mjs`; the demo's Design.
+
 ## A design canvas's marks, and snapping
 
 ```tsx

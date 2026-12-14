@@ -244,6 +244,18 @@
   padding-top: 2px;
 }
 
+.mg-inspect-part[data-bare] {
+  border-top: 0;
+  padding-top: 0;
+}
+
+/* A line of the app's words among the fields, as Mythwright's says a node's kind and id under its Name (gap 120). */
+.mg-inspect-line {
+  margin: 0 0 4px;
+  color: var(--mg-faint);
+  overflow-wrap: anywhere;
+}
+
 .mg-inspect-part h4 {
   margin: 8px 0 4px;
   font-weight: 700;

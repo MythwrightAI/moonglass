@@ -4,6 +4,17 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.93.0 (2026-12-14)
+
+An inspector's own fields over its parts, under no heading (gap 120; decision 0115).
+
+- An `InspectPart`'s `title` is optional: with none, no heading and no rule over it, as Mythwright's inspector stands a
+  node's Name and Text before Size.
+- A part's fields may hold a line of words, `{ id, line }`, in the faint ink 4 px over what follows (a node's kind and
+  id).
+- The demo's Design says the box's Name, its kind and id, and a text's Text first; `test/designside.mjs` holds them
+  (its shot `canvas-frame`, and `design.mjs`'s `canvas-marks`, taken again).
+
 ## 0.92.0 (2026-12-14)
 
 A dialog drawn as Mythwright's small ones, a box of pills put in order, and lines that open what they name (gap 119;
