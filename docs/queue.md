@@ -28,6 +28,7 @@ demo entries, a decision entry, `docs/parts.md` and the changelog. Versions stay
 - 0.79.0 (gap 101): `commentedpage.mjs` passed in three copies at once; `comments`, `prose`, `published` and `avatars`
   on its tree.
 - 0.80.0 (gaps 104 and 107): `properties.mjs` passed in three copies at once; `workshops` and `viewparts` on its tree.
+- The whole suite on 0.80.0's tree (dfc46dc), the batch's end: 78 of 78 passed.
 
 ## Next, in order
 
@@ -87,7 +88,11 @@ B. **The sign-in part**, in 0.75.0 (moonglass-10), drafted and kept outside the 
    Its decision is drafted as 0095, which the charts took: it is 0097 when it lands.
    It was measured against Mythwright's `views/auth.tsx` and `dialogs.css`: a 420 px box on the bare ground, 22 px in,
    14 px apart, a 20 px/650 title, labels at 12 px, a 34 px button.
-C. Then, after A4, the canvas-mix prototypes and FrameCanvas, the content editor template and the Simulation template, as below
+   Left of A4: **106** (replies as a tree) and then **105** (the filter builder).
+C. Then, after A4, the canvas-mix prototypes (a first page of the four ways, `index.html` and `mix.js`, is drafted and
+   kept outside the repository in `compare/target/mg-canvasmix-wip/` beside the workspace: the board as data, each way on
+   WebGPU, WebGL2 and 2D, and the probes `bench`, `capProbe`, `hitProbe` and `exportProbe`, not yet run; the runner and
+   `docs/canvas-mix.md` are still to write), and FrameCanvas, the content editor template and the Simulation template, as below
    (items 7 and 8, then moonglass-16 and -17 on the board).
 
 Older, for the record:
