@@ -105,6 +105,9 @@
   --mg-radius-pill: 999px;
   /* A status badge's corners (decision 0078): the panels' own, or a pill where a look says so (`badge-shape`). */
   --mg-radius-badge: var(--mg-radius);
+  /* A graph's boxed stage (gap 65): the room round it, and its status line's corners (`graph-status-shape`). */
+  --mg-graph-stage-margin: 20px;
+  --mg-radius-status: var(--mg-radius);
   /* The glass composer's corners, the owner's one exception to square corners (decision 0023). */
   --mg-radius-glass: 14px;
   --mg-ease: cubic-bezier(0.22, 1, 0.36, 1);

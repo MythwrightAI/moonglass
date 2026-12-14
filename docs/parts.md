@@ -258,7 +258,31 @@ const source: GraphSource = {
 - Pure: `placesOf`, `layoutStep`, `strengthAt`, `neighboursOf`, `linkedToward`, `onScreen`, `hitAt`, `labelsPlaced`,
   `kept`; the kit `graphLayoutKit` and `runLayout` (in a worker or on the page).
 
-`test/graph.test.ts`; `test/graph.mjs`. The demo's Graph (Alt+L).
+### Drawn as Mythwright's graph (gap 65)
+
+```tsx
+<GraphCanvas app={app} source={source} label="Graph" tools={false} words={filter} hidden={kindsOff}
+  look="boxed" marks="dots" titles="under" forces={{ spacing: 34, push: 520, centre: 0.01 }}
+  dims={dims} deep={() => import('moonglass/three').then((m) => m.graphIn3d)} status={(node) => …} />
+```
+
+- Every option keeps the usual where it is not given. `tools={false}` hides the kit's row of tools for the app's own
+  head, which keeps the filter's `words` and the kinds `hidden`.
+- `look="boxed"`: the stage a box on the page's ground, `graph-stage-margin` (20 px) round it, with a status line at
+  its foot: how it is moved, or the thing chosen; `status` gives its words, `graph-status-shape` its corners.
+- `marks="dots"`: round dots sized by their links (`dotRadius`: 3.5 px to 16, times the square root of the scale);
+  `titles="under"`: titles centred under their dots in the quieter ink, edged in the ground, else over them.
+- `forces` tunes the layout (`spacing`, `pull`, `push`, `damping`, `most`, `centre`): a smaller spacing and push lay
+  it out tighter. The usual forces lay out to the same places as before, to the last bit.
+- `dims={3}` lays it out in three dimensions (each place's `z`) and draws it through `deep`, the three module's
+  `graphIn3d`, loaded as first asked for: spheres of one mesh sized by their links, the links lines of one geometry,
+  the titles of the most linked over it. It is turned by a drag, the arrows go by where each thing is seen, and a
+  press chooses. Without `deep`, a sentence says why there is nothing.
+- The surface says `data-shown` (how many are shown) and `data-view` (its middle and scale) for a person's tools and
+  the checks.
+
+`test/graph.test.ts`; `test/graph.mjs`; `test/atlas.mjs` (the shot `graph-atlas`). The demo's Graph (Alt+L) and Atlas
+(Alt+Shift+A).
 
 ## A table's views
 

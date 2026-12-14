@@ -3,23 +3,33 @@
 // panned by the keys and gestures every surface has (`navigate`); pointing at a thing lights it and its neighbours; a
 // click or the arrows choose one (they go along its links to the nearest that lies their way), F frames it, Enter opens it.
 // Kinds can be turned off and words searched for; the labels never cover one another. The rules are
-// `src/core/graph.ts`.
+// `src/core/graph.ts`; a frame is drawn by `graphpaint.ts`.
+//
+// Its options draw it as Mythwright's graph (gap 65), the usual kept where none is given: the app's own head with the
+// kit's row of tools hidden (`tools={false}`, the app keeping `words` and `hidden`), a boxed stage with a status line
+// at its foot (`look="boxed"`, `status`), round dots sized by their links with titles under them (`marks="dots"`,
+// `titles="under"`), the forces tuned (`forces`), and three dimensions through the three module (`dims={3}`, `deep`).
 //
 //   <GraphCanvas app={app} source={graph} label="Workspace" onOpen={(node) => open(node)} />
 
+import type { ComponentChildren } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import type { MoonGlass } from '../core/app.ts';
-import type { GraphNode, GraphSource, GraphView, Point } from '../core/graph.ts';
-import { hitAt, kept, labelsPlaced, linkedToward, neighboursOf, onScreen, placesOf } from '../core/graph.ts';
+import type { GraphDeep, GraphDeepHandle, GraphNode, GraphSource, GraphView, LayoutForces, Point } from '../core/graph.ts';
+import { dotRadius, hitAt, kept, linkedToward, neighboursOf, placesOf } from '../core/graph.ts';
 import type { LayoutRun } from '../core/graphrun.ts';
 import { runLayout } from '../core/graphrun.ts';
 import { DRAG_FROM } from '../core/drag.ts';
 import { navigate } from '../nav/controller.ts';
+import { markRadius, paintGraph } from './graphpaint.ts';
 
 /** A colour for each kind, in order of first meeting; the app may give its own. */
 const COLOURS = ['#46e3ff', '#ff8a5b', '#9b8cff', '#5dffa8', '#ffd25b', '#ff6bb5', '#7ab8ff', '#c9d36b'];
 /** How long the layout may take of a frame, in milliseconds, so the page stays answering while it lays out. */
 const SLICE_MS = 8;
+/** Up to how many things every title is written in three dimensions; past it, the most linked (`NAMED`) and the chosen. */
+const ALL_NAMED = 12;
+const NAMED = 10;
 
 export interface GraphCanvasProps {
   app: MoonGlass;
@@ -38,16 +48,43 @@ export interface GraphCanvasProps {
   worker?: boolean;
   /** Told the places once the layout has settled: to keep them, or for a check. */
   onSettled?: (places: ReadonlyMap<string, Point>) => void;
+  /** The kit's row of tools over the stage (a search, the kinds, a count); false where the app draws its own head. */
+  tools?: boolean;
+  /** The words the things are filtered by, where the app keeps them (its own filter box). */
+  words?: string;
+  /** The kinds turned off, where the app keeps them (its own toggles). */
+  hidden?: ReadonlySet<string>;
+  /** `boxed`: the stage a box on the page's ground with a status line at its foot (`status`). */
+  look?: 'plain' | 'boxed';
+  /** What the boxed stage's status line says: of the thing chosen, or of none. How it is moved, and the chosen thing, where not given. */
+  status?: (chosen: GraphNode | null) => ComponentChildren;
+  /** A thing's mark: a small square (the usual), or a round dot sized by its links. */
+  marks?: 'squares' | 'dots';
+  /** A thing's title: beside its mark (the usual), or under it. */
+  titles?: 'beside' | 'under';
+  /** The layout's forces, where the kit's usual are not wanted (a smaller `spacing` and `push` for a tighter one). */
+  forces?: Partial<LayoutForces>;
+  /** Drawn flat (the usual) or in three dimensions, by `deep`. */
+  dims?: 2 | 3;
+  /** The painter of three dimensions, loaded as first asked for: `() => import('moonglass/three').then((m) => m.graphIn3d)`. */
+  deep?: () => Promise<GraphDeep>;
+  /** Drawn over the stage, as an app's mark in its corner. */
+  children?: ComponentChildren;
 }
 
-export function GraphCanvas({ app, source, label, onOpen, onChoose, colourOf, worker = true, onSettled }: GraphCanvasProps) {
+export function GraphCanvas(props: GraphCanvasProps) {
+  const { app, source, label, onOpen, onChoose, colourOf, worker = true, onSettled, tools = true, look = 'plain', status, marks = 'squares', titles = 'beside', forces, dims = 2, deep, children } = props;
   const holder = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
+  const deepInto = useRef<HTMLDivElement>(null);
   const [, redraw] = useState(0);
   const [chosen, setChosen] = useState<string | null>(null);
-  const [words, setWords] = useState('');
-  const [off, setOff] = useState<ReadonlySet<string>>(new Set());
-  const state = useRef({ places: new Map<string, Point>(), run: null as LayoutRun | null, settled: false, view: { x: 0, y: 0, scale: 1 } as GraphView, fitted: false, hover: null as string | null, chosen: null as string | null, shown: new Set<string>() });
+  const [ownWords, setWords] = useState('');
+  const [ownOff, setOff] = useState<ReadonlySet<string>>(new Set());
+  const [deepSaid, setDeepSaid] = useState<string | null>(null);
+  const words = props.words ?? ownWords;
+  const off = props.hidden ?? ownOff;
+  const state = useRef({ places: new Map<string, Point>(), run: null as LayoutRun | null, settled: false, view: { x: 0, y: 0, scale: 1 } as GraphView, fitted: false, hover: null as string | null, chosen: null as string | null, shown: new Set<string>(), deep: null as GraphDeepHandle | null });
   const settledTold = useRef(onSettled);
   settledTold.current = onSettled;
   const nodes = source.nodes();
@@ -58,25 +95,30 @@ export function GraphCanvas({ app, source, label, onOpen, onChoose, colourOf, wo
   const shown = kept(nodes, off.size ? new Set(kinds.filter((one) => !off.has(one))) : null, words);
   state.current.shown = shown;
   state.current.chosen = chosen;
+  // What a frame is drawn with, read in the frame: the options as they are now.
+  const drawing = useRef({ colour, marks, titles });
+  drawing.current = { colour, marks, titles };
   // Chosen and told: the app hears each choice, by a press or by the keys, as the node it is.
-  const told = useRef({ onChoose, nodes });
-  told.current = { onChoose, nodes };
+  const told = useRef({ onChoose, onOpen, nodes });
+  told.current = { onChoose, onOpen, nodes };
   const choose = (id: string | null) => {
     setChosen(id);
     told.current.onChoose?.(id === null ? null : (told.current.nodes.find((one) => one.id === id) ?? null));
   };
+  const forcesKey = JSON.stringify(forces ?? {});
 
-  // A new graph lays out again from its first places.
+  // A new graph (or new forces, or a change of dimensions) lays out again from its first places.
   useEffect(() => {
     const lay = () => {
       const now = state.current;
       now.run?.stop();
-      now.places = placesOf(source.nodes());
-      now.run = runLayout({ places: now.places, links: source.links(), worker, moved: () => app.frames.invalidate() });
+      now.places = placesOf(source.nodes(), dims);
+      now.run = runLayout({ places: now.places, links: source.links(), worker, forces, dims, moved: () => (app.frames.invalidate(), now.deep?.moved()) });
       now.settled = false;
       now.fitted = false;
       neighbours.current = neighboursOf(source.links());
       app.frames.invalidate();
+      now.deep?.moved();
       redraw((n) => n + 1);
     };
     lay();
@@ -85,16 +127,39 @@ export function GraphCanvas({ app, source, label, onOpen, onChoose, colourOf, wo
       unlisten?.();
       state.current.run?.stop();
     };
-  }, [source, worker]);
+  }, [source, worker, forcesKey, dims]);
 
+  // The layout, in a worker or a few steps a frame on the page, while it has steps left; the app's frames keep going
+  // only while it has. Drawn flat on the canvas, or told to the painter of three dimensions.
   useEffect(() => {
     const element = holder.current!;
+    const stopGoing = app.frames.keepGoing(() => !(state.current.run?.done() ?? true));
+    const settle = () => {
+      const now = state.current;
+      now.run?.frame(SLICE_MS);
+      const done = now.run?.done() ?? true;
+      // Where it was laid out, and why on the page, for a person's tools and the checks.
+      element.dataset.layout = now.run?.where ?? 'page';
+      if (now.run?.why) element.dataset.layoutWhy = now.run.why;
+      else delete element.dataset.layoutWhy;
+      if (done && !now.settled) {
+        now.settled = true;
+        settledTold.current?.(now.places);
+      }
+      return done;
+    };
+    if (dims === 3) return deepStage(element, settle, stopGoing);
+    return flatStage(element, settle, stopGoing);
+  }, [source, dims]);
+
+  const flatStage = (element: HTMLDivElement, settle: () => boolean, stopGoing: () => void) => {
     const surface = canvas.current!;
     const g = surface.getContext('2d')!;
+    // The room inside the stage's border, which the canvas fills.
     const size = () => {
       const box = element.getBoundingClientRect();
       const ratio = Math.min(2, devicePixelRatio || 1);
-      return { width: box.width, height: box.height, ratio };
+      return { width: box.width - element.clientLeft * 2, height: box.height - element.clientTop * 2, ratio };
     };
     const fit = () => {
       const { width, height } = size();
@@ -103,86 +168,44 @@ export function GraphCanvas({ app, source, label, onOpen, onChoose, colourOf, wo
       const xs = all.map((one) => one.x);
       const ys = all.map((one) => one.y);
       const [left, right, top, bottom] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
-      const scale = Math.min(4, Math.max(0.05, Math.min((width - 60) / Math.max(1, right - left), (height - 60) / Math.max(1, bottom - top))));
+      // Titles under dots take room below and either side of the things at the edges.
+      const room = drawing.current.titles === 'under' ? 96 : 60;
+      const scale = Math.min(drawing.current.marks === 'dots' ? 3 : 4, Math.max(0.05, Math.min((width - room) / Math.max(1, right - left), (height - room) / Math.max(1, bottom - top))));
       state.current.view = { x: (left + right) / 2, y: (top + bottom) / 2, scale };
     };
-    // The layout, in a worker or a few steps a frame on the page, while it has steps left; the app's frames keep
-    // going only while it has.
-    const stopGoing = app.frames.keepGoing(() => !(state.current.run?.done() ?? true));
     const unframe = app.frames.onFrame(() => {
       const now = state.current;
-      now.run?.frame(SLICE_MS);
-      const done = now.run?.done() ?? true;
-      // Where it was laid out, and why on the page, for a person's tools and the checks.
-      element.dataset.layout = now.run?.where ?? 'page';
-      if (now.run?.why) element.dataset.layoutWhy = now.run.why;
-      else delete element.dataset.layoutWhy;
+      const done = settle();
       if (!now.fitted || !done) fit();
       if (done) now.fitted = true;
-      if (done && !now.settled) {
-        now.settled = true;
-        settledTold.current?.(now.places);
-      }
       const { width, height, ratio } = size();
       if (surface.width !== Math.round(width * ratio) || surface.height !== Math.round(height * ratio)) {
         surface.width = Math.max(1, Math.round(width * ratio));
         surface.height = Math.max(1, Math.round(height * ratio));
       }
-      draw(g, width, height, ratio);
+      // Where the view stands, for a person's tools and the checks: its middle in the layout and its scale.
+      const said = `${now.view.x.toFixed(2)} ${now.view.y.toFixed(2)} ${now.view.scale.toFixed(4)}`;
+      if (element.dataset.view !== said) element.dataset.view = said;
+      // Lines and words in the look's own ink, so a light look draws them dark; titles in its quieter ink, edged in the ground.
+      const css = getComputedStyle(element);
+      const { colour: colourNow, marks: marksNow, titles: titlesNow } = drawing.current;
+      paintGraph(g, width, height, ratio, {
+        nodes: source.nodes(),
+        links: source.links(),
+        places: now.places,
+        view: now.view,
+        shown: now.shown,
+        neighbours: neighbours.current,
+        hover: now.hover,
+        chosen: now.chosen,
+        colour: colourNow,
+        marks: marksNow,
+        titles: titlesNow,
+        ink: css.getPropertyValue('--mg-text').trim() || '#e4e4e4',
+        dim: css.getPropertyValue('--mg-dim').trim() || '#a0a0a0',
+        ground: css.backgroundColor && css.backgroundColor !== 'rgba(0, 0, 0, 0)' ? css.backgroundColor : css.getPropertyValue('--mg-bg').trim() || '#000',
+      });
     });
-    const draw = (g2: CanvasRenderingContext2D, width: number, height: number, ratio: number) => {
-      const now = state.current;
-      g2.setTransform(ratio, 0, 0, ratio, 0, 0);
-      g2.clearRect(0, 0, width, height);
-      // Lines and words in the look's own ink, so a light look draws them dark.
-      const ink = getComputedStyle(element).getPropertyValue('--mg-text').trim() || '#e4e4e4';
-      const focus = now.hover ?? now.chosen;
-      const lit = focus ? new Set([focus, ...(neighbours.current.get(focus) ?? [])]) : null;
-      const at = (id: string) => onScreen(now.places.get(id)!, now.view, width, height);
-      g2.lineWidth = 1;
-      for (const link of source.links()) {
-        if (!now.shown.has(link.from) || !now.shown.has(link.to) || !now.places.has(link.from) || !now.places.has(link.to)) continue;
-        const on = lit && lit.has(link.from) && lit.has(link.to) && (link.from === focus || link.to === focus);
-        g2.strokeStyle = ink;
-        g2.globalAlpha = on ? 0.75 : lit ? 0.06 : 0.18;
-        const a = at(link.from);
-        const b = at(link.to);
-        g2.beginPath();
-        g2.moveTo(a.x, a.y);
-        g2.lineTo(b.x, b.y);
-        g2.stroke();
-      }
-      g2.globalAlpha = 1;
-      const order: { id: string; label: string; at: Point }[] = [];
-      for (const node of source.nodes()) {
-        if (!now.shown.has(node.id) || !now.places.has(node.id)) continue;
-        const p = at(node.id);
-        const dim = lit && !lit.has(node.id);
-        g2.globalAlpha = dim ? 0.25 : 1;
-        g2.fillStyle = colour(node.kind ?? '');
-        const r = node.id === now.chosen ? 6 : 4;
-        g2.fillRect(Math.round(p.x - r), Math.round(p.y - r), r * 2, r * 2);
-        if (node.id === now.chosen) {
-          g2.strokeStyle = ink;
-          g2.strokeRect(Math.round(p.x - r - 2) + 0.5, Math.round(p.y - r - 2) + 0.5, r * 2 + 3, r * 2 + 3);
-        }
-        g2.globalAlpha = 1;
-        if (!lit || lit.has(node.id)) order.push({ id: node.id, label: node.label, at: p });
-      }
-      // The labels: the chosen and lit first, then the rest while they fit, none covering another.
-      if (focus) order.sort((a, b) => Number(b.id === focus) - Number(a.id === focus));
-      g2.font = '11px system-ui, sans-serif';
-      g2.textBaseline = 'middle';
-      const zoomedOut = now.view.scale < 0.45 && !lit;
-      for (const box of labelsPlaced(zoomedOut ? order.slice(0, 60) : order, (text) => g2.measureText(text).width)) {
-        const text = order.find((one) => one.id === box.id)!.label;
-        g2.fillStyle = ink;
-        g2.globalAlpha = box.id === focus ? 1 : 0.8;
-        // The chosen thing is drawn larger, with a ring: its label stands off it as far.
-        g2.fillText(text, box.x + (box.id === now.chosen ? 4 : 0), box.y + 7);
-      }
-      g2.globalAlpha = 1;
-    };
     const stopNav = navigate(app, element, {
       zoomBy: (factor, about) => {
         const { width, height } = size();
@@ -202,27 +225,7 @@ export function GraphCanvas({ app, source, label, onOpen, onChoose, colourOf, wo
         app.frames.invalidate();
       },
       fit: () => (fit(), app.frames.invalidate()),
-      // The arrows go along the chosen thing's links to the nearest that lies their way; with nothing chosen, the
-      // thing nearest the middle is chosen first.
-      nudge: (dx, dy) => {
-        const now = state.current;
-        if (!now.chosen) {
-          const middle = now.view;
-          let best: string | null = null;
-          let far = Infinity;
-          for (const id of now.shown) {
-            const at = now.places.get(id);
-            const d = at ? (at.x - middle.x) ** 2 + (at.y - middle.y) ** 2 : Infinity;
-            if (d < far) [best, far] = [id, d];
-          }
-          choose(best);
-          return best !== null;
-        }
-        const key = Math.abs(dx) >= Math.abs(dy) ? (dx < 0 ? 'ArrowLeft' : 'ArrowRight') : dy < 0 ? 'ArrowUp' : 'ArrowDown';
-        const to = linkedToward(now.chosen, key, now.places, neighbours.current);
-        if (to && now.shown.has(to)) choose(to);
-        return true;
-      },
+      nudge: (dx, dy) => nudged(dx, dy, state.current.places, state.current.view),
       frameSelection: () => {
         const now = state.current;
         const at = now.chosen ? now.places.get(now.chosen) : undefined;
@@ -245,14 +248,124 @@ export function GraphCanvas({ app, source, label, onOpen, onChoose, colourOf, wo
       watch.disconnect();
       looks.disconnect();
     };
-  }, [source]);
+  };
+
+  // Three dimensions: the painter loaded as first asked for, mounted into the stage, told as the places move; fitted
+  // once the layout has settled. The arrows go by where each is seen.
+  const deepStage = (element: HTMLDivElement, settle: () => boolean, stopGoing: () => void) => {
+    let gone = false;
+    let handle: GraphDeepHandle | null = null;
+    const unframe = app.frames.onFrame(() => {
+      const done = settle();
+      if (handle && done && !state.current.fitted) {
+        state.current.fitted = true;
+        handle.home();
+      }
+    });
+    // Titles laid over the scene stand where they fall, so only a few are written: the most linked and the chosen.
+    const named = (() => {
+      const all = source.nodes();
+      if (all.length <= ALL_NAMED) return () => true;
+      const most = new Set([...all].sort((a, b) => (neighbours.current.get(b.id)?.size ?? 0) - (neighbours.current.get(a.id)?.size ?? 0)).slice(0, NAMED).map((one) => one.id));
+      return (id: string) => most.has(id) || id === state.current.chosen;
+    })();
+    const watch = new ResizeObserver(() => {
+      const box = element.getBoundingClientRect();
+      handle?.resize(box.width, box.height, Math.min(2, devicePixelRatio || 1));
+    });
+    if (!deep) setDeepSaid('Three dimensions are not offered here: the app gave no painter for them.');
+    else
+      deep().then(
+        (painter) => {
+          if (gone || !deepInto.current) return;
+          handle = painter(deepInto.current, {
+            app,
+            nodes: () => source.nodes(),
+            links: () => source.links(),
+            places: () => state.current.places,
+            shown: () => state.current.shown,
+            chosen: () => state.current.chosen,
+            colour: (kind) => drawing.current.colour(kind),
+            radius: (id) => dotRadius(neighbours.current.get(id)?.size ?? 0),
+            named,
+            choose: (id) => choose(id),
+            open: (id) => {
+              const node = told.current.nodes.find((one) => one.id === id);
+              if (node) told.current.onOpen?.(node);
+            },
+          });
+          state.current.deep = handle;
+          setDeepSaid(null);
+          watch.observe(element);
+          state.current.fitted = false;
+          app.frames.invalidate();
+        },
+        (error: unknown) => !gone && setDeepSaid(`Three dimensions could not be loaded (${(error as Error)?.message ?? error}); the flat graph still draws.`),
+      );
+    // The arrows along links by where each is seen; Enter, Esc and F as on the flat stage.
+    const seenPlaces = () => {
+      const out = new Map<string, Point>();
+      for (const id of state.current.shown) {
+        const at = handle?.seen(id);
+        if (at) out.set(id, at);
+      }
+      return out;
+    };
+    const onKey = (event: KeyboardEvent) => {
+      if (event.altKey || event.ctrlKey || event.metaKey) return;
+      const way = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[event.key];
+      if (!way) return;
+      event.preventDefault();
+      event.stopPropagation();
+      const box = element.getBoundingClientRect();
+      nudged(way[0]!, way[1]!, seenPlaces(), { x: box.width / 2, y: box.height / 2 });
+    };
+    element.addEventListener('keydown', onKey);
+    return () => {
+      gone = true;
+      stopGoing();
+      unframe();
+      watch.disconnect();
+      element.removeEventListener('keydown', onKey);
+      handle?.dispose();
+      state.current.deep = null;
+    };
+  };
+
+  // The arrows go along the chosen thing's links to the nearest that lies their way; with nothing chosen, the thing
+  // nearest the middle is chosen first.
+  const nudged = (dx: number, dy: number, places: ReadonlyMap<string, Point>, middle: Point): boolean => {
+    const now = state.current;
+    if (!now.chosen) {
+      let best: string | null = null;
+      let far = Infinity;
+      for (const id of now.shown) {
+        const at = places.get(id);
+        const d = at ? (at.x - middle.x) ** 2 + (at.y - middle.y) ** 2 : Infinity;
+        if (d < far) [best, far] = [id, d];
+      }
+      choose(best);
+      return best !== null;
+    }
+    const key = Math.abs(dx) >= Math.abs(dy) ? (dx < 0 ? 'ArrowLeft' : 'ArrowRight') : dy < 0 ? 'ArrowUp' : 'ArrowDown';
+    const to = linkedToward(now.chosen, key, places, neighbours.current);
+    if (to && now.shown.has(to)) choose(to);
+    return true;
+  };
 
   // Drawn again as the choice, the filter or the words change.
-  useEffect(() => app.frames.invalidate(), [chosen, words, off]);
+  useEffect(() => {
+    app.frames.invalidate();
+    state.current.deep?.moved();
+  }, [chosen, words, off, marks, titles]);
 
   const pointAt = (event: PointerEvent | MouseEvent) => {
-    const box = holder.current!.getBoundingClientRect();
-    return hitAt({ x: event.clientX - box.left, y: event.clientY - box.top }, state.current.places, state.current.view, box.width, box.height, 9, state.current.shown);
+    const element = holder.current!;
+    const outer = element.getBoundingClientRect();
+    const box = { left: outer.left + element.clientLeft, top: outer.top + element.clientTop, width: outer.width - element.clientLeft * 2, height: outer.height - element.clientTop * 2 };
+    const now = state.current;
+    const reach = marks === 'dots' ? (id: string) => Math.max(9, markRadius({ marks, neighbours: neighbours.current, chosen: now.chosen, view: now.view }, id) + 3) : 9;
+    return hitAt({ x: event.clientX - box.left, y: event.clientY - box.top }, now.places, now.view, box.width, box.height, reach, now.shown);
   };
   const byId = new Map(nodes.map((one) => [one.id, one]));
   const onKeyDown = (event: KeyboardEvent) => {
@@ -264,27 +377,48 @@ export function GraphCanvas({ app, source, label, onOpen, onChoose, colourOf, wo
   const pressed = useRef({ x: 0, y: 0 });
   const wasClick = (event: MouseEvent) => Math.hypot(event.clientX - pressed.current.x, event.clientY - pressed.current.y) < DRAG_FROM;
   const chosenNode = chosen ? byId.get(chosen) : undefined;
+  const flat = dims !== 3;
+  const said = (
+    <>
+      {chosenNode && <span class="mg-graph-dot" style={{ background: colour(chosenNode.kind ?? '') }} />}
+      {chosenNode ? (
+        <>
+          <strong class="mg-graph-status-name">{chosenNode.label}</strong>
+          <span class="mg-graph-status-quiet">
+            {chosenNode.kind} · {neighbours.current.get(chosenNode.id)?.size ?? 0} linked
+          </span>
+        </>
+      ) : (
+        <span class="mg-graph-status-quiet">{flat ? 'Drag to move · scroll to zoom · arrows go from thing to thing' : 'Drag to turn · scroll to zoom · arrows go from thing to thing'}</span>
+      )}
+    </>
+  );
   return (
-    <div class="mg-graph">
-      <div class="mg-graph-tools">
-        <input class="mg-input mg-graph-search" type="search" placeholder="Search" aria-label={`Search ${label}`} value={words} onInput={(event) => setWords(event.currentTarget.value)} />
-        {kinds.map((kind) => (
-          <button key={kind} type="button" class="mg-graph-kind" aria-pressed={!off.has(kind)} onClick={() => setOff((was) => (was.has(kind) ? new Set([...was].filter((one) => one !== kind)) : new Set([...was, kind])))}>
-            <span class="mg-graph-swatch" style={{ background: colour(kind) }} />
-            {kind || 'other'}
-          </button>
-        ))}
-        <span class="mg-graph-count">
-          {shown.size} of {nodes.length}
-        </span>
-      </div>
+    <div class={`mg-graph${look === 'boxed' ? ' is-boxed' : ''}`} data-dims={dims}>
+      {tools && (
+        <div class="mg-graph-tools">
+          <input class="mg-input mg-graph-search" type="search" placeholder="Search" aria-label={`Search ${label}`} value={words} onInput={(event) => setWords(event.currentTarget.value)} />
+          {kinds.map((kind) => (
+            <button key={kind} type="button" class="mg-graph-kind" aria-pressed={!off.has(kind)} onClick={() => setOff((was) => (was.has(kind) ? new Set([...was].filter((one) => one !== kind)) : new Set([...was, kind])))}>
+              <span class="mg-graph-swatch" style={{ background: colour(kind) }} />
+              {kind || 'other'}
+            </button>
+          ))}
+          <span class="mg-graph-count">
+            {shown.size} of {nodes.length}
+          </span>
+        </div>
+      )}
       <div
         ref={holder}
         class="mg-graph-surface"
         role="application"
+        tabIndex={0}
+        data-shown={shown.size}
         aria-label={`${label}: ${chosenNode ? `${chosenNode.label}, ${neighbours.current.get(chosenNode.id)?.size ?? 0} linked` : 'nothing chosen; the arrows choose'}`}
         onKeyDown={onKeyDown}
         onPointerMove={(event) => {
+          if (!flat) return;
           const hover = pointAt(event);
           if (hover !== state.current.hover) {
             state.current.hover = hover;
@@ -296,18 +430,32 @@ export function GraphCanvas({ app, source, label, onOpen, onChoose, colourOf, wo
           app.frames.invalidate();
         }}
         onPointerDown={(event) => (pressed.current = { x: event.clientX, y: event.clientY })}
-        onClick={(event) => wasClick(event) && (pointAt(event) !== null || chosen !== null) && choose(pointAt(event))}
+        onClick={(event) => flat && wasClick(event) && (pointAt(event) !== null || chosen !== null) && choose(pointAt(event))}
         onDblClick={(event) => {
+          if (!flat) return;
           const hit = pointAt(event);
           if (hit && byId.get(hit)) onOpen?.(byId.get(hit)!);
         }}
       >
-        <canvas ref={canvas} class="mg-graph-canvas" aria-hidden="true" />
-        {chosenNode && (
-          <p class="mg-graph-said" role="status">
-            {chosenNode.label} · {chosenNode.kind} · {neighbours.current.get(chosenNode.id)?.size ?? 0} linked
+        <canvas ref={canvas} class="mg-graph-canvas" aria-hidden="true" hidden={!flat} />
+        {!flat && <div ref={deepInto} class="mg-graph-deep" />}
+        {deepSaid && !flat && (
+          <p class="mg-graph-unable" role="status">
+            {deepSaid}
           </p>
         )}
+        {look === 'boxed' ? (
+          <p class="mg-graph-status" aria-live="polite">
+            {status ? status(chosenNode ?? null) : said}
+          </p>
+        ) : (
+          chosenNode && (
+            <p class="mg-graph-said" role="status">
+              {chosenNode.label} · {chosenNode.kind} · {neighbours.current.get(chosenNode.id)?.size ?? 0} linked
+            </p>
+          )
+        )}
+        {children}
       </div>
     </div>
   );

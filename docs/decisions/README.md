@@ -133,3 +133,4 @@ that exists, and this index to every entry with its status and date.
 | [0085](0085-a-runs-steps-as-boxes-and-as-a-graph-in-run-order.md) | A run's steps as a row of boxes and as a graph laid out in the order they ran | accepted | 2026-12-13 |
 | [0086](0086-a-value-raw-or-as-a-tree-and-a-value-diff.md) | A value raw or as a tree, and two values' differences as one tree | accepted | 2026-12-13 |
 | [0087](0087-a-diff-view-and-a-code-view-drawn-a-row-at-a-time.md) | A diff view, and a code view and editor, drawn a row at a time with no outside editor | accepted | 2026-12-13 |
+| [0088](0088-a-graph-drawn-as-mythwrights-and-in-three-dimensions.md) | A graph drawn as Mythwright's, and in three dimensions through a painter the app hands it | accepted | 2026-12-13 |

@@ -4,7 +4,11 @@
 // labels placed so none covers another; what a point is over; a graph filtered by kind and by words. The binding
 // (`src/preact/graph.tsx`) draws it on a canvas in the app's frames.
 
+import type { MoonGlass } from './app.ts';
 import { graphLayoutKit } from './graphkit.ts';
+import type { LayoutForces } from './graphkit.ts';
+
+export type { LayoutForces };
 
 export interface GraphNode {
   id: string;
@@ -28,13 +32,22 @@ export interface GraphSource {
 export interface Point {
   x: number;
   y: number;
+  /** In three dimensions, how near (gap 65). */
+  z?: number;
 }
 
 const kit = graphLayoutKit();
 
-/** Each thing's first place: on a disc as wide as the graph needs, from its id, so a graph lays out the same each time. */
-export function placesOf(nodes: readonly GraphNode[]): Map<string, Point> {
-  const xy = kit.firstPlaces(nodes.map((one) => one.id));
+/**
+ * Each thing's first place: on a disc as wide as the graph needs (in a ball, in three dimensions), from its id, so a
+ * graph lays out the same each time.
+ */
+export function placesOf(nodes: readonly GraphNode[], dims: 2 | 3 = 2): Map<string, Point> {
+  const xy = kit.firstPlaces(
+    nodes.map((one) => one.id),
+    dims,
+  );
+  if (dims === 3) return new Map(nodes.map((one, i) => [one.id, { x: xy[i * 3]!, y: xy[i * 3 + 1]!, z: xy[i * 3 + 2]! }]));
   return new Map(nodes.map((one, i) => [one.id, { x: xy[i * 2]!, y: xy[i * 2 + 1]! }]));
 }
 
@@ -50,15 +63,16 @@ export interface Arranged {
   jitter: Float64Array;
 }
 
-/** `places` and `links` as the kit takes them; a link to a thing not there is left out. */
-export function arranged(places: ReadonlyMap<string, Point>, links: readonly GraphLink[]): Arranged {
+/** `places` and `links` as the kit takes them (`dims` numbers a thing); a link to a thing not there is left out. */
+export function arranged(places: ReadonlyMap<string, Point>, links: readonly GraphLink[], dims: 2 | 3 = 2): Arranged {
   const ids = [...places.keys()];
   const at = new Map(ids.map((id, i) => [id, i]));
-  const xy = new Float64Array(ids.length * 2);
+  const xy = new Float64Array(ids.length * dims);
   ids.forEach((id, i) => {
     const one = places.get(id)!;
-    xy[i * 2] = one.x;
-    xy[i * 2 + 1] = one.y;
+    xy[i * dims] = one.x;
+    xy[i * dims + 1] = one.y;
+    if (dims === 3) xy[i * 3 + 2] = one.z ?? 0;
   });
   const pairs: number[] = [];
   for (const link of links) {
@@ -69,13 +83,14 @@ export function arranged(places: ReadonlyMap<string, Point>, links: readonly Gra
   return { ids, at, xy, links: Int32Array.from(pairs), jitter: kit.jitterOf(ids) };
 }
 
-/** The kit's places written back onto `places`, each point moved in place. */
-export function placedBack(places: Map<string, Point>, ids: readonly string[], xy: Float64Array): void {
+/** The kit's places written back onto `places` (`dims` numbers a thing), each point moved in place. */
+export function placedBack(places: Map<string, Point>, ids: readonly string[], xy: Float64Array, dims: 2 | 3 = 2): void {
   ids.forEach((id, i) => {
     const one = places.get(id);
     if (one) {
-      one.x = xy[i * 2]!;
-      one.y = xy[i * 2 + 1]!;
+      one.x = xy[i * dims]!;
+      one.y = xy[i * dims + 1]!;
+      if (dims === 3) one.z = xy[i * 3 + 2]!;
     }
   });
 }
@@ -86,10 +101,10 @@ export function placedBack(places: Map<string, Point>, ids: readonly string[], x
  * do); a faint pull to the middle keeps parts together. Hands back how far the most moved thing went. (A surface
  * laying out many steps keeps the arrays of `arranged` and calls the kit itself.)
  */
-export function layoutStep(places: Map<string, Point>, links: readonly GraphLink[], strength = 1): number {
-  const made = arranged(places, links);
-  const most = kit.step(made.xy, made.links, made.jitter, strength);
-  placedBack(places, made.ids, made.xy);
+export function layoutStep(places: Map<string, Point>, links: readonly GraphLink[], strength = 1, forces?: Partial<LayoutForces>, dims: 2 | 3 = 2): number {
+  const made = arranged(places, links, dims);
+  const most = (forces ? graphLayoutKit(forces) : kit).step(made.xy, made.links, made.jitter, strength, dims);
+  placedBack(places, made.ids, made.xy, dims);
   return most;
 }
 
@@ -146,14 +161,18 @@ export function onScreen(at: Point, view: GraphView, width: number, height: numb
   return { x: width / 2 + (at.x - view.x) * view.scale, y: height / 2 + (at.y - view.y) * view.scale };
 }
 
-/** The thing under a point on the canvas (within `reach` pixels of its middle), nearest first; null where none. */
-export function hitAt(point: Point, places: ReadonlyMap<string, Point>, view: GraphView, width: number, height: number, reach = 8, shown?: ReadonlySet<string>): string | null {
+/**
+ * The thing under a point on the canvas (within `reach` pixels of its middle, or each thing's own reach where it is a
+ * function of the thing's id), nearest first; null where none.
+ */
+export function hitAt(point: Point, places: ReadonlyMap<string, Point>, view: GraphView, width: number, height: number, reach: number | ((id: string) => number) = 8, shown?: ReadonlySet<string>): string | null {
   let best: string | null = null;
-  let near = reach * reach;
+  let near = typeof reach === 'number' ? reach * reach : Infinity;
   for (const [id, at] of places) {
     if (shown && !shown.has(id)) continue;
     const s = onScreen(at, view, width, height);
     const d2 = (s.x - point.x) ** 2 + (s.y - point.y) ** 2;
+    if (typeof reach !== 'number' && d2 > reach(id) ** 2) continue;
     if (d2 <= near) [best, near] = [id, d2];
   }
   return best;
@@ -161,18 +180,36 @@ export function hitAt(point: Point, places: ReadonlyMap<string, Point>, view: Gr
 
 /**
  * The labels drawn, as boxes on the canvas: those asked for first (the thing chosen, its neighbours), then the rest in
- * order, each placed to the right of its thing only where it covers no label placed before it. `measure` gives a
- * label's width in pixels.
+ * order, each placed only where it covers no label placed before it. `measure` gives a label's width in pixels. Beside
+ * (the usual), a label stands to the right of its thing; `under` (gap 65), centred under its thing's mark (`r` its
+ * radius), else over it, the first in the order (the one chosen) under it whatever it covers.
  */
-export function labelsPlaced(order: readonly { id: string; label: string; at: Point }[], measure: (label: string) => number, height = 14, most = 400): { id: string; x: number; y: number; width: number }[] {
+export function labelsPlaced(order: readonly { id: string; label: string; at: Point; r?: number }[], measure: (label: string) => number, height = 14, most = 400, where: 'beside' | 'under' = 'beside'): { id: string; x: number; y: number; width: number }[] {
   const placed: { id: string; x: number; y: number; width: number }[] = [];
+  const clear = (box: { x: number; y: number; width: number }) => !placed.some((other) => box.x < other.x + other.width + 4 && box.x + box.width + 4 > other.x && box.y < other.y + height && box.y + height > other.y);
   for (const one of order) {
     if (placed.length >= most) break;
-    const box = { id: one.id, x: one.at.x + 7, y: one.at.y - height / 2, width: measure(one.label) };
-    const covers = placed.some((other) => box.x < other.x + other.width + 4 && box.x + box.width + 4 > other.x && box.y < other.y + height && box.y + height > other.y);
-    if (!covers) placed.push(box);
+    const width = measure(one.label);
+    if (where === 'under') {
+      const r = one.r ?? 4;
+      const under = { id: one.id, x: one.at.x - width / 2, y: one.at.y + r + 3, width };
+      const over = { id: one.id, x: under.x, y: one.at.y - r - 3 - height, width };
+      const box = placed.length === 0 || clear(under) ? under : clear(over) ? over : null;
+      if (box) placed.push(box);
+      continue;
+    }
+    const box = { id: one.id, x: one.at.x + 7, y: one.at.y - height / 2, width };
+    if (clear(box)) placed.push(box);
   }
   return placed;
+}
+
+/**
+ * How large a thing's round mark is drawn (gap 65), as Mythwright's graph draws one: by how many links it has, from 3.5 px
+ * to at most 16, grown by the square root of the view's scale so a zoom in shows it larger but not as much.
+ */
+export function dotRadius(links: number, scale = 1): number {
+  return Math.min(16, 3.5 + 1.8 * Math.sqrt(Math.max(0, links))) * Math.sqrt(Math.max(0.01, scale));
 }
 
 /** The things a filter keeps: of the kinds on (all where none is said), with every word in the label. */
@@ -180,3 +217,37 @@ export function kept(nodes: readonly GraphNode[], kinds: ReadonlySet<string> | n
   const all = words.trim().toLowerCase().split(/\s+/).filter(Boolean);
   return new Set(nodes.filter((one) => (!kinds || kinds.has(one.kind ?? '')) && all.every((word) => one.label.toLowerCase().includes(word))).map((one) => one.id));
 }
+
+/**
+ * What a graph in three dimensions is shown of the graph (gap 65): `GraphCanvas` lays it out (each place's `z` too) and
+ * keeps what is shown and chosen; a painter (`graphIn3d` of the three module) draws it and says where each is seen.
+ */
+export interface GraphDeepView {
+  app: MoonGlass;
+  nodes(): readonly GraphNode[];
+  links(): readonly GraphLink[];
+  places(): ReadonlyMap<string, Point>;
+  shown(): ReadonlySet<string>;
+  chosen(): string | null;
+  colour(kind: string): string;
+  /** A thing's mark's radius at a scale of one, in the layout's units. */
+  radius(id: string): number;
+  /** Whether a thing's title is written beside it in the scene (all of a small graph, the most linked of a larger). */
+  named(id: string): boolean;
+  choose(id: string | null): void;
+  open(id: string): void;
+}
+
+export interface GraphDeepHandle {
+  /** The places moved, or what is shown or chosen changed: drawn again. */
+  moved(): void;
+  /** Where a thing is seen on the stage, from its top left; null where it is behind whoever looks. */
+  seen(id: string): Point | null;
+  /** The whole graph in view. */
+  home(): void;
+  resize(width: number, height: number, ratio: number): void;
+  dispose(): void;
+}
+
+/** A painter of a graph in three dimensions, mounted into an element of the stage. */
+export type GraphDeep = (into: HTMLElement, view: GraphDeepView) => GraphDeepHandle;

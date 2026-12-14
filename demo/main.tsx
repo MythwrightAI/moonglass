@@ -57,6 +57,7 @@ import { addStream } from './stream.tsx';
 import { addRun } from './run.tsx';
 import { addValues } from './values.tsx';
 import { addChanges } from './changes.tsx';
+import { addAtlas } from './atlas.tsx';
 import { addStart } from './start.tsx';
 import { ledgerServer as serverOfLedger } from './ledgerserver.ts';
 import type { EffectsHook } from './effects.ts';
@@ -402,6 +403,7 @@ addStream(app, asked.has('still'));
 addRun(app);
 addValues(app);
 addChanges(app);
+addAtlas(app);
 addStart(app);
 const PLACES_KEY = 'moonglass-demo-places-1';
 try {
@@ -557,6 +559,7 @@ app.keymaps.add({
       'alt+shift+r': 'view.open.run',
       'alt+shift+v': 'view.open.values',
       'alt+shift+d': 'view.open.changes',
+      'alt+shift+a': 'view.open.atlas',
       'alt+shift+h': 'view.open.start',
       'alt+shift+g': 'view.open.guide',
       'alt+o': 'order.new',

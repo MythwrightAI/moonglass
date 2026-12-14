@@ -6,9 +6,8 @@
 import type { GraphLink, Point } from './graph.ts';
 import { arranged, placedBack } from './graph.ts';
 import { graphLayoutKit, layoutWorkerText } from './graphkit.ts';
-import type { LayoutAsk, LayoutTold } from './graphkit.ts';
+import type { LayoutAsk, LayoutForces, LayoutTold } from './graphkit.ts';
 
-const kit = graphLayoutKit();
 let rounds = 0;
 
 export interface LayoutRun {
@@ -33,10 +32,16 @@ export interface LayoutAskOf {
   worker?: boolean;
   /** Told each time the places moved from a worker (so the page draws them). */
   moved: () => void;
+  /** The forces, where the app tunes them (gap 65); the kit's usual where not. */
+  forces?: Partial<LayoutForces>;
+  /** Laid out in two dimensions, or three (each place's `z`). */
+  dims?: 2 | 3;
 }
 
 export function runLayout(ask: LayoutAskOf): LayoutRun {
-  const made = arranged(ask.places, ask.links);
+  const dims = ask.dims ?? 2;
+  const kit = graphLayoutKit(ask.forces);
+  const made = arranged(ask.places, ask.links, dims);
   const round = (rounds += 1);
   let step = 0;
   let where: 'worker' | 'page' = 'page';
@@ -65,7 +70,7 @@ export function runLayout(ask: LayoutAskOf): LayoutRun {
           if (told.round !== round || where !== 'worker') return;
           made.xy = told.xy;
           step = told.step;
-          placedBack(ask.places, made.ids, made.xy);
+          placedBack(ask.places, made.ids, made.xy, dims);
           ask.moved();
           if (step >= kit.steps) toPageQuietly();
         };
@@ -73,7 +78,7 @@ export function runLayout(ask: LayoutAskOf): LayoutRun {
           event.preventDefault?.();
           toPage(`the worker failed (${event.message || 'it could not start'}); laid out on the page`);
         };
-        const lay: LayoutAsk = { kind: 'lay', round, xy: made.xy.slice(), links: made.links, jitter: made.jitter, from: 0, steps: kit.steps };
+        const lay: LayoutAsk = { kind: 'lay', round, xy: made.xy.slice(), links: made.links, jitter: made.jitter, from: 0, steps: kit.steps, forces: ask.forces, dims };
         worker.postMessage(lay);
       } catch (error) {
         toPage(`a worker could not be made (${(error as Error).message}); laid out on the page`);
@@ -103,10 +108,10 @@ export function runLayout(ask: LayoutAskOf): LayoutRun {
       if (where !== 'page' || step >= kit.steps) return false;
       const began = performance.now();
       while (step < kit.steps && performance.now() - began < sliceMs) {
-        kit.step(made.xy, made.links, made.jitter, kit.strengthAt(step, kit.steps));
+        kit.step(made.xy, made.links, made.jitter, kit.strengthAt(step, kit.steps), dims);
         step += 1;
       }
-      placedBack(ask.places, made.ids, made.xy);
+      placedBack(ask.places, made.ids, made.xy, dims);
       return true;
     },
     stop() {

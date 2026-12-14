@@ -9,9 +9,10 @@ demo entries, a decision entry, `docs/parts.md` and the changelog. Versions stay
 
 ## Landed but not yet run in full
 
-- 0.61.0 and 0.62.0: each ran `./check` and its own checks in three copies (values, changes, runs, board, fields,
-  menus, kit, glides, tokens, cards, serverviews), but not the whole suite. Run it whole on 0.62.0 next, before anything
-  else lands. 0.50.0 to 0.60.1 were each run whole, or (0.60.1, two faults) on every check its change could reach.
+- 0.62.0 was run whole (every shot check in three copies, the others once): all passed but `composer-tools`, a fault of
+  the check fixed in 0.62.1. 0.63.0 (gaps 83 and 84) and 0.62.1 are being run whole on the tree with the queue's line.
+- 0.64.0 (65, card moonglass-1): `./check`, `test/atlas.mjs` and `test/graph.mjs`; not yet in three copies, nor the
+  whole suite.
 
 ## Next, in order
 
@@ -42,7 +43,8 @@ demo entries, a decision entry, `docs/parts.md` and the changelog. Versions stay
    gaps 70 (MessageList's `parts`, `initials`, `reveal`), 71 (one line where panels meet) and 72 (GraphCanvas's
    `onChoose`). **47** in 0.61.0 (`ValueView`, `ValueDiff`, 0086) with gaps 74 (Segmented's `counts`), 75 (a menu line's face and
    wrap, a column's button marked) and 76 (`ChoiceCards`); faults 77 and 79 in 0.60.1. **67** and the
-   diff view (inventory 21, gap 73) in 0.62.0 (`CodeView`, `DiffView`, 0087). What follows of this item is 65.
+   diff view (inventory 21, gap 73) in 0.62.0 (`CodeView`, `DiffView`, 0087). **65** in 0.64.0 (`GraphCanvas`'s options and
+   `graphIn3d`, 0088).
    As it was asked: beside it, with the same windowed following (**42**, Mythwright client worker): a log view that follows a stream,
    lines appended as they come and the view kept to its foot unless the person has scrolled up; windowed, so a long
    log stays fast; monospace, a line's time and level shown quietly; search within it and Copy; an app's source, read
@@ -109,9 +111,14 @@ when crowded, a time scatter offered, and a row of settings able to sit over the
 
 ## Notes for whoever is next
 
-- Next is **65** (GraphCanvas options for Mythwright's graph, 3D through the three module), then 4 (EmojiPicker and
-  Reactions, then the sign-in part), 5 (canvas-mix, FrameCanvas), 6 (CSS lengths in size tokens), 7 (small items:
-  60, 63, 64, a grid row opened by Enter or a double press, 66 with 69, 68).
+- Next, in the coordinator's order (2026-12-13): the charts batch (66, 69, 81, 82, 80), then 78 (grouped heads),
+  then the small items (60, 63, 64, a grid row opened by Enter or a double press, 68, ArgoFab's Outline asks (a) to
+  (d), CSS lengths in size tokens), then EmojiPicker with Reactions and the sign-in part, then canvas-mix and
+  FrameCanvas. Forum parts wait for the owner's word.
+- A part with an optional heavy look (three) takes a painter the app hands it, as `GraphCanvas`'s `deep` takes the
+  three module's `graphIn3d` (0088): the core never imports three.
+- A browser check that reads where a graph drew things reads the surface's `data-view` and the places `onSettled`
+  told (`test/atlas.mjs`).
 - A windowed list of rows of one height: `windowOf` and an absolutely placed row each (`values.tsx`, `diff.tsx`,
   `code.tsx`); rows of their own heights: `laidOut`, `messagesInSight`, `keptAt` from `core/messages.ts` (`logs.tsx`).
 - A box with padding that follows its foot reads the foot from `scrollHeight - clientHeight`, never the space's

@@ -4,6 +4,19 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.64.0 (2026-12-13)
+
+A graph drawn as Mythwright's, and in three dimensions (decision 0088; gap 65).
+
+- `GraphCanvas`'s options, the usual kept where none is given: `tools={false}` for the app's own head, which keeps
+  `words` and `hidden`; `look="boxed"` with a status line at its foot (`status`); `marks="dots"`, round dots sized by
+  their links (`dotRadius`); `titles="under"`; `forces`, the layout's forces tuned for a tighter one.
+- `dims={3}`: laid out in three dimensions by the same kit, in the worker, and drawn by the painter the app hands it
+  (`deep`), the three module's `graphIn3d`: spheres sized by their links, lines, the most linked titled; the arrows go
+  by where each thing is seen.
+- The tokens `graph-stage-margin` and `graph-status-shape`; the surface says `data-shown` and `data-view`.
+- The demo's Atlas (Alt+Shift+A); `test/atlas.mjs` with the shot `graph-atlas`.
+
 ## 0.63.0 (2026-12-13)
 
 A message's time in the app's words, and a Segmented's height as a token (gaps 83 and 84).

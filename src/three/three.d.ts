@@ -132,7 +132,17 @@ declare module 'three/webgpu' {
     updateProjectionMatrix(): void;
   }
 
+  export class BufferAttribute {
+    constructor(array: Float32Array, itemSize: number);
+    array: Float32Array;
+    needsUpdate: boolean;
+  }
+
   export class BufferGeometry {
+    setAttribute(name: string, attribute: BufferAttribute): this;
+    getAttribute(name: string): BufferAttribute;
+    setDrawRange(start: number, count: number): void;
+    computeBoundingSphere(): void;
     translate(x: number, y: number, z: number): this;
     rotateX(angle: number): this;
     rotateY(angle: number): this;
@@ -208,6 +218,16 @@ declare module 'three/webgpu' {
     count: number;
     instanceMatrix: { needsUpdate: boolean };
     setMatrixAt(index: number, matrix: Matrix4): void;
+    setColorAt(index: number, color: Color): void;
+    instanceColor: { needsUpdate: boolean } | null;
+    computeBoundingSphere(): void;
+    dispose(): void;
+  }
+
+  export class LineSegments extends Object3D {
+    constructor(geometry?: BufferGeometry, material?: Material);
+    geometry: BufferGeometry;
+    material: Material;
   }
 
   export class GridHelper extends Object3D {
@@ -239,11 +259,14 @@ declare module 'three/webgpu' {
   export interface Intersection {
     distance: number;
     object: Object3D;
+    /** The instance of an `InstancedMesh` hit. */
+    instanceId?: number;
   }
 
   export class Raycaster {
     setFromCamera(coords: Vector2, camera: Camera): void;
     intersectObjects(objects: Object3D[], recursive?: boolean): Intersection[];
+    intersectObject(object: Object3D, recursive?: boolean): Intersection[];
   }
 
   export interface RendererOptions {

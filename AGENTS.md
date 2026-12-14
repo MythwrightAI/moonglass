@@ -145,12 +145,15 @@ choosing in the others, the canvas fitted, panned and fitted again, a run laid o
 what it finds, Copy, a difference marked and folded; the shot `value-views`), `node test/changes.mjs` (the Changes:
 a difference in one column and side by side, words marked, a fold opened, n and p; code coloured and numbered, a
 search, edited with Tab and undo; the shot `changes-views`),
+`node test/atlas.mjs` (the Atlas, a graph drawn as Mythwright's: the kit's tools hidden for the page's head, its filter
+and kinds, the boxed stage and its status line, round dots sized by their links with titles under them, laid out tight, a
+click, Enter and Esc, 3D through the three module with the arrows, and back; the shot `graph-atlas`),
 `node test/frame.mjs` (the demo with no strip on its main group, Search among the rail's places, panels meeting on one line, and the Inbox's count
 gone once read; the shot `frame-bare`),
 `node test/desktop.mjs` (the frame's desktop chrome as the desktop window frames the demo: nothing in a browser, the
 top claimed, the three buttons flush with the corner, drag regions, edges, maximised, macOS's room kept) and
 `node test/shots.mjs` (the tabs in every look and the starter, into `docs/shots/`; look at them, and commit them).
-All sixty-four use `src/check/browser.mjs`.
+All sixty-five use `src/check/browser.mjs`.
 
 **Shots are held to baselines** (0026): every shot a check takes is compared with its baseline in
 `docs/shots/baseline/` as a person sees it (anti-aliasing forgiven, canvases and running figures hidden), and the
@@ -182,7 +185,8 @@ never a deletion.
   drawn by `TableViews` over the windowed table (0031), its look options (`look="grid"`, `"list"`, 0076), a view's
   body the app's where it names one (`bodies`, 0077). **A page's head is `PageHead`**, compact as a table's
   with `look="compact"` or a page's top row with `look="top"` (0079), its buttons `IconButton`s, and a thing's views and tools `ViewTabs` and `ViewTools` (0075). **A graph is fed through a `GraphSource`**, laid out in
-  a worker from the kit's own text, or on the page where none can be had, and still at rest (0035). **Rows chosen are acted on through `app.rowActions`**, and a big source is
+  a worker from the kit's own text, or on the page where none can be had, and still at rest (0035); its look, its forces
+  and three dimensions (a painter the app hands it, the three module's `graphIn3d`) are its options (0088). **Rows chosen are acted on through `app.rowActions`**, and a big source is
   read a page at a time with `pagedSource` (0034), its views shown by the server where it takes them (`view`, 0064). **A view's layout and colours are its data** (0036). **Comments on words are
   fed through a `CommentSource`** and stand in a margin beside them (0037). **A file is seen in the one `Viewer`**, drawn
   on the page's body (0038). **A chart of several series is a `Plot`**, its colours the look's eight (0039). **A person's

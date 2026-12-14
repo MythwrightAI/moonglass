@@ -1,0 +1,85 @@
+/* The demo's Atlas (gap 65): the page's own head on one row over the graph's boxed stage, as Mythwright's graph. */
+
+.demo-atlas {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+}
+
+.demo-atlas-head {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 14px 20px 12px;
+}
+
+.demo-atlas-head h1 {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 8px;
+  margin: 0;
+  font-size: calc(20px * var(--mg-size));
+}
+
+.demo-atlas-of {
+  color: var(--mg-faint);
+  font-size: 0.72em;
+  font-weight: 400;
+}
+
+.demo-atlas-kinds {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.demo-atlas-kind {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: calc(26px * var(--mg-tall));
+  padding: 0 10px;
+  border: 1px solid var(--mg-line);
+  border-radius: var(--mg-radius);
+  background: transparent;
+  color: var(--mg-faint);
+  font: inherit;
+  font-size: calc(12.5px * var(--mg-size));
+  cursor: pointer;
+}
+
+.demo-atlas-kind[aria-pressed='true'] {
+  border-color: var(--mg-line-strong);
+  color: var(--mg-text);
+}
+
+.demo-atlas-kind[aria-pressed='false'] .demo-atlas-dot {
+  opacity: 0.3;
+}
+
+.demo-atlas-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: var(--mg-radius-round);
+}
+
+.demo-atlas-count {
+  color: var(--mg-faint);
+  font-variant-numeric: tabular-nums;
+}
+
+.demo-atlas-filter {
+  flex: 1 1 7em;
+  min-width: 7em;
+  max-width: 16em;
+  height: calc(28px * var(--mg-tall));
+}
+
+.demo-atlas-head .mg-select {
+  width: auto;
+  max-width: 11em;
+  height: calc(28px * var(--mg-tall));
+}

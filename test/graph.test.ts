@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import type { GraphLink, GraphNode } from '../src/core/graph.ts';
-import { arranged, FORCES, hitAt, kept, labelsPlaced, layoutStep, linkedToward, neighboursOf, onScreen, placesOf, STEPS, strengthAt } from '../src/core/graph.ts';
+import { arranged, dotRadius, FORCES, hitAt, kept, labelsPlaced, layoutStep, linkedToward, neighboursOf, onScreen, placesOf, STEPS, strengthAt } from '../src/core/graph.ts';
 import type { LayoutKit, LayoutTold } from '../src/core/graphkit.ts';
 import { graphLayoutKit, graphWorkerMain } from '../src/core/graphkit.ts';
 
@@ -117,4 +117,90 @@ test('a new ask to a worker stops what it was doing: nothing more of the old is 
   scope.onmessage!({ data: { kind: 'stop', round: 2 } });
   for (let turn = 0; turn < 50; turn += 1) await new Promise((done) => setImmediate(done));
   assert.equal(told.filter((one) => one.round === 1).length, 1, 'only the slice already done when it was stopped');
+});
+
+const meanLink = (places: Map<string, { x: number; y: number; z?: number }>, links: GraphLink[]) =>
+  links.map((link) => Math.hypot(places.get(link.from)!.x - places.get(link.to)!.x, places.get(link.from)!.y - places.get(link.to)!.y, (places.get(link.from)!.z ?? 0) - (places.get(link.to)!.z ?? 0))).reduce((a, b) => a + b, 0) / links.length;
+
+test('forces given by the app lay a graph out tighter, and the usual stays to the last bit', () => {
+  const { nodes, links } = ring(30);
+  const usual = laid(nodes, links).places;
+  const given = placesOf(nodes);
+  for (let step = 0; step < STEPS; step += 1) layoutStep(given, links, strengthAt(step), {});
+  assert.deepEqual([...given.values()], [...usual.values()], 'no forces given lays out as before');
+  const tight = placesOf(nodes);
+  for (let step = 0; step < STEPS; step += 1) layoutStep(tight, links, strengthAt(step), { spacing: 30, push: 400 });
+  assert.ok(meanLink(tight, links) < meanLink(usual, links) * 0.7, `links average ${meanLink(tight, links).toFixed(1)} against ${meanLink(usual, links).toFixed(1)}`);
+});
+
+test('a graph lays out in three dimensions the same each time, settles, and keeps things apart', () => {
+  const { nodes, links } = ring(40);
+  const lay = () => {
+    const places = placesOf(nodes, 3);
+    let last = Infinity;
+    for (let step = 0; step < STEPS; step += 1) last = layoutStep(places, links, strengthAt(step), undefined, 3);
+    return { places, last };
+  };
+  const one = lay();
+  assert.deepEqual([...one.places.values()], [...lay().places.values()]);
+  assert.ok(one.last < 2, `the last step moved ${one.last.toFixed(2)}`);
+  const all = [...one.places.values()];
+  assert.ok(all.every((p) => typeof p.z === 'number') && Math.max(...all.map((p) => Math.abs(p.z!))) > 10, 'things stand at depths of their own');
+  let nearest = Infinity;
+  for (let i = 0; i < all.length; i += 1) for (let j = i + 1; j < all.length; j += 1) nearest = Math.min(nearest, Math.hypot(all[i]!.x - all[j]!.x, all[i]!.y - all[j]!.y, all[i]!.z! - all[j]!.z!));
+  assert.ok(nearest > 10, `the nearest two are ${nearest.toFixed(1)} apart`);
+  const mean = meanLink(one.places, links);
+  assert.ok(mean > FORCES.spacing * 0.5 && mean < FORCES.spacing * 3, `links average ${mean.toFixed(1)}`);
+});
+
+test('a worker lays out with the forces and the dimensions asked, to where the page would', async () => {
+  const { nodes, links } = ring(120);
+  const forces = { spacing: 34, push: 520 };
+  const page = placesOf(nodes, 3);
+  for (let step = 0; step < STEPS; step += 1) layoutStep(page, links, strengthAt(step), forces, 3);
+  const made = arranged(placesOf(nodes, 3), links, 3);
+  const told: LayoutTold[] = [];
+  const scope: Parameters<typeof graphWorkerMain>[0] = { onmessage: null, postMessage: (one) => void told.push(one) };
+  graphWorkerMain(scope, graphLayoutKit);
+  scope.onmessage!({ data: { kind: 'lay', round: 1, xy: made.xy, links: made.links, jitter: made.jitter, from: 0, steps: STEPS, forces, dims: 3 } });
+  for (let turn = 0; turn < 10_000 && told.at(-1)?.step !== STEPS; turn += 1) await new Promise((done) => setImmediate(done));
+  const last = told.at(-1)!;
+  assert.deepEqual(
+    made.ids.map((id, i) => ({ id, x: last.xy[i * 3], y: last.xy[i * 3 + 1], z: last.xy[i * 3 + 2] })),
+    made.ids.map((id) => ({ id, ...page.get(id)! })),
+  );
+});
+
+test('a dot is sized by its links, to at most 16 px, grown by the square root of the scale', () => {
+  assert.equal(dotRadius(0), 3.5);
+  assert.ok(Math.abs(dotRadius(4) - 7.1) < 1e-9);
+  assert.equal(dotRadius(400), 16);
+  assert.equal(dotRadius(0, 4), 7);
+});
+
+test('titles under their dots stand centred under them, over them where under is taken, never covering one another', () => {
+  const measure = (label: string) => label.length * 6;
+  const placed = labelsPlaced(
+    [
+      { id: 'a', label: 'Alpha', at: { x: 100, y: 100 }, r: 5 },
+      { id: 'b', label: 'Beta', at: { x: 104, y: 112 }, r: 4 },
+      { id: 'c', label: 'Gamma', at: { x: 100, y: 104 }, r: 4 },
+    ],
+    measure,
+    16,
+    400,
+    'under',
+  );
+  assert.deepEqual(placed[0], { id: 'a', x: 85, y: 108, width: 30 });
+  assert.deepEqual(placed[1], { id: 'b', x: 92, y: 89, width: 24 }, 'Beta goes over its dot, under being Alpha’s');
+  assert.equal(placed.length, 2, 'Gamma has no room under or over');
+});
+
+test('a point finds a thing within its own reach, where each thing has one', () => {
+  const view = { x: 0, y: 0, scale: 1 };
+  const places = new Map([['big', { x: 0, y: 0 }], ['small', { x: 30, y: 0 }]]);
+  const reach = (id: string) => (id === 'big' ? 16 : 6);
+  assert.equal(hitAt({ x: 114, y: 50 }, places, view, 200, 100, reach), 'big');
+  assert.equal(hitAt({ x: 138, y: 50 }, places, view, 200, 100, reach), null);
+  assert.equal(hitAt({ x: 133, y: 50 }, places, view, 200, 100, reach), 'small');
 });
