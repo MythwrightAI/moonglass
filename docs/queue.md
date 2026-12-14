@@ -96,7 +96,11 @@ viewers as dots over bars, ticks in whole numbers.
   an effect run as it is first drawn (on a loaded page that effect comes after the first keys; `TitleField`, 0.52.0).
 - A check typing into something just opened waits for it to have the keyboard first (decision 0050).
 - A heavy browser run (a full suite, or a check in three copies) goes under the shared lock, one on the machine at a
-  time: `flock <the workspace lock> <the capped runner> <command>` (paths kept outside this repository).
+  time: `flock -o <the workspace lock> <the capped runner> <command>` (paths kept outside this repository). `-o` closes
+  the lock for what runs; start a release tree's server outside the locked command, or it holds the lock as long as it
+  serves.
+- Never copy the repository into a release tree with deletions after a check there accepted a new baseline: copy the
+  baseline back first, or the new shot is lost.
 
 ## How the last versions were landed
 
