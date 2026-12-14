@@ -27,7 +27,7 @@ import { propertiesShown, shownSaid } from '../core/viewparts.ts';
 import { BulkBar } from './bulk.tsx';
 import type { Field, Row, TableSource } from '../core/windowed.ts';
 import { CalendarView } from './calendar.tsx';
-import { Cards } from './gallery.tsx';
+import { Cards, type CardsProps } from './gallery.tsx';
 import { Popover, Select } from './fields.tsx';
 import { KIND_GLYPH, TableView } from './table.tsx';
 import type { TableLookProps } from './table.tsx';
@@ -83,9 +83,10 @@ export interface TableViewsProps {
   /**
    * How a gallery and a calendar are laid out (decision 0131, gaps 175 and 176): `choices: false` leaves Titled by and
    * Placed by out of the bar (the app offers them where it does), `spans: false` leaves the calendar a month with no
-   * Month, Week and Day; `card` a gallery card's least height and width and the room round the cards and between them.
+   * Month, Week and Day; `card` a gallery card's least height and width and the room round the cards and between them,
+   * and the app's picture over each with a line of its own under it (`cover`, `line`, decision 0138).
    */
-  layoutLook?: { choices?: boolean; spans?: boolean; card?: { least?: number; width?: number; room?: number; gap?: number } };
+  layoutLook?: { choices?: boolean; spans?: boolean; card?: Pick<CardsProps, 'least' | 'width' | 'room' | 'gap' | 'roomTop' | 'fixed' | 'cover' | 'coverHeight' | 'line'> };
 }
 
 /** A body the app draws for a view (a form): what it is called among the layouts, its icon, and the drawing. */

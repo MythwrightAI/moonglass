@@ -199,3 +199,54 @@
 .demo-reading-public input {
   margin: 0;
 }
+
+/* The Sketches (demo/sketches.tsx): a page head over a gallery of pictures, each a page drawn at 1280 by 800 and shown at
+   a quarter, its own colours whatever the look. */
+.demo-sketches {
+  position: relative;
+  height: 100%;
+}
+
+.demo-sketch-page {
+  width: 1280px;
+  height: 800px;
+  padding: 48px 64px;
+  box-sizing: border-box;
+  transform: scale(0.25);
+  transform-origin: 0 0;
+  background: #fff;
+  color: #111;
+  font-family: system-ui, sans-serif;
+}
+
+.demo-sketch-page h1 {
+  margin: 0 0 40px;
+  font-size: 44px;
+}
+
+.demo-sketch-blocks {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 32px;
+}
+
+.demo-sketch-blocks span {
+  height: 420px;
+  border: 3px solid #d8d8d8;
+  background: #f6f6f6;
+}
+
+.demo-sketch-title {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.demo-sketch-faint {
+  color: var(--mg-faint);
+}
+
+.demo-sketch-grow {
+  flex: 1;
+}

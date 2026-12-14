@@ -4,6 +4,16 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.126.0 (2026-12-14)
+
+A gallery of the app's pictures (gap 139), and gap 140 found to agree.
+
+- `Cards`' `cover` (the app's picture over each card, its edge dashed where it says), `coverHeight`, `line` (what the
+  card says under it), `fixed` (each card `width` wide) and `roomTop`; `TableViews`' `layoutLook.card` takes them.
+- Gap 140 needs nothing of the kit: the reading's `.live-top button.ghost` first finds the crumb in the live page's path
+  (`button.ghost.link`, height auto, 14 px on 1.45: 20.3 px); its Reload is 28 px, as the kit's ghost button.
+- The demo's Sketches; `test/sketches.mjs` with the shot `cover-cards`.
+
 ## 0.125.0 (2026-12-14)
 
 What was said on a card as Mythwright draws it (gap 167).

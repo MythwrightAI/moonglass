@@ -251,8 +251,11 @@ A13. **Gaps 134 to 181 from the client** (the coordinator, 2026-12-14: Mythwrigh
    - **149** (in 0.124.0): `ViewTabItem`'s `after` and `count`; a page kind's mark is the app's icon.
    - **167** (in 0.125.0, decision 0137): a card's comments: `Replies look="card"`, its `after`, `postBeside`,
      `postSaid` and `verb`.
-   - Left, most failing readings first (the client's heavy run at 0.105): **139 and 140** cards with a cover and a
-     top row's quiet button 20.3 px tall, **169** a card's path
+   - **139 and 140** (in 0.126.0, decision 0138): `Cards`' `cover`, `coverHeight`, `line`, `fixed` and `roomTop`
+     through `layoutLook.card`. 140 needs nothing: the reading's `.live-top button.ghost` finds the path's crumb first
+     (`button.ghost.link`, height auto, 14 px on 1.45 = 20.3); Reload is 28, as the kit's. The client's reading wants
+     `.live-top .topic-head-acts > button.ghost`.
+   - Left, most failing readings first (the client's heavy run at 0.105): **169** a card's path
      drawn, what is left of **158**, and the rest with no reading failing on them
      (137, 138, 141, 142, 145 to 148, 151, 161).
 A10. **Gap 121 from the client** (the coordinator, 2026-12-14): a details list's value 25.6 px tall as Mythwright's

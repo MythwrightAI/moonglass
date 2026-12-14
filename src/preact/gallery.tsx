@@ -3,7 +3,11 @@
 // their place across), Home and End to the first and last, Enter or a double click opens one; rows are chosen as in a
 // table: Ctrl or Cmd and a click, Shift and a click, Shift+Space, Ctrl+A, Esc. Each card is titled by the view's
 // title field and shows a few of its other fields, tinted by the view's colours. The rules are `src/core/layouts.ts`.
+// With a `cover` (decision 0138, gap 139) a card is the app's picture over a line of the app's, with no box of its own,
+// as Mythwright's mockups are: the picture boxed by the line's edge (dashed where the app says), a press on it opening
+// the card, and each card as wide as `width` where `fixed` says so.
 
+import type { ComponentChildren } from 'preact';
 import { useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { shownCell } from '../core/cells.ts';
 import { pressOf } from '../core/commands.ts';
@@ -16,6 +20,8 @@ import type { Field, Row } from '../core/windowed.ts';
 const GAP = 12;
 const CARD_WIDTH = 220;
 const BAND_LINE = 34;
+/** Under a cover: 6 px, then a line of 20. */
+const COVER_LINE = 26;
 
 export interface CardsProps {
   /** What the view shows, in order (rows and bands' headings), and each row's colour. */
@@ -36,9 +42,19 @@ export interface CardsProps {
   width?: number;
   room?: number;
   gap?: number;
+  /** The room over the first line, where it differs from `room` (Mythwright's mockups: 4 over, 20 at the sides). */
+  roomTop?: number;
+  /** Each card exactly `width` wide, as many as fit, in place of sharing the line's width. */
+  fixed?: boolean;
+  /** The app's picture over each card (decision 0138): what it draws, and its edge dashed (a variant). */
+  cover?: (row: Row) => { body: ComponentChildren; edge?: 'dashed' };
+  /** How tall the picture is; by default five eighths of the card's width. */
+  coverHeight?: number;
+  /** What a card with a cover says under it, in place of its title alone. */
+  line?: (row: Row) => ComponentChildren;
 }
 
-export function Cards({ shown, colourAt, fields, title, label, list = false, picked = NOTHING_PICKED, onPick, onOpen, least = 0, width = CARD_WIDTH, room = GAP, gap: between = GAP }: CardsProps) {
+export function Cards({ shown, colourAt, fields, title, label, list = false, picked = NOTHING_PICKED, onPick, onOpen, least = 0, width = CARD_WIDTH, room = GAP, gap: between = GAP, roomTop = room, fixed = false, cover, coverHeight = Math.round((width * 5) / 8), line: lineOf }: CardsProps) {
   const box = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState({ width: 800, height: 400 });
   const [scrollTop, setScrollTop] = useState(0);
@@ -46,7 +62,7 @@ export function Cards({ shown, colourAt, fields, title, label, list = false, pic
   const moved = useRef(false);
   const rest = fields.filter((one) => one.id !== title?.id).slice(0, list ? 5 : 4);
   const columns = list ? 1 : columnsIn(size.width - 2 * room, width, between);
-  const cardLine = list ? 40 : Math.max(least, 34 + 22 * rest.length + 20) + between;
+  const cardLine = list ? 40 : Math.max(least, cover ? coverHeight + COVER_LINE : 34 + 22 * rest.length + 20) + between;
   const lines = useMemo(() => linesOf(shown, columns, cardLine, BAND_LINE), [shown, columns, cardLine]);
   const height = lines.length ? lines.at(-1)!.top + lines.at(-1)!.height : 0;
   const sight = linesInSight(lines, scrollTop, size.height);
@@ -117,7 +133,7 @@ export function Cards({ shown, colourAt, fields, title, label, list = false, pic
   const drawn = lines.slice(sight.first, sight.last);
   return (
     <div class={`mg-cards${list ? ' mg-cards-list' : ''}`} ref={box} role="grid" aria-label={label} aria-multiselectable={onPick ? true : undefined} aria-rowcount={lines.length} onKeyDown={onKeyDown}>
-      <div class="mg-cards-room" style={{ height: `${height + between}px`, margin: `${room}px` }}>
+      <div class="mg-cards-room" style={{ height: `${height + between}px`, margin: `${roomTop}px ${room}px ${room}px` }}>
         {drawn.map((line, n) => {
           const index = sight.first + n;
           if ('band' in line) {
@@ -128,14 +144,15 @@ export function Cards({ shown, colourAt, fields, title, label, list = false, pic
             );
           }
           return (
-            <div key={`line-${index}`} class="mg-cards-line" role="row" aria-rowindex={index + 1} style={{ top: `${line.top}px`, height: `${line.height - between}px`, gap: `${between}px`, gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))` }}>
+            <div key={`line-${index}`} class="mg-cards-line" role="row" aria-rowindex={index + 1} style={{ top: `${line.top}px`, height: `${line.height - between}px`, gap: `${between}px`, gridTemplateColumns: fixed ? `repeat(${columns}, ${width}px)` : `repeat(${columns}, minmax(0, 1fr))` }}>
               {line.cards.map((card) => {
                 const row = rowOf(card);
                 const isPicked = picked.rows.has(card);
+                const pictured = cover && !list ? cover(row) : null;
                 return (
                   <div
                     key={card}
-                    class={`mg-card${isPicked ? ' mg-card-picked' : ''}`}
+                    class={`mg-card${isPicked ? ' mg-card-picked' : ''}${pictured ? ' mg-card-covered' : ''}`}
                     role="gridcell"
                     tabIndex={card === here ? 0 : -1}
                     data-card-at={card}
@@ -151,15 +168,24 @@ export function Cards({ shown, colourAt, fields, title, label, list = false, pic
                     onDblClick={() => onOpen?.(row, card)}
                   >
                     {onPick && <span class="mg-pick" data-on={isPicked ? 'true' : 'false'} aria-hidden="true" onClick={(event) => (event.stopPropagation(), onPick(pickClick(picked, card, event.shiftKey ? 'range' : 'toggle', pickable)), setAt(card))} />}
-                    <div class="mg-card-title">{title ? shownCell(title, row[title.id]) || 'Untitled' : 'Untitled'}</div>
-                    <dl class="mg-card-fields">
+                    {pictured ? (
+                      <>
+                        <div class="mg-card-cover" data-edge={pictured.edge} style={{ height: `${coverHeight}px` }} onClick={(event) => !(event.shiftKey || event.ctrlKey || event.metaKey) && onOpen?.(row, card)}>
+                          {pictured.body}
+                        </div>
+                        <div class="mg-card-line">{lineOf ? lineOf(row) : <span class="mg-card-title">{title ? shownCell(title, row[title.id]) || 'Untitled' : 'Untitled'}</span>}</div>
+                      </>
+                    ) : (
+                      <div class="mg-card-title">{title ? shownCell(title, row[title.id]) || 'Untitled' : 'Untitled'}</div>
+                    )}
+                    {!pictured && <dl class="mg-card-fields">
                       {rest.map((field) => (
                         <div key={field.id} class="mg-card-field">
                           <dt>{field.name}</dt>
                           <dd>{shownCell(field, row[field.id]) || '—'}</dd>
                         </div>
                       ))}
-                    </dl>
+                    </dl>}
                   </div>
                 );
               })}

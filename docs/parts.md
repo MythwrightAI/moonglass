@@ -1790,6 +1790,22 @@ const VIEWS = [{ id: 'month', name: 'By day made', layout: 'calendar', date: 'ma
 
 `test/notebook.mjs` with the shot `notebook-month`. The demo's Notebook, from the palette.
 
+## A gallery of the app's pictures
+
+```tsx
+<TableViews … layoutLook={{ choices: false, card: { width: 322, fixed: true, coverHeight: 202, room: 20, roomTop: 4, gap: 14,
+  cover: (row) => ({ body: <SmallPage row={row} />, edge: row.variant ? 'dashed' : undefined }),
+  line: (row) => <>{row.title}<Badge>{row.stage}</Badge></> } }} />
+```
+
+- Decision 0138, gap 139, as Mythwright's mockups: a card with no box of its own, the app's picture `coverHeight` tall
+  boxed by the line's edge on a white ground (`--mg-cover-ground`), dashed where it says, 6 px over a line of 20 at 13
+  px the app draws (`line`; the title alone by default). `fixed` keeps each card `width` wide; `roomTop` the room over
+  the first line. A press on the picture opens it, as Enter and a double press do; the keys and choosing as before.
+- The same options on `Cards` itself.
+
+`test/sketches.mjs` with the shot `cover-cards`. The demo's Sketches, from the palette.
+
 ## A property grid as a settings section's lines
 
 ```tsx
