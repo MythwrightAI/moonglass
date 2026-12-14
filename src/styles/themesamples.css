@@ -2,7 +2,7 @@
  * Themes to choose from (gaps 145 and 188, decision 0145, Mythwright's `.theme-sample`, themepanel.css): cards at least
  * 190 px wide, 12 px apart and 14 px in; each on its own page ground with the strong line round it, a bar 26 px tall of
  * its colours as 8 px dots over its name at 13 px, what it is at 12 px dim and whether it is in use; a group under a
- * heading at 12 px and 600 in the dim ink; the app's acts under a card as quiet links at 12 px.
+ * heading at 12 px and 600 in the dim ink; the app's acts under a card as links a button tall at 12 px.
  */
 
 .mg-theme-groups {
@@ -99,8 +99,16 @@
   font-size: calc(12px * var(--mg-size));
 }
 
+/* In use, or Use it, as Mythwright's badge on the card (gap 271): 11 px at 600, 2 by 8 px in on the card's accent. */
 .mg-theme-used {
-  font-size: calc(13px * var(--mg-size));
+  justify-self: start;
+  padding: 2px 8px;
+  border-radius: var(--mg-radius);
+  background: var(--mg-accent);
+  color: var(--mg-accent-ink, var(--mg-bg));
+  font-size: calc(11px * var(--mg-size));
+  font-style: normal;
+  font-weight: 600;
 }
 
 .mg-theme-acts {
@@ -111,8 +119,9 @@
   font-size: calc(12px * var(--mg-size));
 }
 
+/* A ghost button drawn as a link, a button tall (gap 271, Mythwright's `button.ghost.link`). */
 .mg-theme-act {
-  height: auto;
+  height: var(--mg-button-tall, calc(28px * var(--mg-tall)));
   padding: 0;
   border: 0;
   background: none;

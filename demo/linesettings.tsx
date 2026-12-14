@@ -6,7 +6,7 @@ import type { MoonGlass } from '../src/core/app.ts';
 import { propertyGrid } from '../src/core/props.ts';
 import { PropertyView } from '../src/preact/index.ts';
 
-const kept = { telemetry: true, night: false, code: true, links: false, wall: false };
+const kept = { telemetry: true, night: false, code: true, links: false, wall: false, wide: true };
 const heard = new Set<() => void>();
 const listen = (one: () => void) => (heard.add(one), () => void heard.delete(one));
 const set = (which: keyof typeof kept, on: boolean) => {
@@ -20,6 +20,8 @@ const NIGHT = propertyGrid('Night shift', (grid) => grid.toggle('Night shift', (
 /** The switches of a System section (gap 215): each before its words, and one the reader may not turn saying why. */
 const CODE = propertyGrid('Code', (grid) => grid.toggle('Run blocks of code on pages', () => kept.code, (on) => set('code', on)), { listen });
 const LINKS = propertyGrid('Links', (grid) => grid.toggle('Show a mark before a link that leaves', () => kept.links, (on) => set('links', on)), { listen });
+/** A checkbox before its words, as Mythwright's Views (gap 281). */
+const VIEWS = propertyGrid('Views', (grid) => grid.toggle('Open tables wide', () => kept.wide, (on) => set('wide', on), undefined, undefined, 'check'), { listen });
 const WALL = propertyGrid('Wall', (grid) => grid.toggle('Run code with no wall', () => kept.wall, (on) => set('wall', on), undefined, () => 'Only the owner may turn this.'), { listen });
 
 export function addLineSettings(app: MoonGlass): void {
@@ -41,6 +43,9 @@ export function addLineSettings(app: MoonGlass): void {
           </section>
           <section class="demo-linesettings-part" data-part="wall">
             <PropertyView grid={WALL} look="system" />
+          </section>
+          <section class="demo-linesettings-part" data-part="views">
+            <PropertyView grid={VIEWS} look="system" />
           </section>
         </div>
       ),

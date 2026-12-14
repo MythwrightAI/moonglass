@@ -198,6 +198,8 @@
 /* Add emoji at the head's right as Mythwright's picker has it (gap 230, `.iconpick-add`): 24 px, 8 px in, 12 px at 500. */
 .mg-emoji-add.mg-button {
   height: 24px;
+  /* One pixel of edge, as Mythwright's button has (gap 283): 78.1 px wide, not 80.1. */
+  border-width: 1px;
   min-height: 0;
   padding: 0 8px;
   font-size: calc(12px * var(--mg-size));
@@ -232,6 +234,7 @@
 /* Remove at the foot while the keys are at one of the app's own it may remove (gap 230, `.iconpick-remove`): 24 px. */
 .mg-emoji-remove.mg-button {
   flex: none;
+  border-width: 1px;
   height: 24px;
   min-height: 0;
   padding: 0 8px;

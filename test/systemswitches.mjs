@@ -46,7 +46,7 @@ try {
       probe.style.color = 'var(--mg-text)';
       const text = getComputedStyle(probe).color;
       probe.remove();
-      return [...document.querySelectorAll(`${view} .mg-prop`)].map((line) => {
+      return [...document.querySelectorAll(`${view} .mg-prop:has(.mg-prop-switch)`)].map((line) => {
         const sw = line.querySelector('.mg-prop-switch').getBoundingClientRect();
         const label = line.querySelector('.mg-prop-label');
         const words = label.getBoundingClientRect();
@@ -58,7 +58,15 @@ try {
   const at = await read();
   const [code, links, wall] = at;
   said(at.length === 3 && at.every((one) => one.before && near(one.gap, 8, 0.5)), `each switch stands before its words, ${code.gap} px from them`);
-  said(code.size === '13px' && code.weight === '400' && code.ink && near(code.height, 24, 0.1) && near(links.height, 24, 0.1), `the words at ${code.size} and ${code.weight} in the words' ink, the line ${code.height} px`);
+  said(code.size === '12px' && code.weight === '400' && code.ink && near(code.height, 24, 0.1) && near(links.height, 24, 0.1), `the words at ${code.size} and ${code.weight} in the words' ink (gap 280), the line ${code.height} px`);
+  // Gap 281: a checkbox before its words, the line as tall as its words.
+  const check = await page.evaluate((view) => {
+    const line = document.querySelector(`${view} [data-part="views"] .mg-prop`);
+    const box = line.querySelector('input[type="checkbox"]').getBoundingClientRect();
+    const words = line.querySelector('.mg-prop-label');
+    return { before: box.right <= words.getBoundingClientRect().left, height: line.getBoundingClientRect().height, size: getComputedStyle(words).fontSize, line: getComputedStyle(words).lineHeight };
+  }, view);
+  said(check.before && near(check.height, 17.4, 0.1) && check.size === '12px', `a checkbox before its words at ${check.size} on ${check.line}, its line ${check.height} px`);
   said(wall.why === 'Only the owner may turn this.' && wall.whyFaint && wall.opacity === '0.5', `one that may not be turned is faded and says why in the faint ink ("${wall.why}")`);
 
   const b = await page.locator(view).boundingBox();
@@ -74,6 +82,10 @@ try {
   const after = await read();
   said(after[1].on === 'true' && after[0].on === 'false' && after[2].on === 'false', `a press turns one on, Space another off, and the refused one stays (${after.map((one) => one.on).join(', ')})`);
 
+  await page.focus(`${view} [data-part="views"] input[type="checkbox"]`);
+  await page.keyboard.press('Space');
+  await page.waitForFunction((view) => !document.querySelector(`${view} [data-part="views"] input[type="checkbox"]`).checked, view, { timeout: 3000 }).catch(() => {});
+  said(await page.evaluate((view) => !document.querySelector(`${view} [data-part="views"] input[type="checkbox"]`).checked, view), 'Space turns the checkbox off');
   said((await unreachable(page)).length === 0, `every command of the demo has a key or the palette (${(await unreachable(page)).join(', ') || 'none left'})`);
   said(errors.length === 0, `no page errors (${errors.join('; ') || 'none'})`);
 } catch (error) {

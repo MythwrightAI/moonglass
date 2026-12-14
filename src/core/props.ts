@@ -26,7 +26,7 @@ export interface NumberOptions {
 export type PropRow =
   | { kind: 'section'; label: string }
   | { kind: 'number'; label: string; value: number; set: (value: number) => void; options: Required<Pick<NumberOptions, 'min' | 'max' | 'step'>> & NumberOptions }
-  | { kind: 'toggle'; label: string; value: boolean; set: (on: boolean) => void; hint?: string; refused?: string | null }
+  | { kind: 'toggle'; label: string; value: boolean; set: (on: boolean) => void; hint?: string; refused?: string | null; as?: 'switch' | 'check' }
   | { kind: 'choice'; label: string; value: string; set: (value: string) => void; options: readonly string[]; hint?: string }
   | { kind: 'text'; label: string; value: string; set: (value: string) => void; hint?: string }
   | { kind: 'read'; label: string; value: string; tone?: string; hint?: string }
@@ -36,7 +36,8 @@ export interface Grid {
   section(title: string): void;
   number(label: string, get: () => number, set: (value: number) => void, options?: NumberOptions): void;
   /** A switch; `refused` says why it may not be turned, where it may not (gap 215), and it is drawn turned off. */
-  toggle(label: string, get: () => boolean, set: (on: boolean) => void, hint?: string, refused?: () => string | null | undefined): void;
+  /** `as: 'check'` draws a checkbox before its words, as Mythwright's System has for Views (gap 281); a switch otherwise. */
+  toggle(label: string, get: () => boolean, set: (on: boolean) => void, hint?: string, refused?: () => string | null | undefined, as?: 'switch' | 'check'): void;
   choice<T extends string>(label: string, options: readonly T[], get: () => T, set: (value: T) => void, hint?: string): void;
   text(label: string, get: () => string, set: (value: string) => void, hint?: string): void;
   read(label: string, get: () => string | number, tone?: string, hint?: string): void;
@@ -100,7 +101,7 @@ export function rowsOf(grid: PropertyGrid): PropRow[] {
       const step = options.step ?? 1;
       rows.push({ kind: 'number', label, value: get(), set: (value) => set(fitted(value, min, max, step)), options: { ...options, min, max, step } });
     },
-    toggle: (label, get, set, hint, refused) => rows.push({ kind: 'toggle', label, value: get(), set, hint, refused: refused?.() ?? null }),
+    toggle: (label, get, set, hint, refused, as) => rows.push({ kind: 'toggle', label, value: get(), set, hint, refused: refused?.() ?? null, ...(as ? { as } : {}) }),
     choice: (label, options, get, set, hint) => rows.push({ kind: 'choice', label, value: get(), set: set as (value: string) => void, options, hint }),
     text: (label, get, set, hint) => rows.push({ kind: 'text', label, value: get(), set, hint }),
     read: (label, get, tone, hint) => rows.push({ kind: 'read', label, value: String(get()), tone, hint }),

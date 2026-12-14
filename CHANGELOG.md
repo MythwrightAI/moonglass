@@ -4,6 +4,21 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.147.0 (2026-12-14)
+
+Measures to Mythwright's: System's words and a checkbox, narrower options, Add emoji's edge, a theme's badge and acts
+(gaps 270, 271, 280, 281, 282 and 283).
+
+- `PropertyView look="system"` writes its words at 12 px on 17.4, as Mythwright's `label.row` (gap 280); a toggle may be
+  a checkbox before its words (`grid.toggle(…, 'check')`), its line as tall as its words (gap 281). The shot
+  `system-switches` taken again with a checkbox under the switches.
+- `segmented-side` (12): the room either side of a Segmented option's words; Mythwright's pills have 10, each option
+  4 px narrower (gaps 270 and 282).
+- Add emoji and Remove in the grouped picker with an edge of one pixel, as Mythwright's buttons: 2 px narrower (gap 283).
+  The shot `emoji-groups` taken again.
+- A theme card's In use or Use it a badge at 11 px and 600, 2 by 8 px in on its accent, the card 116.2 px tall; the acts
+  under it links a button tall (gap 271). The shot `theme-samples` taken again.
+
 ## 0.146.0 (2026-12-14)
 
 A settings section's own marks, words beside a title, and a section of several panels (gaps 196, 197, 198 and 272;

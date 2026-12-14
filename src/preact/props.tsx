@@ -33,12 +33,16 @@ function Row({ row }: { row: PropRow }) {
       return <NumberRow row={row} />;
     case 'toggle':
       return (
-        <div class="mg-prop" data-refused={row.refused ? '' : undefined} {...(row.hint ? tooltip(row.hint) : {})}>
+        <div class="mg-prop" data-refused={row.refused ? '' : undefined} data-as={row.as} {...(row.hint ? tooltip(row.hint) : {})}>
           <span class="mg-prop-label">{row.label}</span>
           <span class="mg-prop-value">
+            {row.as === 'check' ? (
+              <input type="checkbox" class="mg-prop-check" checked={row.value} aria-label={row.label} disabled={Boolean(row.refused)} {...(row.refused ? { 'aria-description': row.refused } : {})} onChange={(event) => row.set(event.currentTarget.checked)} />
+            ) : (
             <button class="mg-prop-switch" role="switch" aria-checked={row.value} aria-label={row.label} aria-disabled={row.refused ? true : undefined} {...(row.refused ? { 'aria-description': row.refused } : {})} onClick={() => !row.refused && row.set(!row.value)}>
               <span />
             </button>
+            )}
           </span>
           {row.refused && <span class="mg-prop-refused">{row.refused}</span>}
         </div>

@@ -304,7 +304,7 @@
      (0, the usual), an option is as tall as its words and room. */
   box-sizing: border-box;
   height: calc(var(--mg-segmented-height) * var(--mg-tall));
-  padding: calc(4px * var(--mg-density)) calc(12px * var(--mg-density));
+  padding: calc(4px * var(--mg-density)) calc(var(--mg-segmented-side, 12px) * var(--mg-density));
   border: 0;
   border-radius: var(--mg-radius);
   background: none;

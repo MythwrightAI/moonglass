@@ -68,6 +68,14 @@ try {
   await page.waitForFunction((part) => document.querySelector(`${part} [aria-checked="true"]`)?.textContent === 'For me' && document.activeElement?.textContent === 'For me', part, { timeout: 5000 });
   at = await read();
   said(near(at.box, 32), '← chooses For me again with the keyboard on it, the box as tall');
+  // Gaps 270 and 282: an option's room at its sides by the token, Mythwright's pills' 10 against the usual 12.
+  const widths = () => page.evaluate((part) => [...document.querySelectorAll(`${part} [role="radio"]`)].map((one) => one.getBoundingClientRect().width), part);
+  const wide = await widths();
+  await page.evaluate(() => window.moonglassDemo.app.tokens.apply({ 'segmented-side': 10 }));
+  await page.waitForFunction(({ part, was }) => document.querySelector(`${part} [role="radio"]`).getBoundingClientRect().width < was - 1, { part, was: wide[0] }, { timeout: 3000 }).catch(() => {});
+  const narrow = await widths();
+  await page.evaluate(() => window.moonglassDemo.app.tokens.apply({ 'segmented-side': 12 }));
+  said(narrow.every((one, i) => near(wide[i] - one, 4, 0.1)), `segmented-side 10 makes each option 4 px narrower (${wide.map((one, i) => (one - narrow[i]).toFixed(1)).join(', ')})`);
   said((await unreachable(page)).length === 0, `every command of the demo has a key or the palette (${(await unreachable(page)).join(', ') || 'none left'})`);
   said(errors.length === 0, `no page errors (${errors.join('; ') || 'none'})`);
 } catch (error) {

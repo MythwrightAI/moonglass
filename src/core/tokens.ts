@@ -167,6 +167,8 @@ export const KIT_TOKENS: readonly Token[] = [
   // A page head's quiet words' line (gap 62): 0 is as tall as the words.
   { id: 'page-quiet-line', kind: 'px', says: "The line a page head's quiet words stand on (Edited …); 0 is as tall as the words", init: 0, least: 0, most: 40, css: '--mg-page-quiet-line', zero: 'initial' },
   // A Segmented option's height (gap 84), the row its padding and border taller: 0 is as tall as its words and room.
+  // An option's room at its sides (gaps 270 and 282): Mythwright's pills have 10.
+  { id: 'segmented-side', kind: 'px', says: "The room either side of a Segmented option's words, at the look's usual density", init: 12, least: 0, most: 32, css: '--mg-segmented-side' },
   { id: 'segmented-height', kind: 'px', says: "A Segmented option's height at the look's usual size and density, the row 6 px taller; 0 is as tall as its words and room", init: 0, least: 0, most: 64, css: '--mg-segmented-height', zero: 'initial' },
   // A graph's boxed stage (gap 65): the room round it, and its status line's corners.
   { id: 'graph-stage-margin', kind: 'px', says: "The room either side of and under a graph's boxed stage, at the look's usual density", init: 20, least: 0, most: 80, css: '--mg-graph-stage-margin' },

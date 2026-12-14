@@ -57,7 +57,7 @@
 }
 
 /* A switch before its words, as Mythwright's System sections have them (gap 215, `look="system"`): the switch first, 8 px
-   before its words at 13 px and 400 in the words' ink, the line 24 px at least; one that may not be turned faded, with
+   before its words at 12 px on 17.4 and 400 in the words' ink (gap 280, `label.row`), the line 24 px at least; one that may not be turned faded, with
    why after its words in the faint ink. */
 .mg-props[data-look='system'] {
   display: grid;
@@ -73,7 +73,17 @@
   min-height: calc(24px * var(--mg-tall));
   padding: 0;
   border-radius: 0;
-  font-size: calc(13px * var(--mg-size));
+  font-size: calc(12px * var(--mg-size));
+}
+
+/* A checkbox before its words (gap 281, Mythwright's Views): the line as tall as its words, 17.4 px. */
+.mg-props[data-look='system'] > .mg-prop[data-as='check'] {
+  min-height: 0;
+}
+
+.mg-prop-check {
+  margin: 0;
+  accent-color: var(--mg-text);
 }
 
 .mg-props[data-look='system'] > .mg-prop:hover {

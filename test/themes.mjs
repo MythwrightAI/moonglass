@@ -62,9 +62,15 @@ try {
     };
   }, view);
   said(at.ground === 'rgb(238, 241, 244)' && at.ground !== at.page, `a light theme's card in its own ground (${at.ground}) on the dark page`);
-  // Mythwright's CSS sums to 115.1 (its boxes border-box: the edge, a 26 px bar with its rule, 10 + 18.85 + 5 + 17.4 + 5 +
-  // 18.85 + 12); the client's reading of 116.2 is 1.1 px more, not found in its rules.
-  said(near(at.height, 115.1, 0.2) && near(at.bar, 26, 0.1) && at.dots === 6 && at.width >= 190, `a card ${at.height.toFixed(2)} px tall and ${at.width.toFixed(0)} wide, its bar of ${at.dots} dots 26 px with its rule`);
+  // Mythwright's card is 116.2 (the edge, a 26 px bar with its rule, 10 + 18.85 + 5 + 17.4 + 5 + 19.95 + 12): its Use it a
+  // badge at 11 px with 2 px over and under (gap 271).
+  said(near(at.height, 116.2, 0.2) && near(at.bar, 26, 0.1) && at.dots === 6 && at.width >= 190, `a card ${at.height.toFixed(2)} px tall and ${at.width.toFixed(0)} wide, its bar of ${at.dots} dots 26 px with its rule`);
+  const parts = await page.evaluate((view) => {
+    const used = getComputedStyle(document.querySelector(`${view} [data-theme-sample="part-loom-harbour"] .mg-theme-used`));
+    const act = document.querySelector(`${view} .mg-theme-act`);
+    return { used: [used.fontSize, used.fontWeight, used.padding].join(' '), act: act ? act.getBoundingClientRect().height : null };
+  }, view);
+  said(parts.used === '11px 600 2px 8px' && (parts.act === null || near(parts.act, 28, 0.1)), `Use it a badge (${parts.used}), an act under a card a button tall (${parts.act})`);
   said(at.name.size === '13px' && at.says.size === '12px' && at.says.line === '17.4px' && at.saysInk === '#4f5d6a', `its name at ${at.name.size}, what it is at ${at.says.size} on ${at.says.line} in its own dim ink`);
   said(at.heading.text === 'Offered to everybody' && at.heading.size === '12px' && at.heading.line === '17.4px' && at.heading.weight === '600', `a group under "${at.heading.text}" at ${at.heading.size} on ${at.heading.line}, ${at.heading.weight}`);
   said(at.used.join() === 'true,In use,Use it' && at.stops === 1, `the one in use says so (${at.used.join(', ')}), one stop of Tab`);
