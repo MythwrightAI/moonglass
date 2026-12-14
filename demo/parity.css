@@ -268,3 +268,21 @@
   background: var(--mg-panel-solid);
   font-size: 12px;
 }
+
+/* Rows and a label a half pixel off the kit's own (gap 158): the table 33.2 px a row, the label at 12.5 px by its
+   variable. */
+.demo-smallparts-half {
+  display: grid;
+  gap: 16px;
+  flex: none;
+}
+
+.demo-smallparts-viewers {
+  position: relative;
+  height: 150px;
+}
+
+.demo-smallparts-label {
+  --mg-field-label-size: 12.5px;
+  max-width: 360px;
+}

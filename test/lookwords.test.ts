@@ -44,11 +44,14 @@ test('what a look says is put in a few words, the usual ones left out', () => {
   assert.equal(wordOf({ size: 'larger' }, 'density'), USUAL);
 });
 
-test('a row laid out by number is its base times the size and the density, in whole pixels', () => {
+test('a row laid out by number is its base times the size and the density, in whole pixels where its base is whole', () => {
   assert.equal(rowHeight(28, 1, 1), 28);
   assert.equal(rowHeight(28, 1.2, 0.8), 27);
   assert.equal(rowHeight(28, 1.1, 1), 31);
   assert.equal(rowHeight(28, 0, 1), 1);
+  // A base the app gives that is not whole is kept to a tenth of a pixel.
+  assert.equal(rowHeight(33.2, 1, 1), 33.2);
+  assert.equal(rowHeight(33.2, 1.1, 1), 36.5);
 });
 
 test('a scale read from the page is its number, or 1 where it says none', () => {

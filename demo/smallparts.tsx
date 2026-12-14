@@ -27,6 +27,39 @@ const agents: TableSource = {
   read: (from, to) => AGENTS.slice(from, to).map(({ name, now, program }) => ({ name, now, program })),
 };
 
+const VIEWERS = [
+  { who: 'Ana Moreno', views: 14, last: 'today' },
+  { who: 'line-worker-1', views: 6, last: 'yesterday' },
+  { who: 'Planner', views: 2, last: 'Dec 9' },
+];
+
+const viewers: TableSource = {
+  fields: [
+    { id: 'who', name: 'Who', width: 200 },
+    { id: 'views', name: 'Views', width: 100, kind: 'number' },
+    { id: 'last', name: 'Last', width: 140 },
+  ],
+  count: () => VIEWERS.length,
+  read: (from, to) => VIEWERS.slice(from, to),
+};
+
+/** Rows and a label a half pixel off the kit's own, as another app has them (gap 158): rows 33.2 px, a label at 12.5. */
+function HalfPixel() {
+  const [name, setName] = useState('Body line');
+  return (
+    <>
+      <div class="demo-smallparts-viewers">
+        <TableView source={viewers} label="Who looked" look="grid" rowHeight={33.2} />
+      </div>
+      <div class="demo-smallparts-label">
+        <Field label="Workspace name">
+          <input class="mg-input" value={name} onInput={(event) => setName(event.currentTarget.value)} />
+        </Field>
+      </div>
+    </>
+  );
+}
+
 function ForWhom() {
   const [whom, setWhom] = useState<'me' | 'everyone'>('me');
   return <Segmented label="For whom" options={['me', 'everyone'] as const} names={{ me: 'For me', everyone: 'For everyone' }} value={whom} onChange={setWhom} height={26} />;
@@ -184,6 +217,27 @@ export function addSmallParts(app: MoonGlass): void {
           <section class="demo-smallparts-part" data-part="emoji" aria-label="Reactions">
             <Reacted app={app} id="first" own={[]} />
             <Reacted app={app} id="second" own={OWN} />
+          </section>
+        </div>
+      ),
+    },
+  });
+}
+
+/** The Viewers (from the palette): rows and a label a half pixel off the kit's own (gap 158), alone on their page. */
+export function addViewers(app: MoonGlass): void {
+  app.commands.add({ id: 'view.open.viewers', name: 'Open view: Viewers', paletteOnly: true, run: () => app.openView('viewers') });
+  app.views.add({
+    id: 'viewers',
+    title: 'Viewers',
+    glyph: 'grid',
+    home: 'main',
+    body: {
+      kind: 'custom',
+      component: () => (
+        <div class="demo-smallparts">
+          <section class="demo-smallparts-part demo-smallparts-half" data-part="half" aria-label="Who looked">
+            <HalfPixel />
           </section>
         </div>
       ),

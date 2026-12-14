@@ -1697,7 +1697,8 @@ app.tokens.apply(lookTokens({ size: 'larger', density: 'compact', corners: 'squa
   fields), `round` (the radius tokens, 1 as usual) and `letters` (a stack of letters the system has). Heights of rows
   and controls go by `--mg-tall`, size times density.
 - A stylesheet writes a size of text as `calc(12px * var(--mg-size))`. A part laying out rows by number reads
-  `useRowHeight(28)`; the table does.
+  `useRowHeight(28)`; the table does. A whole base is laid out in whole pixels; one the app gives that is not
+  (`<TableView rowHeight={33.2} />`, gap 158) is kept to a tenth of a pixel.
 - Words, as the client says them: letters `usual`, `serif`, `humanist`, `mono`; size `smaller` to `largest`; density
   `compact`, `usual`, `roomy`; corners `square`, `usual` (2 px), `round` (the client's 7 px). `lookRefusal` says why a
   look is not one.
@@ -1912,6 +1913,10 @@ app.places.leavingWords = {
 - Gap 162, as Mythwright's forms label a box: 11 px capitals 0.05em apart in the faint ink, 4 px over the box.
 
 `test/capsfield.mjs` with the shot `field-caps`, the part alone. The demo's Small parts, from the palette.
+
+A label of another size is the variable `--mg-field-label-size` (12 px as usual), set where the app's labels are another
+size (gap 158: Mythwright's workspace's name at 12.5). `test/halfpixel.mjs` with the shot `half-pixel`, the demo's
+Viewers, with a table's rows 33.2 px.
 
 ## A menu's look, its marks and its head
 

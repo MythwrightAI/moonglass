@@ -4,6 +4,15 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.128.0 (2026-12-14)
+
+Rows and a label a half pixel off the kit's own (what was left of gap 158).
+
+- `rowHeight` (and so `useRowHeight` and `TableView`'s `rowHeight`) keeps a base that is not whole to a tenth of a pixel
+  (33.2 px rows, as Mythwright's plain tables); a whole base is laid out in whole pixels as before (decision 0061).
+- `--mg-field-label-size`: a field's label size where the app's are another (12.5 px), 12 as usual.
+- The demo's Viewers; `test/halfpixel.mjs` with the shot `half-pixel`.
+
 ## 0.127.0 (2026-12-14)
 
 A path of steps drawn (gap 169).

@@ -256,8 +256,9 @@ A13. **Gaps 134 to 181 from the client** (the coordinator, 2026-12-14: Mythwrigh
      (`button.ghost.link`, height auto, 14 px on 1.45 = 20.3); Reload is 28, as the kit's. The client's reading wants
      `.live-top .topic-head-acts > button.ghost`.
    - **169** (in 0.127.0, decision 0139): a card's path drawn: `PathSteps`, laid out by `layPath`.
-   - Left, most failing readings first (the client's heavy run at 0.105): what is left of **158**, and the rest with no reading failing on them
-     (137, 138, 141, 142, 145 to 148, 151, 161).
+   - **158** what was left (in 0.128.0): `rowHeight` keeps a base that is not whole to a tenth (`TableView
+     rowHeight={33.2}`), and `--mg-field-label-size` (12.5 where the app sets it).
+   - Left, with no reading failing on them: 137, 138, 141, 142, 145 to 148, 151, 161.
 A10. **Gap 121 from the client** (the coordinator, 2026-12-14): a details list's value 25.6 px tall as Mythwright's
    `.doc-prop-value`, where 0.91.0 drew 22. Done in 0.94.0.
 A9. **Gap 120 from the client** (its `docs/parity.md`, phase 20): an inspector's own fields (Name, the kind and id

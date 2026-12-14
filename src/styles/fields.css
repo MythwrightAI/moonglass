@@ -10,9 +10,10 @@
   margin-bottom: 12px;
 }
 
+/* A label's size is a variable an app sets where its own labels are another size (gap 158: Mythwright's workspace's 12.5). */
 .mg-field-label {
   color: var(--mg-dim);
-  font-size: calc(12px * var(--mg-size));
+  font-size: calc(var(--mg-field-label-size, 12px) * var(--mg-size));
 }
 
 .mg-field-problem,

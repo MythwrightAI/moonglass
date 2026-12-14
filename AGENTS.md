@@ -314,6 +314,9 @@ it, 4 px down, 20 in and 14 apart; a press on a picture, → and Enter; the shot
 `node test/pathsteps.mjs` (the Reading's path in grid iron as Mythwright's Stages draw a card's: boxes past, now and
 ahead measured, a branch under its box 22 px in, the words of each turn; Home and ↓, Enter opening what happened there in
 place with the steps after moved clear, Esc, a press and again; the shot `path-steps`),
+`node test/halfpixel.mjs` (the Viewers in grid iron: a table's rows 33.2 px where the app gives that height, each 33.2
+under the one before, ↓ along them; a field's label at 12.5 px on 18.125 by its variable and 12 elsewhere; the shot
+`half-pixel`, the part alone),
 `node test/emojigroups.mjs` (the Small parts' reactions in grid iron: the picker grouped as Mythwright's, 320 px, its box
 298 by 32 and cells 35.5 by 32, the app's own under Custom with Add emoji and "None yet", the rest under Emoji, the count
 at the foot, the arrows across the groups, Enter, Add emoji pressed; the shot `emoji-groups`, the picker alone),
@@ -327,7 +330,7 @@ gone once read; the shot `frame-bare`),
 `node test/desktop.mjs` (the frame's desktop chrome as the desktop window frames the demo: nothing in a browser, the
 top claimed, the three buttons flush with the corner, drag regions, edges, maximised, macOS's room kept) and
 `node test/shots.mjs` (the tabs in every look and the starter, into `docs/shots/`; look at them, and commit them).
-All one hundred and seventeen use `src/check/browser.mjs`.
+All one hundred and eighteen use `src/check/browser.mjs`.
 
 **Shots are held to baselines** (0026): every shot a check takes is compared with its baseline in
 `docs/shots/baseline/` as a person sees it (anti-aliasing forgiven, canvases and running figures hidden), and the

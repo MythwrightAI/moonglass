@@ -143,9 +143,14 @@ export function lookSaid(look: Look | null | undefined): string {
   }).join(', ');
 }
 
-/** A height laid out by number (a windowed table's row), at a look's size and density, in whole pixels. */
+/**
+ * A height laid out by number (a windowed table's row), at a look's size and density: in whole pixels where the base is
+ * whole, and to a tenth of a pixel where the app gives a base of its own that is not (gap 158: a table's rows 33.2 px
+ * as Mythwright's plain tables are), so a row a fraction off another app's is not rounded away from it.
+ */
 export function rowHeight(base: number, size: number, density: number): number {
-  return Math.max(1, Math.round(base * size * density));
+  const exact = base * size * density;
+  return Math.max(1, Number.isInteger(base) ? Math.round(exact) : Math.round(exact * 10) / 10);
 }
 
 /** A scale read from the page (`--mg-size`, `--mg-density`): its number, or 1 where it says none that is one. */
