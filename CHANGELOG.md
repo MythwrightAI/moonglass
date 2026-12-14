@@ -4,6 +4,26 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.73.0 (2026-12-13)
+
+Charts batch 2 (moonglass-19; decision 0095): a chart's own bar, its zoom kept as a range, a chart filling its page,
+points coloured by a column, a scatter along a time, and a group of a table of figures said in one cell.
+
+- `Plot`'s `bar` (with `app`): Mythwright's bar over its panels, shown while pointed at or holding the keyboard. Zoom in,
+  out, to a percentage typed or turned with the wheel, and Reset; a drag zooms into a box along x, y or both, pans, or
+  chooses points; a log scale the app keeps (`onLog`); the points in range as CSV; saved as a picture or a drawing;
+  full screen; each series shown or hidden; below 560 px all but zooming fold under More. Each a command with keys in
+  the context `plot`; Mythwright's Shift+L, Shift+P and Shift+S are L, I and D here, as Shift and a letter is that letter.
+- Measured against Mythwright's: a 28 px row, 26 px tools a pixel apart, 1 by 14 px rules, a 24 px zoom box.
+- A zoom said beside the key; Keep range hands it to the app (`onKeep`), which holds the chart by `held`. Points chosen
+  are told (`onChoose`), the rest fade, copying takes them alone, Esc lets them go (and any zoom).
+- `height: 'fill'`: the box's height shared by the panels, following it. `colourBy`: a key headed by the column, the
+  look's colours but its orange, the eighth value and on quiet. `xTime`: a scatter ruled at whole steps of time, a
+  point's time said in full. Fault: a scatter with `xSaid` said a point's x as a number in its tip; it says it by `xSaid`.
+- `FigureTable`'s `across`: one cell across a whole group of a row ("not measured"), right-aligned and quiet.
+- Pure and tested: `src/core/plotzoom.ts`, `src/core/plottime.ts`, `src/core/plotkeys.ts`.
+- The demo's Trials (from the palette): `test/trials.mjs` with the shot `chart-trials`.
+
 ## 0.72.0 (2026-12-13)
 
 A document drawn as the page it is published as (gap 90; decision 0094).

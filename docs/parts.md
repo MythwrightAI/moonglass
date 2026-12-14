@@ -592,6 +592,30 @@ app.dialogs.addSection('help', { id: 'keys', title: 'Keyboard shortcuts', body: 
 - `xSaid` places a scatter from its first x to its last and writes its x along the bottom (a time). `tools` puts the
   app's settings at the end of the row over it; `pad` changes the room round the drawing.
 
+### Its own bar, a chart filling its page, points coloured by a column, a scatter along a time (moonglass-19)
+
+```tsx
+<Plot title="Trial runs" kind="scatter" xTime colourBy="Station" points={runs} series={stations}
+  width="fill" height="fill" bar app={app} log={log} onLog={setLog} held={held} onKeep={setHeld} onChoose={setChosen} />
+```
+
+- `height="fill"`: the box's height shared by its panels, followed as it is resized; in full screen it fills the screen.
+- `bar`: a row over the panels, shown while the chart is pointed at or holds the keyboard (Mythwright's measures: 28 px,
+  26 px tools a pixel apart, a 24 px zoom box). Zoom in and out (`=`, `-`), the zoom as a percentage typed or turned
+  with the wheel, Reset (`0`); a drag zooms into a box (`z`), pans (`p`) or chooses points (`s`); zoom along `x`, `y`
+  or both (`b`); a log scale where the app keeps one (`l`, `onLog`); the points in range as CSV (`c`); saved as a
+  picture (`i`) or a drawing (`d`); full screen (`f`); each series shown or hidden. Below 560 px, all but zooming
+  fold under More. With `app` each is a command in the context `plot` (`plotKeys`).
+- A zoom says itself beside the key ("Zoomed: Time 78.6 to 350 · …"); Keep range hands it to the app (`onKeep`), which
+  holds the chart to it by `held` ("Held: …"). Of a chart of labels only its y is kept.
+- `onChoose`: the marks a box chose, each its series and place; the rest fade, copying takes those alone, Esc lets go.
+- `colourBy`: the series are a column's values: the key headed by its name, the look's colours but its orange, the
+  eighth and on the quiet ink (`valueTone`).
+- `xTime`: each `x` a time (milliseconds, read as UTC), ruled at whole minutes, hours, days or months (`timeAxis`),
+  said in full on pointing (`momentSaid`). `xSaid`'s points now say their x as it does.
+- Pure: `zoomedAround`, `pannedBy`, `placesAround`, `placesPanned`, `levelOf`, `placesLevel`, `levelTyped`,
+  `heldAxis`, `draggedAlong`, `keptNumber`, `csvOf`, `timeAxis`, `tickTime`, `momentSaid`.
+
 ## A table of figures
 
 ```tsx
@@ -606,13 +630,16 @@ app.dialogs.addSection('help', { id: 'keys', title: 'Keyboard shortcuts', body: 
 - Heads in small capitals at the token `figures-head-size` (11 px); numbers at the right in figures of one width.
 - `bar`: a bar before each value, as long as its share of the longest in its column (`sharesOf`), in the accent (82).
 - `group`: a head spanning the run of columns of one group, a line down its left where it begins (`headGroups`, 78).
+- `across(row, group)`: what stands in one cell across a whole group of a row, where it gives something ("not
+  measured" under a way that never ran), right-aligned and quiet (moonglass-19).
 - Read only, every row drawn: a table of figures is short. A long one is a `TableView`.
 
 A stat tile's `ground="panel"` stands it on the panel's own ground with a line round it (80); its figure's size is the
 token `stat-figure-size` (24 px).
 
-`test/plot.test.ts`, `test/figures.test.ts`; `test/charts.mjs`, `test/measures.mjs` (the shot `chart-measures`). The
-demo's Charts (Alt+C) and Measures (Alt+Shift+U).
+`test/plot.test.ts`, `test/plotzoom.test.ts`, `test/figures.test.ts`; `test/charts.mjs`, `test/measures.mjs` (the shot
+`chart-measures`), `test/trials.mjs` (the shot `chart-trials`). The demo's Charts (Alt+C), Measures (Alt+Shift+U) and
+Trials (from the palette).
 
 ## Attachments and the viewer
 

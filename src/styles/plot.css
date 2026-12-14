@@ -51,8 +51,8 @@
   opacity: 0.3;
 }
 
-.mg-plot-reset {
-  margin-left: auto;
+.mg-plot-reset,
+.mg-plot-keep {
   padding: 2px calc(8px * var(--mg-density));
   border: 1px solid var(--mg-line-strong);
   border-radius: var(--mg-radius);
@@ -152,4 +152,267 @@
   align-items: center;
   gap: 6px;
   margin-left: auto;
+}
+
+/*
+ * Its state beside the key (moonglass-19): what it is zoomed or held to, the marks chosen, Keep range and Reset zoom,
+ * at the end of the row; as Mythwright's panel head says them (`charts.css`, 11.5 px, faint).
+ */
+.mg-plot-state {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  min-width: 0;
+  margin-left: auto;
+}
+
+.mg-plot-held,
+.mg-plot-chosen {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--mg-faint);
+  font-size: calc(11.5px * var(--mg-size));
+  font-variant-numeric: tabular-nums;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* The marks chosen by a box stand out; the rest are let fade (Mythwright's 0.28). */
+.mg-plot.has-chosen .mg-plot-panel [fill]:not(.is-chosen):not(text) {
+  opacity: 0.28;
+}
+
+/* A key coloured by a column is headed by its name. */
+.mg-plot-legend-head {
+  align-self: center;
+  margin-right: 2px;
+  color: var(--mg-text);
+  font-weight: 600;
+  font-size: calc(12px * var(--mg-size));
+}
+
+/* A chart filling its page's height: its panels share what the row over them leaves. */
+.mg-plot.is-fill-height {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+}
+
+.mg-plot.is-fill-height > .mg-plot-panels {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.mg-plot:fullscreen {
+  display: flex;
+  flex-direction: column;
+  padding: 16px 20px;
+  background: var(--mg-panel-solid);
+}
+
+.mg-plot:fullscreen > .mg-plot-panels {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.mg-plot-panel[data-dragging='pan'] {
+  cursor: grab;
+}
+
+.mg-plot-panel[data-dragging='choose'],
+.mg-plot-panel[data-dragging='zoom'] {
+  cursor: crosshair;
+}
+
+/*
+ * Its own bar (moonglass-19), measured against Mythwright's (`charts.css`): a row 28 px tall over the panels, its tools
+ * in the middle, 26 px buttons a pixel apart, a 1 x 14 rule between groups, the zoom's box 4.8em by 24 px; shown while
+ * the pointer is over the chart or the keyboard is in it. Square corners (0021).
+ */
+.mg-plot-bar-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  min-height: calc(28px * var(--mg-tall));
+}
+
+.mg-plot-bar-start {
+  grid-column: 1;
+  min-width: 0;
+}
+
+.mg-plot-bar-start > .mg-plot-state {
+  margin-left: 0;
+}
+
+.mg-plot-toolbar {
+  grid-column: 2;
+  display: flex;
+  align-items: center;
+  gap: 1px;
+  opacity: 0;
+}
+
+.mg-plot:hover .mg-plot-toolbar,
+.mg-plot:focus-within .mg-plot-toolbar,
+.mg-plot-toolbar.is-open {
+  opacity: 1;
+}
+
+@media (hover: none) {
+  .mg-plot-toolbar {
+    opacity: 1;
+  }
+}
+
+[data-motion='calm'] .mg-plot-toolbar {
+  transition: none;
+}
+
+.mg-plot-toolbar {
+  transition: opacity 120ms ease-out;
+}
+
+.mg-plot-tool {
+  display: inline-grid;
+  place-items: center;
+  width: calc(26px * var(--mg-tall));
+  height: calc(26px * var(--mg-tall));
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--mg-radius);
+  background: none;
+  color: var(--mg-dim);
+  cursor: pointer;
+}
+
+.mg-plot-tool:hover {
+  color: var(--mg-text);
+}
+
+.mg-plot-tool[aria-pressed='true'],
+.mg-plot-tool[aria-expanded='true'] {
+  color: var(--mg-text);
+  background: color-mix(in srgb, var(--mg-text) 11%, transparent);
+}
+
+.mg-plot-gap {
+  flex: none;
+  width: 1px;
+  height: 14px;
+  margin: 0 4px;
+  background: var(--mg-line);
+}
+
+.mg-plot-more {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+
+.mg-plot-menu {
+  position: absolute;
+  top: calc(100% + 4px);
+  right: 0;
+  z-index: 5;
+  display: grid;
+  min-width: 220px;
+  max-width: min(300px, 90vw);
+  padding: 4px;
+  border: 1px solid var(--mg-line-strong);
+  border-radius: var(--mg-radius);
+  background: var(--mg-raised-solid);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+}
+
+.mg-plot-menu .mg-plot-menu {
+  position: static;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  box-shadow: none;
+}
+
+.mg-plot-line {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: calc(28px * var(--mg-tall));
+  padding: 0 8px;
+  border: 0;
+  border-radius: var(--mg-radius);
+  background: none;
+  color: var(--mg-text);
+  font: inherit;
+  font-size: calc(12.5px * var(--mg-size));
+  text-align: left;
+  cursor: pointer;
+}
+
+.mg-plot-line:hover,
+.mg-plot-line:focus-visible {
+  background: color-mix(in srgb, var(--mg-text) 8%, transparent);
+}
+
+.mg-plot-tick-mark {
+  flex: none;
+  width: 12px;
+  color: var(--mg-dim);
+}
+
+.mg-plot-menu-head {
+  padding: 6px 8px 2px;
+  color: var(--mg-faint);
+  font-size: calc(11px * var(--mg-size));
+  font-weight: 600;
+}
+
+.mg-plot-level {
+  flex: none;
+  box-sizing: border-box;
+  width: 4.8em;
+  height: calc(24px * var(--mg-tall));
+  min-height: 0;
+  margin: 0 2px;
+  padding: 0 5px;
+  border: 1px solid transparent;
+  border-radius: var(--mg-radius);
+  background: none;
+  color: var(--mg-dim);
+  font: inherit;
+  font-size: calc(12px * var(--mg-size));
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+.mg-plot-level:hover {
+  border-color: var(--mg-line);
+  color: var(--mg-text);
+}
+
+.mg-plot-level:focus {
+  border-color: var(--mg-line-strong);
+  background: var(--mg-raised-solid);
+  color: var(--mg-text);
+  outline: none;
+}
+
+.mg-plot-level[data-wrong] {
+  border-color: var(--mg-error);
+}
+
+.mg-plot-told {
+  grid-column: 3;
+  justify-self: end;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--mg-faint);
+  font-size: calc(12px * var(--mg-size));
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }

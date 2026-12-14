@@ -13,12 +13,14 @@ demo entries, a decision entry, `docs/parts.md` and the changelog. Versions stay
   on its tree; the whole suite passed on the tree before its last two fixes (views, failing there, was the popover
   fault those fixes mend). 0.72.0 (gap 90): its own check in three copies, and the whole suite on its tree, 72 of 72
   passed (52265e5 but for the changelog's words). 0.71.0's own changes are under that run too.
+- 0.73.0 (moonglass-19, charts batch 2): its check `test/trials.mjs` passed in three copies at once; `charts.mjs` and
+  `measures.mjs` passed on its tree with their baselines unchanged. The whole suite is run at the end of the batch.
 
 ## Next, in order
 
 The coordinator's order on 2026-12-13, after 0.72.0:
 
-A. **Charts batch 2** (moonglass-19, from the client's chart view and comparisons). `Plot`: filling its page (height
+A. **Charts batch 2**, in 0.73.0 (moonglass-19, from the client's chart view and comparisons). `Plot`: filling its page (height
    as well as width, `height: 'fill'`); its own toolbar; colour by a column (points coloured by a column's values, with
    a legend of them); a scatter along a time (the x axis a time; `xSaid` exists, see what the client still lacks); a
    range dragged over it to choose (a box kept as the view's range, Mythwright's Keep range). `FigureTable`: a cell
@@ -29,6 +31,12 @@ A. **Charts batch 2** (moonglass-19, from the client's chart view and comparison
    screen; folded under More below 560 px), `views/charted.tsx`, `views/chartrange.tsx`, `views/chartmarks.tsx`,
    `views/chartlevel.tsx`, `views/chartlayout.tsx`, `chartcommands.ts`, `chartzoom.ts`, `chartsaved.ts`; and the new
    client's `ui/chartview.tsx`, whose head says what it still wants. Every command bound in a keymap (0005).
+A2. **Two small gaps from the client** (the coordinator, 2026-12-13, after A and before B). **98**: a dialog's width the
+   app sets, as a token or an option: Mythwright's "Add a council" dialog is 600 px where the kit's medium is 400;
+   measured against the client's dialog. **97**: the 3D graph stage as Mythwright's draws it: its ground the panel's
+   (the kit's is a darker grey), titles under the dots (the kit's stand above them), no tier said at the top right
+   (the kit's painter says "WebGL2 · reduced"), and Mythwright's small button at the right of the foot. Measured
+   against Mythwright's 3D graph (`mythwright-app/ui`).
 B. **The sign-in part** (moonglass-10), drafted and kept outside the repository in
    `compare/target/mg-signin-wip/` beside the workspace (the part, its stylesheet, the demo page, the check, its
    parts section and decision 0095 written as drafts). Left to do: the tokens `signin-width` (420), `signin-pad` (22)

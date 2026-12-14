@@ -1,6 +1,7 @@
 // A table of figures (gaps 78 and 82): heads in small capitals, numbers at the right in figures of one width, a bar
 // beside a column's values for each one's share of the longest, and heads grouped over the columns they span (a
-// value's or a way's Count, Failed and Average side by side). Read only, drawn as a table, every row in the page.
+// value's or a way's Count, Failed and Average side by side), a group of a row said in one cell across it ("not
+// measured", moonglass-19). Read only, drawn as a table, every row in the page.
 //
 //   <FigureTable label="Steps" rows={steps} columns={[{ key: 'step', name: 'Step' }, { key: 'p95', name: '95% within',
 //     numeric: true, bar: true, said: (ms) => `${ms}ms` }]} />
@@ -31,9 +32,14 @@ export interface FigureTableProps {
   keyOf?: (row: Readonly<Record<string, unknown>>, at: number) => string;
   /** Said where there are no rows. */
   empty?: ComponentChildren;
+  /**
+   * What stands in one cell across a whole group of a row's columns, where something does ("not measured" under a way
+   * that never ran, as Mythwright's comparisons say it); the group's own cells where it gives nothing (moonglass-19).
+   */
+  across?: (row: Readonly<Record<string, unknown>>, group: string) => ComponentChildren | undefined;
 }
 
-export function FigureTable({ label, columns, rows, keyOf, empty }: FigureTableProps) {
+export function FigureTable({ label, columns, rows, keyOf, empty, across }: FigureTableProps) {
   const grouped = columns.some((one) => one.group);
   const groups = grouped ? headGroups(columns.map((one) => one.group)) : [];
   const shares = new Map(columns.filter((one) => one.bar).map((one) => [one.key, sharesOf(rows.map((row) => row[one.key]))]));
@@ -68,6 +74,16 @@ export function FigureTable({ label, columns, rows, keyOf, empty }: FigureTableP
         {rows.map((row, at) => (
           <tr key={keyOf?.(row, at) ?? at}>
             {columns.map((one, i) => {
+              // A group said in one cell: drawn at its first column, across all of them; its other columns not at all.
+              const group = grouped && one.group ? groups.find((g) => g.name && i >= g.from && i < g.from + g.span) : undefined;
+              const said = group && across ? across(row, group.name) : undefined;
+              if (group && said !== undefined) {
+                return i === group.from ? (
+                  <td key={one.key} colSpan={group.span} class="is-number is-quiet is-first is-across">
+                    {said}
+                  </td>
+                ) : null;
+              }
               const value = row[one.key];
               const share = shares.get(one.key)?.[at] ?? null;
               const first = grouped && one.group && groups.some((g) => g.from === i && g.name);
