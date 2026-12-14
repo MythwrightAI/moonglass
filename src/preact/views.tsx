@@ -31,7 +31,7 @@ import { TableView } from './table.tsx';
 import type { TableLookProps } from './table.tsx';
 import { Glide } from './glide.tsx';
 import { Glyph } from './glyphs.tsx';
-import { FindWords, IconButton, ViewTabs, ViewTools } from './head.tsx';
+import { FindWords, IconButton, openMenuOf, ViewTabs, ViewTools } from './head.tsx';
 
 export interface TableViewsProps {
   app: MoonGlass;
@@ -56,6 +56,12 @@ export interface TableViewsProps {
   table?: TableLookProps;
   /** Views whose body the app draws (decision 0077), by name: a form among the tabs with its own icon. */
   bodies?: Record<string, DrawnView>;
+  /** Told the view shown (its draft, where it has one) as it is first drawn and as it changes (63). */
+  onShown?: (view: View) => void;
+  /** The table's foot for the view shown, in place of `table.foot`, with how many rows of data it holds (63). */
+  footOf?: (view: View, held: number) => TableLookProps['foot'];
+  /** New as a menu (`icons`): what the page can make, given by the app, opened by a press or the keys (64). */
+  newItems?: () => readonly MenuItem[];
 }
 
 /** A body the app draws for a view (a form): what it is called among the layouts, its icon, and the drawing. */
@@ -80,9 +86,20 @@ function withoutKey<T>(was: Record<string, T>, key: string): Record<string, T> {
   return next;
 }
 
-export function TableViews({ app, source, label, views: given, onViews, onOpen, today, bar = 'words', onNew, newLabel = 'New', icons, table: look, bodies }: TableViewsProps) {
+/** How many rows of data a view holds: its bands' lines not counted. */
+const heldOf = (viewed: TableSource): number => {
+  const count = viewed.count();
+  if (!count || !viewed.numberAt) return count;
+  for (let at = count - 1; at >= 0; at -= 1) {
+    const number = viewed.numberAt(at);
+    if (number !== null) return number;
+  }
+  return 0;
+};
+
+export function TableViews({ app, source, label, views: given, onViews, onOpen, today, bar = 'words', onNew, newLabel = 'New', icons, table: look, bodies, onShown, footOf, newItems }: TableViewsProps) {
   // Each table's menus are its own, so two tables drawn at once never answer for each other.
-  const menus = useMemo(() => ({ column: `mg.column-${++made}`, view: `mg.view-${made}`, add: `mg.view-add-${made}`, sort: `mg.view-sort-${made}` }), []);
+  const menus = useMemo(() => ({ column: `mg.column-${++made}`, view: `mg.view-${made}`, add: `mg.view-add-${made}`, sort: `mg.view-sort-${made}`, made: `mg.view-new-${made}` }), []);
   const [finding, setFinding] = useState(false);
   const [views, setViewsNow] = useState<View[]>(() => [...given]);
   const [at, setAt] = useState(given[0]?.id ?? '');
@@ -111,6 +128,14 @@ export function TableViews({ app, source, label, views: given, onViews, onOpen, 
   const view = views.find((one) => one.id === at) ?? views[0]!;
   const draft = drafts[view.id];
   const shown = draft ?? view;
+  // The app told the view shown, each time it is another or changes.
+  const shownTold = useRef(onShown);
+  shownTold.current = onShown;
+  useEffect(() => shownTold.current?.(shown), [shown]);
+  // The app's New menu, read as it opens.
+  const newNow = useRef(newItems);
+  newNow.current = newItems;
+  useEffect(() => (newItems ? app.menus.add({ id: menus.made, title: newLabel, items: () => [...(newNow.current?.() ?? [])] }) : undefined), [app, Boolean(newItems), newLabel]);
   // A source whose server shows views is asked for the view a page at a time (decision 0064); else it is kept here.
   const viewed = useMemo(() => (source.viewed ? source.viewed(shown, words) : viewedSource(source, shown, words)), [source, shown, words]);
   // A view the server shows is a table: the other layouts draw every row they show, which is never had here.
@@ -307,7 +332,22 @@ export function TableViews({ app, source, label, views: given, onViews, onOpen, 
           onRenamed={(id, name) => (setRenaming(null), name && setViews(views.map((each) => (each.id === id ? { ...each, name } : each))))}
           addMenu={menus.add}
         />
-        <ViewTools label={label} end={onNew && <button type="button" class="mg-button primary mg-viewtools-new" onClick={onNew}>{newLabel}</button>}>
+        <ViewTools
+          label={label}
+          end={
+            newItems ? (
+              <button type="button" class="mg-button primary mg-viewtools-new" aria-haspopup="menu" data-menu={menus.made} onClick={(event) => openMenuOf(event.currentTarget)}>
+                {newLabel}
+              </button>
+            ) : (
+              onNew && (
+                <button type="button" class="mg-button primary mg-viewtools-new" onClick={onNew}>
+                  {newLabel}
+                </button>
+              )
+            )
+          }
+        >
           {/* A body the app draws is the app's whole: the rows' tools are not its. */}
           {!own && (
             <>
@@ -416,7 +456,7 @@ export function TableViews({ app, source, label, views: given, onViews, onOpen, 
       )}
       {!own && (
       <div class="mg-views-table" data-layout={layout}>
-        {layout === 'table' && <TableView key={view.id} {...look} source={viewed} label={label} app={app} headMenu={menus.column} picked={picked} onPick={setPicked} />}
+        {layout === 'table' && <TableView key={view.id} {...look} foot={footOf ? footOf(shown, heldOf(viewed)) : look?.foot} source={viewed} label={label} app={app} headMenu={menus.column} picked={picked} onPick={setPicked} />}
         {(layout === 'gallery' || layout === 'list') && (
           <Cards key={`${view.id}-${layout}`} shown={viewed.shown()} colourAt={viewed.colourAt} fields={shownFields} title={title} label={label} list={layout === 'list'} picked={picked} onPick={setPicked} onOpen={opened} />
         )}

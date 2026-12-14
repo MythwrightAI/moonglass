@@ -13,8 +13,8 @@ demo entries, a decision entry, `docs/parts.md` and the changelog. Versions stay
   the check fixed in 0.62.1. 0.63.0 (gaps 83 and 84) and 0.62.1 are being run whole on the tree with the queue's line.
 - 0.64.0 (65, card moonglass-1): `./check`, `test/atlas.mjs` and `test/graph.mjs`; not yet in three copies, nor the
   whole suite.
-- 0.65.0 (the charts batch: 66, 69, 78, 80, 81, 82): `./check` and `test/measures.mjs`; not yet in three copies, nor
-  the whole suite.
+- 0.65.0 (the charts batch: 66, 69, 78, 80, 81, 82) and 0.66.0 (63, 64): `./check`, `test/measures.mjs`,
+  `test/heads.mjs` and `test/grids.mjs` once; the whole suite on 0.66.0 next.
 
 ## Next, in order
 
@@ -122,7 +122,7 @@ the title. **90** a README drawn as the published page.
 ## Notes for whoever is next
 
 - Next, in the coordinator's order (2026-12-13): the charts batch and 78 are in 0.65.0 (`Plot`'s options,
-  `FigureTable`, 0089); then the small items (60, 63, 64, a grid row opened by Enter or a double press, 68, ArgoFab's Outline asks (a) to
+  `FigureTable`, 0089), and 63 and 64 in 0.66.0; then the small items (60, a grid row opened by Enter or a double press, 68, ArgoFab's Outline asks (a) to
   (d), CSS lengths in size tokens), then EmojiPicker with Reactions and the sign-in part, then canvas-mix and
   FrameCanvas. Forum parts wait for the owner's word.
 - A part with an optional heavy look (three) takes a painter the app hands it, as `GraphCanvas`'s `deep` takes the

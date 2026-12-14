@@ -4,6 +4,16 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.66.0 (2026-12-13)
+
+The view shown told to the app, and New as a menu (63, 64).
+
+- `TableViews`' `onShown`: told the view shown, its draft where it has one, as it is first drawn and as it changes;
+  `footOf` draws the grid's foot for that view, given how many rows of data it holds.
+- `TableViews`' `newItems`: New as a menu of what the page can make, given by the app as it opens, by a press or the
+  keys.
+- The demo's Inspections: New is a menu, its foot counts what the view shown holds; `test/heads.mjs` reads both.
+
 ## 0.65.0 (2026-12-13)
 
 The charts batch: a chart's options for another's look, and a table of figures (decision 0089; 66, 69, 78, 80, 81, 82).

@@ -133,10 +133,15 @@ function Inspections({ app, source }: { app: MoonGlass; source: TableSource }) {
         bar="icons"
         today="2026-12-13"
         newLabel="New"
-        onNew={() => app.toasts.add('A new inspection')}
+        newItems={() => [
+          { id: 'inspection', label: 'New inspection', run: () => app.toasts.add('A new inspection') },
+          { id: 'template', label: 'From a template…', run: () => app.toasts.add('An inspection from a template') },
+        ]}
+        onShown={(view) => ((window as unknown as { moonglassInspectionsShown: string }).moonglassInspectionsShown = `${view.name}:${view.filter?.rules.length ?? 0}`)}
         onOpen={(row) => app.toasts.add(`${row.title}`)}
         bodies={{ form: { name: 'Form', icon: <Glyph name="form" />, draw: () => <AskForm source={source} app={app} /> } }}
-        table={{ look: 'grid', cards: 560, onAddField: () => app.toasts.add('A new field'), foot: { adding: 'New inspection', count: count === 1 ? '1 inspection' : `${count} inspections` } }}
+        table={{ look: 'grid', cards: 560, onAddField: () => app.toasts.add('A new field') }}
+        footOf={(_, held) => ({ adding: 'New inspection', count: held === 1 ? '1 inspection' : `${held} inspections` })}
       />
     </PageHead>
   );

@@ -143,6 +143,10 @@ try {
   const filtered = await page.evaluate((view) => ({ rows: document.querySelectorAll(`${view} .mg-table .mg-row`).length, count: document.querySelector(`${view} [aria-label="Filter"] .mg-icon-count`)?.textContent, chips: document.querySelectorAll(`${view} .mg-views-chips .mg-views-chip`).length }), view);
   said(sorts[0] === 'Title ascending' && sorts[1] === 'Title descending' && sortedFirst === 'Weld seams on the sills', `Sort's menu (${sorts.slice(0, 2).join(', ')}…) sorts (${sortedFirst} first)`);
   said(filtered.rows === 1 && filtered.count === '1' && filtered.chips === 2, `Filter asks for a rule, counted on its icon (${filtered.count}), the rule and the sort as chips under the tools (${filtered.chips}), ${filtered.rows} row left`);
+  // The app told the view shown, its draft with the rule, and the foot counts what that view holds (63).
+  await page.waitForFunction(() => window.moonglassInspectionsShown === 'All:1', null, { timeout: 3000 }).catch(() => {});
+  const told = await page.evaluate((view) => ({ shown: window.moonglassInspectionsShown, foot: document.querySelector(`${view} .mg-table-foot`)?.textContent }), view);
+  said(told.shown === 'All:1' && told.foot?.endsWith('1 inspection'), `the app is told the view shown (${told.shown}) and its foot counts what it holds (${told.foot})`);
   await page.locator(`${view} .mg-views-chips button[aria-label^="Remove the rule"]`).click();
   await page.locator(`${view} .mg-views-chips button[aria-label^="Stop sorting"]`).click();
   await page.waitForFunction((view) => !document.querySelector(`${view} .mg-views-chips`), view, { timeout: 3000 }).catch(() => {});
@@ -160,10 +164,20 @@ try {
   const closed = await page.evaluate((view) => !document.querySelector(`${view} .mg-find-words`) && document.querySelectorAll(`${view} .mg-table .mg-row`).length, view);
   said(found.rows === 1 && found.border === '0px' && emptied === '' && closed === 5, `the magnifier's search narrows to ${found.rows} as typed, no box round it; Esc empties it, a second closes it (${closed} rows)`);
 
-  // New, the app's.
+  // New, a menu of what the app can make (64): by a press, then by the keys.
   await page.locator(`${view} .mg-viewtools-new`).click();
+  await waitMenu();
+  const offered = await menuItems();
+  await page.keyboard.press('Escape');
+  await menuGone();
+  await page.locator(`${view} .mg-viewtools-new`).focus();
+  await page.keyboard.press('Enter');
+  await waitMenu();
+  await page.waitForFunction(() => document.activeElement?.closest('.mg-menu:not([data-presence="leaving"])'), null, { timeout: 3000 }).catch(() => {});
+  await page.keyboard.press('Enter');
+  await menuGone();
   await page.waitForFunction(() => [...document.querySelectorAll('.mg-toast')].some((one) => one.textContent.includes('A new inspection')), null, { timeout: 3000 }).catch(() => {});
-  said(await page.evaluate(() => [...document.querySelectorAll('.mg-toast')].some((one) => one.textContent.includes('A new inspection'))), 'New is the app’s, answered by it');
+  said(offered[0]?.startsWith('New inspection') && offered[1]?.startsWith('From a template') && (await page.evaluate(() => [...document.querySelectorAll('.mg-toast')].some((one) => one.textContent.includes('A new inspection')))), `New is a menu of what the app can make (${offered.join(', ')}), opened by a press and by the keys, its line answered by the app`);
 
   await page.evaluate(() => document.activeElement?.blur());
   await page.mouse.move(700, 845);

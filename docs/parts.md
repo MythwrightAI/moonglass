@@ -826,6 +826,9 @@ views gone to by places, the rail and keys (decision 0070). A `RailItem` is `{ v
 - `bar="icons"`: the views as tabs with their layout's icons (the app's by `icons`), + a menu of layouts, Filter, Sort
   (a menu) and the magnifier's search, New at the right. A view's layout and colours are lines of its tab's menu.
 - A board's head is the same parts: `ViewTabs`, `ViewTools` with `IconButton`s and `FindWords`, then the board.
+- `newItems` makes New a menu of what the page can make, given by the app as it opens, by a press or the keys (64).
+- `onShown` tells the app the view shown, its draft where it has one, as it is first drawn and as it changes; `footOf`
+  draws the grid's foot for that view, given how many rows of data it holds (63).
 
 `test/heads.mjs`, with the shot `head-compact`. The demo's Inspections (Alt+Shift+I) and Lanes (Alt+Shift+B).
 
