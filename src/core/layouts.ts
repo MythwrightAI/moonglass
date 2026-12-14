@@ -139,11 +139,13 @@ export interface Day {
 }
 
 /** The six weeks shown for the month of `date`, from the Monday on or before its first. */
-export function monthDays(date: string): Day[] {
+export function monthDays(date: string, weeks: 'six' | 'touched' = 'six'): Day[] {
   const [y, m] = date.split('-').map(Number) as [number, number];
   const first = new Date(Date.UTC(y, m - 1, 1));
   const back = (first.getUTCDay() + 6) % 7;
-  return Array.from({ length: 42 }, (_, i) => {
+  // Only the weeks the month touches (gap 201, as Mythwright's month): four, five or six.
+  const length = weeks === 'touched' ? Math.ceil((back + new Date(Date.UTC(y, m, 0)).getUTCDate()) / 7) * 7 : 42;
+  return Array.from({ length }, (_, i) => {
     const at = new Date(Date.UTC(y, m - 1, 1 - back + i));
     return { date: at.toISOString().slice(0, 10), day: at.getUTCDate(), inMonth: at.getUTCMonth() === m - 1 };
   });

@@ -4,6 +4,14 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.130.0 (2026-12-14)
+
+A month of only the weeks it touches (gap 201).
+
+- `CalendarView`'s `weeks="touched"` and `TableViews`' `layoutLook.weeks`: four, five or six weeks as the month touches
+  them (`monthDays(date, 'touched')`), each as tall as the room shares, as Mythwright's month.
+- The demo's Notebook takes it; `test/notebook.mjs` counts December 2026's five weeks (its shot taken again).
+
 ## 0.129.0 (2026-12-14)
 
 Parts of Mythwright's start screen, board and page list (gaps 142, 151, 161, 202, 212 and 213).

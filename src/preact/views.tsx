@@ -86,7 +86,7 @@ export interface TableViewsProps {
    * Month, Week and Day; `card` a gallery card's least height and width and the room round the cards and between them,
    * and the app's picture over each with a line of its own under it (`cover`, `line`, decision 0138).
    */
-  layoutLook?: { choices?: boolean; spans?: boolean; card?: Pick<CardsProps, 'least' | 'width' | 'room' | 'gap' | 'roomTop' | 'fixed' | 'cover' | 'coverHeight' | 'line'> };
+  layoutLook?: { choices?: boolean; spans?: boolean; weeks?: 'six' | 'touched'; card?: Pick<CardsProps, 'least' | 'width' | 'room' | 'gap' | 'roomTop' | 'fixed' | 'cover' | 'coverHeight' | 'line'> };
 }
 
 /** A body the app draws for a view (a form): what it is called among the layouts, its icon, and the drawing. */
@@ -580,6 +580,7 @@ export function TableViews({ app, source, label, views: given, onViews, onOpen, 
             today={today}
             onOpen={opened}
             span={shown.span ?? 'month'}
+            weeks={layoutLook?.weeks}
             onSpan={layoutLook?.spans === false ? undefined : (next) => change({ span: next })}
             onMove={viewed.change && date && date.kind !== 'time' ? async (index, value) => {
               const said = await ask(() => viewed.change!(index, date.id, value));

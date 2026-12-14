@@ -34,6 +34,8 @@ export interface CalendarProps {
   onSpan?: (span: Span) => void;
   /** Asked to move row `index` to a value of its date, in a week or a day; a sentence refuses it. */
   onMove?: (index: number, value: string) => Promise<string | null>;
+  /** A month's six weeks always (the usual), or only the weeks it touches, as Mythwright's (gap 201). */
+  weeks?: 'six' | 'touched';
 }
 
 const SPAN_KEYS: Readonly<Record<string, Span>> = { m: 'month', w: 'week', d: 'day' };
@@ -41,7 +43,7 @@ const SPAN_KEYS: Readonly<Record<string, Span>> = { m: 'month', w: 'week', d: 'd
 const todayOf = () => new Date().toISOString().slice(0, 10);
 const daySaid = (date: string) => new Date(`${date}T00:00:00Z`).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
 
-export function CalendarView({ shown, colourAt, date, title, label, today = todayOf(), onOpen, span = 'month', onSpan, onMove }: CalendarProps) {
+export function CalendarView({ shown, colourAt, date, title, label, today = todayOf(), onOpen, span = 'month', onSpan, onMove, weeks = 'six' }: CalendarProps) {
   const byDay = useMemo(() => (date ? rowsByDay(shown, date.id) : new Map<string, number[]>()), [shown, date?.id]);
   const first = useMemo(() => [...byDay.keys()].sort()[0] ?? today, [byDay]);
   const [focused, setFocused] = useState(first);
@@ -49,7 +51,7 @@ export function CalendarView({ shown, colourAt, date, title, label, today = toda
   const grid = useRef<HTMLDivElement>(null);
   const moved = useRef(false);
   const root = useRef<HTMLDivElement>(null);
-  const days = monthDays(focused);
+  const days = monthDays(focused, weeks);
   const rowOf = (index: number): Row => (shown[index] && !('band' in shown[index]!) ? (shown[index] as { row: Row }).row : {});
   const named = (index: number) => (title ? shownCell(title, rowOf(index)[title.id]) || 'Untitled' : 'Untitled');
 
@@ -118,7 +120,7 @@ export function CalendarView({ shown, colourAt, date, title, label, today = toda
       </div>
       {span !== 'month' && <WeekView shown={shown} colourAt={colourAt} date={date} title={title} label={label} span={span} focused={focused} onFocused={setFocused} today={today} onOpen={onOpen} onMove={onMove} />}
       {span === 'month' && (
-      <div class="mg-month-grid" ref={grid} role="grid" aria-label={`${label} by ${date.name}, ${monthSaid(focused)}`} onKeyDown={onKeyDown}>
+      <div class="mg-month-grid" style={{ '--mg-month-weeks': days.length / 7 }} ref={grid} role="grid" aria-label={`${label} by ${date.name}, ${monthSaid(focused)}`} onKeyDown={onKeyDown}>
         <div class="mg-month-week mg-month-weekdays" role="row">
           {WEEKDAYS.map((one) => (
             <div key={one} role="columnheader">

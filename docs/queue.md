@@ -262,6 +262,7 @@ A13. **Gaps 134 to 181 from the client** (the coordinator, 2026-12-14: Mythwrigh
      found with the words marked (`countSaid`, `FoundWords`); `SmallHeading`'s `class` and `part`. With them, of 182 up:
      **202** (Prose `newPageLook="button"`), **212** (`--mg-more-width`, 28 in Mythwright's looks) and **213** (a row
      menu as wide as its lines from 168 px).
+   - **201** (in 0.130.0): a month of only the weeks it touches: `layoutLook.weeks`, `monthDays(date, 'touched')`.
    - Left, with no reading failing on them: 137, 138, 141, 145 to 148.
 A10. **Gap 121 from the client** (the coordinator, 2026-12-14): a details list's value 25.6 px tall as Mythwright's
    `.doc-prop-value`, where 0.91.0 drew 22. Done in 0.94.0.

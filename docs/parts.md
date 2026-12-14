@@ -1825,6 +1825,7 @@ const VIEWS = [{ id: 'month', name: 'By day made', layout: 'calendar', date: 'ma
 - Decision 0131, gaps 175 and 176, as Mythwright's table layouts: no Titled by or Placed by in the bar, no Month, Week
   and Day; cards 96 px tall at least, 220 wide, 20 px from the edges and 12 apart.
 - A row is placed on the day of its moment where the page is (`dayOf`); a time field may place a calendar.
+- `weeks: 'touched'`: a month of only the weeks it touches, as Mythwright's (gap 201); six as usual.
 
 `test/notebook.mjs` with the shot `notebook-month`. The demo's Notebook, from the palette.
 

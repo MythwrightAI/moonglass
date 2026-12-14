@@ -86,6 +86,7 @@ try {
       date: { size: date.fontSize, line: date.lineHeight, family: date.fontFamily, words: getComputedStyle(root).fontFamily },
       placed: [day('2026-12-01'), day('2026-12-03'), day('2026-12-09'), day('2026-12-12')],
       spans: Boolean(root.querySelector('.mg-month-spans')),
+      days: root.querySelectorAll('.mg-month-day').length,
       titled: [...root.querySelectorAll('label, .mg-field-label')].some((one) => /Placed by/.test(one.textContent)),
     };
   }, body);
@@ -93,6 +94,7 @@ try {
   said(month.name.size === '15px' && month.name.line === '21.75px' && /December 2026/.test(month.name.text), `the month names itself at ${month.name.size} on ${month.name.line} (${month.name.text})`);
   said(month.date.size === '11.5px' && month.date.line === '16.675px' && month.date.family === month.date.words, `a date is at ${month.date.size} on ${month.date.line} in the words' own letters (${month.date.family} against ${month.date.words})`);
   said(!month.spans && !month.titled, 'no Month, Week and Day, and no Placed by');
+  said(month.days === 35, `December 2026 is only the five weeks it touches (${month.days} days)`);
   await page.mouse.move(1590, 990);
   await pictures.look(page, 'notebook-month', { mask: ['.mg-topbar .mg-spark', '.mg-toasts'] });
   await page.click(`${body} [data-date="2026-12-09"] .mg-month-chip`);

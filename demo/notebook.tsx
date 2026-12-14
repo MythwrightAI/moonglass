@@ -56,7 +56,7 @@ export function addNotebook(app: MoonGlass): void {
               views={VIEWS}
               bar="icons"
               today="2026-12-14"
-              layoutLook={{ choices: false, spans: false, card: { least: 96, width: 220, room: 20, gap: 12 } }}
+              layoutLook={{ choices: false, spans: false, weeks: 'touched', card: { least: 96, width: 220, room: 20, gap: 12 } }}
               onOpen={(row) => app.toasts.add(`${row.title}: opened`)}
             />
           </PageHead>

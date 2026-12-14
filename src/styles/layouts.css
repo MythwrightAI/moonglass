@@ -297,7 +297,7 @@
 .mg-month-grid {
   display: grid;
   /* A week is tall enough for three chips and how many more; a short panel scrolls rather than squeezing them. */
-  grid-template-rows: auto repeat(6, minmax(86px, 1fr));
+  grid-template-rows: auto repeat(var(--mg-month-weeks, 6), minmax(86px, 1fr));
   flex: 1 0 auto;
   border-left: 1px solid var(--mg-line);
   border-top: 1px solid var(--mg-line);

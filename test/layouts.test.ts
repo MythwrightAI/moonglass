@@ -71,6 +71,13 @@ test('a month is six weeks from the Monday on or before its first, said as a per
   assert.equal(monthSaid('2027-01-15'), 'January 2027');
 });
 
+test('a month of only the weeks it touches is four, five or six weeks from the Monday on or before its first', () => {
+  assert.equal(monthDays('2026-12-14', 'touched').length, 35);
+  assert.deepEqual(monthDays('2026-12-14', 'touched').at(-1), { date: '2027-01-03', day: 3, inMonth: false });
+  assert.equal(monthDays('2027-02-01', 'touched').length, 28);
+  assert.equal(monthDays('2026-08-01', 'touched').length, 42);
+});
+
 test('rows are placed on their day; one without a date is left out', () => {
   const days = rowsByDay(shownOf(rows), 'due');
   assert.deepEqual([...days], [['2027-01-04', [0, 1]], ['2027-01-31', [2]]]);
