@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import type { OutlineNode } from '../src/core/outline.ts';
 import { altMove, branches, currentOf, dropOn, dropPlace, foldedHolding, holding, loadRefusal, mayGo, moved, nextMark, opened, placeholderId, placeOf, toggled, toLoad, withLoaded } from '../src/core/outline.ts';
 import type { Loaded } from '../src/core/outline.ts';
-import { linesOf } from '../src/core/tree.ts';
+import { everywhereWords, linesOf, nothingSaid, saysEvery, wordsOf } from '../src/core/tree.ts';
 
 const tree: OutlineNode[] = [
   { id: 'a', name: 'A', children: [{ id: 'a1', name: 'A1' }, { id: 'a2', name: 'A2', children: [{ id: 'a2x', name: 'A2x' }] }] },
@@ -150,4 +150,19 @@ test('a tree’s lines run down from each branch past its children, a tee to eac
   const deeper: OutlineNode[] = [{ id: 'p', name: 'P', children: [{ id: 'q', name: 'Q', children: [{ id: 'r', name: 'R' }] }, { id: 's', name: 'S' }] }];
   const more = guidesOf(linesOf(deeper, new Set(['p', 'q'])));
   assert.deepEqual(more.map(({ guides, joint }) => `${guides.join(',')}:${joint ?? '-'}`), [':-', ':tee', 'through:last', ':last']);
+});
+
+test('a search finds a line by every word typed, in any order, and says so where none does (gap 99)', () => {
+  const nodes = [
+    { id: 'a', name: 'Body line', children: [{ id: 'b', name: 'Door specs' }] },
+    { id: 'c', name: 'Paint shop' },
+  ];
+  assert.deepEqual(wordsOf('  Specs   DOOR '), ['specs', 'door']);
+  assert.equal(saysEvery('Door specs', wordsOf('spec door')), true);
+  assert.equal(saysEvery('Door specs', wordsOf('spec paint')), false);
+  assert.deepEqual(linesOf(nodes, new Set(), 'specs door').map((one) => one.node.id), ['a', 'b']);
+  assert.deepEqual(linesOf(nodes, new Set(), 'shop paint').map((one) => one.node.id), ['c']);
+  assert.equal(nothingSaid(' zzz '), 'Nothing listed here says “zzz”.');
+  assert.equal(everywhereWords('door'), '“door”');
+  assert.equal(everywhereWords('a'.repeat(70)), `“${'a'.repeat(60)}…”`);
 });

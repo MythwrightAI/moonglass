@@ -112,7 +112,8 @@ only for the count and the pages in sight, a filter and sort kept to, far down o
 the server down said and back; the shot `serverviews`),
 `node test/outlines.mjs` (the Workspace's head, icon tools and search with its keys, boxed folds and a tree's lines, the
 app's icons, a tag as words, members as lesser lines, the measures as tokens; the Rail's cursor told, ← → left to the page, several states, a note, a tag, an action line by Enter and its
-keys, a section opened by a click; the shots `outline-workspace` and `outline-rail`),
+keys, a section opened by a click; every word typed found, nothing said where none is, the search of everything offered
+and handed the words; the shots `outline-workspace` and `outline-rail`),
 `node test/lazy.mjs` (the Archive's lazy branches: a loading line then the months, asked once, a month in turn,
 nothing asked again, a refusal in its place in the error ink and asked again by Enter; the shot `lazy-outline`),
 `node test/avatars.mjs` (the Handbook: a page head's title and buttons, the body scrolling under it, Follow by the keys,

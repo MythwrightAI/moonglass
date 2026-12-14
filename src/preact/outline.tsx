@@ -23,7 +23,7 @@ import { ask } from '../core/cells.ts';
 import { DRAG_FROM } from '../core/drag.ts';
 import type { Loaded, OutlineNode, OutlineSource, Place } from '../core/outline.ts';
 import { altMove, branches, currentOf, cursorOf, dropOn, dropPlace, foldedHolding, guidesOf, loadRefusal, nextMark, nodeOf, opened, opens, outlineKey, statesOf, toggled, toLoad, withLoaded } from '../core/outline.ts';
-import { linesOf } from '../core/tree.ts';
+import { everywhereWords, linesOf, nothingSaid } from '../core/tree.ts';
 import { tooltip } from '../core/tooltip.ts';
 import { Glyph } from './glyphs.tsx';
 import { useHeard } from './workbench.tsx';
@@ -56,7 +56,16 @@ export interface OutlineHead {
   title: string;
   tools?: readonly OutlineTool[];
   /** A search box under the title; its keys are said at its right (the app binds them to `focusOutlineSearch`). */
-  search?: { placeholder?: string; keys?: string };
+  search?: {
+    placeholder?: string;
+    keys?: string;
+    /**
+     * The search of everything offered for what is typed (gap 99): a line under the box, "Search everything for “…”",
+     * with `offerKeys` at its right, pressed by a press, Enter or Ctrl+K in the box.
+     */
+    offer?: (words: string) => void;
+    offerKeys?: string;
+  };
 }
 
 /** Puts the keyboard in the search box of the outline labelled `label`, for the app's own command. */
@@ -303,6 +312,10 @@ export function Outline({ source, label, onOpen, pinned = [], onPinned, recent: 
     if (event.key === 'ArrowDown' && lines[0]) {
       event.preventDefault();
       go(lines[0].node.id);
+    } else if (filter.trim() && head?.search?.offer && (event.key === 'Enter' || ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k'))) {
+      event.preventDefault();
+      event.stopPropagation();
+      head.search.offer(filter.trim());
     } else if (event.key === 'Escape' && filter) {
       event.preventDefault();
       event.stopPropagation();
@@ -343,6 +356,22 @@ export function Outline({ source, label, onOpen, pinned = [], onPinned, recent: 
               <input type="search" value={filter} placeholder={head.search.placeholder ?? `Search ${label}`} aria-label={head.search.placeholder ?? `Search ${label}`} onInput={(event) => setFilter((event.currentTarget as HTMLInputElement).value)} onKeyDown={searchKeys} />
               {head.search.keys && <kbd class="mg-outline-search-keys">{head.search.keys}</kbd>}
             </label>
+          )}
+          {head.search?.offer && filter.trim() && (
+            <button type="button" class="mg-outline-everywhere" onClick={() => head.search!.offer!(filter.trim())}>
+              <span class="mg-outline-everywhere-mark" aria-hidden="true">
+                <Glyph name="search" />
+              </span>
+              <span class="mg-outline-everywhere-says">
+                Search everything for <span class="mg-outline-everywhere-words">{everywhereWords(filter)}</span>
+              </span>
+              {head.search.offerKeys && <kbd class="mg-outline-everywhere-keys">{head.search.offerKeys}</kbd>}
+            </button>
+          )}
+          {head.search && filter.trim() && lines.length === 0 && (
+            <p class="mg-outline-none" role="status">
+              {nothingSaid(filter)}
+            </p>
           )}
         </div>
       )}

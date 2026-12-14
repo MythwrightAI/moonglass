@@ -597,3 +597,68 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
+/*
+ * The search of everything offered under an outline's search box (gap 99), as Mythwright's side panels offer it: a line
+ * as the panel's lines are, 27 px or as tall as its words need (they wrap, never cut), the words typed in the text's
+ * ink, the keys at its right; and what is said where nothing listed says what was typed.
+ */
+.mg-outline-everywhere {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  width: 100%;
+  min-width: 0;
+  min-height: calc(27px * var(--mg-tall));
+  margin: 4px 0 0;
+  padding: calc(4px * var(--mg-density)) 8px;
+  border: 0;
+  border-radius: var(--mg-radius);
+  background: transparent;
+  color: var(--mg-dim);
+  font: inherit;
+  text-align: left;
+  white-space: normal;
+  cursor: pointer;
+}
+
+.mg-outline-everywhere:hover,
+.mg-outline-everywhere:focus-visible {
+  background: var(--mg-raised-solid);
+  color: var(--mg-text);
+}
+
+.mg-outline-everywhere-mark {
+  display: inline-flex;
+  flex: none;
+  width: 14px;
+  color: var(--mg-faint);
+}
+
+.mg-outline-everywhere-mark .mg-icon {
+  width: 14px;
+  height: 14px;
+}
+
+.mg-outline-everywhere-says {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.mg-outline-everywhere-words {
+  color: var(--mg-text);
+}
+
+.mg-outline-everywhere-keys {
+  flex: none;
+  align-self: flex-start;
+  margin-left: auto;
+}
+
+.mg-outline-none {
+  margin: 4px 0 0;
+  padding: 4px 8px;
+  color: var(--mg-faint);
+  font-size: calc(12px * var(--mg-size));
+}

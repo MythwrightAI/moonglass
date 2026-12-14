@@ -42,6 +42,17 @@ function useFinding(app: MoonGlass, typed: string, caret: number, active: boolea
   return { filters, asked, offers, groups, setGroups, found: groups.flatMap((group) => group.found) };
 }
 
+/** What opens each app's search of everything with words written in it, while one is drawn. */
+const openers = new WeakMap<MoonGlass, (words: string) => void>();
+
+/** Opens the search of everything with `words` written (gap 99: an outline's search handed on); false where none is drawn. */
+export function searchEverything(app: MoonGlass, words: string): boolean {
+  const open = openers.get(app);
+  if (!open) return false;
+  open(words);
+  return true;
+}
+
 export function SearchEverything({ app, today }: { app: MoonGlass; today?: string }) {
   const [open, setOpen] = useState(false);
   const [typed, setTyped] = useState('');
@@ -65,7 +76,17 @@ export function SearchEverything({ app, today }: { app: MoonGlass; today?: strin
       },
     });
     const removeKeys = app.keymaps.add({ id: 'moonglass.search', bindings: [{ keys: 'mod+shift+f', command: 'search.everything', context: 'anywhere', layer: 'builtin' }] });
+    const opener = (words: string) => {
+      before.current = document.activeElement;
+      setTyped(words);
+      setCaret(words.length);
+      setGroups([]);
+      setAt(0);
+      setOpen(true);
+    };
+    openers.set(app, opener);
     return () => {
+      if (openers.get(app) === opener) openers.delete(app);
       removeCommand();
       removeKeys();
     };

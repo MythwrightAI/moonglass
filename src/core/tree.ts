@@ -28,7 +28,8 @@ export interface TreeLine {
 /** The lines that show: children of open lines, and under a filter every line that fits or holds one that does. */
 export function linesOf(nodes: readonly TreeNode[], open: ReadonlySet<string>, filter = ''): TreeLine[] {
   const asked = filter.trim().toLowerCase();
-  const fits = (node: TreeNode): boolean => !asked || node.name.toLowerCase().includes(asked) || Boolean(node.children?.some(fits));
+  const words = wordsOf(filter);
+  const fits = (node: TreeNode): boolean => !asked || saysEvery(node.name, words) || Boolean(node.children?.some(fits));
   const out: TreeLine[] = [];
   const walk = (list: readonly TreeNode[], depth: number, parent: string | null) => {
     for (const node of list) {
@@ -88,4 +89,23 @@ export function treeKey(lines: readonly TreeLine[], at: string, key: string): Tr
     default:
       return null;
   }
+}
+
+/** The words typed in a search, in small letters (gap 99): a line is found by every one of them, in any order. */
+export const wordsOf = (typed: string): string[] => typed.toLowerCase().split(/\s+/).filter(Boolean);
+
+/** Whether `name` says every word asked, each anywhere in it. */
+export const saysEvery = (name: string, words: readonly string[]): boolean => {
+  const said = name.toLowerCase();
+  return words.every((one) => said.includes(one));
+};
+
+/** What a searched list says where nothing in it says what was typed, as Mythwright's side panels say it. */
+export const nothingSaid = (typed: string): string => `Nothing listed here says “${typed.trim()}”.`;
+
+/** The words of the line offering the search of everything: quoted, cut at `most` letters with an ellipsis. */
+export function everywhereWords(typed: string, most = 60): string {
+  const said = typed.trim();
+  const letters = [...said];
+  return `“${letters.length > most ? `${letters.slice(0, most).join('').trimEnd()}…` : said}”`;
 }

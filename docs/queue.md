@@ -21,6 +21,7 @@ demo entries, a decision entry, `docs/parts.md` and the changelog. Versions stay
 - The whole suite on 0.75.0's tree (853cc43), the batch's end: 74 of 74 passed.
 - 0.76.0 (gaps 102 and 103): `viewparts.mjs` passed in three copies at once; `workshops`, `heads`, `grids`, `menus`,
   `views` and `forms` on its tree.
+- 0.77.0 (gap 99): `outlines.mjs` passed in three copies at once.
 
 ## Next, in order
 
@@ -51,7 +52,7 @@ A3. **Five more gaps from the client** (the coordinator, 2026-12-13, after 97 an
      columns too: Mythwright says "0 of 4 shown" for a table of one field.
    - **103** (in 0.76.0): a settings line carries choices of its own: the menu under it as wide as Mythwright's, its check at the
      right, and the line a down chevron.
-   - **99**: an `Outline`'s search matches every word typed, says "Nothing listed here says …", and offers "Search
+   - **99** (in 0.77.0): an `Outline`'s search matches every word typed, says "Nothing listed here says …", and offers "Search
      everything for …", opened by Enter or Ctrl+K.
    - **100**: the composer's bar: Mythwright's emoji button and `:name` emoji, underline, the kind of line, and Widen; its
      order and the order tools fold under "…" as Mythwright's; a second send beside Send ("Ask them to discuss").

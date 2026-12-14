@@ -4,6 +4,18 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.77.0 (2026-12-13)
+
+An outline's search as Mythwright's side panels search (gap 99; decision 0099).
+
+- A tree's or an outline's filter finds a line by every word typed, each anywhere in its name, in any order (it kept one
+  run of letters): `wordsOf`, `saysEvery`.
+- Where nothing listed says what was typed, the outline says so: "Nothing listed here says “…”." (`nothingSaid`).
+- `head.search.offer` (and `offerKeys`): while anything is typed, a line under the box offers "Search everything for
+  “…”" with that search's keys, the words cut at 60 letters (`everywhereWords`); a press, Enter or Ctrl+K in the box
+  hands the words on. `searchEverything(app, words)` opens the search of everything with them written.
+- The demo's Workspace offers it; `test/outlines.mjs` holds each.
+
 ## 0.76.0 (2026-12-13)
 
 A view's parts opened from an app's Settings, and a settings line's own choices (gaps 102 and 103; decision 0098).

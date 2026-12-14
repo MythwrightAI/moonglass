@@ -10,7 +10,7 @@ import type { ComponentChildren } from 'preact';
 import { useState } from 'preact/hooks';
 import type { MoonGlass } from '../src/core/app.ts';
 import type { OutlineNode, OutlineSource } from '../src/core/outline.ts';
-import { focusOutlineSearch, Outline } from '../src/preact/index.ts';
+import { focusOutlineSearch, Outline, searchEverything } from '../src/preact/index.ts';
 
 const WORKSPACE: OutlineNode[] = [
   {
@@ -129,7 +129,7 @@ function Workspace({ app }: { app: MoonGlass }) {
             { id: 'new', label: 'New page', glyph: 'plus', run: () => app.toasts.add('A new page') },
             { id: 'fold', label: 'Fold the panel', glyph: 'fold', run: () => app.toasts.add('The panel folded') },
           ],
-          search: { placeholder: 'Search the workspace', keys: 'Alt+Shift+J' },
+          search: { placeholder: 'Search the workspace', keys: 'Alt+Shift+J', offer: (words) => searchEverything(app, words), offerKeys: 'Ctrl+Shift+F' },
         }}
         show={{ pinned: false, recents: false }}
         onOpen={(node) => app.toasts.add(`${node.name} opened`)}

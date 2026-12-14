@@ -472,7 +472,12 @@ app.commands.add({ id: 'workspace.search', name: 'Search the workspace', run: ()
 - A column of words (gap 89): `kind: 'words'` with its `width` (72 by default), read only, faint, at the right in figures
   of one width (a file's size, when it changed). A boxed panel's title by the tokens `boxed-title-size` (15) and
   `boxed-title-weight` (650), for a place's crumbs as its head.
-- Pure: `statesOf`, `opens`, `cursorOf`, `outlineKey`, `guidesOf`.
+- Its search as Mythwright's side panels (gap 99): a line is found by every word typed, in any order; "Nothing listed
+  here says “…”." where none is; `search.offer` (and `offerKeys`) offers "Search everything for “…”" under the box while
+  anything is typed, pressed, or by Enter or Ctrl+K in the box; `searchEverything(app, words)` opens the kit's search of
+  everything with them written.
+- Pure: `statesOf`, `opens`, `cursorOf`, `outlineKey`, `guidesOf`, `wordsOf`, `saysEvery`, `nothingSaid`,
+  `everywhereWords`.
 
 `test/outline.test.ts`; `test/outlines.mjs`, with the shots `outline-workspace` and `outline-rail`; `test/repo.mjs`, with
 the shot `outline-repo`. The demo's Workspace (Alt+Shift+K), Rail (Alt+Shift+Y) and Repository (Alt+Shift+P).

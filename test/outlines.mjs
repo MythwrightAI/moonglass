@@ -134,6 +134,28 @@ try {
   const cleared = await page.evaluate((ws) => document.querySelector(`${ws} .mg-outline-search input`).value, ws);
   said(inBox && narrowed === 'Body line,Specs,Doors' && down === 'body-line' && cleared === '' && (await names()).length === expanded, `Alt+Shift+J puts the keyboard in the search box; "door" narrows the lines (${narrowed}), ↓ goes to the first (${down}), Esc clears it`);
 
+  // Every word typed, in any order; nothing found said as Mythwright says it; the search of everything offered and
+  // opened by Enter with the words written (gap 99).
+  await page.focus(`${ws} .mg-outline-search input`);
+  await page.keyboard.type('line body');
+  const both = (await names()).join(',');
+  const offered = await page.evaluate((ws) => {
+    const line = document.querySelector(`${ws} .mg-outline-everywhere`);
+    return line ? { says: line.querySelector('.mg-outline-everywhere-says').textContent, keys: line.querySelector('kbd')?.textContent, tall: Math.round(line.getBoundingClientRect().height) } : null;
+  }, ws);
+  await page.keyboard.press('Control+a');
+  await page.keyboard.type('zzz never');
+  const none = await page.locator(`${ws} .mg-outline-none`).textContent().catch(() => null);
+  await page.keyboard.press('Control+a');
+  await page.keyboard.type('paint');
+  await page.keyboard.press('Enter');
+  await page.waitForSelector('.mg-search-all .mg-palette-field', { timeout: 3000 }).catch(() => {});
+  const handed = await page.evaluate(() => document.querySelector('.mg-search-all .mg-palette-field')?.value ?? null);
+  await page.keyboard.press('Escape');
+  await page.focus(`${ws} .mg-outline-search input`);
+  await page.keyboard.press('Escape');
+  said(both.startsWith('Body line') && !both.includes('Paint shop') && offered?.says === 'Search everything for “line body”' && offered.keys === 'Ctrl+Shift+F' && offered.tall >= 27 && none === 'Nothing listed here says “zzz never”.' && handed === 'paint', `every word typed is found in any order (${both}); "${offered?.says}" offered with its keys; "${none}"; Enter hands "${handed}" to the search of everything`);
+
   // The Rail: the keyboard lands on the step now, and the app is told where it is.
   await page.evaluate(() => document.activeElement?.blur());
   await page.keyboard.press('Alt+Shift+Y');

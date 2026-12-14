@@ -144,3 +144,4 @@ that exists, and this index to every entry with its status and date.
 | [0096](0096-a-dialogs-width-and-the-deep-graph-stage.md) | A dialog's width the app sets, and the 3D graph stage as Mythwright's | accepted | 2026-12-13 |
 | [0097](0097-a-sign-in-page-its-ways-the-apps.md) | A sign-in page, its ways the app's | accepted | 2026-12-13 |
 | [0098](0098-a-views-parts-opened-from-outside-and-a-lines-choices.md) | A view's parts opened from outside its bar, and a settings line's own choices | accepted | 2026-12-13 |
+| [0099](0099-an-outlines-search-by-every-word-offering-the-search-of-everything.md) | An outline's search by every word, offering the search of everything | accepted | 2026-12-13 |
