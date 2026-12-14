@@ -58,6 +58,10 @@ demo entries, a decision entry, `docs/parts.md` and the changelog. Versions stay
   in six copies and `filepage` and `logs` in three.
 - The whole suite on 0.111.1's tree (fc964ee), the batch's end, covering 0.106.0 to 0.111.1: 103 of 103 passed.
 - The whole suite on 0.124.0's tree (befdcc6), the batch's end, covering 0.118.0 to 0.124.0: 114 of 114 passed.
+- The whole suite on 0.130.0's tree (fb8a2fc), the batch's end, covering 0.125.0 to 0.130.0: 120 of 120 passed.
+- 0.125.0 to 0.130.0 (moonglass-58 and 60 to 64): each new check (`cardcomments`, `sketches`, `pathsteps`,
+  `halfpixel`, `launch`, `pagelist`) and `notebook` changed passed in three copies at once; the checks each version
+  touched passed on its tree (`sidelines` and `notebook` took their shots again).
 - 0.119.0 to 0.124.0 (moonglass-52 to 57): each new check (`menulooks`, `figurerows`, `emojigroups`, `reading`) and
   `tools` changed passed in three copies at once; the checks each version touched passed on its tree.
 - 0.118.0 (gap 162, moonglass-51): `capsfield.mjs` passed in three copies at once; `fields`, `forms`, `tiles`, `pair`
