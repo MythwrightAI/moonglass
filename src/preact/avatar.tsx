@@ -58,11 +58,34 @@ export function AvatarStack({ people, most = 4, size = 'small', round = true, la
  * Space) opens the menu the app registered (`app.menus`, by `menu`), its context the workspace's id, below it. It opens
  * as a menu on an element opens by the keys, so the keyboard goes into it and comes back on Esc.
  */
-export function WorkspaceSwitcher({ name, id, menu, picture, tile, letters = 2 }: { name: string; id: string; menu: string; picture?: string; /** The tile's own text. */ tile?: string; /** How many letters the tile takes of the name. */ letters?: 1 | 2 }) {
+export function WorkspaceSwitcher({
+  name,
+  id,
+  menu,
+  picture,
+  tile,
+  letters = 2,
+  look,
+}: {
+  name: string;
+  id: string;
+  menu: string;
+  picture?: string;
+  /** The tile's own text. */
+  tile?: string;
+  /** How many letters the tile takes of the name. */
+  letters?: 1 | 2;
+  /**
+   * `foot` (decision 0129, gap 179): as Mythwright's side panel's foot draws it, the button as wide as its room and
+   * 36 px tall, the name at 14 px and 600 on 1.3, the tile 22 px on the raised grey with its letters dim.
+   */
+  look?: 'foot';
+}) {
   return (
     <button
       type="button"
       class="mg-switcher"
+      data-look={look}
       data-menu={menu}
       data-menu-context={id}
       aria-label={`Workspace: ${name}. Switch workspace`}

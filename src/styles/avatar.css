@@ -190,3 +190,37 @@
   padding: calc(16px * var(--mg-density)) calc(28px * var(--mg-density));
   outline: none;
 }
+
+/* The switcher as Mythwright's side panel's foot (`look="foot"`, decision 0129, gap 179): as wide as its room and 36 px
+   tall, 3 by 8 px in (6 at its left); the name at 14 px and 600 on 1.3; the tile 22 px on the raised grey, its letters
+   dim at 12 px and 600. */
+.mg-switcher[data-look='foot'] {
+  flex: 1 1 auto;
+  justify-content: flex-start;
+  gap: 8px;
+  min-height: calc(36px * var(--mg-tall));
+  padding: 3px 8px 3px 6px;
+  text-align: left;
+}
+
+.mg-switcher[data-look='foot']:hover,
+.mg-switcher[data-look='foot'][aria-expanded='true'] {
+  background: color-mix(in srgb, var(--mg-text) 7.5%, var(--mg-bg));
+}
+
+.mg-switcher[data-look='foot'] .mg-switcher-name {
+  flex: 0 1 auto;
+  font-size: calc(14px * var(--mg-size));
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.mg-switcher[data-look='foot'] .mg-switcher-tile {
+  width: calc(22px * var(--mg-tall));
+  height: calc(22px * var(--mg-tall));
+  background: color-mix(in srgb, var(--mg-text) 13%, var(--mg-bg));
+  color: var(--mg-dim);
+  font-size: calc(12px * var(--mg-size));
+  font-weight: 600;
+  line-height: 1;
+}

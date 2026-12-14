@@ -174,3 +174,4 @@ that exists, and this index to every entry with its status and date.
 | [0126](0126-a-files-head-and-text-as-a-page.md) | A file's head and its text filling the page | accepted | 2026-12-14 |
 | [0127](0127-a-settings-page-as-a-system-page.md) | A settings page as Mythwright's System page | accepted | 2026-12-14 |
 | [0128](0128-inbox-lines-as-a-side-panel-draws-them.md) | Inbox lines as Mythwright's side panel draws its inbox and Saved | accepted | 2026-12-14 |
+| [0129](0129-a-switcher-at-a-panels-foot-and-a-menus-width.md) | The workspace switcher at a side panel's foot, and a menu's own width | accepted | 2026-12-14 |

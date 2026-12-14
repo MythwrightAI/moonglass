@@ -21,3 +21,26 @@
   border-left: 1px solid var(--mg-line);
   background: var(--mg-panel-solid);
 }
+
+.demo-sideinbox-panel[data-demo-inbox] {
+  display: flex;
+  flex-direction: column;
+}
+
+.demo-sideinbox-lines {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+/* A side panel's foot as Mythwright's: 49 px at least, 6 px in, a line over it. */
+.demo-sideinbox-foot {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  min-height: 49px;
+  padding: 6px;
+  border-top: 1px solid var(--mg-line);
+  box-sizing: border-box;
+}

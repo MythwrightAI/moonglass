@@ -86,12 +86,12 @@ export function AppMenus({ app }: { app: MoonGlass }) {
   };
   return (
     <div {...presenceProps(shown, 'mg-menu-layer')}>
-      <MenuList key={`${now.id}:${now.context}:${JSON.stringify(now.at)}`} app={app} items={spec.items(now.context)} label={spec.title} at={now.at} first={now.byKeys} close={close} level={0} wide={now.wide} checks={now.checks} />
+      <MenuList key={`${now.id}:${now.context}:${JSON.stringify(now.at)}`} app={app} items={spec.items(now.context)} label={spec.title} at={now.at} first={now.byKeys} close={close} level={0} wide={now.wide} width={spec.width} checks={now.checks} />
     </div>
   );
 }
 
-function MenuList({ app, items, label, at, first, close, level, back, wide, checks = 'start' }: { app: MoonGlass; items: readonly MenuItem[]; label: string; at: { x: number; y: number } | Box; first: boolean; close: (giveBack: boolean) => void; level: number; back?: () => void; wide?: number; checks?: 'start' | 'end' }) {
+function MenuList({ app, items, label, at, first, close, level, back, wide, width, checks = 'start' }: { app: MoonGlass; items: readonly MenuItem[]; label: string; at: { x: number; y: number } | Box; first: boolean; close: (giveBack: boolean) => void; level: number; back?: () => void; wide?: number; width?: number; checks?: 'start' | 'end' }) {
   const list = useRef<HTMLDivElement>(null);
   const [active, setActive] = useState(first ? (menuStep(items, -1, 'Home') ?? -1) : -1);
   const [sub, setSub] = useState<{ index: number; byKeys: boolean } | null>(null);
@@ -201,7 +201,13 @@ function MenuList({ app, items, label, at, first, close, level, back, wide, chec
         aria-label={label}
         tabIndex={-1}
         data-level={level}
-        style={wide ? { minWidth: `${Math.min(wide, innerWidth - 12)}px`, maxWidth: `${Math.min(Math.max(wide, 360), innerWidth - 12)}px` } : undefined}
+        style={
+          width
+            ? { width: `${Math.min(width, innerWidth - 12)}px`, minWidth: '0', maxWidth: 'none' }
+            : wide
+              ? { minWidth: `${Math.min(wide, innerWidth - 12)}px`, maxWidth: `${Math.min(Math.max(wide, 360), innerWidth - 12)}px` }
+              : undefined
+        }
         onKeyDown={onKeyDown}
         onPointerMove={onPointerMove}
       >

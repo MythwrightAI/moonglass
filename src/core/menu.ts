@@ -25,6 +25,8 @@ export interface MenuSpec extends Named {
   /** Its name, said to a screen reader. */
   title: string;
   items: (context: string | null) => readonly MenuItem[];
+  /** Drawn this many pixels wide, as Mythwright's menus each have a width of their own (gaps 150, 172, 179). */
+  width?: number;
 }
 
 /** Whether an item may be moved to and chosen. */

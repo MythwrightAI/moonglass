@@ -1730,3 +1730,16 @@ addSettingsPage(app, { dialog: 'help', id: 'system', path: '/system', title: 'Sy
 - `title` (14 px, 700) with `back` and `titleEnd`; `said` and `all` a row over the lines.
 
 `test/inboxside.mjs` with the shot `inbox-side`. The demo's Side inbox, from the palette.
+
+## The workspace switcher at a side panel's foot, and a menu's own width
+
+```tsx
+app.menus.add({ id: 'spaces', title: 'Workspaces', width: 256, items: () => … });
+<WorkspaceSwitcher look="foot" id="shop" name="Shop" menu="spaces" letters={1} />
+```
+
+- Decision 0129, gap 179, as Mythwright's side panel's foot: as wide as its room and 36 px tall, the name at 14 px and
+  600 on 1.3, the tile 22 px on the raised grey with its letters dim at 12 px.
+- A registered menu's `width` draws it that wide, within the window.
+
+`test/switcherfoot.mjs` with the shot `switcher-foot`. The demo's Side inbox, from the palette.

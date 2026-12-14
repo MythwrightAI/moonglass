@@ -4,6 +4,16 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.109.0 (2026-12-14)
+
+The workspace switcher at a side panel's foot, and a menu's own width (gap 179; decision 0129).
+
+- `WorkspaceSwitcher look="foot"`: as wide as its room and 36 px tall, 3 by 8 px in (6 at its left), the name at 14 px
+  and 600 on 1.3, the tile 22 px on the raised grey with its letters dim at 12 px.
+- `MenuSpec.width`: a menu drawn at a width of its own (Mythwright's workspace menu is 256 px, a column's 320).
+- The demo's Side inbox has a panel's foot; `test/switcherfoot.mjs` with the shot `switcher-foot`; the shot
+  `inbox-side` taken again with the foot.
+
 ## 0.108.0 (2026-12-14)
 
 Inbox lines as Mythwright's side panel draws its inbox and Saved (gaps 154 and 174; decision 0128).
