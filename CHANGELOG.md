@@ -4,6 +4,13 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.153.0 (2026-12-14)
+
+A switch that is on no longer glows.
+
+- The full tier's chosen glow is taken off a switch's knob: a switch says it is on by its track and where its knob
+  stands, at every tier, as the reduced and flat tiers already drew it. Buttons on hover and pressed tools keep it.
+
 ## 0.152.0 (2026-12-14)
 
 The bar's tools spaced as Mythwright's, the caret menus' ground, the client's last glyphs and an agent's ink (gaps 241,

@@ -134,7 +134,7 @@
   background: transparent;
 }
 
-.mg-switch[aria-checked='true'] .mg-knob,
+/* A switch that is on shows it by its track and its knob's place, never a glow (the owner, 2026-12-14). */
 .mg-button:hover,
 .mg-tool[aria-pressed='true'] {
   box-shadow: var(--mg-chosen-glow);
