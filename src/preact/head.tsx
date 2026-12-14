@@ -195,6 +195,11 @@ export interface IconButtonProps {
   look?: 'more';
   /** Left out of Tab's order, where the keys reach what it does another way (a tree's line by Shift+F10). */
   skip?: boolean;
+  /**
+   * It cannot be pressed as things stand (gap 165): why not, said by its tip with its name. It is still reached by Tab,
+   * so the reason can be read, and drawn faint.
+   */
+  disabled?: string;
 }
 
 /** Opens the menu an element names (`data-menu`) under it, as the keys open one, so the keyboard goes in and back. */
@@ -204,8 +209,8 @@ export function openMenuOf(element: HTMLElement): void {
 }
 
 /** A square button drawn as an icon, named by its tip: a head's link, pin and gear, a view's filter, sort and search. */
-export function IconButton({ label, icon, onPress, pressed, count, marked, words, keys, menu, menuContext, buttonRef, class: own, look, skip }: IconButtonProps) {
-  const named = marked ? `${label} (${marked})` : label;
+export function IconButton({ label, icon, onPress, pressed, count, marked, words, keys, menu, menuContext, buttonRef, class: own, look, skip, disabled }: IconButtonProps) {
+  const named = disabled ? `${label}: ${disabled}` : marked ? `${label} (${marked})` : label;
   return (
     <button
       ref={buttonRef}
@@ -214,12 +219,14 @@ export function IconButton({ label, icon, onPress, pressed, count, marked, words
       tabIndex={skip ? -1 : undefined}
       aria-label={named}
       aria-pressed={pressed}
+      aria-disabled={disabled ? true : undefined}
       aria-haspopup={menu ? 'menu' : undefined}
-      data-menu={menu}
+      data-menu={disabled ? undefined : menu}
       data-menu-context={menu ? menuContext : undefined}
       // A line's ⋯ says nothing pointed at: a tip at a line's end would lie over what is beside it.
       {...(look === 'more' ? {} : tooltip(named, keys))}
       onClick={(event) => {
+        if (disabled) return;
         if (menu) return openMenuOf(event.currentTarget as HTMLElement);
         onPress?.(event);
       }}

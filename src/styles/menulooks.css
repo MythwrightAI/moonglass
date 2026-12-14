@@ -1,0 +1,238 @@
+/*
+ * A menu's looks (decision 0135, gaps 150 and 172): Mythwright's row menu (`row`), its list of who takes part
+ * (`people`) and its column menu (`column`), each said by `look` on the menu's spec; the kit's own menu where none is
+ * said. A mark before an item is a glyph of the kit's, and where any item has one every item keeps its room. The item
+ * the keyboard is on is filled with `--mg-menu-current`, a look's quiet grey (Mythwright's looks set it), the kit's
+ * accent mix where none is set.
+ */
+
+.mg-menu[data-look] .mg-menu-item[data-current] {
+  background: var(--mg-menu-current, color-mix(in srgb, var(--mg-accent) 16%, transparent));
+}
+
+.mg-menu[data-look] .mg-menu-item {
+  border-radius: var(--mg-radius);
+}
+
+.mg-menu-mark {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: calc(22px * var(--mg-tall));
+  height: calc(22px * var(--mg-tall));
+  color: var(--mg-dim);
+}
+
+.mg-menu-mark .mg-icon {
+  width: calc(14px * var(--mg-size));
+  height: calc(14px * var(--mg-size));
+}
+
+/* A row menu: 4 px in, lines 28 px tall 8 px in, a heading at 12 px in the dim ink, words that wrap at 12 px on 1.35, the
+   check at the end in the dim ink. */
+.mg-menu[data-look='row'] {
+  padding: calc(4px * var(--mg-density)) 4px;
+}
+
+.mg-menu[data-look='row'] .mg-menu-item,
+.mg-menu[data-look='row'].is-checked-end .mg-menu-item {
+  gap: 8px;
+  padding: 0 8px;
+}
+
+.mg-menu[data-look='row'] .mg-menu-heading {
+  padding: 5px 8px 3px;
+  color: var(--mg-dim);
+  font-size: calc(12px * var(--mg-size));
+  font-weight: 600;
+  line-height: var(--mg-line-height, 1.45);
+}
+
+.mg-menu[data-look='row'] .mg-menu-item.is-wrapped {
+  padding-top: 4px;
+  padding-bottom: 4px;
+}
+
+.mg-menu[data-look='row'] .mg-menu-item.is-wrapped .mg-menu-label {
+  font-size: calc(12px * var(--mg-size));
+  line-height: 1.35;
+}
+
+.mg-menu[data-look='row'] .mg-menu-line,
+.mg-menu[data-look='people'] .mg-menu-line {
+  margin: 4px 4px;
+}
+
+/* Who takes part: 4 px in, each a face, a name in bold at 13 px and under it what they are at 12 px in the faint ink,
+   6 by 10 px in; a line with a mark (who is added) 32 px at least, 7 by 10 px in. */
+.mg-menu[data-look='people'] {
+  padding: 4px;
+}
+
+.mg-menu[data-look='people'] .mg-menu-item {
+  height: auto;
+  min-height: 0;
+  gap: 8px;
+  padding: 6px 10px;
+}
+
+.mg-menu[data-look='people'] .mg-menu-item.has-hint .mg-menu-label {
+  font-weight: 700;
+  line-height: var(--mg-line-height, 1.45);
+}
+
+.mg-menu[data-look='people'] .mg-menu-words {
+  gap: 1px;
+}
+
+.mg-menu[data-look='people'] .mg-menu-hint {
+  font-size: calc(12px * var(--mg-size));
+  line-height: var(--mg-line-height, 1.45);
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.mg-menu[data-look='people'] .mg-menu-item:not(.has-hint) {
+  min-height: calc(32px * var(--mg-tall));
+  padding: 7px 10px;
+}
+
+.mg-menu[data-look='people'] .mg-menu-mark {
+  height: auto;
+}
+
+/* Its words wrap whole where the list is narrow, as a cut line could not be read under a finger. */
+.mg-menu[data-look='people'] .mg-menu-item .mg-menu-label {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+/* A column's menu: 252 px wide (the menu's own width), 6 px in with no edge, lines 30 px at least 4 by 8 px in, 9 px
+   between a faint mark and the words, a line between groups 4 by 2 px off. */
+.mg-menu[data-look='column'] {
+  display: grid;
+  gap: 1px;
+  padding: 6px;
+  border-color: transparent;
+}
+
+.mg-menu[data-look='column'] .mg-menu-item,
+.mg-menu[data-look='column'].is-checked-end .mg-menu-item {
+  height: auto;
+  min-height: calc(30px * var(--mg-tall));
+  gap: 9px;
+  padding: 4px 8px;
+}
+
+.mg-menu[data-look='column'] .mg-menu-mark {
+  width: calc(14px * var(--mg-size));
+  height: auto;
+  color: var(--mg-faint);
+}
+
+.mg-menu[data-look='column'] .mg-menu-line {
+  margin: 4px 2px;
+}
+
+.mg-menu[data-look='column'] .mg-menu-heading {
+  padding: 5px 8px 3px;
+  font-size: calc(12px * var(--mg-size));
+}
+
+/* The head of a menu of one thing: its mark in a 28 px square on the quiet grey, its name in a box on the page's ground
+   in bold, a refusal under it in the error ink, and what it is for in a box under them. */
+.mg-menu-head {
+  display: grid;
+  min-width: 0;
+}
+
+.mg-menu-head-line {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding: 2px 4px 4px;
+}
+
+.mg-menu-head-mark {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: calc(28px * var(--mg-tall));
+  height: calc(28px * var(--mg-tall));
+  border-radius: var(--mg-radius);
+  background: var(--mg-menu-current, var(--mg-raised-solid));
+  color: var(--mg-dim);
+}
+
+.mg-menu-head-mark .mg-icon {
+  width: calc(14px * var(--mg-size));
+  height: calc(14px * var(--mg-size));
+}
+
+.mg-menu-head-name,
+.mg-menu-head-called {
+  flex: 1 1 0;
+  min-width: 0;
+  overflow: hidden;
+  font: inherit;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mg-menu-head-name {
+  box-sizing: border-box;
+  height: calc(28px * var(--mg-tall));
+  padding: 0 8px;
+  border: 0;
+  border-radius: var(--mg-radius);
+  outline: none;
+  background: var(--mg-bg);
+  color: var(--mg-text);
+}
+
+.mg-menu-head-name:focus {
+  box-shadow: inset 0 0 0 1px var(--mg-dim);
+}
+
+.mg-menu-head-name[aria-invalid='true'] {
+  box-shadow: inset 0 0 0 1px var(--mg-error);
+}
+
+.mg-menu-head-refused {
+  padding: 0 4px 4px;
+  color: var(--mg-error);
+  font-size: calc(12px * var(--mg-size));
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.mg-menu-head-words {
+  padding: 0 8px 6px;
+  font-size: calc(12px * var(--mg-size));
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.mg-menu-head-said {
+  color: var(--mg-faint);
+}
+
+.mg-menu-head-box {
+  box-sizing: border-box;
+  width: 100%;
+  padding: calc(6px * var(--mg-density)) 9px;
+  border: 1px solid var(--mg-line-strong);
+  border-radius: var(--mg-radius);
+  outline: none;
+  background: var(--mg-bg);
+  color: var(--mg-text);
+  font: inherit;
+  font-size: calc(12.5px * var(--mg-size));
+  resize: vertical;
+}
+
+.mg-menu-head-box:focus {
+  border-color: var(--mg-dim);
+}

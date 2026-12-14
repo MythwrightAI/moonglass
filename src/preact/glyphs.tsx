@@ -44,6 +44,20 @@ const PATHS: Record<string, string> = {
   down: 'M6 9l6 6 6-6',
   'kind-checkbox': 'M5 5h14v14H5zM8.5 12l2.5 2.5 4.5-5',
   'kind-time': 'M12 4.5a7.5 7.5 0 1 0 0 15 7.5 7.5 0 0 0 0-15zM12 8v4.3l2.8 1.8',
+  // A menu's marks (decision 0135, gaps 150, 164 and 172): renamed, removed, sorted each way, a figure at a foot, held
+  // still, moved, hidden, a rule paused; and the bar's dark and light.
+  pencil: 'M4 20l1-4L16 5l3 3L8 19zM14 7l3 3',
+  bin: 'M5 7h14M10 7V4.5h4V7M7 7l1 13h8l1-13M10.5 11v5.5M13.5 11v5.5',
+  moon: 'M19 14.5A7.5 7.5 0 1 1 9.5 5a6 6 0 0 0 9.5 9.5z',
+  sun: 'M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7zM12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M5.6 18.4L7 17M17 7l1.4-1.4',
+  'sort-up': 'M8 19V5M5 8l3-3 3 3M13 7h7M13 12h5M13 17h3',
+  'sort-down': 'M8 5v14M5 16l3 3 3-3M13 7h3M13 12h5M13 17h7',
+  sigma: 'M17 5H7l5 7-5 7h10',
+  freeze: 'M4 5h16v14H4zM10 5v14M4 5l6 6',
+  left: 'M19 12H5M10 7l-5 5 5 5',
+  right: 'M5 12h14M14 7l5 5-5 5',
+  hide: 'M3 12s3.5-6 9-6 9 6 9 6-3.5 6-9 6-9-6-9-6zM12 9.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5zM4 4l16 16',
+  group: 'M4 5h16v4H4zM4 13h16v6H4zM7 16h6',
 };
 
 /** The names of the kit's glyphs, for an app that offers them as icons. */

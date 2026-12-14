@@ -1863,3 +1863,26 @@ app.places.leavingWords = {
 - Gap 162, as Mythwright's forms label a box: 11 px capitals 0.05em apart in the faint ink, 4 px over the box.
 
 `test/capsfield.mjs` with the shot `field-caps`, the part alone. The demo's Small parts, from the palette.
+
+## A menu's look, its marks and its head
+
+```tsx
+app.menus.add({ id: 'lane', title: 'Ready', look: 'row', width: 320, items: () => [
+  { kind: 'heading', label: 'Rules' },
+  { id: 'pause', label: 'Pause the rule for Ready', mark: 'pause', run: pause },
+  { id: 'placed', label: 'As placed', checked: true, run: placed },
+] });
+app.menus.add({ id: 'people', title: 'Who takes part', look: 'people', width: 280, initials, items: () => people.map(
+  (one) => ({ id: one.id, label: one.name, hint: one.kind, face: one, run: () => open(one) })) });
+<TableViews … columnMenu={{ look: 'column', rename: (field, name) => …, words: (field) => …, onWords: (field, words) => … }} />
+<IconButton label="Remove the page" icon="bin" disabled="A canvas keeps at least one page" />
+```
+
+- Gaps 150 and 172 (decision 0135): `look` on a menu's spec draws it as Mythwright's row menu (`row`), its list of who
+  takes part (`people`) or its column menu (`column`, 252 px); `mark` puts a glyph before an item, every item keeping
+  its room; `initials` gives a face's letters; `head` heads it with the thing's mark, name and what it is for.
+- `columnMenu` opens a column's menu by a press on its head, headed by the column, its name renamed in place.
+- Gaps 164 and 165: the glyphs `pencil`, `bin`, `moon` and `sun` (with marks for a menu), and `IconButton`'s
+  `disabled`, a sentence saying why it cannot be pressed.
+
+`test/menulooks.mjs` with the shots `menu-row`, `menu-people` and `menu-column`. The demo's Menus, from the palette.

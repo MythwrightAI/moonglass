@@ -169,6 +169,14 @@ a.mg-page-crumb:focus-visible {
   color: var(--mg-text);
 }
 
+/* One that cannot be pressed as things stand (gap 165): faint, nothing lit as it is pointed at. */
+.mg-icon-button[aria-disabled='true'],
+.mg-icon-button[aria-disabled='true']:hover {
+  background: transparent;
+  color: var(--mg-faint);
+  cursor: default;
+}
+
 .mg-icon-button.mg-icon-counted {
   width: auto;
   padding: 0 6px;

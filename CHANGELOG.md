@@ -4,6 +4,24 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.119.0 (2026-12-14)
+
+A menu's look, its marks and its head (gaps 150, 172, 164 and 165; decision 0135).
+
+- A menu's `look`: `row` as Mythwright's row menu (4 px in, lines 28 px 8 px in, a heading at 12 px in the dim ink,
+  words that wrap at 12 px on 1.35, the check at the end), `people` as its list of who takes part (a name in bold over
+  what they are at 12 px, 49.2 px a line) and `column` as its column menu (252 px, 6 px in, lines 30 px with faint
+  marks). A menu with no look draws as before.
+- An item's `mark`, a glyph before its words, every item of the menu keeping its room; a menu's `initials` for its
+  faces; a menu's `head`, the thing it is opened on: its mark, its name in a box that renames it with a refusal said
+  under it, and what it is for in a box under that, Shift+Tab going up into them from the lines.
+- `TableViews`' `columnMenu`: a column's menu in the `column` look headed by the column, opened by a press on its head.
+- Glyphs for a menu's marks: `pencil`, `bin`, `moon`, `sun`, `sort-up`, `sort-down`, `sigma`, `freeze`, `left`,
+  `right`, `hide` and `group`. `IconButton`'s `disabled`: a sentence why it cannot be pressed, said by its tip.
+- A menu opened again while the last is still leaving is a list of its own and takes the keyboard (it kept the last
+  one's, and the keyboard stayed on what opened it).
+- The demo's Menus; `test/menulooks.mjs` with the shots `menu-row`, `menu-people` and `menu-column`.
+
 ## 0.118.0 (2026-12-14)
 
 A field's label in small capitals (gap 162).

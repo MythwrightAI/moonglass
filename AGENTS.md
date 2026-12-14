@@ -296,12 +296,17 @@ the keys along the rows; the shot `row-under`, the part alone),
 32 px box, by a press and the arrows, its mark under the one chosen; the shot `choice-pair`, the part alone),
 `node test/capsfield.mjs` (the Small parts' fields in grid iron: a label in small capitals at 11 px on 15.95 in the faint
 ink, 4 px over its box, a press on it giving the box the keyboard; the shot `field-caps`, the part alone),
+`node test/menulooks.mjs` (the Menus in grid iron: a lane's menu as Mythwright's row menu with its heading, marks, a
+rule's words and the check at the end; who takes part, names over what they are with the app's letters; a column's menu
+by a press on its head, 252 px, headed by its mark and its name renamed in place and refused, what it is for, Shift+Tab
+and Esc; a pencil, a bin that says why it cannot be pressed, a sun and a moon; the shots `menu-row`, `menu-people` and
+`menu-column`),
 `node test/frame.mjs` (the demo with no strip on its main group, Search among the rail's places, panels meeting on one line, and the Inbox's count
 gone once read; the shot `frame-bare`),
 `node test/desktop.mjs` (the frame's desktop chrome as the desktop window frames the demo: nothing in a browser, the
 top claimed, the three buttons flush with the corner, drag regions, edges, maximised, macOS's room kept) and
 `node test/shots.mjs` (the tabs in every look and the starter, into `docs/shots/`; look at them, and commit them).
-All one hundred and ten use `src/check/browser.mjs`.
+All one hundred and eleven use `src/check/browser.mjs`.
 
 **Shots are held to baselines** (0026): every shot a check takes is compared with its baseline in
 `docs/shots/baseline/` as a person sees it (anti-aliasing forgiven, canvases and running figures hidden), and the
@@ -326,7 +331,7 @@ never a deletion.
   calm motion (`data-motion="calm"`) makes every change instant on any tier.
 - **A dialog is registered** (0023): `app.dialogs` with its sections, drawn by `Workbench`, or `Dialog` for state the
   app keeps; its sections as a whole page are `addSettingsPage` (0060), as Mythwright's System with `look: 'page'` (0127). **A thing is named by `tooltip()`** (a native `title` is drawn by the kit too); a row of choices glides
-  with `Glide` (every tab and section list has one mark that glides, 0047; `useGlide` for a row of a part's own). **A menu is registered** in `app.menus` and opened by `data-menu`, a width of its own its `width` (0129); **a toast** is `app.toasts.add` (0027).
+  with `Glide` (every tab and section list has one mark that glides, 0047; `useGlide` for a row of a part's own). **A menu is registered** in `app.menus` and opened by `data-menu`, a width of its own its `width` (0129), drawn as Mythwright's by its `look`, an item's `mark` and its `head` (0135), a table's column menu so by `columnMenu`; **a toast** is `app.toasts.add` (0027).
   **A form is made of `Field`s** with the kit's pickers, a refusal given to its field as a sentence (0028), drawn as a
   form draws it with `look="form"` (0077), its label in small capitals with `look="caps"`. **A board
   is fed through a `BoardSource`**, its columns open and its cards sized by their face as options (0074), and anything dragged uses `src/core/drag.ts` (0030). **A table's views are data**,

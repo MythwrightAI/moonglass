@@ -34,7 +34,7 @@ import type { Room } from '../core/windowed.ts';
 import { followedTall, scrollIn, spaced, widened, windowIn } from '../core/windowed.ts';
 import { CellEdit } from './celledit.tsx';
 import { Glyph } from './glyphs.tsx';
-import { IconButton } from './head.tsx';
+import { IconButton, openMenuOf } from './head.tsx';
 import { mac } from './palette.tsx';
 import { useRowHeight } from './scale.ts';
 import { useHeard } from './workbench.tsx';
@@ -105,7 +105,7 @@ function When({ field, value }: { field: Field; value: Cell | undefined }) {
   );
 }
 
-const KIND_GLYPH: Record<string, string> = { text: 'kind-text', number: 'kind-number', choice: 'kind-choice', checkbox: 'kind-checkbox', date: 'calendar', time: 'kind-time' };
+export const KIND_GLYPH: Record<string, string> = { text: 'kind-text', number: 'kind-number', choice: 'kind-choice', checkbox: 'kind-checkbox', date: 'calendar', time: 'kind-time' };
 
 /** What a table drawn as a look is given besides its look. */
 export interface TableLookProps extends TableLook {
@@ -177,6 +177,8 @@ export interface TableProps {
   app?: MoonGlass;
   /** The menu each column's head opens (`app.menus`, its context the column's id), as a table's views give. */
   headMenu?: string;
+  /** The head's menu opened by a press on the head too, under it, as Mythwright's column menu is (decision 0135). */
+  headPress?: boolean;
   /** The rows chosen (decision 0034), kept by the app: given with `onPick`, rows may be chosen. */
   picked?: Picked;
   /** Told the rows chosen as a click, Ctrl, Shift or the keys change them. */
@@ -213,7 +215,7 @@ const widthOf = (widths: readonly number[], laid: Laid) => {
 const idOf = (label: string) => label.replace(/[^A-Za-z0-9_-]/g, '-');
 
 export function TableView(props: TableViewProps) {
-  const { source, label, onChoose, chosen: asked, follow = false, onWidths, app, headMenu, picked = NOTHING_PICKED, onPick, onOpen } = props;
+  const { source, label, onChoose, chosen: asked, follow = false, onWidths, app, headMenu, headPress, picked = NOTHING_PICKED, onPick, onOpen } = props;
   const { onAddField, foot, cell: drawCell, headIcon, rowMenu, rowMenuContext, rowTools = [], bandCount, sub, subTone, bandRows, cards, toolsPinned, openButton, under: rowUnder } = props;
   // Narrower than the app says, each row is a card (gap 56): no numbers, nothing to fill the width or add a field.
   const [boxWidth, setBoxWidth] = useState(Number.POSITIVE_INFINITY);
@@ -730,7 +732,7 @@ export function TableView(props: TableViewProps) {
           </div>
         )}
         {fields.map((field, index) => (
-          <div key={field.id} class={`mg-cell${numeric(field.kind)}`} role="columnheader" tabIndex={headMenu ? -1 : undefined} data-menu={headMenu} data-menu-context={headMenu ? field.id : undefined}>
+          <div key={field.id} class={`mg-cell${numeric(field.kind)}`} role="columnheader" tabIndex={headMenu ? -1 : undefined} data-menu={headMenu} data-menu-context={headMenu ? field.id : undefined} aria-haspopup={headMenu && headPress ? 'menu' : undefined} onClick={headMenu && headPress ? (event) => !(event.target as Element).closest('.mg-col-edge') && openMenuOf(event.currentTarget) : undefined}>
             {heads === 'words' && <span class="mg-head-icon">{headIcon?.(field) ?? <Glyph name={KIND_GLYPH[field.kind ?? 'text'] ?? 'kind-text'} />}</span>}
             {heads === 'words' ? <span class="mg-head-name">{field.name}</span> : field.name}
             <span class="mg-col-edge" role="separator" aria-orientation="vertical" aria-label={`Widen ${field.name}`} onPointerDown={(event) => widen(index, event)} />

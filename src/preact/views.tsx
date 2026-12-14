@@ -29,7 +29,7 @@ import type { Field, Row, TableSource } from '../core/windowed.ts';
 import { CalendarView } from './calendar.tsx';
 import { Cards } from './gallery.tsx';
 import { Popover, Select } from './fields.tsx';
-import { TableView } from './table.tsx';
+import { KIND_GLYPH, TableView } from './table.tsx';
 import type { TableLookProps } from './table.tsx';
 import { Glide } from './glide.tsx';
 import { Glyph } from './glyphs.tsx';
@@ -75,6 +75,12 @@ export interface TableViewsProps {
    */
   columnLines?: (field: Field, head: () => HTMLElement | null) => readonly MenuItem[];
   /**
+   * A column's menu as Mythwright's (decision 0135, gap 172): opened by a press on the head, 252 px wide, headed by the
+   * column's mark and its name (in a box that renames it, where `rename` is given) over what it is for (in a box, where
+   * `onWords` is given), its lines 30 px with their marks.
+   */
+  columnMenu?: ColumnMenu;
+  /**
    * How a gallery and a calendar are laid out (decision 0131, gaps 175 and 176): `choices: false` leaves Titled by and
    * Placed by out of the bar (the app offers them where it does), `spans: false` leaves the calendar a month with no
    * Month, Week and Day; `card` a gallery card's least height and width and the room round the cards and between them.
@@ -115,7 +121,17 @@ const heldOf = (viewed: TableSource): number => {
   return 0;
 };
 
-export function TableViews({ app, source, label, views: given, onViews, onOpen, today, bar = 'words', onNew, newLabel = 'New', icons, table: look, bodies, onShown, footOf, newItems, editing, columnLines, layoutLook }: TableViewsProps) {
+/** A column's menu as Mythwright's (decision 0135): its look, and the app's answers for the field's name and words. */
+export interface ColumnMenu {
+  look: 'column';
+  /** Renames the field: a sentence where the name is refused. */
+  rename?: (field: Field, name: string) => string | void;
+  /** What the field is for, said under its name. */
+  words?: (field: Field) => string | undefined;
+  onWords?: (field: Field, words: string) => void;
+}
+
+export function TableViews({ app, source, label, views: given, onViews, onOpen, today, bar = 'words', onNew, newLabel = 'New', icons, table: look, bodies, onShown, footOf, newItems, editing, columnLines, layoutLook, columnMenu }: TableViewsProps) {
   // Each table's menus are its own, so two tables drawn at once never answer for each other.
   const menus = useMemo(() => ({ column: `mg.column-${++made}`, view: `mg.view-${made}`, add: `mg.view-add-${made}`, sort: `mg.view-sort-${made}`, made: `mg.view-new-${made}`, group: `mg.view-group-${made}` }), []);
   // Where a part opened from outside the bar stands (gap 102): under the app's line, else in the bar.
@@ -185,33 +201,56 @@ export function TableViews({ app, source, label, views: given, onViews, onOpen, 
   const nameOf = (id: string) => fields.find((one) => one.id === id)?.name ?? id;
 
   // The column heads' menu and the views' menu, registered while the views are drawn; they read the latest state.
-  const now = useRef({ view, shown, change, views, setViews, layouts, bodies, columnLines });
-  now.current = { view, shown, change, views, setViews, layouts, bodies, columnLines };
+  const now = useRef({ view, shown, change, views, setViews, layouts, bodies, columnLines, columnMenu, fields });
+  now.current = { view, shown, change, views, setViews, layouts, bodies, columnLines, columnMenu, fields };
   useEffect(() => {
     const column = app.menus.add({
       id: menus.column,
       title: 'Column',
+      ...(columnMenu
+        ? {
+            look: columnMenu.look,
+            // As Mythwright's, the column itself heads its menu.
+            head: (id: string | null) => {
+              const field = now.current.fields.find((one) => one.id === id);
+              const as = now.current.columnMenu;
+              return field && as
+                ? {
+                    mark: KIND_GLYPH[field.kind ?? 'text'] ?? 'kind-text',
+                    name: field.name,
+                    onName: as.rename && ((name: string) => as.rename!(field, name)),
+                    words: as.words?.(field),
+                    onWords: as.onWords && ((words: string) => as.onWords!(field, words)),
+                  }
+                : null;
+            },
+          }
+        : {}),
       items: (id): MenuItem[] => {
         if (!id) return [];
-        const { shown: current, change: alter } = now.current;
+        const { shown: current, change: alter, fields } = now.current;
+        const nameOf = (id: string) => fields.find((one) => one.id === id)?.name ?? id;
         const ordered = viewedFields(fields, current).map((one) => one.id);
         const at = ordered.indexOf(id);
         const move = (by: number) => alter({ order: moveItem(ordered, at, at + by) });
         const field = fields.find((one) => one.id === id);
         const head = () => document.querySelector<HTMLElement>(`[data-menu="${menus.column}"][data-menu-context="${CSS.escape(id)}"]`);
         const own = field ? (now.current.columnLines?.(field, head) ?? []) : [];
+        const as = now.current.columnMenu;
+        // As Mythwright's, each line has its mark.
+        const marked = (mark: string) => (as ? { mark } : {});
         return [
           ...own,
           ...(own.length ? [{ kind: 'separator' as const }] : []),
-          { id: 'up', label: 'Sort ascending', run: () => alter({ sorts: [{ field: id, dir: 'up' }] }) },
-          { id: 'down', label: 'Sort descending', run: () => alter({ sorts: [{ field: id, dir: 'down' }] }) },
-          current.group === id ? { id: 'ungroup', label: 'Ungroup', run: () => alter({ group: null }) } : { id: 'group', label: `Group by ${nameOf(id)}`, run: () => alter({ group: id }) },
-          { id: 'filter', label: `Filter by ${nameOf(id)}…`, run: () => setAsking({ field: id, op: 'is', value: '' }) },
+          { id: 'up', label: 'Sort ascending', ...marked('sort-up'), run: () => alter({ sorts: [{ field: id, dir: 'up' }] }) },
+          { id: 'down', label: 'Sort descending', ...marked('sort-down'), run: () => alter({ sorts: [{ field: id, dir: 'down' }] }) },
+          current.group === id ? { id: 'ungroup', label: 'Ungroup', ...marked('group'), run: () => alter({ group: null }) } : { id: 'group', label: `Group by ${nameOf(id)}`, ...marked('group'), run: () => alter({ group: id }) },
+          { id: 'filter', label: `Filter by ${nameOf(id)}…`, ...marked('filter'), run: () => setAsking({ field: id, op: 'is', value: '' }) },
           { kind: 'separator' },
-          { id: 'left', label: 'Move left', disabled: at <= 0, run: () => move(-1) },
-          { id: 'right', label: 'Move right', disabled: at >= ordered.length - 1, run: () => move(1) },
-          { id: 'hide', label: `Hide ${nameOf(id)}`, disabled: ordered.length <= 1, run: () => alter({ hidden: [...(current.hidden ?? []), id] }) },
-          ...(current.hidden?.length ? [{ id: 'show', label: 'Show every column', run: () => alter({ hidden: [] }) }] : []),
+          { id: 'left', label: 'Move left', ...marked('left'), disabled: at <= 0, run: () => move(-1) },
+          { id: 'right', label: 'Move right', ...marked('right'), disabled: at >= ordered.length - 1, run: () => move(1) },
+          { id: 'hide', label: `Hide ${nameOf(id)}`, ...marked('hide'), disabled: ordered.length <= 1, run: () => alter({ hidden: [...(current.hidden ?? []), id] }) },
+          ...(current.hidden?.length ? [{ id: 'show', label: 'Show every column', ...marked('table'), run: () => alter({ hidden: [] }) }] : []),
         ];
       },
     });
@@ -525,7 +564,7 @@ export function TableViews({ app, source, label, views: given, onViews, onOpen, 
       )}
       {!own && (
       <div class="mg-views-table" data-layout={layout}>
-        {layout === 'table' && <TableView key={view.id} {...look} foot={footOf ? footOf(shown, heldOf(viewed)) : look?.foot} source={viewed} label={label} app={app} headMenu={menus.column} picked={picked} onPick={setPicked} onOpen={onOpen ? opened : undefined} />}
+        {layout === 'table' && <TableView key={view.id} {...look} foot={footOf ? footOf(shown, heldOf(viewed)) : look?.foot} source={viewed} label={label} app={app} headMenu={menus.column} headPress={Boolean(columnMenu)} picked={picked} onPick={setPicked} onOpen={onOpen ? opened : undefined} />}
         {(layout === 'gallery' || layout === 'list') && (
           <Cards key={`${view.id}-${layout}`} {...(layout === 'gallery' ? layoutLook?.card : undefined)} shown={viewed.shown()} colourAt={viewed.colourAt} fields={shownFields} title={title} label={label} list={layout === 'list'} picked={picked} onPick={setPicked} onOpen={opened} />
         )}

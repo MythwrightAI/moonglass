@@ -14,11 +14,37 @@ import { Registry } from './registry.ts';
  * gap 75).
  */
 export type MenuItem =
-  | { kind?: 'item'; id: string; label?: string; hint?: string; face?: Someone; wrap?: boolean; command?: string; run?: () => void; key?: string; disabled?: boolean; checked?: boolean; danger?: boolean; items?: undefined }
-  | { kind?: 'item'; id: string; label: string; hint?: string; face?: Someone; wrap?: boolean; items: readonly MenuItem[]; disabled?: boolean; command?: undefined; run?: undefined; key?: undefined; checked?: undefined; danger?: undefined }
+  | { kind?: 'item'; id: string; label?: string; hint?: string; face?: Someone; mark?: string; wrap?: boolean; command?: string; run?: () => void; key?: string; disabled?: boolean; checked?: boolean; danger?: boolean; items?: undefined }
+  | { kind?: 'item'; id: string; label: string; hint?: string; face?: Someone; mark?: string; wrap?: boolean; items: readonly MenuItem[]; disabled?: boolean; command?: undefined; run?: undefined; key?: undefined; checked?: undefined; danger?: undefined }
   | { kind: 'separator'; id?: string }
   /** A quiet heading over the items under it, never chosen (gap 62). */
   | { kind: 'heading'; id?: string; label: string };
+
+/**
+ * The head of a menu of one thing (decision 0135, gap 172), as Mythwright's column menu is headed: the thing's mark, its
+ * name in a box that renames it where `onName` is given (a refusal is the sentence it answers), and under it a box of
+ * what it is for where `onWords` is given. Over the items, never chosen: the arrows pass it by, Shift+Tab goes up into it.
+ */
+export interface MenuHead {
+  /** A glyph of the kit's, by name. */
+  mark?: string;
+  name: string;
+  /** Renames it: a sentence where the name is refused, which is said under it and the box kept. */
+  onName?: (name: string) => string | void;
+  /** What it is for, said under its name, and written in a box where `onWords` is given. */
+  words?: string;
+  /** The box's words while it is empty. */
+  wordsHint?: string;
+  onWords?: (words: string) => void;
+}
+
+/**
+ * How a menu is drawn (decision 0135): the kit's own where none is said; `row` as Mythwright's row menu (4 px in, lines
+ * 28 px 8 px in with a mark's room before them, the check at the end, a heading at 12 px, words that wrap at 12 px);
+ * `people` as its list of who takes part (a name in bold over what they are at 12 px, a line 49 px); `column` as its
+ * column menu (252 px wide, 6 px in, lines 30 px with faint marks, a head of the column's mark and name).
+ */
+export type MenuLook = 'row' | 'people' | 'column';
 
 /** A menu an app registers: its items for what it was opened on (`context`, the element's `data-menu-context`). */
 export interface MenuSpec extends Named {
@@ -27,6 +53,12 @@ export interface MenuSpec extends Named {
   items: (context: string | null) => readonly MenuItem[];
   /** Drawn this many pixels wide, as Mythwright's menus each have a width of their own (gaps 150, 172, 179). */
   width?: number;
+  /** How it is drawn (decision 0135): the kit's own where none is said. */
+  look?: MenuLook;
+  /** A face's letters, where an item has a face: the kit's `initialsOf` where none is given. */
+  initials?: (name: string) => string;
+  /** Its head over the items, for what it was opened on (decision 0135): none where it answers null. */
+  head?: (context: string | null) => MenuHead | null;
 }
 
 /** Whether an item may be moved to and chosen. */

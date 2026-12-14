@@ -180,3 +180,4 @@ that exists, and this index to every entry with its status and date.
 | [0132](0132-a-property-grid-as-a-settings-sections-lines.md) | A property grid as a settings section's lines | accepted | 2026-12-14 |
 | [0133](0133-a-lines-more-button.md) | A line's ⋯, and an outline's line menu | accepted | 2026-12-14 |
 | [0134](0134-the-leaving-question-in-an-apps-words.md) | The leaving question in an app's words | accepted | 2026-12-14 |
+| [0135](0135-a-menus-look-and-head.md) | A menu's look, its marks and its head | accepted | 2026-12-14 |

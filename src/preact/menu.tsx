@@ -9,10 +9,11 @@
 //   <li data-menu="row" data-menu-context={row.id}>…</li>                    // Workbench draws the menu
 
 import { Avatar } from './avatar.tsx';
+import { Glyph } from './glyphs.tsx';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import type { MoonGlass } from '../core/app.ts';
 import { keysOf } from '../core/commands.ts';
-import type { Box, MenuItem } from '../core/menu.ts';
+import type { Box, MenuHead, MenuItem, MenuLook } from '../core/menu.ts';
 import { choosable, headingFor, labelOf, menuPlace, menuStep, submenuPlace, typeahead } from '../core/menu.ts';
 import { mac } from './palette.tsx';
 import { presenceProps, usePresence } from './presence.tsx';
@@ -22,6 +23,8 @@ import { useHeard } from './workbench.tsx';
 const LONG_PRESS_MS = 500;
 const TYPED_MS = 700;
 const OPEN_AFTER_MS = 160;
+/** A column menu's width where its spec gives none, as Mythwright's (gap 172). */
+const COLUMN_WIDTH = 252;
 
 const boxOf = (element: Element): Box => {
   const at = element.getBoundingClientRect();
@@ -32,16 +35,28 @@ const boxOf = (element: Element): Box => {
 export function AppMenus({ app }: { app: MoonGlass }) {
   useHeard((heard) => app.menus.listen(heard));
   const opener = useRef<HTMLElement | null>(null);
+  const pending = useRef<HTMLElement | null>(null);
   const last = useRef(app.menus.open);
+  // Each opening is a list of its own, even of the same menu at the same place while the last is still leaving; and the
+  // keyboard goes back to what opened it: the element that says `data-menu`, or what had the keyboard as a part of the
+  // kit opened it by `app.menus.show` (a line's choices).
+  const opens = useRef(0);
+  if (app.menus.open && app.menus.open !== last.current) {
+    opens.current += 1;
+    const had = document.activeElement instanceof HTMLElement && !document.activeElement.closest('.mg-menu') ? document.activeElement : null;
+    opener.current = pending.current ?? had;
+    pending.current = null;
+  }
   if (app.menus.open) last.current = app.menus.open;
   const shown = usePresence(Boolean(app.menus.open), { kind: 'pop', origin: 'top left' });
 
   useEffect(() => {
     const target = (at: EventTarget | null) => (at instanceof Element ? at.closest<HTMLElement>('[data-menu]') : null);
     const openOn = (element: HTMLElement, at: { x: number; y: number } | Box, byKeys: boolean) => {
-      if (!app.menus.show(element.dataset.menu ?? '', at, element.dataset.menuContext ?? null, byKeys)) return false;
-      opener.current = element;
-      return true;
+      pending.current = element;
+      if (app.menus.show(element.dataset.menu ?? '', at, element.dataset.menuContext ?? null, byKeys)) return true;
+      pending.current = null;
+      return false;
     };
     const onContext = (event: MouseEvent) => {
       const element = target(event.target);
@@ -86,12 +101,12 @@ export function AppMenus({ app }: { app: MoonGlass }) {
   };
   return (
     <div {...presenceProps(shown, 'mg-menu-layer')}>
-      <MenuList key={`${now.id}:${now.context}:${JSON.stringify(now.at)}`} app={app} items={spec.items(now.context)} label={spec.title} at={now.at} first={now.byKeys} close={close} level={0} wide={now.wide} width={spec.width} checks={now.checks} />
+      <MenuList key={opens.current} app={app} items={spec.items(now.context)} label={spec.title} at={now.at} first={now.byKeys} close={close} level={0} wide={now.wide} width={spec.width ?? (spec.look === 'column' ? COLUMN_WIDTH : undefined)} checks={now.checks ?? (spec.look ? 'end' : undefined)} look={spec.look} initials={spec.initials} head={spec.head?.(now.context) ?? undefined} />
     </div>
   );
 }
 
-function MenuList({ app, items, label, at, first, close, level, back, wide, width, checks = 'start' }: { app: MoonGlass; items: readonly MenuItem[]; label: string; at: { x: number; y: number } | Box; first: boolean; close: (giveBack: boolean) => void; level: number; back?: () => void; wide?: number; width?: number; checks?: 'start' | 'end' }) {
+function MenuList({ app, items, label, at, first, close, level, back, wide, width, checks = 'start', look, initials, head }: { app: MoonGlass; items: readonly MenuItem[]; label: string; at: { x: number; y: number } | Box; first: boolean; close: (giveBack: boolean) => void; level: number; back?: () => void; wide?: number; width?: number; checks?: 'start' | 'end'; look?: MenuLook; initials?: (name: string) => string; head?: MenuHead }) {
   const list = useRef<HTMLDivElement>(null);
   const [active, setActive] = useState(first ? (menuStep(items, -1, 'Home') ?? -1) : -1);
   const [sub, setSub] = useState<{ index: number; byKeys: boolean } | null>(null);
@@ -100,6 +115,9 @@ function MenuList({ app, items, label, at, first, close, level, back, wide, widt
   const opening = useRef<ReturnType<typeof setTimeout> | null>(null);
   const bindings = app.bindings();
   const labels = items.map((one) => labelOf(one, (id) => app.commands.get(id)?.name));
+  // Where any item has a mark, every item keeps the room for one, so the words begin together.
+  const marked = items.some((one) => (one.kind === undefined || one.kind === 'item') && one.mark);
+  const fields = () => [...(list.current?.querySelectorAll<HTMLElement>('.mg-menu-head input, .mg-menu-head textarea') ?? [])];
 
   // Placed before it is painted, from its own size; the keyboard in it.
   useLayoutEffect(() => {
@@ -136,6 +154,30 @@ function MenuList({ app, items, label, at, first, close, level, back, wide, widt
     if (sub) return;
     // Every key is the menu's while it has the keyboard: none reaches the app's keymaps.
     event.stopPropagation();
+    // In the head's boxes the keys are the box's, but Esc, and Tab out of the last, which goes down into the lines.
+    const field = (event.target as Element).closest?.('.mg-menu-head input, .mg-menu-head textarea');
+    if (field) {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        return close(true);
+      }
+      const all = fields();
+      const down = (event.key === 'Tab' && !event.shiftKey && field === all[all.length - 1]) || (event.key === 'ArrowDown' && field.tagName === 'INPUT');
+      if (event.key === 'Tab' && event.shiftKey && field === all[0]) event.preventDefault();
+      if (!down) return;
+      event.preventDefault();
+      (field as HTMLElement).blur();
+      list.current?.focus();
+      return setActive(menuStep(items, -1, 'Home') ?? -1);
+    }
+    if (event.key === 'Tab' && event.shiftKey && head) {
+      const all = fields();
+      if (all.length) {
+        event.preventDefault();
+        setActive(-1);
+        return all[all.length - 1]!.focus();
+      }
+    }
     const step = menuStep(items, active, event.key);
     if (step !== null) {
       event.preventDefault();
@@ -196,7 +238,8 @@ function MenuList({ app, items, label, at, first, close, level, back, wide, widt
     <>
       <div
         ref={list}
-        class={`mg-menu${checks === 'end' ? ' is-checked-end' : ''}`}
+        class={`mg-menu${checks === 'end' ? ' is-checked-end' : ''}${marked ? ' is-marked' : ''}`}
+        data-look={look}
         role="menu"
         aria-label={label}
         tabIndex={-1}
@@ -211,6 +254,8 @@ function MenuList({ app, items, label, at, first, close, level, back, wide, widt
         onKeyDown={onKeyDown}
         onPointerMove={onPointerMove}
       >
+        {head && <MenuHeadLine head={head} />}
+        {head && <div class="mg-menu-line" role="separator" />}
         {items.map((item, index) =>
           item.kind === 'separator' ? (
             <div key={`sep-${index}`} class="mg-menu-line" role="separator" />
@@ -233,7 +278,11 @@ function MenuList({ app, items, label, at, first, close, level, back, wide, widt
             >
               {item.face ? (
                 <span class="mg-menu-face" aria-hidden="true">
-                  <Avatar who={item.face} size="small" round />
+                  <Avatar who={item.face} size="small" round initials={initials} />
+                </span>
+              ) : marked ? (
+                <span class="mg-menu-mark" aria-hidden="true">
+                  {item.mark && <Glyph name={item.mark} />}
                 </span>
               ) : (
                 checks === 'start' && (
@@ -276,6 +325,9 @@ function MenuList({ app, items, label, at, first, close, level, back, wide, widt
           first={sub.byKeys}
           close={close}
           level={level + 1}
+          checks={look ? 'end' : undefined}
+          look={look}
+          initials={initials}
           back={() => {
             setSub(null);
             list.current?.focus();
@@ -283,5 +335,65 @@ function MenuList({ app, items, label, at, first, close, level, back, wide, widt
         />
       )}
     </>
+  );
+}
+
+/** A menu's head (decision 0135): the thing's mark, its name, a box renaming it, and what it is for. */
+function MenuHeadLine({ head }: { head: MenuHead }) {
+  const [refused, setRefused] = useState<string | null>(null);
+  const name = useRef<HTMLInputElement>(null);
+  const words = useRef<HTMLTextAreaElement>(null);
+  // What the boxes hold is theirs while the menu is open: the head it was opened with is not drawn over it again.
+  const was = useRef(head.name);
+  useLayoutEffect(() => {
+    if (name.current) name.current.value = head.name;
+    if (words.current) words.current.value = head.words ?? '';
+  }, []);
+  const named = (box: HTMLInputElement): boolean => {
+    const called = box.value.trim();
+    if (!head.onName || called === was.current) return (setRefused(null), true);
+    const answer = called ? head.onName(called) : 'A name cannot be empty: write one, or press Esc to keep it.';
+    setRefused(typeof answer === 'string' ? answer : null);
+    if (typeof answer === 'string') return false;
+    was.current = called;
+    return true;
+  };
+  return (
+    <div class="mg-menu-head" role="presentation">
+      <div class="mg-menu-head-line">
+        <span class="mg-menu-head-mark" aria-hidden="true">
+          <Glyph name={head.mark ?? 'dot'} />
+        </span>
+        {head.onName ? (
+          <input
+            ref={name}
+            class="mg-menu-head-name"
+            aria-label="Name"
+            aria-invalid={refused ? true : undefined}
+            onChange={(event) => named(event.currentTarget)}
+            onKeyDown={(event) => {
+              if (event.key !== 'Enter') return;
+              event.preventDefault();
+              // Taken, the keyboard goes back to the lines; refused, it stays to be written again.
+              if (named(event.currentTarget)) event.currentTarget.closest<HTMLElement>('.mg-menu')?.focus();
+            }}
+          />
+        ) : (
+          <strong class="mg-menu-head-called">{head.name}</strong>
+        )}
+      </div>
+      {refused && (
+        <div class="mg-menu-head-refused" role="alert">
+          {refused}
+        </div>
+      )}
+      {head.onWords ? (
+        <div class="mg-menu-head-words">
+          <textarea ref={words} class="mg-menu-head-box" rows={2} placeholder={head.wordsHint ?? 'Add a description…'} aria-label="What it is for" onChange={(event) => head.onWords?.(event.currentTarget.value)} />
+        </div>
+      ) : (
+        head.words && <div class="mg-menu-head-words mg-menu-head-said">{head.words}</div>
+      )}
+    </div>
   );
 }

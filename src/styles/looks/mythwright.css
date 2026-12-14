@@ -45,6 +45,8 @@
   --mg-month-name-size: 15px;
   --mg-month-date-size: 11.5px;
   --mg-month-date-family: var(--mg-font);
+  /* A menu's look's line the keyboard is on (decision 0135): the client's third grey. */
+  --mg-menu-current: var(--mg-switch-off);
 }
 /* Grid iron: greys and blacks, and a burnt orange for what is live. */
 :root[data-theme='grid-iron'] {
