@@ -301,6 +301,9 @@ ink, 4 px over its box, a press on it giving the box the keyboard; the shot `fie
 `node test/figurerows.mjs` (the Small parts' grants and flags in grid iron: rows as tall as what they hold, 7 px in at the
 top with a Withdraw 43 px and a long line wrapping, 6 px in the middle with on and off 41 px, a panel 12 by 14 px in with
 no rule under its head, a flag turned by a press and by Space; the shot `rows-fit`, the parts alone),
+`node test/reading.mjs` (the Reading in grid iron: a card's members each a line boxed on the page's ground, 47.5 px, what
+they are at 11.5 px; an article beside the list with Open in browser on the peek's head line, its words at 13 on 20.8 and
+headings at 18 and 16 with no rule, Esc; the shot `reading-peek`),
 `node test/emojigroups.mjs` (the Small parts' reactions in grid iron: the picker grouped as Mythwright's, 320 px, its box
 298 by 32 and cells 35.5 by 32, the app's own under Custom with Add emoji and "None yet", the rest under Emoji, the count
 at the foot, the arrows across the groups, Enter, Add emoji pressed; the shot `emoji-groups`, the picker alone),
@@ -314,7 +317,7 @@ gone once read; the shot `frame-bare`),
 `node test/desktop.mjs` (the frame's desktop chrome as the desktop window frames the demo: nothing in a browser, the
 top claimed, the three buttons flush with the corner, drag regions, edges, maximised, macOS's room kept) and
 `node test/shots.mjs` (the tabs in every look and the starter, into `docs/shots/`; look at them, and commit them).
-All one hundred and thirteen use `src/check/browser.mjs`.
+All one hundred and fourteen use `src/check/browser.mjs`.
 
 **Shots are held to baselines** (0026): every shot a check takes is compared with its baseline in
 `docs/shots/baseline/` as a person sees it (anti-aliasing forgiven, canvases and running figures hidden), and the
@@ -357,7 +360,7 @@ never a deletion.
   side panel is an `Outline`** fed through an `OutlineSource`, its open branches the app's where it keeps them (0053), its lazy branches fetched as first opened (`load`, 0067), a side panel's head, boxed folds and a step rail's lines its options (0073), a rail drawn flat and columns of words too (0091); a panel folds with `app.foldGroup` (0044). **Every view has an
   address** through `app.places.routes`; a place goes on in its tab with `placeLink` or `app.places.go`, keeps what it
   would lose with `useKept`, says it is unsaved with `useUnsaved` (the question in the app's words by `app.places.leavingWords`, 0134), and a tab is closed with `app.closeTab` (0046). **One thing more beside a tab is its side peek**: `peekLink`, kept per tab in
-  `app.peeks`, with a trail of its own (0058). **A focus given a frame later goes through `focusLater`** (0056). **A
+  `app.peeks`, with a trail of its own (0058), its head holding a route's `headActs`. **A focus given a frame later goes through `focusLater`** (0056). **A
   value tuned by eye is a layout token** (`app.tokens`, 0052), read from its CSS variable with the default as fallback;
   words an app tunes (a line, examples, a choice of backdrop) are tokens of words (0057), read with `text`, `lines` and
   `choice`; a size that says `lengths` takes a length written in CSS, checked piece by piece (0091). **A size of text is written times `--mg-size`**, a row's or control's height times `--mg-tall` and its

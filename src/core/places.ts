@@ -40,6 +40,11 @@ export interface Route extends Named {
   /** The group it opens into as a tab of its own; else where places open. */
   home?: string;
   up?: (place: Place) => string | null;
+  /**
+   * What the app draws in a side peek's head after the place's title (gap 143, Mythwright's article drawer's site and
+   * Open in browser): children of the binding's, which the core does not read.
+   */
+  headActs?: (place: Place) => unknown;
 }
 
 /** A workspace: a set of tabs of its own, kept while another is shown; `start` is what it shows the first time. */

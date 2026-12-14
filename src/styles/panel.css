@@ -263,3 +263,24 @@
   padding: 0;
   border-bottom: 0;
 }
+
+/* A line boxed on its own (gap 168, Mythwright's card members): on the page's ground 6 by 8 px in, its face and words in
+   the middle, what it says at 11.5 px in the faint ink, the next 4 px under it; no rule between. */
+.mg-boxed-line[data-look='member'] {
+  align-items: center;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: var(--mg-radius);
+  background: var(--mg-bg);
+}
+
+.mg-boxed-line[data-look='member'] + .mg-boxed-line[data-look='member'] {
+  margin-top: 4px;
+}
+
+.mg-boxed-line[data-look='member'] .mg-boxed-said {
+  color: var(--mg-faint);
+  font-size: calc(11.5px * var(--mg-size));
+  line-height: var(--mg-line-height, 1.45);
+  overflow-wrap: anywhere;
+}

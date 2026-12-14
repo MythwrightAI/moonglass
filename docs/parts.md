@@ -1928,3 +1928,16 @@ app.menus.add({ id: 'people', title: 'Who takes part', look: 'people', width: 28
   px box, the count at the foot; the arrows keep their column across the groups.
 
 `test/emojigroups.mjs` with the shot `emoji-groups`. The demo's Small parts, from the palette.
+
+## What a card's peek holds
+
+```tsx
+<PanelLine look="member" badge={<Avatar who={one} size="small" round />} title={one.name} said="agent · works it" />
+app.places.routes.add({ id: 'article', path: '/articles/:id', title, make, headActs: (place) => <button class="mg-button ghost">Open in browser</button> });
+<Prose source={words} look="article" />
+```
+
+- Gap 168: a member's line boxed on the page's ground. Gap 143: the app's acts on a peek's head line. Gap 144: an article
+  read beside its page, Mythwright's heading levels as written (a second level 18 px).
+
+`test/reading.mjs` with the shot `reading-peek`. The demo's Reading, from the palette.

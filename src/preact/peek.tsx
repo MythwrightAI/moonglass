@@ -6,6 +6,7 @@
 //
 //   <a {...peekLink(app, '/dealers/lyon')}>Lyon Motors</a>
 
+import type { ComponentChildren } from 'preact';
 import { useLayoutEffect, useMemo, useRef } from 'preact/hooks';
 import type { MoonGlass, ViewBody as Body } from '../core/app.ts';
 import { focusLater } from '../core/keyboard.ts';
@@ -42,6 +43,13 @@ export function TabPeek({ app, tab, shown }: { app: MoonGlass; tab: string; show
   if (address) lastWidth.current = app.peeks.width(tab);
   const body = useMemo(() => (drawn ? bodyAt(app, drawn) : null), [drawn]);
   const title = drawn ? app.places.titleOf(drawn) : '';
+  // The app's acts in the head after the title, where its route draws any (gap 143).
+  const acts = useMemo(() => {
+    const place = drawn ? app.places.placeAt(drawn) : null;
+    const route = place ? app.places.routes.get(place.route) : undefined;
+    const drawnActs = place && route?.headActs ? (route.headActs(place) as ComponentChildren) : null;
+    return drawnActs ? <span class="mg-peek-acts">{drawnActs}</span> : null;
+  }, [drawn]);
   const panel = useRef<HTMLElement>(null);
   // The keyboard goes into the peek as it opens or walks, unless it has gone somewhere chosen meanwhile; still, since
   // as it slides in it stands partly outside its group, which the browser would scroll to show it (and leave scrolled).
@@ -70,6 +78,7 @@ export function TabPeek({ app, tab, shown }: { app: MoonGlass; tab: string; show
                 </button>
               )}
               <span class="mg-peek-title">{title}</span>
+              {acts}
             </>
           ) : (
           <>
@@ -80,6 +89,7 @@ export function TabPeek({ app, tab, shown }: { app: MoonGlass; tab: string; show
             ›
           </button>
           <span class="mg-peek-title">{title}</span>
+          {acts}
           <button type="button" class="mg-peek-button mg-peek-wide" aria-label="Open as a tab" {...tooltip('Open as a tab', 'Ctrl+Enter')} onClick={asTab}>
             Open as a tab
           </button>

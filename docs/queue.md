@@ -242,8 +242,10 @@ A13. **Gaps 134 to 181 from the client** (the coordinator, 2026-12-14: Mythwrigh
      analytics rows (33.2 against TableView's 34) and a field's words at 12.5 are left.
    - **156** (in 0.122.0, decision 0136): `EmojiPicker`'s `look="grouped"` and `onAdd`, `groupedStep`, `Reactions`'
      `pickerLook` and `onAddEmoji`.
-   - Left, most failing readings first (the client's heavy run at 0.105): **168** a boxed member line, **167** a comment as a card draws it, **143
-     and 144** a peek's head holding the app's acts and prose read in a drawer, **139 and 140** cards with a cover and a
+   - **168, 143 and 144** (in 0.123.0): `PanelLine look="member"`, a route's `headActs` in a peek's head, `Prose
+     look="article"` (its headings as Mythwright levels them: the client's article writes a level down, `##` for a
+     second level, so its h3 is 18 px only once it writes them as they are).
+   - Left, most failing readings first (the client's heavy run at 0.105): **167** a comment as a card draws it, **139 and 140** cards with a cover and a
      top row's quiet button 20.3 px tall, **149** a tab's marks in a tools row, **169** a card's path
      drawn, what is left of **158**, and the rest with no reading failing on them
      (137, 138, 141, 142, 145 to 148, 151, 161).

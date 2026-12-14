@@ -165,3 +165,21 @@
 .demo-smallparts-reacted {
   padding: 4px 0;
 }
+
+/* The Reading (demo/reading.tsx): who is on the work, 361 px wide, over a link opening an article beside it. */
+.demo-reading {
+  display: grid;
+  align-content: start;
+  gap: 16px;
+  height: 100%;
+  padding: 20px;
+}
+
+.demo-reading-members {
+  width: 361px;
+}
+
+/* An article read in the peek, 6 by 14 px in as Mythwright's drawer reads one. */
+.demo-reading-article {
+  padding: 6px 14px 24px;
+}

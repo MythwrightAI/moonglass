@@ -57,8 +57,12 @@ export function DocumentPage({ title, aside, label, children }: { title: Compone
   );
 }
 
-/** A line of a panel: a badge, its title in bold over what it says, and an action at the right. */
-export function PanelLine({ badge, title, said, action, look }: { badge?: ComponentChildren; title: ComponentChildren; said?: ComponentChildren; action?: ComponentChildren; look?: 'list' }) {
+/**
+ * A line of a panel: a badge, its title in bold over what it says, and an action at the right. `look="member"` (gap
+ * 168, Mythwright's card members): a box of its own on the page's ground, 6 by 8 px in, what it says at 11.5 px in the
+ * faint ink, lines 4 px apart.
+ */
+export function PanelLine({ badge, title, said, action, look }: { badge?: ComponentChildren; title: ComponentChildren; said?: ComponentChildren; action?: ComponentChildren; look?: 'list' | 'member' }) {
   return (
     <div class="mg-boxed-line" data-look={look}>
       {badge}

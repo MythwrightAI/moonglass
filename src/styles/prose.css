@@ -490,3 +490,42 @@
   background: var(--mg-hover, rgba(255, 255, 255, 0.05));
   color: var(--mg-text);
 }
+
+/* An article read beside its page (gap 144, Mythwright's drawer): words at 13 px on 1.6, 12 px apart; headings at 600 on
+   1.3, 18 px over and 8 under, the second level 18 px, the third 16, the fourth 15, no rule; the column the box's width. */
+.mg-prose[data-look='article'] {
+  max-width: none;
+  font-size: calc(13px * var(--mg-size));
+  line-height: 1.6;
+}
+
+.mg-prose[data-look='article'] :is(p, ul, ol, blockquote, .mg-prose-code) {
+  margin: 0 0 12px;
+}
+
+.mg-prose[data-look='article'] :is(h1, h2, h3, h4, h5, h6) {
+  margin: 18px 0 8px;
+  padding: 0;
+  border: 0;
+  color: inherit;
+  font-weight: 600;
+  line-height: 1.3;
+  text-transform: none;
+}
+
+.mg-prose[data-look='article'] h1,
+.mg-prose[data-look='article'] h2 {
+  font-size: calc(18px * var(--mg-size));
+}
+
+.mg-prose[data-look='article'] h3 {
+  font-size: calc(16px * var(--mg-size));
+}
+
+.mg-prose[data-look='article'] :is(h4, h5, h6) {
+  font-size: calc(15px * var(--mg-size));
+}
+
+.mg-prose[data-look='article'] > :first-child {
+  margin-top: 0;
+}

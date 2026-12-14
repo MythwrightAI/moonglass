@@ -4,6 +4,18 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.123.0 (2026-12-14)
+
+What a card's peek holds as Mythwright draws it (gaps 168, 143 and 144).
+
+- `PanelLine`'s `look="member"`: a line boxed on its own on the page's ground, 6 by 8 px in, what it says at 11.5 px
+  in the faint ink, the next 4 px under it (a card's members, 47.5 px a line).
+- A route's `headActs`: what the app draws in a side peek's head after the title (an article's Open in browser), whole,
+  the title giving way.
+- `Prose`'s `look="article"`: words at 13 px on 1.6 and 12 px apart, headings at 600 on 1.3, 18 px over and 8 under,
+  the second level 18 px, the third 16, the fourth 15, no rule.
+- The demo's Reading; `test/reading.mjs` with the shot `reading-peek`.
+
 ## 0.122.0 (2026-12-14)
 
 An emoji picker in groups (gap 156; decision 0136).

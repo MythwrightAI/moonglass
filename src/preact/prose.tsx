@@ -38,9 +38,11 @@ export interface ProseProps {
   compact?: boolean;
   /**
    * `page`: the document as the page it is published as (gap 90), on the page's own ground in its own column and type,
-   * light or dark as the system says (`page-scheme`); its measures are the `page-` tokens. The usual is the kit's.
+   * light or dark as the system says (`page-scheme`); its measures are the `page-` tokens. `article` (gap 144): an
+   * article read beside its page, as Mythwright's drawer reads one: words at 13 px on 1.6, 12 px apart, headings at 600
+   * on 1.3 (a second level 18 px, a third 16, a fourth 15), 18 px over and 8 under them, no rule. The usual is the kit's.
    */
-  look?: 'kit' | 'page';
+  look?: 'kit' | 'page' | 'article';
   /**
    * A page under this one written into its words (decision 0079): a paragraph that is one link the app knows as a page
    * is drawn as a block of its own, the page's icon and its title as the app says it is now, followed as any link is.
@@ -323,7 +325,7 @@ export function Prose(props: ProseProps): JSX.Element {
     </section>
   );
   return (
-    <div class={`mg-prose${props.compact ? ' mg-prose-compact' : ''}${props.class ? ` ${props.class}` : ''}`} data-look={page ? 'page' : undefined}>
+    <div class={`mg-prose${props.compact ? ' mg-prose-compact' : ''}${props.class ? ` ${props.class}` : ''}`} data-look={page ? 'page' : props.look === 'article' ? 'article' : undefined}>
       {page ? (
         <div class="mg-prose-sheet">
           {body}
