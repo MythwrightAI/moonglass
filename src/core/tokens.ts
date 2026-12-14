@@ -114,7 +114,7 @@ export const KIT_TOKENS: readonly Token[] = [
   { id: 'page-top-inset', kind: 'px', says: "How far in from the page's left edge a page's top row begins", init: 20, least: 0, most: 120, css: '--mg-page-top-inset' },
   // Prose's third heading's weight and a mark before a link that leaves (gap 33).
   { id: 'prose-h3-weight', kind: 'number', says: "A third-level heading's weight in prose, 100 to 900", init: 650, least: 100, most: 900, css: '--mg-prose-h3-weight' },
-  { id: 'prose-away-mark', kind: 'choice', says: 'Whether a link in prose that leaves the app has a small mark before it', init: 'none', choices: ['none', 'arrow'], css: '--mg-prose-away-mark', values: { none: 'none', arrow: "'↗'" } },
+  { id: 'prose-away-mark', kind: 'choice', says: 'Whether a link in prose that leaves the app has a small mark before it', init: 'none', choices: ['none', 'arrow', 'circle'], css: '--mg-prose-away-mark', values: { none: 'none', arrow: "'↗'", circle: "'•'" } },
   // A status badge's corners (gap 29): square as everything is, or a pill where a look says so.
   { id: 'badge-shape', kind: 'choice', says: "A status badge's corners: square as the rest, or a pill", init: 'square', choices: ['square', 'pill'], css: '--mg-radius-badge', values: { square: 'var(--mg-radius)', pill: '999px' } },
   // A tab's side peek (gap 49): its width, its head's height, its title's type, and the controls its head has: Back,
@@ -131,6 +131,24 @@ export const KIT_TOKENS: readonly Token[] = [
   { id: 'message-size', kind: 'px', says: "Compact prose's size of text (a message's words), at the look's usual size", init: 13, least: 8, most: 32, css: '--mg-message-size' },
   { id: 'message-line', kind: 'number', says: "Compact prose's line height, as a share of its size", init: 1.45, least: 1, most: 3, css: '--mg-message-line' },
   { id: 'outline-line', kind: 'number', says: "An outline's lines' line height, as a share of their size", init: 1.45, least: 1, most: 3, css: '--mg-outline-line' },
+  // A board's open columns measured (gap 44): a head's room, its name's weight and its count's type, and a card's room.
+  { id: 'board-head-top', kind: 'px', says: "The room above a board's column's name, at the look's usual density", init: 8, least: 0, most: 40, css: '--mg-board-head-top' },
+  { id: 'board-head-side', kind: 'px', says: "The room either side of a board's column's head, at the look's usual density", init: 10, least: 0, most: 40, css: '--mg-board-head-side' },
+  { id: 'board-head-bottom', kind: 'px', says: "The room under a board's column's head, at the look's usual density", init: 8, least: 0, most: 40, css: '--mg-board-head-bottom' },
+  { id: 'board-name-weight', kind: 'number', says: "A board's column's name's weight, 100 to 900", init: 600, least: 100, most: 900, css: '--mg-board-name-weight' },
+  { id: 'board-count-size', kind: 'px', says: "A board's column's count's size, at the look's usual size", init: 11, least: 8, most: 24, css: '--mg-board-count-size' },
+  { id: 'board-count-weight', kind: 'number', says: "A board's column's count's weight, 100 to 900", init: 400, least: 100, most: 900, css: '--mg-board-count-weight' },
+  { id: 'board-card-block', kind: 'px', says: "The room above and below a board card's face, at the look's usual density", init: 7, least: 0, most: 32, css: '--mg-board-card-block' },
+  { id: 'board-card-inline', kind: 'px', says: "The room either side of a board card's face, at the look's usual density", init: 9, least: 0, most: 32, css: '--mg-board-card-inline' },
+  { id: 'board-card-lines', kind: 'px', says: "The room between the lines of a board card's face", init: 4, least: 0, most: 24, css: '--mg-board-card-lines' },
+  // An outline's head and lines measured (gap 43): its head's title and tools, a line's height, a lesser line's, the search's keys.
+  { id: 'outline-title-size', kind: 'px', says: "A side panel's head's title's size, at the look's usual size", init: 13, least: 8, most: 32, css: '--mg-outline-title-size' },
+  { id: 'outline-title-weight', kind: 'number', says: "A side panel's head's title's weight, 100 to 900", init: 600, least: 100, most: 900, css: '--mg-outline-title-weight' },
+  { id: 'outline-tool', kind: 'px', says: "A side panel's head's icon tools' size, at the look's usual height", init: 22, least: 12, most: 48, css: '--mg-outline-tool' },
+  { id: 'outline-height', kind: 'px', says: "An outline's line's height, at the look's usual height", init: 28, least: 14, most: 64, css: '--mg-outline-height' },
+  { id: 'outline-small-height', kind: 'px', says: "A lesser outline line's height (a member under its channel), at the look's usual height", init: 26, least: 12, most: 64, css: '--mg-outline-small-height' },
+  { id: 'outline-small-size', kind: 'px', says: "A lesser outline line's size of text, at the look's usual size", init: 12.5, least: 8, most: 32, css: '--mg-outline-small-size' },
+  { id: 'outline-keys-size', kind: 'px', says: "The size of the keys said in a side panel's search box, at the look's usual size", init: 10.5, least: 8, most: 24, css: '--mg-outline-keys-size' },
   // Prose's page type (decision 0072), so a look matches another app's pages without CSS of its own: the room after a
   // paragraph and between list items, the second and third headings, code blocks, tables, links and the contents' title.
   { id: 'prose-gap', kind: 'px', says: 'The room after a paragraph, a list, a quote, a code block or a table in prose', init: 12, least: 0, most: 48, css: '--mg-prose-gap' },
@@ -148,6 +166,12 @@ export const KIT_TOKENS: readonly Token[] = [
   { id: 'prose-table-width', kind: 'choice', says: 'A table in prose as wide as its words, or the full width', init: 'fit', choices: ['fit', 'full'], css: '--mg-prose-table-width', values: { fit: 'auto', full: '100%' } },
   { id: 'prose-table-size', kind: 'px', says: "A table's size of text in prose, at the look's usual size", init: 13, least: 8, most: 32, css: '--mg-prose-table-size' },
   { id: 'prose-table-lines', kind: 'choice', says: "A table's lines in prose: round every cell, or between rows only", init: 'grid', choices: ['grid', 'rows'], css: '--mg-prose-table-sides', values: { grid: '1px', rows: '0px' } },
+  // Prose's room round its blocks in a page (gap 58), the defaults as before: the room above a second heading, a quote
+  // as a bar or boxed, a code block on the panel's ground in a box or on a grey ground with none, a table's rules' ink.
+  { id: 'prose-h2-above', kind: 'px', says: 'The room above a second-level heading in prose, at the look\'s usual density', init: 22, least: 0, most: 96, css: '--mg-prose-h2-above' },
+  { id: 'prose-quote', kind: 'choice', says: 'A quote in prose as a bar at its left, or boxed with room inside', init: 'bar', choices: ['bar', 'box'], css: '--mg-prose-quote-box', values: { bar: '0', box: '1' } },
+  { id: 'prose-code-ground', kind: 'choice', says: "A code block in prose boxed on the panel's ground, or on a grey ground with no box", init: 'boxed', choices: ['boxed', 'grey'], css: '--mg-prose-code-grey', values: { boxed: '0', grey: '1' } },
+  { id: 'prose-table-ink', kind: 'choice', says: "A table's rules in prose in the line's ink, or the words'", init: 'line', choices: ['line', 'text'], css: '--mg-prose-table-ink', values: { line: 'var(--mg-line)', text: 'currentColor' } },
   { id: 'prose-table-line', kind: 'number', says: "A table cell's line height in prose, as a share of its size; 0 is the prose's own", init: 0, least: 0, most: 3, css: '--mg-prose-table-line', zero: 'initial' },
   { id: 'prose-link-ink', kind: 'choice', says: "A link's ink in prose: the accent, or the words' own (underlined either way)", init: 'accent', choices: ['accent', 'text'], css: '--mg-prose-link', values: { accent: 'var(--mg-accent)', text: 'currentColor' } },
   { id: 'contents-title-size', kind: 'px', says: "The size of a document's contents' title, at the look's usual size", init: 11, least: 8, most: 24, css: '--mg-contents-title-size' },

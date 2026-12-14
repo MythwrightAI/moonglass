@@ -19,7 +19,7 @@ export { DesktopChrome } from './desktop.tsx';
 export type { RailButton, RailItem } from './shell.tsx';
 export { TransportBar } from './transport.tsx';
 export { Glyph } from './glyphs.tsx';
-export type { TableLook, TableLookProps, TableProps, TableViewProps } from './table.tsx';
+export type { RowTool, TableLook, TableLookProps, TableProps, TableViewProps } from './table.tsx';
 export { Segmented, TabStrip } from './tabstrip.tsx';
 export { ShortcutsSheet } from './shortcuts.tsx';
 export { StatTile } from './stat.tsx';
@@ -125,7 +125,7 @@ export { backdropOptions, checkTokens, cssValueOf, KIT_TOKENS, tokenRefusal, Tok
 export type { Token, TokenKind, TokensApplied, TokensChecked } from '../core/tokens.ts';
 export type { SlidePlace } from '../core/stage.ts';
 export type { DialogProps } from './dialog.tsx';
-export { Dialogs, sectionStep, sectionsInOrder } from '../core/dialog.ts';
+export { Dialogs, sectionGroups, sectionsListed, sectionStep, sectionsInOrder } from '../core/dialog.ts';
 export type { DialogDismissal, DialogSection, DialogSpec } from '../core/dialog.ts';
 export { GLIDE_EASE, GLIDE_MS, glideLeft, glides, glideTo } from '../core/glide.ts';
 export { TIP_WAIT_MS, tipPlace, tooltip } from '../core/tooltip.ts';

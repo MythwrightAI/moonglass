@@ -1,0 +1,37 @@
+/* The Crew's shifts under each station's band (gap 54): a name in the link's ink, × and how many it takes. */
+.demo-shift {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.demo-shift-open {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--mg-link, var(--mg-accent));
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.demo-shift-open:hover,
+.demo-shift-open:focus-visible {
+  text-decoration: underline;
+}
+
+.demo-shift-times {
+  color: var(--mg-faint);
+}
+
+.demo-shift-count {
+  width: 4.5em;
+  height: calc(26px * var(--mg-tall));
+  padding: 0 6px;
+  border: 1px solid var(--mg-line);
+  border-radius: var(--mg-radius);
+  background: transparent;
+  color: var(--mg-text);
+  font: inherit;
+}

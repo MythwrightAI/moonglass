@@ -225,9 +225,22 @@ select.mg-cell-input {
 
 .mg-table .mg-cell-fill,
 .mg-table .mg-cell-add,
+.mg-table .mg-cell-tools,
 .mg-table .mg-cell-menu {
   justify-content: center;
   padding: 0;
+}
+
+/* A row's icon buttons at its end (gap 59), each the size of the menu's, in line from row to row. */
+.mg-cell-tools {
+  gap: 4px;
+}
+
+.mg-cell-tools .mg-icon-button,
+.mg-row-tool-room {
+  flex: none;
+  width: calc(24px * var(--mg-tall));
+  height: calc(24px * var(--mg-tall));
 }
 
 .mg-cell-menu .mg-icon-button {
@@ -254,6 +267,30 @@ select.mg-cell-input {
 .mg-band-count {
   color: var(--mg-faint);
   font-weight: 400;
+}
+
+/* The app's own rows under a band's heading (gap 54): the heading a row tall, then a line each, measured as drawn. */
+.mg-band-roomed {
+  grid-template-rows: var(--mg-band-row, var(--mg-row, 28px)) auto;
+  align-content: start;
+}
+
+.mg-band-under {
+  position: sticky;
+  left: 0;
+  display: grid;
+  row-gap: calc(6px * var(--mg-density));
+  min-width: 0;
+  padding: calc(2px * var(--mg-density)) calc(10px * var(--mg-density)) calc(8px * var(--mg-density));
+}
+
+.mg-band-under-line {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  min-height: calc(26px * var(--mg-tall));
+  font-size: calc(13px * var(--mg-size));
 }
 
 /* A list's heads have no line between them; the edge that widens a column is drawn as it is pointed at. */
@@ -334,4 +371,63 @@ select.mg-cell-input {
 
 .mg-cell-sub[data-tone='error'] {
   color: var(--mg-error);
+}
+
+/* A narrow table's rows as cards (gap 56): the heads kept for what reads them out but out of sight, each row a card of
+   its fields, a line each said by its field's name, the first its title, a row's menu at the card's top corner. A line
+   is cut where it is long, so every card is as tall as the one measured. */
+.mg-table[data-cards] .mg-table-head {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.mg-table[data-cards] .mg-row:not(.mg-band) {
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  row-gap: calc(3px * var(--mg-density));
+  height: auto;
+  padding: calc(10px * var(--mg-density)) calc(12px * var(--mg-density));
+  border: 1px solid var(--mg-line);
+  border-radius: var(--mg-radius);
+  background: var(--mg-card, var(--mg-panel-solid));
+}
+
+.mg-table[data-cards] .mg-row:not(.mg-band) > .mg-cell {
+  align-items: baseline;
+  gap: 12px;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+}
+
+.mg-table[data-cards] .mg-row > .mg-cell[data-label]:not(:first-child)::before {
+  content: attr(data-label);
+  flex: 0 0 auto;
+  width: 9em;
+  max-width: 40%;
+  color: var(--mg-faint);
+  font-size: calc(11px * var(--mg-size));
+  font-weight: 650;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.mg-table[data-cards] .mg-row > .mg-cell:first-child {
+  padding-right: calc(40px + var(--mg-tools-width, 0px));
+  font-weight: 600;
+}
+
+.mg-table[data-cards] .mg-row > .mg-cell-menu,
+.mg-table[data-cards] .mg-row > .mg-cell-tools {
+  position: absolute;
+  top: 6px;
+  right: 8px;
+}
+
+.mg-table[data-cards] .mg-row > .mg-cell-tools[data-menu-too] {
+  right: calc(8px + 28px * var(--mg-tall));
 }

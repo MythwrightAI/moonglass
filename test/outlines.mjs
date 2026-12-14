@@ -2,7 +2,9 @@
 //
 // - the Workspace as a side panel: a head with its title and icon tools in place of the words, Collapse all and Expand
 //   all by their icons, a search box brought the keyboard by its keys, narrowing the lines, ↓ into them and Esc clearing
-//   it; boxed folds with a tree's lines, the app's icon on each line, the projects in bold; the shot `outline-workspace`;
+//   it; boxed folds with a tree's lines, the app's icon on each line, the projects in bold; a tag as faint words, a
+//   channel's members as lesser lines, the keyboard's line marked only while the panel has it, and the head's and lines'
+//   measures as tokens (gap 43); the shot `outline-workspace`;
 // - the Rail as a step rail: the keyboard landing on the step now and the app told where it is as it moves; ← and → on
 //   a step left to the page and still opening and shutting a section; several states on one line, a note said and not
 //   drawn, a tag; an action line run by Enter and by its keys, never opened; a section opened and shut by a click; the
@@ -70,11 +72,53 @@ try {
       tag: line('body-notes').querySelector('.mg-outline-tag')?.textContent,
     };
   }, ws);
-  said(drawn.boxes === drawn.branches && drawn.boxes === 4 && drawn.tees === 5 && drawn.lasts === 4 && drawn.through === 1, `boxed folds on each branch (${drawn.boxes}) and a tree's lines, ${drawn.tees} tees and ${drawn.lasts} ends, a line running past Doors under Body line`);
+  said(drawn.boxes === drawn.branches && drawn.boxes === 5 && drawn.tees === 7 && drawn.lasts === 5 && drawn.through === 1, `boxed folds on each branch (${drawn.boxes}) and a tree's lines, ${drawn.tees} tees and ${drawn.lasts} ends, a line running past Doors under Body line`);
   said(drawn.icons === expanded && drawn.squares === 0 && drawn.bold === '600' && drawn.plain === '400' && drawn.tag === 'draft', `the app's icon on every line in place of the square (${drawn.icons}), a project bold (${drawn.bold}), a tag (${drawn.tag})`);
   await page.evaluate(() => document.activeElement?.blur());
   await page.mouse.move(700, 845);
   await pictures.look(page, 'outline-workspace', { clip: await page.locator('.mg-view:not([hidden]) .demo-outlines').boundingBox() });
+
+  // Gap 43: a tag as faint words after its name, a channel's members as lesser lines, the keyboard's line marked only
+  // while the outline has the keyboard, and the head's and lines' measures as tokens.
+  const lesser = await page.evaluate((ws) => {
+    const box = document.querySelector(ws);
+    const line = (id) => box.querySelector(`.mg-outline-line[data-line="${id}"]`);
+    const notes = line('body-notes');
+    const name = notes.querySelector('.mg-outline-name').getBoundingClientRect();
+    const tag = notes.querySelector('.mg-outline-tag');
+    const member = line('paint-cleo');
+    const cursor = box.querySelector('.mg-outline-line[aria-selected="true"]');
+    return {
+      tagAfter: Math.round(tag.getBoundingClientRect().left - name.right),
+      tagBorder: getComputedStyle(tag).borderTopWidth,
+      tagInk: getComputedStyle(tag).color,
+      faint: getComputedStyle(box).getPropertyValue('--mg-faint').trim(),
+      member: { height: member.getBoundingClientRect().height, size: parseFloat(getComputedStyle(member).fontSize), tag: member.querySelector('.mg-outline-tag')?.textContent },
+      thing: line('paint-colours').getBoundingClientRect().height,
+      cursor: cursor?.dataset.line,
+      cursorGround: cursor && getComputedStyle(cursor).backgroundColor,
+    };
+  }, ws);
+  await page.locator(`${ws} .mg-outline-line[aria-selected="true"]`).focus();
+  const marked = await page.evaluate((ws) => getComputedStyle(document.querySelector(`${ws} .mg-outline-line[aria-selected="true"]`)).backgroundColor, ws);
+  await page.evaluate(() => document.activeElement?.blur());
+  said(lesser.tagAfter >= 0 && lesser.tagAfter <= 8 && lesser.tagBorder === '0px' && lesser.member.height === 26 && lesser.member.size === 12.5 && lesser.member.tag === 'away' && lesser.thing === 28, `a tag as faint words just after its name (${lesser.tagAfter} px), a member's line ${lesser.member.height} px with ${lesser.member.size} px words beside a thing's ${lesser.thing} px`);
+  said(Boolean(lesser.cursor) && lesser.cursorGround === 'rgba(0, 0, 0, 0)' && marked !== 'rgba(0, 0, 0, 0)', `the keyboard's line (${lesser.cursor}) not marked while the panel has no focus, marked once it has (${marked})`);
+  await page.evaluate(() => window.moonglassDemo.app.tokens.apply({ 'outline-title-size': 14, 'outline-title-weight': 700, 'outline-tool': 24, 'outline-height': 27, 'outline-small-height': 25, 'outline-small-size': 12, 'outline-keys-size': 11 }));
+  const measured = await page.evaluate((ws) => {
+    const box = document.querySelector(ws);
+    const title = getComputedStyle(box.querySelector('.mg-outline-head-title'));
+    return {
+      title: `${title.fontSize} ${title.fontWeight}`,
+      tool: box.querySelector('.mg-outline-head-tool').getBoundingClientRect().height,
+      line: box.querySelector('.mg-outline-line[data-line="paint-colours"]').getBoundingClientRect().height,
+      member: box.querySelector('.mg-outline-line[data-line="paint-cleo"]').getBoundingClientRect().height,
+      memberSize: getComputedStyle(box.querySelector('.mg-outline-line[data-line="paint-cleo"]')).fontSize,
+      keys: getComputedStyle(box.querySelector('.mg-outline-search-keys')).fontSize,
+    };
+  }, ws);
+  await page.evaluate(() => window.moonglassDemo.app.tokens.apply({ 'outline-title-size': 13, 'outline-title-weight': 600, 'outline-tool': 22, 'outline-height': 28, 'outline-small-height': 26, 'outline-small-size': 12.5, 'outline-keys-size': 10.5 }));
+  said(measured.title === '14px 700' && measured.tool === 24 && measured.line === 27 && measured.member === 25 && measured.memberSize === '12px' && measured.keys === '11px', `the head's title (${measured.title}), its tools (${measured.tool} px), a line (${measured.line} px), a member's (${measured.member} px at ${measured.memberSize}) and the search's keys (${measured.keys}) by tokens`);
 
   // The search box: its keys bring the keyboard, the words narrow the lines, ↓ goes into them, Esc clears.
   await page.keyboard.press('Alt+Shift+J');
@@ -83,6 +127,7 @@ try {
   await page.keyboard.type('door');
   const narrowed = (await names()).join(',');
   await page.keyboard.press('ArrowDown');
+  await page.waitForFunction(() => document.activeElement?.dataset.line, null, { timeout: 3000 }).catch(() => {});
   const down = await page.evaluate(() => document.activeElement?.dataset.line);
   await page.focus(`${ws} .mg-outline-search input`);
   await page.keyboard.press('Escape');

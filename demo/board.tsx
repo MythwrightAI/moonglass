@@ -121,7 +121,21 @@ export function OrdersLanes({ app, source }: { app: MoonGlass; source: BoardSour
     const filter = app.menus.add({ id: 'demo.lanes.filter', title: 'Filter', items: () => [{ id: 'all', label: 'Every model', checked: kind === null, run: () => setKind(null) }, { kind: 'separator' }, ...kinds.map((one) => ({ id: one, label: `Only ${one}`, checked: kind === one, run: () => setKind(one) }))] });
     const sort = app.menus.add({ id: 'demo.lanes.sort', title: 'Sort', items: () => [{ id: 'placed', label: 'As placed', checked: !byTitle, run: () => setByTitle(false) }, { id: 'title', label: 'By title', checked: byTitle, run: () => setByTitle(true) }] });
     const add = app.menus.add({ id: 'demo.lanes.add', title: 'New view', items: () => [{ id: 'board', label: 'Board', run: () => app.toasts.add('A board has one view here') }] });
-    return () => (filter(), sort(), add());
+    const column = app.menus.add({
+      id: 'demo.lanes.column',
+      title: 'This column',
+      items: (id) => {
+        const name = shown.columns().find((one) => one.id === id)?.name ?? id;
+        return [
+          { id: 'rules', label: `Rules for ${name}`, run: () => app.toasts.add(`The rules for ${name}`) },
+          { id: 'said', label: 'What it says', run: () => app.toasts.add(`What ${name} says`) },
+          { kind: 'separator' },
+          { id: 'filter', label: 'Filter this column', run: () => app.toasts.add(`${name} filtered`) },
+          { id: 'sort', label: 'Sort this column', run: () => app.toasts.add(`${name} sorted`) },
+        ];
+      },
+    });
+    return () => (filter(), sort(), add(), column());
   }, [kind, byTitle]);
   const count = shown.columns().reduce((sum, one) => sum + shown.cards(one.id).length, 0);
   return (
@@ -145,7 +159,7 @@ export function OrdersLanes({ app, source }: { app: MoonGlass; source: BoardSour
           <IconButton label="Sort" icon="sort" menu="demo.lanes.sort" count={byTitle ? 1 : 0} />
           <FindWords label="Orders" words={words} onWords={setWords} open={finding} onOpen={setFinding} />
         </ViewTools>
-        <Board source={shown} label="Orders in lanes" columns="open" fit="face" onOpen={(card) => app.toasts.add(`${card.id}: ${card.title}`)} onRefused={(said) => app.toasts.add(said, { kind: 'error' })} />
+        <Board source={shown} label="Orders in lanes" columns="open" fit="face" count="end" columnMenu="demo.lanes.column" onOpen={(card) => app.toasts.add(`${card.id}: ${card.title}`)} onRefused={(said) => app.toasts.add(said, { kind: 'error' })} />
       </div>
     </PageHead>
   );

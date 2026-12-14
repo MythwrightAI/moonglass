@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { MoonGlass } from '../src/core/app.ts';
 import { dock, group } from '../src/core/dock.ts';
-import { Dialogs, sectionAddress, sectionChosen, sectionStep, sectionsInOrder } from '../src/core/dialog.ts';
+import { Dialogs, sectionAddress, sectionChosen, sectionGroups, sectionsListed, sectionStep, sectionsInOrder } from '../src/core/dialog.ts';
 
 const body = () => null;
 
@@ -70,4 +70,28 @@ test('a settings page shows the section asked for, else its first, and each sect
   assert.equal(sectionAddress('/settings/', sections, 'about'), '/settings/about');
   assert.equal(sectionAddress('/settings', sections, 'gone'), '/settings');
   assert.equal(sectionAddress('/settings', [{ id: 'a b' }, { id: 'c/d' }], 'c/d'), '/settings/c%2Fd');
+});
+
+test('a settings page lists its sections under their groups, each group where its first section comes, one of none alone', () => {
+  const sections = [
+    { id: 'look', group: 'You' },
+    { id: 'tour' },
+    { id: 'secrets', group: 'Security' },
+    { id: 'keys', group: 'You' },
+    { id: 'about' },
+  ];
+  assert.deepEqual(
+    sectionGroups(sections).map((one) => [one.group, one.sections.map((each) => each.id)]),
+    [
+      ['You', ['look', 'keys']],
+      [null, ['tour']],
+      ['Security', ['secrets']],
+      [null, ['about']],
+    ],
+  );
+  assert.deepEqual(
+    sectionsListed(sections).map((one) => one.id),
+    ['look', 'keys', 'tour', 'secrets', 'about'],
+  );
+  assert.deepEqual(sectionGroups([]), []);
 });

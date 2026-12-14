@@ -42,6 +42,8 @@
 }
 
 .mg-prose h2 {
+  /* `prose-h2-above` (gap 58): the room above it, the other headings' where not said. */
+  margin-top: calc(var(--mg-prose-h2-above, 22px) * var(--mg-density));
   /* `prose-h2-rule` (decision 0072): 1 draws the rule under it and its room, 0 neither. */
   padding-bottom: calc(4px * var(--mg-density) * var(--mg-prose-h2-rule, 1));
   border-bottom: calc(1px * var(--mg-prose-h2-rule, 1)) solid var(--mg-line);
@@ -137,8 +139,11 @@
 }
 
 .mg-prose blockquote {
-  padding: 0 0 0 calc(14px * var(--mg-density));
-  border-left: 3px solid var(--mg-line-strong);
+  /* `prose-quote` (gap 58): 0 a bar at its left, 1 boxed with room inside. */
+  --mg-quote-box: var(--mg-prose-quote-box, 0);
+  padding: calc(10px * var(--mg-density) * var(--mg-quote-box)) calc(14px * var(--mg-density) * var(--mg-quote-box)) calc(10px * var(--mg-density) * var(--mg-quote-box)) calc(14px * var(--mg-density));
+  border: calc(1px * var(--mg-quote-box)) solid var(--mg-line);
+  border-left: calc(3px - 2px * var(--mg-quote-box)) solid color-mix(in srgb, var(--mg-line-strong) calc(100% - 100% * var(--mg-quote-box)), var(--mg-line));
   color: var(--mg-dim);
 }
 
@@ -175,9 +180,11 @@
 
 /* Code: a head with its language and Copy, the words marked by the plain highlighter. */
 .mg-prose-code {
-  border: 1px solid var(--mg-line);
+  /* `prose-code-ground` (gap 58): 0 boxed on the panel's ground, 1 on a grey ground with no box. */
+  --mg-code-grey: var(--mg-prose-code-grey, 0);
+  border: calc(1px - 1px * var(--mg-code-grey)) solid var(--mg-line);
   border-radius: var(--mg-radius);
-  background: var(--mg-panel-solid);
+  background: color-mix(in srgb, color-mix(in srgb, var(--mg-text) 7%, var(--mg-bg)) calc(100% * var(--mg-code-grey)), var(--mg-panel-solid));
 }
 
 .mg-prose-code-head {
@@ -274,7 +281,8 @@
 .mg-prose th,
 .mg-prose td {
   padding: calc(5px * var(--mg-density)) calc(12px * var(--mg-density));
-  border: 1px solid var(--mg-line);
+  /* `prose-table-ink` (gap 58): the rules in the line's ink, or the words'. */
+  border: 1px solid var(--mg-prose-table-ink, var(--mg-line));
   /* `prose-table-lines` (decision 0072): `rows` draws the lines between rows only. */
   border-left-width: var(--mg-prose-table-sides, 1px);
   border-right-width: var(--mg-prose-table-sides, 1px);

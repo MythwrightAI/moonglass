@@ -3,12 +3,15 @@
 // End move along them, the chosen one's mark gliding); the chosen one is drawn beside them, its own heading over it.
 // Each section has an address under the page's (`/settings/keys`), a step of the tab's walk, so a section can be
 // linked to and Back goes along them. The rules are the core's (`sectionChosen`, `sectionAddress`, `sectionStep`).
+// Sections may be listed under headings with their glyphs, and say a main action drawn at the right of their title
+// (gap 57; `sectionGroups`).
 //
 //   addSettingsPage(app, { dialog: 'help', path: '/settings' });   // a view and its routes; opened as any view is
 
 import type { ComponentChildren } from 'preact';
 import type { MoonGlass } from '../core/app.ts';
-import { sectionAddress, sectionChosen, sectionStep } from '../core/dialog.ts';
+import { sectionAddress, sectionChosen, sectionGroups, sectionsListed, sectionStep } from '../core/dialog.ts';
+import { Glyph } from './glyphs.tsx';
 import { Glide } from './glide.tsx';
 import { placeLink, usePlace } from './places.tsx';
 import { useHeard } from './workbench.tsx';
@@ -44,7 +47,7 @@ export function addSettingsPage(app: MoonGlass, options: SettingsPageOptions): (
 export function SettingsPage({ app, dialog, path, view }: { app: MoonGlass; dialog: string; path: string; view: string }) {
   useHeard((heard) => app.dialogs.listen(heard));
   const place = usePlace();
-  const sections = app.dialogs.sectionsOf(dialog);
+  const sections = sectionsListed(app.dialogs.sectionsOf(dialog));
   const chosen = sectionChosen(sections, place?.params.section);
   const title = app.dialogs.get(dialog)?.title ?? 'Settings';
   const onListKey = (event: KeyboardEvent) => {
@@ -62,24 +65,46 @@ export function SettingsPage({ app, dialog, path, view }: { app: MoonGlass; dial
     <div class="mg-settings-page">
       <nav class="mg-dialog-sections mg-settings-list" role="tablist" aria-orientation="vertical" aria-label={title} onKeyDown={onListKey}>
         <Glide chosen='[aria-selected="true"]' class="mg-section-mark" />
-        {sections.map((one) => (
-          <a
-            key={one.id}
-            role="tab"
-            class="mg-dialog-section"
-            data-section={one.id}
-            id={`mg-settings-tab-${one.id}`}
-            aria-selected={one.id === chosen.id}
-            aria-controls="mg-settings-panel"
-            tabIndex={one.id === chosen.id ? 0 : -1}
-            {...placeLink(app, sectionAddress(path, sections, one.id))}
-          >
-            {one.title}
-          </a>
-        ))}
+        {sectionGroups(sections).flatMap(({ group, sections: under }, at) => [
+          // A group's heading stands among the sections, not round them: the mark glides among the list's own children.
+          group ? (
+            <span key={`group-${at}`} class="mg-settings-heading" data-first={at === 0 || undefined} aria-hidden="true">
+              {group}
+            </span>
+          ) : null,
+          ...under.map((one) => (
+            <a
+              key={one.id}
+              role="tab"
+              class="mg-dialog-section"
+              data-section={one.id}
+              data-group={group ?? undefined}
+              id={`mg-settings-tab-${one.id}`}
+              aria-selected={one.id === chosen.id}
+              aria-controls="mg-settings-panel"
+              tabIndex={one.id === chosen.id ? 0 : -1}
+              {...placeLink(app, sectionAddress(path, sections, one.id))}
+            >
+              {one.glyph && (
+                <span class="mg-settings-glyph" aria-hidden="true">
+                  <Glyph name={one.glyph} />
+                </span>
+              )}
+              {one.title}
+            </a>
+          )),
+        ])}
       </nav>
       <section id="mg-settings-panel" class="mg-settings-body" role="tabpanel" aria-labelledby={`mg-settings-tab-${chosen.id}`}>
-        <h2 class="mg-settings-title">{chosen.title}</h2>
+        <div class="mg-settings-head">
+          <h2 class="mg-settings-title">{chosen.title}</h2>
+          {chosen.action && (
+            <button type="button" class="mg-button mg-settings-action" onClick={chosen.action.run}>
+              {chosen.action.glyph && <Glyph name={chosen.action.glyph} />}
+              {chosen.action.label}
+            </button>
+          )}
+        </div>
         {chosen.body() as ComponentChildren}
       </section>
     </div>

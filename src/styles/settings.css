@@ -23,6 +23,62 @@
   overflow-y: auto;
 }
 
+/* A section's title with its main action at the right (gap 57). */
+.mg-settings-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0 0 16px;
+}
+
+.mg-settings-head > .mg-settings-title {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0;
+}
+
+.mg-settings-action {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* Sections listed under headings with their glyphs (gap 57): a heading stands among them, room above all but the first. */
+.mg-settings-heading {
+  padding: calc(14px * var(--mg-density)) calc(16px * var(--mg-density)) calc(4px * var(--mg-density));
+  color: var(--mg-dim);
+  font-size: calc(11.5px * var(--mg-size));
+}
+
+.mg-settings-heading[data-first] {
+  padding-top: 0;
+}
+
+.mg-settings-list .mg-dialog-section:has(> .mg-settings-glyph) {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.mg-settings-glyph {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: calc(14px * var(--mg-size));
+  height: calc(14px * var(--mg-size));
+  color: var(--mg-faint);
+}
+
+.mg-settings-glyph .mg-icon {
+  width: 100%;
+  height: 100%;
+}
+
+.mg-dialog-section[aria-selected='true'] .mg-settings-glyph {
+  color: var(--mg-text);
+}
+
 .mg-settings-title {
   margin: 0 0 16px;
   font-size: calc(18px * var(--mg-size));

@@ -99,3 +99,86 @@ export function scrollFor(index: number, scrollTop: number, height: number, rowH
   if (top + rowHeight > scrollTop + height) return top + rowHeight - height;
   return null;
 }
+
+/**
+ * Room drawn under a row (the app's own rows under a band's heading, gap 54): the row's index and how tall it is. Less
+ * than none makes a row shorter than the rest (a band's heading a line tall among cards, gap 56), never of no height.
+ */
+export interface Room {
+  at: number;
+  px: number;
+}
+
+/** Rows of one height with room under some: where each stands, how tall it is with its room, and which is at a point. */
+export interface Spaced {
+  /** How far down row `index` stands. */
+  top(index: number): number;
+  /** How tall row `index` is, with the room under it. */
+  tall(index: number): number;
+  /** The row standing at `y` pixels down (the last where past the end, 0 where above). */
+  at(y: number): number;
+  /** How tall all the rows are together. */
+  height: number;
+}
+
+/** `count` rows `rowHeight` tall with `rooms` under some of them, still laid out by arithmetic: no row is measured. */
+export function spaced(rowHeight: number, count: number, rooms: readonly Room[] = []): Spaced {
+  const kept = rooms.filter((one) => one.at >= 0 && one.at < count && one.px !== 0 && rowHeight + one.px > 0).sort((a, b) => a.at - b.at);
+  const sums = [0];
+  for (const one of kept) sums.push(sums.at(-1)! + one.px);
+  // How many rooms stand above row `index`, by halves.
+  const above = (index: number) => {
+    let low = 0;
+    let high = kept.length;
+    while (low < high) {
+      const mid = (low + high) >> 1;
+      if (kept[mid]!.at < index) low = mid + 1;
+      else high = mid;
+    }
+    return low;
+  };
+  const top = (index: number) => index * rowHeight + sums[above(index)]!;
+  const roomOf = (index: number) => {
+    const at = above(index);
+    return kept[at]?.at === index ? kept[at]!.px : 0;
+  };
+  return {
+    top,
+    tall: (index) => rowHeight + roomOf(index),
+    at: (y) => {
+      if (count === 0 || y <= 0) return 0;
+      let low = 0;
+      let high = count - 1;
+      while (low < high) {
+        const mid = (low + high + 1) >> 1;
+        if (top(mid) <= y) low = mid;
+        else high = mid - 1;
+      }
+      return low;
+    },
+    height: count * rowHeight + sums.at(-1)!,
+  };
+}
+
+/** The rows to draw of rows laid out with room under some, `over` more on each side; as `windowOf` where there is none. */
+export function windowIn(space: Spaced, scrollTop: number, height: number, rowHeight: number, count: number, over = 8): Window {
+  if (space.height === count * rowHeight) return windowOf(scrollTop, height, rowHeight, count, over);
+  const first = Math.max(0, space.at(scrollTop) - over);
+  const last = Math.min(count, space.at(scrollTop + height) + 1 + over);
+  return { first, last: Math.max(first, last), top: space.top(first), height: space.height };
+}
+
+/** Where to scroll so that row `index`, with the room under it, is in sight, or `null` where it is already. */
+export function scrollIn(space: Spaced, index: number, scrollTop: number, height: number): number | null {
+  const top = space.top(index);
+  const bottom = top + space.tall(index);
+  if (top < scrollTop) return top;
+  if (bottom > scrollTop + height) return Math.min(top, bottom - height);
+  return null;
+}
+
+/** Where a list scrolled to its end goes as it grows from `before` to `after` pixels tall: the new end, if it was at the end. */
+export function followedTall(scrollTop: number, height: number, rowHeight: number, before: number, after: number): number | null {
+  const atEnd = scrollTop + height >= before - rowHeight / 2;
+  return atEnd && after > before ? Math.max(0, after - height) : null;
+}

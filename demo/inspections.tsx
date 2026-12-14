@@ -2,7 +2,8 @@
 // a compact head (where it is above it, its count beside its title, when it was edited, Follow, its link, its pin and
 // a gear), its views as icons with the New row as the primary button, and its grid as the client's (decision 0076). And
 // the Crew (Alt+Shift+C): a list in columns as the client lists its agents, in bands of their station, each a name over
-// a faint line.
+// a faint line, and a station's own shifts under its band's heading (gap 54), as the client puts a project's team there;
+// its mark before its title and each line's icon buttons before its menu (gap 59); as cards where it is narrow (gap 56).
 
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import type { MoonGlass } from '../src/core/app.ts';
@@ -135,7 +136,7 @@ function Inspections({ app, source }: { app: MoonGlass; source: TableSource }) {
         onNew={() => app.toasts.add('A new inspection')}
         onOpen={(row) => app.toasts.add(`${row.title}`)}
         bodies={{ form: { name: 'Form', icon: <Glyph name="form" />, draw: () => <AskForm source={source} app={app} /> } }}
-        table={{ look: 'grid', onAddField: () => app.toasts.add('A new field'), foot: { adding: 'New inspection', count: count === 1 ? '1 inspection' : `${count} inspections` } }}
+        table={{ look: 'grid', cards: 560, onAddField: () => app.toasts.add('A new field'), foot: { adding: 'New inspection', count: count === 1 ? '1 inspection' : `${count} inspections` } }}
       />
     </PageHead>
   );
@@ -148,6 +149,50 @@ const CREW: Row[] = [
   { name: 'dev-rao', role: 'Painter', doing: 'off', station: 'Paint booth', since: 'next on tomorrow' },
   { name: 'eli-brandt', role: 'Checker', doing: 'on shift', station: 'Final check', since: 'since 07:30' },
 ];
+
+/** The shifts each station keeps, drawn under its band's heading: what each is called and how many it takes. */
+const SHIFTS: Record<string, { name: string; count: number }[]> = {
+  'Body weld': [{ name: 'Weld cell', count: 2 }],
+  'Paint booth': [
+    { name: 'Booth crew', count: 2 },
+    { name: 'Night cover', count: 1 },
+  ],
+};
+
+/** A shift under a band: its name opened by a press, × and how many it takes, changed in place and kept on leaving. */
+function Shift({ app, station, shift, onCount }: { app: MoonGlass; station: string; shift: { name: string; count: number }; onCount: (count: number) => void }) {
+  const [count, setCount] = useState(String(shift.count));
+  useEffect(() => setCount(String(shift.count)), [shift.count]);
+  const keep = () => {
+    const wanted = Number(count);
+    if (count.trim() === '' || !Number.isInteger(wanted) || wanted < 0) return setCount(String(shift.count));
+    if (wanted !== shift.count) onCount(wanted);
+  };
+  return (
+    <span class="demo-shift" data-shift={`${station}/${shift.name}`}>
+      <button type="button" class="demo-shift-open" onClick={() => app.toasts.add(`The ${shift.name} shift`)}>
+        {shift.name}
+      </button>
+      <span class="demo-shift-times" aria-hidden="true">
+        ×
+      </span>
+      <input
+        class="demo-shift-count"
+        type="number"
+        min={0}
+        step={1}
+        aria-label={`How many on ${shift.name}`}
+        value={count}
+        onInput={(event) => setCount((event.target as HTMLInputElement).value)}
+        onBlur={keep}
+        onKeyDown={(event) => {
+          if (event.key === 'Enter') (event.target as HTMLInputElement).blur();
+          if (event.key === 'Escape') setCount(String(shift.count));
+        }}
+      />
+    </span>
+  );
+}
 
 /** The crew, grouped by station, drawn as a list in columns: a band each, the name in the link's ink, a dot for each. */
 function Crew({ app }: { app: MoonGlass }) {
@@ -164,18 +209,29 @@ function Crew({ app }: { app: MoonGlass }) {
     };
     return viewedSource(own, { id: 'crew', name: 'Crew', shared: true, group: 'station' });
   }, []);
+  const [shifts, setShifts] = useState(SHIFTS);
+  const counted = (station: string, name: string, count: number) => {
+    setShifts({ ...shifts, [station]: (shifts[station] ?? []).map((one) => (one.name === name ? { ...one, count } : one)) });
+    app.toasts.add(`${name} takes ${count}`);
+  };
   useEffect(() => app.menus.add({ id: 'demo.crew', title: 'Crew', items: (who) => [{ id: 'message', label: `Message ${who}`, run: () => app.toasts.add(`A message to ${who}`) }, { id: 'stand-down', label: `Stand ${who} down`, run: () => app.toasts.add(`${who} stood down`) }] }), []);
   return (
-    <PageHead look="compact" label="Crew" title="Crew" said={`${CREW.length} people`}>
+    <PageHead look="compact" label="Crew" title="Crew" icon={<Glyph name="list" />} said={`${CREW.length} people`}>
       <div class="demo-crew">
         <TableView
           source={source}
           label="Crew"
           look="list"
+          cards={560}
           bandCount={(n) => (n === 1 ? '1 person' : `${n} people`)}
           sub={(row) => (row.since ? String(row.since) : null)}
+          bandRows={(_, { band }) => shifts[band]?.map((shift) => <Shift app={app} station={band} shift={shift} onCount={(count) => counted(band, shift.name, count)} />) ?? null}
           subTone={(row) => (row.doing === 'on shift' ? 'good' : row.doing === 'off' ? null : 'warn')}
           rowMenu="demo.crew"
+          rowTools={[
+            { id: 'follow', label: (row) => `Follow ${row.name}`, icon: 'bell', run: (row) => app.toasts.add(`Following ${row.name}`) },
+            { id: 'link', label: (row) => `Copy a link to ${row.name}`, icon: 'link', run: (row) => app.toasts.add(`A link to ${row.name} copied`), hidden: (row) => row.doing === 'off' },
+          ]}
           rowMenuContext={(row) => String(row.name)}
           cell={(field, value) =>
             field.id === 'doing' ? (

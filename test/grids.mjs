@@ -3,7 +3,8 @@
 // columns filling the width with + at the end, rows of 34 px with lines between the columns, a foot with + New and the
 // count, the keys still moving from cell to cell; and the list in columns with no numbers, bands named in capitals with
 // their count apart, the first field bold in the link's ink, the app's own cell, a menu at each line's end by pointer
-// and keys, a rule between lines, and rows of two lines (a name over a faint line) as tall as they measure. Its shots `table-grid` and `table-list` are held to baselines.
+// and keys, a rule between lines, rows of two lines (a name over a faint line) as tall as they measure, and the app's own
+// rows under a band's heading (gap 54), the band's rows straight after them. Its shots `table-grid` and `table-list` are held to baselines.
 //
 //   node test/grids.mjs [address] [--accept]   the address defaults to http://127.0.0.1:7791 (./serve first)
 
@@ -119,6 +120,58 @@ try {
   const tones = await page.evaluate((list) => [...document.querySelectorAll(`${list} .mg-cell-sub`)].map((one) => ({ tone: one.dataset.tone ?? null, ink: getComputedStyle(one).color })), list);
   said(tones[0].tone === 'good' && tones[2].tone === 'warn' && tones[3].tone === null && tones[0].ink !== tones[3].ink, `a faint line in a tone (gap 53): ${tones.map((one) => one.tone ?? 'none').join(', ')}`);
   said(two.title === 'ana-lima' && two.sub === 'since 06:00' && two.subSize === 12 && Math.abs(two.height - two.natural) < 0.5 && two.height > 40 && two.gaps.join() === '0', `rows of two lines: ${two.title} over "${two.sub}" at ${two.subSize} px, each row ${two.height.toFixed(1)} px, as tall as its lines measure, one under the other`);
+
+  // The app's own rows under a band's heading (gap 54): each line under the heading, the band's rows under them, the
+  // list still one row after another; a band with none has no room.
+  const shifts = await page.evaluate((list) => {
+    const table = document.querySelector(list);
+    const bands = [...table.querySelectorAll('.mg-band')].map((band) => ({ name: band.querySelector('.mg-band-name').textContent, lines: [...band.querySelectorAll('.mg-band-under-line')].map((one) => one.querySelector('.demo-shift-open').textContent), box: band.getBoundingClientRect(), head: band.querySelector('.mg-band-cell').getBoundingClientRect(), under: band.querySelector('.mg-band-under')?.getBoundingClientRect() ?? null }));
+    const weld = bands.find((one) => one.name === 'Body weld');
+    const next = [...table.querySelectorAll('.mg-row:not(.mg-band)')].find((one) => one.textContent.includes('ana-lima')).getBoundingClientRect();
+    return { bands: bands.map(({ name, lines }) => ({ name, lines })), headTall: weld.head.height, row: Number(getComputedStyle(table).getPropertyValue('--mg-row').replace('px', '')), underFits: weld.under && Math.abs(weld.under.bottom - weld.box.bottom) < 1.5 && Math.abs(weld.under.top - weld.head.bottom) < 0.5, nextAt: next.top - weld.box.bottom };
+  }, list);
+  const named = (name) => shifts.bands.find((one) => one.name === name)?.lines.join(', ');
+  said(named('Body weld') === 'Weld cell' && named('Paint booth') === 'Booth crew, Night cover' && named('Final check') === '' && Math.abs(shifts.headTall - shifts.row) < 0.5 && shifts.underFits && Math.abs(shifts.nextAt) < 0.5, `the app's rows under a band's heading (gap 54): ${named('Body weld')}; ${named('Paint booth')}; none under Final check; the heading a row tall, the band's rows straight after (${shifts.nextAt.toFixed(1)} px)`);
+  await page.locator(`${list} [aria-label="How many on Weld cell"]`).focus();
+  await page.keyboard.press('Control+A');
+  await page.keyboard.type('3');
+  await page.keyboard.press('Enter');
+  await page.waitForFunction(() => [...document.querySelectorAll('.mg-toast')].some((one) => one.textContent.includes('Weld cell takes 3')), null, { timeout: 3000 }).catch(() => {});
+  const took = await page.evaluate(() => [...document.querySelectorAll('.mg-toast')].map((one) => one.textContent).find((one) => one.includes('Weld cell')));
+  await page.locator(`${list} [aria-label="How many on Night cover"]`).focus();
+  await page.keyboard.press('Control+A');
+  await page.keyboard.type('9');
+  await page.keyboard.press('Escape');
+  const putBack = await page.evaluate((list) => document.querySelector(`${list} [aria-label="How many on Night cover"]`).value, list);
+  said(/Weld cell takes 3/.test(took ?? '') && putBack === '1', `a line of the app's own takes the keys as its own: Enter kept a count (${took}), Esc put another back (${putBack})`);
+  await page.evaluate(() => document.activeElement?.blur());
+
+  // Gap 59: the page's mark before its title, and each line's icon buttons before its menu, named by their tips and
+  // reached by the keys; one left out of a line keeps its room.
+  const tools = await page.evaluate((list) => {
+    const table = document.querySelector(list);
+    const title = document.querySelector('.mg-view:not([hidden]) .mg-page-compact .mg-page-title');
+    const mark = title.querySelector('.mg-page-mark');
+    const rows = [...table.querySelectorAll('.mg-row:not(.mg-band)')];
+    const lefts = rows.map((one) => Math.round(one.querySelector('.mg-cell-tools').getBoundingClientRect().left));
+    const menu = rows[0].querySelector('.mg-cell-menu').getBoundingClientRect();
+    const cell = rows[0].querySelector('.mg-cell-tools').getBoundingClientRect();
+    return {
+      mark: Boolean(mark?.querySelector('svg')) && mark.getBoundingClientRect().right <= title.getBoundingClientRect().left + mark.getBoundingClientRect().width + 12 && title.textContent === 'Crew',
+      named: [...rows[0].querySelectorAll('.mg-cell-tools button')].map((one) => `${one.getAttribute('aria-label')}:${one.dataset.tip ?? one.getAttribute('title') ?? ''}`),
+      off: [...rows.find((one) => one.textContent.includes('dev-rao')).querySelectorAll('.mg-cell-tools > *')].map((one) => one.tagName.toLowerCase()),
+      inLine: new Set(lefts).size === 1,
+      beforeMenu: cell.right <= menu.left + 0.5,
+    };
+  }, list);
+  await page.locator(`${list} .mg-cell-tools button`).first().focus();
+  await page.keyboard.press('Tab');
+  const tabbed = await page.evaluate(() => document.activeElement?.getAttribute('aria-label'));
+  await page.keyboard.press('Enter');
+  await page.waitForFunction(() => [...document.querySelectorAll('.mg-toast')].some((one) => one.textContent.includes('A link to ana-lima copied')), null, { timeout: 3000 }).catch(() => {});
+  const pressed = await page.evaluate(() => [...document.querySelectorAll('.mg-toast')].some((one) => one.textContent.includes('A link to ana-lima copied')));
+  said(tools.mark && tools.named.join() === 'Follow ana-lima:Follow ana-lima,Copy a link to ana-lima:Copy a link to ana-lima' && tools.off.join() === 'button,span' && tools.inLine && tools.beforeMenu && tabbed === 'Copy a link to ana-lima' && pressed, `the page's mark before its title; each line's icon buttons before its menu, named by their tips (${tools.named.map((one) => one.split(':')[0]).join(', ')}), one left out keeping its room, Tab along them and Enter pressing one`);
+  await page.evaluate(() => document.activeElement?.blur());
 
   // A line's menu by the pointer, then by the keys.
   await page.locator(`${list} .mg-cell-menu button`).first().click();

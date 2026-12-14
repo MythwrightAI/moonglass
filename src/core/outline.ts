@@ -36,6 +36,8 @@ export interface OutlineNode extends TreeNode {
   tag?: string;
   /** Drawn in bold (a group, a project at the top). */
   strong?: boolean;
+  /** A lesser line (a member under its channel): shorter, its words smaller, by `outline-small-height` and `-size` (gap 43). */
+  small?: boolean;
   /**
    * What the line is (decision 0073): a thing (the usual); an `action`, a quiet line that runs the app's action with
    * its `keys` shown, never opened, pinned or kept among the recents; or a `section`, a heading over its children with

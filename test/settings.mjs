@@ -1,7 +1,8 @@
 // A settings page (decision 0060), on the demo: Help and settings' sections as a whole page (Alt+Shift+S) beside the
 // dialog (F1), the same sections in the same order; ↓, ↑, Home and End along the list, the chosen one's mark gliding
 // to it and its body drawn beside it; each section at its own address (`/settings/keys`), Back and Forward along them;
-// an address opened by itself shows its section; a section added while the page is open is listed at once. Its shot is
+// an address opened by itself shows its section; a section added while the page is open is listed at once; sections
+// under headings with their glyphs, and a section's main action at its title's right (gap 57). Its shot is
 // held to a baseline.
 //
 //   node test/settings.mjs [address] [--shots] [--accept]   the address defaults to http://127.0.0.1:7791 (./serve first)
@@ -89,6 +90,25 @@ try {
   await page.keyboard.press('Alt+ArrowRight');
   await chosen('Tour');
   said(backed === '#/settings/keys' && (await hash()) === '#/settings/tour', `a click chooses a section, and Back and Forward go along them (${backed}, then ${await hash()})`);
+
+  // Gap 57: the sections under headings with their glyphs, and a section's main action at the right of its title.
+  const grouped = await page.evaluate(() => {
+    const box = document.querySelector('.mg-view:not([hidden]) .mg-settings-page');
+    const head = box.querySelector('.mg-settings-head').getBoundingClientRect();
+    const action = box.querySelector('.mg-settings-action');
+    const title = box.querySelector('.mg-settings-title').getBoundingClientRect();
+    return {
+      groups: [...box.querySelectorAll('.mg-settings-heading')].map((one) => `${one.textContent}: ${[...box.querySelectorAll(`.mg-dialog-section[data-group="${one.textContent}"]`)].map((each) => each.textContent).join(', ')}`),
+      glyphs: box.querySelectorAll('.mg-dialog-section .mg-settings-glyph svg').length,
+      action: action?.textContent,
+      atRight: action && Math.abs(head.right - action.getBoundingClientRect().right) < 1 && action.getBoundingClientRect().left > title.left && Math.abs(action.getBoundingClientRect().top + action.getBoundingClientRect().height / 2 - (title.top + title.height / 2)) < 3,
+    };
+  });
+  await page.locator('.mg-view:not([hidden]) .mg-settings-action').focus();
+  await page.keyboard.press('Enter');
+  await page.waitForFunction(() => [...document.querySelectorAll('.mg-toast')].some((one) => one.textContent.includes('The tour begins')), null, { timeout: 3000 }).catch(() => {});
+  const began = await page.evaluate(() => [...document.querySelectorAll('.mg-toast')].some((one) => one.textContent.includes('The tour begins')));
+  said(grouped.groups.join(' | ') === 'You: Settings, Keyboard shortcuts | This demo: Tour, About' && grouped.glyphs === 4 && grouped.action === 'Start the tour' && grouped.atRight && began, `sections under their headings (${grouped.groups.join(' | ')}) with their glyphs (${grouped.glyphs}); the section's action at its title's right (${grouped.action}), run by the keys`);
 
   // An address opened by itself shows its section; a section added while it is open is listed at once.
   await page.goto(`${address}/?still&tier=full#/settings/about`);

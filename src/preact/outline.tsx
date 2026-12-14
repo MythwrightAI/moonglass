@@ -115,9 +115,13 @@ export interface OutlineProps {
   branchClick?: 'open' | 'toggle';
   /** Told an action line run (by Enter or a click). */
   onAction?: (node: OutlineNode) => void;
+  /** A line's `tag` as a quiet boxed word at its right (the usual), or as faint words straight after its name (gap 43). */
+  tags?: 'box' | 'words';
+  /** The line with the keyboard marked always (the usual), or only while the outline has the keyboard (gap 43). */
+  cursorMark?: 'always' | 'focus';
 }
 
-export function Outline({ source, label, onOpen, pinned = [], onPinned, recent: given, onRecent, fold = 'chevron', buttons = [], onRefused, expanded, onExpanded, show = {}, current: currentGiven, head, icon, guides, sideKeys = 'all', cursor: cursorGiven, onCursor, branchClick = 'open', onAction }: OutlineProps) {
+export function Outline({ source, label, onOpen, pinned = [], onPinned, recent: given, onRecent, fold = 'chevron', buttons = [], onRefused, expanded, onExpanded, show = {}, current: currentGiven, head, icon, guides, sideKeys = 'all', cursor: cursorGiven, onCursor, branchClick = 'open', onAction, tags = 'box', cursorMark = 'always' }: OutlineProps) {
   useHeard((heard) => (source.listen ? source.listen(heard) : () => {}));
   const had = source.nodes();
   // Lazy things' children as they are fetched (decision 0067): a loading line, then the children or the refusal.
@@ -158,6 +162,8 @@ export function Outline({ source, label, onOpen, pinned = [], onPinned, recent: 
   });
 
   const go = (id: string) => {
+    // The line that already has the cursor is given the keyboard now: setting the cursor again draws nothing.
+    if (id === at) return void box.current?.querySelector<HTMLElement>(`[data-line="${CSS.escape(id)}"]`)?.focus();
     moving.current = true;
     setCursor(id);
   };
@@ -306,7 +312,7 @@ export function Outline({ source, label, onOpen, pinned = [], onPinned, recent: 
     );
 
   return (
-    <div class="mg-outline" data-fold={fold} data-label={label} data-guides={guides || undefined} onKeyDown={(event) => event.key === 'Escape' && drag && (event.preventDefault(), (pressed.current = null), setDrag(null))}>
+    <div class="mg-outline" data-fold={fold} data-label={label} data-guides={guides || undefined} data-tags={tags === 'words' ? 'words' : undefined} data-cursor={cursorMark === 'focus' ? 'focus' : undefined} onKeyDown={(event) => event.key === 'Escape' && drag && (event.preventDefault(), (pressed.current = null), setDrag(null))}>
       {head && (
         <div class="mg-outline-head">
           <div class="mg-outline-head-row">
@@ -367,7 +373,7 @@ export function Outline({ source, label, onOpen, pinned = [], onPinned, recent: 
             <li
               key={node.id}
               role="treeitem"
-              class={`mg-outline-line${drag?.id === node.id ? ' mg-outline-dragged' : ''}${states.map((one) => ` is-${one}`).join('')}${node.placeholder ? ` mg-outline-placeholder is-${node.placeholder}` : ''}${node.line && node.line !== 'thing' ? ` mg-outline-line-${node.line}` : ''}${node.strong ? ' is-strong' : ''}`}
+              class={`mg-outline-line${drag?.id === node.id ? ' mg-outline-dragged' : ''}${states.map((one) => ` is-${one}`).join('')}${node.placeholder ? ` mg-outline-placeholder is-${node.placeholder}` : ''}${node.line && node.line !== 'thing' ? ` mg-outline-line-${node.line}` : ''}${node.strong ? ' is-strong' : ''}${node.small ? ' is-small' : ''}`}
               aria-busy={node.placeholder === 'loading' || undefined}
               data-line={node.id}
               data-kind={node.line && node.line !== 'thing' ? node.line : undefined}

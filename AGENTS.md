@@ -107,7 +107,7 @@ taken back by Esc, a drop in a strip, the span by M, W and D; the shot `calendar
 only for the count and the pages in sight, a filter and sort kept to, far down one page more, bands, words searched,
 the server down said and back; the shot `serverviews`),
 `node test/outlines.mjs` (the Workspace's head, icon tools and search with its keys, boxed folds and a tree's lines, the
-app's icons; the Rail's cursor told, ← → left to the page, several states, a note, a tag, an action line by Enter and its
+app's icons, a tag as words, members as lesser lines, the measures as tokens; the Rail's cursor told, ← → left to the page, several states, a note, a tag, an action line by Enter and its
 keys, a section opened by a click; the shots `outline-workspace` and `outline-rail`),
 `node test/lazy.mjs` (the Archive's lazy branches: a loading line then the months, asked once, a month in turn,
 nothing asked again, a refusal in its place in the error ink and asked again by Enter; the shot `lazy-outline`),
@@ -118,8 +118,8 @@ and icon buttons, Follow and the gear by the keys; its views as icons, + by layo
 Filter, the magnifier's search and New; two tables' menus kept apart; the Lanes' board head; the shot `head-compact`),
 `node test/grids.mjs` (a table's looks: the Inspections' grid with no numbers, heads with their kind's icon, the first
 field bold, the width filled, + at the end, a foot adding a row, the keys still moving; the Crew's list with bands apart,
-the name in the link's ink, the app's cell, rows of two lines as tall as they measure, each line's menu by pointer and
-keys; the shots `table-grid` and `table-list`),
+the name in the link's ink, the app's cell, rows of two lines as tall as they measure, the app's rows under a band, each
+line's icon buttons and menu by pointer and keys; the shots `table-grid` and `table-list`),
 `node test/forms.mjs` (the Inspections' Ask: a view the app draws among the tabs with its own icon, the rows' tools gone
 while it shows, a form's title as words until it has the keyboard, kept, put back and refused, questions with the
 label at 600, the kit's mark where one is to be answered, help above the control, a box of two lines, a row sent; the
@@ -130,12 +130,15 @@ it is, its icon and title, staying as the page scrolls; its pages as blocks open
 row's inset, a third heading's weight and a mark before a link that leaves as tokens; the shot `page-top`),
 `node test/toolbar.mjs` (the Guide's comment: the composer flush, its tools over the words, Bold by its key and a
 press, a list begun, a narrow row folding under "…" offered by the keys, a comment sent; the shot `composer-tools`),
+`node test/cards.mjs` (a narrow table as cards: the Crew, the Inspections and the Orders below the app's width of their
+own room, a line a field said by its name, a menu at the corner, the heads out of sight, wide again as before, the keys
+and editing, 2,400 orders still windowed; the shot `table-cards`),
 `node test/frame.mjs` (the demo with no strip on its main group, Search among the rail's places and the Inbox's count
 gone once read; the shot `frame-bare`),
 `node test/desktop.mjs` (the frame's desktop chrome as the desktop window frames the demo: nothing in a browser, the
 top claimed, the three buttons flush with the corner, drag regions, edges, maximised, macOS's room kept) and
 `node test/shots.mjs` (the tabs in every look and the starter, into `docs/shots/`; look at them, and commit them).
-All fifty-eight use `src/check/browser.mjs`.
+All fifty-nine use `src/check/browser.mjs`.
 
 **Shots are held to baselines** (0026): every shot a check takes is compared with its baseline in
 `docs/shots/baseline/` as a person sees it (anti-aliasing forgiven, canvases and running figures hidden), and the

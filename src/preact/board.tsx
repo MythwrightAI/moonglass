@@ -18,6 +18,7 @@ import type { BoardCard, BoardColumn, BoardSource, Spot } from '../core/board.ts
 import { beforeOf, boardStep, CARD_GAP, CARD_HEIGHT, columnLetter, columnOf, inSight, landingAt, matches, moveKey, scrollToCard, stacked, waitingOn } from '../core/board.ts';
 import { dragging, listAt } from '../core/drag.ts';
 import type { Answer } from '../core/windowed.ts';
+import { IconButton } from './head.tsx';
 
 type Names = Partial<Record<'board' | 'column' | 'head' | 'cards' | 'card' | 'picked' | 'moving', string>>;
 
@@ -38,6 +39,12 @@ export interface BoardProps {
   columns?: 'boxed' | 'open';
   /** Every card the usual height (`fixed`), or each as tall as its face, measured (`face`). */
   fit?: 'fixed' | 'face';
+  /** A column's count after its name (the usual), or at its head's right end in the head's words (gap 44). */
+  count?: 'name' | 'end';
+  /** The menu each column's head opens from beside its name (`app.menus`, its context the column's id), gap 44. */
+  columnMenu?: string;
+  /** The room between cards, in pixels; the cards are still stacked by arithmetic. */
+  gap?: number;
 }
 
 const cls = (own: string, app?: string) => (app ? `${own} ${app}` : own);
@@ -49,7 +56,7 @@ interface Moving {
 }
 
 /** The board: its columns and their cards, the keyboard and the pointer moving them. */
-export function Board({ source, label, face, names = {}, onOpen, onRefused, query = '', columns: look = 'boxed', fit = 'fixed' }: BoardProps) {
+export function Board({ source, label, face, names = {}, onOpen, onRefused, query = '', columns: look = 'boxed', fit = 'fixed', count: countAt = 'name', columnMenu, gap = CARD_GAP }: BoardProps) {
   const [, redraw] = useState(0);
   const [picked, setPicked] = useState<string | null>(null);
   const [pending, setPending] = useState<Moving | null>(null);
@@ -117,7 +124,7 @@ export function Board({ source, label, face, names = {}, onOpen, onRefused, quer
     }
   }
   const counts = shown.map((one) => one.length);
-  const stacks = shown.map((cards) => stacked(cards.map((one) => heightOf(one.id))));
+  const stacks = shown.map((cards) => stacked(cards.map((one) => heightOf(one.id)), gap));
   const spotOf = (id: string | null): Spot | null => {
     if (!id) return null;
     for (let column = 0; column < shown.length; column += 1) {
@@ -155,7 +162,7 @@ export function Board({ source, label, face, names = {}, onOpen, onRefused, quer
     const list = holder.current?.querySelector<HTMLElement>(`[data-column-id="${CSS.escape(column.id)}"] .mg-board-cards`);
     // A board out of sight (its view hidden) has no room to scroll in: asking it to would ask again every frame (0.48.1).
     if (list && list.clientHeight > 0) {
-      const to = scrollToCard(stacks[at.column]!, at.index, list.scrollTop, list.clientHeight);
+      const to = scrollToCard(stacks[at.column]!, at.index, list.scrollTop, list.clientHeight, gap);
       if (to !== null && Math.abs(list.scrollTop - to) > 0.5) {
         list.scrollTop = to;
         setTops((was) => (was[column.id] === to ? was : { ...was, [column.id]: to }));
@@ -172,6 +179,8 @@ export function Board({ source, label, face, names = {}, onOpen, onRefused, quer
   });
 
   const onKeyDown = (event: KeyboardEvent) => {
+    // A column's own controls (its menu) keep their keys.
+    if ((event.target as Element | null)?.closest?.('.mg-board-head')) return;
     const here = at ?? (counts.some(Boolean) ? boardStep(counts, { column: counts.findIndex(Boolean), index: 0 }, 'Home') : null);
     if (!here) return;
     const card = shown[here.column]?.[here.index];
@@ -216,7 +225,7 @@ export function Board({ source, label, face, names = {}, onOpen, onRefused, quer
     if (over === null) return null;
     const column = Number(over);
     const list = boxes[column]!;
-    const index = Math.min(counts[column] ?? 0, landingAt(stacks[column]!, y - list.box.top + list.scroll));
+    const index = Math.min(counts[column] ?? 0, landingAt(stacks[column]!, y - list.box.top + list.scroll, gap));
     return { id: '', column, index };
   };
   useEffect(() => {
@@ -255,15 +264,15 @@ export function Board({ source, label, face, names = {}, onOpen, onRefused, quer
 
   const ghost = drag ? byId.get(drag.id) : undefined;
   return (
-    <div ref={holder} class={cls('mg-board', names.board)} role="group" aria-label={label} data-moving={moving ? '' : undefined} data-columns={look === 'open' ? 'open' : undefined} data-fit={fit === 'face' ? 'face' : undefined} data-naming={naming || undefined} onKeyDown={onKeyDown}>
+    <div ref={holder} class={cls('mg-board', names.board)} role="group" aria-label={label} data-moving={moving ? '' : undefined} data-columns={look === 'open' ? 'open' : undefined} data-fit={fit === 'face' ? 'face' : undefined} data-naming={naming || undefined} data-count={countAt === 'end' ? 'end' : undefined} onKeyDown={onKeyDown}>
       {columns.map((column, c) => {
         const cards = shown[c]!;
         const top = tops[column.id] ?? 0;
         const height = heights[column.id] ?? 600;
         const stack = stacks[c]!;
-        const window = inSight(stack, top, height, 4);
+        const window = inSight(stack, top, height, 4, gap);
         // Where a card dragged here would stand, the cards from there on moved down by its height.
-        const room = drag ? heightOf(drag.id) + CARD_GAP : 0;
+        const room = drag ? heightOf(drag.id) + gap : 0;
         const over = column.limit !== undefined && cards.length > column.limit;
         const dropping = drag?.to && drag.to.column === c ? drag.to.index : null;
         return (
@@ -273,6 +282,7 @@ export function Board({ source, label, face, names = {}, onOpen, onRefused, quer
                 {columnLetter(c)}
               </span>
               <span class="mg-board-name">{column.name}</span>
+              {columnMenu && <IconButton label={`More for ${column.name}`} icon="more" menu={columnMenu} menuContext={column.id} />}
               <span class="mg-board-count" data-over={over || undefined}>
                 {column.limit !== undefined ? `${cards.length} / ${column.limit}` : cards.length}
               </span>
@@ -318,7 +328,7 @@ export function Board({ source, label, face, names = {}, onOpen, onRefused, quer
                     </div>
                   );
                 })}
-                {dropping !== null && <div class="mg-board-drop" style={{ top: `${(stack.tops[dropping] ?? stack.height) - CARD_GAP / 2 - 1}px` }} aria-hidden="true" />}
+                {dropping !== null && <div class="mg-board-drop" style={{ top: `${(stack.tops[dropping] ?? stack.height) - gap / 2 - 1}px` }} aria-hidden="true" />}
               </div>
             </div>
           </section>

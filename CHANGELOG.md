@@ -4,6 +4,28 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.57.0 (2026-12-13)
+
+Six small gaps from the client's side by side (54, 56, 59, 43, 44, 57 and 58), on decision 0081 and the earlier looks.
+
+- Fixed: ↓ from a side panel's search box did nothing where the first line found already had the outline's cursor; the
+  keyboard now goes to it.
+- `TableView bandRows`: the app's own lines under a band's heading (a project's team over its agents), each measured,
+  the list still laid out by arithmetic (`spaced`, `windowIn`, `scrollIn`, `followedTall`; 54).
+- `TableView cards`: each row a card of its fields below a width of the table's own room, the keys, editing and the
+  windowing kept (56), a table out of sight never taken for a narrow one; the demo's Inspections, Crew and Orders narrow
+  to cards.
+- `TableView rowTools`: the app's icon buttons at a row's end, named by their tips and reached by Tab; `PageHead icon`
+  before a big or compact title (59).
+- An outline's head and lines as tokens, a tag as faint words (`tags="words"`), the keyboard's line marked only with the
+  focus (`cursorMark="focus"`) and a lesser line (`small`; 43). A board's column count at its head's end (`count="end"`),
+  a menu beside its name (`columnMenu`), the room between cards (`gap`) and its head's and cards' room as tokens (44).
+- A settings page's sections under headings with their glyphs, and a section's main action at its title's right (57).
+- Prose's room round its blocks as tokens: above a second heading, a quote boxed, code on a grey ground, a table's rules
+  in the words' ink, and a circle as the mark of a link that leaves (58). Every default as before.
+- The shots `table-list`, `outline-workspace`, `board-lanes`, `settings-page` and `prose-page` taken again with the
+  demo's new parts; `table-cards` is new.
+
 ## 0.56.0 (2026-12-13)
 
 Three small gaps from the client's side by side (52, 53 and 55), on decisions 0076 and 0077.

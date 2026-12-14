@@ -7,24 +7,15 @@ demo entries, a decision entry, `docs/parts.md` and the changelog. Versions stay
 
 ## Landed but not yet run in full
 
-- None: 0.50.0 to 0.56.0 were each run whole (every shot check in three copies, and the others).
+- None: 0.50.0 to 0.57.0 were each run whole (every shot check in three copies, and the others).
 
 ## Next, in order
 
 1. **Heads and tables** (Mythwright client worker): done; 35, 36, 23 and 45 in 0.50.0, 37 and 41 in 0.51.0, 38 and 39
    in 0.52.0 with 49 (the side peek's tokens) and 50 (`ViewTabs`' end).
 2. **16** the composer's folding toolbar, drawn flush: in 0.55.0.
-3. **Small, ahead of MessageList** (Mythwright client worker): 52, 53 and 55 are in 0.56.0. Left: **54** room under a
-   list's band head for the app's own rows (Mythwright's team rows under each project's band, above its agents; the
-   list is windowed by arithmetic, so the rows' height must be known, as two-line rows are measured); **43** and **44**,
-   below; **56** a narrow table as cards (from the client's environments page): below a width the app sets, or by the
-   container's own width, each row a card of its fields (each field's name as a label, its value beside it), the keys
-   and the windowing still working, as Mythwright's table does when a side peek narrows it.
-   Then **58** (early, of the family of 33 and 45): prose's room round its blocks in a page as tokens, the defaults as
-   today: about 30 px above a second heading (Prose has about 16), a quote boxed with room inside, code on a grey ground
-   with no border, a table's rules in the text's ink, and the mark before a link that leaves offered as a small circle
-   beside the arrow; and **57** the settings page: a section's main action at the right of its title (Secrets › Add a
-   secret), and sections grouped under headings with icons.
+3. **Small, ahead of MessageList** (Mythwright client worker): done; 52, 53 and 55 in 0.56.0; 54, 56, 59 (asked by the
+   coordinator from the client's pipelines page), 43, 44, 57 and 58 in 0.57.0.
 4. **MessageList** (Mythwright client worker): windowed, older messages fetched on scroll up, merged by id as they
    come, grouped by author within minutes, day dividers, a "new since you last read" line, a thread beside it, words
    by `Prose` (`compact`, `marks`), arrows between messages and Enter for the thread, a source whose changes answer
@@ -63,15 +54,7 @@ From the client's start page and pages (Mythwright client worker): 27, 28 and 29
 and 32, 33 and 34 in 0.54.0. Gaps 25 and 26 (an avatar's initials and the switcher's tile, given by the app) and 18 and 24 (prose's and an
 outline's type as tokens) are in 0.46.0.
 
-From the client's side by side at 0.49.0 (Mythwright client worker): **43** an outline's head and lines as options or
-tokens (the head's title 14 px at 700, today 13 px at 600; its tools 24 px tall, today 22; a line 27 px tall, today
-28, and a member's line 26 px with 12.5 px words; a `tag` drawn as faint words after the name rather than a boxed tag
-at the right; the search's keys at 11 px; the keyboard's line not marked while the panel has no focus); **44** a board's
-open columns by tokens, the defaults kept (a column's count at the head's right end at 13 px and 650, today after the
-name at 11 px; the head's padding 10, 12 and 6; a card's padding 9 by 10 with a gap of 7, today 7 by 9 and 6; and a
-menu beside a column's name, filled by the app through `app.menus`: the bot's rules, what is said of the column, its
-own filter and sort); **45**
-the line heights of Prose's code and table cells as tokens (Mythwright's 1.5 and 1.4): in 0.50.0.
+From the client's side by side at 0.49.0 (Mythwright client worker): 43, 44 and 45 are in 0.50.0 and 0.57.0.
 
 Not to start until the coordinator says: forum parts (votes, post cards, polls, templates).
 
@@ -81,7 +64,8 @@ for `page-margin`), checked for safety as every value is; the display type's con
 
 ## Notes for whoever is next
 
-- **43** and **44** are small and token-shaped; they may ride with the next version, as 45, 49, 50 and 51 did.
+- A list laid out by arithmetic takes room of other heights through `spaced` (`src/core/windowed.ts`): a room under a
+  row, or less than none for a shorter one. Reach for it before measuring rows one by one.
 - `demo/demo.css` is near the 1,000-line limit: a new page's styles go in a file of their own beside it (`demo/start.css`,
   imported by `demo.css`).
 - A field whose value the app may change and a person types in: write the app's value in only as it changes, never in

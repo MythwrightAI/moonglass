@@ -26,6 +26,29 @@ export interface DialogSection extends Named {
   body: () => unknown;
   /** Where it stands in the list: lower first; those with none after, in the order added. */
   order?: number;
+  /** The heading it is listed under on a settings page (gap 57); those with none stand alone where they come. */
+  group?: string;
+  /** The kit's glyph drawn before its name in a settings page's list (gap 57). */
+  glyph?: string;
+  /** Its main action, drawn at the right of its title on a settings page (Add a secret, gap 57). */
+  action?: { label: string; run: () => void; glyph?: string };
+}
+
+/** A settings page's list: each group under its heading, in the order its first section comes; a section of none alone. */
+export function sectionGroups<T extends { group?: string }>(sections: readonly T[]): { group: string | null; sections: T[] }[] {
+  const groups: { group: string | null; sections: T[] }[] = [];
+  for (const one of sections) {
+    const named = one.group ?? null;
+    const had = named === null ? undefined : groups.find((each) => each.group === named);
+    if (had) had.sections.push(one);
+    else groups.push({ group: named, sections: [one] });
+  }
+  return groups;
+}
+
+/** The sections as their list draws them, group by group: the order ↑ and ↓ go along. */
+export function sectionsListed<T extends { group?: string }>(sections: readonly T[]): T[] {
+  return sectionGroups(sections).flatMap((one) => one.sections);
 }
 
 /** The sections in the order they are listed: by `order`, then as added. */

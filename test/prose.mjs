@@ -159,6 +159,12 @@ try {
         link: style(link).color === style(box).color ? 'text' : 'accent',
         title: style(document.querySelector('.mg-view:not([hidden]) .mg-contents-title')).fontSize,
         message: style(document.querySelector('.mg-view:not([hidden]) .demo-message h3')).textTransform,
+        // Gap 58: the room above a second heading, a quote, a code block's ground, a table's rules, a link's mark.
+        above: h2.marginTop,
+        quote: (() => { const one = style(box.querySelector('blockquote')); return `${one.borderTopWidth} ${one.borderLeftWidth} ${one.paddingTop}`; })(),
+        ground: (() => { const one = style(box.querySelector('.mg-prose-code')); return `${one.borderTopWidth} ${one.backgroundColor === style(document.querySelector('.mg-view:not([hidden]) .demo-readme')).backgroundColor ? 'same' : 'own'}`; })(),
+        rules: style(box.querySelector('td')).borderTopColor === style(box.querySelector('td')).color ? 'text' : 'line',
+        away: getComputedStyle(box.querySelector('a[target="_blank"]'), '::before').content,
       };
     });
   const kitType = await typeOf();
@@ -167,6 +173,7 @@ try {
       'prose-size': 15, 'prose-line': 1.68, 'prose-gap': 10.5, 'prose-item-gap': 3, 'prose-h2-size': 21.75, 'prose-h2-weight': 700, 'prose-h2-rule': 'none',
       'prose-h3-size': 17.7, 'prose-h3-ink': 'faint', 'prose-h3-case': 'capitals', 'prose-code-size': 15, 'prose-code-head': 'none', 'prose-code-copy': 'none',
       'prose-table-width': 'full', 'prose-table-size': 14.1, 'prose-table-lines': 'rows', 'prose-link-ink': 'text', 'contents-title-size': 11.5,
+      'prose-h2-above': 30, 'prose-quote': 'box', 'prose-code-ground': 'grey', 'prose-table-ink': 'text', 'prose-away-mark': 'circle',
     }),
   );
   const paged = await typeOf();
@@ -180,10 +187,10 @@ try {
   await page.waitForSelector(`${contents} .mg-contents-list`, { timeout: 3000 }).catch(() => {});
   await page.evaluate(() => window.moonglassDemo.app.tokens.reset());
   const after = await typeOf();
-  const wanted = { words: '15px', h2: '21.75px 700 0px', h3: '17.7px', gap: '10.5px', item: '3px', code: '15px', head: 'none', table: 'full 14.1px 0px', link: 'text', title: '11.5px', message: 'none' };
+  const wanted = { words: '15px', h2: '21.75px 700 0px', h3: '17.7px', gap: '10.5px', item: '3px', code: '15px', head: 'none', table: 'full 14.1px 0px', link: 'text', title: '11.5px', message: 'none', above: '30px', quote: '1px 1px 10px', ground: '0px own', rules: 'text', away: '"•"' };
   const fits = Object.entries(wanted).every(([key, value]) => (key === 'h3' ? paged.h3.startsWith(value) && paged.h3.endsWith('uppercase') && !paged.h3.includes('text') : paged[key] === value));
-  said(fits, `a page's type set by tokens alone: h2 ${paged.h2}, h3 ${paged.h3}, ${paged.gap} after a paragraph, code ${paged.code} with its head ${paged.head}, a table ${paged.table}, links in the words' ink, the contents' title ${paged.title}; a message's heading as written`);
-  said(JSON.stringify(kitType) === JSON.stringify(after) && kitType.h2 === '20px 650 1px' && kitType.head === 'flex' && kitType.table.startsWith('fit') && kitType.link === 'accent', `taken off, the type is the kit's own again (h2 ${after.h2}, code head ${after.head}, a table ${after.table})`);
+  said(fits, `a page's type set by tokens alone: h2 ${paged.h2}, h3 ${paged.h3}, ${paged.gap} after a paragraph, code ${paged.code} with its head ${paged.head}, a table ${paged.table}, links in the words' ink, the contents' title ${paged.title}; a message's heading as written; ${paged.above} above a second heading, a quote boxed (${paged.quote}), code on a ground of its own with no box (${paged.ground}), a table's rules in the words' ink, a link that leaves marked ${paged.away} (gap 58)`);
+  said(JSON.stringify(kitType) === JSON.stringify(after) && kitType.h2 === '20px 650 1px' && kitType.head === 'flex' && kitType.table.startsWith('fit') && kitType.link === 'accent' && kitType.above === '22px' && kitType.quote === '0px 3px 0px' && kitType.ground.startsWith('1px') && kitType.rules === 'line' && kitType.away === 'none', `taken off, the type is the kit's own again (h2 ${after.h2}, code head ${after.head}, a table ${after.table})`);
 
   said(fetched.length === 0, `nothing fetched off the page (${fetched.join(', ') || 'none'})`);
   const left = await unreachable(page);

@@ -1,6 +1,7 @@
 // Two outlines as two apps draw them (decision 0073). The Workspace (Alt+Shift+K) is a side panel as Mythwright draws one: a
 // head with its title, icon tools and a search box with its keys (Alt+Shift+J), boxed folds with a tree's lines, an
-// icon of the app's on each line, the projects in bold. The Rail (Alt+Shift+Y) is a step rail as ArgoFab draws one:
+// icon of the app's on each line, the projects in bold, a channel's members as lesser lines and a tag as faint words
+// (gap 43). The Rail (Alt+Shift+Y) is a step rail as ArgoFab draws one:
 // sections with their counts, opened and shut by a click; steps in several states at once, with a note for a screen
 // reader and a tag; an action line with its keys; ← and → on a step left to the page; the keyboard landing on the
 // step now, and the app told where it is.
@@ -40,6 +41,15 @@ const WORKSPACE: OutlineNode[] = [
     children: [
       { id: 'paint-board', name: 'Board', kind: 'board' },
       { id: 'paint-colours', name: 'Colours', kind: 'table' },
+      {
+        id: 'paint-chat',
+        name: 'paint-shop',
+        kind: 'channel',
+        children: [
+          { id: 'paint-ana', name: 'ana-lima', kind: 'member', small: true },
+          { id: 'paint-cleo', name: 'cleo-varga', kind: 'member', small: true, tag: 'away' },
+        ],
+      },
     ],
   },
   { id: 'library', name: 'Library', kind: 'folder', children: [{ id: 'library-readme', name: 'Readme', kind: 'page' }] },
@@ -52,6 +62,8 @@ const ICONS: Record<string, string> = {
   board: 'M4 5h4v14H4zM10 5h4v9h-4zM16 5h4v6h-4z',
   page: 'M6 3h9l4 4v14H6zM15 3v4h4',
   table: 'M4 5h16v14H4zM4 10h16M4 15h16M10 5v14',
+  channel: 'M9 4 7 20M17 4l-2 16M4 9h16M3 15h16',
+  member: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c1-4 4-6 8-6s7 2 8 6',
 };
 
 const iconOf = (node: OutlineNode): ComponentChildren =>
@@ -95,7 +107,7 @@ let addStep = () => {};
 
 function Workspace({ app }: { app: MoonGlass }) {
   const source: OutlineSource = { nodes: () => WORKSPACE };
-  const [expanded, setExpanded] = useState<string[]>(['body-line', 'body-specs', 'paint-shop']);
+  const [expanded, setExpanded] = useState<string[]>(['body-line', 'body-specs', 'paint-shop', 'paint-chat']);
   return (
     <div class="demo-outlines">
       <Outline
@@ -104,6 +116,8 @@ function Workspace({ app }: { app: MoonGlass }) {
         fold="box"
         guides
         icon={iconOf}
+        tags="words"
+        cursorMark="focus"
         expanded={expanded}
         onExpanded={setExpanded}
         head={{

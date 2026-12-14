@@ -90,6 +90,8 @@ app.dialogs.show('help', 'about');   app.dialogs.hide();   app.dialogs.toggle('h
   its routes that show a dialog's sections as a whole page, the list at the left as the dialog has it (the mark
   gliding, ↑ ↓ Home End), the chosen one beside it under its heading. Each section has an address under the page's
   (`/settings/keys`; the first is the page's own), a step of the tab's walk. Pure: `sectionChosen`, `sectionAddress`.
+- A section's `group` lists it under that heading on the page, its `glyph` before its name, and its `action` (`{ label,
+  run, glyph }`) at the right of its title (Secrets › Add a secret; gap 57, 0.57.0). Pure: `sectionGroups`, `sectionsListed`.
 
 `test/dialog.test.ts`; `test/kit.mjs`; `test/settings.mjs`, with the shot `settings-page`. The demo's Help and settings
 (F1, or the rail's ?), and as a page (Alt+Shift+S).
@@ -387,6 +389,11 @@ app.commands.add({ id: 'workspace.search', name: 'Search the workspace', run: ()
   told to `onAction` and never opened, pinned or kept; `line: 'section'` a heading with its count at the right;
   `sideKeys="branches"` leaves ← and → on a leaf to the page; `cursor` and `onCursor`; the keyboard landing on
   `current`; `branchClick="toggle"`.
+- Measured as the client's side panel (gap 43, 0.57.0): `tags="words"` draws a `tag` as faint words straight after the
+  name; `cursorMark="focus"` marks the keyboard's line only while the outline has the keyboard; a node `small` is a
+  lesser line (a channel's member). Tokens, each default today's: `outline-title-size` (13), `outline-title-weight`
+  (600), `outline-tool` (22), `outline-height` (28), `outline-small-height` (26), `outline-small-size` (12.5) and
+  `outline-keys-size` (10.5).
 - Pure: `statesOf`, `opens`, `cursorOf`, `outlineKey`, `guidesOf`.
 
 `test/outline.test.ts`; `test/outlines.mjs`, with the shots `outline-workspace` and `outline-rail`. The demo's Workspace
@@ -634,6 +641,10 @@ const source: BoardSource = {
 - As Mythwright draws one (decision 0074): `columns="open"` (no box, the columns sharing the width, a column's `says`
   under its name, letters only while `m` asks) and `fit="face"` (each card as tall as its face, measured, the column
   still drawing only the cards in sight: `stacked`, `inSight`, `scrollToCard`, `landingAt`).
+- Gap 44 (0.57.0): `count="end"` puts a column's count at its head's right end in the head's words; `columnMenu` names a
+  menu (`app.menus`, its context the column's id) opened from beside the name; `gap` the room between cards. Tokens, each
+  default today's: `board-head-top`, `-side`, `-bottom` (8, 10, 8), `board-name-weight` (600), `board-count-size` (11),
+  `board-count-weight` (400), `board-card-block` and `board-card-inline` (7, 9), `board-card-lines` (4).
 
 `test/board.test.ts`; `test/board.mjs`, with the shots `board-drag` and `board-lanes`. The demo's Board (Alt+B) and Lanes
 (Alt+Shift+B).
@@ -749,8 +760,16 @@ views gone to by places, the rail and keys (decision 0070). A `RailItem` is `{ v
   lines measure (the client's blueprints, 55 px), in a tone where `subTone` says one (0.56.0).
 - Each option alone: `numbers`, `heads`, `lead`, `fill`, `lined`, `ruled`, `rowHeight`, `bands`. A foot's + begins the
   New row where the source adds rows, or runs the app's `onAdd`.
+- `bandRows(index, band)`: the app's own rows under a band's heading, above its rows (a project's team over its
+  agents), a line each, each as tall as one drawn measures; the list is still laid out by arithmetic (`spaced`, gap 54).
+- `cards`: each row a card of its fields where the table's own room is narrower than the width given (or always with
+  `true`): its title, then a line a field said by its name, a row's menu at the corner, a band's heading a line tall; the
+  keys, editing and the windowing as before (gap 56).
+- `rowTools`: the app's icon buttons at each row's end, before its menu, each named by its tip and reached by Tab; one
+  `hidden` for a row keeps its room (gap 59). `PageHead`'s `icon` stands before a big or compact title too.
 
-`test/grids.mjs`, with the shots `table-grid` and `table-list`. The demo's Inspections and Crew (Alt+Shift+C).
+`test/rooms.test.ts`; `test/grids.mjs`, with the shots `table-grid` and `table-list`; `test/cards.mjs`, with the shot
+`table-cards`. The demo's Inspections, Crew (Alt+Shift+C) and Orders.
 
 ## A view the app draws, and a field as a form draws it
 
@@ -876,6 +895,9 @@ const doc = parseMarkdown(markdown);                     // the same tree, read 
   `prose-code-size` (12.5), `prose-code-line` (1.55), `prose-code-head` and `prose-code-copy` (`shown`, `none`), `prose-table-width` (`fit`,
   `full`), `prose-table-size` (13), `prose-table-line` (0, the prose's own), `prose-table-lines` (`grid`, `rows`), `prose-link-ink` (`accent`, `text`) and
   `contents-title-size` (11). Compact prose keeps its own headings.
+- Its room round its blocks (gap 58, 0.57.0), each default today's: `prose-h2-above` (22 px), `prose-quote` (`bar`,
+  `box`), `prose-code-ground` (`boxed`, `grey`: no box), `prose-table-ink` (`line`, `text`), and `prose-away-mark`'s
+  `circle` beside its `arrow`.
 
 `test/markdown.test.ts`; `test/prose.mjs`, with the shots `prose-readme`, `prose-code`, `prose-message` and
 `prose-page` (a page's type said by tokens, Mythwright's words at 15 px on 1.68). The demo's Readme (Alt+D).

@@ -28,7 +28,8 @@ import { hold } from '../core/held.ts';
 import type { Picked } from '../core/picking.ts';
 import { NOTHING_PICKED, pickAll, pickClick, pickStretch } from '../core/picking.ts';
 import type { Cell, Field, Row, TableSource } from '../core/windowed.ts';
-import { followed, scrollFor, widened, windowOf } from '../core/windowed.ts';
+import type { Room } from '../core/windowed.ts';
+import { followedTall, scrollIn, spaced, widened, windowIn } from '../core/windowed.ts';
 import { CellEdit } from './celledit.tsx';
 import { Glyph } from './glyphs.tsx';
 import { IconButton } from './head.tsx';
@@ -45,6 +46,23 @@ const TWO_LINES = 55;
 const ADD = 40;
 /** The column of a row's menu at its end. */
 const MENU = 36;
+/** Each of a row's icon buttons at its end, and the room round them (gap 59). */
+const TOOL = 28;
+const TOOLS_ROOM = 8;
+
+/** An icon button the app puts at the end of every row (gap 59): named by its tip, pressed or reached by the keys. */
+export interface RowTool {
+  id: string;
+  /** Its tip and its name to a screen reader, for the row. */
+  label: string | ((row: Row, index: number) => string);
+  /** The kit's glyph by name, or the app's drawing. */
+  icon: ComponentChildren | string;
+  run: (row: Row, index: number) => void;
+  /** Left out of a row it does not fit, its room kept so the others stay in line. */
+  hidden?: (row: Row, index: number) => boolean;
+}
+/** The room between cards, where a narrow table draws each row as one (gap 56). */
+const CARD_GAP = 8;
 
 /** How a table is drawn (decision 0076); each is the usual where not said, or the look's where one is. */
 export interface TableLook {
@@ -89,6 +107,8 @@ export interface TableLookProps extends TableLook {
   headIcon?: (field: Field) => ComponentChildren;
   /** The menu each row opens from its end (`app.menus`), its context said for the row. */
   rowMenu?: string;
+  /** Icon buttons at each row's end, before its menu where it has one (gap 59). */
+  rowTools?: readonly RowTool[];
   rowMenuContext?: (row: Row, index: number) => string;
   /**
    * A faint line under the first field's words (a name over its state): each row two lines, as tall as they come to,
@@ -99,6 +119,18 @@ export interface TableLookProps extends TableLook {
   subTone?: (row: Row, index: number) => 'good' | 'warn' | 'error' | 'neutral' | null;
   /** A band's count said with its words (`2 agents`), where bands are drawn apart. */
   bandCount?: (count: number) => string;
+  /**
+   * The app's own rows under a band's heading, above the band's rows (a project's team over its agents, gap 54): a
+   * line each, or null for none. Each line is as tall as one drawn measures, so the list is still laid out by
+   * arithmetic; every band is asked as the table draws, so it is for a list in hand rather than one read a page at a time.
+   */
+  bandRows?: (index: number, band: { band: string; count: number }) => ComponentChildren[] | null;
+  /**
+   * Each row a card of its fields, each said by its field's name, where the table's own room is narrower than this
+   * many pixels (a side peek beside it, a phone), or always with `true` (gap 56). A card is a line a field, cut where
+   * it is long, so every card is as tall as one drawn measures and the rows are still windowed by arithmetic.
+   */
+  cards?: number | boolean;
 }
 
 export interface TableProps {
@@ -130,44 +162,52 @@ interface Editing {
   text: string;
 }
 
-/** The columns' template and width: the numbers where shown, each field, then what fills the width, + and a row's menu. */
+/** The columns' template and width: the numbers where shown, each field, then what fills the width, + and a row's tools and menu. */
 interface Laid {
   number: number;
   fill: boolean;
   add: boolean;
+  tools: number;
   menu: boolean;
 }
+const toolsWidth = (laid: Laid) => (laid.tools ? laid.tools * TOOL + TOOLS_ROOM : 0);
 const columnsOf = (widths: readonly number[], laid: Laid) =>
-  [laid.number ? `${laid.number}px` : '', ...widths.map((one) => `${one}px`), laid.fill ? 'minmax(0, 1fr)' : '', laid.add ? `${ADD}px` : '', laid.menu ? `${MENU}px` : ''].filter(Boolean).join(' ');
+  [laid.number ? `${laid.number}px` : '', ...widths.map((one) => `${one}px`), laid.fill ? 'minmax(0, 1fr)' : '', laid.add ? `${ADD}px` : '', laid.tools ? `${toolsWidth(laid)}px` : '', laid.menu ? `${MENU}px` : ''].filter(Boolean).join(' ');
 const widthOf = (widths: readonly number[], laid: Laid) => {
-  const px = laid.number + widths.reduce((a, b) => a + b, 0) + (laid.add ? ADD : 0) + (laid.menu ? MENU : 0);
+  const px = laid.number + widths.reduce((a, b) => a + b, 0) + (laid.add ? ADD : 0) + toolsWidth(laid) + (laid.menu ? MENU : 0);
   return laid.fill ? `max(100%, ${px}px)` : `${px}px`;
 };
 const idOf = (label: string) => label.replace(/[^A-Za-z0-9_-]/g, '-');
 
 export function TableView(props: TableViewProps) {
   const { source, label, onChoose, chosen: asked, follow = false, onWidths, app, headMenu, picked = NOTHING_PICKED, onPick } = props;
-  const { onAddField, foot, cell: drawCell, headIcon, rowMenu, rowMenuContext, bandCount, sub, subTone } = props;
+  const { onAddField, foot, cell: drawCell, headIcon, rowMenu, rowMenuContext, rowTools = [], bandCount, sub, subTone, bandRows, cards } = props;
+  // Narrower than the app says, each row is a card (gap 56): no numbers, nothing to fill the width or add a field.
+  const [boxWidth, setBoxWidth] = useState(Number.POSITIVE_INFINITY);
+  const asCards = cards === true || (typeof cards === 'number' && boxWidth < cards);
   const base = TABLE_LOOKS[props.look ?? 'sheet'];
-  const numbers = props.numbers ?? base.numbers;
+  const numbers = !asCards && (props.numbers ?? base.numbers);
   const heads = props.heads ?? base.heads;
   const lead = props.lead ?? base.lead;
-  const fill = props.fill ?? base.fill;
+  const fill = !asCards && (props.fill ?? base.fill);
   const lined = props.lined ?? base.lined;
   const bands = props.bands ?? base.bands;
   const ruled = props.ruled ?? base.ruled;
-  const laid: Laid = { number: numbers ? NUMBER : 0, fill, add: fill && Boolean(onAddField), menu: Boolean(rowMenu) };
+  const laid: Laid = { number: numbers ? NUMBER : 0, fill, add: fill && Boolean(onAddField), tools: rowTools.length, menu: Boolean(rowMenu) };
   useHeard((heard) => (source.listen ? source.listen(heard) : () => {}));
   const box = useRef<HTMLDivElement>(null);
   const [scrollTop, setScrollTop] = useState(0);
   // Rows of two lines are as tall as a row drawn measures; until one is, a guess at two lines and their room.
   const [twoTall, setTwoTall] = useState<number | null>(null);
-  const measures = Boolean(sub) && props.rowHeight === undefined;
+  const measures = Boolean(sub) && props.rowHeight === undefined && !asCards;
   const lineRow = useRowHeight(props.rowHeight ?? base.rowHeight);
   const guessed = useRowHeight(TWO_LINES);
-  const ROW = measures ? (twoTall ?? guessed) : lineRow;
-  // The heads stay a line tall over rows of two.
-  const HEAD = lineRow;
+  // A card is as tall as one drawn measures, with the room between cards; until one is, a guess at a line a field.
+  const [cardTall, setCardTall] = useState<number | null>(null);
+  const cardGuess = useRowHeight(source.fields.length * 20 + 22 + (sub ? 18 : 0));
+  const ROW = asCards ? (cardTall ?? cardGuess) + CARD_GAP : measures ? (twoTall ?? guessed) : lineRow;
+  // The heads stay a line tall over rows of two; cards have none in sight.
+  const HEAD = asCards ? 0 : lineRow;
   const [boxHeight, setBoxHeight] = useState(400 + ROW_BASE);
   const height = boxHeight - HEAD;
   // A table that follows chooses nothing at first, so it is not held at its top.
@@ -196,6 +236,26 @@ export function TableView(props: TableViewProps) {
   const edits = fields.some((field) => canEdit(field, takes || Boolean(source.add)));
   const total = count + (adds ? 1 : 0);
   const newRow = adds ? count : -1;
+  // The app's rows under the bands' headings, and the room each takes: its lines and the room round them, as measured.
+  const underLine = useRowHeight(ROW_BASE);
+  const [under, setUnder] = useState<{ line: number; gap: number; pad: number } | null>(null);
+  // Among cards, a band's heading is a line tall, not a card's height.
+  const bandRow = asCards ? lineRow : ROW;
+  const roomed = new Map<number, ComponentChildren[]>();
+  const rooms: Room[] = [];
+  if ((bandRows && source.bandOf) || (asCards && source.bandAt)) {
+    const { line, gap, pad } = under ?? { line: underLine, gap: 0, pad: 0 };
+    for (let index = 0; index < count; index += 1) {
+      const band = source.bandOf?.(index) ?? null;
+      if (!band && !source.bandAt?.(index)) continue;
+      const lines = band && bandRows ? bandRows(index, band) : null;
+      if (lines?.length) roomed.set(index, lines);
+      const px = (lines?.length ? lines.length * line + (lines.length - 1) * gap + pad : 0) + bandRow - ROW;
+      if (px) rooms.push({ at: index, px });
+    }
+  }
+  const space = spaced(ROW, total, rooms);
+  const laidHeight = useRef(space.height);
   const id = idOf(label);
   // A row may be chosen where it is a row of data that has come: not a band's heading, the New row or one loading.
   const pickable = (index: number) => index >= 0 && index < count && !source.bandAt?.(index) && !source.loading?.(index) && !source.failed?.(index);
@@ -214,7 +274,8 @@ export function TableView(props: TableViewProps) {
 
   useLayoutEffect(() => {
     const el = box.current!;
-    const watch = new ResizeObserver(([entry]) => entry && setBoxHeight(entry.contentRect.height));
+    // A table out of sight measures nothing wide: it is not narrow, and stays as it was drawn until it is seen again.
+    const watch = new ResizeObserver(([entry]) => entry && (setBoxHeight(entry.contentRect.height), entry.contentRect.width > 0 && setBoxWidth(entry.contentRect.width)));
     watch.observe(el);
     let waiting: number | null = null;
     const onScroll = () => {
@@ -248,9 +309,11 @@ export function TableView(props: TableViewProps) {
       setChosen(count);
       onChoose?.(count);
     }
-    if (!follow) return;
+    const tallBefore = laidHeight.current;
+    laidHeight.current = space.height;
+    if (!follow || before === count) return;
     const el = box.current!;
-    const to = followed(el.scrollTop, height, ROW, before, count);
+    const to = followedTall(el.scrollTop, height, ROW, tallBefore, space.height);
     if (to !== null) {
       el.scrollTop = to;
       setScrollTop(to);
@@ -273,8 +336,8 @@ export function TableView(props: TableViewProps) {
     const was = sighted.current;
     sighted.current = { chosen, height };
     if (chosen === null) return;
-    if (was.chosen === chosen && scrollFor(chosen, el.scrollTop, was.height, ROW) !== null) return;
-    const to = scrollFor(chosen, el.scrollTop, height, ROW);
+    if (was.chosen === chosen && scrollIn(space, chosen, el.scrollTop, was.height) !== null) return;
+    const to = scrollIn(space, chosen, el.scrollTop, height);
     if (to !== null) el.scrollTop = to;
   }, [chosen, height]);
 
@@ -486,7 +549,7 @@ export function TableView(props: TableViewProps) {
     return command ? act(command) : false;
   };
 
-  const at = windowOf(scrollTop, height, ROW, total);
+  const at = windowIn(space, scrollTop, height, ROW, total);
   const drawn: { index: number; row: Row | null }[] = source.read(at.first, Math.min(at.last, count)).map((row, offset) => ({ index: at.first + offset, row }));
   if (adds && newRow >= at.first && newRow < at.last) drawn.push({ index: newRow, row: null });
   // The row being edited is drawn wherever it is scrolled to, so its editor is not lost.
@@ -554,6 +617,23 @@ export function TableView(props: TableViewProps) {
     const tall = two.getBoundingClientRect().height + parseFloat(room.paddingTop) + parseFloat(room.paddingBottom) + parseFloat(getComputedStyle(line).borderBottomWidth);
     if (Math.abs(tall - (twoTall ?? 0)) > 0.25) setTwoTall(tall);
   });
+  // A card measured as drawn: its lines and the room round them.
+  useLayoutEffect(() => {
+    if (!asCards) return;
+    const card = box.current?.querySelector<HTMLElement>('.mg-row:not(.mg-band):not(.mg-row-new):not(.mg-row-loading):not(.mg-row-failed)');
+    if (!card) return;
+    const tall = card.getBoundingClientRect().height;
+    if (Math.abs(tall - (cardTall ?? 0)) > 0.25) setCardTall(tall);
+  });
+  // The app's rows under a band measured as drawn: a line, the gap between lines and the room round them.
+  useLayoutEffect(() => {
+    const room = box.current?.querySelector<HTMLElement>('.mg-band-under');
+    const line = room?.querySelector<HTMLElement>('.mg-band-under-line');
+    if (!room || !line) return;
+    const style = getComputedStyle(room);
+    const next = { line: line.getBoundingClientRect().height, gap: parseFloat(style.rowGap) || 0, pad: parseFloat(style.paddingTop) + parseFloat(style.paddingBottom) };
+    if (!under || Math.abs(next.line - under.line) > 0.25 || Math.abs(next.gap - under.gap) > 0.25 || Math.abs(next.pad - under.pad) > 0.25) setUnder(next);
+  });
 
   return (
     <div
@@ -566,6 +646,7 @@ export function TableView(props: TableViewProps) {
       data-numbers={numbers ? undefined : 'none'}
       data-foot={foot ? '' : undefined}
       data-two={sub ? '' : undefined}
+      data-cards={asCards ? '' : undefined}
       ref={box}
       tabIndex={0}
       role="grid"
@@ -575,7 +656,7 @@ export function TableView(props: TableViewProps) {
       aria-colcount={fields.length + (numbers ? 1 : 0)}
       aria-activedescendant={chosen === null || editing ? undefined : cellId(chosen, col)}
       aria-busy={busy || undefined}
-      style={{ '--mg-cols': columnsOf(widths, laid), '--mg-cols-width': widthOf(widths, laid), '--mg-row': `${ROW}px`, '--mg-head-row': `${HEAD}px` }}
+      style={{ '--mg-cols': columnsOf(widths, laid), '--mg-cols-width': asCards ? '100%' : widthOf(widths, laid), '--mg-row': `${ROW}px`, '--mg-head-row': `${HEAD}px`, '--mg-band-row': `${bandRow}px`, '--mg-tools-width': `${toolsWidth(laid)}px` }}
       onKeyDown={onKeyDown}
       onFocus={() => keys.current?.activate((command) => (box.current?.contains(document.activeElement) ? acting.current(command) : false))}
     >
@@ -598,6 +679,7 @@ export function TableView(props: TableViewProps) {
             <IconButton label="New field" icon="plus" onPress={onAddField} />
           </div>
         )}
+        {laid.tools > 0 && <div class="mg-cell mg-cell-tools" role="presentation" />}
         {laid.menu && <div class="mg-cell mg-cell-menu" role="presentation" />}
       </div>
       <div class="mg-table-rows" style={{ height: `${at.height}px` }}>
@@ -608,8 +690,15 @@ export function TableView(props: TableViewProps) {
           if (band !== null) {
             // Drawn apart: its name in capitals and its count in the faint ink beside it.
             const parts = bands === 'apart' ? (source.bandOf?.(index) ?? null) : null;
+            const lines = roomed.get(index);
             return (
-              <div key={index} class={`mg-row mg-band${parts ? ' mg-band-apart' : ''}`} role="row" aria-rowindex={index + 2} style={{ transform: `translateY(${index * ROW}px)` }}>
+              <div
+                key={index}
+                class={`mg-row mg-band${parts ? ' mg-band-apart' : ''}${lines ? ' mg-band-roomed' : ''}`}
+                role="row"
+                aria-rowindex={index + 2}
+                style={{ transform: `translateY(${space.top(index)}px)`, height: lines || asCards ? `${space.tall(index)}px` : undefined }}
+              >
                 <div class="mg-cell mg-band-cell" role="rowheader">
                   {parts ? (
                     <>
@@ -620,6 +709,15 @@ export function TableView(props: TableViewProps) {
                     band
                   )}
                 </div>
+                {lines && (
+                  <div class="mg-band-under" role="presentation">
+                    {lines.map((line, at) => (
+                      <div key={at} class="mg-band-under-line">
+                        {line}
+                      </div>
+                    ))}
+                  </div>
+                )}
               </div>
             );
           }
@@ -628,7 +726,7 @@ export function TableView(props: TableViewProps) {
           const loading = !isNew && !failed && Boolean(source.loading?.(index));
           if (failed || loading) {
             return (
-              <div key={index} class={`mg-row ${failed ? 'mg-row-failed' : 'mg-row-loading'}`} role="row" aria-rowindex={index + 2} aria-busy={loading || undefined} style={{ transform: `translateY(${index * ROW}px)` }}>
+              <div key={index} class={`mg-row ${failed ? 'mg-row-failed' : 'mg-row-loading'}`} role="row" aria-rowindex={index + 2} aria-busy={loading || undefined} style={{ transform: `translateY(${space.top(index)}px)` }}>
                 {numbers && (
                   <div class="mg-cell mg-frozen mg-number" role="rowheader">
                     {source.numberAt?.(index) ?? index + 1}
@@ -660,7 +758,7 @@ export function TableView(props: TableViewProps) {
               aria-rowindex={index + 2}
               aria-selected={picking ? isPicked : index === chosen}
               data-colour={isNew ? undefined : (source.colourAt?.(index) ?? undefined)}
-              style={{ transform: `translateY(${index * ROW}px)` }}
+              style={{ transform: `translateY(${space.top(index)}px)` }}
             >
               {numbers && (
                 <div
@@ -697,7 +795,7 @@ export function TableView(props: TableViewProps) {
                 );
                 if (open) {
                   return (
-                    <div key={field.id} id={cellId(index, column)} class={classes} role="gridcell">
+                    <div key={field.id} id={cellId(index, column)} class={classes} role="gridcell" data-label={asCards ? field.name : undefined}>
                       <CellEdit field={field} text={editing.text} busy={busy} onText={(text) => setEditing({ ...editing, text })} onKey={onEditKey} onLeave={() => void save('stay')} />
                     </div>
                   );
@@ -709,6 +807,7 @@ export function TableView(props: TableViewProps) {
                     id={cellId(index, column)}
                     class={classes}
                     role="gridcell"
+                    data-label={asCards ? field.name : undefined}
                     aria-selected={here}
                     aria-readonly={edits && !may ? true : undefined}
                     onClick={(event) => {
@@ -732,6 +831,19 @@ export function TableView(props: TableViewProps) {
                 );
               })}
               {after(String(index))}
+              {laid.tools > 0 && (
+                <div class="mg-cell mg-cell-tools" role="gridcell" data-menu-too={laid.menu || undefined}>
+                  {!isNew &&
+                    row &&
+                    rowTools.map((tool) =>
+                      tool.hidden?.(row, index) ? (
+                        <span key={tool.id} class="mg-row-tool-room" aria-hidden="true" />
+                      ) : (
+                        <IconButton key={tool.id} label={typeof tool.label === 'string' ? tool.label : tool.label(row, index)} icon={tool.icon} onPress={() => tool.run(row, index)} />
+                      ),
+                    )}
+                </div>
+              )}
               {laid.menu && (
                 <div class="mg-cell mg-cell-menu" role="gridcell">
                   {!isNew && row && <IconButton label={`More for row ${source.numberAt?.(index) ?? index + 1}`} icon="more" menu={rowMenu} menuContext={rowMenuContext ? rowMenuContext(row, index) : String(index)} />}

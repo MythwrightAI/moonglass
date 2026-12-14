@@ -91,12 +91,14 @@ function Settings({ theme, setTheme, listen, app }: Look & { app: MoonGlass }) {
 /** Registers Help and settings and its sections with the app. */
 export function addHelp(app: MoonGlass, look: Look): void {
   app.dialogs.add({ id: 'help', title: 'Help and settings', key: 'f1', size: 'large' });
-  app.dialogs.addSection('help', { id: 'settings', title: 'Settings', body: () => <Settings {...look} app={app} /> });
-  app.dialogs.addSection('help', { id: 'keys', title: 'Keyboard shortcuts', body: () => <HotkeysPage app={app} /> });
-  app.dialogs.addSection('help', { id: 'tour', title: 'Tour', body: () => <Tour /> });
+  app.dialogs.addSection('help', { id: 'settings', title: 'Settings', group: 'You', glyph: 'gear', body: () => <Settings {...look} app={app} /> });
+  app.dialogs.addSection('help', { id: 'keys', title: 'Keyboard shortcuts', group: 'You', glyph: 'kind-text', body: () => <HotkeysPage app={app} /> });
+  app.dialogs.addSection('help', { id: 'tour', title: 'Tour', group: 'This demo', glyph: 'play', action: { label: 'Start the tour', glyph: 'play', run: () => app.toasts.add('The tour begins') }, body: () => <Tour /> });
   app.dialogs.addSection('help', {
     id: 'about',
     title: 'About',
+    group: 'This demo',
+    glyph: 'page',
     body: () => (
       <>
         <p>moon glass, the editor kit: this demo is a vehicle factory laid out as an editor is.</p>

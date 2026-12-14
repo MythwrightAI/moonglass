@@ -36,7 +36,7 @@ export interface PageHeadProps {
   where?: readonly PageWhere[];
   /** What stands between the steps of where it is: › by default. */
   sep?: string;
-  /** The page's icon, before its title in the top row. */
+  /** The page's icon or mark, the app's, before its title: in the top row, and in a big or compact head (gap 59). */
   icon?: ComponentChildren;
 }
 
@@ -97,7 +97,14 @@ export function PageHead({ title, said, actions, quiet, children, label, look = 
       )}
       <header class="mg-page-head">
         <div class="mg-page-titles">
-          <h1 class="mg-page-title">{title}</h1>
+          <h1 class="mg-page-title">
+            {icon && (
+              <span class="mg-page-icon mg-page-mark" aria-hidden="true">
+                {icon}
+              </span>
+            )}
+            {title}
+          </h1>
           {said && <p class="mg-page-said">{said}</p>}
         </div>
         {(actions || quiet) && (

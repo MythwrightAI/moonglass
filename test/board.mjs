@@ -171,6 +171,41 @@ try {
   await page.waitForFunction(settled, lanes, { timeout: 5000 }).catch(() => {});
   const after = await laid();
   said(naming === 5 && lastLane?.id === 'SO-52310' && lastLane.whole && lastLane.drawn <= 30 && after.overlaps.length === 0, `m shows the letters (${naming}); End reaches the last of 300 whole in sight, ${lastLane?.drawn} drawn, nothing overlapping`);
+
+  // Gap 44: the count at the head's right end, a menu beside a column's name by pointer and keys, its context the
+  // column's; and the head's and a card's room, the name's weight and the count's type as tokens.
+  const head = await page.evaluate((lanes) => {
+    const column = document.querySelector(`${lanes} .mg-board-column`);
+    const box = column.querySelector('.mg-board-head').getBoundingClientRect();
+    const count = column.querySelector('.mg-board-count');
+    const name = column.querySelector('.mg-board-name').getBoundingClientRect();
+    const menu = column.querySelector('.mg-board-head [aria-haspopup="menu"]');
+    const room = getComputedStyle(column.querySelector('.mg-board-head'));
+    return { countEnd: Math.round(box.right - parseFloat(room.paddingRight) - count.getBoundingClientRect().right), countFont: getComputedStyle(count).fontFamily === getComputedStyle(column.querySelector('.mg-board-name')).fontFamily, menuAfter: menu && Math.round(menu.getBoundingClientRect().left - name.right), label: menu?.getAttribute('aria-label') };
+  }, lanes);
+  const menuItems = () => page.evaluate(() => [...document.querySelectorAll('.mg-menu:not([data-presence="leaving"]) [role^="menuitem"]')].map((one) => one.textContent.trim()));
+  await page.locator(`${lanes} .mg-board-column >> nth=1`).locator('.mg-board-head [aria-haspopup="menu"]').click();
+  await page.waitForSelector('.mg-menu:not([data-presence="leaving"]) [role^="menuitem"]', { timeout: 3000 }).catch(() => {});
+  const byPointer = await menuItems();
+  await page.keyboard.press('Escape');
+  await page.waitForFunction(() => !document.querySelector('.mg-menu:not([data-presence="leaving"])'), null, { timeout: 3000 }).catch(() => {});
+  await page.locator(`${lanes} .mg-board-column >> nth=0`).locator('.mg-board-head [aria-haspopup="menu"]').focus();
+  await page.keyboard.press('Enter');
+  await page.waitForSelector('.mg-menu:not([data-presence="leaving"]) [role^="menuitem"]', { timeout: 3000 }).catch(() => {});
+  const byKeys = await menuItems();
+  await page.keyboard.press('Enter');
+  await page.waitForFunction(() => [...document.querySelectorAll('.mg-toast')].some((one) => one.textContent.includes('The rules for')), null, { timeout: 3000 }).catch(() => {});
+  const ran = await page.evaluate(() => [...document.querySelectorAll('.mg-toast')].map((one) => one.textContent).find((one) => one.includes('The rules for')));
+  said(head.countEnd >= 0 && head.countEnd <= 1 && head.countFont && head.menuAfter >= 0 && head.menuAfter <= 10 && /^Rules for /.test(byPointer[0] ?? '') && byPointer[0] !== byKeys[0] && /The rules for/.test(ran ?? ''), `the count at the head's right end in its words; a menu just after a column's name (${head.label}), its own by the pointer (${byPointer[0]}) and by the keys (${ran})`);
+  await page.evaluate(() => window.moonglassDemo.app.tokens.apply({ 'board-head-top': 10, 'board-head-side': 12, 'board-head-bottom': 6, 'board-name-weight': 650, 'board-count-size': 13, 'board-count-weight': 650, 'board-card-block': 9, 'board-card-inline': 10, 'board-card-lines': 5 }));
+  const tokened = await page.evaluate((lanes) => {
+    const head = getComputedStyle(document.querySelector(`${lanes} .mg-board-head`));
+    const count = getComputedStyle(document.querySelector(`${lanes} .mg-board-count`));
+    const card = getComputedStyle(document.querySelector(`${lanes} .mg-board-card`));
+    return `${head.paddingTop} ${head.paddingRight} ${head.paddingBottom}; ${getComputedStyle(document.querySelector(`${lanes} .mg-board-name`)).fontWeight}; ${count.fontSize} ${count.fontWeight}; ${card.paddingTop} ${card.paddingLeft} ${card.rowGap}`;
+  }, lanes);
+  await page.evaluate(() => window.moonglassDemo.app.tokens.apply({ 'board-head-top': 8, 'board-head-side': 10, 'board-head-bottom': 8, 'board-name-weight': 600, 'board-count-size': 11, 'board-count-weight': 400, 'board-card-block': 7, 'board-card-inline': 9, 'board-card-lines': 4 }));
+  said(tokened === '10px 12px 6px; 650; 13px 650; 9px 10px 5px', `a head's room, its name's weight, its count's type and a card's room by tokens (${tokened})`);
   said(errors.length === 0, `the page threw nothing${errors.length ? `: ${errors.join(' | ')}` : ''}`);
   await page.close();
 } finally {
