@@ -4,6 +4,20 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.150.0 (2026-12-14)
+
+A side inbox's search and Saved between its name and its lines (gap 199).
+
+- `InboxLines seek`: a search box over the head's row as Mythwright's side panel's `.panel-seek`, 28 px at 12.5 px, 10 px
+  in, its keys inside at its right until something is typed; the app narrows its lines.
+- `InboxLines entry`: a line of the panel under it, as Mythwright's Saved (`.saved-entry`): its mark at 13 px, its words
+  and its count, 4 by 6 px in.
+- What is typed in the search is asked for: the lines follow it at once, though the pointer rests on the list.
+- The demo's Side inbox has a third panel with both; `test/inboxside.mjs` measures them. The shots `inbox-side` and `switcher-foot` taken again.
+- Fixed: 0.146.0's words beside a `Panel`'s title used the class of a `PanelLine`'s words, `mg-boxed-said`, and cut a list
+  line's words to one line in the dim ink (the whole suite's `cardparts` failed on it). They are `mg-boxed-head-said`.
+- `test/cardparts.mjs` waits for the fades the pointer left before its shot.
+
 ## 0.149.0 (2026-12-14)
 
 Key caps on the font's own line, a label's weight, a tools tab's mark at 12 px (gaps 238, 239 and 245).

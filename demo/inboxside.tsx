@@ -3,10 +3,10 @@
 // line its sender and when over its words on two lines at most, the workspace at the panel's foot (gap 179); Saved under
 // its way back, each line where it was said.
 
-import { useEffect, useState } from 'preact/hooks';
+import { useEffect, useMemo, useState } from 'preact/hooks';
 import type { MoonGlass } from '../src/core/app.ts';
 import type { InboxChange, InboxLine, InboxSource } from '../src/core/inbox.ts';
-import { InboxLines, WorkspaceSwitcher } from '../src/preact/index.ts';
+import { Glyph, InboxLines, WorkspaceSwitcher } from '../src/preact/index.ts';
 import { useHeard } from '../src/preact/workbench.tsx';
 
 // As the panel has them: who said it over the words.
@@ -82,9 +82,34 @@ function SideInbox({ app }: { app: MoonGlass }) {
           <WorkspaceSwitcher look="foot" id={space.toLowerCase()} name={space} menu="demo.foot-workspaces" letters={1} />
         </div>
       </div>
+      <SoughtInbox app={app} source={source} />
       <div class="demo-sideinbox-panel" data-demo-saved>
         <InboxLines look="side" source={saved} label="Saved" app={app} dwell={0} title="Saved" back={{ label: 'Back to the inbox', onPress: () => app.toasts.add('Back to the inbox') }} onOpen={(line) => app.toasts.add(`${line.title}: opened`)} />
       </div>
+    </div>
+  );
+}
+
+/** The inbox with its search and Saved between its name and its lines, as Mythwright's side panel (gap 199). */
+function SoughtInbox({ app, source }: { app: MoonGlass; source: InboxSource }) {
+  const [words, setWords] = useState('');
+  const sought = useMemo<InboxSource>(() => {
+    const wanted = words.trim().toLowerCase();
+    return { ...source, lines: () => source.lines().filter((one) => !wanted || `${one.title} ${one.said}`.toLowerCase().includes(wanted)) };
+  }, [source, words]);
+  return (
+    <div class="demo-sideinbox-panel" data-demo-sought>
+      <InboxLines
+        look="side"
+        source={sought}
+        label="Inbox, searched"
+        app={app}
+        dwell={0}
+        title="Inbox"
+        seek={{ value: words, onInput: setWords, placeholder: 'Search the inbox', keys: 'Alt /' }}
+        entry={{ label: 'Saved', count: SAVED.length, mark: <Glyph name="bookmark" path="M6 3h12v18l-6-4-6 4z" />, tip: 'What you saved to come back to', onPress: () => app.toasts.add('Saved opened') }}
+        onOpen={(line) => app.toasts.add(`${line.title}: opened`)}
+      />
     </div>
   );
 }

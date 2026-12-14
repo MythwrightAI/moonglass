@@ -31,7 +31,7 @@ export function Panel({ title, count, said, end, label, look, children }: { titl
         <header class="mg-boxed-head">
           {title && <h2 class="mg-boxed-title">{title}</h2>}
           {count !== undefined && count !== null && <span class="mg-boxed-count">{count}</span>}
-          {said && <span class="mg-boxed-said">{said}</span>}
+          {said && <span class="mg-boxed-head-said">{said}</span>}
           {end && <span class="mg-boxed-end">{end}</span>}
         </header>
       )}

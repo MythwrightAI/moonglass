@@ -54,7 +54,7 @@ try {
     const action = box.querySelector('.mg-settings-action').getBoundingClientRect();
     const s = getComputedStyle(words);
     const panel = document.querySelector(`${body} [data-panel="gates"] .mg-boxed[data-said]`);
-    return { text: words.textContent, gap: w.left - title.right, toAction: action.left - w.right, colour: s.color, dim: getComputedStyle(document.querySelector(body)).getPropertyValue('--mg-dim').trim(), wrap: s.whiteSpace, size: s.fontSize, panel: panel?.querySelector('.mg-boxed-said')?.textContent, panelTitle: panel ? getComputedStyle(panel.querySelector('.mg-boxed-title')).flexGrow : null };
+    return { text: words.textContent, gap: w.left - title.right, toAction: action.left - w.right, colour: s.color, dim: getComputedStyle(document.querySelector(body)).getPropertyValue('--mg-dim').trim(), wrap: s.whiteSpace, size: s.fontSize, panel: panel?.querySelector('.mg-boxed-head-said')?.textContent, panelTitle: panel ? getComputedStyle(panel.querySelector('.mg-boxed-title')).flexGrow : null };
   }, body);
   said(head.text === 'what lorries come in by, and when each is opened' && Math.round(head.gap) === 8 && Math.round(head.toAction) === 8 && head.wrap === 'nowrap', `words beside the title, 8 px after it and taking the room to the action (${Math.round(head.gap)}, ${Math.round(head.toAction)}), on one line`);
   said(head.size === '13px', `at ${head.size} in the dim ink (${head.colour})`);

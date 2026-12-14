@@ -252,7 +252,7 @@
 /* Words beside a section's title (gap 197, Mythwright's `.panel-head .muted`): in the dim ink, taking the room, cut
    short with an ellipsis; the title then as wide as its words. */
 .mg-settings-said,
-.mg-boxed-said {
+.mg-boxed-head-said {
   flex: 1;
   min-width: 0;
   overflow: hidden;

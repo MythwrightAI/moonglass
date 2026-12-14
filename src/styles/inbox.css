@@ -359,3 +359,89 @@
 .mg-inbox[data-look='side'] .mg-inbox-mark {
   display: none;
 }
+
+/* A search over the head's row and a line of the panel under it (gap 199), as Mythwright's side panel's `.panel-seek`
+   and `.saved-entry`: the box 28 px tall at 12.5 px, 10 px in and 8 over what follows, its keys inside at its right;
+   the line 4 by 6 px in, 8 px from the panel's edges, in the dim ink with its mark at 13 px and its count faint. */
+.mg-inbox-seek {
+  position: relative;
+  display: flex;
+  flex: none;
+  min-width: 0;
+  margin: 0 10px 8px;
+}
+
+.mg-inbox-seek > .mg-input {
+  flex: 1;
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  height: calc(28px * var(--mg-tall));
+  min-height: 0;
+  padding: 0 8px;
+  border-color: var(--mg-line);
+  background: var(--mg-bg);
+  font-size: calc(12.5px * var(--mg-size));
+}
+
+.mg-inbox-seek[data-keyed] > .mg-input {
+  padding-right: calc(14px + 44px * var(--mg-size));
+}
+
+.mg-inbox-seek-keys {
+  position: absolute;
+  top: 50%;
+  right: 5px;
+  padding: 1px 5px;
+  transform: translateY(-50%);
+  color: var(--mg-faint);
+  font: calc(11px * var(--mg-size)) var(--mg-font);
+  pointer-events: none;
+}
+
+.mg-inbox-entry {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  margin: 0 8px 4px;
+  padding: 4px 6px;
+  border: 0;
+  border-radius: var(--mg-radius);
+  background: transparent;
+  color: var(--mg-dim);
+  font: inherit;
+  font-size: calc(13px * var(--mg-size));
+  text-align: left;
+  cursor: pointer;
+}
+
+.mg-inbox-entry:hover,
+.mg-inbox-entry:focus-visible {
+  background: var(--mg-hover, rgba(255, 255, 255, 0.05));
+  color: var(--mg-text);
+}
+
+.mg-inbox-entry-mark {
+  display: inline-flex;
+  width: 13px;
+  height: 13px;
+}
+
+.mg-inbox-entry-mark .mg-icon {
+  width: 100%;
+  height: 100%;
+}
+
+.mg-inbox-entry-words {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mg-inbox-entry-count {
+  color: var(--mg-faint);
+  font-size: calc(12px * var(--mg-size));
+}

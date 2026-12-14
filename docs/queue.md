@@ -12,6 +12,13 @@ demo entries, a decision entry, `docs/parts.md` and the changelog. Versions stay
 - The whole suite on 0.142.0's tree (8bc48a9), the batch's end, covering 0.136.0 to 0.142.0: 129 of 130 passed; `system`
   failed once on the palette offering the demo's System switches before System (their names began alike). Renamed
   Section switches in 0.143.0, after which `system`, `systemswitches` and `emojigroups` passed in three copies at once.
+- The whole suite on 0.149.0's tree, the batch 0.144.0 to 0.149.0: 132 of 133 passed; `cardparts` failed on
+  its shot in each of four runs: 0.146.0's words beside a Panel's title had taken a PanelLine's class (`mg-boxed-said`).
+  Renamed `mg-boxed-head-said` in 0.150.0, after which `cardparts`, `reading`, `yardsettings`, `packages`, `start` and
+  `figurerows` passed.
+- 0.150.0 (gap 199 and the fix above): `inboxside`, `cardparts`, `yardsettings` and `switcherfoot` passed in three
+  copies at once (the shots `inbox-side` and `switcher-foot` taken again, the Side inbox having a third panel); `inbox`
+  on its tree.
 - 0.149.0 (gaps 238, 239 and 245): `launch`, `tools` and `halfpixel` passed in three copies at once (shots
   `launch-parts` and `tools-docs` taken again); `hotkeys` and `overlays` on its tree.
 - 0.148.0 (gaps 184, 211 and 214): `pinnedlines.mjs` passed in three copies at once; `outline`, `sidelines`,
@@ -461,6 +468,12 @@ it was to go with, are in 0.68.0 and 0.69.0):
   no token for it. A token for it, worn by every look.
 
 ## Notes for whoever is next
+
+- A class a part gives its own words is looked for first (`grep -rn` over `src/`): 0.146.0 gave a Panel head's words
+  `mg-boxed-said`, a PanelLine's class since 0.102.0, and only the whole suite's shot of the card types caught it.
+- Gaps left after 0.150.0 (2026-12-14): 182 (drawer tabs in a peek's head, Mythwright's `DrawerTabs`, `pagetop.tsx`),
+  205, 208, 226, 232's half pixel if the client still reads it (today's menu is 4 px under its anchor, the kit's 2),
+  284, 146, 147, 148; and from 233 up 233 to 237, 240 to 244, 246 to 248.
 
 - A group of the dock is clipped, never scrolled (`overflow: clip`, 0.71.0): a check that pressed something past a
   group's edge used to pass because Playwright scrolled the group to it. A `Popover` is kept inside a holder that clips

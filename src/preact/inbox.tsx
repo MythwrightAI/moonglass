@@ -37,6 +37,13 @@ export interface InboxProps {
   /** A row over the lines: what waits said at its left (`3 unread`), a button for all of them at its right. */
   said?: ComponentChildren;
   all?: { label: string; onPress: () => void; disabled?: boolean };
+  /**
+   * A search over the head's row, as Mythwright's side panel has (gap 199, `.panel-seek`): a box 28 px tall at 12.5 px with
+   * its keys inside at the right until something is typed. The app narrows its lines by what is typed.
+   */
+  seek?: { value: string; onInput: (words: string) => void; placeholder: string; keys?: string };
+  /** A line of the panel under the search, as Mythwright's Saved (gap 199, `.saved-entry`): its mark, words and count. */
+  entry?: { label: string; count?: number; mark?: ComponentChildren; tip?: string; onPress: () => void };
 }
 
 const BUTTONS: { change: InboxChange; label: string; key: string; mark: string }[] = [
@@ -45,7 +52,7 @@ const BUTTONS: { change: InboxChange; label: string; key: string; mark: string }
   { change: 'done', label: 'Done', key: 'd', mark: '✓' },
 ];
 
-export function InboxLines({ source, label, app, onOpen, dwell = READ_DWELL_MS, look = 'list', title, back, titleEnd, said: headSaid, all }: InboxProps) {
+export function InboxLines({ source, label, app, onOpen, dwell = READ_DWELL_MS, look = 'list', title, back, titleEnd, said: headSaid, all, seek, entry }: InboxProps) {
   useHeard((heard) => source.listen(heard));
   const lines = source.lines();
   const byId = useMemo(() => new Map(lines.map((one) => [one.id, one])), [lines]);
@@ -59,10 +66,14 @@ export function InboxLines({ source, label, app, onOpen, dwell = READ_DWELL_MS, 
   const markedUnread = useRef(new Set<string>());
   for (const one of lines) lastSeen.current.set(one.id, one);
   const now = lines.map((one) => one.id);
-  const held = heldOrder(shown, now, holding);
+  // What is typed in the search is asked for: the lines follow it at once, though the pointer is on the list (gap 199).
+  const sought = useRef(seek?.value ?? '');
+  const searched = (seek?.value ?? '') !== sought.current;
+  sought.current = seek?.value ?? '';
+  const held = heldOrder(searched ? now : shown, now, holding && !searched);
   // Not held, what is drawn is what there is; the order kept is brought up to date as soon as it is let go.
   useLayoutEffect(() => {
-    if (!holding && held.order.join('\u0000') !== shown.join('\u0000')) setShown(held.order);
+    if ((!holding || searched) && held.order.join('\u0000') !== shown.join('\u0000')) setShown(held.order);
   });
 
   // Changes asked and not yet answered (decision 0065): each line drawn as it will be, put back if refused.
@@ -178,6 +189,19 @@ export function InboxLines({ source, label, app, onOpen, dwell = READ_DWELL_MS, 
           </span>
           {titleEnd && <span class="mg-inbox-top-end">{titleEnd}</span>}
         </div>
+      )}
+      {seek && (
+        <label class="mg-inbox-seek" data-keyed={seek.keys && !seek.value ? '' : undefined}>
+          <input type="search" class="mg-input" value={seek.value} placeholder={seek.placeholder} aria-label={seek.placeholder} onInput={(event) => seek.onInput(event.currentTarget.value)} />
+          {seek.keys && !seek.value && <kbd class="mg-inbox-seek-keys">{seek.keys}</kbd>}
+        </label>
+      )}
+      {entry && (
+        <button type="button" class="mg-inbox-entry" {...(entry.tip ? tooltip(entry.tip) : {})} onClick={entry.onPress}>
+          {entry.mark && <span class="mg-inbox-entry-mark" aria-hidden="true">{entry.mark}</span>}
+          <span class="mg-inbox-entry-words">{entry.label}</span>
+          {entry.count ? <span class="mg-inbox-entry-count">{entry.count}</span> : null}
+        </button>
       )}
       {(headSaid || all) && (
         <div class="mg-inbox-head">

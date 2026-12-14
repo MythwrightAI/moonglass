@@ -73,6 +73,8 @@ try {
   const one = columns.find((column) => column.cards === 1);
   said(one && near(one.height, 48.85, 0.2) && columns.every((column) => near(column.link, 28) && column.underline === 'underline' && column.border === '0px' && column.ground === 'rgba(0, 0, 0, 0)'), `a release's column of one card is ${one?.height.toFixed(2)} px tall, each card a link ${columns[0].link} px tall, underlined with no box`);
   await page.mouse.move(1590, 990);
+  // What the pointer left fades back as it goes: the shot waits for every fade to end (a card type's line was taken mid-way).
+  await page.waitForFunction(() => document.getAnimations().every((one) => !(one instanceof CSSTransition) || one.playState !== 'running'), null, { timeout: 3000 }).catch(() => {});
   await pictures.look(page, 'card-parts', { mask: ['.mg-topbar .mg-spark', '.mg-toasts'] });
   await page.click(`${body} [data-card="line-19"]`);
   await page.waitForSelector('.mg-toast:has-text("line-19 opened on its board")');

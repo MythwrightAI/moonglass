@@ -104,6 +104,28 @@ try {
   await page.click(`${saved} .mg-inbox-back`);
   await page.waitForSelector('.mg-toast:has-text("Back to the inbox")');
   said(true, "Saved's way back is pressed");
+  // Gap 199: the search and Saved between the panel's name and its lines.
+  const sought = '.mg-view:not([hidden]) [data-demo-sought]';
+  const row = await page.evaluate((sought) => {
+    const panel = document.querySelector(`${sought} .mg-inbox`).getBoundingClientRect();
+    const box = document.querySelector(`${sought} .mg-inbox-seek input`);
+    const b = box.getBoundingClientRect();
+    const entry = document.querySelector(`${sought} .mg-inbox-entry`);
+    const e = getComputedStyle(entry);
+    const top = document.querySelector(`${sought} .mg-inbox-top`).getBoundingClientRect();
+    const first = document.querySelector(`${sought} .mg-inbox-line`)?.getBoundingClientRect();
+    return { height: b.height, size: getComputedStyle(box).fontSize, left: b.left - panel.left, keys: document.querySelector(`${sought} .mg-inbox-seek-keys`)?.textContent, entry: [e.padding, entry.textContent], order: top.bottom <= b.top && b.bottom <= entry.getBoundingClientRect().top && entry.getBoundingClientRect().bottom <= (first?.top ?? 0) };
+  }, sought);
+  said(Math.abs(row.height - 28) < 0.1 && row.size === '12.5px' && Math.round(row.left) === 10 && row.keys === 'Alt /', `the search ${row.height} px at ${row.size}, ${Math.round(row.left)} px in, its keys inside (${row.keys})`);
+  said(row.entry[0] === '4px 6px' && row.entry[1] === 'Saved2' && row.order, `Saved under it, 4 by 6 px in with its count (${row.entry[1]}), the name over both and the lines under`);
+  await page.click(`${sought} .mg-inbox-seek input`);
+  await page.keyboard.type('wider');
+  await page.waitForFunction((sought) => document.querySelectorAll(`${sought} .mg-inbox-line`).length === 1, sought, { timeout: 3000 }).catch(() => {});
+  const narrowed = await page.evaluate((sought) => ({ lines: document.querySelectorAll(`${sought} .mg-inbox-line`).length, keys: document.querySelectorAll(`${sought} .mg-inbox-seek-keys`).length }), sought);
+  said(narrowed.lines === 1 && narrowed.keys === 0, `what is typed narrows the lines the app gives (${narrowed.lines}), the keys gone from the box`);
+  await page.click(`${sought} .mg-inbox-entry`);
+  await page.waitForFunction(() => [...document.querySelectorAll('.mg-toast')].some((one) => one.textContent.includes('Saved opened')), null, { timeout: 3000 }).catch(() => {});
+  said(await page.evaluate(() => [...document.querySelectorAll('.mg-toast')].some((one) => one.textContent.includes('Saved opened'))), 'Saved pressed, the app opens it');
   said((await unreachable(page)).length === 0, `every command of the demo has a key or the palette (${(await unreachable(page)).join(', ') || 'none left'})`);
   said(errors.length === 0, `no page errors (${errors.join('; ') || 'none'})`);
 } catch (error) {
