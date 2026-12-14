@@ -11,9 +11,12 @@ import type { Answer } from './windowed.ts';
 export interface OutlineColumn {
   id: string;
   name: string;
-  kind: 'toggle' | 'mark';
+  /** A box to tick, a mark turned in turn, or words only read (a file's size, when it changed: gap 89). */
+  kind: 'toggle' | 'mark' | 'words';
   /** A mark column's marks, in turn; the first is none. */
   marks?: readonly string[];
+  /** A words column's width in pixels, its words at the right (by default 72). */
+  width?: number;
 }
 
 export interface OutlineNode extends TreeNode {

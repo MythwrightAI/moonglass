@@ -153,7 +153,10 @@ app.tokens.text('front-line'); app.tokens.lines('front-examples'); app.tokens.ch
   `fit-lines` (3), `clamp-lines` (2), `display-max` (28 px), `display-min` (18 px), `display-base` (12 px), `display-vw` (1.2),
   `page-margin` (0 px), and `backdrop-density`, `backdrop-speed`, `backdrop-pops`.
 - Each value is checked on its own: a refused one is said in a sentence (`"content-width" is a number of pixels from
-  320 to 2400 (by default 1080); 9000 is outside that.`) and keeps its last good value.
+  320 to 2400 or a length written in CSS (by default 1080); 9000 is outside that.`) and keeps its last good value.
+- A size with `lengths` (decision 0091: `page-margin`, `content-width`, `peek-width`, and an app's own) also takes a
+  length written in CSS, as `clamp(18px, 3vw, 40px)`: numbers with their units, `clamp`, `min`, `max` and `calc`, and
+  `+ - * /`, its brackets closed, at most 120 characters (`cssLengthRefusal`). Nothing else reaches its variable.
 - Tokens of words (decision 0057): `text` (one line by default, `lines` for more, never empty unless `blank`, at most
   `most` characters, 200 by default; with `css`, set as a CSS string), `list` (`least` to `most` lines, each one line,
   never empty, at most `longest` characters; copied and frozen as taken) and `choice` (one of `choices`, said exactly;
@@ -430,10 +433,17 @@ app.commands.add({ id: 'workspace.search', name: 'Search the workspace', run: ()
   lesser line (a channel's member). Tokens, each default today's: `outline-title-size` (13), `outline-title-weight`
   (600), `outline-tool` (22), `outline-height` (28), `outline-small-height` (26), `outline-small-size` (12.5) and
   `outline-keys-size` (10.5).
+- As a rail drawn flat (ArgoFab's asks, 0.68.0, decision 0091): `marks="drawn"` draws a line's `mark` and leaves it
+  unread, its `note` saying it; `indent="none"` puts every line on one left edge, the levels still said; `insideSaid`
+  gives the words of the dot on a folded heading holding the current one; `cursorMark="ring"` leaves the keyboard's line
+  unfilled, the focus ring alone; `tagInk="accent"` draws a tag in the accent.
+- A column of words (gap 89): `kind: 'words'` with its `width` (72 by default), read only, faint, at the right in figures
+  of one width (a file's size, when it changed). A boxed panel's title by the tokens `boxed-title-size` (15) and
+  `boxed-title-weight` (650), for a place's crumbs as its head.
 - Pure: `statesOf`, `opens`, `cursorOf`, `outlineKey`, `guidesOf`.
 
-`test/outline.test.ts`; `test/outlines.mjs`, with the shots `outline-workspace` and `outline-rail`. The demo's Workspace
-(Alt+Shift+K) and Rail (Alt+Shift+Y).
+`test/outline.test.ts`; `test/outlines.mjs`, with the shots `outline-workspace` and `outline-rail`; `test/repo.mjs`, with
+the shot `outline-repo`. The demo's Workspace (Alt+Shift+K), Rail (Alt+Shift+Y) and Repository (Alt+Shift+P).
 
 ## An outline's lazy children
 
@@ -974,6 +984,8 @@ const channel: MessageSource = { messages: () => had, listen, older: fetchOlder,
 - `time` (gap 83): a message's time in the app's words, `(at) => string`, beside the name, beside a carried message
   and in what is read out, so an app writes the reader's clock and zone (`7:23 PM MST`); the kit's `messageTime`
   (`14:05`) by default. The demo's thread writes its times on a twelve-hour clock.
+- `onLink(href, event)` (gap 94): told a link in a message is followed, before the page follows it, as `Prose`'s;
+  true where the app went there itself, so its own address opens in place rather than reloading the page.
 
 `test/messages.test.ts`; `test/messages.mjs`, with the shot `message-list`. The demo's Channel (Alt+Shift+M).
 

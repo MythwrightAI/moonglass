@@ -2,7 +2,7 @@
 //
 // - the first line measured from an element above the stage (a gap under the head), and from a share of the window;
 // - the foot held: the field's top stays where it is as a remark under it comes and goes (and moves without it held);
-// - the page's margin kept outside ‹ and › on a narrow window (`page-margin`);
+// - the page's margin kept outside ‹ and › on a narrow window (`page-margin`), and as a length written in CSS;
 // - ‹ and › at the middle of the first line and the foot's top (`navAt="between"`);
 // - the foot as wide as the page (`footWidth="page"`);
 // - a slide arriving already fitted: its text a step smaller than its own size, not than 1em (FitText at any level);
@@ -134,6 +134,13 @@ try {
   await page.mouse.move(700, 890);
   await frames(page, 3);
   await pictures.look(page, 'framed-stage', { clip: await page.locator('.demo-layout-stage').boundingBox() });
+  // A length written in CSS: 3vw of 1440 px is 43.2, held between 18 and 40; one reaching beyond its variable refused.
+  const lengthSaid = await page.evaluate(() => window.moonglassDemo.app.tokens.apply({ 'page-margin': 'clamp(18px, 3vw, 40px)' }).refused);
+  await frames(page);
+  const clamped = await frame(page);
+  const beyond = await page.evaluate(() => window.moonglassDemo.app.tokens.apply({ 'page-margin': '10px; color: red' }).refused[0] ?? '');
+  const lengthKept = await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--mg-stage-page-margin').trim());
+  said(lengthSaid.length === 0 && clamped.footWidth === clamped.frameWidth - 80 && /is not one of them\.$/.test(beyond) && lengthKept === 'clamp(18px, 3vw, 40px)', `the page's margin as a length written in CSS (clamp(18px, 3vw, 40px): the foot ${clamped.footWidth} of ${clamped.frameWidth} px), one reaching beyond it refused (${beyond.split(': ').at(-1)}) and the last good one kept`);
   await page.evaluate(() => window.moonglassDemo.app.tokens.apply({ 'page-margin': 0 }));
   await choose(page, 'The foot', 'Foot moves');
   await choose(page, '‹ and ›', 'Nav in the room');

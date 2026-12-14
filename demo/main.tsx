@@ -46,6 +46,7 @@ import { addPlaces } from './places.tsx';
 import { addTokens } from './tokens.tsx';
 import { addSteps } from './steps.tsx';
 import { addOutlines } from './outlines.tsx';
+import { addRepo } from './repo.tsx';
 import { addInbox } from './inbox.tsx';
 import { addReadme } from './readme.tsx';
 import { addDeliveries } from './deliveries.tsx';
@@ -394,6 +395,7 @@ addPlaces(app, startLayout);
 addTokens(app);
 addSteps(app);
 addOutlines(app);
+addRepo(app);
 addInbox(app);
 addReadme(app);
 addDeliveries(app);
@@ -566,6 +568,7 @@ app.keymaps.add({
       'alt+shift+a': 'view.open.atlas',
       'alt+shift+u': 'view.open.measures',
       'alt+shift+o': 'view.open.workshops',
+      'alt+shift+p': 'view.open.repo',
       'alt+shift+h': 'view.open.start',
       'alt+shift+g': 'view.open.guide',
       'alt+o': 'order.new',

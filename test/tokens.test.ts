@@ -24,7 +24,7 @@ test('every kit token starts inside its own range, and each one that is CSS name
 test('a value is refused in a sentence naming the token, what it takes and its default', () => {
   assert.equal(tokenRefusal(byId('slide-ms'), 400), null);
   assert.equal(tokenRefusal(byId('slide-ms'), '400ms'), '"slide-ms" is a number of milliseconds from 0 to 3000 (by default 560), not "400ms".');
-  assert.equal(tokenRefusal(byId('content-width'), 9000), '"content-width" is a number of pixels from 320 to 2400 (by default 1080); 9000 is outside that.');
+  assert.equal(tokenRefusal(byId('content-width'), 9000), '"content-width" is a number of pixels from 320 to 2400 or a length written in CSS (by default 1080); 9000 is outside that.');
   assert.equal(tokenRefusal(byId('fit-lines'), 2.5), '"fit-lines" is a whole number of lines from 1 to 12 (by default 3), not 2.5.');
   assert.match(tokenRefusal(byId('fit-cramped'), Number.NaN) ?? '', /not NaN|not null/);
 });
@@ -32,7 +32,7 @@ test('a value is refused in a sentence naming the token, what it takes and its d
 test('each value is checked on its own: the good ones are taken and a name there is none of is said, with the one meant', () => {
   const { taken, refused } = checkTokens(KIT_TOKENS, { 'slide-ms': 300, nav_gap: 20, 'content-width': 'wide', 'display-max': 40 });
   assert.deepEqual(taken, { 'slide-ms': 300, 'display-max': 40 });
-  assert.deepEqual(refused, ['There is no token "nav_gap"; did you mean "nav-gap"?', '"content-width" is a number of pixels from 320 to 2400 (by default 1080), not "wide".']);
+  assert.deepEqual(refused, ['There is no token "nav_gap"; did you mean "nav-gap"?', '"content-width" is a number of pixels from 320 to 2400 or a length written in CSS (by default 1080), not "wide".']);
   assert.match(checkTokens(KIT_TOKENS, { colour: 1 }).refused[0]!, /^There is no token "colour": the tokens are slide-ms, /);
 });
 
@@ -229,4 +229,28 @@ test("no kit token's variable is one the stylesheets keep for a colour (a line's
     if (!css) continue;
     for (const said of declared.filter((line) => line.startsWith(`${css}:`))) assert.doesNotMatch(said, /:\s*(#|rgba?\(|hsla?\(|color-mix)/, `${one.id} sets ${css}, which a stylesheet keeps as a colour`);
   }
+});
+
+test('a size that takes lengths takes one written in CSS, checked piece by piece', () => {
+  const margin = KIT_TOKENS.find((one) => one.id === 'page-margin')!;
+  assert.equal(tokenRefusal(margin, 'clamp(18px, 3vw, 40px)'), null);
+  assert.equal(tokenRefusal(margin, 'min(4rem, 10%) + 2px'), null);
+  assert.equal(tokenRefusal(margin, 'calc(100cqw / 12 - 1.5em)'), null);
+  assert.equal(tokenRefusal(margin, 24), null);
+  assert.equal(cssValueOf(margin, ' clamp(18px, 3vw, 40px) '), 'clamp(18px, 3vw, 40px)');
+  assert.equal(cssValueOf(margin, 24), '24px');
+  assert.equal(tokenRefusal(margin, 'var(--x, 1px)'), '"page-margin" is a number of pixels from 0 to 400 or a length written in CSS (by default 0): A length takes only numbers with their units, clamp, min, max and calc, and + - * /; "var(--x, 1px" is not one of them.');
+  assert.match(tokenRefusal(margin, '10px; color: red')!, /"; color: red" is not one of them/);
+  assert.match(tokenRefusal(margin, 'url(x)')!, /, not "url\(x\)"\.$/);
+  assert.ok(tokenRefusal(margin, 'url(1.png)')!.endsWith('"url(1.png)" is not one of them.'));
+  assert.match(tokenRefusal(margin, 'clamp(1px, 2px')!, /leaves a bracket open/);
+  assert.match(tokenRefusal(margin, '1px)')!, /closes a bracket it never opened/);
+  assert.match(tokenRefusal(margin, '12')!, /says its unit/);
+  assert.match(tokenRefusal(margin, `${'1px+'.repeat(40)}1px`)!, /at most 120 characters/);
+  assert.match(tokenRefusal(margin, '3pxx')!, /"3pxx" is not one of them/);
+});
+
+test('a size that takes no lengths refuses one written in CSS', () => {
+  const rail = KIT_TOKENS.find((one) => one.id === 'rail-width')!;
+  assert.match(tokenRefusal(rail, '3vw')!, /is a number of pixels from \d+ to \d+ \(by default \d+\), not "3vw"\./);
 });

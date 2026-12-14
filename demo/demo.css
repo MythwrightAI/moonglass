@@ -11,6 +11,7 @@
 @import './atlas.css';
 @import './measures.css';
 @import './workshops.css';
+@import './repo.css';
 
 .mg-backdrop {
   position: fixed;

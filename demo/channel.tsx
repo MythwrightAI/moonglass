@@ -135,7 +135,7 @@ const threadTime = (at: number) => new Date(at).toLocaleTimeString('en-US', { ho
 
 const MARKS: ProseMark[] = [{ id: 'mention', pattern: /@([a-z]+)/, draw: (match) => <span class="demo-mention">{match[0]}</span> }];
 
-function Channel() {
+function Channel({ app }: { app: MoonGlass }) {
   const source = useMemo(channelSource, []);
   const [open, setOpen] = useState<Message | null>(null);
   const [reveal, setReveal] = useState<string | null>(() => asked);
@@ -163,6 +163,7 @@ function Channel() {
           { id: 'remove', label: 'Remove', icon: 'more' },
         ]}
         onThread={(message) => setOpen(message)}
+        onLink={(href) => (href.startsWith('/') ? (app.toasts.add(`Opened ${href} in place`), true) : false)}
         initials={firstWordsInitials}
         reveal={reveal}
         parts={(message) => (message.text.startsWith('Moving the doors check') ? <Asked message={message} /> : null)}
@@ -198,5 +199,5 @@ export function addChannel(app: MoonGlass): void {
       askers.forEach((one) => one());
     },
   });
-  app.views.add({ id: 'channel', title: 'Channel', glyph: 'list', home: 'main', body: { kind: 'custom', component: () => <Channel /> } });
+  app.views.add({ id: 'channel', title: 'Channel', glyph: 'list', home: 'main', body: { kind: 'custom', component: () => <Channel app={app} /> } });
 }

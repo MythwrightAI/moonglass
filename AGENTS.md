@@ -154,12 +154,15 @@ with settings over it, a table of figures with bars and grouped heads; the shot 
 `node test/workshops.mjs` (the Workshops: a grid's tools held at its right edge as it scrolls sideways, a row opened by
 Enter and a double press, a workshop's settings as lines along the keys, a part opened in the list's place and back;
 the shot `settings-lines`),
+`node test/repo.mjs` (the Repository: a boxed panel headed by crumbs at its title's tokens, files' sizes and times in
+columns of words, the Objectives as a flat rail: one left edge, marks drawn and not read, the app's words on a folded
+heading's dot, the keyboard's line unfilled, a tag in the accent; the shot `outline-repo`),
 `node test/frame.mjs` (the demo with no strip on its main group, Search among the rail's places, panels meeting on one line, and the Inbox's count
 gone once read; the shot `frame-bare`),
 `node test/desktop.mjs` (the frame's desktop chrome as the desktop window frames the demo: nothing in a browser, the
 top claimed, the three buttons flush with the corner, drag regions, edges, maximised, macOS's room kept) and
 `node test/shots.mjs` (the tabs in every look and the starter, into `docs/shots/`; look at them, and commit them).
-All sixty-seven use `src/check/browser.mjs`.
+All sixty-eight use `src/check/browser.mjs`.
 
 **Shots are held to baselines** (0026): every shot a check takes is compared with its baseline in
 `docs/shots/baseline/` as a person sees it (anti-aliasing forgiven, canvases and running figures hidden), and the
@@ -199,13 +202,13 @@ never a deletion.
   keys are the own layer** (`app.setOwnKeys`), changed on the `HotkeysPage` (0040). **Vim mode is `hearVim`**, off
   until a person turns it on (0041). **What the search of everything looks through is registered** in `app.searches` (0043), and the search placed in a
   page is `SearchInPage` (0078); **a boxed panel is `Panel`**, a state a `Badge`, a tag a `Pill` with its `tag` (0078). **A list of messages is a `MessageList`** fed by a `MessageSource`, laid out by measured heights (0082), and **a log a `LogView`** fed by a `LogSource`, following its foot (0084); **a run's steps are a `StepRow` and a `RunGraph`**, laid out in the order they ran (0085); **a value is a `ValueView`**, raw or as a tree, and two values' differences a `ValueDiff` (0086); **two texts' difference is a `DiffView`** and **code a `CodeView`**, read only or edited through the browser's own text box (0087). **A
-  side panel is an `Outline`** fed through an `OutlineSource`, its open branches the app's where it keeps them (0053), its lazy branches fetched as first opened (`load`, 0067), a side panel's head, boxed folds and a step rail's lines its options (0073); a panel folds with `app.foldGroup` (0044). **Every view has an
+  side panel is an `Outline`** fed through an `OutlineSource`, its open branches the app's where it keeps them (0053), its lazy branches fetched as first opened (`load`, 0067), a side panel's head, boxed folds and a step rail's lines its options (0073), a rail drawn flat and columns of words too (0091); a panel folds with `app.foldGroup` (0044). **Every view has an
   address** through `app.places.routes`; a place goes on in its tab with `placeLink` or `app.places.go`, keeps what it
   would lose with `useKept`, says it is unsaved with `useUnsaved`, and a tab is closed with `app.closeTab` (0046). **One thing more beside a tab is its side peek**: `peekLink`, kept per tab in
   `app.peeks`, with a trail of its own (0058). **A focus given a frame later goes through `focusLater`** (0056). **A
   value tuned by eye is a layout token** (`app.tokens`, 0052), read from its CSS variable with the default as fallback;
   words an app tunes (a line, examples, a choice of backdrop) are tokens of words (0057), read with `text`, `lines` and
-  `choice`. **A size of text is written times `--mg-size`**, a row's or control's height times `--mg-tall` and its
+  `choice`; a size that says `lengths` takes a length written in CSS, checked piece by piece (0091). **A size of text is written times `--mg-size`**, a row's or control's height times `--mg-tall` and its
   padding times `--mg-density`, and rows laid out by number read `useRowHeight` (0061); the text's line height is the
   `line` token, a kit button's height `button-height`, and prose's page type tokens (0072); a person's look is
   `wearLooks`; **a refusal or an error is drawn in `var(--mg-error)`** (0066). **Markdown is drawn by `Prose`** from plain values, never as HTML; an image only through the app's

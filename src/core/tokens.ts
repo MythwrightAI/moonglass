@@ -39,6 +39,11 @@ export interface NumberToken extends Said {
    * font's own, `normal`).
    */
   zero?: string;
+  /**
+   * A size that may also be a length written in CSS, as `clamp(18px, 3vw, 40px)` (`px` tokens only, read by CSS alone):
+   * numbers with their units, `clamp`, `min`, `max` and `calc`, and `+ - * /`, nothing else (`cssLengthRefusal`).
+   */
+  lengths?: boolean;
 }
 
 /** Words: one line by default, or lines; never blank unless `blank`. */
@@ -89,7 +94,7 @@ export const KIT_TOKENS: readonly Token[] = [
   { id: 'stage-first-share', kind: 'share', says: "How far down the stage a slide's first line stands, in hundredths of its height, where that is lower than the gap", init: 0, least: 0, most: 50, css: '--mg-stage-first-share' },
   { id: 'stage-field-gap', kind: 'px', says: 'The room between the bottom of the stage and what stands under it (a field, or Back)', init: 8, least: 0, most: 120, css: '--mg-stage-field-gap' },
   { id: 'nav-gap', kind: 'px', says: "How far the stage's ‹ and › stand outside the content column", init: 14, least: 0, most: 200, css: '--mg-stage-nav-gap' },
-  { id: 'content-width', kind: 'px', says: "The widest a slide's content goes; ‹ and › stand outside it on every slide", init: 1080, least: 320, most: 2400, css: '--mg-content-width' },
+  { id: 'content-width', kind: 'px', says: "The widest a slide's content goes; ‹ and › stand outside it on every slide", init: 1080, least: 320, most: 2400, css: '--mg-content-width', lengths: true },
   { id: 'fit-cramped', kind: 'number', says: "A slide too tall for the stage has its fitted text set this much of its size first (the first fit level)", init: 0.86, least: 0.5, most: 1, css: '--mg-fit-cramped' },
   { id: 'fit-lines', kind: 'lines', says: 'Past that, its fitted text is cut to this many lines, with "more" (the second fit level)', init: 3, least: 1, most: 12, css: '--mg-fit-lines' },
   { id: 'clamp-lines', kind: 'lines', says: 'A long text stands as this many lines, with "more"', init: 2, least: 1, most: 12, css: '--mg-clamp-lines' },
@@ -97,7 +102,7 @@ export const KIT_TOKENS: readonly Token[] = [
   { id: 'display-min', kind: 'px', says: 'The display type at its smallest, on a narrow window', init: 18, least: 10, most: 64, css: '--mg-display-min' },
   { id: 'display-base', kind: 'px', says: "The display type's constant, to which its share of the window's width is added, between its smallest and largest", init: 12, least: 0, most: 64, css: '--mg-display-base' },
   { id: 'display-vw', kind: 'number', says: "How much the display type grows with the window's width, in hundredths of it (with display-base), between its smallest and largest", init: 1.2, least: 0, most: 10, css: '--mg-display-vw' },
-  { id: 'page-margin', kind: 'px', says: "The page's margin outside the stage's ‹ and ›, and either side of a foot as wide as the page", init: 0, least: 0, most: 400, css: '--mg-stage-page-margin' },
+  { id: 'page-margin', kind: 'px', says: "The page's margin outside the stage's ‹ and ›, and either side of a foot as wide as the page", init: 0, least: 0, most: 400, css: '--mg-stage-page-margin', lengths: true },
   // A look's scales (decision 0061): every size of text, the room within things, every corner the radius tokens draw.
   { id: 'size', kind: 'number', says: 'How big text is, as a share of the usual (heights of rows and controls go by it too)', init: 1, least: 0.75, most: 1.5, css: '--mg-size' },
   { id: 'density', kind: 'number', says: 'How close things stand: the room within rows, cells and controls, and their heights, as a share', init: 1, least: 0.6, most: 1.6, css: '--mg-density' },
@@ -119,7 +124,7 @@ export const KIT_TOKENS: readonly Token[] = [
   { id: 'badge-shape', kind: 'choice', says: "A status badge's corners: square as the rest, or a pill", init: 'square', choices: ['square', 'pill'], css: '--mg-radius-badge', values: { square: 'var(--mg-radius)', pill: '999px' } },
   // A tab's side peek (gap 49): its width, its head's height, its title's type, and the controls its head has: Back,
   // Forward, Open as a tab and Close (`trail`, the usual), or a close alone at the left (`close`).
-  { id: 'peek-width', kind: 'px', says: "A side peek's width, at most 45% of its tab", init: 440, least: 200, most: 1200, css: '--mg-peek-size' },
+  { id: 'peek-width', kind: 'px', says: "A side peek's width, at most 45% of its tab", init: 440, least: 200, most: 1200, css: '--mg-peek-size', lengths: true },
   { id: 'peek-head-height', kind: 'px', says: "A side peek's head's height; 0 is as tall as what is in it", init: 0, least: 0, most: 120, css: '--mg-peek-head-height' },
   { id: 'peek-title-size', kind: 'px', says: "A side peek's title's size at the look's usual size; 0 is the words' around it", init: 0, least: 0, most: 40, css: '--mg-peek-title-size', zero: 'initial' },
   { id: 'peek-title-weight', kind: 'number', says: "A side peek's title's weight, 100 to 900", init: 600, least: 100, most: 900, css: '--mg-peek-title-weight' },
@@ -160,6 +165,9 @@ export const KIT_TOKENS: readonly Token[] = [
   // An outline's head and lines measured (gap 43): its head's title and tools, a line's height, a lesser line's, the search's keys.
   { id: 'outline-title-size', kind: 'px', says: "A side panel's head's title's size, at the look's usual size", init: 13, least: 8, most: 32, css: '--mg-outline-title-size' },
   { id: 'outline-title-weight', kind: 'number', says: "A side panel's head's title's weight, 100 to 900", init: 600, least: 100, most: 900, css: '--mg-outline-title-weight' },
+  // A boxed panel's title (gap 89): where it is a place's crumbs, as a repository's tree is headed.
+  { id: 'boxed-title-size', kind: 'px', says: "A boxed panel's title's size, at the look's usual size", init: 15, least: 8, most: 32, css: '--mg-boxed-title-size' },
+  { id: 'boxed-title-weight', kind: 'number', says: "A boxed panel's title's weight, 100 to 900", init: 650, least: 100, most: 900, css: '--mg-boxed-title-weight' },
   { id: 'outline-tool', kind: 'px', says: "A side panel's head's icon tools' size, at the look's usual height", init: 22, least: 12, most: 48, css: '--mg-outline-tool' },
   { id: 'outline-height', kind: 'px', says: "An outline's line's height, at the look's usual height", init: 28, least: 14, most: 64, css: '--mg-outline-height' },
   { id: 'outline-small-height', kind: 'px', says: "A lesser outline line's height (a member under its channel), at the look's usual height", init: 26, least: 12, most: 64, css: '--mg-outline-small-height' },
@@ -241,12 +249,51 @@ function choiceRefusal(token: ChoiceToken, value: unknown): string | null {
   return `${wants}, not ${quoted(value)}${near ? `; did you mean "${near}"?` : '.'}`;
 }
 
+/** The units a length written in CSS may take. */
+const LENGTH_UNITS = ['px', 'em', 'rem', '%', 'vw', 'vh', 'vmin', 'vmax', 'svw', 'svh', 'dvw', 'dvh', 'lvw', 'lvh', 'cqw', 'cqh', 'cqi', 'cqb', 'cqmin', 'cqmax', 'ch', 'ex', 'lh'];
+const LENGTH_MOST = 120;
+const LENGTH_PIECE = new RegExp(`\\s+|(?:clamp|min|max|calc)\\(|[(),*/+-]|(?:\\d+\\.?\\d*|\\.\\d+)(?:${LENGTH_UNITS.join('|')})?(?![a-z%])`, 'gy');
+
+/**
+ * Why `text` is not a length written in CSS a token takes, or null: numbers with their units, `clamp`, `min`, `max` and
+ * `calc` with their brackets closed, and `+ - * /`; at least one number with a unit, at most 120 characters. Nothing
+ * else (no `var`, `url`, quotes, `;` or `}`), so a value from a file can never reach beyond its one variable.
+ */
+export function cssLengthRefusal(text: string): string | null {
+  const said = text.trim();
+  const takes = 'numbers with their units, clamp, min, max and calc, and + - * /';
+  if (!said) return 'A length is never empty.';
+  if (said.length > LENGTH_MOST) return `A length is at most ${LENGTH_MOST} characters; this has ${said.length}.`;
+  LENGTH_PIECE.lastIndex = 0;
+  let depth = 0;
+  let united = false;
+  let at = 0;
+  while (at < said.length) {
+    LENGTH_PIECE.lastIndex = at;
+    const piece = LENGTH_PIECE.exec(said);
+    if (!piece || piece.index !== at) return `A length takes only ${takes}; "${said.slice(at, at + 12)}" is not one of them.`;
+    const one = piece[0];
+    if (one.endsWith('(')) depth += 1;
+    else if (one === ')') depth -= 1;
+    else if (/[a-z%]$/.test(one)) united = true;
+    if (depth < 0) return 'A length closes a bracket it never opened.';
+    at += one.length;
+  }
+  if (depth !== 0) return 'A length leaves a bracket open.';
+  if (!united && !/^0*\.?0*$/.test(said)) return `A length says its unit (as 24px or 3vw), not ${quoted(said)} alone.`;
+  return null;
+}
+
 /** Why `value` is not one `token` takes, in a sentence naming it, what it takes and its default; null where it is one. */
 export function tokenRefusal(token: Token, value: unknown): string | null {
   if (token.kind === 'text') return textRefusal(token, value);
   if (token.kind === 'list') return listRefusal(token, value);
   if (token.kind === 'choice') return choiceRefusal(token, value);
-  const wants = `"${token.id}" is ${UNITS[token.kind]} from ${token.least} to ${token.most} (by default ${token.init})`;
+  if (token.kind === 'px' && token.lengths && typeof value === 'string' && /\d/.test(value)) {
+    const why = cssLengthRefusal(value);
+    return why && `"${token.id}" is ${UNITS.px} from ${token.least} to ${token.most} or a length written in CSS (by default ${token.init}): ${why}`;
+  }
+  const wants = `"${token.id}" is ${UNITS[token.kind]} from ${token.least} to ${token.most}${token.kind === 'px' && token.lengths ? ' or a length written in CSS' : ''} (by default ${token.init})`;
   if (typeof value !== 'number' || !Number.isFinite(value)) return `${wants}, not ${quoted(value)}.`;
   if (token.kind === 'lines' && !Number.isInteger(value)) return `${wants}, not ${value}.`;
   if (value < token.least || value > token.most) return `${wants}; ${value} is outside that.`;
@@ -298,6 +345,7 @@ export function cssValueOf(token: Token, value: TokenValue): string {
   if (token.kind === 'choice') return token.values?.[String(value)] ?? String(value);
   if (token.kind === 'list') return '';
   if (value === 0 && token.zero) return token.zero;
+  if (typeof value === 'string') return value.trim();
   return token.kind === 'px' ? `${value}px` : token.kind === 'ms' ? `${value}ms` : token.kind === 'share' ? `${value}cqh` : String(value);
 }
 

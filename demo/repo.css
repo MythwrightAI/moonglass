@@ -1,0 +1,24 @@
+/* The demo's Repository: a boxed panel of files headed by crumbs, over a list of objectives drawn as a rail. */
+.demo-repo {
+  gap: 14px;
+  width: min(100%, 520px);
+  padding: 16px 20px;
+}
+
+.demo-repo-crumbs {
+  color: var(--mg-dim);
+  white-space: nowrap;
+}
+
+.demo-repo-crumb {
+  color: var(--mg-text);
+}
+
+.demo-repo-quiet {
+  color: var(--mg-dim);
+  font-size: calc(13px * var(--mg-size));
+}
+
+.demo-repo .mg-boxed-head {
+  padding: 6px 8px 6px 12px;
+}

@@ -4,6 +4,20 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.68.0 (2026-12-13)
+
+A size token written in CSS, an outline drawn as a flat rail, columns of words, and a message's link opened in place
+(decision 0091; ArgoFab's four Outline asks and its size tokens; 89, 94).
+
+- A `px` token with `lengths` takes a length written in CSS, checked piece by piece (`cssLengthRefusal`):
+  `page-margin`, `content-width` and `peek-width` do. Their refusals now say they take one.
+- `Outline`'s `marks="drawn"`, `indent="none"`, `insideSaid`, `cursorMark="ring"` and `tagInk="accent"`.
+- An outline column `kind: 'words'` with its `width`: words only read at a line's right. The tokens `boxed-title-size`
+  and `boxed-title-weight` for a boxed panel's title.
+- `MessageList`'s `onLink`, passed to each message's `Prose`: an app's own address opens in place (94).
+- The demo's Repository (Alt+Shift+P); `test/repo.mjs` with the shot `outline-repo`; `test/framed.mjs` reads a margin
+  written in CSS, `test/messages.mjs` a link opened in place.
+
 ## 0.67.0 (2026-12-13)
 
 Settings lines, a grid's tools held at its edge, and a grid's row opened (decision 0090; 60, 68).

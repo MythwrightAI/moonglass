@@ -117,11 +117,22 @@ export interface OutlineProps {
   onAction?: (node: OutlineNode) => void;
   /** A line's `tag` as a quiet boxed word at its right (the usual), or as faint words straight after its name (gap 43). */
   tags?: 'box' | 'words';
-  /** The line with the keyboard marked always (the usual), or only while the outline has the keyboard (gap 43). */
-  cursorMark?: 'always' | 'focus';
+  /**
+   * The line with the keyboard marked always (the usual), only while the outline has the keyboard (gap 43), or never
+   * filled, the focus ring alone showing where the keyboard is (`ring`, ArgoFab's ask).
+   */
+  cursorMark?: 'always' | 'focus' | 'ring';
+  /** A line's `mark` read out with its name (the usual), or drawn alone, its `note` saying what it means (`drawn`). */
+  marks?: 'read' | 'drawn';
+  /** Lines stepped in by their depth (the usual), or every line on one left edge (`none`). */
+  indent?: 'depth' | 'none';
+  /** What the dot on a folded branch holding the current thing says; the kit's words where the app gives none. */
+  insideSaid?: string | ((node: OutlineNode) => string);
+  /** A tag in the quiet ink (the usual) or the accent. */
+  tagInk?: 'quiet' | 'accent';
 }
 
-export function Outline({ source, label, onOpen, pinned = [], onPinned, recent: given, onRecent, fold = 'chevron', buttons = [], onRefused, expanded, onExpanded, show = {}, current: currentGiven, head, icon, guides, sideKeys = 'all', cursor: cursorGiven, onCursor, branchClick = 'open', onAction, tags = 'box', cursorMark = 'always' }: OutlineProps) {
+export function Outline({ source, label, onOpen, pinned = [], onPinned, recent: given, onRecent, fold = 'chevron', buttons = [], onRefused, expanded, onExpanded, show = {}, current: currentGiven, head, icon, guides, sideKeys = 'all', cursor: cursorGiven, onCursor, branchClick = 'open', onAction, tags = 'box', cursorMark = 'always', marks = 'read', indent = 'depth', insideSaid, tagInk = 'quiet' }: OutlineProps) {
   useHeard((heard) => (source.listen ? source.listen(heard) : () => {}));
   const had = source.nodes();
   // Lazy things' children as they are fetched (decision 0067): a loading line, then the children or the refusal.
@@ -138,6 +149,10 @@ export function Outline({ source, label, onOpen, pinned = [], onPinned, recent: 
   };
   const current = currentOf(nodes, currentGiven);
   const dotted = foldedHolding(nodes, current, open);
+  // Every line on one left edge where the app says so; the tree's levels are still said to a screen reader.
+  const depthOf = (depth: number) => (indent === 'none' ? 0 : depth);
+  // The room the columns take at a line's right, which its buttons stand before.
+  const colsRoom = columns.reduce((room, column) => room + (column.kind === 'words' ? (column.width ?? 72) + 6 : 26), 0);
   const [cursorOwn, setCursorOwn] = useState<string | null>(null);
   const [filter, setFilter] = useState('');
   const [kept, setKept] = useState<readonly string[]>([]);
@@ -312,7 +327,7 @@ export function Outline({ source, label, onOpen, pinned = [], onPinned, recent: 
     );
 
   return (
-    <div class="mg-outline" data-fold={fold} data-label={label} data-guides={guides || undefined} data-tags={tags === 'words' ? 'words' : undefined} data-cursor={cursorMark === 'focus' ? 'focus' : undefined} onKeyDown={(event) => event.key === 'Escape' && drag && (event.preventDefault(), (pressed.current = null), setDrag(null))}>
+    <div class="mg-outline" data-fold={fold} data-label={label} data-guides={guides || undefined} data-tags={tags === 'words' ? 'words' : undefined} data-cursor={cursorMark === 'always' ? undefined : cursorMark} data-indent={indent === 'none' ? 'none' : undefined} data-tag-ink={tagInk === 'accent' ? 'accent' : undefined} onKeyDown={(event) => event.key === 'Escape' && drag && (event.preventDefault(), (pressed.current = null), setDrag(null))}>
       {head && (
         <div class="mg-outline-head">
           <div class="mg-outline-head-row">
@@ -385,7 +400,7 @@ export function Outline({ source, label, onOpen, pinned = [], onPinned, recent: 
               aria-expanded={line.branch ? line.open : undefined}
               aria-selected={node.id === at}
               tabIndex={node.id === at ? 0 : -1}
-              style={{ paddingLeft: `${6 + line.depth * 16}px`, '--mg-outline-cols': String(columns.length) }}
+              style={{ paddingLeft: `${6 + depthOf(line.depth) * 16}px`, '--mg-outline-cols': String(columns.length), '--mg-outline-cols-room': `${colsRoom}px` }}
               onPointerDown={(event) => onPointerDown(event, node.id)}
               onClick={(event) => {
                 if (drag) return;
@@ -397,8 +412,8 @@ export function Outline({ source, label, onOpen, pinned = [], onPinned, recent: 
             >
               {guide && (
                 <span class="mg-outline-guides" aria-hidden="true">
-                  {guide.guides.map((one, step) => one === 'through' && <span key={step} class="mg-outline-guide" style={{ left: `${6 + step * 16 + 7}px` }} />)}
-                  {guide.joint && <span class={`mg-outline-joint is-${guide.joint}`} style={{ left: `${6 + (line.depth - 1) * 16 + 7}px` }} />}
+                  {guide.guides.map((one, step) => one === 'through' && <span key={step} class="mg-outline-guide" style={{ left: `${6 + depthOf(step) * 16 + 7}px` }} />)}
+                  {guide.joint && <span class={`mg-outline-joint is-${guide.joint}`} style={{ left: `${6 + depthOf(line.depth - 1) * 16 + 7}px` }} />}
                 </span>
               )}
               <span class={`mg-outline-twist${line.branch ? '' : ' mg-outline-leaf'}${line.open ? ' mg-outline-open' : ''}`} aria-hidden="true">
@@ -411,14 +426,18 @@ export function Outline({ source, label, onOpen, pinned = [], onPinned, recent: 
               ) : (
                 node.kind && <span class={`mg-kind mg-kind-${node.kind}`} aria-hidden="true" />
               )}
-              {node.mark !== undefined && <span class="mg-outline-mark">{node.mark}</span>}
+              {node.mark !== undefined && (
+                <span class="mg-outline-mark" aria-hidden={marks === 'drawn' || undefined}>
+                  {node.mark}
+                </span>
+              )}
               <span class="mg-outline-name">
                 {node.name}
                 {node.note && <span class="mg-outline-note">, {node.note}</span>}
               </span>
               {node.tag && <span class="mg-outline-tag">{node.tag}</span>}
               {node.line === 'action' && node.keys && <kbd class="mg-outline-keys">{node.keys}</kbd>}
-              {dotted.has(node.id) && <span class="mg-outline-dot" role="img" aria-label="The current one is inside" />}
+              {dotted.has(node.id) && <span class="mg-outline-dot" role="img" aria-label={(typeof insideSaid === 'function' ? insideSaid(node) : insideSaid) || 'The current one is inside'} />}
               {node.count !== undefined && <span class="mg-outline-count">{node.count}</span>}
               <span class="mg-outline-buttons">
                 {onPinned && node.line !== 'action' && (
@@ -434,6 +453,13 @@ export function Outline({ source, label, onOpen, pinned = [], onPinned, recent: 
               </span>
               {columns.map((column) => {
                 const value = node.values?.[column.id];
+                if (column.kind === 'words') {
+                  return (
+                    <span key={column.id} class="mg-outline-words" style={{ width: `${column.width ?? 72}px` }} aria-label={value ? `${column.name}: ${value}` : undefined}>
+                      {typeof value === 'string' ? value : ''}
+                    </span>
+                  );
+                }
                 return (
                   <button
                     key={column.id}

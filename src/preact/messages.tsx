@@ -35,6 +35,8 @@ export interface MessageListProps {
   /** The app's marks in the words (mentions, a card's link). */
   marks?: readonly ProseMark[];
   resolveImage?: (src: string, alt: string) => string | null;
+  /** Told a link in a message is followed, before the page follows it; true where the app went there itself (gap 94). */
+  onLink?: (href: string, event: MouseEvent) => boolean | void;
   actions?: readonly MessageAction[];
   /** Opens a message's thread (Enter, or its replies' count); without it there are no threads. */
   onThread?: (message: Message) => void;
@@ -77,7 +79,7 @@ const firstWhole = (laid: LaidLines, top: number) => {
 };
 
 export function MessageList(props: MessageListProps) {
-  const { source, label, lastRead, me, marks, resolveImage, actions = [], onThread, threadOf, thread, empty, parts, initials, reveal, time = messageTime } = props;
+  const { source, label, lastRead, me, marks, resolveImage, onLink, actions = [], onThread, threadOf, thread, empty, parts, initials, reveal, time = messageTime } = props;
   useHeard((heard) => (source.listen ? source.listen(heard) : () => {}));
   const messages = source.messages();
   const now = props.now ?? Date.now();
@@ -330,7 +332,7 @@ export function MessageList(props: MessageListProps) {
             </div>
           )}
           <div class="mg-message-words">
-            <Prose source={message.text} compact marks={marks} resolveImage={resolveImage} id={`m-${message.id}`} />
+            <Prose source={message.text} compact marks={marks} resolveImage={resolveImage} onLink={onLink} id={`m-${message.id}`} />
           </div>
           {parts && <div class="mg-message-parts">{parts(message)}</div>}
           {why && (

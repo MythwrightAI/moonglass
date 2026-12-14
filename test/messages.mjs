@@ -203,6 +203,21 @@ try {
   }, list);
   said(reached.key === 'm0000' && reached.inSight, `a message older than what was had revealed: older pages fetched until it came, then brought into sight with the keyboard (${reached.key ?? 'not reached'})`);
 
+  // A link to the app's own address in a message is told to the app, which opens it in place: no reload (gap 94).
+  await page.evaluate(() => (window.notReloaded = true));
+  await page.evaluate((list) => { const el = document.querySelector(list); el.scrollTop = el.scrollHeight; }, list);
+  await frames();
+  await page.locator('.mg-view:not([hidden]) .demo-channel-composer [contenteditable], .mg-view:not([hidden]) .demo-channel-composer textarea').first().click();
+  await page.keyboard.type('See [order 42](/orders/42) first.');
+  await page.keyboard.press('Enter');
+  const link = page.locator(`${list} .mg-message-words a[href="/orders/42"]`).last();
+  await link.waitFor({ timeout: 3000 }).catch(() => {});
+  await page.waitForFunction((list) => !document.querySelector(`${list} .mg-message.is-sending`), list, { timeout: 3000 }).catch(() => {});
+  await link.click().catch(() => {});
+  await page.waitForFunction(() => [...document.querySelectorAll('.mg-toast')].some((one) => one.textContent.includes('/orders/42')), null, { timeout: 3000 }).catch(() => {});
+  const inPlace = await page.evaluate(() => ({ kept: window.notReloaded === true, path: location.pathname, toast: [...document.querySelectorAll('.mg-toast')].map((one) => one.textContent).find((one) => one.includes('/orders/42')) }));
+  said(inPlace.kept && inPlace.path === '/' && Boolean(inPlace.toast), `a link to the app's own address in a message told to the app and opened in place, the page not reloaded (${inPlace.toast ?? 'not told'})`);
+
   const left = await unreachable(page);
   said(left.length === 0, `every command has keys (${left.join(', ') || 'none left'})`);
   said(errors.length === 0, `no page errors (${errors.join('; ') || 'none'})`);

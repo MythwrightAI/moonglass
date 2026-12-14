@@ -88,7 +88,7 @@ try {
   // Refused: said, and the last good value kept.
   const refused = await page.evaluate(() => window.moonglassDemo.app.tokens.apply({ 'content-width': 9000 }));
   const kept = await layout(page);
-  said(refused.refused[0] === '"content-width" is a number of pixels from 320 to 2400 (by default 1080); 9000 is outside that.' && kept.column === 520, `a value refused is said, and the last good one kept (${refused.refused[0]}; ${kept.column} px)`);
+  said(refused.refused[0] === '"content-width" is a number of pixels from 320 to 2400 or a length written in CSS (by default 1080); 9000 is outside that.' && kept.column === 520, `a value refused is said, and the last good one kept (${refused.refused[0]}; ${kept.column} px)`);
 
   // From the demo's box, by the keys, whole: what it does not name goes back to its default; a bad value is said.
   await page.locator('.demo-layout-text').fill(JSON.stringify({ 'content-width': 640, 'fit-lines': 2 }));

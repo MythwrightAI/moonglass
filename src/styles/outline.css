@@ -124,6 +124,11 @@
   background: transparent;
 }
 
+/* The line with the keyboard never filled (`cursorMark="ring"`): the focus ring alone says where the keyboard is. */
+.mg-outline[data-cursor='ring'] .mg-outline-line[aria-selected='true']:not(:hover) {
+  background: transparent;
+}
+
 /* A lesser line (a member under its channel, gap 43): shorter, its words smaller. */
 .mg-outline-line.is-small {
   height: calc(var(--mg-outline-small-height, 26px) * var(--mg-tall));
@@ -193,7 +198,7 @@
 .mg-outline-buttons {
   position: absolute;
   top: 4px;
-  right: calc(var(--mg-outline-cols, 0) * 26px + 6px);
+  right: calc(var(--mg-outline-cols-room, calc(var(--mg-outline-cols, 0) * 26px)) + 6px);
   display: inline-flex;
   gap: 2px;
   padding-left: calc(12px * var(--mg-density));
@@ -571,4 +576,24 @@
 
 .mg-outline-line-section > .mg-outline-count {
   margin-left: auto;
+}
+
+/* A tag in the accent (`tagInk="accent"`), boxed or as words. */
+.mg-outline[data-tag-ink='accent'] .mg-outline-tag {
+  border-color: color-mix(in srgb, var(--mg-accent) 45%, transparent);
+  color: var(--mg-accent);
+}
+
+/* A column of words only read at a line's right (gap 89): a file's size, when it changed; faint, in figures of one
+   width, at the right of its own width. */
+.mg-outline-words {
+  flex: none;
+  overflow: hidden;
+  padding-right: calc(8px * var(--mg-density));
+  color: var(--mg-faint);
+  font-size: calc(12px * var(--mg-size));
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
