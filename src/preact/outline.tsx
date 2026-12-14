@@ -139,9 +139,11 @@ export interface OutlineProps {
   insideSaid?: string | ((node: OutlineNode) => string);
   /** A tag in the quiet ink (the usual) or the accent. */
   tagInk?: 'quiet' | 'accent';
+  /** What stands at a line's end, always shown (an Install button, gap 114): the app's, by its node; nothing for none. */
+  endOf?: (node: OutlineNode) => ComponentChildren;
 }
 
-export function Outline({ source, label, onOpen, pinned = [], onPinned, recent: given, onRecent, fold = 'chevron', buttons = [], onRefused, expanded, onExpanded, show = {}, current: currentGiven, head, icon, guides, sideKeys = 'all', cursor: cursorGiven, onCursor, branchClick = 'open', onAction, tags = 'box', cursorMark = 'always', marks = 'read', indent = 'depth', insideSaid, tagInk = 'quiet' }: OutlineProps) {
+export function Outline({ source, label, onOpen, pinned = [], onPinned, recent: given, onRecent, fold = 'chevron', buttons = [], onRefused, expanded, onExpanded, show = {}, current: currentGiven, head, icon, guides, sideKeys = 'all', cursor: cursorGiven, onCursor, branchClick = 'open', onAction, tags = 'box', cursorMark = 'always', marks = 'read', indent = 'depth', insideSaid, tagInk = 'quiet', endOf }: OutlineProps) {
   useHeard((heard) => (source.listen ? source.listen(heard) : () => {}));
   const had = source.nodes();
   // Lazy things' children as they are fetched (decision 0067): a loading line, then the children or the refusal.
@@ -417,7 +419,7 @@ export function Outline({ source, label, onOpen, pinned = [], onPinned, recent: 
             <li
               key={node.id}
               role="treeitem"
-              class={`mg-outline-line${drag?.id === node.id ? ' mg-outline-dragged' : ''}${states.map((one) => ` is-${one}`).join('')}${node.placeholder ? ` mg-outline-placeholder is-${node.placeholder}` : ''}${node.line && node.line !== 'thing' ? ` mg-outline-line-${node.line}` : ''}${node.strong ? ' is-strong' : ''}${node.small ? ' is-small' : ''}`}
+              class={`mg-outline-line${drag?.id === node.id ? ' mg-outline-dragged' : ''}${states.map((one) => ` is-${one}`).join('')}${node.placeholder ? ` mg-outline-placeholder is-${node.placeholder}` : ''}${node.line && node.line !== 'thing' ? ` mg-outline-line-${node.line}` : ''}${node.strong ? ' is-strong' : ''}${node.small ? ' is-small' : ''}${node.said ? ' is-two' : ''}`}
               aria-busy={node.placeholder === 'loading' || undefined}
               data-line={node.id}
               data-kind={node.line && node.line !== 'thing' ? node.line : undefined}
@@ -460,14 +462,31 @@ export function Outline({ source, label, onOpen, pinned = [], onPinned, recent: 
                   {node.mark}
                 </span>
               )}
-              <span class="mg-outline-name">
-                {node.name}
-                {node.note && <span class="mg-outline-note">, {node.note}</span>}
-              </span>
+              {node.said ? (
+                <span class="mg-outline-two">
+                  <span class="mg-outline-name">
+                    {node.name}
+                    {node.note && <span class="mg-outline-note">, {node.note}</span>}
+                  </span>
+                  <span class="mg-outline-quiet">{node.said}</span>
+                </span>
+              ) : (
+                <span class="mg-outline-name">
+                  {node.name}
+                  {node.note && <span class="mg-outline-note">, {node.note}</span>}
+                </span>
+              )}
               {node.tag && <span class="mg-outline-tag">{node.tag}</span>}
               {node.line === 'action' && node.keys && <kbd class="mg-outline-keys">{node.keys}</kbd>}
               {dotted.has(node.id) && <span class="mg-outline-dot" role="img" aria-label={(typeof insideSaid === 'function' ? insideSaid(node) : insideSaid) || 'The current one is inside'} />}
               {node.count !== undefined && <span class="mg-outline-count">{node.count}</span>}
+              {node.dot && <span class="mg-outline-end-dot" data-dot={node.dot} aria-hidden="true" />}
+              {endOf && (
+                // A press on what the app put there is its own: the line is neither opened nor carried by it.
+                <span class="mg-outline-end" onClick={(event) => event.stopPropagation()} onPointerDown={(event) => event.stopPropagation()}>
+                  {endOf(node)}
+                </span>
+              )}
               <span class="mg-outline-buttons">
                 {onPinned && node.line !== 'action' && (
                   <button type="button" tabIndex={-1} aria-label={`${pinned.includes(node.id) ? 'Unpin' : 'Pin'} ${node.name}`} onClick={(event) => (event.stopPropagation(), onPinned(pinned.includes(node.id) ? pinned.filter((one) => one !== node.id) : [...pinned, node.id]))}>

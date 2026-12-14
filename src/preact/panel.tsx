@@ -17,18 +17,41 @@ export function Badge({ tone = 'neutral', dot = true, children }: { tone?: Badge
   );
 }
 
-/** A boxed panel: its head (a title, and what stands at its right) over what it holds. */
-export function Panel({ title, end, label, children }: { title?: ComponentChildren; end?: ComponentChildren; label?: string; children: ComponentChildren }) {
+/**
+ * A boxed panel: its head (a title, what it counts beside it, and what stands at its right) over what it holds. As a
+ * part of a page (`look="part"`, gap 113, Mythwright's About): 14 by 16 px in, its parts 10 px apart, the title at 14 px.
+ */
+export function Panel({ title, count, end, label, look, children }: { title?: ComponentChildren; count?: ComponentChildren; end?: ComponentChildren; label?: string; look?: 'part'; children: ComponentChildren }) {
   return (
-    <section class="mg-boxed" aria-label={label ?? (typeof title === 'string' ? title : undefined)}>
+    <section class="mg-boxed" data-look={look} aria-label={label ?? (typeof title === 'string' ? title : undefined)}>
       {(title || end) && (
         <header class="mg-boxed-head">
           {title && <h2 class="mg-boxed-title">{title}</h2>}
+          {count !== undefined && count !== null && <span class="mg-boxed-count">{count}</span>}
           {end && <span class="mg-boxed-end">{end}</span>}
         </header>
       )}
       {children}
     </section>
+  );
+}
+
+/**
+ * A page laid as a document that is not Markdown (gap 115, Mythwright's extension page): on the published page's ground,
+ * in its column and type (`Prose look="page"`'s), a head of its title at 32 px with what the app puts beside it (words,
+ * a badge, buttons), over the app's own body, its parts 12 px apart.
+ */
+export function DocumentPage({ title, aside, label, children }: { title: ComponentChildren; aside?: ComponentChildren; label?: string; children: ComponentChildren }) {
+  return (
+    <div class="mg-prose mg-document" data-look="page" role="document" aria-label={label ?? (typeof title === 'string' ? title : undefined)}>
+      <div class="mg-prose-sheet">
+        <header class="mg-document-head">
+          <h1>{title}</h1>
+          {aside && <span class="mg-document-aside">{aside}</span>}
+        </header>
+        <div class="mg-document-body">{children}</div>
+      </div>
+    </div>
   );
 }
 

@@ -4,16 +4,37 @@
 
 import { Sparkline } from './charts.tsx';
 
-export function StatTile({ label, value, unit, sentence, values, tone, ground = 'raised' }: { label: string; value: string | number; unit?: string; sentence?: string; values?: readonly number[]; tone?: 'good' | 'warn' | 'bad'; ground?: 'raised' | 'panel' }) {
-  return (
-    <figure class={`mg-stat${ground === 'panel' ? ' is-panel' : ''}`} data-tone={tone}>
-      <figcaption class="mg-stat-label">{label}</figcaption>
+// As a project's tile (`look="tile"`, gap 116, Mythwright's project page): its label, the figure at 22 px with its unit,
+// and its words cut to one line under it; a button where it opens something (`onOpen`).
+export function StatTile({ label, value, unit, sentence, values, tone, ground = 'raised', look, onOpen }: { label: string; value: string | number; unit?: string; sentence?: string; values?: readonly number[]; tone?: 'good' | 'warn' | 'bad'; ground?: 'raised' | 'panel'; look?: 'tile'; onOpen?: () => void }) {
+  const tile = look === 'tile';
+  const inside = (
+    <>
+      {tile ? <span class="mg-stat-label">{label}</span> : <figcaption class="mg-stat-label">{label}</figcaption>}
       <div class="mg-stat-figure">
         <b>{value}</b>
-        {unit && <small>{unit}</small>}
+        {unit && (tile ? <small> {unit}</small> : <small>{unit}</small>)}
       </div>
       {values && values.length > 1 && <Sparkline values={values} width={120} height={22} label={label} />}
-      {sentence && <p class="mg-stat-sentence">{sentence}</p>}
+      {/* A tile keeps its line for words, said or not, so tiles in a row stand as tall. */}
+      {(sentence || tile) && <p class="mg-stat-sentence">{sentence || '\u00a0'}</p>}
+    </>
+  );
+  if (tile && onOpen)
+    return (
+      <button type="button" class="mg-stat" data-look="tile" data-tone={tone} onClick={onOpen}>
+        {inside}
+      </button>
+    );
+  if (tile)
+    return (
+      <div class="mg-stat" data-look="tile" data-tone={tone}>
+        {inside}
+      </div>
+    );
+  return (
+    <figure class={`mg-stat${ground === 'panel' ? ' is-panel' : ''}`} data-tone={tone}>
+      {inside}
     </figure>
   );
 }

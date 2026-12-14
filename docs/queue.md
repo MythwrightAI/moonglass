@@ -42,6 +42,8 @@ demo entries, a decision entry, `docs/parts.md` and the changelog. Versions stay
 - 0.87.0 (step 9's remaining parts, gap 110, moonglass-23): `barmenus.mjs` and `writer.mjs` passed in three copies at once.
 - 0.88.0 (moonglass-20, an outline line's left room by the stylesheet): `outline.mjs` passed in three copies at once;
   `outlines`, `lazy`, `repo`, `steps` and `tokens` on its tree.
+- 0.89.0 (gaps 113 to 117, moonglass-24): `packages.mjs` passed in three copies at once; `outline`, `outlines`, `repo`,
+  `steps`, `lazy`, `measures`, `start`, `workshops`, `viewparts`, `properties` and `avatars` on its tree.
 
 ## Next, in order
 
@@ -126,7 +128,8 @@ A7. **Gaps 110 to 113 from the client's inventory** (the coordinator, 2026-12-14
    - **112**, an icon picker, after step 10: a grid of 32 px cells 2 px apart (40 px on a phone), the factory's own emoji
      among them at 22 px, a tint chosen by an 18 px round swatch; a page's icon 64 px over its title (`icons.css`,
      `iconpicker`, `iconspanel`, `pageicons.css`).
-   - **113**, About's panel heads, small, whenever it fits: Mythwright's panels 14 by 16 px in, the heading at 14 px on
+   - **114 to 117** (the coordinator, 2026-12-14, after step 10 and before canvas-mix, with 113): done in 0.89.0 with 113.
+   - **113**, About's panel heads, done in 0.89.0: Mythwright's panels 14 by 16 px in, the heading at 14 px on
      20.3 with its count beside it and a line under the head inside that room; the kit's `Panel` draws 15 on 21.75 across
      the width with the count at its right (`about.css`).
 B. **The sign-in part**, in 0.75.0 (moonglass-10), drafted and kept outside the repository in

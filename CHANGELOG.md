@@ -4,6 +4,22 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.89.0 (2026-12-14)
+
+Five parts drawn as Mythwright's (gaps 113 to 117; decision 0110).
+
+- 113: `Panel look="part"` and `count`: About's panels, 14 by 16 px in, the title at 14 px with what it counts beside it.
+- 114: an `OutlineNode`'s `said` makes a line of two rows (46.7 px, the name at 13 px on 17.55 and 600 over quiet words
+  at 12 px on one line), its `dot` a 7 px dot at the end (`good` or `off`); `Outline`'s `endOf` puts the app's thing
+  there (an Install button), its presses its own.
+- 115: `DocumentPage`: a page laid as a document that is not Markdown, on the published page's ground and column (720
+  px), its title at 32 px on 40 with what the app puts beside it, its words at 16 on 26.88.
+- 116: `StatTile look="tile"` and `onOpen`: a project's tile, 12 by 14 px in, the figure at 22 px and 650, 99.6 px with
+  three lines.
+- 117: `SettingsLines look="rows"`: the words over what they mean at 12.5 px, the switch at the right, 39 px a row, 9 px
+  over and under with a line between.
+- The demo's Packages (from the palette); `test/packages.mjs` with the shot `packages-parts`.
+
 ## 0.88.0 (2026-12-14)
 
 An outline line's room at its left is the stylesheet's (moonglass-20, ArgoFab's ask).

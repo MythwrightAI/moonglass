@@ -62,6 +62,7 @@
 @import './inks.css';
 @import './canvasmarks.css';
 @import './canvasframe.css';
+@import './aboutparts.css';
 
 :root {
   --mg-bg: #05070e;

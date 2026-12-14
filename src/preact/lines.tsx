@@ -24,13 +24,15 @@ export interface SettingsLinesProps {
   at?: string | null;
   /** The app, whose menus draw a line's choices. */
   app?: MoonGlass;
+  /** Lines as the rows of a list (gap 117, Mythwright's New project): the words over what they mean, the switch or value at the right, a line between rows. */
+  look?: 'rows';
 }
 
 let made = 0;
 
 const KEYS: Record<string, 'up' | 'down' | 'home' | 'end'> = { ArrowUp: 'up', ArrowDown: 'down', Home: 'home', End: 'end' };
 
-export function SettingsLines({ label, groups, at = null, app }: SettingsLinesProps) {
+export function SettingsLines({ label, groups, at = null, app, look }: SettingsLinesProps) {
   const lines = linesOf(groups);
   // The choices' menu, one for the list, read as it opens: its context is the line's id.
   const menu = useMemo(() => `mg.line-choices-${++made}`, []);
@@ -97,7 +99,7 @@ export function SettingsLines({ label, groups, at = null, app }: SettingsLinesPr
     }
   };
   return (
-    <div class="mg-lines" ref={box} role="group" aria-label={label} onKeyDown={onKeyDown}>
+    <div class="mg-lines" data-look={look} ref={box} role="group" aria-label={label} onKeyDown={onKeyDown}>
       {groups.map((group) => (
         <div key={group.id} class="mg-lines-group" role="group" aria-label={group.heading} data-group={group.id}>
           {group.heading && (

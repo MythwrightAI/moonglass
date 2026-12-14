@@ -822,6 +822,21 @@ app.menus.add({ id: 'block', title: 'Block', items: (id) => blockMenuItems({ kin
 
 `test/inks.test.ts`, `test/barmenus.mjs` with the shot `bar-menus`.
 
+## Five parts as Mythwright draws them
+
+```tsx
+<Panel look="part" title="Extensions installed" count={3}>…</Panel>
+<Outline source={{ nodes: () => [{ id, name, said: 'What it does', dot: 'good' }] }} endOf={(node) => <button>Install</button>} … />
+<DocumentPage title="Paint check" aside={<><span>paint-check</span><Badge tone="good">ready</Badge></>}><p>…</p></DocumentPage>
+<StatTile look="tile" label="Cards" value="12" unit="open" sentence="3 waiting" onOpen={open} />
+<SettingsLines look="rows" label="Starts with" groups={[{ id, lines: [{ id, label, said, on, press }] }]} />
+```
+
+- Decision 0110, gaps 113 to 117: About's panel, an Extensions line of two rows, an extension's page, a project's tile,
+  New project's rows. Each measured as Mythwright's; the usual looks unchanged.
+
+`test/packages.mjs` with the shot `packages-parts`. The demo's Packages, from the palette.
+
 ## A design canvas's marks, and snapping
 
 ```tsx

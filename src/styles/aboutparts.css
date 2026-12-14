@@ -1,0 +1,235 @@
+/*
+ * Five parts drawn as Mythwright's client draws them (gaps 113 to 117), each an option of a kit part:
+ * - 113, a boxed panel as About's parts (`about.css`): 14 by 16 px in, its parts 10 px apart, its head inside that
+ *   room 10 by 14 px in with a line under it, the title at 14 px and 650 and what it counts beside it, quiet;
+ * - 114, an outline line of two rows as the Extensions panel's (`.ext-row`, `.ext-open`): 6 px over and under, its name
+ *   at 13 px on 1.35 and 600 over quiet words at 12 px cut to one line, 1 px apart, a 7 px dot at its end;
+ * - 115, a page laid as a document (`page.css` with `.view-head`): the published page's ground, column and type, its
+ *   head a row 14 by 20 px in with the title at 32 px on 40, its body 16 by 20 px in, its parts 12 px apart;
+ * - 116, a stat tile as a project's tile (`.tile`): 12 by 14 px in on bg1, 2 px apart, its figure at 22 px and 650 with
+ *   the unit at 12, its words under it at the body's size cut to one line;
+ * - 117, settings lines as rows of a list (`.setup-row`, `.start-with`): the words over what they mean at 12.5 px, 2 px
+ *   apart, the switch at the right 10 px from them, 9 px over and under with a line between rows.
+ */
+
+/* 113 */
+.mg-boxed[data-look='part'] {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+  padding: 14px 16px;
+}
+
+.mg-boxed[data-look='part'] > .mg-boxed-head {
+  align-items: baseline;
+  gap: 10px;
+}
+
+.mg-boxed[data-look='part'] .mg-boxed-title {
+  flex: none;
+  font-size: calc(14px * var(--mg-size));
+  font-weight: 650;
+}
+
+.mg-boxed-count {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--mg-dim);
+}
+
+.mg-boxed[data-look='part'] > .mg-boxed-end {
+  margin-left: auto;
+}
+
+/* 114 */
+.mg-outline-line.is-two {
+  height: auto;
+  padding-top: calc(6px * var(--mg-density));
+  padding-bottom: calc(6px * var(--mg-density));
+  line-height: 1.35;
+}
+
+.mg-outline-two {
+  flex: 1;
+  display: grid;
+  gap: 1px;
+  min-width: 0;
+}
+
+.mg-outline-line.is-two .mg-outline-name {
+  font-weight: 600;
+}
+
+.mg-outline-quiet {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: var(--mg-faint);
+  font-size: calc(12px * var(--mg-size));
+}
+
+.mg-outline-end-dot {
+  flex: none;
+  width: 7px;
+  height: 7px;
+  margin-right: 4px;
+  border-radius: var(--mg-radius-round);
+  background: var(--mg-faint);
+}
+
+.mg-outline-end-dot[data-dot='good'] {
+  background: var(--mg-good, var(--mg-go));
+}
+
+.mg-outline-end {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+}
+
+/* 115 */
+.mg-document-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  padding: calc(14px * var(--mg-density)) 20px calc(10px * var(--mg-density));
+}
+
+.mg-prose[data-look='page'] .mg-document-head > h1 {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mg-document-aside {
+  display: contents;
+  color: var(--mg-page-quiet);
+}
+
+.mg-document-body {
+  display: grid;
+  gap: calc(12px * var(--mg-density));
+  padding: 16px 20px;
+}
+
+.mg-prose[data-look='page'] .mg-document-body > p {
+  margin: 0;
+}
+
+/* 116 */
+.mg-stat[data-look='tile'] {
+  display: grid;
+  gap: 2px;
+  padding: 12px 14px;
+  background: color-mix(in srgb, var(--mg-text) 4%, var(--mg-bg));
+  text-align: left;
+}
+
+button.mg-stat[data-look='tile'] {
+  width: 100%;
+  border: 1px solid var(--mg-line);
+  color: var(--mg-text);
+  font: inherit;
+  cursor: pointer;
+}
+
+.mg-stat[data-look='tile'] > * {
+  max-width: 100%;
+  margin: 0;
+}
+
+.mg-stat[data-look='tile'] .mg-stat-label {
+  color: var(--mg-dim);
+  font-size: inherit;
+}
+
+/* The figure's own size is its line's, as Mythwright's `.value` is: the line is 22 px on the look's line height. */
+.mg-stat[data-look='tile'] .mg-stat-figure {
+  display: block;
+  margin: 0;
+  font-size: calc(22px * var(--mg-size));
+  font-weight: 650;
+  letter-spacing: -0.01em;
+}
+
+.mg-stat[data-look='tile'] .mg-stat-figure b {
+  font: inherit;
+  letter-spacing: inherit;
+  font-variant-numeric: normal;
+}
+
+.mg-stat[data-look='tile'] .mg-stat-figure small {
+  color: var(--mg-dim);
+  font-size: calc(12px * var(--mg-size));
+  font-weight: 400;
+  letter-spacing: 0;
+}
+
+.mg-stat[data-look='tile'] .mg-stat-sentence {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: var(--mg-faint);
+  font-size: inherit;
+  line-height: inherit;
+}
+
+/* 117 */
+.mg-lines[data-look='rows'] .mg-lines-list {
+  gap: calc(18px * var(--mg-density) + 1px);
+  padding: calc(9px * var(--mg-density)) 0;
+  border-top: 1px solid var(--mg-line);
+}
+
+.mg-lines[data-look='rows'] .mg-line {
+  position: relative;
+  /* The words' own line, as Mythwright's body's: 1.45 of their size. */
+  line-height: var(--mg-line-height, 1.45);
+  grid-template-columns: minmax(0, 1fr) auto;
+  column-gap: 10px;
+  row-gap: 2px;
+  align-items: center;
+  min-height: 0;
+  padding: 0;
+  border-radius: 0;
+}
+
+.mg-lines[data-look='rows'] .mg-line::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: calc(-9px * var(--mg-density) - 1px);
+  border-bottom: 1px solid var(--mg-line);
+}
+
+.mg-lines[data-look='rows'] .mg-line-main {
+  display: contents;
+}
+
+.mg-lines[data-look='rows'] .mg-line-words {
+  grid-column: 1;
+  grid-row: 1;
+}
+
+.mg-lines[data-look='rows'] .mg-line-said {
+  grid-column: 1;
+  grid-row: 2;
+  margin: 0;
+  padding: 0;
+  color: var(--mg-dim);
+  font-size: calc(12.5px * var(--mg-size));
+  line-height: inherit;
+  font-weight: 400;
+}
+
+.mg-lines[data-look='rows'] :is(.mg-line-switch, .mg-line-value, .mg-line-more) {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  justify-self: end;
+}

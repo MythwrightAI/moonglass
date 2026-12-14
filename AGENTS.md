@@ -208,6 +208,9 @@ lines under its grip and Duplicate, the faces at the head; the shot `bar-menus`)
 its name and handles, carried onto an edge within six pixels with its guide and the room to its neighbours, resized from
 a handle onto an edge, the arrows and Esc, the same on the screen at 200%, a row's box landing at a line; the shot
 `canvas-marks`),
+`node test/packages.mjs` (the Packages in grid iron: an outline line of two rows with its dot and an Install button at
+its end, a page laid as a document, About's panel with its count, a project's tile, rows with their switches by a press
+and the keys, each measured as Mythwright's; the shot `packages-parts`),
 `node test/designside.mjs` (the Design's frame, layers, Insert and inspector measured as Mythwright's: the bar and
 columns, a layer's line and level, chosen by a press and along the keys, Insert's tiles, a field's label and box, a pair,
 a swatch and a suffix, a width written, refused and put back by Esc, a choice, an opacity, an override and Reset, a box
@@ -217,7 +220,7 @@ gone once read; the shot `frame-bare`),
 `node test/desktop.mjs` (the frame's desktop chrome as the desktop window frames the demo: nothing in a browser, the
 top claimed, the three buttons flush with the corner, drag regions, edges, maximised, macOS's room kept) and
 `node test/shots.mjs` (the tabs in every look and the starter, into `docs/shots/`; look at them, and commit them).
-All eighty-four use `src/check/browser.mjs`.
+All eighty-five use `src/check/browser.mjs`.
 
 **Shots are held to baselines** (0026): every shot a check takes is compared with its baseline in
 `docs/shots/baseline/` as a person sees it (anti-aliasing forgiven, canvases and running figures hidden), and the
@@ -256,7 +259,7 @@ never a deletion.
   on the page's body (0038). **A chart of several series is a `Plot`**, its colours the look's eight (0039), another's look its options, its own bar and a zoom kept as a range its options too (0095), and **a table of figures a `FigureTable`** (0089). **A thing's settings or details are `SettingsLines`**, what a line opens the app's (0090), a line's own choices under it (0098); **a view's parts are opened from outside its bar through a `ViewEditing`** (0098). **Emoji are chosen in the `EmojiPicker`** and **put on what was said with `Reactions`**, the app answering each (0092). **A sign-in page is `SignIn`**, its ways in the app's data and every answer the app's (0097). **A composer as Mythwright's channels draw it is `layout="bar"`**, its order and what drops first plain values (0100). **A choice's options are an `OptionsList`**, each change the app's (0102). **A person's
   keys are the own layer** (`app.setOwnKeys`), changed on the `HotkeysPage` (0040). **Vim mode is `hearVim`**, off
   until a person turns it on (0041). **What the search of everything looks through is registered** in `app.searches` (0043), and the search placed in a
-  page is `SearchInPage` (0078); **a boxed panel is `Panel`**, a state a `Badge`, a tag a `Pill` with its `tag` (0078). **A list of messages is a `MessageList`** fed by a `MessageSource`, laid out by measured heights (0082), and **a log a `LogView`** fed by a `LogSource`, following its foot (0084); **a run's steps are a `StepRow` and a `RunGraph`**, laid out in the order they ran (0085); **a value is a `ValueView`**, raw or as a tree, and two values' differences a `ValueDiff` (0086); **two texts' difference is a `DiffView`** and **code a `CodeView`**, read only or edited through the browser's own text box (0087). **A
+  page is `SearchInPage` (0078); **a boxed panel is `Panel`**, a state a `Badge`, a tag a `Pill` with its `tag` (0078); About's panel, a two-row outline line, a page laid as a document (`DocumentPage`), a project's tile and rows with switches are options of the kit's parts (0110). **A list of messages is a `MessageList`** fed by a `MessageSource`, laid out by measured heights (0082), and **a log a `LogView`** fed by a `LogSource`, following its foot (0084); **a run's steps are a `StepRow` and a `RunGraph`**, laid out in the order they ran (0085); **a value is a `ValueView`**, raw or as a tree, and two values' differences a `ValueDiff` (0086); **two texts' difference is a `DiffView`** and **code a `CodeView`**, read only or edited through the browser's own text box (0087). **A
   side panel is an `Outline`** fed through an `OutlineSource`, its open branches the app's where it keeps them (0053), its lazy branches fetched as first opened (`load`, 0067), a side panel's head, boxed folds and a step rail's lines its options (0073), a rail drawn flat and columns of words too (0091); a panel folds with `app.foldGroup` (0044). **Every view has an
   address** through `app.places.routes`; a place goes on in its tab with `placeLink` or `app.places.go`, keeps what it
   would lose with `useKept`, says it is unsaved with `useUnsaved`, and a tab is closed with `app.closeTab` (0046). **One thing more beside a tab is its side peek**: `peekLink`, kept per tab in

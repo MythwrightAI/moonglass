@@ -64,3 +64,43 @@
   margin: 0 0 4px;
   color: var(--mg-faint);
 }
+
+/* The demo's Packages (`demo/packages.tsx`): the outline at the left, the page and the parts at the right. */
+.demo-packages {
+  display: grid;
+  grid-template-columns: 260px minmax(0, 1fr);
+  height: 100%;
+  min-height: 0;
+}
+
+.demo-packages-list {
+  overflow: auto;
+  padding: 8px;
+  border-right: 1px solid var(--mg-line);
+}
+
+.demo-packages-main {
+  overflow: auto;
+  min-width: 0;
+}
+
+.demo-packages-grow {
+  flex: 1;
+}
+
+.demo-packages-parts {
+  display: grid;
+  gap: 16px;
+  padding: 16px 20px 24px;
+}
+
+.demo-packages-tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  gap: 10px;
+}
+
+.demo-packages-said {
+  margin: 0;
+  color: var(--mg-dim);
+}

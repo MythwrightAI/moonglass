@@ -35,6 +35,13 @@ export interface OutlineNode extends TreeNode {
   state?: string | readonly string[];
   /** Said to a screen reader after its name, never drawn (`Done`, `Asked again`). */
   note?: string;
+  /**
+   * Quiet words under its name, making it a line of two rows (gap 114, as Mythwright's Extensions panel draws a package):
+   * its name at 600 over them, cut to one line.
+   */
+  said?: string;
+  /** A dot at the line's end, always shown: `good` (in the good ink) or `off` (faint), as an extension's state (gap 114). */
+  dot?: 'good' | 'off';
   /** A short word drawn after its name, in a quiet tag (`new`, `draft`). */
   tag?: string;
   /** Drawn in bold (a group, a project at the top). */

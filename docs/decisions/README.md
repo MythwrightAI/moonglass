@@ -155,3 +155,4 @@ that exists, and this index to every entry with its status and date.
 | [0107](0107-a-design-canvass-marks-and-snapping.md) | A design canvas's marks, and snapping | accepted | 2026-12-14 |
 | [0108](0108-a-design-canvass-frame-layers-and-inspector.md) | A design canvas's frame, layers and inspector | accepted | 2026-12-14 |
 | [0109](0109-the-bars-menus-a-blocks-lines-and-live-faces.md) | The bar's menus and link box, a block's lines, and the faces at a page's head | accepted | 2026-12-14 |
+| [0110](0110-five-parts-drawn-as-mythwrights.md) | Five parts drawn as Mythwright's, as options of the kit's | accepted | 2026-12-14 |
