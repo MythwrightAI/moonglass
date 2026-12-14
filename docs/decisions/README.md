@@ -135,3 +135,4 @@ that exists, and this index to every entry with its status and date.
 | [0087](0087-a-diff-view-and-a-code-view-drawn-a-row-at-a-time.md) | A diff view, and a code view and editor, drawn a row at a time with no outside editor | accepted | 2026-12-13 |
 | [0088](0088-a-graph-drawn-as-mythwrights-and-in-three-dimensions.md) | A graph drawn as Mythwright's, and in three dimensions through a painter the app hands it | accepted | 2026-12-13 |
 | [0089](0089-a-charts-options-and-a-table-of-figures.md) | A chart's options for another's look, and a table of figures | accepted | 2026-12-13 |
+| [0090](0090-settings-lines-and-a-grids-tools-held-at-its-edge.md) | Settings lines, and a grid's tools held at its edge | accepted | 2026-12-13 |

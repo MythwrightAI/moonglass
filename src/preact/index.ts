@@ -73,6 +73,10 @@ export { changed as keysChanged, clashesOf, clashSaid, keptFromPress, ownFromJso
 export type { Clash } from '../core/hotkeys.ts';
 export { Plot } from './plot.tsx';
 export { FigureTable } from './figures.tsx';
+export { SettingsLines } from './lines.tsx';
+export type { SettingsLinesProps } from './lines.tsx';
+export { lineAtFirst, lineSaid, lineStep, linesOf as settingLinesOf, pressable as linePressable } from '../core/lines.ts';
+export type { SettingGroup, SettingLine } from '../core/lines.ts';
 export type { FigureColumn, FigureTableProps } from './figures.tsx';
 export type { PlotProps } from './plot.tsx';
 export { axisOf, barsOf, halvesAxis, labelsWritten, nearestMark, panelsOf, pathOf, rangeOf as plotRange, round as roundNumber, SHAPES, stackTops, tickSaid, xOfLabel } from '../core/plot.ts';

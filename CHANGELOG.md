@@ -4,6 +4,20 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.67.0 (2026-12-13)
+
+Settings lines, a grid's tools held at its edge, and a grid's row opened (decision 0090; 60, 68).
+
+- `SettingsLines`: groups under quiet headings, lines of an icon, words, a value at the right in the words' type, a
+  chevron or a switch, faint words under, Remove in the error ink; ↑ ↓ Home End along the lines that may be pressed, →
+  presses one that opens, `at` rests the keys on the line a part was opened from. `lineStep` and the rest in
+  `core/lines.ts`. The glyph `chevron`.
+- `TableView`'s `toolsPinned`: the row's tools and menu held at the right edge under a head of their own as the grid
+  scrolls sideways (`--mg-pinned-ground` for their ground).
+- `TableView`'s `onOpen`: Enter or a double press on a cell not to be edited opens the row; `TableViews` gives the grid
+  its `onOpen`.
+- The demo's Workshops (Alt+Shift+O); `test/workshops.mjs` with the shot `settings-lines`.
+
 ## 0.66.0 (2026-12-13)
 
 The view shown told to the app, and New as a menu (63, 64).

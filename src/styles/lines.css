@@ -1,0 +1,173 @@
+/* A list of settings lines (gap 60, preact/lines.tsx): groups under quiet headings, lines of an icon, words, a value at
+   the right in the words' type and the faint ink, and a chevron or a switch; a line that removes in the error ink. */
+
+.mg-lines {
+  display: grid;
+  gap: calc(10px * var(--mg-density));
+  align-content: start;
+  min-width: 0;
+}
+
+.mg-lines-group {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.mg-lines-heading {
+  padding: 0 6px 2px;
+  color: var(--mg-faint);
+  font-size: calc(11.5px * var(--mg-size));
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.mg-lines-list {
+  display: grid;
+  gap: 1px;
+  min-width: 0;
+  font-size: calc(13px * var(--mg-size));
+}
+
+.mg-line {
+  display: grid;
+  width: 100%;
+  min-width: 0;
+  min-height: calc(28px * var(--mg-tall));
+  margin: 0;
+  padding: 3px 6px;
+  border: 0;
+  border-radius: var(--mg-radius);
+  background: transparent;
+  color: var(--mg-text);
+  font: inherit;
+  font-weight: 400;
+  line-height: 1.35;
+  text-align: left;
+  align-content: center;
+}
+
+button.mg-line {
+  cursor: pointer;
+}
+
+button.mg-line:hover:not([aria-disabled='true']) {
+  background: var(--mg-line-hover, var(--mg-hover, rgba(255, 255, 255, 0.05)));
+}
+
+button.mg-line:focus-visible {
+  outline: 2px solid var(--mg-accent);
+  outline-offset: -2px;
+}
+
+.mg-line[aria-disabled='true'] {
+  color: var(--mg-dim);
+  cursor: default;
+}
+
+.mg-line[data-tone='error'] {
+  color: var(--mg-error);
+}
+
+.mg-line-main {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: 8px;
+  min-width: 0;
+}
+
+.mg-line-mark {
+  display: inline-flex;
+  flex: none;
+  width: 16px;
+  justify-content: center;
+  color: var(--mg-dim);
+}
+
+.mg-line[data-tone='error'] .mg-line-mark {
+  color: inherit;
+}
+
+.mg-line-mark .mg-icon {
+  width: calc(14px * var(--mg-size));
+  height: calc(14px * var(--mg-size));
+}
+
+.mg-line-words {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.mg-line-value {
+  flex: 0 1 auto;
+  min-width: 0;
+  margin-left: auto;
+  color: var(--mg-faint);
+  font-size: calc(12px * var(--mg-size));
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+
+/* The chevron and the switch stand at the right: after the value where there is one, else pushed there. */
+.mg-line-more,
+.mg-line-switch {
+  flex: none;
+  margin-left: auto;
+}
+
+.mg-line-value + .mg-line-more,
+.mg-line-value + .mg-line-switch {
+  margin-left: 0;
+}
+
+.mg-line-more {
+  display: inline-flex;
+  color: var(--mg-faint);
+}
+
+.mg-line-more .mg-icon {
+  width: calc(14px * var(--mg-size));
+  height: calc(14px * var(--mg-size));
+}
+
+.mg-line-switch {
+  position: relative;
+  width: 30px;
+  height: 16px;
+  border-radius: var(--mg-radius-pill);
+  background: rgba(255, 255, 255, 0.12);
+}
+
+.mg-line-switch span {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 12px;
+  height: 12px;
+  border-radius: var(--mg-radius-round);
+  background: #fff;
+  transition: transform var(--mg-slow) var(--mg-ease);
+}
+
+.mg-line-switch[data-on='true'] {
+  background: var(--mg-accent);
+}
+
+.mg-line-switch[data-on='true'] span {
+  transform: translateX(14px);
+}
+
+.mg-line-said {
+  display: block;
+  padding: 2px 0 1px 24px;
+  color: var(--mg-dim);
+  font-size: calc(12px * var(--mg-size));
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.mg-line-said:only-child {
+  padding-left: 0;
+}

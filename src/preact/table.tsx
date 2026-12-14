@@ -109,6 +109,11 @@ export interface TableLookProps extends TableLook {
   rowMenu?: string;
   /** Icon buttons at each row's end, before its menu where it has one (gap 59). */
   rowTools?: readonly RowTool[];
+  /**
+   * The row's tools and menu held at the table's right edge as it scrolls sideways, under a head of their own (the
+   * words given, or none with `true`), the columns before them cut (gap 68).
+   */
+  toolsPinned?: boolean | string;
   rowMenuContext?: (row: Row, index: number) => string;
   /**
    * A faint line under the first field's words (a name over its state): each row two lines, as tall as they come to,
@@ -152,6 +157,8 @@ export interface TableProps {
   picked?: Picked;
   /** Told the rows chosen as a click, Ctrl, Shift or the keys change them. */
   onPick?: (next: Picked) => void;
+  /** A row opened: Enter, or a double press, on a cell that is not to be edited (a cell that is, is edited). */
+  onOpen?: (row: Row, index: number) => void;
 }
 
 export type TableViewProps = TableProps & TableLookProps;
@@ -169,6 +176,8 @@ interface Laid {
   add: boolean;
   tools: number;
   menu: boolean;
+  /** The tools and menu held at the right edge, under a head of their own (gap 68). */
+  pinned: boolean;
 }
 const toolsWidth = (laid: Laid) => (laid.tools ? laid.tools * TOOL + TOOLS_ROOM : 0);
 const columnsOf = (widths: readonly number[], laid: Laid) =>
@@ -180,8 +189,8 @@ const widthOf = (widths: readonly number[], laid: Laid) => {
 const idOf = (label: string) => label.replace(/[^A-Za-z0-9_-]/g, '-');
 
 export function TableView(props: TableViewProps) {
-  const { source, label, onChoose, chosen: asked, follow = false, onWidths, app, headMenu, picked = NOTHING_PICKED, onPick } = props;
-  const { onAddField, foot, cell: drawCell, headIcon, rowMenu, rowMenuContext, rowTools = [], bandCount, sub, subTone, bandRows, cards } = props;
+  const { source, label, onChoose, chosen: asked, follow = false, onWidths, app, headMenu, picked = NOTHING_PICKED, onPick, onOpen } = props;
+  const { onAddField, foot, cell: drawCell, headIcon, rowMenu, rowMenuContext, rowTools = [], bandCount, sub, subTone, bandRows, cards, toolsPinned } = props;
   // Narrower than the app says, each row is a card (gap 56): no numbers, nothing to fill the width or add a field.
   const [boxWidth, setBoxWidth] = useState(Number.POSITIVE_INFINITY);
   const asCards = cards === true || (typeof cards === 'number' && boxWidth < cards);
@@ -193,7 +202,8 @@ export function TableView(props: TableViewProps) {
   const lined = props.lined ?? base.lined;
   const bands = props.bands ?? base.bands;
   const ruled = props.ruled ?? base.ruled;
-  const laid: Laid = { number: numbers ? NUMBER : 0, fill, add: fill && Boolean(onAddField), tools: rowTools.length, menu: Boolean(rowMenu) };
+  const laid: Laid = { number: numbers ? NUMBER : 0, fill, add: fill && Boolean(onAddField), tools: rowTools.length, menu: Boolean(rowMenu), pinned: !asCards && Boolean(toolsPinned) && (rowTools.length > 0 || Boolean(rowMenu)) };
+  const pinnedHead = typeof toolsPinned === 'string' ? toolsPinned : '';
   useHeard((heard) => (source.listen ? source.listen(heard) : () => {}));
   const box = useRef<HTMLDivElement>(null);
   const [scrollTop, setScrollTop] = useState(0);
@@ -379,6 +389,15 @@ export function TableView(props: TableViewProps) {
     return true;
   };
 
+  /** Opens a row of data where the app opens rows; the New row and a row still coming are not. */
+  const openRow = (row: number): boolean => {
+    if (!onOpen || row >= count || source.bandAt?.(row) != null || source.loading?.(row) || source.failed?.(row)) return false;
+    const read = source.read(row, row + 1)[0];
+    if (!read) return false;
+    onOpen(read, row);
+    return true;
+  };
+
   /** Begins editing a cell (the New row at its first column that may be changed), with what was typed, if anything. */
   const begin = (row: number, column: number, typed?: string): boolean => {
     let at = column;
@@ -511,7 +530,7 @@ export function TableView(props: TableViewProps) {
       choose(to.row, to.col);
       return true;
     }
-    if (command === 'table.edit') return chosen !== null && begin(chosen, col);
+    if (command === 'table.edit') return chosen !== null && (begin(chosen, col) || openRow(chosen));
     if (command === 'table.toggle') {
       if (chosen === null || fields[col]?.kind !== 'checkbox' || !mayEdit(chosen, col)) return false;
       void toggle(chosen, col);
@@ -647,6 +666,7 @@ export function TableView(props: TableViewProps) {
       data-foot={foot ? '' : undefined}
       data-two={sub ? '' : undefined}
       data-cards={asCards ? '' : undefined}
+      data-pinned={laid.pinned ? '' : undefined}
       ref={box}
       tabIndex={0}
       role="grid"
@@ -656,7 +676,7 @@ export function TableView(props: TableViewProps) {
       aria-colcount={fields.length + (numbers ? 1 : 0)}
       aria-activedescendant={chosen === null || editing ? undefined : cellId(chosen, col)}
       aria-busy={busy || undefined}
-      style={{ '--mg-cols': columnsOf(widths, laid), '--mg-cols-width': asCards ? '100%' : widthOf(widths, laid), '--mg-row': `${ROW}px`, '--mg-head-row': `${HEAD}px`, '--mg-band-row': `${bandRow}px`, '--mg-tools-width': `${toolsWidth(laid)}px` }}
+      style={{ '--mg-cols': columnsOf(widths, laid), '--mg-cols-width': asCards ? '100%' : widthOf(widths, laid), '--mg-row': `${ROW}px`, '--mg-head-row': `${HEAD}px`, '--mg-band-row': `${bandRow}px`, '--mg-tools-width': `${toolsWidth(laid)}px`, '--mg-menu-width': laid.menu ? `${MENU}px` : '0px' }}
       onKeyDown={onKeyDown}
       onFocus={() => keys.current?.activate((command) => (box.current?.contains(document.activeElement) ? acting.current(command) : false))}
     >
@@ -679,8 +699,16 @@ export function TableView(props: TableViewProps) {
             <IconButton label="New field" icon="plus" onPress={onAddField} />
           </div>
         )}
-        {laid.tools > 0 && <div class="mg-cell mg-cell-tools" role="presentation" />}
-        {laid.menu && <div class="mg-cell mg-cell-menu" role="presentation" />}
+        {laid.pinned ? (
+          <div class={`mg-cell mg-cell-pinned-head${laid.tools > 0 && laid.menu ? ' mg-cell-pinned-both' : ''}`} role="columnheader" style={{ gridColumn: laid.tools > 0 && laid.menu ? 'span 2' : undefined }}>
+            {pinnedHead}
+          </div>
+        ) : (
+          <>
+            {laid.tools > 0 && <div class="mg-cell mg-cell-tools" role="presentation" />}
+            {laid.menu && <div class="mg-cell mg-cell-menu" role="presentation" />}
+          </>
+        )}
       </div>
       <div class="mg-table-rows" style={{ height: `${at.height}px` }}>
         {drawn.map(({ index, row }) => {
@@ -816,7 +844,7 @@ export function TableView(props: TableViewProps) {
                       choose(index, column);
                       if (field.kind === 'checkbox' && (event.target as Element).closest('.mg-check')) void toggle(index, column);
                     }}
-                    onDblClick={() => !isNew && begin(index, column)}
+                    onDblClick={() => !isNew && (begin(index, column) || openRow(index))}
                   >
                     {empty ? (
                       <span class="mg-new-says">{source.adding ?? 'New'}</span>

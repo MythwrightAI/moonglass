@@ -41,7 +41,10 @@ export interface TableViewsProps {
   views: readonly View[];
   /** Told the views as they change (a draft saved, a view added or renamed), to keep them. */
   onViews?: (views: View[]) => void;
-  /** Told a row opened from a gallery, a list or a calendar: the row and its place in the source. */
+  /**
+   * Told a row opened from a grid (Enter or a double press on a cell not to be edited), a gallery, a list or a
+   * calendar: the row and its place in the source.
+   */
   onOpen?: (row: Row, at: number) => void;
   /** Today, as `YYYY-MM-DD`, for a calendar (a check gives its own). */
   today?: string;
@@ -456,7 +459,7 @@ export function TableViews({ app, source, label, views: given, onViews, onOpen, 
       )}
       {!own && (
       <div class="mg-views-table" data-layout={layout}>
-        {layout === 'table' && <TableView key={view.id} {...look} foot={footOf ? footOf(shown, heldOf(viewed)) : look?.foot} source={viewed} label={label} app={app} headMenu={menus.column} picked={picked} onPick={setPicked} />}
+        {layout === 'table' && <TableView key={view.id} {...look} foot={footOf ? footOf(shown, heldOf(viewed)) : look?.foot} source={viewed} label={label} app={app} headMenu={menus.column} picked={picked} onPick={setPicked} onOpen={onOpen ? opened : undefined} />}
         {(layout === 'gallery' || layout === 'list') && (
           <Cards key={`${view.id}-${layout}`} shown={viewed.shown()} colourAt={viewed.colourAt} fields={shownFields} title={title} label={label} list={layout === 'list'} picked={picked} onPick={setPicked} onOpen={opened} />
         )}

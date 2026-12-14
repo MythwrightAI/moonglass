@@ -855,9 +855,39 @@ views gone to by places, the rail and keys (decision 0070). A `RailItem` is `{ v
   keys, editing and the windowing as before (gap 56).
 - `rowTools`: the app's icon buttons at each row's end, before its menu, each named by its tip and reached by Tab; one
   `hidden` for a row keeps its room (gap 59). `PageHead`'s `icon` stands before a big or compact title too.
+- `toolsPinned`: the row's tools and menu held at the table's right edge as it scrolls sideways, under a head of their
+  own (the words given, or none with `true`), on a solid ground (`--mg-pinned-ground`), the columns before them cut
+  (gap 68, decision 0090).
+- `onOpen(row, index)`: a row opened by Enter or a double press on a cell that is not to be edited, as cards, lists and
+  the calendar open theirs; a cell that may be edited is edited. `TableViews` gives its `onOpen` to the grid too.
 
 `test/rooms.test.ts`; `test/grids.mjs`, with the shots `table-grid` and `table-list`; `test/cards.mjs`, with the shot
 `table-cards`. The demo's Inspections, Crew (Alt+Shift+C) and Orders.
+
+## Settings lines
+
+```tsx
+<SettingsLines label="Settings" at={openedFrom} groups={[
+  { id: 'rows', heading: 'Rows', lines: [
+    { id: 'who', label: 'Who writes them', icon: 'gear', value: 'Everybody', opens: true, press: () => open('who') },
+    { id: 'kept', label: 'Kept running', icon: 'play', on: kept, press: () => setKept(!kept) },
+    { id: 'csv', label: 'Export as CSV', icon: 'copy', disabled: 'There is nothing to export yet.', press: exportCsv },
+  ] },
+  { id: 'end', lines: [{ id: 'remove', label: 'Remove', icon: 'minus', tone: 'error', press: remove }] },
+]} />
+```
+
+- Decision 0090, gap 60: a thing's settings or details as one list, groups under quiet headings (11.5 px at 600 in the
+  faint ink), lines 28 px tall of an icon, words, a value at the right in the words' type and the faint ink, then a
+  chevron (`opens`) or a switch (`on`); `said` writes faint words under a line; `tone: 'error'` for Remove.
+- A line with no `press` is words only. One `disabled` is dim, says why as its tip where `disabled` is a sentence, and is
+  passed over by the keys.
+- ↑ and ↓ along the lines that may be pressed, Home and End to the first and last, one line in the Tab order; Enter
+  or Space presses a line, → presses one that opens. What a line opens is the app's to draw in the list's place; `at`
+  rests the keys on the line it was opened from when the list comes back.
+
+`test/lines.test.ts`; `test/workshops.mjs` (the shot `settings-lines`). The demo's Workshops (Alt+Shift+O), with a
+grid whose tools are pinned.
 
 ## A view the app draws, and a field as a form draws it
 

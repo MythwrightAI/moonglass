@@ -50,6 +50,7 @@
 @import './diff.css';
 @import './code.css';
 @import './figures.css';
+@import './lines.css';
 
 :root {
   --mg-bg: #05070e;

@@ -248,6 +248,53 @@ select.mg-cell-input {
   height: calc(24px * var(--mg-tall));
 }
 
+/* A row's tools and menu held at the table's right edge as it scrolls sideways (gap 68): on the table's ground, with a
+   line before them, the columns scrolled under them cut; under a head of their own. Their ground is the head's over the
+   page's, solid, unless the app says the table's (`--mg-pinned-ground`). */
+.mg-table[data-pinned] .mg-row > .mg-cell-tools,
+.mg-table[data-pinned] .mg-row > .mg-cell-menu,
+.mg-table[data-pinned] .mg-cell-pinned-head {
+  position: sticky;
+  z-index: 1;
+  background: var(--mg-pinned-ground, linear-gradient(var(--mg-head-bg), var(--mg-head-bg)), var(--mg-bg));
+}
+
+.mg-table[data-pinned] .mg-row > .mg-cell-tools {
+  right: var(--mg-menu-width, 0px);
+  box-shadow: inset 1px 0 0 var(--mg-line);
+}
+
+.mg-table[data-pinned] .mg-row > .mg-cell-menu {
+  right: 0;
+}
+
+.mg-table[data-pinned] .mg-row > .mg-cell-menu {
+  box-shadow: inset 1px 0 0 var(--mg-line);
+}
+
+.mg-table[data-pinned] .mg-row > .mg-cell-tools + .mg-cell-menu {
+  box-shadow: none;
+}
+
+.mg-table[data-pinned] .mg-cell-pinned-head {
+  right: 0;
+  z-index: 2;
+  padding: 0 calc(9px * var(--mg-density));
+  box-shadow: inset 1px 0 0 var(--mg-line);
+}
+
+.mg-table[data-pinned] .mg-row:hover > :is(.mg-cell-tools, .mg-cell-menu) {
+  background: linear-gradient(var(--mg-hover, rgba(255, 255, 255, 0.03)), var(--mg-hover, rgba(255, 255, 255, 0.03))), var(--mg-pinned-ground, linear-gradient(var(--mg-head-bg), var(--mg-head-bg)), var(--mg-bg));
+}
+
+.mg-table[data-pinned] .mg-row[aria-selected='true'] > :is(.mg-cell-tools, .mg-cell-menu) {
+  background: linear-gradient(color-mix(in srgb, var(--mg-accent) 10%, transparent), color-mix(in srgb, var(--mg-accent) 10%, transparent)), var(--mg-pinned-ground, linear-gradient(var(--mg-head-bg), var(--mg-head-bg)), var(--mg-bg));
+}
+
+.mg-table[data-pinned][data-lined] :is(.mg-row > .mg-cell-tools, .mg-row > .mg-cell-menu, .mg-cell-pinned-head) {
+  border-left: 0;
+}
+
 /* A band drawn apart: its name in small capitals, its count in the faint ink beside it, standing on the row's foot. */
 .mg-band-apart .mg-band-cell {
   align-items: flex-end;

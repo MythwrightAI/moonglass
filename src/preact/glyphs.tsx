@@ -13,6 +13,8 @@ const PATHS: Record<string, string> = {
   expand: 'M8 9l4-4 4 4M8 15l4 4 4-4',
   collapse: 'M8 5l4 4 4-4M8 19l4-4 4 4',
   plus: 'M12 5v14M5 12h14',
+  // A line that opens something in its list's place (gap 60).
+  chevron: 'M9 6l6 6-6 6',
   'folder-plus': 'M3 7h6l2 2h10v10H3zM15 12v5M12.5 14.5h5',
   fold: 'M4 5h16v14H4zM9 5v14',
   // A page's head and a table's views (gaps 35 and 36): each layout's mark, the tools of a view, and a head's buttons.

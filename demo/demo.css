@@ -10,6 +10,7 @@
 @import './lists.css';
 @import './atlas.css';
 @import './measures.css';
+@import './workshops.css';
 
 .mg-backdrop {
   position: fixed;
