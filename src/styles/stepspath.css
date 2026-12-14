@@ -1,0 +1,175 @@
+/*
+ * A path of steps (decision 0139, gap 169), measured against Mythwright's card path (`cardpath.css` in its client): a
+ * box past on the raised ground with the strong line's edge, the one now on the third grey with the text's edge 2 px,
+ * one ahead on the panel's ground with a dashed edge in the dim ink, a fold dashed finer on no ground; a title at 12.5
+ * px and 600 with how long at its right and the lines under it at 11.5 px in the dim ink, a mark bold in its tone; the
+ * lines between in the dim ink 1.5 px, dashed ahead, the words of a turn at 11 px. Square corners (decision 0021).
+ */
+.mg-path {
+  position: relative;
+  min-width: 0;
+  width: 100%;
+}
+
+.mg-path-lines {
+  position: absolute;
+  inset: 0 auto auto 0;
+  display: block;
+  overflow: visible;
+  font-family: inherit;
+}
+
+.mg-path-line path {
+  fill: none;
+  stroke: var(--mg-dim);
+  stroke-width: 1.5;
+}
+
+.mg-path-line[data-ahead] path {
+  stroke-dasharray: 5 4;
+}
+
+.mg-path-arrow {
+  fill: var(--mg-dim);
+}
+
+.mg-path-when {
+  fill: var(--mg-dim);
+  font-size: calc(11px * var(--mg-size));
+}
+
+.mg-path-step {
+  position: absolute;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  padding: 4px 8px 0;
+  overflow: hidden;
+  border: 1.25px solid var(--mg-line-strong);
+  border-radius: var(--mg-radius);
+  background: var(--mg-raised-solid);
+  line-height: var(--mg-line-height, 1.45);
+  cursor: pointer;
+  outline: none;
+}
+
+.mg-path-step[data-tense='now'] {
+  border: 2px solid var(--mg-text);
+  padding: 3.25px 7.25px 0;
+  background: var(--mg-switch-off, var(--mg-raised-solid));
+}
+
+.mg-path-step[data-tense='ahead'] {
+  border-style: dashed;
+  border-color: var(--mg-dim);
+  background: var(--mg-panel-solid);
+}
+
+.mg-path-step[data-tense='fold'] {
+  border-style: dotted;
+  background: transparent;
+}
+
+.mg-path-step:hover,
+.mg-path-step:focus-visible,
+.mg-path-step[aria-selected='true'] {
+  border-color: var(--mg-text);
+}
+
+.mg-path-step:focus-visible,
+.mg-path-step[aria-selected='true'] {
+  border-width: 2px;
+  padding: 3.25px 7.25px 0;
+}
+
+.mg-path-head {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+}
+
+.mg-path-title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--mg-text);
+  font-size: calc(12.5px * var(--mg-size));
+  font-weight: 600;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.mg-path-right {
+  flex: none;
+  color: var(--mg-dim);
+  font-size: calc(11.5px * var(--mg-size));
+  font-variant-numeric: tabular-nums;
+}
+
+.mg-path-sub,
+.mg-path-said {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--mg-dim);
+  font-size: calc(11.5px * var(--mg-size));
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.mg-path-said {
+  color: var(--mg-text);
+}
+
+.mg-path-mark {
+  margin-left: 6px;
+  font-weight: 600;
+}
+
+.mg-path-step[data-tone='good'] .mg-path-mark {
+  color: var(--mg-good, var(--mg-go));
+}
+
+.mg-path-step[data-tone='error'] .mg-path-mark {
+  color: var(--mg-error);
+}
+
+.mg-path-step[data-tone='info'] .mg-path-mark {
+  color: var(--mg-info);
+}
+
+.mg-path-pulse {
+  position: absolute;
+  right: 6px;
+  bottom: 6px;
+  width: calc(7px * var(--mg-size));
+  height: calc(7px * var(--mg-size));
+  border-radius: var(--mg-radius-round);
+  background: var(--mg-text);
+  animation: mg-path-pulse 1.4s ease-in-out infinite;
+}
+
+@keyframes mg-path-pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.25;
+  }
+}
+
+[data-motion='calm'] .mg-path-pulse,
+[data-tier='flat'] .mg-path-pulse {
+  animation: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mg-path-pulse {
+    animation: none;
+  }
+}
+
+.mg-path-opened {
+  min-width: 0;
+}

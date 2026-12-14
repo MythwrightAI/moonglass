@@ -4,6 +4,15 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.127.0 (2026-12-14)
+
+A path of steps drawn (gap 169).
+
+- `PathSteps`: where something has been, where it is and where it is expected to go, boxes down a line joined by arrows
+  with the words of each turn, steps off the line beside their box or under it where narrow, one list of tabs whose
+  chosen step opens the app's `opened` in place. Laid out by the core's `layPath`.
+- The demo's Reading has a card's path; `test/stepspath.test.ts`, `test/pathsteps.mjs` with the shot `path-steps`.
+
 ## 0.126.0 (2026-12-14)
 
 A gallery of the app's pictures (gap 139), and gap 140 found to agree.

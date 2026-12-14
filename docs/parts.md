@@ -1543,6 +1543,24 @@ const log: LogSource = { lines: () => had, listen, earlier: fetchEarlier, hasEar
 
 `test/runs.test.ts`; `test/runs.mjs`, with the shot `run-views`. The demo's Run (Alt+Shift+R).
 
+## A path of steps drawn
+
+```tsx
+<PathSteps label="Its stages" steps={steps} chosen={chosen} onChoose={setChosen} opened={chosen && <What id={chosen} />} />
+```
+
+- Decision 0139, gap 169, as Mythwright's Stages draw a card's path: a box a step down a line, past solid on the raised
+  ground, now marked by the text's edge, ahead dashed, a fold dotted; the words of a turn beside the line (`into`); the
+  steps off the line (`branches`, each with its `when`) beside the box they leave, or under it 22 px in below 440 px.
+- A `PathStep` is `{ id, title, tense, right?, sub?, mark?, tone?, said?, into?, live?, full?, branches? }`; a box is 44
+  px at the usual size and 13 more for `said`; `live` pulses (still with calm motion and at flat).
+- One list of tabs: ↑ ↓ ← → Home End along, Enter, Space or a press to choose and again to let go, Esc to let go (from
+  what it opened too). What a step opens is the app's `opened`: under the drawing, or in place under the step where
+  narrow, the steps after moved clear of it.
+- Pure: `layPath`, `wrapWords`, `PATH_BOX`, `PATH_NARROW`.
+
+`test/stepspath.test.ts`; `test/pathsteps.mjs` with the shot `path-steps`. The demo's Reading, from the palette.
+
 ## A value raw or as a tree, and two values' differences
 
 ```tsx

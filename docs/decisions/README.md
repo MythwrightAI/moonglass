@@ -184,3 +184,4 @@ that exists, and this index to every entry with its status and date.
 | [0136](0136-an-emoji-picker-in-groups.md) | An emoji picker in groups | accepted | 2026-12-14 |
 | [0137](0137-replies-as-a-cards-comments.md) | Replies as a card's comments | accepted | 2026-12-14 |
 | [0138](0138-a-gallery-of-the-apps-pictures.md) | A gallery of the app's pictures | accepted | 2026-12-14 |
+| [0139](0139-a-path-of-steps.md) | A path of steps | accepted | 2026-12-14 |

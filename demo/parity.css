@@ -172,6 +172,8 @@
   align-content: start;
   gap: 16px;
   height: 100%;
+  box-sizing: border-box;
+  overflow: auto;
   padding: 20px;
 }
 
@@ -249,4 +251,20 @@
 
 .demo-sketch-grow {
   flex: 1;
+}
+
+/* The card's path (gap 169), 361 px wide as a card's peek holds it; what a step opens, boxed on the panel's ground. */
+.demo-reading-path {
+  width: 361px;
+}
+
+.demo-reading-opened {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 10px;
+  border: 1px solid var(--mg-line);
+  background: var(--mg-panel-solid);
+  font-size: 12px;
 }

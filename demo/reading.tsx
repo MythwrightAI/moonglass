@@ -2,13 +2,16 @@
 // boxed on its own, a name over what they are at 11.5 px (gap 168); and an article opened beside the list, Open in
 // browser on the peek's own head line (gap 143), its words read as Mythwright's drawer reads an article (gap 144). What was
 // said on the card as Mythwright's card draws it (gap 167): the box to say something with Public beside Say, each comment
-// boxed with its face, "said · the time" and its reactions, a reply under one, and Reply under each thread.
+// boxed with its face, "said · the time" and its reactions, a reply under one, and Reply under each thread. Its path drawn
+// as Mythwright's Stages draw it (gap 169): where it has been, where it is and where it is expected to go, each step
+// opening what happened there in place.
 
 import { useState } from 'preact/hooks';
 import type { MoonGlass } from '../src/core/app.ts';
 import { type Reaction, toggled } from '../src/core/emoji.ts';
 import type { Reply } from '../src/core/replies.ts';
-import { Avatar, PanelLine, peekLink, Prose, Reactions, Replies } from '../src/preact/index.ts';
+import type { PathStep } from '../src/core/stepspath.ts';
+import { Avatar, PanelLine, PathSteps, peekLink, Prose, Reactions, Replies } from '../src/preact/index.ts';
 import { demoWhen } from './discussion.tsx';
 
 const MEMBERS = [
@@ -73,6 +76,50 @@ function CardComments() {
   );
 }
 
+const PATH: PathStep[] = [
+  { id: 'backlog', title: 'Backlog', tense: 'past', right: '564ms', sub: 'added by Ana Moreno' },
+  { id: 'ready', title: 'Ready', tense: 'past', right: '15ms' },
+  {
+    id: 'doing',
+    title: 'Doing',
+    tense: 'now',
+    right: '2m 53s',
+    sub: 'held by line-worker-1',
+    mark: 'left for a person',
+    tone: 'error',
+    said: 'worked by line-worker-1',
+    branches: [{ id: 'asks', title: 'Asks', sub: 'asks on the card; in the channel after 1h, naming its lead', when: 'while it waits on an answer' }],
+  },
+  { id: 'review', title: 'Review', tense: 'ahead', sub: 'waits for a person: nobody is in the reviewer role', into: 'once it is worked' },
+  { id: 'done', title: 'Done', tense: 'ahead', sub: 'finished', into: 'a person moves it to Done' },
+];
+
+/** The card's path, each step opening what happened there. */
+function CardPath() {
+  const [chosen, setChosen] = useState<string | null>(null);
+  const step = PATH.flatMap((one) => [one, ...(one.branches ?? []).map((branch) => ({ ...branch, tense: 'ahead' as const }))]).find((one) => one.id === chosen);
+  return (
+    <section class="demo-reading-path" data-part="path" aria-label="Path">
+      <PathSteps
+        label="Its stages"
+        steps={PATH}
+        chosen={chosen}
+        onChoose={setChosen}
+        opened={
+          step && (
+            <div class="demo-reading-opened">
+              <strong>{step.title}</strong> {step.tense === 'ahead' ? 'is to happen next.' : 'is where it was.'}
+              <button type="button" class="mg-button ghost" onClick={() => setChosen(null)}>
+                Close
+              </button>
+            </div>
+          )
+        }
+      />
+    </section>
+  );
+}
+
 function Reading({ app }: { app: MoonGlass }) {
   return (
     <div class="demo-reading">
@@ -82,6 +129,7 @@ function Reading({ app }: { app: MoonGlass }) {
         ))}
       </section>
       <CardComments />
+      <CardPath />
       <p>
         <a class="demo-reading-link" {...peekLink(app, '/reading/wider-rim')}>
           The wider rim, on the coupe
