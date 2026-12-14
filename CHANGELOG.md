@@ -4,6 +4,24 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.145.0 (2026-12-14)
+
+Pages in frames of no origin, a box in full screen, a page in a message, a hand-back in the viewer, a place to drop
+files and files told as they come (gaps 137, 138, 141, 186, 194 and 195; decision 0149).
+
+- `PageFrame`: the app's page sandboxed with scripts and no origin, under a content policy the kit puts ahead of it
+  (`framePolicy`, `framedPage`), as tall as it says up to `tallest` or filling its box, told what the app gives as
+  `told` as it says it is ready (gap 137).
+- `useFullScreen`, `FullBox` and `FullButton`: the same box in full screen, Exit full screen over its corner, Esc caught
+  before a dialog takes it (gap 138).
+- `ShownPage`: a page in place in a message as Mythwright's `.attached-view`, its foot at 12 px with the paper clip, the
+  name, Open larger, Full screen, the app's acts and Save a copy; opened larger in the viewer's plain look (gap 186).
+- A `Viewable` the app draws (`drawn`), as a hand-back's pictures and parts; no Save where it has no address (gap 141).
+- `DropFiles` and `useFileDrop`: Mythwright's dashed place to drop, paste or choose files, 76.8 px at 361 px wide in grid
+  iron (gap 194).
+- `Composer onFiles`: told of files as they come, it answers the ones to take, at once or after its own question (gap 195).
+- The demo's Framed pages; `test/framedpages.mjs` with the shot `framed-pages`; `test/framed.test.ts`.
+
 ## 0.144.0 (2026-12-14)
 
 A page to the window's edge, an emoji added in the picker's place, and a menu at the half pixel (gap 227, the rest of

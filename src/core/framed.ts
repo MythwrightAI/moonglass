@@ -1,0 +1,45 @@
+// A page that is not the app's, shown in a frame of no origin (gap 137, decision 0149): the rules, pure. The page is
+// the app's to read (moon glass fetches nothing and holds no authority); the kit puts a policy ahead of it, so it may
+// reach nothing over the network, and hears only the two things such a page may say back: that it is ready to be told
+// the reader's colours, and how tall it is.
+
+/**
+ * What a framed page may load, as a content policy: its own scripts and styles, the script addresses the app names
+ * (a library served beside it), pictures, sounds and fonts it carries itself, and nothing over the network.
+ */
+export function framePolicy(scripts: readonly string[] = []): string {
+  const kept = scripts.filter((one) => /^[a-z][a-z0-9+.-]*:\/\/[^\s;'"]+$/i.test(one));
+  return [
+    "default-src 'none'",
+    `script-src 'unsafe-inline'${kept.map((one) => ` ${one}`).join('')}`,
+    "style-src 'unsafe-inline'",
+    'img-src data: blob:',
+    'media-src data: blob:',
+    'font-src data:',
+    "form-action 'none'",
+    "base-uri 'none'",
+  ].join('; ');
+}
+
+/** The page as its frame is handed it: the policy ahead of it, written so no quote in it ends the attribute. */
+export function framedPage(html: string, policy: string = framePolicy()): string {
+  const said = policy.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+  return `<!doctype html><meta http-equiv="Content-Security-Policy" content="${said}">${html}`;
+}
+
+/** What a framed page said, where it is one of the two things it may say, as this page `id`: ready, or its height. */
+export interface FrameSaid {
+  ready: boolean;
+  /** Its height, at least 40 and at most `tallest`, in whole pixels up; null where it said none. */
+  height: number | null;
+}
+
+/** What a message from a framed page says, or null where it is none of its, or says nothing it may. */
+export function frameSaid(data: unknown, id: string, tallest: number): FrameSaid | null {
+  if (!data || typeof data !== 'object') return null;
+  const told = data as { view?: unknown; ready?: unknown; height?: unknown };
+  if (told.view !== id) return null;
+  const ready = told.ready === true;
+  const height = typeof told.height === 'number' && Number.isFinite(told.height) ? Math.max(40, Math.min(Math.ceil(told.height), Math.max(40, tallest))) : null;
+  return ready || height !== null ? { ready, height } : null;
+}

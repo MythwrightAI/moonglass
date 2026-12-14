@@ -395,3 +395,36 @@
   justify-self: start;
 }
 
+
+/* The Framed pages (demo/framedpages.tsx). */
+.demo-framed-message {
+  display: grid;
+  gap: 6px;
+  max-width: 760px;
+}
+
+.demo-framed-acts {
+  display: flex;
+  gap: 12px;
+  margin: 6px 0;
+}
+
+.demo-hand-back {
+  display: grid;
+  gap: 12px;
+  padding: 14px;
+}
+
+.demo-hand-back-pictures {
+  display: flex;
+  gap: 8px;
+}
+
+.demo-hand-back-picture {
+  display: grid;
+  place-items: center;
+  width: 160px;
+  height: 100px;
+  border: 1px solid var(--mg-line);
+  color: var(--mg-faint);
+}

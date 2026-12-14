@@ -161,6 +161,12 @@ export type { Area, Axis, Bar, PlotKind, Point as PlotPoint, Series, Shape } fro
 export { Viewer } from './viewer.tsx';
 export type { Viewable, ViewerProps } from './viewer.tsx';
 export { Attachments } from './attachments.tsx';
+export { FullBox, FullButton, PageFrame, ShownPage, useFullScreen } from './frames.tsx';
+export type { FullScreen, PageFrameProps, ShownPageProps } from './frames.tsx';
+export { framedPage, framePolicy, frameSaid } from '../core/framed.ts';
+export type { FrameSaid } from '../core/framed.ts';
+export { DropFiles, useFileDrop } from './dropfiles.tsx';
+export type { DropFilesProps } from './dropfiles.tsx';
 export type { AttachmentAct, AttachmentsProps } from './attachments.tsx';
 export { carouselStep, csvRows, fitScale, uploadSaid, viewKind, ZOOMS, zoomStep } from '../core/viewers.ts';
 export type { ViewKind } from '../core/viewers.ts';

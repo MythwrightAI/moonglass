@@ -12,6 +12,8 @@ demo entries, a decision entry, `docs/parts.md` and the changelog. Versions stay
 - The whole suite on 0.142.0's tree (8bc48a9), the batch's end, covering 0.136.0 to 0.142.0: 129 of 130 passed; `system`
   failed once on the palette offering the demo's System switches before System (their names began alike). Renamed
   Section switches in 0.143.0, after which `system`, `systemswitches` and `emojigroups` passed in three copies at once.
+- 0.145.0 (gaps 137, 138, 141, 186, 194 and 195): `framedpages.mjs` passed in three copies at once; `attached`,
+  `messagefiles`, `composer`, `sending`, `composerbar`, `toolbar` and `cardparts` on its tree.
 - 0.144.0 (gaps 227, 230's rest and 232): `frame.mjs`, `emojigroups.mjs` and `menulooks.mjs` passed in three copies at
   once (`menu-row` and `menu-people` taken again at the half pixel); `tiles`, `needskey`, `pair`, `capsfield`,
   `figurerows`, `plainrows`, `reactions`, `composerbar`, `heads`, `viewparts`, `barmenus` and `grounds` on its tree.

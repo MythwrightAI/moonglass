@@ -121,6 +121,11 @@ export interface ComposerProps {
   /** Widen, on the bar: the app moves the composer where there is more room and back; while `wide` Enter makes a new line and Ctrl+Enter sends. */
   wide?: boolean;
   onWide?: () => void;
+  /**
+   * Told of files as they come, chosen, pasted or dropped (gap 195), before they are taken in: it answers the ones to
+   * take (some, all, or none with `null` or `[]`), at once or after a question of its own; nothing, and all are taken.
+   */
+  onFiles?: (files: File[]) => readonly File[] | null | void | Promise<readonly File[] | null | void>;
   /** A second send beside Send, or what the words written make it (null for none now): it sends with `second: true`. */
   second?: SecondSend | null | ((text: string) => SecondSend | null);
 }
@@ -135,7 +140,7 @@ interface Attached {
 let next = 1;
 let offerLists = 0;
 
-export function Composer({ onSend, placeholder = 'Write a message', label = 'Message', accept, actions = [], disabled = false, onText, initial = '', rows = 8, mayBeEmpty = false, end, look = 'plain', offers, triggers = ['@', '/'], recall, clearAtOnce = false, tools = false, layout = 'inline', emoji = false, wide = false, onWide, second }: ComposerProps) {
+export function Composer({ onSend, placeholder = 'Write a message', label = 'Message', accept, actions = [], disabled = false, onText, initial = '', rows = 8, mayBeEmpty = false, end, look = 'plain', offers, triggers = ['@', '/'], recall, clearAtOnce = false, tools = false, layout = 'inline', emoji = false, wide = false, onWide, second, onFiles }: ComposerProps) {
   const barred = layout === 'bar';
   const toolList: readonly FormatTool[] = tools === true ? (barred ? BAR_TOOLS : FORMAT_TOOLS) : tools || [];
   const emojiGiven: BarEmoji | null = emoji === true ? {} : emoji || null;
@@ -218,6 +223,12 @@ export function Composer({ onSend, placeholder = 'Write a message', label = 'Mes
     if (!files.length) return;
     const at = new Date();
     const named = files.map((file) => (file.name && !/^image\.\w+$/i.test(file.name) ? file : new File([file], pastedName(file.name, file.type, at), { type: file.type })));
+    const asked = onFiles?.(named);
+    if (asked && typeof (asked as Promise<unknown>).then === 'function') return void (asked as Promise<readonly File[] | null | void>).then((kept) => takeIn(kept === undefined ? named : (kept ?? [])), () => {});
+    takeIn(asked === undefined ? named : ((asked as readonly File[] | null) ?? []));
+  };
+  const takeIn = (named: readonly File[]) => {
+    if (!named.length) return;
     setAttached((was) => [...was, ...named.map((file) => ({ id: next++, file, url: isPicture(file.type) ? URL.createObjectURL(file) : null }))]);
     setNote(null);
   };

@@ -1,0 +1,145 @@
+/* A page in a frame of no origin, a box in full screen, a page shown in place in a message and a place to drop files
+   (gaps 137, 138, 186 and 194; decision 0149), as Mythwright's `.view-frame`, `.full-box`, `.attached-view` and
+   `.record-files-add` draw them. */
+.mg-view-frame {
+  display: block;
+  width: 100%;
+  border: 0;
+  background: transparent;
+  color-scheme: inherit;
+}
+
+.mg-view-missing {
+  margin: 0;
+  padding: 14px;
+  color: var(--mg-faint);
+}
+
+.mg-full-box {
+  position: relative;
+  min-width: 0;
+}
+
+.mg-full-box:fullscreen {
+  background: var(--mg-bg);
+  color: var(--mg-text);
+}
+
+.mg-full-box:fullscreen > .mg-view-frame {
+  height: 100%;
+  border: 0;
+  border-radius: 0;
+}
+
+.mg-full-box:not(:fullscreen) > .mg-full-exit {
+  display: none;
+}
+
+.mg-full-exit {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  z-index: 1;
+  height: calc(28px * var(--mg-tall));
+  padding: 0 10px;
+  border: 1px solid var(--mg-line);
+  border-radius: var(--mg-radius);
+  background: var(--mg-raised, var(--mg-panel-solid));
+  color: var(--mg-text);
+  font: inherit;
+  font-size: calc(12px * var(--mg-size));
+  box-shadow: 0 2px 10px rgb(0 0 0 / 0.18);
+  opacity: 0.85;
+  cursor: pointer;
+}
+
+.mg-full-exit:hover,
+.mg-full-exit:focus-visible {
+  opacity: 1;
+}
+
+/* A page in place in a message: as wide as the message up to 760 px, boxed on the panel's ground, over its foot. */
+.mg-shown-page {
+  flex: 1 1 100%;
+  min-width: 0;
+  max-width: 760px;
+  border: 1px solid var(--mg-line);
+  border-radius: var(--mg-radius);
+  background: var(--mg-panel-solid);
+  overflow: hidden;
+}
+
+.mg-shown-page-foot {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding: 5px 10px;
+  border-top: 1px solid var(--mg-line);
+  color: var(--mg-dim);
+  font-size: calc(12px * var(--mg-size));
+}
+
+.mg-shown-page-foot .mg-icon {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  color: var(--mg-faint);
+}
+
+.mg-shown-page-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mg-shown-page-grow {
+  flex: 1;
+}
+
+.mg-shown-page-foot .mg-button.link {
+  flex: none;
+  height: auto;
+  font-size: calc(12px * var(--mg-size));
+}
+
+.mg-shown-page-foot a {
+  flex: none;
+  color: inherit;
+}
+
+/* What an app draws in the viewer's place (gap 141). */
+.mg-viewer-drawn {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  overflow: auto;
+}
+
+.mg-viewer-drawn.is-plain {
+  flex: none;
+}
+
+/* A place to drop files: words and Choose a file in a dashed box, 10 px in at the usual density and 12 at the sides. */
+.mg-drop-files {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding: calc(10px * var(--mg-density)) 12px;
+  border: 1px dashed var(--mg-line-strong);
+  border-radius: var(--mg-radius);
+}
+
+.mg-drop-files[data-over] {
+  outline: 2px dashed var(--mg-dim);
+  outline-offset: 2px;
+}
+
+.mg-drop-files-words {
+  min-width: 0;
+  color: var(--mg-faint);
+  overflow-wrap: anywhere;
+}

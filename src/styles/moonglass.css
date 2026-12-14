@@ -74,6 +74,7 @@
 @import './tokenvalue.css';
 @import './propsetting.css';
 @import './more.css';
+@import './frames.css';
 
 :root {
   --mg-bg: #05070e;

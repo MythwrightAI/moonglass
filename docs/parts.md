@@ -2106,3 +2106,21 @@ group('pages', ['start', 'board'])           // in the app's layout, then:
 
 `test/messages.mjs`, the demo's Channel's thread.
 
+
+## Pages in frames, full screen and files as they come
+
+```tsx
+const full = useFullScreen();
+<FullBox full={full}><PageFrame id={id} html={html} label={name} tallest={480} fill={full.on} told={colours} /></FullBox>
+<FullButton full={full} />
+<ShownPage name="report.html" frame={({ fill, tallest }) => <PageFrame … fill={fill} tallest={tallest} />} acts={[…]} />
+<Viewer items={[{ name: 'Hand-back', type: 'text/markdown', drawn: () => <HandBack /> }]} … />
+<DropFiles onFiles={add} />
+<Composer … onFiles={(files) => (files.length > 2 ? ask(files) : undefined)} />
+```
+
+- Decision 0149 (gaps 137, 138, 141, 186, 194, 195): the page is the app's to read; the kit frames it with no origin
+  under `framePolicy()`, hears only `{ view, ready }` and `{ view, height }`, and tells it `{ theme: told }`.
+- `onFiles` answers the files to take: some, all, none (`null` or `[]`), or nothing for all, at once or by a promise.
+
+`test/framedpages.mjs` with the shot `framed-pages`. The demo's Framed pages, from the palette.

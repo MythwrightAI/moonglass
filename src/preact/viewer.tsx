@@ -3,10 +3,12 @@
 // picture fits its box, or is seen at 100% or zoomed (+, −, 0 to fit, 1 for 100%) and panned; a video or a sound plays
 // in the browser's own player; a PDF in the browser's own viewer where it has one; a CSV as a windowed table; text as
 // it is. Anything else says what it is and offers to save it. Esc closes, and the keyboard goes back where it was.
-// `look="plain"` is a small dialog near the top: the file over a line of its name, size and acts (gap 203).
+// `look="plain"` is a small dialog near the top: the file over a line of its name, size and acts (gap 203). What the kit
+// does not show itself an app draws in its place (`drawn`, gap 141).
 //
 //   <Viewer items={files} at={0} open={shown} onAt={setAt} onClose={() => setShown(false)} />
 
+import type { ComponentChildren } from 'preact';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { sizeSaid } from '../core/compose.ts';
 import { carouselStep, csvRows, fitScale, viewKind, zoomStep } from '../core/viewers.ts';
@@ -25,6 +27,11 @@ export interface Viewable {
   url?: string;
   /** Its bytes, where it is in hand (a file chosen, not yet sent). */
   file?: Blob;
+  /**
+   * Drawn by the app in the viewer's place (gap 141): what the kit does not show itself, as a hand-back's pictures then
+   * its parts as prose, or a page in a frame. Save is offered only where it has an address or bytes.
+   */
+  drawn?: () => ComponentChildren;
 }
 
 export interface ViewerProps {
@@ -88,9 +95,11 @@ export function Viewer({ items, at, open, onAt, onClose, look, acts }: ViewerPro
                     {act.label}
                   </button>
                 ))}
-                <a class="mg-viewer-save" href={addresses[at]} download={item.name}>
-                  Save a copy of it
-                </a>
+                {addresses[at] && (
+                  <a class="mg-viewer-save" href={addresses[at]} download={item.name}>
+                    Save a copy of it
+                  </a>
+                )}
               </div>
             </>
           )}
@@ -102,9 +111,11 @@ export function Viewer({ items, at, open, onAt, onClose, look, acts }: ViewerPro
                   {item.size !== undefined ? `${sizeSaid(item.size)} · ` : ''}
                   {at + 1} of {items.length}
                 </span>
-                <a class="mg-viewer-button" href={addresses[at]} download={item.name}>
-                  Save
-                </a>
+                {addresses[at] && (
+                  <a class="mg-viewer-button" href={addresses[at]} download={item.name}>
+                    Save
+                  </a>
+                )}
                 <button type="button" class="mg-viewer-button" aria-label="Close" onClick={onClose}>
                   ×
                 </button>
@@ -142,6 +153,7 @@ export function Viewer({ items, at, open, onAt, onClose, look, acts }: ViewerPro
 
 /** The one item shown, as its kind is shown. */
 function Shown({ item, url, plain }: { item: Viewable; url: string; plain?: boolean }) {
+  if (item.drawn) return <div class={`mg-viewer-drawn${plain ? ' is-plain' : ''}`}>{item.drawn()}</div>;
   const kind = viewKind(item.name, item.type);
   // In the plain look a picture is itself, fitted to the dialog's width and most of the window's height.
   if (kind === 'picture' && plain) return <img class="mg-viewer-picture-plain" src={url} alt={item.name} />;
