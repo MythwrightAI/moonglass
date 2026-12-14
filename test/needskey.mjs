@@ -42,6 +42,13 @@ try {
     return rows.length === 3 && Math.abs(rows[1].getBoundingClientRect().bottom - under.getBoundingClientRect().bottom) < 1.5;
   }, part, { timeout: 5000 });
 
+  // The view gives the keyboard to what it holds a frame or so after it opens: let that come, then let it go, so the
+  // picture shows nothing holding it.
+  const letGo = async () => {
+    await page.waitForFunction(() => document.querySelector('.mg-view:not([hidden])')?.contains(document.activeElement), null, { timeout: 1000 }).catch(() => {});
+    await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+    await page.evaluate(() => document.activeElement?.blur());
+  };
   const read = () =>
     page.evaluate((part) => {
       const box = (one) => {
@@ -74,6 +81,7 @@ try {
   said(near(at.under.left, painter.left, 1) && near(at.under.width, painter.width, 1) && at.under.top >= painter.top + first.height - 1.5, `the line stands across the row (${at.under.width} px) under its cells`);
   said(at.word.size === '12.5px' && at.word.weight === '600' && at.word.colour === at.warn && at.word.ground === 'rgba(0, 0, 0, 0)', `"Needs a key" in the warn ink at ${at.word.size} and ${at.word.weight}, with no ground`);
   said(near(at.set.height, 24), `Set is ${at.set.height} px tall`);
+  await letGo();
   const b = await page.locator(part).boundingBox();
   await page.mouse.move(1590, 990);
   await pictures.look(page, 'row-under', { clip: { x: Math.floor(b.x) - 4, y: Math.floor(b.y) - 4, width: Math.ceil(b.width) + 8, height: Math.ceil(b.height) + 8 } });

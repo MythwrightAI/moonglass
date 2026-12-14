@@ -4,6 +4,15 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.117.0 (2026-12-14)
+
+A two-way choice of its own height (gap 160).
+
+- `Segmented`'s `height`: this one's options that many pixels tall over the `segmented-height` token, the box 6 px
+  taller, as Mythwright's For me and For everyone (26 in 32).
+- The demo's Small parts have the choice; `test/pair.mjs` with the shot `choice-pair`. `test/needskey.mjs` lets the
+  keyboard the view gives settle and go before its picture, which the choice above the list had made race.
+
 ## 0.116.0 (2026-12-14)
 
 A line under one row, and a state said as words (gaps 134 and 135).

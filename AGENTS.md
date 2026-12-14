@@ -292,12 +292,14 @@ again once turned off; the shot `leaving-plain`),
 `node test/needskey.mjs` (the Small parts' agents in grid iron: a line under one row across it, the row taller by it and
 the rows under laid on after, "Needs a key" in the warn ink with no ground, Set 24 px pressed without choosing the row,
 the keys along the rows; the shot `row-under`, the part alone),
+`node test/pair.mjs` (the Small parts' two-way choice in grid iron: a Segmented of its own height, 26 px options in a
+32 px box, by a press and the arrows, its mark under the one chosen; the shot `choice-pair`, the part alone),
 `node test/frame.mjs` (the demo with no strip on its main group, Search among the rail's places, panels meeting on one line, and the Inbox's count
 gone once read; the shot `frame-bare`),
 `node test/desktop.mjs` (the frame's desktop chrome as the desktop window frames the demo: nothing in a browser, the
 top claimed, the three buttons flush with the corner, drag regions, edges, maximised, macOS's room kept) and
 `node test/shots.mjs` (the tabs in every look and the starter, into `docs/shots/`; look at them, and commit them).
-All one hundred and eight use `src/check/browser.mjs`.
+All one hundred and nine use `src/check/browser.mjs`.
 
 **Shots are held to baselines** (0026): every shot a check takes is compared with its baseline in
 `docs/shots/baseline/` as a person sees it (anti-aliasing forgiven, canvases and running figures hidden), and the

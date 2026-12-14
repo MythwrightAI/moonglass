@@ -57,6 +57,9 @@ demo entries, a decision entry, `docs/parts.md` and the changelog. Versions stay
   `changes` failed on 0.106.0's find field taking the keyboard a frame late, mended in 0.111.1, after which `changes` passed
   in six copies and `filepage` and `logs` in three.
 - The whole suite on 0.111.1's tree (fc964ee), the batch's end, covering 0.106.0 to 0.111.1: 103 of 103 passed.
+- 0.117.0 (gap 160, moonglass-50): `pair.mjs` and `needskey.mjs` passed in three copies at once (a first round failed
+  two of three on the keyboard the view gives landing after the picture's moment, mended by letting it settle and go);
+  `kit`, `glides` and `tiles` on its tree.
 - 0.116.0 (gaps 134 and 135, moonglass-49): `needskey.mjs` passed in three copies at once; `grids`, `rows`, `cards`,
   `tiles`, `start` and `serverviews` on its tree.
 - 0.115.0 (gap 136, moonglass-48): `leaving.mjs` passed in three copies at once; `places`, `kit` and `columns` on its tree.
@@ -223,6 +226,7 @@ A13. **Gaps 134 to 181 from the client** (the coordinator, 2026-12-14: Mythwrigh
    - **157** (in 0.114.0): a tile on the panel's ground: `StatTile look="tile" ground="panel"`.
    - **136** (in 0.115.0, decision 0134): the leaving question in the app's words: `app.places.leavingWords`.
    - **134 and 135** (in 0.116.0): a line under one row and a state as words: `TableView`'s `under`, `Badge look="words"`.
+   - **160** (in 0.117.0): a two-way choice 32 px: `Segmented`'s `height`.
    - Left, most failing readings first (the client's heavy run at 0.105): **150** a menu's look (a 12 px heading, a mark a line, the
      check at the end, names over their kind on 49 px lines; its widths are 0.109.0's `width`), **172** a column's head menu (252 px, 30 px lines at 12 px), **171**
      the graph's head (55 px, 26 px kind pills), **178** a table in a panel (41 px rows), **156** the emoji picker's own
@@ -230,7 +234,7 @@ A13. **Gaps 134 to 181 from the client** (the coordinator, 2026-12-14: Mythwrigh
      and 144** a peek's head holding the app's acts and prose read in a drawer, **139 and 140** cards with a cover and a
      top row's quiet button 20.3 px tall, **162 and 163** a field's label in small capitals and FigureTable rows as tall
      as they hold, **149** a tab's marks in a tools row, **169** a card's path
-     drawn, **158** rows a half pixel apart, **160** a two-way choice 32 px, and the rest with no reading failing on them
+     drawn, **158** rows a half pixel apart, and the rest with no reading failing on them
      (137, 138, 141, 142, 145 to 148, 151, 161, 164, 165).
 A10. **Gap 121 from the client** (the coordinator, 2026-12-14): a details list's value 25.6 px tall as Mythwright's
    `.doc-prop-value`, where 0.91.0 drew 22. Done in 0.94.0.

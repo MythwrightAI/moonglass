@@ -1842,3 +1842,14 @@ app.places.leavingWords = {
 - `Badge look="words"`: the state in its tone's ink at 12.5 px and 600, with no ground or dot.
 
 `test/needskey.mjs` with the shot `row-under`, the part alone. The demo's Small parts, from the palette.
+
+## A two-way choice of its own height
+
+```tsx
+<Segmented label="For whom" options={['me', 'everyone']} names={{ me: 'For me', everyone: 'For everyone' }} value={whom} onChange={setWhom} height={26} />
+```
+
+- Gap 160, as Mythwright's For me and For everyone: `height` gives this one's options their height over the
+  `segmented-height` token, the box 6 px taller (26 in 32).
+
+`test/pair.mjs` with the shot `choice-pair`, the part alone. The demo's Small parts, from the palette.

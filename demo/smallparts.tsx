@@ -1,10 +1,12 @@
 // The demo's Small parts (from the palette): small looks of the kit's parts as Mythwright draws them, each in a part of
 // its own that its check pictures alone. Tiles on the panel's ground (gap 157); a list of agents, one saying under its
-// line that it needs a key, in the warn ink with no ground, and Set beside it (gaps 134 and 135).
+// line that it needs a key, in the warn ink with no ground, and Set beside it (gaps 134 and 135); a two-way choice
+// 32 px tall, its options 26 (gap 160).
 
 import type { MoonGlass } from '../src/core/app.ts';
 import type { TableSource } from '../src/core/windowed.ts';
-import { Badge, StatTile, TableView } from '../src/preact/index.ts';
+import { useState } from 'preact/hooks';
+import { Badge, Segmented, StatTile, TableView } from '../src/preact/index.ts';
 
 const AGENTS: { name: string; now: string; program: string; key?: string }[] = [
   { name: 'builder', now: 'Working on SO-52041', program: 'stand-in' },
@@ -22,6 +24,11 @@ const agents: TableSource = {
   read: (from, to) => AGENTS.slice(from, to).map(({ name, now, program }) => ({ name, now, program })),
 };
 
+function ForWhom() {
+  const [whom, setWhom] = useState<'me' | 'everyone'>('me');
+  return <Segmented label="For whom" options={['me', 'everyone'] as const} names={{ me: 'For me', everyone: 'For everyone' }} value={whom} onChange={setWhom} height={26} />;
+}
+
 export function addSmallParts(app: MoonGlass): void {
   app.commands.add({ id: 'view.open.small-parts', name: 'Open view: Small parts', paletteOnly: true, run: () => app.openView('small-parts') });
   app.views.add({
@@ -37,6 +44,9 @@ export function addSmallParts(app: MoonGlass): void {
             <StatTile look="tile" ground="panel" label="Cars built" value="41" unit="today" sentence="Two held at Final check" />
             <StatTile look="tile" ground="panel" label="Paint" value="2.4" unit="min a car" sentence="Station 4 waits on base coat" />
             <StatTile look="tile" ground="panel" label="Parts short" value="0" />
+          </section>
+          <section class="demo-smallparts-part" data-part="choice" aria-label="A two-way choice">
+            <ForWhom />
           </section>
           <section class="demo-smallparts-part demo-smallparts-under" data-part="under" aria-label="Agents">
             <TableView

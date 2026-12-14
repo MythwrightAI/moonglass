@@ -176,7 +176,25 @@ function TabList({ app, group, icon, shown, done, pick }: { app: MoonGlass; grou
  * closes, moves or overflows. A radio group to a screen reader; ← and → (and ↑ ↓) choose. Its one mark glides from the
  * choice before to the one now (decision 0023), at once with calm motion or at flat.
  */
-export function Segmented<T extends string>({ label, options, value, onChange, names, counts }: { label: string; options: readonly T[]; value: T; onChange: (value: T) => void; names?: Partial<Record<T, string>>; /** A count beside an option's name, in faint ink; the chosen option is then bold (gap 74). */ counts?: Partial<Record<T, number | string>> }) {
+export function Segmented<T extends string>({
+  label,
+  options,
+  value,
+  onChange,
+  names,
+  counts,
+  height,
+}: {
+  label: string;
+  options: readonly T[];
+  value: T;
+  onChange: (value: T) => void;
+  names?: Partial<Record<T, string>>;
+  /** A count beside an option's name, in faint ink; the chosen option is then bold (gap 74). */
+  counts?: Partial<Record<T, number | string>>;
+  /** Each option's height in pixels for this one, over the `segmented-height` token; the row 6 px taller (gap 160). */
+  height?: number;
+}) {
   const onKeyDown = (event: KeyboardEvent) => {
     const step = { ArrowLeft: -1, ArrowUp: -1, ArrowRight: 1, ArrowDown: 1 }[event.key];
     if (!step) return;
@@ -187,7 +205,7 @@ export function Segmented<T extends string>({ label, options, value, onChange, n
     requestAnimationFrame(() => group?.querySelector<HTMLElement>('[aria-checked="true"]')?.focus());
   };
   return (
-    <div class={`mg-segmented${counts ? ' has-counts' : ''}`} role="radiogroup" aria-label={label}>
+    <div class={`mg-segmented${counts ? ' has-counts' : ''}`} role="radiogroup" aria-label={label} style={height ? { '--mg-segmented-height': `${height}px` } : undefined}>
       <Glide chosen='[aria-checked="true"]' class="mg-segmented-mark" />
       {options.map((one) => (
         <button key={one} type="button" role="radio" aria-checked={one === value} tabIndex={one === value ? 0 : -1} onClick={() => onChange(one)} onKeyDown={onKeyDown}>
