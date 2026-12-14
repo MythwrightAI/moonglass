@@ -895,6 +895,19 @@ const icons = [{ name: 'calendar', words: 'date,schedule' }, …];
 
 `test/tools.mjs` with the shot `tools-docs`. The demo's Tools, from the palette.
 
+## A tone's mark, and a choice of the nine tones
+
+```tsx
+<ToneMark tone={type.tone} />                      // a 16 px ring with a dot, in the tone's colour
+<ToneChoice value={tone} onChange={setTone} label="Colour" />
+```
+
+- Decision 0119, gap 128, as Mythwright's card types: the mark a ring with a dot in a tone (0 to 8, or a name it comes
+  to); the choice nine round swatches of 22 px, 6 px apart, the chosen ringed in the text's ink, a radio group whose
+  arrows, Home and End choose, one stop of Tab. Their colours are the tag tones' (`--mg-tag` by `data-tone`).
+
+`test/tone.test.ts`, `test/tones.mjs` with the shot `tone-choice`. The demo's Tools, its Board tab.
+
 ## A record's properties as a details list, and a row's Open
 
 ```tsx

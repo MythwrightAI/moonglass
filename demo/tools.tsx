@@ -10,6 +10,7 @@ import type { MoonGlass } from '../src/core/app.ts';
 import type { OutlineNode, OutlineSource } from '../src/core/outline.ts';
 import { IconButton, Outline, ViewTabs } from '../src/preact/index.ts';
 import type { ViewTabItem } from '../src/preact/index.ts';
+import { CardTypes } from './cardtypes.tsx';
 
 const NONE = new Set<() => void>();
 const FIXED: ViewTabItem[] = [
@@ -108,7 +109,7 @@ function Tools({ app }: { app: MoonGlass }) {
             start={<IconButton label="Close the tools panel" icon="fold" onPress={() => setFolded(true)} />}
           />
           <div class="demo-tools-body" role="tabpanel">
-            {at === 'docs' ? <Docs app={app} /> : <p class="demo-tools-says">{tabs.find((one) => one.id === at)?.name}</p>}
+            {at === 'docs' ? <Docs app={app} /> : at === 'board' ? <CardTypes app={app} /> : <p class="demo-tools-says">{tabs.find((one) => one.id === at)?.name}</p>}
           </div>
         </aside>
       )}

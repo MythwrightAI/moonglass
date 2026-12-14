@@ -4,6 +4,15 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.99.0 (2026-12-14)
+
+A tone's mark on its own and a choice of the nine tones, as Mythwright's card types (gap 128; decision 0119).
+
+- `ToneMark`: a tone as a 16 px ring with a dot in it, in its colour. `ToneChoice`: the nine tones as round swatches of
+  22 px, 6 px apart, the chosen ringed in the text's ink, a radio group the arrows, Home and End choose in.
+- `TONE_NAMES` and `toneStep` in `core/tone.ts`.
+- The demo's Tools has the board's card types on its Board tab; `test/tones.mjs` with the shot `tone-choice`.
+
 ## 0.98.0 (2026-12-14)
 
 A tools panel's row of tabs and a channel's Docs drawn as Mythwright's (gaps 125 to 127; decision 0118).

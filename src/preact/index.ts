@@ -267,3 +267,5 @@ export type { CodeViewProps } from './code.tsx';
 export { codeLines as colouredLines, indented, INDENT, lineStarts, matchesIn, matchesOnLine, matchesSaid, matchStep, placeOf as codePlaceOf } from '../core/code.ts';
 export { ChoiceCards } from './choices.tsx';
 export type { ChoiceCard, ChoiceCardsProps } from './choices.tsx';
+export { ToneChoice, ToneMark } from './tones.tsx';
+export type { ToneChoiceProps, ToneMarkProps } from './tones.tsx';

@@ -39,3 +39,79 @@
   margin: 0;
   color: var(--mg-dim);
 }
+
+/* The Board tab's card types (demo/cardtypes.tsx), as Mythwright's Settings list them. */
+.demo-types {
+  display: grid;
+  gap: 10px;
+}
+
+.demo-type-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border: 1px solid var(--mg-line-strong);
+  border-radius: var(--mg-radius);
+}
+
+.demo-type-list > li + li {
+  border-top: 1px solid var(--mg-line);
+}
+
+.demo-type-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  gap: 8px;
+  padding: 8px 6px 8px 10px;
+}
+
+.demo-type-row > .mg-tone-mark {
+  margin-top: 2px;
+}
+
+.demo-type-said {
+  display: grid;
+  gap: 1px;
+  min-width: 0;
+}
+
+.demo-type-name {
+  font-weight: 600;
+}
+
+.demo-type-says {
+  color: var(--mg-dim);
+  font-size: calc(12.5px * var(--mg-size));
+}
+
+.demo-type-form {
+  display: grid;
+  gap: 10px;
+  padding: 10px;
+  border: 1px solid var(--mg-line-strong);
+  border-radius: var(--mg-radius);
+}
+
+.demo-type-field {
+  display: grid;
+  gap: 4px;
+  font-size: calc(12.5px * var(--mg-size));
+  font-weight: 600;
+}
+
+.demo-type-named {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.demo-type-input {
+  flex: 1;
+  min-width: 0;
+  font-weight: 400;
+}
+
+.demo-type-create {
+  justify-self: end;
+}

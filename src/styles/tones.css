@@ -1,0 +1,44 @@
+/*
+ * A tone on its own and a choice of the nine (gap 128), as Mythwright's card types: the mark a 16 px ring with a dot in
+ * the tone's colour; the swatches round, 22 px with a 2 px clear border round their ground and a hairline outside it,
+ * 6 px apart and wrapping, the one chosen ringed 2 px out in the panel's ground and 4 px out in the text's ink. Each
+ * tone's colour is `--mg-tag`, set by its `data-tone` as a tag's is (`parts.css`).
+ */
+.mg-tone-mark {
+  display: inline-flex;
+  flex: none;
+  color: var(--mg-tag);
+}
+
+.mg-tone-mark > svg {
+  display: block;
+}
+
+.mg-tone-choice {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.mg-tone-swatch {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  min-width: 0;
+  padding: 0;
+  border: 2px solid transparent;
+  border-radius: var(--mg-radius-round);
+  background: var(--mg-tag);
+  background-clip: padding-box;
+  box-shadow: 0 0 0 1px var(--mg-line-strong);
+  cursor: pointer;
+}
+
+.mg-tone-swatch[aria-checked='true'] {
+  box-shadow: 0 0 0 2px var(--mg-panel-solid), 0 0 0 4px var(--mg-text);
+}
+
+.mg-tone-swatch:focus-visible {
+  outline: 1px solid var(--mg-accent);
+  outline-offset: 5px;
+}

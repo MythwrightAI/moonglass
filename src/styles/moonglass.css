@@ -67,6 +67,7 @@
 @import './details.css';
 @import './pillbox.css';
 @import './outlinegroups.css';
+@import './tones.css';
 
 :root {
   --mg-bg: #05070e;

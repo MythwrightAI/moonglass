@@ -19,3 +19,19 @@ export function toneOf(tag: number | string): number {
   if (typeof tag === 'string') return tagTone(tag);
   return Number.isInteger(tag) && tag >= 0 && tag < TAG_TONES ? tag : 0;
 }
+
+/** The tones' names, in their order: 0 the quiet grey, then the accent and the rest, as Mythwright names its kinds' colours. */
+export const TONE_NAMES = ['grey', 'accent', 'amber', 'green', 'blue', 'red', 'purple', 'rose', 'olive'] as const;
+
+/**
+ * Where the keys go in a choice of `count` tones from `at` (gap 128): → and ↓ to the next, ← and ↑ to the one before,
+ * round the ends, Home and End to the first and last; null for a key that moves nothing.
+ */
+export function toneStep(at: number, key: string, count: number = TAG_TONES): number | null {
+  if (count <= 0) return null;
+  if (key === 'Home') return 0;
+  if (key === 'End') return count - 1;
+  if (key === 'ArrowRight' || key === 'ArrowDown') return (at + 1) % count;
+  if (key === 'ArrowLeft' || key === 'ArrowUp') return (at - 1 + count) % count;
+  return null;
+}
