@@ -68,6 +68,35 @@ try {
     };
   }, crew);
   said(!wide && cards.title === 'ana-lima' && cards.titleLabel === 'none' && cards.labels.join(',') === 'Role,Now,Station' && cards.values.join(',') === 'Lead,on shift,Body weld', `narrower than the app's width, each row a card: its title (${cards.title}), then a line a field said by its name (${cards.labels.join(', ')}: ${cards.values.join(', ')})`);
+
+  // In every look, a card stands on the panel's ground, never an ink of the look's (gap 77: Mythwright's card ink).
+  const grounds = await page.evaluate((crew) => {
+    const root = document.documentElement;
+    const was = { theme: root.dataset.theme, light: root.dataset.light };
+    const out = [];
+    for (const theme of [was.theme, 'grid-iron', 'rose-pine', 'tokyo-midnight']) {
+      for (const light of [false, true]) {
+        if (theme) root.dataset.theme = theme;
+        if (light) root.dataset.light = '';
+        else delete root.dataset.light;
+        const probe = document.createElement('span');
+        probe.style.background = 'var(--mg-panel-solid)';
+        document.querySelector(crew).append(probe);
+        const panel = getComputedStyle(probe).backgroundColor;
+        probe.remove();
+        const card = [...document.querySelectorAll(`${crew} .mg-row:not(.mg-band):not([aria-selected="true"])`)][0];
+        // Read where the row's ground has come to, not part way through its fade.
+        card.getAnimations().forEach((one) => one.finish());
+        out.push({ look: `${theme}${light ? ' light' : ''}`, kept: getComputedStyle(card).backgroundColor === panel });
+      }
+    }
+    if (was.theme) root.dataset.theme = was.theme;
+    else delete root.dataset.theme;
+    if (was.light === undefined) delete root.dataset.light;
+    else root.dataset.light = was.light;
+    return out;
+  }, crew);
+  said(grounds.every((one) => one.kept), `in every look a card stands on the panel's ground (${grounds.filter((one) => !one.kept).map((one) => one.look).join(', ') || 'all ' + grounds.length})`);
   said(cards.lines.every((one, at) => at === 0 || one > cards.lines[at - 1]) && cards.menuAtCorner && cards.bordered && Math.abs(cards.width - cards.tableWidth) <= 1, `the lines one under another, the row's menu at the card's corner, a card as wide as the table (${cards.width} of ${cards.tableWidth} px) with its border`);
   said(cards.headHidden && cards.headRead === 4 && cards.heights.length === 1 && cards.gaps.length === 1 && cards.gaps[0] === 8 && cards.band === cards.bandRow && cards.band < cards.heights[0], `the heads out of sight but there to be read (${cards.headRead}); every card ${cards.heights.join(', ')} px tall, ${cards.gaps.join(', ')} px between them, a band's heading a line tall (${cards.band} px)`);
 

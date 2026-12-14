@@ -11,7 +11,7 @@
 // view's layout and its colours are lines of the tab's menu.
 
 import type { ComponentChildren } from 'preact';
-import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { MoonGlass } from '../core/app.ts';
 import { moveItem } from '../core/drag.ts';
 import type { MenuItem } from '../core/menu.ts';
@@ -97,6 +97,17 @@ export function TableViews({ app, source, label, views: given, onViews, onOpen, 
     setViewsNow(next);
     onViews?.(next);
   };
+  // Views the app gives later (one made or removed elsewhere) take effect (gap 79): the view shown stays where it is
+  // still given, its draft with it. A new array of the same views changes nothing, so an app may write them inline.
+  const lastGiven = useRef(JSON.stringify(given));
+  useLayoutEffect(() => {
+    const said = JSON.stringify(given);
+    if (said === lastGiven.current) return;
+    lastGiven.current = said;
+    setViewsNow([...given]);
+    setAt((was) => (given.some((one) => one.id === was) ? was : (given[0]?.id ?? '')));
+    setDrafts((was) => Object.fromEntries(Object.entries(was).filter(([id]) => given.some((one) => one.id === id))));
+  }, [given]);
   const view = views.find((one) => one.id === at) ?? views[0]!;
   const draft = drafts[view.id];
   const shown = draft ?? view;

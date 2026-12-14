@@ -274,7 +274,20 @@ const ledger = pagedSource({
   // Its views are the server's to work out (decision 0064): the Ledger views (Alt+H) never load the rows.
   view: ledgerServer,
 });
-app.views.add({ id: 'ledgerviews', title: 'Ledger views', glyph: 'log', home: 'main', body: { kind: 'custom', component: () => <TableViews app={app} source={ledger} label="Ledger views" views={LEDGER_VIEWS} onOpen={(row) => app.toasts.add(`${row.entry}: ${row.part}, ${row.supplier}`)} /> } });
+// The Ledger's views as the app keeps them: one made or removed elsewhere (from the palette) shows at once (gap 79).
+let ledgerViews: View[] = LEDGER_VIEWS;
+const ledgerHeard = new Set<() => void>();
+const madeElsewhere = () => {
+  ledgerViews = ledgerViews.some((one) => one.id === 'elsewhere') ? ledgerViews.filter((one) => one.id !== 'elsewhere') : [...ledgerViews, { id: 'elsewhere', name: 'Made elsewhere', shared: true, sorts: [{ field: 'qty', dir: 'down' }] }];
+  ledgerHeard.forEach((one) => one());
+};
+(window as unknown as { moonglassLedgerElsewhere: unknown }).moonglassLedgerElsewhere = madeElsewhere;
+app.commands.add({ id: 'ledger.elsewhere', name: 'Make or remove a Ledger view as another person would', paletteOnly: true, run: madeElsewhere });
+function LedgerViews() {
+  useHeard((heard) => (ledgerHeard.add(heard), () => void ledgerHeard.delete(heard)));
+  return <TableViews app={app} source={ledger} label="Ledger views" views={ledgerViews} onOpen={(row) => app.toasts.add(`${row.entry}: ${row.part}, ${row.supplier}`)} />;
+}
+app.views.add({ id: 'ledgerviews', title: 'Ledger views', glyph: 'log', home: 'main', body: { kind: 'custom', component: () => <LedgerViews /> } });
 app.views.add({ id: 'ledger', title: 'Ledger', glyph: 'log', home: 'main', body: { kind: 'table', source: ledger } });
 // The orders as a board (decision 0030), opened with Alt+B; not in the layout the demo starts with.
 const board = ordersBoard();

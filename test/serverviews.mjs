@@ -80,6 +80,19 @@ try {
   await page.waitForFunction((table) => !document.querySelector(`${table} .mg-row-failed`) && document.querySelector(`${table} .mg-row:not(.mg-row-loading)`), table, { timeout: 15_000 }).catch(() => {});
   said(/not answering/.test(down ?? '') && (await page.locator(`${table} .mg-row-failed`).count()) === 0, `the server down is said in the view (${down}), and it comes back`);
 
+  // Gap 79: a view made elsewhere shows at once, the view shown kept; removed elsewhere, it goes.
+  const names = () => page.evaluate(() => [...document.querySelectorAll('.mg-view:not([hidden]) .mg-views-tab')].map((one) => one.textContent.trim()));
+  const shownTab = () => page.evaluate(() => document.querySelector('.mg-view:not([hidden]) .mg-views-tab[aria-selected="true"]')?.textContent.trim());
+  const beforeTab = await shownTab();
+  await page.evaluate(() => window.moonglassLedgerElsewhere());
+  await page.waitForFunction(() => [...document.querySelectorAll('.mg-view:not([hidden]) .mg-views-tab')].some((one) => one.textContent.includes('Made elsewhere')), null, { timeout: 3000 }).catch(() => {});
+  const made = await names();
+  const keptTab = await shownTab();
+  await page.evaluate(() => window.moonglassLedgerElsewhere());
+  await page.waitForFunction(() => ![...document.querySelectorAll('.mg-view:not([hidden]) .mg-views-tab')].some((one) => one.textContent.includes('Made elsewhere')), null, { timeout: 3000 }).catch(() => {});
+  const gone = await names();
+  said(made.some((one) => one.includes('Made elsewhere')) && keptTab === beforeTab && !gone.some((one) => one.includes('Made elsewhere')), `a view made elsewhere shows at once, ${beforeTab} still shown; removed elsewhere, it goes (${gone.join(', ')})`);
+
   const left = await unreachable(page);
   said(left.length === 0, `every command has keys (${left.join(', ') || 'none left'})`);
   said(errors.length === 0, `no page errors (${errors.join('; ') || 'none'})`);

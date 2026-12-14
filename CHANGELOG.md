@@ -4,6 +4,19 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.60.1 (2026-12-13)
+
+Two faults fixed (gaps 77 and 79).
+
+Fixed (gap 77): a narrow table's cards were drawn on `--mg-card`, which Mythwright's looks give their yellow card ink,
+so every card but the chosen one was yellow there. A card's ground is now `--mg-card-ground`, the panel's ground by
+default; an ink token is never a ground. `test/cards.mjs` holds a card to the panel's ground in every look.
+
+Fixed (gap 79): `TableViews` took its views only as it was first drawn, so a view made or removed elsewhere showed only
+after a reload. Views the app gives later now take effect, the view shown kept where it is still given (a new array of
+the same views changes nothing). The demo's Ledger views make and remove one from the palette; `test/serverviews.mjs`
+holds it.
+
 ## 0.60.0 (2026-12-13)
 
 A log that follows a stream, a run's steps as boxes and as a graph, and a message list's parts and reveal (decisions
