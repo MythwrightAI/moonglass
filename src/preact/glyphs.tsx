@@ -46,6 +46,9 @@ const PATHS: Record<string, string> = {
   'kind-time': 'M12 4.5a7.5 7.5 0 1 0 0 15 7.5 7.5 0 0 0 0-15zM12 8v4.3l2.8 1.8',
 };
 
+/** The names of the kit's glyphs, for an app that offers them as icons. */
+export const GLYPH_NAMES: readonly string[] = Object.keys(PATHS);
+
 export function Glyph({ name, path }: { name: string; path?: string }) {
   return (
     <svg class="mg-icon" viewBox="0 0 24 24" aria-hidden="true">

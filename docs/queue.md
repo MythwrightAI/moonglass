@@ -45,6 +45,7 @@ demo entries, a decision entry, `docs/parts.md` and the changelog. Versions stay
 - 0.89.0 (gaps 113 to 117, moonglass-24): `packages.mjs` passed in three copies at once; `outline`, `outlines`, `repo`,
   `steps`, `lazy`, `measures`, `start`, `workshops`, `viewparts`, `properties` and `avatars` on its tree.
 - The whole suite on 0.89.0's tree (9c3f0b5), the batch's end: 85 of 85 passed.
+- 0.90.0 (gap 112, moonglass-25): `icons.mjs` passed in three copies at once; `start` and `reactions` on its tree.
 
 ## Next, in order
 
@@ -128,11 +129,19 @@ A7. **Gaps 110 to 113 from the client's inventory** (the coordinator, 2026-12-14
    - **111**, the design canvas's frame: step 10 above.
    - **112**, an icon picker, after step 10: a grid of 32 px cells 2 px apart (40 px on a phone), the factory's own emoji
      among them at 22 px, a tint chosen by an 18 px round swatch; a page's icon 64 px over its title (`icons.css`,
-     `iconpicker`, `iconspanel`, `pageicons.css`).
+     `iconpicker`, `iconspanel`, `pageicons.css`). Done in 0.90.0 (`IconPicker`, `PageIconHead`, decision 0112).
    - **114 to 117** (the coordinator, 2026-12-14, after step 10 and before canvas-mix, with 113): done in 0.89.0 with 113.
    - **113**, About's panel heads, done in 0.89.0: Mythwright's panels 14 by 16 px in, the heading at 14 px on
      20.3 with its count beside it and a line under the head inside that room; the kit's `Panel` draws 15 on 21.75 across
      the width with the count at its right (`about.css`).
+A8. **Gaps 118 and 119 from the client** (the coordinator, 2026-12-14, after 112 and before the templates; the client's
+   `docs/parity.md` has the measures):
+   - **118**: a record's properties as Mythwright's details list: a 96 px label column, values as plain words (13.5 px)
+     that become a box only as they are pressed, no heading, the stamps (Created, Last edited, by whom) lines of the same
+     list; and an Open button inside a row's title cell as the row is pointed at. A look of the `Inspector`, or a part.
+   - **119**: a dialog 420 px wide with no head bar, its title over its words; an ordered box of pills, each with its ×,
+     typed into to add one and dragged by a grip to move it (the board's columns dialog); System's Version's release
+     lines as quiet buttons 28.8 px tall.
 B. **The sign-in part**, in 0.75.0 (moonglass-10), drafted and kept outside the repository in
    `compare/target/mg-signin-wip/` beside the workspace (the part, its stylesheet, the demo page, the check, its
    parts section and decision 0095 written as drafts). Left to do: the tokens `signin-width` (420), `signin-pad` (22)

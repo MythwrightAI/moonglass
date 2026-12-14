@@ -1,0 +1,42 @@
+/* The demo's Icons (demo/icons.tsx): two pages in a reader's column, each its icon over its title as Mythwright lays a
+   page, and a table column's icon button. */
+
+.demo-icons {
+  display: grid;
+  align-content: start;
+  gap: 24px;
+  height: 100%;
+  min-height: 0;
+  overflow: auto;
+  padding-bottom: 32px;
+}
+
+.demo-icons-page {
+  max-width: 720px;
+}
+
+.demo-icons-title {
+  margin: 0;
+  padding: calc(6px * var(--mg-density)) 20px 0;
+  font-size: calc(30px * var(--mg-size));
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.demo-icons-page > p {
+  margin: 8px 0 0;
+  padding: 0 20px;
+  color: var(--mg-dim);
+}
+
+.demo-icons-column {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0 20px;
+  color: var(--mg-dim);
+}
+
+.demo-icons-colbutton {
+  gap: 6px;
+}

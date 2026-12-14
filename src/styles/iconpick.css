@@ -1,0 +1,384 @@
+/* An icon picker and a page's icon over its title (gap 112, preact/iconpick.tsx), measured as Mythwright's client draws
+   them (its `icons.css` and `pageicons.css`): a panel 320 px wide and 366 tall (432 with its tabs and tints, 394 under a
+   finger), 10 px in with 8 px between its parts; a box 32 px tall; cells 32 px square at least, 2 px apart, as many to a
+   row as there is room for, an icon drawn at 18 px and an emoji at 20; a foot 26 px tall; tabs 28 px tall over a line;
+   a row of tints 22 px tall, each an 18 px round swatch 6 px apart; under a finger cells of 40 px, a box of 38 and
+   swatches of 26. A page's icon is a 64 px square standing 12 px under what is above it, the icon in it at 52. Square
+   corners, but the swatches, which are round. */
+
+.mg-popup.mg-iconpick {
+  --mg-iconpick-tall: 366px;
+  width: min(320px, 100vw - 16px);
+  height: min(var(--mg-iconpick-tall), 100vh - 16px);
+  box-sizing: border-box;
+  padding: 10px;
+}
+
+.mg-popup.mg-iconpick.is-shelved {
+  --mg-iconpick-tall: 432px;
+}
+
+.mg-iconpick-in {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  gap: 8px;
+  height: 100%;
+  min-width: 0;
+}
+
+.is-shelved > .mg-iconpick-in {
+  grid-template-rows: auto auto minmax(0, 1fr) auto;
+}
+
+.is-shelved.is-tinting > .mg-iconpick-in {
+  grid-template-rows: auto auto auto minmax(0, 1fr) auto;
+}
+
+.mg-iconpick-find {
+  width: 100%;
+  min-width: 0;
+  height: 32px;
+  box-sizing: border-box;
+}
+
+.mg-iconpick-grid {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(32px, 1fr));
+  grid-auto-rows: 32px;
+  gap: 2px;
+  align-content: start;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.mg-iconpick-one {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  min-width: 0;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--mg-radius);
+  background: transparent;
+  color: var(--mg-dim);
+  cursor: pointer;
+}
+
+.mg-iconpick-one:hover {
+  background: var(--mg-hover, rgba(255, 255, 255, 0.05));
+  color: var(--mg-text);
+}
+
+/* The one the keys are at, and the one chosen now. */
+.mg-iconpick-one[aria-selected='true'] {
+  background: var(--mg-hover, rgba(255, 255, 255, 0.05));
+  color: var(--mg-text);
+  box-shadow: inset 0 0 0 1px var(--mg-line-strong);
+}
+
+.mg-iconpick-one.is-chosen {
+  color: var(--mg-text);
+  box-shadow: inset 0 0 0 1px var(--mg-text);
+}
+
+.mg-iconpick-grid[data-tone] .mg-iconpick-one {
+  color: var(--mg-tag);
+}
+
+.mg-iconpick-one.is-emoji {
+  color: var(--mg-text);
+  font-size: calc(20px * var(--mg-size));
+  line-height: 1;
+}
+
+.mg-iconpick-own {
+  display: block;
+  width: 22px;
+  height: 22px;
+  object-fit: contain;
+}
+
+.mg-iconpick-glyph {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+}
+
+.mg-iconpick-glyph > .mg-icon {
+  width: 100%;
+  height: 100%;
+}
+
+.mg-iconpick-head {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  padding: 0 4px;
+  color: var(--mg-dim);
+  font-size: calc(11.5px * var(--mg-size));
+  font-weight: 600;
+}
+
+.mg-iconpick-none {
+  grid-column: 1 / -1;
+  padding: 18px 6px;
+  color: var(--mg-faint);
+  font-size: calc(12.5px * var(--mg-size));
+  text-align: center;
+}
+
+.mg-iconpick-none.is-few {
+  padding: 6px;
+}
+
+.mg-iconpick-foot {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  height: 26px;
+  color: var(--mg-dim);
+  font-size: calc(12px * var(--mg-size));
+}
+
+.mg-iconpick-named {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mg-iconpick-count {
+  flex: none;
+  color: var(--mg-faint);
+}
+
+.mg-iconpick-foot > .mg-button.mg-iconpick-remove {
+  flex: none;
+  height: 26px;
+  min-height: 0;
+}
+
+/* A page's picker: Emoji and Icons over what is typed, Remove at their end. */
+.mg-iconpick-shelves {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  height: 28px;
+  min-width: 0;
+  border-bottom: 1px solid var(--mg-line);
+}
+
+.mg-iconpick-shelf {
+  height: 28px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--mg-dim);
+  font: inherit;
+  font-size: calc(13px * var(--mg-size));
+  cursor: pointer;
+}
+
+.mg-iconpick-shelf:hover,
+.mg-iconpick-shelf[aria-selected='true'] {
+  color: var(--mg-text);
+}
+
+.mg-iconpick-shelf[aria-selected='true'] {
+  box-shadow: inset 0 -2px 0 var(--mg-accent);
+}
+
+.mg-iconpick-shelves:has(> .mg-iconpick-mark) > .mg-iconpick-shelf[aria-selected='true'] {
+  box-shadow: none;
+}
+
+.mg-iconpick-mark {
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: none;
+  height: 2px;
+  background: var(--mg-accent);
+  pointer-events: none;
+}
+
+.mg-iconpick-grow {
+  flex: 1;
+}
+
+.mg-iconpick-shelves > .mg-button.mg-iconpick-remove {
+  flex: none;
+  height: 24px;
+  min-height: 0;
+}
+
+/* The tints an icon may be drawn in: the text's, then the look's nine tones, a round swatch each. */
+.mg-iconpick-tints {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 22px;
+  min-width: 0;
+}
+
+.mg-iconpick-tint {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  min-width: 0;
+  padding: 0;
+  border: 1px solid var(--mg-line-strong);
+  border-radius: var(--mg-radius-round);
+  background: var(--mg-tag, var(--mg-text));
+  cursor: pointer;
+}
+
+.mg-iconpick-tint[data-tint='text'] {
+  background: var(--mg-text);
+}
+
+.mg-iconpick-tint[aria-checked='true'] {
+  box-shadow: 0 0 0 2px var(--mg-palette-bg, var(--mg-bg-2)), 0 0 0 3.5px var(--mg-text);
+}
+
+@media (pointer: coarse) {
+  .mg-popup.mg-iconpick {
+    --mg-iconpick-tall: 394px;
+  }
+
+  .mg-popup.mg-iconpick.is-shelved {
+    --mg-iconpick-tall: 460px;
+  }
+
+  .mg-iconpick-grid {
+    grid-template-columns: repeat(auto-fill, minmax(40px, 1fr));
+    grid-auto-rows: 40px;
+  }
+
+  .mg-iconpick-one {
+    height: 40px;
+  }
+
+  .mg-iconpick-find {
+    height: 38px;
+  }
+
+  .mg-iconpick-tints {
+    height: 28px;
+    gap: 4px;
+  }
+
+  .mg-iconpick-tint {
+    width: 26px;
+    height: 26px;
+  }
+}
+
+/* A page's icon wherever it is drawn: a square of its size whatever it holds, so nothing beside it moves as one is
+   chosen. An emoji is the system's at 0.84 of it; an icon is in the text's colour, or its tint's. */
+.mg-icon-face {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  box-sizing: border-box;
+  overflow: hidden;
+  line-height: 1;
+  vertical-align: -0.18em;
+  color: var(--mg-text);
+}
+
+.mg-icon-face.is-emoji {
+  font-size: calc(var(--mg-icon-face) * 0.84);
+  font-style: normal;
+  font-weight: normal;
+}
+
+.mg-icon-face[data-tone] {
+  color: var(--mg-tag);
+}
+
+.mg-icon-face.is-own > img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+/* Over a page's title: the icon in a 64 px square, or Add icon in room kept for it, shown as the head is pointed at. */
+.mg-page-iconhead {
+  display: flex;
+  align-items: flex-end;
+  gap: 2px;
+  min-width: 0;
+  min-height: calc(30px * var(--mg-tall));
+  box-sizing: border-box;
+  padding: calc(12px * var(--mg-density)) var(--mg-page-iconhead-in, 20px) 0;
+}
+
+.mg-page-iconbig {
+  display: inline-grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  margin-left: -6px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--mg-radius);
+  background: transparent;
+}
+
+button.mg-page-iconbig {
+  cursor: pointer;
+}
+
+button.mg-page-iconbig:hover,
+button.mg-page-iconbig[aria-expanded='true'] {
+  background: var(--mg-hover, rgba(255, 255, 255, 0.05));
+}
+
+.mg-page-iconadd {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: calc(28px * var(--mg-tall));
+  margin-left: -8px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: var(--mg-radius);
+  background: transparent;
+  color: var(--mg-dim);
+  font: inherit;
+  font-size: calc(13px * var(--mg-size));
+  cursor: pointer;
+  opacity: 0;
+}
+
+.mg-page-iconadd:hover {
+  background: var(--mg-hover, rgba(255, 255, 255, 0.05));
+  color: var(--mg-text);
+}
+
+.mg-page-iconadd .mg-icon-face {
+  color: inherit;
+}
+
+.mg-page-iconhead:hover .mg-page-iconadd,
+.mg-page-iconhead:has(+ :hover) .mg-page-iconadd,
+.mg-page-iconadd:focus-visible,
+.mg-page-iconadd[aria-expanded='true'] {
+  opacity: 1;
+}
+
+@media (hover: none) {
+  .mg-page-iconadd {
+    opacity: 1;
+  }
+}

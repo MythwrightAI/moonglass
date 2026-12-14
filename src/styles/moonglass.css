@@ -63,6 +63,7 @@
 @import './canvasmarks.css';
 @import './canvasframe.css';
 @import './aboutparts.css';
+@import './iconpick.css';
 
 :root {
   --mg-bg: #05070e;

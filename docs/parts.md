@@ -837,6 +837,29 @@ app.menus.add({ id: 'block', title: 'Block', items: (id) => blockMenuItems({ kin
 
 `test/packages.mjs` with the shot `packages-parts`. The demo's Packages, from the palette.
 
+## An icon picker, and a page's icon over its title
+
+```tsx
+const icons = [{ name: 'calendar', words: 'date,schedule' }, …];
+<PageIconHead icon={page.icon} called={page.title} icons={icons} drawIcon={(name, size) => <MyIcon name={name} size={size} />}
+  own={[ownEmoji('shipit', pictureOf('shipit'))]} onChoose={(icon) => save({ icon })} />
+<IconPicker open={open} anchor={() => button.current} called="Station" icons={icons} chosen={column.icon}
+  onChoose={(icon) => (close(), choose(icon))} onClose={close} />
+<IconFace icon="calendar:blue" size={16} drawIcon={draw} />
+```
+
+- Decision 0112, gap 112: Mythwright's picker, 320 by 366 px (432 with its tabs and tints), a box that finds by every
+  word typed, cells 32 px tall 2 px apart filling a row (40 px under a finger), the foot naming the one marked. With
+  `emoji`, Emoji and Icons tabs with Remove at their end, the app's own emoji under Custom at 22 px, and the tints on
+  Icons: the text's colour and the kit's nine tones, 18 px round swatches.
+- What is chosen is a string as the field keeps it: `book:blue`, an emoji, `:name:`, or null to take it away;
+  `pageIconOf` reads one back. ↑ ↓ from the box move the mark, ← → Home End once they have; Enter or a press chooses,
+  Esc closes, Tab goes round inside.
+- `PageIconHead`: a 64 px square with the icon at 52, 12 px under what is above it; Add icon in its place where the
+  page has none, shown as the head or the title under it is pointed at. Without `onChoose` the icon is drawn alone.
+
+`test/iconpick.test.ts`, `test/icons.mjs` with the shot `icon-picker`. The demo's Icons, from the palette.
+
 ## A design canvas's marks, and snapping
 
 ```tsx

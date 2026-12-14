@@ -172,15 +172,15 @@
   font-size: calc(11px * var(--mg-size));
 }
 
-.mg-pill[data-tone='0'] { --mg-tag: var(--mg-faint); }
-.mg-pill[data-tone='1'] { --mg-tag: color-mix(in srgb, var(--mg-faint), var(--mg-info, var(--mg-cat-7))); }
-.mg-pill[data-tone='2'] { --mg-tag: var(--mg-card, var(--mg-cat-5)); }
-.mg-pill[data-tone='3'] { --mg-tag: var(--mg-good, var(--mg-go)); }
-.mg-pill[data-tone='4'] { --mg-tag: var(--mg-info, var(--mg-cat-7)); }
-.mg-pill[data-tone='5'] { --mg-tag: var(--mg-error); }
-.mg-pill[data-tone='6'] { --mg-tag: var(--mg-link, var(--mg-cat-3)); }
-.mg-pill[data-tone='7'] { --mg-tag: color-mix(in srgb, var(--mg-info, var(--mg-cat-7)), var(--mg-error)); }
-.mg-pill[data-tone='8'] { --mg-tag: color-mix(in srgb, var(--mg-good, var(--mg-go)), var(--mg-card, var(--mg-cat-5))); }
+:is(.mg-pill, .mg-iconpick-tint, .mg-iconpick-grid, .mg-icon-face)[data-tone='0'] { --mg-tag: var(--mg-faint); }
+:is(.mg-pill, .mg-iconpick-tint, .mg-iconpick-grid, .mg-icon-face)[data-tone='1'] { --mg-tag: color-mix(in srgb, var(--mg-faint), var(--mg-info, var(--mg-cat-7))); }
+:is(.mg-pill, .mg-iconpick-tint, .mg-iconpick-grid, .mg-icon-face)[data-tone='2'] { --mg-tag: var(--mg-card, var(--mg-cat-5)); }
+:is(.mg-pill, .mg-iconpick-tint, .mg-iconpick-grid, .mg-icon-face)[data-tone='3'] { --mg-tag: var(--mg-good, var(--mg-go)); }
+:is(.mg-pill, .mg-iconpick-tint, .mg-iconpick-grid, .mg-icon-face)[data-tone='4'] { --mg-tag: var(--mg-info, var(--mg-cat-7)); }
+:is(.mg-pill, .mg-iconpick-tint, .mg-iconpick-grid, .mg-icon-face)[data-tone='5'] { --mg-tag: var(--mg-error); }
+:is(.mg-pill, .mg-iconpick-tint, .mg-iconpick-grid, .mg-icon-face)[data-tone='6'] { --mg-tag: var(--mg-link, var(--mg-cat-3)); }
+:is(.mg-pill, .mg-iconpick-tint, .mg-iconpick-grid, .mg-icon-face)[data-tone='7'] { --mg-tag: color-mix(in srgb, var(--mg-info, var(--mg-cat-7)), var(--mg-error)); }
+:is(.mg-pill, .mg-iconpick-tint, .mg-iconpick-grid, .mg-icon-face)[data-tone='8'] { --mg-tag: color-mix(in srgb, var(--mg-good, var(--mg-go)), var(--mg-card, var(--mg-cat-5))); }
 
 /* A mark (gap 86): short words in the code's type, in a state's ink on the quiet ground, 15 px tall at the usual size. */
 .mg-pill.mg-pill-mark {

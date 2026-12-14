@@ -4,6 +4,20 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.90.0 (2026-12-14)
+
+An icon picker, and a page's icon over its title, as Mythwright's (gap 112; decision 0112).
+
+- `IconPicker`: the app's icons found by every word typed, in cells 32 px tall 2 px apart filling a row of a 320 by
+  366 px panel (40 px cells under a finger), the foot naming the one marked; ↑ ↓ from the box, ← → Home End once moved,
+  Enter, Esc, Tab round. With `emoji`, Emoji and Icons tabs with Remove, the app's own emoji under Custom at 22 px, and
+  the tints on Icons as 18 px round swatches (`ICON_TINTS`, the kit's nine tones). What is chosen is the field's string
+  (`book:blue`, an emoji, `:name:`), read back by `pageIconOf`.
+- `PageIconHead`: a page's icon in a 64 px square over its title, drawn at 52, or Add icon shown as the head is pointed
+  at; `IconFace` draws an icon field at any size; `GLYPH_NAMES` lists the kit's glyphs.
+- A tag tone's colour is shared by the pills, the swatches and an icon drawn in a tint.
+- The demo's Icons (from the palette); `test/icons.mjs` with the shot `icon-picker`.
+
 ## 0.89.0 (2026-12-14)
 
 Five parts drawn as Mythwright's (gaps 113 to 117; decision 0110).
