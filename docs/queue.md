@@ -9,12 +9,20 @@ demo entries, a decision entry, `docs/parts.md` and the changelog. Versions stay
 
 ## Landed but not yet run in full
 
-- Nothing. 0.62.0 was run whole (its one fault fixed in 0.62.1), 0.63.0 whole, and 0.66.0 whole (2ae23ad's tree: every
-  shot check in three copies, the others once, all passed), which holds 0.64.0 and 0.65.0 too.
-- `test/remount.mjs` failed in one copy of three twice on 0.63.0's tree (machine load 7 to 11): the 2D canvas rung's
-  device had in 1,030 and 1,241 ms where the check allows 1,000 (usually 20 to 30 ms). It passed in all three on 0.62.0
-  and on 0.66.0, and nothing since 0.62.0 touches the backdrop. Crowd it (six copies, twice) before calling it the
-  machine's.
+- Nothing. 0.67.0 to 0.70.0 were run whole on 0.70.0's tree: each version's own checks in three copies, every other
+  check once (124 passed). The two that failed were fixed in 0.70.0 before it was reported: `test/reactions.mjs`'s shot
+  clipped by the picker's box while it still grew, and `preact/compat`'s portal, which changed how the image template's
+  range inputs heard their keys (`test/templates.mjs`); with them fixed, 0.70.0's own checks in three copies and the
+  checks a popover or the bundle touch passed again (ddfcd05's tree). 0.67.0's tree was run whole first: all passed but
+  `test/shots.mjs`, fixed in 0.68.1.
+- `test/remount.mjs`, crowded on 0.66.0's tree (six copies at once, seven rounds, machine load 0.5 to 55): 1 failure in
+  42 copies (a WebGPU put-up's device had in 1,055 ms at load 24). Every other put-up of 756 had its device in 256 ms at
+  most. Instrumented, the one slow put-up seen (976 ms) was a page that drew no frame at all for 900 ms after its first:
+  the browser's frames stalled (SwiftShader, a software GPU shared by six browsers), not the layer waiting while frames
+  flowed. Crowded again on 0.70.0's tree (30 copies, load 4 to 45) with the page's long tasks recorded: one put-up of
+  890 ms (within the bound) drew no frame for 840 ms with no long task on the page, so the compositor or the software
+  GPU stalled, not the page's own work; one copy failed with a frame due and not drawn at load 41. Read as the machine's;
+  no fault found in the layer.
 
 ## Next, in order
 
@@ -68,9 +76,7 @@ demo entries, a decision entry, `docs/parts.md` and the changelog. Versions stay
    two texts the app gives, side by side or in one column, the words changed marked within a line, unchanged runs
    folded, windowed for a long file, and keys to the next and previous change. A value diff (two JSON values as a tree,
    the changes marked) comes with 47.
-5. **EmojiPicker and Reactions** (Mythwright client worker): searchable by name, recent first, the app's own emoji
-   from the source (a name and a picture); reactions as chips with counts and who, one's own lit; a toggle answered
-   later and maybe refused.
+5. **EmojiPicker and Reactions**: in 0.70.0 (decision 0092).
 6. **A sign-in page part** (Mythwright client worker): a factory's sign-in screen, a one-time link, a refusal as a
    sentence, plain, square corners.
 7. **How a canvas mixes HTML frames and GPU-drawn layers** (the coordinator): a small prototype of each, under
@@ -92,15 +98,7 @@ From the client's side by side at 0.49.0 (Mythwright client worker): 43, 44 and 
 
 Not to start until the coordinator says: forum parts (votes, post cards, polls, templates).
 
-From ArgoFab (the coordinator, 2026-12-13), four small `Outline` asks it works round today, to batch with item 7 or
-with the size tokens: **(a)** a node's `mark` drawn but not read out (decorative), its `note` saying what it means;
-**(b)** an option of no indent by depth, every line on one left edge; **(c)** the words of the dot on a folded heading
-given by the app, in place of the kit's "The current one is inside"; **(d)** as options, the keyboard's line left
-unfilled (the focus ring alone), and a `tag` in the accent.
-
-Near the tokens, from ArgoFab's hand-back (still open): a size token that takes a length written in CSS (`clamp(18px, 3vw, 40px)`
-for `page-margin`), checked for safety as every value is; the display type's constant as a token is in 0.47.0
-(`display-base`).
+ArgoFab's four `Outline` asks and its size token written in CSS: in 0.68.0 (decision 0091).
 
 Done in 0.65.0 (decision 0089), as they were asked. From the client's Measurements (Mythwright client worker, 2026-12-13): **78** a table with grouped heads, a head row
 spanning columns over their own heads; **80** a stat tile on the panel's ground, as an option; **81** a trend chart as
@@ -117,14 +115,32 @@ lower, and a peek's title is 4 px lower than Mythwright's. **86** a method mark:
 (a `Pill`'s tinted ground is 18 px). **87** inputs 32 px tall with 5/8 padding (the kit's are 32.8 with 6/9), button words
 at 400, a quiet ghost button. **88** a field's label beside its box, and `FieldGroup`'s padding as a token. **89** an
 `Outline` head as crumbs at 13 px/700, right-aligned columns (size, modified) in its lines, head actions wrapping under
-the title. **90** a README drawn as the published page.
+the title. 85 to 88 in 0.69.0, 89 in 0.68.0. **Still open: 90**, a README drawn as the published page (the page's
+preview on the site's ground in the page's own column and type): a look of `Prose` that wants the site's page
+type, larger than the rest of the batch. From the table's Settings: 91 and 92 in 0.69.0 (93 was 0.66.0's `onShown`).
+Gap 94 (`MessageList`'s `onLink`) in 0.68.0.
+
+From the client's heavy run (the coordinator, 2026-12-13), a small batch for the next version (91, 92 and 94, which
+it was to go with, are in 0.68.0 and 0.69.0):
+- **84 is not met**: `segmented-height` sets the whole row, so with its 2 px of padding and its border each option is
+  22 px where Mythwright's are 28. Make the token an option's height, or add one that is.
+- **95** a side peek's width set by what it shows: Mythwright's table Settings peek is 388 px against 400 for others.
+  A peek takes a width per opening, within the token's bounds.
+- **A record's ink for the graph**: `GraphCanvas` falls back to a light look's colour for records because the look has
+  no token for it. A token for it, worn by every look.
 
 ## Notes for whoever is next
 
-- Next, in the coordinator's order (2026-12-13): the charts batch and 78 are in 0.65.0 (`Plot`'s options,
-  `FigureTable`, 0089), and 63 and 64 in 0.66.0; then the small items (60, a grid row opened by Enter or a double press, 68, ArgoFab's Outline asks (a) to
-  (d), CSS lengths in size tokens), then EmojiPicker with Reactions and the sign-in part, then canvas-mix and
-  FrameCanvas. Forum parts wait for the owner's word.
+- Next, in the coordinator's order (2026-12-13): the small items are in 0.67.0 to 0.69.0 and EmojiPicker with
+  Reactions in 0.70.0; then the sign-in part (moonglass-10), then canvas-mix and FrameCanvas (moonglass-11, -12), and 90
+  when it is wanted. Forum parts wait for the owner's word.
+- A `Popover` places itself from whatever holds what is fixed in it (a group's backdrop filter at the full tier, a
+  dialog): it reads where it stands at 0 first (0.70.0). It still stands under a group beside its own; a popup that may
+  be tall goes on the page's body (`createPortal`, as `Reactions` does), its keys heard on itself.
+- The class `quiet` on a kit button was already used by the demo and the kit with no style of its own; the ghost look is
+  `ghost` (0.69.0). Look for a class's uses before giving it a look.
+- The headless browser here has no colour emoji font: emoji draw as boxes in shots. Compare places and states, never
+  the glyphs.
 - A part with an optional heavy look (three) takes a painter the app hands it, as `GraphCanvas`'s `deep` takes the
   three module's `graphIn3d` (0088): the core never imports three.
 - A browser check that reads where a graph drew things reads the surface's `data-view` and the places `onSettled`
