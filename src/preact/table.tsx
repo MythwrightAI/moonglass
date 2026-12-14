@@ -149,6 +149,12 @@ export interface TableLookProps extends TableLook {
    */
   bandRows?: (index: number, band: { band: string; count: number }) => ComponentChildren[] | null;
   /**
+   * A line of the app's under one row, across it (an agent's "Needs a key", gap 134), or null for none: a row with one
+   * is taller by the line as one drawn measures, so the list is still laid out by arithmetic. Asked of every row as the
+   * table draws, by its index, so it is for a list in hand.
+   */
+  under?: (index: number) => ComponentChildren | null;
+  /**
    * Each row a card of its fields, each said by its field's name, where the table's own room is narrower than this
    * many pixels (a side peek beside it, a phone), or always with `true` (gap 56). A card is a line a field, cut where
    * it is long, so every card is as tall as one drawn measures and the rows are still windowed by arithmetic.
@@ -208,7 +214,7 @@ const idOf = (label: string) => label.replace(/[^A-Za-z0-9_-]/g, '-');
 
 export function TableView(props: TableViewProps) {
   const { source, label, onChoose, chosen: asked, follow = false, onWidths, app, headMenu, picked = NOTHING_PICKED, onPick, onOpen } = props;
-  const { onAddField, foot, cell: drawCell, headIcon, rowMenu, rowMenuContext, rowTools = [], bandCount, sub, subTone, bandRows, cards, toolsPinned, openButton } = props;
+  const { onAddField, foot, cell: drawCell, headIcon, rowMenu, rowMenuContext, rowTools = [], bandCount, sub, subTone, bandRows, cards, toolsPinned, openButton, under: rowUnder } = props;
   // Narrower than the app says, each row is a card (gap 56): no numbers, nothing to fill the width or add a field.
   const [boxWidth, setBoxWidth] = useState(Number.POSITIVE_INFINITY);
   const asCards = cards === true || (typeof cards === 'number' && boxWidth < cards);
@@ -280,6 +286,18 @@ export function TableView(props: TableViewProps) {
       if (lines?.length) roomed.set(index, lines);
       const px = (lines?.length ? lines.length * line + (lines.length - 1) * gap + pad : 0) + bandRow - ROW;
       if (px) rooms.push({ at: index, px });
+    }
+  }
+  // The app's lines under single rows, and the room each takes, as one drawn measures.
+  const [underTall, setUnderTall] = useState<number | null>(null);
+  const underGuess = useRowHeight(30);
+  const underRows = new Map<number, ComponentChildren>();
+  if (rowUnder && !asCards) {
+    for (let index = 0; index < count; index += 1) {
+      const line = rowUnder(index);
+      if (line === null || line === undefined) continue;
+      underRows.set(index, line);
+      rooms.push({ at: index, px: underTall ?? underGuess });
     }
   }
   const space = spaced(ROW, total, rooms);
@@ -662,6 +680,13 @@ export function TableView(props: TableViewProps) {
     const tall = card.getBoundingClientRect().height;
     if (Math.abs(tall - (cardTall ?? 0)) > 0.25) setCardTall(tall);
   });
+  // A line under a row measured as drawn, with the room round it.
+  useLayoutEffect(() => {
+    const line = box.current?.querySelector<HTMLElement>('.mg-row-under');
+    if (!line) return;
+    const tall = line.getBoundingClientRect().height;
+    if (Math.abs(tall - (underTall ?? 0)) > 0.25) setUnderTall(tall);
+  });
   // The app's rows under a band measured as drawn: a line, the gap between lines and the room round them.
   useLayoutEffect(() => {
     const room = box.current?.querySelector<HTMLElement>('.mg-band-under');
@@ -799,12 +824,12 @@ export function TableView(props: TableViewProps) {
             <div
               key={isNew ? 'new' : index}
               id={`row-${label}-${index}`}
-              class={`mg-row${isNew ? ' mg-row-new' : ''}${isPicked ? ' mg-row-picked' : ''}`}
+              class={`mg-row${isNew ? ' mg-row-new' : ''}${isPicked ? ' mg-row-picked' : ''}${underRows.has(index) ? ' mg-row-roomed' : ''}`}
               role="row"
               aria-rowindex={index + 2}
               aria-selected={picking ? isPicked : index === chosen}
               data-colour={isNew ? undefined : (source.colourAt?.(index) ?? undefined)}
-              style={{ transform: `translateY(${space.top(index)}px)` }}
+              style={{ transform: `translateY(${space.top(index)}px)`, height: underRows.has(index) ? `${space.tall(index)}px` : undefined }}
             >
               {numbers && (
                 <div
@@ -908,6 +933,12 @@ export function TableView(props: TableViewProps) {
               {laid.menu && (
                 <div class="mg-cell mg-cell-menu" role="gridcell">
                   {!isNew && row && <IconButton label={`More for row ${source.numberAt?.(index) ?? index + 1}`} icon="more" menu={rowMenu} menuContext={rowMenuContext ? rowMenuContext(row, index) : String(index)} />}
+                </div>
+              )}
+              {underRows.has(index) && (
+                // A press here is the app's: the row is not chosen or opened by it.
+                <div class="mg-row-under" role="gridcell" onClick={(event) => event.stopPropagation()} onDblClick={(event) => event.stopPropagation()}>
+                  {underRows.get(index)}
                 </div>
               )}
             </div>

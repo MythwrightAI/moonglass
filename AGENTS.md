@@ -289,12 +289,15 @@ alone),
 `node test/leaving.mjs` (the Dealers in grid iron asking in the app's words: a plain dialog 420 px wide, the title over the
 words in the muted ink, Stay, Discard them and Save and go with the keyboard, closing's own words, Esc, the kit's words
 again once turned off; the shot `leaving-plain`),
+`node test/needskey.mjs` (the Small parts' agents in grid iron: a line under one row across it, the row taller by it and
+the rows under laid on after, "Needs a key" in the warn ink with no ground, Set 24 px pressed without choosing the row,
+the keys along the rows; the shot `row-under`, the part alone),
 `node test/frame.mjs` (the demo with no strip on its main group, Search among the rail's places, panels meeting on one line, and the Inbox's count
 gone once read; the shot `frame-bare`),
 `node test/desktop.mjs` (the frame's desktop chrome as the desktop window frames the demo: nothing in a browser, the
 top claimed, the three buttons flush with the corner, drag regions, edges, maximised, macOS's room kept) and
 `node test/shots.mjs` (the tabs in every look and the starter, into `docs/shots/`; look at them, and commit them).
-All one hundred and seven use `src/check/browser.mjs`.
+All one hundred and eight use `src/check/browser.mjs`.
 
 **Shots are held to baselines** (0026): every shot a check takes is compared with its baseline in
 `docs/shots/baseline/` as a person sees it (anti-aliasing forgiven, canvases and running figures hidden), and the
@@ -323,7 +326,7 @@ never a deletion.
   **A form is made of `Field`s** with the kit's pickers, a refusal given to its field as a sentence (0028), drawn as a
   form draws it with `look="form"` (0077). **A board
   is fed through a `BoardSource`**, its columns open and its cards sized by their face as options (0074), and anything dragged uses `src/core/drag.ts` (0030). **A table's views are data**,
-  drawn by `TableViews` over the windowed table (0031), its look options (`look="grid"`, `"list"`, 0076), a view's
+  drawn by `TableViews` over the windowed table (0031), its look options (`look="grid"`, `"list"`, 0076), a line of the app's under one row its `under`, a view's
   body the app's where it names one (`bodies`, 0077). **A page's head is `PageHead`**, compact as a table's
   with `look="compact"`, a page's top row with `look="top"` (0079) or a file's with `look="path"` over a `CodeView look="page"` (0126), its buttons `IconButton`s, and a thing's views and tools `ViewTabs` and `ViewTools` (0075). **A graph is fed through a `GraphSource`**, laid out in
   a worker from the kit's own text, or on the page where none can be had, and still at rest (0035); its look, its forces

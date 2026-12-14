@@ -9,9 +9,10 @@ import type { ComponentChildren } from 'preact';
 export type BadgeTone = 'good' | 'warn' | 'error' | 'neutral';
 
 /** A word on a soft ground in a tone (good, warn, error or neutral), a dot before it unless `dot` is false. */
-export function Badge({ tone = 'neutral', dot = true, children }: { tone?: BadgeTone; dot?: boolean; children: ComponentChildren }) {
+/** A state in its tone; `look="words"` says it as words in the tone's ink with no ground or dot (Needs a key, gap 135). */
+export function Badge({ tone = 'neutral', dot = true, look, children }: { tone?: BadgeTone; dot?: boolean; look?: 'words'; children: ComponentChildren }) {
   return (
-    <span class="mg-badge" data-tone={tone} data-dot={dot ? '' : undefined}>
+    <span class="mg-badge" data-tone={tone} data-dot={dot && look !== 'words' ? '' : undefined} data-look={look}>
       {children}
     </span>
   );

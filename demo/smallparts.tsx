@@ -1,8 +1,26 @@
 // The demo's Small parts (from the palette): small looks of the kit's parts as Mythwright draws them, each in a part of
-// its own that its check pictures alone. Tiles on the panel's ground (gap 157).
+// its own that its check pictures alone. Tiles on the panel's ground (gap 157); a list of agents, one saying under its
+// line that it needs a key, in the warn ink with no ground, and Set beside it (gaps 134 and 135).
 
 import type { MoonGlass } from '../src/core/app.ts';
-import { StatTile } from '../src/preact/index.ts';
+import type { TableSource } from '../src/core/windowed.ts';
+import { Badge, StatTile, TableView } from '../src/preact/index.ts';
+
+const AGENTS: { name: string; now: string; program: string; key?: string }[] = [
+  { name: 'builder', now: 'Working on SO-52041', program: 'stand-in' },
+  { name: 'painter', now: 'Waiting', program: 'stand-in', key: 'PAINT_KEY' },
+  { name: 'checker', now: 'Idle', program: 'stand-in' },
+];
+
+const agents: TableSource = {
+  fields: [
+    { id: 'name', name: 'Agent', width: 160 },
+    { id: 'now', name: 'Now', width: 220 },
+    { id: 'program', name: 'Program', width: 140 },
+  ],
+  count: () => AGENTS.length,
+  read: (from, to) => AGENTS.slice(from, to).map(({ name, now, program }) => ({ name, now, program })),
+};
 
 export function addSmallParts(app: MoonGlass): void {
   app.commands.add({ id: 'view.open.small-parts', name: 'Open view: Small parts', paletteOnly: true, run: () => app.openView('small-parts') });
@@ -19,6 +37,27 @@ export function addSmallParts(app: MoonGlass): void {
             <StatTile look="tile" ground="panel" label="Cars built" value="41" unit="today" sentence="Two held at Final check" />
             <StatTile look="tile" ground="panel" label="Paint" value="2.4" unit="min a car" sentence="Station 4 waits on base coat" />
             <StatTile look="tile" ground="panel" label="Parts short" value="0" />
+          </section>
+          <section class="demo-smallparts-part demo-smallparts-under" data-part="under" aria-label="Agents">
+            <TableView
+              source={agents}
+              label="Agents"
+              look="list"
+              under={(index) => {
+                const key = AGENTS[index]?.key;
+                return key ? (
+                  <span class="demo-needs-key">
+                    <Badge tone="warn" look="words">
+                      Needs a key
+                    </Badge>
+                    <code>{key}</code>
+                    <button type="button" class="mg-control mg-button" onClick={() => app.toasts.add(`${AGENTS[index]!.name}: its key is asked for`)}>
+                      Set
+                    </button>
+                  </span>
+                ) : null;
+              }}
+            />
           </section>
         </div>
       ),

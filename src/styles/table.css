@@ -484,3 +484,28 @@ select.mg-cell-input {
   color: var(--mg-dim);
   white-space: nowrap;
 }
+
+/* A line of the app's under one row, across it (gap 134), as Mythwright's agents list says Needs a key: its words at
+   12.5 px, 6 px under it, its buttons 24 px tall. */
+.mg-row-roomed {
+  grid-template-rows: var(--mg-row, 28px) auto;
+  align-content: start;
+}
+
+.mg-row-under {
+  position: sticky;
+  left: 0;
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding: 0 calc(10px * var(--mg-density)) calc(6px * var(--mg-density));
+  font-size: calc(12.5px * var(--mg-size));
+}
+
+.mg-row-under .mg-control.mg-button {
+  height: calc(24px * var(--mg-tall));
+  min-height: 0;
+  padding: 0 10px;
+}

@@ -42,6 +42,17 @@
   color: var(--mg-error);
 }
 
+/* A state said as words in its tone's ink, with no ground (gap 135): Mythwright's Needs a key, 12.5 px and 600. */
+.mg-badge[data-look='words'] {
+  height: auto;
+  padding: 0;
+  border-radius: 0;
+  background: none;
+  font-size: calc(12.5px * var(--mg-size));
+  line-height: inherit;
+  white-space: nowrap;
+}
+
 /* A boxed panel: a head over lines divided by rules. */
 .mg-boxed {
   border: 1px solid var(--mg-line);

@@ -1828,3 +1828,17 @@ app.places.leavingWords = {
   Save the primary; each word the kit's where the app gives none.
 
 `test/leaving.mjs` with the shot `leaving-plain`. The demo's Dealers, its words from the palette.
+
+## A line under one row, and a state said as words
+
+```tsx
+<TableView source={agents} label="Agents" look="list"
+  under={(index) => (needsKey(index) ? <><Badge tone="warn" look="words">Needs a key</Badge><code>{key}</code><button class="mg-control mg-button">Set</button></> : null)} />
+```
+
+- Gaps 134 and 135, as Mythwright's agents list: `under` draws a line of the app's across one row, under its cells at
+  12.5 px with its buttons 24 px tall; the row is taller by the line as one drawn measures, the list still laid out by
+  arithmetic.
+- `Badge look="words"`: the state in its tone's ink at 12.5 px and 600, with no ground or dot.
+
+`test/needskey.mjs` with the shot `row-under`, the part alone. The demo's Small parts, from the palette.

@@ -4,6 +4,16 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.116.0 (2026-12-14)
+
+A line under one row, and a state said as words (gaps 134 and 135).
+
+- `TableView`'s `under`: a line of the app's across one row, under its cells, asked by the row's index; the row is
+  taller by the line as one drawn measures, so the list is still laid out by arithmetic. Its words at 12.5 px, 6 px
+  under them, its buttons 24 px tall, as Mythwright's agents list says Needs a key.
+- `Badge`'s `look="words"`: a state in its tone's ink at 12.5 px and 600, with no ground or dot.
+- The demo's Small parts list three agents, one needing a key; `test/needskey.mjs` with the shot `row-under`.
+
 ## 0.115.0 (2026-12-14)
 
 The leaving question in an app's words (gap 136; decision 0134).
