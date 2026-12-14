@@ -269,3 +269,12 @@
   -webkit-line-clamp: unset;
   overflow-wrap: anywhere;
 }
+
+/* What a search found in a card's words (gap 151), as Mythwright marks it: on the third grey in the text's ink, 1 px
+   either side. */
+.mg-found {
+  padding: 0 1px;
+  border-radius: var(--mg-radius);
+  background: var(--mg-switch-off, var(--mg-raised-solid));
+  color: var(--mg-text);
+}

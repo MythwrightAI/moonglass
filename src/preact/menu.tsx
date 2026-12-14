@@ -23,6 +23,8 @@ import { useHeard } from './workbench.tsx';
 const LONG_PRESS_MS = 500;
 const TYPED_MS = 700;
 const OPEN_AFTER_MS = 160;
+/** A row menu's least width, as Mythwright's (gap 213): as wide as its lines from this. */
+const ROW_LEAST = 168;
 /** A column menu's width where its spec gives none, as Mythwright's (gap 172). */
 const COLUMN_WIDTH = 252;
 
@@ -248,7 +250,7 @@ function MenuList({ app, items, label, at, first, close, level, back, wide, widt
           width
             ? { width: `${Math.min(width, innerWidth - 12)}px`, minWidth: '0', maxWidth: 'none' }
             : wide
-              ? { minWidth: `${Math.min(wide, innerWidth - 12)}px`, maxWidth: `${Math.min(Math.max(wide, 360), innerWidth - 12)}px` }
+              ? { minWidth: `${Math.min(Math.max(wide, look === 'row' ? ROW_LEAST : 0), innerWidth - 12)}px`, maxWidth: `${Math.min(Math.max(wide, 360), innerWidth - 12)}px` }
               : undefined
         }
         onKeyDown={onKeyDown}

@@ -185,3 +185,4 @@ that exists, and this index to every entry with its status and date.
 | [0137](0137-replies-as-a-cards-comments.md) | Replies as a card's comments | accepted | 2026-12-14 |
 | [0138](0138-a-gallery-of-the-apps-pictures.md) | A gallery of the app's pictures | accepted | 2026-12-14 |
 | [0139](0139-a-path-of-steps.md) | A path of steps | accepted | 2026-12-14 |
+| [0140](0140-keys-as-caps.md) | Keys as caps, and a line bare until pointed at | accepted | 2026-12-14 |

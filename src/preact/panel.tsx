@@ -80,10 +80,10 @@ export function PanelLine({ badge, title, said, action, look }: { badge?: Compon
  * between its letters, in the faint ink; `size` another size in px (Mythwright's card Times is headed at 13), `ink`
  * the dim ink or the text's.
  */
-export function SmallHeading({ level = 3, size, ink = 'faint', children }: { level?: 2 | 3 | 4 | 5 | 6; size?: number; ink?: 'faint' | 'dim' | 'text'; children: ComponentChildren }) {
+export function SmallHeading({ level = 3, size, ink = 'faint', class: own, part, children }: { level?: 2 | 3 | 4 | 5 | 6; size?: number; ink?: 'faint' | 'dim' | 'text'; /** A class of the app's, for the room it gives the heading in its part (gap 161). */ class?: string; /** The part it heads, as `data-part`, for the app's rules and checks. */ part?: string; children: ComponentChildren }) {
   const Heading = `h${level}` as 'h3';
   return (
-    <Heading class="mg-small-heading" data-ink={ink} style={size ? { '--mg-small-heading-size': `${size}px` } : undefined}>
+    <Heading class={own ? `mg-small-heading ${own}` : 'mg-small-heading'} data-part={part} data-ink={ink} style={size ? { '--mg-small-heading-size': `${size}px` } : undefined}>
       {children}
     </Heading>
   );

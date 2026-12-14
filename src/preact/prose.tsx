@@ -51,6 +51,8 @@ export interface ProseProps {
   /** "New page" under the last page block, for whoever may write; without it, none. */
   onNewPage?: () => void;
   newPageLabel?: string;
+  /** "New page" as a line under the pages (the usual), or a quiet button as Mythwright's page list has it (gap 202). */
+  newPageLook?: 'line' | 'button';
   class?: string;
 }
 
@@ -303,7 +305,7 @@ export function Prose(props: ProseProps): JSX.Element {
       body.splice(
         last + 1,
         0,
-        <button key="new-page" type="button" class="mg-prose-new-page" onClick={props.onNewPage}>
+        <button key="new-page" type="button" class={props.newPageLook === 'button' ? 'mg-control mg-button ghost mg-prose-new-page-button' : 'mg-prose-new-page'} onClick={props.onNewPage}>
           <Glyph name="plus" />
           {props.newPageLabel ?? 'New page'}
         </button>,

@@ -15,7 +15,7 @@
 import type { ComponentChildren } from 'preact';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import type { BoardCard, BoardColumn, BoardSource, Spot } from '../core/board.ts';
-import { beforeOf, boardStep, CARD_GAP, CARD_HEIGHT, columnLetter, columnOf, inSight, landingAt, matches, moveKey, scrollToCard, stacked, waitingOn } from '../core/board.ts';
+import { beforeOf, boardStep, CARD_GAP, CARD_HEIGHT, columnLetter, columnOf, countSaid, foundPieces, inSight, landingAt, matches, moveKey, scrollToCard, stacked, waitingOn } from '../core/board.ts';
 import { dragging, listAt } from '../core/drag.ts';
 import type { Answer } from '../core/windowed.ts';
 import { IconButton } from './head.tsx';
@@ -26,7 +26,7 @@ export interface BoardProps {
   source: BoardSource;
   label: string;
   /** Draws a card's face; the board's own (kind, title, labels, who has it, what it waits on) where none is given. */
-  face?: (card: BoardCard, said: { waiting: readonly string[] }) => ComponentChildren;
+  face?: (card: BoardCard, said: { waiting: readonly string[]; query: string }) => ComponentChildren;
   /** The app's class names, beside the board's own, for its checks and its stylesheets. */
   names?: Names;
   /** A card opened (Enter, or a double click). */
@@ -284,7 +284,7 @@ export function Board({ source, label, face, names = {}, onOpen, onRefused, quer
               <span class="mg-board-name">{column.name}</span>
               {columnMenu && <IconButton label={`More for ${column.name}`} icon="more" menu={columnMenu} menuContext={column.id} marked={column.marked} />}
               <span class="mg-board-count" data-over={over || undefined}>
-                {column.limit !== undefined ? `${cards.length} / ${column.limit}` : cards.length}
+                {countSaid(cards.length, all[c]!.length, column.limit, query.trim() !== '')}
               </span>
               {column.says && <p class="mg-board-says">{column.says}</p>}
             </header>
@@ -324,7 +324,7 @@ export function Board({ source, label, face, names = {}, onOpen, onRefused, quer
                       }}
                       onDblClick={() => onOpen?.(card)}
                     >
-                      {face ? face(card, { waiting }) : <Face card={card} waiting={waiting} />}
+                      {face ? face(card, { waiting, query }) : <Face card={card} waiting={waiting} query={query} />}
                     </div>
                   );
                 })}
@@ -348,8 +348,25 @@ export function Board({ source, label, face, names = {}, onOpen, onRefused, quer
   );
 }
 
+/** Words with what a search found in them marked (gap 151), for a card's face of the app's as for the board's own. */
+export function FoundWords({ text, query }: { text: string; query: string }) {
+  return (
+    <>
+      {foundPieces(text, query).map((piece, at) =>
+        piece.found ? (
+          <mark key={at} class="mg-found">
+            {piece.text}
+          </mark>
+        ) : (
+          piece.text
+        ),
+      )}
+    </>
+  );
+}
+
 /** The board's own face of a card: its kind and title, its labels, who has it, and what it waits on. */
-function Face({ card, waiting }: { card: BoardCard; waiting: readonly string[] }) {
+function Face({ card, waiting, query }: { card: BoardCard; waiting: readonly string[]; query: string }) {
   return (
     <>
       <div class="mg-board-top">
@@ -361,7 +378,9 @@ function Face({ card, waiting }: { card: BoardCard; waiting: readonly string[] }
           </span>
         )}
       </div>
-      <span class="mg-board-title">{card.title}</span>
+      <span class="mg-board-title">
+        <FoundWords text={card.title} query={query} />
+      </span>
       {card.labels && card.labels.length > 0 && (
         <span class="mg-board-labels">
           {card.labels.map((one) => (

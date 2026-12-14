@@ -4,6 +4,21 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.129.0 (2026-12-14)
+
+Parts of Mythwright's start screen, board and page list (gaps 142, 151, 161, 202, 212 and 213).
+
+- `KeyCaps`: keys a cap a key, a thin `+` between, presses apart (`capsOf`); `mg-button-line bare`, a line with no ground
+  until pointed at, 32 px tall, its name in `mg-button-line-name` (decision 0140).
+- `Board` searched: a column's count says how many of how many (`countSaid`), the words found marked (`FoundWords`,
+  `foundPieces`); an app's `face` is given the `query`.
+- `SmallHeading`'s `class` and `part`.
+- Prose's `newPageLook="button"`: New page a quiet button, 13 px, 28 tall (gap 202).
+- A line's ⋯ `--mg-more-width`, 28 px in Mythwright's looks (gap 212); a row-look menu as wide as its lines from 168
+  px (gap 213).
+- The demos' Launch and Page list; `test/smalloptions.test.ts`, `test/launch.mjs` with the shot `launch-parts`,
+  `test/pagelist.mjs` with the shot `page-list`; `test/sidelines.mjs` measures the ⋯ 28 by 22 (its shot taken again).
+
 ## 0.128.0 (2026-12-14)
 
 Rows and a label a half pixel off the kit's own (what was left of gap 158).

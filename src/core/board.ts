@@ -117,6 +117,33 @@ export function matches(card: BoardCard, query: string): boolean {
   return words.every((word) => (word.startsWith('@') ? (card.assignee ?? '').toLowerCase().startsWith(word.slice(1)) : said.includes(word)));
 }
 
+/**
+ * A card's words cut where a search's words are found in them (gap 151), each piece said found or not: every word of
+ * the search but an `@name`, as `matches` reads them, case aside; the pieces put together are the words as they were.
+ */
+export function foundPieces(text: string, query: string): { text: string; found: boolean }[] {
+  const words = query.trim().toLowerCase().split(/\s+/).filter((one) => one && !one.startsWith('@'));
+  if (!words.length || !text) return [{ text, found: false }];
+  const lower = text.toLowerCase();
+  const marked = new Array<boolean>(text.length).fill(false);
+  for (const word of words) {
+    for (let at = lower.indexOf(word); at >= 0; at = lower.indexOf(word, at + word.length)) marked.fill(true, at, at + word.length);
+  }
+  const pieces: { text: string; found: boolean }[] = [];
+  for (let at = 0; at < text.length; at += 1) {
+    const last = pieces[pieces.length - 1];
+    if (last && last.found === marked[at]) last.text += text[at];
+    else pieces.push({ text: text[at]!, found: marked[at]! });
+  }
+  return pieces;
+}
+
+/** What a column's count says (gap 151): how many it shows, and of how many while a search hides some; its limit after. */
+export function countSaid(shown: number, all: number, limit?: number, finding = false): string {
+  const count = finding && shown !== all ? `${shown} of ${all}` : String(shown);
+  return limit !== undefined ? `${count} / ${limit}` : count;
+}
+
 /** A column's height of cards: each card is `CARD_HEIGHT` tall with `CARD_GAP` below, so a column is windowed. */
 export const CARD_HEIGHT = 76;
 export const CARD_GAP = 6;

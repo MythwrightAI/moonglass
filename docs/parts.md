@@ -949,7 +949,8 @@ const icons = [{ name: 'calendar', words: 'date,schedule' }, …];
   the words 1 px apart and what it says at 12.5 px: 54 px for a line of two, the rule between lines in that room. A
   type's mark goes in `badge`, 2 px down.
 - `SmallHeading`: an `h3` (or `level`) in capitals at 650 with 0.06em between letters, 11 px or `size`, in the faint
-  ink or `ink="dim"` or `"text"`.
+  ink or `ink="dim"` or `"text"`; a `class` of the app's and the `part` it heads (`data-part`) for the room the app gives
+  it there (gap 161).
 - `mg-button link`: words underlined in the strong line's ink with no box, as tall as a button (28 px in Mythwright's
   looks), so a release's column of one card is 48.8 px.
 - `Attachments` `acts`: the app's acts beside a file, quiet links at 12 px 6 px from its chip and outside it; `note`
@@ -1008,6 +1009,20 @@ const icons = [{ name: 'calendar', words: 'date,schedule' }, …];
   and the change put back.
 
 `test/pillbox.test.ts`, `test/columns.mjs` with the shot `pill-box`. The demo's Columns, from the palette.
+
+Lines bare until pointed at, as Mythwright's start screen's (decision 0140, gap 142), with their keys as caps:
+
+```tsx
+<ul class="mg-button-lines bare"><li><button class="mg-control mg-button mg-button-line bare">
+  <span class="mg-button-line-name">Open the palette</span><KeyCaps keys="Ctrl+K" /></button></li></ul>
+```
+
+- A bare line: no ground or edge, 32 px tall at least, 10 px in, its name cut where long; the panel's ground with the
+  line's edge as it is pointed at, the strong line's edge with the keyboard.
+- `KeyCaps`: a cap a key on the raised ground at 11.5 px, a thin `+` between the keys of a press, the presses of a
+  sequence (`G I`) apart, heard as words; `capsOf` reads them.
+
+`test/smalloptions.test.ts`, `test/launch.mjs` with the shot `launch-parts`. The demo's Launch, from the palette.
 
 ## An inspector's own fields under no heading
 
@@ -1155,8 +1170,10 @@ const source: BoardSource = {
   `m` and a column's letter move to that column's end (`columnLetter`, `columnOf`).
 - The pointer: a press that moves four pixels drags (`dragging`), a ghost following and a line where it lands, written
   at most once a frame; Esc calls it off.
-- `face(card, { waiting })` draws an app's own face; the board's shows kind, title, labels, who has it and what it
-  waits on not yet done (`waitingOn`). `query` filters (`matches`: every word, `@name` for who has it).
+- `face(card, { waiting, query })` draws an app's own face; the board's shows kind, title, labels, who has it and what
+  it waits on not yet done (`waitingOn`). `query` filters (`matches`: every word, `@name` for who has it); while it
+  hides cards a column's count says how many of how many (`0 of 2`, `countSaid`), and the words found are marked
+  (`FoundWords`, `foundPieces`, in an app's face too; gap 151).
 - The drag primitive (`src/core/drag.ts`): `dragging`, `dropIndex`, `listAt`, `moveItem`, `reorderKey`.
 
 - As Mythwright draws one (decision 0074): `columns="open"` (no box, the columns sharing the width, a column's `says`
@@ -1437,6 +1454,8 @@ grid whose tools are pinned.
 
 - Decision 0079. The top row stays in sight; its inset is `page-top-inset`. A page block is a paragraph that is one link
   the app names as a page. `prose-h3-weight` and `prose-away-mark` complete a page's type as a look sets it.
+- `newPageLook="button"` draws New page as a quiet button, 13 px and as wide as its words (gap 202; the demo's Page
+  list, `test/pagelist.mjs` with the shot `page-list`).
 
 `test/pages.mjs`, with the shot `page-top`. The demo's Guide (Alt+Shift+G).
 
@@ -1845,7 +1864,9 @@ const VIEWS = [{ id: 'month', name: 'By day made', layout: 'calendar', date: 'ma
 ```
 
 - Decision 0133, gaps 166 and 173, as Mythwright's side panel and tokens table: a ⋯ 22 px in the muted ink, no tip,
-  seen as its row or line is pointed at or holds the keyboard; `skip` leaves it out of Tab's order.
+  seen as its row or line is pointed at or holds the keyboard; `skip` leaves it out of Tab's order. Its width is
+  `--mg-more-width` (22 px; 28 in Mythwright's looks, gap 212).
+- A menu in the row look is as wide as its lines from 168 px, where it is given no width (gap 213).
 - `lineMenu` names a registered menu each thing's line opens, its context the line's id: from the ⋯ 8 px in from the
   panel's edge, by a right press and by Shift+F10.
 

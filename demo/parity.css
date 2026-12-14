@@ -286,3 +286,48 @@
   --mg-field-label-size: 12.5px;
   max-width: 360px;
 }
+
+/* The Launch (demo/launch.tsx): a start screen's lines 360 px wide, and a small board searched. */
+.demo-launch {
+  display: grid;
+  align-content: start;
+  gap: 24px;
+  height: 100%;
+  box-sizing: border-box;
+  overflow: auto;
+  padding: 20px;
+}
+
+.demo-launch-start {
+  width: 360px;
+}
+
+.demo-launch-heading {
+  margin-bottom: 6px;
+}
+
+.demo-launch-find {
+  width: 240px;
+  margin-bottom: 8px;
+}
+
+.demo-launch-columns {
+  position: relative;
+  height: 320px;
+  max-width: 760px;
+}
+
+/* The Page list (demo/pagelist.tsx): a project's name with its menu, over its pages, 360 px wide. */
+.demo-pagelist {
+  display: grid;
+  align-content: start;
+  gap: 8px;
+  width: 360px;
+  padding: 20px;
+}
+
+.demo-pagelist-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}

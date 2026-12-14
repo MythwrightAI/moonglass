@@ -485,6 +485,20 @@
   cursor: pointer;
 }
 
+/* As a quiet button (gap 202): the kit's ghost button, 13 px, as tall as a button, as wide as its words. */
+.mg-control.mg-button.mg-prose-new-page-button {
+  justify-self: start;
+  align-self: flex-start;
+  gap: 6px;
+  margin: 4px 0;
+  font-size: calc(13px * var(--mg-size));
+}
+
+.mg-prose-new-page-button .mg-icon {
+  width: 14px;
+  height: 14px;
+}
+
 .mg-prose-new-page:hover,
 .mg-prose-new-page:focus-visible {
   background: var(--mg-hover, rgba(255, 255, 255, 0.05));

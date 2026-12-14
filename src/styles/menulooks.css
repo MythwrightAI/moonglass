@@ -31,6 +31,8 @@
 /* A row menu: 4 px in, lines 28 px tall 8 px in, a heading at 12 px in the dim ink, words that wrap at 12 px on 1.35, the
    check at the end in the dim ink. */
 .mg-menu[data-look='row'] {
+  /* As wide as its lines from 168 px, as Mythwright's row menu (gap 213); a menu's own width stands over it. */
+  min-width: 168px;
   padding: calc(4px * var(--mg-density)) 4px;
 }
 

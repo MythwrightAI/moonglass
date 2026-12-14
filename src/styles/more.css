@@ -2,7 +2,7 @@
    its three dots round and bold; in its line's room even while not seen, and seen as the row or line holding it is
    pointed at or holds the keyboard, while its menu is open, and always where nothing can point. */
 .mg-icon-button.mg-more {
-  width: calc(22px * var(--mg-tall));
+  width: calc(var(--mg-more-width, 22px) * var(--mg-tall));
   height: calc(22px * var(--mg-tall));
   border: 0;
   border-radius: var(--mg-radius-small);

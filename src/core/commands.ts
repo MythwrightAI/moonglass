@@ -165,6 +165,22 @@ export function keysOf(bindings: readonly Binding[], command: string, mac = fals
     );
 }
 
+/** The caps of each press of `keys`: presses apart at spaces, keys of a press at `+` (a `+` key kept whole). */
+export function capsOf(keys: string): string[][] {
+  return keys
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean)
+    .map((press) => {
+      const caps: string[] = [];
+      for (const piece of press.split('+')) {
+        if (piece) caps.push(piece);
+        else if (caps[caps.length - 1] !== '+') caps.push('+');
+      }
+      return caps;
+    });
+}
+
 /** Whether `query` is found in `name` letter by letter, in order; the palette's filter. Lower is better; -1 is no. */
 export function fits(name: string, query: string): number {
   const said = name.toLowerCase();

@@ -221,3 +221,72 @@
   white-space: normal;
   overflow-wrap: anywhere;
 }
+
+/* A line bare until pointed at (gap 142), as Mythwright's start screen's buttons: no ground and no edge, 32 px tall at
+   least and 10 px in, its name cut where it is long and its keys at its end; pointed at, the panel's ground with the
+   line's edge; with the keyboard, the strong line's edge. */
+.mg-control.mg-button.mg-button-line.bare {
+  gap: 10px;
+  min-height: calc(32px * var(--mg-tall));
+  padding: 0 10px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--mg-text);
+  white-space: nowrap;
+}
+
+.mg-control.mg-button.mg-button-line.bare:hover {
+  border-color: var(--mg-line);
+  background: var(--mg-panel-solid);
+}
+
+.mg-control.mg-button.mg-button-line.bare:focus-visible {
+  outline: none;
+  border-color: var(--mg-line-strong);
+  background: var(--mg-panel-solid);
+}
+
+.mg-button-line-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.mg-button-lines.bare {
+  gap: 1px;
+}
+
+/* Keys as caps (gap 142): a cap a key on the raised ground with the strong line's edge, 11.5 px in the dim ink, 24 px
+   wide at least; a thin + between the keys of a press, presses 8 px apart. */
+.mg-keycaps {
+  display: inline-flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.mg-keycaps-press {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.mg-keycap {
+  box-sizing: border-box;
+  min-width: 24px;
+  padding: 2px 7px;
+  border: 1px solid var(--mg-line-strong);
+  border-radius: var(--mg-radius);
+  background: var(--mg-raised-solid);
+  color: var(--mg-dim);
+  font: calc(11.5px * var(--mg-size)) var(--mg-font);
+  line-height: var(--mg-line-height, 1.45);
+  text-align: center;
+}
+
+.mg-keycaps-plus {
+  color: var(--mg-faint);
+  font-size: calc(11px * var(--mg-size));
+}

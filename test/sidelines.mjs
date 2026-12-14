@@ -1,5 +1,5 @@
 // A line's menu in an outline as Mythwright's side panel opens one (gap 173), on the demo's Side lines in its grid iron
-// look: a ⋯ 22 px square at each thing's line's end, 2 px in from it and 8 from the panel's edge, not seen at rest and
+// look: a ⋯ 28 px wide and 22 tall (gap 212) at each thing's line's end, 2 px in from it and 8 from the panel's edge, not seen at rest and
 // shown as the line is pointed at; pressed, the line's menu opens under it with the keyboard in it and its items for
 // that line, Esc giving the ⋯ the keyboard back; Shift+F10 on a line held by the keys and a right press open the same.
 // Beside it a table of figures whose rows end in the same ⋯ (gap 166): seen as a row is pointed at or holds the
@@ -54,7 +54,7 @@ try {
   const shownLines = await page.$$eval(`${panel} .mg-outline-line`, (all) => all.map((one) => [one.dataset.line, Boolean(one.querySelector(':scope > .mg-outline-more > .mg-more'))]));
   said(shownLines.length >= 6 && shownLines.every(([, has]) => has), `every thing's line has its ⋯ (${shownLines.map(([id]) => id).join(', ')})`);
   let at = await read('shop-orders');
-  said(near(at.width, 22) && near(at.height, 22), `a line's ⋯ is ${at.width} by ${at.height} px`);
+  said(near(at.width, 28) && near(at.height, 22), `a line's ⋯ is ${at.width} by ${at.height} px`);
   said(near(at.lineRight - at.right, 4) && near(at.panelRight - 1 - at.right, 8), `it stands at the line's end, ${at.lineRight - at.right} px in from the line's edge, ${at.panelRight - 1 - at.right} from the panel's`);
   said(near((at.top + at.bottom) / 2, (at.lineTop + at.lineBottom) / 2, 1), 'it is centred on its line');
   said(at.opacity === '0' && at.label === 'More for Orders', `not seen at rest (opacity ${at.opacity}), named "${at.label}"`);
@@ -101,7 +101,7 @@ try {
     const b = more.getBoundingClientRect();
     return { count: rows.filter((one) => one.querySelector('.mg-more')).length, width: b.width, height: b.height, opacity: getComputedStyle(more).opacity, tip: more.hasAttribute('data-tip') || more.hasAttribute('title') };
   }, tokens);
-  said(cell.count === 3 && near(cell.width, 22) && near(cell.height, 22) && cell.opacity === '0', `a table's rows each end in a ⋯ ${cell.width} by ${cell.height} px, not seen at rest`);
+  said(cell.count === 3 && near(cell.width, 28) && near(cell.height, 22) && cell.opacity === '0', `a table's rows each end in a ⋯ ${cell.width} by ${cell.height} px, not seen at rest`);
   await page.hover(`${tokens} tbody tr:nth-child(2)`);
   await page.waitForFunction((tokens) => getComputedStyle(document.querySelector(`${tokens} tbody tr:nth-child(2) .mg-more`)).opacity === '1', tokens, { timeout: 5000 });
   said(true, 'pointed at, a row shows its ⋯');
