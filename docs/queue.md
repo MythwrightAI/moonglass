@@ -88,7 +88,7 @@ for `page-margin`), checked for safety as every value is; the display type's con
   an effect run as it is first drawn (on a loaded page that effect comes after the first keys; `TitleField`, 0.52.0).
 - A check typing into something just opened waits for it to have the keyboard first (decision 0050).
 - A heavy browser run (a full suite, or a check in three copies) goes under the shared lock, one on the machine at a
-  time: `flock /home/argrgic/mw-2/compare/target/browser-suite.lock /home/argrgic/mw-2/compare/target/capped.sh <command>`.
+  time: `flock <the workspace lock> <the capped runner> <command>` (paths kept outside this repository).
 
 ## How the last versions were landed
 
