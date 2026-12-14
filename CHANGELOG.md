@@ -4,6 +4,23 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.104.0 (2026-12-14)
+
+A simulation's own model and stage, handed in by code (the Simulation template's step 2; decision 0124).
+
+- `mountTemplate` takes `code`, handed to a template's parts as `kit.code`; `scripts/template.mjs --code module.ts`
+  bundles a module's default export into the one file.
+- The `simulation` template plays an app's own `{ model, stage }`, each checked first (`codeOf`, `modelProblems`,
+  `stageProblems`): a step that changes its state, a measure that is no number or a seed that plays otherwise is said in
+  a sentence, and the sample played instead. The measures charted are those the model has.
+- A stage `{ kind: '2d', draw(context, state, view) }` is drawn on a canvas at the stage's size and pixel ratio, only as
+  the step, the size or the look changes, in the look's colours (`SimLook`, `lookOf`); `{ kind: 'mounted', mount }` is
+  told each state; `says(state)` puts it in words. The three module's `simIn3d` makes one of a three scene.
+- `examples/simulation/`: the wood, a field of trees, fire and lightning, on a 2D stage and with `?stage=3d` as a three
+  scene, served at `/examples/simulation/`.
+- `test/simcode.test.ts`, `test/simwood.mjs` with the shot `template-simulation-wood`, and `test/sandboxed.mjs` running
+  the wood exported with `--code`.
+
 ## 0.103.0 (2026-12-14)
 
 A design token's value drawn by its kind (gap 130; decision 0123).

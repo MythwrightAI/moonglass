@@ -4,14 +4,14 @@
 // frame), so an agent starts a prototype from it in under a second and edits from there (docs/templates.md).
 //
 //   node scripts/template.mjs <id> --out file.html [--options options.json|'{"…"}'] [--layout layout.json]
-//                                  [--title "…"] [--accent "#ff6b4a"]
+//                                  [--title "…"] [--accent "#ff6b4a"] [--code module.ts]
 //   node scripts/template.mjs --list                 every template, its panels and options
 //   node scripts/template.mjs --find "an NLE for trailers"
 //
 // esbuild is borrowed, read only, from Mythwright's client beside this repository (MOONGLASS_NODE_MODULES names
 // another node_modules), as ./build borrows it. Nothing is downloaded.
 
-import { readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -31,7 +31,7 @@ const TEMPLATES = {
   'image-editor': { info: imageInfo, module: 'src/templates/image/index.tsx', name: 'imageEditor', css: 'src/templates/image/image.css' },
   spreadsheet: { info: sheetInfo, module: 'src/templates/sheet/index.tsx', name: 'spreadsheet', css: 'src/templates/sheet/sheet.css' },
   'content-editor': { info: contentInfo, module: 'src/templates/content/index.tsx', name: 'contentEditor', css: 'src/templates/content/content.css' },
-  simulation: { info: simulationInfo, module: 'src/templates/simulation/index.tsx', name: 'simulation', css: 'src/templates/simulation/simulation.css' },
+  simulation: { info: simulationInfo, module: 'src/templates/simulation/index.tsx', name: 'simulation', css: 'src/templates/simulation/simulation.css', code: true },
 };
 
 const fail = (sentence) => {
@@ -100,6 +100,15 @@ const chosen = TEMPLATES[id];
 if (!chosen) fail(`there is no template "${id}"; there are ${Object.keys(TEMPLATES).join(', ')} (--list says more).`);
 if (!said.out) fail('say where to write it: --out file.html');
 
+// Code the app hands the template beside its options (a simulation's own model and stage, decision 0124): a module whose
+// default export is bundled into the file and handed to the template as it starts.
+let code = null;
+if (said.code !== undefined) {
+  code = resolve(said.code);
+  if (!existsSync(code)) fail(`the code module ${said.code} is not there.`);
+  if (!chosen.code) fail(`${id} takes no code; only ${Object.entries(TEMPLATES).filter(([, one]) => one.code).map(([name]) => name).join(', ')} does.`);
+}
+
 const began = performance.now();
 const options = { ...(said.options ? jsonOf(said.options, 'options') : {}) };
 if (said.title !== undefined) options.title = said.title;
@@ -128,7 +137,12 @@ try {
 const from = (path) => `./${relative(ROOT, join(ROOT, path)).split('\\').join('/')}`;
 const [script, styles] = await Promise.all([
   esbuild.build({
-    stdin: { contents: `import { boot } from '${from('src/templates/boot.ts')}';\nimport { ${chosen.name} } from '${from(chosen.module)}';\nboot(${chosen.name});\n`, resolveDir: ROOT, loader: 'ts', sourcefile: 'template-entry.ts' },
+    stdin: {
+      contents: `import { boot } from '${from('src/templates/boot.ts')}';\nimport { ${chosen.name} } from '${from(chosen.module)}';\n${code ? `import code from ${JSON.stringify(code)};\nboot(${chosen.name}, code);` : `boot(${chosen.name});`}\n`,
+      resolveDir: ROOT,
+      loader: 'ts',
+      sourcefile: 'template-entry.ts',
+    },
     bundle: true,
     write: false,
     format: 'iife',

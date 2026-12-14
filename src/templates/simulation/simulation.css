@@ -31,6 +31,47 @@
   padding: 12px;
 }
 
+/* An app's own stage (decision 0124): its canvas or its scene fills the stage's body, which keeps no room round it. */
+.sim-stage-body.is-drawn {
+  display: block;
+  padding: 0;
+}
+
+.sim-drawn,
+.sim-drawn-surface {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+}
+
+.sim-drawn-surface {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+
+.sim-canvas {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.sim-stage-problem {
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  bottom: 12px;
+  margin: 0;
+  padding: 6px 10px;
+  border: 1px solid var(--mg-error);
+  border-radius: var(--mg-radius);
+  background: var(--mg-panel-solid);
+  color: var(--mg-error);
+}
+
 .sim-station {
   display: grid;
   gap: 16px;

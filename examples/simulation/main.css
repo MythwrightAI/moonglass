@@ -1,0 +1,3 @@
+/* The wood's page: the templates' styles and the Simulation template's own. */
+@import '../../src/templates/templates.css';
+@import '../../src/templates/simulation/simulation.css';

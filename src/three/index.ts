@@ -8,3 +8,5 @@ export type { CameraMode } from './camera.ts';
 export { backendOf, frameBookkeeping, stopOwnLoop, THREE_LOOKS, WARM_UP_FRAMES } from './loop.ts';
 export type { ThreeLook } from './loop.ts';
 export { graphIn3d } from './graph.ts';
+export { simIn3d } from './sim.ts';
+export type { SimScene } from './sim.ts';

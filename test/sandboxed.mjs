@@ -1,7 +1,8 @@
 // Each template exported as one HTML file (scripts/template.mjs), run as ArgoFab runs a prototype: in a frame
 // sandboxed to its scripts alone, with no origin of its own, under a policy that lets it fetch nothing. Held to:
 // it draws, throws nothing, asks the network for nothing, its keys work inside the frame, it does without the
-// storage it is refused, and it answers the page around it with its layout and takes one back.
+// storage it is refused, and it answers the page around it with its layout and takes one back. The simulation is
+// exported a second time with an app's own model and stage bundled in (`--code`, decision 0124), which draws its stage.
 //
 //   node test/sandboxed.mjs        no server needed: the pages are handed to the browser as they are asked for
 
@@ -22,10 +23,10 @@ const scratch = mkdtempSync(join(tmpdir(), 'moonglass-sandboxed-'));
 const browser = await launch();
 const { said, end } = reporter();
 try {
-  for (const [id, key] of [['video-editor', 'j'], ['image-editor', 'v'], ['spreadsheet', 'Alt+3'], ['content-editor', 'Alt+4'], ['simulation', 'Alt+3']]) {
-    const file = join(scratch, `${id}.html`);
+  for (const [id, key, code] of [['video-editor', 'j'], ['image-editor', 'v'], ['spreadsheet', 'Alt+3'], ['content-editor', 'Alt+4'], ['simulation', 'Alt+3'], ['simulation', 'Alt+3', 'examples/simulation/code.ts']]) {
+    const file = join(scratch, `${id}${code ? '-code' : ''}.html`);
     const began = Date.now();
-    execFileSync(process.execPath, [join(root, 'scripts/template.mjs'), id, '--out', file, '--title', 'Sandboxed', '--options', '{"commands":[{"name":"Publish","key":"mod+shift+p","menu":"File"}]}'], { stdio: 'pipe' });
+    execFileSync(process.execPath, [join(root, 'scripts/template.mjs'), id, '--out', file, '--title', 'Sandboxed', '--options', '{"commands":[{"name":"Publish","key":"mod+shift+p","menu":"File"}]}', ...(code ? ['--code', join(root, code)] : [])], { stdio: 'pipe' });
     const took = Date.now() - began;
     const html = readFileSync(file, 'utf8');
     said(took < 3000 && !/<link|<script[^>]+src=|https?:\/\/(?!www\.w3\.org)/.test(html.replace(/<script>[\s\S]*?<\/script>/g, '')), `${id}: exported as one file of ${Math.round(html.length / 1024)} KB in ${took} ms, with nothing outside it`);
@@ -59,6 +60,11 @@ try {
       }
     });
     said(storage === 'refused', `${id}: the frame is refused storage (${storage}), and the template does without it`);
+    if (code) {
+      await frame.locator('.sim-drawn-surface[data-draws]').waitFor({ timeout: 5000 });
+      const drawn = await frame.locator('[data-sim-drawn]').getAttribute('aria-label');
+      said(/^A wood of 64 by 64 cells/.test(drawn ?? ''), `${id} with ${code}: the app's own model plays in the frame and its stage draws ("${drawn}")`);
+    }
 
     // Its keys work inside the frame: ? opens the sheet, and a key of its own does what it says. (On a spreadsheet's
     // grid ? is typed into the cell, as in any spreadsheet, so the keyboard is given to the bar first.)

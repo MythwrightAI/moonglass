@@ -169,3 +169,4 @@ that exists, and this index to every entry with its status and date.
 | [0121](0121-a-simulation-template.md) | A Simulation template, a player for a model of the simulation contract | accepted | 2026-12-14 |
 | [0122](0122-a-lists-lines-a-small-heading-and-a-files-acts.md) | A list's lines, a small heading, a link a button tall, and a file's own acts | accepted | 2026-12-14 |
 | [0123](0123-a-design-tokens-value-drawn-by-its-kind.md) | A design token's value drawn by its kind | accepted | 2026-12-14 |
+| [0124](0124-a-simulations-own-model-and-stage.md) | A simulation's own model and stage, handed in by code | accepted | 2026-12-14 |

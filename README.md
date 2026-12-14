@@ -128,6 +128,7 @@ may use it. See [docs/decisions/](docs/decisions/README.md) for why it is shaped
   rather than code, its layout read and written as JSON (`layout()`, `apply(json)`). `node scripts/template.mjs <id>
   --out file.html` writes one as a single self-contained HTML file that runs in a sandboxed frame. Their pure parts are
   in `src/core/` (`templates.ts`, `timeline.ts`, `formula.ts`, `workbook.ts`, `history.ts`, `imaging.ts`, `content.ts`).
+  A simulation plays an app's own model and stage handed in by code (`simstage.ts`; `examples/simulation/`, a wood).
   **[docs/templates.md](docs/templates.md) is the guide.**
 - `starter/`: a starter for a new editor: `main.tsx` with the standard dock, keys, commands, palette, sheet, frame loop
   and a navigable canvas; `tsconfig.app.json` and `build.app` to copy beside it.

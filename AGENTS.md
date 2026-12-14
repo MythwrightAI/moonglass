@@ -235,6 +235,10 @@ with no layers or side, Canvas with its three columns, a switch by the keys, a p
 `node test/simulation.mjs` (the Simulation template: played and paused, stepped on and back to the same measures, End
 and Home, a seed replaying the same run and another not, a parameter changed and one refused, the Run menu, options, a
 host's page playing it by its messages; the shots `template-simulation` and its flat one),
+`node test/simwood.mjs` (the wood an app hands the Simulation template on its example page: its own model played, its
+2D stage drawing the field at the stage's size and pixel ratio in the look's colours, nothing at rest, a step back
+replaying to the same pixels, a choice beginning the run again, another look drawn, the stage said in words, and with
+`?stage=3d` a three scene drawn as it steps and still after; the shot `template-simulation-wood`),
 `node test/records.mjs` (the Records in grid iron: Open in a row's first cell as the row is pointed at, a row's
 properties as Mythwright's details list measured, a value a box only while written in, a count refused and put back by
 Esc then written, the stamps, a choice, a row opened by Enter; the shot `record-details`),
@@ -254,7 +258,7 @@ gone once read; the shot `frame-bare`),
 `node test/desktop.mjs` (the frame's desktop chrome as the desktop window frames the demo: nothing in a browser, the
 top claimed, the three buttons flush with the corner, drag regions, edges, maximised, macOS's room kept) and
 `node test/shots.mjs` (the tabs in every look and the starter, into `docs/shots/`; look at them, and commit them).
-All ninety-five use `src/check/browser.mjs`.
+All ninety-six use `src/check/browser.mjs`.
 
 **Shots are held to baselines** (0026): every shot a check takes is compared with its baseline in
 `docs/shots/baseline/` as a person sees it (anti-aliasing forgiven, canvases and running figures hidden), and the
@@ -330,7 +334,8 @@ never a deletion.
   its options, never its code. It keeps the kit's rules, and comes with its checks and shots. See
   [docs/templates.md](docs/templates.md). The content editor's publishing waits on an approval the app names, its rules
   in `src/core/content.ts` (0116). A simulation's model keeps to the contract in `src/core/simulation.ts`, played by
-  the `simulation` template (0121).
+  the `simulation` template (0121); an app hands in its own model and stage by code (`mountTemplate`'s `code`), each
+  checked as it comes, a 2D stage drawn only as the step, size or look changes, a three scene through `simIn3d` (0124).
 - **A service is an extension** (0006): one module under `src/extensions/`, adding only through `on` (the
   registries), off until the person turns it on, reaching only the origins it declares, tested against a stand-in
   server. [docs/extensions.md](docs/extensions.md) is the guide, with Google Drive worked through.

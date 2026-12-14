@@ -47,6 +47,8 @@ export interface Kit {
   /** Keys bound in the template's own layer (the package's), in a context (`anywhere` unless said; `not-typing` for
    *  keys that act on the editor's work, so a box keeps its own). */
   bind(bindings: Record<string, string>, context?: string): void;
+  /** What the app handed in by code (`MountOptions.code`), for the template to check and take. */
+  code: unknown;
 }
 
 /** A template running in the page. */
@@ -73,6 +75,11 @@ export interface MountOptions {
   layout?: unknown;
   /** Keeps the layout between visits where the browser lets the page keep anything (not in a sandboxed frame). */
   keep?: boolean;
+  /**
+   * What the app hands the template by code, beside its options (which are JSON): a simulation's own model and stage
+   * (decision 0124). Each template says what it takes; one that takes none leaves it.
+   */
+  code?: unknown;
 }
 
 /** A place to keep text between visits, or only in memory where the browser refuses (a sandboxed frame, no origin). */
@@ -164,7 +171,7 @@ export function mountTemplate<O extends TemplateOptions>(template: Template<O>, 
   // Keys an editor binds to its own work (undo, delete, a format) are heard only where nothing is being typed, so
   // Ctrl+Z in a box undoes the typing and Ctrl+Backspace deletes a word, not a layer.
   app.contexts.add({ id: 'not-typing', name: 'Not typing in a box', depth: 1, applies: (at) => !typing(at) });
-  const kit: Kit = { say: words.say, bind };
+  const kit: Kit = { say: words.say, bind, code: mount.code };
   const parts = template.parts(app, options, kit);
 
   // The panels: each shown or hidden by Alt and its number, and opened from the palette.

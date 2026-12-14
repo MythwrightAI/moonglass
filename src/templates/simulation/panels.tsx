@@ -1,22 +1,38 @@
-// The Simulation template's panels: the stage (the sample's station drawn from its state, with the step it is at and
-// the transport under it), the parameters and seed (the kit's Inspector, a value that does not fit refused in a
+// The Simulation template's panels: the stage (an app's own stage drawing its state, or the sample's station, or the
+// measures large; the step it is at and the transport under it), the parameters and seed (the kit's Inspector, a value that does not fit refused in a
 // sentence), and the measures (each one's figure now, and a chart of the ones charted, step by step).
 
 import type { MoonGlass } from '../../core/app.ts';
 import type { QueueState } from '../../core/simqueue.ts';
+import type { SimStage } from '../../core/simstage.ts';
 import type { SimParam, SimValue } from '../../core/simulation.ts';
 import { paramRead } from '../../core/simulation.ts';
 import type { InspectField } from '../../preact/index.ts';
 import { Inspector, Plot, TransportBar, useHeard } from '../../preact/index.ts';
 import type { SimPlayer } from './model.ts';
+import { StageDrawn } from './stage.tsx';
 
 const said = (value: SimValue) => (typeof value === 'boolean' ? (value ? 'On' : 'Off') : String(value));
 
-export function StageView({ app, player }: { app: MoonGlass; player: SimPlayer }) {
+/** The measures now, as words: what a stage that says nothing of itself is read as. */
+const measuresSaid = (player: SimPlayer) => {
+  const now = player.run.history.at(-1) ?? {};
+  return player.model.meta.measures.map((one) => `${one.name} ${now[one.name] ?? 'not measured'}${one.unit ? ` ${one.unit}` : ''}`).join(', ');
+};
+
+export function StageView({ app, player, stage }: { app: MoonGlass; player: SimPlayer; stage: SimStage | null }) {
   useHeard((heard) => player.listen(heard));
   const state = player.run.state as Partial<QueueState>;
-  const queue = Array.isArray(state.waiting) && Array.isArray(state.bays);
+  const queue = !stage && Array.isArray(state.waiting) && Array.isArray(state.bays);
   const now = player.run.history.at(-1) ?? {};
+  let said = '';
+  if (stage) {
+    try {
+      said = stage.says?.(player.run.state) ?? '';
+    } catch {
+      said = '';
+    }
+  }
   return (
     <div class="sim-stage" data-sim-stage data-step={player.at()}>
       <div class="sim-stage-head">
@@ -25,8 +41,10 @@ export function StageView({ app, player }: { app: MoonGlass; player: SimPlayer }
         </span>
         <span class="sim-stage-seed">Seed {player.run.seed}</span>
       </div>
-      <div class="sim-stage-body">
-        {queue ? (
+      <div class={`sim-stage-body${stage ? ' is-drawn' : ''}`}>
+        {stage ? (
+          <StageDrawn app={app} player={player} stage={stage} label={said || measuresSaid(player)} />
+        ) : queue ? (
           <div class="sim-station" role="img" aria-label={`${state.waiting!.length} waiting, ${state.bays!.filter(Boolean).length} of ${state.bays!.length} bays busy`}>
             <div class="sim-lane" data-sim-waiting={state.waiting!.length}>
               {state.waiting!.slice(-40).map((came) => (
@@ -94,7 +112,9 @@ export function ParametersView({ player }: { player: SimPlayer }) {
 export function MeasuresView({ player, charts }: { player: SimPlayer; charts: readonly string[] }) {
   useHeard((heard) => player.listen(heard));
   const measures = player.model.meta.measures;
-  const charted = charts.length ? measures.filter((one) => charts.includes(one.name)) : measures;
+  // The measures charted that the model has; all of them where it has none of those named (another model's names).
+  const named = measures.filter((one) => charts.includes(one.name));
+  const charted = named.length ? named : measures;
   const history = player.run.history;
   const now = history.at(-1) ?? {};
   return (

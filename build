@@ -41,6 +41,14 @@ cp "$here/src/templates/index.html" "$here/dist/templates/index.html"
 [ "${1:-}" = --watch ] || NODE_PATH=$modules "$modules/.bin/esbuild" "$here/src/templates/gallery.tsx" "$here/src/templates/gallery.css" \
   --bundle --format=esm --target=es2022 --jsx=automatic --jsx-import-source=preact \
   --outdir="$here/dist/templates" --entry-names='[name]' --log-level=warning --minify
+# An app handing the Simulation template its own model and stage (examples/simulation/), into dist/examples/simulation/,
+# three split off so the 2D page loads none of it.
+mkdir -p "$here/dist/examples/simulation"
+cp "$here/examples/simulation/index.html" "$here/dist/examples/simulation/index.html"
+[ "${1:-}" = --watch ] || NODE_PATH=$modules "$modules/.bin/esbuild" "$here/examples/simulation/main.tsx" "$here/examples/simulation/main.css" \
+  --bundle --format=esm --target=es2022 --jsx=automatic --jsx-import-source=preact \
+  --splitting --chunk-names='chunks/[name]-[hash]' \
+  --outdir="$here/dist/examples/simulation" --entry-names='[name]' --log-level=warning --minify
 NODE_PATH=$modules exec "$modules/.bin/esbuild" "$here/demo/main.tsx" "$here/demo/demo.css" \
   --bundle --format=esm --target=es2022 --jsx=automatic --jsx-import-source=preact \
   --splitting --chunk-names='chunks/[name]-[hash]' \

@@ -157,6 +157,30 @@ the same seed replays exactly. A step back or a seek replays from the start. The
 (`src/core/simqueue.ts`). Space plays and pauses, `.` and `,` step, `[` and `]` change the speed, Home and End go to the
 start and the end, N takes another seed, and Ctrl+G goes to the parameters.
 
+**A model and a stage of the app's own** (decision 0124) are handed in by code, beside the options:
+
+```ts
+import { simulation } from '../moonglass/src/templates/simulation/index.tsx';
+import { mountTemplate } from '../moonglass/src/templates/kit.tsx';
+
+mountTemplate(simulation, root, { options: { title: 'A wood' }, code: { model: woodModel, stage: woodStage } });
+```
+
+- `model` keeps to the contract. It is checked as it is handed in: its meta, then twelve steps from its defaults run
+  twice. A step that changes the state it was given, a measure that is no number, or the same seed playing otherwise is
+  said in a sentence, and the sample is played instead.
+- `stage` draws a state: `{ kind: '2d', draw(context, state, view) }` on a canvas kept at the stage's size and pixel
+  ratio, `view` its size, the step and the look's colours (`SimLook`: the ground, inks, the eight series colours and
+  the named tints). It is drawn only as the step, the size or the look changes. `says(state)` puts it in words.
+- A three scene is the three module's `simIn3d({ build(scene, look), show(made, state, look), centre, span })`,
+  turned by a drag and zoomed by the wheel, loaded only where the app wants it.
+- With no stage, the measures stand large on the stage. A drawing that fails is said over the stage; the run goes on.
+
+`examples/simulation/` is a wood handed in this way: a field of trees, fire and lightning (`wood.ts`), drawn on the 2D
+canvas (`stage.ts`) or as a three scene (`deep.ts`). `./serve`, then `/examples/simulation/` and `?stage=3d`. To export
+a prototype with it, `node scripts/template.mjs simulation --code examples/simulation/code.ts --out wood.html`; the
+module's default export is bundled into the file.
+
 ## The layout: what the person changed
 
 Panels are dragged by their tabs, docked on an edge, resized, hidden and shown. The layout is plain JSON:
@@ -209,4 +233,4 @@ commands, keys and menus. A new one copies the shape of the five, and comes with
 `node test/templates.mjs` (after `./serve`) runs each template's interactions by key and pointer, the menus, a
 panel's key, the layout's round trip and the flat tier; `--shots` writes `docs/shots/template-*.png`.
 `node test/simulation.mjs` plays the simulation: its keys, a replay to the same measures, parameters refused, options
-and a host's messages. `node test/sandboxed.mjs` exports each one and runs it in a frame under ArgoFab's prototype policy.
+and a host's messages. `node test/simwood.mjs` plays the wood an app hands in, on its 2D stage and in three dimensions. `node test/sandboxed.mjs` exports each one and runs it in a frame under ArgoFab's prototype policy.

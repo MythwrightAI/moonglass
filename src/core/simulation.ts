@@ -130,3 +130,103 @@ export function drawn(random: number): [number, number] {
   t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
   return [((t ^ (t >>> 14)) >>> 0) / 4294967296, next];
 }
+
+const KINDS = ['number', 'choice', 'flag'] as const;
+const isPlain = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value);
+const message = (error: unknown) => (error instanceof Error ? error.message : String(error));
+
+/** What is wrong with a model's `meta`, each in a sentence: its parameters and measures as the contract says. */
+function metaProblems(meta: unknown): string[] {
+  if (!isPlain(meta)) return ['The model has no meta: an object of its params and measures.'];
+  const problems: string[] = [];
+  const params = meta.params;
+  if (!Array.isArray(params)) problems.push("The model's meta.params is a list of its parameters ([] where it has none).");
+  else {
+    const names = new Set<string>();
+    params.forEach((one: unknown, at) => {
+      if (!isPlain(one) || typeof one.name !== 'string' || !one.name.trim()) return void problems.push(`Parameter ${at + 1} has no name.`);
+      if (names.has(one.name)) problems.push(`Two parameters are called ${one.name}.`);
+      names.add(one.name);
+      if (!(KINDS as readonly unknown[]).includes(one.kind)) return void problems.push(`${one.name}'s kind is number, choice or flag.`);
+      if (one.kind === 'number' && one.range !== undefined) {
+        const range = one.range;
+        if (!Array.isArray(range) || range.length < 2 || range.length > 3 || range.some((each) => typeof each !== 'number' || !Number.isFinite(each)) || range[0] > range[1])
+          return void problems.push(`${one.name}'s range is its least and most, and its step where it moves by one: [0, 10] or [1, 6, 1].`);
+      }
+      if (one.kind === 'choice' && (!Array.isArray(one.options) || !one.options.length || one.options.some((each) => typeof each !== 'string')))
+        return void problems.push(`${one.name} is a choice with no options: a list of its words.`);
+      const refused = paramRefusal(one as unknown as SimParam, one.default as SimValue);
+      if (refused) problems.push(`${one.name}'s default does not fit: ${refused}`);
+    });
+  }
+  const measures = meta.measures;
+  if (!Array.isArray(measures) || !measures.length) problems.push("The model's meta.measures is a list of what it measures, one at least.");
+  else measures.forEach((one: unknown, at) => (!isPlain(one) || typeof one.name !== 'string' || !one.name.trim()) && problems.push(`Measure ${at + 1} has no name.`));
+  return problems;
+}
+
+/** What a run's measures lack: a number for each the meta names. */
+function measuresProblem(meta: SimMeta, said: unknown, step: number): string | null {
+  if (!isPlain(said)) return `measures(state) said no object at step ${step}.`;
+  const missing = meta.measures.find((one) => typeof said[one.name] !== 'number' || !Number.isFinite(said[one.name] as number));
+  return missing ? `measures(state) said no number for ${missing.name} at step ${step}.` : null;
+}
+
+/**
+ * What is wrong with a model an app hands in, each in a sentence; none where it keeps to the contract. Its meta is read,
+ * then it is run `steps` steps from its defaults twice: a step that changes the state it was given, a measure that is no
+ * number, or the same seed playing otherwise (a clock read, a random number not drawn from the seed) is said.
+ */
+export function modelProblems(model: unknown, steps = 12, seed = 1): string[] {
+  if (!isPlain(model)) return ['The model is an object of meta, init, step and measures.'];
+  const lacking = (['init', 'step', 'measures'] as const).filter((one) => typeof model[one] !== 'function');
+  const problems = [...metaProblems(model.meta), ...lacking.map((one) => `The model's ${one} is not a function.`)];
+  if (problems.length) return problems;
+  const sure = model as unknown as SimModel<unknown>;
+  const { params } = paramsOf(sure.meta);
+  const play = (): { states: string[]; measures: string } | string => {
+    let state: unknown;
+    try {
+      state = sure.init(params, seed);
+    } catch (error) {
+      return `init(params, seed) failed: ${message(error)}`;
+    }
+    const states: string[] = [];
+    const measured: SimMeasures[] = [];
+    for (let step = 0; step <= steps; step += 1) {
+      let written: string;
+      try {
+        written = JSON.stringify(state);
+      } catch (error) {
+        return `The state at step ${step} is not plain values: ${message(error)}`;
+      }
+      if (written === undefined) return `The state at step ${step} is not plain values.`;
+      states.push(written);
+      try {
+        const said = sure.measures(state);
+        const refused = measuresProblem(sure.meta, said, step);
+        if (refused) return refused;
+        measured.push(said);
+      } catch (error) {
+        return `measures(state) failed at step ${step}: ${message(error)}`;
+      }
+      if (step === steps) break;
+      try {
+        const next = sure.step(state);
+        if (JSON.stringify(state) !== written) return `step(state) changed the state it was given at step ${step}: it is to make a new one.`;
+        state = next;
+      } catch (error) {
+        return `step(state) failed at step ${step}: ${message(error)}`;
+      }
+    }
+    return { states, measures: JSON.stringify(measured) };
+  };
+  const once = play();
+  if (typeof once === 'string') return [once];
+  const again = play();
+  if (typeof again === 'string') return [again];
+  const differs = once.states.findIndex((one, at) => one !== again.states[at]);
+  if (differs >= 0 || once.measures !== again.measures)
+    return [`The same seed played otherwise${differs >= 0 ? ` at step ${differs}` : ''}: a model draws its random numbers from its seed (drawn) and reads no clock.`];
+  return [];
+}
