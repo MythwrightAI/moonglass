@@ -1,0 +1,128 @@
+// A page's simulation played in a frame, and a thing standing while it is made (moonglass-97 and 99, gap 254), as
+// Mythwright's Visual draws them: `FramedPlayer` is the host's side of the protocol `bridgeSim` is the page's side of
+// (`core/simplayed.ts`): it says hello as the frame loads, hears its state from that frame alone, and draws the kit's
+// `TransportBar` and `FullButton` under it, the frame and the bar going into full screen together. `Standing` is the box
+// said where a thing is being made or was not: its words in the dim ink inside a dashed edge, solid in the text's ink
+// where it failed, an act at its right, the stages it goes through and how long so far by a clock it keeps itself.
+//
+//   <FramedPlayer word={brandId} id="visual-1" label="The pace of the line" src={wayIn} tallest={480} />
+//   <Standing stages={stages} since={startedAt} act={<button … >Stop</button>}>Making the visual…</Standing>
+
+import type { ComponentChildren } from 'preact';
+import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
+import type { MoonGlass } from '../core/app.ts';
+import { playedModel, simAsk, simHello, simStateHeard, sinceSaid } from '../core/simplayed.ts';
+import { FullBox, FullButton, PageFrame, useFullScreen } from './frames.tsx';
+import { TransportBar } from './transport.tsx';
+
+export interface FramedPlayerProps {
+  /** The host's word in its messages (Mythwright's brand id): data the app gives, never written in the kit. */
+  word: string;
+  /** What the page says it is in its height messages, and its frame's name. */
+  id: string;
+  label: string;
+  /** The page's address (`src`), or its HTML as the app read it (`html`), as `PageFrame` takes them. */
+  src?: string;
+  html?: string | null;
+  tallest: number;
+  /** What the page is told as it says it is ready (the reader's colours). */
+  told?: unknown;
+  /** Where the app registered transport commands, their keys said on the bar's buttons. */
+  app?: MoonGlass;
+  prefix?: string;
+}
+
+export function FramedPlayer({ word, id, label, src, html, tallest, told, app, prefix }: FramedPlayerProps) {
+  const frame = useRef<HTMLIFrameElement>(null);
+  const full = useFullScreen();
+  const model = useMemo(() => playedModel((what, value) => frame.current?.contentWindow?.postMessage(simAsk(word, what, value), '*')), [word]);
+  const [heard, setHeard] = useState(false);
+  useEffect(() => {
+    const hear = (event: MessageEvent) => {
+      // From this frame's own page alone, in the word.
+      if (!frame.current || event.source !== frame.current.contentWindow) return;
+      const state = simStateHeard(event.data, word);
+      if (!state) return;
+      model.heard(state);
+      setHeard(true);
+    };
+    window.addEventListener('message', hear);
+    return () => window.removeEventListener('message', hear);
+  }, [word, model]);
+  const hello = () => frame.current?.contentWindow?.postMessage(simHello(word), '*');
+  return (
+    <div class="mg-framed-player" data-played={heard ? '' : undefined}>
+      <FullBox full={full} class="mg-framed-player-box">
+        <PageFrame id={id} label={label} src={src} html={html} tallest={tallest} fill={full.on} told={told} frameRef={frame} onLoad={hello} />
+        {full.on && heard && <TransportBar model={model} app={app} prefix={prefix} label={`${label}: playback`} />}
+      </FullBox>
+      <div class="mg-framed-player-foot">
+        {heard && !full.on && <TransportBar model={model} app={app} prefix={prefix} label={`${label}: playback`} />}
+        <FullButton full={full} />
+      </div>
+    </div>
+  );
+}
+
+/** A stage a thing goes through as it is made: done, the one now, or still to come. */
+export interface StandingStage {
+  id: string;
+  label: string;
+  state: 'done' | 'now' | 'later';
+}
+
+export interface StandingProps {
+  /** What is said: being made, or why it was not. */
+  children: ComponentChildren;
+  /** `failed`: it was not made, said in the text's ink inside a solid edge. */
+  tone?: 'making' | 'failed';
+  /** The act at its right (Stop, Try again), the app's. */
+  act?: ComponentChildren;
+  stages?: readonly StandingStage[];
+  /** When it began (ms since the epoch): how long so far is said, by a clock the part keeps. */
+  since?: number;
+}
+
+/** How long since `since`, said again each second while it stands. */
+function useSince(since: number | undefined): number | null {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    if (since === undefined) return;
+    let timer: ReturnType<typeof setTimeout>;
+    // On the second, so the figure moves as a clock's does and the part is drawn once a second, no more.
+    const tick = () => {
+      setNow(Date.now());
+      timer = setTimeout(tick, 1000 - ((Date.now() - since) % 1000));
+    };
+    timer = setTimeout(tick, 1000 - ((Date.now() - since) % 1000));
+    return () => clearTimeout(timer);
+  }, [since]);
+  return since === undefined ? null : Math.max(0, now - since);
+}
+
+export function Standing({ children, tone = 'making', act, stages, since }: StandingProps) {
+  const took = useSince(since);
+  return (
+    <div class="mg-standing" data-tone={tone} role="status">
+      <div class="mg-standing-words">
+        <p class="mg-standing-said">
+          {children}
+          {took !== null && <span class="mg-standing-since"> · {sinceSaid(took)}</span>}
+        </p>
+        {stages && stages.length > 0 && (
+          <ol class="mg-standing-stages" aria-label="Stages">
+            {stages.map((one) => (
+              <li key={one.id} data-state={one.state} aria-current={one.state === 'now' ? 'step' : undefined}>
+                <span class="mg-standing-mark" aria-hidden="true">
+                  {one.state === 'done' ? '✓' : one.state === 'now' ? '●' : '○'}
+                </span>
+                {one.label}
+              </li>
+            ))}
+          </ol>
+        )}
+      </div>
+      {act && <span class="mg-standing-act">{act}</span>}
+    </div>
+  );
+}

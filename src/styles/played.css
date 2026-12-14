@@ -1,0 +1,99 @@
+/* A page's simulation played in a frame (moonglass-97): the frame, then its foot of the transport bar and Full screen,
+   8 px under it; in full screen the bar under the frame inside the box. */
+.mg-framed-player {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+
+.mg-framed-player-box {
+  display: grid;
+  min-width: 0;
+}
+
+.mg-framed-player-box[data-full] {
+  grid-template-rows: minmax(0, 1fr) auto;
+  gap: 8px;
+}
+
+.mg-framed-player-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  min-width: 0;
+}
+
+/* A thing standing while it is made, or said not to have been (moonglass-99), as Mythwright's `.visual-standing`: 10 by
+   12 px in, a dashed edge 1 px in the strong line, its words at 13 px in the dim ink; failed, a solid edge and the text's
+   ink. Its act at its right; its stages a row of small steps under the words, the one now in the text's ink; how long
+   so far faint after the words. Corners are the kit's. */
+.mg-standing {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0;
+  padding: 10px 12px;
+  border: 1px dashed var(--mg-line-strong);
+  border-radius: var(--mg-radius);
+  color: var(--mg-dim);
+  font-size: calc(13px * var(--mg-size));
+  line-height: var(--mg-line-height, 1.45);
+}
+
+.mg-standing[data-tone='failed'] {
+  border-style: solid;
+  color: var(--mg-text);
+}
+
+.mg-standing-words {
+  display: grid;
+  flex: 1;
+  gap: 6px;
+  min-width: 0;
+}
+
+.mg-standing-said {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.mg-standing-since {
+  color: var(--mg-faint);
+  font-variant-numeric: tabular-nums;
+}
+
+.mg-standing-stages {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--mg-faint);
+  font-size: calc(12px * var(--mg-size));
+}
+
+.mg-standing-stages > li {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.mg-standing-stages > li[data-state='done'] {
+  color: var(--mg-dim);
+}
+
+.mg-standing-stages > li[data-state='now'] {
+  color: var(--mg-text);
+  font-weight: 600;
+}
+
+.mg-standing-mark {
+  font-size: 0.85em;
+}
+
+.mg-standing-act {
+  flex: none;
+}

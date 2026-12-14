@@ -18,6 +18,8 @@ for need in .bin/esbuild preact three/build/three.webgpu.js; do
 done
 mkdir -p "$here/dist"
 cp "$here/demo/index.html" "$here/dist/index.html"
+# A page the demo loads at an address of its own into a frame of no origin (moonglass-98).
+cp "$here/demo/framedsim.html" "$here/dist/framedsim.html"
 mode=--minify
 [ "${1:-}" = --watch ] && mode=--watch
 # The starter is built too, into dist/starter/, so it is known to bundle (and served beside the demo).

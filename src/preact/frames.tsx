@@ -27,7 +27,16 @@ export interface PageFrameProps {
   /** What the page says it is in its messages (`{ view: id, ready }`, `{ view: id, height }`). */
   id: string;
   /** The page's HTML as the app read it; `undefined` while it is being read, `null` where it could not be. */
-  html: string | null | undefined;
+  html?: string | null | undefined;
+  /**
+   * Or the address it is loaded from, which the app was handed (a way in that lasts a while, moonglass-98): still a
+   * frame of no origin, its policy the server's to send. A new address draws a new frame; the same one keeps it.
+   */
+  src?: string;
+  /** The frame itself, for what plays the page in it (`FramedPlayer`). */
+  frameRef?: RefObject<HTMLIFrameElement | null>;
+  /** Told each time the page in it has loaded. */
+  onLoad?: () => void;
   /** Its name, said to a screen reader. */
   label: string;
   /** The tallest it grows to as its page says how tall it is. */
@@ -43,9 +52,10 @@ export interface PageFrameProps {
 }
 
 /** A page in a frame of no origin, as tall as it says up to `tallest`, or with `fill` the box's height. */
-export function PageFrame({ id, html, label, tallest, fill = false, policy, told, missing = 'This page could not be shown.' }: PageFrameProps) {
+export function PageFrame({ id, html, src, label, tallest, fill = false, policy, told, missing = 'This page could not be shown.', frameRef, onLoad }: PageFrameProps) {
   const [height, setHeight] = useState(96);
-  const frame = useRef<HTMLIFrameElement>(null);
+  const own = useRef<HTMLIFrameElement>(null);
+  const frame = frameRef ?? own;
   const now = useRef(told);
   now.current = told;
   const tell = () => frame.current?.contentWindow?.postMessage({ theme: now.current }, '*');
@@ -61,6 +71,8 @@ export function PageFrame({ id, html, label, tallest, fill = false, policy, told
     return () => window.removeEventListener('message', hear);
   }, [id, tallest]);
   useEffect(() => void (told !== undefined && tell()), [told]);
+  if (src !== undefined)
+    return <iframe key={src} ref={frame} class="mg-view-frame" title={label} sandbox="allow-scripts" src={src} style={{ height: fill ? '100%' : `${height}px` }} data-view-frame={id} onLoad={onLoad} />;
   if (html === null)
     return (
       <p class="mg-view-missing" role="status">
@@ -68,7 +80,7 @@ export function PageFrame({ id, html, label, tallest, fill = false, policy, told
       </p>
     );
   if (html === undefined) return <p class="mg-view-missing">Reading {label}…</p>;
-  return <iframe ref={frame} class="mg-view-frame" title={label} sandbox="allow-scripts" srcdoc={framedPage(html, policy)} style={{ height: fill ? '100%' : `${height}px` }} data-view-frame={id} />;
+  return <iframe ref={frame} class="mg-view-frame" title={label} sandbox="allow-scripts" srcdoc={framedPage(html, policy)} style={{ height: fill ? '100%' : `${height}px` }} data-view-frame={id} onLoad={onLoad} />;
 }
 
 /** A box that can be put into full screen, whether it is, and the ways in and out. */

@@ -9,6 +9,8 @@ demo entries, a decision entry, `docs/parts.md` and the changelog. Versions stay
 
 ## Landed and run
 
+- 0.157.0 (moonglass-97, 98 and 99, decision 0156): `played.mjs` passed in three copies at once; `framedpages`,
+  `simulation`, `simwood`, `kit` and `sandboxed` on its tree.
 - 0.156.0 (moonglass-91, 93, 94, 95 and 101, decisions 0154 and 0155): `pagewriting`, `writingrow` and `inspect` passed
   in three copies at once; `writer`, `commentedpage`, `commentedlist`, `comments`, `prose`, `pages`, `published`,
   `tokens`, `kit`, `frames`, `templates`, `pagelist`, `barmenus`, `flowers`, `resting`, `backdrop` and `answered` on its tree, and `fields` in

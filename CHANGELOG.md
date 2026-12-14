@@ -4,6 +4,20 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.157.0 (2026-12-14)
+
+A page played in a frame from an address, and what stands while a thing is made, as Mythwright's Visual (moonglass-97,
+98 and 99, gap 254; decision 0156).
+
+- `PageFrame src`: a frame of no origin loaded from an address the app was handed, keyed by it; `frameRef` and `onLoad`.
+- `FramedPlayer`: the host's side of the protocol `bridgeSim` is the page's side of: a hello as the frame loads, its
+  state heard from that frame alone, `TransportBar` and `FullButton` under it; `playedModel`, `simHello`, `simAsk` and
+  `simStateHeard` in `src/core/simplayed.ts`.
+- `Standing`: a dashed box 10 by 12 px in at 13 px in the dim ink, solid in the text's ink where it failed, an act at its
+  right, its stages and how long so far by its own clock (`sinceSaid`).
+- The demo's Played page, with `demo/framedsim.html` served at an address of its own; `test/simplayed.test.ts` and
+  `test/played.mjs` with the shot `standing`.
+
 ## 0.156.0 (2026-12-14)
 
 A page being written, as Mythwright's: the app's own Comment, a page's line and New page, the grip alone, sides as

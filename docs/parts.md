@@ -2360,3 +2360,17 @@ message.nameInk = 'var(--mg-agent)';
   each a variable an app may set, the accent back by `--mg-hud-ink: var(--mg-accent)`.
 
 `test/backdrop.test.ts`; `test/inspect.mjs`.
+
+## A page played in a frame, and what stands while a thing is made
+
+```tsx
+<FramedPlayer word={hostWord} id="visual-1" label="The pace of the line" src={wayIn} tallest={480} app={app} />
+<PageFrame id="mockup" label="Checkout" src={wayIn} tallest={600} />
+<Standing stages={[{ id: 'drawing', label: 'Drawing', state: 'now' }]} since={startedAt} act={<button …>Stop</button>}>Making the visual…</Standing>
+```
+
+- Decision 0156 (moonglass-97, 98, 99): the frame from an address keeps no origin and is drawn anew for a new address;
+  the player's bar comes once the page has said how it stands, each control asked of the page and drawn as it answers;
+  the standing box as Mythwright's `.visual-standing`, its clock its own.
+
+`test/simplayed.test.ts`; `test/played.mjs` with the shot `standing` (the demo's Played page).

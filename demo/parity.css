@@ -524,3 +524,17 @@
 .demo-writingrow-choose > p {
   margin: 0;
 }
+
+/* The Played page: the frame 361 px wide as Mythwright's Visual in its drawer, then what stands while one is made. */
+.demo-played {
+  display: grid;
+  align-content: start;
+  gap: 14px;
+  width: 361px;
+  padding: 20px;
+}
+
+.demo-played-acts {
+  display: flex;
+  gap: 8px;
+}
