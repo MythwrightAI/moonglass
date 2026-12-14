@@ -100,6 +100,12 @@ try {
   said(tints.length === 10 && tints.every((one) => near(one.width, 18) && near(one.height, 18) && one.round === '50%') && near(tints[1].x - tints[0].x, 24) && tints.find((one) => one.checked === 'true')?.tint === 'blue', `the tints are ${tints.length} round swatches of ${tints[0]?.width} px, ${tints[1].x - tints[0].x - 18} px apart, the page's blue checked`);
   said(cells.every((one) => near(one.height, 32)) && inRow.length === 8 && near(inRow[1].x - inRow[0].x, (grid.width - 14) / 8 + 2) && cells[0].width >= 32 && near(cells[8].y - cells[0].y, 34), `the icons are cells ${cells[0].height} px tall, ${inRow.length} to a row ${cells[0].width.toFixed(2)} px wide filling it, 2 px apart`);
 
+  // As tall whatever height the look gives the kit's boxes (gap 122).
+  await page.evaluate(() => document.documentElement.style.setProperty('--mg-input-height', '32.8px'));
+  const tallBoxes = await measure(`${pick} .mg-iconpick-find`);
+  await page.evaluate(() => document.documentElement.style.removeProperty('--mg-input-height'));
+  said(near(tallBoxes.height, 32, 0.1), `the find box stays ${tallBoxes.height} px where the look's boxes are 32.8`);
+
   // A tint and an icon by presses.
   await page.click(`${pick} .mg-iconpick-tint[data-tint="green"]`);
   await page.waitForSelector(`${pick} .mg-iconpick-grid[data-tone="3"]`);

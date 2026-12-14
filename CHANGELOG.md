@@ -4,6 +4,13 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.96.0 (2026-12-14)
+
+The icon picker's find box as tall as Mythwright's whatever the look (gap 122).
+
+- `.mg-iconpick-find` is 32 px tall where a look gives the kit's boxes another height (`--mg-input-height`, the
+  client's 32.8); `test/icons.mjs` holds it.
+
 ## 0.95.0 (2026-12-14)
 
 The content editor template (moonglass-16; decision 0116).

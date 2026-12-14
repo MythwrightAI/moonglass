@@ -37,6 +37,8 @@
 .mg-iconpick-find {
   width: 100%;
   min-width: 0;
+  /* As tall as Mythwright's whatever height a look gives the kit's boxes (gap 122). */
+  min-height: 0;
   height: 32px;
   box-sizing: border-box;
 }
