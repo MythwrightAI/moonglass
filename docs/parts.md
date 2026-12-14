@@ -768,6 +768,22 @@ A settings line chosen by a box at its left: `{ id, label, press, pick: (on) => 
 
 `test/replies.test.ts`, `test/discussion.mjs` with the shot `reply-tree`. The demo's Discussion, from the palette.
 
+## A filter builder of rules in groups
+
+```tsx
+<FilterBuilder join={join} parts={parts} fresh={() => ({ field: 'station', op: 'is', value: '' })}
+  rule={(rule, change, at) => <RuleBoxes rule={rule} fields={fields} ops={ops} at={at} onChange={change} />}
+  onChange={(join, parts) => keep(join, parts)} />
+```
+
+- Decision 0104. Mythwright's filter builder: Where, the join (And or Or) chosen on the second line, the rule's boxes, a
+  26 px button to remove the line; a group inside boxed 8 px in, three deep at most; Add a filter rule, Add a filter group.
+- Parts are rules or `{ all: [...] }` and `{ any: [...] }`; `rulesHold(parts, test, join)` says whether a row meets
+  them. `RuleBoxes` takes the app's fields (or words typed), its `RuleOp`s (`value`: words, choices or `'none'`) and a
+  `wrong` sentence.
+
+`test/rulegroups.test.ts`, `test/rules.mjs` with the shot `filter-builder`. The demo's Rules, from the palette.
+
 ## Comments in the margin of a drawn page
 
 ```tsx

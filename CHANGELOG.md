@@ -4,6 +4,21 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.82.0 (2026-12-13)
+
+A filter builder of rules joined by and or or, in groups (gap 105; decision 0104).
+
+- `FilterBuilder`: measured as Mythwright's (lines 6 px apart, Where and the join in a 64 px column at 12.5 px, the
+  join's box 26 px, a 26 px button to remove a line, a group inside boxed 8 px in on the raised ground), three deep at
+  most; Add a filter rule, Add a filter group joined the other way; the keys in a line added, and on the line in the
+  place of one removed. Every change hands the app the whole group again.
+- `RuleBoxes`: a field, how it is held and a value; a way that takes none leaves its box out; why what was typed comes to
+  no rule said under them in the error ink.
+- `RuleClause`, `RuleGroup`, `RuleJoin`, `ThreeBoxes`, `RuleOp`, `isRuleGroup`, `ruleGroup`, `ruleJoinOf`,
+  `rulePartsOf`, `rulesOf`, `groupDepth`, `rulesHoldOf`, `rulesHold`, `mapRules`, `keptRules`, `rulesTopOf`,
+  `rulesListOf`, `groupSaid`, `RULE_DEPTH`.
+- The demo's Rules (from the palette); `test/rules.mjs` with the shot `filter-builder`.
+
 ## 0.81.0 (2026-12-13)
 
 Replies drawn as a tree (gap 106; decision 0103).

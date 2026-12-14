@@ -1,0 +1,140 @@
+/*
+ * A filter builder of rules joined by and or by or, in groups (gap 105), measured against Mythwright's (`viewfind.css` in
+ * its client): lines 6 px apart in three columns, Where / And or Or in 64 px at the left at 12.5 px in the dim ink, the
+ * rule's boxes, and a 26 px button to remove the line; a group inside a group boxed by the line, 8 px in, on the raised
+ * ground; the join chosen in a 26 px box; the adds in the dim ink at 12.5 px. A rule of three boxes wraps them 4 px by
+ * 6 apart, each at least 96 px. Square corners (decision 0021).
+ */
+
+.mg-filter-builder {
+  min-width: 0;
+}
+
+.mg-filter-group {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+
+.mg-filter-group[data-depth='2'],
+.mg-filter-group[data-depth='3'] {
+  padding: 8px;
+  border: 1px solid var(--mg-line);
+  border-radius: var(--mg-radius);
+  background: var(--mg-raised-solid);
+}
+
+.mg-filter-line {
+  display: grid;
+  grid-template-columns: calc(64px * var(--mg-size)) minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 6px;
+}
+
+.mg-filter-join {
+  display: flex;
+  align-items: center;
+  min-height: calc(28px * var(--mg-tall));
+  font-size: calc(12.5px * var(--mg-size));
+  color: var(--mg-dim);
+}
+
+.mg-filter-join .mg-select {
+  min-height: 0;
+  height: calc(26px * var(--mg-tall));
+  padding: 0 4px;
+  gap: 2px;
+  font-size: calc(12.5px * var(--mg-size));
+  color: var(--mg-text);
+}
+
+.mg-filter-part {
+  min-width: 0;
+}
+
+.mg-filter-out,
+.mg-filter-add {
+  display: inline-flex;
+  align-items: center;
+  border: 0;
+  border-radius: var(--mg-radius);
+  background: transparent;
+  color: var(--mg-dim);
+  font: inherit;
+  cursor: pointer;
+}
+
+.mg-filter-out {
+  justify-content: center;
+  width: calc(26px * var(--mg-tall));
+  height: calc(26px * var(--mg-tall));
+  padding: 0;
+}
+
+.mg-filter-out:hover,
+.mg-filter-add:hover {
+  background: var(--mg-hover, color-mix(in srgb, var(--mg-text) 7%, transparent));
+  color: var(--mg-text);
+}
+
+.mg-filter-out:focus-visible,
+.mg-filter-add:focus-visible {
+  outline: 2px solid var(--mg-accent);
+  outline-offset: -2px;
+}
+
+.mg-filter-adds {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.mg-filter-add {
+  gap: 4px;
+  height: calc(28px * var(--mg-tall));
+  padding: 0 8px;
+  font-size: calc(12.5px * var(--mg-size));
+}
+
+.mg-filter-none {
+  margin: 0;
+  color: var(--mg-faint);
+  font-size: calc(12.5px * var(--mg-size));
+}
+
+.mg-rule {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
+.mg-rule-boxes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 6px;
+  min-width: 0;
+}
+
+.mg-rule-boxes > :is(.mg-input, .mg-select) {
+  flex: 1 1 96px;
+  width: auto;
+  min-width: 0;
+}
+
+.mg-rule-wrong {
+  margin: 0;
+  color: var(--mg-error);
+  font-size: calc(12px * var(--mg-size));
+}
+
+@media (max-width: 600px) {
+  .mg-filter-line {
+    grid-template-columns: calc(56px * var(--mg-size)) minmax(0, 1fr) auto;
+    gap: 4px;
+  }
+
+  .mg-filter-group[data-depth='2'],
+  .mg-filter-group[data-depth='3'] {
+    padding: 6px;
+  }
+}

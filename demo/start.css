@@ -99,3 +99,22 @@
   margin: 0 0 18px;
   color: var(--mg-dim);
 }
+
+/* The Rules (gap 105): the builder as wide as Mythwright's New table dialog's column. */
+.demo-rules {
+  height: 100%;
+  overflow: auto;
+  box-sizing: border-box;
+  padding: 16px 20px;
+  max-width: 640px;
+}
+
+.demo-rules > h3 {
+  margin: 0 0 10px;
+  font-size: calc(13px * var(--mg-size));
+}
+
+.demo-rules-kept {
+  margin: 12px 0 0;
+  color: var(--mg-dim);
+}
