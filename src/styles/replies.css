@@ -1,0 +1,197 @@
+/*
+ * Replies drawn as a tree (gap 106), measured against Mythwright's page discussion (`topicpage.css` in its client): a
+ * reply 10 px under the one before, its answers a step in of 14 px with a line at their left and 12 px after it; the
+ * head at 13 px, the name bold and the time faint at 12, `answered it` in the good ink; the words at 14 px on a line of
+ * 1.5; Reply and Mark as the answer 24 px tall at 12 px in the dim ink; the fold underlined in the text's ink; the reply
+ * that answered the page boxed by the strong line, 6 px by 10 inside; the labels over it at 11.5 px, 600, uppercase.
+ * Square corners (decision 0021), as every part.
+ */
+
+.mg-replies {
+  min-width: 0;
+}
+
+.mg-replies-label {
+  margin: 0 0 6px;
+  font-size: calc(11.5px * var(--mg-size));
+  line-height: var(--mg-line-height, 1.45);
+  font-weight: 600;
+  color: var(--mg-faint);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.mg-replies-answer {
+  padding-top: 4px;
+  margin-bottom: calc(14px * var(--mg-density));
+}
+
+.mg-replies-answer-words {
+  padding: calc(8px * var(--mg-density)) 12px;
+  border: 1px solid var(--mg-line-strong);
+  border-radius: var(--mg-radius);
+  background: var(--mg-panel-solid);
+  font-size: calc(14px * var(--mg-size));
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.mg-replies-answer > .mg-reply-time {
+  display: block;
+  margin-top: 4px;
+}
+
+.mg-replies-tree,
+.mg-replies-under {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+}
+
+.mg-replies-under {
+  margin-left: calc(14px * var(--mg-density));
+  padding-left: calc(12px * var(--mg-density));
+  border-left: 1px solid var(--mg-line);
+}
+
+.mg-reply {
+  margin: calc(10px * var(--mg-density)) 0 0;
+  min-width: 0;
+}
+
+.mg-reply-body {
+  min-width: 0;
+  border-radius: var(--mg-radius);
+}
+
+.mg-reply-body:focus-visible {
+  outline: 2px solid var(--mg-accent);
+  outline-offset: 2px;
+}
+
+.mg-reply[data-answer] > .mg-reply-body {
+  padding: 6px 10px;
+  border: 1px solid var(--mg-line-strong);
+}
+
+.mg-reply[data-asked] > .mg-reply-body {
+  padding: 6px 10px;
+  border: 1px solid var(--mg-dim);
+  background: var(--mg-panel-solid);
+}
+
+.mg-reply-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 10px;
+  min-width: 0;
+  font-size: calc(13px * var(--mg-size));
+}
+
+.mg-reply-head > .mg-avatar {
+  align-self: center;
+}
+
+.mg-reply-who {
+  overflow-wrap: anywhere;
+}
+
+.mg-reply-time {
+  color: var(--mg-faint);
+  font-size: calc(12px * var(--mg-size));
+}
+
+.mg-reply-answered {
+  color: var(--mg-good, var(--mg-go));
+  font-size: calc(12px * var(--mg-size));
+}
+
+.mg-reply-words {
+  margin-top: 2px;
+  font-size: calc(14px * var(--mg-size));
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+  --mg-prose-line: 1.5;
+}
+
+.mg-reply-gone {
+  margin: 0;
+  color: var(--mg-faint);
+  font-style: italic;
+}
+
+.mg-reply-acts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 2px;
+}
+
+.mg-reply-act,
+.mg-reply-more {
+  height: calc(24px * var(--mg-tall));
+  padding: 0 6px;
+  border: 0;
+  border-radius: var(--mg-radius);
+  background: transparent;
+  color: var(--mg-dim);
+  font: inherit;
+  font-size: calc(12px * var(--mg-size));
+  cursor: pointer;
+}
+
+.mg-reply-act:hover,
+.mg-reply-more:hover {
+  background: var(--mg-hover, color-mix(in srgb, var(--mg-text) 7%, transparent));
+  color: var(--mg-text);
+}
+
+.mg-reply-more {
+  margin: 6px 0 0 calc(14px * var(--mg-density));
+  color: var(--mg-text);
+  text-decoration: underline;
+  text-decoration-color: var(--mg-line-strong);
+  text-underline-offset: 2px;
+}
+
+.mg-reply-act:focus-visible,
+.mg-reply-more:focus-visible {
+  outline: 2px solid var(--mg-accent);
+  outline-offset: -2px;
+}
+
+.mg-replies-none {
+  margin: 8px 0 0;
+  color: var(--mg-faint);
+  font-size: calc(13px * var(--mg-size));
+}
+
+.mg-reply-box {
+  display: grid;
+  gap: 6px;
+  margin: 8px 0;
+  min-width: 0;
+}
+
+.mg-reply-box textarea {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: calc(64px * var(--mg-tall));
+  resize: vertical;
+  font: inherit;
+  font-size: calc(14px * var(--mg-size));
+}
+
+.mg-reply-box-acts {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.mg-reply-refused {
+  margin: 0;
+  color: var(--mg-error);
+  font-size: calc(13px * var(--mg-size));
+}

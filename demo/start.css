@@ -77,3 +77,25 @@
 .demo-properties-compare {
   margin-top: 8px;
 }
+
+/* The Discussion (gap 106): a page's column, as Mythwright's page discussion stands under its article. */
+.demo-discussion {
+  height: 100%;
+  overflow: auto;
+  box-sizing: border-box;
+  padding: 16px 20px 40px;
+}
+
+.demo-discussion-page {
+  max-width: 720px;
+}
+
+.demo-discussion-page > h1 {
+  margin: 0 0 8px;
+  font-size: calc(22px * var(--mg-size));
+}
+
+.demo-discussion-page > p {
+  margin: 0 0 18px;
+  color: var(--mg-dim);
+}

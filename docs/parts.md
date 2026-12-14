@@ -751,6 +751,23 @@ A settings line chosen by a box at its left: `{ id, label, press, pick: (on) => 
 
 `test/options.test.ts`, `test/properties.mjs` with the shot `options-list`. The demo's Properties, from the palette.
 
+## Replies drawn as a tree
+
+```tsx
+<Replies replies={replies} answer={answered} asked={openedAt} time={(at) => when(at)}
+  onReply={(words, parent) => api.reply(words, parent)} onMark={(seq) => api.answer(seq)} />
+```
+
+- Decision 0103. Mythwright's page discussion: what answered the page over the replies, how many, a box to say
+  something on the page, then each reply under the one it answers (a 27 px step with a line at its left, no deeper than
+  eight), who and when over its words, Reply and Mark as the answer at 24 px.
+- A chain longer than five starts folded past its third reply ("4 more replies"), never the one holding the answer or
+  `asked`. ↑ ↓ Home End along the replies, ← up, → in (opening a fold), Enter or r to reply, Esc out of a box.
+- A `Reply` is `{ seq, parent, who, by?, picture?, at, body, deleted? }`; without `onReply` nobody may reply, without
+  `onMark` nobody may mark. `faces` draws each one's `Avatar`; `words` draws a reply's words the app's way.
+
+`test/replies.test.ts`, `test/discussion.mjs` with the shot `reply-tree`. The demo's Discussion, from the palette.
+
 ## Comments in the margin of a drawn page
 
 ```tsx

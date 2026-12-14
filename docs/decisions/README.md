@@ -148,3 +148,4 @@ that exists, and this index to every entry with its status and date.
 | [0100](0100-the-composers-bar-as-mythwrights.md) | The composer's bar as Mythwright's | accepted | 2026-12-13 |
 | [0101](0101-comments-in-the-margin-of-a-drawn-page.md) | Comments in the margin of a drawn page, found by their quote | accepted | 2026-12-13 |
 | [0102](0102-a-choices-options-and-a-line-chosen-by-a-box.md) | A choice's options as a list of tags, and a settings line chosen by a box | accepted | 2026-12-13 |
+| [0103](0103-replies-drawn-as-a-tree.md) | Replies drawn as a tree | accepted | 2026-12-13 |

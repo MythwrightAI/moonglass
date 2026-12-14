@@ -4,6 +4,22 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.81.0 (2026-12-13)
+
+Replies drawn as a tree (gap 106; decision 0103).
+
+- `Replies`: each reply under the one it answers, measured as Mythwright's page discussion (a step in of 27 px with a
+  line at its left, replies 10 px apart, the head at 13 px and the time at 12, the words at 14 on a line of 21, Reply
+  and Mark as the answer 24 px tall), no deeper than eight; what answered the page over the replies and marked where it
+  stands; how many replies; a box to say something on the page and one under a reply by Reply, Enter or r; a refusal
+  said under its box with the words kept.
+- A chain longer than five starts folded past its third reply, saying how many are under the fold, never where it would
+  hide the answer or the reply the page was opened at (`asked`, brought into view once).
+- The keys along the tree: ↑ ↓ Home End, ← to the reply answered, → into what answers it, Esc out of a box.
+- `Reply`, `ReplyNode`, `replyTree`, `foldedAtFirst`, `drawnOrder`, `chainTo`, `answerOf`, `repliesUnder`,
+  `moreReplies`, `repliesSaid`, `REPLY_DEPTH`, `LONG_CHAIN`, `FOLDED_PAST`.
+- The demo's Discussion (from the palette); `test/discussion.mjs` with the shot `reply-tree`.
+
 ## 0.80.0 (2026-12-13)
 
 A choice's options as Mythwright's, and a settings line chosen by a box (gaps 104 and 107; decision 0102).

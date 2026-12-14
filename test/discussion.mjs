@@ -1,0 +1,164 @@
+// Replies drawn as a tree (gap 106), on the demo's Discussion (from the palette): measured against Mythwright's page
+// discussion (a step in of 27 px with a line at its left, replies 10 px apart, the head at 13 px, the time at 12, the
+// words at 14 on a line of 21, Reply 24 px tall, the labels at 11.5 px), what answered the page over the replies and
+// marked where it stands, a chain of seven folded past its third reply saying how many are under the fold, ↑ ↓ → ← Home
+// End along the replies with → opening a fold, Enter opening a box under a reply, a reply refused in a sentence with its
+// words kept, one said landing under the one it answers and the keys back on it, Esc out of a box, no reply deeper than
+// eight, another marked as the answer, and one said on the page itself. Its shot `reply-tree` is held to a baseline.
+//
+//   node test/discussion.mjs [address] [--accept]   the address defaults to http://127.0.0.1:7791 (./serve first)
+
+import { baselines } from '../src/check/baseline.mjs';
+import { launch, reporter, unreachable, waitForBadge } from '../src/check/browser.mjs';
+
+const address = process.argv.slice(2).find((one) => !one.startsWith('--')) ?? 'http://127.0.0.1:7791';
+const { said, end } = reporter();
+const pictures = baselines('discussion', said);
+const browser = await launch();
+const view = '.mg-view:not([hidden]) .demo-discussion';
+const tree = `${view} .mg-replies`;
+const reply = (seq) => `${tree} [data-reply="${seq}"]`;
+
+try {
+  const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+  const errors = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  await page.goto(`${address}/?still&tier=full`);
+  await waitForBadge(page, '.line-badge');
+  await page.evaluate(() => document.activeElement?.blur());
+  await page.keyboard.press('Control+k');
+  await page.waitForSelector('.mg-palette-field');
+  await page.keyboard.type('open view: discussion');
+  await page.keyboard.press('Enter');
+  await page.waitForSelector(`${reply(1)}`);
+  const frame = () => page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+  const focused = () => page.evaluate(() => document.activeElement?.closest('[data-reply]')?.dataset.reply ?? null);
+  const drawn = () => page.evaluate((tree) => [...document.querySelectorAll(`${tree} [data-reply]`)].map((one) => one.dataset.reply), tree);
+
+  // Laid out as Mythwright's.
+  const laid = await page.evaluate((tree) => {
+    const body = (seq) => document.querySelector(`${tree} [data-reply="${seq}"] > .mg-reply-body`);
+    const style = (element) => getComputedStyle(element);
+    const under = document.querySelector(`${tree} [data-reply="1"] > .mg-replies-under`);
+    const one = body(1);
+    return {
+      step: Math.round(body(2).getBoundingClientRect().left - one.getBoundingClientRect().left),
+      line: `${style(under).borderLeftWidth} ${style(under).borderLeftStyle}`,
+      apart: style(document.querySelector(`${tree} [data-reply="9"]`)).marginTop,
+      head: style(one.querySelector('.mg-reply-head')).fontSize,
+      time: style(one.querySelector('.mg-reply-time')).fontSize,
+      words: `${style(one.querySelector('.mg-reply-words')).fontSize}/${style(one.querySelector('.mg-reply-words')).lineHeight}`,
+      act: Math.round(one.querySelector('.mg-reply-act').getBoundingClientRect().height),
+      acts: [...one.querySelectorAll('.mg-reply-act')].map((act) => act.textContent).join(','),
+      label: style(document.querySelector(`${tree} .mg-replies-count`)).fontSize,
+      count: document.querySelector(`${tree} .mg-replies-count`).textContent,
+      gone: document.querySelector(`${tree} [data-reply="11"] .mg-reply-gone`)?.textContent,
+    };
+  }, tree);
+  said(laid.step === 27 && laid.line === '1px solid' && laid.apart === '10px' && laid.head === '13px' && laid.time === '12px' && laid.words === '14px/21px' && laid.act === 24 && laid.acts === 'Reply,Mark as the answer' && laid.label === '11.5px' && laid.count === '10 replies' && laid.gone === 'Deleted.', `laid out as Mythwright's: a step in of ${laid.step} px with a ${laid.line} line, ${laid.apart} apart, the head ${laid.head}, the time ${laid.time}, the words ${laid.words}, ${laid.acts} ${laid.act} px tall, ${laid.count} at ${laid.label}, one taken away said so`);
+
+  // What answered the page, over the replies and where it stands.
+  const answer = await page.evaluate((tree) => ({
+    head: document.querySelector(`${tree} .mg-replies-answer .mg-replies-label`)?.textContent,
+    first: document.querySelector(`${tree} > *`)?.classList.contains('mg-replies-answer'),
+    marked: [...document.querySelectorAll(`${tree} [data-answer]`)].map((one) => one.dataset.reply).join(),
+    said: document.querySelector(`${tree} [data-reply="9"] .mg-reply-answered`)?.textContent,
+    act: document.querySelector(`${tree} [data-reply="9"] [data-act="mark"]`)?.textContent,
+  }), tree);
+  said(answer.head === 'Answered by Planner' && answer.first && answer.marked === '9' && answer.said === 'answered it' && answer.act === 'Not the answer', `what answered the page drawn first (${answer.head}), the reply marked "${answer.said}" where it stands, its button ${answer.act}`);
+
+  // A chain of seven, folded past its third reply.
+  const fold = await page.evaluate((tree) => ({ more: document.querySelector(`${tree} [data-reply="3"] > .mg-reply-more`)?.textContent, folded: document.querySelector(`${tree} [data-reply="3"]`).dataset.folded }), tree);
+  const before = await drawn();
+  said(fold.more === '4 more replies' && fold.folded === 'true' && before.join() === '1,2,3,8,9,10,11', `a chain of seven folded past its third reply ("${fold.more}"), the rest drawn (${before.join(', ')})`);
+
+  // The tree in sight, from its first reply, and nothing has the keys or is pointed at as it is taken.
+  await page.evaluate((view) => {
+    const room = document.querySelector(view);
+    const first = room.querySelector('.mg-replies-tree');
+    room.scrollTop += first.getBoundingClientRect().top - room.getBoundingClientRect().top - 12;
+  }, view);
+  await page.evaluate(() => document.activeElement?.blur());
+  await page.mouse.move(1300, 850);
+  await page.waitForFunction(() => !document.querySelector('.mg-tip'), null, { timeout: 3000 }).catch(() => {});
+  await frame();
+  await pictures.look(page, 'reply-tree', { mask: ['.mg-topbar .mg-spark', '.mg-toasts'] });
+
+  // The keys along the replies; → opens a fold.
+  await page.focus(`${reply(1)} > .mg-reply-body`);
+  const walk = [];
+  for (const key of ['ArrowDown', 'ArrowDown', 'ArrowRight', 'ArrowLeft', 'End', 'Home', 'ArrowUp']) {
+    await page.keyboard.press(key);
+    await frame();
+    walk.push(await focused());
+  }
+  const unfolded = await drawn();
+  said(walk.join() === '2,3,4,3,11,1,1' && unfolded.join() === '1,2,3,4,5,6,7,8,9,10,11', `↓ ↓ → ← End Home ↑ along the replies (${walk.join(', ')}), → opening the fold (${unfolded.join(', ')})`);
+
+  // Enter opens a box under a reply; a refusal keeps the words; one said lands under it and the keys come back.
+  await page.focus(`${reply(3)} > .mg-reply-body`);
+  await page.keyboard.press('Enter');
+  const box = `${reply(3)} > .mg-reply-body .mg-reply-box textarea`;
+  const inBox = await page.waitForFunction((box) => document.activeElement === document.querySelector(box), box, { timeout: 3000 }).then(() => true, () => false);
+  await page.keyboard.type('See https://example.test');
+  await page.keyboard.press('Control+Enter');
+  const refused = await page.waitForSelector(`${reply(3)} .mg-reply-refused`, { timeout: 3000 }).then((one) => one.textContent(), () => null);
+  const kept = await page.inputValue(box);
+  const ink = await page.evaluate((tree) => {
+    const probe = document.createElement('span');
+    probe.style.color = 'var(--mg-error)';
+    document.body.append(probe);
+    const error = getComputedStyle(probe).color;
+    probe.remove();
+    return getComputedStyle(document.querySelector(`${tree} .mg-reply-refused`)).color === error;
+  }, tree);
+  await page.fill(box, 'Every four days, then.');
+  await page.keyboard.press('Control+Enter');
+  await page.waitForSelector(`${reply(3)} > .mg-replies-under > [data-reply="12"]`, { timeout: 3000 });
+  const landed = await page.evaluate((tree) => ({ depth: document.querySelector(`${tree} [data-reply="12"]`).dataset.depth, box: !!document.querySelector(`${tree} .mg-reply-body .mg-reply-box`) }), tree);
+  await page.waitForFunction(() => document.activeElement?.closest('[data-reply]')?.dataset.reply === '3', null, { timeout: 3000 }).catch(() => {});
+  const back = await focused();
+  said(inBox && refused?.startsWith('Addresses are held for review') && kept === 'See https://example.test' && ink && landed.depth === '4' && !landed.box && back === '3', `Enter opens a box with the keys in it; refused in a sentence in the error ink with the words kept (${refused}); one said lands under it at depth ${landed.depth}, the box gone and the keys back on it (${back})`);
+
+  // Esc out of a box opened by its button.
+  await page.click(`${reply(2)} > .mg-reply-body [data-act="reply"]`);
+  await page.waitForSelector(`${reply(2)} > .mg-reply-body .mg-reply-box textarea`);
+  await page.waitForFunction((box) => document.activeElement === document.querySelector(box), `${reply(2)} > .mg-reply-body .mg-reply-box textarea`, { timeout: 3000 }).catch(() => {});
+  await page.keyboard.press('Escape');
+  await frame();
+  const escaped = { box: await page.$(`${reply(2)} > .mg-reply-body .mg-reply-box`), at: await focused() };
+  said(!escaped.box && escaped.at === '2', `Esc lets a box be and gives the keys back to its reply (${escaped.at})`);
+
+  // No deeper than eight: an answer to the seventh is the eighth, and one to that stands beside it.
+  const sayUnder = async (seq, words) => {
+    await page.focus(`${reply(seq)} > .mg-reply-body`);
+    await page.keyboard.press('r');
+    const at = `${reply(seq)} > .mg-reply-body .mg-reply-box textarea`;
+    await page.waitForSelector(at);
+    await page.fill(at, words);
+    await page.keyboard.press('Control+Enter');
+    await page.waitForFunction((at) => !document.querySelector(at), at, { timeout: 3000 });
+  };
+  await sayUnder(7, 'The eighth.');
+  await sayUnder(13, 'Beside the eighth.');
+  const deep = await page.evaluate((tree) => ({ eighth: document.querySelector(`${tree} [data-reply="13"]`)?.dataset.depth, beside: document.querySelector(`${tree} [data-reply="14"]`)?.dataset.depth, parent: document.querySelector(`${tree} [data-reply="14"]`)?.parentElement.closest('[data-reply]')?.dataset.reply }), tree);
+  said(deep.eighth === '8' && deep.beside === '8' && deep.parent === '7', `no reply deeper than eight: the eighth at ${deep.eighth}, one answering it beside it at ${deep.beside}, under ${deep.parent}`);
+
+  // Another marked as the answer; one said on the page itself.
+  await page.click(`${reply(8)} > .mg-reply-body [data-act="mark"]`);
+  await page.waitForSelector(`${reply(8)}[data-answer]`);
+  const marked = await page.evaluate((tree) => ({ head: document.querySelector(`${tree} .mg-replies-answer .mg-replies-label`)?.textContent, nine: document.querySelector(`${tree} [data-reply="9"] [data-act="mark"]`)?.textContent }), tree);
+  await page.fill(`${tree} > .mg-reply-box textarea`, 'Thank you all.');
+  await page.click(`${tree} > .mg-reply-box button[type="submit"]`);
+  await page.waitForSelector(`${tree} > .mg-replies-tree > [data-reply="15"]`, { timeout: 3000 });
+  const count = await page.textContent(`${tree} .mg-replies-count`);
+  said(marked.head === 'Answered by Mo' && marked.nine === 'Mark as the answer' && count === '14 replies', `another marked as the answer (${marked.head}, the last one's button back to "${marked.nine}"); one said on the page itself, at the top (${count})`);
+
+  said((await unreachable(page)).length === 0, `every command of the demo has a key or the palette (${(await unreachable(page)).join(', ') || 'none left'})`);
+  said(errors.length === 0, `no page errors (${errors.join('; ') || 'none'})`);
+} catch (error) {
+  said(false, error.message.split('\n').slice(0, 3).join(' '));
+} finally {
+  await browser.close();
+}
+process.exit(end('discussion'));

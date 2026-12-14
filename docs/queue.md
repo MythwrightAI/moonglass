@@ -29,6 +29,7 @@ demo entries, a decision entry, `docs/parts.md` and the changelog. Versions stay
   on its tree.
 - 0.80.0 (gaps 104 and 107): `properties.mjs` passed in three copies at once; `workshops` and `viewparts` on its tree.
 - The whole suite on 0.80.0's tree (dfc46dc), the batch's end: 78 of 78 passed.
+- 0.81.0 (gap 106): `discussion.mjs` passed in three copies at once.
 
 ## Next, in order
 
@@ -72,7 +73,7 @@ A4. **Four more gaps from the client** (the coordinator, 2026-12-13, after 100 a
      opened from a button beside it, a line at its foot to add one. The client uses a `TagBox` meanwhile.
    - **105**: a filter builder of rules joined by and or or, in groups, as Mythwright's (`filtergroup.tsx`): a rule
      three boxes (a field, how it is held, a value) the app gives; an automation's If is the same builder.
-   - **106**: replies drawn as a tree, a part of the kit: each reply under the one it answers, a step in with a line at
+   - **106** (in 0.81.0): replies drawn as a tree, a part of the kit: each reply under the one it answers, a step in with a line at
      its left, no deeper than eight, face, name and time over its words, Reply opening a box under it, a long chain folded
      past its third reply saying how many are under the fold, and a reply marked as what answered the page.
    - **107** (in 0.80.0): a settings line chosen by a box at its left, as Mythwright's History picks two revisions to compare, the
@@ -88,7 +89,7 @@ B. **The sign-in part**, in 0.75.0 (moonglass-10), drafted and kept outside the 
    Its decision is drafted as 0095, which the charts took: it is 0097 when it lands.
    It was measured against Mythwright's `views/auth.tsx` and `dialogs.css`: a 420 px box on the bare ground, 22 px in,
    14 px apart, a 20 px/650 title, labels at 12 px, a 34 px button.
-   Left of A4: **106** (replies as a tree) and then **105** (the filter builder).
+   Left of A4: **105** (the filter builder).
 C. Then, after A4, the canvas-mix prototypes (a first page of the four ways, `index.html` and `mix.js`, is drafted and
    kept outside the repository in `compare/target/mg-canvasmix-wip/` beside the workspace: the board as data, each way on
    WebGPU, WebGL2 and 2D, and the probes `bench`, `capProbe`, `hitProbe` and `exportProbe`, not yet run; the runner and
