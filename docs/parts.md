@@ -769,6 +769,21 @@ A settings line chosen by a box at its left: `{ id, label, press, pick: (on) => 
 
 `test/replies.test.ts`, `test/discussion.mjs` with the shot `reply-tree`. The demo's Discussion, from the palette.
 
+As a card's comments (decision 0137, gap 167):
+
+```tsx
+<Replies look="card" replies={said} time={when} postLabel="Say something on this card" postBeside={<PublicBox />}
+  postSaid={{ placeholder: 'Say something on this card.', send: 'Say', sending: 'Saying…' }}
+  after={(reply) => <Reactions reactions={reactionsOf(reply)} me={me} onToggle={…} />} onReply={say} />
+```
+
+- The box to say something first (64 px, 13 px), `postBeside` at its left and a plain button at its right; each comment
+  a box on the raised ground, its face, the name bold and "said · the time" faint at 11 px, its words at 13 px, `after`
+  under them; replies one step in by a 2 px rule ("replied", or the app's `verb`); Reply under the thread opening a box
+  for the thread, also by Enter or r on any of its replies. Two deep; no count and no Mark.
+
+`test/cardcomments.mjs` with the shot `card-comments`. The demo's Reading, from the palette.
+
 ## A filter builder of rules in groups
 
 ```tsx

@@ -249,7 +249,9 @@ A13. **Gaps 134 to 181 from the client** (the coordinator, 2026-12-14: Mythwrigh
      look="article"` (its headings as Mythwright levels them: the client's article writes a level down, `##` for a
      second level, so its h3 is 18 px only once it writes them as they are).
    - **149** (in 0.124.0): `ViewTabItem`'s `after` and `count`; a page kind's mark is the app's icon.
-   - Left, most failing readings first (the client's heavy run at 0.105): **167** a comment as a card draws it, **139 and 140** cards with a cover and a
+   - **167** (in 0.125.0, decision 0137): a card's comments: `Replies look="card"`, its `after`, `postBeside`,
+     `postSaid` and `verb`.
+   - Left, most failing readings first (the client's heavy run at 0.105): **139 and 140** cards with a cover and a
      top row's quiet button 20.3 px tall, **169** a card's path
      drawn, what is left of **158**, and the rest with no reading failing on them
      (137, 138, 141, 142, 145 to 148, 151, 161).

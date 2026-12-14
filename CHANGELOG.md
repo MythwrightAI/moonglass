@@ -4,6 +4,17 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.125.0 (2026-12-14)
+
+What was said on a card as Mythwright draws it (gap 167).
+
+- `Replies`' `look="card"`: the box to say something 64 px at 13 px with the app's `postBeside` at its left and a plain
+  button (`postSaid`'s words); each comment boxed 6 by 9 px in on the raised ground, its face 18 px, the name bold and
+  "said · the time" faint in an 11 px line, its words at 13 px; replies 12 px in by a 2 px rule, "replied" (`verb`);
+  Reply under the thread at 12 px, 24 px in, opening its box there. Two deep, no count, no Mark.
+- `after`: what the app draws under a reply's words, inside its box (its `Reactions`).
+- The demo's Reading has a card's comments; `test/cardcomments.mjs` with the shot `card-comments`.
+
 ## 0.124.0 (2026-12-14)
 
 A tab's marks in a tools row (gap 149).

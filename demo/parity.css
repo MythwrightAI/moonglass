@@ -183,3 +183,19 @@
 .demo-reading-article {
   padding: 6px 14px 24px;
 }
+
+/* What was said on the card (gap 167), 361 px wide as a card's peek holds it. */
+.demo-reading-comments {
+  width: 361px;
+}
+
+.demo-reading-public {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  cursor: pointer;
+}
+
+.demo-reading-public input {
+  margin: 0;
+}

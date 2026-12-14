@@ -182,3 +182,4 @@ that exists, and this index to every entry with its status and date.
 | [0134](0134-the-leaving-question-in-an-apps-words.md) | The leaving question in an app's words | accepted | 2026-12-14 |
 | [0135](0135-a-menus-look-and-head.md) | A menu's look, its marks and its head | accepted | 2026-12-14 |
 | [0136](0136-an-emoji-picker-in-groups.md) | An emoji picker in groups | accepted | 2026-12-14 |
+| [0137](0137-replies-as-a-cards-comments.md) | Replies as a card's comments | accepted | 2026-12-14 |

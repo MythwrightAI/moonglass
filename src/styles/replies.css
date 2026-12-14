@@ -195,3 +195,136 @@
   color: var(--mg-error);
   font-size: calc(13px * var(--mg-size));
 }
+
+/*
+ * As a card's comments (decision 0137, gap 167), measured against Mythwright's (`.card-say`, `.comment-thread`,
+ * `.journey li.journey-spoken` in its client): the box to say something 64 px at 13 px with the app's mark at its left
+ * and a plain button at its right, 8 px over the threads; threads 12 apart; each comment boxed 6 by 9 px in on the raised
+ * ground with the line's edge, an 11 px line of its face (18 px), its sayer's name bold in the text's ink and "said ·
+ * the time" faint, its words at 13 px; the replies under it 12 px in with a 2 px rule 10 px before them, 4 apart; Reply
+ * under the thread at 12 px in the dim ink, 24 px in.
+ */
+.mg-replies[data-look='card'] {
+  display: grid;
+  gap: calc(8px * var(--mg-density));
+}
+
+.mg-replies[data-look='card'] .mg-reply-box {
+  margin: 0;
+}
+
+.mg-replies[data-look='card'] .mg-reply-box textarea {
+  min-height: calc(64px * var(--mg-tall));
+  font-size: calc(13px * var(--mg-size));
+  line-height: var(--mg-line-height, 1.45);
+}
+
+.mg-replies[data-look='card'] .mg-reply-box-acts {
+  align-items: center;
+}
+
+.mg-reply-box-beside {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-right: auto;
+  min-width: 0;
+  color: var(--mg-faint);
+  font-size: calc(12px * var(--mg-size));
+}
+
+.mg-replies[data-look='card'] .mg-replies-tree {
+  display: grid;
+  gap: calc(12px * var(--mg-density));
+}
+
+.mg-replies[data-look='card'] .mg-reply {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+}
+
+.mg-replies[data-look='card'] .mg-reply-body {
+  display: grid;
+  gap: 1px;
+  padding: 6px 9px;
+  border: 1px solid var(--mg-line);
+  background: var(--mg-raised-solid);
+  font-size: calc(13px * var(--mg-size));
+  line-height: var(--mg-line-height, 1.45);
+}
+
+.mg-replies[data-look='card'] .mg-reply[data-asked] > .mg-reply-body {
+  border-color: var(--mg-text);
+  box-shadow: 0 0 0 1px var(--mg-text);
+}
+
+.mg-replies[data-look='card'] .mg-reply-head {
+  display: block;
+  color: var(--mg-faint);
+  font-size: calc(11px * var(--mg-size));
+  line-height: var(--mg-line-height, 1.45);
+  overflow-wrap: anywhere;
+}
+
+.mg-replies[data-look='card'] .mg-reply-head > .mg-avatar {
+  vertical-align: middle;
+  margin-right: 5px;
+  width: calc(18px * var(--mg-tall));
+  height: calc(18px * var(--mg-tall));
+  font-size: calc(8px * var(--mg-size));
+}
+
+.mg-replies[data-look='card'] .mg-reply-who {
+  color: var(--mg-text);
+  font-weight: 600;
+}
+
+.mg-replies[data-look='card'] .mg-reply-time {
+  color: inherit;
+  font-size: inherit;
+}
+
+.mg-replies[data-look='card'] .mg-reply-words {
+  margin: 0;
+  font-size: calc(13px * var(--mg-size));
+  line-height: var(--mg-line-height, 1.45);
+  --mg-prose-line: var(--mg-line-height, 1.45);
+}
+
+.mg-replies[data-look='card'] .mg-reply-body > .mg-reactions:has(.mg-reaction) {
+  margin: 4px 0 2px;
+}
+
+.mg-replies[data-look='card'] .mg-replies-under {
+  display: grid;
+  gap: 4px;
+  margin-left: 12px;
+  padding-left: 10px;
+  border-left: 2px solid var(--mg-line-strong);
+}
+
+.mg-replies[data-look='card'] .mg-reply-open,
+.mg-replies[data-look='card'] .mg-reply-more {
+  justify-self: start;
+  height: auto;
+  margin: 0;
+  padding: 2px 0;
+  font-size: calc(12px * var(--mg-size));
+  line-height: var(--mg-line-height, 1.45);
+}
+
+.mg-replies[data-look='card'] .mg-reply-open {
+  margin-left: 24px;
+  color: var(--mg-dim);
+  text-decoration: none;
+}
+
+.mg-replies[data-look='card'] .mg-reply-open:hover {
+  background: transparent;
+  color: var(--mg-text);
+}
+
+.mg-replies[data-look='card'] .mg-reply > .mg-reply-box {
+  margin-left: 24px;
+}
