@@ -96,6 +96,13 @@ export function CodeView({ text: given, lang = '', label, editable = false, onCh
       el.removeEventListener('scroll', read);
     };
   }, []);
+  // A page's search, drawn as it is asked for, takes the keyboard in the same turn.
+  useLayoutEffect(() => {
+    if (finding && field.current && document.activeElement !== field.current) {
+      field.current.focus();
+      field.current.select();
+    }
+  }, [finding]);
   // The app's text written into the box only when it is not what the box holds, so typing keeps its undo.
   useLayoutEffect(() => {
     if (area.current && area.current.value !== text) area.current.value = text;
@@ -112,11 +119,14 @@ export function CodeView({ text: given, lang = '', label, editable = false, onCh
   };
   /** The search given the keyboard, shown first where it waits to be asked for. */
   const openFind = () => {
+    // Where the field is drawn, it takes the keyboard at once, so what is typed next is never heard by the page's keys;
+    // a page's search is drawn first and given it as it is drawn, before the next key is heard.
+    if (field.current) {
+      field.current.focus();
+      field.current.select();
+      return;
+    }
     setFinding(true);
-    requestAnimationFrame(() => {
-      field.current?.focus();
-      field.current?.select();
-    });
   };
   const findStep = (way: 1 | -1) => {
     const from = foundAt === null ? (area.current?.selectionStart ?? 0) : matches[foundAt]![0] + (way === 1 ? 1 : 0);

@@ -4,6 +4,12 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.111.1 (2026-12-14)
+
+A fault of 0.106.0 mended: Ctrl+F gave a `CodeView`'s search field the keyboard a frame later, so letters typed at once
+went to the page's keys (in the demo, `h` chose the pan tool, which `test/changes.mjs` caught two runs in three). The
+field takes the keyboard at once where it is drawn, and a page's search (`look="page"`) as it is drawn.
+
 ## 0.111.0 (2026-12-14)
 
 A gallery's cards and a month placed by a moment, as Mythwright's table layouts (gaps 175 and 176; decision 0131).

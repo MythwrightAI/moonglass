@@ -53,6 +53,9 @@ demo entries, a decision entry, `docs/parts.md` and the changelog. Versions stay
 - The whole suite on 0.95.0's tree (1c57986), the batch's end: 88 of 88 passed.
 - The whole suite on 0.101.0's tree (22d0018), the batch's end, covering 0.96.0 to 0.101.0: 93 of 93 passed.
 - The whole suite on 0.105.0's tree, the batch's end, covering 0.102.0 to 0.105.0: 97 of 97 passed.
+- The whole suite on 0.111.0's tree (5de677f), the batch's end, covering 0.106.0 to 0.111.0: 102 of 103 passed;
+  `changes` failed on 0.106.0's find field taking the keyboard a frame late, mended in 0.111.1, after which `changes` passed
+  in six copies and `filepage` and `logs` in three.
 - 0.111.0 (gaps 175 and 176, moonglass-44): `notebook.mjs` passed in three copies at once; `layouts`, `calendar`,
   `cards`, `views`, `grids`, `heads`, `rows`, `records` and `looks` on its tree.
 - 0.110.0 (gaps 152, 153, 180 and 181, moonglass-43): `overlays.mjs` passed in three copies at once; every check in
@@ -206,6 +209,18 @@ A13. **Gaps 134 to 181 from the client** (the coordinator, 2026-12-14: Mythwrigh
      place and a toast, by variables Mythwright's looks set.
    - **175 and 176** (in 0.111.0, decision 0131): a gallery's cards and a month placed by a moment: `TableViews`'
      `layoutLook`, `dayOf`.
+   - Left, most failing readings first (the client's heavy run at 0.105): **177** a switch setting (12 px label, 18 px
+     switch, a 388 px peek), **173** a line's ⋯ in an outline, **150** a menu's look (a 12 px heading, a mark a line, the
+     check at the end, names over their kind on 49 px lines; its widths are 0.109.0's `width`), **134 and 135** a line
+     under one row and words in a tone with no ground (Needs a key), **157** a tile (13 px label, 22 px value in the sans),
+     **136** the leaving question in the app's words, **172** a column's head menu (252 px, 30 px lines at 12 px), **171**
+     the graph's head (55 px, 26 px kind pills), **178** a table in a panel (41 px rows), **156** the emoji picker's own
+     group, **170** a table page's head room, **168** a boxed member line, **167** a comment as a card draws it, **143
+     and 144** a peek's head holding the app's acts and prose read in a drawer, **139 and 140** cards with a cover and a
+     top row's quiet button 20.3 px tall, **162 and 163** a field's label in small capitals and FigureTable rows as tall
+     as they hold, **166** a line's ⋯ shown as pointed at, **149** a tab's marks in a tools row, **169** a card's path
+     drawn, **158** rows a half pixel apart, **160** a two-way choice 32 px, and the rest with no reading failing on them
+     (137, 138, 141, 142, 145 to 148, 151, 161, 164, 165).
 A10. **Gap 121 from the client** (the coordinator, 2026-12-14): a details list's value 25.6 px tall as Mythwright's
    `.doc-prop-value`, where 0.91.0 drew 22. Done in 0.94.0.
 A9. **Gap 120 from the client** (its `docs/parity.md`, phase 20): an inspector's own fields (Name, the kind and id
