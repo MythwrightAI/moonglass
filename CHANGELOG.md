@@ -4,6 +4,19 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.148.0 (2026-12-14)
+
+Pinned with what is no line of the tree, Pinned's menus, a ⋯ only where a line has a menu, a picker's lines (gaps 184,
+211 and 214).
+
+- `Outline pinnedOthers`: things pinned that are no line of the tree (a file, a page shown live), listed in Pinned after
+  the tree's own and opened by `onOpen` (gap 184).
+- Pinned's lines open the line's menu, with a ⋯ shown as each is pointed at (gap 214).
+- `lineMenu` may be a function of the line: the menu each has, none where it answers none, so a ⋯ stands only where a
+  line has a menu (gap 211).
+- `Outline lineHeight`: its lines' height here alone, as a picker's 30 px (gap 214).
+- The demo's Pinned lines; `test/pinnedlines.mjs` with the shot `pinned-lines`.
+
 ## 0.147.0 (2026-12-14)
 
 Measures to Mythwright's: System's words and a checkbox, narrower options, Add emoji's edge, a theme's badge and acts

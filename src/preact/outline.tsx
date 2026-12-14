@@ -161,11 +161,20 @@ export interface OutlineProps {
   /**
    * A menu registered in `app.menus` each thing's line opens (gap 173), its context the line's id: from a ⋯ at the
    * line's end shown as the line is pointed at or holds the keyboard, by a right press and by Shift+F10 on the line.
+   * Pinned's lines open it too. Given as a function, the menu each line has, none where it answers none: a ⋯ only where
+   * a line has a menu (gap 211).
    */
-  lineMenu?: string;
+  lineMenu?: string | ((node: OutlineNode) => string | null | undefined);
+  /**
+   * Things pinned that are no line of the tree (gap 184: a file, a page shown live, the newest row), kept by the app,
+   * listed in Pinned after those that are; opened by `onOpen`.
+   */
+  pinnedOthers?: readonly OutlineNode[];
+  /** Its lines' height here alone, where it differs from the `outline-height` token (gap 214: a picker's lines are 30). */
+  lineHeight?: number;
 }
 
-export function Outline({ source, label, onOpen, pinned = [], onPinned, recent: given, onRecent, fold = 'chevron', buttons = [], onRefused, expanded, onExpanded, show = {}, current: currentGiven, head, icon, guides, sideKeys = 'all', cursor: cursorGiven, onCursor, branchClick = 'open', onAction, tags = 'box', cursorMark = 'always', marks = 'read', indent = 'depth', insideSaid, tagInk = 'quiet', endOf, onIcon, iconChanges, iconOpen, sections = 'line', two = 'strong', lineMenu }: OutlineProps) {
+export function Outline({ source, label, onOpen, pinned = [], onPinned, recent: given, onRecent, fold = 'chevron', buttons = [], onRefused, expanded, onExpanded, show = {}, current: currentGiven, head, icon, guides, sideKeys = 'all', cursor: cursorGiven, onCursor, branchClick = 'open', onAction, tags = 'box', cursorMark = 'always', marks = 'read', indent = 'depth', insideSaid, tagInk = 'quiet', endOf, onIcon, iconChanges, iconOpen, sections = 'line', two = 'strong', lineMenu, pinnedOthers = [], lineHeight }: OutlineProps) {
   useHeard((heard) => (source.listen ? source.listen(heard) : () => {}));
   const had = source.nodes();
   // Lazy things' children as they are fetched (decision 0067): a loading line, then the children or the refusal.
@@ -357,24 +366,33 @@ export function Outline({ source, label, onOpen, pinned = [], onPinned, recent: 
     }
   };
 
-  const section = (title: string, ids: readonly string[]) =>
-    ids.length > 0 && (
+  const menuOf = (node: OutlineNode) => (node.placeholder || node.line === 'action' || node.line === 'section' ? undefined : typeof lineMenu === 'function' ? (lineMenu(node) ?? undefined) : lineMenu);
+  const section = (title: string, ids: readonly string[], others: readonly OutlineNode[] = []) =>
+    ids.length + others.length > 0 && (
       <div class="mg-outline-section" role="group" aria-label={title}>
         <p class="mg-outline-heading">{title}</p>
-        {ids.map((id) => {
-          const node = nodeOf(nodes, id)!;
+        {[...ids.map((id) => nodeOf(nodes, id)!), ...others].map((node) => {
+          const inTree = !others.includes(node);
+          const menu = menuOf(node);
           return (
-            <button key={id} type="button" class="mg-outline-quick" onClick={() => (reveal(id), openThing(node))}>
-              {node.kind && <span class={`mg-kind mg-kind-${node.kind}`} aria-hidden="true" />}
-              {node.name}
-            </button>
+            <div key={node.id} class="mg-outline-quick-line" data-more-row data-menu={menu} data-menu-context={menu ? node.id : undefined} data-quick={node.id}>
+              <button type="button" class="mg-outline-quick" onClick={() => (inTree ? (reveal(node.id), openThing(node)) : onOpen?.(node))}>
+                {node.kind && <span class={`mg-kind mg-kind-${node.kind}`} aria-hidden="true" />}
+                {node.name}
+              </button>
+              {menu && (
+                <span class="mg-outline-more" onClick={(event) => event.stopPropagation()} onPointerDown={(event) => event.stopPropagation()}>
+                  <IconButton look="more" skip label={`More for ${node.name}`} icon="more" menu={menu} menuContext={node.id} />
+                </span>
+              )}
+            </div>
           );
         })}
       </div>
     );
 
   return (
-    <div class="mg-outline" data-fold={fold} data-label={label} data-guides={guides || undefined} data-tags={tags === 'words' ? 'words' : undefined} data-cursor={cursorMark === 'always' ? undefined : cursorMark} data-indent={indent === 'none' ? 'none' : undefined} data-tag-ink={tagInk === 'accent' ? 'accent' : undefined} data-sections={sections === 'group' ? 'group' : undefined} data-two={two === 'plain' ? 'plain' : undefined} onKeyDown={(event) => event.key === 'Escape' && drag && (event.preventDefault(), (pressed.current = null), setDrag(null))}>
+    <div class="mg-outline" data-fold={fold} data-label={label} data-guides={guides || undefined} data-tags={tags === 'words' ? 'words' : undefined} data-cursor={cursorMark === 'always' ? undefined : cursorMark} data-indent={indent === 'none' ? 'none' : undefined} data-tag-ink={tagInk === 'accent' ? 'accent' : undefined} data-sections={sections === 'group' ? 'group' : undefined} data-two={two === 'plain' ? 'plain' : undefined} style={lineHeight ? { '--mg-outline-height': `${lineHeight}px` } : undefined} onKeyDown={(event) => event.key === 'Escape' && drag && (event.preventDefault(), (pressed.current = null), setDrag(null))}>
       {head && (
         <div class="mg-outline-head">
           <div class="mg-outline-head-row">
@@ -420,7 +438,7 @@ export function Outline({ source, label, onOpen, pinned = [], onPinned, recent: 
           </button>
         </div>
       )}
-      {show.pinned !== false && section('Pinned', pinned.filter((id) => nodeOf(nodes, id)))}
+      {show.pinned !== false && section('Pinned', pinned.filter((id) => nodeOf(nodes, id)), pinnedOthers)}
       {show.recents !== false && section('Recents', recent)}
       {said && (
         <p class="mg-outline-said" role="alert">
@@ -447,7 +465,7 @@ export function Outline({ source, label, onOpen, pinned = [], onPinned, recent: 
           const states = statesOf(node);
           const drawn = icon?.(node);
           const guide = drawnGuides?.[index];
-          const menu = lineMenu && !node.placeholder && node.line !== 'action' && node.line !== 'section' ? lineMenu : undefined;
+          const menu = menuOf(node);
           return (
             <li
               key={node.id}

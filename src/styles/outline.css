@@ -57,6 +57,18 @@
   text-transform: uppercase;
 }
 
+/* A line of Pinned or Recents, with its ⋯ at the end where it has a menu (gaps 184 and 214). */
+.mg-outline-quick-line {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+
+.mg-outline-quick-line > .mg-outline-quick {
+  flex: 1;
+  min-width: 0;
+}
+
 .mg-outline-quick {
   display: flex;
   align-items: center;

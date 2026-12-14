@@ -2137,3 +2137,15 @@ app.dialogs.addSection('yard', { id: 'yard', title: 'Yard', body: () => null, pa
   after the title in the dim ink, taking the room; `panels` box a section several times, 20 px apart.
 
 `test/yardsettings.mjs` with the shot `yard-settings`. The demo's Yard settings, from the palette.
+
+## Pinned beyond the tree, and a menu only where a line has one
+
+```tsx
+<Outline … pinned={['notes']} pinnedOthers={[{ id: 'file:jig.svg', name: 'jig.svg', kind: 'file' }]}
+  lineMenu={(node) => (node.readOnly ? null : 'app.page-line')} lineHeight={30} />
+```
+
+- Gaps 184, 211 and 214: Pinned lists `pinnedOthers` after the tree's own, each pinned line opening the line's menu by
+  its ⋯; `lineMenu` as a function draws a ⋯ only where a line has a menu; `lineHeight` sets this outline's lines alone.
+
+`test/pinnedlines.mjs` with the shot `pinned-lines`. The demo's Pinned lines, from the palette.
