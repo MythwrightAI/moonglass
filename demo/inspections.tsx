@@ -135,7 +135,7 @@ function Inspections({ app, source }: { app: MoonGlass; source: TableSource }) {
         onNew={() => app.toasts.add('A new inspection')}
         onOpen={(row) => app.toasts.add(`${row.title}`)}
         bodies={{ form: { name: 'Form', icon: <Glyph name="form" />, draw: () => <AskForm source={source} app={app} /> } }}
-        table={{ look: 'grid', onAddField: () => app.toasts.add('A new field'), foot: { adding: 'New inspection', count: count === 1 ? '1 inspection' : `${count} inspections`, onAdd: () => void source.add!({ title: `Inspection ${count + 1}` }) } }}
+        table={{ look: 'grid', onAddField: () => app.toasts.add('A new field'), foot: { adding: 'New inspection', count: count === 1 ? '1 inspection' : `${count} inspections` } }}
       />
     </PageHead>
   );
@@ -174,6 +174,7 @@ function Crew({ app }: { app: MoonGlass }) {
           look="list"
           bandCount={(n) => (n === 1 ? '1 person' : `${n} people`)}
           sub={(row) => (row.since ? String(row.since) : null)}
+          subTone={(row) => (row.doing === 'on shift' ? 'good' : row.doing === 'off' ? null : 'warn')}
           rowMenu="demo.crew"
           rowMenuContext={(row) => String(row.name)}
           cell={(field, value) =>

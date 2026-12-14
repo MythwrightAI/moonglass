@@ -322,3 +322,16 @@ select.mg-cell-input {
   font-size: calc(12px * var(--mg-size));
   font-weight: 400;
 }
+
+/* The faint line in a tone (gap 53): a state said in the good, warn or error ink. */
+.mg-cell-sub[data-tone='good'] {
+  color: var(--mg-good, var(--mg-go));
+}
+
+.mg-cell-sub[data-tone='warn'] {
+  color: var(--mg-warn, var(--mg-ember));
+}
+
+.mg-cell-sub[data-tone='error'] {
+  color: var(--mg-error);
+}

@@ -4,6 +4,18 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.56.0 (2026-12-13)
+
+Three small gaps from the client's side by side (52, 53 and 55), on decisions 0076 and 0077.
+
+- Fixed (52): a view kept on the page passed a change on to its source but not a row added, so a grid's foot did nothing
+  under `TableViews`. The view's source now adds through the source it shows (`add`, `adding`), the row standing where
+  the view puts it. The demo's Inspections add their rows so.
+- A list's faint line in a tone (`subTone`: good, warn, error), for a state such as "Running" (53); the shot
+  `table-list` taken again with the Crew's.
+- `form-label-size` (13) and `form-label-line` (0, the words' around it) for a form's question's label (55).
+- 54 (room for an app's rows under a list's band head), 43 and 44 stay queued.
+
 ## 0.55.0 (2026-12-13)
 
 The composer's folding toolbar, drawn flush (decision 0080; gap 16).

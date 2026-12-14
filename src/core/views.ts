@@ -245,5 +245,8 @@ export function viewedSource(source: TableSource, view: View, words = ''): Viewe
           return source.change!(one.at, field, value);
         }
       : undefined,
+    // A row added goes to the source, and stands where the view puts it once the source says it changed (gap 52).
+    add: source.add ? (row) => source.add!(row) : undefined,
+    adding: source.adding,
   };
 }

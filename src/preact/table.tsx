@@ -95,6 +95,8 @@ export interface TableLookProps extends TableLook {
    * measured from a row drawn, so the rows are still windowed by arithmetic. A `rowHeight` given is kept to instead.
    */
   sub?: (row: Row, index: number) => ComponentChildren | null;
+  /** The tone the faint line is said in, where it says a state ("Running" in the good ink, gap 53). */
+  subTone?: (row: Row, index: number) => 'good' | 'warn' | 'error' | 'neutral' | null;
   /** A band's count said with its words (`2 agents`), where bands are drawn apart. */
   bandCount?: (count: number) => string;
 }
@@ -145,7 +147,7 @@ const idOf = (label: string) => label.replace(/[^A-Za-z0-9_-]/g, '-');
 
 export function TableView(props: TableViewProps) {
   const { source, label, onChoose, chosen: asked, follow = false, onWidths, app, headMenu, picked = NOTHING_PICKED, onPick } = props;
-  const { onAddField, foot, cell: drawCell, headIcon, rowMenu, rowMenuContext, bandCount, sub } = props;
+  const { onAddField, foot, cell: drawCell, headIcon, rowMenu, rowMenuContext, bandCount, sub, subTone } = props;
   const base = TABLE_LOOKS[props.look ?? 'sheet'];
   const numbers = props.numbers ?? base.numbers;
   const heads = props.heads ?? base.heads;
@@ -686,7 +688,9 @@ export function TableView(props: TableViewProps) {
                 const drawn = under !== null && under !== undefined ? (
                   <span class="mg-cell-two">
                     <span class="mg-cell-title">{own !== undefined ? own : shownCell(field, value)}</span>
-                    <span class="mg-cell-sub">{under}</span>
+                    <span class="mg-cell-sub" data-tone={(row && subTone?.(row, index)) || undefined}>
+                      {under}
+                    </span>
                   </span>
                 ) : (
                   own

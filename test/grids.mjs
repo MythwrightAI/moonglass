@@ -65,6 +65,10 @@ try {
   await page.keyboard.press('ArrowRight');
   const at = await page.evaluate((grid) => document.querySelector(`${grid} .mg-cell.mg-at`)?.textContent, grid);
   await page.locator(`${grid} .mg-table-foot-add`).click();
+  // Under the views the foot's + begins the New row through the view's source (gap 52): a title written, Enter adds it.
+  await page.waitForSelector(`${grid} .mg-cell-edit input`, { timeout: 3000 }).catch(() => {});
+  await page.keyboard.type('Inspection 6');
+  await page.keyboard.press('Enter');
   await page.waitForFunction((grid) => document.querySelector(`${grid} .mg-table-foot`)?.textContent.endsWith('6 inspections'), grid, { timeout: 3000 }).catch(() => {});
   const added = await page.evaluate((grid) => ({ foot: document.querySelector(`${grid} .mg-table-foot`).textContent, rows: document.querySelectorAll(`${grid} .mg-row`).length }), grid);
   await page.locator(`${grid} .mg-cell-add button`).click();
@@ -112,6 +116,8 @@ try {
     const gaps = rows.slice(1).map((one, at) => Math.round(one.getBoundingClientRect().top - rows[at].getBoundingClientRect().bottom));
     return { title: row.querySelector('.mg-cell-title').textContent, sub: sub.textContent, subSize: parseFloat(getComputedStyle(sub).fontSize), height: row.getBoundingClientRect().height, natural, gaps: [...new Set(gaps)] };
   }, list);
+  const tones = await page.evaluate((list) => [...document.querySelectorAll(`${list} .mg-cell-sub`)].map((one) => ({ tone: one.dataset.tone ?? null, ink: getComputedStyle(one).color })), list);
+  said(tones[0].tone === 'good' && tones[2].tone === 'warn' && tones[3].tone === null && tones[0].ink !== tones[3].ink, `a faint line in a tone (gap 53): ${tones.map((one) => one.tone ?? 'none').join(', ')}`);
   said(two.title === 'ana-lima' && two.sub === 'since 06:00' && two.subSize === 12 && Math.abs(two.height - two.natural) < 0.5 && two.height > 40 && two.gaps.join() === '0', `rows of two lines: ${two.title} over "${two.sub}" at ${two.subSize} px, each row ${two.height.toFixed(1)} px, as tall as its lines measure, one under the other`);
 
   // A line's menu by the pointer, then by the keys.

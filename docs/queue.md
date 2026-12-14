@@ -7,19 +7,24 @@ demo entries, a decision entry, `docs/parts.md` and the changelog. Versions stay
 
 ## Landed but not yet run in full
 
-- None: 0.50.0 to 0.55.0 were each run whole (every shot check in three copies, and the others).
+- None: 0.50.0 to 0.56.0 were each run whole (every shot check in three copies, and the others).
 
 ## Next, in order
 
 1. **Heads and tables** (Mythwright client worker): done; 35, 36, 23 and 45 in 0.50.0, 37 and 41 in 0.51.0, 38 and 39
    in 0.52.0 with 49 (the side peek's tokens) and 50 (`ViewTabs`' end).
 2. **16** the composer's folding toolbar, drawn flush: in 0.55.0.
-3. **Small, ahead of MessageList** (Mythwright client worker, from 0.51): **52** `TableViews`' view source passes
-   `change` on but not `add`, so a grid's foot + New does nothing under `TableViews`: pass `add` through the view source,
-   the new row landing where the view puts it; **53** a list's `sub` taking a tone (good, warn, error, neutral: "Running"
-   in green); **54** room under a list's band head for the app's own rows (Mythwright's team rows under each project's
-   band, above its agents); **55** `Field look="form"`'s label size and line as tokens (Mythwright's 12 px on 17.4 at
-   600; the kit draws 13 px on 18.85). With 43 and 44 these are the last beside failures the client has.
+3. **Small, ahead of MessageList** (Mythwright client worker): 52, 53 and 55 are in 0.56.0. Left: **54** room under a
+   list's band head for the app's own rows (Mythwright's team rows under each project's band, above its agents; the
+   list is windowed by arithmetic, so the rows' height must be known, as two-line rows are measured); **43** and **44**,
+   below; **56** a narrow table as cards (from the client's environments page): below a width the app sets, or by the
+   container's own width, each row a card of its fields (each field's name as a label, its value beside it), the keys
+   and the windowing still working, as Mythwright's table does when a side peek narrows it.
+   Then **58** (early, of the family of 33 and 45): prose's room round its blocks in a page as tokens, the defaults as
+   today: about 30 px above a second heading (Prose has about 16), a quote boxed with room inside, code on a grey ground
+   with no border, a table's rules in the text's ink, and the mark before a link that leaves offered as a small circle
+   beside the arrow; and **57** the settings page: a section's main action at the right of its title (Secrets › Add a
+   secret), and sections grouped under headings with icons.
 4. **MessageList** (Mythwright client worker): windowed, older messages fetched on scroll up, merged by id as they
    come, grouped by author within minutes, day dividers, a "new since you last read" line, a thread beside it, words
    by `Prose` (`compact`, `marks`), arrows between messages and Enter for the thread, a source whose changes answer
@@ -82,6 +87,8 @@ for `page-margin`), checked for safety as every value is; the display type's con
 - A field whose value the app may change and a person types in: write the app's value in only as it changes, never in
   an effect run as it is first drawn (on a loaded page that effect comes after the first keys; `TitleField`, 0.52.0).
 - A check typing into something just opened waits for it to have the keyboard first (decision 0050).
+- A heavy browser run (a full suite, or a check in three copies) goes under the shared lock, one on the machine at a
+  time: `flock /home/argrgic/mw-2/compare/target/browser-suite.lock /home/argrgic/mw-2/compare/target/capped.sh <command>`.
 
 ## How the last versions were landed
 

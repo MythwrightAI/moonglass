@@ -746,7 +746,7 @@ views gone to by places, the rail and keys (decision 0070). A `RailItem` is `{ v
   filling the width with + at the end, rows of 34 px, lines between the columns, a foot. `list`: no numbers, bands named
   in capitals with their count apart, the first field bold in the link's ink (`--mg-link`), rows of 36 px, a rule
   between, a menu at each line's end; `sub` puts a faint line under the first field's words, each row as tall as its two
-  lines measure (the client's blueprints, 55 px).
+  lines measure (the client's blueprints, 55 px), in a tone where `subTone` says one (0.56.0).
 - Each option alone: `numbers`, `heads`, `lead`, `fill`, `lined`, `ruled`, `rowHeight`, `bands`. A foot's + begins the
   New row where the source adds rows, or runs the app's `onAdd`.
 
@@ -763,7 +763,8 @@ views gone to by places, the rail and keys (decision 0070). A `RailItem` is `{ v
 <ViewTabs … end={<button …>Add card</button>} />
 ```
 
-- Decision 0077. A view's body is the app's while it is shown; its tab, menu and draft stay the views'.
+- Decision 0077. A view's body is the app's while it is shown; its tab, menu and draft stay the views'. A form's
+  label's size and line are `form-label-size` and `form-label-line` (0.56.0).
 - The side peek's tokens: `peek-width` (440), `peek-head-height` (0, as tall as what is in it), `peek-title-size` and
   `peek-title-line` (0, the words' around it), `peek-title-weight` (600), `peek-controls` (`trail`, `close`).
 

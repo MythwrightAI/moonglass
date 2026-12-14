@@ -78,6 +78,12 @@ try {
   said(fields.weight === '600' && fields.mark === '*' && fields.markInk === fields.error && fields.required === 'true', `a question's label at ${fields.weight}, a mark the kit draws in the error ink where it is to be answered, the control told`);
   said(fields.helpAbove && fields.helpSize === 13 && fields.described && fields.box >= 64, `its help between the label and the control at ${fields.helpSize} px, said to the control; a box of two lines (${fields.box} px)`);
 
+  // The label's size and line as tokens (gap 55), the usual 13 px until said.
+  await page.evaluate(() => window.moonglassDemo.app.tokens.apply({ 'form-label-size': 12, 'form-label-line': 17.4 }));
+  const tokened = await page.evaluate((view) => { const label = document.querySelector(`${view} .mg-field-form .mg-field-label`); return { size: getComputedStyle(label).fontSize, line: getComputedStyle(label).lineHeight }; }, view);
+  await page.evaluate(() => window.moonglassDemo.app.tokens.apply({ 'form-label-size': 13, 'form-label-line': 0 }));
+  said(tokened.size === '12px' && tokened.line === '17.4px', `a question's label's size and line as tokens (${tokened.size} on ${tokened.line})`);
+
   // A title as words until it has the keyboard; Enter keeps it, Esc puts it back, a long one refused.
   const title = `${view} .mg-titlefield-words`;
   const boxOf = () => page.evaluate((title) => getComputedStyle(document.querySelector(title)).borderTopColor, title);

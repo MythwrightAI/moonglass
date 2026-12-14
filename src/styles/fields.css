@@ -338,8 +338,10 @@
 
 .mg-field-form .mg-field-label {
   color: var(--mg-text);
-  font-size: calc(13px * var(--mg-size));
+  /* Its size and line as tokens (gap 55): `form-label-size`, and `form-label-line`, 0 the words' around it. */
+  font-size: calc(var(--mg-form-label-size, 13px) * var(--mg-size));
   font-weight: 600;
+  line-height: var(--mg-form-label-line);
 }
 
 .mg-field-required {

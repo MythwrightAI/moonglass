@@ -76,6 +76,16 @@ test('a viewed source reads the view, says where bands are, and sends a change t
   assert.match(String(viewed.change!(0, 'qty', 1)), /heading is not a row/);
 });
 
+test('a viewed source adds a row through the source it shows, which places it as the view does', () => {
+  const added: unknown[] = [];
+  const source: TableSource = { fields, count: () => rows.length, read: (a, b) => rows.slice(a, b), add: (row) => void added.push(row), adding: 'New order' };
+  const viewed = viewedSource(source, { ...base, group: 'model' });
+  viewed.add!({ order: 'SO-9' });
+  assert.deepEqual(added, [{ order: 'SO-9' }]);
+  assert.equal(viewed.adding, 'New order');
+  assert.equal(viewedSource({ fields, count: () => 0, read: () => [] }, base).add, undefined, 'a source that adds nothing has nothing to add through');
+});
+
 test('a grouped view numbers its rows of data only, the bands left unnumbered, and maps each to the source’s own', () => {
   const source: TableSource = { fields, count: () => rows.length, read: (a, b) => rows.slice(a, b) };
   const viewed = viewedSource(source, { ...base, group: 'model' });
