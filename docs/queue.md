@@ -58,6 +58,7 @@ demo entries, a decision entry, `docs/parts.md` and the changelog. Versions stay
   in six copies and `filepage` and `logs` in three.
 - The whole suite on 0.111.1's tree (fc964ee), the batch's end, covering 0.106.0 to 0.111.1: 103 of 103 passed.
 - The whole suite on 0.124.0's tree (befdcc6), the batch's end, covering 0.118.0 to 0.124.0: 114 of 114 passed.
+- 0.133.0 (moonglass-67): `smallfields.mjs` passed in three copies at once; `fields`, `designside`, `forms` and `columns` on its tree.
 - 0.132.0 (moonglass-66): `quietwords.mjs` passed in three copies at once; `looks`, `logs`, `sending` and `settings` on its tree.
 - 0.131.0 (moonglass-65): `icons` and `library` took their shots again and passed in three copies at once.
 - The whole suite on 0.130.0's tree (fb8a2fc), the batch's end, covering 0.125.0 to 0.130.0: 120 of 120 passed.
@@ -274,6 +275,7 @@ A13. **Gaps 134 to 181 from the client** (the coordinator, 2026-12-14: Mythwrigh
    - **206, 207, 209 and 216** (in 0.132.0): `Typing look="line"`, `LogView emptyAs="title"`, `LookSettings
      look="line"`. Of 209 a zone's line (26.8 px, 13 on 18.85) and its find box's width are the client's own list and
      box (Mythwright's `.clock-zone-list`), not the look's settings.
+   - **187 and 189** (in 0.133.0): `mg-fields-small`, a `Choice`'s `group`.
    - Left, with no reading failing on them: 137, 138, 141, 145 to 148.
 A10. **Gap 121 from the client** (the coordinator, 2026-12-14): a details list's value 25.6 px tall as Mythwright's
    `.doc-prop-value`, where 0.91.0 drew 22. Done in 0.94.0.

@@ -4,6 +4,16 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.133.0 (2026-12-14)
+
+Fields at a small panel's height, and headings in a select's list (gaps 187 and 189).
+
+- `mg-fields-small` on what holds fields: boxes, selects, a tag box and a colour's swatch 28 px tall, their words at 12 px
+  2 by 6 px in, as a small editor beside a list has them (gap 187).
+- A `Choice`'s `group`: `Select`'s list headed where the group changes, the heading no choice, the keys and letters
+  passing over it (gap 189).
+- The demo's Small fields; `test/smallfields.mjs` with the shot `small-fields`.
+
 ## 0.132.0 (2026-12-14)
 
 Quiet words as Mythwright says them (gaps 206, 207, 209 and 216).

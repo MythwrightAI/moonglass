@@ -7,7 +7,7 @@
 //   <Field label="Due" problem={problem}><DateField value={due} onChange={setDue} onProblem={setProblem} /></Field>
 
 import type { ComponentChildren, VNode } from 'preact';
-import { cloneElement, toChildArray } from 'preact';
+import { cloneElement, Fragment, toChildArray } from 'preact';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import type { Day } from '../core/field.ts';
 import { colourStep, dateStep, hexOf, hsvOf, monthGrid, offered, partsOf, readColour, readDay, rgbOf, tagKey } from '../core/field.ts';
@@ -196,6 +196,8 @@ export function Popover({ open, anchor, close, class: own, label, role = 'dialog
 export interface Choice<T extends string> {
   value: T;
   label: string;
+  /** The heading it stands under in the list; a heading is drawn where it changes, and the keys pass over it. */
+  group?: string;
 }
 
 /** A select that looks like a field: a button showing the choice, a list below it by the arrows, letters and Enter. */
@@ -265,9 +267,16 @@ export function Select<T extends string>({ value, options, onChange, label, id, 
       <Popover open={open} anchor={() => button.current} close={() => setOpen(false)} class="mg-listbox-pop" label={label} role="presentation">
         <ul class="mg-listbox" role="listbox" id={listId} aria-label={label}>
           {choices.map((one, index) => (
-            <li key={one.value} id={`${listId}-${index}`} role="option" aria-selected={one.value === value} data-current={index === at || undefined} onPointerMove={() => setAt(index)} onPointerDown={(event) => event.preventDefault()} onClick={() => pick(index)}>
-              {one.label}
-            </li>
+            <Fragment key={one.value}>
+              {one.group !== undefined && one.group !== choices[index - 1]?.group && (
+                <li class="mg-listbox-head" role="presentation" onPointerDown={(event) => event.preventDefault()}>
+                  {one.group}
+                </li>
+              )}
+              <li id={`${listId}-${index}`} role="option" aria-selected={one.value === value} data-current={index === at || undefined} onPointerMove={() => setAt(index)} onPointerDown={(event) => event.preventDefault()} onClick={() => pick(index)}>
+                {one.label}
+              </li>
+            </Fragment>
           ))}
         </ul>
       </Popover>

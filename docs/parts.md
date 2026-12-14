@@ -2058,3 +2058,19 @@ app.places.routes.add({ id: 'article', path: '/articles/:id', title, make, headA
 
 `test/quietwords.mjs` with the shot `quiet-words`. The demo's Quiet words, from the palette.
 
+## Fields at a small panel's height
+
+```tsx
+<div class="mg-fields-small">
+  <Field label="Refers to">
+    <Select label="Refers to" value={refers} onChange={setRefers}
+      options={[{ value: 'none', label: 'Its own value' }, { value: 'paint.base', label: 'paint.base', group: 'Colours' }]} />
+  </Field>
+</div>
+```
+
+- Gap 187: boxes, selects and a colour 28 px tall at 12 px inside `mg-fields-small`. Gap 189: a choice's `group` heads
+  the select's list where it changes.
+
+`test/smallfields.mjs` with the shot `small-fields`. The demo's Small fields, from the palette.
+

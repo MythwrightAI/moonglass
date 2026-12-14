@@ -176,6 +176,37 @@
   box-shadow: inset 2px 0 0 var(--mg-accent);
 }
 
+/* A heading in a select's list where its choices' group changes (gap 189): quiet, never chosen. */
+.mg-listbox li.mg-listbox-head {
+  padding: calc(6px * var(--mg-density)) calc(12px * var(--mg-density)) calc(2px * var(--mg-density));
+  color: var(--mg-dim);
+  font-size: calc(12px * var(--mg-size));
+  font-weight: 600;
+}
+
+.mg-listbox li.mg-listbox-head:not(:first-child) {
+  margin-top: calc(4px * var(--mg-density));
+  border-top: 1px solid var(--mg-line);
+}
+
+/* Fields at a small panel's height (`mg-fields-small` on what holds them, gap 187): boxes, selects and a colour's
+   swatch 28 px tall, their words at 12 px 2 by 6 px in, as a small editor beside a list has them. */
+.mg-fields-small :is(.mg-input, .mg-select, .mg-tagbox) {
+  height: calc(28px * var(--mg-tall));
+  min-height: 0;
+  padding: 2px 6px;
+  font-size: calc(12px * var(--mg-size));
+}
+
+.mg-fields-small .mg-tagbox {
+  height: auto;
+  min-height: calc(28px * var(--mg-tall));
+}
+
+.mg-fields-small :is(.mg-colour-swatch, .mg-field-button) {
+  height: calc(28px * var(--mg-tall));
+}
+
 .mg-tagbox {
   display: flex;
   flex-wrap: wrap;

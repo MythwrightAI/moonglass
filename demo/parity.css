@@ -369,3 +369,17 @@
   max-width: 560px;
 }
 
+/* The Small fields (demo/smallfields.tsx): a token's editor in a panel 300 px wide. */
+.demo-smallfields-editor {
+  display: grid;
+  gap: 8px;
+  width: 300px;
+  padding: 12px;
+  border: 1px solid var(--mg-line);
+  background: var(--mg-panel);
+}
+
+.demo-smallfields-editor > button {
+  justify-self: start;
+}
+

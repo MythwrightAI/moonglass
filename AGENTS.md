@@ -336,12 +336,15 @@ and Esc; a pencil, a bin that says why it cannot be pressed, a sun and a moon; t
 before the words at 11.5 px, its room kept with nobody typing; an empty log said bold at 14 px, centred 48 px down; the
 look's settings as a section's lines, names in small capitals at 11.5 px 64 px wide beside choices 24 px in a 30 px row,
 chosen by a press and the arrows; the shot `quiet-words`),
+`node test/smallfields.mjs` (the Small fields in grid iron: a token's editor's boxes, select and colour 28 px tall at 12
+px; the select's list headed where its choices' group changes, ↓ passing over a heading, a press on one choosing nothing,
+End and Enter; the shot `small-fields`),
 `node test/frame.mjs` (the demo with no strip on its main group, Search among the rail's places, panels meeting on one line, and the Inbox's count
 gone once read; the shot `frame-bare`),
 `node test/desktop.mjs` (the frame's desktop chrome as the desktop window frames the demo: nothing in a browser, the
 top claimed, the three buttons flush with the corner, drag regions, edges, maximised, macOS's room kept) and
 `node test/shots.mjs` (the tabs in every look and the starter, into `docs/shots/`; look at them, and commit them).
-All one hundred and twenty-one use `src/check/browser.mjs`.
+All one hundred and twenty-two use `src/check/browser.mjs`.
 
 **Shots are held to baselines** (0026): every shot a check takes is compared with its baseline in
 `docs/shots/baseline/` as a person sees it (anti-aliasing forgiven, canvases and running figures hidden), and the

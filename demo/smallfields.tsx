@@ -1,0 +1,60 @@
+// The demo's Small fields (from the palette): a token's editor in a panel 300 px wide, as Mythwright's design library
+// has one: its boxes, a select and a colour 28 px tall at 12 px (`mg-fields-small`, gap 187), and the select's list
+// headed by the group each token is in (a choice's `group`, gap 189).
+
+import { useState } from 'preact/hooks';
+import type { MoonGlass } from '../src/core/app.ts';
+import type { Choice } from '../src/preact/index.ts';
+import { ColourField, Field, Select } from '../src/preact/index.ts';
+
+const REFERS: Choice<string>[] = [
+  { value: 'none', label: 'Its own value' },
+  { value: 'paint.base', label: 'paint.base', group: 'Colours' },
+  { value: 'paint.coat', label: 'paint.coat', group: 'Colours' },
+  { value: 'line.warn', label: 'line.warn', group: 'Colours' },
+  { value: 'space.station', label: 'space.station', group: 'Lengths' },
+  { value: 'space.bay', label: 'space.bay', group: 'Lengths' },
+  { value: 'type.label', label: 'type.label', group: 'Type' },
+];
+
+function TokenEditor({ app }: { app: MoonGlass }) {
+  const [name, setName] = useState('paint.trim');
+  const [colour, setColour] = useState('#c8641e');
+  const [refers, setRefers] = useState('none');
+  return (
+    <div class="demo-smallfields-editor mg-fields-small">
+      <Field label="Name">
+        <input class="mg-input" value={name} onInput={(event) => setName(event.currentTarget.value)} />
+      </Field>
+      <Field label="Refers to">
+        <Select label="Refers to" options={REFERS} value={refers} onChange={(one) => (setRefers(one), app.toasts.add(`paint.trim refers to ${one}`))} />
+      </Field>
+      <Field label="Colour">
+        <ColourField label="Colour" value={colour} onChange={setColour} />
+      </Field>
+      <button type="button" class="mg-control mg-button" onClick={() => app.toasts.add(`${name} saved`)}>
+        Save
+      </button>
+    </div>
+  );
+}
+
+export function addSmallFields(app: MoonGlass): void {
+  app.commands.add({ id: 'view.open.small-fields', name: 'Open view: Small fields', paletteOnly: true, run: () => app.openView('small-fields') });
+  app.views.add({
+    id: 'small-fields',
+    title: 'Small fields',
+    glyph: 'grid',
+    home: 'main',
+    body: {
+      kind: 'custom',
+      component: () => (
+        <div class="demo-smallparts">
+          <section class="demo-smallparts-part" data-part="token" aria-label="A token's editor">
+            <TokenEditor app={app} />
+          </section>
+        </div>
+      ),
+    },
+  });
+}
