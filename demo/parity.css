@@ -434,3 +434,29 @@
   gap: 8px;
   color: var(--mg-dim);
 }
+
+/* The Long choices: questions on a page whose words are 15 px on 1.55, as Mythwright's page read (`.topic-doc-read`). */
+.demo-longchoices {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: 22px;
+  max-width: 760px;
+  height: 100%;
+  padding: 20px;
+  overflow: auto;
+  box-sizing: border-box;
+  font-size: calc(15px * var(--mg-size));
+  line-height: 1.55;
+}
+
+.demo-longchoices-question {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 6px;
+}
+
+.demo-longchoices-title {
+  margin: 0;
+  font-weight: 600;
+}

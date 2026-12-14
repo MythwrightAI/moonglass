@@ -77,6 +77,7 @@
 @import './frames.css';
 @import './booting.css';
 @import './findoffers.css';
+@import './choicelist.css';
 
 :root {
   --mg-bg: #05070e;

@@ -2303,3 +2303,18 @@ message.nameInk = 'var(--mg-agent)';
   none.
 
 `test/barmenus.mjs` (with the shot `bar-menus`) and `test/owncolours.test.ts`.
+
+## A list of many choices
+
+```tsx
+<ChoiceList label="What the editor is built on" choices={[{ id: 'ts', name: 'TypeScript', group: 'Languages' }, …]}
+  chosen={chosen} onChange={(next, pressed) => setChosen(next)} many={false} findAfter={12} foldPast={6} />
+```
+
+- Decision 0152 (moonglass-89): as Mythwright's decide grid, a box 2 px in on the raised ground with the line's edge,
+  pills 24 px tall 12 px in up to four; past four a grid 704 px wide at most, two columns up to eight and three past,
+  each choice at least 28 px tall 2 by 10 px in, its number 15.4 px wide at 11 px in the faint ink; the one chosen on
+  the page's ground with the strong line round it. Groups under a small heading with their count, folded past six with
+  "N more"; a find box past twelve. The words are the page's.
+
+`test/choicelist.test.ts`; `test/longchoices.mjs` with the shot `long-choices` (the demo's Long choices).

@@ -1,0 +1,140 @@
+/* A list of many choices (moonglass-89, decision 0152), as Mythwright's decide grid draws its choices (`.decide-choices`
+   over `.pills`): a box 2 px in on the raised ground with the line's edge, its choices 2 px apart, dim until pointed at
+   or chosen, the one chosen on the page's ground in the text's ink with the strong line round it. Up to four a row of
+   pills 24 px tall, 12 px in; past four a grid of two columns, three past eight, at most 704 px wide (its 44rem), each choice at least
+   28 px tall, 2 by 10 px in, its number before its words at 11 px in the faint ink. Its words are the page's. A group's
+   heading is a small heading in capitals with its count, 10 px over its box; groups stand 14 px apart; the find box
+   stands over them 8 px above. Corners are the kit's. */
+.mg-choice-list {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: start;
+  gap: 14px;
+  min-width: 0;
+}
+
+.mg-choice-find {
+  box-sizing: border-box;
+  width: min(100%, var(--mg-choice-list-width, 704px));
+  margin-bottom: -6px;
+}
+
+.mg-choice-group {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: start;
+  gap: 6px;
+  min-width: 0;
+  width: 100%;
+}
+
+.mg-choice-head {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+}
+
+.mg-choice-count {
+  font-weight: 400;
+  letter-spacing: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.mg-choice-pills {
+  box-sizing: border-box;
+  display: inline-flex;
+  flex-wrap: wrap;
+  max-width: 100%;
+  gap: 2px;
+  padding: 2px;
+  border: 1px solid var(--mg-line);
+  border-radius: var(--mg-radius);
+  background: var(--mg-raised-solid);
+}
+
+.mg-choice-pill {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: calc(24px * var(--mg-tall));
+  padding: 0 12px;
+  border: 0;
+  border-radius: var(--mg-radius);
+  background: transparent;
+  color: var(--mg-dim);
+  font: inherit;
+  white-space: normal;
+  text-align: center;
+  cursor: pointer;
+  transition: color var(--mg-fast) var(--mg-ease);
+}
+
+.mg-choice-pill:hover {
+  color: var(--mg-text);
+}
+
+.mg-choice-pill[aria-checked='true'] {
+  background: var(--mg-bg);
+  color: var(--mg-text);
+  box-shadow: 0 0 0 1px var(--mg-line-strong);
+}
+
+.mg-choice-pill[aria-disabled='true'] {
+  cursor: default;
+}
+
+.mg-choice-pill[aria-disabled='true']:not([aria-checked='true']) {
+  color: var(--mg-faint);
+}
+
+.mg-choice-pills[data-columns] {
+  display: grid;
+  grid-template-columns: repeat(var(--mg-choice-columns, 2), minmax(0, 1fr));
+  width: min(100%, var(--mg-choice-list-width, 704px));
+}
+
+.mg-choice-pills[data-columns] > .mg-choice-pill {
+  height: auto;
+  min-height: calc(28px * var(--mg-tall));
+  justify-content: flex-start;
+  gap: 8px;
+  padding: 2px 10px;
+  text-align: left;
+}
+
+.mg-choice-key {
+  flex: none;
+  min-width: 1.4em;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: var(--mg-faint);
+  font: inherit;
+  font-size: calc(11px * var(--mg-size));
+  text-align: center;
+}
+
+.mg-choice-words {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.mg-choice-more {
+  margin-top: -2px;
+  font-size: calc(12px * var(--mg-size));
+}
+
+.mg-choice-none {
+  margin: 0;
+  color: var(--mg-faint);
+  font-size: calc(13px * var(--mg-size));
+}
+
+/* On a phone the grid is two columns, as Mythwright's. */
+@media (max-width: 760px) {
+  .mg-choice-pills[data-columns] {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

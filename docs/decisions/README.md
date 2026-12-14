@@ -197,3 +197,4 @@ that exists, and this index to every entry with its status and date.
 | [0149](0149-pages-in-frames-full-screen-and-files-as-they-come.md) | Pages in frames of no origin, a box in full screen, and files as they come | accepted | 2026-12-14 |
 | [0150](0150-a-settings-sections-own-marks-words-and-panels.md) | A settings section's own marks, words beside its title, and several panels | accepted | 2026-12-14 |
 | [0151](0151-a-loading-screen-colours-of-ones-own-and-the-clients-last-small-parts.md) | A loading screen, colours of one's own, and Mythwright's last small parts as options | accepted | 2026-12-14 |
+| [0152](0152-a-list-of-many-choices.md) | A list of many choices, in groups, with a find box | accepted | 2026-12-14 |

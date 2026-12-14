@@ -4,6 +4,21 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.154.0 (2026-12-14)
+
+A list of many choices, in groups, with a find box (moonglass-89, for Mythwright's decide blocks and ArgoFab's
+interview; decision 0152).
+
+- `ChoiceList`: choices as Mythwright's decide grid draws them, a row of pills up to four, two columns up to eight and
+  three past, the first ten numbered; in the groups the app names, each under its heading with its count, folded past
+  six with "N more"; past twelve a find box over them narrowing them by every word typed. One chosen, or several with
+  `many`; the arrows walk them across the groups, Enter or Space, 1 to 9 and 0, ↓ from the box and ↑ back to it, Esc
+  empties it.
+- `src/core/choicelist.ts`: `choiceColumns`, `choicesFound`, `choicesLaid`, `choiceKey`, `choiceOfKey`, `choiceMoved`,
+  `choiceToggled`, tested in `test/choicelist.test.ts`.
+- The demo's Long choices (three, eight, forty in five groups of which several may be chosen, sixty in six groups);
+  `test/longchoices.mjs` measures it beside Mythwright's decide grid, with the shot `long-choices`.
+
 ## 0.153.0 (2026-12-14)
 
 A switch that is on no longer glows.
