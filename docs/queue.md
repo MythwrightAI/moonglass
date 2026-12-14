@@ -52,6 +52,9 @@ demo entries, a decision entry, `docs/parts.md` and the changelog. Versions stay
   `glides` on its tree.
 - The whole suite on 0.95.0's tree (1c57986), the batch's end: 88 of 88 passed.
 - The whole suite on 0.101.0's tree (22d0018), the batch's end, covering 0.96.0 to 0.101.0: 93 of 93 passed.
+- The whole suite on 0.105.0's tree, the batch's end, covering 0.102.0 to 0.105.0: 97 of 97 passed.
+- 0.105.0 (the gallery beside each template's own page, moonglass-38): `gallery.mjs` passed in three copies at once;
+  `templates` (its gallery shot taken again) on its tree.
 - 0.104.0 (the Simulation's step 2, moonglass-37): `simwood.mjs` passed in three copies at once; `simulation`,
   `templates` and `sandboxed` on its tree.
 - 0.103.0 (gap 130, moonglass-36): `designtokens.mjs` passed in three copies at once; `cardparts`, `measures` and `trials`

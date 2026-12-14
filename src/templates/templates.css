@@ -235,6 +235,11 @@ body {
   list-style: none;
 }
 
+/* Each card as tall as the tallest in its row, as the grid's row is. */
+.tpl-gallery li {
+  display: grid;
+}
+
 .tpl-gallery a {
   display: flex;
   flex-direction: column;

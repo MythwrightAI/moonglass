@@ -4,6 +4,19 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.105.0 (2026-12-14)
+
+The templates' gallery checked beside each template's own page at its three widths (decision 0125).
+
+- `thumbnailSvg` draws a template's frame and groups by the frame's own measures at 1440 by 900 (the bar 48 px, the
+  options' bar, the tools' rail, groups 8 px apart, each split as the workbench lays it): each group where the page
+  draws it, to the pixel.
+- A part of a split sized in pixels gives way where the window is narrower than the parts sized so (`flexOf`), and the
+  workbench may be narrower than its parts: a template's page at 800 and 420 px stays inside the window, where the
+  video editor's and the image editor's ran past it.
+- The gallery's cards of a row are as tall as each other.
+- `test/gallery.mjs` with the shot `templates-gallery-two`; the shot `templates-gallery` taken again.
+
 ## 0.104.0 (2026-12-14)
 
 A simulation's own model and stage, handed in by code (the Simulation template's step 2; decision 0124).

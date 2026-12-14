@@ -233,4 +233,5 @@ commands, keys and menus. A new one copies the shape of the five, and comes with
 `node test/templates.mjs` (after `./serve`) runs each template's interactions by key and pointer, the menus, a
 panel's key, the layout's round trip and the flat tier; `--shots` writes `docs/shots/template-*.png`.
 `node test/simulation.mjs` plays the simulation: its keys, a replay to the same measures, parameters refused, options
-and a host's messages. `node test/simwood.mjs` plays the wood an app hands in, on its 2D stage and in three dimensions. `node test/sandboxed.mjs` exports each one and runs it in a frame under ArgoFab's prototype policy.
+and a host's messages. `node test/simwood.mjs` plays the wood an app hands in, on its 2D stage and in three dimensions. `node test/gallery.mjs` holds the gallery's
+pictures to each template's own page, and the page inside the window at the gallery's three widths. `node test/sandboxed.mjs` exports each one and runs it in a frame under ArgoFab's prototype policy.

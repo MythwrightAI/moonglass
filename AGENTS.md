@@ -44,7 +44,9 @@ tier; `--shots`), `node test/drawer.mjs` (the demo's and the starter's menus: op
 keyboard's way in and back, Tab kept inside, a click on the scrim never falling through, instant with reduced motion,
 solid at flat), `node test/tiers.mjs` (the tier key in six copies at once: auto settles without a flash of full, and
 `t` holds), `node test/templates.mjs` (each editor template's interactions by key and pointer, its menus, a panel's
-key, the layout's round trip and the flat tier; `--shots` writes their shots), `node test/sandboxed.mjs` (each
+key, the layout's round trip and the flat tier; `--shots` writes their shots), `node test/gallery.mjs` (the templates' gallery beside each template's own page at the gallery's three widths: a row's
+cards as tall as each other, each picture filling its card, each group drawn where the page draws it to the pixel, and
+the page at 800 and 420 px inside the window; the shot `templates-gallery-two`), `node test/sandboxed.mjs` (each
 template exported as one file and run in a frame under ArgoFab's prototype policy: nothing fetched, storage refused,
 keys and the layout messages working; it needs no server), `node test/answered.mjs` (ArgoFab's answer in many copies
 at once: a hold, the next question just inside a bubble's room, a long frame; no bubble turns back), `node
@@ -258,7 +260,7 @@ gone once read; the shot `frame-bare`),
 `node test/desktop.mjs` (the frame's desktop chrome as the desktop window frames the demo: nothing in a browser, the
 top claimed, the three buttons flush with the corner, drag regions, edges, maximised, macOS's room kept) and
 `node test/shots.mjs` (the tabs in every look and the starter, into `docs/shots/`; look at them, and commit them).
-All ninety-six use `src/check/browser.mjs`.
+All ninety-seven use `src/check/browser.mjs`.
 
 **Shots are held to baselines** (0026): every shot a check takes is compared with its baseline in
 `docs/shots/baseline/` as a person sees it (anti-aliasing forgiven, canvases and running figures hidden), and the

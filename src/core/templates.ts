@@ -272,8 +272,27 @@ export function boxesOf(node: DockNode, width: number, height: number, scale = 1
     : [...boxesOf(node.first, width, first, scale, x, y), ...boxesOf(node.second, width, height - first, scale, x, y + first)];
 }
 
+/** The groups' boxes as the workbench lays them out in pixels: each split's edge `GAP` wide between its parts, a part
+ *  sized in pixels that size, a part of a ratio its share of what the edge leaves. */
+function framedBoxes(node: DockNode, x: number, y: number, width: number, height: number): Box[] {
+  if (node.kind === 'group') return [{ x, y, width, height, group: node.id, view: node.active, tabs: [...node.tabs] }];
+  const row = node.dir === 'row';
+  const room = Math.max(0, (row ? width : height) - GAP);
+  const first = Math.max(0, Math.min(room, firstOf(node.sizing, room)));
+  return row
+    ? [...framedBoxes(node.first, x, y, first, height), ...framedBoxes(node.second, x + first + GAP, y, room - first, height)]
+    : [...framedBoxes(node.first, x, y, width, first), ...framedBoxes(node.second, x, y + first + GAP, width, room - first)];
+}
+
 /** The frame a template is drawn for when its thumbnail is made, in pixels. */
 export const NOMINAL = { width: 1440, height: 900 };
+/** The frame's measures at that size, as `templates.css` lays them: the bar, the options' bar, the tools' rail, a
+ *  status line, and the room between the dock's groups and round them. */
+const BAR = 48;
+const OPTIONS = 36;
+const TOOLS = 56;
+const STATUS = 22;
+const GAP = 8;
 
 const round = (n: number) => Math.round(n * 10) / 10;
 const escape = (text: string) => text.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
@@ -288,30 +307,39 @@ export function thumbnailSvg<O extends TemplateOptions>(info: TemplateInfo<O>, s
   accent = escape(accent);
   const dockOf = state ?? startingDock(info, { ...COMMON, ...info.defaults } as O);
   const k = width / NOMINAL.width;
+  const ky = height / NOMINAL.height;
+  const r = (n: number) => round(n * k);
+  const ry = (n: number) => round(n * ky);
+  // The frame's own measures (`templates.css`), at the nominal frame and scaled: the bar 48 px across the top, the
+  // options' bar 36 px inset 8 at each side with 8 under it, the tools' rail 56 px from the body's top to the foot, the
+  // dock's groups 8 px apart and 8 px from the frame's sides and foot, meeting the bar above them (the gallery's look
+  // checked beside each template's own page, 0.105.0).
   const parts: string[] = [`<rect width="${width}" height="${height}" rx="1" fill="#070a14"/>`];
-  let top = 2;
-  let left = 2;
-  let bottom = height - 2;
+  let top = 0;
+  let left = 0;
+  let bottom = NOMINAL.height;
   if (info.chrome.bar) {
-    parts.push(`<rect x="2" y="2" width="${width - 4}" height="${round(46 * k)}" rx="1" fill="#0d1324"/>`, `<circle cx="${round(2 + 20 * k)}" cy="${round(2 + 23 * k)}" r="${round(9 * k)}" fill="${accent}"/>`);
-    top += 46 * k + 2;
+    parts.push(`<rect x="0" y="0" width="${width}" height="${ry(BAR)}" fill="#0d1324"/>`, `<circle cx="${r(22)}" cy="${ry(BAR / 2)}" r="${round(9 * k)}" fill="${accent}"/>`);
+    top = BAR;
   }
   if (info.chrome.options) {
-    parts.push(`<rect x="2" y="${round(top)}" width="${width - 4}" height="${round(34 * k)}" rx="1" fill="#0b1020"/>`);
-    top += 34 * k + 2;
+    parts.push(`<rect x="${r(GAP)}" y="${ry(top)}" width="${r(NOMINAL.width - 2 * GAP)}" height="${ry(OPTIONS)}" rx="1" fill="#0b1020"/>`);
+    top += OPTIONS + GAP;
   }
   if (info.chrome.status) {
-    parts.push(`<rect x="2" y="${round(bottom - 22 * k)}" width="${width - 4}" height="${round(22 * k)}" rx="1" fill="#0b1020"/>`);
-    bottom -= 22 * k + 2;
+    parts.push(`<rect x="0" y="${ry(NOMINAL.height - STATUS)}" width="${width}" height="${ry(STATUS)}" fill="#0b1020"/>`);
+    bottom -= STATUS;
   }
   if (info.chrome.tools) {
-    parts.push(`<rect x="2" y="${round(top)}" width="${round(44 * k)}" height="${round(bottom - top)}" rx="1" fill="#0b1020"/>`);
-    for (let i = 0; i < 6; i += 1) parts.push(`<rect x="${round(2 + 12 * k)}" y="${round(top + (14 + i * 40) * k)}" width="${round(20 * k)}" height="${round(20 * k)}" rx="1" fill="${i === 1 ? accent : '#26304f'}"/>`);
-    left += 44 * k + 2;
+    parts.push(`<rect x="0" y="${ry(top)}" width="${r(TOOLS)}" height="${ry(bottom - top)}" fill="#0b1020"/>`);
+    for (let i = 0; i < 6; i += 1) parts.push(`<rect x="${r(18)}" y="${ry(top + 14 + i * 40)}" width="${r(20)}" height="${ry(20)}" rx="1" fill="${i === 1 ? accent : '#26304f'}"/>`);
+    left = TOOLS;
   }
   const kinds = new Map(info.panels.map((one) => [one.id, one.kind]));
-  for (const box of boxesOf(dockOf.root, width - left - 2, bottom - top, k, left, top)) {
-    const b = { x: box.x + 1, y: box.y + 1, width: Math.max(0, box.width - 2), height: Math.max(0, box.height - 2) };
+  // The dock as the workbench lays it: a gap from the frame's sides and foot, its splits' edges a gap wide, a part sized
+  // in pixels that size and the other taking the rest.
+  for (const box of framedBoxes(dockOf.root, left + GAP, top, NOMINAL.width - left - 2 * GAP, bottom - top - GAP)) {
+    const b = { x: box.x * k, y: box.y * ky, width: box.width * k, height: box.height * ky };
     parts.push(`<g data-view="${escape(box.view ?? '')}"><rect x="${round(b.x)}" y="${round(b.y)}" width="${round(b.width)}" height="${round(b.height)}" rx="1" fill="#0f1628" stroke="#222c48" stroke-width="0.6"/>`);
     const tab = Math.min(b.height, 30 * k + 3);
     box.tabs.forEach((one, i) => parts.push(`<rect x="${round(b.x + 4 + i * 26)}" y="${round(b.y + 2)}" width="22" height="${round(Math.max(2, tab - 4))}" rx="1" fill="${one === box.view ? '#2a3760' : '#182038'}"/>`));

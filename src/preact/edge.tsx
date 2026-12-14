@@ -7,10 +7,13 @@ import type { Sizing, Split } from '../core/dock.ts';
 import { resize, sized } from '../core/dock.ts';
 import { hold } from '../core/held.ts';
 
-/** The flex of a split's two parts for a sizing, whose first part is `px` of `span`. */
+/**
+ * The flex of a split's two parts for a sizing, whose first part is `px` of `span`. A part sized in pixels is that size
+ * and gives way only where the window is narrower than the parts sized so (0.105.0): the frame stays inside the window.
+ */
 export function flexOf(sizing: Sizing): [string, string] {
-  if ('firstPx' in sizing) return [`0 0 ${sizing.firstPx}px`, '1 1 0'];
-  if ('secondPx' in sizing) return ['1 1 0', `0 0 ${sizing.secondPx}px`];
+  if ('firstPx' in sizing) return [`0 1 ${sizing.firstPx}px`, '1 1 0'];
+  if ('secondPx' in sizing) return ['1 1 0', `0 1 ${sizing.secondPx}px`];
   return [`${sizing.ratio} 1 0`, `${1 - sizing.ratio} 1 0`];
 }
 

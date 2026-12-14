@@ -208,6 +208,7 @@ button {
 .mg-workbench {
   position: relative;
   flex: 1;
+  min-width: 0;
   min-height: 0;
   display: flex;
   padding: 0 calc(var(--mg-dock-padding, 8px) * var(--mg-density)) calc(var(--mg-dock-padding, 8px) * var(--mg-density)) 0;
