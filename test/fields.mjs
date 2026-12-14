@@ -87,6 +87,18 @@ try {
   await page.keyboard.press('Escape');
   said(await page.evaluate(() => document.querySelector('.mg-fieldset input').closest('fieldset').disabled), 'a group of fields can be turned off together');
 
+  // Gap 76: a choice of cards, each with its sentence: labelled by its field, the arrows choosing along, a press choosing.
+  const choices = '.mg-dialog .mg-choices';
+  const group = await page.evaluate((choices) => { const one = document.querySelector(choices); return { label: document.getElementById(one.getAttribute('aria-labelledby'))?.textContent.trim(), says: [...one.querySelectorAll('.mg-choice-says')].map((each) => each.textContent), chosen: one.querySelector('[aria-checked="true"]')?.dataset.choice }; }, choices);
+  await page.focus(`${choices} [role="radio"][tabindex="0"]`);
+  await page.keyboard.press('ArrowRight');
+  const byKey = await page.evaluate((choices) => ({ chosen: document.querySelector(`${choices} [aria-checked="true"]`)?.dataset.choice, focused: document.activeElement?.dataset.choice }), choices);
+  await page.keyboard.press('End');
+  const last = await page.evaluate((choices) => document.querySelector(`${choices} [aria-checked="true"]`)?.dataset.choice, choices);
+  await page.click(`${choices} [data-choice="truck"]`);
+  const pressed = await page.evaluate((choices) => document.querySelector(`${choices} [aria-checked="true"]`)?.dataset.choice, choices);
+  said(group.label === 'Delivery' && group.chosen === 'truck' && group.says.length === 3 && byKey.chosen === 'rail' && byKey.focused === 'rail' && last === 'gate' && pressed === 'truck', `a choice of cards labelled by its field (${group.label}), each with its sentence; → chooses ${byKey.chosen}, End ${last}, a press ${pressed}`);
+
   // Refused field by field, as a server would; then placed.
   await page.click('.demo-order-send');
   await page.waitForTimeout(250);

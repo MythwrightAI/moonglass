@@ -106,6 +106,35 @@
   padding-bottom: calc(4px * var(--mg-density));
 }
 
+/* An item whose words wrap (gap 75): its lines whole, the menu no wider than a reader's line. */
+.mg-menu:has(.is-wrapped) {
+  max-width: min(340px, calc(100vw - 16px));
+}
+
+.mg-menu-item.is-wrapped {
+  height: auto;
+  min-height: calc(28px * var(--mg-tall));
+  padding-top: calc(4px * var(--mg-density));
+  padding-bottom: calc(4px * var(--mg-density));
+  align-items: flex-start;
+}
+
+.mg-menu-item.is-wrapped .mg-menu-label,
+.mg-menu-item.is-wrapped .mg-menu-hint {
+  overflow: visible;
+  line-height: 1.35;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+/* The app's face at an item's start, where its mark would stand. */
+.mg-menu-face {
+  display: inline-flex;
+  flex: none;
+  width: 18px;
+  justify-content: center;
+}
+
 .mg-menu-words {
   display: flex;
   flex: 1;

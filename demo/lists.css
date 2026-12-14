@@ -106,6 +106,10 @@
   font-size: 15px;
 }
 
+.demo-run > .mg-segmented {
+  justify-self: start;
+}
+
 .demo-run-chosen {
   margin: 0;
   color: var(--mg-dim);
@@ -118,4 +122,12 @@
 
 .demo-run-build {
   height: 260px;
+}
+
+/* The Values: a value and a difference, one under the other. */
+.demo-values {
+  display: grid;
+  gap: 8px;
+  align-content: start;
+  padding: 16px 20px;
 }

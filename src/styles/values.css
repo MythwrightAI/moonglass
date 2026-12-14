@@ -1,0 +1,263 @@
+/* A value raw or as a tree, and two values' differences (decision 0086): a bar of its tools over a box of rows laid out
+   by number, monospace for raw and for a leaf's value, a branch's box to fold it, a difference's mark at the left. */
+.mg-value {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
+.mg-value-bar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.mg-value-bar > .mg-value-find,
+.mg-value-bar > .mg-value-counts {
+  margin-right: auto;
+}
+
+.mg-value-find {
+  display: flex;
+  align-items: center;
+  flex: 0 1 260px;
+  min-width: 0;
+  height: calc(24px * var(--mg-tall));
+  border: 1px solid var(--mg-line);
+  border-radius: var(--mg-radius);
+  background: var(--mg-bg);
+}
+
+.mg-value-find:focus-within {
+  border-color: var(--mg-accent);
+}
+
+.mg-value-find-field {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 100%;
+  padding: 0 calc(8px * var(--mg-density));
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: var(--mg-text);
+  font: inherit;
+  font-size: calc(12px * var(--mg-size));
+}
+
+.mg-value-found,
+.mg-value-counts {
+  flex: none;
+  padding: 0 calc(8px * var(--mg-density));
+  color: var(--mg-faint);
+  font-size: calc(11.5px * var(--mg-size));
+  font-variant-numeric: tabular-nums;
+}
+
+.mg-value-copy {
+  height: calc(22px * var(--mg-tall));
+  padding: 0 8px;
+  border: 1px solid transparent;
+  border-radius: var(--mg-radius);
+  background: transparent;
+  color: var(--mg-dim);
+  cursor: pointer;
+  font: inherit;
+  font-size: calc(11.5px * var(--mg-size));
+}
+
+.mg-value-copy:hover,
+.mg-value-copy:focus-visible {
+  border-color: var(--mg-line);
+  color: var(--mg-text);
+}
+
+.mg-value-copy[data-copied='yes'] {
+  color: var(--mg-go);
+}
+
+.mg-value-copy[data-copied='failed'] {
+  color: var(--mg-error);
+}
+
+.mg-value-rows {
+  position: relative;
+  overflow: auto;
+  border: 1px solid var(--mg-line);
+  border-radius: var(--mg-radius);
+  background: var(--mg-bg);
+  outline: none;
+}
+
+.mg-value-rows:focus-visible {
+  border-color: var(--mg-accent);
+}
+
+.mg-value-space {
+  position: relative;
+  min-width: 100%;
+}
+
+.mg-value-place {
+  position: absolute;
+  left: 0;
+  min-width: 100%;
+  box-sizing: border-box;
+}
+
+.mg-value-raw {
+  height: 100%;
+  padding: 0 12px;
+  color: var(--mg-text);
+  font: calc(12px * var(--mg-size)) / 1.5 var(--mg-mono);
+  line-height: inherit;
+  white-space: pre;
+  display: flex;
+  align-items: center;
+}
+
+.mg-value-line {
+  display: flex;
+  align-items: center;
+  gap: 0;
+  height: 100%;
+  box-sizing: border-box;
+  padding-right: 12px;
+  color: var(--mg-text);
+  cursor: default;
+  font-size: calc(13px * var(--mg-size));
+  white-space: nowrap;
+}
+
+.mg-value-line[aria-expanded] {
+  cursor: pointer;
+}
+
+.mg-value-line:hover {
+  background: var(--mg-hover, rgba(255, 255, 255, 0.04));
+}
+
+.mg-value-rows:focus-visible .mg-value-line.is-cursor,
+.mg-value-line.is-cursor {
+  background: color-mix(in srgb, var(--mg-text) 9%, transparent);
+}
+
+.mg-value-line.is-found,
+.mg-value-raw.is-found {
+  background: color-mix(in srgb, var(--mg-accent) 10%, transparent);
+}
+
+.mg-value-line mark,
+.mg-value-raw mark {
+  background: color-mix(in srgb, var(--mg-accent) 32%, transparent);
+  color: inherit;
+}
+
+/* A branch's box: a plus where it is folded, a minus where it is open, as an outline's boxed folds. */
+.mg-value-twist {
+  position: relative;
+  flex: none;
+  width: 16px;
+  margin-right: 4px;
+  height: 16px;
+}
+
+.mg-value-twist.is-open::before,
+.mg-value-twist.is-shut::before {
+  content: '';
+  position: absolute;
+  inset: 3px;
+  box-sizing: border-box;
+  border: 1px solid var(--mg-line-strong);
+  border-radius: var(--mg-radius-small);
+}
+
+.mg-value-twist.is-open::after,
+.mg-value-twist.is-shut::after {
+  content: '';
+  position: absolute;
+  top: 7.5px;
+  left: 5.5px;
+  width: 5px;
+  height: 1px;
+  background: var(--mg-dim);
+}
+
+.mg-value-twist.is-shut::after {
+  box-shadow: none;
+  background:
+    linear-gradient(var(--mg-dim), var(--mg-dim)) center / 5px 1px no-repeat,
+    linear-gradient(var(--mg-dim), var(--mg-dim)) center / 1px 5px no-repeat;
+  top: 5.5px;
+  height: 5px;
+}
+
+.mg-value-key {
+  color: var(--mg-text);
+}
+
+.mg-value-count,
+.mg-value-colon,
+.mg-value-to {
+  color: var(--mg-faint);
+  white-space: pre;
+}
+
+.mg-value-count {
+  margin-left: 6px;
+}
+
+.mg-value-said {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--mg-dim);
+  font: calc(12px * var(--mg-size)) var(--mg-mono);
+}
+
+.mg-value-string {
+  color: var(--mg-cat-4, var(--mg-dim));
+}
+
+.mg-value-number {
+  color: var(--mg-cat-2, var(--mg-dim));
+}
+
+.mg-value-null,
+.mg-value-boolean {
+  font-style: italic;
+}
+
+/* A difference: added in the go ink, removed in the error ink, changed in the accent; what it was struck through. */
+.mg-value-change {
+  flex: none;
+  width: 12px;
+  font: calc(12px * var(--mg-size)) var(--mg-mono);
+  text-align: center;
+}
+
+.mg-value-line[data-change='added'] {
+  background: color-mix(in srgb, var(--mg-go) 9%, transparent);
+}
+
+.mg-value-line[data-change='added'] .mg-value-change {
+  color: var(--mg-go);
+}
+
+.mg-value-line[data-change='removed'] {
+  background: color-mix(in srgb, var(--mg-error) 9%, transparent);
+}
+
+.mg-value-line[data-change='removed'] .mg-value-change,
+.mg-value-line[data-change='removed'] .mg-value-key {
+  color: var(--mg-error);
+}
+
+.mg-value-line[data-change='changed'] .mg-value-change {
+  color: var(--mg-accent);
+}
+
+.mg-value-was {
+  text-decoration: line-through;
+  opacity: 0.75;
+}

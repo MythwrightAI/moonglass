@@ -1,12 +1,13 @@
 // The demo's Run (Alt+Shift+R), a run's views (decision 0085): a body line's nightly run of eleven steps, its row of
 // boxes with arrows between them over its graph, laid out left to right in the order it ran (three checks side by side,
 // a step that failed, two the run never came to), the list beside the graph; choosing in any one chooses in the others.
-// A second run, whose steps say what they need, is laid out by that rather than by its times.
+// A second run, whose steps say what they need, is laid out by that rather than by its times. Over the row, a choice of
+// which steps it shows, each with its count.
 
 import { useState } from 'preact/hooks';
 import type { MoonGlass } from '../src/core/app.ts';
 import type { RunStep, StepNeed } from '../src/core/runs.ts';
-import { RunGraph, StepRow } from '../src/preact/index.ts';
+import { RunGraph, Segmented, StepRow } from '../src/preact/index.ts';
 
 /** The run's now, so its times and shots stay as they are: 13 December 2026, 02:10. */
 const NOW = new Date(2026, 11, 13, 2, 10).getTime();
@@ -42,10 +43,14 @@ function Run({ app }: { app: MoonGlass }) {
   const [chosen, setChosen] = useState<string | null>('paint');
   const [build, setBuild] = useState<string | null>(null);
   const step = NIGHTLY.find((one) => one.id === chosen);
+  // Which of its steps the row shows, each choice with its count beside it.
+  const [only, setOnly] = useState<'all' | 'failed' | 'never'>('all');
+  const of = { all: NIGHTLY, failed: NIGHTLY.filter((one) => one.state === 'failed'), never: NIGHTLY.filter((one) => one.state === 'not-run') };
   return (
     <div class="demo-run">
       <h2 class="demo-run-head">Nightly run</h2>
-      <StepRow steps={NIGHTLY} label="The nightly run's steps" chosen={chosen} onChoose={setChosen} />
+      <Segmented label="Which steps" options={['all', 'failed', 'never'] as const} value={only} onChange={setOnly} names={{ all: 'All', failed: 'Failed', never: 'Not run' }} counts={{ all: of.all.length, failed: of.failed.length, never: of.never.length }} />
+      <StepRow steps={of[only]} label="The nightly run's steps" chosen={chosen} onChoose={setChosen} />
       <p class="demo-run-chosen" role="status">
         {step ? `Chosen: ${step.name}` : 'Choose a step.'}
       </p>

@@ -282,7 +282,7 @@ export function Board({ source, label, face, names = {}, onOpen, onRefused, quer
                 {columnLetter(c)}
               </span>
               <span class="mg-board-name">{column.name}</span>
-              {columnMenu && <IconButton label={`More for ${column.name}`} icon="more" menu={columnMenu} menuContext={column.id} />}
+              {columnMenu && <IconButton label={`More for ${column.name}`} icon="more" menu={columnMenu} menuContext={column.id} marked={column.marked} />}
               <span class="mg-board-count" data-over={over || undefined}>
                 {column.limit !== undefined ? `${cards.length} / ${column.limit}` : cards.length}
               </span>

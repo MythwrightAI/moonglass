@@ -4,6 +4,25 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.61.0 (2026-12-13)
+
+A value raw or as a tree, and two values' differences as one tree (decision 0086; 47, gaps 74, 75 and 76).
+
+- `ValueView`: a value's JSON raw or as a tree that folds, two levels open, each branch its count and each leaf its
+  value in its type's ink; drawn a row at a time; the keys of an outline; a search that opens the branches over what
+  it finds, Enter between them; Copy. Raw or Tree is the app's to keep (`shown`, `onShown`).
+- `ValueDiff`: two values compared key by key, added, removed and changed marked, a changed value beside what it was,
+  what is the same folded, the counts said.
+- `Segmented`'s `counts`: a count beside an option's name in the faint ink, the chosen option bold (gap 74); the demo's
+  Run chooses which steps its row shows by one, `run-views` re-baselined for it.
+- A menu item's `face` (the app's someone, as an avatar at its start) and `wrap` (its lines whole, the menu no wider
+  than a reader's line); an `IconButton`'s `marked` (a dot, its words said with its name) and a board column's
+  `marked` on its menu's button (gap 75). The demo's Lanes: the bot's rule as a wrapped line with its face, Building's
+  button marked.
+- `ChoiceCards`: a choice of a few options as cards, each with its sentence, a radio group by the keys, labelled by its
+  `Field` (gap 76). The demo's New order chooses its delivery by one.
+- The demo's Values (Alt+Shift+V); `test/values.mjs` with the shot `value-views`.
+
 ## 0.60.1 (2026-12-13)
 
 Two faults fixed (gaps 77 and 79).

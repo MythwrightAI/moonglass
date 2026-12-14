@@ -8,6 +8,7 @@
 //   app.menus.add({ id: 'row', title: 'Row', items: (id) => [{ id: 'open', command: 'row.open' }, { id: 'remove', label: 'Remove', run: () => remove(id) }] });
 //   <li data-menu="row" data-menu-context={row.id}>…</li>                    // Workbench draws the menu
 
+import { Avatar } from './avatar.tsx';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import type { MoonGlass } from '../core/app.ts';
 import { keysOf } from '../core/commands.ts';
@@ -204,7 +205,7 @@ function MenuList({ app, items, label, at, first, close, level, back }: { app: M
           ) : (
             <div
               key={item.id}
-              class={`mg-menu-item${item.danger ? ' is-danger' : ''}${item.hint ? ' has-hint' : ''}`}
+              class={`mg-menu-item${item.danger ? ' is-danger' : ''}${item.hint ? ' has-hint' : ''}${item.wrap ? ' is-wrapped' : ''}`}
               role={item.checked === undefined ? 'menuitem' : 'menuitemcheckbox'}
               aria-checked={item.checked === undefined ? undefined : item.checked}
               aria-disabled={item.disabled || undefined}
@@ -214,9 +215,15 @@ function MenuList({ app, items, label, at, first, close, level, back }: { app: M
               data-current={index === active || undefined}
               onClick={() => choose(index, false)}
             >
-              <span class="mg-menu-check" aria-hidden="true">
-                {item.checked ? '✓' : ''}
-              </span>
+              {item.face ? (
+                <span class="mg-menu-face" aria-hidden="true">
+                  <Avatar who={item.face} size="small" round />
+                </span>
+              ) : (
+                <span class="mg-menu-check" aria-hidden="true">
+                  {item.checked ? '✓' : ''}
+                </span>
+              )}
               {item.hint ? (
                 <span class="mg-menu-words">
                   <span class="mg-menu-label">{labels[index]}</span>

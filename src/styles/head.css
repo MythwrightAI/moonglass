@@ -119,6 +119,7 @@ a.mg-page-crumb:focus-visible {
 
 /* A button drawn as an icon, named by its tip. In a head, in the faint ink; among a view's tools, the dim. */
 .mg-icon-button {
+  position: relative;
   display: inline-flex;
   flex: none;
   align-items: center;
@@ -455,4 +456,16 @@ a.mg-page-crumb:focus-visible {
 
 .mg-page-top > .mg-page-body {
   padding: 0;
+}
+
+/* A mark on an icon button where the app says something is so (gap 75): a dot at its top right in the accent. */
+.mg-icon-mark {
+  position: absolute;
+  top: 3px;
+  right: 3px;
+  width: 6px;
+  height: 6px;
+  border-radius: var(--mg-radius-round);
+  background: var(--mg-accent);
+  pointer-events: none;
 }

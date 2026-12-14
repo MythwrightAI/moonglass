@@ -5,12 +5,17 @@
 // (`src/preact/menu.tsx`) draws it on the page's body, by presence, for anything that says `data-menu`.
 
 import type { Named } from './registry.ts';
+import type { Someone } from './avatar.ts';
 import { Registry } from './registry.ts';
 
-/** An item of a menu: a command's (its name and key from the command), its own, a submenu, or a line between. */
+/**
+ * An item of a menu: a command's (its name and key from the command), its own, a submenu, or a line between. An item may
+ * have a face at its start (`face`, the app's someone, as an avatar) and lines that wrap rather than being cut (`wrap`,
+ * gap 75).
+ */
 export type MenuItem =
-  | { kind?: 'item'; id: string; label?: string; hint?: string; command?: string; run?: () => void; key?: string; disabled?: boolean; checked?: boolean; danger?: boolean; items?: undefined }
-  | { kind?: 'item'; id: string; label: string; hint?: string; items: readonly MenuItem[]; disabled?: boolean; command?: undefined; run?: undefined; key?: undefined; checked?: undefined; danger?: undefined }
+  | { kind?: 'item'; id: string; label?: string; hint?: string; face?: Someone; wrap?: boolean; command?: string; run?: () => void; key?: string; disabled?: boolean; checked?: boolean; danger?: boolean; items?: undefined }
+  | { kind?: 'item'; id: string; label: string; hint?: string; face?: Someone; wrap?: boolean; items: readonly MenuItem[]; disabled?: boolean; command?: undefined; run?: undefined; key?: undefined; checked?: undefined; danger?: undefined }
   | { kind: 'separator'; id?: string }
   /** A quiet heading over the items under it, never chosen (gap 62). */
   | { kind: 'heading'; id?: string; label: string };

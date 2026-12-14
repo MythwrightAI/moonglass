@@ -51,7 +51,8 @@ function orders(long = false): BoardCard[] {
 /** The orders as a board source, kept in memory, refusing as a server would. */
 export function ordersBoard(long = false): BoardSource & { reset(): void } {
   let cards = orders(long);
-  const columns = long ? COLUMNS.map((one) => ({ ...one, says: SAYS[one.id] })) : COLUMNS;
+  // The Lanes' Building column has a rule paused, marked on its menu's button (gap 75).
+  const columns = long ? COLUMNS.map((one) => ({ ...one, says: SAYS[one.id], marked: one.id === 'building' ? 'A rule is paused' : undefined })) : COLUMNS;
   const heard = new Set<() => void>();
   const tell = () => heard.forEach((one) => one());
   return {
@@ -130,6 +131,7 @@ export function OrdersLanes({ app, source }: { app: MoonGlass; source: BoardSour
           { kind: 'heading', label: 'The bot' },
           { id: 'rules', label: `Rules for ${name}`, hint: 'What the bot does as a card comes here', run: () => app.toasts.add(`The rules for ${name}`) },
           { id: 'said', label: 'What it says', run: () => app.toasts.add(`What ${name} says`) },
+          { id: 'bot', label: `The bot moves a card out of ${name} once its checks pass, and tells the order's owner in the channel.`, face: { id: 'bot', name: 'line-bot' }, wrap: true, run: () => app.toasts.add(`The bot's rule for ${name}`) },
           { kind: 'separator' },
           { id: 'filter', label: 'Filter this column', run: () => app.toasts.add(`${name} filtered`) },
           { id: 'sort', label: 'Sort this column', run: () => app.toasts.add(`${name} sorted`) },

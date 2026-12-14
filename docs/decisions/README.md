@@ -131,3 +131,4 @@ that exists, and this index to every entry with its status and date.
 | [0083](0083-the-frames-measures-and-a-menus-quiet-lines.md) | The frame's measures as tokens, a thin edge between panels, and a menu's quiet lines | accepted | 2026-12-13 |
 | [0084](0084-a-log-that-follows-a-stream.md) | A log that follows a stream, and a message list's parts and reveal | accepted | 2026-12-13 |
 | [0085](0085-a-runs-steps-as-boxes-and-as-a-graph-in-run-order.md) | A run's steps as a row of boxes and as a graph laid out in the order they ran | accepted | 2026-12-13 |
+| [0086](0086-a-value-raw-or-as-a-tree-and-a-value-diff.md) | A value raw or as a tree, and two values' differences as one tree | accepted | 2026-12-13 |

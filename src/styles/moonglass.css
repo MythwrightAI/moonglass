@@ -46,6 +46,7 @@
 @import './messages.css';
 @import './logs.css';
 @import './runs.css';
+@import './values.css';
 
 :root {
   --mg-bg: #05070e;

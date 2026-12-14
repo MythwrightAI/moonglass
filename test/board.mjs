@@ -183,6 +183,8 @@ try {
     const room = getComputedStyle(column.querySelector('.mg-board-head'));
     return { countEnd: Math.round(box.right - parseFloat(room.paddingRight) - count.getBoundingClientRect().right), countFont: getComputedStyle(count).fontFamily === getComputedStyle(column.querySelector('.mg-board-name')).fontFamily, menuAfter: menu && Math.round(menu.getBoundingClientRect().left - name.right), label: menu?.getAttribute('aria-label') };
   }, lanes);
+  // Gap 75: a column's menu button marked where the app says, in words to a screen reader.
+  const marked = await page.evaluate((lanes) => [...document.querySelectorAll(`${lanes} .mg-board-head [aria-haspopup="menu"]`)].map((one) => (one.querySelector('.mg-icon-mark') ? one.getAttribute('aria-label') : null)).filter(Boolean), lanes);
   const menuItems = () => page.evaluate(() => [...document.querySelectorAll('.mg-menu:not([data-presence="leaving"]) [role^="menuitem"]')].map((one) => one.textContent.trim()));
   await page.locator(`${lanes} .mg-board-column >> nth=1`).locator('.mg-board-head [aria-haspopup="menu"]').click();
   await page.waitForSelector('.mg-menu:not([data-presence="leaving"]) [role^="menuitem"]', { timeout: 3000 }).catch(() => {});
@@ -193,7 +195,9 @@ try {
     const heading = menu.querySelector('.mg-menu-heading');
     const hint = menu.querySelector('.mg-menu-hint');
     const label = hint?.parentElement.querySelector('.mg-menu-label');
-    return { heading: heading?.textContent, role: heading?.getAttribute('role'), hint: hint?.textContent, under: hint && label && hint.getBoundingClientRect().top >= label.getBoundingClientRect().bottom - 1, faint: hint && getComputedStyle(hint).color !== getComputedStyle(label).color, current: menu.querySelector('[data-current]')?.textContent };
+    const faced = menu.querySelector('.mg-menu-item .mg-menu-face')?.closest('.mg-menu-item');
+    const words = faced?.querySelector('.mg-menu-label');
+    return { face: faced?.querySelector('.mg-avatar')?.getAttribute('aria-label'), lines: words ? Math.round(words.getBoundingClientRect().height / parseFloat(getComputedStyle(words).lineHeight)) : 0, inside: faced && words && words.getBoundingClientRect().right <= faced.getBoundingClientRect().right + 1, heading: heading?.textContent, role: heading?.getAttribute('role'), hint: hint?.textContent, under: hint && label && hint.getBoundingClientRect().top >= label.getBoundingClientRect().bottom - 1, faint: hint && getComputedStyle(hint).color !== getComputedStyle(label).color, current: menu.querySelector('[data-current]')?.textContent };
   });
   await page.keyboard.press('Escape');
   await page.waitForFunction(() => !document.querySelector('.mg-menu:not([data-presence="leaving"])'), null, { timeout: 3000 }).catch(() => {});
@@ -204,6 +208,7 @@ try {
   await page.keyboard.press('Enter');
   await page.waitForFunction(() => [...document.querySelectorAll('.mg-toast')].some((one) => one.textContent.includes('The rules for')), null, { timeout: 3000 }).catch(() => {});
   const ran = await page.evaluate(() => [...document.querySelectorAll('.mg-toast')].map((one) => one.textContent).find((one) => one.includes('The rules for')));
+  said(marked.join() === 'More for Building (A rule is paused)' && quiet.face === 'line-bot' && quiet.lines >= 2 && quiet.inside, `a column's menu button marked where the app says (${marked.join()}); a menu line with the app's face (${quiet.face}) wrapping over ${quiet.lines} lines inside the menu`);
   said(quiet.heading === 'The bot' && quiet.role === 'presentation' && quiet.hint === 'What the bot does as a card comes here' && quiet.under && quiet.faint, `a menu's quiet heading (${quiet.heading}), never an item, and a faint line under an item's label (${quiet.hint})`);
   said(head.countEnd >= 0 && head.countEnd <= 1 && head.countFont && head.menuAfter >= 0 && head.menuAfter <= 10 && /^Rules for \w+What the bot does/.test(byPointer[0] ?? '') && byPointer[0] !== byKeys[0] && /The rules for/.test(ran ?? ''), `the count at the head's right end in its words; a menu just after a column's name (${head.label}), its own by the pointer (${byPointer[0]}) and by the keys (${ran})`);
   await page.evaluate(() => window.moonglassDemo.app.tokens.apply({ 'board-head-top': 10, 'board-head-side': 12, 'board-head-bottom': 6, 'board-name-weight': 650, 'board-count-size': 13, 'board-count-weight': 650, 'board-card-block': 9, 'board-card-inline': 10, 'board-card-lines': 5 }));

@@ -2,7 +2,8 @@
 // by its step's state, ← → Home End along it and Enter choosing; the graph laid out left to right in the order the run
 // ran, steps run side by side in one column, what never ran dashed; a node pressed and a line of the list chosen, each
 // choosing in the others; the canvas fitted, its start shown where it cannot be whole, panned and fitted again; a run
-// laid out by what its steps need. Its shot `run-views` is held to a baseline.
+// laid out by what its steps need; a choice over the row with counts beside its names (gap 74). Its shot `run-views` is
+// held to a baseline.
 //
 //   node test/runs.mjs [address] [--accept]   the address defaults to http://127.0.0.1:7791 (./serve first)
 
@@ -92,6 +93,16 @@ try {
   const byList = await chosenIn();
   const focused = await page.evaluate(() => document.activeElement?.dataset.step);
   said(byNode.row === 'paint' && byNode.list === 'paint' && byNode.node === 'paint' && byList.row === 'wheels' && byList.node === 'wheels' && focused === 'wheels', `a node pressed is chosen in the row and the list (${byNode.row}); ↓ along the list chooses the next in the row and the graph (${byList.node})`);
+
+  // A choice over the row with counts beside its names, the chosen bold; Failed shows the one that failed.
+  const choice = `${run} > .mg-segmented`;
+  const counted = await page.evaluate((choice) => [...document.querySelectorAll(`${choice} [role="radio"]`)].map((one) => `${one.firstChild.textContent}=${one.querySelector('.mg-segmented-count')?.textContent}:${getComputedStyle(one).fontWeight}`), choice);
+  const faint = await page.evaluate((choice) => getComputedStyle(document.querySelector(`${choice} .mg-segmented-count`)).color, choice);
+  await page.click(`${choice} [role="radio"]:has-text("Failed")`);
+  await page.waitForFunction((row) => document.querySelectorAll(`${row} .mg-step-box`).length === 1, row, { timeout: 3000 }).catch(() => {});
+  const failedOnly = await page.evaluate((row) => [...document.querySelectorAll(`${row} .mg-step-box`)].map((one) => one.dataset.state), row);
+  await page.click(`${choice} [role="radio"]:has-text("All")`);
+  said(counted.join() === 'All=8:600,Failed=1:400,Not run=2:400' && faint === (await inkOf('var(--mg-faint)')) && failedOnly.join() === 'failed', `a choice with its counts in the faint ink, the chosen bold (${counted.join(', ')}); Failed shows ${failedOnly.join()}`);
 
   // A run laid out by what its steps need.
   const build = await page.evaluate((run) => Object.fromEntries([...document.querySelectorAll(`${run} .demo-run-build .mg-run-node`)].map((one) => [one.dataset.node, Number(/translate\(([-\d.]+)px/.exec(one.style.transform)[1])])), run);

@@ -58,6 +58,13 @@ corners). In the bubbles demo (`/bubbles/`).
   on from where the mark is drawn, for what was left of it: never started again, never a jump. `glideTo(tab, row)`,
   `glides({ shown, other, still, moving })` and `glideLeft(elapsed)` are its pure part.
 - An immediate panel's choices (`ui.choice`) glide the same way.
+- A menu item's `face` puts the app's someone at its start as an avatar, and `wrap` lets its label and hint wrap whole
+  (gap 75); an `IconButton`'s `marked` puts a dot on it and says its words with its name, as a board column's `marked`
+  does on its menu's button.
+- `ChoiceCards` (gap 76): a few options as cards, each its name and sentence, one chosen; a radio group (Tab in on the
+  chosen, the arrows, Home and End choosing along, Space), labelled by its `Field`; `lay="row"` side by side.
+- `counts` puts a count beside an option's name in the faint ink, the chosen option then bold (gap 74): the demo's
+  Run, `counts={{ all: 8, failed: 1 }}`.
 - **Every tab and section list glides by default** (decision 0047): the dock's tab strip, a dialog's sections and the
   table views' tabs, as Mythwright's do: 180 ms, `cubic-bezier(0.2, 0, 0, 1)`, held to whole device pixels. `axis`
   says how the mark stands: `box` (all of the chosen one), `x` (a line along its foot) or `y` (a bar down its left).
@@ -710,6 +717,7 @@ const source: BoardSource = {
   wide it is grabbed, the rest lying over the panels and taking no room) and `dock-padding` (8) as tokens.
   `page-quiet-line` (0, the words' own height) is the line a page head's quiet words stand on.
 - Panels that meet with `dock-edge` 0 draw one line, not two: the second lies 1 px over the first's border (gap 71).
+- A narrow table's card stands on `--mg-card-ground` (the panel's ground by default), never an ink of the look's (gap 77).
 
 `test/frame.mjs`; `test/heads.mjs`.
 
@@ -908,6 +916,26 @@ const log: LogSource = { lines: () => had, listen, earlier: fetchEarlier, hasEar
 - Pure: `layOutRun`, `nodeAt`, `runExtent`, `edgePath`, `stepAlong`, `stateSaid`, `tookOf`, `tookSaid`, `clipWords`.
 
 `test/runs.test.ts`; `test/runs.mjs`, with the shot `run-views`. The demo's Run (Alt+Shift+R).
+
+## A value raw or as a tree, and two values' differences
+
+```tsx
+<ValueView value={gave} label="What it gave" shown={shown} onShown={setShown} />
+<ValueDiff before={was} after={now} label="What it changed" />
+```
+
+- Decision 0086. `ValueView`: a bar (a search, Raw and Tree, Copy) over the value, raw (its JSON two spaces in,
+  monospace; the app's `raw` text where given) or as a tree: a branch its count and a box to fold it, a leaf its key
+  and its value in its type's ink. Two levels open at first; drawn a row at a time, so a list of thousands stays fast.
+- The keys: ↑ ↓ j k along, → l opens or goes in, ← h folds or goes up, Home End, Enter or Space turns; a press turns
+  a branch. The search finds by key or value, opening the branches over what it finds; Enter and Shift+Enter go
+  between them. Copy gives the JSON (or the app's `copy`).
+- `ValueDiff`: one tree of the two, added in the go ink (+), removed in the error ink (−), a changed leaf (~) its old
+  value struck through beside the new; branches with a change open, the same folded; the counts in the bar.
+- Pure: `valueLines`, `valueFound`, `openFor`, `treeStep`, `turnedWith`, `leafOf`, `countSays`, `rawLines`, `valueDiff`,
+  `diffLines`, `diffCounts`.
+
+`test/values.test.ts`; `test/values.mjs`, with the shot `value-views`. The demo's Values (Alt+Shift+V).
 
 ## A view the server shows
 

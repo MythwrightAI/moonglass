@@ -131,6 +131,8 @@ export interface IconButtonProps {
   pressed?: boolean;
   /** A count beside its drawing (the rules a filter has). */
   count?: number;
+  /** A mark on it where the app says something is so (a rule paused, a filter on): its words, said with its name (gap 75). */
+  marked?: string | null;
   /** Words beside its drawing, where a head says it (Follow). */
   words?: string;
   /** The key that presses it, said in its tip. */
@@ -149,18 +151,19 @@ export function openMenuOf(element: HTMLElement): void {
 }
 
 /** A square button drawn as an icon, named by its tip: a head's link, pin and gear, a view's filter, sort and search. */
-export function IconButton({ label, icon, onPress, pressed, count, words, keys, menu, menuContext, buttonRef, class: own }: IconButtonProps) {
+export function IconButton({ label, icon, onPress, pressed, count, marked, words, keys, menu, menuContext, buttonRef, class: own }: IconButtonProps) {
+  const named = marked ? `${label} (${marked})` : label;
   return (
     <button
       ref={buttonRef}
       type="button"
       class={`mg-icon-button${count ? ' mg-icon-counted' : ''}${words ? ' mg-icon-worded' : ''}${own ? ` ${own}` : ''}`}
-      aria-label={label}
+      aria-label={named}
       aria-pressed={pressed}
       aria-haspopup={menu ? 'menu' : undefined}
       data-menu={menu}
       data-menu-context={menu ? menuContext : undefined}
-      {...tooltip(label, keys)}
+      {...tooltip(named, keys)}
       onClick={(event) => {
         if (menu) return openMenuOf(event.currentTarget as HTMLElement);
         onPress?.(event);
@@ -168,6 +171,7 @@ export function IconButton({ label, icon, onPress, pressed, count, words, keys, 
     >
       {typeof icon === 'string' ? <Glyph name={icon} /> : icon}
       {count ? <span class="mg-icon-count">{count}</span> : null}
+      {marked ? <span class="mg-icon-mark" aria-hidden="true" /> : null}
       {words && <span class="mg-icon-words">{words}</span>}
     </button>
   );

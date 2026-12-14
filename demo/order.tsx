@@ -4,7 +4,7 @@
 import { useState } from 'preact/hooks';
 import type { MoonGlass } from '../src/core/app.ts';
 import type { Day } from '../src/core/field.ts';
-import { ColourField, DateField, Dialog, Field, FieldGroup, Select, TagBox } from '../src/preact/index.ts';
+import { ChoiceCards, ColourField, DateField, Dialog, Field, FieldGroup, Select, TagBox } from '../src/preact/index.ts';
 
 const MODELS = ['Coupe GT', 'Estate', 'Hatch E', 'Roadster', 'Van L2'] as const;
 const EXTRAS = ['Tow bar', 'Roof rails', 'Heated seats', 'Sunroof', 'Winter tyres', 'Long range battery'];
@@ -17,6 +17,7 @@ function NewOrder({ close, today, done }: { close: () => void; today: Day; done:
   const [due, setDue] = useState<Day | null>(null);
   const [dueProblem, setDueProblem] = useState<string | null>(null);
   const [extras, setExtras] = useState<string[]>(['Tow bar']);
+  const [delivery, setDelivery] = useState('truck');
   const [refused, setRefused] = useState<Record<string, string>>({});
   const send = () => {
     // As a server would answer: each refusal a sentence under its field.
@@ -48,6 +49,18 @@ function NewOrder({ close, today, done }: { close: () => void; today: Day; done:
       </Field>
       <Field label="Extras">
         <TagBox label="Extras" tags={extras} onChange={setExtras} all={EXTRAS} />
+      </Field>
+      <Field label="Delivery">
+        <ChoiceCards
+          lay="row"
+          value={delivery}
+          onChange={setDelivery}
+          options={[
+            { id: 'truck', name: 'Truck', says: 'To the dealer in three days.' },
+            { id: 'rail', name: 'Rail', says: 'A week, and the dealer collects.' },
+            { id: 'gate', name: 'At the gate', says: 'The owner collects at the plant.' },
+          ]}
+        />
       </Field>
       <FieldGroup legend="Dealer (set by the dealer's own system)" disabled>
         <Field label="Dealer">

@@ -396,3 +396,80 @@
 .mg-titlefield[data-problem] .mg-titlefield-words {
   border-color: var(--mg-error);
 }
+
+/* A choice of a few options, each with its sentence (gap 76): cards one under another (or side by side), a dot that
+   fills on the chosen, the chosen card's edge in the accent. */
+.mg-choices {
+  display: grid;
+  gap: calc(6px * var(--mg-density));
+}
+
+.mg-choices-row {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr));
+}
+
+.mg-choice {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: calc(8px * var(--mg-density)) calc(12px * var(--mg-density));
+  border: 1px solid var(--mg-line);
+  border-radius: var(--mg-radius);
+  background: var(--mg-panel-solid);
+  cursor: pointer;
+  outline: none;
+}
+
+.mg-choice:hover {
+  border-color: var(--mg-line-strong);
+}
+
+.mg-choice[aria-checked='true'] {
+  border-color: var(--mg-accent);
+  background: color-mix(in srgb, var(--mg-accent) 7%, var(--mg-panel-solid));
+}
+
+.mg-choice:focus-visible {
+  outline: 2px solid var(--mg-accent);
+  outline-offset: 1px;
+}
+
+.mg-choice[aria-disabled='true'] {
+  cursor: default;
+  opacity: 0.5;
+}
+
+.mg-choice-dot {
+  flex: none;
+  box-sizing: border-box;
+  width: 14px;
+  height: 14px;
+  margin-top: calc((1lh - 14px) / 2);
+  border: 1.5px solid var(--mg-dim);
+  border-radius: var(--mg-radius-round);
+}
+
+.mg-choice[aria-checked='true'] .mg-choice-dot {
+  border: 4px solid var(--mg-accent);
+}
+
+.mg-choice-icon {
+  flex: none;
+  display: inline-flex;
+}
+
+.mg-choice-words {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.mg-choice-name {
+  color: var(--mg-text);
+  font-weight: 600;
+}
+
+.mg-choice-says {
+  color: var(--mg-dim);
+  font-size: calc(12.5px * var(--mg-size));
+}

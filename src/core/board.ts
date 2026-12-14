@@ -15,6 +15,8 @@ export interface BoardColumn {
   done?: boolean;
   /** A sentence under its name, from the app (what goes here, what happens next). */
   says?: string;
+  /** Something so of it the app marks on its menu's button (a rule paused, a filter on), in words (gap 75). */
+  marked?: string;
 }
 
 /** A card: its title, its column, and what an app says of it. */

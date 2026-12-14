@@ -319,6 +319,17 @@
   color: var(--mg-text);
 }
 
+/* A count beside an option's name in faint ink, the chosen option bold (gap 74). */
+.mg-segmented-count {
+  margin-left: 6px;
+  color: var(--mg-faint);
+  font-variant-numeric: tabular-nums;
+}
+
+.mg-segmented.has-counts button[aria-checked='true'] {
+  font-weight: 600;
+}
+
 /* The one mark under the chosen segment, gliding to the next (decision 0023); placed by glide.tsx. */
 .mg-segmented-mark {
   position: absolute;

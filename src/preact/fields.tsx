@@ -35,7 +35,7 @@ export function Field({ label, problem, hint, help, required = false, look = 'us
   const wired = control && typeof control === 'object' ? cloneElement(control as VNode, { id, 'aria-describedby': described, 'aria-invalid': problem ? true : undefined, 'aria-required': required || undefined }) : control;
   return (
     <div class={`mg-field${look === 'form' ? ' mg-field-form' : ''}${own ? ` ${own}` : ''}`} data-problem={problem ? '' : undefined}>
-      <label class="mg-field-label" for={id}>
+      <label class="mg-field-label" for={id} id={`${id}-label`}>
         {label}
         {required && (
           <span class="mg-field-required" aria-hidden="true">
