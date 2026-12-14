@@ -107,6 +107,57 @@
   cursor: pointer;
 }
 
+/* A file with the app's acts beside it (gap 131, Mythwright's `.attached-copy` and `.attached-add`): the chip, and each
+   act a quiet link at 12 px, 6 px from it, wrapping under it where the line is short. */
+.mg-attachment-copy {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.mg-attachment-act {
+  height: auto;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--mg-text);
+  font: inherit;
+  font-size: calc(12px * var(--mg-size));
+  white-space: nowrap;
+  text-decoration: underline;
+  text-decoration-color: var(--mg-line-strong);
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+
+.mg-attachment-act:hover {
+  text-decoration-color: var(--mg-text);
+}
+
+.mg-attachment-act:focus-visible {
+  outline: 2px solid var(--mg-accent);
+  outline-offset: 2px;
+}
+
+/* A file's name over where it is kept (a project's file), both giving way inside the chip. */
+.mg-attachment-words {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
+  line-height: 1.25;
+}
+
+.mg-attachment-note {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: var(--mg-faint);
+  font-size: calc(11.5px * var(--mg-size));
+}
+
 /* The viewer. */
 .mg-scrim.mg-viewer-scrim {
   align-items: center;

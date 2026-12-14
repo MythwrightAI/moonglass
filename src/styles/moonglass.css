@@ -509,6 +509,34 @@ button {
   background: rgba(70, 227, 255, 0.16);
 }
 
+/* A button drawn as a link (gap 133, Mythwright's `button.link`): its words underlined in the strong line's ink, no ground
+   or box, as tall as a button so a list of them keeps a button's room (a release's cards). */
+.mg-button.link,
+.mg-control.mg-button.link {
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+  max-width: 100%;
+  height: var(--mg-button-tall, calc(28px * var(--mg-tall)));
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--mg-text);
+  font-weight: inherit;
+  text-align: left;
+  text-decoration: underline;
+  text-decoration-color: var(--mg-line-strong);
+  text-underline-offset: 2px;
+}
+
+.mg-button.link:hover,
+.mg-button.link:active {
+  border: 0;
+  background: none;
+  text-decoration-color: var(--mg-text);
+}
+
 /* A primary button (decision 0072, gap 40): the one main action of a view (Send, New, Share), in the look's accent,
    its words in the ink drawn on the accent; at the look's control height like any other. */
 .mg-button.primary {

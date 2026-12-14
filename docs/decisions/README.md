@@ -167,3 +167,4 @@ that exists, and this index to every entry with its status and date.
 | [0119](0119-a-tone-mark-and-a-choice-of-tones.md) | A tone's mark on its own, and a choice of the nine tones | accepted | 2026-12-14 |
 | [0120](0120-a-canvas-frame-across-the-whole-frame.md) | A design canvas's frame with its board across the whole frame | accepted | 2026-12-14 |
 | [0121](0121-a-simulation-template.md) | A Simulation template, a player for a model of the simulation contract | accepted | 2026-12-14 |
+| [0122](0122-a-lists-lines-a-small-heading-and-a-files-acts.md) | A list's lines, a small heading, a link a button tall, and a file's own acts | accepted | 2026-12-14 |

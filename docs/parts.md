@@ -919,6 +919,30 @@ const icons = [{ name: 'calendar', words: 'date,schedule' }, …];
 
 `test/designwhole.mjs` with the shot `canvas-whole`. The demo's Design library, from the palette.
 
+## A card's small parts: a list's lines, a small heading, a link a button tall, a file's own acts
+
+```tsx
+<PanelLine look="list" badge={<ToneMark tone={2} />} title="Defect" said="What it is for" />
+<SmallHeading size={13}>Times</SmallHeading>                 // 11 px unless said, capitals at 650, the faint ink
+<button class="mg-control mg-button link">line-12 Torque check</button>
+<Attachments items={files} label="Attached" acts={(i) => loose(i) && [{ label: 'Add to project…', run: () => place(i) }]}
+  note={(i) => keptAt(i)} onOpen={(i) => openBeside(i)} />
+```
+
+- Decision 0122, gaps 131 to 133, as Mythwright's card types, a card's Times, a release's cards and a message's files.
+- `PanelLine look="list"`: Mythwright's settings list line, 8 px over and under it, 10 at its left and 6 at its right,
+  the words 1 px apart and what it says at 12.5 px: 54 px for a line of two, the rule between lines in that room. A
+  type's mark goes in `badge`, 2 px down.
+- `SmallHeading`: an `h3` (or `level`) in capitals at 650 with 0.06em between letters, 11 px or `size`, in the faint
+  ink or `ink="dim"` or `"text"`.
+- `mg-button link`: words underlined in the strong line's ink with no box, as tall as a button (28 px in Mythwright's
+  looks), so a release's column of one card is 48.8 px.
+- `Attachments` `acts`: the app's acts beside a file, quiet links at 12 px 6 px from its chip and outside it; `note`
+  says where a file is kept under its name in place of its size; `onOpen` opens it the app's way, true keeping the
+  viewer shut.
+
+`test/cardparts.mjs` with the shot `card-parts`. The demo's Card parts, from the palette.
+
 ## A record's properties as a details list, and a row's Open
 
 ```tsx

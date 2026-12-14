@@ -56,9 +56,9 @@ export function DocumentPage({ title, aside, label, children }: { title: Compone
 }
 
 /** A line of a panel: a badge, its title in bold over what it says, and an action at the right. */
-export function PanelLine({ badge, title, said, action }: { badge?: ComponentChildren; title: ComponentChildren; said?: ComponentChildren; action?: ComponentChildren }) {
+export function PanelLine({ badge, title, said, action, look }: { badge?: ComponentChildren; title: ComponentChildren; said?: ComponentChildren; action?: ComponentChildren; look?: 'list' }) {
   return (
-    <div class="mg-boxed-line">
+    <div class="mg-boxed-line" data-look={look}>
       {badge}
       <div class="mg-boxed-words">
         <div class="mg-boxed-line-title">{title}</div>
@@ -66,5 +66,19 @@ export function PanelLine({ badge, title, said, action }: { badge?: ComponentChi
       </div>
       {action && <span class="mg-boxed-action">{action}</span>}
     </div>
+  );
+}
+
+/**
+ * A part's small heading in capitals (gap 132, Mythwright's `h3` and `.layout-heading`): 11 px at 650 with a little room
+ * between its letters, in the faint ink; `size` another size in px (Mythwright's card Times is headed at 13), `ink`
+ * the dim ink or the text's.
+ */
+export function SmallHeading({ level = 3, size, ink = 'faint', children }: { level?: 2 | 3 | 4 | 5 | 6; size?: number; ink?: 'faint' | 'dim' | 'text'; children: ComponentChildren }) {
+  const Heading = `h${level}` as 'h3';
+  return (
+    <Heading class="mg-small-heading" data-ink={ink} style={size ? { '--mg-small-heading-size': `${size}px` } : undefined}>
+      {children}
+    </Heading>
   );
 }

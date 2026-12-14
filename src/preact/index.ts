@@ -104,7 +104,7 @@ export type { LineButton, OutlineHead, OutlineProps, OutlineTool } from './outli
 export { altMove, branches, childrenOf, cursorOf, dropOn, dropPlace, guidesOf, loadRefusal, mayGo, moved, nextMark, nodeOf, opened, opens, outlineKey, placeholderId, placeOf as outlinePlace, statesOf, toLoad, withLoaded } from '../core/outline.ts';
 export type { Guide, Loaded, OutlineColumn, OutlineNode, OutlineSource, Place } from '../core/outline.ts';
 export { SearchEverything, searchEverything, SearchInPage } from './search.tsx';
-export { Badge, DocumentPage, Panel, PanelLine } from './panel.tsx';
+export { Badge, DocumentPage, Panel, PanelLine, SmallHeading } from './panel.tsx';
 export type { BadgeTone } from './panel.tsx';
 export { TAG_TONES, tagTone, toneOf } from '../core/tone.ts';
 export { filterOffers, foundCount, holds, markedFound, paletteOrder, readSearch, used as usedCommands } from '../core/finding.ts';
@@ -151,7 +151,7 @@ export type { Area, Axis, Bar, PlotKind, Point as PlotPoint, Series, Shape } fro
 export { Viewer } from './viewer.tsx';
 export type { Viewable, ViewerProps } from './viewer.tsx';
 export { Attachments } from './attachments.tsx';
-export type { AttachmentsProps } from './attachments.tsx';
+export type { AttachmentAct, AttachmentsProps } from './attachments.tsx';
 export { carouselStep, csvRows, fitScale, uploadSaid, viewKind, ZOOMS, zoomStep } from '../core/viewers.ts';
 export type { ViewKind } from '../core/viewers.ts';
 export { Cards } from './gallery.tsx';

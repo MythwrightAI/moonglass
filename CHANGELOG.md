@@ -4,6 +4,18 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.102.0 (2026-12-14)
+
+A list's lines, a small heading, a link a button tall, and a file's own acts (gaps 131 to 133; decision 0122).
+
+- `PanelLine look="list"`: Mythwright's settings list line, 54 px for a line of two (8 px over and under, what it says
+  at 12.5 px, 1 px under the name); a type's mark goes in `badge`.
+- `SmallHeading`: a part's heading in capitals at 650, 11 px or `size`, in the faint ink (Mythwright's Times at 13).
+- `mg-button link`: a button drawn as a link, as tall as a button; a release's column of one card is 48.8 px.
+- `Attachments` takes `acts` (the app's acts beside a file, Add to project…), `note` (where it is kept, under its name)
+  and `onOpen` (opened the app's way, the viewer kept shut).
+- The demo's Card parts, from the palette; `test/cardparts.mjs` with the shot `card-parts`.
+
 ## 0.101.0 (2026-12-14)
 
 The Simulation template (moonglass-17; decision 0121).

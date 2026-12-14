@@ -196,3 +196,45 @@
   color: var(--mg-text);
   font-weight: 600;
 }
+
+/* A line as Mythwright's settings list draws one (gap 133, `.type-row`): 8 px over and under it, 10 at its left and 6 at
+   its right, its words 1 px apart and what it says at 12.5 px. A line with the rule under it gives that pixel back from
+   its foot, so every line is as tall as Mythwright's, the rule between them. */
+.mg-boxed-line[data-look='list'] {
+  padding: calc(8px * var(--mg-density)) calc(6px * var(--mg-density)) calc(8px * var(--mg-density) - 1px) calc(10px * var(--mg-density));
+}
+
+.mg-boxed-line[data-look='list']:last-child {
+  padding-bottom: calc(8px * var(--mg-density));
+}
+
+.mg-boxed-line[data-look='list'] > .mg-tone-mark {
+  margin-top: 2px;
+}
+
+.mg-boxed-line[data-look='list'] .mg-boxed-words {
+  display: grid;
+  gap: 1px;
+}
+
+.mg-boxed-line[data-look='list'] .mg-boxed-said {
+  font-size: calc(12.5px * var(--mg-size));
+}
+
+/* A part's small heading in capitals (gap 132): Mythwright's `h3`, its size the app's where it says one. */
+.mg-small-heading {
+  margin: 0;
+  font-size: calc(var(--mg-small-heading-size, 11px) * var(--mg-size));
+  font-weight: 650;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--mg-faint);
+}
+
+.mg-small-heading[data-ink='dim'] {
+  color: var(--mg-dim);
+}
+
+.mg-small-heading[data-ink='text'] {
+  color: var(--mg-text);
+}

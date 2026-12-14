@@ -21,6 +21,7 @@
 @import './columns.css';
 @import './library.css';
 @import './tools.css';
+@import './cardparts.css';
 
 .mg-backdrop {
   position: fixed;
