@@ -304,7 +304,8 @@ never a deletion.
 - **An editor template is data plus parts** (0017): its panels, dock and options as data (`info.ts`, pure, tested
   in `test/templates.test.ts`), its parts registering views, commands, keys and menus; the common changes go through
   its options, never its code. It keeps the kit's rules, and comes with its checks and shots. See
-  [docs/templates.md](docs/templates.md).
+  [docs/templates.md](docs/templates.md). The content editor's publishing waits on an approval the app names, its rules
+  in `src/core/content.ts` (0116).
 - **A service is an extension** (0006): one module under `src/extensions/`, adding only through `on` (the
   registries), off until the person turns it on, reaching only the origins it declares, tested against a stand-in
   server. [docs/extensions.md](docs/extensions.md) is the guide, with Google Drive worked through.

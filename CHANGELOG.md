@@ -4,6 +4,23 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.95.0 (2026-12-14)
+
+The content editor template (moonglass-16; decision 0116).
+
+- `content-editor`, the fourth editor template: banners, messages and switches as items of fields, listed by kind; the
+  page previewed as drafted or as live, what the draft changes marked; the chosen item's fields in the kit's
+  `Inspector look="details"`, a wrong value refused in a sentence; the changes field by field, asked to be approved,
+  approved or sent back by the approver the app names, and published only once approved (one written after that is
+  asked again); undo, discard and what was published. Its options: `items`, `kinds`, `audiences`, `approval`,
+  `approvers`, `page`, `now`.
+- The rules are plain values in `src/core/content.ts`, publishing an app's `ContentSource`; in a prototype a stand-in
+  makes the draft live and the first approver stands in for the app's.
+- `Inspector`: a value the app takes is what its box says, so its answer coming back a frame later no longer writes
+  over keys typed meanwhile.
+- `test/content.test.ts`; `test/templates.mjs` (the shots `template-content-editor` and its flat one) and
+  `test/sandboxed.mjs` hold it; `scripts/template.mjs content-editor` exports it.
+
 ## 0.94.0 (2026-12-14)
 
 A value in a details list as tall as Mythwright's (gap 121).

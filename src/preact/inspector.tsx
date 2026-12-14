@@ -95,7 +95,11 @@ function Field({ field, writes, onChange, onReset, offersOf, details }: { field:
     const next = field.kind === 'choice' ? (said === field.value ? null : said) : fieldWrites(said, field.value);
     if (next === null) return;
     const answer = await onChange(field.id, next);
-    setWrong(typeof answer === 'string' && answer ? answer : null);
+    const refused = typeof answer === 'string' && answer ? answer : null;
+    // Taken, what was written is what it says: the app's value coming back a frame later does not write over keys
+    // typed meanwhile.
+    if (!refused) shown.current = next;
+    setWrong(refused);
   };
   const box = (one: InspectField, own: boolean) => {
     if (one.fixed) return <span class="mg-inspect-said">{one.value || (details ? 'Empty' : '')}</span>;

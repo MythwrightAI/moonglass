@@ -1,0 +1,319 @@
+/* The content editor template (content/index.tsx): the items listed by kind, the page previewed with its banners,
+   messages and switches, the chosen item's fields, and the changes with their review. Square corners; tones from the
+   look's inks. */
+
+.ce-hint {
+  margin: 12px;
+  color: var(--mg-dim);
+}
+
+.ce-items {
+  height: 100%;
+  overflow: auto;
+  padding: 6px 0;
+  outline: none;
+}
+
+.ce-items-head {
+  padding: 8px 12px 4px;
+  color: var(--mg-faint);
+  font-size: calc(11px * var(--mg-size));
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.ce-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: calc(28px * var(--mg-tall));
+  padding: 0 12px;
+  cursor: pointer;
+}
+
+.ce-item:hover {
+  background: var(--mg-hover, rgba(255, 255, 255, 0.05));
+}
+
+.ce-item[aria-selected='true'] {
+  background: color-mix(in srgb, var(--mg-accent) 14%, transparent);
+  box-shadow: inset 2px 0 0 var(--mg-accent);
+}
+
+.ce-items:focus-visible .ce-item[aria-selected='true'] {
+  outline: 1px solid var(--mg-accent);
+  outline-offset: -1px;
+}
+
+.ce-item-title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ce-item[data-off] .ce-item-title {
+  color: var(--mg-dim);
+}
+
+.ce-item-off,
+.ce-item-mark {
+  flex: none;
+  color: var(--mg-faint);
+  font-size: calc(11px * var(--mg-size));
+}
+
+.ce-item-mark {
+  color: var(--mg-accent);
+}
+
+.ce-fields {
+  height: 100%;
+  overflow: auto;
+  padding: 10px 14px;
+  box-sizing: border-box;
+}
+
+.ce-fields-head {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 10px;
+  font-weight: 600;
+}
+
+.ce-fields-id {
+  color: var(--mg-faint);
+  font-weight: normal;
+}
+
+.ce-preview {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+}
+
+.ce-preview-bar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 6px 10px;
+  border-bottom: 1px solid var(--mg-line);
+}
+
+.ce-preview-now {
+  color: var(--mg-faint);
+  font-size: calc(12px * var(--mg-size));
+}
+
+.ce-page {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  margin: 12px;
+  border: 1px solid var(--mg-line);
+  background: var(--mg-panel-solid, var(--mg-bg));
+}
+
+.ce-banner {
+  padding: 8px 16px;
+  border-bottom: 1px solid var(--mg-line);
+  background: color-mix(in srgb, var(--ce-tone) 22%, transparent);
+}
+
+.ce-banner-link {
+  color: var(--mg-link, var(--mg-accent));
+  text-decoration: underline;
+}
+
+:is(.ce-banner, .ce-message) {
+  --ce-tone: var(--mg-info, var(--mg-accent));
+}
+
+:is(.ce-banner, .ce-message)[data-tone='good'] {
+  --ce-tone: var(--mg-good, var(--mg-go));
+}
+
+:is(.ce-banner, .ce-message)[data-tone='warn'] {
+  --ce-tone: var(--mg-warn, var(--mg-accent));
+}
+
+:is(.ce-banner, .ce-message)[data-tone='error'] {
+  --ce-tone: var(--mg-error);
+}
+
+.ce-page-body {
+  padding: 16px 20px 20px;
+}
+
+.ce-page-body h1 {
+  margin: 0 0 8px;
+  font-size: calc(22px * var(--mg-size));
+}
+
+.ce-page-body > p {
+  margin: 0 0 8px;
+  color: var(--mg-dim);
+}
+
+.ce-message {
+  max-width: 420px;
+  margin: 14px 0;
+  padding: 10px 12px;
+  border: 1px solid color-mix(in srgb, var(--ce-tone) 60%, transparent);
+  border-left-width: 3px;
+}
+
+.ce-message p {
+  margin: 4px 0;
+}
+
+.ce-message-to {
+  color: var(--mg-faint);
+  font-size: calc(11px * var(--mg-size));
+}
+
+.ce-switches {
+  display: grid;
+  gap: 4px;
+  margin: 14px 0 0;
+  padding: 10px 0 0;
+  border-top: 1px solid var(--mg-line);
+  list-style: none;
+  color: var(--mg-dim);
+  font-size: calc(12px * var(--mg-size));
+}
+
+.ce-switch-dot {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin-right: 6px;
+  border-radius: var(--mg-radius-round);
+  background: var(--mg-faint);
+}
+
+.ce-switches [data-on] .ce-switch-dot {
+  background: var(--mg-good, var(--mg-go));
+}
+
+/* What the draft changes, marked on the page. */
+.ce-page [data-changed] {
+  outline: 1px dashed var(--mg-accent);
+  outline-offset: 2px;
+}
+
+.ce-changes {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  height: 100%;
+  overflow: auto;
+  padding: 10px 12px;
+  box-sizing: border-box;
+}
+
+.ce-changes-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-weight: 600;
+}
+
+.ce-review-words {
+  margin: 0;
+  padding: 6px 8px;
+  border-left: 2px solid var(--mg-line-strong);
+  color: var(--mg-dim);
+}
+
+.ce-review-words[data-stage='returned'] {
+  border-left-color: var(--mg-error);
+}
+
+.ce-change-list {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ce-change-title {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--mg-text);
+  font: inherit;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+
+.ce-change-how {
+  color: var(--mg-faint);
+  font-size: calc(11px * var(--mg-size));
+  font-weight: normal;
+  text-transform: uppercase;
+}
+
+.ce-change-field {
+  display: grid;
+  grid-template-columns: 64px minmax(0, 1fr);
+  gap: 2px 8px;
+  margin-top: 2px;
+  font-size: calc(12px * var(--mg-size));
+}
+
+.ce-change-name {
+  grid-row: span 2;
+  color: var(--mg-faint);
+}
+
+.ce-change-field del {
+  color: var(--mg-dim);
+}
+
+.ce-change-field ins {
+  grid-column: 2;
+  text-decoration: none;
+}
+
+.ce-review {
+  display: grid;
+  gap: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--mg-line);
+}
+
+.ce-review-box {
+  width: 100%;
+  box-sizing: border-box;
+  resize: vertical;
+}
+
+.ce-review-acts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.ce-review .ce-hint {
+  margin: 0;
+  font-size: calc(12px * var(--mg-size));
+}
+
+.ce-published h3 {
+  margin: 0 0 6px;
+  font-size: calc(12px * var(--mg-size));
+}
+
+.ce-published ul {
+  margin: 0;
+  padding-left: 16px;
+  color: var(--mg-dim);
+  font-size: calc(12px * var(--mg-size));
+}

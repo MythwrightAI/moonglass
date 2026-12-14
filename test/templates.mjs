@@ -519,6 +519,103 @@ async function sheet() {
  * squeezes it in a small window): no page error. Every look, the countdown's among them, is played through by
  * stepping the playhead edit by edit across the whole sequence.
  */
+/** The content editor: items chosen by the keys, a field written and refused, the preview as drafted and as live, the
+ *  changes asked, approved by the stand-in and published, a new banner, undo, an item removed. */
+async function content() {
+  const { page, errors } = await open('content-editor');
+  await look(page, 'template-content-editor');
+  const listed = await page.evaluate(() => [...document.querySelectorAll('[data-content-items] .ce-item')].map((one) => one.dataset.item).join(','));
+  const heads = await page.evaluate(() => [...document.querySelectorAll('.ce-items-head')].map((one) => one.textContent).join(','));
+  const focused = await page.evaluate(() => document.activeElement?.hasAttribute('data-content-items'));
+  said(listed === 'banner-1,message-1,switch-1,switch-2' && heads === 'Banners,Messages,Switches' && focused, `content: the items listed by kind (${heads}), the list holding the keyboard`);
+  const chosen = () => page.evaluate(() => document.querySelector('.ce-item[aria-selected="true"]')?.dataset.item);
+  await page.keyboard.press('ArrowDown');
+  await page.waitForFunction(() => document.querySelector('.ce-item[aria-selected="true"]')?.dataset.item === 'message-1');
+  const title = await page.inputValue('[data-content-fields] [data-field="title"] input');
+  said(title === 'Deliveries are late in the north', `content: ↓ chooses the next item, its fields shown ("${title}")`);
+
+  // Written in its fields: a title, turned on, a time refused.
+  await page.keyboard.press('Enter');
+  await page.waitForFunction(() => document.activeElement?.closest('[data-field="title"]'));
+  await page.keyboard.press('Control+a');
+  await page.keyboard.type('Deliveries are a day late');
+  await page.keyboard.press('Enter');
+  await page.waitForSelector('.ce-item[data-item="message-1"] .ce-item-mark[data-mark="changed"]');
+  await page.selectOption('[data-content-fields] [data-field="on"] select', 'On');
+  await page.waitForSelector('.ce-page .ce-message[data-preview-item="message-1"][data-changed]');
+  await page.fill('[data-content-fields] [data-field="from"] input', 'tomorrow');
+  await page.press('[data-content-fields] [data-field="from"] input', 'Enter');
+  await page.waitForSelector('[data-content-fields] .mg-inspect-wrong:text-is("From is a day and an hour, as 2026-12-14 18:00.")');
+  await page.press('[data-content-fields] [data-field="from"] input', 'Escape');
+  const fields = await page.evaluate(() => [...document.querySelectorAll('.ce-change[data-change="message-1"] .ce-change-name')].map((one) => one.textContent).join(','));
+  said(fields === 'title,on', `content: a title written and the message turned on show on the page as drafted, marked, and as one change (${fields}); a time that is not one is refused in a sentence`);
+
+  // Asked, approved by the stand-in, published.
+  const publish = '.ce-review .mg-button.primary';
+  const before = await page.isDisabled(publish);
+  await page.evaluate(() => document.activeElement?.blur());
+  await page.keyboard.press('Control+Shift+a');
+  await page.waitForSelector('.ce-changes-head .mg-badge:text-is("Asked to be approved")');
+  const still = await page.isDisabled(publish);
+  await page.click('.ce-review [data-stand-in]:text-is("Approve as Rowan")');
+  await page.waitForSelector('.ce-changes-head .mg-badge:text-is("Approved")');
+  await page.click(publish);
+  await page.waitForFunction(() => document.querySelector('.ce-changes-head > span')?.textContent === 'Nothing changed');
+  const history = await page.locator('.ce-published li').count();
+  await page.evaluate(() => document.activeElement?.blur());
+  await page.keyboard.press('p');
+  await page.waitForSelector('[data-content-preview][data-showing="live"] .ce-message[data-preview-item="message-1"]');
+  await page.keyboard.press('p');
+  said(before && still && history === 1, 'content: Publish waits until the changes are asked for and approved (by the stand-in), then makes them live; p shows the page as live');
+
+  // A new banner by its key; a title required; undo; an edit after approval asks again.
+  await page.keyboard.press('b');
+  await page.waitForSelector('.ce-item[data-item="banner-2"][aria-selected="true"]');
+  await page.waitForFunction(() => document.activeElement?.closest('[data-content-fields]'));
+  await page.fill('[data-content-fields] [data-field="title"] input', 'Closed on the 25th');
+  await page.press('[data-content-fields] [data-field="title"] input', 'Enter');
+  await page.waitForFunction(() => document.querySelector('.ce-item[data-item="banner-2"] .ce-item-title')?.textContent === 'Closed on the 25th');
+  await page.fill('[data-content-fields] [data-field="title"] input', '');
+  await page.press('[data-content-fields] [data-field="title"] input', 'Enter');
+  await page.waitForSelector('[data-content-fields] .mg-inspect-wrong:text-is("Title must say something.")');
+  await page.press('[data-content-fields] [data-field="title"] input', 'Escape');
+  await page.evaluate(() => document.activeElement?.blur());
+  await page.keyboard.press('Control+z');
+  await page.waitForFunction(() => document.querySelector('.ce-item[data-item="banner-2"] .ce-item-title')?.textContent === 'Untitled banner');
+  await page.keyboard.press('Control+Shift+z');
+  await page.waitForFunction(() => document.querySelector('.ce-item[data-item="banner-2"] .ce-item-title')?.textContent === 'Closed on the 25th');
+  said(true, 'content: B makes a banner with its fields given the keyboard; an empty title is refused; Ctrl+Z and Ctrl+Shift+Z take the title back and again');
+  await page.keyboard.press('Control+Shift+a');
+  await page.waitForSelector('.ce-changes-head .mg-badge:text-is("Asked to be approved")');
+  await page.keyboard.press('Control+g');
+  await page.waitForFunction(() => document.activeElement?.hasAttribute('data-content-items'));
+  await page.keyboard.press('Home');
+  await page.waitForFunction(() => document.querySelector('.ce-item[aria-selected="true"]')?.dataset.item === 'banner-1');
+  await page.keyboard.press('Delete');
+  await page.waitForSelector('.ce-change[data-change="banner-1"][data-how="removed"]');
+  const stage = await page.locator('.ce-changes-head .mg-badge').textContent();
+  said(stage === 'Being written' && (await chosen()) !== 'banner-1', `content: a change made after the changes were asked takes them back to being written (${stage}); Home and Delete remove the first item`);
+  await page.evaluate(() => document.activeElement?.blur());
+  await page.keyboard.press('Control+Shift+Backspace');
+  await page.waitForFunction(() => document.querySelector('.ce-changes-head > span')?.textContent === 'Nothing changed');
+  said(true, 'content: Ctrl+Shift+Backspace lets every change go');
+  await common(page, errors, 'content', { id: 'changes', key: 4, shot: 'content-editor' });
+  await page.close();
+}
+
+/** The content editor with options: its kinds, audiences and no approval asked for. */
+async function contentChosen() {
+  const { page, errors } = await open('content-editor', { kinds: ['switch'], audiences: ['Staff'], approval: false, items: [{ id: 'switch-9', kind: 'switch', values: { title: 'Night shift', on: false, audience: 'Staff' } }] });
+  const insert = await page.evaluate(() => window.moonglassTemplate.app.commands.list().filter((one) => one.id.startsWith('content.new.')).map((one) => one.id).join(','));
+  await page.selectOption('[data-content-fields] [data-field="on"] select', 'On');
+  await page.waitForSelector('.ce-review .mg-button.primary:not([disabled])');
+  const asks = await page.locator('.ce-review button:text-is("Ask for approval")').count();
+  await page.click('.ce-review .mg-button.primary');
+  await page.waitForFunction(() => document.querySelector('.ce-changes-head > span')?.textContent === 'Nothing changed');
+  said(insert === 'content.new.switch' && asks === 0 && errors.length === 0, `content: with only switches, no approval asked for, an item given, a change is published at once (${insert})`);
+  await page.close();
+}
+
 /** The spreadsheet's fills and chart kinds as the options chose them, a fill set from the Format panel. */
 async function sheetChosen() {
   const { page, errors } = await open('spreadsheet', { fills: [{ name: 'brand', colour: 'rgb(255, 215, 106)' }], charts: ['line'] });
@@ -573,7 +670,7 @@ try {
   await gallery.waitForFunction(() => [...document.querySelectorAll('[data-template-card] img')].every((one) => one.complete && one.naturalWidth > 0), null, { timeout: 5000 }).catch(() => {});
   const cards = await gallery.evaluate(() => [...document.querySelectorAll('[data-template-card] img')].filter((one) => one.src.startsWith('data:image/svg+xml') && one.naturalWidth === 240).length);
   const markup = await gallery.locator('[data-template-card] svg').count();
-  said(cards === 3 && markup === 0, `the templates' page shows each template with a thumbnail drawn from its layout, as an image (${cards}, ${markup} as markup)`);
+  said(cards === 4 && markup === 0, `the templates' page shows each template with a thumbnail drawn from its layout, as an image (${cards}, ${markup} as markup)`);
   await look(gallery, 'templates-gallery');
   await gallery.close();
   await video();
@@ -584,6 +681,8 @@ try {
   await imageChosen();
   await sheet();
   await sheetChosen();
+  await content();
+  await contentChosen();
 } finally {
   await browser.close();
 }

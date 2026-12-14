@@ -1,6 +1,6 @@
 /* What every editor template shares: the kit's styles and looks, the frame round the dock (the bar, its menus, the
    tools' rail, the options' bar), the word said at the foot, and the templates' page. Each template's own is beside
-   it (video/video.css, image/image.css, sheet/sheet.css). */
+   it (video/video.css, image/image.css, sheet/sheet.css, content/content.css). */
 @import '../styles/moonglass.css';
 @import '../styles/tiered.css';
 @import '../styles/looks/glow.css';

@@ -124,10 +124,10 @@ may use it. See [docs/decisions/](docs/decisions/README.md) for why it is shaped
 - `src/check/browser.mjs`: helpers for an app's browser check (launching Chromium here, counting frames asked,
   waiting for a badge, the commands with no keys, screenshots).
 - `src/templates/`: **editor templates** (decision 0017), playable editors of a known kind to start a prototype
-  from: a video editor, an image editor and a spreadsheet, registered in `templates`, each changed by an options object
+  from: a video editor, an image editor, a spreadsheet and a content editor, registered in `templates`, each changed by an options object
   rather than code, its layout read and written as JSON (`layout()`, `apply(json)`). `node scripts/template.mjs <id>
   --out file.html` writes one as a single self-contained HTML file that runs in a sandboxed frame. Their pure parts are
-  in `src/core/` (`templates.ts`, `timeline.ts`, `formula.ts`, `workbook.ts`, `history.ts`, `imaging.ts`).
+  in `src/core/` (`templates.ts`, `timeline.ts`, `formula.ts`, `workbook.ts`, `history.ts`, `imaging.ts`, `content.ts`).
   **[docs/templates.md](docs/templates.md) is the guide.**
 - `starter/`: a starter for a new editor: `main.tsx` with the standard dock, keys, commands, palette, sheet, frame loop
   and a navigable canvas; `tsconfig.app.json` and `build.app` to copy beside it.

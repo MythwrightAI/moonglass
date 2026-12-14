@@ -50,6 +50,9 @@ demo entries, a decision entry, `docs/parts.md` and the changelog. Versions stay
   `cards` on its tree.
 - 0.92.0 (gap 119, moonglass-27): `columns.mjs` passed in three copies at once; `kit`, `trials`, `settings`, `drawer` and
   `glides` on its tree.
+- 0.95.0 (moonglass-16, the content editor template): `templates.mjs` passed in three copies at once (its gallery shot
+  taken again with four templates), `sandboxed.mjs`
+  on its tree.
 - 0.94.0 (gap 121, moonglass-29): `records.mjs` passed in three copies at once.
 - 0.93.0 (gap 120, moonglass-28): `designside.mjs` and `design.mjs` passed in three copies at once (their shots taken
   again: the inspector says the node's own fields first); `records` on its tree.
@@ -172,6 +175,9 @@ C. Then, after A6, the canvas-mix prototypes: done on 2026-12-14 (moonglass-11).
    WebGL2 context; b loses contexts past 16 on WebGL2, a redraws its plane on every pan). Two figures of way a on WebGL2
    are not settled (its export without the art, its zoom's cost); they do not change the choice. Next: FrameCanvas (item
    8, moonglass-12) on way c, then the content editor template and the Simulation template (moonglass-16 and -17).
+   The coordinator, 2026-12-14: FrameCanvas waits on decision 0111 (proposed: the owner's and the analyst's word), and the
+   editor engine on the owner's; the content editor template went ahead of it (0.95.0, decision 0116). Next: the
+   Simulation template (moonglass-17), then FrameCanvas once 0111 is accepted.
 
 Older, for the record:
 

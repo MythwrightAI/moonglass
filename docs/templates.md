@@ -9,6 +9,7 @@ content that behaves. You start a prototype from one and change its options, not
 | `video-editor` | Media library, preview with transport, inspector, a timeline of tracks to cut on, audio meters. |
 | `image-editor` | Canvas with zoom and pan, tools chosen from twelve (lasso, magic wand, crop, text, shapes…), layers, adjustments chosen from eleven, history. |
 | `spreadsheet` | A virtualised grid, a formula bar, sheet tabs, formulas that evaluate, formats, a chart of the selection. |
+| `content-editor` | Banners, messages and switches as items of fields, the page previewed as drafted or live, changes asked, approved and published. |
 
 ## Start a prototype in one command
 
@@ -121,6 +122,25 @@ Formulas: `+ - * / ^ & %`, comparisons, references (`B3`, `$B$3`, `Sheet2!B3`, `
 `AVERAGE`, `MIN`, `MAX`, `MEDIAN`, `COUNT`, `COUNTA`, `PRODUCT`, `ROUND`, `ABS`, `SQRT`, `IF`, `AND`, `OR`, `NOT`,
 `CONCAT`, `LEN`, `UPPER`, `LOWER`. Errors show as `#DIV/0!`, `#REF!`, `#NAME?`, `#VALUE!`, `#CIRC!` and `#ERROR!`.
 
+**content-editor**: `items` (what is live to begin with; the sample's where empty), `kinds` (of `banner`, `message`
+and `switch`), `audiences` (who an item is shown to, the first the usual), `approval` (true: changes are published only
+once approved), `approvers` (the first stands in for the app's approver in a prototype), `page` (the previewed page's
+`title` and `words`) and `now` (the time the preview is drawn at, for a message's From and Until).
+
+```json
+{
+  "items": [{ "id": "banner-1", "kind": "banner", "values": { "title": "Planned work tonight", "body": "Ordering pauses at 22:00.", "tone": "warn", "on": true, "audience": "Everyone" } }],
+  "kinds": ["banner", "switch"],
+  "approvers": ["Rowan"]
+}
+```
+
+A banner has a title, words, a tone (`info`, `good`, `warn`, `error`), on, who it is shown to and a link; a message
+the same with From and Until (`2026-12-14 18:00`) for a link; a switch a name, what it does, on and who it is for. The
+changes are asked to be approved (Ctrl+Shift+A), approved or sent back by the approver, and published (Ctrl+Shift+Enter)
+only once approved; one written after that is asked again. In an app, publishing is its `ContentSource`
+(`src/core/content.ts`), which may refuse in a sentence.
+
 ## The layout: what the person changed
 
 Panels are dragged by their tabs, docked on an edge, resized, hidden and shown. The layout is plain JSON:
@@ -152,7 +172,7 @@ findTemplates(templates.list(), 'a budget spreadsheet');   // the spreadsheet fi
 ```
 
 A template is its data (`info.ts`: panels, dock, defaults) and its `parts(app, options, kit)`, which registers views,
-commands, keys and menus. A new one copies the shape of the three, and comes with a browser check and shots.
+commands, keys and menus. A new one copies the shape of the four, and comes with a browser check and shots.
 
 ## The next ones worth having
 
