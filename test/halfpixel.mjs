@@ -43,14 +43,18 @@ try {
     const probe = document.createElement('span');
     probe.className = 'mg-field-label';
     document.body.append(probe);
-    const elsewhere = { fontSize: getComputedStyle(probe).fontSize };
+    const elsewhere = { fontSize: getComputedStyle(probe).fontSize, weight: getComputedStyle(probe).fontWeight };
+    // Gap 239: the label's weight as a variable an app sets, as a card type's at 600.
+    probe.style.setProperty('--mg-field-label-weight', '600');
+    elsewhere.set = getComputedStyle(probe).fontWeight;
     probe.remove();
-    return { heights: rows.map((one) => one.height), steps: rows.slice(1).map((one, at) => one.top - rows[at].top), label: [label.fontSize, label.lineHeight], usual: elsewhere.fontSize };
+    return { heights: rows.map((one) => one.height), steps: rows.slice(1).map((one, at) => one.top - rows[at].top), label: [label.fontSize, label.lineHeight], usual: elsewhere.fontSize, weight: elsewhere.weight, set: elsewhere.set };
   }, part);
   said(read.heights.length === 3 && read.heights.every((one) => near(one, 33.2)), `the rows ${read.heights.join(', ')} px tall`);
   said(read.steps.every((one) => near(one, 33.2)), `each row 33.2 px under the one before (${read.steps.map((one) => one.toFixed(2)).join(', ')})`);
   said(read.label.join(' ') === '12.5px 18.125px', `a label at ${read.label[0]} on ${read.label[1]} where the app sets its size`);
   said(read.usual === '12px', `and the kit's own elsewhere (${read.usual})`);
+  said(read.weight === '400' && read.set === '600', `its weight as it was (${read.weight}), or the app's by its variable (${read.set})`);
 
   // The keys still go row to row in a table of fractional rows.
   await page.locator(`${part} .mg-row [role="gridcell"]`).first().click();

@@ -48,6 +48,9 @@ try {
     return all;
   });
   const line = `${view} .mg-button-line.bare`;
+  // The pointer away from the lines, and the first line's ground let go of as it fades (it rested on the line now and then).
+  await page.mouse.move(5, 795);
+  await page.waitForFunction((line) => getComputedStyle(document.querySelector(line)).backgroundColor === 'rgba(0, 0, 0, 0)', line, { timeout: 3000 }).catch(() => {});
   const bare = await page.evaluate((line) => {
     const one = document.querySelector(line);
     const s = getComputedStyle(one);

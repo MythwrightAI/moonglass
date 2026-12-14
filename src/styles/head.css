@@ -570,6 +570,12 @@ a.mg-page-crumb:focus-visible {
   min-height: calc(30px * var(--mg-tall));
 }
 
+/* A tools panel's tab's mark at 12 px, as Mythwright's pinned tabs draw a page kind's (gap 245). */
+.mg-viewtabs-row.is-tools .mg-viewtab-icon .mg-icon {
+  width: calc(12px * var(--mg-size));
+  height: calc(12px * var(--mg-size));
+}
+
 .mg-viewtabs-row.is-tools .mg-viewtab:not([aria-selected='true']):hover::before {
   background: transparent;
 }

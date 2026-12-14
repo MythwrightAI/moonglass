@@ -4,6 +4,18 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.149.0 (2026-12-14)
+
+Key caps on the font's own line, a label's weight, a tools tab's mark at 12 px (gaps 238, 239 and 245).
+
+- A key cap's line is the font's own (`normal`), as Mythwright's `.key` has it by its `font`: 20 px tall, not 22.7 (gap
+  238). The shot `launch-parts` taken again.
+- `--mg-field-label-weight`: a field label's weight the app sets (a card type's at 600); unset, as it was (gap 239).
+- A tools panel's tab's mark at 12 px, as Mythwright's pinned tabs draw a page kind's (gap 245). The shot `tools-docs`
+  taken again.
+- `test/launch.mjs` moves the pointer off the lines before it reads a bare line's ground: it rested on the first now and
+  then.
+
 ## 0.148.0 (2026-12-14)
 
 Pinned with what is no line of the tree, Pinned's menus, a ⋯ only where a line has a menu, a picker's lines (gaps 184,

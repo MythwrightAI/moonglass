@@ -10,10 +10,12 @@
   margin-bottom: 12px;
 }
 
-/* A label's size is a variable an app sets where its own labels are another size (gap 158: Mythwright's workspace's 12.5). */
+/* A label's size is a variable an app sets where its own labels are another size (gap 158: Mythwright's workspace's 12.5),
+   and so its weight (gap 239: a card type's label at 600); unset, the weight is the label's as it was (inherited). */
 .mg-field-label {
   color: var(--mg-dim);
   font-size: calc(var(--mg-field-label-size, 12px) * var(--mg-size));
+  font-weight: var(--mg-field-label-weight);
 }
 
 .mg-field-problem,

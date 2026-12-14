@@ -12,6 +12,8 @@ demo entries, a decision entry, `docs/parts.md` and the changelog. Versions stay
 - The whole suite on 0.142.0's tree (8bc48a9), the batch's end, covering 0.136.0 to 0.142.0: 129 of 130 passed; `system`
   failed once on the palette offering the demo's System switches before System (their names began alike). Renamed
   Section switches in 0.143.0, after which `system`, `systemswitches` and `emojigroups` passed in three copies at once.
+- 0.149.0 (gaps 238, 239 and 245): `launch`, `tools` and `halfpixel` passed in three copies at once (shots
+  `launch-parts` and `tools-docs` taken again); `hotkeys` and `overlays` on its tree.
 - 0.148.0 (gaps 184, 211 and 214): `pinnedlines.mjs` passed in three copies at once; `outline`, `sidelines`,
   `outlines`, `library`, `tools`, `repo`, `lazy`, `steps` and `inboxside` on its tree.
 - 0.147.0 (gaps 270, 271, 280 to 283): `themes`, `systemswitches`, `emojigroups` and `pair` passed in three copies at

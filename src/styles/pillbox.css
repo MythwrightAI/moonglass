@@ -282,7 +282,8 @@
   background: var(--mg-raised-solid);
   color: var(--mg-dim);
   font: calc(11.5px * var(--mg-size)) var(--mg-font);
-  line-height: var(--mg-line-height, 1.45);
+  /* The font's own line, as Mythwright's `.key` has it (its `font` sets it so): a cap 20 px tall, not 22.7 (gap 238). */
+  line-height: normal;
   text-align: center;
 }
 
