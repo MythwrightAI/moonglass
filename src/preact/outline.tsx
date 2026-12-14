@@ -150,9 +150,16 @@ export interface OutlineProps {
   iconChanges?: (node: OutlineNode) => boolean;
   /** The line whose icon's picker is open, said on its button. */
   iconOpen?: string | null;
+  /**
+   * A `section` line as a line of the panel (the usual), or as Mythwright's Docs head a group (`group`, gap 125): a boxed
+   * fold 26 px tall, its name in 11 px capitals with its count after it, and what `endOf` gives at its right.
+   */
+  sections?: 'line' | 'group';
+  /** A line of two rows with its name strong (the usual, gap 114), or plain as Mythwright's Docs lines are (`plain`, gap 126). */
+  two?: 'strong' | 'plain';
 }
 
-export function Outline({ source, label, onOpen, pinned = [], onPinned, recent: given, onRecent, fold = 'chevron', buttons = [], onRefused, expanded, onExpanded, show = {}, current: currentGiven, head, icon, guides, sideKeys = 'all', cursor: cursorGiven, onCursor, branchClick = 'open', onAction, tags = 'box', cursorMark = 'always', marks = 'read', indent = 'depth', insideSaid, tagInk = 'quiet', endOf, onIcon, iconChanges, iconOpen }: OutlineProps) {
+export function Outline({ source, label, onOpen, pinned = [], onPinned, recent: given, onRecent, fold = 'chevron', buttons = [], onRefused, expanded, onExpanded, show = {}, current: currentGiven, head, icon, guides, sideKeys = 'all', cursor: cursorGiven, onCursor, branchClick = 'open', onAction, tags = 'box', cursorMark = 'always', marks = 'read', indent = 'depth', insideSaid, tagInk = 'quiet', endOf, onIcon, iconChanges, iconOpen, sections = 'line', two = 'strong' }: OutlineProps) {
   useHeard((heard) => (source.listen ? source.listen(heard) : () => {}));
   const had = source.nodes();
   // Lazy things' children as they are fetched (decision 0067): a loading line, then the children or the refusal.
@@ -274,6 +281,8 @@ export function Outline({ source, label, onOpen, pinned = [], onPinned, recent: 
     if (event.key === 'Enter' && node) {
       event.preventDefault();
       if (node.placeholder) return node.placeholder === 'refused' ? askAgain(node) : undefined;
+      const fold = sections === 'group' && node.line === 'section' ? lines.find((one) => (one as { node: OutlineNode }).node.id === node.id) : undefined;
+      if (fold?.branch) return toggle(node.id, !fold.open);
       return openThing(node);
     }
     // i opens the line's icon, where it may be changed.
@@ -359,7 +368,7 @@ export function Outline({ source, label, onOpen, pinned = [], onPinned, recent: 
     );
 
   return (
-    <div class="mg-outline" data-fold={fold} data-label={label} data-guides={guides || undefined} data-tags={tags === 'words' ? 'words' : undefined} data-cursor={cursorMark === 'always' ? undefined : cursorMark} data-indent={indent === 'none' ? 'none' : undefined} data-tag-ink={tagInk === 'accent' ? 'accent' : undefined} onKeyDown={(event) => event.key === 'Escape' && drag && (event.preventDefault(), (pressed.current = null), setDrag(null))}>
+    <div class="mg-outline" data-fold={fold} data-label={label} data-guides={guides || undefined} data-tags={tags === 'words' ? 'words' : undefined} data-cursor={cursorMark === 'always' ? undefined : cursorMark} data-indent={indent === 'none' ? 'none' : undefined} data-tag-ink={tagInk === 'accent' ? 'accent' : undefined} data-sections={sections === 'group' ? 'group' : undefined} data-two={two === 'plain' ? 'plain' : undefined} onKeyDown={(event) => event.key === 'Escape' && drag && (event.preventDefault(), (pressed.current = null), setDrag(null))}>
       {head && (
         <div class="mg-outline-head">
           <div class="mg-outline-head-row">
@@ -454,7 +463,8 @@ export function Outline({ source, label, onOpen, pinned = [], onPinned, recent: 
                 if (drag) return;
                 setCursor(node.id);
                 if (node.placeholder) return node.placeholder === 'refused' ? askAgain(node) : undefined;
-                if (line.branch && ((event.target as HTMLElement).closest('.mg-outline-twist') || branchClick === 'toggle')) return toggle(node.id, !line.open);
+                // A group's head (`sections="group"`) is its fold, pressed anywhere but on what the app put at its end.
+                if (line.branch && ((event.target as HTMLElement).closest('.mg-outline-twist') || branchClick === 'toggle' || (sections === 'group' && node.line === 'section'))) return toggle(node.id, !line.open);
                 openThing(node);
               }}
             >

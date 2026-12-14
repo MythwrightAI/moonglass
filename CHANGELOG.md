@@ -4,6 +4,18 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.98.0 (2026-12-14)
+
+A tools panel's row of tabs and a channel's Docs drawn as Mythwright's (gaps 125 to 127; decision 0118).
+
+- `ViewTabs` takes `look="tools"` (the row beside a channel: 14 px under the top, 10 px in, the tabs as tall as the
+  row), `start` (the » that folds it), `onDrop` with a tab's `drop` (a 16 px × on the tab shown and one pointed at, and
+  Delete) and turns a row too narrow along with the wheel; each tab says `data-tab`.
+- `Outline` takes `sections="group"` (a group's head as the Docs': a boxed fold 26 px tall pressed anywhere, the name in
+  11 px capitals on 15.95, the count after it, `endOf` at its right; groups 10 px apart, lines 4) and `two="plain"` (a
+  two-row line of 38.5 px, 13 on 16.9 over 12 on 15.6). `mg-button small` is a 26 px quiet button.
+- The demo's Tools, from the palette; `test/tools.mjs` with the shot `tools-docs`.
+
 ## 0.97.0 (2026-12-14)
 
 A column's icon and a page's icon changed where they stand, as Mythwright's (gaps 123 and 124; decision 0117).

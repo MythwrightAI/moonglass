@@ -51,6 +51,8 @@ demo entries, a decision entry, `docs/parts.md` and the changelog. Versions stay
 - 0.92.0 (gap 119, moonglass-27): `columns.mjs` passed in three copies at once; `kit`, `trials`, `settings`, `drawer` and
   `glides` on its tree.
 - The whole suite on 0.95.0's tree (1c57986), the batch's end: 88 of 88 passed.
+- 0.98.0 (gaps 125 to 127, moonglass-32): `tools.mjs` passed in three copies at once; `outline`, `outlines`, `packages`,
+  `steps`, `repo`, `heads`, `views` and `glides` on its tree.
 - 0.97.0 (gaps 123 and 124, moonglass-31): `library.mjs` passed in three copies at once; `icons`, `views`, `outline` and
   `outlines` on its tree.
 - 0.96.0 (gap 122, moonglass-30): `icons.mjs` passed in three copies at once.
@@ -149,13 +151,15 @@ A7. **Gaps 110 to 113 from the client's inventory** (the coordinator, 2026-12-14
      20.3 with its count beside it and a line under the head inside that room; the kit's `Panel` draws 15 on 21.75 across
      the width with the count at its right (`about.css`).
 A11. **Gaps 122 to 128 from the client** (its `docs/parity.md`, posted after 0.93; the measures are there). 122 (the
-   icon picker's find box 32 px under any look) done in 0.96.0. 123 and 124 done in 0.97.0 (decision 0117). Left, in its order: **123** a column's icon chosen from
+   icon picker's find box 32 px under any look) done in 0.96.0. 123 and 124 done in 0.97.0 (decision 0117), 125 to 127 in 0.98.0 (decision 0118). Left, in its order: **123** a column's icon chosen from
    the column's menu (TableViews' column menu with room for the app's lines, a field's own icon drawn in its head);
    **124** a page's icon as a button of its own in an Outline line, opening the picker; **125** a group's head as
    Mythwright's Docs (a boxed fold, 11 px capitals on 15.95, the count after it, the app's act at its right); **126** a
    two-row line of 38.5 px (13 on 16.9 over 12 on 15.6) and a quiet head button of 26 px; **127** the tools panel's
    row of tabs (the client's, not built; ViewTabs would carry it); **128** a tone's mark alone and a choice of the nine
-   tones as round swatches outside the picker.
+   tones as round swatches outside the picker. Then **129** (the coordinator, 2026-12-14): `CanvasFrame` with no layers
+   column and no side column, for views that span the whole frame (Mythwright's design Library and Site), before the
+   Simulation template.
 A10. **Gap 121 from the client** (the coordinator, 2026-12-14): a details list's value 25.6 px tall as Mythwright's
    `.doc-prop-value`, where 0.91.0 drew 22. Done in 0.94.0.
 A9. **Gap 120 from the client** (its `docs/parity.md`, phase 20): an inspector's own fields (Name, the kind and id

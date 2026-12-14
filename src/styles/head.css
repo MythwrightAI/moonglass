@@ -489,3 +489,63 @@ a.mg-page-crumb:focus-visible {
   background: var(--mg-accent);
   pointer-events: none;
 }
+
+/* What stands before the tabs (a tools panel's »). */
+.mg-viewtabs-start {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+}
+
+/* A tab's × (gap 127): 16 px, faint, drawn on the tab shown and on one pointed at or with the keyboard, there unseen on
+   the rest so nothing moves as it comes; under a finger, which points at nothing, always drawn. */
+.mg-viewtab-drop {
+  display: grid;
+  place-items: center;
+  width: calc(16px * var(--mg-tall));
+  height: calc(16px * var(--mg-tall));
+  margin-right: -4px;
+  border-radius: var(--mg-radius);
+  color: var(--mg-faint);
+  font-weight: 400;
+}
+
+.mg-viewtab-drop:hover {
+  background: color-mix(in srgb, var(--mg-text) 9%, var(--mg-panel-solid));
+  color: var(--mg-text);
+}
+
+@media (hover: hover) {
+  .mg-viewtab:not([aria-selected='true']):not(:hover):not(:focus-visible) .mg-viewtab-drop {
+    opacity: 0;
+  }
+}
+
+/* A tools panel's row of tabs (`look="tools"`, gap 127), as Mythwright's beside a channel: 14 px over it and 10 at its
+   sides, no line across under it, the tabs as tall as the row (29 px at least) down to its foot, at least 30 px each,
+   and the one pointed at keeping the panel's ground, told by its words. */
+.mg-viewtabs-row.is-tools {
+  gap: 6px;
+  padding: calc(14px * var(--mg-density)) 10px 0;
+}
+
+.mg-viewtabs-row.is-tools > .mg-viewtabs {
+  flex: 0 1 auto;
+  align-self: stretch;
+  align-items: stretch;
+  min-height: calc(29px * var(--mg-size));
+}
+
+.mg-viewtabs-row.is-tools .mg-viewtab {
+  height: auto;
+  min-height: calc(30px * var(--mg-tall));
+}
+
+.mg-viewtabs-row.is-tools .mg-viewtab:not([aria-selected='true']):hover::before {
+  background: transparent;
+}
+
+.mg-viewtabs-row.is-tools > .mg-viewtabs-start {
+  align-self: center;
+  margin-right: 2px;
+}

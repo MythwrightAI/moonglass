@@ -877,6 +877,24 @@ const icons = [{ name: 'calendar', words: 'date,schedule' }, …];
 
 `test/library.mjs` with the shot `library-icons`. The demo's Library, from the palette.
 
+## A tools panel's row of tabs, and groups as Mythwright's Docs
+
+```tsx
+<ViewTabs label="Tools" look="tools" tabs={[{ id: 'thread', name: 'Thread', drop: 'Close the thread' }, { id: 'docs', name: 'Docs' }]}
+  at={at} onPick={setAt} onDrop={close} onAdd={addTab} start={<IconButton label="Close the tools panel" icon="fold" onPress={fold} />} />
+<Outline … fold="box" indent="none" sections="group" two="plain" expanded={open} onExpanded={setOpen}
+  endOf={(node) => node.id === 'documents' && <button class="mg-control mg-button ghost small">Add a document</button>} />
+```
+
+- Decision 0118, gaps 125 to 127: `look="tools"` is the row beside a channel, 14 px under the panel's top and 10 px in,
+  the tabs as tall as the row; a tab with `drop` has a 16 px × shown on the tab shown and one pointed at, and Delete;
+  `start` stands before the tabs; the wheel turns a row too narrow for them.
+- `sections="group"`: a section's line a boxed fold 26 px tall pressed anywhere (or Enter) to fold, its name in 11 px
+  capitals at 650 on 15.95 with its count after it, `endOf` at its right; groups 10 px apart, lines 4; leaves keep no
+  room for a fold. `two="plain"`: a line 38.5 px, 13 px on 16.9 over 12 on 15.6, the name at 400. `mg-button small`: 26 px.
+
+`test/tools.mjs` with the shot `tools-docs`. The demo's Tools, from the palette.
+
 ## A record's properties as a details list, and a row's Open
 
 ```tsx

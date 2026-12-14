@@ -1,0 +1,41 @@
+/* The demo's Tools (demo/tools.tsx): a channel and the tools panel at its right, as Mythwright's client lays them. */
+
+.demo-tools {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 340px;
+  height: 100%;
+  min-height: 0;
+}
+
+.demo-tools.is-folded {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.demo-tools-channel {
+  min-width: 0;
+  padding: 14px 20px;
+}
+
+.demo-tools-title {
+  margin: 0 0 10px;
+  font-size: calc(20px * var(--mg-size));
+}
+
+.demo-tools-panel {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  min-height: 0;
+  min-width: 0;
+  border-left: 1px solid var(--mg-line);
+}
+
+.demo-tools-body {
+  min-height: 0;
+  overflow: auto;
+  padding: calc(12px * var(--mg-density)) 12px;
+}
+
+.demo-tools-says {
+  margin: 0;
+  color: var(--mg-dim);
+}

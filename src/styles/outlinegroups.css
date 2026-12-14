@@ -1,0 +1,76 @@
+/*
+ * An outline's groups as Mythwright's Docs head them (`sections="group"`, gap 125): a section's line a boxed fold 26 px
+ * tall standing 6 px further out than the lines under it, its name in 11 px capitals at 650 on 1.45 (15.95 px), its
+ * count straight after it in the faint ink at 400, and what the app gives at its end (`endOf`, Add a document) at its
+ * right. Groups stand 10 px apart and their lines 4 px; a leaf keeps no room for a fold. Lines of two rows drawn plain
+ * (`two="plain"`, gap 126): 13 px on 16.9 over 12 px on 15.6, 3 px over and under, 38.5 px in all, the name at 400.
+ * And a quiet button of 26 px for a group's head (`mg-button small`).
+ */
+.mg-outline[data-sections='group'] .mg-outline-tree {
+  display: grid;
+  gap: 4px;
+}
+
+.mg-outline[data-sections='group'] .mg-outline-line-section {
+  height: calc(26px * var(--mg-tall));
+  padding-left: calc(var(--mg-outline-in, 6px) - 6px);
+  color: var(--mg-dim);
+  font-size: calc(11px * var(--mg-size));
+  line-height: 1.45;
+}
+
+.mg-outline[data-sections='group'] .mg-outline-line-section:not(:first-child) {
+  margin-top: calc(6px * var(--mg-density));
+}
+
+.mg-outline[data-sections='group'] .mg-outline-line-section:hover {
+  color: var(--mg-text);
+}
+
+.mg-outline[data-sections='group'] .mg-outline-line-section > .mg-outline-name {
+  flex: 0 1 auto;
+  color: inherit;
+  font-size: inherit;
+  font-weight: 650;
+}
+
+.mg-outline[data-sections='group'] .mg-outline-line-section > .mg-outline-count {
+  margin-left: 0;
+  color: var(--mg-faint);
+  font-family: inherit;
+  font-size: inherit;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+
+.mg-outline[data-sections='group'] .mg-outline-line-section > .mg-outline-end {
+  margin-left: auto;
+  font-size: calc(13px * var(--mg-size));
+}
+
+.mg-outline[data-sections='group'] .mg-outline-line:not(.mg-outline-line-section) > .mg-outline-twist.mg-outline-leaf {
+  display: none;
+}
+
+.mg-outline[data-two='plain'] .mg-outline-line.is-two {
+  padding-top: calc(3px * var(--mg-density));
+  padding-bottom: calc(3px * var(--mg-density));
+  line-height: 1.3;
+}
+
+.mg-outline[data-two='plain'] .mg-outline-line.is-two .mg-outline-two {
+  gap: 0;
+}
+
+.mg-outline[data-two='plain'] .mg-outline-line.is-two .mg-outline-name {
+  font-weight: 400;
+}
+
+.mg-control.mg-button.small {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: calc(26px * var(--mg-tall));
+  min-height: 0;
+  padding: 0 8px;
+}

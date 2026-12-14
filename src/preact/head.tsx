@@ -189,6 +189,8 @@ export interface ViewTabItem {
   id: string;
   name: string;
   icon?: ComponentChildren;
+  /** What its × says, where it may be taken away (`onDrop`): drawn on the tab shown and one pointed at, and Delete on it. */
+  drop?: string;
 }
 
 export interface ViewTabsProps {
@@ -209,12 +211,29 @@ export interface ViewTabsProps {
   addLabel?: string;
   /** What stands at the right end of the tabs' row (gap 50): an action of the thing's own, as a board's Add card. */
   end?: ComponentChildren;
+  /** Told a tab taken away by its × or by Delete on it (gap 127). */
+  onDrop?: (id: string) => void;
+  /** What stands at the row's start, before the tabs (a tools panel's » that folds it away). */
+  start?: ComponentChildren;
+  /**
+   * A thing's views (the usual), or the row of a tools panel beside a channel as Mythwright's (`tools`, gap 127): 14 px
+   * over it and 10 at its sides, the tabs as tall as the row down to its foot, the one pointed at told by its words alone.
+   */
+  look?: 'views' | 'tools';
 }
 
+/** Turns a row of tabs wider than it is along with the wheel. */
+const sideways = (event: WheelEvent) => {
+  const row = event.currentTarget as HTMLElement;
+  if (row.scrollWidth <= row.clientWidth || Math.abs(event.deltaX) >= Math.abs(event.deltaY)) return;
+  row.scrollLeft += event.deltaY;
+  event.preventDefault();
+};
+
 /** A thing's views as tabs, each with its layout's icon, the one shown in the text's ink with a line under it. */
-export function ViewTabs({ label, tabs, at, onPick, menu, renaming, onRenamed, onAdd, addMenu, addLabel = 'New view', end }: ViewTabsProps) {
+export function ViewTabs({ label, tabs, at, onPick, menu, renaming, onRenamed, onAdd, addMenu, addLabel = 'New view', end, onDrop, start, look = 'views' }: ViewTabsProps) {
   const list = (
-    <div class="mg-viewtabs" role="tablist" aria-label={`${label}: views`}>
+    <div class="mg-viewtabs" role="tablist" aria-label={look === 'tools' ? label : `${label}: views`} onWheel={sideways}>
       <Glide chosen='[aria-selected="true"]' class="mg-viewtabs-mark" axis="x" />
       {tabs.map((one) =>
         renaming === one.id ? (
@@ -223,20 +242,44 @@ export function ViewTabs({ label, tabs, at, onPick, menu, renaming, onRenamed, o
             <Renamed name={one.name} onDone={(name) => onRenamed?.(one.id, name)} />
           </span>
         ) : (
-          <button key={one.id} type="button" role="tab" class="mg-viewtab" aria-selected={one.id === at} data-menu={menu} data-menu-context={menu ? one.id : undefined} onClick={() => onPick(one.id)}>
+          <button
+            key={one.id}
+            type="button"
+            role="tab"
+            class="mg-viewtab"
+            data-tab={one.id}
+            aria-selected={one.id === at}
+            aria-keyshortcuts={one.drop && onDrop ? 'Delete' : undefined}
+            data-menu={menu}
+            data-menu-context={menu ? one.id : undefined}
+            onClick={() => onPick(one.id)}
+            onKeyDown={one.drop && onDrop ? (event) => event.key === 'Delete' && (event.preventDefault(), onDrop(one.id)) : undefined}
+          >
             {one.icon && <span class="mg-viewtab-icon">{one.icon}</span>}
             <span class="mg-viewtab-name">{one.name}</span>
+            {one.drop && onDrop && (
+              <span
+                class="mg-viewtab-drop"
+                role="button"
+                aria-label={one.drop}
+                {...tooltip(one.drop, 'Delete')}
+                onClick={(event) => (event.stopPropagation(), onDrop(one.id))}
+              >
+                ×
+              </span>
+            )}
           </button>
         ),
       )}
       {(onAdd || addMenu) && <IconButton label={addLabel} icon="plus" class="mg-viewtabs-add" menu={addMenu} onPress={onAdd} />}
     </div>
   );
-  if (!end) return list;
+  if (!end && !start && look !== 'tools') return list;
   return (
-    <div class="mg-viewtabs-row">
+    <div class={`mg-viewtabs-row${look === 'tools' ? ' is-tools' : ''}`}>
+      {start && <span class="mg-viewtabs-start">{start}</span>}
       {list}
-      <span class="mg-viewtabs-end">{end}</span>
+      {end && <span class="mg-viewtabs-end">{end}</span>}
     </div>
   );
 }
