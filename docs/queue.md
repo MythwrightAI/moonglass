@@ -100,8 +100,10 @@ A6. **What the client's road steps 9 and 10 wait on** (the coordinator, 2026-12-
    - **Step 10, design**: the parts the design canvas borrows from the kit (inventory 25, the parity's step 10): snapping
      with guides, a layers tree and an inspector, measured against Mythwright's Design page; then `FrameCanvas` itself
      (0068) after canvas-mix. Where to read in `mythwright-app/ui/src`: `views/designlayers.tsx` (85 lines),
-     `views/designinspector.tsx` (210), `views/designcanvas.tsx` (993), snapping in `views/designedit.tsx` and
-     `designauto.ts`; the kit has `Outline` for the tree and `PropertyView` and `SettingsLines` for an inspector to start
+     `views/designinspector.tsx` (210), `views/designcanvas.tsx` (993), snapping as plain values in `snapping.ts` (108
+     lines: `snapped` within 6 px over the zoom, `gaps` to the nearest neighbour each side, `placeAmong`) used by
+     `views/designedit.tsx`, and `designauto.ts`; a first version is `snapping.ts` carried into the kit's core with its
+     cases and an overlay drawing its guides and gaps; the kit has `Outline` for the tree and `PropertyView` and `SettingsLines` for an inspector to start
      from.
 B. **The sign-in part**, in 0.75.0 (moonglass-10), drafted and kept outside the repository in
    `compare/target/mg-signin-wip/` beside the workspace (the part, its stylesheet, the demo page, the check, its
