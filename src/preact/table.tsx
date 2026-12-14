@@ -151,9 +151,10 @@ export interface TableLookProps extends TableLook {
   /**
    * A line of the app's under one row, across it (an agent's "Needs a key", gap 134), or null for none: a row with one
    * is taller by the line as one drawn measures, so the list is still laid out by arithmetic. Asked of every row as the
-   * table draws, by its index, so it is for a list in hand.
+   * table draws, by its index, so it is for a list in hand. Several lines (an array of them) each stand on a line of
+   * their own, the row taller by each (gap 210: an agent needing two keys).
    */
-  under?: (index: number) => ComponentChildren | null;
+  under?: (index: number) => ComponentChildren | readonly ComponentChildren[] | null;
   /**
    * Each row a card of its fields, each said by its field's name, where the table's own room is narrower than this
    * many pixels (a side peek beside it, a phone), or always with `true` (gap 56). A card is a line a field, cut where
@@ -293,13 +294,15 @@ export function TableView(props: TableViewProps) {
   // The app's lines under single rows, and the room each takes, as one drawn measures.
   const [underTall, setUnderTall] = useState<number | null>(null);
   const underGuess = useRowHeight(30);
-  const underRows = new Map<number, ComponentChildren>();
+  const underRows = new Map<number, readonly ComponentChildren[]>();
   if (rowUnder && !asCards) {
     for (let index = 0; index < count; index += 1) {
-      const line = rowUnder(index);
-      if (line === null || line === undefined) continue;
-      underRows.set(index, line);
-      rooms.push({ at: index, px: underTall ?? underGuess });
+      const given = rowUnder(index);
+      if (given === null || given === undefined) continue;
+      const lines = Array.isArray(given) ? (given as readonly ComponentChildren[]) : [given as ComponentChildren];
+      if (!lines.length) continue;
+      underRows.set(index, lines);
+      rooms.push({ at: index, px: (underTall ?? underGuess) * lines.length });
     }
   }
   const space = spaced(ROW, total, rooms);
@@ -937,12 +940,12 @@ export function TableView(props: TableViewProps) {
                   {!isNew && row && <IconButton label={`More for row ${source.numberAt?.(index) ?? index + 1}`} icon="more" menu={rowMenu} menuContext={rowMenuContext ? rowMenuContext(row, index) : String(index)} />}
                 </div>
               )}
-              {underRows.has(index) && (
+              {(underRows.get(index) ?? []).map((line, at) => (
                 // A press here is the app's: the row is not chosen or opened by it.
-                <div class="mg-row-under" role="gridcell" onClick={(event) => event.stopPropagation()} onDblClick={(event) => event.stopPropagation()}>
-                  {underRows.get(index)}
+                <div key={`under-${at}`} class="mg-row-under" role="gridcell" onClick={(event) => event.stopPropagation()} onDblClick={(event) => event.stopPropagation()}>
+                  {line}
                 </div>
-              )}
+              ))}
             </div>
           );
         })}

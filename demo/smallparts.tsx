@@ -11,10 +11,11 @@ import { useState } from 'preact/hooks';
 import type { Reaction } from '../src/core/emoji.ts';
 import { Badge, Field, FigureTable, ownEmoji, Panel, Reactions, Segmented, StatTile, TableView } from '../src/preact/index.ts';
 
-const AGENTS: { name: string; now: string; program: string; key?: string }[] = [
+const AGENTS: { name: string; now: string; program: string; key?: string | string[] }[] = [
   { name: 'builder', now: 'Working on SO-52041', program: 'stand-in' },
   { name: 'painter', now: 'Waiting', program: 'stand-in', key: 'PAINT_KEY' },
   { name: 'checker', now: 'Idle', program: 'stand-in' },
+  { name: 'inspector', now: 'Waiting', program: 'stand-in', key: ['CAMERA_KEY', 'LEDGER_KEY'] },
 ];
 
 const agents: TableSource = {
@@ -194,17 +195,20 @@ export function addSmallParts(app: MoonGlass): void {
               look="list"
               under={(index) => {
                 const key = AGENTS[index]?.key;
-                return key ? (
-                  <span class="demo-needs-key">
-                    <Badge tone="warn" look="words">
-                      Needs a key
-                    </Badge>
-                    <code>{key}</code>
-                    <button type="button" class="mg-control mg-button" onClick={() => app.toasts.add(`${AGENTS[index]!.name}: its key is asked for`)}>
-                      Set
-                    </button>
-                  </span>
-                ) : null;
+                // One line a key (gap 210): an agent needing two has two.
+                return key
+                  ? [key].flat().map((one) => (
+                      <span class="demo-needs-key">
+                        <Badge tone="warn" look="words">
+                          Needs a key
+                        </Badge>
+                        <code>{one}</code>
+                        <button type="button" class="mg-control mg-button" onClick={() => app.toasts.add(`${AGENTS[index]!.name}: ${one} is asked for`)}>
+                          Set
+                        </button>
+                      </span>
+                    ))
+                  : null;
               }}
             />
           </section>

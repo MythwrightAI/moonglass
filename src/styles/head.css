@@ -643,11 +643,28 @@ a.mg-page-crumb:focus-visible {
   min-width: 0;
   font-size: inherit;
   font-weight: 650;
+  /* On the path's line, as Mythwright's crumbs are one span of it (gap 200). */
+  line-height: inherit;
   letter-spacing: 0;
 }
 
 .mg-page-path .mg-page-said {
   color: var(--mg-faint);
+}
+
+/* What follows the title on its line (gap 200): on the title's baseline, 10 px after it; a choice's words centred in
+   their option, so its baseline is theirs as Mythwright's pills have it. */
+.mg-page-path .mg-page-beside {
+  display: inline-flex;
+  flex: none;
+  align-items: baseline;
+  max-width: 100%;
+}
+
+.mg-page-path .mg-page-beside .mg-segmented [role='radio'] {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
 }
 
 .mg-page-path > .mg-page-body {

@@ -6,6 +6,7 @@
 // under the words where a browser has none). Choosing words offers Comment, as Ctrl+Alt+M does.
 //
 //   <CommentedProse source={comments} label="Guide" people={people} me="Ada"><Prose source={markdown} /></CommentedProse>
+//   <CommentedProse layout="list" …>   in a narrow place: the threads listed after the words, the one opened held at the foot
 
 import type { ComponentChildren } from 'preact';
 import { useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
@@ -21,6 +22,13 @@ import { useHeard } from './workbench.tsx';
 export interface CommentedProseProps extends Omit<CommentedTextProps, 'text'> {
   /** The page as the app draws it. */
   children: ComponentChildren;
+  /**
+   * `list` (gap 183): for a narrow place, the threads listed after the words, a line each of its quote and how many
+   * comments it has (Mythwright's article in a drawer), and the one opened held at the foot with the words in sight.
+   */
+  layout?: 'margin' | 'list';
+  /** The list's heading in the list layout: "Comments on this page" by default. */
+  listHeading?: string;
 }
 
 /** What holds a block of words: the nearest of these round a word. */
@@ -147,7 +155,7 @@ function paint(): void {
 }
 const highlighting = () => typeof CSS !== 'undefined' && 'highlights' in CSS;
 
-export function CommentedProse({ source, label, people, offers, me, children }: CommentedProseProps) {
+export function CommentedProse({ source, label, people, offers, me, children, layout = 'margin', listHeading = 'Comments on this page' }: CommentedProseProps) {
   useHeard((heard) => (source.listen ? source.listen(heard) : () => {}));
   const id = useMemo(() => (parts += 1), []);
   const body = useRef<HTMLDivElement>(null);
@@ -189,7 +197,7 @@ export function CommentedProse({ source, label, people, offers, me, children }: 
   useLayoutEffect(() => {
     const side = margin.current;
     const box = body.current;
-    if (!side || !box || !page.current) return;
+    if (!box || !page.current) return;
     // The page as drawn now: where the words drawn anew differ from those read, read again and laid out then.
     const now = readBlocks(page.current);
     if (now.blocks.length !== read.blocks.length || now.blocks.some((one, at) => one.text !== read.blocks[at]!.text)) return setRead(now);
@@ -214,6 +222,8 @@ export function CommentedProse({ source, label, people, offers, me, children }: 
       );
       if (JSON.stringify(next) !== JSON.stringify(boxes)) setBoxes(next);
     }
+    // In the list layout the one thread shown is held at the foot, not laid beside its words.
+    if (!side || layout === 'list') return;
     const top = side.getBoundingClientRect().top;
     const wanted: { id: string; y: number; height: number }[] = [];
     for (const card of side.querySelectorAll<HTMLElement>('[data-thread]')) {
@@ -288,8 +298,29 @@ export function CommentedProse({ source, label, people, offers, me, children }: 
     }
   };
 
+  const held = layout === 'list' ? [...shown, ...gone].find((one) => one.thread.id === chosen)?.thread ?? null : null;
+  const margins = (
+    <CommentMargin
+      label={label}
+      margin={margin}
+      shown={layout === 'list' ? (held ? [held] : []) : shown.map((one) => one.thread)}
+      gone={layout === 'list' ? [] : gone.map((one) => one.thread)}
+      drafting={drafting}
+      onCancel={() => setDrafting(null)}
+      chosen={chosen}
+      onChoose={setChosen}
+      outgoing={outgoing}
+      people={people}
+      offers={offers}
+      resolvedToo={resolvedToo}
+      onResolvedToo={setResolvedToo}
+      send={send}
+      resolve={(thread) => ask(() => source.resolve(thread.id, !thread.resolved))}
+    />
+  );
+  const listed = [...shown, ...gone];
   return (
-    <div class="mg-commented mg-commented-prose">
+    <div class={`mg-commented mg-commented-prose${layout === 'list' ? ' is-list' : ''}`}>
       <div ref={body} class="mg-commented-body">
         {boxes.map((one, at) => (
           <span key={`${one.id}-${at}`} class={`mg-commented-box${one.open ? ' mg-commented-lit' : ''}`} data-threads={one.id} style={{ left: `${one.left}px`, top: `${one.top}px`, width: `${one.width}px`, height: `${one.height}px` }} />
@@ -313,23 +344,28 @@ export function CommentedProse({ source, label, people, offers, me, children }: 
           </button>
         )}
       </div>
-      <CommentMargin
-        label={label}
-        margin={margin}
-        shown={shown.map((one) => one.thread)}
-        gone={gone.map((one) => one.thread)}
-        drafting={drafting}
-        onCancel={() => setDrafting(null)}
-        chosen={chosen}
-        onChoose={setChosen}
-        outgoing={outgoing}
-        people={people}
-        offers={offers}
-        resolvedToo={resolvedToo}
-        onResolvedToo={setResolvedToo}
-        send={send}
-        resolve={(thread) => ask(() => source.resolve(thread.id, !thread.resolved))}
-      />
+      {layout === 'list' ? (
+        <>
+          {listed.length > 0 && (
+            <section class="mg-commented-list" aria-label={listHeading}>
+              <h3 class="mg-commented-list-head">{listHeading}</h3>
+              <ul>
+                {listed.map(({ thread }) => (
+                  <li key={thread.id}>
+                    <button type="button" class="mg-commented-line" aria-pressed={chosen === thread.id} onClick={() => setChosen(chosen === thread.id ? null : thread.id)}>
+                      <q>{thread.anchor.quote}</q>
+                      <span class="mg-commented-count">{thread.said.length === 1 ? '1 comment' : `${thread.said.length} comments`}</span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+          {(held || drafting) && <div class="mg-commented-held">{margins}</div>}
+        </>
+      ) : (
+        margins
+      )}
     </div>
   );
 }

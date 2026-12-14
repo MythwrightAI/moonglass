@@ -33,6 +33,11 @@ export interface PageHeadProps {
    * path's size (`page-path-size`), what is said beside it on its baseline in the faint ink, the body filling under it.
    */
   look?: 'big' | 'compact' | 'top' | 'path';
+  /**
+   * What follows the title on its line in the path look, before what is said (gap 200: a file's View and Edit, as
+   * Mythwright's file head has them after the name), on the same baseline; the actions stay at the right.
+   */
+  beside?: ComponentChildren;
   /** Where the page is, a path above its head (`shop › Notes`), or before its title in the top row; each step but the
    *  last goes there. */
   where?: readonly PageWhere[];
@@ -54,7 +59,7 @@ export interface PageHeadProps {
 }
 
 /** A page's head (decision 0069): its title, its buttons at the right; the body scrolls under it. */
-export function PageHead({ title, said, actions, quiet, children, label, look = 'big', where, sep = '›', icon, wrap = false, actionsAt = 'end' }: PageHeadProps) {
+export function PageHead({ title, said, actions, quiet, children, label, look = 'big', where, sep = '›', icon, wrap = false, actionsAt = 'end', beside }: PageHeadProps) {
   const path = (steps: readonly PageWhere[], lastIsPage: boolean) =>
     steps.map((step, at) => {
       const last = lastIsPage && at === steps.length - 1;
@@ -122,6 +127,7 @@ export function PageHead({ title, said, actions, quiet, children, label, look = 
                 {title}
               </h1>
             </span>
+            {beside && <span class="mg-page-beside">{beside}</span>}
             {said && <span class="mg-page-said">{said}</span>}
           </div>
           {wrap && (actions || quiet) && <span class="mg-page-grow" aria-hidden="true" />}

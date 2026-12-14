@@ -39,7 +39,7 @@ try {
   await page.waitForFunction((part) => {
     const rows = [...document.querySelectorAll(`${part} .mg-row`)];
     const under = document.querySelector(`${part} .mg-row-under`);
-    return rows.length === 3 && Math.abs(rows[1].getBoundingClientRect().bottom - under.getBoundingClientRect().bottom) < 1.5;
+    return rows.length === 4 && Math.abs(rows[1].getBoundingClientRect().bottom - under.getBoundingClientRect().bottom) < 1.5;
   }, part, { timeout: 5000 });
 
   // The view gives the keyboard to what it holds a frame or so after it opens: let that come, then let it go, so the
@@ -74,8 +74,11 @@ try {
       };
     }, part);
   let at = await read();
-  const [first, painter, last] = at.rows;
-  said(!first.under && painter.under && !last.under, 'only the painter has a line under its row');
+  const [first, painter, last, inspector] = at.rows;
+  said(!first.under && painter.under && !last.under && inspector.under, 'only the painter and the inspector have lines under their rows');
+  // Gap 210: an agent needing two keys has a line for each, its row taller by both.
+  const lines = await page.evaluate((part) => document.querySelectorAll(`${part} .mg-row-under`).length, part);
+  said(lines === 3 && near(inspector.height, first.height + 2 * at.under.height, 1) && near(inspector.top, last.bottom, 1), `the inspector's two keys are a line each (${lines} lines in all), its row ${inspector.height.toFixed(1)} px`);
   said(near(first.height, last.height) && near(painter.height, first.height + at.under.height, 1), `its row is ${painter.height} px, a row's ${first.height} and the line's ${at.under.height}`);
   said(near(last.top, painter.bottom, 1) && near(painter.top, first.bottom, 1), 'the rows under it are laid on after it');
   said(near(at.under.left, painter.left, 1) && near(at.under.width, painter.width, 1) && at.under.top >= painter.top + first.height - 1.5, `the line stands across the row (${at.under.width} px) under its cells`);
@@ -87,7 +90,7 @@ try {
   await pictures.look(page, 'row-under', { clip: { x: Math.floor(b.x) - 4, y: Math.floor(b.y) - 4, width: Math.ceil(b.width) + 8, height: Math.ceil(b.height) + 8 } });
 
   await page.click(`${part} .mg-row-under button`);
-  await page.waitForFunction(() => [...document.querySelectorAll('.mg-toast')].some((one) => one.textContent.includes('painter: its key is asked for')), null, { timeout: 5000 });
+  await page.waitForFunction(() => [...document.querySelectorAll('.mg-toast')].some((one) => one.textContent.includes('painter: PAINT_KEY is asked for')), null, { timeout: 5000 });
   at = await read();
   said(at.rows[1].selected !== 'true', 'Set is pressed without choosing its row');
   await page.click(`${part} .mg-row >> nth=0`);

@@ -237,3 +237,93 @@
   background: color-mix(in srgb, var(--mg-text) 22%, transparent);
   box-shadow: inset 0 -2px 0 var(--mg-text);
 }
+
+/* The list layout (gap 183, Mythwright's `.article-comments` and `.article-thread`): the page whole, then a rule and the
+   threads under a heading at 14 px and 600, a line each 4 by 6 px in on 1.4, its quote cut short and how many comments
+   at 12 px faint after it; the one opened held at the foot as the words scroll under it. */
+.mg-commented.is-list {
+  display: block;
+}
+
+.mg-commented-list {
+  margin-top: 8px;
+  padding-top: 10px;
+  border-top: 1px solid var(--mg-line);
+}
+
+.mg-commented-list-head {
+  margin: 0 0 6px;
+  font-size: calc(14px * var(--mg-size));
+  font-weight: 600;
+}
+
+.mg-commented-list > ul {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.mg-commented-line {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  width: 100%;
+  min-width: 0;
+  padding: 4px 6px;
+  border: 1px solid transparent;
+  border-radius: var(--mg-radius);
+  background: transparent;
+  color: var(--mg-text);
+  font: inherit;
+  font-size: calc(13px * var(--mg-size));
+  line-height: 1.4;
+  text-align: left;
+  cursor: pointer;
+}
+
+.mg-commented-line:hover,
+.mg-commented-line[aria-pressed='true'] {
+  background: var(--mg-raised-solid);
+}
+
+.mg-commented-line:focus-visible {
+  outline: 2px solid var(--mg-accent);
+  outline-offset: -2px;
+}
+
+.mg-commented-line > q {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.mg-commented-count {
+  flex: none;
+  color: var(--mg-faint);
+  font-size: calc(12px * var(--mg-size));
+}
+
+.mg-commented-held {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  max-height: 60vh;
+  margin: 8px -6px 0;
+  overflow: auto;
+  border: 1px solid var(--mg-line);
+  border-radius: var(--mg-radius);
+  background: var(--mg-bg);
+}
+
+.mg-commented-held .mg-commented-margin-head {
+  display: none;
+}
+
+.mg-commented-held .mg-commented-threads > .mg-thread {
+  position: static;
+}

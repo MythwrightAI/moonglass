@@ -55,3 +55,75 @@
   background: var(--mg-bg);
   transform: translateX(12px);
 }
+
+/* A switch before its words, as Mythwright's System sections have them (gap 215, `look="system"`): the switch first, 8 px
+   before its words at 13 px and 400 in the words' ink, the line 24 px at least; one that may not be turned faded, with
+   why after its words in the faint ink. */
+.mg-props[data-look='system'] {
+  display: grid;
+  gap: calc(12px * var(--mg-density));
+  padding: 0;
+}
+
+.mg-props[data-look='system'] > .mg-prop {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 8px;
+  min-height: calc(24px * var(--mg-tall));
+  padding: 0;
+  border-radius: 0;
+  font-size: calc(13px * var(--mg-size));
+}
+
+.mg-props[data-look='system'] > .mg-prop:hover {
+  background: none;
+}
+
+.mg-props[data-look='system'] .mg-prop-value {
+  order: -1;
+  flex: none;
+}
+
+.mg-props[data-look='system'] .mg-prop-label {
+  flex: 0 1 auto;
+  min-width: 0;
+  color: var(--mg-text);
+  font-weight: 400;
+}
+
+.mg-props[data-look='system'] .mg-prop-switch {
+  flex: none;
+  width: 30px;
+  height: calc(18px * var(--mg-tall));
+  background: var(--mg-switch-off, color-mix(in srgb, var(--mg-text) 12%, var(--mg-bg)));
+  box-shadow: inset 0 0 0 1px var(--mg-line-strong);
+  transition: background var(--mg-fast) var(--mg-ease);
+}
+
+.mg-props[data-look='system'] .mg-prop-switch span {
+  width: 14px;
+  height: 14px;
+  background: var(--mg-text);
+}
+
+.mg-props[data-look='system'] .mg-prop-switch[aria-checked='true'] {
+  background: var(--mg-text);
+  box-shadow: none;
+}
+
+.mg-props[data-look='system'] .mg-prop-switch[aria-checked='true'] span {
+  background: var(--mg-bg);
+  transform: translateX(12px);
+}
+
+.mg-props[data-look='system'] .mg-prop-switch[aria-disabled='true'] {
+  cursor: default;
+  opacity: 0.5;
+}
+
+.mg-prop-refused {
+  flex: 1 1 100%;
+  color: var(--mg-faint);
+  font-size: calc(12px * var(--mg-size));
+}

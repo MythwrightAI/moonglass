@@ -9,8 +9,9 @@ import { useHeard } from './workbench.tsx';
 import { tooltip } from '../core/tooltip.ts';
 
 /** `look="setting"` draws each row as a settings section's line (0132): its label in the words' ink, its control at
- *  the line's end, a switch a settings switch. The default is an inspector's grid of a label beside its value. */
-export function PropertyView({ grid, look }: { grid: PropertyGrid; look?: 'setting' }) {
+ *  the line's end, a switch a settings switch. `look="system"` (gap 215) puts the switch before its words, at 400 on a
+ *  24 px line, and says why where one may not be turned. The default is an inspector's grid of a label beside its value. */
+export function PropertyView({ grid, look }: { grid: PropertyGrid; look?: 'setting' | 'system' }) {
   useHeard((heard) => (grid.listen ? grid.listen(heard) : () => {}));
   const rows = rowsOf(grid);
   return (
@@ -32,13 +33,14 @@ function Row({ row }: { row: PropRow }) {
       return <NumberRow row={row} />;
     case 'toggle':
       return (
-        <div class="mg-prop" {...(row.hint ? tooltip(row.hint) : {})}>
+        <div class="mg-prop" data-refused={row.refused ? '' : undefined} {...(row.hint ? tooltip(row.hint) : {})}>
           <span class="mg-prop-label">{row.label}</span>
           <span class="mg-prop-value">
-            <button class="mg-prop-switch" role="switch" aria-checked={row.value} aria-label={row.label} onClick={() => row.set(!row.value)}>
+            <button class="mg-prop-switch" role="switch" aria-checked={row.value} aria-label={row.label} aria-disabled={row.refused ? true : undefined} {...(row.refused ? { 'aria-description': row.refused } : {})} onClick={() => !row.refused && row.set(!row.value)}>
               <span />
             </button>
           </span>
+          {row.refused && <span class="mg-prop-refused">{row.refused}</span>}
         </div>
       );
     case 'choice':

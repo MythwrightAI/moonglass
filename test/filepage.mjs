@@ -67,6 +67,9 @@ try {
         bar: box('.mg-code-bar'),
         area: box('.mg-code-area'),
         lines: root.querySelectorAll('.mg-code-line').length,
+        beside: box('.mg-page-beside .mg-segmented'),
+        choice: box('.mg-page-beside [role="radio"]'),
+        gear: box('.mg-page-actions .mg-icon-button, .mg-page-actions button'),
       };
     }, body);
 
@@ -74,6 +77,10 @@ try {
   said(at.crumb.size === '15px' && at.crumb.line === '21.75px' && at.crumb.text === 'shop', `where it is is at ${at.crumb.size} on ${at.crumb.line}, as Mythwright's file head`);
   said(at.title.size === '15px' && at.title.weight === '650' && near(at.title.top, at.crumb.top) && at.title.left > at.crumb.right, `the name at ${at.title.size} and ${at.title.weight} at the path's end on its line (${at.title.top.toFixed(1)} against ${at.crumb.top.toFixed(1)})`);
   said(at.said.size === '13px' && at.said.line === '18.85px' && at.said.colour === at.faintInk && /20 lines/.test(at.said.text), `how many lines and how large at ${at.said.size} on ${at.said.line} in the faint ink (${at.said.text})`);
+  // Gap 200: View and Edit follow the name on its line as Mythwright's pills, 24 in 30, the gear at the right; the row
+  // as tall as the pills, so the name stands 17.6 px down the head, the gear 15 and the file 52 (14 over, 10 under).
+  said(at.beside && at.beside.left > at.said.left - 400 && at.beside.left > at.title.right && at.beside.right < at.said.left && near(at.choice.height, 24, 0.1) && near(at.beside.height, 30, 0.1), `View and Edit follow the name, before what is said, ${at.choice?.height} in ${at.beside?.height}`);
+  said(near(at.title.top - at.head.top, 17.6, 0.6) && near(at.gear.top - at.head.top, 15, 0.6) && near(at.head.height, 54, 0.6), `the name ${(at.title.top - at.head.top).toFixed(1)} px down the head, the gear ${(at.gear.top - at.head.top).toFixed(1)}, the head ${at.head.height.toFixed(1)} tall`);
   said(at.words.size === '12.5px' && near(parseFloat(at.words.line), 19.375, 0.01) && near(at.line.height, 19.375, 0.05), `a line is ${at.words.size} on ${at.words.line}, ${at.line.height.toFixed(3)} px tall, as Mythwright's editor`);
   said(near(at.code.top, at.head.bottom, 0.5) && near(at.line.top, at.code.top + 4, 0.5) && near(at.code.bottom, at.page.bottom, 0.5), `the file fills the page under the head, its first line 4 px down (${(at.line.top - at.code.top).toFixed(1)}), to the page's foot`);
   said(at.num.rule === '1px' && near(at.words.left, at.num.right, 0.5) && at.words.padding === '6px', `the numbers are ruled off at their right and the words stand ${at.words.padding} from the rule`);

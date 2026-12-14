@@ -166,3 +166,13 @@
   color: var(--mg-dim);
   font-size: calc(12px * var(--mg-size));
 }
+
+/* The Spec, narrow (gap 183): the page in a column as narrow as a drawer, scrolling, its threads after its words. */
+.demo-spec-narrow {
+  display: block;
+  width: 380px;
+  height: 100%;
+  overflow: auto;
+  padding: 12px 20px;
+  box-sizing: border-box;
+}

@@ -1,11 +1,11 @@
 // The demo's Project file (from the palette): a project's file as Mythwright opens one (gap 159), its head where it is and its
 // name on one line at 15 px (`PageHead look="path"`), how many lines and how large beside it in the faint ink, View and
-// Edit at the right; the file filling the page under it (`CodeView look="page"`), 12.5 px on 1.55, the search floating
+// Edit after the name with the gear at the right (gap 200); the file filling the page under it (`CodeView look="page"`), 12.5 px on 1.55, the search floating
 // at the top right once Ctrl+F asks for it.
 
 import { useState } from 'preact/hooks';
 import type { MoonGlass } from '../src/core/app.ts';
-import { CodeView, PageHead, Segmented } from '../src/preact/index.ts';
+import { CodeView, IconButton, PageHead, Segmented } from '../src/preact/index.ts';
 
 const PRICES = [
   '# What the shop sells, and for how much.',
@@ -43,7 +43,8 @@ function FilePage() {
         title="prices.toml"
         where={[{ title: 'shop', link: { href: '#shop' } }, { title: 'menu', link: { href: '#menu' } }]}
         said={`${lines} lines · ${new Blob([text]).size} B`}
-        actions={<Segmented label="Read or change it" options={['view', 'edit'] as const} names={{ view: 'View', edit: 'Edit' }} value={mode} onChange={setMode} />}
+        beside={<Segmented label="Read or change it" options={['view', 'edit'] as const} names={{ view: 'View', edit: 'Edit' }} value={mode} onChange={setMode} height={24} />}
+        actions={<IconButton label="More for this file" icon="gear" onPress={() => undefined} />}
       >
         <CodeView key={mode} look="page" text={text} lang="toml" label="The words of prices.toml" editable={mode === 'edit'} onChange={setText} />
       </PageHead>

@@ -111,8 +111,22 @@ function SpecPage() {
   );
 }
 
-/** Registers the Spec page, opened from the palette. */
+/** The same page in a narrow place (gap 183): its threads listed after the words, the one opened held at the foot. */
+function SpecNarrow() {
+  const source = useMemo(pageComments, []);
+  return (
+    <div class="demo-specpage demo-spec-narrow">
+      <CommentedProse layout="list" listHeading="Comments on this article" source={source} label="Spec, narrow" people={PEOPLE} offers={specOffers} me="Ada">
+        <Prose source={PAGE} id="specnarrow" />
+      </CommentedProse>
+    </div>
+  );
+}
+
+/** Registers the Spec page, opened from the palette, and the same page in a narrow place. */
 export function addSpecPage(app: MoonGlass): void {
+  app.commands.add({ id: 'view.open.specnarrow', name: 'Open view: Spec, narrow', paletteOnly: true, run: () => app.openView('specnarrow') });
+  app.views.add({ id: 'specnarrow', title: 'Spec, narrow', glyph: 'page', home: 'main', body: { kind: 'custom', component: () => <SpecNarrow /> } });
   app.commands.add({ id: 'view.open.specpage', name: 'Open view: Spec page', paletteOnly: true, run: () => app.openView('specpage') });
   app.views.add({ id: 'specpage', title: 'Spec page', glyph: 'page', home: 'main', body: { kind: 'custom', component: () => <SpecPage /> } });
 }

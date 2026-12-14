@@ -4,6 +4,24 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.141.0 (2026-12-14)
+
+Comments in a narrow place, a file head's View and Edit, lines under a row, and System's switches (gaps 183, 200, 210
+and 215; decisions 0146 and 0147).
+
+- `CommentedProse layout="list"` and `listHeading`: the threads listed after the words under a rule and a heading at
+  14 px, a line each 28 px of its quote at 13 on 18.2 and how many comments at 12 faint, the one opened held at the foot
+  (gap 183).
+- `PageHead beside` in the path look: what follows the name on its line before what is said, View and Edit as
+  Mythwright's file head has them; the demo's at 24 in 30 with the gear at the right, the name 17.6 px down the head and
+  the head 54 tall (gap 200).
+- `TableView under` may give several lines, each on a line of its own and the row taller by each: an agent needing two
+  keys (gap 210).
+- `grid.toggle(…, hint, refused)`: a switch that may not be turned, faded, and why said after its words; `PropertyView
+  look="system"`: the switch before its words at 13 px and 400 on a 24 px line (gap 215).
+- The demo's Spec, narrow and System switches, and a fourth agent needing two keys; `test/commentedlist.mjs` and
+  `test/systemswitches.mjs` with their shots, `test/filepage.mjs` and `test/needskey.mjs` measuring the rest.
+
 ## 0.140.0 (2026-12-14)
 
 Themes to choose from, each drawn in its own colours (gaps 145 and 188, decision 0145).
