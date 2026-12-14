@@ -22,6 +22,8 @@ export interface FigureColumn {
   said?: (value: unknown, row: Readonly<Record<string, unknown>>) => ComponentChildren;
   /** Written quietly (a "none" in a count of failures). */
   quiet?: (value: unknown) => boolean;
+  /** Its words kept on one line where rows fit what they hold (`rowsAs`): a name, a date, a button. */
+  whole?: boolean;
 }
 
 export interface FigureTableProps {
@@ -37,14 +39,21 @@ export interface FigureTableProps {
    * that never ran, as Mythwright's comparisons say it); the group's own cells where it gives nothing (moonglass-19).
    */
   across?: (row: Readonly<Record<string, unknown>>, group: string) => ComponentChildren | undefined;
+  /**
+   * How tall a row is (gaps 163, 178 and 158): `fixed`, the kit's 34 px (the usual); `fit`, as tall as what it holds, 7
+   * by 10 px in and its words at the top, as Mythwright's plain tables (a grant's row with its Withdraw 43 px); `middle`,
+   * as tall as what it holds 6 by 10 px in and its words in the middle, as its table of controls (a flag's row with its
+   * on and off 41 px). A fitted row's words wrap rather than being cut.
+   */
+  rowsAs?: 'fixed' | 'fit' | 'middle';
 }
 
-export function FigureTable({ label, columns, rows, keyOf, empty, across }: FigureTableProps) {
+export function FigureTable({ label, columns, rows, keyOf, empty, across, rowsAs = 'fixed' }: FigureTableProps) {
   const grouped = columns.some((one) => one.group);
   const groups = grouped ? headGroups(columns.map((one) => one.group)) : [];
   const shares = new Map(columns.filter((one) => one.bar).map((one) => [one.key, sharesOf(rows.map((row) => row[one.key]))]));
   return (
-    <table class={`mg-figures${grouped ? ' is-grouped' : ''}`} aria-label={label}>
+    <table class={`mg-figures${grouped ? ' is-grouped' : ''}`} aria-label={label} data-rows={rowsAs === 'fixed' ? undefined : rowsAs}>
       <thead>
         {grouped && (
           <tr class="mg-figures-groups">
@@ -88,7 +97,7 @@ export function FigureTable({ label, columns, rows, keyOf, empty, across }: Figu
               const share = shares.get(one.key)?.[at] ?? null;
               const first = grouped && one.group && groups.some((g) => g.from === i && g.name);
               return (
-                <td key={one.key} class={`${one.numeric ? 'is-number' : ''}${one.quiet?.(value) ? ' is-quiet' : ''}${first ? ' is-first' : ''}`.trim() || undefined}>
+                <td key={one.key} class={`${one.numeric ? 'is-number' : ''}${one.quiet?.(value) ? ' is-quiet' : ''}${first ? ' is-first' : ''}${one.whole ? ' is-whole' : ''}`.trim() || undefined}>
                   {one.bar && (
                     <span class="mg-figures-bar" aria-hidden="true">
                       <span style={{ width: `${((share ?? 0) * 100).toFixed(1)}%` }} />

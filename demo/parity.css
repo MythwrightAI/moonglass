@@ -156,3 +156,8 @@
   width: 720px;
   height: 240px;
 }
+
+.demo-faint {
+  color: var(--mg-faint);
+  font-size: calc(12px * var(--mg-size));
+}

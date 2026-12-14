@@ -237,11 +237,13 @@ A13. **Gaps 134 to 181 from the client** (the coordinator, 2026-12-14: Mythwrigh
      what Mythwright's CSS says (13 px, and its words are as wide as the kit's at 13 in the shot): the kit draws 13.
    - **171 and 170** (in 0.120.0): `mg-button chip`, `PageHead`'s `actionsAt="title"` (with `Segmented`'s
      `height={24}`), and Mythwright's looks' `--mg-page-tabs-room` (12) and `--mg-viewtools-least` (30).
-   - Left, most failing readings first (the client's heavy run at 0.105): **178** a table in a panel (41 px rows),
-     **156** the emoji picker's own group, **168** a boxed member line, **167** a comment as a card draws it, **143
+   - **163, 178 and 158** (in 0.121.0): `FigureTable`'s `rowsAs` (`fit`, `middle`) and a column's `whole`, `Panel`'s
+     `look="inset"`, `mg-button toggle`. Of 158 the credentials' rows are the client's to draw with `rowsAs="fit"`; the
+     analytics rows (33.2 against TableView's 34) and a field's words at 12.5 are left.
+   - Left, most failing readings first (the client's heavy run at 0.105): **156** the emoji picker's own group, **168** a boxed member line, **167** a comment as a card draws it, **143
      and 144** a peek's head holding the app's acts and prose read in a drawer, **139 and 140** cards with a cover and a
-     top row's quiet button 20.3 px tall, **163** FigureTable rows as tall as they hold, **149** a tab's marks in a tools row, **169** a card's path
-     drawn, **158** rows a half pixel apart, and the rest with no reading failing on them
+     top row's quiet button 20.3 px tall, **149** a tab's marks in a tools row, **169** a card's path
+     drawn, what is left of **158**, and the rest with no reading failing on them
      (137, 138, 141, 142, 145 to 148, 151, 161).
 A10. **Gap 121 from the client** (the coordinator, 2026-12-14): a details list's value 25.6 px tall as Mythwright's
    `.doc-prop-value`, where 0.91.0 drew 22. Done in 0.94.0.

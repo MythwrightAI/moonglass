@@ -498,6 +498,18 @@ button {
   color: var(--mg-text);
 }
 
+/* A value turned by a press (gap 178, Mythwright's flag values): at least 3.5em wide, and while on in the page's ground
+   on the words' ink, so on and off are told apart at a glance in a row of them. */
+.mg-button.toggle {
+  min-width: 3.5em;
+}
+
+.mg-button.toggle[aria-pressed='true'] {
+  border-color: var(--mg-text);
+  background: var(--mg-text);
+  color: var(--mg-bg);
+}
+
 /* The `button-height` token (decision 0072). Unsaid, a kit's button is at least 34 px times `--mg-tall` and as tall as
    its words and padding make it; said, it is that height times `--mg-tall`, its line centred by the padding. The two
    derived variables are left with no value while the token has none (a var() of nothing), so each falls back. */

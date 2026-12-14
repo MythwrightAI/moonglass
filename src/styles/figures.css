@@ -74,3 +74,27 @@
   color: var(--mg-faint);
   text-align: center;
 }
+
+/* A row as tall as what it holds (gaps 163, 178 and 158): 7 by 10 px in, its words at the top, as Mythwright's plain
+   tables; or 6 by 10 px in with its words in the middle, as its table of controls. Its words wrap rather than being cut. */
+.mg-figures[data-rows] td {
+  height: auto;
+  padding: calc(7px * var(--mg-density)) 10px;
+  vertical-align: top;
+  white-space: normal;
+}
+
+.mg-figures[data-rows='middle'] td {
+  padding: calc(6px * var(--mg-density)) 10px;
+  vertical-align: middle;
+}
+
+/* Its heads 6 by 10 px in on the page's ground, which shows where the table stands in a panel. */
+.mg-figures[data-rows] th {
+  padding: calc(6px * var(--mg-density)) 10px;
+  background: var(--mg-bg);
+}
+
+.mg-figures[data-rows] td.is-whole {
+  white-space: nowrap;
+}

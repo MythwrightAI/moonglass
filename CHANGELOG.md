@@ -4,6 +4,18 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.121.0 (2026-12-14)
+
+A table's rows as tall as what they hold (gaps 163, 178 and 158).
+
+- `FigureTable`'s `rowsAs`: `fit`, a row 7 by 10 px in with its words at the top, as Mythwright's plain tables (a grant's
+  row with its Withdraw 43 px); `middle`, 6 by 10 px in with its words in the middle, as its table of controls (a flag's
+  row with its on and off 41 px). A fitted row's words wrap; a column's `whole` keeps its words on one line. The heads
+  stand 6 by 10 px in on the page's ground.
+- `Panel`'s `look="inset"`: 12 by 14 px in, its head, words and table 8 px apart, no rule under the head.
+- `mg-button toggle`: a value turned by a press, at least 3.5em wide, on in the page's ground on the words' ink.
+- The demo's Small parts have grants and flags; `test/figurerows.mjs` with the shot `rows-fit`.
+
 ## 0.120.0 (2026-12-14)
 
 A graph's head and a table page's head as Mythwright's (gaps 171 and 170).

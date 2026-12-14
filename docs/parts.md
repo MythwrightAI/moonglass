@@ -1901,3 +1901,18 @@ app.menus.add({ id: 'people', title: 'Who takes part', look: 'people', width: 28
   tools 30 px tall (`--mg-viewtools-least`).
 
 `test/atlas.mjs` (the demo's Atlas, Alt+Shift+A) and `test/notebook.mjs` (the Notebook in grid iron).
+
+## A table's rows as tall as what they hold
+
+```tsx
+<FigureTable label="Grants" rowsAs="fit" rows={grants} columns={[{ key: 'who', name: 'Who', whole: true }, …]} />
+<Panel title="Flags" look="inset">
+  <FigureTable label="Flags" rowsAs="middle" rows={flags} columns={[…, { key: 'dev', name: 'Dev', said: (_, row) =>
+    <button class="mg-control mg-button toggle" aria-pressed={on}>{on ? 'on' : 'off'}</button> }]} />
+</Panel>
+```
+
+- Gaps 163, 178 and 158: rows as tall as they hold, 7 px in at the top or 6 px in the middle; a panel inset 12 by 14 px
+  with no rule under its head; a value turned by a press.
+
+`test/figurerows.mjs` with the shot `rows-fit`, the two parts alone. The demo's Small parts, from the palette.

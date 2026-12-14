@@ -1,12 +1,13 @@
 // The demo's Small parts (from the palette): small looks of the kit's parts as Mythwright draws them, each in a part of
 // its own that its check pictures alone. Tiles on the panel's ground (gap 157); a list of agents, one saying under its
 // line that it needs a key, in the warn ink with no ground, and Set beside it (gaps 134 and 135); a two-way choice
-// 32 px tall, its options 26 (gap 160); fields labelled in small capitals (gap 162).
+// 32 px tall, its options 26 (gap 160); fields labelled in small capitals (gap 162); a table of grants whose rows are as
+// tall as their Withdraw, and flags in a panel turned by on and off, rows as tall as their buttons (gaps 163 and 178).
 
 import type { MoonGlass } from '../src/core/app.ts';
 import type { TableSource } from '../src/core/windowed.ts';
 import { useState } from 'preact/hooks';
-import { Badge, Field, Segmented, StatTile, TableView } from '../src/preact/index.ts';
+import { Badge, Field, FigureTable, Panel, Segmented, StatTile, TableView } from '../src/preact/index.ts';
 
 const AGENTS: { name: string; now: string; program: string; key?: string }[] = [
   { name: 'builder', now: 'Working on SO-52041', program: 'stand-in' },
@@ -41,6 +42,63 @@ function Grant() {
         <input class="mg-input" value={until} onInput={(event) => setUntil(event.currentTarget.value)} />
       </Field>
     </>
+  );
+}
+
+const GRANTS = [
+  { who: 'Ana Moreno', may: 'Read the Orders', until: 'Dec 31' },
+  { who: 'line-worker-1', may: 'Write to the Parts table and the Orders, and say in the line channel what it wrote there once each shift is done', until: 'Jan 15' },
+];
+
+function Grants({ app }: { app: MoonGlass }) {
+  return (
+    <FigureTable
+      label="Grants"
+      rowsAs="fit"
+      rows={GRANTS}
+      columns={[
+        { key: 'who', name: 'Who', whole: true },
+        { key: 'may', name: 'May' },
+        { key: 'until', name: 'Until', whole: true },
+        {
+          key: 'withdraw',
+          name: '',
+          whole: true,
+          said: (_, row) => (
+            <button type="button" class="mg-control mg-button" onClick={() => app.toasts.add(`${String(row.who)}'s grant withdrawn`)}>
+              Withdraw
+            </button>
+          ),
+        },
+      ]}
+    />
+  );
+}
+
+function Flags({ app }: { app: MoonGlass }) {
+  const [flags, setFlags] = useState<Record<string, Record<string, boolean>>>({ 'wider-rim': { dev: true, line: false }, 'night-shift': { dev: false, line: false } });
+  const turn = (flag: string, at: string) => {
+    setFlags((now) => ({ ...now, [flag]: { ...now[flag]!, [at]: !now[flag]![at] } }));
+    app.toasts.add(`${flag} turned ${flags[flag]![at] ? 'off' : 'on'} in ${at}`);
+  };
+  const value = (flag: string, at: string) => (
+    <button type="button" class="mg-control mg-button toggle" aria-pressed={flags[flag]![at]} aria-label={`${flag} in ${at}`} onClick={() => turn(flag, at)}>
+      {flags[flag]![at] ? 'on' : 'off'}
+    </button>
+  );
+  return (
+    <Panel title="Flags" look="inset">
+      <FigureTable
+        label="Flags"
+        rowsAs="middle"
+        rows={Object.keys(flags).map((flag) => ({ flag }))}
+        columns={[
+          { key: 'flag', name: 'Flag', said: (flag) => <>{String(flag)} <span class="demo-faint">switch</span></> },
+          { key: 'dev', name: 'Dev', said: (_, row) => value(String(row.flag), 'dev') },
+          { key: 'line', name: 'Line', said: (_, row) => value(String(row.flag), 'line') },
+        ]}
+      />
+    </Panel>
   );
 }
 
@@ -86,6 +144,12 @@ export function addSmallParts(app: MoonGlass): void {
                 ) : null;
               }}
             />
+          </section>
+          <section class="demo-smallparts-part" data-part="grants" aria-label="Grants">
+            <Grants app={app} />
+          </section>
+          <section class="demo-smallparts-part demo-smallparts-flags" data-part="flags" aria-label="Flags">
+            <Flags app={app} />
           </section>
         </div>
       ),

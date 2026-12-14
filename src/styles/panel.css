@@ -249,3 +249,17 @@
 .mg-small-heading[data-ink='text'] {
   color: var(--mg-text);
 }
+
+/* A panel whose lines stand 12 by 14 px inside it under a head with no rule (gap 178, Mythwright's flags panel): its
+   head, words and a table 8 px apart, the title at 15 px. */
+.mg-boxed[data-look='inset'] {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  padding: 12px 14px;
+}
+
+.mg-boxed[data-look='inset'] > .mg-boxed-head {
+  padding: 0;
+  border-bottom: 0;
+}
