@@ -2124,3 +2124,16 @@ const full = useFullScreen();
 - `onFiles` answers the files to take: some, all, none (`null` or `[]`), or nothing for all, at once or by a promise.
 
 `test/framedpages.mjs` with the shot `framed-pages`. The demo's Framed pages, from the palette.
+
+## A settings section's marks, words and panels
+
+```tsx
+app.dialogs.addSection('yard', { id: 'gates', title: 'Gates', mark: GATE_PATH, said: 'what lorries come in by', action, body });
+app.dialogs.addSection('yard', { id: 'yard', title: 'Yard', body: () => null, panels: [{ id: 'hours', title: 'Hours', said: '…', body }] });
+<Panel title="Theme" said="kept with your account">…</Panel>
+```
+
+- Decision 0150 (gaps 196, 197, 198, 272): `mark` is a path on the 24-unit square or the app's drawing; `said` stands
+  after the title in the dim ink, taking the room; `panels` box a section several times, 20 px apart.
+
+`test/yardsettings.mjs` with the shot `yard-settings`. The demo's Yard settings, from the palette.

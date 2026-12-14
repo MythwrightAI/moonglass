@@ -248,3 +248,25 @@
   box-sizing: border-box;
   height: calc(var(--mg-button-height, 28px) * var(--mg-tall));
 }
+
+/* Words beside a section's title (gap 197, Mythwright's `.panel-head .muted`): in the dim ink, taking the room, cut
+   short with an ellipsis; the title then as wide as its words. */
+.mg-settings-said,
+.mg-boxed-said {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--mg-dim);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mg-settings-head:has(> .mg-settings-said) > .mg-settings-title,
+.mg-boxed[data-said] > .mg-boxed-head > .mg-boxed-title {
+  flex: none;
+}
+
+/* A section of several panels (gap 198): each boxed under its own head, 20 px apart. */
+.mg-settings-box + .mg-settings-box {
+  margin-top: 20px;
+}

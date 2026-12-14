@@ -32,8 +32,29 @@ export interface DialogSection extends Named {
   group?: string;
   /** The kit's glyph drawn before its name in a settings page's list (gap 57). */
   glyph?: string;
+  /**
+   * The app's own mark before its name in a settings page's list, where the kit's set has none (gap 196): a path on a
+   * 24-unit square, or the app's drawing. It stands in for `glyph`.
+   */
+  mark?: string | (() => unknown);
   /** Its main action, drawn at the right of its title on a settings page (Add a secret, gap 57). */
   action?: { label: string; run: () => void; glyph?: string };
+  /** Words beside its title on a settings page, in the dim ink (gap 197: what agents and scripts sign in with). */
+  said?: string;
+  /**
+   * A section of several panels on a page (gap 198): each boxed under its own head of a title, words and an action, 20 px
+   * apart, in place of the one box of `title` over `body`.
+   */
+  panels?: readonly SectionPanel[];
+}
+
+/** One panel of a section of several. */
+export interface SectionPanel {
+  id: string;
+  title: string;
+  said?: string;
+  action?: { label: string; run: () => void; glyph?: string };
+  body: () => unknown;
 }
 
 /** A settings page's list: each group under its heading, in the order its first section comes; a section of none alone. */

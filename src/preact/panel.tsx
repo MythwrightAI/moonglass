@@ -19,17 +19,19 @@ export function Badge({ tone = 'neutral', dot = true, look, children }: { tone?:
 }
 
 /**
- * A boxed panel: its head (a title, what it counts beside it, and what stands at its right) over what it holds. As a
+ * A boxed panel: its head (a title, what it counts beside it, words beside it in the dim ink taking the room as
+ * Mythwright's `.panel-head .muted` (gap 272), and what stands at its right) over what it holds. As a
  * part of a page (`look="part"`, gap 113, Mythwright's About): 14 by 16 px in, its parts 10 px apart, the title at 14 px.
  * Inset (`look="inset"`, gap 178, Mythwright's flags): 12 by 14 px in, 8 px apart, the head with no rule under it.
  */
-export function Panel({ title, count, end, label, look, children }: { title?: ComponentChildren; count?: ComponentChildren; end?: ComponentChildren; label?: string; look?: 'part' | 'inset'; children: ComponentChildren }) {
+export function Panel({ title, count, said, end, label, look, children }: { title?: ComponentChildren; count?: ComponentChildren; said?: ComponentChildren; end?: ComponentChildren; label?: string; look?: 'part' | 'inset'; children: ComponentChildren }) {
   return (
-    <section class="mg-boxed" data-look={look} aria-label={label ?? (typeof title === 'string' ? title : undefined)}>
+    <section class="mg-boxed" data-look={look} data-said={said ? '' : undefined} aria-label={label ?? (typeof title === 'string' ? title : undefined)}>
       {(title || end) && (
         <header class="mg-boxed-head">
           {title && <h2 class="mg-boxed-title">{title}</h2>}
           {count !== undefined && count !== null && <span class="mg-boxed-count">{count}</span>}
+          {said && <span class="mg-boxed-said">{said}</span>}
           {end && <span class="mg-boxed-end">{end}</span>}
         </header>
       )}

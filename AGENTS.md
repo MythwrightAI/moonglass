@@ -344,6 +344,9 @@ End and Enter; the shot `small-fields`),
 page's ground and its panels on the panel's, a side panel's line dim at rest and in the words' ink pointed at, a
 column's count faint and a card's edge the line's, a table's heads faint with its head and rows on the page's ground, a
 bot's name in the app's ink, code on the third grey in light; the shot `page-ground`),
+`node test/yardsettings.mjs` (the Yard settings in grid iron, a settings page as Mythwright's System: the app's own marks
+before the sections' names, 14 px; words beside a section's title and a panel's in the dim ink taking the room; a section
+of three panels each under its own head 20 px apart; ↓ along them at their addresses; the shot `yard-settings`),
 `node test/framedpages.mjs` (the Framed pages in grid iron: a page in a frame of no origin as tall as it says up to its
 tallest, told the reader's colours, one that could not be read said so; a box in full screen with Exit over its corner
 and Esc; a page in place in a message, its foot at 12 px, opened larger in the plain viewer; a hand-back the app draws in
@@ -354,7 +357,7 @@ a page to the dock's edges, and the Inbox's count gone once read; the shot `fram
 `node test/desktop.mjs` (the frame's desktop chrome as the desktop window frames the demo: nothing in a browser, the
 top claimed, the three buttons flush with the corner, drag regions, edges, maximised, macOS's room kept) and
 `node test/shots.mjs` (the tabs in every look and the starter, into `docs/shots/`; look at them, and commit them).
-All one hundred and thirty-one use `src/check/browser.mjs`.
+All one hundred and thirty-two use `src/check/browser.mjs`.
 
 **Shots are held to baselines** (0026): every shot a check takes is compared with its baseline in
 `docs/shots/baseline/` as a person sees it (anti-aliasing forgiven, canvases and running figures hidden), and the
@@ -378,7 +381,7 @@ never a deletion.
 - **Tiers on everything** (0008, 0004): a component's costly look is a token `src/styles/tiered.css` draws at `full` only, set by a look;
   calm motion (`data-motion="calm"`) makes every change instant on any tier.
 - **A dialog is registered** (0023): `app.dialogs` with its sections, drawn by `Workbench`, or `Dialog` for state the
-  app keeps; its sections as a whole page are `addSettingsPage` (0060), as Mythwright's System with `look: 'page'` (0127). **A thing is named by `tooltip()`** (a native `title` is drawn by the kit too); a row of choices glides
+  app keeps; its sections as a whole page are `addSettingsPage` (0060), as Mythwright's System with `look: 'page'` (0127), a section's own `mark`, words beside its title `said` and several `panels` its data (0150). **A thing is named by `tooltip()`** (a native `title` is drawn by the kit too); a row of choices glides
   with `Glide` (every tab and section list has one mark that glides, 0047; `useGlide` for a row of a part's own). **A menu is registered** in `app.menus` and opened by `data-menu`, a width of its own its `width` (0129), drawn as Mythwright's by its `look`, an item's `mark` and its `head` (0135), a table's column menu so by `columnMenu`; **a toast** is `app.toasts.add` (0027).
   **A form is made of `Field`s** with the kit's pickers (a list of whom something is to `TagBox look="people"`, 0144), a refusal given to its field as a sentence (0028), drawn as a
   form draws it with `look="form"` (0077), its label in small capitals with `look="caps"`. **A board

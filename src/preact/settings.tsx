@@ -12,6 +12,7 @@ import type { ComponentChildren } from 'preact';
 import type { MoonGlass } from '../core/app.ts';
 import { sectionAddress, sectionChosen, sectionGroups, sectionsListed, sectionStep } from '../core/dialog.ts';
 import { Glyph } from './glyphs.tsx';
+import type { DialogSection } from '../core/dialog.ts';
 import { Glide } from './glide.tsx';
 import { placeLink, usePlace } from './places.tsx';
 import { useHeard } from './workbench.tsx';
@@ -68,12 +69,15 @@ export function SettingsPage({ app, dialog, path, view, look = 'dialog', title: 
     requestAnimationFrame(() => list.querySelector<HTMLElement>(`[data-section="${CSS.escape(next.id)}"]`)?.focus());
   };
   if (!chosen) return <p class="mg-settings-none">{title} has no sections yet.</p>;
-  const action = chosen.action && (
-    <button type="button" class="mg-button mg-settings-action" onClick={chosen.action.run}>
-      {chosen.action.glyph && <Glyph name={chosen.action.glyph} />}
-      {chosen.action.label}
-    </button>
-  );
+  const acted = (one: DialogSection['action']) =>
+    one && (
+      <button type="button" class="mg-button mg-settings-action" onClick={one.run}>
+        {one.glyph && <Glyph name={one.glyph} />}
+        {one.label}
+      </button>
+    );
+  const action = acted(chosen.action);
+  const said = (words?: string) => words && <span class="mg-settings-said">{words}</span>;
   const list = (
       <nav class="mg-dialog-sections mg-settings-list" role="tablist" aria-orientation="vertical" aria-label={title} onKeyDown={onListKey}>
         <Glide chosen='[aria-selected="true"]' class="mg-section-mark" />
@@ -97,9 +101,9 @@ export function SettingsPage({ app, dialog, path, view, look = 'dialog', title: 
               tabIndex={one.id === chosen.id ? 0 : -1}
               {...placeLink(app, sectionAddress(path, sections, one.id))}
             >
-              {one.glyph && (
+              {(one.mark || one.glyph) && (
                 <span class="mg-settings-glyph" aria-hidden="true">
-                  <Glyph name={one.glyph} />
+                  {typeof one.mark === 'function' ? (one.mark() as ComponentChildren) : <Glyph name={one.glyph ?? ''} path={one.mark} />}
                 </span>
               )}
               {one.title}
@@ -118,13 +122,16 @@ export function SettingsPage({ app, dialog, path, view, look = 'dialog', title: 
         <div class="mg-settings-split">
           {list}
           <section id="mg-settings-panel" class="mg-settings-body" role="tabpanel" aria-labelledby={`mg-settings-tab-${chosen.id}`}>
-            <div class="mg-boxed mg-settings-box">
-              <header class="mg-boxed-head mg-settings-head">
-                <h2 class="mg-boxed-title mg-settings-title">{chosen.title}</h2>
-                {action}
-              </header>
-              <div class="mg-settings-boxed">{chosen.body() as ComponentChildren}</div>
-            </div>
+            {(chosen.panels ?? [{ id: chosen.id, title: chosen.title, said: chosen.said, action: chosen.action, body: chosen.body }]).map((one) => (
+              <div key={one.id} class="mg-boxed mg-settings-box" data-panel={one.id} data-said={one.said ? '' : undefined}>
+                <header class="mg-boxed-head mg-settings-head">
+                  <h2 class="mg-boxed-title mg-settings-title">{one.title}</h2>
+                  {said(one.said)}
+                  {acted(one.action)}
+                </header>
+                <div class="mg-settings-boxed">{one.body() as ComponentChildren}</div>
+              </div>
+            ))}
           </section>
         </div>
       </div>
@@ -135,6 +142,7 @@ export function SettingsPage({ app, dialog, path, view, look = 'dialog', title: 
       <section id="mg-settings-panel" class="mg-settings-body" role="tabpanel" aria-labelledby={`mg-settings-tab-${chosen.id}`}>
         <div class="mg-settings-head">
           <h2 class="mg-settings-title">{chosen.title}</h2>
+          {said(chosen.said)}
           {action}
         </div>
         {chosen.body() as ComponentChildren}

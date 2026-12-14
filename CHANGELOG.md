@@ -4,6 +4,17 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.146.0 (2026-12-14)
+
+A settings section's own marks, words beside a title, and a section of several panels (gaps 196, 197, 198 and 272;
+decision 0150).
+
+- `DialogSection.mark`: the app's own mark before a section's name on a settings page, a path or its drawing (gap 196).
+- `DialogSection.said` and `Panel said`: words beside a title in the dim ink, taking the room, cut short on one line, as
+  Mythwright's `.panel-head .muted` (gaps 197 and 272).
+- `DialogSection.panels`: a section of several panels on the page look, each under its own head, 20 px apart (gap 198).
+- The demo's Yard settings (Ctrl+Alt+Y opens it as a dialog); `test/yardsettings.mjs` with the shot `yard-settings`.
+
 ## 0.145.0 (2026-12-14)
 
 Pages in frames of no origin, a box in full screen, a page in a message, a hand-back in the viewer, a place to drop
