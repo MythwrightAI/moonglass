@@ -24,6 +24,11 @@ export interface ChoiceCardsProps {
   label?: string;
   /** Side by side while they fit (`row`), or one under another (the default). */
   lay?: 'column' | 'row';
+  /**
+   * `written` (moonglass-95, gap 255): each card's words set as they were written, their lines and spaces kept, under its
+   * name in small capitals, as Mythwright's Yours and Theirs where a save met a change made elsewhere.
+   */
+  look?: 'written';
   /** Given by a `Field`. */
   id?: string;
   'aria-describedby'?: string;
@@ -32,7 +37,7 @@ export interface ChoiceCardsProps {
 }
 
 export function ChoiceCards(props: ChoiceCardsProps) {
-  const { options, value, onChange, label, lay = 'column', id } = props;
+  const { options, value, onChange, label, lay = 'column', id, look } = props;
   const group = useRef<HTMLDivElement>(null);
   const open = options.filter((one) => !one.disabled);
   const stop = open.some((one) => one.id === value) ? value : (open[0]?.id ?? null);
@@ -50,6 +55,7 @@ export function ChoiceCards(props: ChoiceCardsProps) {
       ref={group}
       id={id}
       class={`mg-choices mg-choices-${lay}`}
+      data-look={look}
       role="radiogroup"
       aria-label={id ? undefined : label}
       aria-labelledby={id ? `${id}-label` : undefined}

@@ -666,3 +666,53 @@
   letter-spacing: 0.05em;
   text-transform: uppercase;
 }
+
+/* Cards of words as written (moonglass-95, gap 255), as Mythwright's Yours and Theirs (`.topic-choose-side`): side by
+   side from 16em, 8 px apart; each 8 by 10 px in on the page's ground with the strong line round it, the one chosen
+   ringed in the text's ink; its name in small capitals at 11.5 px and 600 in the faint ink, 4 px over its words, which
+   keep their lines and spaces in the type round them. No dot: the ring says which. */
+.mg-choices[data-look='written'] {
+  gap: 8px;
+}
+
+.mg-choices-row[data-look='written'] {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16em), 1fr));
+}
+
+.mg-choices[data-look='written'] .mg-choice {
+  display: grid;
+  align-content: start;
+  padding: 8px 10px;
+  border-color: var(--mg-line-strong);
+  background: var(--mg-bg);
+  color: var(--mg-text);
+}
+
+.mg-choices[data-look='written'] .mg-choice[aria-checked='true'] {
+  border-color: var(--mg-text);
+  background: var(--mg-bg);
+  box-shadow: 0 0 0 1px var(--mg-text);
+}
+
+.mg-choices[data-look='written'] .mg-choice-dot {
+  display: none;
+}
+
+.mg-choices[data-look='written'] .mg-choice-words {
+  gap: 4px;
+}
+
+.mg-choices[data-look='written'] .mg-choice-name {
+  color: var(--mg-faint);
+  font-size: calc(11.5px * var(--mg-size));
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.mg-choices[data-look='written'] .mg-choice-says {
+  color: var(--mg-text);
+  font-size: inherit;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}

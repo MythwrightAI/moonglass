@@ -212,3 +212,14 @@
   white-space: nowrap;
   user-select: none;
 }
+
+/* Where the margin has room for the grip alone (moonglass-94, gap 253, as Mythwright's `data-room="grip"`): no `+`; and
+   where it has room for the grip and not its room before the words, the grip against them (`data-tight`). */
+.mg-block-handle[data-room='grip'] .mg-block-add,
+.mg-block-handle[data-room='tight'] .mg-block-add {
+  display: none;
+}
+
+.mg-block-handle[data-room='tight'] {
+  padding-right: 0;
+}

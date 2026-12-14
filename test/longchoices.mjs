@@ -52,14 +52,14 @@ try {
       const pillsStyle = getComputedStyle(pills);
       const buttons = [...box.querySelectorAll('.mg-choice-pill')];
       const key = box.querySelector('.mg-choice-key');
-      const words = box.querySelector('.mg-choice-words');
+      const words = box.querySelector('.mg-choice-pill-words');
       return {
         inks,
         box: { width: pills.getBoundingClientRect().width, pad: pillsStyle.padding, edge: pillsStyle.borderTopWidth, edgeInk: pillsStyle.borderTopColor, ground: pillsStyle.backgroundColor, gap: pillsStyle.rowGap, columns: pillsStyle.display === 'grid' ? pillsStyle.gridTemplateColumns.split(' ').length : 0 },
         buttons: buttons.map((one) => {
           const style = getComputedStyle(one);
           const at = one.getBoundingClientRect();
-          return { name: one.querySelector('.mg-choice-words').textContent, width: at.width, height: at.height, left: at.left, pad: style.padding, ground: style.backgroundColor, ink: style.color, on: one.getAttribute('aria-checked') === 'true', role: one.getAttribute('role'), stop: one.tabIndex === 0, key: one.querySelector('.mg-choice-key')?.textContent ?? null };
+          return { name: one.querySelector('.mg-choice-pill-words').textContent, width: at.width, height: at.height, left: at.left, pad: style.padding, ground: style.backgroundColor, ink: style.color, on: one.getAttribute('aria-checked') === 'true', role: one.getAttribute('role'), stop: one.tabIndex === 0, key: one.querySelector('.mg-choice-key')?.textContent ?? null };
         }),
         key: key ? { width: key.getBoundingClientRect().width, size: getComputedStyle(key).fontSize, ink: getComputedStyle(key).color, edge: getComputedStyle(key).borderTopWidth } : null,
         wordsLeft: words ? words.getBoundingClientRect().left - buttons[0].getBoundingClientRect().left : null,
@@ -68,7 +68,7 @@ try {
         more: [...box.querySelectorAll('.mg-choice-more')].map((one) => one.textContent),
         find: !!box.querySelector('.mg-choice-find'),
         none: box.querySelector('.mg-choice-none')?.textContent ?? null,
-        focused: document.activeElement?.closest?.(root) ? (document.activeElement.querySelector?.('.mg-choice-words')?.textContent ?? document.activeElement.className) : null,
+        focused: document.activeElement?.closest?.(root) ? (document.activeElement.querySelector?.('.mg-choice-pill-words')?.textContent ?? document.activeElement.className) : null,
       };
     }, question(title));
   const toasted = (words) => page.waitForFunction((words) => [...document.querySelectorAll('.mg-toast')].some((one) => one.textContent.includes(words)), words, { timeout: 3000 }).then(() => true, () => false);

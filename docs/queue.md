@@ -9,6 +9,10 @@ demo entries, a decision entry, `docs/parts.md` and the changelog. Versions stay
 
 ## Landed and run
 
+- 0.156.0 (moonglass-91, 93, 94, 95 and 101, decisions 0154 and 0155): `pagewriting`, `writingrow` and `inspect` passed
+  in three copies at once; `writer`, `commentedpage`, `commentedlist`, `comments`, `prose`, `pages`, `published`,
+  `tokens`, `kit`, `frames`, `templates`, `pagelist`, `barmenus`, `flowers`, `resting`, `backdrop` and `answered` on its tree, and `fields` in
+  three copies (it failed once in a run of fourteen, on its select's letter, and not again).
 - 0.155.0 (moonglass-90 and 92, decision 0153): `writingrow.mjs` passed in three copies at once; `toolbar`,
   `composerbar`, `composer` and `sending` in three copies on its tree.
 - 0.154.0 (moonglass-89, decision 0152): `longchoices.mjs` passed in three copies at once.

@@ -112,7 +112,7 @@ export function ChoiceList({ label, choices, chosen, onChange, many = false, fin
   };
   let nth = 0;
   return (
-    <div ref={root} class="mg-choice-list" role={many ? 'group' : 'radiogroup'} aria-label={label} data-many={many ? 'yes' : undefined} data-columns={columns ?? undefined}>
+    <div ref={root} class="mg-choicelist" role={many ? 'group' : 'radiogroup'} aria-label={label} data-many={many ? 'yes' : undefined} data-columns={columns ?? undefined}>
       {finding && (
         <input
           ref={find}
@@ -159,7 +159,7 @@ export function ChoiceList({ label, choices, chosen, onChange, many = false, fin
                       {key ?? ''}
                     </kbd>
                   )}
-                  <span class="mg-choice-words">{one.name}</span>
+                  <span class="mg-choice-pill-words">{one.name}</span>
                 </button>
               );
             })}

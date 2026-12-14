@@ -79,6 +79,20 @@
 @import './findoffers.css';
 @import './choicelist.css';
 
+/* The backdrop's targeting display over a bubble or a petal (`src/backdrop/hud.ts`, moonglass-101, the owner: "more grey /
+   thematic with the background"): every colour a variable of the look, its greys by default, so it reads on the
+   background's own dark or light. Its ink (frame, reticle, labels, bar) the look's dim words, its ground the panel's
+   (drawn a little see-through), its values the words' own, the leader faint; rupture and the alarm keep a hue, muted
+   toward the dim ink. An app wanting the accent back says `--mg-hud-ink: var(--mg-accent)`. */
+:root {
+  --mg-hud-ink: var(--mg-dim);
+  --mg-hud-ground: var(--mg-panel-solid);
+  --mg-hud-value: var(--mg-text);
+  --mg-hud-leader: color-mix(in srgb, var(--mg-faint) 70%, transparent);
+  --mg-hud-rupture: color-mix(in srgb, var(--mg-error) 55%, var(--mg-dim));
+  --mg-hud-alarm: color-mix(in srgb, var(--mg-warn, #d6b23e) 55%, var(--mg-dim));
+}
+
 :root {
   --mg-bg: #05070e;
   --mg-bg-2: #0a1020;

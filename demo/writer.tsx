@@ -49,7 +49,9 @@ function blockAt(page: HTMLElement, node: Node | null): HTMLElement | null {
 
 const boxOf = (rect: DOMRect): Boxed => ({ left: rect.left, top: rect.top, bottom: rect.bottom, right: rect.right });
 
-function Writer({ app }: { app: MoonGlass }) {
+function Writer({ app, margin }: { app: MoonGlass; margin?: number }) {
+  // Each page's own block menu: the Writer and the Narrow margin may both be open.
+  const menuId = margin === undefined ? 'writer.block' : 'writer.block.narrow';
   const page = useRef<HTMLDivElement>(null);
   const [asked, setAsked] = useState<{ typed: string; caret: Boxed } | null>(null);
   const [chosen, setChosen] = useState<Boxed | null>(null);
@@ -240,7 +242,7 @@ function Writer({ app }: { app: MoonGlass }) {
   useEffect(
     () =>
       app.menus.add({
-        id: 'writer.block',
+        id: menuId,
         title: 'Block',
         items: (id) => {
           const held = page.current;
@@ -287,7 +289,7 @@ function Writer({ app }: { app: MoonGlass }) {
   const blockOf = (id: string) => page.current?.querySelector<HTMLElement>(`:scope > [data-id="${id}"]`) ?? null;
 
   return (
-    <div class="demo-writer" ref={holder}>
+    <div class="demo-writer" ref={holder} style={margin === undefined ? undefined : { paddingLeft: `${margin}px` }}>
       <div class="demo-writer-head">
         <span>Notes</span>
         <LiveFaces
@@ -318,6 +320,7 @@ function Writer({ app }: { app: MoonGlass }) {
       <BlockHandle
         blocks={blocks}
         at={caretBlock}
+        room={margin}
         onAdd={(id) => {
           // A line under it with the `/` menu open there, as Mythwright's `+` does.
           const line = document.createElement('p');
@@ -328,7 +331,7 @@ function Writer({ app }: { app: MoonGlass }) {
         }}
         onMenu={(id, grip) => {
           const at = grip.getBoundingClientRect();
-          app.menus.show('writer.block', { x: at.left, y: at.bottom + 2 }, id, grip.matches(':focus-visible'));
+          app.menus.show(menuId, { x: at.left, y: at.bottom + 2 }, id, grip.matches(':focus-visible'));
         }}
         onMove={(id, to) => {
           const held = page.current;
@@ -374,4 +377,7 @@ function Writer({ app }: { app: MoonGlass }) {
 export function addWriter(app: MoonGlass): void {
   app.commands.add({ id: 'view.open.writer', name: 'Open view: Writer', paletteOnly: true, run: () => app.openView('writer') });
   app.views.add({ id: 'writer', title: 'Writer', glyph: 'page', home: 'main', body: { kind: 'custom', component: () => <Writer app={app} /> } });
+  // The same page in a narrow margin (moonglass-94): its handle the grip alone, the room said by the app.
+  app.commands.add({ id: 'view.open.narrow-margin', name: 'Open view: Narrow margin', paletteOnly: true, run: () => app.openView('narrow-margin') });
+  app.views.add({ id: 'narrow-margin', title: 'Narrow margin', glyph: 'page', home: 'main', body: { kind: 'custom', component: () => <Writer app={app} margin={30} /> } });
 }

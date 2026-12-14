@@ -5,7 +5,7 @@
    28 px tall, 2 by 10 px in, its number before its words at 11 px in the faint ink. Its words are the page's. A group's
    heading is a small heading in capitals with its count, 10 px over its box; groups stand 14 px apart; the find box
    stands over them 8 px above. Corners are the kit's. */
-.mg-choice-list {
+.mg-choicelist {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   justify-items: start;
@@ -15,7 +15,7 @@
 
 .mg-choice-find {
   box-sizing: border-box;
-  width: min(100%, var(--mg-choice-list-width, 704px));
+  width: min(100%, var(--mg-choicelist-width, 704px));
   margin-bottom: -6px;
 }
 
@@ -91,7 +91,7 @@
 .mg-choice-pills[data-columns] {
   display: grid;
   grid-template-columns: repeat(var(--mg-choice-columns, 2), minmax(0, 1fr));
-  width: min(100%, var(--mg-choice-list-width, 704px));
+  width: min(100%, var(--mg-choicelist-width, 704px));
 }
 
 .mg-choice-pills[data-columns] > .mg-choice-pill {
@@ -116,7 +116,7 @@
   text-align: center;
 }
 
-.mg-choice-words {
+.mg-choice-pill-words {
   min-width: 0;
   overflow-wrap: anywhere;
 }

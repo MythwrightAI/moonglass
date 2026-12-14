@@ -3,11 +3,11 @@
 // "Edit the page" writes it again as another program would: a section moved and words changed, the threads following
 // their words, or standing under the rest where theirs are gone.
 
-import { useMemo, useState } from 'preact/hooks';
+import { useMemo, useRef, useState } from 'preact/hooks';
 import type { MoonGlass } from '../src/core/app.ts';
 import type { Anchor, CommentSource, Thread } from '../src/core/comments.ts';
 import { strangersIn } from '../src/core/comments.ts';
-import { CommentedProse, Prose } from '../src/preact/index.ts';
+import { CommentedProse, IconButton, Prose } from '../src/preact/index.ts';
 import { PEOPLE, specOffers } from './spec.tsx';
 
 export const PAGE = `# The body line
@@ -123,8 +123,29 @@ function SpecNarrow() {
   );
 }
 
-/** Registers the Spec page, opened from the palette, and the same page in a narrow place. */
+/**
+ * The same page under a bar of the app's with a Comment of its own (moonglass-91, gap 250): the page offers no Comment
+ * beside words chosen, and the bar's begins a thread on them through the handle the page gives.
+ */
+function SpecBar({ app }: { app: MoonGlass }) {
+  const source = useMemo(pageComments, []);
+  const begin = useRef<(() => boolean) | null>(null);
+  return (
+    <div class="demo-specpage demo-spec-bar">
+      <div class="demo-specpage-bar" onMouseDown={(event) => event.preventDefault()}>
+        <IconButton look="worded" icon="chat" words="Comment" label="Comment on the words chosen" keys="Ctrl+Alt+M" onPress={() => begin.current?.() || app.toasts.add('Choose words of the page to comment on them.')} />
+      </div>
+      <CommentedProse source={source} label="Spec with a bar" people={PEOPLE} offers={specOffers} me="Ada" ownComment={false} onReady={(handle) => (begin.current = handle)}>
+        <Prose source={PAGE} id="specbar" />
+      </CommentedProse>
+    </div>
+  );
+}
+
+/** Registers the Spec page, opened from the palette, the same page in a narrow place, and under a bar of the app's. */
 export function addSpecPage(app: MoonGlass): void {
+  app.commands.add({ id: 'view.open.specbar', name: 'Open view: Spec with a bar', paletteOnly: true, run: () => app.openView('specbar') });
+  app.views.add({ id: 'specbar', title: 'Spec with a bar', glyph: 'page', home: 'main', body: { kind: 'custom', component: () => <SpecBar app={app} /> } });
   app.commands.add({ id: 'view.open.specnarrow', name: 'Open view: Spec, narrow', paletteOnly: true, run: () => app.openView('specnarrow') });
   app.views.add({ id: 'specnarrow', title: 'Spec, narrow', glyph: 'page', home: 'main', body: { kind: 'custom', component: () => <SpecNarrow /> } });
   app.commands.add({ id: 'view.open.specpage', name: 'Open view: Spec page', paletteOnly: true, run: () => app.openView('specpage') });

@@ -188,10 +188,28 @@ export function mountHud(ask: HudAsk): Hud {
   window.addEventListener('blur', onLeave);
   window.addEventListener('resize', fit);
 
-  const root = () => getComputedStyle(document.documentElement);
-  const accent = () => root().getPropertyValue('--mg-accent').trim() || '#46e3ff';
-  /** The leader's colour: a thin neutral grey, so the reticle and the label carry the accent and the line does not. */
-  const leaderColour = () => root().getPropertyValue('--mg-hud-leader').trim() || 'rgba(150, 156, 166, 0.55)';
+  /**
+   * The display's colours, each a variable of the look (moonglass-101, the owner: "more grey / thematic with the
+   * background"): its ink (the frame, the reticle, the labels and the bar), its ground, its values, the leader, and
+   * rupture and the alarm, muted to the look. Each is read as the page resolves it, falling back to the look's own greys
+   * where a page says none; an app wanting the accent back says `--mg-hud-ink: var(--mg-accent)`.
+   */
+  const inks = () => {
+    const said = (name: string, fallback: string) => {
+      canvas.style.color = `var(${name}, ${fallback})`;
+      return getComputedStyle(canvas).color;
+    };
+    const read = {
+      ink: said('--mg-hud-ink', 'var(--mg-dim)'),
+      ground: said('--mg-hud-ground', 'var(--mg-panel-solid)'),
+      value: said('--mg-hud-value', 'var(--mg-text)'),
+      leader: said('--mg-hud-leader', 'var(--mg-faint)'),
+      rupture: said('--mg-hud-rupture', 'var(--mg-error)'),
+      alarm: said('--mg-hud-alarm', 'var(--mg-warn)'),
+    };
+    canvas.style.color = '';
+    return read;
+  };
   /** A coordinate on the device pixel grid's middle, so a one-pixel line is one pixel and not two half ones. */
   const crisp = (v: number) => (Math.round(v * ratio) + 0.5) / ratio;
   const line = (points: [number, number][]) => {
@@ -211,7 +229,8 @@ export function mountHud(ask: HudAsk): Hud {
     if (phase === 'leaving') alpha = Math.max(0, 1 - (now - leavingAt) / LEAVE_MS);
     if (phase === 'rupture') alpha = Math.max(0, 1 - Math.max(0, now - endedAt - RUPTURE_MS * 0.6) / (RUPTURE_MS * 0.4));
     const eased = 1 - (1 - snap) ** 3;
-    const colour = phase === 'rupture' ? '#ff5a6e' : accent();
+    const hues = inks();
+    const colour = phase === 'rupture' ? hues.rupture : hues.ink;
     ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
     ctx.globalAlpha = alpha;
     ctx.strokeStyle = colour;
@@ -245,13 +264,13 @@ export function mountHud(ask: HudAsk): Hud {
     // The leader: one device pixel of neutral grey, on the pixel grid, with no glow and no anchor dot.
     ctx.save();
     ctx.globalAlpha = alpha * eased;
-    ctx.strokeStyle = leaderColour();
+    ctx.strokeStyle = hues.leader;
     line([[place.from.x, place.from.y], [place.elbow.x, place.elbow.y], [place.to.x, place.to.y]]);
     ctx.restore();
     const box = { x: Math.round(place.box.x), y: Math.round(place.box.y), width: LABEL_WIDTH, height };
     drawnLabel = box;
     ctx.globalAlpha = alpha * eased * 0.82;
-    ctx.fillStyle = 'rgb(4, 10, 18)';
+    ctx.fillStyle = hues.ground;
     ctx.fillRect(box.x, box.y, box.width, box.height);
     ctx.globalAlpha = alpha * eased;
     ctx.fillStyle = colour;
@@ -282,14 +301,14 @@ export function mountHud(ask: HudAsk): Hud {
       ctx.textAlign = 'right';
       ctx.font = `500 11px ${mono}`;
       ctx.globalAlpha = alpha * eased;
-      ctx.fillStyle = '#e8f6ff';
+      ctx.fillStyle = hues.value;
       ctx.fillText(value, box.x + box.width - 8, at);
       ctx.fillStyle = colour;
       at += ROW;
     }
     if (readout.bar && phase !== 'rupture') {
       const { name, share, said, alarm } = readout.bar;
-      const warn = alarm ? '#ffb547' : colour;
+      const warn = alarm ? hues.alarm : colour;
       ctx.textAlign = 'left';
       ctx.font = `600 9px ${mono}`;
       ctx.fillStyle = warn;

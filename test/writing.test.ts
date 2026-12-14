@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { atCaret, BLOCK_OFFERS, blocksMatching, overWords, slashAsked } from '../src/core/writing.ts';
+import { atCaret, BLOCK_OFFERS, blocksMatching, handleFit, overWords, slashAsked } from '../src/core/writing.ts';
 
 test('typed words find blocks by the start of their name first, then by a word they are known by', () => {
   assert.equal(blocksMatching('').length, BLOCK_OFFERS.length);
@@ -57,4 +57,9 @@ test('the block a point is at: the one it is in, the nearer across a gap, none f
   assert.equal(dropLineAt(spans, 0), -3.5);
   assert.equal(landedIndex(0, 3), 2);
   assert.equal(landedIndex(2, 0), 0);
+});
+
+test("a block's handle draws the + and the grip, the grip alone, the grip against the words, or nothing, by the room left of the words", () => {
+  assert.deepEqual([64, 52, 51, 30, 25, 24, 19, 18, 0].map((room) => handleFit(room)), ['both', 'both', 'grip', 'grip', 'grip', 'tight', 'tight', 'none', 'none']);
+  assert.equal(handleFit(30, 1.25), 'tight', 'a taller look needs more room');
 });

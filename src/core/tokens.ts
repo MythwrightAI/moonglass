@@ -158,6 +158,8 @@ export const KIT_TOKENS: readonly Token[] = [
   { id: 'tab-width', kind: 'px', says: "The width of each of the dock's tabs where they are all one width, while there is room", init: 220, least: 76, most: 400, css: '--mg-tab-width' },
   // The type of prose and of an outline's lines (decision 0071), so an app matches another's to the half pixel.
   { id: 'prose-size', kind: 'px', says: "Prose's size of text, at the look's usual size", init: 14, least: 8, most: 32, css: '--mg-prose-size' },
+  // The room over a page's line in prose, which an editor's view draws a little lower (moonglass-93, gap 252).
+  { id: 'prose-page-line-top', kind: 'px', says: "The room over a page's line, a page under another drawn as a block of its own", init: 2, least: 0, most: 16, css: '--mg-prose-page-line-top' },
   { id: 'prose-line', kind: 'number', says: "Prose's line height, as a share of its size", init: 1.6, least: 1, most: 3, css: '--mg-prose-line' },
   // Prose drawn as the page it is published as (gap 90): light or dark, its corners, its type and its column.
   { id: 'page-scheme', kind: 'choice', says: 'Prose drawn as a published page: light or dark as the system says, or always one', init: 'system', choices: ['system', 'light', 'dark'], css: '--mg-page-dark', values: { system: 'var(--mg-page-system-dark, 0)', light: '0', dark: '1' } },

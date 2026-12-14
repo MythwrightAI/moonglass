@@ -4,7 +4,8 @@
 // box's own measure (`boxWithin`).
 //
 // `BlockHandle`: a `+` and a grip at the left of the block pointed at (or `at`, the block the caret is in where nothing
-// points). The `+` adds a block under it (`onAdd`); the grip carried moves the block, a line saying where it lands, and
+// points); where the app says the margin has room for the grip alone (`room`), the grip alone, and nothing where it has
+// room for neither. The `+` adds a block under it (`onAdd`); the grip carried moves the block, a line saying where it lands, and
 // pressed opens the app's menu for it (`onMenu`); on the grip, Alt and ↑ or ↓ moves it a place, Enter or Space opens its
 // menu.
 //
@@ -19,7 +20,7 @@
 
 import { useLayoutEffect, useRef, useState } from 'preact/hooks';
 import type { Span } from '../core/writing.ts';
-import { blockAtY, dropLineAt, landedIndex, landingAt } from '../core/writing.ts';
+import { blockAtY, dropLineAt, handleFit, landedIndex, landingAt } from '../core/writing.ts';
 import { tooltip } from '../core/tooltip.ts';
 import { initialsOf } from '../core/avatar.ts';
 
@@ -49,6 +50,11 @@ export interface BlockHandleProps {
   onMenu: (id: string, grip: HTMLElement) => void;
   /** A block carried or stepped to `to`, its index in the list without it. */
   onMove: (id: string, to: number) => void;
+  /**
+   * The room the margin left of the words has, in px (moonglass-94, gap 253): the `+` and the grip where it holds both,
+   * the grip alone where it holds that, nothing where it holds neither (`handleFit`). Unsaid, both.
+   */
+  room?: number;
 }
 
 const GRIP = (
@@ -57,14 +63,15 @@ const GRIP = (
   </svg>
 );
 
-export function BlockHandle({ blocks, at = null, onAdd, onMenu, onMove }: BlockHandleProps) {
+export function BlockHandle({ blocks, at = null, onAdd, onMenu, onMove, room }: BlockHandleProps) {
   const box = useRef<HTMLDivElement>(null);
+  const fit = room === undefined ? 'both' : handleFit(room, tallOf(box.current));
   const [pointed, setPointed] = useState<string | null>(null);
   const [carry, setCarry] = useState<{ id: string; gap: number } | null>(null);
   const latest = useRef(blocks);
   latest.current = blocks;
   const shownId = carry?.id ?? pointed ?? at;
-  const shown = blocks.find((one) => one.id === shownId) ?? null;
+  const shown = fit === 'none' ? null : (blocks.find((one) => one.id === shownId) ?? null);
 
   // The block pointed at, heard on the box the handle lies in, the handle itself counted as its block's.
   useLayoutEffect(() => {
@@ -119,8 +126,8 @@ export function BlockHandle({ blocks, at = null, onAdd, onMenu, onMove }: BlockH
   const index = shown ? blocks.indexOf(shown) : -1;
   return (
     <>
-      <div ref={box} class="mg-block-handle" data-shown={shown ? 'true' : 'false'} data-block={shown?.id} style={shown && line ? { right: `calc(100% - ${shown.left}px)`, top: `${(line.top + line.bottom) / 2}px` } : undefined}>
-        <button type="button" class="mg-block-add" aria-label="Add a block below" {...tooltip('Add a block below')} tabIndex={shown ? 0 : -1} onMouseDown={(event) => event.preventDefault()} onClick={() => shown && onAdd(shown.id)}>
+      <div ref={box} class="mg-block-handle" data-shown={shown ? 'true' : 'false'} data-room={fit} data-block={shown?.id} style={shown && line ? { right: `calc(100% - ${shown.left}px)`, top: `${(line.top + line.bottom) / 2}px` } : undefined}>
+        <button type="button" class="mg-block-add" aria-label="Add a block below" {...tooltip('Add a block below')} tabIndex={shown && fit === 'both' ? 0 : -1} onMouseDown={(event) => event.preventDefault()} onClick={() => shown && onAdd(shown.id)}>
           +
         </button>
         <button
@@ -149,6 +156,12 @@ export function BlockHandle({ blocks, at = null, onAdd, onMenu, onMove }: BlockH
       {carry && shown && <div class="mg-block-drop" style={{ top: `${dropLineAt(blocks, carry.gap)}px`, left: `${shown.left}px`, width: `${shown.right - shown.left}px` }} />}
     </>
   );
+}
+
+/** The look's `--mg-tall` where the handle is drawn: what its widths are times. */
+function tallOf(at: HTMLElement | null): number {
+  const said = Number.parseFloat(getComputedStyle(at ?? document.documentElement).getPropertyValue('--mg-tall'));
+  return Number.isFinite(said) && said > 0 ? said : 1;
 }
 
 /** Another writer: their name, their colour, their caret's box (its line's span at its place) and their chosen words' boxes, in the measure of the box the carets lie in. */

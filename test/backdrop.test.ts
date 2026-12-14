@@ -1,5 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { BACKDROP_FPS, CALM_SPEED, IN_FLIGHT, LET_GO_WITHIN_MS, letGoNow, mayDraw, paceOf, pixelsOf, stateOf, waitOf } from '../src/core/backdrop.ts';
 import type { Pace } from '../src/core/backdrop.ts';
 import {
@@ -229,4 +230,10 @@ test('a device let go waits for the GPU to finish the frames it was given, but n
   assert.equal(letGoNow(2, 16), false);
   assert.equal(letGoNow(1, LET_GO_WITHIN_MS - 1), false);
   assert.equal(letGoNow(1, LET_GO_WITHIN_MS), true);
+});
+
+test("the targeting display names no colour of its own: each is a variable of the look", () => {
+  const source = readFileSync(new URL('../src/backdrop/hud.ts', import.meta.url), 'utf8').replace(/\/\/.*$|\/\*[\s\S]*?\*\//gm, '');
+  assert.deepEqual(source.match(/#[0-9a-f]{3,8}\b|rgba?\(|hsla?\(/gi) ?? [], []);
+  for (const name of ['--mg-hud-ink', '--mg-hud-ground', '--mg-hud-value', '--mg-hud-leader', '--mg-hud-rupture', '--mg-hud-alarm']) assert.ok(source.includes(`'${name}'`), name);
 });

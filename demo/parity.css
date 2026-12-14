@@ -501,3 +501,26 @@
   resize: vertical;
   outline: none;
 }
+
+.demo-writingrow-pages {
+  display: grid;
+  justify-items: stretch;
+  padding-left: 6px;
+  font-size: calc(15px * var(--mg-size));
+}
+
+/* As Mythwright's `.topic-choose`: a box 10 by 12 px in at 13 px, its words then the sides 10 px apart. */
+.demo-writingrow-choose {
+  display: grid;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 1px solid color-mix(in srgb, var(--mg-error) 45%, var(--mg-line));
+  border-radius: var(--mg-radius);
+  background: var(--mg-panel-solid);
+  font-size: calc(13px * var(--mg-size));
+  line-height: var(--mg-line-height, 1.45);
+}
+
+.demo-writingrow-choose > p {
+  margin: 0;
+}

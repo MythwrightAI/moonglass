@@ -198,6 +198,33 @@ function CodeBlock({ lang, text, copy }: { lang: string; text: string; copy?: (t
   );
 }
 
+/**
+ * A page's line: a page under another drawn as a block of its own, its icon and its title, opening it as a link does
+ * (`onLink` answering true where the app opened it). Prose draws one for each `pageBlock`; an editor's view draws its
+ * own page nodes with it, so the line agrees while a page is written (moonglass-93, gap 252). The room over it is the
+ * token `prose-page-line-top`.
+ */
+export function PageLine({ href, title, icon, onLink }: { href: string; title: ComponentChildren; icon?: ComponentChildren; onLink?: (href: string, event: MouseEvent) => boolean | void }) {
+  return (
+    <a class="mg-prose-page mg-page-line" href={href} onClick={(event) => onLink?.(href, event) && event.preventDefault()}>
+      <span class="mg-prose-page-icon">{icon ?? <Glyph name="page" />}</span>
+      <span class="mg-prose-page-title">{title}</span>
+    </a>
+  );
+}
+
+/**
+ * "New page": a line under the pages with its +, or a quiet button "+ New page" 28 px tall, 8 px in at 13 px (gaps 202
+ * and 236), the one Prose draws, and an editor's view under its words while a page is written (moonglass-93, gap 252).
+ */
+export function NewPage({ look = 'line', label = 'New page', onPress }: { look?: 'line' | 'button'; label?: string; onPress: () => void }) {
+  return (
+    <button type="button" class={look === 'button' ? 'mg-control mg-button ghost mg-prose-new-page-button' : 'mg-prose-new-page'} onClick={onPress}>
+      {look === 'button' ? `+ ${label}` : [<Glyph key="plus" name="plus" />, label]}
+    </button>
+  );
+}
+
 /** The page a paragraph stands for, where it is one link the app knows as a page (`pageBlock`); else null. */
 function pageOf(one: Block, props: ProseProps): { href: string; title: string; icon?: ComponentChildren } | null {
   if (one.kind !== 'paragraph' || !props.pageBlock) return null;
@@ -222,12 +249,7 @@ function blocks(list: readonly Block[], drawing: Drawing, tight = false): Compon
       case 'paragraph': {
         const page = tight ? null : pageOf(one, drawing.props);
         if (page) {
-          return (
-            <a key={at} class="mg-prose-page" href={page.href} onClick={(event) => drawing.props.onLink?.(page.href, event) && event.preventDefault()}>
-              <span class="mg-prose-page-icon">{page.icon ?? <Glyph name="page" />}</span>
-              <span class="mg-prose-page-title">{page.title}</span>
-            </a>
-          );
+          return <PageLine key={at} href={page.href} title={page.title} icon={page.icon} onLink={drawing.props.onLink} />;
         }
         return tight ? <span key={at}>{inline(one.children, drawing)}</span> : <p key={at}>{inline(one.children, drawing)}</p>;
       }
@@ -311,9 +333,7 @@ export function Prose(props: ProseProps): JSX.Element {
       body.splice(
         props.newPageAt === 'end' ? body.length : last + 1,
         0,
-        <button key="new-page" type="button" class={button ? 'mg-control mg-button ghost mg-prose-new-page-button' : 'mg-prose-new-page'} onClick={props.onNewPage}>
-          {button ? `+ ${props.newPageLabel ?? 'New page'}` : [<Glyph key="plus" name="plus" />, props.newPageLabel ?? 'New page']}
-        </button>,
+        <NewPage key="new-page" look={button ? 'button' : 'line'} label={props.newPageLabel} onPress={props.onNewPage} />,
       );
   }
   const page = props.look === 'page';

@@ -4,6 +4,29 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.156.0 (2026-12-14)
+
+A page being written, as Mythwright's: the app's own Comment, a page's line and New page, the grip alone, sides as
+written (moonglass-91, 93, 94 and 95, gaps 250, 252, 253 and 255; decision 0154); the targeting display in the look's
+own greys (moonglass-101, the owner's word; decision 0155).
+
+- `CommentedProse onReady(begin)`: what begins a thread on the words chosen, for an app's own Comment;
+  `ownComment={false}` draws none of the page's own beside them.
+- `PageLine` and `NewPage`: the page's line and "New page" Prose draws, for an editor's view to draw alike; the token
+  `prose-page-line-top` (2 px) for the room over a page's line.
+- `BlockHandle room`: the + and the grip, the grip alone, the grip against the words, or nothing, by the margin's room
+  (`handleFit`).
+- `ChoiceCards look="written"`: each side's words as written, their lines kept, under its name in small capitals, as
+  Mythwright's Yours and Theirs (13 on 18.85 in its own type, as Mythwright draws it, not mono).
+- The backdrop's targeting display reads every colour from the look: `--mg-hud-ink`, `--mg-hud-ground`,
+  `--mg-hud-value`, `--mg-hud-leader`, `--mg-hud-rupture` and `--mg-hud-alarm`, greys and muted hues by default;
+  `--mg-hud-ink: var(--mg-accent)` brings the accent back. `hud.ts` names no colour of its own.
+- Fixed: 0.154.0's `ChoiceList` took the class `mg-choice-list`, which an immediate panel's choice already wears, and
+  `mg-choice-words`, which a `ChoiceCards` card does; they are `mg-choicelist` and `mg-choice-pill-words`.
+- The demo's Writing row (a page's line, New page, Yours and Theirs), Spec with a bar and Narrow margin;
+  `test/pagewriting.mjs` with the shot `grip-alone`; `test/writingrow.mjs` with the shot `choose-written`;
+  `test/inspect.mjs` holds the display's colours.
+
 ## 0.155.0 (2026-12-14)
 
 The row of tools over a page being written, as Mythwright's: kinds of line, a to-do list, rules between runs, and

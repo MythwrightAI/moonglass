@@ -73,6 +73,46 @@ const settled = (page, phase, ms) =>
       }),
     { phase, ms },
   );
+/** How far from grey the display's solid pixels are (its ground, drawn see-through, left out), on average: the spread of their channels (moonglass-101). */
+const spread = (page) =>
+  page.evaluate(() => {
+    const canvas = document.querySelector('canvas.mg-backdrop-hud');
+    const data = canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height).data;
+    let sum = 0;
+    let count = 0;
+    for (let i = 0; i < data.length; i += 4) {
+      if (data[i + 3] < 235) continue;
+      sum += Math.max(data[i], data[i + 1], data[i + 2]) - Math.min(data[i], data[i + 1], data[i + 2]);
+      count += 1;
+    }
+    return count ? sum / count : 0;
+  });
+/** The display's ink against its ground in a look, as the page resolves them: their contrast. */
+const contrast = (page, theme, light) =>
+  page.evaluate(
+    ({ theme, light }) => {
+      const root = document.documentElement;
+      const was = { theme: root.dataset.theme, light: root.hasAttribute('data-light') };
+      root.dataset.theme = theme;
+      root.toggleAttribute('data-light', light);
+      const probe = document.createElement('span');
+      document.body.append(probe);
+      const rgb = (name) => ((probe.style.color = `var(${name})`), getComputedStyle(probe).color.match(/[\d.]+/g).slice(0, 3).map(Number));
+      const lum = ([r, g, b]) => [r, g, b].map((v) => ((v /= 255) <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)).reduce((sum, v, i) => sum + v * [0.2126, 0.7152, 0.0722][i], 0);
+      const pair = (a, b) => {
+        const [x, y] = [lum(rgb(a)), lum(rgb(b))].sort((p, q) => q - p);
+        return (x + 0.05) / (y + 0.05);
+      };
+      const found = { ink: pair('--mg-hud-ink', '--mg-hud-ground'), value: pair('--mg-hud-value', '--mg-hud-ground') };
+      probe.remove();
+      if (was.theme === undefined) delete root.dataset.theme;
+      else root.dataset.theme = was.theme;
+      root.toggleAttribute('data-light', was.light);
+      return found;
+    },
+    { theme, light },
+  );
+
 /** How many of the display's own pixels are drawn (its canvas is 2D: read straight). */
 const drawn = (page) =>
   page.evaluate(() => {
@@ -127,6 +167,25 @@ try {
   const pixels = await drawn(page);
   said(pixels > 2000, `the reticle, the leader and the label are drawn (${pixels} pixels)`);
   await shot(page, target, 'bubble');
+  // Grey and of the look's own colours (moonglass-101); the accent back where an app says so; each look's ink and
+  // values readable on its ground, dark and light.
+  const grey = await spread(page);
+  said(grey < 40, `drawn in the look's greys, not the accent (its pixels ${grey.toFixed(0)} from grey on average)`);
+  await page.evaluate(() => document.documentElement.style.setProperty('--mg-hud-ink', 'var(--mg-accent)'));
+  await page.waitForFunction((was) => {
+    const canvas = document.querySelector('canvas.mg-backdrop-hud');
+    const data = canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height).data;
+    let sum = 0;
+    let count = 0;
+    for (let i = 0; i < data.length; i += 4) if (data[i + 3] >= 235) (sum += Math.max(data[i], data[i + 1], data[i + 2]) - Math.min(data[i], data[i + 1], data[i + 2])), (count += 1);
+    return count && sum / count > was + 40;
+  }, grey, { timeout: 3000 }).catch(() => {});
+  const accented = await spread(page);
+  said(accented > grey + 40, `an app saying --mg-hud-ink: var(--mg-accent) has the accent back (${accented.toFixed(0)} from grey)`);
+  await page.evaluate(() => document.documentElement.style.removeProperty('--mg-hud-ink'));
+  const reads = [];
+  for (const [theme, light] of [['moon', false], ['grid-iron', false], ['grid-iron', true], ['rose-pine', true]]) reads.push([`${theme}${light ? ' light' : ''}`, await contrast(page, theme, light)]);
+  said(reads.every(([, one]) => one.ink >= 3 && one.value >= 4.5), `its ink and values read on its ground in each look, dark and light (${reads.map(([name, one]) => `${name} ${one.ink.toFixed(1)} and ${one.value.toFixed(1)}`).join(', ')})`);
 
   // It stays locked as the bubble drifts, the pointer gone elsewhere.
   await page.mouse.move(30, 845);

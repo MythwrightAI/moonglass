@@ -244,7 +244,7 @@ export { APPEARANCE_SETTING, LookSettings, lookOfSettings, lookSettingId, wearLo
 export { contrastOf, lightnessOf, mixed, OWN_COLOUR_NAMES, ownColourList, unreadableColours } from '../core/owncolours.ts';
 export type { OwnColours } from '../core/owncolours.ts';
 export { useRowHeight, useScale } from './scale.ts';
-export { Contents, loadableImage, Prose } from './prose.tsx';
+export { Contents, loadableImage, NewPage, PageLine, Prose } from './prose.tsx';
 export { Avatar, AvatarStack, WorkspaceSwitcher } from './avatar.tsx';
 export { FindWords, IconButton, openMenuOf, PageHead, ViewTabs, ViewTools } from './head.tsx';
 export type { IconButtonProps, PageHeadProps, PageWhere, ViewTabItem, ViewTabsProps } from './head.tsx';

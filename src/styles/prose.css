@@ -438,13 +438,15 @@
 }
 
 /* A page under this one, written into its words (decision 0079, gap 34): its icon and its title as it is now, a block
-   of its own that opens it; and "New page" under the last for whoever may write. */
-.mg-prose a.mg-prose-page {
+   of its own that opens it; and "New page" under the last for whoever may write. An editor's view draws its own page
+   nodes as the same line (`PageLine`, moonglass-93), the room over it the token `prose-page-line-top`. */
+.mg-prose a.mg-prose-page,
+a.mg-page-line {
   display: flex;
   align-items: center;
   gap: 8px;
   min-height: calc(32px * var(--mg-tall));
-  margin: 2px -6px;
+  margin: var(--mg-prose-page-line-top, 2px) -6px 2px;
   padding: 4px 6px;
   border-radius: var(--mg-radius);
   color: var(--mg-text);
@@ -453,7 +455,9 @@
 }
 
 .mg-prose a.mg-prose-page:hover,
-.mg-prose a.mg-prose-page:focus-visible {
+.mg-prose a.mg-prose-page:focus-visible,
+a.mg-page-line:hover,
+a.mg-page-line:focus-visible {
   background: var(--mg-hover, rgba(255, 255, 255, 0.05));
 }
 

@@ -2332,3 +2332,31 @@ message.nameInk = 'var(--mg-agent)';
   12.5 px on the look's line, 8 px in and 6 apart, dim.
 
 `test/format.test.ts`; `test/writingrow.mjs` with the shot `writing-row` (the demo's Writing row).
+
+## A page being written: the app's Comment, a page's line, the grip alone, sides as written
+
+```tsx
+<CommentedProse ownComment={false} onReady={(begin) => (beginComment = begin)} …><Editor /></CommentedProse>
+<PageLine href={page.href} title={page.title} onLink={open} />  <NewPage look="button" onPress={newPage} />
+<BlockHandle blocks={blocks} room={marginLeftOfWords} … />
+<ChoiceCards look="written" lay="row" options={[{ id: 'yours', name: 'Yours', says: mine }, { id: 'theirs', name: 'Theirs', says: theirs }]} … />
+```
+
+- Decision 0154 (moonglass-91, 93, 94, 95): the bar's Comment begins a thread through `begin`, which answers whether
+  words were chosen; a page's line 32 px tall `prose-page-line-top` under what is over it, "+ New page" 28 px at 13 px 8 px
+  in; the grip alone 18 by 24 px 6 px clear of the words where the margin has room for it and not for +; each side 8 by
+  10 px in, its name at 11.5 px and 600 in capitals, its words keeping their lines.
+
+`test/writing.test.ts`; `test/pagewriting.mjs` (the shot `grip-alone`) and `test/writingrow.mjs` (the shot
+`choose-written`).
+
+## The targeting display's colours
+
+```css
+:root { --mg-hud-ink: var(--mg-dim); --mg-hud-ground: var(--mg-panel-solid); --mg-hud-value: var(--mg-text); }
+```
+
+- Decision 0155 (moonglass-101): the display over a bubble or a petal in the look's greys, rupture and the alarm muted;
+  each a variable an app may set, the accent back by `--mg-hud-ink: var(--mg-accent)`.
+
+`test/backdrop.test.ts`; `test/inspect.mjs`.

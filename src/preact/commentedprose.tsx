@@ -7,6 +7,7 @@
 //
 //   <CommentedProse source={comments} label="Guide" people={people} me="Ada"><Prose source={markdown} /></CommentedProse>
 //   <CommentedProse layout="list" …>   in a narrow place: the threads listed after the words, the one opened held at the foot
+//   <CommentedProse ownComment={false} onReady={(begin) => (beginComment = begin)} …>   the app's own Comment begins one
 
 import type { ComponentChildren } from 'preact';
 import { useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
@@ -29,6 +30,14 @@ export interface CommentedProseProps extends Omit<CommentedTextProps, 'text'> {
   layout?: 'margin' | 'list';
   /** The list's heading in the list layout: "Comments on this page" by default. */
   listHeading?: string;
+  /**
+   * Handed, once, what begins a new thread on the words chosen in the page (moonglass-91, gap 250), as its own Comment
+   * and Ctrl+Alt+M do: for an app's own Comment (a bar's, a row's). It answers whether one was begun: none where no
+   * words of the page are chosen.
+   */
+  onReady?: (begin: () => boolean) => void;
+  /** Its own Comment beside words chosen; `false` where the app offers one of its own (Ctrl+Alt+M still begins one). */
+  ownComment?: boolean;
 }
 
 /** What holds a block of words: the nearest of these round a word. */
@@ -155,7 +164,7 @@ function paint(): void {
 }
 const highlighting = () => typeof CSS !== 'undefined' && 'highlights' in CSS;
 
-export function CommentedProse({ source, label, people, offers, me, children, layout = 'margin', listHeading = 'Comments on this page' }: CommentedProseProps) {
+export function CommentedProse({ source, label, people, offers, me, children, layout = 'margin', listHeading = 'Comments on this page', onReady, ownComment = true }: CommentedProseProps) {
   useHeard((heard) => (source.listen ? source.listen(heard) : () => {}));
   const id = useMemo(() => (parts += 1), []);
   const body = useRef<HTMLDivElement>(null);
@@ -265,13 +274,18 @@ export function CommentedProse({ source, label, people, offers, me, children, la
     return { anchor, left: last ? Math.min(outer.width - 90, last.right - outer.left + 6) : 0, top: last ? last.top - outer.top - 2 : 0 };
   };
   const lookAtChoice = () => setAsking(choice());
-  const begin = () => {
+  const begin = (): boolean => {
     const anchor = choice()?.anchor ?? asking?.anchor;
-    if (!anchor) return;
+    if (!anchor) return false;
     setAsking(null);
     setChosen(null);
     setDrafting(anchor);
+    return true;
   };
+  // The app's handle calls the begin of the latest drawing, whose words chosen and offer are now's.
+  const latest = useRef(begin);
+  latest.current = begin;
+  useLayoutEffect(() => onReady?.(() => latest.current()), []);
   const send = async (thread: string | null, said: string): Promise<string | void> => {
     const key = thread ?? 'new';
     const mine: Said = { id: `out-${Date.now()}`, who: me, text: said, sending: true };
@@ -338,7 +352,7 @@ export function CommentedProse({ source, label, people, offers, me, children, la
         >
           {children}
         </div>
-        {asking && (
+        {asking && ownComment && (
           <button type="button" class="mg-commented-ask" onMouseDown={(event) => event.preventDefault()} onClick={begin} style={{ left: `${asking.left}px`, top: `${asking.top}px` }}>
             Comment
           </button>
