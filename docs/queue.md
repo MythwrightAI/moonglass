@@ -147,6 +147,10 @@ the title. **90** a README drawn as the published page.
   time: `flock -o <the workspace lock> <the capped runner> <command>` (paths kept outside this repository). `-o` closes
   the lock for what runs; start a release tree's server outside the locked command, or it holds the lock as long as it
   serves.
+- A copy of the working repository for a tree of one's own leaves out every `target/` (experiments' builds are hundreds
+  of megabytes; one filled the scratch space mid-suite on 2026-12-13); `git archive` of a commit has none.
+- Preact takes `key` for itself: a part's option is never called `key` (`Plot`'s is `legend`).
+- A check reading what an effect told the app waits for it (`waitForFunction`): effects run after the frame is drawn.
 - Never copy the repository into a release tree with deletions after a check there accepted a new baseline: copy the
   baseline back first, or the new shot is lost.
 
