@@ -511,6 +511,32 @@
   height: 14px;
 }
 
+/* A line's icon as a button of its own (gap 124), as Mythwright's Pages tree draws a page's for whoever may change it:
+   as wide as the icon and 20 px tall, 7 px before the name; pointed at or with its picker open, its ground reaches 3 px
+   past it, drawn and taking no room. */
+.mg-outline-icon.is-button {
+  height: 20px;
+  margin: 0 1px 0 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--mg-radius);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.mg-outline-icon.is-button:hover,
+.mg-outline-icon.is-button[aria-expanded='true'] {
+  background: color-mix(in srgb, var(--mg-text) 9%, var(--mg-panel-solid));
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--mg-text) 9%, var(--mg-panel-solid));
+}
+
+.mg-outline-icon.is-button:focus-visible {
+  outline: 1px solid var(--mg-accent);
+  outline-offset: 2px;
+}
+
 .mg-outline-line.is-strong > .mg-outline-name {
   font-weight: 600;
 }

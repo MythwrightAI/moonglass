@@ -19,6 +19,7 @@
 @import './icons.css';
 @import './records.css';
 @import './columns.css';
+@import './library.css';
 
 .mg-backdrop {
   position: fixed;

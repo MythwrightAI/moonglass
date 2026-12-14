@@ -51,6 +51,8 @@ demo entries, a decision entry, `docs/parts.md` and the changelog. Versions stay
 - 0.92.0 (gap 119, moonglass-27): `columns.mjs` passed in three copies at once; `kit`, `trials`, `settings`, `drawer` and
   `glides` on its tree.
 - The whole suite on 0.95.0's tree (1c57986), the batch's end: 88 of 88 passed.
+- 0.97.0 (gaps 123 and 124, moonglass-31): `library.mjs` passed in three copies at once; `icons`, `views`, `outline` and
+  `outlines` on its tree.
 - 0.96.0 (gap 122, moonglass-30): `icons.mjs` passed in three copies at once.
 - 0.95.0 (moonglass-16, the content editor template): `templates.mjs` passed in three copies at once (its gallery shot
   taken again with four templates), `sandboxed.mjs`
@@ -147,7 +149,7 @@ A7. **Gaps 110 to 113 from the client's inventory** (the coordinator, 2026-12-14
      20.3 with its count beside it and a line under the head inside that room; the kit's `Panel` draws 15 on 21.75 across
      the width with the count at its right (`about.css`).
 A11. **Gaps 122 to 128 from the client** (its `docs/parity.md`, posted after 0.93; the measures are there). 122 (the
-   icon picker's find box 32 px under any look) done in 0.96.0. Left, in its order: **123** a column's icon chosen from
+   icon picker's find box 32 px under any look) done in 0.96.0. 123 and 124 done in 0.97.0 (decision 0117). Left, in its order: **123** a column's icon chosen from
    the column's menu (TableViews' column menu with room for the app's lines, a field's own icon drawn in its head);
    **124** a page's icon as a button of its own in an Outline line, opening the picker; **125** a group's head as
    Mythwright's Docs (a boxed fold, 11 px capitals on 15.95, the count after it, the app's act at its right); **126** a

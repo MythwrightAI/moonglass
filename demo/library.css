@@ -1,0 +1,16 @@
+/* The demo's Library (demo/library.tsx): the Pages tree beside a table of the pages, each changing its icons in place. */
+
+.demo-library {
+  display: grid;
+  grid-template-columns: 260px minmax(0, 1fr);
+  gap: 16px;
+  height: 100%;
+  min-height: 0;
+  padding: 12px;
+}
+
+.demo-library-tree,
+.demo-library-table {
+  min-height: 0;
+  overflow: auto;
+}

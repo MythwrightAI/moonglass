@@ -25,7 +25,7 @@ import { changed, drafted, OPS, ruleSaid, viewedFields, viewedSource } from '../
 import type { ViewEditing, ViewPart } from '../core/viewparts.ts';
 import { propertiesShown, shownSaid } from '../core/viewparts.ts';
 import { BulkBar } from './bulk.tsx';
-import type { Row, TableSource } from '../core/windowed.ts';
+import type { Field, Row, TableSource } from '../core/windowed.ts';
 import { CalendarView } from './calendar.tsx';
 import { Cards } from './gallery.tsx';
 import { Popover, Select } from './fields.tsx';
@@ -69,6 +69,11 @@ export interface TableViewsProps {
   newItems?: () => readonly MenuItem[];
   /** The handle an app opens the view's parts by from outside its bar (gap 102): Property visibility, Filter, Sort, Group. */
   editing?: ViewEditing;
+  /**
+   * The app's own lines at the top of a column's menu (gap 123), as Mythwright's has Choose icon…: given the field and
+   * its head, which what a line opens is put under (the icon picker). A field's own icon is drawn by `table.headIcon`.
+   */
+  columnLines?: (field: Field, head: () => HTMLElement | null) => readonly MenuItem[];
 }
 
 /** A body the app draws for a view (a form): what it is called among the layouts, its icon, and the drawing. */
@@ -104,7 +109,7 @@ const heldOf = (viewed: TableSource): number => {
   return 0;
 };
 
-export function TableViews({ app, source, label, views: given, onViews, onOpen, today, bar = 'words', onNew, newLabel = 'New', icons, table: look, bodies, onShown, footOf, newItems, editing }: TableViewsProps) {
+export function TableViews({ app, source, label, views: given, onViews, onOpen, today, bar = 'words', onNew, newLabel = 'New', icons, table: look, bodies, onShown, footOf, newItems, editing, columnLines }: TableViewsProps) {
   // Each table's menus are its own, so two tables drawn at once never answer for each other.
   const menus = useMemo(() => ({ column: `mg.column-${++made}`, view: `mg.view-${made}`, add: `mg.view-add-${made}`, sort: `mg.view-sort-${made}`, made: `mg.view-new-${made}`, group: `mg.view-group-${made}` }), []);
   // Where a part opened from outside the bar stands (gap 102): under the app's line, else in the bar.
@@ -174,8 +179,8 @@ export function TableViews({ app, source, label, views: given, onViews, onOpen, 
   const nameOf = (id: string) => fields.find((one) => one.id === id)?.name ?? id;
 
   // The column heads' menu and the views' menu, registered while the views are drawn; they read the latest state.
-  const now = useRef({ view, shown, change, views, setViews, layouts, bodies });
-  now.current = { view, shown, change, views, setViews, layouts, bodies };
+  const now = useRef({ view, shown, change, views, setViews, layouts, bodies, columnLines });
+  now.current = { view, shown, change, views, setViews, layouts, bodies, columnLines };
   useEffect(() => {
     const column = app.menus.add({
       id: menus.column,
@@ -186,7 +191,12 @@ export function TableViews({ app, source, label, views: given, onViews, onOpen, 
         const ordered = viewedFields(fields, current).map((one) => one.id);
         const at = ordered.indexOf(id);
         const move = (by: number) => alter({ order: moveItem(ordered, at, at + by) });
+        const field = fields.find((one) => one.id === id);
+        const head = () => document.querySelector<HTMLElement>(`[data-menu="${menus.column}"][data-menu-context="${CSS.escape(id)}"]`);
+        const own = field ? (now.current.columnLines?.(field, head) ?? []) : [];
         return [
+          ...own,
+          ...(own.length ? [{ kind: 'separator' as const }] : []),
           { id: 'up', label: 'Sort ascending', run: () => alter({ sorts: [{ field: id, dir: 'up' }] }) },
           { id: 'down', label: 'Sort descending', run: () => alter({ sorts: [{ field: id, dir: 'down' }] }) },
           current.group === id ? { id: 'ungroup', label: 'Ungroup', run: () => alter({ group: null }) } : { id: 'group', label: `Group by ${nameOf(id)}`, run: () => alter({ group: id }) },

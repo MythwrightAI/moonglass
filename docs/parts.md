@@ -860,6 +860,23 @@ const icons = [{ name: 'calendar', words: 'date,schedule' }, …];
 
 `test/iconpick.test.ts`, `test/icons.mjs` with the shot `icon-picker`. The demo's Icons, from the palette.
 
+## A column's icon and a line's icon, changed where they stand
+
+```tsx
+<TableViews … table={{ look: 'grid', headIcon: (field) => icons[field.id] && <IconFace icon={icons[field.id]} size={14} /> }}
+  columnLines={(field, head) => [{ id: 'icon', label: 'Choose icon…', run: () => openPicker(field, head()) }]} />
+<Outline … icon={(node) => <IconFace icon={node.icon} size={14} />} onIcon={(node, button) => openPicker(node, button)}
+  iconChanges={(node) => mayWrite(node)} iconOpen={pickingId} />
+```
+
+- Decision 0117, gaps 123 and 124: `columnLines` are the app's lines at the top of a column's menu, over a line and
+  the kit's own, given the column's head to open under; the head draws `headIcon` in place of its kind's mark.
+- With `onIcon`, a line's icon is a button of its own, 14 by 20 px and 7 px before the name, its ground reaching 3 px
+  past it as it is pointed at or its picker is open; a press on it neither opens nor carries the line, and `i` on a
+  line presses it. Lines `iconChanges` refuses draw the icon in the line.
+
+`test/library.mjs` with the shot `library-icons`. The demo's Library, from the palette.
+
 ## A record's properties as a details list, and a row's Open
 
 ```tsx

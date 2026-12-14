@@ -4,6 +4,17 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.97.0 (2026-12-14)
+
+A column's icon and a page's icon changed where they stand, as Mythwright's (gaps 123 and 124; decision 0117).
+
+- `TableViews` takes `columnLines(field, head)`: the app's lines at the top of a column's menu (Choose icon…), given the
+  column's head for the picker to open under; the head draws the table's `headIcon` in place of its kind's mark.
+- `Outline` takes `onIcon(node, button)`, `iconChanges` and `iconOpen`: a line's icon a button of its own, 14 by 20 px
+  and 7 px before its name, opening the app's picker under it with the line neither opened nor carried; `i` on a line
+  does the same.
+- The demo's Library, from the palette; `test/library.mjs` with the shot `library-icons`.
+
 ## 0.96.0 (2026-12-14)
 
 The icon picker's find box as tall as Mythwright's whatever the look (gap 122).

@@ -162,3 +162,4 @@ that exists, and this index to every entry with its status and date.
 | [0114](0114-a-plain-dialog-a-box-of-pills-and-button-lines.md) | A plain dialog, a box of pills put in order, and lines that open what they name | accepted | 2026-12-14 |
 | [0115](0115-an-inspectors-own-fields-under-no-heading.md) | An inspector's own fields under no heading, and lines of words among fields | accepted | 2026-12-14 |
 | [0116](0116-a-content-editor-template.md) | A content editor template, its changes published once approved | accepted | 2026-12-14 |
+| [0117](0117-a-columns-icon-and-a-lines-icon-changed-in-place.md) | A column's icon from its menu, and a line's icon a button of its own | accepted | 2026-12-14 |

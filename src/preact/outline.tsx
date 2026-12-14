@@ -141,9 +141,18 @@ export interface OutlineProps {
   tagInk?: 'quiet' | 'accent';
   /** What stands at a line's end, always shown (an Install button, gap 114): the app's, by its node; nothing for none. */
   endOf?: (node: OutlineNode) => ComponentChildren;
+  /**
+   * A line's icon as a button of its own beside its name (gap 124), told with the button pressed (or the line's, by `i`)
+   * for the app to open its picker under it: a press on it neither opens the line nor carries it.
+   */
+  onIcon?: (node: OutlineNode, button: HTMLElement) => void;
+  /** Whether a line's icon may be changed, where `onIcon` is given (whoever may change the page); every line's by default. */
+  iconChanges?: (node: OutlineNode) => boolean;
+  /** The line whose icon's picker is open, said on its button. */
+  iconOpen?: string | null;
 }
 
-export function Outline({ source, label, onOpen, pinned = [], onPinned, recent: given, onRecent, fold = 'chevron', buttons = [], onRefused, expanded, onExpanded, show = {}, current: currentGiven, head, icon, guides, sideKeys = 'all', cursor: cursorGiven, onCursor, branchClick = 'open', onAction, tags = 'box', cursorMark = 'always', marks = 'read', indent = 'depth', insideSaid, tagInk = 'quiet', endOf }: OutlineProps) {
+export function Outline({ source, label, onOpen, pinned = [], onPinned, recent: given, onRecent, fold = 'chevron', buttons = [], onRefused, expanded, onExpanded, show = {}, current: currentGiven, head, icon, guides, sideKeys = 'all', cursor: cursorGiven, onCursor, branchClick = 'open', onAction, tags = 'box', cursorMark = 'always', marks = 'read', indent = 'depth', insideSaid, tagInk = 'quiet', endOf, onIcon, iconChanges, iconOpen }: OutlineProps) {
   useHeard((heard) => (source.listen ? source.listen(heard) : () => {}));
   const had = source.nodes();
   // Lazy things' children as they are fetched (decision 0067): a loading line, then the children or the refusal.
@@ -266,6 +275,14 @@ export function Outline({ source, label, onOpen, pinned = [], onPinned, recent: 
       event.preventDefault();
       if (node.placeholder) return node.placeholder === 'refused' ? askAgain(node) : undefined;
       return openThing(node);
+    }
+    // i opens the line's icon, where it may be changed.
+    if (event.key === 'i' && node && onIcon && icon?.(node) && iconChanges?.(node) !== false) {
+      const button = box.current?.querySelector<HTMLElement>(`[data-line="${CSS.escape(node.id)}"] > .mg-outline-icon`);
+      if (button) {
+        event.preventDefault();
+        return onIcon(node, button);
+      }
     }
     // x ticks the first toggle column, m turns the first mark column.
     const column = event.key === 'x' ? columns.find((one) => one.kind === 'toggle') : event.key === 'm' ? columns.find((one) => one.kind === 'mark') : undefined;
@@ -450,7 +467,21 @@ export function Outline({ source, label, onOpen, pinned = [], onPinned, recent: 
               <span class={`mg-outline-twist${line.branch ? '' : ' mg-outline-leaf'}${line.open ? ' mg-outline-open' : ''}`} aria-hidden="true">
                 {twist(line.branch, line.open)}
               </span>
-              {drawn ? (
+              {drawn && onIcon && iconChanges?.(node) !== false ? (
+                // A button of its own (gap 124): pressed, the app opens the picker under it; the line is neither opened nor carried.
+                <button
+                  type="button"
+                  tabIndex={-1}
+                  class="mg-outline-icon is-button"
+                  aria-label={`Change the icon of ${node.name}`}
+                  aria-haspopup="dialog"
+                  aria-expanded={iconOpen === node.id}
+                  {...tooltip(`Change the icon of ${node.name}`, 'I')}
+                  onClick={(event) => (event.stopPropagation(), onIcon(node, event.currentTarget))}
+                >
+                  {drawn}
+                </button>
+              ) : drawn ? (
                 <span class="mg-outline-icon" aria-hidden="true">
                   {drawn}
                 </span>
