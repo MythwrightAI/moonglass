@@ -1,0 +1,57 @@
+/* A property grid as a settings section's lines (decision 0132, `PropertyView look="setting"`): no room of its own
+   round it, each row its label in the words' ink at 12 px and 600, growing, with its control at the line's end 10 px
+   from it; a switch 30 by 18 px, its knob 14, on in the words' ink with the ground's knob and off on the third grey
+   (`--mg-switch-off`, which a look sets) with a strong line round it, never the accent. */
+.mg-props[data-look='setting'] {
+  padding: 0;
+}
+
+.mg-props[data-look='setting'] > .mg-prop {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 0;
+  padding: 0;
+  border-radius: 0;
+  font-size: calc(12px * var(--mg-size));
+}
+
+.mg-props[data-look='setting'] > .mg-prop:hover {
+  background: none;
+}
+
+.mg-props[data-look='setting'] .mg-prop-label {
+  flex: 1 1 auto;
+  min-width: 0;
+  color: var(--mg-text);
+  font-weight: 600;
+}
+
+.mg-props[data-look='setting'] .mg-prop-value {
+  flex: none;
+}
+
+.mg-props[data-look='setting'] .mg-prop-switch {
+  flex: none;
+  width: 30px;
+  height: calc(18px * var(--mg-tall));
+  background: var(--mg-switch-off, color-mix(in srgb, var(--mg-text) 12%, var(--mg-bg)));
+  box-shadow: inset 0 0 0 1px var(--mg-line-strong);
+  transition: background var(--mg-fast) var(--mg-ease);
+}
+
+.mg-props[data-look='setting'] .mg-prop-switch span {
+  width: 14px;
+  height: 14px;
+  background: var(--mg-text);
+}
+
+.mg-props[data-look='setting'] .mg-prop-switch[aria-checked='true'] {
+  background: var(--mg-text);
+  box-shadow: none;
+}
+
+.mg-props[data-look='setting'] .mg-prop-switch[aria-checked='true'] span {
+  background: var(--mg-bg);
+  transform: translateX(12px);
+}

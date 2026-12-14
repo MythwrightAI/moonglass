@@ -1774,3 +1774,15 @@ const VIEWS = [{ id: 'month', name: 'By day made', layout: 'calendar', date: 'ma
 - A row is placed on the day of its moment where the page is (`dayOf`); a time field may place a calendar.
 
 `test/notebook.mjs` with the shot `notebook-month`. The demo's Notebook, from the palette.
+
+## A property grid as a settings section's lines
+
+```tsx
+<PropertyView grid={propertyGrid('Telemetry', (g) => g.toggle('Telemetry', () => on, set))} look="setting" />
+```
+
+- Decision 0132, gap 177, as Mythwright's settings sections: the label in the words' ink at 12 px and 600, growing, the
+  switch at the line's end 30 by 18 px with a 14 px knob, on in the words' ink, off on `--mg-switch-off` with a strong
+  line round it.
+
+`test/linesettings.mjs` with the shot `switch-setting`. The demo's Line settings, from the palette.

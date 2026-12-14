@@ -50,3 +50,27 @@
   position: relative;
   height: 100%;
 }
+
+/* The Line settings (demo/linesettings.tsx): a column 388 px wide on the panel's ground, its parts 14 px apart. */
+.demo-linesettings {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  width: 388px;
+  height: 100%;
+  padding: 14px;
+  background: var(--mg-panel);
+  border-right: 1px solid var(--mg-line);
+}
+
+.demo-linesettings-part {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.demo-linesettings-said {
+  margin: 0;
+  color: var(--mg-faint);
+  font-size: calc(12px * var(--mg-size));
+}

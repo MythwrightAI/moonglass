@@ -69,6 +69,7 @@
 @import './outlinegroups.css';
 @import './tones.css';
 @import './tokenvalue.css';
+@import './propsetting.css';
 
 :root {
   --mg-bg: #05070e;

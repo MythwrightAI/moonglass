@@ -4,6 +4,16 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.112.0 (2026-12-14)
+
+A property grid as a settings section's lines (gap 177; decision 0132).
+
+- `PropertyView`'s `look="setting"`: each row its label in the words' ink at 12 px and 600, growing, and its control at
+  the line's end; a switch 30 by 18 px with a 14 px knob, on in the words' ink with the ground's knob, off on the look's
+  `--mg-switch-off` with a strong line round it, never the accent. The default grid is as it was.
+- Mythwright's looks set `--mg-switch-off` to each theme's third grey.
+- The demo's Line settings, from the palette; `test/linesettings.mjs` with the shot `switch-setting`.
+
 ## 0.111.1 (2026-12-14)
 
 A fault of 0.106.0 mended: Ctrl+F gave a `CodeView`'s search field the keyboard a frame later, so letters typed at once

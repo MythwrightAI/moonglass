@@ -57,6 +57,7 @@ demo entries, a decision entry, `docs/parts.md` and the changelog. Versions stay
   `changes` failed on 0.106.0's find field taking the keyboard a frame late, mended in 0.111.1, after which `changes` passed
   in six copies and `filepage` and `logs` in three.
 - The whole suite on 0.111.1's tree (fc964ee), the batch's end, covering 0.106.0 to 0.111.1: 103 of 103 passed.
+- 0.112.0 (gap 177, moonglass-45): `linesettings.mjs` passed in three copies at once; `templates` and `kit` on its tree.
 - 0.111.0 (gaps 175 and 176, moonglass-44): `notebook.mjs` passed in three copies at once; `layouts`, `calendar`,
   `cards`, `views`, `grids`, `heads`, `rows`, `records` and `looks` on its tree.
 - 0.110.0 (gaps 152, 153, 180 and 181, moonglass-43): `overlays.mjs` passed in three copies at once; every check in
@@ -210,8 +211,9 @@ A13. **Gaps 134 to 181 from the client** (the coordinator, 2026-12-14: Mythwrigh
      place and a toast, by variables Mythwright's looks set.
    - **175 and 176** (in 0.111.0, decision 0131): a gallery's cards and a month placed by a moment: `TableViews`'
      `layoutLook`, `dayOf`.
-   - Left, most failing readings first (the client's heavy run at 0.105): **177** a switch setting (12 px label, 18 px
-     switch, a 388 px peek), **173** a line's ⋯ in an outline, **150** a menu's look (a 12 px heading, a mark a line, the
+   - **177** (in 0.112.0, decision 0132): a switch setting: `PropertyView look="setting"` (the 388 px peek is the app's
+     width per opening, 0.71.0's).
+   - Left, most failing readings first (the client's heavy run at 0.105): **173** a line's ⋯ in an outline, **150** a menu's look (a 12 px heading, a mark a line, the
      check at the end, names over their kind on 49 px lines; its widths are 0.109.0's `width`), **134 and 135** a line
      under one row and words in a tone with no ground (Needs a key), **157** a tile (13 px label, 22 px value in the sans),
      **136** the leaving question in the app's words, **172** a column's head menu (252 px, 30 px lines at 12 px), **171**

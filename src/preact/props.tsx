@@ -8,11 +8,13 @@ import { rowsOf, scrubbed, shownNumber, stepped, typedNumber } from '../core/pro
 import { useHeard } from './workbench.tsx';
 import { tooltip } from '../core/tooltip.ts';
 
-export function PropertyView({ grid }: { grid: PropertyGrid }) {
+/** `look="setting"` draws each row as a settings section's line (0132): its label in the words' ink, its control at
+ *  the line's end, a switch a settings switch. The default is an inspector's grid of a label beside its value. */
+export function PropertyView({ grid, look }: { grid: PropertyGrid; look?: 'setting' }) {
   useHeard((heard) => (grid.listen ? grid.listen(heard) : () => {}));
   const rows = rowsOf(grid);
   return (
-    <div class="mg-props" role="group" aria-label={grid.title}>
+    <div class="mg-props" role="group" aria-label={grid.title} data-look={look}>
       {rows.map((row, at) => (
         <Row key={`${row.kind}:${row.label}:${at}`} row={row} />
       ))}
