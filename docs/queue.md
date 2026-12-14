@@ -44,6 +44,7 @@ demo entries, a decision entry, `docs/parts.md` and the changelog. Versions stay
   `outlines`, `lazy`, `repo`, `steps` and `tokens` on its tree.
 - 0.89.0 (gaps 113 to 117, moonglass-24): `packages.mjs` passed in three copies at once; `outline`, `outlines`, `repo`,
   `steps`, `lazy`, `measures`, `start`, `workshops`, `viewparts`, `properties` and `avatars` on its tree.
+- The whole suite on 0.89.0's tree (9c3f0b5), the batch's end: 85 of 85 passed.
 
 ## Next, in order
 
@@ -143,11 +144,12 @@ B. **The sign-in part**, in 0.75.0 (moonglass-10), drafted and kept outside the 
    Its decision is drafted as 0095, which the charts took: it is 0097 when it lands.
    It was measured against Mythwright's `views/auth.tsx` and `dialogs.css`: a 420 px box on the bare ground, 22 px in,
    14 px apart, a 20 px/650 title, labels at 12 px, a 34 px button.
-C. Then, after A6, the canvas-mix prototypes (a first page of the four ways, `index.html` and `mix.js`, is drafted and
-   kept outside the repository in `compare/target/mg-canvasmix-wip/` beside the workspace: the board as data, each way on
-   WebGPU, WebGL2 and 2D, and the probes `bench`, `capProbe`, `hitProbe` and `exportProbe`, not yet run; the runner and
-   `docs/canvas-mix.md` are still to write), and FrameCanvas, the content editor template and the Simulation template, as below
-   (items 7 and 8, then moonglass-16 and -17 on the board).
+C. Then, after A6, the canvas-mix prototypes: done on 2026-12-14 (moonglass-11). `experiments/canvas-mix/` (the page,
+   `mix.js` and `run.mjs`), the figures in `experiments/canvas-mix/results/2026-12-14.json` and `docs/canvas-mix.md`:
+   **FrameCanvas takes way c** (a canvas a layer inside the frame's HTML, all drawn by one WebGPU device or one off-page
+   WebGL2 context; b loses contexts past 16 on WebGL2, a redraws its plane on every pan). Two figures of way a on WebGL2
+   are not settled (its export without the art, its zoom's cost); they do not change the choice. Next: FrameCanvas (item
+   8, moonglass-12) on way c, then the content editor template and the Simulation template (moonglass-16 and -17).
 
 Older, for the record:
 

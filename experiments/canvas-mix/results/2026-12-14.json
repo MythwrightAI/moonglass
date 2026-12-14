@@ -1,0 +1,759 @@
+{
+ "frames": 50,
+ "when": "2026-12-14T08:38:13.032Z",
+ "browser": "149.0.7827.55",
+ "runs": [
+  {
+   "way": "a",
+   "rung": "webgpu",
+   "readyMs": 93,
+   "bench": {
+    "pan": {
+     "work": {
+      "median": 6.7,
+      "p95": 11.3,
+      "most": 13.1
+     },
+     "gaps": {
+      "median": 16.7,
+      "p95": 16.7,
+      "most": 16.8
+     }
+    },
+    "zoom": {
+     "work": {
+      "median": 14.2,
+      "p95": 23.7,
+      "most": 30.6
+     },
+     "gaps": {
+      "median": 16.7,
+      "p95": 33.3,
+      "most": 50
+     }
+    },
+    "lost": 0
+   },
+   "hit": {
+    "web": true,
+    "art": true
+   },
+   "export": {
+    "ok": true,
+    "ms": 127.2,
+    "bytes": 10734,
+    "artPixel": [
+     252,
+     63,
+     72,
+     255
+    ],
+    "expected": [
+     251,
+     62,
+     73,
+     255
+    ],
+    "captionPixel": [
+     56,
+     19,
+     52,
+     255
+    ]
+   },
+   "errors": []
+  },
+  {
+   "way": "c",
+   "rung": "webgpu",
+   "readyMs": 58,
+   "bench": {
+    "pan": {
+     "work": {
+      "median": 0,
+      "p95": 0.1,
+      "most": 0.2
+     },
+     "gaps": {
+      "median": 16.7,
+      "p95": 16.8,
+      "most": 16.8
+     }
+    },
+    "zoom": {
+     "work": {
+      "median": 21.8,
+      "p95": 25.3,
+      "most": 55.6
+     },
+     "gaps": {
+      "median": 16.67,
+      "p95": 50,
+      "most": 50
+     }
+    },
+    "lost": 0
+   },
+   "hit": {
+    "web": true,
+    "art": true
+   },
+   "export": {
+    "ok": true,
+    "ms": 28.9,
+    "bytes": 10734,
+    "artPixel": [
+     252,
+     63,
+     72,
+     255
+    ],
+    "expected": [
+     251,
+     62,
+     73,
+     255
+    ],
+    "captionPixel": [
+     56,
+     19,
+     52,
+     255
+    ]
+   },
+   "errors": []
+  },
+  {
+   "way": "d",
+   "rung": "webgpu",
+   "readyMs": 107,
+   "bench": {
+    "pan": {
+     "work": {
+      "median": 0,
+      "p95": 0.1,
+      "most": 0.1
+     },
+     "gaps": {
+      "median": 16.7,
+      "p95": 16.7,
+      "most": 16.8
+     }
+    },
+    "zoom": {
+     "work": {
+      "median": 16.1,
+      "p95": 20.9,
+      "most": 22.6
+     },
+     "gaps": {
+      "median": 16.67,
+      "p95": 33.33,
+      "most": 50
+     }
+    },
+    "lost": 0
+   },
+   "hit": {
+    "web": true,
+    "art": true
+   },
+   "export": {
+    "ok": true,
+    "ms": 28.5,
+    "bytes": 4066,
+    "artPixel": [
+     227,
+     11,
+     148,
+     255
+    ],
+    "expected": [
+     226,
+     11,
+     148,
+     255
+    ],
+    "captionPixel": [
+     162,
+     15,
+     207,
+     255
+    ]
+   },
+   "errors": []
+  },
+  {
+   "way": "b",
+   "rung": "webgl2",
+   "readyMs": 319,
+   "bench": {
+    "pan": {
+     "work": {
+      "median": 0,
+      "p95": 0.1,
+      "most": 0.1
+     },
+     "gaps": {
+      "median": 16.7,
+      "p95": 16.8,
+      "most": 16.8
+     }
+    },
+    "zoom": {
+     "work": {
+      "median": 15.5,
+      "p95": 21.7,
+      "most": 22.9
+     },
+     "gaps": {
+      "median": 16.7,
+      "p95": 33.4,
+      "most": 33.4
+     }
+    },
+    "lost": 34
+   },
+   "hit": {
+    "web": true,
+    "art": true
+   },
+   "export": {
+    "ok": false,
+    "ms": 22.1,
+    "bytes": 8962,
+    "artPixel": [
+     26,
+     31,
+     46,
+     255
+    ],
+    "expected": [
+     251,
+     62,
+     73,
+     255
+    ],
+    "captionPixel": [
+     18,
+     21,
+     31,
+     255
+    ],
+    "why": "the art is not in the picture"
+   },
+   "errors": []
+  },
+  {
+   "way": "c",
+   "rung": "webgl2",
+   "readyMs": 78,
+   "bench": {
+    "pan": {
+     "work": {
+      "median": 0,
+      "p95": 0.1,
+      "most": 0.1
+     },
+     "gaps": {
+      "median": 16.7,
+      "p95": 16.8,
+      "most": 16.8
+     }
+    },
+    "zoom": {
+     "work": {
+      "median": 27.5,
+      "p95": 35.9,
+      "most": 46.4
+     },
+     "gaps": {
+      "median": 33.4,
+      "p95": 50.1,
+      "most": 66.7
+     }
+    },
+    "lost": 0
+   },
+   "hit": {
+    "web": true,
+    "art": true
+   },
+   "export": {
+    "ok": true,
+    "ms": 21.1,
+    "bytes": 10738,
+    "artPixel": [
+     252,
+     63,
+     72,
+     255
+    ],
+    "expected": [
+     251,
+     62,
+     73,
+     255
+    ],
+    "captionPixel": [
+     57,
+     19,
+     52,
+     255
+    ]
+   },
+   "errors": []
+  },
+  {
+   "way": "d",
+   "rung": "webgl2",
+   "readyMs": 71,
+   "bench": {
+    "pan": {
+     "work": {
+      "median": 0,
+      "p95": 0.1,
+      "most": 0.2
+     },
+     "gaps": {
+      "median": 16.7,
+      "p95": 16.7,
+      "most": 16.8
+     }
+    },
+    "zoom": {
+     "work": {
+      "median": 21,
+      "p95": 28.3,
+      "most": 28.5
+     },
+     "gaps": {
+      "median": 33.3,
+      "p95": 33.5,
+      "most": 50.1
+     }
+    },
+    "lost": 0
+   },
+   "hit": {
+    "web": true,
+    "art": true
+   },
+   "export": {
+    "ok": true,
+    "ms": 11.7,
+    "bytes": 4066,
+    "artPixel": [
+     227,
+     11,
+     148,
+     255
+    ],
+    "expected": [
+     226,
+     11,
+     148,
+     255
+    ],
+    "captionPixel": [
+     162,
+     15,
+     207,
+     255
+    ]
+   },
+   "errors": []
+  },
+  {
+   "way": "a",
+   "rung": "2d",
+   "readyMs": 42,
+   "bench": {
+    "pan": {
+     "work": {
+      "median": 0.2,
+      "p95": 0.3,
+      "most": 0.4
+     },
+     "gaps": {
+      "median": 16.7,
+      "p95": 16.8,
+      "most": 16.8
+     }
+    },
+    "zoom": {
+     "work": {
+      "median": 0.2,
+      "p95": 0.3,
+      "most": 0.3
+     },
+     "gaps": {
+      "median": 16.7,
+      "p95": 16.8,
+      "most": 16.8
+     }
+    },
+    "lost": 0
+   },
+   "hit": {
+    "web": true,
+    "art": true
+   },
+   "export": {
+    "ok": true,
+    "ms": 23,
+    "bytes": 13454,
+    "artPixel": [
+     252,
+     63,
+     72,
+     255
+    ],
+    "expected": [
+     251,
+     62,
+     73,
+     255
+    ],
+    "captionPixel": [
+     57,
+     18,
+     52,
+     255
+    ]
+   },
+   "errors": []
+  },
+  {
+   "way": "b",
+   "rung": "2d",
+   "readyMs": 52,
+   "bench": {
+    "pan": {
+     "work": {
+      "median": 0,
+      "p95": 0.1,
+      "most": 0.1
+     },
+     "gaps": {
+      "median": 16.7,
+      "p95": 16.8,
+      "most": 16.8
+     }
+    },
+    "zoom": {
+     "work": {
+      "median": 2.3,
+      "p95": 5,
+      "most": 5.5
+     },
+     "gaps": {
+      "median": 16.7,
+      "p95": 16.7,
+      "most": 16.8
+     }
+    },
+    "lost": 0
+   },
+   "hit": {
+    "web": true,
+    "art": true
+   },
+   "export": {
+    "ok": true,
+    "ms": 24.3,
+    "bytes": 13494,
+    "artPixel": [
+     252,
+     63,
+     72,
+     255
+    ],
+    "expected": [
+     251,
+     62,
+     73,
+     255
+    ],
+    "captionPixel": [
+     57,
+     18,
+     52,
+     255
+    ]
+   },
+   "errors": []
+  },
+  {
+   "way": "c",
+   "rung": "2d",
+   "readyMs": 41,
+   "bench": {
+    "pan": {
+     "work": {
+      "median": 0,
+      "p95": 0.1,
+      "most": 0.1
+     },
+     "gaps": {
+      "median": 16.7,
+      "p95": 16.8,
+      "most": 16.8
+     }
+    },
+    "zoom": {
+     "work": {
+      "median": 2.4,
+      "p95": 5,
+      "most": 5.5
+     },
+     "gaps": {
+      "median": 16.7,
+      "p95": 16.7,
+      "most": 16.8
+     }
+    },
+    "lost": 0
+   },
+   "hit": {
+    "web": true,
+    "art": true
+   },
+   "export": {
+    "ok": true,
+    "ms": 23.5,
+    "bytes": 13494,
+    "artPixel": [
+     252,
+     63,
+     72,
+     255
+    ],
+    "expected": [
+     251,
+     62,
+     73,
+     255
+    ],
+    "captionPixel": [
+     57,
+     18,
+     52,
+     255
+    ]
+   },
+   "errors": []
+  },
+  {
+   "way": "d",
+   "rung": "2d",
+   "readyMs": 38,
+   "bench": {
+    "pan": {
+     "work": {
+      "median": 0,
+      "p95": 0.1,
+      "most": 0.1
+     },
+     "gaps": {
+      "median": 16.7,
+      "p95": 16.8,
+      "most": 16.8
+     }
+    },
+    "zoom": {
+     "work": {
+      "median": 1.4,
+      "p95": 3.9,
+      "most": 4.2
+     },
+     "gaps": {
+      "median": 16.7,
+      "p95": 16.8,
+      "most": 16.8
+     }
+    },
+    "lost": 0
+   },
+   "hit": {
+    "web": true,
+    "art": true
+   },
+   "export": {
+    "ok": true,
+    "ms": 23.5,
+    "bytes": 10546,
+    "artPixel": [
+     227,
+     11,
+     148,
+     255
+    ],
+    "expected": [
+     226,
+     11,
+     148,
+     255
+    ],
+    "captionPixel": [
+     162,
+     15,
+     207,
+     255
+    ]
+   },
+   "errors": []
+  },
+  {
+   "way": "b",
+   "rung": "webgpu",
+   "readyMs": 843,
+   "bench": {
+    "pan": {
+     "work": {
+      "median": 0,
+      "p95": 0.1,
+      "most": 0.2
+     },
+     "gaps": {
+      "median": 16.7,
+      "p95": 16.7,
+      "most": 16.8
+     }
+    },
+    "zoom": {
+     "work": {
+      "median": 23.1,
+      "p95": 35.8,
+      "most": 51
+     },
+     "gaps": {
+      "median": 16.67,
+      "p95": 50,
+      "most": 50
+     }
+    },
+    "lost": 0
+   },
+   "hit": {
+    "web": true,
+    "art": true
+   },
+   "export": {
+    "ok": true,
+    "ms": 118.8,
+    "bytes": 10734,
+    "artPixel": [
+     252,
+     63,
+     72,
+     255
+    ],
+    "expected": [
+     251,
+     62,
+     73,
+     255
+    ],
+    "captionPixel": [
+     56,
+     19,
+     52,
+     255
+    ]
+   },
+   "errors": []
+  },
+  {
+   "way": "a",
+   "rung": "webgl2",
+   "readyMs": 48,
+   "bench": {
+    "pan": {
+     "work": {
+      "median": 0.1,
+      "p95": 0.2,
+      "most": 0.2
+     },
+     "gaps": {
+      "median": 16.7,
+      "p95": 16.7,
+      "most": 16.8
+     }
+    },
+    "zoom": {
+     "work": {
+      "median": 0,
+      "p95": 0.2,
+      "most": 0.2
+     },
+     "gaps": {
+      "median": 16.7,
+      "p95": 16.7,
+      "most": 16.8
+     }
+    },
+    "lost": 0
+   },
+   "hit": {
+    "web": true,
+    "art": true
+   },
+   "export": {
+    "ok": false,
+    "ms": 21,
+    "bytes": 8962,
+    "artPixel": [
+     26,
+     31,
+     46,
+     255
+    ],
+    "expected": [
+     251,
+     62,
+     73,
+     255
+    ],
+    "captionPixel": [
+     18,
+     21,
+     31,
+     255
+    ],
+    "why": "the art is not in the picture"
+   },
+   "errors": []
+  }
+ ],
+ "caps": [
+  {
+   "how": "2d",
+   "made": 64,
+   "lost": 0,
+   "firstLost": null,
+   "failed": 0
+  },
+  {
+   "how": "webgpu-each",
+   "made": 64,
+   "lost": 0,
+   "firstLost": null,
+   "failed": 0
+  },
+  {
+   "how": "webgpu-shared",
+   "made": 64,
+   "lost": 0,
+   "firstLost": null,
+   "failed": 0
+  },
+  {
+   "how": "webgl2",
+   "made": 64,
+   "lost": 48,
+   "firstLost": 0,
+   "failed": 0
+  }
+ ]
+}
