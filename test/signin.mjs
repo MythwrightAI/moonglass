@@ -117,6 +117,20 @@ try {
   await page.evaluate(() => window.moonglassDemo.app.tokens.reset());
   said(tuned.width === 380 && tuned.pad === '18px' && tuned.gap === '10px' && tuned.corner === '12px', `by tokens: ${tuned.width} px wide, ${tuned.pad} in, ${tuned.gap} apart; corners by the app (${tuned.corner})`);
 
+  // Gap 204, in Mythwright's grid iron: a field as tall as its words and room (32.85 px), Sign in 34 px whatever height
+  // the look gives a button, and the ways as Mythwright's pills, 24 px in a row of 30.
+  await page.keyboard.press('Control+k');
+  await page.waitForSelector('.mg-palette-field');
+  await page.keyboard.type('Look: grid-iron');
+  await page.waitForFunction(() => document.querySelector('.mg-palette:not([data-presence="leaving"]) .mg-palette-list [aria-selected="true"] span')?.textContent === 'Look: grid-iron', null, { timeout: 5000 });
+  await page.keyboard.press('Enter');
+  await page.waitForFunction(() => document.documentElement.dataset.theme === 'grid-iron');
+  const iron = await page.evaluate((view) => {
+    const height = (selector) => document.querySelector(`${view} ${selector}`).getBoundingClientRect().height;
+    return { field: height('.mg-signin-form input'), send: height('.mg-signin-send'), choice: height('.mg-signin-ways [role="radio"]'), ways: height('.mg-signin-ways .mg-segmented') };
+  }, view);
+  said(Math.abs(iron.field - 32.85) < 0.1 && iron.send === 34 && iron.choice === 24 && iron.ways === 30, `in grid iron a field is ${iron.field.toFixed(2)} px tall, Sign in ${iron.send} and the ways ${iron.choice} in ${iron.ways}, as Mythwright's`);
+
   const left = await unreachable(page);
   said(left.length === 0, `every command has keys (${left.join(', ') || 'none left'})`);
   said(errors.length === 0, `no page errors (${errors.join('; ') || 'none'})`);

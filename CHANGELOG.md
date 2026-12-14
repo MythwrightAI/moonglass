@@ -4,6 +4,16 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.138.0 (2026-12-14)
+
+The sign-in's field, button and ways as Mythwright's (gap 204).
+
+- `SignIn`'s fields as tall as `--mg-signin-field-height` says; Mythwright's looks say 13 px on 1.45 and 6 px in, 32.85 px.
+- Its Sign in button 34 px whatever height a look gives a button (grid iron's 28 had won over it).
+- `waysHeight`: the ways' choices that tall in a row 6 px taller, Mythwright's pills 24 in 30.
+- `test/signin.mjs` measures them in grid iron. Mythwright's box stands lower than the client's only by what the client
+  writes in it (its intro of three blocks); the kit's place is Mythwright's, `--bar` being 0 in a browser.
+
 ## 0.137.0 (2026-12-14)
 
 A message's files as Mythwright's channels draw them (gap 203, decision 0143).

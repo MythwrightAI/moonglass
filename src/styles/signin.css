@@ -106,9 +106,13 @@
 .mg-signin-form .mg-input {
   box-sizing: border-box;
   width: 100%;
+  /* A field as tall as its words and room make it where a look says so (gap 204: Mythwright's, 32.85 px). */
+  min-height: var(--mg-signin-field-height, calc(var(--mg-input-height, 32px) * var(--mg-tall)));
 }
 
+/* 34 px whatever height the look gives a button (gap 204): the kit's button reads its height from this. */
 .mg-signin-send {
+  --mg-button-height: 34px;
   justify-content: center;
   height: calc(34px * var(--mg-tall));
 }

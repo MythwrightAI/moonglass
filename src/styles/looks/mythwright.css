@@ -9,6 +9,8 @@
 :root:is([data-theme='grid-iron'], [data-theme='rose-pine'], [data-theme='tokyo-midnight']) {
   --mg-line-height: 1.45;
   --mg-button-height: 28px;
+  /* A sign-in field as its words and room make it: 13 px on 1.45, 6 px in above and below, its edge (gap 204). */
+  --mg-signin-field-height: calc(13px * var(--mg-size) * 1.45 + 14px);
 }
 
 /* The client's overlays (decision 0130, gaps 152, 153, 180 and 181): a dialog 12vh from the top unless it is too tall

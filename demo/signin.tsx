@@ -14,6 +14,7 @@ function SignInPage({ app }: { app: MoonGlass }) {
   return (
     <SignIn
       title="Vehicle Factory"
+      waysHeight={24}
       mark={
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
           <path d="M4 16 L8 9 H16 L20 16 Z M4 16 H20 V19 H4 Z" />

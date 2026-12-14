@@ -65,10 +65,12 @@ export interface SignInProps {
   waiting?: string;
   /** What the page is called to whoever hears it read out; by default "Sign in". */
   label?: string;
+  /** The ways' choices' height in pixels, the row 6 px taller (gap 204: Mythwright's pills, 24 in 30); the token's by default. */
+  waysHeight?: number;
 }
 
 /** A sign-in page: the app's head, what is said first, a refusal, and its ways in, each answered by the app. */
-export function SignIn({ title, mark, beside, intro, refused, ways, way: first, onSubmit, onAddress, waiting = 'One moment', label = 'Sign in' }: SignInProps): JSX.Element {
+export function SignIn({ title, mark, beside, intro, refused, ways, way: first, onSubmit, onAddress, waiting = 'One moment', label = 'Sign in', waysHeight }: SignInProps): JSX.Element {
   const [way, setWay] = useState(first ?? ways[0]?.id ?? '');
   const [values, setValues] = useState<Record<string, string>>({});
   const [problem, setProblem] = useState('');
@@ -131,6 +133,7 @@ export function SignIn({ title, mark, beside, intro, refused, ways, way: first, 
                 options={ways.map((one) => one.id)}
                 names={Object.fromEntries(ways.map((one) => [one.id, one.label]))}
                 value={shown?.id ?? ''}
+                {...(waysHeight ? { height: waysHeight } : {})}
                 onChange={(next) => {
                   setWay(next);
                   setProblem('');
