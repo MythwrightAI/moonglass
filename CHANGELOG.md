@@ -4,6 +4,21 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.76.0 (2026-12-13)
+
+A view's parts opened from an app's Settings, and a settings line's own choices (gaps 102 and 103; decision 0098).
+
+- `TableViews`' `editing` (a `ViewEditing` the app keeps): `open('properties' | 'filter' | 'sort' | 'group', anchor)`
+  opens that part of the view shown under the app's own line, on the same view and draft, so what is chosen there is a
+  chip under the view at once. Property visibility is new: a switch for each property, the first kept, its count said.
+- `propertiesShown` and `shownSaid`: every column but the first counted, as Mythwright's Settings ("0 of 4 shown" for a
+  table of one field and its four stamps hidden).
+- `SettingsLines`' line `choices`, `chosen`, `choose` (with the list's `app`): the chosen one's words and a down chevron;
+  a press or Enter opens them under the line as a menu as wide as it, 2 px below, the check at the right, as
+  Mythwright's Rows written by. `app.menus.show` takes `{ wide, checks: 'end' }` for any menu.
+- The demo's Inspections' gear opens the four parts; the Workshops' Rows written by has its choices. `test/viewparts.mjs`
+  with the shot `line-choices`; the shot `settings-lines` takes the new line.
+
 ## 0.75.0 (2026-12-13)
 
 A sign-in page (moonglass-10; decision 0097).

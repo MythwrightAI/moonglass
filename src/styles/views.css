@@ -216,3 +216,34 @@
 .mg-views-body {
   overflow: auto;
 }
+
+/* Property visibility opened from outside the views' bar (gap 102): its count, then a switch for each property. */
+.mg-views-shown {
+  display: grid;
+  min-width: 220px;
+  padding: calc(4px * var(--mg-density));
+}
+
+.mg-views-shown-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: calc(4px * var(--mg-density)) calc(6px * var(--mg-density));
+  font-weight: 600;
+}
+
+.mg-views-shown-count {
+  color: var(--mg-faint);
+  font-weight: 400;
+  font-size: calc(12px * var(--mg-size));
+}
+
+.mg-views-shown-line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: calc(28px * var(--mg-tall));
+  padding: 0 calc(6px * var(--mg-density));
+}

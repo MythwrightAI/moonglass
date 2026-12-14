@@ -113,7 +113,7 @@ try {
   }
   const tabbable = await page.evaluate((lines) => [...document.querySelectorAll(`${lines} button.mg-line`)].filter((one) => one.tabIndex === 0).length, lines);
   const why = await page.locator(`${lines} [data-line="csv"]`).getAttribute('data-tip');
-  said(walked.join(' ') === 'shift kept history remove remove shift remove history' && tabbable === 1 && why === 'There is no run to export yet.', `↓ ↑ Home End along the lines that may be pressed (${walked.join(' → ')}), one in the Tab order, the one passed over saying why ("${why}")`);
+  said(walked.join(' ') === 'shift kept by history remove shift remove history' && tabbable === 1 && why === 'There is no run to export yet.', `↓ ↑ Home End along the lines that may be pressed (${walked.join(' → ')}), one in the Tab order, the one passed over saying why ("${why}")`);
 
   // A switch pressed by Space; → opens a line that opens, its part in the list's place, and back to the line.
   await page.keyboard.press('Home');

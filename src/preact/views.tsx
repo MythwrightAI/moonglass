@@ -22,6 +22,8 @@ import type { Picked } from '../core/picking.ts';
 import { NOTHING_PICKED } from '../core/picking.ts';
 import { ask } from '../core/cells.ts';
 import { changed, drafted, OPS, ruleSaid, viewedFields, viewedSource } from '../core/views.ts';
+import type { ViewEditing, ViewPart } from '../core/viewparts.ts';
+import { propertiesShown, shownSaid } from '../core/viewparts.ts';
 import { BulkBar } from './bulk.tsx';
 import type { Row, TableSource } from '../core/windowed.ts';
 import { CalendarView } from './calendar.tsx';
@@ -65,6 +67,8 @@ export interface TableViewsProps {
   footOf?: (view: View, held: number) => TableLookProps['foot'];
   /** New as a menu (`icons`): what the page can make, given by the app, opened by a press or the keys (64). */
   newItems?: () => readonly MenuItem[];
+  /** The handle an app opens the view's parts by from outside its bar (gap 102): Property visibility, Filter, Sort, Group. */
+  editing?: ViewEditing;
 }
 
 /** A body the app draws for a view (a form): what it is called among the layouts, its icon, and the drawing. */
@@ -100,9 +104,12 @@ const heldOf = (viewed: TableSource): number => {
   return 0;
 };
 
-export function TableViews({ app, source, label, views: given, onViews, onOpen, today, bar = 'words', onNew, newLabel = 'New', icons, table: look, bodies, onShown, footOf, newItems }: TableViewsProps) {
+export function TableViews({ app, source, label, views: given, onViews, onOpen, today, bar = 'words', onNew, newLabel = 'New', icons, table: look, bodies, onShown, footOf, newItems, editing }: TableViewsProps) {
   // Each table's menus are its own, so two tables drawn at once never answer for each other.
-  const menus = useMemo(() => ({ column: `mg.column-${++made}`, view: `mg.view-${made}`, add: `mg.view-add-${made}`, sort: `mg.view-sort-${made}`, made: `mg.view-new-${made}` }), []);
+  const menus = useMemo(() => ({ column: `mg.column-${++made}`, view: `mg.view-${made}`, add: `mg.view-add-${made}`, sort: `mg.view-sort-${made}`, made: `mg.view-new-${made}`, group: `mg.view-group-${made}` }), []);
+  // Where a part opened from outside the bar stands (gap 102): under the app's line, else in the bar.
+  const partAnchor = useRef<Element | null>(null);
+  const [properties, setProperties] = useState(false);
   const [finding, setFinding] = useState(false);
   const [views, setViewsNow] = useState<View[]>(() => [...given]);
   const [at, setAt] = useState(given[0]?.id ?? '');
@@ -257,8 +264,32 @@ export function TableViews({ app, source, label, views: given, onViews, onOpen, 
         ];
       },
     });
-    return () => (column(), tab(), add(), sort());
+    const group = app.menus.add({
+      id: menus.group,
+      title: 'Group',
+      items: (): MenuItem[] => {
+        const { shown: current, change: alter } = now.current;
+        return [
+          ...fields.map((one): MenuItem => ({ id: one.id, label: one.name, checked: current.group === one.id, run: () => alter({ group: one.id }) })),
+          ...(current.group ? [{ kind: 'separator' } as const, { id: 'none', label: 'Ungroup', run: () => alter({ group: null }) }] : []),
+        ];
+      },
+    });
+    return () => (column(), tab(), add(), sort(), group());
   }, [app]);
+
+  // The view's parts opened from outside its bar (gap 102), on the view shown and its draft.
+  const openPart = useRef<(part: ViewPart, anchor: Element | null, byKeys: boolean) => boolean>(() => false);
+  openPart.current = (part, anchor, byKeys) => {
+    partAnchor.current = anchor;
+    const box = (anchor ?? adder.current)?.getBoundingClientRect();
+    const at = box ? { left: box.left, top: box.top, width: box.width, height: box.height } : { x: 0, y: 0 };
+    if (part === 'filter') return (setAsking({ field: fields[0]?.id ?? '', op: 'is', value: '' }), true);
+    if (part === 'properties') return (setProperties(true), true);
+    return app.menus.show(part === 'sort' ? menus.sort : menus.group, at, null, byKeys, anchor ? { wide: Math.round(at.width ?? 0), checks: 'end' } : {});
+  };
+  useEffect(() => editing?.attach((part, anchor, byKeys) => openPart.current(part, anchor, byKeys)), [editing]);
+  const counted = propertiesShown(fields, shown);
 
   const addRule = (rule: Rule) => {
     change({ filter: { join: shown.filter?.join ?? 'all', rules: [...(shown.filter?.rules ?? []), rule] } });
@@ -446,8 +477,27 @@ export function TableViews({ app, source, label, views: given, onViews, onOpen, 
           </button>
         </div>
       )}
-      <Popover open={asking !== null} anchor={() => adder.current} close={() => setAsking(null)} label="A filter's rule" class="mg-views-rule">
+      <Popover open={asking !== null} anchor={() => (partAnchor.current as HTMLElement | null) ?? adder.current} close={() => ((partAnchor.current = null), setAsking(null))} label="A filter's rule" class="mg-views-rule">
         {asking && <RuleEditor rule={asking} fields={fields.map((one) => ({ value: one.id, label: one.name }))} onDone={addRule} onCancel={() => setAsking(null)} />}
+      </Popover>
+      <Popover open={properties} anchor={() => (partAnchor.current as HTMLElement | null) ?? adder.current} close={() => ((partAnchor.current = null), setProperties(false))} label="Property visibility" class="mg-views-properties">
+        {properties && (
+          <div class="mg-views-shown" data-shown={shownSaid(counted)}>
+            <div class="mg-views-shown-head">
+              <span>Property visibility</span>
+              <span class="mg-views-shown-count">{shownSaid(counted)}</span>
+            </div>
+            {viewedFields(fields, { ...shown, hidden: [] }).map((one, i) => {
+              const on = !(shown.hidden ?? []).includes(one.id);
+              return (
+                <label key={one.id} class="mg-views-shown-line">
+                  <span>{one.name}</span>
+                  <input type="checkbox" role="switch" checked={on} disabled={i === 0} onChange={() => change({ hidden: on ? [...(shown.hidden ?? []), one.id] : (shown.hidden ?? []).filter((id) => id !== one.id) })} />
+                </label>
+              );
+            })}
+          </div>
+        )}
       </Popover>
       <Popover open={colouring !== null} anchor={() => colourer.current ?? adder.current} close={() => setColouring(null)} label="A colour for the rows that keep to a rule" class="mg-views-rule">
         {colouring && <ColourEditor rule={colouring} fields={fields.map((one) => ({ value: one.id, label: one.name }))} onDone={(made) => (setColouring(null), change({ colours: [...(shown.colours ?? []), made] }))} onCancel={() => setColouring(null)} />}

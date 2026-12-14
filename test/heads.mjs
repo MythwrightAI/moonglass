@@ -98,7 +98,7 @@ try {
   await page.keyboard.press('Escape');
   await menuGone();
   const back = await page.evaluate(() => document.activeElement?.getAttribute('aria-label'));
-  said(follow === 'Following' && gear.join(',') === 'Export as CSV,History' && back === 'More for this page', `Follow pressed by the keys (${follow}); the gear's menu by the keys (${gear.join(', ')}), Esc giving the keyboard back`);
+  said(follow === 'Following' && gear.join(',') === 'Property visibility3 of 3 shown,Filter,Sort,Group,Export as CSV,History' && back === 'More for this page', `Follow pressed by the keys (${follow}); the gear's menu by the keys (${gear.join(', ')}), Esc giving the keyboard back`);
 
   // The views as tabs with their layout's icons and no word of sharing; New the primary button at the right.
   const bar = await page.evaluate((view) => {

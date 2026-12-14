@@ -5,7 +5,8 @@
 // a faint line, and a station's own shifts under its band's heading (gap 54), as the client puts a project's team there;
 // its mark before its title and each line's icon buttons before its menu (gap 59); as cards where it is narrow (gap 56).
 
-import { useEffect, useMemo, useState } from 'preact/hooks';
+import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { propertiesShown, shownSaid, ViewEditing } from '../src/core/viewparts.ts';
 import type { MoonGlass } from '../src/core/app.ts';
 import type { View } from '../src/core/views.ts';
 import type { Row, TableSource } from '../src/core/windowed.ts';
@@ -106,7 +107,28 @@ function Inspections({ app, source }: { app: MoonGlass; source: TableSource }) {
   const [following, setFollowing] = useState(false);
   const [pinned, setPinned] = useState(false);
   useEffect(() => source.listen?.(() => setCount(source.count())), [source]);
-  useEffect(() => app.menus.add({ id: 'demo.inspections', title: 'More for this page', items: () => [{ id: 'export', label: 'Export as CSV', run: () => app.toasts.add('Exported 5 inspections') }, { id: 'history', label: 'History', run: () => app.toasts.add('Edited by Ana Lima at 3:01 PM') }] }), []);
+  // The view's parts opened from the gear's menu, outside the views' bar (gap 102), as Mythwright's Settings opens them.
+  const editing = useMemo(() => new ViewEditing(), []);
+  const gear = useRef<HTMLButtonElement>(null);
+  const shownView = useRef<View | null>(null);
+  const part = (which: 'properties' | 'filter' | 'sort' | 'group') => () => editing.open(which, gear.current);
+  useEffect(
+    () =>
+      app.menus.add({
+        id: 'demo.inspections',
+        title: 'More for this page',
+        items: () => [
+          { id: 'properties', label: 'Property visibility', hint: shownView.current ? shownSaid(propertiesShown(source.fields, shownView.current)) : undefined, run: part('properties') },
+          { id: 'filter', label: 'Filter', run: part('filter') },
+          { id: 'sort', label: 'Sort', run: part('sort') },
+          { id: 'group', label: 'Group', run: part('group') },
+          { kind: 'separator' },
+          { id: 'export', label: 'Export as CSV', run: () => app.toasts.add('Exported 5 inspections') },
+          { id: 'history', label: 'History', run: () => app.toasts.add('Edited by Ana Lima at 3:01 PM') },
+        ],
+      }),
+    [],
+  );
   const where = useMemo(() => [{ title: 'Line', link: { href: '#line', onClick: (event: MouseEvent) => (event.preventDefault(), app.toasts.add('The line')) } }, { title: 'Inspections' }], []);
   return (
     <PageHead
@@ -122,7 +144,7 @@ function Inspections({ app, source }: { app: MoonGlass; source: TableSource }) {
           <IconButton label={following ? 'Stop following' : 'Follow'} icon="bell" words={following ? 'Following' : 'Follow'} pressed={following} onPress={() => setFollowing(!following)} />
           <IconButton label="Copy link" icon="link" onPress={() => app.toasts.add('Link copied')} />
           <IconButton label={pinned ? 'Unpin' : 'Pin'} icon="pin" pressed={pinned} onPress={() => setPinned(!pinned)} />
-          <IconButton label="More for this page" icon="gear" menu="demo.inspections" />
+          <IconButton label="More for this page" icon="gear" menu="demo.inspections" buttonRef={gear} />
         </>
       }
     >
@@ -138,7 +160,8 @@ function Inspections({ app, source }: { app: MoonGlass; source: TableSource }) {
           { id: 'inspection', label: 'New inspection', run: () => app.toasts.add('A new inspection') },
           { id: 'template', label: 'From a template…', run: () => app.toasts.add('An inspection from a template') },
         ]}
-        onShown={(view) => ((window as unknown as { moonglassInspectionsShown: string }).moonglassInspectionsShown = `${view.name}:${view.filter?.rules.length ?? 0}`)}
+        editing={editing}
+        onShown={(view) => ((shownView.current = view), ((window as unknown as { moonglassInspectionsShown: string }).moonglassInspectionsShown = `${view.name}:${view.filter?.rules.length ?? 0}`))}
         onOpen={(row) => app.toasts.add(`${row.title}`)}
         bodies={{ form: { name: 'Form', icon: <Glyph name="form" />, draw: () => <AskForm source={source} app={app} /> } }}
         table={{ look: 'grid', cards: 560, onAddField: () => app.toasts.add('A new field') }}

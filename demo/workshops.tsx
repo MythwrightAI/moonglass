@@ -37,11 +37,20 @@ function source(): TableSource {
   };
 }
 
+/** Who may write a workshop's runs: a line's own choices (gap 103). */
+const WRITERS = [
+  { value: 'everybody', label: 'Everybody' },
+  { value: 'people', label: 'People' },
+  { value: 'agents', label: 'Agents' },
+  { value: 'nobody', label: 'Nobody but the app' },
+];
+
 /** The settings of a station, as lines; a line that opens shows its part in the list's place. */
 function WorkshopSettings({ app, station, onClose }: { app: MoonGlass; station: Row; onClose: () => void }) {
   const [part, setPart] = useState<string | null>(null);
   const [kept, setKept] = useState(station.kept === 'Running');
   const [back, setBack] = useState<string | null>(null);
+  const [writer, setWriter] = useState('everybody');
   const name = String(station.name);
   if (part === 'shift') {
     return (
@@ -71,6 +80,7 @@ function WorkshopSettings({ app, station, onClose }: { app: MoonGlass; station: 
       id: 'rows',
       heading: 'Its runs',
       lines: [
+        { id: 'by', label: 'Rows written by', icon: 'gear', choices: WRITERS, chosen: writer, choose: (one) => (setWriter(one), app.toasts.add(`${name}'s rows written by ${WRITERS.find((each) => each.value === one)!.label.toLowerCase()}`)) },
         { id: 'csv', label: 'Export as CSV', icon: 'copy', disabled: 'There is no run to export yet.', press: () => undefined },
         { id: 'history', label: 'Every run', icon: 'page', value: '214', opens: true, press: () => app.toasts.add(`Every run of ${name}`), said: 'Kept for 30 days, then let go.' },
       ],
@@ -83,7 +93,7 @@ function WorkshopSettings({ app, station, onClose }: { app: MoonGlass; station: 
         <strong>{name}</strong>
         <IconButton label="Close the settings" icon="minus" onPress={onClose} />
       </header>
-      <SettingsLines label={`${name}'s settings`} groups={groups} at={back} />
+      <SettingsLines label={`${name}'s settings`} groups={groups} at={back} app={app} />
     </aside>
   );
 }

@@ -23,6 +23,13 @@ export interface SettingLine {
   disabled?: boolean | string;
   /** What pressing it does; a line with none is words only, which the keys pass over. */
   press?: () => void;
+  /**
+   * Choices of its own (gap 103): pressing it opens them as a menu under it, as wide as it, the one chosen checked at the
+   * right; the line says the chosen one's words as its value, with a down chevron. Needs the list's `app`.
+   */
+  choices?: readonly { value: string; label: string }[];
+  chosen?: string;
+  choose?: (value: string) => void;
 }
 
 /** Lines under a heading; a group with no heading stands alone. */
@@ -33,7 +40,7 @@ export interface SettingGroup {
 }
 
 /** Whether the keys stop on a line: it does something and may be pressed. */
-export const pressable = (line: SettingLine): boolean => Boolean(line.press) && !line.disabled;
+export const pressable = (line: SettingLine): boolean => (Boolean(line.press) || Boolean(line.choices?.length)) && !line.disabled;
 
 /** Every line of the groups in order, as the keys walk them. */
 export const linesOf = (groups: readonly SettingGroup[]): SettingLine[] => groups.flatMap((group) => group.lines);

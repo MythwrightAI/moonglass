@@ -128,6 +128,10 @@ export interface Opened {
   id: string;
   context: string | null;
   at: { x: number; y: number } | Box;
+  /** At least this wide and no narrower than the kit's least: a menu as wide as the line it opened under (gap 103). */
+  wide?: number;
+  /** Where a chosen item's check stands: before its words (the usual), or after them at the right (a line's choice, 103). */
+  checks?: 'start' | 'end';
   /** Opened by the keyboard (Shift+F10, the menu key): its first item is chosen at once. */
   byKeys: boolean;
 }
@@ -152,10 +156,10 @@ export class Menus {
   }
 
   /** Opens a registered menu at a point or beside a box; false for one not registered, or with nothing in it. */
-  show(id: string, at: Opened['at'], context: string | null = null, byKeys = false): boolean {
+  show(id: string, at: Opened['at'], context: string | null = null, byKeys = false, how: Pick<Opened, 'wide' | 'checks'> = {}): boolean {
     const spec = this.registry.get(id);
     if (!spec || !spec.items(context).some(choosable)) return false;
-    this.opened = { id, context, at, byKeys };
+    this.opened = { id, context, at, byKeys, ...how };
     this.tell();
     return true;
   }

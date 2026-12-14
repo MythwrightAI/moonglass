@@ -2,13 +2,16 @@
 // each line its icon, its words, its value at the right in the words' type, a chevron where it opens something in the
 // list's place, a switch where it turns something on and off, and the error ink for a line that removes. ↑ and ↓ go
 // along the lines that may be pressed (Home and End to the first and last), Enter or Space presses one, and → presses a
-// line that opens. The list keeps no state of its own but where the keys are: what a press does is the app's.
+// line that opens. The list keeps no state of its own but where the keys are: what a press does is the app's. A line
+// with choices of its own (gap 103) opens them under itself as a menu as wide as it, the chosen one checked at the right
+// (the list's `app` draws it); the line says the chosen one's words with a down chevron.
 //
 //   <SettingsLines label="Settings" groups={[{ id: 'rows', heading: 'Rows', lines: [{ id: 'who', label: 'Who writes
 //     them', icon: 'gear', value: 'Everybody', opens: true, press: () => open('who') }] }]} />
 
 import type { ComponentChildren } from 'preact';
-import { useRef, useState } from 'preact/hooks';
+import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
+import type { MoonGlass } from '../core/app.ts';
 import type { SettingGroup, SettingLine } from '../core/lines.ts';
 import { lineAtFirst, lineSaid, lineStep, linesOf, pressable } from '../core/lines.ts';
 import { tooltip } from '../core/tooltip.ts';
@@ -19,12 +22,38 @@ export interface SettingsLinesProps {
   groups: readonly SettingGroup[];
   /** The line the keys rest on as the list is first drawn (the one opened last, coming back to the list). */
   at?: string | null;
+  /** The app, whose menus draw a line's choices. */
+  app?: MoonGlass;
 }
+
+let made = 0;
 
 const KEYS: Record<string, 'up' | 'down' | 'home' | 'end'> = { ArrowUp: 'up', ArrowDown: 'down', Home: 'home', End: 'end' };
 
-export function SettingsLines({ label, groups, at = null }: SettingsLinesProps) {
+export function SettingsLines({ label, groups, at = null, app }: SettingsLinesProps) {
   const lines = linesOf(groups);
+  // The choices' menu, one for the list, read as it opens: its context is the line's id.
+  const menu = useMemo(() => `mg.line-choices-${++made}`, []);
+  const now = useRef(lines);
+  now.current = lines;
+  useEffect(
+    () =>
+      app?.menus.add({
+        id: menu,
+        title: 'Choices',
+        items: (id) => {
+          const line = now.current.find((one) => one.id === id);
+          return (line?.choices ?? []).map((one) => ({ id: one.value, label: one.label, checked: one.value === line?.chosen, run: () => line?.choose?.(one.value) }));
+        },
+      }),
+    [app, menu],
+  );
+  const openChoices = (line: SettingLine, from: HTMLElement, byKeys: boolean) => {
+    if (!app) return;
+    if (app.menus.open?.id === menu && app.menus.open.context === line.id) return void app.menus.hide();
+    const box = from.getBoundingClientRect();
+    app.menus.show(menu, { left: box.left, top: box.top, width: box.width, height: box.height }, line.id, byKeys, { wide: Math.round(box.width), checks: 'end' });
+  };
   const [here, setHere] = useState<string | null>(at);
   const box = useRef<HTMLDivElement>(null);
   // One line is in the page's Tab order, the one the keys rest on; the arrows move it.
@@ -61,7 +90,7 @@ export function SettingsLines({ label, groups, at = null }: SettingsLinesProps) 
           )}
           <div class="mg-lines-list">
             {group.lines.map((line) => (
-              <Line key={line.id} line={line} resting={line.id === restingId} onFocus={() => setHere(line.id)} />
+              <Line key={line.id} line={line} resting={line.id === restingId} onFocus={() => setHere(line.id)} onChoices={openChoices} />
             ))}
           </div>
         </div>
@@ -70,7 +99,9 @@ export function SettingsLines({ label, groups, at = null }: SettingsLinesProps) 
   );
 }
 
-function Line({ line, resting, onFocus }: { line: SettingLine; resting: boolean; onFocus: () => void }) {
+function Line({ line, resting, onFocus, onChoices }: { line: SettingLine; resting: boolean; onFocus: () => void; onChoices: (line: SettingLine, from: HTMLElement, byKeys: boolean) => void }) {
+  const choosing = Boolean(line.choices?.length);
+  const value = choosing ? (line.choices!.find((one) => one.value === line.chosen)?.label ?? line.value) : line.value;
   const icon = line.icon === undefined ? null : typeof line.icon === 'string' ? <Glyph name={line.icon} /> : (line.icon as ComponentChildren);
   const inner = (
     <>
@@ -81,7 +112,12 @@ function Line({ line, resting, onFocus }: { line: SettingLine; resting: boolean;
           </span>
         )}
         <span class="mg-line-words">{line.label}</span>
-        {line.value !== undefined && line.value !== null && line.value !== '' && <span class="mg-line-value">{line.value as ComponentChildren}</span>}
+        {value !== undefined && value !== null && value !== '' && <span class="mg-line-value">{value as ComponentChildren}</span>}
+        {choosing && (
+          <span class="mg-line-more mg-line-down" aria-hidden="true">
+            <Glyph name="down" />
+          </span>
+        )}
         {line.on !== undefined && (
           <span class="mg-line-switch" data-on={line.on ? 'true' : 'false'} aria-hidden="true">
             <span />
@@ -97,7 +133,7 @@ function Line({ line, resting, onFocus }: { line: SettingLine; resting: boolean;
     </>
   );
   const tone = line.tone === 'error' ? 'error' : undefined;
-  if (!line.press) {
+  if (!line.press && !choosing) {
     return (
       <div class="mg-line" data-tone={tone} data-words="">
         {inner}
@@ -115,10 +151,11 @@ function Line({ line, resting, onFocus }: { line: SettingLine; resting: boolean;
       role={line.on !== undefined ? 'switch' : undefined}
       aria-checked={line.on !== undefined ? line.on : undefined}
       aria-disabled={line.disabled ? true : undefined}
+      aria-haspopup={choosing ? 'menu' : undefined}
       aria-label={lineSaid(line)}
       {...(why ? tooltip(why) : {})}
       onFocus={onFocus}
-      onClick={() => pressable(line) && line.press!()}
+      onClick={(event) => pressable(line) && (choosing ? onChoices(line, event.currentTarget, event.detail === 0) : line.press!())}
     >
       {inner}
     </button>

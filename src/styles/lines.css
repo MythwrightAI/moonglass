@@ -171,3 +171,9 @@ button.mg-line:focus-visible {
 .mg-line-said:only-child {
   padding-left: 0;
 }
+
+/* A line's choices (gap 103): a down chevron after its value, a little smaller, as Mythwright's. */
+.mg-line-down .mg-icon {
+  width: calc(11px * var(--mg-size));
+  height: calc(11px * var(--mg-size));
+}

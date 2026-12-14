@@ -86,12 +86,12 @@ export function AppMenus({ app }: { app: MoonGlass }) {
   };
   return (
     <div {...presenceProps(shown, 'mg-menu-layer')}>
-      <MenuList key={`${now.id}:${now.context}:${JSON.stringify(now.at)}`} app={app} items={spec.items(now.context)} label={spec.title} at={now.at} first={now.byKeys} close={close} level={0} />
+      <MenuList key={`${now.id}:${now.context}:${JSON.stringify(now.at)}`} app={app} items={spec.items(now.context)} label={spec.title} at={now.at} first={now.byKeys} close={close} level={0} wide={now.wide} checks={now.checks} />
     </div>
   );
 }
 
-function MenuList({ app, items, label, at, first, close, level, back }: { app: MoonGlass; items: readonly MenuItem[]; label: string; at: { x: number; y: number } | Box; first: boolean; close: (giveBack: boolean) => void; level: number; back?: () => void }) {
+function MenuList({ app, items, label, at, first, close, level, back, wide, checks = 'start' }: { app: MoonGlass; items: readonly MenuItem[]; label: string; at: { x: number; y: number } | Box; first: boolean; close: (giveBack: boolean) => void; level: number; back?: () => void; wide?: number; checks?: 'start' | 'end' }) {
   const list = useRef<HTMLDivElement>(null);
   const [active, setActive] = useState(first ? (menuStep(items, -1, 'Home') ?? -1) : -1);
   const [sub, setSub] = useState<{ index: number; byKeys: boolean } | null>(null);
@@ -194,7 +194,17 @@ function MenuList({ app, items, label, at, first, close, level, back }: { app: M
   const subRow = sub ? list.current?.querySelector<HTMLElement>(`[data-index="${sub.index}"]`) : null;
   return (
     <>
-      <div ref={list} class="mg-menu" role="menu" aria-label={label} tabIndex={-1} data-level={level} onKeyDown={onKeyDown} onPointerMove={onPointerMove}>
+      <div
+        ref={list}
+        class={`mg-menu${checks === 'end' ? ' is-checked-end' : ''}`}
+        role="menu"
+        aria-label={label}
+        tabIndex={-1}
+        data-level={level}
+        style={wide ? { minWidth: `${Math.min(wide, innerWidth - 12)}px`, maxWidth: `${Math.min(Math.max(wide, 360), innerWidth - 12)}px` } : undefined}
+        onKeyDown={onKeyDown}
+        onPointerMove={onPointerMove}
+      >
         {items.map((item, index) =>
           item.kind === 'separator' ? (
             <div key={`sep-${index}`} class="mg-menu-line" role="separator" />
@@ -220,9 +230,11 @@ function MenuList({ app, items, label, at, first, close, level, back }: { app: M
                   <Avatar who={item.face} size="small" round />
                 </span>
               ) : (
-                <span class="mg-menu-check" aria-hidden="true">
-                  {item.checked ? '✓' : ''}
-                </span>
+                checks === 'start' && (
+                  <span class="mg-menu-check" aria-hidden="true">
+                    {item.checked ? '✓' : ''}
+                  </span>
+                )
               )}
               {item.hint ? (
                 <span class="mg-menu-words">
@@ -231,6 +243,11 @@ function MenuList({ app, items, label, at, first, close, level, back }: { app: M
                 </span>
               ) : (
                 <span class="mg-menu-label">{labels[index]}</span>
+              )}
+              {checks === 'end' && item.checked && (
+                <span class="mg-menu-check" aria-hidden="true">
+                  ✓
+                </span>
               )}
               {item.items ? (
                 <span class="mg-menu-more" aria-hidden="true">

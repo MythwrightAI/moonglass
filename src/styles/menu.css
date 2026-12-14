@@ -242,3 +242,14 @@
   color: var(--mg-text);
   font-size: calc(13px * var(--mg-size));
 }
+
+/* A line's choice (gap 103), as Mythwright's: the menu as wide as the line, words from its left, the check at the right
+   in the quiet ink. */
+.mg-menu.is-checked-end .mg-menu-item {
+  padding-left: calc(10px * var(--mg-density));
+}
+
+.mg-menu.is-checked-end .mg-menu-check {
+  margin-left: auto;
+  color: var(--mg-dim);
+}

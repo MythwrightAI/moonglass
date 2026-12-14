@@ -18,6 +18,9 @@ demo entries, a decision entry, `docs/parts.md` and the changelog. Versions stay
 - 0.74.0 (gaps 98 and 97): `trials.mjs` and `atlas.mjs` passed in three copies at once, `kit.mjs` and `fields.mjs` on
   its tree.
 - 0.75.0 (moonglass-10): `signin.mjs` passed in three copies at once.
+- The whole suite on 0.75.0's tree (853cc43), the batch's end: 74 of 74 passed.
+- 0.76.0 (gaps 102 and 103): `viewparts.mjs` passed in three copies at once; `workshops`, `heads`, `grids`, `menus`,
+  `views` and `forms` on its tree.
 
 ## Next, in order
 
@@ -40,6 +43,20 @@ A2. **Two small gaps from the client**, in 0.74.0 (the coordinator, 2026-12-13, 
    (the kit's is a darker grey), titles under the dots (the kit's stand above them), no tier said at the top right
    (the kit's painter says "WebGL2 · reduced"), and Mythwright's small button at the right of the foot. Measured
    against Mythwright's 3D graph (`mythwright-app/ui`).
+A3. **Five more gaps from the client** (the coordinator, 2026-12-13, after 97 and 98; the client's `docs/parity.md`
+   says each in full; measured against `mythwright-app/ui` as the others). **102 and 103 first**: the client's Settings
+   wait on them.
+   - **102** (in 0.76.0): `TableViews` keeps its view editors (Filter, Sort, Property visibility, Group…) inside its bar, so an app
+     cannot open one from its Settings: make each openable on its own. Property visibility counts the layout's own
+     columns too: Mythwright says "0 of 4 shown" for a table of one field.
+   - **103** (in 0.76.0): a settings line carries choices of its own: the menu under it as wide as Mythwright's, its check at the
+     right, and the line a down chevron.
+   - **99**: an `Outline`'s search matches every word typed, says "Nothing listed here says …", and offers "Search
+     everything for …", opened by Enter or Ctrl+K.
+   - **100**: the composer's bar: Mythwright's emoji button and `:name` emoji, underline, the kind of line, and Widen; its
+     order and the order tools fold under "…" as Mythwright's; a second send beside Send ("Ask them to discuss").
+   - **101**: `CommentedText` draws its own plain text with positions in it, so a page drawn by `Prose` cannot be
+     commented on in its margin: find the commented words by their quote, as Mythwright does.
 B. **The sign-in part**, in 0.75.0 (moonglass-10), drafted and kept outside the repository in
    `compare/target/mg-signin-wip/` beside the workspace (the part, its stylesheet, the demo page, the check, its
    parts section and decision 0095 written as drafts). Left to do: the tokens `signin-width` (420), `signin-pad` (22)

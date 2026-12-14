@@ -318,7 +318,23 @@ const views: View[] = [
   `viewedSource(source, view, words)`, a table source of the view (a band's heading a row of its own, a change sent to
   the source's own row), which `TableView` draws with `headMenu`.
 
-`test/views.test.ts`; `test/views.mjs`. The demo's Orders.
+### Its parts opened from outside its bar (gap 102)
+
+```tsx
+const editing = new ViewEditing();
+<TableViews app={app} source={orders} label="Orders" views={views} editing={editing} onShown={setShown} />
+editing.open('filter', settingsLine);   // 'properties', 'filter', 'sort' or 'group', under the element given
+```
+
+- An app's own Settings opens a part of the view shown under its line, on the same view and its draft, so what is
+  chosen there is a chip under the view at once: Property visibility (a switch for each property, the first kept),
+  Filter (a rule), Sort and Group (menus, as wide as the line where one is given, the chosen checked at the right).
+- `propertiesShown(fields, view)`, said by `shownSaid` ("3 of 5 shown"), counts every column but the first, as
+  Mythwright's Settings do: a table's own columns an app gives as fields count as any ("0 of 4 shown" for a table of
+  one field and its four stamps hidden).
+
+`test/views.test.ts`, `test/viewparts.test.ts`; `test/views.mjs`, `test/viewparts.mjs` (the shot `line-choices`). The
+demo's Orders, and the Inspections' gear (Property visibility, Filter, Sort, Group).
 
 ## Motion: what the app says
 
@@ -970,6 +986,10 @@ views gone to by places, the rail and keys (decision 0070). A `RailItem` is `{ v
 - ↑ and ↓ along the lines that may be pressed, Home and End to the first and last, one line in the Tab order; Enter
   or Space presses a line, → presses one that opens. What a line opens is the app's to draw in the list's place; `at`
   rests the keys on the line it was opened from when the list comes back.
+- `choices`, `chosen` and `choose` (gap 103, with the list's `app`): the line says the chosen one's words with a down
+  chevron, and a press or Enter opens its choices under it as a menu as wide as it, 2 px below, the chosen checked at
+  the right, as Mythwright's Rows written by. Any menu may be opened so: `app.menus.show(id, box, context, byKeys,
+  { wide, checks: 'end' })`.
 
 `test/lines.test.ts`; `test/workshops.mjs` (the shot `settings-lines`). The demo's Workshops (Alt+Shift+O), with a
 grid whose tools are pinned.
