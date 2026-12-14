@@ -166,3 +166,4 @@ that exists, and this index to every entry with its status and date.
 | [0118](0118-a-tools-panels-tabs-and-docs-groups.md) | A tools panel's row of tabs, and an outline's groups as Mythwright's Docs | accepted | 2026-12-14 |
 | [0119](0119-a-tone-mark-and-a-choice-of-tones.md) | A tone's mark on its own, and a choice of the nine tones | accepted | 2026-12-14 |
 | [0120](0120-a-canvas-frame-across-the-whole-frame.md) | A design canvas's frame with its board across the whole frame | accepted | 2026-12-14 |
+| [0121](0121-a-simulation-template.md) | A Simulation template, a player for a model of the simulation contract | accepted | 2026-12-14 |

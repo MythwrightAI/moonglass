@@ -232,6 +232,9 @@ Mythwright's, the nine swatches of New type's colour, one chosen by a press and 
 Tab, a type made in it; the shot `tone-choice`),
 `node test/designwhole.mjs` (the Design library: a canvas frame's Library and Site across the whole frame under its bar
 with no layers or side, Canvas with its three columns, a switch by the keys, a phone's width; the shot `canvas-whole`),
+`node test/simulation.mjs` (the Simulation template: played and paused, stepped on and back to the same measures, End
+and Home, a seed replaying the same run and another not, a parameter changed and one refused, the Run menu, options, a
+host's page playing it by its messages; the shots `template-simulation` and its flat one),
 `node test/records.mjs` (the Records in grid iron: Open in a row's first cell as the row is pointed at, a row's
 properties as Mythwright's details list measured, a value a box only while written in, a count refused and put back by
 Esc then written, the stamps, a choice, a row opened by Enter; the shot `record-details`),
@@ -243,7 +246,7 @@ gone once read; the shot `frame-bare`),
 `node test/desktop.mjs` (the frame's desktop chrome as the desktop window frames the demo: nothing in a browser, the
 top claimed, the three buttons flush with the corner, drag regions, edges, maximised, macOS's room kept) and
 `node test/shots.mjs` (the tabs in every look and the starter, into `docs/shots/`; look at them, and commit them).
-All ninety-two use `src/check/browser.mjs`.
+All ninety-three use `src/check/browser.mjs`.
 
 **Shots are held to baselines** (0026): every shot a check takes is compared with its baseline in
 `docs/shots/baseline/` as a person sees it (anti-aliasing forgiven, canvases and running figures hidden), and the
@@ -318,7 +321,8 @@ never a deletion.
   in `test/templates.test.ts`), its parts registering views, commands, keys and menus; the common changes go through
   its options, never its code. It keeps the kit's rules, and comes with its checks and shots. See
   [docs/templates.md](docs/templates.md). The content editor's publishing waits on an approval the app names, its rules
-  in `src/core/content.ts` (0116).
+  in `src/core/content.ts` (0116). A simulation's model keeps to the contract in `src/core/simulation.ts`, played by
+  the `simulation` template (0121).
 - **A service is an extension** (0006): one module under `src/extensions/`, adding only through `on` (the
   registries), off until the person turns it on, reaching only the origins it declares, tested against a stand-in
   server. [docs/extensions.md](docs/extensions.md) is the guide, with Google Drive worked through.

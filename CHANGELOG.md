@@ -4,6 +4,20 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.101.0 (2026-12-14)
+
+The Simulation template (moonglass-17; decision 0121).
+
+- `simulation`, the fifth editor template: a player for a model of the simulation contract (`meta`, `init(params,
+  seed)`, `step(state)`, `measures(state)`): the stage with the step it is at and the transport under it (Space, `.`
+  and `,`, `[` and `]`, Home, End), the parameters and seed in the kit's `Inspector` (a value that does not fit refused
+  in a sentence, a change beginning the run again, N another seed), the measures as figures over a `Plot`; a step back
+  or a seek replays from the start to the same measures; with `word`, a host's page plays it by its messages.
+- `core/simulation.ts`: the contract's types, `begin`, `stepped`, `seekRun`, `replays`, `paramsOf`, `paramRefusal`,
+  `paramRead` and `drawn` (a seeded random number); `core/simqueue.ts`, the sample station.
+- `test/simulation.test.ts`, `test/simulation.mjs` (shots `template-simulation` and its flat one), `test/sandboxed.mjs`,
+  the gallery with five; `scripts/template.mjs` exports it.
+
 ## 0.100.0 (2026-12-14)
 
 A design canvas's frame with its board across the whole frame (gap 129; decision 0120).

@@ -1,0 +1,148 @@
+/* The Simulation template (simulation/index.tsx): the stage with the step it is at and the transport under it, the
+   parameters, and the measures as figures over a chart. Square corners; tones from the look's inks. */
+
+.sim-stage {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  height: 100%;
+  min-height: 0;
+}
+
+.sim-stage-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 12px;
+  color: var(--mg-dim);
+  font-variant-numeric: tabular-nums;
+}
+
+.sim-stage-step {
+  color: var(--mg-text);
+  font-weight: 600;
+}
+
+.sim-stage-body {
+  display: grid;
+  place-items: center;
+  min-height: 0;
+  overflow: hidden;
+  padding: 12px;
+}
+
+.sim-station {
+  display: grid;
+  gap: 16px;
+  width: min(100%, 640px);
+}
+
+.sim-lane {
+  display: flex;
+  flex-wrap: wrap-reverse;
+  justify-content: flex-end;
+  gap: 4px;
+  min-height: 24px;
+  padding: 6px;
+  border: 1px dashed var(--mg-line-strong);
+  border-radius: var(--mg-radius);
+}
+
+.sim-bays {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+.sim-bay {
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 40px;
+  border: 1px solid var(--mg-line-strong);
+  border-radius: var(--mg-radius);
+}
+
+.sim-bay[data-busy='true'] {
+  border-color: var(--mg-accent);
+}
+
+.sim-car {
+  width: 14px;
+  height: 14px;
+  border-radius: var(--mg-radius-small);
+  background: var(--mg-dim);
+}
+
+.sim-car.is-worked {
+  width: 28px;
+  background: linear-gradient(90deg, var(--mg-accent) calc((1 - var(--sim-left, 0)) * 100%), color-mix(in srgb, var(--mg-accent) 30%, transparent) 0);
+}
+
+.sim-figures-big {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 24px;
+  margin: 0;
+}
+
+.sim-figures-big dt {
+  color: var(--mg-dim);
+}
+
+.sim-figures-big dd {
+  margin: 0;
+  font-size: calc(28px * var(--mg-size));
+  font-variant-numeric: tabular-nums;
+}
+
+.sim-transport {
+  padding: 6px 10px;
+  border-top: 1px solid var(--mg-line);
+}
+
+.sim-params {
+  box-sizing: border-box;
+  height: 100%;
+  overflow: auto;
+  padding: 8px 10px;
+}
+
+.sim-measures {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  height: 100%;
+  min-height: 0;
+}
+
+.sim-figures {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+  padding: 8px 12px;
+}
+
+.sim-figure {
+  display: grid;
+  gap: 1px;
+}
+
+.sim-figure-name {
+  color: var(--mg-dim);
+  font-size: calc(11px * var(--mg-size));
+}
+
+.sim-figure-value {
+  font-size: calc(15px * var(--mg-size));
+  font-variant-numeric: tabular-nums;
+}
+
+.sim-figure-unit {
+  color: var(--mg-faint);
+  font-size: calc(11px * var(--mg-size));
+}
+
+.sim-chart {
+  min-height: 0;
+  padding: 0 8px 8px;
+}

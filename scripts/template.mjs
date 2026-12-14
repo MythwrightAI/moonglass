@@ -17,6 +17,7 @@ import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { findTemplates, optionsOf, readLayout } from '../src/core/templates.ts';
 import { contentInfo } from '../src/templates/content/info.ts';
+import { simulationInfo } from '../src/templates/simulation/info.ts';
 import { imageInfo } from '../src/templates/image/info.ts';
 import { sheetInfo } from '../src/templates/sheet/info.ts';
 import { videoInfo } from '../src/templates/video/info.ts';
@@ -30,6 +31,7 @@ const TEMPLATES = {
   'image-editor': { info: imageInfo, module: 'src/templates/image/index.tsx', name: 'imageEditor', css: 'src/templates/image/image.css' },
   spreadsheet: { info: sheetInfo, module: 'src/templates/sheet/index.tsx', name: 'spreadsheet', css: 'src/templates/sheet/sheet.css' },
   'content-editor': { info: contentInfo, module: 'src/templates/content/index.tsx', name: 'contentEditor', css: 'src/templates/content/content.css' },
+  simulation: { info: simulationInfo, module: 'src/templates/simulation/index.tsx', name: 'simulation', css: 'src/templates/simulation/simulation.css' },
 };
 
 const fail = (sentence) => {

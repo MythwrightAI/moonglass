@@ -670,7 +670,7 @@ try {
   await gallery.waitForFunction(() => [...document.querySelectorAll('[data-template-card] img')].every((one) => one.complete && one.naturalWidth > 0), null, { timeout: 5000 }).catch(() => {});
   const cards = await gallery.evaluate(() => [...document.querySelectorAll('[data-template-card] img')].filter((one) => one.src.startsWith('data:image/svg+xml') && one.naturalWidth === 240).length);
   const markup = await gallery.locator('[data-template-card] svg').count();
-  said(cards === 4 && markup === 0, `the templates' page shows each template with a thumbnail drawn from its layout, as an image (${cards}, ${markup} as markup)`);
+  said(cards === 5 && markup === 0, `the templates' page shows each template with a thumbnail drawn from its layout, as an image (${cards}, ${markup} as markup)`);
   await look(gallery, 'templates-gallery');
   await gallery.close();
   await video();

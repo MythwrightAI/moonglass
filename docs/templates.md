@@ -10,6 +10,7 @@ content that behaves. You start a prototype from one and change its options, not
 | `image-editor` | Canvas with zoom and pan, tools chosen from twelve (lasso, magic wand, crop, text, shapes…), layers, adjustments chosen from eleven, history. |
 | `spreadsheet` | A virtualised grid, a formula bar, sheet tabs, formulas that evaluate, formats, a chart of the selection. |
 | `content-editor` | Banners, messages and switches as items of fields, the page previewed as drafted or live, changes asked, approved and published. |
+| `simulation` | A player for a simulation model: its stage with a transport to play, step and seek, its parameters and seed, its measures charted. |
 
 ## Start a prototype in one command
 
@@ -141,6 +142,21 @@ changes are asked to be approved (Ctrl+Shift+A), approved or sent back by the ap
 only once approved; one written after that is asked again. In an app, publishing is its `ContentSource`
 (`src/core/content.ts`), which may refuse in a sentence.
 
+**simulation**: `params` (the parameters to begin with, by name; one that does not fit is said and its default
+kept), `seed` (the seed a run begins with), `at` (the step it opens at, 120), `steps` (a run's length, 400), `rate`
+(steps a second at 1×), `speeds`, `charts` (the measures charted, Waiting and Busy) and `word` (a host's word for its
+messages, where the page around it plays the run; none by default).
+
+```json
+{ "params": { "Bays": 3, "Arrivals": 0.6 }, "seed": 7, "steps": 1000, "charts": ["Waiting", "Served"] }
+```
+
+A model keeps to the contract in `src/core/simulation.ts`: `meta` (its parameters and measures), `init(params, seed)`,
+`step(state)` and `measures(state)`, plain values with no clock, no screen and no randomness but its seed (`drawn`), so
+the same seed replays exactly. A step back or a seek replays from the start. The prototype's model is a station's queue
+(`src/core/simqueue.ts`). Space plays and pauses, `.` and `,` step, `[` and `]` change the speed, Home and End go to the
+start and the end, N takes another seed, and Ctrl+G goes to the parameters.
+
 ## The layout: what the person changed
 
 Panels are dragged by their tabs, docked on an edge, resized, hidden and shown. The layout is plain JSON:
@@ -172,7 +188,7 @@ findTemplates(templates.list(), 'a budget spreadsheet');   // the spreadsheet fi
 ```
 
 A template is its data (`info.ts`: panels, dock, defaults) and its `parts(app, options, kit)`, which registers views,
-commands, keys and menus. A new one copies the shape of the four, and comes with a browser check and shots.
+commands, keys and menus. A new one copies the shape of the five, and comes with a browser check and shots.
 
 ## The next ones worth having
 
@@ -192,4 +208,5 @@ commands, keys and menus. A new one copies the shape of the four, and comes with
 
 `node test/templates.mjs` (after `./serve`) runs each template's interactions by key and pointer, the menus, a
 panel's key, the layout's round trip and the flat tier; `--shots` writes `docs/shots/template-*.png`.
-`node test/sandboxed.mjs` exports each one and runs it in a frame under ArgoFab's prototype policy.
+`node test/simulation.mjs` plays the simulation: its keys, a replay to the same measures, parameters refused, options
+and a host's messages. `node test/sandboxed.mjs` exports each one and runs it in a frame under ArgoFab's prototype policy.

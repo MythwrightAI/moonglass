@@ -22,7 +22,7 @@ const scratch = mkdtempSync(join(tmpdir(), 'moonglass-sandboxed-'));
 const browser = await launch();
 const { said, end } = reporter();
 try {
-  for (const [id, key] of [['video-editor', 'j'], ['image-editor', 'v'], ['spreadsheet', 'Alt+3'], ['content-editor', 'Alt+4']]) {
+  for (const [id, key] of [['video-editor', 'j'], ['image-editor', 'v'], ['spreadsheet', 'Alt+3'], ['content-editor', 'Alt+4'], ['simulation', 'Alt+3']]) {
     const file = join(scratch, `${id}.html`);
     const began = Date.now();
     execFileSync(process.execPath, [join(root, 'scripts/template.mjs'), id, '--out', file, '--title', 'Sandboxed', '--options', '{"commands":[{"name":"Publish","key":"mod+shift+p","menu":"File"}]}'], { stdio: 'pipe' });

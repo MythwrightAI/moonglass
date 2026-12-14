@@ -51,6 +51,8 @@ demo entries, a decision entry, `docs/parts.md` and the changelog. Versions stay
 - 0.92.0 (gap 119, moonglass-27): `columns.mjs` passed in three copies at once; `kit`, `trials`, `settings`, `drawer` and
   `glides` on its tree.
 - The whole suite on 0.95.0's tree (1c57986), the batch's end: 88 of 88 passed.
+- 0.101.0 (moonglass-17, the Simulation template): `simulation.mjs` passed in three copies at once; `templates` (its
+  gallery shot taken again with five) and `sandboxed` on its tree.
 - 0.100.0 (gap 129, moonglass-34): `designwhole.mjs` passed in three copies at once; `design` and `designside` on its
   tree.
 - 0.99.0 (gap 128, moonglass-33): `tones.mjs` passed in three copies at once; `tools`, `icons`, `start`, `columns` and
@@ -197,7 +199,8 @@ C. Then, after A6, the canvas-mix prototypes: done on 2026-12-14 (moonglass-11).
    8, moonglass-12) on way c, then the content editor template and the Simulation template (moonglass-16 and -17).
    The coordinator, 2026-12-14: FrameCanvas waits on decision 0111 (proposed: the owner's and the analyst's word), and the
    editor engine on the owner's; the content editor template went ahead of it (0.95.0, decision 0116). Next: the
-   Simulation template (moonglass-17), then FrameCanvas once 0111 is accepted.
+   Simulation template (moonglass-17), then FrameCanvas once 0111 is accepted. The Simulation template is in 0.101.0
+   (decision 0121); next is FrameCanvas once 0111 is accepted, and the editor engine on the owner's word.
 
 Older, for the record:
 
