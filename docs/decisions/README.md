@@ -137,3 +137,4 @@ that exists, and this index to every entry with its status and date.
 | [0089](0089-a-charts-options-and-a-table-of-figures.md) | A chart's options for another's look, and a table of figures | accepted | 2026-12-13 |
 | [0090](0090-settings-lines-and-a-grids-tools-held-at-its-edge.md) | Settings lines, and a grid's tools held at its edge | accepted | 2026-12-13 |
 | [0091](0091-a-size-token-written-in-css-and-a-rail-drawn-flat.md) | A size token written in CSS, and an outline drawn as a flat rail | accepted | 2026-12-13 |
+| [0092](0092-an-emoji-picker-and-reactions.md) | An emoji picker and reactions | accepted | 2026-12-13 |

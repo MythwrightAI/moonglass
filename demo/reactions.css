@@ -1,0 +1,18 @@
+/* The demo's Reactions: things said, each with its reactions under it. */
+
+.demo-reactions {
+  display: grid;
+  gap: 18px;
+  max-width: 560px;
+  padding: 18px 20px;
+}
+
+.demo-reacted {
+  display: grid;
+  gap: 6px;
+}
+
+.demo-reacted-words {
+  margin: 0;
+  font-size: calc(14px * var(--mg-size));
+}

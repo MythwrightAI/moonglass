@@ -957,6 +957,26 @@ grid whose tools are pinned.
 
 `test/requests.mjs` (the shot `requests-page`), `test/peek.mjs`. The demo's Requests (Alt+Shift+Q) and Guide.
 
+## Emoji and reactions
+
+```tsx
+<Reactions label="Reactions" reactions={said.reactions} me={myName} own={[ownEmoji('shipit', pictureOf('shipit'))]}
+  recent={recent} onRecent={setRecent} onToggle={(emoji, on) => api.react(said.id, emoji, on)} />
+<EmojiPicker label="Put in an emoji" recent={recent} onRecent={setRecent} onChoose={insert} onClose={close} />
+```
+
+- Decision 0092, gap 5. `EMOJI_SET`: about 130 much-used emoji, each with the words it is found by; an app's own are
+  `ownEmoji(name, picture, words)`, written `:name:` and drawn as their picture where its address is one the page may
+  load (`loadableImage`).
+- The picker: a box that finds by every word typed (those beginning with them first), the recent first while nothing is
+  typed, a grid of eight to a row; ↓ from the box into the grid, the arrows, Home and End, ↑ from the first row back to
+  the box, Enter or a press chooses, Esc closes; what the keys are on named under it.
+- Reactions: a chip each, its emoji and count, who in its tip (`reactedSaid`), the reader's own lit; a press is drawn at
+  once and asked of the app (`onToggle`), which answers nothing, or a sentence that puts it back and is said under the
+  chips in the error ink. + opens the picker under it, on the page's body. A chip's corners: `--mg-radius-reaction`.
+
+`test/emoji.test.ts`; `test/reactions.mjs` (the shot `reactions-picker`). The demo's Reactions (Alt+Shift+Z).
+
 ## A page's top row, and the pages under it as blocks
 
 ```tsx

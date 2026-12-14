@@ -48,6 +48,7 @@ import { addSteps } from './steps.tsx';
 import { addOutlines } from './outlines.tsx';
 import { addRepo } from './repo.tsx';
 import { addRequests } from './requests.tsx';
+import { addReactions } from './reactions.tsx';
 import { addInbox } from './inbox.tsx';
 import { addReadme } from './readme.tsx';
 import { addDeliveries } from './deliveries.tsx';
@@ -398,6 +399,7 @@ addSteps(app);
 addOutlines(app);
 addRepo(app);
 addRequests(app);
+addReactions(app);
 addInbox(app);
 addReadme(app);
 addDeliveries(app);
@@ -572,6 +574,7 @@ app.keymaps.add({
       'alt+shift+o': 'view.open.workshops',
       'alt+shift+p': 'view.open.repo',
       'alt+shift+q': 'view.open.requests',
+      'alt+shift+z': 'view.open.reactions',
       'alt+shift+h': 'view.open.start',
       'alt+shift+g': 'view.open.guide',
       'alt+o': 'order.new',

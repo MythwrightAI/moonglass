@@ -51,6 +51,7 @@
 @import './code.css';
 @import './figures.css';
 @import './lines.css';
+@import './emoji.css';
 
 :root {
   --mg-bg: #05070e;
@@ -107,6 +108,8 @@
   --mg-radius-pill: 999px;
   /* A status badge's corners (decision 0078): the panels' own, or a pill where a look says so (`badge-shape`). */
   --mg-radius-badge: var(--mg-radius);
+  /* A reaction's chip (0092): square as the rest, a pill where an app says so. */
+  --mg-radius-reaction: var(--mg-radius);
   /* A graph's boxed stage (gap 65): the room round it, and its status line's corners (`graph-status-shape`). */
   --mg-graph-stage-margin: 20px;
   /* A table of figures' heads (gap 82) and a stat tile's figure (gap 80). */

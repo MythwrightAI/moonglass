@@ -1,0 +1,157 @@
+/* An emoji picker and reactions (gap 5, preact/emoji.tsx). Square corners; a reaction's chip is a pill only where the
+   app says (`--mg-radius-reaction`), as another client draws one. */
+
+.mg-emoji-picker {
+  --mg-emoji-columns: 8;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  gap: 8px;
+  width: calc(var(--mg-emoji-columns) * 34px + 18px);
+  height: 300px;
+  box-sizing: border-box;
+  padding: 8px;
+}
+
+.mg-emoji-find {
+  width: 100%;
+}
+
+.mg-emoji-grid {
+  display: grid;
+  grid-template-columns: repeat(var(--mg-emoji-columns), 32px);
+  grid-auto-rows: 32px;
+  gap: 2px;
+  align-content: start;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.mg-emoji-one {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--mg-radius);
+  background: transparent;
+  font-size: calc(19px * var(--mg-size));
+  line-height: 1;
+  cursor: pointer;
+}
+
+.mg-emoji-one:hover {
+  background: var(--mg-hover, rgba(255, 255, 255, 0.05));
+}
+
+.mg-emoji-one[aria-selected='true'] {
+  background: var(--mg-hover, rgba(255, 255, 255, 0.05));
+  box-shadow: inset 0 0 0 1px var(--mg-accent);
+}
+
+.mg-emoji-picture {
+  display: inline-block;
+  width: auto;
+  height: 1.2em;
+  max-width: 2.4em;
+  vertical-align: -0.2em;
+  object-fit: contain;
+}
+
+.mg-emoji-none {
+  grid-column: 1 / -1;
+  margin: 0;
+  padding: 16px 4px;
+  color: var(--mg-dim);
+  font-size: calc(12.5px * var(--mg-size));
+  text-align: center;
+}
+
+.mg-emoji-foot {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  height: 22px;
+  margin: 0;
+  overflow: hidden;
+  color: var(--mg-dim);
+  font-size: calc(12px * var(--mg-size));
+  white-space: nowrap;
+}
+
+.mg-emoji-hint {
+  color: var(--mg-faint);
+}
+
+/* Reactions: a chip each, its emoji and its count, the reader's own lit in the accent; + after them, quiet. */
+.mg-reactions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+}
+
+.mg-reaction,
+.mg-reaction-add {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: calc(24px * var(--mg-tall));
+  padding: 0 8px;
+  border: 1px solid var(--mg-line);
+  border-radius: var(--mg-radius-reaction);
+  background: var(--mg-control-bg, transparent);
+  color: var(--mg-dim);
+  font: inherit;
+  font-size: calc(12.5px * var(--mg-size));
+  line-height: 1;
+  cursor: pointer;
+}
+
+.mg-reaction:hover {
+  border-color: var(--mg-line-strong);
+  color: var(--mg-text);
+}
+
+.mg-reaction[aria-pressed='true'] {
+  border-color: var(--mg-accent);
+  background: color-mix(in srgb, var(--mg-accent) 14%, transparent);
+  color: var(--mg-text);
+}
+
+.mg-reaction .mg-emoji-chars {
+  font-size: calc(15px * var(--mg-size));
+}
+
+.mg-reaction-count {
+  font-variant-numeric: tabular-nums;
+}
+
+.mg-reaction-add {
+  justify-content: center;
+  width: calc(26px * var(--mg-tall));
+  padding: 0;
+  border-color: transparent;
+  background: transparent;
+  color: var(--mg-faint);
+}
+
+.mg-reaction-add:hover,
+.mg-reaction-add[aria-expanded='true'] {
+  background: var(--mg-hover, rgba(255, 255, 255, 0.05));
+  color: var(--mg-text);
+}
+
+.mg-reaction-add .mg-icon {
+  width: 14px;
+  height: 14px;
+}
+
+.mg-reactions-said {
+  flex-basis: 100%;
+  margin: 2px 0 0;
+  color: var(--mg-error);
+  font-size: calc(12px * var(--mg-size));
+}

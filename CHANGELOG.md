@@ -4,6 +4,21 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.70.0 (2026-12-13)
+
+An emoji picker and reactions (decision 0092; gap 5), and a popover placed under its anchor wherever it stands.
+
+- Fault: a `Popover` (the date picker, a select's list, a field's offers) inside a group at the full tier or in a
+  dialog stood where the window's corner is not (the date picker in New order 450 px from its field). It places itself
+  from whatever holds it now; the shot `fields-calendar` is taken again.
+- `EmojiPicker`: found by name, the recent first, an app's own emoji (`ownEmoji`) drawn as their pictures, ↓ into the
+  grid, the arrows, Home and End, Enter, Esc; what the keys are on named under it.
+- `Reactions`: chips with counts and who in their tips, the reader's own lit, turned at once and put back with the
+  app's sentence where it refuses; + opens the picker on the page's body (drawn there by a tree of its own, not
+  `preact/compat`'s portal, which changed how every range input heard its keys). `--mg-radius-reaction` for a pill.
+- `EMOJI_SET`, `emojiFound`, `chosenRecent`, `gridStep`, `reactedSaid` and the rest in `core/emoji.ts`.
+- The demo's Reactions (Alt+Shift+Z); `test/reactions.mjs` with the shot `reactions-picker`.
+
 ## 0.69.0 (2026-12-13)
 
 Measures of Mythwright's Requests and a table's Settings: a top row's title, a method's mark, boxes, buttons, fields, a

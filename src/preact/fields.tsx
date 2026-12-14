@@ -152,8 +152,13 @@ export function Popover({ open, anchor, close, class: own, label, role = 'dialog
     if (!at || !element) return;
     const box = at.getBoundingClientRect();
     const place = menuPlace({ left: box.left, top: box.top, width: box.width, height: box.height }, { width: element.offsetWidth, height: element.offsetHeight }, { width: innerWidth, height: innerHeight });
-    element.style.left = `${place.x}px`;
-    element.style.top = `${place.y}px`;
+    // Fixed, it is placed from the window, unless an element round it holds it (a group's backdrop filter at the full
+    // tier does): where it stands at 0 says how far that one is from the window's corner.
+    element.style.left = '0px';
+    element.style.top = '0px';
+    const origin = element.getBoundingClientRect();
+    element.style.left = `${place.x - origin.left}px`;
+    element.style.top = `${place.y - origin.top}px`;
   });
   useEffect(() => {
     if (!open) return;
