@@ -14,8 +14,9 @@
   margin: 0;
   border: 1px solid var(--mg-line-strong);
   border-radius: var(--mg-radius);
-  background: color-mix(in srgb, var(--mg-text) 7.5%, var(--mg-bg));
-  box-shadow: var(--look-depth, 0 8px 24px rgba(0, 0, 0, 0.3));
+  /* Its ground and depth a look may say (gap 243): Mythwright's looks put it on their second grey with their deep shadow. */
+  background: var(--mg-caret-menu-ground, color-mix(in srgb, var(--mg-text) 7.5%, var(--mg-bg)));
+  box-shadow: var(--mg-caret-menu-depth, var(--look-depth, 0 8px 24px rgba(0, 0, 0, 0.3)));
   color: var(--mg-text);
   font-family: var(--mg-font);
 }
@@ -68,10 +69,13 @@
   line-height: 1.3;
 }
 
+/* A tool's words and what follows them 6 px apart, as every button of Mythwright's (gap 241): a menu's ▾ after its face or
+   words. */
 .mg-format-tool {
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  gap: 6px;
   height: calc(28px * var(--mg-tall));
   padding: 0 8px;
   border: 0;

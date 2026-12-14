@@ -473,8 +473,8 @@ it was to go with, are in 0.68.0 and 0.69.0):
   `mg-boxed-said`, a PanelLine's class since 0.102.0, and only the whole suite's shot of the card types caught it.
 - Done in 0.151.0 (2026-12-14, decision 0151): 146, 147, 148, 182, 205, 208, 226, 233 to 237 and 284. Left: 232's half
   pixel (the client reads its participants' menu 46.0 against 46.5; Mythwright's `.menu` stands 4 px under its anchor
-  and the kit's 2, so the anchors differ too: measure the anchor in both before changing `menuPlace`), and 240 to 244 and
-  246 to 248, of which 240, 242 and 244 are done but for 249, 251, 252, 253 and 256.
+  and the kit's 2, so the anchors differ too: measure the anchor in both before changing `menuPlace`). Done in 0.152.0:
+  241, 243, 246, 247 and 248; 240, 242 and 244 are done but for 249, 251, 252, 253 and 256, which are their own gaps.
 
 - A group of the dock is clipped, never scrolled (`overflow: clip`, 0.71.0): a check that pressed something past a
   group's edge used to pass because Playwright scrolled the group to it. A `Popover` is kept inside a holder that clips

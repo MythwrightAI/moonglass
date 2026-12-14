@@ -114,6 +114,8 @@
   /* A record's ink: a table's row drawn apart from pages and cards (a graph's records). Each look's own; the third
      chart colour where a look says nothing of it. */
   --mg-record: var(--mg-cat-3);
+  /* An agent's ink (gap 248): its name, wherever it is said; Mythwright's looks say it, the rest wear the record's. */
+  --mg-agent: var(--mg-record);
   --mg-go: #5dffa8;
   /* The error ink (decision 0066): a refusal's sentence, a field's problem, a failed row, an error's mark; every look says
      its own, the same at every tier. */

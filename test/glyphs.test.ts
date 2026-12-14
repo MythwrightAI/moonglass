@@ -32,7 +32,7 @@ test('the glyphs the client asked for are in the set: a paper clip, a way back, 
   const asked = ['clip', 'chevron-left', 'move', 'out', 'chat', 'cross', 'archive', 'bars', 'lock', 'shield', 'clock', 'stop',
     'envelope', 'door', 'path', 'pipeline', 'activity', 'api', 'package', 'secret', 'layers', 'branch', 'repo', 'record',
     'library', 'robot', 'person', 'key', 'home', 'folder', 'plug', 'eye', 'bolt', 'globe', 'graph', 'design', 'metrics',
-    'analytics', 'blueprint', 'diamond', 'type', 'news', 'council'];
+    'analytics', 'blueprint', 'diamond', 'type', 'news', 'council', 'mockup', 'sync', 'pause-circle', 'code'];
   for (const name of asked) assert.ok(GLYPH_NAMES.includes(name), `${name} is a glyph`);
   assert.equal(new Set(GLYPH_NAMES).size, GLYPH_NAMES.length);
 });

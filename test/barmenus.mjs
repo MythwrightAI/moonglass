@@ -7,7 +7,8 @@
 // Turn into by Enter and Esc, then a heading by a press; Link's box taking the keys, a link made by Enter, opened again
 // with where it leads and left by Esc with the bar still there; a block's grip opening the kit's menu under it with Turn
 // into (what it is checked), Duplicate, Move up and down, Comment and Delete in the error ink, Duplicate done; the others'
-// faces 26 px across, each over the next by 6 px, an agent's square. Its shot `bar-menus`.
+// faces 26 px across, each over the next by 6 px, an agent's square; a tool's caret 8 px after its face (gap 241) and the
+// bar on the second grey with the look's deep shadow (gap 243). Its shot `bar-menus`.
 //
 //   node test/barmenus.mjs [address] [--accept]   the address defaults to http://127.0.0.1:7791 (./serve first)
 
@@ -69,9 +70,27 @@ try {
   const caret = await page.evaluate((selector) => {
     const one = document.querySelector(`${selector} .mg-format-caret`);
     const face = document.querySelector(`${selector} .mg-ink-face`);
-    return { size: getComputedStyle(one).fontSize, gap: getComputedStyle(one).marginLeft, face: face.textContent, weight: getComputedStyle(face).fontWeight };
+    const bar = document.querySelector('.mg-format-bar');
+    const probe = document.createElement('span');
+    document.body.append(probe);
+    probe.style.color = 'var(--mg-raised-solid)';
+    const raised = getComputedStyle(probe).color;
+    probe.remove();
+    return {
+      size: getComputedStyle(one).fontSize,
+      gap: getComputedStyle(one).marginLeft,
+      face: face.textContent,
+      weight: getComputedStyle(face).fontWeight,
+      apart: one.getBoundingClientRect().left - face.getBoundingClientRect().right,
+      ground: [getComputedStyle(bar).backgroundColor, raised],
+      depth: [getComputedStyle(bar).boxShadow, getComputedStyle(document.documentElement).getPropertyValue('--look-focus-depth').trim()],
+    };
   }, tool('color'));
   said(caret.size === '9px' && caret.gap === '2px' && caret.face === 'A' && caret.weight === '650', `a tool with a menu is its face (an "A" at ${caret.weight}) and a caret at ${caret.size}, ${caret.gap} after it`);
+  // Gap 241: 8 px between a tool's face and its caret, as Mythwright's button's 6 and the caret's 2.
+  said(Math.abs(caret.apart - 8) <= 0.5, `its caret ${caret.apart} px after its face`);
+  // Gap 243: the bar on the look's second grey with its deep shadow.
+  said(caret.ground[0] === caret.ground[1] && caret.depth[0].includes('40px') && caret.depth[1].includes('40px'), `the bar on the second grey (${caret.ground[0]}) with the look's deep shadow (${caret.depth[0]})`);
   await page.click(tool('color'));
   await page.waitForSelector('.mg-format-menu[data-menu="color"]');
   await frame();

@@ -4,6 +4,20 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.152.0 (2026-12-14)
+
+The bar's tools spaced as Mythwright's, the caret menus' ground, the client's last glyphs and an agent's ink (gaps 241,
+243, 246, 247 and 248).
+
+- A bar tool's words and its ▾ 6 px apart, as every button of Mythwright's: a tool with a menu 6 px wider, the bar over
+  chosen words as wide as Mythwright's (gap 241).
+- `--mg-caret-menu-ground` and `--mg-caret-menu-depth`: the `/` menu's and the bar's ground and shadow, which
+  Mythwright's looks say as their second grey and their deep shadow (gap 243). The shot `bar-menus` taken again.
+- The glyphs `mockup` (gap 246), `sync`, `pause-circle` and `code` (gap 247); a project's own page carries the app's
+  mark, drawn by `Glyph path`.
+- `--mg-agent`: an agent's ink, said by each of Mythwright's looks as its agent colour, dark and light, the record's in
+  the rest, and worked out by `wearOwnColours` (gap 248).
+
 ## 0.151.0 (2026-12-14)
 
 Mythwright's last small parts: a peek's own row of tabs, the window's tabs, linked rows and days, a column's menu's

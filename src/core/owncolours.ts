@@ -91,6 +91,7 @@ export function ownColourList(colours: OwnColours): Record<string, string> {
     '--mg-accent-ink': lightnessOf(accent) > 0.3 ? mixed(accent, '#000000', 0.88) : mixed(accent, '#ffffff', 0.92),
     '--mg-link': agent,
     '--mg-record': agent,
+    '--mg-agent': agent,
     '--mg-info': info,
     '--mg-card': card,
     '--mg-ember': unread,

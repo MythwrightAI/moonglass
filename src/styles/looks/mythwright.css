@@ -49,6 +49,9 @@
   --mg-month-date-family: var(--mg-font);
   /* A menu's look's line the keyboard is on (decision 0135): the client's third grey. */
   --mg-menu-current: var(--mg-switch-off);
+  /* A block editor's menus at the caret (gap 243): on the client's second grey, with its deep shadow. */
+  --mg-caret-menu-ground: var(--mg-raised-solid);
+  --mg-caret-menu-depth: var(--look-focus-depth);
   /* A line's ⋯ (gap 212): 28 px wide as Mythwright's (`button.icon` over `.row-more`), 22 tall. */
   --mg-more-width: 28px;
   /* A table page's head (gap 170): the view tabs 12 px under the head's last line, the row of tools 30 px tall. */
@@ -88,6 +91,7 @@
   --mg-info: #6aaaf0;
   --mg-card: #f2c230;
   --mg-record: #8fa8c4;
+  --mg-agent: #8fa8c4;
   --mg-accent-2: #dc7b32;
   --mg-accent-ink: #1a0d02;
   --mg-ember: #f28c38;
@@ -168,6 +172,7 @@
   --mg-info: #1f6fd0;
   --mg-card: #e0a800;
   --mg-record: #4a637d;
+  --mg-agent: #4a637d;
   --mg-accent-2: #c4540a;
   --mg-accent-ink: #ffffff;
   --mg-ember: #d4660f;
@@ -249,6 +254,7 @@
   --mg-info: #3e8fb0;
   --mg-card: #f6c177;
   --mg-record: #c4a7e7;
+  --mg-agent: #c4a7e7;
   --mg-accent-2: #ebbcba;
   --mg-accent-ink: #191724;
   --mg-ember: #f29d5c;
@@ -329,6 +335,7 @@
   --mg-info: #56949f;
   --mg-card: #ea9d34;
   --mg-record: #907aa9;
+  --mg-agent: #907aa9;
   --mg-accent-2: #b4637a;
   --mg-accent-ink: #fffaf3;
   --mg-ember: #c8661f;
@@ -410,6 +417,7 @@
   --mg-info: #7dcfff;
   --mg-card: #e0af68;
   --mg-record: #bb9af7;
+  --mg-agent: #bb9af7;
   --mg-accent-2: #7aa2f7;
   --mg-accent-ink: #16161e;
   --mg-ember: #ff9e64;
@@ -490,6 +498,7 @@
   --mg-info: #007197;
   --mg-card: #c98f00;
   --mg-record: #7847bd;
+  --mg-agent: #7847bd;
   --mg-accent-2: #2e7de9;
   --mg-accent-ink: #ffffff;
   --mg-ember: #b15c00;

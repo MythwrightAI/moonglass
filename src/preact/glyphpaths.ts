@@ -106,6 +106,12 @@ export const PATHS: Record<string, string> = {
   type: 'M4.2 4.2h15.6v15.6H4.2z',
   news: '',
   council: '',
+  // Mythwright's marks the client still drew by their paths (gaps 246 and 247): a project's mockups, a pipeline's Sync now
+  // and its Pause in a circle (a run's pause is the transport's `pause`), and a writer's Code.
+  mockup: 'M3.6 4.2h16.8v15.6H3.6zM3.6 8.4h16.8M9 8.4v11.4',
+  sync: 'M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8M21 3v5h-5M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16M8 16H3v5',
+  'pause-circle': 'M12 2a10 10 0 1 0 0 20a10 10 0 1 0 0-20zM10 15V9M14 15V9',
+  code: 'M8.4 6.6L3 12l5.4 5.4M15.6 6.6L21 12l-5.4 5.4M13.5 4.8L10.5 19.2',
 };
 
 /** What of a glyph is filled, drawn under its strokes in the words' colour. */

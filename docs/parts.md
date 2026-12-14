@@ -2286,3 +2286,20 @@ layoutLook={{ card: { …, bands: 'rules' }, monthHead: 'end', monthSaid: 'by th
 
 `test/pathsteps.mjs`, `test/cardrules.mjs` (the shot `card-rules`, the demo's Mockups), `test/pagelist.mjs` and
 `test/notebook.mjs`.
+
+## The caret menus' ground, the client's last glyphs and an agent's ink
+
+```css
+:root { --mg-caret-menu-ground: var(--mg-raised-solid); --mg-caret-menu-depth: var(--look-focus-depth); }
+```
+
+```tsx
+<Glyph name="sync" /> <Glyph name="pause-circle" /> <Glyph name="code" /> <Glyph name="mockup" />
+message.nameInk = 'var(--mg-agent)';
+```
+
+- Gaps 241, 243, 246 to 248: a bar tool's ▾ 8 px after its face; the `/` menu and the bar on the ground and depth a look
+  says; the glyphs Mythwright's client drew by their paths; an agent's ink in every look, the record's where a look says
+  none.
+
+`test/barmenus.mjs` (with the shot `bar-menus`) and `test/owncolours.test.ts`.

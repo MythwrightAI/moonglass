@@ -37,3 +37,11 @@ test('colours that cannot be read are refused in a sentence that says what to do
   assert.match(unreadableColours({ ...IRON, accent: 'orange' }) ?? '', /accent colour is not one: write it as #rrggbb/);
   assert.match(unreadableColours(null) ?? '', /eight/);
 });
+
+test("every look of Mythwright's says an agent's ink, its own agent colour, dark and light (gap 248)", async () => {
+  const { readFileSync } = await import('node:fs');
+  const css = readFileSync(new URL('../src/styles/looks/mythwright.css', import.meta.url), 'utf8');
+  const said = [...css.matchAll(/--mg-agent: (#[0-9a-f]{6});/g)].map((one) => one[1]);
+  assert.deepEqual(said, ['#8fa8c4', '#4a637d', '#c4a7e7', '#907aa9', '#bb9af7', '#7847bd']);
+  assert.equal(ownColourList(IRON)['--mg-agent'], '#8fa8c4');
+});
