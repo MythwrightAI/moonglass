@@ -9,12 +9,12 @@ demo entries, a decision entry, `docs/parts.md` and the changelog. Versions stay
 
 ## Landed but not yet run in full
 
-- 0.62.0 was run whole (every shot check in three copies, the others once): all passed but `composer-tools`, a fault of
-  the check fixed in 0.62.1. 0.63.0 (gaps 83 and 84) and 0.62.1 are being run whole on the tree with the queue's line.
-- 0.64.0 (65, card moonglass-1): `./check`, `test/atlas.mjs` and `test/graph.mjs`; not yet in three copies, nor the
-  whole suite.
-- 0.65.0 (the charts batch: 66, 69, 78, 80, 81, 82) and 0.66.0 (63, 64): `./check`, `test/measures.mjs`,
-  `test/heads.mjs` and `test/grids.mjs` once; the whole suite on 0.66.0 next.
+- Nothing. 0.62.0 was run whole (its one fault fixed in 0.62.1), 0.63.0 whole, and 0.66.0 whole (2ae23ad's tree: every
+  shot check in three copies, the others once, all passed), which holds 0.64.0 and 0.65.0 too.
+- `test/remount.mjs` failed in one copy of three twice on 0.63.0's tree (machine load 7 to 11): the 2D canvas rung's
+  device had in 1,030 and 1,241 ms where the check allows 1,000 (usually 20 to 30 ms). It passed in all three on 0.62.0
+  and on 0.66.0, and nothing since 0.62.0 touches the backdrop. Crowd it (six copies, twice) before calling it the
+  machine's.
 
 ## Next, in order
 
