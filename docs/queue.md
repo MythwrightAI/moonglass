@@ -7,24 +7,42 @@ item says its number in the list it came from and who asked. Every version keeps
 `./check`, its own browser check and a baseline looked at, every shot check in three copies at once, the other checks,
 demo entries, a decision entry, `docs/parts.md` and the changelog. Versions stay below 1.0.
 
-## Landed but not yet run in full
+## Landed and run
 
-- Nothing. 0.67.0 to 0.70.0 were run whole on 0.70.0's tree: each version's own checks in three copies, every other
-  check once (124 passed). The two that failed were fixed in 0.70.0 before it was reported: `test/reactions.mjs`'s shot
-  clipped by the picker's box while it still grew, and `preact/compat`'s portal, which changed how the image template's
-  range inputs heard their keys (`test/templates.mjs`); with them fixed, 0.70.0's own checks in three copies and the
-  checks a popover or the bundle touch passed again (ddfcd05's tree). 0.67.0's tree was run whole first: all passed but
-  `test/shots.mjs`, fixed in 0.68.1.
-- `test/remount.mjs`, crowded on 0.66.0's tree (six copies at once, seven rounds, machine load 0.5 to 55): 1 failure in
-  42 copies (a WebGPU put-up's device had in 1,055 ms at load 24). Every other put-up of 756 had its device in 256 ms at
-  most. Instrumented, the one slow put-up seen (976 ms) was a page that drew no frame at all for 900 ms after its first:
-  the browser's frames stalled (SwiftShader, a software GPU shared by six browsers), not the layer waiting while frames
-  flowed. Crowded again on 0.70.0's tree (30 copies, load 4 to 45) with the page's long tasks recorded: one put-up of
-  890 ms (within the bound) drew no frame for 840 ms with no long task on the page, so the compositor or the software
-  GPU stalled, not the page's own work; one copy failed with a frame due and not drawn at load 41. Read as the machine's;
-  no fault found in the layer.
+- 0.71.0 (moonglass-18 with 96, 89's rest and 91): its own checks and those its faults touched passed in three copies
+  on its tree; the whole suite passed on the tree before its last two fixes (views, failing there, was the popover
+  fault those fixes mend). 0.72.0 (gap 90): its own check in three copies, and the whole suite on its tree, 72 of 72
+  passed (52265e5 but for the changelog's words). 0.71.0's own changes are under that run too.
 
 ## Next, in order
+
+The coordinator's order on 2026-12-13, after 0.72.0:
+
+A. **Charts batch 2** (moonglass-19, from the client's chart view and comparisons). `Plot`: filling its page (height
+   as well as width, `height: 'fill'`); its own toolbar; colour by a column (points coloured by a column's values, with
+   a legend of them); a scatter along a time (the x axis a time; `xSaid` exists, see what the client still lacks); a
+   range dragged over it to choose (a box kept as the view's range, Mythwright's Keep range). `FigureTable`: a cell
+   that spans its whole group, for "not measured" (Mythwright's `views/metrics.tsx`, a `colSpan` over a way's
+   figures). The reference is Mythwright's client: `views/chartbar.tsx` (the bar over the panels while pointed at or
+   holding the keyboard: what a drag does, zoom, pan, choose points; the axes zoomed; zoom in, out, Reset and the zoom as
+   a percentage; a log scale; each series; the points in range as CSV; the chart saved as a picture or a drawing; full
+   screen; folded under More below 560 px), `views/charted.tsx`, `views/chartrange.tsx`, `views/chartmarks.tsx`,
+   `views/chartlevel.tsx`, `views/chartlayout.tsx`, `chartcommands.ts`, `chartzoom.ts`, `chartsaved.ts`; and the new
+   client's `ui/chartview.tsx`, whose head says what it still wants. Every command bound in a keymap (0005).
+B. **The sign-in part** (moonglass-10), drafted and kept outside the repository in
+   `compare/target/mg-signin-wip/` beside the workspace (the part, its stylesheet, the demo page, the check, its
+   parts section and decision 0095 written as drafts). Left to do: the tokens `signin-width` (420), `signin-pad` (22)
+   and `signin-gap` (14) in `core/tokens.ts`; `--mg-radius-signin: var(--mg-radius)` at the root of `moonglass.css`
+   and `-signin` in `test/corners.test.ts`'s list; `@import './signin.css'`; `SignIn` and its types from
+   `preact/index.ts`; the demo's `addSignIn` with `alt+shift+f` in `demo/main.tsx`; the input's `type` written so the
+   types pass (a union of `text`, `email` and `password` is refused by Preact's input types; give each its own
+   element or cast); the demo's `onSubmit` arguments typed; then the check, its shot, the parts section, the changelog.
+   It was measured against Mythwright's `views/auth.tsx` and `dialogs.css`: a 420 px box on the bare ground, 22 px in,
+   14 px apart, a 20 px/650 title, labels at 12 px, a 34 px button.
+C. Then the canvas-mix prototypes and FrameCanvas, the content editor template and the Simulation template, as below
+   (items 7 and 8, then moonglass-16 and -17 on the board).
+
+Older, for the record:
 
 1. **Heads and tables** (Mythwright client worker): done; 35, 36, 23 and 45 in 0.50.0, 37 and 41 in 0.51.0, 38 and 39
    in 0.52.0 with 49 (the side peek's tokens) and 50 (`ViewTabs`' end).
@@ -76,7 +94,8 @@ demo entries, a decision entry, `docs/parts.md` and the changelog. Versions stay
    two texts the app gives, side by side or in one column, the words changed marked within a line, unchanged runs
    folded, windowed for a long file, and keys to the next and previous change. A value diff (two JSON values as a tree,
    the changes marked) comes with 47.
-5. **EmojiPicker and Reactions**: in 0.70.0 (decision 0092).
+5. **EmojiPicker and Reactions**: in 0.70.0 (decision 0092). The small batch after it (84, 95, a record's ink, with 96,
+   89's rest and 91) in 0.71.0; gap 90 in 0.72.0.
 6. **A sign-in page part** (Mythwright client worker): a factory's sign-in screen, a one-time link, a refusal as a
    sentence, plain, square corners.
 7. **How a canvas mixes HTML frames and GPU-drawn layers** (the coordinator): a small prototype of each, under
@@ -115,12 +134,12 @@ lower, and a peek's title is 4 px lower than Mythwright's. **86** a method mark:
 (a `Pill`'s tinted ground is 18 px). **87** inputs 32 px tall with 5/8 padding (the kit's are 32.8 with 6/9), button words
 at 400, a quiet ghost button. **88** a field's label beside its box, and `FieldGroup`'s padding as a token. **89** an
 `Outline` head as crumbs at 13 px/700, right-aligned columns (size, modified) in its lines, head actions wrapping under
-the title. 85 to 88 in 0.69.0, 89 in 0.68.0. **Still open: 90**, a README drawn as the published page (the page's
+the title. 85 to 88 in 0.69.0, 89 in 0.68.0. **90** (in 0.72.0), a README drawn as the published page (the page's
 preview on the site's ground in the page's own column and type): a look of `Prose` that wants the site's page
 type, larger than the rest of the batch. From the table's Settings: 91 and 92 in 0.69.0 (93 was 0.66.0's `onShown`).
 Gap 94 (`MessageList`'s `onLink`) in 0.68.0.
 
-From the client's heavy run (the coordinator, 2026-12-13), a small batch for the next version (91, 92 and 94, which
+From the client's heavy run (the coordinator, 2026-12-13), a small batch, done in 0.71.0 (91, 92 and 94, which
 it was to go with, are in 0.68.0 and 0.69.0):
 - **84 is not met**: `segmented-height` sets the whole row, so with its 2 px of padding and its border each option is
   22 px where Mythwright's are 28. Make the token an option's height, or add one that is.
@@ -130,6 +149,16 @@ it was to go with, are in 0.68.0 and 0.69.0):
   no token for it. A token for it, worn by every look.
 
 ## Notes for whoever is next
+
+- A group of the dock is clipped, never scrolled (`overflow: clip`, 0.71.0): a check that pressed something past a
+  group's edge used to pass because Playwright scrolled the group to it. A `Popover` is kept inside a holder that clips
+  it; a view opened takes the keyboard still (0.72.0). Look for anything else placed past a group's edge.
+- A colour mixed with `color-mix` is said by the browser as `color(srgb …)`: a check normalises it before comparing
+  with `rgb(…)` (`test/published.mjs`).
+- The demo's keys: `alt+shift+x` is the Published page; `alt+shift+f` is kept for the Sign in. `alt+shift+w` is the
+  kit's (the next workspace). Few Alt+Shift letters are left.
+- A token of the kit's that names an app's word stays general: `--mg-record`, not an agent's ink; `segmented-height`
+  is an option's height since 0.71.0.
 
 - Next, in the coordinator's order (2026-12-13): the small items are in 0.67.0 to 0.69.0 and EmojiPicker with
   Reactions in 0.70.0; then the sign-in part (moonglass-10), then canvas-mix and FrameCanvas (moonglass-11, -12), and 90
