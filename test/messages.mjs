@@ -117,12 +117,21 @@ try {
   await page.locator(`${list} .mg-message[data-key="${withReplies}"]`).focus();
   await page.keyboard.press('Enter');
   await page.waitForSelector('.mg-view:not([hidden]) .mg-messages-thread .mg-message', { timeout: 3000 }).catch(() => {});
-  const thread = await page.evaluate((list) => ({ shown: document.querySelectorAll('.mg-view:not([hidden]) .mg-messages-thread .mg-message').length, marked: document.querySelector(`${list} .mg-message.is-threaded`)?.dataset.key }), list);
+  const thread = await page.evaluate((list) => ({
+    shown: document.querySelectorAll('.mg-view:not([hidden]) .mg-messages-thread .mg-message').length,
+    marked: document.querySelector(`${list} .mg-message.is-threaded`)?.dataset.key,
+    // The thread writes its times as the app gives them, the list as the kit does (gap 83).
+    theirs: document.querySelector('.mg-view:not([hidden]) .mg-messages-thread .mg-message-head .mg-message-quiet:last-child')?.textContent ?? '',
+    read: document.querySelector('.mg-view:not([hidden]) .mg-messages-thread .mg-message')?.getAttribute('aria-label') ?? '',
+    kits: document.querySelector(`${list} .mg-message:not(.is-carried) .mg-message-head .mg-message-quiet:last-child`)?.textContent ?? '',
+  }), list);
   await page.locator('.mg-view:not([hidden]) .mg-messages-thread .mg-message').first().focus();
   await page.keyboard.press('Escape');
   await page.waitForFunction(() => !document.querySelector('.mg-view:not([hidden]) .mg-messages-thread'), null, { timeout: 3000 }).catch(() => {});
   const closed = await page.evaluate(() => !document.querySelector('.mg-view:not([hidden]) .mg-messages-thread'));
   said(Boolean(withReplies) && thread.shown >= 2 && thread.marked === withReplies && closed, `Enter opens ${withReplies}'s thread beside the list (${thread.shown} messages, the message marked), Esc closes it`);
+  const twelve = /^\d{1,2}:\d{2}\s(AM|PM) UTC$/;
+  said(twelve.test(thread.theirs) && thread.read.endsWith(thread.theirs) && /^\d{2}:\d{2}$/.test(thread.kits), `a message's time in the app's words where it gives them (${thread.theirs}, read out too), the kit's where not (${thread.kits})`);
 
   // An action answered, and one refused in a sentence under the message.
   const other = await page.evaluate((list) => [...document.querySelectorAll(`${list} .mg-message`)].reverse().find((one) => !one.querySelector('.mg-message-name')?.textContent.includes('You') && one.querySelector('.mg-message-name'))?.dataset.key, list);

@@ -133,6 +133,8 @@ export const KIT_TOKENS: readonly Token[] = [
   { id: 'outline-line', kind: 'number', says: "An outline's lines' line height, as a share of their size", init: 1.45, least: 1, most: 3, css: '--mg-outline-line' },
   // A page head's quiet words' line (gap 62): 0 is as tall as the words.
   { id: 'page-quiet-line', kind: 'px', says: "The line a page head's quiet words stand on (Edited …); 0 is as tall as the words", init: 0, least: 0, most: 40, css: '--mg-page-quiet-line', zero: 'initial' },
+  // A Segmented's height (gap 84): 0 is as tall as its options' words and room make it.
+  { id: 'segmented-height', kind: 'px', says: "A Segmented's height at the look's usual size and density; 0 is as tall as its words and room", init: 0, least: 0, most: 64, css: '--mg-segmented-height', zero: 'initial' },
   // The frame's measures (gap 61): the rail's width, the room the dock's edges take and the width they are grabbed by,
   // and the dock's room at its right and foot; each default as before.
   { id: 'rail-width', kind: 'px', says: "The rail's width down the window's left", init: 52, least: 32, most: 96, css: '--mg-rail-width' },

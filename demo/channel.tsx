@@ -130,6 +130,9 @@ function Asked({ message }: { message: Message }) {
   );
 }
 
+/** The thread's times as an app may write them, on a twelve-hour clock with its zone (gap 83). */
+const threadTime = (at: number) => new Date(at).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', timeZone: 'UTC', timeZoneName: 'short' });
+
 const MARKS: ProseMark[] = [{ id: 'mention', pattern: /@([a-z]+)/, draw: (match) => <span class="demo-mention">{match[0]}</span> }];
 
 function Channel() {
@@ -171,7 +174,7 @@ function Channel() {
                 <strong>Thread</strong>
                 <IconButton label="Close the thread" icon="collapse" onPress={() => setOpen(null)} />
               </div>
-              <MessageList source={replies} label="The thread" now={CHANNEL_NOW} marks={MARKS} />
+              <MessageList source={replies} label="The thread" now={CHANNEL_NOW} marks={MARKS} time={threadTime} />
             </div>
           )
         }

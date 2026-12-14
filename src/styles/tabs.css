@@ -295,6 +295,9 @@
   border-radius: var(--mg-radius);
   background: color-mix(in srgb, var(--mg-bg) 55%, transparent);
   border: 1px solid var(--mg-line);
+  /* `segmented-height` (gap 84): the whole row's height, its options stretched to it with their words centred; unset
+     (0, the usual), the height is left to the options' words and room. */
+  height: calc(var(--mg-segmented-height) * var(--mg-tall));
 }
 
 .mg-segmented button {

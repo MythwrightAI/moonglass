@@ -4,6 +4,16 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.63.0 (2026-12-13)
+
+A message's time in the app's words, and a Segmented's height as a token (gaps 83 and 84).
+
+- `MessageList`'s `time`: a function from a message's time to its words, used beside the name, beside a carried
+  message and in what is read out, so an app writes the reader's clock and zone (`7:23 PM MST`); `messageTime` by
+  default. The demo's thread writes its times on a twelve-hour clock; `test/messages.mjs` reads both.
+- The token `segmented-height`: a `Segmented`'s whole height, times `--mg-tall`, its options' words centred; 0 (the
+  usual) leaves it to its words and room. `test/kit.mjs` sets it to 28 px and back.
+
 ## 0.62.1 (2026-12-13)
 
 A fault in a check, found by the whole suite on 0.62.0.

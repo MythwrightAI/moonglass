@@ -56,6 +56,11 @@ export interface MessageListProps {
    * older than what is had is fetched for, older pages asked until it comes or there are none.
    */
   reveal?: string | null;
+  /**
+   * A message's time in words, where the app writes it its own way (the reader's clock and zone, `7:23 PM MST`):
+   * beside the name, beside a carried message and in what is read out. The kit's `messageTime` by default.
+   */
+  time?: (at: number) => string;
 }
 
 /** A line's height before it is measured: a day's line, the new line, a message with or without its name. */
@@ -72,7 +77,7 @@ const firstWhole = (laid: LaidLines, top: number) => {
 };
 
 export function MessageList(props: MessageListProps) {
-  const { source, label, lastRead, me, marks, resolveImage, actions = [], onThread, threadOf, thread, empty, parts, initials, reveal } = props;
+  const { source, label, lastRead, me, marks, resolveImage, actions = [], onThread, threadOf, thread, empty, parts, initials, reveal, time = messageTime } = props;
   useHeard((heard) => (source.listen ? source.listen(heard) : () => {}));
   const messages = source.messages();
   const now = props.now ?? Date.now();
@@ -312,16 +317,16 @@ export function MessageList(props: MessageListProps) {
         role="listitem"
         tabIndex={message.id === stop ? 0 : -1}
         aria-busy={message.sending || undefined}
-        aria-label={carried ? undefined : `${message.name}, ${messageTime(message.at)}`}
+        aria-label={carried ? undefined : `${message.name}, ${time(message.at)}`}
         onFocus={(event) => event.target === event.currentTarget && setChosen(message.id)}
       >
-        <span class="mg-message-side">{carried ? <span class="mg-message-time-side">{messageTime(message.at)}</span> : <Avatar who={{ id: message.author, name: message.name, picture: message.picture }} size="medium" initials={initials} />}</span>
+        <span class="mg-message-side">{carried ? <span class="mg-message-time-side">{time(message.at)}</span> : <Avatar who={{ id: message.author, name: message.name, picture: message.picture }} size="medium" initials={initials} />}</span>
         <div class="mg-message-main">
           {!carried && (
             <div class="mg-message-head">
               <span class="mg-message-name">{message.name}</span>
               {message.kind && <span class="mg-message-quiet">{message.kind}</span>}
-              <span class="mg-message-quiet">{message.sending ? 'Sending…' : messageTime(message.at)}</span>
+              <span class="mg-message-quiet">{message.sending ? 'Sending…' : time(message.at)}</span>
             </div>
           )}
           <div class="mg-message-words">

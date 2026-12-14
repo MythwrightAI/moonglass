@@ -65,6 +65,8 @@ corners). In the bubbles demo (`/bubbles/`).
   chosen, the arrows, Home and End choosing along, Space), labelled by its `Field`; `lay="row"` side by side.
 - `counts` puts a count beside an option's name in the faint ink, the chosen option then bold (gap 74): the demo's
   Run, `counts={{ all: 8, failed: 1 }}`.
+- The token `segmented-height` (0, as tall as its words and room) sets the row's whole height, times `--mg-tall`, its
+  options stretched to it with their words centred (gap 84): Mythwright's are 28 px.
 - **Every tab and section list glides by default** (decision 0047): the dock's tab strip, a dialog's sections and the
   table views' tabs, as Mythwright's do: 180 ms, `cubic-bezier(0.2, 0, 0, 1)`, held to whole device pixels. `axis`
   says how the mark stands: `box` (all of the chosen one), `x` (a line along its foot) or `y` (a bar down its left).
@@ -873,6 +875,9 @@ const channel: MessageSource = { messages: () => had, listen, older: fetchOlder,
   in the line and measured with it as it changes height. `initials`: the app's own, passed to the avatars
   (`firstWordsInitials`). `reveal`: a message brought into sight with the keyboard, older pages asked for until it
   comes; set it again after `null` to reveal the same message again (0084).
+- `time` (gap 83): a message's time in the app's words, `(at) => string`, beside the name, beside a carried message
+  and in what is read out, so an app writes the reader's clock and zone (`7:23 PM MST`); the kit's `messageTime`
+  (`14:05`) by default. The demo's thread writes its times on a twelve-hour clock.
 
 `test/messages.test.ts`; `test/messages.mjs`, with the shot `message-list`. The demo's Channel (Alt+Shift+M).
 
