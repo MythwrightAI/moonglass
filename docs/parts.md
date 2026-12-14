@@ -2044,3 +2044,17 @@ app.places.routes.add({ id: 'article', path: '/articles/:id', title, make, headA
 
 `test/glyphs.test.ts`; the demo's Icons and Library offer them all.
 
+## Quiet words
+
+```tsx
+<Typing names={writing} look="line" />
+<LogView source={turn} label="What its program printed" empty="Nothing was written" emptyAs="title" />
+<LookSettings app={app} look="line" />
+```
+
+- Gap 206: who is typing as a line of its own, its room kept, three dots swelling before the words (still where less
+  motion is asked for). Gap 207: an empty log said as a page says it is empty. Gaps 209 and 216: the look's settings as
+  a section's lines, names in small capitals beside choices 24 px tall.
+
+`test/quietwords.mjs` with the shot `quiet-words`. The demo's Quiet words, from the palette.
+

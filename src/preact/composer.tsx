@@ -676,11 +676,22 @@ function ComposerMenu({ items, done, hands, shown }: { items: readonly ComposerA
   );
 }
 
-/** Who is typing, said as a person would, under a conversation (`typingSaid`); nothing while no one is. */
-export function Typing({ names }: { names: readonly string[] }) {
+/**
+ * Who is typing, said as a person would, under a conversation (`typingSaid`); nothing while no one is. `look="line"`
+ * keeps a line of its own 16 px tall whether or not anybody types, the words at 11.5 px a shade stronger while somebody
+ * does, after three dots swelling in turn (still with calm motion, at flat and where less motion is asked for).
+ */
+export function Typing({ names, look }: { names: readonly string[]; look?: 'line' }) {
   const said = typingSaid(names);
   return (
-    <p class="mg-typing" role="status" aria-live="polite">
+    <p class={look ? `mg-typing is-${look}` : 'mg-typing'} role="status" aria-live="polite" data-typing={said ? '' : undefined}>
+      {look === 'line' && said && (
+        <span class="mg-typing-dots" aria-hidden="true">
+          <i />
+          <i />
+          <i />
+        </span>
+      )}
       {said}
     </p>
   );

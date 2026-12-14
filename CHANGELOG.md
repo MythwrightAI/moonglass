@@ -4,6 +4,18 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.132.0 (2026-12-14)
+
+Quiet words as Mythwright says them (gaps 206, 207, 209 and 216).
+
+- `Typing`'s `look="line"`: a line of its own 16 px tall whether or not anybody types, the words at 11.5 px in the dim
+  ink after three dots swelling in turn, still with calm motion, at flat and where less motion is asked for (gap 206).
+- `LogView`'s `emptyAs="title"`: nothing written said as a page says it is empty, bold at 14 px in the sans, centred
+  48 px down (gap 207).
+- `LookSettings`' `look="line"`: each name in small capitals at 11.5 px, 600, faint, 64 px wide beside its choices
+  (under them where the room is narrow), the choices 24 px tall in a 30 px row (gaps 209 and 216).
+- The demo's Quiet words; `test/quietwords.mjs` with the shot `quiet-words`.
+
 ## 0.131.0 (2026-12-14)
 
 Glyphs another app's marks are drawn with (gaps 185, 190, 231 and 232).

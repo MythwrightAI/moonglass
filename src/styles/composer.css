@@ -359,6 +359,85 @@
   font-size: calc(12px * var(--mg-size));
 }
 
+/* Who is typing as a line of its own (`look="line"`): its room kept, the dots drawn inside it, so nothing moves. */
+.mg-typing.is-line {
+  flex: none;
+  height: calc(16px * var(--mg-tall));
+  min-height: 0;
+  min-width: 0;
+  margin: 0;
+  padding: 0 4px 0 9px;
+  overflow: hidden;
+  font-size: calc(11.5px * var(--mg-size));
+  line-height: calc(16px * var(--mg-tall));
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.mg-typing.is-line[data-typing] {
+  color: var(--mg-dim);
+}
+
+.mg-typing-dots {
+  position: relative;
+  display: inline-block;
+  width: 19px;
+  height: calc(16px * var(--mg-tall));
+  margin-right: 5px;
+  vertical-align: top;
+}
+
+.mg-typing-dots i {
+  position: absolute;
+  top: 6px;
+  width: 4px;
+  height: 4px;
+  border-radius: var(--mg-radius-round);
+  background: var(--mg-dim);
+  opacity: 0.35;
+  animation: mg-typing-dot 1.2s ease-in-out infinite;
+}
+
+.mg-typing-dots i:nth-child(1) {
+  left: 1px;
+}
+
+.mg-typing-dots i:nth-child(2) {
+  left: 7px;
+  animation-delay: 0.16s;
+}
+
+.mg-typing-dots i:nth-child(3) {
+  left: 13px;
+  animation-delay: 0.32s;
+}
+
+@keyframes mg-typing-dot {
+  0%,
+  60%,
+  100% {
+    opacity: 0.35;
+    transform: translateY(0) scale(0.85);
+  }
+  30% {
+    opacity: 1;
+    transform: translateY(-2px) scale(1.2);
+  }
+}
+
+[data-motion='calm'] .mg-typing-dots i,
+[data-tier='flat'] .mg-typing-dots i {
+  animation: none;
+  opacity: 0.8;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mg-typing-dots i {
+    animation: none;
+    opacity: 0.8;
+  }
+}
+
 .mg-sending[data-state='sending'] {
   opacity: 0.55;
 }

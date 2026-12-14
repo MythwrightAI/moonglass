@@ -65,14 +65,21 @@ export function wearLooks(app: MoonGlass, { theme, listen }: WearLooks): () => v
   };
 }
 
-/** The look's settings, a row of choices each: light or dark, then the words. */
-export function LookSettings({ app }: { app: MoonGlass }) {
+/**
+ * The look's settings, a row of choices each: light or dark, then the words. `look="line"` lays each as a settings
+ * section's line: its name in small capitals (11.5 px, 600, faint) 64 px wide beside its choices, under them where the
+ * room is narrow, the choices 24 px tall in a 30 px row.
+ */
+export function LookSettings({ app, look }: { app: MoonGlass; look?: 'line' }) {
   useHeard((heard) => app.settingValues.listen(heard));
   const value = (id: string) => app.settingValues.get<string>(id) ?? USUAL;
+  const height = look === 'line' ? 24 : undefined;
   return (
-    <div class="mg-look-settings">
-      <p class="mg-look-label">Light or dark</p>
-      <Segmented label="Light or dark" options={APPEARANCES} value={value(APPEARANCE_SETTING) as Appearance} onChange={(one) => app.settingValues.set(APPEARANCE_SETTING, one)} names={APPEARANCE_NAMES} />
+    <div class="mg-look-settings" data-look={look}>
+      <div class="mg-look-row">
+        <p class="mg-look-label">Light or dark</p>
+        <Segmented label="Light or dark" options={APPEARANCES} value={value(APPEARANCE_SETTING) as Appearance} onChange={(one) => app.settingValues.set(APPEARANCE_SETTING, one)} names={APPEARANCE_NAMES} height={height} />
+      </div>
       {LOOK_SETTINGS.map(({ setting, label, words }) => (
         <div key={setting} class="mg-look-row">
           <p class="mg-look-label">{label}</p>
@@ -82,6 +89,7 @@ export function LookSettings({ app }: { app: MoonGlass }) {
             value={value(lookSettingId(setting))}
             onChange={(one) => app.settingValues.set(lookSettingId(setting), one)}
             names={Object.fromEntries(words.map((one) => [one.word, one.label]))}
+            height={height}
           />
         </div>
       ))}

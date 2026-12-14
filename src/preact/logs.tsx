@@ -32,6 +32,8 @@ export interface LogViewProps {
   copy?: (text: string) => Promise<void> | void;
   /** Said where there are no lines: `Nothing written yet.` */
   empty?: ComponentChildren;
+  /** How that is said: in the log's own type, or `title`, a page's empty title (bold, 14 px in the sans, centred 48 px down). */
+  emptyAs?: 'title';
   /** The app's own tools at the end of the tools' row. */
   end?: ComponentChildren;
 }
@@ -64,7 +66,7 @@ function Marked({ text, sought }: { text: string; sought: string }) {
 }
 
 export function LogView(props: LogViewProps) {
-  const { source, label, wrap = true, times = true, levels = true, tools = true, copyWhole = false, empty, end } = props;
+  const { source, label, wrap = true, times = true, levels = true, tools = true, copyWhole = false, empty, emptyAs, end } = props;
   useHeard((heard) => (source.listen ? source.listen(heard) : () => {}));
   const lines = source.lines();
   const letGo = source.letGo?.() ?? null;
@@ -312,7 +314,7 @@ export function LogView(props: LogViewProps) {
       )}
       <div class="mg-log-lines" ref={box} role="log" aria-label={label} aria-live="off" tabIndex={0} onKeyDown={onLinesKey}>
         {lines.length === 0 && !fetching ? (
-          <p class="mg-log-empty">{empty ?? 'Nothing written yet.'}</p>
+          <p class={emptyAs ? `mg-log-empty is-${emptyAs}` : 'mg-log-empty'}>{empty ?? 'Nothing written yet.'}</p>
         ) : (
           <div class="mg-log-space" style={{ height: `${laid.height}px` }}>
             {drawn.map((one, k) => draw(one, sight.first + k))}

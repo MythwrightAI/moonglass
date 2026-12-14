@@ -331,3 +331,41 @@
   align-items: center;
   justify-content: space-between;
 }
+
+/* The Quiet words (demo/quietwords.tsx): who is writing between two messages, an empty log, the look's lines. */
+.demo-quiet-typing {
+  display: grid;
+  justify-items: start;
+  gap: 12px;
+  flex: none;
+}
+
+.demo-quiet-said {
+  display: flex;
+  flex-direction: column;
+  width: 420px;
+}
+
+.demo-quiet-message {
+  margin: 0;
+  padding: 2px 9px;
+  font-size: calc(13px * var(--mg-size));
+}
+
+.demo-quiet-log {
+  display: flex;
+  flex-direction: column;
+  flex: none;
+  height: 180px;
+}
+
+.demo-quiet-log .mg-log {
+  flex: 1;
+  min-height: 0;
+}
+
+.demo-quiet-looks {
+  flex: none;
+  max-width: 560px;
+}
+

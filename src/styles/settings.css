@@ -126,6 +126,31 @@
   gap: calc(6px * var(--mg-density));
 }
 
+/* A look's settings as a section's lines (`look="line"`, gaps 209 and 216): each name in small capitals 64 px wide
+   beside its choices, under them where the room is narrow. */
+.mg-look-settings[data-look='line'] {
+  gap: 10px;
+}
+
+.mg-look-settings[data-look='line'] .mg-look-row {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+  min-width: 0;
+}
+
+.mg-look-settings[data-look='line'] .mg-look-label {
+  width: calc(64px * var(--mg-size));
+  margin: 0;
+  color: var(--mg-faint);
+  font-size: calc(11.5px * var(--mg-size));
+  font-weight: 600;
+  line-height: 1.45;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
 /* A settings page as Mythwright's System (`look="page"`, decision 0127, gap 155): the page's title at 20 px in a
    compact head's room over a list 200 px wide (4 px over it, 12 at its left) and the chosen section 24 px beside it;
    a line 4 by 8 px in, 28.8 px tall, the chosen one on the raised grey and bold; a heading at 11.5 px, 14 px over each

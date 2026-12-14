@@ -157,6 +157,13 @@
   color: var(--mg-dim);
 }
 
+/* Nothing written said as a page says it is empty (`emptyAs="title"`): bold in the sans, centred, well down. */
+.mg-log-empty.is-title {
+  padding: calc(48px * var(--mg-density)) 24px;
+  font: 700 calc(14px * var(--mg-size)) / 1.45 var(--mg-font);
+  text-align: center;
+}
+
 .mg-log-came {
   position: absolute;
   bottom: 12px;
