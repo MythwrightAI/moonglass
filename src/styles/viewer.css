@@ -158,6 +158,56 @@
   font-size: calc(11.5px * var(--mg-size));
 }
 
+/* A message's files (gap 203, Mythwright's `.attached`): 8 px apart and 6 px under the words; a picture itself in a
+   line, at most 320 by 220 px; a file a chip 30 px tall, 10 px in, its paper clip, name and size 7 px apart at 12.5 px
+   on the panel's ground with the line's edge, its acts 6 px beside it. */
+.mg-attachments.is-message {
+  gap: 8px;
+}
+
+.is-message .mg-attachment {
+  max-width: 320px;
+  border-color: var(--mg-line);
+  border-radius: var(--mg-radius);
+  background: var(--mg-panel-solid);
+}
+
+.is-message .mg-attachment:hover {
+  border-color: var(--mg-line-strong);
+}
+
+.is-message .mg-attachment > .mg-attachment-open {
+  gap: 7px;
+  /* 30 px with the chip's edge, as Mythwright's box counts it. */
+  height: calc(30px * var(--mg-tall) - 2px);
+  padding: 0 10px;
+  font-size: calc(12.5px * var(--mg-size));
+}
+
+.is-message .mg-attachment > .mg-attachment-open .mg-icon {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  color: var(--mg-faint);
+}
+
+.is-message .mg-attachment-size {
+  font-family: inherit;
+  font-size: inherit;
+}
+
+.is-message .mg-attachment-picture > .mg-attachment-open {
+  display: block;
+  height: auto;
+  padding: 0;
+}
+
+.is-message .mg-attachment-picture img {
+  display: block;
+  max-width: min(320px, 100%);
+  max-height: 220px;
+}
+
 /* The viewer. */
 .mg-scrim.mg-viewer-scrim {
   align-items: center;
@@ -359,4 +409,90 @@
   width: 100%;
   height: 100%;
   object-fit: cover;
+}
+
+/* The plain look (gap 203, Mythwright's `.modal.wide` with `.picture-opened`): a dialog 620 px wide 12vh down on the
+   panel's ground, the file 14 px in, a line under it of its name in bold, its size faint, the app's acts and Save a copy
+   of it, 10 px apart; the words at the page's size. */
+.mg-scrim.mg-viewer-scrim.is-plain {
+  align-items: flex-start;
+  padding-top: var(--mg-viewer-top, 12vh);
+}
+
+.mg-viewer.is-plain {
+  display: grid;
+  gap: 10px;
+  width: min(var(--mg-viewer-plain-width, 620px), 94vw);
+  height: auto;
+  max-height: calc(100vh - 24vh);
+  padding: 14px;
+  box-sizing: border-box;
+  box-shadow: var(--mg-palette-depth);
+  overflow: auto;
+}
+
+.mg-viewer-plain {
+  display: grid;
+  min-width: 0;
+}
+
+.mg-viewer-picture-plain {
+  justify-self: center;
+  max-width: 100%;
+  max-height: 70vh;
+  border-radius: var(--mg-radius-small);
+}
+
+.mg-viewer-plain .mg-viewer-text,
+.mg-viewer-plain .mg-viewer-table {
+  max-height: 60vh;
+}
+
+.mg-viewer-line {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  min-height: calc(28px * var(--mg-tall));
+}
+
+.mg-viewer-line .mg-viewer-name {
+  flex: 0 1 auto;
+  font-weight: 700;
+}
+
+.mg-viewer-line .mg-viewer-said {
+  flex: none;
+  font-family: inherit;
+  font-size: inherit;
+}
+
+.mg-viewer-grow {
+  flex: 1;
+  min-width: 0;
+}
+
+.mg-viewer-act {
+  height: calc(28px * var(--mg-tall));
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--mg-text);
+  font: inherit;
+  white-space: nowrap;
+  text-decoration: underline;
+  text-decoration-color: var(--mg-line-strong);
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+
+.mg-viewer-act:focus-visible,
+.mg-viewer-save:focus-visible {
+  outline: 2px solid var(--mg-accent);
+  outline-offset: 2px;
+}
+
+.mg-viewer-save {
+  flex: none;
+  color: var(--mg-link, var(--mg-accent));
 }

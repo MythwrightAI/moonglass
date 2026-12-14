@@ -4,6 +4,16 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.137.0 (2026-12-14)
+
+A message's files as Mythwright's channels draw them (gap 203, decision 0143).
+
+- `Attachments look="message"`: a picture drawn as itself, at most 320 by 220 px; any other file a chip 30 px tall at
+  12.5 px with a paper clip, its name and its size faint, the app's acts beside it.
+- `Viewer look="plain"` with `acts`: a dialog 620 px wide 12vh down, the file over a line of its name in bold, its size,
+  the app's acts and Save a copy of it; `--mg-viewer-plain-width` and `--mg-viewer-top` place it.
+- The demo's Message files; `test/messagefiles.mjs` with the shot `message-files`.
+
 ## 0.136.0 (2026-12-14)
 
 One device acquired once, and each canvas's surface configured from it (moonglass-70, decision 0142, amending 0008).

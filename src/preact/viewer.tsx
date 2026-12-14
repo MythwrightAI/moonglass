@@ -3,6 +3,7 @@
 // picture fits its box, or is seen at 100% or zoomed (+, −, 0 to fit, 1 for 100%) and panned; a video or a sound plays
 // in the browser's own player; a PDF in the browser's own viewer where it has one; a CSV as a windowed table; text as
 // it is. Anything else says what it is and offers to save it. Esc closes, and the keyboard goes back where it was.
+// `look="plain"` is a small dialog near the top: the file over a line of its name, size and acts (gap 203).
 //
 //   <Viewer items={files} at={0} open={shown} onAt={setAt} onClose={() => setShown(false)} />
 
@@ -32,6 +33,13 @@ export interface ViewerProps {
   open: boolean;
   onAt: (at: number) => void;
   onClose: () => void;
+  /**
+   * `plain` (gap 203): a dialog 620 px wide near the top, the file over a line of its name, its size, the app's acts and
+   * Save a copy of it, with no head, buttons or strip; the arrows still step along the others.
+   */
+  look?: 'plain';
+  /** The app's acts on the file shown, drawn in the plain look's line as quiet buttons (Add to project…). */
+  acts?: (at: number) => readonly { label: string; run: () => void }[] | null | undefined;
 }
 
 /** An address for each item: its own, or one made for its bytes, let go when the viewer no longer needs it. */
@@ -41,7 +49,7 @@ function useAddresses(items: readonly Viewable[]): string[] {
   return made;
 }
 
-export function Viewer({ items, at, open, onAt, onClose }: ViewerProps) {
+export function Viewer({ items, at, open, onAt, onClose, look, acts }: ViewerProps) {
   const addresses = useAddresses(items);
   const panel = useRef<HTMLDivElement>(null);
   const back = useRef<HTMLElement | null>(null);
@@ -64,9 +72,29 @@ export function Viewer({ items, at, open, onAt, onClose }: ViewerProps) {
   return (
     <OnBody>
     <Presence show={open} kind="fade">
-      <div class="mg-scrim mg-viewer-scrim" onPointerDown={(event) => event.target === event.currentTarget && onClose()} onMouseDown={keepFocus}>
-        <div ref={panel} class="mg-viewer" role="dialog" aria-modal="true" aria-label={item ? `${item.name}, ${at + 1} of ${items.length}` : 'Nothing to view'} tabIndex={-1} onKeyDown={onKeyDown}>
-          {item && (
+      <div class={`mg-scrim mg-viewer-scrim${look === 'plain' ? ' is-plain' : ''}`} onPointerDown={(event) => event.target === event.currentTarget && onClose()} onMouseDown={keepFocus}>
+        <div ref={panel} class={`mg-viewer${look === 'plain' ? ' is-plain' : ''}`} role="dialog" aria-modal="true" aria-label={item ? `${item.name}, ${at + 1} of ${items.length}` : 'Nothing to view'} tabIndex={-1} onKeyDown={onKeyDown}>
+          {item && look === 'plain' && (
+            <>
+              <div class="mg-viewer-plain">
+                <Shown key={`${at}-${item.name}`} item={item} url={addresses[at] ?? ''} plain />
+              </div>
+              <div class="mg-viewer-line">
+                <strong class="mg-viewer-name">{item.name}</strong>
+                {item.size !== undefined && <span class="mg-viewer-said">{sizeSaid(item.size)}</span>}
+                <span class="mg-viewer-grow" />
+                {(acts?.(at) ?? []).map((act) => (
+                  <button key={act.label} type="button" class="mg-viewer-act" onClick={act.run}>
+                    {act.label}
+                  </button>
+                ))}
+                <a class="mg-viewer-save" href={addresses[at]} download={item.name}>
+                  Save a copy of it
+                </a>
+              </div>
+            </>
+          )}
+          {item && look !== 'plain' && (
             <>
               <header class="mg-viewer-head">
                 <span class="mg-viewer-name">{item.name}</span>
@@ -113,8 +141,10 @@ export function Viewer({ items, at, open, onAt, onClose }: ViewerProps) {
 }
 
 /** The one item shown, as its kind is shown. */
-function Shown({ item, url }: { item: Viewable; url: string }) {
+function Shown({ item, url, plain }: { item: Viewable; url: string; plain?: boolean }) {
   const kind = viewKind(item.name, item.type);
+  // In the plain look a picture is itself, fitted to the dialog's width and most of the window's height.
+  if (kind === 'picture' && plain) return <img class="mg-viewer-picture-plain" src={url} alt={item.name} />;
   if (kind === 'picture') return <Picture url={url} name={item.name} />;
   if (kind === 'video') return <video class="mg-viewer-media" src={url} controls aria-label={item.name} />;
   if (kind === 'audio') return <audio class="mg-viewer-audio" src={url} controls aria-label={item.name} />;

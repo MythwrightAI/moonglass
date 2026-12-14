@@ -9,6 +9,8 @@ demo entries, a decision entry, `docs/parts.md` and the changelog. Versions stay
 
 ## Landed and run
 
+- 0.137.0 (gap 203, moonglass-72): `messagefiles.mjs` passed in three copies at once; `attached`, `cardparts` and
+  `composer` on its tree.
 - 0.136.0 (moonglass-70, decision 0142): `onedevice.mjs` passed in three copies at once; `effects`, `backdrop`, `remount`,
   `flowers`, `templates` and `frames` on its tree.
 - 0.71.0 (moonglass-18 with 96, 89's rest and 91): its own checks and those its faults touched passed in three copies

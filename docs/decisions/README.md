@@ -188,3 +188,4 @@ that exists, and this index to every entry with its status and date.
 | [0140](0140-keys-as-caps.md) | Keys as caps, and a line bare until pointed at | accepted | 2026-12-14 |
 | [0141](0141-the-page-ground-and-quieter-inks.md) | The page's own ground, and quieter inks a look says | accepted | 2026-12-14 |
 | [0142](0142-one-device-many-canvases.md) | One device acquired once, and each canvas's surface configured from it (amends 0008) | accepted | 2026-12-14 |
+| [0143](0143-a-messages-files.md) | A message's files, and the viewer's plain look | accepted | 2026-12-14 |

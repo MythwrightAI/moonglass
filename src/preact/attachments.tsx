@@ -6,6 +6,7 @@
 //
 //   <Attachments items={files} progress={(i) => uploads[i]} onRemove={(i) => drop(i)} label="Attached" />
 //   <Attachments items={files} label="Attached" acts={(i) => [{ label: 'Add to project…', run: () => place(i) }]} />
+//   <Attachments items={files} label="Attached" look="message" />     pictures as themselves, files as quiet chips
 
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import { sizeSaid } from '../core/compose.ts';
@@ -13,6 +14,7 @@ import { uploadSaid, viewKind } from '../core/viewers.ts';
 import { tooltip } from '../core/tooltip.ts';
 import type { Viewable } from './viewer.tsx';
 import { Viewer } from './viewer.tsx';
+import { Glyph } from './glyphs.tsx';
 
 export interface AttachmentsProps {
   items: readonly Viewable[];
@@ -27,6 +29,12 @@ export interface AttachmentsProps {
   note?: (index: number) => string | null | undefined;
   /** Opens a file the app's way (beside the channel); true where it did, and the viewer is not opened. */
   onOpen?: (index: number) => boolean;
+  /**
+   * `message` (gap 203): files as a message shows them. A picture drawn as itself (at most 320 by 220 px, in a line, no
+   * words), opened in the viewer's plain look with the app's acts in its line; any other file a chip 30 px tall at
+   * 12.5 px, a paper clip, its name and its size faint, its acts beside it.
+   */
+  look?: 'message';
 }
 
 /** An act of the app's beside a file. */
@@ -37,17 +45,33 @@ export interface AttachmentAct {
   tip?: string;
 }
 
-export function Attachments({ items, label, progress, onRemove, acts, note, onOpen }: AttachmentsProps) {
+export function Attachments({ items, label, progress, onRemove, acts, note, onOpen, look }: AttachmentsProps) {
   const [viewing, setViewing] = useState<number | null>(null);
   const thumbs = useMemo(() => items.map((one) => (viewKind(one.name, one.type) === 'picture' ? (one.url ?? (one.file ? URL.createObjectURL(one.file) : null)) : null)), [items]);
   useEffect(() => () => thumbs.forEach((url, i) => url && !items[i]?.url && URL.revokeObjectURL(url)), [thumbs]);
   return (
     <>
-      <ul class="mg-attachments" aria-label={label}>
+      <ul class={`mg-attachments${look === 'message' ? ' is-message' : ''}`} aria-label={label}>
         {items.map((one, i) => {
           const going = progress?.(i) ?? null;
           const under = note?.(i) ?? null;
-          const chip = (
+          // A message's picture: itself, a press opening it; its acts are offered where it is opened.
+          if (look === 'message' && thumbs[i]) {
+            return (
+              <li key={`${one.name}-${i}`} class="mg-attachment mg-attachment-picture">
+                <button type="button" class="mg-attachment-open" aria-label={`View ${one.name}`} {...tooltip(one.size !== undefined ? `${one.name} · ${sizeSaid(one.size)}` : one.name)} onClick={() => (onOpen?.(i) ? undefined : setViewing(i))}>
+                  <img src={thumbs[i]!} alt={one.name} />
+                </button>
+              </li>
+            );
+          }
+          const chip = look === 'message' && !going && !onRemove ? (
+            <button type="button" class="mg-attachment-open" aria-label={`View ${one.name}`} onClick={() => (onOpen?.(i) ? undefined : setViewing(i))}>
+              <Glyph name="clip" />
+              <span class="mg-attachment-name">{one.name}</span>
+              {under ? <span class="mg-attachment-size">{under}</span> : one.size !== undefined && <span class="mg-attachment-size">{sizeSaid(one.size)}</span>}
+            </button>
+          ) : (
             <>
               <button type="button" class="mg-attachment-open" aria-label={`View ${one.name}`} onClick={() => (onOpen?.(i) ? undefined : setViewing(i))}>
                 {thumbs[i] ? <img class="mg-attachment-thumb" src={thumbs[i]!} alt="" /> : <span class="mg-attachment-kind">{(one.name.split('.').pop() ?? '').slice(0, 4).toUpperCase()}</span>}
@@ -93,7 +117,14 @@ export function Attachments({ items, label, progress, onRemove, acts, note, onOp
           );
         })}
       </ul>
-      <Viewer items={items} at={viewing ?? 0} open={viewing !== null} onAt={setViewing} onClose={() => setViewing(null)} />
+      <Viewer
+        items={items}
+        at={viewing ?? 0}
+        open={viewing !== null}
+        onAt={setViewing}
+        onClose={() => setViewing(null)}
+        {...(look === 'message' ? { look: 'plain' as const, acts: (at: number) => (acts?.(at) ?? []).map((act) => ({ label: act.label, run: () => (setViewing(null), act.run()) })) } : {})}
+      />
     </>
   );
 }
