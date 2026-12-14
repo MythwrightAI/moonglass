@@ -58,6 +58,10 @@ demo entries, a decision entry, `docs/parts.md` and the changelog. Versions stay
   in six copies and `filepage` and `logs` in three.
 - The whole suite on 0.111.1's tree (fc964ee), the batch's end, covering 0.106.0 to 0.111.1: 103 of 103 passed.
 - The whole suite on 0.124.0's tree (befdcc6), the batch's end, covering 0.118.0 to 0.124.0: 114 of 114 passed.
+- The whole suite on 0.135.0's tree (0871ddd), the batch's end, covering 0.131.0 to 0.135.0: 122 of 123 passed;
+  `properties` failed on a grip's tip in its shot: the view gave the grip the keyboard after the check let it go, and
+  its baseline had been taken with the grip holding it. The check now lets the view's keyboard come before letting it
+  go, its shot taken again with nothing holding it; it passed in three copies at once.
 - 0.135.0 (moonglass-69): `messages.mjs` passed in three copies at once; `sending` and `composerbar` on its tree.
 - 0.134.0 (moonglass-68): `grounds.mjs` passed in three copies at once. The whole suite on its tree: 117 of 123 passed, the six others (`halfpixel`, `launch`, `packages`, `records`, `sidelines`, `tools`) failing only on their shots taking the quieter inks, taken again and passed.
 - 0.133.0 (moonglass-67): `smallfields.mjs` passed in three copies at once; `fields`, `designside`, `forms` and `columns` on its tree.

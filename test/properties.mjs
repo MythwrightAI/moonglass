@@ -49,7 +49,10 @@ try {
     };
   }, list);
   said(row.height === 29 && row.grip === '20x24' && row.act === '24x24' && row.acts.join() === 'Colour of Open,Rename Open,Remove Open' && row.tone === '4' && row.add === 26, `a row as Mythwright's: 29 px, a 20 by 24 grip, the tag in its colour's tone (${row.tone}), 24 px buttons (${row.acts.join(', ')}), a 26 px box to add`);
-  // Nothing has the keys or is pointed at as it is taken: a tip would be in the shot.
+  // Nothing has the keys or is pointed at as it is taken: a tip would be in the shot. The view gives the keyboard to
+  // what it holds a frame or so after it opens (a grip, whose tip showed in a shot once): let that come, then let it go.
+  await page.waitForFunction(() => document.querySelector('.mg-view:not([hidden])')?.contains(document.activeElement), null, { timeout: 1000 }).catch(() => {});
+  await frame();
   await page.evaluate(() => document.activeElement?.blur());
   await page.mouse.move(1300, 800);
   await page.waitForFunction(() => !document.querySelector('.mg-tip'), null, { timeout: 3000 }).catch(() => {});
