@@ -138,6 +138,9 @@ export const KIT_TOKENS: readonly Token[] = [
   // A graph's boxed stage (gap 65): the room round it, and its status line's corners.
   { id: 'graph-stage-margin', kind: 'px', says: "The room either side of and under a graph's boxed stage, at the look's usual density", init: 20, least: 0, most: 80, css: '--mg-graph-stage-margin' },
   { id: 'graph-status-shape', kind: 'choice', says: "A graph's status line's corners: square as the rest, or a pill", init: 'square', choices: ['square', 'pill'], css: '--mg-radius-status', values: { square: 'var(--mg-radius)', pill: '999px' } },
+  // A table of figures' heads (gap 82) and a stat tile's figure (gap 80), at the look's usual size.
+  { id: 'figures-head-size', kind: 'px', says: "A table of figures' heads' size, in small capitals", init: 11, least: 8, most: 20, css: '--mg-figures-head-size' },
+  { id: 'stat-figure-size', kind: 'px', says: "A stat tile's figure's size", init: 24, least: 12, most: 48, css: '--mg-stat-figure-size' },
   // The frame's measures (gap 61): the rail's width, the room the dock's edges take and the width they are grabbed by,
   // and the dock's room at its right and foot; each default as before.
   { id: 'rail-width', kind: 'px', says: "The rail's width down the window's left", init: 52, least: 32, most: 96, css: '--mg-rail-width' },

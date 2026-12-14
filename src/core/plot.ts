@@ -14,6 +14,8 @@ export interface Series {
   values: readonly (number | null)[];
   /** What its values are counted in ("ms", "cars"): series of different units go in panels of their own. */
   unit?: string;
+  /** In a chart of bars, drawn as a dot over each label instead of a bar beside the others (gap 66). */
+  draw?: 'dot';
 }
 
 /** A point scattered by two values. */
@@ -184,4 +186,35 @@ export function tickSaid(value: number): string {
   if (size >= 1e6) return `${+(value / 1e6).toFixed(1)}M`;
   if (size >= 1e3) return `${+(value / 1e3).toFixed(1)}k`;
   return `${+value.toPrecision(3)}`;
+}
+
+/**
+ * An axis of three lines, at nothing, half and the top (gap 66, as Mythwright's days chart and trends draw theirs): the
+ * top a round number at or over the most, and with `whole`, an even whole number, at least 2, so the line halfway up
+ * says a whole number too.
+ */
+export function halvesAxis(values: readonly number[], whole = false): Axis {
+  const most = Math.max(0, ...values.filter((one) => Number.isFinite(one)));
+  const top = whole ? Math.max(2, Math.ceil(most / 2) * 2) : most > 0 ? round(most) : 1;
+  return { min: 0, max: top, log: false, ticks: [0, top / 2, top], at: (value) => value / top };
+}
+
+/**
+ * Which labels are written under a chart of `count` (gap 69): the first, the middle and the last (`three`, the usual);
+ * the first and the last (`ends`); or as many as fit `width` pixels at `each` apart, evenly, the first and last among
+ * them (`thinned`).
+ */
+export function labelsWritten(count: number, how: 'three' | 'ends' | 'thinned', width = 0, each = 72): number[] {
+  if (count <= 0) return [];
+  if (how === 'ends') return count === 1 ? [0] : [0, count - 1];
+  if (how === 'three') return [0, Math.floor((count - 1) / 2), count - 1].filter((one, i, all) => all.indexOf(one) === i);
+  const room = Math.max(2, Math.floor(width / each) + 1);
+  if (count <= room) return Array.from({ length: count }, (_, i) => i);
+  const step = Math.ceil((count - 1) / (room - 1));
+  const out: number[] = [];
+  for (let i = 0; i < count - 1; i += step) out.push(i);
+  // The last always, the one before it let go where they would crowd.
+  if (out.length && count - 1 - out.at(-1)! < step / 2) out.pop();
+  out.push(count - 1);
+  return out;
 }

@@ -773,6 +773,11 @@
   background: var(--mg-control-bg, var(--mg-raised-solid));
 }
 
+/* A tile on the panel's own ground, a line round it (gap 80). */
+.mg-stat.is-panel {
+  background: transparent;
+}
+
 .mg-stat-label {
   color: var(--mg-dim);
   font-size: calc(11.5px * var(--mg-size));
@@ -787,7 +792,7 @@
 
 .mg-stat-figure b {
   font-family: var(--mg-mono);
-  font-size: calc(24px * var(--mg-size));
+  font-size: calc(var(--mg-stat-figure-size) * var(--mg-size));
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }

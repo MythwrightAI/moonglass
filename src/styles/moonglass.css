@@ -49,6 +49,7 @@
 @import './values.css';
 @import './diff.css';
 @import './code.css';
+@import './figures.css';
 
 :root {
   --mg-bg: #05070e;
@@ -107,6 +108,9 @@
   --mg-radius-badge: var(--mg-radius);
   /* A graph's boxed stage (gap 65): the room round it, and its status line's corners (`graph-status-shape`). */
   --mg-graph-stage-margin: 20px;
+  /* A table of figures' heads (gap 82) and a stat tile's figure (gap 80). */
+  --mg-figures-head-size: 11px;
+  --mg-stat-figure-size: 24px;
   --mg-radius-status: var(--mg-radius);
   /* The glass composer's corners, the owner's one exception to square corners (decision 0023). */
   --mg-radius-glass: 14px;

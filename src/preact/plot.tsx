@@ -6,9 +6,10 @@
 //
 //   <Plot title="Station times" labels={hours} series={[{ name: 'Frame', values, unit: 'min' }]} kind="line" />
 
-import { useState } from 'preact/hooks';
+import type { ComponentChildren } from 'preact';
+import { useLayoutEffect, useRef, useState } from 'preact/hooks';
 import type { Area, Point, Series } from '../core/plot.ts';
-import { axisOf, barsOf, nearestMark, panelsOf, pathOf, rangeOf, SHAPES, stackTops, tickSaid, xOfLabel } from '../core/plot.ts';
+import { axisOf, barsOf, halvesAxis, labelsWritten, nearestMark, panelsOf, pathOf, rangeOf, SHAPES, stackTops, tickSaid, xOfLabel } from '../core/plot.ts';
 import type { PlotKind, Shape } from '../core/plot.ts';
 
 export interface PlotProps {
@@ -21,15 +22,39 @@ export interface PlotProps {
   log?: boolean;
   /** For a scatter: the points, each of a series. */
   points?: readonly Point[];
-  /** Pixels; the box's own width where none is said. */
-  width?: number;
+  /** Pixels (560 where none is said), or `fill`: the box's whole width, following it as it is resized (gap 69). */
+  width?: number | 'fill';
   /** Pixels of a panel. */
   height?: number;
+  /** The row over it with its title and key; none where false, as a trend the page names itself (gap 81). */
+  head?: boolean;
+  /** Its key: buttons that turn a series off and on (the usual), or `words`, each name after its mark (gap 66). */
+  legend?: 'buttons' | 'words';
+  /** The lines up its side: as many as fit round numbers (the usual), or `halves`, at nothing, half and the top. */
+  ticks?: 'auto' | 'halves';
+  /** With `halves`, the top an even whole number, so every line says a whole number (counts of things). */
+  whole?: boolean;
+  /** Each line's number followed by the unit (`25ms`), the panel's unit not written apart. */
+  tickUnit?: boolean;
+  /** The labels written under it: the first, middle and last (the usual), the first and last, or as many as fit. */
+  labelsAt?: 'three' | 'ends' | 'thinned';
+  /** For a scatter along a time or another measure: how an `x` is said, its lines along the bottom then written. */
+  xSaid?: (x: number) => string;
+  /** The app's own settings or tools, at the end of the row over it (gap 69). */
+  tools?: ComponentChildren;
+  /** The room round the drawing, where the usual (44, 12, 10, 24) is not wanted. */
+  pad?: Partial<{ left: number; right: number; top: number; bottom: number }>;
 }
 
 const AREA_PAD = { left: 44, right: 12, top: 10, bottom: 24 };
 const colourOf = (series: number) => `var(--mg-cat-${(series % 8) + 1})`;
 const shapeOf = (series: number): Shape => SHAPES[series % SHAPES.length]!;
+
+/** Where a scatter along a time writes its x: evenly from its first to its last, about 110 px apart. */
+const xTicks = (low: number, high: number, width: number): number[] => {
+  const count = Math.max(2, Math.floor(width / 110) + 1);
+  return Array.from({ length: count }, (_, k) => low + ((high - low) * k) / (count - 1));
+};
 
 /** A mark's shape at (x, y), `r` across. */
 function Mark({ shape, x, y, r, fill }: { shape: Shape; x: number; y: number; r: number; fill: string }) {
@@ -39,7 +64,21 @@ function Mark({ shape, x, y, r, fill }: { shape: Shape; x: number; y: number; r:
   return <circle cx={x} cy={y} r={r} fill={fill} />;
 }
 
-export function Plot({ title, labels = [], series, kind = 'line', log = false, points = [], width = 560, height = 200 }: PlotProps) {
+export function Plot({ title, labels = [], series, kind = 'line', log = false, points = [], width: asked = 560, height = 200, head = true, legend = 'buttons', ticks = 'auto', whole = false, tickUnit = false, labelsAt = 'three', xSaid, tools, pad: padGiven }: PlotProps) {
+  const figure = useRef<HTMLElement>(null);
+  const [boxWidth, setBoxWidth] = useState(0);
+  // The box's width, followed as it is resized, where the chart fills it.
+  useLayoutEffect(() => {
+    if (asked !== 'fill' || !figure.current) return;
+    const element = figure.current;
+    const measure = () => setBoxWidth(Math.floor(element.clientWidth));
+    measure();
+    const watch = new ResizeObserver(measure);
+    watch.observe(element);
+    return () => watch.disconnect();
+  }, [asked]);
+  const width = asked === 'fill' ? boxWidth : asked;
+  const AREA = { ...AREA_PAD, ...padGiven };
   const [off, setOff] = useState<ReadonlySet<number>>(new Set());
   const [range, setRange] = useState<{ from: number; to: number } | null>(null);
   const [tip, setTip] = useState<{ panel: number; x: number; y: number; said: string } | null>(null);
@@ -50,7 +89,7 @@ export function Plot({ title, labels = [], series, kind = 'line', log = false, p
   const to = range?.to ?? count;
   const shown = series.map((_, i) => i).filter((i) => !off.has(i));
   const panels = kind === 'scatter' ? [{ unit: series[0]?.unit ?? '', series: series.map((_, i) => i) }] : panelsOf(series);
-  const area: Area = { left: AREA_PAD.left, top: AREA_PAD.top, width: width - AREA_PAD.left - AREA_PAD.right, height: height - AREA_PAD.top - AREA_PAD.bottom };
+  const area: Area = { left: AREA.left, top: AREA.top, width: Math.max(1, width - AREA.left - AREA.right), height: height - AREA.top - AREA.bottom };
   const toggle = (i: number) => setOff((was) => (was.has(i) ? new Set([...was].filter((one) => one !== i)) : new Set([...was, i])));
 
   const onKeyDown = (event: KeyboardEvent) => {
@@ -65,43 +104,76 @@ export function Plot({ title, labels = [], series, kind = 'line', log = false, p
   const atSaid = at === null ? '' : `${labels[at] ?? at + 1}: ${shown.map((i) => `${series[i]!.name} ${series[i]!.values[at] ?? '—'}${series[i]!.unit ? ` ${series[i]!.unit}` : ''}`).join(', ')}`;
 
   return (
-    <figure class="mg-plot" aria-label={title}>
-      <figcaption class="mg-plot-head">
-        <span class="mg-plot-title">{title}</span>
-        <span class="mg-plot-legend" role="group" aria-label="Series">
-          {series.map((one, i) => (
-            <button key={one.name} type="button" class="mg-plot-key" aria-pressed={!off.has(i)} onClick={() => toggle(i)}>
-              <svg width="12" height="12" aria-hidden="true">
-                <Mark shape={shapeOf(i)} x={6} y={6} r={4} fill={colourOf(i)} />
-              </svg>
-              {one.name}
+    <figure ref={figure} class={`mg-plot${asked === 'fill' ? ' is-fill' : ''}`} aria-label={title}>
+      {head && (
+        <figcaption class="mg-plot-head">
+          <span class="mg-plot-title">{title}</span>
+          {legend === 'words' ? (
+            <span class="mg-plot-legend mg-plot-words">
+              {series.map((one, i) => (
+                <span key={one.name} class="mg-plot-word">
+                  <svg width="10" height="10" aria-hidden="true">
+                    <Mark shape={one.draw === 'dot' ? 'circle' : 'square'} x={5} y={5} r={one.draw === 'dot' ? 3.5 : 4} fill={colourOf(i)} />
+                  </svg>
+                  {one.name}
+                </span>
+              ))}
+            </span>
+          ) : (
+            <span class="mg-plot-legend" role="group" aria-label="Series">
+              {series.map((one, i) => (
+                <button key={one.name} type="button" class="mg-plot-key" aria-pressed={!off.has(i)} onClick={() => toggle(i)}>
+                  <svg width="12" height="12" aria-hidden="true">
+                    <Mark shape={shapeOf(i)} x={6} y={6} r={4} fill={colourOf(i)} />
+                  </svg>
+                  {one.name}
+                </button>
+              ))}
+            </span>
+          )}
+          {range && (
+            <button type="button" class="mg-plot-reset" onClick={() => setRange(null)}>
+              Reset zoom
             </button>
-          ))}
-        </span>
-        {range && (
-          <button type="button" class="mg-plot-reset" onClick={() => setRange(null)}>
-            Reset zoom
-          </button>
-        )}
-      </figcaption>
+          )}
+          {tools && <span class="mg-plot-tools">{tools}</span>}
+        </figcaption>
+      )}
       <p class="mg-plot-said" role="status" aria-live="polite">
         {atSaid}
       </p>
-      {panels.map((panel, p) => {
+      {width > 0 && panels.map((panel, p) => {
         const inPanel = panel.series.filter((i) => !off.has(i));
+        const barred = kind === 'bars' ? inPanel.filter((i) => series[i]!.draw !== 'dot') : inPanel;
+        const dotted = kind === 'bars' ? inPanel.filter((i) => series[i]!.draw === 'dot') : [];
         const values = kind === 'stacked' ? stackTops(inPanel.map((i) => series[i]!), count).slice(from, to) : kind === 'scatter' ? points.filter((one) => inPanel.includes(one.series)).map((one) => one.y) : inPanel.flatMap((i) => series[i]!.values.slice(from, to).filter((v): v is number => v !== null));
-        const axis = axisOf(values, log);
-        const xAxis = kind === 'scatter' ? axisOf(points.map((one) => one.x)) : null;
+        const axis = ticks === 'halves' && !log ? halvesAxis(values, whole) : axisOf(values, log);
+        // A scatter along a time is placed from its first x to its last; one by numbers from nothing, as before.
+        const xs = points.map((one) => one.x);
+        const [xLow, xHigh] = [Math.min(...xs), Math.max(...xs)];
+        const xAxis = kind === 'scatter' ? (xSaid ? { at: (x: number) => (x - xLow) / (xHigh - xLow || 1) } : axisOf(xs)) : null;
+        const unitOf = (i: number) => (series[i]!.unit ? ` ${series[i]!.unit}` : '');
         const yOf = (value: number) => area.top + (1 - axis.at(value)) * area.height;
         const marks: { x: number; y: number; said: string }[] = [];
         let body: preact.JSX.Element[] = [];
         if (kind === 'bars' || kind === 'stacked') {
-          const bars = barsOf(inPanel.map((i) => series[i]!), from, to, axis, area, kind === 'stacked');
+          const bars = barsOf(barred.map((i) => series[i]!), from, to, axis, area, kind === 'stacked');
           body = bars.map((bar) => {
-            const s = inPanel[bar.series]!;
+            const s = barred[bar.series]!;
             marks.push({ x: bar.x + bar.width / 2, y: bar.y, said: `${series[s]!.name}, ${labels[bar.index] ?? bar.index + 1}: ${tickSaid(bar.value)}${series[s]!.unit ? ` ${series[s]!.unit}` : ''}` });
             return <rect key={`${s}-${bar.index}`} class="mg-plot-bar" x={bar.x} y={bar.y} width={bar.width} height={bar.height} fill={colourOf(s)} />;
           });
+          // A series drawn as dots stands over the middle of each label's bars (gap 66).
+          for (const s of dotted) {
+            for (let i = from; i < to; i += 1) {
+              const value = series[s]!.values[i];
+              if (value === null || value === undefined || value <= 0) continue;
+              // The middle of the bars drawn, each a pixel narrower than its share of the slot.
+              const x = area.left + ((i - from + 0.5) / Math.max(1, to - from)) * area.width - (barred.length ? 0.5 : 0);
+              marks.push({ x, y: yOf(value), said: `${series[s]!.name}, ${labels[i] ?? i + 1}: ${tickSaid(value)}${unitOf(s)}` });
+              body.push(<circle key={`${s}-${i}`} class="mg-plot-dot" cx={x} cy={yOf(value)} r={3.5} fill={colourOf(s)} />);
+            }
+          }
         } else if (kind === 'scatter') {
           body = points
             .filter((one) => inPanel.includes(one.series))
@@ -120,7 +192,9 @@ export function Plot({ title, labels = [], series, kind = 'line', log = false, p
               if (value === null || value === undefined || (log && value <= 0)) continue;
               const x = xOfLabel(i, from, to, area);
               marks.push({ x, y: yOf(value), said: `${series[s]!.name}, ${labels[i] ?? i + 1}: ${tickSaid(value)}${series[s]!.unit ? ` ${series[s]!.unit}` : ''}` });
-              if (to - from <= 40) dots.push(<Mark key={`${s}-${i}`} shape={shapeOf(s)} x={x} y={yOf(value)} r={2.5} fill={colourOf(s)} />);
+              // A value with none beside it is a dot however many labels there are: no line reaches it (a sparse trend).
+              const alone = (values[i - 1] ?? null) === null && (values[i + 1] ?? null) === null;
+              if (to - from <= 40 || alone) dots.push(<Mark key={`${s}-${i}`} shape={shapeOf(s)} x={x} y={yOf(value)} r={2.5} fill={colourOf(s)} />);
             }
             return [<path key={`line-${s}`} class="mg-plot-line" d={pathOf(values, from, to, axis, area)} stroke={colourOf(s)} />, ...dots];
           });
@@ -167,17 +241,27 @@ export function Plot({ title, labels = [], series, kind = 'line', log = false, p
                 <line x1={area.left} x2={area.left + area.width} y1={yOf(tick)} y2={yOf(tick)} />
                 <text x={area.left - 6} y={yOf(tick)} text-anchor="end" dominant-baseline="middle">
                   {tickSaid(tick)}
+                  {tickUnit ? panel.unit : ''}
                 </text>
               </g>
             ))}
-            {panel.unit && (
+            {panel.unit && !tickUnit && (
               <text class="mg-plot-unit" x={area.left + 6} y={area.top + 12}>
                 {panel.unit}
               </text>
             )}
+            {kind === 'scatter' && xSaid && points.length > 0 && (
+              <g class="mg-plot-labels">
+                {xTicks(xLow, xHigh, area.width).map((x, k, all) => (
+                  <text key={k} x={area.left + xAxis!.at(x) * area.width} y={height - 6} text-anchor={k === 0 ? 'start' : k === all.length - 1 ? 'end' : 'middle'}>
+                    {xSaid(x)}
+                  </text>
+                ))}
+              </g>
+            )}
             {kind !== 'scatter' && to - from > 0 && (
               <g class="mg-plot-labels">
-                {[from, Math.floor((from + to - 1) / 2), to - 1].filter((one, i, all) => all.indexOf(one) === i).map((i, k, all) => (
+                {labelsWritten(to - from, labelsAt, area.width).map((at) => at + from).map((i, k, all) => (
                   <text key={i} x={kind === 'line' ? xOfLabel(i, from, to, area) : area.left + ((i - from + 0.5) / (to - from)) * area.width} y={height - 6} text-anchor={all.length > 1 && k === 0 ? 'start' : all.length > 1 && k === all.length - 1 ? 'end' : 'middle'}>
                     {labels[i] ?? i + 1}
                   </text>

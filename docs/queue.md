@@ -13,6 +13,8 @@ demo entries, a decision entry, `docs/parts.md` and the changelog. Versions stay
   the check fixed in 0.62.1. 0.63.0 (gaps 83 and 84) and 0.62.1 are being run whole on the tree with the queue's line.
 - 0.64.0 (65, card moonglass-1): `./check`, `test/atlas.mjs` and `test/graph.mjs`; not yet in three copies, nor the
   whole suite.
+- 0.65.0 (the charts batch: 66, 69, 78, 80, 81, 82): `./check` and `test/measures.mjs`; not yet in three copies, nor
+  the whole suite.
 
 ## Next, in order
 
@@ -100,19 +102,27 @@ Near the tokens, from ArgoFab's hand-back (still open): a size token that takes 
 for `page-margin`), checked for safety as every value is; the display type's constant as a token is in 0.47.0
 (`display-base`).
 
-From the client's Measurements (Mythwright client worker, 2026-12-13): **78** a table with grouped heads, a head row
+Done in 0.65.0 (decision 0089), as they were asked. From the client's Measurements (Mythwright client worker, 2026-12-13): **78** a table with grouped heads, a head row
 spanning columns over their own heads; **80** a stat tile on the panel's ground, as an option; **81** a trend chart as
 Mythwright's Measurements draws it (with 66 and 69, the charts batch); **82** a table of figures, numbers right-aligned
 with an optional inline bar for each value's share. (79, views given later, is fixed in 0.60.1.)
 
-From the client's charts (with the charts work): **66** a `Plot` option for Mythwright's days chart: the full width,
+Done in 0.65.0. From the client's charts (with the charts work): **66** a `Plot` option for Mythwright's days chart: the full width,
 viewers as dots over bars, ticks in whole numbers. With it, gap **69**: Plot's width follows its box, labels thinned
 when crowded, a time scatter offered, and a row of settings able to sit over the chart.
 
+From the client's Requests page and Repo (Mythwright client worker, 2026-12-13; to batch, none urgent): **85**
+`PageHead`'s top-row timing: Mythwright's API title sits in a 44 px top row where the compact head puts everything 7 px
+lower, and a peek's title is 4 px lower than Mythwright's. **86** a method mark: tone ink on the quiet ground, 15 px tall
+(a `Pill`'s tinted ground is 18 px). **87** inputs 32 px tall with 5/8 padding (the kit's are 32.8 with 6/9), button words
+at 400, a quiet ghost button. **88** a field's label beside its box, and `FieldGroup`'s padding as a token. **89** an
+`Outline` head as crumbs at 13 px/700, right-aligned columns (size, modified) in its lines, head actions wrapping under
+the title. **90** a README drawn as the published page.
+
 ## Notes for whoever is next
 
-- Next, in the coordinator's order (2026-12-13): the charts batch (66, 69, 81, 82, 80), then 78 (grouped heads),
-  then the small items (60, 63, 64, a grid row opened by Enter or a double press, 68, ArgoFab's Outline asks (a) to
+- Next, in the coordinator's order (2026-12-13): the charts batch and 78 are in 0.65.0 (`Plot`'s options,
+  `FigureTable`, 0089); then the small items (60, 63, 64, a grid row opened by Enter or a double press, 68, ArgoFab's Outline asks (a) to
   (d), CSS lengths in size tokens), then EmojiPicker with Reactions and the sign-in part, then canvas-mix and
   FrameCanvas. Forum parts wait for the owner's word.
 - A part with an optional heavy look (three) takes a painter the app hands it, as `GraphCanvas`'s `deep` takes the

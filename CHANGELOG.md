@@ -4,6 +4,19 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.65.0 (2026-12-13)
+
+The charts batch: a chart's options for another's look, and a table of figures (decision 0089; 66, 69, 78, 80, 81, 82).
+
+- `Plot`'s options, the usual kept: `width="fill"` follows its box; `head={false}`; `legend="words"`; `ticks="halves"`
+  with `whole` and `tickUnit`; `labelsAt` (`ends`, `thinned`); a series drawn as dots over bars (`draw: 'dot'`); a
+  scatter along a time (`xSaid`); the app's settings over it (`tools`); `pad`. A lone value in a line chart is a dot.
+- `FigureTable`: heads in small capitals, numbers at the right, a bar for each value's share, heads grouped over their
+  columns. The token `figures-head-size`.
+- `StatTile`'s `ground="panel"`, and the token `stat-figure-size`.
+- The graph's `dotRadius`, `LayoutForces` and the painter's types offered from the index.
+- The demo's Measures (Alt+Shift+U); `test/measures.mjs` with the shot `chart-measures`.
+
 ## 0.64.0 (2026-12-13)
 
 A graph drawn as Mythwright's, and in three dimensions (decision 0088; gap 65).

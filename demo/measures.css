@@ -1,0 +1,23 @@
+/* The demo's Measures (the charts batch): tiles in a row over panels of charts and tables of figures. */
+
+.demo-measures {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  height: 100%;
+  padding: 16px 20px 24px;
+  overflow: auto;
+}
+
+.demo-measures-tiles {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.demo-measures-chart {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 10px 14px 12px;
+}

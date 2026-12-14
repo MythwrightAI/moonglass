@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { axisOf, barsOf, nearestMark, panelsOf, pathOf, rangeOf, round, stackTops, tickSaid } from '../src/core/plot.ts';
+import { axisOf, barsOf, halvesAxis, labelsWritten, nearestMark, panelsOf, pathOf, rangeOf, round, stackTops, tickSaid } from '../src/core/plot.ts';
 
 const area = { left: 40, top: 10, width: 400, height: 200 };
 
@@ -70,4 +70,25 @@ test('series go in panels by their unit, in the order units first come', () => {
 
 test('a tick is said short', () => {
   assert.deepEqual([tickSaid(1500), tickSaid(2_500_000), tickSaid(0.05), tickSaid(40)], ['1.5k', '2.5M', '0.05', '40']);
+});
+
+test('an axis of halves stands at nothing, half and a round top; whole, at an even whole number of at least 2', () => {
+  assert.deepEqual(halvesAxis([3, 33]).ticks, [0, 25, 50]);
+  assert.deepEqual(halvesAxis([1]).ticks, [0, 0.5, 1]);
+  assert.deepEqual(halvesAxis([1], true).ticks, [0, 1, 2]);
+  assert.deepEqual(halvesAxis([7, 3], true).ticks, [0, 4, 8]);
+  assert.deepEqual(halvesAxis([]).ticks, [0, 0.5, 1]);
+  assert.equal(halvesAxis([3, 33]).at(25), 0.5);
+});
+
+test('the labels written: three, the ends, or as many as fit, the first and last among them and none crowded', () => {
+  assert.deepEqual(labelsWritten(30, 'three'), [0, 14, 29]);
+  assert.deepEqual(labelsWritten(30, 'ends'), [0, 29]);
+  assert.deepEqual(labelsWritten(1, 'ends'), [0]);
+  assert.deepEqual(labelsWritten(5, 'thinned', 600), [0, 1, 2, 3, 4]);
+  const thinned = labelsWritten(30, 'thinned', 300);
+  assert.equal(thinned[0], 0);
+  assert.equal(thinned.at(-1), 29);
+  assert.ok(thinned.length <= 6, `${thinned.length} labels in 300 px`);
+  assert.ok(thinned.slice(1).every((one, i) => one - thinned[i]! >= 3), `none crowded: ${thinned.join(', ')}`);
 });

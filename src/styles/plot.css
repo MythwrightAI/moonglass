@@ -126,3 +126,30 @@
   stroke: var(--mg-panel-solid);
   stroke-width: 4px;
 }
+
+/* A chart as wide as its box (gap 69), its drawing following the box as it is resized. */
+.mg-plot.is-fill {
+  width: 100%;
+  min-width: 0;
+}
+
+/* A key as words, each name after its mark, as a days chart writes it (gap 66). */
+.mg-plot-words {
+  gap: 4px 12px;
+  color: var(--mg-dim);
+  font-size: calc(12px * var(--mg-size));
+}
+
+.mg-plot-word {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+/* The app's settings at the end of the row over a chart (gap 69). */
+.mg-plot-tools {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+}

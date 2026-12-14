@@ -553,7 +553,46 @@ app.dialogs.addSection('help', { id: 'keys', title: 'Keyboard shortcuts', body: 
 - Pure: `axisOf`, `barsOf`, `stackTops`, `pathOf`, `xOfLabel`, `rangeOf` (offered as `plotRange`), `nearestMark`,
   `panelsOf`, `tickSaid`.
 
-`test/plot.test.ts`; `test/charts.mjs`. The demo's Charts (Alt+C).
+### Its options, as Mythwright's charts draw them (gaps 66, 69, 81)
+
+```tsx
+<Plot title="Views per day" kind="bars" width="fill" ticks="halves" whole legend="words" labelsAt="ends"
+  series={[{ name: 'views', values: views }, { name: 'viewers', values: viewers, draw: 'dot' }]} labels={days} />
+<Plot title="Run time" head={false} width="fill" ticks="halves" tickUnit labelsAt="ends" series={[{ name: 'Run time', values, unit: 'ms' }]} />
+<Plot title="Cycle times" kind="scatter" width="fill" xSaid={timeOf} points={points} tools={<Segmented … />} />
+```
+
+- Every option keeps the usual where it is not given. `width="fill"`: the box's whole width, followed as it is
+  resized. `head={false}`: no title and key over it. `legend="words"`: each name after its mark, not buttons.
+- `ticks="halves"`: lines at nothing, half and the top (`halvesAxis`); `whole`: the top an even whole number, at
+  least 2. `tickUnit`: each line's number followed by its unit (`25ms`).
+- `labelsAt`: `three` (the usual), `ends`, or `thinned`, as many as fit about 72 px apart (`labelsWritten`).
+- A series' `draw: 'dot'` in a chart of bars: a dot over the middle of each label's bars. In a line chart a value with
+  none beside it is always a dot.
+- `xSaid` places a scatter from its first x to its last and writes its x along the bottom (a time). `tools` puts the
+  app's settings at the end of the row over it; `pad` changes the room round the drawing.
+
+## A table of figures
+
+```tsx
+<FigureTable label="Steps" rows={steps} columns={[
+  { key: 'step', name: 'Step' },
+  { key: 'failed', name: 'Failed', numeric: true, said: (n) => (n ? n : 'none'), quiet: (n) => n === 0 },
+  { key: 'p95', name: '95% within', numeric: true, bar: true, said: (ms) => `${ms}ms` },
+  { key: 'aCount', name: 'Count', numeric: true, group: 'a' },
+]} />
+```
+
+- Heads in small capitals at the token `figures-head-size` (11 px); numbers at the right in figures of one width.
+- `bar`: a bar before each value, as long as its share of the longest in its column (`sharesOf`), in the accent (82).
+- `group`: a head spanning the run of columns of one group, a line down its left where it begins (`headGroups`, 78).
+- Read only, every row drawn: a table of figures is short. A long one is a `TableView`.
+
+A stat tile's `ground="panel"` stands it on the panel's own ground with a line round it (80); its figure's size is the
+token `stat-figure-size` (24 px).
+
+`test/plot.test.ts`, `test/figures.test.ts`; `test/charts.mjs`, `test/measures.mjs` (the shot `chart-measures`). The
+demo's Charts (Alt+C) and Measures (Alt+Shift+U).
 
 ## Attachments and the viewer
 
