@@ -60,6 +60,14 @@ try {
   await titled(order);
   const on = await peek();
   said(back?.title === 'Lyon Motors' && back.forward && on?.title === order && (await hash()) === '#/dealers', `Alt+← and Alt+→ go along the peek's trail, not the tab's (${back?.title}, then ${on?.title})`);
+  // Nothing scrolled to show the peek as it slid in, whatever gave it the keyboard: a group is clipped, never scrolled,
+  // and the peek takes the keyboard still (0.71.0; a group scrolled 19 px sideways once in five copies before).
+  const scrolled = await page.evaluate(() => {
+    const moved = [];
+    for (let at = document.querySelector('.mg-peek:not([hidden])'); at; at = at.parentElement) if (at.scrollLeft || at.scrollTop) moved.push(`${at.className || at.tagName} ${at.scrollLeft},${at.scrollTop}`);
+    return moved;
+  });
+  said(scrolled.length === 0, `nothing round the peek scrolled to show it (${scrolled.join('; ') || 'none'})`);
   await page.mouse.move(700, 840);
   await pictures.look(page, 'peek-open', { mask: ['.mg-topbar .mg-spark', '.mg-toasts'] });
 
@@ -131,6 +139,52 @@ try {
   await page.evaluate(() => window.moonglassDemo.app.tokens.apply({ 'peek-width': 440, 'peek-head-height': 0, 'peek-title-size': 0, 'peek-title-weight': 600, 'peek-title-line': 0, 'peek-controls': 'trail', 'peek-head-block': 6 }));
   said(Math.abs(tuned.width - tuned.wanted) < 1 && Math.abs(tuned.head - 52) < 0.5 && tuned.size === '15px' && tuned.weight === '650' && tuned.line === '29px' && tuned.block === '2px', `the peek's measures as tokens: ${Math.round(tuned.width)} px wide (400 at most 45%), a head ${tuned.head} px tall with ${tuned.block} above what is in it, its title ${tuned.size} at ${tuned.weight} on ${tuned.line}`);
   said(tuned.buttons.join() === '»:Close the side peek' && tuned.first === 'Close the side peek' && shutTuned, `its controls a token: a close alone at the left (${tuned.buttons.join(', ')}), Esc still shutting it`);
+
+  // A width per opening (gap 95): Lyon opened at 300 px, the list narrowed to meet it; a step inside the peek said no
+  // width and is the token's (440 at most 45% of the tab); Back comes to Lyon at 300 again; a width past the token's
+  // bounds is held to them.
+  const wideNow = () =>
+    page.evaluate(() => {
+      const one = document.querySelector('.mg-peek:not([hidden]):not([data-presence="leaving"])');
+      const view = document.querySelector('.mg-view[data-view="dealers"]');
+      return one ? { width: Math.round(one.getBoundingClientRect().width), token: Math.round(Math.min(440, one.parentElement.getBoundingClientRect().width * 0.45)), meets: Math.abs(view.getBoundingClientRect().right - one.getBoundingClientRect().left) < 1.5, title: one.querySelector('.mg-peek-title')?.textContent } : null;
+    });
+  // Waited for until its slide in has come to rest, so where it stands is where it stays.
+  const widthIs = (width) =>
+    page.waitForFunction((width) => {
+      const one = document.querySelector('.mg-peek:not([hidden]):not([data-presence="leaving"])');
+      return one && Math.round(one.getBoundingClientRect().width) === width && one.getAnimations({ subtree: true }).every((move) => move.playState !== 'running');
+    }, width, { timeout: 3000 }).catch(() => {});
+  await page.evaluate(() => window.moonglassDemo.app.peeks.open('dealers', '/dealers/lyon', { width: 300 }));
+  await titled('Lyon Motors');
+  await widthIs(300);
+  const wideOpened = await wideNow();
+  await page.locator('.mg-peek:not([hidden]) .demo-places-line').first().click();
+  await widthIs(wideOpened?.token);
+  const wideStep = await wideNow();
+  await page.evaluate(() => window.moonglassDemo.app.peeks.step('dealers', -1));
+  await titled('Lyon Motors');
+  await widthIs(300);
+  const wideBack = await wideNow();
+  await page.evaluate(() => window.moonglassDemo.app.peeks.open('dealers', '/dealers/lyon', { width: 60 }));
+  await widthIs(200);
+  const held = await wideNow();
+  await page.evaluate(() => window.moonglassDemo.app.peeks.close('dealers'));
+  await page.waitForFunction(() => !document.querySelector('.mg-peek:not([hidden]):not([data-presence="leaving"])'), null, { timeout: 3000 }).catch(() => {});
+  said(wideOpened?.width === 300 && wideOpened.meets && wideStep?.width === wideStep?.token && wideStep.width !== 300 && wideStep.meets && wideStep.title !== 'Lyon Motors' && wideBack?.width === 300 && wideBack.title === 'Lyon Motors' && held?.width === 200, `a peek's width per opening: ${wideOpened?.width} px as Lyon's said with the list meeting it, ${wideStep?.width} (the token's) for a step that said none, ${wideBack?.width} back at Lyon (meeting ${[wideOpened?.meets, wideStep?.meets, wideBack?.meets]}, ${wideStep?.title}), and 60 held to ${held?.width}`);
+
+  // A peek opened by its address alone, with a way up (gap 91): a close-only head offers ‹ at once, going up to the list.
+  await page.evaluate(() => window.moonglassDemo.app.tokens.apply({ 'peek-controls': 'close' }));
+  await page.evaluate(() => window.moonglassDemo.app.peeks.open('dealers', '/dealers/lyon', { up: '/dealers' }));
+  await titled('Lyon Motors');
+  const upOffered = await page.evaluate(() => document.querySelector('.mg-peek:not([hidden]):not([data-presence="leaving"]) .mg-peek-back') !== null);
+  await page.locator('.mg-peek:not([hidden]) .mg-peek-back').click().catch(() => {});
+  await page.waitForFunction(() => document.querySelector('.mg-peek:not([hidden]):not([data-presence="leaving"]) .mg-peek-title')?.textContent !== 'Lyon Motors', null, { timeout: 3000 }).catch(() => {});
+  const wentUp = await page.evaluate(() => ({ title: document.querySelector('.mg-peek:not([hidden]):not([data-presence="leaving"]) .mg-peek-title')?.textContent, back: document.querySelector('.mg-peek:not([hidden]) .mg-peek-back') !== null }));
+  await page.evaluate(() => window.moonglassDemo.app.peeks.close('dealers'));
+  await page.evaluate(() => window.moonglassDemo.app.tokens.apply({ 'peek-controls': 'trail' }));
+  await page.waitForFunction(() => !document.querySelector('.mg-peek:not([hidden]):not([data-presence="leaving"])'), null, { timeout: 3000 }).catch(() => {});
+  said(upOffered && wentUp.title === 'Dealers' && !wentUp.back, `a peek opened by its address alone with a way up offers ‹ at once (${upOffered}), going up to ${wentUp.title}`);
 
   const left = await unreachable(page);
   said(left.length === 0, `every command has keys (${left.join(', ') || 'none left'})`);

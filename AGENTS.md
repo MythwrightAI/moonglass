@@ -91,7 +91,7 @@ drawn anew, a grid's arrows kept from the stage, the display type's tokens; the 
 each at its own address with Back and Forward, an address opened by itself, a section added later; the shot
 `settings-page`), `node test/peek.mjs` (a tab's side peek: a dealer beside the list, an order a step of the peek's own trail, Alt and
 the arrows along it, each tab its own, Esc giving the keyboard back, Ctrl+Enter as a tab, a close-only head's way
-back; the shot `peek-open`),
+back, a way up where nothing came before, a width per opening, nothing scrolled to show it; the shot `peek-open`),
 `node test/inbox.mjs` (inbox lines: read on sight, the keys along and on a line, Save, Put away and Done with Undo, a
 refusal, the list holding still while pointed at with what came counted; the shot `inbox-lines`),
 `node test/looks.mjs` (Mythwright's looks from the palette, dark, light and as the system says, the look's words worn
@@ -115,7 +115,7 @@ nothing asked again, a refusal in its place in the error ink and asked again by 
 `node test/avatars.mjs` (the Handbook: a page head's title and buttons, the body scrolling under it, Follow by the keys,
 a stack with "+4", avatars in sizes and shapes, the workspace switcher's menu by the keys; the shot `page-head`),
 `node test/heads.mjs` (the Inspections' compact head: the title, the path above it, what is said beside it, quiet words
-and icon buttons, Follow and the gear by the keys; its views as icons, + by layout, a layout from a tab's menu, Sort,
+and icon buttons, going under the title where a narrow page leaves no room, Follow and the gear by the keys; its views as icons, + by layout, a layout from a tab's menu, Sort,
 Filter, the magnifier's search and New; two tables' menus kept apart; the Lanes' board head; the shot `head-compact`),
 `node test/grids.mjs` (a table's looks: the Inspections' grid with no numbers, heads with their kind's icon, the first
 field bold, the width filled, + at the end, a foot adding a row, the keys still moving; the Crew's list with bands apart,
@@ -159,8 +159,8 @@ the shot `settings-lines`),
 columns of words, the Objectives as a flat rail: one left edge, marks drawn and not read, the app's words on a folded
 heading's dot, the keyboard's line unfilled, a tag in the accent; the shot `outline-repo`),
 `node test/requests.mjs` (the Requests: a title renamed at the head's size, methods as marks, a label beside its box,
-a box, a button's words and a group's room by tokens, a ghost button, a compact head's and a top row's title by
-tokens; the shot `requests-page`),
+a box, a button's words and a group's room by tokens, a ghost button, a group with no box under a heading, a compact
+head's and a top row's title by tokens; the shot `requests-page`),
 `node test/reactions.mjs` (the Reactions: chips with counts and who, the reader's own lit, turned at once, one refused
 and put back with its sentence, the picker under its +, found by name with the recent first, its grid by the keys, Esc,
 an app's own emoji as its picture; the shot `reactions-picker`),

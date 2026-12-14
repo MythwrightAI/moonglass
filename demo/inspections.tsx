@@ -112,6 +112,7 @@ function Inspections({ app, source }: { app: MoonGlass; source: TableSource }) {
     <PageHead
       look="compact"
       label="Inspections"
+      wrap
       where={where}
       title="Inspections"
       said={count === 1 ? '1 inspection' : `${count} inspections`}

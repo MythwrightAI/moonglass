@@ -4,6 +4,38 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.71.0 (2026-12-13)
+
+A Segmented option's height, a side peek's width and way up per opening, a look's record ink for a graph, a group of
+fields with no box, and a head's buttons under its title (84, 95, 96, 89, 91; decision 0093).
+
+- Fault: a group (`.mg-group`) hid its overflow but could still be scrolled, and a focus given to a side peek while it
+  slid in scrolled it sideways, its tabs and body left shifted (19 px, once in five copies of `test/peek.mjs`). A group
+  is clipped now (`overflow: clip`), and the peek takes the keyboard without scrolling (`focusLater`'s `still`).
+- Fault, found by that: a `Popover` held by a group at the full tier stood past the group's edge, which clips it (the
+  Orders' filter rule, its Add out of reach where chips stood before + Filter; the check had scrolled the group to
+  press it). A popover is kept inside what holds it where that clips it.
+- `test/reactions.mjs` reads where the picker stands once its pop has come to rest (it read 5 px for 2 mid-way, two
+  copies in three).
+
+- Fault (84): `segmented-height` set the whole row, so with its padding and border each option came out 22 px where
+  Mythwright's are 28. It is now each option's height, the row 6 px taller; 0 is as before. An app that set the row's
+  height sets its options' now.
+- A side peek's width per opening (95): `peekLink(app, address, { width })` and `app.peeks.open(tab, address, { width
+  })`, held to `peek-width`'s bounds, kept with the address in the peek's trail; `app.peeks.width`, `peekWidth`,
+  `peekWidthWithin`.
+- `--mg-record`, a record's ink, worn by every look (Mythwright's say their agents' ink, the rest their third chart
+  colour). `GraphCanvas`'s `colourOf` may answer a look's token (`var(--mg-record)`), read from the page each frame
+  (`inkOf`), so a graph follows its look. The demo's Atlas draws its checks in it.
+- A peek's first opening may say where Back goes (91): `{ up }` with `peekLink` and `app.peeks.open`, so a peek opened
+  by its address alone offers ‹ up to its list (`PeekOpening`).
+- `PageHead`'s `wrap` (89's rest): a big or compact head's buttons go under its title, at the line's start, where a
+  long title or path leaves them no room. The demo's Inspections has it.
+- `peekWidth`, `peekWidthWithin`, `inkOf` and `INK_UNSAID` are offered from the kit's index.
+- `FieldGroup`'s `look="heading"` (96): no box, its legend a heading over its fields as Mythwright's contract form draws
+  it, 12 px at 600 in the dim ink; `field-heading-size`, `-weight`, `-under` and `-after`. The demo's Requests has one;
+  the shot `requests-page` is taken again.
+
 ## 0.70.0 (2026-12-13)
 
 An emoji picker and reactions (decision 0092; gap 5), and a popover placed under its anchor wherever it stands.

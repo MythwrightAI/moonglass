@@ -86,6 +86,9 @@
   --mg-cat-6: #ff6bb5;
   --mg-cat-7: #5b9dff;
   --mg-cat-8: #c9d36b;
+  /* A record's ink: a table's row drawn apart from pages and cards (a graph's records). Each look's own; the third
+     chart colour where a look says nothing of it. */
+  --mg-record: var(--mg-cat-3);
   --mg-go: #5dffa8;
   /* The error ink (decision 0066): a refusal's sentence, a field's problem, a failed row, an error's mark; every look says
      its own, the same at every tier. */
@@ -299,7 +302,10 @@ button {
   border: 1px solid var(--mg-line);
   border-radius: var(--mg-radius);
   background: var(--mg-panel-solid);
+  /* Clipped, never scrolled: a focus given to what stands partly outside it (a side peek sliding in) would scroll a
+     group that hides its overflow, its tabs and body left shifted (0.71.0). */
   overflow: hidden;
+  overflow: clip;
 }
 
 .mg-body {

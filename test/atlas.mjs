@@ -75,6 +75,37 @@ try {
   said(drawn.under > 6, `a title written under its dot (${drawn.under} points inked under a leaf)`);
   said(drawn.mean < 50, `laid out tighter than the usual 60 apart (links average ${drawn.mean.toFixed(1)})`);
 
+  // A kind's ink may be a look's token (`var(--mg-record)`, the Checks'): drawn in the look's record ink, and following
+  // the token as it changes.
+  const inkAt = (id) =>
+    page.evaluate(({ view, id }) => {
+      const { places } = window.moonglassAtlas;
+      const stage = document.querySelector(`${view} .mg-graph-surface`);
+      const canvas = stage.querySelector('.mg-graph-canvas');
+      const [vx, vy, scale] = stage.dataset.view.split(' ').map(Number);
+      const box = stage.getBoundingClientRect();
+      const ratio = canvas.width / box.width;
+      const x = (box.width - 2) / 2 + (places[id].x - vx) * scale;
+      const y = (box.height - 2) / 2 + (places[id].y - vy) * scale;
+      const [r, g, b] = canvas.getContext('2d').getImageData(Math.round(x * ratio), Math.round(y * ratio), 1, 1).data;
+      const probe = document.createElement('span');
+      probe.style.color = 'var(--mg-record)';
+      stage.append(probe);
+      const said = getComputedStyle(probe).color.match(/\d+/g).map(Number);
+      probe.remove();
+      return { drawn: [r, g, b], said };
+    }, { view, id });
+  const near = (one) => one.drawn.every((value, i) => Math.abs(value - one.said[i]) <= 3);
+  const looked = await inkAt('c-Body');
+  await page.evaluate(() => document.documentElement.style.setProperty('--mg-record', '#e0301e'));
+  await page.evaluate(() => window.moonglassDemo.app.frames.invalidate());
+  await frame();
+  const changed = await inkAt('c-Body');
+  await page.evaluate(() => document.documentElement.style.removeProperty('--mg-record'));
+  await page.evaluate(() => window.moonglassDemo.app.frames.invalidate());
+  await frame();
+  said(near(looked) && near(changed) && changed.said.join() === '224,48,30', `a kind inked by a look's token is drawn in it (${looked.drawn.join(', ')} for ${looked.said.join(', ')}) and follows it (${changed.drawn.join(', ')})`);
+
   // The page's filter and kinds narrow what is drawn.
   const all = await shown();
   await page.locator(`${view} .demo-atlas-filter`).fill('spec');

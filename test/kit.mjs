@@ -165,8 +165,8 @@ try {
   said(calm < 1, `with reduced motion the mark is there at once (${calm.toFixed(1)} px off after 40 ms)`);
   await page.emulateMedia({ reducedMotion: 'no-preference' });
 
-  // A Segmented's height as a token (gap 84): the row as tall as it says, its words centred, the mark the chosen one's
-  // height; 0 again, as tall as its words and room.
+  // A Segmented option's height as a token (gap 84): each option as tall as it says, its words centred, the row its
+  // padding and border taller, the mark the chosen one's height; 0 again, as tall as its words and room.
   const tall = async (height) => {
     await page.evaluate((height) => window.moonglassDemo.app.tokens.apply({ 'segmented-height': height }), height);
     await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
@@ -176,13 +176,13 @@ try {
       const words = document.createRange();
       words.selectNodeContents(chosen);
       const [r, c, w, m] = [row, chosen, words, row.querySelector('.mg-segmented-mark')].map((one) => one.getBoundingClientRect());
-      return { row: r.height, centred: Math.abs((w.top + w.bottom) / 2 - (c.top + c.bottom) / 2), mark: Math.abs(m.height - c.height) };
+      return { row: r.height, option: c.height, centred: Math.abs((w.top + w.bottom) / 2 - (c.top + c.bottom) / 2), mark: Math.abs(m.height - c.height) };
     });
   };
   const usual = await tall(0);
   const set28 = await tall(28);
   const again = await tall(0);
-  said(Math.abs(set28.row - 28) < 0.5 && set28.centred < 1 && set28.mark < 1 && Math.abs(again.row - usual.row) < 0.01 && usual.row !== 28, `segmented-height makes the row 28 px (${set28.row.toFixed(1)}), its words centred and its mark as tall as the chosen; 0 gives it back its own (${usual.row.toFixed(1)} px)`);
+  said(Math.abs(set28.option - 28) < 0.5 && Math.abs(set28.row - 34) < 0.5 && set28.centred < 1 && set28.mark < 1 && Math.abs(again.row - usual.row) < 0.01 && usual.option !== 28, `segmented-height makes each option 28 px (${set28.option.toFixed(1)}) and the row 34 (${set28.row.toFixed(1)}), its words centred and its mark as tall as the chosen; 0 gives it back its own (${usual.option.toFixed(1)} px an option)`);
 
   // The slides' own moves ended, as a person sees them come to rest: a loaded machine draws a fade's last frames late
   // (0.99 at a fixed 800 ms, three copies at once; a slide left by Home still 0.03 at 700 ms, counted as one between).

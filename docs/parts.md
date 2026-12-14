@@ -65,8 +65,8 @@ corners). In the bubbles demo (`/bubbles/`).
   chosen, the arrows, Home and End choosing along, Space), labelled by its `Field`; `lay="row"` side by side.
 - `counts` puts a count beside an option's name in the faint ink, the chosen option then bold (gap 74): the demo's
   Run, `counts={{ all: 8, failed: 1 }}`.
-- The token `segmented-height` (0, as tall as its words and room) sets the row's whole height, times `--mg-tall`, its
-  options stretched to it with their words centred (gap 84): Mythwright's are 28 px.
+- The token `segmented-height` (0, as tall as its words and room) sets each option's height, times `--mg-tall`, its
+  words centred, the row 6 px taller for its padding and border (gap 84): Mythwright's options are 28 px.
 - **Every tab and section list glides by default** (decision 0047): the dock's tab strip, a dialog's sections and the
   table views' tabs, as Mythwright's do: 180 ms, `cubic-bezier(0.2, 0, 0, 1)`, held to whole device pixels. `axis`
   says how the mark stands: `box` (all of the chosen one), `x` (a line along its foot) or `y` (a bar down its left).
@@ -258,8 +258,11 @@ const source: GraphSource = {
   arrows moving, null on letting go), so an app may open a drawer on a press. Pointing at a thing lights it and its neighbours.
 - Its kinds are toggles in their colours, beside a search and a count; labels never cover one another. Lines and
   words are in the look's ink (`--mg-text`), drawn again when the look changes.
+- A kind's colour from `colourOf` may be a look's token, `var(--mg-record)` (with a fallback after a comma), read from
+  the page as each frame is drawn, so the graph follows the look (`inkOf`). `--mg-record` is the look's ink for records,
+  worn by every look: Mythwright's looks say their agents' ink, the others their third chart colour.
 - Pure: `placesOf`, `layoutStep`, `strengthAt`, `neighboursOf`, `linkedToward`, `onScreen`, `hitAt`, `labelsPlaced`,
-  `kept`; the kit `graphLayoutKit` and `runLayout` (in a worker or on the page).
+  `kept`, `inkOf`; the kit `graphLayoutKit` and `runLayout` (in a worker or on the page).
 
 ### Drawn as Mythwright's graph (gap 65)
 
@@ -372,6 +375,7 @@ useUnsaved(draft !== saved, () => save(draft));                              // 
 ```tsx
 <a {...peekLink(app, '/dealers/lyon')}>Peek</a>        // shown at the tab's right, the tab where it was
 app.peeks.open('dealers', '/dealers/lyon');            // the same from code; step, close, of, shown, tabs, listen
+<a {...peekLink(app, '/tables/notes/settings', { width: 388 })}>Settings</a>  // this opening 388 px wide
 ```
 
 - One thing more at a tab's right, beside what the tab shows (decision 0058). The tab's view narrows beside it
@@ -383,7 +387,13 @@ app.peeks.open('dealers', '/dealers/lyon');            // the same from code; st
   `useUnsaved` read the peek's address (`InPlace`).
 - Open as a tab (Ctrl+Enter) and Close (Esc), commands of the `peek` context; the keyboard goes into it as it opens or
   walks (through `focusLater`) and back to the link that opened it as it shuts. It comes and goes by presence.
-- Pure: `peekOpen`, `peekStep`, `canPeekStep`, `peekShown`, `peekWithout`; `Peeks`. `ViewBody` draws a view's body.
+- An opening may say its width (gap 95): `peekLink`'s and `app.peeks.open`'s `width`, held to `peek-width`'s bounds
+  (200 to 1,200) and at most 45% of the tab, kept with its address in the trail, so Back comes to it at that width; a
+  step that says none is the token's. `app.peeks.width(tab)` reads it.
+- `up` (gap 91): where Back goes from a peek's first opening, a way up to its list for a peek opened by its address
+  alone (`peekLink(app, '/tables/notes/settings', { up: '/tables/notes' })`): the first step of its trail, so even a
+  close-only head offers ‹ at once.
+- Pure: `peekOpen`, `peekStep`, `canPeekStep`, `peekShown`, `peekWithout`, `peekWidth`, `peekWidthWithin`; `Peeks`. `ViewBody` draws a view's body.
 
 `test/peek.test.ts`; `test/peek.mjs`, with the shot `peek-open`. The demo's Dealers (Alt+R): Peek beside each dealer.
 
@@ -781,6 +791,9 @@ const source: BoardSource = {
   or the arrows (Shift a tenth), a hue slider, swatches.
 - Every popup opens below its field by presence, kept inside the window, and closes on a press outside; Esc in it
   closes it before any dialog it is in.
+- `FieldGroup` draws its fields in a box with its legend on the line (the usual), or with `look="heading"` with no box,
+  its legend a heading over them (gap 96): 12 px at 600 in the dim ink, 8 px over the first field, 14 px after the
+  group, by `field-heading-size`, `field-heading-weight`, `field-heading-under` and `field-heading-after`.
 - The pure part (`src/core/field.ts`): `monthGrid`, `dateStep`, `readDay`, `addMonths`, `readColour`, `hexOf`,
   `hsvOf`, `rgbOf`, `colourStep`, `tagKey`, `offered`.
 
@@ -833,6 +846,9 @@ views gone to by places, the rail and keys (decision 0070). A `RailItem` is `{ v
 
 - Decision 0075. A compact head: the title at 20 px and 650, no rule, the path above, what is said beside the title,
   quiet words that give way before the buttons. `IconButton` takes the app's drawing or a kit glyph by name.
+- `wrap` (a big or compact head): the buttons go under the title, at the line's start, where the title and what is
+  said beside it (a long path) leave them no room, as Mythwright's heads do (gap 89); the usual keeps them on the
+  title's line, what is said giving way.
 - `bar="icons"`: the views as tabs with their layout's icons (the app's by `icons`), + a menu of layouts, Filter, Sort
   (a menu) and the magnifier's search, New at the right. A view's layout and colours are lines of its tab's menu.
 - A board's head is the same parts: `ViewTabs`, `ViewTools` with `IconButton`s and `FindWords`, then the board.

@@ -16,12 +16,16 @@ function modalOpenOutside(target: Element | null): boolean {
   return modal !== null && !(target && modal.contains(target));
 }
 
-/** Gives the keyboard to what `find` finds in the next frame, if nothing has taken it meanwhile (`mayFocusLater`). */
-export function focusLater(find: () => HTMLElement | null | undefined): void {
+/**
+ * Gives the keyboard to what `find` finds in the next frame, if nothing has taken it meanwhile (`mayFocusLater`).
+ * `still` gives it without scrolling anything to it: for a part that slides in from outside its box, which the
+ * browser would otherwise scroll a box that hides its overflow to show, leaving it scrolled once it has come in.
+ */
+export function focusLater(find: () => HTMLElement | null | undefined, how: { still?: boolean } = {}): void {
   if (typeof document === 'undefined') return;
   const was = document.activeElement;
   requestAnimationFrame(() => {
     const target = find() ?? null;
-    if (target && mayFocusLater(was, document.activeElement, document.body, modalOpenOutside(target))) target.focus();
+    if (target && mayFocusLater(was, document.activeElement, document.body, modalOpenOutside(target))) target.focus(how.still ? { preventScroll: true } : undefined);
   });
 }

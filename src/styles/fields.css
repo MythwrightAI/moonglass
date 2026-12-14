@@ -110,6 +110,30 @@
   font-size: calc(12px * var(--mg-size));
 }
 
+/* A group with no box, its legend a heading over its fields (gap 96): Mythwright's contract form, 12 px at 600 in the
+   dim ink, 8 px over the first field. */
+.mg-fieldset[data-look='heading'] {
+  min-width: 0;
+  margin: 0 0 calc(var(--mg-field-heading-after, 14px) * var(--mg-density));
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+}
+
+.mg-fieldset[data-look='heading'] > legend {
+  float: left;
+  width: 100%;
+  margin: 0 0 calc(var(--mg-field-heading-under, 8px) * var(--mg-density));
+  padding: 0;
+  color: var(--mg-dim);
+  font-size: calc(var(--mg-field-heading-size, 12px) * var(--mg-size));
+  font-weight: var(--mg-field-heading-weight, 600);
+}
+
+.mg-fieldset[data-look='heading'] > legend + * {
+  clear: left;
+}
+
 .mg-fieldset:disabled {
   opacity: 0.6;
 }

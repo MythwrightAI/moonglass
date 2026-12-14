@@ -1,7 +1,8 @@
 // The demo's Requests (Alt+Shift+Q), measured against what another client draws: a title renamed in place at the head's
 // own size (gap 92); a method's mark in a state's ink on the quiet ground, 15 px tall in the code's type (86); a box's
 // height, room and ground, a button's words' weight and a quiet button, by tokens and a class (87); a label beside its
-// box in the code's dim type and a group's room by tokens (88); a compact head's room above its title, and a top row's
+// box in the code's dim type and a group's room by tokens (88); a group with no box, its legend a heading (96); a
+// compact head's room above its title, and a top row's
 // title's size and weight (85, on the Guide). Its shot `requests-page` is held to a baseline.
 //
 //   node test/requests.mjs [address] [--accept]   the address defaults to http://127.0.0.1:7791 (./serve first)
@@ -66,6 +67,27 @@ try {
     return { before: l.right <= b.left, sameRow: Math.abs((l.top + l.bottom) / 2 - (b.top + b.bottom) / 2) < 2, font: getComputedStyle(label).fontFamily, size: getComputedStyle(label).fontSize };
   }, view);
   said(beside.before && beside.sameRow && /mono/i.test(beside.font) && beside.size === '12px', `a label beside its box at its left, on its middle, in the code's type at ${beside.size}`);
+
+  // A group with no box, its legend a heading over its fields (gap 96): 12 px at 600 in the dim ink, 8 px over its
+  // first field, flush with it; its heading by tokens.
+  const headed = () =>
+    page.evaluate((view) => {
+      const group = document.querySelector(`${view} .mg-fieldset[data-look="heading"]`);
+      const legend = group.querySelector('legend');
+      const label = group.querySelector('.mg-field-label');
+      const css = getComputedStyle(group);
+      const said = getComputedStyle(legend);
+      const [g, l, f] = [group, legend, label].map((one) => one.getBoundingClientRect());
+      const dim = getComputedStyle(document.documentElement).getPropertyValue('--mg-dim').trim();
+      return { box: `${css.borderTopWidth} ${css.paddingTop} ${css.paddingLeft}`, font: `${said.fontSize}/${said.fontWeight}`, under: Math.round((f.top - l.bottom) * 10) / 10, flush: Math.abs(l.left - f.left) < 0.5 && Math.abs(l.left - g.left) < 0.5, top: Math.abs(l.top - g.top) < 0.5, ink: said.color, dim };
+    }, view);
+  const plain = await headed();
+  const named = await page.getByRole('group', { name: 'Headers' }).count();
+  await page.evaluate(() => window.moonglassDemo.app.tokens.apply({ 'field-heading-size': 13, 'field-heading-weight': 700, 'field-heading-under': 4 }));
+  await frame();
+  const headTuned = await headed();
+  await page.evaluate(() => window.moonglassDemo.app.tokens.apply({ 'field-heading-size': 12, 'field-heading-weight': 600, 'field-heading-under': 8 }));
+  said(plain.box === '0px 0px 0px' && plain.font === '12px/600' && plain.under === 8 && plain.flush && plain.top && named === 1 && headTuned.font === '13px/700' && headTuned.under === 4, `a group with no box (${plain.box}), its heading ${plain.font} at its top, ${plain.under} px over its first field and flush with it, named by it; by tokens ${headTuned.font}, ${headTuned.under} px over`);
 
   // The box, the buttons and the group by tokens, as another client draws them.
   const usualWeight = await page.evaluate((view) => getComputedStyle(document.querySelector(`${view} .mg-button.primary`)).fontWeight, view);

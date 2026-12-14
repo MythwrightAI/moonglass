@@ -19,6 +19,7 @@ import type { Place } from '../core/places.ts';
 import { Dialog } from './dialog.tsx';
 import { useHeard } from './workbench.tsx';
 import { TabPeek } from './peek.tsx';
+import type { PeekOpening } from '../core/peek.ts';
 
 /** Where the address is kept in the browser's bar: after the `#` (any server will do) or as the path (one that serves every path). */
 export type AddressIn = 'hash' | 'path';
@@ -98,8 +99,10 @@ export function placeLink(app: MoonGlass, address: string, how: 'here' | 'tab' =
 /**
  * What a link that opens a place in the side peek of its tab is given (decision 0058): its address, as a link opened
  * apart is the place, and a press that shows it at the tab's right, a step of the peek's trail where one is open.
+ * `width` is this opening's own (gap 95), within the `peek-width` token's bounds; none is the token's. `up` is where
+ * Back goes where nothing came before (gap 91): a way up to its list for a peek opened by its address alone.
  */
-export function peekLink(app: MoonGlass, address: string) {
+export function peekLink(app: MoonGlass, address: string, how: PeekOpening = {}) {
   return {
     href: hrefOf(address, heardIn),
     'data-address': address,
@@ -112,9 +115,14 @@ export function peekLink(app: MoonGlass, address: string) {
       // Where the keyboard goes back to as the peek is shut.
       for (const one of document.querySelectorAll('[data-peeked-from]')) if (one.closest('[data-view]') === from?.closest('[data-view]')) one.removeAttribute('data-peeked-from');
       if (from && !from.closest('[data-peek]')) from.setAttribute('data-peeked-from', '');
-      app.peeks.open(tab, address);
+      app.peeks.open(tab, address, how);
     },
   };
+}
+
+/** The style that makes a peek and its tab's view the width an opening said (gap 95), at most 45% of the tab as the token's. */
+export function peekWidthStyle(width: number | null): Record<string, string> | undefined {
+  return width === null ? undefined : { '--mg-peek-width': `min(${width}px, 45%)` };
 }
 
 const said = (app: MoonGlass, went: true | false | string) => typeof went === 'string' && app.toasts.add(went, { kind: 'error' });
@@ -240,9 +248,10 @@ export function ViewFrame({ app, tab, shown, children }: { app: MoonGlass; tab: 
   useKeptScroll(app, tab, shown, holder);
   useHeard((heard) => app.peeks.listen((one) => one === tab && heard()));
   const peeked = app.peeks.of(tab) !== null;
+  const wide = app.peeks.width(tab);
   return (
     <>
-    <div ref={holder} class="mg-view" id={`view-${tab}`} role="tabpanel" aria-labelledby={`tab-${tab}`} hidden={!shown} data-view={tab} data-kept="mg.view" data-peeked={peeked || undefined}>
+    <div ref={holder} class="mg-view" id={`view-${tab}`} role="tabpanel" aria-labelledby={`tab-${tab}`} hidden={!shown} data-view={tab} data-kept="mg.view" data-peeked={peeked || undefined} style={peekWidthStyle(wide)}>
       <PlaceContext.Provider value={{ app, tab }}>
         {trail.length > 1 ? (
           <div class="mg-place">

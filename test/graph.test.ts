@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import type { GraphLink, GraphNode } from '../src/core/graph.ts';
-import { arranged, dotRadius, FORCES, hitAt, kept, labelsPlaced, layoutStep, linkedToward, neighboursOf, onScreen, placesOf, STEPS, strengthAt } from '../src/core/graph.ts';
+import { arranged, dotRadius, inkOf, INK_UNSAID, FORCES, hitAt, kept, labelsPlaced, layoutStep, linkedToward, neighboursOf, onScreen, placesOf, STEPS, strengthAt } from '../src/core/graph.ts';
 import type { LayoutKit, LayoutTold } from '../src/core/graphkit.ts';
 import { graphLayoutKit, graphWorkerMain } from '../src/core/graphkit.ts';
 
@@ -203,4 +203,17 @@ test('a point finds a thing within its own reach, where each thing has one', () 
   assert.equal(hitAt({ x: 114, y: 50 }, places, view, 200, 100, reach), 'big');
   assert.equal(hitAt({ x: 138, y: 50 }, places, view, 200, 100, reach), null);
   assert.equal(hitAt({ x: 133, y: 50 }, places, view, 200, 100, reach), 'small');
+});
+
+test('a kind\'s ink may be a look\'s token, read from the page, with its fallback where the look says nothing', () => {
+  const look: Record<string, string> = { '--mg-record': ' #8fa8c4 ', '--mg-also': 'var(--mg-record)' };
+  const read = (name: string) => look[name] ?? '';
+  assert.equal(inkOf('#ff8a5b', read), '#ff8a5b', 'an ink is as given');
+  assert.equal(inkOf('var(--mg-record)', read), '#8fa8c4');
+  assert.equal(inkOf('var(--mg-also)', read), '#8fa8c4', 'a token that names another is followed');
+  assert.equal(inkOf('var(--mg-none, #123456)', read), '#123456');
+  assert.equal(inkOf('var(--mg-none, var(--mg-record))', read), '#8fa8c4');
+  assert.equal(inkOf('var(--mg-none)', read), INK_UNSAID);
+  const loop = (name: string) => (name === '--a' ? 'var(--b)' : 'var(--a)');
+  assert.equal(inkOf('var(--a)', loop), INK_UNSAID, 'tokens naming each other end');
 });

@@ -12,8 +12,8 @@ import { GraphCanvas, Segmented, Select } from '../src/preact/index.ts';
 const KINDS = ['guide', 'spec', 'order', 'check'] as const;
 type Kind = (typeof KINDS)[number];
 const CALLED: Record<Kind, string> = { guide: 'Guides', spec: 'Specs', order: 'Orders', check: 'Checks' };
-/** Each kind's colour: quiet inks, as Mythwright's graph draws its kinds. */
-const INK: Record<Kind, string> = { guide: '#3b82f6', spec: '#16a34a', order: '#eab308', check: '#64748b' };
+/** Each kind's colour: quiet inks, as Mythwright's graph draws its kinds, the checks in the look's record ink. */
+const INK: Record<Kind, string> = { guide: '#3b82f6', spec: '#16a34a', order: '#eab308', check: 'var(--mg-record)' };
 const STATIONS = ['Body', 'Paint', 'Wheels'] as const;
 
 interface AtlasNode extends GraphNode {

@@ -38,10 +38,16 @@ export interface PageHeadProps {
   sep?: string;
   /** The page's icon or mark, the app's, before its title: in the top row, and in a big or compact head (gap 59). */
   icon?: ComponentChildren;
+  /**
+   * A big or compact head's buttons go under its title where the title and what is said beside it (a long path) leave
+   * them no room, at the line's start, as Mythwright's heads do (gap 89); the usual keeps them on the title's line, what
+   * is said giving way.
+   */
+  wrap?: boolean;
 }
 
 /** A page's head (decision 0069): its title, its buttons at the right; the body scrolls under it. */
-export function PageHead({ title, said, actions, quiet, children, label, look = 'big', where, sep = '›', icon }: PageHeadProps) {
+export function PageHead({ title, said, actions, quiet, children, label, look = 'big', where, sep = '›', icon, wrap = false }: PageHeadProps) {
   const path = (steps: readonly PageWhere[], lastIsPage: boolean) =>
     steps.map((step, at) => {
       const last = lastIsPage && at === steps.length - 1;
@@ -95,7 +101,7 @@ export function PageHead({ title, said, actions, quiet, children, label, look = 
           {path(where, true)}
         </nav>
       )}
-      <header class="mg-page-head">
+      <header class="mg-page-head" data-wrap={wrap || undefined}>
         <div class="mg-page-titles">
           <h1 class="mg-page-title">
             {icon && (
@@ -107,6 +113,7 @@ export function PageHead({ title, said, actions, quiet, children, label, look = 
           </h1>
           {said && <p class="mg-page-said">{said}</p>}
         </div>
+        {wrap && (actions || quiet) && <span class="mg-page-grow" aria-hidden="true" />}
         {(actions || quiet) && (
           <div class="mg-page-actions">
             {quiet && <span class="mg-page-quiet">{quiet}</span>}

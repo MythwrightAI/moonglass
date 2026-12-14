@@ -17,6 +17,7 @@ const INK = { GET: 'good', POST: 'info', DELETE: 'error' } as const;
 function Requests({ app }: { app: MoonGlass }) {
   const [name, setName] = useState('Orders API');
   const [id, setId] = useState('42');
+  const [accept, setAccept] = useState('application/json');
   return (
     <PageHead look="compact" label="Requests" title={<TitleField value={name} label="The page's name" size="place" onDone={(next) => (next.length > 40 ? 'A name is at most 40 characters.' : void setName(next))} />} icon={<Glyph name="link" />} said="3 routes">
       <div class="demo-requests">
@@ -33,6 +34,12 @@ function Requests({ app }: { app: MoonGlass }) {
           <FieldGroup legend="Path">
             <Field label="id" labelAt="beside">
               <input class="mg-input" value={id} onInput={(event) => setId(event.currentTarget.value)} />
+            </Field>
+          </FieldGroup>
+          {/* A group with no box, its legend a heading over its fields, as Mythwright's contract form (gap 96). */}
+          <FieldGroup legend="Headers" look="heading">
+            <Field label="Accept">
+              <input class="mg-input" value={accept} onInput={(event) => setAccept(event.currentTarget.value)} />
             </Field>
           </FieldGroup>
           <div class="demo-requests-acts">

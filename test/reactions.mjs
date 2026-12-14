@@ -44,7 +44,9 @@ try {
   const picker = '.mg-emoji-pop .mg-emoji-picker';
   await page.waitForSelector(picker, { timeout: 3000 });
   await page.waitForFunction(() => document.activeElement?.classList.contains('mg-emoji-find'), null, { timeout: 3000 }).catch(() => {});
-  // Under its +, inside a group whose backdrop filter holds what is fixed in it (a fault until 0.70.0).
+  // Under its +, inside a group whose backdrop filter holds what is fixed in it (a fault until 0.70.0), read once its pop
+  // has come to rest (it rises 4 px as it comes: read mid-way on a loaded machine, it stood 5 px below).
+  await page.waitForFunction(() => document.querySelector('.mg-emoji-pop')?.getAnimations({ subtree: true }).every((move) => move.playState !== 'running'), null, { timeout: 3000 }).catch(() => {});
   const placed = await page.evaluate((at) => {
     const plus = document.querySelector(`${at} .mg-reaction-add`).getBoundingClientRect();
     const pop = document.querySelector('.mg-emoji-pop').getBoundingClientRect();

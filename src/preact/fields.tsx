@@ -132,14 +132,26 @@ export function TitleField({ value, label, onDone, placeholder, size = 'larger' 
   );
 }
 
-/** Fields turned off together (a reader who may not change them): a fieldset with its legend. */
-export function FieldGroup({ legend, disabled = false, children }: { legend: string; disabled?: boolean; children: ComponentChildren }) {
+/**
+ * Fields kept together, and turned off together (a reader who may not change them): a fieldset with its legend, in a
+ * box (`look="boxed"`, the usual) or with no box, its legend a heading over its fields (`look="heading"`, gap 96).
+ */
+export function FieldGroup({ legend, disabled = false, look = 'boxed', children }: { legend: string; disabled?: boolean; look?: 'boxed' | 'heading'; children: ComponentChildren }) {
   return (
-    <fieldset class="mg-fieldset" disabled={disabled}>
+    <fieldset class="mg-fieldset" data-look={look === 'heading' ? 'heading' : undefined} disabled={disabled}>
       <legend>{legend}</legend>
       {children}
     </fieldset>
   );
+}
+
+/** What holds a fixed element in place of the window: the nearest element round it that makes a box for it. */
+function holderOf(element: HTMLElement): HTMLElement | null {
+  for (let at = element.parentElement; at; at = at.parentElement) {
+    const css = getComputedStyle(at);
+    if (css.backdropFilter !== 'none' || css.filter !== 'none' || css.transform !== 'none' || css.perspective !== 'none' || /paint|layout|strict|content/.test(css.contain)) return at;
+  }
+  return null;
 }
 
 /** A popup below `anchor`, by presence, closed by a press outside it or `close`; placed before it is painted. */
@@ -151,14 +163,18 @@ export function Popover({ open, anchor, close, class: own, label, role = 'dialog
     const element = pane.current;
     if (!at || !element) return;
     const box = at.getBoundingClientRect();
-    const place = menuPlace({ left: box.left, top: box.top, width: box.width, height: box.height }, { width: element.offsetWidth, height: element.offsetHeight }, { width: innerWidth, height: innerHeight });
     // Fixed, it is placed from the window, unless an element round it holds it (a group's backdrop filter at the full
-    // tier does): where it stands at 0 says how far that one is from the window's corner.
+    // tier does): where it stands at 0 says how far that one is from the window's corner. Held, it is kept inside what
+    // holds it too where that clips it: a rule's box past a group's edge had its button out of reach.
     element.style.left = '0px';
     element.style.top = '0px';
     const origin = element.getBoundingClientRect();
-    element.style.left = `${place.x - origin.left}px`;
-    element.style.top = `${place.y - origin.top}px`;
+    const holder = Math.abs(origin.left) > 0.5 || Math.abs(origin.top) > 0.5 ? holderOf(element) : null;
+    const held = holder && getComputedStyle(holder).overflow !== 'visible' ? holder.getBoundingClientRect() : undefined;
+    const room = held ? { left: Math.max(0, held.left), top: Math.max(0, held.top), right: Math.min(innerWidth, held.right), bottom: Math.min(innerHeight, held.bottom) } : { left: 0, top: 0, right: innerWidth, bottom: innerHeight };
+    const place = menuPlace({ left: box.left - room.left, top: box.top - room.top, width: box.width, height: box.height }, { width: element.offsetWidth, height: element.offsetHeight }, { width: room.right - room.left, height: room.bottom - room.top });
+    element.style.left = `${place.x + room.left - origin.left}px`;
+    element.style.top = `${place.y + room.top - origin.top}px`;
   });
   useEffect(() => {
     if (!open) return;

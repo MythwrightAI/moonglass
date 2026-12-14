@@ -16,7 +16,7 @@ import type { ComponentChildren } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import type { MoonGlass } from '../core/app.ts';
 import type { GraphDeep, GraphDeepHandle, GraphNode, GraphSource, GraphView, LayoutForces, Point } from '../core/graph.ts';
-import { dotRadius, hitAt, kept, linkedToward, neighboursOf, placesOf } from '../core/graph.ts';
+import { dotRadius, hitAt, inkOf, kept, linkedToward, neighboursOf, placesOf } from '../core/graph.ts';
 import type { LayoutRun } from '../core/graphrun.ts';
 import { runLayout } from '../core/graphrun.ts';
 import { DRAG_FROM } from '../core/drag.ts';
@@ -42,7 +42,10 @@ export interface GraphCanvasProps {
    * choice is let go (Esc, a press on nothing). An app may open a drawer on it, keeping Enter for `onOpen`.
    */
   onChoose?: (node: GraphNode | null) => void;
-  /** A kind's colour, where the board's own order of colours is not wanted. */
+  /**
+   * A kind's colour, where the board's own order of colours is not wanted: an ink, or a look's token as
+   * `var(--mg-record)`, read from the page as it is drawn so the graph follows the look.
+   */
   colourOf?: (kind: string) => string;
   /** Whether the layout may run in a worker (where one can be had); on the page a slice of each frame where not. */
   worker?: boolean;
@@ -90,7 +93,13 @@ export function GraphCanvas(props: GraphCanvasProps) {
   const nodes = source.nodes();
   const links = source.links();
   const kinds = [...new Set(nodes.map((one) => one.kind ?? ''))];
-  const colour = (kind: string) => colourOf?.(kind) ?? COLOURS[Math.max(0, kinds.indexOf(kind)) % COLOURS.length]!;
+  // A look's token as an ink is read from the page where the graph stands (a canvas cannot read `var()`).
+  const colour = (kind: string) => {
+    const ink = colourOf?.(kind) ?? COLOURS[Math.max(0, kinds.indexOf(kind)) % COLOURS.length]!;
+    if (!ink.startsWith('var(')) return ink;
+    const css = getComputedStyle(holder.current ?? document.documentElement);
+    return inkOf(ink, (name) => css.getPropertyValue(name));
+  };
   const neighbours = useRef(neighboursOf(links));
   const shown = kept(nodes, off.size ? new Set(kinds.filter((one) => !off.has(one))) : null, words);
   state.current.shown = shown;
@@ -188,7 +197,10 @@ export function GraphCanvas(props: GraphCanvasProps) {
       if (element.dataset.view !== said) element.dataset.view = said;
       // Lines and words in the look's own ink, so a light look draws them dark; titles in its quieter ink, edged in the ground.
       const css = getComputedStyle(element);
-      const { colour: colourNow, marks: marksNow, titles: titlesNow } = drawing.current;
+      const { colour: colourOf, marks: marksNow, titles: titlesNow } = drawing.current;
+      // Each kind's ink read once a frame.
+      const inks = new Map<string, string>();
+      const colourNow = (kind: string) => inks.get(kind) ?? (inks.set(kind, colourOf(kind)), inks.get(kind)!);
       paintGraph(g, width, height, ratio, {
         nodes: source.nodes(),
         links: source.links(),

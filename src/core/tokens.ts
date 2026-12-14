@@ -121,6 +121,11 @@ export const KIT_TOKENS: readonly Token[] = [
   { id: 'field-group-top', kind: 'px', says: "The room inside a group of fields above its first, at the look's usual density", init: 10, least: 0, most: 40, css: '--mg-field-group-top' },
   { id: 'field-group-side', kind: 'px', says: "The room inside a group of fields at its sides, at the look's usual density", init: 12, least: 0, most: 40, css: '--mg-field-group-side' },
   { id: 'field-group-bottom', kind: 'px', says: "The room inside a group of fields under its last, at the look's usual density", init: 0, least: 0, most: 40, css: '--mg-field-group-bottom' },
+  // A group of fields with no box, its legend a heading over them (gap 96).
+  { id: 'field-heading-size', kind: 'px', says: "A heading over a group of fields with no box, its size at the look's usual size", init: 12, least: 8, most: 32, css: '--mg-field-heading-size' },
+  { id: 'field-heading-weight', kind: 'number', says: "A heading over a group of fields with no box, its weight, 100 to 900", init: 600, least: 100, most: 900, css: '--mg-field-heading-weight' },
+  { id: 'field-heading-under', kind: 'px', says: "The room under a heading over a group of fields, at the look's usual density", init: 8, least: 0, most: 40, css: '--mg-field-heading-under' },
+  { id: 'field-heading-after', kind: 'px', says: "The room after a group of fields with no box, before what follows it, at the look's usual density", init: 14, least: 0, most: 60, css: '--mg-field-heading-after' },
   { id: 'letters', kind: 'choice', says: 'What everything is written in: the usual letters, a serif, a humanist or a monospace, each what a system has', init: 'usual', choices: ['usual', 'serif', 'humanist', 'mono'], css: '--mg-font', values: STACKS },
   // A field's label as a form draws it (gap 55): its size, and its line, 0 the words' around it.
   { id: 'form-label-size', kind: 'px', says: "A form's question's label's size, at the look's usual size", init: 13, least: 8, most: 32, css: '--mg-form-label-size' },
@@ -153,8 +158,8 @@ export const KIT_TOKENS: readonly Token[] = [
   { id: 'outline-line', kind: 'number', says: "An outline's lines' line height, as a share of their size", init: 1.45, least: 1, most: 3, css: '--mg-outline-line' },
   // A page head's quiet words' line (gap 62): 0 is as tall as the words.
   { id: 'page-quiet-line', kind: 'px', says: "The line a page head's quiet words stand on (Edited …); 0 is as tall as the words", init: 0, least: 0, most: 40, css: '--mg-page-quiet-line', zero: 'initial' },
-  // A Segmented's height (gap 84): 0 is as tall as its options' words and room make it.
-  { id: 'segmented-height', kind: 'px', says: "A Segmented's height at the look's usual size and density; 0 is as tall as its words and room", init: 0, least: 0, most: 64, css: '--mg-segmented-height', zero: 'initial' },
+  // A Segmented option's height (gap 84), the row its padding and border taller: 0 is as tall as its words and room.
+  { id: 'segmented-height', kind: 'px', says: "A Segmented option's height at the look's usual size and density, the row 6 px taller; 0 is as tall as its words and room", init: 0, least: 0, most: 64, css: '--mg-segmented-height', zero: 'initial' },
   // A graph's boxed stage (gap 65): the room round it, and its status line's corners.
   { id: 'graph-stage-margin', kind: 'px', says: "The room either side of and under a graph's boxed stage, at the look's usual density", init: 20, least: 0, most: 80, css: '--mg-graph-stage-margin' },
   { id: 'graph-status-shape', kind: 'choice', says: "A graph's status line's corners: square as the rest, or a pill", init: 'square', choices: ['square', 'pill'], css: '--mg-radius-status', values: { square: 'var(--mg-radius)', pill: '999px' } },

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { canPeekStep, PEEK_MOST, peekOpen, Peeks, peekShown, peekStep, peekWithout } from '../src/core/peek.ts';
+import { canPeekStep, PEEK_MOST, peekOpen, Peeks, peekShown, peekStep, peekWidth, peekWidthWithin, peekWithout } from '../src/core/peek.ts';
 
 test('a peek opens on one thing, and a thing opened in it is a step of its trail', () => {
   const one = peekOpen(null, '/dealers/lyon');
@@ -55,4 +55,44 @@ test('each tab keeps a peek of its own, and whoever listens is told the tab that
   assert.equal(peeks.close('orders'), false);
   assert.equal(peeks.of('orders'), null);
   assert.deepEqual(heard, ['dealers', 'orders', 'dealers', 'dealers', 'orders']);
+});
+
+test('an opening may say its width, kept with its address in the trail and held to the token\'s bounds', () => {
+  const lyon = peekOpen(null, '/dealers/lyon', PEEK_MOST, { width: 388 });
+  assert.equal(peekWidth(lyon), 388);
+  const order = peekOpen(lyon, '/dealers/lyon/orders/A1');
+  assert.equal(peekWidth(order), null, 'a step that says no width is the token\'s');
+  assert.equal(peekWidth(peekStep(order, -1)), 388, 'Back comes to the width it was opened at');
+  assert.equal(peekOpen(lyon, '/dealers/lyon', PEEK_MOST, { width: 388 }), lyon, 'the same width again changes nothing');
+  assert.equal(peekWidth(peekOpen(lyon, '/dealers/lyon')), null, 'opened again with none, it is the token\'s');
+  assert.equal(peekWidthWithin(60), 200);
+  assert.equal(peekWidthWithin(5000), 1200);
+  assert.equal(peekWidthWithin(Number.NaN), null);
+  assert.deepEqual(peekOpen(null, '/a'), { trail: ['/a'], at: 0 }, 'no widths where none is said');
+});
+
+test('a width is let go with its address, as the trail lets go of what was ahead or what is gone', () => {
+  const walked = peekOpen(peekOpen(null, '/a', PEEK_MOST, { width: 300 }), '/b', PEEK_MOST, { width: 500 });
+  const again = peekOpen(peekStep(walked, -1), '/c');
+  assert.deepEqual(again, { trail: ['/a', '/c'], at: 1, widths: { '/a': 300 } });
+  assert.deepEqual(peekWithout(walked, (one) => one === '/a'), { trail: ['/b'], at: 0, widths: { '/b': 500 } });
+  const peeks = new Peeks();
+  peeks.open('dealers', '/a', { width: 410 });
+  assert.equal(peeks.width('dealers'), 410);
+  assert.equal(peeks.width('orders'), null);
+});
+
+test('a peek opened by its address alone may say where Back goes, a way up to its list before it', () => {
+  const alone = peekOpen(null, '/tables/notes/settings', PEEK_MOST, { up: '/tables/notes' });
+  assert.deepEqual(alone, { trail: ['/tables/notes', '/tables/notes/settings'], at: 1 });
+  assert.equal(canPeekStep(alone, -1), true);
+  assert.equal(peekShown(peekStep(alone, -1)), '/tables/notes');
+  assert.deepEqual(peekOpen(null, '/a', PEEK_MOST, { up: '/a' }), { trail: ['/a'], at: 0 }, 'no way up to itself');
+  const inside = peekOpen(peekOpen(null, '/a'), '/b', PEEK_MOST, { up: '/up' });
+  assert.deepEqual(inside.trail, ['/a', '/b'], 'a step inside a peek keeps its trail');
+  const peeks = new Peeks();
+  peeks.open('tables', '/tables/notes/settings', { up: '/tables/notes', width: 388 });
+  assert.equal(peeks.width('tables'), 388);
+  assert.equal(peeks.step('tables', -1), true);
+  assert.equal(peeks.shown('tables'), '/tables/notes');
 });

@@ -11,7 +11,7 @@ import type { MoonGlass, ViewBody as Body } from '../core/app.ts';
 import { focusLater } from '../core/keyboard.ts';
 import { canPeekStep, peekShown } from '../core/peek.ts';
 import { tooltip } from '../core/tooltip.ts';
-import { InPlace } from './places.tsx';
+import { InPlace, peekWidthStyle } from './places.tsx';
 import { Presence } from './presence.tsx';
 import { ViewBody } from './viewbody.tsx';
 import { useHeard } from './workbench.tsx';
@@ -37,12 +37,16 @@ export function TabPeek({ app, tab, shown }: { app: MoonGlass; tab: string; show
   const last = useRef(address);
   if (address) last.current = address;
   const drawn = address ?? last.current;
+  // Its width as its opening said, kept as it leaves (gap 95).
+  const lastWidth = useRef<number | null>(null);
+  if (address) lastWidth.current = app.peeks.width(tab);
   const body = useMemo(() => (drawn ? bodyAt(app, drawn) : null), [drawn]);
   const title = drawn ? app.places.titleOf(drawn) : '';
   const panel = useRef<HTMLElement>(null);
-  // The keyboard goes into the peek as it opens or walks, unless it has gone somewhere chosen meanwhile.
+  // The keyboard goes into the peek as it opens or walks, unless it has gone somewhere chosen meanwhile; still, since
+  // as it slides in it stands partly outside its group, which the browser would scroll to show it (and leave scrolled).
   useLayoutEffect(() => {
-    if (address && shown) focusLater(() => panel.current);
+    if (address && shown) focusLater(() => panel.current, { still: true });
   }, [address]);
   const close = () => app.peeks.close(tab);
   const asTab = () => {
@@ -52,7 +56,7 @@ export function TabPeek({ app, tab, shown }: { app: MoonGlass; tab: string; show
   };
   return (
     <Presence show={address !== null} kind="slide-left">
-      <aside ref={panel} class="mg-peek" data-peek={tab} hidden={!shown} tabIndex={-1} aria-label={`Side peek: ${title}`}>
+      <aside ref={panel} class="mg-peek" data-peek={tab} hidden={!shown} tabIndex={-1} aria-label={`Side peek: ${title}`} style={peekWidthStyle(lastWidth.current)}>
         <header class="mg-peek-head" data-controls={closeOnly ? 'close' : undefined}>
           {closeOnly ? (
             <>

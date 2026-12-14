@@ -251,3 +251,19 @@ export interface GraphDeepHandle {
 
 /** A painter of a graph in three dimensions, mounted into an element of the stage. */
 export type GraphDeep = (into: HTMLElement, view: GraphDeepView) => GraphDeepHandle;
+
+/** The usual ink where a kind's ink names a look's token that says nothing and gives no fallback of its own. */
+export const INK_UNSAID = '#888888';
+
+/**
+ * A kind's ink as a canvas takes it: a look's token written `var(--mg-record)` (with a fallback after a comma, itself
+ * an ink or a token) read through `read` (the page's computed value of a custom property), anything else as given. A
+ * canvas cannot read `var()` itself, and a graph whose inks are the look's tokens follows the look.
+ */
+export function inkOf(ink: string, read: (name: string) => string, depth = 0): string {
+  const token = /^var\(\s*(--[\w-]+)\s*(?:,\s*(.+?))?\s*\)$/.exec(ink.trim());
+  if (!token) return ink;
+  const said = read(token[1]!).trim();
+  if (said) return depth < 4 ? inkOf(said, read, depth + 1) : INK_UNSAID;
+  return token[2] && depth < 4 ? inkOf(token[2], read, depth + 1) : INK_UNSAID;
+}

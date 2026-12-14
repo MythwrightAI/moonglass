@@ -295,14 +295,15 @@
   border-radius: var(--mg-radius);
   background: color-mix(in srgb, var(--mg-bg) 55%, transparent);
   border: 1px solid var(--mg-line);
-  /* `segmented-height` (gap 84): the whole row's height, its options stretched to it with their words centred; unset
-     (0, the usual), the height is left to the options' words and room. */
-  height: calc(var(--mg-segmented-height) * var(--mg-tall));
 }
 
 .mg-segmented button {
   position: relative;
   z-index: 1;
+  /* `segmented-height` (gap 84): each option's height, its words centred, the row its padding and border taller; unset
+     (0, the usual), an option is as tall as its words and room. */
+  box-sizing: border-box;
+  height: calc(var(--mg-segmented-height) * var(--mg-tall));
   padding: calc(4px * var(--mg-density)) calc(12px * var(--mg-density));
   border: 0;
   border-radius: var(--mg-radius);

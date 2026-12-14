@@ -69,6 +69,22 @@ try {
   said(head.steps.map((one) => one.text).join(' › ') === 'Line › Inspections' && head.steps[0].link && head.steps[1].here === 'page' && head.above, `where it is above the title (${head.steps.map((one) => one.text).join(' › ')}), each step but the last going there`);
   said(head.said === '5 inspections' && head.beside, `what is said stands beside the title on its baseline (${head.said})`);
   said(head.quiet === 'Edited 3:01 PM' && head.icons.join(',') === 'Follow,Copy link,Pin,More for this page', `quiet words then icon buttons at the right (${head.quiet}; ${head.icons.join(', ')})`);
+  // Its buttons go under the title where a narrow page leaves them no room (`wrap`, gap 89), at the line's start; with
+  // room again, beside the title at the right.
+  const actionsAt = (width) =>
+    page.evaluate(({ view, width }) => {
+      const box = document.querySelector(view);
+      const holder = box.closest('.mg-page');
+      holder.style.right = width ? 'auto' : '';
+      holder.style.width = width ? `${width}px` : '';
+      const head = box.querySelector('.mg-page-head');
+      const css = getComputedStyle(head);
+      const [h, t, a] = [head, box.querySelector('.mg-page-titles'), box.querySelector('.mg-page-actions')].map((one) => one.getBoundingClientRect());
+      return { under: a.top >= t.bottom - 0.5, start: Math.round(a.left - h.left - parseFloat(css.paddingLeft)), end: Math.round(h.right - parseFloat(css.paddingRight) - a.right) };
+    }, { view, width });
+  const narrow = await actionsAt(330);
+  const wide = await actionsAt(0);
+  said(narrow.under && narrow.start === 0 && !wide.under && wide.end === 0, `a narrow head's buttons go under its title at the line's start (${narrow.start} px in); with room, beside it at the right (${wide.end} px from the end)`);
 
   // Follow by the keys; the gear's menu by the keys.
   await page.focus(`${view} .mg-page-actions .mg-icon-worded`);

@@ -99,6 +99,26 @@ a.mg-page-crumb:focus-visible {
   margin-left: auto;
 }
 
+/* A head whose buttons go under its title where a long title leaves them no room (gap 89): the title as wide as it
+   is up to the line, a spacer taking what is left, so the buttons stand at the right beside it and at the start below. */
+.mg-page-head[data-wrap] {
+  flex-wrap: wrap;
+}
+
+.mg-page-head[data-wrap] > .mg-page-titles {
+  flex: 0 1 auto;
+  max-width: 100%;
+}
+
+.mg-page-head[data-wrap] > .mg-page-grow {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.mg-page-head[data-wrap] > .mg-page-actions {
+  margin-left: 0;
+}
+
 .mg-page-compact > .mg-page-body {
   padding: 0 calc(20px * var(--mg-density));
 }
