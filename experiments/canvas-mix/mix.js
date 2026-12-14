@@ -35,8 +35,6 @@ const preview = Number(asked.get('preview') ?? 0);
 const slice = Number(asked.get('slice') ?? 0);
 const glWay = asked.get('gl') ?? 'bitmap';
 const levels = asked.get('levels') === '1';
-// gl=fixed's target, this many pixels a side (CAP where not said); a picture larger is drawn smaller to fit and scaled.
-const TARGET = Number(asked.get('target') ?? CAP);
 const dpr = window.devicePixelRatio || 1;
 const stage = document.getElementById('stage');
 const world = document.getElementById('world');
@@ -44,6 +42,8 @@ const plane = document.getElementById('plane');
 // A layer's picture is at most this many pixels a side; past it (a big frame zoomed far in) it is drawn smaller and
 // scaled up, where FrameCanvas would draw only the part in sight.
 const CAP = 4096;
+// gl=fixed's target, this many pixels a side (CAP where not said); a picture larger is drawn smaller to fit and scaled.
+const TARGET = Number(asked.get('target') ?? CAP);
 
 // small: the first run's board (50 frames of 240 by 160 in rows of ten). mixed: frames of three sizes.
 const BOARDS = {
