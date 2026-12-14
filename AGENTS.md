@@ -151,14 +151,15 @@ a difference in one column and side by side, words marked, a fold opened, n and 
 search, edited with Tab and undo; the shot `changes-views`),
 `node test/atlas.mjs` (the Atlas, a graph drawn as Mythwright's: the kit's tools hidden for the page's head, its filter
 and kinds, the boxed stage and its status line, round dots sized by their links with titles under them, laid out tight, a
-click, Enter and Esc, 3D through the three module with the arrows, and back; the shot `graph-atlas`),
+click, Enter and Esc, 3D through the three module with the arrows, its stage as Mythwright's (the stage's ground, titles
+under the dots, no tier said, the app's mark at the foot), and back; the shot `graph-atlas`),
 `node test/measures.mjs` (the charts batch on the Measures: tiles on the panel's ground, a trend with no head the box's
 width, views as bars with viewers as dots, a chart following its box with its labels thinned, a scatter along a time
 with settings over it, a table of figures with bars and grouped heads; the shot `chart-measures`),
 `node test/trials.mjs` (charts batch 2 on the Trials: a chart filling its page, points coloured by a column, a scatter
 along a time, its own bar measured as Mythwright's, a box zoomed, kept and let go, zoom by the keys and a level typed, a
 pan, points chosen and copied as CSV, saved as a drawing and a picture, a log scale, the bar folded, bars zoomed by
-whole places, a group said "not measured"; the shot `chart-trials`),
+whole places, a group said "not measured", a dialog as wide as the app gives it; the shot `chart-trials`),
 `node test/workshops.mjs` (the Workshops: a grid's tools held at its right edge as it scrolls sideways, a row opened by
 Enter and a double press, a workshop's settings as lines along the keys, a part opened in the list's place and back;
 the shot `settings-lines`),

@@ -2,13 +2,14 @@
 // page with its own bar, the body line's trial runs scattered along a time and coloured by their station (seven
 // stations and the rest, quiet), a log scale the page keeps, a zoom kept as the range the chart opens to, and runs
 // chosen by a box; the runs an hour as bars by the same bar; and the two ways compared, a way that never ran a station
-// said "not measured" across its group. Made the same each time.
+// said "not measured" across its group; and New trial, a dialog as wide as Mythwright's forms (600 px, gap 98). Made
+// the same each time.
 
 import { useState } from 'preact/hooks';
 import type { MoonGlass } from '../src/core/app.ts';
 import type { Point, Series } from '../src/core/plot.ts';
 import type { Range } from '../src/core/plotzoom.ts';
-import { FigureTable, Plot, Segmented } from '../src/preact/index.ts';
+import { Dialog, Field, FigureTable, Plot, Segmented, Select } from '../src/preact/index.ts';
 
 const seeded = (n: number) => {
   const x = Math.sin(n * 91.3458 + 7.1) * 47453.5453;
@@ -44,6 +45,8 @@ function Trials({ app }: { app: MoonGlass }) {
   const [held, setHeld] = useState<{ x?: Range; y?: Range }>({});
   const [chosen, setChosen] = useState(0);
   const holds = held.x !== undefined || held.y !== undefined;
+  const [asking, setAsking] = useState(false);
+  const [station, setStation] = useState('Frame');
   return (
     <div class="demo-trials">
       <div class="demo-trials-top">
@@ -51,8 +54,11 @@ function Trials({ app }: { app: MoonGlass }) {
         <span class="demo-trials-said" data-trials-said>
           {chosen ? `${chosen === 1 ? 'One run' : `${chosen} runs`} chosen` : holds ? 'Held to a kept range' : 'Drag over the runs to zoom, or choose them with S'}
         </span>
+        <button type="button" class="mg-button demo-trials-new" onClick={() => setAsking(true)}>
+          New trial…
+        </button>
         {holds && (
-          <button type="button" class="demo-trials-let" onClick={() => setHeld({})}>
+          <button type="button" class="mg-button demo-trials-let" onClick={() => setHeld({})}>
             Let go of the range
           </button>
         )}
@@ -83,6 +89,28 @@ function Trials({ app }: { app: MoonGlass }) {
           <Plot key="hours" title="Runs an hour" kind="bars" labels={HOURS} series={[PASSED, FAILED]} xName="Hour" width="fill" height="fill" labelsAt="thinned" bar app={app} onChoose={(marks) => setChosen(marks.length)} />
         )}
       </div>
+      <Dialog
+        open={asking}
+        onClose={() => setAsking(false)}
+        label="New trial"
+        width={600}
+        footer={
+          <>
+            <button type="button" class="mg-button" onClick={() => setAsking(false)}>
+              Cancel
+            </button>
+            <button type="button" class="mg-button primary" onClick={() => (setAsking(false), app.toasts.add(`A trial of ${station} asked for`))}>
+              Start
+            </button>
+          </>
+        }
+      >
+        {asking && (
+          <Field label="Station">
+            <Select label="Station" value={station} options={STATIONS.slice(0, 7)} onChange={setStation} />
+          </Field>
+        )}
+      </Dialog>
       <FigureTable
         label="The ways compared"
         rows={COMPARED}

@@ -5,7 +5,7 @@
 // and let go; zoom in, out and back by the keys and the zoom's box; a pan; points chosen by a box and let go by Esc;
 // the points as CSV; the chart saved as a drawing and a picture; a log scale the page keeps; series shown and hidden; a
 // narrow bar folded under More; bars by labels zoomed by whole places; and a group of a row said "not measured"
-// across it. Its shot `chart-trials` is held to a baseline.
+// across it; and a dialog as wide as the app gives it (gap 98). Its shot `chart-trials` is held to a baseline.
 //
 //   node test/trials.mjs [address] [--accept]   the address defaults to http://127.0.0.1:7791 (./serve first)
 
@@ -200,6 +200,19 @@ try {
   await page.keyboard.press('Escape');
   await page.click(`${plot} .mg-plot-key:has-text("Paint")`);
   said(logTicks.includes('10') && logTicks.includes('100') && off === 'false', `L draws the scale logarithmic, kept by the page (${logTicks.join(', ')}), and a series is hidden from the bar's menu`);
+
+  // A dialog as wide as the app says (gap 98): Mythwright's forms are 600 px; within a narrow window, the window less 32.
+  await page.click(`${view} .demo-trials-new`);
+  await page.waitForSelector('.mg-dialog[aria-label="New trial"][data-presence="shown"]');
+  const dialogWidth = () => page.$eval('.mg-dialog[aria-label="New trial"]', (one) => one.getBoundingClientRect().width);
+  const wideDialog = await dialogWidth();
+  await page.setViewportSize({ width: 560, height: 1200 });
+  await page.waitForFunction(() => document.querySelector('.mg-dialog[aria-label="New trial"]').getBoundingClientRect().width < 600);
+  const narrowDialog = await dialogWidth();
+  await page.setViewportSize({ width: 1440, height: 1200 });
+  await page.keyboard.press('Escape');
+  await page.waitForSelector('.mg-dialog[aria-label="New trial"]', { state: 'detached' });
+  said(wideDialog === 600 && narrowDialog === 528, `a dialog takes the width the app gives it (${wideDialog} px, as Mythwright's forms), within a narrow window (${narrowDialog} px)`);
 
   // Narrow, all but zooming folds under More.
   await page.setViewportSize({ width: 760, height: 1200 });

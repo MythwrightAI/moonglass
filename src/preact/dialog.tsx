@@ -28,6 +28,8 @@ export interface DialogProps {
   /** Its name, said to a screen reader and drawn at its head. */
   label: string;
   size?: 'small' | 'medium' | 'large';
+  /** Its width in pixels where the app sets it (gap 98: Mythwright's forms are 600), within the window; its size's where not. */
+  width?: number;
   /** Whether a click on the scrim closes it (the default). */
   scrimCloses?: boolean;
   /** Sections listed down its left; the one shown is `section`, and `onSection` is told of another chosen. */
@@ -115,7 +117,7 @@ export function Dialog(props: DialogProps) {
         <div
           ref={sheet}
           class={`mg-dialog mg-dialog-${size}${listed ? ' has-sections' : ''}${props.class ? ` ${props.class}` : ''} ${shown.class}`}
-          style={shown.style}
+          style={props.width ? { ...shown.style, '--mg-dialog-width': `min(${props.width}px, calc(100vw - 32px))` } : shown.style}
           data-presence={shown.phase}
           role="dialog"
           aria-modal="true"
@@ -185,6 +187,7 @@ export function AppDialogs({ dialogs }: { dialogs: Dialogs }) {
       onClose={(why) => dialogs.hide(id, why)}
       label={spec.title}
       size={spec.size ?? (sections.length > 1 ? 'large' : 'medium')}
+      width={spec.width}
       scrimCloses={spec.scrimCloses}
       sections={sections}
       section={at}

@@ -33,8 +33,8 @@ function cssColour(element: HTMLElement, name: string, fallback: string): Color 
 export const graphIn3d: GraphDeep = (into: HTMLElement, view: GraphDeepView): GraphDeepHandle => {
   const scene = new Scene();
   const camera = new PerspectiveCamera(50, 1, 1, 100000);
+  // The stage's own ground shows through (gap 97): a background drawn by the scene came out darker, tone-mapped.
   const ground = cssColour(into, '--mg-bg', '#101014');
-  scene.background = ground;
   scene.add(new AmbientLight('#ffffff', 1.6));
   const sun = new DirectionalLight('#ffffff', 1.8);
   sun.position.set(1, 2, 3);
@@ -145,7 +145,9 @@ export const graphIn3d: GraphDeep = (into: HTMLElement, view: GraphDeepView): Gr
     for (const node of nodes) {
       const at = places.get(node.id);
       if (!at || !shown.has(node.id) || !view.named(node.id)) continue;
-      out.push({ id: node.id, text: node.label, at: new Vector3(at.x, -at.y + view.radius(node.id) * SPHERE + 2, at.z ?? 0), selected: node.id === chosen });
+      const under = view.titles === 'under';
+      const lift = (view.radius(node.id) * SPHERE + 2) * (under ? -1 : 1);
+      out.push({ id: node.id, text: node.label, at: new Vector3(at.x, -at.y + lift, at.z ?? 0), selected: node.id === chosen, under });
     }
     return out;
   };
@@ -156,6 +158,8 @@ export const graphIn3d: GraphDeep = (into: HTMLElement, view: GraphDeepView): Gr
       frames: view.app.frames,
       tier,
       app: view.app,
+      badge: false,
+      seeThrough: true,
       bloom: false,
       rig: rigAt,
       update: () => dirty && place(),

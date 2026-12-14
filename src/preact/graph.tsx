@@ -71,12 +71,14 @@ export interface GraphCanvasProps {
   dims?: 2 | 3;
   /** The painter of three dimensions, loaded as first asked for: `() => import('moonglass/three').then((m) => m.graphIn3d)`. */
   deep?: () => Promise<GraphDeep>;
+  /** The app's small mark at the right of a boxed stage's foot, quiet, as Mythwright's graph has its sign there (gap 97). */
+  mark?: ComponentChildren;
   /** Drawn over the stage, as an app's mark in its corner. */
   children?: ComponentChildren;
 }
 
 export function GraphCanvas(props: GraphCanvasProps) {
-  const { app, source, label, onOpen, onChoose, colourOf, worker = true, onSettled, tools = true, look = 'plain', status, marks = 'squares', titles = 'beside', forces, dims = 2, deep, children } = props;
+  const { app, source, label, onOpen, onChoose, colourOf, worker = true, onSettled, tools = true, look = 'plain', status, marks = 'squares', titles = 'beside', forces, dims = 2, deep, mark, children } = props;
   const holder = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const deepInto = useRef<HTMLDivElement>(null);
@@ -294,6 +296,7 @@ export function GraphCanvas(props: GraphCanvasProps) {
             app,
             nodes: () => source.nodes(),
             links: () => source.links(),
+            titles,
             places: () => state.current.places,
             shown: () => state.current.shown,
             chosen: () => state.current.chosen,
@@ -455,6 +458,11 @@ export function GraphCanvas(props: GraphCanvasProps) {
           <p class="mg-graph-unable" role="status">
             {deepSaid}
           </p>
+        )}
+        {look === 'boxed' && mark && (
+          <span class="mg-graph-mark" aria-hidden="true">
+            {mark}
+          </span>
         )}
         {look === 'boxed' ? (
           <p class="mg-graph-status" aria-live="polite">

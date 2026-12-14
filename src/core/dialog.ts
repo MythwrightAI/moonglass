@@ -15,6 +15,8 @@ export interface DialogSpec extends Named {
   key?: string;
   /** How wide it is: `small` for a question, `medium` (the default), `large` for a dialog with sections. */
   size?: 'small' | 'medium' | 'large';
+  /** Its width in pixels, where the app sets it rather than its size (gap 98). */
+  width?: number;
   /** Whether a click on the scrim closes it (the default). */
   scrimCloses?: boolean;
 }

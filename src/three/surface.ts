@@ -28,6 +28,8 @@ export interface ThreeLabel {
   selected?: boolean;
   /** A state for the label's colour: `good`, `warn`, `bad`, `dim`. */
   tone?: string;
+  /** Hung under its point rather than standing over it (a graph's titles under its dots, gap 97). */
+  under?: boolean;
 }
 
 export interface ThreeStats {
@@ -45,6 +47,13 @@ export interface ThreeView {
   camera: PerspectiveCamera;
   /** The app's frame loop (`app.frames`): the surface draws in it, and asks it for frames. */
   frames: FrameScheduler;
+  /**
+   * Whether the rung and tier are said in the corner (`WebGL2 · reduced`), as a scene of the kit's says them; false keeps
+   * the badge for a check to read but never shows it (a graph's stage, as Mythwright's says nothing of it, gap 97).
+   */
+  badge?: boolean;
+  /** Drawn on nothing, the element's own ground showing through it, where the scene has no background of its own (gap 97). */
+  seeThrough?: boolean;
   tier(): Tier;
   /** Moves the scene on by `dt` seconds, before a frame is drawn. */
   update?(dt: number): void;
@@ -89,6 +98,7 @@ export function threeSurface(view: ThreeView, handle?: (made: ThreeHandle | null
     const badge = document.createElement('div');
     badge.className = 'mg-three-badge';
     badge.textContent = 'opening graphics…';
+    badge.hidden = view.badge === false;
     into.append(stage, labels, badge);
 
     const { scene, camera, frames } = view;
@@ -112,7 +122,7 @@ export function threeSurface(view: ThreeView, handle?: (made: ThreeHandle | null
       if (making) return;
       making = true;
       const look = THREE_LOOKS[tier];
-      const next = new WebGPURenderer({ antialias: look.antialias, forceWebGL, powerPreference: 'high-performance' });
+      const next = new WebGPURenderer({ antialias: look.antialias, forceWebGL, powerPreference: 'high-performance', alpha: Boolean(view.seeThrough) });
       try {
         await next.init();
       } catch (error) {
@@ -134,6 +144,7 @@ export function threeSurface(view: ThreeView, handle?: (made: ThreeHandle | null
       renderer = next;
       madeFor = tier;
       next.toneMapping = ACESFilmicToneMapping;
+      if (view.seeThrough) next.setClearColor(0x000000, 0);
       next.outputColorSpace = SRGBColorSpace;
       next.shadowMap.enabled = look.shadows;
       next.shadowMap.type = PCFShadowMap;
@@ -184,7 +195,7 @@ export function threeSurface(view: ThreeView, handle?: (made: ThreeHandle | null
         const v = one.at.clone().project(camera);
         el.hidden = v.z > 1 || v.z < -1;
         projected.set(((v.x + 1) / 2) * size.width, ((1 - v.y) / 2) * size.height);
-        el.style.transform = `translate(${projected.x.toFixed(1)}px, ${projected.y.toFixed(1)}px) translate(-50%, -100%)`;
+        el.style.transform = `translate(${projected.x.toFixed(1)}px, ${projected.y.toFixed(1)}px) translate(-50%, ${one.under ? '0' : '-100%'})`;
         el.dataset.selected = String(Boolean(one.selected));
         if (one.tone) el.dataset.tone = one.tone;
         else delete el.dataset.tone;

@@ -21,6 +21,10 @@
   font-size: calc(12px * var(--mg-size));
 }
 
+.demo-trials-new {
+  margin-left: auto;
+}
+
 .demo-trials-chart {
   flex: 1;
   min-height: 0;

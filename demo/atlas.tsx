@@ -96,6 +96,11 @@ function Atlas({ app }: { app: MoonGlass }) {
         dims={dims === '3' ? 3 : 2}
         deep={() => import('../src/three/graph.ts').then((made) => made.graphIn3d)}
         colourOf={(kind) => INK[kind as Kind] ?? '#888'}
+        mark={
+          <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M4 3.2a1.6 1.6 0 1 0 0 3.2a1.6 1.6 0 1 0 0-3.2zM12 5.2a1.6 1.6 0 1 0 0 3.2a1.6 1.6 0 1 0 0-3.2zM6.6 10.6a1.6 1.6 0 1 0 0 3.2a1.6 1.6 0 1 0 0-3.2zM5.6 5.2l4.8 1.2M4.6 6.4l1.4 4.3M10.8 7.9l-2.9 3.1" />
+          </svg>
+        }
         onOpen={(node) => app.toasts.add(`${node.label}: opened`)}
         onSettled={(places) => ((window as unknown as { moonglassAtlas: unknown }).moonglassAtlas = { places: Object.fromEntries([...places].map(([id, at]) => [id, { ...at }])), links: source.links() })}
         status={(node) =>

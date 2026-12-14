@@ -92,7 +92,9 @@ app.dialogs.show('help', 'about');   app.dialogs.hide();   app.dialogs.toggle('h
 - A sheet over the middle of the page and a scrim, by presence; the keyboard taken in as it opens (to `data-autofocus`,
   else the chosen section, else its first control), kept inside (Tab goes round), and given back as it closes; Esc
   wherever the keyboard is, its key, its close button or a click on the scrim close it (`scrimCloses: false` keeps it).
-- `Dialog` alone draws one for state the app keeps. Sizes `small`, `medium`, `large`.
+- `Dialog` alone draws one for state the app keeps. Sizes `small`, `medium`, `large`; or `width`, in pixels, where the app
+  sets it (a registered dialog's `width` too): Mythwright's forms are 600 (gap 98). Within a narrow window it is the
+  window less 32 px, as every size is.
 - The pure parts: `Dialogs`, `sectionsInOrder`, `sectionStep`, and the drawer's `focusAfter` and `trapStep`.
 
 - A settings page (decision 0060): `addSettingsPage(app, { dialog: 'help', path: '/settings' })` registers a view and
@@ -282,8 +284,12 @@ const source: GraphSource = {
   it out tighter. The usual forces lay out to the same places as before, to the last bit.
 - `dims={3}` lays it out in three dimensions (each place's `z`) and draws it through `deep`, the three module's
   `graphIn3d`, loaded as first asked for: spheres of one mesh sized by their links, the links lines of one geometry,
-  the titles of the most linked over it. It is turned by a drag, the arrows go by where each thing is seen, and a
-  press chooses. Without `deep`, a sentence says why there is nothing.
+  the titles of the most linked over it (under it with `titles="under"`). It is turned by a drag, the arrows go by
+  where each thing is seen, and a press chooses. Without `deep`, a sentence says why there is nothing. As Mythwright's
+  3D stage (gap 97): drawn on nothing, the stage's own ground showing through, and no rung or tier said in its corner
+  (the badge kept, hidden, for a check: a scene's `badge: false`, `seeThrough`).
+- `mark`: the app's small mark at the right of a boxed stage's foot, 12 px in, quiet, flat or deep (Mythwright's graph
+  sign).
 - The surface says `data-shown` (how many are shown) and `data-view` (its middle and scale) for a person's tools and
   the checks.
 

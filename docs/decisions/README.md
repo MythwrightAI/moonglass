@@ -141,3 +141,4 @@ that exists, and this index to every entry with its status and date.
 | [0093](0093-a-peeks-width-per-opening-and-inks-as-a-looks-tokens.md) | A peek's width per opening, and inks as a look's tokens | accepted | 2026-12-13 |
 | [0094](0094-a-document-drawn-as-its-published-page.md) | A document drawn as its published page | accepted | 2026-12-13 |
 | [0095](0095-a-charts-own-bar-and-its-zoom.md) | A chart's own bar, its zoom kept as a range, and points coloured by a column | accepted | 2026-12-13 |
+| [0096](0096-a-dialogs-width-and-the-deep-graph-stage.md) | A dialog's width the app sets, and the 3D graph stage as Mythwright's | accepted | 2026-12-13 |

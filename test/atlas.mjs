@@ -2,13 +2,15 @@
 // row of tools hidden, its filter and kinds narrowing what is drawn; the stage a box with room round it and a status
 // line at its foot saying how it is moved, then the thing chosen and where it lives; each thing a round dot sized by its
 // links with its title under it, laid out tighter than the usual; a click, Enter and Esc; three dimensions through the
-// three module, drawn, a title written over each of the few most linked, the arrows choosing, and back to flat. Its
+// three module, drawn, a title written under each of the few most linked, the arrows choosing, and back to flat; the 3D
+// stage as Mythwright's (gap 97): the stage's own ground, no tier said, the app's mark at the right of its foot. Its
 // shot `graph-atlas` is held to a baseline.
 //
 //   node test/atlas.mjs [address] [--accept]   the address defaults to http://127.0.0.1:7791 (./serve first)
 
 import { baselines } from '../src/check/baseline.mjs';
 import { launch, reporter, unreachable, waitForBadge } from '../src/check/browser.mjs';
+import { readPng } from '../src/check/png.mjs';
 
 const address = process.argv.slice(2).find((one) => !one.startsWith('--')) ?? 'http://127.0.0.1:7791';
 const { said, end } = reporter();
@@ -137,6 +139,28 @@ try {
   await frame();
   said(picked === 'Paint: overviewPaint station' && opened && (await status()).startsWith('Drag to move'), `a click chooses a dot, the status line saying it and where it lives (${picked}); Enter opens it, Esc lets go`);
   await page.evaluate(() => document.activeElement?.blur());
+  // The app's mark at the right of the foot, 12 px in, quiet (gap 97).
+  const markAt = () => page.evaluate((view) => {
+    const stage = document.querySelector(`${view} .mg-graph-surface`).getBoundingClientRect();
+    const mark = document.querySelector(`${view} .mg-graph-mark`);
+    const box = mark?.getBoundingClientRect();
+    const probe = document.createElement('span');
+    probe.style.color = 'var(--mg-faint)';
+    document.body.append(probe);
+    const faint = getComputedStyle(probe).color;
+    probe.remove();
+    return mark ? { right: Math.round(stage.right - box.right - 1), bottom: Math.round(stage.bottom - box.bottom - 1), size: `${box.width}x${box.height}`, quiet: getComputedStyle(mark).color === faint } : null;
+  }, view);
+  const flatMark = await markAt();
+  said(flatMark && flatMark.right === 12 && flatMark.bottom === 12 && flatMark.size === '14x14' && flatMark.quiet, `the app's mark stands at the right of the foot, 12 px in and quiet, as Mythwright's graph sign (${JSON.stringify(flatMark)})`);
+  /** The colour at a few pixels in from the stage's top left, inside its border, where nothing is drawn. */
+  const groundSeen = async () => {
+    const stage = await surface.boundingBox();
+    const shot = readPng(await page.screenshot({ clip: { x: stage.x + 4, y: stage.y + 4, width: 6, height: 6 } }));
+    return [...shot.data.slice(0, 3)].join(',');
+  };
+  const flatGround = await groundSeen();
+
   await page.mouse.move(700, 845);
   await pictures.look(page, 'graph-atlas', { mask: ['.mg-topbar .mg-spark', '.mg-toasts'] });
 
@@ -158,6 +182,16 @@ try {
     };
   }, view);
   said(deep.dims === '3' && (deep.path === 'webgpu' || deep.path === 'webgl2') && deep.labels >= 3 && deep.labels <= 11 && deep.canvas > 400 && deep.flat, `3D through the three module (${deep.path}, ${deep.labels} titles over the most linked, the flat canvas hidden)`);
+  // As Mythwright's 3D stage (gap 97): its ground the stage's own, no tier said, titles under the dots, the mark kept.
+  const stage3d = await page.evaluate((view) => {
+    const root = document.querySelector(view);
+    const badge = root.querySelector('.mg-three-badge');
+    const labels = [...root.querySelectorAll('.mg-three-label')];
+    return { badge: badge ? badge.hidden && badge.getBoundingClientRect().width === 0 : true, under: labels.length > 0 && labels.every((one) => one.style.transform.endsWith('translate(-50%, 0px)') || one.style.transform.endsWith('translate(-50%, 0)')) };
+  }, view);
+  const deepGround = await groundSeen();
+  const deepMark = await markAt();
+  said(stage3d.badge && stage3d.under && deepGround === flatGround && deepMark?.right === 12 && deepMark?.bottom === 12, `the 3D stage is drawn as Mythwright's: on the stage's own ground (${deepGround}, flat ${flatGround}), no tier said, titles under the dots, the mark at the foot`);
   said((await status()).startsWith('Drag to turn'), `the status line says how it is turned (${await status()})`);
   await surface.focus();
   await page.keyboard.press('ArrowRight');

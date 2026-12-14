@@ -4,6 +4,18 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.74.0 (2026-12-13)
+
+A dialog's width the app sets, and the 3D graph stage as Mythwright's (gaps 98 and 97; decision 0096).
+
+- `Dialog`'s `width` (and a registered dialog's): pixels, within the window less 32 px. Mythwright's forms (Add a
+  council) are 600 where the kit's sizes are 400, 520 and 860. The demo's Trials has New trial at 600.
+- The 3D graph stage, measured against Mythwright's: its ground the stage's own (the scene drew its background through
+  the tone mapping, a darker grey; it is drawn on nothing now, the stage showing through, the same pixel flat and
+  deep); titles under the dots where the stage says `titles="under"`; no rung and tier said in its corner (a three
+  surface's `badge: false`, the badge kept hidden for checks); and the app's `mark` at the right of the foot.
+- `test/atlas.mjs` holds each; `test/trials.mjs` the dialog's width, wide and narrow.
+
 ## 0.73.0 (2026-12-13)
 
 Charts batch 2 (moonglass-19; decision 0095): a chart's own bar, its zoom kept as a range, a chart filling its page,

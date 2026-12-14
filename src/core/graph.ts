@@ -234,6 +234,8 @@ export interface GraphDeepView {
   radius(id: string): number;
   /** Whether a thing's title is written beside it in the scene (all of a small graph, the most linked of a larger). */
   named(id: string): boolean;
+  /** Where its titles stand: over each thing (the usual), or under it, as the flat stage's `titles` (gap 97). */
+  titles?: 'beside' | 'under';
   choose(id: string | null): void;
   open(id: string): void;
 }

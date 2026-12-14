@@ -15,6 +15,8 @@ demo entries, a decision entry, `docs/parts.md` and the changelog. Versions stay
   passed (52265e5 but for the changelog's words). 0.71.0's own changes are under that run too.
 - 0.73.0 (moonglass-19, charts batch 2): its check `test/trials.mjs` passed in three copies at once; `charts.mjs` and
   `measures.mjs` passed on its tree with their baselines unchanged. The whole suite is run at the end of the batch.
+- 0.74.0 (gaps 98 and 97): `trials.mjs` and `atlas.mjs` passed in three copies at once, `kit.mjs` and `fields.mjs` on
+  its tree.
 
 ## Next, in order
 
@@ -31,7 +33,7 @@ A. **Charts batch 2**, in 0.73.0 (moonglass-19, from the client's chart view and
    screen; folded under More below 560 px), `views/charted.tsx`, `views/chartrange.tsx`, `views/chartmarks.tsx`,
    `views/chartlevel.tsx`, `views/chartlayout.tsx`, `chartcommands.ts`, `chartzoom.ts`, `chartsaved.ts`; and the new
    client's `ui/chartview.tsx`, whose head says what it still wants. Every command bound in a keymap (0005).
-A2. **Two small gaps from the client** (the coordinator, 2026-12-13, after A and before B). **98**: a dialog's width the
+A2. **Two small gaps from the client**, in 0.74.0 (the coordinator, 2026-12-13, after A and before B). **98**: a dialog's width the
    app sets, as a token or an option: Mythwright's "Add a council" dialog is 600 px where the kit's medium is 400;
    measured against the client's dialog. **97**: the 3D graph stage as Mythwright's draws it: its ground the panel's
    (the kit's is a darker grey), titles under the dots (the kit's stand above them), no tier said at the top right
@@ -45,6 +47,7 @@ B. **The sign-in part** (moonglass-10), drafted and kept outside the repository 
    `preact/index.ts`; the demo's `addSignIn` with `alt+shift+f` in `demo/main.tsx`; the input's `type` written so the
    types pass (a union of `text`, `email` and `password` is refused by Preact's input types; give each its own
    element or cast); the demo's `onSubmit` arguments typed; then the check, its shot, the parts section, the changelog.
+   Its decision is drafted as 0095, which the charts took: it is 0097 when it lands.
    It was measured against Mythwright's `views/auth.tsx` and `dialogs.css`: a 420 px box on the bare ground, 22 px in,
    14 px apart, a 20 px/650 title, labels at 12 px, a 34 px button.
 C. Then the canvas-mix prototypes and FrameCanvas, the content editor template and the Simulation template, as below
