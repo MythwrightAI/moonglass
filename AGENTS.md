@@ -54,7 +54,7 @@ test/composer.mjs` (the composer's field at a device ratio of 1.25 with lines of
 backdrop put up again on every rung, three times, after calm and the flat tier, from inside a dialog, after a device lost
 at once or one that cannot build the scene, and with no focus said: drawing again within a second each time),
 `node test/resting.mjs` (a bubble and a petal resting against the content for 10 s while it is read a fraction off:
-no chatter, no nudge), `node test/onedevice.mjs` (six canvases over the page configured from one device on each rung, premultiplied so what lies under them shows, three unconfigured and configured again with their devices given back), `node test/messagefiles.mjs` (the Message files in grid iron: a picture drawn as itself 242 by 162, a file a chip 30 px tall at 12.5 px with its paper clip and Add to project… beside it, the picture opened in a plain viewer 620 px wide 12vh down over a line 28 px tall, Esc, Enter, Add to project… in the line; the shot `message-files`), `node test/kit.mjs` (the tooltip, the gliding Segmented, a dialog and the slide stage on the
+no chatter, no nudge), `node test/onedevice.mjs` (six canvases over the page configured from one device on each rung, premultiplied so what lies under them shows, three unconfigured and configured again with their devices given back), `node test/messagefiles.mjs` (the Message files in grid iron: a picture drawn as itself 242 by 162, a file a chip 30 px tall at 12.5 px with its paper clip and Add to project… beside it, the picture opened in a plain viewer 620 px wide 12vh down over a line 28 px tall, Esc, Enter, Add to project… in the line; the shot `message-files`), `node test/writingto.mjs` (the Writing to in grid iron: whom a conversation is to as Mythwright's To, chips 24 px tall at 12.5 px, everyone else listed under the box 28 px a line with what each is faint at 11 px, ↓ and Enter, a press, Backspace and a ×; the shot `writing-to`), `node test/kit.mjs` (the tooltip, the gliding Segmented, a dialog and the slide stage on the
 demo; `--shots`), `node test/menus.mjs` (a tab's menu by pointer and keys, a toast with Undo, the page waiting, a
 native title drawn by the kit), `node test/fields.mjs` (New order: each field and picker by keys and pointer, a
 refusal under its field), `node test/sending.mjs` (Notes: offers after @ and /, faint sending, recall, a refusal's
@@ -348,7 +348,7 @@ gone once read; the shot `frame-bare`),
 `node test/desktop.mjs` (the frame's desktop chrome as the desktop window frames the demo: nothing in a browser, the
 top claimed, the three buttons flush with the corner, drag regions, edges, maximised, macOS's room kept) and
 `node test/shots.mjs` (the tabs in every look and the starter, into `docs/shots/`; look at them, and commit them).
-All one hundred and twenty-five use `src/check/browser.mjs`.
+All one hundred and twenty-six use `src/check/browser.mjs`.
 
 **Shots are held to baselines** (0026): every shot a check takes is compared with its baseline in
 `docs/shots/baseline/` as a person sees it (anti-aliasing forgiven, canvases and running figures hidden), and the
@@ -374,7 +374,7 @@ never a deletion.
 - **A dialog is registered** (0023): `app.dialogs` with its sections, drawn by `Workbench`, or `Dialog` for state the
   app keeps; its sections as a whole page are `addSettingsPage` (0060), as Mythwright's System with `look: 'page'` (0127). **A thing is named by `tooltip()`** (a native `title` is drawn by the kit too); a row of choices glides
   with `Glide` (every tab and section list has one mark that glides, 0047; `useGlide` for a row of a part's own). **A menu is registered** in `app.menus` and opened by `data-menu`, a width of its own its `width` (0129), drawn as Mythwright's by its `look`, an item's `mark` and its `head` (0135), a table's column menu so by `columnMenu`; **a toast** is `app.toasts.add` (0027).
-  **A form is made of `Field`s** with the kit's pickers, a refusal given to its field as a sentence (0028), drawn as a
+  **A form is made of `Field`s** with the kit's pickers (a list of whom something is to `TagBox look="people"`, 0144), a refusal given to its field as a sentence (0028), drawn as a
   form draws it with `look="form"` (0077), its label in small capitals with `look="caps"`. **A board
   is fed through a `BoardSource`**, its columns open and its cards sized by their face as options (0074), and anything dragged uses `src/core/drag.ts` (0030). **A table's views are data**,
   drawn by `TableViews` over the windowed table (0031), its look options (`look="grid"`, `"list"`, 0076), a line of the app's under one row its `under`, a view's

@@ -246,6 +246,98 @@
   stroke-width: 1.6;
 }
 
+/* A list of whom something is to (gap 192, Mythwright's `.conversed-to`): the box 5 by 6 px in on the page's ground, its
+   chips 24 px tall at 12.5 px on the raised ground, the line typed in 24 px; what may be chosen listed under it, at most
+   132 px before it scrolls, each line 28 px, 8 px in, at 13 px, what it is beside its name at 11 px in the faint ink. */
+.mg-tagbox.is-people {
+  gap: 6px;
+  min-width: 0;
+  padding: 5px 6px;
+  border: 1px solid var(--mg-line-strong);
+  border-radius: var(--mg-radius);
+  background: var(--mg-page-ground, var(--mg-bg));
+}
+
+.mg-tagbox.is-people:focus-within {
+  border-color: var(--mg-dim);
+}
+
+.is-people .mg-tag {
+  gap: 2px;
+  max-width: 100%;
+  min-width: 0;
+  height: calc(24px * var(--mg-tall));
+  box-sizing: border-box;
+  padding: 0 2px 0 8px;
+  border: 0;
+  background: var(--mg-raised-solid);
+  font-size: calc(12.5px * var(--mg-size));
+}
+
+.is-people .mg-tag button {
+  width: calc(20px * var(--mg-tall));
+  height: calc(20px * var(--mg-tall));
+  color: var(--mg-faint);
+}
+
+.is-people .mg-tag button:hover {
+  color: var(--mg-text);
+}
+
+.is-people .mg-tagbox-input {
+  flex: 1 1 120px;
+  min-width: 0;
+  height: calc(24px * var(--mg-tall));
+  padding: 0 2px;
+}
+
+.mg-tagbox-offered {
+  display: grid;
+  gap: 1px;
+  max-height: 132px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  overflow: hidden auto;
+  list-style: none;
+}
+
+.mg-tagbox-offered > li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  height: calc(28px * var(--mg-tall));
+  padding: 0 8px;
+  border-radius: var(--mg-radius);
+  color: var(--mg-text);
+  font-size: calc(13px * var(--mg-size));
+  cursor: pointer;
+}
+
+.mg-tagbox-offered > li[data-current] {
+  background: var(--mg-raised-solid);
+}
+
+.mg-tagbox-name {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.mg-tagbox-kind {
+  flex: none;
+  color: var(--mg-faint);
+  font-size: calc(11px * var(--mg-size));
+}
+
+.mg-tagbox-none {
+  margin: 0;
+  padding: 4px 2px;
+  color: var(--mg-dim);
+  font-size: calc(12.5px * var(--mg-size));
+}
+
 .mg-tagbox-input {
   flex: 1;
   min-width: 80px;

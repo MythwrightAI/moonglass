@@ -4,6 +4,15 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.139.0 (2026-12-14)
+
+Whom a conversation is to, as Mythwright's To (gap 192, decision 0144).
+
+- `TagBox look="people"`: the box 5 by 6 px in on the page's ground, chips 24 px tall at 12.5 px with a 20 px ×, and
+  everyone who may be chosen listed under the box (no popover, scrolling past 132 px), each line 28 px at 13 px;
+  `kinds` says what each is, faint at 11 px beside the name, and `none` what is said when nobody is left.
+- The demo's Writing to; `test/writingto.mjs` with the shot `writing-to`.
+
 ## 0.138.0 (2026-12-14)
 
 The sign-in's field, button and ways as Mythwright's (gap 204).

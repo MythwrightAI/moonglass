@@ -284,14 +284,19 @@ export function Select<T extends string>({ value, options, onChange, label, id, 
   );
 }
 
-/** A tag box: chips for the tags and a line to type more, Enter or a comma adding, Backspace taking the last away. */
-export function TagBox({ tags, onChange, all = [], label, placeholder = 'Add a tag', id, ...rest }: { tags: readonly string[]; onChange: (tags: string[]) => void; all?: readonly string[]; label: string; placeholder?: string; id?: string; 'aria-describedby'?: string; 'aria-invalid'?: boolean }) {
+/**
+ * A tag box: chips for the tags and a line to type more, Enter or a comma adding, Backspace taking the last away.
+ * `look="people"` (gap 192) is a list of whom something is to, as Mythwright's To: chips 24 px tall at 12.5 px, and
+ * what may be chosen always listed under the box, each line 28 px with what it is (`kinds`) faint beside its name.
+ */
+export function TagBox({ tags, onChange, all = [], label, placeholder = 'Add a tag', id, look, kinds, none, ...rest }: { tags: readonly string[]; onChange: (tags: string[]) => void; all?: readonly string[]; label: string; placeholder?: string; id?: string; 'aria-describedby'?: string; 'aria-invalid'?: boolean; look?: 'people'; kinds?: (tag: string) => string | null | undefined; none?: string }) {
   const [words, setWords] = useState('');
   const [at, setAt] = useState(-1);
   const [open, setOpen] = useState(false);
   const input = useRef<HTMLInputElement>(null);
   const box = useRef<HTMLDivElement>(null);
-  const offers = offered(all, tags, words);
+  const people = look === 'people';
+  const offers = offered(all, tags, words, people ? Infinity : 8);
   const listId = `${id ?? label}-offers`;
   const add = (tag: string) => {
     const next = tagKey(tags, tag, 'Enter');
@@ -305,7 +310,7 @@ export function TagBox({ tags, onChange, all = [], label, placeholder = 'Add a t
       return setAt((was) => (event.key === 'ArrowDown' ? (was + 1) % offers.length : (was - 1 + offers.length) % offers.length));
     }
     if (event.key === 'Enter' && open && at >= 0 && offers[at]) return (event.preventDefault(), add(offers[at]));
-    if (event.key === 'Escape' && open) return (event.preventDefault(), event.stopPropagation(), setOpen(false));
+    if (event.key === 'Escape' && open && !people) return (event.preventDefault(), event.stopPropagation(), setOpen(false));
     const next = tagKey(tags, words, event.key);
     if (!next) return;
     event.preventDefault();
@@ -313,8 +318,15 @@ export function TagBox({ tags, onChange, all = [], label, placeholder = 'Add a t
     setWords(next.words);
     setAt(-1);
   };
+  const lines = offers.map((one, index) => (
+    <li key={one} id={`${listId}-${index}`} role="option" aria-selected={index === at} data-current={index === at || undefined} onPointerDown={(event) => event.preventDefault()} onPointerMove={people ? () => setAt(index) : undefined} onClick={() => add(one)}>
+      {people ? <span class="mg-tagbox-name">{one}</span> : one}
+      {people && kinds?.(one) && <span class="mg-tagbox-kind">{kinds(one)}</span>}
+    </li>
+  ));
   return (
-    <div ref={box} class="mg-tagbox" onClick={() => input.current?.focus()}>
+    <>
+    <div ref={box} class={`mg-tagbox${people ? ' is-people' : ''}`} onClick={() => input.current?.focus()}>
       {tags.map((tag) => (
         <span key={tag} class="mg-tag">
           {tag}
@@ -333,26 +345,32 @@ export function TagBox({ tags, onChange, all = [], label, placeholder = 'Add a t
         placeholder={tags.length ? '' : placeholder}
         aria-label={label}
         role="combobox"
-        aria-expanded={open && offers.length > 0}
+        aria-expanded={people ? offers.length > 0 : open && offers.length > 0}
         aria-controls={listId}
         aria-autocomplete="list"
-        aria-activedescendant={open && at >= 0 ? `${listId}-${at}` : undefined}
+        aria-activedescendant={(open || people) && at >= 0 ? `${listId}-${at}` : undefined}
         aria-describedby={rest['aria-describedby']}
         aria-invalid={rest['aria-invalid']}
         onInput={(event) => (setWords(event.currentTarget.value), setOpen(true), setAt(-1))}
         onFocus={() => setOpen(true)}
         onKeyDown={onKeyDown}
       />
-      <Popover open={open && offers.length > 0} anchor={() => box.current} close={() => setOpen(false)} class="mg-listbox-pop" label={`${label}: offered`} role="presentation">
-        <ul class="mg-listbox" role="listbox" id={listId}>
-          {offers.map((one, index) => (
-            <li key={one} id={`${listId}-${index}`} role="option" aria-selected={index === at} data-current={index === at || undefined} onPointerDown={(event) => event.preventDefault()} onClick={() => add(one)}>
-              {one}
-            </li>
-          ))}
-        </ul>
-      </Popover>
+      {!people && (
+        <Popover open={open && offers.length > 0} anchor={() => box.current} close={() => setOpen(false)} class="mg-listbox-pop" label={`${label}: offered`} role="presentation">
+          <ul class="mg-listbox" role="listbox" id={listId}>
+            {lines}
+          </ul>
+        </Popover>
+      )}
     </div>
+    {people && (offers.length ? (
+      <ul class="mg-tagbox-offered" role="listbox" id={listId} aria-label={`${label}: offered`}>
+        {lines}
+      </ul>
+    ) : none ? (
+      <p class="mg-tagbox-none">{none}</p>
+    ) : null)}
+    </>
   );
 }
 
