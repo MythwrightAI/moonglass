@@ -209,6 +209,37 @@ export function gridStep(at: number, key: 'left' | 'right' | 'up' | 'down' | 'ho
 }
 
 /**
+ * Where an arrow, Home or End goes in a grid laid in groups (decision 0136, the app's own emoji under Custom, then the
+ * rest under Emoji), `sizes` how many each group holds, `columns` to a row, each group beginning a row of its own: ↓ and ↑
+ * go to the same column of the next or last row, across into the next or last group; ← and → along every one. Null for
+ * ↑ from the first row, which leaves the grid.
+ */
+export function groupedStep(at: number, key: 'left' | 'right' | 'up' | 'down' | 'home' | 'end', columns: number, sizes: readonly number[]): number | null {
+  const count = sizes.reduce((sum, one) => sum + one, 0);
+  if (count <= 0) return 0;
+  if (key === 'home') return 0;
+  if (key === 'end') return count - 1;
+  if (key === 'left') return Math.max(0, at - 1);
+  if (key === 'right') return Math.min(count - 1, at + 1);
+  const starts = sizes.map((_, i) => sizes.slice(0, i).reduce((sum, one) => sum + one, 0));
+  const group = starts.findLastIndex((start, i) => sizes[i]! > 0 && at >= start);
+  const here = at - starts[group]!;
+  const column = here % columns;
+  if (key === 'down') {
+    if (here + columns < sizes[group]!) return at + columns;
+    // The last row of a group that ends short: its last, as a row below it in the group would be.
+    if (Math.floor(here / columns) < Math.floor((sizes[group]! - 1) / columns)) return starts[group]! + sizes[group]! - 1;
+    const next = sizes.findIndex((size, i) => i > group && size > 0);
+    return next < 0 ? at : starts[next]! + Math.min(column, sizes[next]! - 1);
+  }
+  if (here - columns >= 0) return at - columns;
+  const last = sizes.findLastIndex((size, i) => i < group && size > 0);
+  if (last < 0) return null;
+  const row = Math.floor((sizes[last]! - 1) / columns) * columns;
+  return starts[last]! + Math.min(row + column, sizes[last]! - 1);
+}
+
+/**
  * The reactions after the reader turns `emoji` on or off: a count up and the reader among who put it, or down and the
  * reader gone (a reaction no one has left taken away); turned on where none was, a new one at the end.
  */

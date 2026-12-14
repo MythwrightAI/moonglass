@@ -155,3 +155,75 @@
   color: var(--mg-error);
   font-size: calc(12px * var(--mg-size));
 }
+
+/* Grouped as Mythwright's picker (decision 0136, gap 156): 320 px wide and 330 tall with the popover's line, 10 px in, the box 32 px tall, cells
+   32 px tall sharing the row's width among as many as fit at 32, the app's own under Custom with Add emoji at its right
+   and the rest under Emoji, each head at 11.5 px and 600 in the dim ink; the foot 26 px, what Enter would choose at its
+   left and how many are offered at its right in the faint ink. */
+.mg-emoji-picker[data-look='grouped'] {
+  width: min(318px, calc(100vw - 18px));
+  height: min(328px, calc(100vh - 18px));
+  padding: 10px;
+}
+
+.mg-emoji-picker[data-look='grouped'] .mg-emoji-find {
+  height: 32px;
+  min-height: 0;
+  box-sizing: border-box;
+}
+
+.mg-emoji-picker[data-look='grouped'] .mg-emoji-grid {
+  grid-template-columns: repeat(auto-fill, minmax(32px, 1fr));
+  overflow-x: hidden;
+}
+
+.mg-emoji-picker[data-look='grouped'] .mg-emoji-one {
+  width: 100%;
+  font-size: calc(20px * var(--mg-size));
+}
+
+.mg-emoji-head {
+  display: flex;
+  grid-column: 1 / -1;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+  padding: 0 4px;
+  color: var(--mg-dim);
+  font-size: calc(11.5px * var(--mg-size));
+  font-weight: 600;
+}
+
+.mg-emoji-add.mg-button {
+  height: 26px;
+  min-height: 0;
+  padding: 0 8px;
+  font-size: calc(12.5px * var(--mg-size));
+  font-weight: 400;
+}
+
+.mg-emoji-none.is-few {
+  padding: 6px;
+  color: var(--mg-faint);
+}
+
+.mg-emoji-picker[data-look='grouped'] .mg-emoji-foot {
+  justify-content: space-between;
+  gap: 8px;
+  height: 26px;
+}
+
+.mg-emoji-named {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.mg-emoji-count {
+  flex: none;
+  color: var(--mg-faint);
+}

@@ -2,12 +2,14 @@
 // its own that its check pictures alone. Tiles on the panel's ground (gap 157); a list of agents, one saying under its
 // line that it needs a key, in the warn ink with no ground, and Set beside it (gaps 134 and 135); a two-way choice
 // 32 px tall, its options 26 (gap 160); fields labelled in small capitals (gap 162); a table of grants whose rows are as
-// tall as their Withdraw, and flags in a panel turned by on and off, rows as tall as their buttons (gaps 163 and 178).
+// tall as their Withdraw, and flags in a panel turned by on and off, rows as tall as their buttons (gaps 163 and 178);
+// reactions whose picker is grouped as Mythwright's, the app's own under Custom with Add emoji (gap 156).
 
 import type { MoonGlass } from '../src/core/app.ts';
 import type { TableSource } from '../src/core/windowed.ts';
 import { useState } from 'preact/hooks';
-import { Badge, Field, FigureTable, Panel, Segmented, StatTile, TableView } from '../src/preact/index.ts';
+import type { Reaction } from '../src/core/emoji.ts';
+import { Badge, Field, FigureTable, ownEmoji, Panel, Reactions, Segmented, StatTile, TableView } from '../src/preact/index.ts';
 
 const AGENTS: { name: string; now: string; program: string; key?: string }[] = [
   { name: 'builder', now: 'Working on SO-52041', program: 'stand-in' },
@@ -102,6 +104,34 @@ function Flags({ app }: { app: MoonGlass }) {
   );
 }
 
+const OWN = [
+  ownEmoji('torque', `data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><rect x="1" y="1" width="14" height="14" fill="#f2b84b"/><path d="M4 12l6-6M9 4h3v3" stroke="#05070e" stroke-width="2" fill="none"/></svg>')}`, ['wrench']),
+  ownEmoji('shift', `data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><rect x="1" y="1" width="14" height="14" fill="#6aaaf0"/><path d="M4 8h8" stroke="#05070e" stroke-width="2"/></svg>')}`, ['night']),
+];
+
+function Reacted({ app, id, own }: { app: MoonGlass; id: string; own: typeof OWN }) {
+  const [reactions, setReactions] = useState<Reaction[]>([{ emoji: '👍', count: 1, who: ['Ana Moreno'], mine: false }]);
+  return (
+    <div class="demo-smallparts-reacted" data-reacted={id}>
+      <Reactions
+        label={`Reactions to the ${id} note`}
+        reactions={reactions}
+        me="me"
+        own={own}
+        pickerLook="grouped"
+        onAddEmoji={() => app.toasts.add('An emoji of the line to add')}
+        onToggle={(emoji, on) => {
+          setReactions((was) => {
+            const had = was.find((one) => one.emoji === emoji);
+            if (!had) return [...was, { emoji, count: 1, who: ['me'], mine: true }];
+            return was.map((one) => (one === had ? { ...had, count: had.count + (on ? 1 : -1), mine: on, who: on ? [...had.who, 'me'] : had.who.filter((who) => who !== 'me') } : one)).filter((one) => one.count > 0);
+          });
+        }}
+      />
+    </div>
+  );
+}
+
 export function addSmallParts(app: MoonGlass): void {
   app.commands.add({ id: 'view.open.small-parts', name: 'Open view: Small parts', paletteOnly: true, run: () => app.openView('small-parts') });
   app.views.add({
@@ -150,6 +180,10 @@ export function addSmallParts(app: MoonGlass): void {
           </section>
           <section class="demo-smallparts-part demo-smallparts-flags" data-part="flags" aria-label="Flags">
             <Flags app={app} />
+          </section>
+          <section class="demo-smallparts-part" data-part="emoji" aria-label="Reactions">
+            <Reacted app={app} id="first" own={[]} />
+            <Reacted app={app} id="second" own={OWN} />
           </section>
         </div>
       ),

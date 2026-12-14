@@ -240,7 +240,9 @@ A13. **Gaps 134 to 181 from the client** (the coordinator, 2026-12-14: Mythwrigh
    - **163, 178 and 158** (in 0.121.0): `FigureTable`'s `rowsAs` (`fit`, `middle`) and a column's `whole`, `Panel`'s
      `look="inset"`, `mg-button toggle`. Of 158 the credentials' rows are the client's to draw with `rowsAs="fit"`; the
      analytics rows (33.2 against TableView's 34) and a field's words at 12.5 are left.
-   - Left, most failing readings first (the client's heavy run at 0.105): **156** the emoji picker's own group, **168** a boxed member line, **167** a comment as a card draws it, **143
+   - **156** (in 0.122.0, decision 0136): `EmojiPicker`'s `look="grouped"` and `onAdd`, `groupedStep`, `Reactions`'
+     `pickerLook` and `onAddEmoji`.
+   - Left, most failing readings first (the client's heavy run at 0.105): **168** a boxed member line, **167** a comment as a card draws it, **143
      and 144** a peek's head holding the app's acts and prose read in a drawer, **139 and 140** cards with a cover and a
      top row's quiet button 20.3 px tall, **149** a tab's marks in a tools row, **169** a card's path
      drawn, what is left of **158**, and the rest with no reading failing on them

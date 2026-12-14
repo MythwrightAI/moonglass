@@ -1916,3 +1916,15 @@ app.menus.add({ id: 'people', title: 'Who takes part', look: 'people', width: 28
   with no rule under its head; a value turned by a press.
 
 `test/figurerows.mjs` with the shot `rows-fit`, the two parts alone. The demo's Small parts, from the palette.
+
+## An emoji picker in groups
+
+```tsx
+<Reactions … own={teamEmoji} pickerLook="grouped" onAddEmoji={() => openAddEmoji()} />
+<EmojiPicker label="Add a reaction" look="grouped" own={teamEmoji} onAdd={…} onChoose={…} onClose={…} />
+```
+
+- Gap 156 (decision 0136): the app's own under Custom with Add emoji, the rest under Emoji, 35.5 px cells under a 298
+  px box, the count at the foot; the arrows keep their column across the groups.
+
+`test/emojigroups.mjs` with the shot `emoji-groups`. The demo's Small parts, from the palette.

@@ -11,7 +11,7 @@ import type { ComponentChildren } from 'preact';
 import { render } from 'preact';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { EmojiItem, Reaction } from '../core/emoji.ts';
-import { chosenRecent, EMOJI_SET, emojiFound, gridStep, reactedSaid, toggled } from '../core/emoji.ts';
+import { chosenRecent, EMOJI_SET, emojiFound, gridStep, groupedStep, reactedSaid, toggled } from '../core/emoji.ts';
 import { tooltip } from '../core/tooltip.ts';
 import { Popover } from './fields.tsx';
 import { Glyph } from './glyphs.tsx';
@@ -37,15 +37,32 @@ export interface EmojiPickerProps {
   onRecent?: (recent: string[]) => void;
   onChoose: (emoji: string) => void;
   onClose: () => void;
+  /**
+   * `grouped` (decision 0136, gap 156): as Mythwright's picker, 320 px wide and 10 px in, its cells as wide as the row
+   * shares among eight, the app's own under Custom and the rest under Emoji, each beginning its own row, and the count of
+   * what is offered at the foot. The kit's own picker where none is said.
+   */
+  look?: 'grouped';
+  /** Add emoji at Custom's head, as the app adds one (`grouped`): under it, while there are none, "None yet: add the first." */
+  onAdd?: () => void;
 }
 
-export function EmojiPicker({ label, own = [], recent: given, onRecent, onChoose, onClose }: EmojiPickerProps) {
+export function EmojiPicker({ label, own = [], recent: given, onRecent, onChoose, onClose, look, onAdd }: EmojiPickerProps) {
   const id = useRef(`mg-emoji-${++made}`).current;
   const [typed, setTyped] = useState('');
   const [kept, setKept] = useState<readonly string[]>([]);
   const recent = given ?? kept;
   const items = useMemo(() => [...own, ...EMOJI_SET], [own]);
-  const found = useMemo(() => emojiFound(items, typed, recent), [items, typed, recent]);
+  const grouped = look === 'grouped';
+  // Grouped, the app's own first under Custom, the rest after them under Emoji.
+  const found = useMemo(() => {
+    const all = emojiFound(items, typed, recent);
+    if (!grouped) return all;
+    const mine = new Set(own.map((one) => one.emoji));
+    return [...all.filter((one) => mine.has(one.emoji)), ...all.filter((one) => !mine.has(one.emoji))];
+  }, [items, typed, recent, grouped]);
+  const mineFound = grouped ? found.filter((one) => own.some((mine) => mine.emoji === one.emoji)).length : 0;
+  const custom = grouped && (own.length > 0 || onAdd !== undefined);
   const [at, setAt] = useState(0);
   const [inGrid, setInGrid] = useState(false);
   const here = Math.min(at, Math.max(0, found.length - 1));
@@ -73,12 +90,19 @@ export function EmojiPicker({ label, own = [], recent: given, onRecent, onChoose
     if (!key || (!inGrid && key !== 'down')) return;
     event.preventDefault();
     if (!inGrid) return void (setInGrid(true), setAt(0));
+    if (grouped) {
+      // As many to a row as the grid lays: its cells share the row's width.
+      const columns = grid.current ? getComputedStyle(grid.current).gridTemplateColumns.split(' ').filter(Boolean).length || COLUMNS : COLUMNS;
+      const next = groupedStep(here, key, columns, [mineFound, found.length - mineFound]);
+      return void (next === null ? setInGrid(false) : setAt(next));
+    }
     if (key === 'up' && here < COLUMNS) return void setInGrid(false);
     setAt(gridStep(here, key, COLUMNS, found.length));
   };
-  const named = inGrid ? found[here] : undefined;
+  // Grouped, the one Enter would choose is named at the foot from the first, as Mythwright's picker names it.
+  const named = inGrid || grouped ? found[here] : undefined;
   return (
-    <div class="mg-emoji-picker" role="dialog" aria-label={label} onKeyDown={onKeyDown}>
+    <div class="mg-emoji-picker" role="dialog" aria-label={label} data-look={look} onKeyDown={onKeyDown}>
       <input
         ref={box}
         class="mg-input mg-emoji-find"
@@ -92,8 +116,24 @@ export function EmojiPicker({ label, own = [], recent: given, onRecent, onChoose
         onInput={(event) => (setTyped(event.currentTarget.value), setAt(0), setInGrid(false))}
       />
       <div ref={grid} id={`${id}-grid`} class="mg-emoji-grid" role="listbox" aria-label="Emoji">
+        {custom && (
+          <div class="mg-emoji-head" role="presentation">
+            <span>Custom</span>
+            {onAdd && (
+              <button type="button" class="mg-button ghost mg-emoji-add" onMouseDown={(event) => event.preventDefault()} onClick={onAdd}>
+                Add emoji
+              </button>
+            )}
+          </div>
+        )}
+        {custom && own.length === 0 && !typed.trim() && <p class="mg-emoji-none is-few">None yet: add the first.</p>}
         {found.length === 0 && <p class="mg-emoji-none">No emoji is called that.</p>}
-        {found.map((one, index) => (
+        {found.map((one, index) => [
+          custom && index === mineFound && (
+            <div key="emoji-head" class="mg-emoji-head" role="presentation">
+              <span>Emoji</span>
+            </div>
+          ),
           <button
             key={one.emoji}
             id={`${id}-${index}`}
@@ -109,17 +149,18 @@ export function EmojiPicker({ label, own = [], recent: given, onRecent, onChoose
             onClick={() => choose(one.emoji)}
           >
             <EmojiFace item={one} emoji={one.emoji} />
-          </button>
-        ))}
+          </button>,
+        ])}
       </div>
       <p class="mg-emoji-foot" aria-live="polite">
         {named ? (
-          <>
+          <span class="mg-emoji-named">
             <EmojiFace item={named} emoji={named.emoji} /> {named.name}
-          </>
+          </span>
         ) : (
-          <span class="mg-emoji-hint">↓ into the emoji, Enter to choose</span>
+          <span class="mg-emoji-hint">{grouped ? '' : '↓ into the emoji, Enter to choose'}</span>
         )}
+        {grouped && <span class="mg-emoji-count">{found.length === 1 ? '1 emoji' : `${found.length} emoji`}</span>}
       </p>
     </div>
   );
@@ -159,9 +200,12 @@ export interface ReactionsProps {
   onRecent?: (recent: string[]) => void;
   /** Without it, no + to add one: the chips alone. */
   adding?: boolean;
+  /** The picker's look and its Add emoji (`EmojiPicker`'s, decision 0136). */
+  pickerLook?: 'grouped';
+  onAddEmoji?: () => void;
 }
 
-export function Reactions({ label, reactions, me, onToggle, own = [], recent, onRecent, adding = true }: ReactionsProps) {
+export function Reactions({ label, reactions, me, onToggle, own = [], recent, onRecent, adding = true, pickerLook, onAddEmoji }: ReactionsProps) {
   // Drawn at once as the reader turns one; the app's reactions again once it has answered, or put back where refused.
   const [shown, setShown] = useState<readonly Reaction[] | null>(null);
   const [said, setSaid] = useState<string | null>(null);
@@ -211,6 +255,8 @@ export function Reactions({ label, reactions, me, onToggle, own = [], recent, on
           own={own}
           recent={recent}
           onRecent={onRecent}
+          look={pickerLook}
+          onAdd={onAddEmoji && (() => (setOpen(false), onAddEmoji()))}
           onChoose={(emoji) => {
             setOpen(false);
             plus.current?.focus();

@@ -4,6 +4,18 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.122.0 (2026-12-14)
+
+An emoji picker in groups (gap 156; decision 0136).
+
+- `EmojiPicker`'s `look="grouped"`: as Mythwright's, 320 px with its line and 10 px in, the box 32 px tall, cells sharing
+  the row among eight (35.5 by 32), the app's own under Custom and the rest under Emoji, each head at 11.5 px and 600, the
+  count of what is offered at the foot and the one Enter would choose named beside it. `onAdd` puts Add emoji at Custom's
+  head, with "None yet: add the first." under it while there are none.
+- `groupedStep`: the arrows in a grid of groups, keeping their column from one group into the next.
+- `Reactions`' `pickerLook` and `onAddEmoji` hand them to its picker.
+- The demo's Small parts have two lines of reactions; `test/emojigroups.mjs` with the shot `emoji-groups`.
+
 ## 0.121.0 (2026-12-14)
 
 A table's rows as tall as what they hold (gaps 163, 178 and 158).

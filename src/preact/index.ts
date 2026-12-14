@@ -135,7 +135,7 @@ export { propertiesShown, shownSaid, VIEW_PARTS, ViewEditing } from '../core/vie
 export type { ViewPart } from '../core/viewparts.ts';
 export type { SignInField, SignInProps, SignInWay } from './signin.tsx';
 export type { EmojiPickerProps, ReactionsProps } from './emoji.tsx';
-export { chosenRecent, colonTyping, EMOJI_SET, emojiFound, gridStep, ownEmoji, putEmoji, reactedSaid, shortcodeFound, shortcodeOf, shortcodeWhole, toggled as reactionToggled } from '../core/emoji.ts';
+export { chosenRecent, colonTyping, EMOJI_SET, emojiFound, gridStep, groupedStep, ownEmoji, putEmoji, reactedSaid, shortcodeFound, shortcodeOf, shortcodeWhole, toggled as reactionToggled } from '../core/emoji.ts';
 export type { EmojiItem, Reaction } from '../core/emoji.ts';
 export { IconFace, IconPicker, iconSaid, PageIconHead } from './iconpick.tsx';
 export type { DrawIcon, IconFaceProps, IconPickerProps, PageIconHeadProps } from './iconpick.tsx';

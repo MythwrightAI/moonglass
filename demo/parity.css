@@ -161,3 +161,7 @@
   color: var(--mg-faint);
   font-size: calc(12px * var(--mg-size));
 }
+
+.demo-smallparts-reacted {
+  padding: 4px 0;
+}

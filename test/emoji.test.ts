@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { chosenRecent, colonTyping, EMOJI_SET, emojiFound, gridStep, ownEmoji, putEmoji, reactedSaid, shortcodeFound, shortcodeOf, shortcodeWhole, toggled } from '../src/core/emoji.ts';
+import { chosenRecent, colonTyping, EMOJI_SET, emojiFound, gridStep, groupedStep, ownEmoji, putEmoji, reactedSaid, shortcodeFound, shortcodeOf, shortcodeWhole, toggled } from '../src/core/emoji.ts';
 import type { Reaction } from '../src/core/emoji.ts';
 
 const items = [...EMOJI_SET, ownEmoji('shipit', 'pictures/shipit.png', ['squirrel'])];
@@ -82,4 +82,22 @@ test('a whole shortcode is its emoji where one is called exactly that; an app\'s
 test('an emoji put for a shortcode takes its place with a space after it, unless one follows', () => {
   assert.deepEqual(putEmoji('hi :thu', 7, 3, '👍'), { text: 'hi 👍 ', caret: 3 + '👍 '.length });
   assert.deepEqual(putEmoji('hi :thu there', 7, 3, '👍'), { text: 'hi 👍 there', caret: 3 + '👍'.length });
+});
+
+test('the arrows move about a grid of groups, each beginning its own row, across from one group into the next', () => {
+  // Three of the app's own on a row of their own, then twenty under Emoji: 0 1 2 | 3 … 10 | 11 … 18 | 19 … 22.
+  const sizes = [3, 20];
+  assert.equal(groupedStep(1, 'down', 8, sizes), 4);
+  assert.equal(groupedStep(4, 'up', 8, sizes), 1);
+  assert.equal(groupedStep(9, 'up', 8, sizes), 2);
+  assert.equal(groupedStep(1, 'up', 8, sizes), null);
+  assert.equal(groupedStep(2, 'right', 8, sizes), 3);
+  assert.equal(groupedStep(3, 'left', 8, sizes), 2);
+  assert.equal(groupedStep(14, 'down', 8, sizes), 22);
+  assert.equal(groupedStep(22, 'down', 8, sizes), 22);
+  assert.equal(groupedStep(5, 'end', 8, sizes), 22);
+  assert.equal(groupedStep(5, 'home', 8, sizes), 0);
+  // No own emoji: a grid of one group, ↑ from its first row leaving it.
+  assert.equal(groupedStep(3, 'down', 8, [0, 20]), 11);
+  assert.equal(groupedStep(3, 'up', 8, [0, 20]), null);
 });
