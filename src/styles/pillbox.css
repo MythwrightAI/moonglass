@@ -1,0 +1,223 @@
+/* A box of pills put in order (gap 119, preact/pillbox.tsx), measured as Mythwright's (`style.css`'s `.field-of-pills`,
+   `.select`, `.select-field`, `.select-menu`, `.select-option`, `.tag`): the words over it at 12 px in the dim ink, 4 px
+   above the box; the box 34 px tall at least, 5 by 8 px in, its tags 6 px apart, each 21 px tall and 7 px in at 12.5 px
+   in its tone with a 14 px ×; the word typed at 13 px on a line 22 px tall. Its options under it, 6 px in at the top and
+   4 at the sides and foot, a quiet line over them at 11.5 px and 600, each option a row 29 px tall 8 px in with its grip
+   12 px wide, its tag and a tick at the right; 232 px of them at most before they scroll. Square corners. */
+
+.mg-pillbox-field {
+  display: grid;
+  gap: 4px;
+  justify-items: stretch;
+  min-width: 0;
+  color: var(--mg-dim);
+  font-size: calc(12px * var(--mg-size));
+}
+
+.mg-pillbox {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  min-height: calc(36px * var(--mg-tall));
+  box-sizing: border-box;
+  padding: 5px 8px;
+  border: 1px solid var(--mg-line-strong);
+  border-radius: var(--mg-radius);
+  background: var(--mg-bg);
+  color: var(--mg-text);
+  cursor: text;
+}
+
+.mg-pillbox[data-open] {
+  border-color: var(--mg-dim);
+}
+
+.mg-pillbox-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  max-width: 100%;
+  height: calc(21px * var(--mg-tall));
+  box-sizing: border-box;
+  padding: 0 7px;
+  overflow: hidden;
+  border-radius: var(--mg-radius);
+  background: color-mix(in srgb, var(--mg-tag, var(--mg-faint)) 18%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--mg-tag, var(--mg-faint)) 46%, transparent);
+  color: var(--mg-text);
+  font-size: calc(12.5px * var(--mg-size));
+  line-height: calc(21px * var(--mg-tall));
+  white-space: nowrap;
+}
+
+.mg-pillbox-words {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.mg-pillbox-x {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 14px;
+  height: 14px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--mg-radius-small);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: calc(13px * var(--mg-size));
+  line-height: 1;
+  opacity: 0.6;
+  cursor: pointer;
+}
+
+.mg-pillbox-x:hover {
+  opacity: 1;
+  background: color-mix(in srgb, var(--mg-text) 14%, transparent);
+}
+
+.mg-pillbox-input {
+  flex: 1;
+  min-width: 60px;
+  height: calc(22px * var(--mg-tall));
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--mg-text);
+  font: inherit;
+  font-size: calc(13px * var(--mg-size));
+  outline: none;
+}
+
+.mg-pillbox .mg-pillbox-input:is(:focus, :focus-visible) {
+  outline: none;
+  box-shadow: none;
+}
+
+.mg-pillbox-said {
+  margin: 0;
+  color: var(--mg-error);
+  overflow-wrap: anywhere;
+}
+
+.mg-pillbox-note {
+  color: var(--mg-faint);
+}
+
+.mg-popup.mg-pillbox-pop {
+  border-color: var(--mg-dim);
+  background: var(--mg-bg);
+}
+
+.mg-pillbox-menu {
+  box-sizing: border-box;
+  max-width: calc(100vw - 16px);
+  padding: 6px 4px 4px;
+}
+
+.mg-pillbox-menuhint {
+  padding: 2px 8px 6px;
+  color: var(--mg-faint);
+  font-size: calc(11.5px * var(--mg-size));
+  font-weight: 600;
+}
+
+.mg-pillbox-menu [role='listbox'] {
+  max-height: 232px;
+  overflow: auto;
+}
+
+.mg-pillbox-option {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: calc(29px * var(--mg-tall));
+  padding: 0 8px;
+  border-radius: var(--mg-radius);
+  color: var(--mg-text);
+  cursor: pointer;
+}
+
+.mg-pillbox-option.is-marked {
+  background: var(--mg-hover, rgba(255, 255, 255, 0.05));
+}
+
+.mg-pillbox-option.is-dragged {
+  background: color-mix(in srgb, var(--mg-text) 10%, transparent);
+}
+
+.mg-pillbox-grip {
+  flex: none;
+  width: 12px;
+  color: var(--mg-faint);
+  font-size: calc(13px * var(--mg-size));
+  line-height: 1;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+
+.mg-pillbox-grip.is-still {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.mg-pillbox-option.is-dragged .mg-pillbox-grip {
+  cursor: grabbing;
+}
+
+.mg-pillbox-check {
+  margin-left: auto;
+  color: var(--mg-dim);
+  font-size: calc(12px * var(--mg-size));
+}
+
+.mg-pillbox-create {
+  color: var(--mg-dim);
+  font-size: calc(12px * var(--mg-size));
+}
+
+.mg-pillbox-none {
+  padding: 8px;
+  color: var(--mg-faint);
+  font-size: calc(12px * var(--mg-size));
+}
+
+/* Lines that open what they name, as Mythwright's System › Version lists its releases and guides: quiet buttons the
+   width of their list, 4 by 8 px in, 28 px tall at least and as tall as their words, 2 px apart (gap 119). */
+.mg-button-lines {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.mg-button-lines > li {
+  min-width: 0;
+}
+
+.mg-control.mg-button.mg-button-line {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 8px;
+  width: 100%;
+  min-width: 0;
+  height: auto;
+  min-height: calc(28px * var(--mg-tall));
+  padding: 4px 8px;
+  font-size: calc(13px * var(--mg-size));
+  line-height: 1.45;
+  text-align: left;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}

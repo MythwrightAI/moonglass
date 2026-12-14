@@ -874,6 +874,23 @@ const icons = [{ name: 'calendar', words: 'date,schedule' }, …];
 
 `test/records.mjs` with the shot `record-details`. The demo's Records, from the palette.
 
+## A plain dialog, a box of pills put in order, and lines that open what they name
+
+```tsx
+<Dialog open={open} onClose={close} label="The board's columns" look="plain" footer={<><button>Cancel</button><button class="mg-control mg-button primary">Apply</button></>}>
+  <PillBox label="Columns" chosen={columns} makes ordered hint="Left to right. Type to add one; drag one by its grip."
+    onChange={(next) => (next.length ? setColumns(next) : 'A board needs one column at least.')} />
+</Dialog>
+<ul class="mg-button-lines"><li><button class="mg-control mg-button quiet mg-button-line">{release.title}</button></li></ul>
+```
+
+- Decision 0114, gap 119: Mythwright's small dialog (420 px, no head bar, 22 px in), the board's columns as an ordered
+  box of pills, System's Version's lines (28.85 px with one line of words).
+- `PillBox` keeps one let go as an option, unticked, to be chosen again; a sentence the app answers is said under it
+  and the change put back.
+
+`test/pillbox.test.ts`, `test/columns.mjs` with the shot `pill-box`. The demo's Columns, from the palette.
+
 ## A design canvas's marks, and snapping
 
 ```tsx

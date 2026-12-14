@@ -187,3 +187,26 @@
   background: transparent;
   box-shadow: none;
 }
+
+/* As Mythwright's small dialogs (gap 119, decision 0114): no bar at the head, its title at 15 px and 650 over its words,
+   22 px in and 14 px between its parts, the foot the last of them with no line over it; 420 px wide unless the app says. */
+.mg-dialog[data-look='plain'] {
+  --mg-dialog-width: min(420px, calc(100vw - 32px));
+}
+
+.mg-dialog[data-look='plain'] .mg-dialog-body {
+  display: grid;
+  align-content: start;
+  gap: 14px;
+  padding: 22px;
+}
+
+.mg-dialog-title.mg-dialog-plaintitle {
+  font-weight: 650;
+}
+
+.mg-dialog[data-look='plain'] .mg-dialog-foot {
+  align-items: center;
+  padding: 0;
+  border-top: 0;
+}

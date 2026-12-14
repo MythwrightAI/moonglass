@@ -4,6 +4,21 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.92.0 (2026-12-14)
+
+A dialog drawn as Mythwright's small ones, a box of pills put in order, and lines that open what they name (gap 119;
+decision 0114).
+
+- `Dialog look="plain"`: no head bar or close button, the title over the words, 22 px in and 14 px between its parts,
+  the footer the last of them, 420 px wide unless `width` says.
+- `PillBox`: the chosen as tags in their order (21 px, 12.5 px, a 14 px ×) in a box 36 px tall at least; typed into,
+  the options under it (rows of 29 px, a quiet line over them), a word that is none offered to be made (`makes`), an
+  option moved by its 12 px grip or Alt and an arrow (`ordered`), Backspace letting the last go, Esc closing the
+  options; every change the app's, a refusal said under it. The plain values in `src/core/pillbox.ts`.
+- `mg-button-line` in an `mg-button-lines` list: a quiet button as wide as its list, 4 by 8 px in, 28.85 px tall with
+  one line of words (System's Version).
+- The demo's Columns (from the palette); `test/columns.mjs` with the shot `pill-box`.
+
 ## 0.91.0 (2026-12-14)
 
 A record's properties as Mythwright's details list, and a row's Open in its first cell (gap 118; decision 0113).

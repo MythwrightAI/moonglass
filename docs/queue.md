@@ -48,6 +48,8 @@ demo entries, a decision entry, `docs/parts.md` and the changelog. Versions stay
 - 0.90.0 (gap 112, moonglass-25): `icons.mjs` passed in three copies at once; `start` and `reactions` on its tree.
 - 0.91.0 (gap 118, moonglass-26): `records.mjs` passed in three copies at once; `designside`, `grids`, `workshops` and
   `cards` on its tree.
+- 0.92.0 (gap 119, moonglass-27): `columns.mjs` passed in three copies at once; `kit`, `trials`, `settings`, `drawer` and
+  `glides` on its tree.
 
 ## Next, in order
 
@@ -144,7 +146,8 @@ A8. **Gaps 118 and 119 from the client** (the coordinator, 2026-12-14, after 112
      look="details"`, a table's `openButton`, decision 0113).
    - **119**: a dialog 420 px wide with no head bar, its title over its words; an ordered box of pills, each with its ×,
      typed into to add one and dragged by a grip to move it (the board's columns dialog); System's Version's release
-     lines as quiet buttons 28.8 px tall.
+     lines as quiet buttons 28.8 px tall. Done in 0.92.0 (`Dialog look="plain"`, `PillBox`, `mg-button-line`, decision
+     0114).
 B. **The sign-in part**, in 0.75.0 (moonglass-10), drafted and kept outside the repository in
    `compare/target/mg-signin-wip/` beside the workspace (the part, its stylesheet, the demo page, the check, its
    parts section and decision 0095 written as drafts). Left to do: the tokens `signin-width` (420), `signin-pad` (22)

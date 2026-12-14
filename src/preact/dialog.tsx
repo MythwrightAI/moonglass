@@ -30,6 +30,12 @@ export interface DialogProps {
   size?: 'small' | 'medium' | 'large';
   /** Its width in pixels where the app sets it (gap 98: Mythwright's forms are 600), within the window; its size's where not. */
   width?: number;
+  /**
+   * `plain`: as Mythwright's small dialogs (gap 119, decision 0114), no bar at its head and no close button: its title
+   * over its words, 22 px in and 14 px between its parts, its foot the last of them, 420 px wide unless `width` says.
+   * Esc, a click on the scrim or a Cancel of the app's close it. No sections.
+   */
+  look?: 'usual' | 'plain';
   /** Whether a click on the scrim closes it (the default). */
   scrimCloses?: boolean;
   /** Sections listed down its left; the one shown is `section`, and `onSection` is told of another chosen. */
@@ -49,13 +55,14 @@ function focusAt(sheet: HTMLElement | null): FocusAt {
 }
 
 export function Dialog(props: DialogProps) {
-  const { open, onClose, label, size = 'medium', scrimCloses = true, sections = [], section } = props;
+  const { open, onClose, label, size = 'medium', scrimCloses = true, sections = [], section, look = 'usual' } = props;
+  const plain = look === 'plain';
   const sheet = useRef<HTMLDivElement>(null);
   const opener = useRef<HTMLElement | null>(null);
   const wasOpen = useRef(false);
   const shown = usePresence(open, { kind: 'pop', origin: 'center' });
   const scrim = usePresence(open, { kind: 'fade' });
-  const listed = sections.length > 1;
+  const listed = !plain && sections.length > 1;
   const chosen = sections.find((one) => one.id === section) ?? sections[0];
 
   // In as it opens, back as it closes, before the page is painted; and Esc wherever the keyboard is while it is open.
@@ -119,6 +126,7 @@ export function Dialog(props: DialogProps) {
           class={`mg-dialog mg-dialog-${size}${listed ? ' has-sections' : ''}${props.class ? ` ${props.class}` : ''} ${shown.class}`}
           style={props.width ? { ...shown.style, '--mg-dialog-width': `min(${props.width}px, calc(100vw - 32px))` } : shown.style}
           data-presence={shown.phase}
+          data-look={plain ? 'plain' : undefined}
           role="dialog"
           aria-modal="true"
           aria-label={label}
@@ -126,6 +134,7 @@ export function Dialog(props: DialogProps) {
           inert={shown.inert}
           onKeyDown={onKeyDown}
         >
+          {!plain && (
           <header class="mg-dialog-head">
             <h2 class="mg-dialog-title">{label}</h2>
             <button type="button" class="mg-dialog-close" aria-label={`Close ${label}`} {...tooltip('Close', 'Esc')} onClick={() => onClose('toggle')}>
@@ -134,6 +143,7 @@ export function Dialog(props: DialogProps) {
               </svg>
             </button>
           </header>
+          )}
           <div class="mg-dialog-main">
             {listed && (
               <div class="mg-dialog-sections" role="tablist" aria-orientation="vertical" aria-label={label} onKeyDown={onListKey}>
@@ -158,11 +168,13 @@ export function Dialog(props: DialogProps) {
               </div>
             )}
             <section id="mg-dialog-panel" class="mg-dialog-body" role={listed ? 'tabpanel' : undefined} aria-labelledby={listed && chosen ? `mg-dialog-tab-${chosen.id}` : undefined}>
+              {plain && <h2 class="mg-dialog-title mg-dialog-plaintitle">{label}</h2>}
               {listed && chosen && <h3 class="mg-dialog-section-title">{chosen.title}</h3>}
               {props.children}
+              {plain && props.footer && <footer class="mg-dialog-foot">{props.footer}</footer>}
             </section>
           </div>
-          {props.footer && <footer class="mg-dialog-foot">{props.footer}</footer>}
+          {!plain && props.footer && <footer class="mg-dialog-foot">{props.footer}</footer>}
         </div>
       )}
     </>
