@@ -57,6 +57,9 @@ demo entries, a decision entry, `docs/parts.md` and the changelog. Versions stay
   `changes` failed on 0.106.0's find field taking the keyboard a frame late, mended in 0.111.1, after which `changes` passed
   in six copies and `filepage` and `logs` in three.
 - The whole suite on 0.111.1's tree (fc964ee), the batch's end, covering 0.106.0 to 0.111.1: 103 of 103 passed.
+- The whole suite on 0.124.0's tree (befdcc6), the batch's end, covering 0.118.0 to 0.124.0: 114 of 114 passed.
+- 0.119.0 to 0.124.0 (moonglass-52 to 57): each new check (`menulooks`, `figurerows`, `emojigroups`, `reading`) and
+  `tools` changed passed in three copies at once; the checks each version touched passed on its tree.
 - 0.118.0 (gap 162, moonglass-51): `capsfield.mjs` passed in three copies at once; `fields`, `forms`, `tiles`, `pair`
   and `needskey` on its tree.
 - The whole suite on 0.117.0's tree (e32aea1), the batch's end, covering 0.112.0 to 0.117.0: 109 of 109 passed.
