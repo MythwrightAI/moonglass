@@ -4,6 +4,14 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.124.0 (2026-12-14)
+
+A tab's marks in a tools row (gap 149).
+
+- `ViewTabItem`'s `after` (a mark after the name, 12 px in the faint ink: a page pinned for everyone) and `count` (in the
+  faint ink after the name: Pinned 2).
+- The demo's Tools have a Pinned tab counted and the Spec marked before and after; `test/tools.mjs` measures them.
+
 ## 0.123.0 (2026-12-14)
 
 What a card's peek holds as Mythwright draws it (gaps 168, 143 and 144).

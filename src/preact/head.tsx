@@ -249,6 +249,13 @@ export interface ViewTabItem {
   id: string;
   name: string;
   icon?: ComponentChildren;
+  /**
+   * A mark after its name (gap 149, Mythwright's pin on a tab pinned for everyone), in the faint ink; the app says what
+   * it means in the mark's own label.
+   */
+  after?: ComponentChildren;
+  /** A count after its name in the faint ink (Mythwright's Pinned 3). */
+  count?: number | string;
   /** What its × says, where it may be taken away (`onDrop`): drawn on the tab shown and one pointed at, and Delete on it. */
   drop?: string;
 }
@@ -317,6 +324,8 @@ export function ViewTabs({ label, tabs, at, onPick, menu, renaming, onRenamed, o
           >
             {one.icon && <span class="mg-viewtab-icon">{one.icon}</span>}
             <span class="mg-viewtab-name">{one.name}</span>
+            {one.count !== undefined && <span class="mg-viewtab-count">{one.count}</span>}
+            {one.after && <span class="mg-viewtab-after">{one.after}</span>}
             {one.drop && onDrop && (
               <span
                 class="mg-viewtab-drop"

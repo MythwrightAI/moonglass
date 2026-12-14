@@ -228,8 +228,8 @@ menu with Choose icon… over the kit's lines, the picker under the head, the ic
 `library-icons`),
 `node test/tools.mjs` (the Tools in grid iron: a tools panel's row of tabs measured as Mythwright's beside a channel, a
 tab's × shown as it is pointed at, a tab taken away by its × and by Delete, + and the wheel, » folding it; the Docs'
-group heads, a fold pressed anywhere and Enter, Add a document at the head's right, lines of two rows and their room; the
-shot `tools-docs`),
+group heads, a fold pressed anywhere and Enter, Add a document at the head's right, lines of two rows and their room; a
+pinned page's marks before and after its name and Pinned counted; the shot `tools-docs`),
 `node test/tones.mjs` (the Tools' Board tab in grid iron: card types each a tone's mark beside its name measured as
 Mythwright's, the nine swatches of New type's colour, one chosen by a press and by the arrows, Home and End, one stop of
 Tab, a type made in it; the shot `tone-choice`),

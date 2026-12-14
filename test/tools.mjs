@@ -4,7 +4,8 @@
 // Delete, + adding one, the wheel turning a row too narrow, » folding the panel away; Docs' groups headed as
 // Mythwright's, a boxed fold 26 px tall with the name in 11 px capitals on 15.95 and the count after it, Add a document
 // 26 px tall at the head's right, groups 10 px apart and lines 4, a document's line 38.5 px (13 on 16.9 over 12 on
-// 15.6). Its shot `tools-docs`.
+// 15.6); a pinned page's kind before its name and the pin after it, Pinned counted after its name (gap 149). Its shot
+// `tools-docs`.
 //
 //   node test/tools.mjs [address] [--accept]   the address defaults to http://127.0.0.1:7791 (./serve first)
 
@@ -17,7 +18,7 @@ const pictures = baselines('tools', said);
 const browser = await launch();
 const view = '.mg-view:not([hidden]) .demo-tools';
 const panel = `${view} .demo-tools-panel`;
-const TABS = { Thread: 'thread', Docs: 'docs', Channel: 'channel', Board: 'board', Spec: 'pinned', 'Pinned 6': 'own-6' };
+const TABS = { Thread: 'thread', Docs: 'docs', Channel: 'channel', Board: 'board', Pinned: 'pins', Spec: 'pinned', 'Pinned 6': 'own-6' };
 const tab = (name) => `${panel} .mg-viewtab[data-tab="${TABS[name]}"]`;
 const line = (id) => `${panel} .mg-outline-line[data-line="${id}"]`;
 
@@ -64,7 +65,25 @@ try {
   const drops = await page.evaluate((panel) => [...document.querySelectorAll(`${panel} .mg-viewtab`)].map((one) => [one.querySelector('.mg-viewtab-name').textContent, one.querySelector('.mg-viewtab-drop') ? getComputedStyle(one.querySelector('.mg-viewtab-drop')).opacity : '-']), panel);
   said(row['padding-top'] === '14px' && row['padding-left'] === '10px' && row['padding-right'] === '10px' && near(list.y, aside.y + 14) && near(docs.height, list.height) && docs.height >= 30 && near(fold.x, aside.x + 10.5, 1), `the row is ${row['padding-top']} under the panel's top and ${row['padding-left']} in, » first, the tabs ${docs.height} px tall down to its foot`);
   said(docs['font-weight'] === '600' && docs['box-shadow'].includes('-2px') || (await page.$(`${panel} .mg-viewtabs-mark`)) !== null, `the tab shown is at ${docs['font-weight']} with the accent's line under it, the others dimmer (${channel.color})`);
-  said(drops.map((one) => one.join(':')).join(' ') === 'Thread:0 Docs:- Channel:- Board:- Spec:0', `a × only on the tabs that may be taken away, unseen until shown or pointed at (${drops.map((one) => one.join(':')).join(' ')})`);
+  said(drops.map((one) => one.join(':')).join(' ') === 'Thread:0 Docs:- Channel:- Board:- Pinned:- Spec:0', `a × only on the tabs that may be taken away, unseen until shown or pointed at (${drops.map((one) => one.join(':')).join(' ')})`);
+  // A tab's marks (gap 149): the page pinned for everyone its kind's mark before its name and the pin after it, faint and
+  // 12 px; the channel's pinned messages counted after the name in the faint ink.
+  const marks = await page.evaluate((panel) => {
+    const probe = document.createElement('span');
+    probe.style.color = 'var(--mg-faint)';
+    document.body.append(probe);
+    const faint = getComputedStyle(probe).color;
+    probe.remove();
+    const spec = document.querySelector(`${panel} .mg-viewtab[data-tab="pinned"]`);
+    const name = spec.querySelector('.mg-viewtab-name').getBoundingClientRect();
+    const icon = spec.querySelector('.mg-viewtab-icon').getBoundingClientRect();
+    const after = spec.querySelector('.mg-viewtab-after');
+    const pin = after.querySelector('svg').getBoundingClientRect();
+    const count = document.querySelector(`${panel} .mg-viewtab[data-tab="pins"] .mg-viewtab-count`);
+    return { faint, before: icon.right <= name.left, after: pin.left >= name.right, pin: pin.width, ink: getComputedStyle(after).color, said: after.querySelector('[role="img"]')?.getAttribute('aria-label'), count: count?.textContent, countInk: count && getComputedStyle(count).color };
+  }, panel);
+  said(marks.before && marks.after && marks.pin === 12 && marks.ink === marks.faint && marks.said === 'Pinned for everyone', `a pinned page's kind before its name and the pin after it, ${marks.pin} px in the faint ink ("${marks.said}")`);
+  said(marks.count === '2' && marks.countInk === marks.faint, `Pinned counted after its name in the faint ink (${marks.count})`);
   await page.hover(tab('Thread'));
   await page.waitForFunction((selector) => getComputedStyle(document.querySelector(`${selector} .mg-viewtab-drop`)).opacity === '1', tab('Thread'));
   const cross = await measure(`${tab('Thread')} .mg-viewtab-drop`);
@@ -80,7 +99,7 @@ try {
   await page.waitForSelector(`${tab('Spec')}[aria-selected="true"]`);
   await page.keyboard.press('Delete');
   await toast('Spec closed');
-  await page.waitForSelector(`${tab('Board')}[aria-selected="true"]`);
+  await page.waitForSelector(`${tab('Pinned')}[aria-selected="true"]`);
   said(true, 'a tab is taken away by its ×, and by Delete on it, the one before it shown in its place');
   for (let n = 0; n < 6; n += 1) await page.click(`${panel} .mg-viewtabs-add`);
   await page.waitForSelector(tab('Pinned 6'));

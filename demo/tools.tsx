@@ -8,7 +8,7 @@
 import { useMemo, useState } from 'preact/hooks';
 import type { MoonGlass } from '../src/core/app.ts';
 import type { OutlineNode, OutlineSource } from '../src/core/outline.ts';
-import { IconButton, Outline, ViewTabs } from '../src/preact/index.ts';
+import { Glyph, IconButton, Outline, ViewTabs } from '../src/preact/index.ts';
 import type { ViewTabItem } from '../src/preact/index.ts';
 import { CardTypes } from './cardtypes.tsx';
 
@@ -17,6 +17,8 @@ const FIXED: ViewTabItem[] = [
   { id: 'docs', name: 'Docs' },
   { id: 'channel', name: 'Channel' },
   { id: 'board', name: 'Board' },
+  // The messages the channel pins, counted after the name (gap 149).
+  { id: 'pins', name: 'Pinned', icon: <Glyph name="pin" />, count: 2 },
 ];
 
 function Docs({ app }: { app: MoonGlass }) {
@@ -72,7 +74,20 @@ function Docs({ app }: { app: MoonGlass }) {
 
 function Tools({ app }: { app: MoonGlass }) {
   const [thread, setThread] = useState(true);
-  const [own, setOwn] = useState<ViewTabItem[]>([{ id: 'pinned', name: 'Spec', drop: 'Take the Spec tab away' }]);
+  // A page pinned for everyone: its kind's mark before its name and the pin after it (gap 149).
+  const [own, setOwn] = useState<ViewTabItem[]>([
+    {
+      id: 'pinned',
+      name: 'Spec',
+      icon: <Glyph name="page" />,
+      after: (
+        <span role="img" aria-label="Pinned for everyone">
+          <Glyph name="pin" />
+        </span>
+      ),
+      drop: 'Take the Spec tab away',
+    },
+  ]);
   const [at, setAt] = useState('docs');
   const [folded, setFolded] = useState(false);
   const tabs = [...(thread ? [{ id: 'thread', name: 'Thread', drop: 'Close the thread' }] : []), ...FIXED, ...own];

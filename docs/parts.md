@@ -1941,3 +1941,14 @@ app.places.routes.add({ id: 'article', path: '/articles/:id', title, make, headA
   read beside its page, Mythwright's heading levels as written (a second level 18 px).
 
 `test/reading.mjs` with the shot `reading-peek`. The demo's Reading, from the palette.
+
+## A tab's marks in a tools row
+
+```tsx
+<ViewTabs look="tools" tabs={[{ id: 'pins', name: 'Pinned', icon: <Glyph name="pin" />, count: 2 },
+  { id: 'spec', name: 'Spec', icon: <Glyph name="page" />, after: <span role="img" aria-label="Pinned for everyone"><Glyph name="pin" /></span> }]} … />
+```
+
+- Gap 149: a mark after a tab's name and a count, faint. The kinds' own marks are the app's icons, handed in as `icon`.
+
+`test/tools.mjs`, the demo's Tools.

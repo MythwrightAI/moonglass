@@ -274,6 +274,24 @@ a.mg-page-crumb:focus-visible {
   height: calc(14px * var(--mg-size));
 }
 
+/* A count and a mark after a tab's name (gap 149): in the faint ink, the mark 12 px. */
+.mg-viewtab-count {
+  color: var(--mg-faint);
+  font-variant-numeric: tabular-nums;
+}
+
+.mg-viewtab-after {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  color: var(--mg-faint);
+}
+
+.mg-viewtab-after :is(.mg-icon, svg) {
+  width: calc(12px * var(--mg-size));
+  height: calc(12px * var(--mg-size));
+}
+
 .mg-viewtab-naming {
   background: var(--mg-raised-solid);
 }
