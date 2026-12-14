@@ -106,6 +106,8 @@ function inline(nodes: readonly Inline[], drawing: Drawing): ComponentChildren[]
         return <strong key={at}>{inline(one.children, drawing)}</strong>;
       case 'del':
         return <del key={at}>{inline(one.children, drawing)}</del>;
+      case 'ins':
+        return <u key={at}>{inline(one.children, drawing)}</u>;
       case 'break':
         return <br key={at} />;
       case 'footref': {

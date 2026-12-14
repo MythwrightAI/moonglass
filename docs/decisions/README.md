@@ -145,3 +145,4 @@ that exists, and this index to every entry with its status and date.
 | [0097](0097-a-sign-in-page-its-ways-the-apps.md) | A sign-in page, its ways the app's | accepted | 2026-12-13 |
 | [0098](0098-a-views-parts-opened-from-outside-and-a-lines-choices.md) | A view's parts opened from outside its bar, and a settings line's own choices | accepted | 2026-12-13 |
 | [0099](0099-an-outlines-search-by-every-word-offering-the-search-of-everything.md) | An outline's search by every word, offering the search of everything | accepted | 2026-12-13 |
+| [0100](0100-the-composers-bar-as-mythwrights.md) | The composer's bar as Mythwright's | accepted | 2026-12-13 |

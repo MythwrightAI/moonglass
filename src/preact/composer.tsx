@@ -8,7 +8,13 @@
 
 import type { FormatTool } from '../core/format.ts';
 import { FORMAT_TOOLS, formatWritten } from '../core/format.ts';
+import { BAR_TOOLS, barHas } from '../core/composerbar.ts';
+import type { EmojiItem } from '../core/emoji.ts';
+import { colonTyping, EMOJI_SET, putEmoji, shortcodeFound, shortcodeOf, shortcodeWhole } from '../core/emoji.ts';
 import { ComposerTools, toolOfPress } from './composertools.tsx';
+import type { BarEmoji, SecondSend } from './composerbar.tsx';
+import { ClipMark, ComposerBar } from './composerbar.tsx';
+import { EmojiFace } from './emoji.tsx';
 import type { ComponentChildren } from 'preact';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import type { Presented } from './presence.tsx';
@@ -17,6 +23,7 @@ import type { Offer } from '../core/compose.ts';
 import { canSend, completeWith, dataOf, fitWay, GLASS_LINE, GLASS_SIZE, isPicture, keyOf, letterShift, pasteOf, pasteSaid, pastedName, recallStep, sizeSaid, triggerAt, typingSaid } from '../core/compose.ts';
 import { tooltip } from '../core/tooltip.ts';
 import { Viewer } from './viewer.tsx';
+import { mac } from './palette.tsx';
 
 /**
  * Where the font the page has draws the middle of its lower-case letters against a glass field's line, set on the root
@@ -34,6 +41,8 @@ export function centreLetters(): void {
 export interface Sent {
   text: string;
   files: File[];
+  /** Sent by the second send beside Send (`second`), as Mythwright's Ask them to discuss. */
+  second?: boolean;
 }
 
 /** What an item of the + menu may do to the composer. */
@@ -97,6 +106,23 @@ export interface ComposerProps {
    * `false`, or a sentence (the refusal), the words and files are put back, and the sentence said under the field.
    */
   clearAtOnce?: boolean;
+  /**
+   * How it is laid out (gap 100): `inline` (the + and Send in the field's row, the tools over it) or `bar`, as
+   * Mythwright's channels draw it: one bar over the words with attaching, the emoji, the tools, Widen, a second send and
+   * Send, folding under "…" in Mythwright's order as it narrows, the words under it; `tools: true` is then Mythwright's
+   * set, the kind of line among them.
+   */
+  layout?: 'inline' | 'bar';
+  /**
+   * Emoji: on the bar a button that opens the picker (the app's own and its recent ones given here), and anywhere `:`
+   * with two letters of a name offers emoji (↑ ↓, Enter or Tab), a whole `:name:` made its emoji at once.
+   */
+  emoji?: boolean | BarEmoji;
+  /** Widen, on the bar: the app moves the composer where there is more room and back; while `wide` Enter makes a new line and Ctrl+Enter sends. */
+  wide?: boolean;
+  onWide?: () => void;
+  /** A second send beside Send, or what the words written make it (null for none now): it sends with `second: true`. */
+  second?: SecondSend | null | ((text: string) => SecondSend | null);
 }
 
 interface Attached {
@@ -109,8 +135,12 @@ interface Attached {
 let next = 1;
 let offerLists = 0;
 
-export function Composer({ onSend, placeholder = 'Write a message', label = 'Message', accept, actions = [], disabled = false, onText, initial = '', rows = 8, mayBeEmpty = false, end, look = 'plain', offers, triggers = ['@', '/'], recall, clearAtOnce = false, tools = false }: ComposerProps) {
-  const toolList: readonly FormatTool[] = tools === true ? FORMAT_TOOLS : tools || [];
+export function Composer({ onSend, placeholder = 'Write a message', label = 'Message', accept, actions = [], disabled = false, onText, initial = '', rows = 8, mayBeEmpty = false, end, look = 'plain', offers, triggers = ['@', '/'], recall, clearAtOnce = false, tools = false, layout = 'inline', emoji = false, wide = false, onWide, second }: ComposerProps) {
+  const barred = layout === 'bar';
+  const toolList: readonly FormatTool[] = tools === true ? (barred ? BAR_TOOLS : FORMAT_TOOLS) : tools || [];
+  const emojiGiven: BarEmoji | null = emoji === true ? {} : emoji || null;
+  const emojiItems: readonly EmojiItem[] = emojiGiven?.own ? [...emojiGiven.own, ...EMOJI_SET] : EMOJI_SET;
+  const room = useRef<HTMLDivElement>(null);
   const [text, setText] = useState(initial);
   // The offers' list has an id of its own, so two composers on a page (a reply beside a new comment) never share one.
   const [offersId] = useState(() => `mg-composer-offers-${(offerLists += 1)}`);
@@ -139,7 +169,13 @@ export function Composer({ onSend, placeholder = 'Write a message', label = 'Mes
   });
   const asked = offers ? triggerAt(text, caret, triggers) : null;
   const offered = asked && asked.start !== letGo ? offers!(asked) : [];
-  const offersShown = usePresence(offered.length > 0, { kind: 'pop', origin: 'bottom left' });
+  // Emoji for a `:` and a name being typed, where nothing else is offered (gap 100).
+  const colon = emojiGiven && !offered.length ? colonTyping(text, caret) : null;
+  const emojiOffered = colon && colon.from !== letGo ? shortcodeFound(emojiItems, colon.typed) : [];
+  const keptEmoji = useRef(emojiOffered);
+  const lastOffered = useRef<'emoji' | 'offers'>('offers');
+  if (emojiOffered.length) keptEmoji.current = emojiOffered;
+  const offersShown = usePresence(offered.length > 0 || emojiOffered.length > 0, { kind: 'pop', origin: 'bottom left' });
   const kept = useRef(offered);
   if (offered.length) kept.current = offered;
   const picker = useRef<HTMLInputElement>(null);
@@ -200,7 +236,8 @@ export function Composer({ onSend, placeholder = 'Write a message', label = 'Mes
   };
 
   const ready = (mayBeEmpty || canSend(text, attached)) && !disabled && !busy;
-  const send = async () => {
+  const secondNow = typeof second === 'function' ? second(text) : (second ?? null);
+  const send = async (secondly = false) => {
     if (!ready) return;
     setBusy(true);
     const files = attached.map((one) => one.file);
@@ -214,7 +251,7 @@ export function Composer({ onSend, placeholder = 'Write a message', label = 'Mes
     }
     let answer: void | boolean | string = undefined;
     try {
-      answer = await onSend({ text: words.trim(), files });
+      answer = await onSend(secondly ? { text: words.trim(), files, second: true } : { text: words.trim(), files });
     } catch (error) {
       answer = error instanceof Error ? error.message : String(error);
     } finally {
@@ -247,7 +284,53 @@ export function Composer({ onSend, placeholder = 'Write a message', label = 'Mes
     placeCaret.current = done.caret;
   };
 
+  // An emoji offered for the name being typed takes its place; one from the picker goes where the caret is.
+  const takeEmoji = (chosen: string) => {
+    if (!colon) return;
+    const done = putEmoji(text, caret, colon.from, chosen);
+    write(done.text);
+    setCaret(done.caret);
+    setOfferAt(0);
+    placeCaret.current = done.caret;
+    emojiGiven?.onRecent?.([chosen, ...(emojiGiven.recent ?? []).filter((one) => one !== chosen)].slice(0, 24));
+  };
+  const putIn = (chosen: string) => {
+    const area = field.current;
+    const at = area ? area.selectionStart : text.length;
+    const to = area ? area.selectionEnd : text.length;
+    write(text.slice(0, at) + chosen + text.slice(to));
+    setCaret(at + chosen.length);
+    requestAnimationFrame(() => {
+      area?.focus();
+      area?.setSelectionRange(at + chosen.length, at + chosen.length);
+    });
+  };
+
   const onKeyDown = (event: KeyboardEvent) => {
+    if (emojiOffered.length && !event.isComposing) {
+      const at = Math.min(offerAt, emojiOffered.length - 1);
+      if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+        event.preventDefault();
+        return setOfferAt((at + (event.key === 'ArrowDown' ? 1 : emojiOffered.length - 1)) % emojiOffered.length);
+      }
+      if ((event.key === 'Enter' && !event.shiftKey) || event.key === 'Tab') {
+        event.preventDefault();
+        return takeEmoji(emojiOffered[at]!.emoji);
+      }
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        event.stopPropagation();
+        return setLetGo(colon!.from);
+      }
+    }
+    // Written with room (Widen), Enter ends a line as anywhere long is written, and Ctrl or ⌘ with it sends.
+    if (wide && event.key === 'Enter' && !event.isComposing && !event.shiftKey) {
+      if (event.ctrlKey || event.metaKey) {
+        event.preventDefault();
+        void send();
+      }
+      return;
+    }
     const pressedTool = toolList.length && !event.isComposing ? toolOfPress(event, toolList) : null;
     if (pressedTool) {
       event.preventDefault();
@@ -345,10 +428,137 @@ export function Composer({ onSend, placeholder = 'Write a message', label = 'Mes
     },
   };
 
+  const chips = attached.length > 0 && (
+    <ul class="mg-composer-chips" aria-label="Attached">
+      {attached.map((one) => (
+        <li key={one.id} class="mg-composer-chip" {...tooltip(`${one.file.name} · ${sizeSaid(one.file.size)}`)}>
+          {/* A click shows it in the viewer before it is sent (decision 0038). */}
+          <button type="button" class="mg-composer-chip-open" aria-label={`View ${one.file.name}`} onClick={() => setViewing(attached.indexOf(one))}>
+            {one.url ? <img src={one.url} alt="" /> : <span class="mg-composer-file" aria-hidden="true" />}
+            <span class="mg-composer-chip-name">{one.file.name}</span>
+            <span class="mg-composer-chip-size">{sizeSaid(one.file.size)}</span>
+          </button>
+          <button type="button" aria-label={`Remove ${one.file.name}`} {...tooltip('Remove')} onClick={() => remove(one.id)}>
+            <svg viewBox="0 0 12 12" aria-hidden="true">
+              <path d="M3 3l6 6M9 3l-6 6" />
+            </svg>
+          </button>
+        </li>
+      ))}
+    </ul>
+  );
+  // The list kept while it leaves is the kind last offered: emoji for a `:`, else the app's offers.
+  const showingEmoji = emojiOffered.length > 0 || (!offered.length && keptEmoji.current.length > 0 && lastOffered.current === 'emoji');
+  if (emojiOffered.length) lastOffered.current = 'emoji';
+  else if (offered.length) lastOffered.current = 'offers';
+  const offersList = offersShown.rendered && (
+    <ul {...presenceProps(offersShown, showingEmoji ? 'mg-composer-offers mg-composer-emoji-offers' : 'mg-composer-offers')} id={offersId} role="listbox" aria-label={showingEmoji ? 'Emoji' : asked?.trigger === '/' ? 'Commands' : 'Offered'}>
+      {showingEmoji
+        ? keptEmoji.current.map((one, index) => (
+            <li key={one.emoji} id={`${offersId}-${index}`} role="option" aria-selected={index === Math.min(offerAt, keptEmoji.current.length - 1)} onPointerDown={(event) => event.preventDefault()} onPointerMove={() => setOfferAt(index)} onClick={() => takeEmoji(one.emoji)}>
+              <span class="mg-composer-offer-face">
+                <EmojiFace item={one} emoji={one.emoji} />
+              </span>
+              <span class="mg-composer-offer-label">:{shortcodeOf(one)}:</span>
+            </li>
+          ))
+        : kept.current.map((one, index) => (
+            <li key={one.id} id={`${offersId}-${index}`} role="option" aria-selected={index === Math.min(offerAt, kept.current.length - 1)} onPointerDown={(event) => event.preventDefault()} onPointerMove={() => setOfferAt(index)} onClick={() => take(one)}>
+              <span class="mg-composer-offer-label">{one.label}</span>
+              {one.hint && <span class="mg-composer-offer-hint">{one.hint}</span>}
+            </li>
+          ))}
+    </ul>
+  );
+  const listing = offered.length > 0 || emojiOffered.length > 0;
+  const plusButton = (
+    <div class="mg-composer-plus">
+      <button
+        type="button"
+        class={barred ? 'mg-composer-button mg-composer-attach' : 'mg-composer-button'}
+        aria-label="Attach"
+        {...tooltip(barred ? 'Attach a picture, a document, anything. Files can also be dropped here or pasted.' : 'Attach files (drop or paste them here too)')}
+        aria-haspopup={actions.length ? 'menu' : undefined}
+        aria-expanded={actions.length ? menu : undefined}
+        disabled={disabled}
+        onClick={plus}
+      >
+        {barred ? (
+          <ClipMark />
+        ) : (
+          <svg viewBox="0 0 16 16" aria-hidden="true">
+            <path d="M8 3v10M3 8h10" />
+          </svg>
+        )}
+      </button>
+      {menuShown.rendered && (
+        <ComposerMenu
+          shown={menuShown}
+          hands={hands}
+          items={[{ id: 'files', label: 'Attach files…', run: () => picker.current?.click() }, ...actions]}
+          done={() => {
+            setMenu(false);
+            field.current?.focus();
+          }}
+        />
+      )}
+    </div>
+  );
+  const sendButton = end ?? (
+    <button type="button" class="mg-composer-button mg-composer-send" aria-label="Send" {...tooltip('Send', wide ? (mac ? '⌘+Enter' : 'Ctrl+Enter') : 'Enter')} disabled={!ready} aria-busy={busy || undefined} onMouseDown={(event) => event.preventDefault()} onClick={() => void send()}>
+      <svg viewBox="0 0 18 18" aria-hidden="true">
+        <path d="M2.6 15.2 16 9 2.6 2.8l2 6.2zM4.6 9H10" />
+      </svg>
+    </button>
+  );
+  const textField = (
+    <textarea
+      ref={field}
+      class="mg-composer-field"
+      rows={1}
+      style={barred ? undefined : { maxHeight: look === 'glass' ? `${rows * GLASS_LINE + 12}px` : `${rows * 1.5 + 1}em` }}
+      value={text}
+      placeholder={placeholder}
+      aria-label={label}
+      disabled={disabled}
+      aria-autocomplete={offers || emojiGiven ? 'list' : undefined}
+      aria-controls={listing ? offersId : undefined}
+      aria-activedescendant={listing ? `${offersId}-${Math.min(offerAt, (emojiOffered.length || offered.length) - 1)}` : undefined}
+      onInput={(event) => {
+        const area = event.currentTarget;
+        // A name closed with its colon (`:thumbs_up:`) is its emoji at once.
+        const whole = emojiGiven && area.selectionStart === area.selectionEnd ? shortcodeWhole(emojiItems, area.value, area.selectionStart) : null;
+        if (whole) {
+          const done = { text: area.value.slice(0, whole.from) + whole.emoji + area.value.slice(area.selectionStart), caret: whole.from + whole.emoji.length };
+          write(done.text);
+          setCaret(done.caret);
+          placeCaret.current = done.caret;
+          return;
+        }
+        write(area.value);
+        setCaret(area.selectionStart ?? area.value.length);
+        setOfferAt(0);
+        if (letGo !== null && !triggerAt(area.value, area.selectionStart ?? 0, triggers) && !colonTyping(area.value, area.selectionStart ?? 0)) setLetGo(null);
+      }}
+      onKeyUp={(event) => (event.key === 'ArrowLeft' || event.key === 'ArrowRight' || event.key === 'Home' || event.key === 'End') && setCaret(event.currentTarget.selectionStart ?? 0)}
+      onClick={(event) => setCaret(event.currentTarget.selectionStart ?? 0)}
+      onKeyDown={onKeyDown}
+      onPaste={onPaste}
+    />
+  );
+  const noteLine = note && (
+    <p class={`mg-composer-note${refused ? ' is-refusal' : ''}`} role={refused ? 'alert' : 'status'}>
+      {note}
+    </p>
+  );
+
   return (
     <div
+      ref={room}
       class="mg-composer"
       data-look={look}
+      data-layout={barred ? 'bar' : undefined}
+      data-wide={(barred && wide) || undefined}
       data-over={over || undefined}
       data-disabled={disabled || undefined}
       onDragOver={(event) => {
@@ -365,99 +575,42 @@ export function Composer({ onSend, placeholder = 'Write a message', label = 'Mes
         attach(files);
       }}
     >
-      {attached.length > 0 && (
-        <ul class="mg-composer-chips" aria-label="Attached">
-          {attached.map((one) => (
-            <li key={one.id} class="mg-composer-chip" {...tooltip(`${one.file.name} · ${sizeSaid(one.file.size)}`)}>
-              {/* A click shows it in the viewer before it is sent (decision 0038). */}
-              <button type="button" class="mg-composer-chip-open" aria-label={`View ${one.file.name}`} onClick={() => setViewing(attached.indexOf(one))}>
-                {one.url ? <img src={one.url} alt="" /> : <span class="mg-composer-file" aria-hidden="true" />}
-                <span class="mg-composer-chip-name">{one.file.name}</span>
-                <span class="mg-composer-chip-size">{sizeSaid(one.file.size)}</span>
-              </button>
-              <button type="button" aria-label={`Remove ${one.file.name}`} {...tooltip('Remove')} onClick={() => remove(one.id)}>
-                <svg viewBox="0 0 12 12" aria-hidden="true">
-                  <path d="M3 3l6 6M9 3l-6 6" />
-                </svg>
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
       <Viewer items={attached.map((one) => ({ name: one.file.name, type: one.file.type, size: one.file.size, file: one.file }))} at={viewing ?? 0} open={viewing !== null && viewing < attached.length} onAt={setViewing} onClose={() => setViewing(null)} />
-      {offersShown.rendered && (
-        <ul {...presenceProps(offersShown, 'mg-composer-offers')} id={offersId} role="listbox" aria-label={asked?.trigger === '/' ? 'Commands' : 'Offered'}>
-          {kept.current.map((one, index) => (
-            <li
-              key={one.id}
-              id={`${offersId}-${index}`}
-              role="option"
-              aria-selected={index === Math.min(offerAt, kept.current.length - 1)}
-              onPointerDown={(event) => event.preventDefault()}
-              onPointerMove={() => setOfferAt(index)}
-              onClick={() => take(one)}
-            >
-              <span class="mg-composer-offer-label">{one.label}</span>
-              {one.hint && <span class="mg-composer-offer-hint">{one.hint}</span>}
-            </li>
-          ))}
-        </ul>
-      )}
-      {toolList.length > 0 && <ComposerTools tools={toolList} use={useTool} disabled={disabled} />}
-      <div class="mg-composer-row">
-        <div class="mg-composer-plus">
-          <button type="button" class="mg-composer-button" aria-label="Attach" {...tooltip('Attach files (drop or paste them here too)')} aria-haspopup={actions.length ? 'menu' : undefined} aria-expanded={actions.length ? menu : undefined} disabled={disabled} onClick={plus}>
-            <svg viewBox="0 0 16 16" aria-hidden="true">
-              <path d="M8 3v10M3 8h10" />
-            </svg>
-          </button>
-          {menuShown.rendered && (
-            <ComposerMenu
-              shown={menuShown}
-              hands={hands}
-              items={[{ id: 'files', label: 'Attach files…', run: () => picker.current?.click() }, ...actions]}
-              done={() => {
-                setMenu(false);
-                field.current?.focus();
-              }}
-            />
-          )}
+      {barred ? (
+        <div class="mg-composer-box">
+          {chips}
+          {offersList}
+          <ComposerBar
+            room={room}
+            has={barHas(toolList, { emoji: Boolean(emojiGiven), widen: Boolean(onWide), discuss: Boolean(secondNow) })}
+            tools={toolList}
+            use={useTool}
+            attach={plusButton}
+            send={sendButton}
+            emoji={emojiGiven ?? undefined}
+            onEmoji={putIn}
+            wide={wide}
+            onWide={onWide}
+            second={secondNow}
+            onSecond={() => void send(true)}
+            secondReady={ready}
+            disabled={disabled}
+          />
+          {textField}
+          {noteLine}
         </div>
-        <textarea
-          ref={field}
-          class="mg-composer-field"
-          rows={1}
-          style={{ maxHeight: look === 'glass' ? `${rows * GLASS_LINE + 12}px` : `${rows * 1.5 + 1}em` }}
-          value={text}
-          placeholder={placeholder}
-          aria-label={label}
-          disabled={disabled}
-          aria-autocomplete={offers ? 'list' : undefined}
-          aria-controls={offered.length ? offersId : undefined}
-          aria-activedescendant={offered.length ? `${offersId}-${Math.min(offerAt, offered.length - 1)}` : undefined}
-          onInput={(event) => {
-            write(event.currentTarget.value);
-            setCaret(event.currentTarget.selectionStart ?? event.currentTarget.value.length);
-            setOfferAt(0);
-            if (letGo !== null && !triggerAt(event.currentTarget.value, event.currentTarget.selectionStart ?? 0, triggers)) setLetGo(null);
-          }}
-          onKeyUp={(event) => (event.key === 'ArrowLeft' || event.key === 'ArrowRight' || event.key === 'Home' || event.key === 'End') && setCaret(event.currentTarget.selectionStart ?? 0)}
-          onClick={(event) => setCaret(event.currentTarget.selectionStart ?? 0)}
-          onKeyDown={onKeyDown}
-          onPaste={onPaste}
-        />
-        {end ?? (
-          <button type="button" class="mg-composer-button mg-composer-send" aria-label="Send" {...tooltip('Send', 'Enter')} disabled={!ready} aria-busy={busy || undefined} onMouseDown={(event) => event.preventDefault()} onClick={() => void send()}>
-            <svg viewBox="0 0 18 18" aria-hidden="true">
-              <path d="M2.6 15.2 16 9 2.6 2.8l2 6.2zM4.6 9H10" />
-            </svg>
-          </button>
-        )}
-      </div>
-      {note && (
-        <p class={`mg-composer-note${refused ? ' is-refusal' : ''}`} role={refused ? 'alert' : 'status'}>
-          {note}
-        </p>
+      ) : (
+        <>
+          {chips}
+          {offersList}
+          {toolList.length > 0 && <ComposerTools tools={toolList} use={useTool} disabled={disabled} />}
+          <div class="mg-composer-row">
+            {plusButton}
+            {textField}
+            {sendButton}
+          </div>
+          {noteLine}
+        </>
       )}
       <input
         ref={picker}

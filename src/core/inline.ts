@@ -1,7 +1,7 @@
 // Markdown's inline parts (decision 0062): what a paragraph, a heading or a table's cell says, read into a tree of plain
-// values, never HTML. Code spans, emphasis and strong (`*` and `_`), struck text (`~~`), links inline, by reference and
-// written bare, images, footnote references, hard breaks and backslash escapes. HTML written in the text is kept as
-// text. A link's address is kept only where it is one a page may follow (`safeHref`).
+// values, never HTML. Code spans, emphasis and strong (`*` and `_`), struck text (`~~`), underlined (`++`, as
+// Mythwright's composer writes it), links inline, by reference and written bare, images, footnote references, hard
+// breaks and backslash escapes. HTML written in the text is kept as text. A link's address is kept only where it is one a page may follow (`safeHref`).
 
 /** A piece of a line. */
 export type Inline =
@@ -10,6 +10,7 @@ export type Inline =
   | { kind: 'em'; children: Inline[] }
   | { kind: 'strong'; children: Inline[] }
   | { kind: 'del'; children: Inline[] }
+  | { kind: 'ins'; children: Inline[] }
   | { kind: 'link'; href: string; title?: string; children: Inline[] }
   | { kind: 'image'; src: string; alt: string; title?: string }
   | { kind: 'footref'; label: string }
@@ -79,9 +80,9 @@ function destination(text: string, at: number): { href: string; title?: string; 
   return { href: unescape(href), ...(title !== undefined ? { title: unescape(title) } : {}), end };
 }
 
-/** Emphasis by `*` and `_`, strong by two, struck by `~~`, the inner text read again. */
+/** Emphasis by `*` and `_`, strong by two, struck by `~~`, underlined by `++`, the inner text read again. */
 function delimited(text: string, at: number, refs: References): { node: Inline; end: number } | null {
-  const marks = ['**', '__', '~~', '*', '_'] as const;
+  const marks = ['**', '__', '~~', '++', '*', '_'] as const;
   for (const mark of marks) {
     if (!text.startsWith(mark, at)) continue;
     const after = text[at + mark.length];
@@ -97,13 +98,13 @@ function delimited(text: string, at: number, refs: References): { node: Inline; 
       let run = 1;
       while (text[end + run] === char) run += 1;
       const close = end + run - mark.length;
-      const fits = mark === '~~' ? run === 2 : mark.length === 2 ? run >= 2 : run !== 2;
+      const fits = mark === '~~' || mark === '++' ? run === 2 : mark.length === 2 ? run >= 2 : run !== 2;
       const before = text[end - 1]!;
       const next = text[end + run];
       const inWord = char === '_' && next !== undefined && /[\p{L}\p{N}]/u.test(next);
       if (fits && close > at + mark.length && !/\s/.test(before) && before !== '\\' && !inWord) {
         const children = parseInline(text.slice(at + mark.length, close), refs);
-        const kind = mark === '~~' ? 'del' : mark.length === 2 ? 'strong' : 'em';
+        const kind = mark === '~~' ? 'del' : mark === '++' ? 'ins' : mark.length === 2 ? 'strong' : 'em';
         return { node: { kind, children }, end: close + mark.length };
       }
       from = end + run;
@@ -224,7 +225,7 @@ export function parseInline(text: string, refs: References = new Map()): Inline[
         }
       }
     }
-    if (one === '*' || one === '_' || one === '~') {
+    if (one === '*' || one === '_' || one === '~' || (one === '+' && text[at + 1] === '+')) {
       const found = delimited(text, at, refs);
       if (found) {
         push(found.node);

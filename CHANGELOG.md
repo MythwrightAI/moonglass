@@ -4,6 +4,25 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.78.0 (2026-12-13)
+
+The composer's bar as Mythwright's (gap 100; decision 0100).
+
+- `Composer`'s `layout="bar"`: one bar over the words, in Mythwright's order: attaching, the emoji, bold, italic,
+  underline, strike, the kind of line, the link, numbers, bullets, quote, code, a block of code, "…", a rule, Widen, a
+  second send and Send. Measured against Mythwright's channel composer: a 483 px bar of 30, its parts 6 px apart, the
+  words 8 px under it and 48 tall, the box as wide as the bar in the middle of a 720 px composer (token
+  `composer-width`).
+- As it narrows the tools drop under "…" in Mythwright's order, the block of code first, Bold, the link and the list
+  never (`core/composerbar.ts`); "…" offers them in the bar's order, each kind of line its own line, by the keys.
+- Underline (`++`, Ctrl+U) and the kind of line (Text, Heading 1 to 3) are tools of `formatWritten`; Prose draws
+  `++…++` underlined.
+- `emoji`: the picker's button on the bar, and `:` with a name offers emoji (↑ ↓, Enter or Tab), a whole `:name:` its
+  emoji at once (`colonTyping`, `shortcodeFound`, `shortcodeWhole`, `putEmoji`).
+- `wide` and `onWide`: Widen, Enter a new line while wide and Ctrl+Enter sending. `second`: a second send beside Send
+  (its words, or a function of the words written), said short on a narrow bar, sending with `second: true`.
+- The demo's Channel has the bar; `test/composerbar.mjs` with the shot `composer-bar`; the shot `message-list` takes it.
+
 ## 0.77.0 (2026-12-13)
 
 An outline's search as Mythwright's side panels search (gap 99; decision 0099).

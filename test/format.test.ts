@@ -33,3 +33,18 @@ test('a bar too narrow for every tool keeps "…" and drops the least used first
   // The tools never named in the drops stay, however narrow.
   assert.deepEqual(foldTools(FORMAT_TOOLS, FORMAT_DROPS, 10, 26, 26).kept, ['bold', 'link', 'bullets']);
 });
+
+test('underline wraps what is chosen in two pluses, as Mythwright writes it, and unwraps it again', () => {
+  const made = formatWritten({ text: 'hello', start: 0, end: 5 }, 'underline');
+  assert.deepEqual(made, { text: '++hello++', start: 2, end: 7 });
+  assert.equal(formatWritten(made, 'underline').text, 'hello');
+});
+
+test('a kind of line makes each line chosen a heading of its size, or words again, its old marks taken off first', () => {
+  assert.equal(formatWritten({ text: 'one', start: 1, end: 1 }, 'h2').text, '## one');
+  assert.equal(formatWritten({ text: '## one', start: 4, end: 4 }, 'h3').text, '### one');
+  assert.equal(formatWritten({ text: '# one\ntwo', start: 0, end: 9 }, 'text').text, 'one\ntwo');
+  assert.equal(formatWritten({ text: 'a\nb', start: 0, end: 3 }, 'h1').text, '# a\n# b');
+  // The caret stays on the words it was in.
+  assert.deepEqual(formatWritten({ text: 'one', start: 2, end: 2 }, 'h1'), { text: '# one', start: 4, end: 4 });
+});

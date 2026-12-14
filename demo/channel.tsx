@@ -133,12 +133,16 @@ function Asked({ message }: { message: Message }) {
 /** The thread's times as an app may write them, on a twelve-hour clock with its zone (gap 83). */
 const threadTime = (at: number) => new Date(at).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', timeZone: 'UTC', timeZoneName: 'short' });
 
+/** The second send beside Send, as Mythwright's channels offer it where a message names two who talk things over. */
+const DISCUSS = { label: 'Ask them to discuss', short: 'Discuss', tip: 'Send, asking those it names to talk it over in a thread' };
+
 const MARKS: ProseMark[] = [{ id: 'mention', pattern: /@([a-z]+)/, draw: (match) => <span class="demo-mention">{match[0]}</span> }];
 
 function Channel({ app }: { app: MoonGlass }) {
   const source = useMemo(channelSource, []);
   const [open, setOpen] = useState<Message | null>(null);
   const [reveal, setReveal] = useState<string | null>(() => asked);
+  const [wide, setWide] = useState(false);
   useEffect(() => {
     // Asked again for the same message: let go of it a frame, so it is revealed again.
     const heard = () => {
@@ -180,8 +184,24 @@ function Channel({ app }: { app: MoonGlass }) {
           )
         }
       />
-      <div class="demo-channel-composer">
-        <Composer label="Message #line" placeholder="Message #line" clearAtOnce onSend={({ text }) => source.send(text)} />
+      {/* The composer's bar as Mythwright's (gap 100): the emoji, its tools, Widen, and Ask them to discuss where two are named. */}
+      <div class="demo-channel-composer" data-wide={wide || undefined}>
+        <Composer
+          layout="bar"
+          tools
+          emoji
+          wide={wide}
+          onWide={() => setWide(!wide)}
+          second={(text) => ((text.match(/@[a-z]+/g) ?? []).length >= 2 ? DISCUSS : null)}
+          label="Message #line"
+          placeholder="Message #line. Type @ to ask one of them."
+          clearAtOnce
+          onSend={({ text, second }) => {
+            source.send(text);
+            if (second) app.toasts.add('Asked them to discuss it in a thread');
+            if (wide) setWide(false);
+          }}
+        />
       </div>
     </div>
   );

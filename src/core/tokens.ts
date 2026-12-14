@@ -176,6 +176,7 @@ export const KIT_TOKENS: readonly Token[] = [
   { id: 'signin-width', kind: 'px', says: "A sign-in page's box's width", init: 420, least: 280, most: 720, css: '--mg-signin-width' },
   { id: 'signin-pad', kind: 'px', says: "The room inside a sign-in page's box, at the look's usual density", init: 22, least: 8, most: 48, css: '--mg-signin-pad' },
   { id: 'signin-gap', kind: 'px', says: "The room between a sign-in page's parts, at the look's usual density", init: 14, least: 4, most: 32, css: '--mg-signin-gap' },
+  { id: 'composer-width', kind: 'px', says: "A composer's width laid out as a bar (`layout=\"bar\"`), 20 px kept clear either side of it", init: 720, least: 280, most: 1600, css: '--mg-composer-width' },
   // The frame's measures (gap 61): the rail's width, the room the dock's edges take and the width they are grabbed by,
   // and the dock's room at its right and foot; each default as before.
   { id: 'rail-width', kind: 'px', says: "The rail's width down the window's left", init: 52, least: 32, most: 96, css: '--mg-rail-width' },

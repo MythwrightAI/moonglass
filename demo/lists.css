@@ -51,7 +51,16 @@
 
 .demo-channel-composer {
   flex: none;
-  padding: 8px 20px 12px;
+  padding: 0 0 12px;
+}
+
+/* Widened, the composer takes half the channel, the words as tall as is left. */
+.demo-channel-composer[data-wide] {
+  display: flex;
+  flex: 0 0 50%;
+  min-height: 0;
+  padding: 0 12px 12px;
+  border-top: 1px solid var(--mg-line);
 }
 
 .demo-thread {

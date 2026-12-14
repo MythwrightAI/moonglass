@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { chosenRecent, EMOJI_SET, emojiFound, gridStep, ownEmoji, reactedSaid, toggled } from '../src/core/emoji.ts';
+import { chosenRecent, colonTyping, EMOJI_SET, emojiFound, gridStep, ownEmoji, putEmoji, reactedSaid, shortcodeFound, shortcodeOf, shortcodeWhole, toggled } from '../src/core/emoji.ts';
 import type { Reaction } from '../src/core/emoji.ts';
 
 const items = [...EMOJI_SET, ownEmoji('shipit', 'pictures/shipit.png', ['squirrel'])];
@@ -54,4 +54,32 @@ test('who reacted is said by name, many as the first three and how many more', (
   assert.equal(reactedSaid({ emoji: '👍', count: 2, who: ['Ana', 'Ben'], mine: false }, 'Thumbs up'), 'Ana and Ben reacted with Thumbs up');
   assert.equal(reactedSaid({ emoji: '👍', count: 6, who: ['A', 'B', 'C', 'D', 'E', 'F'], mine: false }, 'Thumbs up'), 'A, B, C and 3 more reacted with Thumbs up');
   assert.equal(reactedSaid({ emoji: '👍', count: 4, who: [], mine: false }, 'Thumbs up'), '4 reacted with Thumbs up');
+});
+
+test('a name after a colon at a word\'s start, two letters at least, is a shortcode being typed', () => {
+  assert.deepEqual(colonTyping('hi :thu', 7), { from: 3, typed: 'thu' });
+  assert.equal(colonTyping('hi :t', 5), null);
+  assert.equal(colonTyping('at 10:30', 8), null);
+  assert.deepEqual(colonTyping(':Eyes', 5), { from: 0, typed: 'eyes' });
+});
+
+test("a shortcode finds the app's own by its name first, then the kit's by their words, each called by its first words", () => {
+  const items = [ownEmoji('thunder', 'https://example.test/thunder.png'), ...EMOJI_SET];
+  const found = shortcodeFound(items, 'thu');
+  assert.equal(found[0]!.name, 'thunder');
+  assert.equal(shortcodeOf(found[1]!), 'thumbs_up');
+  assert.ok(found.length <= 8);
+});
+
+test('a whole shortcode is its emoji where one is called exactly that; an app\'s own stays as it was typed', () => {
+  const items = [ownEmoji('party', 'https://example.test/p.png'), ...EMOJI_SET];
+  assert.deepEqual(shortcodeWhole(items, 'so :eyes:', 9), { from: 3, emoji: '👀' });
+  assert.deepEqual(shortcodeWhole(items, ':thumbs_up:', 11), { from: 0, emoji: '👍' });
+  assert.equal(shortcodeWhole(items, ':party:', 7), null);
+  assert.equal(shortcodeWhole(items, ':nothing_here:', 14), null);
+});
+
+test('an emoji put for a shortcode takes its place with a space after it, unless one follows', () => {
+  assert.deepEqual(putEmoji('hi :thu', 7, 3, '👍'), { text: 'hi 👍 ', caret: 3 + '👍 '.length });
+  assert.deepEqual(putEmoji('hi :thu there', 7, 3, '👍'), { text: 'hi 👍 there', caret: 3 + '👍'.length });
 });

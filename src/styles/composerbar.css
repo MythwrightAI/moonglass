@@ -1,0 +1,287 @@
+/*
+ * The composer's bar (gap 100, `layout="bar"`), measured against Mythwright's channel composer: the composer as wide as
+ * the `composer-width` token less 20 px either side, its box as wide as its bar, in the middle, 10 px in (8 at its foot);
+ * the bar one line of 30 px over the words, 6 px apart, 6 px above them; the tools 26 px, faint, the marks and the kind of
+ * line, the link and the lists, quote and code, a 16 px rule between groups; attaching 30, the emoji 28, "…" 26, a rule at
+ * the bar's foot, Widen 28 by 30, the second send 28 tall, Send 32 by 30 in the accent; the words under it, 48 px at
+ * least and 220 at most. Wide (`wide`), it takes its room, its bar one run from the left.
+ */
+
+.mg-composer[data-layout='bar'],
+.mg-composer[data-layout='bar'][data-look] {
+  display: block;
+  box-sizing: border-box;
+  width: min(var(--mg-composer-width, 720px), calc(100% - 40px));
+  margin-inline: auto;
+  padding: 0;
+}
+
+.mg-composer-box {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  box-sizing: border-box;
+  width: fit-content;
+  max-width: 100%;
+  margin: 0 auto;
+  padding: calc(10px * var(--mg-density)) calc(10px * var(--mg-density)) calc(8px * var(--mg-density));
+  border-radius: var(--mg-radius);
+}
+
+.mg-composer[data-layout='bar'][data-over] .mg-composer-box {
+  outline: 2px dashed var(--mg-dim);
+  outline-offset: 2px;
+}
+
+.mg-composer-bar {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 6px;
+  margin-bottom: 6px;
+}
+
+.mg-composer-bar > *,
+.mg-composer-format > * {
+  flex: none;
+}
+
+.mg-composer-format {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 1px;
+  min-height: calc(30px * var(--mg-tall));
+}
+
+.mg-composer-rule {
+  width: 1px;
+  height: calc(16px * var(--mg-tall));
+  margin: 0 5px;
+  background: var(--mg-line-strong);
+}
+
+.mg-composer-bar > .mg-composer-rule {
+  align-self: flex-end;
+  margin: 0 2px 7px;
+}
+
+.mg-composer-bar .mg-composer-tool b,
+.mg-composer-bar .mg-composer-tool i,
+.mg-composer-bar .mg-composer-tool u,
+.mg-composer-bar .mg-composer-tool s {
+  font-family: var(--mg-font, inherit);
+}
+
+.mg-composer-bar .mg-composer-tool[aria-pressed='true'],
+.mg-composer-bar .mg-composer-tool[aria-expanded='true'] {
+  opacity: 1;
+  color: var(--mg-text);
+  background: var(--mg-hover, color-mix(in srgb, var(--mg-text) 9%, transparent));
+}
+
+/* The kind of line: ¶ and a small ▾, wider than the rest. */
+.mg-composer-tool.mg-composer-lines {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  width: 36px;
+}
+
+.mg-composer-lines-down {
+  color: var(--mg-faint);
+  font-size: calc(9px * var(--mg-size));
+}
+
+/* Outside the tools' row: the emoji as an icon button of the page's (28, dim), "…" as a tool, Widen 28 by 30. */
+.mg-composer-bar > .mg-composer-tool {
+  opacity: 1;
+}
+
+.mg-composer-bar > .mg-composer-emoji {
+  width: calc(28px * var(--mg-tall));
+  height: calc(28px * var(--mg-tall));
+  color: var(--mg-dim);
+}
+
+.mg-composer-bar > .mg-composer-more {
+  align-self: center;
+}
+
+.mg-composer-bar > .mg-composer-widen {
+  align-self: flex-end;
+  width: 28px;
+  height: calc(30px * var(--mg-tall));
+}
+
+.mg-composer-bar > .mg-composer-tool:hover,
+.mg-composer-bar > .mg-composer-tool:focus-visible {
+  color: var(--mg-text);
+}
+
+.mg-composer-bar .mg-composer-plus {
+  align-self: flex-end;
+}
+
+.mg-composer-bar .mg-composer-attach {
+  width: calc(30px * var(--mg-tall));
+  height: calc(30px * var(--mg-tall));
+  color: var(--mg-faint);
+}
+
+.mg-composer-bar .mg-composer-attach svg,
+.mg-composer-bar .mg-composer-mark {
+  width: auto;
+  height: auto;
+  fill: none;
+}
+
+.mg-composer-bar > .mg-composer-send {
+  align-self: flex-end;
+  width: 32px;
+  height: calc(30px * var(--mg-tall));
+}
+
+.mg-composer-bar > .mg-composer-send:disabled {
+  opacity: 0.4;
+}
+
+/* A second send: words, quiet as a ghost button is, 28 px tall. */
+.mg-composer-second {
+  display: inline-flex;
+  align-items: center;
+  height: calc(28px * var(--mg-tall));
+  padding: 0 10px;
+  border: 1px solid transparent;
+  border-radius: var(--mg-radius);
+  background: transparent;
+  color: var(--mg-dim);
+  font: inherit;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.mg-composer-second:hover:not(:disabled) {
+  background: var(--mg-hover, color-mix(in srgb, var(--mg-text) 9%, transparent));
+  color: var(--mg-text);
+}
+
+.mg-composer-second:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+/* The words under the bar: no ground, 48 px at least, 220 at most, beginning 9 px in. */
+.mg-composer[data-layout='bar'] .mg-composer-field {
+  flex: none;
+  min-height: calc(48px * var(--mg-tall));
+  max-height: 220px;
+  padding: 3px 4px 3px 9px;
+  line-height: 1.45;
+  background: transparent;
+}
+
+.mg-composer-box > .mg-composer-chips {
+  padding: 0 2px 6px 9px;
+}
+
+.mg-composer-box > .mg-composer-note {
+  padding: 2px 10px 0;
+}
+
+/* What the bar's menus offer: each a line 30 px tall, a heading as large as it will be. */
+.mg-composer-bar-menu {
+  display: grid;
+  min-width: 150px;
+  padding: 4px;
+}
+
+.mg-composer-bar-line {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: calc(30px * var(--mg-tall));
+  padding: 0 8px;
+  border: 0;
+  border-radius: var(--mg-radius);
+  background: transparent;
+  color: var(--mg-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.mg-composer-bar-line:hover,
+.mg-composer-bar-line:focus {
+  background: var(--mg-hover, color-mix(in srgb, var(--mg-text) 9%, transparent));
+  outline: none;
+}
+
+.mg-composer-bar-line-name {
+  flex: 1;
+}
+
+.mg-composer-bar-line-keys {
+  color: var(--mg-faint);
+  font-size: calc(12px * var(--mg-size));
+}
+
+.mg-composer-bar-line[data-kind='h1'] {
+  font-size: calc(16px * var(--mg-size));
+  font-weight: 700;
+}
+
+.mg-composer-bar-line[data-kind='h2'] {
+  font-size: calc(14.5px * var(--mg-size));
+  font-weight: 700;
+}
+
+.mg-composer-bar-line[data-kind='h3'] {
+  font-weight: 700;
+}
+
+/* Emoji offered for a `:` and a name: the face, then the name as it is typed. */
+.mg-composer-offer-face {
+  display: inline-grid;
+  place-items: center;
+  width: 20px;
+}
+
+/* Wide: the composer takes the room it is given, its bar one run from the left, the words as tall as is left. */
+.mg-composer[data-layout='bar'][data-wide] {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  width: auto;
+  min-height: 0;
+  margin: 0;
+}
+
+.mg-composer[data-wide] > .mg-composer-box {
+  flex: 1;
+  width: auto;
+  min-height: 0;
+  margin: 0;
+}
+
+.mg-composer[data-wide] .mg-composer-field {
+  flex: 1;
+  max-height: none;
+}
+
+.mg-composer[data-wide] .mg-composer-bar {
+  justify-content: flex-start;
+  gap: 1px;
+}
+
+.mg-composer[data-wide] .mg-composer-format {
+  display: contents;
+}
+
+.mg-composer[data-wide] .mg-composer-rule {
+  align-self: center;
+  margin: 0 4px;
+}

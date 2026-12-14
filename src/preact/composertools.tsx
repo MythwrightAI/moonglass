@@ -14,6 +14,7 @@ import { presenceProps, usePresence } from './presence.tsx';
 const DRAWN: Record<FormatTool, { letter?: string; glyph?: string; style?: string }> = {
   bold: { letter: 'B', style: 'font-weight: 700' },
   italic: { letter: 'I', style: 'font-style: italic; font-family: serif' },
+  underline: { letter: 'U', style: 'text-decoration: underline' },
   strike: { letter: 'S', style: 'text-decoration: line-through' },
   code: { letter: '</>', style: 'font-family: var(--mg-mono); font-size: 0.8em' },
   link: { glyph: 'link' },
@@ -21,16 +22,20 @@ const DRAWN: Record<FormatTool, { letter?: string; glyph?: string; style?: strin
   numbers: { letter: '1.', style: 'font-size: 0.85em' },
   quote: { letter: '“', style: 'font-size: 1.3em' },
   codeblock: { letter: '{ }', style: 'font-family: var(--mg-mono); font-size: 0.8em' },
+  text: { letter: '¶' },
+  h1: { letter: 'H1', style: 'font-size: 0.8em; font-weight: 700' },
+  h2: { letter: 'H2', style: 'font-size: 0.8em; font-weight: 700' },
+  h3: { letter: 'H3', style: 'font-size: 0.8em; font-weight: 700' },
 };
 
 /** A tool's keys as a person reads them on this machine. */
 export const formatKeysSaid = (keys: string | undefined) => (keys ? keys.replace('mod', mac ? '⌘' : 'Ctrl').split('+').map((one) => (one.length === 1 ? one.toUpperCase() : one[0]!.toUpperCase() + one.slice(1))).join('+') : null);
 
-/** The tool a press asks for in the field, where it is one of `tools`: Ctrl or ⌘ with B, I, E, or Shift+X. */
+/** The tool a press asks for in the field, where it is one of `tools`: Ctrl or ⌘ with B, I, U, E, or Shift+X. */
 export function toolOfPress(event: KeyboardEvent, tools: readonly FormatTool[]): FormatTool | null {
   if (!(mac ? event.metaKey : event.ctrlKey) || event.altKey) return null;
   const key = event.key.toLowerCase();
-  const tool: FormatTool | null = event.shiftKey ? (key === 'x' ? 'strike' : null) : key === 'b' ? 'bold' : key === 'i' ? 'italic' : key === 'e' ? 'code' : null;
+  const tool: FormatTool | null = event.shiftKey ? (key === 'x' ? 'strike' : null) : key === 'b' ? 'bold' : key === 'i' ? 'italic' : key === 'u' ? 'underline' : key === 'e' ? 'code' : null;
   return tool && tools.includes(tool) ? tool : null;
 }
 

@@ -1,0 +1,205 @@
+// The composer's bar as Mythwright's (gap 100), on the demo's Channel (Alt+Shift+M): one line over the words measured
+// against Mythwright's channel composer (attaching 30, the emoji 28, the tools 26 with the kind of line 36, rules of
+// 16, Widen 28 by 30, Send 32 by 30, 6 px apart (8 either side of the rule before Widen), the words 8 px under it, 48 tall, the box as wide as its bar in the
+// middle of a 720 px composer); underline by its key; the kind of line from its menu by a press and by the keys; the
+// emoji from the button's picker and by `:` and a name, a whole `:name:` made its emoji; narrowed, the tools dropping
+// under "…" in Mythwright's order, "…" offering them in the bar's order by the keys; Widen, where Enter makes a line and
+// Ctrl+Enter sends; a second send beside Send where two are named, said short on a narrow bar, sending with its flag.
+// Its shot `composer-bar` is held to a baseline.
+//
+//   node test/composerbar.mjs [address] [--accept]   the address defaults to http://127.0.0.1:7791 (./serve first)
+
+import { baselines } from '../src/check/baseline.mjs';
+import { launch, reporter, unreachable, waitForBadge } from '../src/check/browser.mjs';
+
+const address = process.argv.slice(2).find((one) => !one.startsWith('--')) ?? 'http://127.0.0.1:7791';
+const { said, end } = reporter();
+const pictures = baselines('composerbar', said);
+const browser = await launch();
+/** Mythwright's order of dropping (`toolsfold.ts`), the block of code first. */
+const DROPS = ['codeblock', 'code', 'quote', 'numbers', 'lines', 'strike', 'underline', 'widen', 'italic', 'emoji', 'discuss'];
+
+try {
+  const page = await browser.newPage({ viewport: { width: 1440, height: 860 } });
+  const errors = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  await page.goto(`${address}/?still&tier=full`);
+  await page.evaluate(() => localStorage.clear());
+  await page.reload();
+  await waitForBadge(page, '.line-badge');
+  await page.evaluate(() => document.activeElement?.blur());
+  await page.keyboard.press('Alt+Shift+M');
+  const box = '.mg-view:not([hidden]) .demo-channel-composer';
+  const bar = `${box} .mg-composer-bar`;
+  const field = `${box} .mg-composer-field`;
+  await page.waitForSelector(bar);
+  const frame = () => page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+  const value = () => page.evaluate((field) => document.querySelector(field).value, field);
+  const clear = async () => {
+    await page.locator(field).fill('');
+    await page.locator(field).focus();
+  };
+  const mod = process.platform === 'darwin' ? 'Meta' : 'Control';
+  const onBar = () => page.evaluate((bar) => [...document.querySelectorAll(`${bar} [data-tool]`)].map((one) => one.dataset.tool), bar);
+
+  // Laid out as Mythwright's.
+  const laid = await page.evaluate(({ box, bar }) => {
+    const size = (selector) => {
+      const one = document.querySelector(selector).getBoundingClientRect();
+      return [Math.round(one.width * 2) / 2, Math.round(one.height * 2) / 2];
+    };
+    const composer = document.querySelector(`${box} .mg-composer`).getBoundingClientRect();
+    const inner = document.querySelector(`${box} .mg-composer-box`).getBoundingClientRect();
+    const row = document.querySelector(bar).getBoundingClientRect();
+    const words = document.querySelector(`${box} .mg-composer-field`).getBoundingClientRect();
+    const room = document.querySelector(box).getBoundingClientRect();
+    const parts = [...document.querySelectorAll(`${bar} > *`)];
+    const gaps = parts.slice(1).map((one, at) => Math.round((one.getBoundingClientRect().left - parts[at].getBoundingClientRect().right) * 2) / 2);
+    return {
+      composer: Math.round(composer.width * 2) / 2,
+      centred: Math.abs(composer.left - room.left - (room.right - composer.right)) < 1 && Math.abs(inner.left - composer.left - (composer.right - inner.right)) < 1,
+      boxed: Math.round(inner.width - row.width),
+      bar: Math.round(row.height * 2) / 2,
+      under: Math.round((words.top - row.bottom) * 2) / 2,
+      words: Math.round(words.height * 2) / 2,
+      gaps,
+      attach: size(`${bar} .mg-composer-attach`),
+      emoji: size(`${bar} [data-tool="emoji"]`),
+      bold: size(`${bar} [data-tool="bold"]`),
+      lines: size(`${bar} [data-tool="lines"]`),
+      widen: size(`${bar} [data-tool="widen"]`),
+      send: size(`${bar} .mg-composer-send`),
+      rules: [...document.querySelectorAll(`${bar} .mg-composer-rule`)].map((one) => one.getBoundingClientRect().height),
+      row: Math.round(row.width * 2) / 2,
+    };
+  }, { box, bar });
+  const tools = await onBar();
+  said(
+    laid.composer === 720 && laid.centred && laid.boxed === 20 && laid.bar === 30 && laid.under === 8 && laid.words === 48 && laid.row === 483 && laid.gaps.join() === '6,6,8,8,6',
+    `laid out as Mythwright's: a 720 px composer in the middle, its box 10 px round a 483 px bar of 30, 6 px apart (8 either side of the rule before Widen), the words 8 px under it and 48 tall (${JSON.stringify({ ...laid, attach: undefined, emoji: undefined, bold: undefined, lines: undefined, widen: undefined, send: undefined, rules: undefined })})`,
+  );
+  said(
+    String(laid.attach) === '30,30' && String(laid.emoji) === '28,28' && String(laid.bold) === '26,26' && String(laid.lines) === '36,26' && String(laid.widen) === '28,30' && String(laid.send) === '32,30' && laid.rules.length === 3 && laid.rules.every((one) => one === 16),
+    `its parts as Mythwright's: attaching ${laid.attach}, the emoji ${laid.emoji}, a tool ${laid.bold}, the kind of line ${laid.lines}, Widen ${laid.widen}, Send ${laid.send}, three rules of 16`,
+  );
+  said(tools.join(' ') === 'emoji bold italic underline strike lines link numbers bullets quote code codeblock widen', `in Mythwright's order: ${tools.join(', ')}`);
+  await pictures.look(page, 'composer-bar', { mask: ['.mg-topbar .mg-spark', '.mg-toasts'] });
+
+  // Underline by its key; the kind of line by a press and by the keys.
+  await clear();
+  await page.keyboard.type('hello');
+  await page.keyboard.press(`${mod}+a`);
+  await page.keyboard.press(`${mod}+u`);
+  const underlined = await value();
+  await page.locator(`${bar} [data-tool="lines"]`).click();
+  const menu = '.mg-composer-bar-menu[aria-label="Kind of line"]';
+  await page.waitForSelector(`${menu} [data-kind="h2"]`);
+  const offeredKinds = await page.evaluate((menu) => [...document.querySelectorAll(`${menu} [role="menuitem"]`)].map((one) => one.textContent), menu);
+  await page.locator(`${menu} [data-kind="h2"]`).click();
+  const headed = await value();
+  await page.waitForSelector(menu, { state: 'detached' });
+  await page.locator(`${bar} [data-tool="lines"]`).focus();
+  await page.keyboard.press('Enter');
+  await page.waitForFunction((menu) => document.activeElement?.closest(menu), menu);
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('Enter');
+  await frame();
+  const byKeys = await value();
+  said(underlined === '++hello++' && offeredKinds.join(',') === 'Text,Heading 1,Heading 2,Heading 3' && headed === '## ++hello++' && byKeys === '### ++hello++', `underline by its key (${underlined}); the kind of line offers ${offeredKinds.join(', ')}, a heading by a press (${headed}) and by the keys (${byKeys})`);
+
+  // The emoji: from the button's picker, by `:` and a name, and a whole `:name:`.
+  await clear();
+  await page.keyboard.type('seen ');
+  await page.locator(`${bar} [data-tool="emoji"]`).click();
+  await page.waitForSelector('.mg-emoji-pop .mg-emoji-find');
+  await page.waitForFunction(() => document.activeElement?.classList.contains('mg-emoji-find'));
+  await page.keyboard.type('eyes');
+  await page.keyboard.press('Enter');
+  await page.waitForFunction((field) => document.activeElement === document.querySelector(field), field);
+  const picked = await value();
+  await page.keyboard.type(' :thu');
+  const offers = `${box} .mg-composer-emoji-offers`;
+  await page.waitForSelector(`${offers} [role="option"]`);
+  const offeredEmoji = await page.evaluate((offers) => [...document.querySelectorAll(`${offers} .mg-composer-offer-label`)].map((one) => one.textContent), offers);
+  await page.keyboard.press('Enter');
+  await page.waitForSelector(offers, { state: 'detached' });
+  const coloned = await value();
+  await page.keyboard.type(':eyes:');
+  const whole = await value();
+  said(picked === 'seen 👀' && offeredEmoji[0] === ':thumbs_up:' && coloned === 'seen 👀 👍 ' && whole === 'seen 👀 👍 👀', `an emoji from the picker at the caret (${picked}); \`:thu\` offers ${offeredEmoji.slice(0, 2).join(' ')}…, Enter takes it (${coloned}); \`:eyes:\` made its emoji at once (${whole})`);
+
+  // Narrowed, the tools drop in Mythwright's order; "…" offers them in the bar's order, by the keys.
+  await clear();
+  const seen = [];
+  for (let width = 700; width >= 220; width -= 20) {
+    await page.evaluate((width) => document.documentElement.style.setProperty('--mg-composer-width', `${width}px`), width);
+    await frame();
+    const left = await onBar();
+    const all = ['emoji', 'bold', 'italic', 'underline', 'strike', 'lines', 'link', 'numbers', 'bullets', 'quote', 'code', 'codeblock', 'widen'];
+    seen.push({ width, off: all.filter((one) => !left.includes(one)) });
+  }
+  // What is off at each width is the first of Mythwright's order, as many as are off.
+  const inOrder = seen.every(({ off }) => DROPS.slice(0, off.length).every((one) => off.includes(one))) && seen.every(({ off }, at) => at === 0 || off.length >= seen[at - 1].off.length) && seen.at(-1).off.length === 10;
+  const kept = await onBar();
+  said(inOrder && kept.includes('bold') && kept.includes('link') && kept.includes('bullets'), `narrowed, the tools go under "…" in Mythwright's order, Bold, the link and the list kept (${seen.filter((one, at) => at === 0 || one.off.length !== seen[at - 1].off.length).map((one) => `${one.width}: ${one.off.length}`).join(', ')})`);
+  const four = seen.find((one) => one.off.length >= 5);
+  await page.evaluate((width) => document.documentElement.style.setProperty('--mg-composer-width', `${width}px`), four.width);
+  await frame();
+  await page.locator(`${bar} .mg-composer-more`).focus();
+  await page.keyboard.press('Enter');
+  const more = '.mg-composer-bar-menu[aria-label="More tools"]';
+  await page.waitForFunction((more) => document.activeElement?.closest(more), more);
+  const offeredMore = await page.evaluate((more) => [...document.querySelectorAll(`${more} [role="menuitem"]`)].map((one) => one.dataset.tool), more);
+  const expected = ['text', 'h1', 'h2', 'h3', 'numbers', 'quote', 'code', 'codeblock', 'strike', 'underline', 'widen', 'italic', 'emoji'];
+  const order = ['emoji', 'italic', 'underline', 'strike', 'text', 'h1', 'h2', 'h3', 'numbers', 'quote', 'code', 'codeblock', 'widen'].filter((one) => offeredMore.includes(one));
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('Escape');
+  const back = await page.evaluate((bar) => document.activeElement === document.querySelector(`${bar} .mg-composer-more`), bar);
+  said(offeredMore.length >= 7 && offeredMore.every((one) => expected.includes(one)) && offeredMore.join() === order.join() && back, `"…" offers what is off the bar in the bar's order, each kind of line its own line (${offeredMore.join(', ')}); Esc gives "…" the keyboard back`);
+  await page.evaluate(() => document.documentElement.style.removeProperty('--mg-composer-width'));
+  await frame();
+
+  // Widen: the words given room, Enter a new line, Ctrl+Enter sends and puts it back.
+  const tall = await page.evaluate((field) => document.querySelector(field).getBoundingClientRect().height, field);
+  await page.locator(`${bar} [data-tool="widen"]`).click();
+  await page.waitForSelector(`${box} .mg-composer[data-wide]`);
+  await page.locator(field).focus();
+  await page.keyboard.type('first');
+  await page.keyboard.press('Enter');
+  await page.keyboard.type('second');
+  const widened = await page.evaluate(({ field, bar }) => ({ height: document.querySelector(field).getBoundingClientRect().height, pressed: document.querySelector(`${bar} [data-tool="widen"]`).getAttribute('aria-pressed'), value: document.querySelector(field).value }), { field, bar });
+  await page.keyboard.press(`${mod}+Enter`);
+  await page.waitForSelector(`${box} .mg-composer:not([data-wide])`);
+  const sentWide = await page.waitForFunction(() => [...document.querySelectorAll('.mg-view:not([hidden]) .mg-message')].some((one) => one.textContent.includes('first') && one.textContent.includes('second')), null, { timeout: 3000 }).then(() => true, () => false);
+  said(widened.height > tall * 3 && widened.pressed === 'true' && widened.value === 'first\nsecond' && sentWide && (await value()) === '', `Widen gives the words room (${Math.round(tall)} → ${Math.round(widened.height)} px), Enter a new line there, Ctrl+Enter sends and the composer is put back`);
+
+  // A second send beside Send where two are named: said short on a narrow bar, sending with its flag.
+  await clear();
+  await page.keyboard.type('@ana and @ben, the weld cell');
+  await page.waitForSelector(`${bar} .mg-composer-second`);
+  const second = await page.evaluate((bar) => {
+    const one = document.querySelector(`${bar} .mg-composer-second`);
+    const send = document.querySelector(`${bar} .mg-composer-send`).getBoundingClientRect();
+    const box = one.getBoundingClientRect();
+    return { words: one.textContent, beside: Math.round(send.left - box.right) === 6, height: box.height };
+  }, bar);
+  await page.evaluate(() => document.documentElement.style.setProperty('--mg-composer-width', '300px'));
+  await frame();
+  const short = await page.textContent(`${bar} .mg-composer-second`);
+  await page.evaluate(() => document.documentElement.style.removeProperty('--mg-composer-width'));
+  await frame();
+  await page.locator(`${bar} .mg-composer-second`).click();
+  const toast = await page.waitForSelector('.mg-toast-text:text("Asked them to discuss")', { timeout: 3000 }).then(() => true, () => false);
+  const gone = await page.waitForSelector(`${bar} .mg-composer-second`, { state: 'detached', timeout: 3000 }).then(() => true, () => false);
+  said(second.words === 'Ask them to discuss' && second.beside && second.height === 28 && short === 'Discuss' && toast && gone, `a second send beside Send where two are named ("${second.words}", 28 tall, 6 px from Send), "${short}" on a narrow bar; pressed, it sends with its flag and goes with the words`);
+
+  said((await unreachable(page)).length === 0, `every command of the demo has a key or the palette (${(await unreachable(page)).join(', ') || 'none left'})`);
+  said(errors.length === 0, `no page errors (${errors.join('; ') || 'none'})`);
+} catch (error) {
+  said(false, error.message.split('\n')[0]);
+} finally {
+  await browser.close();
+}
+process.exit(end('composerbar'));

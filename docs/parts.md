@@ -1102,6 +1102,24 @@ grid whose tools are pinned.
 
 `test/format.test.ts`, `test/toolbar.mjs` with the shot `composer-tools`. The demo's Guide, its comment.
 
+## The composer's bar
+
+```tsx
+<Composer layout="bar" tools emoji wide={wide} onWide={() => setWide(!wide)}
+  second={(text) => (namesTwo(text) ? { label: 'Ask them to discuss', short: 'Discuss' } : null)}
+  onSend={({ text, second }) => send(text, second ? 'discuss' : 'say')} />
+```
+
+- Decision 0100. Mythwright's channel composer: one bar over the words, its order and what drops first under "…" as it
+  narrows (`BAR_ORDER`, `BAR_DROPS`), each kind of line under "…" a line of its own. `tools: true` is every tool of
+  Mythwright's bar, the kinds of line among them; underline is `++`.
+- `emoji` (or `{ own, recent, onRecent }`): the picker's button, and `:` with a name offering emoji in any layout.
+- `wide` is the app's: the composer takes the room it is given, its bar one run from the left; Enter makes a line and
+  Ctrl+Enter sends. `second` draws a second send beside Send while given.
+- Its width is the `composer-width` token (720) less 20 px either side.
+
+`test/composerbar.test.ts`, `test/composerbar.mjs` with the shot `composer-bar`. The demo's Channel.
+
 ## A message list
 
 ```tsx

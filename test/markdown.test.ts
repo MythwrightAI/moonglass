@@ -170,3 +170,8 @@ test("a document's contents are its headings numbered from its shallowest, the d
   assert.deepEqual(contentsOf(parseMarkdown('### A\n\n### B')).map((one) => `${one.number}:${one.level}`), ['1:1', '2:1']);
   assert.deepEqual(contentsOf(parseMarkdown('words only')), []);
 });
+
+test('two pluses either side underline, as Mythwright writes it, and a plus alone or in a sum stays as it is', () => {
+  assert.deepEqual(parseInline('an ++underlined++ word'), [{ kind: 'text', text: 'an ' }, { kind: 'ins', children: [{ kind: 'text', text: 'underlined' }] }, { kind: 'text', text: ' word' }]);
+  assert.deepEqual(parseInline('1 + 2 and c++ code'), [{ kind: 'text', text: '1 + 2 and c++ code' }]);
+});

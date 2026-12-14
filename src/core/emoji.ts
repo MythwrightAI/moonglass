@@ -225,3 +225,39 @@ export function reactedSaid(reaction: Reaction, name: string): string {
   const list = who.length < 2 ? who.join('') : `${who.slice(0, -1).join(', ')} and ${who.at(-1)}`;
   return `${list || `${reaction.count}`} reacted with ${name}`;
 }
+
+/**
+ * An emoji's shortcode, as `:` and it are typed (gap 100): an app's own by its name, the kit's by its first words with
+ * `_` for each space (`thumbs_up`).
+ */
+export const shortcodeOf = (item: EmojiItem): string => (item.picture ? item.name : item.words[0]!.trim().toLowerCase().replace(/\s+/g, '_'));
+
+/** The shortcode being typed where the caret is: from its `:`, at a word's start, with two letters at least after it. */
+export function colonTyping(text: string, caret: number): { from: number; typed: string } | null {
+  const found = /(^|[\s(])(:([a-z0-9_+-]{2,}))$/i.exec(text.slice(0, caret));
+  if (!found) return null;
+  return { from: caret - found[2]!.length, typed: found[3]!.toLowerCase() };
+}
+
+/** The emoji of `items` a shortcode being typed finds, `most` at most: an app's own whose name holds it first, then the rest as the picker finds them. */
+export function shortcodeFound(items: readonly EmojiItem[], typed: string, most = 8): EmojiItem[] {
+  const own = items.filter((item) => item.picture && item.name.toLowerCase().includes(typed));
+  const rest = emojiFound(items, typed.replace(/_/g, ' ')).filter((item) => !own.includes(item));
+  return [...own, ...rest].slice(0, most);
+}
+
+/** The emoji a finished shortcode (`:thumbs_up:`, its two colons typed) is, where one is called exactly that; an app's own stays as it was typed. */
+export function shortcodeWhole(items: readonly EmojiItem[], text: string, caret: number): { from: number; emoji: string } | null {
+  const found = /(^|[\s(]):([a-z0-9_+-]{2,}):$/i.exec(text.slice(0, caret));
+  if (!found) return null;
+  const code = found[2]!.toLowerCase();
+  const one = items.find((item) => shortcodeOf(item) === code || (!item.picture && item.words.some((word) => word.trim().toLowerCase().replace(/\s+/g, '_') === code)));
+  return one && !one.picture ? { from: caret - code.length - 2, emoji: one.emoji } : null;
+}
+
+/** `text` with what runs from `from` to the caret made `emoji` and a space after it where none follows, and where the caret is then. */
+export function putEmoji(text: string, caret: number, from: number, emoji: string): { text: string; caret: number } {
+  const after = text.slice(caret);
+  const put = after.startsWith(' ') ? emoji : `${emoji} `;
+  return { text: text.slice(0, from) + put + after, caret: from + put.length };
+}
