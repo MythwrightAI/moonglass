@@ -51,6 +51,7 @@ demo entries, a decision entry, `docs/parts.md` and the changelog. Versions stay
 - 0.92.0 (gap 119, moonglass-27): `columns.mjs` passed in three copies at once; `kit`, `trials`, `settings`, `drawer` and
   `glides` on its tree.
 - The whole suite on 0.95.0's tree (1c57986), the batch's end: 88 of 88 passed.
+- The whole suite on 0.101.0's tree (22d0018), the batch's end, covering 0.96.0 to 0.101.0: 93 of 93 passed.
 - 0.101.0 (moonglass-17, the Simulation template): `simulation.mjs` passed in three copies at once; `templates` (its
   gallery shot taken again with five) and `sandboxed` on its tree.
 - 0.100.0 (gap 129, moonglass-34): `designwhole.mjs` passed in three copies at once; `design` and `designside` on its
