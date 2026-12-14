@@ -1786,3 +1786,17 @@ const VIEWS = [{ id: 'month', name: 'By day made', layout: 'calendar', date: 'ma
   line round it.
 
 `test/linesettings.mjs` with the shot `switch-setting`. The demo's Line settings, from the palette.
+
+## A line's ⋯, and an outline's line menu
+
+```tsx
+<Outline source={resources} label="Resources" lineMenu="resource-line" />
+<IconButton look="more" label={`${row.name}: more`} icon="more" menu="token-line" menuContext={row.name} />
+```
+
+- Decision 0133, gaps 166 and 173, as Mythwright's side panel and tokens table: a ⋯ 22 px in the muted ink, no tip,
+  seen as its row or line is pointed at or holds the keyboard; `skip` leaves it out of Tab's order.
+- `lineMenu` names a registered menu each thing's line opens, its context the line's id: from the ⋯ 8 px in from the
+  panel's edge, by a right press and by Shift+F10.
+
+`test/sidelines.mjs` with the shot `line-more`. The demo's Side lines, from the palette.

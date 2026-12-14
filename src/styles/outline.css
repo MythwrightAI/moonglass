@@ -693,3 +693,11 @@
   color: var(--mg-faint);
   font-size: calc(12px * var(--mg-size));
 }
+
+/* A line's ⋯ (gap 173, `lineMenu`) at the line's end, 8 px in from the panel's edge as Mythwright's (the line stands
+   4 px in and its padding is 6, so it reaches 2 px into that padding). */
+.mg-outline-more {
+  flex: none;
+  display: inline-flex;
+  margin: 0 -2px 0 auto;
+}

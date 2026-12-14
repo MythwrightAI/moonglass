@@ -74,3 +74,22 @@
   color: var(--mg-faint);
   font-size: calc(12px * var(--mg-size));
 }
+
+/* The Side lines (demo/sidelines.tsx): a side panel's column on the panel's ground. */
+.demo-sidelines {
+  display: flex;
+  height: 100%;
+  padding: 0 16px;
+}
+
+.demo-sidelines-panel {
+  flex: 0 0 251px;
+  min-height: 0;
+  border-right: 1px solid var(--mg-line);
+  background: var(--mg-panel);
+}
+
+.demo-sidelines-tokens {
+  flex: 0 1 560px;
+  padding: 16px 0 0 24px;
+}

@@ -26,6 +26,7 @@ import { altMove, branches, currentOf, cursorOf, dropOn, dropPlace, foldedHoldin
 import { everywhereWords, linesOf, nothingSaid } from '../core/tree.ts';
 import { tooltip } from '../core/tooltip.ts';
 import { Glyph } from './glyphs.tsx';
+import { IconButton } from './head.tsx';
 import { useHeard } from './workbench.tsx';
 
 const ROW = 28;
@@ -157,9 +158,14 @@ export interface OutlineProps {
   sections?: 'line' | 'group';
   /** A line of two rows with its name strong (the usual, gap 114), or plain as Mythwright's Docs lines are (`plain`, gap 126). */
   two?: 'strong' | 'plain';
+  /**
+   * A menu registered in `app.menus` each thing's line opens (gap 173), its context the line's id: from a ⋯ at the
+   * line's end shown as the line is pointed at or holds the keyboard, by a right press and by Shift+F10 on the line.
+   */
+  lineMenu?: string;
 }
 
-export function Outline({ source, label, onOpen, pinned = [], onPinned, recent: given, onRecent, fold = 'chevron', buttons = [], onRefused, expanded, onExpanded, show = {}, current: currentGiven, head, icon, guides, sideKeys = 'all', cursor: cursorGiven, onCursor, branchClick = 'open', onAction, tags = 'box', cursorMark = 'always', marks = 'read', indent = 'depth', insideSaid, tagInk = 'quiet', endOf, onIcon, iconChanges, iconOpen, sections = 'line', two = 'strong' }: OutlineProps) {
+export function Outline({ source, label, onOpen, pinned = [], onPinned, recent: given, onRecent, fold = 'chevron', buttons = [], onRefused, expanded, onExpanded, show = {}, current: currentGiven, head, icon, guides, sideKeys = 'all', cursor: cursorGiven, onCursor, branchClick = 'open', onAction, tags = 'box', cursorMark = 'always', marks = 'read', indent = 'depth', insideSaid, tagInk = 'quiet', endOf, onIcon, iconChanges, iconOpen, sections = 'line', two = 'strong', lineMenu }: OutlineProps) {
   useHeard((heard) => (source.listen ? source.listen(heard) : () => {}));
   const had = source.nodes();
   // Lazy things' children as they are fetched (decision 0067): a loading line, then the children or the refusal.
@@ -441,6 +447,7 @@ export function Outline({ source, label, onOpen, pinned = [], onPinned, recent: 
           const states = statesOf(node);
           const drawn = icon?.(node);
           const guide = drawnGuides?.[index];
+          const menu = lineMenu && !node.placeholder && node.line !== 'action' && node.line !== 'section' ? lineMenu : undefined;
           return (
             <li
               key={node.id}
@@ -453,6 +460,8 @@ export function Outline({ source, label, onOpen, pinned = [], onPinned, recent: 
               data-holds-current={dotted.has(node.id) || undefined}
               aria-current={node.id === current ? 'true' : undefined}
               data-drop={target}
+              data-menu={menu}
+              data-menu-context={menu ? node.id : undefined}
               aria-level={line.depth + 1}
               aria-expanded={line.branch ? line.open : undefined}
               aria-selected={node.id === at}
@@ -526,6 +535,12 @@ export function Outline({ source, label, onOpen, pinned = [], onPinned, recent: 
                 // A press on what the app put there is its own: the line is neither opened nor carried by it.
                 <span class="mg-outline-end" onClick={(event) => event.stopPropagation()} onPointerDown={(event) => event.stopPropagation()}>
                   {endOf(node)}
+                </span>
+              )}
+              {menu && (
+                // A press on the ⋯ opens the line's menu under it, never the line, and the keyboard comes back to it.
+                <span class="mg-outline-more" onClick={(event) => event.stopPropagation()} onPointerDown={(event) => event.stopPropagation()}>
+                  <IconButton look="more" skip label={`More for ${node.name}`} icon="more" menu={menu} menuContext={node.id} />
                 </span>
               )}
               <span class="mg-outline-buttons">

@@ -70,6 +70,7 @@
 @import './tones.css';
 @import './tokenvalue.css';
 @import './propsetting.css';
+@import './more.css';
 
 :root {
   --mg-bg: #05070e;

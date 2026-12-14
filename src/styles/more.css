@@ -1,0 +1,31 @@
+/* A line's ⋯ (decision 0133, `IconButton look="more"`, gaps 166 and 173), as Mythwright draws one: 22 px, the muted ink,
+   its three dots round and bold; in its line's room even while not seen, and seen as the row or line holding it is
+   pointed at or holds the keyboard, while its menu is open, and always where nothing can point. */
+.mg-icon-button.mg-more {
+  width: calc(22px * var(--mg-tall));
+  height: calc(22px * var(--mg-tall));
+  border: 0;
+  border-radius: var(--mg-radius-small);
+  color: var(--mg-dim);
+  opacity: 0;
+}
+
+.mg-icon-button.mg-more .mg-icon {
+  width: 15px;
+  height: 15px;
+  /* Mythwright's 2.2 on a 16 px square, on the kit's 24. */
+  stroke-width: 3.3;
+}
+
+:is(tr, [role='row'], .mg-outline-line, [data-more-row]):is(:hover, :focus-within) .mg-more,
+.mg-outline-line:focus .mg-more,
+.mg-more:focus-visible,
+.mg-more[aria-expanded='true'] {
+  opacity: 1;
+}
+
+@media (hover: none) {
+  .mg-icon-button.mg-more {
+    opacity: 1;
+  }
+}

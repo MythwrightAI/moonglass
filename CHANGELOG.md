@@ -4,6 +4,17 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.113.0 (2026-12-14)
+
+A line's ⋯, and an outline's line menu (gaps 166 and 173; decision 0133).
+
+- `IconButton`'s `look="more"`: a line's ⋯ 22 px in the muted ink with round bold dots and no tip, in its line's room
+  but seen only as the row or line holding it (a table's row, an outline's line, or what says `data-more-row`) is
+  pointed at or holds the keyboard, and always where nothing can point; `skip` leaves a button out of Tab's order.
+- `Outline`'s `lineMenu`: a registered menu each thing's line opens, its context the line's id, from a ⋯ at the line's
+  end 8 px in from the panel's edge, by a right press and by Shift+F10 on the line.
+- The demo's Side lines, from the palette; `test/sidelines.mjs` with the shot `line-more`.
+
 ## 0.112.0 (2026-12-14)
 
 A property grid as a settings section's lines (gap 177; decision 0132).

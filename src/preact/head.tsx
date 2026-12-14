@@ -188,6 +188,13 @@ export interface IconButtonProps {
   menuContext?: string;
   buttonRef?: RefObject<HTMLButtonElement | null>;
   class?: string;
+  /**
+   * `more`: a line's ⋯ as Mythwright draws one (gaps 166 and 173): 22 px, quiet, no tip, not seen until the line or
+   * row holding it (a table's row, an outline's line, or what says `data-more-row`) is pointed at or holds the keyboard.
+   */
+  look?: 'more';
+  /** Left out of Tab's order, where the keys reach what it does another way (a tree's line by Shift+F10). */
+  skip?: boolean;
 }
 
 /** Opens the menu an element names (`data-menu`) under it, as the keys open one, so the keyboard goes in and back. */
@@ -197,19 +204,21 @@ export function openMenuOf(element: HTMLElement): void {
 }
 
 /** A square button drawn as an icon, named by its tip: a head's link, pin and gear, a view's filter, sort and search. */
-export function IconButton({ label, icon, onPress, pressed, count, marked, words, keys, menu, menuContext, buttonRef, class: own }: IconButtonProps) {
+export function IconButton({ label, icon, onPress, pressed, count, marked, words, keys, menu, menuContext, buttonRef, class: own, look, skip }: IconButtonProps) {
   const named = marked ? `${label} (${marked})` : label;
   return (
     <button
       ref={buttonRef}
       type="button"
-      class={`mg-icon-button${count ? ' mg-icon-counted' : ''}${words ? ' mg-icon-worded' : ''}${own ? ` ${own}` : ''}`}
+      class={`mg-icon-button${look === 'more' ? ' mg-more' : ''}${count ? ' mg-icon-counted' : ''}${words ? ' mg-icon-worded' : ''}${own ? ` ${own}` : ''}`}
+      tabIndex={skip ? -1 : undefined}
       aria-label={named}
       aria-pressed={pressed}
       aria-haspopup={menu ? 'menu' : undefined}
       data-menu={menu}
       data-menu-context={menu ? menuContext : undefined}
-      {...tooltip(named, keys)}
+      // A line's ⋯ says nothing pointed at: a tip at a line's end would lie over what is beside it.
+      {...(look === 'more' ? {} : tooltip(named, keys))}
       onClick={(event) => {
         if (menu) return openMenuOf(event.currentTarget as HTMLElement);
         onPress?.(event);
