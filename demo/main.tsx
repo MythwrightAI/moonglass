@@ -577,6 +577,7 @@ app.keymaps.add({
       'alt+shift+z': 'view.open.reactions',
       'alt+shift+h': 'view.open.start',
       'alt+shift+g': 'view.open.guide',
+      'alt+shift+x': 'view.open.published',
       'alt+o': 'order.new',
       'alt+p': 'view.open.parts',
       'alt+f': 'view.open.files',

@@ -1,7 +1,7 @@
 // The demo's Readme (decision 0062): a document in Markdown drawn by `Prose`, with every part it draws: headings, a
 // list and its tasks (ticked here, written back into the text), code in three languages with Copy, a table, a quote,
 // links (one that would run, kept as words), a picture the app resolves and one it does not, HTML kept as text, and
-// footnotes. Alt+D opens it.
+// footnotes. Alt+D opens it; Alt+Shift+X the same as the page it is published as.
 
 import { useState } from 'preact/hooks';
 import type { MoonGlass } from '../src/core/app.ts';
@@ -123,7 +123,13 @@ function Readme({ app }: { app: MoonGlass }) {
   );
 }
 
-/** Registers the Readme. */
+/** The same document as the page it is published as (gap 90): the page's ground, column and type. Alt+Shift+X opens it. */
+function Published() {
+  return <Prose source={README} id="published" look="page" resolveImage={(src) => IMAGES[src] ?? null} />;
+}
+
+/** Registers the Readme, and the same as it is published. */
 export function addReadme(app: MoonGlass): void {
   app.views.add({ id: 'readme', title: 'Readme', glyph: 'note', home: 'main', body: { kind: 'custom', component: () => <Readme app={app} /> } });
+  app.views.add({ id: 'published', title: 'Published', glyph: 'page', home: 'main', body: { kind: 'custom', component: () => <Published /> } });
 }

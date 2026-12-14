@@ -1,0 +1,200 @@
+/*
+ * Prose drawn as the page it is published as (gap 90): `<Prose look="page">`, a document's preview on the page's own
+ * ground, in the page's own column and type, as a site of pages draws it. Its inks are the page's, light or dark as the
+ * system says (`page-scheme`), each a variable an app may set (`--mg-page-bg-light`, `--mg-page-bg-dark` and the
+ * rest); the kit's own rules inside it wear them, since the look's inks are said again within it.
+ */
+
+:root {
+  --mg-page-system-dark: 0;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --mg-page-system-dark: 1;
+  }
+}
+
+.mg-prose[data-look='page'] {
+  /* 1 dark, 0 light: as the system says unless `page-scheme` says. */
+  --mg-page-d: var(--mg-page-dark, var(--mg-page-system-dark, 0));
+  --mg-page-ground: color-mix(in srgb, var(--mg-page-bg-dark, #0f1114) calc(100% * var(--mg-page-d)), var(--mg-page-bg-light, #f4f3ef));
+  --mg-page-ink: color-mix(in srgb, var(--mg-page-text-dark, #e6e8eb) calc(100% * var(--mg-page-d)), var(--mg-page-text-light, #1d1f23));
+  --mg-page-quiet: color-mix(in srgb, var(--mg-page-dim-dark, #a3acb9) calc(100% * var(--mg-page-d)), var(--mg-page-dim-light, #565e6b));
+  --mg-page-rule: color-mix(in srgb, var(--mg-page-line-dark, #2b313b) calc(100% * var(--mg-page-d)), var(--mg-page-line-light, #dfdbd2));
+  --mg-page-tint: color-mix(in srgb, var(--mg-page-wash-dark, #1c2027) calc(100% * var(--mg-page-d)), var(--mg-page-wash-light, #eceae4));
+  --mg-page-link: color-mix(in srgb, var(--mg-page-accent-dark, #e8a33d) calc(100% * var(--mg-page-d)), var(--mg-page-accent-light, #b46a00));
+  /* `page-corners`: 0 square (the kit's), 1 a published page's soft corners. */
+  --mg-page-r: var(--mg-page-round, 0);
+  --mg-radius-page-code: calc(4px * var(--mg-page-r));
+  --mg-radius-page-block: calc(8px * var(--mg-page-r));
+  --mg-radius-page-image: calc(6px * var(--mg-page-r));
+  /* The look's inks said again as the page's, so what the kit draws inside it wears them. */
+  --mg-text: var(--mg-page-ink);
+  --mg-dim: var(--mg-page-quiet);
+  --mg-faint: var(--mg-page-quiet);
+  --mg-line: var(--mg-page-rule);
+  --mg-line-strong: var(--mg-page-rule);
+  --mg-accent: var(--mg-page-link);
+  --mg-raised-solid: var(--mg-page-tint);
+  --mg-panel-solid: var(--mg-page-tint);
+  --mg-bg: var(--mg-page-ground);
+  /* Its own controls (a task's box) light or dark as the system says, as a published page's are. */
+  color-scheme: light dark;
+  box-sizing: border-box;
+  max-width: none;
+  margin: 0;
+  padding: var(--mg-page-pad-top, 44px) var(--mg-page-pad-side, 28px) var(--mg-page-pad-bottom, 96px);
+  background: var(--mg-page-ground);
+  color: var(--mg-page-ink);
+  font-family: var(--mg-page-font, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif);
+  font-size: calc(var(--mg-page-size, 16px) * var(--mg-size));
+  line-height: var(--mg-page-line, 1.68);
+  overflow-wrap: normal;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* The page's one column, easy to read, in the middle of its ground. */
+.mg-prose[data-look='page'] > .mg-prose-sheet {
+  max-width: var(--mg-page-column, 720px);
+  margin: 0 auto;
+}
+
+.mg-prose[data-look='page'] :is(h1, h2, h3, h4, h5, h6) {
+  margin: 1.6em 0 0.5em;
+  padding: 0;
+  border: 0;
+  color: inherit;
+  font-weight: 700;
+  line-height: 1.25;
+  text-transform: none;
+}
+
+.mg-prose[data-look='page'] h1 {
+  margin-top: 0.4em;
+  font-size: 2em;
+  letter-spacing: -0.01em;
+}
+
+.mg-prose[data-look='page'] h2 {
+  font-size: 1.45em;
+}
+
+.mg-prose[data-look='page'] h3 {
+  font-size: 1.18em;
+}
+
+.mg-prose[data-look='page'] :is(h4, h5, h6) {
+  font-size: 1em;
+}
+
+.mg-prose[data-look='page'] p {
+  margin: 0.7em 0;
+}
+
+.mg-prose[data-look='page'] :is(ul, ol) {
+  margin: 0.7em 0;
+  padding-left: 1.5em;
+}
+
+.mg-prose[data-look='page'] li,
+.mg-prose[data-look='page'] li + li {
+  margin: 0.2em 0;
+}
+
+.mg-prose[data-look='page'] li > p {
+  margin: 0.2em 0;
+}
+
+.mg-prose[data-look='page'] a {
+  color: var(--mg-page-link);
+  text-decoration: underline;
+  text-decoration-color: currentColor;
+  text-underline-offset: 2px;
+}
+
+.mg-prose[data-look='page'] blockquote {
+  margin: 1em 0;
+  padding: 0.1em 0 0.1em 1em;
+  border: 0;
+  border-left: 3px solid var(--mg-page-rule);
+  color: var(--mg-page-quiet);
+}
+
+.mg-prose[data-look='page'] hr {
+  height: 0;
+  margin: 2em 0;
+  border: 0;
+  border-top: 1px solid var(--mg-page-rule);
+  background: none;
+}
+
+.mg-prose[data-look='page'] code {
+  padding: 0.1em 0.35em;
+  border-radius: var(--mg-radius-page-code);
+  background: var(--mg-page-tint);
+  font: 0.9em var(--mg-page-mono, ui-monospace, 'SF Mono', Menlo, Consolas, monospace);
+}
+
+/* A block of code as the page has it: on the wash, no head, no marks of a highlighter. */
+.mg-prose[data-look='page'] .mg-prose-code {
+  margin: 1em 0;
+  border: 0;
+  border-radius: var(--mg-radius-page-block);
+  background: var(--mg-page-tint);
+}
+
+.mg-prose[data-look='page'] .mg-prose-code-head {
+  display: none;
+}
+
+.mg-prose[data-look='page'] .mg-prose-code pre {
+  padding: 14px 16px;
+  font-family: inherit;
+  font-size: inherit;
+  line-height: 1.5;
+}
+
+.mg-prose[data-look='page'] .mg-prose-code pre code {
+  padding: 0;
+  background: none;
+  font-size: 0.88em;
+}
+
+.mg-prose[data-look='page'] [class^='mg-tok-'] {
+  color: inherit;
+  font-style: inherit;
+}
+
+.mg-prose[data-look='page'] .mg-prose-image {
+  border-radius: var(--mg-radius-page-image);
+  vertical-align: baseline;
+}
+
+.mg-prose[data-look='page'] .mg-prose-table {
+  margin: 1em 0;
+}
+
+.mg-prose[data-look='page'] table {
+  width: 100%;
+  font-size: 0.95em;
+  font-variant-numeric: normal;
+}
+
+.mg-prose[data-look='page'] :is(th, td) {
+  padding: 6px 10px;
+  border: 1px solid var(--mg-page-rule);
+  line-height: inherit;
+  text-align: left;
+  vertical-align: top;
+  overflow-wrap: break-word;
+}
+
+.mg-prose[data-look='page'] th {
+  background: var(--mg-page-tint);
+  font-weight: 600;
+}
+
+.mg-prose[data-look='page'] del {
+  color: var(--mg-page-quiet);
+}

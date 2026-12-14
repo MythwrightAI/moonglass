@@ -37,6 +37,11 @@ export interface ProseProps {
   /** Lines closer together, no rule under a heading, the words the full width, as a message list draws them. */
   compact?: boolean;
   /**
+   * `page`: the document as the page it is published as (gap 90), on the page's own ground in its own column and type,
+   * light or dark as the system says (`page-scheme`); its measures are the `page-` tokens. The usual is the kit's.
+   */
+  look?: 'kit' | 'page';
+  /**
    * A page under this one written into its words (decision 0079): a paragraph that is one link the app knows as a page
    * is drawn as a block of its own, the page's icon and its title as the app says it is now, followed as any link is.
    */
@@ -300,22 +305,33 @@ export function Prose(props: ProseProps): JSX.Element {
         </button>,
       );
   }
+  const page = props.look === 'page';
+  const notes = doc.footnotes.length > 0 && (
+    <section class="mg-prose-footnotes" aria-label="Notes">
+      <ol>
+        {doc.footnotes.map((note) => (
+          <li key={note.number} id={`${prefix}-fn-${note.number}`} tabIndex={-1}>
+            {blocks(note.children, drawing, true)}{' '}
+            <a href={`#${prefix}-fnref-${note.number}`} class="mg-prose-back" onClick={(event) => inPage(event, `${prefix}-fnref-${note.number}`)} aria-label={`Back to where note ${note.number} is referred to`}>
+              ↩
+            </a>
+          </li>
+        ))}
+      </ol>
+    </section>
+  );
   return (
-    <div class={`mg-prose${props.compact ? ' mg-prose-compact' : ''}${props.class ? ` ${props.class}` : ''}`}>
-      {body}
-      {doc.footnotes.length > 0 && (
-        <section class="mg-prose-footnotes" aria-label="Notes">
-          <ol>
-            {doc.footnotes.map((note) => (
-              <li key={note.number} id={`${prefix}-fn-${note.number}`} tabIndex={-1}>
-                {blocks(note.children, drawing, true)}{' '}
-                <a href={`#${prefix}-fnref-${note.number}`} class="mg-prose-back" onClick={(event) => inPage(event, `${prefix}-fnref-${note.number}`)} aria-label={`Back to where note ${note.number} is referred to`}>
-                  ↩
-                </a>
-              </li>
-            ))}
-          </ol>
-        </section>
+    <div class={`mg-prose${props.compact ? ' mg-prose-compact' : ''}${props.class ? ` ${props.class}` : ''}`} data-look={page ? 'page' : undefined}>
+      {page ? (
+        <div class="mg-prose-sheet">
+          {body}
+          {notes}
+        </div>
+      ) : (
+        <>
+          {body}
+          {notes}
+        </>
       )}
     </div>
   );

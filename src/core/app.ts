@@ -395,12 +395,16 @@ export class MoonGlass {
     else this.setDock((was) => open(was, id, home));
     // Given in the next frame, as the view is drawn, unless the keyboard has gone somewhere chosen since (0056), or is in
     // the view already: a field of it given the keyboard in between (even the one that held it before the view was
-    // shown again) keeps it.
-    focusLater(() => {
-      const view = document.querySelector<HTMLElement>(`[data-view="${CSS.escape(id)}"]`);
-      if (view?.contains(document.activeElement)) return null;
-      return view?.querySelector<HTMLElement>('[tabindex="0"], button');
-    });
+    // shown again) keeps it. Given still: the view opens where it stands (its top, or where it was left), never scrolled
+    // to its first stop, which in a page of prose may be a table far down (0.72.0).
+    focusLater(
+      () => {
+        const view = document.querySelector<HTMLElement>(`[data-view="${CSS.escape(id)}"]`);
+        if (view?.contains(document.activeElement)) return null;
+        return view?.querySelector<HTMLElement>('[tabindex="0"], button');
+      },
+      { still: true },
+    );
   }
 
   /** Closes a tab, asking first where it holds unsaved changes (decision 0046); whether it closed. */

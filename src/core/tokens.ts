@@ -153,6 +153,12 @@ export const KIT_TOKENS: readonly Token[] = [
   // The type of prose and of an outline's lines (decision 0071), so an app matches another's to the half pixel.
   { id: 'prose-size', kind: 'px', says: "Prose's size of text, at the look's usual size", init: 14, least: 8, most: 32, css: '--mg-prose-size' },
   { id: 'prose-line', kind: 'number', says: "Prose's line height, as a share of its size", init: 1.6, least: 1, most: 3, css: '--mg-prose-line' },
+  // Prose drawn as the page it is published as (gap 90): light or dark, its corners, its type and its column.
+  { id: 'page-scheme', kind: 'choice', says: 'Prose drawn as a published page: light or dark as the system says, or always one', init: 'system', choices: ['system', 'light', 'dark'], css: '--mg-page-dark', values: { system: 'var(--mg-page-system-dark, 0)', light: '0', dark: '1' } },
+  { id: 'page-corners', kind: 'choice', says: "Prose drawn as a published page: its code's and pictures' corners square, or soft", init: 'square', choices: ['square', 'soft'], css: '--mg-page-round', values: { square: '0', soft: '1' } },
+  { id: 'page-size', kind: 'px', says: "Prose drawn as a published page: its size of text, at the look's usual size", init: 16, least: 8, most: 32, css: '--mg-page-size' },
+  { id: 'page-line', kind: 'number', says: 'Prose drawn as a published page: its line height, as a share of its size', init: 1.68, least: 1, most: 3, css: '--mg-page-line' },
+  { id: 'page-column', kind: 'px', says: "Prose drawn as a published page: its column's width", init: 720, least: 240, most: 1600, css: '--mg-page-column', lengths: true },
   { id: 'message-size', kind: 'px', says: "Compact prose's size of text (a message's words), at the look's usual size", init: 13, least: 8, most: 32, css: '--mg-message-size' },
   { id: 'message-line', kind: 'number', says: "Compact prose's line height, as a share of its size", init: 1.45, least: 1, most: 3, css: '--mg-message-line' },
   { id: 'outline-line', kind: 'number', says: "An outline's lines' line height, as a share of their size", init: 1.45, least: 1, most: 3, css: '--mg-outline-line' },

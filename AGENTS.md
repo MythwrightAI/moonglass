@@ -101,6 +101,9 @@ the Help dialog's look settings; the shots `looks-rose-pine` and `looks-grid-iro
 link that would run and HTML kept as words, a picture resolved and one not, nothing fetched, the highlighter's marks,
 Copy and a task by the keys, a footnote and back, its numbered contents with Hide, a compact message with the app's
 marks; the shots `prose-readme`, `prose-code` and `prose-message`),
+`node test/published.mjs` (the Readme as its published page: the page's ground light and dark as the system says or
+held, its room, column and type, code with no head, the page's accent, square corners or soft, by tokens; the shot
+`prose-published`),
 `node test/calendar.mjs` (the Deliveries' week: each at its time and side by side, a day's strip, the keys along the
 days and into a day's rows, Alt and the arrows moving one, a Sunday refused, a drag landing on the quarter hour, one
 taken back by Esc, a drop in a strip, the span by M, W and D; the shot `calendar-week`),
@@ -169,7 +172,7 @@ gone once read; the shot `frame-bare`),
 `node test/desktop.mjs` (the frame's desktop chrome as the desktop window frames the demo: nothing in a browser, the
 top claimed, the three buttons flush with the corner, drag regions, edges, maximised, macOS's room kept) and
 `node test/shots.mjs` (the tabs in every look and the starter, into `docs/shots/`; look at them, and commit them).
-All seventy use `src/check/browser.mjs`.
+All seventy-one use `src/check/browser.mjs`.
 
 **Shots are held to baselines** (0026): every shot a check takes is compared with its baseline in
 `docs/shots/baseline/` as a person sees it (anti-aliasing forgiven, canvases and running figures hidden), and the

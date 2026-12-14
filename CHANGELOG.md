@@ -4,6 +4,22 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.72.0 (2026-12-13)
+
+A document drawn as the page it is published as (gap 90; decision 0094).
+
+- Fault: a view opened gave the keyboard to its first stop by scrolling to it, so a page of prose whose first stop was
+  a table far down opened at the table. The keyboard is given still (`openView`); a view opens at its top or where it
+  was left.
+- `Prose`'s `look="page"`: the page's own ground and ink, light or dark as the system says, its room, its one column in
+  the middle, its type and headings, code on the wash with no head or marks, links in its accent. Tokens:
+  `page-scheme`, `page-corners`, `page-size`, `page-line`, `page-column`; its inks are variables, light and dark.
+- Measured against Mythwright's published page (its own stylesheet, the Readme's first blocks written as its renderer
+  writes them, at the same width): the heading, the paragraphs, the picture, the second and third headings and the
+  list stand at the same places and sizes to the tenth of a pixel, light and dark.
+- The demo's Published (Alt+Shift+X): the Readme as it is published; `test/published.mjs` with the shot
+  `prose-published`.
+
 ## 0.71.0 (2026-12-13)
 
 A Segmented option's height, a side peek's width and way up per opening, a look's record ink for a graph, a group of

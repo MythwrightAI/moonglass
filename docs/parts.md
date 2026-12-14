@@ -1199,8 +1199,18 @@ const doc = parseMarkdown(markdown);                     // the same tree, read 
   `box`), `prose-code-ground` (`boxed`, `grey`: no box), `prose-table-ink` (`line`, `text`), and `prose-away-mark`'s
   `circle` beside its `arrow`.
 
+- `look="page"` draws the document as the page it is published as (gap 90, decision 0094): on the page's own ground
+  (paper `#f4f3ef`, or `#0f1114` dark) in its ink, 44 px above, 28 at the sides and 96 under, one column 720 px wide
+  in the middle, 16 px on 1.68 in the system's sans serif, headings at 2, 1.45 and 1.18 em in 700, code on the wash
+  with no head and no highlighter's marks, links in the page's accent, tables boxed the full width. Light or dark as
+  the system says, or held by `page-scheme` (`system`, `light`, `dark`); `page-corners` (`square`, `soft`: 4, 8 and
+  6 px on code, blocks and pictures), `page-size` (16), `page-line` (1.68), `page-column` (720, a CSS length too).
+  Each ink is a variable an app may set, light and dark: `--mg-page-bg-light`, `--mg-page-bg-dark`, and `text`, `dim`,
+  `line`, `wash` and `accent` the same way; `--mg-page-font` and `--mg-page-mono`.
+
 `test/markdown.test.ts`; `test/prose.mjs`, with the shots `prose-readme`, `prose-code`, `prose-message` and
-`prose-page` (a page's type said by tokens, Mythwright's words at 15 px on 1.68). The demo's Readme (Alt+D).
+`prose-page` (a page's type said by tokens, Mythwright's words at 15 px on 1.68); `test/published.mjs`, with the
+shot `prose-published`. The demo's Readme (Alt+D) and Published (Alt+Shift+X).
 
 ## Mythwright's looks, and a look's scales
 
