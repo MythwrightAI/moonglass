@@ -100,11 +100,12 @@ export function TopBar({ name, sub, children, end, window: chrome = true }: { na
 
 /**
  * A small figure in a box, for the bar's end; or a tag (gap 51) in one of nine tones, the one the app gives (`tag` a
- * number, 0 to 8) or the one its name comes to (`tag` a name), as a kind's or a label's tag is drawn.
+ * number, 0 to 8) or the one its name comes to (`tag` a name), as a kind's or a label's tag is drawn; or a mark (gap 86):
+ * short words in the code's type, in a state's ink on the quiet ground, 15 px tall (a request's method).
  */
-export function Pill({ children, title, tone, tag }: { children: ComponentChildren; title?: string; tone?: 'accent'; tag?: number | string }) {
+export function Pill({ children, title, tone, tag, mark }: { children: ComponentChildren; title?: string; tone?: 'accent'; tag?: number | string; mark?: 'good' | 'info' | 'warn' | 'error' | 'neutral' }) {
   return (
-    <span class={`mg-pill${tone ? ` mg-pill-${tone}` : ''}`} data-tone={tag === undefined ? undefined : toneOf(tag)} {...(title ? tooltip(title) : {})}>
+    <span class={`mg-pill${tone ? ` mg-pill-${tone}` : ''}${mark ? ' mg-pill-mark' : ''}`} data-tone={tag === undefined || mark ? undefined : toneOf(tag)} data-ink={mark} {...(title ? tooltip(title) : {})}>
       {children}
     </span>
   );

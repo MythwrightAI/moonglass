@@ -93,7 +93,7 @@ try {
 
   // The peek's measures and controls as tokens (gap 49): Mythwright's width, a head 52 px tall, its title 15 px at 650
   // on 29 px, and a close alone at the left; Esc still shuts it, and the usual comes back.
-  await page.evaluate(() => window.moonglassDemo.app.tokens.apply({ 'peek-width': 400, 'peek-head-height': 52, 'peek-title-size': 15, 'peek-title-weight': 650, 'peek-title-line': 29, 'peek-controls': 'close' }));
+  await page.evaluate(() => window.moonglassDemo.app.tokens.apply({ 'peek-width': 400, 'peek-head-height': 52, 'peek-title-size': 15, 'peek-title-weight': 650, 'peek-title-line': 29, 'peek-controls': 'close', 'peek-head-block': 2 }));
   await page.evaluate(() => document.activeElement?.blur());
   await page.keyboard.press('Alt+r');
   await page.waitForSelector('.mg-view[data-view="dealers"]:not([hidden]) .demo-places-peek');
@@ -113,14 +113,23 @@ try {
       line: getComputedStyle(title).lineHeight,
       buttons: [...head.querySelectorAll('button')].map((button) => `${button.textContent.trim()}:${button.getAttribute('aria-label')}`),
       first: head.firstElementChild?.getAttribute('aria-label'),
+      block: getComputedStyle(head).paddingTop,
     };
   });
+  // With a close alone, a way back before the name once the peek has somewhere to go back to (gap 91).
+  await page.locator('.mg-peek:not([hidden]) .demo-places-line').first().click();
+  await page.waitForSelector('.mg-peek:not([hidden]) .mg-peek-head .mg-peek-back', { timeout: 3000 }).catch(() => {});
+  const stepped = await page.evaluate(() => [...document.querySelectorAll('.mg-peek:not([hidden]) .mg-peek-head > *')].map((one) => one.getAttribute('aria-label') ?? `title:${one.textContent}`));
+  await page.locator('.mg-peek:not([hidden]) .mg-peek-back').click().catch(() => {});
+  await titled('Lyon Motors');
+  const backAgain = await page.evaluate(() => ({ title: document.querySelector('.mg-peek:not([hidden]) .mg-peek-title')?.textContent, back: document.querySelector('.mg-peek:not([hidden]) .mg-peek-back') !== null }));
+  said(stepped[0] === 'Close the side peek' && stepped[1] === 'Back' && stepped[2]?.startsWith('title:') && backAgain.title === 'Lyon Motors' && !backAgain.back, `a close-only head shows ‹ before the name where there is somewhere to go back to (${stepped.join(', ')}), back to Lyon Motors and gone there (${backAgain.back ? 'still shown' : 'gone'})`);
   await page.waitForFunction(() => document.querySelector('.mg-peek:not([hidden])')?.contains(document.activeElement), null, { timeout: 3000 }).catch(() => {});
   await page.keyboard.press('Escape');
   await page.waitForFunction(() => !document.querySelector('.mg-peek:not([hidden]):not([data-presence="leaving"])'), null, { timeout: 3000 }).catch(() => {});
   const shutTuned = await page.evaluate(() => !document.querySelector('.mg-peek:not([hidden]):not([data-presence="leaving"])'));
-  await page.evaluate(() => window.moonglassDemo.app.tokens.apply({ 'peek-width': 440, 'peek-head-height': 0, 'peek-title-size': 0, 'peek-title-weight': 600, 'peek-title-line': 0, 'peek-controls': 'trail' }));
-  said(Math.abs(tuned.width - tuned.wanted) < 1 && Math.abs(tuned.head - 52) < 0.5 && tuned.size === '15px' && tuned.weight === '650' && tuned.line === '29px', `the peek's measures as tokens: ${Math.round(tuned.width)} px wide (400 at most 45%), a head ${tuned.head} px tall, its title ${tuned.size} at ${tuned.weight} on ${tuned.line}`);
+  await page.evaluate(() => window.moonglassDemo.app.tokens.apply({ 'peek-width': 440, 'peek-head-height': 0, 'peek-title-size': 0, 'peek-title-weight': 600, 'peek-title-line': 0, 'peek-controls': 'trail', 'peek-head-block': 6 }));
+  said(Math.abs(tuned.width - tuned.wanted) < 1 && Math.abs(tuned.head - 52) < 0.5 && tuned.size === '15px' && tuned.weight === '650' && tuned.line === '29px' && tuned.block === '2px', `the peek's measures as tokens: ${Math.round(tuned.width)} px wide (400 at most 45%), a head ${tuned.head} px tall with ${tuned.block} above what is in it, its title ${tuned.size} at ${tuned.weight} on ${tuned.line}`);
   said(tuned.buttons.join() === '»:Close the side peek' && tuned.first === 'Close the side peek' && shutTuned, `its controls a token: a close alone at the left (${tuned.buttons.join(', ')}), Esc still shutting it`);
 
   const left = await unreachable(page);

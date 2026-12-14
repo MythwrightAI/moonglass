@@ -33,11 +33,13 @@
 .mg-select,
 .mg-tagbox {
   box-sizing: border-box;
-  min-height: calc(32px * var(--mg-tall));
-  padding: calc(5px * var(--mg-density)) calc(8px * var(--mg-density));
+  min-height: calc(var(--mg-input-height, 32px) * var(--mg-tall));
+  padding: calc(var(--mg-input-pad-block, 5px) * var(--mg-density)) calc(var(--mg-input-pad-inline, 8px) * var(--mg-density));
   border: 1px solid var(--mg-line-strong);
   border-radius: var(--mg-radius);
-  background: color-mix(in srgb, var(--mg-text) 5%, var(--mg-panel-solid));
+  /* A tint of the words' ink over the panel, or the page's own ground where `input-ground` says (0 or 1, mixed here so
+     each colour is the element's own, not the page root's). */
+  background: color-mix(in srgb, var(--mg-bg) calc(var(--mg-input-page, 0) * 100%), color-mix(in srgb, var(--mg-text) 5%, var(--mg-panel-solid)));
   color: var(--mg-text);
   font: inherit;
   font-size: calc(13px * var(--mg-size));
@@ -77,9 +79,27 @@
   stroke-width: 1.5;
 }
 
+/* A field's label beside its box (gap 88): at its left in the code's dim type, what is said under it under the box. */
+.mg-field.mg-field-beside {
+  grid-template-columns: minmax(5em, max-content) minmax(0, 1fr);
+  align-items: center;
+  column-gap: 8px;
+}
+
+.mg-field-beside > .mg-field-label {
+  grid-column: 1;
+  color: var(--mg-dim);
+  font-family: var(--mg-mono);
+  font-size: calc(12px * var(--mg-size));
+}
+
+.mg-field-beside > :not(.mg-field-label) {
+  grid-column: 2;
+}
+
 .mg-fieldset {
   margin: 0 0 12px;
-  padding: calc(10px * var(--mg-density)) calc(12px * var(--mg-density)) 0;
+  padding: calc(var(--mg-field-group-top, 10px) * var(--mg-density)) calc(var(--mg-field-group-side, 12px) * var(--mg-density)) calc(var(--mg-field-group-bottom, 0px) * var(--mg-density));
   border: 1px solid var(--mg-line);
   border-radius: var(--mg-radius);
 }
@@ -380,6 +400,20 @@
   font: inherit;
   font-size: 1.4em;
   font-weight: 600;
+  line-height: inherit;
+}
+
+/* At its place's size and weight (gap 92): renaming a head's title in place does not change its words' size. */
+.mg-titlefield[data-size='place'] {
+  display: inline-block;
+  max-width: 100%;
+  vertical-align: baseline;
+}
+
+.mg-titlefield[data-size='place'] .mg-titlefield-words {
+  font-size: inherit;
+  font-weight: inherit;
+  letter-spacing: inherit;
   line-height: inherit;
 }
 

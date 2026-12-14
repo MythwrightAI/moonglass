@@ -4,6 +4,20 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.69.0 (2026-12-13)
+
+Measures of Mythwright's Requests and a table's Settings: a top row's title, a method's mark, boxes, buttons, fields, a
+peek's way back and a title renamed at its place's size (85, 86, 87, 88, 91, 92).
+
+- Tokens, each default as before: `page-head-top`, `page-top-title-size`, `page-top-title-weight`, `peek-head-block`,
+  `input-height`, `input-pad-block`, `input-pad-inline`, `input-ground`, `button-weight`, `field-group-top`,
+  `field-group-side` and `field-group-bottom`.
+- `Pill`'s `mark`: a method's mark in a state's ink on the quiet ground. `ghost` on a kit button.
+- `Field`'s `labelAt="beside"`. `TitleField`'s `size="place"`.
+- A side peek with a close alone shows ‹ before its name where it can go back.
+- The demo's Requests (Alt+Shift+Q); `test/requests.mjs` with the shot `requests-page`; `test/peek.mjs` reads the way
+  back. The demo's token list is wider for the longer names (the shot `tokens-layout`).
+
 ## 0.68.1 (2026-12-13)
 
 - `test/shots.mjs` chooses each look by its command: it looked for the theme as a row of buttons, which the Line's

@@ -12,6 +12,7 @@
 @import './measures.css';
 @import './workshops.css';
 @import './repo.css';
+@import './requests.css';
 
 .mg-backdrop {
   position: fixed;

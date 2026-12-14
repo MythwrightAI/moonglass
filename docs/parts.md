@@ -933,6 +933,30 @@ grid whose tools are pinned.
 `test/start.mjs`, with the shot `start-page`; `test/finding.test.ts`, `test/tone.test.ts`. The demo's Start
 (Alt+Shift+H).
 
+## Measures of another client: a top row's title, a method's mark, boxes, buttons and fields
+
+```tsx
+<PageHead look="compact" title={<TitleField value={name} label="Name" size="place" onDone={rename} />} … />
+<Pill mark="good">GET</Pill>
+<Field label="id" labelAt="beside"><input class="mg-input" … /></Field>
+<button class="mg-control mg-button ghost">GET /orders/7</button>
+```
+
+- Gaps 85 to 88, 91 and 92 (0.69.0), the usual kept: `page-head-top` (14 px) is a compact head's room above its title;
+  `page-top-title-size` (13) and `page-top-title-weight` (600) a top row's title; `peek-head-block` (6) the room above
+  and below what is in a side peek's head.
+- `Pill`'s `mark` (`good`, `info`, `warn`, `error`, `neutral`): short words in the code's type at 11 px and 600, in that
+  state's ink on the quiet ground, 15 px tall.
+- A box of words by `input-height` (32), `input-pad-block` (5), `input-pad-inline` (8) and `input-ground` (`tint` or
+  `page`); a button's words by `button-weight` (500); `ghost` on a kit button for one with no ground or line until it is
+  pointed at.
+- `Field`'s `labelAt="beside"`: the label at its box's left in the code's dim type; a group's room by `field-group-top`
+  (10), `field-group-side` (12) and `field-group-bottom` (0).
+- A side peek whose controls are a close alone (`peek-controls: close`) shows ‹ before its name where it has somewhere
+  to go back to (91). `TitleField`'s `size="place"` renames at the size and weight of where it stands (92).
+
+`test/requests.mjs` (the shot `requests-page`), `test/peek.mjs`. The demo's Requests (Alt+Shift+Q) and Guide.
+
 ## A page's top row, and the pages under it as blocks
 
 ```tsx

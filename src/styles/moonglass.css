@@ -448,8 +448,22 @@ button {
 
 .mg-button {
   display: block;
-  font-weight: 500;
+  font-weight: var(--mg-button-weight, 500);
   text-align: center;
+}
+
+/* A ghost button (gap 87): no ground or line until pointed at, its words in the dim ink, as a list's saved lines are. */
+.mg-button.ghost {
+  border-color: transparent;
+  background: transparent;
+  color: var(--mg-dim);
+}
+
+.mg-button.ghost:hover {
+  border-color: transparent;
+  background: var(--mg-hover, rgba(255, 255, 255, 0.05));
+  box-shadow: none;
+  color: var(--mg-text);
 }
 
 /* The `button-height` token (decision 0072). Unsaid, a kit's button is at least 34 px times `--mg-tall` and as tall as

@@ -33,7 +33,7 @@
   min-height: var(--mg-peek-head-height, 0px);
   align-items: center;
   gap: 4px;
-  padding: calc(6px * var(--mg-density)) calc(8px * var(--mg-density));
+  padding: calc(var(--mg-peek-head-block, 6px) * var(--mg-density)) calc(8px * var(--mg-density));
   border-bottom: 1px solid var(--mg-line);
 }
 

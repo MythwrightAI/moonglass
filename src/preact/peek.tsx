@@ -27,7 +27,8 @@ function bodyAt(app: MoonGlass, address: string): Body | null {
 
 export function TabPeek({ app, tab, shown }: { app: MoonGlass; tab: string; shown: boolean }) {
   useHeard((heard) => app.peeks.listen((one) => one === tab && heard()));
-  // Its head's controls are a token (gap 49): the trail's, or a close alone at the left.
+  // Its head's controls are a token (gap 49): the trail's, or a close alone at the left, with a way back where there is
+  // one (gap 91).
   useHeard((heard) => app.tokens.listen((ids) => ids.includes('peek-controls') && heard()));
   const closeOnly = app.tokens.choice('peek-controls') === 'close';
   const peek = app.peeks.of(tab);
@@ -58,6 +59,12 @@ export function TabPeek({ app, tab, shown }: { app: MoonGlass; tab: string; show
               <button type="button" class="mg-peek-button" aria-label="Close the side peek" {...tooltip('Close', 'Esc')} onClick={close}>
                 »
               </button>
+              {/* A way back before its name where the peek has somewhere to go back to (gap 91). */}
+              {canPeekStep(peek, -1) && (
+                <button type="button" class="mg-peek-button mg-peek-back" aria-label="Back" {...tooltip('Back', 'Alt+←')} onClick={() => app.peeks.step(tab, -1)}>
+                  ‹
+                </button>
+              )}
               <span class="mg-peek-title">{title}</span>
             </>
           ) : (

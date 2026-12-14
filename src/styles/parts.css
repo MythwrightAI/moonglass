@@ -182,6 +182,25 @@
 .mg-pill[data-tone='7'] { --mg-tag: color-mix(in srgb, var(--mg-info, var(--mg-cat-7)), var(--mg-error)); }
 .mg-pill[data-tone='8'] { --mg-tag: color-mix(in srgb, var(--mg-good, var(--mg-go)), var(--mg-card, var(--mg-cat-5))); }
 
+/* A mark (gap 86): short words in the code's type, in a state's ink on the quiet ground, 15 px tall at the usual size. */
+.mg-pill.mg-pill-mark {
+  display: inline-block;
+  min-width: 4.2em;
+  box-sizing: border-box;
+  height: auto;
+  padding: 1px 6px;
+  border: 0;
+  background: var(--mg-mark-ground, color-mix(in srgb, var(--mg-text) 8%, transparent));
+  color: var(--mg-dim);
+  font: 600 calc(11px * var(--mg-size)) / calc(13px * var(--mg-size)) var(--mg-mono);
+  text-align: center;
+}
+
+.mg-pill-mark[data-ink='good'] { color: var(--mg-good, var(--mg-go)); }
+.mg-pill-mark[data-ink='info'] { color: var(--mg-info, var(--mg-cat-7)); }
+.mg-pill-mark[data-ink='warn'] { color: var(--mg-warn, var(--mg-tint-orange)); }
+.mg-pill-mark[data-ink='error'] { color: var(--mg-error); }
+
 /* The transport. */
 .mg-transport {
   display: flex;

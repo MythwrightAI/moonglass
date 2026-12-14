@@ -1,0 +1,33 @@
+/* The demo's Requests: routes with their methods as marks, and Try with its labels beside their boxes. */
+
+.demo-requests {
+  display: grid;
+  gap: 16px;
+  max-width: 560px;
+  padding: 0 0 20px;
+}
+
+.demo-requests-routes {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.demo-requests-route {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  font-size: calc(13px * var(--mg-size));
+}
+
+.demo-requests-does {
+  color: var(--mg-dim);
+}
+
+.demo-requests-acts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}

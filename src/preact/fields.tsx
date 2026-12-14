@@ -27,14 +27,14 @@ function useId(given?: string): string {
  * the label in the words' ink at 600, a mark the kit draws where it is to be answered (`required`), and its help
  * between the label and the control.
  */
-export function Field({ label, problem, hint, help, required = false, look = 'usual', id: given, class: own, children }: { label: string; problem?: string | null; hint?: string; /** What the question asks, between its label and the control. */ help?: ComponentChildren; /** To be answered: a mark by the label, and the control told. */ required?: boolean; look?: 'usual' | 'form'; id?: string; class?: string; children: ComponentChildren }) {
+export function Field({ label, problem, hint, help, required = false, look = 'usual', labelAt = 'over', id: given, class: own, children }: { label: string; problem?: string | null; hint?: string; /** What the question asks, between its label and the control. */ help?: ComponentChildren; /** To be answered: a mark by the label, and the control told. */ required?: boolean; look?: 'usual' | 'form'; /** The label over its box (the usual), or beside it at its left in the code's dim type (gap 88). */ labelAt?: 'over' | 'beside'; id?: string; class?: string; children: ComponentChildren }) {
   const id = useId(given);
   const said = problem || hint;
   const [control, ...rest] = toChildArray(children);
   const described = [help ? `${id}-help` : '', said ? `${id}-said` : ''].filter(Boolean).join(' ') || undefined;
   const wired = control && typeof control === 'object' ? cloneElement(control as VNode, { id, 'aria-describedby': described, 'aria-invalid': problem ? true : undefined, 'aria-required': required || undefined }) : control;
   return (
-    <div class={`mg-field${look === 'form' ? ' mg-field-form' : ''}${own ? ` ${own}` : ''}`} data-problem={problem ? '' : undefined}>
+    <div class={`mg-field${look === 'form' ? ' mg-field-form' : ''}${labelAt === 'beside' ? ' mg-field-beside' : ''}${own ? ` ${own}` : ''}`} data-problem={problem ? '' : undefined}>
       <label class="mg-field-label" for={id} id={`${id}-label`}>
         {label}
         {required && (
@@ -68,7 +68,7 @@ export function TextBox({ value, onInput, rows = 2, placeholder, id, ...aria }: 
  * A title edited in place: drawn as the words it is, with no box, until it has the keyboard; Enter keeps it, Esc puts
  * back what it was, and leaving keeps what was written (`onDone` told each, the app answering with a sentence or not).
  */
-export function TitleField({ value, label, onDone, placeholder }: { value: string; label: string; onDone: (value: string) => void | string | Promise<void | string>; placeholder?: string }) {
+export function TitleField({ value, label, onDone, placeholder, size = 'larger' }: { value: string; label: string; onDone: (value: string) => void | string | Promise<void | string>; placeholder?: string; /** Its words larger than what it stands in (the usual), or at that place's own size and weight, as a head's title (gap 92). */ size?: 'larger' | 'place' }) {
   // The words are the field's own while they are written (an uncontrolled field), so no draw in between puts back a
   // letter just typed; what the app holds is written into it as it changes, and on Esc or a refusal.
   const box = useRef<HTMLInputElement>(null);
@@ -98,7 +98,7 @@ export function TitleField({ value, label, onDone, placeholder }: { value: strin
     if (no) show(value);
   };
   return (
-    <div class="mg-titlefield" data-problem={refused ? '' : undefined}>
+    <div class="mg-titlefield" data-problem={refused ? '' : undefined} data-size={size === 'place' ? 'place' : undefined}>
       <input
         ref={box}
         class="mg-titlefield-words"

@@ -90,7 +90,8 @@ drawn anew, a grid's arrows kept from the stage, the display type's tokens; the 
 `node test/settings.mjs` (Help and settings as a page: the dialog's sections in its order, ↑ ↓ Home End along them,
 each at its own address with Back and Forward, an address opened by itself, a section added later; the shot
 `settings-page`), `node test/peek.mjs` (a tab's side peek: a dealer beside the list, an order a step of the peek's own trail, Alt and
-the arrows along it, each tab its own, Esc giving the keyboard back, Ctrl+Enter as a tab; the shot `peek-open`),
+the arrows along it, each tab its own, Esc giving the keyboard back, Ctrl+Enter as a tab, a close-only head's way
+back; the shot `peek-open`),
 `node test/inbox.mjs` (inbox lines: read on sight, the keys along and on a line, Save, Put away and Done with Undo, a
 refusal, the list holding still while pointed at with what came counted; the shot `inbox-lines`),
 `node test/looks.mjs` (Mythwright's looks from the palette, dark, light and as the system says, the look's words worn
@@ -157,12 +158,15 @@ the shot `settings-lines`),
 `node test/repo.mjs` (the Repository: a boxed panel headed by crumbs at its title's tokens, files' sizes and times in
 columns of words, the Objectives as a flat rail: one left edge, marks drawn and not read, the app's words on a folded
 heading's dot, the keyboard's line unfilled, a tag in the accent; the shot `outline-repo`),
+`node test/requests.mjs` (the Requests: a title renamed at the head's size, methods as marks, a label beside its box,
+a box, a button's words and a group's room by tokens, a ghost button, a compact head's and a top row's title by
+tokens; the shot `requests-page`),
 `node test/frame.mjs` (the demo with no strip on its main group, Search among the rail's places, panels meeting on one line, and the Inbox's count
 gone once read; the shot `frame-bare`),
 `node test/desktop.mjs` (the frame's desktop chrome as the desktop window frames the demo: nothing in a browser, the
 top claimed, the three buttons flush with the corner, drag regions, edges, maximised, macOS's room kept) and
 `node test/shots.mjs` (the tabs in every look and the starter, into `docs/shots/`; look at them, and commit them).
-All sixty-eight use `src/check/browser.mjs`.
+All sixty-nine use `src/check/browser.mjs`.
 
 **Shots are held to baselines** (0026): every shot a check takes is compared with its baseline in
 `docs/shots/baseline/` as a person sees it (anti-aliasing forgiven, canvases and running figures hidden), and the

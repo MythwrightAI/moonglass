@@ -111,12 +111,26 @@ export const KIT_TOKENS: readonly Token[] = [
   // the usual); and the height of a kit's button, its words centred in it.
   { id: 'line', kind: 'number', says: "The line height of the look's text, as a share of its size; 0 is the font's own", init: 0, least: 0, most: 3, css: '--mg-line-height', zero: 'normal' },
   { id: 'button-height', kind: 'px', says: "A button's height at the look's usual size and density, its words centred in it", init: 34, least: 16, most: 64, css: '--mg-button-height' },
+  // A box of words and a button as another's are (gap 87): a box's height and room inside, its ground, a button's words.
+  { id: 'input-height', kind: 'px', says: "A box of words' least height at the look's usual height", init: 32, least: 16, most: 80, css: '--mg-input-height' },
+  { id: 'input-pad-block', kind: 'px', says: "The room above and below a box's words, at the look's usual density", init: 5, least: 0, most: 24, css: '--mg-input-pad-block' },
+  { id: 'input-pad-inline', kind: 'px', says: "The room either side of a box's words, at the look's usual density", init: 8, least: 0, most: 32, css: '--mg-input-pad-inline' },
+  { id: 'input-ground', kind: 'choice', says: "A box's ground: a tint of the words' ink over the panel, or the page's own ground", init: 'tint', choices: ['tint', 'page'], css: '--mg-input-page', values: { tint: '0', page: '1' } },
+  { id: 'button-weight', kind: 'number', says: "A button's words' weight, 100 to 900", init: 500, least: 100, most: 900, css: '--mg-button-weight' },
+  // A field's group's room inside it (gap 88): above, at the sides and below.
+  { id: 'field-group-top', kind: 'px', says: "The room inside a group of fields above its first, at the look's usual density", init: 10, least: 0, most: 40, css: '--mg-field-group-top' },
+  { id: 'field-group-side', kind: 'px', says: "The room inside a group of fields at its sides, at the look's usual density", init: 12, least: 0, most: 40, css: '--mg-field-group-side' },
+  { id: 'field-group-bottom', kind: 'px', says: "The room inside a group of fields under its last, at the look's usual density", init: 0, least: 0, most: 40, css: '--mg-field-group-bottom' },
   { id: 'letters', kind: 'choice', says: 'What everything is written in: the usual letters, a serif, a humanist or a monospace, each what a system has', init: 'usual', choices: ['usual', 'serif', 'humanist', 'mono'], css: '--mg-font', values: STACKS },
   // A field's label as a form draws it (gap 55): its size, and its line, 0 the words' around it.
   { id: 'form-label-size', kind: 'px', says: "A form's question's label's size, at the look's usual size", init: 13, least: 8, most: 32, css: '--mg-form-label-size' },
   { id: 'form-label-line', kind: 'px', says: "A form's question's label's line height; 0 is the words' around it", init: 0, least: 0, most: 64, css: '--mg-form-label-line', zero: 'initial' },
   // A page's top row (gap 32): how far in from the left where it is begins.
   { id: 'page-top-inset', kind: 'px', says: "How far in from the page's left edge a page's top row begins", init: 20, least: 0, most: 120, css: '--mg-page-top-inset' },
+  // A page's top row with a page's own title, and a compact head's room above its title (gap 85).
+  { id: 'page-top-title-size', kind: 'px', says: "A page's top row's title's size, at the look's usual size", init: 13, least: 8, most: 40, css: '--mg-page-top-title-size' },
+  { id: 'page-top-title-weight', kind: 'number', says: "A page's top row's title's weight, 100 to 900", init: 600, least: 100, most: 900, css: '--mg-page-top-title-weight' },
+  { id: 'page-head-top', kind: 'px', says: "The room above a compact head's title, at the look's usual density", init: 14, least: 0, most: 60, css: '--mg-page-head-top' },
   // Prose's third heading's weight and a mark before a link that leaves (gap 33).
   { id: 'prose-h3-weight', kind: 'number', says: "A third-level heading's weight in prose, 100 to 900", init: 650, least: 100, most: 900, css: '--mg-prose-h3-weight' },
   { id: 'prose-away-mark', kind: 'choice', says: 'Whether a link in prose that leaves the app has a small mark before it', init: 'none', choices: ['none', 'arrow', 'circle'], css: '--mg-prose-away-mark', values: { none: 'none', arrow: "'↗'", circle: "'•'" } },
@@ -126,6 +140,7 @@ export const KIT_TOKENS: readonly Token[] = [
   // Forward, Open as a tab and Close (`trail`, the usual), or a close alone at the left (`close`).
   { id: 'peek-width', kind: 'px', says: "A side peek's width, at most 45% of its tab", init: 440, least: 200, most: 1200, css: '--mg-peek-size', lengths: true },
   { id: 'peek-head-height', kind: 'px', says: "A side peek's head's height; 0 is as tall as what is in it", init: 0, least: 0, most: 120, css: '--mg-peek-head-height' },
+  { id: 'peek-head-block', kind: 'px', says: "The room above and below what is in a side peek's head, at the look's usual density", init: 6, least: 0, most: 30, css: '--mg-peek-head-block' },
   { id: 'peek-title-size', kind: 'px', says: "A side peek's title's size at the look's usual size; 0 is the words' around it", init: 0, least: 0, most: 40, css: '--mg-peek-title-size', zero: 'initial' },
   { id: 'peek-title-weight', kind: 'number', says: "A side peek's title's weight, 100 to 900", init: 600, least: 100, most: 900, css: '--mg-peek-title-weight' },
   { id: 'peek-title-line', kind: 'px', says: "A side peek's title's line height; 0 is the words' around it", init: 0, least: 0, most: 80, css: '--mg-peek-title-line', zero: 'initial' },
