@@ -25,6 +25,8 @@ demo entries, a decision entry, `docs/parts.md` and the changelog. Versions stay
 - The whole suite on 0.77.0's tree (2e92e92): 75 of 75 passed.
 - 0.78.0 (gap 100): `composerbar.mjs` passed in three copies at once; `messages` (its shot `message-list` taking the bar),
   `composer`, `toolbar`, `prose`, `sending`, `comments`, `reactions` and `attached` on its tree.
+- 0.79.0 (gap 101): `commentedpage.mjs` passed in three copies at once; `comments`, `prose`, `published` and `avatars`
+  on its tree.
 
 ## Next, in order
 
@@ -59,7 +61,7 @@ A3. **Five more gaps from the client** (the coordinator, 2026-12-13, after 97 an
      everything for …", opened by Enter or Ctrl+K.
    - **100** (in 0.78.0): the composer's bar: Mythwright's emoji button and `:name` emoji, underline, the kind of line, and Widen; its
      order and the order tools fold under "…" as Mythwright's; a second send beside Send ("Ask them to discuss").
-   - **101**: `CommentedText` draws its own plain text with positions in it, so a page drawn by `Prose` cannot be
+   - **101** (in 0.79.0): `CommentedText` draws its own plain text with positions in it, so a page drawn by `Prose` cannot be
      commented on in its margin: find the commented words by their quote, as Mythwright does.
 B. **The sign-in part**, in 0.75.0 (moonglass-10), drafted and kept outside the repository in
    `compare/target/mg-signin-wip/` beside the workspace (the part, its stylesheet, the demo page, the check, its

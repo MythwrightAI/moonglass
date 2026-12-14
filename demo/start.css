@@ -33,3 +33,23 @@
   margin-top: 24px;
   border-top: 1px solid var(--mg-line);
 }
+
+/* The Spec page (gap 101): a bar over the page, the page and its margin under it. */
+.demo-specpage {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+}
+
+.demo-specpage-bar {
+  flex: none;
+  display: flex;
+  justify-content: flex-end;
+  padding: 8px 20px 0;
+}
+
+.demo-specpage > .mg-commented {
+  flex: 1;
+  min-height: 0;
+}

@@ -735,6 +735,23 @@ const comments: CommentSource = {
 
 `test/comments.test.ts`; `test/comments.mjs`. The demo's Spec (Alt+K).
 
+## Comments in the margin of a drawn page
+
+```tsx
+<CommentedProse source={comments} label="Guide" people={people} offers={offers} me="Ada">
+  <Prose source={markdown} id="guide" />
+</CommentedProse>
+```
+
+- Decision 0101. The page is the app's; its threads' words are found by their quote, the words either side and the
+  headings over them (`quoteFound`), never by a place, and marked by the browser's highlights. A thread whose words are
+  gone stands under the rest; it comes back beside them when they do.
+- Words chosen are kept as `quoteAnchorOf` makes them: the quote (a line a block where it runs over several), `before`,
+  `after` and `under`, with `start` and `end` its place in the page's words as read then, for the source's own use.
+- The margin is `CommentMargin`, as `CommentedText` draws it.
+
+`test/quoted.test.ts`, `test/commentedpage.mjs` with the shot `commented-page`. The demo's Spec page, from the palette.
+
 ## A view's layouts and colours
 
 ```tsx

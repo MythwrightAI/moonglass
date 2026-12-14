@@ -4,6 +4,25 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.79.0 (2026-12-13)
+
+Comments in the margin of a page drawn by Prose (gap 101; decision 0101).
+
+- `CommentedProse`: the page the app draws as its children (a `Prose`), its threads in the margin beside their words,
+  fed by a `CommentSource` as `CommentedText` is. Words chosen offer Comment (or Ctrl+Alt+M); a press on marked words
+  opens their thread.
+- A thread's words found by their quote as Mythwright finds them: with the words either side as they were under the
+  same headings, then anywhere; under the same headings; anywhere; else under the rest as on words since changed
+  (`quoteFound`, `quoteAnchorOf`, `core/quoted.ts`). A quote over several blocks is a line of each. `Anchor` keeps
+  `before`, `after` and `under`.
+- The marks are the browser's highlights (`mg-commented`, `mg-commented-open`), a faint ground and a line under the
+  words as Mythwright's; boxes under the words where a browser has none. `readBlocks` reads a drawn page as blocks.
+- `CommentMargin` and `SaidLine` exported, the margin both parts draw. Also exported now, missed in 0.78.0: the
+  composer bar's `ComposerBar`, `SecondSend`, `BarEmoji`, `BAR_ORDER`, `BAR_DROPS`, `barHas` and the rest, and the
+  emoji's `colonTyping`, `shortcodeFound`, `shortcodeOf`, `shortcodeWhole` and `putEmoji`.
+- The demo's Spec page (from the palette): Edit the page moves a section and changes words; `test/commentedpage.mjs`
+  with the shot `commented-page`.
+
 ## 0.78.0 (2026-12-13)
 
 The composer's bar as Mythwright's (gap 100; decision 0100).

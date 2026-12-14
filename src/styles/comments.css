@@ -196,3 +196,44 @@
 .mg-thread-reply {
   margin-top: 8px;
 }
+
+/*
+ * Comments in the margin of a page the app draws (gap 101): the words commented on marked by the browser's highlights,
+ * which change nothing of the page, as Mythwright marks words outside its editor: a faint ground and a line under them,
+ * stronger where their thread is open. Where a browser has no highlights, boxes under the words.
+ */
+::highlight(mg-commented) {
+  background-color: color-mix(in srgb, var(--mg-text) 10%, transparent);
+  text-decoration: underline 2px var(--mg-line-strong);
+  text-underline-offset: 3px;
+}
+
+::highlight(mg-commented-open) {
+  background-color: color-mix(in srgb, var(--mg-text) 22%, transparent);
+  text-decoration: underline 2px var(--mg-text);
+  text-underline-offset: 3px;
+}
+
+.mg-commented-prose .mg-commented-page {
+  position: relative;
+  z-index: 1;
+  min-width: 0;
+  outline: none;
+}
+
+.mg-commented-prose .mg-commented-page:focus-visible {
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--mg-accent) 40%, transparent);
+}
+
+.mg-commented-box {
+  position: absolute;
+  z-index: 0;
+  background: color-mix(in srgb, var(--mg-text) 10%, transparent);
+  box-shadow: inset 0 -2px 0 var(--mg-line-strong);
+  pointer-events: none;
+}
+
+.mg-commented-box.mg-commented-lit {
+  background: color-mix(in srgb, var(--mg-text) 22%, transparent);
+  box-shadow: inset 0 -2px 0 var(--mg-text);
+}

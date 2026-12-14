@@ -1,0 +1,118 @@
+// The demo's Spec page (gap 101): the body line's spec written in Markdown and drawn by Prose, with comments in its
+// margin found by their quote, the words either side and the headings over them, as Mythwright's pages have them.
+// "Edit the page" writes it again as another program would: a section moved and words changed, the threads following
+// their words, or standing under the rest where theirs are gone.
+
+import { useMemo, useState } from 'preact/hooks';
+import type { MoonGlass } from '../src/core/app.ts';
+import type { Anchor, CommentSource, Thread } from '../src/core/comments.ts';
+import { strangersIn } from '../src/core/comments.ts';
+import { CommentedProse, Prose } from '../src/preact/index.ts';
+import { PEOPLE, specOffers } from './spec.tsx';
+
+export const PAGE = `# The body line
+
+## Stations
+
+The body line takes a **painted shell** from the paint line and makes it a car in five stations: frame, drivetrain, body, paint check and wheels.
+
+- Each station holds one car at a time.
+- A car waits at the end of a station until the next is free.
+
+## Pace
+
+The line runs at one car every seven minutes. A station that is slower than that holds every car behind it, so the slowest station sets the pace of the whole line.
+
+## Checks
+
+The paint check looks at every panel under a bright light, and sends a car back to the paint line when a panel is marked.
+
+Wheels are fitted last, and a car leaves the line on its own wheels.`;
+
+/** The page as another program writes it again: the pace moved after the checks, the shell no longer said to be painted. */
+const PACE = '## Pace\n\nThe line runs at one car every seven minutes. A station that is slower than that holds every car behind it, so the slowest station sets the pace of the whole line.\n\n';
+export const EDITED = `${PAGE.replace(PACE, '').replace('**painted shell**', '**shell**')}\n\n${PACE.trim()}`;
+
+const on = (quote: string, before: string, after: string, under: string[]): Anchor => ({ start: 0, end: quote.length, quote, before, after, under });
+
+function firstThreads(): Thread[] {
+  return [
+    { id: 'p1', anchor: on('one car every seven minutes', 'The line runs at ', '. A station that', ['The body line', 'Pace']), resolved: false, said: [{ id: 'p1a', who: 'Ada', text: 'Is seven still right after the new jig?', at: '09:02' }] },
+    { id: 'p2', anchor: on('painted shell', 'The body line takes a ', ' from the paint line', ['The body line', 'Stations']), resolved: false, said: [{ id: 'p2a', who: 'Lin', text: 'Primed, not painted.', at: '09:30' }] },
+    { id: 'p3', anchor: on('sends a car back to the paint line', 'a bright light, and ', ' when a panel is m', ['The body line', 'Checks']), resolved: false, said: [{ id: 'p3a', who: 'Sam', text: 'How many a day? @Lin would know.', at: '10:03' }] },
+    {
+      id: 'p4',
+      anchor: on('Each station holds one car at a time.\nA car waits at the end', '', ' of a station until', ['The body line', 'Stations']),
+      resolved: false,
+      said: [{ id: 'p4a', who: 'Ada', text: 'Both hold for the paint check too.', at: '10:40' }],
+    },
+  ];
+}
+
+/** The page's comments, kept in memory, answering after 300 ms and refusing a mention of someone not on the project. */
+export function pageComments(): CommentSource & { reset(): void } {
+  let threads = firstThreads();
+  let made = 0;
+  const heard = new Set<() => void>();
+  const tell = () => heard.forEach((one) => one());
+  const later = <T,>(work: () => T) => new Promise<T>((done) => setTimeout(() => done(work()), 300));
+  const refusal = (text: string) => {
+    const strangers = strangersIn(text, PEOPLE);
+    return strangers.length ? `@${strangers[0]} is not on this project: mention someone who is.` : null;
+  };
+  return {
+    threads: () => threads,
+    start: (anchor, text) =>
+      later(() => {
+        const no = refusal(text);
+        if (no) return no;
+        made += 1;
+        threads = [...threads, { id: `q${made}`, anchor, resolved: false, said: [{ id: `qs${made}`, who: 'Ada', text, at: '12:00' }] }];
+        tell();
+      }),
+    reply: (thread, text) =>
+      later(() => {
+        const no = refusal(text);
+        if (no) return no;
+        made += 1;
+        threads = threads.map((one) => (one.id === thread ? { ...one, said: [...one.said, { id: `qs${made}`, who: 'Ada', text, at: '12:00' }] } : one));
+        tell();
+      }),
+    resolve: (thread, resolved) =>
+      later(() => {
+        threads = threads.map((one) => (one.id === thread ? { ...one, resolved } : one));
+        tell();
+      }),
+    listen(one) {
+      heard.add(one);
+      return () => void heard.delete(one);
+    },
+    reset() {
+      threads = firstThreads();
+      tell();
+    },
+  };
+}
+
+function SpecPage() {
+  const source = useMemo(pageComments, []);
+  const [edited, setEdited] = useState(false);
+  return (
+    <div class="demo-specpage">
+      <div class="demo-specpage-bar">
+        <button type="button" class="mg-button" onClick={() => setEdited(!edited)}>
+          {edited ? 'Put the page back' : 'Edit the page'}
+        </button>
+      </div>
+      <CommentedProse source={source} label="Spec page" people={PEOPLE} offers={specOffers} me="Ada">
+        <Prose source={edited ? EDITED : PAGE} id="specpage" />
+      </CommentedProse>
+    </div>
+  );
+}
+
+/** Registers the Spec page, opened from the palette. */
+export function addSpecPage(app: MoonGlass): void {
+  app.commands.add({ id: 'view.open.specpage', name: 'Open view: Spec page', paletteOnly: true, run: () => app.openView('specpage') });
+  app.views.add({ id: 'specpage', title: 'Spec page', glyph: 'page', home: 'main', body: { kind: 'custom', component: () => <SpecPage /> } });
+}

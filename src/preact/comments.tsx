@@ -6,6 +6,7 @@
 //
 //   <CommentedText text={spec} source={comments} label="Spec" people={people} offers={offers} me="Ada" />
 
+import type { RefObject } from 'preact';
 import { useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { Anchor, CommentSource, Said, Thread } from '../core/comments.ts';
 import { anchorNow, anchorOf, folded, foldSaid, marginTops, mentionsIn, stretchesOf } from '../core/comments.ts';
@@ -148,44 +149,88 @@ export function CommentedText({ text, source, label, people, offers, me }: Comme
           </button>
         )}
       </div>
-      <aside class="mg-commented-margin" aria-label={`${label}: comments`}>
-        <div class="mg-commented-margin-head">
-          <span>
-            {shown.length} {shown.length === 1 ? 'thread' : 'threads'}
-          </span>
-          <label class="mg-commented-resolved">
-            <input type="checkbox" checked={resolvedToo} onChange={(event) => setResolvedToo(event.currentTarget.checked)} /> Show resolved
-          </label>
-        </div>
-        <div ref={margin} class="mg-commented-threads">
-          {drafting && (
-            <div class="mg-thread mg-thread-chosen" data-thread="new" role="group" aria-label={`A new comment on “${drafting.quote}”`}>
-              <p class="mg-thread-quote">{drafting.quote}</p>
-              {(outgoing.new ?? []).map((one) => (
-                <Sending key={one.id} state="sending">
-                  <SaidLine said={one} people={people} />
-                </Sending>
-              ))}
-              <Composer clearAtOnce label="Your comment" placeholder="Comment, @ to mention" offers={offers} onSend={(sent) => send(null, sent.text)} />
-              <button type="button" class="mg-thread-quiet" onClick={() => setDrafting(null)}>
-                Cancel
-              </button>
-            </div>
-          )}
-          {shown.map(({ thread }) => (
-            <Discussion key={thread.id} thread={thread} people={people} offers={offers} open={chosen === thread.id} outgoing={outgoing[thread.id] ?? []} onOpen={() => setChosen(thread.id)} onReply={(said) => send(thread.id, said)} onResolve={() => ask(() => source.resolve(thread.id, !thread.resolved))} />
-          ))}
-        </div>
-        {gone.length > 0 && (
-          <div class="mg-commented-gone">
-            <p>On words since changed</p>
-            {gone.map(({ thread }) => (
-              <Discussion key={thread.id} thread={thread} people={people} offers={offers} open={chosen === thread.id} outgoing={outgoing[thread.id] ?? []} onOpen={() => setChosen(thread.id)} onReply={(said) => send(thread.id, said)} onResolve={() => ask(() => source.resolve(thread.id, !thread.resolved))} still />
+      <CommentMargin
+        label={label}
+        margin={margin}
+        shown={shown.map((one) => one.thread)}
+        gone={gone.map((one) => one.thread)}
+        drafting={drafting}
+        onCancel={() => setDrafting(null)}
+        chosen={chosen}
+        onChoose={setChosen}
+        outgoing={outgoing}
+        people={people}
+        offers={offers}
+        resolvedToo={resolvedToo}
+        onResolvedToo={setResolvedToo}
+        send={send}
+        resolve={(thread) => ask(() => source.resolve(thread.id, !thread.resolved))}
+      />
+    </div>
+  );
+}
+
+export interface CommentMarginProps {
+  label: string;
+  /** Where the threads stand: the part places each beside its words. */
+  margin: RefObject<HTMLDivElement | null>;
+  shown: readonly Thread[];
+  /** Threads whose words are no longer there, under the rest. */
+  gone: readonly Thread[];
+  /** A new thread being written, on these words. */
+  drafting: Anchor | null;
+  onCancel: () => void;
+  chosen: string | null;
+  onChoose: (thread: string) => void;
+  outgoing: Record<string, Said[]>;
+  people: readonly string[];
+  offers?: CommentedTextProps['offers'];
+  resolvedToo: boolean;
+  onResolvedToo: (on: boolean) => void;
+  send: (thread: string | null, said: string) => Promise<string | void>;
+  resolve: (thread: Thread) => void;
+}
+
+/** The margin of threads beside words: how many, Show resolved, a new one being written, each thread, and those on words since changed. */
+export function CommentMargin({ label, margin, shown, gone, drafting, onCancel, chosen, onChoose, outgoing, people, offers, resolvedToo, onResolvedToo, send, resolve }: CommentMarginProps) {
+  return (
+    <aside class="mg-commented-margin" aria-label={`${label}: comments`}>
+      <div class="mg-commented-margin-head">
+        <span>
+          {shown.length} {shown.length === 1 ? 'thread' : 'threads'}
+        </span>
+        <label class="mg-commented-resolved">
+          <input type="checkbox" checked={resolvedToo} onChange={(event) => onResolvedToo(event.currentTarget.checked)} /> Show resolved
+        </label>
+      </div>
+      <div ref={margin} class="mg-commented-threads">
+        {drafting && (
+          <div class="mg-thread mg-thread-chosen" data-thread="new" role="group" aria-label={`A new comment on “${drafting.quote}”`}>
+            <p class="mg-thread-quote">{drafting.quote}</p>
+            {(outgoing.new ?? []).map((one) => (
+              <Sending key={one.id} state="sending">
+                <SaidLine said={one} people={people} />
+              </Sending>
             ))}
+            <Composer clearAtOnce label="Your comment" placeholder="Comment, @ to mention" offers={offers} onSend={(sent) => send(null, sent.text)} />
+            <button type="button" class="mg-thread-quiet" onClick={onCancel}>
+              Cancel
+            </button>
           </div>
         )}
-      </aside>
-    </div>
+        {shown.map((thread) => (
+          <Discussion key={thread.id} thread={thread} people={people} offers={offers} open={chosen === thread.id} outgoing={outgoing[thread.id] ?? []} onOpen={() => onChoose(thread.id)} onReply={(said) => send(thread.id, said)} onResolve={() => resolve(thread)} />
+        ))}
+      </div>
+      {gone.length > 0 && (
+        <div class="mg-commented-gone">
+          <p>On words since changed</p>
+          {gone.map((thread) => (
+            <Discussion key={thread.id} thread={thread} people={people} offers={offers} open={chosen === thread.id} outgoing={outgoing[thread.id] ?? []} onOpen={() => onChoose(thread.id)} onReply={(said) => send(thread.id, said)} onResolve={() => resolve(thread)} still />
+          ))}
+        </div>
+      )}
+    </aside>
   );
 }
 
@@ -201,7 +246,7 @@ function askAt(box: HTMLElement | null): Record<string, string> {
 }
 
 /** One comment: who, when, and its words with mentions drawn as such. */
-function SaidLine({ said, people }: { said: Said; people: readonly string[] }) {
+export function SaidLine({ said, people }: { said: Said; people: readonly string[] }) {
   return (
     <div class="mg-said">
       <div class="mg-said-head">

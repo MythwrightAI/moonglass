@@ -6,11 +6,18 @@
 
 import type { Answer } from './windowed.ts';
 
-/** Where a thread is: the words chosen, by where they start and end in the text, and what they said. */
+/**
+ * Where a thread is: the words chosen, by where they start and end in the text, and what they said. On a page drawn by
+ * Prose (`CommentedProse`, gap 101) the words are found again by their quote, a few words either side of them
+ * (`before`, `after`) and the headings over them (`under`), never by a place: other programs write the page.
+ */
 export interface Anchor {
   start: number;
   end: number;
   quote: string;
+  before?: string;
+  after?: string;
+  under?: readonly string[];
 }
 
 export interface Said {
