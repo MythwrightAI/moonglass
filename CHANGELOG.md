@@ -4,6 +4,16 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.107.0 (2026-12-14)
+
+A settings page as Mythwright's System page (gap 155; decision 0127).
+
+- `addSettingsPage`'s `look: 'page'`: the page's title at 20 px over a list 200 px wide and the chosen section 24 px
+  beside it; a line 4 by 8 px in and 28.8 px tall with its 14 px glyph, the chosen one bold on the raised grey; a
+  group's heading at 11.5 px, 14 px under the group before it; the section boxed under a head of its title at 15 px,
+  its action at the right a button 28 px tall. `title` names the page where the dialog's own title would not.
+- The demo's System, from the palette; `test/system.mjs` with the shot `system-page`.
+
 ## 0.106.0 (2026-12-14)
 
 A file's head and its text filling the page (gap 159; decision 0126).

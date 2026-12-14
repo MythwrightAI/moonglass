@@ -25,6 +25,12 @@ export interface SettingsPageOptions {
   title?: string;
   home?: string;
   glyph?: string;
+  /**
+   * `page` (decision 0127, gap 155): as Mythwright's System page, its title over the list and the chosen section, the
+   * list 200 px wide with lines 28.8 px tall, each section boxed under a head of its title at 15 px. The usual is the
+   * dialog's look laid out as a page.
+   */
+  look?: 'dialog' | 'page';
 }
 
 /** Registers a settings page: its view and the routes of the page and each section; the function handed back takes them away. */
@@ -32,7 +38,7 @@ export function addSettingsPage(app: MoonGlass, options: SettingsPageOptions): (
   const { dialog, id = 'settings', path = '/settings', home = 'main', glyph = 'settings' } = options;
   const title = () => options.title ?? app.dialogs.get(dialog)?.title ?? 'Settings';
   const away = [
-    app.views.add({ id, title: title(), glyph, home, body: { kind: 'custom', component: () => <SettingsPage app={app} dialog={dialog} path={path} view={id} /> } }),
+    app.views.add({ id, title: title(), glyph, home, body: { kind: 'custom', component: () => <SettingsPage app={app} dialog={dialog} path={path} view={id} look={options.look} title={options.title} /> } }),
     app.places.routes.add({ id, path, title, view: id }),
     app.places.routes.add({
       id: `${id}.section`,
@@ -44,12 +50,13 @@ export function addSettingsPage(app: MoonGlass, options: SettingsPageOptions): (
   return () => away.forEach((one) => one());
 }
 
-export function SettingsPage({ app, dialog, path, view }: { app: MoonGlass; dialog: string; path: string; view: string }) {
+export function SettingsPage({ app, dialog, path, view, look = 'dialog', title: titled }: { app: MoonGlass; dialog: string; path: string; view: string; look?: 'dialog' | 'page'; title?: string }) {
+  const paged = look === 'page';
   useHeard((heard) => app.dialogs.listen(heard));
   const place = usePlace();
   const sections = sectionsListed(app.dialogs.sectionsOf(dialog));
   const chosen = sectionChosen(sections, place?.params.section);
-  const title = app.dialogs.get(dialog)?.title ?? 'Settings';
+  const title = titled ?? app.dialogs.get(dialog)?.title ?? 'Settings';
   const onListKey = (event: KeyboardEvent) => {
     const at = sections.findIndex((one) => one.id === chosen?.id);
     const to = sectionStep(sections.length, at, event.key);
@@ -61,8 +68,13 @@ export function SettingsPage({ app, dialog, path, view }: { app: MoonGlass; dial
     requestAnimationFrame(() => list.querySelector<HTMLElement>(`[data-section="${CSS.escape(next.id)}"]`)?.focus());
   };
   if (!chosen) return <p class="mg-settings-none">{title} has no sections yet.</p>;
-  return (
-    <div class="mg-settings-page">
+  const action = chosen.action && (
+    <button type="button" class="mg-button mg-settings-action" onClick={chosen.action.run}>
+      {chosen.action.glyph && <Glyph name={chosen.action.glyph} />}
+      {chosen.action.label}
+    </button>
+  );
+  const list = (
       <nav class="mg-dialog-sections mg-settings-list" role="tablist" aria-orientation="vertical" aria-label={title} onKeyDown={onListKey}>
         <Glide chosen='[aria-selected="true"]' class="mg-section-mark" />
         {sectionGroups(sections).flatMap(({ group, sections: under }, at) => [
@@ -95,15 +107,35 @@ export function SettingsPage({ app, dialog, path, view }: { app: MoonGlass; dial
           )),
         ])}
       </nav>
+  );
+  if (paged)
+    // Mythwright's System: the page's title over a list and the chosen section, boxed under a head of its title.
+    return (
+      <div class="mg-settings-page" data-look="page">
+        <header class="mg-settings-pagehead">
+          <h1 class="mg-settings-pagetitle">{title}</h1>
+        </header>
+        <div class="mg-settings-split">
+          {list}
+          <section id="mg-settings-panel" class="mg-settings-body" role="tabpanel" aria-labelledby={`mg-settings-tab-${chosen.id}`}>
+            <div class="mg-boxed mg-settings-box">
+              <header class="mg-boxed-head mg-settings-head">
+                <h2 class="mg-boxed-title mg-settings-title">{chosen.title}</h2>
+                {action}
+              </header>
+              <div class="mg-settings-boxed">{chosen.body() as ComponentChildren}</div>
+            </div>
+          </section>
+        </div>
+      </div>
+    );
+  return (
+    <div class="mg-settings-page">
+      {list}
       <section id="mg-settings-panel" class="mg-settings-body" role="tabpanel" aria-labelledby={`mg-settings-tab-${chosen.id}`}>
         <div class="mg-settings-head">
           <h2 class="mg-settings-title">{chosen.title}</h2>
-          {chosen.action && (
-            <button type="button" class="mg-button mg-settings-action" onClick={chosen.action.run}>
-              {chosen.action.glyph && <Glyph name={chosen.action.glyph} />}
-              {chosen.action.label}
-            </button>
-          )}
+          {action}
         </div>
         {chosen.body() as ComponentChildren}
       </section>

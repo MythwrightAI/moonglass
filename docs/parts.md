@@ -1703,3 +1703,16 @@ only), `--mg-radius-pill` (a switch's track only) and `--mg-radius-glass` (14 px
 - The search floats at the top right once Ctrl+F asks for it; Esc clears it, Esc again takes it away.
 
 `test/filepage.mjs` with the shot `file-page`. The demo's Project file, from the palette.
+
+## A settings page as Mythwright's System page
+
+```tsx
+addSettingsPage(app, { dialog: 'help', id: 'system', path: '/system', title: 'System', glyph: 'gear', look: 'page' });
+```
+
+- Decision 0127, gap 155, as Mythwright's System: the title at 20 px over a list 200 px wide and the chosen section 24 px
+  beside it; lines 28.8 px tall, 4 by 8 px in, the chosen one bold on the raised grey; a heading at 11.5 px, 14 px under
+  the group before it; the section boxed under its title at 15 px, its action at the right.
+- The same sections, order, addresses and keys as the usual look (0060).
+
+`test/system.mjs` with the shot `system-page`. The demo's System, from the palette.

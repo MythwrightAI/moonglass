@@ -113,4 +113,7 @@ export function addHelp(app: MoonGlass, look: Look): void {
   });
   // The same sections as a whole page (decision 0059), opened by Alt+Shift+S, each section at /settings/<id>.
   addSettingsPage(app, { dialog: 'help', path: '/settings', glyph: 'help' });
+  // And as Mythwright's System draws its sections (gap 155): the page's title over them, each boxed under its title.
+  addSettingsPage(app, { dialog: 'help', id: 'system', path: '/system', title: 'System', glyph: 'gear', look: 'page' });
+  app.commands.add({ id: 'view.open.system', name: 'Open view: System', paletteOnly: true, run: () => app.openView('system') });
 }

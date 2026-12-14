@@ -125,3 +125,101 @@
   flex-direction: column;
   gap: calc(6px * var(--mg-density));
 }
+
+/* A settings page as Mythwright's System (`look="page"`, decision 0127, gap 155): the page's title at 20 px in a
+   compact head's room over a list 200 px wide (4 px over it, 12 at its left) and the chosen section 24 px beside it;
+   a line 4 by 8 px in, 28.8 px tall, the chosen one on the raised grey and bold; a heading at 11.5 px, 14 px over each
+   group but the first; the section boxed, its title at 15 px in the box's head with its action at the right. */
+.mg-settings-page[data-look='page'] {
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.mg-settings-pagehead {
+  flex: none;
+  padding: calc(14px * var(--mg-density)) calc(20px * var(--mg-density)) calc(10px * var(--mg-density));
+}
+
+.mg-settings-pagetitle {
+  margin: 0;
+  color: var(--mg-text);
+  font-size: calc(20px * var(--mg-size));
+  font-weight: 650;
+  letter-spacing: -0.01em;
+}
+
+.mg-settings-split {
+  display: grid;
+  flex: 1 1 auto;
+  grid-template-columns: 200px minmax(0, 1fr);
+  gap: 0 24px;
+  min-height: 0;
+}
+
+.mg-settings-page[data-look='page'] .mg-settings-list {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-height: 0;
+  padding: 4px 0 16px 12px;
+  overflow-y: auto;
+}
+
+.mg-settings-page[data-look='page'] .mg-settings-heading {
+  margin-top: 13px;
+  padding: 0 8px 4px;
+}
+
+.mg-settings-page[data-look='page'] .mg-settings-heading[data-first] {
+  margin-top: 0;
+}
+
+.mg-settings-page[data-look='page'] .mg-dialog-section {
+  min-width: 0;
+  padding: 4px 8px;
+  border: 1px solid transparent;
+  border-radius: var(--mg-radius);
+  color: var(--mg-text);
+  font-weight: 400;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mg-settings-page[data-look='page'] .mg-dialog-section:hover {
+  background: color-mix(in srgb, var(--mg-text) 7.5%, var(--mg-bg));
+}
+
+.mg-settings-page[data-look='page'] .mg-dialog-section[aria-selected='true'] {
+  font-weight: 600;
+}
+
+.mg-settings-page[data-look='page'] .mg-section-mark {
+  border-radius: var(--mg-radius);
+  background: color-mix(in srgb, var(--mg-text) 13%, var(--mg-bg));
+  box-shadow: none;
+}
+
+.mg-settings-page[data-look='page'] .mg-settings-body {
+  max-width: none;
+  min-height: 0;
+  padding: 4px 20px 24px;
+}
+
+.mg-settings-page[data-look='page'] .mg-settings-head {
+  margin: 0;
+}
+
+.mg-settings-page[data-look='page'] .mg-settings-title {
+  font-size: calc(15px * var(--mg-size));
+}
+
+.mg-settings-boxed {
+  padding: calc(10px * var(--mg-density)) calc(14px * var(--mg-density));
+}
+
+.mg-settings-page[data-look='page'] .mg-settings-action {
+  box-sizing: border-box;
+  height: calc(var(--mg-button-height, 28px) * var(--mg-tall));
+}
