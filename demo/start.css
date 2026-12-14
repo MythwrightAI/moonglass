@@ -53,3 +53,27 @@
   flex: 1;
   min-height: 0;
 }
+
+/* The Properties (gaps 104 and 107): the options and the History side by side, each as wide as a side panel. */
+.demo-properties {
+  display: flex;
+  gap: 32px;
+  padding: 16px 20px;
+  overflow: auto;
+  height: 100%;
+  box-sizing: border-box;
+}
+
+.demo-properties-part {
+  width: 300px;
+  flex: none;
+}
+
+.demo-properties-part > h3 {
+  margin: 0 0 8px;
+  font-size: calc(13px * var(--mg-size));
+}
+
+.demo-properties-compare {
+  margin-top: 8px;
+}

@@ -4,6 +4,21 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.80.0 (2026-12-13)
+
+A choice's options as Mythwright's, and a settings line chosen by a box (gaps 104 and 107; decision 0102).
+
+- `OptionsList`: a row an option, measured as Mythwright's Edit properties (29 px rows, a 20 px grip, 24 px buttons, a
+  26 px box to add): the tag in its colour, moved by a drag of its grip or Alt and an arrow on it, renamed (Enter, Esc),
+  its colour and what it means from a swatch beside it, removed, added from the foot. Every change the app's to answer;
+  a refusal said under the list in the error ink.
+- `ChoiceOption`, `OptionColour` (the app's names for the kit's nine tones, `TONE_COLOURS` where none are given),
+  `optionTyped`, `optionRenamed`, `optionTone`.
+- A settings line's `pick`, `picked` and `pickLabel`: a box at its left, 6 px in and 8 from the line, the line itself
+  still pressed; ← to the box, → back, Space turns it, ↑ ↓ along the boxes.
+- The demo's Properties (from the palette): Status's options and a History choosing two revisions to compare;
+  `test/properties.mjs` with the shot `options-list`.
+
 ## 0.79.0 (2026-12-13)
 
 Comments in the margin of a page drawn by Prose (gap 101; decision 0101).

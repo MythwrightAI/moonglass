@@ -735,6 +735,22 @@ const comments: CommentSource = {
 
 `test/comments.test.ts`; `test/comments.mjs`. The demo's Spec (Alt+K).
 
+## A choice's options
+
+```tsx
+<OptionsList label="Status" options={[{ name: 'Open', colour: 'blue', about: 'Taken, not yet built' }]} colours={colours} edits
+  onOrder={(names) => api.order(names)} onAdd={(name) => api.add(name)} onRename={(from, to) => api.rename(from, to)}
+  onRemove={(name) => api.remove(name)} onColour={(name, colour) => api.colour(name, colour)} onAbout={(name, about) => api.about(name, about)} />
+```
+
+- Decision 0102. Mythwright's Edit properties: a grip (a drag, or Alt and an arrow), the tag in its colour, its colour
+  and what it means from a swatch, Rename and Remove, a box to add. Without `edits`, only the order and colours change.
+- `colours` are the app's names for the kit's tag tones (`{ id, name, tone }`); an answer that is a sentence refuses.
+
+A settings line chosen by a box at its left: `{ id, label, press, pick: (on) => …, picked, pickLabel }` (gap 107).
+
+`test/options.test.ts`, `test/properties.mjs` with the shot `options-list`. The demo's Properties, from the palette.
+
 ## Comments in the margin of a drawn page
 
 ```tsx

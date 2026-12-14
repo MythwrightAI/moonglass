@@ -187,12 +187,15 @@ shot `composer-bar`),
 their quote and marked by highlights, a passage over two items, Comment on words chosen by the pointer, a press on marked
 words, the page written again with a thread following its words and one standing under the rest, boxes where a browser
 has no highlights; the shot `commented-page`),
+`node test/properties.mjs` (the Properties: a choice's options measured as Mythwright's, moved by a drag and Alt and
+the arrows, renamed, coloured with what it means, added, a removal refused; History's lines chosen by a box at their left
+by a press and the keys; the shot `options-list`),
 `node test/frame.mjs` (the demo with no strip on its main group, Search among the rail's places, panels meeting on one line, and the Inbox's count
 gone once read; the shot `frame-bare`),
 `node test/desktop.mjs` (the frame's desktop chrome as the desktop window frames the demo: nothing in a browser, the
 top claimed, the three buttons flush with the corner, drag regions, edges, maximised, macOS's room kept) and
 `node test/shots.mjs` (the tabs in every look and the starter, into `docs/shots/`; look at them, and commit them).
-All seventy-seven use `src/check/browser.mjs`.
+All seventy-eight use `src/check/browser.mjs`.
 
 **Shots are held to baselines** (0026): every shot a check takes is compared with its baseline in
 `docs/shots/baseline/` as a person sees it (anti-aliasing forgiven, canvases and running figures hidden), and the
@@ -228,7 +231,7 @@ never a deletion.
   and three dimensions (a painter the app hands it, the three module's `graphIn3d`) are its options (0088). **Rows chosen are acted on through `app.rowActions`**, and a big source is
   read a page at a time with `pagedSource` (0034), its views shown by the server where it takes them (`view`, 0064). **A view's layout and colours are its data** (0036). **Comments on words are
   fed through a `CommentSource`** and stand in a margin beside them (0037), beside a page the app draws with `CommentedProse`, found by their quote (0101). **A file is seen in the one `Viewer`**, drawn
-  on the page's body (0038). **A chart of several series is a `Plot`**, its colours the look's eight (0039), another's look its options, its own bar and a zoom kept as a range its options too (0095), and **a table of figures a `FigureTable`** (0089). **A thing's settings or details are `SettingsLines`**, what a line opens the app's (0090), a line's own choices under it (0098); **a view's parts are opened from outside its bar through a `ViewEditing`** (0098). **Emoji are chosen in the `EmojiPicker`** and **put on what was said with `Reactions`**, the app answering each (0092). **A sign-in page is `SignIn`**, its ways in the app's data and every answer the app's (0097). **A composer as Mythwright's channels draw it is `layout="bar"`**, its order and what drops first plain values (0100). **A person's
+  on the page's body (0038). **A chart of several series is a `Plot`**, its colours the look's eight (0039), another's look its options, its own bar and a zoom kept as a range its options too (0095), and **a table of figures a `FigureTable`** (0089). **A thing's settings or details are `SettingsLines`**, what a line opens the app's (0090), a line's own choices under it (0098); **a view's parts are opened from outside its bar through a `ViewEditing`** (0098). **Emoji are chosen in the `EmojiPicker`** and **put on what was said with `Reactions`**, the app answering each (0092). **A sign-in page is `SignIn`**, its ways in the app's data and every answer the app's (0097). **A composer as Mythwright's channels draw it is `layout="bar"`**, its order and what drops first plain values (0100). **A choice's options are an `OptionsList`**, each change the app's (0102). **A person's
   keys are the own layer** (`app.setOwnKeys`), changed on the `HotkeysPage` (0040). **Vim mode is `hearVim`**, off
   until a person turns it on (0041). **What the search of everything looks through is registered** in `app.searches` (0043), and the search placed in a
   page is `SearchInPage` (0078); **a boxed panel is `Panel`**, a state a `Badge`, a tag a `Pill` with its `tag` (0078). **A list of messages is a `MessageList`** fed by a `MessageSource`, laid out by measured heights (0082), and **a log a `LogView`** fed by a `LogSource`, following its foot (0084); **a run's steps are a `StepRow` and a `RunGraph`**, laid out in the order they ran (0085); **a value is a `ValueView`**, raw or as a tree, and two values' differences a `ValueDiff` (0086); **two texts' difference is a `DiffView`** and **code a `CodeView`**, read only or edited through the browser's own text box (0087). **A

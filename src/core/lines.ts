@@ -30,6 +30,15 @@ export interface SettingLine {
   choices?: readonly { value: string; label: string }[];
   chosen?: string;
   choose?: (value: string) => void;
+  /**
+   * A box at its left that chooses the line (gap 107), as Mythwright's History chooses two revisions to compare, the
+   * line itself still pressed for what it opens: whether it is chosen, and what a press on the box asks. ← on the line
+   * goes to its box and → back.
+   */
+  picked?: boolean;
+  pick?: (on: boolean) => void;
+  /** What the box is called to a screen reader; "Choose" and the line's words unless said. */
+  pickLabel?: string;
 }
 
 /** Lines under a heading; a group with no heading stands alone. */

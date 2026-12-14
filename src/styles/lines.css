@@ -177,3 +177,29 @@ button.mg-line:focus-visible {
   width: calc(11px * var(--mg-size));
   height: calc(11px * var(--mg-size));
 }
+
+/* A line chosen by a box at its left (gap 107), as Mythwright's History lines: the box 6 px in and 8 from the line, the
+   line of a chosen one on the panel's ground. */
+.mg-line-picking {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding-left: 6px;
+  border-radius: var(--mg-radius);
+}
+
+.mg-line-picking[data-picked] {
+  background: var(--mg-panel-solid);
+}
+
+.mg-line-picking > .mg-line {
+  flex: 1;
+  min-width: 0;
+}
+
+.mg-line-pick {
+  flex: none;
+  margin: 0;
+  accent-color: var(--mg-accent);
+}

@@ -67,8 +67,25 @@ export function SettingsLines({ label, groups, at = null, app }: SettingsLinesPr
   };
   const onKeyDown = (event: KeyboardEvent) => {
     if (event.altKey || event.ctrlKey || event.metaKey) return;
-    const from = lines.findIndex((line) => line.id === (event.target as HTMLElement).dataset?.line);
+    const target = event.target as HTMLElement;
+    // A line's box (gap 107): → back to its line, ↑ ↓ along the boxes.
+    const boxOf = lines.findIndex((line) => line.id === target.dataset?.pick);
+    if (boxOf >= 0) {
+      if (event.key === 'ArrowRight' || event.key === 'ArrowUp' || event.key === 'ArrowDown') event.preventDefault();
+      if (event.key === 'ArrowRight') return go(boxOf);
+      if (event.key === 'ArrowUp' || event.key === 'ArrowDown') {
+        const picking = lines.filter((line) => line.pick);
+        const next = picking[picking.indexOf(lines[boxOf]!) + (event.key === 'ArrowDown' ? 1 : -1)];
+        if (next) box.current?.querySelector<HTMLElement>(`[data-pick="${CSS.escape(next.id)}"]`)?.focus();
+      }
+      return;
+    }
+    const from = lines.findIndex((line) => line.id === target.dataset?.line);
     if (from < 0) return;
+    if (event.key === 'ArrowLeft' && lines[from]!.pick) {
+      event.preventDefault();
+      return box.current?.querySelector<HTMLElement>(`[data-pick="${CSS.escape(lines[from]!.id)}"]`)?.focus();
+    }
     const key = KEYS[event.key];
     if (key) {
       event.preventDefault();
@@ -133,6 +150,15 @@ function Line({ line, resting, onFocus, onChoices }: { line: SettingLine; restin
     </>
   );
   const tone = line.tone === 'error' ? 'error' : undefined;
+  if (line.pick) {
+    const { pick, ...plain } = line;
+    return (
+      <div class="mg-line-picking" data-picked={line.picked ? 'true' : undefined}>
+        <input type="checkbox" class="mg-line-pick" data-pick={line.id} tabIndex={-1} checked={Boolean(line.picked)} aria-label={line.pickLabel ?? `Choose ${line.label}`} onChange={(event) => pick(event.currentTarget.checked)} />
+        <Line line={plain} resting={resting} onFocus={onFocus} onChoices={onChoices} />
+      </div>
+    );
+  }
   if (!line.press && !choosing) {
     return (
       <div class="mg-line" data-tone={tone} data-words="">

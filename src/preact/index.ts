@@ -57,6 +57,10 @@ export { changed, drafted, keeps, matchesFilter, OPS, ruleSaid, searched, sortRo
 export type { Filter, Op, Rule, Shown, Sort, View, ViewedSource } from '../core/views.ts';
 export { CommentedText, Discussion } from './comments.tsx';
 export { CommentedProse, readBlocks } from './commentedprose.tsx';
+export { OptionsList } from './options.tsx';
+export type { OptionsListProps } from './options.tsx';
+export { LONGEST_OPTION, optionRenamed, optionTone, optionTyped, TONE_COLOURS } from '../core/options.ts';
+export type { ChoiceOption, OptionColour } from '../core/options.ts';
 export type { CommentedProseProps } from './commentedprose.tsx';
 export { CommentMargin, SaidLine } from './comments.tsx';
 export type { CommentMarginProps } from './comments.tsx';

@@ -27,6 +27,7 @@ demo entries, a decision entry, `docs/parts.md` and the changelog. Versions stay
   `composer`, `toolbar`, `prose`, `sending`, `comments`, `reactions` and `attached` on its tree.
 - 0.79.0 (gap 101): `commentedpage.mjs` passed in three copies at once; `comments`, `prose`, `published` and `avatars`
   on its tree.
+- 0.80.0 (gaps 104 and 107): `properties.mjs` passed in three copies at once; `workshops` and `viewparts` on its tree.
 
 ## Next, in order
 
@@ -65,7 +66,7 @@ A3. **Five more gaps from the client** (the coordinator, 2026-12-13, after 97 an
      commented on in its margin: find the commented words by their quote, as Mythwright does.
 A4. **Four more gaps from the client** (the coordinator, 2026-12-13, after 100 and 101 and before canvas-mix; the client's
    `docs/parity.md` says each in full; measured against `mythwright-app/ui` as the others).
-   - **104**: a choice's options as Mythwright's list of tags put in order: a row an option drawn as a tag in its colour,
+   - **104** (in 0.80.0): a choice's options as Mythwright's list of tags put in order: a row an option drawn as a tag in its colour,
      a grip at its left to drag it (or Alt and an arrow), Rename and Remove at its right, its colour and what it means
      opened from a button beside it, a line at its foot to add one. The client uses a `TagBox` meanwhile.
    - **105**: a filter builder of rules joined by and or or, in groups, as Mythwright's (`filtergroup.tsx`): a rule
@@ -73,7 +74,7 @@ A4. **Four more gaps from the client** (the coordinator, 2026-12-13, after 100 a
    - **106**: replies drawn as a tree, a part of the kit: each reply under the one it answers, a step in with a line at
      its left, no deeper than eight, face, name and time over its words, Reply opening a box under it, a long chain folded
      past its third reply saying how many are under the fold, and a reply marked as what answered the page.
-   - **107**: a settings line chosen by a box at its left, as Mythwright's History picks two revisions to compare, the
+   - **107** (in 0.80.0): a settings line chosen by a box at its left, as Mythwright's History picks two revisions to compare, the
      line itself still opening what it is.
 B. **The sign-in part**, in 0.75.0 (moonglass-10), drafted and kept outside the repository in
    `compare/target/mg-signin-wip/` beside the workspace (the part, its stylesheet, the demo page, the check, its
