@@ -1,5 +1,7 @@
 # What is queued in moon glass
 
+Kept in step with the factory board of project moonglass; the cards are the list, this file the detail.
+
 The work asked of moon glass and not yet landed, in the order it is to be done, for whoever takes it up next. Each
 item says its number in the list it came from and who asked. Every version keeps the discipline in `AGENTS.md`:
 `./check`, its own browser check and a baseline looked at, every shot check in three copies at once, the other checks,
