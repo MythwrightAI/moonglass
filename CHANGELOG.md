@@ -4,6 +4,25 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.84.0 (2026-12-14)
+
+A block editor's parts, for the app's own editor (road step 9; decision 0106).
+
+- `BlockMenu`: the `/` menu as Mythwright's page editor draws it (264 px wide, at most 320 tall, 4 px in, lines 6 by 9 px
+  in with a name at 600 and faint words at 12, the chosen one lit), under the caret's line or over it; the words typed
+  find blocks; ↑ ↓ Home End, Enter or Tab, Esc, heard before the editor's keys; a line lit as the pointer moves.
+- `FormatBar`: the bar over chosen words (2 px in, 28 px tools, a 16 px rule between groups, 6 px over the words), a
+  tool pressed where the words wear it, pressed without taking the caret; Alt+F10 into it, ← → along, Esc back and away.
+- `BlockHandle`: a `+` (22 by 24) and a grip (18 by 24) at the left of the block pointed at or the caret's, 6 px clear of
+  the words at the middle of its first line; `+` adds a block under it; the grip carried moves it with a 3 px line where
+  it lands, pressed opens the app's menu; Alt and ↑ or ↓ on it moves it a place.
+- `LiveCarets`: each other writer's caret, 2 px in their colour with a flag naming them (600, 10.5 px), and their
+  chosen words tinted 26% of it.
+- `BLOCK_OFFERS`, `blocksMatching`, `slashAsked`, `atCaret`, `overWords`, `blockAtY`, `landingAt`, `dropLineAt`,
+  `landedIndex`, `boxWithin`, `BlockOffer`, `Boxed`, `BlockSpan`, `BarTool`, `HandleBlock`, `OtherWriter`.
+- The demo's Writer (from the palette), a plain editable page standing in for an app's editor; `test/writer.mjs` with
+  the shot `block-menu`.
+
 ## 0.83.0 (2026-12-14)
 
 Send lit while nothing is written, and a column of times (gaps 108 and 109; decision 0105).

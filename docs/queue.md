@@ -32,6 +32,8 @@ demo entries, a decision entry, `docs/parts.md` and the changelog. Versions stay
 - 0.81.0 (gap 106): `discussion.mjs` passed in three copies at once.
 - 0.82.0 (gap 105): `rules.mjs` passed in three copies at once.
 - 0.83.0 (gaps 108 and 109): `rules.mjs` and `composerbar.mjs` passed in three copies at once; `messages` on its tree.
+- 0.84.0 (step 9's parts: the `/` menu, the bar over chosen words, a block's handle, the carets of others): `writer.mjs`
+  passed in three copies at once.
 
 ## Next, in order
 
@@ -89,12 +91,18 @@ A6. **What the client's road steps 9 and 10 wait on** (the coordinator, 2026-12-
    - **Step 9, writing pages: a block editor with live editing** (inventory 26, the largest): Markdown kept byte for
      byte, blocks with handles to move them, the `/` menu to make one, a bubble bar over words chosen, comments in the
      margin (0101's), the carets of others and the server as the one authority. Measured against Mythwright's page editor
-     (`mythwright-app/ui`: its writer, live page and drawer). In pieces, each a version: the block model and its
-     Markdown round trip (pure, with cases), the editor drawn and typed in, the `/` menu and handles, the bubble bar,
-     then live editing.
+     (`mythwright-app/ui`: its writer, live page and drawer). Its engine is ProseMirror with live editing over
+     ProseMirror's steps to the daemon, so what the client draws went first (0.84.0, decision 0106: `BlockMenu`,
+     `FormatBar`, `BlockHandle`, `LiveCarets`, the editor the app's). **Waiting on the owner's word**: whether the kit
+     holds the editor itself, ProseMirror as a module the app supplies as three is (0004). Left meanwhile: the bar's
+     menus (Text colour, Background, Turn into) and a link box, a block's menu's lines, and the live faces at a page's
+     head, each as Mythwright's.
    - **Step 10, design**: the parts the design canvas borrows from the kit (inventory 25, the parity's step 10): snapping
      with guides, a layers tree and an inspector, measured against Mythwright's Design page; then `FrameCanvas` itself
-     (0068) after canvas-mix.
+     (0068) after canvas-mix. Where to read in `mythwright-app/ui/src`: `views/designlayers.tsx` (85 lines),
+     `views/designinspector.tsx` (210), `views/designcanvas.tsx` (993), snapping in `views/designedit.tsx` and
+     `designauto.ts`; the kit has `Outline` for the tree and `PropertyView` and `SettingsLines` for an inspector to start
+     from.
 B. **The sign-in part**, in 0.75.0 (moonglass-10), drafted and kept outside the repository in
    `compare/target/mg-signin-wip/` beside the workspace (the part, its stylesheet, the demo page, the check, its
    parts section and decision 0095 written as drafts). Left to do: the tokens `signin-width` (420), `signin-pad` (22)

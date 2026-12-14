@@ -1,0 +1,210 @@
+/*
+ * A block editor's menus at the caret (road step 9), measured against Mythwright's page editor (`writer.css` and
+ * `inks.css` in its client). The `/` menu: 264 px wide, at most 320 tall, 4 px in, on the ground mixed 7.5% toward the
+ * words (its bg2) with the strong line and the look's depth, at 13 px on a line of 1.4; a line 6 by 9 px in, its name at
+ * 600 and its words faint at 12, the chosen one on the ground mixed 13% (its bg3). The bar over chosen words: 2 px in, 1
+ * apart, 28 px buttons (square where they are a face), a rule 16 px tall between groups. Square corners (0021).
+ */
+
+.mg-block-menu,
+.mg-format-bar {
+  position: fixed;
+  z-index: 60;
+  box-sizing: border-box;
+  margin: 0;
+  border: 1px solid var(--mg-line-strong);
+  border-radius: var(--mg-radius);
+  background: color-mix(in srgb, var(--mg-text) 7.5%, var(--mg-bg));
+  box-shadow: var(--look-depth, 0 8px 24px rgba(0, 0, 0, 0.3));
+  color: var(--mg-text);
+  font-family: var(--mg-font);
+}
+
+.mg-block-menu {
+  width: 264px;
+  max-height: 320px;
+  overflow: hidden auto;
+  padding: 4px;
+  font-size: calc(13px * var(--mg-size));
+  line-height: 1.4;
+}
+
+.mg-block-offer {
+  display: grid;
+  justify-items: start;
+  padding: 6px 9px;
+  border-radius: var(--mg-radius);
+  cursor: pointer;
+}
+
+.mg-block-offer > * {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mg-block-offer > strong {
+  font-weight: 600;
+}
+
+.mg-block-offer > span {
+  color: var(--mg-faint);
+  font-size: calc(12px * var(--mg-size));
+}
+
+.mg-block-offer[aria-selected='true'] {
+  background: color-mix(in srgb, var(--mg-text) 13%, var(--mg-bg));
+}
+
+.mg-format-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1px;
+  width: max-content;
+  padding: 2px;
+  font-size: calc(13px * var(--mg-size));
+  line-height: 1.3;
+}
+
+.mg-format-tool {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: calc(28px * var(--mg-tall));
+  padding: 0 8px;
+  border: 0;
+  border-radius: var(--mg-radius);
+  background: none;
+  color: var(--mg-text);
+  font: inherit;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.mg-format-tool.mg-format-icon {
+  width: calc(28px * var(--mg-tall));
+  padding: 0;
+}
+
+.mg-format-tool:hover,
+.mg-format-tool:focus-visible,
+.mg-format-tool[aria-pressed='true'] {
+  background: color-mix(in srgb, var(--mg-text) 13%, var(--mg-bg));
+}
+
+.mg-format-tool:focus-visible {
+  outline: 2px solid var(--mg-accent);
+  outline-offset: -2px;
+}
+
+.mg-format-rule {
+  width: 1px;
+  height: calc(16px * var(--mg-tall));
+  margin: 0 3px;
+  background: var(--mg-line-strong);
+}
+
+/*
+ * A block's handle (Mythwright's `handle.css`): a `+` 22 by 24 and a grip 18 by 24 in the faint ink, 2 px apart, 6 px
+ * clear of the words, at the middle of the block's first line; hidden, not taken away, where no block is pointed at;
+ * lit on the ground mixed 13% when pointed at or holding the keys. The line where a carried block lands is 3 px in the
+ * words' ink. The carets of others (its `topiclive.css`): 2 px in their colour, a flag over each naming them at 600 and
+ * 10.5 px on their colour, their chosen words tinted 26% of it.
+ */
+.mg-block-handle {
+  position: absolute;
+  z-index: 14;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding-right: calc(6px * var(--mg-tall));
+  transform: translateY(-50%);
+}
+
+.mg-block-handle[data-shown='false'] {
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.mg-block-handle button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: calc(22px * var(--mg-tall));
+  height: calc(24px * var(--mg-tall));
+  padding: 0;
+  border: 0;
+  border-radius: var(--mg-radius);
+  background: transparent;
+  color: var(--mg-faint);
+  font: calc(18px * var(--mg-size)) / 1 var(--mg-font);
+  cursor: pointer;
+}
+
+.mg-block-handle button:hover,
+.mg-block-handle button:focus-visible,
+.mg-block-handle button[aria-expanded='true'] {
+  background: color-mix(in srgb, var(--mg-text) 13%, var(--mg-bg));
+  color: var(--mg-dim);
+}
+
+.mg-block-handle button:focus-visible {
+  outline: 2px solid var(--mg-accent);
+  outline-offset: -2px;
+}
+
+.mg-block-handle .mg-block-grip {
+  width: calc(18px * var(--mg-tall));
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+
+.mg-block-grip svg {
+  width: calc(10px * var(--mg-size));
+  height: calc(16px * var(--mg-size));
+  fill: currentColor;
+}
+
+.mg-block-drop {
+  position: absolute;
+  z-index: 13;
+  height: 3px;
+  border-radius: var(--mg-radius);
+  background: var(--mg-text);
+  pointer-events: none;
+}
+
+.mg-live-carets,
+.mg-live-writer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.mg-live-chosen {
+  position: absolute;
+  background: color-mix(in srgb, var(--mg-who) 26%, transparent);
+}
+
+.mg-live-caret {
+  position: absolute;
+  width: 0;
+  margin-left: -1px;
+  border-left: 2px solid var(--mg-who);
+}
+
+.mg-live-flag {
+  position: absolute;
+  bottom: 100%;
+  left: -2px;
+  padding: 1px 5px;
+  border-radius: var(--mg-radius) var(--mg-radius) var(--mg-radius) 0;
+  background: var(--mg-who);
+  color: var(--mg-bg);
+  font: 600 calc(10.5px * var(--mg-size)) / 1.3 var(--mg-font);
+  white-space: nowrap;
+  user-select: none;
+}

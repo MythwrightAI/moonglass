@@ -197,12 +197,16 @@ said on the page; the shot `reply-tree`),
 `node test/rules.mjs` (the Rules: a filter builder measured as Mythwright's, three boxes a rule, the orders kept
 counted, the join by the keys, a rule and a group added with the keys in them, none deeper than three, a value refused,
 a line removed with the keys in its place, the orders kept newest first by a column of times; the shot `filter-builder`),
+`node test/writer.mjs` (the Writer: the `/` menu measured as Mythwright's under the caret's line, blocks found by the
+words typed, a line turned by the keys and by a press, Esc leaving the words, the bar over chosen words measured, Bold
+pressed, Alt+F10 into the bar and Esc back and away, a block's handle measured, + with the menu open, the grip carried,
+pressed and stepped, another writer's caret and words; the shot `block-menu`),
 `node test/frame.mjs` (the demo with no strip on its main group, Search among the rail's places, panels meeting on one line, and the Inbox's count
 gone once read; the shot `frame-bare`),
 `node test/desktop.mjs` (the frame's desktop chrome as the desktop window frames the demo: nothing in a browser, the
 top claimed, the three buttons flush with the corner, drag regions, edges, maximised, macOS's room kept) and
 `node test/shots.mjs` (the tabs in every look and the starter, into `docs/shots/`; look at them, and commit them).
-All eighty use `src/check/browser.mjs`.
+All eighty-one use `src/check/browser.mjs`.
 
 **Shots are held to baselines** (0026): every shot a check takes is compared with its baseline in
 `docs/shots/baseline/` as a person sees it (anti-aliasing forgiven, canvases and running figures hidden), and the
@@ -237,7 +241,7 @@ never a deletion.
   a worker from the kit's own text, or on the page where none can be had, and still at rest (0035); its look, its forces
   and three dimensions (a painter the app hands it, the three module's `graphIn3d`) are its options (0088). **Rows chosen are acted on through `app.rowActions`**, and a big source is
   read a page at a time with `pagedSource` (0034), its views shown by the server where it takes them (`view`, 0064). **A view's layout and colours are its data** (0036). **Comments on words are
-  fed through a `CommentSource`** and stand in a margin beside them (0037), beside a page the app draws with `CommentedProse`, found by their quote (0101); **a page's replies are `Replies`**, a tree from plain values, its folds and the answer Mythwright's (0103); **rules joined by and or or are a `FilterBuilder`**, a rule's boxes the app's or `RuleBoxes` (0104). **A file is seen in the one `Viewer`**, drawn
+  fed through a `CommentSource`** and stand in a margin beside them (0037), beside a page the app draws with `CommentedProse`, found by their quote (0101); **a page's replies are `Replies`**, a tree from plain values, its folds and the answer Mythwright's (0103); **rules joined by and or or are a `FilterBuilder`**, a rule's boxes the app's or `RuleBoxes` (0104); **a block editor's parts are `BlockMenu`, `FormatBar`, `BlockHandle` and `LiveCarets`**, the editor the app's (0106). **A file is seen in the one `Viewer`**, drawn
   on the page's body (0038). **A chart of several series is a `Plot`**, its colours the look's eight (0039), another's look its options, its own bar and a zoom kept as a range its options too (0095), and **a table of figures a `FigureTable`** (0089). **A thing's settings or details are `SettingsLines`**, what a line opens the app's (0090), a line's own choices under it (0098); **a view's parts are opened from outside its bar through a `ViewEditing`** (0098). **Emoji are chosen in the `EmojiPicker`** and **put on what was said with `Reactions`**, the app answering each (0092). **A sign-in page is `SignIn`**, its ways in the app's data and every answer the app's (0097). **A composer as Mythwright's channels draw it is `layout="bar"`**, its order and what drops first plain values (0100). **A choice's options are an `OptionsList`**, each change the app's (0102). **A person's
   keys are the own layer** (`app.setOwnKeys`), changed on the `HotkeysPage` (0040). **Vim mode is `hearVim`**, off
   until a person turns it on (0041). **What the search of everything looks through is registered** in `app.searches` (0043), and the search placed in a

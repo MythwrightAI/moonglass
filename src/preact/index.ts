@@ -71,6 +71,12 @@ export { groupDepth, groupSaid, rulesHoldOf, isRuleGroup, ruleJoinOf, keptRules,
 export type { RuleClause, RuleGroup, RuleJoin, ThreeBoxes } from '../core/rulegroups.ts';
 export { exactly, momentOf, since, timeSaidIn } from '../core/moments.ts';
 export type { ReaderClock } from '../core/moments.ts';
+export { BlockMenu, FormatBar } from './writing.tsx';
+export type { BlockMenuProps, FormatBarProps, BarTool } from './writing.tsx';
+export { BlockHandle, boxWithin, LiveCarets } from './blockhandle.tsx';
+export type { BlockHandleProps, HandleBlock, OtherWriter } from './blockhandle.tsx';
+export { atCaret, BLOCK_OFFERS, blockAtY, blocksMatching, dropLineAt, landedIndex, landingAt, overWords, slashAsked } from '../core/writing.ts';
+export type { BlockOffer, Boxed, Span as BlockSpan } from '../core/writing.ts';
 export type { CommentedProseProps } from './commentedprose.tsx';
 export { CommentMargin, SaidLine } from './comments.tsx';
 export type { CommentMarginProps } from './comments.tsx';

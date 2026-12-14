@@ -784,6 +784,25 @@ A settings line chosen by a box at its left: `{ id, label, press, pick: (on) => 
 
 `test/rulegroups.test.ts`, `test/rules.mjs` with the shot `filter-builder`. The demo's Rules, from the palette.
 
+## A block editor's parts
+
+```tsx
+<BlockMenu typed={slashAsked(lineBeforeCaret)} caret={caretBox} onPick={(block) => turnInto(block.id)} onPutAway={leaveIt} />
+<FormatBar words={chosenBox} tools={[{ id: 'bold', label: 'Bold', face: <b>B</b>, pressed, keys: 'Ctrl+B' }, 'rule', { id: 'comment', label: 'Comment' }]}
+  onTool={apply} onPutAway={hideBar} onBack={() => editor.focus()} />
+```
+
+- Decision 0106. Mythwright's page editor's `/` menu (264 px, 4 px in, lines 6 by 9, the chosen one lit) under the
+  caret's line or over it, and its bar over chosen words (28 px tools, a 16 px rule, 6 px over the words). The editor is
+  the app's: it says where the caret or the words are (`Boxed`), and the parts hear their keys first while open.
+- `BLOCK_OFFERS` (Mythwright's ten), `blocksMatching`, `slashAsked`, `atCaret`, `overWords`. Alt+F10 into the bar.
+- `BlockHandle` (`blocks` as `HandleBlock`s in the editor's positioned box, `at` the caret's block, `onAdd`, `onMenu`,
+  `onMove`): + 22 by 24 and a grip 18 by 24, 6 px clear of the words at the first line's middle, a 3 px line where a
+  carried block lands. `LiveCarets` (`others`: name, colour, caret, chosen boxes): a 2 px caret, a flag at 600 and 10.5 px,
+  words tinted 26%. `boxWithin` puts a box on the screen into the editor's box's measure.
+
+`test/writing.test.ts`, `test/writer.mjs` with the shot `block-menu`. The demo's Writer, from the palette.
+
 ## Comments in the margin of a drawn page
 
 ```tsx

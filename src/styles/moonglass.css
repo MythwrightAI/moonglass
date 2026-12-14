@@ -58,6 +58,7 @@
 @import './signin.css';
 @import './replies.css';
 @import './filterbuilder.css';
+@import './writing.css';
 
 :root {
   --mg-bg: #05070e;
