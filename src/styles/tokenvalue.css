@@ -1,0 +1,118 @@
+/* A design token's value drawn by its kind (gap 130, decision 0123), measured as Mythwright's tokens table (`.dt-*`):
+   the value a line 28 px tall at least, 2 by 6 px in, its sample 8 px before its words; words in the monospace at 12 px;
+   a reference a chip on the raised ground; a colour's swatch and a shadow's square 16 px, a radius's corner 14, a
+   length's bar 6 px tall and at most 96 long, a curve 18. */
+.mg-token-value {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 8px;
+  box-sizing: border-box;
+  min-width: 0;
+  min-height: calc(28px * var(--mg-tall));
+  margin: 0;
+  padding: 2px 6px;
+  border: 0;
+  border-radius: var(--mg-radius);
+  background: transparent;
+  color: var(--mg-text);
+  font: inherit;
+  text-align: left;
+  overflow: hidden;
+}
+
+button.mg-token-value {
+  width: 100%;
+  cursor: pointer;
+}
+
+button.mg-token-value:hover,
+.mg-token-value[aria-expanded='true'] {
+  background: var(--mg-hover, rgba(255, 255, 255, 0.05));
+}
+
+button.mg-token-value:focus-visible {
+  outline: 2px solid var(--mg-line-strong);
+  outline-offset: -2px;
+}
+
+.mg-token-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: var(--mg-mono);
+  font-size: calc(12px * var(--mg-size));
+}
+
+.mg-token-ref {
+  flex: none;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  padding: 1px 7px;
+  border-radius: var(--mg-radius);
+  background: var(--mg-raised-solid);
+  font-size: calc(12px * var(--mg-size));
+}
+
+.mg-token-swatch {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  border-radius: var(--mg-radius);
+  box-shadow: inset 0 0 0 1px rgba(127, 127, 127, 0.35);
+}
+
+.mg-token-bar {
+  flex: none;
+  height: 6px;
+  min-width: 1px;
+  border-radius: var(--mg-radius-small);
+  background: var(--mg-faint);
+}
+
+.mg-token-corner {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  box-sizing: border-box;
+  border-top: 2px solid var(--mg-faint);
+  border-left: 2px solid var(--mg-faint);
+}
+
+.mg-token-shadow {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  border-radius: var(--mg-radius);
+  background: var(--mg-bg);
+}
+
+.mg-token-curve {
+  flex: none;
+  color: var(--mg-dim);
+}
+
+.mg-token-type {
+  display: grid;
+  min-width: 0;
+  padding: 4px 0;
+}
+
+.mg-token-sample {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--mg-text);
+}
+
+.mg-token-says {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--mg-dim);
+  font-size: calc(11px * var(--mg-size));
+}

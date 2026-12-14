@@ -4,6 +4,17 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.103.0 (2026-12-14)
+
+A design token's value drawn by its kind (gap 130; decision 0123).
+
+- `TokenValue`: a colour's swatch, a length's bar, a radius's corner, a family and a weight in themselves, a type
+  style's sample over what it comes to, a shadow, a curve, each beside its words in the monospace at 12 px; a reference
+  a chip naming the token; a button where the app writes it in place (`onPress`). Measured as Mythwright's tokens table.
+- `core/tokenshown.ts`: `curveOf`, `curvePath`, `barWidth`, `TOKEN_KINDS`.
+- The demo's Design tokens, from the palette; `test/tokenshown.test.ts`, `test/designtokens.mjs` with the shot
+  `token-values`.
+
 ## 0.102.0 (2026-12-14)
 
 A list's lines, a small heading, a link a button tall, and a file's own acts (gaps 131 to 133; decision 0122).

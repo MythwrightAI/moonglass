@@ -943,6 +943,26 @@ const icons = [{ name: 'calendar', words: 'date,schedule' }, …];
 
 `test/cardparts.mjs` with the shot `card-parts`. The demo's Card parts, from the palette.
 
+## A design token's value drawn by its kind
+
+```tsx
+<TokenValue kind="colour" css="var(--dt-accent)" said="#46e3ff" />
+<TokenValue kind="radius" css="12px" said="{radius.large}" reference="large" referenceWhole="{radius.large}" />
+<TokenValue kind="type" type={{ family, size: '20px', weight: '650', line: '28px' }} sample="Heading" said="Georgia 20/28 650" />
+<TokenValue kind="curve" curve={[0.2, 0, 0, 1]} said="0.2, 0, 0, 1" onPress={(from) => edit(from)} label="ease in Light" />
+```
+
+- Decision 0123, gap 130, as Mythwright's tokens table (`.dt-*`): a value a line 28 px tall at least, 2 by 6 px in, its
+  sample 8 px before its words in the monospace at 12 px. `colour` a 16 px swatch; `length` a bar 6 px tall as long as
+  it and at most 96 (`noBar` for a page's width); `radius` a 14 px corner rounded by it; `font` and `weight` written in
+  themselves; `type` its sample over what it comes to at 11 px; `shadow` a 16 px square casting it; `curve` an 18 px
+  curve; `words` only its words. `reference` draws a chip naming the token in place of the words.
+- Every value is CSS the app gives (a `var()` it set, or a value it resolved); the kit reads no token file. With
+  `onPress` the value is a button, its editor the app's.
+- `curveOf`, `curvePath` and `barWidth` in `core/tokenshown.ts`.
+
+`test/tokenshown.test.ts`, `test/designtokens.mjs` with the shot `token-values`. The demo's Design tokens, from the palette.
+
 ## A record's properties as a details list, and a row's Open
 
 ```tsx

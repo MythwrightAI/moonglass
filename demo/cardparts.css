@@ -60,3 +60,21 @@
 .demo-cardparts-column li {
   min-width: 0;
 }
+
+/* The demo's Design tokens (demo/designtokens.tsx): the table of Light and Dark in a column of a page's width. */
+.demo-tokens {
+  box-sizing: border-box;
+  max-width: 720px;
+  height: 100%;
+  overflow: auto;
+  padding: 16px;
+}
+
+.demo-tokens-name {
+  font-family: var(--mg-mono);
+  font-size: calc(12px * var(--mg-size));
+}
+
+.demo-tokens-same {
+  color: var(--mg-faint);
+}

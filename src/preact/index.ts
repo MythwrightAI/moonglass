@@ -105,6 +105,10 @@ export { altMove, branches, childrenOf, cursorOf, dropOn, dropPlace, guidesOf, l
 export type { Guide, Loaded, OutlineColumn, OutlineNode, OutlineSource, Place } from '../core/outline.ts';
 export { SearchEverything, searchEverything, SearchInPage } from './search.tsx';
 export { Badge, DocumentPage, Panel, PanelLine, SmallHeading } from './panel.tsx';
+export { TokenValue } from './tokenvalue.tsx';
+export type { TokenValueProps } from './tokenvalue.tsx';
+export { barWidth, curveOf, curvePath, TOKEN_KINDS } from '../core/tokenshown.ts';
+export type { TokenShownKind } from '../core/tokenshown.ts';
 export type { BadgeTone } from './panel.tsx';
 export { TAG_TONES, tagTone, toneOf } from '../core/tone.ts';
 export { filterOffers, foundCount, holds, markedFound, paletteOrder, readSearch, used as usedCommands } from '../core/finding.ts';

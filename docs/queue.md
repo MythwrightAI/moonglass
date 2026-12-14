@@ -52,6 +52,8 @@ demo entries, a decision entry, `docs/parts.md` and the changelog. Versions stay
   `glides` on its tree.
 - The whole suite on 0.95.0's tree (1c57986), the batch's end: 88 of 88 passed.
 - The whole suite on 0.101.0's tree (22d0018), the batch's end, covering 0.96.0 to 0.101.0: 93 of 93 passed.
+- 0.103.0 (gap 130, moonglass-36): `designtokens.mjs` passed in three copies at once; `cardparts`, `measures` and `trials`
+  on its tree.
 - 0.102.0 (gaps 131 to 133, moonglass-35): `cardparts.mjs` passed in three copies at once; `attached`, `start`, `packages`
   and `tones` on its tree.
 - 0.101.0 (moonglass-17, the Simulation template): `simulation.mjs` passed in three copies at once; `templates` (its
@@ -171,10 +173,8 @@ A11. **Gaps 122 to 128 from the client** (its `docs/parity.md`, posted after 0.9
    Simulation template. Done in 0.100.0 (decision 0120).
 A12. **Gaps 130 to 133 from the client** (the coordinator, 2026-12-14, ahead of the Simulation's step 2, since the
    client's 0.6 parity waits on them; its `docs/parity.md` has the measures). 131 to 133 done in 0.102.0 (decision
-   0122): `PanelLine look="list"`, `SmallHeading`, `mg-button link`, `Attachments`' `acts`, `note` and `onOpen`. Left:
-   **130** a design token's value drawn by its kind (a colour's swatch, a length's bar, a radius's corner, a type
-   style's sample, a shadow, a curve) and a reference as a chip naming the token (Mythwright's `views/designtokens.tsx`,
-   `.dt-*`). Then the Simulation's step 2 (decision 0121's later steps), drafted outside the repository in
+   0122): `PanelLine look="list"`, `SmallHeading`, `mg-button link`, `Attachments`' `acts`, `note` and `onOpen`. 130 done
+   in 0.103.0 (decision 0123): `TokenValue`. Then the Simulation's step 2 (decision 0121's later steps), drafted outside the repository in
    `compare/target/mg-sim2-wip/` beside the workspace.
 A10. **Gap 121 from the client** (the coordinator, 2026-12-14): a details list's value 25.6 px tall as Mythwright's
    `.doc-prop-value`, where 0.91.0 drew 22. Done in 0.94.0.
