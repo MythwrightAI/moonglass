@@ -34,6 +34,7 @@ demo entries, a decision entry, `docs/parts.md` and the changelog. Versions stay
 - 0.83.0 (gaps 108 and 109): `rules.mjs` and `composerbar.mjs` passed in three copies at once; `messages` on its tree.
 - 0.84.0 (step 9's parts: the `/` menu, the bar over chosen words, a block's handle, the carets of others): `writer.mjs`
   passed in three copies at once.
+- The whole suite on 0.84.0's tree (277c400), the batch's end: 81 of 81 passed.
 
 ## Next, in order
 
