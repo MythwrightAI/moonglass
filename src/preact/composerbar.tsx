@@ -13,7 +13,7 @@ import type { FormatTool } from '../core/format.ts';
 import { FORMAT_SAID, LINE_KINDS } from '../core/format.ts';
 import { tooltip } from '../core/tooltip.ts';
 import { formatKeysSaid } from './composertools.tsx';
-import { EmojiPicker } from './emoji.tsx';
+import { EmojiPicker, type EmojiPickerProps } from './emoji.tsx';
 import { Popover } from './fields.tsx';
 import { OnBody } from './onbody.tsx';
 
@@ -29,6 +29,11 @@ export interface BarEmoji {
   own?: readonly EmojiItem[];
   recent?: readonly string[];
   onRecent?: (recent: string[]) => void;
+  /** The picker's look, its Add emoji, the app's form in its place and Remove at its foot (`EmojiPicker`'s, gap 230). */
+  look?: EmojiPickerProps['look'];
+  onAdd?: () => void;
+  adding?: EmojiPickerProps['adding'];
+  onRemove?: EmojiPickerProps['onRemove'];
 }
 
 /** A small drawing on the bar, on a 16 px square, as Mythwright's composer draws each. */
@@ -255,6 +260,10 @@ export function ComposerBar({ room, has, tools, use, attach, send, emoji, onEmoj
             own={emoji?.own}
             recent={emoji?.recent}
             onRecent={emoji?.onRecent}
+            look={emoji?.look}
+            onAdd={emoji?.onAdd && (() => (setPicking(null), emoji.onAdd?.()))}
+            adding={emoji?.adding}
+            onRemove={emoji?.onRemove}
             onChoose={(chosen) => {
               setPicking(null);
               onEmoji(chosen);

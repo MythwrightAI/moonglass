@@ -46,6 +46,7 @@ test('a menu opens at the pointer, flipped where it would leave the window, and 
   assert.deepEqual(menuPlace({ x: 100, y: 100 }, size, view), { x: 100, y: 100 });
   assert.deepEqual(menuPlace({ x: 900, y: 500 }, size, view), { x: 700, y: 350 });
   assert.deepEqual(menuPlace({ left: 100, top: 40, width: 80, height: 20 }, size, view), { x: 100, y: 62 }, 'below a box, by keys');
+  assert.deepEqual(menuPlace({ left: 100.5, top: 40, width: 80, height: 22.5 }, size, view), { x: 100.5, y: 64.5 }, 'at the half pixel the box stands at, not rounded away');
 });
 
 test('a submenu stands to the right of its item, or to the left where there is no room', () => {

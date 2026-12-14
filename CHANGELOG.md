@@ -4,6 +4,22 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.144.0 (2026-12-14)
+
+A page to the window's edge, an emoji added in the picker's place, and a menu at the half pixel (gap 227, the rest of
+230 and 232; decision 0148).
+
+- `dock-rim` (1): a group's border where it meets the window. At 0 a page runs to the window's top, right and foot as
+  Mythwright's main does, and the line between two groups that meet is drawn by the first alone (gap 227).
+- `EmojiPicker adding`: the app's form in the picker's place as Add emoji is pressed, Esc back, the one added found and
+  first; an own emoji's `by` said at the foot and Remove in the count's place where the app says `mayRemove`
+  (`onRemove`). `Reactions` hands them on (`pickerAdding`, `onRemoveEmoji`), and the composer's bar its picker's `look`,
+  `onAdd`, `adding` and `onRemove` (the rest of gap 230).
+- A menu is no longer placed at a whole pixel: it stands where what it opens under puts it, as CSS would (gap 232). A
+  popover keeps to the whole pixel. The shots `menu-row` and `menu-people` taken again.
+- `test/frame.mjs` measures the rim; `test/emojigroups.mjs` the form, the foot and Remove on the Small parts' third
+  reactions.
+
 ## 0.143.0 (2026-12-14)
 
 Add emoji as Mythwright's picker has it (part of gap 230).

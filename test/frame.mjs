@@ -79,6 +79,28 @@ try {
     const side = part ? [...part.previousElementSibling.previousElementSibling.querySelectorAll('.mg-group')].at(-1) : null;
     return { main: group.getBoundingClientRect().left, side: side?.getBoundingClientRect().right };
   }, main);
+  // Gap 227: with no rim, a page runs to the dock's edges; the side group alone draws the line where they meet.
+  await page.evaluate(() => window.moonglassDemo.app.tokens.apply({ 'dock-rim': 0, 'dock-padding': 0 }));
+  await page.waitForFunction((main) => getComputedStyle(document.querySelector(main).closest('.mg-group')).borderTopWidth === '0px', main, { timeout: 3000 }).catch(() => {});
+  const rimless = await page.evaluate((main) => {
+    const group = document.querySelector(main).closest('.mg-group');
+    let part = group.closest('.mg-part');
+    while (part && !part.previousElementSibling?.classList.contains('mg-edge-row')) part = part.parentElement.closest('.mg-part');
+    const side = part ? [...part.previousElementSibling.previousElementSibling.querySelectorAll('.mg-group')].at(-1) : null;
+    const dock = document.querySelector('.mg-workbench').getBoundingClientRect();
+    const box = group.getBoundingClientRect();
+    const widths = (one) => { const said = getComputedStyle(one); return [said.borderTopWidth, said.borderRightWidth, said.borderBottomWidth, said.borderLeftWidth].join(' '); };
+    // The group at the dock's foot and right: the last one drawn.
+    const corner = [...document.querySelectorAll('.mg-workbench .mg-group')].at(-1).getBoundingClientRect();
+    return {
+      gap: side ? box.left - side.getBoundingClientRect().right : null,
+      line: side ? widths(side) : '',
+      own: widths(group),
+      top: box.top - dock.top, right: dock.right - corner.right, foot: dock.bottom - corner.bottom,
+    };
+  }, main);
+  await page.evaluate(() => window.moonglassDemo.app.tokens.apply({ 'dock-rim': 1, 'dock-padding': 8 }));
+  said(rimless.gap === 0 && rimless.line === '0px 1px 0px 0px' && rimless.own === '0px 1px 1px 0px' && Math.abs(rimless.top) < 0.5 && Math.abs(rimless.right) < 0.5 && Math.abs(rimless.foot) < 0.5, `with no rim, the main group's border only where a group follows it (${rimless.own}), meeting the dock's top (${rimless.top}) and the last group its right and foot (${rimless.right}, ${rimless.foot}); the side group draws the one line at its right (${rimless.line}), the main group ${rimless.gap} px after it`);
   await page.evaluate(() => window.moonglassDemo.app.tokens.apply({ 'rail-width': 52, 'dock-edge': 8, 'dock-grab': 8 }));
   said(met.side !== undefined && Math.round(met.side - met.main) === 1, `with no edge, the main group stands over the side group's border (${met.side === undefined ? 'no side group' : Math.round(met.side - met.main)} px), one line where they meet`);
   said(usual.rail === 52 && usual.edge === 8 && thin.rail === 44 && thin.edge === 1 && Math.round(usual.main - thin.main) === 15 && grabbed.every(Boolean) && Math.round(dragged.main - thin.main) === 40, `the rail ${usual.rail} then ${thin.rail} px wide, an edge ${usual.edge} then ${thin.edge} px of room, the main group ${Math.round(usual.main - thin.main)} px further left; the thin edge grabbed 4 px either side and dragged (${Math.round(dragged.main - thin.main)} px)`);

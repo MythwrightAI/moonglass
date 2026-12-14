@@ -126,7 +126,8 @@ export function menuPlace(at: { x: number; y: number } | Box, size: { width: num
     const above = box.top - size.height - ('x' in at ? 0 : 2);
     y = above >= margin ? above : Math.max(margin, view.height - margin - size.height);
   }
-  return { x: Math.round(Math.max(margin, x)), y: Math.round(Math.max(margin, y)) };
+  // Not rounded: what it opens under may stand at a half pixel, and the menu stands where CSS would put it (gap 232).
+  return { x: Math.max(margin, x), y: Math.max(margin, y) };
 }
 
 /** Where a submenu stands beside its item's box: to the right, overlapping by 2 px, else to the left; kept inside. */
@@ -135,7 +136,7 @@ export function submenuPlace(item: Box, size: { width: number; height: number },
   const side = right + size.width <= view.width - margin || item.left - size.width + 2 < margin ? 'right' : 'left';
   const x = side === 'right' ? Math.min(right, view.width - margin - size.width) : item.left - size.width + 2;
   const y = Math.min(item.top - 4, view.height - margin - size.height);
-  return { x: Math.round(Math.max(margin, x)), y: Math.round(Math.max(margin, y)), side };
+  return { x: Math.max(margin, x), y: Math.max(margin, y), side };
 }
 
 /**

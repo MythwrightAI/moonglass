@@ -193,3 +193,4 @@ that exists, and this index to every entry with its status and date.
 | [0145](0145-themes-drawn-in-their-own-colours.md) | Themes to choose from, each drawn in its own colours | accepted | 2026-12-14 |
 | [0146](0146-comments-listed-in-a-narrow-place.md) | Comments on a page listed after its words in a narrow place | accepted | 2026-12-14 |
 | [0147](0147-a-switch-before-its-words-and-why-it-may-not-be-turned.md) | A switch before its words, and why it may not be turned | accepted | 2026-12-14 |
+| [0148](0148-a-page-to-the-windows-edge-and-an-emoji-added-in-place.md) | A page to the window's edge, and an emoji added in the picker's place | accepted | 2026-12-14 |

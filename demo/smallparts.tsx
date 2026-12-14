@@ -7,7 +7,7 @@
 
 import type { MoonGlass } from '../src/core/app.ts';
 import type { TableSource } from '../src/core/windowed.ts';
-import { useState } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import type { Reaction } from '../src/core/emoji.ts';
 import { Badge, Field, FigureTable, ownEmoji, Panel, Reactions, Segmented, StatTile, TableView } from '../src/preact/index.ts';
 
@@ -166,6 +166,63 @@ function Reacted({ app, id, own }: { app: MoonGlass; id: string; own: typeof OWN
   );
 }
 
+/** The app's own form for a new emoji, drawn in the picker's place (gap 230): a name, then back with it found. */
+function NewEmoji({ back }: { back: (name?: string) => void }) {
+  const [name, setName] = useState('');
+  const field = useRef<HTMLInputElement>(null);
+  useEffect(() => void requestAnimationFrame(() => field.current?.focus({ preventScroll: true })), []);
+  return (
+    <form
+      class="demo-new-emoji"
+      onSubmit={(event) => {
+        event.preventDefault();
+        if (name.trim()) back(name.trim());
+      }}
+    >
+      <strong>Add an emoji</strong>
+      <input class="mg-input" aria-label="Its name" placeholder="Its name" value={name} ref={field} onInput={(event) => setName(event.currentTarget.value.replace(/[^a-z0-9_-]/gi, ''))} />
+      <span class="demo-new-emoji-acts">
+        <button type="button" class="mg-button ghost" onClick={() => back()}>
+          Cancel
+        </button>
+        <button type="submit" class="mg-button primary">
+          Add
+        </button>
+      </span>
+    </form>
+  );
+}
+
+/** Reactions whose picker turns into the app's form and back, saying who added each of its own with Remove (gap 230). */
+function ReactedAdding({ app }: { app: MoonGlass }) {
+  const [own, setOwn] = useState(() => OWN.map((one) => ({ ...one, by: 'Ana Moreno' })));
+  const [reactions, setReactions] = useState<Reaction[]>([]);
+  return (
+    <div class="demo-smallparts-reacted" data-reacted="adding">
+      <Reactions
+        label="Reactions to the third note"
+        reactions={reactions}
+        me="me"
+        own={own}
+        pickerLook="grouped"
+        pickerAdding={(back) => (
+          <NewEmoji
+            back={(name) => {
+              if (name) setOwn((was) => [...was, { ...ownEmoji(name, OWN[0]!.picture!), by: 'you', mayRemove: true }]);
+              back(name);
+            }}
+          />
+        )}
+        onRemoveEmoji={(item) => {
+          setOwn((was) => was.filter((one) => one.emoji !== item.emoji));
+          app.toasts.add(`${item.emoji} removed`);
+        }}
+        onToggle={(emoji, on) => setReactions((was) => (on ? [...was, { emoji, count: 1, who: ['me'], mine: true }] : was.filter((one) => one.emoji !== emoji)))}
+      />
+    </div>
+  );
+}
+
 export function addSmallParts(app: MoonGlass): void {
   app.commands.add({ id: 'view.open.small-parts', name: 'Open view: Small parts', paletteOnly: true, run: () => app.openView('small-parts') });
   app.views.add({
@@ -221,6 +278,7 @@ export function addSmallParts(app: MoonGlass): void {
           <section class="demo-smallparts-part" data-part="emoji" aria-label="Reactions">
             <Reacted app={app} id="first" own={[]} />
             <Reacted app={app} id="second" own={OWN} />
+            <ReactedAdding app={app} />
           </section>
         </div>
       ),

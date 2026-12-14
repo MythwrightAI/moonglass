@@ -173,8 +173,9 @@ export function Popover({ open, anchor, close, class: own, label, role = 'dialog
     const held = holder && getComputedStyle(holder).overflow !== 'visible' ? holder.getBoundingClientRect() : undefined;
     const room = held ? { left: Math.max(0, held.left), top: Math.max(0, held.top), right: Math.min(innerWidth, held.right), bottom: Math.min(innerHeight, held.bottom) } : { left: 0, top: 0, right: innerWidth, bottom: innerHeight };
     const place = menuPlace({ left: box.left - room.left, top: box.top - room.top, width: box.width, height: box.height }, { width: element.offsetWidth, height: element.offsetHeight }, { width: room.right - room.left, height: room.bottom - room.top });
-    element.style.left = `${place.x + room.left - origin.left}px`;
-    element.style.top = `${place.y + room.top - origin.top}px`;
+    // A popover keeps to the whole pixel, as it always has; a menu stands at the half pixel (gap 232).
+    element.style.left = `${Math.round(place.x) + room.left - origin.left}px`;
+    element.style.top = `${Math.round(place.y) + room.top - origin.top}px`;
   });
   useEffect(() => {
     if (!open) return;

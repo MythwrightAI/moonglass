@@ -326,7 +326,8 @@ a page added; a project's menu in the row look as wide as its lines from 168 px 
 the shot `page-list`),
 `node test/emojigroups.mjs` (the Small parts' reactions in grid iron: the picker grouped as Mythwright's, 320 px, its box
 298 by 32 and cells 35.5 by 32, the app's own under Custom with Add emoji and "None yet", the rest under Emoji, the count
-at the foot, the arrows across the groups, Enter, Add emoji pressed; the shot `emoji-groups`, the picker alone),
+at the foot, the arrows across the groups, Enter, Add emoji pressed; the picker turned into the app's form and back
+with the one added found, who added it and Remove at the foot; the shot `emoji-groups`, the picker alone),
 `node test/menulooks.mjs` (the Menus in grid iron: a lane's menu as Mythwright's row menu with its heading, marks, a
 rule's words and the check at the end; who takes part, names over what they are with the app's letters; a column's menu
 by a press on its head, 252 px, headed by its mark and its name renamed in place and refused, what it is for, Shift+Tab
@@ -343,8 +344,8 @@ End and Enter; the shot `small-fields`),
 page's ground and its panels on the panel's, a side panel's line dim at rest and in the words' ink pointed at, a
 column's count faint and a card's edge the line's, a table's heads faint with its head and rows on the page's ground, a
 bot's name in the app's ink, code on the third grey in light; the shot `page-ground`),
-`node test/frame.mjs` (the demo with no strip on its main group, Search among the rail's places, panels meeting on one line, and the Inbox's count
-gone once read; the shot `frame-bare`),
+`node test/frame.mjs` (the demo with no strip on its main group, Search among the rail's places, panels meeting on one line, with no rim
+a page to the dock's edges, and the Inbox's count gone once read; the shot `frame-bare`),
 `node test/desktop.mjs` (the frame's desktop chrome as the desktop window frames the demo: nothing in a browser, the
 top claimed, the three buttons flush with the corner, drag regions, edges, maximised, macOS's room kept) and
 `node test/shots.mjs` (the tabs in every look and the starter, into `docs/shots/`; look at them, and commit them).

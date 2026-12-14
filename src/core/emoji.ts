@@ -14,6 +14,10 @@ export interface EmojiItem {
   words: readonly string[];
   /** An app's own: its picture's address, as the app gives it. */
   picture?: string;
+  /** An app's own: who added it, said at the grouped picker's foot while the keys are at it (gap 230). */
+  by?: string;
+  /** An app's own the reader may remove, as the app answers (moon glass holds no authority): Remove at the foot. */
+  mayRemove?: boolean;
 }
 
 /** A reaction: an emoji, how many put it, who (as the app names them), and whether the reader is among them. */

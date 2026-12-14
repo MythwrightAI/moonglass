@@ -1,7 +1,8 @@
 // The emoji picker grouped as Mythwright's (decision 0136, gap 156), on the demo's Small parts in its grid iron look: 320
 // px wide, 10 px in, its box 298 by 32, cells 35.5 by 32 eight to a row; the app's own under Custom with Add emoji at its
 // right, "None yet: add the first." where there are none, the rest under Emoji; the count at the foot. ↓ into the grid,
-// → along the app's own, ↓ across into Emoji's first row in the same column, Enter choosing it; Add emoji pressed. Its
+// → along the app's own, ↓ across into Emoji's first row in the same column, Enter choosing it; Add emoji pressed; the
+// picker turned into the app's form and back, the one added found, who added it and Remove at the foot (gap 230). Its
 // shot `emoji-groups`, the picker alone.
 //
 //   node test/emojigroups.mjs [address] [--accept]   the address defaults to http://127.0.0.1:7791 (./serve first)
@@ -92,6 +93,44 @@ try {
   await page.waitForSelector(picker, { state: 'detached', timeout: 3000 }).catch(() => {});
   const chips = await page.evaluate((part) => [...document.querySelectorAll(`${part} [data-reacted="second"] .mg-reaction`)].length, part);
   said(chips === 2, `Enter chooses it, a reaction added (${chips} chips)`);
+  // Gap 230's rest: Add emoji turns the picker into the app's form, Esc back; a name added comes back found, the foot
+  // saying who added it with Remove, which the app answers.
+  await opened('adding');
+  const size = async () => page.evaluate(() => { const b = document.querySelector('.mg-emoji-pop[data-presence="shown"] .mg-emoji-picker').getBoundingClientRect(); return [b.width, b.height]; });
+  const was = await size();
+  await page.click(`${picker} .mg-emoji-add`);
+  await page.waitForSelector(`${picker}[data-adding] .demo-new-emoji input`, { timeout: 3000 });
+  await page.waitForFunction(() => document.activeElement?.matches('.demo-new-emoji input'), null, { timeout: 3000 }).catch(() => {});
+  const formed = { size: await size(), find: await page.locator(`${picker} .mg-emoji-find`).count() };
+  said(formed.find === 0 && near(formed.size[0], was[0]) && near(formed.size[1], was[1]), `Add emoji turns the picker into the app's form in its place (${formed.size.join(' by ')} px, as ${was.join(' by ')})`);
+  await page.keyboard.press('Escape');
+  await page.waitForSelector(`${picker}:not([data-adding]) .mg-emoji-find`, { timeout: 3000 });
+  await page.waitForFunction((picker) => document.activeElement?.matches(`${picker} .mg-emoji-find`), picker, { timeout: 3000 }).catch(() => {});
+  said(await page.evaluate((picker) => document.activeElement?.matches(`${picker} .mg-emoji-find`), picker), 'Esc in the form brings the emoji back, the keyboard in its box');
+  await page.click(`${picker} .mg-emoji-add`);
+  await page.waitForFunction(() => document.activeElement?.matches('.demo-new-emoji input'), null, { timeout: 3000 });
+  await page.keyboard.type('gear');
+  await page.keyboard.press('Enter');
+  await page.waitForSelector(`${picker}:not([data-adding]) .mg-emoji-find`, { timeout: 3000 });
+  const found = await page.evaluate((picker) => {
+    const box = document.querySelector(picker);
+    const remove = box.querySelector('.mg-emoji-remove');
+    return { typed: box.querySelector('.mg-emoji-find').value, first: box.querySelector('.mg-emoji-one')?.dataset.emoji, foot: box.querySelector('.mg-emoji-named')?.textContent.trim(), remove: remove ? remove.getBoundingClientRect().height : null, count: box.querySelector('.mg-emoji-count')?.textContent ?? null };
+  }, picker);
+  said(found.typed === 'gear' && found.first === ':gear:', `the one added comes back found (${found.typed}, first ${found.first})`);
+  said(found.foot === ':gear: added by you' && found.remove === 24 && found.count === null, `the foot says who added it (${found.foot}) with Remove ${found.remove} px tall in the count's place`);
+  const toasted = await page.evaluate(() => document.querySelectorAll('.mg-toast').length);
+  await page.click(`${picker} .mg-emoji-remove`);
+  await page.waitForFunction((picker) => !document.querySelector(`${picker} [data-emoji=":gear:"]`), picker, { timeout: 3000 }).catch(() => {});
+  const gone = await page.evaluate(({ picker, toasted }) => ({ left: Boolean(document.querySelector(`${picker} [data-emoji=":gear:"]`)), toast: document.querySelectorAll('.mg-toast').length > toasted }), { picker, toasted });
+  said(!gone.left && gone.toast, 'Remove pressed: the app removes it and says so');
+  await page.keyboard.press('Backspace');
+  await page.keyboard.press('Control+a');
+  await page.keyboard.type('torque');
+  const others = await page.evaluate((picker) => ({ foot: document.querySelector(`${picker} .mg-emoji-named`)?.textContent.trim(), remove: document.querySelectorAll(`${picker} .mg-emoji-remove`).length }), picker);
+  said(others.foot === ':torque: added by Ana Moreno' && others.remove === 0, `one the app may not remove says who added it (${others.foot}) and offers no Remove`);
+  await page.keyboard.press('Escape');
+
   said((await unreachable(page)).length === 0, `every command of the demo has a key or the palette (${(await unreachable(page)).join(', ') || 'none left'})`);
   said(errors.length === 0, `no page errors (${errors.join('; ') || 'none'})`);
 } catch (error) {

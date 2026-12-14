@@ -249,13 +249,24 @@ button {
 
 /* Two panels that meet with no edge between them (`dock-edge` 0, gap 71) draw one line, not two: the second laid 1 px
    over the first, so their borders are the same line. (Not lifted by a z-index as the keyboard comes: a layer of its
-   own draws a panel's words another way, and every shot of a focused panel moved.) */
+   own draws a panel's words another way, and every shot of a focused panel moved.)
+   Where a group draws no rim (`dock-rim` 0, gap 227), the line between them is the first's alone and nothing is laid over. */
 .mg-split-row > .mg-edge + .mg-part {
-  margin-left: calc(-1 * clamp(0px, 1px - var(--mg-dock-edge, 8px), 1px));
+  margin-left: calc(-1 * min(clamp(0px, 1px - var(--mg-dock-edge, 8px), 1px), var(--mg-dock-rim, 1px)));
 }
 
 .mg-split-column > .mg-edge + .mg-part {
-  margin-top: calc(-1 * clamp(0px, 1px - var(--mg-dock-edge, 8px), 1px));
+  margin-top: calc(-1 * min(clamp(0px, 1px - var(--mg-dock-edge, 8px), 1px), var(--mg-dock-rim, 1px)));
+}
+
+/* A group's rim is `dock-rim` wide where it meets the window, so a page may run to the window's edges as Mythwright's
+   does (gap 227); where two groups meet with no edge between them, the first still draws the line at its right or foot. */
+.mg-split-row > .mg-part:not(:last-child) .mg-group {
+  border-right-width: max(var(--mg-dock-rim, 1px), clamp(0px, 1px - var(--mg-dock-edge, 8px), 1px));
+}
+
+.mg-split-column > .mg-part:not(:last-child) .mg-group {
+  border-bottom-width: max(var(--mg-dock-rim, 1px), clamp(0px, 1px - var(--mg-dock-edge, 8px), 1px));
 }
 
 /* An edge between two panels takes `dock-edge` of room (gap 61) and is grabbed over `dock-grab`, the part wider than its
@@ -324,7 +335,7 @@ button {
   flex-direction: column;
   min-width: 0;
   min-height: 0;
-  border: 1px solid var(--mg-line);
+  border: var(--mg-dock-rim, 1px) solid var(--mg-line);
   border-radius: var(--mg-radius);
   background: var(--mg-panel-solid);
   /* Clipped, never scrolled: a focus given to what stands partly outside it (a side peek sliding in) would scroll a

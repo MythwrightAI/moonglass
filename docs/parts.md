@@ -1248,6 +1248,8 @@ const source: BoardSource = {
   wide it is grabbed, the rest lying over the panels and taking no room) and `dock-padding` (8) as tokens.
   `page-quiet-line` (0, the words' own height) is the line a page head's quiet words stand on.
 - Panels that meet with `dock-edge` 0 draw one line, not two: the second lies 1 px over the first's border (gap 71).
+- `dock-rim` (1): a panel's border where it meets the window. At 0 a page runs to the window's top, right and foot, as
+  Mythwright's main does, and the line between two panels that meet is the first's alone (gap 227, decision 0148).
 - A narrow table's card stands on `--mg-card-ground` (the panel's ground by default), never an ink of the look's (gap 77).
 
 `test/frame.mjs`; `test/heads.mjs`.
@@ -2002,6 +2004,11 @@ app.menus.add({ id: 'people', title: 'Who takes part', look: 'people', width: 28
 
 - Gap 156 (decision 0136): the app's own under Custom with Add emoji, the rest under Emoji, 35.5 px cells under a 298
   px box, the count at the foot; the arrows keep their column across the groups.
+- Gap 230 (decision 0148): `adding={(back) => <Form …/>}` draws the app's form in the picker's place as Add emoji is
+  pressed; `back(name)` brings the emoji back with the new one found and first, Esc in the form is `back()`. An own
+  emoji's `by` is said at the foot ("`:name:` added by …") and, where the app says `mayRemove`, Remove stands in the
+  count's place and calls `onRemove`. `Reactions` hands them on as `pickerAdding` and `onRemoveEmoji`, and a composer's
+  bar as its `emoji`'s `look`, `onAdd`, `adding` and `onRemove`.
 
 `test/emojigroups.mjs` with the shot `emoji-groups`. The demo's Small parts, from the palette.
 

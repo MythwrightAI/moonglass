@@ -228,3 +228,20 @@
   flex: none;
   color: var(--mg-faint);
 }
+
+/* Remove at the foot while the keys are at one of the app's own it may remove (gap 230, `.iconpick-remove`): 24 px. */
+.mg-emoji-remove.mg-button {
+  flex: none;
+  height: 24px;
+  min-height: 0;
+  padding: 0 8px;
+  font-size: calc(12px * var(--mg-size));
+  font-weight: 500;
+}
+
+/* The app's form for a new emoji in the picker's place (gap 230, Mythwright's `.iconpick.adding`): the picker's size
+   kept, the form scrolling inside it. */
+.mg-emoji-picker[data-adding] {
+  display: block;
+  overflow-y: auto;
+}
