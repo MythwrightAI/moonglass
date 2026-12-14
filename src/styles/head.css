@@ -111,7 +111,8 @@ a.mg-page-crumb:focus-visible {
   overflow: hidden;
   color: var(--mg-faint);
   font-size: calc(12px * var(--mg-size));
-  line-height: 1;
+  /* `page-quiet-line` (gap 62): a line of its own height; 0 is the words' own size. */
+  line-height: var(--mg-page-quiet-line, 1);
   text-overflow: ellipsis;
   white-space: nowrap;
 }

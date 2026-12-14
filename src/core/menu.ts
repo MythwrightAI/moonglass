@@ -9,9 +9,11 @@ import { Registry } from './registry.ts';
 
 /** An item of a menu: a command's (its name and key from the command), its own, a submenu, or a line between. */
 export type MenuItem =
-  | { kind?: 'item'; id: string; label?: string; command?: string; run?: () => void; key?: string; disabled?: boolean; checked?: boolean; danger?: boolean; items?: undefined }
-  | { kind?: 'item'; id: string; label: string; items: readonly MenuItem[]; disabled?: boolean; command?: undefined; run?: undefined; key?: undefined; checked?: undefined; danger?: undefined }
-  | { kind: 'separator'; id?: string };
+  | { kind?: 'item'; id: string; label?: string; hint?: string; command?: string; run?: () => void; key?: string; disabled?: boolean; checked?: boolean; danger?: boolean; items?: undefined }
+  | { kind?: 'item'; id: string; label: string; hint?: string; items: readonly MenuItem[]; disabled?: boolean; command?: undefined; run?: undefined; key?: undefined; checked?: undefined; danger?: undefined }
+  | { kind: 'separator'; id?: string }
+  /** A quiet heading over the items under it, never chosen (gap 62). */
+  | { kind: 'heading'; id?: string; label: string };
 
 /** A menu an app registers: its items for what it was opened on (`context`, the element's `data-menu-context`). */
 export interface MenuSpec extends Named {
@@ -22,7 +24,7 @@ export interface MenuSpec extends Named {
 
 /** Whether an item may be moved to and chosen. */
 export function choosable(item: MenuItem | undefined): boolean {
-  return Boolean(item && item.kind !== 'separator' && !item.disabled);
+  return Boolean(item && item.kind !== 'separator' && item.kind !== 'heading' && !item.disabled);
 }
 
 /**
@@ -41,7 +43,7 @@ export function menuStep(items: readonly MenuItem[], at: number, key: string): n
 
 /** The label an item is shown with: its own, or its command's name. */
 export function labelOf(item: MenuItem, commandName: (id: string) => string | undefined = () => undefined): string {
-  if (item.kind === 'separator') return '';
+  if (item.kind === 'separator' || item.kind === 'heading') return '';
   return item.label ?? (item.command ? (commandName(item.command) ?? item.command) : item.id);
 }
 

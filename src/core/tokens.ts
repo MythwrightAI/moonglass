@@ -131,6 +131,14 @@ export const KIT_TOKENS: readonly Token[] = [
   { id: 'message-size', kind: 'px', says: "Compact prose's size of text (a message's words), at the look's usual size", init: 13, least: 8, most: 32, css: '--mg-message-size' },
   { id: 'message-line', kind: 'number', says: "Compact prose's line height, as a share of its size", init: 1.45, least: 1, most: 3, css: '--mg-message-line' },
   { id: 'outline-line', kind: 'number', says: "An outline's lines' line height, as a share of their size", init: 1.45, least: 1, most: 3, css: '--mg-outline-line' },
+  // A page head's quiet words' line (gap 62): 0 is as tall as the words.
+  { id: 'page-quiet-line', kind: 'px', says: "The line a page head's quiet words stand on (Edited …); 0 is as tall as the words", init: 0, least: 0, most: 40, css: '--mg-page-quiet-line', zero: 'initial' },
+  // The frame's measures (gap 61): the rail's width, the room the dock's edges take and the width they are grabbed by,
+  // and the dock's room at its right and foot; each default as before.
+  { id: 'rail-width', kind: 'px', says: "The rail's width down the window's left", init: 52, least: 32, most: 96, css: '--mg-rail-width' },
+  { id: 'dock-edge', kind: 'px', says: 'The room an edge between two panels takes; 0 is none, the panels meeting', init: 8, least: 0, most: 16, css: '--mg-dock-edge' },
+  { id: 'dock-grab', kind: 'px', says: 'How wide an edge between two panels is to grab, over the panels where it takes less room', init: 8, least: 4, most: 24, css: '--mg-dock-grab' },
+  { id: 'dock-padding', kind: 'px', says: "The dock's room at its right and its foot, at the look's usual density", init: 8, least: 0, most: 32, css: '--mg-dock-padding' },
   // A board's open columns measured (gap 44): a head's room, its name's weight and its count's type, and a card's room.
   { id: 'board-head-top', kind: 'px', says: "The room above a board's column's name, at the look's usual density", init: 8, least: 0, most: 40, css: '--mg-board-head-top' },
   { id: 'board-head-side', kind: 'px', says: "The room either side of a board's column's head, at the look's usual density", init: 10, least: 0, most: 40, css: '--mg-board-head-side' },

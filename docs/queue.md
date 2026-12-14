@@ -7,7 +7,7 @@ demo entries, a decision entry, `docs/parts.md` and the changelog. Versions stay
 
 ## Landed but not yet run in full
 
-- None: 0.50.0 to 0.58.0 were each run whole (every shot check in three copies, and the others).
+- None: 0.50.0 to 0.59.0 were each run whole (every shot check in three copies, and the others).
 
 ## Next, in order
 
@@ -16,12 +16,18 @@ demo entries, a decision entry, `docs/parts.md` and the changelog. Versions stay
 2. **16** the composer's folding toolbar, drawn flush: in 0.55.0.
 3. **Small, ahead of MessageList** (Mythwright client worker): done; 52, 53 and 55 in 0.56.0; 54, 56, 59 (asked by the
    coordinator from the client's pipelines page), 43, 44, 57 and 58 in 0.57.0.
-   Next, right after MessageList's version, since it shifts every page: **61** the frame's measures (the client): the
+   In 0.59.0, right after MessageList's version, since it shifts every page: **61** the frame's measures (the client): the
    rail is 52 px wide where Mythwright's is 44, and the dock's edge between the side group and the main group takes 8 px
    of room, so every page's column starts 17 px further right and ends 9 px short. The rail's width a token, and the edge
    between groups thin (0 to 1 px of room, a wider grab area for resizing that takes no layout room); defaults stay.
-   With it, **62** small type gaps (the client): `PageHead`'s quiet words ("Edited …") on an 18 px line, not 14; menu
+   With it, in 0.59.0, **62** small type gaps (the client): `PageHead`'s quiet words ("Edited …") on an 18 px line, not 14; menu
    lines with room for a second, faint line of words under them, and a quiet heading (Mythwright's Follow menu).
+   **63** (the client's pipelines page): `TableViews` tells the app which view is shown (`onViewChange`, or the view
+   passed to `foot`), so a grid's foot can count what that view holds. **64**: `TableViews`' New may be a menu, the app
+   giving what the page can make, opened by the keys too. And, unnumbered: a grid's row opens by Enter or a double press
+   (`onOpen`), as cards, lists and the calendar do, so an app needs no cell hook for it.
+   **68** (the client): a grid's `rowTools` pinned at the right under a head, an Actions column that stays in sight as a
+   wide grid scrolls sideways, rather than past the columns.
    **60** a settings-lines list (the client), as Mythwright's Settings and Details panels: label and value lines with
    actions, grouped (`PropertyView` with buttons under it stands in for now).
 4. **MessageList** (Mythwright client worker): in 0.58.0. It was asked as: windowed, older messages fetched on scroll up, merged by id as they
@@ -38,6 +44,13 @@ demo entries, a decision entry, `docs/parts.md` and the changelog. Versions stay
    types, Copy and a search; a large value windowed); **48** a graph laid out left to right in the order it ran, a
    layered layout beside `GraphCanvas`'s force layout, each node its mark, name, action and time, with the list beside
    it, choosing in one choosing in the other.
+   After 46 to 48, **65** (the client's graph page; see the client's `beside-graph` shot and Mythwright's graph view):
+   `GraphCanvas` options to draw it as Mythwright's graph, defaults kept: the app's own head row with the kit's tools row
+   hidden; a boxed stage with a status line at its foot; nodes as round dots sized by their links, titles under them; the
+   force layout's settings as options, for a tighter one; and 3D through the three module, as Mythwright's 2D/3D switch.
+   **67** (the client), with the diff view below, which may share its line drawing: a code view and editor, text
+   coloured by language, line numbers, find, editing with undo, read-only or editable, windowed for a long file. No
+   outside editor library: if one seems needed, say so and stop, since fetching one needs the owner's word.
    Then a diff view (inventory 21, Mythwright client worker), for History's "What it changed" and later git and review:
    two texts the app gives, side by side or in one column, the words changed marked within a line, unchanged runs
    folded, windowed for a long file, and keys to the next and previous change. A value diff (two JSON values as a tree,
@@ -69,6 +82,9 @@ Not to start until the coordinator says: forum parts (votes, post cards, polls, 
 Near the tokens, from ArgoFab's hand-back: a size token that takes a length written in CSS (`clamp(18px, 3vw, 40px)`
 for `page-margin`), checked for safety as every value is; the display type's constant as a token is in 0.47.0
 (`display-base`).
+
+From the client's charts (with the charts work): **66** a `Plot` option for Mythwright's days chart: the full width,
+viewers as dots over bars, ticks in whole numbers.
 
 ## Notes for whoever is next
 

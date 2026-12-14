@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { MoonGlass } from '../src/core/app.ts';
 import { dock, group, split } from '../src/core/dock.ts';
 import type { MenuItem } from '../src/core/menu.ts';
-import { headingFor, labelOf, menuPlace, menuStep, Menus, submenuPlace, typeahead } from '../src/core/menu.ts';
+import { choosable, headingFor, labelOf, menuPlace, menuStep, Menus, submenuPlace, typeahead } from '../src/core/menu.ts';
 
 const items: MenuItem[] = [
   { id: 'cut', label: 'Cut' },
@@ -81,4 +81,13 @@ test("every app has a tab's menu: close it, close the others, move it to another
   const others = menu.items('b').find((one) => one.id === 'close-others') as { run: () => void };
   others.run();
   assert.deepEqual(app.dock.root.kind === 'split' && app.dock.root.first.kind === 'group' ? app.dock.root.first.tabs : null, ['b']);
+});
+
+test('a quiet heading is never chosen or typed to, and an item with words under it is chosen as any other', () => {
+  const listed: MenuItem[] = [{ kind: 'heading', label: 'Follow' }, { id: 'all', label: 'Everything', hint: 'Every message and change' }, { id: 'mentions', label: 'Mentions' }];
+  assert.equal(choosable(listed[0]), false);
+  assert.equal(labelOf(listed[0]!), '');
+  assert.equal(menuStep(listed, -1, 'ArrowDown'), 1);
+  assert.equal(menuStep(listed, 1, 'ArrowUp'), 2);
+  assert.equal(menuStep(listed, -1, 'Home'), 1);
 });

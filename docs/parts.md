@@ -122,7 +122,7 @@ app.dialogs.show('help', 'about');   app.dialogs.hide();   app.dialogs.toggle('h
 ```ts
 const { refused } = app.tokens.apply({ 'slide-ms': 400, 'content-width': 720 }); // at once, no reload
 app.tokens.apply(readFromFile, { whole: true });   // a whole look: what it does not name goes back to its default
-app.tokens.define({ id: 'rail-width', kind: 'px', says: 'The rail', init: 48, least: 32, most: 96, css: '--app-rail' });
+app.tokens.define({ id: 'app-rail', kind: 'px', says: "The app's own rail", init: 48, least: 32, most: 96, css: '--app-rail' });
 app.tokens.listen((changed) => …);                 // get, set (the applied), values, reset
 // Words (decision 0057): a line, lines, or one of a few names, through the same apply, refusal and last good value.
 app.tokens.define({ id: 'front-line', kind: 'text', says: "The front screen's line", init: 'What shall we make?', most: 80 });
@@ -203,6 +203,8 @@ app.menus.show('row', { x, y }, id);   app.menus.hide();
   app's keymaps while it is open. A submenu opens as the pointer rests on its item and stays open while the pointer
   heads for it (`headingFor`).
 - Every dock's tab has a menu (`mg.tab`): close it, close the others, move it to another group.
+- A quiet heading over items (`{ kind: 'heading', label }`), never chosen or typed to, and an item's `hint`, a faint
+  line of words under its label (decision 0083, gap 62).
 
 `test/menu.test.ts`; `test/menus.mjs`. Right-click a tab in the demo.
 
@@ -700,6 +702,14 @@ const source: BoardSource = {
   `hsvOf`, `rgbOf`, `colourStep`, `tagKey`, `offered`.
 
 `test/field.test.ts`; `test/fields.mjs`. The demo's New order (Alt+O).
+
+## The frame's measures
+
+- Decision 0083 (gap 61): `rail-width` (52), `dock-edge` (8, the room an edge between panels takes), `dock-grab` (8, how
+  wide it is grabbed, the rest lying over the panels and taking no room) and `dock-padding` (8) as tokens.
+  `page-quiet-line` (0, the words' own height) is the line a page head's quiet words stand on.
+
+`test/frame.mjs`; `test/heads.mjs`.
 
 ## A group with no tab strip, and rail items
 

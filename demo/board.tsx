@@ -127,7 +127,8 @@ export function OrdersLanes({ app, source }: { app: MoonGlass; source: BoardSour
       items: (id) => {
         const name = shown.columns().find((one) => one.id === id)?.name ?? id;
         return [
-          { id: 'rules', label: `Rules for ${name}`, run: () => app.toasts.add(`The rules for ${name}`) },
+          { kind: 'heading', label: 'The bot' },
+          { id: 'rules', label: `Rules for ${name}`, hint: 'What the bot does as a card comes here', run: () => app.toasts.add(`The rules for ${name}`) },
           { id: 'said', label: 'What it says', run: () => app.toasts.add(`What ${name} says`) },
           { kind: 'separator' },
           { id: 'filter', label: 'Filter this column', run: () => app.toasts.add(`${name} filtered`) },

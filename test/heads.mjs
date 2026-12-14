@@ -170,6 +170,14 @@ try {
   await page.waitForFunction(() => !document.querySelector('.mg-toast'), null, { timeout: 8000 }).catch(() => {});
   await pictures.look(page, 'head-compact', { mask: ['.mg-topbar .mg-spark', '.mg-toasts'] });
 
+  // Gap 62: the quiet words on a line of their own height, by a token.
+  const quietLine = () => page.evaluate((view) => getComputedStyle(document.querySelector(`${view} .mg-page-quiet`)).lineHeight, '.mg-view:not([hidden])');
+  const usualLine = await quietLine();
+  await page.evaluate(() => window.moonglassDemo.app.tokens.apply({ 'page-quiet-line': 18 }));
+  const tunedLine = await quietLine();
+  await page.evaluate(() => window.moonglassDemo.app.tokens.apply({ 'page-quiet-line': 0 }));
+  said(usualLine === '12px' && tunedLine === '18px' && (await quietLine()) === '12px', `the quiet words on a line as tall as they are (${usualLine}), on 18 px by a token (${tunedLine}), and back`);
+
   // Two tables drawn at once: the Orders' column menu is the Orders', with Inspections drawn after it.
   await page.keyboard.press('Alt+8');
   const orders = '.mg-view:not([hidden]) .mg-views';

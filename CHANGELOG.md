@@ -4,6 +4,15 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.59.0 (2026-12-13)
+
+The frame's measures and quiet lines (decision 0083; gaps 61 and 62).
+
+- `rail-width`, `dock-edge`, `dock-grab` and `dock-padding` as tokens, each default as before: the client's rail of 44 px
+  and panels that meet with an edge of 1 px, still grabbed over 8 px that take no room (61).
+- A menu's quiet heading (`kind: 'heading'`) and an item's `hint` under its label; `page-quiet-line` for a page head's
+  quiet words (62). The demo's Lanes' column menu has both.
+
 ## 0.58.0 (2026-12-13)
 
 A message list (decision 0082; the client's inventory, MessageList).

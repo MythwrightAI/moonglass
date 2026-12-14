@@ -16,7 +16,7 @@
 
 /* The rail. */
 .mg-rail {
-  flex: 0 0 52px;
+  flex: 0 0 var(--mg-rail-width, 52px);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -62,7 +62,8 @@
 .mg-rail-button[aria-pressed='true']::before {
   content: '';
   position: absolute;
-  left: -8px;
+  /* At the rail's own edge, whatever its width (`rail-width`). */
+  left: calc((36px - var(--mg-rail-width, 52px)) / 2);
   top: 9px;
   bottom: 9px;
   width: 3px;

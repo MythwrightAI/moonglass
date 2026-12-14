@@ -125,7 +125,7 @@ function MenuList({ app, items, label, at, first, close, level, back }: { app: M
 
   const choose = (index: number, byKeys: boolean) => {
     const item = items[index];
-    if (!item || item.kind === 'separator' || item.disabled) return;
+    if (!item || item.kind === 'separator' || item.kind === 'heading' || item.disabled) return;
     if (item.items) return setSub({ index, byKeys });
     close(true);
     if (item.run) item.run();
@@ -197,10 +197,14 @@ function MenuList({ app, items, label, at, first, close, level, back }: { app: M
         {items.map((item, index) =>
           item.kind === 'separator' ? (
             <div key={`sep-${index}`} class="mg-menu-line" role="separator" />
+          ) : item.kind === 'heading' ? (
+            <div key={`heading-${index}`} class="mg-menu-heading" role="presentation">
+              {item.label}
+            </div>
           ) : (
             <div
               key={item.id}
-              class={`mg-menu-item${item.danger ? ' is-danger' : ''}`}
+              class={`mg-menu-item${item.danger ? ' is-danger' : ''}${item.hint ? ' has-hint' : ''}`}
               role={item.checked === undefined ? 'menuitem' : 'menuitemcheckbox'}
               aria-checked={item.checked === undefined ? undefined : item.checked}
               aria-disabled={item.disabled || undefined}
@@ -213,7 +217,14 @@ function MenuList({ app, items, label, at, first, close, level, back }: { app: M
               <span class="mg-menu-check" aria-hidden="true">
                 {item.checked ? '✓' : ''}
               </span>
-              <span class="mg-menu-label">{labels[index]}</span>
+              {item.hint ? (
+                <span class="mg-menu-words">
+                  <span class="mg-menu-label">{labels[index]}</span>
+                  <span class="mg-menu-hint">{item.hint}</span>
+                </span>
+              ) : (
+                <span class="mg-menu-label">{labels[index]}</span>
+              )}
               {item.items ? (
                 <span class="mg-menu-more" aria-hidden="true">
                   ›

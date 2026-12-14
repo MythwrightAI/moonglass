@@ -128,3 +128,4 @@ that exists, and this index to every entry with its status and date.
 | [0080](0080-the-composers-folding-toolbar.md) | The composer's formatting toolbar, folding, and the composer drawn flush | accepted | 2026-12-13 |
 | [0081](0081-rows-under-a-band-a-table-as-cards-and-a-rows-tools.md) | The app's rows under a band, a narrow table as cards, and a row's tools | accepted | 2026-12-13 |
 | [0082](0082-a-message-list-laid-out-by-measured-heights.md) | A message list, laid out by measured heights and kept where it is read | accepted | 2026-12-13 |
+| [0083](0083-the-frames-measures-and-a-menus-quiet-lines.md) | The frame's measures as tokens, a thin edge between panels, and a menu's quiet lines | accepted | 2026-12-13 |

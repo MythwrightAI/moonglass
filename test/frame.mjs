@@ -1,6 +1,7 @@
 // A frame as a browser in place draws it (decision 0070), on the demo asked `?rail=more&strip=none`: the main group with
 // no tab strip, one view at a time, gone to by the rail and the keys; Search among the rail's places running its command;
-// the Inbox's count on its rail item, said, and gone once its lines are read. Its shot `frame-bare` is held to a baseline.
+// the Inbox's count on its rail item, said, and gone once its lines are read; the rail's width and a thin edge between
+// panels as tokens, grabbed wider than its room (gap 61). Its shot `frame-bare` is held to a baseline.
 //
 //   node test/frame.mjs [address] [--accept]   the address defaults to http://127.0.0.1:7791 (./serve first)
 
@@ -47,6 +48,28 @@ try {
   await page.waitForFunction((inbox) => !document.querySelector(`${inbox} .mg-rail-badge`), inbox, { timeout: 8000 }).catch(() => {});
   const after = await page.evaluate((inbox) => ({ said: document.querySelector(inbox)?.getAttribute('aria-label'), badge: Boolean(document.querySelector(`${inbox} .mg-rail-badge`)) }), inbox);
   said(before.said === 'Inbox, 3 new' && before.count === '3' && after.said === 'Inbox' && !after.badge, `the Inbox's count on the rail (${before.said}), gone once its lines are read (${after.said})`);
+
+  // Gap 61: the rail's width and the room an edge between panels takes as tokens, the edge still grabbed over its grab
+  // width where it takes a pixel; the main group starting and ending as far in as the room given back.
+  const frameOf = () =>
+    page.evaluate((main) => {
+      const edge = [...document.querySelectorAll('.mg-edge-row')].find((one) => one.getBoundingClientRect().height > 200);
+      const box = edge.getBoundingClientRect();
+      return { rail: document.querySelector('.mg-rail').getBoundingClientRect().width, edge: box.width, at: box.left + box.width / 2, y: box.top + box.height / 2, main: document.querySelector(main).getBoundingClientRect().left };
+    }, main);
+  const usual = await frameOf();
+  await page.evaluate(() => window.moonglassDemo.app.tokens.apply({ 'rail-width': 44, 'dock-edge': 1, 'dock-grab': 9 }));
+  await page.waitForFunction(() => document.querySelector('.mg-rail').getBoundingClientRect().width === 44, null, { timeout: 3000 }).catch(() => {});
+  const thin = await frameOf();
+  const grabbed = await page.evaluate(({ at, y }) => [at - 4, at + 4].map((x) => document.elementFromPoint(x, y)?.classList.contains('mg-edge') ?? false), thin);
+  await page.mouse.move(thin.at - 3, thin.y);
+  await page.mouse.down();
+  await page.mouse.move(thin.at + 37, thin.y, { steps: 4 });
+  await page.mouse.up();
+  await page.waitForFunction(({ main, was }) => Math.abs(document.querySelector(main).getBoundingClientRect().left - was) > 20, { main, was: thin.main }, { timeout: 3000 }).catch(() => {});
+  const dragged = await frameOf();
+  await page.evaluate(() => window.moonglassDemo.app.tokens.apply({ 'rail-width': 52, 'dock-edge': 8, 'dock-grab': 8 }));
+  said(usual.rail === 52 && usual.edge === 8 && thin.rail === 44 && thin.edge === 1 && Math.round(usual.main - thin.main) === 15 && grabbed.every(Boolean) && Math.round(dragged.main - thin.main) === 40, `the rail ${usual.rail} then ${thin.rail} px wide, an edge ${usual.edge} then ${thin.edge} px of room, the main group ${Math.round(usual.main - thin.main)} px further left; the thin edge grabbed 4 px either side and dragged (${Math.round(dragged.main - thin.main)} px)`);
 
   const left = await unreachable(page);
   said(left.length === 0, `every command has keys (${left.join(', ') || 'none left'})`);

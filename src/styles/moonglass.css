@@ -172,7 +172,7 @@ button {
   flex: 1;
   min-height: 0;
   display: flex;
-  padding: 0 calc(8px * var(--mg-density)) calc(8px * var(--mg-density)) 0;
+  padding: 0 calc(var(--mg-dock-padding, 8px) * var(--mg-density)) calc(var(--mg-dock-padding, 8px) * var(--mg-density)) 0;
 }
 
 .mg-workbench > .mg-split,
@@ -203,9 +203,13 @@ button {
   flex: 1;
 }
 
+/* An edge between two panels takes `dock-edge` of room (gap 61) and is grabbed over `dock-grab`, the part wider than its
+   room lying over the panels beside it and taking no room; its mark, a line 2 px wide down its middle, shows as it is
+   pointed at or held. */
 .mg-edge {
-  flex: 0 0 8px;
+  flex: 0 0 var(--mg-dock-edge, 8px);
   position: relative;
+  z-index: 3;
   cursor: col-resize;
   touch-action: none;
 }
@@ -214,17 +218,35 @@ button {
   cursor: row-resize;
 }
 
+.mg-edge::before {
+  content: '';
+  position: absolute;
+  inset: 0 calc((var(--mg-dock-edge, 8px) - var(--mg-dock-grab, 8px)) / 2);
+}
+
+.mg-edge-column::before {
+  inset: calc((var(--mg-dock-edge, 8px) - var(--mg-dock-grab, 8px)) / 2) 0;
+}
+
 .mg-edge::after {
   content: '';
   position: absolute;
-  inset: 0 3px;
+  top: 0;
+  bottom: 0;
+  left: calc(50% - 1px);
+  width: 2px;
   border-radius: var(--mg-radius);
   background: transparent;
   transition: background-color var(--mg-fast) var(--mg-ease);
 }
 
 .mg-edge-column::after {
-  inset: 3px 0;
+  top: calc(50% - 1px);
+  bottom: auto;
+  left: 0;
+  right: 0;
+  width: auto;
+  height: 2px;
 }
 
 .mg-edge:hover::after,
