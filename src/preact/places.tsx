@@ -299,7 +299,10 @@ export function Breadcrumb({ app, tab }: { app: MoonGlass; tab: string }) {
   );
 }
 
-/** The question asked before unsaved changes are let go of: Stay, Discard them, or Save and go. `Workbench` draws it. */
+/**
+ * The question asked before unsaved changes are let go of: Stay, Discard them, or Save and go. `Workbench` draws it, in
+ * the app's words where it gives them (`app.places.leavingWords`, gap 136).
+ */
 export function AppLeaving({ app }: { app: MoonGlass }) {
   useHeard((heard) => app.places.listen(heard), () => app.places.asking);
   const asking = app.places.asking;
@@ -308,30 +311,35 @@ export function AppLeaving({ app }: { app: MoonGlass }) {
   if (asking) last.current = asking;
   const shown = asking ?? last.current;
   const answer = (one: LeavingAnswer) => void app.places.answer(one);
+  const words = app.places.leavingWords;
+  const why = shown?.why ?? 'go';
+  const title = shown?.title ?? '';
+  const plain = words.look === 'plain';
   return (
     <Dialog
       open={asking !== null}
       onClose={() => answer('stay')}
-      label="Unsaved changes"
+      label={words.title ? words.title(title, why) : 'Unsaved changes'}
       size="small"
+      look={plain ? 'plain' : 'usual'}
       class="mg-leaving"
       footer={
         <>
           <button type="button" class="mg-control mg-button quiet" data-answer="stay" onClick={() => answer('stay')}>
-            Stay
+            {words.stay ? words.stay(why) : 'Stay'}
           </button>
           <button type="button" class="mg-control mg-button" data-answer="discard" onClick={() => answer('discard')}>
-            Discard them
+            {words.discard ? words.discard(why) : 'Discard them'}
           </button>
           {shown?.canSave && (
-            <button type="button" class="mg-control mg-button mg-leaving-save" data-answer="save" data-autofocus onClick={() => answer('save')}>
-              Save and go
+            <button type="button" class={`mg-control mg-button mg-leaving-save${plain ? ' primary' : ''}`} data-answer="save" data-autofocus onClick={() => answer('save')}>
+              {words.save ? words.save(why) : 'Save and go'}
             </button>
           )}
         </>
       }
     >
-      <p class="mg-leaving-said">{shown ? `${shown.title} has changes that are not saved. Save them before going on, or let them go?` : ''}</p>
+      <p class="mg-leaving-said">{shown ? (words.said ? words.said(title, why) : `${title} has changes that are not saved. Save them before going on, or let them go?`) : ''}</p>
       {shown?.refused && (
         <p class="mg-leaving-refused" role="alert">
           {shown.refused}

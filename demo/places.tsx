@@ -162,6 +162,26 @@ const paintShop = (): Dock => dock(split('s-paint', 'column', { secondPx: 260 },
 
 /** Registers the dealers' view, the routes and the workspaces. */
 export function addPlaces(app: MoonGlass, bodyLine: () => Dock): void {
+  // The leaving question as an app words it (gap 136): Mythwright's, asked plainly, turned on and off from the palette.
+  app.commands.add({
+    id: 'demo.leaving.words',
+    name: 'Leaving: ask in the app\'s words',
+    paletteOnly: true,
+    run: () => {
+      const on = app.places.leavingWords.look !== 'plain';
+      app.places.leavingWords = on
+        ? {
+            look: 'plain',
+            title: (title) => `${title} has changes that are not saved`,
+            said: (_title, why) => (why === 'close' ? 'Closing it without saving loses them.' : 'Leaving it without saving loses them.'),
+            stay: (why) => (why === 'close' ? 'Keep it open' : 'Stay'),
+            discard: () => 'Discard them',
+            save: (why) => (why === 'close' ? 'Save and close' : 'Save and go'),
+          }
+        : {};
+      app.toasts.add(on ? "The leaving question is asked in the app's words" : "The leaving question is asked in the kit's words");
+    },
+  });
   app.views.add({ id: 'dealers', title: 'Dealers', glyph: 'orders', home: 'main', body: { kind: 'custom', component: () => <Dealers app={app} /> } });
   app.places.routes.add({ id: 'dealers', path: '/dealers', title: () => 'Dealers', view: 'dealers' });
   app.places.routes.add({

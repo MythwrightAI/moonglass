@@ -286,12 +286,15 @@ and a right press, the keyboard coming back; a table's rows ending in the same â
 `node test/tiles.mjs` (the Small parts' tiles in grid iron: a tile on the panel's ground with a line round it, its label
 at 13 px, its figure at 22 px in the sans, 99.6 px tall, tiles in a row as tall; the shot `tiles-panel`, the part
 alone),
+`node test/leaving.mjs` (the Dealers in grid iron asking in the app's words: a plain dialog 420 px wide, the title over the
+words in the muted ink, Stay, Discard them and Save and go with the keyboard, closing's own words, Esc, the kit's words
+again once turned off; the shot `leaving-plain`),
 `node test/frame.mjs` (the demo with no strip on its main group, Search among the rail's places, panels meeting on one line, and the Inbox's count
 gone once read; the shot `frame-bare`),
 `node test/desktop.mjs` (the frame's desktop chrome as the desktop window frames the demo: nothing in a browser, the
 top claimed, the three buttons flush with the corner, drag regions, edges, maximised, macOS's room kept) and
 `node test/shots.mjs` (the tabs in every look and the starter, into `docs/shots/`; look at them, and commit them).
-All one hundred and six use `src/check/browser.mjs`.
+All one hundred and seven use `src/check/browser.mjs`.
 
 **Shots are held to baselines** (0026): every shot a check takes is compared with its baseline in
 `docs/shots/baseline/` as a person sees it (anti-aliasing forgiven, canvases and running figures hidden), and the
@@ -333,7 +336,7 @@ never a deletion.
   page is `SearchInPage` (0078); **a boxed panel is `Panel`**, a state a `Badge`, a tag a `Pill` with its `tag` (0078); About's panel, a two-row outline line, a page laid as a document (`DocumentPage`), a project's tile and rows with switches are options of the kit's parts (0110). **Inbox lines are `InboxLines`** fed by an `InboxSource` (0055), as Mythwright's side panel with `look="side"` (0128). **A list of messages is a `MessageList`** fed by a `MessageSource`, laid out by measured heights (0082), and **a log a `LogView`** fed by a `LogSource`, following its foot (0084); **a run's steps are a `StepRow` and a `RunGraph`**, laid out in the order they ran (0085); **a value is a `ValueView`**, raw or as a tree, and two values' differences a `ValueDiff` (0086); **two texts' difference is a `DiffView`** and **code a `CodeView`**, read only or edited through the browser's own text box (0087). **A
   side panel is an `Outline`** fed through an `OutlineSource`, its open branches the app's where it keeps them (0053), its lazy branches fetched as first opened (`load`, 0067), a side panel's head, boxed folds and a step rail's lines its options (0073), a rail drawn flat and columns of words too (0091); a panel folds with `app.foldGroup` (0044). **Every view has an
   address** through `app.places.routes`; a place goes on in its tab with `placeLink` or `app.places.go`, keeps what it
-  would lose with `useKept`, says it is unsaved with `useUnsaved`, and a tab is closed with `app.closeTab` (0046). **One thing more beside a tab is its side peek**: `peekLink`, kept per tab in
+  would lose with `useKept`, says it is unsaved with `useUnsaved` (the question in the app's words by `app.places.leavingWords`, 0134), and a tab is closed with `app.closeTab` (0046). **One thing more beside a tab is its side peek**: `peekLink`, kept per tab in
   `app.peeks`, with a trail of its own (0058). **A focus given a frame later goes through `focusLater`** (0056). **A
   value tuned by eye is a layout token** (`app.tokens`, 0052), read from its CSS variable with the default as fallback;
   words an app tunes (a line, examples, a choice of backdrop) are tokens of words (0057), read with `text`, `lines` and

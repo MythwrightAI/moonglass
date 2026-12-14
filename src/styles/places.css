@@ -80,3 +80,18 @@ a.mg-crumb:focus-visible {
 .mg-leaving .mg-dialog-foot .mg-button {
   padding: var(--mg-button-pad, calc(5px * var(--mg-density))) calc(12px * var(--mg-density));
 }
+
+/* Asked plainly (gap 136): the app's words under the title in the muted ink, as Mythwright's question says them. */
+.mg-leaving[data-look='plain'] .mg-leaving-said {
+  color: var(--mg-dim);
+  line-height: inherit;
+}
+
+.mg-leaving[data-look='plain'] .mg-leaving-refused {
+  margin: 0;
+}
+
+.mg-leaving[data-look='plain'] .mg-dialog-foot {
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}

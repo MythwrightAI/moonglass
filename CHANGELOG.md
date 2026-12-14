@@ -4,6 +4,17 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.115.0 (2026-12-14)
+
+The leaving question in an app's words (gap 136; decision 0134).
+
+- `app.places.leavingWords`: the question's title, words and answers as functions of what has the changes and why it
+  is asked (`close` as its tab closes, `go` as something is opened in its place), each the kit's own where the app gives
+  none; `look: 'plain'` asks in a plain dialog 420 px wide with no bar, the words in the muted ink, Save the primary.
+- `Asking.why` says which it is.
+- The demo's Dealers ask in Mythwright's words once "Leaving: ask in the app's words" is run from the palette;
+  `test/leaving.mjs` with the shot `leaving-plain`.
+
 ## 0.114.0 (2026-12-14)
 
 A tile on the panel's ground (gap 157).

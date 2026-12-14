@@ -1811,3 +1811,20 @@ const VIEWS = [{ id: 'month', name: 'By day made', layout: 'calendar', date: 'ma
   it, its label at 13 px, its figure at 22 px and 650 in the sans, 99.6 px tall with its line of words.
 
 `test/tiles.mjs` with the shot `tiles-panel`, the part alone. The demo's Small parts, from the palette.
+
+## The leaving question in an app's words
+
+```ts
+app.places.leavingWords = {
+  look: 'plain',
+  title: (title) => `${title} has changes that are not saved`,
+  said: (_title, why) => (why === 'close' ? 'Closing it without saving loses them.' : 'Leaving it without saving loses them.'),
+  stay: (why) => (why === 'close' ? 'Keep it open' : 'Stay'),
+  save: (why) => (why === 'close' ? 'Save and close' : 'Save and go'),
+};
+```
+
+- Decision 0134, gap 136, as Mythwright asks: a plain dialog 420 px wide, the title over the words in the muted ink,
+  Save the primary; each word the kit's where the app gives none.
+
+`test/leaving.mjs` with the shot `leaving-plain`. The demo's Dealers, its words from the palette.

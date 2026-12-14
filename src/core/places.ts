@@ -78,6 +78,22 @@ export interface Asking {
   canSave: boolean;
   /** A refusal of the last Save, said under the question. */
   refused?: string;
+  /** Whether it is asked as the thing's tab is closed, or as something else is opened in its place. */
+  why: 'close' | 'go';
+}
+
+/**
+ * The leaving question in the app's words (gap 136): each a function of what has the changes and why it is asked (its
+ * tab closing, or something opened in its place); the kit's own words where the app gives none. `look: 'plain'` asks
+ * in a small dialog with no bar, its title over its words (0114).
+ */
+export interface LeavingWords {
+  title?: (title: string, why: 'close' | 'go') => string;
+  said?: (title: string, why: 'close' | 'go') => string;
+  stay?: (why: 'close' | 'go') => string;
+  discard?: (why: 'close' | 'go') => string;
+  save?: (why: 'close' | 'go') => string;
+  look?: 'plain';
 }
 
 const KEPT_UNSAVED = 'mg.unsaved';
@@ -105,6 +121,8 @@ export class Places {
   private kept = new Map<string, Map<string, unknown>>();
   private behind: string[] = [];
   private saves = new Map<string, () => Promise<true | string> | true | string>();
+  /** How the leaving question is asked, in the app's words (gap 136); the kit's where the app sets none. */
+  leavingWords: LeavingWords = {};
   private sets: Record<string, TabSet> = {};
   private here: string | null = null;
   private door: Door | null = null;
@@ -279,7 +297,7 @@ export class Places {
     if (showing && thingOf(this.addressOf(showing)) !== thingOf(address)) {
       const left = thingOf(this.addressOf(showing));
       if (leavingAsks('go', this.unsaved(left))) {
-        this.ask(left, () => this.goHere(tab, address, true, showing));
+        this.ask(left, () => this.goHere(tab, address, true, showing), 'go');
         return false;
       }
     }
@@ -484,8 +502,8 @@ export class Places {
     return this.asked;
   }
 
-  private ask(thing: string, then: Then): void {
-    this.asked = { thing, title: this.titleOf(thing), canSave: this.saves.has(thing), then };
+  private ask(thing: string, then: Then, why: 'close' | 'go'): void {
+    this.asked = { thing, title: this.titleOf(thing), canSave: this.saves.has(thing), why, then };
     this.tell();
   }
 
@@ -526,7 +544,7 @@ export class Places {
       this.app.setDock((was) => close(was, tab));
     };
     if (unsaved) {
-      this.ask(unsaved, closing);
+      this.ask(unsaved, closing, 'close');
       return false;
     }
     closing();
