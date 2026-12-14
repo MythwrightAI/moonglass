@@ -132,3 +132,4 @@ that exists, and this index to every entry with its status and date.
 | [0084](0084-a-log-that-follows-a-stream.md) | A log that follows a stream, and a message list's parts and reveal | accepted | 2026-12-13 |
 | [0085](0085-a-runs-steps-as-boxes-and-as-a-graph-in-run-order.md) | A run's steps as a row of boxes and as a graph laid out in the order they ran | accepted | 2026-12-13 |
 | [0086](0086-a-value-raw-or-as-a-tree-and-a-value-diff.md) | A value raw or as a tree, and two values' differences as one tree | accepted | 2026-12-13 |
+| [0087](0087-a-diff-view-and-a-code-view-drawn-a-row-at-a-time.md) | A diff view, and a code view and editor, drawn a row at a time with no outside editor | accepted | 2026-12-13 |

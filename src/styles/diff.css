@@ -1,0 +1,176 @@
+/* Two texts' difference (decision 0087), as Mythwright's review draws a change: monospace rows of one height, each
+   line's numbers and its mark in a gutter, lines taken out on the error ink's ground and put in on the go ink's, the
+   words that changed deeper, kept lines dimmed, a fold a quiet row across; side by side, two such columns. */
+.mg-diff {
+  --mg-diff-num: calc(var(--mg-diff-digits, 2) * 1ch + 12px);
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
+.mg-diff-bar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.mg-diff-counts {
+  margin-right: auto;
+  color: var(--mg-dim);
+  font-size: calc(12px * var(--mg-size));
+  font-variant-numeric: tabular-nums;
+}
+
+.mg-diff-added {
+  color: var(--mg-go);
+}
+
+.mg-diff-removed {
+  color: var(--mg-error);
+}
+
+.mg-diff-names {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  color: var(--mg-faint);
+  font-size: calc(11.5px * var(--mg-size));
+}
+
+.mg-diff-rows {
+  position: relative;
+  overflow: auto;
+  border: 1px solid var(--mg-line);
+  border-radius: var(--mg-radius);
+  background: var(--mg-bg);
+  font: calc(12px * var(--mg-size)) / 1.5 var(--mg-mono);
+  outline: none;
+}
+
+.mg-diff-rows:focus-visible {
+  border-color: var(--mg-accent);
+}
+
+.mg-diff-space {
+  position: relative;
+  min-width: 100%;
+  width: max-content;
+}
+
+.mg-diff-row {
+  position: absolute;
+  left: 0;
+  right: 0;
+  min-width: 100%;
+}
+
+.mg-diff-row.is-at {
+  box-shadow: inset 2px 0 0 var(--mg-accent);
+}
+
+.mg-diff-line,
+.mg-diff-side {
+  display: flex;
+  align-items: center;
+  height: 100%;
+  white-space: pre;
+}
+
+.mg-diff-pair {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  height: 100%;
+}
+
+.mg-diff-side {
+  min-width: 0;
+  overflow: hidden;
+}
+
+.mg-diff-side + .mg-diff-side {
+  border-left: 1px solid var(--mg-line);
+}
+
+.mg-diff-num {
+  flex: none;
+  box-sizing: border-box;
+  width: var(--mg-diff-num);
+  padding: 0 6px;
+  color: var(--mg-faint);
+  text-align: right;
+  user-select: none;
+}
+
+.mg-diff-mark {
+  flex: none;
+  width: 2ch;
+  color: var(--mg-dim);
+  text-align: center;
+  user-select: none;
+}
+
+.mg-diff-text {
+  flex: 1 1 auto;
+  padding-right: 10px;
+}
+
+[data-kind='same'] > .mg-diff-text {
+  color: var(--mg-dim);
+}
+
+[data-kind='added'] {
+  background: color-mix(in srgb, var(--mg-go) 14%, transparent);
+}
+
+[data-kind='removed'] {
+  background: color-mix(in srgb, var(--mg-error) 13%, transparent);
+}
+
+[data-kind='added'] > .mg-diff-mark,
+[data-kind='added'] > .mg-diff-num {
+  color: var(--mg-go);
+}
+
+[data-kind='removed'] > .mg-diff-mark,
+[data-kind='removed'] > .mg-diff-num {
+  color: var(--mg-error);
+}
+
+.mg-diff-text ins,
+.mg-diff-text del {
+  border-radius: var(--mg-radius-small);
+  color: inherit;
+  text-decoration: none;
+}
+
+.mg-diff-text ins {
+  background: color-mix(in srgb, var(--mg-go) 34%, transparent);
+}
+
+.mg-diff-text del {
+  background: color-mix(in srgb, var(--mg-error) 32%, transparent);
+}
+
+.mg-diff-fold {
+  display: block;
+  width: 100%;
+  height: 100%;
+  padding: 0 calc(var(--mg-diff-num) * 2 + 2ch);
+  border: 0;
+  background: color-mix(in srgb, var(--mg-accent) 7%, transparent);
+  color: var(--mg-dim);
+  cursor: pointer;
+  font: inherit;
+  text-align: left;
+}
+
+.mg-diff[data-layout='side'] .mg-diff-fold {
+  padding-left: calc(var(--mg-diff-num) + 2ch);
+}
+
+.mg-diff-fold:hover,
+.mg-diff-fold:focus-visible {
+  color: var(--mg-text);
+  text-decoration: underline;
+  outline: none;
+}

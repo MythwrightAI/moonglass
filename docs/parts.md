@@ -937,6 +937,26 @@ const log: LogSource = { lines: () => had, listen, earlier: fetchEarlier, hasEar
 
 `test/values.test.ts`; `test/values.mjs`, with the shot `value-views`. The demo's Values (Alt+Shift+V).
 
+## What a change changed, and a text of code
+
+```tsx
+<DiffView older={was} newer={now} label="What it changed" layout={layout} onLayout={setLayout} />
+<CodeView text={source} lang="ts" label="The script" editable onChange={setSource} />
+```
+
+- Decision 0087. `DiffView`: in one column (each line's numbers in the older and newer text, − and + in a gutter) or
+  side by side (`names` over the columns); taken out on the error ink's ground, put in on the go ink's, the words that
+  changed deeper; kept runs past `around` (3) either side of a change folded, a fold opened by a press. n and p (F7,
+  Shift+F7) or the bar's arrows from change to change. A row at a time; long lines scroll sideways.
+- `CodeView`: lines coloured by language (the plain highlighter) beside their numbers, a row at a time; Ctrl+F and
+  Enter, Shift+Enter between matches. `editable`: the browser's own text box over the coloured rows, so typing, the
+  clipboard and undo are the browser's; Tab indents the lines chosen, Shift+Tab takes an indent off, Esc gives Tab back.
+- Pure: `steps` (Myers), `diffLines`, `foldedLines`, `sideBySide`, `changesIn`, `changeStep`, `diffSaid`; `codeLines`,
+  `lineStarts`, `placeOf`, `matchesIn`, `matchesOnLine`, `matchStep`, `matchesSaid`, `indented`.
+
+`test/diff.test.ts`, `test/code.test.ts`; `test/changes.mjs`, with the shot `changes-views`. The demo's Changes
+(Alt+Shift+D).
+
 ## A view the server shows
 
 ```ts

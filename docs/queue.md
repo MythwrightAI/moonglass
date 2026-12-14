@@ -7,7 +7,9 @@ demo entries, a decision entry, `docs/parts.md` and the changelog. Versions stay
 
 ## Landed but not yet run in full
 
-- None: 0.50.0 to 0.59.0 were each run whole (every shot check in three copies, and the others).
+- 0.61.0 and 0.62.0: each ran `./check` and its own checks in three copies (values, changes, runs, board, fields,
+  menus, kit, glides, tokens, cards, serverviews), but not the whole suite. Run it whole on 0.62.0 next, before anything
+  else lands. 0.50.0 to 0.60.1 were each run whole, or (0.60.1, two faults) on every check its change could reach.
 
 ## Next, in order
 
@@ -34,7 +36,12 @@ demo entries, a decision entry, `docs/parts.md` and the changelog. Versions stay
    come, grouped by author within minutes, day dividers, a "new since you last read" line, a thread beside it, words
    by `Prose` (`compact`, `marks`), arrows between messages and Enter for the thread, a source whose changes answer
    by a promise and may be refused in a sentence.
-   Beside it, with the same windowed following (**42**, Mythwright client worker): a log view that follows a stream,
+   **42** the log view: in 0.60.0 (`LogView`, decision 0084), with **46** and **48** (`StepRow`, `RunGraph`, 0085) and
+   gaps 70 (MessageList's `parts`, `initials`, `reveal`), 71 (one line where panels meet) and 72 (GraphCanvas's
+   `onChoose`). **47** in 0.61.0 (`ValueView`, `ValueDiff`, 0086) with gaps 74 (Segmented's `counts`), 75 (a menu line's face and
+   wrap, a column's button marked) and 76 (`ChoiceCards`); faults 77 and 79 in 0.60.1. **67** and the
+   diff view (inventory 21, gap 73) in 0.62.0 (`CodeView`, `DiffView`, 0087). What follows of this item is 65.
+   As it was asked: beside it, with the same windowed following (**42**, Mythwright client worker): a log view that follows a stream,
    lines appended as they come and the view kept to its foot unless the person has scrolled up; windowed, so a long
    log stays fast; monospace, a line's time and level shown quietly; search within it and Copy; an app's source, read
    from what is kept first, then followed.
@@ -79,14 +86,36 @@ From the client's side by side at 0.49.0 (Mythwright client worker): 43, 44 and 
 
 Not to start until the coordinator says: forum parts (votes, post cards, polls, templates).
 
-Near the tokens, from ArgoFab's hand-back: a size token that takes a length written in CSS (`clamp(18px, 3vw, 40px)`
+From ArgoFab (the coordinator, 2026-12-13), four small `Outline` asks it works round today, to batch with item 7 or
+with the size tokens: **(a)** a node's `mark` drawn but not read out (decorative), its `note` saying what it means;
+**(b)** an option of no indent by depth, every line on one left edge; **(c)** the words of the dot on a folded heading
+given by the app, in place of the kit's "The current one is inside"; **(d)** as options, the keyboard's line left
+unfilled (the focus ring alone), and a `tag` in the accent.
+
+Near the tokens, from ArgoFab's hand-back (still open): a size token that takes a length written in CSS (`clamp(18px, 3vw, 40px)`
 for `page-margin`), checked for safety as every value is; the display type's constant as a token is in 0.47.0
 (`display-base`).
 
+From the client's Measurements (Mythwright client worker, 2026-12-13): **78** a table with grouped heads, a head row
+spanning columns over their own heads; **80** a stat tile on the panel's ground, as an option; **81** a trend chart as
+Mythwright's Measurements draws it (with 66 and 69, the charts batch); **82** a table of figures, numbers right-aligned
+with an optional inline bar for each value's share. (79, views given later, is fixed in 0.60.1.)
+
 From the client's charts (with the charts work): **66** a `Plot` option for Mythwright's days chart: the full width,
-viewers as dots over bars, ticks in whole numbers.
+viewers as dots over bars, ticks in whole numbers. With it, gap **69**: Plot's width follows its box, labels thinned
+when crowded, a time scatter offered, and a row of settings able to sit over the chart.
 
 ## Notes for whoever is next
+
+- Next is **65** (GraphCanvas options for Mythwright's graph, 3D through the three module), then 4 (EmojiPicker and
+  Reactions, then the sign-in part), 5 (canvas-mix, FrameCanvas), 6 (CSS lengths in size tokens), 7 (small items:
+  60, 63, 64, a grid row opened by Enter or a double press, 66 with 69, 68).
+- A windowed list of rows of one height: `windowOf` and an absolutely placed row each (`values.tsx`, `diff.tsx`,
+  `code.tsx`); rows of their own heights: `laidOut`, `messagesInSight`, `keptAt` from `core/messages.ts` (`logs.tsx`).
+- A box with padding that follows its foot reads the foot from `scrollHeight - clientHeight`, never the space's
+  height: the padding is in the scroll height (the log view missed its foot by 20 px until it did).
+- Something pressable inside a `ZoomArea` (or anything `navigate` hears) stops its own `pointerdown`, or the surface
+  takes the press as a pan's start and the click never comes (the run canvas's tools).
 
 - A list laid out by arithmetic takes room of other heights through `spaced` (`src/core/windowed.ts`): a room under a
   row, or less than none for a shorter one. Reach for it before measuring rows one by one.

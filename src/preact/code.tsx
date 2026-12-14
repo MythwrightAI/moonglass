@@ -1,0 +1,227 @@
+// A text of code shown, or edited (decision 0087): its lines coloured by language beside their numbers, drawn a row at
+// a time so a long file stays fast; a search (Ctrl+F) with Enter and Shift+Enter between what it finds. Editable, the
+// words are a browser's own text box laid over the coloured lines, its letters clear and its caret and choice seen, so
+// typing, choosing, the clipboard and undo (Ctrl+Z, Ctrl+Shift+Z) are the browser's; Tab indents the lines chosen and
+// Shift+Tab takes an indent off, Esc gives Tab back to the page. The rules are `core/code.ts`.
+
+import type { ComponentChildren } from 'preact';
+import { useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { codeLines, indented, lineStarts, matchesIn, matchesOnLine, matchesSaid, matchStep, placeOf } from '../core/code.ts';
+import type { CodeToken } from '../core/highlight.ts';
+import { windowOf } from '../core/windowed.ts';
+import { IconButton } from './head.tsx';
+import { useRowHeight } from './scale.ts';
+
+export interface CodeViewProps {
+  text: string;
+  /** Its language, for its colours (`ts`, `rust`, `python`, `sql`, …); plain where the highlighter knows none. */
+  lang?: string;
+  label: string;
+  /** Edited in place; read only by default. */
+  editable?: boolean;
+  /** Told the text as it is edited. */
+  onChange?: (text: string) => void;
+  /** The search over it; on by default. */
+  find?: boolean;
+  /** The tallest the box grows before it scrolls, as CSS. */
+  tall?: string;
+  /** What heads the bar. */
+  head?: ComponentChildren;
+}
+
+/** A line's tokens in their colours, what the search found marked over them. */
+function Line({ tokens, marks }: { tokens: readonly CodeToken[]; marks: ReadonlyArray<readonly [number, number]> }) {
+  if (!marks.length) return <>{tokens.length ? tokens.map((one, k) => (one.kind === 'plain' ? one.text : <span key={k} class={`mg-tok-${one.kind}`}>{one.text}</span>)) : ' '}</>;
+  // Each token cut where a mark begins or ends.
+  const out: ComponentChildren[] = [];
+  let at = 0;
+  let k = 0;
+  for (const one of tokens) {
+    const end = at + one.text.length;
+    let from = at;
+    while (from < end) {
+      const mark = marks.find(([a, b]) => a <= from && from < b);
+      const next = mark ? Math.min(end, mark[1]) : Math.min(end, ...marks.map(([a]) => a).filter((a) => a > from), end);
+      const text = one.text.slice(from - at, next - at);
+      const drawn = one.kind === 'plain' ? text : <span class={`mg-tok-${one.kind}`}>{text}</span>;
+      out.push(mark ? <mark key={k++}>{drawn}</mark> : <span key={k++}>{drawn}</span>);
+      from = next;
+    }
+    at = end;
+  }
+  return <>{out}</>;
+}
+
+export function CodeView({ text: given, lang = '', label, editable = false, onChange, find = true, tall = '420px', head }: CodeViewProps) {
+  // What is shown: the app's text, or what the person typed since.
+  const [text, setText] = useState(given);
+  const last = useRef(given);
+  if (given !== last.current) {
+    last.current = given;
+    if (given !== text) setText(given);
+  }
+  const lines = useMemo(() => codeLines(text, lang), [text, lang]);
+  const starts = useMemo(() => lineStarts(text), [text]);
+  const [sought, setSought] = useState('');
+  const matches = useMemo(() => matchesIn(text, sought), [text, sought]);
+  const [foundAt, setFoundAt] = useState<number | null>(null);
+  const row = useRowHeight(18);
+  const box = useRef<HTMLDivElement>(null);
+  const area = useRef<HTMLTextAreaElement>(null);
+  const field = useRef<HTMLInputElement>(null);
+  const [view, setView] = useState({ top: 0, height: 400 });
+  useLayoutEffect(() => {
+    const el = box.current!;
+    const read = () => setView((was) => (was.top === el.scrollTop && was.height === el.clientHeight ? was : { top: el.scrollTop, height: el.clientHeight }));
+    const watch = new ResizeObserver(read);
+    watch.observe(el);
+    el.addEventListener('scroll', read, { passive: true });
+    read();
+    return () => {
+      watch.disconnect();
+      el.removeEventListener('scroll', read);
+    };
+  }, []);
+  // The app's text written into the box only when it is not what the box holds, so typing keeps its undo.
+  useLayoutEffect(() => {
+    if (area.current && area.current.value !== text) area.current.value = text;
+  }, [text, editable]);
+
+  const digits = String(lines.length).length;
+  /** Brings an offset's line into sight, a third of the way down where it was out of sight. */
+  const reveal = (offset: number) => {
+    const el = box.current;
+    if (!el) return;
+    const { line } = placeOf(starts, offset);
+    const top = line * row;
+    if (top < el.scrollTop || top + row > el.scrollTop + el.clientHeight) el.scrollTop = Math.max(0, top - el.clientHeight / 3);
+  };
+  const findStep = (way: 1 | -1) => {
+    const from = foundAt === null ? (area.current?.selectionStart ?? 0) : matches[foundAt]![0] + (way === 1 ? 1 : 0);
+    const to = matchStep(matches, from, way);
+    if (to === null) return;
+    setFoundAt(to);
+    const [a, b] = matches[to]!;
+    reveal(a);
+    if (area.current) area.current.setSelectionRange(a, b);
+  };
+  const typed = () => {
+    const now = area.current!.value;
+    setText(now);
+    setFoundAt(null);
+    onChange?.(now);
+    reveal(area.current!.selectionEnd);
+  };
+  const onAreaKey = (event: KeyboardEvent) => {
+    const el = area.current!;
+    if ((event.ctrlKey || event.metaKey) && event.key === 'f' && find) {
+      event.preventDefault();
+      field.current?.focus();
+      field.current?.select();
+      return;
+    }
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      box.current?.focus();
+      return;
+    }
+    if (event.key !== 'Tab' || event.ctrlKey || event.metaKey || event.altKey) return;
+    event.preventDefault();
+    const { selectionStart: from, selectionEnd: to } = el;
+    if (from === to && !event.shiftKey) {
+      document.execCommand('insertText', false, '  ');
+    } else {
+      // The whole lines chosen, indented or not, put back as one change, so undo takes it back at once.
+      const first = starts[placeOf(starts, from).line]!;
+      const lastLine = placeOf(starts, Math.max(from, to - (to > from && text[to - 1] === '\n' ? 1 : 0))).line;
+      const end = lastLine + 1 < starts.length ? starts[lastLine + 1]! - 1 : text.length;
+      const region = text.slice(first, end);
+      const made = indented(region, from - first, to - first, event.shiftKey);
+      el.setSelectionRange(first, end);
+      document.execCommand('insertText', false, made.text);
+      el.setSelectionRange(first + made.from, first + made.to);
+    }
+    typed();
+  };
+  const onBoxKey = (event: KeyboardEvent) => {
+    if ((event.ctrlKey || event.metaKey) && event.key === 'f' && find) {
+      event.preventDefault();
+      field.current?.focus();
+      field.current?.select();
+    }
+  };
+
+  const sight = windowOf(view.top, view.height, row, lines.length, 16);
+  const longest = useMemo(() => lines.reduce((most, one) => Math.max(most, one.reduce((sum, token) => sum + token.text.length, 0)), 0), [lines]);
+  return (
+    <div class={`mg-code${editable ? ' is-editable' : ''}`} style={{ '--mg-code-digits': String(Math.max(2, digits)) }}>
+      {(find || head) && (
+        <div class="mg-code-bar">
+          {head}
+          {find && (
+            <span class="mg-code-find">
+              <input
+                ref={field}
+                type="search"
+                class="mg-code-find-field"
+                placeholder="Find"
+                aria-label={`Find in ${label}`}
+                value={sought}
+                onInput={(event) => {
+                  setSought((event.target as HTMLInputElement).value);
+                  setFoundAt(null);
+                }}
+                onKeyDown={(event) => {
+                  if (event.key === 'Enter') {
+                    event.preventDefault();
+                    findStep(event.shiftKey ? -1 : 1);
+                  } else if (event.key === 'Escape') {
+                    event.preventDefault();
+                    event.stopPropagation();
+                    if (sought) {
+                      setSought('');
+                      setFoundAt(null);
+                    } else (area.current ?? box.current)?.focus();
+                  }
+                }}
+              />
+              {sought && (
+                <span class="mg-code-found" role="status">
+                  {matchesSaid(matches.length, foundAt)}
+                </span>
+              )}
+            </span>
+          )}
+          {find && <IconButton label="The match before" icon="up" keys="Shift+Enter" onPress={() => findStep(-1)} />}
+          {find && <IconButton label="The next match" icon="down" keys="Enter" onPress={() => findStep(1)} />}
+          <span class="mg-code-where">
+            {lines.length.toLocaleString('en-GB')} {lines.length === 1 ? 'line' : 'lines'}
+            {lang ? ` · ${lang}` : ''}
+          </span>
+        </div>
+      )}
+      <div class="mg-code-box" ref={box} tabIndex={editable ? -1 : 0} role={editable ? undefined : 'document'} aria-label={editable ? undefined : label} onKeyDown={onBoxKey} style={{ maxHeight: tall }}>
+        <div class="mg-code-space" style={{ height: `${lines.length * row}px`, width: `calc(${longest}ch + var(--mg-code-gutter) + 24px)` }}>
+          {lines.slice(sight.first, sight.last).map((tokens, k) => {
+            const at = sight.first + k;
+            const start = starts[at] ?? 0;
+            const end = at + 1 < starts.length ? starts[at + 1]! - 1 : text.length;
+            const marks = sought ? matchesOnLine(matches, start, end) : [];
+            const now = foundAt !== null && matches[foundAt]![0] >= start && matches[foundAt]![0] <= end;
+            return (
+              <div key={at} class={`mg-code-line${now ? ' is-found' : ''}`} style={{ top: `${at * row}px`, height: `${row}px`, lineHeight: `${row}px` }}>
+                <span class="mg-code-num" aria-hidden="true">
+                  {at + 1}
+                </span>
+                <span class="mg-code-text">
+                  <Line tokens={tokens} marks={marks} />
+                </span>
+              </div>
+            );
+          })}
+          {editable && <textarea ref={area} class="mg-code-area" aria-label={label} spellcheck={false} autocomplete="off" autocapitalize="off" wrap="off" defaultValue={text} onInput={typed} onKeyDown={onAreaKey} style={{ height: `${lines.length * row}px`, lineHeight: `${row}px` }} />}
+        </div>
+      </div>
+    </div>
+  );
+}

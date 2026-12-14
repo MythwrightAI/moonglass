@@ -1,0 +1,105 @@
+// A text of code shown and edited (decision 0087), its rules pure: its lines coloured by language (the plain
+// highlighter, `highlight.ts`), where each line starts, the line and column of a place in it, what a search finds in
+// it and the steps between, and what Tab and Shift+Tab do to the lines a selection covers.
+
+import type { CodeToken } from './highlight.ts';
+import { highlight, linesOf } from './highlight.ts';
+
+/** The text's lines, each its tokens coloured by `lang` (plain where it knows none). */
+export function codeLines(text: string, lang: string): CodeToken[][] {
+  return linesOf(highlight(text, lang));
+}
+
+/** Where each line starts, as an offset into the text. */
+export function lineStarts(text: string): number[] {
+  const out = [0];
+  for (let at = text.indexOf('\n'); at >= 0; at = text.indexOf('\n', at + 1)) out.push(at + 1);
+  return out;
+}
+
+/** The line (from 0) and column of an offset, found by halves among the line starts. */
+export function placeOf(starts: readonly number[], offset: number): { line: number; column: number } {
+  let low = 0;
+  let high = starts.length - 1;
+  while (low < high) {
+    const mid = (low + high + 1) >> 1;
+    if (starts[mid]! <= offset) low = mid;
+    else high = mid - 1;
+  }
+  return { line: low, column: offset - starts[low]! };
+}
+
+/** Where a search's words stand in the text, case ignored: each `[from, to)` offset. */
+export function matchesIn(text: string, sought: string): Array<[number, number]> {
+  const out: Array<[number, number]> = [];
+  if (!sought) return out;
+  const hay = text.toLowerCase();
+  const needle = sought.toLowerCase();
+  for (let at = hay.indexOf(needle); at >= 0 && out.length < 100_000; at = hay.indexOf(needle, at + Math.max(1, needle.length))) out.push([at, at + needle.length]);
+  return out;
+}
+
+/** The match after (or before) the offset `from`, round the ends: its place among the matches, or null where none. */
+export function matchStep(matches: ReadonlyArray<readonly [number, number]>, from: number, way: 1 | -1): number | null {
+  if (!matches.length) return null;
+  if (way === 1) {
+    const at = matches.findIndex(([start]) => start >= from);
+    return at < 0 ? 0 : at;
+  }
+  for (let k = matches.length - 1; k >= 0; k -= 1) if (matches[k]![0] < from) return k;
+  return matches.length - 1;
+}
+
+/** The matches that fall on the line `line` (its start and end offsets), as columns `[from, to)` within it. */
+export function matchesOnLine(matches: ReadonlyArray<readonly [number, number]>, start: number, end: number): Array<[number, number]> {
+  const out: Array<[number, number]> = [];
+  // The first that could reach the line, found by halves, then those that start before its end.
+  let low = 0;
+  let high = matches.length;
+  while (low < high) {
+    const mid = (low + high) >> 1;
+    if (matches[mid]![1] <= start) low = mid + 1;
+    else high = mid;
+  }
+  for (let k = low; k < matches.length && matches[k]![0] < end; k += 1) out.push([Math.max(0, matches[k]![0] - start), Math.min(end - start, matches[k]![1] - start)]);
+  return out;
+}
+
+/** What one indent is: two spaces. */
+export const INDENT = '  ';
+
+/**
+ * What Tab (or Shift+Tab) does to the text with `from` to `to` chosen: with nothing chosen, Tab puts an indent where the
+ * caret is; with lines chosen, each line is indented (or loses one indent). Gives the text and the new choice.
+ */
+export function indented(text: string, from: number, to: number, out: boolean): { text: string; from: number; to: number } {
+  if (from === to && !out) return { text: `${text.slice(0, from)}${INDENT}${text.slice(to)}`, from: from + INDENT.length, to: from + INDENT.length };
+  const starts = lineStarts(text);
+  const first = placeOf(starts, from).line;
+  const last = placeOf(starts, Math.max(from, to - (to > from && text[to - 1] === '\n' ? 1 : 0))).line;
+  let result = text;
+  let shiftFrom = 0;
+  let shiftTo = 0;
+  for (let line = last; line >= first; line -= 1) {
+    const start = starts[line]!;
+    if (out) {
+      const lead = /^ {1,2}|^\t/.exec(result.slice(start))?.[0] ?? '';
+      if (!lead) continue;
+      result = `${result.slice(0, start)}${result.slice(start + lead.length)}`;
+      shiftTo -= lead.length;
+      if (line === first) shiftFrom -= Math.min(lead.length, from - start);
+    } else {
+      result = `${result.slice(0, start)}${INDENT}${result.slice(start)}`;
+      shiftTo += INDENT.length;
+      if (line === first) shiftFrom += INDENT.length;
+    }
+  }
+  return { text: result, from: Math.max(0, from + shiftFrom), to: Math.max(0, to + shiftTo) };
+}
+
+/** What a search says of what it found: `3 of 41`, `41 matches`, `None found`. */
+export function matchesSaid(count: number, at: number | null): string {
+  if (!count) return 'None found';
+  if (at === null) return count === 1 ? '1 match' : `${count.toLocaleString('en-GB')} matches`;
+  return `${at + 1} of ${count.toLocaleString('en-GB')}`;
+}

@@ -131,3 +131,11 @@
   align-content: start;
   padding: 16px 20px;
 }
+
+/* The Changes: a difference over a text of code. */
+.demo-changes {
+  display: grid;
+  gap: 8px;
+  align-content: start;
+  padding: 16px 20px;
+}

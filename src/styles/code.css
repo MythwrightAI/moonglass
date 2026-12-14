@@ -1,0 +1,140 @@
+/* A text of code shown or edited (decision 0087): a bar over a box of monospace rows of one height, each its number
+   in a gutter and its words in the highlighter's colours (`.mg-tok-*`); editable, the browser's own text box lies over
+   the rows with its letters clear, so only its caret and its choice are seen over the coloured words. */
+.mg-code {
+  --mg-code-gutter: calc(var(--mg-code-digits, 2) * 1ch + 20px);
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
+.mg-code-bar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.mg-code-find {
+  display: flex;
+  align-items: center;
+  flex: 0 1 260px;
+  min-width: 0;
+  height: calc(24px * var(--mg-tall));
+  border: 1px solid var(--mg-line);
+  border-radius: var(--mg-radius);
+  background: var(--mg-bg);
+}
+
+.mg-code-find:focus-within {
+  border-color: var(--mg-accent);
+}
+
+.mg-code-find-field {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 100%;
+  padding: 0 calc(8px * var(--mg-density));
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: var(--mg-text);
+  font: inherit;
+  font-size: calc(12px * var(--mg-size));
+}
+
+.mg-code-found,
+.mg-code-where {
+  flex: none;
+  padding: 0 calc(8px * var(--mg-density));
+  color: var(--mg-faint);
+  font-size: calc(11.5px * var(--mg-size));
+  font-variant-numeric: tabular-nums;
+}
+
+.mg-code-where {
+  margin-left: auto;
+}
+
+.mg-code-box {
+  position: relative;
+  overflow: auto;
+  border: 1px solid var(--mg-line);
+  border-radius: var(--mg-radius);
+  background: var(--mg-bg);
+  color: var(--mg-text);
+  font: calc(12px * var(--mg-size)) var(--mg-mono);
+  outline: none;
+}
+
+.mg-code-box:focus-visible,
+.mg-code-box:focus-within {
+  border-color: var(--mg-accent);
+}
+
+.mg-code-space {
+  position: relative;
+  min-width: 100%;
+}
+
+.mg-code-line {
+  position: absolute;
+  left: 0;
+  right: 0;
+  display: flex;
+  white-space: pre;
+}
+
+.mg-code-line.is-found {
+  background: color-mix(in srgb, var(--mg-accent) 9%, transparent);
+}
+
+.mg-code-num {
+  position: sticky;
+  left: 0;
+  flex: none;
+  box-sizing: border-box;
+  width: var(--mg-code-gutter);
+  padding: 0 10px 0 6px;
+  background: var(--mg-bg);
+  color: var(--mg-faint);
+  text-align: right;
+  user-select: none;
+}
+
+.mg-code-text {
+  flex: 1 1 auto;
+  padding-right: 12px;
+}
+
+.mg-code-text mark {
+  border-radius: var(--mg-radius-small);
+  background: color-mix(in srgb, var(--mg-accent) 32%, transparent);
+  color: inherit;
+}
+
+/* The text box over the rows: the same letters at the same places, clear, its caret and choice seen. */
+.mg-code-area {
+  position: absolute;
+  top: 0;
+  left: 0;
+  box-sizing: border-box;
+  width: 100%;
+  margin: 0;
+  padding: 0 12px 0 var(--mg-code-gutter);
+  overflow: hidden;
+  border: 0;
+  outline: none;
+  resize: none;
+  background: transparent;
+  color: transparent;
+  caret-color: var(--mg-text);
+  font: inherit;
+  white-space: pre;
+  tab-size: 2;
+}
+
+.mg-code-area::selection {
+  background: color-mix(in srgb, var(--mg-accent) 30%, transparent);
+  color: transparent;
+}

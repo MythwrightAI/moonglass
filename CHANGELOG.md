@@ -4,6 +4,18 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.62.0 (2026-12-13)
+
+What a change changed, and a text of code shown and edited (decision 0087; inventory 21, 67).
+
+- `DiffView`: two texts in one column or side by side, each line's numbers, the words that changed marked within a
+  line, kept runs folded round the changes and opened by a press, n and p from change to change; a row at a time. The
+  difference is the kit's own (Myers' fewest steps over lines, then words).
+- `CodeView`: a text coloured by language beside its line numbers, a row at a time, a search; editable through the
+  browser's own text box over the coloured rows, so typing and undo are the browser's, Tab and Shift+Tab indenting the
+  lines chosen. No outside editor library.
+- The demo's Changes (Alt+Shift+D); `test/changes.mjs` with the shot `changes-views`.
+
 ## 0.61.0 (2026-12-13)
 
 A value raw or as a tree, and two values' differences as one tree (decision 0086; 47, gaps 74, 75 and 76).

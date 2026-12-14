@@ -1,0 +1,83 @@
+// Two texts' difference (decision 0087): the fewest steps, lines and the words inside them, folds round the changes,
+// side by side, and the steps from change to change.
+
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { changeStep, changesIn, diffLines, diffSaid, foldedLines, foldSaid, linesIn, sideBySide, steps, wordsOf } from '../src/core/diff.ts';
+
+const said = (older: string, newer: string) => diffLines(older, newer).map((one) => `${{ same: ' ', removed: '-', added: '+' }[one.kind]}${one.pieces.map((p) => (p.kind === 'same' ? p.text : `[${p.text}]`)).join('')}`);
+
+test('the fewest steps keep what is the same and say what was taken out and put in', () => {
+  assert.deepEqual(steps([...'abcabba'], [...'cbabac']).filter((one) => one !== '=').length, 5);
+  assert.deepEqual(steps([], [1, 2]), ['+', '+']);
+  assert.deepEqual(steps([1, 2], []), ['-', '-']);
+  assert.deepEqual(steps([1, 2, 3], [1, 2, 3]), ['=', '=', '=']);
+  assert.deepEqual(steps([1, 2, 3], [1, 9, 3]), ['=', '-', '+', '=']);
+});
+
+test('past the most steps, all of one is said taken out and all of the other put in', () => {
+  const a = Array.from({ length: 50 }, (_, k) => k);
+  const b = Array.from({ length: 50 }, (_, k) => k + 100);
+  assert.deepEqual(steps(a, b, undefined, 10).join(''), `${'-'.repeat(50)}${'+'.repeat(50)}`);
+});
+
+test("a text's lines leave out the last line's end", () => {
+  assert.deepEqual(linesIn(''), []);
+  assert.deepEqual(linesIn('a\nb\n'), ['a', 'b']);
+  assert.deepEqual(linesIn('a\n\nb'), ['a', '', 'b']);
+  assert.deepEqual(wordsOf('crew = 4;'), ['crew', ' ', '=', ' ', '4', ';']);
+  assert.deepEqual(wordsOf('speed = 3.25'), ['speed', ' ', '=', ' ', '3.25']);
+});
+
+test('a line changed marks the words that changed in the line taken out and the line put in', () => {
+  assert.deepEqual(said('name = "frame"\ncrew = 4\nlamp = true\n', 'name = "frame"\ncrew = 5\nlamp = true\n'), [' name = "frame"', '-crew = [4]', '+crew = [5]', ' lamp = true']);
+});
+
+test('a line changed past recognition is said whole, not as scattered words', () => {
+  assert.deepEqual(said('alpha beta gamma\n', 'one two three\n'), ['-[alpha beta gamma]', '+[one two three]']);
+});
+
+test('lines only put in or taken out have their numbers on their side alone', () => {
+  const lines = diffLines('a\nb\n', 'a\nx\nb\n');
+  assert.deepEqual(
+    lines.map((one) => [one.kind, one.older, one.newer]),
+    [
+      ['same', 1, 1],
+      ['added', null, 2],
+      ['same', 2, 3],
+    ],
+  );
+  assert.deepEqual(diffSaid(lines), { added: 1, removed: 0 });
+});
+
+test('long runs of kept lines fold, three kept either side of a change, none at the ends', () => {
+  const older = Array.from({ length: 20 }, (_, k) => `line ${k}`).join('\n');
+  const newer = older.replace('line 10', 'line ten');
+  const rows = foldedLines(diffLines(older, newer));
+  const kinds = rows.map((one) => (one.kind === 'fold' ? `fold ${one.lines.length}` : one.kind));
+  assert.deepEqual(kinds, ['fold 7', 'same', 'same', 'same', 'removed', 'added', 'same', 'same', 'same', 'fold 6']);
+  assert.equal(foldSaid(rows[0] as never), '7 lines the same');
+  // A fold opened by its place shows its lines.
+  const opened = foldedLines(diffLines(older, newer), 3, new Set([0]));
+  assert.equal(opened[0]!.kind, 'same');
+});
+
+test('side by side, a kept line stands on both sides and a run taken out beside the run put in', () => {
+  const rows = sideBySide(diffLines('a\nb\nc\nd\n', 'a\nB\nc\nd\ne\n'));
+  assert.deepEqual(
+    rows.map((one) => (one.kind === 'pair' ? `${one.left?.kind ?? '·'}/${one.right?.kind ?? '·'}` : 'fold')),
+    ['same/same', 'removed/added', 'same/same', 'same/same', '·/added'],
+  );
+});
+
+test('the keys go from change to change, a run of changed rows one change, without going round', () => {
+  const rows = diffLines('a\nb\nc\nd\ne\n', 'a\nB\nc\nd\nE\n');
+  const changes = changesIn(rows);
+  assert.deepEqual(changes, [1, 5]);
+  assert.equal(changeStep(changes, null, 1), 1);
+  assert.equal(changeStep(changes, 1, 1), 5);
+  assert.equal(changeStep(changes, 5, 1), null);
+  assert.equal(changeStep(changes, 5, -1), 1);
+  assert.equal(changeStep(changes, null, -1), 5);
+  assert.deepEqual(changesIn(sideBySide(rows)), [1, 4]);
+});
