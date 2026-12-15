@@ -19,7 +19,8 @@ export const keptOf = (element: Element): Box => measured(element, 'roomKept');
 function measured(element: Element, said: 'room' | 'roomKept'): Box {
   const own = element.getBoundingClientRect();
   const body = underBody(element);
-  if (!body) return { x: 0, y: 0, width: own.width, height: own.height };
+  // Nothing over it: the whole of it inside its border, as a surface measures itself.
+  if (!body) return { x: 0, y: 0, width: (element as HTMLElement).clientWidth || own.width, height: (element as HTMLElement).clientHeight || own.height };
   const at = body.getBoundingClientRect();
   const room = roomFrom(body.dataset[said], at.width, at.height);
   return clipped({ x: room.x + at.left - own.left, y: room.y + at.top - own.top, width: room.width, height: room.height }, own.width, own.height);

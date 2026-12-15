@@ -21,7 +21,7 @@ import type { LayoutRun } from '../core/graphrun.ts';
 import { runLayout } from '../core/graphrun.ts';
 import { DRAG_FROM } from '../core/drag.ts';
 import { navigate } from '../nav/controller.ts';
-import { roomOf } from '../nav/room.ts';
+import { roomOf, underBody } from '../nav/room.ts';
 import { markRadius, paintGraph } from './graphpaint.ts';
 
 /** A colour for each kind, in order of first meeting; the app may give its own. */
@@ -177,6 +177,7 @@ export function GraphCanvas(props: GraphCanvasProps) {
     // middle stands from the stage's, in the stage's pixels.
     const roomNow = () => {
       const { width, height } = size();
+      if (!underBody(element)) return { width, height, dx: 0, dy: 0 };
       const room = roomOf(element);
       return { width: room.width, height: room.height, dx: room.x - element.clientLeft + room.width / 2 - width / 2, dy: room.y - element.clientTop + room.height / 2 - height / 2 };
     };

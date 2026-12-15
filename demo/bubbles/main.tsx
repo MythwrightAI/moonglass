@@ -1,10 +1,10 @@
-// The backdrop demo (decisions 0010, 0015): the backdrop layer with the bubbles scene, or the flowers (`?scene=flowers`,
-// or /flowers/), behind a front screen whose field is a pane of glass, as an app's first screen would have it, and a
+// The backdrop demo (decisions 0010, 0015, 0167): the backdrop layer with the bubbles scene, or the flowers
+// (`?scene=flowers`, or /flowers/), the snow (`?scene=snow`) or the rain (`?scene=rain`), behind a front screen whose field is a pane of glass, as an app's first screen would have it, and a
 // small panel to pick the scene and change its density, speed, hue or palette and wind, and the tier. The address sets
 // any of them to start (`?density=0.6&speed=1.5&hue=40&palette=autumn&wind=0.1&tier=reduced`), with `?gpu=` for the
-// rung, `?clear=0` to let them cross the content, `?fps=` for the most frames a second, `?passevery=` for the mean
+// rung, `?ground=` for the colour the snow or the rain falls over, `?clear=0` to let them cross the content, `?fps=` for the most frames a second, `?passevery=` for the mean
 // seconds between passers, `?restafter=` for the milliseconds without the keyboard before it rests, and `?measure=1`
-// to measure the device's time a frame (for the check). Ctrl+, opens Settings, whose Background (bubbles, flowers or
+// to measure the device's time a frame (for the check). Ctrl+, opens Settings, whose Background (bubbles, flowers, snow, rain or
 // none) and Calm motion take the layer down and put it up again from inside a dialog, as an app's settings do.
 // `moonglassBubbles.tokens.apply({ 'backdrop-density': 2 })` lays the layout tokens over the knobs (decision 0052), and
 // `{ backdrop: 'flowers', 'front-line': '…' }` changes the scene and the front screen's words (decision 0057).
@@ -14,6 +14,7 @@ import { useEffect, useState } from 'preact/hooks';
 import type { BackdropHandle } from '../../src/backdrop/layer.ts';
 import { bubbles } from '../../src/backdrop/bubbles/index.ts';
 import { flowers } from '../../src/backdrop/flowers/index.ts';
+import { rain, snow } from '../../src/backdrop/weather/index.ts';
 import type { Palette } from '../../src/core/flowers.ts';
 import { PALETTES } from '../../src/core/flowers.ts';
 import type { Rect } from '../../src/backdrop/bubbles/index.ts';
@@ -127,12 +128,18 @@ const tokens = new Tokens();
 const frames = new FrameScheduler();
 let watching: ReturnType<typeof watchClear> | null = null;
 
-type SceneName = 'bubbles' | 'flowers' | 'none';
+const SCENES = ['bubbles', 'flowers', 'snow', 'rain', 'none'] as const;
+type SceneName = (typeof SCENES)[number];
 /** The scene: `?scene=`, or flowers at /flowers/, else bubbles. */
-const firstScene: SceneName = address.get('scene') === 'flowers' || location.pathname.includes('/flowers') ? 'flowers' : 'bubbles';
+const asked = address.get('scene') ?? '';
+const firstScene: SceneName = (SCENES as readonly string[]).includes(asked) ? (asked as SceneName) : location.pathname.includes('/flowers') ? 'flowers' : 'bubbles';
+/** What a scene's things are called on the info line. */
+const THINGS: Readonly<Record<string, string>> = { bubbles: 'bubbles', flowers: 'petals', snow: 'flakes', rain: 'drops' };
+/** Whether a scene has a wind (the rest have a hue). */
+const windy = (scene: SceneName) => scene === 'flowers' || scene === 'snow' || scene === 'rain';
 tokens.define({ id: 'front-line', kind: 'text', says: "The front screen's line", init: 'What shall we make?', most: 80 });
 tokens.define({ id: 'front-examples', kind: 'list', says: "What the front screen's field offers, the first as its hint", init: ['Describe it'], least: 1, most: 40, longest: 80 });
-tokens.define({ id: 'backdrop', kind: 'choice', says: 'What is drawn behind the front screen', init: firstScene, choices: ['bubbles', 'flowers', 'none'] });
+tokens.define({ id: 'backdrop', kind: 'choice', says: 'What is drawn behind the front screen', init: firstScene, choices: [...SCENES] });
 type Knob = 'density' | 'speed' | 'hue' | 'wind';
 interface KnobValues {
   scene: SceneName;
@@ -153,7 +160,7 @@ function Knobs(props: KnobValues & { set: (key: Knob, value: number) => void; pi
       const stats = layer?.stats();
       if (!stats) return;
       const scene = stats.sceneStats;
-      setInfo(`${stats.rung} · ${stats.tier}${stats.calm ? ' · calm' : ''} · ${stats.state} · ${stats.rate} fps · ${stats.cpuMs.toFixed(2)} ms${stats.waited ? ` · ${stats.waited} held for the GPU` : ''} · ${scene ? scene.things : 0} ${stats.scene === 'flowers' ? 'petals' : 'bubbles'}`);
+      setInfo(`${stats.rung} · ${stats.tier}${stats.calm ? ' · calm' : ''} · ${stats.state} · ${stats.rate} fps · ${stats.cpuMs.toFixed(2)} ms${stats.waited ? ` · ${stats.waited} held for the GPU` : ''} · ${scene ? scene.things : 0} ${THINGS[stats.scene] ?? 'things'}`);
     }, 500);
     return () => clearInterval(every);
   }, []);
@@ -168,9 +175,9 @@ function Knobs(props: KnobValues & { set: (key: Knob, value: number) => void; pi
     <div class="knobs" aria-label="Backdrop">
       <label for="scene">scene</label>
       <select id="scene" value={props.scene} onChange={(event) => props.pick((event.target as HTMLSelectElement).value as SceneName, props.palette)}>
-        <option value="bubbles">bubbles</option>
-        <option value="flowers">flowers</option>
-        <option value="none">none</option>
+        {SCENES.map((one) => (
+          <option value={one}>{one}</option>
+        ))}
       </select>
       {props.scene === 'flowers' && (
         <>
@@ -184,7 +191,7 @@ function Knobs(props: KnobValues & { set: (key: Knob, value: number) => void; pi
       )}
       {slider('density', 0, 3, 0.1)}
       {slider('speed', 0, 3, 0.1)}
-      {props.scene === 'flowers' ? slider('wind', -0.2, 0.2, 0.01) : slider('hue', 0, 360, 5)}
+      {windy(props.scene) ? slider('wind', -0.2, 0.2, 0.01) : slider('hue', 0, 360, 5)}
       <label for="tier">tier</label>
       <select
         id="tier"
@@ -208,12 +215,16 @@ function Knobs(props: KnobValues & { set: (key: Knob, value: number) => void; pi
 
 function Page() {
   const palette = (address.get('palette') ?? 'cherry') as Palette;
-  const [knobs, setKnobs] = useState<KnobValues>({ scene: firstScene, palette: palette in PALETTES ? palette : 'cherry', density: number('density', 1), speed: number('speed', 1), hue: number('hue', 0), wind: number('wind', 0.04) });
+  const [knobs, setKnobs] = useState<KnobValues>({ scene: firstScene, palette: palette in PALETTES ? palette : 'cherry', density: number('density', 1), speed: number('speed', 1), hue: number('hue', 0), wind: number('wind', firstScene === 'rain' ? 0.12 : firstScene === 'snow' ? 0.02 : 0.04) });
   const seed = number('seed', 7);
   const scene =
     knobs.scene === 'flowers'
       ? flowers({ palette: knobs.palette, density: knobs.density, speed: knobs.speed, wind: knobs.wind, keepClear, seed })
-      : bubbles({ density: knobs.density, speed: knobs.speed, hue: knobs.hue, keepClear, seed, passEvery: number('passevery', 75) });
+      : knobs.scene === 'snow'
+        ? snow({ density: knobs.density, speed: knobs.speed, wind: knobs.wind, keepClear, seed, ground: address.get('ground') ?? undefined })
+        : knobs.scene === 'rain'
+          ? rain({ density: knobs.density, speed: knobs.speed, wind: knobs.wind, keepClear, seed, ground: address.get('ground') ?? undefined })
+          : bubbles({ density: knobs.density, speed: knobs.speed, hue: knobs.hue, keepClear, seed, passEvery: number('passevery', 75) });
   const [settings, setSettings] = useState(false);
   const [calm, setCalm] = useState(false);
   // The words and the backdrop the tokens say, taken as they are applied; a backdrop chosen in Settings after stays.
@@ -245,9 +256,9 @@ function Page() {
         <div class="settings-rows">
           <label for="background">Background</label>
           <select id="background" data-autofocus value={knobs.scene} onChange={(event) => setKnobs((was) => ({ ...was, scene: (event.target as HTMLSelectElement).value as SceneName }))}>
-            <option value="bubbles">bubbles</option>
-            <option value="flowers">flowers</option>
-            <option value="none">none</option>
+            {SCENES.map((one) => (
+              <option value={one}>{one}</option>
+            ))}
           </select>
           <label for="calm">Calm motion</label>
           <input id="calm" type="checkbox" checked={calm} onChange={(event) => setCalm((event.target as HTMLInputElement).checked)} />

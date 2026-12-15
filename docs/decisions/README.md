@@ -212,3 +212,4 @@ that exists, and this index to every entry with its status and date.
 | [0164](0164-panels-lie-over-the-main-viewport.md) | Panels lie over the main viewport | accepted | 2026-12-14 |
 | [0165](0165-a-guided-tour-played-inside-its-frame.md) | A guided tour played inside its frame | accepted | 2026-12-14 |
 | [0166](0166-petals-pass-behind-what-is-read.md) | Petals pass behind what is read | accepted | 2026-12-14 |
+| [0167](0167-snow-and-rain.md) | Snow and rain | accepted | 2026-12-14 |

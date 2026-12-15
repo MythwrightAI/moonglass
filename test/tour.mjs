@@ -17,7 +17,7 @@ const address = process.argv.slice(2).find((one) => !one.startsWith('--')) ?? 'h
 const { said, end } = reporter();
 const pictures = baselines('tour', said);
 const browser = await launch();
-const view = '.mg-view:not([hidden]) .demo-tour';
+const view = '.mg-view:not([hidden]) .demo-guided';
 
 async function open(tier, motion = 'no-preference') {
   const page = await browser.newPage({ viewport: { width: 1400, height: 900 }, colorScheme: 'dark' });
@@ -66,7 +66,7 @@ const litAgainst = async (page, frame, selector) => {
     return { x: r.left, y: r.top, width: r.width, height: r.height };
   }, selector);
   const at = await page.evaluate(() => {
-    const f = document.querySelector('.demo-tour-frame');
+    const f = document.querySelector('.demo-guided-frame');
     const r = f.getBoundingClientRect();
     return { x: r.left + f.clientLeft, y: r.top + f.clientTop };
   });
@@ -179,11 +179,11 @@ try {
 
     // A page that does not answer is refused in a sentence.
     await page.evaluate(() => {
-      const frame = document.querySelector('.demo-tour-frame');
+      const frame = document.querySelector('.demo-guided-frame');
       frame.removeAttribute('src');
       frame.srcdoc = '<!doctype html><p>No tour here</p>';
     });
-    await page.waitForFunction(() => document.querySelector('.demo-tour-frame').contentWindow && true);
+    await page.waitForFunction(() => document.querySelector('.demo-guided-frame').contentWindow && true);
     await page.click('[data-take-tour]');
     await page.waitForFunction(() => document.querySelector('[data-tour-said]')?.textContent.includes('did not answer'), null, { timeout: 8000 });
     const refused = await page.locator('[data-tour-said]').textContent();

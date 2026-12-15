@@ -4,6 +4,25 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.168.0 (2026-12-14)
+
+Snow and rain backdrops (moonglass-118, the owner's words; decision 0167).
+
+- `snow()`: flakes of a few sizes at three depths, swaying on a slow wind that changes now and then and turning as they
+  fall, the nearest crystals and a little soft at full.
+- `rain()`: thin streaks at the wind's slant, the near ones faster and the far ones fainter, with small splashes at the
+  window's foot; quiet, not stormy.
+- Both pass behind what is read, veiled; their ink is light over a dark ground and darker over a light one; flat draws
+  none, reduced fewer and none soft, reduced motion none; a hidden tab rests them. The inspector reads a flake.
+- One painter for each rung draws either (`src/backdrop/weather/`). The demo's scene picker and Settings offer both
+  (`?scene=snow`, `?scene=rain`, `?ground=`).
+- `test/weather.test.ts`; `test/weather.mjs` (each rung, the tiers, the cost at rest beside the flowers) with the shots
+  `weather-snow`, `weather-rain` and `weather-snow-light`.
+- Fixed: the demo's Tour (0.166.0) drew `.demo-tour`, the Help dialog's slide tour's own class, which padded the
+  dialog's slides; the Tour's are now `.demo-guided`.
+- Fixed: since 0.165.0 a `ZoomArea` with a border fitted its content to its box with the border, a pixel off; the room
+  of a surface nothing lies over is inside its border again.
+
 ## 0.167.0 (2026-12-14)
 
 Better petals (moonglass-119, the owner's words; decision 0166).

@@ -39,7 +39,10 @@ dismissing, the reduced and flat tiers and reduced motion), `node test/backdrop.
 every rung, the tiers, reduced motion, a hidden tab and a window left, and what it costs at rest; `--shots` writes its
 shots), `node test/flowers.mjs` (the flowers scene on every rung, the near petals kept off the content and the rest passing
 behind it veiled, over 30 s no band round the question or the composer more than twice as dense as the rest, the tiers,
-none with reduced motion, and the scene picker; `--shots` writes its shots), `node test/inspect.mjs` (a click on a bubble or a petal: the targeting display in the look's greys, its readout,
+none with reduced motion, and the scene picker; `--shots` writes its shots), `node test/weather.mjs` (the snow and the rain on every rung: drawn, passing behind the content veiled, 30 frames a
+second, flat off, reduced fewer, none with reduced motion, a hidden tab resting them, the scene picker and Settings, a
+flake read out, the cost at rest beside the flowers; the shots `weather-snow`, `weather-rain` and `weather-snow-light`),
+`node test/inspect.mjs` (a click on a bubble or a petal: the targeting display in the look's greys, its readout,
 following, the dismissals, the composer keeping the keyboard, the label off the content, RUPTURE, nothing on the reduced
 tier; `--shots`), `node test/drawer.mjs` (the demo's and the starter's menus: opened and closed by key and pointer, the
 keyboard's way in and back, Tab kept inside, a click on the scrim never falling through, instant with reduced motion,
@@ -437,7 +440,7 @@ a page to the dock's edges, and the Inbox's count gone once read; the shot `fram
 `node test/desktop.mjs` (the frame's desktop chrome as the desktop window frames the demo: nothing in a browser, the
 top claimed, the three buttons flush with the corner, drag regions, edges, maximised, macOS's room kept) and
 `node test/shots.mjs` (the tabs in every look and the starter, into `docs/shots/`; look at them, and commit them).
-All one hundred and fifty-two use `src/check/browser.mjs`.
+All one hundred and fifty-three use `src/check/browser.mjs`.
 
 **Shots are held to baselines** (0026): every shot a check takes is compared with its baseline in
 `docs/shots/baseline/` as a person sees it (anti-aliasing forgiven, canvases and running figures hidden), and the
@@ -517,7 +520,8 @@ never a deletion.
   rung's own through `raw`; a shader is the app's own forms (WGSL, GLSL ES 3.0, a 2D form), never translated, never
   taken from another project; it draws in `app.frames`, never a loop of its own. A shader in the kit or an example
   claims a rung only if it meets the same pixel table there (`examples/effects/expect.ts`).
-- **A backdrop is a scene on the layer** (0010), its targeting display in the look's colours (`--mg-hud-*`, 0155): its model pure in `src/core/` with tests, a painter for each rung it
+- **A backdrop is a scene on the layer** (0010; bubbles, flowers, and snow and rain drawn by one sprite painter a rung,
+  0167), its targeting display in the look's colours (`--mg-hud-*`, 0155): its model pure in `src/core/` with tests, a painter for each rung it
   draws on, its pace from the manners (`src/core/backdrop.ts`), never a loop or a rate of its own.
 - **The dock's main viewport lies under its panels** (0164): `Workbench`'s `main` names it and `viewport` (or the
   token) says `over` or `beside`; a surface fits into `roomOf` and draws what stays put in `keptOf`.

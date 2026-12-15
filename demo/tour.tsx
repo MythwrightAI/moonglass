@@ -25,16 +25,16 @@ function TourView() {
     }
   };
   return (
-    <div class="demo-tour" data-tour-step={step}>
-      <div class="demo-tour-acts">
+    <div class="demo-guided" data-tour-step={step}>
+      <div class="demo-guided-acts">
         <button type="button" class="mg-button primary" disabled={page !== null} onClick={() => void start()} data-take-tour>
           Take the tour
         </button>
-        <span class="demo-tour-said" role="status" data-tour-said>
+        <span class="demo-guided-said" role="status" data-tour-said>
           {said}
         </span>
       </div>
-      <iframe ref={frame} class="demo-tour-frame" title="The image editor" sandbox="allow-scripts" src="./tourpage.html" />
+      <iframe ref={frame} class="demo-guided-frame" title="The image editor" sandbox="allow-scripts" src="./tourpage.html" />
       {page && (
         <TourPlayer
           tour={IMAGE_TOUR}
