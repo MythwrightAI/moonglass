@@ -182,9 +182,37 @@ export function appearanceOf(said: unknown): Appearance {
   return (APPEARANCES as readonly unknown[]).includes(said) ? (said as Appearance) : 'system';
 }
 
-/** The choice after this one, round the three in the switch's order. */
-export function nextAppearance(now: Appearance): Appearance {
-  return APPEARANCES[(APPEARANCES.indexOf(now) + 1) % APPEARANCES.length]!;
+/** The choice after this one, round the three in the switch's order (the app's, where it says one). */
+export function nextAppearance(now: Appearance, order: readonly Appearance[] = APPEARANCES): Appearance {
+  return order[(order.indexOf(now) + 1) % order.length]!;
+}
+
+/** The switch's words and their order, as the app says them (moonglass-124): the kit's where it says none. */
+export interface AppearanceWords {
+  order: readonly Appearance[];
+  names: Readonly<Record<Appearance, string>>;
+}
+
+export const KIT_APPEARANCE_WORDS: AppearanceWords = { order: APPEARANCES, names: APPEARANCE_NAMES };
+
+/**
+ * The switch's words an app says, held to their shape: `order` the three, each once, in the order offered; `names` what
+ * any of them is called (one line, at most 40 characters), the kit's for the rest. A mistake is thrown as a sentence.
+ */
+export function appearanceWords(order?: readonly unknown[], names?: Readonly<Record<string, unknown>>): AppearanceWords {
+  let chosen = APPEARANCES;
+  if (order !== undefined) {
+    const known = order.every((one) => (APPEARANCES as readonly unknown[]).includes(one));
+    if (!known || order.length !== 3 || new Set(order).size !== 3) throw new Error(`The look switch's order is dark, light and system, each once, in the order offered; it was ${JSON.stringify(order)}.`);
+    chosen = order as readonly Appearance[];
+  }
+  const said: Record<Appearance, string> = { ...APPEARANCE_NAMES };
+  for (const [key, value] of Object.entries(names ?? {})) {
+    if (!(APPEARANCES as readonly string[]).includes(key)) throw new Error(`The look switch has no choice "${key}" to name; it has dark, light and system.`);
+    if (typeof value !== 'string' || !value.trim() || value.length > 40 || /\n/.test(value)) throw new Error(`The look switch's name for ${key} is one line of words, at most 40 characters; it was ${JSON.stringify(value)}.`);
+    said[key as Appearance] = value.trim();
+  }
+  return { order: chosen, names: said };
 }
 
 /** Whether the page is light: the person's word, else the system's, and only for a look that has a light variant. */

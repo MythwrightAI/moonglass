@@ -255,7 +255,7 @@ export { addressInBar, AppLeaving, Breadcrumb, hearAddress, hrefOf, InPlace, pee
 export { TabPeek } from './peek.tsx';
 export { addSettingsPage, SettingsPage } from './settings.tsx';
 export type { KeptWords, WearAppearance, WearLooks } from './looks.tsx';
-export { APPEARANCE_SETTING, AppearanceSwitch, appearanceCommand, LookSettings, lookOfSettings, lookSettingId, wearAppearance, wearLooks, wearOwnColours } from './looks.tsx';
+export { APPEARANCE_SETTING, AppearanceSwitch, appearanceCommand, appearanceWordsOf, LookSettings, lookOfSettings, lookSettingId, wearAppearance, wearLooks, wearOwnColours } from './looks.tsx';
 export { contrastOf, lightnessOf, mixed, OWN_COLOUR_NAMES, ownColourList, unreadableColours } from '../core/owncolours.ts';
 export type { OwnColours } from '../core/owncolours.ts';
 export { useRowHeight, useScale } from './scale.ts';
@@ -271,8 +271,8 @@ export { contentsOf, marked, parseInline, parseMarkdown, plainOf, safeHref, slug
 export type { Align, Block, Footnote, Inline, ListItem, MarkdownDocument, ContentsLine, MarkedPiece, MarkMatcher } from '../core/markdown.ts';
 export { highlight, knowsLanguage, linesOf as codeLines } from '../core/highlight.ts';
 export type { CodeToken, TokenKind as CodeTokenKind } from '../core/highlight.ts';
-export { APPEARANCE_KEY, APPEARANCE_NAMES, APPEARANCES, appearanceOf, applyLight, hasLight, nextAppearance, isLight, LIGHT_THEMES, LOOK_SETTINGS, lookRefusal, lookSaid, lookTokens, rowHeight, scaleOf, STACKS } from '../core/looks.ts';
-export type { Appearance, Look, LookSetting, LookSettingInfo, LookWord } from '../core/looks.ts';
+export { APPEARANCE_KEY, APPEARANCE_NAMES, APPEARANCES, appearanceOf, appearanceWords, KIT_APPEARANCE_WORDS, applyLight, hasLight, nextAppearance, isLight, LIGHT_THEMES, LOOK_SETTINGS, lookRefusal, lookSaid, lookTokens, rowHeight, scaleOf, STACKS } from '../core/looks.ts';
+export type { Appearance, AppearanceWords, Look, LookSetting, LookSettingInfo, LookWord } from '../core/looks.ts';
 export type { SettingsPageOptions } from './settings.tsx';
 export { ViewBody } from './viewbody.tsx';
 export { canPeekStep, PEEK_MOST, peekOpen, Peeks, peekShown, peekStep, peekWidth, peekWidthWithin, peekWithout } from '../core/peek.ts';

@@ -4,6 +4,17 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.170.0 (2026-12-15)
+
+The look switch's words and order are the app's to say (moonglass-124, mythwright-client's gap 297).
+
+- `wearAppearance` (and `wearLooks`) take `order`, the three in the order offered, and `names`, what any is called:
+  `{ order: ['system', 'light', 'dark'], names: { system: 'Automatic' } }` says Mythwright's Automatic, Light, Dark. The
+  switch, Help's look settings, the palette's commands and the key going round them follow; the kit's Dark, Light,
+  Follow the system where an app says nothing. A wrong order or name is refused in a sentence (`appearanceWords`).
+- `appearanceWordsOf(app)` reads them back. The starter says them with `?appearance=app`.
+- `test/lookwords.test.ts`; `test/appearance.mjs` covers the kit's words and an app's own.
+
 ## 0.169.0 (2026-12-15)
 
 No two parts share a root class (moonglass-123, mythwright-client's gap 296).

@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { APPEARANCE_NAMES, APPEARANCES, appearanceOf, applyLight, hasLight, isLight, LIGHT_THEMES, nextAppearance, LOOK_SETTINGS, lookRefusal, lookSaid, lookTokens, rowHeight, scaleOf, STACKS, USUAL, wordOf } from '../src/core/looks.ts';
+import { APPEARANCE_NAMES, APPEARANCES, appearanceOf, appearanceWords, KIT_APPEARANCE_WORDS, applyLight, hasLight, isLight, LIGHT_THEMES, nextAppearance, LOOK_SETTINGS, lookRefusal, lookSaid, lookTokens, rowHeight, scaleOf, STACKS, USUAL, wordOf } from '../src/core/looks.ts';
 import { checkTokens, cssValueOf, KIT_TOKENS, Tokens } from '../src/core/tokens.ts';
 import { THEMES } from '../src/core/tiers.ts';
 
@@ -148,4 +148,16 @@ test("each look carried over says every colour token for its dark and its light 
   // Grid iron's ground and accent, dark and light, as its client has them.
   assert.match(css, /:root\[data-theme='grid-iron'\] \{\n {2}--mg-bg: #0c0c0c;/);
   assert.match(css, /:root\[data-theme='grid-iron'\]\[data-light\] \{\n {2}--mg-bg: #f1f1f1;/);
+});
+
+test("the look switch's words and order are the app's to say, the kit's where it says none, a mistake a sentence", () => {
+  assert.deepEqual(appearanceWords(), KIT_APPEARANCE_WORDS);
+  const own = appearanceWords(['system', 'light', 'dark'], { system: 'Automatic' });
+  assert.deepEqual(own.order.map((one) => own.names[one]), ['Automatic', 'Light', 'Dark']);
+  assert.equal(nextAppearance('dark', own.order), 'system');
+  assert.equal(nextAppearance('system', own.order), 'light');
+  assert.throws(() => appearanceWords(['system', 'light']), /each once, in the order offered/);
+  assert.throws(() => appearanceWords(['system', 'light', 'light']), /each once/);
+  assert.throws(() => appearanceWords(undefined, { dusk: 'Dusk' }), /no choice "dusk"/);
+  assert.throws(() => appearanceWords(undefined, { dark: '' }), /one line of words, at most 40 characters/);
 });

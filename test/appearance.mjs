@@ -2,7 +2,8 @@
 // following the system, turning light and dark with it while open; its View menu offers Dark, Light and Follow the
 // system, the one chosen checked; Alt+Shift+L goes round them; the choice is kept across a reload and for the other
 // templates; every template has the three; every look the kit ships is drawn dark and light, its ground read; the
-// starter's menu has the switch at its foot, and the demo's palette the three. The shot `system-light`.
+// starter's menu has the switch at its foot, in the kit's words and in an app's own (Automatic, Light, Dark), and the
+// demo's palette the three. The shot `system-light`.
 //
 //   node test/appearance.mjs [address] [--accept]   the address defaults to http://127.0.0.1:7791 (./serve first)
 
@@ -142,6 +143,22 @@ try {
   const startKept = await starter.evaluate(() => localStorage.getItem('moonglass.look.appearance'));
   said(startDark.theme === 'system' && !startDark.light && segment && startLight && startNext && startKept === 'system' && (await unreachable(starter)).length === 0, `the starter is in the system look, its menu's foot the switch (${segment}), Light pressed turning it light, Alt+Shift+L on to following the system (${startKept})`);
   await starter.close();
+
+  // The starter in an app's own words and order: Automatic, Light, Dark, Alt+Shift+L going round them in that order.
+  const own = await browser.newPage({ viewport: { width: 1280, height: 800 }, colorScheme: 'dark' });
+  await own.goto(`${address}/starter/?appearance=app`);
+  await own.waitForSelector('.starter');
+  await own.evaluate(() => localStorage.removeItem('moonglass.look.appearance'));
+  await own.keyboard.press('Alt+m');
+  await own.waitForSelector('.mg-drawer [role="radio"]');
+  const words = await own.locator('.mg-drawer [role="radio"]').allTextContents();
+  const ownNames = await own.evaluate(() => ['look.appearance.system', 'look.appearance.light', 'look.appearance.dark'].map((id) => window.moonglassDemo.app.commands.get(id)?.name ?? ''));
+  await own.keyboard.press('Escape');
+  await own.evaluate(() => document.activeElement?.blur());
+  await own.keyboard.press('Alt+Shift+L');
+  const ownNext = await own.waitForFunction(() => localStorage.getItem('moonglass.look.appearance') === 'light', null, { timeout: 3000 }).then(() => true, () => false);
+  said(words.map((one) => one.trim()).join(', ') === 'Automatic, Light, Dark' && ownNames.join(', ') === 'Look: automatic, Look: light, Look: dark' && ownNext, `an app's own words and order: the switch offers ${words.join(', ')}, the palette ${ownNames.join(', ')}, and Alt+Shift+L goes from Automatic to Light`);
+  await own.close();
 
   // The demo: its palette's three.
   const demo = await browser.newPage({ viewport: { width: 1280, height: 800 }, colorScheme: 'light' });

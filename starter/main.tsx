@@ -276,7 +276,9 @@ function Shell() {
 applyTier(document.documentElement, 'reduced', matchMedia('(prefers-reduced-motion: reduce)').matches);
 // The system look, dark, light or following the system (Alt+Shift+L, or the menu's foot), kept between visits.
 applyTheme(document.documentElement, 'system');
-wearAppearance(app, { keys: 'alt+shift+l' });
+// `?appearance=app` says the switch in an app's own words and order, as Mythwright's client says them (moonglass-124).
+const ownWords = new URLSearchParams(location.search).get('appearance') === 'app';
+wearAppearance(app, { keys: 'alt+shift+l', ...(ownWords ? { order: ['system', 'light', 'dark'] as const, names: { system: 'Automatic' } } : {}) });
 hearKeys(app);
 render(<Shell />, document.getElementById('root')!);
 (window as unknown as { moonglassDemo: { app: MoonGlass } }).moonglassDemo = { app };

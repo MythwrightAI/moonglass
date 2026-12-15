@@ -5,8 +5,8 @@
 // draw them for a settings section.
 
 import type { MoonGlass } from '../core/app.ts';
-import type { Appearance, Look, LookSetting } from '../core/looks.ts';
-import { APPEARANCE_KEY, APPEARANCE_NAMES, APPEARANCES, appearanceOf, applyLight, isLight, LOOK_SETTINGS, lookTokens, nextAppearance, USUAL } from '../core/looks.ts';
+import type { Appearance, AppearanceWords, Look, LookSetting } from '../core/looks.ts';
+import { APPEARANCE_KEY, appearanceOf, appearanceWords, applyLight, isLight, KIT_APPEARANCE_WORDS, LOOK_SETTINGS, lookTokens, nextAppearance, USUAL } from '../core/looks.ts';
 import type { OwnColours } from '../core/owncolours.ts';
 import { ownColourList, unreadableColours } from '../core/owncolours.ts';
 import { Segmented } from './tabstrip.tsx';
@@ -61,7 +61,17 @@ export interface WearAppearance {
   keys?: string | null;
   /** Where the app starts before the person has said (following the system unless it says otherwise). */
   init?: Appearance;
+  /** The order the switch offers the three in (moonglass-124): the kit's Dark, Light, Follow the system unless said. */
+  order?: readonly Appearance[];
+  /** What any of them is called where it is offered, as `{ system: 'Automatic' }`; the kit's names for the rest. */
+  names?: Partial<Record<Appearance, string>>;
 }
+
+/** The switch's words each app wore, read by the switch drawn and the settings. */
+const WORDS = new WeakMap<MoonGlass, AppearanceWords>();
+
+/** The look switch's words and order for an app: its own where it said them (`wearAppearance`), else the kit's. */
+export const appearanceWordsOf = (app: MoonGlass): AppearanceWords => WORDS.get(app) ?? KIT_APPEARANCE_WORDS;
 
 /**
  * The look switch (moonglass-104): registers the setting (Dark, Light, Follow the system, the last first), a palette
@@ -69,23 +79,28 @@ export interface WearAppearance {
  * and keeps each one made; and keeps the root light or dark by it, following the system's own as it changes while the
  * page is open. The function handed back takes it all away.
  */
-export function wearAppearance(app: MoonGlass, { theme, listen, kept, keys = null, init = 'system' }: WearAppearance = {}): () => void {
+export function wearAppearance(app: MoonGlass, { theme, listen, kept, keys = null, init = 'system', order, names }: WearAppearance = {}): () => void {
   const undo: Array<() => void> = [];
+  // The app's words, held to their shape (a mistake thrown as a sentence), and the kit's where it says none.
+  const words = order === undefined && names === undefined ? KIT_APPEARANCE_WORDS : appearanceWords(order, names);
+  WORDS.set(app, words);
+  undo.push(() => WORDS.delete(app));
   const root = typeof document === 'undefined' ? null : document.documentElement;
   const themeNow = theme ?? (() => root?.dataset.theme ?? 'moon');
   const store = kept === undefined ? pageStorage() : kept;
   const system = typeof matchMedia === 'undefined' ? null : matchMedia('(prefers-color-scheme: light)');
   const now = () => appearanceOf(app.settingValues.get<string>(APPEARANCE_SETTING));
   if (!app.settings.get(APPEARANCE_SETTING)) {
-    undo.push(app.settings.add({ id: APPEARANCE_SETTING, name: 'Light or dark', init: 'system', choices: [...APPEARANCES], hint: 'Dark, light, or following the system as it changes.' }));
+    undo.push(app.settings.add({ id: APPEARANCE_SETTING, name: 'Light or dark', init: 'system', choices: [...words.order], hint: `${words.order.map((one) => words.names[one]).join(', ')}.` }));
   }
   const keptOne = store?.read(APPEARANCE_KEY);
   if (keptOne !== null && keptOne !== undefined && appearanceOf(keptOne) === keptOne) app.settingValues.set(APPEARANCE_SETTING, keptOne);
   else if (init !== 'system') app.settingValues.set(APPEARANCE_SETTING, init);
-  for (const one of APPEARANCES) {
-    undo.push(app.commands.add({ id: appearanceCommand(one), name: `Look: ${APPEARANCE_NAMES[one].toLowerCase()}`, paletteOnly: true, checked: () => now() === one, run: () => app.settingValues.set(APPEARANCE_SETTING, one) }));
+  for (const one of words.order) {
+    undo.push(app.commands.add({ id: appearanceCommand(one), name: `Look: ${words.names[one].toLowerCase()}`, paletteOnly: true, checked: () => now() === one, run: () => app.settingValues.set(APPEARANCE_SETTING, one) }));
   }
-  undo.push(app.commands.add({ id: appearanceCommand('next'), name: 'Look: dark, light or following the system, the next', paletteOnly: !keys, run: () => app.settingValues.set(APPEARANCE_SETTING, nextAppearance(now())) }));
+  const round = words === KIT_APPEARANCE_WORDS ? 'Look: dark, light or following the system, the next' : `Look: ${words.order.map((one) => words.names[one].toLowerCase()).join(', ').replace(/, ([^,]*)$/, ' or $1')}, the next`;
+  undo.push(app.commands.add({ id: appearanceCommand('next'), name: round, paletteOnly: !keys, run: () => app.settingValues.set(APPEARANCE_SETTING, nextAppearance(now(), words.order)) }));
   if (keys) undo.push(app.keymaps.add({ id: 'moonglass.appearance', bindings: [{ keys, command: appearanceCommand('next'), context: 'anywhere', layer: 'builtin' }] }));
   let worn: Appearance = now();
   const wear = () => {
@@ -113,7 +128,7 @@ export function wearAppearance(app: MoonGlass, { theme, listen, kept, keys = nul
   };
 }
 
-export interface WearLooks {
+export interface WearLooks extends Pick<WearAppearance, 'order' | 'names'> {
   /** The look's name (the theme on the root), read as the page is worn. */
   theme: () => string;
   /** Hears the theme change. */
@@ -140,8 +155,8 @@ export function lookOfSettings(app: MoonGlass): Look {
  * Wears the look switch (`wearAppearance`) and registers the look's words, a palette command for each, keeping the page
  * wearing them through `app.tokens`. The function handed back takes them away.
  */
-export function wearLooks(app: MoonGlass, { theme, listen, kept, keys, init }: WearLooks): () => void {
-  const undo: Array<() => void> = [wearAppearance(app, { theme, listen, kept, keys, init })];
+export function wearLooks(app: MoonGlass, { theme, listen, kept, keys, init, order, names }: WearLooks): () => void {
+  const undo: Array<() => void> = [wearAppearance(app, { theme, listen, kept, keys, init, order, names })];
   for (const { setting, label, says, words } of LOOK_SETTINGS) {
     const id = lookSettingId(setting);
     undo.push(app.settings.add({ id, name: label, init: USUAL, choices: words.map((one) => one.word), hint: `A look's ${label.toLowerCase()}: ${says}.` }));
@@ -155,10 +170,12 @@ export function wearLooks(app: MoonGlass, { theme, listen, kept, keys, init }: W
   };
 }
 
-/** The look switch drawn: Dark, Light and Follow the system, a Segmented of three (`height` its own). */
+/** The look switch drawn: the three in the app's words and order (Dark, Light and Follow the system unless it said), a
+ *  Segmented of three (`height` its own). */
 export function AppearanceSwitch({ app, height }: { app: MoonGlass; height?: number }) {
   useHeard((heard) => app.settingValues.listen(heard));
-  return <Segmented label="Light or dark" options={APPEARANCES} value={appearanceOf(app.settingValues.get<string>(APPEARANCE_SETTING))} onChange={(one) => app.settingValues.set(APPEARANCE_SETTING, one)} names={APPEARANCE_NAMES} height={height} />;
+  const words = appearanceWordsOf(app);
+  return <Segmented label="Light or dark" options={words.order} value={appearanceOf(app.settingValues.get<string>(APPEARANCE_SETTING))} onChange={(one) => app.settingValues.set(APPEARANCE_SETTING, one)} names={words.names} height={height} />;
 }
 
 /**
