@@ -2,6 +2,7 @@
 // asks for, Turn on and Turn off, and its settings while it is on. Every rule is the core's (`core/extensions.ts`);
 // this draws and listens.
 
+import type { ComponentChildren } from 'preact';
 import { useState } from 'preact/hooks';
 import type { MoonGlass } from '../core/app.ts';
 import type { Extension } from '../core/extensions.ts';
@@ -11,15 +12,16 @@ import { useHeard } from './workbench.tsx';
 
 const sentence = (error: unknown) => (error instanceof Error ? error.message : String(error));
 
-export function ExtensionsView({ app }: { app: MoonGlass }) {
+/** The extensions offered. `empty` is what is said where there are none: words, or what the app draws, as how one comes to be there. */
+export function ExtensionsView({ app, empty = 'No extensions are offered here.' }: { app: MoonGlass; empty?: ComponentChildren }) {
   useHeard((heard) => {
     const unlisten = [app.extensions.listen(heard), app.extensions.available.listen(heard), app.settings.listen(heard), app.settingValues.listen(heard)];
     return () => unlisten.forEach((one) => one());
   });
   const offered = app.extensions.available.list();
+  if (offered.length === 0) return <div class="mg-extensions">{typeof empty === 'string' ? <p class="mg-ext-none">{empty}</p> : empty}</div>;
   return (
     <div class="mg-extensions" role="list" aria-label="Extensions">
-      {offered.length === 0 && <p class="mg-ext-none">No extensions are offered here.</p>}
       {offered.map((extension) => (
         <ExtensionCard key={extension.id} app={app} extension={extension} />
       ))}

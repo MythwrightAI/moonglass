@@ -450,7 +450,7 @@ app.views.add({ id: 'notes', title: 'Notes', glyph: 'note', home: 'drawer-lower'
 // they connect.
 const file = new OpenFile();
 app.views.add({ id: 'files', title: 'Files', glyph: 'folder', home: 'drawer-lower', body: { kind: 'custom', component: () => <DemoFiles app={app} file={file} /> } });
-app.views.add({ id: 'extensions', title: 'Extensions', glyph: 'plug', home: 'drawer-lower', body: { kind: 'custom', component: () => <ExtensionsView app={app} /> } });
+app.views.add({ id: 'extensions', title: 'Extensions', glyph: 'plug', home: 'drawer-lower', body: { kind: 'custom', component: () => <ExtensionsView app={app} empty="No extensions are offered here. One is added in the app's own code: docs/extensions.md says how." /> } });
 app.extensions.useStore(storageStore(localStorage, 'moonglass-demo-extensions'));
 app.extensions.available.add(googleDrive());
 

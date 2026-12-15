@@ -52,7 +52,7 @@ void app.extensions.restore();                                            // tur
 ```
 
 and shows `<ExtensionsView app={app} />` in a view (each extension, what it needs, a field for each thing it asks,
-Turn on and Turn off, and its settings) and `<FilesView app={app} onOpen={...} />` where files are opened.
+Turn on and Turn off, and its settings; with none offered, `empty`, the app's words or what it draws) and `<FilesView app={app} onOpen={...} />` where files are opened.
 
 ## A file source
 

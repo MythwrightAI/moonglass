@@ -86,6 +86,12 @@ try {
     return { sources: app.fileSources.list().map((one) => one.id), commands: app.commands.list().filter((one) => one.id.startsWith('google-drive')).length };
   });
   said(after.sources.join(',') === 'local' && after.commands === 0, `turned off, Drive's source and commands are gone (${after.sources.join(', ')})`);
+  await page.evaluate(() => {
+    const { available } = window.moonglassDemo.app.extensions;
+    for (const one of available.list()) available.remove(one.id);
+  });
+  const none = await page.locator('.mg-extensions .mg-ext-none').textContent({ timeout: 5000 }).catch(() => null);
+  said(none?.includes('docs/extensions.md says how') && (await page.locator('.mg-extensions[role="list"]').count()) === 0, `with none offered, the app's own sentence is said ("${none}")`);
   said(leaving.length === 0, `no request left this machine${leaving.length ? `: ${leaving.join(', ')}` : ''}`);
 } finally {
   await browser.close();
