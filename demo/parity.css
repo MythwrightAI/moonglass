@@ -723,3 +723,19 @@
   gap: 2px;
   font-size: calc(12.5px * var(--mg-size));
 }
+
+/* The Page columns (demo/pagecolumns.tsx, moonglass-126): rows of columns, one in a narrow box. */
+.demo-pagecolumns {
+  max-width: 760px;
+  padding: 16px 20px;
+}
+
+.demo-pagecolumns-said {
+  margin: 0;
+  color: var(--mg-dim);
+  font-size: calc(12px * var(--mg-size));
+}
+
+.demo-pagecolumns-narrow {
+  width: 480px;
+}

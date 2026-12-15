@@ -4,6 +4,18 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.175.0 (2026-12-15)
+
+A page's blocks in columns (moonglass-126, the second of M8's five parts).
+
+- `LayoutColumns` lays two to four children side by side as Mythwright's page does: 20 px apart, 10 px over and under,
+  each column's blocks 8 px apart, even unless the app hands `shares` (decision 0169).
+- Where the app gives `onShares`, a handle stands in each gap: dragged, the widths follow at most once a frame and the app
+  is told once as it is let go, Esc calling it off; by the keys a separator, the arrows 2%, Shift 8%, Home and End to the
+  least. No column is narrower than 15%. Under 560 px of its own width the columns stand one over another, no handles.
+- The sums are pure in `src/core/pagecolumns.ts` (`test/pagecolumns.test.ts`). The demo's Page columns (from the
+  palette); `test/pagecolumns.mjs` with the shot `page-columns`.
+
 ## 0.174.0 (2026-12-15)
 
 Three checks that failed in the whole suite at 0.171.0, each fixed at its cause.

@@ -332,3 +332,6 @@ export type { Tour, TourBox, TourDo, TourState, TourStep, TourTarget } from '../
 export { bridgeTour, tourScript, withTourScript } from '../core/tourbridge.ts';
 export { MENTION_CARD_MS, MENTION_KINDS, MentionChip } from './mention.tsx';
 export type { MentionChipProps, MentionKind } from './mention.tsx';
+export { LayoutColumns } from './pagecolumns.tsx';
+export type { LayoutColumnsProps } from './pagecolumns.tsx';
+export { COLUMN_GAP, EDGE_STEP, evenShares, LEAST_SHARE, movedEdge, sharesOf as columnSharesOf, STACK_BELOW, stacked } from '../core/pagecolumns.ts';

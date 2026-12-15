@@ -214,3 +214,4 @@ that exists, and this index to every entry with its status and date.
 | [0166](0166-petals-pass-behind-what-is-read.md) | Petals pass behind what is read | accepted | 2026-12-14 |
 | [0167](0167-snow-and-rain.md) | Snow and rain | accepted | 2026-12-14 |
 | [0168](0168-a-mention-as-mythwrights.md) | A mention as Mythwright's | accepted | 2026-12-15 |
+| [0169](0169-a-pages-blocks-in-columns.md) | A page's blocks in columns | accepted | 2026-12-15 |

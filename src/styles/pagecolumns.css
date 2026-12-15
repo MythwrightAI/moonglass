@@ -1,0 +1,63 @@
+/* A page's blocks in columns (moonglass-126, M8; decision 0169), as Mythwright's page lays them (`layoutblocks.css`):
+   10 px over and under, side by side 20 px apart, each column its blocks 8 px apart; one over another where the row is
+   narrow. The handle between two is the gap, its mark a line 2 px wide down its middle as it is pointed at, held or
+   given the keyboard, in the accent as the dock's edges are. */
+.mg-columns {
+  position: relative;
+  display: grid;
+  grid-template-columns: var(--mg-columns, repeat(2, minmax(0, 1fr)));
+  gap: 20px;
+  margin: 10px 0;
+}
+
+.mg-columns[data-stacked] {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.mg-columns-column {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.mg-columns-column > :first-child {
+  margin-top: 0;
+}
+
+.mg-columns-column > :last-child {
+  margin-bottom: 0;
+}
+
+.mg-columns-edge {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 20px;
+  margin-left: -10px;
+  cursor: col-resize;
+  touch-action: none;
+  outline: none;
+}
+
+.mg-columns-edge::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: calc(50% - 1px);
+  width: 2px;
+  background: transparent;
+  transition: background-color var(--mg-fast) var(--mg-ease);
+}
+
+.mg-columns-edge:hover::after,
+.mg-columns-edge:focus-visible::after,
+.mg-columns[data-held] .mg-columns-edge:active::after {
+  background: var(--mg-accent);
+}
+
+.mg-columns[data-held],
+.mg-columns[data-held] * {
+  user-select: none;
+}

@@ -441,12 +441,16 @@ left as Prose's code with Copy, one whose drawing throws left as code with the f
 under them, a page and a card as chips 5 px in with a 14 px icon 4 px before a title at 500 over a 1 px rule, measured as
 Mythwright's, in a message's words and a field's value alike; who they are shown as one is pointed at or has the
 keyboard and put away by Esc, a chip opened by a press, Enter and Space, alike at flat; the shot `mention-chips`),
+`node test/pagecolumns.mjs` (the Page columns in grid iron: a page's blocks in columns as Mythwright's page lays them, 10 px
+over and under, 20 px apart and as wide as each other, a column's blocks 8 px apart, three even, one over another in a box
+under 560 px with no handle; the handle dragged 100 px with the app told once as it is let go, Esc putting it back, → 2%,
+Shift+→ 8% and Home by the keys, alike at flat; the shot `page-columns`),
 `node test/frame.mjs` (the demo with no strip on its main group, Search among the rail's places, panels meeting on one line, with no rim
 a page to the dock's edges, and the Inbox's count gone once read; the shot `frame-bare`),
 `node test/desktop.mjs` (the frame's desktop chrome as the desktop window frames the demo: nothing in a browser, the
 top claimed, the three buttons flush with the corner, drag regions, edges, maximised, macOS's room kept) and
 `node test/shots.mjs` (the tabs in every look and the starter, into `docs/shots/`; look at them, and commit them).
-All one hundred and fifty-five use `src/check/browser.mjs`.
+All one hundred and fifty-six use `src/check/browser.mjs`.
 
 **Shots are held to baselines** (0026): every shot a check takes is compared with its baseline in
 `docs/shots/baseline/` as a person sees it (anti-aliasing forgiven, canvases and running figures hidden), and the
@@ -508,7 +512,8 @@ never a deletion.
   `wearLooks`, dark, light or following the system by `wearAppearance`, every look both and `system` the first (0158),
   the switch's words and order the app's by `order` and `names` (moonglass-124); **a refusal or an error is drawn in `var(--mg-error)`** (0066). **Markdown is drawn by `Prose`** from plain values, never as HTML; an image only through the app's
   `resolveImage` (0062), a fenced block of a language the app knows by its `fences` (moonglass-125); a mention of a person, agent, page or
-  card a `MentionChip`, drawn through a mark or in a field, who it is and what it opens the app's (0168); a page under it as a block where the app names it (`pageBlock`, 0079).
+  card a `MentionChip`, drawn through a mark or in a field, who it is and what it opens the app's (0168); a page's blocks in columns a `LayoutColumns`, its widths the
+  app's as shares, moved by a handle or the keys and stacked when narrow (0169); a page under it as a block where the app names it (`pageBlock`, 0079).
 - **The desktop window is `moonglass-window`** (0049): an app runs in it unchanged; what it knows of the window is
   `src/core/desktop.ts` (`isDesktop()`), and its top is drawn by `desktopChrome()` (the kit's `TopBar` draws it), with
   `data-drag-region` on what moves the window. The window's crate keeps Mythwright's rules: no `unsafe`, clippy
