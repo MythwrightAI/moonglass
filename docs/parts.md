@@ -2374,3 +2374,25 @@ message.nameInk = 'var(--mg-agent)';
   the standing box as Mythwright's `.visual-standing`, its clock its own.
 
 `test/simplayed.test.ts`; `test/played.mjs` with the shot `standing` (the demo's Played page).
+
+## A framed page's palette, and the bar over it
+
+```tsx
+// In the page (or written into it by `withPaletteScript(html, hostWord)`):
+//   <meta name="palette" content="background: --bg; panel: --panel; accent: --accent">
+bridgePalette(hostWord);
+
+// In the host:
+const frame = useRef<HTMLIFrameElement>(null);
+const colours = usePalette(frame, hostWord); // or useFramePalette(frame, hostWord, coloursTheAppKeeps)
+<PaletteBar palette={colours.palette} colours={colours.set} onChange={colours.change} onReset={colours.reset}>
+  {/* the app's own tools */}
+</PaletteBar>
+<iframe ref={frame} sandbox="allow-scripts" src={wayIn} />
+```
+
+- Decision 0157 (moonglass-102): the page names its colours and their variables on `:root`; the host says hello, hears
+  the palette from that frame alone, and sets colours whole by name; a six-digit hex keeps each variable's own
+  transparency; Reset is an empty set. `KIT_PALETTE` is the kit's tokens as a palette line.
+
+`test/framepalette.test.ts`; `test/framedcolours.mjs` with the shot `colour-bar` (the demo's Framed colours page).

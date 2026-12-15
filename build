@@ -20,6 +20,13 @@ mkdir -p "$here/dist"
 cp "$here/demo/index.html" "$here/dist/index.html"
 # A page the demo loads at an address of its own into a frame of no origin (moonglass-98).
 cp "$here/demo/framedsim.html" "$here/dist/framedsim.html"
+# A page that says its palette (moonglass-102), the page's side written into it as an app writes it into a page it
+# serves (`withPaletteScript`), in the demo's word; node runs the kit's TypeScript as it is.
+node --input-type=module -e "
+import { readFileSync, writeFileSync } from 'node:fs';
+import { withPaletteScript } from '$here/src/core/framepalette.ts';
+writeFileSync('$here/dist/palettepage.html', withPaletteScript(readFileSync('$here/demo/palettepage.html', 'utf8'), 'moonglass-demo'));
+"
 mode=--minify
 [ "${1:-}" = --watch ] && mode=--watch
 # The starter is built too, into dist/starter/, so it is known to bundle (and served beside the demo).

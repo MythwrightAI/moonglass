@@ -306,3 +306,7 @@ export { choiceColumns, choiceKey, choiceMoved, choiceOfKey, choicesFound, choic
 export type { ChoiceGroup, ListedChoice } from '../core/choicelist.ts';
 export { ToneChoice, ToneMark } from './tones.tsx';
 export type { ToneChoiceProps, ToneMarkProps } from './tones.tsx';
+export { PaletteBar, useFramePalette, usePalette } from './framepalette.tsx';
+export type { PaletteBarProps } from './framepalette.tsx';
+export { bridgePalette, KIT_PALETTE, paletteHeard, paletteHello, paletteScript, paletteSet, readPalette, saysPalette, withPalette, withPaletteScript } from '../core/framepalette.ts';
+export type { PaletteColour, PaletteDeclared } from '../core/framepalette.ts';

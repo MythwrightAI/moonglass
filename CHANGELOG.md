@@ -4,6 +4,22 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.158.0 (2026-12-14)
+
+A framed page's palette, said by the page and changed by the host, and a bar of tools over it (moonglass-102, the
+owner's word; decision 0157).
+
+- `<meta name="palette" content="name: --var …">`: a page says the colours it is drawn with; `KIT_PALETTE` is the kit's
+  tokens so, and an editor template exported as one file says it (`scripts/template.mjs`).
+- The page's side, `bridgePalette(word)`: its palette said to its parent (on the hello, and once as it loads), the
+  colours set by `{ <word>: 'palette', set }` on `:root`, a six-digit hex keeping each variable's transparency, a name
+  left out put back; its parent alone heard. `paletteScript` and `withPaletteScript` write it into a page as it is.
+- The host's side: `paletteHello`, `paletteSet` and `paletteHeard` in `src/core/framepalette.ts`; `useFramePalette`
+  and `usePalette`.
+- `PaletteBar`: a row an app adds its tools to, the colours first, a swatch each with its name opening `ColourField`
+  with its picker, Done and Esc, Reset; a colour set marked by a straight accent bar, never a glow.
+- The demo's Framed colours page; `test/framepalette.test.ts` and `test/framedcolours.mjs` with the shot `colour-bar`.
+
 ## 0.157.0 (2026-12-14)
 
 A page played in a frame from an address, and what stands while a thing is made, as Mythwright's Visual (moonglass-97,

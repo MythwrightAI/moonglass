@@ -1,0 +1,109 @@
+/* The row of tools over a framed page, its colours first (`PaletteBar`, moonglass-102): a swatch each with its name,
+   the one set marked by a straight accent bar under it, never a glow; the colour field in the row while one is
+   changed. Square corners, as the kit's. */
+.mg-colourbar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  min-height: calc(34px * var(--mg-tall, 1));
+  padding: 0 4px 0 10px;
+  color: var(--mg-dim);
+  font-size: calc(12px * var(--mg-size, 1));
+}
+
+.mg-colourbar-colours,
+.mg-colourbar-tools,
+.mg-colourbar-editing {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+/* The colours take the room they need first; what the bar says at its end has what is left, cut short. */
+.mg-colourbar-colours {
+  flex: 0 1 auto;
+}
+
+.mg-colourbar-said {
+  flex: none;
+  color: var(--mg-faint, var(--mg-dim));
+}
+
+.mg-colourbar-swatches {
+  display: flex;
+  gap: 2px;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.mg-colourbar-swatch {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 5px;
+  height: calc(24px * var(--mg-tall, 1));
+  padding: 0 6px;
+  border: 0;
+  border-radius: var(--mg-radius);
+  background: transparent;
+  color: var(--mg-dim);
+  font: inherit;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.mg-colourbar-swatch:hover,
+.mg-colourbar-swatch:focus-visible {
+  background: var(--mg-raised-solid);
+  color: var(--mg-text);
+  outline: none;
+}
+
+.mg-colourbar-swatch[data-set] {
+  color: var(--mg-text);
+  box-shadow: inset 0 -2px 0 var(--mg-accent);
+}
+
+.mg-colourbar-chip {
+  flex: none;
+  width: 12px;
+  height: 12px;
+  border-radius: 0;
+  box-shadow: 0 0 0 1px var(--mg-line-strong);
+}
+
+.mg-colourbar-name {
+  flex: none;
+  color: var(--mg-text);
+}
+
+.mg-colourbar-editing .mg-colourfield {
+  flex: none;
+  width: 140px;
+}
+
+.mg-colourbar-editing .mg-colourfield .mg-input {
+  width: 0;
+  min-width: 0;
+}
+
+.mg-colourbar .mg-button {
+  flex: none;
+  height: calc(26px * var(--mg-tall, 1));
+  padding: 0 10px;
+  font-size: calc(12px * var(--mg-size, 1));
+}
+
+.mg-colourbar-told {
+  flex: 1 1 0;
+  min-width: 0;
+  margin-left: auto;
+  text-align: right;
+  overflow: hidden;
+  color: var(--mg-faint, var(--mg-dim));
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

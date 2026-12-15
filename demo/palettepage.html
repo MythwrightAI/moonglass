@@ -1,0 +1,25 @@
+<!doctype html>
+<!-- A page that says its palette, framed by the demo's Framed colours page (moonglass-102): its colours CSS variables on
+     :root, named in its head; the build writes the page's side (`paletteScript`) in before </body>. -->
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'" />
+<meta name="palette" content="background: --bg; panel: --panel; text: --text; line: --line; accent: --accent" />
+<style>
+  :root { --bg: #0e1116; --panel: rgba(28, 33, 42, 0.8); --text: #e6e8ec; --line: rgba(230, 232, 236, 0.16); --accent: #46e3ff; }
+  body { margin: 0; padding: 16px; font: 13px/1.45 system-ui, sans-serif; color: var(--text); background: var(--bg); }
+  .panel { padding: 12px 14px; border: 1px solid var(--line); background: var(--panel); }
+  .act { display: inline-block; margin-top: 10px; padding: 4px 10px; background: var(--accent); color: var(--bg); }
+  h1 { margin: 0 0 8px; font-size: 15px; }
+  p { margin: 0; }
+</style>
+</head>
+<body>
+<div class="panel">
+  <h1>Shipments</h1>
+  <p>Three on the way, one held at the dock.</p>
+  <span class="act" id="act">Release</span>
+</div>
+</body>
+</html>

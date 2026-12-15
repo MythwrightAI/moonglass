@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 // Writes an editor template as one self-contained HTML file: its script and styles inside it, its options and layout
 // in a JSON block, nothing fetched, nothing kept. It runs in a sandboxed frame with no origin (ArgoFab's prototype
-// frame), so an agent starts a prototype from it in under a second and edits from there (docs/templates.md).
+// frame), so an agent starts a prototype from it in under a second and edits from there (docs/templates.md). Its head
+// says the kit's palette (`KIT_PALETTE`, moonglass-102), so the page round it may offer its colours to be changed.
 //
 //   node scripts/template.mjs <id> --out file.html [--options options.json|'{"…"}'] [--layout layout.json]
 //                                  [--title "…"] [--accent "#ff6b4a"] [--code module.ts]
@@ -18,6 +19,7 @@ import { fileURLToPath } from 'node:url';
 import { findTemplates, optionsOf, readLayout } from '../src/core/templates.ts';
 import { contentInfo } from '../src/templates/content/info.ts';
 import { simulationInfo } from '../src/templates/simulation/info.ts';
+import { KIT_PALETTE, PALETTE_META } from '../src/core/framepalette.ts';
 import { imageInfo } from '../src/templates/image/info.ts';
 import { sheetInfo } from '../src/templates/sheet/info.ts';
 import { videoInfo } from '../src/templates/video/info.ts';
@@ -175,6 +177,7 @@ const html = `<!doctype html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="generator" content="moon glass ${version}, template ${id}">
+<meta name="${PALETTE_META}" content="${KIT_PALETTE}">
 <title>${title.replace(/[<&]/g, (c) => (c === '<' ? '&lt;' : '&amp;'))} · ${chosen.info.name}</title>
 <style>${safe(styles.outputFiles[0].text)}</style>
 </head>

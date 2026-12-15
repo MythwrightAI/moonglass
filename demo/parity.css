@@ -538,3 +538,26 @@
   display: flex;
   gap: 8px;
 }
+
+/* The Framed colours page (moonglass-102): the bar over the framed page, one box. */
+.demo-colours {
+  display: grid;
+  gap: 12px;
+  padding: 16px;
+}
+
+.demo-colours-box {
+  border: 1px solid var(--mg-line-strong);
+  border-radius: var(--mg-radius);
+}
+
+.demo-colours-box > .mg-colourbar {
+  border-bottom: 1px solid var(--mg-line);
+}
+
+.demo-colours-frame {
+  display: block;
+  width: 100%;
+  height: 220px;
+  border: 0;
+}

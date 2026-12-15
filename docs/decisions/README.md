@@ -202,3 +202,4 @@ that exists, and this index to every entry with its status and date.
 | [0154](0154-a-page-being-written.md) | A page being written: the app's Comment, a page's line, the grip alone, sides as written | accepted | 2026-12-14 |
 | [0155](0155-the-targeting-display-in-the-looks-own-colours.md) | The targeting display in the look's own colours | accepted | 2026-12-14 |
 | [0156](0156-a-page-played-in-a-frame-and-what-stands-while-it-is-made.md) | A page played in a frame, a frame from an address, and what stands while a thing is made | accepted | 2026-12-14 |
+| [0157](0157-a-framed-pages-palette.md) | A framed page's palette, said by the page and changed by the host | accepted | 2026-12-14 |
