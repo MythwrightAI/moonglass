@@ -458,12 +458,15 @@ the shot `diagrams`),
 Reset view, Fit and Floor and how large it is and its triangles at 12 px, the model drawn by the three module and asking
 for no frame at rest, = nearer and 0 as first seen by the keys, Floor by Space, a stage reading and one that cannot draw
 saying so, alike at flat; the shot `model-stage`),
+`node test/pins.mjs` (the Pins: a pin's thread opened by a press and by Enter and closed by Esc, an Esc in the same instant
+as the press that opens a thread or places a draft closing it, a resolved pin folded away until Show resolved, alike at
+flat),
 `node test/frame.mjs` (the demo with no strip on its main group, Search among the rail's places, panels meeting on one line, with no rim
 a page to the dock's edges, and the Inbox's count gone once read; the shot `frame-bare`),
 `node test/desktop.mjs` (the frame's desktop chrome as the desktop window frames the demo: nothing in a browser, the
 top claimed, the three buttons flush with the corner, drag regions, edges, maximised, macOS's room kept) and
 `node test/shots.mjs` (the tabs in every look and the starter, into `docs/shots/`; look at them, and commit them).
-All one hundred and fifty-nine use `src/check/browser.mjs`.
+All one hundred and sixty use `src/check/browser.mjs`.
 
 **Shots are held to baselines** (0026): every shot a check takes is compared with its baseline in
 `docs/shots/baseline/` as a person sees it (anti-aliasing forgiven, canvases and running figures hidden), and the

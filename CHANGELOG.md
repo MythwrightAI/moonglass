@@ -4,6 +4,16 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.179.0 (2026-12-15)
+
+Pins hears Esc from the instant a thread opens (moonglass-129, found by ArgoFab's argofab-47).
+
+- `Pins` listened for Esc only once a thread or a draft was drawn, so an Esc pressed in the same instant as the press
+  that opened it was lost, and the thread stayed open. It now listens all along and closes what was asked to open,
+  drawn or not.
+- The demo's Pins (from the palette), comments pinned on a picture of the line; `test/pins.mjs`, which fails on the Pins
+  before this and passes with it.
+
 ## 0.178.0 (2026-12-15)
 
 A 3D model on its stage (moonglass-126, the last of M8's five parts).

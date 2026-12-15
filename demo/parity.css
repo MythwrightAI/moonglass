@@ -769,3 +769,21 @@
   height: 150px;
   border: 1px solid var(--mg-line);
 }
+
+/* The Pins (demo/pins.tsx, moonglass-129): comments pinned on a picture of the line. */
+.demo-pins {
+  display: grid;
+  gap: 12px;
+  justify-items: start;
+  padding: 16px 20px;
+}
+
+.demo-pins .mg-pins {
+  width: 640px;
+}
+
+.demo-pins-surface {
+  height: 360px;
+  border: 1px solid var(--mg-line);
+  background: repeating-linear-gradient(90deg, var(--mg-raised-solid) 0 80px, transparent 80px 82px), var(--mg-page-ground, var(--mg-bg));
+}

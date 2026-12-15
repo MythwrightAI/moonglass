@@ -32,22 +32,28 @@ export interface PinsProps {
 type Open = { kind: 'new'; x: number; y: number } | { kind: 'pin'; id: string } | null;
 
 export function Pins({ pins, active, onCreate, onReply, onResolve, names = {}, onPlace, children, label = 'Comments' }: PinsProps) {
-  const [open, setOpen] = useState<Open>(null);
+  const [open, setOpenDrawn] = useState<Open>(null);
   const [resolvedToo, setResolvedToo] = useState(false);
   const layer = useRef<HTMLDivElement>(null);
   const nameOf = (who: string) => names[who] ?? (who === 'person' ? 'You' : who);
+  // What is open as asked, before it is drawn: Esc is heard from the instant a thread or a draft is asked to open, not
+  // from when it is drawn, so one pressed in the same frame as the press that opened it closes it (moonglass-129).
+  const asked = useRef<Open>(null);
+  const setOpen = (next: Open) => {
+    asked.current = next;
+    setOpenDrawn(next);
+  };
 
   useEffect(() => {
-    if (!open) return;
     const shut = (event: KeyboardEvent) => {
-      if (event.key !== 'Escape') return;
+      if (event.key !== 'Escape' || !asked.current) return;
       event.preventDefault();
       event.stopPropagation();
       setOpen(null);
     };
     window.addEventListener('keydown', shut, true);
     return () => window.removeEventListener('keydown', shut, true);
-  }, [open]);
+  }, []);
   useEffect(() => {
     if (!active && open?.kind === 'new') setOpen(null);
   }, [active]);
@@ -84,7 +90,8 @@ export function Pins({ pins, active, onCreate, onReply, onResolve, names = {}, o
             data-pin={one.id}
             onClick={(event) => {
               event.stopPropagation();
-              setOpen(open?.kind === 'pin' && open.id === one.id ? null : { kind: 'pin', id: one.id });
+              const now = asked.current;
+              setOpen(now?.kind === 'pin' && now.id === one.id ? null : { kind: 'pin', id: one.id });
             }}
           >
             {one.number}
