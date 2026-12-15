@@ -100,6 +100,17 @@ for (const run of RUNS) {
       const gone = await page.waitForFunction(() => window.moonglassBubbles.probe().things.length === 0, null, { timeout: 5000 }).then(() => true, () => false);
       const left = (await probe(page)).things.length;
       said(gone && left === 0, `reduced motion: no petal is drawn (${left} left)`);
+      await page.waitForFunction(() => window.moonglassBubbles.stats().still, null, { timeout: 5000 }).catch(() => {});
+      const before = (await stats(page)).drawn;
+      const resting = await framesAsked(page, 1200);
+      const after = (await stats(page)).drawn;
+      said(after === before && resting.asked === 0, `reduced motion: its ground drawn, it draws and asks for no more frames (${after - before} drawn, ${resting.asked} asked for in 1.2 s)`);
+      await page.setViewportSize({ width: 1300, height: 800 });
+      const again = await page.waitForFunction((was) => window.moonglassBubbles.stats().drawn > was, after, { timeout: 5000 }).then(() => true, () => false);
+      said(again, 'reduced motion: the window made another size, its ground is drawn again');
+      await page.emulateMedia({ reducedMotion: 'no-preference' });
+      const back = await page.waitForFunction(() => window.moonglassBubbles.probe().things.length > 3, null, { timeout: 15000 }).then(() => true, () => false);
+      said(back, 'motion wanted again, the petals fall again');
       await page.close();
 
       // Over 30 s at 1440 by 900: no band round the question or the composer holds more than twice the average density.

@@ -250,7 +250,8 @@ layer.dispose();
   `restAfterBlur` milliseconds without the keyboard before it rests (15,000). The handle's `stats()` says the rung,
   the tier, whether it runs or why not, the frame rate and the time a frame takes.
 - It follows the page's tier: full is everything at 30 frames a second, reduced fewer and slower bubbles with none
-  popping at 24, flat nothing at all; reduced motion makes it near still at 4. It draws nothing while the tab is hidden
+  popping at 24, flat nothing at all; reduced motion makes the bubbles near still at 4,
+  and takes away what falls (flowers, snow, rain), whose ground is then drawn once and no more. It draws nothing while the tab is hidden
   or the window has been left for a while; a press, a key or a scroll on the page wakes it as `focus` does, so a window
   that tells no focus never leaves it resting. A device that cannot build the scene, or is lost at once, is let go and
   the rung below taken on a canvas of its own (decision 0045). It gives the GPU no frame while two of its own are

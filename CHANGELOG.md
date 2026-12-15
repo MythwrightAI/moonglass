@@ -4,6 +4,17 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.191.0 (2026-12-15)
+
+With motion off, a backdrop with nothing that moves draws once and then rests (moonglass-146).
+
+- The flowers, the snow and the rain have nothing on them with motion off, and the layer still drew their ground about
+  four times a second. It is now drawn once, and again only as the size, the tier, the motion or the scene changes: no
+  frame is asked for and no timer runs between. `stats().still` says so.
+- A scene says it by `still(pace)`. The bubbles do not: with motion off they are near still, not gone (0010), and keep
+  their four frames a second.
+- Nothing needed those frames: the composer's glass takes what is behind it from the page, not from the layer.
+
 ## 0.190.0 (2026-12-15)
 
 A tour waits for Next, with Autoplay a box on its card, and a stop lights what it speaks of (moonglass-147, from the owner,

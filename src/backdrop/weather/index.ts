@@ -86,6 +86,7 @@ function snowEngine(device: Device, first: SnowOptions, pageGround: string): Sce
     clearChanged: () => field.clearChanged(),
     // Nothing is kept off the content, so a resting layer is never woken to clear it.
     clearInside: () => false,
+    still: (pace) => calm(pace) && field.flakes.length === 0,
     clearRects: () => field.clear,
     inspect(x, y) {
       const hit = hitAt(field.flakes.map((one) => ({ id: one.id, x: one.x, y: one.y, reach: Math.max(10, one.size * 2.5), depth: one.depth })), x, y, field.clear);
@@ -140,6 +141,7 @@ function rainEngine(device: Device, first: RainOptions, pageGround: string): Sce
     },
     clearChanged: () => field.clearChanged(),
     clearInside: () => false,
+    still: (pace) => calm(pace) && field.drops.length === 0 && field.splashes.length === 0,
     clearRects: () => field.clear,
     stats: () => ({ target: field.target(count), things: field.drops.length, splashes: field.splashes.length, slant: Number(field.slant.toFixed(4)) }),
     probe: () => ({

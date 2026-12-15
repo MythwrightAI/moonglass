@@ -55,6 +55,11 @@ export interface SceneEngine {
   holdClear?(ms: number): void;
   /** The places the scene keeps clear moved: read them again now, not at the next regular read. */
   clearChanged?(): void;
+  /**
+   * Whether nothing it draws moves as things stand (reduced motion took all that fell): the layer then draws it once, and
+   * again only as something changes.
+   */
+  still?(pace: Pace): boolean;
   /** Reads the places kept clear now and says whether a thing is in the room kept round them (a resting layer asks). */
   clearInside?(): boolean;
   stats(): SceneStats;

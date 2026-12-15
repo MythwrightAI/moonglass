@@ -77,6 +77,8 @@ export interface BackdropStats {
   waited: number;
   /** The frames given to the GPU that it has not finished, as last told (never more than two while it draws). */
   inFlight: number;
+  /** Drawn, with nothing in it that moves: no frame is asked for until something changes. */
+  still: boolean;
   sceneStats: SceneStats | null;
 }
 
@@ -280,9 +282,12 @@ export function mountBackdrop(ask: BackdropAsk): BackdropHandle {
     return opening;
   };
 
+  // Drawn, and nothing in it moves: no frame is asked for until something changes.
+  let settled = false;
   /** Asks for a frame when the next is due, if it draws at all; otherwise asks for none and hides the canvas. */
   const wake = () => {
     if (gone) return;
+    settled = false;
     const now = state();
     canvas.dataset.state = now;
     canvas.style.visibility = now === 'off' ? 'hidden' : 'visible';
@@ -317,7 +322,7 @@ export function mountBackdrop(ask: BackdropAsk): BackdropHandle {
         });
 
   const unhear = frames.onFrame(() => {
-    if (gone || !engine || state() !== 'running') return;
+    if (gone || !engine || settled || state() !== 'running') return;
     const now = performance.now();
     if (waitOf(pace.fps, now - lastDrawn) > 0) {
       wake();
@@ -347,7 +352,8 @@ export function mountBackdrop(ask: BackdropAsk): BackdropHandle {
     drawn += 1;
     drawnAt.push(now);
     while (drawnAt.length && now - (drawnAt[0] ?? now) > 1000) drawnAt.shift();
-    wake();
+    if (engine.still?.(pace)) settled = true;
+    else wake();
   });
 
   const keep = (into: number[], ms: number) => {
@@ -451,6 +457,7 @@ export function mountBackdrop(ask: BackdropAsk): BackdropHandle {
         gpuMs: gpu.length ? mean(gpu) : null,
         waited,
         inFlight: device?.inFlight() ?? 0,
+        still: settled,
         sceneStats: engine?.stats() ?? null,
       };
     },

@@ -105,6 +105,9 @@ for (const run of RUNS) {
         await page.emulateMedia({ reducedMotion: 'reduce' });
         const gone = await page.waitForFunction(() => window.moonglassBubbles.probe().things.length === 0, null, { timeout: 5000 }).then(() => true, () => false);
         said(gone, `${scene}, reduced motion: none drawn`);
+        await page.waitForFunction(() => window.moonglassBubbles.stats().still, null, { timeout: 5000 }).catch(() => {});
+        const resting = await framesAsked(page, 1200);
+        said(resting.asked === 0, `${scene}, reduced motion: no more frames asked for (${resting.asked} in 1.2 s)`);
         await page.emulateMedia({ reducedMotion: 'no-preference' });
         await page.waitForFunction(() => window.moonglassBubbles.probe().things.length > 5, null, { timeout: 10000 });
         await page.evaluate(() => {
