@@ -1,46 +1,74 @@
-// The flowers on the 2D canvas (decisions 0015, 0166), the foot of the ladder: the same ground as the bubbles, and each
-// petal a shape in its own plane (the canvas's transform carries the plane's axes, so a petal turned edge-on is a
-// sliver), deeper at its base and paler at its tip, lit by the face it shows and flashing lighter as it turns edge-on,
-// a faint vein along it at full; fainter far off and where it passes behind what is read; a blossom five of them round a
-// golden centre.
+// The flowers on the 2D canvas (decisions 0015, 0176), the foot of the ladder: the same ground as the bubbles, and the same
+// triangles the other rungs draw. The canvas has none of its own, so each petal is drawn by hand (`raster.ts`) into a small
+// place of one sheet, only as large as it is, the sheet put up once a frame, and each copied from it to where it falls.
 
-import { petalAlpha, petalStrength, projectionOf } from '../../core/flowers.ts';
+import { layPetals } from '../../core/flowers.ts';
 import type { PetalField } from '../../core/flowers.ts';
+import { PetalTriangles, VERTEX_FLOATS } from '../../core/petalmesh.ts';
 import { scratchCanvas } from '../../gpu/canvas2d.ts';
 import type { Canvas2dDevice } from '../../gpu/types.ts';
 import { drawGround } from '../bubbles/canvas2d.ts';
 import type { SceneSize } from '../scene.ts';
 import type { FlowerPainter, FlowerPaintAsk } from './paint.ts';
+import { drawTriangles } from './raster.ts';
 
 type Ctx = CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D;
-const LIGHT: [number, number, number] = (() => {
-  const n = Math.hypot(-0.55, -0.45, 0.7);
-  return [-0.55 / n, -0.45 / n, 0.7 / n];
-})();
 
-/** A petal in its own unit space: its base at (0, 1), its tip at (0, −1), widest past the middle, a notch at the tip. */
-function petalPath(ctx: Ctx): void {
-  ctx.beginPath();
-  ctx.moveTo(0, 1);
-  ctx.bezierCurveTo(0.62, 0.55, 0.6, -0.75, 0.08, -0.98);
-  ctx.lineTo(0, -0.9);
-  ctx.lineTo(-0.08, -0.98);
-  ctx.bezierCurveTo(-0.6, -0.75, -0.62, 0.55, 0, 1);
-  ctx.closePath();
+/** The box on the screen one petal is drawn in, and its place on the sheet. */
+interface Placed {
+  from: number;
+  to: number;
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  atX: number;
+  atY: number;
+  /** How many times as large it is drawn as it is on the sheet. */
+  grain: number;
 }
 
-/** An axis made at least a pixel long on the screen, so an edge-on petal is a hairline. */
-function atLeastAPixel(x: number, y: number, size: number): [number, number] {
-  const length = Math.hypot(x, y);
-  const wanted = Math.max(1 / size, length);
-  return length > 1e-9 ? [(x / length) * wanted, (y / length) * wanted] : [wanted, 0];
-}
+const SHEET_WIDTH = 1024;
+/** Drawn by hand, a petal costs by the pixel: never more than one a CSS pixel and a quarter, and the soft ones coarsely. */
+const MOST_RATIO = 1.25;
 
 export function canvas2dFlowers(device: Canvas2dDevice): FlowerPainter {
   const ctx = device.raw.ctx;
+  const laid = new PetalTriangles();
   let size: SceneSize | null = null;
   let ground: HTMLCanvasElement | OffscreenCanvas | null = null;
   let groundKey = '';
+  let sheet: { canvas: HTMLCanvasElement | OffscreenCanvas; ctx: Ctx; image: ImageData; data: Float32Array } | null = null;
+
+  /** Each petal's box, set side by side in rows on the sheet; how tall the sheet is. */
+  const placeOn = (width: number, height: number): { placed: Placed[]; tall: number } => {
+    const placed: Placed[] = [];
+    let [x, y, row] = [0, 0, 0];
+    for (let i = 0; i < laid.starts.length; i += 1) {
+      const from = laid.starts[i]!;
+      const to = laid.starts[i + 1] ?? laid.indexCount;
+      let [left, top, right, foot] = [Infinity, Infinity, -Infinity, -Infinity];
+      for (let k = from; k < to; k += 1) {
+        const at = laid.indices[k]! * VERTEX_FLOATS;
+        const [px, py] = [laid.vertices[at]!, laid.vertices[at + 1]!];
+        if (px < left) left = px;
+        if (px > right) right = px;
+        if (py < top) top = py;
+        if (py > foot) foot = py;
+      }
+      const [x0, y0] = [Math.max(0, Math.floor(left)), Math.max(0, Math.floor(top))];
+      const grain = laid.grains[i] ?? 1;
+      const wide = Math.min(SHEET_WIDTH, Math.min(Math.ceil(width / grain), Math.ceil(right)) - x0);
+      const tall = Math.min(Math.ceil(height / grain), Math.ceil(foot)) - y0;
+      if (wide <= 0 || tall <= 0) continue;
+      if (x + wide > SHEET_WIDTH) [x, y, row] = [0, y + row, 0];
+      placed.push({ from, to, x: x0, y: y0, width: wide, height: tall, atX: x, atY: y, grain });
+      // A pixel between, so none is smoothed into its neighbour.
+      x += wide + 1;
+      row = Math.max(row, tall + 1);
+    }
+    return { placed, tall: y + row };
+  };
 
   const paint = (field: PetalField, ask: FlowerPaintAsk) => {
     if (!size) return;
@@ -54,54 +82,34 @@ export function canvas2dFlowers(device: Canvas2dDevice): FlowerPainter {
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.globalAlpha = 1;
     ctx.drawImage(ground, 0, 0);
-    for (const one of [...field.petals].sort((a, b) => a.depth - b.depth)) {
-      const p = projectionOf(one.orientation);
-      const s = one.size * ratio;
-      const facing = Math.sign(p.nz || 1);
-      const lit = (p.nx * LIGHT[0] + p.ny * LIGHT[1] + p.nz * LIGHT[2]) * facing;
-      const flash = 0.26 * Math.pow(1 - Math.abs(p.nz), 4);
-      const shade = 0.6 + 0.4 * Math.max(lit, 0) + 0.3 * Math.max(-lit, 0);
-      const ink = (k: number, pale = 0) => one.colour.map((c) => Math.round(Math.min(1, (c + (1 - c) * pale) * k + flash) * 255)).join(', ');
-      ctx.globalAlpha = petalAlpha(one) * petalStrength(one) * 0.9;
-      const [ux, uy] = atLeastAPixel(p.ux, p.uy, s);
-      const [vx, vy] = atLeastAPixel(p.vx, p.vy, s);
-      ctx.setTransform(ux * s, uy * s, vx * s, vy * s, one.x * ratio, one.y * ratio);
-      // Deeper at its base, paler at its tip.
-      const fill = ctx.createLinearGradient(0, 1, 0, -1);
-      fill.addColorStop(0, `rgb(${ink(shade * 0.8)})`);
-      fill.addColorStop(1, `rgb(${ink(shade, 0.22)})`);
-      ctx.fillStyle = fill;
-      if (one.kind === 'petal') {
-        petalPath(ctx);
-        ctx.fill();
-        if (ask.quality >= 1 && s > 6) {
-          // A faint vein along its middle.
-          ctx.strokeStyle = `rgba(${ink(shade * 0.7)}, 0.35)`;
-          ctx.lineWidth = 1 / s;
-          ctx.beginPath();
-          ctx.moveTo(0, 0.85);
-          ctx.lineTo(0, -0.55);
-          ctx.stroke();
-        }
-        continue;
-      }
-      const reach = 0.4 + 0.6 * one.open;
-      for (let i = 0; i < 5; i += 1) {
-        ctx.save();
-        ctx.rotate((i / 5) * Math.PI * 2 + one.seed);
-        ctx.translate(0, -reach * 0.5);
-        ctx.scale(reach * 0.5, reach * 0.5);
-        petalPath(ctx);
-        ctx.fill();
-        ctx.restore();
-      }
-      ctx.fillStyle = 'rgb(240, 196, 80)';
-      ctx.beginPath();
-      ctx.arc(0, 0, 0.14, 0, Math.PI * 2);
-      ctx.fill();
+    const own = Math.min(ratio, MOST_RATIO);
+    const up = ratio / own;
+    if (!layPetals(field, own, ask.quality, laid, true)) return;
+    const { placed, tall } = placeOn(Math.ceil(width / up), Math.ceil(height / up));
+    if (!placed.length) return;
+    if (!sheet || sheet.image.height < tall) {
+      const canvas = scratchCanvas(SHEET_WIDTH, Math.max(256, Math.ceil(tall * 1.4)));
+      const on = canvas.getContext('2d', { willReadFrequently: true }) as Ctx;
+      const image = on.createImageData(canvas.width, canvas.height);
+      sheet = { canvas, ctx: on, image, data: new Float32Array(canvas.width * canvas.height * 4) };
     }
-    ctx.setTransform(1, 0, 0, 1, 0, 0);
-    ctx.globalAlpha = 1;
+    const { image, data } = sheet;
+    const used = SHEET_WIDTH * tall * 4;
+    data.fill(0, 0, used);
+    // Each kept to its own place: what is off the screen is off its box too.
+    for (const one of placed) drawTriangles(laid, one.from, one.to, { data, width: SHEET_WIDTH, height: image.height }, one.atX - one.x, one.atY - one.y, { left: one.atX, top: one.atY, right: one.atX + one.width, foot: one.atY + one.height });
+    const out = image.data;
+    for (let i = 0; i < used; i += 4) {
+      const alpha = data[i + 3]!;
+      out[i + 3] = alpha * 255;
+      if (alpha <= 0) continue;
+      const k = 255 / alpha;
+      out[i] = data[i]! * k;
+      out[i + 1] = data[i + 1]! * k;
+      out[i + 2] = data[i + 2]! * k;
+    }
+    sheet.ctx.putImageData(image, 0, 0, 0, 0, SHEET_WIDTH, tall);
+    for (const one of placed) ctx.drawImage(sheet.canvas, one.atX, one.atY, one.width, one.height, one.x * up * one.grain, one.y * up * one.grain, one.width * up * one.grain, one.height * up * one.grain);
   };
 
   return {
@@ -118,6 +126,7 @@ export function canvas2dFlowers(device: Canvas2dDevice): FlowerPainter {
     },
     dispose() {
       ground = null;
+      sheet = null;
     },
   };
 }

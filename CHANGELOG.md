@@ -4,6 +4,21 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.187.0 (2026-12-15)
+
+The flowers backdrop's petals are curved in three dimensions and flutter down (moonglass-134, decision 0176).
+
+- **A petal is a small curved mesh**, cupped, its tip curled back and its edge waved, each a little different; turned any
+  way it shows its curve, never a straight line. Its light is soft over the bend and comes through it from behind.
+- **It flutters**: it swings from side to side, tilting into each swing and slowing at its ends; a few spiral, and a
+  turn right over is rare. Petals come a few together on a breeze, then a gap, fewer and larger than before, with at most
+  three large ones close to the eye and out of focus.
+- **Autumn and wildflowers have outlines of their own**: beech, maple and ginkgo leaves; violet, buttercup, cornflower,
+  daisy and cosmos petals. A whole blossom is five of the same petals round its stamens, and is rarer (`blossoms` 0.04).
+- The core lays the triangles out and each rung draws the same ones: about a millisecond of script a frame. `packPetals`
+  is gone; a painter takes `layPetals`. The density asked for gives one petal for each 50,000 square pixels, from 32,000.
+- They pass behind what is read as before (0166), with the tiers and reduced motion as they were.
+
 ## 0.186.0 (2026-12-15)
 
 A drawer slides in from its edge and out again, everywhere, by default (moonglass-145, from the owner; decision 0175).

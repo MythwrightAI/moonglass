@@ -1,8 +1,9 @@
-// The flowers on the WebGL2 rung (decisions 0015, 0166): the same ground, and the petals by an instanced program of the
-// rung's own, shaded as WebGPU shades them.
+// The flowers on the WebGL2 rung (decisions 0015, 0176): the same ground, and the petals' triangles as the core lays them
+// out, drawn by a program of the rung's own.
 
-import { MOST_PETALS, PETAL_FLOATS, packPetals } from '../../core/flowers.ts';
+import { layPetals } from '../../core/flowers.ts';
 import type { PetalField } from '../../core/flowers.ts';
+import { PetalTriangles, VERTEX_FLOATS } from '../../core/petalmesh.ts';
 import { shader } from '../../gpu/shader.ts';
 import type { Target, WebGl2Device } from '../../gpu/types.ts';
 import { COPY_GLSL, GROUND_GLSL } from '../bubbles/glsl.ts';
@@ -29,18 +30,17 @@ export function webGl2Flowers(device: WebGl2Device): FlowerPainter {
   gl.linkProgram(program);
   if (!gl.getProgramParameter(program, gl.LINK_STATUS) && !gl.isContextLost()) throw new Error(`The petals' GLSL did not link: ${gl.getProgramInfoLog(program)}`);
   const resAt = gl.getUniformLocation(program, 'res');
-  const qualityAt = gl.getUniformLocation(program, 'quality');
-  const instances = new Float32Array(MOST_PETALS * PETAL_FLOATS);
+  const laid = new PetalTriangles();
   const buffer = gl.createBuffer();
+  const order = gl.createBuffer();
   const vao = gl.createVertexArray();
   gl.bindVertexArray(vao);
   gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
-  gl.bufferData(gl.ARRAY_BUFFER, instances.byteLength, gl.DYNAMIC_DRAW);
-  for (const at of [0, 1, 2, 3, 4]) {
+  for (const [at, floats, from] of [[0, 2, 0], [1, 4, 2], [2, 3, 6]] as const) {
     gl.enableVertexAttribArray(at);
-    gl.vertexAttribPointer(at, 4, gl.FLOAT, false, PETAL_FLOATS * 4, at * 16);
-    gl.vertexAttribDivisor(at, 1);
+    gl.vertexAttribPointer(at, floats, gl.FLOAT, false, VERTEX_FLOATS * 4, from * 4);
   }
+  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, order);
   gl.bindVertexArray(null);
   let ground: Target | null = null;
   let size: SceneSize | null = null;
@@ -60,17 +60,16 @@ export function webGl2Flowers(device: WebGl2Device): FlowerPainter {
       device.pass(groundShader, { into: ground, uniforms: [...ask.ground, 1, width, height, 1, 0] });
     }
     device.pass(copyShader, { into: 'screen', inputs: [ground] });
-    const count = packPetals(field, size.ratio, instances);
-    if (!count) return;
+    if (!layPetals(field, size.ratio, ask.quality, laid)) return;
     gl.useProgram(program);
     gl.uniform2f(resAt, size.pixelWidth, size.pixelHeight);
-    gl.uniform1f(qualityAt, ask.quality);
     gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
-    gl.bufferSubData(gl.ARRAY_BUFFER, 0, instances, 0, count * PETAL_FLOATS);
+    gl.bufferData(gl.ARRAY_BUFFER, laid.vertices, gl.STREAM_DRAW, 0, laid.vertexCount * VERTEX_FLOATS);
     gl.bindVertexArray(vao);
+    gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, laid.indices, gl.STREAM_DRAW, 0, laid.indexCount);
     gl.enable(gl.BLEND);
     gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
-    gl.drawArraysInstanced(gl.TRIANGLES, 0, 6, count);
+    gl.drawElements(gl.TRIANGLES, laid.indexCount, gl.UNSIGNED_INT, 0);
     gl.disable(gl.BLEND);
     gl.bindVertexArray(null);
   };
@@ -90,6 +89,7 @@ export function webGl2Flowers(device: WebGl2Device): FlowerPainter {
     dispose() {
       ground?.dispose();
       gl.deleteBuffer(buffer);
+      gl.deleteBuffer(order);
       gl.deleteVertexArray(vao);
       gl.deleteProgram(program);
     },

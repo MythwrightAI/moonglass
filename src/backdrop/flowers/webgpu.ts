@@ -1,8 +1,9 @@
-// The flowers on the WebGPU rung (decision 0015): the ground as the bubbles draw it (a shared pass into a target, copied
-// to the screen), and the petals and blossoms over it by an instanced pipeline of the rung's own.
+// The flowers on the WebGPU rung (decisions 0015, 0176): the ground as the bubbles draw it (a shared pass into a target,
+// copied to the screen), and over it the petals' triangles as the core lays them out, by a pipeline of the rung's own.
 
-import { MOST_PETALS, PETAL_FLOATS, packPetals } from '../../core/flowers.ts';
+import { layPetals } from '../../core/flowers.ts';
 import type { PetalField } from '../../core/flowers.ts';
+import { PetalTriangles, VERTEX_FLOATS } from '../../core/petalmesh.ts';
 import { shader } from '../../gpu/shader.ts';
 import type { Target, WebGpuDevice } from '../../gpu/types.ts';
 import { COPY_WGSL, GROUND_WGSL } from '../bubbles/wgsl.ts';
@@ -11,6 +12,7 @@ import type { FlowerPainter, FlowerPaintAsk } from './paint.ts';
 import { PETALS_WGSL } from './shaders.ts';
 
 type Loose = any;
+const INDEX = 0x0010;
 const VERTEX = 0x0020;
 const UNIFORM = 0x0040;
 const COPY_DST = 0x0008;
@@ -22,8 +24,9 @@ const copyShader = shader({ name: 'flowers-copy', inputs: 1, uniforms: 0, wgsl: 
 
 export function webGpuFlowers(device: WebGpuDevice): FlowerPainter {
   const { device: gpu, format } = device.raw;
-  const instances = new Float32Array(MOST_PETALS * PETAL_FLOATS);
-  const instanceBuffer = gpu.createBuffer({ label: 'petals', size: instances.byteLength, usage: VERTEX | COPY_DST });
+  const laid = new PetalTriangles();
+  let points = gpu.createBuffer({ label: 'petals', size: laid.vertices.byteLength, usage: VERTEX | COPY_DST });
+  let order = gpu.createBuffer({ label: 'petals order', size: laid.indices.byteLength, usage: INDEX | COPY_DST });
   const uniformBuffer = gpu.createBuffer({ label: 'petals uniforms', size: 16, usage: UNIFORM | COPY_DST });
   const module = gpu.createShaderModule({ label: 'petals', code: PETALS_WGSL });
   const layout = gpu.createBindGroupLayout({ label: 'petals', entries: [{ binding: 0, visibility: STAGE_VERTEX | STAGE_FRAGMENT, buffer: { type: 'uniform' } }] });
@@ -37,9 +40,12 @@ export function webGpuFlowers(device: WebGpuDevice): FlowerPainter {
       entryPoint: 'vs',
       buffers: [
         {
-          arrayStride: PETAL_FLOATS * 4,
-          stepMode: 'instance',
-          attributes: [0, 1, 2, 3, 4].map((at) => ({ shaderLocation: at, offset: at * 16, format: 'float32x4' })),
+          arrayStride: VERTEX_FLOATS * 4,
+          attributes: [
+            { shaderLocation: 0, offset: 0, format: 'float32x2' },
+            { shaderLocation: 1, offset: 8, format: 'float32x4' },
+            { shaderLocation: 2, offset: 24, format: 'float32x3' },
+          ],
         },
       ],
     },
@@ -64,16 +70,25 @@ export function webGpuFlowers(device: WebGpuDevice): FlowerPainter {
       device.pass(groundShader, { into: ground, uniforms: [...ask.ground, 1, width, height, 1, 0] });
     }
     device.pass(copyShader, { into: 'screen', inputs: [ground] });
-    const count = packPetals(field, size.ratio, instances);
-    if (!count) return;
-    gpu.queue.writeBuffer(uniformBuffer, 0, new Float32Array([size.pixelWidth, size.pixelHeight, field.time, ask.quality]));
-    gpu.queue.writeBuffer(instanceBuffer, 0, instances, 0, count * PETAL_FLOATS);
+    if (!layPetals(field, size.ratio, ask.quality, laid)) return;
+    if (points.size < laid.vertices.byteLength) {
+      points.destroy();
+      points = gpu.createBuffer({ label: 'petals', size: laid.vertices.byteLength, usage: VERTEX | COPY_DST });
+    }
+    if (order.size < laid.indices.byteLength) {
+      order.destroy();
+      order = gpu.createBuffer({ label: 'petals order', size: laid.indices.byteLength, usage: INDEX | COPY_DST });
+    }
+    gpu.queue.writeBuffer(uniformBuffer, 0, new Float32Array([size.pixelWidth, size.pixelHeight, 0, 0]));
+    gpu.queue.writeBuffer(points, 0, laid.vertices, 0, laid.vertexCount * VERTEX_FLOATS);
+    gpu.queue.writeBuffer(order, 0, laid.indices, 0, laid.indexCount);
     const encoder = gpu.createCommandEncoder({ label: 'petals' });
     const pass = encoder.beginRenderPass({ colorAttachments: [{ view: device.raw.context.getCurrentTexture().createView(), loadOp: 'load', storeOp: 'store' }] });
     pass.setPipeline(pipeline);
     pass.setBindGroup(0, group as Loose);
-    pass.setVertexBuffer(0, instanceBuffer);
-    pass.draw(6, count);
+    pass.setVertexBuffer(0, points);
+    pass.setIndexBuffer(order, 'uint32');
+    pass.drawIndexed(laid.indexCount);
     pass.end();
     gpu.queue.submit([encoder.finish()]);
   };
@@ -92,7 +107,8 @@ export function webGpuFlowers(device: WebGpuDevice): FlowerPainter {
     },
     dispose() {
       ground?.dispose();
-      instanceBuffer.destroy();
+      points.destroy();
+      order.destroy();
       uniformBuffer.destroy();
     },
   };

@@ -3,8 +3,13 @@ import assert from 'node:assert/strict';
 import { paceOf } from '../src/core/backdrop.ts';
 import type { Pace } from '../src/core/backdrop.ts';
 import type { Rect } from '../src/core/flow.ts';
-import { BLOSSOMS_APART, DEPTHS, flowersSettingsOf, isNear, MOST_PETALS, PALETTES, packPetals, PETAL_FLOATS, PetalField, petalCount, petalSoftness, petalStrength, projectionOf, turnBy, veilOf } from '../src/core/flowers.ts';
+import { drawTriangles } from '../src/backdrop/flowers/raster.ts';
+import { BLOSSOMS_APART, CLOSE_APART, CLOSE_DEPTH, DEPTHS, FLUTTER, flowersSettingsOf, flutterAt, flutterOf, isNear, layPetals, MOST_CLOSE, MOST_PETALS, OVER_SECONDS, PALETTES, PetalField, petalCount, petalSoftness, petalStrength, veilOf } from '../src/core/flowers.ts';
+import type { Quaternion } from '../src/core/flowers.ts';
 import { clearDistance } from '../src/core/flow.ts';
+import { random } from '../src/core/bubbles.ts';
+import { drawPetal, outlineOf, PetalTriangles, shapeOf, towardsEye, turnOf, VERTEX_FLOATS } from '../src/core/petalmesh.ts';
+import type { Outline } from '../src/core/petalmesh.ts';
 
 const W = 1440;
 const H = 860;
@@ -42,17 +47,196 @@ test('options are held within range, and an unknown palette is cherry blossom', 
   assert.equal(said.density, 0);
 });
 
-test('turning keeps an orientation a unit quaternion, and its projection a rotation', () => {
-  let q: [number, number, number, number] = [1, 0, 0, 0];
-  for (let i = 0; i < 2000; i += 1) q = turnBy(q, 1.3, -0.7, 2.1, 1 / 30);
-  assert.ok(Math.abs(Math.hypot(...q) - 1) < 1e-9);
-  const p = projectionOf(q);
-  // The normal is a unit, and the plane's axes are no longer than one (a turned plane is seen shorter).
-  assert.ok(Math.abs(Math.hypot(p.nx, p.ny, p.nz) - 1) < 1e-9);
-  assert.ok(Math.hypot(p.ux, p.uy) <= 1 + 1e-9 && Math.hypot(p.vx, p.vy) <= 1 + 1e-9);
+/** The least width of a shape turned so, over every way across it, as a share of its whole length. */
+function thinnest(outline: Outline, seed: number, q: Quaternion): number {
+  const { points } = shapeOf(outline, seed);
+  const t = turnOf(q);
+  const drawn: [number, number][] = [];
+  for (let at = 0; at < points.length; at += 7) {
+    const [x, y, z] = [points[at]!, points[at + 1]!, points[at + 2]!];
+    drawn.push([t[0] * x + t[3] * y + t[6] * z, t[1] * x + t[4] * y + t[7] * z]);
+  }
+  let least = Infinity;
+  for (let k = 0; k < 24; k += 1) {
+    const [c, s] = [Math.cos((k * Math.PI) / 24), Math.sin((k * Math.PI) / 24)];
+    const along = drawn.map(([x, y]) => x * c + y * s);
+    least = Math.min(least, Math.max(...along) - Math.min(...along));
+  }
+  return least / 2;
+}
+
+test('no petal is ever a thin line: turned any way, its outline is at least a set share of its length across', () => {
+  const rand = random(7);
+  const least: Record<Outline, number> = { cherry: 0.15, maple: 0.15, ginkgo: 0.13, buttercup: 0.15, violet: 0.11, cornflower: 0.11, cosmos: 0.11, beech: 0.08, daisy: 0.08 };
+  for (const [outline, share] of Object.entries(least) as [Outline, number][]) {
+    for (let i = 0; i < 300; i += 1) {
+      const raw = [rand() - 0.5, rand() - 0.5, rand() - 0.5, rand() - 0.5];
+      const length = Math.hypot(...raw);
+      const thin = thinnest(outline, (i % 10) * 8.1 + 0.4, raw.map((one) => one / length) as Quaternion);
+      assert.ok(thin >= share, `${outline} ${i}: ${thin.toFixed(3)} of its length across, ${share} at the least`);
+    }
+  }
 });
 
-test('petals fall, tumble and leave the frame, and new ones keep the number', () => {
+test('a petal’s edge is a line and never steps: where it folds over itself its edge fades over a pixel, as its outline does', () => {
+  const rand = random(5);
+  let [whole, steps] = [0, 0];
+  for (let k = 0; k < 60; k += 1) {
+    const q = [rand() - 0.5, rand() - 0.5, rand() - 0.5, rand() - 0.5];
+    const long = Math.hypot(...q);
+    const into = new PetalTriangles();
+    drawPetal(into, shapeOf('cherry', k * 3.1 + 0.2), turnOf(q.map((one) => one / long) as unknown as Quaternion), { x: 60, y: 60, size: 34, alpha: 1, colour: [1, 0.7, 0.8], fade: 1.5, veil: 0, veins: false });
+    const data = new Float32Array(120 * 120 * 4);
+    drawTriangles(into, 0, into.indexCount, { data, width: 120, height: 120 }, 0, 0);
+    const alpha = (x: number, y: number) => data[(y * 120 + x) * 4 + 3]!;
+    for (let y = 1; y < 119; y += 1) {
+      for (let x = 1; x < 119; x += 1) {
+        if (alpha(x, y) < 0.85) continue;
+        const least = Math.min(alpha(x + 1, y), alpha(x - 1, y), alpha(x, y + 1), alpha(x, y - 1));
+        if (least < 0.5) whole += 1;
+        if (least < 0.02) steps += 1;
+      }
+    }
+  }
+  // With its folds left as their triangles end, 37 in a hundred.
+  assert.ok(whole > 1000 && steps / whole < 0.15, `${steps} of ${whole} pixels along the edges stand whole beside nothing`);
+});
+
+test('a petal stops and is never drawn out to a thread or a hook: a little in from either end it still has some width', () => {
+  // The width across its length, a fourteenth of it in from each end, at the turns it takes as it flutters.
+  const share = (outline: Outline): number => {
+    let [threads, all] = [0, 0];
+    for (let s = 0; s < 40; s += 1) {
+      const seed = s * 1.613 + 0.2;
+      const { points, round } = shapeOf(outline, seed);
+      const count = points.length / 7;
+      for (let k = 0; k < 20; k += 1) {
+        const turn = turnOf(flutterAt(flutterOf(seed), k * 1.13).orientation);
+        const at = Array.from({ length: count }, (_, i) => {
+          const [x, y, z] = [points[i * 7]!, points[i * 7 + 1]!, points[i * 7 + 2]!];
+          return [turn[0] * x + turn[3] * y + turn[6] * z, turn[1] * x + turn[4] * y + turn[7] * z] as const;
+        });
+        let best = { long: 0, low: 0, c: 1, d: 0 };
+        for (let a = 0; a < 24; a += 1) {
+          const [c, d] = [Math.cos((a * Math.PI) / 24), Math.sin((a * Math.PI) / 24)];
+          const along = at.map(([x, y]) => x * c + y * d);
+          const low = Math.min(...along);
+          const long = Math.max(...along) - low;
+          if (long > best.long) best = { long, low, c, d };
+        }
+        const laid = at.map(([x, y]) => [x * best.c + y * best.d, y * best.c - x * best.d] as const);
+        const across = (v: number) => {
+          const cuts: number[] = [];
+          const edge = (i: number, j: number) => {
+            const [a, b] = [laid[i]!, laid[j]!];
+            if ((a[0] - v) * (b[0] - v) <= 0 && a[0] !== b[0]) cuts.push(a[1] + ((b[1] - a[1]) * (v - a[0])) / (b[0] - a[0]));
+          };
+          for (let i = 1; i < count; i += 1) {
+            const ring = Math.floor((i - 1) / round);
+            edge(i, 1 + ring * round + (i % round));
+            edge(i, ring ? i - round : 0);
+          }
+          return (Math.max(...cuts) - Math.min(...cuts)) / best.long;
+        };
+        all += 1;
+        if (Math.min(across(best.low + best.long * 0.07), across(best.low + best.long * 0.93)) < 0.05) threads += 1;
+      }
+    }
+    return threads / all;
+  };
+  for (const outline of ['cherry', 'violet', 'buttercup'] as const) assert.ok(share(outline) < 0.03, `${outline}: ${(share(outline) * 100).toFixed(1)} in a hundred turns end in a thread`);
+});
+
+test('one close to the eye turns through its thin side quickly and never jumps', () => {
+  const lean = (degrees: number) => {
+    const half = (degrees * Math.PI) / 360;
+    const turn = towardsEye(turnOf([Math.cos(half), Math.sin(half), 0, 0]), 0.4);
+    for (const axis of [0, 3, 6]) assert.ok(Math.abs(Math.hypot(turn[axis]!, turn[axis + 1]!, turn[axis + 2]!) - 1) < 1e-6, 'a turn and no more');
+    return (Math.acos(turn[8]) * 180) / Math.PI;
+  };
+  assert.ok(Math.abs(lean(0)) < 1e-3 && Math.abs(lean(90) - 90) < 1e-6 && Math.abs(lean(180) - 180) < 1e-3, 'face on and edge on stay');
+  assert.ok(lean(70) < 58 && lean(110) > 122);
+  for (let at = 0; at < 180; at += 1) assert.ok(lean(at + 1) > lean(at) && lean(at + 1) - lean(at) < 2, `at ${at} degrees`);
+});
+
+test('two close to the eye never begin beside each other, where they would be one blur', () => {
+  for (let seed = 1; seed <= 12; seed += 1) {
+    const field = new PetalField({ seed });
+    field.resize(1705, 938, 1);
+    const seen = new Set<number>();
+    for (let i = 0; i < 30 * 40; i += 1) {
+      const close = field.petals.filter((one) => one.depth >= CLOSE_DEPTH && one.fading < 0);
+      for (const one of close) {
+        if (seen.has(one.id)) continue;
+        seen.add(one.id);
+        const beside = close.filter((other) => other !== one).map((other) => Math.hypot(other.x - one.x, other.y - one.y));
+        assert.ok(beside.every((far) => far > CLOSE_APART * 938 * 0.9), `one began ${Math.min(...beside).toFixed(0)} px from another`);
+      }
+      field.step(1 / 30, { speed: 1, count: 1, lively: true });
+    }
+  }
+});
+
+test('a cherry’s petal is nearly as wide as long, narrow at its base; leaves and a meadow’s petals have outlines of their own', () => {
+  const { points, round } = shapeOf('cherry', 3);
+  const edge = points.slice(points.length - round * 7);
+  const xs = Array.from({ length: round }, (_, i) => edge[i * 7]!);
+  const ys = Array.from({ length: round }, (_, i) => edge[i * 7 + 1]!);
+  const [wide, long] = [Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys)];
+  assert.ok(wide / long > 0.72 && wide / long < 1.05, `${(wide / long).toFixed(2)} as wide as long`);
+  const widest = ys[xs.indexOf(Math.max(...xs))]!;
+  assert.ok(widest > 0.1, 'widest past its middle');
+  assert.equal(outlineOf('cherry', 0.9, 40), 'cherry');
+  const leaves = new Set(Array.from({ length: 40 }, (_, i) => outlineOf('autumn', 0.5, i * 1.7)));
+  assert.deepEqual([...leaves].sort(), ['beech', 'ginkgo', 'maple']);
+  assert.equal(new Set([0.1, 0.3, 0.5, 0.7, 0.9].map((tint) => outlineOf('wildflower', tint, 1))).size, 5);
+});
+
+test('a petal flutters: it swings within bounds, fastest through the middle and still at its ends, tilting into the way it goes', () => {
+  let over = 0;
+  let spirals = 0;
+  for (let i = 0; i < 400; i += 1) {
+    const own = flutterOf(i * 0.37);
+    assert.ok(own.period >= FLUTTER.period[0] && own.period <= FLUTTER.period[1], `a swing takes ${own.period} s`);
+    if (own.over) over += 1;
+    if (own.spiral > 0.5) spirals += 1;
+    // Its place across, by adding up how fast it goes: the reach it says, no farther.
+    let [x, low, high, tilted, most] = [0, 0, 0, 0, 0];
+    const steps = 400;
+    for (let k = 0; k < steps; k += 1) {
+      const now = flutterAt({ ...own, over: 0 }, (k / steps) * own.period);
+      assert.ok(Math.abs(Math.hypot(...now.orientation) - 1) < 1e-9, 'a unit turn');
+      assert.ok(now.fall > 0.5 && now.fall < 1.5, 'it always falls');
+      x += (now.across * own.period) / steps;
+      [low, high] = [Math.min(low, x), Math.max(high, x)];
+      most = Math.max(most, Math.abs(now.across));
+      // The way it tilts (its tilt is the last turn made, about the line of sight) goes with the way it swings.
+      tilted += now.across * own.tilt * Math.cos(own.phase + ((k / steps) * Math.PI * 2) - 0.4);
+    }
+    assert.ok(Math.abs(high - low - 2 * own.reach) < 0.05 && own.reach <= FLUTTER.reach[1], `it swings ${((high - low) / 2).toFixed(2)} to a side`);
+    assert.ok(tilted > 0, 'it leans into the way it goes');
+    const end = flutterAt(own, ((Math.PI / 2 - own.phase + 2 * Math.PI) / (2 * Math.PI)) * own.period);
+    assert.ok(Math.abs(end.across) < most * 0.01 && end.fall < 0.7, 'at the end of a swing it hangs a moment');
+  }
+  assert.ok(over > 10 && over < 400 * 0.2, `a turn right over is rare (${over} of 400 ever do, for ${OVER_SECONDS} s at a time)`);
+  assert.ok(spirals > 30 && spirals < 400 * 0.3, `some spiral (${spirals} of 400)`);
+});
+
+test('they come gathered, a few together and then a gap, never an even scatter', () => {
+  // How near each is to its nearest neighbour as they first stand, beside as many strewn evenly at random.
+  const nearest = (all: { x: number; y: number }[]) => all.reduce((sum, a) => sum + Math.min(...all.filter((b) => b !== a).map((b) => Math.hypot(a.x - b.x, a.y - b.y))), 0) / all.length;
+  let [gathered, strewn] = [0, 0];
+  for (let seed = 1; seed <= 20; seed += 1) {
+    const one = new PetalField({ seed });
+    one.resize(W, H, 1);
+    gathered += nearest(one.petals);
+    const rand = random(seed + 100);
+    strewn += nearest(one.petals.map(() => ({ x: rand() * W, y: rand() * H })));
+  }
+  assert.ok(gathered < strewn * 0.75, `the nearest neighbour is ${(gathered / strewn).toFixed(2)} as far as in an even scatter`);
+});
+
+test('petals fall, turn and leave the frame, and new ones keep the number', () => {
   const one = field();
   const target = one.target(1);
   const ys = new Map(one.petals.map((petal) => [petal.id, petal.y]));
@@ -68,7 +252,7 @@ test('petals fall, tumble and leave the frame, and new ones keep the number', ()
 });
 
 test('some are blossoms, which open as they drift', () => {
-  const one = field({ blossoms: 0.5 });
+  const one = field({ blossoms: 0.6, density: 2 });
   play(one, 8);
   const blossoms = one.petals.filter((petal) => petal.kind === 'blossom');
   assert.ok(blossoms.length > 3);
@@ -93,8 +277,11 @@ test('every colour is a close tone of the palette’s, and no two petals are qui
 
 test('they fall at a few depths: the far ones smaller, slower, fainter and softer', () => {
   const one = field({ density: 2 });
-  const layers = DEPTHS.map((depth) => one.petals.filter((petal) => Math.abs(petal.depth - depth) <= 0.07 + 1e-9));
-  assert.equal(layers.reduce((sum, each) => sum + each.length, 0), one.petals.length, 'every petal at one of the depths');
+  const layers = DEPTHS.map((depth) => one.petals.filter((petal) => petal.depth < CLOSE_DEPTH && Math.abs(petal.depth - depth) <= 0.07 + 1e-9));
+  const close = one.petals.filter((petal) => petal.depth >= CLOSE_DEPTH);
+  assert.equal(layers.reduce((sum, each) => sum + each.length, 0) + close.length, one.petals.length, 'every petal at one of the depths');
+  assert.ok(close.length >= 1 && close.length <= MOST_CLOSE && close.every((petal) => layers.flat().every((other) => other.kind === 'blossom' || other.size < petal.size)), 'a few close to the eye, the largest of all');
+  assert.ok(petalSoftness({ depth: CLOSE_DEPTH, veil: 0 }) > petalSoftness({ depth: 0.86, veil: 0 }), 'and out of focus');
   assert.ok(layers.every((each) => each.length > 2), `each depth has some (${layers.map((each) => each.length).join(', ')})`);
   const mean = (list: number[]) => list.reduce((a, b) => a + b, 0) / list.length;
   const petalsOf = (each: typeof one.petals) => each.filter((petal) => petal.kind === 'petal');
@@ -158,7 +345,7 @@ test('one passing behind the content is veiled there, and not outside it', () =>
   assert.ok(petalStrength({ depth: 0.5, veil: 1 }) < petalStrength({ depth: 0.5, veil: 0 }) * 0.5, 'veiled, a petal is less than half as strong');
 });
 
-test('over 30 s at 1440 by 900, no band near the question or the composer holds more than twice the average density', () => {
+test('gathered as they come, over 30 s at 1440 by 900 no band near the question or the composer holds more than twice the average density', () => {
   const question = { x: 420, y: 300, width: 600, height: 140, radius: 2 };
   const composer = { x: 360, y: 640, width: 720, height: 56, radius: 2 };
   const band = 90;
@@ -168,11 +355,11 @@ test('over 30 s at 1440 by 900, no band near the question or the composer holds 
     { name: 'left', x: r.x - band, y: r.y - band, width: band, height: r.height + 2 * band },
     { name: 'right', x: r.x + r.width, y: r.y - band, width: band, height: r.height + 2 * band },
   ]);
-  // Three seeds pooled, sampled every half second: a single petal lingering is not a band holding many.
+  // Twelve falls pooled, sampled every half second: a breeze passing a band once is not a band holding many.
   const counts = bands.map(() => 0);
   let all = 0;
   let samples = 0;
-  for (const seed of [11, 12, 13]) {
+  for (let seed = 11; seed < 23; seed += 1) {
     const one = new PetalField({ seed, keepClear: () => [question, composer] });
     one.resize(1440, 900, 1);
     let t = 0;
@@ -210,19 +397,27 @@ test('the reduced tier has fewer petals, and reduced motion takes them away', ()
   assert.equal(none.petals.length, 0, 'none come while none are asked for');
 });
 
-test('the painters are handed every petal, the farthest first, a blossom’s opening in its fourth float of three, its softness and veil after its colour', () => {
-  const one = field({ blossoms: 0.5 });
-  play(one, 2);
-  const into = new Float32Array(MOST_PETALS * PETAL_FLOATS);
-  const count = packPetals(one, 2, into);
-  assert.equal(count, one.petals.length);
-  const blossoms = one.petals.filter((petal) => petal.kind === 'blossom').length;
-  let opened = 0;
-  for (let i = 0; i < count; i += 1) if (into[i * PETAL_FLOATS + 11]! > 0) opened += 1;
-  assert.equal(opened, blossoms);
-  for (let i = 1; i < count; i += 1) assert.ok(into[i * PETAL_FLOATS + 18]! >= into[(i - 1) * PETAL_FLOATS + 18]!, 'the farthest first');
-  const first = one.petals.reduce((a, b) => (b.depth < a.depth ? b : a));
-  assert.ok(Math.abs(into[16]! - petalSoftness(first)) < 1e-6 && Math.abs(into[17]! - first.veil) < 1e-6);
+test('the painters are handed every petal as triangles, the farthest first, each colour no more than its alpha lets it be', () => {
+  for (const [palette, quality] of [['cherry', 1], ['autumn', 1], ['wildflower', 0.5]] as const) {
+    const one = field({ palette, blossoms: 0.5, density: 2 });
+    play(one, 4);
+    const into = new PetalTriangles();
+    assert.equal(layPetals(one, 2, quality, into), one.petals.length);
+    assert.equal(into.starts.length, one.petals.length);
+    assert.equal(into.indexCount % 3, 0);
+    const v = into.vertices;
+    const ordered = [...one.petals].sort((a, b) => a.depth - b.depth);
+    ordered.forEach((petal, i) => {
+      const first = into.indices[into.starts[i]!]! * VERTEX_FLOATS;
+      assert.ok(Math.hypot(v[first]! / 2 - petal.x, v[first + 1]! / 2 - petal.y) < petal.size * 1.8, `petal ${petal.id} is drawn where it is`);
+    });
+    for (let i = 0; i < into.indexCount; i += 1) assert.ok(into.indices[i]! < into.vertexCount);
+    for (let at = 0; at < into.vertexCount * VERTEX_FLOATS; at += VERTEX_FLOATS) {
+      const alpha = v[at + 5]!;
+      assert.ok(Number.isFinite(v[at]!) && Number.isFinite(v[at + 1]!) && alpha >= 0 && alpha <= 1 + 1e-6);
+      for (let k = 2; k < 5; k += 1) assert.ok(v[at + k]! >= 0 && v[at + k]! <= alpha + 1e-5, 'a colour is times its alpha');
+    }
+  }
 });
 
 test('another palette colours the petals falling now, not only those to come', () => {

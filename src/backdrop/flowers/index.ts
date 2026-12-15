@@ -1,7 +1,7 @@
-// Flowers, the second backdrop scene (decisions 0015, 0166): petals and, rarely, a small blossom tumbling down at a few
-// depths, most passing behind the page's content veiled and the near ones drifting round it, a blossom opening as it
-// falls; none with reduced motion. The model is `src/core/flowers.ts`; a painter for
-// each rung draws it (WebGPU lit through, WebGL2 more simply, the 2D canvas flat and soft).
+// Flowers, the second backdrop scene (decisions 0015, 0166, 0176): curved petals and, rarely, a whole blossom fluttering
+// down at a few depths, a few together and then a gap, most passing behind the page's content veiled and the near ones
+// drifting round it, a blossom opening as it falls; none with reduced motion. The model is `src/core/flowers.ts`, which
+// lays each out as lit triangles (`petalmesh.ts`); a painter for each rung draws the same ones.
 //
 //   mountBackdrop({ scene: flowers({ palette: 'cherry', density: 1, wind: 0.04 }) })
 

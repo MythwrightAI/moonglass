@@ -5,7 +5,7 @@ import type { SceneSize } from '../scene.ts';
 
 export interface FlowerPaintAsk {
   ground: [number, number, number];
-  /** 1 at full, less at reduced: veins and the fuller glow through a petal at full only. */
+  /** 1 at full, less at reduced: a petal's veins and its finer points at full only. */
   quality: number;
 }
 

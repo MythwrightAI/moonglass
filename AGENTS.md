@@ -37,7 +37,7 @@ primitives on WebGPU, WebGL2 and the 2D canvas: the rung and its reason, the eff
 lost WebGL2 context rebuilt), `node test/presence.mjs` (appearing and leaving: each kind's phases, every way of
 dismissing, the reduced and flat tiers and reduced motion), `node test/backdrop.mjs` (the backdrop layer's bubbles on
 every rung, the tiers, reduced motion, a hidden tab and a window left, and what it costs at rest; `--shots` writes its
-shots), `node test/flowers.mjs` (the flowers scene on every rung, the near petals kept off the content and the rest passing
+shots), `node test/flowers.mjs` (the flowers scene on every rung, its petals curved and fluttering (0176), the near ones kept off the content and the rest passing
 behind it veiled, over 30 s no band round the question or the composer more than twice as dense as the rest, the tiers,
 none with reduced motion, and the scene picker; `--shots` writes its shots), `node test/weather.mjs` (the snow and the rain on every rung: drawn, passing behind the content veiled, 30 frames a
 second, flat off, reduced fewer, none with reduced motion, a hidden tab resting them, the scene picker and Settings, a
@@ -572,7 +572,7 @@ never a deletion.
   rung's own through `raw`; a shader is the app's own forms (WGSL, GLSL ES 3.0, a 2D form), never translated, never
   taken from another project; it draws in `app.frames`, never a loop of its own. A shader in the kit or an example
   claims a rung only if it meets the same pixel table there (`examples/effects/expect.ts`).
-- **A backdrop is a scene on the layer** (0010; bubbles, flowers, and snow and rain drawn by one sprite painter a rung,
+- **A backdrop is a scene on the layer** (0010; bubbles, flowers whose petals the core lays out as triangles, 0176, and snow and rain drawn by one sprite painter a rung,
   0167), its targeting display in the look's colours (`--mg-hud-*`, 0155): its model pure in `src/core/` with tests, a painter for each rung it
   draws on, its pace from the manners (`src/core/backdrop.ts`), never a loop or a rate of its own.
 - **The dock's main viewport lies under its panels** (0164): `Workbench`'s `main` names it and `viewport` (or the

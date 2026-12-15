@@ -1,13 +1,13 @@
-// Falling petals and blossoms as plain values (decision 0015), the second backdrop scene's model: pure and seeded, as
-// the bubbles' is. Each falls gently, is pushed by the wind, and tumbles in three dimensions (an orientation kept as a
-// unit quaternion, turned by an angular velocity that wanders); a blossom opens slowly as it drifts. They come in at the
-// top (and the upwind side) and fall out of the frame. The painters draw each in its own plane, projected: a petal seen
-// edge-on is a sliver.
+// Falling petals and blossoms as plain values (decisions 0015, 0176), the second backdrop scene's model: pure and seeded,
+// as the bubbles' is. Each is a thin curved thing in three dimensions (`petalmesh.ts`) that flutters down as a real one
+// does: it swings from side to side, tilting into each swing and slowing at its ends; a few spiral, and now and then one
+// turns right over (`flutterOf`). A breeze brings them a few together, then a gap. A blossom opens slowly as it drifts.
 //
-// They fall at a few depths (decision 0166): the far ones smaller, slower, fainter and softer. Most pass behind what is
-// read, veiled where they cross it (fainter and softer, `veil`); only the near ones, at the eye's depth, drift on the curl
-// flow round the content (`flow.ts`) and never cross it, so none gather against an edge. Their colours are a few close
-// tones of the palette's, and a whole blossom is rare and never beside another.
+// They fall at a few depths (decision 0166): the far ones smaller, slower, fainter and out of focus. Most pass behind what
+// is read, veiled where they cross it (fainter and softer, `veil`); only the near ones, at the eye's depth, drift on the
+// curl flow round the content (`flow.ts`) and never cross it, so none gather against an edge; two or three large soft ones
+// fall close to the eye, beside it too. Their colours are a few close tones of the palette's, and a whole blossom is rare
+// and never beside another.
 
 import type { Rect } from './flow.ts';
 import { clearDistance, flowAround } from './flow.ts';
@@ -15,6 +15,8 @@ import type { Escape } from './evict.ts';
 import { EVICT, evictStep, heldOut } from './evict.ts';
 import { Regions } from './regions.ts';
 import { random } from './bubbles.ts';
+import type { PetalShape, PetalTriangles } from './petalmesh.ts';
+import { blurFade, drawBlossom, drawPetal, outlineOf, outOfFocus, shapeOf, towardsEye, turnOf } from './petalmesh.ts';
 
 export type Palette = 'cherry' | 'autumn' | 'wildflower';
 export const PALETTES: Readonly<Record<Palette, readonly (readonly [number, number, number])[]>> = {
@@ -72,7 +74,12 @@ export const FLOWERS_DEFAULTS: Readonly<FlowersSettings> = { palette: 'cherry', 
 export const DEPTHS = [0.2, 0.5, 0.86] as const;
 export const NEAR_DEPTH = 0.72;
 /** The share falling at each depth, far to near. */
-export const DEPTH_SHARES = [0.42, 0.36, 0.22] as const;
+export const DEPTH_SHARES = [0.4, 0.36, 0.24] as const;
+/** A few fall close to the eye, large and out of focus: at this depth, and never more of them than this. */
+export const CLOSE_DEPTH = 1;
+export const MOST_CLOSE = 3;
+/** How far apart two close to the eye begin, as a share of the shorter side. */
+export const CLOSE_APART = 0.35;
 /** How near the room kept round the content a near petal is turned aside along its edge, in pixels. */
 export const SLIDE_REACH = 70;
 
@@ -80,6 +87,9 @@ const smooth = (from: number, to: number, x: number) => {
   const t = Math.min(1, Math.max(0, (x - from) / (to - from)));
   return t * t * (3 - 2 * t);
 };
+
+/** A place along a side as long as `length`, one past either end turned back into it. */
+const turnedBack = (at: number, length: number) => Math.min(length, at < 0 ? -at : at > length ? Math.max(0, 2 * length - at) : at);
 
 /** No blossom is born nearer another than this share of the shorter side. */
 export const BLOSSOMS_APART = 0.22;
@@ -123,9 +133,13 @@ export function toneOf(palette: Palette, tint: number, shade: number): readonly 
   return [Math.min(1, r * k), Math.min(1, g * k), Math.min(1, b * k)];
 }
 
-/** Petals are smaller than bubbles: the area given one at density 1, and the most at once. */
-export const AREA_PER_PETAL = 32_000;
-export const MOST_PETALS = 90;
+/** The area given one at density 1, and the most at once: few and large enough to be seen for what they are. */
+export const AREA_PER_PETAL = 50_000;
+export const MOST_PETALS = 60;
+/** How many come together on a breeze, at the fewest and the most, and how far about its middle, as a share of the
+ *  shorter side. */
+export const GATHERED = [3, 7] as const;
+export const GATHER_SPREAD = 0.13;
 
 /** How many a viewport is given. */
 export function petalCount(width: number, height: number, density: number, share = 1): number {
@@ -136,33 +150,79 @@ export function petalCount(width: number, height: number, density: number, share
 /** A unit quaternion (w, x, y, z): an orientation in three dimensions. */
 export type Quaternion = [number, number, number, number];
 
-/** Turns `q` by an angular velocity `(ax, ay, az)` (radians a second) for `dt` seconds, and keeps it a unit. */
-export function turnBy(q: Quaternion, ax: number, ay: number, az: number, dt: number): Quaternion {
-  const [w, x, y, z] = q;
-  // dq/dt = ½·ω·q, with ω the pure quaternion (0, ax, ay, az).
-  const h = dt / 2;
-  const nw = w + h * (-ax * x - ay * y - az * z);
-  const nx = x + h * (ax * w + ay * z - az * y);
-  const ny = y + h * (ay * w + az * x - ax * z);
-  const nz = z + h * (az * w + ax * y - ay * x);
-  const length = Math.hypot(nw, nx, ny, nz) || 1;
-  return [nw / length, nx / length, ny / length, nz / length];
+/** A turn by `angle` about an axis of its own length one, after `q`. */
+function turnedAbout(q: Quaternion, x: number, y: number, z: number, angle: number): Quaternion {
+  const [c, k] = [Math.cos(angle / 2), Math.sin(angle / 2)];
+  const [aw, ax, ay, az] = [c, x * k, y * k, z * k];
+  const [w, bx, by, bz] = q;
+  return [aw * w - ax * bx - ay * by - az * bz, aw * bx + ax * w + ay * bz - az * by, aw * by - ax * bz + ay * w + az * bx, aw * bz + ax * by - ay * bx + az * w];
 }
 
-/**
- * How a petal's plane is seen: its two in-plane axes on the screen (`ux, uy` and `vx, vy`, each a unit stretched by
- * how square-on it is) and its normal `(nx, ny, nz)`, z towards the viewer: the rotation matrix's first three columns.
- */
-export function projectionOf(q: Quaternion): { ux: number; uy: number; vx: number; vy: number; nx: number; ny: number; nz: number } {
-  const [w, x, y, z] = q;
+/** How one petal flutters, its own from its seed. */
+export interface Flutter {
+  /** A swing there and back, in seconds. */
+  period: number;
+  /** How far it swings to either side, in its own half lengths. */
+  reach: number;
+  /** How far it tilts into a swing, in radians. */
+  tilt: number;
+  /** How round it swings, 0 (side to side) to 1 (a spiral). */
+  spiral: number;
+  phase: number;
+  /** How it lies: turned in its own plane, leaning towards the eye or away, and how fast it comes round, radians a second. */
+  lies: number;
+  lean: number;
+  round: number;
+  /** Every how many seconds it turns right over, or 0: rare. */
+  over: number;
+}
+
+/** The bounds a flutter is drawn from: its period (s), its reach (half lengths) and its tilt (radians). */
+export const FLUTTER = { period: [2.6, 4.4], reach: [0.9, 2], tilt: [0.42, 0.95] } as const;
+/** How long a turn right over takes, in seconds. */
+export const OVER_SECONDS = 2.2;
+
+export function flutterOf(seed: number): Flutter {
+  const rand = random(Math.floor(Math.abs(seed) * 7919) + 1);
+  const between = ([low, high]: readonly [number, number]) => low + (high - low) * rand();
+  const spirals = rand() < 0.18;
+  const way = rand() < 0.5 ? -1 : 1;
   return {
-    ux: 1 - 2 * (y * y + z * z),
-    uy: 2 * (x * y + w * z),
-    vx: 2 * (x * y - w * z),
-    vy: 1 - 2 * (x * x + z * z),
-    nx: 2 * (x * z + w * y),
-    ny: 2 * (y * z - w * x),
-    nz: 1 - 2 * (x * x + y * y),
+    period: between(FLUTTER.period),
+    reach: between(FLUTTER.reach),
+    tilt: between(FLUTTER.tilt),
+    spiral: spirals ? 0.75 + 0.25 * rand() : 0.3 * rand(),
+    phase: rand() * Math.PI * 2,
+    lies: rand() * Math.PI * 2,
+    lean: (rand() < 0.6 ? 1 : -1) * (0.25 + 0.95 * rand()),
+    round: way * (spirals ? 0.5 + 0.5 * rand() : 0.06 + 0.2 * rand()),
+    over: rand() < 0.12 ? 13 + 9 * rand() : 0,
+  };
+}
+
+/** Where a petal is in its flutter at an age: how it is turned, and how fast it swings and falls just then. */
+export function flutterAt(own: Flutter, age: number): { orientation: Quaternion; across: number; fall: number; spin: [number, number, number] } {
+  const rate = (Math.PI * 2) / own.period;
+  const at = own.phase + age * rate;
+  // It leans into the way it goes, the tilt following the swing by a little; round the upright as it spirals.
+  const tilt = own.tilt * Math.cos(at - 0.4);
+  const pitch = own.lean + own.tilt * (0.22 + 0.4 * own.spiral) * Math.sin(at);
+  const yaw = own.tilt * (0.35 + 0.3 * own.spiral) * Math.sin(at + 0.5);
+  let over = 0;
+  if (own.over > 0) {
+    const t = smooth(0, 1, ((age + own.phase) % own.over) / OVER_SECONDS);
+    over = t * Math.PI * 2;
+  }
+  let q = turnedAbout([1, 0, 0, 0], 0, 0, 1, own.lies + own.round * age);
+  q = turnedAbout(q, 1, 0, 0, pitch + over);
+  q = turnedAbout(q, 0, 1, 0, yaw);
+  q = turnedAbout(q, 0, 0, 1, tilt);
+  return {
+    orientation: q,
+    // Fastest through the middle of a swing, still at its ends, where its fall is held up too.
+    across: own.reach * rate * Math.cos(at),
+    fall: 1 + 0.42 * Math.cos(2 * at),
+    spin: [own.tilt * (0.22 + 0.4 * own.spiral) * rate * Math.cos(at), own.round, -own.tilt * rate * Math.sin(at - 0.4)],
   };
 }
 
@@ -177,8 +237,10 @@ export interface Petal {
   size: number;
   depth: number;
   orientation: Quaternion;
-  /** Its angular velocity, radians a second, wandering. */
+  /** How fast it turns now, radians a second. */
   spin: [number, number, number];
+  /** How it flutters, its own from its seed. */
+  flutter?: Flutter;
   /** A blossom's opening, 0 to 1. */
   open: number;
   /** Its colour, a close tone of the palette's, where in the palette (0 to 1) and how much lighter or darker (−1 to 1),
@@ -215,6 +277,8 @@ export class PetalField {
   private next = 1;
   private rand: () => number;
   private spawnIn = 0;
+  /** The breeze bringing some now: where about, and how many more. */
+  private breeze = { x: 0, y: 0, left: 0, side: false };
   private regions = new Regions();
   private clearReadIn = 0;
   private holdFor = 0;
@@ -249,9 +313,11 @@ export class PetalField {
     this.clearReadIn = 0;
     if (!first) return;
     this.readClear(Infinity);
-    for (let i = 0; i < Math.ceil(this.target(share) * 0.7); i += 1) {
+    for (let i = 0; i < Math.ceil(this.target(share) * 0.85); i += 1) {
+      if (this.breeze.left <= 0) this.breezeUp(true);
       const one = this.born(true);
       if (one) this.petals.push(one);
+      this.breeze.left -= 1;
     }
   }
 
@@ -308,11 +374,15 @@ export class PetalField {
       }
       // The far ones fall slower, as things far off seem to.
       const drift = 0.45 + 0.75 * one.depth;
-      // A petal flutters across as it falls: a sway at its own pace, more for a petal than a blossom.
-      const sway = Math.sin(this.time * (1.3 + one.seed * 0.01) + one.seed) * scale * (one.kind === 'petal' ? 0.03 : 0.012);
+      // It flutters: swinging across and falling by turns, a whole blossom less than a petal.
+      one.flutter ??= flutterOf(one.seed);
+      const flutter = flutterAt(one.flutter, one.age);
+      one.orientation = flutter.orientation;
+      one.spin = flutter.spin;
+      const sway = flutter.across * one.size * (one.kind === 'petal' ? 1 : 0.45);
       // The fall, the wind and the sway have divergence: near the content a near one loses what would press it in.
       let gx = wind + sway;
-      let gy = fall;
+      let gy = fall * (one.kind === 'petal' ? flutter.fall : 1);
       const inward = gx * flow.nx + gy * flow.ny;
       // Close to the room kept, what would press it in turns it aside along the edge instead, the shorter way round, at
       // more than its fall, so a near one is soon past the content rather than gliding the length of it or hanging over
@@ -349,11 +419,6 @@ export class PetalField {
       one.x += one.vx * t;
       one.y += one.vy * t;
       one.veil = near ? 0 : veilOf(clearDistance(one.x, one.y, this.regions.target), one.size);
-      // It tumbles; its spin wanders a little, so no two turn alike for long.
-      const wander = (this.rand() - 0.5) * 1.2 * t;
-      one.spin = [one.spin[0] + wander, one.spin[1] - wander * 0.6, one.spin[2] + wander * 0.3];
-      const rate = (pace.lively ? 1 : 0.5) * (0.6 + 0.4 * one.depth);
-      one.orientation = turnBy(one.orientation, one.spin[0] * rate, one.spin[1] * rate, one.spin[2] * rate, t);
     }
     this.petals = this.petals.filter((one) => this.stays(one));
     this.spawn(t, pace.count);
@@ -387,7 +452,7 @@ export class PetalField {
   private stays(one: Petal): boolean {
     if (one.fading >= PETAL_FADE) return false;
     const margin = one.size * 1.5 + 4;
-    return one.x > -margin * 3 && one.x < this.width + margin * 3 && one.y > -margin * 4 && one.y < this.height + margin;
+    return one.x > -margin * 2 && one.x < this.width + margin * 2 && one.y > -margin * 4 && one.y < this.height + margin;
   }
 
   private spawn(t: number, share: number): void {
@@ -402,10 +467,31 @@ export class PetalField {
       this.spawnIn = 0.4;
       return;
     }
+    if (this.breeze.left <= 0) this.breezeUp(false);
     const one = this.born(false);
     if (one) this.petals.push(one);
-    // Enough come to keep the number: a petal takes about the screen's height over its fall to cross.
-    this.spawnIn = (0.4 + this.rand() * 0.6) * (40 / Math.max(10, target));
+    this.breeze.left -= 1;
+    // A few together, one soon after another, then a gap as long as keeps the number: each takes about half a minute to cross.
+    const gap = ((GATHERED[0] + GATHERED[1]) / 2) * (26 / Math.max(6, target)) * (live.length < target * 0.8 ? 0.35 : 1);
+    this.spawnIn = this.breeze.left > 0 ? 0.1 + this.rand() * 0.45 : gap * (0.5 + this.rand() * 0.8);
+  }
+
+  /** A breeze with some more: about one place along the top or the upwind side, or anywhere at the first size. */
+  private breezeUp(anywhere: boolean): void {
+    const [fewest, most] = GATHERED;
+    const wind = this.settings.wind;
+    const side = !anywhere && wind !== 0 && this.rand() < Math.min(0.5, Math.abs(wind) * 6);
+    this.breeze = {
+      x: side ? (wind > 0 ? 0 : this.width) : this.rand() * this.width,
+      y: side ? this.rand() * this.height * 0.6 : anywhere ? this.rand() * this.height : 0,
+      left: fewest + Math.floor(this.rand() * (most - fewest + 1)),
+      side,
+    };
+  }
+
+  /** About the breeze's middle, most near it. */
+  private about(spread: number): number {
+    return (this.rand() + this.rand() + this.rand() - 1.5) * 1.35 * spread * this.scale;
   }
 
   /** A petal put where a check or a demo asks (`size` its half length), kept out like any other; its id. */
@@ -423,17 +509,22 @@ export class PetalField {
    */
   private born(anywhere: boolean): Petal | null {
     const scale = this.scale;
-    // Fewer near than far: the near are the few that turn aside.
+    // Fewer near than far: the near are the few that turn aside; and two or three close to the eye where there is room.
     const pick = this.rand();
     const layer = DEPTHS[pick < DEPTH_SHARES[0] ? 0 : pick < DEPTH_SHARES[0] + DEPTH_SHARES[1] ? 1 : 2]!;
-    const depth = Math.max(0, Math.min(1, layer + (this.rand() - 0.5) * 0.14));
-    let blossom = this.rand() < this.settings.blossoms;
+    const close = this.petals.filter((one) => one.depth >= CLOSE_DEPTH && one.fading < 0).length;
+    const closer = this.rand() < 0.3 && close < Math.min(MOST_CLOSE, Math.round((this.width * this.height) / 450_000));
+    const depth = closer ? CLOSE_DEPTH : Math.max(0, Math.min(0.95, layer + (this.rand() - 0.5) * 0.14));
+    // A whole blossom is seen for what it is: never at the far depth, nor too close to the eye to be in focus; and autumn's
+    // are leaves, which fall one by one.
+    let blossom = this.rand() < this.settings.blossoms && depth > 0.4 && !closer && this.settings.palette !== 'autumn';
     const grow = this.rand();
-    const sized = (deep: number) => scale * (blossom ? 0.024 : 0.017 + grow * 0.01) * (0.5 + 0.7 * deep);
+    const sized = (deep: number) => scale * (deep >= CLOSE_DEPTH ? 0.044 + grow * 0.012 : (blossom ? 0.038 : 0.026 + grow * 0.009) * (0.27 + 0.93 * deep));
     const size = sized(depth);
     const tint = this.rand();
     const shade = this.rand() * 2 - 1;
-    const axis = [this.rand() - 0.5, this.rand() - 0.5, this.rand() - 0.5];
+    const seed = this.rand() * 100;
+    const flutter = flutterOf(seed);
     const one: Petal = {
       id: 0,
       kind: blossom ? 'blossom' : 'petal',
@@ -441,36 +532,45 @@ export class PetalField {
       y: 0,
       size,
       depth,
-      orientation: turnBy([1, 0, 0, 0], axis[0]!, axis[1]!, axis[2]!, 4 * this.rand() + 1),
-      spin: [(this.rand() - 0.5) * 3, (this.rand() - 0.5) * 3, (this.rand() - 0.5) * 1.5],
+      orientation: flutterAt(flutter, 0).orientation,
+      spin: [0, 0, 0],
+      flutter,
       open: 0.2,
       colour: toneOf(this.settings.palette, tint, shade),
       tint,
       shade,
       veil: 0,
-      seed: this.rand() * 100,
+      seed,
       age: 0,
       fading: -1,
       vx: 0,
       vy: 0,
       escape: null,
     };
-    for (let tries = 0; tries < 10; tries += 1) {
-      // A near one with no clear fall beside the content after a few tries falls at the middle depth instead.
-      if (tries === 5 && isNear(one)) {
+    for (let tries = 0; tries < 30; tries += 1) {
+      // A near one with no clear fall beside the content after many tries falls at the middle depth instead.
+      if (tries === 24 && isNear(one)) {
         one.depth = DEPTHS[1] + (this.rand() - 0.5) * 0.14;
         one.size = sized(one.depth);
       }
-      if (anywhere) {
-        one.x = this.rand() * this.width;
-        one.y = this.rand() * this.height;
-      } else if (this.settings.wind !== 0 && this.rand() < Math.min(0.5, Math.abs(this.settings.wind) * 6)) {
-        one.x = this.settings.wind > 0 ? -one.size * 2 : this.width + one.size * 2;
-        one.y = this.rand() * this.height * 0.7;
+      // About the breeze that brings it; a near one not finding its way beside the content there looks all along the edge.
+      const spread = GATHER_SPREAD;
+      if (tries >= 4 && isNear(one)) {
+        const side = !anywhere && this.rand() < 0.5;
+        one.x = side ? (this.settings.wind >= 0 ? -one.size * 1.4 : this.width + one.size * 1.4) : this.rand() * this.width;
+        one.y = anywhere || side ? this.rand() * this.height * (side ? 0.8 : 1) : -one.size * 1.5;
+      } else if (anywhere) {
+        one.x = turnedBack(this.breeze.x + this.about(spread), this.width);
+        one.y = turnedBack(this.breeze.y + this.about(spread), this.height);
+      } else if (this.breeze.side) {
+        one.x = this.settings.wind > 0 ? -one.size * 1.4 : this.width + one.size * 1.4;
+        one.y = turnedBack(this.breeze.y + this.about(spread), this.height);
       } else {
-        one.x = this.rand() * this.width;
-        one.y = -one.size * 2;
+        one.x = turnedBack(this.breeze.x + this.about(spread), this.width);
+        one.y = -one.size * (1.3 + 1.2 * this.rand());
       }
+      // One close to the eye is seen alone: never begun beside another, where the two would be one blur.
+      if (one.depth >= CLOSE_DEPTH && this.petals.some((other) => other.depth >= CLOSE_DEPTH && other.fading < 0 && Math.hypot(other.x - one.x, other.y - one.y) < CLOSE_APART * scale)) continue;
       if (!isNear(one) || (this.roomOf(one) > one.size && this.fallsClear(one))) {
         if (blossom && this.petals.some((other) => other.kind === 'blossom' && other.fading < 0 && Math.hypot(other.x - one.x, other.y - one.y) < BLOSSOMS_APART * scale)) {
           blossom = false;
@@ -546,33 +646,60 @@ export function petalAlpha(one: Petal): number {
   return one.fading < 0 ? 1 : Math.max(0, 1 - one.fading / PETAL_FADE);
 }
 
-/** How strongly it is drawn: fainter far off, and veiled where it passes behind what is read. */
+/** How strongly it is drawn: fainter far off, a little so close to the eye, and veiled where it passes behind what is read. */
 export function petalStrength(one: Pick<Petal, 'depth' | 'veil'>): number {
-  return (0.62 + 0.38 * one.depth) * (1 - 0.62 * one.veil);
+  return (one.depth >= CLOSE_DEPTH ? 0.86 : 0.66 + 0.34 * Math.min(1, one.depth / 0.86)) * (1 - 0.62 * one.veil);
 }
 
-/** How soft its edge is, in its own units: softer far off, and where it is veiled. */
+/** How far out of focus it is, as a share of its half length: in focus about the near depth, softer the farther off and
+ *  close to the eye, and where it is veiled. */
 export function petalSoftness(one: Pick<Petal, 'depth' | 'veil'>): number {
-  return 0.04 + 0.2 * (1 - one.depth) + 0.22 * one.veil;
+  return 0.38 * Math.max(0, 0.6 - one.depth) + (one.depth >= CLOSE_DEPTH ? 0.17 : 0) + 0.14 * one.veil;
 }
 
-export const PETAL_FLOATS = 20;
+const shapes = new WeakMap<Petal, { key: string; shapes: PetalShape[] }>();
+
+/** A petal's own shape, or a blossom's five, made once and kept as long as it falls. */
+function shapesOf(one: Petal, palette: Palette, fine: boolean): PetalShape[] {
+  const key = `${palette}:${one.kind}:${fine}`;
+  const kept = shapes.get(one);
+  if (kept?.key === key) return kept.shapes;
+  // A blossom falling as the palette is turned to autumn keeps petals: leaves do not stand in a ring.
+  const outline = one.kind === 'blossom' && palette === 'autumn' ? 'buttercup' : outlineOf(palette, one.tint, one.seed);
+  // One close to the eye is bent less: it is a soft shape there, and its folds would only be lines in the blur.
+  const bend = one.depth >= CLOSE_DEPTH ? 0.6 : 1;
+  const made = Array.from({ length: one.kind === 'blossom' ? 5 : 1 }, (_, i) => shapeOf(outline, one.seed + i * 0.37, fine, bend));
+  shapes.set(one, { key, shapes: made });
+  return made;
+}
 
 /**
- * What the painters draw, in device pixels: per petal `(x, y, size, alpha)`, its plane's axes on the screen `(ux, uy,
- * vx, vy)`, its normal and kind `(nx, ny, nz, open)` (open 0 for a petal, a blossom's opening else), its colour and seed
- * `(r, g, b, seed)`, and `(softness, veil, depth, 0)`, the farthest first. Its alpha holds its fade and its strength.
+ * What every painter draws, in device pixels: each petal and blossom turned, lit and laid out as triangles (`petalmesh.ts`),
+ * the farthest first. `quality` under 1 (the reduced tier) leaves out the veins and takes fewer points. `coarse` lays one far
+ * out of focus at a share of its size (`into.grains`), for a painter that pays by the pixel: there is nothing sharp in it
+ * to lose. How many were laid.
  */
-export function packPetals(field: PetalField, ratio: number, into: Float32Array): number {
-  let at = 0;
-  let count = 0;
-  for (const one of [...field.petals].sort((a, b) => a.depth - b.depth)) {
-    if (at + PETAL_FLOATS > into.length) break;
-    const p = projectionOf(one.orientation);
-    const [r, g, b] = one.colour;
-    into.set([one.x * ratio, one.y * ratio, one.size * ratio, petalAlpha(one) * petalStrength(one), p.ux, p.uy, p.vx, p.vy, p.nx, p.ny, p.nz, one.kind === 'blossom' ? one.open : 0, r, g, b, one.seed, petalSoftness(one), one.veil, one.depth, 0], at);
-    at += PETAL_FLOATS;
-    count += 1;
+export function layPetals(field: PetalField, ratio: number, quality: number, into: PetalTriangles, coarse = false): number {
+  into.clear();
+  const ordered = [...field.petals].sort((a, b) => a.depth - b.depth);
+  for (const one of ordered) {
+    const spread = petalSoftness(one) * one.size * ratio;
+    const grain = coarse ? Math.max(1, Math.min(4, Math.floor(spread / 2))) : 1;
+    const scale = ratio / grain;
+    const size = one.size * scale;
+    const blur = spread / grain;
+    const soft = blur > 0.8;
+    const copies = quality < 1 ? 8 : coarse ? (grain > 1 ? 18 : 7) : 28;
+    const alpha = petalAlpha(one) * petalStrength(one);
+    const fine = quality >= 1 && size > 14 && !soft;
+    const look = { x: one.x * scale, y: one.y * scale, size, alpha: soft ? 1 : alpha, colour: one.colour, fade: soft ? blurFade(blur, copies) : 1.5, veil: one.veil, veins: quality >= 1 && size > 12 && !soft };
+    const made = shapesOf(one, field.settings.palette, fine);
+    const [vertex, index] = [into.vertexCount, into.indexCount];
+    into.starts.push(index);
+    into.grains.push(grain);
+    if (one.kind === 'blossom') drawBlossom(into, made, turnOf(one.orientation), look, one.open, one.seed);
+    else drawPetal(into, made[0]!, one.depth >= CLOSE_DEPTH ? towardsEye(turnOf(one.orientation), 0.4) : turnOf(one.orientation), look);
+    if (soft) outOfFocus(into, vertex, index, blur, alpha, copies);
   }
-  return count;
+  return ordered.length;
 }

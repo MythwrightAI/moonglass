@@ -259,9 +259,10 @@ layer.dispose();
   `waited`. The page's own background belongs on the root (`html`):
   an opaque one on `body` hides the layer.
 - **Flowers**, the second scene: `flowers({ palette, density, speed, wind, blossoms, keepClear, clearMargin, seed,
-  ground })`, petals and blossoms tumbling down round the content; `palette` is `cherry` (the default), `autumn` or
-  `wildflower`, `wind` a steady push across (0.04 of the shorter side a second; negative to the left), `blossoms` the
-  share that are whole blossoms (0.12). `<Backdrop scene={flowers({ palette: 'autumn' })} />` swaps scenes in place.
+  ground })`, petals curved in three dimensions fluttering down round the content (decision 0176), a few at a time; `palette` is
+  `cherry` (the default), `autumn` (beech, maple and ginkgo leaves) or `wildflower` (petals of five kinds), `wind` a
+  steady push across (0.04 of the shorter side a second; negative to the left), `blossoms` the share that are whole
+  blossoms (0.04; autumn has none). `<Backdrop scene={flowers({ palette: 'autumn' })} />` swaps scenes in place.
 - **Inspecting** (decisions 0016, 0018): click (or tap) a bubble or a petal and a targeting display reads out the
   model's own figures, a bubble's structural integrity among them, until a click on empty space, Esc, or the thing
   pops or leaves; hovering one only shows a pointer. The label keeps off the page's content and the window's edges, its
