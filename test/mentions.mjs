@@ -1,0 +1,101 @@
+// The Mentions (moonglass-126, M8), measured as Mythwright's client draws a mention (`mentioned.css`, `bookmarks.css`):
+// somebody named with `@` as the words in their own ink underlined 1 px in the strong line 0.2em under them; a page and a
+// card as chips 5 px in on the third grey with a line inside the edge, a 14 px icon 4 px before a title at 500 over a
+// 1 px rule. In a message's words and in a field's value alike. By the keys: Tab reaches each, a person's card shown with
+// the keyboard and put away by Esc, a page's and a card's chip opened by Enter and by Space; by the pointer: the card
+// shown as a name is pointed at, a chip pressed. At flat the same. The shot `mention-chips`.
+//
+//   node test/mentions.mjs [address] [--accept]   the address defaults to http://127.0.0.1:7791 (./serve first)
+
+import { baselines } from '../src/check/baseline.mjs';
+import { launch, reporter, waitForBadge } from '../src/check/browser.mjs';
+
+const address = process.argv.slice(2).find((one) => !one.startsWith('--')) ?? 'http://127.0.0.1:7791';
+const { said, end } = reporter();
+const pictures = baselines('mentions', said);
+const browser = await launch();
+const view = '.mg-view:not([hidden]) .demo-mentions';
+
+async function open(tier) {
+  const page = await browser.newPage({ viewport: { width: 1280, height: 860 }, colorScheme: 'dark' });
+  const errors = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  await page.goto(`${address}/?still&tier=${tier}`);
+  await waitForBadge(page, '.line-badge');
+  await page.evaluate(() => document.activeElement?.blur());
+  const palette = async (name) => {
+    await page.keyboard.press('Control+k');
+    await page.waitForSelector('.mg-palette-field');
+    await page.keyboard.type(name);
+    await page.waitForFunction((name) => document.querySelector('.mg-palette:not([data-presence="leaving"]) .mg-palette-list [aria-selected="true"] span')?.textContent === name, name, { timeout: 5000 });
+    await page.keyboard.press('Enter');
+    await page.waitForSelector('.mg-palette:not([data-presence="leaving"])', { state: 'detached', timeout: 5000 });
+  };
+  await palette('Look: grid-iron');
+  await page.waitForFunction(() => document.documentElement.dataset.theme === 'grid-iron');
+  await palette('Open view: Mentions');
+  await page.waitForSelector(`${view} .mg-mention-chip`);
+  return { page, errors };
+}
+
+const toast = (page, words) => page.waitForFunction((words) => [...document.querySelectorAll('.mg-toast')].some((one) => one.textContent.includes(words)), words, { timeout: 5000 }).then(() => true, () => false);
+
+for (const tier of ['grid-iron', 'flat']) {
+  const { page, errors } = await open(tier === 'flat' ? 'flat' : 'full');
+  try {
+    const measured = await page.evaluate((view) => {
+      const style = (one) => getComputedStyle(one);
+      const person = document.querySelector(`${view} .mg-prose .mg-mentioned[data-kind="person"]`);
+      const agent = document.querySelector(`${view} .mg-prose .mg-mentioned[data-kind="agent"]`);
+      const chip = document.querySelector(`${view} .mg-prose .mg-mention-chip[data-kind="page"]`);
+      const card = document.querySelector(`${view} .mg-prose .mg-mention-chip[data-kind="card"]`);
+      const icon = chip.querySelector('.mg-mention-icon').getBoundingClientRect();
+      const title = chip.querySelector('.mg-mention-title');
+      const words = person.closest('p');
+      return {
+        person: { text: person.textContent, line: style(person).textDecorationLine, thick: style(person).textDecorationThickness, offset: style(person).textUnderlineOffset, decoration: style(person).textDecorationColor, strong: style(document.querySelector(view)).getPropertyValue('--mg-line-strong').trim(), colour: style(person).color, words: style(words).color },
+        agent: agent?.textContent,
+        chip: { pad: `${style(chip).paddingLeft} ${style(chip).paddingRight}`, gap: style(chip).columnGap, icon: `${icon.width}x${icon.height}`, weight: style(title).fontWeight, rule: style(title).borderBottomWidth, title: title.textContent, inset: style(chip).boxShadow.includes('inset') },
+        card: card?.textContent,
+        field: [...document.querySelectorAll(`${view} .demo-mentions-value > .mg-mention-at > *:first-child`)].map((one) => one.className).join(' '),
+      };
+    }, view);
+    const p = measured.person;
+    said(p.text === '@ada' && p.line === 'underline' && p.thick === '1px' && Math.abs(parseFloat(p.offset) - 0.2 * 13) < 0.6 && p.colour === p.words && measured.agent === '@builder', `${tier}: a person and an agent named with @ are their words in the words' ink underlined 1 px, ${p.offset} under them (${p.text}, ${measured.agent})`);
+    const c = measured.chip;
+    said(c.pad === '5px 5px' && c.gap === '4px' && c.icon === '14x14' && c.weight === '500' && c.rule === '1px' && c.inset && c.title === 'Paint booths' && measured.card === 'shop-7', `${tier}: a page and a card are chips 5 px in, a 14 px icon 4 px before a title at 500 over a 1 px rule, a line inside the edge (${c.title}, ${measured.card})`);
+    said(measured.field === 'mg-mentioned mg-mention-chip', `${tier}: a field's value draws a person and a card alike`);
+    if (tier === 'grid-iron') await pictures.look(page, 'mention-chips', { clip: await page.locator(view).boundingBox() });
+
+    // By the keys: Tab to the person, the card shown with the keyboard, Esc putting it away; Tab on to the page, Enter.
+    await page.focus(`${view} .mg-prose .mg-mentioned[data-kind="person"]`);
+    const cardShown = await page.waitForSelector(`${view} .mg-prose .mg-mention-card:has-text("Ada Quarry")`, { timeout: 3000 }).then(() => true, () => false);
+    await page.keyboard.press('Escape');
+    const cardGone = await page.waitForSelector(`${view} .mg-prose .mg-mention-card`, { state: 'detached', timeout: 3000 }).then(() => true, () => false);
+    said(cardShown && cardGone, `${tier}: a person with the keyboard shows their card, and Esc puts it away`);
+    await page.keyboard.press('Tab');
+    await page.keyboard.press('Tab');
+    const onPage = await page.evaluate(() => document.activeElement?.dataset.kind);
+    await page.keyboard.press('Enter');
+    const opened = await toast(page, 'Paint booths: opened');
+    await page.keyboard.press('Tab');
+    await page.keyboard.press('Space');
+    const spaced = await toast(page, 'shop-7: opened');
+    said(onPage === 'page' && opened && spaced, `${tier}: Tab goes on through the agent to the page's chip, Enter opens it, and Space the card's`);
+
+    // By the pointer: a name pointed at shows its card; a chip pressed opens it.
+    await page.evaluate(() => document.activeElement?.blur());
+    await page.hover(`${view} .mg-prose .mg-mentioned[data-kind="agent"]`);
+    const pointed = await page.waitForSelector(`${view} .mg-prose .mg-mention-card:has-text("an agent")`, { timeout: 3000 }).then(() => true, () => false);
+    await page.mouse.move(2, 2);
+    await page.click(`${view} .demo-mentions-value .mg-mention-chip`);
+    said(pointed && (await toast(page, 'shop-7: opened')), `${tier}: an agent pointed at shows its card, and a field's chip pressed opens its card`);
+    said(errors.length === 0, `${tier}: no error${errors.length ? `: ${errors.join('; ')}` : ''}`);
+  } catch (error) {
+    said(false, `${tier}: the check ran to its end: ${error.stack ?? error}`);
+  } finally {
+    await page.close();
+  }
+}
+await browser.close();
+process.exit(end('mentions'));

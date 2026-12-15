@@ -4,6 +4,17 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.173.0 (2026-12-15)
+
+A mention as Mythwright's (moonglass-126, the first of M8's five parts).
+
+- `MentionChip` of a `kind`: a person and an agent as their words underlined 1 px 0.2em under them, a page and a card
+  as a chip 5 px in on the look's third grey with a 14 px icon (the app's, or a plain ring) 4 px before its title at 500
+  over a 1 px rule, as Mythwright's client draws them (0168).
+- Who it is (`card`, shown as it is pointed at after 350 ms or has the keyboard, Esc putting it away) and what it opens
+  (`onOpen`, by a press, Enter or Space) are the app's. It is drawn in prose through a mark's `draw` and in a field alike.
+- The demo's Mentions (from the palette); `test/mentions.mjs` with the shot `mention-chips`.
+
 ## 0.172.0 (2026-12-15)
 
 A tour's step says when it is done, and the card keeps the keyboard after a press (moonglass-128).

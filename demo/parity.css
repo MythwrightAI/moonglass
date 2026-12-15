@@ -703,3 +703,23 @@
   font-variant-numeric: tabular-nums;
   color: var(--mg-dim);
 }
+
+/* The Mentions (demo/mentions.tsx, moonglass-126): a message's words and a field's value. */
+.demo-mentions {
+  display: grid;
+  gap: 16px;
+  max-width: 640px;
+  padding: 16px 20px 80px;
+}
+
+.demo-mentions-field {
+  display: grid;
+  gap: 4px;
+  font-size: calc(13px * var(--mg-size));
+}
+
+.demo-who-card {
+  display: grid;
+  gap: 2px;
+  font-size: calc(12.5px * var(--mg-size));
+}
