@@ -1,0 +1,166 @@
+/*
+ * The system look (data-theme="system", decision 0158): every template's and app's first look. The neutral greys an
+ * operating system draws its own windows in, with no hue of their own, and one quiet blue accent for what is chosen;
+ * dark, and light where the root says `data-light` (the look switch: Dark, Light, Follow the system). Solid panels and
+ * a soft depth at every tier: no glass, glow or drift, so a picture of it does not change with the machine.
+ */
+
+:root[data-theme='system'] {
+  --mg-bg: #1b1b1b;
+  --mg-bg-2: #202020;
+  --mg-panel: #232323;
+  --mg-panel-solid: #232323;
+  --mg-raised: #2c2c2c;
+  --mg-raised-solid: #2c2c2c;
+  --mg-line: #333333;
+  --mg-line-strong: #4a4a4a;
+  --mg-switch-off: #3a3a3a;
+  --mg-text: #e8e8e8;
+  --mg-dim: #a8a8a8;
+  --mg-faint: #767676;
+  --mg-accent: #7ea6d8;
+  --mg-accent-2: #7ea6d8;
+  --mg-accent-ink: #0e1621;
+  --mg-link: #8fb3e0;
+  --mg-info: #7ea6d8;
+  --mg-card: #d6b85a;
+  --mg-record: #9aa9bd;
+  --mg-agent: #9aa9bd;
+  --mg-ember: #d89a62;
+  --mg-go: #74bd8f;
+  --mg-good: #74bd8f;
+  --mg-error: #e8888a;
+  --mg-warn: #d1b15a;
+  --mg-hover: rgba(232, 232, 232, 0.05);
+  --mg-row-line: rgba(232, 232, 232, 0.06);
+  --mg-cat-1: #7ea6d8;
+  --mg-cat-2: #d89a62;
+  --mg-cat-3: #a99ad6;
+  --mg-cat-4: #74bd8f;
+  --mg-cat-5: #d6c160;
+  --mg-cat-6: #d784a8;
+  --mg-cat-7: #6fb7c4;
+  --mg-cat-8: #b5ba7c;
+  --mg-tint-red: #e8888a;
+  --mg-tint-orange: #d89a62;
+  --mg-tint-yellow: #d6c160;
+  --mg-tint-green: #74bd8f;
+  --mg-tint-teal: #6fb7c4;
+  --mg-tint-blue: #7ea6d8;
+  --mg-tint-violet: #a99ad6;
+  --mg-tint-grey: #8c8c8c;
+  --mg-glow: none;
+  --look-glass: #232323;
+  --look-glass-reduced: #232323;
+  --look-glass-filter: none;
+  --look-depth: 0 8px 24px rgba(0, 0, 0, 0.3);
+  --look-focus-depth: 0 12px 40px rgba(0, 0, 0, 0.45);
+  --look-focus-border: rgba(126, 166, 216, 0.35);
+  --look-control: #2c2c2c;
+  --look-chosen-glow: none;
+  --look-chosen-mark: inset 0 -2px 0 var(--mg-accent);
+  --look-thumb-glow: none;
+  --look-mark: var(--mg-accent);
+  --look-mark-glow: none;
+  --look-backdrop: none;
+  --look-backdrop-reduced: none;
+  --look-drift: none;
+  --look-palette: #2a2a2a;
+  --look-palette-filter: none;
+  --look-palette-depth: 0 12px 40px rgba(0, 0, 0, 0.45);
+  --look-scrim-filter: none;
+  --look-head: #232323;
+  --look-row-chosen: inset 2px 0 0 var(--mg-accent);
+  --look-text-glow: none;
+  --look-cell-at: inset 0 0 0 1px var(--mg-accent);
+  --look-drawer: #232323;
+  --look-drawer-filter: none;
+  --look-drawer-reduced: #232323;
+  --look-drawer-depth: 0 12px 40px rgba(0, 0, 0, 0.45);
+  --look-drawer-scrim: rgba(0, 0, 0, 0.5);
+  color-scheme: dark;
+}
+
+:root[data-theme='system'] .mg-row[aria-selected='true'] {
+  background: var(--mg-own-row-chosen, rgba(126, 166, 216, 0.12));
+}
+
+:root[data-theme='system'][data-light] {
+  --mg-bg: #f3f3f3;
+  --mg-bg-2: #ededed;
+  --mg-panel: #fbfbfb;
+  --mg-panel-solid: #fbfbfb;
+  --mg-raised: #eaeaea;
+  --mg-raised-solid: #eaeaea;
+  --mg-line: #dcdcdc;
+  --mg-line-strong: #c2c2c2;
+  --mg-switch-off: #d6d6d6;
+  --mg-text: #1b1b1b;
+  --mg-dim: #555555;
+  --mg-faint: #8a8a8a;
+  --mg-accent: #3b6ea8;
+  --mg-accent-2: #3b6ea8;
+  --mg-accent-ink: #ffffff;
+  --mg-link: #2f62a0;
+  --mg-info: #3b6ea8;
+  --mg-card: #a88414;
+  --mg-record: #56677d;
+  --mg-agent: #56677d;
+  --mg-ember: #b8661c;
+  --mg-go: #2f8a55;
+  --mg-good: #2f8a55;
+  --mg-error: #c0393f;
+  --mg-warn: #8a6d00;
+  --mg-hover: rgba(27, 27, 27, 0.05);
+  --mg-row-line: rgba(27, 27, 27, 0.06);
+  --mg-cat-1: #3b6ea8;
+  --mg-cat-2: #c06a1f;
+  --mg-cat-3: #6c5bb0;
+  --mg-cat-4: #2f8a55;
+  --mg-cat-5: #a88414;
+  --mg-cat-6: #b8487a;
+  --mg-cat-7: #2b8a99;
+  --mg-cat-8: #747a30;
+  --mg-tint-red: #c0393f;
+  --mg-tint-orange: #c06a1f;
+  --mg-tint-yellow: #a88414;
+  --mg-tint-green: #2f8a55;
+  --mg-tint-teal: #2b8a99;
+  --mg-tint-blue: #3b6ea8;
+  --mg-tint-violet: #6c5bb0;
+  --mg-tint-grey: #808080;
+  --mg-glow: none;
+  --look-glass: #fbfbfb;
+  --look-glass-reduced: #fbfbfb;
+  --look-glass-filter: none;
+  --look-depth: 0 8px 24px rgba(0, 0, 0, 0.08);
+  --look-focus-depth: 0 12px 40px rgba(0, 0, 0, 0.14);
+  --look-focus-border: rgba(59, 110, 168, 0.35);
+  --look-control: #eaeaea;
+  --look-chosen-glow: none;
+  --look-chosen-mark: inset 0 -2px 0 var(--mg-accent);
+  --look-thumb-glow: none;
+  --look-mark: var(--mg-accent);
+  --look-mark-glow: none;
+  --look-backdrop: none;
+  --look-backdrop-reduced: none;
+  --look-drift: none;
+  --look-palette: #fbfbfb;
+  --look-palette-filter: none;
+  --look-palette-depth: 0 12px 40px rgba(0, 0, 0, 0.14);
+  --look-scrim-filter: none;
+  --look-head: #fbfbfb;
+  --look-row-chosen: inset 2px 0 0 var(--mg-accent);
+  --look-text-glow: none;
+  --look-cell-at: inset 0 0 0 1px var(--mg-accent);
+  --look-drawer: #fbfbfb;
+  --look-drawer-filter: none;
+  --look-drawer-reduced: #fbfbfb;
+  --look-drawer-depth: 0 12px 40px rgba(0, 0, 0, 0.14);
+  --look-drawer-scrim: rgba(0, 0, 0, 0.18);
+  color-scheme: light;
+}
+
+:root[data-theme='system'][data-light] .mg-row[aria-selected='true'] {
+  background: var(--mg-own-row-chosen, rgba(59, 110, 168, 0.1));
+}

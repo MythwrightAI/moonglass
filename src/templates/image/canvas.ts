@@ -78,6 +78,13 @@ export function canvasSurface(app: MoonGlass, model: ImageModel, status: (now: C
     const showing = () => (tool() === 'crop' ? docBox : model.frame);
     const fit = () => look(fitBox(showing(), size.width, size.height, 36, { min: 0.02, max: 32 }));
     const tool = () => app.tool ?? 'brush';
+    const groundOf = () => getComputedStyle(document.documentElement).getPropertyValue('--mg-bg-2').trim() || '#1a1d27';
+    let ground = groundOf();
+    const looks = new MutationObserver(() => {
+      ground = groundOf();
+      app.frames.invalidate();
+    });
+    looks.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'data-light', 'style'] });
     const checker = (() => {
       const tile = document.createElement('canvas');
       tile.width = tile.height = 16;
@@ -98,7 +105,8 @@ export function canvasSurface(app: MoonGlass, model: ImageModel, status: (now: C
       if (canvas.width !== Math.round(size.width * ratio)) canvas.width = Math.round(size.width * ratio);
       if (canvas.height !== Math.round(size.height * ratio)) canvas.height = Math.round(size.height * ratio);
       g.setTransform(ratio, 0, 0, ratio, 0, 0);
-      g.fillStyle = '#1a1d27';
+      // Round the picture, the look's second ground (decision 0158), so it is light or dark with the look.
+      g.fillStyle = ground;
       g.fillRect(0, 0, size.width, size.height);
       const shown = showing();
       const left = (shown.x - view.x) * view.scale;
@@ -474,6 +482,7 @@ export function canvasSurface(app: MoonGlass, model: ImageModel, status: (now: C
       },
       shown: (now) => now && app.frames.invalidate(),
       dispose() {
+        looks.disconnect();
         finishText();
         model.cropActions = null;
         untoolFit();

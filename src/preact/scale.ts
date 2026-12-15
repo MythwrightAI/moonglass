@@ -25,7 +25,7 @@ export function useScale(): Scale {
       return now.size === was.size && now.density === was.density ? was : now;
     });
     const watch = new MutationObserver(again);
-    watch.observe(document.documentElement, { attributes: true, attributeFilter: ['style', 'data-theme', 'class'] });
+    watch.observe(document.documentElement, { attributes: true, attributeFilter: ['style', 'data-theme', 'data-light', 'class'] });
     again();
     return () => watch.disconnect();
   }, []);

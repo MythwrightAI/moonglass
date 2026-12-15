@@ -302,7 +302,7 @@
   height: 70px;
   margin: 8px 8px 0;
   border-radius: var(--mg-radius);
-  background: #070a14;
+  background: var(--mg-bg);
   border: 1px solid var(--mg-line);
 }
 

@@ -593,9 +593,11 @@ for (const one of THEMES) app.commands.add({ id: `theme.${one}`, name: `Look: ${
 let openOrder: (on: boolean) => void = () => {};
 addNewOrder(app, (on) => openOrder(on));
 addHelp(app, { theme, setTheme: (one) => set('theme', one), listen: (heard) => linePanel.state.listen(heard) });
-// Light or dark and the look's words (decision 0061), kept as settings and worn through the tokens.
-wearLooks(app, { theme, listen: (heard) => linePanel.state.listen(heard) });
-app.commands.add({ id: 'theme.next', name: 'Next look (moon, neutral, calm, grid iron, rosé pine, tokyo midnight)', run: () => set('theme', THEMES[(THEMES.indexOf(theme()) + 1) % THEMES.length]) });
+// Light or dark and the look's words (decisions 0061 and 0158), kept as settings and worn through the tokens.
+// The demo starts dark (its showcase, moon's, and the hundred and more checks drawn in it), unlike an app or template
+// built on the kit, which follows the system; the person's word is kept as everywhere (decision 0158).
+wearLooks(app, { theme, listen: (heard) => linePanel.state.listen(heard), init: 'dark' });
+app.commands.add({ id: 'theme.next', name: 'Next look (system, moon, neutral, calm, grid iron, rosé pine, tokyo midnight)', run: () => set('theme', THEMES[(THEMES.indexOf(theme()) + 1) % THEMES.length]) });
 
 // The tools: each is given its `tool.<id>` command and key by the registry. Inspecting is a context the app enters,
 // which brings the Inspector forward (its view names it).

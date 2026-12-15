@@ -6,7 +6,7 @@
 // - the viewport on the frame scheduler, navigable with the keys and gestures every surface has (zoom, pan, fit,
 //   drag what is selected, nudge it with the arrows, Esc to call a drag off);
 // - a simulation clock driving a transport bar; a property grid with one undo step a change (`released`);
-// - a menu: a drawer (`app.drawers`) from the left, Alt+M or the rail's button;
+// - a menu: a drawer (`app.drawers`) from the left, Alt+M or the rail's button, the look switch at its foot;
 // - the built-in keys, the kit's `view.open.*` commands with home groups, the palette (Ctrl+K), the shortcuts sheet
 //   (?), and every command reachable by keyboard (`app.unreachable()` is empty; a check holds it so).
 //
@@ -26,7 +26,7 @@ import { applyTheme, applyTier } from '../src/core/tiers.ts';
 import { transportCommands } from '../src/core/transport.ts';
 import type { Row } from '../src/core/windowed.ts';
 import { navigate } from '../src/nav/index.ts';
-import { AppDrawer, hearKeys, Palette, Pill, Rail, SearchButton, ShortcutsSheet, TopBar, TransportBar, TreeView, useHeard, Workbench } from '../src/preact/index.ts';
+import { AppDrawer, AppearanceSwitch, hearKeys, Palette, Pill, Rail, SearchButton, ShortcutsSheet, TopBar, TransportBar, TreeView, useHeard, wearAppearance, Workbench } from '../src/preact/index.ts';
 
 // The model: plain data, told when it changes.
 interface Item {
@@ -233,7 +233,7 @@ const menuItems: [string, string][] = [
 ];
 function Menu() {
   return (
-    <AppDrawer drawers={app.drawers} id="menu" header={<h2>Starter</h2>} footer={<small>Settings go here.</small>}>
+    <AppDrawer drawers={app.drawers} id="menu" header={<h2>Starter</h2>} footer={<AppearanceSwitch app={app} />}>
       {menuItems.map(([command, label]) => (
         <button key={command} type="button" class="mg-drawer-item" onClick={() => (app.drawers.hide('menu'), app.run(command))}>
           {label}
@@ -274,7 +274,9 @@ function Shell() {
 }
 
 applyTier(document.documentElement, 'reduced', matchMedia('(prefers-reduced-motion: reduce)').matches);
-applyTheme(document.documentElement, 'calm');
+// The system look, dark, light or following the system (Alt+Shift+L, or the menu's foot), kept between visits.
+applyTheme(document.documentElement, 'system');
+wearAppearance(app, { keys: 'alt+shift+l' });
 hearKeys(app);
 render(<Shell />, document.getElementById('root')!);
 (window as unknown as { moonglassDemo: { app: MoonGlass } }).moonglassDemo = { app };

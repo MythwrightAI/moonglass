@@ -6,10 +6,11 @@
 // and controls go by size and density together (`--mg-tall`, in the stylesheet, and `rowHeight` for what is laid out
 // by number). Corners stay nearly square by default (decision 0021): Mythwright's own corner is moon glass's `round`.
 //
-// The light variants of the looks that have one are `data-light` on the root (`applyLight`). Pure: the words, the
+// The light variant of a look is `data-light` on the root (`applyLight`), every look the kit ships having one (0158). Pure: the words, the
 // values, the refusals and the row heights, with their cases (`test/lookwords.test.ts`).
 
 import type { Theme } from './tiers.ts';
+import { THEMES } from './tiers.ts';
 import type { TokenValue } from './tokens.ts';
 
 /** What a look may say. */
@@ -159,17 +160,32 @@ export function scaleOf(said: string | null | undefined): number {
   return Number.isFinite(value) && value > 0 ? value : 1;
 }
 
-/** The looks carried over from Mythwright's client; each has a light variant beside its dark one. */
-export const LIGHT_THEMES: readonly Theme[] = ['grid-iron', 'rose-pine', 'tokyo-midnight'];
+/** The looks with a light variant beside their dark one: every look the kit ships (decision 0158), never dark only. */
+export const LIGHT_THEMES: readonly Theme[] = THEMES;
 
-/** Whether a look has a light variant. */
+/** Whether a look has a light variant: every look the kit ships has; one of an app's own may not. */
 export function hasLight(theme: string): boolean {
   return (LIGHT_THEMES as readonly string[]).includes(theme);
 }
 
-/** What a person said of light and dark: as the system says, or always one. */
+/** What a person said of light and dark: always dark, always light, or following the system (the first). */
 export type Appearance = 'system' | 'light' | 'dark';
-export const APPEARANCES: readonly Appearance[] = ['system', 'light', 'dark'];
+/** The switch's choices, in the order it offers them (moonglass-104): Dark, Light, Follow the system. */
+export const APPEARANCES: readonly Appearance[] = ['dark', 'light', 'system'];
+/** What each choice is called where it is offered. */
+export const APPEARANCE_NAMES: Readonly<Record<Appearance, string>> = { dark: 'Dark', light: 'Light', system: 'Follow the system' };
+/** Where a person's choice is kept between visits, one for every app and template of an origin. */
+export const APPEARANCE_KEY = 'moonglass.look.appearance';
+
+/** A choice read back from where it was kept: one of the three, following the system for anything else or nothing. */
+export function appearanceOf(said: unknown): Appearance {
+  return (APPEARANCES as readonly unknown[]).includes(said) ? (said as Appearance) : 'system';
+}
+
+/** The choice after this one, round the three in the switch's order. */
+export function nextAppearance(now: Appearance): Appearance {
+  return APPEARANCES[(APPEARANCES.indexOf(now) + 1) % APPEARANCES.length]!;
+}
 
 /** Whether the page is light: the person's word, else the system's, and only for a look that has a light variant. */
 export function isLight(theme: string, appearance: Appearance, systemLight: boolean): boolean {

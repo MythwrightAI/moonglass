@@ -110,8 +110,8 @@ try {
   await page.waitForFunction((view) => document.querySelector(`${view} [data-part="looks"] .mg-look-row [aria-checked="true"]`)?.textContent === 'Light', view, { timeout: 5000 }).catch(() => {});
   const pressed = await page.evaluate((view) => document.querySelector(`${view} [data-part="looks"] .mg-look-row [aria-checked="true"]`)?.textContent, view);
   await page.keyboard.press('ArrowRight');
-  await page.waitForFunction((view) => document.querySelector(`${view} [data-part="looks"] .mg-look-row [aria-checked="true"]`)?.textContent === 'Dark', view, { timeout: 5000 });
-  said(pressed === 'Light', `a choice taken by a press (${pressed}), the next by the arrows (Dark)`);
+  await page.waitForFunction((view) => document.querySelector(`${view} [data-part="looks"] .mg-look-row [aria-checked="true"]`)?.textContent === 'Follow the system', view, { timeout: 5000 });
+  said(pressed === 'Light', `a choice taken by a press (${pressed}), the next by the arrows (Follow the system)`);
 
   said((await unreachable(page)).length === 0, `every command of the demo has a key or the palette (${(await unreachable(page)).join(', ') || 'none left'})`);
   said(errors.length === 0, `no page errors (${errors.join('; ') || 'none'})`);

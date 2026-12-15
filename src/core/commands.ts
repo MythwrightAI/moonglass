@@ -18,6 +18,8 @@ export interface Command extends Named {
   run: () => boolean | void;
   /** Whether it is offered in the palette now. */
   shown?: () => boolean;
+  /** Whether what it chooses is the one chosen now, for a menu's check beside it (a look switch's choice). */
+  checked?: () => boolean;
   /** Reached from the palette alone, on purpose: the keys check (`commandsWithoutKeys`) leaves it out. */
   paletteOnly?: boolean;
 }

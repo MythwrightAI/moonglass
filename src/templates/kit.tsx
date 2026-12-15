@@ -15,7 +15,7 @@ import type { TemplateInfo, TemplateLayout, TemplateOptions } from '../core/temp
 import { layoutOf, optionsOf, readLayout, startingDock } from '../core/templates.ts';
 import type { Tier } from '../core/tiers.ts';
 import { applyTheme, applyTier, TIERS } from '../core/tiers.ts';
-import { hearKeys, mac, Palette, Pill, Presence, SearchButton, ShortcutsSheet, TopBar, useHeard, Workbench } from '../preact/index.ts';
+import { appearanceCommand, hearKeys, mac, Palette, Pill, Presence, SearchButton, ShortcutsSheet, TopBar, useHeard, wearAppearance, Workbench } from '../preact/index.ts';
 
 /** A menu of the bar: its name and its commands by id, `-` for a line between them. */
 export interface Menu {
@@ -139,6 +139,9 @@ class Words {
   }
 }
 
+/** The keys going round dark, light and following the system in every template. */
+export const APPEARANCE_KEYS = 'alt+shift+l';
+
 const typing = (at: Element | null) => Boolean(at && (at.tagName === 'INPUT' || at.tagName === 'TEXTAREA' || at.tagName === 'SELECT' || (at as HTMLElement).isContentEditable));
 
 const slug = (text: string) => text.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'command';
@@ -157,8 +160,11 @@ export function mountTemplate<O extends TemplateOptions>(template: Template<O>, 
 
   const tierNow = () => (html.dataset.tier as Tier) ?? 'reduced';
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  applyTheme(html, options.theme ?? 'moon');
+  applyTheme(html, options.theme ?? 'system');
   applyTier(html, options.tier ?? 'reduced', calm);
+  // The look switch (decision 0158): dark, light or following the system, the last until the person says, kept for
+  // every template of the page's origin where the browser lets it keep anything.
+  const unwear = wearAppearance(app, { theme: () => html.dataset.theme ?? 'system', listen: () => () => {}, kept, keys: APPEARANCE_KEYS });
   if (options.accent) html.style.setProperty('--mg-accent', options.accent);
   document.title = `${options.title || template.name} · ${template.name}`;
 
@@ -203,6 +209,11 @@ export function mountTemplate<O extends TemplateOptions>(template: Template<O>, 
     const into = menus.find((one) => one.name.toLowerCase() === (extra.menu ?? '').toLowerCase()) ?? (extra.menu ? (menus.push({ name: extra.menu, items: [] }), menus.at(-1)!) : menus.at(-1));
     into?.items.push(id);
   }
+  // The look switch's three in the template's View menu, or one of the kit's before Window where it has none.
+  const looks = (['dark', 'light', 'system'] as const).map(appearanceCommand);
+  const viewMenu = menus.find((one) => one.name === 'View');
+  if (viewMenu) viewMenu.items.push('-', ...looks);
+  else menus.push({ name: 'View', items: looks });
   menus.push({ name: 'Window', items: [...windowItems, '-', 'layout.reset', 'look.tier'] }, { name: 'Help', items: ['help.shortcuts', 'palette.open'] });
 
   const heard = new Set<(layout: TemplateLayout) => void>();
@@ -226,6 +237,7 @@ export function mountTemplate<O extends TemplateOptions>(template: Template<O>, 
     reset: () => app.setDock(() => startingDock(template, options)),
     listen: (one) => (heard.add(one), () => void heard.delete(one)),
     dispose: () => {
+      unwear();
       unlisten();
       unkeys();
       removeEventListener('message', onMessage);
@@ -320,6 +332,7 @@ function Said({ words }: { words: Words }) {
 function MenuBar({ app, menus }: { app: MoonGlass; menus: Menu[] }) {
   useHeard((heard) => app.commands.listen(heard));
   useHeard((heard) => app.listen(heard));
+  useHeard((heard) => app.settingValues.listen(heard));
   const [open, setOpen] = useState<number | null>(null);
   const bar = useRef<HTMLDivElement>(null);
   const before = useRef<Element | null>(null);
@@ -374,12 +387,13 @@ function MenuBar({ app, menus }: { app: MoonGlass; menus: Menu[] }) {
                 if (id === '-') return <hr key={`line${at}`} />;
                 const command = app.commands.get(id);
                 if (!command) return null;
-                const checked = id.startsWith('panel.') ? Boolean(groupOf(app.dock.root, id.slice(6))) : undefined;
+                const chosen = command.checked?.();
+                const checked = chosen ?? (id.startsWith('panel.') ? Boolean(groupOf(app.dock.root, id.slice(6))) : undefined);
                 return (
                   <button
                     key={id}
                     type="button"
-                    role={checked === undefined ? 'menuitem' : 'menuitemcheckbox'}
+                    role={chosen !== undefined ? 'menuitemradio' : checked === undefined ? 'menuitem' : 'menuitemcheckbox'}
                     aria-checked={checked}
                     class="tpl-menu-item"
                     onClick={() => {

@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { applyLight, hasLight, isLight, LIGHT_THEMES, LOOK_SETTINGS, lookRefusal, lookSaid, lookTokens, rowHeight, scaleOf, STACKS, USUAL, wordOf } from '../src/core/looks.ts';
+import { APPEARANCE_NAMES, APPEARANCES, appearanceOf, applyLight, hasLight, isLight, LIGHT_THEMES, nextAppearance, LOOK_SETTINGS, lookRefusal, lookSaid, lookTokens, rowHeight, scaleOf, STACKS, USUAL, wordOf } from '../src/core/looks.ts';
 import { checkTokens, cssValueOf, KIT_TOKENS, Tokens } from '../src/core/tokens.ts';
 import { THEMES } from '../src/core/tiers.ts';
 
@@ -75,15 +75,18 @@ test('the letters token sets the stack of letters as the font, never the name', 
   assert.equal(tokens.get('letters'), 'usual');
 });
 
-test("light is the person's word, else the system's, and only for a look with a light variant", () => {
-  assert.deepEqual(LIGHT_THEMES, ['grid-iron', 'rose-pine', 'tokyo-midnight']);
-  for (const one of LIGHT_THEMES) assert.ok(THEMES.includes(one));
+test("light is the person's word, else the system's, and every look the kit ships has a light variant", () => {
+  assert.deepEqual(LIGHT_THEMES, THEMES);
+  assert.equal(THEMES[0], 'system');
   assert.equal(isLight('rose-pine', 'system', true), true);
   assert.equal(isLight('rose-pine', 'system', false), false);
   assert.equal(isLight('rose-pine', 'dark', true), false);
   assert.equal(isLight('grid-iron', 'light', false), true);
-  assert.equal(isLight('moon', 'light', true), false);
-  assert.equal(hasLight('calm'), false);
+  assert.equal(isLight('moon', 'light', false), true);
+  assert.equal(isLight('system', 'system', true), true);
+  assert.equal(hasLight('calm'), true);
+  assert.equal(hasLight('an-apps-own'), false);
+  assert.equal(isLight('an-apps-own', 'light', true), false);
   const page = { dataset: {} as Record<string, string | undefined> };
   applyLight(page, true);
   assert.equal(page.dataset.light, 'true');
@@ -91,10 +94,49 @@ test("light is the person's word, else the system's, and only for a look with a 
   assert.equal('light' in page.dataset, false);
 });
 
+test('the look switch offers Dark, Light and Follow the system, goes round them, and reads anything else as following', () => {
+  assert.deepEqual(APPEARANCES, ['dark', 'light', 'system']);
+  assert.deepEqual(APPEARANCES.map((one) => APPEARANCE_NAMES[one]), ['Dark', 'Light', 'Follow the system']);
+  assert.equal(nextAppearance('dark'), 'light');
+  assert.equal(nextAppearance('light'), 'system');
+  assert.equal(nextAppearance('system'), 'dark');
+  assert.equal(appearanceOf('light'), 'light');
+  assert.equal(appearanceOf(null), 'system');
+  assert.equal(appearanceOf('sepia'), 'system');
+  assert.equal(appearanceOf(1), 'system');
+});
+
+test('every look the kit ships says its grounds, words and accent for its dark and its light variant', () => {
+  const files: Record<string, string> = { system: 'system.css', moon: 'glow.css', neutral: 'neutral.css', calm: 'calm.css', 'grid-iron': 'mythwright.css', 'rose-pine': 'mythwright.css', 'tokyo-midnight': 'mythwright.css' };
+  const wanted = ['--mg-bg', '--mg-panel-solid', '--mg-raised-solid', '--mg-line', '--mg-text', '--mg-dim', '--mg-faint', '--mg-accent', '--mg-cat-8', '--mg-tint-grey', '--mg-hover'];
+  const lightness = (hex: string) => {
+    const [r, g, b] = [1, 3, 5].map((at) => Number.parseInt(hex.slice(at, at + 2), 16) / 255);
+    return (Math.max(r!, g!, b!) + Math.min(r!, g!, b!)) / 2;
+  };
+  for (const theme of THEMES) {
+    const css = readFileSync(join(root, 'src/styles/looks', files[theme]!), 'utf8');
+    const light = css.indexOf(`[data-theme='${theme}'][data-light]`);
+    assert.ok(light >= 0, `${theme} has a light variant`);
+    const body = css.slice(light, css.indexOf('}', light));
+    for (const one of wanted) assert.match(body, new RegExp(`${one}: `), `${theme}'s light ${one}`);
+    assert.match(body, /color-scheme: light/);
+    const ground = body.match(/--mg-bg: (#[0-9a-f]{6});/)![1]!;
+    const words = body.match(/--mg-text: (#[0-9a-f]{6});/)![1]!;
+    assert.ok(lightness(ground) > 0.85 && lightness(ground) - lightness(words) > 0.45, `${theme}'s light ground ${ground} under words ${words}`);
+  }
+  const system = readFileSync(join(root, 'src/styles/looks/system.css'), 'utf8');
+  const dark = system.slice(system.indexOf(":root[data-theme='system'] {"));
+  assert.ok(lightness(dark.match(/--mg-bg: (#[0-9a-f]{6});/)![1]!) < 0.15, "the system look's dark ground");
+  // Its greys have no hue: the same red, green and blue in each.
+  for (const grey of ['--mg-bg', '--mg-panel-solid', '--mg-raised-solid', '--mg-text', '--mg-dim', '--mg-faint']) {
+    for (const said of system.matchAll(new RegExp(`${grey}: #([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2});`, 'g'))) assert.ok(said[1] === said[2] && said[2] === said[3], `${grey} ${said[0]}`);
+  }
+});
+
 test("each look carried over says every colour token for its dark and its light variant, from Mythwright's lists", () => {
   const css = readFileSync(join(root, 'src/styles/looks/mythwright.css'), 'utf8');
   const wanted = ['--mg-bg', '--mg-panel-solid', '--mg-raised-solid', '--mg-line', '--mg-text', '--mg-dim', '--mg-faint', '--mg-accent', '--mg-cat-8', '--look-glass', '--look-control'];
-  for (const theme of LIGHT_THEMES) {
+  for (const theme of ['grid-iron', 'rose-pine', 'tokyo-midnight']) {
     for (const light of ['', '[data-light]']) {
       const at = css.indexOf(`:root[data-theme='${theme}']${light} {`);
       assert.ok(at >= 0, `${theme}${light}`);

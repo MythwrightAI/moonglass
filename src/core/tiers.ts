@@ -40,13 +40,15 @@ export function detailOf(tier: Tier): number {
 }
 
 /**
- * The looks, each a set of tokens over the one set of tier rules (`styles/tiered.css`): moon glass's own glow (dark,
- * blue-tinted, glass and light at full), neutral (grey, nothing glows or blurs on any tier) and calm (dark slate, a
- * soft depth at full, no glass or glow); and Mythwright's client's three (decision 0061), the same at every tier, each
- * with a light variant (`applyLight`, in `looks.ts`): grid iron (greys and a burnt orange), rosé pine and tokyo midnight.
+ * The looks, each a set of tokens over the one set of tier rules (`styles/tiered.css`), each dark and light
+ * (`applyLight`, in `looks.ts`; decision 0158): system (the system's own neutral greys and a quiet accent, every
+ * template's and app's first look), moon glass's own glow (blue-tinted, glass and light at full), neutral (grey,
+ * nothing glows or blurs on any tier) and calm (slate, a soft depth at full, no glass or glow); and Mythwright's
+ * client's three (decision 0061), the same at every tier: grid iron (greys and a burnt orange), rosé pine and tokyo
+ * midnight.
  */
-export type Theme = 'moon' | 'neutral' | 'calm' | 'grid-iron' | 'rose-pine' | 'tokyo-midnight';
-export const THEMES: readonly Theme[] = ['moon', 'neutral', 'calm', 'grid-iron', 'rose-pine', 'tokyo-midnight'];
+export type Theme = 'system' | 'moon' | 'neutral' | 'calm' | 'grid-iron' | 'rose-pine' | 'tokyo-midnight';
+export const THEMES: readonly Theme[] = ['system', 'moon', 'neutral', 'calm', 'grid-iron', 'rose-pine', 'tokyo-midnight'];
 
 /** Puts a theme on the root, where the stylesheet reads it. */
 export function applyTheme(root: { dataset: Record<string, string | undefined> }, theme: Theme): void {

@@ -4,6 +4,26 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.159.0 (2026-12-14)
+
+Every app and template starts on a System look, with Dark, Light and Follow the system (moonglass-104, the owner's
+word; decision 0158).
+
+- The look `system`: the neutral greys an operating system draws its windows in and one quiet blue accent, dark and
+  light, solid at every tier. Every template's first look (`theme` defaults to it) and the starter's.
+- Every look the kit ships is dark and light: moon, neutral and calm have light variants beside Mythwright's three.
+  `LIGHT_THEMES` is every theme.
+- `wearAppearance`: the look switch, Dark, Light and Follow the system (the first), a palette command each, checked
+  where chosen, and `look.appearance.next` on the keys the app gives; the choice kept for every app of the page's origin
+  (`moonglass.look.appearance`), following the system's own live; `init` where an app starts before the person says
+  (the demo starts dark, its checks drawn so). `AppearanceSwitch` draws it; `wearLooks` wears it.
+- Every template has the three in its View menu and Alt+Shift+L; a command's `checked` is what a template's menu marks.
+  The starter has the switch at its menu's foot.
+- A canvas in the look's colours redraws as light or dark changes: the image template's ground (the look's second
+  ground, no longer navy), the simulation's stage, the graph. The spreadsheet's error ink is the look's, and a
+  property's switch when off is the look's third grey on a light look.
+- `test/appearance.mjs` with the shot `system-light`; `test/lookwords.test.ts` reads every look's light ground.
+
 ## 0.158.0 (2026-12-14)
 
 A framed page's palette, said by the page and changed by the host, and a bar of tools over it (moonglass-102, the

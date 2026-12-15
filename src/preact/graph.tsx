@@ -253,7 +253,7 @@ export function GraphCanvas(props: GraphCanvasProps) {
     watch.observe(element);
     // A look changed is drawn in its ink.
     const looks = new MutationObserver(() => app.frames.invalidate());
-    looks.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'data-tier'] });
+    looks.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'data-light', 'data-tier'] });
     app.frames.invalidate();
     return () => {
       stopGoing();

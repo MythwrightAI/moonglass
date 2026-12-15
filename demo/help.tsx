@@ -9,7 +9,7 @@ import { THEMES } from '../src/core/tiers.ts';
 import { addSettingsPage, HotkeysPage, LookSettings, Segmented, SlideStage, tooltip, useHeard, VIM_SETTING } from '../src/preact/index.ts';
 
 /** Each look's name as a person reads it. */
-export const THEME_NAMES: Record<Theme, string> = { moon: 'Moon', neutral: 'Neutral', calm: 'Calm', 'grid-iron': 'Grid iron', 'rose-pine': 'Rosé pine', 'tokyo-midnight': 'Tokyo midnight' };
+export const THEME_NAMES: Record<Theme, string> = { system: 'System', moon: 'Moon', neutral: 'Neutral', calm: 'Calm', 'grid-iron': 'Grid iron', 'rose-pine': 'Rosé pine', 'tokyo-midnight': 'Tokyo midnight' };
 
 const TOUR = [
   { id: 'dock', title: 'The dock', text: 'Every panel is a tab in a group: drag a tab to move it, drag an edge to resize, Alt and a number to open a view.' },

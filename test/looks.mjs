@@ -53,7 +53,7 @@ try {
   await waitTheme('grid-iron', 'true');
   const ironLight = await root();
   await palette('Look: moon');
-  await waitTheme('moon', null);
+  await waitTheme('moon', 'true');
   const moonLight = await root();
   await palette('Look: rose-pine');
   await waitTheme('rose-pine', 'true');
@@ -62,7 +62,7 @@ try {
   await waitTheme('rose-pine', null);
   const pine = await root();
   said(iron.bg === 'rgb(12, 12, 12)' && ironLight.bg === 'rgb(241, 241, 241)' && dawn.bg === 'rgb(250, 244, 237)' && pine.bg === 'rgb(25, 23, 36)', `the looks wear Mythwright's grounds, dark and light (${iron.bg}, ${ironLight.bg}, ${dawn.bg}, ${pine.bg})`);
-  said(moonLight.light === null && moonLight.bg === 'rgb(5, 7, 14)', `a look with no light variant stays dark when light is said (${moonLight.bg})`);
+  said(moonLight.light === 'true' && moonLight.bg === 'rgb(238, 242, 251)', `moon glass's own look has its light variant too (${moonLight.bg})`);
   // The look's text and buttons (decision 0072): Mythwright's at 1.45 and 28 px, words centred; the kit's own as before.
   said(iron.line === '18.85px' && iron.button === 28 && Math.abs(iron.off) <= 0.5 && moonLight.line === 'normal' && moonLight.button === 34, `Mythwright's look writes its lines at 1.45 (${iron.line}) and its buttons ${iron.button} px, its line centred (${iron.off.toFixed(2)} px off); the kit's own look ${moonLight.line} and ${moonLight.button} px`);
   // A primary button (gap 40): the look's accent and the ink on it, at the look's control height.
@@ -94,13 +94,13 @@ try {
   const unsaid = await root();
   said(tokened.line === '16.9px' && tokened.button === 30 && Math.abs(tokened.off) <= 0.5 && fontOwn.line === 'normal' && unsaid.line === '18.85px' && unsaid.button === 28, `an app's tokens lie over the look (${tokened.line}, ${tokened.button} px, then 0 as the font's own: ${fontOwn.line}), and taken off the look's stand again (${unsaid.line}, ${unsaid.button} px)`);
   // As the system says: the system's light followed while the page is open, and its dark.
-  await palette('Look: as the system');
+  await palette('Look: follow the system');
   await page.emulateMedia({ colorScheme: 'light' });
   await waitTheme('rose-pine', 'true');
   const system = await root();
   await page.emulateMedia({ colorScheme: 'dark' });
   await waitTheme('rose-pine', null);
-  said(system.light === 'true' && (await root()).light === null, 'as the system says, the page turns light and dark with it while open');
+  said(system.light === 'true' && (await root()).light === null, 'following the system, the page turns light and dark with it while open');
 
   // The Parts table: rows as tall as the look draws them, laid out by the same number, the window covering the view.
   await page.click('[role="tab"]:has-text("Parts")');

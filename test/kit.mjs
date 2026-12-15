@@ -141,7 +141,7 @@ try {
     return { jump, steps: path.length, onIt: Math.abs(last.left - end.left) < 1 && Math.abs(last.right - end.right) < 1 };
   });
   said(resized.onIt && resized.jump < 30, `a glide whose segment grows half way goes on from where it is, without a jump (the most in a 60th of a second ${resized.jump.toFixed(1)} px of ${resized.steps} frames), and ends on it`);
-  await page.click('.mg-dialog .mg-segmented [role="radio"]:nth-of-type(3)');
+  await page.click('.mg-dialog .mg-segmented [role="radio"]:nth-of-type(4)');
   await page.waitForTimeout(400);
   await page.focus('.mg-dialog .mg-segmented [aria-checked="true"]');
   await page.keyboard.press('ArrowLeft');

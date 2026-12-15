@@ -86,7 +86,7 @@ export const COMMON: Required<Omit<TemplateOptions, 'panels'>> & { panels: strin
   accent: '',
   panels: undefined,
   commands: [],
-  theme: 'moon',
+  theme: 'system',
   tier: 'reduced',
   density: 'compact',
   label: 'Prototype',

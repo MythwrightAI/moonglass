@@ -208,7 +208,7 @@
 }
 
 .sg-error {
-  color: #ff7a7a;
+  color: var(--mg-error);
 }
 
 .sg-range {

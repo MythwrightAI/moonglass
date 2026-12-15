@@ -398,12 +398,16 @@ dashed edge at 13 on 18.85, its stages, its own clock, Stop, and failed a solid 
 it, the colour field opened by a press with its picker, the frame taking the colour as it moves and as hex is typed, a
 six-digit colour keeping the variable's transparency, Esc, Reset, no bar for a page that says none, nothing fetched and
 nothing heard but its parent; the shot `colour-bar`),
+`node test/appearance.mjs` (the look switch: a template fresh in the system look following the system live, Dark,
+Light and Follow the system in every template's View menu with the one chosen checked, Alt+Shift+L round them, kept
+across a reload and for the other templates, every look dark and light with its ground read, the starter's menu foot and
+the demo's palette; the shot `system-light`),
 `node test/frame.mjs` (the demo with no strip on its main group, Search among the rail's places, panels meeting on one line, with no rim
 a page to the dock's edges, and the Inbox's count gone once read; the shot `frame-bare`),
 `node test/desktop.mjs` (the frame's desktop chrome as the desktop window frames the demo: nothing in a browser, the
 top claimed, the three buttons flush with the corner, drag regions, edges, maximised, macOS's room kept) and
 `node test/shots.mjs` (the tabs in every look and the starter, into `docs/shots/`; look at them, and commit them).
-All one hundred and forty-six use `src/check/browser.mjs`.
+All one hundred and forty-seven use `src/check/browser.mjs`.
 
 **Shots are held to baselines** (0026): every shot a check takes is compared with its baseline in
 `docs/shots/baseline/` as a person sees it (anti-aliasing forgiven, canvases and running figures hidden), and the
@@ -459,7 +463,7 @@ never a deletion.
   `choice`; a size that says `lengths` takes a length written in CSS, checked piece by piece (0091). **A size of text is written times `--mg-size`**, a row's or control's height times `--mg-tall` and its
   padding times `--mg-density`, and rows laid out by number read `useRowHeight` (0061); the text's line height is the
   `line` token, a kit button's height `button-height`, and prose's page type tokens (0072); an overlay's measures (the palette, the search, the keys' sheet, a dialog's place, a toast) are variables a look sets (0130); a person's look is
-  `wearLooks`; **a refusal or an error is drawn in `var(--mg-error)`** (0066). **Markdown is drawn by `Prose`** from plain values, never as HTML; an image only through the app's
+  `wearLooks`, dark, light or following the system by `wearAppearance`, every look both and `system` the first (0158); **a refusal or an error is drawn in `var(--mg-error)`** (0066). **Markdown is drawn by `Prose`** from plain values, never as HTML; an image only through the app's
   `resolveImage` (0062); a page under it as a block where the app names it (`pageBlock`, 0079).
 - **The desktop window is `moonglass-window`** (0049): an app runs in it unchanged; what it knows of the window is
   `src/core/desktop.ts` (`isDesktop()`), and its top is drawn by `desktopChrome()` (the kit's `TopBar` draws it), with

@@ -30,3 +30,65 @@
   --look-text-glow: 0 0 10px rgba(70, 227, 255, 0.6);
   --look-cell-at: inset 0 0 0 1px var(--mg-accent), 0 0 14px rgba(70, 227, 255, 0.35);
 }
+
+/* Light (decision 0158): moon glass's own by day, a pale blue ground under white glass, the cyan and magenta deeper to
+   be read on it and their light softer. Its colours are the root's own (moonglass.css), so they are said here too. */
+:root:not([data-theme])[data-light],
+:root[data-theme='moon'][data-light] {
+  --mg-bg: #eef2fb;
+  --mg-bg-2: #e4eaf7;
+  --mg-panel: rgba(255, 255, 255, 0.7);
+  --mg-panel-solid: #f8faff;
+  --mg-raised: rgba(255, 255, 255, 0.86);
+  --mg-raised-solid: #e6ecf8;
+  --mg-line: rgba(40, 70, 160, 0.14);
+  --mg-line-strong: rgba(40, 70, 160, 0.26);
+  --mg-switch-off: #d6deef;
+  --mg-text: #121a33;
+  --mg-dim: #4b5677;
+  --mg-faint: #7e88a8;
+  --mg-accent: #0a8fbd;
+  --mg-accent-2: #c0279e;
+  --mg-accent-ink: #ffffff;
+  --mg-ember: #c85f1a;
+  --mg-go: #16935a;
+  --mg-error: #c8323a;
+  --mg-hover: rgba(18, 26, 51, 0.05);
+  --mg-row-line: rgba(18, 26, 51, 0.06);
+  --mg-tint-red: #c8323a;
+  --mg-tint-orange: #c25f12;
+  --mg-tint-yellow: #9a7c00;
+  --mg-tint-green: #16935a;
+  --mg-tint-teal: #108a85;
+  --mg-tint-blue: #2a64d0;
+  --mg-tint-violet: #6a4fd0;
+  --mg-tint-grey: #6c7590;
+  --mg-cat-1: #0a8fbd;
+  --mg-cat-2: #c25f12;
+  --mg-cat-3: #6a4fd0;
+  --mg-cat-4: #16935a;
+  --mg-cat-5: #9a7c00;
+  --mg-cat-6: #c0279e;
+  --mg-cat-7: #2a64d0;
+  --mg-cat-8: #6c7a10;
+  --mg-glow: 0 0 0 1px rgba(10, 143, 189, 0.4), 0 0 12px rgba(10, 143, 189, 0.2);
+  --look-glass: rgba(255, 255, 255, 0.66);
+  --look-glass-reduced: rgba(255, 255, 255, 0.9);
+  --look-depth: 0 1px 0 rgba(255, 255, 255, 0.7) inset, 0 14px 40px rgba(30, 50, 110, 0.14);
+  --look-focus-depth: 0 1px 0 rgba(255, 255, 255, 0.7) inset, 0 0 0 1px rgba(10, 143, 189, 0.14), 0 14px 46px rgba(30, 50, 110, 0.18);
+  --look-focus-border: rgba(10, 143, 189, 0.4);
+  --look-control: rgba(255, 255, 255, 0.8);
+  --look-chosen-glow: 0 0 0 1px rgba(10, 143, 189, 0.45), 0 0 12px rgba(10, 143, 189, 0.2);
+  --look-chosen-mark: 0 0 0 1px rgba(10, 143, 189, 0.45), 0 0 12px rgba(10, 143, 189, 0.2);
+  --look-thumb-glow: 0 0 0 3px rgba(10, 143, 189, 0.22), 0 0 10px rgba(10, 143, 189, 0.5);
+  --look-mark-glow: 0 0 8px rgba(10, 143, 189, 0.45);
+  --look-backdrop: radial-gradient(60% 50% at 20% 10%, rgba(10, 143, 189, 0.12), transparent 70%), radial-gradient(50% 45% at 85% 20%, rgba(192, 39, 158, 0.08), transparent 70%), radial-gradient(70% 60% at 60% 100%, rgba(200, 95, 26, 0.07), transparent 70%);
+  --look-backdrop-reduced: radial-gradient(60% 50% at 20% 10%, rgba(10, 143, 189, 0.06), transparent 70%), radial-gradient(50% 45% at 85% 20%, rgba(192, 39, 158, 0.04), transparent 70%);
+  --look-palette: rgba(255, 255, 255, 0.82);
+  --look-palette-depth: 0 30px 80px rgba(30, 50, 110, 0.2), 0 0 0 1px rgba(10, 143, 189, 0.15);
+  --look-head: rgba(248, 250, 255, 0.94);
+  --look-row-chosen: inset 2px 0 0 var(--mg-accent), inset 40px 0 40px -40px rgba(10, 143, 189, 0.25);
+  --look-text-glow: none;
+  --look-cell-at: inset 0 0 0 1px var(--mg-accent), 0 0 10px rgba(10, 143, 189, 0.2);
+  color-scheme: light;
+}

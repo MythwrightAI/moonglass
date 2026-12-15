@@ -53,7 +53,7 @@ test('options given are merged over the defaults a level deep, and what does not
   assert.deepEqual(options.tracks, { video: 3, audio: 2 });
   assert.equal(options.title, 'Promo');
   assert.equal(options.fps, 25);
-  assert.equal(options.theme, 'moon');
+  assert.equal(options.theme, 'system');
   assert.deepEqual(options.panels, ['preview', 'timeline']);
   assert.equal(problems.length, 4);
   assert.match(problems.join(' '), /no option "colour"/);

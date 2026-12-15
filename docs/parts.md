@@ -2396,3 +2396,21 @@ const colours = usePalette(frame, hostWord); // or useFramePalette(frame, hostWo
   transparency; Reset is an empty set. `KIT_PALETTE` is the kit's tokens as a palette line.
 
 `test/framepalette.test.ts`; `test/framedcolours.mjs` with the shot `colour-bar` (the demo's Framed colours page).
+
+## The system look and the look switch
+
+```tsx
+applyTheme(document.documentElement, 'system');           // the first look: the system's greys and a quiet accent
+wearAppearance(app, { keys: 'alt+shift+l' });             // Dark, Light, Follow the system: commands, key, kept, live
+wearAppearance(app, { init: 'dark' });                    // where it starts before the person says (the demo's)
+<AppearanceSwitch app={app} />                            // the three as a Segmented, for a menu's foot or a section
+```
+
+- Decision 0158 (moonglass-104): every look the kit ships is dark and light (`data-light`); `system` is every
+  template's first look and the starter's. The switch's choice is kept for every app of the page's origin
+  (`moonglass.look.appearance`, or the app's own `kept`), following the system's own as it changes while open.
+- Its commands are `look.appearance.dark`, `.light` and `.system` (in the palette, each `checked` where chosen, so a
+  menu marks it) and `look.appearance.next` on the keys given. Every template has the three in its View menu and
+  Alt+Shift+L; `wearLooks` wears the switch with the look's words.
+
+`test/lookwords.test.ts`; `test/appearance.mjs` with the shot `system-light` (the image template, light).

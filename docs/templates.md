@@ -41,7 +41,7 @@ as `&options={"title":"Promo"}`.
   "accent": "#ff6b4a",
   "panels": ["preview", "timeline", "inspector"],
   "commands": [{ "name": "Publish", "key": "mod+shift+p", "menu": "File" }],
-  "theme": "moon",
+  "theme": "system",
   "tier": "reduced",
   "density": "compact",
   "label": "Prototype"
@@ -56,7 +56,10 @@ A list option (`tools`, `adjustments`, `effects`, …) keeps the names it knows 
 know is said as a problem, as an option it does not have is, and the editor still opens.
 - `commands`: things the prototype shows but does not do. Each is listed in its menu, the palette and the `?` sheet,
   and says it is a label when used. Without a `key` it is reached from the palette.
-- `theme`: `moon`, `neutral` or `calm`. `tier`: `full`, `reduced` or `flat` (Alt+T changes it).
+- `theme`: `system` (the first: the system's own greys and a quiet accent), `moon`, `neutral`, `calm`, `grid-iron`,
+  `rose-pine` or `tokyo-midnight`, each dark and light. `tier`: `full`, `reduced` or `flat` (Alt+T changes it).
+- Every template has the look switch in its View menu: Dark, Light and Follow the system (the first look), Alt+Shift+L
+  going round them; the choice is kept for every template where the browser lets the page keep anything.
 - `label`: the small mark that says this is a prototype; `""` for none.
 
 ## Each template's own options

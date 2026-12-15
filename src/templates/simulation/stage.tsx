@@ -114,7 +114,7 @@ export function StageDrawn({ app, player, stage, label }: { app: MoonGlass; play
       look = null;
       again();
     });
-    looks.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'data-tier', 'style', 'class'] });
+    looks.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'data-light', 'data-tier', 'style', 'class'] });
     again();
     return () => {
       unframe();
