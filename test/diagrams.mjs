@@ -35,15 +35,19 @@ async function open(tier) {
   await palette('Look: grid-iron');
   await page.waitForFunction(() => document.documentElement.dataset.theme === 'grid-iron');
   await palette('Open view: Diagrams');
-  await viewOpened(page, { letGo: true });
+  await viewOpened(page);
+  // Its first stop shown takes the keyboard (moonglass-132): Open, not the full screen's Exit, hidden until full screen.
+  const given = await page.evaluate(() => document.activeElement?.textContent?.trim() ?? '');
+  await page.evaluate(() => document.activeElement?.blur());
   await page.waitForSelector(`${view} .mg-diagram-svg`);
-  return { page, errors };
+  return { page, errors, given };
 }
 
 const focused = (page) => page.evaluate(() => document.activeElement?.textContent?.trim() ?? '');
 
 for (const tier of ['full', 'flat']) {
-  const { page, errors } = await open(tier);
+  const { page, errors, given } = await open(tier);
+  said(given === 'Open', `${tier}: opened from the palette, the view gives its first stop shown the keyboard (${given || 'none'})`);
   try {
     const at = await page.evaluate((view) => {
       const style = (one) => getComputedStyle(one);

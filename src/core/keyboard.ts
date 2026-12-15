@@ -29,3 +29,18 @@ export function focusLater(find: () => HTMLElement | null | undefined, how: { st
     if (target && mayFocusLater(was, document.activeElement, document.body, modalOpenOutside(target))) target.focus(how.still ? { preventScroll: true } : undefined);
   });
 }
+
+/**
+ * The first of `selector` inside `root` that can be given the keyboard as it stands: shown (not hidden, nor in a box
+ * that is not drawn), not disabled, not inert; null where none is (moonglass-132: a view's first button may be one shown
+ * only in full screen).
+ */
+export function firstShownStop(root: Element | null | undefined, selector: string): HTMLElement | null {
+  if (!root) return null;
+  for (const one of root.querySelectorAll<HTMLElement>(selector)) {
+    if ((one as HTMLButtonElement).disabled || one.closest('[inert]')) continue;
+    const shown = typeof one.checkVisibility === 'function' ? one.checkVisibility({ visibilityProperty: true }) : one.getClientRects().length > 0;
+    if (shown) return one;
+  }
+  return null;
+}

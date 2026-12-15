@@ -26,7 +26,7 @@ import type { TableSource } from './windowed.ts';
 import type { RowAction } from './picking.ts';
 import type { Searcher } from './finding.ts';
 import { paneStep } from './hotkeys.ts';
-import { focusLater } from './keyboard.ts';
+import { firstShownStop, focusLater } from './keyboard.ts';
 import { Peeks } from './peek.ts';
 import { Places } from './places.ts';
 import type { MotionChoice } from './presence.ts';
@@ -185,7 +185,7 @@ export class MoonGlass {
     this.contexts.add({ id: 'peek', name: 'In a side peek', depth: 3, applies: (at) => Boolean(at?.closest('[data-peek]')) });
     const shutting = (tab: string) => {
       this.peeks.close(tab);
-      focusLater(() => document.querySelector<HTMLElement>(`[data-view="${CSS.escape(tab)}"] [data-peeked-from]`) ?? document.querySelector<HTMLElement>(`[data-view="${CSS.escape(tab)}"] [tabindex="0"], [data-view="${CSS.escape(tab)}"] a, [data-view="${CSS.escape(tab)}"] button`));
+      focusLater(() => document.querySelector<HTMLElement>(`[data-view="${CSS.escape(tab)}"] [data-peeked-from]`) ?? firstShownStop(document.querySelector(`[data-view="${CSS.escape(tab)}"]`), '[tabindex="0"], a, button'));
     };
     this.commands.add({ id: 'peek.close', name: 'Close the side peek', context: 'peek', run: () => (peekNow() ? (shutting(peekNow()!), true) : false) });
     this.commands.add({ id: 'peek.back', name: 'Side peek: go back', context: 'peek', run: () => this.peeks.step(peekNow() ?? '', -1) });
@@ -418,7 +418,8 @@ export class MoonGlass {
       () => {
         const view = document.querySelector<HTMLElement>(`[data-view="${CSS.escape(id)}"]`);
         if (view?.contains(document.activeElement)) return null;
-        return view?.querySelector<HTMLElement>('[tabindex="0"], button');
+        // The first it can take, shown: never one hidden until something else is (a full screen's Exit).
+        return firstShownStop(view, '[tabindex="0"], button');
       },
       { still: true },
     );

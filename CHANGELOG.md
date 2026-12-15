@@ -4,6 +4,14 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.194.0 (2026-12-15)
+
+A view opened gives the keyboard to its first stop that is shown (moonglass-132).
+
+- `openView` gave it to the view's first button even where that was hidden (a box's Exit full screen, seen only in full
+  screen), so such a view took no keyboard. It now goes to the first stop that is shown, and nowhere where none is; so does
+  a peek as it closes. `firstShownStop` in `src/core/keyboard.ts`.
+
 ## 0.193.0 (2026-12-15)
 
 A choice with a live preview beside it, and the preview box alone (moonglass-142, from the owner; decision 0177).

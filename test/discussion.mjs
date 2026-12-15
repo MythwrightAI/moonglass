@@ -78,6 +78,8 @@ try {
     const first = room.querySelector('.mg-replies-tree');
     room.scrollTop += first.getBoundingClientRect().top - room.getBoundingClientRect().top - 12;
   }, view);
+  // The view opened gives its first stop the keyboard a frame later: let go of after that.
+  await frame();
   await page.evaluate(() => document.activeElement?.blur());
   await page.mouse.move(1300, 850);
   await page.waitForFunction(() => !document.querySelector('.mg-tip'), null, { timeout: 3000 }).catch(() => {});

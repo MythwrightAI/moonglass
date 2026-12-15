@@ -36,7 +36,7 @@ try {
   await palette('Look: grid-iron');
   await page.waitForFunction(() => document.documentElement.dataset.theme === 'grid-iron');
   await palette('Open view: Framed pages');
-  await viewOpened(page);
+  await viewOpened(page, { letGo: true });
   const shown = `${view} [data-part="shown-page"]`;
   await page.waitForSelector(`${shown} iframe[data-view-frame="booth-readings"]`);
 
