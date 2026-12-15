@@ -216,7 +216,7 @@ try {
       return [...pen.getImageData(0, 0, 1, 1).data.slice(0, 3)].join(',');
     };
     const style = getComputedStyle(send);
-    return { disabled: send.disabled, color: painted(style.color), opacity: style.opacity, accent: painted(ink('--mg-accent')), dim: painted(ink('--mg-dim')) };
+    return { disabled: send.getAttribute('aria-disabled') === 'true' && !send.disabled, color: painted(style.color), opacity: getComputedStyle(send.querySelector('svg')).opacity, accent: painted(ink('--mg-accent')), dim: painted(ink('--mg-dim')) };
   }, bar);
   const lit = await idle();
   await page.evaluate(() => window.moonglassDemo.app.tokens.apply({ 'send-idle': 'dim' }));

@@ -76,7 +76,7 @@
     color var(--mg-fast) var(--mg-ease);
 }
 
-.mg-composer-button:hover:not(:disabled) {
+.mg-composer-button:hover:not(:disabled, [aria-disabled='true']) {
   color: var(--mg-text);
   background: color-mix(in srgb, var(--mg-text) 9%, transparent);
 }
@@ -102,23 +102,31 @@
 }
 
 /* Send is its icon in the accent, with no fill behind it; hovered, the icon lights up a little. */
-.mg-composer-send:not(:disabled) {
+.mg-composer-send:not(:disabled, [aria-disabled='true']) {
   color: var(--mg-accent);
   background: none;
 }
 
-.mg-composer-send:not(:disabled):hover {
+.mg-composer-send:not(:disabled, [aria-disabled='true']):hover {
   color: color-mix(in srgb, var(--mg-accent) 75%, white);
   background: none;
 }
 
-.mg-composer-send:disabled,
 .mg-composer-button:disabled {
   cursor: default;
   opacity: 0.55;
 }
 
-.mg-composer-send[aria-busy='true'] {
+/* With nothing to send, Send is faint and still takes the keyboard (moonglass-136): its icon fades, never its focus. */
+.mg-composer-send[aria-disabled='true'] {
+  cursor: default;
+}
+
+.mg-composer-send[aria-disabled='true']:not(:disabled) svg {
+  opacity: 0.55;
+}
+
+.mg-composer-send[aria-busy='true']:not(:disabled) svg {
   opacity: 0.7;
 }
 
@@ -253,7 +261,7 @@
  * with a sheen across its top like a lens, what is behind it blurred and brightened at the full tier. Its corners are
  * 14 px, the owner's one exception to square corners (decision 0023). Whole pixels: 17 px words on a 26 px line and
  * 6 px above and below, so one line's box is 38 px at any device ratio; the padding moved by whole pixels for the
- * font's letters to sit on the line's middle (--mg-field-shift); the + and Send as tall as one line. The flat tier keeps
+ * font's letters to sit on the line's middle (--mg-field-shift); the + and Send circles as tall as one line. The flat tier keeps
  * the edge alone, on the page's own ground.
  */
 .mg-composer[data-look='glass'] .mg-composer-row {
@@ -294,9 +302,12 @@
   scrollbar-color: rgba(255, 255, 255, 0.28) transparent;
 }
 
+/* Round, hovered and focused alike (the owner, 2026-12-15): as wide as one line is tall. */
 .mg-composer[data-look='glass'] .mg-composer-button {
   position: relative;
+  width: calc(38px * var(--mg-tall));
   height: calc(38px * var(--mg-tall));
+  border-radius: var(--mg-radius-round);
 }
 
 :root[data-tier='flat'] .mg-composer[data-look='glass'] .mg-composer-row {

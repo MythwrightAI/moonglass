@@ -145,8 +145,12 @@
   height: calc(30px * var(--mg-tall));
 }
 
-.mg-composer-bar > .mg-composer-send:disabled {
+.mg-composer-bar > .mg-composer-send:disabled,
+.mg-composer-bar > .mg-composer-send[aria-disabled='true']:not(:disabled) svg {
   opacity: 0.4;
+}
+
+.mg-composer-bar > .mg-composer-send[aria-disabled='true'] {
   /* In the accent while nothing is written, as Mythwright's (gap 108), or the dim ink where the app's `send-idle` says. */
   color: color-mix(in srgb, var(--mg-accent) calc(var(--mg-send-idle-lit, 1) * 100%), var(--mg-dim));
 }
@@ -166,12 +170,12 @@
   cursor: pointer;
 }
 
-.mg-composer-second:hover:not(:disabled) {
+.mg-composer-second:hover:not(:disabled, [aria-disabled='true']) {
   background: var(--mg-hover, color-mix(in srgb, var(--mg-text) 9%, transparent));
   color: var(--mg-text);
 }
 
-.mg-composer-second:disabled {
+.mg-composer-second:is(:disabled, [aria-disabled='true']) {
   opacity: 0.5;
   cursor: default;
 }

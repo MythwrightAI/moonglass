@@ -54,7 +54,9 @@ the page at 800 and 420 px inside the window; the shot `templates-gallery-two`),
 template exported as one file and run in a frame under ArgoFab's prototype policy: nothing fetched, storage refused,
 keys and the layout messages working; it needs no server), `node test/answered.mjs` (ArgoFab's answer in many copies
 at once: a hold, the next question just inside a bubble's room, a long frame; no bubble turns back), `node
-test/composer.mjs` (the composer's field at a device ratio of 1.25 with lines of fractional height, never scrolling), `node test/remount.mjs` (the
+test/composer.mjs` (the composer's field at a device ratio of 1.25 with lines of fractional height, never scrolling; its + and Send
+round at rest, hovered and focused; Tab from the field to a Send with nothing to send, which gives the keyboard back; the
+shot `composer-round`), `node test/remount.mjs` (the
 backdrop put up again on every rung, three times, after calm and the flat tier, from inside a dialog, after a device lost
 at once or one that cannot build the scene, and with no focus said: drawing again within a second each time),
 `node test/resting.mjs` (a bubble and a petal resting against the content for 10 s while it is read a fraction off:
@@ -467,7 +469,7 @@ flat),
 `node test/frame.mjs` (the demo with no strip on its main group, Search among the rail's places, panels meeting on one line, with no rim
 a page to the dock's edges, and the Inbox's count gone once read; the shot `frame-bare`),
 `node test/desktop.mjs` (the frame's desktop chrome as the desktop window frames the demo: nothing in a browser, the
-top claimed, the three buttons flush with the corner, drag regions, edges, maximised, macOS's room kept) and
+top claimed, the three buttons flush with the corner and no Tab stops, the palette's commands for them, drag regions, edges, maximised, macOS's room kept) and
 `node test/shots.mjs` (the tabs in every look and the starter, into `docs/shots/`; look at them, and commit them).
 All one hundred and sixty use `src/check/browser.mjs`.
 

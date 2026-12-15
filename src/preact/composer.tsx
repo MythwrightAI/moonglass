@@ -248,6 +248,13 @@ export function Composer({ onSend, placeholder = 'Write a message', label = 'Mes
 
   const ready = (mayBeEmpty || canSend(text, attached)) && !disabled && !busy;
   const secondNow = typeof second === 'function' ? second(text) : (second ?? null);
+  // With nothing to send, Send is faint but there (moonglass-136): Tab from the field reaches it, and pressing it gives the
+  // field the keyboard. While a send is under way it stays, and does nothing more.
+  const idle = !ready && !busy;
+  const pressSend = (secondly = false) => {
+    if (ready) void send(secondly);
+    else if (idle) field.current?.focus();
+  };
   const send = async (secondly = false) => {
     if (!ready) return;
     setBusy(true);
@@ -516,7 +523,7 @@ export function Composer({ onSend, placeholder = 'Write a message', label = 'Mes
     </div>
   );
   const sendButton = end ?? (
-    <button type="button" class="mg-composer-button mg-composer-send" aria-label="Send" {...tooltip('Send', wide ? (mac ? '⌘+Enter' : 'Ctrl+Enter') : 'Enter')} disabled={!ready} aria-busy={busy || undefined} onMouseDown={(event) => event.preventDefault()} onClick={() => void send()}>
+    <button type="button" class="mg-composer-button mg-composer-send" aria-label="Send" {...(idle ? tooltip('Send · write something first') : tooltip('Send', wide ? (mac ? '⌘+Enter' : 'Ctrl+Enter') : 'Enter'))} disabled={disabled} aria-disabled={!ready || undefined} aria-busy={busy || undefined} onMouseDown={(event) => event.preventDefault()} onClick={() => pressSend()}>
       <svg viewBox="0 0 18 18" aria-hidden="true">
         <path d="M2.6 15.2 16 9 2.6 2.8l2 6.2zM4.6 9H10" />
       </svg>
@@ -603,8 +610,9 @@ export function Composer({ onSend, placeholder = 'Write a message', label = 'Mes
             wide={wide}
             onWide={onWide}
             second={secondNow}
-            onSecond={() => void send(true)}
+            onSecond={() => pressSend(true)}
             secondReady={ready}
+            secondIdle={idle}
             disabled={disabled}
           />
           {textField}

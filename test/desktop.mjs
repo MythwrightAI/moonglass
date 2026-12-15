@@ -3,6 +3,8 @@
 // that records what the page asks, the `moonglass-desktop` event for what changed), the kit's bar claims the
 // window's top, draws the three buttons flush with the corner, the edges, and moves, maximises and resizes the window
 // by asking; the buttons and edges follow the window maximised; macOS keeps its own buttons and the bar their room.
+// Tab round the whole page never lands on the window's buttons, which a press leaves the keyboard where it was; the
+// palette's three commands ask the window the same (moonglass-136).
 // Its shot, `desktop-chrome`, is held to its baseline (decision 0026).
 //
 //   node test/desktop.mjs [address] [--shots] [--accept]   the address defaults to http://127.0.0.1:7791 (./serve first)
@@ -91,6 +93,39 @@ try {
   await page.mouse.up();
   const pressed = (await asked(page)).map((one) => JSON.stringify(one));
   said(pressed.join() === '"maximize","minimize","drag","drag","maximize",{"resize":"se"}', `maximise, minimise, a press on the bar, a double press, a press on its search (nothing), the corner (${pressed.join(' ')})`);
+
+  // The window's buttons are no stops of the page's Tab: round the whole page, from nowhere until it comes round again.
+  await page.evaluate(() => document.activeElement?.blur());
+  const stops = [];
+  for (let i = 0; i < 400; i += 1) {
+    await page.keyboard.press('Tab');
+    const at = await page.evaluate(() => {
+      const one = document.activeElement;
+      if (!one || one === document.body) return null;
+      window.tabbed ??= new Set();
+      if (window.tabbed.has(one)) return 'again';
+      window.tabbed.add(one);
+      return one.closest('.mg-window-buttons') ? 'window' : 'page';
+    });
+    if (at === 'again' || (at === null && stops.length > 5)) break;
+    if (at) stops.push(at);
+  }
+  said(stops.length > 10 && !stops.includes('window'), `Tab round the page (${stops.length} stops) never lands on the window's buttons`);
+  await page.focus('.mg-search');
+  const before = await page.evaluate(() => document.activeElement?.className);
+  await page.click('.mg-window-button[aria-label="Maximise"]');
+  const kept = await page.evaluate(() => document.activeElement?.className);
+  said(before === kept && (await asked(page)).includes('maximize'), `a window button pressed leaves the keyboard where it was (${kept})`);
+  for (const [name, ask] of [['Minimise the window', 'minimize'], ['Maximise or restore the window', 'maximize'], ['Close the window', 'close']]) {
+    await page.keyboard.press('Control+k');
+    await page.waitForSelector('.mg-palette-field');
+    await page.keyboard.type(name);
+    await page.waitForFunction((name) => document.querySelector('.mg-palette:not([data-presence="leaving"]) .mg-palette-list [aria-selected="true"] span')?.textContent === name, name, { timeout: 5000 });
+    await page.keyboard.press('Enter');
+    const told = await page.waitForFunction((ask) => window.asked.includes(ask), ask, { timeout: 5000 }).then(() => true, () => false);
+    await page.waitForSelector('.mg-palette:not([data-presence="leaving"])', { state: 'detached', timeout: 5000 });
+    said(told, `the palette's "${name}" asks the window (${JSON.stringify(await asked(page))})`);
+  }
 
   // Maximised: Restore in Maximise's place, and no edges.
   await tell(page, { maximized: true });

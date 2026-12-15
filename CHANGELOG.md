@@ -4,6 +4,22 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.183.0 (2026-12-15)
+
+The glass composer's buttons are round, and Tab goes from its field to Send (moonglass-135 and 136, from the owner).
+
+- **+ and Send are circles**, 38 px each way, at rest, hovered and with the keyboard; before they were 32 by 38, so their
+  ground and the focus glow were ovals.
+- **Send stays a Tab stop while nothing is written.** It is `aria-disabled` then, not `disabled`: still faint, its tip
+  says to write something first, and a press or Enter on it puts the keyboard back in the field and sends nothing. A
+  composer turned off by the app (`disabled`) is as before. The bar's Send and its second send are the same.
+- An app that styles or tests a faint Send by `:disabled` reads `[aria-disabled='true']` now.
+- **The desktop window's minimise, maximise and close are no Tab stops**, and a press on one leaves the keyboard where it
+  was. In the window the palette has the three as commands (`window.minimize`, `window.maximize`, `window.close`).
+- `test/composer.mjs` (the shot `composer-round`), `test/composerbar.mjs` and `test/desktop.mjs` cover them.
+- `test/swatches.mjs` waits for an opened picker's square to have the keyboard before it focuses a strip; it failed once
+  in 201 runs.
+
 ## 0.182.0 (2026-12-15)
 
 An area drag called off by Esc places nothing (moonglass-133, found by ArgoFab's argofab-59).

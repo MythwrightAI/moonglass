@@ -1,14 +1,19 @@
 // The composer's field as tall as its words, never a fraction short: at a device ratio
 // of 1.25, with lines of a fractional height (17 px at 1.5 is 25.5; 15.3 px at 1.45 is 22.185), one line, two and
 // three each fit without scrolling: the field's scrollHeight is its clientHeight, and it cannot be scrolled. Then the
-// glass look as drawn: one line's box 38 px at ratios 1, 1.25 and 1.5, no scrollbar until it is full, 14 px corners.
+// glass look as drawn: one line's box 38 px at ratios 1, 1.25 and 1.5, no scrollbar until it is full, 14 px corners; its +
+// and Send circles as wide as one line is tall, in the row's middle, hovered and focused round (moonglass-135), and by the
+// keys (moonglass-136): Tab from the empty field is on Send, which sends nothing by Enter, Space or a press and gives the
+// field the keyboard; with words, Tab and Enter send; Shift+Tab is on the +. The shot `composer-round`, + focused.
 //
-//   node test/composer.mjs [address]   the address defaults to http://127.0.0.1:7791 (./serve first)
+//   node test/composer.mjs [address] [--accept]   the address defaults to http://127.0.0.1:7791 (./serve first)
 
+import { baselines } from '../src/check/baseline.mjs';
 import { launch, reporter } from '../src/check/browser.mjs';
 
 const address = (process.argv.slice(2).find((one) => !one.startsWith('--')) ?? 'http://127.0.0.1:7791') + '/bubbles/';
 const { said, end } = reporter();
+const pictures = baselines('composer', said);
 const browser = await launch();
 try {
   for (const [size, line] of [[17, 1.5], [15.3, 1.45], [13.7, 1.5]]) {
@@ -64,6 +69,72 @@ try {
     said(one.height === 38 && !one.full && one.overflow === 'hidden', `glass at a ratio of ${ratio}: one line's box is 38 px, with no scrollbar (${one.height} px, overflow ${one.overflow})`);
     said(many.full && many.overflow === 'auto', `glass at a ratio of ${ratio}: past the lines it grows to it is marked full and scrolls (${many.overflow})`);
     said(one.corners === '14px' && /^-?\d+px$/.test(one.shift), `glass: its corners are 14 px (${one.corners}), and the letters are moved by whole pixels (${one.shift})`);
+    await page.close();
+  }
+  for (const tier of ['full', 'flat']) {
+    const page = await browser.newPage({ viewport: { width: 1200, height: 800 }, colorScheme: 'dark' });
+    const errors = [];
+    page.on('pageerror', (error) => errors.push(error.message));
+    await page.goto(`${address}?seed=5&tier=${tier}`);
+    const glass = '.mg-composer[data-look="glass"]';
+    await page.waitForSelector(`${glass} .mg-composer-field`);
+    const on = () => page.evaluate(() => document.activeElement?.getAttribute('aria-label') ?? document.activeElement?.tagName);
+    await page.click(`${glass} .mg-composer-field`);
+    const drawn = (label) => page.evaluate(([glass, label]) => {
+      const one = document.querySelector(`${glass} button[aria-label="${label}"]`);
+      const row = one.closest('.mg-composer-row').getBoundingClientRect();
+      const box = one.getBoundingClientRect();
+      const style = getComputedStyle(one);
+      return { width: box.width, height: box.height, corner: style.borderTopLeftRadius, off: box.top + box.height / 2 - (row.top + row.height / 2), ground: style.backgroundColor, glow: style.boxShadow, ring: style.outlineStyle, focus: one.matches(':focus-visible') };
+    }, [glass, label]);
+    const [plus, send] = [await drawn('Attach'), await drawn('Send')];
+    const circle = (one) => one.width === one.height && (one.corner === '50%' || parseFloat(one.corner) >= one.width / 2);
+    const round = (one) => one.width === 38 && circle(one) && Math.abs(one.off) < 0.6;
+    said(round(plus) && round(send), `${tier}: the + and Send are circles as wide as a line is tall, in the row's middle (${plus.width} by ${plus.height}, ${send.width} by ${send.height}, corners ${plus.corner})`);
+
+    await page.keyboard.press('Tab');
+    const first = await on();
+    const faint = await page.evaluate((glass) => { const one = document.querySelector(`${glass} .mg-composer-send`); return { held: one.getAttribute('aria-disabled'), disabled: one.disabled, tip: one.dataset.tip, icon: getComputedStyle(one.querySelector('svg')).opacity }; }, glass);
+    const lit = await drawn('Send');
+    said(first === 'Send' && faint.held === 'true' && !faint.disabled && faint.tip === 'Send · write something first' && faint.icon === '0.55' && lit.focus && (lit.glow !== 'none' || lit.ring !== 'none'), `${tier}: from the empty field Tab is on Send, faint, saying to write something first ("${faint.tip}"), its focus shown`);
+    const back = [];
+    await page.keyboard.press('Enter');
+    back.push(await on());
+    await page.keyboard.press('Tab');
+    await page.keyboard.press('Space');
+    back.push(await on());
+    await page.evaluate(() => document.activeElement?.blur());
+    // Pressed where it stands: the browser's own click waits for a button that is faint to be lit.
+    const at = await page.locator(`${glass} .mg-composer-send`).boundingBox();
+    await page.mouse.click(at.x + at.width / 2, at.y + at.height / 2);
+    back.push(await on());
+    const nothing = await page.inputValue(`${glass} .mg-composer-field`);
+    said(back.every((one) => one === 'Describe it') && nothing === '', `${tier}: pressed with nothing written, by Enter, Space or the pointer, it sends nothing and gives the field the keyboard (${back.join(', ')})`);
+
+    await page.keyboard.press('Shift+Tab');
+    const before = await on();
+    await page.mouse.move(2, 2);
+    const held = await drawn('Attach');
+    said(before === 'Attach' && held.focus && circle(held), `${tier}: Shift+Tab from the field is on the +, its focus round`);
+    if (tier === 'flat') {
+      const row = await page.locator(`${glass} .mg-composer-row`).boundingBox();
+      await page.waitForFunction((glass) => document.querySelector(glass).getAnimations({ subtree: true }).length === 0 && !document.querySelector('.mg-tip[data-presence="entering"]'), glass, { timeout: 5000 });
+      await pictures.look(page, 'composer-round', { clip: { x: row.x - 10, y: row.y - 10, width: row.width + 20, height: row.height + 20 }, mask: ['.mg-tip'] });
+    }
+    await page.hover(`${glass} button[aria-label="Attach"]`);
+    await page.waitForFunction((glass) => getComputedStyle(document.querySelector(`${glass} button[aria-label="Attach"]`)).backgroundColor !== 'rgba(0, 0, 0, 0)', glass, { timeout: 5000 });
+    const hovered = await drawn('Attach');
+    said(circle(hovered), `${tier}: pointed at, its ground is round (${hovered.ground})`);
+
+    await page.click(`${glass} .mg-composer-field`);
+    await page.keyboard.type('A yellow car');
+    const ready = await page.evaluate((glass) => ({ held: document.querySelector(`${glass} .mg-composer-send`).getAttribute('aria-disabled'), tip: document.querySelector(`${glass} .mg-composer-send`).dataset.tip }), glass);
+    await page.keyboard.press('Tab');
+    const there = await on();
+    await page.keyboard.press('Enter');
+    const sent = await page.waitForFunction((glass) => document.querySelector(`${glass} .mg-composer-field`).value === '', glass, { timeout: 5000 }).then(() => true, () => false);
+    said(ready.held === null && ready.tip === 'Send' && there === 'Send' && sent && (await on()) === 'Describe it', `${tier}: with words written, Tab then Enter sends them and the field has the keyboard again`);
+    said(errors.length === 0, `${tier}: the page threw nothing${errors.length ? `: ${errors[0]}` : ''}`);
     await page.close();
   }
 } finally {

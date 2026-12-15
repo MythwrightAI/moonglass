@@ -89,6 +89,19 @@ export function askMessage(ask: Ask): string {
   return JSON.stringify({ window: ask });
 }
 
+/** Asks the window something; nothing in a browser. */
+export function askWindow(ask: Ask, global: unknown = globalThis): void {
+  if (!isDesktop(global)) return;
+  (global as { ipc: { postMessage(message: string): void } }).ipc.postMessage(askMessage(ask));
+}
+
+/** What the palette offers of the window, so the keyboard has its buttons, which are no stops of the page's Tab. */
+export const WINDOW_COMMANDS: readonly { id: string; name: string; ask: Ask }[] = [
+  { id: 'window.minimize', name: 'Minimise the window', ask: 'minimize' },
+  { id: 'window.maximize', name: 'Maximise or restore the window', ask: 'maximize' },
+  { id: 'window.close', name: 'Close the window', ask: 'close' },
+];
+
 /** What the window told by its event, laid over what was known. */
 export function told(info: DesktopInfo, detail: unknown): DesktopInfo {
   const said = (detail ?? {}) as Record<string, unknown>;

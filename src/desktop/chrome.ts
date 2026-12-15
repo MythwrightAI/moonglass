@@ -102,6 +102,10 @@ export function desktopChrome(options: ChromeOptions = {}): DesktopChrome {
         button.type = 'button';
         button.className = `mg-window-button mg-window-${one.kind}`;
         button.setAttribute('aria-label', one.label);
+        // The window's, as a title bar's are: pressed by the pointer and named for a screen reader, but no stop of the
+        // page's Tab, nor taking the keyboard from what has it (moonglass-136); the keys have the palette's commands.
+        button.tabIndex = -1;
+        button.addEventListener('mousedown', (event) => event.preventDefault());
         for (const [name, value] of Object.entries(tooltip(one.label))) button.setAttribute(name, value);
         button.append(glyph(doc, GLYPHS[one.kind]));
         button.addEventListener('click', () => ask(one.ask));

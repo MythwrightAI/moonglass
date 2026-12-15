@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { askMessage, chromeLayout, desktopOf, EDGES, isDesktop, pressAsk, told, windowButtons } from '../src/core/desktop.ts';
+import { askMessage, askWindow, chromeLayout, desktopOf, EDGES, isDesktop, pressAsk, told, WINDOW_COMMANDS, windowButtons } from '../src/core/desktop.ts';
 import type { DesktopInfo } from '../src/core/desktop.ts';
 
 const ipc = { postMessage: () => {} };
@@ -85,4 +85,15 @@ test('the buttons are minimise, maximise or restore, and close, in that order', 
   assert.deepEqual(windowButtons({ maximized: false, fullscreen: false, focused: true }).map((one) => one.label), ['Minimise', 'Maximise', 'Close']);
   const restored = windowButtons({ maximized: true, fullscreen: false, focused: true });
   assert.deepEqual(restored.map((one) => [one.label, one.ask]), [['Minimise', 'minimize'], ['Restore', 'maximize'], ['Close', 'close']]);
+});
+
+test('the window’s three acts are commands too, asked of the window as its buttons ask, and nothing is asked in a browser', () => {
+  assert.deepEqual(WINDOW_COMMANDS.map((one) => one.ask), windowButtons({ maximized: false, fullscreen: false, focused: true }).map((one) => one.ask));
+  const sent: string[] = [];
+  const ipc = { postMessage: (message: string) => sent.push(message) };
+  for (const one of WINDOW_COMMANDS) askWindow(one.ask, { moonglassDesktop: { frame: 'page' }, ipc });
+  assert.deepEqual(sent, ['minimize', 'maximize', 'close'].map((ask) => askMessage(ask as 'close')));
+  askWindow('close', {});
+  askWindow('close', { ipc });
+  assert.equal(sent.length, 3, 'a page not in the window asks nothing');
 });

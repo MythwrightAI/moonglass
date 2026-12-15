@@ -190,10 +190,12 @@ export interface ComposerBarProps {
   second?: SecondSend | null;
   onSecond: () => void;
   secondReady: boolean;
+  /** Nothing is written to send yet: it is faint, says so, and gives the field the keyboard when pressed. */
+  secondIdle?: boolean;
   disabled?: boolean;
 }
 
-export function ComposerBar({ room, has, tools, use, attach, send, emoji, onEmoji, wide, onWide, second, onSecond, secondReady, disabled }: ComposerBarProps) {
+export function ComposerBar({ room, has, tools, use, attach, send, emoji, onEmoji, wide, onWide, second, onSecond, secondReady, secondIdle = false, disabled }: ComposerBarProps) {
   const bar = useRef<HTMLDivElement>(null);
   const dropped = barDropped(useFolded(bar, room, has), has);
   const on = (part: BarPart) => has.includes(part) && !dropped.includes(part);
@@ -259,7 +261,7 @@ export function ComposerBar({ room, has, tools, use, attach, send, emoji, onEmoj
         </button>
       )}
       {second && (
-        <button type="button" class="mg-composer-second" aria-label={second.label} disabled={!secondReady} {...tooltip(second.tip ?? second.label)} onClick={onSecond}>
+        <button type="button" class="mg-composer-second" aria-label={second.label} disabled={disabled} aria-disabled={!secondReady || undefined} {...tooltip(secondIdle ? `${second.label} · write something first` : (second.tip ?? second.label))} onClick={onSecond}>
           {dropped.includes('discuss') ? (second.short ?? second.label) : second.label}
         </button>
       )}

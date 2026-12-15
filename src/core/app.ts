@@ -7,6 +7,7 @@ import type { MenuItem } from './menu.ts';
 import { Menus } from './menu.ts';
 import { Toasts } from './toast.ts';
 import { Drawers } from './drawer.ts';
+import { askWindow, isDesktop, WINDOW_COMMANDS } from './desktop.ts';
 import type { Dock, Group } from './dock.ts';
 import { activate, close, fold, groupOf, groups, known, move, open, withStrip } from './dock.ts';
 import { NAV_COMMANDS, Navigation } from './navigate.ts';
@@ -171,6 +172,8 @@ export class MoonGlass {
     this.builtIns();
     this.places = new Places(this);
     this.peeksAdded();
+    // In the desktop window, its buttons as commands of the palette (moonglass-136).
+    if (isDesktop()) for (const one of WINDOW_COMMANDS) this.commands.add({ id: one.id, name: one.name, paletteOnly: true, run: () => askWindow(one.ask) });
   }
 
   /**

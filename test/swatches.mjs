@@ -42,6 +42,8 @@ try {
   };
   const fields = `${view} [data-part="alpha"] .mg-colourfield`;
   const picker = '.mg-colourpicker:not([data-presence="leaving"])';
+  // A picker gives its square the keyboard in a frame after it opens; a strip focused before that would lose it.
+  const squareHeld = () => page.waitForFunction(() => document.activeElement?.classList.contains('mg-colour-square'), null, { timeout: 3000 }).catch(() => {});
 
   // The overlay: see-through, a checkerboard under its swatch; the strip moves its transparency.
   const ground = await page.locator(fields).first().locator('.mg-colour-swatch').evaluate((one) => getComputedStyle(one).backgroundImage);
@@ -51,6 +53,7 @@ try {
   const hasStrip = await page.waitForSelector(strip, { timeout: 3000 }).then(() => true, () => false);
   said(hasStrip, 'the picker has a transparency strip under the hue');
   const stripGround = hasStrip ? await page.locator(strip).evaluate((one) => getComputedStyle(one).backgroundImage) : '';
+  await squareHeld();
   await page.locator(strip).focus();
   await page.keyboard.press('ArrowLeft');
   const lowered = await until(async () => (await told('fields'))[0] === '#1e90ff7f');
@@ -65,6 +68,7 @@ try {
   // Rgba stays rgba; a solid hex stays as it was written.
   await page.locator(fields).nth(1).locator('.mg-colour-swatch').click();
   await page.waitForSelector(strip);
+  await squareHeld();
   await page.locator(strip).focus();
   await page.keyboard.press('ArrowLeft');
   const shade = await until(async () => (await told('fields'))[1] === 'rgba(220, 80, 60, 0.498)');
@@ -73,7 +77,7 @@ try {
   const typed = (await told('fields'))[2];
   await page.locator(fields).nth(2).locator('.mg-colour-swatch').click();
   await page.waitForSelector(`${picker} .mg-colour-square`);
-  await page.waitForFunction(() => document.activeElement?.classList.contains('mg-colour-square'), null, { timeout: 3000 }).catch(() => {});
+  await squareHeld();
   await page.keyboard.press('Shift+ArrowDown');
   const moved = (await told('fields'))[2];
   await page.keyboard.press('Escape');
