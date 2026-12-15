@@ -1,7 +1,8 @@
 // A guided tour played over a page (moonglass-122, decision 0165; what a tour is and its protocol in `core/tour.ts`).
 // `TourPlayer` lights a step's target with the rest dimmed, glides a pointer to it and presses, and says the step's words
-// in a card beside it with its count, Back, Pause, Next and Leave, keyed → or Enter, ←, Space and Esc. It goes on by
-// itself at the tour's pace, and waits on the person where a step holds. Drawn over the page, never inside it: over a
+// in a card beside it with its count, Back, Next and Leave, keyed → or Enter or Space, ← and Esc. It waits at each step for
+// Next (decision 0178); ticked, the card's Autoplay box has it go on by itself once its words have had time to be read, a
+// thin line saying how long is left, but where a step holds. Drawn over the page, never inside it: over a
 // frame of no origin (`framedTourPage`), whose page answers by messages, or over the page it is in (`ownTourPage`). At
 // full the pointer glides and the light moves; at reduced and flat, or with calm motion, each is where it goes at once.
 //
@@ -14,7 +15,7 @@ import type { RefObject } from 'preact';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { motionFrom } from '../core/presence.ts';
 import type { Tour, TourBox, TourState, TourStep, TourTarget } from '../core/tour.ts';
-import { cardBeside, goesOn, onHost, TOUR_HELLO_MS, TOUR_PACE, tourAct, tourBack, tourBegun, tourCount, tourFind, tourHeard, tourHello, tourLeave, tourNext, tourPause } from '../core/tour.ts';
+import { cardBeside, goesOn, onHost, sameBoxes, TOUR_HELLO_MS, TOUR_SETTLE_MS, tourAct, tourAuto, tourBack, tourBegun, tourCount, tourFind, tourHeard, tourHello, tourLeave, tourLights, tourNext, tourShows } from '../core/tour.ts';
 import { bridgeTour } from '../core/tourbridge.ts';
 import { OnBody } from './onbody.tsx';
 
@@ -134,6 +135,10 @@ export interface TourPlayerProps {
   /** Told each step as it is shown, for the app's own tools and the checks. */
   onStep?: (step: number) => void;
   label?: string;
+  /** Autoplay on from the start: what the person chose last, where the app keeps it. Off where none is said. */
+  autoplay?: boolean;
+  /** Told Autoplay turned on or off, for the app to keep. */
+  onAutoplay?: (on: boolean) => void;
 }
 
 const glides = () => {
@@ -149,10 +154,19 @@ const frames = (count: number) => new Promise<void>((done) => {
   next(count);
 });
 
+/** The room with each lit box left out of it, for the dim over the rest where several are lit. */
+const aroundLit = (lit: readonly TourBox[], room: { width: number; height: number }) =>
+  `path(evenodd, "M0 0H${room.width}V${room.height}H0Z${lit.map((one) => `M${one.x - 4} ${one.y - 4}h${one.width + 8}v${one.height + 8}h${-(one.width + 8)}Z`).join('')}")`;
+
 /** The tour, played: the light, the pointer and the card over the page, until it is done or left. */
-export function TourPlayer({ tour, page, over, onEnd, onStep, label = 'A guided tour' }: TourPlayerProps) {
-  const [state, setState] = useState<TourState>(tourBegun);
-  const [lit, setLit] = useState<TourBox | null>(null);
+export function TourPlayer({ tour, page, over, onEnd, onStep, label = 'A guided tour', autoplay = false, onAutoplay }: TourPlayerProps) {
+  const [state, setState] = useState<TourState>(() => tourBegun(autoplay));
+  // Read, or used: while the pointer is on the card, or the keyboard on something in it, Autoplay waits.
+  const [pointed, setPointed] = useState(false);
+  const [within, setWithin] = useState(false);
+  const [lit, setLit] = useState<TourBox[]>([]);
+  // Where the person moved the card by hand, at this step: the next stands where it should again.
+  const [moved, setMoved] = useState<{ x: number; y: number; width: number; height: number; step: number } | null>(null);
   const [pointer, setPointer] = useState<{ x: number; y: number; pressing: boolean } | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const [shown, setShown] = useState(-1);
@@ -204,10 +218,20 @@ export function TourPlayer({ tour, page, over, onEnd, onStep, label = 'A guided 
         return { x: at.x - roomNow.current.x, y: at.y - roomNow.current.y, width: at.width, height: at.height };
       };
       const found = step.target !== undefined ? await page.find(step.target) : null;
+      const lights = async () => {
+        const boxes: TourBox[] = [];
+        for (const one of tourLights(step)) {
+          const at = await page.find(one);
+          if (at) boxes.push(local(at));
+        }
+        return boxes;
+      };
+      // What it speaks of, where any of it is there already; else what it points at, until the step is done.
+      const already = step.light !== undefined ? await lights() : [];
       if (gone) return;
       const box = found ? local(found) : null;
-      if (step.target !== undefined && !found) setProblem(`It could not find ${typeof step.target === 'string' ? step.target : 'its place'} on the page, and goes on.`);
-      setLit(box);
+      if (step.target !== undefined && !found) setProblem(`It could not find ${typeof step.target === 'string' ? step.target : 'its place'} on the page as it stands now.`);
+      setLit(already.length ? already : box ? [box] : []);
       const moving = glides();
       if (box) setPointer({ x: box.x + box.width / 2, y: box.y + box.height / 2, pressing: false });
       setShown(state.at);
@@ -227,7 +251,7 @@ export function TourPlayer({ tour, page, over, onEnd, onStep, label = 'A guided 
         }
         const failed = await page.act(step);
         if (gone) return;
-        if (failed) setProblem(`${failed} The tour goes on.`);
+        if (failed) setProblem(`${failed} Next goes on.`);
         keepKeys();
         // What the press opened may give itself the keyboard a frame or two later (a palette's field): the card takes it
         // back then too, so the tour's keys are heard and not the page's.
@@ -239,7 +263,21 @@ export function TourPlayer({ tour, page, over, onEnd, onStep, label = 'A guided 
         done.current.add(state.at);
         const failed = await page.act(step);
         if (gone) return;
-        if (failed) setProblem(`${failed} The tour goes on.`);
+        if (failed) setProblem(`${failed} Next goes on.`);
+      }
+      // Once it is done and what it opened stands still, what it speaks of is lit where it is now.
+      if (step.light !== undefined) {
+        let was: TourBox[] = [];
+        for (const began = performance.now(); performance.now() - began < TOUR_SETTLE_MS; await wait(80)) {
+          const now = await lights();
+          if (gone) return;
+          if (now.length && now.length === tourLights(step).length && sameBoxes(was, now)) break;
+          was = now;
+        }
+        if (gone) return;
+        if (was.length) setLit(was);
+        else setProblem('It could not find what it speaks of on the page.');
+        keepKeys();
       }
       setSettled(state.at);
     };
@@ -249,12 +287,25 @@ export function TourPlayer({ tour, page, over, onEnd, onStep, label = 'A guided 
     };
   }, [state.at, state.ended]);
 
-  // On by itself at the pace, once the step is shown, while playing and where it does not hold.
+  // With Autoplay on, on by itself once the step is done and its words have had their time, but where it holds. What is
+  // left of that time is kept while the pointer or the keyboard is on the card, and begun anew at each step.
+  const going = settled === state.at && goesOn(tour, state);
+  const waiting = pointed || within;
+  const left = useRef({ step: -1, ms: 0 });
   useEffect(() => {
-    if (shown !== state.at || !goesOn(tour, state)) return;
-    const timer = setTimeout(() => setState((was) => (was.at === state.at ? tourNext(tour, was) : was)), tour.pace ?? TOUR_PACE);
-    return () => clearTimeout(timer);
-  }, [shown, state.at, state.playing, state.ended]);
+    if (!going) {
+      left.current = { step: -1, ms: 0 };
+      return;
+    }
+    if (left.current.step !== state.at) left.current = { step: state.at, ms: tourShows(tour, state.at) };
+    if (waiting) return;
+    const began = performance.now();
+    const timer = setTimeout(() => setState((was) => (was.at === state.at ? tourNext(tour, was) : was)), left.current.ms);
+    return () => {
+      clearTimeout(timer);
+      left.current.ms = Math.max(300, left.current.ms - (performance.now() - began));
+    };
+  }, [going, waiting, state.at]);
 
   useEffect(() => {
     if (!state.ended || ended.current) return;
@@ -271,16 +322,60 @@ export function TourPlayer({ tour, page, over, onEnd, onStep, label = 'A guided 
     if (next.x !== placed.x || next.y !== placed.y || next.side !== placed.side) setPlaced(next);
   });
 
+  // Where it was put by hand is for this step alone, and held inside a room made smaller since.
+  useEffect(() => setMoved(null), [state.at]);
+  const at = moved?.step === state.at ? { x: Math.max(0, Math.min(room.width - moved.width, moved.x)), y: Math.max(0, Math.min(room.height - moved.height, moved.y)) } : placed;
+  const moveTo = (x: number, y: number) => {
+    const box = card.current?.getBoundingClientRect();
+    if (!box) return;
+    setMoved({ x: Math.max(0, Math.min(room.width - box.width, x)), y: Math.max(0, Math.min(room.height - box.height, y)), width: box.width, height: box.height, step: state.at });
+  };
+  // The card carried by the pointer from anywhere on it but its buttons and its box, whose press a carry would take.
+  const carry = (event: PointerEvent) => {
+    if (event.button !== 0 || (event.target as Element).closest('button, label')) return;
+    const held = event.currentTarget as HTMLElement;
+    const [fromX, fromY] = [event.clientX - at.x, event.clientY - at.y];
+    held.setPointerCapture(event.pointerId);
+    let frame = 0;
+    let last: PointerEvent = event;
+    const move = (to: PointerEvent) => {
+      last = to;
+      frame ||= requestAnimationFrame(() => ((frame = 0), moveTo(last.clientX - fromX, last.clientY - fromY)));
+    };
+    const end = () => {
+      held.removeEventListener('pointermove', move);
+      held.removeEventListener('pointerup', end);
+      held.removeEventListener('pointercancel', end);
+    };
+    held.addEventListener('pointermove', move);
+    held.addEventListener('pointerup', end);
+    held.addEventListener('pointercancel', end);
+  };
+
   const go = (change: (was: TourState) => TourState) => setState((was) => change(was));
   const next = () => go((was) => tourNext(tour, was));
   const keys = (event: KeyboardEvent) => {
-    const act = { ArrowRight: next, Enter: next, ArrowLeft: () => go(tourBack), ' ': () => go(tourPause), Escape: () => go(tourLeave) }[event.key];
+    // Alt and an arrow move the card, Shift with them farther.
+    const way = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[event.key];
+    if (way && event.altKey && !event.ctrlKey && !event.metaKey) {
+      event.preventDefault();
+      event.stopPropagation();
+      const by = event.shiftKey ? 80 : 20;
+      return moveTo(at.x + way[0]! * by, at.y + way[1]! * by);
+    }
+    const act = { ArrowRight: next, Enter: next, ArrowLeft: () => go(tourBack), ' ': next, Escape: () => go(tourLeave) }[event.key];
     if (!act || event.ctrlKey || event.metaKey || event.altKey) return;
-    // Enter and Space on one of the card's own buttons are the button's.
-    if ((event.key === 'Enter' || event.key === ' ') && (event.target as Element).closest('button')) return;
+    // Enter and Space on one of the card's own buttons, and on its box, are theirs.
+    if ((event.key === 'Enter' || event.key === ' ') && (event.target as Element).closest('button, label')) return;
     event.preventDefault();
     event.stopPropagation();
     act();
+  };
+  const auto = (on: boolean) => {
+    go((was) => tourAuto(was, on));
+    onAutoplay?.(on);
+    // The keyboard back on the card: left on the box, it would have the tour wait for it.
+    card.current?.focus({ preventScroll: true });
   };
   if (state.ended) return null;
   const last = state.at === tour.steps.length - 1;
@@ -288,7 +383,10 @@ export function TourPlayer({ tour, page, over, onEnd, onStep, label = 'A guided 
   return (
     <OnBody>
     <div class="mg-tour" data-glides={glides() || undefined} style={{ left: `${room.x}px`, top: `${room.y}px`, width: `${room.width}px`, height: `${room.height}px` }} data-tour-step={shown} data-tour-settled={settled}>
-      {lit ? <div class="mg-tour-light" style={{ left: `${lit.x - 4}px`, top: `${lit.y - 4}px`, width: `${lit.width + 8}px`, height: `${lit.height + 8}px` }} /> : <div class="mg-tour-dim" />}
+      {lit.length !== 1 && <div class="mg-tour-dim" style={lit.length ? { clipPath: aroundLit(lit, room) } : undefined} />}
+      {lit.map((one, nth) => (
+        <div key={nth} class="mg-tour-light" data-several={lit.length > 1 || undefined} style={{ left: `${one.x - 4}px`, top: `${one.y - 4}px`, width: `${one.width + 8}px`, height: `${one.height + 8}px` }} />
+      ))}
       {pointer && (
         <div class="mg-tour-pointer" data-pressing={pointer.pressing || undefined} style={{ transform: `translate(${pointer.x}px, ${pointer.y}px)` }} aria-hidden="true">
           <svg viewBox="0 0 20 20" width="20" height="20">
@@ -296,12 +394,11 @@ export function TourPlayer({ tour, page, over, onEnd, onStep, label = 'A guided 
           </svg>
         </div>
       )}
-      <div ref={card} class="mg-tour-card" role="dialog" aria-label={label} aria-describedby="mg-tour-says" tabIndex={-1} onKeyDown={keys} data-side={placed.side} style={{ left: `${placed.x}px`, top: `${placed.y}px` }}>
+      <div ref={card} class="mg-tour-card" role="dialog" aria-label={label} aria-describedby="mg-tour-says" tabIndex={-1} onKeyDown={keys} onPointerDown={carry} onPointerEnter={(event) => event.pointerType !== 'touch' && setPointed(true)} onPointerLeave={() => setPointed(false)} onFocusIn={(event) => setWithin(event.target !== card.current)} onFocusOut={(event) => !card.current?.contains(event.relatedTarget as Node | null) && setWithin(false)} data-side={placed.side} data-moved={at !== placed || undefined} aria-keyshortcuts="Alt+ArrowLeft Alt+ArrowRight Alt+ArrowUp Alt+ArrowDown" style={{ left: `${at.x}px`, top: `${at.y}px` }}>
         <div class="mg-tour-head">
           <span class="mg-tour-count" data-tour-count>
             {tourCount(tour, state)}
           </span>
-          {!state.playing && <span class="mg-tour-paused">Paused</span>}
         </div>
         <h2 class="mg-tour-title">{step.title}</h2>
         <p id="mg-tour-says" class="mg-tour-says">
@@ -313,20 +410,26 @@ export function TourPlayer({ tour, page, over, onEnd, onStep, label = 'A guided 
           </p>
         )}
         <div class="mg-tour-acts">
-          <button type="button" class="mg-button quiet" onClick={() => go(tourLeave)} aria-keyshortcuts="Escape">
+          <button type="button" class="mg-control mg-button ghost" onClick={() => go(tourLeave)} aria-keyshortcuts="Escape">
             Leave
           </button>
           <span class="mg-tour-gap" />
-          <button type="button" class="mg-button quiet" disabled={state.at === 0} onClick={() => go(tourBack)} aria-keyshortcuts="ArrowLeft">
+          <button type="button" class="mg-control mg-button" disabled={state.at === 0} onClick={() => go(tourBack)} aria-keyshortcuts="ArrowLeft">
             Back
           </button>
-          <button type="button" class="mg-button quiet" onClick={() => go(tourPause)} aria-keyshortcuts="Space" aria-pressed={!state.playing}>
-            {state.playing ? 'Pause' : 'Play'}
-          </button>
-          <button type="button" class="mg-button primary" onClick={next} aria-keyshortcuts="ArrowRight Enter">
+          <button type="button" class="mg-control mg-button primary" onClick={next} aria-keyshortcuts="ArrowRight Enter Space">
             {last ? 'Done' : 'Next'}
           </button>
         </div>
+        <label class="mg-tour-auto">
+          <input type="checkbox" checked={state.playing} onChange={(event) => auto(event.currentTarget.checked)} />
+          Autoplay
+          {going && waiting && <span class="mg-tour-waits">waits while you are here</span>}
+        </label>
+        {going && <span key={state.at} class="mg-tour-left" data-waiting={waiting || undefined} style={{ '--mg-tour-shows': `${tourShows(tour, state.at)}ms` }} aria-hidden="true" />}
+        <span class="mg-tour-voice" role="status">
+          {shown === state.at ? `${tourCount(tour, state)}: ${step.title}. ${step.says ?? ''} ${last ? 'Done ends the tour.' : 'Next goes on.'}` : ''}
+        </span>
       </div>
     </div>
     </OnBody>

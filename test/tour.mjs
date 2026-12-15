@@ -1,7 +1,8 @@
 // A guided tour played over a page in its frame (moonglass-122, decision 0165): the demo's Tour frames the image editor
 // in a frame of no origin and plays a tour over it through the frame's messages. Take the tour: the card says its first
-// step with its count, the keyboard on it; → and Enter go on, ← back, Space pauses (nothing goes on by itself while
-// paused) and plays again, the next step goes on by itself at the pace; a step's target lit over the frame where the
+// step with its count, the keyboard on it, and waits there; →, Enter and Space go on,
+// ← back; Autoplay, off at first, ticked has the next step go on by itself once the pointer is off the card, and unticked it
+// waits again, what was chosen kept for the next tour; a step's target lit over the frame where the
 // page says it stands, the pointer on it, a press done in the page (the Lasso chosen, the History tab shown), a step
 // that waits for the page holding for the person, a drag of the panels' edge done in the page, words typed into the
 // search of commands, Esc leaving it said "Left at step 11"; by the pointer, Next to the end said "Done at step 11"; at full, reduced and flat, and with reduced
@@ -97,17 +98,16 @@ async function keysRound(tier, motion) {
   const first = await card(page);
   said(first?.count === '1 of 11' && first.title === 'The image editor' && first.focused, `${at}, Take the tour says its first step (${first?.count}, ${first?.title}) with the keyboard on its card`);
 
-  // Space pauses: nothing goes on by itself; Space again plays.
+  // It waits: Autoplay is off at first, and nothing is counting.
+  const waits = await page.evaluate(() => ({ auto: document.querySelector('.mg-tour-auto input').checked, left: Boolean(document.querySelector('.mg-tour-left')), said: document.querySelector('.mg-tour-voice').textContent }));
+  said(!waits.auto && !waits.left && /^1 of 11: The image editor\. .* Next goes on\.$/.test(waits.said), `${at}, it waits there for Next, Autoplay off, and the step is read out with Next ("${waits.said.slice(0, 40)}…")`);
   await page.keyboard.press('Space');
-  await page.waitForSelector('.mg-tour-paused');
-  const paused = await page.evaluate(() => document.querySelector('.mg-tour-paused')?.textContent);
-  await page.keyboard.press('ArrowRight');
   await stepIs(page, 1);
   await page.waitForSelector('.mg-tour-light');
   await settled(page);
   const tools = await litAgainst(page, frame, '.tpl-tools');
   if (tier === 'full' && motion !== 'reduce') await pictures.look(page, 'tour-step');
-  said(paused === 'Paused' && near(tools.lit, tools.there), `${at}, Space pauses it, and → goes on to the tools, lit where the page says they stand (${Math.round(tools.lit?.x)}, ${Math.round(tools.lit?.y)})`);
+  said(near(tools.lit, tools.there), `${at}, Space goes on to the tools, lit where the page says they stand (${Math.round(tools.lit?.x)}, ${Math.round(tools.lit?.y)})`);
   await page.keyboard.press('ArrowLeft');
   await stepIs(page, 0);
   await page.keyboard.press('Enter');
@@ -128,11 +128,18 @@ async function keysRound(tier, motion) {
     said(glides, `${at}, the pointer and the light are where they go at once`);
   }
 
-  // Played again with Space, the next step goes on by itself at the pace.
-  await page.keyboard.press('Space');
+  // Autoplay ticked: it waits while the pointer is on the card, then goes on by itself; unticked it waits again.
+  await page.click('.mg-tour-auto input');
+  await page.waitForSelector('.mg-tour-left[data-waiting]', { state: 'attached' });
+  const held = await page.locator('.mg-tour-auto').innerText();
+  await page.mouse.move(20, 20);
+  await page.waitForFunction(() => document.querySelector('.mg-tour')?.dataset.tourStep === '3', null, { timeout: 15000 });
   await stepIs(page, 3);
-  said(true, `${at}, played again, it goes on by itself to the tool's options`);
-  await page.keyboard.press('Space');
+  said(/waits while you are here/.test(held), `${at}, Autoplay ticked, it waits while the pointer is on the card and then goes on by itself to the tool's options`);
+  await page.click('.mg-tour-auto input');
+  await page.mouse.move(20, 20);
+  const off = await page.evaluate(() => ({ auto: document.querySelector('.mg-tour-auto input').checked, left: Boolean(document.querySelector('.mg-tour-left')), focus: document.activeElement === document.querySelector('.mg-tour-card'), kept: localStorage.getItem('moonglass-demo-tour-autoplay') }));
+  said(!off.auto && !off.left && off.focus && off.kept === 'off', `${at}, unticked it waits where it is, the keyboard on the card, and the app has kept it (${off.kept})`);
 
   // A press on a tab, then a step that waits for the page and holds for the person.
   await page.keyboard.press('ArrowRight');
@@ -189,6 +196,67 @@ try {
     const done = await page.locator('[data-tour-said]').textContent();
     said(done === 'Done at step 11', `by the pointer, Next to the last and Done ends it, the app told (${done})`);
     said(errors.length === 0, 'by the pointer, no error');
+
+    await page.close();
+  }
+
+  {
+    const { page, frame, errors } = await open('full');
+    // What a step lights apart from what it presses (moonglass-144): the panel its tab opens, with the card clear of it.
+    const lights = () => page.evaluate(() => {
+      const box = (one) => { const { left, top, width, height } = one.getBoundingClientRect(); return { x: left, y: top, width, height }; };
+      const over = (a, b) => Math.max(0, Math.min(a.x + a.width, b.x + b.width) - Math.max(a.x, b.x)) * Math.max(0, Math.min(a.y + a.height, b.y + b.height) - Math.max(a.y, b.y));
+      const card = box(document.querySelector('.mg-tour-card'));
+      const room = box(document.querySelector('.mg-tour'));
+      const lit = [...document.querySelectorAll('.mg-tour-light')].map(box);
+      return { lit: lit.length, covered: lit.reduce((sum, one) => sum + over(card, one), 0) / (card.width * card.height), heading: lit.reduce((sum, one) => sum + over(card, { ...one, height: 48 }), 0), inside: card.x >= room.x && card.y >= room.y && card.x + card.width <= room.x + room.width + 1 && card.y + card.height <= room.y + room.height + 1, card, side: document.querySelector('.mg-tour-card').dataset.side };
+    });
+    // A step lights what it speaks of once it is done: as many as it names, standing still.
+    const lit = async (count) => {
+      await page.waitForFunction((count) => document.querySelectorAll('.mg-tour-light').length === count, count, { timeout: 8000 }).catch(() => {});
+      await settled(page);
+      await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+    };
+    await page.click('[data-take-lights]');
+    await stepIs(page, 0);
+    await settled(page);
+    const panel = await litAgainst(page, frame, '#view-history');
+    const tab = await lights();
+    said(near(panel.lit, panel.there) && tab.lit === 1 && tab.covered === 0, `a step that presses a tab lights the panel it opens, where the page says it stands, the card clear of it (${Math.round(panel.lit.width)} by ${Math.round(panel.lit.height)} px lit, ${tab.side})`);
+    await page.keyboard.press('ArrowRight');
+    await stepIs(page, 1);
+    await settled(page);
+    const large = await lights();
+    said(large.side === 'over' && large.heading === 0 && large.inside, `a lit part nearly as large as the window has the card where it covers the least of it, never its heading (${(large.covered * 100).toFixed(0)}% of the card over it)`);
+    const before = large.card;
+    await page.mouse.move(before.x + 60, before.y + 14);
+    await page.mouse.down();
+    // Towards the middle of the page, where there is room to go.
+    const way = before.x + before.width / 2 > 700 ? -1 : 1;
+    await page.mouse.move(before.x + 60 + 100 * way, before.y - 66, { steps: 5 });
+    await page.mouse.up();
+    await page.waitForSelector('.mg-tour-card[data-moved]');
+    await page.waitForTimeout(60);
+    const carried = (await lights()).card;
+    await page.keyboard.press(way < 0 ? 'Alt+ArrowLeft' : 'Alt+ArrowRight');
+    await page.waitForFunction((x) => Math.abs(document.querySelector('.mg-tour-card').getBoundingClientRect().left - x) > 10, carried.x, { timeout: 3000 });
+    const keyed = (await lights()).card;
+    said(Math.abs(carried.x - (before.x + 100 * way)) <= 1 && Math.abs(carried.y - (before.y - 80)) <= 1 && Math.abs(keyed.x - (carried.x + 20 * way)) <= 1, `the card is moved by hand, and by Alt and an arrow (${Math.round(before.x)}, ${Math.round(before.y)} to ${Math.round(carried.x)}, ${Math.round(carried.y)}, then ${Math.round(keyed.x)})`);
+    await page.keyboard.press('ArrowRight');
+    await stepIs(page, 2);
+    await lit(2);
+    const two = await lights();
+    said(two.lit === 2 && two.covered === 0 && !(await page.locator('.mg-tour-card[data-moved]').count()), `two things are lit at once with the card beside both, and at the next step it stands by itself again (${two.lit} lit, ${two.side}, ${(two.covered * 100).toFixed(0)}% of the card over them)`);
+    // The demo's side panels keep their width, so its tour is about 415 px wide here, as on a small screen.
+    await page.setViewportSize({ width: 1060, height: 720 });
+    await page.keyboard.press('ArrowLeft');
+    await stepIs(page, 1);
+    await lit(1);
+    const slim = await lights();
+    said(slim.inside && slim.heading === 0, `in a narrow room the card is inside it and off the heading (${JSON.stringify(slim)})`);
+    await page.keyboard.press('Escape');
+    await page.setViewportSize({ width: 1400, height: 900 });
+    said(errors.length === 0, 'a step and what it lights, no error');
 
     // A page that does not answer is refused in a sentence.
     await page.evaluate(() => {

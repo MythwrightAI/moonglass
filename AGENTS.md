@@ -433,10 +433,11 @@ folded by the keys and one closed and opened changing nothing in it, Fit and F i
 reduced and flat with reduced motion; `beside` as before; the video editor's monitor kept as the timeline grows; the shot
 `viewport-over`),
 `node test/tour.mjs` (the demo's Tour: a guided tour over the image editor in a frame of no origin, through its messages:
-the card's count with the keyboard on it, → Enter ← Space and Esc, the tools lit where the page says they stand, a tool
+the card's count with the keyboard on it, waiting there, → Enter Space ← and Esc, Autoplay ticked, waiting under the pointer, going on and unticked, the tools lit where the page says they stand, a tool
 and a tab pressed in the page, a step waiting for the page and holding, the panels' edge dragged, words typed into the
 search, left and done told to the app, at full, reduced and flat with reduced motion, by the pointer to the end, a page
-with no answer refused, nothing fetched; the shot `tour-step`),
+with no answer refused, nothing fetched; a step lighting the panel its tab opens, two things at once, a part nearly as
+large as the window with the card off its heading, in a narrow window too, the card moved by hand and by the keys; the shot `tour-step`),
 `node test/fences.mjs` (the Fences: a fenced block drawn by the app in its place as elements, one it draws nothing for
 left as Prose's code with Copy, one whose drawing throws left as code with the failure said; the shot `prose-fences`),
 `node test/mentions.mjs` (the Mentions in grid iron: a person and an agent as their words underlined 1 px 0.2em
@@ -582,7 +583,7 @@ never a deletion.
   whatever lists commands asks `isListed`.
 - **The dock's main viewport lies under its panels** (0164): `Workbench`'s `main` names it and `viewport` (or the
   token) says `over` or `beside`; a surface fits into `roomOf` and draws what stays put in `keptOf`.
-- **A guided tour is data** (0165): `readTour`'s steps played by `TourPlayer` over a page, in a frame of no origin
+- **A guided tour is data** (0165): `readTour`'s steps, each lighting its target or its `light` (moonglass-144), waiting for Next unless Autoplay is ticked (0178), played by `TourPlayer` over a page, in a frame of no origin
   through `framedTourPage` and the page's `bridgeTour` (a template's in `TEMPLATE_TOUR_WORD`), or over its own page.
 - **An editor template is data plus parts** (0017): its panels, dock and options as data (`info.ts`, pure, tested
   in `test/templates.test.ts`), its parts registering views, commands, keys and menus; the common changes go through

@@ -1,5 +1,5 @@
 // A page's head as a table's (decision 0075, gaps 35, 36 and 23), on the demo's Inspections (Alt+Shift+I) and Lanes
-// (Alt+Shift+B): the compact head's title at 20 px and 650 with no rule under it, where it is above it with each step
+// (Ctrl+Alt+B): the compact head's title at 20 px and 650 with no rule under it, where it is above it with each step
 // but the last going there, its count beside the title on its baseline, quiet words then icon buttons at the right
 // (Follow pressed by the keys, the gear's menu by the keys); the views as tabs with their layout's icons and no word of
 // sharing, + adding a view of a layout chosen from its menu, a view's layout from its tab's menu, Filter, Sort and the
@@ -222,7 +222,7 @@ try {
 
   // The board's head: its name and count, its view and +, its tools narrowing the cards.
   await page.evaluate(() => document.activeElement?.blur());
-  await page.keyboard.press('Alt+Shift+B');
+  await page.keyboard.press('Control+Alt+B');
   const lanes = '.mg-view:not([hidden]) .mg-page-compact';
   await page.waitForSelector(`${lanes} .mg-board-card`);
   const board = await page.evaluate((lanes) => {

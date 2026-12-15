@@ -1,8 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { cardBeside, goesOn, onHost, readTour, tourAct, tourBack, tourBegun, tourCount, tourFind, tourHeard, tourHello, tourLeave, tourNext, tourPause } from '../src/core/tour.ts';
+import { cardBeside, goesOn, headingOf, onHost, readTour, sameBoxes, tourAct, tourAuto, tourBack, tourBegun, tourCount, tourFind, tourHeard, tourHello, tourLeave, tourLights, tourNext, tourShows } from '../src/core/tour.ts';
 import { tourScript, withTourScript } from '../src/core/tourbridge.ts';
-import { IMAGE_TOUR } from '../demo/tourdata.ts';
+import { IMAGE_TOUR, LIGHTS_TOUR } from '../demo/tourdata.ts';
 
 const three = readTour({ steps: [{ title: 'One' }, { target: '#a', do: 'press', title: 'Two', hold: true }, { target: { x: 1, y: 2, width: 3, height: 4 }, title: 'Three' }] });
 
@@ -42,13 +42,26 @@ test('next goes on and past the last is done there; back stops at the first; lea
   assert.deepEqual(tourLeave(tourBack(state)).ended, { how: 'left', step: 1 });
 });
 
-test('it goes on by itself only while playing, and never from a step that holds for the person', () => {
+test('it waits at each step for Next; with Autoplay on it goes on by itself, but from a step that holds for the person', () => {
   const state = tourBegun();
-  assert.equal(goesOn(three, state), true);
-  assert.equal(goesOn(three, tourPause(state)), false);
-  assert.equal(goesOn(three, tourPause(tourPause(state))), true);
-  assert.equal(goesOn(three, tourNext(three, state)), false, 'step two holds');
-  assert.equal(goesOn(three, tourLeave(state)), false);
+  assert.equal(goesOn(three, state), false);
+  const auto = tourAuto(state, true);
+  assert.equal(goesOn(three, auto), true);
+  assert.equal(goesOn(three, tourAuto(auto, false)), false);
+  assert.equal(tourAuto(auto, true), auto);
+  assert.equal(goesOn(three, tourNext(three, auto)), false, 'step two holds');
+  assert.equal(tourNext(three, auto).playing, true, 'Next and Back leave Autoplay as it is');
+  assert.equal(tourBack(tourNext(three, auto)).playing, true);
+  assert.equal(goesOn(three, tourLeave(auto)), false);
+  assert.equal(goesOn(three, tourBegun(true)), true);
+});
+
+test('with Autoplay on a step shows as long as its words take to read, no less than the pace and never for ever', () => {
+  const tour = (says: string, pace?: number) => readTour({ steps: [{ title: 'A title', says }], ...(pace ? { pace } : {}) });
+  assert.equal(tourShows(tour('Few words.'), 0), 3000);
+  assert.equal(tourShows(tour('Few words.', 6000), 0), 6000);
+  assert.ok(tourShows(tour('word '.repeat(40)), 0) > 11_000);
+  assert.ok(tourShows(tour('w '.repeat(190)), 0) <= 20_000);
 });
 
 test("the messages are in the host's word, and only an answer in it is heard, held to its shape", () => {
@@ -77,6 +90,40 @@ test('the card goes below the light where it fits, else above, else beside it, e
   assert.deepEqual(cardBeside(null, card, 1000, 700), { x: 350, y: 290, side: 'middle' });
   const edge = cardBeside({ x: 980, y: 50, width: 10, height: 10 }, card, 1000, 700);
   assert.ok(edge.x + card.width <= 992 && edge.x >= 8, 'held inside the room');
+});
+
+test('a step lights what it speaks of apart from what it presses, one thing or several; left out, its target', () => {
+  const read = (step: Record<string, unknown>) => readTour({ steps: [{ title: 'x', ...step }] }).steps[0]!;
+  assert.deepEqual(tourLights(read({ target: '#a', do: 'press', light: '#panel' })), ['#panel']);
+  assert.deepEqual(tourLights(read({ light: ['#a', { x: 1, y: 2, width: 3, height: 4 }] })), ['#a', { x: 1, y: 2, width: 3, height: 4 }]);
+  assert.deepEqual(tourLights(read({ target: '#a' })), ['#a']);
+  assert.deepEqual(tourLights(read({})), []);
+  assert.throws(() => read({ light: [] }), /Step 1's "light" is one thing or up to 6; it was 0/);
+  assert.throws(() => read({ light: ['#a', 4] }), /Step 1's light is a selector in the page or a box/);
+  assert.deepEqual(readTour(JSON.parse(JSON.stringify(LIGHTS_TOUR))), LIGHTS_TOUR);
+  assert.equal(sameBoxes([{ x: 1, y: 1, width: 5, height: 5 }], [{ x: 1.4, y: 1, width: 5, height: 5 }]), true);
+  assert.equal(sameBoxes([{ x: 1, y: 1, width: 5, height: 5 }], [{ x: 9, y: 1, width: 5, height: 5 }]), false);
+  assert.equal(sameBoxes([], [{ x: 9, y: 1, width: 5, height: 5 }]), false);
+});
+
+test('with room at no side the card covers the least of what is lit and never a heading, and stands beside all of several', () => {
+  const card = { width: 300, height: 120 };
+  const over = (a: { x: number; y: number; width: number; height: number }, at: { x: number; y: number }) => Math.max(0, Math.min(a.x + a.width, at.x + card.width) - Math.max(a.x, at.x)) * Math.max(0, Math.min(a.y + a.height, at.y + card.height) - Math.max(a.y, at.y));
+  // A panel as large as the window but for an edge of 90 px at its right, which the card lies half over.
+  const panel = { x: 0, y: 0, width: 910, height: 700 };
+  const large = cardBeside(panel, card, 1000, 700);
+  assert.equal(large.side, 'over');
+  assert.equal(over(headingOf(panel), large), 0);
+  assert.equal(large.x, 692, 'against the edge that is free');
+  // A narrow window, the whole of it lit.
+  const whole = { x: 0, y: 0, width: 320, height: 600 };
+  const narrow = cardBeside(whole, card, 320, 600);
+  assert.equal(over(headingOf(whole), narrow), 0);
+  assert.ok(narrow.y + card.height <= 592);
+  // Two things: a rail down the left and a bar along the top, the card clear of both.
+  const two = [{ x: 0, y: 0, width: 60, height: 700 }, { x: 60, y: 0, width: 940, height: 50 }];
+  const beside = cardBeside(two, card, 1000, 700);
+  assert.equal(two.reduce((sum, one) => sum + over(one, beside), 0), 0);
 });
 
 test("the page's side as a script names nothing outside itself, and is written in before the body's end", () => {

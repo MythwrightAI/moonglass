@@ -26,6 +26,11 @@
   border-radius: 0;
 }
 
+/* Several lit: the dim is drawn round them all, and each has its line. */
+.mg-tour-light[data-several] {
+  box-shadow: none;
+}
+
 .mg-tour[data-glides] .mg-tour-light {
   transition: left var(--mg-tour-glide, 520ms) var(--mg-ease), top var(--mg-tour-glide, 520ms) var(--mg-ease), width var(--mg-tour-glide, 520ms) var(--mg-ease), height var(--mg-tour-glide, 520ms) var(--mg-ease);
 }
@@ -93,6 +98,13 @@
   box-shadow: var(--mg-depth);
   pointer-events: auto;
   outline: none;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+
+.mg-tour-card:active {
+  cursor: grabbing;
 }
 
 .mg-tour-card:focus-visible {
@@ -135,6 +147,70 @@
   align-items: center;
   gap: 6px;
   margin-top: 10px;
+}
+
+.mg-tour-acts .mg-button {
+  min-height: calc(28px * var(--mg-tall));
+  padding: calc(3px * var(--mg-density)) calc(12px * var(--mg-density));
+}
+
+.mg-tour-acts .mg-button.ghost {
+  margin-left: calc(-12px * var(--mg-density));
+}
+
+/* Autoplay, at the card's foot, and the line that says how long its step has left. */
+.mg-tour-auto {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin-top: 8px;
+  color: var(--mg-dim);
+  font-size: calc(12px * var(--mg-size, 1));
+  cursor: pointer;
+}
+
+.mg-tour-auto input {
+  margin: 0;
+  accent-color: var(--mg-accent);
+}
+
+.mg-tour-waits {
+  color: var(--mg-faint);
+}
+
+.mg-tour-left {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: 2px;
+  background: var(--mg-accent);
+  transform-origin: 0 50%;
+  animation: mg-tour-left var(--mg-tour-shows, 3s) linear both;
+}
+
+.mg-tour-left[data-waiting] {
+  animation-play-state: paused;
+}
+
+/* With motion off nothing runs: the box alone says it goes on. */
+:root[data-motion='calm'] .mg-tour-left {
+  display: none;
+}
+
+@keyframes mg-tour-left {
+  to {
+    transform: scaleX(0);
+  }
+}
+
+.mg-tour-voice {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 .mg-tour-gap {

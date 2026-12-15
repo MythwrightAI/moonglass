@@ -333,7 +333,7 @@ export { bridgePalette, KIT_PALETTE, paletteHeard, paletteHello, paletteScript, 
 export type { PaletteColour, PaletteDeclared } from '../core/framepalette.ts';
 export { framedTourPage, ownTourPage, TOUR_GLIDE_MS, TourPlayer } from './tour.tsx';
 export type { TourPage, TourPlayerProps } from './tour.tsx';
-export { cardBeside, goesOn, readTour, TOUR_DOS, TOUR_PACE, tourAct, tourBack, tourBegun, tourCount, tourFind, tourHeard, tourHello, tourLeave, tourNext, tourPause } from '../core/tour.ts';
+export { cardBeside, goesOn, readTour, TOUR_DOS, TOUR_PACE, tourAct, tourBack, tourBegun, tourCount, tourFind, tourHeard, tourHello, tourLeave, tourNext, tourAuto, tourShows } from '../core/tour.ts';
 export type { Tour, TourBox, TourDo, TourState, TourStep, TourTarget } from '../core/tour.ts';
 export { bridgeTour, tourScript, withTourScript } from '../core/tourbridge.ts';
 export { MENTION_CARD_MS, MENTION_KINDS, MentionChip } from './mention.tsx';

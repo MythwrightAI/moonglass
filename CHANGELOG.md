@@ -4,6 +4,25 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.190.0 (2026-12-15)
+
+A tour waits for Next, with Autoplay a box on its card, and a stop lights what it speaks of (moonglass-147, from the owner,
+and moonglass-144, from ArgoFab's argofab-80; decision 0178).
+
+- **It waits at each step**: Enter, Space, → or Next goes on, and Done ends it. Space no longer pauses, and Pause is gone.
+- **Autoplay**, off at first, has it go on by itself once a step's words have had time to be read, a thin line saying how long
+  is left. It waits while the pointer or the keyboard is on the card, and where a step holds. `autoplay` says how it begins
+  and `onAutoplay` is told each turn, for the app to keep. A tour's `pace` is now the least a step shows so.
+- Each step is read out once, with Next. `tourPause` is gone; `tourAuto` and `tourShows` are new.
+
+- A step may say its `light`: a target or up to six, lit instead of what it presses. They are looked for again once the
+  step is done and what it opened stands still; until any is there, the target is lit. Left out, a step is as it was.
+- The card stands beside all that is lit. Where no side has room it stands where it covers the least and never over a lit
+  thing's heading (`cardBeside` takes several boxes; its side is then `over`), where before it went to the middle.
+- The card is moved by hand, by a drag anywhere but on its buttons or by Alt and an arrow (Shift for farther); at the next
+  step it stands by itself again.
+- A page that already answers a tour needs nothing new. The demo's Tour has a second one, What a step lights.
+
 ## 0.189.0 (2026-12-15)
 
 The window hears only its own page, looks at an icon's size before it reads it, and opens the system's browser only for a

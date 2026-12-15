@@ -207,6 +207,39 @@ try {
       }),
   );
   said(calls.join() === 'frame in it undefined,frame undefined,function', `a page in a frame, and in a frame within it, makes no peer connection, and the app's page may (${calls.join(', ')})`);
+  // Nor does a frame it makes and uses in the same turn, before that frame has loaded anything: in one that shares the
+  // page's origin, where its window can be reached at once.
+  const turn = await added.evaluate(
+    () =>
+      new Promise((done) => {
+        addEventListener('message', (event) => Array.isArray(event.data?.turn) && done(event.data.turn));
+        const one = document.createElement('iframe');
+        const script = () => {
+          const made = (write) => {
+            const frame = document.createElement('iframe');
+            if (write) frame.srcdoc = '<p>x</p>';
+            document.documentElement.append(frame);
+            return frame;
+          };
+          const evaluated = () => {
+            try {
+              return typeof made().contentWindow.eval('RTCPeerConnection');
+            } catch (error) {
+              return error.name;
+            }
+          };
+          const written = made();
+          written.contentDocument.open();
+          written.contentDocument.write('<script>window.kept = typeof RTCPeerConnection</' + 'script>');
+          written.contentDocument.close();
+          parent.postMessage({ turn: [typeof made().contentWindow.RTCPeerConnection, typeof made(true).contentWindow.RTCPeerConnection, evaluated(), written.contentWindow.kept] }, '*');
+        };
+        one.srcdoc = `<script>(${script.toString().replaceAll('</script', '<\\/script')})()</` + 'script>';
+        document.body.append(one);
+        setTimeout(() => done(['no answer']), 5000);
+      }),
+  );
+  said(turn.join() === 'undefined,undefined,ReferenceError,undefined', `nor does a frame it makes and uses in the same turn: plain, written into, by its own eval, by document.write (${turn.join(', ')})`);
   const note = () => added.evaluate(() => { const one = document.querySelector('.mg-window-note'); const at = one?.getBoundingClientRect(); return one ? { words: one.textContent, over: one.matches(':popover-open'), inside: at.width > 0 && at.bottom <= innerHeight && at.left >= 0 } : null; });
   await added.evaluate(() => window.dispatchEvent(new CustomEvent('moonglass-saved', { detail: { name: 'plan.csv', saved: true } })));
   const savedNote = await note();
