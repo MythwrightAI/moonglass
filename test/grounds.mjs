@@ -80,7 +80,7 @@ try {
   await page.mouse.move(1590, 990);
 
   // The board in the group of pages: its count faint, a card's edge the line's.
-  await page.keyboard.press('Alt+Shift+B');
+  await page.keyboard.press('Control+Alt+B');
   const lanes = '.mg-view:not([hidden]) .mg-board[data-columns="open"]';
   await page.waitForSelector(`${lanes} .mg-board-card`);
   await settle();

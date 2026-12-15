@@ -4,7 +4,7 @@
 
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import type { MoonGlass } from '../core/app.ts';
-import { fits, keysOf } from '../core/commands.ts';
+import { fits, isListed, keysOf } from '../core/commands.ts';
 import { paletteOrder, used } from '../core/finding.ts';
 import { keepFocus, Presence } from './presence.tsx';
 
@@ -49,7 +49,7 @@ export function Palette({ app, recent: given, onRecent }: PaletteProps) {
   const bindings = app.bindings();
   // Used lately first with nothing typed; typed, the better fit, then the one used more lately.
   const ordered = paletteOrder(
-    app.commands.list().filter((one) => one.shown?.() !== false),
+    app.commands.list().filter((one) => isListed(one) && one.shown?.() !== false),
     query,
     recent,
     fits,

@@ -1,0 +1,118 @@
+/* The backdrop's controls (decision 0179): a small panel at the window's bottom right, over anything, moved by its head. */
+
+.mg-backdrop-controls {
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+  z-index: var(--mg-backdrop-controls-z, 105);
+  box-sizing: border-box;
+  /* A fixed width, so the running figures never widen it. */
+  width: min(320px, calc(100vw - 16px));
+  border: 1px solid var(--mg-line-strong);
+  border-radius: var(--mg-radius);
+  background: var(--mg-palette-bg);
+  -webkit-backdrop-filter: var(--mg-palette-filter);
+  backdrop-filter: var(--mg-palette-filter);
+  box-shadow: var(--mg-palette-depth);
+  color: var(--mg-text);
+  font-size: calc(12px * var(--mg-size));
+}
+
+.mg-backdrop-controls:focus {
+  outline: none;
+}
+
+.mg-backdrop-controls:focus-visible {
+  outline: 2px solid var(--mg-focus-ring, var(--mg-accent));
+  outline-offset: -2px;
+}
+
+.mg-backdrop-head {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 6px 4px 12px;
+  border-bottom: 1px solid var(--mg-line);
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+
+.mg-backdrop-head:active {
+  cursor: grabbing;
+}
+
+.mg-backdrop-head h2 {
+  flex: 1;
+  margin: 0;
+  font-size: calc(13px * var(--mg-size));
+  font-weight: 600;
+}
+
+.mg-control.mg-backdrop-reset {
+  min-height: 26px;
+  padding: 2px 10px;
+}
+
+.mg-backdrop-rows {
+  display: grid;
+  grid-template-columns: 62px minmax(0, 1fr) 40px;
+  align-items: center;
+  gap: 6px 10px;
+  padding: 10px 12px;
+}
+
+.mg-backdrop-rows > span,
+.mg-backdrop-knob > span {
+  color: var(--mg-dim);
+}
+
+.mg-backdrop-rows > .mg-select {
+  grid-column: 2 / 4;
+  width: 100%;
+}
+
+.mg-backdrop-knob {
+  display: contents;
+}
+
+/* Between its name and its figure, where a panel's slider stands on a line of its own. */
+.mg-slider.mg-backdrop-knob > input {
+  grid-column: auto;
+  min-width: 0;
+  margin: 0;
+}
+
+.mg-backdrop-knob > output {
+  font-family: var(--mg-mono);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.mg-backdrop-off {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px;
+}
+
+.mg-backdrop-rows + .mg-backdrop-off {
+  border-top: 1px solid var(--mg-line);
+}
+
+.mg-backdrop-off p {
+  margin: 0;
+}
+
+.mg-backdrop-figures {
+  overflow: hidden;
+  margin: 0;
+  padding: 6px 12px 8px;
+  border-top: 1px solid var(--mg-line);
+  color: var(--mg-faint);
+  font-family: var(--mg-mono);
+  font-size: calc(11px * var(--mg-size));
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

@@ -1185,7 +1185,7 @@ const source: BoardSource = {
   `board-count-weight` (400), `board-card-block` and `board-card-inline` (7, 9), `board-card-lines` (4).
 
 `test/board.test.ts`; `test/board.mjs`, with the shots `board-drag` and `board-lanes`. The demo's Board (Alt+B) and Lanes
-(Alt+Shift+B).
+(Ctrl+Alt+B).
 
 ## The composer's sending
 
@@ -1301,7 +1301,7 @@ views gone to by places, the rail and keys (decision 0070). A `RailItem` is `{ v
 - `onShown` tells the app the view shown, its draft where it has one, as it is first drawn and as it changes; `footOf`
   draws the grid's foot for that view, given how many rows of data it holds (63).
 
-`test/heads.mjs`, with the shot `head-compact`. The demo's Inspections (Alt+Shift+I) and Lanes (Alt+Shift+B).
+`test/heads.mjs`, with the shot `head-compact`. The demo's Inspections (Alt+Shift+I) and Lanes (Ctrl+Alt+B).
 
 ## A table's grid and a list in columns
 
@@ -2504,3 +2504,22 @@ sketchPicture(list, { width: 640, height: 400, ground: '#0d1324' });
 - A page's own menu or sheet is `Drawer`, and one more place beside a tab is the side peek.
 
 `test/viewdrawer.test.ts`; `test/edges.mjs` with the shot `view-drawer` (the demo's Card drawer).
+
+## The backdrop's controls
+
+```tsx
+<BackdropControls app={app} turnOn={(what) => (what === 'backdrop' ? showBackdrop() : letThingsMove())} />
+```
+
+- moonglass-149, decision 0179: one line, anywhere in an app that draws a `Backdrop`. **Alt+Shift+B** opens and shuts a
+  small panel over the page. No list says so: not the palette, the shortcuts sheet or the Hotkeys page. Keep it so in the
+  app's own pages, and say it here and in your own notes for developers. `keys` gives another key, or null for none; an app that has a command of its own on these
+  keys gives another, since nothing says that they meet.
+- It offers the scene, its palette (flowers), density, speed, hue (bubbles) or wind (the rest), and the tier the backdrop
+  alone is drawn at. At its foot: how it is drawn, frames a second, the script's time a frame, how many things.
+- What is changed is laid over the app's scene and tokens, and kept on that machine under `keep` (`moonglass-backdrop`;
+  null keeps nothing). Nothing is told to the app. Another scene picked in the app's own setting afterwards stands.
+- `turnOn` puts on what is off: the app's backdrop where none is drawn, or its motion. Without it, no button is offered
+  for the first, and `app.setMotion('on')` is the second.
+- `start` opens it as it is first drawn. Closing keeps what was changed; Reset gives the app's own again.
+- The rules are `src/core/backdropset.ts`; the demo's /bubbles/, `test/backdropset.test.ts`, `test/backdropcontrols.mjs`.

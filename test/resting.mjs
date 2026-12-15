@@ -56,7 +56,7 @@ try {
           // presses it down), where nothing is above it to be squeezed against.
           const field = document.querySelector(scene === 'bubbles' ? '.glass .mg-composer-row' : '.front h1').getBoundingClientRect();
           const probe = () => window.moonglassBubbles.probe();
-          // The place it rests against, among those kept clear (the demo's knobs change width as their figures do).
+          // The place it rests against, among those kept clear (the demo's controls among them).
           const mine = (all) => JSON.stringify(all.find((one) => Math.abs(one.y - field.y) < 2 && Math.abs(one.x - field.x) < 2) ?? null);
           // Just outside the room kept (the margin, 18, and its reach): under the field for a bubble, on it for a petal.
           const reach = scene === 'bubbles' ? 18 + radius * 1.08 : 18 + radius;

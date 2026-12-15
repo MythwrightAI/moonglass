@@ -474,6 +474,9 @@ an empty list; the shot `doing`),
 drawer's, its place sampled each frame: from past its edge, as large from its first frame, shifting nothing, and out
 again; at reduced too, at once at flat and with motion off; turned round from where it is; the drawer over a view with
 another card, the same one again, its width, Esc and a narrow view; the shot `view-drawer`),
+`node test/backdropcontrols.mjs` (the backdrop's controls: Alt+Shift+B opens and shuts them and no list says so, what is
+offered goes by the scene, a change at once on the layer and kept across a reload, Reset, moved and kept in the window,
+nothing while a field has the keyboard, no backdrop or motion off said and turned on; the shot `backdrop-controls`),
 `node test/openers.mjs` (everything that opens something, in every view of the demo, the starter and every template,
 pressed twice and ending as it began, by Enter again and by Esc too, saying `aria-expanded`; a double press, a menu
 opened from another button, a right press elsewhere, a menu bar's names; a part added later in it by itself),
@@ -482,7 +485,7 @@ a page to the dock's edges, and the Inbox's count gone once read; the shot `fram
 `node test/desktop.mjs` (the frame's desktop chrome as the desktop window frames the demo: nothing in a browser, the
 top claimed, the three buttons flush with the corner and no Tab stops, the palette's commands for them, drag regions, edges, maximised, macOS's room kept) and
 `node test/shots.mjs` (the tabs in every look and the starter, into `docs/shots/`; look at them, and commit them).
-All one hundred and sixty-four use `src/check/browser.mjs`.
+All one hundred and sixty-five use `src/check/browser.mjs`.
 
 **Shots are held to baselines** (0026): every shot a check takes is compared with its baseline in
 `docs/shots/baseline/` as a person sees it (anti-aliasing forgiven, canvases and running figures hidden), and the
@@ -574,7 +577,9 @@ never a deletion.
   claims a rung only if it meets the same pixel table there (`examples/effects/expect.ts`).
 - **A backdrop is a scene on the layer** (0010; bubbles, flowers whose petals the core lays out as triangles, 0176, and snow and rain drawn by one sprite painter a rung,
   0167), its targeting display in the look's colours (`--mg-hud-*`, 0155): its model pure in `src/core/` with tests, a painter for each rung it
-  draws on, its pace from the manners (`src/core/backdrop.ts`), never a loop or a rate of its own.
+  draws on, its pace from the manners (`src/core/backdrop.ts`), never a loop or a rate of its own. **What a person changes
+  of it is `BackdropControls`** (0179), laid over what the app says; its command is the one no list says (`UNLISTED`), and
+  whatever lists commands asks `isListed`.
 - **The dock's main viewport lies under its panels** (0164): `Workbench`'s `main` names it and `viewport` (or the
   token) says `over` or `beside`; a surface fits into `roomOf` and draws what stays put in `keptOf`.
 - **A guided tour is data** (0165): `readTour`'s steps played by `TourPlayer` over a page, in a frame of no origin

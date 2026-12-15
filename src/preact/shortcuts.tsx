@@ -4,7 +4,7 @@
 
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import type { MoonGlass } from '../core/app.ts';
-import { effective, fits, keysOf } from '../core/commands.ts';
+import { effective, fits, isListed, keysOf } from '../core/commands.ts';
 import { mac } from './palette.tsx';
 import { keepFocus, Presence } from './presence.tsx';
 
@@ -42,7 +42,7 @@ export function ShortcutsSheet({ app }: { app: MoonGlass }) {
   const groups = new Map<string, { id: string; name: string; keys: string[] }[]>();
   const asked = query.trim();
   for (const command of app.commands.list()) {
-    if (command.shown?.() === false) continue;
+    if (!isListed(command) || command.shown?.() === false) continue;
     const keys = keysOf(bindings, command.id, mac);
     const where = bindings.find((one) => one.command === command.id)?.context;
     const heading = keys.length ? (app.contexts.get(where ?? 'anywhere')?.name ?? where ?? 'Anywhere') : 'From the palette (Ctrl+K)';

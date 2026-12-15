@@ -38,10 +38,10 @@ async function open(browser, scene, query) {
 
 /** Pixels far lighter than the dark ground, with the page's own content hidden. */
 async function light(page) {
-  await page.evaluate(() => document.querySelectorAll('.front, .knobs').forEach((one) => (one.style.visibility = 'hidden')));
+  await page.evaluate(() => document.querySelectorAll('.front, .mg-backdrop-controls').forEach((one) => (one.style.visibility = 'hidden')));
   await page.waitForFunction(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(() => done(true)))));
   const png = await page.screenshot();
-  await page.evaluate(() => document.querySelectorAll('.front, .knobs').forEach((one) => (one.style.visibility = '')));
+  await page.evaluate(() => document.querySelectorAll('.front, .mg-backdrop-controls').forEach((one) => (one.style.visibility = '')));
   return page.evaluate(async (base64) => {
     const bitmap = await createImageBitmap(await (await fetch(`data:image/png;base64,${base64}`)).blob());
     const canvas = new OffscreenCanvas(bitmap.width, bitmap.height);
@@ -76,7 +76,7 @@ for (const run of RUNS) {
       said(got.scene === scene && got.rung === run.rung, `${run.title}: the ${scene} is on ${run.rung} (${got.scene}, ${got.rung})`);
       const lit = await light(page);
       said(lit > 150, `${run.title}: the ${scene} draws, not a blank (${lit} light pixels)`);
-      if (run === RUNS[0]) await pictures.look(page, `weather-${scene}`, { mask: ['.knobs .info'] });
+      if (run === RUNS[0]) await pictures.look(page, `weather-${scene}`, { mask: ['.mg-backdrop-figures'] });
       let behind = 0;
       let bare = 0;
       for (let i = 0; i < 8; i += 1) {
@@ -122,7 +122,8 @@ for (const run of RUNS) {
     if (run === RUNS[0]) {
       // The scene picker and Settings choose them.
       const page = await open(browser, 'bubbles', run.query);
-      await page.selectOption('#scene', 'snow');
+      await page.click('#mg-backdrop-scene');
+      await page.click('[role="option"]:has-text("Snow")');
       await page.waitForFunction(() => window.moonglassBubbles.stats().scene === 'snow', null, { timeout: 10000 });
       await page.keyboard.press('Control+,');
       await page.selectOption('#background', 'rain');
@@ -143,7 +144,7 @@ for (const run of RUNS) {
       const lightPage = await browser.newPage({ viewport: { width: 1440, height: 860 } });
       await lightPage.goto(`${root}/bubbles/?scene=snow&seed=4&ground=${encodeURIComponent('#eceef2')}`);
       await lightPage.waitForFunction(() => window.moonglassBubbles?.stats()?.drawn > 10, null, { timeout: 30000 });
-      await pictures.look(lightPage, 'weather-snow-light', { mask: ['.knobs .info'] });
+      await pictures.look(lightPage, 'weather-snow-light', { mask: ['.mg-backdrop-figures'] });
       await lightPage.close();
     }
 

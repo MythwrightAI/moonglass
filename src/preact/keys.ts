@@ -6,7 +6,8 @@ import type { MoonGlass } from '../core/app.ts';
 import { Holds, pressOf } from '../core/commands.ts';
 import { mac } from './palette.tsx';
 
-const typingIn = (at: EventTarget | null) => at instanceof HTMLElement && (at.isContentEditable || at.tagName === 'TEXTAREA' || (at.tagName === 'INPUT' && !['range', 'checkbox', 'radio', 'button'].includes((at as HTMLInputElement).type)));
+/** Whether what has the keyboard is typed in. */
+export const typingIn = (at: EventTarget | null): boolean => at instanceof HTMLElement && (at.isContentEditable || at.tagName === 'TEXTAREA' || (at.tagName === 'INPUT' && !['range', 'checkbox', 'radio', 'button'].includes((at as HTMLInputElement).type)));
 
 /**
  * Has the keymap hear keys until the function handed back is called. A binding with `up` is a held key: its command

@@ -128,7 +128,7 @@ function letGo(device: Device): void {
 }
 
 /** The tier the root says, as `applyTier` puts it. */
-function rootTier(): Tier {
+export function rootTier(): Tier {
   const said = document.documentElement.dataset.tier ?? '';
   return (TIERS as readonly string[]).includes(said) ? (said as Tier) : 'full';
 }

@@ -105,7 +105,7 @@ function narrowed(source: BoardSource, kind: string | null, words: string, byTit
 }
 
 /**
- * The Lanes (Alt+Shift+B): the same orders as Mythwright draws a board, columns open and each card as tall as its face,
+ * The Lanes (Ctrl+Alt+B): the same orders as Mythwright draws a board, columns open and each card as tall as its face,
  * under a board's head (gap 23): its name and count of cards, its view tab and +, Add card at the end of the tabs' row
  * (gap 50), its tools as icons.
  */

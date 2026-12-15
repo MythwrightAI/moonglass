@@ -3,6 +3,7 @@
 
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { MoonGlass } from '../src/core/app.ts';
+import { isListed } from '../src/core/commands.ts';
 import { propertyGrid } from '../src/core/props.ts';
 import { idOf, kindOf } from '../src/core/selection.ts';
 import type { TreeNode } from '../src/core/tree.ts';
@@ -214,7 +215,7 @@ export function Notes({ line, app }: { line: LineModel; app?: MoonGlass }) {
     const q = query.toLowerCase();
     if (trigger === '@') return PEOPLE.filter((one) => one.label.slice(1).toLowerCase().startsWith(q)).map((one) => ({ ...one, insert: one.label }));
     return (app?.commands.list() ?? [])
-      .filter((one) => one.id.startsWith(q) || one.name.toLowerCase().includes(q))
+      .filter((one) => isListed(one) && (one.id.startsWith(q) || one.name.toLowerCase().includes(q)))
       .slice(0, 8)
       .map((one) => ({ id: one.id, label: `/${one.id}`, insert: `/${one.id}`, hint: one.name }));
   };

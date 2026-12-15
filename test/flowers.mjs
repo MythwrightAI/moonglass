@@ -19,7 +19,7 @@ const args = process.argv.slice(2);
 const root = args.find((one) => !one.startsWith('--')) ?? 'http://127.0.0.1:7791';
 const shots = args.includes('--shots');
 const { said, end } = reporter();
-// Each shot held to its baseline, the canvas (the scene, which moves) and the knobs' running figures left out.
+// Each shot held to its baseline, the canvas (the scene, which moves) and the controls' running figures left out.
 const pictures = baselines('flowers', said);
 
 const RUNS = [
@@ -41,11 +41,11 @@ async function open(browser, path, query) {
 
 /** Pixels far brighter than the ground, with the page's own content hidden. */
 async function bright(page, name) {
-  await page.evaluate(() => document.querySelectorAll('.front, .knobs').forEach((one) => (one.style.visibility = 'hidden')));
+  await page.evaluate(() => document.querySelectorAll('.front, .mg-backdrop-controls').forEach((one) => (one.style.visibility = 'hidden')));
   await page.waitForTimeout(150);
   const png = await page.screenshot();
-  await page.evaluate(() => document.querySelectorAll('.front, .knobs').forEach((one) => (one.style.visibility = '')));
-  if (name) await pictures.look(page, `flowers-${name}`, { mask: ['.knobs .info'] });
+  await page.evaluate(() => document.querySelectorAll('.front, .mg-backdrop-controls').forEach((one) => (one.style.visibility = '')));
+  if (name) await pictures.look(page, `flowers-${name}`, { mask: ['.mg-backdrop-figures'] });
   return page.evaluate(async (base64) => {
     const bitmap = await createImageBitmap(await (await fetch(`data:image/png;base64,${base64}`)).blob());
     const canvas = new OffscreenCanvas(bitmap.width, bitmap.height);
@@ -136,9 +136,11 @@ for (const run of RUNS) {
 
       // The bubbles page picks the flowers too.
       const picked = await open(browser, '/bubbles/', '');
-      await picked.selectOption('#scene', 'flowers');
+      await picked.click('#mg-backdrop-scene');
+      await picked.click('[role="option"]:has-text("Flowers")');
       await picked.waitForFunction(() => window.moonglassBubbles.stats().scene === 'flowers', null, { timeout: 10000 });
-      await picked.selectOption('#palette', 'autumn');
+      await picked.click('#mg-backdrop-palette');
+      await picked.click('[role="option"]:has-text("Autumn")');
       await picked.waitForTimeout(1500);
       said((await stats(picked)).scene === 'flowers', 'the bubbles page’s scene picker switches to the flowers');
       await bright(picked, 'autumn');

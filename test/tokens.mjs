@@ -8,7 +8,7 @@
 // - applied from the demo's box by the keys (Ctrl+Enter), whole: a token it does not name goes back to its default, and
 //   a bad value is said under the box;
 // - ‹ and › go one slide along, are put away at an end and never move as the slides change; a slide too tall is fitted;
-// - the backdrop's density applied over the bubbles page's knobs, taken in place;
+// - the backdrop's density applied over the bubbles page's scene, taken in place;
 // - every command has keys; the shot `tokens-layout` held to its baseline.
 //
 //   node test/tokens.mjs [address] [--shots] [--accept]   the address defaults to http://127.0.0.1:7791 (./serve first)
@@ -139,7 +139,7 @@ try {
   said(errors.length === 0, `no page errors (${errors.join('; ') || 'none'})`);
   await page.close();
 
-  // The backdrop's density applied over the bubbles page's knobs: more bubbles, in place (the layer not put up again).
+  // The backdrop's density applied over the bubbles page's scene: more bubbles, in place (the layer not put up again).
   const bubbles = await browser.newPage({ viewport: { width: 1280, height: 800 } });
   await bubbles.goto(`${address}/bubbles/?seed=5&restafter=60000&gpu=webgl2`);
   await bubbles.waitForFunction(() => window.moonglassBubbles?.stats()?.drawn > 10, null, { timeout: 30000 });

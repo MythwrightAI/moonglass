@@ -4,6 +4,21 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.188.0 (2026-12-15)
+
+The backdrop's controls are a part, opened by a key that no list says (moonglass-149, from the owner; decision 0179).
+
+- **`<BackdropControls app={app} turnOn={…} />`**, one line in any app with a `Backdrop`: Alt+Shift+B opens and shuts a
+  small panel over the page, moved by its head. The scene, and what that scene has: a palette, density, speed, a hue or a
+  wind; the tier the backdrop alone is drawn at; and a line of figures, read only while it is open.
+- What is changed shows at once and is kept on that machine; Reset gives the app's own again. Another scene picked in the
+  app's own setting afterwards stands.
+- With motion off, or with no backdrop drawn, it says so and turns it on. `keys` gives it another key, or none with null.
+- The palette, the shortcuts sheet and the Hotkeys page leave it out, by its name (`UNLISTED`); an app that lists commands
+  itself asks `isListed`.
+- Alt with a letter that types a sign, as on a Mac, is heard as that letter.
+- The demo's backdrop page uses it in place of a panel of its own.
+
 ## 0.187.0 (2026-12-15)
 
 The flowers backdrop's petals are curved in three dimensions and flutter down (moonglass-134, decision 0176).

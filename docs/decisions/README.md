@@ -222,3 +222,4 @@ that exists, and this index to every entry with its status and date.
 | [0174](0174-what-opened-it-closes-it.md) | What opened it closes it | accepted | 2026-12-15 |
 | [0175](0175-a-drawer-slides-from-its-edge.md) | A drawer slides from its edge, and a drawer over a view | accepted | 2026-12-15 |
 | [0176](0176-petals-curved-and-fluttering.md) | Petals curved in three dimensions, fluttering | accepted | 2026-12-15 |
+| [0179](0179-the-backdrops-controls.md) | The backdrop's controls, opened by a key no list says | accepted | 2026-12-15 |

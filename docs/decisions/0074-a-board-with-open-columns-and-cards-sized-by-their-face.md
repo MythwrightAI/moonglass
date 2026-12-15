@@ -47,4 +47,4 @@ fixed height cut a title to one line (gaps 21 and 22). A column of hundreds of c
 
 - `src/core/board.ts` (`stacked`, `inSight`, `scrollToCard`, `landingAt`, a column's `says`), `src/preact/board.tsx`
   (`columns`, `fit`), `src/styles/board.css`; `test/board.test.ts`, `test/board.mjs` (the shot `board-lanes`);
-  `demo/board.tsx` (the Lanes, Alt+Shift+B).
+  `demo/board.tsx` (the Lanes, Ctrl+Alt+B).

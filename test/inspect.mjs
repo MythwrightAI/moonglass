@@ -19,7 +19,7 @@ const args = process.argv.slice(2);
 const root = args.find((one) => !one.startsWith('--')) ?? 'http://127.0.0.1:7791';
 const shots = args.includes('--shots');
 const { said, end } = reporter();
-// Each shot held to its baseline: the whole page, its canvases (the scene and the display, which move) and the knobs'
+// Each shot held to its baseline: the whole page, its canvases (the scene and the display, which move) and the controls'
 // running figures left out; the crop round the thing is written for people with --shots.
 const pictures = baselines('inspect', said);
 
@@ -205,7 +205,7 @@ try {
   const empty = await page.evaluate(() => {
     const p = window.moonglassBubbles.probe();
     for (let y = 840; y > 600; y -= 20) for (let x = 20; x < 900; x += 20) {
-      if (!document.elementFromPoint(x, y)?.closest('button, input, textarea, .knobs, .mg-composer-row') && p.bubbles.every((b) => Math.hypot(b.x - x, b.y - y) > b.radius * 1.3 + 10)) return { x, y };
+      if (!document.elementFromPoint(x, y)?.closest('button, input, textarea, .mg-backdrop-controls, .mg-composer-row') && p.bubbles.every((b) => Math.hypot(b.x - x, b.y - y) > b.radius * 1.3 + 10)) return { x, y };
     }
     return null;
   });
@@ -257,7 +257,7 @@ try {
   await page.waitForTimeout(500);
   said((await inspected(page))?.phase === 'none', 'nothing on the reduced tier');
   // Held to its baseline once the behaviours are checked, so taking it never delays them.
-  await pictures.look(page, 'inspect-bubble', { mask: ['.knobs .info'], plain: false });
+  await pictures.look(page, 'inspect-bubble', { mask: ['.mg-backdrop-figures'], plain: false });
   await page.close();
 
   // A petal.
@@ -275,7 +275,7 @@ try {
   const fields = petal?.now.readout.fields.map(([name]) => name) ?? [];
   said(Boolean(petal) && /PETAL|BLOSSOM/.test(petal.now.readout.kind) && fields.includes('spin') && fields.includes('fall'), `a petal shows its own readout (${petal?.now.readout.kind}: ${fields.join(', ')})`);
   if (petal && (await inspected(flowers))?.phase === 'locked') await shot(flowers, petal.one, 'petal');
-  await pictures.look(flowers, 'inspect-petal', { mask: ['.knobs .info'], plain: false });
+  await pictures.look(flowers, 'inspect-petal', { mask: ['.mg-backdrop-figures'], plain: false });
   await flowers.close();
 } catch (error) {
   said(false, error.message.split('\n')[0]);

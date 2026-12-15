@@ -109,14 +109,15 @@ try {
     // Background none: waited for until the layer has gone (decision 0050), a second at most, rather than a fixed while
     // a loaded machine may outlast.
     const background = async (select, value) => {
-      await page.selectOption(select, value);
+      if (select) await page.selectOption(select, value);
+      else await page.evaluate((name) => ((window.putUpAt = performance.now()), window.moonglassBubbles.scene(name)), value);
       if (value === 'none') await page.waitForFunction(() => document.querySelectorAll('canvas.mg-backdrop-layer').length === 0, null, { timeout: 1000, polling: 16 }).catch(() => {});
     };
 
     for (let time = 1; time <= 3; time += 1) {
-      await background('#scene', 'none');
+      await background(null, 'none');
       const gone = await page.evaluate(() => document.querySelectorAll('canvas.mg-backdrop-layer').length);
-      await background('#scene', 'bubbles');
+      await background(null, 'bubbles');
       const now = await drawing();
       said(gone === 0 && now.ok, `${run.title}: put up again (${time} of 3), drawing again (${now.state} on ${now.rung}: ${now.why})`);
     }
@@ -161,9 +162,9 @@ try {
     await page.goto(`${address}?seed=5&restafter=60000`);
     await page.waitForFunction(() => window.moonglassBubbles?.stats()?.rung === 'webgpu' && window.moonglassBubbles.stats().drawn > 10, null, { timeout: 30000 });
     const remount = async () => {
-      await page.selectOption('#scene', 'none');
+      await page.evaluate(() => window.moonglassBubbles.scene('none'));
       await page.waitForTimeout(120);
-      await page.selectOption('#scene', 'bubbles');
+      await page.evaluate(() => window.moonglassBubbles.scene('bubbles'));
     };
     const up = (rung) =>
       page
@@ -210,9 +211,9 @@ try {
   await page.goto(`${address}?seed=5&restafter=300&gpu=webgl2`);
   await page.waitForFunction(() => window.moonglassBubbles?.stats()?.drawn > 10, null, { timeout: 30000 });
   await page.evaluate(() => (document.hasFocus = () => false));
-  await page.selectOption('#scene', 'none');
+  await page.evaluate(() => window.moonglassBubbles.scene('none'));
   await page.waitForTimeout(120);
-  await page.selectOption('#scene', 'bubbles');
+  await page.evaluate(() => window.moonglassBubbles.scene('bubbles'));
   const rested = await page
     .waitForFunction(() => window.moonglassBubbles.stats()?.state === 'away', null, { timeout: 3000, polling: 50 })
     .then(

@@ -110,7 +110,7 @@ try {
 
   // The Lanes (decision 0074): the same orders as Mythwright draws a board, columns open and cards as tall as their face.
   await page.evaluate(() => document.activeElement?.blur());
-  await page.keyboard.press('Alt+Shift+B');
+  await page.keyboard.press('Control+Alt+B');
   const lanes = '.mg-board[data-columns="open"]';
   await page.waitForSelector(`${lanes} .mg-board-card`);
   const laid = () =>

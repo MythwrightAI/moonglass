@@ -6,7 +6,7 @@
 // round the panes.
 
 import type { Binding, Command, Context } from './commands.ts';
-import { effective, keysKept } from './commands.ts';
+import { effective, isListed, keysKept } from './commands.ts';
 
 /** A command given `keys` where it is heard: its keys there now unbound in the person's layer, the new ones bound. */
 export function rebind(own: readonly Binding[], all: readonly Binding[], command: string, context: string, keys: string): Binding[] {
@@ -39,13 +39,14 @@ export interface Clash {
 /**
  * What binding `keys` to `command` in `context` would clash with: another command bound to them in the same context
  * (replaced), or in a context that may apply at the same time (the narrower heard first). `anywhere` meets every
- * context; two named contexts are taken to meet only where one is `anywhere`, since the app knows no more.
+ * context; two named contexts are taken to meet only where one is `anywhere`, since the app knows no more. One kept out of
+ * every list on purpose is not named: the person's keys take the place of its.
  */
 export function clashesOf(bindings: readonly Binding[], command: string, context: string, keys: string, depth: (context: string) => number): Clash[] {
   const kept = keysKept(keys);
   if (!kept) return [];
   return effective(bindings)
-    .filter((one) => one.command !== null && one.command !== command && one.keys === kept && (one.context === context || one.context === 'anywhere' || context === 'anywhere'))
+    .filter((one) => one.command !== null && one.command !== command && isListed({ id: one.command }) && one.keys === kept && (one.context === context || one.context === 'anywhere' || context === 'anywhere'))
     .map((one) => ({ command: one.command!, context: one.context, kind: one.context === context ? 'replaces' : depth(one.context) > depth(context) ? 'before' : 'after' }) as Clash);
 }
 

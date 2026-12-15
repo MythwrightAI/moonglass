@@ -25,13 +25,22 @@ export interface Command extends Named {
 }
 
 /**
+ * The kit's commands kept out of every list on purpose, by name (decision 0179): no palette, shortcuts sheet or Hotkeys
+ * page says them, and the document for developers does. Any other command is in the palette or says why not itself.
+ */
+export const UNLISTED: readonly string[] = ['backdrop.controls'];
+
+/** Whether a command may be shown in a list of commands. */
+export const isListed = (command: Pick<Command, 'id'>): boolean => !UNLISTED.includes(command.id);
+
+/**
  * The commands no key reaches and that are not marked palette-only, nor hidden from the palette (a held key's
  * release, a command only another runs): what an app's check holds to none, so every command is reachable by
  * keyboard (the owner, 2026-12-11: "we need to make sure we have hotkeys for every app we ship").
  */
 export function commandsWithoutKeys(commands: readonly Command[], bindings: readonly Binding[]): Command[] {
   const bound = new Set(effective(bindings).flatMap((one) => [one.command, one.up].filter((id): id is string => Boolean(id))));
-  return commands.filter((one) => !bound.has(one.id) && !one.paletteOnly && one.shown?.() !== false);
+  return commands.filter((one) => !bound.has(one.id) && !one.paletteOnly && isListed(one) && one.shown?.() !== false);
 }
 
 export interface Context extends Named {
@@ -90,6 +99,8 @@ export interface Pressed {
   metaKey: boolean;
   altKey: boolean;
   shiftKey: boolean;
+  /** Where the key is on the keyboard, for a letter that Alt turns into a sign (as on a Mac). */
+  code?: string;
 }
 
 /**
@@ -98,7 +109,9 @@ export interface Pressed {
  * `k`, and `?` is `?`), so `shift+k` is never a press.
  */
 export function pressOf(event: Pressed): string | null {
-  const key = event.key.toLowerCase();
+  // Alt and a letter type a sign on a Mac (`ı` for Alt+Shift+B): the letter is kept, by where it is.
+  const letter = event.altKey && !event.ctrlKey && !/^[ -~]+$/.test(event.key) ? /^Key([A-Z])$/.exec(event.code ?? '')?.[1] : undefined;
+  const key = (letter ?? event.key).toLowerCase();
   if (['control', 'meta', 'alt', 'shift', 'os'].includes(key)) return null;
   const chorded = event.ctrlKey || event.altKey || event.metaKey;
   const held = [event.ctrlKey && 'ctrl', event.altKey && 'alt', event.shiftKey && (key.length > 1 || key === ' ' || chorded) && 'shift', event.metaKey && 'meta'];

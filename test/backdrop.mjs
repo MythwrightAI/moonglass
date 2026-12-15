@@ -28,7 +28,7 @@ const args = process.argv.slice(2);
 const address = (args.find((one) => !one.startsWith('--')) ?? 'http://127.0.0.1:7791') + '/bubbles/';
 const shots = args.includes('--shots');
 const { said, end } = reporter();
-// Each shot held to its baseline, the canvas (the scene, which moves) and the knobs' running figures left out.
+// Each shot held to its baseline, the canvas (the scene, which moves) and the controls' running figures left out.
 const pictures = baselines('backdrop', said);
 const SIZE = { width: 1440, height: 860 };
 
@@ -51,11 +51,11 @@ const open = async (browser, query) => {
 
 /** What the backdrop shows with the page's own content hidden: pixels far brighter than the ground, and coloured ones. */
 async function looked(page, name) {
-  await page.evaluate(() => document.querySelectorAll('.front, .knobs').forEach((one) => (one.style.visibility = 'hidden')));
+  await page.evaluate(() => document.querySelectorAll('.front, .mg-backdrop-controls').forEach((one) => (one.style.visibility = 'hidden')));
   await page.waitForTimeout(150);
   const png = await page.screenshot();
-  await page.evaluate(() => document.querySelectorAll('.front, .knobs').forEach((one) => (one.style.visibility = '')));
-  if (name) await pictures.look(page, `backdrop-${name}`, { mask: ['.knobs .info'] });
+  await page.evaluate(() => document.querySelectorAll('.front, .mg-backdrop-controls').forEach((one) => (one.style.visibility = '')));
+  if (name) await pictures.look(page, `backdrop-${name}`, { mask: ['.mg-backdrop-figures'] });
   return page.evaluate(async (base64) => {
     const bitmap = await createImageBitmap(await (await fetch(`data:image/png;base64,${base64}`)).blob());
     const canvas = new OffscreenCanvas(bitmap.width, bitmap.height);

@@ -7,7 +7,7 @@
 
 import { useLayoutEffect, useRef, useState } from 'preact/hooks';
 import type { MoonGlass } from '../core/app.ts';
-import { effective, fits, keysOf, pressOf } from '../core/commands.ts';
+import { effective, fits, isListed, keysOf, pressOf } from '../core/commands.ts';
 import type { Clash } from '../core/hotkeys.ts';
 import { changed, clashesOf, clashSaid, keptFromPress, ownFromJson, ownToJson, rebind, reset } from '../core/hotkeys.ts';
 import { mac } from './palette.tsx';
@@ -62,7 +62,7 @@ export function HotkeysPage({ app }: { app: MoonGlass }) {
   for (const command of app.commands.list()) {
     const keys = keysOf(bound, command.id, mac);
     // One kept out of the palette (the palette's own, a held key's release) is listed where it has keys.
-    if (command.shown?.() === false && !keys.length) continue;
+    if (!isListed(command) || (command.shown?.() === false && !keys.length)) continue;
     if (asked && fits(command.name, asked) < 0 && !keys.some((one) => one.toLowerCase().includes(asked))) continue;
     const place = keys.length ? (app.contexts.get(placeOf(command.id))?.name ?? 'Anywhere') : 'With no keys';
     groups.set(place, [...(groups.get(place) ?? []), { id: command.id, name: command.name, keys }]);

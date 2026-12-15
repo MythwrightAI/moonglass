@@ -19,7 +19,8 @@ import { bridgeSim } from '../src/core/simbridge.ts';
 import { storageStore } from '../src/core/extensions.ts';
 import { googleDrive } from '../src/extensions/google-drive/index.ts';
 import { PATH_NAMES } from '../src/canvas/ladder.ts';
-import { booted, ExtensionsView, hearAddress, hearKeys, hearVim, holds, Outline, SearchEverything, ownFromJson, ownToJson, pagedSource, Palette, ShortcutsSheet, TableViews, useHeard, wearLooks, Workbench } from '../src/preact/index.ts';
+import { flowers } from '../src/backdrop/flowers/index.ts';
+import { Backdrop, BackdropControls, booted, ExtensionsView, hearAddress, hearKeys, hearVim, holds, Outline, SearchEverything, ownFromJson, ownToJson, pagedSource, Palette, ShortcutsSheet, TableViews, useHeard, wearLooks, Workbench } from '../src/preact/index.ts';
 import type { ColourRule } from '../src/core/layouts.ts';
 import type { View } from '../src/core/views.ts';
 import { changeOrders, ledgerRows, orders, stations as stationRows } from './data.ts';
@@ -665,7 +666,7 @@ app.keymaps.add({
       'alt+i': 'inspector.toggle',
       'alt+n': 'view.open.notes',
       'alt+b': 'view.open.board',
-      'alt+shift+b': 'view.open.lanes',
+      'mod+alt+b': 'view.open.lanes',
       'alt+j': 'view.open.ledger',
       'alt+k': 'view.open.spec',
       'alt+u': 'view.open.attached',
@@ -749,8 +750,12 @@ function Dock() {
   return <Workbench app={app} icon={(glyph) => <Icon name={glyph} />} density={density} />;
 }
 
+/** What the backdrop's controls (Alt+Shift+B, decision 0179) put on where the demo draws none. */
+const PETALS = flowers();
+
 function Shell() {
   const [ordering, setOrdering] = useState(false);
+  const [petals, setPetals] = useState(false);
   openOrder = setOrdering;
   return (
     <div class="shell">
@@ -760,6 +765,8 @@ function Shell() {
         <Dock />
       </div>
       <DemoMenu app={app} panel={linePanel} built={() => line.built()} />
+      {petals && <Backdrop scene={PETALS} frames={app.frames} tokens={app.tokens} />}
+      <BackdropControls app={app} turnOn={(what) => (what === 'backdrop' ? setPetals(true) : app.setMotion('on'))} />
       <Palette app={app} />
       <SearchEverything app={app} today={new URLSearchParams(location.search).get('today') ?? '2026-12-13'} />
       <ShortcutsSheet app={app} />
