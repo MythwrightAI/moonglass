@@ -2,13 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { MoonGlass } from '../src/core/app.ts';
 import { dock, group } from '../src/core/dock.ts';
-import { closesOn, Drawers, focusAfter, NARROW_BELOW, sideFor, slideOf, trapStep } from '../src/core/drawer.ts';
-
-test('a drawer slides in towards the middle from its edge', () => {
-  assert.equal(slideOf('left'), 'slide-right');
-  assert.equal(slideOf('right'), 'slide-left');
-  assert.equal(slideOf('bottom'), 'slide-up');
-});
+import { closesOn, Drawers, focusAfter, NARROW_BELOW, sideFor, trapStep } from '../src/core/drawer.ts';
 
 test('it is on the left unless it says, and on its narrow side on a narrow screen', () => {
   assert.equal(sideFor({}, 1440), 'left');

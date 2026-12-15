@@ -116,7 +116,7 @@ try {
   said((await tierTo('full')) === 'full', 'the tier set to full');
   await page.keyboard.press('Alt+g');
   now = await drawer(page);
-  said(now?.phase === 'entering' && /mg-presence-slide-right/.test(now.classes), `at full it slides in from the left by default (${now?.phase}, ${now?.classes.match(/mg-presence-[a-z-]+/g)?.join(' ')})`);
+  said(now?.phase === 'entering' && /mg-presence-drawer mg-presence-at-left/.test(now.classes), `at full it slides in from the left by default (${now?.phase}, ${now?.classes.match(/mg-presence-[a-z-]+/g)?.join(' ')})`);
   await opened(page);
   now = await drawer(page);
   said(/blur/.test(now.filter) && !opaque(now.background), `at full it is frosted glass (${now.filter}, ${now.background})`);
@@ -145,7 +145,7 @@ try {
   await page.setViewportSize({ width: 390, height: 800 });
   await page.keyboard.press('Alt+g');
   now = await drawer(page);
-  said(now?.side === 'bottom' && /mg-presence-slide-up/.test(now.classes), `on a phone's width it comes up from the bottom (${now?.side})`);
+  said(now?.side === 'bottom' && /mg-presence-drawer mg-presence-at-bottom/.test(now.classes), `on a phone's width it comes up from the bottom (${now?.side})`);
   await page.keyboard.press('Escape');
   await shut(page);
 

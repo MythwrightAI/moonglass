@@ -9,7 +9,7 @@
 import type { ComponentChildren } from 'preact';
 import { useLayoutEffect, useRef } from 'preact/hooks';
 import type { Dismissal, DrawerSide, Drawers, FocusAt } from '../core/drawer.ts';
-import { closesOn, DRAWER_SIZE, focusAfter, sideFor, slideOf, trapStep } from '../core/drawer.ts';
+import { closesOn, DRAWER_SIZE, focusAfter, sideFor, trapStep } from '../core/drawer.ts';
 import { keepFocus, usePresence } from './presence.tsx';
 import { useHeard } from './workbench.tsx';
 import { tooltip } from '../core/tooltip.ts';
@@ -72,7 +72,7 @@ export function Drawer(props: DrawerProps) {
   // The side is chosen as it opens, from the screen's width then, and kept until it has left.
   const side = useRef<DrawerSide>(props.side ?? 'left');
   if (open && !wasOpen.current) side.current = sideFor(props, typeof innerWidth === 'number' ? innerWidth : 1024, props.narrowBelow);
-  const shown = usePresence(open, { kind: slideOf(side.current) });
+  const shown = usePresence(open, { kind: 'drawer', edge: side.current });
   const scrim = usePresence(open && modal, { kind: 'fade' });
 
   // The keyboard goes in as it opens and back as it closes, before the page is painted; only after it was open.

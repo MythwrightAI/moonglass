@@ -151,12 +151,12 @@ whether it is shown. It stays in the page until it has left, however it was dism
 ```tsx
 import { Presence } from '../moonglass/src/preact/index.ts'; // where moon glass sits beside the app
 
-<Presence show={open} kind="slide-left"><aside class="drawer">…</aside></Presence>
+<Presence show={open} kind="drawer" edge="right"><aside class="drawer">…</aside></Presence>
 ```
 
 - `kind`: `pop` (the default: a small rise and grow, for a menu or a popover), `fade`, `scale` (a dialog), or
-  `slide-left`, `slide-right`, `slide-up`, `slide-down`, the way it moves as it comes (a drawer on the right is
-  `slide-left`, a toast from below `slide-up`).
+  `slide-left`, `slide-right`, `slide-up`, `slide-down`, the way it moves as it comes (a toast from below is
+  `slide-up`), and `drawer`, all of it from its `edge` and back, at the reduced tier too (decision 0175).
 - `origin`: where it grows from, as CSS's `transform-origin` (`top right` for a popover under a button at the right);
   `distance`: how far a slide goes (all of its width or height unless given); `duration`: milliseconds, over the
   tokens; `appear={false}`: no entrance when first drawn already shown; `onGone`: told once it has left.

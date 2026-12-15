@@ -4,6 +4,22 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.186.0 (2026-12-15)
+
+A drawer slides in from its edge and out again, everywhere, by default (moonglass-145, from the owner; decision 0175).
+
+- **Presence has a kind `drawer`** with the `edge` it stands at: all of it from that edge and back, by its place alone,
+  never faded, as large from its first frame. It slides at the reduced tier too; with motion off or at flat it is there
+  at once. Turned round on its way it goes back from where it is.
+- The kit's drawers, the starter's menu and the side peek are drawn by it. Another thing shown in an open peek fades in
+  with no second slide, and the link that opened a peek shuts it when pressed again.
+- **`ViewDrawer`** is a drawer over any view: a head, a body and a foot, shifting nothing under it. `at` names what it
+  shows; another fades in, the same one pressed again closes it. The keyboard goes in and back. Its width is dragged or
+  moved by the arrows (`size`, `onSize`), and in a narrow view it is a sheet from the bottom.
+- `useChanged` with `data-changed` fades in what is new in a thing already open. `slideOf` is gone from the core.
+- The demo's Card drawer, from the palette; `test/edges.mjs` samples every one of them frame by frame, with the shot
+  `view-drawer`.
+
 ## 0.185.0 (2026-12-15)
 
 What an agent is doing: one line that opens to its steps (moonglass-143, for ArgoFab's argofab-73).

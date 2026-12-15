@@ -1,10 +1,9 @@
 // Drawers (decision 0011): a side menu or a sheet that comes in from an edge over the page, as plain values and pure
-// rules. Which way it slides by presence (decision 0009) from the side it is on; the side it takes on a narrow screen;
+// rules. It slides in from its edge by presence (decisions 0009 and 0175). Here: the side it takes on a narrow screen;
 // where the keyboard goes as it opens and closes, and only after it was open; how Tab is kept inside while it is
 // modal; what dismisses it. `Drawers` keeps which one is open, registered by name like everything an app has, and the
 // app gives each a command (`drawer.<id>`) with its key. The binding (`src/preact/drawer.tsx`) draws and listens.
 
-import type { PresenceKind } from './presence.ts';
 import type { Named } from './registry.ts';
 import { Registry } from './registry.ts';
 
@@ -43,11 +42,6 @@ export const DRAWER_SIZE: Readonly<Record<DrawerSide, string>> = { left: 'min(32
 export function sideFor(spec: Pick<DrawerSpec, 'side' | 'narrowSide'>, width: number, below: number = NARROW_BELOW): DrawerSide {
   const side = spec.side ?? 'left';
   return width < below && spec.narrowSide ? spec.narrowSide : side;
-}
-
-/** The presence it comes and goes by: towards the middle from its edge. */
-export function slideOf(side: DrawerSide): PresenceKind {
-  return side === 'left' ? 'slide-right' : side === 'right' ? 'slide-left' : 'slide-up';
 }
 
 /** Where the keyboard is as a drawer opens or closes: in it, on the page's body (nowhere), or elsewhere. */

@@ -115,6 +115,8 @@ export function peekLink(app: MoonGlass, address: string, how: PeekOpening = {})
       // Where the keyboard goes back to as the peek is shut.
       for (const one of document.querySelectorAll('[data-peeked-from]')) if (one.closest('[data-view]') === from?.closest('[data-view]')) one.removeAttribute('data-peeked-from');
       if (from && !from.closest('[data-peek]')) from.setAttribute('data-peeked-from', '');
+      // Pressed again, what opened the peek shuts it (decision 0174); a link inside it is a step of its trail.
+      if (from && !from.closest('[data-peek]') && app.peeks.shown(tab) === address) return void app.peeks.close(tab);
       app.peeks.open(tab, address, how);
     },
   };

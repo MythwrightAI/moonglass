@@ -2,7 +2,7 @@
  * Presence (src/core/presence.ts, decision 0009): a thing appearing and leaving. The binding puts `mg-presence`, the
  * kind (`mg-presence-pop`, …) and the phase (`is-entering`, `is-shown`, `is-leaving`) on it, and the phase's length as
  * --mg-presence-ms; it is in the page from entering to the end of leaving. Only `transform` and `opacity` move, so
- * nothing around it is laid out again as it comes and goes. At the reduced tier the core makes every kind a fade, and
+ * nothing around it is laid out again as it comes and goes. At the reduced tier the core makes every kind but a drawer a fade, and
  * at flat or with calm motion nothing moves at all (calm motion stops every animation in moonglass.css besides).
  *
  *   --mg-presence-origin   where a pop or a scale grows from (or set transform-origin, as the binding does)
@@ -34,6 +34,39 @@
   transform-origin: var(--mg-presence-origin, center);
 }
 
+/* A drawer (decision 0175) moves by its place alone, from its edge (or from where it was turned round) and back. */
+.mg-presence-drawer {
+  --mg-presence-x: 1;
+  --mg-presence-y: 0;
+}
+
+.mg-presence-at-left {
+  --mg-presence-x: -1;
+}
+
+.mg-presence-at-top {
+  --mg-presence-x: 0;
+  --mg-presence-y: -1;
+}
+
+.mg-presence-at-bottom {
+  --mg-presence-x: 0;
+  --mg-presence-y: 1;
+}
+
+.mg-presence-drawer:is(.is-entering, .is-leaving) { will-change: transform; }
+.mg-presence-drawer.is-entering { animation-name: mg-presence-drawer-in; }
+.mg-presence-drawer.is-leaving { animation-name: mg-presence-drawer-out; }
+
+/* What is in a drawer changed while it was open: the new fades in where it is. */
+[data-changed] {
+  animation: mg-presence-fade-in var(--mg-motion-enter) var(--mg-motion-ease-enter);
+}
+
+:root[data-tier='flat'] [data-changed] {
+  animation: none;
+}
+
 .mg-presence-pop.is-entering { animation-name: mg-presence-pop-in; }
 .mg-presence-pop.is-leaving { animation-name: mg-presence-pop-out; }
 .mg-presence-fade.is-entering { animation-name: mg-presence-fade-in; }
@@ -50,6 +83,13 @@
 .mg-presence-slide-down.is-leaving { animation-name: mg-presence-slide-down-out; }
 
 /* Each kind's hidden state, once coming (from it) and once going (to it), so a change of phase starts afresh. */
+@keyframes mg-presence-drawer-in {
+  from { transform: translate(calc(var(--mg-presence-x) * var(--mg-presence-from, 1) * 100%), calc(var(--mg-presence-y) * var(--mg-presence-from, 1) * 100%)); }
+}
+@keyframes mg-presence-drawer-out {
+  from { transform: translate(calc(var(--mg-presence-x) * var(--mg-presence-from, 0) * 100%), calc(var(--mg-presence-y) * var(--mg-presence-from, 0) * 100%)); }
+  to { transform: translate(calc(var(--mg-presence-x) * 100%), calc(var(--mg-presence-y) * 100%)); }
+}
 @keyframes mg-presence-pop-in {
   from { opacity: 0; transform: translateY(var(--mg-presence-nudge, -4px)) scale(0.96); }
 }

@@ -2487,3 +2487,20 @@ sketchPicture(list, { width: 640, height: 400, ground: '#0d1324' });
 - A change is read out once, as it settles. Drawn alone beside something that says the changes, the list is `silent`.
 - `opened` and `onOpened` where the app keeps whether it is open; the list's room is `--mg-doing-most`.
 - The rules are `src/core/doing.ts`; the demo's Doing, `test/doing.test.ts`, `test/doing.mjs`.
+
+## A drawer over a view
+
+```tsx
+<ViewDrawer at={card?.id ?? null} onClose={() => setCard(null)} label="The card" size={size} onSize={setSize}
+  head={<h3>{card?.title}</h3>} foot={<Composer … />}>{card && <Details card={card} />}</ViewDrawer>
+```
+
+- Decision 0175 (moonglass-145): it stands over its nearest positioned element, whose `overflow` should be hidden, and
+  shifts nothing in it. `at` names what it shows, null where it is shut: another name fades in with no second slide, and
+  a press on what opened it closes it, so a list's lines only ever say which is open.
+- `edge` is `right` unless given; below 560 px of room a side becomes a sheet from the bottom. Without `onSize` its
+  edge is not to be moved; with it the app keeps the size and hands it back as `size`, in pixels.
+- It is not modal. The keyboard goes in as it opens or shows another, and back to what opened it as it shuts.
+- A page's own menu or sheet is `Drawer`, and one more place beside a tab is the side peek.
+
+`test/viewdrawer.test.ts`; `test/edges.mjs` with the shot `view-drawer` (the demo's Card drawer).

@@ -12,6 +12,7 @@ import { keepFocus, motionNow, Presence } from '../src/preact/index.ts';
 
 /** Where each kind's sample stands in its box, and where a pop grows from there. */
 const PLACES: Record<PresenceKind, { place: string; origin?: string; said: string }> = {
+  drawer: { place: 'right', said: 'what stands at an edge' },
   pop: { place: 'top-right', origin: 'top right', said: 'a popover from its button' },
   fade: { place: 'middle', said: 'a hint' },
   scale: { place: 'middle', said: 'a dialog' },
@@ -109,7 +110,7 @@ export function Motion() {
           Open a drawer
         </button>
       </div>
-      <pre class="motion-code">{'<Presence show={open} kind="slide-left">\n  <aside class="drawer">…</aside>\n</Presence>'}</pre>
+      <pre class="motion-code">{'<Presence show={open} kind="drawer" edge="right">\n  <aside class="drawer">…</aside>\n</Presence>'}</pre>
 
       <OnTop>
         <Presence show={dialog} kind="fade">
@@ -127,7 +128,7 @@ export function Motion() {
         </Presence>
         <Presence show={drawer} kind="fade">
           <div class="motion-drawer-scrim" onPointerDown={(event) => event.target === event.currentTarget && shut(setDrawer)()} onMouseDown={keepFocus}>
-            <Presence show={drawer} kind="slide-left">
+            <Presence show={drawer} kind="drawer">
               <div class="motion-drawer" role="dialog" aria-modal="true" aria-label="A drawer" onKeyDown={escape(shut(setDrawer))}>
                 <header>
                   <h3>A drawer</h3>

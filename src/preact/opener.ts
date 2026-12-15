@@ -97,6 +97,33 @@ export function usePutAway(open: boolean, pane: () => Element | null | undefined
 }
 
 /**
+ * The same rule for what stays as the page is used beside it (a drawer over a view): only a press on what opened it, or on
+ * what it shows now (`at`), closes it.
+ */
+export function usePressedAgain(at: string | null, pane: () => Element | null | undefined, close: () => void): void {
+  const from = useRef<{ at: string | null; element: HTMLElement | null }>({ at: null, element: null });
+  const opening = useRef(0);
+  if (from.current.at !== at) {
+    from.current = { at, element: at === null ? null : (last?.element ?? null) };
+    opening.current += 1;
+  }
+  const now = useRef({ at, close });
+  now.current = { at, close };
+  useEffect(hearOpeners, []);
+  useLayoutEffect(() => {
+    if (at === null) return;
+    const again = (event: MouseEvent) => {
+      const { element } = from.current;
+      if (!(event.target instanceof Node) || pane()?.contains(event.target) || !element?.contains(event.target)) return;
+      const which = opening.current;
+      setTimeout(() => now.current.at !== null && opening.current === which && now.current.close());
+    };
+    window.addEventListener('click', again, true);
+    return () => window.removeEventListener('click', again, true);
+  }, [at]);
+}
+
+/**
  * Gives a list just opened the keyboard: its checked line, else its first; opened by Enter or Space with none checked, the
  * list itself, nothing lit.
  */

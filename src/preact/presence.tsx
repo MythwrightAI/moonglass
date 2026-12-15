@@ -7,9 +7,9 @@
 
 import { cloneElement, isValidElement, toChildArray } from 'preact';
 import type { ComponentChildren, VNode } from 'preact';
-import { useEffect, useRef, useState } from 'preact/hooks';
-import type { Durations, Motion, Phase, PresenceKind, PresencePlan } from '../core/presence.ts';
-import { classOf, durationsOf, lastsOf, motionFrom, nextPhase, planOf, rendered, startOf, styleOf } from '../core/presence.ts';
+import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
+import type { Durations, Edge, Motion, Phase, PresenceKind, PresencePlan } from '../core/presence.ts';
+import { classOf, curveOf, durationsOf, lastsOf, motionFrom, nextPhase, outAt, planFrom, planOf, rendered, startOf, styleOf } from '../core/presence.ts';
 
 export interface PresenceOptions {
   /** How it comes and goes; `pop` unless given. */
@@ -18,6 +18,8 @@ export interface PresenceOptions {
   origin?: string;
   /** How far a slide goes (`24px`, `100%`); all of its width or height unless given. */
   distance?: string;
+  /** The edge a `drawer` stands at: `right` unless given. */
+  edge?: Edge;
   /** Milliseconds each way, over the tokens: one number for both, or each. */
   duration?: number | Partial<Durations>;
   /** Comes in moving when first drawn already shown; true unless given. */
@@ -59,11 +61,25 @@ interface Held {
   show: boolean;
   phase: Phase;
   plan: PresencePlan;
+  /** How much of a drawer was out past its edge as the phase began, and the frame it began to move in; none before that. */
+  from: number;
+  began: number | null;
+}
+
+/** The page's own clock, which its animations run by: the frame's time, not the moment's. */
+const frameTime = () => Number(document.timeline?.currentTime ?? performance.now());
+
+/** How much of a drawer is out past its edge now. */
+function outNow(held: Held): number {
+  const lasts = lastsOf(held.phase, held.plan);
+  if (held.plan.kind !== 'drawer' || !lasts) return held.phase === 'gone' || held.phase === 'entering' ? 1 : 0;
+  const token = held.phase === 'entering' ? '--mg-motion-ease-enter' : '--mg-motion-ease-leave';
+  return outAt(held.phase, held.from, held.began === null ? 0 : (frameTime() - held.began) / lasts, curveOf(getComputedStyle(document.documentElement).getPropertyValue(token)));
 }
 
 /** A thing that appears while `show` and leaves when it is not, kept in the page until it has left. */
 export function usePresence(show: boolean, options: PresenceOptions = {}): Presented {
-  const { kind = 'pop', origin, distance, duration, appear = true, onGone, motion } = options;
+  const { kind = 'pop', edge, origin, distance, duration, appear = true, onGone, motion } = options;
   const planNow = () => planOf(kind, motion ?? motionNow(), durationsNow(duration));
   const held = useRef<Held | null>(null);
   const [, redraw] = useState(0);
@@ -71,15 +87,24 @@ export function usePresence(show: boolean, options: PresenceOptions = {}): Prese
   // render (a field in it can be focused by its owner's layout effect straight away).
   if (!held.current) {
     const plan = planNow();
-    held.current = { show, phase: startOf(show, plan, appear), plan };
+    held.current = { show, phase: startOf(show, plan, appear), plan, from: 1, began: null };
   } else if (held.current.show !== show) {
-    const plan = planNow();
-    held.current = { show, phase: nextPhase(held.current.phase, show ? 'show' : 'hide', plan), plan };
+    const from = outNow(held.current);
+    const plan = planFrom(planNow(), from);
+    held.current = { show, phase: nextPhase(held.current.phase, show ? 'show' : 'hide', plan), plan, from, began: null };
   }
-  const { phase, plan } = held.current;
+  const { phase, plan, from } = held.current;
   const told = useRef(onGone);
   told.current = onGone;
   const was = useRef(phase);
+
+  // It moves from the first frame it is drawn in, which a busy machine may hold back: timed from there.
+  useLayoutEffect(() => {
+    const one = held.current!;
+    if (one.plan.kind !== 'drawer' || one.began !== null || typeof requestAnimationFrame !== 'function') return;
+    const frame = requestAnimationFrame(() => (one.began = frameTime()));
+    return () => cancelAnimationFrame(frame);
+  }, [phase, plan]);
 
   useEffect(() => {
     if (was.current !== 'gone' && phase === 'gone') told.current?.();
@@ -94,7 +119,17 @@ export function usePresence(show: boolean, options: PresenceOptions = {}): Prese
     return () => clearTimeout(timer);
   }, [phase, plan]);
 
-  return { rendered: rendered(phase), phase, class: classOf(plan, phase), style: styleOf(plan, phase, origin, distance), inert: phase === 'leaving', plan };
+  return { rendered: rendered(phase), phase, class: classOf(plan, phase, edge), style: styleOf(plan, phase, origin, distance, from), inert: phase === 'leaving', plan };
+}
+
+/**
+ * Whether what a thing already open shows has been changed for another (`at` from one to the next, neither null): put on
+ * it as `data-changed`, keyed by `at`, the new fades in where it is (decision 0175).
+ */
+export function useChanged(at: string | number | null | undefined): boolean {
+  const held = useRef({ at, changed: false });
+  if (held.current.at !== at) held.current = { at, changed: at != null && held.current.at != null };
+  return held.current.changed;
 }
 
 /** What to put on the element that appears, with its own classes first: `<ul {...presenceProps(shown, 'menu')}>`. */

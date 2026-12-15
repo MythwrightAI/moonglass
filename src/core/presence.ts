@@ -17,10 +17,14 @@ export type Phase = 'gone' | 'entering' | 'shown' | 'leaving';
  * How it comes and goes. `pop`: a small rise and grow from its origin (a menu or a popover from its anchor); `fade`;
  * `scale`: a grow from its middle (a dialog); `slide-left`, `slide-right`, `slide-up`, `slide-down`: it moves that way
  * as it comes, by `--mg-presence-distance` (all of its width or height unless given), and back as it leaves, so a
- * drawer on the right is `slide-left`, one on the left `slide-right`, a sheet or toast from below `slide-up`.
+ * toast from below is `slide-up`. `drawer`: what stands at an edge (`Edge`), all of it sliding in from that edge and out to it,
+ * by its place alone, at the reduced tier too, and turned round on its way it goes back from where it is (decision 0175).
  */
-export type PresenceKind = 'pop' | 'fade' | 'scale' | 'slide-left' | 'slide-right' | 'slide-up' | 'slide-down';
-export const PRESENCE_KINDS: readonly PresenceKind[] = ['pop', 'fade', 'scale', 'slide-left', 'slide-right', 'slide-up', 'slide-down'];
+export type PresenceKind = 'drawer' | 'pop' | 'fade' | 'scale' | 'slide-left' | 'slide-right' | 'slide-up' | 'slide-down';
+export const PRESENCE_KINDS: readonly PresenceKind[] = ['pop', 'fade', 'scale', 'slide-left', 'slide-right', 'slide-up', 'slide-down', 'drawer'];
+
+/** The edge a drawer stands at, comes in from and goes out to. */
+export type Edge = 'left' | 'right' | 'top' | 'bottom';
 
 /** What changed: asked to show, asked to hide, or the phase's time is up. */
 export type PresenceEvent = 'show' | 'hide' | 'ended';
@@ -34,7 +38,7 @@ export interface Durations {
 /** The tokens' values: `--mg-motion-enter` and `--mg-motion-leave`. Leaving is quicker than coming. */
 export const MOTION: Readonly<Durations> = { enter: 180, leave: 130 };
 
-/** At the reduced tier every kind is a fade, and this share of the time. */
+/** At the reduced tier every kind but a drawer is a fade, and each takes this share of the time. */
 export const REDUCED_SHARE = 0.75;
 
 /** The motion asked for: the tier drawn, and whether motion is calm (reduced motion asked of the system). */
@@ -55,7 +59,7 @@ export interface PresencePlan {
 export function planOf(kind: PresenceKind, motion: Motion, durations: Durations = MOTION): PresencePlan {
   if (motion.calm || motion.tier === 'flat') return { animate: false, kind, enter: 0, leave: 0 };
   if (motion.tier === 'reduced') {
-    return { animate: true, kind: 'fade', enter: Math.round(durations.enter * REDUCED_SHARE), leave: Math.round(durations.leave * REDUCED_SHARE) };
+    return { animate: true, kind: kind === 'drawer' ? kind : 'fade', enter: Math.round(durations.enter * REDUCED_SHARE), leave: Math.round(durations.leave * REDUCED_SHARE) };
   }
   const enter = Math.max(0, durations.enter);
   const leave = Math.max(0, durations.leave);
@@ -95,9 +99,49 @@ export function lastsOf(phase: Phase, plan: PresencePlan): number | null {
   return phase === 'entering' ? plan.enter : phase === 'leaving' ? plan.leave : null;
 }
 
-/** The classes the stylesheet reads: `mg-presence`, the kind, and the phase. */
-export function classOf(plan: PresencePlan, phase: Phase): string {
-  return `mg-presence mg-presence-${plan.kind} is-${phase}`;
+/** The classes the stylesheet reads: `mg-presence`, the kind (a drawer's edge with it), and the phase. */
+export function classOf(plan: PresencePlan, phase: Phase, edge: Edge = 'right'): string {
+  return `mg-presence mg-presence-${plan.kind}${plan.kind === 'drawer' ? ` mg-presence-at-${edge}` : ''} is-${phase}`;
+}
+
+/** An easing as its two points, as CSS's `cubic-bezier` writes it. */
+export type Curve = readonly [number, number, number, number];
+
+/** The easing a token says, or a plain one where it is not a `cubic-bezier`. */
+export function curveOf(written: string | null | undefined): Curve {
+  const found = /cubic-bezier\(\s*([^)]+)\)/.exec(written ?? '')?.[1]?.split(',').map(Number);
+  return found?.length === 4 && found.every(Number.isFinite) ? (found as unknown as Curve) : [0.25, 0.1, 0.25, 1];
+}
+
+/** How far an easing has come after a share of its time, 0 to 1. */
+export function easedAt([x1, y1, x2, y2]: Curve, share: number): number {
+  if (share <= 0) return 0;
+  if (share >= 1) return 1;
+  const along = (a: number, b: number, t: number) => 3 * a * (1 - t) * (1 - t) * t + 3 * b * (1 - t) * t * t + t * t * t;
+  let [low, high] = [0, 1];
+  for (let k = 0; k < 24; k += 1) {
+    const t = (low + high) / 2;
+    if (along(x1, x2, t) < share) low = t;
+    else high = t;
+  }
+  return along(y1, y2, (low + high) / 2);
+}
+
+/**
+ * How much of a drawer is still out past its edge, 0 (all in) to 1 (all out): `from` is how much was as its phase began,
+ * `share` how much of the phase's time has gone.
+ */
+export function outAt(phase: Phase, from: number, share: number, curve: Curve): number {
+  if (phase === 'shown') return 0;
+  if (phase === 'gone') return 1;
+  const eased = easedAt(curve, share);
+  return phase === 'entering' ? from * (1 - eased) : from + (1 - from) * eased;
+}
+
+/** A plan for a drawer begun with `from` of it out: the way it has to go takes its own share of the time. */
+export function planFrom(plan: PresencePlan, from: number): PresencePlan {
+  if (!plan.animate || plan.kind !== 'drawer') return plan;
+  return { ...plan, enter: Math.round(plan.enter * from), leave: Math.round(plan.leave * (1 - from)) };
 }
 
 /**
@@ -105,7 +149,7 @@ export function classOf(plan: PresencePlan, phase: Phase): string {
  * right` for a popover from a button at the top right), which way a pop rises (up from an origin at the bottom), and
  * how far a slide goes (`distance`, a length or a share, as `24px` or `100%`).
  */
-export function styleOf(plan: PresencePlan, phase: Phase, origin?: string, distance?: string): Record<string, string> {
+export function styleOf(plan: PresencePlan, phase: Phase, origin?: string, distance?: string, from?: number): Record<string, string> {
   const style: Record<string, string> = {};
   const lasts = lastsOf(phase, plan);
   if (lasts !== null) style['--mg-presence-ms'] = `${lasts}ms`;
@@ -114,6 +158,8 @@ export function styleOf(plan: PresencePlan, phase: Phase, origin?: string, dista
     if (/\bbottom\b/.test(origin)) style['--mg-presence-nudge'] = '4px';
   }
   if (distance) style['--mg-presence-distance'] = distance;
+  // Where a drawer sets out from, where that is not its edge (or its place, leaving): it was turned round on its way.
+  if (from !== undefined && plan.kind === 'drawer' && lasts !== null && from !== (phase === 'entering' ? 1 : 0)) style['--mg-presence-from'] = String(Math.round(from * 1000) / 1000);
   return style;
 }
 

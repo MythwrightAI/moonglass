@@ -13,7 +13,7 @@ import { focusLater } from '../core/keyboard.ts';
 import { canPeekStep, peekShown } from '../core/peek.ts';
 import { tooltip } from '../core/tooltip.ts';
 import { InPlace, peekWidthStyle } from './places.tsx';
-import { Presence } from './presence.tsx';
+import { Presence, useChanged } from './presence.tsx';
 import { ViewBody } from './viewbody.tsx';
 import { useHeard } from './workbench.tsx';
 
@@ -41,6 +41,8 @@ export function TabPeek({ app, tab, shown }: { app: MoonGlass; tab: string; show
   // Its width as its opening said, kept as it leaves (gap 95).
   const lastWidth = useRef<number | null>(null);
   if (address) lastWidth.current = app.peeks.width(tab);
+  // Another thing in a peek already open fades in, where it is; as the peek opens it comes with it (decision 0175).
+  const changed = useChanged(address);
   const body = useMemo(() => (drawn ? bodyAt(app, drawn) : null), [drawn]);
   const title = drawn ? app.places.titleOf(drawn) : '';
   // A route may head what it shows itself (gap 182): its title is then the peek's name alone, said nowhere in its head.
@@ -69,7 +71,7 @@ export function TabPeek({ app, tab, shown }: { app: MoonGlass; tab: string; show
     app.places.go(drawn, 'tab');
   };
   return (
-    <Presence show={address !== null} kind="slide-left">
+    <Presence show={address !== null} kind="drawer" edge="right">
       <aside ref={panel} class="mg-peek" data-peek={tab} hidden={!shown} tabIndex={-1} aria-label={`Side peek: ${title}`} style={peekWidthStyle(lastWidth.current)}>
         <header class="mg-peek-head" data-controls={closeOnly ? 'close' : undefined}>
           {closeOnly ? (
@@ -105,7 +107,7 @@ export function TabPeek({ app, tab, shown }: { app: MoonGlass; tab: string; show
           </>
           )}
         </header>
-        <div class="mg-peek-body" key={drawn ?? ''}>
+        <div class="mg-peek-body" key={drawn ?? ''} data-changed={changed || undefined}>
           {drawn && body ? (
             <InPlace app={app} tab={tab} address={drawn}>
               <ViewBody app={app} view={{ title, body }} shown={shown} />

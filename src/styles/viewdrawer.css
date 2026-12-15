@@ -1,0 +1,126 @@
+/*
+ * A drawer over a view (decision 0175): over its nearest positioned element, which nothing in it shifts. It moves by its
+ * place alone, as presence.css draws a drawer.
+ *
+ *   --mg-viewdrawer-z   the layer it is drawn on in its view
+ */
+.mg-viewdrawer-room {
+  position: absolute;
+  width: 0;
+  height: 0;
+}
+
+.mg-viewdrawer {
+  position: absolute;
+  z-index: var(--mg-viewdrawer-z, 20);
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  min-width: 0;
+  min-height: 0;
+  color: var(--mg-text);
+  background: var(--mg-panel-solid);
+  outline: none;
+}
+
+.mg-viewdrawer-left,
+.mg-viewdrawer-right {
+  top: 0;
+  bottom: 0;
+  width: var(--mg-viewdrawer-size);
+}
+
+.mg-viewdrawer-top,
+.mg-viewdrawer-bottom {
+  right: 0;
+  left: 0;
+  height: var(--mg-viewdrawer-size);
+}
+
+.mg-viewdrawer-left { left: 0; border-right: 1px solid var(--mg-line); }
+.mg-viewdrawer-right { right: 0; border-left: 1px solid var(--mg-line); }
+.mg-viewdrawer-top { top: 0; border-bottom: 1px solid var(--mg-line); }
+.mg-viewdrawer-bottom { bottom: 0; border-top: 1px solid var(--mg-line); }
+
+.mg-viewdrawer-head {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  padding: calc(10px * var(--mg-density)) calc(10px * var(--mg-density)) calc(8px * var(--mg-density)) calc(16px * var(--mg-density));
+  border-bottom: 1px solid var(--mg-line);
+}
+
+.mg-viewdrawer-heading {
+  flex: 1;
+  min-width: 0;
+}
+
+.mg-viewdrawer-heading :is(h2, h3) {
+  margin: 0;
+  font-size: calc(14px * var(--mg-size));
+  font-weight: 600;
+}
+
+.mg-viewdrawer-body {
+  flex: 1;
+  min-height: 0;
+  padding: calc(12px * var(--mg-density)) calc(16px * var(--mg-density));
+  overflow: auto;
+}
+
+.mg-viewdrawer-foot {
+  flex: none;
+  padding: calc(10px * var(--mg-density)) calc(16px * var(--mg-density));
+  border-top: 1px solid var(--mg-line);
+}
+
+/* Its edge to be dragged: 9 px of it, the line lit as it is pointed at, dragged or has the keyboard. */
+.mg-viewdrawer-edge {
+  position: absolute;
+  z-index: 1;
+  touch-action: none;
+}
+
+.mg-viewdrawer-left > .mg-viewdrawer-edge,
+.mg-viewdrawer-right > .mg-viewdrawer-edge {
+  top: 0;
+  bottom: 0;
+  width: 9px;
+  cursor: ew-resize;
+}
+
+.mg-viewdrawer-top > .mg-viewdrawer-edge,
+.mg-viewdrawer-bottom > .mg-viewdrawer-edge {
+  right: 0;
+  left: 0;
+  height: 9px;
+  cursor: ns-resize;
+}
+
+.mg-viewdrawer-right > .mg-viewdrawer-edge { left: -5px; }
+.mg-viewdrawer-left > .mg-viewdrawer-edge { right: -5px; }
+.mg-viewdrawer-bottom > .mg-viewdrawer-edge { top: -5px; }
+.mg-viewdrawer-top > .mg-viewdrawer-edge { bottom: -5px; }
+
+.mg-viewdrawer-edge::after {
+  position: absolute;
+  inset: 0 4px;
+  background: transparent;
+  content: '';
+  transition: background var(--mg-fast) var(--mg-ease);
+}
+
+.mg-viewdrawer-top > .mg-viewdrawer-edge::after,
+.mg-viewdrawer-bottom > .mg-viewdrawer-edge::after {
+  inset: 4px 0;
+}
+
+.mg-viewdrawer-edge:is(:hover, :active, :focus-visible)::after {
+  background: var(--mg-accent);
+}
+
+@media (pointer: coarse) {
+  .mg-viewdrawer-left > .mg-viewdrawer-edge,
+  .mg-viewdrawer-right > .mg-viewdrawer-edge { width: 24px; }
+}

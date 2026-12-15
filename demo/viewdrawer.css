@@ -1,0 +1,16 @@
+/* The Card drawer (demo/viewdrawer.tsx): the cards a list over the whole view, the drawer over them. */
+.demo-carddrawer {
+  position: relative;
+  box-sizing: border-box;
+  height: 100%;
+  padding: 16px;
+  overflow: hidden;
+}
+
+.demo-carddrawer ul {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
