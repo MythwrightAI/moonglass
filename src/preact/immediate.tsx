@@ -41,7 +41,7 @@ function ControlView({ panel, control }: { panel: ImmediatePanel; control: Contr
       return (
         <label class="mg-control mg-slider" style={{ '--fill': fill }} {...tooltip('Double-click to reset')}>
           <span class="mg-label">{label}</span>
-          <output class="mg-value">{shown(value as number, step)}</output>
+          <output class="mg-control-value">{shown(value as number, step)}</output>
           <input
             type="range"
             min={min}
@@ -88,7 +88,7 @@ function ControlView({ panel, control }: { panel: ImmediatePanel; control: Contr
       // Five choices or more are a list that opens, as a select: a row of them would not fit a panel's width.
       if (list.length > 4) {
         return (
-          <div class="mg-control mg-choice mg-choice-list">
+          <div class="mg-control mg-control-choice mg-choice-list">
             <span class="mg-label" id={`choice-${panel.id}-${label}`}>
               {label}
             </span>
@@ -97,7 +97,7 @@ function ControlView({ panel, control }: { panel: ImmediatePanel; control: Contr
         );
       }
       return (
-        <div class="mg-control mg-choice">
+        <div class="mg-control mg-control-choice">
           <span class="mg-label" id={`choice-${panel.id}-${label}`}>
             {label}
           </span>
@@ -116,7 +116,7 @@ function ControlView({ panel, control }: { panel: ImmediatePanel; control: Contr
       return (
         <div class="mg-control mg-readout">
           <span class="mg-label">{label}</span>
-          <span class="mg-value">{String(value)}</span>
+          <span class="mg-control-value">{String(value)}</span>
         </div>
       );
     default:

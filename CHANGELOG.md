@@ -4,6 +4,17 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.169.0 (2026-12-15)
+
+No two parts share a root class (moonglass-123, mythwright-client's gap 296).
+
+- The sketch canvas is `.mg-sketchcanvas`, its parts `.mg-sketchcanvas-*` (its bar, stage, shapes, cursor and words);
+  a visual's Sketch keeps `.mg-sketch`. Its colours are still `--mg-sketch-*`. (0.166.0 had named its root `.mg-slate`.)
+- Two more pairs found by the same test and parted with their looks kept: a panel's slider and readout value is
+  `.mg-control-value` (`.mg-value` is a value view's), and a panel's choice of a few `.mg-control-choice` (`.mg-choice`
+  is a card of ChoiceCards').
+- `test/rootclass.test.ts`: no two stylesheets write the own rule of one class, but the table's, kept in two with why.
+
 ## 0.168.0 (2026-12-14)
 
 Snow and rain backdrops (moonglass-118, the owner's words; decision 0167).

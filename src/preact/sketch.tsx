@@ -122,14 +122,14 @@ function Drawn({ shape, corners, pending }: { shape: SketchShape; corners: numbe
   if (shape.kind === 'line') {
     const pad = 6;
     return (
-      <svg class="mg-sketch-shape" data-shape={pending ? undefined : shape.id} data-pending={pending ? '' : undefined} data-kind="line" style={{ left: `${box.x - pad}px`, top: `${box.y - pad}px`, width: `${box.width + pad * 2}px`, height: `${box.height + pad * 2}px` }}>
+      <svg class="mg-sketchcanvas-shape" data-shape={pending ? undefined : shape.id} data-pending={pending ? '' : undefined} data-kind="line" style={{ left: `${box.x - pad}px`, top: `${box.y - pad}px`, width: `${box.width + pad * 2}px`, height: `${box.height + pad * 2}px` }}>
         <line x1={shape.x - box.x + pad} y1={shape.y - box.y + pad} x2={shape.x + shape.w - box.x + pad} y2={shape.y + shape.h - box.y + pad} stroke={shape.stroke} stroke-width="2" />
       </svg>
     );
   }
   return (
     <div
-      class="mg-sketch-shape"
+      class="mg-sketchcanvas-shape"
       data-shape={pending ? undefined : shape.id}
       data-pending={pending ? '' : undefined}
       data-kind={shape.kind}
@@ -137,7 +137,7 @@ function Drawn({ shape, corners, pending }: { shape: SketchShape; corners: numbe
     >
       {shape.kind === 'text' && shape.text}
       {shape.kind === 'picture' && (
-        <svg class="mg-sketch-cross" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+        <svg class="mg-sketchcanvas-cross" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
           <path d="M0 0 100 100M100 0 0 100" stroke={shape.stroke} stroke-width="1" vector-effect="non-scaling-stroke" fill="none" />
         </svg>
       )}
@@ -508,7 +508,7 @@ export function SketchCanvas({ width, height, shapes: given, onChange, onRefused
         ? `${KIND_NAMES[tool]}: drag on the slate, or the arrows and Enter`
         : `${ordered.length} ${ordered.length === 1 ? 'shape' : 'shapes'}`;
   return (
-    <div ref={root} class={`mg-slate${own ? ` ${own}` : ''}`} style={{ '--mg-sketch-width': `${width}px` }}>
+    <div ref={root} class={`mg-sketchcanvas${own ? ` ${own}` : ''}`} style={{ '--mg-sketch-width': `${width}px` }}>
       <SketchBar
         tool={tool}
         onTool={(next) => pickTool(next, false)}
@@ -525,10 +525,10 @@ export function SketchCanvas({ width, height, shapes: given, onChange, onRefused
         keysOf={keysFor}
         swatches={swatches}
       />
-      <div class="mg-sketch-room">
+      <div class="mg-sketchcanvas-room">
         <div
           ref={stage}
-          class="mg-sketch-stage"
+          class="mg-sketchcanvas-stage"
           tabIndex={0}
           role="application"
           aria-roledescription="sketch"
@@ -550,11 +550,11 @@ export function SketchCanvas({ width, height, shapes: given, onChange, onRefused
           ))}
           {pending && <Drawn shape={pending} corners={corners} pending />}
           <CanvasMarks selected={picked && !pending ? [{ id: picked.id, box: boxOf(picked), name: KIND_NAMES[picked.kind] }] : []} handles={!typing} guides={marks.guides} gaps={marks.gaps} onHandle={startResize} />
-          {cursor && <span class="mg-sketch-cursor" aria-hidden="true" style={{ left: `${cursor.at.x}px`, top: `${cursor.at.y}px` }} />}
+          {cursor && <span class="mg-sketchcanvas-cursor" aria-hidden="true" style={{ left: `${cursor.at.x}px`, top: `${cursor.at.y}px` }} />}
           {typing && editing && (
             <input
               ref={words}
-              class="mg-sketch-words"
+              class="mg-sketchcanvas-words"
               aria-label="The text’s words"
               value={editing.words}
               spellcheck={false}
@@ -570,7 +570,7 @@ export function SketchCanvas({ width, height, shapes: given, onChange, onRefused
           )}
         </div>
       </div>
-      <p class="mg-sketch-said" aria-live="polite" data-said="">
+      <p class="mg-sketchcanvas-said" aria-live="polite" data-said="">
         {said}
       </p>
     </div>

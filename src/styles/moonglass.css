@@ -464,7 +464,11 @@ button {
   color: var(--mg-dim);
 }
 
-.mg-value {
+/* A control's value, as the panel's slider and readout draw it (`.mg-value` is a value view's, values.css). */
+.mg-control-value {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
   font-family: var(--mg-mono);
   font-variant-numeric: tabular-nums;
   color: var(--mg-text);
@@ -644,8 +648,14 @@ button {
   filter: brightness(0.94);
 }
 
-.mg-choice {
+/* A panel's choice of a few (`.mg-choice` is a card of ChoiceCards', fields.css). */
+.mg-control-choice {
   grid-template-columns: 1fr;
+  outline: none;
+}
+
+.mg-control-choice:hover {
+  border-color: var(--mg-line-strong);
 }
 
 .mg-segments {

@@ -4,7 +4,7 @@
    finds what is under the pointer, so a line is pressed within a few pixels. The chosen shape, its handles, the guides
    and the room to its neighbours are the design canvas's marks. Nothing here moves by itself, so nothing here eases. */
 
-.mg-slate {
+.mg-sketchcanvas {
   --mg-sketch-ground: var(--mg-panel-solid);
   --mg-sketch-fill: var(--mg-raised-solid);
   --mg-sketch-stroke: var(--mg-text);
@@ -16,7 +16,7 @@
   width: max-content;
 }
 
-.mg-sketch-bar {
+.mg-sketchcanvas-bar {
   display: flex;
   align-items: center;
   gap: 2px;
@@ -29,28 +29,28 @@
   box-sizing: border-box;
 }
 
-.mg-sketch-tools,
-.mg-sketch-colours {
+.mg-sketchcanvas-tools,
+.mg-sketchcanvas-colours {
   display: flex;
   align-items: center;
   gap: 2px;
 }
 
-.mg-sketch-colours {
+.mg-sketchcanvas-colours {
   gap: 6px;
   padding: 0 4px;
 }
 
-.mg-sketch-bar .mg-icon-button {
+.mg-sketchcanvas-bar .mg-icon-button {
   width: calc(26px * var(--mg-tall));
   height: calc(26px * var(--mg-tall));
 }
 
-.mg-sketch-bar .mg-icon-button[aria-pressed='true'] {
+.mg-sketchcanvas-bar .mg-icon-button[aria-pressed='true'] {
   border-color: var(--mg-line-strong);
 }
 
-.mg-sketch-rule {
+.mg-sketchcanvas-rule {
   flex: none;
   width: 1px;
   height: 16px;
@@ -58,12 +58,12 @@
   background: var(--mg-line-strong);
 }
 
-.mg-sketch-room {
+.mg-sketchcanvas-room {
   max-width: 100%;
   overflow: auto;
 }
 
-.mg-sketch-stage {
+.mg-sketchcanvas-stage {
   position: relative;
   box-sizing: content-box;
   overflow: hidden;
@@ -77,20 +77,20 @@
   cursor: default;
 }
 
-.mg-sketch-stage:focus-visible {
+.mg-sketchcanvas-stage:focus-visible {
   outline-color: var(--mg-text);
 }
 
-.mg-sketch-stage:not([data-tool='select']) {
+.mg-sketchcanvas-stage:not([data-tool='select']) {
   cursor: crosshair;
 }
 
-.mg-sketch-stage[data-grid] {
+.mg-sketchcanvas-stage[data-grid] {
   background-image: linear-gradient(to right, var(--mg-sketch-gridline) 1px, transparent 1px), linear-gradient(to bottom, var(--mg-sketch-gridline) 1px, transparent 1px);
   background-size: var(--mg-sketch-square) var(--mg-sketch-square);
 }
 
-.mg-sketch-shape {
+.mg-sketchcanvas-shape {
   position: absolute;
   box-sizing: border-box;
   border: 1px solid transparent;
@@ -98,7 +98,7 @@
   overflow: visible;
 }
 
-.mg-sketch-shape[data-kind='text'] {
+.mg-sketchcanvas-shape[data-kind='text'] {
   padding: 6px;
   overflow: hidden;
   font-size: calc(14px * var(--mg-size));
@@ -108,11 +108,11 @@
   border: 0;
 }
 
-.mg-sketch-shape[data-pending] {
+.mg-sketchcanvas-shape[data-pending] {
   opacity: 0.7;
 }
 
-.mg-sketch-cross {
+.mg-sketchcanvas-cross {
   position: absolute;
   inset: 0;
   width: 100%;
@@ -120,7 +120,7 @@
 }
 
 /* The keyboard's cursor: a cross 15 px in the pick's blue, where a shape drawn by the arrows begins and ends. */
-.mg-sketch-cursor {
+.mg-sketchcanvas-cursor {
   position: absolute;
   width: 15px;
   height: 15px;
@@ -129,7 +129,7 @@
   background: linear-gradient(var(--mg-pick), var(--mg-pick)) center / 1px 100% no-repeat, linear-gradient(var(--mg-pick), var(--mg-pick)) center / 100% 1px no-repeat;
 }
 
-.mg-sketch-words {
+.mg-sketchcanvas-words {
   position: absolute;
   box-sizing: border-box;
   margin: 0;
@@ -144,7 +144,7 @@
   user-select: text;
 }
 
-.mg-sketch-said {
+.mg-sketchcanvas-said {
   margin: 0;
   max-width: var(--mg-sketch-width);
   color: var(--mg-dim);

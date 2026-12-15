@@ -16,7 +16,7 @@ const { said, end } = reporter();
 const pictures = baselines('sketchcanvas', said);
 const browser = await launch();
 const view = '.mg-view:not([hidden]) .demo-sketch';
-const stage = `${view} .mg-sketch-stage`;
+const stage = `${view} .mg-sketchcanvas-stage`;
 
 try {
   const page = await browser.newPage({ viewport: { width: 1280, height: 900 }, colorScheme: 'dark', reducedMotion: 'reduce' });
@@ -38,7 +38,7 @@ try {
   const at = (x, y) => [slate.x + x, slate.y + y];
   const shapes = () => page.locator(`${view} [data-said="shapes"]`).textContent().then((text) => JSON.parse(text || '[]'));
   const shapeOf = async (id) => (await shapes()).find((one) => one.id === id);
-  const saidLine = () => page.locator(`${view} .mg-sketch-said`).textContent();
+  const saidLine = () => page.locator(`${view} .mg-sketchcanvas-said`).textContent();
   const until = async (check, ms = 3000) => {
     for (const ending = Date.now() + ms; Date.now() < ending; await page.waitForTimeout(30)) if (await check()) return true;
     return check();
@@ -49,7 +49,7 @@ try {
     await page.mouse.move(...at(...to), { steps: 6 });
     await page.mouse.up();
   };
-  const tool = (name) => page.click(`${view} .mg-sketch-tool[aria-label="${name}"]`);
+  const tool = (name) => page.click(`${view} .mg-sketchcanvas-tool[aria-label="${name}"]`);
   /** Each shape given beside the box the slate draws it in, for those that differ. */
   const drawnApart = () =>
     page.evaluate((stage) => {
@@ -81,7 +81,7 @@ try {
   await drag([300, 60], [420, 160]);
   await tool('Text');
   await drag([40, 220], [240, 260]);
-  const writing = await page.waitForFunction(() => document.activeElement?.classList.contains('mg-sketch-words'), null, { timeout: 3000 }).then(() => true, () => false);
+  const writing = await page.waitForFunction(() => document.activeElement?.classList.contains('mg-sketchcanvas-words'), null, { timeout: 3000 }).then(() => true, () => false);
   await page.keyboard.type('Hello');
   await page.keyboard.press('Enter');
   await until(async () => (await shapeOf('text-1'))?.text === 'Hello');
@@ -107,11 +107,11 @@ try {
   const undone = await until(async () => (await shapeOf('box-2')).x === 300);
   await page.keyboard.press('Control+Shift+z');
   const redone = await until(async () => (await shapeOf('box-2')).x === 200);
-  await page.click(`${view} .mg-sketch-undo`);
+  await page.click(`${view} .mg-sketchcanvas-undo`);
   const undoneByButton = await until(async () => (await shapeOf('box-2')).x === 300);
-  await page.click(`${view} .mg-sketch-redo`);
+  await page.click(`${view} .mg-sketchcanvas-redo`);
   const redoneByButton = await until(async () => (await shapeOf('box-2')).x === 200);
-  const redoSays = await page.locator(`${view} .mg-sketch-redo`).getAttribute('aria-label');
+  const redoSays = await page.locator(`${view} .mg-sketchcanvas-redo`).getAttribute('aria-label');
   said(undone && redone && undoneByButton && redoneByButton && /nothing to redo/.test(redoSays), `undo and redo by Ctrl+Z and Ctrl+Shift+Z, and by the row's buttons, the box back at 300 and again at 200; redo then says why it cannot (${redoSays})`);
 
   // A box resized from a handle: its bottom carried to a pixel above the other's, it lands on it.
@@ -126,7 +126,7 @@ try {
   said(resized.h === 120 && resized.y === 40 && resized.w === 160, `a box resized from its bottom handle to a pixel above the other's bottom lands on it (${resized.w} by ${resized.h})`);
 
   // The fill of the box chosen, by its swatch: a double press, a colour typed, Enter; one step to undo.
-  await page.dblclick(`${view} .mg-sketch-fill`);
+  await page.dblclick(`${view} .mg-sketchcanvas-fill`);
   const head = '.mg-colourpicker:not([data-presence="leaving"]) .mg-swatch-head .mg-input';
   await page.waitForSelector(head);
   await page.locator(head).fill('#ff8a3d');
@@ -135,7 +135,7 @@ try {
   const ground = await page.locator(`${stage} [data-shape="box-1"]`).evaluate((one) => getComputedStyle(one).backgroundColor);
   // The picker gives the keyboard back to its swatch a frame after it closes; then it is put on the slate.
   await page.waitForSelector('.mg-colourpicker', { state: 'detached', timeout: 3000 }).catch(() => {});
-  await page.waitForFunction(() => document.activeElement?.classList.contains('mg-sketch-fill'), null, { timeout: 3000 }).catch(() => {});
+  await page.waitForFunction(() => document.activeElement?.classList.contains('mg-sketchcanvas-fill'), null, { timeout: 3000 }).catch(() => {});
   await page.locator(stage).focus();
   await page.keyboard.press('Control+z');
   const fillUndone = await until(async () => (await shapeOf('box-1')).fill !== '#ff8a3d' && (await shapeOf('box-1')).h === 120);
@@ -149,7 +149,7 @@ try {
   await page.locator(stage).focus();
   await page.keyboard.press('Escape');
   await page.keyboard.press('b');
-  const cursor = await page.waitForSelector(`${stage} .mg-sketch-cursor`, { timeout: 3000 }).then(() => true, () => false);
+  const cursor = await page.waitForSelector(`${stage} .mg-sketchcanvas-cursor`, { timeout: 3000 }).then(() => true, () => false);
   for (let i = 0; i < 16; i += 1) await page.keyboard.press('Shift+ArrowRight');
   for (let i = 0; i < 4; i += 1) await page.keyboard.press('Shift+ArrowDown');
   await page.keyboard.press('Enter');
@@ -218,7 +218,7 @@ try {
   await page.keyboard.press('Tab');
   await page.keyboard.press('Tab');
   await page.mouse.move(1270, 890);
-  const clip = await page.locator(`${view} .mg-slate`).boundingBox();
+  const clip = await page.locator(`${view} .mg-sketchcanvas`).boundingBox();
   await pictures.look(page, 'sketch-canvas', { clip: { x: Math.floor(clip.x) - 4, y: Math.floor(clip.y) - 4, width: Math.ceil(clip.width) + 8, height: Math.ceil(clip.height) + 8 } });
   await page.keyboard.press('g');
 
@@ -253,7 +253,7 @@ try {
   said(seeded && apartSeeded.length === 0 && unseeded && refused === 'Shape 1 has no kind a sketch draws: say box, text, line or picture.' && kept, `a seed is drawn as given (${apartSeeded.join('; ') || 'box for box'}) and taken back by Ctrl+Z; a wrong one refused ("${refused}") with nothing changed`);
 
   // Nothing of the part eases: no transition or animation on the slate or its row.
-  const eases = await page.evaluate((view) => [...document.querySelectorAll(`${view} .mg-slate, ${view} .mg-slate *`)].filter((one) => {
+  const eases = await page.evaluate((view) => [...document.querySelectorAll(`${view} .mg-sketchcanvas, ${view} .mg-sketchcanvas *`)].filter((one) => {
     const style = getComputedStyle(one);
     return style.transitionDuration.split(',').some((d) => parseFloat(d) > 0) || style.animationName !== 'none';
   }).map((one) => one.className.baseVal ?? one.className), view);

@@ -4,6 +4,9 @@
   display: grid;
   gap: 4px;
   min-width: 0;
+  font-family: var(--mg-mono);
+  font-variant-numeric: tabular-nums;
+  color: var(--mg-text);
 }
 
 .mg-value-bar {

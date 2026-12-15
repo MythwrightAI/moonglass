@@ -55,21 +55,21 @@ export interface SketchBarProps {
 /** The row of tools over a sketch's slate. */
 export function SketchBar({ tool, onTool, fill, stroke: edge, onColour, colouring, grid, onGrid, canUndo, canRedo, onUndo, onRedo, keysOf, swatches }: SketchBarProps) {
   return (
-    <div class="mg-sketch-bar" role="toolbar" aria-label="Sketch tools">
-      <div class="mg-sketch-tools" role="group" aria-label="Tools">
+    <div class="mg-sketchcanvas-bar" role="toolbar" aria-label="Sketch tools">
+      <div class="mg-sketchcanvas-tools" role="group" aria-label="Tools">
         {SKETCH_TOOLS.map((one) => (
-          <IconButton key={one.id} class="mg-sketch-tool" label={one.name} icon={SKETCH_ICONS[one.id]} pressed={tool === one.id} keys={keysOf(`sketch.tool.${one.id}`)} onPress={() => onTool(one.id)} />
+          <IconButton key={one.id} class="mg-sketchcanvas-tool" label={one.name} icon={SKETCH_ICONS[one.id]} pressed={tool === one.id} keys={keysOf(`sketch.tool.${one.id}`)} onPress={() => onTool(one.id)} />
         ))}
       </div>
-      <span class="mg-sketch-rule" aria-hidden="true" />
-      <div class="mg-sketch-colours" role="group" aria-label={`Colours of ${colouring}`} data-colouring={colouring}>
-        <Swatch label="Fill" value={fill} alpha swatches={swatches} onChange={(colour) => onColour('fill', colour)} class="mg-sketch-fill" />
-        <Swatch label="Stroke" value={edge} alpha swatches={swatches} onChange={(colour) => onColour('stroke', colour)} class="mg-sketch-stroke" />
+      <span class="mg-sketchcanvas-rule" aria-hidden="true" />
+      <div class="mg-sketchcanvas-colours" role="group" aria-label={`Colours of ${colouring}`} data-colouring={colouring}>
+        <Swatch label="Fill" value={fill} alpha swatches={swatches} onChange={(colour) => onColour('fill', colour)} class="mg-sketchcanvas-fill" />
+        <Swatch label="Stroke" value={edge} alpha swatches={swatches} onChange={(colour) => onColour('stroke', colour)} class="mg-sketchcanvas-stroke" />
       </div>
-      <span class="mg-sketch-rule" aria-hidden="true" />
-      <IconButton label={grid ? 'Hide the grid' : 'Show the grid'} icon={SKETCH_ICONS.grid} pressed={grid} keys={keysOf('sketch.grid')} onPress={onGrid} class="mg-sketch-grid" />
-      <IconButton label="Undo" icon={SKETCH_ICONS.undo} keys={keysOf('sketch.undo')} onPress={onUndo} disabled={canUndo ? undefined : 'nothing to undo'} class="mg-sketch-undo" />
-      <IconButton label="Redo" icon={SKETCH_ICONS.redo} keys={keysOf('sketch.redo')} onPress={onRedo} disabled={canRedo ? undefined : 'nothing to redo'} class="mg-sketch-redo" />
+      <span class="mg-sketchcanvas-rule" aria-hidden="true" />
+      <IconButton label={grid ? 'Hide the grid' : 'Show the grid'} icon={SKETCH_ICONS.grid} pressed={grid} keys={keysOf('sketch.grid')} onPress={onGrid} class="mg-sketchcanvas-grid" />
+      <IconButton label="Undo" icon={SKETCH_ICONS.undo} keys={keysOf('sketch.undo')} onPress={onUndo} disabled={canUndo ? undefined : 'nothing to undo'} class="mg-sketchcanvas-undo" />
+      <IconButton label="Redo" icon={SKETCH_ICONS.redo} keys={keysOf('sketch.redo')} onPress={onRedo} disabled={canRedo ? undefined : 'nothing to redo'} class="mg-sketchcanvas-redo" />
     </div>
   );
 }

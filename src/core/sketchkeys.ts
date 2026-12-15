@@ -44,7 +44,7 @@ export const SKETCH_COMMANDS: readonly { id: string; name: string; keys: string[
 export const SKETCH_BINDINGS: readonly Binding[] = SKETCH_COMMANDS.flatMap((one) => one.keys.map((keys) => ({ keys, command: one.id, context: SKETCH_CONTEXT, layer: 'builtin' as const })));
 
 /** Whether the keyboard at `at` is on a sketch's slate and not in a box of words. */
-export const onSketch = (at: Element | null): boolean => Boolean(at?.closest('.mg-sketch-stage')) && !at?.closest('input, textarea, select, [contenteditable="true"]');
+export const onSketch = (at: Element | null): boolean => Boolean(at?.closest('.mg-sketchcanvas-stage')) && !at?.closest('input, textarea, select, [contenteditable="true"]');
 
 interface Held {
   count: number;
