@@ -4,6 +4,21 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.167.0 (2026-12-14)
+
+Better petals (moonglass-119, the owner's words; decision 0166).
+
+- Petals fall at three depths, the far ones smaller, slower, fainter and softer. Most pass behind what is read, veiled
+  there (fainter, softer and a little greyer); only the near ones keep off it, and they fall beside it, so none gathers
+  at an edge. One that comes close all the same slides along the edge the shorter way round, never back.
+- A petal is cupped, deeper at its base and paler and thinner at its tip, lit from one side, glowing through against
+  the light, with a faint vein, and flashing lighter as it turns edge-on; WebGL2 shades it as WebGPU does, and the 2D
+  canvas draws its gradient and vein. Its colours are close tones of the palette's.
+- Whole blossoms are rare (4%) and never born beside another.
+- Reduced motion takes them away, where before they were near still.
+- `test/flowers.test.ts` (the density round the question and the composer over 30 s among them), `test/flowers.mjs`;
+  new shots of the petals.
+
 ## 0.166.0 (2026-12-14)
 
 A guided tour of a page, played inside its frame (moonglass-122, the owner's words; decision 0165), for ArgoFab.

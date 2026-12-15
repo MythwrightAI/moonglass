@@ -37,8 +37,9 @@ primitives on WebGPU, WebGL2 and the 2D canvas: the rung and its reason, the eff
 lost WebGL2 context rebuilt), `node test/presence.mjs` (appearing and leaving: each kind's phases, every way of
 dismissing, the reduced and flat tiers and reduced motion), `node test/backdrop.mjs` (the backdrop layer's bubbles on
 every rung, the tiers, reduced motion, a hidden tab and a window left, and what it costs at rest; `--shots` writes its
-shots), `node test/flowers.mjs` (the flowers scene on every rung, the content kept clear, the tiers and the scene picker;
-`--shots` writes its shots), `node test/inspect.mjs` (a click on a bubble or a petal: the targeting display in the look's greys, its readout,
+shots), `node test/flowers.mjs` (the flowers scene on every rung, the near petals kept off the content and the rest passing
+behind it veiled, over 30 s no band round the question or the composer more than twice as dense as the rest, the tiers,
+none with reduced motion, and the scene picker; `--shots` writes its shots), `node test/inspect.mjs` (a click on a bubble or a petal: the targeting display in the look's greys, its readout,
 following, the dismissals, the composer keeping the keyboard, the label off the content, RUPTURE, nothing on the reduced
 tier; `--shots`), `node test/drawer.mjs` (the demo's and the starter's menus: opened and closed by key and pointer, the
 keyboard's way in and back, Tab kept inside, a click on the scrim never falling through, instant with reduced motion,

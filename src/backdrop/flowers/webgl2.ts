@@ -1,5 +1,5 @@
-// The flowers on the WebGL2 rung (decision 0015): the same ground, and the petals by an instanced program of the rung's
-// own with simpler shading (no veins, a plainer glow through).
+// The flowers on the WebGL2 rung (decisions 0015, 0166): the same ground, and the petals by an instanced program of the
+// rung's own, shaded as WebGPU shades them.
 
 import { MOST_PETALS, PETAL_FLOATS, packPetals } from '../../core/flowers.ts';
 import type { PetalField } from '../../core/flowers.ts';
@@ -29,13 +29,14 @@ export function webGl2Flowers(device: WebGl2Device): FlowerPainter {
   gl.linkProgram(program);
   if (!gl.getProgramParameter(program, gl.LINK_STATUS) && !gl.isContextLost()) throw new Error(`The petals' GLSL did not link: ${gl.getProgramInfoLog(program)}`);
   const resAt = gl.getUniformLocation(program, 'res');
+  const qualityAt = gl.getUniformLocation(program, 'quality');
   const instances = new Float32Array(MOST_PETALS * PETAL_FLOATS);
   const buffer = gl.createBuffer();
   const vao = gl.createVertexArray();
   gl.bindVertexArray(vao);
   gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
   gl.bufferData(gl.ARRAY_BUFFER, instances.byteLength, gl.DYNAMIC_DRAW);
-  for (const at of [0, 1, 2, 3]) {
+  for (const at of [0, 1, 2, 3, 4]) {
     gl.enableVertexAttribArray(at);
     gl.vertexAttribPointer(at, 4, gl.FLOAT, false, PETAL_FLOATS * 4, at * 16);
     gl.vertexAttribDivisor(at, 1);
@@ -63,6 +64,7 @@ export function webGl2Flowers(device: WebGl2Device): FlowerPainter {
     if (!count) return;
     gl.useProgram(program);
     gl.uniform2f(resAt, size.pixelWidth, size.pixelHeight);
+    gl.uniform1f(qualityAt, ask.quality);
     gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
     gl.bufferSubData(gl.ARRAY_BUFFER, 0, instances, 0, count * PETAL_FLOATS);
     gl.bindVertexArray(vao);

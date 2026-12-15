@@ -1,8 +1,10 @@
-// The flowers scene's browser check (decision 0015), on the demo's /flowers/ page, in a headless Chromium (helpers in
-// src/check/browser.mjs). On each rung (WebGPU on SwiftShader, WebGL2 and the 2D canvas forced): the rung, that it
-// draws petals (not a blank), that they drift round the content and never cross it, and its frame rate. On the top
-// rung: flat draws nothing and asks for no frame, reduced has fewer, and reduced motion is near still; the scene can be
-// picked from the bubbles page too.
+// The flowers scene's browser check (decisions 0015, 0166), on the demo's /flowers/ page, in a headless Chromium (helpers
+// in src/check/browser.mjs). On each rung (WebGPU on SwiftShader, WebGL2 and the 2D canvas forced): the rung, that it
+// draws petals (not a blank), that the near ones drift round the content and never cross it while the rest pass behind
+// it veiled, and its frame rate. On the top rung: over 30 s at 1440 by 900 no band round the question or the composer
+// holds more than twice the average density of petals, and some pass behind the content veiled; flat draws nothing and
+// asks for no frame, reduced has fewer, and reduced motion takes them away; the scene can be picked from the bubbles
+// page too.
 //
 //   node test/flowers.mjs [address] [--shots]   --shots writes docs/shots/flowers-*.png (look at them, commit them)
 //   MOONGLASS_NO_WEBGPU=1 leaves the WebGPU rung out.
@@ -66,13 +68,20 @@ for (const run of RUNS) {
     said(lit > 300, `${run.title}: it draws petals, not a blank (${lit} bright pixels)`);
     let worst = Infinity;
     let places = 0;
+    let veiled = 0;
+    let unveiled = 0;
     for (let i = 0; i < 12; i += 1) {
       const now = await probe(page);
       places = now.clear.length;
-      for (const one of now.things) if (one.live) worst = Math.min(worst, one.room);
+      for (const one of now.things) {
+        if (!one.live) continue;
+        if (one.near) worst = Math.min(worst, one.room);
+        // Well inside a place (the room is the edge's distance less the margin, 18, and its size).
+        else if (one.room + 18 + one.size < -one.size * 2) one.veil > 0.9 ? (veiled += 1) : (unveiled += 1);
+      }
       await page.waitForTimeout(250);
     }
-    said(places === 4 && worst > -1, `${run.title}: the petals drift round the content and never cross it (the nearest ${worst.toFixed(1)} px from the room kept)`);
+    said(places === 4 && worst > -1 && unveiled === 0, `${run.title}: the near petals drift round the ${places} places of content and never cross them (the nearest ${worst.toFixed(1)} px from the room kept), the rest pass behind it veiled (${veiled} seen inside it, ${unveiled} unveiled)`);
     const timed = await stats(page);
     said(timed.rate <= 32, `${run.title}: it keeps to 30 frames a second (${timed.rate}; ${timed.cpuMs.toFixed(2)} ms of script a frame)`);
 
@@ -88,13 +97,42 @@ for (const run of RUNS) {
       said(less.sceneStats.target < fullTarget && less.fps === 24, `reduced: fewer petals (${less.sceneStats.target}, ${fullTarget} at full) at 24 frames a second`);
       await page.evaluate(() => window.moonglassBubbles.tier('full'));
       await page.emulateMedia({ reducedMotion: 'reduce' });
-      await page.waitForTimeout(600);
-      const was = await probe(page);
-      await page.waitForTimeout(2000);
-      const now = await probe(page);
-      const moved = Math.max(0, ...now.things.filter((one) => was.things.some((other) => other.id === one.id)).map((one) => { const other = was.things.find((b) => b.id === one.id); return Math.hypot(one.x - other.x, one.y - other.y); }));
-      said(moved < 3, `reduced motion: near still (${moved.toFixed(2)} px at most in 2 s)`);
+      const gone = await page.waitForFunction(() => window.moonglassBubbles.probe().things.length === 0, null, { timeout: 5000 }).then(() => true, () => false);
+      const left = (await probe(page)).things.length;
+      said(gone && left === 0, `reduced motion: no petal is drawn (${left} left)`);
       await page.close();
+
+      // Over 30 s at 1440 by 900: no band round the question or the composer holds more than twice the average density.
+      const wide = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+      wide.on('pageerror', (error) => said(false, `the page threw: ${error.message}`));
+      await wide.goto(`${root}/flowers/?seed=4${run.query ? `&${run.query}` : ''}`);
+      await wide.waitForFunction(() => window.moonglassBubbles?.stats()?.drawn > 10, null, { timeout: 30000 });
+      const boxes = await wide.evaluate(() => ['.front h1', '.front .mg-composer'].map((one) => {
+        const r = document.querySelector(one).getBoundingClientRect();
+        return { x: r.left, y: r.top, width: r.width, height: r.height };
+      }));
+      const band = 90;
+      const inRing = (box, x, y) => x >= box.x - band && x < box.x + box.width + band && y >= box.y - band && y < box.y + box.height + band && !(x >= box.x && x < box.x + box.width && y >= box.y && y < box.y + box.height);
+      const ringArea = (box) => (box.width + 2 * band) * (box.height + 2 * band) - box.width * box.height;
+      const counts = [0, 0];
+      let all = 0;
+      let behind = 0;
+      const began = Date.now();
+      while (Date.now() - began < 30000) {
+        const now = await probe(wide);
+        for (const one of now.things) {
+          if (!one.live || one.x < 0 || one.x > 1440 || one.y < 0 || one.y > 900) continue;
+          all += 1;
+          boxes.forEach((box, i) => inRing(box, one.x, one.y) && (counts[i] += 1));
+          if (!one.near && one.veil > 0.9) behind += 1;
+        }
+        await wide.waitForTimeout(500);
+      }
+      const average = all / (1440 * 900);
+      const ratios = boxes.map((box, i) => counts[i] / ringArea(box) / average);
+      said(ratios.every((one) => one <= 2), `over 30 s, the band round the question holds ${ratios[0].toFixed(2)} and round the composer ${ratios[1].toFixed(2)} times the average density of petals`);
+      said(behind > 0, `over 30 s, petals pass behind the content veiled (${behind} seen)`);
+      await wide.close();
 
       // The bubbles page picks the flowers too.
       const picked = await open(browser, '/bubbles/', '');

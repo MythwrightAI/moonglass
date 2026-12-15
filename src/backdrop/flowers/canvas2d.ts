@@ -1,8 +1,10 @@
-// The flowers on the 2D canvas (decision 0015), the foot of the ladder: the same ground as the bubbles, and each petal
-// a soft flat shape in its own plane (the canvas's transform carries the plane's axes, so a petal turned edge-on is a
-// sliver), lit by the face it shows, a blossom five of them round a golden centre.
+// The flowers on the 2D canvas (decisions 0015, 0166), the foot of the ladder: the same ground as the bubbles, and each
+// petal a shape in its own plane (the canvas's transform carries the plane's axes, so a petal turned edge-on is a
+// sliver), deeper at its base and paler at its tip, lit by the face it shows and flashing lighter as it turns edge-on,
+// a faint vein along it at full; fainter far off and where it passes behind what is read; a blossom five of them round a
+// golden centre.
 
-import { petalAlpha, projectionOf } from '../../core/flowers.ts';
+import { petalAlpha, petalStrength, projectionOf } from '../../core/flowers.ts';
 import type { PetalField } from '../../core/flowers.ts';
 import { scratchCanvas } from '../../gpu/canvas2d.ts';
 import type { Canvas2dDevice } from '../../gpu/types.ts';
@@ -12,8 +14,8 @@ import type { FlowerPainter, FlowerPaintAsk } from './paint.ts';
 
 type Ctx = CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D;
 const LIGHT: [number, number, number] = (() => {
-  const n = Math.hypot(-0.35, -0.6, 0.72);
-  return [-0.35 / n, -0.6 / n, 0.72 / n];
+  const n = Math.hypot(-0.55, -0.45, 0.7);
+  return [-0.55 / n, -0.45 / n, 0.7 / n];
 })();
 
 /** A petal in its own unit space: its base at (0, 1), its tip at (0, −1), widest past the middle, a notch at the tip. */
@@ -57,19 +59,30 @@ export function canvas2dFlowers(device: Canvas2dDevice): FlowerPainter {
       const s = one.size * ratio;
       const facing = Math.sign(p.nz || 1);
       const lit = (p.nx * LIGHT[0] + p.ny * LIGHT[1] + p.nz * LIGHT[2]) * facing;
-      const shade = 0.62 + 0.38 * Math.max(lit, 0) + 0.3 * Math.max(-lit, 0);
-      const [r, g, b] = one.colour.map((c) => Math.round(Math.min(1, c * shade) * 255)) as [number, number, number];
-      ctx.globalAlpha = petalAlpha(one) * 0.92;
+      const flash = 0.26 * Math.pow(1 - Math.abs(p.nz), 4);
+      const shade = 0.6 + 0.4 * Math.max(lit, 0) + 0.3 * Math.max(-lit, 0);
+      const ink = (k: number, pale = 0) => one.colour.map((c) => Math.round(Math.min(1, (c + (1 - c) * pale) * k + flash) * 255)).join(', ');
+      ctx.globalAlpha = petalAlpha(one) * petalStrength(one) * 0.9;
       const [ux, uy] = atLeastAPixel(p.ux, p.uy, s);
       const [vx, vy] = atLeastAPixel(p.vx, p.vy, s);
       ctx.setTransform(ux * s, uy * s, vx * s, vy * s, one.x * ratio, one.y * ratio);
+      // Deeper at its base, paler at its tip.
       const fill = ctx.createLinearGradient(0, 1, 0, -1);
-      fill.addColorStop(0, `rgb(${Math.round(r * 0.85)}, ${Math.round(g * 0.85)}, ${Math.round(b * 0.85)})`);
-      fill.addColorStop(1, `rgb(${r}, ${g}, ${b})`);
+      fill.addColorStop(0, `rgb(${ink(shade * 0.8)})`);
+      fill.addColorStop(1, `rgb(${ink(shade, 0.22)})`);
       ctx.fillStyle = fill;
       if (one.kind === 'petal') {
         petalPath(ctx);
         ctx.fill();
+        if (ask.quality >= 1 && s > 6) {
+          // A faint vein along its middle.
+          ctx.strokeStyle = `rgba(${ink(shade * 0.7)}, 0.35)`;
+          ctx.lineWidth = 1 / s;
+          ctx.beginPath();
+          ctx.moveTo(0, 0.85);
+          ctx.lineTo(0, -0.55);
+          ctx.stroke();
+        }
         continue;
       }
       const reach = 0.4 + 0.6 * one.open;

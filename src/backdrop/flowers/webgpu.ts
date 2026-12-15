@@ -39,7 +39,7 @@ export function webGpuFlowers(device: WebGpuDevice): FlowerPainter {
         {
           arrayStride: PETAL_FLOATS * 4,
           stepMode: 'instance',
-          attributes: [0, 1, 2, 3].map((at) => ({ shaderLocation: at, offset: at * 16, format: 'float32x4' })),
+          attributes: [0, 1, 2, 3, 4].map((at) => ({ shaderLocation: at, offset: at * 16, format: 'float32x4' })),
         },
       ],
     },

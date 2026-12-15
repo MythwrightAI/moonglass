@@ -86,7 +86,7 @@ test('a petal resting on the composer, its fall pressing it in, for 20 s while t
     const field = new PetalField({ seed, density: 0.01, wind: 0, keepClear: () => [jittered(composer, (reads += 1))] });
     field.resize(1440, 860, 1);
     const keep = 18 + size;
-    const one: Petal = { id: 999, kind: 'petal', x, y: composer.y - keep - 0.5, size, depth: 0.5, orientation: [0, 0, 0, 1], spin: [0, 0, 0], open: 1, colour: [1, 0.8, 0.9], tint: 0.5, seed: 4, age: 1, fading: -1, vx: 0, vy: 0, escape: null };
+    const one: Petal = { id: 999, kind: 'petal', x, y: composer.y - keep - 0.5, size, depth: 0.9, orientation: [0, 0, 0, 1], spin: [0, 0, 0], open: 1, colour: [1, 0.8, 0.9], tint: 0.5, shade: 0, veil: 0, seed: 4, age: 1, fading: -1, vx: 0, vy: 0, escape: null };
     field.petals.push(one);
     const first = JSON.stringify(field.clear);
     const path: [number, number][] = [];

@@ -1,11 +1,13 @@
-// Flowers, the second backdrop scene (decision 0015): petals and small blossoms drifting and tumbling down on the
-// curl flow round the page's content, a blossom opening as it falls. The model is `src/core/flowers.ts`; a painter for
+// Flowers, the second backdrop scene (decisions 0015, 0166): petals and, rarely, a small blossom tumbling down at a few
+// depths, most passing behind the page's content veiled and the near ones drifting round it, a blossom opening as it
+// falls; none with reduced motion. The model is `src/core/flowers.ts`; a painter for
 // each rung draws it (WebGPU lit through, WebGL2 more simply, the 2D canvas flat and soft).
 //
 //   mountBackdrop({ scene: flowers({ palette: 'cherry', density: 1, wind: 0.04 }) })
 
 import type { Pace } from '../../core/backdrop.ts';
-import { PetalField } from '../../core/flowers.ts';
+import { CALM_SPEED } from '../../core/backdrop.ts';
+import { isNear, PetalField } from '../../core/flowers.ts';
 import type { FlowersOptions } from '../../core/flowers.ts';
 import { hitAt, petalReadout } from '../../core/inspect.ts';
 import type { Device } from '../../gpu/types.ts';
@@ -36,15 +38,17 @@ function flowersEngine(device: Device, first: FlowersOptions, pageGround: string
   let size: SceneSize | null = null;
   let count = 1;
   const askOf = (pace: Pace): FlowerPaintAsk => ({ ground, quality: pace.detail >= 1 ? 1 : 0.5 });
-  const stepPace = (pace: Pace) => ({ speed: pace.speed, count: pace.count, lively: pace.breaks });
+  // Reduced motion takes them away (decision 0166): the ground is drawn, and no petal.
+  const calm = (pace: Pace) => pace.speed <= CALM_SPEED;
+  const stepPace = (pace: Pace) => ({ speed: pace.speed, count: calm(pace) ? 0 : pace.count, lively: pace.breaks });
   return {
     resize(next, pace) {
       size = next;
-      field.resize(next.width, next.height, pace.count);
+      field.resize(next.width, next.height, calm(pace) ? 0 : pace.count);
       painter.resize(next);
     },
     step(dt, pace) {
-      count = pace.count;
+      count = calm(pace) ? 0 : pace.count;
       field.step(dt, stepPace(pace));
     },
     draw(pace) {
@@ -91,7 +95,7 @@ function flowersEngine(device: Device, first: FlowersOptions, pageGround: string
         time: field.time,
         // For a check or a demo that shows one petal in a known place.
         place: (x: number, y: number, size: number) => field.place(x, y, size),
-        things: field.petals.map((one) => ({ id: one.id, kind: one.kind, x: one.x, y: one.y, size: one.size, room: field.roomOf(one), live: one.fading < 0, open: one.open })),
+        things: field.petals.map((one) => ({ id: one.id, kind: one.kind, x: one.x, y: one.y, size: one.size, room: field.roomOf(one), live: one.fading < 0, open: one.open, depth: one.depth, near: isNear(one), veil: one.veil })),
         clear: field.clear,
       };
     },
