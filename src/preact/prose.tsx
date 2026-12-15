@@ -68,8 +68,11 @@ export interface ProseProps {
   class?: string;
 }
 
-/** What draws a fenced block of one language: its words in, elements out, or `null` for Prose's own code drawing. */
-export type ProseFence = (block: { lang: string; text: string; index: number }) => ComponentChildren | null;
+/**
+ * What draws a fenced block of one language: its words in, elements out, or `null` for Prose's own code drawing. `code` is
+ * that drawing, for an app that puts something of its own beside it (a block's Run under its code, `CodeRun`).
+ */
+export type ProseFence = (block: { lang: string; text: string; index: number; code: ComponentChildren }) => ComponentChildren | null;
 
 export interface ProseMark extends MarkMatcher {
   draw: (match: readonly string[]) => ComponentChildren;
@@ -326,7 +329,7 @@ function blocks(list: readonly Block[], drawing: Drawing, tight = false): Compon
         drawing.fenced += 1;
         return (
           <FencedBlock key={at} lang={one.lang} fallback={own}>
-            {() => fence({ lang: one.lang, text: one.text, index })}
+            {() => fence({ lang: one.lang, text: one.text, index, code: <CodeBlock lang={one.lang} text={one.text} copy={drawing.props.copy} /> })}
           </FencedBlock>
         );
       }

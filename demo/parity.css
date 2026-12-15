@@ -739,3 +739,9 @@
 .demo-pagecolumns-narrow {
   width: 480px;
 }
+
+/* The Code runs (demo/coderuns.tsx, moonglass-126): a page whose blocks of code have Run under them. */
+.demo-coderuns {
+  max-width: 720px;
+  padding: 16px 20px 80px;
+}

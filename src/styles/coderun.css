@@ -1,0 +1,116 @@
+/* A block of code's Run (moonglass-126, M8; decision 0170), as Mythwright's client draws it (`code.css`): at 12.5 px,
+   2 px up into the block's room and 10 px over what follows; a bar at least 28 px tall, Run 12 px in, how it ended 10 px
+   after it in the words' ink, the error ink where it went wrong; what it printed in a box 6 by 10 px in on the third grey with a line
+   round it, 4 px under the bar, its text in the monospace at most 260 px tall before it scrolls; errors, a stop and a
+   refusal in the error ink; a question asked in a box of the strong line. */
+.mg-code-run {
+  margin: -2px 0 10px;
+  font-size: calc(12.5px * var(--mg-size));
+}
+
+.mg-code-run-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  min-height: calc(28px * var(--mg-tall));
+}
+
+.mg-button.mg-code-run-button {
+  padding: 2px 12px;
+}
+
+.mg-button.mg-code-run-button[aria-disabled='true'] {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.mg-code-run-ended {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.mg-code-run-ended[data-wrong] {
+  color: var(--mg-error);
+}
+
+.mg-code-run-out {
+  margin-top: 4px;
+  padding: 6px 10px;
+  border: 1px solid var(--mg-line);
+  border-radius: var(--mg-radius);
+  background: var(--mg-switch-off, var(--mg-raised-solid));
+}
+
+.mg-code-run-out pre {
+  max-height: 260px;
+  margin: 0;
+  padding: 2px 0;
+  overflow: auto;
+  font-family: var(--mg-mono);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.mg-code-run-errors,
+.mg-code-run-stopped,
+.mg-code-run-refused {
+  color: var(--mg-error);
+}
+
+.mg-code-run-stopped,
+.mg-code-run-refused {
+  margin: 4px 0 0;
+}
+
+.mg-code-run-said {
+  margin: 2px 0;
+}
+
+.mg-code-run-asking {
+  margin-top: 4px;
+  padding: 8px 10px;
+  border: 1px solid var(--mg-line-strong);
+  border-radius: var(--mg-radius);
+}
+
+.mg-code-run-asking p {
+  margin: 0 0 8px;
+}
+
+.mg-code-run-acts {
+  display: flex;
+  gap: 8px;
+}
+
+.mg-code-run-why {
+  padding: 0;
+  font-size: inherit;
+}
+
+.mg-code-run-tests {
+  padding: 2px 0 4px;
+}
+
+.mg-code-run-tests-said {
+  margin: 0;
+  color: var(--mg-good, var(--mg-text));
+  font-weight: 600;
+}
+
+.mg-code-run-tests[data-all='no'] .mg-code-run-tests-said {
+  color: var(--mg-error);
+}
+
+.mg-code-run-tests-failed {
+  margin: 2px 0 0;
+  padding-left: 18px;
+  overflow-wrap: anywhere;
+}
+
+/* Under a finger, Run as tall as a finger needs. */
+@media (hover: none) {
+  .mg-button.mg-code-run-button {
+    min-height: 36px;
+  }
+}

@@ -4,6 +4,21 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.176.0 (2026-12-15)
+
+A block of code run by the app (moonglass-126, the third of M8's five parts).
+
+- `CodeRun` draws a block's Run and its last run as Mythwright's client does: a bar with Run and how it ended (its code,
+  how long, its build, who and when), in the error ink where it went wrong; what it printed, its errors, why it was
+  stopped and its hidden tests; that it ran an earlier text, printed more than is kept or ran with no wall (decision 0170).
+- The kit runs nothing: `onRun(allow)` answers how it ran, a question to ask first (Run it, Not now) or a refusal. `unable`
+  draws No Run, saying why; `mayNot` leaves Run there not to be pressed. Run keeps the keyboard while it runs; a question
+  takes it to Run it and Esc gives it back. The words are pure in `src/core/coderun.ts`.
+- A Prose fence is handed `code`, Prose's own drawing of the block, so an app puts Run under it.
+- The demo's Code runs (from the palette); `test/coderuns.mjs` with the shot `code-runs`.
+- `test/mentions.mjs` waits for the view to take the keyboard and lets go of it before it measures, as `linesettings` now
+  does: the shot `mention-chips` is the mentions at rest, no card shown.
+
 ## 0.175.0 (2026-12-15)
 
 A page's blocks in columns (moonglass-126, the second of M8's five parts).

@@ -335,3 +335,7 @@ export type { MentionChipProps, MentionKind } from './mention.tsx';
 export { LayoutColumns } from './pagecolumns.tsx';
 export type { LayoutColumnsProps } from './pagecolumns.tsx';
 export { COLUMN_GAP, EDGE_STEP, evenShares, LEAST_SHARE, movedEdge, sharesOf as columnSharesOf, STACK_BELOW, stacked } from '../core/pagecolumns.ts';
+export { CodeRun } from './coderun.tsx';
+export type { CodeRunProps } from './coderun.tsx';
+export { answerOf as codeRunAnswerOf, endedSaid, testsSaid, wentWrong } from '../core/coderun.ts';
+export type { CodeRunAnswer, CodeRunOutcome, CodeRunShown, CodeRunTests } from '../core/coderun.ts';

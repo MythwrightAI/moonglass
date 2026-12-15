@@ -35,6 +35,11 @@ async function open(tier) {
   await page.waitForFunction(() => document.documentElement.dataset.theme === 'grid-iron');
   await palette('Open view: Mentions');
   await page.waitForSelector(`${view} .mg-mention-chip`);
+  // The view is given the keyboard a frame after it is drawn (its first stop, a name, whose card the keyboard shows):
+  // waited for and let go, so what is measured and the shot are the mentions at rest.
+  await page.waitForFunction((view) => Boolean(document.querySelector(view)?.closest('[data-view]')?.contains(document.activeElement)), view, { timeout: 5000 });
+  await page.evaluate(() => document.activeElement?.blur());
+  await page.waitForSelector(`${view} .mg-mention-card`, { state: 'detached', timeout: 5000 });
   return { page, errors };
 }
 
