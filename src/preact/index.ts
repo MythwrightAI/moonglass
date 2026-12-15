@@ -343,3 +343,7 @@ export { DiagramView } from './diagram.tsx';
 export type { DiagramViewProps } from './diagram.tsx';
 export { CATEGORICAL, diagramFault, diagramSaid, diagramWidth, layDiagram, MOST_FITTED, ON_COLOUR, READABLE, toneColour } from '../core/diagram.ts';
 export type { Diagram, DiagramEdge, DiagramNode, LaidDiagram, LaidEdge, LaidNode } from '../core/diagram.ts';
+export { ModelStage } from './modelstage.tsx';
+export type { ModelStageProps } from './modelstage.tsx';
+export { figureSaid, floorOf, modelSizeSaid, wholeDistance } from '../core/model.ts';
+export type { ModelShown } from '../core/model.ts';

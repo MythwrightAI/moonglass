@@ -4,6 +4,20 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.178.0 (2026-12-15)
+
+A 3D model on its stage (moonglass-126, the last of M8's five parts).
+
+- `modelIn3d` (the three module) takes a model the app has read into a three object and draws it on the module's
+  surface: among the page's colours over a floor, turned, zoomed and moved by the keys and gestures every surface has, and
+  drawn only while something moves; it says how large the model is and how many triangles it has (decision 0172).
+- `ModelStage` draws Mythwright's stage round it: Reset view, Fit and Floor in a bar with the line, the room it is drawn
+  in, 0 to reset; with no model, that it is being read or why it cannot be drawn. The kit's parts never import three: the
+  two meet at `ModelShown`, which an app drawing its model another way can make too.
+- The figures are pure in `src/core/model.ts` (`modelSizeSaid`, `wholeDistance`, `floorOf`).
+- The demo's Model (from the palette), a small car built of boxes; `test/model.test.ts` and `test/model.mjs` with the shot
+  `model-stage`.
+
 ## 0.177.0 (2026-12-15)
 
 A diagram the app reads and the kit lays out (moonglass-126, the fourth of M8's five parts).

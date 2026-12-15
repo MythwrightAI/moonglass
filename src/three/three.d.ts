@@ -109,6 +109,16 @@ declare module 'three/webgpu' {
 
   export class Group extends Object3D {}
 
+  export class Box3 {
+    constructor();
+    min: Vector3;
+    max: Vector3;
+    setFromObject(object: Object3D, precise?: boolean): this;
+    isEmpty(): boolean;
+    getSize(target: Vector3): Vector3;
+    getCenter(target: Vector3): Vector3;
+  }
+
   export class Scene extends Object3D {
     background: Color | null;
     fog: Fog | null;
@@ -141,6 +151,9 @@ declare module 'three/webgpu' {
   }
 
   export class BufferGeometry {
+    index: { count: number } | null;
+    attributes: Record<string, { count: number } | undefined>;
+    drawRange: { start: number; count: number };
     setAttribute(name: string, attribute: BufferAttribute): this;
     getAttribute(name: string): BufferAttribute;
     setDrawRange(start: number, count: number): void;
@@ -211,6 +224,7 @@ declare module 'three/webgpu' {
 
   export class Mesh extends Object3D {
     constructor(geometry?: BufferGeometry, material?: Material);
+    readonly isMesh: true;
     geometry: BufferGeometry;
     material: Material;
   }

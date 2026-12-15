@@ -1,0 +1,70 @@
+/* A 3D model's stage (moonglass-126, M8; decision 0172), as Mythwright's client draws one (`files.css`): a bar 6 by 10 px
+   in on the panel's ground over a line, its buttons 4 by 6 px apart, the one pressed on the fourth grey, one that cannot
+   be pressed faded; the size at 12 px in figures of one width at its end; the room under it on the page's ground, what
+   it says in its middle. */
+.mg-model-stage {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  height: 100%;
+}
+
+.mg-model-bar {
+  display: flex;
+  flex-shrink: 0;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 6px;
+  padding: 6px 10px;
+  border-bottom: 1px solid var(--mg-line);
+  background: var(--mg-panel-solid, var(--mg-raised-solid));
+}
+
+.mg-model-grow {
+  flex: 1;
+}
+
+.mg-model-bar .mg-button[aria-pressed='true'] {
+  background: var(--mg-raised-solid);
+  color: var(--mg-text);
+}
+
+.mg-model-bar .mg-button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.mg-model-size {
+  color: var(--mg-faint);
+  font-size: calc(12px * var(--mg-size));
+  font-variant-numeric: tabular-nums;
+}
+
+.mg-model-room {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  background: var(--mg-page-ground, var(--mg-bg));
+  cursor: grab;
+}
+
+.mg-model-room:active {
+  cursor: grabbing;
+}
+
+.mg-model-canvas {
+  position: absolute;
+  inset: 0;
+}
+
+.mg-model-said {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  margin: 0;
+  padding: 20px;
+  place-content: center;
+  color: var(--mg-faint);
+  text-align: center;
+}

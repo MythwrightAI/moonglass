@@ -10,3 +10,5 @@ export type { ThreeLook } from './loop.ts';
 export { graphIn3d } from './graph.ts';
 export { simIn3d } from './sim.ts';
 export type { SimScene } from './sim.ts';
+export { modelIn3d } from './model.ts';
+export type { ModelScene } from './model.ts';

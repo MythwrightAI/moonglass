@@ -454,12 +454,16 @@ Mythwright's: 8 px over and under, things on the third grey or in the eight hues
 column scrolled, Open, Full screen and Code at its foot 22 px tall at 12 px, one with a link to nothing left as its code
 with why; Code by Enter and Space, opened whole by Enter and by a press, = and 0 in it, Esc back to Open, alike at flat;
 the shot `diagrams`),
+`node test/model.mjs` (the Model in grid iron: a 3D model's stage as Mythwright's, a bar 6 by 10 px in over a line with
+Reset view, Fit and Floor and how large it is and its triangles at 12 px, the model drawn by the three module and asking
+for no frame at rest, = nearer and 0 as first seen by the keys, Floor by Space, a stage reading and one that cannot draw
+saying so, alike at flat; the shot `model-stage`),
 `node test/frame.mjs` (the demo with no strip on its main group, Search among the rail's places, panels meeting on one line, with no rim
 a page to the dock's edges, and the Inbox's count gone once read; the shot `frame-bare`),
 `node test/desktop.mjs` (the frame's desktop chrome as the desktop window frames the demo: nothing in a browser, the
 top claimed, the three buttons flush with the corner, drag regions, edges, maximised, macOS's room kept) and
 `node test/shots.mjs` (the tabs in every look and the starter, into `docs/shots/`; look at them, and commit them).
-All one hundred and fifty-eight use `src/check/browser.mjs`.
+All one hundred and fifty-nine use `src/check/browser.mjs`.
 
 **Shots are held to baselines** (0026): every shot a check takes is compared with its baseline in
 `docs/shots/baseline/` as a person sees it (anti-aliasing forgiven, canvases and running figures hidden), and the
@@ -524,7 +528,8 @@ never a deletion.
   card a `MentionChip`, drawn through a mark or in a field, who it is and what it opens the app's (0168); a page's blocks in columns a `LayoutColumns`, its widths the
   app's as shares, moved by a handle or the keys and stacked when narrow (0169); a block of code's Run a `CodeRun` under
   Prose's own code through a fence's `code`, the app running it, asking first or refusing (0170); a diagram a `DiagramView` of what the app
-  read its text into, laid out by `layDiagram`, opened whole with the keys of every surface (0171); a page under it as a block where the app names it (`pageBlock`, 0079).
+  read its text into, laid out by `layDiagram`, opened whole with the keys of every surface (0171); a 3D model a `ModelStage`
+  round the three module's `modelIn3d` of what the app read, its acts and line Mythwright's (0172); a page under it as a block where the app names it (`pageBlock`, 0079).
 - **The desktop window is `moonglass-window`** (0049): an app runs in it unchanged; what it knows of the window is
   `src/core/desktop.ts` (`isDesktop()`), and its top is drawn by `desktopChrome()` (the kit's `TopBar` draws it), with
   `data-drag-region` on what moves the window. The window's crate keeps Mythwright's rules: no `unsafe`, clippy
