@@ -787,3 +787,14 @@
   border: 1px solid var(--mg-line);
   background: repeating-linear-gradient(90deg, var(--mg-raised-solid) 0 80px, transparent 80px 82px), var(--mg-page-ground, var(--mg-bg));
 }
+
+/* The Doing (demo/doing.tsx): a panel's width each, and the acts under them. */
+.demo-doing {
+  width: 460px;
+  max-width: 100%;
+}
+
+.demo-doing-acts {
+  display: flex;
+  gap: 8px;
+}

@@ -1,0 +1,184 @@
+/*
+ * What an agent is doing (moonglass-143): a short line beside a name, opening to the list. A line's state is its mark's
+ * shape (an empty ring, a ring with a dot in it, a tick in a disc) and its word; the colours only agree. Nothing moves
+ * but what changed, once.
+ */
+.mg-doing {
+  position: relative;
+  min-width: 0;
+  color: var(--mg-dim);
+  font-size: calc(13px * var(--mg-size));
+  line-height: var(--mg-line-height, 1.45);
+}
+
+.mg-doing-line {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  box-sizing: border-box;
+  max-width: 100%;
+  min-height: calc(28px * var(--mg-tall));
+  margin: 0;
+  padding: 0 calc(8px * var(--mg-density));
+  border: 0;
+  border-radius: var(--mg-radius-small);
+  color: inherit;
+  background: none;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    background var(--mg-fast) var(--mg-ease),
+    color var(--mg-fast) var(--mg-ease);
+}
+
+.mg-doing-line:hover {
+  color: var(--mg-text);
+  background: var(--mg-hover, color-mix(in srgb, var(--mg-text) 6%, transparent));
+}
+
+.mg-doing-name {
+  flex: none;
+  color: var(--mg-text);
+}
+
+.mg-doing-now {
+  display: flex;
+  gap: 0.3em;
+  min-width: 0;
+}
+
+.mg-doing-said {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mg-doing-count,
+.mg-doing-since {
+  flex: none;
+  color: var(--mg-faint);
+  font-variant-numeric: tabular-nums;
+  white-space: pre;
+}
+
+.mg-doing-turn {
+  flex: none;
+  width: 12px;
+  height: 12px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.4;
+  transition: transform var(--mg-fast) var(--mg-ease);
+}
+
+.mg-doing-line[aria-expanded='true'] .mg-doing-turn {
+  transform: rotate(180deg);
+}
+
+/* The list, scrolled in its own room where it is long. */
+.mg-doing-list {
+  box-sizing: border-box;
+  max-height: var(--mg-doing-most, 240px);
+  margin: 0;
+  padding: calc(4px * var(--mg-density)) calc(8px * var(--mg-density));
+  overflow: auto;
+  list-style: none;
+  color: var(--mg-dim);
+  font-size: calc(13px * var(--mg-size));
+  line-height: var(--mg-line-height, 1.45);
+}
+
+.mg-doing-step {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: calc(3px * var(--mg-density)) 0;
+}
+
+.mg-doing-step[data-state='doing'] {
+  color: var(--mg-text);
+}
+
+.mg-doing-text {
+  --mg-clamp-lines: 2;
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.mg-doing-state {
+  flex: none;
+  color: var(--mg-faint);
+  font-size: calc(12px * var(--mg-size));
+  line-height: calc(13px * var(--mg-size) * var(--mg-line-height, 1.45));
+}
+
+/* The marks, each a shape of its own. */
+.mg-doing-mark {
+  display: grid;
+  flex: none;
+  place-items: center;
+  height: calc(13px * var(--mg-size) * var(--mg-line-height, 1.45));
+}
+
+.mg-doing-mark .mg-step-mark {
+  display: grid;
+  place-items: center;
+  width: 12px;
+  height: 12px;
+}
+
+.mg-doing-mark .mg-step-mark[data-state='running'] {
+  background: none;
+}
+
+.mg-doing-mark .mg-step-mark[data-state='running']::after {
+  width: 4px;
+  height: 4px;
+  border-radius: var(--mg-radius-round);
+  background: var(--mg-accent);
+  content: '';
+}
+
+.mg-doing-mark .mg-step-mark[data-state='done']::after {
+  width: 5px;
+  height: 2.5px;
+  border-bottom: 1.5px solid var(--mg-panel-solid, Canvas);
+  border-left: 1.5px solid var(--mg-panel-solid, Canvas);
+  transform: translateY(-0.75px) rotate(-45deg);
+  content: '';
+}
+
+@media (forced-colors: active) {
+  .mg-doing-mark .mg-step-mark[data-state='running']::after {
+    background: CanvasText;
+  }
+
+  .mg-doing-mark .mg-step-mark[data-state='done']::after {
+    border-color: CanvasText;
+  }
+}
+
+/* What came since it was first drawn slides in, once. */
+.mg-doing [data-came],
+.mg-doing-list [data-came] {
+  animation: mg-doing-comes var(--mg-fast) var(--mg-ease);
+}
+
+@keyframes mg-doing-comes {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+
+/* Read out, not seen. */
+.mg-doing-voice {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

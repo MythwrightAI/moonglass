@@ -311,6 +311,8 @@ export type { CodeViewProps } from './code.tsx';
 export { codeLines as colouredLines, indented, INDENT, lineStarts, matchesIn, matchesOnLine, matchesSaid, matchStep, placeOf as codePlaceOf } from '../core/code.ts';
 export { ChoiceCards } from './choices.tsx';
 export type { ChoiceCard, ChoiceCardsProps } from './choices.tsx';
+export { Doing, DoingList } from './doing.tsx';
+export type { DoingListProps, DoingProps } from './doing.tsx';
 export { FramedPlayer, Sketch, Standing } from './played.tsx';
 export type { FramedPlayerProps, SketchProps, StandingProps, StandingStage } from './played.tsx';
 export { playedModel, simAsk, simAskAs, simHeard, simHello, simStateHeard, sinceSaid, sketchLines } from '../core/simplayed.ts';

@@ -4,6 +4,20 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.185.0 (2026-12-15)
+
+What an agent is doing: one line that opens to its steps (moonglass-143, for ArgoFab's argofab-73).
+
+- `Doing`: a name, then what is being done and how far ("Choosing the stack, 2 of 4"), opened to the list by a press, Enter
+  or Space and closed by Esc. `DoingList` is the list alone.
+- Each line is waiting, doing or done, told by its mark's shape and its word and never by colour alone. A long one folds to
+  two lines with "more"; a long list scrolls in its own room (`--mg-doing-most`, 240 px) with the one being done in view.
+- `sinceAfter`: how long the line being done has stood, said in whole minutes once it has stood that long. Nothing spins or
+  runs at rest.
+- A change slides in, at once with motion off, and is read out once as it settles; several at once are one.
+- The lines are the app's (`DoingStep`), in its order; with none, nothing is drawn. The rules are `src/core/doing.ts`.
+- The demo's Doing, from the palette; `test/doing.mjs` with the shot `doing`.
+
 ## 0.184.0 (2026-12-15)
 
 Pressing what opened a menu, a list or a popover again closes it, in every part (moonglass-141, from the owner).

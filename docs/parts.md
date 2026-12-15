@@ -2471,3 +2471,19 @@ sketchPicture(list, { width: 640, height: 400, ground: '#0d1324' });
   (`--mg-sketch-ground`, `-fill`, `-stroke`, `-gridline`), corners square, nothing eased.
 
 `test/sketch.test.ts`; `test/sketchcanvas.mjs` with the shot `sketch-canvas` (the demo's Sketch canvas).
+
+## What an agent is doing
+
+```tsx
+<Doing name={<strong>Claude</strong>} steps={steps} label="What Claude is doing" sinceAfter={60_000} />
+<DoingList steps={steps} label="Claude's steps" sinceAfter={60_000} />   // the list alone
+```
+
+- moonglass-143: one line, "Choosing the stack, 2 of 4", which a press, Enter or Space opens to the list under it and Esc
+  closes. A step is `{ id, text, state: 'waiting' | 'doing' | 'done', since? }`, the app's, in its order; with none,
+  nothing is drawn. Between two, the line says what is next; with all done, that they are.
+- `sinceAfter` (ms): once the step being done has stood that long since its `since`, the line says so in whole minutes.
+  Nothing spins: a part that has heard nothing says how long, and no more.
+- A change is read out once, as it settles. Drawn alone beside something that says the changes, the list is `silent`.
+- `opened` and `onOpened` where the app keeps whether it is open; the list's room is `--mg-doing-most`.
+- The rules are `src/core/doing.ts`; the demo's Doing, `test/doing.test.ts`, `test/doing.mjs`.
