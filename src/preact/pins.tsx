@@ -4,11 +4,17 @@
 // back). It keeps no pins itself: the editor hands them in and is told what was posted, answered and resolved.
 // Markers stay where they were put as the surface is resized (they are placed by fractions of its box). Esc closes
 // a dialogue; a marker is a button, reached with Tab.
+//
+// A comment may be on an area (moonglass-131): in comment mode a drag draws a box and the draft opens at its corner,
+// a click is still a spot; by the keys, with the keyboard on the surface, the arrows move a cursor, Enter begins a box
+// and Enter again ends it (a spot where it did not move), Esc leaves it. A pin on an area is drawn as its box, faint,
+// its number at its corner, lighter while its marker is pointed at or open.
 
 import type { ComponentChildren } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
-import type { Pin } from '../core/pins.ts';
-import { shownPins, sideOf, spotOf } from '../core/pins.ts';
+import type { Pin, PinArea } from '../core/pins.ts';
+import { focusLater } from '../core/keyboard.ts';
+import { AREA_DRAG_PX, areaOf, cursorMoved, isArea, shownPins, sideOf, spotOf } from '../core/pins.ts';
 import type { Sent } from './composer.tsx';
 import { Composer } from './composer.tsx';
 import { presenceProps, usePresence } from './presence.tsx';
@@ -17,8 +23,9 @@ export interface PinsProps {
   pins: readonly Pin[];
   /** Comment mode: a click on the surface places a pin instead of reaching it. */
   active: boolean;
-  /** Told a new pin's spot and what was written there; false (or a promise of it) keeps the dialogue open. */
-  onCreate: (spot: { x: number; y: number }, sent: Sent) => void | boolean | Promise<void | boolean>;
+  /** Told a new pin's spot (with its width and height where it is on an area) and what was written there; false (or a
+   *  promise of it) keeps the dialogue open. */
+  onCreate: (spot: { x: number; y: number; w?: number; h?: number }, sent: Sent) => void | boolean | Promise<void | boolean>;
   onReply: (id: string, sent: Sent) => void | boolean | Promise<void | boolean>;
   onResolve: (id: string, resolved: boolean) => void;
   /** Who is who in a thread: `person` and the others' names, as they are to be shown. */
@@ -29,7 +36,7 @@ export interface PinsProps {
   label?: string;
 }
 
-type Open = { kind: 'new'; x: number; y: number } | { kind: 'pin'; id: string } | null;
+type Open = { kind: 'new'; x: number; y: number; w?: number; h?: number } | { kind: 'pin'; id: string } | null;
 
 export function Pins({ pins, active, onCreate, onReply, onResolve, names = {}, onPlace, children, label = 'Comments' }: PinsProps) {
   const [open, setOpenDrawn] = useState<Open>(null);
@@ -58,12 +65,93 @@ export function Pins({ pins, active, onCreate, onReply, onResolve, names = {}, o
     if (!active && open?.kind === 'new') setOpen(null);
   }, [active]);
 
+  // An area being drawn, by the pointer or the keys, and the keys' cursor; a press that became a drag, whose click is not
+  // a spot.
+  const [drawing, setDrawing] = useState<PinArea | null>(null);
+  const [cursor, setCursor] = useState<{ x: number; y: number } | null>(null);
+  const [pointed, setPointed] = useState<string | null>(null);
+  const press = useRef<{ x: number; y: number; px: number; py: number; dragging: boolean } | null>(null);
+  const dragged = useRef(false);
+  const keyed = useRef<{ x: number; y: number } | null>(null);
+  const spotIn = (event: { clientX: number; clientY: number }) => spotOf(event.clientX, event.clientY, layer.current!.getBoundingClientRect());
+  // A draft's composer is given the keyboard as it is drawn, so what is typed next is the comment.
+  const toComposer = () => focusLater(() => layer.current?.querySelector<HTMLElement>('.mg-pin-dialog textarea'));
+  const draft = (area: PinArea) => {
+    const spot = isArea(area) ? area : { x: area.x, y: area.y };
+    setOpen({ kind: 'new', ...spot });
+    onPlace?.({ x: spot.x, y: spot.y });
+    toComposer();
+  };
+  useEffect(() => {
+    if (active) return;
+    press.current = null;
+    keyed.current = null;
+    setDrawing(null);
+    setCursor(null);
+  }, [active]);
+  const down = (event: PointerEvent) => {
+    if (!active || event.button !== 0 || event.target !== layer.current) return;
+    press.current = { ...spotIn(event), px: event.clientX, py: event.clientY, dragging: false };
+    dragged.current = false;
+    layer.current?.setPointerCapture?.(event.pointerId);
+  };
+  const move = (event: PointerEvent) => {
+    const from = press.current;
+    if (!from) return;
+    if (!from.dragging && Math.hypot(event.clientX - from.px, event.clientY - from.py) < AREA_DRAG_PX) return;
+    from.dragging = true;
+    setDrawing(areaOf(from, spotIn(event)));
+  };
+  const up = (event: PointerEvent) => {
+    const from = press.current;
+    press.current = null;
+    if (!from?.dragging) return;
+    dragged.current = true;
+    setDrawing(null);
+    draft(areaOf(from, spotIn(event)));
+  };
+  const keys = (event: KeyboardEvent) => {
+    if (!active || event.target !== layer.current || event.ctrlKey || event.metaKey || event.altKey) return;
+    const here = cursor ?? { x: 0.5, y: 0.5 };
+    if (event.key.startsWith('Arrow')) {
+      event.preventDefault();
+      const next = cursorMoved(here, event.key);
+      setCursor(next);
+      if (keyed.current) setDrawing(areaOf(keyed.current, next));
+    } else if (event.key === 'Enter') {
+      event.preventDefault();
+      if (!keyed.current) {
+        keyed.current = here;
+        setCursor(here);
+        setDrawing(areaOf(here, here));
+        return;
+      }
+      const area = areaOf(keyed.current, here);
+      keyed.current = null;
+      setDrawing(null);
+      setCursor(null);
+      draft(area);
+    } else if (event.key === 'Escape' && (keyed.current || drawing)) {
+      event.preventDefault();
+      event.stopPropagation();
+      keyed.current = null;
+      press.current = null;
+      setDrawing(null);
+    }
+  };
+
   const place = (event: MouseEvent) => {
     if (!active || !layer.current) return;
     event.preventDefault();
+    // The click a drag ends with is the drag's: its area is the draft.
+    if (dragged.current) {
+      dragged.current = false;
+      return;
+    }
     const spot = spotOf(event.clientX, event.clientY, layer.current.getBoundingClientRect());
     setOpen({ kind: 'new', ...spot });
     onPlace?.(spot);
+    toComposer();
   };
   const shown = shownPins(pins, resolvedToo);
   // The dialogue pops from its pin and leaves the same way, drawn as it was while it leaves.
@@ -79,7 +167,32 @@ export function Pins({ pins, active, onCreate, onReply, onResolve, names = {}, o
   return (
     <div class={`mg-pins ${active ? 'is-active' : ''}`} aria-label={label}>
       {children}
-      <div class="mg-pins-layer" ref={layer} onClick={place} aria-hidden={!active && !shown.length}>
+      <div
+        class="mg-pins-layer"
+        ref={layer}
+        onClick={place}
+        onPointerDown={down}
+        onPointerMove={move}
+        onPointerUp={up}
+        onKeyDown={keys}
+        tabIndex={active ? 0 : undefined}
+        aria-label={active ? 'Place a comment: a press for a spot or a drag for an area; the arrows move, Enter begins an area and Enter ends it, Esc leaves it' : undefined}
+        aria-hidden={!active && !shown.length}
+      >
+        {shown
+          .filter((one) => isArea(one) && !one.resolved)
+          .map((one) => (
+            <div
+              key={`area-${one.id}`}
+              class={`mg-pin-area ${pointed === one.id || (open?.kind === 'pin' && open.id === one.id) ? 'is-lit' : ''}`}
+              data-pin={one.id}
+              style={{ left: `${one.x * 100}%`, top: `${one.y * 100}%`, width: `${one.w! * 100}%`, height: `${one.h! * 100}%` }}
+              aria-hidden="true"
+            />
+          ))}
+        {open?.kind === 'new' && isArea(open) && <div class="mg-pin-area is-lit is-draft" style={{ left: `${open.x * 100}%`, top: `${open.y * 100}%`, width: `${open.w! * 100}%`, height: `${open.h! * 100}%` }} aria-hidden="true" />}
+        {drawing && <div class="mg-pin-area is-drawing" style={{ left: `${drawing.x * 100}%`, top: `${drawing.y * 100}%`, width: `${drawing.w * 100}%`, height: `${drawing.h * 100}%` }} aria-hidden="true" />}
+        {cursor && <div class="mg-pin-cursor" style={{ left: `${cursor.x * 100}%`, top: `${cursor.y * 100}%` }} aria-hidden="true" />}
         {shown.map((one) => (
           <button
             key={one.id}
@@ -88,6 +201,8 @@ export function Pins({ pins, active, onCreate, onReply, onResolve, names = {}, o
             style={{ left: `${one.x * 100}%`, top: `${one.y * 100}%` }}
             aria-label={`Pin ${one.number}${one.resolved ? ', resolved' : ''}: ${one.thread[0]?.text ?? ''}`}
             data-pin={one.id}
+            onPointerEnter={() => setPointed(one.id)}
+            onPointerLeave={() => setPointed((was) => (was === one.id ? null : was))}
             onClick={(event) => {
               event.stopPropagation();
               const now = asked.current;
@@ -131,7 +246,7 @@ export function Pins({ pins, active, onCreate, onReply, onResolve, names = {}, o
               placeholder={drawn?.kind === 'new' ? 'What should change here?' : 'Answer'}
               rows={5}
               onSend={async (sent) => {
-                const kept = open?.kind === 'new' ? await onCreate({ x: open.x, y: open.y }, sent) : chosen ? await onReply(chosen.id, sent) : true;
+                const kept = open?.kind === 'new' ? await onCreate(isArea(open) ? { x: open.x, y: open.y, w: open.w!, h: open.h! } : { x: open.x, y: open.y }, sent) : chosen ? await onReply(chosen.id, sent) : true;
                 if (kept === false) return false;
                 if (open?.kind === 'new') setOpen(null);
               }}

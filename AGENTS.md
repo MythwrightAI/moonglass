@@ -459,7 +459,9 @@ Reset view, Fit and Floor and how large it is and its triangles at 12 px, the mo
 for no frame at rest, = nearer and 0 as first seen by the keys, Floor by Space, a stage reading and one that cannot draw
 saying so, alike at flat; the shot `model-stage`),
 `node test/pins.mjs` (the Pins: a pin's thread opened by a press and by Enter and closed by Esc, an Esc in the same instant
-as the press that opens a thread or places a draft closing it, a resolved pin folded away until Show resolved, alike at
+as the press that opens a thread or places a draft closing it; a pin on an area its box, faint, its marker at its corner,
+lit as pointed at; in comment mode a drag drawing an area and its draft with the keyboard in its composer, a click still
+a spot, the arrows and Enter drawing one and Esc leaving it; a resolved pin folded away until Show resolved, alike at
 flat),
 `node test/frame.mjs` (the demo with no strip on its main group, Search among the rail's places, panels meeting on one line, with no rim
 a page to the dock's edges, and the Inbox's count gone once read; the shot `frame-bare`),
@@ -532,7 +534,8 @@ never a deletion.
   app's as shares, moved by a handle or the keys and stacked when narrow (0169); a block of code's Run a `CodeRun` under
   Prose's own code through a fence's `code`, the app running it, asking first or refusing (0170); a diagram a `DiagramView` of what the app
   read its text into, laid out by `layDiagram`, opened whole with the keys of every surface (0171); a 3D model a `ModelStage`
-  round the three module's `modelIn3d` of what the app read, its acts and line Mythwright's (0172); a page under it as a block where the app names it (`pageBlock`, 0079).
+  round the three module's `modelIn3d` of what the app read, its acts and line Mythwright's (0172); a comment pinned on a spot or an
+  area of any surface `Pins`, the area drawn by a drag or the keys (0173); a page under it as a block where the app names it (`pageBlock`, 0079).
 - **The desktop window is `moonglass-window`** (0049): an app runs in it unchanged; what it knows of the window is
   `src/core/desktop.ts` (`isDesktop()`), and its top is drawn by `desktopChrome()` (the kit's `TopBar` draws it), with
   `data-drag-region` on what moves the window. The window's crate keeps Mythwright's rules: no `unsafe`, clippy

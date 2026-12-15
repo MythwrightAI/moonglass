@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Pin } from '../src/core/pins.ts';
-import { nextNumber, shownPins, sideOf, spotOf } from '../src/core/pins.ts';
+import { areaOf, cursorMoved, isArea, nextNumber, shownPins, sideOf, spotOf } from '../src/core/pins.ts';
 
 const pin = (number: number, resolved = false): Pin => ({ id: `p${number}`, number, x: 0.5, y: 0.5, resolved, thread: [] });
 
@@ -27,4 +27,19 @@ test('resolved pins are folded away unless asked for', () => {
   const pins = [pin(1), pin(2, true)];
   assert.deepEqual(shownPins(pins, false).map((one) => one.id), ['p1']);
   assert.deepEqual(shownPins(pins, true).map((one) => one.id), ['p1', 'p2']);
+});
+
+test('two corners make an area either way round, held inside the surface, and one too small is a spot', () => {
+  const area = areaOf({ x: 0.6, y: 0.5 }, { x: 0.2, y: 1.4 });
+  assert.deepEqual([area.x, area.y, area.h], [0.2, 0.5, 0.5]);
+  assert.ok(Math.abs(area.w - 0.4) < 1e-12);
+  assert.equal(isArea({ w: 0.2, h: 0.3 }), true);
+  assert.equal(isArea({ w: 0.2, h: 0.005 }), false);
+  assert.equal(isArea({}), false);
+});
+
+test('the keys move the cursor a fiftieth of the surface an arrow, never off it, and nothing else moves it', () => {
+  assert.deepEqual(cursorMoved({ x: 0.5, y: 0.5 }, 'ArrowRight'), { x: 0.52, y: 0.5 });
+  assert.deepEqual(cursorMoved({ x: 0.5, y: 0.01 }, 'ArrowUp'), { x: 0.5, y: 0 });
+  assert.deepEqual(cursorMoved({ x: 0.5, y: 0.5 }, 'Enter'), { x: 0.5, y: 0.5 });
 });

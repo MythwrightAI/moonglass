@@ -4,6 +4,19 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.180.0 (2026-12-15)
+
+Pins knows areas: a comment on a box, drawn and drafted by the kit (moonglass-131, from ArgoFab's argofab-46).
+
+- A pin is a spot or an area: `Pin` keeps `w` and `h` (fractions of the surface, `x` and `y` its corner), and `onCreate`
+  is told them (decision 0173).
+- In comment mode a drag draws a dashed box and opens the draft at its corner; a click is still a spot. With the keyboard
+  on the surface the arrows move a cursor, Enter begins a box and Enter again ends it, Esc leaves it. A draft's composer
+  now takes the keyboard as it opens.
+- A pin on an area is drawn as its box, faint in the accent, its number at its corner, lighter while its marker is
+  pointed at or open. The sums are pure (`areaOf`, `cursorMoved`, `isArea`).
+- ArgoFab can drop its `ui/areas.tsx`. The demo's Pins has a pin on an area; `test/pins.mjs` covers areas.
+
 ## 0.179.0 (2026-12-15)
 
 Pins hears Esc from the instant a thread opens (moonglass-129, found by ArgoFab's argofab-47).
