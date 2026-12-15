@@ -15,6 +15,7 @@ import type { TemplateInfo, TemplateLayout, TemplateOptions } from '../core/temp
 import { layoutOf, optionsOf, readLayout, startingDock } from '../core/templates.ts';
 import type { Tier } from '../core/tiers.ts';
 import { applyTheme, applyTier, TIERS } from '../core/tiers.ts';
+import { bridgeTour } from '../core/tourbridge.ts';
 import { appearanceCommand, hearKeys, mac, Palette, Pill, Presence, SearchButton, ShortcutsSheet, TopBar, useHeard, wearAppearance, Workbench } from '../preact/index.ts';
 
 /** A menu of the bar: its name and its commands by id, `-` for a line between them. */
@@ -139,6 +140,12 @@ class Words {
   }
 }
 
+/**
+ * The word a template answers a guided tour in (decision 0165): a page that frames a template plays a tour over it with
+ * `framedTourPage(frame, TEMPLATE_TOUR_WORD)`.
+ */
+export const TEMPLATE_TOUR_WORD = 'moonglass';
+
 /** The keys going round dark, light and following the system in every template. */
 export const APPEARANCE_KEYS = 'alt+shift+l';
 
@@ -237,6 +244,7 @@ export function mountTemplate<O extends TemplateOptions>(template: Template<O>, 
     reset: () => app.setDock(() => startingDock(template, options)),
     listen: (one) => (heard.add(one), () => void heard.delete(one)),
     dispose: () => {
+      untour();
       unwear();
       unlisten();
       unkeys();
@@ -269,6 +277,8 @@ export function mountTemplate<O extends TemplateOptions>(template: Template<O>, 
     }
   };
   addEventListener('message', onMessage);
+  // A guided tour played over the template by the page that frames it, or by this page itself.
+  const untour = bridgeTour(TEMPLATE_TOUR_WORD);
   const unkeys = hearKeys(app);
   render(<Frame template={template} options={options} parts={parts} menus={menus} app={app} words={words} />, root);
   return handle;

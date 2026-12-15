@@ -218,7 +218,7 @@ try {
   await page.keyboard.press('Tab');
   await page.keyboard.press('Tab');
   await page.mouse.move(1270, 890);
-  const clip = await page.locator(`${view} .mg-sketch`).boundingBox();
+  const clip = await page.locator(`${view} .mg-slate`).boundingBox();
   await pictures.look(page, 'sketch-canvas', { clip: { x: Math.floor(clip.x) - 4, y: Math.floor(clip.y) - 4, width: Math.ceil(clip.width) + 8, height: Math.ceil(clip.height) + 8 } });
   await page.keyboard.press('g');
 
@@ -253,7 +253,7 @@ try {
   said(seeded && apartSeeded.length === 0 && unseeded && refused === 'Shape 1 has no kind a sketch draws: say box, text, line or picture.' && kept, `a seed is drawn as given (${apartSeeded.join('; ') || 'box for box'}) and taken back by Ctrl+Z; a wrong one refused ("${refused}") with nothing changed`);
 
   // Nothing of the part eases: no transition or animation on the slate or its row.
-  const eases = await page.evaluate((view) => [...document.querySelectorAll(`${view} .mg-sketch, ${view} .mg-sketch *`)].filter((one) => {
+  const eases = await page.evaluate((view) => [...document.querySelectorAll(`${view} .mg-slate, ${view} .mg-slate *`)].filter((one) => {
     const style = getComputedStyle(one);
     return style.transitionDuration.split(',').some((d) => parseFloat(d) > 0) || style.animationName !== 'none';
   }).map((one) => one.className.baseVal ?? one.className), view);

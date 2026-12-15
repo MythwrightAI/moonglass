@@ -62,6 +62,8 @@ know is said as a problem, as an option it does not have is, and the editor stil
 - Every template has the look switch in its View menu: Dark, Light and Follow the system (the first look), Alt+Shift+L
   going round them; the choice is kept for every template where the browser lets the page keep anything.
 - `label`: the small mark that says this is a prototype; `""` for none.
+- A guided tour (decision 0165): every template answers a tour in the word `moonglass` (`TEMPLATE_TOUR_WORD`). A page
+  that frames one plays a tour over it with `framedTourPage(frame, TEMPLATE_TOUR_WORD)` and `TourPlayer`.
 - `viewport`: how the panels lie against the main viewport (decision 0164). With `over`, the default, the image
   editor's canvas, the video editor's monitor and the simulation's stage lie under the whole dock. Resizing, folding,
   opening or closing a panel never rescales or moves them, and Fit (0) fits into the room no panel covers. With

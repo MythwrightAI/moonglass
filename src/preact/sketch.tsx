@@ -508,7 +508,7 @@ export function SketchCanvas({ width, height, shapes: given, onChange, onRefused
         ? `${KIND_NAMES[tool]}: drag on the slate, or the arrows and Enter`
         : `${ordered.length} ${ordered.length === 1 ? 'shape' : 'shapes'}`;
   return (
-    <div ref={root} class={`mg-sketch${own ? ` ${own}` : ''}`} style={{ '--mg-sketch-width': `${width}px` }}>
+    <div ref={root} class={`mg-slate${own ? ` ${own}` : ''}`} style={{ '--mg-sketch-width': `${width}px` }}>
       <SketchBar
         tool={tool}
         onTool={(next) => pickTool(next, false)}

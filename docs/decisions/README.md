@@ -210,3 +210,4 @@ that exists, and this index to every entry with its status and date.
 | [0162](0162-keyboard-focus-a-glow-that-glides-with-the-mark.md) | Keyboard focus is a soft glow, and glides with a row's mark | accepted | 2026-12-14 |
 | [0163](0163-a-sketch-canvas.md) | A sketch canvas | accepted | 2026-12-14 |
 | [0164](0164-panels-lie-over-the-main-viewport.md) | Panels lie over the main viewport | accepted | 2026-12-14 |
+| [0165](0165-a-guided-tour-played-inside-its-frame.md) | A guided tour played inside its frame | accepted | 2026-12-14 |

@@ -27,6 +27,9 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { withPaletteScript } from '$here/src/core/framepalette.ts';
 writeFileSync('$here/dist/palettepage.html', withPaletteScript(readFileSync('$here/demo/palettepage.html', 'utf8'), 'moonglass-demo'));
 "
+# The image editor as one file (scripts/template.mjs), which the demo's Tour plays a guided tour over in a frame of no
+# origin (moonglass-122): the template answers the tour in the kit's word.
+[ "${1:-}" = --watch ] || MOONGLASS_NODE_MODULES=$modules node "$here/scripts/template.mjs" image-editor --out "$here/dist/tourpage.html" --title "Harbour poster" >/dev/null
 mode=--minify
 [ "${1:-}" = --watch ] && mode=--watch
 # The starter is built too, into dist/starter/, so it is known to bundle (and served beside the demo).

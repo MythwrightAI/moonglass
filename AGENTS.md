@@ -426,12 +426,17 @@ refusal; the slate as a PNG with nothing fetched; nothing eased; the shot `sketc
 folded by the keys and one closed and opened changing nothing in it, Fit and F into the room no panel covers, at full,
 reduced and flat with reduced motion; `beside` as before; the video editor's monitor kept as the timeline grows; the shot
 `viewport-over`),
+`node test/tour.mjs` (the demo's Tour: a guided tour over the image editor in a frame of no origin, through its messages:
+the card's count with the keyboard on it, → Enter ← Space and Esc, the tools lit where the page says they stand, a tool
+and a tab pressed in the page, a step waiting for the page and holding, the panels' edge dragged, words typed into the
+search, left and done told to the app, at full, reduced and flat with reduced motion, by the pointer to the end, a page
+with no answer refused, nothing fetched; the shot `tour-step`),
 `node test/frame.mjs` (the demo with no strip on its main group, Search among the rail's places, panels meeting on one line, with no rim
 a page to the dock's edges, and the Inbox's count gone once read; the shot `frame-bare`),
 `node test/desktop.mjs` (the frame's desktop chrome as the desktop window frames the demo: nothing in a browser, the
 top claimed, the three buttons flush with the corner, drag regions, edges, maximised, macOS's room kept) and
 `node test/shots.mjs` (the tabs in every look and the starter, into `docs/shots/`; look at them, and commit them).
-All one hundred and fifty-one use `src/check/browser.mjs`.
+All one hundred and fifty-two use `src/check/browser.mjs`.
 
 **Shots are held to baselines** (0026): every shot a check takes is compared with its baseline in
 `docs/shots/baseline/` as a person sees it (anti-aliasing forgiven, canvases and running figures hidden), and the
@@ -515,6 +520,8 @@ never a deletion.
   draws on, its pace from the manners (`src/core/backdrop.ts`), never a loop or a rate of its own.
 - **The dock's main viewport lies under its panels** (0164): `Workbench`'s `main` names it and `viewport` (or the
   token) says `over` or `beside`; a surface fits into `roomOf` and draws what stays put in `keptOf`.
+- **A guided tour is data** (0165): `readTour`'s steps played by `TourPlayer` over a page, in a frame of no origin
+  through `framedTourPage` and the page's `bridgeTour` (a template's in `TEMPLATE_TOUR_WORD`), or over its own page.
 - **An editor template is data plus parts** (0017): its panels, dock and options as data (`info.ts`, pure, tested
   in `test/templates.test.ts`), its parts registering views, commands, keys and menus; the common changes go through
   its options, never its code. It keeps the kit's rules, and comes with its checks and shots. See

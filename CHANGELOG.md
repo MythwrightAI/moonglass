@@ -4,6 +4,22 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.166.0 (2026-12-14)
+
+A guided tour of a page, played inside its frame (moonglass-122, the owner's words; decision 0165), for ArgoFab.
+
+- A tour is plain data (`readTour`): steps of a target, what happens (point, press, type words, drag to, wait until the
+  page shows a selector), a title and a line, and whether the step holds for the person; and a pace.
+- `TourPlayer` lights the target with the rest dimmed, glides a pointer to it and presses, and says the words in a card
+  with the count, Back, Pause, Next and Leave (← Space → Enter Esc). It goes on by itself at the pace, and tells the
+  app done or left and at which step. At reduced, flat and with calm motion nothing glides.
+- Over a page in a frame of no origin by messages (`framedTourPage`; the page's side `bridgeTour`, or `tourScript`
+  written in), a page with no answer refused in a sentence; or over its own page (`ownTourPage`). Every template
+  answers in `TEMPLATE_TOUR_WORD`.
+- The demo's Tour plays one over the image editor; `test/tour.test.ts`; `test/tour.mjs` with the shot `tour-step`.
+- Fixed: the sketch canvas (0.164.0) and a visual's sketch (0160) both drew `.mg-sketch`, so the visual's sketch was
+  drawn as wide as its content and the canvas with a dashed edge. The canvas's root is now `.mg-slate`.
+
 ## 0.165.0 (2026-12-14)
 
 Panels lie over the main viewport (moonglass-121, the owner's words; decision 0164).

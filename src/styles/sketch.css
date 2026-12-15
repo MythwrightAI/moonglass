@@ -4,7 +4,7 @@
    finds what is under the pointer, so a line is pressed within a few pixels. The chosen shape, its handles, the guides
    and the room to its neighbours are the design canvas's marks. Nothing here moves by itself, so nothing here eases. */
 
-.mg-sketch {
+.mg-slate {
   --mg-sketch-ground: var(--mg-panel-solid);
   --mg-sketch-fill: var(--mg-raised-solid);
   --mg-sketch-stroke: var(--mg-text);
