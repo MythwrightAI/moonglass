@@ -4,6 +4,21 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.164.0 (2026-12-14)
+
+A sketch canvas (moonglass-120, decision 0163), for ArgoFab's Design your own.
+
+- `SketchCanvas` is a blank slate of the app's size with Select, Box, Text, Line and Picture, a swatch for the fill
+  and one for the stroke, a grid that can be shown, and undo and redo.
+- Shapes are drawn by dragging, chosen, moved and resized by handles. They snap to the others' and the slate's edges
+  and centres with guides, and to the grid where it shows.
+- Everything is reachable by the keymap too (`sketchKeys`): a tool by its letter, the arrows and Enter to draw, Tab
+  along the shapes, Alt and the arrows to resize, Delete, Ctrl+Z, and Ctrl+Shift+Z or Ctrl+Y.
+- It takes and gives a list of shapes (kind, x, y, w, h, text, fill, stroke, order) and can be seeded with one. A
+  wrong list is refused in a sentence. `sketchPicture` paints the slate to a PNG with nothing fetched.
+- `History.replace` keeps a change that is still going on as one step.
+- The demo's Sketch canvas; `test/sketch.test.ts`; `test/sketchcanvas.mjs` with the shot `sketch-canvas`.
+
 ## 0.163.0 (2026-12-14)
 
 Keyboard focus as a soft glow, gliding with a row's mark (moonglass-116 and 117, the owner's words; decision 0162).

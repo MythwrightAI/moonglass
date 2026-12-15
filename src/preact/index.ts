@@ -64,6 +64,15 @@ export { CHECKER, ColourPicker, swatchGround, usePicked } from './colourpicker.t
 export type { ColourPickerProps, PickedColour } from './colourpicker.tsx';
 export { Swatch, SwatchPair } from './swatch.tsx';
 export type { SwatchPairProps, SwatchProps } from './swatch.tsx';
+export { SketchCanvas, sketchPicture } from './sketch.tsx';
+export type { SketchCanvasProps, SketchControl } from './sketch.tsx';
+export { SketchBar, SKETCH_ICONS } from './sketchbar.tsx';
+export type { SketchBarProps } from './sketchbar.tsx';
+export { boxOf as sketchBoxOf, hexOfComputed, intoBox as sketchIntoBox, KIND_NAMES as SKETCH_KIND_NAMES, readShapes as readSketchShapes, SKETCH_KINDS, SKETCH_TOOLS, shapeSaid as sketchShapeSaid, snapSketch } from '../core/sketch.ts';
+export type { SketchKind, SketchShape, SketchTool } from '../core/sketch.ts';
+export { SKETCH_BINDINGS, SKETCH_COMMANDS, SKETCH_CONTEXT, sketchKeys } from '../core/sketchkeys.ts';
+export { paintSketch, wrapped as sketchWrapped } from '../core/sketchpaint.ts';
+export type { PaintContext as SketchPaintContext, PaintOptions as SketchPaintOptions } from '../core/sketchpaint.ts';
 export { TableViews } from './views.tsx';
 export type { ColumnMenu, DrawnView, TableViewsProps } from './views.tsx';
 export { changed, drafted, keeps, matchesFilter, OPS, ruleSaid, searched, sortRows, viewedFields, viewedRows, viewedSource } from '../core/views.ts';

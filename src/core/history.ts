@@ -47,6 +47,17 @@ export class History<T> {
     this.tell();
   }
 
+  /**
+   * The step that is now given `state` in place of its own, with nothing dropped or added: a change still going on (a
+   * colour being picked, moving live) kept as the one step it will be undone as. At the first step, a new step is made.
+   */
+  replace(state: T, label: string): void {
+    if (this.at === 0) return this.push(state, label);
+    if (state === this.now) return;
+    this.steps[this.at] = { label, state };
+    this.tell();
+  }
+
   /** The state before, or `null` where there is none. */
   undo(): T | null {
     if (!this.canUndo) return null;
