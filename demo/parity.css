@@ -670,3 +670,36 @@
   border: 1px solid var(--mg-line-strong);
   border-radius: var(--mg-radius);
 }
+
+/* The Fences (demo/fences.tsx, moonglass-125): a tally the app draws in a fenced block's place. */
+.demo-fences {
+  padding: 16px 20px;
+  max-width: 640px;
+}
+
+.demo-tally {
+  display: grid;
+  gap: 6px;
+  padding: 10px 12px;
+  border: 1px solid var(--mg-line);
+  border-radius: var(--mg-radius);
+}
+
+.demo-tally-row {
+  display: grid;
+  grid-template-columns: 80px 1fr 32px;
+  align-items: center;
+  gap: 10px;
+  font-size: calc(12.5px * var(--mg-size));
+}
+
+.demo-tally-bar {
+  height: 10px;
+  background: var(--mg-accent);
+}
+
+.demo-tally-count {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  color: var(--mg-dim);
+}

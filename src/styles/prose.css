@@ -21,7 +21,8 @@
 .mg-prose blockquote,
 .mg-prose .mg-prose-code,
 .mg-prose .mg-prose-table,
-.mg-prose .mg-prose-html {
+.mg-prose .mg-prose-html,
+.mg-prose .mg-prose-fence {
   margin: 0 0 calc(var(--mg-prose-gap, 12px) * var(--mg-density));
 }
 
@@ -551,4 +552,16 @@ a.mg-page-line:focus-visible {
 
 .mg-prose[data-look='article'] > :first-child {
   margin-top: 0;
+}
+
+/* A fenced block the app draws itself (moonglass-125), in the block's place and with a code block's room round it; one
+   that failed as it was drawn is the code, with the failure said under it in the error ink. */
+.mg-prose-fence {
+  min-width: 0;
+}
+
+.mg-prose-fence-said {
+  margin: 4px 0 0;
+  color: var(--mg-error);
+  font-size: calc(12px * var(--mg-size, 1));
 }

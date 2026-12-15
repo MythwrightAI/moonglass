@@ -4,6 +4,16 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.171.0 (2026-12-15)
+
+Prose lets an app draw a fenced block (moonglass-125, mythwright-client's gap 298).
+
+- `Prose`'s `fences`: a drawing for each language the app knows (` ```diagram `, a model, a block that runs), handed the
+  block's words and drawn in the block's place as elements, never as HTML. One that answers `null` leaves the block to
+  Prose's own code drawing; one that fails as it draws leaves it as code with the failure said under it.
+- The demo's Fences (from the palette): a tally drawn as bars, a YAML block left as code, a drawing that fails.
+- `test/fences.mjs` with the shot `prose-fences`.
+
 ## 0.170.0 (2026-12-15)
 
 The look switch's words and order are the app's to say (moonglass-124, mythwright-client's gap 297).

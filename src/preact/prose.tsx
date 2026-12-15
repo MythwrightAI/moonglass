@@ -5,6 +5,7 @@
 
 import { Glyph } from './glyphs.tsx';
 import type { ComponentChildren, JSX } from 'preact';
+import { Component } from 'preact';
 import { useMemo, useRef, useState } from 'preact/hooks';
 import { highlight } from '../core/highlight.ts';
 import type { Block, Inline, MarkdownDocument, MarkMatcher } from '../core/markdown.ts';
@@ -58,8 +59,17 @@ export interface ProseProps {
   newPageLook?: 'line' | 'button';
   /** Where "New page" stands: under the last page block (the usual), or after everything the page says (gap 236). */
   newPageAt?: 'pages' | 'end';
+  /**
+   * Fenced blocks the app draws itself (moonglass-125), by the fence's language (` ```diagram `): a diagram, a model, a
+   * block that runs. Each is handed the block's words and drawn in its place as elements, never as HTML; one that answers
+   * `null`, or fails as it draws, leaves the block to Prose's own code drawing, a failure said under it.
+   */
+  fences?: Readonly<Record<string, ProseFence>>;
   class?: string;
 }
+
+/** What draws a fenced block of one language: its words in, elements out, or `null` for Prose's own code drawing. */
+export type ProseFence = (block: { lang: string; text: string; index: number }) => ComponentChildren | null;
 
 export interface ProseMark extends MarkMatcher {
   draw: (match: readonly string[]) => ComponentChildren;
@@ -77,6 +87,8 @@ interface Drawing {
   props: ProseProps;
   prefix: string;
   tasks: number;
+  /** How many fenced blocks the app has drawn so far, each's index. */
+  fenced: number;
   /** How many times each footnote has been referred to so far, for each reference's own anchor. */
   refs: Map<string, number>;
   numbers: Map<string, number>;
@@ -161,6 +173,49 @@ function inline(nodes: readonly Inline[], drawing: Drawing): ComponentChildren[]
       }
     }
   });
+}
+
+/**
+ * A fenced block the app draws, in the block's place: what it draws, or Prose's own code drawing where it draws nothing,
+ * and where it fails as it draws, with the failure said under it in a sentence.
+ */
+class FencedBlock extends Component<{ lang: string; fallback: ComponentChildren; children: () => ComponentChildren | null }, { failed: string | null }> {
+  override state = { failed: null as string | null };
+  override componentDidCatch(error: unknown): void {
+    this.setState({ failed: error instanceof Error ? error.message : String(error) });
+  }
+  override render() {
+    const { lang, fallback, children } = this.props;
+    if (this.state.failed !== null) {
+      return (
+        <div class="mg-prose-fence-failed">
+          {fallback}
+          <p class="mg-prose-fence-said" role="status">
+            The {lang} block could not be drawn: {this.state.failed}
+          </p>
+        </div>
+      );
+    }
+    let drawn: ComponentChildren | null;
+    try {
+      drawn = children();
+    } catch (error) {
+      return (
+        <div class="mg-prose-fence-failed">
+          {fallback}
+          <p class="mg-prose-fence-said" role="status">
+            The {lang} block could not be drawn: {error instanceof Error ? error.message : String(error)}
+          </p>
+        </div>
+      );
+    }
+    if (drawn === null || drawn === undefined) return <>{fallback}</>;
+    return (
+      <div class="mg-prose-fence" data-lang={lang}>
+        {drawn}
+      </div>
+    );
+  }
 }
 
 /** A block of code: its language, Copy, and its words marked by the plain highlighter. */
@@ -263,8 +318,18 @@ function blocks(list: readonly Block[], drawing: Drawing, tight = false): Compon
             {one.text}
           </pre>
         );
-      case 'code':
-        return <CodeBlock key={at} lang={one.lang} text={one.text} copy={drawing.props.copy} />;
+      case 'code': {
+        const fence = one.lang ? drawing.props.fences?.[one.lang] : undefined;
+        const own = <CodeBlock key={at} lang={one.lang} text={one.text} copy={drawing.props.copy} />;
+        if (!fence) return own;
+        const index = drawing.fenced;
+        drawing.fenced += 1;
+        return (
+          <FencedBlock key={at} lang={one.lang} fallback={own}>
+            {() => fence({ lang: one.lang, text: one.text, index })}
+          </FencedBlock>
+        );
+      }
       case 'table':
         return (
           <div key={at} class="mg-prose-table" tabIndex={0} role="region" aria-label="Table">
@@ -323,7 +388,7 @@ function blocks(list: readonly Block[], drawing: Drawing, tight = false): Compon
 export function Prose(props: ProseProps): JSX.Element {
   const doc = useMemo(() => props.doc ?? parseMarkdown(props.source ?? ''), [props.doc, props.source]);
   const prefix = props.id ?? 'prose';
-  const drawing: Drawing = { props, prefix, tasks: 0, refs: new Map(), numbers: new Map(doc.footnotes.map((note) => [note.label.toLowerCase(), note.number])) };
+  const drawing: Drawing = { props, prefix, tasks: 0, fenced: 0, refs: new Map(), numbers: new Map(doc.footnotes.map((note) => [note.label.toLowerCase(), note.number])) };
   const body = blocks(doc.blocks, drawing);
   // "New page" under the last page block, where the app offers one.
   if (props.onNewPage) {
