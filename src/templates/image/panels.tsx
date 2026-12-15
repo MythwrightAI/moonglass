@@ -9,7 +9,7 @@ import type { ImmediatePanel } from '../../core/immediate.ts';
 import { panel } from '../../core/immediate.ts';
 import { propertyGrid } from '../../core/props.ts';
 import type { PropertyGrid } from '../../core/props.ts';
-import { ImmediateView, ToolStrip, useHeard } from '../../preact/index.ts';
+import { ImmediateView, SwatchPair, ToolStrip, useHeard } from '../../preact/index.ts';
 import type { CanvasStatus } from './canvas.ts';
 import { canvasSurface } from './canvas.ts';
 import type { AdjustmentId, ShapeKind } from './info.ts';
@@ -316,9 +316,21 @@ export function ToolsRail({ app, model }: { app: MoonGlass; model: ImageModel })
   return (
     <>
       <ToolStrip app={app} icon={icon} vertical label="Tools" />
-      <div class="it-colours" {...tooltip('Brush and background colours: X swaps them, D resets')}>
-        <button type="button" class="it-back" style={{ background: model.brush.back }} aria-label="Swap colours" onClick={() => app.run('image.colours.swap')} />
-        <button type="button" class="it-front" style={{ background: model.brush.colour }} aria-label="Swap colours" onClick={() => app.run('image.colours.swap')} />
+      <div class="it-colours">
+        <SwatchPair
+          front={model.brush.colour}
+          back={model.brush.back}
+          labels={{ front: 'Brush colour', back: 'Background colour' }}
+          onChange={(which, colour) => {
+            if (which === 'front') model.brush.colour = colour;
+            else model.brush.back = colour;
+            model.tell(false);
+          }}
+          onSwap={() => app.run('image.colours.swap')}
+          onReset={() => app.run('image.colours.reset')}
+          swapSaid="Swap the colours (X)"
+          resetSaid="Default colours (D)"
+        />
       </div>
     </>
   );
@@ -355,7 +367,7 @@ export function OptionsBar({ app, model, swatches, shapes }: { app: MoonGlass; m
           {range('Hardness', Math.round(model.brush.hardness * 100), 0, 100, (n) => (model.brush.hardness = n / 100), `${Math.round(model.brush.hardness * 100)}%`)}
           {range('Opacity', Math.round(model.brush.opacity * 100), 1, 100, (n) => (model.brush.opacity = n / 100), `${Math.round(model.brush.opacity * 100)}%`)}
           {tool === 'brush' && (
-            <span class="io-swatches" role="radiogroup" aria-label="Brush colour">
+            <span class="io-swatches" role="radiogroup" aria-label="Brush colour" data-offered="">
               {swatches.map((one) => (
                 <button key={one} type="button" role="radio" aria-checked={model.brush.colour === one} aria-label={one} style={{ background: one }} onClick={() => ((model.brush.colour = one), model.tell(false))} />
               ))}

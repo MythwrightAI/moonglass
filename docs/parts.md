@@ -2414,3 +2414,20 @@ wearAppearance(app, { init: 'dark' });                    // where it starts bef
   Alt+Shift+L; `wearLooks` wears the switch with the look's words.
 
 `test/lookwords.test.ts`; `test/appearance.mjs` with the shot `system-light` (the image template, light).
+
+## A colour's transparency, and the one swatch
+
+```tsx
+<ColourField label="Overlay" alpha value={overlay} onChange={setOverlay} />   // a strip, #rrggbbaa or rgba()
+<Swatch label="Accent" value={accent} onChange={setAccent} onPress={choose} /> // double press, Enter or Space: the picker
+<Swatch label="Shown only" value="#8a5cd8" picker={false} />
+<SwatchPair front={ink} back={paper} onChange={(which, colour) => …} onSwap={swap} onReset={reset} />
+```
+
+- Decision 0159 (moonglass-100 and 103): `alpha` adds a transparency strip over a checkerboard, the colour given in the
+  form it came (`#rrggbbaa`, `rgba()`), a solid one as written; `opened` starts with the picker open. A swatch's single
+  press is the app's; a double press, Enter or Space opens the picker beside it, live, Enter keeping and Esc putting
+  back. The image template's colours and the design inspector's colour are swatches; `readColourAlpha`,
+  `colourWritten` and `swatchGround` are the rules.
+
+`test/field.test.ts`; `test/swatches.mjs` with the shot `swatch-picker` (the demo's Swatches).

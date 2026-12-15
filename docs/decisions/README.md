@@ -204,3 +204,4 @@ that exists, and this index to every entry with its status and date.
 | [0156](0156-a-page-played-in-a-frame-and-what-stands-while-it-is-made.md) | A page played in a frame, a frame from an address, and what stands while a thing is made | accepted | 2026-12-14 |
 | [0157](0157-a-framed-pages-palette.md) | A framed page's palette, said by the page and changed by the host | accepted | 2026-12-14 |
 | [0158](0158-the-system-look-and-the-look-switch.md) | The system look and the look switch | accepted | 2026-12-14 |
+| [0159](0159-a-colours-transparency-and-the-one-swatch.md) | A colour's transparency, and the one swatch | accepted | 2026-12-14 |

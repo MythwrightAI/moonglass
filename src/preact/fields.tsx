@@ -10,7 +10,8 @@ import type { ComponentChildren, VNode } from 'preact';
 import { cloneElement, Fragment, toChildArray } from 'preact';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import type { Day } from '../core/field.ts';
-import { colourStep, dateStep, hexOf, hsvOf, monthGrid, offered, partsOf, readColour, readDay, rgbOf, tagKey } from '../core/field.ts';
+import { colourWritten, dateStep, hexOf, monthGrid, offered, partsOf, readColourAlpha, readDay, tagKey } from '../core/field.ts';
+import { ColourPicker, swatchGround, usePicked } from './colourpicker.tsx';
 import { menuPlace, menuStep, typeahead } from '../core/menu.ts';
 import { presenceProps, usePresence } from './presence.tsx';
 
@@ -494,34 +495,25 @@ export function DateField({ value, onChange, onProblem, label, today = new Date(
 
 /**
  * A colour field: a swatch and the colour as hex, and a picker below (the swatch, or Alt+↓): a square of saturation
- * and value moved by the pointer or the arrows (Shift a tenth), a hue slider, the swatches offered.
+ * and value moved by the pointer or the arrows (Shift a tenth), a hue slider, the swatches offered. With `alpha`
+ * (moonglass-100) a transparency strip too, the colour taken and given with it (`#rrggbbaa`, or `rgba()` where it was
+ * written so) over a checkerboard where it is see-through; a colour with none stays as it is written. `opened` starts
+ * with the picker open.
  */
-export function ColourField({ value, onChange, label, swatches = [], id, ...rest }: { value: string; onChange: (hex: string) => void; label: string; swatches?: readonly string[]; id?: string; 'aria-describedby'?: string; 'aria-invalid'?: boolean }) {
-  const [open, setOpen] = useState(false);
+export function ColourField({ value, onChange, label, swatches = [], alpha = false, opened = false, id, ...rest }: { value: string; onChange: (colour: string) => void; label: string; swatches?: readonly string[]; alpha?: boolean; opened?: boolean; id?: string; 'aria-describedby'?: string; 'aria-invalid'?: boolean }) {
+  const [open, setOpen] = useState(opened);
   const [words, setWords] = useState(value);
   const holder = useRef<HTMLDivElement>(null);
   const square = useRef<HTMLDivElement>(null);
-  const rgb = readColour(value) ?? { r: 0, g: 0, b: 0 };
-  const [hsv, setHsv] = useState(hsvOf(rgb));
-  useEffect(() => {
-    setWords(value);
-    const now = readColour(value);
-    if (now && hexOf(rgbOf(hsv)) !== hexOf(now)) setHsv(hsvOf(now));
-  }, [value]);
+  const picked = usePicked(value, onChange, alpha);
+  useEffect(() => setWords(value), [value]);
   useEffect(() => {
     if (open) requestAnimationFrame(() => square.current?.focus());
   }, [open]);
-  const set = (next: typeof hsv) => {
-    setHsv(next);
-    onChange(hexOf(rgbOf(next)));
-  };
-  const fromPointer = (event: PointerEvent) => {
-    const box = square.current!.getBoundingClientRect();
-    set({ ...hsv, s: Math.max(0, Math.min(1, (event.clientX - box.left) / box.width)), v: Math.max(0, Math.min(1, 1 - (event.clientY - box.top) / box.height)) });
-  };
+  const shut = () => (setOpen(false), holder.current?.querySelector<HTMLElement>('.mg-colour-swatch')?.focus());
   return (
     <div ref={holder} class="mg-colourfield">
-      <button type="button" class="mg-colour-swatch" style={{ background: value }} aria-label={`Choose ${label.toLowerCase()}: ${value}`} aria-expanded={open} onClick={() => setOpen(!open)} />
+      <button type="button" class="mg-colour-swatch" style={swatchGround(value)} aria-label={`Choose ${label.toLowerCase()}: ${value}`} aria-expanded={open} onClick={() => setOpen(!open)} />
       <input
         id={id}
         class="mg-input"
@@ -532,43 +524,14 @@ export function ColourField({ value, onChange, label, swatches = [], id, ...rest
         spellcheck={false}
         onInput={(event) => {
           setWords(event.currentTarget.value);
-          const now = readColour(event.currentTarget.value);
-          if (now) onChange(hexOf(now));
+          const now = readColourAlpha(event.currentTarget.value);
+          if (now) onChange(alpha ? colourWritten(now.rgb, now.a, now.written) : hexOf(now.rgb));
         }}
         onBlur={() => setWords(value)}
         onKeyDown={(event) => event.key === 'ArrowDown' && event.altKey && (event.preventDefault(), setOpen(true))}
       />
       <Popover open={open} anchor={() => holder.current} close={() => setOpen(false)} class="mg-colourpicker" label={`${label}: a picker`}>
-        <div
-          ref={square}
-          class="mg-colour-square"
-          role="slider"
-          tabIndex={0}
-          aria-label="Saturation and value"
-          aria-valuetext={`saturation ${Math.round(hsv.s * 100)}%, value ${Math.round(hsv.v * 100)}%`}
-          style={{ background: `linear-gradient(to top, #000, transparent), linear-gradient(to right, #fff, hsl(${hsv.h} 100% 50%))` }}
-          onPointerDown={(event) => {
-            (event.currentTarget as HTMLElement).setPointerCapture(event.pointerId);
-            fromPointer(event);
-          }}
-          onPointerMove={(event) => event.buttons && fromPointer(event)}
-          onKeyDown={(event) => {
-            event.stopPropagation();
-            const next = colourStep(hsv, event.key, event.shiftKey);
-            if (next) return (event.preventDefault(), set(next));
-            if (event.key === 'Escape' || event.key === 'Enter') (event.preventDefault(), setOpen(false), holder.current?.querySelector<HTMLElement>('.mg-colour-swatch')?.focus());
-          }}
-        >
-          <span class="mg-colour-point" style={{ left: `${hsv.s * 100}%`, top: `${(1 - hsv.v) * 100}%` }} />
-        </div>
-        <input class="mg-colour-hue" type="range" min={0} max={359} value={Math.round(hsv.h)} aria-label="Hue" onInput={(event) => set({ ...hsv, h: Number(event.currentTarget.value) })} />
-        {swatches.length > 0 && (
-          <div class="mg-colour-swatches" role="group" aria-label="Swatches">
-            {swatches.map((one) => (
-              <button key={one} type="button" style={{ background: one }} aria-label={one} aria-pressed={one.toLowerCase() === value.toLowerCase()} onClick={() => (onChange(one), setOpen(false))} />
-            ))}
-          </div>
-        )}
+        <ColourPicker picked={picked} value={value} alpha={alpha} swatches={swatches} square={square} onSwatch={(one) => (onChange(one), setOpen(false))} onLeave={shut} />
       </Popover>
     </div>
   );

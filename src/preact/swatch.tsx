@@ -1,0 +1,156 @@
+// A colour swatch (moonglass-103, decision 0159): the one part every swatch in the kit and its templates is drawn
+// with, so a colour shown is a colour that can be changed where it is. A single press is the app's (choosing which of
+// a pair is the one in use); a double press, or Enter or Space with the keys on it, opens the colour field's picker
+// beside it, the colour changing as it moves, Enter or a press outside keeping it, Esc putting back what it was.
+// `picker={false}` is a swatch that only shows. `SwatchPair` is two overlapping, as an image editor's brush and
+// background colours, with a swap and a reset of the app's beside them.
+
+import { useEffect, useRef, useState } from 'preact/hooks';
+import { colourWritten, hexOf, readColourAlpha } from '../core/field.ts';
+import { ColourPicker, swatchGround, usePicked } from './colourpicker.tsx';
+import { Popover } from './fields.tsx';
+import { tooltip } from '../core/tooltip.ts';
+
+export interface SwatchProps {
+  /** The colour, as the app holds it (any colour CSS reads; hex or `rgb()` to be changed). */
+  value: string;
+  /** The colour as it changes, live, in the form it was written in; and the one it was, given back on Esc. */
+  onChange?: (colour: string) => void;
+  /** What the colour is, said to the reader and over the picker. */
+  label: string;
+  /** A single press: the app's (a pair's choice of the one in use). */
+  onPress?: () => void;
+  /** Whether a double press, Enter or Space opens the picker; false for a swatch that only shows. */
+  picker?: boolean;
+  /** Whether the colour may be see-through (the picker's transparency strip). */
+  alpha?: boolean;
+  /** Colours offered under the picker. */
+  swatches?: readonly string[];
+  /** Marked as the one in use (a pair's). */
+  chosen?: boolean;
+  /** Its side in pixels; 20 where none is said. */
+  size?: number;
+  class?: string;
+}
+
+/** A swatch: its colour over a checkerboard where it is see-through, its picker beside it by a double press or the keys. */
+export function Swatch({ value, onChange, label, onPress, picker = true, alpha = false, swatches, chosen, size, class: own }: SwatchProps) {
+  const [open, setOpen] = useState(false);
+  const [words, setWords] = useState(value);
+  const button = useRef<HTMLButtonElement>(null);
+  const square = useRef<HTMLDivElement>(null);
+  const before = useRef(value);
+  const change = onChange ?? (() => {});
+  const picked = usePicked(value, change, alpha);
+  const opens = picker && Boolean(onChange);
+  useEffect(() => setWords(value), [value]);
+  useEffect(() => {
+    if (open) requestAnimationFrame(() => square.current?.focus());
+  }, [open]);
+  const begin = () => {
+    if (!opens) return;
+    before.current = value;
+    setOpen(true);
+  };
+  const end = (keep: boolean) => {
+    if (!keep && before.current !== value) change(before.current);
+    setOpen(false);
+    requestAnimationFrame(() => button.current?.focus());
+  };
+  return (
+    <>
+      <button
+        ref={button}
+        type="button"
+        class={`mg-swatch${own ? ` ${own}` : ''}`}
+        style={{ ...swatchGround(value), ...(size ? { width: `${size}px`, height: `${size}px` } : {}) }}
+        aria-label={`${label}: ${value}`}
+        aria-pressed={chosen}
+        aria-haspopup={opens ? 'dialog' : undefined}
+        aria-expanded={opens ? open : undefined}
+        data-swatch=""
+        onClick={() => onPress?.()}
+        onDblClick={begin}
+        onKeyUp={(event) => opens && event.key === ' ' && event.preventDefault()}
+        onKeyDown={(event) => {
+          if (!opens || (event.key !== 'Enter' && event.key !== ' ')) return;
+          event.preventDefault();
+          event.stopPropagation();
+          begin();
+        }}
+        {...tooltip(opens ? `${label}: ${value}. Double press, Enter or Space to change it` : `${label}: ${value}`)}
+      />
+      {opens && (
+        <Popover open={open} anchor={() => button.current} close={() => end(true)} class="mg-colourpicker mg-swatch-picker" label={`${label}: a picker`}>
+          <div
+            class="mg-swatch-picked"
+            onKeyDown={(event) => {
+              if (event.key !== 'Escape' || event.defaultPrevented) return;
+              event.preventDefault();
+              event.stopPropagation();
+              end(false);
+            }}
+          >
+            <div class="mg-swatch-head">
+              <span class="mg-swatch-name">{label}</span>
+              <input
+                class="mg-input"
+                value={words}
+                aria-label={`${label}, as written`}
+                spellcheck={false}
+                onInput={(event) => {
+                  setWords(event.currentTarget.value);
+                  const now = readColourAlpha(event.currentTarget.value);
+                  if (now) change(alpha ? colourWritten(now.rgb, now.a, now.written) : hexOf(now.rgb));
+                }}
+                onBlur={() => setWords(value)}
+                onKeyDown={(event) => event.key === 'Enter' && (event.preventDefault(), end(true))}
+              />
+            </div>
+            <ColourPicker picked={picked} value={value} alpha={alpha} swatches={swatches} square={square} onSwatch={change} onLeave={(key) => end(key === 'Enter')} />
+          </div>
+        </Popover>
+      )}
+    </>
+  );
+}
+
+export interface SwatchPairProps {
+  front: string;
+  back: string;
+  onChange: (which: 'front' | 'back', colour: string) => void;
+  labels?: { front: string; back: string };
+  /** Which is in use, marked; a single press on one is `onChoose`. */
+  chosen?: 'front' | 'back';
+  onChoose?: (which: 'front' | 'back') => void;
+  /** The app's swap and reset, drawn as small buttons beside the pair where given, with what says their keys. */
+  onSwap?: () => void;
+  onReset?: () => void;
+  swapSaid?: string;
+  resetSaid?: string;
+  alpha?: boolean;
+  swatches?: readonly string[];
+}
+
+/** Two swatches overlapping, the front over the back, each a `Swatch`; a swap and a reset of the app's beside them. */
+export function SwatchPair({ front, back, onChange, labels = { front: 'Front colour', back: 'Back colour' }, chosen, onChoose, onSwap, onReset, swapSaid = 'Swap the colours', resetSaid = 'Put back the colours', alpha, swatches }: SwatchPairProps) {
+  return (
+    <div class="mg-swatchpair" role="group" aria-label={`${labels.front} and ${labels.back.toLowerCase()}`}>
+      <Swatch class="mg-swatchpair-back" value={back} label={labels.back} onChange={(one) => onChange('back', one)} onPress={onChoose && (() => onChoose('back'))} chosen={chosen ? chosen === 'back' : undefined} alpha={alpha} swatches={swatches} size={24} />
+      <Swatch class="mg-swatchpair-front" value={front} label={labels.front} onChange={(one) => onChange('front', one)} onPress={onChoose && (() => onChoose('front'))} chosen={chosen ? chosen === 'front' : undefined} alpha={alpha} swatches={swatches} size={24} />
+      {onSwap && (
+        <button type="button" class="mg-swatchpair-swap" aria-label={swapSaid} onClick={onSwap} {...tooltip(swapSaid)}>
+          <svg viewBox="0 0 12 12" width="10" height="10" aria-hidden="true">
+            <path d="M3 2h5a2 2 0 0 1 2 2v5M8 7l2 2 2-2M4 0 2 2l2 2" fill="none" stroke="currentColor" stroke-width="1.2" />
+          </svg>
+        </button>
+      )}
+      {onReset && (
+        <button type="button" class="mg-swatchpair-reset" aria-label={resetSaid} onClick={onReset} {...tooltip(resetSaid)}>
+          <span />
+          <span />
+        </button>
+      )}
+    </div>
+  );
+}

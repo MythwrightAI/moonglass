@@ -4,6 +4,23 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.160.0 (2026-12-14)
+
+A colour's transparency, and the one swatch every swatch is drawn with (moonglass-100 and 103, the owner's word;
+decision 0159).
+
+- `ColourField alpha`: a transparency strip under the hue over a checkerboard, the colour taken and given with it as
+  `#rrggbbaa`, or `rgba()` where it was written so; a solid colour given back as it was written. A see-through colour's
+  swatch is drawn over the checkerboard. `opened` starts with the picker open (`PaletteBar` opens it so, with alpha).
+- `Swatch`: a single press the app's; a double press, or Enter or Space, opens the colour field's picker beside it with
+  its words, the colour changing live, Enter or a press outside keeping it, Esc putting back what it was;
+  `picker={false}` only shows. `SwatchPair`: two overlapping, with the app's swap and reset.
+- The image template's brush and background colours are a `SwatchPair` (X and D as before, a small swap and reset
+  beside them); the design inspector's colour is a `Swatch`. The picker is `ColourPicker` with `usePicked`, the rules
+  `readColourAlpha`, `colourWritten`, `alphaKept` and `swatchGround`.
+- The demo's Swatches; `test/swatches.mjs` with the shot `swatch-picker`, which also finds no swatch in a template
+  drawn outside the part.
+
 ## 0.159.0 (2026-12-14)
 
 Every app and template starts on a System look, with Dark, Light and Follow the system (moonglass-104, the owner's

@@ -480,6 +480,42 @@
   width: 100%;
 }
 
+/* The transparency strip (moonglass-100): the colour from see-through to solid over a checkerboard, its thumb a square
+   edged in white and black so it reads on both. */
+.mg-colour-alpha {
+  appearance: none;
+  width: 100%;
+  height: 12px;
+  margin: 2px 0;
+  border: 1px solid var(--mg-line-strong);
+  border-radius: var(--mg-radius-small);
+  cursor: pointer;
+}
+
+.mg-colour-alpha::-webkit-slider-thumb {
+  appearance: none;
+  width: 8px;
+  height: 14px;
+  border: 2px solid #fff;
+  border-radius: var(--mg-radius-small);
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.6);
+  background: transparent;
+}
+
+.mg-colour-alpha::-moz-range-thumb {
+  width: 4px;
+  height: 10px;
+  border: 2px solid #fff;
+  border-radius: var(--mg-radius-small);
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.6);
+  background: transparent;
+}
+
+.mg-colour-alpha:focus-visible {
+  outline: 1px solid var(--mg-text);
+  outline-offset: 2px;
+}
+
 .mg-colour-swatches {
   display: flex;
   flex-wrap: wrap;

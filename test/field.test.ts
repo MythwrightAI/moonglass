@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { addMonths, colourStep, dateStep, hexOf, hsvOf, monthGrid, offered, readColour, readDay, rgbOf, tagKey } from '../src/core/field.ts';
+import { alphaKept, colourWritten, readColourAlpha } from '../src/core/field.ts';
 
 test('a month is laid out as weeks from Monday, the days either side filling them', () => {
   const december = monthGrid(2026, 12);
@@ -52,4 +53,26 @@ test('a tag box adds words on Enter or a comma, once only, and Backspace takes t
   assert.equal(tagKey([], '', 'Enter'), null);
   assert.deepEqual(offered(['Coupe', 'Estate', 'Hatch', 'Van'], ['Van'], 'at'), ['Estate', 'Hatch']);
   assert.deepEqual(offered(['Coupe', 'Estate', 'Hatch', 'Van'], ['Van'], 'e'), ['Estate', 'Coupe']);
+});
+
+test('a colour is read with its transparency, in hex of four and eight digits and rgba, and the form it came in', () => {
+  assert.deepEqual(readColourAlpha('#1e90ff80'), { rgb: { r: 30, g: 144, b: 255 }, a: 128 / 255, written: 'hex' });
+  assert.deepEqual(readColourAlpha('#f008'), { rgb: { r: 255, g: 0, b: 0 }, a: 136 / 255, written: 'hex' });
+  assert.deepEqual(readColourAlpha('#c8641e'), { rgb: { r: 200, g: 100, b: 30 }, a: 1, written: 'hex' });
+  assert.deepEqual(readColourAlpha('rgba(10, 20, 30, 0.25)'), { rgb: { r: 10, g: 20, b: 30 }, a: 0.25, written: 'rgb' });
+  assert.deepEqual(readColourAlpha('rgb(10 20 30 / 50%)'), { rgb: { r: 10, g: 20, b: 30 }, a: 0.5, written: 'rgb' });
+  assert.equal(readColourAlpha('rgba(10, 20, 30, 2)'), null);
+  assert.equal(readColourAlpha('rgb(300, 0, 0)'), null);
+  assert.equal(readColourAlpha('teal'), null);
+});
+
+test('a colour is written back as it came: solid with no alpha added, see-through as eight digits or rgba', () => {
+  assert.equal(colourWritten({ r: 200, g: 100, b: 30 }, 1), '#c8641e');
+  assert.equal(colourWritten({ r: 30, g: 144, b: 255 }, 128 / 255), '#1e90ff80');
+  assert.equal(colourWritten({ r: 30, g: 144, b: 255 }, 0), '#1e90ff00');
+  assert.equal(colourWritten({ r: 10, g: 20, b: 30 }, 0.25, 'rgb'), 'rgba(10, 20, 30, 0.25)');
+  assert.equal(colourWritten({ r: 10, g: 20, b: 30 }, 1, 'rgb'), 'rgb(10, 20, 30)');
+  const seen = readColourAlpha('#1e90ff80')!;
+  assert.equal(colourWritten(seen.rgb, seen.a, seen.written), '#1e90ff80');
+  assert.equal(alphaKept(0.5), 128 / 255);
 });

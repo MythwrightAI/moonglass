@@ -1,0 +1,128 @@
+/* A colour swatch (decision 0159): a square of the colour, over a checkerboard where it is see-through, edged in the
+   strong line; marked by the words' ink where it is the one in use. Its picker is the colour field's, beside it. */
+.mg-swatch {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: 1px solid var(--mg-line-strong);
+  border-radius: var(--mg-radius-small);
+  cursor: pointer;
+}
+
+.mg-swatch:focus-visible {
+  outline: 1px solid var(--mg-text);
+  outline-offset: 2px;
+}
+
+.mg-swatch[aria-pressed='true'] {
+  box-shadow: 0 0 0 1px var(--mg-panel-solid), 0 0 0 2px var(--mg-text);
+}
+
+.mg-swatch-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.mg-swatch-name {
+  flex: none;
+  max-width: 90px;
+  overflow: hidden;
+  color: var(--mg-dim);
+  font-size: calc(12px * var(--mg-size));
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mg-swatch-head .mg-input {
+  flex: 1;
+  min-width: 0;
+  height: calc(26px * var(--mg-tall));
+  font-family: var(--mg-mono);
+  font-size: calc(12px * var(--mg-size));
+}
+
+.mg-swatch-picked {
+  display: grid;
+  gap: 8px;
+}
+
+/* A pair, the front over the back as an image editor's brush and background, its swap and reset small beside them. */
+.mg-swatchpair {
+  position: relative;
+  width: 40px;
+  height: 40px;
+}
+
+.mg-swatchpair .mg-swatch {
+  position: absolute;
+  border: 2px solid var(--mg-panel-solid);
+  outline: 1px solid var(--mg-line-strong);
+}
+
+.mg-swatchpair .mg-swatch:focus-visible {
+  outline: 1px solid var(--mg-text);
+  outline-offset: 0;
+}
+
+.mg-swatchpair-front {
+  left: 0;
+  top: 0;
+  z-index: 1;
+}
+
+.mg-swatchpair-back {
+  right: 0;
+  bottom: 0;
+}
+
+.mg-swatchpair-swap,
+.mg-swatchpair-reset {
+  position: absolute;
+  width: 12px;
+  height: 12px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--mg-dim);
+  cursor: pointer;
+}
+
+.mg-swatchpair-swap {
+  right: -1px;
+  top: 0;
+  display: grid;
+  place-items: center;
+}
+
+.mg-swatchpair-swap:hover,
+.mg-swatchpair-reset:hover {
+  color: var(--mg-text);
+}
+
+/* Reset: the two colours it puts back, small, black over white. */
+.mg-swatchpair-reset {
+  left: 0;
+  bottom: -1px;
+}
+
+.mg-swatchpair-reset span {
+  position: absolute;
+  width: 7px;
+  height: 7px;
+  border: 1px solid var(--mg-dim);
+}
+
+.mg-swatchpair-reset span:first-child {
+  left: 0;
+  top: 0;
+  z-index: 1;
+  background: #000;
+}
+
+.mg-swatchpair-reset span:last-child {
+  right: 0;
+  bottom: 0;
+  background: #fff;
+}

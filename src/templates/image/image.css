@@ -52,33 +52,7 @@
 }
 
 .it-colours {
-  position: relative;
-  width: 40px;
-  height: 40px;
   margin-top: 4px;
-}
-
-.it-front,
-.it-back {
-  position: absolute;
-  width: 24px;
-  height: 24px;
-  border: 2px solid var(--mg-panel-solid);
-  border-radius: var(--mg-radius);
-  outline: 1px solid var(--mg-line-strong);
-  cursor: pointer;
-  padding: 0;
-}
-
-.it-front {
-  left: 0;
-  top: 0;
-  z-index: 1;
-}
-
-.it-back {
-  right: 0;
-  bottom: 0;
 }
 
 /* The options' bar. */

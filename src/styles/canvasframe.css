@@ -358,6 +358,15 @@
   pointer-events: none;
 }
 
+/* The swatch part there (decision 0159): its edge the inset line above, a press reaching it where it opens a picker. */
+.mg-inspect-swatch.mg-swatch {
+  border: 0;
+}
+
+.mg-inspect-swatch.mg-swatch[aria-haspopup] {
+  pointer-events: auto;
+}
+
 .mg-inspect-control.mg-inspect-coloured input {
   padding-left: 26px;
 }

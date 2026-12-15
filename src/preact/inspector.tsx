@@ -16,7 +16,9 @@
 
 import type { ComponentChildren } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
+import { readColour } from '../core/field.ts';
 import { fieldWrites } from '../core/layers.ts';
+import { Swatch } from './swatch.tsx';
 
 export interface InspectField {
   id: string;
@@ -82,6 +84,7 @@ let made = 0;
 
 function Field({ field, writes, onChange, onReset, offersOf, details }: { field: InspectField; writes: boolean; onChange: InspectorProps['onChange']; onReset?: InspectorProps['onReset']; offersOf: (field: InspectField) => string | undefined; details: boolean }) {
   const [text, setText] = useState(field.value);
+  const holder = useRef<HTMLSpanElement>(null);
   const [wrong, setWrong] = useState<string | null>(null);
   const shown = useRef(field.value);
   // What the app says it is now, written in only as it changes: never over what is being typed on a first draw.
@@ -141,8 +144,18 @@ function Field({ field, writes, onChange, onReset, offersOf, details }: { field:
     <div class="mg-inspect-field" data-field={field.id} data-marked={field.marked ? 'true' : undefined} data-beside={field.beside ? 'true' : undefined}>
       <label>
         <span class="mg-inspect-label">{field.label}</span>
-        <span class={`mg-inspect-control${colour ? ' mg-inspect-coloured' : ''}${field.suffix ? ' mg-inspect-suffixed' : ''}${field.fixed ? ' mg-inspect-fixed' : ''}`} data-suffix={field.suffix}>
-          {colour && <span class="mg-inspect-swatch" style={{ background: field.swatch ?? text }} />}
+        <span ref={holder} class={`mg-inspect-control${colour ? ' mg-inspect-coloured' : ''}${field.suffix ? ' mg-inspect-suffixed' : ''}${field.fixed ? ' mg-inspect-fixed' : ''}`} data-suffix={field.suffix}>
+          {colour && (
+            <Swatch
+              class="mg-inspect-swatch"
+              size={14}
+              label={field.label}
+              value={field.swatch ?? text}
+              picker={writes && !field.fixed && readColour(text) !== null}
+              onChange={(one) => (setText(one), void commit(one))}
+              onPress={() => holder.current?.querySelector<HTMLInputElement>('input')?.focus()}
+            />
+          )}
           {box(field, true)}
         </span>
         {field.beside && <span class="mg-inspect-control">{box(field.beside, false)}</span>}

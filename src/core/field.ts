@@ -101,6 +101,52 @@ export function hexOf({ r, g, b }: Rgb): string {
   return `#${[r, g, b].map((one) => Math.round(Math.max(0, Math.min(255, one))).toString(16).padStart(2, '0')).join('')}`;
 }
 
+/**
+ * A colour with its transparency (moonglass-100): from `#abc`, `#abcd`, `#aabbcc`, `#aabbccdd`, `rgb(1, 2, 3)`,
+ * `rgba(1, 2, 3, 0.5)` or `rgb(1 2 3 / 50%)`; `a` from 0 (see-through) to 1, and `written` the form it came in, so it
+ * is given back the same way. Null for anything else.
+ */
+export interface SeenColour {
+  rgb: Rgb;
+  a: number;
+  written: 'hex' | 'rgb';
+}
+
+export function readColourAlpha(text: string): SeenColour | null {
+  const words = text.trim().toLowerCase();
+  const short = /^#?([0-9a-f])([0-9a-f])([0-9a-f])([0-9a-f])?$/.exec(words);
+  const twice = (one: string) => parseInt(one + one, 16);
+  if (short) return { rgb: { r: twice(short[1]!), g: twice(short[2]!), b: twice(short[3]!) }, a: short[4] ? twice(short[4]) / 255 : 1, written: 'hex' };
+  const long = /^#?([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})?$/.exec(words);
+  if (long) return { rgb: { r: parseInt(long[1]!, 16), g: parseInt(long[2]!, 16), b: parseInt(long[3]!, 16) }, a: long[4] ? parseInt(long[4], 16) / 255 : 1, written: 'hex' };
+  const rgb = /^rgba?\(\s*(\d+)\s*[, ]\s*(\d+)\s*[, ]\s*(\d+)\s*(?:[,/]\s*([\d.]+)(%?)\s*)?\)$/.exec(words);
+  if (rgb) {
+    const [r, g, b] = [Number(rgb[1]), Number(rgb[2]), Number(rgb[3])];
+    const said = rgb[4] === undefined ? 1 : Number(rgb[4]) / (rgb[5] ? 100 : 1);
+    if (r > 255 || g > 255 || b > 255 || !Number.isFinite(said) || said < 0 || said > 1) return null;
+    return { rgb: { r, g, b }, a: said, written: 'rgb' };
+  }
+  return null;
+}
+
+/** A transparency kept to what eight bits hold, as hex gives it back: a whole number of 255ths. */
+export const alphaKept = (a: number): number => Math.round(Math.max(0, Math.min(1, a)) * 255) / 255;
+
+/**
+ * A colour written with its transparency in the form given: hex as `#aabbcc` where it is solid and `#aabbccdd` where
+ * it is not, its transparency kept to eight bits; `rgb(1, 2, 3)` or `rgba(1, 2, 3, 0.5)`, the transparency to three places.
+ */
+export function colourWritten(rgb: Rgb, a: number, written: 'hex' | 'rgb' = 'hex'): string {
+  if (written === 'rgb') {
+    const [r, g, b] = [rgb.r, rgb.g, rgb.b].map((one) => Math.round(Math.max(0, Math.min(255, one))));
+    const said = Math.round(Math.max(0, Math.min(1, a)) * 1000) / 1000;
+    return said >= 1 ? `rgb(${r}, ${g}, ${b})` : `rgba(${r}, ${g}, ${b}, ${said})`;
+  }
+  const kept = alphaKept(a);
+  const hex = hexOf(rgb);
+  return kept >= 1 ? hex : `${hex}${Math.round(kept * 255).toString(16).padStart(2, '0')}`;
+}
+
 /** A colour from `#abc`, `#aabbcc` or `rgb(1, 2, 3)`; null for anything else. */
 export function readColour(text: string): Rgb | null {
   const words = text.trim().toLowerCase();

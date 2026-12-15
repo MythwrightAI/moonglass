@@ -14,6 +14,7 @@ import type { ComponentChildren, RefObject } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import type { PaletteColour } from '../core/framepalette.ts';
 import { paletteHeard, paletteHello, paletteSet } from '../core/framepalette.ts';
+import { swatchGround } from './colourpicker.tsx';
 import { ColourField } from './fields.tsx';
 
 /**
@@ -89,10 +90,6 @@ export function PaletteBar({ palette, colours, onChange, onReset, said, children
   const holder = useRef<HTMLDivElement>(null);
   const shown = palette ?? [];
   const one = shown.find((each) => each.name === editing) ?? null;
-  // The field opens with its picker, so the colour is moved at once.
-  useEffect(() => {
-    if (one) requestAnimationFrame(() => field.current?.querySelector<HTMLButtonElement>('.mg-colour-swatch:not([aria-expanded="true"])')?.click());
-  }, [one?.name]);
   // A palette that no longer has the colour being changed: back to the swatches.
   useEffect(() => {
     if (editing && !shown.some((each) => each.name === editing)) setEditing(null);
@@ -112,7 +109,7 @@ export function PaletteBar({ palette, colours, onChange, onReset, said, children
           {one ? (
             <div class="mg-colourbar-editing mg-fields-small" ref={field}>
               <span class="mg-colourbar-name">{one.name}</span>
-              <ColourField value={colours[one.name] ?? one.value} onChange={(hex) => onChange(one.name, hex)} label={`The colour ${one.name}`} swatches={[...new Set(shown.map((each) => each.value))]} />
+              <ColourField key={one.name} opened alpha value={colours[one.name] ?? one.value} onChange={(hex) => onChange(one.name, hex)} label={`The colour ${one.name}`} swatches={[...new Set(shown.map((each) => each.value))]} />
               <button type="button" class="mg-button quiet mg-colourbar-done" onClick={done} data-tip="Back to the colours" data-tip-key="Esc">
                 Done
               </button>
@@ -125,7 +122,7 @@ export function PaletteBar({ palette, colours, onChange, onReset, said, children
                   const value = colours[each.name] ?? each.value;
                   return (
                     <button key={each.name} type="button" class="mg-colourbar-swatch" data-name={each.name} data-set={value.toLowerCase() !== each.value ? '' : undefined} onClick={() => setEditing(each.name)} data-tip={`${each.name}: ${value}`}>
-                      <span class="mg-colourbar-chip" style={{ background: value }} />
+                      <span class="mg-colourbar-chip" style={swatchGround(value)} />
                       <span class="mg-colourbar-swatch-name">{each.name}</span>
                     </button>
                   );
