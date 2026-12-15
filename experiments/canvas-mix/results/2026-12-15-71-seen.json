@@ -1,0 +1,912 @@
+{
+ "when": "2026-12-15T02:03:01.655Z",
+ "browser": "158.0.8127.108",
+ "gpu": {
+  "devices": [
+   "NVIDIA GeForce RTX 4070 Ti 32.0.16.1088",
+   "AMD Radeon(TM) Graphics 32.0.21030.2001",
+   "Microsoft Basic Render Driver 10.0.26100.10248"
+  ],
+  "features": {
+   "2d_canvas": "enabled",
+   "direct_rendering_display_compositor": "disabled_off_ok",
+   "gpu_compositing": "enabled",
+   "multiple_raster_threads": "enabled_on",
+   "opengl": "enabled_on",
+   "rasterization": "enabled",
+   "skia_graphite": "enabled_on",
+   "trees_in_viz": "disabled_off",
+   "video_decode": "enabled",
+   "video_encode": "enabled",
+   "webgl": "enabled",
+   "webgpu": "enabled",
+   "webnn": "disabled_off"
+  }
+ },
+ "runs": [
+  {
+   "way": "a",
+   "keep": false,
+   "flags": "",
+   "rung": "webgpu",
+   "frames": 250,
+   "sizes": "mixed",
+   "dpr": 2,
+   "load": 4.34,
+   "memory": {
+    "before": {
+     "nvidiaMB": 3466,
+     "processMB": 78.1
+    },
+    "ready": {
+     "nvidiaMB": 3525,
+     "processMB": 137.7
+    },
+    "zoomed": {
+     "nvidiaMB": 3525,
+     "processMB": 137.7
+    },
+    "after": {
+     "nvidiaMB": 3651,
+     "processMB": 261
+    }
+   },
+   "readyMs": 293,
+   "openMs": 139.6,
+   "interval": 16.7,
+   "rich": {
+    "frame": "f1",
+    "size": [
+     1600,
+     1200
+    ],
+    "shot": [
+     1600,
+     1200
+    ],
+    "naive": {
+     "ms": 71.4,
+     "bytes": 60476,
+     "differs": 25.74,
+     "art": 0.23,
+     "fields": 100,
+     "list": 100,
+     "badge": 100
+    },
+    "sheets": {
+     "ms": 22.7,
+     "bytes": 62091,
+     "differs": 1.5,
+     "art": 0.23,
+     "fields": 6.59,
+     "list": 0.37,
+     "badge": 0
+    },
+    "careful": {
+     "ms": 21.6,
+     "bytes": 62591,
+     "differs": 1.1,
+     "art": 0.23,
+     "fields": 0,
+     "list": 0.48,
+     "badge": 0
+    }
+   },
+   "seen": {
+    "tab": {
+     "hiddenNow": "visible",
+     "wentHidden": false,
+     "hiddenMs": null,
+     "firstFrameMs": null,
+     "lostWhileHidden": 0,
+     "lostNow": 0,
+     "kept": {
+      "kept": 3,
+      "of": 3
+     },
+     "redraw": {
+      "ms": 14,
+      "drawn": 5
+     },
+     "afterRedraw": {
+      "kept": 3,
+      "of": 3
+     }
+    },
+    "minimized": {
+     "hiddenNow": "visible",
+     "wentHidden": false,
+     "hiddenMs": null,
+     "firstFrameMs": null,
+     "lostWhileHidden": 0,
+     "lostNow": 0,
+     "kept": {
+      "kept": 3,
+      "of": 3
+     },
+     "redraw": {
+      "ms": 14.8,
+      "drawn": 5
+     },
+     "afterRedraw": {
+      "kept": 3,
+      "of": 3
+     }
+    }
+   },
+   "state": {
+    "lostNow": 0,
+    "lost": 0,
+    "losses": [],
+    "poolOver": 0,
+    "heldMB": 19.8,
+    "peakHeldMB": 19.8,
+    "inSight": 5,
+    "drawnWith": {
+     "webgpu": "nvidia lovelace NVIDIA GeForce RTX 4070 Ti"
+    }
+   },
+   "console": [
+    "warning: Canvas2D: Multiple readback operations using getImageData are faster with the willReadFrequently attribute set to true. See: https://html.spec.whatwg.org/multipage/canvas.html#concept-canvas-will-read-frequently"
+   ]
+  },
+  {
+   "way": "c",
+   "keep": false,
+   "flags": "",
+   "rung": "webgpu",
+   "frames": 250,
+   "sizes": "mixed",
+   "dpr": 2,
+   "load": 4.14,
+   "memory": {
+    "before": {
+     "nvidiaMB": 3458,
+     "processMB": 70
+    },
+    "ready": {
+     "nvidiaMB": 3534,
+     "processMB": 146.4
+    },
+    "zoomed": {
+     "nvidiaMB": 3534,
+     "processMB": 146.2
+    },
+    "after": {
+     "nvidiaMB": 3577,
+     "processMB": 189.2
+    }
+   },
+   "readyMs": 223,
+   "openMs": 133.9,
+   "interval": 16.7,
+   "rich": {
+    "frame": "f1",
+    "size": [
+     1600,
+     1200
+    ],
+    "shot": [
+     1600,
+     1200
+    ],
+    "naive": {
+     "ms": 48.4,
+     "bytes": 60451,
+     "differs": 25.16,
+     "art": 0,
+     "fields": 100,
+     "list": 100,
+     "badge": 100
+    },
+    "sheets": {
+     "ms": 20.3,
+     "bytes": 62066,
+     "differs": 0.88,
+     "art": 0,
+     "fields": 6.59,
+     "list": 0.37,
+     "badge": 0
+    },
+    "careful": {
+     "ms": 17.8,
+     "bytes": 62566,
+     "differs": 0.48,
+     "art": 0,
+     "fields": 0,
+     "list": 0.48,
+     "badge": 0
+    }
+   },
+   "seen": {
+    "tab": {
+     "hiddenNow": "visible",
+     "wentHidden": false,
+     "hiddenMs": null,
+     "firstFrameMs": null,
+     "lostWhileHidden": 0,
+     "lostNow": 0,
+     "kept": {
+      "kept": 3,
+      "of": 3
+     },
+     "redraw": {
+      "ms": 21.2,
+      "drawn": 5
+     },
+     "afterRedraw": {
+      "kept": 3,
+      "of": 3
+     }
+    },
+    "minimized": {
+     "hiddenNow": "visible",
+     "wentHidden": false,
+     "hiddenMs": null,
+     "firstFrameMs": null,
+     "lostWhileHidden": 0,
+     "lostNow": 0,
+     "kept": {
+      "kept": 3,
+      "of": 3
+     },
+     "redraw": {
+      "ms": 15.3,
+      "drawn": 5
+     },
+     "afterRedraw": {
+      "kept": 3,
+      "of": 3
+     }
+    }
+   },
+   "state": {
+    "lostNow": 0,
+    "lost": 0,
+    "losses": [],
+    "poolOver": 0,
+    "heldMB": 33,
+    "peakHeldMB": 33,
+    "inSight": 5,
+    "drawnWith": {
+     "webgpu": "nvidia lovelace NVIDIA GeForce RTX 4070 Ti"
+    }
+   },
+   "console": [
+    "warning: Canvas2D: Multiple readback operations using getImageData are faster with the willReadFrequently attribute set to true. See: https://html.spec.whatwg.org/multipage/canvas.html#concept-canvas-will-read-frequently"
+   ]
+  },
+  {
+   "way": "c",
+   "keep": false,
+   "flags": "lazy+dom+preview512+levels+slice4",
+   "rung": "webgpu",
+   "frames": 250,
+   "sizes": "mixed",
+   "dpr": 2,
+   "load": 5.69,
+   "memory": {
+    "before": {
+     "nvidiaMB": 3493,
+     "processMB": 70.2
+    },
+    "ready": {
+     "nvidiaMB": 3528,
+     "processMB": 140.2
+    },
+    "zoomed": {
+     "nvidiaMB": 3528,
+     "processMB": 140
+    },
+    "after": {
+     "nvidiaMB": 3575,
+     "processMB": 185.4
+    }
+   },
+   "readyMs": 284,
+   "openMs": 128.8,
+   "interval": 16.7,
+   "rich": {
+    "frame": "f1",
+    "size": [
+     1600,
+     1200
+    ],
+    "shot": [
+     1600,
+     1200
+    ],
+    "naive": {
+     "ms": 42.2,
+     "bytes": 60451,
+     "differs": 25.16,
+     "art": 0,
+     "fields": 100,
+     "list": 100,
+     "badge": 100
+    },
+    "sheets": {
+     "ms": 16.9,
+     "bytes": 62066,
+     "differs": 0.88,
+     "art": 0,
+     "fields": 6.59,
+     "list": 0.37,
+     "badge": 0
+    },
+    "careful": {
+     "ms": 19.2,
+     "bytes": 62566,
+     "differs": 0.48,
+     "art": 0,
+     "fields": 0,
+     "list": 0.48,
+     "badge": 0
+    }
+   },
+   "seen": {
+    "tab": {
+     "hiddenNow": "visible",
+     "wentHidden": false,
+     "hiddenMs": null,
+     "firstFrameMs": null,
+     "lostWhileHidden": 0,
+     "lostNow": 0,
+     "kept": {
+      "kept": 3,
+      "of": 3
+     },
+     "redraw": {
+      "ms": 21.3,
+      "drawn": 5
+     },
+     "afterRedraw": {
+      "kept": 3,
+      "of": 3
+     }
+    },
+    "minimized": {
+     "hiddenNow": "visible",
+     "wentHidden": false,
+     "hiddenMs": null,
+     "firstFrameMs": null,
+     "lostWhileHidden": 0,
+     "lostNow": 0,
+     "kept": {
+      "kept": 3,
+      "of": 3
+     },
+     "redraw": {
+      "ms": 14.9,
+      "drawn": 5
+     },
+     "afterRedraw": {
+      "kept": 3,
+      "of": 3
+     }
+    }
+   },
+   "state": {
+    "lostNow": 0,
+    "lost": 0,
+    "losses": [],
+    "poolOver": 0,
+    "heldMB": 33,
+    "peakHeldMB": 33,
+    "inSight": 5,
+    "drawnWith": {
+     "webgpu": "nvidia lovelace NVIDIA GeForce RTX 4070 Ti"
+    }
+   },
+   "console": [
+    "warning: Canvas2D: Multiple readback operations using getImageData are faster with the willReadFrequently attribute set to true. See: https://html.spec.whatwg.org/multipage/canvas.html#concept-canvas-will-read-frequently"
+   ]
+  },
+  {
+   "way": "a",
+   "keep": false,
+   "flags": "",
+   "rung": "webgl2",
+   "frames": 250,
+   "sizes": "mixed",
+   "dpr": 2,
+   "load": 5.19,
+   "memory": {
+    "before": {
+     "nvidiaMB": 3470,
+     "processMB": 85.8
+    },
+    "ready": {
+     "nvidiaMB": 3690,
+     "processMB": 305.7
+    },
+    "zoomed": {
+     "nvidiaMB": 3690,
+     "processMB": 304.1
+    },
+    "after": {
+     "nvidiaMB": 3861,
+     "processMB": 476.6
+    }
+   },
+   "readyMs": 117,
+   "openMs": 40.8,
+   "interval": 16.7,
+   "rich": {
+    "frame": "f1",
+    "size": [
+     1600,
+     1200
+    ],
+    "shot": [
+     1600,
+     1200
+    ],
+    "naive": {
+     "ms": 54.5,
+     "bytes": 60476,
+     "differs": 25.74,
+     "art": 0.23,
+     "fields": 100,
+     "list": 100,
+     "badge": 100
+    },
+    "sheets": {
+     "ms": 23.9,
+     "bytes": 62091,
+     "differs": 1.5,
+     "art": 0.23,
+     "fields": 6.59,
+     "list": 0.37,
+     "badge": 0
+    },
+    "careful": {
+     "ms": 27.1,
+     "bytes": 62591,
+     "differs": 1.1,
+     "art": 0.23,
+     "fields": 0,
+     "list": 0.48,
+     "badge": 0
+    }
+   },
+   "seen": {
+    "tab": {
+     "hiddenNow": "visible",
+     "wentHidden": false,
+     "hiddenMs": null,
+     "firstFrameMs": null,
+     "lostWhileHidden": 0,
+     "lostNow": 0,
+     "kept": {
+      "kept": 3,
+      "of": 3
+     },
+     "redraw": {
+      "ms": 7.2,
+      "drawn": 5
+     },
+     "afterRedraw": {
+      "kept": 3,
+      "of": 3
+     }
+    },
+    "minimized": {
+     "hiddenNow": "visible",
+     "wentHidden": false,
+     "hiddenMs": null,
+     "firstFrameMs": null,
+     "lostWhileHidden": 0,
+     "lostNow": 0,
+     "kept": {
+      "kept": 3,
+      "of": 3
+     },
+     "redraw": {
+      "ms": 4.4,
+      "drawn": 5
+     },
+     "afterRedraw": {
+      "kept": 3,
+      "of": 3
+     }
+    }
+   },
+   "state": {
+    "lostNow": 0,
+    "lost": 0,
+    "losses": [],
+    "poolOver": 0,
+    "heldMB": 19.8,
+    "peakHeldMB": 19.8,
+    "inSight": 5,
+    "drawnWith": {
+     "webgl2": "ANGLE (NVIDIA, NVIDIA GeForce RTX 4070 Ti (0x00002782) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+    }
+   },
+   "console": [
+    "warning: Canvas2D: Multiple readback operations using getImageData are faster with the willReadFrequently attribute set to true. See: https://html.spec.whatwg.org/multipage/canvas.html#concept-canvas-will-read-frequently"
+   ]
+  },
+  {
+   "way": "c",
+   "keep": false,
+   "flags": "",
+   "rung": "webgl2",
+   "frames": 250,
+   "sizes": "mixed",
+   "dpr": 2,
+   "load": 5.07,
+   "memory": {
+    "before": {
+     "nvidiaMB": 3619,
+     "processMB": 234.9
+    },
+    "ready": {
+     "nvidiaMB": 3739,
+     "processMB": 96.8
+    },
+    "zoomed": {
+     "nvidiaMB": 3481,
+     "processMB": 96.8
+    },
+    "after": {
+     "nvidiaMB": 3737,
+     "processMB": 111.7
+    }
+   },
+   "readyMs": 151,
+   "openMs": 68.7,
+   "interval": 16.7,
+   "rich": {
+    "frame": "f1",
+    "size": [
+     1600,
+     1200
+    ],
+    "shot": [
+     1600,
+     1200
+    ],
+    "naive": {
+     "ms": 56,
+     "bytes": 60451,
+     "differs": 25.16,
+     "art": 0,
+     "fields": 100,
+     "list": 100,
+     "badge": 100
+    },
+    "sheets": {
+     "ms": 17.3,
+     "bytes": 62066,
+     "differs": 0.88,
+     "art": 0,
+     "fields": 6.59,
+     "list": 0.37,
+     "badge": 0
+    },
+    "careful": {
+     "ms": 21.3,
+     "bytes": 62566,
+     "differs": 0.48,
+     "art": 0,
+     "fields": 0,
+     "list": 0.48,
+     "badge": 0
+    }
+   },
+   "seen": {
+    "tab": {
+     "hiddenNow": "visible",
+     "wentHidden": false,
+     "hiddenMs": null,
+     "firstFrameMs": null,
+     "lostWhileHidden": 0,
+     "lostNow": 0,
+     "kept": {
+      "kept": 3,
+      "of": 3
+     },
+     "redraw": {
+      "ms": 56.9,
+      "drawn": 5
+     },
+     "afterRedraw": {
+      "kept": 3,
+      "of": 3
+     }
+    },
+    "minimized": {
+     "hiddenNow": "visible",
+     "wentHidden": false,
+     "hiddenMs": null,
+     "firstFrameMs": null,
+     "lostWhileHidden": 0,
+     "lostNow": 0,
+     "kept": {
+      "kept": 3,
+      "of": 3
+     },
+     "redraw": {
+      "ms": 46.7,
+      "drawn": 5
+     },
+     "afterRedraw": {
+      "kept": 3,
+      "of": 3
+     }
+    }
+   },
+   "state": {
+    "lostNow": 0,
+    "lost": 0,
+    "losses": [],
+    "poolOver": 0,
+    "heldMB": 33,
+    "peakHeldMB": 33,
+    "inSight": 5,
+    "drawnWith": {
+     "webgl2": "ANGLE (NVIDIA, NVIDIA GeForce RTX 4070 Ti (0x00002782) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+    }
+   },
+   "console": [
+    "warning: Canvas2D: Multiple readback operations using getImageData are faster with the willReadFrequently attribute set to true. See: https://html.spec.whatwg.org/multipage/canvas.html#concept-canvas-will-read-frequently"
+   ]
+  },
+  {
+   "way": "c",
+   "keep": false,
+   "flags": "lazy+dom+preview512+levels+slice4+fixed",
+   "rung": "webgl2",
+   "frames": 250,
+   "sizes": "mixed",
+   "dpr": 2,
+   "load": 5.16,
+   "memory": {
+    "before": {
+     "nvidiaMB": 3466,
+     "processMB": 81.8
+    },
+    "ready": {
+     "nvidiaMB": 4153,
+     "processMB": 768.3
+    },
+    "zoomed": {
+     "nvidiaMB": 4145,
+     "processMB": 750.8
+    },
+    "after": {
+     "nvidiaMB": 4039,
+     "processMB": 639.3
+    }
+   },
+   "readyMs": 203,
+   "openMs": 90.7,
+   "interval": 16.7,
+   "rich": {
+    "frame": "f1",
+    "size": [
+     1600,
+     1200
+    ],
+    "shot": [
+     1600,
+     1200
+    ],
+    "naive": {
+     "ms": 52.9,
+     "bytes": 60451,
+     "differs": 25.16,
+     "art": 0,
+     "fields": 100,
+     "list": 100,
+     "badge": 100
+    },
+    "sheets": {
+     "ms": 26.9,
+     "bytes": 62066,
+     "differs": 0.88,
+     "art": 0,
+     "fields": 6.59,
+     "list": 0.37,
+     "badge": 0
+    },
+    "careful": {
+     "ms": 32.5,
+     "bytes": 62566,
+     "differs": 0.48,
+     "art": 0,
+     "fields": 0,
+     "list": 0.48,
+     "badge": 0
+    }
+   },
+   "seen": {
+    "tab": {
+     "hiddenNow": "visible",
+     "wentHidden": false,
+     "hiddenMs": null,
+     "firstFrameMs": null,
+     "lostWhileHidden": 0,
+     "lostNow": 0,
+     "kept": {
+      "kept": 3,
+      "of": 3
+     },
+     "redraw": {
+      "ms": 12.7,
+      "drawn": 5
+     },
+     "afterRedraw": {
+      "kept": 3,
+      "of": 3
+     }
+    },
+    "minimized": {
+     "hiddenNow": "visible",
+     "wentHidden": false,
+     "hiddenMs": null,
+     "firstFrameMs": null,
+     "lostWhileHidden": 0,
+     "lostNow": 0,
+     "kept": {
+      "kept": 3,
+      "of": 3
+     },
+     "redraw": {
+      "ms": 20.4,
+      "drawn": 5
+     },
+     "afterRedraw": {
+      "kept": 3,
+      "of": 3
+     }
+    }
+   },
+   "state": {
+    "lostNow": 0,
+    "lost": 0,
+    "losses": [],
+    "poolOver": 0,
+    "heldMB": 97,
+    "peakHeldMB": 97,
+    "inSight": 5,
+    "drawnWith": {
+     "webgl2": "ANGLE (NVIDIA, NVIDIA GeForce RTX 4070 Ti (0x00002782) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+    }
+   },
+   "console": [
+    "warning: Canvas2D: Multiple readback operations using getImageData are faster with the willReadFrequently attribute set to true. See: https://html.spec.whatwg.org/multipage/canvas.html#concept-canvas-will-read-frequently"
+   ]
+  },
+  {
+   "way": "c",
+   "keep": false,
+   "flags": "lazy+dom+preview512+levels+slice4+pool",
+   "rung": "webgl2",
+   "frames": 250,
+   "sizes": "mixed",
+   "dpr": 2,
+   "load": 4.67,
+   "memory": {
+    "before": {
+     "nvidiaMB": 4023,
+     "processMB": 583
+    },
+    "ready": {
+     "nvidiaMB": 4446,
+     "processMB": 1013.2
+    },
+    "zoomed": {
+     "nvidiaMB": 4438,
+     "processMB": 1004.5
+    },
+    "after": {
+     "nvidiaMB": 3795,
+     "processMB": 361.4
+    }
+   },
+   "readyMs": 296,
+   "openMs": 185.4,
+   "interval": 16.7,
+   "rich": {
+    "frame": "f1",
+    "size": [
+     1600,
+     1200
+    ],
+    "shot": [
+     1600,
+     1200
+    ],
+    "naive": {
+     "ms": 46.7,
+     "bytes": 60451,
+     "differs": 25.16,
+     "art": 0,
+     "fields": 100,
+     "list": 100,
+     "badge": 100
+    },
+    "sheets": {
+     "ms": 19.6,
+     "bytes": 62066,
+     "differs": 0.88,
+     "art": 0,
+     "fields": 6.59,
+     "list": 0.37,
+     "badge": 0
+    },
+    "careful": {
+     "ms": 18.7,
+     "bytes": 62566,
+     "differs": 0.48,
+     "art": 0,
+     "fields": 0,
+     "list": 0.48,
+     "badge": 0
+    }
+   },
+   "seen": {
+    "tab": {
+     "hiddenNow": "visible",
+     "wentHidden": false,
+     "hiddenMs": null,
+     "firstFrameMs": null,
+     "lostWhileHidden": 0,
+     "lostNow": 0,
+     "kept": {
+      "kept": 3,
+      "of": 3
+     },
+     "redraw": {
+      "ms": 10.2,
+      "drawn": 5
+     },
+     "afterRedraw": {
+      "kept": 3,
+      "of": 3
+     }
+    },
+    "minimized": {
+     "hiddenNow": "visible",
+     "wentHidden": false,
+     "hiddenMs": null,
+     "firstFrameMs": null,
+     "lostWhileHidden": 0,
+     "lostNow": 0,
+     "kept": {
+      "kept": 3,
+      "of": 3
+     },
+     "redraw": {
+      "ms": 14.3,
+      "drawn": 5
+     },
+     "afterRedraw": {
+      "kept": 3,
+      "of": 3
+     }
+    }
+   },
+   "state": {
+    "lostNow": 0,
+    "lost": 0,
+    "losses": [],
+    "poolOver": 0,
+    "heldMB": 97,
+    "peakHeldMB": 97,
+    "inSight": 5,
+    "drawnWith": {
+     "webgl2": "ANGLE (NVIDIA, NVIDIA GeForce RTX 4070 Ti (0x00002782) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+    }
+   },
+   "console": [
+    "warning: Canvas2D: Multiple readback operations using getImageData are faster with the willReadFrequently attribute set to true. See: https://html.spec.whatwg.org/multipage/canvas.html#concept-canvas-will-read-frequently"
+   ]
+  }
+ ],
+ "caps": [],
+ "fence": null
+}

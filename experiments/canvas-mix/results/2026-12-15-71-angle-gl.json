@@ -1,0 +1,4894 @@
+{
+ "when": "2026-12-15T02:09:09.245Z",
+ "browser": "158.0.8127.108",
+ "gpu": {
+  "devices": [
+   "NVIDIA GeForce RTX 4070 Ti 32.0.16.1088",
+   "AMD Radeon(TM) Graphics 32.0.21030.2001",
+   "Microsoft Basic Render Driver 10.0.26100.10248"
+  ],
+  "features": {
+   "2d_canvas": "enabled",
+   "direct_rendering_display_compositor": "disabled_off_ok",
+   "gpu_compositing": "enabled",
+   "multiple_raster_threads": "enabled_on",
+   "opengl": "enabled_on",
+   "rasterization": "unavailable_off",
+   "skia_graphite": "disabled_off",
+   "trees_in_viz": "disabled_off",
+   "video_decode": "enabled",
+   "video_encode": "enabled",
+   "webgl": "enabled",
+   "webgpu": "enabled",
+   "webnn": "disabled_off"
+  }
+ },
+ "runs": [
+  {
+   "way": "a",
+   "keep": false,
+   "flags": "",
+   "rung": "webgl2",
+   "frames": 50,
+   "sizes": "mixed",
+   "dpr": 2,
+   "load": 5.23,
+   "memory": {
+    "before": {
+     "nvidiaMB": 3532,
+     "processMB": 93.9
+    },
+    "ready": {
+     "nvidiaMB": 3762,
+     "processMB": 323.3
+    },
+    "zoomed": {
+     "nvidiaMB": 3823,
+     "processMB": 391
+    },
+    "animated": {
+     "nvidiaMB": 3769,
+     "processMB": 337.7
+    },
+    "toured": {
+     "nvidiaMB": 3787,
+     "processMB": 355.5
+    },
+    "after": {
+     "nvidiaMB": 3622,
+     "processMB": 106.7
+    }
+   },
+   "readyMs": 289,
+   "openMs": 180.3,
+   "interval": 16.7,
+   "pan": {
+    "work": {
+     "median": 5.3,
+     "p95": 8.3,
+     "most": 10.6
+    },
+    "gaps": {
+     "median": 16.7,
+     "p95": 16.7,
+     "most": 16.8
+    },
+    "drawn": 472,
+    "inSightMost": 7,
+    "presented": {
+     "steps": {
+      "windows": 1,
+      "swaps": 90,
+      "gaps": {
+       "median": 16.76,
+       "p95": 20.51,
+       "most": 22.44
+      },
+      "missed": 0,
+      "dropped": 0
+     }
+    }
+   },
+   "zoomLive": {
+    "work": {
+     "median": 3.4,
+     "p95": 7.4,
+     "most": 10.6
+    },
+    "gaps": {
+     "median": 16.7,
+     "p95": 16.8,
+     "most": 16.8
+    },
+    "drawn": 227,
+    "inSightMost": 5,
+    "presented": {
+     "steps": {
+      "windows": 1,
+      "swaps": 60,
+      "gaps": {
+       "median": 16.81,
+       "p95": 19.47,
+       "most": 21.41
+      },
+      "missed": 0,
+      "dropped": 0
+     }
+    }
+   },
+   "gesture": {
+    "legs": [
+     {
+      "to": 0.25,
+      "moving": {
+       "work": {
+        "median": 3.1,
+        "p95": 6.2,
+        "most": 7.7
+       },
+       "gaps": {
+        "median": 16.7,
+        "p95": 16.7,
+        "most": 16.8
+       },
+       "drawn": 636,
+       "inSightMost": 23
+      },
+      "settle": {
+       "work": 1.4,
+       "total": 1.4,
+       "slices": 1,
+       "hitch": 16.7,
+       "drawn": 23,
+       "inSight": 23
+      }
+     },
+     {
+      "to": 4,
+      "moving": {
+       "work": {
+        "median": 2.2,
+        "p95": 5.1,
+        "most": 6.8
+       },
+       "gaps": {
+        "median": 16.7,
+        "p95": 16.7,
+        "most": 16.8
+       },
+       "drawn": 344,
+       "inSightMost": 23
+      },
+      "settle": {
+       "work": 1.9,
+       "total": 1.9,
+       "slices": 1,
+       "hitch": 16.7,
+       "drawn": 1,
+       "inSight": 1
+      }
+     },
+     {
+      "to": 0.5,
+      "moving": {
+       "work": {
+        "median": 2.3,
+        "p95": 4.5,
+        "most": 4.9
+       },
+       "gaps": {
+        "median": 16.7,
+        "p95": 16.7,
+        "most": 16.8
+       },
+       "drawn": 213,
+       "inSightMost": 13
+      },
+      "settle": {
+       "work": 0.7,
+       "total": 0.7,
+       "slices": 1,
+       "hitch": 16.8,
+       "drawn": 13,
+       "inSight": 13
+      }
+     }
+    ],
+    "settleWorst": {
+     "to": 4,
+     "work": 1.9,
+     "total": 1.9,
+     "slices": 1,
+     "hitch": 16.7,
+     "drawn": 1,
+     "inSight": 1
+    },
+    "lostNow": 0,
+    "lost": 0,
+    "losses": [],
+    "poolOver": 0,
+    "heldMB": 19.8,
+    "peakHeldMB": 19.8,
+    "inSight": 13,
+    "drawnWith": {
+     "webgl2": "ANGLE (NVIDIA Corporation, NVIDIA GeForce RTX 4070 Ti/PCIe/SSE2, OpenGL 4.5.0)"
+    },
+    "presented": {
+     "steps": {
+      "windows": 3,
+      "swaps": 134,
+      "gaps": {
+       "median": 16.64,
+       "p95": 18.49,
+       "most": 19.55
+      },
+      "missed": 0,
+      "dropped": 0
+     },
+     "settle": {
+      "windows": 3,
+      "swaps": 3,
+      "gaps": null,
+      "missed": 0,
+      "dropped": 0
+     }
+    }
+   },
+   "animate": {
+    "1": {
+     "asked": 1,
+     "animated": 1,
+     "work": {
+      "median": 1.7,
+      "p95": 4.9,
+      "most": 6.7
+     },
+     "gaps": {
+      "median": 16.7,
+      "p95": 16.8,
+      "most": 16.8
+     },
+     "drawn": 3484,
+     "inSightMost": 30,
+     "presented": {
+      "steps": {
+       "windows": 1,
+       "swaps": 120,
+       "gaps": {
+        "median": 16.57,
+        "p95": 18.01,
+        "most": 22.8
+       },
+       "missed": 0,
+       "dropped": 0
+      }
+     }
+    },
+    "10": {
+     "asked": 10,
+     "animated": 10,
+     "work": {
+      "median": 4.5,
+      "p95": 7.4,
+      "most": 8.5
+     },
+     "gaps": {
+      "median": 16.7,
+      "p95": 16.8,
+      "most": 16.8
+     },
+     "drawn": 3484,
+     "inSightMost": 30,
+     "presented": {
+      "steps": {
+       "windows": 1,
+       "swaps": 120,
+       "gaps": {
+        "median": 16.6,
+        "p95": 19.84,
+        "most": 22.14
+       },
+       "missed": 0,
+       "dropped": 0
+      }
+     }
+    },
+    "30": {
+     "asked": 30,
+     "animated": 30,
+     "work": {
+      "median": 4.7,
+      "p95": 7.5,
+      "most": 8.4
+     },
+     "gaps": {
+      "median": 16.7,
+      "p95": 16.8,
+      "most": 16.8
+     },
+     "drawn": 3484,
+     "inSightMost": 30,
+     "presented": {
+      "steps": {
+       "windows": 1,
+       "swaps": 120,
+       "gaps": {
+        "median": 16.63,
+        "p95": 20,
+        "most": 21.25
+       },
+       "missed": 0,
+       "dropped": 0
+      }
+     }
+    }
+   },
+   "tour": {
+    "windows": 30,
+    "work": {
+     "median": 7.9,
+     "p95": 14.3,
+     "most": 14.5
+    },
+    "gaps": {
+     "median": 16.7,
+     "p95": 16.7,
+     "most": 16.8
+    },
+    "drawn": 112,
+    "inSightMost": 6,
+    "heldMB": 19.8,
+    "heldMostMB": 19.8,
+    "presented": {
+     "steps": {
+      "windows": 1,
+      "swaps": 30,
+      "gaps": {
+       "median": 16.1,
+       "p95": 19.7,
+       "most": 20.89
+      },
+      "missed": 0,
+      "dropped": 0
+     }
+    }
+   },
+   "hit": {
+    "web": true,
+    "art": true
+   },
+   "export": {
+    "ok": true,
+    "ms": 77.2,
+    "bytes": 14994,
+    "artPixel": [
+     254,
+     65,
+     68,
+     255
+    ],
+    "expected": [
+     254,
+     64,
+     68,
+     255
+    ]
+   },
+   "rich": {
+    "frame": "f1",
+    "size": [
+     1600,
+     1200
+    ],
+    "shot": [
+     1600,
+     1200
+    ],
+    "naive": {
+     "ms": 40.9,
+     "bytes": 60476,
+     "differs": 25.85,
+     "art": 0.23,
+     "fields": 100,
+     "list": 100,
+     "badge": 100
+    },
+    "sheets": {
+     "ms": 20.4,
+     "bytes": 62091,
+     "differs": 1.5,
+     "art": 0.23,
+     "fields": 6.59,
+     "list": 0.37,
+     "badge": 0.08
+    },
+    "careful": {
+     "ms": 17.2,
+     "bytes": 62591,
+     "differs": 1.1,
+     "art": 0.23,
+     "fields": 0,
+     "list": 0.48,
+     "badge": 0.08
+    }
+   },
+   "state": {
+    "lostNow": 0,
+    "lost": 0,
+    "losses": [],
+    "poolOver": 0,
+    "heldMB": 19.8,
+    "peakHeldMB": 19.8,
+    "inSight": 5,
+    "drawnWith": {
+     "webgl2": "ANGLE (NVIDIA Corporation, NVIDIA GeForce RTX 4070 Ti/PCIe/SSE2, OpenGL 4.5.0)"
+    }
+   },
+   "console": [
+    "warning: Canvas2D: Multiple readback operations using getImageData are faster with the willReadFrequently attribute set to true. See: https://html.spec.whatwg.org/multipage/canvas.html#concept-canvas-will-read-frequently"
+   ]
+  },
+  {
+   "way": "c",
+   "keep": false,
+   "flags": "",
+   "rung": "webgl2",
+   "frames": 50,
+   "sizes": "mixed",
+   "dpr": 2,
+   "load": 4.43,
+   "memory": {
+    "before": {
+     "nvidiaMB": 3570,
+     "processMB": 132.3
+    },
+    "ready": {
+     "nvidiaMB": 3639,
+     "processMB": 140.8
+    },
+    "zoomed": {
+     "nvidiaMB": 3947,
+     "processMB": 515.2
+    },
+    "animated": {
+     "nvidiaMB": 3808,
+     "processMB": 376.3
+    },
+    "toured": {
+     "nvidiaMB": 4002,
+     "processMB": 569.8
+    },
+    "after": {
+     "nvidiaMB": 3636,
+     "processMB": 120.7
+    }
+   },
+   "readyMs": 358,
+   "openMs": 240.7,
+   "interval": 16.7,
+   "pan": {
+    "work": {
+     "median": 0.2,
+     "p95": 0.3,
+     "most": 16.6
+    },
+    "gaps": {
+     "median": 16.7,
+     "p95": 16.7,
+     "most": 16.8
+    },
+    "drawn": 3,
+    "inSightMost": 7,
+    "presented": {
+     "steps": {
+      "windows": 1,
+      "swaps": 89,
+      "gaps": {
+       "median": 16.63,
+       "p95": 17.88,
+       "most": 33.83
+      },
+      "missed": 1,
+      "dropped": 1
+     }
+    }
+   },
+   "zoomLive": {
+    "work": {
+     "median": 29.6,
+     "p95": 67.1,
+     "most": 75.3
+    },
+    "gaps": {
+     "median": 33.3,
+     "p95": 66.6,
+     "most": 66.7
+    },
+    "drawn": 227,
+    "inSightMost": 5,
+    "presented": {
+     "steps": {
+      "windows": 1,
+      "swaps": 60,
+      "gaps": {
+       "median": 30.51,
+       "p95": 67.89,
+       "most": 76.02
+      },
+      "missed": 64,
+      "dropped": 57
+     }
+    }
+   },
+   "gesture": {
+    "legs": [
+     {
+      "to": 0.25,
+      "moving": {
+       "work": {
+        "median": 0.2,
+        "p95": 22.9,
+        "most": 36.9
+       },
+       "gaps": {
+        "median": 16.7,
+        "p95": 16.8,
+        "most": 33.3
+       },
+       "drawn": 19,
+       "inSightMost": 23
+      },
+      "settle": {
+       "work": 77.1,
+       "total": 77.1,
+       "slices": 1,
+       "hitch": 66.7,
+       "drawn": 23,
+       "inSight": 23
+      }
+     },
+     {
+      "to": 4,
+      "moving": {
+       "work": {
+        "median": 0.2,
+        "p95": 0.3,
+        "most": 0.5
+       },
+       "gaps": {
+        "median": 16.7,
+        "p95": 16.7,
+        "most": 16.8
+       },
+       "drawn": 0,
+       "inSightMost": 23
+      },
+      "settle": {
+       "work": 15.9,
+       "total": 15.9,
+       "slices": 1,
+       "hitch": 16.7,
+       "drawn": 1,
+       "inSight": 1
+      }
+     },
+     {
+      "to": 0.5,
+      "moving": {
+       "work": {
+        "median": 0.1,
+        "p95": 21.7,
+        "most": 46.1
+       },
+       "gaps": {
+        "median": 16.7,
+        "p95": 16.7,
+        "most": 33.4
+       },
+       "drawn": 12,
+       "inSightMost": 13
+      },
+      "settle": {
+       "work": 48.8,
+       "total": 48.8,
+       "slices": 1,
+       "hitch": 50,
+       "drawn": 13,
+       "inSight": 13
+      }
+     }
+    ],
+    "settleWorst": {
+     "to": 0.25,
+     "work": 77.1,
+     "total": 77.1,
+     "slices": 1,
+     "hitch": 66.7,
+     "drawn": 23,
+     "inSight": 23
+    },
+    "lostNow": 0,
+    "lost": 0,
+    "losses": [],
+    "poolOver": 0,
+    "heldMB": 22.6,
+    "peakHeldMB": 132.2,
+    "inSight": 13,
+    "drawnWith": {
+     "webgl2": "ANGLE (NVIDIA Corporation, NVIDIA GeForce RTX 4070 Ti/PCIe/SSE2, OpenGL 4.5.0)"
+    },
+    "presented": {
+     "steps": {
+      "windows": 3,
+      "swaps": 133,
+      "gaps": {
+       "median": 16.62,
+       "p95": 23.64,
+       "most": 63.17
+      },
+      "missed": 8,
+      "dropped": 4
+     },
+     "settle": {
+      "windows": 3,
+      "swaps": 3,
+      "gaps": null,
+      "missed": 0,
+      "dropped": 6
+     }
+    }
+   },
+   "animate": {
+    "1": {
+     "asked": 1,
+     "animated": 1,
+     "work": {
+      "median": 2.8,
+      "p95": 4,
+      "most": 23.1
+     },
+     "gaps": {
+      "median": 16.7,
+      "p95": 16.8,
+      "most": 16.8
+     },
+     "drawn": 120,
+     "inSightMost": 30,
+     "presented": {
+      "steps": {
+       "windows": 1,
+       "swaps": 120,
+       "gaps": {
+        "median": 16.64,
+        "p95": 17.21,
+        "most": 24.35
+       },
+       "missed": 0,
+       "dropped": 0
+      }
+     }
+    },
+    "10": {
+     "asked": 10,
+     "animated": 10,
+     "work": {
+      "median": 41.3,
+      "p95": 48.8,
+      "most": 52.5
+     },
+     "gaps": {
+      "median": 49.9,
+      "p95": 50.1,
+      "most": 50.1
+     },
+     "drawn": 1200,
+     "inSightMost": 30,
+     "presented": {
+      "steps": {
+       "windows": 1,
+       "swaps": 120,
+       "gaps": {
+        "median": 41.8,
+        "p95": 48.92,
+        "most": 52.17
+       },
+       "missed": 180,
+       "dropped": 180
+      }
+     }
+    },
+    "30": {
+     "asked": 30,
+     "animated": 30,
+     "work": {
+      "median": 129,
+      "p95": 143.4,
+      "most": 151.2
+     },
+     "gaps": {
+      "median": 133.3,
+      "p95": 150,
+      "most": 150.1
+     },
+     "drawn": 3484,
+     "inSightMost": 30,
+     "presented": {
+      "steps": {
+       "windows": 1,
+       "swaps": 120,
+       "gaps": {
+        "median": 129.72,
+        "p95": 144.33,
+        "most": 153.15
+       },
+       "missed": 819,
+       "dropped": 812
+      }
+     }
+    }
+   },
+   "tour": {
+    "windows": 30,
+    "work": {
+     "median": 22.4,
+     "p95": 72,
+     "most": 79.3
+    },
+    "gaps": {
+     "median": 16.7,
+     "p95": 66.7,
+     "most": 83.3
+    },
+    "drawn": 74,
+    "inSightMost": 6,
+    "heldMB": 12.2,
+    "heldMostMB": 42.7,
+    "presented": {
+     "steps": {
+      "windows": 1,
+      "swaps": 29,
+      "gaps": {
+       "median": 23.91,
+       "p95": 73.34,
+       "most": 79.95
+      },
+      "missed": 20,
+      "dropped": 21
+     }
+    }
+   },
+   "hit": {
+    "web": true,
+    "art": true
+   },
+   "export": {
+    "ok": true,
+    "ms": 11.3,
+    "bytes": 14994,
+    "artPixel": [
+     254,
+     65,
+     68,
+     255
+    ],
+    "expected": [
+     254,
+     64,
+     68,
+     255
+    ]
+   },
+   "rich": {
+    "frame": "f1",
+    "size": [
+     1600,
+     1200
+    ],
+    "shot": [
+     1600,
+     1200
+    ],
+    "naive": {
+     "ms": 45,
+     "bytes": 60451,
+     "differs": 25.25,
+     "art": 0,
+     "fields": 100,
+     "list": 100,
+     "badge": 100
+    },
+    "sheets": {
+     "ms": 12.5,
+     "bytes": 62066,
+     "differs": 0.88,
+     "art": 0,
+     "fields": 6.59,
+     "list": 0.37,
+     "badge": 0.08
+    },
+    "careful": {
+     "ms": 16.3,
+     "bytes": 62566,
+     "differs": 0.48,
+     "art": 0,
+     "fields": 0,
+     "list": 0.48,
+     "badge": 0.08
+    }
+   },
+   "state": {
+    "lostNow": 0,
+    "lost": 0,
+    "losses": [],
+    "poolOver": 0,
+    "heldMB": 33,
+    "peakHeldMB": 132.2,
+    "inSight": 5,
+    "drawnWith": {
+     "webgl2": "ANGLE (NVIDIA Corporation, NVIDIA GeForce RTX 4070 Ti/PCIe/SSE2, OpenGL 4.5.0)"
+    }
+   },
+   "console": [
+    "warning: Canvas2D: Multiple readback operations using getImageData are faster with the willReadFrequently attribute set to true. See: https://html.spec.whatwg.org/multipage/canvas.html#concept-canvas-will-read-frequently"
+   ]
+  },
+  {
+   "way": "c",
+   "keep": false,
+   "flags": "fixed",
+   "rung": "webgl2",
+   "frames": 50,
+   "sizes": "mixed",
+   "dpr": 2,
+   "load": 3.97,
+   "memory": {
+    "before": {
+     "nvidiaMB": 3580,
+     "processMB": 142.4
+    },
+    "ready": {
+     "nvidiaMB": 4270,
+     "processMB": 773.9
+    },
+    "zoomed": {
+     "nvidiaMB": 5005,
+     "processMB": 1573.6
+    },
+    "animated": {
+     "nvidiaMB": 5035,
+     "processMB": 1603.2
+    },
+    "toured": {
+     "nvidiaMB": 5028,
+     "processMB": 1573.1
+    },
+    "after": {
+     "nvidiaMB": 3624,
+     "processMB": 108.7
+    }
+   },
+   "readyMs": 191,
+   "openMs": 71.9,
+   "interval": 16.7,
+   "pan": {
+    "work": {
+     "median": 0.2,
+     "p95": 0.4,
+     "most": 7.9
+    },
+    "gaps": {
+     "median": 16.7,
+     "p95": 16.8,
+     "most": 16.8
+    },
+    "drawn": 3,
+    "inSightMost": 7,
+    "presented": {
+     "steps": {
+      "windows": 1,
+      "swaps": 90,
+      "gaps": {
+       "median": 16.72,
+       "p95": 18.18,
+       "most": 25.62
+      },
+      "missed": 1,
+      "dropped": 0
+     }
+    }
+   },
+   "zoomLive": {
+    "work": {
+     "median": 14.9,
+     "p95": 30.4,
+     "most": 33.4
+    },
+    "gaps": {
+     "median": 16.7,
+     "p95": 33.3,
+     "most": 33.4
+    },
+    "drawn": 227,
+    "inSightMost": 5,
+    "presented": {
+     "steps": {
+      "windows": 1,
+      "swaps": 59,
+      "gaps": {
+       "median": 16.83,
+       "p95": 31.79,
+       "most": 34.41
+      },
+      "missed": 4,
+      "dropped": 5
+     }
+    }
+   },
+   "gesture": {
+    "legs": [
+     {
+      "to": 0.25,
+      "moving": {
+       "work": {
+        "median": 0.2,
+        "p95": 4.8,
+        "most": 5.4
+       },
+       "gaps": {
+        "median": 16.7,
+        "p95": 16.8,
+        "most": 16.8
+       },
+       "drawn": 19,
+       "inSightMost": 23
+      },
+      "settle": {
+       "work": 2.3,
+       "total": 2.3,
+       "slices": 1,
+       "hitch": 16.8,
+       "drawn": 23,
+       "inSight": 23
+      }
+     },
+     {
+      "to": 4,
+      "moving": {
+       "work": {
+        "median": 0.2,
+        "p95": 0.3,
+        "most": 0.5
+       },
+       "gaps": {
+        "median": 16.7,
+        "p95": 16.8,
+        "most": 16.8
+       },
+       "drawn": 0,
+       "inSightMost": 23
+      },
+      "settle": {
+       "work": 3.8,
+       "total": 3.8,
+       "slices": 1,
+       "hitch": 16.7,
+       "drawn": 1,
+       "inSight": 1
+      }
+     },
+     {
+      "to": 0.5,
+      "moving": {
+       "work": {
+        "median": 0.1,
+        "p95": 4.9,
+        "most": 5.7
+       },
+       "gaps": {
+        "median": 16.7,
+        "p95": 16.7,
+        "most": 16.8
+       },
+       "drawn": 12,
+       "inSightMost": 13
+      },
+      "settle": {
+       "work": 2.9,
+       "total": 2.9,
+       "slices": 1,
+       "hitch": 16.7,
+       "drawn": 13,
+       "inSight": 13
+      }
+     }
+    ],
+    "settleWorst": {
+     "to": 4,
+     "work": 3.8,
+     "total": 3.8,
+     "slices": 1,
+     "hitch": 16.7,
+     "drawn": 1,
+     "inSight": 1
+    },
+    "lostNow": 0,
+    "lost": 0,
+    "losses": [],
+    "poolOver": 0,
+    "heldMB": 86.6,
+    "peakHeldMB": 196.2,
+    "inSight": 13,
+    "drawnWith": {
+     "webgl2": "ANGLE (NVIDIA Corporation, NVIDIA GeForce RTX 4070 Ti/PCIe/SSE2, OpenGL 4.5.0)"
+    },
+    "presented": {
+     "steps": {
+      "windows": 3,
+      "swaps": 135,
+      "gaps": {
+       "median": 16.71,
+       "p95": 21.48,
+       "most": 22.96
+      },
+      "missed": 0,
+      "dropped": 0
+     },
+     "settle": {
+      "windows": 3,
+      "swaps": 3,
+      "gaps": null,
+      "missed": 0,
+      "dropped": 0
+     }
+    }
+   },
+   "animate": {
+    "1": {
+     "asked": 1,
+     "animated": 1,
+     "work": {
+      "median": 4.1,
+      "p95": 6.6,
+      "most": 22
+     },
+     "gaps": {
+      "median": 16.7,
+      "p95": 16.8,
+      "most": 16.8
+     },
+     "drawn": 120,
+     "inSightMost": 30,
+     "presented": {
+      "steps": {
+       "windows": 1,
+       "swaps": 119,
+       "gaps": {
+        "median": 16.71,
+        "p95": 17.7,
+        "most": 19.34
+       },
+       "missed": 0,
+       "dropped": 0
+      }
+     }
+    },
+    "10": {
+     "asked": 10,
+     "animated": 10,
+     "work": {
+      "median": 3.8,
+      "p95": 5.8,
+      "most": 5.9
+     },
+     "gaps": {
+      "median": 16.7,
+      "p95": 16.8,
+      "most": 16.8
+     },
+     "drawn": 1200,
+     "inSightMost": 30,
+     "presented": {
+      "steps": {
+       "windows": 1,
+       "swaps": 120,
+       "gaps": {
+        "median": 16.74,
+        "p95": 18.86,
+        "most": 21.44
+       },
+       "missed": 0,
+       "dropped": 0
+      }
+     }
+    },
+    "30": {
+     "asked": 30,
+     "animated": 30,
+     "work": {
+      "median": 8.7,
+      "p95": 12.5,
+      "most": 17.2
+     },
+     "gaps": {
+      "median": 16.7,
+      "p95": 16.7,
+      "most": 16.8
+     },
+     "drawn": 3484,
+     "inSightMost": 30,
+     "presented": {
+      "steps": {
+       "windows": 1,
+       "swaps": 119,
+       "gaps": {
+        "median": 16.69,
+        "p95": 18.06,
+        "most": 23.86
+       },
+       "missed": 0,
+       "dropped": 1
+      }
+     }
+    }
+   },
+   "tour": {
+    "windows": 30,
+    "work": {
+     "median": 8.2,
+     "p95": 14.5,
+     "most": 14.8
+    },
+    "gaps": {
+     "median": 16.7,
+     "p95": 16.8,
+     "most": 16.8
+    },
+    "drawn": 74,
+    "inSightMost": 6,
+    "heldMB": 76.2,
+    "heldMostMB": 106.7,
+    "presented": {
+     "steps": {
+      "windows": 1,
+      "swaps": 29,
+      "gaps": {
+       "median": 16.53,
+       "p95": 18.34,
+       "most": 19.71
+      },
+      "missed": 0,
+      "dropped": 0
+     }
+    }
+   },
+   "hit": {
+    "web": true,
+    "art": true
+   },
+   "export": {
+    "ok": true,
+    "ms": 26.5,
+    "bytes": 14994,
+    "artPixel": [
+     254,
+     65,
+     68,
+     255
+    ],
+    "expected": [
+     254,
+     64,
+     68,
+     255
+    ]
+   },
+   "rich": {
+    "frame": "f1",
+    "size": [
+     1600,
+     1200
+    ],
+    "shot": [
+     1600,
+     1200
+    ],
+    "naive": {
+     "ms": 43.9,
+     "bytes": 60451,
+     "differs": 25.25,
+     "art": 0,
+     "fields": 100,
+     "list": 100,
+     "badge": 100
+    },
+    "sheets": {
+     "ms": 19.7,
+     "bytes": 62066,
+     "differs": 0.88,
+     "art": 0,
+     "fields": 6.59,
+     "list": 0.37,
+     "badge": 0.08
+    },
+    "careful": {
+     "ms": 23.7,
+     "bytes": 62566,
+     "differs": 0.48,
+     "art": 0,
+     "fields": 0,
+     "list": 0.48,
+     "badge": 0.08
+    }
+   },
+   "state": {
+    "lostNow": 0,
+    "lost": 0,
+    "losses": [],
+    "poolOver": 0,
+    "heldMB": 97,
+    "peakHeldMB": 196.2,
+    "inSight": 5,
+    "drawnWith": {
+     "webgl2": "ANGLE (NVIDIA Corporation, NVIDIA GeForce RTX 4070 Ti/PCIe/SSE2, OpenGL 4.5.0)"
+    }
+   },
+   "console": [
+    "warning: Canvas2D: Multiple readback operations using getImageData are faster with the willReadFrequently attribute set to true. See: https://html.spec.whatwg.org/multipage/canvas.html#concept-canvas-will-read-frequently"
+   ]
+  },
+  {
+   "way": "c",
+   "keep": false,
+   "flags": "pool",
+   "rung": "webgl2",
+   "frames": 50,
+   "sizes": "mixed",
+   "dpr": 2,
+   "load": 3.57,
+   "memory": {
+    "before": {
+     "nvidiaMB": 3568,
+     "processMB": 130.4
+    },
+    "ready": {
+     "nvidiaMB": 4519,
+     "processMB": 1033.1
+    },
+    "zoomed": {
+     "nvidiaMB": 4588,
+     "processMB": 1156.4
+    },
+    "animated": {
+     "nvidiaMB": 4277,
+     "processMB": 846.4
+    },
+    "toured": {
+     "nvidiaMB": 4402,
+     "processMB": 965.8
+    },
+    "after": {
+     "nvidiaMB": 3623,
+     "processMB": 189.9
+    }
+   },
+   "readyMs": 447,
+   "openMs": 290.1,
+   "interval": 16.7,
+   "pan": {
+    "work": {
+     "median": 0.2,
+     "p95": 7.7,
+     "most": 14.2
+    },
+    "gaps": {
+     "median": 16.7,
+     "p95": 16.7,
+     "most": 16.8
+    },
+    "drawn": 3,
+    "inSightMost": 7,
+    "presented": {
+     "steps": {
+      "windows": 1,
+      "swaps": 89,
+      "gaps": {
+       "median": 16.78,
+       "p95": 18.98,
+       "most": 31.72
+      },
+      "missed": 3,
+      "dropped": 1
+     }
+    }
+   },
+   "zoomLive": {
+    "work": {
+     "median": 41.2,
+     "p95": 68.7,
+     "most": 69.5
+    },
+    "gaps": {
+     "median": 49.9,
+     "p95": 66.7,
+     "most": 83.4
+    },
+    "drawn": 227,
+    "inSightMost": 5,
+    "presented": {
+     "steps": {
+      "windows": 1,
+      "swaps": 60,
+      "gaps": {
+       "median": 42.51,
+       "p95": 69.66,
+       "most": 70.84
+      },
+      "missed": 88,
+      "dropped": 89
+     }
+    }
+   },
+   "gesture": {
+    "legs": [
+     {
+      "to": 0.25,
+      "moving": {
+       "work": {
+        "median": 0.2,
+        "p95": 16.6,
+        "most": 31.3
+       },
+       "gaps": {
+        "median": 16.7,
+        "p95": 16.8,
+        "most": 49.97
+       },
+       "drawn": 19,
+       "inSightMost": 23
+      },
+      "settle": {
+       "work": 61.4,
+       "total": 61.4,
+       "slices": 1,
+       "hitch": 66.7,
+       "drawn": 23,
+       "inSight": 23
+      }
+     },
+     {
+      "to": 4,
+      "moving": {
+       "work": {
+        "median": 0.2,
+        "p95": 9.2,
+        "most": 12.8
+       },
+       "gaps": {
+        "median": 16.7,
+        "p95": 16.7,
+        "most": 16.7
+       },
+       "drawn": 0,
+       "inSightMost": 23
+      },
+      "settle": {
+       "work": 17.1,
+       "total": 17.1,
+       "slices": 1,
+       "hitch": 16.7,
+       "drawn": 1,
+       "inSight": 1
+      }
+     },
+     {
+      "to": 0.5,
+      "moving": {
+       "work": {
+        "median": 0.2,
+        "p95": 15.9,
+        "most": 30.5
+       },
+       "gaps": {
+        "median": 16.7,
+        "p95": 16.7,
+        "most": 16.8
+       },
+       "drawn": 12,
+       "inSightMost": 13
+      },
+      "settle": {
+       "work": 100.9,
+       "total": 100.9,
+       "slices": 1,
+       "hitch": 100,
+       "drawn": 13,
+       "inSight": 13
+      }
+     }
+    ],
+    "settleWorst": {
+     "to": 0.5,
+     "work": 100.9,
+     "total": 100.9,
+     "slices": 1,
+     "hitch": 100,
+     "drawn": 13,
+     "inSight": 13
+    },
+    "lostNow": 0,
+    "lost": 0,
+    "losses": [],
+    "poolOver": 8,
+    "heldMB": 86.6,
+    "peakHeldMB": 196.2,
+    "inSight": 13,
+    "drawnWith": {
+     "webgl2": "ANGLE (NVIDIA Corporation, NVIDIA GeForce RTX 4070 Ti/PCIe/SSE2, OpenGL 4.5.0)"
+    },
+    "presented": {
+     "steps": {
+      "windows": 3,
+      "swaps": 133,
+      "gaps": {
+       "median": 16.77,
+       "p95": 25.8,
+       "most": 34.23
+      },
+      "missed": 8,
+      "dropped": 2
+     },
+     "settle": {
+      "windows": 3,
+      "swaps": 3,
+      "gaps": null,
+      "missed": 0,
+      "dropped": 8
+     }
+    }
+   },
+   "animate": {
+    "1": {
+     "asked": 1,
+     "animated": 1,
+     "work": {
+      "median": 3,
+      "p95": 17.4,
+      "most": 37.7
+     },
+     "gaps": {
+      "median": 16.7,
+      "p95": 16.8,
+      "most": 33.3
+     },
+     "drawn": 120,
+     "inSightMost": 30,
+     "presented": {
+      "steps": {
+       "windows": 1,
+       "swaps": 120,
+       "gaps": {
+        "median": 16.74,
+        "p95": 18.39,
+        "most": 25.56
+       },
+       "missed": 1,
+       "dropped": 1
+      }
+     }
+    },
+    "10": {
+     "asked": 10,
+     "animated": 10,
+     "work": {
+      "median": 4.3,
+      "p95": 6.4,
+      "most": 8.9
+     },
+     "gaps": {
+      "median": 16.7,
+      "p95": 16.8,
+      "most": 16.8
+     },
+     "drawn": 1200,
+     "inSightMost": 30,
+     "presented": {
+      "steps": {
+       "windows": 1,
+       "swaps": 120,
+       "gaps": {
+        "median": 16.65,
+        "p95": 19.32,
+        "most": 23.14
+       },
+       "missed": 0,
+       "dropped": 0
+      }
+     }
+    },
+    "30": {
+     "asked": 30,
+     "animated": 30,
+     "work": {
+      "median": 14.4,
+      "p95": 18.9,
+      "most": 24.5
+     },
+     "gaps": {
+      "median": 16.7,
+      "p95": 16.8,
+      "most": 33.4
+     },
+     "drawn": 3484,
+     "inSightMost": 30,
+     "presented": {
+      "steps": {
+       "windows": 1,
+       "swaps": 119,
+       "gaps": {
+        "median": 16.52,
+        "p95": 20.77,
+        "most": 25.3
+       },
+       "missed": 2,
+       "dropped": 3
+      }
+     }
+    }
+   },
+   "tour": {
+    "windows": 30,
+    "work": {
+     "median": 35.6,
+     "p95": 57.8,
+     "most": 82.5
+    },
+    "gaps": {
+     "median": 33.4,
+     "p95": 66.6,
+     "most": 83.3
+    },
+    "drawn": 74,
+    "inSightMost": 6,
+    "heldMB": 76.2,
+    "heldMostMB": 106.7,
+    "presented": {
+     "steps": {
+      "windows": 1,
+      "swaps": 29,
+      "gaps": {
+       "median": 35.91,
+       "p95": 56.54,
+       "most": 59.42
+      },
+      "missed": 35,
+      "dropped": 37
+     }
+    }
+   },
+   "hit": {
+    "web": true,
+    "art": true
+   },
+   "export": {
+    "ok": true,
+    "ms": 24,
+    "bytes": 14994,
+    "artPixel": [
+     254,
+     65,
+     68,
+     255
+    ],
+    "expected": [
+     254,
+     64,
+     68,
+     255
+    ]
+   },
+   "rich": {
+    "frame": "f1",
+    "size": [
+     1600,
+     1200
+    ],
+    "shot": [
+     1600,
+     1200
+    ],
+    "naive": {
+     "ms": 42.3,
+     "bytes": 60451,
+     "differs": 25.25,
+     "art": 0,
+     "fields": 100,
+     "list": 100,
+     "badge": 100
+    },
+    "sheets": {
+     "ms": 15.3,
+     "bytes": 62066,
+     "differs": 0.88,
+     "art": 0,
+     "fields": 6.59,
+     "list": 0.37,
+     "badge": 0.08
+    },
+    "careful": {
+     "ms": 20.5,
+     "bytes": 62566,
+     "differs": 0.48,
+     "art": 0,
+     "fields": 0,
+     "list": 0.48,
+     "badge": 0.08
+    }
+   },
+   "state": {
+    "lostNow": 0,
+    "lost": 0,
+    "losses": [],
+    "poolOver": 15,
+    "heldMB": 97,
+    "peakHeldMB": 196.2,
+    "inSight": 5,
+    "drawnWith": {
+     "webgl2": "ANGLE (NVIDIA Corporation, NVIDIA GeForce RTX 4070 Ti/PCIe/SSE2, OpenGL 4.5.0)"
+    }
+   },
+   "console": [
+    "warning: Canvas2D: Multiple readback operations using getImageData are faster with the willReadFrequently attribute set to true. See: https://html.spec.whatwg.org/multipage/canvas.html#concept-canvas-will-read-frequently"
+   ]
+  },
+  {
+   "way": "c",
+   "keep": false,
+   "flags": "lazy+dom+preview512+levels+slice4+fixed",
+   "rung": "webgl2",
+   "frames": 50,
+   "sizes": "mixed",
+   "dpr": 2,
+   "load": 4.11,
+   "memory": {
+    "before": {
+     "nvidiaMB": 3568,
+     "processMB": 130.6
+    },
+    "ready": {
+     "nvidiaMB": 4258,
+     "processMB": 776
+    },
+    "zoomed": {
+     "nvidiaMB": 4310,
+     "processMB": 879.1
+    },
+    "animated": {
+     "nvidiaMB": 4324,
+     "processMB": 892.3
+    },
+    "toured": {
+     "nvidiaMB": 4329,
+     "processMB": 880.3
+    },
+    "after": {
+     "nvidiaMB": 3623,
+     "processMB": 108.9
+    }
+   },
+   "readyMs": 192,
+   "openMs": 82,
+   "interval": 16.7,
+   "pan": {
+    "work": {
+     "median": 0.2,
+     "p95": 0.4,
+     "most": 10.1
+    },
+    "gaps": {
+     "median": 16.7,
+     "p95": 16.7,
+     "most": 16.8
+    },
+    "drawn": 3,
+    "inSightMost": 7,
+    "presented": {
+     "steps": {
+      "windows": 1,
+      "swaps": 90,
+      "gaps": {
+       "median": 16.71,
+       "p95": 18.52,
+       "most": 27.35
+      },
+      "missed": 2,
+      "dropped": 0
+     }
+    }
+   },
+   "zoomLive": {
+    "work": {
+     "median": 0.2,
+     "p95": 9.3,
+     "most": 12.8
+    },
+    "gaps": {
+     "median": 16.7,
+     "p95": 16.8,
+     "most": 16.8
+    },
+    "drawn": 9,
+    "inSightMost": 5,
+    "presented": {
+     "steps": {
+      "windows": 1,
+      "swaps": 59,
+      "gaps": {
+       "median": 16.71,
+       "p95": 17.85,
+       "most": 30.08
+      },
+      "missed": 1,
+      "dropped": 1
+     }
+    }
+   },
+   "gesture": {
+    "legs": [
+     {
+      "to": 0.25,
+      "moving": {
+       "work": {
+        "median": 0.2,
+        "p95": 7.5,
+        "most": 8.5
+       },
+       "gaps": {
+        "median": 16.7,
+        "p95": 16.8,
+        "most": 16.8
+       },
+       "drawn": 19,
+       "inSightMost": 23
+      },
+      "settle": {
+       "work": 7.2,
+       "total": 24.6,
+       "slices": 6,
+       "hitch": 16.8,
+       "drawn": 21,
+       "inSight": 23
+      }
+     },
+     {
+      "to": 4,
+      "moving": {
+       "work": {
+        "median": 0.2,
+        "p95": 0.4,
+        "most": 0.5
+       },
+       "gaps": {
+        "median": 16.7,
+        "p95": 16.7,
+        "most": 16.8
+       },
+       "drawn": 0,
+       "inSightMost": 23
+      },
+      "settle": {
+       "work": 6,
+       "total": 6,
+       "slices": 1,
+       "hitch": 16.7,
+       "drawn": 1,
+       "inSight": 1
+      }
+     },
+     {
+      "to": 0.5,
+      "moving": {
+       "work": {
+        "median": 0.2,
+        "p95": 4.4,
+        "most": 5
+       },
+       "gaps": {
+        "median": 16.7,
+        "p95": 16.7,
+        "most": 16.8
+       },
+       "drawn": 12,
+       "inSightMost": 13
+      },
+      "settle": {
+       "work": 2.3,
+       "total": 6.5,
+       "slices": 3,
+       "hitch": 16.8,
+       "drawn": 12,
+       "inSight": 13
+      }
+     }
+    ],
+    "settleWorst": {
+     "to": 0.25,
+     "work": 7.2,
+     "total": 24.6,
+     "slices": 6,
+     "hitch": 16.8,
+     "drawn": 21,
+     "inSight": 23
+    },
+    "lostNow": 0,
+    "lost": 0,
+    "losses": [],
+    "poolOver": 0,
+    "heldMB": 86.6,
+    "peakHeldMB": 122.4,
+    "inSight": 13,
+    "drawnWith": {
+     "webgl2": "ANGLE (NVIDIA Corporation, NVIDIA GeForce RTX 4070 Ti/PCIe/SSE2, OpenGL 4.5.0)"
+    },
+    "presented": {
+     "steps": {
+      "windows": 3,
+      "swaps": 134,
+      "gaps": {
+       "median": 16.65,
+       "p95": 18.58,
+       "most": 22.03
+      },
+      "missed": 0,
+      "dropped": 0
+     },
+     "settle": {
+      "windows": 3,
+      "swaps": 10,
+      "gaps": {
+       "median": 16.13,
+       "p95": 18.4,
+       "most": 18.4
+      },
+      "missed": 0,
+      "dropped": 0
+     }
+    }
+   },
+   "animate": {
+    "1": {
+     "asked": 1,
+     "animated": 1,
+     "work": {
+      "median": 3.9,
+      "p95": 9.4,
+      "most": 11.1
+     },
+     "gaps": {
+      "median": 16.7,
+      "p95": 16.8,
+      "most": 16.8
+     },
+     "drawn": 120,
+     "inSightMost": 30,
+     "presented": {
+      "steps": {
+       "windows": 1,
+       "swaps": 120,
+       "gaps": {
+        "median": 16.68,
+        "p95": 17.35,
+        "most": 17.7
+       },
+       "missed": 0,
+       "dropped": 0
+      }
+     }
+    },
+    "10": {
+     "asked": 10,
+     "animated": 10,
+     "work": {
+      "median": 3.7,
+      "p95": 5.7,
+      "most": 6.7
+     },
+     "gaps": {
+      "median": 16.7,
+      "p95": 16.8,
+      "most": 16.8
+     },
+     "drawn": 1200,
+     "inSightMost": 30,
+     "presented": {
+      "steps": {
+       "windows": 1,
+       "swaps": 120,
+       "gaps": {
+        "median": 16.74,
+        "p95": 19.06,
+        "most": 21.41
+       },
+       "missed": 0,
+       "dropped": 0
+      }
+     }
+    },
+    "30": {
+     "asked": 30,
+     "animated": 30,
+     "work": {
+      "median": 8.2,
+      "p95": 13.1,
+      "most": 15.2
+     },
+     "gaps": {
+      "median": 16.7,
+      "p95": 16.8,
+      "most": 16.8
+     },
+     "drawn": 3484,
+     "inSightMost": 30,
+     "presented": {
+      "steps": {
+       "windows": 1,
+       "swaps": 120,
+       "gaps": {
+        "median": 16.67,
+        "p95": 17.54,
+        "most": 20.33
+       },
+       "missed": 0,
+       "dropped": 0
+      }
+     }
+    }
+   },
+   "tour": {
+    "windows": 30,
+    "work": {
+     "median": 10.9,
+     "p95": 20.1,
+     "most": 24.7
+    },
+    "gaps": {
+     "median": 16.7,
+     "p95": 16.8,
+     "most": 33.3
+    },
+    "drawn": 74,
+    "inSightMost": 6,
+    "heldMB": 76.2,
+    "heldMostMB": 106.7,
+    "presented": {
+     "steps": {
+      "windows": 1,
+      "swaps": 29,
+      "gaps": {
+       "median": 16.74,
+       "p95": 17.35,
+       "most": 29.27
+      },
+      "missed": 1,
+      "dropped": 1
+     }
+    }
+   },
+   "hit": {
+    "web": true,
+    "art": true
+   },
+   "export": {
+    "ok": true,
+    "ms": 11.9,
+    "bytes": 14994,
+    "artPixel": [
+     254,
+     65,
+     68,
+     255
+    ],
+    "expected": [
+     254,
+     64,
+     68,
+     255
+    ]
+   },
+   "rich": {
+    "frame": "f1",
+    "size": [
+     1600,
+     1200
+    ],
+    "shot": [
+     1600,
+     1200
+    ],
+    "naive": {
+     "ms": 40.3,
+     "bytes": 60451,
+     "differs": 25.25,
+     "art": 0,
+     "fields": 100,
+     "list": 100,
+     "badge": 100
+    },
+    "sheets": {
+     "ms": 15.8,
+     "bytes": 62066,
+     "differs": 0.88,
+     "art": 0,
+     "fields": 6.59,
+     "list": 0.37,
+     "badge": 0.08
+    },
+    "careful": {
+     "ms": 21.2,
+     "bytes": 62566,
+     "differs": 0.48,
+     "art": 0,
+     "fields": 0,
+     "list": 0.48,
+     "badge": 0.08
+    }
+   },
+   "state": {
+    "lostNow": 0,
+    "lost": 0,
+    "losses": [],
+    "poolOver": 0,
+    "heldMB": 97,
+    "peakHeldMB": 122.4,
+    "inSight": 5,
+    "drawnWith": {
+     "webgl2": "ANGLE (NVIDIA Corporation, NVIDIA GeForce RTX 4070 Ti/PCIe/SSE2, OpenGL 4.5.0)"
+    }
+   },
+   "console": [
+    "warning: Canvas2D: Multiple readback operations using getImageData are faster with the willReadFrequently attribute set to true. See: https://html.spec.whatwg.org/multipage/canvas.html#concept-canvas-will-read-frequently"
+   ]
+  },
+  {
+   "way": "c",
+   "keep": false,
+   "flags": "lazy+dom+preview512+levels+slice4+pool",
+   "rung": "webgl2",
+   "frames": 50,
+   "sizes": "mixed",
+   "dpr": 2,
+   "load": 3.85,
+   "memory": {
+    "before": {
+     "nvidiaMB": 3568,
+     "processMB": 130.6
+    },
+    "ready": {
+     "nvidiaMB": 4519,
+     "processMB": 1033.2
+    },
+    "zoomed": {
+     "nvidiaMB": 4478,
+     "processMB": 1047.3
+    },
+    "animated": {
+     "nvidiaMB": 4299,
+     "processMB": 867.9
+    },
+    "toured": {
+     "nvidiaMB": 4421,
+     "processMB": 985.5
+    },
+    "after": {
+     "nvidiaMB": 3623,
+     "processMB": 190
+    }
+   },
+   "readyMs": 407,
+   "openMs": 293.6,
+   "interval": 16.7,
+   "pan": {
+    "work": {
+     "median": 0.2,
+     "p95": 13.3,
+     "most": 28.9
+    },
+    "gaps": {
+     "median": 16.7,
+     "p95": 16.7,
+     "most": 16.8
+    },
+    "drawn": 3,
+    "inSightMost": 7,
+    "presented": {
+     "steps": {
+      "windows": 1,
+      "swaps": 89,
+      "gaps": {
+       "median": 16.61,
+       "p95": 18.53,
+       "most": 31.95
+      },
+      "missed": 2,
+      "dropped": 1
+     }
+    }
+   },
+   "zoomLive": {
+    "work": {
+     "median": 0.2,
+     "p95": 30.5,
+     "most": 100.7
+    },
+    "gaps": {
+     "median": 16.7,
+     "p95": 16.8,
+     "most": 100
+    },
+    "drawn": 9,
+    "inSightMost": 5,
+    "presented": {
+     "steps": {
+      "windows": 1,
+      "swaps": 60,
+      "gaps": {
+       "median": 16.75,
+       "p95": 27.87,
+       "most": 103.44
+      },
+      "missed": 9,
+      "dropped": 6
+     }
+    }
+   },
+   "gesture": {
+    "legs": [
+     {
+      "to": 0.25,
+      "moving": {
+       "work": {
+        "median": 0.2,
+        "p95": 26.5,
+        "most": 32.1
+       },
+       "gaps": {
+        "median": 16.7,
+        "p95": 16.8,
+        "most": 33.4
+       },
+       "drawn": 19,
+       "inSightMost": 23
+      },
+      "settle": {
+       "work": 22.1,
+       "total": 87.3,
+       "slices": 6,
+       "hitch": 33.3,
+       "drawn": 21,
+       "inSight": 23
+      }
+     },
+     {
+      "to": 4,
+      "moving": {
+       "work": {
+        "median": 0.2,
+        "p95": 12.8,
+        "most": 14.9
+       },
+       "gaps": {
+        "median": 16.7,
+        "p95": 16.7,
+        "most": 16.8
+       },
+       "drawn": 0,
+       "inSightMost": 23
+      },
+      "settle": {
+       "work": 50.6,
+       "total": 50.6,
+       "slices": 1,
+       "hitch": 49.9,
+       "drawn": 1,
+       "inSight": 1
+      }
+     },
+     {
+      "to": 0.5,
+      "moving": {
+       "work": {
+        "median": 0.2,
+        "p95": 15.3,
+        "most": 22.4
+       },
+       "gaps": {
+        "median": 16.7,
+        "p95": 16.7,
+        "most": 16.8
+       },
+       "drawn": 12,
+       "inSightMost": 13
+      },
+      "settle": {
+       "work": 43.5,
+       "total": 101.9,
+       "slices": 3,
+       "hitch": 50,
+       "drawn": 12,
+       "inSight": 13
+      }
+     }
+    ],
+    "settleWorst": {
+     "to": 4,
+     "work": 50.6,
+     "total": 50.6,
+     "slices": 1,
+     "hitch": 49.9,
+     "drawn": 1,
+     "inSight": 1
+    },
+    "lostNow": 0,
+    "lost": 0,
+    "losses": [],
+    "poolOver": 8,
+    "heldMB": 86.6,
+    "peakHeldMB": 122.4,
+    "inSight": 13,
+    "drawnWith": {
+     "webgl2": "ANGLE (NVIDIA Corporation, NVIDIA GeForce RTX 4070 Ti/PCIe/SSE2, OpenGL 4.5.0)"
+    },
+    "presented": {
+     "steps": {
+      "windows": 3,
+      "swaps": 132,
+      "gaps": {
+       "median": 16.67,
+       "p95": 26.22,
+       "most": 38.93
+      },
+      "missed": 8,
+      "dropped": 3
+     },
+     "settle": {
+      "windows": 3,
+      "swaps": 10,
+      "gaps": {
+       "median": 16.82,
+       "p95": 44.24,
+       "most": 44.24
+      },
+      "missed": 2,
+      "dropped": 6
+     }
+    }
+   },
+   "animate": {
+    "1": {
+     "asked": 1,
+     "animated": 1,
+     "work": {
+      "median": 3.3,
+      "p95": 7.2,
+      "most": 27.5
+     },
+     "gaps": {
+      "median": 16.7,
+      "p95": 16.8,
+      "most": 33.4
+     },
+     "drawn": 120,
+     "inSightMost": 30,
+     "presented": {
+      "steps": {
+       "windows": 1,
+       "swaps": 120,
+       "gaps": {
+        "median": 16.71,
+        "p95": 17.45,
+        "most": 28.39
+       },
+       "missed": 1,
+       "dropped": 0
+      }
+     }
+    },
+    "10": {
+     "asked": 10,
+     "animated": 10,
+     "work": {
+      "median": 16.1,
+      "p95": 20,
+      "most": 23.4
+     },
+     "gaps": {
+      "median": 16.7,
+      "p95": 16.8,
+      "most": 33.3
+     },
+     "drawn": 1200,
+     "inSightMost": 30,
+     "presented": {
+      "steps": {
+       "windows": 1,
+       "swaps": 120,
+       "gaps": {
+        "median": 16.7,
+        "p95": 21.55,
+        "most": 22.45
+       },
+       "missed": 0,
+       "dropped": 2
+      }
+     }
+    },
+    "30": {
+     "asked": 30,
+     "animated": 30,
+     "work": {
+      "median": 13.4,
+      "p95": 17.4,
+      "most": 20.6
+     },
+     "gaps": {
+      "median": 16.7,
+      "p95": 16.8,
+      "most": 33.4
+     },
+     "drawn": 3484,
+     "inSightMost": 30,
+     "presented": {
+      "steps": {
+       "windows": 1,
+       "swaps": 119,
+       "gaps": {
+        "median": 16.67,
+        "p95": 19.47,
+        "most": 21.6
+       },
+       "missed": 0,
+       "dropped": 2
+      }
+     }
+    }
+   },
+   "tour": {
+    "windows": 30,
+    "work": {
+     "median": 36,
+     "p95": 68,
+     "most": 83.5
+    },
+    "gaps": {
+     "median": 33.4,
+     "p95": 66.7,
+     "most": 83.3
+    },
+    "drawn": 74,
+    "inSightMost": 6,
+    "heldMB": 76.2,
+    "heldMostMB": 106.7,
+    "presented": {
+     "steps": {
+      "windows": 1,
+      "swaps": 29,
+      "gaps": {
+       "median": 36.95,
+       "p95": 64.99,
+       "most": 69.13
+      },
+      "missed": 35,
+      "dropped": 39
+     }
+    }
+   },
+   "hit": {
+    "web": true,
+    "art": true
+   },
+   "export": {
+    "ok": true,
+    "ms": 19.2,
+    "bytes": 14994,
+    "artPixel": [
+     254,
+     65,
+     68,
+     255
+    ],
+    "expected": [
+     254,
+     64,
+     68,
+     255
+    ]
+   },
+   "rich": {
+    "frame": "f1",
+    "size": [
+     1600,
+     1200
+    ],
+    "shot": [
+     1600,
+     1200
+    ],
+    "naive": {
+     "ms": 38.5,
+     "bytes": 60451,
+     "differs": 25.25,
+     "art": 0,
+     "fields": 100,
+     "list": 100,
+     "badge": 100
+    },
+    "sheets": {
+     "ms": 13.9,
+     "bytes": 62066,
+     "differs": 0.88,
+     "art": 0,
+     "fields": 6.59,
+     "list": 0.37,
+     "badge": 0.08
+    },
+    "careful": {
+     "ms": 20.5,
+     "bytes": 62566,
+     "differs": 0.48,
+     "art": 0,
+     "fields": 0,
+     "list": 0.48,
+     "badge": 0.08
+    }
+   },
+   "state": {
+    "lostNow": 0,
+    "lost": 0,
+    "losses": [],
+    "poolOver": 15,
+    "heldMB": 97,
+    "peakHeldMB": 122.4,
+    "inSight": 5,
+    "drawnWith": {
+     "webgl2": "ANGLE (NVIDIA Corporation, NVIDIA GeForce RTX 4070 Ti/PCIe/SSE2, OpenGL 4.5.0)"
+    }
+   },
+   "console": [
+    "warning: Canvas2D: Multiple readback operations using getImageData are faster with the willReadFrequently attribute set to true. See: https://html.spec.whatwg.org/multipage/canvas.html#concept-canvas-will-read-frequently"
+   ]
+  },
+  {
+   "way": "a",
+   "keep": false,
+   "flags": "",
+   "rung": "webgl2",
+   "frames": 250,
+   "sizes": "mixed",
+   "dpr": 2,
+   "load": 3.47,
+   "memory": {
+    "before": {
+     "nvidiaMB": 3568,
+     "processMB": 130.5
+    },
+    "ready": {
+     "nvidiaMB": 3798,
+     "processMB": 343.2
+    },
+    "zoomed": {
+     "nvidiaMB": 3854,
+     "processMB": 425.8
+    },
+    "animated": {
+     "nvidiaMB": 3799,
+     "processMB": 371.1
+    },
+    "toured": {
+     "nvidiaMB": 3838,
+     "processMB": 410.2
+    },
+    "after": {
+     "nvidiaMB": 3620,
+     "processMB": 192
+    }
+   },
+   "readyMs": 150,
+   "openMs": 35.3,
+   "interval": 16.7,
+   "pan": {
+    "work": {
+     "median": 5.3,
+     "p95": 8.3,
+     "most": 9.1
+    },
+    "gaps": {
+     "median": 16.7,
+     "p95": 16.7,
+     "most": 16.8
+    },
+    "drawn": 472,
+    "inSightMost": 7,
+    "presented": {
+     "steps": {
+      "windows": 1,
+      "swaps": 90,
+      "gaps": {
+       "median": 16.4,
+       "p95": 20.07,
+       "most": 21.13
+      },
+      "missed": 0,
+      "dropped": 0
+     }
+    }
+   },
+   "zoomLive": {
+    "work": {
+     "median": 3.4,
+     "p95": 8,
+     "most": 9.3
+    },
+    "gaps": {
+     "median": 16.7,
+     "p95": 16.8,
+     "most": 16.8
+    },
+    "drawn": 227,
+    "inSightMost": 5,
+    "presented": {
+     "steps": {
+      "windows": 1,
+      "swaps": 60,
+      "gaps": {
+       "median": 16.69,
+       "p95": 17.66,
+       "most": 22.24
+      },
+      "missed": 0,
+      "dropped": 0
+     }
+    }
+   },
+   "gesture": {
+    "legs": [
+     {
+      "to": 0.25,
+      "moving": {
+       "work": {
+        "median": 3.1,
+        "p95": 6.6,
+        "most": 7.8
+       },
+       "gaps": {
+        "median": 16.7,
+        "p95": 16.8,
+        "most": 16.8
+       },
+       "drawn": 636,
+       "inSightMost": 23
+      },
+      "settle": {
+       "work": 1.7,
+       "total": 1.7,
+       "slices": 1,
+       "hitch": 16.7,
+       "drawn": 23,
+       "inSight": 23
+      }
+     },
+     {
+      "to": 4,
+      "moving": {
+       "work": {
+        "median": 2.6,
+        "p95": 4.9,
+        "most": 5.1
+       },
+       "gaps": {
+        "median": 16.7,
+        "p95": 16.8,
+        "most": 16.8
+       },
+       "drawn": 344,
+       "inSightMost": 23
+      },
+      "settle": {
+       "work": 2.1,
+       "total": 2.1,
+       "slices": 1,
+       "hitch": 16.7,
+       "drawn": 1,
+       "inSight": 1
+      }
+     },
+     {
+      "to": 0.5,
+      "moving": {
+       "work": {
+        "median": 2.5,
+        "p95": 4.8,
+        "most": 6
+       },
+       "gaps": {
+        "median": 16.7,
+        "p95": 16.8,
+        "most": 16.8
+       },
+       "drawn": 213,
+       "inSightMost": 13
+      },
+      "settle": {
+       "work": 1.7,
+       "total": 1.7,
+       "slices": 1,
+       "hitch": 16.7,
+       "drawn": 13,
+       "inSight": 13
+      }
+     }
+    ],
+    "settleWorst": {
+     "to": 4,
+     "work": 2.1,
+     "total": 2.1,
+     "slices": 1,
+     "hitch": 16.7,
+     "drawn": 1,
+     "inSight": 1
+    },
+    "lostNow": 0,
+    "lost": 0,
+    "losses": [],
+    "poolOver": 0,
+    "heldMB": 19.8,
+    "peakHeldMB": 19.8,
+    "inSight": 13,
+    "drawnWith": {
+     "webgl2": "ANGLE (NVIDIA Corporation, NVIDIA GeForce RTX 4070 Ti/PCIe/SSE2, OpenGL 4.5.0)"
+    },
+    "presented": {
+     "steps": {
+      "windows": 3,
+      "swaps": 134,
+      "gaps": {
+       "median": 16.6,
+       "p95": 18.61,
+       "most": 20.56
+      },
+      "missed": 0,
+      "dropped": 0
+     },
+     "settle": {
+      "windows": 3,
+      "swaps": 3,
+      "gaps": null,
+      "missed": 0,
+      "dropped": 0
+     }
+    }
+   },
+   "animate": {
+    "1": {
+     "asked": 1,
+     "animated": 1,
+     "work": {
+      "median": 3.2,
+      "p95": 6.2,
+      "most": 7
+     },
+     "gaps": {
+      "median": 16.7,
+      "p95": 16.7,
+      "most": 16.8
+     },
+     "drawn": 3484,
+     "inSightMost": 30,
+     "presented": {
+      "steps": {
+       "windows": 1,
+       "swaps": 120,
+       "gaps": {
+        "median": 16.71,
+        "p95": 19.02,
+        "most": 20.1
+       },
+       "missed": 0,
+       "dropped": 0
+      }
+     }
+    },
+    "10": {
+     "asked": 10,
+     "animated": 10,
+     "work": {
+      "median": 4.6,
+      "p95": 5.7,
+      "most": 8
+     },
+     "gaps": {
+      "median": 16.7,
+      "p95": 16.7,
+      "most": 16.8
+     },
+     "drawn": 3484,
+     "inSightMost": 30,
+     "presented": {
+      "steps": {
+       "windows": 1,
+       "swaps": 120,
+       "gaps": {
+        "median": 16.67,
+        "p95": 19.09,
+        "most": 22.44
+       },
+       "missed": 0,
+       "dropped": 0
+      }
+     }
+    },
+    "30": {
+     "asked": 30,
+     "animated": 30,
+     "work": {
+      "median": 4.6,
+      "p95": 6.2,
+      "most": 9.7
+     },
+     "gaps": {
+      "median": 16.7,
+      "p95": 16.8,
+      "most": 16.8
+     },
+     "drawn": 3484,
+     "inSightMost": 30,
+     "presented": {
+      "steps": {
+       "windows": 1,
+       "swaps": 120,
+       "gaps": {
+        "median": 16.7,
+        "p95": 19.42,
+        "most": 21.21
+       },
+       "missed": 0,
+       "dropped": 0
+      }
+     }
+    }
+   },
+   "tour": {
+    "windows": 139,
+    "work": {
+     "median": 2.4,
+     "p95": 13.7,
+     "most": 16.9
+    },
+    "gaps": {
+     "median": 16.7,
+     "p95": 16.8,
+     "most": 16.8
+    },
+    "drawn": 570,
+    "inSightMost": 7,
+    "heldMB": 19.8,
+    "heldMostMB": 19.8,
+    "presented": {
+     "steps": {
+      "windows": 1,
+      "swaps": 138,
+      "gaps": {
+       "median": 16.7,
+       "p95": 18.47,
+       "most": 22.37
+      },
+      "missed": 0,
+      "dropped": 0
+     }
+    }
+   },
+   "hit": {
+    "web": true,
+    "art": true
+   },
+   "export": {
+    "ok": true,
+    "ms": 21.7,
+    "bytes": 14994,
+    "artPixel": [
+     254,
+     65,
+     68,
+     255
+    ],
+    "expected": [
+     254,
+     64,
+     68,
+     255
+    ]
+   },
+   "rich": {
+    "frame": "f1",
+    "size": [
+     1600,
+     1200
+    ],
+    "shot": [
+     1600,
+     1200
+    ],
+    "naive": {
+     "ms": 34,
+     "bytes": 60476,
+     "differs": 25.85,
+     "art": 0.23,
+     "fields": 100,
+     "list": 100,
+     "badge": 100
+    },
+    "sheets": {
+     "ms": 13.5,
+     "bytes": 62091,
+     "differs": 1.5,
+     "art": 0.23,
+     "fields": 6.59,
+     "list": 0.37,
+     "badge": 0.08
+    },
+    "careful": {
+     "ms": 18.6,
+     "bytes": 62591,
+     "differs": 1.1,
+     "art": 0.23,
+     "fields": 0,
+     "list": 0.48,
+     "badge": 0.08
+    }
+   },
+   "state": {
+    "lostNow": 0,
+    "lost": 0,
+    "losses": [],
+    "poolOver": 0,
+    "heldMB": 19.8,
+    "peakHeldMB": 19.8,
+    "inSight": 5,
+    "drawnWith": {
+     "webgl2": "ANGLE (NVIDIA Corporation, NVIDIA GeForce RTX 4070 Ti/PCIe/SSE2, OpenGL 4.5.0)"
+    }
+   },
+   "console": [
+    "warning: Canvas2D: Multiple readback operations using getImageData are faster with the willReadFrequently attribute set to true. See: https://html.spec.whatwg.org/multipage/canvas.html#concept-canvas-will-read-frequently"
+   ]
+  },
+  {
+   "way": "c",
+   "keep": false,
+   "flags": "",
+   "rung": "webgl2",
+   "frames": 250,
+   "sizes": "mixed",
+   "dpr": 2,
+   "load": 4.01,
+   "memory": {
+    "before": {
+     "nvidiaMB": 3564,
+     "processMB": 130.5
+    },
+    "ready": {
+     "nvidiaMB": 3638,
+     "processMB": 139.2
+    },
+    "zoomed": {
+     "nvidiaMB": 3943,
+     "processMB": 514.8
+    },
+    "animated": {
+     "nvidiaMB": 3800,
+     "processMB": 378.4
+    },
+    "toured": {
+     "nvidiaMB": 4081,
+     "processMB": 658.8
+    },
+    "after": {
+     "nvidiaMB": 3690,
+     "processMB": 184.9
+    }
+   },
+   "readyMs": 210,
+   "openMs": 91.9,
+   "interval": 16.7,
+   "pan": {
+    "work": {
+     "median": 0.3,
+     "p95": 0.7,
+     "most": 15.5
+    },
+    "gaps": {
+     "median": 16.7,
+     "p95": 16.8,
+     "most": 16.8
+    },
+    "drawn": 3,
+    "inSightMost": 7,
+    "presented": {
+     "steps": {
+      "windows": 1,
+      "swaps": 89,
+      "gaps": {
+       "median": 16.64,
+       "p95": 19.65,
+       "most": 31.24
+      },
+      "missed": 1,
+      "dropped": 1
+     }
+    }
+   },
+   "zoomLive": {
+    "work": {
+     "median": 31.6,
+     "p95": 67.6,
+     "most": 71.7
+    },
+    "gaps": {
+     "median": 33.4,
+     "p95": 66.6,
+     "most": 83.3
+    },
+    "drawn": 227,
+    "inSightMost": 5,
+    "presented": {
+     "steps": {
+      "windows": 1,
+      "swaps": 60,
+      "gaps": {
+       "median": 34.98,
+       "p95": 71.65,
+       "most": 75.69
+      },
+      "missed": 70,
+      "dropped": 73
+     }
+    }
+   },
+   "gesture": {
+    "legs": [
+     {
+      "to": 0.25,
+      "moving": {
+       "work": {
+        "median": 0.3,
+        "p95": 25.9,
+        "most": 35.9
+       },
+       "gaps": {
+        "median": 16.7,
+        "p95": 33.2,
+        "most": 33.37
+       },
+       "drawn": 19,
+       "inSightMost": 23
+      },
+      "settle": {
+       "work": 86,
+       "total": 86,
+       "slices": 1,
+       "hitch": 100.1,
+       "drawn": 23,
+       "inSight": 23
+      }
+     },
+     {
+      "to": 4,
+      "moving": {
+       "work": {
+        "median": 0.3,
+        "p95": 0.5,
+        "most": 0.6
+       },
+       "gaps": {
+        "median": 16.7,
+        "p95": 16.8,
+        "most": 16.8
+       },
+       "drawn": 0,
+       "inSightMost": 23
+      },
+      "settle": {
+       "work": 14.9,
+       "total": 14.9,
+       "slices": 1,
+       "hitch": 16.7,
+       "drawn": 1,
+       "inSight": 1
+      }
+     },
+     {
+      "to": 0.5,
+      "moving": {
+       "work": {
+        "median": 0.3,
+        "p95": 36,
+        "most": 52
+       },
+       "gaps": {
+        "median": 16.7,
+        "p95": 33.3,
+        "most": 49.9
+       },
+       "drawn": 12,
+       "inSightMost": 13
+      },
+      "settle": {
+       "work": 53.8,
+       "total": 53.8,
+       "slices": 1,
+       "hitch": 66.7,
+       "drawn": 13,
+       "inSight": 13
+      }
+     }
+    ],
+    "settleWorst": {
+     "to": 0.25,
+     "work": 86,
+     "total": 86,
+     "slices": 1,
+     "hitch": 100.1,
+     "drawn": 23,
+     "inSight": 23
+    },
+    "lostNow": 0,
+    "lost": 0,
+    "losses": [],
+    "poolOver": 0,
+    "heldMB": 22.6,
+    "peakHeldMB": 132.2,
+    "inSight": 13,
+    "drawnWith": {
+     "webgl2": "ANGLE (NVIDIA Corporation, NVIDIA GeForce RTX 4070 Ti/PCIe/SSE2, OpenGL 4.5.0)"
+    },
+    "presented": {
+     "steps": {
+      "windows": 3,
+      "swaps": 133,
+      "gaps": {
+       "median": 16.69,
+       "p95": 32.29,
+       "most": 68.03
+      },
+      "missed": 19,
+      "dropped": 8
+     },
+     "settle": {
+      "windows": 3,
+      "swaps": 3,
+      "gaps": null,
+      "missed": 0,
+      "dropped": 8
+     }
+    }
+   },
+   "animate": {
+    "1": {
+     "asked": 1,
+     "animated": 1,
+     "work": {
+      "median": 1.9,
+      "p95": 3.5,
+      "most": 12.7
+     },
+     "gaps": {
+      "median": 16.7,
+      "p95": 16.8,
+      "most": 33.3
+     },
+     "drawn": 120,
+     "inSightMost": 30,
+     "presented": {
+      "steps": {
+       "windows": 1,
+       "swaps": 120,
+       "gaps": {
+        "median": 16.66,
+        "p95": 18.47,
+        "most": 20.17
+       },
+       "missed": 0,
+       "dropped": 0
+      }
+     }
+    },
+    "10": {
+     "asked": 10,
+     "animated": 10,
+     "work": {
+      "median": 45.4,
+      "p95": 53,
+      "most": 60.3
+     },
+     "gaps": {
+      "median": 50,
+      "p95": 66.7,
+      "most": 66.7
+     },
+     "drawn": 1200,
+     "inSightMost": 30,
+     "presented": {
+      "steps": {
+       "windows": 1,
+       "swaps": 120,
+       "gaps": {
+        "median": 49.77,
+        "p95": 56.75,
+        "most": 64.32
+       },
+       "missed": 241,
+       "dropped": 241
+      }
+     }
+    },
+    "30": {
+     "asked": 30,
+     "animated": 30,
+     "work": {
+      "median": 130.9,
+      "p95": 143.1,
+      "most": 149
+     },
+     "gaps": {
+      "median": 133.3,
+      "p95": 150.1,
+      "most": 150.1
+     },
+     "drawn": 3484,
+     "inSightMost": 30,
+     "presented": {
+      "steps": {
+       "windows": 1,
+       "swaps": 120,
+       "gaps": {
+        "median": 135.74,
+        "p95": 148.14,
+        "most": 155
+       },
+       "missed": 842,
+       "dropped": 846
+      }
+     }
+    }
+   },
+   "tour": {
+    "windows": 139,
+    "work": {
+     "median": 27.2,
+     "p95": 51.9,
+     "most": 84.6
+    },
+    "gaps": {
+     "median": 33.3,
+     "p95": 50.1,
+     "most": 100.1
+    },
+    "drawn": 378,
+    "inSightMost": 7,
+    "heldMB": 12.2,
+    "heldMostMB": 51.3,
+    "presented": {
+     "steps": {
+      "windows": 1,
+      "swaps": 138,
+      "gaps": {
+       "median": 33.5,
+       "p95": 57.9,
+       "most": 91.35
+      },
+      "missed": 138,
+      "dropped": 138
+     }
+    }
+   },
+   "hit": {
+    "web": true,
+    "art": true
+   },
+   "export": {
+    "ok": true,
+    "ms": 14.4,
+    "bytes": 14994,
+    "artPixel": [
+     254,
+     65,
+     68,
+     255
+    ],
+    "expected": [
+     254,
+     64,
+     68,
+     255
+    ]
+   },
+   "rich": {
+    "frame": "f1",
+    "size": [
+     1600,
+     1200
+    ],
+    "shot": [
+     1600,
+     1200
+    ],
+    "naive": {
+     "ms": 47.9,
+     "bytes": 60451,
+     "differs": 25.25,
+     "art": 0,
+     "fields": 100,
+     "list": 100,
+     "badge": 100
+    },
+    "sheets": {
+     "ms": 13.2,
+     "bytes": 62066,
+     "differs": 0.88,
+     "art": 0,
+     "fields": 6.59,
+     "list": 0.37,
+     "badge": 0.08
+    },
+    "careful": {
+     "ms": 17.2,
+     "bytes": 62566,
+     "differs": 0.48,
+     "art": 0,
+     "fields": 0,
+     "list": 0.48,
+     "badge": 0.08
+    }
+   },
+   "state": {
+    "lostNow": 0,
+    "lost": 0,
+    "losses": [],
+    "poolOver": 0,
+    "heldMB": 33,
+    "peakHeldMB": 132.2,
+    "inSight": 5,
+    "drawnWith": {
+     "webgl2": "ANGLE (NVIDIA Corporation, NVIDIA GeForce RTX 4070 Ti/PCIe/SSE2, OpenGL 4.5.0)"
+    }
+   },
+   "console": [
+    "warning: Canvas2D: Multiple readback operations using getImageData are faster with the willReadFrequently attribute set to true. See: https://html.spec.whatwg.org/multipage/canvas.html#concept-canvas-will-read-frequently"
+   ]
+  },
+  {
+   "way": "c",
+   "keep": false,
+   "flags": "fixed",
+   "rung": "webgl2",
+   "frames": 250,
+   "sizes": "mixed",
+   "dpr": 2,
+   "load": 4.03,
+   "memory": {
+    "before": {
+     "nvidiaMB": 3634,
+     "processMB": 206.6
+    },
+    "ready": {
+     "nvidiaMB": 4323,
+     "processMB": 776.1
+    },
+    "zoomed": {
+     "nvidiaMB": 5030,
+     "processMB": 1612.4
+    },
+    "animated": {
+     "nvidiaMB": 5043,
+     "processMB": 1625.2
+    },
+    "toured": {
+     "nvidiaMB": 5030,
+     "processMB": 1598.5
+    },
+    "after": {
+     "nvidiaMB": 3609,
+     "processMB": 191.9
+    }
+   },
+   "readyMs": 161,
+   "openMs": 72.6,
+   "interval": 16.7,
+   "pan": {
+    "work": {
+     "median": 0.3,
+     "p95": 0.4,
+     "most": 8.4
+    },
+    "gaps": {
+     "median": 16.7,
+     "p95": 16.7,
+     "most": 16.8
+    },
+    "drawn": 3,
+    "inSightMost": 7,
+    "presented": {
+     "steps": {
+      "windows": 1,
+      "swaps": 90,
+      "gaps": {
+       "median": 16.67,
+       "p95": 18.35,
+       "most": 26.89
+      },
+      "missed": 1,
+      "dropped": 0
+     }
+    }
+   },
+   "zoomLive": {
+    "work": {
+     "median": 7.3,
+     "p95": 25.9,
+     "most": 33.6
+    },
+    "gaps": {
+     "median": 16.7,
+     "p95": 33.4,
+     "most": 33.4
+    },
+    "drawn": 227,
+    "inSightMost": 5,
+    "presented": {
+     "steps": {
+      "windows": 1,
+      "swaps": 59,
+      "gaps": {
+       "median": 17.04,
+       "p95": 28.14,
+       "most": 37.16
+      },
+      "missed": 9,
+      "dropped": 8
+     }
+    }
+   },
+   "gesture": {
+    "legs": [
+     {
+      "to": 0.25,
+      "moving": {
+       "work": {
+        "median": 0.5,
+        "p95": 7.8,
+        "most": 10.6
+       },
+       "gaps": {
+        "median": 16.7,
+        "p95": 16.7,
+        "most": 16.7
+       },
+       "drawn": 19,
+       "inSightMost": 23
+      },
+      "settle": {
+       "work": 3.7,
+       "total": 3.7,
+       "slices": 1,
+       "hitch": 16.7,
+       "drawn": 23,
+       "inSight": 23
+      }
+     },
+     {
+      "to": 4,
+      "moving": {
+       "work": {
+        "median": 0.3,
+        "p95": 0.5,
+        "most": 0.7
+       },
+       "gaps": {
+        "median": 16.7,
+        "p95": 16.8,
+        "most": 16.8
+       },
+       "drawn": 0,
+       "inSightMost": 23
+      },
+      "settle": {
+       "work": 1.5,
+       "total": 1.5,
+       "slices": 1,
+       "hitch": 16.7,
+       "drawn": 1,
+       "inSight": 1
+      }
+     },
+     {
+      "to": 0.5,
+      "moving": {
+       "work": {
+        "median": 0.3,
+        "p95": 2,
+        "most": 2.2
+       },
+       "gaps": {
+        "median": 16.7,
+        "p95": 16.8,
+        "most": 16.8
+       },
+       "drawn": 12,
+       "inSightMost": 13
+      },
+      "settle": {
+       "work": 4.3,
+       "total": 4.3,
+       "slices": 1,
+       "hitch": 16.7,
+       "drawn": 13,
+       "inSight": 13
+      }
+     }
+    ],
+    "settleWorst": {
+     "to": 0.5,
+     "work": 4.3,
+     "total": 4.3,
+     "slices": 1,
+     "hitch": 16.7,
+     "drawn": 13,
+     "inSight": 13
+    },
+    "lostNow": 0,
+    "lost": 0,
+    "losses": [],
+    "poolOver": 0,
+    "heldMB": 86.6,
+    "peakHeldMB": 196.2,
+    "inSight": 13,
+    "drawnWith": {
+     "webgl2": "ANGLE (NVIDIA Corporation, NVIDIA GeForce RTX 4070 Ti/PCIe/SSE2, OpenGL 4.5.0)"
+    },
+    "presented": {
+     "steps": {
+      "windows": 3,
+      "swaps": 134,
+      "gaps": {
+       "median": 16.63,
+       "p95": 20.34,
+       "most": 27.8
+      },
+      "missed": 2,
+      "dropped": 0
+     },
+     "settle": {
+      "windows": 3,
+      "swaps": 3,
+      "gaps": null,
+      "missed": 0,
+      "dropped": 0
+     }
+    }
+   },
+   "animate": {
+    "1": {
+     "asked": 1,
+     "animated": 1,
+     "work": {
+      "median": 4.1,
+      "p95": 6.8,
+      "most": 9.1
+     },
+     "gaps": {
+      "median": 16.7,
+      "p95": 16.7,
+      "most": 16.8
+     },
+     "drawn": 120,
+     "inSightMost": 30,
+     "presented": {
+      "steps": {
+       "windows": 1,
+       "swaps": 120,
+       "gaps": {
+        "median": 16.67,
+        "p95": 17.71,
+        "most": 17.94
+       },
+       "missed": 0,
+       "dropped": 0
+      }
+     }
+    },
+    "10": {
+     "asked": 10,
+     "animated": 10,
+     "work": {
+      "median": 3.9,
+      "p95": 6.4,
+      "most": 9.4
+     },
+     "gaps": {
+      "median": 16.7,
+      "p95": 16.7,
+      "most": 16.8
+     },
+     "drawn": 1200,
+     "inSightMost": 30,
+     "presented": {
+      "steps": {
+       "windows": 1,
+       "swaps": 119,
+       "gaps": {
+        "median": 16.76,
+        "p95": 17.64,
+        "most": 18.43
+       },
+       "missed": 0,
+       "dropped": 0
+      }
+     }
+    },
+    "30": {
+     "asked": 30,
+     "animated": 30,
+     "work": {
+      "median": 5.9,
+      "p95": 7,
+      "most": 9
+     },
+     "gaps": {
+      "median": 16.7,
+      "p95": 16.8,
+      "most": 16.8
+     },
+     "drawn": 3484,
+     "inSightMost": 30,
+     "presented": {
+      "steps": {
+       "windows": 1,
+       "swaps": 120,
+       "gaps": {
+        "median": 16.63,
+        "p95": 18.07,
+        "most": 22.46
+       },
+       "missed": 0,
+       "dropped": 0
+      }
+     }
+    }
+   },
+   "tour": {
+    "windows": 139,
+    "work": {
+     "median": 3.1,
+     "p95": 17.8,
+     "most": 23.8
+    },
+    "gaps": {
+     "median": 16.7,
+     "p95": 16.7,
+     "most": 16.8
+    },
+    "drawn": 378,
+    "inSightMost": 7,
+    "heldMB": 76.2,
+    "heldMostMB": 115.3,
+    "presented": {
+     "steps": {
+      "windows": 1,
+      "swaps": 138,
+      "gaps": {
+       "median": 16.63,
+       "p95": 21.21,
+       "most": 27.86
+      },
+      "missed": 2,
+      "dropped": 0
+     }
+    }
+   },
+   "hit": {
+    "web": true,
+    "art": true
+   },
+   "export": {
+    "ok": true,
+    "ms": 18.6,
+    "bytes": 14994,
+    "artPixel": [
+     254,
+     65,
+     68,
+     255
+    ],
+    "expected": [
+     254,
+     64,
+     68,
+     255
+    ]
+   },
+   "rich": {
+    "frame": "f1",
+    "size": [
+     1600,
+     1200
+    ],
+    "shot": [
+     1600,
+     1200
+    ],
+    "naive": {
+     "ms": 36.5,
+     "bytes": 60451,
+     "differs": 25.25,
+     "art": 0,
+     "fields": 100,
+     "list": 100,
+     "badge": 100
+    },
+    "sheets": {
+     "ms": 14.6,
+     "bytes": 62066,
+     "differs": 0.88,
+     "art": 0,
+     "fields": 6.59,
+     "list": 0.37,
+     "badge": 0.08
+    },
+    "careful": {
+     "ms": 21.1,
+     "bytes": 62566,
+     "differs": 0.48,
+     "art": 0,
+     "fields": 0,
+     "list": 0.48,
+     "badge": 0.08
+    }
+   },
+   "state": {
+    "lostNow": 0,
+    "lost": 0,
+    "losses": [],
+    "poolOver": 0,
+    "heldMB": 97,
+    "peakHeldMB": 196.2,
+    "inSight": 5,
+    "drawnWith": {
+     "webgl2": "ANGLE (NVIDIA Corporation, NVIDIA GeForce RTX 4070 Ti/PCIe/SSE2, OpenGL 4.5.0)"
+    }
+   },
+   "console": [
+    "warning: Canvas2D: Multiple readback operations using getImageData are faster with the willReadFrequently attribute set to true. See: https://html.spec.whatwg.org/multipage/canvas.html#concept-canvas-will-read-frequently"
+   ]
+  },
+  {
+   "way": "c",
+   "keep": false,
+   "flags": "pool",
+   "rung": "webgl2",
+   "frames": 250,
+   "sizes": "mixed",
+   "dpr": 2,
+   "load": 4.1,
+   "memory": {
+    "before": {
+     "nvidiaMB": 3554,
+     "processMB": 130.4
+    },
+    "ready": {
+     "nvidiaMB": 4505,
+     "processMB": 1033.3
+    },
+    "zoomed": {
+     "nvidiaMB": 4573,
+     "processMB": 1156.2
+    },
+    "animated": {
+     "nvidiaMB": 4264,
+     "processMB": 846.1
+    },
+    "toured": {
+     "nvidiaMB": 4381,
+     "processMB": 962.6
+    },
+    "after": {
+     "nvidiaMB": 3609,
+     "processMB": 191.9
+    }
+   },
+   "readyMs": 403,
+   "openMs": 284.1,
+   "interval": 16.7,
+   "pan": {
+    "work": {
+     "median": 0.3,
+     "p95": 5.9,
+     "most": 14.6
+    },
+    "gaps": {
+     "median": 16.7,
+     "p95": 16.8,
+     "most": 16.8
+    },
+    "drawn": 3,
+    "inSightMost": 7,
+    "presented": {
+     "steps": {
+      "windows": 1,
+      "swaps": 89,
+      "gaps": {
+       "median": 16.6,
+       "p95": 18.47,
+       "most": 32.23
+      },
+      "missed": 2,
+      "dropped": 1
+     }
+    }
+   },
+   "zoomLive": {
+    "work": {
+     "median": 34.3,
+     "p95": 45.7,
+     "most": 48.8
+    },
+    "gaps": {
+     "median": 33.3,
+     "p95": 50.1,
+     "most": 50.1
+    },
+    "drawn": 227,
+    "inSightMost": 5,
+    "presented": {
+     "steps": {
+      "windows": 1,
+      "swaps": 60,
+      "gaps": {
+       "median": 36.23,
+       "p95": 47.13,
+       "most": 50.82
+      },
+      "missed": 64,
+      "dropped": 64
+     }
+    }
+   },
+   "gesture": {
+    "legs": [
+     {
+      "to": 0.25,
+      "moving": {
+       "work": {
+        "median": 0.3,
+        "p95": 25.2,
+        "most": 25.6
+       },
+       "gaps": {
+        "median": 16.7,
+        "p95": 16.8,
+        "most": 33.37
+       },
+       "drawn": 19,
+       "inSightMost": 23
+      },
+      "settle": {
+       "work": 57.4,
+       "total": 57.4,
+       "slices": 1,
+       "hitch": 66.6,
+       "drawn": 23,
+       "inSight": 23
+      }
+     },
+     {
+      "to": 4,
+      "moving": {
+       "work": {
+        "median": 0.2,
+        "p95": 8.3,
+        "most": 11.9
+       },
+       "gaps": {
+        "median": 16.7,
+        "p95": 16.7,
+        "most": 16.7
+       },
+       "drawn": 0,
+       "inSightMost": 23
+      },
+      "settle": {
+       "work": 16.1,
+       "total": 16.1,
+       "slices": 1,
+       "hitch": 16.7,
+       "drawn": 1,
+       "inSight": 1
+      }
+     },
+     {
+      "to": 0.5,
+      "moving": {
+       "work": {
+        "median": 0.3,
+        "p95": 12.8,
+        "most": 17.1
+       },
+       "gaps": {
+        "median": 16.7,
+        "p95": 16.8,
+        "most": 16.8
+       },
+       "drawn": 12,
+       "inSightMost": 13
+      },
+      "settle": {
+       "work": 88.9,
+       "total": 88.9,
+       "slices": 1,
+       "hitch": 83.3,
+       "drawn": 13,
+       "inSight": 13
+      }
+     }
+    ],
+    "settleWorst": {
+     "to": 0.5,
+     "work": 88.9,
+     "total": 88.9,
+     "slices": 1,
+     "hitch": 83.3,
+     "drawn": 13,
+     "inSight": 13
+    },
+    "lostNow": 0,
+    "lost": 0,
+    "losses": [],
+    "poolOver": 8,
+    "heldMB": 86.6,
+    "peakHeldMB": 196.2,
+    "inSight": 13,
+    "drawnWith": {
+     "webgl2": "ANGLE (NVIDIA Corporation, NVIDIA GeForce RTX 4070 Ti/PCIe/SSE2, OpenGL 4.5.0)"
+    },
+    "presented": {
+     "steps": {
+      "windows": 3,
+      "swaps": 133,
+      "gaps": {
+       "median": 16.66,
+       "p95": 24.89,
+       "most": 33.05
+      },
+      "missed": 6,
+      "dropped": 1
+     },
+     "settle": {
+      "windows": 3,
+      "swaps": 3,
+      "gaps": null,
+      "missed": 0,
+      "dropped": 7
+     }
+    }
+   },
+   "animate": {
+    "1": {
+     "asked": 1,
+     "animated": 1,
+     "work": {
+      "median": 2.6,
+      "p95": 4.4,
+      "most": 23.6
+     },
+     "gaps": {
+      "median": 16.7,
+      "p95": 16.7,
+      "most": 16.8
+     },
+     "drawn": 120,
+     "inSightMost": 30,
+     "presented": {
+      "steps": {
+       "windows": 1,
+       "swaps": 120,
+       "gaps": {
+        "median": 16.63,
+        "p95": 17.23,
+        "most": 26.5
+       },
+       "missed": 1,
+       "dropped": 0
+      }
+     }
+    },
+    "10": {
+     "asked": 10,
+     "animated": 10,
+     "work": {
+      "median": 9.7,
+      "p95": 13.1,
+      "most": 15.1
+     },
+     "gaps": {
+      "median": 16.7,
+      "p95": 16.8,
+      "most": 16.8
+     },
+     "drawn": 1200,
+     "inSightMost": 30,
+     "presented": {
+      "steps": {
+       "windows": 1,
+       "swaps": 120,
+       "gaps": {
+        "median": 16.62,
+        "p95": 17.84,
+        "most": 20.76
+       },
+       "missed": 0,
+       "dropped": 0
+      }
+     }
+    },
+    "30": {
+     "asked": 30,
+     "animated": 30,
+     "work": {
+      "median": 11.5,
+      "p95": 14.9,
+      "most": 18
+     },
+     "gaps": {
+      "median": 16.7,
+      "p95": 16.8,
+      "most": 33.4
+     },
+     "drawn": 3484,
+     "inSightMost": 30,
+     "presented": {
+      "steps": {
+       "windows": 1,
+       "swaps": 120,
+       "gaps": {
+        "median": 16.8,
+        "p95": 18.35,
+        "most": 21.01
+       },
+       "missed": 0,
+       "dropped": 1
+      }
+     }
+    }
+   },
+   "tour": {
+    "windows": 139,
+    "work": {
+     "median": 28.4,
+     "p95": 42.9,
+     "most": 74.9
+    },
+    "gaps": {
+     "median": 33.3,
+     "p95": 50,
+     "most": 66.7
+    },
+    "drawn": 378,
+    "inSightMost": 7,
+    "heldMB": 76.2,
+    "heldMostMB": 115.3,
+    "presented": {
+     "steps": {
+      "windows": 1,
+      "swaps": 138,
+      "gaps": {
+       "median": 31.24,
+       "p95": 45.17,
+       "most": 60.41
+      },
+      "missed": 121,
+      "dropped": 123
+     }
+    }
+   },
+   "hit": {
+    "web": true,
+    "art": true
+   },
+   "export": {
+    "ok": true,
+    "ms": 17.7,
+    "bytes": 14994,
+    "artPixel": [
+     254,
+     65,
+     68,
+     255
+    ],
+    "expected": [
+     254,
+     64,
+     68,
+     255
+    ]
+   },
+   "rich": {
+    "frame": "f1",
+    "size": [
+     1600,
+     1200
+    ],
+    "shot": [
+     1600,
+     1200
+    ],
+    "naive": {
+     "ms": 34.3,
+     "bytes": 60451,
+     "differs": 25.25,
+     "art": 0,
+     "fields": 100,
+     "list": 100,
+     "badge": 100
+    },
+    "sheets": {
+     "ms": 12.6,
+     "bytes": 62066,
+     "differs": 0.88,
+     "art": 0,
+     "fields": 6.59,
+     "list": 0.37,
+     "badge": 0.08
+    },
+    "careful": {
+     "ms": 12.8,
+     "bytes": 62566,
+     "differs": 0.48,
+     "art": 0,
+     "fields": 0,
+     "list": 0.48,
+     "badge": 0.08
+    }
+   },
+   "state": {
+    "lostNow": 0,
+    "lost": 0,
+    "losses": [],
+    "poolOver": 15,
+    "heldMB": 97,
+    "peakHeldMB": 196.2,
+    "inSight": 5,
+    "drawnWith": {
+     "webgl2": "ANGLE (NVIDIA Corporation, NVIDIA GeForce RTX 4070 Ti/PCIe/SSE2, OpenGL 4.5.0)"
+    }
+   },
+   "console": [
+    "warning: Canvas2D: Multiple readback operations using getImageData are faster with the willReadFrequently attribute set to true. See: https://html.spec.whatwg.org/multipage/canvas.html#concept-canvas-will-read-frequently"
+   ]
+  },
+  {
+   "way": "c",
+   "keep": false,
+   "flags": "lazy+dom+preview512+levels+slice4+fixed",
+   "rung": "webgl2",
+   "frames": 250,
+   "sizes": "mixed",
+   "dpr": 2,
+   "load": 4.23,
+   "memory": {
+    "before": {
+     "nvidiaMB": 3554,
+     "processMB": 130.5
+    },
+    "ready": {
+     "nvidiaMB": 4257,
+     "processMB": 776
+    },
+    "zoomed": {
+     "nvidiaMB": 4294,
+     "processMB": 877
+    },
+    "animated": {
+     "nvidiaMB": 4300,
+     "processMB": 882.7
+    },
+    "toured": {
+     "nvidiaMB": 4354,
+     "processMB": 936.5
+    },
+    "after": {
+     "nvidiaMB": 3609,
+     "processMB": 191.9
+    }
+   },
+   "readyMs": 182,
+   "openMs": 74.1,
+   "interval": 16.7,
+   "pan": {
+    "work": {
+     "median": 0.3,
+     "p95": 0.6,
+     "most": 9.1
+    },
+    "gaps": {
+     "median": 16.7,
+     "p95": 16.7,
+     "most": 16.8
+    },
+    "drawn": 3,
+    "inSightMost": 7,
+    "presented": {
+     "steps": {
+      "windows": 1,
+      "swaps": 90,
+      "gaps": {
+       "median": 16.72,
+       "p95": 18.06,
+       "most": 25.25
+      },
+      "missed": 1,
+      "dropped": 0
+     }
+    }
+   },
+   "zoomLive": {
+    "work": {
+     "median": 0.4,
+     "p95": 9.7,
+     "most": 24.7
+    },
+    "gaps": {
+     "median": 16.7,
+     "p95": 16.8,
+     "most": 16.8
+    },
+    "drawn": 9,
+    "inSightMost": 5,
+    "presented": {
+     "steps": {
+      "windows": 1,
+      "swaps": 59,
+      "gaps": {
+       "median": 16.76,
+       "p95": 21.38,
+       "most": 28.06
+      },
+      "missed": 2,
+      "dropped": 1
+     }
+    }
+   },
+   "gesture": {
+    "legs": [
+     {
+      "to": 0.25,
+      "moving": {
+       "work": {
+        "median": 0.4,
+        "p95": 6.2,
+        "most": 8.4
+       },
+       "gaps": {
+        "median": 16.7,
+        "p95": 16.7,
+        "most": 16.7
+       },
+       "drawn": 19,
+       "inSightMost": 23
+      },
+      "settle": {
+       "work": 5.4,
+       "total": 18.1,
+       "slices": 6,
+       "hitch": 16.7,
+       "drawn": 21,
+       "inSight": 23
+      }
+     },
+     {
+      "to": 4,
+      "moving": {
+       "work": {
+        "median": 0.4,
+        "p95": 0.7,
+        "most": 0.8
+       },
+       "gaps": {
+        "median": 16.7,
+        "p95": 16.7,
+        "most": 16.8
+       },
+       "drawn": 0,
+       "inSightMost": 23
+      },
+      "settle": {
+       "work": 7.2,
+       "total": 7.2,
+       "slices": 1,
+       "hitch": 16.7,
+       "drawn": 1,
+       "inSight": 1
+      }
+     },
+     {
+      "to": 0.5,
+      "moving": {
+       "work": {
+        "median": 0.3,
+        "p95": 4.4,
+        "most": 5.3
+       },
+       "gaps": {
+        "median": 16.7,
+        "p95": 16.8,
+        "most": 16.8
+       },
+       "drawn": 12,
+       "inSightMost": 13
+      },
+      "settle": {
+       "work": 4.6,
+       "total": 10.5,
+       "slices": 3,
+       "hitch": 16.7,
+       "drawn": 12,
+       "inSight": 13
+      }
+     }
+    ],
+    "settleWorst": {
+     "to": 4,
+     "work": 7.2,
+     "total": 7.2,
+     "slices": 1,
+     "hitch": 16.7,
+     "drawn": 1,
+     "inSight": 1
+    },
+    "lostNow": 0,
+    "lost": 0,
+    "losses": [],
+    "poolOver": 0,
+    "heldMB": 86.6,
+    "peakHeldMB": 122.4,
+    "inSight": 13,
+    "drawnWith": {
+     "webgl2": "ANGLE (NVIDIA Corporation, NVIDIA GeForce RTX 4070 Ti/PCIe/SSE2, OpenGL 4.5.0)"
+    },
+    "presented": {
+     "steps": {
+      "windows": 3,
+      "swaps": 134,
+      "gaps": {
+       "median": 16.52,
+       "p95": 18.42,
+       "most": 22.51
+      },
+      "missed": 0,
+      "dropped": 0
+     },
+     "settle": {
+      "windows": 3,
+      "swaps": 10,
+      "gaps": {
+       "median": 15.34,
+       "p95": 19.86,
+       "most": 19.86
+      },
+      "missed": 0,
+      "dropped": 0
+     }
+    }
+   },
+   "animate": {
+    "1": {
+     "asked": 1,
+     "animated": 1,
+     "work": {
+      "median": 3.9,
+      "p95": 10.5,
+      "most": 19.9
+     },
+     "gaps": {
+      "median": 16.7,
+      "p95": 16.7,
+      "most": 16.8
+     },
+     "drawn": 120,
+     "inSightMost": 30,
+     "presented": {
+      "steps": {
+       "windows": 1,
+       "swaps": 120,
+       "gaps": {
+        "median": 16.63,
+        "p95": 17.31,
+        "most": 23.22
+       },
+       "missed": 0,
+       "dropped": 0
+      }
+     }
+    },
+    "10": {
+     "asked": 10,
+     "animated": 10,
+     "work": {
+      "median": 2.5,
+      "p95": 3.7,
+      "most": 5.5
+     },
+     "gaps": {
+      "median": 16.7,
+      "p95": 16.8,
+      "most": 16.8
+     },
+     "drawn": 1200,
+     "inSightMost": 30,
+     "presented": {
+      "steps": {
+       "windows": 1,
+       "swaps": 120,
+       "gaps": {
+        "median": 16.54,
+        "p95": 18.39,
+        "most": 19.23
+       },
+       "missed": 0,
+       "dropped": 0
+      }
+     }
+    },
+    "30": {
+     "asked": 30,
+     "animated": 30,
+     "work": {
+      "median": 4.1,
+      "p95": 9.8,
+      "most": 12.1
+     },
+     "gaps": {
+      "median": 16.7,
+      "p95": 16.7,
+      "most": 16.8
+     },
+     "drawn": 3484,
+     "inSightMost": 30,
+     "presented": {
+      "steps": {
+       "windows": 1,
+       "swaps": 120,
+       "gaps": {
+        "median": 16.66,
+        "p95": 17.91,
+        "most": 20.72
+       },
+       "missed": 0,
+       "dropped": 0
+      }
+     }
+    }
+   },
+   "tour": {
+    "windows": 139,
+    "work": {
+     "median": 3.5,
+     "p95": 18.1,
+     "most": 26
+    },
+    "gaps": {
+     "median": 16.7,
+     "p95": 16.7,
+     "most": 16.8
+    },
+    "drawn": 378,
+    "inSightMost": 7,
+    "heldMB": 76.2,
+    "heldMostMB": 115.3,
+    "presented": {
+     "steps": {
+      "windows": 1,
+      "swaps": 138,
+      "gaps": {
+       "median": 16.72,
+       "p95": 19.08,
+       "most": 27.15
+      },
+      "missed": 1,
+      "dropped": 1
+     }
+    }
+   },
+   "hit": {
+    "web": true,
+    "art": true
+   },
+   "export": {
+    "ok": true,
+    "ms": 14.1,
+    "bytes": 14994,
+    "artPixel": [
+     254,
+     65,
+     68,
+     255
+    ],
+    "expected": [
+     254,
+     64,
+     68,
+     255
+    ]
+   },
+   "rich": {
+    "frame": "f1",
+    "size": [
+     1600,
+     1200
+    ],
+    "shot": [
+     1600,
+     1200
+    ],
+    "naive": {
+     "ms": 34.3,
+     "bytes": 60451,
+     "differs": 25.25,
+     "art": 0,
+     "fields": 100,
+     "list": 100,
+     "badge": 100
+    },
+    "sheets": {
+     "ms": 11.4,
+     "bytes": 62066,
+     "differs": 0.88,
+     "art": 0,
+     "fields": 6.59,
+     "list": 0.37,
+     "badge": 0.08
+    },
+    "careful": {
+     "ms": 17.8,
+     "bytes": 62566,
+     "differs": 0.48,
+     "art": 0,
+     "fields": 0,
+     "list": 0.48,
+     "badge": 0.08
+    }
+   },
+   "state": {
+    "lostNow": 0,
+    "lost": 0,
+    "losses": [],
+    "poolOver": 0,
+    "heldMB": 97,
+    "peakHeldMB": 122.4,
+    "inSight": 5,
+    "drawnWith": {
+     "webgl2": "ANGLE (NVIDIA Corporation, NVIDIA GeForce RTX 4070 Ti/PCIe/SSE2, OpenGL 4.5.0)"
+    }
+   },
+   "console": [
+    "warning: Canvas2D: Multiple readback operations using getImageData are faster with the willReadFrequently attribute set to true. See: https://html.spec.whatwg.org/multipage/canvas.html#concept-canvas-will-read-frequently"
+   ]
+  },
+  {
+   "way": "c",
+   "keep": false,
+   "flags": "lazy+dom+preview512+levels+slice4+pool",
+   "rung": "webgl2",
+   "frames": 250,
+   "sizes": "mixed",
+   "dpr": 2,
+   "load": 4.12,
+   "memory": {
+    "before": {
+     "nvidiaMB": 3554,
+     "processMB": 130.5
+    },
+    "ready": {
+     "nvidiaMB": 4505,
+     "processMB": 1033.2
+    },
+    "zoomed": {
+     "nvidiaMB": 4464,
+     "processMB": 1047.2
+    },
+    "animated": {
+     "nvidiaMB": 4273,
+     "processMB": 855.5
+    },
+    "toured": {
+     "nvidiaMB": 4418,
+     "processMB": 1000.4
+    },
+    "after": {
+     "nvidiaMB": 3610,
+     "processMB": 190.2
+    }
+   },
+   "readyMs": 349,
+   "openMs": 243.6,
+   "interval": 16.7,
+   "pan": {
+    "work": {
+     "median": 0.4,
+     "p95": 11.2,
+     "most": 28
+    },
+    "gaps": {
+     "median": 16.7,
+     "p95": 16.8,
+     "most": 16.8
+    },
+    "drawn": 3,
+    "inSightMost": 7,
+    "presented": {
+     "steps": {
+      "windows": 1,
+      "swaps": 89,
+      "gaps": {
+       "median": 16.68,
+       "p95": 18.06,
+       "most": 34.38
+      },
+      "missed": 2,
+      "dropped": 1
+     }
+    }
+   },
+   "zoomLive": {
+    "work": {
+     "median": 0.3,
+     "p95": 18,
+     "most": 86
+    },
+    "gaps": {
+     "median": 16.7,
+     "p95": 33.3,
+     "most": 83.4
+    },
+    "drawn": 9,
+    "inSightMost": 5,
+    "presented": {
+     "steps": {
+      "windows": 1,
+      "swaps": 60,
+      "gaps": {
+       "median": 16.7,
+       "p95": 19.75,
+       "most": 88.54
+      },
+      "missed": 5,
+      "dropped": 5
+     }
+    }
+   },
+   "gesture": {
+    "legs": [
+     {
+      "to": 0.25,
+      "moving": {
+       "work": {
+        "median": 0.3,
+        "p95": 14.4,
+        "most": 38.6
+       },
+       "gaps": {
+        "median": 16.7,
+        "p95": 16.8,
+        "most": 33.3
+       },
+       "drawn": 19,
+       "inSightMost": 23
+      },
+      "settle": {
+       "work": 16,
+       "total": 69.8,
+       "slices": 6,
+       "hitch": 16.8,
+       "drawn": 21,
+       "inSight": 23
+      }
+     },
+     {
+      "to": 4,
+      "moving": {
+       "work": {
+        "median": 0.4,
+        "p95": 9.4,
+        "most": 13.6
+       },
+       "gaps": {
+        "median": 16.7,
+        "p95": 16.7,
+        "most": 16.8
+       },
+       "drawn": 0,
+       "inSightMost": 23
+      },
+      "settle": {
+       "work": 56.5,
+       "total": 56.5,
+       "slices": 1,
+       "hitch": 50.1,
+       "drawn": 1,
+       "inSight": 1
+      }
+     },
+     {
+      "to": 0.5,
+      "moving": {
+       "work": {
+        "median": 0.3,
+        "p95": 12.5,
+        "most": 21.1
+       },
+       "gaps": {
+        "median": 16.7,
+        "p95": 16.8,
+        "most": 16.8
+       },
+       "drawn": 12,
+       "inSightMost": 13
+      },
+      "settle": {
+       "work": 29.3,
+       "total": 66.9,
+       "slices": 3,
+       "hitch": 33.4,
+       "drawn": 12,
+       "inSight": 13
+      }
+     }
+    ],
+    "settleWorst": {
+     "to": 4,
+     "work": 56.5,
+     "total": 56.5,
+     "slices": 1,
+     "hitch": 50.1,
+     "drawn": 1,
+     "inSight": 1
+    },
+    "lostNow": 0,
+    "lost": 0,
+    "losses": [],
+    "poolOver": 8,
+    "heldMB": 86.6,
+    "peakHeldMB": 122.4,
+    "inSight": 13,
+    "drawnWith": {
+     "webgl2": "ANGLE (NVIDIA Corporation, NVIDIA GeForce RTX 4070 Ti/PCIe/SSE2, OpenGL 4.5.0)"
+    },
+    "presented": {
+     "steps": {
+      "windows": 3,
+      "swaps": 133,
+      "gaps": {
+       "median": 16.72,
+       "p95": 25.41,
+       "most": 40.57
+      },
+      "missed": 7,
+      "dropped": 2
+     },
+     "settle": {
+      "windows": 3,
+      "swaps": 10,
+      "gaps": {
+       "median": 16.68,
+       "p95": 29.7,
+       "most": 29.7
+      },
+      "missed": 1,
+      "dropped": 3
+     }
+    }
+   },
+   "animate": {
+    "1": {
+     "asked": 1,
+     "animated": 1,
+     "work": {
+      "median": 3.3,
+      "p95": 4.9,
+      "most": 25
+     },
+     "gaps": {
+      "median": 16.7,
+      "p95": 16.8,
+      "most": 33.3
+     },
+     "drawn": 120,
+     "inSightMost": 30,
+     "presented": {
+      "steps": {
+       "windows": 1,
+       "swaps": 120,
+       "gaps": {
+        "median": 16.68,
+        "p95": 17.1,
+        "most": 25.33
+       },
+       "missed": 1,
+       "dropped": 0
+      }
+     }
+    },
+    "10": {
+     "asked": 10,
+     "animated": 10,
+     "work": {
+      "median": 10.3,
+      "p95": 15.8,
+      "most": 19.6
+     },
+     "gaps": {
+      "median": 16.7,
+      "p95": 16.7,
+      "most": 33.3
+     },
+     "drawn": 1200,
+     "inSightMost": 30,
+     "presented": {
+      "steps": {
+       "windows": 1,
+       "swaps": 120,
+       "gaps": {
+        "median": 16.71,
+        "p95": 17.69,
+        "most": 23.94
+       },
+       "missed": 0,
+       "dropped": 1
+      }
+     }
+    },
+    "30": {
+     "asked": 30,
+     "animated": 30,
+     "work": {
+      "median": 6.6,
+      "p95": 9.3,
+      "most": 12
+     },
+     "gaps": {
+      "median": 16.7,
+      "p95": 16.7,
+      "most": 16.8
+     },
+     "drawn": 3484,
+     "inSightMost": 30,
+     "presented": {
+      "steps": {
+       "windows": 1,
+       "swaps": 120,
+       "gaps": {
+        "median": 16.55,
+        "p95": 19.52,
+        "most": 21.75
+       },
+       "missed": 0,
+       "dropped": 0
+      }
+     }
+    }
+   },
+   "tour": {
+    "windows": 139,
+    "work": {
+     "median": 27.3,
+     "p95": 42.6,
+     "most": 65.4
+    },
+    "gaps": {
+     "median": 33.3,
+     "p95": 50,
+     "most": 66.7
+    },
+    "drawn": 378,
+    "inSightMost": 7,
+    "heldMB": 76.2,
+    "heldMostMB": 115.3,
+    "presented": {
+     "steps": {
+      "windows": 1,
+      "swaps": 138,
+      "gaps": {
+       "median": 28.07,
+       "p95": 42.6,
+       "most": 66.31
+      },
+      "missed": 95,
+      "dropped": 96
+     }
+    }
+   },
+   "hit": {
+    "web": true,
+    "art": true
+   },
+   "export": {
+    "ok": true,
+    "ms": 16.5,
+    "bytes": 14994,
+    "artPixel": [
+     254,
+     65,
+     68,
+     255
+    ],
+    "expected": [
+     254,
+     64,
+     68,
+     255
+    ]
+   },
+   "rich": {
+    "frame": "f1",
+    "size": [
+     1600,
+     1200
+    ],
+    "shot": [
+     1600,
+     1200
+    ],
+    "naive": {
+     "ms": 35.8,
+     "bytes": 60451,
+     "differs": 25.25,
+     "art": 0,
+     "fields": 100,
+     "list": 100,
+     "badge": 100
+    },
+    "sheets": {
+     "ms": 10.5,
+     "bytes": 62066,
+     "differs": 0.88,
+     "art": 0,
+     "fields": 6.59,
+     "list": 0.37,
+     "badge": 0.08
+    },
+    "careful": {
+     "ms": 16.2,
+     "bytes": 62566,
+     "differs": 0.48,
+     "art": 0,
+     "fields": 0,
+     "list": 0.48,
+     "badge": 0.08
+    }
+   },
+   "state": {
+    "lostNow": 0,
+    "lost": 0,
+    "losses": [],
+    "poolOver": 15,
+    "heldMB": 97,
+    "peakHeldMB": 122.4,
+    "inSight": 5,
+    "drawnWith": {
+     "webgl2": "ANGLE (NVIDIA Corporation, NVIDIA GeForce RTX 4070 Ti/PCIe/SSE2, OpenGL 4.5.0)"
+    }
+   },
+   "console": [
+    "warning: Canvas2D: Multiple readback operations using getImageData are faster with the willReadFrequently attribute set to true. See: https://html.spec.whatwg.org/multipage/canvas.html#concept-canvas-will-read-frequently"
+   ]
+  }
+ ],
+ "caps": [],
+ "fence": null
+}

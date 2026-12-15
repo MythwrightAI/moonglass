@@ -152,9 +152,10 @@ processors). WebGL2's GPU process figures start from what ANGLE kept of earlier 
 ## The second pass (moonglass-71)
 
 The analyst's review of moonglass-59 (card moonglass-71) asked for five things before 0111 is accepted. The RTX runs
-below were made on 2026-12-14 on the same machine, Chrome 158 on Windows 11, the mixed board at a device ratio of 2
-(`results/2026-12-14-71-rtx.json`). They stopped part way, when the owner came back to the machine: what is left is
-listed under *What is still to run*.
+below were made on the same machine, Chrome 158 on Windows 11, the mixed board at a device ratio of 2. They began on
+2026-12-14 (`results/2026-12-14-71-rtx.json`), stopped when the owner came back to the machine, and were finished in one
+sitting while nobody was at it (`results/2026-12-15-71-rtx.json`, `-71-seen.json`, `-71-angle-gl.json`,
+`-71-angle-vulkan.json`).
 
 ### 1. The harness
 
@@ -168,8 +169,9 @@ listed under *What is still to run*.
 - **The tour's held memory** counts only windows with a frame in them, and keeps what was held at most beside what was
   held at the end. The first pass's 0 MB was its last window, past the short last row, holding nothing.
 
-Over the 16 RTX pages run, the display missed 4 vsyncs in all phases of steps together: one for a at 500, one for kept c
-at 250, and two for c with lazy contexts at 250. Every other page, c at 500 among them, missed none.
+Over the 21 WebGPU pages on the RTX, the display missed 70 vsyncs in all phases of steps together: 66 of them kept c's
+at 500 frames, one a's at 500, one kept c's at 250 and two lazy c's at 250. Every other page, c at 500 among them,
+missed none.
 
 ### 2. c on WebGPU at 50, 250 and 500 frames
 
@@ -186,24 +188,28 @@ moonglass-59's figures for c at 50 / 100 / 250 first.
 | c, moonglass-59 | 9.6 / 11.6 / 14.5 | 13.2 / 12.7 / 16.3 | 15 / 12.4 / 13.9 | not read | 173 / 184 / 184 |
 | a | 5.9 / 6.9 / 7 | 3.7 / 4.7 / 4 | 7.2 / 8.5 / 7.1 | 0 / 0 / 1 | 145 / 141 / 147 |
 | c | 11.7 / 11.9 / 13.3 | 11.7 / 13.5 / 14.8 | 10.7 / 10.9 / 13.2 | 0 / 0 / 0 | 175 / 173 / not read |
-| c kept | 12 / 13.1 | 15.3 / 13.2 | 13.1 / 11.3 | 0 / 1 | 354 / 1,668 |
-| c+lazy | 12.5 / 13.8 | 14.8 / 14.6 | 13.5 / 14.6 | 0 / 2 | 177 / 174 |
-| c+lazy+dom | 12.9 / 12.5 | 13.6 / 14.3 | 12.4 / 12.9 | 0 / 0 | 170 / 175 |
-| c+lazy+dom+preview512 | 12.8 / 12.8 | 13.4 / 13.9 | 13.9 / 11.2 | 0 / 0 | 81 / 86 |
-| c+lazy+dom+preview512+levels+slice4 | 8.1 / 8.3 | 9.2 / 10.4 | 15.7 / 12.1 | 0 / 0 | 63 / 84 |
+| c kept | 12 / 13.1 / 12.6 | 15.3 / 13.2 / 15.1 | 13.1 / 11.3 / 25.1 | 0 / 1 / 66 | 354 / 1,668 / 3,324 |
+| c+lazy | 12.5 / 13.8 / 12.4 | 14.8 / 14.6 / 16.1 | 13.5 / 14.6 / 12.2 | 0 / 2 / 0 | 177 / 174 / 176 |
+| c+lazy+dom | 12.9 / 12.5 / 12.3 | 13.6 / 14.3 / 14 | 12.4 / 12.9 / 12.9 | 0 / 0 / 0 | 170 / 175 / 175 |
+| c+lazy+dom+preview512 | 12.8 / 12.8 / 15.4 | 13.4 / 13.9 / 12.4 | 13.9 / 11.2 / 11.3 | 0 / 0 / 0 | 81 / 86 / 87 |
+| c+lazy+dom+preview512+levels+slice4 | 8.1 / 8.3 / 9.4 | 9.2 / 10.4 / 8.9 | 15.7 / 12.1 / 14.2 | 0 / 0 / 0 | 63 / 84 / 66 |
 
 - **c grows little with the board.** From 50 to 500 frames its live zoom went from 11.7 to 13.3 ms and its worst settle
   from 11.7 to 14.8, with no frame missed at any count. The rise from 9.6 to 14.5 the review saw was within what two
   runs of the same page differ by.
-- **Lazy contexts and a virtual DOM changed nothing measurable** at 50 or 250 frames: their figures are c's within a
-  millisecond or two either way.
+- **Lazy contexts and a virtual DOM changed nothing measurable** at 50, 250 or 500 frames: their figures are c's within
+  a millisecond or two either way.
+- **Kept c breaks at 500 frames**: the tour grew its GPU process by 3.3 GB and missed 66 vsyncs. Every virtualized c
+  stayed at 66 to 176 MB and missed none.
 - **What a step costs is mostly waiting in Chrome's GPU process.** Of c's settles, the page's own work (sizing,
   configuring, `getCurrentTexture`) was under 5 ms over 71 layers; the rest was the wait for `onSubmittedWorkDone`. A
   fence alone takes 0.1 ms, but a clear of one texture no canvas shows, issued as a frame begins, waits 2.9 ms (4.3 at
-  the 95th percentile): the GPU process is compositing that frame first. A clear of 23 canvases waits 4.2 (11.6).
+  the 95th percentile): the GPU process is compositing that frame first. A clear of 23 canvases waits 4.2 (11.6). The
+  probe run again in the second sitting (`--fence`) said the same: 3.3 (4.2) for a texture, 4.5 (12.1) for 23 canvases.
 - **Slices bring a settle under 10 ms where there are several layers.** Four layers a frame took the worst slice of the
-  1x-to-0.25x settle to 7.7 and 6.9 ms (six slices, 41 and 38 ms in all) and of the 4x-to-0.5x settle to 7 and 8.1 ms.
-  The 4x leg's one layer, 4,096 by 2,048 pixels, cannot be split and took 9.2 and 10.4 ms.
+  1x-to-0.25x settle to 7.7, 6.9 and 7.3 ms at 50, 250 and 500 frames (six slices, 38 to 41 ms in all) and of the
+  4x-to-0.5x settle to 7, 8.1 and 7.1. The 4x leg's one layer, 4,096 by 2,048 pixels, cannot be split and took 9.2,
+  10.4 and 8.9 ms: at 500 frames every settle frame was under 10 ms, at 250 that one layer was not.
 - **Levels make a live zoom redraw only as it crosses a step**: its median went from 9 to 0.3 ms and its 95th percentile
   to 8.1 and 8.3, the steps where every layer in sight is drawn again.
 - A pan stays at 0.2 to 0.7 ms in every c; way a, which redraws its plane, takes 4.4 to 6.5.
@@ -216,12 +222,12 @@ On the leg from 4x to 0.5x, the layers coming into sight were drawn at the size 
 pixels a side. Kept c draws none of them, as it holds every picture. With **preview512** a layer coming into sight
 while the zoom moves is drawn at most 512 pixels a side, and the settle draws it at its size.
 
-| Way | 4x to 0.5x, work a step | Drawn while moving | GPU process after the gesture, MB |
+| Way | 4x to 0.5x, work a step (50 / 250 / 500) | Drawn while moving | GPU process after the gesture, MB |
 | --- | ---: | ---: | ---: |
-| c | 8.4 / 9 | 12 | 175 / 173 |
-| c kept | 0.2 / 0.3 | 0 | 92 / 90 |
-| c+lazy+dom+preview512 | 7.1 / 7.4 | 12 | 81 / 86 |
-| c+lazy+dom+preview512+levels+slice4 | 7.8 / 7.3 | 12 | 37 / 84 |
+| c | 8.4 / 9 / 8.3 | 12 | 175 / 173 / not read |
+| c kept | 0.2 / 0.3 / 0.5 | 0 | 92 / 90 / 95 |
+| c+lazy+dom+preview512 | 7.1 / 7.4 / 8.3 | 12 | 81 / 86 / 87 |
+| c+lazy+dom+preview512+levels+slice4 | 7.8 / 7.3 / 8.7 | 12 | 37 / 84 / 41 |
 
 The cap took away the memory: the growth after the gesture fell by about 90 MB, to kept c's. It did not take away the
 time, since a draw costs the GPU process's wait whatever its size: 7 ms for a step that draws, against 0.2 for one that
@@ -241,8 +247,34 @@ live zoom took 16.9 ms, faster than the bitmap. In software, taking the target's
 GPU it should not, so this says which sizes of target to try on the RTX (4,096 and 2,048), not which way wins. At 0.25x
 all 50 layers were in sight, so the pool drew 35 of them through its fixed target.
 
-They have not yet been run on the RTX, so whether either keeps 60 Hz on a real GPU, and whether VRAM stays flat over
-the tour, is still open.
+On the RTX, WebGL2 on ANGLE's D3D11 (`results/2026-12-15-71-rtx.json`). Milliseconds at the 95th percentile, the
+vsyncs missed over every phase of steps, and the GPU process at the end of the tour; 50 / 250 / 500 frames. *Composite*
+is the last way of part 2 (lazy, dom, preview512, levels, slice4).
+
+| Way | Zoom live | Settle, worst leg | Animate 30 | Tour step | Missed | GPU process after the tour, MB |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| a | 8.4 / 8.5 / 9.4 | 3.3 / 3.9 / 4.3 | 8.2 / 7.4 / 8.4 | 10.2 / 9.3 / 7.9 | 0 / 0 / 0 | 305 / 309 / 306 |
+| c, bitmap | 64.9 / 62.7 / 66.2 | 56.4 / 68.8 / 51 | 58.4 / 56.9 / 49.1 | 81.1 / 49.7 / 41.8 | 330 / 469 / 949 | 351 / 533 / 547 |
+| c+fixed | 32.9 / 27.3 / 30.8 | 8.1 / 5.6 / 7.8 | 9.1 / 10.2 / 10.1 | 29.3 / 16 / 11.2 | 15 / 15 / 16 | 818 / 822 / 797 |
+| c+pool | 79.8 / 50.2 / 62.2 | 89.1 / 65.4 / 67.5 | 10.9 / 18.5 / 16.3 | 58.3 / 51.7 / 38.4 | 104 / 198 / 205 | 1,085 / 1,116 / 1,130 |
+| composite+fixed | 19.7 / 24.2 / 14.3 | 16.1 / 17 / 19.6 | 8.7 / 12.1 / 10.4 | 26.9 / 14.5 / 5.1 | 8 / 8 / 7 | 818 / 812 / 797 |
+| composite+fixed at 2,048 | 8.7 / 14.6 / 12 | 10.4 / 13.1 / 13.2 | 11.4 / 11.8 / 14.7 | 18.5 / 16.6 / 13.6 | 6 / 1 / 4 | 367 / 412 / 336 |
+| composite+pool | 35.5 / 31.9 / 28.6 | 55.5 / 55.8 / 56.4 | 11.9 / 9 / 11.7 | 47.2 / 41.3 / 33.2 | 40 / 66 / 70 | 1,083 / 1,117 / 1,141 |
+
+- **The fixed target is the way for WebGL2.** Against the bitmap it took a settle from 51 to 69 ms down to 5.6 to 8.1,
+  30 animating layers from 49 to 58 ms down to 9 to 10, and the vsyncs missed from 330 to 949 down to 15 or 16. With
+  the composite and a target of 2,048 a live zoom took 8.7 to 14.6 ms and 1 to 6 vsyncs were missed in all.
+- **Its live zoom is still late now and then**: c+fixed's median step was 2.7 to 5.1 ms but its 95th percentile 27 to
+  33, as every layer in sight is drawn and the whole target taken each step. Levels, which draw only as a step is
+  crossed, cut that; slices made a settle slower with a target, since each slice takes the target's picture again
+  (16 to 20 ms against 5.6 to 8.1 in one).
+- **The pool is out.** Fifteen canvases with a context each, with the overflow through a sixteenth, missed 104 to 205
+  vsyncs and settled in 65 to 89 ms; its GPU process held over a gigabyte.
+- **VRAM stays flat over the tour** with fixed and pool: the GPU process at the end of the tour was 40 to 110 MB over
+  where it stood after the page opened, and no higher at 500 frames than at 50. It follows the target's size: about
+  800 MB with a target of 4,096, 340 to 410 with one of 2,048. The bitmap's grew with the board, 351 to 547 MB.
+- **c's bitmap was no better for being resized only where its size changes**: a live zoom of 63 to 66 ms, against 55
+  in moonglass-59. The resize was not its cost; the hand-over is.
 
 ### 5. A GPU path that is not D3D12, hiding, and a realistic export
 
@@ -252,22 +284,41 @@ turned on (`--enable-features=Vulkan --use-vulkan=native`), but then Chrome comp
 compatibility mode) answers null too. The switch that would put Chrome's own compositor on Vulkan
 (`--skia-graphite-dawn-backend`) is for developer builds only.
 
-**WebGL2 can leave D3D11.** With `--use-angle=gl` it runs on the RTX's OpenGL 4.5, Chrome still compositing on the GPU.
-With `--use-angle=vulkan` it runs on Vulkan 1.4, but Chrome composites in software, so those figures would not compare
-with the others. Neither has been run through the matrix yet.
+**WebGL2 can leave D3D11** (`results/2026-12-15-71-angle-gl.json`, `-71-angle-vulkan.json`). With `--use-angle=gl` it
+runs on the RTX's OpenGL 4.5, Chrome still compositing on the GPU; with `--use-angle=vulkan` on Vulkan 1.4, but Chrome
+then composites in software and reads every canvas back. Milliseconds at the 95th percentile; 50 / 250 frames on OpenGL,
+250 on Vulkan.
 
-**Hiding the page could not be tested yet.** The Chrome the RTX runs use is started with the switches that keep a
-hidden page drawing, so neither a tab in front nor a minimized window hid it, and headless Chromium never hides a page.
-A run in a Chrome started without them is in *What is still to run*. What the trial did show: no context was lost,
-every picture in sight was still on screen, and drawing them all again took 6 to 18 ms on the RTX.
+| Way | OpenGL: zoom live | OpenGL: settle | OpenGL: missed | OpenGL: GPU process, MB | Vulkan: zoom live | Vulkan: missed |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| a | 7.4 / 8 | 1.9 / 2.1 | 0 / 0 | 356 / 410 | 3.5 | 52 |
+| c, bitmap | 67.1 / 67.6 | 77.1 / 86 | 1,092 / 1,311 | 570 / 659 | not run | not run |
+| c+fixed | 30.4 / 25.9 | 3.8 / 4.3 | 5 / 14 | 1,573 / 1,599 | 89.4 | 2,182 |
+| c+pool | 68.7 / 45.7 | 100.9 / 88.9 | 137 / 194 | 966 / 963 | 95.3 | 1,672 |
+| composite+fixed | 9.3 / 9.7 | 7.2 / 7.2 | 4 / 4 | 880 / 937 | 86.2 | 2,240 |
+| composite+pool | 30.5 / 18 | 50.6 / 56.5 | 55 / 110 | 986 / 1,000 | 33.9 | 1,694 |
+
+- **On OpenGL the fixed target holds as on D3D11, a little better**: the composite with it zoomed live in 9.3 and 9.7 ms,
+  settled in 7.2 and missed 4 vsyncs in all; the bitmap and the pool missed hundreds. Its target of 4,096 took the GPU
+  process to 1.6 GB after a zoom to 4x and held it there; the composite, at 880 to 940 MB, did not grow over the tour.
+- **On Vulkan with software compositing every c misses thousands of vsyncs**: the compositor reads each canvas back
+  every frame. Only way a, one plane, kept near 60 Hz (52 missed). This says what Chrome on Windows does with ANGLE's
+  Vulkan, not what Vulkan does: Linux's Vulkan is still to be run.
+
+**Hiding the page could not be tested through the DevTools protocol.** In a Chrome started without the switches that
+keep a hidden page drawing (`results/2026-12-15-71-seen.json`), neither a tab opened in front of the page in its window
+nor the window minimized (`Browser.setWindowBounds`) made the page hidden: `document.visibilityState` stayed `visible`
+through three seconds each, in every way. A page driven through the protocol is kept visible, so tab-switch and
+visibility recovery still need a person at the machine or a driver outside the browser. What it did show, after each:
+no context was lost, every picture checked was still on screen, and drawing those in sight again took 4 to 21 ms (47 to
+57 for c's bitmap).
 
 **The realistic export works once the clone is given back what it loses.** Held to a screenshot of the frame on the RTX
-(1,600 by 1,200 pixels), the first pass's export differed in 25 % of its pixels; given every stylesheet, fields' values
-as attributes, scroll as a shift and blobs as data, it differed in 0.5 %, the edges of text drawn apart. Its art matched
-in both. The fields, the list and the badge differed whole in the first, since their rules were in a second stylesheet,
-and by 0.5 % at most in the second. It took 19 to 20 ms. In headless
-Chromium, which split the steps, every stylesheet alone took the whole from 25.4 % to 1.3 % and the fields from all to
-7.6 %; the values, the scroll and the blob put back took them to 0.6 % and 0.9 %.
+(1,600 by 1,200 pixels), in every way on WebGPU and WebGL2 alike, the first pass's export differed in 25.2 to 25.7 % of
+its pixels; with every stylesheet, 0.9 to 1.5 %; with fields' values as attributes, scroll as a shift and blobs as data
+too, 0.5 to 1.1 %, the edges of text drawn apart. Its art matched in all three. The fields differed whole in the first,
+since their rules were in a second stylesheet, by 6.6 % in the second (their values missing) and not at all in the
+third. It took 18 to 33 ms, on OpenGL the same (0.5 %).
 
 ### The headless figures
 
@@ -297,17 +348,14 @@ vsyncs with no swap over every phase of steps.
   most, and the composite c, which redraws only as a level is crossed, missed none.
 - The fence alone in software: a clear of 23 canvases waits 2.1 ms (4.3), so there the draws themselves are the cost.
 
-### What is still to run
+### What is still open
 
-On the RTX, with nobody at the machine, each through `run.mjs --cdp` in a Chrome of its own with a throwaway profile:
-
-- Part 2: five pages at 500 frames (kept c and the four c+ ways), about 2.5 minutes each.
-- Part 4: WebGL2 on D3D11 at 50, 250 and 500 frames, seven ways (a, c, c+fixed, c+pool, and the last of part 2 with
-  fixed, fixed at 2,048 and pool), 21 pages, about 2.5 minutes each.
-- Part 5: hiding and the realistic export in a Chrome without the background switches, seven pages, about 1.5 minutes
-  each; WebGL2 on ANGLE's OpenGL, six ways at 50 and 250 frames, 12 pages; and on ANGLE's Vulkan, five ways at 250.
-
-About two hours in all.
+- Hiding the page and coming back, which the DevTools protocol could not do: a tab switched by a person, or a window
+  minimized from outside the browser.
+- Firefox (later, the owner's word), Safari and macOS's Metal (no Mac here), Linux's Vulkan, and a display faster than
+  60 Hz.
+- The fixed target at 2,048 without slices: slices cost the target a picture each, and one settle in one took 5.6 to
+  8.1 ms at 4,096.
 
 ## What it says
 
@@ -320,6 +368,9 @@ About two hours in all.
 - **c's WebGL2 rung needs another way to hand pictures over.** Resizing one context per layer and transferring a bitmap
   is 2 to 3 frames late on a real GPU. To try next: a target of a fixed size drawn into and copied out cropped, or a pool
   of at most 16 contexts lent to the layers in sight, or way a's plane for frames whose layer lies under all their HTML.
+- **The fixed target is that way** (moonglass-71): on D3D11 and OpenGL it settles in 4 to 8 ms and, with levels and a
+  target of 2,048, zooms live in 9 to 15 ms with a handful of vsyncs missed over a whole page, its memory flat over the
+  board. The pool of contexts misses hundreds and is out.
 - **b is out**: WebGL2 keeps 16 contexts, and D3D12 runs out of memory making devices past about 64.
 - **a** stays the cheapest per frame and keeps its fault: a layer can never lie between two pieces of HTML.
 - **d** gains nothing c lacks and forbids a mixed frame.
@@ -330,7 +381,8 @@ About two hours in all.
 z-order, configured from one device as it comes into sight with premultiplied alpha and unconfigured as it leaves. A pan
 moves the page and draws only what comes into sight; a zoom scales the old pictures, draws a layer coming into sight at
 most 512 pixels a side, and redraws those in sight 150 ms after it rests, four a frame, the largest first, at a scale
-held to half-octave steps (moonglass-71). Selection, snapping (`core/snapping.ts`) and undo stay the board's data, and an export draws a frame's
-HTML with each layer put in as a picture in its place, the clone given back its fields' values, its scroll, its blobs and
-every stylesheet. The WebGL2 rung waits for a way of handing pictures over that
-keeps 60 Hz on a real GPU; the 2D canvas stays the last rung. Way a is kept for what lies under a whole board.
+held to half-octave steps (moonglass-71). Selection, snapping (`core/snapping.ts`) and undo stay the board's data, and
+an export draws a frame's HTML with each layer put in as a picture in its place, the clone given back its fields'
+values, its scroll, its blobs and every stylesheet. The WebGL2 rung draws through one context into a target of a fixed
+size, 2,048 a side, and copies each picture out cropped into its layer's 2D canvas, a settle in one frame rather than in
+slices; the 2D canvas stays the last rung. Way a is kept for what lies under a whole board.

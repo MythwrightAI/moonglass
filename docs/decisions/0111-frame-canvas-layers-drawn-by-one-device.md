@@ -22,8 +22,9 @@ at a device ratio of 2 (`docs/canvas-mix.md`, *The figures on an RTX 4070 Ti*).
 
 A second pass the same day (moonglass-71, `docs/canvas-mix.md`, *The second pass*), still proposed, read the frames
 presented from Chrome's own trace and ran c at 500 frames, with lazy contexts, a virtual DOM, a preview size for layers
-coming into sight during a zoom, pictures held to half-octave levels and settles drawn in slices. It stopped part way
-when the owner came back to the machine: WebGL2's new ways, hiding the page and the non-D3D12 paths wait for the RTX.
+coming into sight during a zoom, pictures held to half-octave levels and settles drawn in slices. Its WebGL2 runs (a
+fixed target copied out cropped, and a pool of contexts), the non-D3D12 paths, hiding the page and a realistic export
+were finished on the RTX in a second sitting (`results/2026-12-15-71-*.json`).
 
 ## Decision
 
@@ -51,7 +52,8 @@ when the owner came back to the machine: WebGL2's new ways, hiding the page and 
   in Chrome's GPU process: a clear of one texture issued as a frame begins waits 2.9 ms, the page's own work for 71
   layers was under 5 ms.
 - Settles drawn four layers a frame and pictures held to half-octave levels brought the worst slice to 7 to 8 ms where
-  a settle has several layers, and a live zoom to 8.1 to 8.3 ms; one layer of 4,096 by 2,048 still took 9.2 to 10.4 ms.
+  a settle has several layers, and a live zoom to 8.1 to 9.4 ms; one layer of 4,096 by 2,048 took 8.9 to 10.4 ms. At
+  500 frames every settle frame was under 10 ms and no vsync was missed; kept c missed 66 and grew 3.3 GB.
 - A layer coming into sight during a zoom drawn at most 512 pixels a side took away the zoom-out's memory spike: the
   GPU process grew 81 to 86 MB after the gesture, against 173 to 175 without, and kept c's 90 to 92.
 - Virtualized, c's GPU process grew 173 to 184 MB at 50, 100 or 250 frames; kept, a tour of the board grew it 349, 664
@@ -75,12 +77,20 @@ when the owner came back to the machine: WebGL2's new ways, hiding the page and 
   for what lies under a whole board (a backdrop).
 - Before this entry is accepted: the WebGL2 rung keeps 60 Hz on a real GPU, and Firefox, Safari and macOS's Metal, and
   Linux's Vulkan, are measured. Only Chrome on Windows with one GPU and a 60 Hz display has been run.
-- moonglass-71 found that Chrome 158 on Windows offers WebGPU only on D3D12 (with Vulkan turned on it composites in
-  software and finds no adapter), and WebGL2 runs on ANGLE's OpenGL with GPU compositing; neither those runs, WebGL2's
-  fixed target and pool, nor hiding the page have been measured on the RTX yet (`docs/canvas-mix.md`, *What is still
-  to run*). Lazy contexts and a virtual DOM changed nothing measurable at up to 250 frames.
-- A realistic export through `foreignObject` matched a screenshot of the frame to 0.5 % of its pixels once fields'
-  values, scroll, blobs and every stylesheet were put back into the clone; as the first pass made it, 25 %.
+- The WebGL2 rung has a way that keeps near 60 Hz (moonglass-71): one context drawing into a target of a fixed size,
+  each picture copied out cropped into its layer's 2D canvas. On D3D11 it settled in 5.6 to 8.1 ms against the bitmap's
+  51 to 69, and with levels and a target of 2,048 zoomed live in 8.7 to 14.6 ms, missing 1 to 6 vsyncs over a whole page
+  against the bitmap's 330 to 949; on ANGLE's OpenGL, 9.3 to 9.7 ms and 4. Its GPU process stays flat over the board,
+  about 800 MB with a target of 4,096 and 340 to 410 with one of 2,048. A pool of 16 contexts missed 104 to 205 vsyncs
+  and held over a gigabyte. Whether this settles the rung, as the Decision's last bullet asks, is the owner's word.
+- Chrome 158 on Windows offers WebGPU only on D3D12: with Vulkan turned on it composites in software and finds no
+  adapter. WebGL2 on ANGLE's Vulkan is composited in software there and misses thousands of vsyncs in every c.
+- Hiding the page could not be tested through the DevTools protocol: neither a tab in front nor a minimized window made
+  a driven page hidden. No context was lost and the pictures stayed on screen; recovery after a real hide is still to
+  be seen. Lazy contexts and a virtual DOM changed nothing measurable at up to 500 frames.
+- A realistic export through `foreignObject` matched a screenshot of the frame to 0.5 to 1.1 % of its pixels once
+  fields' values, scroll, blobs and every stylesheet were put back into the clone, on every rung and on OpenGL alike; as
+  the first pass made it, 25 %.
 - Opening a WebGPU device costs 130 to 160 ms on the RTX in every way, against 21 to 65 for WebGL2; a board opens no
   faster than its device.
 
