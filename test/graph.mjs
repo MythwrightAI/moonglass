@@ -113,7 +113,7 @@ try {
   await page.waitForTimeout(300);
   await pictures.look(page, 'graph-chosen', { canvases: false, mask: ['.mg-topbar .mg-spark', '.mg-toasts'] });
 
-  // A look changed is drawn again in its own ink; the six looks round, back to the first. After the shot, since a
+  // A look changed is drawn again in its own ink; the seven looks round, back to the first. After the shot, since a
   // look's change glides.
   const before = await page.evaluate(() => document.documentElement.dataset.theme);
   const drawn = await ink();
@@ -122,7 +122,7 @@ try {
   await page.waitForFunction((drawn) => document.querySelector('.mg-graph-canvas').toDataURL() !== drawn, drawn, { timeout: 3000 }).catch(() => {});
   const turned = await page.evaluate(() => document.documentElement.dataset.theme);
   const redrawn = await ink();
-  for (let round = 1; round < 6; round += 1) await page.keyboard.press('l');
+  for (let round = 1; round < 7; round += 1) await page.keyboard.press('l');
   await page.waitForFunction((before) => document.documentElement.dataset.theme === before, before, { timeout: 5000 }).catch(() => {});
   said(turned !== before && redrawn !== drawn && (await page.evaluate(() => document.documentElement.dataset.theme)) === before, `a look changed draws the graph again in its ink (${before} to ${turned})`);
 

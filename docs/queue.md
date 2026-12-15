@@ -9,6 +9,22 @@ demo entries, a decision entry, `docs/parts.md` and the changelog. Versions stay
 
 ## Landed and run
 
+- The whole suite on 0.161.0's tree (52beb9e), the batch 0.159.0 to 0.161.0: 146 of 149 passed. `graph` went round six
+  looks, now seven (its count raised); `system` and `shots` took the system look and the switch's new order in their
+  shots (`system-page`, `starter-1280x760`, taken again and looked at). After, `graph` passed in three copies at once and
+  `system` and `shots` on their tree.
+- 0.161.0 (moonglass-109 to 112 and 114, gaps 290 to 293 and 295, decision 0160): `visuals.mjs` passed in three copies
+  at once; `played`, `pagewriting`, `writer`, `framedpages` and `framedcolours` on its tree. Gap 294 (moonglass-113, a
+  decide choice 60.4 px wide against 48.7) is left: the client's CSS says 12 px in at each side, as the kit's, so the
+  difference wants a measurement beside today's client before a value is changed.
+- 0.160.0 (moonglass-100 and 103, decision 0159): `swatches.mjs` passed in three copies at once (its shot taken again
+  once the picker had settled); `templates` (the image template's shots with the pair's swap and reset), `fields`,
+  `smallfields`, `framedcolours` and `designside` on its tree.
+- 0.159.0 (moonglass-104, decision 0158): `appearance.mjs` passed in three copies at once; `templates`, `simulation`,
+  `simwood` (every template's shots taken again, now in the system look, light as the check's browser says),
+  `quietwords` and `kit` (shots taken again), `gallery`, `sandboxed`, `looks`, `grounds`, `settings`, `menus`,
+  `signin` and `drawer` on its tree. The demo starts dark (`init`): following the system, every check of the demo
+  drawn in moon's look would have turned light.
 - 0.158.0 (moonglass-102, decision 0157): `framedcolours.mjs` passed in three copies at once; `played`, `fields`,
   `sandboxed` and `templates` on its tree.
 - 0.157.0 (moonglass-97, 98 and 99, decision 0156): `played.mjs` passed in three copies at once; `framedpages`,
