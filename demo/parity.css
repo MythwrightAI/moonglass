@@ -598,3 +598,45 @@
   font-family: var(--mg-mono);
   font-size: calc(12px * var(--mg-size));
 }
+
+/* The Sketch canvas (moonglass-120): the slate with what it gives beside it. */
+.demo-sketch {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 20px;
+  padding: 20px;
+}
+
+.demo-sketch-side {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 320px;
+}
+
+.demo-sketch-acts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.demo-sketch-refused {
+  margin: 0;
+  color: var(--mg-error);
+  font-size: calc(12px * var(--mg-size));
+}
+
+.demo-sketch-picture {
+  border: 1px solid var(--mg-line);
+}
+
+.demo-sketch-shapes {
+  margin: 0;
+  max-height: 200px;
+  overflow: auto;
+  color: var(--mg-dim);
+  font: calc(11px * var(--mg-size)) / 1.4 var(--mg-mono);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}

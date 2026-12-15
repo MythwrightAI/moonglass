@@ -2446,3 +2446,24 @@ wearAppearance(app, { init: 'dark' });                    // where it starts bef
 
 `test/framed.test.ts`, `test/simplayed.test.ts`, `test/writing.test.ts`; `test/visuals.mjs` with the shot
 `visual-sketch` (the demo's Visuals).
+
+## A sketch canvas
+
+```tsx
+<SketchCanvas app={app} width={640} height={400} shapes={seed} onChange={setShapes} onRefused={say}
+  control={(sketch) => (held = sketch)} grid={8} gridShown={false} corners={0} label="Design your own: sketch" />
+held.shapes();            // [{ id, kind: 'box' | 'text' | 'line' | 'picture', x, y, w, h, text, fill, stroke, order }]
+held.seed(list);          // put in its place, undoably; the sentence where it is refused
+held.picture(2);          // a PNG as a data address, twice the slate's size, painted here
+sketchPicture(list, { width: 640, height: 400, ground: '#0d1324' });
+```
+
+- Decision 0161 (moonglass-120, for ArgoFab's Design your own): a slate with Select, Box, Text, Line and Picture, a
+  swatch each for the fill and the stroke, the grid, undo and redo. A drag draws (a press puts its kind's size); a press
+  chooses, a drag moves, the design canvas's handles resize, and what moves meets the others' and the slate's edges and
+  middles within six pixels with its guides, and the grid where it shows. A text's words are written in place.
+- The keys (with `app`, context `sketch`): V B T L P, the arrows and Enter to draw, Tab and Shift+Tab, the arrows and
+  Alt with them, Shift for ten, Delete, `[` `]`, G, Ctrl+Z, Ctrl+Shift+Z and Ctrl+Y. Colours are the look's
+  (`--mg-sketch-ground`, `-fill`, `-stroke`, `-gridline`), corners square, nothing eased.
+
+`test/sketch.test.ts`; `test/sketchcanvas.mjs` with the shot `sketch-canvas` (the demo's Sketch canvas).
