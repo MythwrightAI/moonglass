@@ -7,10 +7,11 @@
 
 import type { MoonGlass, Surface } from '../../core/app.ts';
 import type { View2D } from '../../core/navigate.ts';
-import { actualSize, fitBox, panBy, toContent, zoomAbout } from '../../core/navigate.ts';
+import { panBy, toContent, zoomAbout } from '../../core/navigate.ts';
 import type { Tier } from '../../core/tiers.ts';
 import { filterOf } from '../../core/imaging.ts';
-import { navigate } from '../../nav/index.ts';
+import { navigate, roomOf, underBody } from '../../nav/index.ts';
+import { fitInRoom } from '../../core/room.ts';
 import type { Handle, Point, Selection } from '../../core/selecting.ts';
 import { boxFrom, handleAt, handleNear, HANDLES, resizeBox } from '../../core/selecting.ts';
 import type { ImageModel, Rect } from './model.ts';
@@ -68,15 +69,35 @@ export function canvasSurface(app: MoonGlass, model: ImageModel, status: (now: C
     let cropping: Rect | null = null;
     /** The text layer being typed into, and the field it is typed in. */
     let typing: { id: string; field: HTMLTextAreaElement } | null = null;
-    const tell = () => status({ zoom: view.scale, at: hover ? toContent(view, hover.x, hover.y) : null, colour: null });
+    // The pixel under the pointer, whole, where it is on the picture; nothing where it is not or the pointer is away.
+    const pixelAt = (p: { x: number; y: number } | null) => (p && p.x >= 0 && p.y >= 0 && p.x < model.width && p.y < model.height ? { x: Math.floor(p.x), y: Math.floor(p.y) } : null);
+    const tell = () => status({ zoom: view.scale, at: pixelAt(hover ? toContent(view, hover.x, hover.y) : null), colour: null });
     const look = (next: View2D) => {
       view = next;
       app.frames.invalidate();
       tell();
+      said();
+    };
+    // Where the view stands, for a person's tools and the checks: the picture's point at the canvas's middle, and the
+    // scale.
+    const said = () => {
+      const middle = toContent(view, size.width / 2, size.height / 2);
+      into.dataset.view = `${middle.x.toFixed(2)} ${middle.y.toFixed(2)} ${view.scale.toFixed(4)}`;
     };
     /** What is shown: the crop (the whole document while cropping, to see what is cut). */
     const showing = () => (tool() === 'crop' ? docBox : model.frame);
-    const fit = () => look(fitBox(showing(), size.width, size.height, 36, { min: 0.02, max: 32 }));
+    // Fitted into the room no panel covers, where the dock's panels lie over the canvas (decision 0164).
+    // The room above the status line, which stands at the room's foot.
+    const roomNow = () => {
+      const room = roomOf(into);
+      const foot = underBody(into) ? (into.parentElement?.querySelector<HTMLElement>('.ic-status')?.offsetHeight ?? 0) : 0;
+      return { ...room, height: Math.max(1, room.height - foot) };
+    };
+    const fit = () => look(fitInRoom(showing(), roomNow(), 36, { min: 0.02, max: 32 }));
+    const middle = () => {
+      const room = roomNow();
+      return { x: room.x + room.width / 2, y: room.y + room.height / 2 };
+    };
     const tool = () => app.tool ?? 'brush';
     const groundOf = () => getComputedStyle(document.documentElement).getPropertyValue('--mg-bg-2').trim() || '#1a1d27';
     let ground = groundOf();
@@ -323,11 +344,11 @@ export function canvasSurface(app: MoonGlass, model: ImageModel, status: (now: C
     const unlisten = model.listen(app.frames.invalidate);
     const untool = app.listen(app.frames.invalidate);
     const unnavigate = navigate(app, into, {
-      zoomBy: (factor, at) => look(zoomAbout(view, factor, at ?? { x: size.width / 2, y: size.height / 2 }, { min: 0.02, max: 32 })),
+      zoomBy: (factor, at) => look(zoomAbout(view, factor, at ?? middle(), { min: 0.02, max: 32 })),
       panBy: (dx, dy) => look(panBy(view, dx, dy)),
       fit,
-      actualSize: () => look(actualSize(view, size.width, size.height)),
-      frameSelection: () => (model.marquee ? look(fitBox(model.marquee, size.width, size.height, 36, { min: 0.02, max: 32 })) : fit()),
+      actualSize: () => look(zoomAbout(view, 1 / view.scale, middle(), { min: 1, max: 1 })),
+      frameSelection: () => (model.marquee ? look(fitInRoom(model.marquee, roomNow(), 36, { min: 0.02, max: 32 })) : fit()),
       nudge: (dx, dy) => {
         const one = model.active;
         if (tool() !== 'move' || !one) return false;
@@ -460,11 +481,12 @@ export function canvasSurface(app: MoonGlass, model: ImageModel, status: (now: C
       const p = toContent(view, hover.x, hover.y);
       into.dataset.tool = tool();
       into.style.cursor = { brush: 'none', eraser: 'none', move: 'move', marquee: 'crosshair', lasso: 'crosshair', wand: 'crosshair', crop: 'crosshair', shapes: 'crosshair', text: 'text', eyedropper: 'copy', hand: 'grab', zoom: altHeld ? 'zoom-out' : 'zoom-in' }[tool()] ?? '';
-      status({ zoom: view.scale, at: p.x >= 0 && p.y >= 0 && p.x < model.width && p.y < model.height ? { x: Math.floor(p.x), y: Math.floor(p.y) } : null, colour: null });
+      status({ zoom: view.scale, at: pixelAt(p), colour: null });
       if (tool() === 'brush' || tool() === 'eraser') app.frames.invalidate();
     };
     const away = () => {
       hover = null;
+      tell();
       app.frames.invalidate();
     };
     into.addEventListener('pointermove', point);
@@ -474,6 +496,7 @@ export function canvasSurface(app: MoonGlass, model: ImageModel, status: (now: C
     return {
       resize(width, height, ratio) {
         size = { width, height, ratio };
+        said();
         if (!fitted) {
           fitted = true;
           fit();

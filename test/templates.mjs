@@ -84,6 +84,22 @@ async function common(page, errors, id, panel) {
 
 const clipCount = (page) => page.locator('.vt-clip').count();
 const box = (page, selector) => page.locator(selector).first().boundingBox();
+/**
+ * The room of the image editor's canvas no panel covers (decision 0164) on the page, where the canvas lies under the
+ * whole dock, and where that room starts in the canvas (`ox`, `oy`); the canvas itself where the panels lie beside it.
+ */
+const canvasRoom = (page) =>
+  page.evaluate(() => {
+    const host = document.querySelector('.ic-host');
+    const r = host.getBoundingClientRect();
+    const body = host.closest('.mg-body').getBoundingClientRect();
+    const [x, y, width, height] = (host.closest('.mg-body[data-room]')?.dataset.room ?? `${r.left - body.left} ${r.top - body.top} ${r.width} ${r.height}`).split(' ').map(Number);
+    const ox = x + body.left - r.left;
+    const oy = y + body.top - r.top;
+    // The status line stands at the room's foot, over the canvas.
+    const foot = host.closest('.mg-body[data-room]') ? document.querySelector('.ic-status').offsetHeight : 0;
+    return { x: r.left + ox, y: r.top + oy, width, height: height - foot, ox, oy };
+  });
 
 async function video() {
   const { page, errors } = await open('video-editor');
@@ -219,8 +235,8 @@ async function videoEffects() {
 async function image() {
   const { page, errors } = await open('image-editor');
   await look(page, 'template-image-editor');
-  const host = await box(page, '.ic-host');
-  const pixel = (x, y) => page.evaluate(([x, y]) => [...document.querySelector('.ic-canvas').getContext('2d').getImageData(x, y, 1, 1).data].slice(0, 3), [x, y]);
+  const host = await canvasRoom(page);
+  const pixel = (x, y) => page.evaluate(([x, y]) => [...document.querySelector('.ic-canvas').getContext('2d').getImageData(x, y, 1, 1).data].slice(0, 3), [x + host.ox, y + host.oy]);
   // Paint a stroke with the brush.
   const at = { x: Math.round(host.width * 0.3), y: Math.round(host.height * 0.25) };
   const was = await pixel(at.x + 30, at.y);
@@ -279,8 +295,8 @@ async function image() {
 /** Each of the image editor's tools by its key and the pointer: what it does to the picture, and its step in History. */
 async function imageTools() {
   const { page, errors } = await open('image-editor');
-  const host = await box(page, '.ic-host');
-  const pixel = (fx, fy) => page.evaluate(([x, y]) => [...document.querySelector('.ic-canvas').getContext('2d').getImageData(x, y, 1, 1).data].slice(0, 3).join(), [Math.round(host.width * fx), Math.round(host.height * fy)]);
+  const host = await canvasRoom(page);
+  const pixel = (fx, fy) => page.evaluate(([x, y]) => [...document.querySelector('.ic-canvas').getContext('2d').getImageData(x, y, 1, 1).data].slice(0, 3).join(), [Math.round(host.ox + host.width * fx), Math.round(host.oy + host.height * fy)]);
   const at = (fx, fy) => [host.x + host.width * fx, host.y + host.height * fy];
   const tool = () => page.locator('.mg-tool[aria-pressed="true"]').getAttribute('aria-label');
   const key = async (one) => {

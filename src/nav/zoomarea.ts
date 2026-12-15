@@ -5,8 +5,10 @@
 
 import type { MoonGlass } from '../core/app.ts';
 import type { NavTarget, View2D } from '../core/navigate.ts';
-import { actualSize, fitBox, panBy, zoomAbout } from '../core/navigate.ts';
+import { panBy, zoomAbout } from '../core/navigate.ts';
+import { fitInRoom } from '../core/room.ts';
 import { navigate } from './controller.ts';
+import { roomOf } from './room.ts';
 
 export interface ZoomAreaOptions {
   /** The content's own box, in content units, for fit. */
@@ -61,10 +63,6 @@ export class ZoomArea implements NavTarget {
     if (this.asked !== null) cancelAnimationFrame(this.asked);
   }
 
-  private size() {
-    return { width: this.frame.clientWidth || 1, height: this.frame.clientHeight || 1 };
-  }
-
   /** Puts the view onto the content, once a frame. */
   private show(view: View2D): void {
     this.view = view;
@@ -77,9 +75,14 @@ export class ZoomArea implements NavTarget {
       });
   }
 
+  /** The middle of the room no panel covers. */
+  private middle(): { x: number; y: number } {
+    const room = roomOf(this.frame);
+    return { x: room.x + room.width / 2, y: room.y + room.height / 2 };
+  }
+
   zoomBy(factor: number, at?: { x: number; y: number }): void {
-    const { width, height } = this.size();
-    this.show(zoomAbout(this.view, factor, at ?? { x: width / 2, y: height / 2 }, this.options.limits));
+    this.show(zoomAbout(this.view, factor, at ?? this.middle(), this.options.limits));
   }
 
   panBy(dx: number, dy: number): void {
@@ -95,28 +98,27 @@ export class ZoomArea implements NavTarget {
    * whole at the least, its start (the top left) is shown rather than its middle.
    */
   fitView(): View2D {
-    const { width, height } = this.size();
+    // Into the room no panel covers, where the dock's panels lie over this area (decision 0164).
+    const room = roomOf(this.frame);
     const { limits, fitMost, fitLeast } = this.options;
     const kept = fitMost === undefined && fitLeast === undefined ? limits : { min: fitLeast ?? limits?.min ?? 0.05, max: fitMost ?? limits?.max ?? 40 };
     const box = this.options.bounds();
-    const view = fitBox(box, width, height, 24, kept);
+    const view = fitInRoom(box, room, 24, kept);
     if (fitLeast === undefined) return view;
-    const wide = box.width * view.scale > width - 48;
-    const tall = box.height * view.scale > height - 48;
-    return { scale: view.scale, x: wide ? box.x - 24 / view.scale : view.x, y: tall ? box.y - 24 / view.scale : view.y };
+    const wide = box.width * view.scale > room.width - 48;
+    const tall = box.height * view.scale > room.height - 48;
+    return { scale: view.scale, x: wide ? box.x - (room.x + 24) / view.scale : view.x, y: tall ? box.y - (room.y + 24) / view.scale : view.y };
   }
 
   actualSize(): void {
-    const { width, height } = this.size();
-    this.show(actualSize(this.view, width, height));
+    this.show(zoomAbout(this.view, 1 / this.view.scale, this.middle(), { min: 1, max: 1 }));
   }
 
   frameSelection(): void {
     const id = this.options.selected?.();
     const box = id ? this.options.itemAt?.(id) : null;
     if (!box) return this.fit();
-    const { width, height } = this.size();
-    this.show(fitBox({ x: box.x - box.width, y: box.y - box.height, width: box.width * 3, height: box.height * 3 }, width, height, 24, this.options.limits));
+    this.show(fitInRoom({ x: box.x - box.width, y: box.y - box.height, width: box.width * 3, height: box.height * 3 }, roomOf(this.frame), 24, this.options.limits));
   }
 
   nudge(dx: number, dy: number): boolean {

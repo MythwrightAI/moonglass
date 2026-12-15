@@ -111,6 +111,7 @@ export const videoInfo: TemplateInfo<VideoOptions> = {
   chrome: { bar: true },
   choices: { effects: EFFECTS.map((one) => one.id), transitions: TRANSITIONS.map((one) => one.id) },
   defaults: { title: 'Untitled project', tracks: { video: 2, audio: 2 }, fps: 25, ripple: false, snapping: true, sequence: 'Sequence 01', media: [], sample: true, effects: ['mono', 'warm', 'cool', 'blur', 'vignette'], transitions: ['dissolve', 'dip-black', 'wipe'], transitionSeconds: 1 },
+  main: 'preview',
   dock: () =>
     dock(
       split(

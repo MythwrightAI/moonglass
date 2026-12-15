@@ -422,12 +422,16 @@ box carried onto the other's edge with its guide, undo and redo by the keys and 
 edge, the fill by its swatch, the shapes list matching what is drawn; by the keys alone a box, a picture and a line
 drawn with the arrows and Enter, Tab along the shapes and out, moved, resized, Delete and undo, the grid; a seed and a
 refusal; the slate as a PNG with nothing fetched; nothing eased; the shot `sketch-canvas`),
+`node test/viewport.mjs` (the image editor's canvas under the panels over the whole dock: an edge dragged 200 px, a panel
+folded by the keys and one closed and opened changing nothing in it, Fit and F into the room no panel covers, at full,
+reduced and flat with reduced motion; `beside` as before; the video editor's monitor kept as the timeline grows; the shot
+`viewport-over`),
 `node test/frame.mjs` (the demo with no strip on its main group, Search among the rail's places, panels meeting on one line, with no rim
 a page to the dock's edges, and the Inbox's count gone once read; the shot `frame-bare`),
 `node test/desktop.mjs` (the frame's desktop chrome as the desktop window frames the demo: nothing in a browser, the
 top claimed, the three buttons flush with the corner, drag regions, edges, maximised, macOS's room kept) and
 `node test/shots.mjs` (the tabs in every look and the starter, into `docs/shots/`; look at them, and commit them).
-All one hundred and fifty use `src/check/browser.mjs`.
+All one hundred and fifty-one use `src/check/browser.mjs`.
 
 **Shots are held to baselines** (0026): every shot a check takes is compared with its baseline in
 `docs/shots/baseline/` as a person sees it (anti-aliasing forgiven, canvases and running figures hidden), and the
@@ -509,6 +513,8 @@ never a deletion.
   claims a rung only if it meets the same pixel table there (`examples/effects/expect.ts`).
 - **A backdrop is a scene on the layer** (0010), its targeting display in the look's colours (`--mg-hud-*`, 0155): its model pure in `src/core/` with tests, a painter for each rung it
   draws on, its pace from the manners (`src/core/backdrop.ts`), never a loop or a rate of its own.
+- **The dock's main viewport lies under its panels** (0164): `Workbench`'s `main` names it and `viewport` (or the
+  token) says `over` or `beside`; a surface fits into `roomOf` and draws what stays put in `keptOf`.
 - **An editor template is data plus parts** (0017): its panels, dock and options as data (`info.ts`, pure, tested
   in `test/templates.test.ts`), its parts registering views, commands, keys and menus; the common changes go through
   its options, never its code. It keeps the kit's rules, and comes with its checks and shots. See

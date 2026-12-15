@@ -57,6 +57,49 @@
   padding: 6px 10px 10px;
 }
 
+/* Under the panels (decision 0164): the monitor takes the whole dock, its picture fitted where it first had room and
+   kept there, its head and transport standing in the room no panel covers as the panels move. */
+.mg-body[data-room] .vp {
+  position: relative;
+}
+
+.vp-ground {
+  display: none;
+}
+
+.mg-body[data-room] .vp-ground {
+  display: block;
+  position: absolute;
+  left: var(--mg-room-left, 0px);
+  top: var(--mg-room-top, 0px);
+  right: var(--mg-room-right, 0px);
+  bottom: var(--mg-room-bottom, 0px);
+  background: #05070e;
+}
+
+.mg-body[data-room] .vp-frame {
+  position: absolute;
+  inset: 0;
+}
+
+.mg-body[data-room] .vp-head,
+.mg-body[data-room] .vp-transport {
+  position: absolute;
+  z-index: 1;
+  left: var(--mg-room-left, 0px);
+  right: var(--mg-room-right, 0px);
+  background: var(--mg-glass);
+  backdrop-filter: var(--mg-glass-filter);
+}
+
+.mg-body[data-room] .vp-head {
+  top: var(--mg-room-top, 0px);
+}
+
+.mg-body[data-room] .vp-transport {
+  bottom: var(--mg-room-bottom, 0px);
+}
+
 .vp-transport .mg-scrub {
   min-width: 220px;
 }

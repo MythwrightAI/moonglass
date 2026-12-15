@@ -6,6 +6,8 @@
 
 import type { Dock, DockNode, Sizing } from './dock.ts';
 import { close, firstOf, groups, known, open, views } from './dock.ts';
+import type { PanelsLie } from './room.ts';
+import { PANELS_LIE } from './room.ts';
 import type { Theme, Tier } from './tiers.ts';
 import { THEMES, TIERS } from './tiers.ts';
 
@@ -46,6 +48,11 @@ export interface TemplateOptions {
   density?: 'comfortable' | 'compact';
   /** The small label that says this is a prototype; empty for none. */
   label?: string;
+  /**
+   * How the panels lie against the template's main viewport (decision 0164): `over` it, so moving them never rescales
+   * it, or `beside` it, in the room they leave. A template with no main viewport (a grid, a page) has them beside.
+   */
+  viewport?: PanelsLie;
 }
 
 /** The parts of the frame around the dock a template draws, for its thumbnail. */
@@ -78,6 +85,11 @@ export interface TemplateInfo<O extends TemplateOptions = TemplateOptions> {
   choices?: Readonly<Record<string, readonly string[]>>;
   /** The dock it starts with, every panel in it where it shows by default. */
   dock(options: O): Dock;
+  /**
+   * The panel that is its main viewport, a stage drawn or zoomed (decision 0164), which the other panels lie over as
+   * `viewport` says. None where its main panel is read rather than looked at (a grid of cells, a page).
+   */
+  main?: string;
 }
 
 /** The common options' values where neither the template nor the agent says. */
@@ -90,6 +102,7 @@ export const COMMON: Required<Omit<TemplateOptions, 'panels'>> & { panels: strin
   tier: 'reduced',
   density: 'compact',
   label: 'Prototype',
+  viewport: 'over',
 };
 
 const plain = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -148,6 +161,10 @@ export function optionsOf<O extends TemplateOptions>(info: TemplateInfo<O>, give
     }
     if (key === 'tier' && !TIERS.includes(value as Tier)) {
       problems.push(`"tier" is one of ${TIERS.join(', ')}.`);
+      continue;
+    }
+    if (key === 'viewport' && !PANELS_LIE.includes(value as PanelsLie)) {
+      problems.push('"viewport" is over (the panels lie over the main viewport and never rescale it) or beside.');
       continue;
     }
     if (key === 'density' && value !== 'comfortable' && value !== 'compact') {

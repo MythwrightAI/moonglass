@@ -38,6 +38,26 @@
   margin-left: auto;
 }
 
+/* Under the panels (decision 0164): the canvas takes the whole dock, and the status line stands at the foot of the room
+   no panel covers, on the panel's ground. */
+.mg-body[data-room] .ic {
+  position: relative;
+}
+
+.mg-body[data-room] .ic-host {
+  position: absolute;
+  inset: 0;
+}
+
+.mg-body[data-room] .ic-status {
+  position: absolute;
+  left: var(--mg-room-left, 0px);
+  right: var(--mg-room-right, 0px);
+  bottom: var(--mg-room-bottom, 0px);
+  background: var(--mg-glass);
+  backdrop-filter: var(--mg-glass-filter);
+}
+
 /* The tools' rail. */
 .tpl-tools .mg-tools-vertical {
   padding: 6px;

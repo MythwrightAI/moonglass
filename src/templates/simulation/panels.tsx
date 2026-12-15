@@ -2,6 +2,7 @@
 // measures large; the step it is at and the transport under it), the parameters and seed (the kit's Inspector, a value that does not fit refused in a
 // sentence), and the measures (each one's figure now, and a chart of the ones charted, step by step).
 
+import { useLayoutEffect, useRef } from 'preact/hooks';
 import type { MoonGlass } from '../../core/app.ts';
 import type { QueueState } from '../../core/simqueue.ts';
 import type { SimStage } from '../../core/simstage.ts';
@@ -22,6 +23,17 @@ const measuresSaid = (player: SimPlayer) => {
 
 export function StageView({ app, player, stage }: { app: MoonGlass; player: SimPlayer; stage: SimStage | null }) {
   useHeard((heard) => player.listen(heard));
+  // Under the panels (decision 0164), the stage stands in the kept room between its head and its transport: their
+  // heights, written for the stylesheet.
+  const holder = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const stage = holder.current;
+    if (!stage) return;
+    const head = stage.querySelector<HTMLElement>(':scope > .sim-stage-head')?.offsetHeight ?? 0;
+    const foot = stage.querySelector<HTMLElement>(':scope > .sim-transport')?.offsetHeight ?? 0;
+    stage.style.setProperty('--sim-head', `${head}px`);
+    stage.style.setProperty('--sim-foot', `${foot}px`);
+  }, []);
   const state = player.run.state as Partial<QueueState>;
   const queue = !stage && Array.isArray(state.waiting) && Array.isArray(state.bays);
   const now = player.run.history.at(-1) ?? {};
@@ -34,7 +46,7 @@ export function StageView({ app, player, stage }: { app: MoonGlass; player: SimP
     }
   }
   return (
-    <div class="sim-stage" data-sim-stage data-step={player.at()}>
+    <div class="sim-stage" data-sim-stage data-step={player.at()} ref={holder}>
       <div class="sim-stage-head">
         <span class="sim-stage-step" data-sim-step>
           Step {player.at()} of {player.length}

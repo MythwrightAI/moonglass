@@ -31,6 +31,39 @@
   padding: 12px;
 }
 
+/* Under the panels (decision 0164): the stage stands in the room it was first fitted into, kept as the panels move, and
+   its head and transport in the room no panel covers, over it on the panel's ground; between them where they first
+   stood. */
+.mg-body[data-room] .sim-stage {
+  display: block;
+  position: relative;
+}
+
+.mg-body[data-room] .sim-stage-body {
+  position: absolute;
+  left: var(--mg-kept-left, 0px);
+  top: calc(var(--mg-kept-top, 0px) + var(--sim-head, 0px));
+  right: var(--mg-kept-right, 0px);
+  bottom: calc(var(--mg-kept-bottom, 0px) + var(--sim-foot, 0px));
+}
+
+.mg-body[data-room] :is(.sim-stage-head, .sim-transport) {
+  position: absolute;
+  z-index: 1;
+  left: var(--mg-room-left, 0px);
+  right: var(--mg-room-right, 0px);
+  background: var(--mg-glass);
+  backdrop-filter: var(--mg-glass-filter);
+}
+
+.mg-body[data-room] .sim-stage-head {
+  top: var(--mg-room-top, 0px);
+}
+
+.mg-body[data-room] .sim-transport {
+  bottom: var(--mg-room-bottom, 0px);
+}
+
 /* An app's own stage (decision 0124): its canvas or its scene fills the stage's body, which keeps no room round it. */
 .sim-stage-body.is-drawn {
   display: block;

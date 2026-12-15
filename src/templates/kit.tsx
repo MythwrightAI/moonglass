@@ -307,7 +307,7 @@ function Frame<O extends TemplateOptions>({ template, options, parts, menus, app
           </aside>
         )}
         <div class="tpl-dock">
-          <Workbench app={app} density={options.density ?? 'compact'} />
+          <Workbench app={app} density={options.density ?? 'compact'} main={template.main} viewport={options.viewport ?? 'over'} />
         </div>
       </div>
       <Said words={words} />

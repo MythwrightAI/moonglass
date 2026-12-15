@@ -4,6 +4,23 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.165.0 (2026-12-14)
+
+Panels lie over the main viewport (moonglass-121, the owner's words; decision 0164).
+
+- `Workbench` takes `main`, the view that is the dock's main viewport, and `viewport`, `over` (the default, also the
+  layout token `viewport`) or `beside`. Over, the main group's body lies under the whole dock and the other panels
+  stand over it, glass at full and solid below; resizing, folding, opening or closing one changes nothing in it.
+- The room no panel covers is written on the body (`data-room`, `--mg-room-*`), and the room it was first fitted into
+  is kept as panels move (`data-room-kept`, `--mg-kept-*`); `roomOf` and `keptOf` read them, `.mg-in-room` and
+  `.mg-in-kept` place a part in them. `src/core/room.ts` has the sums, with tests.
+- Fit, F and a zoom by the keys go by the room in `ZoomArea`, the graph and the image editor; a three surface sees its
+  scene as in the kept room.
+- The image, video and simulation templates name their main viewport and take the option `viewport`; the monitor's
+  picture and the stage stay where they were fitted, their heads, transports and status line following the room. The
+  image editor's status line no longer keeps a pointer's place unrounded after the pointer has gone.
+- `test/room.test.ts`; `test/viewport.mjs` with the shot `viewport-over`.
+
 ## 0.164.0 (2026-12-14)
 
 A sketch canvas (moonglass-120, decision 0163), for ArgoFab's Design your own.

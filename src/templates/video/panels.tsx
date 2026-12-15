@@ -9,6 +9,7 @@ import { idOf } from '../../core/selection.ts';
 import type { Clip } from '../../core/timeline.ts';
 import { clipsAt, shownAt, trackOf, trimClip } from '../../core/timeline.ts';
 import { TransportBar, useHeard } from '../../preact/index.ts';
+import { keptOf, underBody } from '../../nav/index.ts';
 import { atLeast, drawLook, thumbOf, waveOf } from './looks.ts';
 import { EFFECTS, entering, TRANSITIONS } from './info.ts';
 import type { VideoModel } from './model.ts';
@@ -80,6 +81,8 @@ function drawFrame(g: CanvasRenderingContext2D, model: VideoModel, w: number, h:
 export function Preview({ app, model }: { app: MoonGlass; model: VideoModel }) {
   const holder = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
+  const head = useRef<HTMLDivElement>(null);
+  const foot = useRef<HTMLDivElement>(null);
   useHeard((heard) => model.listen(heard));
   useEffect(() => {
     const into = holder.current!;
@@ -88,14 +91,27 @@ export function Preview({ app, model }: { app: MoonGlass; model: VideoModel }) {
     const draw = () => {
       const { width, height, ratio } = sizeOf(surface, into);
       g.setTransform(ratio, 0, 0, ratio, 0, 0);
-      g.fillStyle = '#05070e';
-      g.fillRect(0, 0, width, height);
-      // The picture, 16:9, as large as fits; none in a box too small to hold one (hidden, or squeezed to nothing by the
+      // The monitor's dark ground: the whole monitor beside the panels; under them, only the room no panel covers,
+      // which `.vp-ground` darkens, so the gaps between panels show the page as they did.
+      const under = underBody(into) !== null;
+      g.clearRect(0, 0, width, height);
+      if (!under) {
+        g.fillStyle = '#05070e';
+        g.fillRect(0, 0, width, height);
+      }
+      // The picture, 16:9, as large as fits in the room it was fitted into: where the panels lie over the monitor
+      // (decision 0164), the room no panel covered then, between the head and the transport, kept as panels move;
+      // beside them, the whole monitor. None in a box too small to hold one (hidden, or squeezed to nothing by the
       // timeline), whose sizes would be nought or negative.
-      const fw = Math.min(width - 16, ((height - 16) * 16) / 9);
+      const room = keptOf(into);
+      const above = under ? (head.current?.offsetHeight ?? 0) : 0;
+      const below = under ? (foot.current?.offsetHeight ?? 0) : 0;
+      const box = { x: room.x + 8, y: room.y + above + 8, width: room.width - 16, height: room.height - above - below - 16 };
+      const fw = Math.min(box.width, (box.height * 16) / 9);
       const fh = (fw * 9) / 16;
       if (!(fw >= 1 && fh >= 1)) return;
-      const [x, y] = [(width - fw) / 2, (height - fh) / 2];
+      const [x, y] = [box.x + (box.width - fw) / 2, box.y + (box.height - fh) / 2];
+      surface.dataset.picture = [x, y, fw, fh].map((one) => one.toFixed(1)).join(' ');
       g.save();
       g.translate(x, y);
       g.beginPath();
@@ -118,17 +134,18 @@ export function Preview({ app, model }: { app: MoonGlass; model: VideoModel }) {
   const under = shownAt(model.line, model.at)[0];
   return (
     <div class="vp">
-      <div class="vp-head">
+      <div class="vp-head" ref={head}>
         <span class="vp-name">Program · {model.sequence}</span>
         <span class="vp-clip">{under ? under.name : '—'}</span>
         <span class="vp-tc" data-timecode>
           {clock(model.at, model.line.fps)}
         </span>
       </div>
+      <div class="vp-ground" aria-hidden="true" />
       <div class="vp-frame" ref={holder}>
         <canvas ref={canvas} aria-label="Program monitor" role="img" />
       </div>
-      <div class="vp-transport">
+      <div class="vp-transport" ref={foot}>
         <TransportBar model={model} app={app} prefix="video" label="Playback" />
         <span class="vp-length">{clock(model.end, model.line.fps)}</span>
       </div>

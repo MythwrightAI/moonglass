@@ -45,6 +45,7 @@ export const simulationInfo: TemplateInfo<SimulationOptions> = {
     charts: ['Waiting', 'Busy'],
     word: '',
   },
+  main: 'stage',
   dock: () =>
     dock(
       split(

@@ -16,6 +16,7 @@ import { ACESFilmicToneMapping, PCFShadowMap, Raycaster, RenderPipeline, SRGBCol
 import { askedPath, PATH_NAMES } from '../canvas/ladder.ts';
 import type { MoonGlass, Surface } from '../core/app.ts';
 import { navigate } from '../nav/controller.ts';
+import { keptOf, underBody } from '../nav/room.ts';
 import type { FrameScheduler } from '../core/frames.ts';
 import type { Path, Tier } from '../core/tiers.ts';
 import { CameraRig } from './camera.ts';
@@ -167,12 +168,25 @@ export function threeSurface(view: ThreeView, handle?: (made: ThreeHandle | null
       frames.burst(WARM_UP_FRAMES);
     };
 
+    // The camera's view: the whole surface where nothing lies over it; where the dock's panels lie over it (decision
+    // 0164), the view it would have in the room it was first fitted into, centred there and seen through the whole
+    // surface, so the panels moving change nothing in it.
+    const aim = () => {
+      const kept = underBody(into) ? keptOf(into) : null;
+      if (kept && kept.width > 1 && kept.height > 1 && (kept.width < size.width || kept.height < size.height)) {
+        camera.aspect = kept.width / kept.height;
+        camera.setViewOffset(kept.width, kept.height, -kept.x, -kept.y, size.width, size.height);
+      } else {
+        camera.aspect = size.width / Math.max(1, size.height);
+        camera.clearViewOffset();
+      }
+      camera.updateProjectionMatrix();
+    };
     const fit = () => {
       if (!renderer || !madeFor) return;
       renderer.setPixelRatio(THREE_LOOKS[madeFor].ratio(size.ratio));
       renderer.setSize(size.width, size.height, true);
-      camera.aspect = size.width / Math.max(1, size.height);
-      camera.updateProjectionMatrix();
+      aim();
     };
 
     const projected = new Vector2();
@@ -267,8 +281,7 @@ export function threeSurface(view: ThreeView, handle?: (made: ThreeHandle | null
       resize(width, height, ratio) {
         const first = size.width <= 1;
         size = { width, height, ratio };
-        camera.aspect = width / Math.max(1, height);
-        camera.updateProjectionMatrix();
+        aim();
         if (first) home();
         fit();
         frames.invalidate();

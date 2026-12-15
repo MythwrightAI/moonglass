@@ -75,5 +75,6 @@ export const imageInfo: TemplateInfo<ImageOptions> = {
     swatches: ['#f4efe6', '#1b1f2a', '#ff6b4a', '#ffc94a', '#4ad6ff', '#7a5cff', '#3ecf8e'],
     sample: true,
   },
+  main: 'canvas',
   dock: () => dock(split('s-main', 'row', { secondPx: 310 }, group('main', ['canvas']), split('s-side', 'column', { ratio: 0.52 }, group('upper', ['adjustments', 'properties']), group('lower', ['layers', 'history'])))),
 };

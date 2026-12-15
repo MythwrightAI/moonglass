@@ -21,6 +21,7 @@ import type { LayoutRun } from '../core/graphrun.ts';
 import { runLayout } from '../core/graphrun.ts';
 import { DRAG_FROM } from '../core/drag.ts';
 import { navigate } from '../nav/controller.ts';
+import { roomOf } from '../nav/room.ts';
 import { markRadius, paintGraph } from './graphpaint.ts';
 
 /** A colour for each kind, in order of first meeting; the app may give its own. */
@@ -172,8 +173,15 @@ export function GraphCanvas(props: GraphCanvasProps) {
       const ratio = Math.min(2, devicePixelRatio || 1);
       return { width: box.width - element.clientLeft * 2, height: box.height - element.clientTop * 2, ratio };
     };
-    const fit = () => {
+    // The room no panel covers, where the dock's panels lie over the graph (decision 0164): its size, and how far its
+    // middle stands from the stage's, in the stage's pixels.
+    const roomNow = () => {
       const { width, height } = size();
+      const room = roomOf(element);
+      return { width: room.width, height: room.height, dx: room.x - element.clientLeft + room.width / 2 - width / 2, dy: room.y - element.clientTop + room.height / 2 - height / 2 };
+    };
+    const fit = () => {
+      const { width, height, dx, dy } = roomNow();
       const all = [...state.current.places.values()];
       if (!all.length || !width) return;
       const xs = all.map((one) => one.x);
@@ -182,7 +190,7 @@ export function GraphCanvas(props: GraphCanvasProps) {
       // Titles under dots take room below and either side of the things at the edges.
       const room = drawing.current.titles === 'under' ? 96 : 60;
       const scale = Math.min(drawing.current.marks === 'dots' ? 3 : 4, Math.max(0.05, Math.min((width - room) / Math.max(1, right - left), (height - room) / Math.max(1, bottom - top))));
-      state.current.view = { x: (left + right) / 2, y: (top + bottom) / 2, scale };
+      state.current.view = { x: (left + right) / 2 - dx / scale, y: (top + bottom) / 2 - dy / scale, scale };
     };
     const unframe = app.frames.onFrame(() => {
       const now = state.current;
@@ -224,7 +232,8 @@ export function GraphCanvas(props: GraphCanvasProps) {
       zoomBy: (factor, about) => {
         const { width, height } = size();
         const view = state.current.view;
-        const p = about ?? { x: width / 2, y: height / 2 };
+        const middle = roomNow();
+        const p = about ?? { x: width / 2 + middle.dx, y: height / 2 + middle.dy };
         const wx = view.x + (p.x - width / 2) / view.scale;
         const wy = view.y + (p.y - height / 2) / view.scale;
         const scale = Math.min(8, Math.max(0.02, view.scale * factor));
@@ -244,7 +253,9 @@ export function GraphCanvas(props: GraphCanvasProps) {
         const now = state.current;
         const at = now.chosen ? now.places.get(now.chosen) : undefined;
         if (!at) return;
-        now.view = { ...now.view, x: at.x, y: at.y, scale: Math.max(now.view.scale, 1.2) };
+        const { dx, dy } = roomNow();
+        const scale = Math.max(now.view.scale, 1.2);
+        now.view = { x: at.x - dx / scale, y: at.y - dy / scale, scale };
         now.fitted = true;
         app.frames.invalidate();
       },

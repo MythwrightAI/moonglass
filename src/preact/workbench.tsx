@@ -1,12 +1,20 @@
 // The dock drawn in HTML: splits, tab groups and the views in them, each drawn by the renderer of its kind. A view
 // whose tab is not showing stays drawn but hidden, as Mythwright keeps tabs, so a viewport is not built again on
 // every switch; its surface is told it is hidden and draws nothing.
+//
+// The dock's main viewport (decision 0164): where the app names it (`main`, a view's id) and its panels lie `over` it
+// (the `viewport` token, or the dock's own option), its body is laid over the whole dock under the other panels, so
+// resizing, folding, opening or closing a panel never resizes it. The room no panel covers is written on it
+// (`data-room` and `--mg-room-*`), and the room it was first fitted into, kept while panels move (`data-room-kept`,
+// `--mg-kept-*`).
 
 import type { ComponentChildren } from 'preact';
-import { useLayoutEffect, useReducer } from 'preact/hooks';
+import { useLayoutEffect, useReducer, useRef } from 'preact/hooks';
 import type { MoonGlass } from '../core/app.ts';
 import type { DockNode, Group } from '../core/dock.ts';
-import { stripShown } from '../core/dock.ts';
+import { groupOf, groups, stripShown } from '../core/dock.ts';
+import type { Box, PanelsLie } from '../core/room.ts';
+import { insetsOf, keptRoom, roomText, underlay } from '../core/room.ts';
 import { Edge, flexOf } from './edge.tsx';
 import { TabStrip } from './tabstrip.tsx';
 import { Tips } from './tooltip.tsx';
@@ -37,14 +45,17 @@ export function useHeard(listen: (heard: () => void) => () => void, read?: () =>
 
 /**
  * The dock. `icon` draws a view's glyph in its tab (the app's own icons); `density` is `compact` for dense editors,
- * with shorter tabs and tighter panels.
+ * with shorter tabs and tighter panels. `main` names the view that is the dock's main viewport, and `viewport` how its
+ * panels lie against it: `over` (the `viewport` token's default) or `beside` (decision 0164).
  */
-export function Workbench({ app, icon, density = 'comfortable' }: { app: MoonGlass; icon?: (glyph: string) => ComponentChildren; density?: 'comfortable' | 'compact' }) {
+export function Workbench({ app, icon, density = 'comfortable', main, viewport }: { app: MoonGlass; icon?: (glyph: string) => ComponentChildren; density?: 'comfortable' | 'compact'; main?: string; viewport?: PanelsLie }) {
   useHeard((heard) => app.listen(heard), () => app.dock);
   useHeard((heard) => app.views.listen(heard), () => app.views.list().length);
+  useHeard((heard) => app.tokens.listen((ids) => ids.includes('viewport') && heard()));
+  const under = underGroup(app, main, viewport);
   return (
-    <div class="mg-workbench" data-density={density}>
-      <NodeView app={app} node={app.dock.root} icon={icon} />
+    <div class="mg-workbench" data-density={density} data-viewport={under ? 'over' : undefined}>
+      <NodeView app={app} node={app.dock.root} icon={icon} under={under} />
       {/* The page's one tooltip, for everything that says data-tip (a second Tips anywhere draws nothing). */}
       <Tips />
       {/* The dialog registered with the app that is open (app.dialogs), with its sections. */}
@@ -58,8 +69,17 @@ export function Workbench({ app, icon, density = 'comfortable' }: { app: MoonGla
   );
 }
 
-function NodeView({ app, node, icon }: { app: MoonGlass; node: DockNode; icon?: (glyph: string) => ComponentChildren }) {
-  if (node.kind === 'group') return <GroupView app={app} group={node} icon={icon} />;
+/** The id of the group whose body lies under the panels: the one showing the main view, where they lie over it. */
+function underGroup(app: MoonGlass, main: string | undefined, viewport: PanelsLie | undefined): string | null {
+  if (!main || (viewport ?? app.tokens.choice('viewport')) !== 'over') return null;
+  const holder = groupOf(app.dock.root, main);
+  return holder && holder.active === main && !holder.folded ? holder.id : null;
+}
+
+function NodeView({ app, node, icon, under }: { app: MoonGlass; node: DockNode; icon?: (glyph: string) => ComponentChildren; under: string | null }) {
+  if (node.kind === 'group') return <GroupView app={app} group={node} icon={icon} under={under === node.id} />;
+  // A part that holds the group under the panels lets it out: its body is laid over the whole dock.
+  const holds = (one: DockNode) => (under !== null && groups(one).some((g) => g.id === under)) || undefined;
   const [sized1, sized2] = flexOf(node.sizing);
   // A folded group stands as a strip at its edge; the other part takes the room, and the sizes are kept for unfolding.
   const folded = (one: DockNode) => one.kind === 'group' && one.folded === true;
@@ -67,12 +87,12 @@ function NodeView({ app, node, icon }: { app: MoonGlass; node: DockNode; icon?: 
   const second = folded(node.second) ? `0 0 ${FOLDED}px` : folded(node.first) ? '1 1 0' : sized2;
   return (
     <div class={`mg-split mg-split-${node.dir}`} data-split={node.id}>
-      <div class={`mg-part${folded(node.first) ? ' mg-part-folded' : ''}`} style={{ flex: first }}>
-        <NodeView app={app} node={node.first} icon={icon} />
+      <div class={`mg-part${folded(node.first) ? ' mg-part-folded' : ''}`} style={{ flex: first }} data-holds-under={holds(node.first)}>
+        <NodeView app={app} node={node.first} icon={icon} under={under} />
       </div>
       <Edge app={app} split={node} />
-      <div class={`mg-part${folded(node.second) ? ' mg-part-folded' : ''}`} style={{ flex: second }}>
-        <NodeView app={app} node={node.second} icon={icon} />
+      <div class={`mg-part${folded(node.second) ? ' mg-part-folded' : ''}`} style={{ flex: second }} data-holds-under={holds(node.second)}>
+        <NodeView app={app} node={node.second} icon={icon} under={under} />
       </div>
     </div>
   );
@@ -81,7 +101,65 @@ function NodeView({ app, node, icon }: { app: MoonGlass; node: DockNode; icon?: 
 /** How wide a folded group's strip is. */
 const FOLDED = 34;
 
-function GroupView({ app, group, icon }: { app: MoonGlass; group: Group; icon?: (glyph: string) => ComponentChildren }) {
+const boxOf = (rect: DOMRect): Box => ({ x: rect.left, y: rect.top, width: rect.width, height: rect.height });
+const ROOM_VARIABLES = ['left', 'top', 'right', 'bottom'] as const;
+
+/**
+ * Lays the group's body over the whole dock while `on`, and writes the room on it: measured as the group or the dock
+ * changes size (a panel's edge held writes the parts' sizes straight on, and the group's size changes with them, in the
+ * same frame), and on every drawing. Off, the body goes back to its place in the group.
+ */
+function useUnderlay(on: boolean, section: { current: HTMLElement | null }, body: { current: HTMLElement | null }) {
+  const place = useRef<(() => void) | null>(null);
+  useLayoutEffect(() => {
+    const group = section.current;
+    const into = body.current;
+    const dock = group?.closest<HTMLElement>('.mg-workbench');
+    if (!on || !group || !into || !dock) return;
+    let kept: ReturnType<typeof keptRoom> | null = null;
+    let said = '';
+    place.current = () => {
+      const strip = group.querySelector<HTMLElement>(':scope > .mg-tabbar');
+      const placed = underlay(boxOf(dock.getBoundingClientRect()), boxOf(group.getBoundingClientRect()), strip ? strip.getBoundingClientRect().bottom : undefined);
+      const { body: at, room } = placed;
+      kept = keptRoom(kept, room, at.width, at.height);
+      const now = `${roomText(at)}|${roomText(room)}|${roomText(kept.room)}`;
+      if (now === said) return;
+      said = now;
+      // Placed from inside the group's rim, where a body positioned in it is measured from.
+      Object.assign(into.style, { left: `${at.x - group.clientLeft}px`, top: `${at.y - group.clientTop}px`, width: `${at.width}px`, height: `${at.height}px` });
+      into.dataset.room = roomText(room);
+      into.dataset.roomKept = roomText(kept.room);
+      const insets = insetsOf(room, at.width, at.height);
+      const keptInsets = insetsOf(kept.room, at.width, at.height);
+      for (const side of ROOM_VARIABLES) {
+        into.style.setProperty(`--mg-room-${side}`, `${insets[side]}px`);
+        into.style.setProperty(`--mg-kept-${side}`, `${keptInsets[side]}px`);
+      }
+    };
+    place.current();
+    const watch = new ResizeObserver(() => place.current?.());
+    watch.observe(group);
+    watch.observe(dock);
+    return () => {
+      watch.disconnect();
+      place.current = null;
+      for (const key of ['left', 'top', 'width', 'height'] as const) into.style[key] = '';
+      for (const side of ROOM_VARIABLES) {
+        into.style.removeProperty(`--mg-room-${side}`);
+        into.style.removeProperty(`--mg-kept-${side}`);
+      }
+      delete into.dataset.room;
+      delete into.dataset.roomKept;
+    };
+  }, [on]);
+  useLayoutEffect(() => place.current?.());
+}
+
+function GroupView({ app, group, icon, under }: { app: MoonGlass; group: Group; icon?: (glyph: string) => ComponentChildren; under: boolean }) {
+  const section = useRef<HTMLElement>(null);
+  const body = useRef<HTMLDivElement>(null);
+  useUnderlay(under && !group.folded, section, body);
   if (group.folded) {
     return (
       <section class="mg-group mg-group-folded" data-group={group.id} data-ground={group.ground} aria-label="A folded panel">
@@ -99,9 +177,9 @@ function GroupView({ app, group, icon }: { app: MoonGlass; group: Group; icon?: 
     );
   }
   return (
-    <section class="mg-group" data-group={group.id} data-ground={group.ground} data-strip={stripShown(group) ? undefined : 'none'}>
+    <section ref={section} class="mg-group" data-group={group.id} data-ground={group.ground} data-strip={stripShown(group) ? undefined : 'none'} data-under={under || undefined}>
       {stripShown(group) && <TabStrip app={app} group={group} icon={icon} />}
-      <div class="mg-body">
+      <div class="mg-body" ref={body}>
         {group.tabs.map((id) => {
           const view = app.views.get(id);
           const showing = id === group.active;

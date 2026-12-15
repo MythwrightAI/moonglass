@@ -1,0 +1,58 @@
+/* The dock's main viewport under its panels (decision 0164). Where the panels lie over it, the main group's body is laid
+   over the whole dock (the workbench writes where), the parts that hold it let it out, and every other group stands
+   over it on the panel's ground at the tier's look: glass at full, solid below. The main group keeps its strip, on the
+   panel's ground too, and draws no rim or ground of its own, so the viewport shows through the room it leaves. */
+.mg-workbench[data-viewport='over'] .mg-part[data-holds-under] {
+  overflow: visible;
+}
+
+.mg-workbench[data-viewport='over'] .mg-group:not([data-under]) {
+  position: relative;
+  z-index: 1;
+}
+
+.mg-group[data-under] {
+  position: relative;
+  z-index: 0;
+  border-color: transparent;
+  background: transparent;
+  backdrop-filter: none;
+  box-shadow: none;
+  overflow: visible;
+}
+
+.mg-group[data-under]:focus-within {
+  border-color: transparent;
+  box-shadow: none;
+}
+
+.mg-group[data-under] > .mg-tabbar {
+  position: relative;
+  z-index: 1;
+  background: var(--mg-glass);
+  backdrop-filter: var(--mg-glass-filter);
+}
+
+.mg-group[data-under] > .mg-body {
+  position: absolute;
+  z-index: 0;
+  flex: none;
+}
+
+/* What a viewport puts in the room no panel covers (its head, its transport, its status line), and what it puts in the
+   room it was first fitted into, kept as panels move: the whole body where its panels lie beside it. */
+.mg-in-room {
+  position: absolute;
+  left: var(--mg-room-left, 0px);
+  top: var(--mg-room-top, 0px);
+  right: var(--mg-room-right, 0px);
+  bottom: var(--mg-room-bottom, 0px);
+}
+
+.mg-in-kept {
+  position: absolute;
+  left: var(--mg-kept-left, 0px);
+  top: var(--mg-kept-top, 0px);
+  right: var(--mg-kept-right, 0px);
+  bottom: var(--mg-kept-bottom, 0px);
+}

@@ -4,3 +4,4 @@ export { navigate } from './controller.ts';
 export type { NavOptions } from './controller.ts';
 export { ZoomArea } from './zoomarea.ts';
 export type { ZoomAreaOptions } from './zoomarea.ts';
+export { keptOf, roomOf, underBody } from './room.ts';
