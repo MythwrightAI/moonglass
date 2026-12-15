@@ -2431,3 +2431,18 @@ wearAppearance(app, { init: 'dark' });                    // where it starts bef
   `colourWritten` and `swatchGround` are the rules.
 
 `test/field.test.ts`; `test/swatches.mjs` with the shot `swatch-picker` (the demo's Swatches).
+
+## A frame's leave, the older tongue, and a visual's sketch
+
+```tsx
+<PageFrame id="mockup" label="A mockup" src={wayIn} may={['forms', 'modals']} tallest={480} />
+<FramedPlayer word={brandId} id="v1" label="A visual" html={read} policy={framePolicy([libraryAddress])} tallest={480} />
+<Sketch html={writtenSoFar} plan={plan} />
+```
+
+- Decision 0160 (gaps 290 to 293 and 295): `may` lets forms, dialogs or windows, never the frame's own origin;
+  `FramedPlayer` hears the older `{ visual: 'time' }` and asks in it; its `policy` goes to the frame; `handleFit` draws
+  no grip against the words; `Sketch` draws what is written with no script, or the plan's sentences as boxes.
+
+`test/framed.test.ts`, `test/simplayed.test.ts`, `test/writing.test.ts`; `test/visuals.mjs` with the shot
+`visual-sketch` (the demo's Visuals).

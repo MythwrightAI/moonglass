@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { bridgeSim } from '../src/core/simbridge.ts';
 import type { SimHost } from '../src/core/simbridge.ts';
-import { playedModel, simAsk, simHello, simStateHeard, sinceSaid } from '../src/core/simplayed.ts';
+import { playedModel, simAsk, simAskAs, simHeard, simHello, simStateHeard, sinceSaid, sketchLines } from '../src/core/simplayed.ts';
 import type { TransportModel } from '../src/core/transport.ts';
 
 test("a page's state is heard only in the host's word, its fields checked", () => {
@@ -59,4 +59,24 @@ test('a host and a page in a frame play together: the hello answered, each ask d
 
 test('how long a thing has stood is said in whole seconds as a clock says it', () => {
   assert.deepEqual([0, 999, 42_400, 185_000, 3_725_000].map(sinceSaid), ['0 s', '0 s', '42 s', '3 m 05 s', '1 h 02 m']);
+});
+
+test('a visual of the older tongue is heard as a state along its timeline at one speed, and asked in its tongue', () => {
+  assert.deepEqual(simHeard({ visual: 'time', at: 1.4, playing: true }, 'mw'), { dialect: 'visual', state: { playing: true, step: null, speed: 1, n: null, speeds: [1], at: 1 } });
+  assert.equal(simHeard({ visual: 'time' }, 'mw'), null);
+  assert.equal(simHeard({ visual: 'play' }, 'mw'), null);
+  assert.equal(simHeard({ mw: 'sim', state: { playing: false, speed: 2 } }, 'mw')?.dialect, 'sim');
+  assert.deepEqual(simAskAs('mw', 'visual', 'toggle', true), { visual: 'pause' });
+  assert.deepEqual(simAskAs('mw', 'visual', 'play', false), { visual: 'play' });
+  assert.deepEqual(simAskAs('mw', 'visual', 'seek', false, 0.4), { visual: 'seek', at: 0.4 });
+  assert.deepEqual(simAskAs('mw', 'visual', 'restart', true), { visual: 'seek', at: 0 });
+  assert.equal(simAskAs('mw', 'visual', 'speed', true, 2), null);
+  assert.equal(simAskAs('mw', 'visual', 'step', true), null);
+  assert.deepEqual(simAskAs('mw', 'sim', 'speed', true, 2), { mw: 'sim', do: 'speed', value: 2 });
+});
+
+test("a sketch's lines are its plan's sentences, or three empty lines where it said none", () => {
+  assert.deepEqual(sketchLines('Cars enter the line. Each waits at a bay! Is it full?'), ['Cars enter the line.', 'Each waits at a bay!', 'Is it full?']);
+  assert.deepEqual(sketchLines('  '), ['', '', '']);
+  assert.deepEqual(sketchLines(null), ['', '', '']);
 });

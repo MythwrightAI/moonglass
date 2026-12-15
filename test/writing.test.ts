@@ -60,6 +60,7 @@ test('the block a point is at: the one it is in, the nearer across a gap, none f
 });
 
 test("a block's handle draws the + and the grip, the grip alone, the grip against the words, or nothing, by the room left of the words", () => {
-  assert.deepEqual([64, 52, 51, 30, 25, 24, 19, 18, 0].map((room) => handleFit(room)), ['both', 'both', 'grip', 'grip', 'grip', 'tight', 'tight', 'none', 'none']);
-  assert.equal(handleFit(30, 1.25), 'tight', 'a taller look needs more room');
+  assert.deepEqual([64, 52, 51, 30, 25, 24, 19, 18, 0].map((room) => handleFit(room)), ['both', 'both', 'grip', 'grip', 'grip', 'none', 'none', 'none', 'none']);
+  assert.equal(handleFit(30, 1.25), 'none', 'a taller look needs more room');
+  assert.equal(handleFit(20), 'none', 'no grip against the words in a margin of 20 px, as Mythwright draws none');
 });

@@ -97,3 +97,49 @@
 .mg-standing-act {
   flex: none;
 }
+
+/* A visual's sketch while it is written (gap 295), as Mythwright's `.making-sketch`: 4 by 3 at its width, at least
+   160 px, a dashed edge in the strong line on the page's ground; what is written drawn a little faint, or the plan's
+   sentences in boxes 28 px at least, 14 px in and 10 apart, at 12.5 px in the dim ink, an empty one 70% wide. */
+.mg-sketch {
+  box-sizing: border-box;
+  display: flex;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  min-height: 160px;
+  overflow: hidden;
+  border: 1px dashed var(--mg-line-strong);
+  border-radius: var(--mg-radius);
+  background: var(--mg-bg);
+}
+
+.mg-sketch-frame {
+  flex: 1;
+  border: 0;
+  background: var(--mg-bg);
+  opacity: 0.85;
+}
+
+.mg-sketch-skeleton {
+  display: grid;
+  align-content: start;
+  gap: 10px;
+  flex: 1;
+  margin: 0;
+  padding: 14px;
+  list-style: none;
+  color: var(--mg-dim);
+  font-size: calc(12.5px * var(--mg-size));
+}
+
+.mg-sketch-skeleton li {
+  min-height: 28px;
+  padding: 6px 8px;
+  border-radius: var(--mg-radius);
+  background: var(--mg-bg-2);
+  overflow-wrap: anywhere;
+}
+
+.mg-sketch-skeleton li:empty {
+  width: 70%;
+}

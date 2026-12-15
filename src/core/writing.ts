@@ -116,18 +116,17 @@ export function dropLineAt(spans: readonly Span[], gap: number, thick = 3): numb
 /** A carried block's place once it lands in `gap`: its index in the list without it, which the app moves it to. */
 export const landedIndex = (from: number, gap: number): number => (gap > from ? gap - 1 : gap);
 
-/** What a block's handle draws in the room the margin left of its words has (moonglass-94, gap 253). */
-export type HandleFit = 'both' | 'grip' | 'tight' | 'none';
+/** What a block's handle draws in the room the margin left of its words has (moonglass-94, gaps 253 and 293). */
+export type HandleFit = 'both' | 'grip' | 'none';
 
 /**
  * What a block's handle draws in `room` px left of the words, as Mythwright's narrow margin: the `+` and the grip where
  * there is room for both and 4 px over; the grip alone with its room before the words where there is room for that and a
- * pixel over; the grip against the words where there is room for it alone; else nothing, since nothing lies over the
- * text. The widths are the handle's at the size the look draws it (`tall`).
+ * pixel over; else nothing, since nothing lies over the text and no grip stands against the words (gap 293: Mythwright
+ * draws none in a margin of 20 px). The widths are the handle's at the size the look draws it (`tall`).
  */
 export function handleFit(room: number, tall = 1, { add = 22, grip = 18, gap = 2, pad = 6 } = {}): HandleFit {
   if (room >= (add + gap + grip + pad) * tall + 4) return 'both';
   if (room >= (grip + pad) * tall + 1) return 'grip';
-  if (room >= grip * tall + 1) return 'tight';
   return 'none';
 }

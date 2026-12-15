@@ -205,3 +205,4 @@ that exists, and this index to every entry with its status and date.
 | [0157](0157-a-framed-pages-palette.md) | A framed page's palette, said by the page and changed by the host | accepted | 2026-12-14 |
 | [0158](0158-the-system-look-and-the-look-switch.md) | The system look and the look switch | accepted | 2026-12-14 |
 | [0159](0159-a-colours-transparency-and-the-one-swatch.md) | A colour's transparency, and the one swatch | accepted | 2026-12-14 |
+| [0160](0160-a-frames-leave-a-visuals-older-tongue-and-a-sketch.md) | A frame's leave, a visual's older tongue and library, no grip against the words, and a sketch | accepted | 2026-12-14 |

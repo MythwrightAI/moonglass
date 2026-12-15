@@ -4,6 +4,21 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.161.0 (2026-12-14)
+
+Mythwright's client's last frames and a visual's sketch: a frame's leave, a visual's older tongue and library, no grip
+against the words (moonglass-109 to 112 and 114, gaps 290 to 293 and 295; decision 0160).
+
+- `PageFrame may`: `forms`, `modals` and `popups` let beside its scripts (`frameSandbox`), never its own origin (gap 290).
+- `FramedPlayer` plays a visual of the older tongue too, `{ visual: 'time', at, playing }` heard and play, pause, a
+  seek and a restart asked in it (`simHeard`, `simAskAs`; gap 291); its `policy` and `may` go to its frame, so a
+  visual's HTML may reach the library the app names (gap 292).
+- `handleFit`: no grip against the words; below the grip's room before them, nothing, as Mythwright draws none in a
+  margin of 20 px (gap 293). The handle's `tight` is gone.
+- `Sketch`: what is written of a visual drawn in a frame that runs no script, or its plan's sentences as boxes
+  (`sketchLines`), in a dashed edge 4 by 3 (gap 295).
+- The demo's Visuals; `test/visuals.mjs` with the shot `visual-sketch`.
+
 ## 0.160.0 (2026-12-14)
 
 A colour's transparency, and the one swatch every swatch is drawn with (moonglass-100 and 103, the owner's word;

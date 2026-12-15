@@ -7,11 +7,15 @@
 //
 //   <FramedPlayer word={brandId} id="visual-1" label="The pace of the line" src={wayIn} tallest={480} />
 //   <Standing stages={stages} since={startedAt} act={<button … >Stop</button>}>Making the visual…</Standing>
+//   <Sketch html={writtenSoFar} plan={plan} />
 
 import type { ComponentChildren } from 'preact';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { MoonGlass } from '../core/app.ts';
-import { playedModel, simAsk, simHello, simStateHeard, sinceSaid } from '../core/simplayed.ts';
+import type { FrameMay } from '../core/framed.ts';
+import type { SimDialect } from '../core/simplayed.ts';
+import { framedPage, framePolicy } from '../core/framed.ts';
+import { playedModel, simAskAs, simHeard, simHello, sinceSaid, sketchLines } from '../core/simplayed.ts';
 import { FullBox, FullButton, PageFrame, useFullScreen } from './frames.tsx';
 import { TransportBar } from './transport.tsx';
 
@@ -30,20 +34,34 @@ export interface FramedPlayerProps {
   /** Where the app registered transport commands, their keys said on the bar's buttons. */
   app?: MoonGlass;
   prefix?: string;
+  /** The content policy put ahead of the page's HTML (gap 292): what it may load, a library served beside it; none by default. */
+  policy?: string;
+  /** What the page may do beyond its scripts, as `PageFrame` takes it. */
+  may?: readonly FrameMay[];
 }
 
-export function FramedPlayer({ word, id, label, src, html, tallest, told, app, prefix }: FramedPlayerProps) {
+export function FramedPlayer({ word, id, label, src, html, tallest, told, app, prefix, policy, may }: FramedPlayerProps) {
   const frame = useRef<HTMLIFrameElement>(null);
   const full = useFullScreen();
-  const model = useMemo(() => playedModel((what, value) => frame.current?.contentWindow?.postMessage(simAsk(word, what, value), '*')), [word]);
+  // The tongue the page last spoke (gap 291): asked in it, the older one where a visual made before speaks that.
+  const dialect = useRef<SimDialect>('sim');
+  const model = useMemo(
+    () =>
+      playedModel((what, value) => {
+        const asked = simAskAs(word, dialect.current, what, model.playing(), value);
+        if (asked) frame.current?.contentWindow?.postMessage(asked, '*');
+      }),
+    [word],
+  );
   const [heard, setHeard] = useState(false);
   useEffect(() => {
     const hear = (event: MessageEvent) => {
-      // From this frame's own page alone, in the word.
+      // From this frame's own page alone, in the word or the older tongue.
       if (!frame.current || event.source !== frame.current.contentWindow) return;
-      const state = simStateHeard(event.data, word);
-      if (!state) return;
-      model.heard(state);
+      const said = simHeard(event.data, word);
+      if (!said) return;
+      dialect.current = said.dialect;
+      model.heard(said.state);
       setHeard(true);
     };
     window.addEventListener('message', hear);
@@ -53,7 +71,7 @@ export function FramedPlayer({ word, id, label, src, html, tallest, told, app, p
   return (
     <div class="mg-framed-player" data-played={heard ? '' : undefined}>
       <FullBox full={full} class="mg-framed-player-box">
-        <PageFrame id={id} label={label} src={src} html={html} tallest={tallest} fill={full.on} told={told} frameRef={frame} onLoad={hello} />
+        <PageFrame id={id} label={label} src={src} html={html} tallest={tallest} fill={full.on} told={told} policy={policy} may={may} frameRef={frame} onLoad={hello} />
         {full.on && heard && <TransportBar model={model} app={app} prefix={prefix} label={`${label}: playback`} />}
       </FullBox>
       <div class="mg-framed-player-foot">
@@ -123,6 +141,36 @@ export function Standing({ children, tone = 'making', act, stages, since }: Stan
         )}
       </div>
       {act && <span class="mg-standing-act">{act}</span>}
+    </div>
+  );
+}
+
+export interface SketchProps {
+  /** What has been written of the page so far, as the app read it: drawn with no script where something of it shows. */
+  html?: string | null;
+  /** Its plan as its maker said it: its sentences a line each, where nothing of the page shows yet. */
+  plan?: string | null;
+  label?: string;
+}
+
+/**
+ * A sketch of a visual while it is written (gap 295), as Mythwright's: what is written so far drawn in a frame that runs
+ * no script and loads nothing, or the plan's sentences as a skeleton of boxes, inside a dashed edge 4 by 3. The app puts
+ * the visual in its place once it is made.
+ */
+export function Sketch({ html, plan, label = 'A sketch of the visual as it is written' }: SketchProps) {
+  const written = (html ?? '').trim();
+  return (
+    <div class="mg-sketch" data-sketch={written ? 'page' : 'plan'}>
+      {written ? (
+        <iframe class="mg-sketch-frame" title={label} sandbox="" srcdoc={framedPage(written, framePolicy())} />
+      ) : (
+        <ul class="mg-sketch-skeleton" aria-label={label}>
+          {sketchLines(plan).map((line, nth) => (
+            <li key={nth}>{line}</li>
+          ))}
+        </ul>
+      )}
     </div>
   );
 }

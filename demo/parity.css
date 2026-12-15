@@ -539,6 +539,23 @@
   gap: 8px;
 }
 
+/* The Visuals page: each part in its section, a press over the sketch, the page scrolling where it is taller. */
+.demo-visuals {
+  box-sizing: border-box;
+  height: 100%;
+  overflow: auto;
+}
+
+.demo-visuals section {
+  display: grid;
+  justify-items: start;
+  gap: 8px;
+}
+
+.demo-visuals section > :not(button) {
+  justify-self: stretch;
+}
+
 /* The Framed colours page (moonglass-102): the bar over the framed page, one box. */
 .demo-colours {
   display: grid;

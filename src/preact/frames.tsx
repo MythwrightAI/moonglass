@@ -18,7 +18,8 @@
 
 import type { ComponentChildren, RefObject } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { framedPage, frameSaid } from '../core/framed.ts';
+import type { FrameMay } from '../core/framed.ts';
+import { framedPage, frameSaid, frameSandbox } from '../core/framed.ts';
 import { tooltip } from '../core/tooltip.ts';
 import { Glyph } from './glyphs.tsx';
 import { Viewer } from './viewer.tsx';
@@ -45,6 +46,11 @@ export interface PageFrameProps {
   fill?: boolean;
   /** The content policy put ahead of it; `framePolicy()`'s where none is given. */
   policy?: string;
+  /**
+   * What its page may do beyond its scripts (gap 290): send a form, open a dialog or a window, as a mockup or a site
+   * running is let. Scripts alone where none is said; never its own origin.
+   */
+  may?: readonly FrameMay[];
   /** What the page is told as it says it is ready, and again as this changes (the reader's colours), as `{ theme: told }`. */
   told?: unknown;
   /** Said where it could not be read. */
@@ -52,7 +58,7 @@ export interface PageFrameProps {
 }
 
 /** A page in a frame of no origin, as tall as it says up to `tallest`, or with `fill` the box's height. */
-export function PageFrame({ id, html, src, label, tallest, fill = false, policy, told, missing = 'This page could not be shown.', frameRef, onLoad }: PageFrameProps) {
+export function PageFrame({ id, html, src, label, tallest, fill = false, policy, may, told, missing = 'This page could not be shown.', frameRef, onLoad }: PageFrameProps) {
   const [height, setHeight] = useState(96);
   const own = useRef<HTMLIFrameElement>(null);
   const frame = frameRef ?? own;
@@ -71,8 +77,9 @@ export function PageFrame({ id, html, src, label, tallest, fill = false, policy,
     return () => window.removeEventListener('message', hear);
   }, [id, tallest]);
   useEffect(() => void (told !== undefined && tell()), [told]);
+  const sandbox = frameSandbox(may);
   if (src !== undefined)
-    return <iframe key={src} ref={frame} class="mg-view-frame" title={label} sandbox="allow-scripts" src={src} style={{ height: fill ? '100%' : `${height}px` }} data-view-frame={id} onLoad={onLoad} />;
+    return <iframe key={`${sandbox} ${src}`} ref={frame} class="mg-view-frame" title={label} sandbox={sandbox} src={src} style={{ height: fill ? '100%' : `${height}px` }} data-view-frame={id} onLoad={onLoad} />;
   if (html === null)
     return (
       <p class="mg-view-missing" role="status">
@@ -80,7 +87,7 @@ export function PageFrame({ id, html, src, label, tallest, fill = false, policy,
       </p>
     );
   if (html === undefined) return <p class="mg-view-missing">Reading {label}…</p>;
-  return <iframe ref={frame} class="mg-view-frame" title={label} sandbox="allow-scripts" srcdoc={framedPage(html, policy)} style={{ height: fill ? '100%' : `${height}px` }} data-view-frame={id} onLoad={onLoad} />;
+  return <iframe ref={frame} class="mg-view-frame" title={label} sandbox={sandbox} srcdoc={framedPage(html, policy)} style={{ height: fill ? '100%' : `${height}px` }} data-view-frame={id} onLoad={onLoad} />;
 }
 
 /** A box that can be put into full screen, whether it is, and the ways in and out. */

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { framedPage, framePolicy, frameSaid } from '../src/core/framed.ts';
+import { framedPage, framePolicy, frameSaid, frameSandbox } from '../src/core/framed.ts';
 
 test('a framed page may reach nothing over the network but the script addresses the app names', () => {
   const policy = framePolicy(['https://example.test/lib/', 'javascript:alert(1)', "https://x.test/ 'unsafe-eval'"]);
@@ -24,4 +24,10 @@ test('a framed page is heard only as itself, saying it is ready or how tall it i
   assert.deepEqual(frameSaid({ view: 'p1', height: 9000 }, 'p1', 400), { ready: false, height: 400 });
   assert.deepEqual(frameSaid({ view: 'p1', height: 3 }, 'p1', 400), { ready: false, height: 40 });
   assert.equal(frameSaid({ view: 'p1', height: Number.NaN }, 'p1', 400), null);
+});
+
+test('a frame holds its page with its scripts, and what the app lets beyond them, never its own origin', () => {
+  assert.equal(frameSandbox(), 'allow-scripts');
+  assert.equal(frameSandbox(['modals', 'forms']), 'allow-scripts allow-forms allow-modals');
+  assert.equal(frameSandbox(['popups', 'same-origin', 'top-navigation']), 'allow-scripts allow-popups');
 });

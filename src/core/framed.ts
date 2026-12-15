@@ -21,6 +21,18 @@ export function framePolicy(scripts: readonly string[] = []): string {
   ].join('; ');
 }
 
+/** What a frame of no origin may let its page do beyond its scripts (gap 290): send a form, open a dialog, a window. */
+export type FrameMay = 'forms' | 'modals' | 'popups';
+export const FRAME_MAY: readonly FrameMay[] = ['forms', 'modals', 'popups'];
+
+/**
+ * The sandbox a framed page is held in: its scripts always, and what the app lets it beyond them, in one order, a word
+ * that is none of the three left out. Never its own origin: whatever is let, it reaches nothing of the page round it.
+ */
+export function frameSandbox(may: readonly string[] = []): string {
+  return ['allow-scripts', ...FRAME_MAY.filter((one) => may.includes(one)).map((one) => `allow-${one}`)].join(' ');
+}
+
 /** The page as its frame is handed it: the policy ahead of it, written so no quote in it ends the attribute. */
 export function framedPage(html: string, policy: string = framePolicy()): string {
   const said = policy.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');

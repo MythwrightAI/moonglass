@@ -28,6 +28,35 @@ export function simStateHeard(data: unknown, word: string): SimState | null {
   return state;
 }
 
+/** Which tongue a page speaks (gap 291): the protocol, or the one Mythwright's visuals spoke before it. */
+export type SimDialect = 'sim' | 'visual';
+
+/**
+ * What a page said, in either tongue: the protocol's state, or the older `{ visual: 'time', at, playing }`, read as a
+ * state that plays at one speed along its timeline. Null for anything else.
+ */
+export function simHeard(data: unknown, word: string): { dialect: SimDialect; state: SimState } | null {
+  const state = simStateHeard(data, word);
+  if (state) return { dialect: 'sim', state };
+  if (!data || typeof data !== 'object') return null;
+  const one = data as Record<string, unknown>;
+  if (one.visual !== 'time' || typeof one.at !== 'number' || !Number.isFinite(one.at)) return null;
+  return { dialect: 'visual', state: { playing: one.playing === true, step: null, speed: 1, n: null, speeds: [1], at: Math.min(1, Math.max(0, one.at)) } };
+}
+
+/**
+ * What the host asks a page of `dialect`, playing or not as it last said: the protocol's question, or the older tongue's
+ * (play, pause, a seek, a restart as a seek to the start; it knows no other), null where it cannot be asked.
+ */
+export function simAskAs(word: string, dialect: SimDialect, what: SimDo, playing: boolean, value?: number): Record<string, unknown> | null {
+  if (dialect === 'sim') return simAsk(word, what, value);
+  if (what === 'toggle') return { visual: playing ? 'pause' : 'play' };
+  if (what === 'play' || what === 'pause') return { visual: what };
+  if (what === 'seek') return value === undefined ? null : { visual: 'seek', at: Math.min(1, Math.max(0, value)) };
+  if (what === 'restart') return { visual: 'seek', at: 0 };
+  return null;
+}
+
 /** A transport played in a frame: its controls ask the page; its state is what the page said last (`heard`). */
 export interface PlayedModel extends TransportModel {
   /** The state the page said, heard: the model changes to it. */
@@ -84,4 +113,13 @@ export function sinceSaid(ms: number): string {
   if (seconds < 60) return `${seconds} s`;
   if (seconds < 3600) return `${Math.floor(seconds / 60)} m ${String(seconds % 60).padStart(2, '0')} s`;
   return `${Math.floor(seconds / 3600)} h ${String(Math.floor((seconds % 3600) / 60)).padStart(2, '0')} m`;
+}
+
+/**
+ * The lines a visual's sketch is drawn with while it is written and nothing of it shows yet (gap 295): its plan's
+ * sentences, one a line, or three empty lines where it has said no plan, as Mythwright's skeleton.
+ */
+export function sketchLines(plan: string | null | undefined): string[] {
+  const said = (plan ?? '').trim();
+  return said ? said.split(/(?<=[.!?])\s+/).filter(Boolean) : ['', '', ''];
 }
