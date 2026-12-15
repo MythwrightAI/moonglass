@@ -4,6 +4,16 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.172.0 (2026-12-15)
+
+A tour's step says when it is done, and the card keeps the keyboard after a press (moonglass-128).
+
+- The flake: `test/tour.mjs` once waited its 5 s for what Esc says, in the whole suite. The step that types into the
+  page's search had not finished when the check pressed Esc, so the key went into the page's frame and not the tour.
+- `TourPlayer` takes the keyboard back two frames after a step's act too, for what a press opens and gives the keyboard
+  a frame later, and says the step whose doing is over as `data-tour-settled`.
+- The check waits for the step, its doing over and the keyboard on the card before any key; six copies at once passed.
+
 ## 0.171.0 (2026-12-15)
 
 Prose lets an app draw a fenced block (moonglass-125, mythwright-client's gap 298).

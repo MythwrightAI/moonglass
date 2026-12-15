@@ -143,6 +143,11 @@ const glides = () => {
 };
 
 const wait = (ms: number) => new Promise<void>((done) => setTimeout(done, ms));
+/** Resolves after `count` frames drawn. */
+const frames = (count: number) => new Promise<void>((done) => {
+  const next = (left: number) => (left <= 0 ? done() : requestAnimationFrame(() => next(left - 1)));
+  next(count);
+});
 
 /** The tour, played: the light, the pointer and the card over the page, until it is done or left. */
 export function TourPlayer({ tour, page, over, onEnd, onStep, label = 'A guided tour' }: TourPlayerProps) {
@@ -151,6 +156,8 @@ export function TourPlayer({ tour, page, over, onEnd, onStep, label = 'A guided 
   const [pointer, setPointer] = useState<{ x: number; y: number; pressing: boolean } | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const [shown, setShown] = useState(-1);
+  // The step whose doing is over, the keyboard back on the card: what a check waits for before it presses a key.
+  const [settled, setSettled] = useState(-1);
   const [room, setRoom] = useState(() => ({ x: 0, y: 0, width: window.innerWidth, height: window.innerHeight }));
   const roomNow = useRef(room);
   roomNow.current = room;
@@ -222,6 +229,11 @@ export function TourPlayer({ tour, page, over, onEnd, onStep, label = 'A guided 
         if (gone) return;
         if (failed) setProblem(`${failed} The tour goes on.`);
         keepKeys();
+        // What the press opened may give itself the keyboard a frame or two later (a palette's field): the card takes it
+        // back then too, so the tour's keys are heard and not the page's.
+        await frames(2);
+        if (gone) return;
+        keepKeys();
         if (does === 'press' || does === 'drag') setPointer((was) => (was ? { ...was, pressing: false } : was));
       } else if (!box && does === 'wait' && !done.current.has(state.at)) {
         done.current.add(state.at);
@@ -229,6 +241,7 @@ export function TourPlayer({ tour, page, over, onEnd, onStep, label = 'A guided 
         if (gone) return;
         if (failed) setProblem(`${failed} The tour goes on.`);
       }
+      setSettled(state.at);
     };
     void run();
     return () => {
@@ -274,7 +287,7 @@ export function TourPlayer({ tour, page, over, onEnd, onStep, label = 'A guided 
   // On the page's body, above every group: a group's backdrop filter would hold what is fixed in it.
   return (
     <OnBody>
-    <div class="mg-tour" data-glides={glides() || undefined} style={{ left: `${room.x}px`, top: `${room.y}px`, width: `${room.width}px`, height: `${room.height}px` }} data-tour-step={shown}>
+    <div class="mg-tour" data-glides={glides() || undefined} style={{ left: `${room.x}px`, top: `${room.y}px`, width: `${room.width}px`, height: `${room.height}px` }} data-tour-step={shown} data-tour-settled={settled}>
       {lit ? <div class="mg-tour-light" style={{ left: `${lit.x - 4}px`, top: `${lit.y - 4}px`, width: `${lit.width + 8}px`, height: `${lit.height + 8}px` }} /> : <div class="mg-tour-dim" />}
       {pointer && (
         <div class="mg-tour-pointer" data-pressing={pointer.pressing || undefined} style={{ transform: `translate(${pointer.x}px, ${pointer.y}px)` }} aria-hidden="true">

@@ -49,7 +49,19 @@ async function waitFrame(page) {
   throw new Error('The Tour never framed its page.');
 }
 
-const stepIs = (page, n) => page.waitForFunction((n) => document.querySelector('.mg-tour')?.dataset.tourStep === String(n), n, { timeout: 8000 });
+/**
+ * The tour at step `n` with the step done and the keyboard on its card (moonglass-128): a key pressed before then could go
+ * into the page's frame, where a press the step made gave it, and not be the tour's.
+ */
+const stepIs = (page, n) =>
+  page.waitForFunction(
+    (n) => {
+      const tour = document.querySelector('.mg-tour');
+      return tour?.dataset.tourStep === String(n) && tour.dataset.tourSettled === String(n) && Boolean(tour.querySelector('.mg-tour-card')?.contains(document.activeElement));
+    },
+    n,
+    { timeout: 8000 },
+  );
 const card = (page) =>
   page.evaluate(() => {
     const one = document.querySelector('.mg-tour-card');
