@@ -575,6 +575,8 @@ never a deletion.
 - Tests are the specification; a test's name is a sentence that says what is true.
 - **A browser check waits for what it names** (0050), never a fixed while: a part that moves in frames is timed from the
   press as the page heard it to the frame its state is seen in, allowed its duration and two of the longest frame gaps.
+  A check that opens a view waits out the frame the view is given the keyboard in with `viewOpened` before it presses,
+  reads or lets go of the keyboard (moonglass-130).
 - Errors are sentences for the person reading them, and say what to do next.
 
 ## Security

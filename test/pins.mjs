@@ -7,7 +7,7 @@
 //
 //   node test/pins.mjs [address]   the address defaults to http://127.0.0.1:7791 (./serve first)
 
-import { launch, reporter, waitForBadge } from '../src/check/browser.mjs';
+import { launch, reporter, viewOpened, waitForBadge } from '../src/check/browser.mjs';
 
 const address = process.argv.slice(2).find((one) => !one.startsWith('--')) ?? 'http://127.0.0.1:7791';
 const { said, end } = reporter();
@@ -33,6 +33,7 @@ for (const tier of ['full', 'flat']) {
     await page.keyboard.type('Open view: Pins');
     await page.waitForFunction(() => document.querySelector('.mg-palette:not([data-presence="leaving"]) .mg-palette-list [aria-selected="true"] span')?.textContent === 'Open view: Pins', null, { timeout: 5000 });
     await page.keyboard.press('Enter');
+    await viewOpened(page);
     await page.waitForSelector(`${view} .mg-pin[data-pin="p1"]`);
 
     // A press, then Esc.

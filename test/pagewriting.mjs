@@ -8,7 +8,7 @@
 //   node test/pagewriting.mjs [address] [--accept]   the address defaults to http://127.0.0.1:7791 (./serve first)
 
 import { baselines } from '../src/check/baseline.mjs';
-import { launch, reporter, unreachable, waitForBadge } from '../src/check/browser.mjs';
+import { launch, reporter, unreachable, viewOpened, waitForBadge } from '../src/check/browser.mjs';
 
 const address = process.argv.slice(2).find((one) => !one.startsWith('--')) ?? 'http://127.0.0.1:7791';
 const { said, end } = reporter();
@@ -57,6 +57,7 @@ try {
 
   // The Spec with a bar: the bar's Comment begins a thread on the words chosen.
   await palette('Open view: Spec with a bar');
+  await viewOpened(page);
   await page.waitForSelector(`${bar} .mg-commented-threads [data-thread]`);
   await page.click(`${bar} .demo-specpage-bar .mg-icon-worded`);
   said(await page.waitForFunction(() => [...document.querySelectorAll('.mg-toast')].some((one) => one.textContent.includes('Choose words of the page')), null, { timeout: 3000 }).then(() => true, () => false), "with nothing chosen the bar's Comment begins none, and the app says so");
@@ -78,6 +79,7 @@ try {
 
   // The Narrow margin: the grip alone.
   await palette('Open view: Narrow margin');
+  await viewOpened(page);
   await page.waitForSelector(`${narrow} .demo-writer-page p`);
   const second = await page.evaluate((narrow) => {
     const one = document.querySelector(`${narrow} .demo-writer-page`).children[1];

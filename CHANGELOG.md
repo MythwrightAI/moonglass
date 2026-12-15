@@ -4,6 +4,19 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.181.0 (2026-12-15)
+
+Checks that open a view wait for it to take the keyboard first (moonglass-130).
+
+- A view opened is given the keyboard in the frame after it is drawn; on a busy machine that frame could come after a
+  check had already pressed, read or let go of the keyboard, and a shot caught the view's focus or missed it.
+- `viewOpened(page, { letGo })` in `src/check/browser.mjs` waits two frames, by which that one has passed, and with
+  `letGo` then lets go of the keyboard. Every check that opens a view (67 of them) calls it as the view opens; the custom
+  waits in six are folded into it.
+- `prose-fences` is taken again at rest: its baseline had been taken with the first Copy holding the keyboard.
+- The whole suite ran in three copies at once: 480 of 480 but `fences` (whose shot is the one above), and fences 3 of 3
+  after.
+
 ## 0.180.0 (2026-12-15)
 
 Pins knows areas: a comment on a box, drawn and drafted by the kit (moonglass-131, from ArgoFab's argofab-46).

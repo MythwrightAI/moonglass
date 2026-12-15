@@ -6,7 +6,7 @@
 //   node test/fences.mjs [address] [--accept]   the address defaults to http://127.0.0.1:7791 (./serve first)
 
 import { baselines } from '../src/check/baseline.mjs';
-import { launch, reporter, waitForBadge } from '../src/check/browser.mjs';
+import { launch, reporter, viewOpened, waitForBadge } from '../src/check/browser.mjs';
 
 const address = process.argv.slice(2).find((one) => !one.startsWith('--')) ?? 'http://127.0.0.1:7791';
 const { said, end } = reporter();
@@ -26,6 +26,7 @@ try {
   await page.keyboard.type('Open view: Fences');
   await page.waitForFunction(() => document.querySelector('.mg-palette:not([data-presence="leaving"]) .mg-palette-list [aria-selected="true"] span')?.textContent === 'Open view: Fences', null, { timeout: 5000 });
   await page.keyboard.press('Enter');
+  await viewOpened(page);
   await page.waitForSelector(`${view} .mg-prose`);
 
   const tally = await page.evaluate((view) => {
@@ -51,8 +52,10 @@ try {
   }, view);
   said(broken.code === 'a line the drawing cannot read' && broken.said === 'The broken block could not be drawn: its words are not a drawing it knows.' && broken.ink !== '', `a broken block whose drawing throws stays code, the failure said under it ("${broken.said}")`);
   said(errors.length === 0, `no error reached the page${errors.length ? `: ${errors.join('; ')}` : ''}`);
-  // The shot with nothing holding the keyboard, and a Copy's tip (shown as the view is first given the keyboard) left out.
+  // The shot with nothing holding the keyboard: the view gave its first Copy the keyboard as it opened (with its tip),
+  // so it is let go and the tip and the glow waited out, the view at rest.
   await page.evaluate(() => document.activeElement?.blur());
+  await page.waitForFunction((view) => !document.querySelector('.mg-tip') && document.querySelector(view).getAnimations({ subtree: true }).length === 0, view, { timeout: 5000 });
   await pictures.look(page, 'prose-fences', { clip: await page.locator(view).boundingBox(), mask: ['.mg-tip'] });
 } catch (error) {
   said(false, `the check ran to its end: ${error.stack ?? error}`);

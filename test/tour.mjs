@@ -11,7 +11,7 @@
 //   node test/tour.mjs [address] [--accept]   the address defaults to http://127.0.0.1:7791 (./serve first)
 
 import { baselines } from '../src/check/baseline.mjs';
-import { launch, reporter, waitForBadge } from '../src/check/browser.mjs';
+import { launch, reporter, viewOpened, waitForBadge } from '../src/check/browser.mjs';
 
 const address = process.argv.slice(2).find((one) => !one.startsWith('--')) ?? 'http://127.0.0.1:7791';
 const { said, end } = reporter();
@@ -34,6 +34,7 @@ async function open(tier, motion = 'no-preference') {
   await page.keyboard.type('Open view: Tour');
   await page.waitForFunction(() => document.querySelector('.mg-palette:not([data-presence="leaving"]) .mg-palette-list [aria-selected="true"] span')?.textContent === 'Open view: Tour', null, { timeout: 5000 });
   await page.keyboard.press('Enter');
+  await viewOpened(page);
   await page.waitForSelector(`${view} iframe`);
   const frame = await waitFrame(page);
   await frame.waitForSelector('.ic-host[data-view]', { timeout: 10000 });

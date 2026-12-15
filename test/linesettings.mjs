@@ -6,7 +6,7 @@
 //   node test/linesettings.mjs [address] [--accept]   the address defaults to http://127.0.0.1:7791 (./serve first)
 
 import { baselines } from '../src/check/baseline.mjs';
-import { launch, reporter, unreachable, waitForBadge } from '../src/check/browser.mjs';
+import { launch, reporter, unreachable, viewOpened, waitForBadge } from '../src/check/browser.mjs';
 
 const address = process.argv.slice(2).find((one) => !one.startsWith('--')) ?? 'http://127.0.0.1:7791';
 const { said, end } = reporter();
@@ -33,15 +33,8 @@ try {
   await palette('Look: grid-iron');
   await page.waitForFunction(() => document.documentElement.dataset.theme === 'grid-iron');
   await palette('Open view: Line settings');
+  await viewOpened(page, { letGo: true });
   await page.waitForSelector(`${view} .mg-prop-switch`);
-  // The view is given the keyboard a frame after it is drawn (decision 0056), which a busy machine may hold back past the
-  // reading and the blur below: wait for it, so the blur lets go of it and nothing takes it after (the group round
-  // the view would be drawn with its focus edge in the shot).
-  await page.waitForFunction((view) => {
-    const shown = document.querySelector(view)?.closest('[data-view]');
-    return Boolean(shown && shown.contains(document.activeElement));
-  }, view, { timeout: 5000 });
-  await page.evaluate(() => document.activeElement?.blur());
 
   const read = () =>
     page.evaluate((view) => {

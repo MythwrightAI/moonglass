@@ -7,7 +7,7 @@
 //   node test/pagecolumns.mjs [address] [--accept]   the address defaults to http://127.0.0.1:7791 (./serve first)
 
 import { baselines } from '../src/check/baseline.mjs';
-import { launch, reporter, waitForBadge } from '../src/check/browser.mjs';
+import { launch, reporter, viewOpened, waitForBadge } from '../src/check/browser.mjs';
 
 const address = process.argv.slice(2).find((one) => !one.startsWith('--')) ?? 'http://127.0.0.1:7791';
 const { said, end } = reporter();
@@ -34,11 +34,8 @@ async function open(tier) {
   await palette('Look: grid-iron');
   await page.waitForFunction(() => document.documentElement.dataset.theme === 'grid-iron');
   await palette('Open view: Page columns');
+  await viewOpened(page, { letGo: true });
   await page.waitForSelector(`${first} .mg-columns-edge`);
-  // The view is given the keyboard a frame after it is drawn (its first stop, the handle): waited for and let go, so the
-  // shot shows the row at rest, its handle unlit.
-  await page.waitForFunction((view) => Boolean(document.querySelector(view)?.closest('[data-view]')?.contains(document.activeElement)), view, { timeout: 5000 });
-  await page.evaluate(() => document.activeElement?.blur());
   return { page, errors };
 }
 

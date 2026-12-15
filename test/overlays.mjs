@@ -7,7 +7,7 @@
 //   node test/overlays.mjs [address] [--accept]   the address defaults to http://127.0.0.1:7791 (./serve first)
 
 import { baselines } from '../src/check/baseline.mjs';
-import { launch, reporter, unreachable, waitForBadge } from '../src/check/browser.mjs';
+import { launch, reporter, unreachable, viewOpened, waitForBadge } from '../src/check/browser.mjs';
 
 const address = process.argv.slice(2).find((one) => !one.startsWith('--')) ?? 'http://127.0.0.1:7791';
 const { said, end } = reporter();
@@ -87,6 +87,7 @@ try {
   await page.waitForSelector('.mg-sheet', { state: 'detached', timeout: 5000 });
 
   await palette('Open view: Columns');
+  await viewOpened(page);
   await page.click('.mg-view:not([hidden]) .demo-columns-arrange');
   await page.waitForSelector('.mg-dialog');
   await steady('.mg-dialog');

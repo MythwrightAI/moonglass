@@ -9,7 +9,7 @@
 //   node test/diagrams.mjs [address] [--accept]   the address defaults to http://127.0.0.1:7791 (./serve first)
 
 import { baselines } from '../src/check/baseline.mjs';
-import { launch, reporter, waitForBadge } from '../src/check/browser.mjs';
+import { launch, reporter, viewOpened, waitForBadge } from '../src/check/browser.mjs';
 
 const address = process.argv.slice(2).find((one) => !one.startsWith('--')) ?? 'http://127.0.0.1:7791';
 const { said, end } = reporter();
@@ -35,11 +35,8 @@ async function open(tier) {
   await palette('Look: grid-iron');
   await page.waitForFunction(() => document.documentElement.dataset.theme === 'grid-iron');
   await palette('Open view: Diagrams');
+  await viewOpened(page, { letGo: true });
   await page.waitForSelector(`${view} .mg-diagram-svg`);
-  // The view is offered the keyboard in the frame after it is drawn; here its first stop is the full screen's Exit, not
-  // shown, so it takes none. Two frames waited for, then anything given let go: the shot is the page at rest.
-  await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
-  await page.evaluate(() => document.activeElement?.blur());
   return { page, errors };
 }
 

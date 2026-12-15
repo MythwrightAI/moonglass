@@ -83,6 +83,17 @@ export function framesAsked(page, ms) {
   );
 }
 
+/**
+ * A view opened is given the keyboard in the frame after it is drawn (`openView`'s `focusLater`, decision 0056), which a
+ * busy machine may hold back past what a check does next. Waits two frames, by which that frame has passed (frames run
+ * what was asked of them in turn), so the keyboard is wherever the view gave it before the check presses, reads or lets
+ * go of it; with `letGo`, then lets go of it, so what is measured and shot is the view at rest (moonglass-130).
+ */
+export async function viewOpened(page, { letGo = false } = {}) {
+  await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+  if (letGo) await page.evaluate(() => document.activeElement?.blur());
+}
+
 /** Waits until the element `selector` says which graphics path it got (or that it cannot draw), and hands it back. */
 export async function waitForBadge(page, selector, timeout = 30000) {
   await page.waitForFunction((selector) => /WebGPU|WebGL2|Canvas 2D|cannot draw/.test(document.querySelector(selector)?.textContent ?? ''), selector, { timeout });

@@ -9,7 +9,7 @@
 //   node test/sketchcanvas.mjs [address] [--accept]   the address defaults to http://127.0.0.1:7791 (./serve first)
 
 import { baselines } from '../src/check/baseline.mjs';
-import { launch, reporter, unreachable, waitForBadge } from '../src/check/browser.mjs';
+import { launch, reporter, unreachable, viewOpened, waitForBadge } from '../src/check/browser.mjs';
 
 const address = process.argv.slice(2).find((one) => !one.startsWith('--')) ?? 'http://127.0.0.1:7791';
 const { said, end } = reporter();
@@ -31,6 +31,7 @@ try {
   await page.keyboard.type('Open view: Sketch canvas');
   await page.waitForFunction(() => document.querySelector('.mg-palette:not([data-presence="leaving"]) .mg-palette-list [aria-selected="true"] span')?.textContent === 'Open view: Sketch canvas', null, { timeout: 5000 });
   await page.keyboard.press('Enter');
+  await viewOpened(page);
   await page.waitForSelector(stage);
   await page.waitForFunction(() => !document.querySelector('.mg-palette:not([data-presence="leaving"])'), null, { timeout: 5000 }).catch(() => {});
 

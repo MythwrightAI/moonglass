@@ -7,7 +7,7 @@
 //   node test/findoffers.mjs [address] [--accept]   the address defaults to http://127.0.0.1:7791 (./serve first)
 
 import { baselines } from '../src/check/baseline.mjs';
-import { launch, reporter, unreachable, waitForBadge } from '../src/check/browser.mjs';
+import { launch, reporter, unreachable, viewOpened, waitForBadge } from '../src/check/browser.mjs';
 
 const address = process.argv.slice(2).find((one) => !one.startsWith('--')) ?? 'http://127.0.0.1:7791';
 const { said, end } = reporter();
@@ -35,6 +35,7 @@ try {
   await palette('Look: grid-iron');
   await page.waitForFunction(() => document.documentElement.dataset.theme === 'grid-iron');
   await palette('Open view: Running page');
+  await viewOpened(page);
   await page.click(`${view} .demo-running-pin`);
   await page.waitForSelector(`${pop} .mg-find-offer`);
   await page.waitForFunction((pop) => document.activeElement?.matches(`${pop} .mg-find-offers-box`), pop, { timeout: 3000 }).catch(() => {});

@@ -9,7 +9,7 @@
 //   node test/icons.mjs [address] [--accept]   the address defaults to http://127.0.0.1:7791 (./serve first)
 
 import { baselines } from '../src/check/baseline.mjs';
-import { launch, reporter, unreachable, waitForBadge } from '../src/check/browser.mjs';
+import { launch, reporter, unreachable, viewOpened, waitForBadge } from '../src/check/browser.mjs';
 
 const address = process.argv.slice(2).find((one) => !one.startsWith('--')) ?? 'http://127.0.0.1:7791';
 const { said, end } = reporter();
@@ -48,6 +48,7 @@ async function opened(page, options) {
     await page.waitForFunction(() => document.documentElement.dataset.theme === 'grid-iron');
   }
   await palette('Open view: Icons');
+  await viewOpened(page);
   await page.waitForSelector(`${view} [data-page="handbook"] .mg-page-iconbig`);
   return errors;
 }
