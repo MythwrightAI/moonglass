@@ -49,6 +49,8 @@ export type { FilesProps } from './files.tsx';
 export { Pins } from './pins.tsx';
 export type { PinsProps } from './pins.tsx';
 export { keepFocus, motionNow, Presence, presenceProps, useChanged, usePresence } from './presence.tsx';
+export { PreviewBox, PreviewChoice } from './preview.tsx';
+export type { PreviewBoxProps, PreviewChoiceProps, PreviewLook } from './preview.tsx';
 export { ViewDrawer } from './viewdrawer.tsx';
 export type { ViewDrawerProps } from './viewdrawer.tsx';
 export { Tips } from './tooltip.tsx';

@@ -4,6 +4,21 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.193.0 (2026-12-15)
+
+A choice with a live preview beside it, and the preview box alone (moonglass-142, from the owner; decision 0177).
+
+- **`PreviewBox`**: a page or a picture whole in a box, in a frame of no origin with nothing fetched: a title and a version,
+  a bar with the page's colours, Reset and the app's own tools, larger by a press; being made, none yet, and could not be
+  shown with Try again. An agent's preview for any app.
+- **`PreviewChoice`**: choices, one or several, numbered, with that box beside them where there is room and over them where
+  there is not. The preview is of the choice last looked at and stays as the pointer goes into it; the first choice's
+  before that, not chosen.
+- A page says its size (`bridgeSize`, `sizeScript`, `withSizeScript`; written by the kit into one given as `html`). It is
+  laid out so that all of it is seen and scaled into the box, measured again as it grows. Each page is loaded once and kept.
+- The rules are `src/core/preview.ts`. The demo's Previews, from the palette; `test/preview.mjs` with the shot
+  `preview-choice`. ArgoFab can drop its own box, bar and fitting.
+
 ## 0.192.0 (2026-12-15)
 
 `ExtensionsView` says the app's own sentence where nothing is offered (moonglass-140, asked by ArgoFab's argofab-62).

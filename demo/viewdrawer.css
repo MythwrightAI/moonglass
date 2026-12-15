@@ -14,3 +14,23 @@
   padding: 0;
   list-style: none;
 }
+
+/* The Previews (demo/previews.tsx): the choice over the agent's box. */
+.demo-previews {
+  display: grid;
+  gap: 28px;
+  box-sizing: border-box;
+  height: 100%;
+  padding: 16px;
+  overflow: auto;
+}
+
+.demo-previews h3 {
+  margin: 0 0 10px;
+  font-size: calc(15px * var(--mg-size));
+}
+
+.demo-previews [data-part='box'] {
+  width: 420px;
+  max-width: 100%;
+}

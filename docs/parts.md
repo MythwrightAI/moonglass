@@ -2523,3 +2523,24 @@ sketchPicture(list, { width: 640, height: 400, ground: '#0d1324' });
   for the first, and `app.setMotion('on')` is the second.
 - `start` opens it as it is first drawn. Closing keeps what was changed; Reset gives the app's own again.
 - The rules are `src/core/backdropset.ts`; the demo's /bubbles/, `test/backdropset.test.ts`, `test/backdropcontrols.mjs`.
+
+## A preview box, and a choice with a live preview
+
+```tsx
+<PreviewBox word={APP} label="What the agent made" title="Paint shop" version={4} pages={[{ id: 'v4', html }]} at="v4"
+  making={making ? 'Making version 5…' : undefined} tools={({ page, colours }) => <NewTheme … />} />
+<PreviewChoice word={APP} label="Which layout?" options={[{ id: 'a', label: 'A list', page: { id: 'a', src: '/visual/a' } }]}
+  own={null} chosen={chosen} onChoose={(id, add) => choose(id, add)} several={false}>{hint}</PreviewChoice>
+```
+
+- Decision 0177 (moonglass-142). `word` is the app's id for its messages to a framed page, as for its palette. A page given
+  as `html` has the kit's policy and its lines written in. One given as `src` must have `sizeScript(word)` in it (and
+  `paletteScript` for its colours), or it is taken for a page that failed; `screen` lays one out as a whole screen, 1440
+  by 900. `picture` is an image.
+- `at` is the page shown, of all in `pages`: give every one there is, since each is loaded once and kept. Without `making`,
+  a page with neither `src` nor `html` is one not made yet, and `none` is said.
+- `onChoose(id, add)`: the app chooses. `add` is true with `several`, or with Shift or Ctrl held. The numbers 1 to 9 and 0
+  choose; the arrows go along and preview; `restMs` is how long the pointer rests before it does.
+- The box is 16 to 10 of its width unless `--mg-preview-height` is set; the choices' width is `--mg-preview-list`.
+
+`test/preview.test.ts`; `test/preview.mjs` with the shot `preview-choice` (the demo's Previews).
