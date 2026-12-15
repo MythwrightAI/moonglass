@@ -98,6 +98,39 @@ try {
     else said(/^solid 2px /.test(ring) && !/rgba\(0, 0, 0, 0\)$/.test(ring), `${what}, a button with the keyboard has a plain ring (${one?.name}: ${ring})`);
     await other.close();
   }
+
+  // Pointed at (moonglass-150), in an app with an accent of its own: a soft light outside a button in that accent, with no
+  // line at its edge; a primary one's ground brighter and nothing more; the keyboard's glow told apart from both.
+  const pointed = await opened({ colorScheme: 'dark' }, '?still&tier=full');
+  await pointed.evaluate(() => {
+    document.documentElement.style.setProperty('--mg-accent', 'rgb(255, 138, 61)');
+    window.moonglassDemo.app.openView('tour');
+  });
+  await pointed.waitForSelector('[data-take-tour]');
+  const look = async (selector, how) => {
+    await pointed.mouse.move(2, 2);
+    await pointed.evaluate(() => document.activeElement?.blur());
+    if (how === 'hover') await pointed.hover(selector);
+    if (how === 'focus') {
+      await pointed.keyboard.press('Shift');
+      await pointed.focus(selector);
+    }
+    return pointed.evaluate(async (selector) => {
+      const one = document.querySelector(selector);
+      await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+      await Promise.all(one.getAnimations().map((going) => going.finished.catch(() => {})));
+      const style = getComputedStyle(one);
+      return { shadow: style.boxShadow, border: style.borderColor, ground: style.backgroundColor, filter: style.filter };
+    }, selector);
+  };
+  const LINE = /0px 0px 0px 1px/;
+  const [plain, plainFocus] = [await look('[data-take-lights]', 'hover'), await look('[data-take-lights]', 'focus')];
+  const orange = (shadow) => /(255,? 138,? 61|color\(srgb 1 0\.54)/.test(shadow);
+  said(orange(plain.shadow) && !LINE.test(plain.shadow) && !/inset/.test(plain.shadow) && LINE.test(plainFocus.shadow), `a button pointed at has a soft light in the app's own accent and no line at its edge, where the keyboard's has one (${plain.shadow}; ${plainFocus.shadow.slice(0, 60)})`);
+  const [rest, primary, primaryFocus] = [await look('[data-take-tour]', 'rest'), await look('[data-take-tour]', 'hover'), await look('[data-take-tour]', 'focus')];
+  const bare = (shadow) => shadow === 'none' || /^rgba\(0, 0, 0, 0\)/.test(shadow);
+  said(bare(primary.shadow) && primary.border === primary.ground && primary.ground === rest.ground && /brightness/.test(primary.filter) && !bare(primaryFocus.shadow), `a primary one brightens and nothing more (${primary.filter}, ${primary.shadow}), its edge in its own ground`);
+  await pointed.close();
 } catch (error) {
   said(false, error.message.split('\n').slice(0, 3).join(' '));
 } finally {

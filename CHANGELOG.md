@@ -4,6 +4,17 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.195.0 (2026-12-15)
+
+A button pointed at has no bright line at its edge, and every light is the app's own accent (moonglass-150, from the owner).
+
+- A button pointed at has a soft light outside it (`--mg-hover-glow`, a look's `--look-hover-glow`), where it had what a
+  chosen thing has: a line at its edge and a light in a fixed cyan. A primary one brightens a little, and that is all. The
+  keyboard's focus keeps its line and its glow, so the two are told apart.
+- `--mg-glow` is that soft light alone, with no line. It, every light of the glow look, a chosen row, a tool pressed, a row
+  ticked and a button held down are made from `--mg-accent`, so an app that sets its own accent has no cyan left.
+- A test holds it: no stylesheet writes the default accent's numbers where it is not set.
+
 ## 0.194.0 (2026-12-15)
 
 A view opened gives the keyboard to its first stop that is shown (moonglass-132).

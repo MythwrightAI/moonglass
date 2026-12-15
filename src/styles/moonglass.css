@@ -150,7 +150,8 @@
   /* The error ink (decision 0066): a refusal's sentence, a field's problem, a failed row, an error's mark; every look says
      its own, the same at every tier. */
   --mg-error: #ff8a8a;
-  --mg-glow: 0 0 0 1px rgba(70, 227, 255, 0.45), 0 0 18px rgba(70, 227, 255, 0.35);
+  /* The light round what an app has glow: soft, outside it alone, in the look's accent, with no bright line at its edge. */
+  --mg-glow: 0 0 18px color-mix(in srgb, var(--mg-accent) 35%, transparent);
   /* Corners nearly square (decision 0021): `--mg-radius` for panels, rows, fields, buttons, menus and the rest,
      `--mg-radius-small` for what is barely rounded at all; `--mg-radius-round` only for what is meant to be a circle
      (a radio's dot, a slider's thumb, a switch's knob) and `--mg-radius-pill` only for a switch's track. The first two
@@ -607,7 +608,7 @@ button {
 }
 
 .mg-button:active {
-  background: rgba(70, 227, 255, 0.16);
+  background: color-mix(in srgb, var(--mg-accent) 16%, transparent);
 }
 
 /* A button drawn as a link (gap 133, Mythwright's `button.link`): its words underlined in the strong line's ink, no ground
@@ -755,7 +756,7 @@ button {
 }
 
 .mg-row[aria-selected='true'] {
-  background: rgba(70, 227, 255, 0.1);
+  background: color-mix(in srgb, var(--mg-accent) 10%, transparent);
   box-shadow: inset 2px 0 0 var(--mg-accent);
 }
 
@@ -906,8 +907,8 @@ kbd {
 
 .mg-tool[aria-pressed='true'] {
   color: var(--mg-accent);
-  background: rgba(70, 227, 255, 0.1);
-  box-shadow: inset 0 0 0 1px rgba(70, 227, 255, 0.35);
+  background: color-mix(in srgb, var(--mg-accent) 10%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--mg-accent) 35%, transparent);
 }
 
 .mg-tool-letter {

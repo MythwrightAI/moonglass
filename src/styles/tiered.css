@@ -15,6 +15,7 @@
   --mg-focus-border: var(--mg-line);
   --mg-control-bg: var(--mg-raised-solid);
   --mg-chosen-glow: 0 0 #0000;
+  --mg-hover-glow: 0 0 #0000;
   --mg-chosen-mark: inset 0 -2px 0 var(--mg-accent);
   --mg-thumb-glow: none;
   --mg-mark: var(--mg-accent);
@@ -52,6 +53,7 @@
   --mg-focus-border: var(--look-focus-border, var(--mg-line));
   --mg-control-bg: var(--look-control, var(--mg-raised-solid));
   --mg-chosen-glow: var(--look-chosen-glow, 0 0 #0000);
+  --mg-hover-glow: var(--look-hover-glow, 0 0 #0000);
   --mg-chosen-mark: var(--look-chosen-mark, inset 0 -2px 0 var(--mg-accent));
   --mg-thumb-glow: var(--look-thumb-glow, none);
   --mg-mark: var(--look-mark, var(--mg-accent));
@@ -146,16 +148,32 @@
 }
 
 /* A switch that is on shows it by its track and its knob's place, never a glow (the owner, 2026-12-14). */
-.mg-button:hover,
 .mg-tool[aria-pressed='true'] {
   box-shadow: var(--mg-chosen-glow);
 }
 
-/* With the keyboard on it, the focus glow is added to the chosen glow (decision 0162): a look's chosen glow is a list
-   of shadows, never `none`, so the two can be put together. */
-.mg-button:hover:focus-visible,
+/* A button pointed at has a soft light outside it, never a bright line at its edge, which is the keyboard's mark; a
+   primary one brightens a little and that is all (moonglass-150, the owner, 2026-12-15). */
+.mg-button:hover {
+  box-shadow: var(--mg-hover-glow);
+}
+
+.mg-button.primary:hover {
+  box-shadow: none;
+}
+
+/* With the keyboard on it, the focus glow is added to its own (decision 0162): a look's glows are lists of shadows, never
+   `none`, so the two can be put together. */
 .mg-tool[aria-pressed='true']:focus-visible {
   box-shadow: var(--mg-chosen-glow), var(--mg-focus-glow);
+}
+
+.mg-button:hover:focus-visible {
+  box-shadow: var(--mg-hover-glow), var(--mg-focus-glow);
+}
+
+.mg-button.primary:hover:focus-visible {
+  box-shadow: var(--mg-focus-glow);
 }
 
 .mg-segments-mark {

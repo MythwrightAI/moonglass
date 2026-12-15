@@ -85,7 +85,7 @@ in the tab strip, a dialog's sections and the view tabs, at once on first paint 
 drawn on the sections' mark and gliding with it by ↓, at once with reduced motion, a ring at flat), `node
 test/focusglow.mjs` (keyboard focus as a glow: everything Tab reaches on the demo glowing or with a mark of its own,
 none left as at rest, a shadow of its own kept with the glow; a plain ring at flat and in forced colours; the glow in a
-light look), `node test/places.mjs` (the Dealers: a dealer and an order in the same tab under a breadcrumb, Back and Forward by keys
+light look; a button pointed at with a soft light in the app's accent and no line, a primary one brighter alone), `node test/places.mjs` (the Dealers: a dealer and an order in the same tab under a breadcrumb, Back and Forward by keys
 and the browser's, each place shown again as it was left, the question before unsaved notes go, an address opened,
 two workspaces, and in place with a crumb opened apart),
 `node test/tokens.mjs` (the layout tokens applied while the page runs: the column, the first line, ‹ and ›, the field's

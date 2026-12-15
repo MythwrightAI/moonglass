@@ -92,11 +92,11 @@ div.mg-ext-on {
 }
 
 .mg-ext-button:hover {
-  border-color: var(--mg-accent);
+  border-color: var(--mg-line-strong);
 }
 
 .mg-ext-primary {
-  background: rgba(70, 227, 255, 0.12);
+  background: color-mix(in srgb, var(--mg-accent) 12%, transparent);
 }
 
 .mg-ext-said {

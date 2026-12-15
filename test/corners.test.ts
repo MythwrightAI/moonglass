@@ -45,3 +45,15 @@ test('every size of text in the kit goes by the size of the look (decision 0061)
   }
   assert.deepEqual(unscaled, []);
 });
+
+test('no stylesheet writes the default accent by its numbers: a light or a ground in the accent is made from --mg-accent, so it is the app’s own (moonglass-150)', () => {
+  // Moon's accent dark and light, written out. They are said where the look sets its accent and its first chart colour.
+  const accents = [/#46e3ff/i, /\b70[ ,]+227[ ,]+255\b/, /#0a8fbd/i, /\b10[ ,]+143[ ,]+189\b/];
+  const written: string[] = [];
+  for (const path of ['src', 'demo', 'starter', 'examples'].flatMap(sheets)) {
+    readFileSync(join(root, path), 'utf8').split('\n').forEach((line, i) => {
+      if (accents.some((one) => one.test(line)) && !/^\s*--mg-(accent|cat-1):/.test(line)) written.push(`${path}:${i + 1}: ${line.trim()}`);
+    });
+  }
+  assert.deepEqual(written, []);
+});

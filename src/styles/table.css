@@ -152,7 +152,7 @@ select.mg-cell-input {
 }
 
 .mg-row-picked {
-  background: rgba(70, 227, 255, 0.08);
+  background: color-mix(in srgb, var(--mg-accent) 8%, transparent);
 }
 
 /* A row still coming, and one that could not be had. */

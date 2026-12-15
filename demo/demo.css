@@ -104,7 +104,7 @@
 
 :root[data-tier='full']:not([data-theme='neutral']):not([data-theme='calm']) .line-label {
   color: #bfefff;
-  text-shadow: 0 0 10px rgba(70, 227, 255, 0.6);
+  text-shadow: 0 0 10px color-mix(in srgb, var(--mg-accent) 60%, transparent);
 }
 
 .line-badge {
@@ -153,7 +153,7 @@
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
-  filter: drop-shadow(0 0 18px rgba(70, 227, 255, 0.35));
+  filter: drop-shadow(0 0 18px color-mix(in srgb, var(--mg-accent) 35%, transparent));
 }
 
 .line-hud-count {
