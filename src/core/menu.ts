@@ -94,6 +94,16 @@ export function menuStep(items: readonly MenuItem[], at: number, key: string): n
   return null;
 }
 
+/**
+ * The item a menu that is a choice of one rests on as the keys open it: the one checked, where every item may be and one
+ * alone is; −1 for a menu of things to do, or of switches.
+ */
+export function chosenItem(items: readonly MenuItem[]): number {
+  const checks = items.flatMap((one, i) => (choosable(one) ? [{ i, checked: (one as { checked?: boolean }).checked }] : []));
+  const on = checks.filter((one) => one.checked);
+  return on.length === 1 && checks.length > 1 && checks.every((one) => one.checked !== undefined) ? on[0]!.i : -1;
+}
+
 /** The label an item is shown with: its own, or its command's name. */
 export function labelOf(item: MenuItem, commandName: (id: string) => string | undefined = () => undefined): string {
   if (item.kind === 'separator' || item.kind === 'heading') return '';
@@ -183,11 +193,19 @@ export interface Opened {
   checks?: 'start' | 'end';
   /** Opened by the keyboard (Shift+F10, the menu key): its first item is chosen at once. */
   byKeys: boolean;
+  /** What was pressed to open it (decision 0174): pressed again, it closes. None for one opened at a point. */
+  from?: object | null;
+  /** The press that opened it: asked for again in the same one, it is the app drawing it anew, not a second press. */
+  press?: object | null;
 }
 
 /** The menus an app has, by name, and the one open: one at a time. */
 export class Menus {
   readonly registry = new Registry<MenuSpec>('menus');
+  /** The press in hand and what it was on, said by the binding, so whoever opens a menu from a button need not say. */
+  pressing: (() => { element: object } | null) | null = null;
+  /** Whether the last one closed by a press on what opened it. */
+  again = false;
   private opened: Opened | null = null;
   private heard = new Set<Heard>();
 
@@ -204,11 +222,24 @@ export class Menus {
     return this.opened;
   }
 
-  /** Opens a registered menu at a point or beside a box; false for one not registered, or with nothing in it. */
-  show(id: string, at: Opened['at'], context: string | null = null, byKeys = false, how: Pick<Opened, 'wide' | 'checks'> = {}): boolean {
+  /**
+   * Opens a registered menu at a point or beside a box; false for one not registered, or with nothing in it. Asked again
+   * by another press on what opened it, it closes (decision 0174); from anything else it moves there. Asked again with no
+   * press since (what it holds has come), it is drawn anew where it is.
+   */
+  show(id: string, at: Opened['at'], context: string | null = null, byKeys = false, how: Pick<Opened, 'wide' | 'checks' | 'from'> = {}): boolean {
     const spec = this.registry.get(id);
     if (!spec || !spec.items(context).some(choosable)) return false;
-    this.opened = { id, context, at, byKeys, ...how };
+    const here = this.opened?.id === id && this.opened.context === context ? this.opened : null;
+    const now = this.pressing?.() ?? null;
+    const from = how.from ?? now?.element ?? here?.from ?? null;
+    const press = now ?? (how.from ? null : (here?.press ?? null));
+    if (here && from && here.from === from && (press === null || press !== here.press)) {
+      this.hide();
+      this.again = true;
+      return true;
+    }
+    this.opened = { id, context, at, byKeys, ...how, from, press };
     this.tell();
     return true;
   }
@@ -216,6 +247,7 @@ export class Menus {
   hide(): boolean {
     if (!this.opened) return false;
     this.opened = null;
+    this.again = false;
     this.tell();
     return true;
   }

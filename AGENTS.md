@@ -466,12 +466,15 @@ lit as pointed at; in comment mode a drag drawing an area and its draft with the
 a spot, the arrows and Enter drawing one and Esc leaving it, a press held called off by Esc placing nothing; a resolved
 pin folded away until Show resolved, alike at
 flat),
+`node test/openers.mjs` (everything that opens something, in every view of the demo, the starter and every template,
+pressed twice and ending as it began, by Enter again and by Esc too, saying `aria-expanded`; a double press, a menu
+opened from another button, a right press elsewhere, a menu bar's names; a part added later in it by itself),
 `node test/frame.mjs` (the demo with no strip on its main group, Search among the rail's places, panels meeting on one line, with no rim
 a page to the dock's edges, and the Inbox's count gone once read; the shot `frame-bare`),
 `node test/desktop.mjs` (the frame's desktop chrome as the desktop window frames the demo: nothing in a browser, the
 top claimed, the three buttons flush with the corner and no Tab stops, the palette's commands for them, drag regions, edges, maximised, macOS's room kept) and
 `node test/shots.mjs` (the tabs in every look and the starter, into `docs/shots/`; look at them, and commit them).
-All one hundred and sixty use `src/check/browser.mjs`.
+All one hundred and sixty-two use `src/check/browser.mjs`.
 
 **Shots are held to baselines** (0026): every shot a check takes is compared with its baseline in
 `docs/shots/baseline/` as a person sees it (anti-aliasing forgiven, canvases and running figures hidden), and the
@@ -545,6 +548,8 @@ never a deletion.
   denies all, one test binary (`tests/suite`), offline with cached crates only. `desktop/README.md` says the rest.
 - **A side menu or sheet is a drawer** (0011): registered in `app.drawers` (its command and key come with it) and
   drawn by `AppDrawer`, or `Drawer` for state the app keeps; never a panel of an app's own with its own focus rules.
+- **What opened it closes it** (0174): a part that opens something is put away through `usePutAway` (`src/preact/opener.ts`),
+  `Popover` or `app.menus`, never by a listener of its own, and its button says `aria-haspopup` and `aria-expanded`.
 - **What opens and closes goes through presence** (0009): never `return null` the moment it is closed; wrap it in
   `<Presence>` (or `usePresence`), so it leaves softly and the tier and the motion decide whether it moves.
 - **Frame rules** as Mythwright keeps them: a drag writes at most once a frame and tells its owner on release; a

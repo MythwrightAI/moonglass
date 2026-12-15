@@ -235,6 +235,8 @@ export function IconButton({ label, icon, onPress, pressed, count, marked, words
       aria-pressed={pressed}
       aria-disabled={disabled ? true : undefined}
       aria-haspopup={menu ? 'menu' : undefined}
+      // Open, the menu says so on it itself.
+      aria-expanded={menu ? false : undefined}
       data-menu={disabled ? undefined : menu}
       data-menu-context={menu ? menuContext : undefined}
       // A line's ⋯ says nothing pointed at: a tip at a line's end would lie over what is beside it.

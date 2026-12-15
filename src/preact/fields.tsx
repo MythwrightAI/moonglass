@@ -13,6 +13,7 @@ import type { Day } from '../core/field.ts';
 import { colourWritten, dateStep, hexOf, monthGrid, offered, partsOf, readColourAlpha, readDay, tagKey } from '../core/field.ts';
 import { ColourPicker, swatchGround, usePicked } from './colourpicker.tsx';
 import { menuPlace, menuStep, typeahead } from '../core/menu.ts';
+import { usePutAway } from './opener.ts';
 import { presenceProps, usePresence } from './presence.tsx';
 
 let made = 0;
@@ -155,7 +156,10 @@ function holderOf(element: HTMLElement): HTMLElement | null {
   return null;
 }
 
-/** A popup below `anchor`, by presence, closed by a press outside it or `close`; placed before it is painted. */
+/**
+ * A popup below `anchor`, by presence, closed by a press outside it, by one on the button that opened it (decision 0174),
+ * or `close`; placed before it is painted.
+ */
 export function Popover({ open, anchor, close, class: own, label, role = 'dialog', children }: { open: boolean; anchor: () => HTMLElement | null; close: () => void; class?: string; label: string; role?: string; children: ComponentChildren }) {
   const shown = usePresence(open, { kind: 'pop', origin: 'top left' });
   const pane = useRef<HTMLDivElement>(null);
@@ -178,15 +182,7 @@ export function Popover({ open, anchor, close, class: own, label, role = 'dialog
     element.style.left = `${Math.round(place.x) + room.left - origin.left}px`;
     element.style.top = `${Math.round(place.y) + room.top - origin.top}px`;
   });
-  useEffect(() => {
-    if (!open) return;
-    const away = (event: PointerEvent) => {
-      const target = event.target as Node;
-      if (!pane.current?.contains(target) && !anchor()?.contains(target)) close();
-    };
-    window.addEventListener('pointerdown', away, true);
-    return () => window.removeEventListener('pointerdown', away, true);
-  }, [open]);
+  usePutAway(open, () => pane.current, close, anchor);
   if (!shown.rendered) return null;
   return (
     <div {...presenceProps(shown, `mg-popup${own ? ` ${own}` : ''}`)} ref={pane} role={role as 'dialog'} aria-label={label}>
@@ -441,7 +437,7 @@ export function DateField({ value, onChange, onProblem, label, today = new Date(
           if (event.key === 'ArrowDown' && event.altKey) (event.preventDefault(), setAt(value ?? today), setOpen(true));
         }}
       />
-      <button type="button" class="mg-field-button" aria-label={`Choose ${label.toLowerCase()} in a calendar`} aria-expanded={open} onClick={() => (setAt(value ?? today), setOpen(!open))}>
+      <button type="button" class="mg-field-button" aria-label={`Choose ${label.toLowerCase()} in a calendar`} aria-haspopup="dialog" aria-expanded={open} onClick={() => (setAt(value ?? today), setOpen(!open))}>
         <svg viewBox="0 0 16 16" aria-hidden="true">
           <path d="M3 4h10v9H3zM3 7h10M6 2.5v3M10 2.5v3" />
         </svg>
@@ -513,7 +509,7 @@ export function ColourField({ value, onChange, label, swatches = [], alpha = fal
   const shut = () => (setOpen(false), holder.current?.querySelector<HTMLElement>('.mg-colour-swatch')?.focus());
   return (
     <div ref={holder} class="mg-colourfield">
-      <button type="button" class="mg-colour-swatch" style={swatchGround(value)} aria-label={`Choose ${label.toLowerCase()}: ${value}`} aria-expanded={open} onClick={() => setOpen(!open)} />
+      <button type="button" class="mg-colour-swatch" style={swatchGround(value)} aria-label={`Choose ${label.toLowerCase()}: ${value}`} aria-haspopup="dialog" aria-expanded={open} onClick={() => setOpen(!open)} />
       <input
         id={id}
         class="mg-input"

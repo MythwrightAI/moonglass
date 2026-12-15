@@ -16,6 +16,7 @@ import { formatKeysSaid } from './composertools.tsx';
 import { EmojiPicker, type EmojiPickerProps } from './emoji.tsx';
 import { Popover } from './fields.tsx';
 import { OnBody } from './onbody.tsx';
+import { focusOpened, pressedAgain } from './opener.ts';
 
 /** A second way to send beside Send, as Mythwright's Ask them to discuss: its words, shorter words for a narrow bar, its tip. */
 export interface SecondSend {
@@ -123,13 +124,13 @@ export function BarMenu({ open, opener, label, lines, choose, close, checked }: 
   const list = useRef<HTMLDivElement>(null);
   const choice = checked !== undefined;
   useEffect(() => {
-    if (open) requestAnimationFrame(() => (list.current?.querySelector<HTMLElement>('[aria-checked="true"]') ?? list.current?.querySelector<HTMLElement>('[role^="menuitem"]'))?.focus({ preventScroll: true }));
+    if (open) requestAnimationFrame(() => focusOpened(list.current, '[role^="menuitem"]'));
   }, [open]);
   const onKeyDown = (event: KeyboardEvent) => {
     const all = [...(list.current?.querySelectorAll<HTMLElement>('[role^="menuitem"]') ?? [])];
     const at = all.indexOf(document.activeElement as HTMLElement);
-    const to = { ArrowDown: at + 1, ArrowUp: at - 1, Home: 0, End: all.length - 1 }[event.key];
-    if (event.key === 'Escape') {
+    const to = { ArrowDown: at + 1, ArrowUp: Math.max(at, 0) - 1, Home: 0, End: all.length - 1 }[event.key];
+    if (event.key === 'Escape' || pressedAgain(event, list.current)) {
       event.preventDefault();
       event.stopPropagation();
       close();

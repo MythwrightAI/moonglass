@@ -113,6 +113,7 @@ try {
   await page.keyboard.press('Enter');
   await page.waitForSelector('.mg-menu-layer[data-presence="shown"] .mg-menu .mg-menu-item');
   await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('ArrowDown');
   await page.keyboard.press('Enter');
   await page.waitForFunction(() => [...document.querySelectorAll('.mg-toast')].some((one) => one.textContent.includes('color.ground: reference copied')), null, { timeout: 5000 });
   said(true, "Enter opens the row's menu, and an item runs for that row");

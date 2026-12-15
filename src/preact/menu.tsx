@@ -3,7 +3,8 @@
 // has the keyboard, a long press on a touch screen at the finger. The keyboard is in it as it opens: ↑ ↓ Home End move
 // (skipping what cannot be chosen), letters jump to what starts with them, → opens a submenu and ← closes it, Enter
 // and Space choose, Esc and Tab close it and give the keyboard back. A submenu opens as the pointer rests on its item,
-// and stays open while the pointer crosses other items on its way there. The rules are the core's (`src/core/menu.ts`).
+// and stays open while the pointer crosses other items on its way there. A press on the button that opened one, or Enter
+// or Space again, closes it (decision 0174). The rules are the core's (`src/core/menu.ts`).
 //
 //   app.menus.add({ id: 'row', title: 'Row', items: (id) => [{ id: 'open', command: 'row.open' }, { id: 'remove', label: 'Remove', run: () => remove(id) }] });
 //   <li data-menu="row" data-menu-context={row.id}>…</li>                    // Workbench draws the menu
@@ -15,7 +16,8 @@ import type { MoonGlass } from '../core/app.ts';
 import { keysOf } from '../core/commands.ts';
 import type { Box, MenuHead, MenuItem, MenuLook } from '../core/menu.ts';
 import { tooltip } from '../core/tooltip.ts';
-import { choosable, headingFor, labelOf, menuPlace, menuStep, submenuPlace, typeahead } from '../core/menu.ts';
+import { choosable, chosenItem, headingFor, labelOf, menuPlace, menuStep, submenuPlace, typeahead } from '../core/menu.ts';
+import { hearOpeners, pressed, usePutAway } from './opener.ts';
 import { mac } from './palette.tsx';
 import { presenceProps, usePresence } from './presence.tsx';
 import { useHeard } from './workbench.tsx';
@@ -44,14 +46,32 @@ export function AppMenus({ app }: { app: MoonGlass }) {
   // keyboard goes back to what opened it: the element that says `data-menu`, or what had the keyboard as a part of the
   // kit opened it by `app.menus.show` (a line's choices).
   const opens = useRef(0);
+  const by = useRef<'pointer' | 'enter' | 'arrow' | null>(null);
   if (app.menus.open && app.menus.open !== last.current) {
     opens.current += 1;
     const had = document.activeElement instanceof HTMLElement && !document.activeElement.closest('.mg-menu') ? document.activeElement : null;
-    opener.current = pending.current ?? had;
+    const from = app.menus.open.from;
+    opener.current = pending.current ?? (from instanceof HTMLElement ? from : had);
+    by.current = from ? (pressed()?.by ?? null) : null;
     pending.current = null;
   }
   if (app.menus.open) last.current = app.menus.open;
   const shown = usePresence(Boolean(app.menus.open), { kind: 'pop', origin: 'top left' });
+
+  useEffect(() => {
+    app.menus.pressing = pressed;
+    return () => void (app.menus.pressing = null);
+  }, [app]);
+  useEffect(hearOpeners, []);
+  // Closed by a press on the button that opened it, the keyboard is back on that.
+  const from = app.menus.open?.from;
+  useEffect(() => {
+    if (!(from instanceof HTMLElement)) return;
+    return () => {
+      const at = document.activeElement;
+      if (app.menus.again && from.isConnected && (!at || at === document.body || at.closest('.mg-menu'))) from.focus();
+    };
+  }, [from]);
 
   useEffect(() => {
     const target = (at: EventTarget | null) => (at instanceof Element ? at.closest<HTMLElement>('[data-menu]') : null);
@@ -104,14 +124,14 @@ export function AppMenus({ app }: { app: MoonGlass }) {
   };
   return (
     <div {...presenceProps(shown, 'mg-menu-layer')}>
-      <MenuList key={opens.current} app={app} items={spec.items(now.context)} label={spec.title} at={now.at} first={now.byKeys} close={close} level={0} wide={now.wide} width={spec.width ?? (spec.look === 'column' ? COLUMN_WIDTH : undefined)} checks={now.checks ?? (spec.look ? 'end' : undefined)} look={spec.look} initials={spec.initials} head={spec.head?.(now.context) ?? undefined} />
+      <MenuList key={opens.current} app={app} items={spec.items(now.context)} label={spec.title} at={now.at} first={now.byKeys && by.current !== 'enter'} resting={by.current === 'enter'} showing={Boolean(app.menus.open)} close={close} level={0} wide={now.wide} width={spec.width ?? (spec.look === 'column' ? COLUMN_WIDTH : undefined)} checks={now.checks ?? (spec.look ? 'end' : undefined)} look={spec.look} initials={spec.initials} head={spec.head?.(now.context) ?? undefined} />
     </div>
   );
 }
 
-function MenuList({ app, items, label, at, first, close, level, back, wide, width, checks = 'start', look, initials, head }: { app: MoonGlass; items: readonly MenuItem[]; label: string; at: { x: number; y: number } | Box; first: boolean; close: (giveBack: boolean) => void; level: number; back?: () => void; wide?: number; width?: number; checks?: 'start' | 'end'; look?: MenuLook; initials?: (name: string) => string; head?: MenuHead }) {
+function MenuList({ app, items, label, at, first, resting = false, showing = false, close, level, back, wide, width, checks = 'start', look, initials, head }: { app: MoonGlass; items: readonly MenuItem[]; label: string; at: { x: number; y: number } | Box; first: boolean; resting?: boolean; showing?: boolean; close: (giveBack: boolean) => void; level: number; back?: () => void; wide?: number; width?: number; checks?: 'start' | 'end'; look?: MenuLook; initials?: (name: string) => string; head?: MenuHead }) {
   const list = useRef<HTMLDivElement>(null);
-  const [active, setActive] = useState(first ? (menuStep(items, -1, 'Home') ?? -1) : -1);
+  const [active, setActive] = useState(first ? (menuStep(items, -1, 'Home') ?? -1) : resting ? chosenItem(items) : -1);
   const [sub, setSub] = useState<{ index: number; byKeys: boolean } | null>(null);
   const typed = useRef({ word: '', at: 0 });
   const pointer = useRef<{ x: number; y: number } | null>(null);
@@ -134,13 +154,8 @@ function MenuList({ app, items, label, at, first, close, level, back, wide, widt
     element.focus();
   }, []);
   useEffect(() => () => void (opening.current && clearTimeout(opening.current)), []);
-  // Outside it, a press closes every menu (the root's list hears it).
-  useEffect(() => {
-    if (level > 0) return;
-    const away = (event: PointerEvent) => !(event.target as Element | null)?.closest?.('.mg-menu') && close(false);
-    window.addEventListener('pointerdown', away, true);
-    return () => window.removeEventListener('pointerdown', away, true);
-  }, []);
+  // Outside it, a press closes every menu (the root's list hears it), and so does one on what opened it.
+  usePutAway(showing, () => list.current?.parentElement, () => close(false), undefined, () => app.menus.open?.from);
   useEffect(() => {
     if (active >= 0) list.current?.querySelector<HTMLElement>(`[data-index="${active}"]`)?.scrollIntoView?.({ block: 'nearest' });
   }, [active]);
@@ -188,7 +203,8 @@ function MenuList({ app, items, label, at, first, close, level, back, wide, widt
     }
     if (event.key === 'Enter' || event.key === ' ') {
       event.preventDefault();
-      return choose(active, true);
+      // With nothing lit, pressed again, it closes.
+      return active < 0 ? close(true) : choose(active, true);
     }
     if (event.key === 'ArrowRight' && items[active]?.kind !== 'separator' && (items[active] as { items?: unknown })?.items) {
       event.preventDefault();

@@ -205,6 +205,7 @@ try {
   await page.keyboard.press('Enter');
   await page.waitForSelector('.mg-menu:not([data-presence="leaving"]) [role^="menuitem"]', { timeout: 3000 }).catch(() => {});
   const byKeys = await menuItems();
+  await page.keyboard.press('ArrowDown');
   await page.keyboard.press('Enter');
   await page.waitForFunction(() => [...document.querySelectorAll('.mg-toast')].some((one) => one.textContent.includes('The rules for')), null, { timeout: 3000 }).catch(() => {});
   const ran = await page.evaluate(() => [...document.querySelectorAll('.mg-toast')].map((one) => one.textContent).find((one) => one.includes('The rules for')));

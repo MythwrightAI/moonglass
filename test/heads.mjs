@@ -190,6 +190,7 @@ try {
   await page.keyboard.press('Enter');
   await waitMenu();
   await page.waitForFunction(() => document.activeElement?.closest('.mg-menu:not([data-presence="leaving"])'), null, { timeout: 3000 }).catch(() => {});
+  await page.keyboard.press('ArrowDown');
   await page.keyboard.press('Enter');
   await menuGone();
   await page.waitForFunction(() => [...document.querySelectorAll('.mg-toast')].some((one) => one.textContent.includes('A new inspection')), null, { timeout: 3000 }).catch(() => {});

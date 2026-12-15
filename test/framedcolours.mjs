@@ -1,5 +1,5 @@
 // The Framed colours page (moonglass-102, 115; decision 0161): a page in a frame of no origin says its palette, and the
-// bar over it shows a swatch each with its name; a press (or Enter, or a double press) opens the swatch's picker under
+// bar over it shows a swatch each with its name; a press (or Enter) opens the swatch's picker under
 // it while the rest of the bar and the app's tool stay where they were, the swatch marked only by its words lightening;
 // the frame takes the colour as it is moved and as hex is typed in the picker, a six-digit colour keeping the variable's
 // own transparency; Esc puts it back with the keys on the swatch again, a press outside keeps it; Reset puts the page's
@@ -108,8 +108,10 @@ try {
   said(kept, 'a press outside keeps the colour and closes the picker');
 
   await page.dblclick(swatch('panel'));
-  const byDouble = await page.waitForSelector(`${picker} .mg-swatch-head .mg-input`, { timeout: 3000 }).then(() => true, () => false);
-  said(byDouble, 'a double press opens it too, and leaves it open');
+  const byDouble = await until(async () => (await page.locator(picker).count()) === 0);
+  said(byDouble, 'a double press ends as it began, closed');
+  await page.click(swatch('panel'));
+  await page.waitForSelector(`${picker} .mg-swatch-head .mg-input`, { timeout: 3000 });
   await page.locator(`${picker} .mg-swatch-head .mg-input`).fill('#102030');
   said(await until(async () => (await variable('--panel')) === 'rgba(16, 32, 48, 0.8)'), `a six-digit colour keeps the variable's own transparency (${await variable('--panel')})`);
   await page.keyboard.press('Enter');

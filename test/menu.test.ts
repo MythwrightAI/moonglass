@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { MoonGlass } from '../src/core/app.ts';
 import { dock, group, split } from '../src/core/dock.ts';
 import type { MenuItem } from '../src/core/menu.ts';
-import { choosable, headingFor, labelOf, menuPlace, menuStep, Menus, submenuPlace, typeahead } from '../src/core/menu.ts';
+import { choosable, chosenItem, headingFor, labelOf, menuPlace, menuStep, Menus, submenuPlace, typeahead } from '../src/core/menu.ts';
 
 const items: MenuItem[] = [
   { id: 'cut', label: 'Cut' },
@@ -70,6 +70,59 @@ test('a menu with nothing to choose does not open; one at a time', () => {
   assert.equal(menus.show('row', { x: 0, y: 0 }, 'r1'), true);
   assert.equal(menus.open?.context, 'r1');
   assert.equal(menus.hide(), true);
+  assert.equal(menus.open, null);
+});
+
+test('a choice of one rests on the one checked as the keys open it; a menu of things to do, or of switches, on none', () => {
+  const run = () => undefined;
+  const item = (id: string, checked?: boolean) => ({ id, label: id, run, ...(checked === undefined ? {} : { checked }) });
+  assert.equal(chosenItem([item('a', false), { kind: 'separator' }, item('b', true), item('c', false)]), 2);
+  assert.equal(chosenItem([item('a'), item('b')]), -1);
+  assert.equal(chosenItem([item('a', true), item('b', true)]), -1, 'switches');
+  assert.equal(chosenItem([item('a'), item('b', true)]), -1, 'one switch among things to do');
+});
+
+test('a press on what opened a menu closes it; from another thing it moves there, and at a point it opens anew', () => {
+  const menus = new Menus();
+  const [one, other] = [{}, {}];
+  // Each press is one of its own, whatever it is on.
+  let pressing: { element: object } | null = null;
+  const press = (element: object | null) => void (pressing = element && { element });
+  menus.pressing = () => pressing;
+  press(one);
+  menus.add({ id: 'row', title: 'Row', items: () => [{ id: 'open', label: 'Open' }] });
+  const at = { x: 0, y: 0 };
+  assert.equal(menus.show('row', at), true);
+  assert.equal(menus.open?.from, one);
+  // Asked for again in the same press, as what it holds comes: drawn anew, still open.
+  assert.equal(menus.show('row', at), true);
+  assert.equal(menus.open?.from, one);
+  // So too once the press is past, with a key pressed in the menu since.
+  press(null);
+  assert.equal(menus.show('row', at), true);
+  assert.equal(menus.open?.from, one);
+  press(one);
+  assert.equal(menus.show('row', at), true);
+  assert.deepEqual([menus.open, menus.again], [null, true]);
+  // Opened from one, then from another: there. The same button with another thing's menu: that one's.
+  press(one);
+  menus.show('row', at);
+  press(other);
+  menus.show('row', at);
+  assert.equal(menus.open?.from, other);
+  press(other);
+  menus.show('row', at, 'r2');
+  assert.equal(menus.open?.context, 'r2');
+  menus.hide();
+  assert.equal(menus.again, false);
+  // A right press has nothing pressed to close it by: again, it moves.
+  press(null);
+  menus.show('row', at);
+  menus.show('row', { x: 5, y: 5 });
+  assert.deepEqual(menus.open?.at, { x: 5, y: 5 });
+  // Handed over by whoever opens it, where the binding cannot tell.
+  menus.show('row', at, null, false, { from: one });
+  menus.show('row', at, null, false, { from: one });
   assert.equal(menus.open, null);
 });
 

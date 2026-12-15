@@ -13,6 +13,7 @@ import { FORMAT_DROPS, FORMAT_SAID, foldTools } from '../core/format.ts';
 import { tooltip } from '../core/tooltip.ts';
 import { Glyph } from './glyphs.tsx';
 import { BarMenu } from './composerbar.tsx';
+import { focusOpened, pressedAgain, usePutAway } from './opener.ts';
 import { mac } from './palette.tsx';
 import { presenceProps, usePresence } from './presence.tsx';
 
@@ -108,16 +109,19 @@ export function ComposerTools({ tools: given, groups, use, disabled, kinds, kind
   const extra = (kinds?.length ? KINDS_WIDTH + 1 : 0) + Math.max(0, runs.filter((one) => one.length).length - 1) * RULE;
   const { kept, dropped } = foldTools(tools, FORMAT_DROPS, room - extra, width, width);
   useLayoutEffect(() => {
-    if (!open) return;
-    list.current?.querySelector<HTMLElement>('[role="menuitem"]')?.focus();
-    const away = (event: PointerEvent) => !row.current?.contains(event.target as Node) && setOpen(false);
-    window.addEventListener('pointerdown', away, true);
-    return () => window.removeEventListener('pointerdown', away, true);
+    if (open) focusOpened(list.current, '[role="menuitem"]');
   }, [open]);
+  usePutAway(open, () => list.current, () => setOpen(false), () => row.current);
   const onMenuKey = (event: KeyboardEvent) => {
+    if (pressedAgain(event, list.current)) {
+      event.preventDefault();
+      setOpen(false);
+      row.current?.querySelector<HTMLElement>('.mg-composer-more')?.focus();
+      return;
+    }
     const all = [...(list.current?.querySelectorAll<HTMLElement>('[role="menuitem"]') ?? [])];
     const at = all.indexOf(document.activeElement as HTMLElement);
-    const to = { ArrowDown: at + 1, ArrowUp: at - 1, Home: 0, End: all.length - 1 }[event.key];
+    const to = { ArrowDown: at + 1, ArrowUp: Math.max(at, 0) - 1, Home: 0, End: all.length - 1 }[event.key];
     if (event.key === 'Escape') {
       event.preventDefault();
       event.stopPropagation();

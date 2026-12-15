@@ -15,6 +15,7 @@ import { keysOf } from '../core/commands.ts';
 import type { MoonGlass } from '../core/app.ts';
 import type { Group } from '../core/dock.ts';
 import { activate } from '../core/dock.ts';
+import { usePutAway } from './opener.ts';
 import type { Presented } from './presence.tsx';
 import { presenceProps, usePresence } from './presence.tsx';
 import { justDropped, pressTab } from './tabdrag.ts';
@@ -149,13 +150,12 @@ export function TabStrip({ app, group, icon }: { app: MoonGlass; group: Group; i
 
 function TabList({ app, group, icon, shown, done, pick }: { app: MoonGlass; group: Group; icon?: (glyph: string) => ComponentChildren; shown: Presented; done: () => void; pick: (id: string) => void }) {
   const menu = useRef<HTMLUListElement>(null);
+  // Leaving, it is no longer there to be clicked away from; opened again while it leaves, it takes the keyboard again.
+  const there = shown.phase !== 'leaving';
   useLayoutEffect(() => {
-    menu.current?.querySelector<HTMLElement>('[aria-checked="true"], [role="menuitemradio"]')?.focus();
-    // Leaving, it is no longer there to be clicked away from.
-    const away = (event: PointerEvent) => !menu.current?.inert && !menu.current?.parentElement?.contains(event.target as Node) && done();
-    window.addEventListener('pointerdown', away, true);
-    return () => window.removeEventListener('pointerdown', away, true);
-  }, []);
+    if (there) menu.current?.querySelector<HTMLElement>('[aria-checked="true"], [role="menuitemradio"]')?.focus();
+  }, [there]);
+  usePutAway(there, () => menu.current, done);
   const onKeyDown = (event: KeyboardEvent) => {
     const items = [...(menu.current?.querySelectorAll<HTMLElement>('[role="menuitemradio"]') ?? [])];
     const at = items.indexOf(document.activeElement as HTMLElement);
@@ -164,6 +164,7 @@ function TabList({ app, group, icon, shown, done, pick }: { app: MoonGlass; grou
       event.preventDefault();
       event.stopPropagation();
       done();
+      menu.current?.parentElement?.querySelector<HTMLElement>('.mg-tabs-all-button')?.focus();
     } else if (to !== undefined) {
       event.preventDefault();
       items[(to + items.length) % items.length]?.focus();

@@ -52,7 +52,6 @@ export function SettingsLines({ label, groups, at = null, app, look }: SettingsL
   );
   const openChoices = (line: SettingLine, from: HTMLElement, byKeys: boolean) => {
     if (!app) return;
-    if (app.menus.open?.id === menu && app.menus.open.context === line.id) return void app.menus.hide();
     const box = from.getBoundingClientRect();
     app.menus.show(menu, { left: box.left, top: box.top, width: box.width, height: box.height }, line.id, byKeys, { wide: Math.round(box.width), checks: 'end' });
   };
@@ -180,6 +179,7 @@ function Line({ line, resting, onFocus, onChoices }: { line: SettingLine; restin
       aria-checked={line.on !== undefined ? line.on : undefined}
       aria-disabled={line.disabled ? true : undefined}
       aria-haspopup={choosing ? 'menu' : undefined}
+      aria-expanded={choosing ? false : undefined}
       aria-label={lineSaid(line)}
       {...(why ? tooltip(why) : {})}
       onFocus={onFocus}

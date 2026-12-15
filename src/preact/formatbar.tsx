@@ -11,13 +11,14 @@
 //     menu: inkMenu('text', ink) }]} onTool={(id, line) => apply(id, line)} onPutAway={() => setChosen(null)} />
 
 import type { ComponentChildren } from 'preact';
-import { useLayoutEffect, useRef, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import type { BarMenu, InkSide, WordInk } from '../core/inks.ts';
 import { barMenuAt } from '../core/inks.ts';
 import type { Boxed } from '../core/writing.ts';
 import { overWords } from '../core/writing.ts';
 import { tooltip } from '../core/tooltip.ts';
 import { OnBody } from './onbody.tsx';
+import { focusOpened, hearOpeners, pressedAgain } from './opener.ts';
 import { room, useKeysFirst } from './writing.tsx';
 
 /** A tool of the bar over chosen words: its words or its glyph, pressed where the words wear it, its keys said in its tip. */
@@ -89,8 +90,7 @@ export function FormatBar({ words, tools, onTool, onPutAway, onBack, link = null
   // A menu opened by the keys takes them, on what the words are or its first line.
   useLayoutEffect(() => {
     if (!opened?.byKeys) return;
-    const menu = bar.current?.querySelector('.mg-format-menu');
-    (menu?.querySelector<HTMLElement>('[aria-checked="true"]') ?? menu?.querySelector<HTMLElement>('button'))?.focus();
+    focusOpened(bar.current?.querySelector<HTMLElement>('.mg-format-menu'), 'button');
   }, [opened]);
   // The link box, opened, takes the keys with where the link leads chosen.
   useLayoutEffect(() => {
@@ -104,11 +104,13 @@ export function FormatBar({ words, tools, onTool, onPutAway, onBack, link = null
     setOpened(null);
     if (focusOpener && id) bar.current?.querySelector<HTMLElement>(`.mg-format-tool[data-tool="${CSS.escape(id)}"]`)?.focus();
   };
+  useEffect(hearOpeners, []);
   useKeysFirst(open, (event) => {
     const held = bar.current;
     const inBar = held?.contains(document.activeElement) ?? false;
     const inMenu = held?.querySelector('.mg-format-menu')?.contains(document.activeElement) ?? false;
     const inLink = held?.querySelector('.mg-format-link')?.contains(document.activeElement) ?? false;
+    if (pressedAgain(event, held?.querySelector<HTMLElement>('.mg-format-menu'))) return (shut(true), true);
     if (event.key === 'F10' && event.altKey) return (held?.querySelector<HTMLElement>('.mg-format-tool')?.focus(), true);
     if (event.key === 'Escape') {
       if (menuTool?.menu) shut(inBar);
@@ -122,7 +124,7 @@ export function FormatBar({ words, tools, onTool, onPutAway, onBack, link = null
     if (inMenu && ['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) {
       const lines = [...(held?.querySelectorAll<HTMLElement>('.mg-format-menu button') ?? [])];
       const here = lines.indexOf(document.activeElement as HTMLElement);
-      const to = event.key === 'Home' ? 0 : event.key === 'End' ? lines.length - 1 : (here + (event.key === 'ArrowDown' ? 1 : lines.length - 1)) % lines.length;
+      const to = event.key === 'Home' ? 0 : event.key === 'End' ? lines.length - 1 : (event.key === 'ArrowDown' ? here + 1 : Math.max(here, 0) + lines.length - 1) % lines.length;
       lines[to]?.focus();
       return true;
     }

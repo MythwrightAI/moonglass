@@ -13,6 +13,7 @@ import { keysOf } from '../core/commands.ts';
 import { groupOf } from '../core/dock.ts';
 import type { TemplateInfo, TemplateLayout, TemplateOptions } from '../core/templates.ts';
 import { layoutOf, optionsOf, readLayout, startingDock } from '../core/templates.ts';
+import { focusOpened, hearOpeners, pressedAgain } from '../preact/opener.ts';
 import type { Tier } from '../core/tiers.ts';
 import { applyTheme, applyTier, TIERS } from '../core/tiers.ts';
 import { bridgeTour } from '../core/tourbridge.ts';
@@ -351,24 +352,27 @@ function MenuBar({ app, menus }: { app: MoonGlass; menus: Menu[] }) {
     setOpen(null);
     if (focusBack) (before.current as HTMLElement | null)?.focus?.();
   };
+  const listed = () => bar.current?.querySelector<HTMLElement>('.tpl-menu-list:not([data-presence="leaving"])') ?? null;
+  useEffect(hearOpeners, []);
   useEffect(() => {
     if (open === null) return;
     const away = (event: PointerEvent) => {
       if (!bar.current?.contains(event.target as Node)) shut(false);
     };
     addEventListener('pointerdown', away, true);
-    requestAnimationFrame(() => bar.current?.querySelector<HTMLElement>('.tpl-menu-list [role^="menuitem"]')?.focus());
+    requestAnimationFrame(() => focusOpened(listed(), '[role^="menuitem"]'));
     return () => removeEventListener('pointerdown', away, true);
   }, [open]);
   const pressed = (event: KeyboardEvent) => {
+    if (open === null) return;
     const items = [...(bar.current?.querySelectorAll<HTMLElement>('.tpl-menu-list [role^="menuitem"]') ?? [])];
     const at = items.indexOf(document.activeElement as HTMLElement);
-    const go = (by: number) => items[(at + by + items.length) % items.length]?.focus();
-    if (event.key === 'Escape') shut();
+    const go = (by: number) => items[((at < 0 && by < 0 ? 0 : at) + by + items.length) % items.length]?.focus();
+    if (event.key === 'Escape' || pressedAgain(event, listed())) shut();
     else if (event.key === 'ArrowDown') go(1);
     else if (event.key === 'ArrowUp') go(-1);
-    else if (event.key === 'ArrowRight' && open !== null) setOpen((open + 1) % menus.length);
-    else if (event.key === 'ArrowLeft' && open !== null) setOpen((open - 1 + menus.length) % menus.length);
+    else if (event.key === 'ArrowRight') setOpen((open + 1) % menus.length);
+    else if (event.key === 'ArrowLeft') setOpen((open - 1 + menus.length) % menus.length);
     else return;
     event.preventDefault();
     event.stopPropagation();
@@ -387,7 +391,7 @@ function MenuBar({ app, menus }: { app: MoonGlass; menus: Menu[] }) {
               if (open === null) before.current = document.activeElement;
               setOpen(open === i ? null : i);
             }}
-            onPointerEnter={() => open !== null && open !== i && setOpen(i)}
+            onPointerEnter={(event) => event.pointerType === 'mouse' && open !== null && open !== i && setOpen(i)}
           >
             {menu.name}
           </button>

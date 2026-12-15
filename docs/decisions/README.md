@@ -219,3 +219,4 @@ that exists, and this index to every entry with its status and date.
 | [0171](0171-a-diagram-the-app-reads-and-the-kit-lays-out.md) | A diagram the app reads and the kit lays out | accepted | 2026-12-15 |
 | [0172](0172-a-3d-model-on-its-stage.md) | A 3D model on its stage | accepted | 2026-12-15 |
 | [0173](0173-a-pin-on-an-area.md) | A pin on an area | accepted | 2026-12-15 |
+| [0174](0174-what-opened-it-closes-it.md) | What opened it closes it | accepted | 2026-12-15 |

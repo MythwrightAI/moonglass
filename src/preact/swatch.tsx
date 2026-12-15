@@ -58,7 +58,6 @@ export function Swatch({ value, onChange, label, onPress, picker = true, alpha =
   }, [open]);
   const named = children !== undefined && children !== null && children !== false;
   const sized = size ? { width: `${size}px`, height: `${size}px` } : {};
-  // Open, a press on the swatch again (the second of a double press) leaves it open and what Esc puts back as it was.
   const begin = () => {
     if (!opens || open) return;
     before.current = value;
@@ -82,8 +81,9 @@ export function Swatch({ value, onChange, label, onPress, picker = true, alpha =
         aria-expanded={opens ? open : undefined}
         data-swatch=""
         {...marks}
-        onClick={() => (pressOpens && opens ? begin() : onPress?.())}
-        onDblClick={begin}
+        // Open, a press on it closes the picker, whose own rule it is (decision 0174).
+        onClick={() => (open ? undefined : pressOpens && opens ? begin() : onPress?.())}
+        onDblClick={pressOpens ? undefined : begin}
         onKeyUp={(event) => opens && event.key === ' ' && event.preventDefault()}
         onKeyDown={(event) => {
           // The keys back on the swatch with its picker open (a second press put them there): Esc still puts it back.
@@ -91,7 +91,8 @@ export function Swatch({ value, onChange, label, onPress, picker = true, alpha =
           if (!opens || (event.key !== 'Enter' && event.key !== ' ')) return;
           event.preventDefault();
           event.stopPropagation();
-          begin();
+          if (open) end(true);
+          else begin();
         }}
         {...tooltip(opens ? `${label}: ${value}. ${pressOpens ? 'Press' : 'Double press'}, Enter or Space to change it` : `${label}: ${value}`)}
       >

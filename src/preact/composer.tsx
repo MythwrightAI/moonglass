@@ -17,6 +17,7 @@ import { ClipMark, ComposerBar } from './composerbar.tsx';
 import { EmojiFace } from './emoji.tsx';
 import type { ComponentChildren } from 'preact';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
+import { focusOpened, pressedAgain, usePutAway } from './opener.ts';
 import type { Presented } from './presence.tsx';
 import { presenceProps, usePresence } from './presence.tsx';
 import type { Offer } from '../core/compose.ts';
@@ -420,6 +421,7 @@ export function Composer({ onSend, placeholder = 'Write a message', label = 'Mes
     }
   };
 
+  const attachButton = useRef<HTMLButtonElement>(null);
   const plus = () => (actions.length ? setMenu(!menu) : picker.current?.click());
   // A formatting tool used on what is chosen, the caret or the choice put where the tool says, the keyboard kept.
   const useTool = (tool: FormatTool) => {
@@ -492,6 +494,7 @@ export function Composer({ onSend, placeholder = 'Write a message', label = 'Mes
   const plusButton = (
     <div class="mg-composer-plus">
       <button
+        ref={attachButton}
         type="button"
         class={barred ? 'mg-composer-button mg-composer-attach' : 'mg-composer-button'}
         aria-label="Attach"
@@ -517,6 +520,10 @@ export function Composer({ onSend, placeholder = 'Write a message', label = 'Mes
           done={() => {
             setMenu(false);
             field.current?.focus();
+          }}
+          back={() => {
+            setMenu(false);
+            attachButton.current?.focus();
           }}
         />
       )}
@@ -648,23 +655,24 @@ export function Composer({ onSend, placeholder = 'Write a message', label = 'Mes
   );
 }
 
-function ComposerMenu({ items, done, hands, shown }: { items: readonly ComposerAction[]; done: () => void; hands: ComposerHands; shown: Presented }) {
+function ComposerMenu({ items, done, back, hands, shown }: { items: readonly ComposerAction[]; done: () => void; back: () => void; hands: ComposerHands; shown: Presented }) {
   const list = useRef<HTMLUListElement>(null);
+  // Leaving, it is no longer there to be clicked away from (and the field is not taken back from where one clicked);
+  // opened again while it leaves, it takes the keyboard again.
+  const there = shown.phase !== 'leaving';
   useLayoutEffect(() => {
-    list.current?.querySelector<HTMLElement>('[role="menuitem"]')?.focus();
-    // Leaving, it is no longer there to be clicked away from (and the field is not taken back from where one clicked).
-    const away = (event: PointerEvent) => !list.current?.inert && !list.current?.parentElement?.contains(event.target as Node) && done();
-    window.addEventListener('pointerdown', away, true);
-    return () => window.removeEventListener('pointerdown', away, true);
-  }, []);
+    if (there) focusOpened(list.current, '[role="menuitem"]');
+  }, [there]);
+  usePutAway(there, () => list.current, done);
   const onKeyDown = (event: KeyboardEvent) => {
+    if (pressedAgain(event, list.current)) return (event.preventDefault(), back());
     const all = [...(list.current?.querySelectorAll<HTMLElement>('[role="menuitem"]') ?? [])];
     const at = all.indexOf(document.activeElement as HTMLElement);
-    const to = { ArrowDown: at + 1, ArrowUp: at - 1, Home: 0, End: all.length - 1 }[event.key];
+    const to = { ArrowDown: at + 1, ArrowUp: Math.max(at, 0) - 1, Home: 0, End: all.length - 1 }[event.key];
     if (event.key === 'Escape') {
       event.preventDefault();
       event.stopPropagation();
-      done();
+      back();
     } else if (to !== undefined) {
       event.preventDefault();
       all[(to + all.length) % all.length]?.focus();

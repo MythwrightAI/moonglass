@@ -4,6 +4,24 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.184.0 (2026-12-15)
+
+Pressing what opened a menu, a list or a popover again closes it, in every part (moonglass-141, from the owner).
+
+- **The rule is the kit's** (decision 0174) and an app does nothing for it: `app.menus.show` from a button already open
+  from that button closes it, opening from another button moves it there, and a right press elsewhere moves a context
+  menu. The menus, popovers, pickers, date and colour fields, the composer's lists, All tabs, a chart's bar and the
+  templates' menu bar stand on it.
+- **By the keys**: ↓ on a button that opens a menu opens it, its first line lit. Opened by Enter or Space a menu has nothing
+  lit: Enter or Space again closes it, ↓ lights the first. Esc gives the button the keyboard back.
+- A menu an app asks for again with no press since, as what it holds comes, is drawn anew and stays open.
+- The button says `aria-expanded` while its menu is open.
+- A swatch with `pressOpens` (the colours of `PaletteBar`) closes on a second press, so a double press there ends closed.
+- `test/openers.mjs` presses everything that opens something twice, in every view of the demo, the starter and every
+  template; a part added later is in it by itself.
+- A menu that is a choice of one rests on the line checked as Enter opens it, and Enter again keeps that.
+- An app's check that chose a menu's first line by Enter, Enter now needs ↓ between.
+
 ## 0.183.0 (2026-12-15)
 
 The glass composer's buttons are round, and Tab goes from its field to Send (moonglass-135 and 136, from the owner).

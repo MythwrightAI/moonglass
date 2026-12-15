@@ -184,6 +184,7 @@ try {
   await page.keyboard.press('Enter');
   await waitMenu();
   const byKeys = await menuItems();
+  await page.keyboard.press('ArrowDown');
   await page.keyboard.press('Enter');
   await menuGone();
   await page.waitForFunction(() => [...document.querySelectorAll('.mg-toast')].some((one) => one.textContent.includes('cleo-varga')), null, { timeout: 3000 }).catch(() => {});

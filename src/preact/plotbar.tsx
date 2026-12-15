@@ -7,11 +7,12 @@
 
 import type { ComponentChildren } from 'preact';
 import { Fragment } from 'preact';
-import { useEffect, useRef, useState } from 'preact/hooks';
+import { useRef, useState } from 'preact/hooks';
 import type { MoonGlass } from '../core/app.ts';
 import { keysOf } from '../core/commands.ts';
 import { levelSaid, levelTurned, levelTyped } from '../core/plotzoom.ts';
 import { tooltip } from '../core/tooltip.ts';
+import { usePutAway } from './opener.ts';
 
 /** How wide a chart is, in pixels, under which its bar folds all but zooming into a menu. */
 export const FOLDS = 560;
@@ -66,12 +67,7 @@ export function PlotBar({ app, width, level, dragging, axes, log, logs, full, fu
   const folded = width > 0 && width < FOLDS;
   const keys = (id: string) => (app ? keysOf(app.bindings(), id)[0] ?? null : null);
   // An open menu closes on a press anywhere else, as any menu does.
-  useEffect(() => {
-    if (!menu) return;
-    const away = (event: PointerEvent) => !row.current?.querySelector('.mg-plot-toolbar')?.contains(event.target as Node) && setMenu(null);
-    document.addEventListener('pointerdown', away);
-    return () => document.removeEventListener('pointerdown', away);
-  }, [menu]);
+  usePutAway(menu !== null, () => row.current?.querySelector('.mg-plot-menu'), () => setMenu(null), () => row.current?.querySelector('.mg-plot-toolbar'));
   const press = (id: string) => () => {
     act(id);
     setMenu(null);

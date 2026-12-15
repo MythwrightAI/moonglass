@@ -438,7 +438,7 @@ export function TableViews({ app, source, label, views: given, onViews, onOpen, 
           label={label}
           end={
             newItems ? (
-              <button type="button" class="mg-button primary mg-viewtools-new" aria-haspopup="menu" data-menu={menus.made} onClick={(event) => openMenuOf(event.currentTarget)}>
+              <button type="button" class="mg-button primary mg-viewtools-new" aria-haspopup="menu" aria-expanded={false} data-menu={menus.made} onClick={(event) => openMenuOf(event.currentTarget)}>
                 {newLabel}
               </button>
             ) : (
