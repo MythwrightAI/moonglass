@@ -4,6 +4,24 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.177.0 (2026-12-15)
+
+A diagram the app reads and the kit lays out (moonglass-126, the fourth of M8's five parts).
+
+- `Diagram` is plain values: things (words, a shape, a hue of the eight) and links (words, dashed), down the page or
+  across. The app reads its text into it; the kit reads no diagram language (decision 0171).
+- `layDiagram` lays it out in layers: links that turn back taken forward, each thing a layer past the furthest linking to
+  it, a link past a layer bending through it, layers ordered by their neighbours and placed under them where there is
+  room, links between the same two things bowed apart. The same diagram always lays out the same.
+- `DiagramView` draws it as elements as Mythwright's client draws a diagram: in the page's colours with Mythwright's eight
+  hues, fitted to its column up to 1.6 times its width or scrolled (`diagramWidth`), said by its name and links; Open
+  (or a press) opens it whole, panned and zoomed by the keys every surface has; Full screen; Code. One the app could not
+  read, or with a link to nothing, is its code with why under it.
+- A surface given the keyboard before it began listening (a dialog's first stop) takes the navigation keys at once
+  (`navigate`).
+- The demo's Diagrams (from the palette), reading a little of mermaid's flowchart; `test/diagram.test.ts` and
+  `test/diagrams.mjs` with the shot `diagrams`.
+
 ## 0.176.0 (2026-12-15)
 
 A block of code run by the app (moonglass-126, the third of M8's five parts).

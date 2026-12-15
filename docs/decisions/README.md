@@ -216,3 +216,4 @@ that exists, and this index to every entry with its status and date.
 | [0168](0168-a-mention-as-mythwrights.md) | A mention as Mythwright's | accepted | 2026-12-15 |
 | [0169](0169-a-pages-blocks-in-columns.md) | A page's blocks in columns | accepted | 2026-12-15 |
 | [0170](0170-a-block-of-code-run-by-the-app.md) | A block of code run by the app | accepted | 2026-12-15 |
+| [0171](0171-a-diagram-the-app-reads-and-the-kit-lays-out.md) | A diagram the app reads and the kit lays out | accepted | 2026-12-15 |

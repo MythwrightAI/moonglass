@@ -449,12 +449,17 @@ Shift+→ 8% and Home by the keys, alike at flat; the shot `page-columns`),
 28 px tall, how it ended in the words' ink or the error ink, what it printed in a box 6 by 10 px in at most 260 px tall,
 the hidden tests; Run by Enter and Space keeping the keyboard, a question asked first with the keyboard on Run it and Esc
 back to Run, a refusal said, Run not this reader's doing nothing, No Run saying why, alike at flat; the shot `code-runs`),
+`node test/diagrams.mjs` (the Diagrams in grid iron: a diagram the app read and the kit laid out in layers, measured as
+Mythwright's: 8 px over and under, things on the third grey or in the eight hues, links in the dim ink, one wider than its
+column scrolled, Open, Full screen and Code at its foot 22 px tall at 12 px, one with a link to nothing left as its code
+with why; Code by Enter and Space, opened whole by Enter and by a press, = and 0 in it, Esc back to Open, alike at flat;
+the shot `diagrams`),
 `node test/frame.mjs` (the demo with no strip on its main group, Search among the rail's places, panels meeting on one line, with no rim
 a page to the dock's edges, and the Inbox's count gone once read; the shot `frame-bare`),
 `node test/desktop.mjs` (the frame's desktop chrome as the desktop window frames the demo: nothing in a browser, the
 top claimed, the three buttons flush with the corner, drag regions, edges, maximised, macOS's room kept) and
 `node test/shots.mjs` (the tabs in every look and the starter, into `docs/shots/`; look at them, and commit them).
-All one hundred and fifty-seven use `src/check/browser.mjs`.
+All one hundred and fifty-eight use `src/check/browser.mjs`.
 
 **Shots are held to baselines** (0026): every shot a check takes is compared with its baseline in
 `docs/shots/baseline/` as a person sees it (anti-aliasing forgiven, canvases and running figures hidden), and the
@@ -518,7 +523,8 @@ never a deletion.
   `resolveImage` (0062), a fenced block of a language the app knows by its `fences` (moonglass-125); a mention of a person, agent, page or
   card a `MentionChip`, drawn through a mark or in a field, who it is and what it opens the app's (0168); a page's blocks in columns a `LayoutColumns`, its widths the
   app's as shares, moved by a handle or the keys and stacked when narrow (0169); a block of code's Run a `CodeRun` under
-  Prose's own code through a fence's `code`, the app running it, asking first or refusing (0170); a page under it as a block where the app names it (`pageBlock`, 0079).
+  Prose's own code through a fence's `code`, the app running it, asking first or refusing (0170); a diagram a `DiagramView` of what the app
+  read its text into, laid out by `layDiagram`, opened whole with the keys of every surface (0171); a page under it as a block where the app names it (`pageBlock`, 0079).
 - **The desktop window is `moonglass-window`** (0049): an app runs in it unchanged; what it knows of the window is
   `src/core/desktop.ts` (`isDesktop()`), and its top is drawn by `desktopChrome()` (the kit's `TopBar` draws it), with
   `data-drag-region` on what moves the window. The window's crate keeps Mythwright's rules: no `unsafe`, clippy

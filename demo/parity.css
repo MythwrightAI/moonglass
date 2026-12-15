@@ -745,3 +745,9 @@
   max-width: 720px;
   padding: 16px 20px 80px;
 }
+
+/* The Diagrams (demo/diagrams.tsx, moonglass-126): a page whose mermaid blocks the app reads and the kit draws. */
+.demo-diagrams {
+  max-width: 720px;
+  padding: 16px 20px 80px;
+}

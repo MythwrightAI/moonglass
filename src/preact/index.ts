@@ -339,3 +339,7 @@ export { CodeRun } from './coderun.tsx';
 export type { CodeRunProps } from './coderun.tsx';
 export { answerOf as codeRunAnswerOf, endedSaid, testsSaid, wentWrong } from '../core/coderun.ts';
 export type { CodeRunAnswer, CodeRunOutcome, CodeRunShown, CodeRunTests } from '../core/coderun.ts';
+export { DiagramView } from './diagram.tsx';
+export type { DiagramViewProps } from './diagram.tsx';
+export { CATEGORICAL, diagramFault, diagramSaid, diagramWidth, layDiagram, MOST_FITTED, ON_COLOUR, READABLE, toneColour } from '../core/diagram.ts';
+export type { Diagram, DiagramEdge, DiagramNode, LaidDiagram, LaidEdge, LaidNode } from '../core/diagram.ts';

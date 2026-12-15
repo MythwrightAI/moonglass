@@ -1,0 +1,138 @@
+// The Diagrams (moonglass-126, M8), measured as Mythwright's client draws a diagram (`views/diagram.tsx`,
+// `pictures.css`): 8 px over and under; laid out down the page in layers, each thing on the third grey with the strong
+// line round it or in its hue, the links in the dim ink; one across wider than its column drawn as large as it is and
+// scrolled sideways; Open, Full screen and Code at its foot's right, 22 px tall at 12 px in the dim ink; Code showing what
+// it was drawn from; one the app could not read left as its code with why under it. Opened whole by Enter on Open and by
+// a press on it: panned and zoomed by the keys (= nearer, 0 to fit), Esc giving the keyboard back to Open. At flat the
+// same. The shot `diagrams`.
+//
+//   node test/diagrams.mjs [address] [--accept]   the address defaults to http://127.0.0.1:7791 (./serve first)
+
+import { baselines } from '../src/check/baseline.mjs';
+import { launch, reporter, waitForBadge } from '../src/check/browser.mjs';
+
+const address = process.argv.slice(2).find((one) => !one.startsWith('--')) ?? 'http://127.0.0.1:7791';
+const { said, end } = reporter();
+const pictures = baselines('diagrams', said);
+const browser = await launch();
+const view = '.mg-view:not([hidden]) .demo-diagrams';
+
+async function open(tier) {
+  const page = await browser.newPage({ viewport: { width: 1280, height: 1100 }, colorScheme: 'dark' });
+  const errors = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  await page.goto(`${address}/?still&tier=${tier}`);
+  await waitForBadge(page, '.line-badge');
+  await page.evaluate(() => document.activeElement?.blur());
+  const palette = async (name) => {
+    await page.keyboard.press('Control+k');
+    await page.waitForSelector('.mg-palette-field');
+    await page.keyboard.type(name);
+    await page.waitForFunction((name) => document.querySelector('.mg-palette:not([data-presence="leaving"]) .mg-palette-list [aria-selected="true"] span')?.textContent === name, name, { timeout: 5000 });
+    await page.keyboard.press('Enter');
+    await page.waitForSelector('.mg-palette:not([data-presence="leaving"])', { state: 'detached', timeout: 5000 });
+  };
+  await palette('Look: grid-iron');
+  await page.waitForFunction(() => document.documentElement.dataset.theme === 'grid-iron');
+  await palette('Open view: Diagrams');
+  await page.waitForSelector(`${view} .mg-diagram-svg`);
+  // The view is offered the keyboard in the frame after it is drawn; here its first stop is the full screen's Exit, not
+  // shown, so it takes none. Two frames waited for, then anything given let go: the shot is the page at rest.
+  await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+  await page.evaluate(() => document.activeElement?.blur());
+  return { page, errors };
+}
+
+const focused = (page) => page.evaluate(() => document.activeElement?.textContent?.trim() ?? '');
+
+for (const tier of ['full', 'flat']) {
+  const { page, errors } = await open(tier);
+  try {
+    const at = await page.evaluate((view) => {
+      const style = (one) => getComputedStyle(one);
+      const ink = (value) => {
+        const probe = document.createElement('span');
+        probe.style.color = value;
+        document.body.append(probe);
+        const said = getComputedStyle(probe).color;
+        probe.remove();
+        return said;
+      };
+      const [down, across, failed] = [...document.querySelectorAll(`${view} .mg-diagram`)];
+      const nodes = [...down.querySelectorAll('.mg-diagram-node')].map((one) => ({ id: one.dataset.id, box: one.getBoundingClientRect(), fill: style(one.querySelector('.mg-diagram-shape')).fill, stroke: style(one.querySelector('.mg-diagram-shape')).stroke, tone: one.dataset.tone }));
+      const byId = Object.fromEntries(nodes.map((one) => [one.id, one]));
+      const act = down.querySelector('.mg-diagram-act');
+      const box = across.querySelector('.mg-diagram-box');
+      return {
+        margin: `${style(down).marginTop} ${style(down).marginBottom}`,
+        layers: byId.frame.box.bottom < byId.paint.box.top && Math.abs(byId.paint.box.top - byId.wheels.box.top) < 1 && byId.check.box.top > byId.paint.box.bottom && byId.done.box.top > byId.check.box.bottom,
+        grey: byId.check.fill === ink('var(--mg-switch-off)') && byId.check.stroke === ink('var(--mg-line-strong)') && !byId.check.tone,
+        hues: [byId.frame.fill, byId.paint.fill, byId.wheels.fill],
+        line: style(down.querySelector('.mg-diagram-line')).stroke === ink('var(--mg-dim)'),
+        dashed: down.querySelectorAll('.mg-diagram-line[data-dashed]').length,
+        words: down.querySelector('.mg-diagram-link-words')?.textContent,
+        label: down.querySelector('.mg-diagram-svg').getAttribute('aria-label'),
+        acts: [...down.querySelectorAll('.mg-diagram-act')].map((one) => one.textContent),
+        act: { height: act.getBoundingClientRect().height, size: style(act).fontSize, ink: style(act).color === ink('var(--mg-dim)') },
+        footRight: Math.abs(down.querySelector('.mg-diagram-foot').lastElementChild.getBoundingClientRect().right - down.getBoundingClientRect().right) < 1,
+        scrolls: across.dataset.scrolls !== undefined && box.scrollWidth > box.clientWidth + 10,
+        failed: failed.classList.contains('mg-diagram-failed') ? failed.querySelector('.mg-diagram-said').textContent : null,
+        failedCode: Boolean(failed.querySelector('.mg-code')),
+      };
+    }, view);
+    said(at.margin === '8px 8px' && at.layers && at.dashed === 1 && at.words === 'dry', `${tier}: a flow laid down the page in layers, 8 px over and under, its link's words and a dashed link back`);
+    said(at.grey && at.line && at.hues.join() === 'rgb(57, 135, 229),rgb(217, 89, 38),rgb(25, 158, 112)', `${tier}: a thing on the third grey with the strong line round it, its links in the dim ink, and the first three hues of the eight in their order (${at.hues.join(' ')})`);
+    said(at.label.startsWith('The body line: 5 things; Frame to Paint'), `${tier}: the diagram is said by its name and links: ${at.label.slice(0, 60)}…`);
+    said(at.acts.join() === (at.acts.includes('Full screen') ? 'Open,Full screen,Code' : 'Open,Code') && Math.abs(at.act.height - 22) < 0.6 && at.act.size === '12px' && at.act.ink && at.footRight, `${tier}: ${at.acts.join(', ')} at its foot's right, ${at.act.height} px tall at ${at.act.size} in the dim ink`);
+    said(at.scrolls, `${tier}: a diagram across, wider than its column, is drawn as large as it is and scrolled sideways`);
+    said(at.failed === 'A link goes to ghost, which is not in the diagram.' && at.failedCode, `${tier}: one with a link to nothing is left as its code, why said under it: ${at.failed}`);
+    if (tier === 'full') await pictures.look(page, 'diagrams', { clip: await page.locator(`${view} .mg-diagram >> nth=0`).boundingBox() });
+
+    // Code by the keys, and back.
+    const first = page.locator(`${view} .mg-diagram`).first();
+    await first.locator('.mg-diagram-act:text-is("Code")').focus();
+    await page.keyboard.press('Enter');
+    const code = await first.locator('.mg-diagram-code').waitFor({ timeout: 5000 }).then(() => true, () => false);
+    const codeSaid = code ? await first.locator('.mg-diagram-code').textContent() : '';
+    await page.keyboard.press('Space');
+    const codeGone = await first.locator('.mg-diagram-code').waitFor({ state: 'detached', timeout: 5000 }).then(() => true, () => false);
+    said(code && codeSaid.includes('accTitle: The body line') && codeGone, `${tier}: Code shows what it was drawn from by Enter, and Space puts it away`);
+
+    // Opened whole by Enter on Open: zoomed by =, fitted by 0, and Esc gives the keyboard back to Open.
+    await first.locator('.mg-diagram-act:text-is("Open")').focus();
+    await page.keyboard.press('Enter');
+    const whole = '.mg-diagram-whole .mg-diagram-whole-box';
+    const opened = await page.waitForSelector(whole, { timeout: 5000 }).then(() => true, () => false);
+    // Opened, the keyboard is on the diagram, for its keys at once.
+    const keysOn = await page.waitForFunction(() => document.activeElement?.classList.contains('mg-diagram-whole-box'), null, { timeout: 5000 }).then(() => true, () => false);
+    const transform = () => page.evaluate(() => document.querySelector('.mg-diagram-whole-content')?.style.transform ?? '');
+    await page.waitForFunction(() => /scale/.test(document.querySelector('.mg-diagram-whole-content')?.style.transform ?? ''), null, { timeout: 5000 }).catch(() => {});
+    const fitted = await transform();
+    await page.keyboard.press('=');
+    await page.waitForFunction((was) => (document.querySelector('.mg-diagram-whole-content')?.style.transform ?? '') !== was, fitted, { timeout: 5000 }).catch(() => {});
+    const nearer = await transform();
+    await page.keyboard.press('0');
+    await page.waitForFunction((was) => (document.querySelector('.mg-diagram-whole-content')?.style.transform ?? '') === was, fitted, { timeout: 5000 }).catch(() => {});
+    const again = await transform();
+    said(opened && keysOn && fitted !== '' && nearer !== fitted && again === fitted, `${tier}: Open by Enter opens it whole with the keyboard on it, = draws it nearer and 0 fits it again (${fitted} → ${nearer})`);
+    await page.keyboard.press('Escape');
+    const closed = await page.waitForSelector('.mg-diagram-whole', { state: 'detached', timeout: 5000 }).then(() => true, () => false);
+    await page.waitForFunction(() => document.activeElement?.textContent?.trim() === 'Open', null, { timeout: 5000 }).catch(() => {});
+    said(closed && (await focused(page)) === 'Open', `${tier}: Esc closes it, the keyboard back on Open`);
+
+    // By the pointer: a press on the diagram opens it whole.
+    await page.evaluate(() => document.activeElement?.blur());
+    await first.locator('.mg-diagram-box').click();
+    const pressed = await page.waitForSelector(whole, { timeout: 5000 }).then(() => true, () => false);
+    await page.keyboard.press('Escape');
+    await page.waitForSelector('.mg-diagram-whole', { state: 'detached', timeout: 5000 }).catch(() => {});
+    said(pressed, `${tier}: a press on the diagram opens it whole`);
+    said(errors.length === 0, `${tier}: no error${errors.length ? `: ${errors.join('; ')}` : ''}`);
+  } catch (error) {
+    said(false, `${tier}: the check ran to its end: ${error.stack ?? error}`);
+  } finally {
+    await page.close();
+  }
+}
+await browser.close();
+process.exit(end('diagrams'));

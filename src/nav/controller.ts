@@ -172,6 +172,8 @@ export function navigate(app: MoonGlass, element: HTMLElement, target: NavTarget
   element.addEventListener('keyup', onKeyUp);
   element.addEventListener('blur', onBlur);
   window.addEventListener('keydown', onEscape, true);
+  // Given the keyboard before it listened (a dialog's first stop, taken as it opened): the keys are its from now.
+  if (typeof document !== 'undefined' && element.contains(document.activeElement)) enter();
   return () => {
     removeTarget();
     if (asked !== null) cancelAnimationFrame(asked);
