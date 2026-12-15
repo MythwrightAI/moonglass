@@ -4,6 +4,19 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.174.0 (2026-12-15)
+
+Three checks that failed in the whole suite at 0.171.0, each fixed at its cause.
+
+- `resting`: a near petal that slid off a heading and round its corner could hover by the side, the flow along the edge
+  holding its fall up, rising and falling across the same few pixels. Within reach of what is read a near petal now keeps
+  falling at half its fall at least (`src/core/flowers.ts`); `test/chatter.test.ts` holds it, with even and uneven frames.
+- `linesettings`: the view is given the keyboard a frame after it is drawn, which a busy machine held back past the
+  check's blur, so the group was drawn with its focus edge in the shot `switch-setting`. The check now waits for the view
+  to have the keyboard before it lets go of it.
+- `barmenus`: the Writer listened for the words chosen only once its effect ran, late on a busy machine, and missed words
+  chosen before; it now reads the selection as it begins to listen.
+
 ## 0.173.0 (2026-12-15)
 
 A mention as Mythwright's (moonglass-126, the first of M8's five parts).

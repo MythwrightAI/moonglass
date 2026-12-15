@@ -100,3 +100,44 @@ test('a petal resting on the composer, its fall pressing it in, for 20 s while t
     assert.equal(JSON.stringify(field.clear), first, `petal ${seed}: the places were never changed by a read`);
   }
 });
+
+/** On one axis, the times it moves one way and then back the other by more than 2 px from the furthest point. */
+function turnsBack(values: number[]): number {
+  let turned = 0;
+  let way = 0;
+  let far = values[0]!;
+  for (const value of values) {
+    if (way === 0) {
+      if (Math.abs(value - values[0]!) > 2) [way, far] = [value > values[0]! ? 1 : -1, value];
+      continue;
+    }
+    if ((way > 0 && value > far) || (way < 0 && value < far)) far = value;
+    else if (Math.abs(value - far) > 2) [turned, way, far] = [turned + 1, -way, value];
+  }
+  return turned;
+}
+
+test('a near petal that slides off a heading and round its corner falls on: it never hovers by the side rising and falling', () => {
+  // A wide heading, the petal put on it past its middle: it slides the shorter way, round the corner and down the side,
+  // where the flow along the edge once held its fall up and it hovered, turning back across the same few pixels.
+  const heading = { x: 300, y: 260, width: 1000, height: 58, radius: 2 };
+  for (const [share, size] of [[0.7, 9], [0.7, 12], [0.45, 9]] as const) {
+    for (const uneven of [false, true]) {
+      let s = 17;
+      const next = () => (s = (s * 16807) % 2147483647) / 2147483647;
+      const field = new PetalField({ seed: 5, wind: 0, keepClear: () => [heading] });
+      field.resize(1440, 860, 1);
+      const id = field.place(heading.x + heading.width * share, heading.y - (18 + size) - 0.5, size);
+      const ys: number[] = [];
+      for (let t = 0; t < 10; ) {
+        const dt = uneven && next() < 0.15 ? 0.03 + next() * 0.07 : 1 / 60;
+        t += dt;
+        field.step(dt, { speed: 1, count: 1, lively: true });
+        const one = field.petals.find((petal) => petal.id === id);
+        if (!one || one.fading >= 0) break;
+        ys.push(one.y);
+      }
+      assert.ok(turnsBack(ys) <= 1, `petal at ${share} of size ${size}${uneven ? ' with uneven frames' : ''}: it turned back ${turnsBack(ys)} times`);
+    }
+  }
+});

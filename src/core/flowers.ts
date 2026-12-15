@@ -331,6 +331,11 @@ export class PetalField {
       }
       one.vx = (flow.vx * 0.8 + gx) * drift;
       one.vy = (flow.vy * 0.8 + gy) * drift;
+      // Beside the content the flow runs along its edge, up a side as often as down, and under a corner it can hold the
+      // fall up: a near one there keeps falling at half its fall at least (what is left of it on an edge it is pressed
+      // against), or one that slid round a corner would hover by what is read, rising and falling again across the same
+      // few pixels (`test/resting.mjs`). In the open it may rise in a gust as before.
+      if (near && close > 0) one.vy = Math.max(one.vy, 0.5 * close * gy * drift);
       if (one.escape) {
         // On its way out, nothing carries it back in.
         const back = one.vx * one.escape.dx + one.vy * one.escape.dy;

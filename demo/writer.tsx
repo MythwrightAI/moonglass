@@ -135,6 +135,9 @@ function Writer({ app, margin }: { app: MoonGlass; margin?: number }) {
     const sized = new ResizeObserver(measure);
     if (page.current) sized.observe(page.current);
     measure();
+    // Words chosen before it listened (an effect runs after the page is drawn, late on a busy machine) are read now, not
+    // missed until the next change.
+    look();
     return () => {
       document.removeEventListener('selectionchange', look);
       sized.disconnect();
