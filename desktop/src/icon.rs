@@ -18,16 +18,15 @@ pub fn read_png(bytes: &[u8]) -> Result<Pixels, String> {
     decoder.set_transformations(png::Transformations::EXPAND | png::Transformations::STRIP_16);
     let mut reader =
         decoder.read_info().map_err(|err| format!("it is not a PNG that can be read ({err})"))?;
+    // Its size is looked at before any room is made for it: a small file may say it is a very large picture.
+    let (width, height) = (reader.info().width, reader.info().height);
+    if width == 0 || height == 0 || width > MAX_SIDE || height > MAX_SIDE {
+        return Err(format!("it is {width}×{height} pixels; an icon is at most {MAX_SIDE} each way"));
+    }
     let size = reader.output_buffer_size().ok_or("it is too big to read")?;
     let mut buffer = vec![0; size];
     let info =
         reader.next_frame(&mut buffer).map_err(|err| format!("its pixels could not be read ({err})"))?;
-    if info.width == 0 || info.height == 0 || info.width > MAX_SIDE || info.height > MAX_SIDE {
-        return Err(format!(
-            "it is {}×{} pixels; an icon is at most {MAX_SIDE} each way",
-            info.width, info.height
-        ));
-    }
     let shown = &buffer[..info.buffer_size()];
     let rgba: Vec<u8> = match info.color_type {
         png::ColorType::Rgba => shown.to_vec(),

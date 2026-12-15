@@ -1,6 +1,6 @@
 // The desktop window (decision 0049): what a moon glass app knows of `moonglass-window` when it runs in one, as
 // plain values and pure functions. The window tells the page what it is before the page's own script runs
-// (`window.moonglassDesktop`), hears what the page asks over wry's channel (`window.ipc.postMessage`), and tells the
+// (`window.moonglassDesktop`), hears what the page asks by its `ask`, which no page in a frame has, and tells the
 // page how it is by an event (`moonglass-desktop`). In a browser there is none of it: `isDesktop()` is false and
 // nothing of the desktop's is drawn. `src/desktop/chrome.ts` is the part that draws.
 
@@ -60,12 +60,12 @@ function stateOf(value: unknown): WindowState {
 
 /**
  * The window a page runs in, read from its global object: `null` in a browser, or where what is there is not the
- * window's (no channel to it, or a frame it does not say).
+ * window's (no way to ask it, or a frame it does not say).
  */
 export function desktopOf(global: unknown): DesktopInfo | null {
-  const scope = (global ?? {}) as { moonglassDesktop?: unknown; ipc?: { postMessage?: unknown } };
+  const scope = (global ?? {}) as { moonglassDesktop?: unknown };
   const told = scope.moonglassDesktop as Record<string, unknown> | undefined;
-  if (!told || typeof told !== 'object' || typeof scope.ipc?.postMessage !== 'function') return null;
+  if (!told || typeof told !== 'object' || typeof told.ask !== 'function') return null;
   const frame = told.frame as Frame;
   if (!FRAMES.includes(frame)) return null;
   const platform = PLATFORMS.includes(told.platform as Platform) ? (told.platform as Platform) : 'linux';
@@ -84,15 +84,10 @@ export function isDesktop(global: unknown = globalThis): boolean {
   return desktopOf(global) !== null;
 }
 
-/** An ask as the window reads it. */
-export function askMessage(ask: Ask): string {
-  return JSON.stringify({ window: ask });
-}
-
 /** Asks the window something; nothing in a browser. */
 export function askWindow(ask: Ask, global: unknown = globalThis): void {
   if (!isDesktop(global)) return;
-  (global as { ipc: { postMessage(message: string): void } }).ipc.postMessage(askMessage(ask));
+  (global as { moonglassDesktop: { ask(ask: Ask): void } }).moonglassDesktop.ask(ask);
 }
 
 /** What the palette offers of the window, so the keyboard has its buttons, which are no stops of the page's Tab. */

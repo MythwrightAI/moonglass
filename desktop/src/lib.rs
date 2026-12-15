@@ -57,13 +57,12 @@ pub fn help() -> String {
 }
 
 /// The script a probe runs in the page once it has loaded: what it finds, sent back over the window's channel.
-pub const PROBE_SCRIPT: &str = "setTimeout(()=>{const d=window.moonglassDesktop;window.ipc.postMessage(JSON.stringify({probe:{\
+pub const PROBE_SCRIPT: &str = "setTimeout(()=>{const d=window.moonglassDesktop;d?.ask({probe:{\
 title:document.title,origin:location.origin,desktop:!!d,frame:d?d.frame:null,platform:d?d.platform:null,id:d?d.id:null,\
-chrome:!!document.querySelector('[data-desktop-chrome]')}}));},600);";
+chrome:!!document.querySelector('[data-desktop-chrome]')}});},600);";
 
-/// What a probe's page sent, where the message is one: the JSON object it found.
-pub fn probe_of(message: &str) -> Option<String> {
-    let value: serde_json::Value = serde_json::from_str(message).ok()?;
-    let found = value.get("probe")?;
+/// What a probe's page found, where that is what it said ([`told::said`]).
+pub fn probe_of(said: &serde_json::Value) -> Option<String> {
+    let found = said.get("window")?.get("probe")?;
     found.is_object().then(|| found.to_string())
 }

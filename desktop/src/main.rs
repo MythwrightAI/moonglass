@@ -4,8 +4,11 @@
 // terminal that waits for it, a script).
 #![cfg_attr(windows, windows_subsystem = "windows")]
 
+use std::cell::RefCell;
+use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
+use std::rc::Rc;
 use std::time::{Duration, Instant};
 
 use moonglass_window::asked::{Asked, FrameAsked, Source, origin};
@@ -27,6 +30,8 @@ enum Heard {
     Title(String),
     Loaded,
     Probed(String),
+    /// A file the page saved, by its name, and whether it was.
+    Saved(String, bool),
 }
 
 /// How long a probe waits for its page before it says it never came.
@@ -153,15 +158,24 @@ fn run(asked: Asked) -> Result<ExitCode, String> {
     let titled = event_loop.create_proxy();
     let loaded = event_loop.create_proxy();
     let probe = asked.probe;
+    let word = told::new_word();
+    let here = app.clone();
     let builder = WebViewBuilder::new_with_web_context(&mut context)
         .with_url(&url)
         .with_devtools(asked.devtools)
-        .with_initialization_script(told::page_setup(framing, &id))
+        .with_initialization_script(told::page_setup(framing, &id, &word))
+        .with_initialization_script(told::PAGE_MANNERS)
+        .with_initialization_script_for_main_only(told::FRAME_MANNERS, false)
         .with_ipc_handler(move |request| {
-            let body = request.body();
-            if let Some(ask) = Ask::from_message(body) {
+            // A page in a frame may reach this too: only what the app's own page says is heard.
+            let Some(said) = told::said(request.body(), &word) else { return };
+            if let Some(ask) = Ask::of(&said) {
                 let _ = to_loop.send_event(Heard::Asked(ask));
-            } else if let Some(found) = probe.then(|| moonglass_window::probe_of(body)).flatten() {
+            } else if let Some(to) = told::outside_of(&said) {
+                if going(&here, to) == Going::Outside {
+                    open_outside(to);
+                }
+            } else if let Some(found) = probe.then(|| moonglass_window::probe_of(&said)).flatten() {
                 let _ = to_loop.send_event(Heard::Probed(found));
             }
         })
@@ -170,23 +184,25 @@ fn run(asked: Asked) -> Result<ExitCode, String> {
                 let _ = loaded.send_event(Heard::Loaded);
             }
         });
+    // The page and every frame in it ask here, with nothing to say which: so this opens nothing outside. A person's press
+    // on a link of the app's own page does (`page.js`), and nothing else.
     let here = app.clone();
-    let builder = builder.with_navigation_handler(move |to| match going(&here, &to) {
-        Going::Here => true,
-        Going::Outside => {
-            open_outside(&to);
-            false
-        }
-        Going::Nowhere => false,
-    });
-    let here = app.clone();
-    let builder = builder.with_new_window_req_handler(move |to, _| {
-        // A window of the app's own is not opened beside it either: the app is one window.
-        if going(&here, &to) == Going::Outside {
-            open_outside(&to);
-        }
-        wry::NewWindowResponse::Deny
-    });
+    let builder = builder
+        .with_navigation_handler(move |to| going(&here, &to) == Going::Here)
+        .with_new_window_req_handler(|_, _| wry::NewWindowResponse::Deny);
+    // A file saved goes to the system's folder for them, never over another, and the page says so.
+    let names = Rc::new(RefCell::new(HashMap::new()));
+    let (named, saved) = (names.clone(), event_loop.create_proxy());
+    let builder = builder
+        .with_download_started_handler(move |from, to| {
+            let name = to.file_name().map(|name| name.to_string_lossy().into_owned());
+            names.borrow_mut().insert(from, name.unwrap_or_default());
+            true
+        })
+        .with_download_completed_handler(move |from, _, done| {
+            let name = named.borrow_mut().remove(&from).filter(|name| !name.is_empty());
+            let _ = saved.send_event(Heard::Saved(name.unwrap_or_else(|| "the file".to_string()), done));
+        });
     let builder = if asked.title.is_none() {
         builder.with_document_title_changed_handler(move |title| {
             let _ = titled.send_event(Heard::Title(title));
@@ -216,6 +232,16 @@ fn run(asked: Asked) -> Result<ExitCode, String> {
             "this system's web view could not be started: {err}. The app is also at {url} in any browser."
         )
     })?;
+
+    // No call to another machine from any page here: the web view's own switch, off as it comes and said so all the same.
+    #[cfg(target_os = "linux")]
+    {
+        use webkit2gtk::{SettingsExt, WebViewExt};
+        use wry::WebViewExtUnix;
+        if let Some(settings) = WebViewExt::settings(&webview.webview()) {
+            settings.set_enable_webrtc(false);
+        }
+    }
 
     if let Some(listener) = one {
         let focus = event_loop.create_proxy();
@@ -256,6 +282,9 @@ fn run(asked: Asked) -> Result<ExitCode, String> {
             Event::UserEvent(Heard::Title(title)) => {
                 let title = title.trim();
                 window.set_title(if title.is_empty() { &id } else { title });
+            }
+            Event::UserEvent(Heard::Saved(name, saved)) => {
+                let _ = webview.evaluate_script(&told::saved_script(&name, saved));
             }
             Event::UserEvent(Heard::Focus) => {
                 window.set_minimized(false);

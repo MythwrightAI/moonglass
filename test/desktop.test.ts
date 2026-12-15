@@ -1,17 +1,17 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { askMessage, askWindow, chromeLayout, desktopOf, EDGES, isDesktop, pressAsk, told, WINDOW_COMMANDS, windowButtons } from '../src/core/desktop.ts';
+import { askWindow, chromeLayout, desktopOf, EDGES, isDesktop, pressAsk, told, WINDOW_COMMANDS, windowButtons } from '../src/core/desktop.ts';
 import type { DesktopInfo } from '../src/core/desktop.ts';
 
-const ipc = { postMessage: () => {} };
-const said = (frame: string, more: Record<string, unknown> = {}) => ({ ipc, moonglassDesktop: { frame, platform: 'windows', id: 'argofab', version: '0.1.0', ...more } });
+const ask = () => {};
+const said = (frame: string, more: Record<string, unknown> = {}) => ({ moonglassDesktop: { ask, frame, platform: 'windows', id: 'argofab', version: '0.1.0', ...more } });
 
-test('in a browser there is no desktop: nothing the window says, or no channel to it', () => {
+test('in a browser there is no desktop: nothing the window says, or no way to ask it', () => {
   assert.equal(desktopOf({}), null);
   assert.equal(desktopOf(undefined), null);
   assert.equal(isDesktop({}), false);
-  assert.equal(desktopOf({ moonglassDesktop: { frame: 'page' } }), null, 'a page that says it is the window, with no channel, is not');
-  assert.equal(desktopOf({ ipc, moonglassDesktop: { frame: 'floating' } }), null, 'a frame the window does not say');
+  assert.equal(desktopOf({ moonglassDesktop: { frame: 'page' } }), null, 'a page that says it is the window, with no way to ask it, is not');
+  assert.equal(desktopOf({ moonglassDesktop: { ask, frame: 'floating' } }), null, 'a frame the window does not say');
   assert.equal(isDesktop(globalThis), false, 'node is no window');
 });
 
@@ -25,15 +25,10 @@ test('in the window the page reads what the window said, and fills what it left 
     safe: { top: 0, left: 78, right: 0 },
     state: { maximized: true, fullscreen: false, focused: true },
   });
-  assert.equal(desktopOf({ ipc, moonglassDesktop: { frame: 'system', platform: 'beos' } })?.platform, 'linux');
+  assert.equal(desktopOf({ moonglassDesktop: { ask, frame: 'system', platform: 'beos' } })?.platform, 'linux');
   assert.equal(isDesktop(said('system')), true);
 });
 
-test('an ask is the message the window reads', () => {
-  assert.equal(askMessage('drag'), '{"window":"drag"}');
-  assert.equal(askMessage({ resize: 'se' }), '{"window":{"resize":"se"}}');
-  assert.equal(askMessage({ chrome: true }), '{"window":{"chrome":true}}');
-});
 
 test('the window tells the page how it is by an event, laid over what was known', () => {
   const info = desktopOf(said('system'))!;
@@ -90,10 +85,10 @@ test('the buttons are minimise, maximise or restore, and close, in that order', 
 test('the window’s three acts are commands too, asked of the window as its buttons ask, and nothing is asked in a browser', () => {
   assert.deepEqual(WINDOW_COMMANDS.map((one) => one.ask), windowButtons({ maximized: false, fullscreen: false, focused: true }).map((one) => one.ask));
   const sent: string[] = [];
-  const ipc = { postMessage: (message: string) => sent.push(message) };
-  for (const one of WINDOW_COMMANDS) askWindow(one.ask, { moonglassDesktop: { frame: 'page' }, ipc });
-  assert.deepEqual(sent, ['minimize', 'maximize', 'close'].map((ask) => askMessage(ask as 'close')));
+  const window = { moonglassDesktop: { frame: 'page', ask: (what: string) => sent.push(what) } };
+  for (const one of WINDOW_COMMANDS) askWindow(one.ask, window);
+  assert.deepEqual(sent, ['minimize', 'maximize', 'close']);
   askWindow('close', {});
-  askWindow('close', { ipc });
+  askWindow('close', { ipc: { postMessage: (message: string) => sent.push(message) } });
   assert.equal(sent.length, 3, 'a page not in the window asks nothing');
 });

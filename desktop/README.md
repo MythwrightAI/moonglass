@@ -21,11 +21,19 @@ moonglass-window --dist dist --title "My editor" --icon icon.png            # a 
 - **Opens where it was left.** Size, position, the screen it was on and whether it was maximised are kept per app id.
   The window is made to fit if that screen is gone or smaller.
 - **One window per app.** A second opening of the same app brings the open window forward and exits.
-- **Keeps the page on its own origin.** A link to the web opens in the system's browser and the window stays on the
-  app. A page asking for a new window gets the same. A blank page is the only other page the window stands on; a
+- **Keeps the page on its own origin.** A link to the web that a person presses in the app's own page opens in the
+  system's browser, and the window stays on the app. A window the page opens as it answers a press gets the same. A page
+  in a frame opens nothing outside, and neither does a page that goes elsewhere by itself: no press, no browser. A blank
+  page is the only other page the window stands on; a
   `data:` page, file addresses, script addresses and other schemes go nowhere. Only `http`, `https` and `mailto`
   addresses with no white space, control character or quote are handed out, to the system's opener (on Windows the
   shell's explorer, never `rundll32`).
+- **A page in a frame calls no other machine.** A frame's policy says where it may fetch from; none that a web view
+  knows says whom it may reach by a peer connection. So the window takes that away in every frame, before its scripts
+  run, and on Linux turns the web view's own switch off for every page. The app's own page keeps it on Windows and macOS.
+- **Says what a browser would.** A page put into full screen says for a few seconds that Esc leaves it. A file the page
+  saves goes to the system's Downloads folder on all three systems, beside one of the same name and never over it, and
+  the page says so, or that it could not be saved. A link that saves a `data:` address is not followed; give a blob.
 - **Has no network of its own.** The program asks nothing of anywhere. Only the page makes requests, as it would in
   a browser.
 - **Lets the page draw the window's top.** moon glass's `desktopChrome()` (the kit's `TopBar` draws it) claims the
@@ -40,9 +48,12 @@ folder holds `window.json` (the window's place), `app.json` (the port and whethe
 ## What it says to the page
 
 Before the page's own script runs, the page finds `window.moonglassDesktop`: `frame` (`page`, `overlay` or `system`),
-`platform`, `id`, `version`, `safe` (the room the system's buttons take) and `state`. The page asks over
-`window.ipc.postMessage` with `{"window": …}`: `"drag"`, `"minimize"`, `"maximize"` (which also restores), `"close"`,
-`"state"`, `{"resize": "se"}` or `{"chrome": true}`. Anything else is ignored. The window tells the page what changed
+`platform`, `id`, `version`, `safe` (the room the system's buttons take) and `state`. The page asks by
+`moonglassDesktop.ask(…)`: `"drag"`, `"minimize"`, `"maximize"` (which also restores), `"close"`, `"state"`,
+`{ resize: "se" }` or `{ chrome: true }`. Anything else is ignored. On Linux and macOS a page in a frame can reach the
+channel under it, so what `ask` sends carries a word made for each window, and the window hears nothing without it. A
+page in a frame has neither the word nor `moonglassDesktop`. A window and a kit from either side of 0.189.0 do not hear
+each other, and the system's title bar stands; build them together. The window tells the page what changed
 with the event `moonglass-desktop`. `src/core/desktop.ts` reads all of this, and `isDesktop()` says whether it is
 there.
 
@@ -78,6 +89,13 @@ a real window still needs a person at a screen.
 ## Where it has been run
 
 - Linux (WSLg, WebKitGTK 4.1): the tests, and `--probe` on the demo and the starter.
+- Linux, 0.2.0, unseen (`--probe`, WebKitGTK 2.52.6): a page in a sandboxed frame reaches the window's channel and asks it
+  to close. It closed 0.1.0 and is not heard by 0.2.0. A page written into a frame is shown. A frame finds no peer
+  connection, but this system's web view has none to give with its switch on either, so there the switch is untested.
+- Windows, to be tried: the same two pages. WebView2 should hand a frame's message to the frame and not to the window, and
+  run the window's scripts in every frame. A relay on the same machine, over UDP and TCP, must hear nothing. Chromium's
+  `--force-webrtc-ip-handling-policy=disable_non_proxied_udp` is not used: in Chromium 149 it stopped UDP, and the relay
+  was still reached over TCP.
 - Windows 11: built from Linux and clippy-checked for that target, then `--version` run there.
 - macOS: written from tao's and wry's documentation (a transparent title bar, the system's buttons left in their
   corner, the page told how much room they take). It compiles and passes clippy for `aarch64-apple-darwin` from

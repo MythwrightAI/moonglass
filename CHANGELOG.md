@@ -4,6 +4,28 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.189.0 (2026-12-15)
+
+The window hears only its own page, looks at an icon's size before it reads it, and opens the system's browser only for a
+person's press (moonglass-152 and 155, from a review).
+
+- **A page in a frame cannot speak to the window.** On Linux and macOS it could reach the window's channel, and so ask it to
+  close or to move. What the app's page asks now goes by `moonglassDesktop.ask`, with a word made for each window that no
+  frame can read. `askMessage` is gone. The window is 0.2.0:
+  build it and the kit together, since one from before does not hear the other and the system's title bar stands. Tried on
+  Linux in a real web view, unseen: the frame closed the window before and does not now. Not yet tried on Windows or macOS.
+- **A page in a frame makes no peer connection** (moonglass-161), so it cannot hand what it was shown to another machine.
+  The window takes it from every frame before the frame's scripts run; the app's own page keeps it. On Linux the web
+  view's own switch is off as well. Not yet tried on Windows.
+- A page written into a frame (`srcdoc`, as every `PageFrame html` is) was never shown in the window on Linux, since the
+  window refused its address. It is now; macOS asks the same way.
+- An icon (`--icon`) that says it is larger than 1024 each way is refused by its header, before any room is made for it.
+- The system's browser is opened by a person's press on a link of the app's own page, or by a window the page opens as it
+  answers one. A page in a frame, and a page that goes elsewhere by itself, opens nothing. An app that went to the web by
+  `location` in the window does so by a link now.
+- A file the page saves was put in Downloads with nothing said; the page now says so, or that it could not be saved.
+- Full screen says for a few seconds that Esc leaves it.
+
 ## 0.188.0 (2026-12-15)
 
 The backdrop's controls are a part, opened by a key that no list says (moonglass-149, from the owner; decision 0179).

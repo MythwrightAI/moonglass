@@ -11,8 +11,9 @@ fn the_window_goes_only_to_the_app_it_was_opened_for() {
         ("http://127.0.0.1:7794/editor/parts?x=1#y", Here),
         ("HTTP://127.0.0.1:7794/", Here),
         ("about:blank", Here),
+        // A page written into a frame: the web view asks of it here, and no window can be sent to one.
+        ("about:srcdoc", Here),
         // Only a blank page beside the app's own (0.47.1).
-        ("about:srcdoc", Nowhere),
         ("about:config", Nowhere),
         ("data:text/html,<p>made by the page</p>", Nowhere),
         ("DATA:text/html,x", Nowhere),

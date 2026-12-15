@@ -2,7 +2,7 @@
 //!
 //! The page is told how it is framed before any of its own script runs ([`page_setup`]): it finds
 //! `window.moonglassDesktop`, which moon glass's `isDesktop()` reads. It asks the window to do what a title bar does
-//! through wry's channel (`window.ipc.postMessage`), as a small JSON message ([`Ask::from_message`]), and it is told
+//! by `moonglassDesktop.ask`, through wry's channel, as a small JSON message ([`said`], [`Ask::of`]), and it is told
 //! what changed of the window by an event, `moonglass-desktop` ([`state_script`]).
 
 use serde_json::{Value, json};
@@ -63,10 +63,10 @@ pub enum Ask {
 }
 
 impl Ask {
-    /// Reads what the page sent. It comes from a web page, so anything that is not exactly one of these is ignored.
-    pub fn from_message(message: &str) -> Option<Ask> {
-        let value: Value = serde_json::from_str(message).ok()?;
-        let asked = value.get("window")?;
+    /// Reads what the page said ([`said`]). It comes from a web page, so anything that is not exactly one of these is
+    /// ignored.
+    pub fn of(said: &Value) -> Option<Ask> {
+        let asked = said.get("window")?;
         if let Some(edge) = asked.get("resize") {
             return Some(Ask::Resize(match edge.as_str()? {
                 "n" => Edge::North,
@@ -122,14 +122,50 @@ pub fn described(framing: Framing, id: &str) -> Value {
     })
 }
 
-/// The script run in every page before its own: what the window is and how it is framed, and the window's state
-/// as it is told later, kept beside it.
-pub fn page_setup(framing: Framing, id: &str) -> String {
+/// The script run in the page before its own: what the window is and how it is framed, the window's state as it is told
+/// later, kept beside it, and `ask`, which is how the page speaks to the window: what it sends carries `word`, which is
+/// in no other place a page or a frame can read. A frame is told nothing of a window.
+pub fn page_setup(framing: Framing, id: &str, word: &str) -> String {
     format!(
-        "(()=>{{const d={};d.state={{maximized:false,fullscreen:false,focused:true}};\
+        "(()=>{{if(window.top!==window)return;const c=window.ipc,w=JSON.stringify,d={};\
+         d.state={{maximized:false,fullscreen:false,focused:true}};\
+         Object.defineProperty(d,'ask',{{value:(a)=>c.postMessage(w({{window:a,word:{}}}))}});\
          Object.defineProperty(window,'moonglassDesktop',{{value:d,configurable:false,writable:false}});}})();",
-        described(framing, id)
+        described(framing, id),
+        json!(word)
     )
+}
+
+/// What the window adds to the app's own page (`page.js`), run after [`page_setup`].
+pub const PAGE_MANNERS: &str = include_str!("page.js");
+
+/// What the window takes from a page in a frame (`frames.js`), run in every frame before its own scripts.
+pub const FRAME_MANNERS: &str = include_str!("frames.js");
+
+/// A word no page can guess, made anew for each window. On Linux and macOS a page in a frame reaches the window's channel
+/// too, and no message says which page it came from: the window hears only those that carry this ([`said`]).
+pub fn new_word() -> String {
+    use std::hash::{BuildHasher, Hasher, RandomState};
+    let part = || RandomState::new().build_hasher().finish();
+    format!("{:016x}{:016x}", part(), part())
+}
+
+/// What the app's own page said, or nothing where the message does not carry `word`: no page in a frame can close the
+/// window, move it, or have anything opened.
+pub fn said(message: &str, word: &str) -> Option<Value> {
+    let value: Value = serde_json::from_str(message).ok()?;
+    (value.get("word")?.as_str()? == word).then_some(value)
+}
+
+/// The address the page asks to be opened outside, as a person pressed a link to it.
+pub fn outside_of(said: &Value) -> Option<&str> {
+    said.get("window")?.get("outside")?.as_str()
+}
+
+/// The script that tells the page a file was saved from it, or could not be.
+pub fn saved_script(name: &str, saved: bool) -> String {
+    let detail = json!({ "name": name, "saved": saved });
+    format!("window.dispatchEvent(new CustomEvent('moonglass-saved',{{detail:{detail}}}));")
 }
 
 /// How the window is, as the page is told it.

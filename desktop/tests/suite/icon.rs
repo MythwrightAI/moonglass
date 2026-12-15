@@ -30,6 +30,26 @@ fn what_is_not_a_png_or_too_big_is_refused_in_words() {
 }
 
 #[test]
+fn a_small_file_that_says_it_is_a_huge_picture_is_refused_by_its_size_alone() {
+    // A header of 30,000 each way over the pixels of one: were its pixels read, or room made for them, it would be
+    // refused for those instead.
+    let mut bytes = png_of(1, 1, png::ColorType::Rgba, &[0; 4]);
+    bytes[16..20].copy_from_slice(&30_000_u32.to_be_bytes());
+    bytes[20..24].copy_from_slice(&30_000_u32.to_be_bytes());
+    let check = crc(&bytes[12..29]);
+    bytes[29..33].copy_from_slice(&check.to_be_bytes());
+    let why = read_png(&bytes).unwrap_err();
+    assert_eq!(why, "it is 30000×30000 pixels; an icon is at most 1024 each way");
+}
+
+/// A PNG chunk's check, as the format says it (CRC-32).
+fn crc(bytes: &[u8]) -> u32 {
+    !bytes.iter().fold(!0_u32, |crc, byte| {
+        (0..8).fold(crc ^ u32::from(*byte), |crc, _| (crc >> 1) ^ (0xedb8_8320 * (crc & 1)))
+    })
+}
+
+#[test]
 fn the_mark_is_a_pale_moon_on_a_dark_square_ground() {
     let mark = drawn(64);
     assert_eq!(mark.rgba.len(), 64 * 64 * 4);

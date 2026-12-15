@@ -13,7 +13,7 @@
 //
 // In a browser it draws nothing, sets nothing and listens to nothing: `info` is null.
 
-import { askMessage, chromeLayout, desktopOf, DESKTOP_EVENT, NOT_DRAGGED, pressAsk, told, windowButtons } from '../core/desktop.ts';
+import { askWindow, chromeLayout, desktopOf, DESKTOP_EVENT, NOT_DRAGGED, pressAsk, told, windowButtons } from '../core/desktop.ts';
 import type { Ask, DesktopInfo } from '../core/desktop.ts';
 import { tooltip } from '../core/tooltip.ts';
 
@@ -66,8 +66,7 @@ export function desktopChrome(options: ChromeOptions = {}): DesktopChrome {
   const doc = win.document;
   const root = doc.documentElement;
   if (root.hasAttribute('data-desktop-chrome')) return inert(info);
-  const ipc = (win as unknown as { ipc: { postMessage(message: string): void } }).ipc;
-  const ask = (what: Ask) => ipc.postMessage(askMessage(what));
+  const ask = (what: Ask) => askWindow(what, win);
   const claim = options.claim !== false;
   const heard = new Set<(info: DesktopInfo) => void>();
 

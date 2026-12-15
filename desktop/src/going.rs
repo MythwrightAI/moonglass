@@ -3,7 +3,8 @@
 //! The window is the app's and nothing else's. Left to itself a web view goes wherever a link or a script sends it,
 //! and whatever page it lands on is then inside a window that can move, resize and close itself, beside the app's
 //! storage. So the page itself is never navigated away from its origin: a page of the web is handed to the system's
-//! browser, and anything else goes nowhere.
+//! browser where a person pressed a link to it in the app's own page, and goes nowhere otherwise, as anything else does.
+//! A page in a frame may ask to go elsewhere too, and the web view does not say which of them asks.
 
 use crate::asked::origin;
 
@@ -11,7 +12,8 @@ use crate::asked::origin;
 pub enum Going {
     /// A page of the app's origin, or something a page of it made for itself: the web view goes there.
     Here,
-    /// A page of the web somewhere else: the system's browser opens it, and the window stays where it is.
+    /// A page of the web somewhere else: the window stays where it is, and the system's browser opens it if a person
+    /// pressed a link to it.
     Outside,
     /// Anything else (a file, a script address, another scheme): nowhere.
     Nowhere,
@@ -23,8 +25,9 @@ pub fn going(app: &str, to: &str) -> Going {
     let own = |url: &str| origin(url).is_some_and(|origin| origin == app);
     let to = to.trim();
     // A blank page is the one the window may stand on that is not the app's; a `data:` page or another `about:` page
-    // would be a page of no origin in a window that can move, resize and close itself (0.47.1).
-    if to == "about:blank" {
+    // would be a page of no origin in a window that can move, resize and close itself (0.47.1). `about:srcdoc` is a page
+    // written into a frame, which the web view asks of here too on Linux and macOS: no window can be sent there.
+    if to == "about:blank" || to == "about:srcdoc" {
         return Going::Here;
     }
     if let Some(inner) = to.strip_prefix("blob:") {

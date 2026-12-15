@@ -1,7 +1,7 @@
 [package]
 name = "moonglass-window"
 description = "A native window any moon glass app runs in: a system web view onto the app, served from a folder or an address."
-version = "0.1.0"
+version = "0.2.0"
 edition = "2024"
 rust-version = "1.95"
 publish = false
@@ -35,6 +35,8 @@ png = "0.18.1"
 
 [target.'cfg(target_os = "linux")'.dependencies]
 gtk = "=0.18.2"
+# The web view's own settings, which wry does not all hand on; the version wry is built with.
+webkit2gtk = { version = "=2.0.2", features = ["v2_38"] }
 
 [lints.rust]
 unsafe_code = "forbid"
