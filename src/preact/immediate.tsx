@@ -102,7 +102,7 @@ function ControlView({ panel, control }: { panel: ImmediatePanel; control: Contr
             {label}
           </span>
           <div class="mg-segments" role="radiogroup" aria-labelledby={`choice-${panel.id}-${label}`}>
-            <Glide chosen='[aria-checked="true"]' class="mg-segments-mark" />
+            <Glide chosen='[aria-checked="true"]' class="mg-segments-mark" focus />
             {list.map((one) => (
               <button key={one} type="button" role="radio" aria-checked={one === value} tabIndex={one === value ? 0 : -1} onClick={() => pick(one, false)} onKeyDown={onKeyDown}>
                 {one}

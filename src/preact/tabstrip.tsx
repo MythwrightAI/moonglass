@@ -82,7 +82,7 @@ export function TabStrip({ app, group, icon }: { app: MoonGlass; group: Group; i
     <div class="mg-tabbar" data-fade-left={fade.left || undefined} data-fade-right={fade.right || undefined}>
       <div class="mg-tabs" data-sizing={sizing === 'words' ? undefined : sizing} role="tablist" aria-label="Views" ref={strip} onKeyDown={onKeyDown}>
         {/* The tab showing's surface glides to the tab shown next (decision 0047). */}
-        <Glide chosen='[aria-selected="true"]' class="mg-tab-mark" />
+        <Glide chosen='[aria-selected="true"]' class="mg-tab-mark" focus />
         {group.tabs.map((id) => {
           const view = app.views.get(id);
           const title = view?.title ?? id;
@@ -236,7 +236,7 @@ export function Segmented<T extends string>({
   };
   return (
     <div class={`mg-segmented${counts ? ' has-counts' : ''}`} role="radiogroup" aria-label={label} style={height ? { '--mg-segmented-height': `${height}px` } : undefined}>
-      <Glide chosen='[aria-checked="true"]' class="mg-segmented-mark" />
+      <Glide chosen='[aria-checked="true"]' class="mg-segmented-mark" focus />
       {options.map((one) => (
         <button key={one} type="button" role="radio" aria-checked={one === value} tabIndex={one === value ? 0 : -1} onClick={() => onChange(one)} onKeyDown={onKeyDown}>
           {names?.[one] ?? one}

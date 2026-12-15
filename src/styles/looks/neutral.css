@@ -36,7 +36,7 @@
   --look-focus-depth: none;
   --look-focus-border: rgba(255, 255, 255, 0.07);
   --look-control: #2a2a2a;
-  --look-chosen-glow: none;
+  --look-chosen-glow: 0 0 #0000;
   --look-chosen-mark: inset 0 -2px 0 var(--mg-accent);
   --look-thumb-glow: none;
   --look-mark: var(--mg-accent);

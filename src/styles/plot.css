@@ -81,7 +81,9 @@
 }
 
 .mg-plot-panel:focus-visible {
-  box-shadow: inset 0 0 0 2px var(--mg-accent);
+  box-shadow: var(--mg-focus-glow-inset, inset 0 0 0 2px var(--mg-accent));
+  outline: 2px solid var(--mg-focus-ring, transparent);
+  outline-offset: -2px;
 }
 
 .mg-plot-tick line {

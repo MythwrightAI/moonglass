@@ -650,7 +650,7 @@
 }
 
 .mg-choice:focus-visible {
-  outline: 2px solid var(--mg-accent);
+  outline: 2px solid var(--mg-focus-ring, var(--mg-accent));
   outline-offset: 1px;
 }
 

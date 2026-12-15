@@ -75,7 +75,11 @@ everything with filters offered and read, opened by Enter), `node test/outline.m
 Collapse all, Pinned and Recents, moves by Alt and the arrows and by a drag, columns, a panel folded with a slide),
 `node test/motion.mjs` (the app's motion, `system`,
 `on` and `off`, with the system's reduced motion emulated), `node test/glides.mjs` (the chosen one's mark gliding
-in the tab strip, a dialog's sections and the view tabs, at once on first paint and with calm motion), `node test/places.mjs` (the Dealers: a dealer and an order in the same tab under a breadcrumb, Back and Forward by keys
+in the tab strip, a dialog's sections and the view tabs, at once on first paint and with calm motion; the keyboard
+drawn on the sections' mark and gliding with it by ↓, at once with reduced motion, a ring at flat), `node
+test/focusglow.mjs` (keyboard focus as a glow: everything Tab reaches on the demo glowing or with a mark of its own,
+none left as at rest, a shadow of its own kept with the glow; a plain ring at flat and in forced colours; the glow in a
+light look), `node test/places.mjs` (the Dealers: a dealer and an order in the same tab under a breadcrumb, Back and Forward by keys
 and the browser's, each place shown again as it was left, the question before unsaved notes go, an address opened,
 two workspaces, and in place with a crumb opened apart),
 `node test/tokens.mjs` (the layout tokens applied while the page runs: the column, the first line, ‹ and ›, the field's
@@ -418,7 +422,7 @@ a page to the dock's edges, and the Inbox's count gone once read; the shot `fram
 `node test/desktop.mjs` (the frame's desktop chrome as the desktop window frames the demo: nothing in a browser, the
 top claimed, the three buttons flush with the corner, drag regions, edges, maximised, macOS's room kept) and
 `node test/shots.mjs` (the tabs in every look and the starter, into `docs/shots/`; look at them, and commit them).
-All one hundred and forty-nine use `src/check/browser.mjs`.
+All one hundred and fifty use `src/check/browser.mjs`.
 
 **Shots are held to baselines** (0026): every shot a check takes is compared with its baseline in
 `docs/shots/baseline/` as a person sees it (anti-aliasing forgiven, canvases and running figures hidden), and the
@@ -443,7 +447,10 @@ never a deletion.
   calm motion (`data-motion="calm"`) makes every change instant on any tier.
 - **A dialog is registered** (0023): `app.dialogs` with its sections, drawn by `Workbench`, or `Dialog` for state the
   app keeps; its sections as a whole page are `addSettingsPage` (0060), as Mythwright's System with `look: 'page'` (0127), a section's own `mark`, words beside its title `said` and several `panels` its data (0150). Colours of one's own are worn by `wearOwnColours` over the look in use, a loading screen is `.mg-booting` in the page and `booted()`, a find box over grouped offers is `FindOffers`, the dock's tabs one width by `tab-sizing` with a + where the app registers `tabs.new` and its lines in every tab's menu by `app.tabLines`, a column's menu's lines the app's by `columnMenu.lines`, a linked row a chip by a field's `kind: 'link'` (0151). **A thing is named by `tooltip()`** (a native `title` is drawn by the kit too); a row of choices glides
-  with `Glide` (every tab and section list has one mark that glides, 0047; `useGlide` for a row of a part's own). **A menu is registered** in `app.menus` and opened by `data-menu`, a width of its own its `width` (0129), drawn as Mythwright's by its `look`, an item's `mark` and its `head` (0135), a table's column menu so by `columnMenu`; **a toast** is `app.toasts.add` (0027).
+  with `Glide` (every tab and section list has one mark that glides, 0047; `useGlide` for a row of a part's own), the
+  keyboard drawn on the mark with `focus` where the choice follows the keys (0162). **Keyboard focus is a glow**,
+  `--mg-focus-glow` (`--mg-focus-glow-inset` inside a box), a plain ring at flat and in forced colours; a part with a
+  shadow of its own adds the glow to it (0162). **A menu is registered** in `app.menus` and opened by `data-menu`, a width of its own its `width` (0129), drawn as Mythwright's by its `look`, an item's `mark` and its `head` (0135), a table's column menu so by `columnMenu`; **a toast** is `app.toasts.add` (0027).
   **A form is made of `Field`s** with the kit's pickers (a list of whom something is to `TagBox look="people"`, 0144), a refusal given to its field as a sentence (0028), drawn as a
   form draws it with `look="form"` (0077), its label in small capitals with `look="caps"`. **A board
   is fed through a `BoardSource`**, its columns open and its cards sized by their face as options (0074), and anything dragged uses `src/core/drag.ts` (0030). **A table's views are data**,

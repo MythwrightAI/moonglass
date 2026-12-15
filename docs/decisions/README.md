@@ -207,3 +207,4 @@ that exists, and this index to every entry with its status and date.
 | [0159](0159-a-colours-transparency-and-the-one-swatch.md) | A colour's transparency, and the one swatch | accepted | 2026-12-14 |
 | [0160](0160-a-frames-leave-a-visuals-older-tongue-and-a-sketch.md) | A frame's leave, a visual's older tongue and library, no grip against the words, and a sketch | accepted | 2026-12-14 |
 | [0161](0161-a-colour-chosen-where-its-swatch-is.md) | A colour chosen where its swatch is, the bar unchanged | accepted | 2026-12-14 |
+| [0162](0162-keyboard-focus-a-glow-that-glides-with-the-mark.md) | Keyboard focus is a soft glow, and glides with a row's mark | accepted | 2026-12-14 |

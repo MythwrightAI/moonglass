@@ -14,7 +14,7 @@
   --mg-focus-depth: none;
   --mg-focus-border: var(--mg-line);
   --mg-control-bg: var(--mg-raised-solid);
-  --mg-chosen-glow: none;
+  --mg-chosen-glow: 0 0 #0000;
   --mg-chosen-mark: inset 0 -2px 0 var(--mg-accent);
   --mg-thumb-glow: none;
   --mg-mark: var(--mg-accent);
@@ -38,6 +38,10 @@
   --mg-tip-bg: var(--mg-panel-solid);
   --mg-tip-filter: none;
   --mg-tip-depth: 0 4px 14px rgba(0, 0, 0, 0.35);
+  /* Keyboard focus (decision 0162): at flat a plain ring in the accent and no glow, so focus is never lost. */
+  --mg-focus-ring: var(--mg-accent);
+  --mg-focus-glow: 0 0 #0000;
+  --mg-focus-glow-inset: 0 0 #0000;
 }
 
 :root[data-tier='full'] {
@@ -47,7 +51,7 @@
   --mg-focus-depth: var(--look-focus-depth, var(--look-depth, none));
   --mg-focus-border: var(--look-focus-border, var(--mg-line));
   --mg-control-bg: var(--look-control, var(--mg-raised-solid));
-  --mg-chosen-glow: var(--look-chosen-glow, none);
+  --mg-chosen-glow: var(--look-chosen-glow, 0 0 #0000);
   --mg-chosen-mark: var(--look-chosen-mark, inset 0 -2px 0 var(--mg-accent));
   --mg-thumb-glow: var(--look-thumb-glow, none);
   --mg-mark: var(--look-mark, var(--mg-accent));
@@ -71,6 +75,10 @@
   --mg-tip-filter: blur(12px) saturate(1.3);
   --mg-tip-depth: 0 8px 24px rgba(0, 0, 0, 0.4);
   --mg-composer-glass-depth: inset 0 1px 0 rgba(255, 255, 255, 0.2), inset 0 -10px 18px rgba(0, 0, 0, 0.22), 0 10px 30px rgba(0, 0, 0, 0.28);
+  /* Keyboard focus as a soft glow in the accent, no ring drawn (decision 0162). */
+  --mg-focus-ring: var(--look-focus-ring, transparent);
+  --mg-focus-glow: var(--look-focus-glow, 0 0 0 1px color-mix(in srgb, var(--mg-accent) 45%, transparent), 0 0 10px color-mix(in srgb, var(--mg-accent) 40%, transparent));
+  --mg-focus-glow-inset: var(--look-focus-glow-inset, inset 0 0 0 1px color-mix(in srgb, var(--mg-accent) 55%, transparent), inset 0 0 8px color-mix(in srgb, var(--mg-accent) 35%, transparent));
 }
 
 :root[data-tier='reduced'] {
@@ -81,6 +89,9 @@
   --mg-drawer-bg: var(--look-drawer-reduced, var(--mg-panel-solid));
   --mg-drawer-depth: 0 12px 32px rgba(0, 0, 0, 0.35);
   --mg-drawer-scrim: var(--look-drawer-scrim, rgba(0, 0, 0, 0.22));
+  --mg-focus-ring: var(--look-focus-ring, transparent);
+  --mg-focus-glow: var(--look-focus-glow, 0 0 0 1px color-mix(in srgb, var(--mg-accent) 45%, transparent), 0 0 10px color-mix(in srgb, var(--mg-accent) 40%, transparent));
+  --mg-focus-glow-inset: var(--look-focus-glow-inset, inset 0 0 0 1px color-mix(in srgb, var(--mg-accent) 55%, transparent), inset 0 0 8px color-mix(in srgb, var(--mg-accent) 35%, transparent));
 }
 
 /* The components, reading the tokens. */
@@ -138,6 +149,13 @@
 .mg-button:hover,
 .mg-tool[aria-pressed='true'] {
   box-shadow: var(--mg-chosen-glow);
+}
+
+/* With the keyboard on it, the focus glow is added to the chosen glow (decision 0162): a look's chosen glow is a list
+   of shadows, never `none`, so the two can be put together. */
+.mg-button:hover:focus-visible,
+.mg-tool[aria-pressed='true']:focus-visible {
+  box-shadow: var(--mg-chosen-glow), var(--mg-focus-glow);
 }
 
 .mg-segments-mark {

@@ -126,7 +126,7 @@
   --look-focus-depth: 0 12px 40px rgba(0, 0, 0, 0.45);
   --look-focus-border: rgba(220, 123, 50, 0.35);
   --look-control: #1b1b1b;
-  --look-chosen-glow: none;
+  --look-chosen-glow: 0 0 #0000;
   --look-chosen-mark: inset 0 -2px 0 var(--mg-accent);
   --look-thumb-glow: none;
   --look-mark: var(--mg-accent);
@@ -207,7 +207,7 @@
   --look-focus-depth: 0 12px 40px rgba(40, 30, 10, 0.16);
   --look-focus-border: rgba(196, 84, 10, 0.35);
   --look-control: #e9e9e9;
-  --look-chosen-glow: none;
+  --look-chosen-glow: 0 0 #0000;
   --look-chosen-mark: inset 0 -2px 0 var(--mg-accent);
   --look-thumb-glow: none;
   --look-mark: var(--mg-accent);
@@ -289,7 +289,7 @@
   --look-focus-depth: 0 12px 40px rgba(0, 0, 0, 0.45);
   --look-focus-border: rgba(235, 188, 186, 0.35);
   --look-control: #26233a;
-  --look-chosen-glow: none;
+  --look-chosen-glow: 0 0 #0000;
   --look-chosen-mark: inset 0 -2px 0 var(--mg-accent);
   --look-thumb-glow: none;
   --look-mark: var(--mg-accent);
@@ -370,7 +370,7 @@
   --look-focus-depth: 0 12px 40px rgba(40, 30, 10, 0.16);
   --look-focus-border: rgba(180, 99, 122, 0.35);
   --look-control: #f2e9e1;
-  --look-chosen-glow: none;
+  --look-chosen-glow: 0 0 #0000;
   --look-chosen-mark: inset 0 -2px 0 var(--mg-accent);
   --look-thumb-glow: none;
   --look-mark: var(--mg-accent);
@@ -452,7 +452,7 @@
   --look-focus-depth: 0 12px 40px rgba(0, 0, 0, 0.45);
   --look-focus-border: rgba(122, 162, 247, 0.35);
   --look-control: #1f2231;
-  --look-chosen-glow: none;
+  --look-chosen-glow: 0 0 #0000;
   --look-chosen-mark: inset 0 -2px 0 var(--mg-accent);
   --look-thumb-glow: none;
   --look-mark: var(--mg-accent);
@@ -533,7 +533,7 @@
   --look-focus-depth: 0 12px 40px rgba(40, 30, 10, 0.16);
   --look-focus-border: rgba(46, 125, 233, 0.35);
   --look-control: #d6d8e0;
-  --look-chosen-glow: none;
+  --look-chosen-glow: 0 0 #0000;
   --look-chosen-mark: inset 0 -2px 0 var(--mg-accent);
   --look-thumb-glow: none;
   --look-mark: var(--mg-accent);

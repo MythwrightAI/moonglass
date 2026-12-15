@@ -80,7 +80,7 @@ export function SettingsPage({ app, dialog, path, view, look = 'dialog', title: 
   const said = (words?: string) => words && <span class="mg-settings-said">{words}</span>;
   const list = (
       <nav class="mg-dialog-sections mg-settings-list" role="tablist" aria-orientation="vertical" aria-label={title} onKeyDown={onListKey}>
-        <Glide chosen='[aria-selected="true"]' class="mg-section-mark" />
+        <Glide chosen='[aria-selected="true"]' class="mg-section-mark" focus />
         {sectionGroups(sections).flatMap(({ group, sections: under }, at) => [
           // A group's heading stands among the sections, not round them: the mark glides among the list's own children.
           group ? (

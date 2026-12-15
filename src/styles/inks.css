@@ -105,7 +105,8 @@
 }
 
 .mg-format-menu button:focus-visible {
-  outline: 2px solid var(--mg-accent);
+  outline: 2px solid var(--mg-focus-ring, var(--mg-accent));
+  box-shadow: var(--mg-focus-glow-inset, 0 0 #0000);
   outline-offset: -2px;
 }
 

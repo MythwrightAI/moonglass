@@ -1,7 +1,8 @@
 // The chosen one's mark glides (decision 0047), on the demo: the dock's tab strip (the tab showing's surface), Help
 // and settings' section list (the chosen section's surface and bar) and the Orders' view tabs (the underline). Each is
 // one mark, put in place at once as it is first drawn, moving (its own move read: 180 ms, from the one to the next) as the next is chosen, at rest on
-// the chosen one after, and at once with calm motion.
+// the chosen one after, and at once with calm motion. In the sections the keyboard is drawn on the mark and glides
+// with it by ↓, at once with reduced motion, a plain ring at flat (decision 0162).
 //
 //   node test/glides.mjs [address]   the address defaults to http://127.0.0.1:7791 (./serve first)
 
@@ -65,6 +66,66 @@ try {
   await page.waitForTimeout(300);
   const sections = await glide('.mg-dialog-sections', '.mg-section-mark', 'next', 'y');
   said(sections.atFirst && sections.idle && sections.between && sections.rests, `the dialog's chosen section is marked at once as it opens, and its bar glides down (${sections.distance} px in 180 ms), resting on the section chosen (at once: ${sections.atFirst}, still before: ${sections.idle}, glided: ${sections.between}, rests: ${sections.rests})`);
+  // By the keys (moonglass-116): the arrow moves the choice and the keyboard, and the keyboard is drawn on the mark, so
+  // it glides with it; the section with the keyboard draws no ring or glow of its own.
+  await page.focus('.mg-dialog-sections > [aria-selected="true"]');
+  const keyed = await page.evaluate(async () => {
+    const list = document.querySelector('.mg-dialog-sections');
+    const mark = list.querySelector('.mg-section-mark');
+    const chosen = () => list.querySelector(':scope > [aria-selected="true"]');
+    const from = mark.getBoundingClientRect().top;
+    list.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }));
+    const tops = [];
+    let going = null;
+    for (let frame = 0; frame < 30 && (!going || going.playState === 'running'); frame += 1) {
+      await new Promise((done) => requestAnimationFrame(done));
+      going ??= mark.getAnimations()[0] ?? null;
+      tops.push(Math.round(mark.getBoundingClientRect().top));
+    }
+    const to = chosen().getBoundingClientRect().top;
+    // Read from the move itself (decision 0050): a busy page draws few frames of 180 ms.
+    const keys = going?.effect?.getKeyframes() ?? [];
+    const moved = keys.length === 2 && keys[0].transform !== keys[1].transform && Math.abs(to - from) > 2;
+    const held = document.activeElement;
+    const own = getComputedStyle(held);
+    const after = getComputedStyle(mark, '::after');
+    return {
+      between: moved || tops.some((top) => top > Math.min(from, to) + 1 && top < Math.max(from, to) - 1),
+      timed: going?.effect?.getTiming().duration ?? 0,
+      rests: Math.abs(mark.getBoundingClientRect().top - to) < 1,
+      focused: held === chosen(),
+      ownRing: own.outlineColor,
+      ownGlow: own.boxShadow,
+      markGlow: after.boxShadow,
+      markRing: `${after.outlineStyle} ${after.outlineColor}`,
+      tops: tops.join(','),
+    };
+  });
+  said(
+    keyed.between && keyed.timed === 180 && keyed.rests && keyed.focused && keyed.ownRing === 'rgba(0, 0, 0, 0)' && keyed.ownGlow === 'none' && /inset/.test(keyed.markGlow) && /^solid rgba\(0, 0, 0, 0\)/.test(keyed.markRing),
+    `↓ moves the choice and the keyboard; the mark glides between the two (${keyed.tops}), the keyboard drawn as a glow on it (${keyed.markGlow.slice(0, 48)}…) and none on the section (${keyed.ownRing}, ${keyed.ownGlow})`,
+  );
+
+  // With reduced motion the mark is on the next section in the next frame, the keyboard with it.
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  const still = await page.evaluate(async () => {
+    const list = document.querySelector('.mg-dialog-sections');
+    const mark = list.querySelector('.mg-section-mark');
+    list.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowUp', bubbles: true }));
+    await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+    return Math.abs(mark.getBoundingClientRect().top - list.querySelector(':scope > [aria-selected="true"]').getBoundingClientRect().top);
+  });
+  said(still < 1, `with reduced motion the mark is on the section chosen by ↑ in the next frame (${still.toFixed(1)} px off)`);
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+
+  // At the flat tier the keyboard is a plain ring on the mark, still there.
+  await page.evaluate(() => (document.documentElement.dataset.tier = 'flat'));
+  const flat = await page.evaluate(() => {
+    const after = getComputedStyle(document.querySelector('.mg-dialog-sections .mg-section-mark'), '::after');
+    return `${after.outlineStyle} ${after.outlineWidth} ${after.outlineColor}`;
+  });
+  await page.evaluate(() => (document.documentElement.dataset.tier = 'full'));
+  said(/^solid 2px rgb\(/.test(flat), `at the flat tier the keyboard is a plain ring on the mark (${flat})`);
   await page.keyboard.press('Escape');
   await page.waitForTimeout(300);
 

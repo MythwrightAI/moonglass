@@ -75,6 +75,11 @@ try {
   said(moss.chosen === moss.moss.chosen, `a chosen row on its accent's soft ground (${moss.chosen})`);
   said(moss.scheme === 'dark', `the page's scheme dark, as its ground is (${moss.scheme})`);
   await page.mouse.move(10, 890);
+  // The palette gives the keyboard back to the view's tab a frame or more after it leaves: the shot puts it there itself,
+  // glow and all, rather than racing it.
+  await page.waitForFunction((view) => document.activeElement?.matches(`${view} [role="tab"][aria-selected="true"]`), view, { timeout: 1000 }).catch(() => {});
+  await page.focus(`${view} [role="tab"][aria-selected="true"]`);
+  await page.waitForFunction((view) => document.activeElement?.matches(`${view} [role="tab"][aria-selected="true"]:focus-visible`), view, { timeout: 3000 }).catch(() => {});
   const box = await page.locator(`${view}`).boundingBox();
   await pictures.look(page, 'own-colours', { clip: { x: Math.floor(box.x), y: Math.floor(box.y), width: 700, height: 200 } });
 

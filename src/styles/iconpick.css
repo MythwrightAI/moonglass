@@ -203,6 +203,11 @@
   box-shadow: none;
 }
 
+/* The chosen one with the keyboard on it keeps the focus glow (decision 0162): Tab reaches it apart from the mark. */
+.mg-iconpick-shelves:has(> .mg-iconpick-mark) > .mg-iconpick-shelf[aria-selected='true']:focus-visible {
+  box-shadow: var(--mg-focus-glow, 0 0 #0000);
+}
+
 .mg-iconpick-mark {
   position: absolute;
   left: 0;

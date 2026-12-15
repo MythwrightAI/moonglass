@@ -46,7 +46,8 @@
 
 .mg-attachment-open:focus-visible,
 .mg-composer-chip-open:focus-visible {
-  outline: 2px solid var(--mg-accent);
+  outline: 2px solid var(--mg-focus-ring, var(--mg-accent));
+  box-shadow: var(--mg-focus-glow-inset, 0 0 #0000);
   outline-offset: -2px;
 }
 
@@ -138,7 +139,7 @@
 }
 
 .mg-attachment-act:focus-visible {
-  outline: 2px solid var(--mg-accent);
+  outline: 2px solid var(--mg-focus-ring, var(--mg-accent));
   outline-offset: 2px;
 }
 
@@ -488,7 +489,7 @@
 
 .mg-viewer-act:focus-visible,
 .mg-viewer-save:focus-visible {
-  outline: 2px solid var(--mg-accent);
+  outline: 2px solid var(--mg-focus-ring, var(--mg-accent));
   outline-offset: 2px;
 }
 

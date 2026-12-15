@@ -4,6 +4,28 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.163.0 (2026-12-14)
+
+Keyboard focus as a soft glow, gliding with a row's mark (moonglass-116 and 117, the owner's words; decision 0162).
+
+- `:focus-visible` is a glow in the accent, `--mg-focus-glow` (a faint 1 px edge and a 10 px blur), with no ring drawn;
+  `--mg-focus-glow-inset` for a part that marks focus inside its box, and `--mg-focus-ring` under both. A look changes
+  them by `--look-focus-glow`, `--look-focus-glow-inset` and `--look-focus-ring`. At flat, with no tiers worn and in
+  forced colours, a plain ring. The parts' own accent rings take the same variables, and those drawn as a 2 px shadow
+  inside (the graph's and a chart's stage, the slide stage, a day of the week and of the month, a navigable surface)
+  are the inset glow. A chosen view tab, drawer tab or icon shelf with the keyboard on it keeps the glow its mark took.
+- A part with a shadow of its own keeps it with the glow added: a pressed tool, a speed chosen, a calendar row. The
+  kit's looks say `--look-chosen-glow: 0 0 #0000` for none, so the two can be put together.
+- `Glide focus`: in a row whose choice follows the keys (a dialog's and a settings page's sections, the dock's tabs,
+  `Segmented`, an immediate panel's choices) the keyboard is drawn on the mark and glides with it, at once with reduced
+  motion; the section or tab with the keyboard draws nothing of its own. Help and settings' ring no longer jumps.
+- `test/focusglow.mjs`: everything Tab reaches on the demo glows or has a mark of its own, none left as at rest, a
+  shadow of its own kept; a plain ring at flat and in forced colours; the glow in a light look. `test/glides.mjs`: ↓ in
+  the sections moves the mark with the keyboard on it, at once with reduced motion, a ring at flat. The 41 shots with
+  the keyboard on something taken again, each looked at (some also lose a switch's glow taken off in 0.153.0, which
+  their baselines still showed); `test/owncolours.mjs` puts the keyboard on its tab before its shot rather than racing
+  the palette's hand-back.
+
 ## 0.162.0 (2026-12-14)
 
 A colour chosen where its swatch is (moonglass-115, the owner's word; decision 0161).

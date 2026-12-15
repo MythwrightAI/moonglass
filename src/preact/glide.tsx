@@ -23,17 +23,22 @@ export interface GlideAsk {
   chosen?: string;
   /** The whole of it (the default), a line along its foot (`x`), or a bar down its left side (`y`). */
   axis?: GlideAxis;
+  /**
+   * Whether the keyboard's focus follows the choice in this row (the arrows choose, as a dialog's sections do): then
+   * focus is drawn on the mark and glides with it, the one with the keyboard drawing none of its own (decision 0162).
+   */
+  focus?: boolean;
 }
 
 /** The mark, in the row it glides in (the row is `position: relative`); `chosen` finds the chosen one. */
-export function Glide({ chosen = CHOSEN, class: own = 'mg-glide', axis = 'box' }: GlideAsk & { class?: string }) {
+export function Glide({ chosen = CHOSEN, class: own = 'mg-glide', axis = 'box', focus = false }: GlideAsk & { class?: string }) {
   const mark = useRef<HTMLSpanElement>(null);
   useLayoutEffect(() => {
     const at = mark.current;
     const row = at?.parentElement;
     if (!at || !row) return;
-    return follow(row, at, chosen, axis);
-  }, [chosen, axis]);
+    return follow(row, at, chosen, axis, focus);
+  }, [chosen, axis, focus]);
   return <span class={own} aria-hidden="true" data-glide={axis} ref={mark} />;
 }
 
@@ -43,7 +48,7 @@ export function Glide({ chosen = CHOSEN, class: own = 'mg-glide', axis = 'box' }
  * section list of the kit has one, so a new part gets the glide by passing its row.
  */
 export function useGlide(row: RefObject<HTMLElement>, own: string, ask: GlideAsk = {}): void {
-  const { chosen = CHOSEN, axis = 'box' } = ask;
+  const { chosen = CHOSEN, axis = 'box', focus = false } = ask;
   useLayoutEffect(() => {
     const into = row.current;
     if (!into) return;
@@ -52,16 +57,17 @@ export function useGlide(row: RefObject<HTMLElement>, own: string, ask: GlideAsk
     mark.setAttribute('aria-hidden', 'true');
     mark.dataset.glide = axis;
     into.append(mark);
-    const stop = follow(into, mark, chosen, axis);
+    const stop = follow(into, mark, chosen, axis, focus);
     return () => {
       stop();
       mark.remove();
     };
-  }, [own, chosen, axis]);
+  }, [own, chosen, axis, focus]);
 }
 
 /** Keeps `mark` on the one of `row` that `chosen` finds, until what this answers is called. */
-function follow(row: HTMLElement, mark: HTMLElement, chosen: string, axis: GlideAxis): () => void {
+function follow(row: HTMLElement, mark: HTMLElement, chosen: string, axis: GlideAxis, focus: boolean): () => void {
+  if (focus) row.setAttribute('data-glide-focus', '');
   let under: Element | null = null;
   let moving: Animation | null = null;
   const place = () => {
@@ -115,6 +121,7 @@ function follow(row: HTMLElement, mark: HTMLElement, chosen: string, axis: Glide
   changes.observe(row, { subtree: true, childList: true, attributes: true, attributeFilter: ['aria-checked', 'aria-selected', 'aria-pressed'] });
   place();
   return () => {
+    if (focus) row.removeAttribute('data-glide-focus');
     sizes?.disconnect();
     changes.disconnect();
     moving?.cancel();

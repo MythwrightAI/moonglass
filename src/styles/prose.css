@@ -74,7 +74,7 @@
 }
 
 .mg-prose :is(h1, h2, h3, h4, h5, h6, li):focus-visible {
-  outline: 2px solid var(--mg-accent);
+  outline: 2px solid var(--mg-focus-ring, var(--mg-accent));
   outline-offset: 2px;
 }
 

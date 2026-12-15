@@ -206,9 +206,41 @@ button {
   color: inherit;
 }
 
+/* Keyboard focus (decision 0162): a soft glow in the accent, `--mg-focus-glow`, a look's to change; the ring under it
+   is transparent at full and reduced and the accent at flat (tiered.css), and the system's colour in forced colours,
+   so focus is never lost. With no tiers worn it is the accent's ring, as before. */
 :focus-visible {
-  outline: 2px solid var(--mg-accent);
+  outline: 2px solid var(--mg-focus-ring, var(--mg-accent));
   outline-offset: 1px;
+}
+
+:where(:root[data-tier='full'], :root[data-tier='reduced']) :focus-visible:not(:where([data-glide-focus] > :is([aria-selected], [aria-checked]))) {
+  box-shadow: var(--mg-focus-glow);
+}
+
+/* In a row whose choice follows the keys and has a mark that glides (decision 0162, moonglass-116), focus is drawn on
+   the mark, so it glides with it: the one with the keyboard draws none of its own. Only the row's choices: anything
+   else in the row (a strip's menu button) has the keyboard as everything else does. */
+[data-glide-focus] > :is([aria-selected], [aria-checked]):focus-visible {
+  outline-color: transparent;
+}
+
+[data-glide-focus]:has(> :is([aria-selected], [aria-checked]):focus-visible) > [data-glide]::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  outline: 2px solid var(--mg-focus-ring, var(--mg-accent));
+  outline-offset: -2px;
+  box-shadow: var(--mg-focus-glow-inset, 0 0 #0000);
+  pointer-events: none;
+}
+
+@media (forced-colors: active) {
+  :focus-visible,
+  [data-glide-focus]:has(> :is([aria-selected], [aria-checked]):focus-visible) > [data-glide]::after {
+    outline-color: Highlight;
+  }
 }
 
 /* Motion: eased by default, instant when calm. */

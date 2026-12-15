@@ -148,7 +148,7 @@ export function Dialog(props: DialogProps) {
             {listed && (
               <div class="mg-dialog-sections" role="tablist" aria-orientation="vertical" aria-label={label} onKeyDown={onListKey}>
                 {/* The chosen section's surface and bar glide to the next chosen (decision 0047). */}
-                <Glide chosen='[aria-selected="true"]' class="mg-section-mark" />
+                <Glide chosen='[aria-selected="true"]' class="mg-section-mark" focus />
                 {sections.map((one) => (
                   <button
                     key={one.id}
