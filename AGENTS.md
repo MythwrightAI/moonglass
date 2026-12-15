@@ -461,7 +461,8 @@ saying so, alike at flat; the shot `model-stage`),
 `node test/pins.mjs` (the Pins: a pin's thread opened by a press and by Enter and closed by Esc, an Esc in the same instant
 as the press that opens a thread or places a draft closing it; a pin on an area its box, faint, its marker at its corner,
 lit as pointed at; in comment mode a drag drawing an area and its draft with the keyboard in its composer, a click still
-a spot, the arrows and Enter drawing one and Esc leaving it; a resolved pin folded away until Show resolved, alike at
+a spot, the arrows and Enter drawing one and Esc leaving it, a press held called off by Esc placing nothing; a resolved
+pin folded away until Show resolved, alike at
 flat),
 `node test/frame.mjs` (the demo with no strip on its main group, Search among the rail's places, panels meeting on one line, with no rim
 a page to the dock's edges, and the Inbox's count gone once read; the shot `frame-bare`),

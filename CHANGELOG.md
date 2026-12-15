@@ -4,6 +4,18 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.182.0 (2026-12-15)
+
+An area drag called off by Esc places nothing (moonglass-133, found by ArgoFab's argofab-59).
+
+- In `Pins`, Esc while a press is held calls the press off wherever the keyboard is: its box goes, and its release and
+  the click that ends it place neither an area nor a spot. Before, the click placed a spot. A press not yet a drag is
+  called off the same; the next press is as usual.
+- A press the browser takes away (`pointercancel`) lets its box go too.
+- `test/pins.mjs` covers a drag and a press called off, with the keyboard on the surface and off it. ArgoFab can drop its
+  own swallowing of that click.
+- The count in 0.181.0's notes is put right.
+
 ## 0.181.0 (2026-12-15)
 
 Checks that open a view wait for it to take the keyboard first (moonglass-130).
@@ -14,8 +26,8 @@ Checks that open a view wait for it to take the keyboard first (moonglass-130).
   `letGo` then lets go of the keyboard. Every check that opens a view (67 of them) calls it as the view opens; the custom
   waits in six are folded into it.
 - `prose-fences` is taken again at rest: its baseline had been taken with the first Copy holding the keyboard.
-- The whole suite ran in three copies at once: 480 of 480 but `fences` (whose shot is the one above), and fences 3 of 3
-  after.
+- The whole suite ran in three copies at once: 480 of 483 passed, the three `fences` (whose shot is the one above), and
+  fences 3 of 3 after.
 
 ## 0.180.0 (2026-12-15)
 

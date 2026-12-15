@@ -111,7 +111,28 @@ for (const tier of ['full', 'flat']) {
     const posted = await area(page, `${view} .mg-pin-area[data-pin="p5"]`);
     said(Boolean(dashed) && drafted && typing && near(drafted.x, 0.06, 0.01) && near(drafted.w, 0.18, 0.01) && posted && near(posted.h, 0.18, 0.01), `${tier}: a drag draws a dashed area, its draft opens at the corner with the keyboard in its composer, and posted it is a pin on that area (${posted ? `${posted.w.toFixed(2)} by ${posted.h.toFixed(2)}` : 'none'})`);
 
-    // A click is still a spot.
+    // A drag called off by Esc while the button is held: its box goes, and the release and its click place nothing; the
+    // same for a press not yet a drag, and with the keyboard elsewhere than the surface.
+    const calledOff = async (moves, away) => {
+      await comment(page, true);
+      await page.mouse.move(...at(0.3, 0.75));
+      await page.mouse.down();
+      for (let i = 1; i <= moves; i += 1) await page.mouse.move(...at(0.3 + i * 0.03, 0.75 + i * 0.02));
+      const began = Boolean(await page.$(`${view} .mg-pin-area.is-drawing`));
+      if (away) await page.focus(`${view} > .mg-button`);
+      await page.keyboard.press('Escape');
+      await frames(page);
+      const boxGone = !(await page.$(`${view} .mg-pin-area.is-drawing`));
+      await page.mouse.move(...at(0.5, 0.85));
+      await page.mouse.up();
+      await frames(page);
+      const nothing = !(await page.$(dialog)) && !(await page.$(`${view} .mg-pin.is-draft`)) && !(await page.$(`${view} .mg-pin-area.is-draft`));
+      return began === moves > 0 && boxGone && nothing;
+    };
+    said(await calledOff(5, false), `${tier}: an area drag called off by Esc places nothing on release, no area and no spot`);
+    said((await calledOff(5, true)) && (await calledOff(0, false)), `${tier}: the same with the keyboard off the surface, and for a press not yet a drag`);
+
+    // A click is still a spot, the next press after one called off included.
     await comment(page, true);
     await page.mouse.click(...at(0.85, 0.2));
     const spotDraft = await page.waitForSelector(`${dialog}:not([data-presence="leaving"])`, { timeout: 5000 }).then(() => true, () => false);

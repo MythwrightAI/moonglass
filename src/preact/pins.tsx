@@ -53,10 +53,16 @@ export function Pins({ pins, active, onCreate, onReply, onResolve, names = {}, o
 
   useEffect(() => {
     const shut = (event: KeyboardEvent) => {
-      if (event.key !== 'Escape' || !asked.current) return;
+      if (event.key !== 'Escape' || (!press.current && !asked.current)) return;
       event.preventDefault();
       event.stopPropagation();
-      setOpen(null);
+      // A press still held is called off first, wherever the keyboard is: its release and the click that ends it do
+      // nothing, neither an area nor a spot (moonglass-133).
+      if (press.current) {
+        press.current = null;
+        spent.current = true;
+        setDrawing(null);
+      } else setOpen(null);
     };
     window.addEventListener('keydown', shut, true);
     return () => window.removeEventListener('keydown', shut, true);
@@ -65,13 +71,13 @@ export function Pins({ pins, active, onCreate, onReply, onResolve, names = {}, o
     if (!active && open?.kind === 'new') setOpen(null);
   }, [active]);
 
-  // An area being drawn, by the pointer or the keys, and the keys' cursor; a press that became a drag, whose click is not
-  // a spot.
+  // An area being drawn, by the pointer or the keys, and the keys' cursor; a press that became a drag or was called off,
+  // whose click is not a spot.
   const [drawing, setDrawing] = useState<PinArea | null>(null);
   const [cursor, setCursor] = useState<{ x: number; y: number } | null>(null);
   const [pointed, setPointed] = useState<string | null>(null);
   const press = useRef<{ x: number; y: number; px: number; py: number; dragging: boolean } | null>(null);
-  const dragged = useRef(false);
+  const spent = useRef(false);
   const keyed = useRef<{ x: number; y: number } | null>(null);
   const spotIn = (event: { clientX: number; clientY: number }) => spotOf(event.clientX, event.clientY, layer.current!.getBoundingClientRect());
   // A draft's composer is given the keyboard as it is drawn, so what is typed next is the comment.
@@ -92,7 +98,7 @@ export function Pins({ pins, active, onCreate, onReply, onResolve, names = {}, o
   const down = (event: PointerEvent) => {
     if (!active || event.button !== 0 || event.target !== layer.current) return;
     press.current = { ...spotIn(event), px: event.clientX, py: event.clientY, dragging: false };
-    dragged.current = false;
+    spent.current = false;
     layer.current?.setPointerCapture?.(event.pointerId);
   };
   const move = (event: PointerEvent) => {
@@ -106,9 +112,15 @@ export function Pins({ pins, active, onCreate, onReply, onResolve, names = {}, o
     const from = press.current;
     press.current = null;
     if (!from?.dragging) return;
-    dragged.current = true;
+    spent.current = true;
     setDrawing(null);
     draft(areaOf(from, spotIn(event)));
+  };
+  // Taken by the browser (a touch become a scroll): no release comes, and nothing is placed.
+  const lost = () => {
+    if (!press.current) return;
+    press.current = null;
+    setDrawing(null);
   };
   const keys = (event: KeyboardEvent) => {
     if (!active || event.target !== layer.current || event.ctrlKey || event.metaKey || event.altKey) return;
@@ -131,11 +143,10 @@ export function Pins({ pins, active, onCreate, onReply, onResolve, names = {}, o
       setDrawing(null);
       setCursor(null);
       draft(area);
-    } else if (event.key === 'Escape' && (keyed.current || drawing)) {
+    } else if (event.key === 'Escape' && keyed.current) {
       event.preventDefault();
       event.stopPropagation();
       keyed.current = null;
-      press.current = null;
       setDrawing(null);
     }
   };
@@ -143,9 +154,9 @@ export function Pins({ pins, active, onCreate, onReply, onResolve, names = {}, o
   const place = (event: MouseEvent) => {
     if (!active || !layer.current) return;
     event.preventDefault();
-    // The click a drag ends with is the drag's: its area is the draft.
-    if (dragged.current) {
-      dragged.current = false;
+    // The click a drag ends with is the drag's (its area is the draft), and one called off by Esc is nothing.
+    if (spent.current) {
+      spent.current = false;
       return;
     }
     const spot = spotOf(event.clientX, event.clientY, layer.current.getBoundingClientRect());
@@ -174,6 +185,7 @@ export function Pins({ pins, active, onCreate, onReply, onResolve, names = {}, o
         onPointerDown={down}
         onPointerMove={move}
         onPointerUp={up}
+        onPointerCancel={lost}
         onKeyDown={keys}
         tabIndex={active ? 0 : undefined}
         aria-label={active ? 'Place a comment: a press for a spot or a drag for an area; the arrows move, Enter begins an area and Enter ends it, Esc leaves it' : undefined}
