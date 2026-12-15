@@ -1,9 +1,9 @@
 // The host's side of a framed page's palette (moonglass-102, `core/framepalette.ts`), and its bar. `useFramePalette` says
 // hello to the page in a frame as it loads, hears the palette that frame says (and no other), and gives it the colours
 // the app holds whenever they change; `usePalette` holds them itself, with Reset. `PaletteBar` is a row an app adds
-// its own tools to, the palette's swatches first: each with its name, a press opening the kit's `ColourField` on it
-// with its picker open, the frame taking the colour as it moves; Reset puts the page's own back. Nothing is drawn of
-// a palette where the frame says none.
+// its own tools to, the palette's swatches first: each the kit's `Swatch` with its name, a press opening its picker
+// over it (decision 0161) while the bar stays as it is, the frame taking the colour as it moves, Esc putting back what
+// it was; Reset puts the page's own back. Nothing is drawn of a palette where the frame says none.
 //
 //   const frame = useRef<HTMLIFrameElement>(null);
 //   const colours = usePalette(frame, hostWord);
@@ -14,8 +14,7 @@ import type { ComponentChildren, RefObject } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import type { PaletteColour } from '../core/framepalette.ts';
 import { paletteHeard, paletteHello, paletteSet } from '../core/framepalette.ts';
-import { swatchGround } from './colourpicker.tsx';
-import { ColourField } from './fields.tsx';
+import { Swatch } from './swatch.tsx';
 
 /**
  * The palette the page in `frame` says, heard from that frame alone, or `null` before it has said one; the page is
@@ -83,58 +82,35 @@ export interface PaletteBarProps {
   label?: string;
 }
 
-/** The row of tools over a framed page, its colours first; nothing at all where there is neither a palette nor a tool. */
+/**
+ * The row of tools over a framed page, its colours first; nothing at all where there is neither a palette nor a tool.
+ * Each colour is a `Swatch` with its name: a press opens its picker over it, the rest of the bar staying where it was.
+ */
 export function PaletteBar({ palette, colours, onChange, onReset, said, children, label = 'Tools for the page' }: PaletteBarProps) {
-  const [editing, setEditing] = useState<string | null>(null);
-  const field = useRef<HTMLDivElement>(null);
-  const holder = useRef<HTMLDivElement>(null);
   const shown = palette ?? [];
-  const one = shown.find((each) => each.name === editing) ?? null;
-  // A palette that no longer has the colour being changed: back to the swatches.
-  useEffect(() => {
-    if (editing && !shown.some((each) => each.name === editing)) setEditing(null);
-  }, [shown.map((each) => each.name).join('|')]);
   const hasTools = children !== undefined && children !== null && children !== false;
   if (!shown.length && !hasTools) return null;
   const anySet = shown.some((each) => colours[each.name] !== undefined && colours[each.name]!.toLowerCase() !== each.value);
-  const done = () => {
-    const name = editing;
-    setEditing(null);
-    requestAnimationFrame(() => holder.current?.querySelector<HTMLElement>(`.mg-colourbar-swatch[data-name="${CSS.escape(name ?? '')}"]`)?.focus());
-  };
+  const offered = [...new Set(shown.map((each) => each.value))];
   return (
-    <div class="mg-colourbar" role="group" aria-label={label} ref={holder}>
+    <div class="mg-colourbar" role="group" aria-label={label}>
       {shown.length > 0 && (
-        <div class="mg-colourbar-colours" role="group" aria-label="Its colours" onKeyDown={(event) => one && event.key === 'Escape' && !event.defaultPrevented && (event.preventDefault(), done())}>
-          {one ? (
-            <div class="mg-colourbar-editing mg-fields-small" ref={field}>
-              <span class="mg-colourbar-name">{one.name}</span>
-              <ColourField key={one.name} opened alpha value={colours[one.name] ?? one.value} onChange={(hex) => onChange(one.name, hex)} label={`The colour ${one.name}`} swatches={[...new Set(shown.map((each) => each.value))]} />
-              <button type="button" class="mg-button quiet mg-colourbar-done" onClick={done} data-tip="Back to the colours" data-tip-key="Esc">
-                Done
-              </button>
-            </div>
-          ) : (
-            <>
-              <span class="mg-colourbar-said">Colours</span>
-              <div class="mg-colourbar-swatches">
-                {shown.map((each) => {
-                  const value = colours[each.name] ?? each.value;
-                  return (
-                    <button key={each.name} type="button" class="mg-colourbar-swatch" data-name={each.name} data-set={value.toLowerCase() !== each.value ? '' : undefined} onClick={() => setEditing(each.name)} data-tip={`${each.name}: ${value}`}>
-                      <span class="mg-colourbar-chip" style={swatchGround(value)} />
-                      <span class="mg-colourbar-swatch-name">{each.name}</span>
-                    </button>
-                  );
-                })}
-              </div>
-            </>
-          )}
-          {anySet && (
-            <button type="button" class="mg-button quiet mg-colourbar-reset" onClick={() => (setEditing(null), onReset())} data-tip="Put back the page's own colours">
-              Reset
-            </button>
-          )}
+        <div class="mg-colourbar-colours" role="group" aria-label="Its colours">
+          <span class="mg-colourbar-said">Colours</span>
+          <div class="mg-colourbar-swatches">
+            {shown.map((each) => {
+              const value = colours[each.name] ?? each.value;
+              return (
+                <Swatch key={each.name} class="mg-colourbar-swatch" data-name={each.name} data-set={value.toLowerCase() !== each.value ? '' : undefined} value={value} label={each.name} onChange={(hex) => onChange(each.name, hex)} pressOpens alpha swatches={offered} size={12}>
+                  <span class="mg-colourbar-swatch-name">{each.name}</span>
+                </Swatch>
+              );
+            })}
+          </div>
+          {/* Always drawn, so the app's tools after it never move as a colour is first set; offered only once one is. */}
+          <button type="button" class="mg-button quiet mg-colourbar-reset" disabled={!anySet} onClick={onReset} data-tip={anySet ? "Put back the page's own colours" : 'Nothing set: the colours are the page’s own'}>
+            Reset
+          </button>
         </div>
       )}
       {hasTools && <div class="mg-colourbar-tools">{children}</div>}

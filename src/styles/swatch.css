@@ -15,6 +15,27 @@
   outline-offset: 2px;
 }
 
+/* A swatch with words: a small square of its colour and the words after it, the whole of it the button (decision 0161). */
+.mg-swatch.mg-swatch-named {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  width: auto;
+  height: auto;
+  padding: 0 4px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+}
+
+.mg-swatch-chip {
+  flex: none;
+  width: 12px;
+  height: 12px;
+  box-shadow: 0 0 0 1px var(--mg-line-strong);
+}
+
 .mg-swatch[aria-pressed='true'] {
   box-shadow: 0 0 0 1px var(--mg-panel-solid), 0 0 0 2px var(--mg-text);
 }

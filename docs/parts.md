@@ -2394,6 +2394,9 @@ const colours = usePalette(frame, hostWord); // or useFramePalette(frame, hostWo
 - Decision 0157 (moonglass-102): the page names its colours and their variables on `:root`; the host says hello, hears
   the palette from that frame alone, and sets colours whole by name; a six-digit hex keeps each variable's own
   transparency; Reset is an empty set. `KIT_PALETTE` is the kit's tokens as a palette line.
+- Decision 0161 (moonglass-115): each colour of the bar is a `Swatch` with its name, a press opening its picker in a
+  popover under it while the bar and the app's tools stay where they were; the one chosen is marked only by its words
+  lightening.
 
 `test/framepalette.test.ts`; `test/framedcolours.mjs` with the shot `colour-bar` (the demo's Framed colours page).
 
@@ -2421,6 +2424,7 @@ wearAppearance(app, { init: 'dark' });                    // where it starts bef
 <ColourField label="Overlay" alpha value={overlay} onChange={setOverlay} />   // a strip, #rrggbbaa or rgba()
 <Swatch label="Accent" value={accent} onChange={setAccent} onPress={choose} /> // double press, Enter or Space: the picker
 <Swatch label="Shown only" value="#8a5cd8" picker={false} />
+<Swatch label="accent" value={accent} onChange={setAccent} pressOpens>accent</Swatch> // a single press opens it too
 <SwatchPair front={ink} back={paper} onChange={(which, colour) => …} onSwap={swap} onReset={reset} />
 ```
 

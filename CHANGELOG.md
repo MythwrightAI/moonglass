@@ -4,6 +4,22 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.162.0 (2026-12-14)
+
+A colour chosen where its swatch is (moonglass-115, the owner's word; decision 0161).
+
+- `PaletteBar`: each colour is a `Swatch` with its name; a press (or a double press, Enter or Space) opens its picker in
+  a popover under it, the colour's hex typed there, the colour changing live, Esc putting it back with the keys on the
+  swatch and a press outside keeping it. The bar stays as it is, every swatch and the app's tools in place: the editor
+  row and Done are gone, and Reset is always drawn, offered once a colour is set. The swatch being chosen is marked
+  only by its words lightening; the accent line under a colour set is gone.
+- `Swatch`: `pressOpens` (a single press opens the picker, where it has no other job), words of its own after a small
+  square of its colour (`.mg-swatch-chip`), the app's `data-` marks; a second press while open leaves it open, and Esc
+  on the swatch itself closes it putting the colour back.
+- The demo's Framed colours has a tool of its own on the bar; `test/framedcolours.mjs` holds the picker under its
+  swatch by its box, the bar and the tool in place, the mark, live colour, Esc, Enter, Tab and a press outside, with
+  the shot `colour-bar` taken again with the picker open.
+
 ## 0.161.0 (2026-12-14)
 
 Mythwright's client's last frames and a visual's sketch: a frame's leave, a visual's older tongue and library, no grip

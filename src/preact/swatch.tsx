@@ -2,9 +2,12 @@
 // with, so a colour shown is a colour that can be changed where it is. A single press is the app's (choosing which of
 // a pair is the one in use); a double press, or Enter or Space with the keys on it, opens the colour field's picker
 // beside it, the colour changing as it moves, Enter or a press outside keeping it, Esc putting back what it was.
+// `pressOpens` is a swatch whose single press opens it too, where a press has no other job (a bar's colours, decision
+// 0161); one given words is drawn as a small square of its colour with them after it, the whole of it pressed.
 // `picker={false}` is a swatch that only shows. `SwatchPair` is two overlapping, as an image editor's brush and
 // background colours, with a swap and a reset of the app's beside them.
 
+import type { ComponentChildren } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { colourWritten, hexOf, readColourAlpha } from '../core/field.ts';
 import { ColourPicker, swatchGround, usePicked } from './colourpicker.tsx';
@@ -28,13 +31,19 @@ export interface SwatchProps {
   swatches?: readonly string[];
   /** Marked as the one in use (a pair's). */
   chosen?: boolean;
-  /** Its side in pixels; 20 where none is said. */
+  /** Whether a single press opens the picker too, where the app gives a press no other job (`onPress` is then not called). */
+  pressOpens?: boolean;
+  /** Words drawn after a small square of the colour, inside the swatch (a bar's colour and its name). */
+  children?: ComponentChildren;
+  /** Its side in pixels (its square's, where it has words); 20 where none is said. */
   size?: number;
   class?: string;
+  /** The app's own marks on the swatch (`data-name`, `data-set`). */
+  [data: `data-${string}`]: string | undefined;
 }
 
 /** A swatch: its colour over a checkerboard where it is see-through, its picker beside it by a double press or the keys. */
-export function Swatch({ value, onChange, label, onPress, picker = true, alpha = false, swatches, chosen, size, class: own }: SwatchProps) {
+export function Swatch({ value, onChange, label, onPress, picker = true, alpha = false, swatches, chosen, pressOpens = false, children, size, class: own, ...marks }: SwatchProps) {
   const [open, setOpen] = useState(false);
   const [words, setWords] = useState(value);
   const button = useRef<HTMLButtonElement>(null);
@@ -47,8 +56,11 @@ export function Swatch({ value, onChange, label, onPress, picker = true, alpha =
   useEffect(() => {
     if (open) requestAnimationFrame(() => square.current?.focus());
   }, [open]);
+  const named = children !== undefined && children !== null && children !== false;
+  const sized = size ? { width: `${size}px`, height: `${size}px` } : {};
+  // Open, a press on the swatch again (the second of a double press) leaves it open and what Esc puts back as it was.
   const begin = () => {
-    if (!opens) return;
+    if (!opens || open) return;
     before.current = value;
     setOpen(true);
   };
@@ -62,24 +74,34 @@ export function Swatch({ value, onChange, label, onPress, picker = true, alpha =
       <button
         ref={button}
         type="button"
-        class={`mg-swatch${own ? ` ${own}` : ''}`}
-        style={{ ...swatchGround(value), ...(size ? { width: `${size}px`, height: `${size}px` } : {}) }}
+        class={`mg-swatch${named ? ' mg-swatch-named' : ''}${own ? ` ${own}` : ''}`}
+        style={named ? undefined : { ...swatchGround(value), ...sized }}
         aria-label={`${label}: ${value}`}
         aria-pressed={chosen}
         aria-haspopup={opens ? 'dialog' : undefined}
         aria-expanded={opens ? open : undefined}
         data-swatch=""
-        onClick={() => onPress?.()}
+        {...marks}
+        onClick={() => (pressOpens && opens ? begin() : onPress?.())}
         onDblClick={begin}
         onKeyUp={(event) => opens && event.key === ' ' && event.preventDefault()}
         onKeyDown={(event) => {
+          // The keys back on the swatch with its picker open (a second press put them there): Esc still puts it back.
+          if (open && event.key === 'Escape') return (event.preventDefault(), event.stopPropagation(), end(false));
           if (!opens || (event.key !== 'Enter' && event.key !== ' ')) return;
           event.preventDefault();
           event.stopPropagation();
           begin();
         }}
-        {...tooltip(opens ? `${label}: ${value}. Double press, Enter or Space to change it` : `${label}: ${value}`)}
-      />
+        {...tooltip(opens ? `${label}: ${value}. ${pressOpens ? 'Press' : 'Double press'}, Enter or Space to change it` : `${label}: ${value}`)}
+      >
+        {named && (
+          <>
+            <span class="mg-swatch-chip" style={{ ...swatchGround(value), ...sized }} />
+            {children}
+          </>
+        )}
+      </button>
       {opens && (
         <Popover open={open} anchor={() => button.current} close={() => end(true)} class="mg-colourpicker mg-swatch-picker" label={`${label}: a picker`}>
           <div

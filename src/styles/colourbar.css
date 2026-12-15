@@ -1,6 +1,7 @@
-/* The row of tools over a framed page, its colours first (`PaletteBar`, moonglass-102): a swatch each with its name,
-   the one set marked by a straight accent bar under it, never a glow; the colour field in the row while one is
-   changed. Square corners, as the kit's. */
+/* The row of tools over a framed page, its colours first (`PaletteBar`, moonglass-102, decision 0161): each colour the
+   kit's swatch drawn small with its name after it, its picker opening over it while the row stays as it is. The one
+   whose picker is open is marked only by its words lightening, as a quiet button's do: no line under it, no accent, no
+   ring. Square corners, as the kit's. */
 .mg-colourbar {
   display: flex;
   align-items: center;
@@ -13,8 +14,7 @@
 }
 
 .mg-colourbar-colours,
-.mg-colourbar-tools,
-.mg-colourbar-editing {
+.mg-colourbar-tools {
   display: flex;
   align-items: center;
   gap: 6px;
@@ -39,55 +39,42 @@
   scrollbar-width: none;
 }
 
-.mg-colourbar-swatch {
+.mg-colourbar-swatches .mg-colourbar-swatch {
   display: flex;
   flex: none;
   align-items: center;
   gap: 5px;
+  width: auto;
   height: calc(24px * var(--mg-tall, 1));
   padding: 0 6px;
   border: 0;
   border-radius: var(--mg-radius);
+  outline: none;
   background: transparent;
+  box-shadow: none;
   color: var(--mg-dim);
   font: inherit;
   white-space: nowrap;
   cursor: pointer;
 }
 
-.mg-colourbar-swatch:hover,
-.mg-colourbar-swatch:focus-visible {
+.mg-colourbar-swatches .mg-colourbar-swatch:hover,
+.mg-colourbar-swatches .mg-colourbar-swatch:focus-visible {
   background: var(--mg-raised-solid);
   color: var(--mg-text);
   outline: none;
 }
 
-.mg-colourbar-swatch[data-set] {
-  color: var(--mg-text);
-  box-shadow: inset 0 -2px 0 var(--mg-accent);
-}
-
-.mg-colourbar-chip {
-  flex: none;
-  width: 12px;
-  height: 12px;
-  border-radius: 0;
-  box-shadow: 0 0 0 1px var(--mg-line-strong);
-}
-
-.mg-colourbar-name {
-  flex: none;
+.mg-colourbar-swatches .mg-colourbar-swatch[aria-expanded='true'] {
   color: var(--mg-text);
 }
 
-.mg-colourbar-editing .mg-colourfield {
-  flex: none;
-  width: 140px;
-}
-
-.mg-colourbar-editing .mg-colourfield .mg-input {
-  width: 0;
-  min-width: 0;
+.mg-colourbar .mg-colourbar-reset:disabled {
+  border-color: transparent;
+  background: transparent;
+  color: var(--mg-faint, var(--mg-dim));
+  opacity: 0.5;
+  cursor: default;
 }
 
 .mg-colourbar .mg-button {
