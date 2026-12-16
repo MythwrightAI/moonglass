@@ -4,6 +4,13 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.224.0 (2026-12-16)
+
+- **`MarkdownEditor`**: a document written in Markdown and kept (moonglass-165, decision 0187), beside how it reads, in its place,
+  or one over the other in a narrow room. The kit's row of tools and their keys put the marks in, a list goes on by Enter and ends
+  on an empty item, and each change is one edit for the browser's undo. The words are the app's, told on each change, with how
+  keeping them went said at the row's end. A task ticked where it reads is ticked in the words.
+
 ## 0.223.0 (2026-12-16)
 
 - **`CurveEditor`**: a curve with points to drag (moonglass-165), as a heating curve of temperature against the hour or a press's

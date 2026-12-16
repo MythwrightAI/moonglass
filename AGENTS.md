@@ -520,6 +520,9 @@ the shots `written-table` and `written-chart`),
 arrows and Enter, a narrow room; the shot `cell-grids`),
 `node test/curve.mjs` (a curve's point dragged and the app told once as it is let go, never past the point beside it, Esc, a double
 press adding and taking away, the arrows, Shift, + and Delete said, Tab along the points, the shape, ends held; the shot `curve-editor`),
+`node test/markdowneditor.mjs` (a document in Markdown beside how it reads: written and kept, Bold by its keys and one undo, a
+list going on by Enter and ended, a heading from ¶, a task ticked where it reads, Write, Both and Read, a narrow room; the shot
+`markdown-editor`),
 `node test/frozen.mjs` (a table frozen up to a column: what stays and what passes under it unseen, widened, by the keys, in a
 narrow room, undone; the shot `frozen-columns`),
 `node test/narrow.mjs` (the dock from 1440 to 600 px: the middle's least, panels giving way and put away, shown over it by a mark
@@ -534,7 +537,7 @@ a page to the dock's edges, and the Inbox's count gone once read; the shot `fram
 `node test/desktop.mjs` (the frame's desktop chrome as the desktop window frames the demo: nothing in a browser, the
 top claimed, the three buttons flush with the corner and no Tab stops, the palette's commands for them, drag regions, edges, maximised, macOS's room kept; and what the window adds to the page: links handed outside by a press alone, full screen and a file saved said) and
 `node test/shots.mjs` (the tabs in every look and the starter, into `docs/shots/`; look at them, and commit them).
-All one hundred and eighty-five use `src/check/browser.mjs`.
+All one hundred and eighty-six use `src/check/browser.mjs`.
 
 **Shots are held to baselines** (0026): every shot a check takes is compared with its baseline in
 `docs/shots/baseline/` as a person sees it (anti-aliasing forgiven, canvases and running figures hidden), and the
@@ -602,7 +605,7 @@ never a deletion.
   padding times `--mg-density`, and rows laid out by number read `useRowHeight` (0061); the text's line height is the
   `line` token, a kit button's height `button-height`, and prose's page type tokens (0072); an overlay's measures (the palette, the search, the keys' sheet, a dialog's place, a toast) are variables a look sets (0130); a person's look is
   `wearLooks`, dark, light or following the system by `wearAppearance`, every look both and `system` the first (0158),
-  the switch's words and order the app's by `order` and `names` (moonglass-124); **a refusal or an error is drawn in `var(--mg-error)`** (0066). **Markdown is drawn by `Prose`** from plain values, never as HTML; an image only through the app's
+  the switch's words and order the app's by `order` and `names` (moonglass-124); **a refusal or an error is drawn in `var(--mg-error)`** (0066). **Markdown is drawn by `Prose`** from plain values, never as HTML, and written in a `MarkdownEditor` beside how it reads (0187); an image only through the app's
   `resolveImage` (0062), a fenced block of a language the app knows by its `fences` (moonglass-125), a table seen as a chart by its reader with `charts` (0185); a mention of a person, agent, page or
   card a `MentionChip`, drawn through a mark or in a field, who it is and what it opens the app's (0168); a page's blocks in columns a `LayoutColumns`, its widths the
   app's as shares, moved by a handle or the keys and stacked when narrow (0169); a block of code's Run a `CodeRun` under

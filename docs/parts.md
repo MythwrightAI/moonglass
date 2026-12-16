@@ -2739,3 +2739,20 @@ A line of code of the app's own is marked by `CodeView`'s `marks`: `[{ line: 4, 
   Shift, + adds one after it and Delete takes it away, each said.
 
 `test/curve.mjs`.
+
+## A document written in Markdown
+
+```tsx
+<MarkdownEditor label="Notes" value={notes} onChange={keep} said={saving ? 'Saving…' : 'Saved'} />
+<MarkdownEditor label="The release" value={text} view="read" prose={{ resolveImage }} />
+```
+
+- The words are the app's: `onChange` is told each change, and `said` is what the app says of keeping them, at the row's end
+  beside how many words there are. Without `onChange` they are only read.
+- Write, Both and Read are the person's choice, `view` the first. Both stands side by side, one over the other under 640 px.
+- The tools and their keys (Ctrl+B, I, E, Shift+X) put Markdown's marks in; ¶ makes a line a heading. Enter in a list begins
+  the next item, and on an empty one ends the list. Each is one edit for the browser's undo.
+- How it reads is `Prose`, given `prose` (pictures, links, marks); a task ticked there is ticked in the words.
+- An editor that hides the marks as they are written is the app's own, with `BlockMenu` and `FormatBar` (decision 0106).
+
+`test/markdowneditor.mjs`.

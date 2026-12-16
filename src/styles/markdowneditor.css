@@ -1,0 +1,105 @@
+/*
+ * A document written in Markdown and kept (moonglass-165): the row of tools, what the app says of its keeping, how many words and
+ * the choice of Write, Both and Read over the words in the browser's own box and what they read as, side by side or one over the
+ * other where the room is narrow.
+ *
+ *   --mg-mdedit-height   how tall the words and their reading are, from `height`
+ */
+.mg-mdedit {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  border: 1px solid var(--mg-line);
+  border-radius: var(--mg-radius);
+  background: var(--mg-panel-solid);
+}
+
+.mg-mdedit-bar {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  min-width: 0;
+  padding: 2px 6px 2px 4px;
+  border-bottom: 1px solid var(--mg-line);
+}
+
+.mg-mdedit-tools {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.mg-mdedit[data-view='read'] .mg-mdedit-said {
+  margin-left: auto;
+}
+
+.mg-mdedit-said,
+.mg-mdedit-count {
+  flex: none;
+  color: var(--mg-faint);
+  font-size: calc(12px * var(--mg-size));
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.mg-mdedit-said:empty {
+  display: none;
+}
+
+.mg-mdedit-bar > .mg-segmented {
+  flex: none;
+}
+
+.mg-mdedit-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  height: var(--mg-mdedit-height);
+}
+
+.mg-mdedit[data-view='both'] .mg-mdedit-body {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+}
+
+.mg-mdedit[data-view='both'][data-narrow] .mg-mdedit-body {
+  grid-template-rows: minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.mg-mdedit-words {
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 10px 12px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--mg-text);
+  font: inherit;
+  font-family: var(--mg-mono);
+  font-size: calc(13px * var(--mg-size));
+  line-height: 1.6;
+  resize: none;
+}
+
+/* The keyboard drawn inside the box, as the edge of the part is its own. */
+.mg-mdedit .mg-mdedit-words:focus-visible,
+.mg-mdedit .mg-mdedit-read:focus-visible {
+  outline-offset: -2px;
+  box-shadow: var(--mg-focus-glow-inset, 0 0 #0000);
+}
+
+.mg-mdedit-read {
+  box-sizing: border-box;
+  min-height: 0;
+  padding: 4px 16px 12px;
+  overflow: auto;
+}
+
+.mg-mdedit[data-view='both'] .mg-mdedit-read {
+  border-left: 1px solid var(--mg-line);
+}
+
+.mg-mdedit[data-view='both'][data-narrow] .mg-mdedit-read {
+  border-top: 1px solid var(--mg-line);
+  border-left: 0;
+}
