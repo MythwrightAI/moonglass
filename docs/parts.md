@@ -2773,3 +2773,20 @@ await printElement(view, { paper: 'letter', orientation: 'landscape' });
 - A canvas a GPU draws prints as it was last drawn only where it keeps its drawing; one drawn with the 2D canvas always does.
 
 `test/print.mjs`.
+
+## A map of places
+
+```tsx
+<PlaceMap app={app} label="Where each bird was heard" places={heard} chosen={id} onChoose={setId} />
+<PlaceMap app={app} label="Dealers" places={dealers} tile={(z, x, y) => `/tiles/${z}/${x}/${y}.png`} credit="Tiles: our own survey" />
+```
+
+- A place is its `id`, its `at` in degrees north and east, its `name` and a `tone` of the look's eight.
+- The kit fetches nothing (decision 0188). A tile is a picture only where `tile` names an address for it, and `credit` says
+  whose they are. Without tiles, lines of latitude and longitude stand on the look's ground, each with its degrees.
+- A place's name is written beside its mark where it stands clear of the rest; every one says it as it is pointed at.
+- It opens fitted to every place; the wheel, a drag, + − and 0 zoom, pan and fit it, as every surface.
+- A mark pointed at says its name. A press or Enter chooses it, and the arrows go from a place to the nearest one that way,
+  each read out; with Shift the arrows pan.
+
+`test/placemap.mjs`.

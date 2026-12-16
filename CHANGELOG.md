@@ -4,6 +4,13 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.226.0 (2026-12-16)
+
+- **`PlaceMap`**: a map of places (moonglass-165, decision 0188), each a mark where its latitude and longitude are, panned and
+  zoomed by the keys and gestures every surface has. The kit fetches nothing: tiles stand under the marks only where the app
+  names a picture for each, with whose they are said in the corner; without them, lines of latitude and longitude. A mark
+  pointed at says its name, a press or Enter chooses it, and the arrows go from a place to the nearest one that way.
+
 ## 0.225.0 (2026-12-16)
 
 - **Printing** (moonglass-165): `printElement` prints one element of the page as it is seen and nothing round it, on A4, A5, A3,

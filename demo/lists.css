@@ -216,3 +216,8 @@
   font-size: 22px;
   letter-spacing: 0.02em;
 }
+
+/* The Dealer map: a choice of tiles over the map. */
+.demo-dealermap > .mg-segmented {
+  justify-self: start;
+}
