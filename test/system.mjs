@@ -2,7 +2,8 @@
 // at 20 px over a list 200 px wide and the chosen section 24 px beside it; a line 4 by 8 px in and 28.8 px tall with its
 // 14 px glyph, the chosen one bold on the raised grey; a group's heading at 11.5 px, 14 px under the group before it; the
 // section boxed, its title at 15 px in the box's head 14 px in, its action at the right; ↓ and Home along the list, each
-// at its own address, and the action pressed. Its shot `system-page`.
+// at its own address, and the action pressed; in a short window the lines keep their height and the list scrolls. Its
+// shot `system-page`.
 //
 //   node test/system.mjs [address] [--accept]   the address defaults to http://127.0.0.1:7791 (./serve first)
 
@@ -97,6 +98,16 @@ try {
   await page.keyboard.press('Home');
   await page.waitForFunction((body) => document.querySelector(`${body} .mg-settings-title`)?.textContent === 'Settings', body, { timeout: 5000 });
   said((await hash()) === '#/system', `Home goes back to the first, at the page's address (${await hash()})`);
+
+  // In a window too short for the list, every line keeps its height and the list scrolls (gap 307).
+  await page.setViewportSize({ width: 1600, height: 520 });
+  const short = await page.evaluate(async (body) => {
+    await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+    const list = document.querySelector(`${body} .mg-settings-list`);
+    return { lines: [...list.querySelectorAll('.mg-dialog-section')].map((one) => one.getBoundingClientRect().height), room: list.clientHeight, holds: list.scrollHeight };
+  }, body);
+  said(short.lines.every((one) => near(one, 28.85, 0.1)) && short.holds > short.room, `in a window 520 px tall each line is still 28.85 px (${short.lines.map((one) => one.toFixed(2)).join(', ')}) and the list scrolls (${short.holds} px in ${short.room})`);
+  await page.setViewportSize({ width: 1600, height: 1000 });
   said((await unreachable(page)).length === 0, `every command of the demo has a key or the palette (${(await unreachable(page)).join(', ') || 'none left'})`);
   said(errors.length === 0, `no page errors (${errors.join('; ') || 'none'})`);
 } catch (error) {

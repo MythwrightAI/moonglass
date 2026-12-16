@@ -200,7 +200,10 @@
   margin-top: 0;
 }
 
+/* A line keeps its height where the list is shorter than its lines, and the list scrolls (gap 307): clipped for its
+   ellipsis, it would otherwise have no least height of its own and be squeezed. */
 .mg-settings-page[data-look='page'] .mg-dialog-section {
+  flex: none;
   min-width: 0;
   padding: 4px 8px;
   border: 1px solid transparent;

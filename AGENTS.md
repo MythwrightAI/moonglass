@@ -279,7 +279,8 @@ Mythwright's; Ctrl+F's search floating at the top right, Esc and Esc again; edit
 shot `file-page`),
 `node test/system.mjs` (the System in grid iron: a settings page as Mythwright's, its title over a list 200 px wide of
 lines 28.8 px tall with their glyphs, a group's heading, the chosen section boxed under its title at 15 px with its
-action, each measured; ↓ and Home along it at its addresses, the action pressed; the shot `system-page`),
+action, each measured; ↓ and Home along it at its addresses, the action pressed; in a short window each line as tall and
+the list scrolling; the shot `system-page`),
 `node test/inboxside.mjs` (the Side inbox in grid iron: inbox lines as Mythwright's side panel draws them, the panel's
 name, what waits with Mark all as read, a line's sender and when over its words on two lines, the unread dot; Saved
 under its way back with where each was said, each measured; a search and Saved between the name and the lines, what

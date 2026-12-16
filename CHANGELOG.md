@@ -4,6 +4,13 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.231.0 (2026-12-16)
+
+- **A settings page's lines keep their height where the list is short of room** (gap 307): System's list (`look: 'page'`) scrolls,
+  and each line stays 28.85 px. A line, clipped for its ellipsis, had no least height of its own, so a list longer than its room
+  squeezed every line to fit it: 27.8 px in Mythwright's client once its System had a group more, 10 px in a short window. This
+  was so since the page look came in (0.107), and no version from 0.165 to 0.230 changed it.
+
 ## 0.230.0 (2026-12-16)
 
 - **A button that removes is plain at rest** (decision 0190, gap 306): `mg-button danger` is drawn as any button, its edge and
