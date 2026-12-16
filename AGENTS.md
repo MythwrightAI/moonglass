@@ -510,6 +510,8 @@ the shot `timeline`),
 `node test/plotlimits.mjs` (a chart's limits behind its series at their values; the shot `plot-limits`),
 `node test/asked.mjs` (the line being run marked in code, a name and "are you sure?" asked in a line of code, a legend beside
 a drawing of the app's own; the shots `line-marked`, `asked-words`, `asked-sure` and `legend`),
+`node test/written.mjs` (a table in words seen as a chart by its reader and back, by the pointer and Enter, kept by the app;
+the shots `written-table` and `written-chart`),
 `node test/liveparts.mjs` (a part put into the running demo, its changed code in its place with what it held, code that
 throws never put in, one from another address refused),
 `node test/openers.mjs` (everything that opens something, in every view of the demo, the starter and every template,
@@ -520,7 +522,7 @@ a page to the dock's edges, and the Inbox's count gone once read; the shot `fram
 `node test/desktop.mjs` (the frame's desktop chrome as the desktop window frames the demo: nothing in a browser, the
 top claimed, the three buttons flush with the corner and no Tab stops, the palette's commands for them, drag regions, edges, maximised, macOS's room kept; and what the window adds to the page: links handed outside by a press alone, full screen and a file saved said) and
 `node test/shots.mjs` (the tabs in every look and the starter, into `docs/shots/`; look at them, and commit them).
-All one hundred and seventy-nine use `src/check/browser.mjs`.
+All one hundred and eighty use `src/check/browser.mjs`.
 
 **Shots are held to baselines** (0026): every shot a check takes is compared with its baseline in
 `docs/shots/baseline/` as a person sees it (anti-aliasing forgiven, canvases and running figures hidden), and the
@@ -588,7 +590,7 @@ never a deletion.
   `line` token, a kit button's height `button-height`, and prose's page type tokens (0072); an overlay's measures (the palette, the search, the keys' sheet, a dialog's place, a toast) are variables a look sets (0130); a person's look is
   `wearLooks`, dark, light or following the system by `wearAppearance`, every look both and `system` the first (0158),
   the switch's words and order the app's by `order` and `names` (moonglass-124); **a refusal or an error is drawn in `var(--mg-error)`** (0066). **Markdown is drawn by `Prose`** from plain values, never as HTML; an image only through the app's
-  `resolveImage` (0062), a fenced block of a language the app knows by its `fences` (moonglass-125); a mention of a person, agent, page or
+  `resolveImage` (0062), a fenced block of a language the app knows by its `fences` (moonglass-125), a table seen as a chart by its reader with `charts` (0185); a mention of a person, agent, page or
   card a `MentionChip`, drawn through a mark or in a field, who it is and what it opens the app's (0168); a page's blocks in columns a `LayoutColumns`, its widths the
   app's as shares, moved by a handle or the keys and stacked when narrow (0169); a block of code's Run a `CodeRun` under
   Prose's own code through a fence's `code`, the app running it, asking first or refusing (0170); a diagram a `DiagramView` of what the app

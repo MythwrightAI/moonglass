@@ -21,6 +21,7 @@
 .mg-prose blockquote,
 .mg-prose .mg-prose-code,
 .mg-prose .mg-prose-table,
+.mg-prose .mg-written,
 .mg-prose .mg-prose-html,
 .mg-prose .mg-prose-fence {
   margin: 0 0 calc(var(--mg-prose-gap, 12px) * var(--mg-density));
@@ -267,6 +268,11 @@
   color: var(--mg-dim);
 }
 
+/* A table with its Chart button: the room under it is the two's together. */
+.mg-prose .mg-written .mg-prose-table {
+  margin: 0;
+}
+
 /* Tables: scrolled across inside their box, never wider than the prose. */
 .mg-prose-table {
   max-width: 100%;
@@ -337,7 +343,7 @@
   line-height: var(--mg-message-line, 1.45);
 }
 
-.mg-prose-compact :is(p, ul, ol, blockquote, .mg-prose-code, .mg-prose-table, .mg-prose-html) {
+.mg-prose-compact :is(p, ul, ol, blockquote, .mg-prose-code, .mg-prose-table, .mg-written, .mg-prose-html) {
   margin-bottom: calc(6px * var(--mg-density));
 }
 

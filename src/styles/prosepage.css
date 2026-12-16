@@ -171,8 +171,16 @@
   vertical-align: baseline;
 }
 
-.mg-prose[data-look='page'] .mg-prose-table {
+.mg-prose[data-look='page'] :is(.mg-prose-table, .mg-written) {
   margin: 1em 0;
+}
+
+.mg-prose[data-look='page'] .mg-written-body {
+  flex: 1 1 0;
+}
+
+.mg-prose[data-look='page'] .mg-written .mg-prose-table {
+  margin: 0;
 }
 
 .mg-prose[data-look='page'] table {

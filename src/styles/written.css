@@ -1,0 +1,57 @@
+/* A written table's Chart button, beside its top right with room kept for it so that it covers nothing: seen as the table is
+   pointed at or has the keyboard in it, always where nothing points and while the chart stands. */
+.mg-written {
+  display: flex;
+  gap: 6px;
+  align-items: flex-start;
+}
+
+.mg-written-body {
+  flex: 0 1 auto;
+  min-width: 0;
+}
+
+.mg-written[data-shown='chart'] > .mg-written-body {
+  flex: 1 1 0;
+}
+
+.mg-written-turn {
+  display: inline-flex;
+  flex: none;
+  gap: 5px;
+  align-items: center;
+  height: calc(24px * var(--mg-tall));
+  padding: 0 8px;
+  border: 1px solid var(--mg-line);
+  border-radius: var(--mg-radius);
+  background: var(--mg-panel-solid);
+  color: var(--mg-dim);
+  font: inherit;
+  font-size: calc(12px * var(--mg-size));
+  opacity: 0;
+  cursor: pointer;
+}
+
+.mg-written-turn svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.4;
+}
+
+.mg-written-turn:hover {
+  color: var(--mg-text);
+}
+
+.mg-written[data-shown='chart'] > .mg-written-turn,
+.mg-written:hover > .mg-written-turn,
+.mg-written:focus-within > .mg-written-turn {
+  opacity: 1;
+}
+
+@media (hover: none) {
+  .mg-written-turn {
+    opacity: 1;
+  }
+}

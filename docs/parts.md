@@ -2681,3 +2681,19 @@ if (await askSure({ title: 'Remove this recipe?', says: 'Its three coats go with
 - With `onToggle` each is a button, and those in `off` are struck through: the app puts that part of its drawing away.
 
 A line of code of the app's own is marked by `CodeView`'s `marks`: `[{ line: 4, says: 'Being run' }]`.
+
+## A written table seen as a chart
+
+```tsx
+<Prose source={words} charts={keptStore()} />
+<WrittenTable head={['Day', 'Cars']} rows={[['Mon', '41'], ['Tue', '44']]} kept={keptStore()}>{table}</WrittenTable>
+```
+
+- `charts` puts a quiet Chart at the top right of each table that has a column of numbers, seen as the table is pointed at or has
+  the keyboard. Pressed, the same columns are drawn in its place, for that reader alone, with Table there to go back.
+- What is remembered goes by the table's headings to what the app hands over: `read` and `write`, as `keptStore()` has. `true`
+  remembers until the page is left.
+- `numberWritten` reads a cell (`1,202 MiB`, `0.52%`, `$12.50`, `5 min 28 s`, `20–100 µs`), and `chartWritten` the whole table;
+  `test/written.test.ts` has the cases. A column with one cell that is no number is a column of words.
+
+`test/written.mjs`.

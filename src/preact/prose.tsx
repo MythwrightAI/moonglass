@@ -9,9 +9,11 @@ import { Component } from 'preact';
 import { useMemo, useRef, useState } from 'preact/hooks';
 import { highlight } from '../core/highlight.ts';
 import type { Block, Inline, MarkdownDocument, MarkMatcher } from '../core/markdown.ts';
-import { contentsOf, marked, parseMarkdown, safeHref } from '../core/markdown.ts';
+import { contentsOf, marked, parseMarkdown, plainOf, safeHref } from '../core/markdown.ts';
 import { tooltip } from '../core/tooltip.ts';
 import { Presence } from './presence.tsx';
+import type { ChartsKept } from './writtentable.tsx';
+import { WrittenTable } from './writtentable.tsx';
 
 export interface ProseProps {
   /** The Markdown, read here; or `doc`, read already. */
@@ -65,6 +67,11 @@ export interface ProseProps {
    * `null`, or fails as it draws, leaves the block to Prose's own code drawing, a failure said under it.
    */
   fences?: Readonly<Record<string, ProseFence>>;
+  /**
+   * A quiet Chart beside a table that has a column of numbers (moonglass-170): its reader, and nobody else, sees it drawn in
+   * the table's place. Where that is remembered (`keptStore()`, or the app's own), or true for until the page is left.
+   */
+  charts?: ChartsKept | true;
   class?: string;
 }
 
@@ -336,8 +343,9 @@ function blocks(list: readonly Block[], drawing: Drawing, tight = false): Compon
           </FencedBlock>
         );
       }
-      case 'table':
-        return (
+      case 'table': {
+        const charts = drawing.props.charts;
+        const own = (
           <div key={at} class="mg-prose-table" tabIndex={0} role="region" aria-label="Table">
             <table>
               <thead>
@@ -363,6 +371,13 @@ function blocks(list: readonly Block[], drawing: Drawing, tight = false): Compon
             </table>
           </div>
         );
+        if (!charts) return own;
+        return (
+          <WrittenTable key={at} head={one.head.map(plainOf)} rows={one.rows.map((row) => row.map(plainOf))} kept={charts === true ? undefined : charts}>
+            {own}
+          </WrittenTable>
+        );
+      }
       case 'list': {
         const items = one.items.map((item, index) => {
           if (item.task === null) return <li key={index}>{blocks(item.children, drawing, one.tight)}</li>;

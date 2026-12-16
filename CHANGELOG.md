@@ -4,6 +4,13 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.217.0 (2026-12-15)
+
+- **A table in somebody's words is seen as a chart by its reader** (moonglass-170, decision 0185): `<Prose charts={keptStore()}>`
+  puts a quiet Chart beside each table with a column of numbers, and Table in the same place to go back. Off until an app says it.
+- `WrittenTable` puts the same round a table an app draws itself. `numberWritten` reads a cell as a person writes a number:
+  `1,202 MiB`, `62.2`, `5 min 28 s`.
+
 ## 0.216.0 (2026-12-15)
 
 What three fresh writers of an app missed (moonglass-171).

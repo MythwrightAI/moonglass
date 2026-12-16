@@ -230,3 +230,4 @@ that exists, and this index to every entry with its status and date.
 | [0182](0182-a-first-app-is-one-page-and-one-command.md) | A first app is one page and one command | accepted | 2026-12-15 |
 | [0183](0183-a-timeline-of-tracks.md) | A timeline of tracks | accepted | 2026-12-15 |
 | [0184](0184-no-words-under-twelve-pixels.md) | No words under twelve pixels, as an app comes | accepted | 2026-12-15 |
+| [0185](0185-a-written-table-seen-as-a-chart.md) | A table in somebody's words is seen as a chart by its reader, and the app keeps that | accepted | 2026-12-15 |
