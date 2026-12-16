@@ -4,6 +4,13 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.229.0 (2026-12-16)
+
+- **A gallery's groups given by the app** (moonglass-105, M12, gap 235): `layoutLook.card.bandOf(row)` says each row's group
+  where the view groups by nothing, as Mythwright's mockups are grouped by the page each is of. The rows are banded in the order
+  they are given, drawn with `bands: 'rules'` as before, and no "Grouped by" stands among the view's chips, since the view's own
+  group is still unset; a group a person chooses for the view wins. The demo's Mockups is grouped so.
+
 ## 0.228.0 (2026-12-16)
 
 - **A linked row's chip as Mythwright's table draws one** (moonglass-106, gap 288): 21 px tall, 7 px in and 4 apart, its title at

@@ -2294,13 +2294,14 @@ booted({ sheets: ['app-booting-lines'] }); // once the first view is drawn whole
 
 ```tsx
 <PathSteps … legend={{ past: 'where it has been', ahead: "where it is expected to go, as its board's rules say" }} />
-layoutLook={{ card: { …, bands: 'rules' }, monthHead: 'end', monthSaid: 'by the day each was made' }}
+layoutLook={{ card: { …, bands: 'rules', bandOf: (row) => row.page }, monthHead: 'end', monthSaid: 'by the day each was made' }}
 <Prose … newPageLook="button" newPageAt="end" onNewPage={add} />
 ```
 
 - Decision 0151 (gaps 234 to 237): the legend stands 6 px under the path at 12 px faint, an 18 px stroke before each
   part, solid then dashed; a grouped gallery's bands as rules stand 18 px under a group and 18 over the next, none over
-  the first; New page after everything, its words "+ New page" 8 px in on the words' line; a month's name at the left,
+  the first; a gallery's groups the app's by `bandOf` where its view groups by nothing, in the order the rows are given,
+  with no "Grouped by" among the view's chips (moonglass-105); New page after everything, its words "+ New page" 8 px in on the words' line; a month's name at the left,
   `said` faint and ‹ Today › quiet at the right, 20 px in with nothing over it.
 
 `test/pathsteps.mjs`, `test/cardrules.mjs` (the shot `card-rules`, the demo's Mockups), `test/pagelist.mjs` and

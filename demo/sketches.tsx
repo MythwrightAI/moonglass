@@ -2,7 +2,8 @@
 // the table's views: each card a page drawn at 1280 by 800 and shown at a quarter of that, 322 by 202, its edge dashed
 // where it is a variant, over a line of its title, "variant" and how far it has got; 4 px under the tools and 20 from the
 // sides, 14 apart. A press on a picture opens it, as do Enter and a double press. Its Mockups (from the palette): the same
-// grouped by the page each is of, a rule between one group and the next as Mythwright's mockups have (gap 235).
+// grouped by the page each is of, a rule between one group and the next as Mythwright's mockups have (gap 235); the groups
+// are the app's (`card.bandOf`, moonglass-105), so no "Grouped by" stands among the view's chips.
 
 import type { MoonGlass } from '../src/core/app.ts';
 import type { View } from '../src/core/views.ts';
@@ -30,7 +31,7 @@ function sketches(): TableSource {
 }
 
 const VIEWS: View[] = [{ id: 'sketches', name: 'Sketches', shared: true, layout: 'gallery', title: 'title' }];
-const GROUPED: View[] = [{ id: 'mockups', name: 'Mockups', shared: true, layout: 'gallery', title: 'title', group: 'of' }];
+const GROUPED: View[] = [{ id: 'mockups', name: 'Mockups', shared: true, layout: 'gallery', title: 'title' }];
 
 /** A page as its own makers would draw it, at 1280 by 800 and shown at a quarter. */
 function Picture({ row }: { row: Row }) {
@@ -65,7 +66,7 @@ function Gallery({ app, source, title, views, ruled }: { app: MoonGlass; source:
               room: 20,
               roomTop: 4,
               gap: 14,
-              ...(ruled ? { bands: 'rules' as const } : {}),
+              ...(ruled ? { bands: 'rules' as const, bandOf: (row: Row) => String(row.of) } : {}),
               cover: (row) => ({ body: <Picture row={row} />, edge: row.variant ? 'dashed' : undefined }),
               line: (row) => (
                 <>

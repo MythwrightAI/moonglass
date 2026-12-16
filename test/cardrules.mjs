@@ -1,4 +1,5 @@
-// The Mockups in grid iron (gap 235): a gallery grouped by the page each is of, a rule between one group and the next as
+// The Mockups in grid iron (gap 235, moonglass-105): a gallery grouped by the page each is of, the groups the app's with no
+// "Grouped by" among the view's chips, a rule between one group and the next as
 // Mythwright's mockups have: none over the first, the cards still 4 px under the top; the rule 1 px in the line's colour
 // across the room, 18 px under the first group's cards and 18 over the next's; ↓ from the first group to the next. The
 // shot `card-rules`.
@@ -51,6 +52,7 @@ try {
     return {
       line,
       heads: root.querySelectorAll('.mg-cards-band').length,
+      chips: [...root.querySelectorAll('.mg-views-chip')].map((one) => one.textContent.trim()),
       rules: rules.length,
       shown: shown.length,
       ground: getComputedStyle(shown[0]).backgroundColor,
@@ -62,6 +64,7 @@ try {
     };
   }, body);
   said(read.heads === 0 && read.rules === 2 && read.shown === 1, `no headings; a rule between the groups and none over the first (${read.shown} of ${read.rules})`);
+  said(!read.chips.some((one) => one.startsWith('Grouped by')), `the groups the app's: no "Grouped by" among the view's chips (${read.chips.join(', ') || 'none'})`);
   said(near(read.first, 0) && near(read.rows[0], read.rows[1]) && read.rows[2] > read.rows[0], 'the first group on the first line, the next under it');
   said(near(read.rule.height, 1) && read.ground === read.line && near(read.rule.left, 0) && near(read.rule.width, 0), `the rule 1 px in the line's colour across the room (${read.ground})`);
   said(near(read.under, 18) && near(read.over, 18), `18 px under the first group's cards and 18 over the next's (${read.under}, ${read.over})`);

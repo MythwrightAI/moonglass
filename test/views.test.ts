@@ -45,6 +45,17 @@ test('grouped, the rows come in bands of their value, each led by its heading an
   assert.deepEqual(shown.map((one) => ('band' in one ? `[${one.band} ${one.count}]` : one.row.order)), ['[Coupe GT 2]', 'SO-3', 'SO-1', '[Estate 1]', 'SO-4', '[Van L2 1]', 'SO-2']);
 });
 
+test('grouped by nothing, the groups the app says band the rows in the order they are given, and a group of the view wins', () => {
+  const by = (row: Row) => (row.model === 'Estate' ? 'Wagons' : 'Cars');
+  const shown = viewedRows(rows, base, '', by);
+  assert.deepEqual(shown.map((one) => ('band' in one ? `[${one.band} ${one.count}]` : one.row.order)), ['[Cars 3]', 'SO-1', 'SO-2', 'SO-3', '[Wagons 1]', 'SO-4']);
+  assert.deepEqual(shown.filter((one) => 'at' in one).map((one) => ('at' in one ? one.at : -1)), [0, 1, 2, 3]);
+  const own = viewedRows(rows, { ...base, group: 'model' }, '', by);
+  assert.equal(own[0] && 'band' in own[0] ? own[0].band : null, 'Coupe GT');
+  const source: TableSource = { fields, count: () => rows.length, read: (from, to) => rows.slice(from, to) };
+  assert.equal(viewedSource(source, base, '', by).bandAt(4), 'Wagons · 1');
+});
+
 test('a view shows its columns in its order, those hidden left out; a rule is said as its chip says it', () => {
   assert.deepEqual(viewedFields(fields, { ...base, order: ['qty', 'order'], hidden: ['due'] }).map((one) => one.id), ['qty', 'order', 'model']);
   assert.equal(ruleSaid({ field: 'qty', op: '>', value: '5' }, fields), 'Qty > 5');

@@ -135,15 +135,18 @@ export type Shown = { at: number; row: Row } | { band: string; count: number };
 
 /**
  * The rows a view shows of `rows`: filtered, searched, sorted, and where it groups, in bands of the group's value in
- * the order the sorts leave them (empty last), each led by its heading.
+ * the order the sorts leave them (empty last), each led by its heading. Where the view groups by nothing and the app
+ * says each row's group (`bandBy`, moonglass-105: a gallery's groups the app's, as Mythwright's mockups by the page each
+ * is of), the bands are the app's, in the order the rows are given.
  */
-export function viewedRows(rows: readonly Row[], view: View, words = ''): Shown[] {
+export function viewedRows(rows: readonly Row[], view: View, words = '', bandBy?: (row: Row) => string): Shown[] {
   const kept = rows.map((row, at) => ({ at, row })).filter(({ row }) => matchesFilter(row, view.filter) && searched(row, words));
   const sorted = sortRows(kept, view.sorts);
-  if (!view.group) return sorted;
+  const by = view.group ? (row: Row) => text(row[view.group!] ?? null) : bandBy;
+  if (!by) return sorted;
   const bands = new Map<string, { at: number; row: Row }[]>();
   for (const one of sorted) {
-    const key = text(one.row[view.group] ?? null);
+    const key = by(one.row);
     bands.set(key, [...(bands.get(key) ?? []), one]);
   }
   const keys = [...bands.keys()].sort((a, b) => (a === '' ? 1 : b === '' ? -1 : 0));
@@ -204,11 +207,11 @@ export interface ViewedSource extends TableSource {
   totalled?(field: string, total: Total): string | null;
 }
 
-export function viewedSource(source: TableSource, view: View, words = ''): ViewedSource {
+export function viewedSource(source: TableSource, view: View, words = '', bandBy?: (row: Row) => string): ViewedSource {
   let shown: Shown[] | null = null;
   // Each row's number among the rows of data, bands not counted.
   let numbers: (number | null)[] | null = null;
-  const now = () => (shown ??= viewedRows(source.read(0, source.count()), view, words));
+  const now = () => (shown ??= viewedRows(source.read(0, source.count()), view, words, bandBy));
   const numbered = () => {
     if (numbers) return numbers;
     let n = 0;

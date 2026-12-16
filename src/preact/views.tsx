@@ -91,7 +91,7 @@ export interface TableViewsProps {
    * Month, Week and Day; `card` a gallery card's least height and width and the room round the cards and between them,
    * and the app's picture over each with a line of its own under it (`cover`, `line`, decision 0138).
    */
-  layoutLook?: { choices?: boolean; spans?: boolean; weeks?: 'six' | 'touched'; monthHead?: 'around' | 'end'; monthSaid?: string; card?: Pick<CardsProps, 'least' | 'width' | 'room' | 'gap' | 'roomTop' | 'fixed' | 'cover' | 'coverHeight' | 'line' | 'bands' | 'ruleRoom'> };
+  layoutLook?: { choices?: boolean; spans?: boolean; weeks?: 'six' | 'touched'; monthHead?: 'around' | 'end'; monthSaid?: string; card?: Pick<CardsProps, 'least' | 'width' | 'room' | 'gap' | 'roomTop' | 'fixed' | 'cover' | 'coverHeight' | 'line' | 'bands' | 'ruleRoom'> & { bandOf?: (row: Row) => string } };
 }
 
 /** A body the app draws for a view (a form): what it is called among the layouts, its icon, and the drawing. */
@@ -197,7 +197,18 @@ export function TableViews({ app, source, label, views: given, onViews, onOpen, 
   newNow.current = newItems;
   useEffect(() => (newItems ? app.menus.add({ id: menus.made, title: newLabel, items: () => [...(newNow.current?.() ?? [])] }) : undefined), [app, Boolean(newItems), newLabel]);
   // A source whose server shows views is asked for the view a page at a time (decision 0064); else it is kept here.
-  const viewed = useMemo(() => (source.viewed ? source.viewed(shown, words) : viewedSource(source, shown, words)), [source, shown, words]);
+  // A gallery whose view groups by nothing takes the app's groups where it says them (moonglass-105), with no "Grouped
+  // by" among the view's chips, since the view's group is still nobody's.
+  // Read through a ref, so that a function the app makes anew each time it draws neither makes the view again nor lets go
+  // of the rows chosen; the bands are read again as the source changes.
+  const bandBy = (shown.layout ?? 'table') === 'gallery' && !shown.group ? layoutLook?.card?.bandOf : undefined;
+  const bandNow = useRef(bandBy);
+  bandNow.current = bandBy;
+  const banded = Boolean(bandBy);
+  const viewed = useMemo(
+    () => (source.viewed ? source.viewed(shown, words) : viewedSource(source, shown, words, banded ? (row) => bandNow.current?.(row) ?? '' : undefined)),
+    [source, shown, words, banded],
+  );
   // A view the server shows is a table: the other layouts draw every row they show, which is never had here.
   const layouts = source.viewed ? (['table'] as const) : LAYOUTS;
   // Drawn again as the source's rows change, whatever the layout: a calendar's row moved, a gallery's card changed.
@@ -215,6 +226,7 @@ export function TableViews({ app, source, label, views: given, onViews, onOpen, 
   };
   const rules = (shown.filter?.rules ?? []).filter((one): one is Rule => 'field' in one);
   const layout: ViewLayout = source.viewed ? 'table' : (shown.layout ?? 'table');
+  const { bandOf: _bandOf, ...cardLook } = layoutLook?.card ?? {};
   const shownFields = viewedFields(source.fields, shown);
   const title = titleField(shownFields, shown.title);
   const dates = source.fields.filter((one) => one.kind === 'date' || one.kind === 'time' || one.id === shown.date);
@@ -617,7 +629,7 @@ export function TableViews({ app, source, label, views: given, onViews, onOpen, 
       <div class="mg-views-table" data-layout={layout}>
         {layout === 'table' && <TableView key={view.id} rowKey={rowKey} {...look} frozen={frozenUpTo(viewed.fields, shown.frozen)} totals={totals ?? look?.totals} foot={footOf ? footOf(shown, heldOf(viewed)) : look?.foot} source={viewed} label={label} app={app} headMenu={menus.column} headPress={Boolean(columnMenu)} picked={picked} onPick={setPicked} onOpen={onOpen ? opened : undefined} />}
         {(layout === 'gallery' || layout === 'list') && (
-          <Cards key={`${view.id}-${layout}`} {...(layout === 'gallery' ? layoutLook?.card : undefined)} shown={viewed.shown()} colourAt={viewed.colourAt} fields={shownFields} title={title} label={label} rowKey={rowKey} list={layout === 'list'} picked={picked} onPick={setPicked} onOpen={opened} />
+          <Cards key={`${view.id}-${layout}`} {...(layout === 'gallery' ? cardLook : undefined)} shown={viewed.shown()} colourAt={viewed.colourAt} fields={shownFields} title={title} label={label} rowKey={rowKey} list={layout === 'list'} picked={picked} onPick={setPicked} onOpen={opened} />
         )}
         {layout === 'calendar' && (
           <CalendarView

@@ -393,7 +393,8 @@ sheet; nothing of it without; the shot `booting-screen`),
 `node test/findoffers.mjs` (the Running page's + in grid iron: a find box over grouped offers in a popover 340 px wide,
 the box with the keyboard, quiet heads at 11.5, offers two rows 45.5 px, narrowed as words are typed, ↓ and Enter, nothing
 found said, Esc back to the +; the shot `find-offers`),
-`node test/cardrules.mjs` (the Mockups in grid iron: a gallery grouped by the page each is of, a rule 1 px in the line's
+`node test/cardrules.mjs` (the Mockups in grid iron: a gallery grouped by the page each is of, the groups the app's with no
+"Grouped by" among the chips, a rule 1 px in the line's
 colour 18 px under a group and 18 over the next, none over the first, ↓ from one group to the next; the shot `card-rules`),
 `node test/longchoices.mjs` (the Long choices in grid iron: a ChoiceList measured beside Mythwright's decide grid, a row
 of pills 24 px tall, eight in two columns 704 px wide with their numbers, forty in five groups folded past six with "2
@@ -588,7 +589,7 @@ never a deletion.
   with `look="compact"` (its tools beside the title with `actionsAt="title"`, a kind's toggle a `mg-button chip`), a page's top row with `look="top"` (0079) or a file's with `look="path"` over a `CodeView look="page"` (0126), its buttons `IconButton`s, and a thing's views and tools `ViewTabs` and `ViewTools` (0075). **A graph is fed through a `GraphSource`**, laid out in
   a worker from the kit's own text, or on the page where none can be had, and still at rest (0035); its look, its forces
   and three dimensions (a painter the app hands it, the three module's `graphIn3d`) are its options (0088). **Rows chosen are acted on through `app.rowActions`**, and a big source is
-  read a page at a time with `pagedSource` (0034), its views shown by the server where it takes them (`view`, 0064). **A view's layout and colours are its data** (0036), how a gallery and a month are laid out its `layoutLook` (the app's pictures over its cards with `cover`, 0138), and a moment places a row on its day (0131). **Comments on words are
+  read a page at a time with `pagedSource` (0034), its views shown by the server where it takes them (`view`, 0064). **A view's layout and colours are its data** (0036), how a gallery and a month are laid out its `layoutLook` (the app's pictures over its cards with `cover`, 0138, a gallery's groups the app's with `card.bandOf`, moonglass-105), and a moment places a row on its day (0131). **Comments on words are
   fed through a `CommentSource`** and stand in a margin beside them (0037), beside a page the app draws with `CommentedProse`, found by their quote (0101), listed after its words in a narrow place with `layout="list"` (0146); **a page's replies are `Replies`**, a tree from plain values, its folds and the answer Mythwright's (0103), a card's comments with `look="card"` (0137); **rules joined by and or or are a `FilterBuilder`**, a rule's boxes the app's or `RuleBoxes` (0104); **a block editor's parts are `BlockMenu`, `FormatBar`, `BlockHandle` and `LiveCarets`**, the editor the app's (0106), the bar's menus and link box, a block's lines (`blockMenuItems`) and `LiveFaces` with them (0109); the row of tools over a page being written is
   `ComposerTools` with `groups` and `kinds`, its Comment an `IconButton look="worded"` (0153); the app's own Comment
   begins one through `CommentedProse onReady`, a page's line and New page are `PageLine` and `NewPage`, a grip alone
