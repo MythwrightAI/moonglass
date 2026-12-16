@@ -36,12 +36,39 @@ export interface DrawerProps {
   footer?: ComponentChildren;
   /** A close button at the header's end (the default). */
   closer?: boolean;
+  /** What that button is drawn as: the × (the usual), or `collapse`, the panel folded to its edge (moonglass-162). */
+  closes?: DrawerCloses;
+  /** The app's own key that shuts it, as a person reads it (`Alt+C`), said in the button's tip in place of Esc. */
+  closeKey?: string;
   /** Where the keyboard goes back to as it closes: what had it as it opened, where none is given. */
   returnFocus?: () => HTMLElement | null;
   /** The element's id, for an opener's `aria-controls`. */
   id?: string;
   class?: string;
   children?: ComponentChildren;
+}
+
+/** `collapse` says that it goes to its edge and is there to be had again, where `close` says that it is done with. */
+export type DrawerCloses = 'close' | 'collapse';
+
+/** A panel with the edge it folds to, and the way there. */
+const COLLAPSES: Readonly<Record<DrawerSide | 'top', string>> = {
+  right: 'M4 5h16v14H4zM15 5v14M8 9.5l2.5 2.5L8 14.5',
+  left: 'M4 5h16v14H4zM9 5v14M16 9.5L13.5 12l2.5 2.5',
+  bottom: 'M4 5h16v14H4zM4 14.5h16M9.5 8.5L12 11l2.5-2.5',
+  top: 'M4 5h16v14H4zM4 9.5h16M9.5 15.5L12 13l2.5 2.5',
+};
+
+/** The button that shuts a drawer, the same on every one. */
+export function DrawerCloser({ closes = 'close', closeKey, name, edge, onPress }: { closes?: DrawerCloses; closeKey?: string; /** What it shuts, as it reads after the verb: "the menu". */ name: string; edge: DrawerSide | 'top'; onPress: () => void }) {
+  const says = closes === 'collapse' ? 'Collapse' : 'Close';
+  return (
+    <button type="button" class="mg-drawer-close" data-closes={closes === 'collapse' ? 'collapse' : undefined} aria-label={`${says} ${name}`} {...tooltip(says, closeKey ?? 'Esc')} onClick={onPress}>
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d={closes === 'collapse' ? COLLAPSES[edge] : 'M6 6l12 12M18 6L6 18'} />
+      </svg>
+    </button>
+  );
 }
 
 const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
@@ -139,13 +166,7 @@ export function Drawer(props: DrawerProps) {
           {(props.header || closer) && (
             <header class="mg-drawer-head">
               <div class="mg-drawer-heading">{props.header}</div>
-              {closer && (
-                <button type="button" class="mg-drawer-close" aria-label={`Close the ${label}`} {...tooltip('Close', 'Esc')} onClick={() => onClose('toggle')}>
-                  <svg viewBox="0 0 24 24" aria-hidden="true">
-                    <path d="M6 6l12 12M18 6L6 18" />
-                  </svg>
-                </button>
-              )}
+              {closer && <DrawerCloser closes={props.closes} closeKey={props.closeKey} name={`the ${label}`} edge={side.current} onPress={() => onClose('toggle')} />}
             </header>
           )}
           <div class="mg-drawer-body">{props.children}</div>

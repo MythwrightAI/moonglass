@@ -2508,6 +2508,9 @@ sketchPicture(list, { width: 640, height: 400, ground: '#0d1324' });
 - `edge` is `right` unless given; below 560 px of room a side becomes a sheet from the bottom. Without `onSize` its
   edge is not to be moved; with it the app keeps the size and hands it back as `size`, in pixels.
 - It is not modal. The keyboard goes in as it opens or shows another, and back to what opened it as it shuts.
+- `closes="collapse"` (moonglass-162), here and on `Drawer`: its button is the panel folding to its edge, for a drawer that
+  is there to be had again, and says Collapse; the × and Close are for one done with. `closeKey="Alt+C"` is the app's own
+  key for it, said in the tip.
 - A page's own menu or sheet is `Drawer`, and one more place beside a tab is the side peek.
 
 `test/viewdrawer.test.ts`; `test/edges.mjs` with the shot `view-drawer` (the demo's Card drawer).

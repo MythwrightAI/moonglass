@@ -12,8 +12,9 @@ import type { ComponentChildren } from 'preact';
 import { useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { focusLater } from '../core/keyboard.ts';
 import type { Edge } from '../core/presence.ts';
-import { tooltip } from '../core/tooltip.ts';
 import { DRAWER_LEAST, drawerDragged, drawerEdge, drawerKeyed, drawerSize } from '../core/viewdrawer.ts';
+import type { DrawerCloses } from './drawer.tsx';
+import { DrawerCloser } from './drawer.tsx';
 import { usePressedAgain } from './opener.ts';
 import { presenceProps, useChanged, usePresence } from './presence.tsx';
 
@@ -31,6 +32,9 @@ export interface ViewDrawerProps {
   /** Told its size once a drag ends or a key moves it; without it its edge is not to be moved. */
   onSize?: (size: number) => void;
   least?: number;
+  /** Its button as `Drawer`'s: the × or `collapse`, and the app's own key for it, said in its tip. */
+  closes?: DrawerCloses;
+  closeKey?: string;
   head?: ComponentChildren;
   foot?: ComponentChildren;
   class?: string;
@@ -39,7 +43,7 @@ export interface ViewDrawerProps {
 
 const PLAIN_SIZE = 380;
 
-export function ViewDrawer({ at, onClose, label, edge = 'right', size = PLAIN_SIZE, onSize, least = DRAWER_LEAST, head, foot, class: own, children }: ViewDrawerProps) {
+export function ViewDrawer({ at, onClose, label, edge = 'right', size = PLAIN_SIZE, onSize, least = DRAWER_LEAST, closes, closeKey, head, foot, class: own, children }: ViewDrawerProps) {
   const panel = useRef<HTMLElement>(null);
   const opener = useRef<HTMLElement | null>(null);
   // What it last showed goes out with it.
@@ -156,11 +160,7 @@ export function ViewDrawer({ at, onClose, label, edge = 'right', size = PLAIN_SI
             <div class="mg-viewdrawer-heading" key={drawn.at} data-changed={changed || undefined}>
               {drawn.head}
             </div>
-            <button type="button" class="mg-drawer-close" aria-label={`Close ${label}`} {...tooltip('Close', 'Esc')} onClick={onClose}>
-              <svg viewBox="0 0 24 24" aria-hidden="true">
-                <path d="M6 6l12 12M18 6L6 18" />
-              </svg>
-            </button>
+            <DrawerCloser closes={closes} closeKey={closeKey} name={label} edge={stands} onPress={onClose} />
           </header>
           <div class="mg-viewdrawer-body" key={drawn.at} data-changed={changed || undefined}>
             {drawn.children}

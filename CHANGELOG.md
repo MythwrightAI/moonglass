@@ -4,6 +4,14 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.199.0 (2026-12-15)
+
+A drawer's button may collapse it to its edge in place of closing it (moonglass-162, for ArgoFab's argofab-88).
+
+- `Drawer`, `AppDrawer` and `ViewDrawer` take `closes="collapse"`: the panel folding to the edge it stands at is drawn where
+  the × was, pointing the way it goes, and its words are Collapse. It slides and tells the app as before.
+- `closeKey` is the app's own key for it, as a person reads it, said in the button's tip in place of Esc.
+
 ## 0.198.0 (2026-12-15)
 
 Background work: a small mark in the status line that opens what runs, and a choice of three (moonglass-139, for ArgoFab's

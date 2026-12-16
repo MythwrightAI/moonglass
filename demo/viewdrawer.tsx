@@ -31,6 +31,7 @@ function CardDrawer() {
         at={at}
         onClose={() => setAt(null)}
         label="The card"
+        closes="collapse"
         size={size}
         onSize={setSize}
         head={<h3>{card?.title}</h3>}

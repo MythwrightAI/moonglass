@@ -93,6 +93,8 @@ try {
     const before = await under();
     const coming = slides(await sampled(page, '.mg-viewdrawer', `document.querySelector('[data-card="card-1"]').click()`, true));
     said((moves ? coming.on >= 3 && coming.whole : coming.on === 0) && (await under()) === before, `${how}: a drawer over a view ${moves ? `slides in (${coming.on} of ${coming.frames} frames on its way)` : 'is there at once'}, shifting nothing under it`);
+    const button = await page.evaluate(() => { const one = document.querySelector('.mg-viewdrawer .mg-drawer-close'); return { name: one.getAttribute('aria-label'), tip: one.dataset.tip, key: one.dataset.tipKey, closes: one.dataset.closes ?? 'close', right: one.getBoundingClientRect().right <= innerWidth }; });
+    said(button.name === 'Collapse The card' && button.tip === 'Collapse' && button.key === 'Esc' && button.closes === 'collapse' && button.right, `${how}: its button collapses it to its edge, and says so (${JSON.stringify(button)})`);
     const going = slides(await sampled(page, '.mg-viewdrawer', `document.querySelector('.mg-viewdrawer .mg-drawer-close').click()`, false));
     said(moves ? going.on >= 2 : going.on === 0, `${how}: and ${moves ? 'slides out' : 'is gone at once'} (${going.on} of ${going.frames})`);
 
