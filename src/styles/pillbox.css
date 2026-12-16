@@ -125,7 +125,7 @@
 .mg-pillbox-menuhint {
   padding: 2px 8px 6px;
   color: var(--mg-faint);
-  font-size: calc(11.5px * var(--mg-size));
+  font-size: max(var(--mg-least, 12px), calc(11.5px * var(--mg-size)));
   font-weight: 600;
 }
 
@@ -281,7 +281,7 @@
   border-radius: var(--mg-radius);
   background: var(--mg-raised-solid);
   color: var(--mg-dim);
-  font: calc(11.5px * var(--mg-size)) var(--mg-font);
+  font: max(var(--mg-least, 12px), calc(11.5px * var(--mg-size))) var(--mg-font);
   /* The font's own line, as Mythwright's `.key` has it (its `font` sets it so): a cap 20 px tall, not 22.7 (gap 238). */
   line-height: normal;
   text-align: center;
@@ -289,5 +289,5 @@
 
 .mg-keycaps-plus {
   color: var(--mg-faint);
-  font-size: calc(11px * var(--mg-size));
+  font-size: max(var(--mg-least, 12px), calc(11px * var(--mg-size)));
 }

@@ -9,6 +9,7 @@ import { createServer } from 'node:http';
 import { basename, dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { launch, modules } from '../../src/check/browser.mjs';
+import { played } from './played.mjs';
 import { run } from './run.mjs';
 import { typesOf } from './types.mjs';
 
@@ -31,7 +32,7 @@ const take = async (n) => { for (const one of document.querySelectorAll('link[hr
 await window.changed(0);
 </script></body></html>`;
 
-const SHEET = 'body{margin:0;padding:16px;background:#26282d;color:#e8e8ea;font:13px system-ui,sans-serif}h2{margin:0 0 12px;font-size:15px}section{margin-bottom:24px}.row{display:flex;gap:16px;margin-bottom:16px}figure{margin:0}figcaption{margin-bottom:4px;color:#b4b6bd}iframe,img{display:block;border:0;outline:1px solid #555}#wrong{white-space:pre-wrap;color:#ff9c9c}';
+const SHEET = 'body{margin:0;padding:16px;background:#26282d;color:#e8e8ea;font:13px system-ui,sans-serif}h2{margin:0 0 12px;font-size:15px}section{margin-bottom:24px}.row{display:flex;gap:16px;margin-bottom:16px}figure{margin:0}figcaption{margin-bottom:4px;color:#b4b6bd}iframe,img{display:block;border:0;outline:1px solid #555}#wrong{white-space:pre-wrap;color:#ff9c9c}html.coming{overflow:hidden}html.coming>body{box-sizing:border-box;height:100vh;overflow:clip}';
 
 /** The sheet of every state: it reads their names from `states.tsx` itself, in the page, so any name will do. */
 const sheet = (name, sets, looking) => `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>${name} at the bench</title><link rel="icon" href="data:,"><style>${SHEET}</style></head><body><p id="wrong" role="status"></p><script type="module">
@@ -39,6 +40,11 @@ const WIDTHS=${JSON.stringify(WIDTHS)},wrong=document.getElementById('wrong');
 /** The pictures of a set for a state: each a frame's address, its width and what it is. */
 const framesOf=(set,state)=>{const query='state='+encodeURIComponent(state);return set==='tiers'?['reduced','flat'].map((tier)=>({width:WIDTHS[1],label:state+', '+tier,query:query+'&tier='+tier})):WIDTHS.map((width)=>({width,label:state+', '+width+' px',query:query+(set==='light'?'&light':'')}))};
 const made=(kind,own={},...inside)=>{const one=Object.assign(document.createElement(kind),own);one.append(...inside);return one};
+// A state that gives a part the keyboard as it comes would scroll the whole sheet to itself, under a person's first press:
+// the sheet has nothing to scroll until each has come to its state.
+const hold=()=>{const wait=(ms)=>new Promise((done)=>setTimeout(done,ms)),root=document.documentElement;root.classList.add('coming');
+  const all=[...document.querySelectorAll('iframe')].map(async(one)=>{while(!one.contentWindow?.bench?.came())await wait(15);await one.contentWindow.bench.came()});
+  Promise.race([Promise.all(all),wait(8000)]).then(()=>root.classList.remove('coming'))};
 let names=null;
 window.bench={show(states){
   const now=Object.keys(states);
@@ -48,6 +54,7 @@ window.bench={show(states){
   const drawn=now.filter((state)=>!(${looking}&&states[state].keys&&!states[state].then));
   for(const set of ${JSON.stringify(sets)})document.body.append(made('section',{id:set},made('h2',{textContent:${JSON.stringify(name)}+', '+(set==='tiers'?'at the reduced and the flat tier':set)}),...drawn.map((state)=>made('div',{className:'row'},...framesOf(set,state).map((one)=>{
     const frame=made('iframe',{title:one.label,width:one.width,height:${TALL},src:'/frame?'+one.query});frame.dataset.state=state;return made('figure',{},made('figcaption',{textContent:one.label}),frame)})))));
+  if(!${looking})hold();
   window.states=Object.entries(states).map(([state,one])=>({state,keys:one.keys??null}));
 }};
 const load=(n)=>import('/panel.js?v='+n).catch((error)=>{window.unloaded=wrong.textContent='it could not be loaded: '+error.message});
@@ -186,18 +193,10 @@ export async function bench(folder, { port = 0 } = {}) {
     const [went, lost] = [[], []];
     let at = await page.evaluate(() => window.bench.keyboard());
     for (const key of keys) {
-      if (typeof key === 'string') await page.keyboard.press(key);
-      else {
-        const box = await page.evaluate((found) => document.querySelector(found)?.getBoundingClientRect().toJSON(), key.drag);
-        if (!box) {
-          lost.push(`there is no ${key.drag} to drag`);
-          break;
-        }
-        const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
-        await page.mouse.move(x, y);
-        await page.mouse.down();
-        await page.mouse.move(x + key.by[0], y + key.by[1], { steps: 5 });
-        await page.mouse.up();
+      const missing = await played(page, key);
+      if (missing) {
+        lost.push(missing);
+        break;
       }
       const now = await page.evaluate(() => window.bench.keyboard());
       // Tab may leave the panel by its end; nothing else may leave a person nowhere.

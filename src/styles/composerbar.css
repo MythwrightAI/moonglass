@@ -93,7 +93,7 @@
 
 .mg-composer-lines-down {
   color: var(--mg-faint);
-  font-size: calc(9px * var(--mg-size));
+  font-size: max(var(--mg-least, 12px), calc(9px * var(--mg-size)));
 }
 
 /* Outside the tools' row: the emoji as an icon button of the page's (28, dim), "…" as a tool, Widen 28 by 30. */

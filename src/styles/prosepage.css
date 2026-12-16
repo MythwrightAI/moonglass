@@ -133,7 +133,7 @@
   padding: 0.1em 0.35em;
   border-radius: var(--mg-radius-page-code);
   background: var(--mg-page-tint);
-  font: 0.9em var(--mg-page-mono, ui-monospace, 'SF Mono', Menlo, Consolas, monospace);
+  font: max(var(--mg-least, 12px), 0.9em) var(--mg-page-mono, ui-monospace, 'SF Mono', Menlo, Consolas, monospace);
 }
 
 /* A block of code as the page has it: on the wash, no head, no marks of a highlighter. */
@@ -158,7 +158,7 @@
 .mg-prose[data-look='page'] .mg-prose-code pre code {
   padding: 0;
   background: none;
-  font-size: 0.88em;
+  font-size: max(var(--mg-least, 12px), 0.88em);
 }
 
 .mg-prose[data-look='page'] [class^='mg-tok-'] {
@@ -177,7 +177,7 @@
 
 .mg-prose[data-look='page'] table {
   width: 100%;
-  font-size: 0.95em;
+  font-size: max(var(--mg-least, 12px), 0.95em);
   font-variant-numeric: normal;
 }
 

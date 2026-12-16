@@ -16,6 +16,26 @@ function modalOpenOutside(target: Element | null): boolean {
   return modal !== null && !(target && modal.contains(target));
 }
 
+const BUTTONS = 'button, summary, [role="button"], [role="menuitem"], [role="menuitemcheckbox"], [role="menuitemradio"], [role="switch"], [role="checkbox"], [role="radio"], [role="tab"], input[type="checkbox"], input[type="radio"]';
+const LISTS = 'select, [role="listbox"], [role="option"], [role="menu"], [role="combobox"], [role="tree"], [role="treeitem"]';
+const MOVES = ['up', 'down', 'left', 'right', 'home', 'end', 'pageup', 'pagedown'];
+
+/**
+ * Whether what has the keyboard uses a press itself (as `pressOf` keeps it), so that no key bound to an app's work may take it: Space and
+ * Enter on a button, Enter on a link, and on a list or a menu those, the arrows and any letter, which goes to the line it begins.
+ */
+export function usesPress(at: Element | null, press: string): boolean {
+  if (!at) return false;
+  const bare = press.startsWith('shift+') ? press.slice(6) : press;
+  if (bare.includes('+') && bare !== '+') return false;
+  const pressed = bare === 'space' || bare === 'enter';
+  if (at.closest(LISTS)) return pressed || MOVES.includes(bare) || bare.length === 1;
+  if (at.closest(BUTTONS)) return pressed;
+  if (at.closest('a[href]')) return bare === 'enter';
+  if (at.closest('[role="slider"], input[type="range"]')) return MOVES.includes(bare);
+  return false;
+}
+
 /**
  * Gives the keyboard to what `find` finds in the next frame, if nothing has taken it meanwhile (`mayFocusLater`).
  * `still` gives it without scrolling anything to it: for a part that slides in from outside its box, which the

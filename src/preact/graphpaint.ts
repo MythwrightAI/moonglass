@@ -5,6 +5,7 @@
 
 import type { GraphLink, GraphNode, GraphView, Point } from '../core/graph.ts';
 import { dotRadius, labelsPlaced, onScreen } from '../core/graph.ts';
+import { leastWords } from './scale.ts';
 
 export interface GraphPaint {
   nodes: readonly GraphNode[];
@@ -89,7 +90,7 @@ export function paintGraph(g: CanvasRenderingContext2D, width: number, height: n
     paintTitles(g, order, paint, lit, focus);
     return;
   }
-  g.font = '11px system-ui, sans-serif';
+  g.font = `${Math.max(leastWords(g.canvas), 11)}px system-ui, sans-serif`;
   g.textBaseline = 'middle';
   const zoomedOut = view.scale < 0.45 && !lit;
   for (const box of labelsPlaced(zoomedOut ? order.slice(0, 60) : order, (text) => g.measureText(text).width)) {
@@ -124,10 +125,10 @@ function paintTitles(g: CanvasRenderingContext2D, order: { id: string; label: st
   g.globalAlpha = 1;
 }
 
-/** The titles' letters: the page's own, at 11.5 px. */
+/** The titles' letters: the page's own, at 11.5 px or the least there is. */
 function getFont(g: CanvasRenderingContext2D): string {
   const family = getComputedStyle(g.canvas).fontFamily || 'system-ui, sans-serif';
-  const font = `11.5px ${family}`;
+  const font = `${Math.max(leastWords(g.canvas), 11.5)}px ${family}`;
   g.font = font;
   return font;
 }

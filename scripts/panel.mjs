@@ -33,7 +33,7 @@ function fail(why) {
 
 const FILES = {
   list: ['a small whole panel: a list narrowed to a place, one opened beside it, an act that may be refused', ['panel.tsx    what it is given, what it tells the app, and how it is drawn', 'logic.ts     what it decides, held by logic.test.ts', 'states.tsx   every state it can be in, over sample.ts', "panel.css    where its parts stand, in the kit's tokens", 'view.tsx     how it stands in an app']],
-  app: ['a small whole app: items in a table, one open beside it, a chart, kept in the browser, saved to a file, undone', ['main.tsx     puts it together: the panels, every command with its key, the menus', 'info.ts      its panels and how they lie', 'work.ts      what it holds and may do, held by work.test.ts', 'panels.tsx   what each panel draws', 'app.css      where its own parts stand']],
+  app: ['a small whole app: items in a table, one open beside it, a chart, kept in the browser, saved to a file, undone', ['main.tsx     puts it together: the panels, every command with its key, the menus', 'info.ts      its panels and how they lie', 'work.ts      what it holds and may do, held by work.test.ts', 'panels.tsx   what each panel draws', 'states.ts    what look pictures of it besides its opening', 'app.css      where its own parts stand']],
 };
 FILES.drawn = ['a small whole panel: a line drawn in SVG over two axes, each of its points dragged or moved by the arrows', FILES.list[1]];
 

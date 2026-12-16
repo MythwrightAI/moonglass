@@ -53,6 +53,8 @@ export function show(states: Record<string, State>, parts: Record<string, unknow
 
 (window as unknown as { bench: unknown }).bench = {
   show,
+  /** Once it has come to its state; nothing before it is first drawn. */
+  came: () => (version ? drawn : null),
   light: () => applyLight(root, true),
   stands: async () => {
     await drawn;

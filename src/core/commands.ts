@@ -36,19 +36,21 @@ export const isListed = (command: Pick<Command, 'id'>): boolean => !UNLISTED.inc
 /**
  * The commands no key reaches and that are not marked palette-only, nor hidden from the palette (a held key's
  * release, a command only another runs): what an app's check holds to none, so every command is reachable by
- * keyboard (the owner, 2026-12-11: "we need to make sure we have hotkeys for every app we ship").
+ * keyboard (the owner, 2026-12-11: "we need to make sure we have hotkeys for every app we ship"). One whose key an app took
+ * on purpose is not among them.
  */
 export function commandsWithoutKeys(commands: readonly Command[], bindings: readonly Binding[]): Command[] {
   const bound = new Set(effective(bindings).flatMap((one) => [one.command, one.up].filter((id): id is string => Boolean(id))));
-  return commands.filter((one) => !bound.has(one.id) && !one.paletteOnly && isListed(one) && one.shown?.() !== false);
+  const given = new Set(takenKeys(bindings, undefined, true).flatMap((one) => (one.yours.takes ? [one.kits.command] : [])));
+  return commands.filter((one) => !bound.has(one.id) && !given.has(one.id) && !one.paletteOnly && isListed(one) && one.shown?.() !== false);
 }
 
 export interface Context extends Named {
   name: string;
   /** How narrow it is: of two bindings of the same keys, the deeper is heard. `anywhere` is 0. */
   depth: number;
-  /** Whether it applies where the keyboard is. */
-  applies: (at: Element | null) => boolean;
+  /** Whether it applies where the keyboard is, and for the press where one is asked of: a button keeps Space and leaves the rest. */
+  applies: (at: Element | null, press?: string) => boolean;
 }
 
 export type Layer = 'builtin' | 'package' | 'own';
@@ -65,6 +67,29 @@ export interface Binding {
    * keyboard, which tells no key let go), and the key repeating while held runs nothing more.
    */
   up?: string;
+  /** It takes a key of the kit's on purpose: nothing is said of it, and the kit's command is not missed for having none. */
+  takes?: boolean;
+}
+
+/** A key of the kit's that an app has bound to something of its own: the two bindings. */
+export interface TakenKey {
+  keys: string;
+  kits: Binding;
+  yours: Binding;
+}
+
+/**
+ * The kit's own keys that an app's bindings take, where the kit's applied: the same press bound by a package to another command,
+ * in the same place or one within it. Those said to be taken on purpose (`takes`) are given only where `all` is asked.
+ */
+export function takenKeys(bindings: readonly Binding[], within: (context: string) => boolean = (context) => context === 'not-typing', all = false): TakenKey[] {
+  const now = effective(bindings);
+  return bindings
+    .filter((one) => one.layer === 'builtin' && one.command !== null)
+    .flatMap((kits) => {
+      const yours = now.find((one) => one.layer === 'package' && one.keys === kits.keys && (one.context === kits.context || (kits.context === 'anywhere' && within(one.context))) && one.command !== kits.command);
+      return yours && (all || !yours.takes) ? [{ keys: kits.keys, kits, yours }] : [];
+    });
 }
 
 /** A keymap is a named set of bindings: the built-in one, a package's, the person's own. */
@@ -172,13 +197,15 @@ const SAID: Record<string, string> = { pagedown: 'PgDn', pageup: 'PgUp', plus: '
 export function keysOf(bindings: readonly Binding[], command: string, mac = false): string[] {
   return effective(bindings)
     .filter((one) => one.command === command)
-    .map((one) =>
-      onKeyboard(one.keys, mac)
-        .split('+')
-        .map((part) => SAID[part] ?? (part.length === 1 ? part.toUpperCase() : part[0]!.toUpperCase() + part.slice(1)))
-        .join('+'),
-    );
+    .map((one) => keysSaid(one.keys, mac));
 }
+
+/** A press as kept, as a person reads it: `Alt+Up`. */
+export const keysSaid = (keys: string, mac = false): string =>
+  onKeyboard(keys, mac)
+    .split('+')
+    .map((part) => SAID[part] ?? (part.length === 1 ? part.toUpperCase() : part[0]!.toUpperCase() + part.slice(1)))
+    .join('+');
 
 /** The caps of each press of `keys`: presses apart at spaces, keys of a press at `+` (a `+` key kept whole). */
 export function capsOf(keys: string): string[][] {

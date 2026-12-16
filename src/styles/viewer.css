@@ -67,7 +67,7 @@
   background: color-mix(in srgb, var(--mg-text) 8%, transparent);
   color: var(--mg-faint);
   font-family: var(--mg-mono);
-  font-size: calc(9px * var(--mg-size));
+  font-size: max(var(--mg-least, 12px), calc(9px * var(--mg-size)));
 }
 
 .mg-attachment-name {
@@ -79,7 +79,7 @@
 .mg-attachment-size {
   color: var(--mg-faint);
   font-family: var(--mg-mono);
-  font-size: calc(11px * var(--mg-size));
+  font-size: max(var(--mg-least, 12px), calc(11px * var(--mg-size)));
 }
 
 .mg-attachment-progress {
@@ -156,7 +156,7 @@
   white-space: nowrap;
   text-overflow: ellipsis;
   color: var(--mg-faint);
-  font-size: calc(11.5px * var(--mg-size));
+  font-size: max(var(--mg-least, 12px), calc(11.5px * var(--mg-size)));
 }
 
 /* A message's files (gap 203, Mythwright's `.attached`): 8 px apart and 6 px under the words; a picture itself in a
@@ -396,7 +396,7 @@
   background: color-mix(in srgb, var(--mg-text) 6%, transparent);
   color: var(--mg-faint);
   font-family: var(--mg-mono);
-  font-size: calc(9px * var(--mg-size));
+  font-size: max(var(--mg-least, 12px), calc(9px * var(--mg-size)));
   overflow: hidden;
   cursor: pointer;
 }

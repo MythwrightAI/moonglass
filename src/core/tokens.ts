@@ -105,6 +105,7 @@ export const KIT_TOKENS: readonly Token[] = [
   { id: 'page-margin', kind: 'px', says: "The page's margin outside the stage's ‹ and ›, and either side of a foot as wide as the page", init: 0, least: 0, most: 400, css: '--mg-stage-page-margin', lengths: true },
   // A look's scales (decision 0061): every size of text, the room within things, every corner the radius tokens draw.
   { id: 'size', kind: 'number', says: 'How big text is, as a share of the usual (heights of rows and controls go by it too)', init: 1, least: 0.75, most: 1.5, css: '--mg-size' },
+  { id: 'least-words', kind: 'px', says: 'The smallest any words are drawn, whatever their part would have: 12 as an app comes; a dense one goes lower, and 0 leaves each part its own', init: 12, least: 0, most: 24, css: '--mg-least' },
   { id: 'density', kind: 'number', says: 'How close things stand: the room within rows, cells and controls, and their heights, as a share', init: 1, least: 0.6, most: 1.6, css: '--mg-density' },
   { id: 'round', kind: 'number', says: 'How round corners are, as a share of the nearly square usual (2 px); 0 is square', init: 1, least: 0, most: 6, css: '--mg-round' },
   // The look's text and its buttons (decision 0072): the line height everything inherits, 0 the font's own (`normal`,

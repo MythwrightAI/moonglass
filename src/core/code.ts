@@ -114,6 +114,16 @@ export interface CodeProblem {
   says: string;
 }
 
+/** A mark of the app's own on a line: the one being run, one to stop at. Nothing is wrong with it. */
+export interface CodeMark {
+  /** Its line, the first being 1. */
+  line: number;
+  /** What it is, for those who cannot see it (`Being run`). */
+  says: string;
+  /** One of the look's eight colours, 1 to 8; the accent where none is said. */
+  tone?: number;
+}
+
 /** The letters of a line a problem is under, from 0 and up to but not including the end: its own, or the line's words without their indent. */
 export function problemSpan(words: string, { from, to }: Pick<CodeProblem, 'from' | 'to'>): [number, number] {
   const indent = words.length - words.trimStart().length;

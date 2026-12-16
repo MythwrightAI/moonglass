@@ -90,7 +90,7 @@ try {
   const tokened = await root();
   await page.evaluate(() => window.moonglassDemo.app.tokens.apply({ line: 0, 'button-height': 34 }));
   const fontOwn = await root();
-  await page.evaluate(() => window.moonglassDemo.app.tokens.reset());
+  await page.evaluate(() => window.moonglassDemo.app.tokens.apply({ 'least-words': 0 }, { whole: true }));
   const unsaid = await root();
   said(tokened.line === '16.9px' && tokened.button === 30 && Math.abs(tokened.off) <= 0.5 && fontOwn.line === 'normal' && unsaid.line === '18.85px' && unsaid.button === 28, `an app's tokens lie over the look (${tokened.line}, ${tokened.button} px, then 0 as the font's own: ${fontOwn.line}), and taken off the look's stand again (${unsaid.line}, ${unsaid.button} px)`);
   // As the system says: the system's light followed while the page is open, and its dark.

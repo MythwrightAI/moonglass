@@ -1,6 +1,7 @@
 // The video editor's panels beside the timeline: the preview with its transport, the media library, the effects, the
 // inspector and the audio meters. Each reads the model and hears it change; edits go through the model.
 
+import { leastWords } from '../../preact/scale.ts';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { MoonGlass } from '../../core/app.ts';
 import { propertyGrid } from '../../core/props.ts';
@@ -344,7 +345,7 @@ export function Meters({ app, model }: { app: MoonGlass; model: VideoModel }) {
         g.fillRect(x, top + tall - lit, w, lit);
       }
       g.fillStyle = '#5a6488';
-      g.font = '9px ui-monospace, monospace';
+      g.font = `${Math.max(leastWords(g.canvas), 9)}px ui-monospace, monospace`;
       for (const [db, k] of [[0, 1], [-12, 0.6], [-24, 0.3]] as const) g.fillText(String(db), 1, top + tall - k * tall + 3);
       g.fillText('L', 26 + (width - 34) / 4 - 3, height - 5);
       g.fillText('R', 30 + ((width - 34) * 3) / 4 - 3, height - 5);

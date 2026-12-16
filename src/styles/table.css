@@ -302,7 +302,7 @@ select.mg-cell-input {
   padding-bottom: 5px;
   background: transparent;
   color: var(--mg-dim);
-  font-size: calc(11px * var(--mg-size));
+  font-size: max(var(--mg-least, 12px), calc(11px * var(--mg-size)));
 }
 
 .mg-band-name {
@@ -457,7 +457,7 @@ select.mg-cell-input {
   width: 9em;
   max-width: 40%;
   color: var(--mg-faint);
-  font-size: calc(11px * var(--mg-size));
+  font-size: max(var(--mg-least, 12px), calc(11px * var(--mg-size)));
   font-weight: 650;
   letter-spacing: 0.05em;
   text-transform: uppercase;
@@ -583,7 +583,7 @@ button.mg-linked-row:hover {
 .mg-total-name {
   color: var(--mg-faint);
   font-family: var(--mg-font);
-  font-size: calc(11px * var(--mg-size));
+  font-size: max(var(--mg-least, 12px), calc(11px * var(--mg-size)));
 }
 
 .mg-total-said {

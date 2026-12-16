@@ -40,7 +40,7 @@
 
 .mg-views-shared {
   color: var(--mg-faint);
-  font-size: calc(10.5px * var(--mg-size));
+  font-size: max(var(--mg-least, 12px), calc(10.5px * var(--mg-size)));
 }
 
 .mg-views-rename {
@@ -101,7 +101,7 @@
   margin-left: auto;
   color: var(--mg-faint);
   font-family: var(--mg-mono);
-  font-size: calc(11px * var(--mg-size));
+  font-size: max(var(--mg-least, 12px), calc(11px * var(--mg-size)));
 }
 
 .mg-views-draft {

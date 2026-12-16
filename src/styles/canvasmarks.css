@@ -45,7 +45,7 @@
   white-space: nowrap;
   color: var(--mg-marks-ink);
   background: var(--mg-pick);
-  font-size: calc(11px * var(--mg-size));
+  font-size: max(var(--mg-least, 12px), calc(11px * var(--mg-size)));
   border-radius: var(--mg-radius);
   transform: scale(calc(1 / var(--mg-zoom)));
   transform-origin: 0 100%;
@@ -98,7 +98,7 @@
   padding: 0 3px;
   color: var(--mg-marks-ink);
   background: var(--mg-snap);
-  font-size: calc(10px * var(--mg-size));
+  font-size: max(var(--mg-least, 12px), calc(10px * var(--mg-size)));
   border-radius: var(--mg-radius);
   transform: translate(-50%, -50%) scale(calc(1 / var(--mg-zoom)));
   white-space: nowrap;

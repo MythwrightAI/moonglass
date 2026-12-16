@@ -48,7 +48,7 @@
 .mg-settings-heading {
   padding: calc(14px * var(--mg-density)) calc(16px * var(--mg-density)) calc(4px * var(--mg-density));
   color: var(--mg-dim);
-  font-size: calc(11.5px * var(--mg-size));
+  font-size: max(var(--mg-least, 12px), calc(11.5px * var(--mg-size)));
 }
 
 .mg-settings-heading[data-first] {
@@ -144,7 +144,7 @@
   width: calc(64px * var(--mg-size));
   margin: 0;
   color: var(--mg-faint);
-  font-size: calc(11.5px * var(--mg-size));
+  font-size: max(var(--mg-least, 12px), calc(11.5px * var(--mg-size)));
   font-weight: 600;
   line-height: 1.45;
   letter-spacing: 0.04em;

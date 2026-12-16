@@ -379,7 +379,7 @@
   margin: 0;
   padding: 0 4px 0 9px;
   overflow: hidden;
-  font-size: calc(11.5px * var(--mg-size));
+  font-size: max(var(--mg-least, 12px), calc(11.5px * var(--mg-size)));
   line-height: calc(16px * var(--mg-tall));
   white-space: nowrap;
   text-overflow: ellipsis;
@@ -457,7 +457,7 @@
   display: block;
   margin-top: 2px;
   color: var(--mg-faint);
-  font-size: calc(11px * var(--mg-size));
+  font-size: max(var(--mg-least, 12px), calc(11px * var(--mg-size)));
 }
 
 /* The formatting toolbar (gap 16): one line over the words, quiet until pointed at, the least used under "…". */

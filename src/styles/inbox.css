@@ -114,7 +114,7 @@
   display: flex;
   flex: 0 0 auto;
   gap: 8px;
-  font-size: calc(11px * var(--mg-size));
+  font-size: max(var(--mg-least, 12px), calc(11px * var(--mg-size)));
   color: var(--mg-dim);
 }
 
@@ -163,7 +163,7 @@
 .mg-inbox-where {
   overflow: hidden;
   color: var(--mg-faint);
-  font-size: calc(11px * var(--mg-size));
+  font-size: max(var(--mg-least, 12px), calc(11px * var(--mg-size)));
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -325,7 +325,7 @@
   grid-row: 1;
   grid-column: 2;
   color: var(--mg-faint);
-  font-size: calc(11.5px * var(--mg-size));
+  font-size: max(var(--mg-least, 12px), calc(11.5px * var(--mg-size)));
   white-space: nowrap;
 }
 
@@ -352,7 +352,7 @@
   grid-row: 3;
   grid-column: 1 / -1;
   min-width: 0;
-  font-size: calc(11.5px * var(--mg-size));
+  font-size: max(var(--mg-least, 12px), calc(11.5px * var(--mg-size)));
 }
 
 /* Saved is said by Save's own button in the line's acts, as Mythwright's, not by a mark beside when. */
@@ -395,7 +395,7 @@
   padding: 1px 5px;
   transform: translateY(-50%);
   color: var(--mg-faint);
-  font: calc(11px * var(--mg-size)) var(--mg-font);
+  font: max(var(--mg-least, 12px), calc(11px * var(--mg-size))) var(--mg-font);
   pointer-events: none;
 }
 

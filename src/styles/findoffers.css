@@ -35,7 +35,7 @@
 .mg-find-offers-head {
   padding: 8px 8px 3px;
   color: var(--mg-faint);
-  font-size: calc(11.5px * var(--mg-size));
+  font-size: max(var(--mg-least, 12px), calc(11.5px * var(--mg-size)));
   line-height: var(--mg-line-height, 1.45);
 }
 
@@ -78,7 +78,7 @@
 
 .mg-find-offer-where {
   color: var(--mg-faint);
-  font-size: calc(11.5px * var(--mg-size));
+  font-size: max(var(--mg-least, 12px), calc(11.5px * var(--mg-size)));
 }
 
 .mg-find-offers-none {

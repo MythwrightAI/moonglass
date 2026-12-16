@@ -114,7 +114,7 @@ try {
     return { width: Math.round(box.getBoundingClientRect().width), pad: css.paddingTop, gap: css.rowGap, corner: css.borderTopLeftRadius };
   }, view);
   await page.evaluate(() => document.documentElement.style.removeProperty('--mg-radius-signin'));
-  await page.evaluate(() => window.moonglassDemo.app.tokens.reset());
+  await page.evaluate(() => window.moonglassDemo.app.tokens.apply({ 'least-words': 0 }, { whole: true }));
   said(tuned.width === 380 && tuned.pad === '18px' && tuned.gap === '10px' && tuned.corner === '12px', `by tokens: ${tuned.width} px wide, ${tuned.pad} in, ${tuned.gap} apart; corners by the app (${tuned.corner})`);
 
   // Gap 204, in Mythwright's grid iron: a field as tall as its words and room (32.85 px), Sign in 34 px whatever height

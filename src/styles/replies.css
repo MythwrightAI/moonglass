@@ -13,7 +13,7 @@
 
 .mg-replies-label {
   margin: 0 0 6px;
-  font-size: calc(11.5px * var(--mg-size));
+  font-size: max(var(--mg-least, 12px), calc(11.5px * var(--mg-size)));
   line-height: var(--mg-line-height, 1.45);
   font-weight: 600;
   color: var(--mg-faint);
@@ -263,7 +263,7 @@
 .mg-replies[data-look='card'] .mg-reply-head {
   display: block;
   color: var(--mg-faint);
-  font-size: calc(11px * var(--mg-size));
+  font-size: max(var(--mg-least, 12px), calc(11px * var(--mg-size)));
   line-height: var(--mg-line-height, 1.45);
   overflow-wrap: anywhere;
 }
@@ -273,7 +273,7 @@
   margin-right: 5px;
   width: calc(18px * var(--mg-tall));
   height: calc(18px * var(--mg-tall));
-  font-size: calc(8px * var(--mg-size));
+  font-size: max(var(--mg-least, 12px), calc(8px * var(--mg-size)));
 }
 
 .mg-replies[data-look='card'] .mg-reply-who {
@@ -339,7 +339,7 @@
   border: 1px solid var(--mg-line-strong);
   border-radius: var(--mg-radius);
   color: var(--mg-dim);
-  font-size: calc(10px * var(--mg-size));
+  font-size: max(var(--mg-least, 12px), calc(10px * var(--mg-size)));
   font-weight: 400;
 }
 

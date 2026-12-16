@@ -185,7 +185,7 @@ try {
   await pictures.look(page, 'prose-page', { clip: await page.locator('.mg-view:not([hidden]) .demo-readme').boundingBox() });
   await page.click(`${contents} .mg-contents-hide`);
   await page.waitForSelector(`${contents} .mg-contents-list`, { timeout: 3000 }).catch(() => {});
-  await page.evaluate(() => window.moonglassDemo.app.tokens.reset());
+  await page.evaluate(() => window.moonglassDemo.app.tokens.apply({ 'least-words': 0 }, { whole: true }));
   const after = await typeOf();
   const wanted = { words: '15px', h2: '21.75px 700 0px', h3: '17.7px', gap: '10.5px', item: '3px', code: '15px', head: 'none', table: 'full 14.1px 0px', link: 'text', title: '11.5px', message: 'none', above: '30px', quote: '1px 1px 10px', ground: '0px own', rules: 'text', away: '"•"' };
   const fits = Object.entries(wanted).every(([key, value]) => (key === 'h3' ? paged.h3.startsWith(value) && paged.h3.endsWith('uppercase') && !paged.h3.includes('text') : paged[key] === value));

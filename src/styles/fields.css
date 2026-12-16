@@ -330,7 +330,7 @@
 .mg-tagbox-kind {
   flex: none;
   color: var(--mg-faint);
-  font-size: calc(11px * var(--mg-size));
+  font-size: max(var(--mg-least, 12px), calc(11px * var(--mg-size)));
 }
 
 .mg-tagbox-none {
@@ -411,7 +411,7 @@
 .mg-calendar-weekday {
   padding: calc(4px * var(--mg-density)) 0;
   color: var(--mg-faint);
-  font-size: calc(11px * var(--mg-size));
+  font-size: max(var(--mg-least, 12px), calc(11px * var(--mg-size)));
   text-align: center;
 }
 
@@ -698,7 +698,7 @@
    ink, 4 px over its box. */
 .mg-field-caps > .mg-field-label {
   color: var(--mg-faint);
-  font-size: calc(11px * var(--mg-size));
+  font-size: max(var(--mg-least, 12px), calc(11px * var(--mg-size)));
   letter-spacing: 0.05em;
   text-transform: uppercase;
 }
@@ -740,7 +740,7 @@
 
 .mg-choices[data-look='written'] .mg-choice-name {
   color: var(--mg-faint);
-  font-size: calc(11.5px * var(--mg-size));
+  font-size: max(var(--mg-least, 12px), calc(11.5px * var(--mg-size)));
   font-weight: 600;
   letter-spacing: 0.04em;
   text-transform: uppercase;

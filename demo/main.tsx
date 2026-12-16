@@ -159,6 +159,8 @@ const saved = (): Dock | null => {
 };
 
 const app = new MoonGlass(saved() ?? startLayout());
+// The demo is a dense app: each part's words are the size the part has, some under the 12 px that an app's are as it comes.
+app.tokens.apply({ 'least-words': 0 });
 app.listen(() => localStorage.setItem(LAYOUT_KEY, JSON.stringify(app.dock)));
 
 const calmQuery = matchMedia('(prefers-reduced-motion: reduce)');

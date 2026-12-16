@@ -17,7 +17,7 @@
 .ce-items-head {
   padding: 8px 12px 4px;
   color: var(--mg-faint);
-  font-size: calc(11px * var(--mg-size));
+  font-size: max(var(--mg-least, 12px), calc(11px * var(--mg-size)));
   font-weight: 600;
   letter-spacing: 0.04em;
   text-transform: uppercase;
@@ -62,7 +62,7 @@
 .ce-item-mark {
   flex: none;
   color: var(--mg-faint);
-  font-size: calc(11px * var(--mg-size));
+  font-size: max(var(--mg-least, 12px), calc(11px * var(--mg-size)));
 }
 
 .ce-item-mark {
@@ -172,7 +172,7 @@
 
 .ce-message-to {
   color: var(--mg-faint);
-  font-size: calc(11px * var(--mg-size));
+  font-size: max(var(--mg-least, 12px), calc(11px * var(--mg-size)));
 }
 
 .ce-switches {
@@ -255,7 +255,7 @@
 
 .ce-change-how {
   color: var(--mg-faint);
-  font-size: calc(11px * var(--mg-size));
+  font-size: max(var(--mg-least, 12px), calc(11px * var(--mg-size)));
   font-weight: normal;
   text-transform: uppercase;
 }

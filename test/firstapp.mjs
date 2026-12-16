@@ -23,7 +23,7 @@ try {
   const made = await panel('new', 'stock-room', '--app', '--to', folder);
   said(made.code === 0 && /small whole app/.test(made.out) && /work\.ts/.test(made.out), 'an app is made in the folder named, and says what each of its files is');
   const looked = await panel('look', folder);
-  said(looked.code === 0 && /^3 panels, \d+ commands$/m.test(looked.out), `as it comes nothing is wrong with it (${looked.out.trim().split('\n').at(-1)})`);
+  said(looked.code === 0 && /^3 panels, \d+ commands, 3 states$/m.test(looked.out) && /states\.png/.test(looked.out), `as it comes nothing is wrong with it (${looked.out.trim().split('\n').at(-1)})`);
 
   const main = readFileSync(join(folder, 'main.tsx'), 'utf8');
   const fault = async (what, from, to, wanted) => {
@@ -36,6 +36,8 @@ try {
   await fault('something asked of the network', 'const files = localFiles();', "const files = localFiles();\nvoid fetch('http://127.0.0.1:9/').catch(() => {});", /it asks the network for http:\/\/127\.0\.0\.1:9/);
   await fault('code that does not build', "from './work.ts';", "from './works.ts';", /it does not build:\nmain\.tsx:\d+: /);
 
+  await fault("a key of the kit's bound to something else", "'alt+n': 'item.add'", "'alt+up': 'item.add'", /warned of: Alt\+Up is a key of the kit's, place\.up .*takes: true/);
+  await fault('a state that cannot be come to', "    return {\n      menus:", "    app.commands.add({ id: 'never', name: 'Never', paletteOnly: true, run: () => {} });\n    work.change([], 'Nothing');\n    return {\n      menus:", /the state “one that is low” was not come to: nothing to press says "Gloves, large"/);
   const panels = readFileSync(join(folder, 'panels.tsx'), 'utf8');
   writeFileSync(join(folder, 'panels.tsx'), panels.replace(' rowKey={(row) => String(row.id)}', ''));
   const unkeyed = await panel('look', folder);
@@ -57,6 +59,35 @@ try {
   await page.goto(home);
   const rows = (where) => where.locator('.mg-row:not(.mg-band)');
   await rows(page).first().waitFor();
+  // As it comes no words are under 12 px; a dense app lowers the least by a token.
+  const least = () => page.evaluate(() => Math.min(...[...document.querySelectorAll('body *')].filter((one) => one.checkVisibility() && [...one.childNodes].some((node) => node.nodeType === 3 && node.textContent.trim())).map((one) => parseFloat(getComputedStyle(one).fontSize))));
+  const usual = await least();
+  await page.evaluate(() => window.app.tokens.apply({ 'least-words': 0 }));
+  const dense = await least();
+  await page.evaluate(() => window.app.tokens.apply({}, { whole: true }));
+  said(usual >= 12 && dense < 12, `no words are drawn under 12 px as it comes (${usual} px), and a dense app's may be (${dense} px)`);
+
+  // The keys the page says are taken are those that are, anywhere in an app as it comes.
+  const taken = await page.evaluate(() => [...new Set(window.app.bindings().filter((one) => one.context === 'anywhere' && !/^(item|file|edit)\./.test(one.command ?? '')).map((one) => one.keys))]);
+  const written = readFileSync(join(ROOT, 'docs/first-app.md'), 'utf8').split('## The keys that are taken')[1].split('\n## ')[0];
+  const inTable = new Set([...written.matchAll(/`([^`]+)`/g)].map((one) => one[1].toLowerCase()));
+  const unsaid = taken.filter((keys) => !inTable.has(keys) && !/^alt\+[1-9]$/.test(keys));
+  said(taken.length > 15 && unsaid.length === 0, `every key that is taken is in the table of them (${unsaid.join(', ') || `${taken.length} of them`})`);
+
+  // A key bound to the work while nothing is typed leaves a button its Space.
+  await page.evaluate(() => window.app.keymaps.add({ id: 'check', bindings: [{ keys: 'space', command: 'item.add', context: 'not-typing', layer: 'package' }] }));
+  await page.locator('.tpl-menu-name').first().focus();
+  await page.keyboard.press('Space');
+  const menu = await page.locator('.tpl-menu-list').first().waitFor({ timeout: 3000 }).then(() => true, () => false);
+  const kept = await rows(page).count();
+  await page.keyboard.press('Escape');
+  await page.evaluate(() => document.activeElement?.blur());
+  await page.keyboard.press('Space');
+  await page.waitForFunction(() => document.querySelectorAll('.mg-row:not(.mg-band)').length === 4, undefined, { timeout: 3000 }).catch(() => {});
+  const added = await rows(page).count();
+  await page.evaluate(() => (window.app.run('edit.undo'), window.app.keymaps.remove?.('check')));
+  said(menu && kept === 3 && added === 4, `Space bound to the work presses a button that has the keyboard, and does the work where none has (${kept}, then ${added})`);
+
   await page.keyboard.press('Alt+n');
   await page.waitForFunction(() => document.activeElement?.matches('.stock-room-one input'));
   await page.keyboard.type('Tape, 50 mm');

@@ -315,7 +315,7 @@
   border-right: 1px solid var(--mg-line);
   border-bottom: 1px solid var(--mg-line);
   color: var(--mg-faint);
-  font-size: calc(11px * var(--mg-size));
+  font-size: max(var(--mg-least, 12px), calc(11px * var(--mg-size)));
   text-transform: uppercase;
   letter-spacing: 0.06em;
 }
@@ -354,7 +354,7 @@
   flex: none;
   color: var(--mg-text);
   font-family: var(--mg-month-date-family, var(--mg-mono));
-  font-size: calc(var(--mg-month-date-size, 11px) * var(--mg-size));
+  font-size: max(var(--mg-least, 12px), calc(var(--mg-month-date-size, 11px) * var(--mg-size)));
 }
 
 .mg-month-today-day .mg-month-date {
@@ -372,7 +372,7 @@
   background: color-mix(in srgb, var(--mg-text) 8%, transparent);
   color: var(--mg-text);
   font: inherit;
-  font-size: calc(11px * var(--mg-size));
+  font-size: max(var(--mg-least, 12px), calc(11px * var(--mg-size)));
   line-height: 16px;
   text-align: left;
   white-space: nowrap;
@@ -393,7 +393,7 @@
   background: transparent;
   color: var(--mg-faint);
   font: inherit;
-  font-size: calc(11px * var(--mg-size));
+  font-size: max(var(--mg-least, 12px), calc(11px * var(--mg-size)));
   text-align: left;
   cursor: pointer;
 }

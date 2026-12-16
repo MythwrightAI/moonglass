@@ -34,13 +34,13 @@
 .mg-avatar-small {
   width: calc(20px * var(--mg-tall));
   height: calc(20px * var(--mg-tall));
-  font-size: calc(8.5px * var(--mg-size));
+  font-size: max(var(--mg-least, 12px), calc(8.5px * var(--mg-size)));
 }
 
 .mg-avatar-medium {
   width: calc(28px * var(--mg-tall));
   height: calc(28px * var(--mg-tall));
-  font-size: calc(11px * var(--mg-size));
+  font-size: max(var(--mg-least, 12px), calc(11px * var(--mg-size)));
 }
 
 .mg-avatar-large {
@@ -106,7 +106,7 @@
   border-radius: var(--mg-radius);
   background: color-mix(in srgb, var(--mg-tint, var(--mg-accent)) 45%, var(--mg-panel-solid));
   color: var(--mg-text);
-  font-size: calc(11px * var(--mg-size));
+  font-size: max(var(--mg-least, 12px), calc(11px * var(--mg-size)));
   font-weight: 800;
 }
 

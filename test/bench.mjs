@@ -104,6 +104,10 @@ try {
   const page = await browser.newPage({ viewport: { width: 1840, height: 1000 } });
   await page.goto(`http://127.0.0.1:${port}/?set=dark`);
   const frame = page.frameLocator('iframe[title="full, 900 px"]');
+  // States that take the keyboard as they come, further down, do not carry the sheet off from under the first press.
+  await page.waitForFunction(() => window.states && !document.documentElement.classList.contains('coming'));
+  const stands = await page.evaluate(() => ({ at: scrollY, tall: document.documentElement.scrollHeight > innerHeight }));
+  said(stands.at === 0 && stands.tall, `the sheet opens at its top, whatever its states do as they come (${stands.at} px down)`);
   await frame.getByText('Coolant leak under the mill').first().click();
   await frame.locator('.mg-viewdrawer').waitFor();
   await page.evaluate(() => (window.same = true));

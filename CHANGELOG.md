@@ -4,6 +4,25 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.216.0 (2026-12-15)
+
+What three fresh writers of an app missed (moonglass-171).
+
+- **No words are drawn under 12 px, as an app comes** (decision 0184): every small size goes by one token, `least-words`, on the
+  graph's, the timeline's and the meters' canvases too. **An app that measures its small words sets it lower**, or to 0 for each
+  part's own: `app.tokens.apply({ 'least-words': 0 })`.
+- **`askWords` and `askSure`**: a name, or whether the person is sure, asked in a line of an app's code.
+- **`Legend`**: what each colour means, beside any drawing; a button for each where the app puts parts of it away.
+- **`CodeView` takes `marks`**: a line of the app's own, such as the one being run, tinted, with an arrow by its number, and kept in
+  sight as it goes from line to line.
+- **A key of the kit's that an app binds to something else says so**, once, in the console of a build for working on, and in `look`.
+  `bind({…}, context, { takes: true })` takes it on purpose. `docs/first-app.md` has a table of the keys that are taken.
+- **`not-typing` leaves what has the keyboard its own keys**: Space and Enter press a focused button, and letters and arrows go to an
+  open list, where an app's keys took them.
+- **An app names states for `look` to picture** (`states.ts`): a word, and what a person would do to come to it. One that fails to
+  be come to, or looks as the app does when it opens, is told.
+- The bench's sheet of states stays at its top as they come, where one that takes the keyboard scrolled it away.
+
 ## 0.215.0 (2026-12-15)
 
 The bench tells no fault of what the kit's own table does.

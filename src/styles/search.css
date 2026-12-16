@@ -3,7 +3,7 @@
 .mg-palette-heading {
   padding: calc(6px * var(--mg-density)) calc(12px * var(--mg-density)) 2px;
   color: var(--mg-faint);
-  font-size: calc(11px * var(--mg-size));
+  font-size: max(var(--mg-least, 12px), calc(11px * var(--mg-size)));
   font-weight: 600;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -37,7 +37,7 @@
   border-radius: var(--mg-radius);
   color: var(--mg-text);
   font-family: var(--mg-mono);
-  font-size: calc(11px * var(--mg-size));
+  font-size: max(var(--mg-least, 12px), calc(11px * var(--mg-size)));
   cursor: pointer;
 }
 

@@ -1,0 +1,63 @@
+/* What each colour of a drawing means (moonglass-171): a mark and a name for each. */
+.mg-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: calc(4px * var(--mg-density)) calc(14px * var(--mg-density));
+  margin: 0;
+  padding: 0;
+  color: var(--mg-dim);
+  font-size: calc(12px * var(--mg-size));
+  list-style: none;
+}
+
+.mg-legend[data-stacked] {
+  flex-direction: column;
+}
+
+.mg-legend-item {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+}
+
+button.mg-legend-item {
+  cursor: pointer;
+}
+
+button.mg-legend-item:hover {
+  color: var(--mg-text);
+}
+
+.mg-legend-item[aria-pressed='false'] {
+  opacity: 0.5;
+  text-decoration: line-through;
+}
+
+.mg-legend-mark {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: var(--mg-radius);
+  background: var(--mg-legend);
+}
+
+.mg-legend-mark[data-mark='dot'] {
+  border-radius: var(--mg-radius-round);
+}
+
+.mg-legend-mark[data-mark='line'] {
+  width: 14px;
+  height: 2px;
+  border-radius: 0;
+}
+
+.mg-legend-says {
+  color: var(--mg-text);
+  font-variant-numeric: tabular-nums;
+}

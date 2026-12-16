@@ -6,7 +6,7 @@
 
 import type { ComponentChildren } from 'preact';
 import { useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
-import type { CodeProblem } from '../core/code.ts';
+import type { CodeMark, CodeProblem } from '../core/code.ts';
 import { codeLines, columnOf, indented, lineStarts, matchesIn, matchesOnLine, matchesSaid, matchStep, placeOf, problemSpan, problemStep } from '../core/code.ts';
 import type { CodeToken } from '../core/highlight.ts';
 import { windowOf } from '../core/windowed.ts';
@@ -27,6 +27,11 @@ export interface CodeViewProps {
    * each is a line under the code that goes there as it is pressed. F8 and Shift+F8 go from one to the next.
    */
   problems?: readonly CodeProblem[];
+  /**
+   * Lines marked by the app, with nothing wrong of them: the one being run, where it stops. Each is tinted with an arrow by its
+   * number. The first is kept in sight as it goes from line to line, unless the keyboard is in the code.
+   */
+  marks?: readonly CodeMark[];
   /** The search over it; on by default. */
   find?: boolean;
   /** The tallest the box grows before it scrolls, as CSS. */
@@ -65,6 +70,7 @@ function Line({ tokens, marks }: { tokens: readonly CodeToken[]; marks: Readonly
 }
 
 const NONE: readonly CodeProblem[] = [];
+const UNMARKED: readonly CodeMark[] = [];
 
 /**
  * Code shown or edited, coloured by its language, with line numbers and a search.
@@ -72,7 +78,7 @@ const NONE: readonly CodeProblem[] = [];
  * @also editor, source, syntax highlighting, script, JSON, errors marked on lines, problems, warnings, lint
  * @not code and plain text; not words with formatting.
  */
-export function CodeView({ text: given, lang = '', label, editable = false, onChange, problems = NONE, find = true, tall, head, look = 'box' }: CodeViewProps) {
+export function CodeView({ text: given, lang = '', label, editable = false, onChange, problems = NONE, marks: lineMarks = UNMARKED, find = true, tall, head, look = 'box' }: CodeViewProps) {
   const paged = look === 'page';
   // What is shown: the app's text, or what the person typed since.
   const [text, setText] = useState(given);
@@ -169,6 +175,11 @@ export function CodeView({ text: given, lang = '', label, editable = false, onCh
     } else box.current?.focus();
     went.current = one.line;
   };
+  const shownMark = lineMarks[0]?.line;
+  useLayoutEffect(() => {
+    if (shownMark === undefined || !box.current || box.current.contains(document.activeElement)) return;
+    reveal(starts[Math.min(Math.max(1, shownMark), starts.length) - 1]!);
+  }, [shownMark]);
   // Where F8 goes on from, where nothing has a caret.
   const went = useRef(0);
   const onProblemKey = (event: KeyboardEvent): boolean => {
@@ -288,8 +299,9 @@ export function CodeView({ text: given, lang = '', label, editable = false, onCh
             const now = foundAt !== null && matches[foundAt]![0] >= start && matches[foundAt]![0] <= end;
             const wrong = marked.get(at + 1) ?? [];
             const worst = wrong.length ? worstOf(wrong) : undefined;
+            const own = lineMarks.find((one) => one.line === at + 1);
             return (
-              <div key={at} class={`mg-code-line${now ? ' is-found' : ''}`} data-problem={worst} style={{ top: `${pad + at * row}px`, height: `${row}px`, lineHeight: `${row}px` }}>
+              <div key={at} class={`mg-code-line${now ? ' is-found' : ''}`} data-problem={worst} data-marked={own ? '' : undefined} style={{ ...(own ? { '--mg-code-mark': own.tone ? `var(--mg-cat-${((own.tone + 7) % 8) + 1})` : 'var(--mg-accent)' } : {}), top: `${pad + at * row}px`, height: `${row}px`, lineHeight: `${row}px` }}>
                 <span class="mg-code-num" aria-hidden="true">
                   {at + 1}
                 </span>
@@ -307,6 +319,11 @@ export function CodeView({ text: given, lang = '', label, editable = false, onCh
           {editable && <textarea ref={area} class="mg-code-area" aria-label={label} aria-invalid={problems.some((one) => (one.kind ?? 'error') === 'error') || undefined} aria-describedby={problems.length ? list.current : undefined} spellcheck={false} autocomplete="off" autocapitalize="off" wrap="off" defaultValue={text} onInput={typed} onKeyDown={onAreaKey} style={{ top: `${pad}px`, height: `${lines.length * row}px`, lineHeight: `${row}px` }} />}
         </div>
       </div>
+      {lineMarks.length > 0 && (
+        <p class="mg-code-marks" role="status">
+          {lineMarks.map((one) => `${one.says}: line ${one.line}.`).join(' ')}
+        </p>
+      )}
       {problems.length > 0 && (
         <ul class="mg-code-problems" id={list.current} aria-label={`What is wrong in ${label}`}>
           {problems.map((one) => (

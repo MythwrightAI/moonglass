@@ -9,7 +9,7 @@ import { capsOf } from '../core/commands.ts';
 
 /**
  * A shortcut's keys drawn as caps.
- * @also keyboard shortcut
+ * @also keyboard shortcut, a command with its key shown, press this key
  */
 export function KeyCaps({ keys }: { keys: string }) {
   const presses = capsOf(keys);

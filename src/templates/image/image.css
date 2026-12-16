@@ -30,7 +30,7 @@
   padding: 4px 10px;
   border-top: 1px solid var(--mg-line);
   font-family: var(--mg-mono);
-  font-size: 11px;
+  font-size: max(var(--mg-least, 12px), 11px);
   color: var(--mg-faint);
 }
 
@@ -148,7 +148,7 @@
   gap: 8px;
   padding: 8px;
   border-bottom: 1px solid var(--mg-line);
-  font-size: 11.5px;
+  font-size: max(var(--mg-least, 12px), 11.5px);
   color: var(--mg-dim);
 }
 
@@ -159,7 +159,7 @@
   background: var(--mg-raised-solid);
   color: var(--mg-text);
   font: inherit;
-  font-size: 11.5px;
+  font-size: max(var(--mg-least, 12px), 11.5px);
 }
 
 .il-opacity {
@@ -167,6 +167,7 @@
   align-items: center;
   gap: 6px;
   flex: 1;
+  min-width: 0;
 }
 
 .il-opacity input {
@@ -257,7 +258,7 @@
 }
 
 .il-meta {
-  font-size: 10.5px;
+  font-size: max(var(--mg-least, 12px), 10.5px);
   color: var(--mg-faint);
 }
 

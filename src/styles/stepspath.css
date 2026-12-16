@@ -35,7 +35,7 @@
 
 .mg-path-when {
   fill: var(--mg-dim);
-  font-size: calc(11px * var(--mg-size));
+  font-size: max(var(--mg-least, 12px), calc(11px * var(--mg-size)));
 }
 
 .mg-path-step {
@@ -103,7 +103,7 @@
 .mg-path-right {
   flex: none;
   color: var(--mg-dim);
-  font-size: calc(11.5px * var(--mg-size));
+  font-size: max(var(--mg-least, 12px), calc(11.5px * var(--mg-size)));
   font-variant-numeric: tabular-nums;
 }
 
@@ -112,7 +112,7 @@
   min-width: 0;
   overflow: hidden;
   color: var(--mg-dim);
-  font-size: calc(11.5px * var(--mg-size));
+  font-size: max(var(--mg-least, 12px), calc(11.5px * var(--mg-size)));
   white-space: nowrap;
   text-overflow: ellipsis;
 }

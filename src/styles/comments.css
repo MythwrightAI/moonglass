@@ -158,7 +158,7 @@
 .mg-said-at {
   color: var(--mg-faint);
   font-family: var(--mg-mono);
-  font-size: calc(11px * var(--mg-size));
+  font-size: max(var(--mg-least, 12px), calc(11px * var(--mg-size)));
 }
 
 .mg-said-text {

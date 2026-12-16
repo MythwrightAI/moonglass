@@ -15,7 +15,7 @@
   height: calc(26px * var(--mg-tall));
   padding-left: calc(var(--mg-outline-in, 6px) - 6px);
   color: var(--mg-dim);
-  font-size: calc(11px * var(--mg-size));
+  font-size: max(var(--mg-least, 12px), calc(11px * var(--mg-size)));
   line-height: 1.45;
 }
 

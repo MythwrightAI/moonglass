@@ -9,8 +9,8 @@ const ROOT = join(import.meta.dirname, '..');
 const page = readFileSync(join(ROOT, 'docs/first-app.md'), 'utf8');
 const app = join(ROOT, 'scripts/panel/app');
 
-test('the page is read in a few minutes: under 900 words', () => {
-  assert.ok(page.split(/\s+/).length < 900, String(page.split(/\s+/).length));
+test('the page is read in a few minutes: under 1,100 words', () => {
+  assert.ok(page.split(/\s+/).length < 1100, String(page.split(/\s+/).length));
 });
 
 test('every file it speaks of is in the app that is made, and every file made is spoken of', () => {

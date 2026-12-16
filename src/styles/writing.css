@@ -210,7 +210,7 @@
   border-radius: var(--mg-radius) var(--mg-radius) var(--mg-radius) 0;
   background: var(--mg-who);
   color: var(--mg-bg);
-  font: 600 calc(10.5px * var(--mg-size)) / 1.3 var(--mg-font);
+  font: 600 max(var(--mg-least, 12px), calc(10.5px * var(--mg-size))) / 1.3 var(--mg-font);
   white-space: nowrap;
   user-select: none;
 }

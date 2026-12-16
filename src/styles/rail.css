@@ -23,7 +23,7 @@
   background: var(--mg-ember);
   box-shadow: 0 0 0 2px var(--mg-bg);
   color: var(--mg-bg);
-  font-size: calc(9.5px * var(--mg-size));
+  font-size: max(var(--mg-least, 12px), calc(9.5px * var(--mg-size)));
   font-weight: 700;
   line-height: 14px;
   text-align: center;

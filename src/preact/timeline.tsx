@@ -20,6 +20,7 @@ import type { EditMode, Span, Stretch, Timeline, Track } from '../core/timeline.
 import { clipOf, lengthOf, moveClip, onFrame, rulerMarks, snapPoints, snapTo, spanBeside, stretchOf, timeSaid, trackOf, trimClip } from '../core/timeline.ts';
 import { tooltip } from '../core/tooltip.ts';
 import { navigate } from '../nav/controller.ts';
+import { leastWords } from './scale.ts';
 
 /** The ruler's height, and how near an edge is pressed as the edge, in pixels. */
 export const TIMELINE_RULER = 28;
@@ -347,7 +348,7 @@ export function TimelineView<S extends Span = Span>(props: TimelineViewProps<S>)
         g.fillRect((props.marked.from - v.x) * v.scale, TIMELINE_RULER - 8, (props.marked.to - props.marked.from) * v.scale, 8);
         g.globalAlpha = 1;
       }
-      g.font = `10px ${css.fontFamily}`;
+      g.font = `${Math.max(leastWords(canvas), 10)}px ${css.fontFamily}`;
       for (const { at, big } of rulerMarks(v.x, width, v.scale, line.fps)) {
         const x = Math.round((at - v.x) * v.scale) + 0.5;
         g.globalAlpha = 0.55;

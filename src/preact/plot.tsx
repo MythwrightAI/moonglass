@@ -24,6 +24,7 @@ import type { Range } from '../core/plotzoom.ts';
 import { csvOf, draggedAlong, fileNamed, heldAxis, keptNumber, levelOf, pannedBy, placesAround, placesAt, placesLevel, placesPanned, PRESSED, valueAt, valueTone, zoomedAround } from '../core/plotzoom.ts';
 import { tooltip } from '../core/tooltip.ts';
 import { PlotBar } from './plotbar.tsx';
+import { leastWords } from './scale.ts';
 import type { Axes, Dragging } from './plotbar.tsx';
 import { chartSvg, pictureOf, saved } from './plotsave.ts';
 
@@ -148,6 +149,8 @@ export function Plot(props: PlotProps) {
     return () => watch.disconnect();
   }, [fills]);
   const AREA = { ...AREA_PAD, ...padGiven };
+  // A label's letter, in the code's type at its size or the least there is.
+  const letter = typeof document === 'undefined' ? 6.1 : Math.max(10, leastWords()) * 0.61;
   const [off, setOff] = useState<ReadonlySet<number>>(new Set());
   const [range, setRange] = useState<{ from: number; to: number } | null>(null);
   const [xZoom, setXZoom] = useState<Range | null>(null);
@@ -606,7 +609,7 @@ export function Plot(props: PlotProps) {
                     // bars with every label written, each stands in the middle of its own.
                     const own = kind !== 'line' && all.length === to - from;
                     const whole = String(labels[i] ?? i + 1);
-                    const said = all.length > 1 ? cutTo(whole, area.width / all.length - 8) : whole;
+                    const said = all.length > 1 ? cutTo(whole, area.width / all.length - 8, letter) : whole;
                     return (
                       <text key={i} x={kind === 'line' ? xOfLabel(i, from, to, area) : area.left + ((i - from + 0.5) / (to - from)) * area.width} y={height - 6} text-anchor={all.length > 1 && k === 0 && !own ? 'start' : all.length > 1 && k === all.length - 1 && !own ? 'end' : 'middle'} {...(said === whole ? {} : tooltip(whole))}>
                         {said}

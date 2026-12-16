@@ -499,6 +499,17 @@ moving only while something runs; the panel of what runs with how much it takes,
 by the keys, Esc and a press again, the app's details; still at flat and with motion off; the shot `background-panel`),
 `node test/bench.mjs` (the bench for parts of one's own, 0181: a new panel with nothing wrong as it comes, nine faults each
 told by its name and where it is seen, a look in under 5 s, its code drawn anew as it is saved with what it holds kept),
+`node test/firstapp.mjs` (a first app made by one command: nothing wrong as it comes, its keys, Undo, kept and saved, the
+states it names pictured, no words under 12 px, a key of the kit's taken told once, `not-typing` leaving a button its Space),
+`node test/pressed.mjs` (a press ending on what it began on, though the lines under it are drawn anew: menus, tables, cards),
+`node test/timeline.mjs` (a timeline of tracks by the pointer and the keys, two thousand spans drawing only those in sight;
+the shot `timeline`),
+`node test/numberbox.mjs` (a number held to its limits, stepped by the arrows and by its − and +),
+`node test/totals.mjs` (totals under a table's columns, following a search; the shot `totals`),
+`node test/codeproblems.mjs` (what is wrong marked on lines of code, gone to by F8; the shot `code-problems`),
+`node test/plotlimits.mjs` (a chart's limits behind its series at their values; the shot `plot-limits`),
+`node test/asked.mjs` (the line being run marked in code, a name and "are you sure?" asked in a line of code, a legend beside
+a drawing of the app's own; the shots `line-marked`, `asked-words`, `asked-sure` and `legend`),
 `node test/liveparts.mjs` (a part put into the running demo, its changed code in its place with what it held, code that
 throws never put in, one from another address refused),
 `node test/openers.mjs` (everything that opens something, in every view of the demo, the starter and every template,
@@ -509,7 +520,7 @@ a page to the dock's edges, and the Inbox's count gone once read; the shot `fram
 `node test/desktop.mjs` (the frame's desktop chrome as the desktop window frames the demo: nothing in a browser, the
 top claimed, the three buttons flush with the corner and no Tab stops, the palette's commands for them, drag regions, edges, maximised, macOS's room kept; and what the window adds to the page: links handed outside by a press alone, full screen and a file saved said) and
 `node test/shots.mjs` (the tabs in every look and the starter, into `docs/shots/`; look at them, and commit them).
-All one hundred and seventy-one use `src/check/browser.mjs`.
+All one hundred and seventy-nine use `src/check/browser.mjs`.
 
 **Shots are held to baselines** (0026): every shot a check takes is compared with its baseline in
 `docs/shots/baseline/` as a person sees it (anti-aliasing forgiven, canvases and running figures hidden), and the
@@ -526,9 +537,11 @@ never a deletion.
 
 ## How the code is written
 
-- **A first app is one page and one command** (0182): `docs/first-app.md` under 900 words, and `scripts/panel/app/`, which
+- **A first app is one page and one command** (0182): `docs/first-app.md` under 1,100 words, and `scripts/panel/app/`, which
   builds, is typed, tested and has nothing wrong. What an app calls and no component draws has `@part` over it, with
   `@use` last, so that the list finds it.
+- **No words under 12 px, as an app comes** (0184): a smaller size in a sheet is written `max(var(--mg-least, 12px), …)`, and
+  words on a canvas ask `leastWords`; the demo sets the token to 0 and is measured as it was.
 - **A part no list has is made at the bench** (0181): `scripts/panel.mjs new`, then `look` after each change; the two examples in
   `scripts/panel/` are what every agent starts from, so they are kept small, whole and with nothing wrong.
 - **The core is plain TypeScript with no framework** (0002, 0003): state and rules live in `src/core/`, as pure

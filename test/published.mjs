@@ -106,7 +106,7 @@ try {
   await page.evaluate(() => window.moonglassDemo.app.tokens.apply({ 'page-corners': 'soft', 'page-column': 600, 'page-size': 15, 'page-line': 1.6 }));
   await frame();
   const tuned = await read();
-  await page.evaluate(() => window.moonglassDemo.app.tokens.reset());
+  await page.evaluate(() => window.moonglassDemo.app.tokens.apply({ 'least-words': 0 }, { whole: true }));
   await frame();
   const again = await read();
   said(tuned.corners === '4px 8px 6px' && tuned.column === 600 && tuned.middle && tuned.type === '15px/24px' && JSON.stringify(again) === JSON.stringify(light), `by tokens: soft corners (${tuned.corners}), a column of ${tuned.column} px, type ${tuned.type}; taken off, as before`);

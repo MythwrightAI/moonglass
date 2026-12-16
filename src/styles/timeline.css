@@ -149,7 +149,7 @@
   display: block;
   padding: 2px 6px;
   overflow: hidden;
-  font-size: calc(11.5px * var(--mg-size));
+  font-size: max(var(--mg-least, 12px), calc(11.5px * var(--mg-size)));
   text-overflow: ellipsis;
   white-space: nowrap;
 }

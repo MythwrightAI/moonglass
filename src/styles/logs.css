@@ -49,7 +49,7 @@
   flex: none;
   padding: 0 calc(8px * var(--mg-density));
   color: var(--mg-faint);
-  font-size: calc(11.5px * var(--mg-size));
+  font-size: max(var(--mg-least, 12px), calc(11.5px * var(--mg-size)));
   font-variant-numeric: tabular-nums;
 }
 

@@ -203,7 +203,7 @@
 
 .sim-figure-name {
   color: var(--mg-dim);
-  font-size: calc(11px * var(--mg-size));
+  font-size: max(var(--mg-least, 12px), calc(11px * var(--mg-size)));
 }
 
 .sim-figure-value {
@@ -213,7 +213,7 @@
 
 .sim-figure-unit {
   color: var(--mg-faint);
-  font-size: calc(11px * var(--mg-size));
+  font-size: max(var(--mg-least, 12px), calc(11px * var(--mg-size)));
 }
 
 .sim-chart {

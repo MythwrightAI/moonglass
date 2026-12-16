@@ -16,6 +16,12 @@ function read(): Scale {
   return { size: scaleOf(style.getPropertyValue('--mg-size')), density: scaleOf(style.getPropertyValue('--mg-density')) };
 }
 
+/** The smallest words are drawn (`--mg-least`, 12 where the page says nothing), for what is written on a canvas or laid out by number. */
+export function leastWords(at: Element = document.documentElement): number {
+  const said = Number.parseFloat(getComputedStyle(at).getPropertyValue('--mg-least'));
+  return Number.isFinite(said) ? said : 12;
+}
+
 /** The look's size and density, kept as they change. */
 export function useScale(): Scale {
   const [scale, setScale] = useState(read);

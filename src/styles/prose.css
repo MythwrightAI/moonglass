@@ -95,7 +95,7 @@
   border-radius: var(--mg-radius-small);
   background: var(--mg-raised-solid);
   font-family: var(--mg-mono);
-  font-size: 0.88em;
+  font-size: max(var(--mg-least, 12px), 0.88em);
 }
 
 .mg-prose ul,
@@ -171,7 +171,7 @@
   border: 1px dashed var(--mg-line-strong);
   border-radius: var(--mg-radius);
   color: var(--mg-dim);
-  font-size: 0.9em;
+  font-size: max(var(--mg-least, 12px), 0.9em);
 }
 
 .mg-prose-image-missing::before {
@@ -196,7 +196,7 @@
   padding: calc(3px * var(--mg-density)) calc(6px * var(--mg-density)) calc(3px * var(--mg-density)) calc(12px * var(--mg-density));
   border-bottom: 1px solid var(--mg-line);
   color: var(--mg-faint);
-  font-size: calc(11px * var(--mg-size));
+  font-size: max(var(--mg-least, 12px), calc(11px * var(--mg-size)));
 }
 
 .mg-prose-copy {
@@ -207,7 +207,7 @@
   background: transparent;
   color: var(--mg-dim);
   cursor: pointer;
-  font-size: calc(11px * var(--mg-size));
+  font-size: max(var(--mg-least, 12px), calc(11px * var(--mg-size)));
 }
 
 .mg-prose-copy:hover {
@@ -302,7 +302,7 @@
 .mg-prose-footref a {
   padding: 0 1px;
   text-decoration: none;
-  font-size: calc(11px * var(--mg-size));
+  font-size: max(var(--mg-least, 12px), calc(11px * var(--mg-size)));
 }
 
 .mg-prose-footnotes {
@@ -378,7 +378,7 @@
 
 .mg-contents-title {
   color: var(--mg-faint);
-  font-size: calc(var(--mg-contents-title-size, 11px) * var(--mg-size));
+  font-size: max(var(--mg-least, 12px), calc(var(--mg-contents-title-size, 11px) * var(--mg-size)));
   font-weight: 600;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -435,7 +435,7 @@
   content: var(--mg-prose-away-mark, none);
   margin-right: 2px;
   color: var(--mg-faint);
-  font-size: 0.8em;
+  font-size: max(var(--mg-least, 12px), 0.8em);
 }
 
 /* A page under this one, written into its words (decision 0079, gap 34): its icon and its title as it is now, a block

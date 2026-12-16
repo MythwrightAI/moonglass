@@ -37,7 +37,7 @@
 .mg-board-letter {
   color: var(--mg-faint);
   font-family: var(--mg-mono);
-  font-size: calc(10px * var(--mg-size));
+  font-size: max(var(--mg-least, 12px), calc(10px * var(--mg-size)));
   text-transform: uppercase;
 }
 
@@ -50,7 +50,7 @@
 .mg-board-count {
   color: var(--mg-board-count-ink, var(--mg-dim));
   font-family: var(--mg-mono);
-  font-size: calc(var(--mg-board-count-size, 11px) * var(--mg-size));
+  font-size: max(var(--mg-least, 12px), calc(var(--mg-board-count-size, 11px) * var(--mg-size)));
   font-weight: var(--mg-board-count-weight, 400);
 }
 
@@ -135,7 +135,7 @@
   align-items: center;
   gap: 6px;
   min-height: 16px;
-  font-size: calc(11px * var(--mg-size));
+  font-size: max(var(--mg-least, 12px), calc(11px * var(--mg-size)));
 }
 
 .mg-board-kind {
@@ -156,7 +156,7 @@
   border-radius: var(--mg-radius-small);
   background: color-mix(in srgb, var(--mg-accent) 22%, transparent);
   color: var(--mg-text);
-  font-size: calc(9.5px * var(--mg-size));
+  font-size: max(var(--mg-least, 12px), calc(9.5px * var(--mg-size)));
   text-transform: uppercase;
 }
 
@@ -179,7 +179,7 @@
   border: 1px solid var(--mg-line);
   border-radius: var(--mg-radius-small);
   color: var(--mg-dim);
-  font-size: calc(10.5px * var(--mg-size));
+  font-size: max(var(--mg-least, 12px), calc(10.5px * var(--mg-size)));
   white-space: nowrap;
 }
 

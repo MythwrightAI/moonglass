@@ -124,7 +124,7 @@ function useSince(since: number | undefined): number | null {
 
 /**
  * What stands where a thing is being made or could not be: its stages, how long so far, and an act.
- * @also empty state, empty panel, loading, spinner, placeholder, failed, trouble, error
+ * @also empty state, empty panel's words, nothing here yet, warning, loading, spinner, placeholder, failed, trouble, error
  */
 export function Standing({ children, tone = 'making', act, stages, since }: StandingProps) {
   const took = useSince(since);

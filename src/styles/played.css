@@ -91,7 +91,7 @@
 }
 
 .mg-standing-mark {
-  font-size: 0.85em;
+  font-size: max(var(--mg-least, 12px), 0.85em);
 }
 
 .mg-standing-act {

@@ -142,6 +142,25 @@
 }
 
 /* The Changes: a difference over a text of code. */
+.demo-recipe-does {
+  display: flex;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+/* What the oven was doing, drawn by the app: the kit's legend says what its colours are. */
+.demo-recipe-strip {
+  display: flex;
+  gap: 1px;
+  width: 620px;
+  height: 14px;
+  margin: 8px 0 6px;
+}
+
+.demo-recipe-strip > i {
+  flex: 1 1 0;
+}
+
 .demo-changes {
   display: grid;
   gap: 8px;

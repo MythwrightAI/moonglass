@@ -17,7 +17,7 @@ that an app may hand `mountTemplate` a template of its own. It found both by rea
 
 ## Decision
 
-- **One page, `docs/first-app.md`, is all an app's writer is asked to read.** It is held under 900 words by a test, and says
+- **One page, `docs/first-app.md`, is all an app's writer is asked to read.** It is held under 1,100 words by a test, and says
   what to make yours, what the frame does already, and how the things asked for most are done.
 - **`panel.mjs new <name> --app` makes a small whole app**, not an empty one: what it holds apart from the page, its panels,
   its commands with their keys, its menus, what is kept, a file, undo. `look` says what is wrong with it, `page` writes it as

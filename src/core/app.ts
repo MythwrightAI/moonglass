@@ -562,8 +562,8 @@ export class MoonGlass {
   }
 
   /** The contexts that apply where the keyboard is, and those the app has entered. */
-  contextsAt(at: Element | null): Set<string> {
-    return new Set([...this.contexts.list().filter((one) => one.applies(at)).map((one) => one.id), ...this.inside]);
+  contextsAt(at: Element | null, press?: string): Set<string> {
+    return new Set([...this.contexts.list().filter((one) => one.applies(at, press)).map((one) => one.id), ...this.inside]);
   }
 
   /** Runs what `press` is bound to where the keyboard is; whether anything ran. */
@@ -574,7 +574,7 @@ export class MoonGlass {
   /** Runs what `press` is bound to where the keyboard is, and hands back the binding that ran, if one did. */
   pressed(press: string, at: Element | null, mac = false): Binding | null {
     const depth = (id: string) => this.contexts.get(id)?.depth ?? 0;
-    for (const binding of resolve(this.bindings(), press, this.contextsAt(at), depth, mac)) {
+    for (const binding of resolve(this.bindings(), press, this.contextsAt(at, press), depth, mac)) {
       if (this.run(binding.command!)) return binding;
     }
     return null;

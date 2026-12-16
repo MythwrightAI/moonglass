@@ -122,7 +122,7 @@
   min-width: 0;
   padding: 0 4px;
   color: var(--mg-dim);
-  font-size: calc(11.5px * var(--mg-size));
+  font-size: max(var(--mg-least, 12px), calc(11.5px * var(--mg-size)));
   font-weight: 600;
 }
 

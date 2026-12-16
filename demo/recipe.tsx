@@ -1,11 +1,12 @@
 // A paint recipe written as lines of words (moonglass-165): what is wrong with it is said as it is written, each on its line,
-// and gone to by F8 or a press. Under it the oven as it was measured, against the band a coat dries in and the most it may be.
+// and gone to by F8 or a press. Its steps are gone through one at a time, the one being run marked; it is renamed and emptied by
+// a question (moonglass-171). Under it the oven as it was measured, against the band a coat dries in and the most it may be.
 
 import { useMemo, useState } from 'preact/hooks';
 import type { MoonGlass } from '../src/core/app.ts';
 import type { CodeProblem } from '../src/core/code.ts';
 import type { PlotLimit } from '../src/preact/index.ts';
-import { CodeView, Plot } from '../src/preact/index.ts';
+import { askSure, askWords, CodeView, Legend, Plot } from '../src/preact/index.ts';
 
 const RECIPE = `# Harbour blue, two coats
 heat 140
@@ -42,14 +43,48 @@ const LIMITS: PlotLimit[] = [
   { at: 165, says: 'The most', tone: 'error' },
 ];
 
+/** What the oven was doing, in fives of minutes: a strip drawn by the app itself, with the kit's legend beside it. */
+const DOING: { name: string; tone: number; long: number }[] = [
+  { name: 'Warming', tone: 3, long: 4 },
+  { name: 'Drying', tone: 2, long: 6 },
+  { name: 'Too hot', tone: 8, long: 3 },
+  { name: 'Drying', tone: 2, long: 5 },
+  { name: 'Cooling', tone: 1, long: 2 },
+];
+const KINDS = ['Warming', 'Drying', 'Too hot', 'Cooling'].map((name) => {
+  const its = DOING.filter((one) => one.name === name);
+  return { name, tone: its[0]!.tone, says: `${its.reduce((sum, one) => sum + one.long, 0) * 5} min` };
+});
+
 function Recipe() {
   const [text, setText] = useState(RECIPE);
+  const [name, setName] = useState('A paint recipe');
+  const [running, setRunning] = useState(0);
+  const [off, setOff] = useState<ReadonlySet<string>>(new Set());
+  const steps = text.split('\n').flatMap((words, at) => (words.trim() && !words.trim().startsWith('#') ? [at + 1] : []));
   const problems = useMemo(() => problemsOf(text), [text]);
   return (
     <div class="demo-changes">
-      <h2 class="demo-run-head">A paint recipe</h2>
-      <CodeView text={text} label="The recipe" editable onChange={setText} problems={problems} tall="260px" />
+      <h2 class="demo-run-head">{name}</h2>
+      <CodeView text={text} label="The recipe" editable onChange={setText} problems={problems} marks={running ? [{ line: running, says: 'Being run' }] : undefined} tall="260px" />
+      <div class="demo-recipe-does">
+        <button type="button" class="mg-control mg-button" onClick={() => setRunning(steps.find((line) => line > running) ?? 0)}>
+          Next step
+        </button>
+        <button type="button" class="mg-control mg-button" onClick={async () => setName((await askWords({ title: 'Rename the recipe', label: 'Name', value: name, does: 'Rename', refuse: (words) => (words.length > 40 ? 'Forty letters at the most.' : null) })) ?? name)}>
+          Rename
+        </button>
+        <button type="button" class="mg-control mg-button" onClick={async () => (await askSure({ title: 'Remove every step?', says: 'The recipe stays, with nothing in it.', does: 'Remove', danger: true })) && setText('')}>
+          Remove the steps
+        </button>
+      </div>
       <h2 class="demo-run-head">The oven, as it was measured</h2>
+      <div class="demo-recipe-strip" aria-hidden="true">
+        {DOING.map((one, at) => (
+          <i key={at} style={{ flexGrow: one.long, background: off.has(one.name) ? 'none' : `var(--mg-cat-${one.tone})` }} />
+        ))}
+      </div>
+      <Legend label="What the oven was doing" items={KINDS} off={off} onToggle={(one) => setOff((was) => new Set(was.has(one) ? [...was].filter((name) => name !== one) : [...was, one]))} />
       <Plot title="The oven" head={false} width={620} height={190} labels={OVEN.map((_, at) => `${at * 5} min`)} series={[{ name: 'Heat', values: OVEN, unit: '°C' }]} limits={LIMITS} />
     </div>
   );

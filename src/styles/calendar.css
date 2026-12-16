@@ -28,7 +28,7 @@
 .mg-week-gutter {
   border-right: 1px solid var(--mg-line);
   color: var(--mg-faint);
-  font-size: calc(10px * var(--mg-size));
+  font-size: max(var(--mg-least, 12px), calc(10px * var(--mg-size)));
   text-align: right;
 }
 
@@ -41,7 +41,7 @@
   border-right: 1px solid var(--mg-line);
   border-bottom: 1px solid var(--mg-line);
   color: var(--mg-dim);
-  font-size: calc(11px * var(--mg-size));
+  font-size: max(var(--mg-least, 12px), calc(11px * var(--mg-size)));
   text-transform: uppercase;
   letter-spacing: 0.06em;
   outline: none;
@@ -116,7 +116,7 @@
   box-shadow: inset 2px 0 0 var(--mg-line-strong);
   color: var(--mg-text);
   font: inherit;
-  font-size: calc(11px * var(--mg-size));
+  font-size: max(var(--mg-least, 12px), calc(11px * var(--mg-size)));
   line-height: calc(16px * var(--mg-tall));
   text-align: left;
   white-space: nowrap;
@@ -156,7 +156,7 @@
 .mg-week-time {
   color: var(--mg-dim);
   font-family: var(--mg-mono);
-  font-size: calc(10px * var(--mg-size));
+  font-size: max(var(--mg-least, 12px), calc(10px * var(--mg-size)));
 }
 
 .mg-week-name {
@@ -174,7 +174,7 @@
   background: color-mix(in srgb, var(--mg-accent) 12%, transparent);
   color: var(--mg-accent);
   font-family: var(--mg-mono);
-  font-size: calc(10px * var(--mg-size));
+  font-size: max(var(--mg-least, 12px), calc(10px * var(--mg-size)));
   pointer-events: none;
 }
 

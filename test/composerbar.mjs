@@ -227,7 +227,7 @@ try {
     await frame();
     dimmed = await idle();
   }
-  await page.evaluate(() => window.moonglassDemo.app.tokens.reset());
+  await page.evaluate(() => window.moonglassDemo.app.tokens.apply({ 'least-words': 0 }, { whole: true }));
   said(lit.disabled && lit.color === lit.accent && lit.opacity === '0.4' && dimmed.color === dimmed.dim, `Send with nothing written in the accent at 0.4 as Mythwright's (${lit.color}), in the dim ink by \`send-idle\` (${dimmed.color})`);
 
   said((await unreachable(page)).length === 0, `every command of the demo has a key or the palette (${(await unreachable(page)).join(', ') || 'none left'})`);

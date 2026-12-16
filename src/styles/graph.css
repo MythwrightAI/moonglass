@@ -58,7 +58,7 @@
   margin-left: auto;
   color: var(--mg-faint);
   font-family: var(--mg-mono);
-  font-size: calc(11px * var(--mg-size));
+  font-size: max(var(--mg-least, 12px), calc(11px * var(--mg-size)));
 }
 
 .mg-graph-surface {
@@ -182,7 +182,7 @@
   border: 0;
   background: none;
   color: var(--mg-dim);
-  font-size: calc(11.5px * var(--mg-size));
+  font-size: max(var(--mg-least, 12px), calc(11.5px * var(--mg-size)));
   font-weight: 400;
   letter-spacing: normal;
   text-shadow:

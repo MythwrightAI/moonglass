@@ -48,7 +48,7 @@
   flex: none;
   padding: 0 calc(8px * var(--mg-density));
   color: var(--mg-faint);
-  font-size: calc(11.5px * var(--mg-size));
+  font-size: max(var(--mg-least, 12px), calc(11.5px * var(--mg-size)));
   font-variant-numeric: tabular-nums;
 }
 
@@ -263,4 +263,31 @@
   flex: none;
   color: var(--mg-code-wrong);
   font-variant-numeric: tabular-nums;
+}
+
+/* A line the app marks, nothing being wrong with it: the one being run (moonglass-171). */
+.mg-code-line[data-marked] {
+  background: color-mix(in srgb, var(--mg-code-mark) 14%, transparent);
+}
+
+.mg-code-line[data-marked] .mg-code-num {
+  color: var(--mg-text);
+}
+
+.mg-code-line[data-marked] .mg-code-num::before {
+  position: absolute;
+  top: 50%;
+  left: 1px;
+  border: 4px solid transparent;
+  border-left-color: var(--mg-code-mark);
+  content: '';
+  transform: translateY(-50%);
+}
+
+.mg-code-marks {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  clip-path: inset(50%);
 }

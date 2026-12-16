@@ -11,6 +11,7 @@ import { MoonGlass } from '../core/app.ts';
 import type { Binding } from '../core/commands.ts';
 import { keysOf } from '../core/commands.ts';
 import { groupOf } from '../core/dock.ts';
+import { usesPress } from '../core/keyboard.ts';
 import { keptStore } from '../core/kept.ts';
 import type { TemplateInfo, TemplateLayout, TemplateOptions } from '../core/templates.ts';
 import { layoutOf, optionsOf, readLayout, startingDock } from '../core/templates.ts';
@@ -48,8 +49,9 @@ export interface Kit {
   /** Says something for a moment at the foot of the editor. */
   say(text: string): void;
   /** Keys bound in the template's own layer (the package's), in a context (`anywhere` unless said; `not-typing` for
-   *  keys that act on the editor's work, so a box keeps its own). */
-  bind(bindings: Record<string, string>, context?: string): void;
+   *  keys that act on the editor's work, so a box, a button and a list keep their own). A key of the kit's own that is bound to
+   *  something else says so in the console, once, in a build for working on: `{ takes: true }` takes it on purpose. */
+  bind(bindings: Record<string, string>, context?: string, how?: { takes?: boolean }): void;
   /** What the app handed in by code (`MountOptions.code`), for the template to check and take. */
   code: unknown;
 }
@@ -151,13 +153,14 @@ export function mountTemplate<O extends TemplateOptions>(template: Template<O>, 
 
   const bindings: Binding[] = [];
   const keymapId = `template.${template.id}`;
-  const bind = (map: Record<string, string>, context = 'anywhere') => {
-    for (const [keys, command] of Object.entries(map)) bindings.push({ keys, command, context, layer: 'package' });
+  const bind = (map: Record<string, string>, context = 'anywhere', { takes }: { takes?: boolean } = {}) => {
+    for (const [keys, command] of Object.entries(map)) bindings.push({ keys, command, context, layer: 'package', ...(takes ? { takes } : {}) });
     app.keymaps.add({ id: keymapId, bindings: [...bindings] });
   };
   // Keys an editor binds to its own work (undo, delete, a format) are heard only where nothing is being typed, so
-  // Ctrl+Z in a box undoes the typing and Ctrl+Backspace deletes a word, not a layer.
-  app.contexts.add({ id: 'not-typing', name: 'Not typing in a box', depth: 1, applies: (at) => !typing(at) });
+  // Ctrl+Z in a box undoes the typing and Ctrl+Backspace deletes a word, not a layer; and never in place of what has the
+  // keyboard: Space presses the button that has it, and a letter goes to a list's line.
+  app.contexts.add({ id: 'not-typing', name: 'Not typing in a box', depth: 1, applies: (at, press) => !typing(at) && !(press && usesPress(at, press)) });
   const kit: Kit = { say: words.say, bind, code: mount.code };
   const parts = template.parts(app, options, kit);
 

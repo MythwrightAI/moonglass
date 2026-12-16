@@ -107,7 +107,7 @@
   border-top: 1px solid var(--mg-line);
   color: var(--mg-faint);
   font-variant-numeric: tabular-nums;
-  font-size: calc(11px * var(--mg-size));
+  font-size: max(var(--mg-least, 12px), calc(11px * var(--mg-size)));
   text-overflow: ellipsis;
   white-space: nowrap;
 }

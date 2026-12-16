@@ -114,5 +114,5 @@ button.mg-token-value:focus-visible {
   text-overflow: ellipsis;
   white-space: nowrap;
   color: var(--mg-dim);
-  font-size: calc(11px * var(--mg-size));
+  font-size: max(var(--mg-least, 12px), calc(11px * var(--mg-size)));
 }

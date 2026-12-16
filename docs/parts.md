@@ -2656,3 +2656,28 @@ sketchPicture(list, { width: 640, height: 400, ground: '#0d1324' });
 - A view a server shows offers totals only where its source answers `totalled(field, total)`.
 
 `test/totals.test.ts`; `test/totals.mjs`, shot `totals`.
+
+## Two questions in a line of code
+
+```tsx
+const name = await askWords({ title: 'Rename the recipe', label: 'Name', value: was, does: 'Rename', refuse: (name) => (taken(name) ? 'There is one called that.' : null) });
+if (await askSure({ title: 'Remove this recipe?', says: 'Its three coats go with it.', does: 'Remove', danger: true })) remove();
+```
+
+- `askWords` answers what was written, trimmed, or null where it was called off; `refuse` says why words will not do, under the
+  box, and the question stays. Empty ones never do. `askSure` answers true for its button or Enter alone.
+- Drawn on the page's body by the kit's `Dialog`, so they need nothing of the app. The keyboard goes back to where it was.
+
+`test/asked.mjs`.
+
+## What each colour means
+
+```tsx
+<Legend label="What a thread does" items={[{ name: 'Computes', tone: 1 }, { name: 'Waits', tone: 8, says: '41%' }]} />
+```
+
+- `tone` is one of the look's eight colours, as `TimelineView` and the charts use them; `colour` one of the app's own. `mark` is a
+  `square`, a `dot` or a `line`. `stacked` sets them one under another.
+- With `onToggle` each is a button, and those in `off` are struck through: the app puts that part of its drawing away.
+
+A line of code of the app's own is marked by `CodeView`'s `marks`: `[{ line: 4, says: 'Being run' }]`.

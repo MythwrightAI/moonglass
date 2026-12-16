@@ -211,3 +211,15 @@
   padding: 0;
   border-top: 0;
 }
+
+/* A question in a few words (moonglass-171). */
+.mg-asked-says {
+  margin: 0;
+  color: var(--mg-dim);
+}
+
+.mg-button.danger {
+  border-color: var(--mg-error);
+  background: color-mix(in srgb, var(--mg-error) 14%, transparent);
+  color: var(--mg-text);
+}
