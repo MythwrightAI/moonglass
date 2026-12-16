@@ -74,6 +74,13 @@ try {
     back();
   }
 
+  // A table of the kit's own has nothing wrong with it: its columns' handles stand over their edges.
+  change('panel.tsx', '<ul class="shift-handover-list">', `<div style={{ height: '120px' }}><TableView label="Lines" rowKey={(row) => String(row.id)} onChoose={() => {}} source={{ fields: [{ id: 'name', name: 'Line', width: 120 }, { id: 'count', name: 'Open', kind: 'number', width: 70 }], count: () => 2, read: (from, to) => [{ id: 1, name: 'Line 1', count: 2 }, { id: 2, name: 'Line 2', count: 2 }].slice(from, to) }} /></div>\n      <ul class="shift-handover-list">`);
+  change('panel.tsx', 'import { Badge, Segmented, ViewDrawer }', 'import { Badge, Segmented, TableView, ViewDrawer }');
+  const tabled = await panel('look', folder);
+  said(tabled.code === 0, `a table in it is told no fault of its own (${tabled.out.trim().split('\n').find((one) => one.startsWith('wrong')) ?? 'nothing wrong'})`);
+  back();
+
   // A file caught half written, as a save is for a moment, is built again once it is whole: the look never has the half.
   const whole = readFileSync(file('panel.tsx'), 'utf8');
   const caught = [];

@@ -33,6 +33,19 @@ function heldBy(one: Element, root: Element): Element | null {
   return null;
 }
 
+/** How far an element's own words go past where they can be seen, in pixels: the words', and not a handle's laid over its edge. */
+function wordsPast(one: Element): number {
+  const box = one.getBoundingClientRect();
+  const range = document.createRange();
+  let past = 0;
+  for (const node of one.childNodes) {
+    if (node.nodeType !== Node.TEXT_NODE || !node.textContent?.trim()) continue;
+    range.selectNodeContents(node);
+    for (const rect of range.getClientRects()) past = Math.max(past, rect.right - box.right, box.left - rect.left);
+  }
+  return past;
+}
+
 export interface Seen {
   out: string[];
   cut: string[];
@@ -53,10 +66,11 @@ export function examined(root: HTMLElement): Seen {
     const held = heldBy(one, root);
     const at = held?.getBoundingClientRect() ?? { left: 0, right: wide };
     const past = Math.max(box.right - at.right, at.left - box.left);
-    if (box.width > 1 && past > 1 && !(held && /auto|scroll/.test(getComputedStyle(held).overflowX))) seen.out.push(`${called(one)}, ${Math.round(past)} px`);
+    // A handle dragged to widen something stands over its edge, half on either side.
+    if (box.width > 1 && past > 1 && one.getAttribute('role') !== 'separator' && !(held && /auto|scroll/.test(getComputedStyle(held).overflowX))) seen.out.push(`${called(one)}, ${Math.round(past)} px`);
     const words = [...one.childNodes].some((node) => node.nodeType === Node.TEXT_NODE && node.textContent?.trim());
     const hides = style.overflowX === 'hidden' || style.overflowX === 'clip';
-    if (words && hides && one.scrollWidth > one.clientWidth + 1 && box.width > 1 && !one.closest('[data-tip], [title]')) seen.cut.push(called(one));
+    if (words && hides && wordsPast(one) > 1 && box.width > 1 && !one.closest('[data-tip], [title]')) seen.cut.push(called(one));
     const reached = reachable(one) && (one as HTMLButtonElement).disabled !== true;
     if (reached && (one as HTMLElement).tabIndex >= 0) seen.stops += 1;
     if (reached && !nameOf(one)) seen.unnamed.push(called(one));

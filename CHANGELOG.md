@@ -4,6 +4,13 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.215.0 (2026-12-15)
+
+The bench tells no fault of what the kit's own table does.
+
+- `look` took a column's handle, which stands half over the table's edge, for something that stands out of the panel, and a head
+  with one for words cut short. It goes by the words themselves now.
+
 ## 0.214.0 (2026-12-15)
 
 A line a chart is held against, and a band behind it (moonglass-165).
