@@ -1,11 +1,12 @@
 // The demo's Small fields (from the palette): a token's editor in a panel 300 px wide, as Mythwright's design library
 // has one: its boxes, a select and a colour 28 px tall at 12 px (`mg-fields-small`, gap 187), and the select's list
-// headed by the group each token is in (a choice's `group`, gap 189).
+// headed by the group each token is in (a choice's `group`, gap 189). Beside it an oven's numbers, held to their limits
+// (moonglass-165).
 
 import { useState } from 'preact/hooks';
 import type { MoonGlass } from '../src/core/app.ts';
 import type { Choice } from '../src/preact/index.ts';
-import { ColourField, Field, Select } from '../src/preact/index.ts';
+import { ColourField, Field, NumberBox, Select } from '../src/preact/index.ts';
 
 const REFERS: Choice<string>[] = [
   { value: 'none', label: 'Its own value' },
@@ -39,6 +40,29 @@ function TokenEditor({ app }: { app: MoonGlass }) {
   );
 }
 
+/** An oven set by numbers: a temperature in steps of 5, how many cars at once, and a note of how long with no least or most. */
+function Oven() {
+  const [heat, setHeat] = useState<number | null>(140);
+  const [cars, setCars] = useState<number | null>(3);
+  const [hours, setHours] = useState<number | null>(null);
+  const [wrong, setWrong] = useState<Record<string, string | null>>({});
+  const problem = (id: string) => (why: string | null) => setWrong((was) => ({ ...was, [id]: why }));
+  return (
+    <div class="demo-smallfields-editor">
+      <Field label="Temperature" problem={wrong.heat ?? undefined} hint="60 to 220 °C, in steps of 5">
+        <NumberBox value={heat} onChange={setHeat} onProblem={problem('heat')} min={60} max={220} step={5} unit="°C" />
+      </Field>
+      <Field label="Cars at once" problem={wrong.cars ?? undefined}>
+        <NumberBox value={cars} onChange={setCars} onProblem={problem('cars')} min={1} max={4} />
+      </Field>
+      <Field label="Hours, if known" problem={wrong.hours ?? undefined}>
+        <NumberBox value={hours} onChange={setHours} onEmpty={() => setHours(null)} onProblem={problem('hours')} min={0} step={0.25} buttons={false} unit="h" />
+      </Field>
+      <p data-said="oven">{`${heat} °C, ${cars} at once, ${hours === null ? 'hours not known' : `${hours} h`}`}</p>
+    </div>
+  );
+}
+
 export function addSmallFields(app: MoonGlass): void {
   app.commands.add({ id: 'view.open.small-fields', name: 'Open view: Small fields', paletteOnly: true, run: () => app.openView('small-fields') });
   app.views.add({
@@ -52,6 +76,9 @@ export function addSmallFields(app: MoonGlass): void {
         <div class="demo-smallparts">
           <section class="demo-smallparts-part" data-part="token" aria-label="A token's editor">
             <TokenEditor app={app} />
+          </section>
+          <section class="demo-smallparts-part" data-part="oven" aria-label="An oven's numbers">
+            <Oven />
           </section>
         </div>
       ),

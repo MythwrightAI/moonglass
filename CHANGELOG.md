@@ -4,6 +4,15 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.212.0 (2026-12-15)
+
+A number box with its limits (moonglass-165), asked for by two fresh agents.
+
+- **`NumberBox`**: a number typed, or stepped by the arrows (ten steps with Shift or Page Up and Down) or by its − and +, which go on
+  while they are held. Digits may be grouped and the unit written after them. One past the limits is not taken: the box says
+  why in a sentence, for `Field`'s `problem`, and the app keeps the number it had. Esc puts back what was there.
+- The first app's example counts its items by it.
+
 ## 0.211.0 (2026-12-15)
 
 Totals under a table's columns (moonglass-107, moonglass-165).

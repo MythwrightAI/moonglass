@@ -1,7 +1,7 @@
 // The panels: each reads the work, is drawn again as it changes (`useHeard`), and asks for every change through it.
 
 import type { Row, TableSource } from '__KIT__/src/core/windowed.ts';
-import { Field, Plot, TableView, useHeard } from '__KIT__/src/preact/index.ts';
+import { Field, NumberBox, Plot, TableView, useHeard } from '__KIT__/src/preact/index.ts';
 import type { MoonGlass } from '__KIT__/src/core/app.ts';
 import { isLow } from './work.ts';
 import type { Work } from './work.ts';
@@ -42,7 +42,7 @@ export function OneItem({ work }: { work: Work }) {
         <input class="mg-input" value={one.name} onChange={(event) => work.set(one.id, { name: event.currentTarget.value }, 'Rename an item')} />
       </Field>
       <Field label="In stock" problem={isLow(one) ? `Low: ${one.least} is the least.` : undefined}>
-        <input class="mg-input" type="number" min={0} value={one.count} onChange={(event) => work.set(one.id, { count: Math.max(0, Math.round(event.currentTarget.valueAsNumber || 0)) }, 'Count an item')} />
+        <NumberBox value={one.count} min={0} onChange={(count) => work.set(one.id, { count }, 'Count an item')} />
       </Field>
     </div>
   );

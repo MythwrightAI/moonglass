@@ -752,3 +752,62 @@
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
+
+/* A number held to its limits (moonglass-165): − and + at its ends, what it is counted in after it. */
+.mg-numberbox {
+  display: inline-flex;
+  align-items: stretch;
+  width: fit-content;
+  max-width: 100%;
+}
+
+.mg-numberbox-input {
+  width: 6.5em;
+  min-width: 0;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.mg-numberbox-unit {
+  align-self: center;
+  padding: 0 8px;
+  color: var(--mg-dim);
+  font-size: calc(12px * var(--mg-size));
+}
+
+.mg-numberbox-step {
+  flex: none;
+  width: calc(28px * var(--mg-size));
+  padding: 0;
+  border: 1px solid var(--mg-line-strong);
+  border-radius: var(--mg-radius);
+  background: transparent;
+  color: var(--mg-text);
+  font: inherit;
+  cursor: pointer;
+}
+
+.mg-numberbox-step:first-child {
+  border-right: 0;
+}
+
+.mg-numberbox-step:last-child {
+  border-left: 0;
+}
+
+.mg-numberbox-unit + .mg-numberbox-step {
+  border-left: 1px solid var(--mg-line-strong);
+}
+
+.mg-numberbox-step:hover:not(:disabled) {
+  background: var(--mg-hover, color-mix(in srgb, var(--mg-text) 5%, transparent));
+}
+
+.mg-numberbox-step:disabled {
+  color: var(--mg-faint);
+  cursor: default;
+}
+
+.mg-numberbox[data-problem] .mg-numberbox-input {
+  border-color: var(--mg-error);
+}

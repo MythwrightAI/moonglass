@@ -2619,3 +2619,34 @@ sketchPicture(list, { width: 640, height: 400, ground: '#0d1324' });
   span, each said to a screen reader.
 
 `test/timeline.test.ts`; `test/timeline.mjs`, shot `timeline`. In the demo's Timelines view, and in the video editor.
+
+## A number held to its limits
+
+```tsx
+<Field label="Temperature" problem={wrong}>
+  <NumberBox value={heat} onChange={setHeat} onProblem={setWrong} min={60} max={220} step={5} unit="°C" />
+</Field>
+```
+
+- Typed, and taken by Enter or as the box is left. `numberRead` (`src/core/numberbox.ts`) reads it: digits grouped, the unit after
+  them. What is past `min` and `max`, off a `step` or no number is not taken, and `onProblem` is told why in a sentence.
+- ↑ and ↓ go a step, ten with Shift or Page Up and Page Down, from what is written; − and + too, and go on while held.
+  `buttons={false}` draws neither. Esc puts back the number there was.
+- `step` is 1 where none is said, so a whole number; 0 takes any. `onEmpty` is told of a box emptied; without it an empty box goes
+  back to its number.
+
+`test/numberbox.test.ts`; `test/numberbox.mjs`. In the demo's Small fields.
+
+## Totals under a table's columns
+
+```tsx
+<TableViews app={app} source={orders} label="Orders" views={[{ id: 'all', name: 'All', shared: true, totals: { quantity: 'sum' } }]} onViews={keep} />
+<TableView source={rows} label="Parts" totals={(field) => (field.id === 'price' ? { name: 'Sum', said: totalSaid('sum', field, prices) } : null)} />
+```
+
+- In views, a column's menu has Total under it, with what its kind can come to (`totalsFor`, `src/core/totals.ts`); the view
+  keeps it in `totals`. It is of the rows the view shows, so a filter or a search changes it.
+- The line stays in sight over the rows. A table drawn as cards has none.
+- A view a server shows offers totals only where its source answers `totalled(field, total)`.
+
+`test/totals.test.ts`; `test/totals.mjs`, shot `totals`.

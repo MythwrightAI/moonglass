@@ -19,6 +19,8 @@ export { Edge, flexOf } from './edge.tsx';
 export { ToolStrip } from './tools.tsx';
 export { TreeView } from './tree.tsx';
 export { TIMELINE_RULER, TimelineView } from './timeline.tsx';
+export { NumberBox } from './numberbox.tsx';
+export type { NumberBoxProps } from './numberbox.tsx';
 export type { TimelineViewProps } from './timeline.tsx';
 export type { TreeProps } from './tree.tsx';
 export { PropertyView } from './props.tsx';
