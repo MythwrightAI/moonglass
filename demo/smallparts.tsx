@@ -11,8 +11,8 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import type { Reaction } from '../src/core/emoji.ts';
 import { Badge, Field, FigureTable, ownEmoji, Panel, Reactions, Segmented, StatTile, TableView } from '../src/preact/index.ts';
 
-const AGENTS: { name: string; now: string; program: string; key?: string | string[] }[] = [
-  { name: 'builder', now: 'Working on SO-52041', program: 'stand-in' },
+const AGENTS: { name: string; now: string; program: string; key?: string | string[]; team?: string }[] = [
+  { name: 'builder', now: 'Working on SO-52041', program: 'stand-in', team: 'Builds for the line · its team' },
   { name: 'painter', now: 'Waiting', program: 'stand-in', key: 'PAINT_KEY' },
   { name: 'checker', now: 'Idle', program: 'stand-in' },
   { name: 'inspector', now: 'Waiting', program: 'stand-in', key: ['CAMERA_KEY', 'LEDGER_KEY'] },
@@ -252,7 +252,9 @@ export function addSmallParts(app: MoonGlass): void {
               look="list"
               underLead={30}
               under={(index) => {
-                const key = AGENTS[index]?.key;
+                const { key, team } = AGENTS[index] ?? {};
+                // A line of words shorter than a key's, each as tall as it is (gap 315), as Mythwright's agent's team row.
+                if (team) return <span class="demo-team-line">{team}</span>;
                 // One line a key (gap 210): an agent needing two has two.
                 return key
                   ? [key].flat().map((one) => (

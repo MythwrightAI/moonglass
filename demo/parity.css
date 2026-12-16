@@ -114,7 +114,14 @@
 .demo-smallparts-under {
   position: relative;
   flex: none;
-  height: 200px;
+  height: 310px;
+}
+
+/* A line of words under a row, as Mythwright's agent's team row: 12 px on 17.4 in the dim ink (gap 315). */
+.demo-team-line {
+  color: var(--mg-dim);
+  font-size: 12px;
+  line-height: 17.4px;
 }
 
 .demo-needs-key {

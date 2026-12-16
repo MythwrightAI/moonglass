@@ -4,6 +4,13 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.233.0 (2026-12-16)
+
+- **Each line under a row is as tall as it measures** (gap 315): `TableView under` measured the first line it drew and gave every
+  line under every row that room, so a line of words under one row and a key's line with its Set under another stood over each
+  other. Each line is measured as it is drawn, by its row's place and its own; one not drawn yet is taken as the first measured.
+  The demo's builder has a line of words under its row, and the shot `row-under` is taken again.
+
 ## 0.232.0 (2026-12-16)
 
 - **A figure or a freeze alone on a shared view offers Save for everyone** (gap 308): `drafted` reads a view's `totals` and

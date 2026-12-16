@@ -183,8 +183,10 @@ export function TableView(props: TableViewProps) {
       if (px) rooms.push({ at: index, px });
     }
   }
-  // The app's lines under single rows, and the room each takes, as one drawn measures.
+  // The app's lines under single rows, and the room each takes: each line as tall as it measures drawn (gap 315), by its
+  // row's place and its own under it; one not drawn yet as the first measured, or as a guess before any is.
   const [underTall, setUnderTall] = useState<number | null>(null);
+  const [linesTall, setLinesTall] = useState<ReadonlyMap<string, number>>(() => new Map());
   const underGuess = useRowHeight(30);
   const underRows = new Map<number, readonly ComponentChildren[]>();
   if (rowUnder && !asCards) {
@@ -194,7 +196,8 @@ export function TableView(props: TableViewProps) {
       const lines = Array.isArray(given) ? (given as readonly ComponentChildren[]) : [given as ComponentChildren];
       if (!lines.length) continue;
       underRows.set(index, lines);
-      rooms.push({ at: index, px: (underTall ?? underGuess) * lines.length + (underLead === undefined ? 0 : underLead - ROW) });
+      const tall = lines.reduce<number>((sum, _line, at) => sum + (linesTall.get(`${index}:${at}`) ?? underTall ?? underGuess), 0);
+      rooms.push({ at: index, px: tall + (underLead === undefined ? 0 : underLead - ROW) });
     }
   }
   const space = spaced(ROW, total, rooms);
@@ -585,12 +588,19 @@ export function TableView(props: TableViewProps) {
     const tall = card.getBoundingClientRect().height;
     if (Math.abs(tall - (cardTall ?? 0)) > 0.25) setCardTall(tall);
   });
-  // A line under a row measured as drawn, with the room round it.
+  // Each line under a row measured as drawn, with the room round it; the first, the guess for those not drawn yet.
   useLayoutEffect(() => {
-    const line = box.current?.querySelector<HTMLElement>('.mg-row-under');
-    if (!line) return;
-    const tall = line.getBoundingClientRect().height;
-    if (Math.abs(tall - (underTall ?? 0)) > 0.25) setUnderTall(tall);
+    const lines = box.current?.querySelectorAll<HTMLElement>('.mg-row-under[data-under]');
+    if (!lines?.length) return;
+    let next: Map<string, number> | null = null;
+    for (const line of lines) {
+      const tall = line.getBoundingClientRect().height;
+      const id = line.dataset.under!;
+      if (Math.abs(tall - (linesTall.get(id) ?? -1)) > 0.25) (next ??= new Map(linesTall)).set(id, tall);
+    }
+    if (next) setLinesTall(next);
+    const first = lines[0]!.getBoundingClientRect().height;
+    if (Math.abs(first - (underTall ?? 0)) > 0.25) setUnderTall(first);
   });
   // The app's rows under a band measured as drawn: a line, the gap between lines and the room round them.
   useLayoutEffect(() => {
@@ -848,7 +858,7 @@ export function TableView(props: TableViewProps) {
               )}
               {(underRows.get(index) ?? []).map((line, at) => (
                 // A press here is the app's: the row is not chosen or opened by it.
-                <div key={`under-${at}`} class="mg-row-under" role="gridcell" onClick={(event) => event.stopPropagation()} onDblClick={(event) => event.stopPropagation()}>
+                <div key={`under-${at}`} class="mg-row-under" data-under={`${index}:${at}`} role="gridcell" onClick={(event) => event.stopPropagation()} onDblClick={(event) => event.stopPropagation()}>
                   {line}
                 </div>
               ))}

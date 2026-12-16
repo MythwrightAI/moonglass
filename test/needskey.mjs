@@ -1,8 +1,9 @@
 // A line of the app's under one row and words in a tone with no ground (gaps 134 and 135), on the demo's Small parts
 // in its grid iron look: an agents list whose painter says under its line, across it, "Needs a key" in the warn ink at
 // 12.5 px and 600 with no ground, its key and Set 24 px tall; that row taller by the line, the rows under it laid on
-// after it, its own line 30 px over lines of 30 as Mythwright's agent's (gap 284), the others as tall as ever; Set
-// pressed without choosing the row; the keys still moving along the rows. Its shot `row-under`, the part alone.
+// after it, its own line 30 px over lines of 30 as Mythwright's agent's (gap 284), the others as tall as ever; a line of
+// words under the builder as tall as it is and no line over another (gap 315); Set pressed without choosing the row; the
+// keys still moving along the rows. Its shot `row-under`, the part alone.
 //
 //   node test/needskey.mjs [address] [--accept]   the address defaults to http://127.0.0.1:7791 (./serve first)
 
@@ -36,11 +37,14 @@ try {
   await palette('Open view: Small parts');
   await viewOpened(page);
   await page.waitForSelector(`${part} .mg-row-under`);
-  // The line is measured as it is first drawn: wait for the rows to be laid with what it measured.
+  // Each line is measured as it is first drawn: wait for the rows to be laid with what they measured, each row ending
+  // where its last line does.
   await page.waitForFunction((part) => {
     const rows = [...document.querySelectorAll(`${part} .mg-row`)];
-    const under = document.querySelector(`${part} .mg-row-under`);
-    return rows.length === 4 && Math.abs(rows[1].getBoundingClientRect().bottom - under.getBoundingClientRect().bottom) < 1.5;
+    return rows.length === 4 && rows.every((row) => {
+      const lines = [...row.querySelectorAll('.mg-row-under')];
+      return !lines.length || Math.abs(row.getBoundingClientRect().bottom - lines.at(-1).getBoundingClientRect().bottom) < 1.5;
+    });
   }, part, { timeout: 5000 });
 
   // The view gives the keyboard to what it holds a frame or so after it opens: let that come, then let it go, so the
@@ -68,21 +72,25 @@ try {
       const rows = [...document.querySelectorAll(`${part} .mg-row`)];
       return {
         warn: ink('var(--mg-warn)'),
-        rows: rows.map((one) => ({ ...box(one), under: Boolean(one.querySelector('.mg-row-under')), selected: one.getAttribute('aria-selected') })),
-        under: box(document.querySelector(`${part} .mg-row-under`)),
+        rows: rows.map((one) => ({ ...box(one), under: Boolean(one.querySelector('.mg-row-under')), lines: [...one.querySelectorAll('.mg-row-under')].map(box), selected: one.getAttribute('aria-selected') })),
+        under: box(rows[1].querySelector('.mg-row-under')),
         word: box(document.querySelector(`${part} .mg-row-under .mg-badge`)),
         set: box(document.querySelector(`${part} .mg-row-under button`)),
       };
     }, part);
   let at = await read();
   const [first, painter, last, inspector] = at.rows;
-  said(!first.under && painter.under && !last.under && inspector.under, 'only the painter and the inspector have lines under their rows');
+  said(first.under && painter.under && !last.under && inspector.under, 'the builder, the painter and the inspector have lines under their rows, the checker none');
   // Gap 210: an agent needing two keys has a line for each, its row taller by both.
   const lines = await page.evaluate((part) => document.querySelectorAll(`${part} .mg-row-under`).length, part);
-  said(lines === 3 && near(inspector.height, 90, 0.5) && near(inspector.top, last.bottom, 1), `the inspector's two keys are a line each (${lines} lines in all), its row ${inspector.height.toFixed(1)} px as Mythwright's 90`);
+  said(lines === 4 && near(inspector.height, 90, 0.5) && near(inspector.top, last.bottom, 1), `the inspector's two keys are a line each (${lines} lines in all), its row ${inspector.height.toFixed(1)} px as Mythwright's 90`);
   // Gap 284: the row's own line 30 px over its keys (`underLead`), each key's line 30, as Mythwright's agent's line.
-  said(near(first.height, last.height) && near(at.under.height, 30) && near(painter.height, 30 + at.under.height, 0.5), `its row is ${painter.height} px, its own line 30 and the line's ${at.under.height}; a row's ${first.height}`);
-  said(near(last.top, painter.bottom, 1) && near(painter.top, first.bottom, 1), 'the rows under it are laid on after it');
+  said(last.height < painter.height && near(at.under.height, 30) && near(painter.height, 30 + at.under.height, 0.5), `its row is ${painter.height} px, its own line 30 and the line's ${at.under.height}; a row's ${last.height}`);
+  // Gap 315: a line of words shorter than a key's is as tall as it is, its row by it alone, and no line stands over another.
+  const team = first.lines[0];
+  const apart = at.rows.every((row) => row.lines.every((line, n) => line.top >= row.top + 30 - 0.5 && line.bottom <= row.bottom + 0.5 && (n === 0 || line.top >= row.lines[n - 1].bottom - 0.5)));
+  said(near(team.height, 17.4 + 6, 0.5) && near(first.height, 30 + team.height, 0.5) && apart, `the builder's line of words is ${team.height.toFixed(1)} px and its row ${first.height.toFixed(1)}, under a key's line of ${at.under.height}; every line inside its row and none over another`);
+  said(near(painter.top, first.bottom, 1) && near(last.top, painter.bottom, 1) && near(inspector.top, last.bottom, 1), 'each row is laid on after the one before');
   said(near(at.under.left, painter.left, 1) && near(at.under.width, painter.width, 1) && at.under.top >= painter.top + 30 - 1.5, `the line stands across the row (${at.under.width} px) under its cells`);
   said(at.word.size === '12.5px' && at.word.weight === '600' && at.word.colour === at.warn && at.word.ground === 'rgba(0, 0, 0, 0)', `"Needs a key" in the warn ink at ${at.word.size} and ${at.word.weight}, with no ground`);
   said(near(at.set.height, 24), `Set is ${at.set.height} px tall`);

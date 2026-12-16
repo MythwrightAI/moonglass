@@ -312,7 +312,8 @@ words in the muted ink, Stay, Discard them and Save and go with the keyboard, cl
 again once turned off; the shot `leaving-plain`),
 `node test/needskey.mjs` (the Small parts' agents in grid iron: a line under one row across it, the row taller by it and
 the rows under laid on after, "Needs a key" in the warn ink with no ground, Set 24 px pressed without choosing the row,
-the keys along the rows; the shot `row-under`, the part alone),
+a line of words under another row as tall as it is, none over another, the keys along the rows; the shot `row-under`, the
+part alone),
 `node test/pair.mjs` (the Small parts' two-way choice in grid iron: a Segmented of its own height, 26 px options in a
 32 px box, by a press and the arrows, its mark under the one chosen; the shot `choice-pair`, the part alone),
 `node test/capsfield.mjs` (the Small parts' fields in grid iron: a label in small capitals at 11 px on 15.95 in the faint
