@@ -168,7 +168,7 @@ export const SECOND: readonly Asking[] = [
   ['a dashboard of tiles I can arrange', []],
   ['a gauge showing a value between a low and a high', []],
   ['choose a range of time, today, the week', ['DateField', 'Segmented']],
-  ['undo a change', []],
+  ['undo a change', ['History']],
   ['arrange panels beside each other and remember the layout', ['Workbench']],
   ['toasts', ['AppToasts']],
   ['a page written in blocks, with headings, bold and pictures', []],
@@ -183,4 +183,34 @@ export const SECOND: readonly Asking[] = [
   ['several small line charts, one for each sensor, updating live', ['Sparkline', 'Chart']],
   ['a feed of entries as they come in', ['LogView', 'MessageList', 'InboxLines']],
   ['an empty panel that says what to do first', ['Standing']],
+];
+
+/** Asked on 2026-12-15 by a fresh agent writing an app from its spec (a workspace to learn how graphics cards run), with the
+ * list as it was at 0.202.0: 18 of 21 found as it was first asked, none of the four that nothing does claimed. */
+export const THIRD: readonly Asking[] = [
+  ['a code editor with line numbers and errors marked on lines', []],
+  ['play pause step and speed transport', ['TransportBar']],
+  ['a timeline of lanes with coloured spans and a playhead', []],
+  ['a grid of cells heat map', []],
+  ['compare two bars', ['FigureTable', 'Plot', 'AmountBar']],
+  ['a list to pick from', ['ChoiceList', 'Select', 'OptionsList']],
+  ['number field with slider', ['ImmediateView', 'SettingField']],
+  ['keep the person\'s work in the browser', ['keptStore']],
+  ['save to a file and open a file', ['FilesView', 'localFiles']],
+  ['dock panels move close', ['Workbench']],
+  ['keyboard shortcuts sheet', ['ShortcutsSheet', 'HotkeysPage']],
+  ['syntax highlighting', ['CodeView']],
+  ['a chart of two series', ['Plot']],
+  ['dark and light theme toggle', ['AppearanceSwitch', 'LookSettings']],
+  ['empty state message', ['Standing']],
+  ['toast notice', ['AppToasts']],
+  ['rename and delete items in a list', ['OptionsList', 'Outline', 'TableViews']],
+  ['virtualised rows', ['TableView']],
+  ['a table of rows', ['TableView', 'TableViews']],
+  ['ask for a name in a dialog', ['Dialog']],
+  ['a row of choices one pressed', ['Segmented', 'ChoiceCards']],
+  ['a number box with limits', []],
+  ['a figure large with its name', ['StatTile']],
+  ['menu on right click', ['Menus', 'AppMenus']],
+  ['a bar divided into parts stacked', ['AmountBar']],
 ];

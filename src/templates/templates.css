@@ -33,10 +33,10 @@ body {
 
 .tpl .mg-brand {
   padding-right: 6px;
-  max-width: 220px;
+  max-width: 320px;
 }
 
-.tpl .mg-brand-name {
+.tpl :is(.mg-brand-name, .mg-brand-sub) {
   overflow: hidden;
   text-overflow: ellipsis;
 }

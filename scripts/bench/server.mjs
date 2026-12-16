@@ -4,15 +4,15 @@
 // Three bundles: the kit and Preact (`shared`), the page a state stands in (`frame`) and the panel (`panel`). The first
 // stays as the panel is changed, so a page takes the new code without loading again and the panel keeps what it holds.
 
-import { spawn } from 'node:child_process';
 import { existsSync, mkdirSync, readdirSync, rmSync, watch, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { basename, dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { launch, modules } from '../../src/check/browser.mjs';
+import { run } from './run.mjs';
+import { typesOf } from './types.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
-const KIT = resolve(HERE, '../..');
 /** The widths a panel is seen at: folded to a side, beside others, and with the room of a view. */
 export const WIDTHS = [320, 560, 900];
 const TALL = 420;
@@ -57,17 +57,6 @@ const first=load(0);
 const heard=${looking}?{}:new EventSource('/changes');heard.onmessage=async(e)=>{await first;const now=JSON.parse(e.data);wrong.textContent=now.why??'';if(now.why)return;if(now.anew||!names)return location.reload();load(now.version);for(const one of document.querySelectorAll('iframe'))one.contentWindow.changed?.(now.version)};
 await first;
 </script></body></html>`;
-
-/** Runs a program to its end: whether it went well, and the last of what it said. */
-const run = (command, args, cwd) =>
-  new Promise((done) => {
-    const child = spawn(command, args, { cwd });
-    let said = '';
-    child.stdout.on('data', (one) => (said += one));
-    child.stderr.on('data', (one) => (said += one));
-    child.on('close', (code) => done({ ok: code === 0, said: said.trim() }));
-    child.on('error', (error) => done({ ok: false, said: error.message }));
-  });
 
 export async function bench(folder, { port = 0 } = {}) {
   const esbuild = await import(pathToFileURL(join(modules, 'esbuild/lib/main.js')).href);
@@ -130,8 +119,7 @@ export async function bench(folder, { port = 0 } = {}) {
     await build();
     if (now.why) return { ok: false, built: now.why };
     const tests = readdirSync(folder).filter((one) => one.endsWith('.test.ts'));
-    writeFileSync(join(kept, 'tsconfig.json'), JSON.stringify({ extends: join(KIT, 'tsconfig.json'), compilerOptions: { paths: { preact: [join(modules, 'preact')], 'preact/*': [join(modules, 'preact/*')] }, typeRoots: [join(modules, '@types')] }, include: [join(folder, '*.ts'), join(folder, '*.tsx')] }));
-    const beside = Promise.all([run(join(modules, '.bin/tsc'), ['--noEmit', '-p', join(kept, 'tsconfig.json')], folder), tests.length ? run(process.execPath, ['--test', ...tests], folder) : Promise.resolve({ ok: false, said: 'There is no test of what it decides: write one in logic.test.ts.' })]);
+    const beside = Promise.all([typesOf(folder), tests.length ? run(process.execPath, ['--test', ...tests], folder) : Promise.resolve({ ok: false, said: 'There is no test of what it decides: write one in logic.test.ts.' })]);
     const page = await (await browsing()).newPage({ viewport: { width: WIDTHS.reduce((sum, one) => sum + one + 16, 16), height: 900 } });
     const [seen, pictures, pressed] = [[], [], []];
     const home = `http://127.0.0.1:${server.address().port}`;

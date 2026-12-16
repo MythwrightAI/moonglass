@@ -25,6 +25,8 @@ export interface Part {
   helper?: true;
   /** Ready as a whole panel once it is given its data. */
   panel?: true;
+  /** No component: a function the app calls, or a thing it has (`app.menus`). */
+  code?: 'function' | 'class';
   /** The heading it is written under in `docs/parts.md`. */
   under?: string;
   file: string;

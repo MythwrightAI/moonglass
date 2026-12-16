@@ -24,7 +24,16 @@ export interface LocalHost {
   download(name: string, content: Blob): void;
 }
 
-/** The local source, `local`, over the browser (or a stand-in host). */
+/**
+ * Files on this computer: one saved where the person says, one opened; a download and a file box where the browser gives
+ * no more, as in a sandboxed frame. The local source, `local`, over the browser (or a stand-in host).
+ * @part
+ * @also save to a file, open a file, download, export, import, load a file
+ * @use const files = localFiles();
+ *   await files.save!(savingText(text, { name: 'stock.json' }));
+ *   const entry = await files.pick!(['.json']);
+ *   if (entry) read(await textOf(await files.open(entry)));
+ */
 export function localFiles(host: LocalHost = browserHost()): FileSource {
   const known = new Map<string, { entry: FileEntry; picked: Picked | null }>();
   let made = 0;
@@ -84,6 +93,9 @@ interface PickerWindow {
 }
 
 const calledOff = (error: unknown) => error instanceof DOMException && error.name === 'AbortError';
+/** The browser has the picker and this page may not use it: a frame of no origin. The older ways are tried then. One
+ * asked for with no press of a person's is refused in all of them, so that is said. */
+const refused = (error: unknown) => error instanceof DOMException && (error.name === 'SecurityError' || error.name === 'NotAllowedError') && navigator.userActivation?.isActive !== false;
 
 const fromHandle = (handle: Handle): Picked => ({
   name: handle.name,
@@ -119,7 +131,7 @@ export function browserHost(): LocalHost {
           return handle ? fromHandle(handle) : null;
         } catch (error) {
           if (calledOff(error)) return null;
-          throw error;
+          if (!refused(error)) throw error;
         }
       }
       const input = document.createElement('input');
@@ -140,16 +152,19 @@ export function browserHost(): LocalHost {
             return fromHandle(await pickers().showSaveFilePicker!.call(globalThis, { suggestedName: name }));
           } catch (error) {
             if (calledOff(error)) return null;
-            throw error;
+            if (!refused(error)) throw error;
+            return { name, read: () => Promise.reject(new Error(`"${name}" was downloaded, and a browser cannot read a download back: pick it again from this computer.`)), write: async (content) => downloaded(name, content) };
           }
         }
       : undefined,
-    download(name, content) {
-      const link = document.createElement('a');
-      link.href = URL.createObjectURL(content);
-      link.download = name;
-      link.click();
-      setTimeout(() => URL.revokeObjectURL(link.href), 0);
-    },
+    download: downloaded,
   };
+}
+
+function downloaded(name: string, content: Blob): void {
+  const link = document.createElement('a');
+  link.href = URL.createObjectURL(content);
+  link.download = name;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 0);
 }

@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import type { Part } from '../src/core/parts.ts';
 import { askedWords, findParts } from '../src/core/parts.ts';
 import type { Asking } from './partsasked.ts';
-import { FIRST, SECOND } from './partsasked.ts';
+import { FIRST, SECOND, THIRD } from './partsasked.ts';
 
 const PARTS = JSON.parse(readFileSync(join(import.meta.dirname, '..', 'docs', 'parts.json'), 'utf8')) as Part[];
 
@@ -24,9 +24,11 @@ function score(askings: readonly Asking[]) {
 test('what agents asked of the list, in their own words, finds a part that does it, and few are told falsely that one does', () => {
   // Floors, as it stands; both sets have been used to better the list, so they say nothing of askings yet to come. The
   // second found 43 of 56 as it was first asked (2026-12-15), before anything was changed for it.
-  const [first, second] = [score(FIRST), score(SECOND)];
+  // third, asked while an app was written, found 18 of 21.
+  const [first, second, third] = [score(FIRST), score(SECOND), score(THIRD)];
   assert.ok(first.found >= 74 && first.of === 75 && first.false <= 5, JSON.stringify(first));
-  assert.ok(second.found >= 54 && second.of === 56 && second.false <= 1, JSON.stringify(second));
+  assert.ok(second.found >= 55 && second.of === 57 && second.false <= 1, JSON.stringify(second));
+  assert.ok(third.found === 21 && third.of === 21 && third.false === 0, JSON.stringify(third));
 });
 
 test('a part near what was asked says which words it says nothing of, and is never said to do it', () => {
@@ -45,8 +47,9 @@ test('every part says what it is for, what it is given, and how it is used', () 
   assert.ok(PARTS.length > 170);
   for (const one of PARTS) {
     assert.ok(one.for && !/\*\/|@(panel|also|not|helper)/.test(one.for + (one.more ?? '')), one.name);
-    assert.ok(one.use.startsWith(`<${one.name}`), one.name);
-    assert.ok(one.given.length + one.gives.length > 0, `${one.name} is given nothing: its options could not be read`);
+    if (one.code) assert.ok(/\w/.test(one.use) && !/@use/.test(one.use), one.name);
+    else assert.ok(one.use.startsWith(`<${one.name}`), one.name);
+    assert.ok(one.code || one.given.length + one.gives.length > 0, `${one.name} is given nothing: its options could not be read`);
   }
 });
 
@@ -69,4 +72,12 @@ test('the words that count are those a part could be told by, each once and with
 test('of two that do it as well, the one ready as a panel is first', () => {
   const part = (name: string, panel?: true): Part => ({ name, for: 'Rows in a table.', ...(panel ? { panel } : {}), file: '', given: [], gives: [], use: '' });
   assert.deepEqual(findParts([part('Aaa'), part('Bbb', true)], 'table rows').map((one) => one.part.name), ['Bbb', 'Aaa']);
+});
+
+test('what an app calls and no component draws is in the list too, with where it is and the lines that use it', () => {
+  const code = PARTS.filter((one) => one.code);
+  assert.deepEqual(code.map((one) => one.name), ['History', 'Menus', 'keptStore', 'localFiles', 'mountTemplate']);
+  assert.equal(findParts(PARTS, "keep the person's work in the browser")[0]?.part.name, 'keptStore');
+  assert.equal(findParts(PARTS, 'an app of my own in the kit’s frame, with menus and panels')[0]?.part.name, 'mountTemplate');
+  for (const one of code) assert.match(readFileSync(join(import.meta.dirname, '..', one.file), 'utf8'), new RegExp(`export (function|class) ${one.name}\\b`));
 });

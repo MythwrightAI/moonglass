@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { axisOf, barsOf, halvesAxis, labelsWritten, nearestMark, panelsOf, pathOf, rangeOf, round, stackTops, tickSaid } from '../src/core/plot.ts';
+import { axisOf, barsOf, cutTo, halvesAxis, labelsWritten, nearestMark, panelsOf, pathOf, rangeOf, round, stackTops, tickSaid } from '../src/core/plot.ts';
 
 const area = { left: 40, top: 10, width: 400, height: 200 };
 
@@ -91,4 +91,10 @@ test('the labels written: three, the ends, or as many as fit, the first and last
   assert.equal(thinned.at(-1), 29);
   assert.ok(thinned.length <= 6, `${thinned.length} labels in 300 px`);
   assert.ok(thinned.slice(1).every((one, i) => one - thinned[i]! >= 3), `none crowded: ${thinned.join(', ')}`);
+});
+
+test('a label too long for its share is cut with a mark, and one that fits is whole', () => {
+  assert.equal(cutTo('Gloves', 60), 'Gloves');
+  assert.equal(cutTo('Filters for the paint booth', 92), 'Filters for th…');
+  assert.equal(cutTo('Bolts', 2), 'B…');
 });

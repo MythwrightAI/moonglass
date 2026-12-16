@@ -199,7 +199,13 @@ export interface Opened {
   press?: object | null;
 }
 
-/** The menus an app has, by name, and the one open: one at a time. */
+/**
+ * A menu on a right click, a button's press or Shift+F10: the menus an app has, by name, and the one open, one at a time.
+ * @part
+ * @also context menu, right click menu, dropdown menu, more actions
+ * @use app.menus.add({ id: 'item', title: 'An item', items: (id) => [{ id: 'remove', label: 'Remove', run: () => remove(id) }] });
+ *   <li data-menu="item" data-menu-context={item.id}>…</li>
+ */
 export class Menus {
   readonly registry = new Registry<MenuSpec>('menus');
   /** The press in hand and what it was on, said by the binding, so whoever opens a menu from a button need not say. */

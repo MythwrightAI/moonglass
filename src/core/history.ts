@@ -9,6 +9,14 @@ export interface Step<T> {
   state: T;
 }
 
+/**
+ * Undo and redo: every state there was, in order, each with what was done.
+ * @part
+ * @also undo, redo, go back a step, history of changes, versions while working
+ * @use const steps = new History(items, 'Open');
+ *   steps.push(next, 'Remove an item');
+ *   app.commands.add({ id: 'edit.undo', name: 'Undo', run: () => steps.undo() !== null });
+ */
 export class History<T> {
   private steps: Step<T>[];
   private at = 0;

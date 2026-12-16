@@ -199,6 +199,12 @@ export function halvesAxis(values: readonly number[], whole = false): Axis {
   return { min: 0, max: top, log: false, ticks: [0, top / 2, top], at: (value) => value / top };
 }
 
+/** Words cut to a room of so many pixels, at `each` a letter (10 px of the code's type), ending in `…`; whole where they fit. */
+export function cutTo(words: string, room: number, each = 6.1): string {
+  const most = Math.max(1, Math.floor(room / each));
+  return words.length <= most ? words : `${words.slice(0, Math.max(1, most - 1)).trimEnd()}…`;
+}
+
 /**
  * Which labels are written under a chart of `count` (gap 69): the first, the middle and the last (`three`, the usual);
  * the first and the last (`ends`); or as many as fit `width` pixels at `each` apart, evenly, the first and last among

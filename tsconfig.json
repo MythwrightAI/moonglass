@@ -23,5 +23,6 @@
     "typeRoots": ["../mythwright-app/ui/node_modules/@types"],
     "types": ["node"]
   },
-  "include": ["src", "demo", "test", "starter", "examples"]
+  "include": ["src", "demo", "test", "starter", "examples"],
+  "exclude": ["test/out"]
 }

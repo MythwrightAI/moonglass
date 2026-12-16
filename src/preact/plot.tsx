@@ -16,7 +16,7 @@ import type { ComponentChildren } from 'preact';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import type { MoonGlass } from '../core/app.ts';
 import type { Area, Axis, Point, Series } from '../core/plot.ts';
-import { axisOf, barsOf, halvesAxis, labelsWritten, nearestMark, panelsOf, pathOf, rangeOf, SHAPES, stackTops, tickSaid, xOfLabel } from '../core/plot.ts';
+import { axisOf, barsOf, cutTo, halvesAxis, labelsWritten, nearestMark, panelsOf, pathOf, rangeOf, SHAPES, stackTops, tickSaid, xOfLabel } from '../core/plot.ts';
 import type { PlotKind, Shape } from '../core/plot.ts';
 import { plotKeys } from '../core/plotkeys.ts';
 import { momentSaid, timeAxis } from '../core/plottime.ts';
@@ -571,11 +571,18 @@ export function Plot(props: PlotProps) {
               )}
               {!scatter && to - from > 0 && (
                 <g class="mg-plot-labels">
-                  {labelsWritten(to - from, labelsAt, area.width).map((n) => n + from).map((i, k, all) => (
-                    <text key={i} x={kind === 'line' ? xOfLabel(i, from, to, area) : area.left + ((i - from + 0.5) / (to - from)) * area.width} y={height - 6} text-anchor={all.length > 1 && k === 0 ? 'start' : all.length > 1 && k === all.length - 1 ? 'end' : 'middle'}>
-                      {labels[i] ?? i + 1}
-                    </text>
-                  ))}
+                  {labelsWritten(to - from, labelsAt, area.width).map((n) => n + from).map((i, k, all) => {
+                    // Each has an even share of the width; one too long for its own is cut, its tip saying it whole. Under
+                    // bars with every label written, each stands in the middle of its own.
+                    const own = kind !== 'line' && all.length === to - from;
+                    const whole = String(labels[i] ?? i + 1);
+                    const said = all.length > 1 ? cutTo(whole, area.width / all.length - 8) : whole;
+                    return (
+                      <text key={i} x={kind === 'line' ? xOfLabel(i, from, to, area) : area.left + ((i - from + 0.5) / (to - from)) * area.width} y={height - 6} text-anchor={all.length > 1 && k === 0 && !own ? 'start' : all.length > 1 && k === all.length - 1 && !own ? 'end' : 'middle'} {...(said === whole ? {} : tooltip(whole))}>
+                        {said}
+                      </text>
+                    );
+                  })}
                 </g>
               )}
               {clipped ? <g clip-path={`url(#${clip}-${p})`}>{body}</g> : body}

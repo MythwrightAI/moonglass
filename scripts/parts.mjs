@@ -241,6 +241,26 @@ function parts() {
       if (!use) missing.push(`${name} (src/${file}) is used nowhere an agent can read: write <${name} …/> at the head of its file, in docs/parts.md, or in the demo.`);
       list.push({ name, for: says, ...(tag('also') ? { also: tag('also') } : {}), ...(tag('not') ? { not: tag('not') } : {}), ...(more ? { more } : {}), ...(panel ? { panel } : {}), ...(helper ? { helper } : {}), ...(section ? { under: section.heading } : {}), file: `src/${file}`, given: options.filter((one) => !back(one)), gives: options.filter(back), use: use ?? '', ...(own ? { picture: own } : {}) });
     }
+    // What an app calls and no component draws: a function or a thing the app has, said to be a part by `@part` over it,
+    // with the few lines that use it after `@use`.
+    const walk = (at) => readdirSync(at, { withFileTypes: true }).flatMap((one) => (one.isDirectory() ? walk(join(at, one.name)) : one.name.endsWith('.d.ts') ? [join(at, one.name)] : []));
+    for (const at of walk(folder).sort()) {
+      const text = readFileSync(at, 'utf8');
+      for (const [, comment, kind, name] of text.matchAll(/(\/\*\*(?:(?!\*\/)[\s\S])*\*\/)\nexport declare (function|class) (\w+)/g)) {
+        if (!/^ *\*? *@part\b/m.test(comment)) continue;
+        const lines = comment.replace(/^\/\*\*|\*\/$/g, '').split('\n').map((one) => one.replace(/^ *\* ?/, ''));
+        const from = lines.findIndex((one) => one.startsWith('@use '));
+        const use = from < 0 ? '' : lines.slice(from).join('\n').slice(5).trimEnd();
+        const [whole, ...tags] = words(lines.slice(0, from < 0 ? lines.length : from).join('\n')).split(/ ?@(?=(?:part|also|not)\b)/);
+        const tag = (of) => tags.find((one) => one === of || one.startsWith(`${of} `))?.slice(of.length + 1);
+        const says = /^.+?[.!?](?= [A-Z`]|$)/.exec(whole)?.[0] ?? whole;
+        const more = whole.slice(says.length).trim();
+        const file = join('src', relative(folder, at)).replace(/\.d\.ts$/, '');
+        if (!says) missing.push(`${name} (${file}) says nothing of what it is for: write a line over it.`);
+        if (!use) missing.push(`${name} (${file}) says no lines that use it: write them after @use, last over it.`);
+        list.push({ name, for: says, ...(tag('also') ? { also: tag('also') } : {}), ...(tag('not') ? { not: tag('not') } : {}), ...(more ? { more } : {}), code: kind, file: [`${file}.ts`, `${file}.tsx`].find((one) => existsSync(join(ROOT, one))), given: [], gives: [], use });
+      }
+    }
     return { list: list.sort((a, b) => (a.name < b.name ? -1 : 1)), missing };
   });
 }
@@ -249,7 +269,7 @@ const asked = process.argv.indexOf('--find');
 if (asked > 0) {
   const said = process.argv.slice(asked + 1).join(' ');
   const found = findParts(JSON.parse(read(LIST)), said);
-  const show = ({ part, lacks }) => console.log(`${part.name}${part.panel ? ' (a whole panel)' : ''}: ${part.for}${part.not ? ` Not: ${part.not}` : ''}${lacks.length ? ` [says nothing of: ${lacks.join(', ')}]` : ''}\n${part.use}\n`);
+  const show = ({ part, lacks }) => console.log(`${part.name}${part.panel ? ' (a whole panel)' : part.code ? ' (no component: the app calls it)' : ''}: ${part.for}${part.not ? ` Not: ${part.not}` : ''}${lacks.length ? ` [says nothing of: ${lacks.join(', ')}]` : ''}\n${part.use}\nfrom ${part.file}\n`);
   const [does, near] = [found.filter((one) => one.does), found.filter((one) => !one.does)];
   does.forEach(show);
   if (!does.length) console.log(near.length ? 'No part is known to do this whole. The nearest, to be read before they are used:\n' : `No part does this, nor any near it: ${said}`);

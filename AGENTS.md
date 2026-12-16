@@ -526,6 +526,9 @@ never a deletion.
 
 ## How the code is written
 
+- **A first app is one page and one command** (0182): `docs/first-app.md` under 900 words, and `scripts/panel/app/`, which
+  builds, is typed, tested and has nothing wrong. What an app calls and no component draws has `@part` over it, with
+  `@use` last, so that the list finds it.
 - **A part no list has is made at the bench** (0181): `scripts/panel.mjs new`, then `look` after each change; the two examples in
   `scripts/panel/` are what every agent starts from, so they are kept small, whole and with nothing wrong.
 - **The core is plain TypeScript with no framework** (0002, 0003): state and rules live in `src/core/`, as pure

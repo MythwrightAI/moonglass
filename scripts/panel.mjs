@@ -2,10 +2,12 @@
 // A panel or a widget of one's own, made alone and seen at once (moonglass-159, decision 0181).
 //
 //   node scripts/panel.mjs new <name> [--in folder]   a small whole panel to change, in folder/<name>: a list, or with
-//                                                     --drawn a picture of its own with a point that is dragged
+//                                                     --drawn a picture of its own with a point that is dragged, or
+//                                                     with --app a whole app (docs/first-app.md); --to names the folder
 //   node scripts/panel.mjs look <folder>              pictures of its every state, and what is wrong with it, in seconds
 //   node scripts/panel.mjs bench <folder>             the same states in a browser, drawn again as the code is changed
 //   node scripts/panel.mjs build <folder> --out f.js   one module a running app takes in (`takePart`), its styles in it
+//   node scripts/panel.mjs page <folder> --out f.html  a whole app as one page with everything in it
 //   node scripts/panel.mjs stop <folder>              ends the bench that `look` keeps (it ends by itself after 15 minutes)
 //
 // `look` says: whether it builds, its types, its tests; and of each state, at three widths, dark and light, and at the
@@ -21,15 +23,23 @@ import { fileURLToPath } from 'node:url';
 const HERE = dirname(fileURLToPath(import.meta.url));
 const KIT = resolve(HERE, '..');
 const [what, named, ...rest] = process.argv.slice(2);
+/** What is given after a word of the command, or nothing. */
+const after = (word) => rest[rest.indexOf(word) + 1 || rest.length];
 
 function fail(why) {
   console.error(why);
   process.exit(2);
 }
 
+const FILES = {
+  list: ['a small whole panel: a list narrowed to a place, one opened beside it, an act that may be refused', ['panel.tsx    what it is given, what it tells the app, and how it is drawn', 'logic.ts     what it decides, held by logic.test.ts', 'states.tsx   every state it can be in, over sample.ts', "panel.css    where its parts stand, in the kit's tokens", 'view.tsx     how it stands in an app']],
+  app: ['a small whole app: items in a table, one open beside it, a chart, kept in the browser, saved to a file, undone', ['main.tsx     puts it together: the panels, every command with its key, the menus', 'info.ts      its panels and how they lie', 'work.ts      what it holds and may do, held by work.test.ts', 'panels.tsx   what each panel draws', 'app.css      where its own parts stand']],
+};
+FILES.drawn = ['a small whole panel: a line drawn in SVG over two axes, each of its points dragged or moved by the arrows', FILES.list[1]];
+
 function made(name, into, kind) {
   if (!/^[a-z][a-z0-9-]*$/.test(name ?? '')) fail('Give the panel a name in small letters, as shift-handover.');
-  const folder = join(resolve(into), name);
+  const folder = into;
   const from = join(HERE, 'panel', kind);
   const files = readdirSync(from);
   const there = files.filter((file) => existsSync(join(folder, file)));
@@ -39,12 +49,9 @@ function made(name, into, kind) {
   mkdirSync(folder, { recursive: true });
   for (const file of files) writeFileSync(join(folder, file), readFileSync(join(from, file), 'utf8').replace(/__(?:Name|name|Title|KIT)__/g, (one) => said[one]));
   const here = relative(process.cwd(), folder) || '.';
-  console.log(`${here} is a small whole panel: ${kind === 'drawn' ? 'a line drawn in SVG over an axis, each of its points dragged or moved by the arrows' : 'a list narrowed to a place, one opened beside it, an act that may be refused'}.
-  panel.tsx    what it is given, what it tells the app, and how it is drawn
-  logic.ts     what it decides, held by logic.test.ts
-  states.tsx   every state it can be in, over sample.ts
-  panel.css    where its parts stand, in the kit's tokens
-  view.tsx     how it stands in an app
+  const [is, its] = FILES[kind];
+  console.log(`${here} is ${is}.
+${its.map((one) => `  ${one}`).join('\n')}
 See it as it is, then make it yours: node ${relative(process.cwd(), join(HERE, 'panel.mjs'))} look ${here}
 Look for a part before you draw one:  node ${relative(process.cwd(), join(HERE, 'parts.mjs'))} --find "what you want"`);
 }
@@ -92,8 +99,25 @@ function told(looked) {
   return lines;
 }
 
-if (what === 'new') made(named, rest[rest.indexOf('--in') + 1 || rest.length] ?? 'panels', rest.includes('--drawn') ? 'drawn' : 'list');
-else if (what === 'look') {
+if (what === 'new') made(named, resolve(after('--to') ?? join(after('--in') ?? 'panels', named ?? '')), rest.includes('--app') ? 'app' : rest.includes('--drawn') ? 'drawn' : 'list');
+else if (what === 'look' && existsSync(join(resolve(named ?? '.'), 'main.tsx'))) {
+  const { looked } = await import('./bench/app.mjs');
+  const began = performance.now();
+  const { wrong, pictures, says } = await looked(resolve(named ?? '.'));
+  for (const one of wrong) console.log(`wrong: ${one}`);
+  if (says) console.log(says);
+  for (const one of pictures) console.log(`look at ${relative(process.cwd(), one)}`);
+  console.log(`${wrong.length ? `${wrong.length} wrong` : 'nothing wrong that can be told from here: look at the pictures'}, in ${((performance.now() - began) / 1000).toFixed(1)} s`);
+  process.exit(wrong.length ? 1 : 0);
+} else if (what === 'page') {
+  const { paged } = await import('./bench/app.mjs');
+  const folder = resolve(named ?? '.');
+  if (!existsSync(join(folder, 'main.tsx'))) fail(`${folder} has no main.tsx: make an app with \`new <name> --app\`, or give its folder.`);
+  const out = resolve(after('--out') ?? join(folder, 'dist/index.html'));
+  const why = await paged(folder, out);
+  if (why) fail(`it does not build:\n${why}`);
+  console.log(`${relative(process.cwd(), out)}: one page, everything in it, that opens by itself`);
+} else if (what === 'look') {
   const folder = folderOf(named);
   const began = performance.now();
   const looked = await (await fetch(`${await started(folder)}/look`)).json();
@@ -114,7 +138,7 @@ else if (what === 'look') {
   console.log(there ? `The bench is up already: ${there}/` : `The bench is at ${await bench(folder)} and draws each change as it is saved. Ctrl+C ends it.`);
 } else if (what === 'build') {
   const { built } = await import('./bench/build.mjs');
-  const out = resolve(rest[rest.indexOf('--out') + 1 || rest.length] ?? join(named ?? '.', '.bench/part.js'));
+  const out = resolve(after('--out') ?? join(named ?? '.', '.bench/part.js'));
   const why = await built(folderOf(named), out);
   if (why) fail(`it does not build:\n${why}`);
   console.log(`${relative(process.cwd(), out)}: serve it with the app, and takePart(app, its address) puts it in, or in place of the one before`);
@@ -122,4 +146,4 @@ else if (what === 'look') {
   const there = await kept(folderOf(named));
   if (there) await fetch(`${there}/stop`).catch(() => {});
   console.log(there ? 'stopped' : 'there was none');
-} else fail('panel.mjs new <name> [--in folder] [--drawn] | look <folder> | bench <folder> | build <folder> --out file.js | stop <folder>');
+} else fail('panel.mjs new <name> [--drawn | --app] [--in folder | --to folder] | look <folder> | bench <folder> | build <folder> --out file.js | page <folder> --out file.html | stop <folder>');

@@ -119,7 +119,7 @@ export interface TableLookProps extends TableLook {
   cell?: (field: Field, value: Cell | undefined, row: Row, index: number) => ComponentChildren | undefined;
   /** A head's icon, the app's own in place of its kind's. */
   headIcon?: (field: Field) => ComponentChildren;
-  /** The menu each row opens from its end (`app.menus`), its context said for the row. */
+  /** The menu each row opens (`app.menus`), from the button at its end or a right click anywhere on it. */
   rowMenu?: string;
   /** Icon buttons at each row's end, before its menu where it has one (gap 59). */
   rowTools?: readonly RowTool[];
@@ -844,6 +844,8 @@ export function TableView(props: TableViewProps) {
               role="row"
               aria-rowindex={index + 2}
               aria-selected={picking ? isPicked : index === chosen}
+              data-menu={!isNew && row ? rowMenu : undefined}
+              data-menu-context={!isNew && row && rowMenu ? (rowMenuContext?.(row, index) ?? String(index)) : undefined}
               data-colour={isNew ? undefined : (source.colourAt?.(index) ?? undefined)}
               style={{ transform: `translateY(${space.top(index)}px)`, height: underRows.has(index) ? `${space.tall(index)}px` : undefined }}
             >

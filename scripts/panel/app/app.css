@@ -1,0 +1,24 @@
+/* The frame's styles and every look first, then the app's own: where its parts stand, in the kit's tokens (--mg-…). */
+@import '__KIT__/src/templates/templates.css';
+
+.__name__-one {
+  display: flex;
+  flex-direction: column;
+  gap: calc(12px * var(--mg-density));
+  box-sizing: border-box;
+  height: 100%;
+  padding: calc(12px * var(--mg-density));
+  overflow: auto;
+}
+
+.__name__-levels {
+  box-sizing: border-box;
+  height: 100%;
+  padding: calc(8px * var(--mg-density));
+}
+
+.__name__-none {
+  margin: 0;
+  padding: calc(16px * var(--mg-density));
+  color: var(--mg-dim);
+}

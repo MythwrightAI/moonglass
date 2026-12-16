@@ -4,7 +4,7 @@ The owner, 2026-12-13: "moonglass should essentially handle 99% of what needs to
 ArgoFab built for itself and any editor would want is here, each with its pure part tested in `test/`, a browser
 check, and a place in a demo. Decision 0023 records it.
 
-To find a part rather than read of one: `node scripts/parts.mjs --find "rows on a calendar"`, or `findParts` over
+**Writing an app? Read [first-app.md](first-app.md), one page, and not this.** To find a part rather than read of one: `node scripts/parts.mjs --find "rows on a calendar"`, or `findParts` over
 `docs/parts.json`, the list of all of them (decision 0180).
 
 ## The glass composer

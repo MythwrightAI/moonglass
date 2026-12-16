@@ -11,6 +11,7 @@ import { MoonGlass } from '../core/app.ts';
 import type { Binding } from '../core/commands.ts';
 import { keysOf } from '../core/commands.ts';
 import { groupOf } from '../core/dock.ts';
+import { keptStore } from '../core/kept.ts';
 import type { TemplateInfo, TemplateLayout, TemplateOptions } from '../core/templates.ts';
 import { layoutOf, optionsOf, readLayout, startingDock } from '../core/templates.ts';
 import { focusOpened, hearOpeners, pressedAgain } from '../preact/opener.ts';
@@ -84,41 +85,6 @@ export interface MountOptions {
   code?: unknown;
 }
 
-/** A place to keep text between visits, or only in memory where the browser refuses (a sandboxed frame, no origin). */
-export interface Kept {
-  read(key: string): string | null;
-  write(key: string, value: string): void;
-  lasting: boolean;
-}
-
-export function keptStore(): Kept {
-  try {
-    const storage = window.localStorage;
-    storage.setItem('moonglass.probe', '1');
-    storage.removeItem('moonglass.probe');
-    return {
-      read: (key) => {
-        try {
-          return storage.getItem(key);
-        } catch {
-          return null;
-        }
-      },
-      write: (key, value) => {
-        try {
-          storage.setItem(key, value);
-        } catch {
-          /* full, or taken away since: the layout lives as long as the page */
-        }
-      },
-      lasting: true,
-    };
-  } catch {
-    const memory = new Map<string, string>();
-    return { read: (key) => memory.get(key) ?? null, write: (key, value) => void memory.set(key, value), lasting: false };
-  }
-}
-
 /** Words said at the foot of the editor, one at a time. */
 class Words {
   text = '';
@@ -154,7 +120,14 @@ const typing = (at: Element | null) => Boolean(at && (at.tagName === 'INPUT' || 
 
 const slug = (text: string) => text.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'command';
 
-/** Starts a template in `root`: its options read (what does not fit is said in `problems`), its frame drawn. */
+/**
+ * A whole app's frame round panels of your own: its menus, its panels docked and kept as a person left them, the palette,
+ * the shortcuts sheet, dark and light. Starts a template in `root`, one of the kit's or the app's
+ * own: its options are read (what does not fit is said in `problems`) and its frame drawn. docs/first-app.md is a whole one.
+ * @part
+ * @also start an app, app shell, whole app, application frame, menu bar, window with panels, workspace, first app
+ * @use mountTemplate({ ...info, parts: (app, options, kit) => ({ menus }) }, document.getElementById('root')!);
+ */
 export function mountTemplate<O extends TemplateOptions>(template: Template<O>, root: HTMLElement, mount: MountOptions = {}): TemplateHandle<O> {
   const { options, problems } = optionsOf(template, mount.options);
   for (const one of problems) console.warn(`${template.id}: ${one}`);

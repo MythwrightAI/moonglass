@@ -11,6 +11,9 @@ whether the person asked their system for reduced motion. The look degrades on p
 It is made for ArgoFab, which makes editors, and is kept apart so that others (Mythwright, a film studio)
 may use it. See [docs/decisions/](docs/decisions/README.md) for why it is shaped the way it is.
 
+**Making an app on it? [docs/first-app.md](docs/first-app.md) is one page, and all that is needed to begin:**
+`node scripts/panel.mjs new <name> --app` makes a small whole app to change into yours.
+
 ## What is here
 
 - `src/core/`: the core, plain TypeScript with no framework.

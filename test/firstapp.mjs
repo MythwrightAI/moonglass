@@ -1,0 +1,90 @@
+// A first app (moonglass-166): the small whole app `panel.mjs new --app` makes has nothing wrong with it as it comes, its
+// types and tests with it, and a fault put into it is told. Opened as one page it is used: an item added by its key and
+// named, removed from a row's menu and brought back by Undo, there again after a reload, saved to a file. In a sandboxed
+// frame, where nothing is kept and the system's own dialogs are refused, it says so and the file is still saved.
+//
+//   node test/firstapp.mjs     (it serves itself; the address the suite gives is not used)
+
+import { execFile } from 'node:child_process';
+import { readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { createServer } from 'node:http';
+import { join, resolve } from 'node:path';
+import { launch, reporter } from '../src/check/browser.mjs';
+
+const { said, end } = reporter();
+const ROOT = resolve(import.meta.dirname, '..');
+const OUT = join(ROOT, `test/out/firstapp-${process.pid}`);
+const folder = join(OUT, 'src');
+const panel = (...args) => new Promise((done) => execFile(process.execPath, [join(ROOT, 'scripts/panel.mjs'), ...args], { cwd: ROOT }, (error, out, err) => done({ code: error?.code ?? 0, out: out + err })));
+
+let browser;
+let server;
+try {
+  const made = await panel('new', 'stock-room', '--app', '--to', folder);
+  said(made.code === 0 && /small whole app/.test(made.out) && /work\.ts/.test(made.out), 'an app is made in the folder named, and says what each of its files is');
+  const looked = await panel('look', folder);
+  said(looked.code === 0 && /^3 panels, \d+ commands$/m.test(looked.out), `as it comes nothing is wrong with it (${looked.out.trim().split('\n').at(-1)})`);
+
+  const main = readFileSync(join(folder, 'main.tsx'), 'utf8');
+  const fault = async (what, from, to, wanted) => {
+    writeFileSync(join(folder, 'main.tsx'), main.replace(from, () => to));
+    const { code, out } = await panel('look', folder);
+    said(code === 1 && wanted.test(out), `${what} is told (${(wanted.exec(out)?.[0] ?? out.slice(0, 300)).replace(/\s+/g, ' ').slice(0, 120)})`);
+    writeFileSync(join(folder, 'main.tsx'), main);
+  };
+  await fault('a command with no key', "'mod+o': 'file.open'", '', /no key reaches the command file\.open/);
+  await fault('something asked of the network', 'const files = localFiles();', "const files = localFiles();\nvoid fetch('http://127.0.0.1:9/').catch(() => {});", /it asks the network for http:\/\/127\.0\.0\.1:9/);
+  await fault('code that does not build', "from './work.ts';", "from './works.ts';", /it does not build:\nmain\.tsx:\d+: /);
+
+  const out = join(OUT, 'dist/index.html');
+  const one = await panel('page', folder, '--out', out);
+  const html = readFileSync(out, 'utf8');
+  said(one.code === 0 && !/<link|<script[^>]+src=/.test(html), `one page is written with everything in it (${Math.round(html.length / 1024)} KB)`);
+  server = createServer((asked, answer) => answer.writeHead(200, { 'content-type': 'text/html; charset=utf-8' }).end(asked.url === '/framed' ? '<!doctype html><iframe sandbox="allow-scripts allow-downloads" src="/" style="width:1300px;height:800px"></iframe>' : html));
+  await new Promise((done) => server.listen(0, '127.0.0.1', done));
+  const at = `http://127.0.0.1:${server.address().port}`;
+
+  browser = await launch();
+  const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+  const errors = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  await page.goto(at);
+  const rows = (where) => where.locator('.mg-row:not(.mg-band)');
+  await rows(page).first().waitFor();
+  await page.keyboard.press('Alt+n');
+  await page.waitForFunction(() => document.activeElement?.matches('.stock-room-one input'));
+  await page.keyboard.type('Tape, 50 mm');
+  await page.keyboard.press('Enter');
+  const four = await page.waitForFunction(() => [...document.querySelectorAll('.mg-row')].some((row) => row.textContent.includes('Tape, 50 mm')), undefined, { timeout: 5000 }).then(() => true, () => false);
+  said(four && (await rows(page).count()) === 4, 'Alt+N adds an item with the keyboard in its name, and what is typed there is in the table');
+
+  await rows(page).nth(1).click({ button: 'right' });
+  await page.locator('[role="menuitem"]:has-text("Remove")').click();
+  await page.waitForFunction(() => document.querySelectorAll('.mg-row:not(.mg-band)').length === 3);
+  const gone = !(await page.locator('.mg-view').first().innerText()).includes('Gloves');
+  await page.locator('.mg-toast button:has-text("Undo")').click();
+  await page.waitForFunction(() => document.querySelectorAll('.mg-row:not(.mg-band)').length === 4);
+  said(gone, "an item is removed from its row's menu, and Undo on the notice brings it back");
+
+  await page.reload();
+  await rows(page).first().waitFor();
+  said((await rows(page).count()) === 4 && (await page.locator('.mg-view').first().innerText()).includes('Tape, 50 mm'), 'what was made is there when the page is opened again');
+
+  // In a frame of no origin, as a prototype is shown.
+  await page.goto(`${at}/framed`);
+  const frame = page.frameLocator('iframe');
+  await rows(frame).first().waitFor();
+  const told = await frame.locator('.tpl-said').innerText({ timeout: 5000 });
+  await rows(frame).first().click();
+  const [saved] = await Promise.all([page.waitForEvent('download', { timeout: 10000 }), page.keyboard.press('Control+s')]);
+  const items = JSON.parse(readFileSync(await saved.path(), 'utf8'));
+  said(/gone when the page is closed/.test(told) && (await rows(frame).count()) === 3 && saved.suggestedFilename() === 'stock-room.json' && items.length === 3, `in a sandboxed frame it says that nothing is kept, and a file is still saved (${saved.suggestedFilename()}, ${items.length} items)`);
+  said(errors.length === 0, `no page errors (${errors.join('; ') || 'none'})`);
+} catch (error) {
+  said(false, error.message.split('\n')[0]);
+} finally {
+  await browser?.close();
+  server?.close();
+  rmSync(OUT, { recursive: true, force: true });
+}
+process.exit(end('firstapp'));

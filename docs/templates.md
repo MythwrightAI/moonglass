@@ -4,6 +4,10 @@ A template is a playable editor of a known kind: a dock of panels, menus, keys f
 content that behaves. You start a prototype from one and change its options, not its code. Decision
 [0017](decisions/0017-editor-templates-playable-from-the-first-description.md) says why.
 
+**An app may hand in a template of its own.** A template is plain data and one function, and `mountTemplate` draws the same
+frame round yours as round these: menus, docked panels, the palette, keys, dark and light. It is registered nowhere.
+[first-app.md](first-app.md) is the page to read, and `node scripts/panel.mjs new <name> --app` makes a small whole one.
+
 | id | What it is |
 |---|---|
 | `video-editor` | Media library, preview with transport, inspector, a timeline of tracks to cut on, audio meters. |
@@ -223,7 +227,8 @@ findTemplates(templates.list(), 'a budget spreadsheet');   // the spreadsheet fi
 ```
 
 A template is its data (`info.ts`: panels, dock, defaults) and its `parts(app, options, kit)`, which registers views,
-commands, keys and menus. A new one copies the shape of the five, and comes with a browser check and shots.
+commands, keys and menus. An app's own is mounted the same way, with no registry: `mountTemplate(yours, root)`. One that is to
+ship with the kit copies the shape of the five, and comes with a browser check and shots.
 
 ## The next ones worth having
 

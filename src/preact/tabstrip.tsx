@@ -211,7 +211,7 @@ function TabList({ app, group, icon, shown, done, pick }: { app: MoonGlass; grou
  * List, Chart of the same data), not documents, so none closes, moves or overflows. A radio group to a screen
  * reader; ← and → (and ↑ ↓) choose. Its one mark glides from the choice before to the one now (decision 0023), at
  * once with calm motion or at flat.
- * @also toggle between views, radio buttons, yes no maybe, switch, today or the week
+ * @also toggle between views, a row of choices with one pressed, radio buttons, yes no maybe, switch, today or the week
  */
 export function Segmented<T extends string>({
   label,

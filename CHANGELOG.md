@@ -4,6 +4,26 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.204.0 (2026-12-15)
+
+A first app in minutes: one page for its writer, a small whole app to begin from, and a list that finds what is no part
+(moonglass-166, decision 0182).
+
+- **`docs/first-app.md`** is all an app's writer needs to read, under 900 words. A fresh writer had spent 5 min 28 s of 13
+  reading before its first file.
+- **`node scripts/panel.mjs new <name> --app`** makes a small whole app: items in a table, one open beside it, a chart, menus,
+  a key for every command, kept in the browser, saved to a file, undone. `look` says what is wrong with one in under two
+  seconds, a command with no key among it; `page` writes it as one page that opens by itself.
+- **The list of parts has what an app calls and no component draws**: `keptStore`, `localFiles`, `History`, `Menus` and
+  `mountTemplate`, each marked `code` with where it is. The writer's 25 askings are kept word for word: 18 of the 21 that
+  something does were found as they were asked, and all are now.
+- **`docs/templates.md` says plainly that an app may hand in a template of its own**, registered nowhere.
+- `keptStore` is in `src/core/kept.ts`. **It is no longer exported from `templates/kit.tsx`**; `templates/index.ts` has it still.
+- `localFiles` saves and opens in a sandboxed frame, by a download and a file box, where the browser's own dialogs threw.
+- A table's `rowMenu` opens on a right click anywhere on its row, and not from its button alone.
+- A chart's labels are cut to their share of the width, with the whole in a tip, where long ones ran over each other. The
+  bar's small words under an app's title no longer run into its menus.
+
 ## 0.203.0 (2026-12-15)
 
 A bench for a part of one's own: made alone, seen at once, put into the app as it runs (moonglass-159, decision 0181).
