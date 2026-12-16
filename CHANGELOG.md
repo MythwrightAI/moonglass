@@ -4,6 +4,14 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.209.0 (2026-12-15)
+
+A table wider than its panel says that there is more (moonglass-169), from a fresh writer's app.
+
+- Where columns are cut off at the right, the table's edge fades, until the last is in sight. A column cut off at a panel's
+  edge had looked like the last, since the browser draws its scrollbar only as it scrolls. A row's tools held at the right
+  edge keep the edge they had.
+
 ## 0.208.0 (2026-12-15)
 
 A timeline of tracks (moonglass-165, decision 0183), asked for by three fresh agents and done by no part.

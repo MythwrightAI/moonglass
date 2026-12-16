@@ -42,13 +42,13 @@ try {
   said(one.code === 0 && !/<link|<script[^>]+src=/.test(html), `one page is written with everything in it (${Math.round(html.length / 1024)} KB)`);
   server = createServer((asked, answer) => answer.writeHead(200, { 'content-type': 'text/html; charset=utf-8' }).end(asked.url === '/framed' ? '<!doctype html><iframe sandbox="allow-scripts allow-downloads" src="/" style="width:1300px;height:800px"></iframe>' : html));
   await new Promise((done) => server.listen(0, '127.0.0.1', done));
-  const at = `http://127.0.0.1:${server.address().port}`;
+  const home = `http://127.0.0.1:${server.address().port}`;
 
   browser = await launch();
   const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
   const errors = [];
   page.on('pageerror', (error) => errors.push(error.message));
-  await page.goto(at);
+  await page.goto(home);
   const rows = (where) => where.locator('.mg-row:not(.mg-band)');
   await rows(page).first().waitFor();
   await page.keyboard.press('Alt+n');
@@ -83,8 +83,21 @@ try {
   await rows(page).first().waitFor();
   said((await rows(page).count()) === 4 && (await page.locator('.mg-view').first().innerText()).includes('Tape, 50 mm'), 'what was made is there when the page is opened again');
 
+  // A panel narrower than its table says that there are more columns, until the last is in sight (moonglass-169).
+  const more = () => page.evaluate(() => { const table = document.querySelector('.mg-table'); return { more: table.dataset.more !== undefined, faded: getComputedStyle(table).maskImage !== 'none' }; });
+  const frames = () => page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(done)))));
+  const wide = await more();
+  await page.setViewportSize({ width: 780, height: 900 });
+  await frames();
+  const narrow = await more();
+  await page.evaluate(() => (document.querySelector('.mg-table').scrollLeft = 10000));
+  await frames();
+  const at = await more();
+  await page.setViewportSize({ width: 1440, height: 900 });
+  said(!wide.more && narrow.more && narrow.faded && !at.more, `a table cut off at its panel's edge fades there, and not at its end (${[wide, narrow, at].map((one) => one.more).join(', ')})`);
+
   // In a frame of no origin, as a prototype is shown.
-  await page.goto(`${at}/framed`);
+  await page.goto(`${home}/framed`);
   const frame = page.frameLocator('iframe');
   await rows(frame).first().waitFor();
   const told = await frame.locator('.tpl-said').innerText({ timeout: 5000 });

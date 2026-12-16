@@ -36,6 +36,7 @@ import { followedTall, scrollIn, spaced, widened, windowIn } from '../core/windo
 import { CellEdit } from './celledit.tsx';
 import { Glyph } from './glyphs.tsx';
 import { IconButton, openMenuOf } from './head.tsx';
+import { moreBeside } from './morebeside.ts';
 import { mac } from './palette.tsx';
 import { useRowHeight } from './scale.ts';
 import { useHeard } from './workbench.tsx';
@@ -349,6 +350,7 @@ export function TableView(props: TableViewProps) {
       if (waiting === null)
         waiting = requestAnimationFrame(() => {
           waiting = null;
+          moreBeside(el);
           setScrollTop(el.scrollTop);
         });
     };
@@ -359,6 +361,8 @@ export function TableView(props: TableViewProps) {
       if (waiting !== null) cancelAnimationFrame(waiting);
     };
   }, []);
+
+  useLayoutEffect(() => moreBeside(box.current!));
 
   // A table that follows opens at its end, where the newest rows are.
   useLayoutEffect(() => {

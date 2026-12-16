@@ -553,3 +553,10 @@ button.mg-linked-row:hover {
   background: var(--mg-raised-solid);
   text-decoration-color: currentColor;
 }
+
+/* More columns to the right than are seen: the edge fades, its own scrollbar apart. A row's tools held there have an edge. */
+.mg-table[data-more]:not([data-pinned]) {
+  --mg-more: calc(100% - var(--mg-bar, 0px));
+  -webkit-mask-image: linear-gradient(to right, #000 calc(var(--mg-more) - 28px), transparent var(--mg-more), #000 var(--mg-more));
+  mask-image: linear-gradient(to right, #000 calc(var(--mg-more) - 28px), transparent var(--mg-more), #000 var(--mg-more));
+}
