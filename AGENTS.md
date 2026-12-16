@@ -540,6 +540,9 @@ the shot `print-labels`),
 `node test/placemap.mjs` (a map of the dealers: all in sight as it opens on lines of latitude and longitude, a mark's name and a
 press, the arrows from dealer to dealer read out with Enter, Alt and an arrow panning, = the wheel and 0, a drag, tiles the app
 names under the marks with whose they are, nothing asked of anywhere; the shot `place-map`),
+`node test/buttons.mjs` (every kit button in every view of the demo, the starter and every template drawn by the kit with
+`mg-control` or not, never the browser's grey ground and rounded box; a quiet one bare at rest in the dim ink and with a ground
+pointed at),
 `node test/framemap.mjs` (a map of frames that hold things on the Build plan: the big blocks whole in sight with one arrow each
 way and a count, the next level grown out of them with the frames where the blocks stood and the arrows at their edges, a part's
 own lit as it is pointed at, a block opened alone by Enter with the others beside it, the arrows, Esc, = and 0, at once with
@@ -558,7 +561,7 @@ a page to the dock's edges, and the Inbox's count gone once read; the shot `fram
 `node test/desktop.mjs` (the frame's desktop chrome as the desktop window frames the demo: nothing in a browser, the
 top claimed, the three buttons flush with the corner and no Tab stops, the palette's commands for them, drag regions, edges, maximised, macOS's room kept; and what the window adds to the page: links handed outside by a press alone, full screen and a file saved said) and
 `node test/shots.mjs` (the tabs in every look and the starter, into `docs/shots/`; look at them, and commit them).
-All one hundred and ninety-one use `src/check/browser.mjs`.
+All one hundred and ninety-two use `src/check/browser.mjs`.
 
 **Shots are held to baselines** (0026): every shot a check takes is compared with its baseline in
 `docs/shots/baseline/` as a person sees it (anti-aliasing forgiven, canvases and running figures hidden), and the
@@ -626,7 +629,7 @@ never a deletion.
   padding times `--mg-density`, and rows laid out by number read `useRowHeight` (0061); the text's line height is the
   `line` token, a kit button's height `button-height`, and prose's page type tokens (0072); an overlay's measures (the palette, the search, the keys' sheet, a dialog's place, a toast) are variables a look sets (0130); a person's look is
   `wearLooks`, dark, light or following the system by `wearAppearance`, every look both and `system` the first (0158),
-  the switch's words and order the app's by `order` and `names` (moonglass-124); **a refusal or an error is drawn in `var(--mg-error)`** (0066), and a button that removes is `mg-button danger`, plain at rest and in that ink only pointed at or with the keyboard (0190). **Markdown is drawn by `Prose`** from plain values, never as HTML, and written in a `MarkdownEditor` beside how it reads (0187); an image only through the app's
+  the switch's words and order the app's by `order` and `names` (moonglass-124); **a refusal or an error is drawn in `var(--mg-error)`** (0066), a button is `mg-button`, drawn by the kit with or without `mg-control`, `quiet` or `ghost` bare until pointed at (moonglass-157), and a button that removes is `mg-button danger`, plain at rest and in that ink only pointed at or with the keyboard (0190). **Markdown is drawn by `Prose`** from plain values, never as HTML, and written in a `MarkdownEditor` beside how it reads (0187); an image only through the app's
   `resolveImage` (0062), a fenced block of a language the app knows by its `fences` (moonglass-125), a table seen as a chart by its reader with `charts` (0185); a link the app draws by `links`, a mention written `@[words](address)` among them (gap 310); a mention of a person, agent, page or
   card a `MentionChip`, drawn through a mark or in a field, who it is and what it opens the app's (0168); a page's tabs a `TabsBlock`, written where they stand with `edit` (gap 309); a page's blocks in columns a `LayoutColumns`, its widths the
   app's as shares, moved by a handle or the keys and stacked when narrow (0169); a block of code's Run a `CodeRun` under

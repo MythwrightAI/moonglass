@@ -550,13 +550,30 @@ button {
   text-align: center;
 }
 
-/* A ghost button (gap 87): no ground or line until pointed at, its words in the dim ink, as a list's saved lines are. */
+/* A button the kit draws though it says no `mg-control` (moonglass-157): its ground, line and corners are the kit's, never
+   the browser's grey and rounded box, by a rule of no weight, so whatever a part or a look says of its own keeps it. Its
+   room is left as it was, since parts measured beside another client's are laid out by it. */
+:where(.mg-button) {
+  border: 1px solid var(--mg-line);
+  border-radius: var(--mg-radius-small);
+  background: var(--mg-control-bg, var(--mg-raised-solid));
+}
+
+:where(.mg-button:disabled) {
+  color: var(--mg-faint, var(--mg-dim));
+  cursor: default;
+}
+
+/* A ghost button (gap 87), or a quiet one: no ground or line until pointed at, its words in the dim ink, as a list's saved
+   lines are. */
+.mg-button.quiet,
 .mg-button.ghost {
   border-color: transparent;
   background: transparent;
   color: var(--mg-dim);
 }
 
+.mg-button.quiet:hover:not(:disabled),
 .mg-button.ghost:hover {
   border-color: transparent;
   background: var(--mg-hover, rgba(255, 255, 255, 0.05));

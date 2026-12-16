@@ -4,6 +4,13 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.239.0 (2026-12-16)
+
+- **A button is drawn by the kit** (moonglass-157): one with `mg-button` and no `mg-control` has the kit's ground, line
+  and corners, by a rule of no weight that anything a part says of its own outweighs, where the browser drew it grey
+  with its own rounded corners; one disabled is in the faint ink. `mg-button quiet` is drawn as a ghost button is, bare
+  until pointed at, its words in the dim ink. `node test/buttons.mjs` holds every view, the starter and every template to it.
+
 ## 0.238.0 (2026-12-16)
 
 - **`FrameMap`**, with `layLevel` and `layAlone` (moonglass-151, decision 0191): a map of frames that hold things, laid out
