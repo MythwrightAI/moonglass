@@ -4,6 +4,22 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.197.0 (2026-12-15)
+
+Storage: a settings section that says what takes the room and frees some of it (moonglass-138, for ArgoFab's argofab-70).
+
+- **`StorageSection`** is the whole of it: a bar in parts with each part's name and size and the room left, when it was
+  counted, Free up space, and what takes the room, line by line. An app gives the figures and does the freeing.
+- **`AmountBar`, `Breakdown` and `FreeUp`** are its pieces, each usable alone, and as well for memory, graphics memory
+  or a plan's limits: `said` words an amount, sizes in plain units unless given.
+- The app's own parts have the colours, the largest the first; what is not the app's (`others`) stands after them in a
+  quiet grey. What is said after a name stands under it where it does not fit, never cut.
+- The bar says in words that it is nearly full, or full. A line opens to what it is made of, by the keys of any tree, the
+  largest first, under three headings an app may word itself: yours, can be made again, kept for a time.
+- Free up space is a list to tick, each with what comes back and what it costs to make again, the sum as it changes; then
+  how it goes, what was freed, or why it was refused, with what was ticked still ticked.
+- Not counted yet, counting, nothing kept and could not be counted are each said. The demo's Storage has every state.
+
 ## 0.196.0 (2026-12-15)
 
 A comment on words may carry files, and an app opens a thread by its id (moonglass-148, for ArgoFab's argofab-86).

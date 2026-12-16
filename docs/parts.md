@@ -2551,3 +2551,22 @@ sketchPicture(list, { width: 640, height: 400, ground: '#0d1324' });
 - The box is 16 to 10 of its width unless `--mg-preview-height` is set; the choices' width is `--mg-preview-list`.
 
 `test/preview.test.ts`; `test/preview.mjs` with the shot `preview-choice` (the demo's Previews).
+
+## Storage: what takes the room, and freeing some of it
+
+```tsx
+<StorageSection total={disk} parts={parts} kept={kept} counted={{ state: 'counted', at }} onCount={count}
+  offers={offers} freeing={freeing} onFree={free} onFreed={() => setFreeing(null)} />
+<AmountBar label="Memory" total={32e9} parts={[{ id: 'agents', name: 'Agents', amount: 6.2e9 }]} />   // the bar alone
+```
+
+- moonglass-138. A part is `{ id, name, amount }`. The largest is the first, in the bar, the colours and the key alike. One
+  that is nothing of the app's and nothing it can free (`others`) stands after them in a quiet grey. `total` null
+  is no limit: the parts fill the bar. `warnAt` (0.9) is from where it is nearly full; `nearSaid` and `fullSaid` word it.
+- `kept` is `{ id, name, amount, sort, said, parts }`, as deep as the app has it; an amount left out is its parts' sum.
+  `sort` is `yours`, `again` or `while`, and `sorts` words their headings; with none said there are no headings.
+- `counted` is `never`, `counting`, `counted` with `at`, or `failed` with `why` (a sentence).
+- An offer is `{ id, name, amount, said, ticked }`: say in `said` what comes back and what it costs. `onFree(ids)` asks the
+  app, which answers by `freeing`: `going` (`done` of `of`, where it knows), `done` with `freed`, or `refused` with `why`.
+- `said` words every amount, as for runs or seats. Pieces alone: `AmountBar`, `Breakdown`, `FreeUp`.
+- The rules are `src/core/amounts.ts`; the demo's Storage, `test/amounts.test.ts`, `test/storage.mjs`.

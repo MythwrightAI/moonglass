@@ -34,3 +34,33 @@
   width: 420px;
   max-width: 100%;
 }
+
+/* The Storage (demo/storage.tsx): the section in a settings page's width, and every state of it under it. */
+.demo-storage {
+  box-sizing: border-box;
+  height: 100%;
+  padding: 16px;
+  overflow: auto;
+}
+
+.demo-storage [data-part='working'] {
+  max-width: 620px;
+  margin-bottom: 28px;
+}
+
+.demo-storage-states {
+  columns: 380px;
+  column-gap: 28px;
+}
+
+.demo-storage-states > section {
+  break-inside: avoid;
+  margin-bottom: 26px;
+}
+
+.demo-storage h4 {
+  margin: 0 0 8px;
+  color: var(--mg-faint);
+  font-size: calc(12px * var(--mg-size));
+  font-weight: 500;
+}
