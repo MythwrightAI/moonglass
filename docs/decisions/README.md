@@ -228,3 +228,4 @@ that exists, and this index to every entry with its status and date.
 | [0180](0180-one-list-of-every-part.md) | One list of every part, written from the code | accepted | 2026-12-15 |
 | [0181](0181-a-bench-for-parts-of-ones-own.md) | A bench for parts of one's own | accepted | 2026-12-15 |
 | [0182](0182-a-first-app-is-one-page-and-one-command.md) | A first app is one page and one command | accepted | 2026-12-15 |
+| [0183](0183-a-timeline-of-tracks.md) | A timeline of tracks | accepted | 2026-12-15 |

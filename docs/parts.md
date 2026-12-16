@@ -2594,3 +2594,25 @@ sketchPicture(list, { width: 640, height: 400, ground: '#0d1324' });
   puts the app's own names and lines in place of the kit's.
 - `pauses`, `pause` and `onPause` are how long a pause lasts; `pausedSaid` says until when.
 - The rules are `src/core/background.ts`; the demo's Background work, `test/background.test.ts`, `test/background.mjs`.
+
+## A timeline of tracks
+
+```tsx
+<TimelineView app={app} label="The day on the presses" line={line} at={at} onAt={setAt} chosen={chosen} onChoose={setChosen}
+  onChange={(next, what) => (steps.push(next, what), setLine(next))} marked={marked} onMarked={setMarked} />
+```
+
+- `line` is plain data: `{ fps, next, tracks: [{ id, name, kind?, locked?, muted? }], clips: [{ id, track, start, duration, name,
+  tone? }] }`. `fps` is how many steps a second has; 1 where whole steps are counted. `tone` is one of the look's eight
+  colours, the track's own where none is said.
+- With `onChange` a span is dragged along its lane and to another of its kind, never over another; trimmed at its edges; and
+  nudged by the arrows. `mode="ripple"` moves what comes after. Each edit is told once, as it is let go, and Esc calls one
+  off. `onShow` is told the line as a drag goes on, for an app that draws it elsewhere too. Without `onChange` it is looked at.
+- `at` is the playhead: a number, or a function read in each frame the app asks for, where it plays.
+- `marked` and `onMarked`: a stretch, by Shift and a drag on the ruler, or I and O at the playhead. A press with Shift lets it go.
+- `says` writes a time, `tall` a track's height, `span` what a span draws, `trackEnd` what stands in a track's head, `onPoint` is
+  told the span under the pointer. `accepts` and `onDropped` take something dropped on a lane.
+- Ctrl and the wheel, = and - zoom; 0 fits; the wheel or a drag on an empty lane pans; Page Up and Page Down go from span to
+  span, each said to a screen reader.
+
+`test/timeline.test.ts`; `test/timeline.mjs`, shot `timeline`. In the demo's Timelines view, and in the video editor.

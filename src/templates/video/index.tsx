@@ -9,7 +9,7 @@ import type { VideoOptions } from './info.ts';
 import { videoInfo } from './info.ts';
 import { VideoModel } from './model.ts';
 import { EffectsView, inspectorGrid, MediaView, Meters, Preview } from './panels.tsx';
-import { TimelineView } from './timeline.tsx';
+import { VideoTimeline } from './timeline.tsx';
 
 function parts(app: MoonGlass, options: VideoOptions, kit: Kit): Parts {
   const model = new VideoModel(app, options);
@@ -18,7 +18,7 @@ function parts(app: MoonGlass, options: VideoOptions, kit: Kit): Parts {
   app.views.add({ id: 'effects', title: panel('effects').title, home: 'browser', body: { kind: 'custom', component: () => <EffectsView app={app} model={model} /> } });
   app.views.add({ id: 'preview', title: panel('preview').title, home: 'viewer', body: { kind: 'custom', component: () => <Preview app={app} model={model} /> } });
   app.views.add({ id: 'inspector', title: panel('inspector').title, home: 'side', body: { kind: 'props', grid: inspectorGrid(model) } });
-  app.views.add({ id: 'timeline', title: `${panel('timeline').title} · ${options.sequence}`, home: 'edit', body: { kind: 'custom', component: () => <TimelineView app={app} model={model} /> } });
+  app.views.add({ id: 'timeline', title: `${panel('timeline').title} · ${options.sequence}`, home: 'edit', body: { kind: 'custom', component: () => <VideoTimeline app={app} model={model} /> } });
   app.views.add({ id: 'meters', title: panel('meters').title, home: 'levels', body: { kind: 'custom', component: () => <Meters app={app} model={model} /> } });
 
   transportCommands(app, model, 'video');

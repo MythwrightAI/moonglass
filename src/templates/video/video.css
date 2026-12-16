@@ -357,63 +357,6 @@
   user-select: none;
 }
 
-.vt-grid {
-  flex: 1;
-  min-height: 0;
-  display: grid;
-  grid-template-columns: 128px 1fr;
-  grid-template-rows: 28px 1fr;
-  overflow-y: auto;
-  overflow-x: hidden;
-}
-
-.vt-corner {
-  display: flex;
-  align-items: center;
-  padding: 0 10px;
-  border-bottom: 1px solid var(--mg-line);
-  border-right: 1px solid var(--mg-line);
-}
-
-.vt-tc {
-  font-family: var(--mg-mono);
-  font-size: 12.5px;
-  color: var(--mg-accent);
-}
-
-.vt-headers {
-  position: relative;
-  grid-row: 2;
-  border-right: 1px solid var(--mg-line);
-}
-
-.vt-track {
-  position: absolute;
-  left: 0;
-  right: 0;
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  padding: 0 6px 0 10px;
-  box-sizing: border-box;
-  border-bottom: 1px solid var(--mg-line);
-  font-size: 12px;
-}
-
-.vt-track-video {
-  background: rgba(58, 107, 216, 0.06);
-}
-
-.vt-track-audio {
-  background: rgba(47, 174, 124, 0.05);
-}
-
-.vt-track-name {
-  flex: 1;
-  font-weight: 700;
-  color: var(--mg-dim);
-}
-
 .vt-toggle {
   width: 24px;
   height: 22px;
@@ -430,55 +373,26 @@
   color: var(--mg-text);
 }
 
-.vt-area {
-  position: relative;
-  grid-row: 1 / span 2;
-  grid-column: 2;
-  overflow: hidden;
-  outline: none;
-  touch-action: none;
+.vt .mg-timeline-head[data-kind='video'] {
+  background: rgba(58, 107, 216, 0.06);
 }
 
-.vt-ruler {
-  position: sticky;
-  top: 0;
-  z-index: 2;
-  display: block;
-  width: 100%;
-  background: var(--mg-panel-solid);
-  border-bottom: 1px solid var(--mg-line);
-  cursor: col-resize;
+.vt .mg-timeline-head[data-kind='audio'] {
+  background: rgba(47, 174, 124, 0.05);
 }
 
-.vt-lanes {
-  position: relative;
+.vt .mg-timeline-lane[data-kind='video'] {
+  background-color: rgba(58, 107, 216, 0.035);
 }
 
-.vt-lane {
-  position: absolute;
-  left: 0;
-  right: 0;
-  box-sizing: border-box;
-  border-bottom: 1px solid var(--mg-line);
+.vt .mg-timeline {
+  flex: 1;
+  height: auto;
+  --mg-playhead: #ff5a5a;
 }
 
-.vt-lane-video {
-  background: rgba(58, 107, 216, 0.035);
-}
-
-.vt-locked {
-  background-image: repeating-linear-gradient(-45deg, rgba(255, 255, 255, 0.025) 0 6px, transparent 6px 12px);
-}
-
-.vt-clip {
-  position: absolute;
-  left: 0;
-  top: 0;
-  box-sizing: border-box;
-  border-radius: var(--mg-radius);
-  overflow: hidden;
-  pointer-events: none;
-  border: 1px solid rgba(255, 255, 255, 0.18);
+.vt-clip:not([data-chosen]) {
+  border-color: rgba(255, 255, 255, 0.18);
 }
 
 /* A transition in: a wedge over the clip's first moments. */
@@ -492,18 +406,12 @@
   pointer-events: none;
 }
 
-.vt-clip-video {
+.vt .vt-clip-video {
   background: hsl(var(--hue) 45% 30%);
 }
 
-.vt-clip-audio {
+.vt .vt-clip-audio {
   background: hsl(152 40% 20%);
-  border-color: rgba(120, 255, 190, 0.25);
-}
-
-.vt-muted .vt-clip,
-.vt-muted {
-  opacity: 0.6;
 }
 
 .vt-strip {
@@ -553,13 +461,16 @@
   stroke-width: 1.4;
 }
 
-.vt-chosen {
-  border: 2px solid var(--mg-accent);
+.vt-clip-audio:not([data-chosen]) {
+  border-color: rgba(120, 255, 190, 0.25);
+}
+
+.vt-clip[data-chosen] {
   box-shadow: var(--mg-chosen-glow, none);
 }
 
-.vt-chosen::before,
-.vt-chosen::after {
+.vt-clip[data-chosen]::before,
+.vt-clip[data-chosen]::after {
   content: '';
   position: absolute;
   top: 0;
@@ -569,24 +480,12 @@
   z-index: 1;
 }
 
-.vt-chosen::before {
+.vt-clip[data-chosen]::before {
   left: 0;
 }
 
-.vt-chosen::after {
+.vt-clip[data-chosen]::after {
   right: 0;
-}
-
-.vt-head {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  left: 0;
-  width: 1px;
-  background: #ff5a5a;
-  pointer-events: none;
-  z-index: 3;
-  box-shadow: 0 0 6px rgba(255, 90, 90, 0.6);
 }
 
 .vt-foot {

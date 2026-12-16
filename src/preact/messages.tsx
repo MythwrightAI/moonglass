@@ -82,7 +82,7 @@ const firstWhole = (laid: LaidLines, top: number) => {
  * A channel's messages: long, followed at its foot, days and new ones marked, older ones fetched, each with its
  * acts.
  * @panel
- * @also chat, conversation, messages between people, channel, thread, talk, timeline of what happened, log book,
+ * @also chat, conversation, messages between people, channel, thread, talk, timeline of events, newest last, log book,
  *   feed, who said what and when
  */
 export function MessageList(props: MessageListProps) {

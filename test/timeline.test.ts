@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import type { Clip, Timeline } from '../src/core/timeline.ts';
-import { clipOf, clipsAt, editPoints, freePlace, insertClip, lengthOf, moveClip, onFrame, overlaps, removeClips, shownAt, snapPoints, snapTo, splitAt, timecode, trimClip } from '../src/core/timeline.ts';
+import type { Clip, Span, Timeline } from '../src/core/timeline.ts';
+import { clipOf, clipsAt, editPoints, freePlace, insertClip, lengthOf, moveClip, onFrame, overlaps, removeClips, rulerMarks, shownAt, snapPoints, snapTo, spanBeside, splitAt, stretchOf, timecode, timeSaid, trimClip } from '../src/core/timeline.ts';
 
 const clip = (id: string, track: string, start: number, duration: number, extra: Partial<Clip> = {}): Clip => ({ id, track, start, duration, in: 0, length: 20, source: id, name: id, hue: 200, ...extra });
 const line = (): Timeline => ({
@@ -138,4 +138,55 @@ test('a drag sticks to the playhead and to the edges of other clips', () => {
   assert.equal(snapTo(5.42, points, 0.2), 5.5);
   assert.equal(snapTo(8.5, points, 0.2), 8.5);
   assert.deepEqual(editPoints(line()), [0, 1, 3, 4, 7, 10, 12]);
+});
+
+/** Spans cut from nothing: a day's jobs, a quarter of an hour the least. */
+const day = (): Timeline<Span> => ({
+  fps: 4,
+  next: 1,
+  tracks: [{ id: 'p', name: 'Press' }, { id: 'q', name: 'Oven' }],
+  clips: [{ id: 'a', track: 'p', start: 1, duration: 1, name: 'Doors' }, { id: 'b', track: 'p', start: 4, duration: 2, name: 'Roofs' }, { id: 'c', track: 'q', start: 0, duration: 1, name: 'Base coat' }],
+});
+
+test('a span cut from no source is as long as it is made, up to the one beside it, and says nothing of a source', () => {
+  const longer = clipOf(trimClip(day(), 'a', 'end', 9, 'free'), 'a')!;
+  assert.deepEqual(longer, { id: 'a', track: 'p', start: 1, duration: 3, name: 'Doors' });
+  assert.equal(clipOf(trimClip(day(), 'a', 'start', -2, 'free'), 'a')!.start, 0);
+  const halves = splitAt(day(), 5, ['b']).line.clips.filter((one) => one.name === 'Roofs');
+  assert.deepEqual(halves.map((one) => [one.start, one.duration, 'in' in one]), [[4, 1, false], [5, 1, false]]);
+});
+
+test('a track with no kind takes the spans of any other with none', () => {
+  assert.equal(clipOf(moveClip(day(), 'a', 2, 'q', 'free'), 'a')!.track, 'q');
+});
+
+test('a ruler is marked at round times, its words at least 80 pixels apart', () => {
+  const marks = rulerMarks(0, 800, 46, 25);
+  const big = marks.filter((one) => one.big).map((one) => one.at);
+  assert.deepEqual(big, [0, 2, 4, 6, 8, 10, 12, 14, 16]);
+  assert.ok(rulerMarks(0, 800, 0.004, 25).filter((one) => one.big).every((one) => one.at % 3600 === 0), 'hours, far out');
+  for (const scale of [0.0005, 0.3, 7, 90, 600]) {
+    const words = rulerMarks(50, 1000, scale, 25).filter((one) => one.big);
+    assert.ok(words.every((one, i) => i === 0 || (one.at - words[i - 1]!.at) * scale >= 79.9), String(scale));
+  }
+});
+
+test('where steps are whole, no mark stands between two of them', () => {
+  for (const scale of [0.01, 2, 30, 300]) assert.ok(rulerMarks(0, 900, scale, 1).every((one) => Number.isInteger(one.at)), String(scale));
+});
+
+test('a stretch is the same whichever end it was begun from, and none where it is shorter than a step', () => {
+  assert.deepEqual(stretchOf(5.1, 2, 4), { from: 2, to: 5 });
+  assert.equal(stretchOf(2, 2.05, 4), null);
+  assert.deepEqual(stretchOf(-3, 1, 4), { from: 0, to: 1 });
+});
+
+test('from span to span goes by when they start, and begins at the playhead where none is chosen', () => {
+  assert.equal(spanBeside(day(), null, 1, 3)?.id, 'b');
+  assert.equal(spanBeside(day(), 'c', 1)?.id, 'a');
+  assert.equal(spanBeside(day(), 'c', -1), null);
+});
+
+test('a time is said as a clock says it', () => {
+  assert.deepEqual([timeSaid(7.5, true), timeSaid(750), timeSaid(3750), timeSaid(59.96, true)], ['0:07.5', '12:30', '1:02:30', '1:00.0']);
 });

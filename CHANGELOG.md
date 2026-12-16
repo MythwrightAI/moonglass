@@ -4,6 +4,17 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.208.0 (2026-12-15)
+
+A timeline of tracks (moonglass-165, decision 0183), asked for by three fresh agents and done by no part.
+
+- **`TimelineView`**: spans in the look's colours on lanes, dragged across tracks of their kind, trimmed and snapped, free or
+  rippling, with a ruler and a playhead. With no `onChange` it is only looked at. It is the video editor's timeline made a
+  part, and the video editor is now one use of it.
+- **A stretch of time is marked** on its ruler, with Shift and a drag or by I and O, and told by `onMarked`.
+- `src/core/timeline.ts` takes any `Span`, not only a clip cut from a source. `TrackKind` is the app's own word.
+- Page Up and Page Down go from span to span, and the one chosen is said to a screen reader. The video editor has that too.
+
 ## 0.207.0 (2026-12-15)
 
 A look asked for whose sheet is not on the page is said, and no look lets another's colours through (moonglass-164).

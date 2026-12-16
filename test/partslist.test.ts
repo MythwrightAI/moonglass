@@ -26,9 +26,9 @@ test('what agents asked of the list, in their own words, finds a part that does 
   // second found 43 of 56 as it was first asked (2026-12-15), before anything was changed for it.
   // third, asked while an app was written, found 18 of 21.
   const [first, second, third] = [score(FIRST), score(SECOND), score(THIRD)];
-  assert.ok(first.found >= 74 && first.of === 75 && first.false <= 5, JSON.stringify(first));
-  assert.ok(second.found >= 55 && second.of === 57 && second.false <= 1, JSON.stringify(second));
-  assert.ok(third.found === 21 && third.of === 21 && third.false === 0, JSON.stringify(third));
+  assert.ok(first.found === 77 && first.of === 77 && first.false <= 3, JSON.stringify(first));
+  assert.ok(second.found >= 56 && second.of === 57 && second.false <= 1, JSON.stringify(second));
+  assert.ok(third.found === 22 && third.of === 22 && third.false === 0, JSON.stringify(third));
 });
 
 test('a part near what was asked says which words it says nothing of, and is never said to do it', () => {

@@ -1,0 +1,174 @@
+/*
+ * A timeline of tracks (decision 0183): their heads down the left, the ruler over them, spans on their lanes.
+ *
+ *   --mg-timeline-heads   how wide the heads are
+ *   --mg-playhead         the playhead's colour
+ *   --mg-span             a span's own colour, one of the look's eight
+ */
+.mg-timeline {
+  flex: 1;
+  display: grid;
+  grid-template-columns: var(--mg-timeline-heads) minmax(0, 1fr);
+  grid-template-rows: 28px 1fr;
+  box-sizing: border-box;
+  height: 100%;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  color: var(--mg-text);
+  user-select: none;
+  position: relative;
+}
+
+.mg-timeline-corner {
+  position: sticky;
+  top: 0;
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  padding: 0 10px;
+  border-right: 1px solid var(--mg-line);
+  border-bottom: 1px solid var(--mg-line);
+  background: var(--mg-panel-solid);
+}
+
+.mg-timeline-at {
+  color: var(--mg-accent);
+  font-family: var(--mg-mono);
+  font-size: calc(12.5px * var(--mg-size));
+  font-variant-numeric: tabular-nums;
+}
+
+.mg-timeline-heads {
+  position: relative;
+  grid-row: 2;
+  min-height: var(--mg-timeline-total);
+  border-right: 1px solid var(--mg-line);
+}
+
+.mg-timeline-head {
+  position: absolute;
+  right: 0;
+  left: 0;
+  display: flex;
+  gap: 4px;
+  align-items: center;
+  box-sizing: border-box;
+  padding: 0 6px 0 10px;
+  border-bottom: 1px solid var(--mg-line);
+  font-size: calc(12px * var(--mg-size));
+}
+
+.mg-timeline-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--mg-dim);
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mg-timeline-area {
+  position: relative;
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  min-height: calc(28px + var(--mg-timeline-total));
+  overflow: clip;
+  outline: none;
+  touch-action: none;
+}
+
+.mg-timeline-ruler {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: block;
+  width: 100%;
+  border-bottom: 1px solid var(--mg-line);
+  background: var(--mg-panel-solid);
+  font-family: var(--mg-mono);
+}
+
+.mg-timeline-lanes {
+  position: relative;
+}
+
+.mg-timeline-lane {
+  position: absolute;
+  right: 0;
+  left: 0;
+  box-sizing: border-box;
+  border-bottom: 1px solid var(--mg-line);
+}
+
+.mg-timeline-lane[data-locked] {
+  background-image: repeating-linear-gradient(-45deg, color-mix(in srgb, var(--mg-text) 4%, transparent) 0 6px, transparent 6px 12px);
+}
+
+.mg-timeline-lane[data-muted],
+.mg-timeline-span[data-muted] {
+  opacity: 0.6;
+}
+
+.mg-timeline-marked {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  background: color-mix(in srgb, var(--mg-accent) 12%, transparent);
+  box-shadow: inset 1px 0 0 var(--mg-accent), inset -1px 0 0 var(--mg-accent);
+  pointer-events: none;
+}
+
+/* A press goes to the area, which knows what is under it. */
+.mg-timeline-span {
+  position: absolute;
+  top: 0;
+  left: 0;
+  box-sizing: border-box;
+  overflow: hidden;
+  border: 1px solid color-mix(in srgb, var(--mg-span) 60%, var(--mg-panel-solid));
+  border-radius: var(--mg-radius);
+  background: color-mix(in srgb, var(--mg-span) 32%, var(--mg-panel-solid));
+  pointer-events: none;
+}
+
+.mg-timeline-span[data-chosen] {
+  z-index: 1;
+  border-color: var(--mg-accent);
+  box-shadow: inset 0 0 0 1px var(--mg-accent);
+}
+
+.mg-timeline-span[data-narrow] .mg-timeline-says {
+  padding: 0 4px;
+  line-height: 14px;
+}
+
+.mg-timeline-says {
+  display: block;
+  padding: 2px 6px;
+  overflow: hidden;
+  font-size: calc(11.5px * var(--mg-size));
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mg-timeline-playhead {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 3;
+  width: 1px;
+  background: var(--mg-playhead, var(--mg-error));
+  pointer-events: none;
+}
+
+.mg-timeline-said {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  clip-path: inset(50%);
+}

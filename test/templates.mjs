@@ -160,7 +160,7 @@ async function video() {
 
   // Zoom with the standard keys, in the timeline.
   const before = await page.locator('.vt-zoom').textContent();
-  const area = await box(page, '.vt-area');
+  const area = await box(page, '.mg-timeline-area');
   await page.mouse.click(area.x + 600, area.y + area.height - 6);
   await page.keyboard.press('=');
   await page.waitForTimeout(150);
@@ -195,7 +195,7 @@ async function video() {
 async function videoEffects() {
   const { page, errors } = await open('video-editor');
   const harbour = await box(page, '.vt-clip:has-text("Harbour wide")');
-  const ruler = await box(page, '.vt-ruler');
+  const ruler = await box(page, '.mg-timeline-ruler');
   // The playhead a few frames into the clip, where a transition is under way.
   await page.mouse.click(harbour.x + 5, ruler.y + ruler.height / 2);
   await page.mouse.click(harbour.x + harbour.width / 2, harbour.y + harbour.height / 2);
