@@ -4,6 +4,11 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.221.0 (2026-12-16)
+
+- **A bubble or a petal caught in a gap of the content narrower than itself is let go** (moonglass-173): it had no way out and stood
+  over the words for as long as it lived. One that has come no nearer out for 0.4 seconds fades where it is.
+
 ## 0.220.0 (2026-12-16)
 
 - **A table's first columns stay while the rest are scrolled sideways** (moonglass-107): a view is frozen up to a column

@@ -14,9 +14,10 @@ import { clearDistance, clearNormal } from './flow.ts';
  * 0020). It goes by the clock, not by frames (decision 0025): a frame's whole time is integrated, in steps of
  * `substep`, held to its speed and never past the edge, so frames drawn slowly (a machine under load) still see it out
  * in the same time; only what is beyond `longest` seconds (a tab come back after a while) is not caught up. A way kept
- * must take it out by at least `gains` of each pixel it goes, or another is chosen.
+ * must take it out by at least `gains` of each pixel it goes, or another is chosen. One that has come no nearer out for
+ * `patience` seconds cannot get out (a gap between two places, narrower than itself): it is `stuck`, and is let go.
  */
-export const EVICT = { accel: 700, speed: 260, tolerance: 0.75, settle: 6, longest: 0.25, substep: 1 / 120, band: 2, gains: 0.5 } as const;
+export const EVICT = { accel: 700, speed: 260, tolerance: 0.75, settle: 6, longest: 0.25, substep: 1 / 120, band: 2, gains: 0.5, patience: 0.4 } as const;
 
 /**
  * A thing's motion in the band round the places' edge (decision 0022), from `tolerance` inside it to `band` pixels
@@ -39,6 +40,9 @@ export interface Escape {
   dx: number;
   dy: number;
   speed: number;
+  /** How far in it was at its best, in pixels, and how many seconds since that last got better. */
+  best?: number;
+  idle?: number;
 }
 
 interface Moved {
@@ -55,14 +59,23 @@ interface Moved {
  */
 export function evictStep(x: number, y: number, keep: number, places: readonly Rect[], escape: Escape | null, dt: number): Moved {
   let left = Math.min(Math.max(0, dt), EVICT.longest);
+  const took = left;
   let now: Moved = { x, y, escape, inside: 0 };
   do {
     const h = Math.min(EVICT.substep, left);
     now = evictOnce(now.x, now.y, keep, places, now.escape, h);
     left -= h;
   } while (left > 1e-9 && now.escape);
-  return now;
+  if (!now.escape) return now;
+  const deep = Math.max(0, keep - clearDistance(now.x, now.y, places));
+  const [best, idle] = [escape?.best ?? Infinity, escape?.idle ?? 0];
+  // A pixel better is better: pushed to and fro in the middle of a gap it gains fractions, and loses them again.
+  const better = deep < best - 1 || deep <= EVICT.tolerance;
+  return { ...now, escape: { ...now.escape, best: better ? deep : best, idle: better ? 0 : idle + took } };
 }
+
+/** Whether a thing on its way out has come no nearer for longer than is waited: where it is there is no way out. */
+export const stuck = (escape: Escape | null): boolean => (escape?.idle ?? 0) > EVICT.patience;
 
 function evictOnce(x: number, y: number, keep: number, places: readonly Rect[], escape: Escape | null, dt: number): Moved {
   const d = clearDistance(x, y, places) - keep;

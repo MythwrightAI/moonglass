@@ -12,7 +12,7 @@
 import type { Rect } from './flow.ts';
 import { clearDistance, flowAround } from './flow.ts';
 import type { Escape } from './evict.ts';
-import { EVICT, evictStep, heldOut } from './evict.ts';
+import { EVICT, evictStep, heldOut, stuck } from './evict.ts';
 import { Regions } from './regions.ts';
 import { random } from './bubbles.ts';
 import type { PetalShape, PetalTriangles } from './petalmesh.ts';
@@ -440,6 +440,10 @@ export class PetalField {
       one.x = moved.x;
       one.y = moved.y;
       one.escape = moved.escape;
+      if (stuck(one.escape)) {
+        one.fading = 0;
+        one.escape = null;
+      }
     }
   }
 

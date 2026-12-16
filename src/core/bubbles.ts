@@ -14,7 +14,7 @@
 import type { Rect } from './flow.ts';
 import { clearDistance, flowAround } from './flow.ts';
 import type { Escape } from './evict.ts';
-import { EVICT, evictStep, heldOut } from './evict.ts';
+import { EVICT, evictStep, heldOut, stuck } from './evict.ts';
 import { Regions } from './regions.ts';
 import type { Shape, Wobble } from './wobble.ts';
 import { kick, ring, ROUND, SHAPE_BOUND, shapeOf, stillWobble } from './wobble.ts';
@@ -479,6 +479,12 @@ export class BubbleField {
     one.x = moved.x;
     one.y = moved.y;
     one.escape = moved.escape;
+    // In a gap narrower than itself there is no way out: it fades where it is, and does not stand on the words.
+    if (stuck(one.escape)) {
+      one.state = 'fading';
+      one.since = 0;
+      one.escape = null;
+    }
   }
 
   /**

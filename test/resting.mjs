@@ -96,6 +96,35 @@ try {
     said(errors.length === 0, `the page threw nothing${errors.length ? `: ${errors[0]}` : ''}`);
     await page.close();
   }
+
+  // In a gap between the question and its answers, narrower than itself, there is no way out (moonglass-173): it is let go
+  // within a moment, fading where it is.
+  const page = await browser.newPage({ viewport: { width: 1440, height: 860 } });
+  await page.goto(`${address}?seed=5&gpu=canvas2d&fps=60&passevery=0&scene=bubbles`);
+  await page.waitForFunction(() => window.moonglassBubbles?.stats()?.drawn > 10, null, { timeout: 30000 });
+  const caught = await page.evaluate(
+    () =>
+      new Promise((done) => {
+        const probe = () => window.moonglassBubbles.probe();
+        const [over, under] = probe().clear.filter((one) => one.y > 200 && one.y < 600).sort((a, b) => a.y - b.y);
+        const gap = under.y - over.y - over.height;
+        const id = probe().place(over.x + over.width / 2, over.y + over.height + gap / 2, 64);
+        const began = performance.now();
+        const [from, jumps] = [{ ...probe().bubbles.find((one) => one.id === id) }, []];
+        let was = from;
+        const look = () => {
+          const one = probe().bubbles.find((thing) => thing.id === id);
+          if (one) jumps.push(Math.hypot(one.x - was.x, one.y - was.y));
+          was = one ?? was;
+          if (one && performance.now() - began < 8000) return requestAnimationFrame(look);
+          done({ gap, seconds: (performance.now() - began) / 1000, gone: !one, jump: Math.max(...jumps) });
+        };
+        requestAnimationFrame(look);
+      }),
+  );
+  said(caught.gone && caught.seconds < 4, `a bubble 128 px across in a gap of ${Math.round(caught.gap)} px is let go, and does not stand on the words (after ${caught.seconds.toFixed(1)} s)`);
+  said(caught.jump < 20, `it fades where it is, with no jump (${caught.jump.toFixed(1)} px in a frame at the most)`);
+  await page.close();
 } finally {
   await browser.close();
 }
