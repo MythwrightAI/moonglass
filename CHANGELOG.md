@@ -4,6 +4,15 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.227.0 (2026-12-16)
+
+- **What holds a canvas that draws has a plain ring** with the keyboard on it (decision 0189): 2 px in the accent inside its box,
+  and no glow. In the software browser the checks run in, the glow's blur was drawn again with every frame: strokes on an image
+  editor's canvas had a p95 of 46 to 63 ms with 3 to 11 late frames each, and a screenshot after them took about 30 s. With no
+  glow they had 19 ms, none late and 0.2 s; the plain ring kept the viewport's screenshot at 5 s, not 21 to 25. On a real
+  graphics card it made no difference. A canvas that is a picture, drawn once, says `data-still`, and what holds it keeps the glow.
+  The shots `graph-chosen` and `starter-1280x760`, each with the keyboard on a canvas, taken again.
+
 ## 0.226.0 (2026-12-16)
 
 - **`PlaceMap`**: a map of places (moonglass-165, decision 0188), each a mark where its latitude and longitude are, panned and

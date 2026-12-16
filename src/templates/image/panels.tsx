@@ -56,7 +56,7 @@ function Thumb({ model, id }: { model: ImageModel; id: string }) {
     g.clearRect(0, 0, 48, 30);
     g.drawImage(model.layerCanvas(id), 0, 0, 48, 30);
   });
-  return <canvas class="il-thumb" ref={canvas} width={48} height={30} aria-hidden="true" />;
+  return <canvas class="il-thumb" data-still ref={canvas} width={48} height={30} aria-hidden="true" />;
 }
 
 export function LayersView({ app, model }: { app: MoonGlass; model: ImageModel }) {
@@ -244,7 +244,7 @@ export function AdjustmentsView({ app, model, adjust }: { app: MoonGlass; model:
   }, []);
   return (
     <div class="ia">
-      <canvas class="ia-histogram" ref={canvas} width={280} height={70} aria-label="Histogram" role="img" />
+      <canvas class="ia-histogram" data-still ref={canvas} width={280} height={70} aria-label="Histogram" role="img" />
       <ImmediateView panel={adjust} />
     </div>
   );

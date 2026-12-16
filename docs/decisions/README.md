@@ -234,3 +234,4 @@ that exists, and this index to every entry with its status and date.
 | [0186](0186-the-middle-of-the-dock-keeps-a-least.md) | In a narrow window the middle of the dock keeps a least, and the panels beside it are put away | accepted | 2026-12-16 |
 | [0187](0187-a-document-written-in-markdown.md) | A document written in Markdown is a MarkdownEditor, beside the app's own editor | accepted | 2026-12-16 |
 | [0188](0188-a-map-of-places-fetches-nothing.md) | A map of places fetches nothing: its tiles are the app's to name | accepted | 2026-12-16 |
+| [0189](0189-what-holds-a-live-canvas-has-a-plain-ring.md) | What holds a canvas that draws has a plain ring, not the glow | accepted | 2026-12-16 |

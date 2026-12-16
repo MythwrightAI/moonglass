@@ -1,0 +1,52 @@
+/* Keyboard focus: drawn after every part's own sheet, as it was at the foot of the imports, so that what holds a canvas has
+   its plain ring over whatever a part says of its own focus. */
+
+/* Keyboard focus (decision 0162): a soft glow in the accent, `--mg-focus-glow`, a look's to change; the ring under it
+   is transparent at full and reduced and the accent at flat (tiered.css), and the system's colour in forced colours,
+   so focus is never lost. With no tiers worn it is the accent's ring, as before. */
+:focus-visible {
+  outline: 2px solid var(--mg-focus-ring, var(--mg-accent));
+  outline-offset: 1px;
+}
+
+:where(:root[data-tier='full'], :root[data-tier='reduced']) :focus-visible:not(:where([data-glide-focus] > :is([aria-selected], [aria-checked]))) {
+  box-shadow: var(--mg-focus-glow);
+}
+
+/* What holds a canvas has a plain ring and no blur (decision 0189): a blurred shadow beside what draws every frame is drawn
+   again with each, and the frames come late for as long as the keyboard stays. `data-still` is on a canvas that is a
+   picture, drawn once, which leaves what holds it its glow. Over whatever a part says of its own focus. */
+:is(canvas:not([data-still]), :has(canvas:not([data-still]))):focus-visible {
+  --mg-focus-glow: 0 0 #0000;
+  --mg-focus-glow-inset: 0 0 #0000;
+  --mg-focus-ring: var(--mg-accent); /* a part that draws its own ring from it (a boxed graph's stage) draws it too */
+
+  outline: 2px solid var(--mg-accent);
+  outline-offset: -2px;
+}
+
+/* In a row whose choice follows the keys and has a mark that glides (decision 0162, moonglass-116), focus is drawn on
+   the mark, so it glides with it: the one with the keyboard draws none of its own. Only the row's choices: anything
+   else in the row (a strip's menu button) has the keyboard as everything else does. */
+[data-glide-focus] > :is([aria-selected], [aria-checked]):focus-visible {
+  outline-color: transparent;
+}
+
+[data-glide-focus]:has(> :is([aria-selected], [aria-checked]):focus-visible) > [data-glide]::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  outline: 2px solid var(--mg-focus-ring, var(--mg-accent));
+  outline-offset: -2px;
+  box-shadow: var(--mg-focus-glow-inset, 0 0 #0000);
+  pointer-events: none;
+}
+
+@media (forced-colors: active) {
+  :focus-visible,
+  :is(canvas:not([data-still]), :has(canvas:not([data-still]))):focus-visible,
+  [data-glide-focus]:has(> :is([aria-selected], [aria-checked]):focus-visible) > [data-glide]::after {
+    outline-color: Highlight;
+  }
+}

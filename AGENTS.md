@@ -91,8 +91,8 @@ Collapse all, Pinned and Recents, moves by Alt and the arrows and by a drag, col
 in the tab strip, a dialog's sections and the view tabs, at once on first paint and with calm motion; the keyboard
 drawn on the sections' mark and gliding with it by ↓, at once with reduced motion, a ring at flat), `node
 test/focusglow.mjs` (keyboard focus as a glow: everything Tab reaches on the demo glowing or with a mark of its own,
-none left as at rest, a shadow of its own kept with the glow; a plain ring at flat and in forced colours; the glow in a
-light look; a button pointed at with a soft light in the app's accent and no line, a primary one brighter alone), `node test/places.mjs` (the Dealers: a dealer and an order in the same tab under a breadcrumb, Back and Forward by keys
+none left as at rest, a shadow of its own kept with the glow; a plain ring at flat and in forced colours; a plain ring and no
+blur round a canvas that draws, the glow round a picture's; the glow in a light look; a button pointed at with a soft light in the app's accent and no line, a primary one brighter alone), `node test/places.mjs` (the Dealers: a dealer and an order in the same tab under a breadcrumb, Back and Forward by keys
 and the browser's, each place shown again as it was left, the question before unsaved notes go, an address opened,
 two workspaces, and in place with a crumb opened apart),
 `node test/tokens.mjs` (the layout tokens applied while the page runs: the column, the first line, ‹ and ›, the field's
@@ -579,7 +579,7 @@ never a deletion.
   with `Glide` (every tab and section list has one mark that glides, 0047; `useGlide` for a row of a part's own), the
   keyboard drawn on the mark with `focus` where the choice follows the keys (0162). **Keyboard focus is a glow**,
   `--mg-focus-glow` (`--mg-focus-glow-inset` inside a box), a plain ring at flat and in forced colours; a part with a
-  shadow of its own adds the glow to it (0162). **A menu is registered** in `app.menus` and opened by `data-menu`, a width of its own its `width` (0129), drawn as Mythwright's by its `look`, an item's `mark` and its `head` (0135), a table's column menu so by `columnMenu`; **a toast** is `app.toasts.add` (0027).
+  shadow of its own adds the glow to it (0162). What holds a canvas that draws has a plain ring and no glow, and a canvas that is a picture says `data-still` (0189). **A menu is registered** in `app.menus` and opened by `data-menu`, a width of its own its `width` (0129), drawn as Mythwright's by its `look`, an item's `mark` and its `head` (0135), a table's column menu so by `columnMenu`; **a toast** is `app.toasts.add` (0027).
   **A form is made of `Field`s** with the kit's pickers (a list of whom something is to `TagBox look="people"`, 0144), a refusal given to its field as a sentence (0028), drawn as a
   form draws it with `look="form"` (0077), its label in small capitals with `look="caps"`. **A board
   is fed through a `BoardSource`**, its columns open and its cards sized by their face as options (0074), and anything dragged uses `src/core/drag.ts` (0030). **A table's views are data**,

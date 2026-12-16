@@ -1,10 +1,11 @@
 // Keyboard focus as a soft glow (moonglass-117, decision 0162), on the demo: each thing Tab reaches is drawn with the
 // focus glow in the accent and no ring, or with a mark of its own; a part with a shadow of its own keeps it with the glow
-// added; nothing Tab reaches is left looking as it does at rest. At the flat tier, and in forced colours, a plain ring.
+// added; nothing Tab reaches is left looking as it does at rest. At the flat tier, and in forced colours, a plain ring;
+// round a canvas that draws, a plain ring and no blur (decision 0189).
 //
 //   node test/focusglow.mjs [address]   the address defaults to http://127.0.0.1:7791 (./serve first)
 
-import { launch, reporter, waitForBadge } from '../src/check/browser.mjs';
+import { launch, reporter, viewOpened, waitForBadge } from '../src/check/browser.mjs';
 
 const address = process.argv.slice(2).find((one) => !one.startsWith('--')) ?? 'http://127.0.0.1:7791';
 const { said, end } = reporter();
@@ -43,7 +44,8 @@ const drawn = (page) =>
     const row = one.parentElement?.hasAttribute('data-glide-focus') && (one.hasAttribute('aria-selected') || one.hasAttribute('aria-checked')) ? one.parentElement : null;
     const mark = row ? getComputedStyle(row.querySelector(':scope > [data-glide]'), '::after').boxShadow : '';
     const name = `${one.tagName.toLowerCase()}.${String(one.className).split(' ')[0] || '?'}${one.textContent?.trim() ? ` "${one.textContent.trim().slice(0, 18)}"` : ''}`;
-    return { name, focused, resting, mark };
+    const canvas = one.matches(':is(canvas:not([data-still]), :has(canvas:not([data-still])))');
+    return { name, focused, resting, mark, canvas };
   });
 
 const GLOW = /0px 0px 10px 0px/;
@@ -67,10 +69,11 @@ try {
     const ring = !/rgba\(0, 0, 0, 0\)$/.test(one.focused.ring) && !one.focused.ring.startsWith('none') && !one.focused.ring.includes(' 0px ');
     return same && !ring && !/inset/.test(one.mark);
   });
-  const accentRings = ringed.filter((one) => /solid 2px/.test(one.focused.ring) && GLOW.test(one.focused.shadow) === false && !/inset/.test(one.focused.shadow));
+  // What holds a canvas that draws has its plain ring (decision 0189), held below.
+  const accentRings = ringed.filter((one) => !one.canvas && /solid 2px/.test(one.focused.ring) && GLOW.test(one.focused.shadow) === false && !/inset/.test(one.focused.shadow));
   said(all.length >= 15, `Tab reaches ${all.length} things on the demo, each read with the keyboard and at rest`);
   said(lost.length === 0, `nothing Tab reaches looks as it does at rest (${lost.map((one) => one.name).join(', ') || 'none'})`);
-  said(accentRings.length === 0, `none is drawn with a 2 px ring in place of the glow (${accentRings.map((one) => `${one.name}: ${one.focused.ring}`).join(', ') || 'none'})`);
+  said(accentRings.length === 0, `none but what holds a canvas that draws is drawn with a 2 px ring in place of the glow (${accentRings.map((one) => `${one.name}: ${one.focused.ring}`).join(', ') || 'none'})`);
   said(glowing.length >= all.length / 2, `most are drawn with the focus glow in the accent (${glowing.length} of ${all.length}; the rest with marks of their own)`);
   const button = all.find((one) => one.name.startsWith('button.') && GLOW.test(one.focused.shadow));
   said(Boolean(button) && /rgba\(0, 0, 0, 0\)$/.test(button.focused.ring), `a button with the keyboard: no ring drawn (${button?.focused.ring}), a glow round it (${button?.focused.shadow.slice(0, 70)}…)`);
@@ -98,6 +101,45 @@ try {
     else said(/^solid 2px /.test(ring) && !/rgba\(0, 0, 0, 0\)$/.test(ring), `${what}, a button with the keyboard has a plain ring (${one?.name}: ${ring})`);
     await other.close();
   }
+
+  // Round a canvas (decision 0189): a plain ring and no blur, whatever the part says of its own focus, on the kit's own
+  // surfaces and on an app's plain holder; a canvas that is a picture leaves what holds it its glow.
+  const canvases = await opened({ colorScheme: 'dark' }, '?still&tier=full');
+  const round = [];
+  for (const view of ['viewport', 'viewport3d', 'graph', 'model', 'atlas']) {
+    await canvases.evaluate((view) => window.moonglassDemo.app.openView(view), view);
+    await canvases.waitForFunction((view) => document.querySelector(`[data-view="${view}"] canvas`), view);
+    await viewOpened(canvases);
+    round.push(
+      ...(await canvases.evaluate((view) => {
+        const all = [...document.querySelectorAll(`[data-view="${view}"] :is([tabindex="0"], [data-navigable])`)].filter((one) => one.querySelector('canvas') && one.checkVisibility());
+        return all.map((one) => {
+          one.focus({ focusVisible: true });
+          const style = getComputedStyle(one);
+          return { view, name: String(one.className).split(' ')[0] || one.tagName, has: document.activeElement === one, ring: `${style.outlineStyle} ${style.outlineWidth} ${style.outlineColor}`, shadow: style.boxShadow };
+        });
+      }, view)),
+    );
+  }
+  const own = await canvases.evaluate(() => {
+    const made = (still) => {
+      const holder = Object.assign(document.createElement('div'), { tabIndex: 0 });
+      const canvas = document.createElement('canvas');
+      if (still) canvas.dataset.still = '';
+      holder.append(canvas);
+      document.body.append(holder);
+      holder.focus({ focusVisible: true });
+      const { outlineStyle, outlineWidth, boxShadow } = getComputedStyle(holder);
+      holder.remove();
+      return { ring: `${outlineStyle} ${outlineWidth}`, shadow: boxShadow };
+    };
+    return { live: made(false), still: made(true) };
+  });
+  const blurred = (shadow) => shadow.split(/,(?![^(]*\))/).some((one) => !/rgba\(0, 0, 0, 0\)/.test(one) && Number(/(?:-?[\d.]+px ){2}([\d.]+)px/.exec(one)?.[1] ?? 0) > 0);
+  const wrong = round.filter((one) => !one.has || !/^solid 2px/.test(one.ring) || /rgba\(0, 0, 0, 0\)$/.test(one.ring) || blurred(one.shadow));
+  said(round.length >= 5 && wrong.length === 0, `what holds a canvas has a plain ring and no blur (${round.map((one) => `${one.view}: ${one.name}`).join(', ')}${wrong.length ? `; not ${JSON.stringify(wrong)}` : ''})`);
+  said(own.live.ring === 'solid 2px' && !blurred(own.live.shadow) && blurred(own.still.shadow), `so has an app's own holder, and one of a picture keeps the glow (${own.live.ring}; ${own.still.shadow.slice(0, 60)})`);
+  await canvases.close();
 
   // Pointed at (moonglass-150), in an app with an accent of its own: a soft light outside a button in that accent, with no
   // line at its edge; a primary one's ground brighter and nothing more; the keyboard's glow told apart from both.
