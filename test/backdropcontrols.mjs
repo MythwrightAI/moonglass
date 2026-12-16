@@ -49,6 +49,13 @@ try {
   await page.evaluate(() => document.activeElement?.blur());
   await page.keyboard.press('Alt+Shift+B');
   await page.waitForSelector(panel);
+  // Given a frame later, as it is drawn.
+  await until(page, () => page.evaluate((panel) => document.activeElement === document.querySelector(panel), panel));
+  const lit = await page.evaluate((panel) => {
+    const one = document.activeElement;
+    return { on: one === document.querySelector(panel), line: getComputedStyle(one).outlineStyle, within: document.querySelectorAll(`${panel} :focus`).length };
+  }, panel);
+  said(lit.on && lit.line === 'none' && lit.within === 0, `opened by its keys, the panel has the keyboard and no control of it is lit (${JSON.stringify(lit)})`);
   const none = await page.locator(`${panel} .mg-backdrop-off`).innerText();
   said(/No backdrop is drawn here/.test(none), `with no backdrop drawn it says so ("${none.replace(/\s+/g, ' ')}")`);
   await page.click(`${panel} button:has-text("Turn it on")`);
@@ -96,6 +103,8 @@ try {
       return !(name.right <= slider.left && slider.right <= figure.left && Math.abs(middle(name) - middle(slider)) < 3 && Math.abs(middle(figure) - middle(slider)) < 3);
     }).length,
   );
+  const type = await drawn.evaluate((panel) => [...new Set([...document.querySelectorAll(`${panel}, ${panel} output, ${panel} .mg-backdrop-figures`)].map((one) => getComputedStyle(one).fontFamily))].length, panel);
+  said(type === 1, `its figures are in the panel's own type (${type} in all)`);
   said(apart === 0, `each slider stands on one line between its name and its figure (${apart} do not)`);
   const ofFlowers = [await rows(), await drawn.locator('#mg-backdrop-palette').count()];
   await drawn.mouse.move(2, 2);
@@ -104,11 +113,8 @@ try {
   const swapped = await until(drawn, async () => (await stats()).scene === 'bubbles');
   const ofBubbles = [await rows(), await drawn.locator('#mg-backdrop-palette').count()];
   said(swapped && ofFlowers.join() === 'density speed wind,1' && ofBubbles.join() === 'density speed hue,0', `another scene is drawn at once, and what is offered goes by it (${ofFlowers[0]} with a palette; ${ofBubbles[0]} with none)`);
-  await pick(drawn, 'tier', 'Flat');
-  const flat = await until(drawn, async () => (await stats()).state === 'off');
-  const root = await drawn.evaluate(() => document.documentElement.dataset.tier);
-  await pick(drawn, 'tier', "The app's");
-  said(flat && root === 'full' && (await until(drawn, async () => (await stats()).state === 'running')), 'the tier chosen is the backdrop’s alone, the page staying at full');
+  // It is drawn at the app's tier, always: the panel offers none.
+  said((await drawn.locator(`${panel} #mg-backdrop-tier`).count()) === 0 && !/tier/i.test(await drawn.locator(panel).innerText()), 'it offers no tier');
   said(await until(drawn, async () => /^\S.* · \d+ fps · [\d.]+ ms · \d+ bubbles$/.test(await drawn.innerText('.mg-backdrop-figures'))), `its figures are at its foot ("${await drawn.innerText('.mg-backdrop-figures')}")`);
 
   // Moved by its head and by the keys, kept in the window.

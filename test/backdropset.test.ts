@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { MoonGlass } from '../src/core/app.ts';
-import { figuresSaid, isChanged, knobsOf, knobValue, optionsLaid, panelPlaced, readBackdropSet, sceneSaid, withChange, withScene, withTier } from '../src/core/backdropset.ts';
+import { figuresSaid, isChanged, knobsOf, knobValue, optionsLaid, panelPlaced, readBackdropSet, sceneSaid, withChange, withScene } from '../src/core/backdropset.ts';
 import { commandsWithoutKeys, isListed, pressOf, UNLISTED } from '../src/core/commands.ts';
 import { dock, group } from '../src/core/dock.ts';
 import { clashesOf } from '../src/core/hotkeys.ts';
@@ -31,11 +31,10 @@ test('another scene picked in the app’s own setting is the later word, and sta
   assert.equal(isChanged(set, 'flowers'), false);
 });
 
-test('the app’s own scene chosen again, or its tier, is no change', () => {
+test('the app’s own scene chosen again is no change', () => {
   assert.deepEqual(withScene(withScene({}, 'snow', 'bubbles'), 'bubbles', 'bubbles'), {});
-  assert.deepEqual(withTier(withTier({}, 'flat'), null), {});
   assert.equal(isChanged({}, 'bubbles'), false);
-  assert.equal(isChanged(withTier({}, 'flat'), null), true);
+  assert.equal(isChanged(withChange({}, 'snow', { speed: 2 }), null), true);
 });
 
 test('a knob stands where the app put it, else at the scene’s own value', () => {
@@ -45,9 +44,11 @@ test('a knob stands where the app put it, else at the scene’s own value', () =
 });
 
 test('what was kept is read again, and what is not known in it is left out', () => {
-  const set = withTier(withChange(withScene({}, 'flowers', 'bubbles'), 'flowers', { density: 2, palette: 'autumn' }), 'reduced');
+  const set = withChange(withScene({}, 'flowers', 'bubbles'), 'flowers', { density: 2, palette: 'autumn' });
   assert.deepEqual(readBackdropSet(JSON.stringify(set)), set);
   assert.deepEqual(readBackdropSet('{"scene":{"name":"lava","over":"bubbles"},"tier":"best","scenes":{"snow":{"density":99,"hue":4},"flowers":{"palette":"toString"}}}'), { scenes: { snow: { density: 3 } } });
+  // A tier kept from before 0.201.0, when the panel had one, is let go of: nobody is left on one they cannot change.
+  assert.deepEqual(readBackdropSet('{"tier":"flat"}'), {});
   for (const kept of [null, '', 'no', '3', '[]']) assert.deepEqual(readBackdropSet(kept), {});
 });
 
@@ -72,11 +73,8 @@ test('what is changed is laid over the app’s scene only while the panel holds 
   assert.equal(control.laid(own), own);
   const letGo = control.hold(MAKERS, withScene({}, 'snow', 'bubbles'));
   assert.equal(control.laid(own).name, 'snow');
-  control.change({ tier: 'flat' });
-  assert.equal(control.laid(own), own);
-  assert.equal(control.tier(), 'flat');
   letGo();
-  assert.deepEqual([control.tier(), control.laid(own)], [null, own]);
+  assert.equal(control.laid(own), own);
 });
 
 test('the one command no list says is the backdrop’s controls, by name', () => {

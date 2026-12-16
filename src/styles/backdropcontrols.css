@@ -18,13 +18,9 @@
   font-size: calc(12px * var(--mg-size));
 }
 
+/* The panel has the keyboard as it opens and draws nothing for it: Tab goes to its controls, which do. */
 .mg-backdrop-controls:focus {
   outline: none;
-}
-
-.mg-backdrop-controls:focus-visible {
-  outline: 2px solid var(--mg-focus-ring, var(--mg-accent));
-  outline-offset: -2px;
 }
 
 .mg-backdrop-head {
@@ -84,7 +80,6 @@
 }
 
 .mg-backdrop-knob > output {
-  font-family: var(--mg-mono);
   font-variant-numeric: tabular-nums;
   text-align: right;
 }
@@ -111,7 +106,7 @@
   padding: 6px 12px 8px;
   border-top: 1px solid var(--mg-line);
   color: var(--mg-faint);
-  font-family: var(--mg-mono);
+  font-variant-numeric: tabular-nums;
   font-size: calc(11px * var(--mg-size));
   text-overflow: ellipsis;
   white-space: nowrap;

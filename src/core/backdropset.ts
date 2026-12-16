@@ -1,14 +1,11 @@
 // What a person changes of a backdrop by its own small panel (decision 0179), pure: the scene drawn, and of each scene
-// its density and speed, its wind or hue, its palette, and the tier it is drawn at. It is laid over what the app says and
-// kept on the machine; another scene picked in the app's own setting afterwards is the person's later word, and stands.
+// its density and speed, its wind or hue and its palette. It is laid over what the app says and kept on the machine; another scene picked in the app's own setting afterwards is the person's later word, and stands.
 
 import type { Palette } from './flowers.ts';
 import { FLOWERS_DEFAULTS, PALETTES } from './flowers.ts';
 import { BUBBLES_DEFAULTS } from './bubbles.ts';
 import { RAIN_DEFAULTS } from './rain.ts';
 import { SNOW_DEFAULTS } from './snow.ts';
-import type { Tier } from './tiers.ts';
-import { TIERS } from './tiers.ts';
 
 export type BackdropName = 'bubbles' | 'flowers' | 'snow' | 'rain';
 export const BACKDROP_NAMES: readonly BackdropName[] = ['bubbles', 'flowers', 'snow', 'rain'];
@@ -42,8 +39,6 @@ export type SceneChange = Partial<Record<KnobId, number>> & { palette?: Palette 
 export interface BackdropSet {
   /** Another scene than the app's, and which of the app's it was chosen over. */
   scene?: { name: BackdropName; over: string };
-  /** The tier the backdrop alone is drawn at. */
-  tier?: Tier;
   scenes?: Partial<Record<BackdropName, SceneChange>>;
 }
 
@@ -58,19 +53,13 @@ export function withScene(set: BackdropSet, name: BackdropName, own: string): Ba
   return name === own ? rest : { ...rest, scene: { name, over: own } };
 }
 
-/** The tier chosen, or the app's again. */
-export function withTier(set: BackdropSet, tier: Tier | null): BackdropSet {
-  const { tier: _was, ...rest } = set;
-  return tier ? { ...rest, tier } : rest;
-}
-
 export function withChange(set: BackdropSet, name: BackdropName, change: SceneChange): BackdropSet {
   return { ...set, scenes: { ...set.scenes, [name]: { ...set.scenes?.[name], ...change } } };
 }
 
 /** Whether anything is changed from what the app says. */
 export function isChanged(set: BackdropSet, own: string | null): boolean {
-  return Boolean(set.tier || (set.scene && (own === null || set.scene.over === own)) || Object.values(set.scenes ?? {}).some((one) => one && Object.keys(one).length));
+  return Boolean((set.scene && (own === null || set.scene.over === own)) || Object.values(set.scenes ?? {}).some((one) => one && Object.keys(one).length));
 }
 
 /** What another scene takes of the app's own options: where it keeps clear, its ground and its seed. */
@@ -96,10 +85,9 @@ export function readBackdropSet(kept: string | null | undefined): BackdropSet {
     return {};
   }
   if (!read || typeof read !== 'object') return {};
-  const { scene, tier, scenes } = read as { scene?: { name?: unknown; over?: unknown }; tier?: unknown; scenes?: Record<string, Record<string, unknown>> };
+  const { scene, scenes } = read as { scene?: { name?: unknown; over?: unknown }; scenes?: Record<string, Record<string, unknown>> };
   const out: BackdropSet = {};
   if (scene && isBackdropName(scene.name) && typeof scene.over === 'string') out.scene = { name: scene.name, over: scene.over };
-  if ((TIERS as readonly unknown[]).includes(tier)) out.tier = tier as Tier;
   for (const name of BACKDROP_NAMES) {
     const said = scenes?.[name];
     if (!said || typeof said !== 'object') continue;

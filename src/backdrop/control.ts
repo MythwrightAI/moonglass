@@ -4,7 +4,6 @@
 
 import type { BackdropName, BackdropSet } from '../core/backdropset.ts';
 import { isBackdropName, optionsLaid, sceneSaid } from '../core/backdropset.ts';
-import type { Tier } from '../core/tiers.ts';
 import type { BackdropHandle } from './layer.ts';
 import type { BackdropScene } from './scene.ts';
 
@@ -39,7 +38,6 @@ export class BackdropControl {
 
   change(set: BackdropSet): void {
     this.now = set;
-    this.drawn?.layer.refresh();
     this.tell();
   }
 
@@ -55,11 +53,6 @@ export class BackdropControl {
     if (!isBackdropName(name) || !this.makers) return scene;
     if (name === scene.name && !this.now.scenes?.[name]) return scene;
     return this.makers[name](optionsLaid(this.now, name, scene.name, (scene.options ?? {}) as Record<string, unknown>) as never);
-  }
-
-  /** The tier the backdrop alone is drawn at, where one is chosen. */
-  tier(): Tier | null {
-    return this.now.tier ?? null;
   }
 
   listen(heard: () => void): () => void {

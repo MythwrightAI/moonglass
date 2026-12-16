@@ -2528,8 +2528,8 @@ sketchPicture(list, { width: 640, height: 400, ground: '#0d1324' });
   small panel over the page. No list says so: not the palette, the shortcuts sheet or the Hotkeys page. Keep it so in the
   app's own pages, and say it here and in your own notes for developers. `keys` gives another key, or null for none; an app that has a command of its own on these
   keys gives another, since nothing says that they meet.
-- It offers the scene, its palette (flowers), density, speed, hue (bubbles) or wind (the rest), and the tier the backdrop
-  alone is drawn at. At its foot: how it is drawn, frames a second, the script's time a frame, how many things.
+- It offers the scene, its palette (flowers), density, speed, and hue (bubbles) or wind (the rest). It is drawn at the
+  app's tier, always. At its foot: how it is drawn, frames a second, the script's time a frame, how many things.
 - What is changed is laid over the app's scene and tokens, and kept on that machine under `keep` (`moonglass-backdrop`;
   null keeps nothing). Nothing is told to the app. Another scene picked in the app's own setting afterwards stands.
 - `turnOn` puts on what is off: the app's backdrop where none is drawn, or its motion. Without it, no button is offered

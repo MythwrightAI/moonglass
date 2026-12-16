@@ -25,7 +25,8 @@ is not; and a backdrop is an app's own scene, put up with a setting of the app's
   nothing and need keep nothing.
 - **Another scene picked in the app's own setting afterwards stands.** A scene chosen here is kept with the app's scene it
   was chosen over, and counts only while that is the app's.
-- **The tier chosen is the backdrop's alone**, so the page's look is not changed by it.
+- **It is drawn at the app's tier, always.** The panel first had a tier of the backdrop's own; the owner took it out on
+  2026-12-15 (moonglass-163, 0.201.0), and one kept from before is let go of.
 - **Alt+Shift+B opens and shuts it** wherever the keyboard is but in a field. An app may give another key, or none.
 - **One list of names says which commands are unlisted on purpose** (`UNLISTED`): the palette, the shortcuts sheet, the
   Hotkeys page and what keys would clash with leave those out, and the keys check lets them be. No command can say it of

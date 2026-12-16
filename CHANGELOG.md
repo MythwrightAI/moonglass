@@ -4,6 +4,14 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.201.0 (2026-12-15)
+
+The backdrop's controls have no tier, and open with nothing lit (moonglass-163, from the owner).
+
+- The Tier row is gone: the backdrop is drawn at the app's tier, always. A tier kept on a machine from before is let go of.
+- Opened by its keys, the panel itself has the keyboard, where its first list wore a focus box at once; Tab goes into it.
+- The figures beside the knobs and at its foot are in the panel's own type.
+
 ## 0.200.0 (2026-12-15)
 
 One list of every part, written from the code, that an agent can search (moonglass-158, decision 0180).

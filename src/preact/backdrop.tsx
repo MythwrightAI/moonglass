@@ -6,7 +6,7 @@
 
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { BackdropAsk, BackdropHandle } from '../backdrop/layer.ts';
-import { mountBackdrop, rootTier } from '../backdrop/layer.ts';
+import { mountBackdrop } from '../backdrop/layer.ts';
 import { backdropControl } from '../backdrop/control.ts';
 import type { BackdropScene } from '../backdrop/scene.ts';
 import type { Tokens } from '../core/tokens.ts';
@@ -54,7 +54,7 @@ export function Backdrop(props: BackdropProps) {
   const shown = useRef(scene);
   useEffect(() => {
     const { handle, tokens: _tokens, ...ask } = props;
-    layer.current = mountBackdrop({ ...ask, tier: () => backdropControl.tier() ?? (ask.tier ?? rootTier)(), scene: shown.current });
+    layer.current = mountBackdrop({ ...ask, scene: shown.current });
     handle?.(layer.current);
     backdropControl.show({ scene: told.current, layer: layer.current });
     return () => {

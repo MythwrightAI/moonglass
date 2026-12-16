@@ -1,5 +1,5 @@
 // The backdrop's controls (decision 0179): a small panel over the page that changes the scene, its palette, density,
-// speed, wind or hue and the tier it is drawn at, with the line of figures at its foot. It is opened and shut by a key
+// speed, wind or hue, with the line of figures at its foot. It is opened and shut by a key
 // that no list says (Alt+Shift+B; another, or none). What is changed shows at once, over what the app says, and is kept
 // on this machine; Reset gives the app's own again. The figures are read only while it is open.
 //
@@ -12,12 +12,10 @@ import { flowers } from '../backdrop/flowers/index.ts';
 import { rain, snow } from '../backdrop/weather/index.ts';
 import type { MoonGlass } from '../core/app.ts';
 import type { BackdropName, BackdropSet } from '../core/backdropset.ts';
-import { BACKDROP_NAMES, figuresSaid, isBackdropName, isChanged, knobsOf, knobValue, optionsLaid, panelPlaced, readBackdropSet, sceneSaid, withChange, withScene, withTier } from '../core/backdropset.ts';
+import { BACKDROP_NAMES, figuresSaid, isBackdropName, isChanged, knobsOf, knobValue, optionsLaid, panelPlaced, readBackdropSet, sceneSaid, withChange, withScene } from '../core/backdropset.ts';
 import type { Palette } from '../core/flowers.ts';
 import { PALETTES } from '../core/flowers.ts';
 import { focusLater } from '../core/keyboard.ts';
-import type { Tier } from '../core/tiers.ts';
-import { TIERS } from '../core/tiers.ts';
 import { tooltip } from '../core/tooltip.ts';
 import { Select } from './fields.tsx';
 import { typingIn } from './keys.ts';
@@ -106,13 +104,13 @@ function Panel({ app, open, start, close, change, turnOn }: PanelProps) {
     const every = setInterval(read, FIGURES_MS);
     return () => clearInterval(every);
   }, [open, drawn, app.motion]);
-  // Opened, its first control has the keyboard; shut, what had it before, unless it went elsewhere meanwhile.
+  // Opened, the panel itself has the keyboard, none of its controls lit; shut, what had it before, unless it went elsewhere meanwhile.
   useLayoutEffect(() => {
     if (quiet.current) return void (quiet.current = false);
     const now = document.activeElement;
     if (open) {
       before.current = now instanceof HTMLElement && now !== document.body ? now : null;
-      focusLater(() => panel.current?.querySelector<HTMLElement>('.mg-backdrop-rows button, .mg-backdrop-off button') ?? panel.current);
+      focusLater(() => panel.current);
     } else if (before.current?.isConnected && (!now || now === document.body || panel.current?.contains(now))) before.current.focus();
   }, [open]);
   useEffect(() => {
@@ -224,8 +222,6 @@ function Rows({ set, own, scene, options, change }: { set: BackdropSet; own: str
             </label>
           );
         })}
-      <span>Tier</span>
-      <Select label="Tier" id="mg-backdrop-tier" value={set.tier ?? 'app'} options={[{ value: 'app', label: "The app's" }, ...TIERS.map((one) => ({ value: one as string, label: named(one) }))]} onChange={(one) => change(withTier(set, one === 'app' ? null : (one as Tier)))} />
     </div>
   );
 }
