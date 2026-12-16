@@ -1,0 +1,62 @@
+// The dock in a narrow window (moonglass-172): the middle keeps its least, and the panels beside it give way.
+
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { dock, fold, group, resize, split } from '../src/core/dock.ts';
+import { laidMiddle, narrowed, sizesOf } from '../src/core/narrow.ts';
+
+const LEASTS = { middle: 360, panel: 200, strip: 34, edge: 8 };
+// As the demo and most editors are: a panel at the left, the middle over a table, a column of two at the right.
+const ROOT = split('left', 'row', { firstPx: 232 }, group('tree', ['tree']), split('right', 'row', { secondPx: 310 }, split('foot', 'column', { secondPx: 250 }, group('main', ['viewport']), group('table', ['table'])), split('side', 'column', { ratio: 0.5 }, group('upper', ['line']), group('lower', ['notes']))));
+const middle = (width: number) => {
+  const { widths, away } = narrowed(ROOT, width, LEASTS);
+  const of = (id: string, px: number) => (away.has(id) ? LEASTS.strip : (widths.get(id) ?? px));
+  return { room: width - 16 - of('left', 232) - of('right', 310), away: [...away.keys()], widths: Object.fromEntries(widths) };
+};
+
+test('in a window with the room for it, nothing gives way', () => {
+  assert.deepEqual(middle(1440), { room: 882, away: [], widths: {} });
+  assert.deepEqual(middle(918), { room: 360, away: [], widths: {} });
+});
+
+test('narrower, the panels give way by their share down to their least, and the middle keeps its own', () => {
+  const now = middle(860);
+  assert.deepEqual(now.away, []);
+  assert.ok(Math.abs(now.room - 360) <= 1, JSON.stringify(now));
+  assert.ok(now.widths.left! >= 200 && now.widths.right! >= 200 && now.widths.right! < 310);
+});
+
+test('narrower still, the right one is put away and then the left, and the one that stays has its width again', () => {
+  const one = middle(700);
+  assert.deepEqual(one.away, ['right']);
+  assert.ok(one.room >= 360 && one.widths.left === undefined, JSON.stringify(one));
+  const both = middle(560);
+  assert.deepEqual(both.away, ['right', 'left']);
+  assert.equal(both.room, 560 - 16 - 68);
+});
+
+test('at no width from a phone to a desk is the middle under its least while a panel could give way', () => {
+  for (let width = 320; width <= 1600; width += 7) {
+    const now = middle(width);
+    assert.ok(now.room >= Math.min(359, width - 16 - 68), `${width}: ${JSON.stringify(now)}`);
+  }
+});
+
+test('a panel the person folded is a strip already, and a least of nought leaves the dock as it was', () => {
+  const folded = fold(dock(ROOT), 'tree', true).root;
+  assert.deepEqual([...narrowed(folded, 780, LEASTS).away.keys()], []);
+  assert.equal(narrowed(ROOT, 300, { ...LEASTS, middle: 0 }).away.size, 0);
+});
+
+test('each band of a dock split into rows gives way for itself', () => {
+  const bands = split('rows', 'column', { secondPx: 300 }, split('top', 'row', { firstPx: 380 }, group('media', ['media']), split('viewer', 'row', { secondPx: 320 }, group('preview', ['preview']), group('side', ['inspector']))), split('bottom', 'row', { secondPx: 112 }, group('edit', ['timeline']), group('levels', ['meters'])));
+  const now = narrowed(bands, 700, LEASTS);
+  assert.ok(now.away.has('viewer') && !now.away.has('bottom') && !now.widths.has('bottom'), JSON.stringify([...now.away]));
+});
+
+test('the middle a person dragged an edge to is what the layout asks, and the least never undoes it', () => {
+  assert.equal(laidMiddle(ROOT, 1440, 8), 882);
+  assert.equal(laidMiddle(resize(dock(ROOT), 'right', { secondPx: 700 }).root, 1000, 8), 52);
+  assert.notEqual(sizesOf(ROOT), sizesOf(resize(dock(ROOT), 'right', { secondPx: 700 }).root));
+  assert.equal(sizesOf(ROOT), sizesOf(fold(dock(ROOT), 'tree', true).root), 'folding is no size given');
+});

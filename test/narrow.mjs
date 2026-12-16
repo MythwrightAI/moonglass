@@ -1,0 +1,89 @@
+// The dock in a narrow window (moonglass-172, decision 0186), on the demo: the middle keeps its least at every width, the panels
+// beside it giving way and then put away to a strip of their tabs' marks, the right one first; a mark, or opening a view
+// that is in one, shows the panel over the middle, the keyboard in it, and the same press or Esc puts it away again; the
+// middle is not moved by it; and the window wide again, the dock is as it was.
+//
+//   node test/narrow.mjs [address] [--accept]   the address defaults to http://127.0.0.1:7791 (./serve first)
+
+import { baselines } from '../src/check/baseline.mjs';
+import { launch, reporter, viewOpened, waitForBadge } from '../src/check/browser.mjs';
+
+const address = process.argv.slice(2).find((one) => !one.startsWith('--')) ?? 'http://127.0.0.1:7791';
+const { said, end } = reporter();
+const pictures = baselines('narrow', said);
+const browser = await launch();
+
+try {
+  const page = await browser.newPage({ viewport: { width: 1440, height: 860 }, colorScheme: 'dark' });
+  const errors = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  await page.goto(`${address}/?still&tier=full`);
+  await waitForBadge(page, '.line-badge');
+  await page.evaluate(() => window.moonglassDemo.app.openView('orders'));
+  await viewOpened(page, { letGo: true });
+  const state = () =>
+    page.evaluate(() => {
+      const dock = document.querySelector('.mg-workbench').getBoundingClientRect();
+      const of = (id) => { const box = document.querySelector(`[data-group="${id}"]`)?.getBoundingClientRect(); return box ? Math.round(box.width) : null; };
+      return { main: of('main'), left: of('left') ?? of('navigator'), strips: document.querySelectorAll('[data-away]').length, over: document.querySelector('.mg-part-over:not([data-presence="leaving"])') !== null, out: [...document.querySelectorAll('[data-group]')].some((one) => one.getBoundingClientRect().right > dock.right + 1) };
+    });
+  const size = async (width) => {
+    await page.setViewportSize({ width, height: 860 });
+    await viewOpened(page);
+    return state();
+  };
+  const wide = await state();
+  const seen = [];
+  for (const width of [1280, 1100, 980, 900, 820, 740, 660, 600]) seen.push({ width, ...(await size(width)) });
+  const least = Math.min(...seen.map((one) => one.main));
+  said(wide.strips === 0 && least >= 359, `from 1440 to 600 px the middle is never under its least, 360 px (${seen.map((one) => `${one.width}: ${one.main}`).join(', ')})`);
+  const counts = seen.map((one) => one.strips);
+  said(counts.every((one, n) => n === 0 || one >= counts[n - 1]) && counts.at(-1) === 2 && counts.includes(1) && seen.every((one) => !one.out), `the panels are put away one at a time, and nothing stands outside the window (${counts.join(', ')})`);
+
+  // By a mark, and away by it again.
+  const before = await size(760);
+  const mark = page.locator('[data-away] .mg-fold-tab').first();
+  const name = await mark.getAttribute('aria-label');
+  await mark.click();
+  await page.waitForSelector('.mg-part-over[data-presence="shown"]');
+  await viewOpened(page);
+  const shown = await state();
+  const held = await page.evaluate(() => Boolean(document.activeElement?.closest('.mg-part-over')));
+  said(shown.over && held && shown.main === before.main && (await mark.getAttribute('aria-expanded')) === 'true', `${name}'s mark shows its panel over the middle, which is not moved (${before.main} then ${shown.main} px), the keyboard in it`);
+  await page.mouse.move(400, 850);
+  await pictures.look(page, 'dock-narrow');
+  await mark.click();
+  await page.waitForFunction(() => !document.querySelector('.mg-part-over'));
+  await mark.click();
+  await page.waitForSelector('.mg-part-over[data-presence="shown"]');
+  await page.keyboard.press('Escape');
+  const escaped = await page.waitForFunction(() => !document.querySelector('.mg-part-over'), null, { timeout: 3000 }).then(() => true, () => false);
+  said(escaped, 'the same mark puts it away again, and so does Esc');
+
+  // A view in it that is opened by the palette, or anything else, is shown.
+  await page.evaluate(() => window.moonglassDemo.app.openView('notes'));
+  const opened = await page.waitForFunction(() => document.querySelector('.mg-part-over [data-view="notes"]')?.contains(document.activeElement), null, { timeout: 3000 }).then(() => true, () => false);
+  said(opened, 'a view that is in it, opened by anything, is shown over the middle with the keyboard in it');
+
+  const again = await size(1440);
+  said(again.strips === 0 && !again.over && again.main === wide.main, `wide again, the dock is as it was (${again.main} px, ${wide.main} before)`);
+  // A person's own drag of an edge is what the middle is to be: the least undoes none of it.
+  await size(900);
+  const edge = await page.locator('[data-split="s-drawer"] > .mg-edge').boundingBox();
+  await page.mouse.move(edge.x + edge.width / 2, edge.y + 200);
+  await page.mouse.down();
+  await page.mouse.move(edge.x - 160, edge.y + 200, { steps: 6 });
+  await page.mouse.up();
+  await viewOpened(page);
+  const dragged = await state();
+  said(dragged.main < 300 && dragged.strips === 0, `an edge dragged so that the middle is narrower than its least stays where it was let go (${dragged.main} px)`);
+  await page.evaluate(() => window.moonglassDemo.app.tokens.apply({ 'dock-middle': 0 }));
+  const off = await size(760);
+  said(off.strips === 0, 'with the least at 0 nothing is put away');
+  said(errors.length === 0, `no page errors (${errors.join('; ') || 'none'})`);
+} catch (error) {
+  said(false, error.message.split('\n')[0]);
+} finally {
+  await browser.close();
+}
+process.exit(end('narrow'));

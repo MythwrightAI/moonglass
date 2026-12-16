@@ -4,6 +4,12 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.222.0 (2026-12-16)
+
+- **In a narrow window the middle of the dock keeps 360 px** (moonglass-172, decision 0186): the panels beside it give way, and then
+  are put away one at a time to a strip of their tabs' marks, each shown over the middle by its mark or as a view in it is opened.
+  The layout kept is untouched. `app.tokens.apply({ 'dock-middle': 0 })` leaves the dock as it was.
+
 ## 0.221.0 (2026-12-16)
 
 - **A bubble or a petal caught in a gap of the content narrower than itself is let go** (moonglass-173): it had no way out and stood

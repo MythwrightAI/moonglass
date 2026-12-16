@@ -938,6 +938,29 @@ kbd {
   align-items: stretch;
 }
 
+/* A panel put away in a narrow window (decision 0186), shown over the middle beside its strip. Its edge is the drawer's. */
+.mg-split[data-narrow='away'] {
+  position: relative;
+}
+
+.mg-split[data-narrow='away'] > .mg-edge {
+  pointer-events: none;
+}
+
+.mg-part-over.mg-viewdrawer-left {
+  left: calc(var(--mg-away-strip) + var(--mg-dock-edge, 8px));
+}
+
+.mg-part-over.mg-viewdrawer-right {
+  right: calc(var(--mg-away-strip) + var(--mg-dock-edge, 8px));
+}
+
+.mg-fold-tab[aria-expanded='true'] {
+  border-color: var(--mg-line-strong);
+  background: var(--mg-raised-solid);
+  color: var(--mg-text);
+}
+
 .mg-fold-strip {
   display: flex;
   flex-direction: column;

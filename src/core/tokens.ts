@@ -156,6 +156,8 @@ export const KIT_TOKENS: readonly Token[] = [
   // The dock's tabs (gap 205): each as wide as its words (up to 220 px), or all one width as Mythwright's window has them,
   // narrower together as more are opened down to 76 px, where the row scrolls.
   { id: 'tab-sizing', kind: 'choice', says: "The dock's tabs: each as wide as its words, or all one width, narrower together as more are opened", init: 'words', choices: ['words', 'even'], css: '--mg-tab-sizing', values: { words: 'words', even: 'even' } },
+  // The dock in a narrow window (decision 0186): the panels beside the middle give way, and then are put away.
+  { id: 'dock-middle', kind: 'px', says: 'The least the middle of the dock keeps as its window narrows, its panels giving way and then put away to a strip; 0 lets them squeeze it', init: 360, least: 0, most: 1200, css: '--mg-dock-middle' },
   // The dock's main viewport (decision 0164): its panels lying over it, so moving them never rescales it, or beside it.
   { id: 'viewport', kind: 'choice', says: "The dock's main viewport: under its panels, which lie over it and never rescale it, or beside them in the room they leave", init: 'over', choices: ['over', 'beside'], css: '--mg-viewport', values: { over: 'over', beside: 'beside' } },
   { id: 'tab-width', kind: 'px', says: "The width of each of the dock's tabs where they are all one width, while there is room", init: 220, least: 76, most: 400, css: '--mg-tab-width' },

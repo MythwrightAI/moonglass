@@ -326,6 +326,20 @@ export class MoonGlass {
 
   private folding: ReturnType<typeof setTimeout> | undefined;
 
+  /**
+   * The views in panels the dock has put away for want of room (decision 0186), each with the split whose part it is in:
+   * `Workbench` says them as its window narrows and widens.
+   */
+  away: ReadonlyMap<string, string> = new Map();
+  /** The split whose panel put away is shown over the middle just now, or none. */
+  shownAway: string | null = null;
+
+  /** Shows a panel put away over the middle (and `view` in it), or none. */
+  showAway(split: string | null, view?: string): void {
+    this.shownAway = split;
+    this.setDock((was) => (view ? activate(was, view) : { ...was }));
+  }
+
   /** Draws a group's tab strip, or not (decision 0070): a group with none shows one view at a time in place. */
   stripGroup(id: string, on: boolean): void {
     this.setDock((was) => withStrip(was, id, on));
@@ -410,6 +424,9 @@ export class MoonGlass {
     const home = this.views.get(id)?.home;
     if (this.places.mode === 'in-place' && (home === undefined || home === this.places.group) && !groupOf(this.dock.root, id)) this.places.go(this.places.addressOf(id), 'here');
     else this.setDock((was) => open(was, id, home));
+    // In a panel put away for want of room, it is shown over the middle.
+    const split = this.away.get(id);
+    if (split !== undefined && this.shownAway !== split) this.showAway(split);
     // Given in the next frame, as the view is drawn, unless the keyboard has gone somewhere chosen since (0056), or is in
     // the view already: a field of it given the keyboard in between (even the one that held it before the view was
     // shown again) keeps it. Given still: the view opens where it stands (its top, or where it was left), never scrolled

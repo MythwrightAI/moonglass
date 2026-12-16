@@ -96,6 +96,8 @@ try {
   await page.waitForFunction((strip) => document.querySelector(`${strip} .mg-tab`).getBoundingClientRect().width < 219, strip, { timeout: 3000 }).catch(() => {});
   const narrow = await read();
   said(narrow.widths.every((one) => near(one, narrow.widths[0])) && narrow.widths[0] < 220 && narrow.widths[0] >= 76, `narrower together as the window narrows (${narrow.widths.join(', ')})`);
+  // The dock as Mythwright's window has it, its panels squeezing the middle (a narrow window puts them away, 0186).
+  await page.evaluate(() => window.moonglassDemo.app.tokens.apply({ 'dock-middle': 0 }));
   await page.setViewportSize({ width: 560, height: 1000 });
   await page.waitForFunction((strip) => document.querySelector(`${strip} .mg-tab`).getBoundingClientRect().width < 77, strip, { timeout: 3000 }).catch(() => {});
   const least = await read();

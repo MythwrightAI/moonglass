@@ -69,6 +69,16 @@
   overflow: auto;
 }
 
+.mg-viewdrawer-bare {
+  display: flex;
+  padding: 0;
+  overflow: hidden;
+}
+
+.mg-viewdrawer-bare > * {
+  flex: 1;
+}
+
 .mg-viewdrawer-foot {
   flex: none;
   padding: calc(10px * var(--mg-density)) calc(16px * var(--mg-density));

@@ -37,6 +37,10 @@ export interface ViewDrawerProps {
   closeKey?: string;
   head?: ComponentChildren;
   foot?: ComponentChildren;
+  /** No head, no × and no room round what it holds, which has its own: a panel of the dock put away (`narrow.ts`). */
+  bare?: boolean;
+  /** In a room narrower than this it comes up from the bottom (560); 0 keeps it at its edge however narrow. */
+  sheetBelow?: number;
   class?: string;
   children?: ComponentChildren;
 }
@@ -47,7 +51,7 @@ const PLAIN_SIZE = 380;
  * A drawer over a view with one thing's details: it slides in from an edge beside the rest, its width dragged.
  * @also detail panel, details of one thing, record opened beside a list, side panel, inspector, open a row
  */
-export function ViewDrawer({ at, onClose, label, edge = 'right', size = PLAIN_SIZE, onSize, least = DRAWER_LEAST, closes, closeKey, head, foot, class: own, children }: ViewDrawerProps) {
+export function ViewDrawer({ at, onClose, label, edge = 'right', size = PLAIN_SIZE, onSize, least = DRAWER_LEAST, closes, closeKey, head, foot, bare = false, sheetBelow, class: own, children }: ViewDrawerProps) {
   const panel = useRef<HTMLElement>(null);
   const opener = useRef<HTMLElement | null>(null);
   // What it last showed goes out with it.
@@ -55,7 +59,7 @@ export function ViewDrawer({ at, onClose, label, edge = 'right', size = PLAIN_SI
   if (at !== null) last.current = { at, head, foot, children };
   const [room, setRoom] = useState({ width: 0, height: 0 });
   const [dragged, setDragged] = useState<number | null>(null);
-  const stands = drawerEdge(edge, room.width);
+  const stands = drawerEdge(edge, room.width, sheetBelow);
   const across = stands === 'left' || stands === 'right';
   const shown = usePresence(at !== null, { kind: 'drawer', edge: stands });
   const changed = useChanged(at);
@@ -160,13 +164,15 @@ export function ViewDrawer({ at, onClose, label, edge = 'right', size = PLAIN_SI
               }}
             />
           )}
-          <header class="mg-viewdrawer-head">
-            <div class="mg-viewdrawer-heading" key={drawn.at} data-changed={changed || undefined}>
-              {drawn.head}
-            </div>
-            <DrawerCloser closes={closes} closeKey={closeKey} name={label} edge={stands} onPress={onClose} />
-          </header>
-          <div class="mg-viewdrawer-body" key={drawn.at} data-changed={changed || undefined}>
+          {!bare && (
+            <header class="mg-viewdrawer-head">
+              <div class="mg-viewdrawer-heading" key={drawn.at} data-changed={changed || undefined}>
+                {drawn.head}
+              </div>
+              <DrawerCloser closes={closes} closeKey={closeKey} name={label} edge={stands} onPress={onClose} />
+            </header>
+          )}
+          <div class={`mg-viewdrawer-body${bare ? ' mg-viewdrawer-bare' : ''}`} key={drawn.at} data-changed={changed || undefined}>
             {drawn.children}
           </div>
           {drawn.foot && <footer class="mg-viewdrawer-foot">{drawn.foot}</footer>}

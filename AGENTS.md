@@ -520,6 +520,8 @@ the shots `written-table` and `written-chart`),
 arrows and Enter, a narrow room; the shot `cell-grids`),
 `node test/frozen.mjs` (a table frozen up to a column: what stays and what passes under it unseen, widened, by the keys, in a
 narrow room, undone; the shot `frozen-columns`),
+`node test/narrow.mjs` (the dock from 1440 to 600 px: the middle's least, panels giving way and put away, shown over it by a mark
+or as a view is opened, and as it was once wide; the shot `dock-narrow`),
 `node test/liveparts.mjs` (a part put into the running demo, its changed code in its place with what it held, code that
 throws never put in, one from another address refused),
 `node test/openers.mjs` (everything that opens something, in every view of the demo, the starter and every template,
@@ -530,7 +532,7 @@ a page to the dock's edges, and the Inbox's count gone once read; the shot `fram
 `node test/desktop.mjs` (the frame's desktop chrome as the desktop window frames the demo: nothing in a browser, the
 top claimed, the three buttons flush with the corner and no Tab stops, the palette's commands for them, drag regions, edges, maximised, macOS's room kept; and what the window adds to the page: links handed outside by a press alone, full screen and a file saved said) and
 `node test/shots.mjs` (the tabs in every look and the starter, into `docs/shots/`; look at them, and commit them).
-All one hundred and eighty-three use `src/check/browser.mjs`.
+All one hundred and eighty-four use `src/check/browser.mjs`.
 
 **Shots are held to baselines** (0026): every shot a check takes is compared with its baseline in
 `docs/shots/baseline/` as a person sees it (anti-aliasing forgiven, canvases and running figures hidden), and the
@@ -637,6 +639,8 @@ never a deletion.
   whatever lists commands asks `isListed`.
 - **The dock's main viewport lies under its panels** (0164): `Workbench`'s `main` names it and `viewport` (or the
   token) says `over` or `beside`; a surface fits into `roomOf` and draws what stays put in `keptOf`.
+- **The middle of the dock keeps a least** (0186), `dock-middle`: in a narrow window the panels beside it give way and are put away to a
+  strip (`src/core/narrow.ts`), never by changing the layout kept.
 - **A guided tour is data** (0165): `readTour`'s steps, each lighting its target or its `light` (moonglass-144), waiting for Next unless Autoplay is ticked (0178), played by `TourPlayer` over a page, in a frame of no origin
   through `framedTourPage` and the page's `bridgeTour` (a template's in `TEMPLATE_TOUR_WORD`), or over its own page.
 - **An editor template is data plus parts** (0017): its panels, dock and options as data (`info.ts`, pure, tested
