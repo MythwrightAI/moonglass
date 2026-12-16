@@ -817,3 +817,21 @@
   display: flex;
   gap: 8px;
 }
+
+/* The Tabs block (demo/tabsblock.tsx, gap 309): a page's words at 14 px with a tabs block under its heading. */
+.demo-tabsblock {
+  max-width: 720px;
+  padding: 20px 28px 80px;
+  font-size: calc(14px * var(--mg-size));
+}
+
+.demo-tabsblock-head {
+  margin: 0 0 8px;
+  font-size: calc(18px * var(--mg-size));
+  font-weight: 600;
+}
+
+.demo-tabsblock-empty {
+  margin: 0;
+  color: var(--mg-faint);
+}

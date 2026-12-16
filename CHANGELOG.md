@@ -4,6 +4,17 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.235.0 (2026-12-16)
+
+- **`TabsBlock`: a page's tabs as Mythwright's page draws a tabs block** (gap 309): a row of their names over a rule 1 px across the
+  block, each tab 32 px tall at 14 px on 23.52 and 500, dim; the one open at 600 in the words' ink, a line of that ink 2 px under it
+  (the kit's mark, which glides); one tab's words under the row, and every tab under its name when printed. With `edit` its tabs
+  are written where they stand, each change the app's: F2 or a double press writes a name over its tab (Enter keeps it, Esc
+  leaves it), a + after the last adds one named as it comes, Alt and an arrow move one and a tab carried lands where its line
+  shows, and a right press or the menu key opens Rename, Move left, Move right and Remove. A tab that holds words is asked of
+  before it goes, and the last never goes. Names are kept apart by a number (`tabName`). The demo's Tabs block; the shot
+  `tabs-block`.
+
 ## 0.234.0 (2026-12-16)
 
 - **`Prose links`: a link the app draws** (gap 310): handed each link (where it goes, its title, its words, and whether an `@`

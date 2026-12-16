@@ -36,6 +36,8 @@ export { labelsLaid, pageRule, PAPERS, paperOf, printScale, sheetOf } from '../c
 export type { Orientation, Paper } from '../core/print.ts';
 export { MarkdownEditor } from './markdowneditor.tsx';
 export type { MarkdownEditorProps, WrittenView } from './markdowneditor.tsx';
+export { TabsBlock } from './tabsblock.tsx';
+export type { TabsBlockEdits, TabsBlockProps, TabsBlockTab } from './tabsblock.tsx';
 export { changedPart, lineKindAt, listGoesOn, taskTicked, wordsIn } from '../core/markdownwrite.ts';
 export { CurveEditor } from './curve.tsx';
 export type { CurveEditorProps } from './curve.tsx';

@@ -459,6 +459,11 @@ with a library's mark, alike at flat; the shot `mention-chips`),
 over and under, 20 px apart and as wide as each other, a column's blocks 8 px apart, three even, one over another in a box
 under 560 px with no handle; the handle dragged 100 px with the app told once as it is let go, Esc putting it back, → 2%,
 Shift+→ 8% and Home by the keys, alike at flat; the shot `page-columns`),
+`node test/tabsblock.mjs` (the Tabs block in grid iron: a page's tabs as Mythwright's page draws them, a row of tabs 32 px
+tall at 14 px on 23.52 over a rule across the block, the one open at 600 in the words' ink with a line of it under it, the rest
+dim; → and Enter; F2 and a double press naming a tab over it, Enter and Esc; + adding one named as it comes; Alt and ← and a
+tab carried moving one; a right press's Rename, Move right and Remove, one holding words asked of first; the shot
+`tabs-block`),
 `node test/coderuns.mjs` (the Code runs in grid iron: a block's Run as Mythwright's under its code, at 12.5 px with a bar
 28 px tall, how it ended in the words' ink or the error ink, what it printed in a box 6 by 10 px in at most 260 px tall,
 the hidden tests; Run by Enter and Space keeping the keyboard, a question asked first with the keyboard on Run it and Esc
@@ -549,7 +554,7 @@ a page to the dock's edges, and the Inbox's count gone once read; the shot `fram
 `node test/desktop.mjs` (the frame's desktop chrome as the desktop window frames the demo: nothing in a browser, the
 top claimed, the three buttons flush with the corner and no Tab stops, the palette's commands for them, drag regions, edges, maximised, macOS's room kept; and what the window adds to the page: links handed outside by a press alone, full screen and a file saved said) and
 `node test/shots.mjs` (the tabs in every look and the starter, into `docs/shots/`; look at them, and commit them).
-All one hundred and eighty-eight use `src/check/browser.mjs`.
+All one hundred and eighty-nine use `src/check/browser.mjs`.
 
 **Shots are held to baselines** (0026): every shot a check takes is compared with its baseline in
 `docs/shots/baseline/` as a person sees it (anti-aliasing forgiven, canvases and running figures hidden), and the
@@ -619,7 +624,7 @@ never a deletion.
   `wearLooks`, dark, light or following the system by `wearAppearance`, every look both and `system` the first (0158),
   the switch's words and order the app's by `order` and `names` (moonglass-124); **a refusal or an error is drawn in `var(--mg-error)`** (0066), and a button that removes is `mg-button danger`, plain at rest and in that ink only pointed at or with the keyboard (0190). **Markdown is drawn by `Prose`** from plain values, never as HTML, and written in a `MarkdownEditor` beside how it reads (0187); an image only through the app's
   `resolveImage` (0062), a fenced block of a language the app knows by its `fences` (moonglass-125), a table seen as a chart by its reader with `charts` (0185); a link the app draws by `links`, a mention written `@[words](address)` among them (gap 310); a mention of a person, agent, page or
-  card a `MentionChip`, drawn through a mark or in a field, who it is and what it opens the app's (0168); a page's blocks in columns a `LayoutColumns`, its widths the
+  card a `MentionChip`, drawn through a mark or in a field, who it is and what it opens the app's (0168); a page's tabs a `TabsBlock`, written where they stand with `edit` (gap 309); a page's blocks in columns a `LayoutColumns`, its widths the
   app's as shares, moved by a handle or the keys and stacked when narrow (0169); a block of code's Run a `CodeRun` under
   Prose's own code through a fence's `code`, the app running it, asking first or refusing (0170); a diagram a `DiagramView` of what the app
   read its text into, laid out by `layDiagram`, opened whole with the keys of every surface (0171); a 3D model a `ModelStage`
