@@ -518,6 +518,8 @@ template, a drawing's words measured as they are drawn; and a chart's numbers cl
 the shots `written-table` and `written-chart`),
 `node test/cellgrid.mjs` (grids of cells in colours: each as strong as its value in either look, what it says beside it, the
 arrows and Enter, a narrow room; the shot `cell-grids`),
+`node test/frozen.mjs` (a table frozen up to a column: what stays and what passes under it unseen, widened, by the keys, in a
+narrow room, undone; the shot `frozen-columns`),
 `node test/liveparts.mjs` (a part put into the running demo, its changed code in its place with what it held, code that
 throws never put in, one from another address refused),
 `node test/openers.mjs` (everything that opens something, in every view of the demo, the starter and every template,
@@ -528,7 +530,7 @@ a page to the dock's edges, and the Inbox's count gone once read; the shot `fram
 `node test/desktop.mjs` (the frame's desktop chrome as the desktop window frames the demo: nothing in a browser, the
 top claimed, the three buttons flush with the corner and no Tab stops, the palette's commands for them, drag regions, edges, maximised, macOS's room kept; and what the window adds to the page: links handed outside by a press alone, full screen and a file saved said) and
 `node test/shots.mjs` (the tabs in every look and the starter, into `docs/shots/`; look at them, and commit them).
-All one hundred and eighty-two use `src/check/browser.mjs`.
+All one hundred and eighty-three use `src/check/browser.mjs`.
 
 **Shots are held to baselines** (0026): every shot a check takes is compared with its baseline in
 `docs/shots/baseline/` as a person sees it (anti-aliasing forgiven, canvases and running figures hidden), and the

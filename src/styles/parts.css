@@ -652,7 +652,7 @@
   width: var(--mg-cols-width);
 }
 
-.mg-table-head .mg-cell {
+.mg-table-head .mg-cell:where(:not(.mg-frozen, .mg-held)) {
   position: relative;
 }
 

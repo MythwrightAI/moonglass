@@ -17,6 +17,7 @@ import { moveItem } from '../core/drag.ts';
 import type { MenuItem } from '../core/menu.ts';
 import type { Colour, ColourRule, ViewLayout } from '../core/layouts.ts';
 import { COLOURS, dateField, LAYOUT_NAMES, LAYOUTS, titleField } from '../core/layouts.ts';
+import { frozenUpTo } from '../core/frozen.ts';
 import { totalName, totalsFor, totalSaid } from '../core/totals.ts';
 import type { Op, Rule, View } from '../core/views.ts';
 import type { Picked } from '../core/picking.ts';
@@ -32,7 +33,7 @@ import { Cards, type CardsProps } from './gallery.tsx';
 import { Popover, Select } from './fields.tsx';
 import type { RowKey } from './rowkey.ts';
 import { KIND_GLYPH, TableView } from './table.tsx';
-import type { TableLookProps } from './table.tsx';
+import type { TableLookProps } from './tablelook.ts';
 import { Glide } from './glide.tsx';
 import { Glyph } from './glyphs.tsx';
 import { FindWords, IconButton, openMenuOf, ViewTabs, ViewTools } from './head.tsx';
@@ -294,6 +295,7 @@ export function TableViews({ app, source, label, views: given, onViews, onOpen, 
                 },
               ]
             : []),
+          current.frozen === id ? { id: 'unfreeze', label: 'Unfreeze', ...marked('lock'), run: () => alter({ frozen: undefined }) } : { id: 'freeze', label: 'Freeze up to here', ...marked('lock'), run: () => alter({ frozen: id }) },
           { kind: 'separator' },
           { id: 'left', label: 'Move left', ...marked('left'), disabled: at <= 0, run: () => move(-1) },
           { id: 'right', label: 'Move right', ...marked('right'), disabled: at >= ordered.length - 1, run: () => move(1) },
@@ -613,7 +615,7 @@ export function TableViews({ app, source, label, views: given, onViews, onOpen, 
       )}
       {!own && (
       <div class="mg-views-table" data-layout={layout}>
-        {layout === 'table' && <TableView key={view.id} rowKey={rowKey} {...look} totals={totals ?? look?.totals} foot={footOf ? footOf(shown, heldOf(viewed)) : look?.foot} source={viewed} label={label} app={app} headMenu={menus.column} headPress={Boolean(columnMenu)} picked={picked} onPick={setPicked} onOpen={onOpen ? opened : undefined} />}
+        {layout === 'table' && <TableView key={view.id} rowKey={rowKey} {...look} frozen={frozenUpTo(viewed.fields, shown.frozen)} totals={totals ?? look?.totals} foot={footOf ? footOf(shown, heldOf(viewed)) : look?.foot} source={viewed} label={label} app={app} headMenu={menus.column} headPress={Boolean(columnMenu)} picked={picked} onPick={setPicked} onOpen={onOpen ? opened : undefined} />}
         {(layout === 'gallery' || layout === 'list') && (
           <Cards key={`${view.id}-${layout}`} {...(layout === 'gallery' ? layoutLook?.card : undefined)} shown={viewed.shown()} colourAt={viewed.colourAt} fields={shownFields} title={title} label={label} rowKey={rowKey} list={layout === 'list'} picked={picked} onPick={setPicked} onOpen={opened} />
         )}

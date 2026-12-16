@@ -2657,6 +2657,12 @@ sketchPicture(list, { width: 640, height: 400, ground: '#0d1324' });
 
 `test/totals.test.ts`; `test/totals.mjs`, shot `totals`.
 
+## Columns that stay
+
+A view with `frozen: 'part'` is frozen up to that column: it and those before it stay at the left as the rest are scrolled
+sideways. A column's menu has Freeze up to here and Unfreeze, and it is a change of the view like any other. A `TableView` with
+no views is told how many: `frozen={2}`. As many stay as leave the rest a third of the room. `test/frozen.mjs`.
+
 ## Two questions in a line of code
 
 ```tsx

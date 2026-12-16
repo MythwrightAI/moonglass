@@ -1,7 +1,7 @@
 /* A table's cells being chosen and edited (preact/table.tsx). The chosen cell's mark and the editor's glow are tokens
    tiered.css draws at full only; calm motion (data-motion="calm") makes every change instant, as everywhere. */
 
-.mg-table .mg-cell {
+.mg-table .mg-cell:where(:not(.mg-frozen, .mg-held)) {
   position: relative;
 }
 
@@ -588,4 +588,39 @@ button.mg-linked-row:hover {
 
 .mg-total-said {
   font-variant-numeric: tabular-nums;
+}
+
+/* A table's first columns that stay as the rest are scrolled sideways (moonglass-107), with a line after the last. Scrolled,
+   they and the numbers are solid, with what their row wears laid over them, so that nothing is seen passing under. */
+.mg-held {
+  position: sticky;
+  z-index: 1;
+}
+
+.mg-table[data-scrolled] :is(.mg-held, .mg-frozen) {
+  background: linear-gradient(var(--mg-row-tint, transparent), var(--mg-row-tint, transparent)), var(--mg-held-ground, linear-gradient(var(--mg-head-bg), var(--mg-head-bg)), var(--mg-bg));
+}
+
+.mg-held-last {
+  box-shadow: inset -1px 0 0 var(--mg-line-strong);
+}
+
+.mg-group[data-ground='page'] :is(.mg-held, .mg-frozen) {
+  --mg-held-ground: var(--mg-page-ground, linear-gradient(var(--mg-head-bg), var(--mg-head-bg)), var(--mg-bg));
+}
+
+.mg-row:hover {
+  --mg-row-tint: var(--mg-hover, rgba(255, 255, 255, 0.03));
+}
+
+.mg-row[data-colour] {
+  --mg-row-tint: color-mix(in srgb, var(--mg-tint) 9%, transparent);
+}
+
+.mg-row-picked {
+  --mg-row-tint: color-mix(in srgb, var(--mg-accent) 8%, transparent);
+}
+
+.mg-row[aria-selected='true'] {
+  --mg-row-tint: color-mix(in srgb, var(--mg-accent) 10%, transparent);
 }

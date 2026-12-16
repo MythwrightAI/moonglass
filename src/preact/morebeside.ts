@@ -4,6 +4,8 @@
 
 /** Says on a box whether there is more of it to the right, and how wide its own scrollbar is, which does not fade. */
 export function moreBeside(box: HTMLElement): void {
+  // Scrolled at all, what stays at its left has something under it (`data-scrolled`).
+  if ((Math.abs(box.scrollLeft) > 0) !== (box.dataset.scrolled !== undefined)) box.toggleAttribute('data-scrolled');
   const more = box.scrollWidth - box.clientWidth - Math.abs(box.scrollLeft) > 1;
   if (more === (box.dataset.more !== undefined)) return;
   if (!more) return void delete box.dataset.more;

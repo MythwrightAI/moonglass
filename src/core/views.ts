@@ -56,6 +56,8 @@ export interface View {
   span?: Span;
   /** What is said under a column, by its id: its sum, its average, how many are filled in (`core/totals.ts`). */
   totals?: Readonly<Record<string, Total>>;
+  /** The column it is frozen up to, by its id: that one and those before it stay as the rest are scrolled sideways. */
+  frozen?: string;
   /** Colours given to the rows that keep to rules, the first a row keeps to winning. */
   colours?: readonly ColourRule[];
 }

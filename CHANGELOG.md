@@ -4,6 +4,14 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.220.0 (2026-12-16)
+
+- **A table's first columns stay while the rest are scrolled sideways** (moonglass-107): a view is frozen up to a column
+  (`frozen` in its data, Freeze up to here and Unfreeze in the column's menu), or a `TableView` by how many (`frozen`). As many of
+  them stay as leave the rest a third of the room, so a narrow panel still scrolls.
+- **The column of numbers stays again** as a table is scrolled sideways: a rule that came with the editing of cells had taken that from it.
+- What a table is given is written in `src/preact/tablelook.ts`; the names an app imports are as they were.
+
 ## 0.219.0 (2026-12-16)
 
 - **`CellGrid`**: a grid of cells in colours (moonglass-165), each as strong as its value or in the colour of its kind: an hour of a
