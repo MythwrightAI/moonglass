@@ -156,3 +156,45 @@ test('a quiet heading is never chosen or typed to, and an item with words under 
   assert.equal(menuStep(listed, 1, 'ArrowUp'), 2);
   assert.equal(menuStep(listed, -1, 'Home'), 1);
 });
+
+test('a menu asked for again with no new press is the same opening, and asked for by another press or elsewhere a new one', () => {
+  const menus = new Menus();
+  const [one, other] = [{}, {}];
+  let pressing: { element: object } | null = null;
+  menus.pressing = () => pressing;
+  menus.add({ id: 'models', title: 'Models', items: () => [{ id: 'a', label: 'A' }] });
+  const at = { x: 10, y: 10 };
+  const opening = () => menus.open?.opening;
+  // From a button, its lines coming while it is open: in the same press, and after it, wherever the button is now.
+  pressing = { element: one };
+  menus.show('models', at);
+  const first = opening();
+  menus.show('models', at);
+  pressing = null;
+  menus.show('models', { x: 10, y: 14 });
+  assert.equal(opening(), first);
+  pressing = { element: other };
+  menus.show('models', at);
+  assert.notEqual(opening(), first);
+  // Opened by somebody who says from what, and asked for again by nobody: drawn anew, and not closed.
+  menus.hide();
+  pressing = null;
+  menus.show('models', at, null, false, { from: one });
+  const handed = opening();
+  menus.show('models', at);
+  assert.equal(opening(), handed);
+  // At a point, with nothing pressed: the same point is the same opening, and another is another.
+  menus.hide();
+  pressing = null;
+  menus.show('models', at);
+  const there = opening();
+  menus.show('models', at);
+  assert.equal(opening(), there);
+  menus.show('models', { x: 90, y: 10 });
+  assert.notEqual(opening(), there);
+  // Closed and opened again, it is opened again.
+  const last = opening();
+  menus.hide();
+  menus.show('models', { x: 90, y: 10 });
+  assert.notEqual(opening(), last);
+});

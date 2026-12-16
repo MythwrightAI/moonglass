@@ -1,6 +1,6 @@
 // A first app (moonglass-166): the small whole app `panel.mjs new --app` makes has nothing wrong with it as it comes, its
 // types and tests with it, and a fault put into it is told. Opened as one page it is used: an item added by its key and
-// named, removed from a row's menu and brought back by Undo, there again after a reload, saved to a file. In a sandboxed
+// named, removed from a row's menu and brought back by Undo, a row pressed the while still opened, there again after a reload, saved to a file. In a sandboxed
 // frame, where nothing is kept and the system's own dialogs are refused, it says so and the file is still saved.
 //
 //   node test/firstapp.mjs     (it serves itself; the address the suite gives is not used)
@@ -65,6 +65,19 @@ try {
   await page.locator('.mg-toast button:has-text("Undo")').click();
   await page.waitForFunction(() => document.querySelectorAll('.mg-row:not(.mg-band)').length === 4);
   said(gone, "an item is removed from its row's menu, and Undo on the notice brings it back");
+
+  // A row that comes back above one being pressed moves it on, and the press is its still (moonglass-168).
+  await rows(page).nth(0).click({ button: 'right' });
+  await page.locator('[role="menuitem"]:has-text("Remove")').click();
+  await page.waitForFunction(() => document.querySelectorAll('.mg-row:not(.mg-band)').length === 3);
+  const tape = await page.locator('.mg-row:has-text("Filters for the paint booth")').boundingBox();
+  await page.mouse.move(tape.x + 120, tape.y + tape.height / 2);
+  await page.mouse.down();
+  await page.keyboard.press('Control+z');
+  await page.waitForFunction(() => document.querySelectorAll('.mg-row:not(.mg-band)').length === 4);
+  await page.mouse.up();
+  const open = await page.waitForFunction(() => document.querySelector('.stock-room-one input')?.value.startsWith('Filters'), undefined, { timeout: 5000 }).then(() => true, () => false);
+  said(open, 'a row pressed as another comes back above it is the one opened');
 
   await page.reload();
   await rows(page).first().waitFor();

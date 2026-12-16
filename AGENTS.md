@@ -589,6 +589,8 @@ never a deletion.
 - **A side menu or sheet is a drawer** (0011): registered in `app.drawers` (its command and key come with it) and
   drawn by `AppDrawer`, or `Drawer` for state the app keeps; never a panel of an app's own with its own focus rules.
   One thing's details over a view is a `ViewDrawer`, its size the app's to keep (0175); all slide by the `drawer` kind.
+- **A line has a key of its own, never its place** (moonglass-168): lines come and go under a pointer, and a press ends on what
+  it began on (`src/preact/heldpress.ts`) only where that line's element stays. Nothing open is made again to draw it anew.
 - **What opened it closes it** (0174): a part that opens something is put away through `usePutAway` (`src/preact/opener.ts`),
   `Popover` or `app.menus`, never by a listener of its own, and its button says `aria-haspopup` and `aria-expanded`.
 - **What opens and closes goes through presence** (0009): never `return null` the moment it is closed; wrap it in

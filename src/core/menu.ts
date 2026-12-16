@@ -197,7 +197,14 @@ export interface Opened {
   from?: object | null;
   /** The press that opened it: asked for again in the same one, it is the app drawing it anew, not a second press. */
   press?: object | null;
+  /** Which opening it is: the same number where it is only drawn anew, so that what is drawn stays and a press on it holds. */
+  opening?: number;
 }
+
+const sameAt = (a: Opened['at'], b: Opened['at']) => {
+  const of = (at: Opened['at']) => ('x' in at ? [at.x, at.y] : [at.left, at.top, at.width, at.height]);
+  return of(a).join() === of(b).join();
+};
 
 /**
  * A menu on a right click, a button's press or Shift+F10: the menus an app has, by name, and the one open, one at a time.
@@ -213,6 +220,7 @@ export class Menus {
   /** Whether the last one closed by a press on what opened it. */
   again = false;
   private opened: Opened | null = null;
+  private openings = 0;
   private heard = new Set<Heard>();
 
   add(spec: MenuSpec): () => void {
@@ -240,12 +248,16 @@ export class Menus {
     const now = this.pressing?.() ?? null;
     const from = how.from ?? now?.element ?? here?.from ?? null;
     const press = now ?? (how.from ? null : (here?.press ?? null));
-    if (here && from && here.from === from && (press === null || press !== here.press)) {
+    // Asked by a press, or by somebody who says what it is opened from; by neither, it is the app, with what has come.
+    const asked = now !== null || Boolean(how.from);
+    if (here && from && here.from === from && asked && (press === null || press !== here.press)) {
       this.hide();
       this.again = true;
       return true;
     }
-    this.opened = { id, context, at, byKeys, ...how, from, press };
+    // Drawn anew, and not opened again: the same thing asked for it in the same press, or where none did, at the same place.
+    const anew = here !== null && here.from === from && here.press === press && (from !== null || sameAt(here.at, at));
+    this.opened = { id, context, at, byKeys, ...how, from, press, opening: anew ? here.opening : (this.openings += 1) };
     this.tell();
     return true;
   }

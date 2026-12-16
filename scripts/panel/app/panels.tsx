@@ -29,7 +29,7 @@ export function Items({ app, work, rows }: { app: MoonGlass; work: Work; rows: T
   if (!work.items.length) return <p class="__name__-none">Nothing is in stock yet. Alt+N adds an item.</p>;
   const at = work.items.findIndex((one) => one.id === work.chosen);
   // `rowMenu` is the menu main.tsx adds: a right click, or the button at a row's end.
-  return <TableView app={app} source={rows} label="Items" chosen={at < 0 ? null : at} onChoose={(index) => work.choose(work.items[index]?.id ?? null)} rowMenu="item" rowMenuContext={(row) => String(row.id)} />;
+  return <TableView app={app} source={rows} label="Items" chosen={at < 0 ? null : at} onChoose={(index) => work.choose(work.items[index]?.id ?? null)} rowKey={(row) => String(row.id)} rowMenu="item" rowMenuContext={(row) => String(row.id)} />;
 }
 
 export function OneItem({ work }: { work: Work }) {

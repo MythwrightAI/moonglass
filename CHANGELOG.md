@@ -4,6 +4,18 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.205.0 (2026-12-15)
+
+A press ends on what it began on, though the lines under it are drawn anew (moonglass-168).
+
+- **A menu asked for again while it is open keeps its list and its lines**, where no new press asked: `app.menus.show` made the
+  whole list again, and a press in hand was lost with nothing said. The line lit stays lit by what it is and not by its number,
+  and `menus.open.opening` is the same number for the same opening.
+- **A line or a button moved on by what came above it, as it was pressed, still runs.** The browser gives that click to neither.
+  It holds in any list whose lines have keys of their own.
+- What a page's search finds is known by what it is, and not by its place, as results come. A table's rows are too, where the
+  app says what by (`rowKey`): without it they are known by their place, as they were.
+
 ## 0.204.0 (2026-12-15)
 
 A first app in minutes: one page for its writer, a small whole app to begin from, and a list that finds what is no part

@@ -187,6 +187,11 @@ export interface TableProps {
   picked?: Picked;
   /** Told the rows chosen as a click, Ctrl, Shift or the keys change them. */
   onPick?: (next: Picked) => void;
+  /**
+   * What a row is known by, whatever its place: given where rows come above others while the table is looked at (a feed, a
+   * log), so that a press begun on a row ends on it. Each its own; a row's place where none is given.
+   */
+  rowKey?: (row: Row, index: number) => string;
   /** A row opened: Enter, or a double press, on a cell that is not to be edited (a cell that is, is edited). */
   onOpen?: (row: Row, index: number) => void;
 }
@@ -227,7 +232,7 @@ const idOf = (label: string) => label.replace(/[^A-Za-z0-9_-]/g, '-');
  * @not its rows are not put in order by dragging, and it has no row of totals: both are the app's.
  */
 export function TableView(props: TableViewProps) {
-  const { source, label, onChoose, chosen: asked, follow = false, onWidths, app, headMenu, headPress, picked = NOTHING_PICKED, onPick, onOpen } = props;
+  const { source, label, onChoose, chosen: asked, follow = false, onWidths, app, headMenu, headPress, picked = NOTHING_PICKED, onPick, onOpen, rowKey } = props;
   const { onAddField, foot, cell: drawCell, headIcon, rowMenu, rowMenuContext, rowTools = [], bandCount, sub, subTone, bandRows, cards, toolsPinned, openButton, under: rowUnder, underLead } = props;
   // Narrower than the app says, each row is a card (gap 56): no numbers, nothing to fill the width or add a field.
   const [boxWidth, setBoxWidth] = useState(Number.POSITIVE_INFINITY);
@@ -838,7 +843,7 @@ export function TableView(props: TableViewProps) {
           };
           return (
             <div
-              key={isNew ? 'new' : index}
+              key={isNew ? 'new' : ((row && rowKey?.(row, index)) ?? index)}
               id={`row-${label}-${index}`}
               class={`mg-row${isNew ? ' mg-row-new' : ''}${isPicked ? ' mg-row-picked' : ''}${underRows.has(index) ? ' mg-row-roomed' : ''}`}
               role="row"

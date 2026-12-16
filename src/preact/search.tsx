@@ -252,6 +252,13 @@ export function SearchInPage({ app, today, label = 'Search everything', placehol
       found[chosen].open();
     }
   };
+  // Each line by what it is, and not by its place: what is found comes a source at a time, and a press on one lasts.
+  const seen = new Map<string, number>();
+  const keys = found.map((one) => {
+    const times = (seen.get(one.id) ?? 0) + 1;
+    seen.set(one.id, times);
+    return times > 1 ? `${one.id}-${times}` : one.id;
+  });
   const words = (text: string) => markedFound(text, asked).map((piece, i) => (piece.marked ? <mark key={i}>{piece.text}</mark> : piece.text));
   return (
     <div class="mg-search-page">
@@ -293,7 +300,7 @@ export function SearchInPage({ app, today, label = 'Search everything', placehol
             </div>
           ))}
           {found.map((one, i) => (
-            <button key={`${i}-${one.id}`} id={`${list.current}-${i}`} type="button" class="mg-search-page-hit" role="option" aria-selected={i === chosen} tabIndex={-1} onPointerMove={() => i !== chosen && setAt(i)} onClick={() => one.open()}>
+            <button key={keys[i]} id={`${list.current}-${i}`} type="button" class="mg-search-page-hit" role="option" aria-selected={i === chosen} tabIndex={-1} onPointerMove={() => i !== chosen && setAt(i)} onClick={() => one.open()}>
               <span class="mg-search-page-top">
                 {one.kind && <Badge dot={false}>{one.kind}</Badge>}
                 <strong class="mg-search-page-title">{words(one.title)}</strong>

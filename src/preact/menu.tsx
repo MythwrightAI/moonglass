@@ -17,6 +17,7 @@ import { keysOf } from '../core/commands.ts';
 import type { Box, MenuHead, MenuItem, MenuLook } from '../core/menu.ts';
 import { tooltip } from '../core/tooltip.ts';
 import { choosable, chosenItem, headingFor, labelOf, menuPlace, menuStep, submenuPlace, typeahead } from '../core/menu.ts';
+import { hearHeldPresses } from './heldpress.ts';
 import { hearOpeners, pressed, usePutAway } from './opener.ts';
 import { mac } from './palette.tsx';
 import { presenceProps, usePresence } from './presence.tsx';
@@ -47,11 +48,10 @@ export function AppMenus({ app }: { app: MoonGlass }) {
   const last = useRef(app.menus.open);
   // Each opening is a list of its own, even of the same menu at the same place while the last is still leaving; and the
   // keyboard goes back to what opened it: the element that says `data-menu`, or what had the keyboard as a part of the
-  // kit opened it by `app.menus.show` (a line's choices).
-  const opens = useRef(0);
+  // kit opened it by `app.menus.show` (a line's choices). Drawn anew, it is the same opening and the same list, so a press
+  // begun on a line of it ends on that line (moonglass-167).
   const by = useRef<'pointer' | 'enter' | 'arrow' | null>(null);
-  if (app.menus.open && app.menus.open !== last.current) {
-    opens.current += 1;
+  if (app.menus.open && app.menus.open.opening !== last.current?.opening) {
     const had = document.activeElement instanceof HTMLElement && !document.activeElement.closest('.mg-menu') ? document.activeElement : null;
     const from = app.menus.open.from;
     opener.current = pending.current ?? (from instanceof HTMLElement ? from : had);
@@ -66,6 +66,7 @@ export function AppMenus({ app }: { app: MoonGlass }) {
     return () => void (app.menus.pressing = null);
   }, [app]);
   useEffect(hearOpeners, []);
+  useEffect(hearHeldPresses, []);
   // Closed by a press on the button that opened it, the keyboard is back on that.
   const from = app.menus.open?.from;
   useEffect(() => {
@@ -127,7 +128,7 @@ export function AppMenus({ app }: { app: MoonGlass }) {
   };
   return (
     <div {...presenceProps(shown, 'mg-menu-layer')}>
-      <MenuList key={opens.current} app={app} items={spec.items(now.context)} label={spec.title} at={now.at} first={now.byKeys && by.current !== 'enter'} resting={by.current === 'enter'} showing={Boolean(app.menus.open)} close={close} level={0} wide={now.wide} width={spec.width ?? (spec.look === 'column' ? COLUMN_WIDTH : undefined)} checks={now.checks ?? (spec.look ? 'end' : undefined)} look={spec.look} initials={spec.initials} head={spec.head?.(now.context) ?? undefined} />
+      <MenuList key={now.opening} app={app} items={spec.items(now.context)} label={spec.title} at={now.at} first={now.byKeys && by.current !== 'enter'} resting={by.current === 'enter'} showing={Boolean(app.menus.open)} close={close} level={0} wide={now.wide} width={spec.width ?? (spec.look === 'column' ? COLUMN_WIDTH : undefined)} checks={now.checks ?? (spec.look ? 'end' : undefined)} look={spec.look} initials={spec.initials} head={spec.head?.(now.context) ?? undefined} />
     </div>
   );
 }
@@ -137,6 +138,7 @@ function MenuList({ app, items, label, at, first, resting = false, showing = fal
   const [active, setActive] = useState(first ? (menuStep(items, -1, 'Home') ?? -1) : resting ? chosenItem(items) : -1);
   const [sub, setSub] = useState<{ index: number; byKeys: boolean } | null>(null);
   const typed = useRef({ word: '', at: 0 });
+  const placed = useRef(false);
   const pointer = useRef<{ x: number; y: number } | null>(null);
   const opening = useRef<ReturnType<typeof setTimeout> | null>(null);
   const bindings = app.bindings();
@@ -154,8 +156,21 @@ function MenuList({ app, items, label, at, first, resting = false, showing = fal
     const place = level > 0 && !('x' in at) ? submenuPlace(at, size, view) : menuPlace(at, size, view);
     element.style.left = `${place.x}px`;
     element.style.top = `${place.y}px`;
-    element.focus();
-  }, []);
+    if (!placed.current) element.focus();
+    placed.current = true;
+    // A line more or less may leave it no room where it stood.
+  }, [items.length]);
+  // Drawn anew with a line come or gone above them, the one lit and the one whose list is open are those they were.
+  const ids = items.map((one) => one.id ?? '');
+  const had = useRef(ids);
+  useLayoutEffect(() => {
+    const was = had.current;
+    had.current = ids;
+    if (was.join('\n') === ids.join('\n')) return;
+    const now = (index: number) => (was[index] ? ids.indexOf(was[index]!) : -1);
+    if (active >= 0 && now(active) !== active) setActive(now(active));
+    if (sub && now(sub.index) !== sub.index) setSub(now(sub.index) < 0 ? null : { ...sub, index: now(sub.index) });
+  });
   useEffect(() => () => void (opening.current && clearTimeout(opening.current)), []);
   // Outside it, a press closes every menu (the root's list hears it), and so does one on what opened it.
   usePutAway(showing, () => list.current?.parentElement, () => close(false), undefined, () => app.menus.open?.from);
