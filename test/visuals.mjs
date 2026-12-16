@@ -2,7 +2,7 @@
 // here by FramedPlayer, play, pause and a seek told it in its tongue and its time heard back, framed from its HTML under
 // the content policy the app gave; a mockup's page let send its form and open a dialog, still of no origin; and a
 // visual's sketch, its plan's sentences as a skeleton and then what is written so far in a frame that runs no script.
-// The shot `visual-sketch`.
+// Heard though the page listens late, said hello again until it answers. The shot `visual-sketch`.
 //
 //   node test/visuals.mjs [address] [--accept]   the address defaults to http://127.0.0.1:7791 (./serve first)
 
@@ -83,6 +83,24 @@ try {
 
   said((await unreachable(page)).length === 0, `every command of the demo has a key or the palette (${(await unreachable(page)).join(', ') || 'none left'})`);
   said(errors.length === 0, `no page errors (${errors.join('; ') || 'none'})`);
+
+  // Heard though the page's listeners come late (moonglass-176): every listener of messages added 300 ms after it is asked
+  // for, as an effect run after paint on a loaded machine, after the frame has said its state and answered the first hello.
+  const late = await browser.newPage({ viewport: { width: 1280, height: 900 }, colorScheme: 'dark' });
+  try {
+    await late.goto(`${address}/?still&tier=full`);
+    await waitForBadge(late, '.line-badge');
+    await late.evaluate(() => {
+      const add = window.addEventListener.bind(window);
+      window.addEventListener = (kind, ...rest) => (kind === 'message' ? setTimeout(() => add(kind, ...rest), 300) : add(kind, ...rest));
+    });
+    await late.evaluate(() => window.moonglassDemo.app.openView('visuals'));
+    await late.waitForSelector(`${view} [data-part="older"] iframe`);
+    const lateBar = await late.waitForSelector(`${view} [data-part="older"] .mg-framed-player[data-played] .mg-transport`, { timeout: 8000 }).then(() => true, () => false);
+    said(lateBar, 'a visual is heard though the page listens only after the frame has loaded and spoken: it is said hello again until it answers');
+  } finally {
+    await late.close();
+  }
 } catch (error) {
   said(false, error.message.split('\n').slice(0, 3).join(' '));
 } finally {

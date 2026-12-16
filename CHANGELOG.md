@@ -4,6 +4,14 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.236.0 (2026-12-16)
+
+- **A framed page's simulation is heard however late the page listens** (moonglass-176): `FramedPlayer` hears the frame from a
+  layout effect, put in before the frame can load, and says hello again at 250 ms, 1 s and 3 s after it loads while nothing has
+  answered. A page that says its state once as it loads had said it, and answered the one hello, before an effect run after
+  paint was listening on a loaded machine, and was never heard: a suite's `visuals` failed so once. With every listener of
+  messages held back 300 ms it failed 2 of 2 before and passes 2 of 2 now.
+
 ## 0.235.0 (2026-12-16)
 
 - **`TabsBlock`: a page's tabs as Mythwright's page draws a tabs block** (gap 309): a row of their names over a rule 1 px across the

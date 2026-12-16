@@ -10,7 +10,7 @@
 //   <Sketch html={writtenSoFar} plan={plan} />
 
 import type { ComponentChildren } from 'preact';
-import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { MoonGlass } from '../core/app.ts';
 import type { FrameMay } from '../core/framed.ts';
 import type { SimDialect } from '../core/simplayed.ts';
@@ -18,6 +18,9 @@ import { framedPage, framePolicy } from '../core/framed.ts';
 import { playedModel, simAskAs, simHeard, simHello, sinceSaid, sketchLines } from '../core/simplayed.ts';
 import { FullBox, FullButton, PageFrame, useFullScreen } from './frames.tsx';
 import { TransportBar } from './transport.tsx';
+
+/** When a frame that has not answered is said hello to again, after it loaded. */
+const HELLO_AGAIN_MS = [250, 1000, 3000];
 
 export interface FramedPlayerProps {
   /** The host's word in its messages (Mythwright's brand id): data the app gives, never written in the kit. */
@@ -58,7 +61,10 @@ export function FramedPlayer({ word, id, label, src, html, tallest, told, app, p
     [word],
   );
   const [heard, setHeard] = useState(false);
-  useEffect(() => {
+  const answered = useRef(false);
+  // Heard from as the frame is put in, before it can load and speak: an effect run after paint came, on a loaded machine,
+  // after a page that says its state once as it loads had said it and answered the hello (moonglass-176).
+  useLayoutEffect(() => {
     const hear = (event: MessageEvent) => {
       // From this frame's own page alone, in the word or the older tongue.
       if (!frame.current || event.source !== frame.current.contentWindow) return;
@@ -66,12 +72,24 @@ export function FramedPlayer({ word, id, label, src, html, tallest, told, app, p
       if (!said) return;
       dialect.current = said.dialect;
       model.heard(said.state);
+      answered.current = true;
       setHeard(true);
     };
     window.addEventListener('message', hear);
     return () => window.removeEventListener('message', hear);
   }, [word, model]);
-  const hello = () => frame.current?.contentWindow?.postMessage(simHello(word), '*');
+  // Hello as the frame loads, and again a little later where nothing has answered yet, three times at most, so that one
+  // lost to a page still setting itself up is not the last word.
+  const asking = useRef<ReturnType<typeof setTimeout>[]>([]);
+  useEffect(() => () => asking.current.forEach(clearTimeout), []);
+  const hello = () => {
+    asking.current.forEach(clearTimeout);
+    // A page loaded anew has said nothing yet.
+    answered.current = false;
+    const say = () => !answered.current && frame.current?.contentWindow?.postMessage(simHello(word), '*');
+    say();
+    asking.current = HELLO_AGAIN_MS.map((ms) => setTimeout(say, ms));
+  };
   return (
     <div class="mg-framed-player" data-played={heard ? '' : undefined}>
       <FullBox full={full} class="mg-framed-player-box">

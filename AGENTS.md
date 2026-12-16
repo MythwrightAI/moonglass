@@ -431,8 +431,8 @@ swap and reset; the image template's colours so, X and D still; no swatch in a t
 `swatch-picker`),
 `node test/visuals.mjs` (the Visuals: a visual of the older tongue played, Play and Pause told it in its words, framed
 from its HTML under the app's policy; a mockup let send its form and open a dialog, of no origin still; a sketch, the
-plan's sentences as boxes 4 by 3 in a dashed edge, then what is written in a frame that runs no script; the shot
-`visual-sketch`),
+plan's sentences as boxes 4 by 3 in a dashed edge, then what is written in a frame that runs no script; a visual heard
+though the page listens late; the shot `visual-sketch`),
 `node test/sketchcanvas.mjs` (the Sketch canvas: two boxes and a text drawn by dragging, the words written in place, a
 box carried onto the other's edge with its guide, undo and redo by the keys and the row, a handle's resize meeting an
 edge, the fill by its swatch, the shapes list matching what is drawn; by the keys alone a box, a picture and a line
