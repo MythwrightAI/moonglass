@@ -49,6 +49,8 @@ export type { FilesProps } from './files.tsx';
 export { Pins } from './pins.tsx';
 export type { PinsProps } from './pins.tsx';
 export { keepFocus, motionNow, Presence, presenceProps, useChanged, usePresence } from './presence.tsx';
+export { BackgroundWork } from './background.tsx';
+export type { BackgroundWorkProps } from './background.tsx';
 export { AmountBar, Breakdown, FreeUp, StorageSection } from './amounts.tsx';
 export type { AmountBarProps, BreakdownProps, FreeUpProps, StorageSectionProps } from './amounts.tsx';
 export { bytesSaid } from '../core/amounts.ts';

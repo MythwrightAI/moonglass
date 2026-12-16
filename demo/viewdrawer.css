@@ -64,3 +64,46 @@
   font-size: calc(12px * var(--mg-size));
   font-weight: 500;
 }
+
+/* The Background work (demo/background.tsx): a small window with its foot, and the mark in each state. */
+.demo-background {
+  display: grid;
+  align-content: start;
+  gap: 18px;
+  box-sizing: border-box;
+  height: 100%;
+  padding: 16px;
+  overflow: auto;
+}
+
+.demo-background h4 {
+  margin: 0 0 4px;
+  color: var(--mg-faint);
+  font-size: calc(12px * var(--mg-size));
+  font-weight: 500;
+}
+
+.demo-background-window {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  width: 460px;
+  max-width: 100%;
+  height: 150px;
+  border: 1px solid var(--mg-line);
+}
+
+.demo-background-window > .demo-doing-acts {
+  padding: 12px;
+}
+
+.demo-background-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 26px;
+  padding: 0 4px 0 10px;
+  border-top: 1px solid var(--mg-line);
+  color: var(--mg-faint);
+  font-size: calc(12px * var(--mg-size));
+}

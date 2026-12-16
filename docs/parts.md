@@ -2570,3 +2570,21 @@ sketchPicture(list, { width: 640, height: 400, ground: '#0d1324' });
   app, which answers by `freeing`: `going` (`done` of `of`, where it knows), `done` with `freed`, or `refused` with `why`.
 - `said` words every amount, as for runs or seats. Pieces alone: `AmountBar`, `Breakdown`, `FreeUp`.
 - The rules are `src/core/amounts.ts`; the demo's Storage, `test/amounts.test.ts`, `test/storage.mjs`.
+
+## Background work
+
+```tsx
+<BackgroundWork items={running} choice={choice} onChoose={choose} pauses={[{ id: 'hour', name: 'For an hour' }]} pause={pause}
+  onPause={setPause} pausedSaid="Paused for an hour, until 4:30 PM." details={{ label: 'All background work…', onPress: open }} />
+```
+
+- moonglass-139: put it in the window's status line. An item is `{ id, name, said, share }`: `share` is how much of the
+  computer it takes, 0 to 1, where the app measures it, said as "8% of the computer" (`takes` words it). `said` is what it
+  is at. A count there beside a share of the computer is read as two answers to one question: say the time left, or what
+  it is at.
+- With no items there is no mark, unless it is paused or `always` is given. Its dot moves only while something runs, and at
+  flat or with motion off not at all.
+- `choice` is `on`, `quiet` or `paused`, and `onChoose` tells the app, which does it: the part stops nothing itself. `words`
+  puts the app's own names and lines in place of the kit's.
+- `pauses`, `pause` and `onPause` are how long a pause lasts; `pausedSaid` says until when.
+- The rules are `src/core/background.ts`; the demo's Background work, `test/background.test.ts`, `test/background.mjs`.

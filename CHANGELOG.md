@@ -4,6 +4,17 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.198.0 (2026-12-15)
+
+Background work: a small mark in the status line that opens what runs, and a choice of three (moonglass-139, for ArgoFab's
+argofab-69).
+
+- **`BackgroundWork`** is a mark for the window's foot: none while nothing runs, its dot moving only while something does,
+  and said in words, what runs or how many things.
+- Pressed, a small panel: each thing in the app's words with how much of the computer it takes; On, Quiet while I work or
+  Paused, each with a line under it; how long a pause lasts; and a way to the details.
+- The app gives the words and the figures, and does what a choice means. The demo's Background work has every state.
+
 ## 0.197.0 (2026-12-15)
 
 Storage: a settings section that says what takes the room and frees some of it (moonglass-138, for ArgoFab's argofab-70).

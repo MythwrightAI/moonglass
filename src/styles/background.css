@@ -1,0 +1,143 @@
+/*
+ * What runs in the background (moonglass-139): a mark for the window's foot and the small panel it opens. Its dot swells
+ * slowly while something runs, at full alone; nothing moves otherwise.
+ */
+.mg-background-mark {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  box-sizing: border-box;
+  max-width: 100%;
+  min-height: calc(22px * var(--mg-tall));
+  padding: 0 calc(8px * var(--mg-density));
+  border: 0;
+  border-radius: var(--mg-radius-small);
+  color: var(--mg-dim);
+  background: none;
+  font: inherit;
+  font-size: calc(12px * var(--mg-size));
+  cursor: pointer;
+}
+
+.mg-background-mark:is(:hover, [aria-expanded='true']) {
+  color: var(--mg-text);
+  background: var(--mg-hover, color-mix(in srgb, var(--mg-text) 6%, transparent));
+}
+
+.mg-background-said {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Running, a filled dot; paused, two bars; neither, a ring: told by its shape, with its words beside it. */
+.mg-background-dot {
+  flex: none;
+  box-sizing: border-box;
+  width: 8px;
+  height: 8px;
+  border: 1.5px solid currentColor;
+  border-radius: var(--mg-radius-round);
+}
+
+[data-running] > .mg-background-dot {
+  border: 0;
+  background: var(--mg-accent);
+}
+
+[data-choice='paused'] > .mg-background-dot {
+  border: solid currentColor;
+  border-width: 0 2.5px;
+  border-radius: 0;
+}
+
+:root[data-tier='full'] [data-running] > .mg-background-dot {
+  animation: mg-background-runs 2.4s ease-in-out infinite;
+}
+
+@keyframes mg-background-runs {
+  50% {
+    opacity: 0.35;
+  }
+}
+
+.mg-popup.mg-background {
+  box-sizing: border-box;
+  width: min(300px, calc(100vw - 16px));
+  padding: calc(12px * var(--mg-density)) calc(14px * var(--mg-density));
+  font-size: calc(13px * var(--mg-size));
+  line-height: var(--mg-line-height, 1.45);
+}
+
+.mg-background-title {
+  margin: 0 0 8px;
+  font-size: calc(13px * var(--mg-size));
+  font-weight: 600;
+}
+
+.mg-background-items {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.mg-background-items > li {
+  display: grid;
+  gap: 1px;
+}
+
+.mg-background-more,
+.mg-background-none {
+  color: var(--mg-dim);
+  font-size: calc(12px * var(--mg-size));
+}
+
+.mg-background-none {
+  margin: 0;
+}
+
+.mg-background-choices {
+  display: grid;
+  gap: 8px;
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--mg-line);
+}
+
+.mg-background-choice > label {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 0 8px;
+  align-items: center;
+  cursor: pointer;
+}
+
+.mg-background-choice > label > .mg-background-more {
+  grid-column: 2;
+}
+
+.mg-background input {
+  margin: 0;
+  accent-color: var(--mg-accent);
+}
+
+.mg-background-pauses {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  margin: 6px 0 0 21px;
+  font-size: calc(12px * var(--mg-size));
+}
+
+.mg-background-pauses > label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+}
+
+.mg-button.link.mg-background-details {
+  margin-top: 12px;
+}
