@@ -198,3 +198,69 @@
   border-radius: var(--mg-radius);
   background: var(--mg-bg-2);
 }
+
+/* What is wrong on a line (moonglass-165): its number, the letters it is about, and the sentence under the code. */
+.mg-code-line[data-problem],
+.mg-code-under,
+.mg-code-problem {
+  --mg-code-wrong: var(--mg-error);
+}
+
+.mg-code-line[data-problem='warn'],
+.mg-code-under[data-kind='warn'],
+.mg-code-problem[data-kind='warn'] {
+  --mg-code-wrong: var(--mg-warn, var(--mg-ember));
+}
+
+.mg-code-line[data-problem='note'],
+.mg-code-under[data-kind='note'],
+.mg-code-problem[data-kind='note'] {
+  --mg-code-wrong: var(--mg-info, var(--mg-accent));
+}
+
+.mg-code-line[data-problem] .mg-code-num {
+  background: color-mix(in srgb, var(--mg-code-wrong) 16%, var(--mg-bg));
+  color: var(--mg-code-wrong);
+}
+
+.mg-code-under {
+  position: absolute;
+  bottom: 1px;
+  height: 0;
+  border-bottom: 2px dotted var(--mg-code-wrong);
+  pointer-events: none;
+}
+
+.mg-code-problems {
+  max-height: calc(4.5 * 26px * var(--mg-tall));
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.mg-code-problem {
+  display: flex;
+  gap: 10px;
+  align-items: baseline;
+  width: 100%;
+  padding: calc(4px * var(--mg-density)) calc(8px * var(--mg-density));
+  border: 0;
+  border-left: 2px solid var(--mg-code-wrong);
+  background: none;
+  color: var(--mg-text);
+  font: inherit;
+  font-size: calc(12.5px * var(--mg-size));
+  text-align: left;
+  cursor: pointer;
+}
+
+.mg-code-problem:hover {
+  background: var(--mg-hover, color-mix(in srgb, var(--mg-text) 5%, transparent));
+}
+
+.mg-code-problem-line {
+  flex: none;
+  color: var(--mg-code-wrong);
+  font-variant-numeric: tabular-nums;
+}

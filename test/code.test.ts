@@ -3,7 +3,7 @@
 
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { codeLines, indented, lineStarts, matchesIn, matchesOnLine, matchesSaid, matchStep, placeOf } from '../src/core/code.ts';
+import { codeLines, indented, lineStarts, matchesIn, matchesOnLine, matchesSaid, matchStep, placeOf, problemSpan, problemStep, columnOf } from '../src/core/code.ts';
 
 test("a text's lines are coloured by its language, a line each, an empty line kept", () => {
   const lines = codeLines('const a = 1;\n\n// done', 'ts');
@@ -56,4 +56,22 @@ test('Tab puts an indent at the caret, or indents every line chosen; Shift+Tab t
   assert.deepEqual(indented('  one\n  two\nthree', 3, 10, true), { text: 'one\ntwo\nthree', from: 1, to: 6 });
   // A line with no indent loses nothing.
   assert.deepEqual(indented('one', 0, 3, true), { text: 'one', from: 0, to: 3 });
+});
+
+test('a problem is under the letters it names, or the words of its line, and is never less than a letter wide', () => {
+  assert.deepEqual(problemSpan('  heat 260', {}), [2, 10]);
+  assert.deepEqual(problemSpan('  heat 260', { from: 8, to: 11 }), [7, 10]);
+  assert.deepEqual(problemSpan('coat blu', { from: 6 }), [5, 8]);
+  assert.deepEqual(problemSpan('', {}), [0, 1]);
+  assert.deepEqual(problemSpan('coat', { from: 9, to: 12 }), [4, 11]);
+});
+
+test('a tab stands on the next even column', () => {
+  assert.deepEqual([columnOf('\ta', 1), columnOf('a\tb', 2), columnOf('abc', 3)], [2, 2, 3]);
+});
+
+test('from problem to problem goes by line, and round', () => {
+  const problems = [{ line: 9, says: 'c' }, { line: 2, says: 'a' }, { line: 5, says: 'b' }];
+  assert.deepEqual([problemStep(problems, 0, 1)?.says, problemStep(problems, 5, 1)?.says, problemStep(problems, 9, 1)?.says, problemStep(problems, 2, -1)?.says], ['a', 'c', 'a', 'c']);
+  assert.equal(problemStep([], 1, 1), null);
 });

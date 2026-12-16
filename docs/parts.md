@@ -1626,6 +1626,9 @@ const log: LogSource = { lines: () => had, listen, earlier: fetchEarlier, hasEar
   side by side (`names` over the columns); taken out on the error ink's ground, put in on the go ink's, the words that
   changed deeper; kept runs past `around` (3) either side of a change folded, a fold opened by a press. n and p (F7,
   Shift+F7) or the bar's arrows from change to change. A row at a time; long lines scroll sideways.
+- `problems` are marked on their lines and said under the code: `[{ line: 3, from: 6, to: 9, kind: 'warn', says: 'There is no paint
+  called “blu”.' }]`, the first line and the first letter being 1. Without `from` the whole line's words are marked. A press on
+  a sentence, or F8 and Shift+F8, puts the keyboard on its letters. `test/codeproblems.mjs`, in the demo's Recipe.
 - `CodeView`: lines coloured by language (the plain highlighter) beside their numbers, a row at a time; Ctrl+F and
   Enter, Shift+Enter between matches. `editable`: the browser's own text box over the coloured rows, so typing, the
   clipboard and undo are the browser's; Tab indents the lines chosen, Shift+Tab takes an indent off, Esc gives Tab back.

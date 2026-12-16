@@ -188,7 +188,7 @@ export const SECOND: readonly Asking[] = [
 /** Asked on 2026-12-15 by a fresh agent writing an app from its spec (a workspace to learn how graphics cards run), with the
  * list as it was at 0.202.0: 18 of 21 found as it was first asked, none of the four that nothing does claimed. */
 export const THIRD: readonly Asking[] = [
-  ['a code editor with line numbers and errors marked on lines', []],
+  ['a code editor with line numbers and errors marked on lines', ['CodeView']],
   ['play pause step and speed transport', ['TransportBar']],
   ['a timeline of lanes with coloured spans and a playhead', ['TimelineView']],
   ['a grid of cells heat map', []],

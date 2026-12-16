@@ -6,7 +6,8 @@
 
 import type { ComponentChildren } from 'preact';
 import { useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
-import { codeLines, indented, lineStarts, matchesIn, matchesOnLine, matchesSaid, matchStep, placeOf } from '../core/code.ts';
+import type { CodeProblem } from '../core/code.ts';
+import { codeLines, columnOf, indented, lineStarts, matchesIn, matchesOnLine, matchesSaid, matchStep, placeOf, problemSpan, problemStep } from '../core/code.ts';
 import type { CodeToken } from '../core/highlight.ts';
 import { windowOf } from '../core/windowed.ts';
 import { IconButton } from './head.tsx';
@@ -21,6 +22,11 @@ export interface CodeViewProps {
   editable?: boolean;
   /** Told the text as it is edited. */
   onChange?: (text: string) => void;
+  /**
+   * What is wrong with it, or worth saying, each on its line: the line's number and the letters it is about are marked, and
+   * each is a line under the code that goes there as it is pressed. F8 and Shift+F8 go from one to the next.
+   */
+  problems?: readonly CodeProblem[];
   /** The search over it; on by default. */
   find?: boolean;
   /** The tallest the box grows before it scrolls, as CSS. */
@@ -58,13 +64,15 @@ function Line({ tokens, marks }: { tokens: readonly CodeToken[]; marks: Readonly
   return <>{out}</>;
 }
 
+const NONE: readonly CodeProblem[] = [];
+
 /**
  * Code shown or edited, coloured by its language, with line numbers and a search.
  * @panel
- * @also editor, source, syntax highlighting, script, JSON
+ * @also editor, source, syntax highlighting, script, JSON, errors marked on lines, problems, warnings, lint
  * @not code and plain text; not words with formatting.
  */
-export function CodeView({ text: given, lang = '', label, editable = false, onChange, find = true, tall, head, look = 'box' }: CodeViewProps) {
+export function CodeView({ text: given, lang = '', label, editable = false, onChange, problems = NONE, find = true, tall, head, look = 'box' }: CodeViewProps) {
   const paged = look === 'page';
   // What is shown: the app's text, or what the person typed since.
   const [text, setText] = useState(given);
@@ -143,6 +151,35 @@ export function CodeView({ text: given, lang = '', label, editable = false, onCh
     reveal(a);
     if (area.current) area.current.setSelectionRange(a, b);
   };
+  const marked = useMemo(() => {
+    const by = new Map<number, CodeProblem[]>();
+    for (const one of problems) by.set(one.line, [...(by.get(one.line) ?? []), one]);
+    return by;
+  }, [problems]);
+  /** A problem's line in sight, with the keyboard on its letters. */
+  const goTo = (one: CodeProblem) => {
+    const line = Math.min(Math.max(1, one.line), starts.length) - 1;
+    const start = starts[line]!;
+    const words = text.slice(start, line + 1 < starts.length ? starts[line + 1]! - 1 : text.length);
+    const [a, b] = problemSpan(words, one);
+    reveal(start + a);
+    if (area.current) {
+      area.current.focus();
+      area.current.setSelectionRange(start + Math.min(a, words.length), start + Math.min(b, words.length));
+    } else box.current?.focus();
+    went.current = one.line;
+  };
+  // Where F8 goes on from, where nothing has a caret.
+  const went = useRef(0);
+  const onProblemKey = (event: KeyboardEvent): boolean => {
+    if (event.key !== 'F8' || event.ctrlKey || event.metaKey || event.altKey || !problems.length) return false;
+    const from = area.current ? placeOf(starts, area.current.selectionStart).line + 1 : went.current;
+    const next = problemStep(problems, from, event.shiftKey ? -1 : 1);
+    event.preventDefault();
+    if (next) goTo(next);
+    return true;
+  };
+  const list = useRef(`mg-code-problems-${++listed}`);
   const typed = () => {
     const now = area.current!.value;
     setText(now);
@@ -152,6 +189,7 @@ export function CodeView({ text: given, lang = '', label, editable = false, onCh
   };
   const onAreaKey = (event: KeyboardEvent) => {
     const el = area.current!;
+    if (onProblemKey(event)) return;
     if ((event.ctrlKey || event.metaKey) && event.key === 'f' && find) {
       event.preventDefault();
       openFind();
@@ -181,6 +219,7 @@ export function CodeView({ text: given, lang = '', label, editable = false, onCh
     typed();
   };
   const onBoxKey = (event: KeyboardEvent) => {
+    if (!editable && onProblemKey(event)) return;
     if ((event.ctrlKey || event.metaKey) && event.key === 'f' && find) {
       event.preventDefault();
       openFind();
@@ -247,20 +286,43 @@ export function CodeView({ text: given, lang = '', label, editable = false, onCh
             const end = at + 1 < starts.length ? starts[at + 1]! - 1 : text.length;
             const marks = sought ? matchesOnLine(matches, start, end) : [];
             const now = foundAt !== null && matches[foundAt]![0] >= start && matches[foundAt]![0] <= end;
+            const wrong = marked.get(at + 1) ?? [];
+            const worst = wrong.length ? worstOf(wrong) : undefined;
             return (
-              <div key={at} class={`mg-code-line${now ? ' is-found' : ''}`} style={{ top: `${pad + at * row}px`, height: `${row}px`, lineHeight: `${row}px` }}>
+              <div key={at} class={`mg-code-line${now ? ' is-found' : ''}`} data-problem={worst} style={{ top: `${pad + at * row}px`, height: `${row}px`, lineHeight: `${row}px` }}>
                 <span class="mg-code-num" aria-hidden="true">
                   {at + 1}
                 </span>
                 <span class="mg-code-text">
                   <Line tokens={tokens} marks={marks} />
                 </span>
+                {wrong.map((one, n) => {
+                  const words = text.slice(start, end);
+                  const [a, b] = problemSpan(words, one).map((at) => columnOf(words, at)) as [number, number];
+                  return <span key={`wrong-${n}`} class="mg-code-under" data-kind={one.kind ?? 'error'} aria-hidden="true" style={{ left: `calc(var(--mg-code-gutter) + ${a}ch)`, width: `${b - a}ch` }} />;
+                })}
               </div>
             );
           })}
-          {editable && <textarea ref={area} class="mg-code-area" aria-label={label} spellcheck={false} autocomplete="off" autocapitalize="off" wrap="off" defaultValue={text} onInput={typed} onKeyDown={onAreaKey} style={{ top: `${pad}px`, height: `${lines.length * row}px`, lineHeight: `${row}px` }} />}
+          {editable && <textarea ref={area} class="mg-code-area" aria-label={label} aria-invalid={problems.some((one) => (one.kind ?? 'error') === 'error') || undefined} aria-describedby={problems.length ? list.current : undefined} spellcheck={false} autocomplete="off" autocapitalize="off" wrap="off" defaultValue={text} onInput={typed} onKeyDown={onAreaKey} style={{ top: `${pad}px`, height: `${lines.length * row}px`, lineHeight: `${row}px` }} />}
         </div>
       </div>
+      {problems.length > 0 && (
+        <ul class="mg-code-problems" id={list.current} aria-label={`What is wrong in ${label}`}>
+          {problems.map((one) => (
+            <li key={`${one.line}:${one.from ?? ''}:${one.says}`}>
+              <button type="button" class="mg-code-problem" data-kind={one.kind ?? 'error'} onClick={() => goTo(one)}>
+                <span class="mg-code-problem-line">Line {one.line}</span>
+                <span>{one.says}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
     </div>
   );
 }
+
+let listed = 0;
+/** What a line is marked as, of all that is said of it. */
+const worstOf = (problems: readonly CodeProblem[]) => (['error', 'warn', 'note'] as const).find((kind) => problems.some((one) => (one.kind ?? 'error') === kind));

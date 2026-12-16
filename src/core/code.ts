@@ -103,3 +103,37 @@ export function matchesSaid(count: number, at: number | null): string {
   if (at === null) return count === 1 ? '1 match' : `${count.toLocaleString('en-GB')} matches`;
   return `${at + 1} of ${count.toLocaleString('en-GB')}`;
 }
+
+/** What is wrong, or worth saying, of a line of code: where it stands, and the sentence (moonglass-165). */
+export interface CodeProblem {
+  /** Its line, the first being 1, and the letters of it from and up to, the first being 1; the line's words where none are said. */
+  line: number;
+  from?: number;
+  to?: number;
+  kind?: 'error' | 'warn' | 'note';
+  says: string;
+}
+
+/** The letters of a line a problem is under, from 0 and up to but not including the end: its own, or the line's words without their indent. */
+export function problemSpan(words: string, { from, to }: Pick<CodeProblem, 'from' | 'to'>): [number, number] {
+  const indent = words.length - words.trimStart().length;
+  const end = words.trimEnd().length;
+  const a = from === undefined ? (end > indent ? indent : 0) : Math.min(Math.max(0, from - 1), words.length);
+  const b = to === undefined ? (from === undefined ? end : (/^\w+/.exec(words.slice(a))?.[0].length ?? 1) + a) : Math.max(a + 1, to - 1);
+  // At least a letter wide, past the end of the words where they end too soon.
+  return [a, Math.max(a + 1, b)];
+}
+
+/** How far across a place in a line stands, in letters: a tab goes on to the next even one, as it is drawn (`tab-size: 2`). */
+export function columnOf(words: string, at: number): number {
+  let column = 0;
+  for (let i = 0; i < at; i += 1) column += words[i] === '\t' ? 2 - (column % 2) : 1;
+  return column;
+}
+
+/** The problem after a line, or before it, going round; null where there are none. By line, then by letter. */
+export function problemStep(problems: readonly CodeProblem[], line: number, way: 1 | -1): CodeProblem | null {
+  const all = [...problems].sort((a, b) => a.line - b.line || (a.from ?? 0) - (b.from ?? 0));
+  if (!all.length) return null;
+  return way > 0 ? (all.find((one) => one.line > line) ?? all[0]!) : ([...all].reverse().find((one) => one.line < line) ?? all.at(-1)!);
+}

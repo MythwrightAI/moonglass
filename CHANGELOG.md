@@ -4,6 +4,14 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.213.0 (2026-12-15)
+
+What is wrong is marked on a line of code (moonglass-165).
+
+- **`CodeView` takes `problems`**: a line, the letters it is about where they are known, a sentence, and whether it is an error, a
+  warning or a note. The line's number and the letters are marked, and each sentence is a line under the code that goes there as
+  it is pressed. F8 and Shift+F8 go from one to the next. A screen reader is told of them with the box.
+
 ## 0.212.0 (2026-12-15)
 
 A number box with its limits (moonglass-165), asked for by two fresh agents.
