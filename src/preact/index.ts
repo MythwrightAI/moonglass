@@ -191,7 +191,7 @@ export type { SettingsLinesProps } from './lines.tsx';
 export { lineAtFirst, lineSaid, lineStep, linesOf as settingLinesOf, pressable as linePressable } from '../core/lines.ts';
 export type { SettingGroup, SettingLine } from '../core/lines.ts';
 export type { FigureColumn, FigureTableProps } from './figures.tsx';
-export type { PlotProps } from './plot.tsx';
+export type { PlotLimit, PlotProps } from './plot.tsx';
 export { axisOf, barsOf, halvesAxis, labelsWritten, nearestMark, panelsOf, pathOf, rangeOf as plotRange, round as roundNumber, SHAPES, stackTops, tickSaid, xOfLabel } from '../core/plot.ts';
 export type { Area, Axis, Bar, PlotKind, Point as PlotPoint, Series, Shape } from '../core/plot.ts';
 export { Viewer } from './viewer.tsx';

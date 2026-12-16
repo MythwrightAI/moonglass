@@ -27,7 +27,7 @@ test('what agents asked of the list, in their own words, finds a part that does 
   // third, asked while an app was written, found 18 of 21.
   const [first, second, third] = [score(FIRST), score(SECOND), score(THIRD)];
   assert.ok(first.found === 77 && first.of === 77 && first.false <= 3, JSON.stringify(first));
-  assert.ok(second.found >= 56 && second.of === 57 && second.false <= 1, JSON.stringify(second));
+  assert.ok(second.found >= 57 && second.of === 58 && second.false <= 1, JSON.stringify(second));
   assert.ok(third.found === 24 && third.of === 24 && third.false === 0, JSON.stringify(third));
 });
 

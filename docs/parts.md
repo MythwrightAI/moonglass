@@ -613,6 +613,9 @@ app.dialogs.addSection('help', { id: 'keys', title: 'Keyboard shortcuts', body: 
 <Plot title="Cycle times" kind="scatter" width="fill" xSaid={timeOf} points={points} tools={<Segmented … />} />
 ```
 
+- `limits` draws a line the values are held against, or a band they are to stay in, behind them: `[{ at: 130, to: 150, says: 'Dries a
+  coat', tone: 'good' }, { at: 165, says: 'The most', tone: 'error' }]`. The axis always has them in it.
+  `test/plotlimits.mjs`, in the demo's Recipe.
 - Every option keeps the usual where it is not given. `width="fill"`: the box's whole width, followed as it is
   resized. `head={false}`: no title and key over it. `legend="words"`: each name after its mark, not buttons.
 - `ticks="halves"`: lines at nothing, half and the top (`halvesAxis`); `whole`: the top an even whole number, at

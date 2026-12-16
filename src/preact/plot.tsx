@@ -27,6 +27,18 @@ import { PlotBar } from './plotbar.tsx';
 import type { Axes, Dragging } from './plotbar.tsx';
 import { chartSvg, pictureOf, saved } from './plotsave.ts';
 
+/** A line a chart's values are held against, or a band they are to stay in (moonglass-165). */
+export interface PlotLimit {
+  /** Where the line is, up the side; with `to`, where the band begins. */
+  at: number;
+  to?: number;
+  /** What it is, in a word or two, written by it. */
+  says?: string;
+  tone?: 'error' | 'warn' | 'good' | 'quiet';
+  /** The unit of the panel it is in, where series of several stand in panels of their own; in each where none is said. */
+  unit?: string;
+}
+
 export interface PlotProps {
   title: string;
   /** The labels along the bottom, one for each value of a series (not used by a scatter). */
@@ -35,6 +47,8 @@ export interface PlotProps {
   kind?: PlotKind;
   /** A logarithmic scale up the side. */
   log?: boolean;
+  /** Lines the values are held against and bands they are to stay in, each with its word, always inside the axis. */
+  limits?: readonly PlotLimit[];
   /** For a scatter: the points, each of a series. */
   points?: readonly Point[];
   /** Pixels (560 where none is said), or `fill`: the box's whole width, following it as it is resized (gap 69). */
@@ -80,6 +94,7 @@ export interface PlotProps {
   onChoose?: (chosen: { series: number; index: number }[]) => void;
 }
 
+const NO_LIMITS: readonly PlotLimit[] = [];
 const AREA_PAD = { left: 44, right: 12, top: 10, bottom: 24 };
 const shapeOf = (series: number): Shape => SHAPES[series % SHAPES.length]!;
 let made = 0;
@@ -112,11 +127,11 @@ interface Drawn {
  * off.
  * @panel
  * @also chart, graph, line chart, bar chart for each month, trend, over time, the week, two curves compared, axes,
- *   scatter, select a range, temperatures
- * @not draws no band or limit behind its lines, and its points are not dragged.
+ *   scatter, select a range, temperatures, limit line, threshold, target, safe band behind the lines
+ * @not its points are not dragged.
  */
 export function Plot(props: PlotProps) {
-  const { title, labels = [], series, kind = 'line', log = false, points = [], width: asked = 560, height: tall = 200, head = true, legend = 'buttons', ticks = 'auto', whole = false, tickUnit = false, labelsAt = 'three', xSaid, xTime = false, xName, yName, colourBy, tools, pad: padGiven, bar = false, app, onLog, held, onKeep, onChoose } = props;
+  const { title, labels = [], series, kind = 'line', log = false, limits: limitsGiven = NO_LIMITS, points = [], width: asked = 560, height: tall = 200, head = true, legend = 'buttons', ticks = 'auto', whole = false, tickUnit = false, labelsAt = 'three', xSaid, xTime = false, xName, yName, colourBy, tools, pad: padGiven, bar = false, app, onLog, held, onKeep, onChoose } = props;
   const figure = useRef<HTMLElement>(null);
   const holder = useRef<HTMLDivElement>(null);
   const [box, setBox] = useState({ width: 0, height: 0 });
@@ -433,7 +448,10 @@ export function Plot(props: PlotProps) {
           const inPanel = panel.series.filter((i) => !off.has(i));
           const barred = kind === 'bars' ? inPanel.filter((i) => series[i]!.draw !== 'dot') : inPanel;
           const dotted = kind === 'bars' ? inPanel.filter((i) => series[i]!.draw === 'dot') : [];
-          const values = kind === 'stacked' ? stackTops(inPanel.map((i) => series[i]!), count).slice(from, to) : scatter ? points.filter((one) => inPanel.includes(one.series)).map((one) => one.y) : inPanel.flatMap((i) => series[i]!.values.slice(from, to).filter((v): v is number => v !== null));
+          const own = kind === 'stacked' ? stackTops(inPanel.map((i) => series[i]!), count).slice(from, to) : scatter ? points.filter((one) => inPanel.includes(one.series)).map((one) => one.y) : inPanel.flatMap((i) => series[i]!.values.slice(from, to).filter((v): v is number => v !== null));
+          // The limits of a panel are of its unit, or of none where they say none, and stand inside the axis.
+          const limits = limitsGiven.filter((one) => one.unit === undefined || one.unit === panel.unit);
+          const values = [...own, ...limits.flatMap((one) => (one.to === undefined ? [one.at] : [one.at, one.to]))];
           const auto = ticks === 'halves' && !log ? halvesAxis(values, whole) : axisOf(values, log);
           const yAll: Range = { lo: Math.min(auto.min, held?.y?.lo ?? Infinity), hi: Math.max(auto.max, held?.y?.hi ?? -Infinity) };
           const yNow = yZoom[p] ?? held?.y ?? null;
@@ -489,6 +507,13 @@ export function Plot(props: PlotProps) {
             });
           }
           drawn.current[p] = { area, axis, yAll, marks };
+          // Zoomed past it, a limit is out of sight, and a band is cut at the edge.
+          const limitsAt = limits
+            .map((one) => {
+              const [top, low] = [yOf(Math.max(one.at, one.to ?? one.at)), yOf(Math.min(one.at, one.to ?? one.at))];
+              return { one, from: Math.max(area.top, top), to: Math.min(area.top + area.height, low) };
+            })
+            .filter(({ from, to }) => to >= from);
           const lineAt = at !== null && !scatter ? (kind === 'line' ? xOfLabel(at, from, to, area) : area.left + ((at - from + 0.5) / Math.max(1, to - from)) * area.width) : null;
           const pointAt = (event: PointerEvent) => {
             const bounds = (event.currentTarget as SVGElement).getBoundingClientRect();
@@ -507,7 +532,7 @@ export function Plot(props: PlotProps) {
               role="img"
               tabindex={p === 0 ? 0 : -1}
               data-dragging={bar ? dragging : undefined}
-              aria-label={`${title}${panel.unit ? `, in ${panel.unit}` : ''}: ${scatter ? 'a drag zooms' : 'the arrows walk the labels, a drag zooms'}`}
+              aria-label={`${title}${panel.unit ? `, in ${panel.unit}` : ''}${limits.map((one) => `, ${one.says ?? 'a limit'} at ${tickSaid(one.at)}${one.to === undefined ? '' : ` to ${tickSaid(one.to)}`}`).join('')}: ${scatter ? 'a drag zooms' : 'the arrows walk the labels, a drag zooms'}`}
               onKeyDown={onKeyDown}
               onPointerMove={(event) => {
                 const { px, py } = pointAt(event);
@@ -549,6 +574,11 @@ export function Plot(props: PlotProps) {
                   </text>
                 </g>
               ))}
+              {limitsAt.map(({ one, from, to }, k) => (
+                <g key={`limit-${k}`} class="mg-plot-limit" data-tone={one.tone ?? 'quiet'} data-band={one.to === undefined ? undefined : ''}>
+                  {one.to === undefined ? <line x1={area.left} x2={area.left + area.width} y1={from} y2={from} /> : <rect x={area.left} y={from} width={area.width} height={to - from} />}
+                </g>
+              ))}
               {panel.unit && !tickUnit && (
                 <text class="mg-plot-unit" x={area.left + 6} y={area.top + 12}>
                   {panel.unit}
@@ -586,6 +616,15 @@ export function Plot(props: PlotProps) {
                 </g>
               )}
               {clipped ? <g clip-path={`url(#${clip}-${p})`}>{body}</g> : body}
+              {/* Their words over what is drawn, with the ground round them, so that no line runs through a letter. */}
+              {limitsAt.map(
+                ({ one, from }, k) =>
+                  one.says && (
+                    <text key={`limit-says-${k}`} class="mg-plot-limit-says" data-tone={one.tone ?? 'quiet'} x={area.left + area.width - 4} y={from - 4 < area.top + 10 || one.to !== undefined ? from + 12 : from - 4} text-anchor="end">
+                      {one.says}
+                    </text>
+                  ),
+              )}
               {lineAt !== null && <line class="mg-plot-at" x1={lineAt} x2={lineAt} y1={area.top} y2={area.top + area.height} />}
               {shownBox && <rect class="mg-plot-drag" x={shownBox.x} y={shownBox.y} width={shownBox.w} height={shownBox.h} />}
               {tip && tip.panel === p && (

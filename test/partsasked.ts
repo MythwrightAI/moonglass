@@ -128,7 +128,7 @@ export const SECOND: readonly Asking[] = [
   ['eight live temperatures shown as big numbers right now', ['StatTile']],
   ['a line chart of temperatures over the week that I can zoom into', ['Plot']],
   ['warn me when a value leaves its allowed band', []],
-  ['draw the allowed band behind the line on a chart', []],
+  ['draw the allowed band behind the line on a chart', ['Plot']],
   ['change a heating curve by dragging its points, temperature against time', []],
   ['write a note for the next shift about what I did and why', ['TextBox', 'Composer']],
   ['compare tomorrow\'s curve with today\'s before I apply it', ['Plot']],

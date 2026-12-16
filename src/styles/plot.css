@@ -418,3 +418,30 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
+/* A line the values are held against, or a band they are to stay in (moonglass-165): behind them, with its word. */
+.mg-plot-limit,
+.mg-plot-limit-says {
+  --mg-plot-limit: var(--mg-dim);
+}
+
+:is(.mg-plot-limit, .mg-plot-limit-says)[data-tone='error'] { --mg-plot-limit: var(--mg-error); }
+:is(.mg-plot-limit, .mg-plot-limit-says)[data-tone='warn'] { --mg-plot-limit: var(--mg-warn, var(--mg-ember)); }
+:is(.mg-plot-limit, .mg-plot-limit-says)[data-tone='good'] { --mg-plot-limit: var(--mg-good, var(--mg-go)); }
+
+.mg-plot-limit line {
+  stroke: var(--mg-plot-limit);
+  stroke-dasharray: 5 4;
+}
+
+.mg-plot-limit rect {
+  fill: color-mix(in srgb, var(--mg-plot-limit) 12%, transparent);
+}
+
+.mg-plot-limit-says {
+  fill: var(--mg-plot-limit);
+  paint-order: stroke;
+  stroke: var(--mg-panel-solid);
+  stroke-width: 4px;
+  font-size: calc(10.5px * var(--mg-size));
+}

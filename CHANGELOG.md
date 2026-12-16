@@ -4,6 +4,14 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.214.0 (2026-12-15)
+
+A line a chart is held against, and a band behind it (moonglass-165).
+
+- **`Plot` takes `limits`**: a line across at a value, or a band from one to another, each with its word and a tone (an error, a
+  warning, good, or quiet), drawn behind the series. The axis always has them in it, and a screen reader is told of them with
+  the chart. Where series of several units stand in panels of their own, a limit says which by its `unit`.
+
 ## 0.213.0 (2026-12-15)
 
 What is wrong is marked on a line of code (moonglass-165).
