@@ -6,6 +6,12 @@
 
 import type { Answer } from './windowed.ts';
 
+/** What a comment's field says of files its source takes none of. */
+export const NO_FILES = 'Comments here take words only: the files were not added.';
+
+/** The sentence files are refused with, or nothing where the source takes them. */
+export const filesRefused = (source: Pick<CommentSource, 'takesFiles' | 'noFiles'>): string | undefined => (source.takesFiles ? undefined : (source.noFiles ?? NO_FILES));
+
 /**
  * Where a thread is: the words chosen, by where they start and end in the text, and what they said. On a page drawn by
  * Prose (`CommentedProse`, gap 101) the words are found again by their quote, a few words either side of them
@@ -20,6 +26,15 @@ export interface Anchor {
   under?: readonly string[];
 }
 
+/** A file said with a comment: where it is (`url`), or its bytes while it is on its way. */
+export interface SaidFile {
+  name: string;
+  type: string;
+  size?: number;
+  url?: string;
+  file?: Blob;
+}
+
 export interface Said {
   id: string;
   /** Who said it, as the page names them. */
@@ -27,6 +42,8 @@ export interface Said {
   text: string;
   /** When, as the page shows it ("10:42", "Yesterday"). */
   at?: string;
+  /** Files said with it, drawn under its words as a message's are: a picture as itself, the rest chips, each opened. */
+  files?: readonly SaidFile[];
   /** On its way to the source: drawn faint. */
   sending?: boolean;
 }
@@ -41,9 +58,15 @@ export interface Thread {
 /** Where a text's threads come from, and where what is said on them goes; each answer yes, or no with a sentence. */
 export interface CommentSource {
   threads(): readonly Thread[];
-  /** A new thread on the words of `anchor`, with its first comment. */
-  start(anchor: Anchor, text: string): Answer | Promise<Answer>;
-  reply(thread: string, text: string): Answer | Promise<Answer>;
+  /**
+   * Whether it takes files with a comment: pasted, dropped or chosen, they are handed to `start` and `reply`. One that does
+   * not has none offered, and files pasted or dropped are refused in `noFiles`, or the kit's own sentence.
+   */
+  takesFiles?: boolean;
+  noFiles?: string;
+  /** A new thread on the words of `anchor`, with its first comment and the files with it. */
+  start(anchor: Anchor, text: string, files: readonly File[]): Answer | Promise<Answer>;
+  reply(thread: string, text: string, files: readonly File[]): Answer | Promise<Answer>;
   resolve(thread: string, resolved: boolean): Answer | Promise<Answer>;
   listen?(heard: () => void): () => void;
 }

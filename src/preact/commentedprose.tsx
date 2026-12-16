@@ -8,16 +8,17 @@
 //   <CommentedProse source={comments} label="Guide" people={people} me="Ada"><Prose source={markdown} /></CommentedProse>
 //   <CommentedProse layout="list" …>   in a narrow place: the threads listed after the words, the one opened held at the foot
 //   <CommentedProse ownComment={false} onReady={(begin) => (beginComment = begin)} …>   the app's own Comment begins one
+//   <CommentedProse onOpens={(open) => (openThread = open)} …>   the app's own list opens a thread by its id
 
 import type { ComponentChildren } from 'preact';
 import { useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { ask } from '../core/cells.ts';
-import type { Anchor, Said } from '../core/comments.ts';
-import { marginTops } from '../core/comments.ts';
+import type { Anchor, Said, Thread } from '../core/comments.ts';
+import { filesRefused, marginTops } from '../core/comments.ts';
 import type { QuoteFound, TextBlock } from '../core/quoted.ts';
 import { headingsAfter, quoteAnchorOf, quoteFound } from '../core/quoted.ts';
 import type { CommentedTextProps } from './comments.tsx';
-import { CommentMargin } from './comments.tsx';
+import { CommentMargin, outgoingSaid, useOpened } from './comments.tsx';
 import { useHeard } from './workbench.tsx';
 
 export interface CommentedProseProps extends Omit<CommentedTextProps, 'text'> {
@@ -164,7 +165,7 @@ function paint(): void {
 }
 const highlighting = () => typeof CSS !== 'undefined' && 'highlights' in CSS;
 
-export function CommentedProse({ source, label, people, offers, me, children, layout = 'margin', listHeading = 'Comments on this page', onReady, ownComment = true }: CommentedProseProps) {
+export function CommentedProse({ source, label, people, offers, me, children, layout = 'margin', listHeading = 'Comments on this page', onReady, onOpens, ownComment = true }: CommentedProseProps) {
   useHeard((heard) => (source.listen ? source.listen(heard) : () => {}));
   const id = useMemo(() => (parts += 1), []);
   const body = useRef<HTMLDivElement>(null);
@@ -183,6 +184,13 @@ export function CommentedProse({ source, label, people, offers, me, children, la
   const shown = placed.filter((one) => one.found && (resolvedToo || !one.thread.resolved));
   const gone = placed.filter((one) => !one.found && read.blocks.length > 0 && (resolvedToo || !one.thread.resolved));
   const ranges = useRef(new Map<string, Range>());
+  const root = useRef<HTMLDivElement>(null);
+  const opened = (thread: Thread) => {
+    if (thread.resolved) setResolvedToo(true);
+    setDrafting(null);
+    setChosen(thread.id);
+  };
+  useOpened(threads, root, opened, (thread) => ranges.current.get(thread), onOpens);
 
   // The page read again as it is drawn anew or changes, and laid out again as it is resized.
   useLayoutEffect(() => {
@@ -286,11 +294,11 @@ export function CommentedProse({ source, label, people, offers, me, children, la
   const latest = useRef(begin);
   latest.current = begin;
   useLayoutEffect(() => onReady?.(() => latest.current()), []);
-  const send = async (thread: string | null, said: string): Promise<string | void> => {
+  const send = async (thread: string | null, said: string, files: readonly File[]): Promise<string | void> => {
     const key = thread ?? 'new';
-    const mine: Said = { id: `out-${Date.now()}`, who: me, text: said, sending: true };
+    const mine = outgoingSaid(me, said, files);
     setOutgoing((was) => ({ ...was, [key]: [...(was[key] ?? []), mine] }));
-    const answer = await ask(() => (thread ? source.reply(thread, said) : source.start(drafting!, said)));
+    const answer = await ask(() => (thread ? source.reply(thread, said, files) : source.start(drafting!, said, files)));
     setOutgoing((was) => ({ ...was, [key]: (was[key] ?? []).filter((one) => one !== mine) }));
     if (!answer.ok) return answer.why!;
     if (!thread) setDrafting(null);
@@ -329,12 +337,13 @@ export function CommentedProse({ source, label, people, offers, me, children, la
       resolvedToo={resolvedToo}
       onResolvedToo={setResolvedToo}
       send={send}
+      noFiles={filesRefused(source)}
       resolve={(thread) => ask(() => source.resolve(thread.id, !thread.resolved))}
     />
   );
   const listed = [...shown, ...gone];
   return (
-    <div class={`mg-commented mg-commented-prose${layout === 'list' ? ' is-list' : ''}`}>
+    <div ref={root} class={`mg-commented mg-commented-prose${layout === 'list' ? ' is-list' : ''}`}>
       <div ref={body} class="mg-commented-body">
         {boxes.map((one, at) => (
           <span key={`${one.id}-${at}`} class={`mg-commented-box${one.open ? ' mg-commented-lit' : ''}`} data-threads={one.id} style={{ left: `${one.left}px`, top: `${one.top}px`, width: `${one.width}px`, height: `${one.height}px` }} />

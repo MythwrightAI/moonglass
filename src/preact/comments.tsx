@@ -7,12 +7,14 @@
 //   <CommentedText text={spec} source={comments} label="Spec" people={people} offers={offers} me="Ada" />
 
 import type { RefObject } from 'preact';
-import { useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { Anchor, CommentSource, Said, Thread } from '../core/comments.ts';
-import { anchorNow, anchorOf, folded, foldSaid, marginTops, mentionsIn, stretchesOf } from '../core/comments.ts';
+import { anchorNow, anchorOf, filesRefused, folded, foldSaid, marginTops, mentionsIn, stretchesOf } from '../core/comments.ts';
 import { ask } from '../core/cells.ts';
 import type { Offer } from '../core/compose.ts';
+import { Attachments } from './attachments.tsx';
 import { Composer, Sending } from './composer.tsx';
+import { motionNow } from './presence.tsx';
 import { useHeard } from './workbench.tsx';
 
 export interface CommentedTextProps {
@@ -25,6 +27,47 @@ export interface CommentedTextProps {
   offers?: (ask: { trigger: string; query: string }) => readonly Offer[];
   /** Who is writing: the name drawn on what they send while it is on its way. */
   me: string;
+  /** Handed, once, what opens a thread by its id, for an app's own list of them (moonglass-148). */
+  onOpens?: (open: OpenThread) => void;
+}
+
+/**
+ * Opens a thread by its id: its words lit and brought into view with it, shown though it is resolved; `focus` gives its
+ * reply the keyboard. False where there is no such thread.
+ */
+export type OpenThread = (thread: string, options?: { focus?: boolean }) => boolean;
+
+/** Whether things move at once: motion off, or the flat tier. */
+const still = () => {
+  const now = motionNow();
+  return now.calm || now.tier === 'flat';
+};
+
+/** A thread asked for by its id, brought into view once it is drawn open. */
+export function useOpened(threads: readonly Thread[], root: RefObject<HTMLElement | null>, show: (thread: Thread) => void, words: (thread: string) => Element | Range | null | undefined, onOpens: CommentedTextProps['onOpens']): void {
+  const [asked, setAsked] = useState<{ thread: string; focus: boolean } | null>(null);
+  const open: OpenThread = (thread, options) => {
+    const one = threads.find((each) => each.id === thread);
+    if (!one) return false;
+    show(one);
+    setAsked({ thread, focus: Boolean(options?.focus) });
+    return true;
+  };
+  const latest = useRef(open);
+  latest.current = open;
+  useLayoutEffect(() => onOpens?.((thread, options) => latest.current(thread, options)), []);
+  useEffect(() => {
+    if (!asked) return;
+    const card = root.current?.querySelector<HTMLElement>(`.mg-thread-chosen[data-thread-id="${CSS.escape(asked.thread)}"]`);
+    if (!card) return;
+    const at = words(asked.thread);
+    const behavior: ScrollBehavior = still() ? 'instant' : 'smooth';
+    // The words first, the thread with them: each is moved only as far as it is out of view.
+    (at instanceof Range ? at.startContainer.parentElement : at)?.scrollIntoView({ block: 'nearest', behavior });
+    card.scrollIntoView({ block: 'nearest', behavior });
+    if (asked.focus) card.querySelector<HTMLElement>('textarea')?.focus({ preventScroll: true });
+    setAsked(null);
+  }, [asked]);
 }
 
 /** Where the words chosen in `root` start and end, counted in its text; null where nothing in it is chosen. */
@@ -42,7 +85,7 @@ function chosenIn(root: HTMLElement): { start: number; end: number } | null {
   return { start: offset(range.startContainer, range.startOffset), end: offset(range.endContainer, range.endOffset) };
 }
 
-export function CommentedText({ text, source, label, people, offers, me }: CommentedTextProps) {
+export function CommentedText({ text, source, label, people, offers, me, onOpens }: CommentedTextProps) {
   useHeard((heard) => (source.listen ? source.listen(heard) : () => {}));
   const words = useRef<HTMLDivElement>(null);
   const margin = useRef<HTMLDivElement>(null);
@@ -57,6 +100,13 @@ export function CommentedText({ text, source, label, people, offers, me }: Comme
   const gone = placed.filter((one) => !one.anchor && (resolvedToo || !one.thread.resolved));
   const marks = [...shown.map((one) => ({ id: one.thread.id, anchor: one.anchor! })), ...(drafting ? [{ id: 'new', anchor: drafting }] : [])];
   const stretches = stretchesOf(text, marks);
+  const root = useRef<HTMLDivElement>(null);
+  const opened = (thread: Thread) => {
+    if (thread.resolved) setResolvedToo(true);
+    setDrafting(null);
+    setChosen(thread.id);
+  };
+  useOpened(threads, root, opened, (thread) => words.current?.querySelector(`[data-threads~="${CSS.escape(thread)}"]`), onOpens);
 
   // Each thread beside its words: read where the words and the threads are, then write every top once.
   useLayoutEffect(() => {
@@ -94,11 +144,11 @@ export function CommentedText({ text, source, label, people, offers, me }: Comme
     setChosen(null);
     setDrafting(anchor);
   };
-  const send = async (thread: string | null, said: string): Promise<string | void> => {
+  const send = async (thread: string | null, said: string, files: readonly File[]): Promise<string | void> => {
     const key = thread ?? 'new';
-    const mine: Said = { id: `out-${Date.now()}`, who: me, text: said, sending: true };
+    const mine = outgoingSaid(me, said, files);
     setOutgoing((was) => ({ ...was, [key]: [...(was[key] ?? []), mine] }));
-    const answer = await ask(() => (thread ? source.reply(thread, said) : source.start(drafting!, said)));
+    const answer = await ask(() => (thread ? source.reply(thread, said, files) : source.start(drafting!, said, files)));
     setOutgoing((was) => ({ ...was, [key]: (was[key] ?? []).filter((one) => one !== mine) }));
     if (!answer.ok) return answer.why!;
     if (!thread) setDrafting(null);
@@ -119,7 +169,7 @@ export function CommentedText({ text, source, label, people, offers, me }: Comme
   };
 
   return (
-    <div class="mg-commented">
+    <div ref={root} class="mg-commented">
       <div class="mg-commented-body">
         <div
           ref={words}
@@ -164,6 +214,7 @@ export function CommentedText({ text, source, label, people, offers, me }: Comme
         resolvedToo={resolvedToo}
         onResolvedToo={setResolvedToo}
         send={send}
+        noFiles={filesRefused(source)}
         resolve={(thread) => ask(() => source.resolve(thread.id, !thread.resolved))}
       />
     </div>
@@ -187,12 +238,14 @@ export interface CommentMarginProps {
   offers?: CommentedTextProps['offers'];
   resolvedToo: boolean;
   onResolvedToo: (on: boolean) => void;
-  send: (thread: string | null, said: string) => Promise<string | void>;
+  send: (thread: string | null, said: string, files: readonly File[]) => Promise<string | void>;
+  /** What files are refused with, where the source takes none. */
+  noFiles?: string;
   resolve: (thread: Thread) => void;
 }
 
 /** The margin of threads beside words: how many, Show resolved, a new one being written, each thread, and those on words since changed. */
-export function CommentMargin({ label, margin, shown, gone, drafting, onCancel, chosen, onChoose, outgoing, people, offers, resolvedToo, onResolvedToo, send, resolve }: CommentMarginProps) {
+export function CommentMargin({ label, margin, shown, gone, drafting, onCancel, chosen, onChoose, outgoing, people, offers, resolvedToo, onResolvedToo, send, noFiles, resolve }: CommentMarginProps) {
   return (
     <aside class="mg-commented-margin" aria-label={`${label}: comments`}>
       <div class="mg-commented-margin-head">
@@ -212,21 +265,21 @@ export function CommentMargin({ label, margin, shown, gone, drafting, onCancel, 
                 <SaidLine said={one} people={people} />
               </Sending>
             ))}
-            <Composer clearAtOnce label="Your comment" placeholder="Comment, @ to mention" offers={offers} onSend={(sent) => send(null, sent.text)} />
+            <Composer clearAtOnce label="Your comment" placeholder="Comment, @ to mention" offers={offers} noFiles={noFiles} onSend={(sent) => send(null, sent.text, sent.files)} />
             <button type="button" class="mg-thread-quiet" onClick={onCancel}>
               Cancel
             </button>
           </div>
         )}
         {shown.map((thread) => (
-          <Discussion key={thread.id} thread={thread} people={people} offers={offers} open={chosen === thread.id} outgoing={outgoing[thread.id] ?? []} onOpen={() => onChoose(thread.id)} onReply={(said) => send(thread.id, said)} onResolve={() => resolve(thread)} />
+          <Discussion key={thread.id} thread={thread} people={people} offers={offers} open={chosen === thread.id} outgoing={outgoing[thread.id] ?? []} onOpen={() => onChoose(thread.id)} noFiles={noFiles} onReply={(said, files) => send(thread.id, said, files)} onResolve={() => resolve(thread)} />
         ))}
       </div>
       {gone.length > 0 && (
         <div class="mg-commented-gone">
           <p>On words since changed</p>
           {gone.map((thread) => (
-            <Discussion key={thread.id} thread={thread} people={people} offers={offers} open={chosen === thread.id} outgoing={outgoing[thread.id] ?? []} onOpen={() => onChoose(thread.id)} onReply={(said) => send(thread.id, said)} onResolve={() => resolve(thread)} still />
+            <Discussion key={thread.id} thread={thread} people={people} offers={offers} open={chosen === thread.id} outgoing={outgoing[thread.id] ?? []} onOpen={() => onChoose(thread.id)} noFiles={noFiles} onReply={(said, files) => send(thread.id, said, files)} onResolve={() => resolve(thread)} still />
           ))}
         </div>
       )}
@@ -245,6 +298,9 @@ function askAt(box: HTMLElement | null): Record<string, string> {
   return { left: `${Math.min(outer.width - 90, last.right - outer.left + 6)}px`, top: `${last.top - outer.top - 2}px` };
 }
 
+/** What was just sent, drawn faint until the source answers: its words, and its files by name. */
+export const outgoingSaid = (who: string, text: string, files: readonly File[]): Said => ({ id: `out-${Date.now()}`, who, text, sending: true, ...(files.length ? { files: files.map((file) => ({ name: file.name, type: file.type, size: file.size, file })) } : {}) });
+
 /** One comment: who, when, and its words with mentions drawn as such. */
 export function SaidLine({ said, people }: { said: Said; people: readonly string[] }) {
   return (
@@ -253,7 +309,8 @@ export function SaidLine({ said, people }: { said: Said; people: readonly string
         <span class="mg-said-who">{said.who}</span>
         {said.at && <span class="mg-said-at">{said.at}</span>}
       </div>
-      <p class="mg-said-text">{mentionsIn(said.text, people).map((one, i) => ('mention' in one ? <span key={i} class="mg-mention">@{one.mention}</span> : one.text))}</p>
+      {said.text && <p class="mg-said-text">{mentionsIn(said.text, people).map((one, i) => ('mention' in one ? <span key={i} class="mg-mention">@{one.mention}</span> : one.text))}</p>}
+      {said.files && said.files.length > 0 && <Attachments items={said.files} label={`Files with what ${said.who} said`} look="message" />}
     </div>
   );
 }
@@ -268,20 +325,23 @@ export interface DiscussionProps {
   outgoing?: readonly Said[];
   onOpen: () => void;
   /** Sends a reply: nothing, or the sentence it was refused with. */
-  onReply: (text: string) => Promise<string | void> | string | void;
+  onReply: (text: string, files: readonly File[]) => Promise<string | void> | string | void;
+  /** What files are refused with, where a reply takes none. */
+  noFiles?: string;
   onResolve: () => void;
   /** Its words are gone from the text. */
   still?: boolean;
 }
 
 /** A thread in the margin: its words, its comments folded past three, and, open, a reply and Resolve. */
-export function Discussion({ thread, people, offers, open, outgoing = [], onOpen, onReply, onResolve, still = false }: DiscussionProps) {
+export function Discussion({ thread, people, offers, open, outgoing = [], onOpen, onReply, noFiles, onResolve, still = false }: DiscussionProps) {
   const [unfolded, setUnfolded] = useState(false);
   const shown = folded(thread.said, unfolded);
   return (
     <div
       class={`mg-thread${open ? ' mg-thread-chosen' : ''}${thread.resolved ? ' mg-thread-resolved' : ''}${still ? ' mg-thread-still' : ''}`}
       data-thread={still ? undefined : thread.id}
+      data-thread-id={thread.id}
       role="group"
       tabIndex={open ? -1 : 0}
       aria-label={`Comments on “${thread.anchor.quote}”${thread.resolved ? ', resolved' : ''}`}
@@ -306,7 +366,7 @@ export function Discussion({ thread, people, offers, open, outgoing = [], onOpen
       ))}
       {open && (
         <div class="mg-thread-reply">
-          <Composer clearAtOnce label={`Reply on “${thread.anchor.quote}”`} placeholder="Reply, @ to mention" offers={offers} onSend={(sent) => onReply(sent.text)} />
+          <Composer clearAtOnce label={`Reply on “${thread.anchor.quote}”`} placeholder="Reply, @ to mention" offers={offers} noFiles={noFiles} onSend={(sent) => onReply(sent.text, sent.files)} />
           <button type="button" class="mg-thread-quiet" onClick={onResolve}>
             {thread.resolved ? 'Reopen' : 'Resolve'}
           </button>

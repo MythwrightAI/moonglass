@@ -717,8 +717,9 @@ const files: Viewable[] = [{ name: 'parts.csv', type: 'text/csv', size: 412, url
 ```tsx
 const comments: CommentSource = {
   threads: () => threads,                                   // { id, anchor: { start, end, quote }, said: [{ id, who, text, at }], resolved }
-  start: (anchor, text) => server.comment(anchor, text),     // yes, or a sentence
-  reply: (thread, text) => server.reply(thread, text),
+  takesFiles: true,                                         // handed to start and reply; left out, files are refused in words
+  start: (anchor, text, files) => server.comment(anchor, text, files),   // yes, or a sentence
+  reply: (thread, text, files) => server.reply(thread, text, files),
   resolve: (thread, resolved) => server.resolve(thread, resolved),
   listen: (heard) => events.on('comments', heard),
 };
@@ -730,6 +731,12 @@ const comments: CommentSource = {
 - A thread past three comments shows the first and the last two ("Show N more replies"). `@` names of the people given
   are mentions; the source may refuse others (`strangersIn`), and the words come back to the field with the sentence.
 - What is sent is drawn at once, faint, "Sending…", until the source answers.
+- Files (moonglass-148): a comment's `files` (`{ name, type, size, url }`) are drawn under its words as a message's are, a
+  picture as itself. A source without `takesFiles` has none offered, and one pasted or dropped is refused in `noFiles` or
+  the kit's own sentence.
+- `onOpens={(open) => …}` hands the app `open(thread, { focus })`, as `CommentedProse` does: the thread's words and the
+  thread are brought into view and lit, a resolved one shown, `focus` gives its reply the keyboard, and it answers false
+  where there is no such thread. It is for an app's own list of threads.
 - The margin: each thread level with its words or just under the one above, the chosen one at its words, none above
   the margin's top. `Discussion` alone is a thread for a record's comments.
 - Pure: `anchorOf`, `anchorNow`, `stretchesOf`, `folded`, `foldSaid`, `mentionsIn`, `strangersIn`, `marginTops`.

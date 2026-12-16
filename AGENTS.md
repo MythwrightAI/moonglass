@@ -483,6 +483,9 @@ another card, the same one again, its width, Esc and a narrow view; the shot `vi
 `node test/backdropcontrols.mjs` (the backdrop's controls: Alt+Shift+B opens and shuts them and no list says so, what is
 offered goes by the scene, a change at once on the layer and kept across a reload, Reset, moved and kept in the window,
 nothing while a field has the keyboard, no backdrop or motion off said and turned on; the shot `backdrop-controls`),
+`node test/commentfiles.mjs` (files with a comment: a picture pasted into a reply and a file alone drawn in the thread, none
+offered and one refused in a sentence where the source takes none; a thread opened by its id from the app's own list,
+in view, its words lit and the keyboard in its reply, a resolved one shown again),
 `node test/openers.mjs` (everything that opens something, in every view of the demo, the starter and every template,
 pressed twice and ending as it began, by Enter again and by Esc too, saying `aria-expanded`; a double press, a menu
 opened from another button, a right press elsewhere, a menu bar's names; a part added later in it by itself),
@@ -491,7 +494,7 @@ a page to the dock's edges, and the Inbox's count gone once read; the shot `fram
 `node test/desktop.mjs` (the frame's desktop chrome as the desktop window frames the demo: nothing in a browser, the
 top claimed, the three buttons flush with the corner and no Tab stops, the palette's commands for them, drag regions, edges, maximised, macOS's room kept; and what the window adds to the page: links handed outside by a press alone, full screen and a file saved said) and
 `node test/shots.mjs` (the tabs in every look and the starter, into `docs/shots/`; look at them, and commit them).
-All one hundred and sixty-six use `src/check/browser.mjs`.
+All one hundred and sixty-seven use `src/check/browser.mjs`.
 
 **Shots are held to baselines** (0026): every shot a check takes is compared with its baseline in
 `docs/shots/baseline/` as a person sees it (anti-aliasing forgiven, canvases and running figures hidden), and the

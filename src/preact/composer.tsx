@@ -127,6 +127,8 @@ export interface ComposerProps {
    * take (some, all, or none with `null` or `[]`), at once or after a question of its own; nothing, and all are taken.
    */
   onFiles?: (files: File[]) => readonly File[] | null | void | Promise<readonly File[] | null | void>;
+  /** Where what is written takes no files: none is offered, and files pasted or dropped are refused in this sentence. */
+  noFiles?: string;
   /** A second send beside Send, or what the words written make it (null for none now): it sends with `second: true`. */
   second?: SecondSend | null | ((text: string) => SecondSend | null);
 }
@@ -141,7 +143,7 @@ interface Attached {
 let next = 1;
 let offerLists = 0;
 
-export function Composer({ onSend, placeholder = 'Write a message', label = 'Message', accept, actions = [], disabled = false, onText, initial = '', rows = 8, mayBeEmpty = false, end, look = 'plain', offers, triggers = ['@', '/'], recall, clearAtOnce = false, tools = false, layout = 'inline', emoji = false, wide = false, onWide, second, onFiles }: ComposerProps) {
+export function Composer({ onSend, placeholder = 'Write a message', label = 'Message', accept, actions = [], disabled = false, onText, initial = '', rows = 8, mayBeEmpty = false, end, look = 'plain', offers, triggers = ['@', '/'], recall, clearAtOnce = false, tools = false, layout = 'inline', emoji = false, wide = false, onWide, second, onFiles, noFiles }: ComposerProps) {
   const barred = layout === 'bar';
   const toolList: readonly FormatTool[] = tools === true ? (barred ? BAR_TOOLS : FORMAT_TOOLS) : tools || [];
   const emojiGiven: BarEmoji | null = emoji === true ? {} : emoji || null;
@@ -222,6 +224,7 @@ export function Composer({ onSend, placeholder = 'Write a message', label = 'Mes
 
   const attach = (files: File[]) => {
     if (!files.length) return;
+    if (noFiles) return setNote(noFiles);
     const at = new Date();
     const named = files.map((file) => (file.name && !/^image\.\w+$/i.test(file.name) ? file : new File([file], pastedName(file.name, file.type, at), { type: file.type })));
     const asked = onFiles?.(named);
@@ -491,7 +494,7 @@ export function Composer({ onSend, placeholder = 'Write a message', label = 'Mes
     </ul>
   );
   const listing = offered.length > 0 || emojiOffered.length > 0;
-  const plusButton = (
+  const plusButton = (!noFiles || actions.length > 0) && (
     <div class="mg-composer-plus">
       <button
         ref={attachButton}
@@ -516,7 +519,7 @@ export function Composer({ onSend, placeholder = 'Write a message', label = 'Mes
         <ComposerMenu
           shown={menuShown}
           hands={hands}
-          items={[{ id: 'files', label: 'Attach files…', run: () => picker.current?.click() }, ...actions]}
+          items={[...(noFiles ? [] : [{ id: 'files', label: 'Attach files…', run: () => picker.current?.click() }]), ...actions]}
           done={() => {
             setMenu(false);
             field.current?.focus();

@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import type { Said } from '../src/core/comments.ts';
-import { anchorNow, anchorOf, folded, foldSaid, marginTops, mentionsIn, strangersIn, stretchesOf } from '../src/core/comments.ts';
+import { anchorNow, anchorOf, filesRefused, folded, foldSaid, marginTops, mentionsIn, NO_FILES, strangersIn, stretchesOf } from '../src/core/comments.ts';
 
 const text = 'The body line paints every car twice. The paint line dries them overnight.';
 
@@ -62,4 +62,10 @@ test('threads stand beside their words in the margin, none covering another; the
   assert.deepEqual([...marginTops([{ id: 'a', y: -20, height: 10 }])], [['a', 0]], 'never above the margin’s top');
   assert.deepEqual([...marginTops(threads, 'b', 8, -100)], [['b', 40], ['c', 300], ['a', -68]], 'b at its words, a pushed up above it');
   assert.deepEqual([...marginTops(threads, 'b')], [['a', 0], ['b', 108], ['c', 300]], 'never above the margin: from the top down, b as near its words as that lets it');
+});
+
+test('files are refused in a sentence where the source takes none, in its own words where it has them', () => {
+  assert.equal(filesRefused({ takesFiles: true }), undefined);
+  assert.equal(filesRefused({}), NO_FILES);
+  assert.equal(filesRefused({ noFiles: 'Put pictures on the card.' }), 'Put pictures on the card.');
 });

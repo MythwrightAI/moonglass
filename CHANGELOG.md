@@ -4,6 +4,17 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.196.0 (2026-12-15)
+
+A comment on words may carry files, and an app opens a thread by its id (moonglass-148, for ArgoFab's argofab-86).
+
+- `CommentSource.start` and `reply` are handed the files with the words, where the source says `takesFiles`; a comment's
+  `files` are drawn under it as a message's are. Until now a picture pasted into a comment's box was lost with nothing said.
+- A source that takes none offers none, and files pasted or dropped are refused in a sentence (`noFiles` words it). Any
+  `Composer` does the same by its `noFiles`.
+- `onOpens` of `CommentedText` and `CommentedProse` hands the app what opens a thread by its id: its words and it brought
+  into view, shown though it is resolved, the keyboard in its reply with `{ focus: true }`, and false where there is none.
+
 ## 0.195.0 (2026-12-15)
 
 A button pointed at has no bright line at its edge, and every light is the app's own accent (moonglass-150, from the owner).

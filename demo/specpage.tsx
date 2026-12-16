@@ -7,7 +7,8 @@ import { useMemo, useRef, useState } from 'preact/hooks';
 import type { MoonGlass } from '../src/core/app.ts';
 import type { Anchor, CommentSource, Thread } from '../src/core/comments.ts';
 import { strangersIn } from '../src/core/comments.ts';
-import { CommentedProse, IconButton, Prose } from '../src/preact/index.ts';
+import type { OpenThread } from '../src/preact/index.ts';
+import { CommentedProse, IconButton, Prose, useHeard } from '../src/preact/index.ts';
 import { PEOPLE, specOffers } from './spec.tsx';
 
 export const PAGE = `# The body line
@@ -55,6 +56,7 @@ export function pageComments(): CommentSource & { reset(): void } {
   let made = 0;
   const heard = new Set<() => void>();
   const tell = () => heard.forEach((one) => one());
+  const kept = (files: readonly File[]) => files.map((file) => ({ name: file.name, type: file.type, size: file.size, file }));
   const later = <T,>(work: () => T) => new Promise<T>((done) => setTimeout(() => done(work()), 300));
   const refusal = (text: string) => {
     const strangers = strangersIn(text, PEOPLE);
@@ -62,20 +64,22 @@ export function pageComments(): CommentSource & { reset(): void } {
   };
   return {
     threads: () => threads,
-    start: (anchor, text) =>
+    // Files are kept in memory here, so they are drawn from their own bytes; the plain Spec's comments take none.
+    takesFiles: true,
+    start: (anchor, text, files) =>
       later(() => {
         const no = refusal(text);
         if (no) return no;
         made += 1;
-        threads = [...threads, { id: `q${made}`, anchor, resolved: false, said: [{ id: `qs${made}`, who: 'Ada', text, at: '12:00' }] }];
+        threads = [...threads, { id: `q${made}`, anchor, resolved: false, said: [{ id: `qs${made}`, who: 'Ada', text, at: '12:00', files: kept(files) }] }];
         tell();
       }),
-    reply: (thread, text) =>
+    reply: (thread, text, files) =>
       later(() => {
         const no = refusal(text);
         if (no) return no;
         made += 1;
-        threads = threads.map((one) => (one.id === thread ? { ...one, said: [...one.said, { id: `qs${made}`, who: 'Ada', text, at: '12:00' }] } : one));
+        threads = threads.map((one) => (one.id === thread ? { ...one, said: [...one.said, { id: `qs${made}`, who: 'Ada', text, at: '12:00', files: kept(files) }] } : one));
         tell();
       }),
     resolve: (thread, resolved) =>
@@ -125,17 +129,25 @@ function SpecNarrow() {
 
 /**
  * The same page under a bar of the app's with a Comment of its own (moonglass-91, gap 250): the page offers no Comment
- * beside words chosen, and the bar's begins a thread on them through the handle the page gives.
+ * beside words chosen, and the bar's begins a thread on them through the handle the page gives. The bar lists the threads
+ * too, each opened on the page by its id (moonglass-148).
  */
 function SpecBar({ app }: { app: MoonGlass }) {
   const source = useMemo(pageComments, []);
   const begin = useRef<(() => boolean) | null>(null);
+  const open = useRef<OpenThread | null>(null);
+  useHeard((heard) => source.listen!(heard));
   return (
     <div class="demo-specpage demo-spec-bar">
       <div class="demo-specpage-bar" onMouseDown={(event) => event.preventDefault()}>
         <IconButton look="worded" icon="chat" words="Comment" label="Comment on the words chosen" keys="Ctrl+Alt+M" onPress={() => begin.current?.() || app.toasts.add('Choose words of the page to comment on them.')} />
+        {source.threads().map((one) => (
+          <button key={one.id} type="button" class="mg-control mg-button ghost" data-opens={one.id} onClick={() => open.current?.(one.id, { focus: true })}>
+            {one.anchor.quote.slice(0, 24)}
+          </button>
+        ))}
       </div>
-      <CommentedProse source={source} label="Spec with a bar" people={PEOPLE} offers={specOffers} me="Ada" ownComment={false} onReady={(handle) => (begin.current = handle)}>
+      <CommentedProse source={source} label="Spec with a bar" people={PEOPLE} offers={specOffers} me="Ada" ownComment={false} onReady={(handle) => (begin.current = handle)} onOpens={(handle) => (open.current = handle)}>
         <Prose source={PAGE} id="specbar" />
       </CommentedProse>
     </div>
