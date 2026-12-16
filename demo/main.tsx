@@ -20,7 +20,8 @@ import { storageStore } from '../src/core/extensions.ts';
 import { googleDrive } from '../src/extensions/google-drive/index.ts';
 import { PATH_NAMES } from '../src/canvas/ladder.ts';
 import { flowers } from '../src/backdrop/flowers/index.ts';
-import { Backdrop, BackdropControls, booted, ExtensionsView, hearAddress, hearKeys, hearVim, holds, Outline, SearchEverything, ownFromJson, ownToJson, pagedSource, Palette, ShortcutsSheet, TableViews, useHeard, wearLooks, Workbench } from '../src/preact/index.ts';
+import { Backdrop, BackdropControls, booted, ExtensionsView, hearAddress, hearKeys, hearVim, holds, Outline, ownFromJson, ownToJson, pagedSource, Palette, SearchEverything, shareParts, ShortcutsSheet, TableViews, takePart, useHeard, wearLooks, Workbench } from '../src/preact/index.ts';
+import * as kit from '../src/preact/index.ts';
 import type { ColourRule } from '../src/core/layouts.ts';
 import type { View } from '../src/core/views.ts';
 import { changeOrders, ledgerRows, orders, stations as stationRows } from './data.ts';
@@ -787,7 +788,9 @@ hearKeys(app);
 // thing at a time where places go, as a web page does.
 hearAddress(app, { mode: asked.has('inplace') ? 'in-place' : 'tabs' });
 // For the browser check: it holds every command to having keys (`app.unreachable()`), as an app's own check would.
-(window as unknown as { moonglassDemo: { app: MoonGlass; booted: () => void; effects: EffectsHook; graph: typeof graph; graphSettled: () => typeof graphs.graphSettled; ledger: typeof ledger; ledgerDown: (down: boolean) => void; ledgerServer: typeof ledgerServer; ledgerFetched: () => number } }).moonglassDemo = { app, booted: () => booted({ sheets: ['mg-booting-lines-sheet'] }), effects, graph, graphSettled: () => graphs.graphSettled, ledger, ledgerDown: (down) => void (ledgerDown = down), ledgerServer, ledgerFetched: () => ledgerFetched };
+// A part an agent makes is taken in as the demo runs (decision 0181): `moonglassDemo.take('/part.js')`.
+shareParts(kit);
+(window as unknown as { moonglassDemo: { app: MoonGlass; take: (address: string) => ReturnType<typeof takePart>; booted: () => void; effects: EffectsHook; graph: typeof graph; graphSettled: () => typeof graphs.graphSettled; ledger: typeof ledger; ledgerDown: (down: boolean) => void; ledgerServer: typeof ledgerServer; ledgerFetched: () => number } }).moonglassDemo = { app, take: (address) => takePart(app, address), booted: () => booted({ sheets: ['mg-booting-lines-sheet'] }), effects, graph, graphSettled: () => graphs.graphSettled, ledger, ledgerDown: (down) => void (ledgerDown = down), ledgerServer, ledgerFetched: () => ledgerFetched };
 // A person's own keys (decision 0040), kept in this browser where it allows: read once the page's commands are made.
 render(<Shell />, document.getElementById('root')!);
 // The loading screen goes as the first view is drawn whole (gap 147), but where the address holds it for a check.

@@ -4,6 +4,24 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.203.0 (2026-12-15)
+
+A bench for a part of one's own: made alone, seen at once, put into the app as it runs (moonglass-159, decision 0181).
+
+- **`node scripts/panel.mjs new <name>`** makes a small whole panel to change, with its states, its logic and a test: a list
+  with one opened beside it, or with `--drawn` a line over two axes whose points are dragged.
+- **`look <folder>`** answers in about three seconds: pictures of every state at three widths, dark and light and at the lower
+  tiers, and what is wrong in words: errors, what stands out or is cut short, what the keyboard cannot reach, what has no
+  name, a state that looks like another, types and tests. It ends with 1 where something is.
+- **A state may name `keys`**, pressed by a real keyboard, and things dragged by a real pointer: `look` says where the
+  keyboard went at each, and where it was left nowhere.
+- **`bench <folder>`** is the same in a browser, drawn again as a file is saved, with what the panel holds kept.
+- **`build`, then `takePart(app, address)`** puts it into an app that runs, or its new code in place of the old. Code that
+  fails is not put in. The app says `shareParts(kit)` once. `putPart` and `takeOutPart` do it by hand.
+- `docs/own-parts.md` is the one page to read.
+- **The window has been seen on Windows** (moonglass-161): a page in a frame makes no peer connection there, nor does a frame
+  in it, where 0.1.0 let both reach a relay over UDP and TCP. macOS is still not tried.
+
 ## 0.202.0 (2026-12-15)
 
 The list of parts answers askings as people word them (moonglass-158).

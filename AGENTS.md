@@ -497,6 +497,10 @@ counted, counting, never and failed, in a narrow room and at flat; the shots `st
 `node test/background.mjs` (the Background work: no mark with nothing running, one as work begins saying what, its dot
 moving only while something runs; the panel of what runs with how much it takes, the three choices and a pause's length
 by the keys, Esc and a press again, the app's details; still at flat and with motion off; the shot `background-panel`),
+`node test/bench.mjs` (the bench for parts of one's own, 0181: a new panel with nothing wrong as it comes, nine faults each
+told by its name and where it is seen, a look in under 5 s, its code drawn anew as it is saved with what it holds kept),
+`node test/liveparts.mjs` (a part put into the running demo, its changed code in its place with what it held, code that
+throws never put in, one from another address refused),
 `node test/openers.mjs` (everything that opens something, in every view of the demo, the starter and every template,
 pressed twice and ending as it began, by Enter again and by Esc too, saying `aria-expanded`; a double press, a menu
 opened from another button, a right press elsewhere, a menu bar's names; a part added later in it by itself),
@@ -505,7 +509,7 @@ a page to the dock's edges, and the Inbox's count gone once read; the shot `fram
 `node test/desktop.mjs` (the frame's desktop chrome as the desktop window frames the demo: nothing in a browser, the
 top claimed, the three buttons flush with the corner and no Tab stops, the palette's commands for them, drag regions, edges, maximised, macOS's room kept; and what the window adds to the page: links handed outside by a press alone, full screen and a file saved said) and
 `node test/shots.mjs` (the tabs in every look and the starter, into `docs/shots/`; look at them, and commit them).
-All one hundred and sixty-nine use `src/check/browser.mjs`.
+All one hundred and seventy-one use `src/check/browser.mjs`.
 
 **Shots are held to baselines** (0026): every shot a check takes is compared with its baseline in
 `docs/shots/baseline/` as a person sees it (anti-aliasing forgiven, canvases and running figures hidden), and the
@@ -522,6 +526,8 @@ never a deletion.
 
 ## How the code is written
 
+- **A part no list has is made at the bench** (0181): `scripts/panel.mjs new`, then `look` after each change; the two examples in
+  `scripts/panel/` are what every agent starts from, so they are kept small, whole and with nothing wrong.
 - **The core is plain TypeScript with no framework** (0002, 0003): state and rules live in `src/core/`, as pure
   functions with tests; the binding (`src/preact/`) draws and listens and keeps no rule of its own.
 - **Registries first.** Something new an editor has (a view, a widget, a tool, a command, keys, a context) is

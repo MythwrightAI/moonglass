@@ -946,3 +946,10 @@
   color: var(--mg-faint);
   font-size: calc(12px * var(--mg-size));
 }
+
+/* Where a part put in while the app runs fails as it is drawn (decision 0181): why, in its place. */
+.mg-part-failed {
+  margin: 0;
+  padding: 16px;
+  color: var(--mg-error);
+}

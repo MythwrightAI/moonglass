@@ -1,0 +1,24 @@
+/* The page a state of a panel stands in: the kit's styles and every look, and the panel filling its frame. */
+@import '../../src/styles/moonglass.css';
+@import '../../src/styles/tiered.css';
+@import '../../src/styles/looks/glow.css';
+@import '../../src/styles/looks/system.css';
+@import '../../src/styles/looks/neutral.css';
+@import '../../src/styles/looks/calm.css';
+@import '../../src/styles/looks/mythwright.css';
+
+html,
+body {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  background: var(--mg-bg);
+}
+
+#panel {
+  height: 100%;
+  overflow: auto;
+  background: var(--mg-panel-solid);
+}

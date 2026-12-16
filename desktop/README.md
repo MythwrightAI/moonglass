@@ -92,11 +92,12 @@ a real window still needs a person at a screen.
 - Linux, 0.2.0, unseen (`--probe`, WebKitGTK 2.52.6): a page in a sandboxed frame reaches the window's channel and asks it
   to close. It closed 0.1.0 and is not heard by 0.2.0. A page written into a frame is shown. A frame finds no peer
   connection, but this system's web view has none to give with its switch on either, so there the switch is untested.
-- Windows, to be tried: the same two pages. WebView2 should hand a frame's message to the frame and not to the window, and
-  run the window's scripts in every frame. A relay on the same machine, over UDP and TCP, must hear nothing. Chromium's
-  `--force-webrtc-ip-handling-policy=disable_non_proxied_udp` is not used: in Chromium 149 it stopped UDP, and the relay
-  was still reached over TCP.
-- Windows 11: built from Linux and clippy-checked for that target, then `--version` run there.
+- Windows 11 (WebView2, 2026-12-15): built from Linux. Four windows, one after another, on a page with a sandboxed frame
+  and a stand-in relay at another address. With 0.2.0 neither the frame nor a frame in it has a peer connection, and the
+  relay heard nothing. With 0.1.0 the same page reached it: 20 UDP packets and 2 TCP connections. A frame that asked the
+  window to close, by both ways the web view gives it, was not heard by either: WebView2 does not hand a frame's words on
+  to the window. Chromium's `--force-webrtc-ip-handling-policy=disable_non_proxied_udp` is not used: in Chromium 149 it
+  stopped UDP, and the relay was still reached over TCP.
 - macOS: written from tao's and wry's documentation (a transparent title bar, the system's buttons left in their
   corner, the page told how much room they take). It compiles and passes clippy for `aarch64-apple-darwin` from
   Linux, but has never been linked or run.

@@ -1,0 +1,103 @@
+/* The panel's own styles: where its parts stand. Colours, corners, sizes and room are the kit's tokens (--mg-…), so it
+   wears whatever look the app does, dark or light, at every tier. Nothing here is a colour of its own. */
+
+.__name__ {
+  position: relative; /* its drawer stands in it */
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  height: 100%; /* never taller than its place: the list scrolls, and what is at its foot stays in sight */
+  overflow: hidden;
+  outline: none;
+  container: __name__ / inline-size;
+  color: var(--mg-text);
+  font-size: calc(13px * var(--mg-size));
+}
+
+/* With one open the list moves aside by the drawer's width; in a narrow panel the drawer comes up from the bottom, over
+   three fifths, and the list keeps the rest. */
+.__name__[data-beside] > :is(.__name__-head, .__name__-list) {
+  margin-right: 280px;
+}
+
+@container __name__ (max-width: 559.98px) {
+  .__name__[data-beside] > :is(.__name__-head, .__name__-list) {
+    margin-right: 0;
+  }
+
+  .__name__[data-beside]::after {
+    flex: none;
+    height: 60%;
+    content: '';
+  }
+}
+
+.__name__-head {
+  padding: calc(8px * var(--mg-density)) calc(12px * var(--mg-density));
+  border-bottom: 1px solid var(--mg-line);
+}
+
+.__name__-list {
+  flex: 1;
+  min-height: 0;
+  margin: 0;
+  padding: calc(4px * var(--mg-density)) 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.__name__-row {
+  display: grid;
+  grid-template-columns: auto auto minmax(0, 1fr);
+  gap: 4px 10px;
+  align-items: center;
+  width: 100%;
+  min-height: calc(32px * var(--mg-tall));
+  padding: calc(5px * var(--mg-density)) calc(12px * var(--mg-density));
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.__name__-row:hover {
+  background: var(--mg-hover, color-mix(in srgb, var(--mg-text) 5%, transparent));
+}
+
+.__name__-row[aria-expanded='true'] {
+  background: color-mix(in srgb, var(--mg-accent) 12%, transparent);
+}
+
+/* Words are wrapped, never cut. */
+.__name__-name {
+  grid-column: 1 / -1;
+  overflow-wrap: anywhere;
+}
+
+.__name__-place,
+.__name__-since,
+.__name__-none {
+  color: var(--mg-dim);
+}
+
+.__name__-since {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.__name__-none {
+  margin: 0;
+  padding: calc(16px * var(--mg-density)) calc(12px * var(--mg-density));
+}
+
+.__name__-refused {
+  margin: 0 0 8px;
+  color: var(--mg-error);
+}
+
+.__name__-notes [aria-disabled='true'] {
+  opacity: 0.6;
+  cursor: default;
+}

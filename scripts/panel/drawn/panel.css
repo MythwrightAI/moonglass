@@ -1,0 +1,106 @@
+/* The panel's own styles: where its parts stand. Colours, corners, sizes and room are the kit's tokens (--mg-…), so it
+   wears whatever look the app does, dark or light, at every tier. Nothing here is a colour of its own. */
+
+.__name__ {
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  height: 100%;
+  color: var(--mg-text);
+  font-size: calc(13px * var(--mg-size));
+}
+
+/* The picture is laid over its room and drawn to it, so that it never holds the room open. */
+.__name__-room {
+  position: relative;
+  flex: 1;
+  min-height: 160px;
+  overflow: hidden;
+}
+
+.__name__-room > svg {
+  position: absolute;
+  inset: 0;
+  user-select: none;
+}
+
+.__name__ text {
+  fill: var(--mg-dim);
+  font-size: calc(11px * var(--mg-size));
+  font-variant-numeric: tabular-nums;
+}
+
+.__name__-rule {
+  stroke: var(--mg-line);
+}
+
+.__name__-line {
+  fill: none;
+  stroke: var(--mg-accent);
+  stroke-width: 2;
+}
+
+.__name__-point {
+  outline: none;
+  cursor: grab;
+  touch-action: none; /* a finger on a point drags it, and does not scroll */
+}
+
+.__name__-point:active {
+  cursor: grabbing;
+}
+
+.__name__-reach {
+  fill: transparent;
+}
+
+.__name__-dot {
+  fill: var(--mg-panel-solid);
+  stroke: var(--mg-accent);
+  stroke-width: 2;
+}
+
+.__name__-ring {
+  fill: none;
+  stroke: transparent;
+  stroke-width: 2;
+}
+
+.__name__-point:hover .__name__-ring {
+  stroke: var(--mg-line);
+}
+
+.__name__-point:focus-visible .__name__-ring {
+  stroke: var(--mg-text);
+}
+
+.__name__-point:focus .__name__-dot {
+  fill: var(--mg-accent);
+}
+
+.__name__-foot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  padding: calc(8px * var(--mg-density)) calc(12px * var(--mg-density));
+  border-top: 1px solid var(--mg-line);
+}
+
+.__name__-foot p {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.__name__-foot .__name__-help,
+.__name__-none {
+  color: var(--mg-dim);
+}
+
+.__name__-none {
+  margin: 0;
+  padding: calc(16px * var(--mg-density)) calc(12px * var(--mg-density));
+}
+
+.__name__-foot .__name__-refused {
+  color: var(--mg-error);
+}
