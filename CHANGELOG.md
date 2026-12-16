@@ -4,6 +4,14 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.237.0 (2026-12-16)
+
+- **A GPU surface says its colour space** (moonglass-174), so an app can show wide-gamut pictures: `acquire`, `acquireDevice` and
+  `gpuSurface`'s `ask` take `colorSpace`, `srgb` (the default, as before), `display-p3`, or `screen` for display-p3 where the screen
+  says it shows that gamut (`(color-gamut: p3)`); a canvas configured from a shared device may say its own. Each rung's context is
+  set to it (WebGPU's `configure`, WebGL2's `drawingBufferColorSpace`, the 2D canvas's `colorSpace`), and the device's
+  `colorSpace` is the one the context says it took. The demo's Effects asks for the screen's.
+
 ## 0.236.0 (2026-12-16)
 
 - **A framed page's simulation is heard however late the page listens** (moonglass-176): `FramedPlayer` hears the frame from a

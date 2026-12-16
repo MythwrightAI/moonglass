@@ -7,6 +7,8 @@
 //
 // No WebGPU types are used: TypeScript's own DOM types lack them, and nothing may be installed to add them.
 
+import type { ColorSpace } from './colorspace.ts';
+import { tookSpace } from './colorspace.ts';
 import { cannotRun, paddedRow, RUNG_NAMES, uniformBytes } from './rungs.ts';
 import type { Miss, MissKind } from './rungs.ts';
 import { WGSL_VERTEX } from './shader.ts';
@@ -273,9 +275,11 @@ export function webGpuCanvas(
   missed: Miss[],
   reason: string,
   release: () => void = () => {},
+  colorSpace: ColorSpace = 'srgb',
 ): WebGpuDevice {
   const { adapter, device, format } = core;
-  context.configure({ device, format, alphaMode });
+  context.configure({ device, format, alphaMode, colorSpace });
+  const took = tookSpace(context.getConfiguration?.()?.colorSpace ?? colorSpace);
   let configured = true;
   let gone = false;
   const lost = new Promise<Lost>((resolve) => void core.lost.then((said) => !gone && resolve(said)));
@@ -292,6 +296,7 @@ export function webGpuCanvas(
     missed,
     canvas,
     cannot: [],
+    colorSpace: took,
     lost,
     raw: { adapter, device, context, format },
     size(width, height) {
@@ -352,7 +357,7 @@ export function webGpuCanvas(
   };
   configureAgain.set(self, () => {
     if (configured || gone) return;
-    context.configure({ device, format, alphaMode });
+    context.configure({ device, format, alphaMode, colorSpace });
     configured = true;
   });
   return self;

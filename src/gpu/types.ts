@@ -5,6 +5,7 @@
 //
 // No WebGPU types are used: TypeScript's own DOM types lack them, and nothing may be installed to add them.
 
+import type { ColorSpace } from './colorspace.ts';
 import type { Miss, Rung } from './rungs.ts';
 
 type Loose = any;
@@ -114,6 +115,8 @@ interface DeviceShared {
   readonly canvas: HTMLCanvasElement | OffscreenCanvas;
   /** What this rung cannot do of the shared surface, in sentences (empty on the GPU rungs). */
   readonly cannot: readonly string[];
+  /** The colour space the canvas's context took (moonglass-174): sRGB unless display-p3 was asked for and given. */
+  readonly colorSpace: ColorSpace;
   /** Resolves if the device is lost (a driver reset, a context taken back); never once it is disposed. */
   readonly lost: Promise<Lost>;
   /** Sets the canvas's size in pixels; a pass into the screen draws at it. */

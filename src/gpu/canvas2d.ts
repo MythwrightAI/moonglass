@@ -2,6 +2,8 @@
 // pass runs the shader's 2D form (drawImage, a CSS filter, a loop over ImageData) into the target's context, and a
 // target is read back with getImageData. What it cannot do of the shared surface it says, in `cannot`.
 
+import type { ColorSpace } from './colorspace.ts';
+import { tookSpace } from './colorspace.ts';
 import { cannotRun, RUNG_NAMES } from './rungs.ts';
 import type { Miss } from './rungs.ts';
 import type { Canvas2dDevice, Lost, PassAsk, PixelSource, SamplerAsk, Target, Texture } from './types.ts';
@@ -33,9 +35,10 @@ export function scratchCanvas(width: number, height: number): Surface {
 }
 
 /** Opens the 2D canvas on a canvas, or `null` where it gives no 2D context (it holds another kind). */
-export function openCanvas2d(canvas: Surface, missed: Miss[], reason: string): Canvas2dDevice | null {
-  const ctx = canvas.getContext('2d') as Ctx | null;
+export function openCanvas2d(canvas: Surface, missed: Miss[], reason: string, colorSpace: ColorSpace = 'srgb'): Canvas2dDevice | null {
+  const ctx = canvas.getContext('2d', { colorSpace }) as Ctx | null;
   if (!ctx) return null;
+  const took = tookSpace((ctx as { getContextAttributes?: () => { colorSpace?: string } }).getContextAttributes?.().colorSpace);
   let gone = false;
   const surface = heldSurface(canvas);
   // A 2D context can be lost too (the GPU behind an accelerated canvas reset); the browser restores it itself.
@@ -83,6 +86,7 @@ export function openCanvas2d(canvas: Surface, missed: Miss[], reason: string): C
     name: RUNG_NAMES.canvas2d,
     reason,
     missed,
+    colorSpace: took,
     canvas,
     cannot: CANVAS2D_CANNOT,
     lost,

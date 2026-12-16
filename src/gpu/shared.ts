@@ -9,6 +9,8 @@
 // its own context on the rung the ladder chose (a browser keeps about sixteen WebGL2 contexts at once), and a texture
 // made through one is that canvas's alone. How WebGL2 hands one context's pictures to many canvases is open (0111).
 
+import type { ColorSpaceAsk } from './colorspace.ts';
+import { colorSpaceFor, screenIsWide } from './colorspace.ts';
 import { climbOrder, passedOver, RUNG_NAMES, reasonOf, refusalOf, shadersLacking } from './rungs.ts';
 import type { Miss, Rung } from './rungs.ts';
 import type { AcquireAsk } from './acquire.ts';
@@ -29,6 +31,8 @@ export interface ConfigureAsk {
    * multiplied by their alpha. `opaque`: the canvas covers what lies under it, whatever alpha is drawn.
    */
   alphaMode?: 'premultiplied' | 'opaque';
+  /** Its colour space (moonglass-174): the device's ask's where none is said, sRGB where neither says. */
+  colorSpace?: ColorSpaceAsk;
 }
 
 /** A device acquired once, from which each canvas's surface is configured. */
@@ -101,13 +105,14 @@ export async function acquireDevice(ask: AcquireAsk = {}, first?: AnyCanvas): Pr
         missed.push({ rung, kind: 'no-context' });
         continue;
       }
-      return sharedWebGpu(webGpuCore(got.opened), missed, reasonOf(rung, missed, ladder));
+      return sharedWebGpu(webGpuCore(got.opened), missed, reasonOf(rung, missed, ladder), ask);
     }
     const reason = reasonOf(rung, missed, ladder);
     if (first) {
       // The first canvas is opened on the rung now, and handed back by `configure`, as `acquire` always opened it.
       const alphaMode = ask.alphaMode ?? 'premultiplied';
-      const opened = rung === 'webgl2' ? openWebGl2(first, missed, reason, contextAttributes(alphaMode, ask), alphaMode) : openCanvas2d(first, missed, reason);
+      const space = colorSpaceFor(ask.colorSpace, screenIsWide());
+      const opened = rung === 'webgl2' ? openWebGl2(first, missed, reason, contextAttributes(alphaMode, ask), alphaMode, space) : openCanvas2d(first, missed, reason, space);
       if (opened) {
         mark(first, rung);
         return sharedOwn(rung, missed, reason, ask, [first, opened]);
@@ -169,14 +174,14 @@ function kept(make: (canvas: AnyCanvas, ask: ConfigureAsk) => Device) {
   };
 }
 
-function sharedWebGpu(core: WebGpuCore, missed: Miss[], reason: string): SharedDevice {
+function sharedWebGpu(core: WebGpuCore, missed: Miss[], reason: string, shared: AcquireAsk = {}): SharedDevice {
   const canvases = kept((canvas, ask) => {
     const held = heldKind(canvas);
     if (held && held !== 'webgpu') throw new Error(`The canvas already holds a ${held} context, so it cannot be configured from a WebGPU device; give it a fresh canvas.`);
     const context: Loose = canvas.getContext('webgpu' as '2d');
     if (!context) throw new Error('The canvas gave no WebGPU context, so it cannot be configured from this device; give it a fresh canvas.');
     mark(canvas, 'webgpu');
-    return webGpuCanvas(core, canvas, context, ask.alphaMode ?? 'premultiplied', missed, reason) as WebGpuDevice;
+    return webGpuCanvas(core, canvas, context, ask.alphaMode ?? 'premultiplied', missed, reason, undefined, colorSpaceFor(ask.colorSpace ?? shared.colorSpace, screenIsWide())) as WebGpuDevice;
   });
   return {
     rung: 'webgpu',
@@ -200,7 +205,8 @@ function sharedOwn(rung: 'webgl2' | 'canvas2d', missed: Miss[], reason: string, 
     const held = heldKind(canvas);
     if (held && held !== rung) throw new Error(`The canvas already holds a ${held} context, so it cannot be configured on ${RUNG_NAMES[rung]}; give it a fresh canvas.`);
     const alphaMode = how.alphaMode ?? 'premultiplied';
-    const opened = rung === 'webgl2' ? openWebGl2(canvas, missed, reason, contextAttributes(alphaMode, ask), alphaMode) : openCanvas2d(canvas, missed, reason);
+    const space = colorSpaceFor(how.colorSpace ?? ask.colorSpace, screenIsWide());
+    const opened = rung === 'webgl2' ? openWebGl2(canvas, missed, reason, contextAttributes(alphaMode, ask), alphaMode, space) : openCanvas2d(canvas, missed, reason, space);
     if (!opened) {
       throw new Error(
         rung === 'webgl2'

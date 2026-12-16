@@ -5,6 +5,8 @@
 // A pass sets what it uses (the program, the framebuffer, the viewport, the units it binds, the uniform buffer at
 // binding point 0) and leaves it set: an app drawing its own GL beside it sets its own state, as GL asks of everyone.
 
+import type { ColorSpace } from './colorspace.ts';
+import { tookSpace } from './colorspace.ts';
 import { cannotRun, RUNG_NAMES } from './rungs.ts';
 import type { Miss } from './rungs.ts';
 import { GLSL_VERTEX } from './shader.ts';
@@ -33,10 +35,14 @@ export function openWebGl2(
   reason: string,
   attributes: WebGLContextAttributes = {},
   alphaMode: 'premultiplied' | 'opaque' = 'opaque',
+  colorSpace: ColorSpace = 'srgb',
 ): WebGl2Device | null {
   const alpha = alphaMode === 'premultiplied';
   const gl = canvas.getContext('webgl2', { alpha, antialias: false, depth: false, stencil: false, premultipliedAlpha: alpha, ...attributes }) as WebGL2RenderingContext | null;
   if (!gl) return null;
+  // Where the browser has it: one with no `drawingBufferColorSpace` draws in sRGB, as it says.
+  if ('drawingBufferColorSpace' in gl) gl.drawingBufferColorSpace = colorSpace;
+  const took = tookSpace((gl as { drawingBufferColorSpace?: string }).drawingBufferColorSpace);
   gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.NONE);
   gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
   gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
@@ -164,6 +170,7 @@ export function openWebGl2(
     name: RUNG_NAMES.webgl2,
     reason,
     missed,
+    colorSpace: took,
     canvas,
     cannot: [],
     lost,

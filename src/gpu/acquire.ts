@@ -4,6 +4,7 @@
 // offered leaves the canvas untaken, so the next rung can still take it. A canvas that already holds a context of
 // another kind is said so (`taken`), and the ladder goes on down to the rung it holds, if the app accepts it.
 
+import type { ColorSpaceAsk } from './colorspace.ts';
 import { askedRung } from './rungs.ts';
 import type { LadderAsk, Rung } from './rungs.ts';
 import { acquireDevice } from './shared.ts';
@@ -35,6 +36,11 @@ export interface AcquireAsk {
    * for `acquireDevice`'s, whose WebGL2 context takes its alpha when it is opened (decision 0142).
    */
   alphaMode?: 'premultiplied' | 'opaque';
+  /**
+   * The colour space each canvas is drawn in (moonglass-174): `srgb` (the default), `display-p3`, or `screen` for
+   * display-p3 where the screen shows that gamut. The device says the one its context took.
+   */
+  colorSpace?: ColorSpaceAsk;
 }
 
 /** What the ladder is asked, from what the app asked and the address. */
@@ -52,7 +58,7 @@ export function ladderAsk(ask: AcquireAsk = {}): LadderAsk {
  */
 export async function acquire(canvas: HTMLCanvasElement | OffscreenCanvas, ask: AcquireAsk = {}): Promise<Device> {
   const shared = await acquireDevice({ ...ask, alphaMode: ask.alphaMode ?? 'opaque' }, canvas);
-  const device = shared.configure(canvas, { alphaMode: ask.alphaMode ?? 'opaque' });
+  const device = shared.configure(canvas, { alphaMode: ask.alphaMode ?? 'opaque', ...(ask.colorSpace ? { colorSpace: ask.colorSpace } : {}) });
   const letGo = device.dispose.bind(device);
   (device as { dispose: () => void }).dispose = () => {
     letGo();

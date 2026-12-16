@@ -21,7 +21,7 @@ import type { LayersHook } from './layers.ts';
 const BACKGROUND: Record<string, [number, number, number]> = { moon: [0.03, 0.04, 0.08], neutral: [0.12, 0.12, 0.13], calm: [0.08, 0.1, 0.12] };
 
 export interface EffectsHook {
-  info(): { rung: string; reason: string; line: string; tier: Tier | null; cannot: readonly string[]; lost: string; builds: number; draws: number } | null;
+  info(): { rung: string; reason: string; line: string; tier: Tier | null; cannot: readonly string[]; lost: string; builds: number; draws: number; colorSpace?: string } | null;
   source(): { width: number; height: number; data: number[] };
   render(params: Params, tier: Tier): Promise<{ width: number; height: number; data: number[] }>;
   lose(): boolean;
@@ -63,7 +63,8 @@ export function effectsViews(app: MoonGlass, tierFor: (rung: Rung) => Tier, them
       // Each surface's tier from its own rung: the 2D canvas draws flat, WebGL2 reduced, unless the person chose.
       tier: tierFor,
       // The app's shaders: a rung any of them cannot run on is passed, said so.
-      ask: { shaders: CHAIN_SHADERS },
+      // In the screen's colour space: display-p3 where the screen shows that gamut (moonglass-174).
+      ask: { shaders: CHAIN_SHADERS, colorSpace: 'screen' },
       build(made) {
         device = made;
         lostWhy = '';
@@ -101,7 +102,7 @@ export function effectsViews(app: MoonGlass, tierFor: (rung: Rung) => Tier, them
   return {
     info: () =>
       device
-        ? { rung: device.rung, reason: device.reason, line: document.querySelector('.mg-gpu-badge')?.textContent ?? '', tier: tierFor(device.rung), cannot: device.cannot, lost: lostWhy, builds, draws }
+        ? { rung: device.rung, reason: device.reason, line: document.querySelector('.mg-gpu-badge')?.textContent ?? '', tier: tierFor(device.rung), cannot: device.cannot, lost: lostWhy, builds, draws, colorSpace: device.colorSpace }
         : lostWhy
           ? { rung: 'lost', reason: '', line: '', tier: null, cannot: [], lost: lostWhy, builds, draws }
           : null,
