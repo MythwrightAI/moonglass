@@ -510,8 +510,9 @@ select.mg-cell-input {
   padding: 0 10px;
 }
 
-/* A `link` cell (gap 208), as Mythwright's relation in a table: each row it names a chip 22 px tall, 6 px in, 4 apart,
-   on the look's third grey, its title underlined in the strong line's ink, cut short where the cell is narrow. */
+/* A `link` cell (gap 208), as Mythwright's table draws a relation's rows (`.cell-tags` of `.tag`s, gap 288): each row it
+   names a chip 21 px tall, 7 px in, 4 apart, its title at 12.5 px on 21 in the words' ink, on the faint ink at 18% with an
+   edge of it at 46%, cut short where the cell is narrow. */
 .mg-linked {
   display: inline-flex;
   flex-wrap: nowrap;
@@ -527,31 +528,26 @@ select.mg-cell-input {
   display: inline-flex;
   flex: 0 1 auto;
   align-items: center;
+  box-sizing: border-box;
   min-width: 0;
   max-width: 100%;
-  height: calc(22px * var(--mg-tall));
-  padding: 0 6px;
+  height: calc(21px * var(--mg-tall));
+  padding: 0 7px;
   overflow: hidden;
   border: 0;
   border-radius: var(--mg-radius);
-  background: var(--mg-switch-off, var(--mg-raised-solid));
+  background: color-mix(in srgb, var(--mg-faint) 18%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--mg-faint) 46%, transparent);
   color: var(--mg-text);
   font: inherit;
-  font-size: calc(13px * var(--mg-size));
-  text-decoration: underline;
-  text-decoration-color: var(--mg-line-strong);
-  text-underline-offset: 3px;
+  font-size: calc(12.5px * var(--mg-size));
+  line-height: calc(21px * var(--mg-tall));
   white-space: nowrap;
   text-overflow: ellipsis;
 }
 
 button.mg-linked-row {
   cursor: pointer;
-}
-
-button.mg-linked-row:hover {
-  background: var(--mg-raised-solid);
-  text-decoration-color: currentColor;
 }
 
 /* More columns to the right than are seen: the edge fades, its own scrollbar apart. A row's tools held there have an edge. */

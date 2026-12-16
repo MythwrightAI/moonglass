@@ -2201,8 +2201,8 @@ app.tabLines.add({ id: 'pin', items: (view) => [{ id: 'pin', label: 'Pin to #yar
 { id: 'cut', name: 'Cut', kind: 'date', dayAs: 'words' }
 ```
 
-- Decision 0151 (gap 208): a link cell's value is the ids it names, apart by commas, each a chip 22 px tall by its title
-  (the id where it has none), its press opening it; a day in words as the reader's language says one. `LinkedRows` draws
+- Decision 0151 (gap 208): a link cell's value is the ids it names, apart by commas, each a chip 21 px tall by its title
+  as Mythwright's table draws a relation's rows (gap 288; the id where it has none), its press opening it; a day in words as the reader's language says one. `LinkedRows` draws
   the chips elsewhere.
 
 `test/linkedcells.mjs` with the shot `linked-cells`. The demo's Stones, from the palette.

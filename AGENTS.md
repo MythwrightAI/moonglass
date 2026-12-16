@@ -379,8 +379,8 @@ not, a count "(3)" faint, nothing behind one pointed at, a press and Enter; the 
 `node test/windowtabs.mjs` (the dock's tabs all one width as Mythwright's window in grid iron: 220 px, 32 tall, 5 under
 the row's top, 2 apart, narrower together down to 76, a + 1 px after the last tab opening the Start, a tab's menu with the
 app's line first; as they were once turned off; the shot `window-tabs`),
-`node test/linkedcells.mjs` (the Stones in grid iron: a link column's rows as chips by their titles, 22 px, on the third
-grey underlined, an id with no title said as itself, a press opening the row; a day in words; the shot `linked-cells`),
+`node test/linkedcells.mjs` (the Stones in grid iron: a link column's rows as chips by their titles, 21 px at 12.5, on the
+faint ink with an edge of it, an id with no title said as itself, a press opening the row; a day in words; the shot `linked-cells`),
 `node test/columnlines.mjs` (the Stones' column menu with Mythwright's lines: the head's mark a button, the kit's lines in
 the app's order among its own, what a line holds at its end faint at 12 px before its ›, a quiet line and words at the
 foot, End passing the words by, Calculate by the keys; the shot `column-lines`),

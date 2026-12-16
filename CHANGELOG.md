@@ -4,6 +4,12 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.228.0 (2026-12-16)
+
+- **A linked row's chip as Mythwright's table draws one** (moonglass-106, gap 288): 21 px tall, 7 px in and 4 apart, its title at
+  12.5 px on 21 in the words' ink, on the faint ink at 18% with an edge of it at 46%, as its `.tag`; no longer 22 px at 13 and
+  underlined on the third grey. The shot `linked-cells` taken again.
+
 ## 0.227.0 (2026-12-16)
 
 - **What holds a canvas that draws has a plain ring** with the keyboard on it (decision 0189): 2 px in the accent inside its box,

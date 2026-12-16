@@ -1,6 +1,6 @@
-// The Stones in grid iron (gap 208): a `link` column's cells as Mythwright's relation in a table, each row it names a
-// chip by its title 22 px tall, 6 px in and 4 apart on the look's third grey, underlined in the strong line's ink at 13 px,
-// an id with no title said as itself, a press opening that row; a day in words where its
+// The Stones in grid iron (gaps 208 and 288): a `link` column's cells as Mythwright's table draws a relation's rows, each
+// row it names a chip by its title 21 px tall, 7 px in and 4 apart, at 12.5 px on 21 in the words' ink, on the faint ink at
+// 18% with an edge of it at 46%, an id with no title said as itself, a press opening that row; a day in words where its
 // column says so, Mar 1, 2026; the rows still 34 px. The shot `linked-cells`.
 //
 //   node test/linkedcells.mjs [address] [--accept]   the address defaults to http://127.0.0.1:7791 (./serve first)
@@ -41,7 +41,8 @@ try {
     const probe = document.createElement('span');
     root.append(probe);
     const ink = (name) => ((probe.style.color = `var(${name})`), getComputedStyle(probe).color);
-    const inks = { third: ink('--mg-switch-off'), strong: ink('--mg-line-strong'), text: ink('--mg-text') };
+    const mixed = (share) => ((probe.style.color = `color-mix(in srgb, var(--mg-faint) ${share}%, transparent)`), getComputedStyle(probe).color);
+    const inks = { ground: mixed(18), edge: mixed(46), text: ink('--mg-text') };
     probe.remove();
     const rows = [...root.querySelectorAll('.mg-row:not(.mg-row-new)')];
     const chips = [...rows[0].querySelectorAll('.mg-linked-row')];
@@ -56,8 +57,10 @@ try {
       apart: boxes[1].left - boxes[0].right,
       pad: s.padding,
       ground: s.backgroundColor,
-      line: [s.textDecorationLine, s.textDecorationColor],
+      edge: s.boxShadow,
+      line: s.textDecorationLine,
       size: s.fontSize,
+      lineHeight: s.lineHeight,
       colour: s.color,
       rows: rows.map((one) => one.getBoundingClientRect().height),
       cells,
@@ -66,9 +69,9 @@ try {
     };
   }, view);
   said(cells.titles.join(' | ') === 'The red cart | The blue cart', `each row it names a chip by its title (${cells.titles.join(', ')})`);
-  said(cells.heights.every((one) => near(one, 22)) && cells.pad === '0px 6px' && near(cells.apart, 4), `chips 22 px tall, ${cells.pad} in, ${cells.apart} px apart`);
-  said(cells.ground === cells.inks.third && cells.colour === cells.inks.text, `on the look's third grey (${cells.ground}) in the words' ink`);
-  said(cells.line[0] === 'underline' && cells.line[1] === cells.inks.strong && cells.size === '13px', `underlined in the strong line's ink at ${cells.size}`);
+  said(cells.heights.every((one) => near(one, 21)) && cells.pad === '0px 7px' && near(cells.apart, 4), `chips 21 px tall, ${cells.pad} in, ${cells.apart} px apart`);
+  said(cells.ground === cells.inks.ground && cells.edge.startsWith(`${cells.inks.edge} 0px 0px 0px 1px inset`) && cells.colour === cells.inks.text, `on the faint ink at 18% (${cells.ground}) with an edge of it at 46% (${cells.edge}), in the words' ink`);
+  said(cells.size === '12.5px' && cells.lineHeight === '21px' && cells.line === 'none', `at ${cells.size} on ${cells.lineHeight}, not underlined (${cells.line})`);
   said(cells.lone === 'yard-carts-3', `an id with no title said as itself (${cells.lone})`);
   said(cells.cells[0].includes('Mar 1, 2026') && cells.cells[1].includes('Jun 1, 2026') && cells.cells[2].at(-1) === '', `a day in words (${cells.cells[0].at(-1)}, ${cells.cells[1].at(-1)}), none where there is none`);
   said(cells.rows.slice(0, 3).every((one) => near(one, 34)), `rows still 34 px (${cells.rows.slice(0, 3).join(', ')})`);

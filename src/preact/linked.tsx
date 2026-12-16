@@ -1,6 +1,6 @@
-// A `link` cell (gap 208), as Mythwright's relation draws one in a table: each row it names a chip by its title, 22 px
-// tall on the raised ground, underlined in the strong line's ink, opening that row where the app says how; the id where
-// it has no title. Its press is its own, never the cell's choosing or the row's opening.
+// A `link` cell (gap 208), as Mythwright's table draws a relation's rows (gap 288): each row it names a chip by its title,
+// 21 px tall at 12.5 px, on the faint ink with an edge of it, opening that row where the app says how; the id where it
+// has no title. Its press is its own, never the cell's choosing or the row's opening.
 
 import type { Cell, Field } from '../core/windowed.ts';
 import { linkedIds } from '../core/cells.ts';
