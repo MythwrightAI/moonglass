@@ -104,3 +104,14 @@ test('a grouped view numbers its rows of data only, the bands left unnumbered, a
   assert.deepEqual(said, [null, 1, 2, null, 3, null, 4], 'bands: Coupe GT (2), Van L2 (1), Estate (1)');
   assert.deepEqual(Array.from({ length: viewed.count() }, (_, i) => viewed.sourceAt(i)), [null, 0, 2, null, 1, null, 3]);
 });
+
+test('a figure under a column or a freeze, alone, makes a shared view a draft to save for everyone (gap 308)', () => {
+  const shared: View = { ...base, shared: true, totals: { qty: 'sum', model: 'filled' } };
+  assert.equal(drafted(shared, changed(shared, undefined, { totals: { ...shared.totals, qty: 'average' } }).draft), true);
+  assert.equal(drafted(shared, changed(shared, undefined, { totals: { qty: 'sum' } }).draft), true);
+  assert.equal(drafted(shared, changed(shared, undefined, { frozen: 'model' }).draft), true);
+  assert.equal(drafted({ ...shared, frozen: 'model' }, changed({ ...shared, frozen: 'model' }, undefined, { frozen: undefined }).draft), true);
+  // The same figures chosen in another order, or a column's taken away where it had none, are no change.
+  assert.equal(drafted(shared, { ...shared, totals: { model: 'filled', qty: 'sum' } }), false);
+  assert.equal(drafted({ ...base, shared: true }, { ...base, shared: true, totals: {} }), false);
+});

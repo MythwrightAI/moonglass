@@ -68,6 +68,14 @@ export function baselines(check, said, args = process.argv.slice(2)) {
           was = now;
         }
       });
+      // And nothing still coming or going: a palette leaving, its scrim fading, a tab's mark gliding. Finished at once by the
+      // shot, they were drawn as layers of their own, and the words under them in grey with no colour at their edges: the
+      // shot inbox-side differed by 3093 px so, twice on a loaded machine, 2026-12-16. Those that never end are not waited for.
+      await page.evaluate(async () => {
+        const moving = () => document.getAnimations().filter((one) => one.playState === 'running' && Number.isFinite(Number(one.effect?.getComputedTiming().endTime)));
+        for (let frames = 0; moving().length && frames < 120; frames += 1) await new Promise((done) => requestAnimationFrame(done));
+        await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+      });
       if (shooting && plain) await page.screenshot({ path: join(SHOTS, `${name}.png`), clip, caret: 'hide' });
       await hiding(true);
       const png = await page.screenshot({ clip, caret: 'hide', animations: 'disabled' }).finally(() => hiding(false));

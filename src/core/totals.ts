@@ -9,8 +9,12 @@ export type Total = 'sum' | 'average' | 'least' | 'most' | 'ticked' | 'filled' |
 /** Each total as it is called where it is chosen and beside its figure. */
 export const TOTAL_NAMES: Readonly<Record<Total, string>> = { sum: 'Sum', average: 'Average', least: 'Least', most: 'Most', ticked: 'Ticked', filled: 'Filled in', empty: 'Empty', different: 'Different' };
 
-/** A date's least and most are its first and last. */
-export const totalName = (total: Total, field: Field): string => (dated(field) && total === 'least' ? 'Earliest' : dated(field) && total === 'most' ? 'Latest' : TOTAL_NAMES[total]);
+/** Each total as an app calls it, over the kit's words: Mythwright's says `Filled` where the kit says `Filled in` (gap 308). */
+export type TotalNames = Partial<Readonly<Record<Total, string>>>;
+
+/** A date's least and most are its first and last, unless the app names them. */
+export const totalName = (total: Total, field: Field, names: TotalNames = {}): string =>
+  names[total] ?? (dated(field) && total === 'least' ? 'Earliest' : dated(field) && total === 'most' ? 'Latest' : TOTAL_NAMES[total]);
 
 const dated = (field: Field) => field.kind === 'date' || field.kind === 'time';
 

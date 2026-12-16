@@ -32,3 +32,11 @@ test('what is said: a number grouped, how many are ticked of how many, and a das
   assert.equal(totalSaid('average', number, [null]), '–');
   assert.equal(totalSaid('different', { id: 't', name: 'Name' }, ['a', 'b', 'a']), '2');
 });
+
+test('an app names a figure in its own words, the kit\'s words where it names none (gap 308)', () => {
+  assert.equal(totalName('filled', number, { filled: 'Filled', average: 'Mean' }), 'Filled');
+  assert.equal(totalName('average', number, { filled: 'Filled', average: 'Mean' }), 'Mean');
+  assert.equal(totalName('sum', number, { filled: 'Filled' }), 'Sum');
+  assert.equal(totalName('least', date, { filled: 'Filled' }), 'Earliest');
+  assert.equal(totalName('least', date, { least: 'First' }), 'First');
+});

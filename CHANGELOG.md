@@ -4,6 +4,17 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.232.0 (2026-12-16)
+
+- **A figure or a freeze alone on a shared view offers Save for everyone** (gap 308): `drafted` reads a view's `totals` and
+  `frozen` with the rest of what it shows, so Total under it or Freeze up to here on a view shared with everybody is the
+  reader's draft until saved, as a sort is. The same figures chosen in another order are no change.
+- **`TableViews totalNames`**: each figure under a column as the app calls it, beside the figure and in Total under it, the kit's
+  words where it names none: `{ filled: 'Filled' }` for Mythwright's `Filled 2` where the kit says `Filled in 2`.
+- **A check's shot waits for what is still coming or going** (`src/check/baseline.mjs`): a palette leaving, its scrim fading or a
+  tab's mark gliding is let end before the shot, where it was finished at once by it. On a loaded machine such layers had the
+  words under them drawn in grey, and the shot `inbox-side` differed by 3093 px twice.
+
 ## 0.231.0 (2026-12-16)
 
 - **A settings page's lines keep their height where the list is short of room** (gap 307): System's list (`look: 'page'`) scrolls,

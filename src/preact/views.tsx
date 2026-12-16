@@ -19,6 +19,7 @@ import type { Colour, ColourRule, ViewLayout } from '../core/layouts.ts';
 import { COLOURS, dateField, LAYOUT_NAMES, LAYOUTS, titleField } from '../core/layouts.ts';
 import { frozenUpTo } from '../core/frozen.ts';
 import { totalName, totalsFor, totalSaid } from '../core/totals.ts';
+import type { TotalNames } from '../core/totals.ts';
 import type { Op, Rule, View } from '../core/views.ts';
 import type { Picked } from '../core/picking.ts';
 import { NOTHING_PICKED } from '../core/picking.ts';
@@ -92,6 +93,8 @@ export interface TableViewsProps {
    * and the app's picture over each with a line of its own under it (`cover`, `line`, decision 0138).
    */
   layoutLook?: { choices?: boolean; spans?: boolean; weeks?: 'six' | 'touched'; monthHead?: 'around' | 'end'; monthSaid?: string; card?: Pick<CardsProps, 'least' | 'width' | 'room' | 'gap' | 'roomTop' | 'fixed' | 'cover' | 'coverHeight' | 'line' | 'bands' | 'ruleRoom'> & { bandOf?: (row: Row) => string } };
+  /** Each figure under a column as the app calls it, beside the figure and in Total under it (gap 308): `{ filled: 'Filled' }`. */
+  totalNames?: TotalNames;
 }
 
 /** A body the app draws for a view (a form): what it is called among the layouts, its icon, and the drawing. */
@@ -154,7 +157,7 @@ export interface ColumnMenu {
  * @also grid, spreadsheet, list, records, rows, sort, filter, group, board, gallery, calendar, database, overdue,
  *   checks, rota, members
  */
-export function TableViews({ app, source, label, views: given, onViews, onOpen, today, bar = 'words', onNew, newLabel = 'New', icons, table: look, bodies, onShown, footOf, newItems, editing, columnLines, layoutLook, columnMenu, rowKey }: TableViewsProps) {
+export function TableViews({ app, source, label, views: given, onViews, onOpen, today, bar = 'words', onNew, newLabel = 'New', icons, table: look, bodies, onShown, footOf, newItems, editing, columnLines, layoutLook, columnMenu, rowKey, totalNames }: TableViewsProps) {
   // Each table's menus are its own, so two tables drawn at once never answer for each other.
   const menus = useMemo(() => ({ column: `mg.column-${++made}`, view: `mg.view-${made}`, add: `mg.view-add-${made}`, sort: `mg.view-sort-${made}`, made: `mg.view-new-${made}`, group: `mg.view-group-${made}` }), []);
   // Where a part opened from outside the bar stands (gap 102): under the app's line, else in the bar.
@@ -237,7 +240,7 @@ export function TableViews({ app, source, label, views: given, onViews, onOpen, 
   const said = new Map(
     asked.map(([id, total]) => {
       const field = shownFields.find((one) => one.id === id)!;
-      return [id, { name: totalName(total, field), said: viewed.totalled ? (viewed.totalled(id, total) ?? '…') : totalSaid(total, field, kept.map((row) => row[id])) }] as const;
+      return [id, { name: totalName(total, field, totalNames), said: viewed.totalled ? (viewed.totalled(id, total) ?? '…') : totalSaid(total, field, kept.map((row) => row[id])) }] as const;
     }),
   );
   const totals = said.size ? (field: Field) => said.get(field.id) ?? null : undefined;
@@ -248,8 +251,8 @@ export function TableViews({ app, source, label, views: given, onViews, onOpen, 
   // The column heads' menu and the views' menu, registered while the views are drawn; they read the latest state.
   // Where the server shows the view, its rows are never all here: it says what a column comes to, or none is offered.
   const totalled = !source.viewed || Boolean(viewed.totalled);
-  const now = useRef({ view, shown, change, views, setViews, layouts, bodies, columnLines, columnMenu, fields, totalled });
-  now.current = { view, shown, change, views, setViews, layouts, bodies, columnLines, columnMenu, fields, totalled };
+  const now = useRef({ view, shown, change, views, setViews, layouts, bodies, columnLines, columnMenu, fields, totalled, totalNames });
+  now.current = { view, shown, change, views, setViews, layouts, bodies, columnLines, columnMenu, fields, totalled, totalNames };
   useEffect(() => {
     const column = app.menus.add({
       id: menus.column,
@@ -302,7 +305,7 @@ export function TableViews({ app, source, label, views: given, onViews, onOpen, 
                   ...marked('kind-number'),
                   items: [
                     { id: 'total-none', label: 'None', checked: !current.totals?.[id], run: () => alter({ totals: Object.fromEntries(Object.entries(current.totals ?? {}).filter(([one]) => one !== id)) }) },
-                    ...totalsFor(field).map((total) => ({ id: `total-${total}`, label: totalName(total, field), checked: current.totals?.[id] === total, run: () => alter({ totals: { ...current.totals, [id]: total } }) })),
+                    ...totalsFor(field).map((total) => ({ id: `total-${total}`, label: totalName(total, field, now.current.totalNames), checked: current.totals?.[id] === total, run: () => alter({ totals: { ...current.totals, [id]: total } }) })),
                   ],
                 },
               ]

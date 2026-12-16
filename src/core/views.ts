@@ -176,10 +176,12 @@ export function changed(view: View, draft: View | undefined, change: Partial<Vie
   return { view, draft: { ...(draft ?? view), ...change } };
 }
 
-/** Whether a draft differs from its shared view in what it shows. */
+/** Whether a draft differs from its shared view in what it shows, its figures under the columns and its frozen ones too (gap 308). */
 export function drafted(view: View, draft: View | undefined): boolean {
   if (!draft) return false;
-  const shape = (one: View) => JSON.stringify([one.filter ?? null, one.sorts ?? [], one.group ?? null, one.hidden ?? [], one.order ?? [], one.layout ?? 'table', one.title ?? null, one.date ?? null, one.colours ?? []]);
+  // Figures by column, in one order whichever was chosen first; a column with none is as no figure at all.
+  const figures = (one: View) => Object.entries(one.totals ?? {}).filter(([, total]) => total).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
+  const shape = (one: View) => JSON.stringify([one.filter ?? null, one.sorts ?? [], one.group ?? null, one.hidden ?? [], one.order ?? [], one.layout ?? 'table', one.title ?? null, one.date ?? null, one.colours ?? [], figures(one), one.frozen ?? null]);
   return shape(view) !== shape(draft);
 }
 

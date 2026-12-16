@@ -1,6 +1,7 @@
 // Totals under a table's columns (moonglass-107), on the demo's Rules view: chosen from a column's menu, each stands under its
 // own column, stays in sight however far the rows are scrolled, and comes to what the rows shown come to: it changes as a
-// search narrows them. A column is offered what its kind has, and None takes its total away, and the line with the last.
+// search narrows them. A column is offered what its kind has, and None takes its total away, and the line with the last; on a
+// view shared with everybody, figures alone offer Save for everyone.
 //
 //   node test/totals.mjs [address] [--accept]   the address defaults to http://127.0.0.1:7791 (./serve first)
 
@@ -53,6 +54,10 @@ try {
   said(none === null && numbers.join() === 'None,Sum,Average,Least,Most,Filled in,Empty' && words.join() === 'None,Filled in,Empty,Different', `no line before one is asked for, and each column is offered what its kind has (${numbers.length} and ${words.length})`);
   const sum = two.cells.find((one) => one.id === 'qty');
   said(Boolean(sum) && Math.abs(sum.left - under.x) < 2 && Math.abs(sum.width - under.width) < 2 && two.words.includes(`Sum ${whole.toLocaleString('en-GB')}`), `the sum stands under its column and is what the rows come to ("${two.words}")`);
+  // The view is shared with everybody: its figures are the reader's draft until saved for everyone (gap 308).
+  const draft = () => page.locator(`${VIEW} .mg-views-draft button:has-text("Save for everyone")`).count();
+  const drafting = await draft();
+  said(drafting === 1, `figures chosen on a shared view alone offer Save for everyone (${drafting})`);
   await page.mouse.move(700, 880);
   await pictures.look(page, 'totals', { clip: await table.boundingBox() });
 
@@ -74,6 +79,7 @@ try {
   const one = await line();
   await choose('Supplier', 'None');
   said(one.cells.length === 1 && (await line()) === null, 'None takes a total away, and the line goes with the last');
+  said((await draft()) === 0, 'with none left the view is as it is shared, and nothing is offered to save');
   said(errors.length === 0, `no page errors (${errors.join('; ') || 'none'})`);
 } catch (error) {
   said(false, error.message.split('\n')[0]);
