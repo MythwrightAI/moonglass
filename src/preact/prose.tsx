@@ -37,6 +37,12 @@ export interface ProseProps {
    * chip, a card's link). Its match is given as words; it is drawn as an element, never as HTML.
    */
   marks?: readonly ProseMark[];
+  /**
+   * Links the app draws itself (gap 310): handed each link and Prose's own drawing of it, it answers elements in its place
+   * (a library's mark before that drawing, a mention's chip) or null for Prose's own. A link written `@[words](address)` is
+   * said to be a mention, and its `@` goes with it where the app draws it. Never HTML; one that throws is Prose's own.
+   */
+  links?: (link: ProseLink, drawn: ComponentChildren) => ComponentChildren | null;
   /** Lines closer together, no rule under a heading, the words the full width, as a message list draws them. */
   compact?: boolean;
   /**
@@ -81,6 +87,14 @@ export interface ProseProps {
  */
 export type ProseFence = (block: { lang: string; text: string; index: number; code: ComponentChildren }) => ComponentChildren | null;
 
+/** A link as Prose hands it to the app: where it goes, its title, its words as written, and whether an `@` stands before it. */
+export interface ProseLink {
+  href: string;
+  title?: string;
+  words: string;
+  mention: boolean;
+}
+
 export interface ProseMark extends MarkMatcher {
   draw: (match: readonly string[]) => ComponentChildren;
 }
@@ -113,13 +127,34 @@ function inPage(event: MouseEvent, id: string): void {
   target.focus({ preventScroll: true });
 }
 
+/** An inline node's words as written, without its marks. */
+const wordsOf = (nodes: readonly Inline[]): string => nodes.map((one) => ('text' in one ? one.text : 'children' in one ? wordsOf(one.children) : '')).join('');
+
 function inline(nodes: readonly Inline[], drawing: Drawing): ComponentChildren[] {
+  // The links the app draws (gap 310), by their place: what it drew, and whether it took the `@` before it.
+  const own = new Map<number, { drawn: ComponentChildren; mention: boolean }>();
+  const links = drawing.props.links;
+  if (links) {
+    nodes.forEach((one, at) => {
+      if (one.kind !== 'link') return;
+      const before = nodes[at - 1];
+      const mention = before?.kind === 'text' && before.text.endsWith('@');
+      let drawn: ComponentChildren | null = null;
+      try {
+        drawn = links({ href: one.href, ...(one.title ? { title: one.title } : {}), words: wordsOf(one.children), mention }, linkOf(one, at, drawing));
+      } catch {
+        drawn = null;
+      }
+      if (drawn !== null && drawn !== undefined) own.set(at, { drawn, mention });
+    });
+  }
   return nodes.map((one, at) => {
     switch (one.kind) {
       case 'text': {
+        const text = own.get(at + 1)?.mention ? one.text.slice(0, -1) : one.text;
         const marks = drawing.props.marks;
-        if (!marks?.length) return one.text;
-        return marked(one.text, marks).map((piece, part) => {
+        if (!marks?.length) return text;
+        return marked(text, marks).map((piece, part) => {
           if (typeof piece === 'string') return piece;
           const mark = marks.find((each) => each.id === piece.mark)!;
           return (
@@ -166,23 +201,36 @@ function inline(nodes: readonly Inline[], drawing: Drawing): ComponentChildren[]
         return <img key={at} class="mg-prose-image" src={src} alt={one.alt} loading="lazy" {...(one.title ? tooltip(one.title) : {})} />;
       }
       case 'link': {
-        const local = one.href.startsWith('#');
-        const away = /^https?:/i.test(one.href);
-        const onClick = (event: MouseEvent) => {
-          if (drawing.props.onLink?.(one.href, event)) {
-            event.preventDefault();
-            return;
-          }
-          if (local) inPage(event, `${drawing.prefix}-${one.href.slice(1)}`);
-        };
-        return (
-          <a key={at} href={local ? `#${drawing.prefix}-${one.href.slice(1)}` : one.href} onClick={onClick} {...(away ? { target: '_blank', rel: 'noopener noreferrer' } : {})} {...(one.title ? tooltip(one.title) : {})}>
-            {inline(one.children, drawing)}
-          </a>
-        );
+        const drawn = own.get(at);
+        if (drawn) {
+          return (
+            <span key={at} class="mg-prose-link" data-mention={drawn.mention ? '' : undefined}>
+              {drawn.drawn}
+            </span>
+          );
+        }
+        return linkOf(one, at, drawing);
       }
     }
   });
+}
+
+/** Prose's own drawing of a link: to its anchor in the page, told to the app first, or away in a tab of its own. */
+function linkOf(one: Extract<Inline, { kind: 'link' }>, at: number, drawing: Drawing): ComponentChildren {
+  const local = one.href.startsWith('#');
+  const away = /^https?:/i.test(one.href);
+  const onClick = (event: MouseEvent) => {
+    if (drawing.props.onLink?.(one.href, event)) {
+      event.preventDefault();
+      return;
+    }
+    if (local) inPage(event, `${drawing.prefix}-${one.href.slice(1)}`);
+  };
+  return (
+    <a key={at} href={local ? `#${drawing.prefix}-${one.href.slice(1)}` : one.href} onClick={onClick} {...(away ? { target: '_blank', rel: 'noopener noreferrer' } : {})} {...(one.title ? tooltip(one.title) : {})}>
+      {inline(one.children, drawing)}
+    </a>
+  );
 }
 
 /**

@@ -4,6 +4,13 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.234.0 (2026-12-16)
+
+- **`Prose links`: a link the app draws** (gap 310): handed each link (where it goes, its title, its words, and whether an `@`
+  stands before it) with Prose's own drawing of it, the app answers elements in its place, or null for Prose's own. A link to a
+  library is drawn with the library's mark before Prose's link, as Mythwright's `LibraryLink`; one written `@[words](address)`
+  is a mention, drawn as the app's `MentionChip` with its `@` taken with it. One that throws as it is drawn is Prose's own.
+
 ## 0.233.0 (2026-12-16)
 
 - **Each line under a row is as tall as it measures** (gap 315): `TableView under` measured the first line it drew and gave every

@@ -3,7 +3,8 @@
 // card as chips 5 px in on the third grey with a line inside the edge, a 14 px icon 4 px before a title at 500 over a
 // 1 px rule. In a message's words and in a field's value alike. By the keys: Tab reaches each, a person's card shown with
 // the keyboard and put away by Esc, a page's and a card's chip opened by Enter and by Space; by the pointer: the card
-// shown as a name is pointed at, a chip pressed. At flat the same. The shot `mention-chips`.
+// shown as a name is pointed at, a chip pressed. Links the app draws: `@[words](address)` its chip with no `@` left, a library's
+// link with its mark before it (gap 310). At flat the same. The shot `mention-chips`.
 //
 //   node test/mentions.mjs [address] [--accept]   the address defaults to http://127.0.0.1:7791 (./serve first)
 
@@ -67,6 +68,14 @@ for (const tier of ['grid-iron', 'flat']) {
     const c = measured.chip;
     said(c.pad === '5px 5px' && c.gap === '4px' && c.icon === '14x14' && c.weight === '500' && c.rule === '1px' && c.inset && c.title === 'Paint booths' && measured.card === 'shop-7', `${tier}: a page and a card are chips 5 px in, a 14 px icon 4 px before a title at 500 over a 1 px rule, a line inside the edge (${c.title}, ${measured.card})`);
     said(measured.field === 'mg-mentioned mg-mention-chip', `${tier}: a field's value draws a person and a card alike`);
+    // Links the app draws (gap 310): `@[words](address)` its chip, the `@` gone with it; a library's link its mark before it.
+    const linked = await page.evaluate((view) => {
+      const words = document.querySelector(`${view} .demo-mentions-links`);
+      const chip = words.querySelector('.mg-prose-link[data-mention] .mg-mention-chip[data-kind="page"]');
+      const library = words.querySelector('.demo-library-link');
+      return { text: words.textContent, chip: chip?.querySelector('.mg-mention-title')?.textContent, icon: Boolean(chip?.querySelector('.mg-mention-icon svg')), links: [...words.querySelectorAll('a')].map((one) => one.getAttribute('href')), mark: library?.firstElementChild?.tagName.toLowerCase(), library: library?.querySelector('a')?.textContent };
+    }, view);
+    said(linked.chip === 'Kestrel Drives, prices for 2027' && linked.icon && !linked.text.includes('@') && linked.links.join() === '/library/guides' && linked.mark === 'svg' && linked.library === 'the Guides', `${tier}: a page outside written @[words](address) is the app's chip with no @ left (${linked.chip}), and the library's link has its mark before it (${linked.library})`);
     if (tier === 'grid-iron') await pictures.look(page, 'mention-chips', { clip: await page.locator(view).boundingBox() });
 
     // By the keys: Tab to the person, the card shown with the keyboard, Esc putting it away; Tab on to the page, Enter.
@@ -92,6 +101,8 @@ for (const tier of ['grid-iron', 'flat']) {
     await page.mouse.move(2, 2);
     await page.click(`${view} .demo-mentions-value .mg-mention-chip`);
     said(pointed && (await toast(page, 'shop-7: opened')), `${tier}: an agent pointed at shows its card, and a field's chip pressed opens its card`);
+    await page.click(`${view} .demo-mentions-links .mg-mention-chip`);
+    said(await toast(page, 'Kestrel Drives, prices for 2027: opened'), `${tier}: the chip of a page outside pressed is opened the app's way`);
     said(errors.length === 0, `${tier}: no error${errors.length ? `: ${errors.join('; ')}` : ''}`);
   } catch (error) {
     said(false, `${tier}: the check ran to its end: ${error.stack ?? error}`);

@@ -453,7 +453,8 @@ left as Prose's code with Copy, one whose drawing throws left as code with the f
 `node test/mentions.mjs` (the Mentions in grid iron: a person and an agent as their words underlined 1 px 0.2em
 under them, a page and a card as chips 5 px in with a 14 px icon 4 px before a title at 500 over a 1 px rule, measured as
 Mythwright's, in a message's words and a field's value alike; who they are shown as one is pointed at or has the
-keyboard and put away by Esc, a chip opened by a press, Enter and Space, alike at flat; the shot `mention-chips`),
+keyboard and put away by Esc, a chip opened by a press, Enter and Space, a link the app draws as a chip with no `@` left or
+with a library's mark, alike at flat; the shot `mention-chips`),
 `node test/pagecolumns.mjs` (the Page columns in grid iron: a page's blocks in columns as Mythwright's page lays them, 10 px
 over and under, 20 px apart and as wide as each other, a column's blocks 8 px apart, three even, one over another in a box
 under 560 px with no handle; the handle dragged 100 px with the app told once as it is let go, Esc putting it back, → 2%,
@@ -617,7 +618,7 @@ never a deletion.
   `line` token, a kit button's height `button-height`, and prose's page type tokens (0072); an overlay's measures (the palette, the search, the keys' sheet, a dialog's place, a toast) are variables a look sets (0130); a person's look is
   `wearLooks`, dark, light or following the system by `wearAppearance`, every look both and `system` the first (0158),
   the switch's words and order the app's by `order` and `names` (moonglass-124); **a refusal or an error is drawn in `var(--mg-error)`** (0066), and a button that removes is `mg-button danger`, plain at rest and in that ink only pointed at or with the keyboard (0190). **Markdown is drawn by `Prose`** from plain values, never as HTML, and written in a `MarkdownEditor` beside how it reads (0187); an image only through the app's
-  `resolveImage` (0062), a fenced block of a language the app knows by its `fences` (moonglass-125), a table seen as a chart by its reader with `charts` (0185); a mention of a person, agent, page or
+  `resolveImage` (0062), a fenced block of a language the app knows by its `fences` (moonglass-125), a table seen as a chart by its reader with `charts` (0185); a link the app draws by `links`, a mention written `@[words](address)` among them (gap 310); a mention of a person, agent, page or
   card a `MentionChip`, drawn through a mark or in a field, who it is and what it opens the app's (0168); a page's blocks in columns a `LayoutColumns`, its widths the
   app's as shares, moved by a handle or the keys and stacked when narrow (0169); a block of code's Run a `CodeRun` under
   Prose's own code through a fence's `code`, the app running it, asking first or refusing (0170); a diagram a `DiagramView` of what the app

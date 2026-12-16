@@ -725,6 +725,18 @@
   font-size: calc(13px * var(--mg-size));
 }
 
+/* A link to the library with its mark before it, as Mythwright's `LibraryLink` (gap 310). */
+.demo-library-link {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 4px;
+}
+
+.demo-library-mark {
+  align-self: center;
+  color: var(--mg-dim);
+}
+
 .demo-who-card {
   display: grid;
   gap: 2px;
