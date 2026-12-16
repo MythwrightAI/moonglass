@@ -1,8 +1,8 @@
 // The list of every part, written from the code (moonglass-158, decision 0180): `docs/parts.json`, for an agent or an app
 // to search (`findParts` in `src/core/parts.ts`). A part is a component an entry exports. Its name, what it is for, what it
 // is given and what it gives back come from its declaration and the words over it, as the compiler writes them; the few
-// lines that use it and its picture from `docs/parts.md`, the lines at the head of its file, or the demo's own code. Nothing is
-// written by hand but those, where they stand.
+// lines that use it from `docs/parts.md`, the lines at the head of its file, or the demo's own code; its picture is taken from
+// the demo (`scripts/partpictures.mjs`). Nothing is written by hand but those, where they stand.
 //
 //   node scripts/parts.mjs            writes docs/parts.json
 //   node scripts/parts.mjs --check    fails where it is not what the code says, or a part says too little (./check runs it)
@@ -236,9 +236,12 @@ function parts() {
       const uses = [aside && used(aside.code, name), used(head, name), ...inApps(code, name)].filter(Boolean);
       const needs = options.filter((one) => one.needed && one.name !== 'children').map((one) => one.name);
       const use = uses.find((one) => !one.includes('…') && (one.includes('{...') || needs.every((need) => new RegExp(`[\\s{]${need}(?=[=\\s/>])`).test(one)))) ?? uses[0];
-      const own = section?.pictures.find((path) => path.includes(name.replace(/([a-z])([A-Z])/g, '$1-$2').toLowerCase())) ?? section?.pictures[0];
+      // Its own picture, taken by `scripts/partpictures.mjs`; else the one its section names.
+      const taken = `docs/shots/parts/${name}.png`;
+      const own = existsSync(join(ROOT, taken)) ? taken : section?.pictures.find((path) => path.includes(name.replace(/([a-z])([A-Z])/g, '$1-$2').toLowerCase())) ?? section?.pictures[0];
       if (!says) missing.push(`${name} (src/${file}) says nothing of what it is for: write a line over its function.`);
       if (!use) missing.push(`${name} (src/${file}) is used nowhere an agent can read: write <${name} …/> at the head of its file, in docs/parts.md, or in the demo.`);
+      if (!own && !helper) missing.push(`${name} (src/${file}) has no picture: draw it somewhere in the demo, serve it, and run node scripts/partpictures.mjs.`);
       list.push({ name, for: says, ...(tag('also') ? { also: tag('also') } : {}), ...(tag('not') ? { not: tag('not') } : {}), ...(more ? { more } : {}), ...(panel ? { panel } : {}), ...(helper ? { helper } : {}), ...(section ? { under: section.heading } : {}), file: `src/${file}`, given: options.filter((one) => !back(one)), gives: options.filter(back), use: use ?? '', ...(own ? { picture: own } : {}) });
     }
     // What an app calls and no component draws: a function or a thing the app has, said to be a part by `@part` over it,
@@ -269,7 +272,7 @@ const asked = process.argv.indexOf('--find');
 if (asked > 0) {
   const said = process.argv.slice(asked + 1).join(' ');
   const found = findParts(JSON.parse(read(LIST)), said);
-  const show = ({ part, lacks }) => console.log(`${part.name}${part.panel ? ' (a whole panel)' : part.code ? ' (no component: the app calls it)' : ''}: ${part.for}${part.not ? ` Not: ${part.not}` : ''}${lacks.length ? ` [says nothing of: ${lacks.join(', ')}]` : ''}\n${part.use}\nfrom ${part.file}\n`);
+  const show = ({ part, lacks }) => console.log(`${part.name}${part.panel ? ' (a whole panel)' : part.code ? ' (no component: the app calls it)' : ''}: ${part.for}${part.not ? ` Not: ${part.not}` : ''}${lacks.length ? ` [says nothing of: ${lacks.join(', ')}]` : ''}\n${part.use}\nfrom ${part.file}\n${part.picture ? `${part.picture}\n` : ''}`);
   const [does, near] = [found.filter((one) => one.does), found.filter((one) => !one.does)];
   does.forEach(show);
   if (!does.length) console.log(near.length ? 'No part is known to do this whole. The nearest, to be read before they are used:\n' : `No part does this, nor any near it: ${said}`);

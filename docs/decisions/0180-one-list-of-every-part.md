@@ -20,14 +20,15 @@ minutes, made mostly of parts that are there already, so an agent has to find th
   given and what it tells the app, the few lines that use it, a picture, its file, and whether it is ready as a panel.
 - **It is written from the code and never by hand.** `scripts/parts.mjs` reads the declarations the compiler writes: the
   line over a part's function, its options and what is said over each. The use is the first there is of `docs/parts.md`,
-  the head of its file, and the shortest in the demo or the kit itself. The picture is one its section names.
+  the head of its file, and the shortest in the demo or the kit itself. Its picture is its own,
+  taken from the demo by `scripts/partpictures.mjs`, which is told by the parts themselves where each is drawn.
 - **A part is a component an entry exports.** `@panel` over it says that it stands as a whole panel once given its data.
 - **`findParts` searches it in a person's words** and answers in two voices: the parts that do what was asked, and those
   near it, with the words they say nothing of. The rarer words count more, in a part's name, its line and its everyday
   words (`@also`), then its heading and its options. Words no part knows, as a trade's own, are left out of the count and
   said back. Where nothing is near, **no answer is one too**: the part is to be made.
 - **`@not` over a part says what it might be taken to do and does not**; `@helper` is a piece found by its name alone.
-- **A gate holds it**: the list is what the code says, and no exported part is without its line and a use.
+- **A gate holds it**: the list is what the code says, and no exported part is without its line, a use and a picture.
 
 ## Reasons
 
@@ -49,9 +50,11 @@ minutes, made mostly of parts that are there already, so an agent has to find th
   mended in the words over the part, not in a table of the search's own. The first score, 55 of 56, was of askings made up
   by whoever made the search, and said nothing: a fresh agent's first 21 all found nothing. So every set is asked by
   somebody else, and scored before anything is changed for it: the second found 43 of 56.
-- Pictures are there for what `docs/parts.md` names a shot of: 61 parts so far.
+- A part is pictured where the demo draws it, so a new one is drawn there somewhere. The pictures are taken again by hand when
+  a part's look changes: nothing holds them to the parts as they are now. What stands over a page (a dialog, a menu's
+  picker) is opened by a few lines in the script.
 
 ## Where it lives
 
-`scripts/parts.mjs`, `src/core/parts.ts`, `docs/parts.json`, the `parts` gate in `check`; `test/partslist.test.ts` beside
+`scripts/parts.mjs`, `scripts/partpictures.mjs`, `docs/shots/parts/`, `src/core/parts.ts`, `docs/parts.json`, the `parts` gate in `check`; `test/partslist.test.ts` beside
 `test/partsasked.ts`.

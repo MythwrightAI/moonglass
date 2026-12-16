@@ -4,6 +4,16 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.206.0 (2026-12-15)
+
+Every part in the list has a picture of its own (moonglass-159, moonglass-158).
+
+- **`docs/shots/parts/`** has a picture of each part as the demo draws it, and `docs/parts.json` and `parts.mjs --find` name it.
+  114 of 175 had none, and the rest had one of a whole page.
+- **`node scripts/partpictures.mjs`** takes them, over the demo as it is served. It is told by the parts themselves where they
+  are drawn, so a new one that stands anywhere in the demo is pictured with nothing written for it. The gate says which
+  part has none.
+
 ## 0.205.0 (2026-12-15)
 
 A press ends on what it began on, though the lines under it are drawn anew (moonglass-168).
