@@ -4,6 +4,20 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.218.0 (2026-12-15)
+
+Mends to the versions before it.
+
+- **The kit's source names nothing of Node's.** 0.216.0 named `process` where an app that takes the source without Node's types did
+  not build. A page outside is typed with every `./check` now (`test/outside/`).
+- **Words that a browser draws as `small` keep to the least too**: what a template is, how many of a kind of media there are, a
+  figure's unit, an extension's hint, and the letters of the writing tools. Every view and template is gone through for it
+  (`test/least.mjs`).
+- A `Chart` drawn larger than its measure no longer draws its words larger with it, and one drawn smaller keeps them at the least.
+- A low `Plot` has fewer lines up its side, so that its numbers stand clear of one another.
+- The video template's preview has no bright line round its picture in a light look.
+- `node scripts/shotsheet.mjs` lays every shot that changed beside its baseline, to be looked at before any is accepted.
+
 ## 0.217.0 (2026-12-15)
 
 - **A table in somebody's words is seen as a chart by its reader** (moonglass-170, decision 0185): `<Prose charts={keptStore()}>`

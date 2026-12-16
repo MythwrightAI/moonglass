@@ -25,6 +25,8 @@ Python's standard library, git and node, with TypeScript borrowed as the README 
   version stays below 1.0 until the owner says otherwise (2026-12-12): after 0.9 come 0.10, 0.11 and on, and the gate
   refuses a major version of 1 or more; lifting it is a decision entry with the owner's word and removing that line;
 - **types**: `tsc --noEmit` over `src/`, `demo/`, `examples/`, `starter/` and `test/`, strict;
+- **outside**: `src/` and a page that uses it (`test/outside/`) typed as an app outside this repository types them: it knows a
+  browser and has none of Node's types, so the kit's source may name nothing of Node's;
 - **parts**: `docs/parts.json`, the list of every part that an agent searches (0180), is what the code says. A component
   exported from `src/preact/index.ts` has a line over its function saying what it is for, in the words a person would ask
   by, and is used once at the head of its file, in `docs/parts.md` or in the demo. `@panel` there says that it stands as a
@@ -510,6 +512,8 @@ the shot `timeline`),
 `node test/plotlimits.mjs` (a chart's limits behind its series at their values; the shot `plot-limits`),
 `node test/asked.mjs` (the line being run marked in code, a name and "are you sure?" asked in a line of code, a legend beside
 a drawing of the app's own; the shots `line-marked`, `asked-words`, `asked-sure` and `legend`),
+`node test/least.mjs` (no words under 12 px as an app comes: every view of the demo, the starter, the first pages and every
+template, a drawing's words measured as they are drawn; and a chart's numbers clear of one another),
 `node test/written.mjs` (a table in words seen as a chart by its reader and back, by the pointer and Enter, kept by the app;
 the shots `written-table` and `written-chart`),
 `node test/liveparts.mjs` (a part put into the running demo, its changed code in its place with what it held, code that
@@ -522,12 +526,13 @@ a page to the dock's edges, and the Inbox's count gone once read; the shot `fram
 `node test/desktop.mjs` (the frame's desktop chrome as the desktop window frames the demo: nothing in a browser, the
 top claimed, the three buttons flush with the corner and no Tab stops, the palette's commands for them, drag regions, edges, maximised, macOS's room kept; and what the window adds to the page: links handed outside by a press alone, full screen and a file saved said) and
 `node test/shots.mjs` (the tabs in every look and the starter, into `docs/shots/`; look at them, and commit them).
-All one hundred and eighty use `src/check/browser.mjs`.
+All one hundred and eighty-one use `src/check/browser.mjs`.
 
 **Shots are held to baselines** (0026): every shot a check takes is compared with its baseline in
 `docs/shots/baseline/` as a person sees it (anti-aliasing forgiven, canvases and running figures hidden), and the
-check fails on a real change, writing `test/out/<name>.new.png` and `.diff.png`. Look at them; if the change is meant,
-run the check again with `--accept` and commit the baselines with the change.
+check fails on a real change, writing `test/out/<name>.new.png` and `.diff.png`. **Every changed shot is looked at before any is
+accepted**: `node scripts/shotsheet.mjs` lays each beside its baseline, six a sheet. One change meant for many shots hides
+another in one of them. If the change is meant, run the check again with `--accept` and commit the baselines with it.
 
 ## The decisions ledger
 

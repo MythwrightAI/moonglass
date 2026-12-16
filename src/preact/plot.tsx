@@ -16,7 +16,7 @@ import type { ComponentChildren } from 'preact';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import type { MoonGlass } from '../core/app.ts';
 import type { Area, Axis, Point, Series } from '../core/plot.ts';
-import { axisOf, barsOf, cutTo, halvesAxis, labelsWritten, nearestMark, panelsOf, pathOf, rangeOf, SHAPES, stackTops, tickSaid, xOfLabel } from '../core/plot.ts';
+import { axisIn, axisOf, barsOf, cutTo, halvesAxis, labelsWritten, nearestMark, panelsOf, pathOf, rangeOf, SHAPES, stackTops, tickSaid, xOfLabel } from '../core/plot.ts';
 import type { PlotKind, Shape } from '../core/plot.ts';
 import { plotKeys } from '../core/plotkeys.ts';
 import { momentSaid, timeAxis } from '../core/plottime.ts';
@@ -455,7 +455,7 @@ export function Plot(props: PlotProps) {
           // The limits of a panel are of its unit, or of none where they say none, and stand inside the axis.
           const limits = limitsGiven.filter((one) => one.unit === undefined || one.unit === panel.unit);
           const values = [...own, ...limits.flatMap((one) => (one.to === undefined ? [one.at] : [one.at, one.to]))];
-          const auto = ticks === 'halves' && !log ? halvesAxis(values, whole) : axisOf(values, log);
+          const auto = ticks === 'halves' && !log ? halvesAxis(values, whole) : axisIn(values, log, area.height, (letter / 0.61) * 1.25);
           const yAll: Range = { lo: Math.min(auto.min, held?.y?.lo ?? Infinity), hi: Math.max(auto.max, held?.y?.hi ?? -Infinity) };
           const yNow = yZoom[p] ?? held?.y ?? null;
           const axis = yNow ? heldAxis(yNow.lo, yNow.hi, log) : auto;

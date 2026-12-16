@@ -613,7 +613,7 @@
 .mg-chart-tick {
   fill: var(--mg-faint);
   font-family: var(--mg-mono);
-  font-size: max(var(--mg-least, 12px), calc(9px * var(--mg-size)));
+  font-size: max(calc(var(--mg-least, 12px) / var(--mg-chart-scale, 1)), calc(9px * var(--mg-size)));
 }
 
 .mg-chart-reference {

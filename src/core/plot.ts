@@ -76,6 +76,15 @@ export function axisOf(values: readonly number[], log = false, ticks = 5): Axis 
   return { min, max: top, log: false, ticks: marks, at: (value) => (value - min) / (top - min || 1) };
 }
 
+/** The axis with as many ticks as stand clear of one another up `height` px, each written `line` px tall: five or so where there is room. */
+export function axisIn(values: readonly number[], log: boolean, height: number, line: number): Axis {
+  for (let ticks = 5; ticks > 2; ticks -= 1) {
+    const axis = axisOf(values, log, ticks);
+    if (log || height / Math.max(1, axis.ticks.length - 1) >= line) return axis;
+  }
+  return axisOf(values, log, 2);
+}
+
 /** The sums a stack reaches at each label: what stacked bars are scaled to. */
 export function stackTops(series: readonly Series[], count: number): number[] {
   return Array.from({ length: count }, (_, i) => series.reduce((sum, one) => sum + Math.max(0, one.values[i] ?? 0), 0));

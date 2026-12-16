@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { axisOf, barsOf, cutTo, halvesAxis, labelsWritten, nearestMark, panelsOf, pathOf, rangeOf, round, stackTops, tickSaid } from '../src/core/plot.ts';
+import { axisIn, axisOf, barsOf, cutTo, halvesAxis, labelsWritten, nearestMark, panelsOf, pathOf, rangeOf, round, stackTops, tickSaid } from '../src/core/plot.ts';
 
 const area = { left: 40, top: 10, width: 400, height: 200 };
 
@@ -97,4 +97,13 @@ test('a label too long for its share is cut with a mark, and one that fits is wh
   assert.equal(cutTo('Gloves', 60), 'Gloves');
   assert.equal(cutTo('Filters for the paint booth', 92), 'Filters for th…');
   assert.equal(cutTo('Bolts', 2), 'B…');
+});
+
+test('a low chart has fewer lines up its side, so that its numbers stand clear of one another', () => {
+  for (const [values, height, line] of [[[0, 1], 61, 15], [[0, 4], 61, 15], [[0, 100], 86, 15], [[0, 7.3], 40, 15], [[-3, 9], 61, 15]] as const) {
+    const axis = axisIn(values, false, height, line);
+    assert.ok(axis.ticks.length >= 2 && height / (axis.ticks.length - 1) >= line, `${values} in ${height}: ${axis.ticks}`);
+  }
+  // With the room for them, as many as ever.
+  assert.deepEqual(axisIn([0, 100], false, 176, 15).ticks, axisOf([0, 100]).ticks);
 });

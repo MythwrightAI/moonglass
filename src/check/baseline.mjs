@@ -9,7 +9,7 @@
 //   const pictures = baselines('templates', said);
 //   await pictures.look(page, 'template-video-editor', { mask: ['.vp-tc'] });
 
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { compareImages } from './imagediff.mjs';
@@ -75,10 +75,12 @@ export function baselines(check, said, args = process.argv.slice(2)) {
       if (accepting) {
         mkdirSync(BASELINES, { recursive: true });
         writeFileSync(at, png);
+        takeAway(name);
         said(true, `${check}: ${name} accepted as its baseline`);
         return true;
       }
       if (!existsSync(at)) {
+        writeOut(name, png, null);
         said(false, `${check}: ${name} has no baseline; look at the shot, then run the check with --accept to keep it (docs/shots/baseline/)`);
         return false;
       }
@@ -92,11 +94,17 @@ export function baselines(check, said, args = process.argv.slice(2)) {
       const { differ, antialiasing, diff } = compareImages(was, now);
       const allowed = allowedOf(now.width, now.height);
       const ok = differ <= allowed;
-      if (!ok) writeOut(name, png, diff);
+      if (ok) takeAway(name);
+      else writeOut(name, png, diff);
       said(ok, ok ? `${check}: ${name} matches its baseline (${differ} px differ, ${antialiasing} anti-aliased)` : `${check}: ${name} has changed: ${differ} px differ (${allowed} allowed); see test/out/${name}.diff.png and .new.png, and run with --accept if the change is meant`);
       return ok;
     },
   };
+}
+
+/** What an earlier run left of a shot that matches again. */
+function takeAway(name) {
+  for (const kind of ['new', 'diff']) rmSync(join(OUT, `${name}.${kind}.png`), { force: true });
 }
 
 function writeOut(name, png, diff) {

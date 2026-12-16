@@ -214,6 +214,11 @@
   box-sizing: border-box;
 }
 
+/* A browser draws `small` a sixth smaller than what it stands in: never under the least that words are (decision 0184). */
+:where(small) {
+  font-size: max(var(--mg-least, 12px), 0.8333em);
+}
+
 body {
   margin: 0;
   overflow: hidden;

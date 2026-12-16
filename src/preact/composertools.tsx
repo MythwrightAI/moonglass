@@ -38,17 +38,17 @@ const DRAWN: Record<FormatTool, { letter?: string; glyph?: string; style?: strin
   italic: { letter: 'I', style: 'font-style: italic; font-family: serif' },
   underline: { letter: 'U', style: 'text-decoration: underline' },
   strike: { letter: 'S', style: 'text-decoration: line-through' },
-  code: { letter: '</>', style: 'font-family: var(--mg-mono); font-size: 0.8em' },
+  code: { letter: '</>', style: 'font-family: var(--mg-mono); font-size: max(var(--mg-least, 12px), 0.8em)' },
   link: { glyph: 'link' },
   bullets: { glyph: 'list' },
-  numbers: { letter: '1.', style: 'font-size: 0.85em' },
+  numbers: { letter: '1.', style: 'font-size: max(var(--mg-least, 12px), 0.85em)' },
   todo: {},
   quote: { letter: '“', style: 'font-size: 1.3em' },
-  codeblock: { letter: '{ }', style: 'font-family: var(--mg-mono); font-size: 0.8em' },
+  codeblock: { letter: '{ }', style: 'font-family: var(--mg-mono); font-size: max(var(--mg-least, 12px), 0.8em)' },
   text: { letter: '¶' },
-  h1: { letter: 'H1', style: 'font-size: 0.8em; font-weight: 700' },
-  h2: { letter: 'H2', style: 'font-size: 0.8em; font-weight: 700' },
-  h3: { letter: 'H3', style: 'font-size: 0.8em; font-weight: 700' },
+  h1: { letter: 'H1', style: 'font-size: max(var(--mg-least, 12px), 0.8em); font-weight: 700' },
+  h2: { letter: 'H2', style: 'font-size: max(var(--mg-least, 12px), 0.8em); font-weight: 700' },
+  h3: { letter: 'H3', style: 'font-size: max(var(--mg-least, 12px), 0.8em); font-weight: 700' },
 };
 
 /** A tool's keys as a person reads them on this machine. */

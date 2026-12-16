@@ -120,7 +120,8 @@ export function Preview({ app, model }: { app: MoonGlass; model: VideoModel }) {
       g.clip();
       drawFrame(g, model, fw, fh);
       g.restore();
-      g.strokeStyle = getComputedStyle(surface).getPropertyValue('--mg-line-strong');
+      // On the monitor's own dark ground in every look, where a light look's line would be a bright frame.
+      g.strokeStyle = 'rgba(255, 255, 255, 0.14)';
       g.strokeRect(x - 0.5, y - 0.5, fw + 1, fh + 1);
     };
     const unframe = app.frames.onFrame(draw);

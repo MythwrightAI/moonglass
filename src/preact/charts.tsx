@@ -2,7 +2,7 @@
 // axis, an optional dashed reference named at its end, and a crosshair with the value under the pointer. Their
 // geometry is `core/charts.ts`.
 
-import { useState } from 'preact/hooks';
+import { useLayoutEffect, useRef, useState } from 'preact/hooks';
 import type { Box } from '../core/charts.ts';
 import { barsOf, linePath, nearest, scaleOf, sparkPath } from '../core/charts.ts';
 
@@ -44,6 +44,17 @@ const BOX: Box = { width: 320, height: 104, left: 34, right: 46, top: 8, bottom:
  */
 export function Chart({ title, values, labels, reference, unit = '', kind = 'line', digits = 0, colour = 'var(--mg-accent)', empty = 'No samples yet' }: ChartProps) {
   const [at, setAt] = useState<number | null>(null);
+  const svg = useRef<SVGSVGElement>(null);
+  // Its drawing grows and shrinks with its box, and its words with it: told how much, the sheet keeps them at the least
+  // any words are and makes them no larger than that for it.
+  useLayoutEffect(() => {
+    const drawn = svg.current!;
+    const measure = () => drawn.clientWidth && drawn.style.setProperty('--mg-chart-scale', String(Math.min(drawn.clientWidth / BOX.width, drawn.clientHeight / BOX.height)));
+    measure();
+    const watch = new ResizeObserver(measure);
+    watch.observe(drawn);
+    return () => watch.disconnect();
+  }, []);
   const n = values.length;
   const scale = scaleOf([...values, ...(reference?.values ?? [])], n, BOX);
   const fmt = (v: number | undefined) => (v !== undefined && Number.isFinite(v) ? v.toFixed(digits) : '—');
@@ -61,7 +72,7 @@ export function Chart({ title, values, labels, reference, unit = '', kind = 'lin
           {fmt(last)} <small>{unit}</small>
         </b>
       </figcaption>
-      <svg viewBox={`0 0 ${BOX.width} ${BOX.height}`} role="img" aria-label={`${title}: ${fmt(last)} ${unit}`} onPointerMove={hover} onPointerLeave={() => setAt(null)}>
+      <svg ref={svg} viewBox={`0 0 ${BOX.width} ${BOX.height}`} role="img" aria-label={`${title}: ${fmt(last)} ${unit}`} onPointerMove={hover} onPointerLeave={() => setAt(null)}>
         {scale.ticks.map((tick) => (
           <g key={tick}>
             <line class="mg-chart-grid" x1={BOX.left} x2={BOX.width - BOX.right} y1={scale.y(tick)} y2={scale.y(tick)} />
