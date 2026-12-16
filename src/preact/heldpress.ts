@@ -9,13 +9,28 @@ import { dragging } from '../core/drag.ts';
 
 const PRESSED = 'button, a[href], summary, label, [role="menuitem"], [role="menuitemcheckbox"], [role="menuitemradio"], [role="option"], [role="treeitem"], [role="tab"], [role="radio"], [role="switch"], [role="checkbox"], [role="gridcell"], [role="rowheader"]';
 
-let held: { on: Element; at: { x: number; y: number }; left: number; top: number } | null = null;
+/** The way down from one element to another inside it, by each one's place; and what stands there in another like it. */
+const wayTo = (from: Element, to: Element): number[] => (from === to || !to.parentElement ? [] : [...wayTo(from, to.parentElement), [...to.parentElement.children].indexOf(to)]);
+const atEnd = (from: Element, way: readonly number[]): Element => way.reduce((at, n) => at.children[n] ?? at, from);
+
+let held: { on: Element; way: number[]; key: string | null; at: { x: number; y: number }; left: number; top: number } | null = null;
 
 const down = (event: PointerEvent) => {
   const on = event.isPrimary && event.button === 0 && event.target instanceof Element ? event.target.closest(PRESSED) : null;
   if (!on) return void (held = null);
   const { left, top } = on.getBoundingClientRect();
-  held = { on, at: { x: event.clientX, y: event.clientY }, left, top };
+  held = { on, way: wayTo(on, event.target as Element), key: on.closest<HTMLElement>('[data-press]')?.dataset.press ?? null, at: { x: event.clientX, y: event.clientY }, left, top };
+};
+
+/** A card that went to another line was made anew there, and a browser gives no click to what is gone: found by its key. */
+const up = (event: PointerEvent) => {
+  const was = held;
+  if (!was?.key || was.on.isConnected || dragging(was.at, { x: event.clientX, y: event.clientY })) return;
+  held = null;
+  const on = document.querySelector(`[data-press="${CSS.escape(was.key)}"]`);
+  const { clientX, clientY, ctrlKey, shiftKey, altKey, metaKey, view } = event;
+  // After the browser's own, so that what it would do with this press is done.
+  setTimeout(() => on && atEnd(on, was.way).dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, composed: true, clientX, clientY, ctrlKey, shiftKey, altKey, metaKey, detail: 1, view })), 0);
 };
 
 const click = (event: MouseEvent) => {
@@ -29,7 +44,7 @@ const click = (event: MouseEvent) => {
   event.preventDefault();
   event.stopImmediatePropagation();
   const { clientX, clientY, ctrlKey, shiftKey, altKey, metaKey, detail, view } = event;
-  was.on.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, composed: true, clientX, clientY, ctrlKey, shiftKey, altKey, metaKey, detail, view }));
+  atEnd(was.on, was.way).dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, composed: true, clientX, clientY, ctrlKey, shiftKey, altKey, metaKey, detail, view }));
 };
 
 let heard = 0;
@@ -38,11 +53,13 @@ let heard = 0;
 export function hearHeldPresses(): () => void {
   if ((heard += 1) === 1) {
     window.addEventListener('pointerdown', down, true);
+    window.addEventListener('pointerup', up, true);
     window.addEventListener('click', click, true);
   }
   return () => {
     if ((heard -= 1) > 0) return;
     window.removeEventListener('pointerdown', down, true);
+    window.removeEventListener('pointerup', up, true);
     window.removeEventListener('click', click, true);
   };
 }

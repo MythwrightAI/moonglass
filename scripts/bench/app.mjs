@@ -9,11 +9,14 @@ import { launch, modules } from '../../src/check/browser.mjs';
 import { typesOf } from './types.mjs';
 import { run } from './run.mjs';
 
-/** Writes the app of `folder` (its index.html, main.tsx and app.css) to `out` as one page; why it cannot be, or null. */
-export async function paged(folder, out) {
+/**
+ * Writes the app of `folder` (its index.html, main.tsx and app.css) to `out` as one page; why it cannot be, or null. One for
+ * `working` on is built as such, so that the kit says what an app is better with.
+ */
+export async function paged(folder, out, { working = false } = {}) {
   const esbuild = await import(pathToFileURL(join(modules, 'esbuild/lib/main.js')).href);
   try {
-    const { outputFiles } = await esbuild.build({ entryPoints: [join(folder, 'main.tsx'), join(folder, 'app.css')], bundle: true, minify: true, format: 'esm', target: 'es2022', jsx: 'automatic', jsxImportSource: 'preact', nodePaths: [modules], outdir: '/app', entryNames: '[name]', write: false, logLevel: 'silent', loader: { '.svg': 'dataurl', '.png': 'dataurl', '.woff2': 'dataurl' } });
+    const { outputFiles } = await esbuild.build({ entryPoints: [join(folder, 'main.tsx'), join(folder, 'app.css')], bundle: true, minify: !working, format: 'esm', target: 'es2022', jsx: 'automatic', jsxImportSource: 'preact', nodePaths: [modules], outdir: '/app', entryNames: '[name]', write: false, logLevel: 'silent', loader: { '.svg': 'dataurl', '.png': 'dataurl', '.woff2': 'dataurl' } });
     const of = (end) => outputFiles.find((one) => one.path.endsWith(end)).text;
     const page = readFileSync(join(folder, 'index.html'), 'utf8');
     const [sheet, script] = [/<link rel="stylesheet"[^>]*>/, /<script type="module" src="[^"]*"><\/script>/];
@@ -32,7 +35,7 @@ export async function looked(folder) {
   mkdirSync(kept, { recursive: true });
   writeFileSync(join(kept, '.gitignore'), '*\n');
   const out = join(kept, 'index.html');
-  const why = await paged(folder, out);
+  const why = await paged(folder, out, { working: true });
   if (why) return { wrong: [`it does not build:\n${why}`], pictures: [], says: '' };
   const wrong = [];
   const tests = readdirSync(folder).filter((one) => one.endsWith('.test.ts'));
@@ -44,6 +47,7 @@ export async function looked(folder) {
     const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
     page.on('pageerror', (error) => wrong.push(`it threw: ${error.message}`));
     page.on('console', (one) => one.type() === 'error' && wrong.push(`logged as an error: ${one.text().slice(0, 300)}`));
+    page.on('console', (one) => one.type() === 'warning' && wrong.push(`warned of: ${one.text().slice(0, 300)}`));
     page.on('request', (one) => /^https?:/.test(one.url()) && wrong.push(`it asks the network for ${one.url().slice(0, 120)}: a prototype fetches nothing`));
     await page.goto(pathToFileURL(out).href);
     const drawn = await page.waitForFunction(() => document.querySelector('.mg-view, .mg-workbench'), undefined, { timeout: 8000 }).then(() => true, () => false);

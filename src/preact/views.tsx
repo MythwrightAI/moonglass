@@ -29,6 +29,7 @@ import type { Field, Row, TableSource } from '../core/windowed.ts';
 import { CalendarView } from './calendar.tsx';
 import { Cards, type CardsProps } from './gallery.tsx';
 import { Popover, Select } from './fields.tsx';
+import type { RowKey } from './rowkey.ts';
 import { KIND_GLYPH, TableView } from './table.tsx';
 import type { TableLookProps } from './table.tsx';
 import { Glide } from './glide.tsx';
@@ -48,6 +49,8 @@ export interface TableViewsProps {
    * calendar: the row and its place in the source.
    */
   onOpen?: (row: Row, at: number) => void;
+  /** What a row is known by, whatever its place, so that a press begun on one ends on it though others come above it. */
+  rowKey?: RowKey;
   /** Today, as `YYYY-MM-DD`, for a calendar (a check gives its own). */
   today?: string;
   /** `words` (the usual): tabs, a search box, + Filter, + Colour and a layout's choice. `icons`: as a page head has them. */
@@ -149,7 +152,7 @@ export interface ColumnMenu {
  * @also grid, spreadsheet, list, records, rows, sort, filter, group, board, gallery, calendar, database, overdue,
  *   checks, rota, members
  */
-export function TableViews({ app, source, label, views: given, onViews, onOpen, today, bar = 'words', onNew, newLabel = 'New', icons, table: look, bodies, onShown, footOf, newItems, editing, columnLines, layoutLook, columnMenu }: TableViewsProps) {
+export function TableViews({ app, source, label, views: given, onViews, onOpen, today, bar = 'words', onNew, newLabel = 'New', icons, table: look, bodies, onShown, footOf, newItems, editing, columnLines, layoutLook, columnMenu, rowKey }: TableViewsProps) {
   // Each table's menus are its own, so two tables drawn at once never answer for each other.
   const menus = useMemo(() => ({ column: `mg.column-${++made}`, view: `mg.view-${made}`, add: `mg.view-add-${made}`, sort: `mg.view-sort-${made}`, made: `mg.view-new-${made}`, group: `mg.view-group-${made}` }), []);
   // Where a part opened from outside the bar stands (gap 102): under the app's line, else in the bar.
@@ -584,9 +587,9 @@ export function TableViews({ app, source, label, views: given, onViews, onOpen, 
       )}
       {!own && (
       <div class="mg-views-table" data-layout={layout}>
-        {layout === 'table' && <TableView key={view.id} {...look} foot={footOf ? footOf(shown, heldOf(viewed)) : look?.foot} source={viewed} label={label} app={app} headMenu={menus.column} headPress={Boolean(columnMenu)} picked={picked} onPick={setPicked} onOpen={onOpen ? opened : undefined} />}
+        {layout === 'table' && <TableView key={view.id} rowKey={rowKey} {...look} foot={footOf ? footOf(shown, heldOf(viewed)) : look?.foot} source={viewed} label={label} app={app} headMenu={menus.column} headPress={Boolean(columnMenu)} picked={picked} onPick={setPicked} onOpen={onOpen ? opened : undefined} />}
         {(layout === 'gallery' || layout === 'list') && (
-          <Cards key={`${view.id}-${layout}`} {...(layout === 'gallery' ? layoutLook?.card : undefined)} shown={viewed.shown()} colourAt={viewed.colourAt} fields={shownFields} title={title} label={label} list={layout === 'list'} picked={picked} onPick={setPicked} onOpen={opened} />
+          <Cards key={`${view.id}-${layout}`} {...(layout === 'gallery' ? layoutLook?.card : undefined)} shown={viewed.shown()} colourAt={viewed.colourAt} fields={shownFields} title={title} label={label} rowKey={rowKey} list={layout === 'list'} picked={picked} onPick={setPicked} onOpen={opened} />
         )}
         {layout === 'calendar' && (
           <CalendarView
@@ -597,6 +600,7 @@ export function TableViews({ app, source, label, views: given, onViews, onOpen, 
             title={titleField(shownFields, shown.title)}
             label={label}
             today={today}
+            rowKey={rowKey}
             onOpen={opened}
             span={shown.span ?? 'month'}
             weeks={layoutLook?.weeks}

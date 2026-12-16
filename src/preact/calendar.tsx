@@ -13,6 +13,8 @@ import type { Shown } from '../core/views.ts';
 import type { Field, Row } from '../core/windowed.ts';
 import { WeekView } from './calweek.tsx';
 import { Popover } from './fields.tsx';
+import type { RowKey } from './rowkey.ts';
+import { keyAt } from './rowkey.ts';
 import { Segmented } from './tabstrip.tsx';
 
 const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
@@ -28,6 +30,8 @@ export interface CalendarProps {
   /** Today, as `YYYY-MM-DD` (a check gives its own); the month first shown is that of the first row placed, or today's. */
   today?: string;
   onOpen?: (row: Row, index: number) => void;
+  /** What a row is known by, whatever its place, so that a press begun on one ends on it though others come above it. */
+  rowKey?: RowKey;
   /** A month, a week or a day; a month where none is said. */
   span?: Span;
   /** Told the span a person chose; with none, the span cannot be changed here. */
@@ -55,7 +59,7 @@ const daySaid = (date: string) => new Date(`${date}T00:00:00Z`).toLocaleDateStri
  * @also schedule, agenda, events, appointments, rehearsals, month, due dates, overdue, rota
  * @not days of a month; hours are `WeekView`'s.
  */
-export function CalendarView({ shown, colourAt, date, title, label, today = todayOf(), onOpen, span = 'month', onSpan, onMove, weeks = 'six', head = 'around', said }: CalendarProps) {
+export function CalendarView({ shown, colourAt, date, title, label, today = todayOf(), onOpen, rowKey, span = 'month', onSpan, onMove, weeks = 'six', head = 'around', said }: CalendarProps) {
   const byDay = useMemo(() => (date ? rowsByDay(shown, date.id) : new Map<string, number[]>()), [shown, date?.id]);
   const first = useMemo(() => [...byDay.keys()].sort()[0] ?? today, [byDay]);
   const [focused, setFocused] = useState(first);
@@ -139,7 +143,7 @@ export function CalendarView({ shown, colourAt, date, title, label, today = toda
         </button>
         {head === 'end' && after}
       </div>
-      {span !== 'month' && <WeekView shown={shown} colourAt={colourAt} date={date} title={title} label={label} span={span} focused={focused} onFocused={setFocused} today={today} onOpen={onOpen} onMove={onMove} />}
+      {span !== 'month' && <WeekView shown={shown} colourAt={colourAt} date={date} title={title} label={label} span={span} focused={focused} onFocused={setFocused} today={today} onOpen={onOpen} onMove={onMove} rowKey={rowKey} />}
       {span === 'month' && (
       <div class="mg-month-grid" style={{ '--mg-month-weeks': days.length / 7 }} ref={grid} role="grid" aria-label={`${label} by ${date.name}, ${monthSaid(focused)}`} onKeyDown={onKeyDown}>
         <div class="mg-month-week mg-month-weekdays" role="row">
@@ -168,7 +172,7 @@ export function CalendarView({ shown, colourAt, date, title, label, today = toda
                     {day.day}
                   </span>
                   {there.slice(0, CHIPS).map((index) => (
-                    <button key={index} type="button" class="mg-month-chip" tabIndex={-1} data-colour={colourAt?.(index) ?? undefined} onClick={() => onOpen?.(rowOf(index), index)}>
+                    <button key={keyAt(rowKey, rowOf(index), index)} type="button" class="mg-month-chip" tabIndex={-1} data-colour={colourAt?.(index) ?? undefined} onClick={() => onOpen?.(rowOf(index), index)}>
                       {named(index)}
                     </button>
                   ))}

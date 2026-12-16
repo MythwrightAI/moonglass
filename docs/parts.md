@@ -1149,6 +1149,9 @@ const ledger = pagedSource({ fields, count: () => 1_000_000, fetch: (from, to) =
 <TableView source={ledger} label="Ledger" />
 ```
 
+- `rowKey={(row) => String(row.id)}` says what a row is known by, for `TableView`, `TableViews`, `Cards` and the calendar. Give it
+  wherever rows may come or go while they are looked at: without it a row is known by its place, and one that comes above a
+  row being pressed takes the press. A table whose rows can be pressed says so once in the console where it has none.
 - Choosing: a click on a row's number toggles it; Ctrl or Cmd and a click toggles any row; Shift and a click picks the
   range from the last picked. Shift and the arrows stretch, Shift+Space toggles, Ctrl+A picks all, Esc lets go. A plain
   click on a cell lets the rows go. Bands, rows loading and the New row are never picked.

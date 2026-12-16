@@ -38,6 +38,8 @@ import { Glyph } from './glyphs.tsx';
 import { IconButton, openMenuOf } from './head.tsx';
 import { moreBeside } from './morebeside.ts';
 import { mac } from './palette.tsx';
+import type { RowKey } from './rowkey.ts';
+import { keyAt, tellUnkeyed } from './rowkey.ts';
 import { useRowHeight } from './scale.ts';
 import { useHeard } from './workbench.tsx';
 
@@ -192,7 +194,7 @@ export interface TableProps {
    * What a row is known by, whatever its place: given where rows come above others while the table is looked at (a feed, a
    * log), so that a press begun on a row ends on it. Each its own; a row's place where none is given.
    */
-  rowKey?: (row: Row, index: number) => string;
+  rowKey?: RowKey;
   /** A row opened: Enter, or a double press, on a cell that is not to be edited (a cell that is, is edited). */
   onOpen?: (row: Row, index: number) => void;
 }
@@ -363,6 +365,7 @@ export function TableView(props: TableViewProps) {
   }, []);
 
   useLayoutEffect(() => moreBeside(box.current!));
+  useEffect(() => void (!rowKey && (onChoose || onOpen || onPick || rowMenu) && tellUnkeyed(label)), []);
 
   // A table that follows opens at its end, where the newest rows are.
   useLayoutEffect(() => {
@@ -847,7 +850,7 @@ export function TableView(props: TableViewProps) {
           };
           return (
             <div
-              key={isNew ? 'new' : ((row && rowKey?.(row, index)) ?? index)}
+              key={isNew ? 'new' : keyAt(rowKey, row, index)}
               id={`row-${label}-${index}`}
               class={`mg-row${isNew ? ' mg-row-new' : ''}${isPicked ? ' mg-row-picked' : ''}${underRows.has(index) ? ' mg-row-roomed' : ''}`}
               role="row"

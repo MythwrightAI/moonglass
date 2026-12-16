@@ -16,6 +16,8 @@ import type { Picked } from '../core/picking.ts';
 import { NOTHING_PICKED, pickAll, pickClick, pickStretch } from '../core/picking.ts';
 import type { Shown } from '../core/views.ts';
 import type { Field, Row } from '../core/windowed.ts';
+import type { RowKey } from './rowkey.ts';
+import { keyAt } from './rowkey.ts';
 
 const GAP = 12;
 const CARD_WIDTH = 220;
@@ -37,6 +39,8 @@ export interface CardsProps {
   onPick?: (next: Picked) => void;
   /** Told a card opened: its row and its place in what the view shows. */
   onOpen?: (row: Row, index: number) => void;
+  /** What a row is known by, whatever its place, so that a press begun on one ends on it though others come above it. */
+  rowKey?: RowKey;
   /** A card's least height, its least width, the room round the cards and between them (decision 0131, gap 175). */
   least?: number;
   width?: number;
@@ -66,7 +70,7 @@ export interface CardsProps {
  * @also gallery of photographs, grid of pictures, thumbnails, tiles, products, collection, objects
  * @not a card is a row of a table, with one picture; several pictures of one thing are `Attachments`.
  */
-export function Cards({ shown, colourAt, fields, title, label, list = false, picked = NOTHING_PICKED, onPick, onOpen, least = 0, width = CARD_WIDTH, room = GAP, gap: between = GAP, roomTop = room, fixed = false, cover, coverHeight = Math.round((width * 5) / 8), line: lineOf, bands = 'heads', ruleRoom = 18 }: CardsProps) {
+export function Cards({ shown, colourAt, fields, title, label, list = false, picked = NOTHING_PICKED, onPick, onOpen, rowKey, least = 0, width = CARD_WIDTH, room = GAP, gap: between = GAP, roomTop = room, fixed = false, cover, coverHeight = Math.round((width * 5) / 8), line: lineOf, bands = 'heads', ruleRoom = 18 }: CardsProps) {
   const box = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState({ width: 800, height: 400 });
   const [scrollTop, setScrollTop] = useState(0);
@@ -162,14 +166,15 @@ export function Cards({ shown, colourAt, fields, title, label, list = false, pic
             );
           }
           return (
-            <div key={`line-${index}`} class="mg-cards-line" role="row" aria-rowindex={index + 1} style={{ top: `${line.top}px`, height: `${line.height - between}px`, gap: `${between}px`, gridTemplateColumns: fixed ? `repeat(${columns}, ${width}px)` : `repeat(${columns}, minmax(0, 1fr))` }}>
+            <div key={`line-${list && rowKey ? keyAt(rowKey, rowOf(line.cards[0]!), line.cards[0]!) : index}`} class="mg-cards-line" role="row" aria-rowindex={index + 1} style={{ top: `${line.top}px`, height: `${line.height - between}px`, gap: `${between}px`, gridTemplateColumns: fixed ? `repeat(${columns}, ${width}px)` : `repeat(${columns}, minmax(0, 1fr))` }}>
               {line.cards.map((card) => {
                 const row = rowOf(card);
                 const isPicked = picked.rows.has(card);
                 const pictured = cover && !list ? cover(row) : null;
                 return (
                   <div
-                    key={card}
+                    key={keyAt(rowKey, row, card)}
+                    data-press={rowKey ? `${label}:${keyAt(rowKey, row, card)}` : undefined}
                     class={`mg-card${isPicked ? ' mg-card-picked' : ''}${pictured ? ' mg-card-covered' : ''}`}
                     role="gridcell"
                     tabIndex={card === here ? 0 : -1}

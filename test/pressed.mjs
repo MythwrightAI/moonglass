@@ -2,7 +2,8 @@
 // and coming up. A menu is asked for again by its app while one of its lines is pressed, with a line more below it, above
 // it, and with the same: opened at a point and from a button, the line pressed runs, once, and no other; the line lit stays
 // the one it was. So does a line of any list whose lines have keys of their own, as a button moved on by what came above
-// it. A press carried to another line, one let go after its line is gone, and one over which something opened, run nothing.
+// it, and a row of a table, cards or a calendar given a `rowKey`. A press carried to another line, one let go after its line
+// is gone, and one over which something opened, run nothing.
 //
 //   node test/pressed.mjs [address]   the address defaults to http://127.0.0.1:7791 (./serve first)
 
@@ -117,7 +118,55 @@ try {
   await page.evaluate(() => document.body.append(Object.assign(document.createElement('div'), { id: 'check-over', style: 'position:fixed;inset:0;z-index:10000' })));
   await page.mouse.up();
   const under = (await page.evaluate(() => window.lines)).trim();
+  await page.evaluate(() => (document.querySelector('#check-over').remove(), document.querySelector('#check-list').remove()));
   said(one === 'two' && under === '', `so does any button moved on by what came above it (${one || 'nothing'}); one that something opened over runs nothing (${under || 'nothing'})`);
+  // The kit's own rows, known by a key: a table's, cards side by side and one a line, a month's and a week's. Another row
+  // comes above the one pressed; the one pressed is the one opened. And a table given no key has nothing to go by.
+  const missed = [];
+  for (const kind of ['table', 'cards', 'list', 'month', 'week']) {
+    const at = await page.evaluate((kind) => {
+      const { preact, jsx, kit } = window.moonglassParts;
+      document.querySelector('#check-rows')?.remove();
+      const box = Object.assign(document.createElement('div'), { id: 'check-rows' });
+      box.style.cssText = 'position:fixed;left:300px;top:120px;width:640px;height:520px;z-index:9998;background:#222;overflow:auto';
+      document.body.append(box);
+      window.opened = [];
+      const row = (id) => ({ id, name: `Row ${id}`, day: '2026-12-15', when: '2026-12-15 09:00' });
+      const name = { id: 'name', name: 'Name' };
+      const open = (one) => window.opened.push(one.id);
+      const rowKey = (one) => one.id;
+      window.rows = (ids) => {
+        const rows = ids.map(row);
+        const shown = rows.map((row, index) => ({ row, index }));
+        const props = {
+          table: [kit.TableView, { label: 'Rows', rowKey, source: { fields: [name], count: () => rows.length, read: (from, to) => rows.slice(from, to) }, onChoose: (index) => open(rows[index]) }],
+          cards: [kit.Cards, { label: 'Cards', rowKey, shown, fields: [name], title: name, onOpen: open, cover: () => ({ edge: 'none', body: 'a picture' }) }],
+          list: [kit.Cards, { label: 'List', rowKey, shown, fields: [name], title: name, list: true, picked: { rows: new Set(), last: null }, onPick: (next) => next.rows.forEach((index) => open(rows[index])) }],
+          month: [kit.CalendarView, { label: 'Month', rowKey, shown, date: { id: 'day', name: 'Day', kind: 'date' }, title: name, today: '2026-12-15', onOpen: open }],
+          week: [kit.CalendarView, { label: 'Week', rowKey, shown, span: 'week', date: { id: 'day', name: 'Day', kind: 'date' }, title: name, today: '2026-12-15', onOpen: open }],
+        }[kind];
+        preact.render(jsx.jsx(props[0], props[1]), box);
+      };
+      window.rows(['a', 'b']);
+      return new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(() => {
+        const says = (one) => one.textContent.includes('Row b');
+        const line = { table: '.mg-row', cards: '.mg-card', list: '.mg-card', month: '.mg-month-chip', week: '.mg-week-row' }[kind];
+        const found = [...box.querySelectorAll(line)].find(says);
+        const press = (kind === 'cards' ? found.querySelector('.mg-card-cover') : kind === 'list' ? found.querySelector('.mg-pick') : kind === 'table' ? found.querySelector('.mg-cell:not(.mg-frozen)') : found).getBoundingClientRect();
+        done({ x: press.x + Math.min(20, press.width / 2), y: press.y + press.height / 2 });
+      })));
+    }, kind);
+    await page.mouse.move(at.x, at.y);
+    await page.mouse.down();
+    await page.evaluate(() => window.rows(['n', 'a', 'b']));
+    await viewOpened(page);
+    await page.mouse.up();
+    await viewOpened(page);
+    const got = await page.evaluate(() => window.opened.join());
+    if (got !== 'b') missed.push(`${kind}: ${got || 'nothing'}`);
+  }
+  await page.evaluate(() => document.querySelector('#check-rows').remove());
+  said(missed.length === 0, `a row pressed as another comes above it is the one opened (${missed.join('; ') || 'a table, cards, a list, a month, a week'})`);
   said(errors.length === 0, `no page errors (${errors.join('; ') || 'none'})`);
 } catch (error) {
   said(false, error.message.split('\n')[0]);

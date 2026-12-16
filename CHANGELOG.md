@@ -4,6 +4,16 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.210.0 (2026-12-15)
+
+A row is known by its key wherever rows are shown (moonglass-168).
+
+- **`rowKey`** is taken by `TableViews`, `Cards`, `CalendarView` and `WeekView` as by `TableView`: a press begun on a row ends on it
+  though others come above it, and a row dragged through a week is the one that is moved.
+- **A table whose rows may be pressed and that gives no `rowKey` says so**, once, in the console, in a build for working on. One
+  built to be shipped (`process.env.NODE_ENV` is `production`, as a bundler writes it where it minifies) says nothing.
+- `panel.mjs look` builds an app for working on, and tells what the kit warns of.
+
 ## 0.209.0 (2026-12-15)
 
 A table wider than its panel says that there is more (moonglass-169), from a fresh writer's app.

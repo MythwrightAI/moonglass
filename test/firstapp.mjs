@@ -36,6 +36,12 @@ try {
   await fault('something asked of the network', 'const files = localFiles();', "const files = localFiles();\nvoid fetch('http://127.0.0.1:9/').catch(() => {});", /it asks the network for http:\/\/127\.0\.0\.1:9/);
   await fault('code that does not build', "from './work.ts';", "from './works.ts';", /it does not build:\nmain\.tsx:\d+: /);
 
+  const panels = readFileSync(join(folder, 'panels.tsx'), 'utf8');
+  writeFileSync(join(folder, 'panels.tsx'), panels.replace(' rowKey={(row) => String(row.id)}', ''));
+  const unkeyed = await panel('look', folder);
+  writeFileSync(join(folder, 'panels.tsx'), panels);
+  said(unkeyed.code === 1 && /warned of: Items: its rows can be pressed and have no rowKey/.test(unkeyed.out), 'a table whose rows may be pressed and have no key is told');
+
   const out = join(OUT, 'dist/index.html');
   const one = await panel('page', folder, '--out', out);
   const html = readFileSync(out, 'utf8');

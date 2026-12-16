@@ -12,6 +12,8 @@ import { DAY_MINUTES, lanesOf, minutesAt, moveByKey, movedValue, placedByDay, sp
 import { dragging, listAt } from '../core/drag.ts';
 import type { Shown } from '../core/views.ts';
 import type { Field, Row } from '../core/windowed.ts';
+import type { RowKey } from './rowkey.ts';
+import { keyAt } from './rowkey.ts';
 import { useRowHeight } from './scale.ts';
 
 export interface WeekProps {
@@ -26,6 +28,8 @@ export interface WeekProps {
   onFocused: (date: string) => void;
   today: string;
   onOpen?: (row: Row, index: number) => void;
+  /** What a row is known by, whatever its place, so that a press begun on one ends on it though others come above it. */
+  rowKey?: RowKey;
   /** Asked to move row `index` to a value of its date; a sentence refuses it. With none, rows do not move. */
   onMove?: (index: number, value: string) => Promise<string | null>;
 }
@@ -36,6 +40,7 @@ const WEEKDAY = (date: string) => new Date(`${date}T00:00:00Z`).toLocaleDateStri
 
 interface Held {
   index: number;
+  key: string | number;
   from: { x: number; y: number };
   /** Where the pointer took the row, down from its top, so it lands where it is seen. */
   grip: number;
@@ -48,7 +53,7 @@ interface Held {
  * @panel
  * @also schedule, agenda, timetable, appointments, hours, shifts, day, bookings, rota, on call, night
  */
-export function WeekView({ shown, colourAt, date, title, label, span, focused, onFocused, today, onOpen, onMove }: WeekProps) {
+export function WeekView({ shown, colourAt, date, title, label, span, focused, onFocused, today, onOpen, onMove, rowKey }: WeekProps) {
   const HOUR = useRowHeight(44);
   const days = spanDays(focused, span);
   const rowOf = (index: number): Row => (shown[index] && !('band' in shown[index]!) ? (shown[index] as { row: Row }).row : {});
@@ -146,7 +151,7 @@ export function WeekView({ shown, colourAt, date, title, label, span, focused, o
   const onPointerDown = (event: PointerEvent, index: number) => {
     if (event.button !== 0 || !onMove) return;
     const grip = event.clientY - (event.currentTarget as HTMLElement).getBoundingClientRect().top;
-    setHeld({ index, from: { x: event.clientX, y: event.clientY }, grip, moved: false, to: null });
+    setHeld({ index, key: keyAt(rowKey, rowOf(index), index), from: { x: event.clientX, y: event.clientY }, grip, moved: false, to: null });
     (event.currentTarget as HTMLElement).setPointerCapture?.(event.pointerId);
   };
   const onPointerMove = (event: PointerEvent) => {
@@ -162,9 +167,11 @@ export function WeekView({ shown, colourAt, date, title, label, span, focused, o
   };
   const onPointerUp = () => {
     if (!held) return;
-    const { index, moved: wasMoved, to } = held;
+    const { moved: wasMoved, to } = held;
     setHeld(null);
-    if (!wasMoved) return;
+    // Where the row taken is now: others may have come above it on the way.
+    const index = rowKey ? shown.findIndex((one, i) => !('band' in one) && keyAt(rowKey, rowOf(i), i) === held.key) : held.index;
+    if (!wasMoved || index < 0) return;
     const from = whenAt(index);
     if (to && from && (to.date !== from.date || to.minutes !== from.minutes)) void move(index, to, to.minutes === null);
   };
@@ -186,7 +193,7 @@ export function WeekView({ shown, colourAt, date, title, label, span, focused, o
     const lifted = held?.moved && held.index === index;
     return (
       <button
-        key={index}
+        key={keyAt(rowKey, rowOf(index), index)}
         type="button"
         class={`mg-week-row${extra.class ? ` ${extra.class}` : ''}${lifted ? ' mg-week-lifted' : ''}`}
         data-row={index}
