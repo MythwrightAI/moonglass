@@ -218,8 +218,10 @@
   color: var(--mg-dim);
 }
 
-.mg-button.danger {
+/* A button that removes (decision 0190, gap 306): plain at rest, as any button, so a list with Remove on every line is no
+   wall of red; its edge and words in the error ink only while it is pointed at or holds the keyboard, as Mythwright's
+   `button.danger:hover`. */
+.mg-button.danger:is(:hover, :focus-visible) {
   border-color: var(--mg-error);
-  background: color-mix(in srgb, var(--mg-error) 14%, transparent);
-  color: var(--mg-text);
+  color: var(--mg-error);
 }

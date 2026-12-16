@@ -4,6 +4,13 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.230.0 (2026-12-16)
+
+- **A button that removes is plain at rest** (decision 0190, gap 306): `mg-button danger` is drawn as any button, its edge and
+  words in the error ink only while it is pointed at or holds the keyboard, on no ground of red, as Mythwright's client draws
+  Revoke…, Remove and Delete forever. It was tinted red at rest since 0.216. `askSure`'s yes is drawn so; the shot `asked-sure`
+  taken again.
+
 ## 0.229.0 (2026-12-16)
 
 - **A gallery's groups given by the app** (moonglass-105, M12, gap 235): `layoutLook.card.bandOf(row)` says each row's group

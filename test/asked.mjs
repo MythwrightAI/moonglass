@@ -1,6 +1,6 @@
 // What three fresh writers of an app missed (moonglass-171), on the demo's Recipe: the line being run is marked in its code
 // and stays in sight; a name and "are you sure?" are asked in a line of the app's code, the keyboard in the question and
-// given back; and a legend beside a drawing of the app's own says what its colours are, and puts one away.
+// given back, its Remove plain at rest and in the error ink pointed at or with the keyboard; and a legend beside a drawing of the app's own says what its colours are, and puts one away.
 //
 //   node test/asked.mjs [address] [--accept]   the address defaults to http://127.0.0.1:7791 (./serve first)
 
@@ -70,6 +70,35 @@ try {
   await page.waitForSelector('.mg-asked .mg-button.danger:focus');
   await page.evaluate(() => Promise.all(document.querySelector('.mg-asked').getAnimations({ subtree: true }).map((one) => one.finished.catch(() => null))));
   await pictures.look(page, 'asked-sure', { clip: await page.locator('.mg-asked [role="dialog"]').boundingBox() });
+  // A button that removes is plain at rest, as Cancel beside it, and in the error ink only pointed at or with the keyboard
+  // (decision 0190, gap 306).
+  const inks = () =>
+    page.evaluate(async () => {
+      const sure = document.querySelector('.mg-asked .mg-button.danger');
+      // What it eases to, once its edge and words have come there.
+      await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+      await Promise.all(sure.getAnimations().map((one) => one.finished.catch(() => null)));
+      const ink = (one) => { const s = getComputedStyle(one); return { edge: s.borderTopColor, ground: s.backgroundColor, words: s.color }; };
+      const probe = document.createElement('i');
+      probe.style.color = 'var(--mg-error)';
+      document.body.append(probe);
+      const error = getComputedStyle(probe).color;
+      probe.remove();
+      const cancel = [...document.querySelectorAll('.mg-asked .mg-button')].find((one) => one.textContent.trim() === 'Cancel');
+      return { error, sure: ink(sure), cancel: ink(cancel), visible: sure.matches(':focus-visible') };
+    });
+  const plain = (at) => at.sure.edge === at.cancel.edge && at.sure.ground === at.cancel.ground && at.sure.words === at.cancel.words && at.sure.edge !== at.error && at.sure.words !== at.error;
+  const red = (at) => at.sure.edge === at.error && at.sure.words === at.error;
+  const rest = await inks();
+  await page.locator('.mg-asked .mg-button.danger').hover();
+  const pointed = await inks();
+  await page.mouse.move(1400, 880);
+  await page.keyboard.press('Shift+Tab');
+  await page.keyboard.press('Tab');
+  await page.waitForSelector('.mg-asked .mg-button.danger:focus-visible');
+  const keyed = await inks();
+  said(!rest.visible && plain(rest), `Remove is plain at rest as Cancel is (its edge ${rest.sure.edge}, words ${rest.sure.words}, ground ${rest.sure.ground})`);
+  said(red(pointed) && red(keyed) && keyed.sure.ground === rest.sure.ground, `its edge and words are in the error ink (${rest.error}) pointed at (${pointed.sure.edge}, ${pointed.sure.words}) and with the keyboard (${keyed.sure.edge}, ${keyed.sure.words}), on no ground of red`);
   await page.locator('.mg-asked button', { hasText: 'Cancel' }).click();
   await gone();
   const still = await steps();

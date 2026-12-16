@@ -17,7 +17,7 @@ export interface SureAsk {
   says?: string;
   /** What the button that says yes says: what it does (`Remove`), and not Yes. */
   does?: string;
-  /** It takes something away: its button is drawn so. */
+  /** It takes something away: its button is `mg-button danger`, plain at rest and in the error ink pointed at or with the keyboard (decision 0190). */
   danger?: boolean;
   cancel?: string;
 }
