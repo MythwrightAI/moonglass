@@ -216,6 +216,32 @@ try {
   const left = await unreachable(page);
   said(left.length === 0, `every command has keys (${left.join(', ') || 'none left'})`);
   said(errors.length === 0, `no page errors (${errors.join('; ') || 'none'})`);
+
+  // A look whose sheet is not on the page (moonglass-164): said once in the console, with the sheet to import, where it
+  // was drawn in another's colours with nothing said; one that is there is not spoken of.
+  const bare = await browser.newPage({ viewport: { width: 1440, height: 860 }, colorScheme: 'dark' });
+  const told = [];
+  bare.on('console', (one) => one.type() === 'error' && told.push(one.text()));
+  let without = 0;
+  await bare.route('**/*.css', async (route) => {
+    const answer = await route.fetch();
+    const css = await answer.text();
+    without += css.split(/--mg-worn:\s*calm/).length - 1;
+    await route.fulfill({ response: answer, body: css.replace(/--mg-worn:\s*calm;?/g, '') });
+  });
+  await bare.goto(`${address}/?still&tier=full`);
+  await waitForBadge(bare, '.line-badge');
+  const worn = async (look) => {
+    await bare.evaluate((look) => window.moonglassDemo.app.run(`theme.${look}`), look);
+    await bare.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(done)))));
+  };
+  await worn('neutral');
+  const quiet = told.filter((one) => one.startsWith('The look')).length;
+  await worn('calm');
+  const loud = told.filter((one) => one.startsWith('The look'));
+  said(without === 1 && quiet === 0 && loud.length === 1 && /^The look calm .*looks\/calm\.css/.test(loud[0]), `a look whose sheet is not on the page is said, one that is there is not ("${(loud[0] ?? 'nothing').slice(0, 90)}")`);
+  await bare.close();
+
 } catch (error) {
   said(false, error.message.split('\n')[0]);
 } finally {

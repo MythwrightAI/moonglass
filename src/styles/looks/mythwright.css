@@ -75,6 +75,7 @@
 /* Grid iron: greys and blacks, and a burnt orange for what is live. */
 :root[data-theme='grid-iron'] {
   --mg-bg: #0c0c0c;
+  --mg-worn: grid-iron;
   --mg-bg-2: #191919;
   --mg-panel: #141414;
   --mg-panel-solid: #141414;
@@ -238,6 +239,7 @@
 /* Rosé pine, and its dawn where the page is light. */
 :root[data-theme='rose-pine'] {
   --mg-bg: #191724;
+  --mg-worn: rose-pine;
   --mg-bg-2: #252330;
   --mg-panel: #1f1d2e;
   --mg-panel-solid: #1f1d2e;
@@ -401,6 +403,7 @@
 /* Tokyo midnight: deep blues on its darkest ground, and its day where the page is light. */
 :root[data-theme='tokyo-midnight'] {
   --mg-bg: #16161e;
+  --mg-worn: tokyo-midnight;
   --mg-bg-2: #20212b;
   --mg-panel: #1a1b26;
   --mg-panel-solid: #1a1b26;

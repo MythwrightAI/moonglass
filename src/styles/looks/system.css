@@ -6,6 +6,7 @@
  */
 
 :root[data-theme='system'] {
+  --mg-worn: system;
   --mg-bg: #1b1b1b;
   --mg-bg-2: #202020;
   --mg-panel: #232323;

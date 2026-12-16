@@ -50,9 +50,33 @@ export function detailOf(tier: Tier): number {
 export type Theme = 'system' | 'moon' | 'neutral' | 'calm' | 'grid-iron' | 'rose-pine' | 'tokyo-midnight';
 export const THEMES: readonly Theme[] = ['system', 'moon', 'neutral', 'calm', 'grid-iron', 'rose-pine', 'tokyo-midnight'];
 
-/** Puts a theme on the root, where the stylesheet reads it. */
+/** The sheet each look is in, under `styles/looks/`: an app imports those of the looks it offers. */
+export const LOOK_SHEETS: Readonly<Record<Theme, string>> = { system: 'system.css', moon: 'glow.css', neutral: 'neutral.css', calm: 'calm.css', 'grid-iron': 'mythwright.css', 'rose-pine': 'mythwright.css', 'tokyo-midnight': 'mythwright.css' };
+
+/**
+ * What is wrong where a look is named and `worn` is what the page's sheets say is worn (`--mg-worn`, which every look's
+ * sheet sets): another's colours are then shown with nothing said. Null where nothing is.
+ */
+export function lookMissing(theme: string, worn: string): string | null {
+  const sheet = LOOK_SHEETS[theme as Theme];
+  if (!sheet || worn.trim() === theme) return null;
+  return `The look ${theme} is asked for and its sheet is not on the page, so it is drawn in ${worn.trim() ? `${worn.trim()}'s` : 'no look\'s own'} colours: import moonglass/src/styles/looks/${sheet} after moonglass.css.`;
+}
+
+/** Puts a theme on the root, where the stylesheet reads it. Where its sheet is not on the page, the console is told so. */
 export function applyTheme(root: { dataset: Record<string, string | undefined> }, theme: Theme): void {
-  if (root.dataset.theme !== theme) root.dataset.theme = theme;
+  if (root.dataset.theme === theme) return;
+  root.dataset.theme = theme;
+  const page = (root as Partial<Element>).ownerDocument?.defaultView;
+  if (!page) return;
+  // Once the page's own sheets are in: an app may put its look on before they are.
+  const see = () =>
+    page.requestAnimationFrame(() => {
+      const why = root.dataset.theme === theme ? lookMissing(theme, page.getComputedStyle(root as unknown as Element).getPropertyValue('--mg-worn')) : null;
+      if (why) console.error(why);
+    });
+  if (page.document.readyState === 'complete') see();
+  else page.addEventListener('load', see, { once: true });
 }
 
 /** The tier the signals allow. */

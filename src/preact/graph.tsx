@@ -24,8 +24,8 @@ import { navigate } from '../nav/controller.ts';
 import { roomOf, underBody } from '../nav/room.ts';
 import { markRadius, paintGraph } from './graphpaint.ts';
 
-/** A colour for each kind, in order of first meeting; the app may give its own. */
-const COLOURS = ['#46e3ff', '#ff8a5b', '#9b8cff', '#5dffa8', '#ffd25b', '#ff6bb5', '#7ab8ff', '#c9d36b'];
+/** A colour for each kind, in order of first meeting: the look's own eight; the app may give its own. */
+const COLOURS = [1, 2, 3, 4, 5, 6, 7, 8].map((n) => `var(--mg-cat-${n})`);
 /** How long the layout may take of a frame, in milliseconds, so the page stays answering while it lays out. */
 const SLICE_MS = 8;
 /** Up to how many things every title is written in three dimensions; past it, the most linked (`NAMED`) and the chosen. */

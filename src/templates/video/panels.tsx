@@ -119,7 +119,7 @@ export function Preview({ app, model }: { app: MoonGlass; model: VideoModel }) {
       g.clip();
       drawFrame(g, model, fw, fh);
       g.restore();
-      g.strokeStyle = 'rgba(130,160,255,0.18)';
+      g.strokeStyle = getComputedStyle(surface).getPropertyValue('--mg-line-strong');
       g.strokeRect(x - 0.5, y - 0.5, fw + 1, fh + 1);
     };
     const unframe = app.frames.onFrame(draw);

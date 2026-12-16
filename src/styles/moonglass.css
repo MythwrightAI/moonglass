@@ -749,7 +749,7 @@ button {
   right: 0;
   display: grid;
   height: var(--mg-row, 28px);
-  border-bottom: 1px solid var(--mg-row-line, rgba(130, 160, 255, 0.05));
+  border-bottom: 1px solid var(--mg-row-line, color-mix(in srgb, var(--mg-line) 42%, transparent));
   contain: layout style;
 }
 

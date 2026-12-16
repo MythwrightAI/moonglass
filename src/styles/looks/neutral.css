@@ -4,6 +4,7 @@
  */
 
 :root[data-theme='neutral'] {
+  --mg-worn: neutral;
   --mg-cat-1: #5fb3d9;
   --mg-cat-2: #e09a5a;
   --mg-cat-3: #a396d8;
@@ -12,6 +13,14 @@
   --mg-cat-6: #d97aa8;
   --mg-cat-7: #7d9fe0;
   --mg-cat-8: #b7bd78;
+  --mg-tint-red: #e39a9a;
+  --mg-tint-orange: #e09a5a;
+  --mg-tint-yellow: #d6c160;
+  --mg-tint-green: #6cbf8a;
+  --mg-tint-teal: #62b5b1;
+  --mg-tint-blue: #7d9fe0;
+  --mg-tint-violet: #a396d8;
+  --mg-tint-grey: #8c8c8c;
   --mg-bg: #161616;
   --mg-bg-2: #1b1b1b;
   --mg-panel: #202020;

@@ -4,6 +4,18 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.207.0 (2026-12-15)
+
+A look asked for whose sheet is not on the page is said, and no look lets another's colours through (moonglass-164).
+
+- **`applyTheme` says it in the console**, with the sheet to import, where the look it puts on is not there. The page was drawn
+  in the moon look's blues before, with nothing said. `lookMissing` is the same for a check, and each look's sheet says
+  its name in `--mg-worn`.
+- **Neutral and calm have tints of their own**, where the moon look's showed through. A test holds every look, dark and
+  light, to saying every colour the kit has one of its own for.
+- A graph's kinds are drawn in the look's own eight colours, a table's lines in its own line, and the video template's frame
+  round its picture too: they were moon's blues in every look.
+
 ## 0.206.0 (2026-12-15)
 
 Every part in the list has a picture of its own (moonglass-159, moonglass-158).
