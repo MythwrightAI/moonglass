@@ -4,6 +4,12 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.219.0 (2026-12-16)
+
+- **`CellGrid`**: a grid of cells in colours (moonglass-165), each as strong as its value or in the colour of its kind: an hour of a
+  week, a day of a year, a block of memory. Names down the side and over it, what the colours stand for under it, the arrows from
+  cell to cell with what each says read out. One canvas, drawn only as what it shows or the look changes.
+
 ## 0.218.0 (2026-12-15)
 
 Mends to the versions before it.

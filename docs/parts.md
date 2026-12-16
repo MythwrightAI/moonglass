@@ -2697,3 +2697,20 @@ A line of code of the app's own is marked by `CodeView`'s `marks`: `[{ line: 4, 
   `test/written.test.ts` has the cases. A column with one cell that is no number is a column of words.
 
 `test/written.mjs`.
+
+## A grid of cells in colours
+
+```tsx
+<CellGrid label="Cars by day and hour" rows={['Mon', 'Tue']} columns={hours} scale={(value) => `${value} cars`}
+  cell={(row, column) => ({ value: cars[row][column], says: `${cars[row][column]} cars` })} chosen={at} onChoose={setAt} />
+<CellGrid label="The memory, a cell a block" rows={24} columns={96} size={[5, 9]} cell={(row, column) => ({ tone: kindOf(row, column), says: nameOf(row, column) })} />
+```
+
+- A cell with a `value` is as strong in colour as it is between nothing and the most there is; one with a `tone` alone is of that
+  kind, and `Legend` beside it says what the kinds are. Null is no cell at all, as a day of another year.
+- `rows` and `columns` are names, an empty one where none is to be written, or only how many. Names are written where each stands
+  clear of the one before.
+- Cells are as large as the room lets them be, within `size`; past the least, the grid scrolls by itself.
+- The arrows go from cell to cell, Home and End along a row, Ctrl to the ends. Enter or a press tells `onChoose`.
+
+`test/cellgrid.mjs`.

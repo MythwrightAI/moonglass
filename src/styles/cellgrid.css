@@ -1,0 +1,133 @@
+/*
+ * A grid of cells in colours (moonglass-165): its rows' names down the left, its columns' over it, what its colours stand for under it.
+ *
+ *   --mg-cellgrid-empty   the ground of a cell with nothing
+ */
+.mg-cellgrid {
+  --mg-cellgrid-empty: var(--mg-raised-solid);
+
+  position: relative;
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  min-width: 0;
+}
+
+.mg-cellgrid-box {
+  flex: 1 1 0;
+  min-width: 0;
+  overflow-x: auto;
+}
+
+.mg-cellgrid-rows {
+  position: relative;
+  flex: none;
+}
+
+.mg-cellgrid-rows[data-under] {
+  margin-top: 18px;
+}
+
+.mg-cellgrid-columns {
+  position: relative;
+  height: 18px;
+}
+
+.mg-cellgrid-name,
+.mg-cellgrid-widest {
+  color: var(--mg-dim);
+  font-size: max(var(--mg-least, 12px), calc(11.5px * var(--mg-size)));
+  line-height: 14px;
+  white-space: nowrap;
+}
+
+.mg-cellgrid-widest {
+  visibility: hidden;
+}
+
+.mg-cellgrid-name {
+  position: absolute;
+}
+
+.mg-cellgrid-rows > .mg-cellgrid-name {
+  right: 0;
+  transform: translateY(-50%);
+}
+
+.mg-cellgrid-cells {
+  position: relative;
+}
+
+.mg-cellgrid canvas {
+  display: block;
+  outline: none;
+}
+
+.mg-cellgrid canvas[data-chooses] {
+  cursor: pointer;
+}
+
+.mg-cellgrid canvas:focus-visible {
+  box-shadow: var(--mg-focus-glow);
+}
+
+.mg-cellgrid-mark {
+  position: absolute;
+  box-sizing: border-box;
+  outline: 1px solid var(--mg-text);
+  outline-offset: -1px;
+  pointer-events: none;
+}
+
+.mg-cellgrid-mark[data-chosen] {
+  outline: 2px solid var(--mg-accent);
+  outline-offset: -2px;
+}
+
+.mg-cellgrid-tip {
+  position: absolute;
+  z-index: 1;
+  padding: 2px 6px;
+  border: 1px solid var(--mg-line);
+  border-radius: var(--mg-radius);
+  background: var(--mg-panel-solid);
+  color: var(--mg-text);
+  font-size: calc(12px * var(--mg-size));
+  line-height: 16px;
+  pointer-events: none;
+  transform: translateY(-50%);
+  white-space: nowrap;
+}
+
+.mg-cellgrid-scale {
+  display: flex;
+  gap: 2px;
+  align-items: center;
+  margin: 8px 0 0;
+  color: var(--mg-dim);
+  font-size: calc(12px * var(--mg-size));
+  font-variant-numeric: tabular-nums;
+}
+
+.mg-cellgrid-scale > span:first-child {
+  margin-right: 4px;
+}
+
+.mg-cellgrid-scale > span:last-child {
+  margin-left: 4px;
+}
+
+.mg-cellgrid-scale > i {
+  width: 12px;
+  height: 12px;
+  background: color-mix(in srgb, var(--mg-cellgrid-tone) var(--mg-cellgrid-strong), var(--mg-cellgrid-empty));
+}
+
+.mg-cellgrid-said {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
