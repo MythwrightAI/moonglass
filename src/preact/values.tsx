@@ -176,7 +176,11 @@ export interface ValueViewProps {
   head?: ComponentChildren;
 }
 
-/** A value raw or as a tree, with a switch between them, a search and Copy over it. */
+/**
+ * A structured value (JSON) raw or as a tree, searched and copied. A value raw or as a tree, with a switch between
+ * them, a search and Copy over it.
+ * @also JSON viewer, inspect data
+ */
 export function ValueView({ value, label, shown: asked, onShown, raw, search = true, copy, tall = '320px', head }: ValueViewProps) {
   const branched = hasTree(value);
   const [own, setOwn] = useState<'raw' | 'tree'>('raw');
@@ -291,7 +295,10 @@ export interface ValueDiffProps {
   head?: ComponentChildren;
 }
 
-/** Two values' differences as one tree: what was added, removed and changed marked, what is the same folded. */
+/**
+ * Two structured values compared as one tree: what was added, removed and changed. Two values' differences as one
+ * tree: what was added, removed and changed marked, what is the same folded.
+ */
 export function ValueDiff({ before, after, label, tall = '320px', head }: ValueDiffProps) {
   const root: DiffNode = useMemo(() => valueDiff(before, after), [before, after]);
   const counts = diffCounts(root);

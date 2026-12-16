@@ -42,7 +42,10 @@ function sameOptions(a: unknown, b: unknown): boolean {
   }
 }
 
-/** A moving picture behind the whole page: bubbles, falling petals, snow or rain, keeping clear of what is read. */
+/**
+ * A moving picture behind the whole page: bubbles, falling petals, snow or rain, keeping clear of what is read.
+ * @also animated background, particles, weather, decoration
+ */
 export function Backdrop(props: BackdropProps) {
   const layer = useRef<BackdropHandle | null>(null);
   const [heard, setHeard] = useState(0);

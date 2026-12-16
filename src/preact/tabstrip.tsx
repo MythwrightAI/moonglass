@@ -29,7 +29,10 @@ const MANY = 6;
 const NEW_TAB = 'tabs.new';
 const mac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform);
 
-/** Tabs in a row over what they show: chosen, closed, moved by a drag, and scrolled where they do not fit. */
+/**
+ * Tabs in a row over what they show: chosen, closed, moved by a drag, and scrolled where they do not fit.
+ * @also tabs, tab bar
+ */
 export function TabStrip({ app, group, icon }: { app: MoonGlass; group: Group; icon?: (glyph: string) => ComponentChildren }) {
   const strip = useRef<HTMLDivElement>(null);
   const [fade, setFade] = useState({ left: false, right: false });
@@ -208,6 +211,7 @@ function TabList({ app, group, icon, shown, done, pick }: { app: MoonGlass; grou
  * List, Chart of the same data), not documents, so none closes, moves or overflows. A radio group to a screen
  * reader; ← and → (and ↑ ↓) choose. Its one mark glides from the choice before to the one now (decision 0023), at
  * once with calm motion or at flat.
+ * @also toggle between views, radio buttons, yes no maybe, switch, today or the week
  */
 export function Segmented<T extends string>({
   label,

@@ -49,7 +49,12 @@ const SPAN_KEYS: Readonly<Record<string, Span>> = { m: 'month', w: 'week', d: 'd
 const todayOf = () => new Date().toISOString().slice(0, 10);
 const daySaid = (date: string) => new Date(`${date}T00:00:00Z`).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
 
-/** Rows on a month's calendar by a date of theirs, gone between by the arrows, a day opened. @panel */
+/**
+ * Rows on a month's calendar by a date of theirs, gone between by the arrows, a day opened.
+ * @panel
+ * @also schedule, agenda, events, appointments, rehearsals, month, due dates, overdue, rota
+ * @not days of a month; hours are `WeekView`'s.
+ */
 export function CalendarView({ shown, colourAt, date, title, label, today = todayOf(), onOpen, span = 'month', onSpan, onMove, weeks = 'six', head = 'around', said }: CalendarProps) {
   const byDay = useMemo(() => (date ? rowsByDay(shown, date.id) : new Map<string, number[]>()), [shown, date?.id]);
   const first = useMemo(() => [...byDay.keys()].sort()[0] ?? today, [byDay]);

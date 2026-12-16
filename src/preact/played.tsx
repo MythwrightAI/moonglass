@@ -40,7 +40,10 @@ export interface FramedPlayerProps {
   may?: readonly FrameMay[];
 }
 
-/** A page's simulation played in a frame, with play, a speed and a place in time under it. */
+/**
+ * A page's simulation played in a frame, with play, a speed and a place in time under it.
+ * @also simulation, playback, animation
+ */
 export function FramedPlayer({ word, id, label, src, html, tallest, told, app, prefix, policy, may }: FramedPlayerProps) {
   const frame = useRef<HTMLIFrameElement>(null);
   const full = useFullScreen();
@@ -119,7 +122,10 @@ function useSince(since: number | undefined): number | null {
   return since === undefined ? null : Math.max(0, now - since);
 }
 
-/** What stands where a thing is being made or could not be: its stages, how long so far, and an act. */
+/**
+ * What stands where a thing is being made or could not be: its stages, how long so far, and an act.
+ * @also empty state, empty panel, loading, spinner, placeholder, failed, trouble, error
+ */
 export function Standing({ children, tone = 'making', act, stages, since }: StandingProps) {
   const took = useSince(since);
   return (
@@ -156,9 +162,10 @@ export interface SketchProps {
 }
 
 /**
- * A sketch of a visual while it is written (gap 295), as Mythwright's: what is written so far drawn in a frame that runs
- * no script and loads nothing, or the plan's sentences as a skeleton of boxes, inside a dashed edge 4 by 3. The app puts
- * the visual in its place once it is made.
+ * What stands in for a visual while it is being written: as much as there is, or its plan as boxes. A sketch of a
+ * visual while it is written (gap 295), as Mythwright's: what is written so far drawn in a frame that runs no
+ * script and loads nothing, or the plan's sentences as a skeleton of boxes, inside a dashed edge 4 by 3. The app
+ * puts the visual in its place once it is made.
  */
 export function Sketch({ html, plan, label = 'A sketch of the visual as it is written' }: SketchProps) {
   const written = (html ?? '').trim();

@@ -78,7 +78,12 @@ export interface GraphCanvasProps {
   children?: ComponentChildren;
 }
 
-/** A network of things and their links laid out by forces: zoomed, panned, searched, one lit with its neighbours. @panel */
+/**
+ * A network of things and their links laid out by forces: zoomed, panned, searched, one lit with its neighbours.
+ * @panel
+ * @also network, nodes and edges, relations, mindmap, links between things
+ * @not things and their links; not a chart of figures (`Plot`), and not a surface to draw on.
+ */
 export function GraphCanvas(props: GraphCanvasProps) {
   const { app, source, label, onOpen, onChoose, colourOf, worker = true, onSettled, tools = true, look = 'plain', status, marks = 'squares', titles = 'beside', forces, dims = 2, deep, mark, children } = props;
   const holder = useRef<HTMLDivElement>(null);

@@ -164,8 +164,10 @@ export interface PresenceProps extends PresenceOptions {
 }
 
 /**
- * The one element inside appears while `show` and leaves when it is not, kept in the page until it has left; its own
- * class, style and ref are kept. Two may share a `show` (a scrim that fades and the dialog in it that pops).
+ * What makes a thing appear and leave softly, put round anything that opens and closes. The one element inside
+ * appears while `show` and leaves when it is not, kept in the page until it has left; its own class, style and ref
+ * are kept. Two may share a `show` (a scrim that fades and the dialog in it that pops).
+ * @helper
  */
 export function Presence({ show, children, ...options }: PresenceProps) {
   const shown = usePresence(show, options);

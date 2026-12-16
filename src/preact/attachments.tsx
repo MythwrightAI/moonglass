@@ -45,7 +45,10 @@ export interface AttachmentAct {
   tip?: string;
 }
 
-/** Files as chips with a thumbnail, a name and how far each has been sent, opened in the viewer. */
+/**
+ * Files as chips with a thumbnail, a name and how far each has been sent, opened in the viewer.
+ * @also photos, images, documents, uploads, PDF, files of one thing
+ */
 export function Attachments({ items, label, progress, onRemove, acts, note, onOpen, look }: AttachmentsProps) {
   const [viewing, setViewing] = useState<number | null>(null);
   const thumbs = useMemo(() => items.map((one) => (viewKind(one.name, one.type) === 'picture' ? (one.url ?? (one.file ? URL.createObjectURL(one.file) : null)) : null)), [items]);

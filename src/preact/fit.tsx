@@ -16,7 +16,10 @@ type Tag = 'div' | 'p' | 'span' | 'h1' | 'h2' | 'h3' | 'h4';
 /** Whether an element shows less than it holds (its lines cut short by a clamp). */
 const cutShort = (element: HTMLElement | null) => Boolean(element && element.scrollHeight > element.clientHeight + 1);
 
-/** A heading drawn a step smaller, then cut short with "more", where its slide has no room for it. */
+/**
+ * A heading drawn a step smaller, then cut short with "more", where its slide has no room for it.
+ * @helper
+ */
 export function FitText({ as = 'div', class: own, id, children }: { as?: Tag; class?: string; id?: string; children: ComponentChildren }) {
   const { level, opened, open } = useContext(FitContext);
   const text = useRef<HTMLElement>(null);
@@ -56,7 +59,10 @@ export function FitText({ as = 'div', class: own, id, children }: { as?: Tag; cl
   );
 }
 
-/** Words cut to a few lines with "more" to read them all. */
+/**
+ * Words cut to a few lines with "more" to read them all.
+ * @also read more, show less, truncate
+ */
 export function Clamped({ as = 'p', class: own, more = 'more', less = 'less', children }: { as?: Tag; class?: string; more?: string; less?: string; children: ComponentChildren }) {
   const text = useRef<HTMLElement>(null);
   const [opened, setOpened] = useState(false);

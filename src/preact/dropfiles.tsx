@@ -50,7 +50,10 @@ export interface DropFilesProps {
   label?: string;
 }
 
-/** A dashed box of words and Choose a file, a place to drop or paste files. */
+/**
+ * A dashed box of words and Choose a file, a place to drop or paste files.
+ * @also upload, add a photo, add a file, drag and drop, import
+ */
 export function DropFiles({ onFiles, words = 'Drop a file here, paste a picture, or', choose = 'Choose a file', multiple = true, accept, label = 'Add a file' }: DropFilesProps) {
   const chooser = useRef<HTMLInputElement>(null);
   const { over, hears } = useFileDrop(onFiles);

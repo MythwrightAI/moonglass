@@ -24,7 +24,10 @@ export interface LayoutColumnsProps {
   label?: string;
 }
 
-/** A page's blocks side by side in columns whose edges are dragged. */
+/**
+ * A page's blocks side by side in columns whose edges are dragged.
+ * @also split, two panels side by side, resizable columns, compare side by side
+ */
 export function LayoutColumns({ children, shares, onShares, label = 'Columns' }: LayoutColumnsProps) {
   const columns = children.filter((one) => one !== null && one !== undefined && one !== false);
   const now = sharesOf(shares, columns.length);

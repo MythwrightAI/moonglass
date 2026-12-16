@@ -32,6 +32,7 @@ export interface AmountBarProps {
 /**
  * How much of a whole is used, as a bar in named parts with the room left: a disk, memory or a plan's limit. The
  * bar in parts, and under it each part's name and amount, and the room left.
+ * @also progress bar, quota, usage, capacity, budget
  */
 export function AmountBar({ label, parts, total, warnAt, nearSaid = 'Nearly full.', fullSaid = 'Full.', said = bytesSaid }: AmountBarProps) {
   const { shares, used, left } = sharesOf(parts, total);
@@ -88,6 +89,7 @@ export interface BreakdownProps {
 /**
  * What takes the room, line by line, the largest first, each opening to what it is made of. What takes the room,
  * line by line, the largest first: a line that opens is what it is made of. ↑ ↓ → ← as any tree.
+ * @also usage by item, sizes, budget
  */
 export function Breakdown({ label, kept, sorts, open: first = [], said = bytesSaid }: BreakdownProps) {
   const [open, setOpen] = useState<ReadonlySet<string>>(() => new Set(first));
@@ -288,7 +290,11 @@ export interface StorageSectionProps {
   children?: ComponentChildren;
 }
 
-/** Storage as a section of an app's settings: the bar, when it was counted, Free up space, and what takes the room. @panel */
+/**
+ * Storage as a section of an app's settings: the bar, when it was counted, Free up space, and what takes the room.
+ * @panel
+ * @also disk space, quota, clean up
+ */
 export function StorageSection({ label = 'Storage', total, parts, kept, counted, onCount, offers, freeing = null, onFree, onFreed, sorts, warnAt, nearSaid, fullSaid, said = bytesSaid, children }: StorageSectionProps) {
   const [open, setOpen] = useState(false);
   const opener = useRef<HTMLButtonElement>(null);

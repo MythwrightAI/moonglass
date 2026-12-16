@@ -10,6 +10,9 @@ import { Sparkline } from './charts.tsx';
 /**
  * One figure large with its name, what it means, a small line of its past and whether it is good: a dashboard's
  * tile.
+ * @also KPI, metric, big number, dashboard tile, summary of the day, total, how it went, live value, temperature
+ *   now, gauge reading
+ * @not one tile; tiles arranged by the person are not here, and it warns of nothing by itself.
  */
 export function StatTile({ label, value, unit, sentence, values, tone, ground = 'raised', look, onOpen }: { label: string; value: string | number; unit?: string; sentence?: string; values?: readonly number[]; tone?: 'good' | 'warn' | 'bad'; ground?: 'raised' | 'panel'; look?: 'tile'; onOpen?: () => void }) {
   const tile = look === 'tile';

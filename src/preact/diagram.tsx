@@ -105,7 +105,12 @@ function Whole({ laid, light, size, label, name, app }: { laid: LaidDiagram; lig
   );
 }
 
-/** A flow diagram of boxes and arrows laid out by itself from plain data, opened whole, zoomed and panned. @panel */
+/**
+ * A flow diagram of boxes and arrows laid out by itself from plain data, opened whole, zoomed and panned.
+ * @panel
+ * @also flowchart, flow chart, boxes and arrows, process, org chart
+ * @not draws a diagram from data; nothing in it is dragged.
+ */
 export function DiagramView({ diagram, source = '', lang = 'mermaid', failed = null, app }: DiagramViewProps) {
   const shown = useRef<HTMLDivElement>(null);
   const [column, setColumn] = useState(0);

@@ -52,7 +52,9 @@ export interface FigureTableProps {
 
 /**
  * A table of figures to read and compare: grouped heads, figures lined up, a bar for each one's share of the
- * longest. @panel
+ * longest.
+ * @panel
+ * @also report, totals, prices, sums, statistics, numbers
  */
 export function FigureTable({ label, columns, rows, keyOf, empty, across, rowsAs = 'fixed' }: FigureTableProps) {
   const grouped = columns.some((one) => one.group);

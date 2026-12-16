@@ -24,10 +24,13 @@ function useId(given?: string): string {
 }
 
 /**
- * A form's field: its label, the control (given the label's id, `aria-describedby` and `aria-invalid`), and under it the
- * sentence saying what is wrong (`problem`, as an alert) or a hint. As a form draws it (`look="form"`, decision 0077):
- * the label in the words' ink at 600, a mark the kit draws where it is to be answered (`required`), and its help
- * between the label and the control.
+ * A form's field: its label, the control, and what is wrong with it said under it. A form's field: its label, the
+ * control (given the label's id, `aria-describedby` and `aria-invalid`), and under it the sentence saying what is
+ * wrong (`problem`, as an alert) or a hint. As a form draws it (`look="form"`, decision 0077): the label in the
+ * words' ink at 600, a mark the kit draws where it is to be answered (`required`), and its help between the label
+ * and the control.
+ * @also form, input, signup, sign up, people fill in, text field, label
+ * @not one field: a form is several, and sending it is the app's.
  */
 export function Field({ label, problem, hint, help, required = false, look = 'usual', labelAt = 'over', id: given, class: own, children }: { label: string; problem?: string | null; hint?: string; /** What the question asks, between its label and the control. */ help?: ComponentChildren; /** To be answered: a mark by the label, and the control told. */ required?: boolean; /** `caps`: the label in small capitals in the faint ink, as Mythwright's forms label a box (gap 162). */ look?: 'usual' | 'form' | 'caps'; /** The label over its box (the usual), or beside it at its left in the code's dim type (gap 88). */ labelAt?: 'over' | 'beside'; id?: string; class?: string; children: ComponentChildren }) {
   const id = useId(given);
@@ -61,14 +64,20 @@ export function Field({ label, problem, hint, help, required = false, look = 'us
   );
 }
 
-/** A box of several lines of words, two lines tall at first, taller as the person drags it. */
+/**
+ * A box of several lines of plain words, growing as it is dragged. A box of several lines of words, two lines tall
+ * at first, taller as the person drags it.
+ * @also notes, write a note, plain text, long answer, description, label text
+ * @not plain words, with no formatting.
+ */
 export function TextBox({ value, onInput, rows = 2, placeholder, id, ...aria }: { value: string; onInput: (value: string) => void; rows?: number; placeholder?: string; id?: string; 'aria-describedby'?: string; 'aria-invalid'?: boolean; 'aria-required'?: boolean; 'aria-label'?: string }) {
   return <textarea id={id} class="mg-input mg-textbox" rows={rows} placeholder={placeholder} value={value} onInput={(event) => onInput(event.currentTarget.value)} {...aria} />;
 }
 
 /**
- * A title edited in place: drawn as the words it is, with no box, until it has the keyboard; Enter keeps it, Esc puts
- * back what it was, and leaving keeps what was written (`onDone` told each, the app answering with a sentence or not).
+ * A title edited in place, drawn as plain words until it is pressed. A title edited in place: drawn as the words it
+ * is, with no box, until it has the keyboard; Enter keeps it, Esc puts back what it was, and leaving keeps what was
+ * written (`onDone` told each, the app answering with a sentence or not).
  */
 export function TitleField({ value, label, onDone, placeholder, size = 'larger' }: { value: string; label: string; onDone: (value: string) => void | string | Promise<void | string>; placeholder?: string; /** Its words larger than what it stands in (the usual), or at that place's own size and weight, as a head's title (gap 92). */ size?: 'larger' | 'place' }) {
   // The words are the field's own while they are written (an uncontrolled field), so no draw in between puts back a
@@ -135,8 +144,10 @@ export function TitleField({ value, label, onDone, placeholder, size = 'larger' 
 }
 
 /**
- * Fields kept together, and turned off together (a reader who may not change them): a fieldset with its legend, in a
- * box (`look="boxed"`, the usual) or with no box, its legend a heading over its fields (`look="heading"`, gap 96).
+ * A form's fields kept together under a heading, and turned off together. Fields kept together, and turned off
+ * together (a reader who may not change them): a fieldset with its legend, in a box (`look="boxed"`, the usual) or
+ * with no box, its legend a heading over its fields (`look="heading"`, gap 96).
+ * @also form, section of a form, fieldset
  */
 export function FieldGroup({ legend, disabled = false, look = 'boxed', children }: { legend: string; disabled?: boolean; look?: 'boxed' | 'heading'; children: ComponentChildren }) {
   return (
@@ -157,8 +168,9 @@ function holderOf(element: HTMLElement): HTMLElement | null {
 }
 
 /**
- * A popup below `anchor`, by presence, closed by a press outside it, by one on the button that opened it (decision 0174),
- * or `close`; placed before it is painted.
+ * A popup below `anchor`, by presence, closed by a press outside it, by one on the button that opened it (decision
+ * 0174), or `close`; placed before it is painted.
+ * @also popup, tooltip with content, dropdown panel
  */
 export function Popover({ open, anchor, close, class: own, label, role = 'dialog', children }: { open: boolean; anchor: () => HTMLElement | null; close: () => void; class?: string; label: string; role?: string; children: ComponentChildren }) {
   const shown = usePresence(open, { kind: 'pop', origin: 'top left' });
@@ -201,6 +213,7 @@ export interface Choice<T extends string> {
 /**
  * One choice from a list that opens under a field. A select that looks like a field: a button showing the choice, a
  * list below it by the arrows, letters and Enter.
+ * @also dropdown, combo box, options
  */
 export function Select<T extends string>({ value, options, onChange, label, id, disabled, ...rest }: { value: T; options: readonly (T | Choice<T>)[]; onChange: (value: T) => void; label: string; id?: string; disabled?: boolean; 'aria-describedby'?: string; 'aria-invalid'?: boolean }) {
   const choices = options.map((one) => (typeof one === 'string' ? { value: one, label: one } : one));
@@ -286,9 +299,11 @@ export function Select<T extends string>({ value, options, onChange, label, id, 
 }
 
 /**
- * A tag box: chips for the tags and a line to type more, Enter or a comma adding, Backspace taking the last away.
- * `look="people"` (gap 192) is a list of whom something is to, as Mythwright's To: chips 24 px tall at 12.5 px, and
- * what may be chosen always listed under the box, each line 28 px with what it is (`kinds`) faint beside its name.
+ * Tags typed into a box, Enter adding one and Backspace taking the last away. A tag box: chips for the tags and a
+ * line to type more, Enter or a comma adding, Backspace taking the last away. `look="people"` (gap 192) is a list
+ * of whom something is to, as Mythwright's To: chips 24 px tall at 12.5 px, and what may be chosen always listed
+ * under the box, each line 28 px with what it is (`kinds`) faint beside its name.
+ * @also labels, keywords, chips, recipients
  */
 export function TagBox({ tags, onChange, all = [], label, placeholder = 'Add a tag', id, look, kinds, none, ...rest }: { tags: readonly string[]; onChange: (tags: string[]) => void; all?: readonly string[]; label: string; placeholder?: string; id?: string; 'aria-describedby'?: string; 'aria-invalid'?: boolean; look?: 'people'; kinds?: (tag: string) => string | null | undefined; none?: string }) {
   const [words, setWords] = useState('');
@@ -379,9 +394,11 @@ const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 
 const WEEKDAYS = ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'];
 
 /**
- * A date field: the date typed (2026-12-13, 13/12/2026, today) and read as it is left or on Enter, or chosen in a
- * calendar below it (Alt+↓ or the button): the arrows move a day or a week, PageUp and PageDown a month, Enter chooses.
- * What cannot be read is said through `onProblem`, for the field to show.
+ * A date typed or chosen in a calendar below it. A date field: the date typed (2026-12-13, 13/12/2026, today) and
+ * read as it is left or on Enter, or chosen in a calendar below it (Alt+↓ or the button): the arrows move a day or
+ * a week, PageUp and PageDown a month, Enter chooses. What cannot be read is said through `onProblem`, for the
+ * field to show.
+ * @also date picker, day, due date, range of time
  */
 export function DateField({ value, onChange, onProblem, label, today = new Date().toISOString().slice(0, 10), id, ...rest }: { value: Day | null; onChange: (day: Day | null) => void; onProblem?: (problem: string | null) => void; label: string; today?: Day; id?: string; 'aria-describedby'?: string; 'aria-invalid'?: boolean }) {
   const [words, setWords] = useState(value ?? '');
@@ -493,11 +510,13 @@ export function DateField({ value, onChange, onProblem, label, today = new Date(
 }
 
 /**
- * A colour picked or typed: a swatch and the colour as hex, and a picker below (the swatch, or Alt+↓): a square of saturation
- * and value moved by the pointer or the arrows (Shift a tenth), a hue slider, the swatches offered. With `alpha`
- * (moonglass-100) a transparency strip too, the colour taken and given with it (`#rrggbbaa`, or `rgba()` where it was
- * written so) over a checkerboard where it is see-through; a colour with none stays as it is written. `opened` starts
- * with the picker open.
+ * A colour picked or typed: a swatch and the colour as hex, with a picker below. A colour picked or typed: a swatch
+ * and the colour as hex, and a picker below (the swatch, or Alt+↓): a square of saturation and value moved by the
+ * pointer or the arrows (Shift a tenth), a hue slider, the swatches offered. With `alpha` (moonglass-100) a
+ * transparency strip too, the colour taken and given with it (`#rrggbbaa`, or `rgba()` where it was written so)
+ * over a checkerboard where it is see-through; a colour with none stays as it is written. `opened` starts with the
+ * picker open.
+ * @also color picker, swatch, hex, palette
  */
 export function ColourField({ value, onChange, label, swatches = [], alpha = false, opened = false, id, ...rest }: { value: string; onChange: (colour: string) => void; label: string; swatches?: readonly string[]; alpha?: boolean; opened?: boolean; id?: string; 'aria-describedby'?: string; 'aria-invalid'?: boolean }) {
   const [open, setOpen] = useState(opened);

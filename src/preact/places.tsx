@@ -235,12 +235,18 @@ const trailSaid = (app: MoonGlass, tab: string) =>
  * A view in its tab (`.mg-view`): given its place, its scroll kept, and a breadcrumb where its place is under another
  * (or was opened from one), its body scrolling beneath it.
  */
-/** A part drawn at an address of a tab that is not the tab's own: what a side peek shows (decision 0058). */
+/**
+ * A part drawn at an address of a tab that is not the tab's own: what a side peek shows (decision 0058).
+ * @helper
+ */
 export function InPlace({ app, tab, address, children }: { app: MoonGlass; tab: string; address: string; children: ComponentChildren }) {
   return <PlaceContext.Provider value={{ app, tab, address }}>{children}</PlaceContext.Provider>;
 }
 
-/** A view of the app with what it keeps as it is left: its scroll, what was open, what is unsaved. */
+/**
+ * A view of the app with what it keeps as it is left: its scroll, what was open, what is unsaved.
+ * @helper
+ */
 export function ViewFrame({ app, tab, shown, children }: { app: MoonGlass; tab: string; shown: boolean; children: ComponentChildren }) {
   const holder = useRef<HTMLDivElement>(null);
   const trail = app.places.trail(app.places.addressOf(tab));
@@ -273,7 +279,10 @@ export function ViewFrame({ app, tab, shown, children }: { app: MoonGlass; tab: 
   );
 }
 
-/** The trail to the place a tab shows, each crumb going there in the same tab; the last is where it is. */
+/**
+ * The trail to the place a tab shows, each crumb going there in the same tab; the last is where it is.
+ * @also path, navigation, where am I
+ */
 export function Breadcrumb({ app, tab }: { app: MoonGlass; tab: string }) {
   const trail = app.places.trail(app.places.addressOf(tab));
   return (
@@ -303,8 +312,9 @@ export function Breadcrumb({ app, tab }: { app: MoonGlass; tab: string }) {
 }
 
 /**
- * The question asked before unsaved changes are let go of: Stay, Discard them, or Save and go. `Workbench` draws it, in
- * the app's words where it gives them (`app.places.leavingWords`, gap 136).
+ * The question asked before unsaved changes are let go of: Stay, Discard them, or Save and go. `Workbench` draws
+ * it, in the app's words where it gives them (`app.places.leavingWords`, gap 136).
+ * @helper
  */
 export function AppLeaving({ app }: { app: MoonGlass }) {
   useHeard((heard) => app.places.listen(heard), () => app.places.asking);

@@ -39,7 +39,10 @@ export interface FindOffersProps {
   above?: ComponentChildren;
 }
 
-/** A find box with what it finds listed under it as words are typed, the keyboard going from one into the other. */
+/**
+ * A find box with what it finds listed under it as words are typed, the keyboard going from one into the other.
+ * @also search box, autocomplete, suggestions, find a row
+ */
 export function FindOffers({ label, offers, groups = {}, onChoose, onClose, placeholder = 'Find', findLabel = 'Find', onWords, narrowed = false, none, above }: FindOffersProps) {
   const id = useMemo(() => `mg-offers-${++made}`, []);
   const [typed, setTyped] = useState('');

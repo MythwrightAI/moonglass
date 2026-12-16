@@ -14,7 +14,9 @@ const sentence = (error: unknown) => (error instanceof Error ? error.message : S
 
 /**
  * The extensions an app offers, each turned on or off with its settings. The extensions offered. `empty` is what is
- * said where there are none: words, or what the app draws, as how one comes to be there. @panel
+ * said where there are none: words, or what the app draws, as how one comes to be there.
+ * @panel
+ * @also plugins, integrations, add-ons, connect a service
  */
 export function ExtensionsView({ app, empty = 'No extensions are offered here.' }: { app: MoonGlass; empty?: ComponentChildren }) {
   useHeard((heard) => {
@@ -105,7 +107,10 @@ function ExtensionCard({ app, extension }: { app: MoonGlass; extension: Extensio
   );
 }
 
-/** One setting's field: a choice, a switch, a number or text, bound to `app.settingValues`. */
+/**
+ * One setting's field: a choice, a switch, a number or text, bound to `app.settingValues`.
+ * @also switch, checkbox, toggle, number field, preference
+ */
 export function SettingField({ app, setting }: { app: MoonGlass; setting: Setting }) {
   const [said, setSaid] = useState<string | null>(null);
   const value = app.settingValues.get(setting.id);

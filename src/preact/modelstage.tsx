@@ -22,7 +22,11 @@ export interface ModelStageProps {
   kind?: string;
 }
 
-/** A 3D model shown in a panel: turned, zoomed, reset, on a floor, with its size and triangles. @panel */
+/**
+ * A 3D model shown in a panel: turned, zoomed, reset, on a floor, with its size and triangles.
+ * @panel
+ * @also 3D, mesh, glTF, model viewer
+ */
 export function ModelStage({ model, name, unable = null, kind = 'A 3D model' }: ModelStageProps) {
   const room = useRef<HTMLDivElement>(null);
   const [floor, setFloor] = useState(true);

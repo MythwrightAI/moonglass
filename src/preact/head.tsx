@@ -221,7 +221,11 @@ export function openMenuOf(element: HTMLElement): void {
   element.dispatchEvent(new KeyboardEvent('keydown', { key: 'ContextMenu', bubbles: true, cancelable: true }));
 }
 
-/** A square button drawn as an icon, named by its tip: a head's link, pin and gear, a view's filter, sort and search. */
+/**
+ * A square button drawn as an icon, named by its tip: a head's link, pin and gear, a view's filter, sort and
+ * search.
+ * @also button, toolbar button, icon, quick add
+ */
 export function IconButton({ label, icon, onPress, pressed, count, marked, words, keys, menu, menuContext, buttonRef, class: own, look, skip, disabled }: IconButtonProps) {
   const named = disabled ? `${label}: ${disabled}` : marked ? `${label} (${marked})` : label;
   return (
@@ -316,6 +320,7 @@ const sideways = (event: WheelEvent) => {
 /**
  * A thing's views as tabs, each with its icon. A thing's views as tabs, each with its layout's icon, the one shown
  * in the text's ink with a line under it.
+ * @also tabs, tab bar, views
  */
 export function ViewTabs({ label, tabs, at, onPick, menu, renaming, onRenamed, onAdd, addMenu, addLabel = 'New view', end, onDrop, start, look = 'views' }: ViewTabsProps) {
   const list = (
@@ -423,8 +428,9 @@ export function ViewTools({ label, children, end }: { label: string; children?: 
 }
 
 /**
- * A search opened by its magnifier: words beside it with no box round them, narrowing what is shown as they are typed.
- * Esc empties it, and a second Esc (or the magnifier) closes it; it stays open while it has words.
+ * A search opened by its magnifier: words beside it with no box round them, narrowing what is shown as they are
+ * typed. Esc empties it, and a second Esc (or the magnifier) closes it; it stays open while it has words.
+ * @also search box, filter a list, find a row
  */
 export function FindWords({ label, words, onWords, open, onOpen }: { label: string; words: string; onWords: (words: string) => void; open: boolean; onOpen: (open: boolean) => void }) {
   const box = useRef<HTMLInputElement>(null);

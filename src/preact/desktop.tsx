@@ -6,7 +6,10 @@ import { useEffect, useRef } from 'preact/hooks';
 import { isDesktop } from '../core/desktop.ts';
 import { desktopChrome } from '../desktop/chrome.ts';
 
-/** The window's own buttons and edges drawn by the page, where the app runs in the desktop window. */
+/**
+ * The window's own buttons and edges drawn by the page, where the app runs in the desktop window.
+ * @helper
+ */
 export function DesktopChrome({ claim = true }: { claim?: boolean }) {
   const slot = useRef<HTMLDivElement>(null);
   const desktop = isDesktop();

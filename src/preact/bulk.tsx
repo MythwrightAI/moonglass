@@ -22,7 +22,10 @@ export interface BulkBarProps {
   onPick: (next: Picked) => void;
 }
 
-/** The bar of what may be done with the rows chosen in a table, and how many they are. */
+/**
+ * The bar of what may be done with the rows chosen in a table, and how many they are.
+ * @also select many rows, batch actions
+ */
 export function BulkBar({ app, table, source, picked, onPick }: BulkBarProps) {
   useHeard((heard) => app.rowActions.listen(heard));
   const [busy, setBusy] = useState<string | null>(null);

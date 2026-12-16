@@ -65,7 +65,11 @@ function Marked({ text, sought }: { text: string; sought: string }) {
   return <>{out}</>;
 }
 
-/** A log that follows a stream of lines, such as a build's or a server's: searched, copied, its levels told apart. @panel */
+/**
+ * A log that follows a stream of lines, such as a build's or a server's: searched, copied, its levels told apart.
+ * @panel
+ * @also console, terminal output, build output, stream, lines, feed, entries as they come in
+ */
 export function LogView(props: LogViewProps) {
   const { source, label, wrap = true, times = true, levels = true, tools = true, copyWhole = false, empty, emptyAs, end } = props;
   useHeard((heard) => (source.listen ? source.listen(heard) : () => {}));

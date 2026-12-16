@@ -36,7 +36,10 @@ const boxOf = (element: Element): Box => {
   return { left: at.left, top: at.top, width: at.width, height: at.height };
 };
 
-/** The open menu of `app.menus`, and what opens one. `Workbench` draws one. */
+/**
+ * The open menu of `app.menus`, and what opens one. `Workbench` draws one.
+ * @helper
+ */
 export function AppMenus({ app }: { app: MoonGlass }) {
   useHeard((heard) => app.menus.listen(heard));
   const opener = useRef<HTMLElement | null>(null);

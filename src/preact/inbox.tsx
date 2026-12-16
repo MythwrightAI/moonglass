@@ -52,7 +52,11 @@ const BUTTONS: { change: InboxChange; label: string; key: string; mark: string }
   { change: 'done', label: 'Done', key: 'd', mark: '✓' },
 ];
 
-/** An inbox's lines: what came, from whom and when, the unread told apart, each opened, read or put away. @panel */
+/**
+ * An inbox's lines: what came, from whom and when, the unread told apart, each opened, read or put away.
+ * @panel
+ * @also notifications, unread, new ones, mail, alarms, alerts, feed
+ */
 export function InboxLines({ source, label, app, onOpen, dwell = READ_DWELL_MS, look = 'list', title, back, titleEnd, said: headSaid, all, seek, entry }: InboxProps) {
   useHeard((heard) => source.listen(heard));
   const lines = source.lines();

@@ -72,7 +72,11 @@ function Side({ line, side }: { line: DiffLine | null; side: 'older' | 'newer' }
   );
 }
 
-/** Two versions of a text side by side or in one column, what changed marked, the rest folded. @panel */
+/**
+ * Two versions of a text side by side or in one column, what changed marked, the rest folded.
+ * @panel
+ * @also compare, changes, versions, review
+ */
 export function DiffView({ older, newer, label, layout: asked, onLayout, around = 3, names = ['Before', 'After'], tall = '420px', head }: DiffViewProps) {
   const [own, setOwn] = useState<'one' | 'side'>('one');
   const layout = asked ?? own;

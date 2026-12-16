@@ -180,7 +180,11 @@ function Field({ field, writes, onChange, onReset, offersOf, details }: { field:
   );
 }
 
-/** The inspector of what is chosen: its title, the app's lines, and its parts of fields. @panel */
+/**
+ * The inspector of what is chosen: its title, the app's lines, and its parts of fields.
+ * @panel
+ * @also properties, selected thing, details, side panel of a design tool
+ */
 export function Inspector({ title, look = 'inspector', parts, onChange, onReset, writes = true, refused = null, empty, children }: InspectorProps) {
   const details = look === 'details';
   const own = useRef(`mg-inspect-${++made}`);

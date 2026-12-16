@@ -185,7 +185,11 @@ export interface PreviewBoxProps extends PreviewLook {
   large?: { large: boolean; turn: () => void };
 }
 
-/** A box that shows a page or a picture whole, with its bar of tools over it and larger by a press. @panel */
+/**
+ * A box that shows a page or a picture whole, with its bar of tools over it and larger by a press.
+ * @panel
+ * @also preview, website preview, picture shown whole, thumbnail
+ */
 export function PreviewBox({ pages, at, word, label, title, version, making, none = 'Nothing to preview yet.', said, tools, onColours, plain = false, policy, may, large: held }: PreviewBoxProps) {
   const whole = useRef<HTMLElement>(null);
   const stage = useRef<HTMLDivElement>(null);
@@ -339,9 +343,12 @@ export interface PreviewChoiceProps extends PreviewLook {
 }
 
 /**
- * A choice with a live preview beside it: the choices in a column, numbered, the one previewed marked apart from those
- * chosen. The preview is of the choice last looked at, by the pointer once it has rested there or by the keys, and stays as
- * the pointer goes into it. Beside its choices where there is room, above them where there is not. @panel
+ * A choice with a live preview beside it: the choices in a column, numbered, the one previewed marked apart from
+ * those chosen. The preview is of the choice last looked at, by the pointer once it has rested there or by the
+ * keys, and stays as the pointer goes into it. Beside its choices where there is room, above them where there is
+ * not.
+ * @panel
+ * @also compare designs, choose a layout, options with a preview
  */
 export function PreviewChoice({ options, own = null, chosen, onChoose, several = false, restMs = 160, labelledBy, children, label, ...look }: PreviewChoiceProps) {
   const id = useId();

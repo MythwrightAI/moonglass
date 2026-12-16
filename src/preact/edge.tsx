@@ -20,7 +20,10 @@ export function flexOf(sizing: Sizing): [string, string] {
 const LEAST = 120;
 const STEP = 16;
 
-/** A handle between two parts of the app that drags their shared edge, or moves it by the arrows. */
+/**
+ * A handle between two parts of the app that drags their shared edge, or moves it by the arrows.
+ * @also splitter, resize, drag the border
+ */
 export function Edge({ app, split }: { app: MoonGlass; split: Split }) {
   const row = split.dir === 'row';
   const measure = (edge: HTMLElement) => {

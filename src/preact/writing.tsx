@@ -46,7 +46,10 @@ export interface BlockMenuProps {
   label?: string;
 }
 
-/** The menu of blocks at the caret of an editor, opened by `/` and narrowed as it is typed. */
+/**
+ * The menu of blocks at the caret of an editor, opened by `/` and narrowed as it is typed.
+ * @helper
+ */
 export function BlockMenu({ typed, caret, offers = BLOCK_OFFERS, onPick, onPutAway, label = 'Blocks' }: BlockMenuProps) {
   const shown = typed === null || !caret ? [] : blocksMatching(typed, offers);
   const open = shown.length > 0;

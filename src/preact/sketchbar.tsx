@@ -52,7 +52,10 @@ export interface SketchBarProps {
   swatches?: readonly string[];
 }
 
-/** The row of tools over a sketch's slate. */
+/**
+ * The row of tools over a sketch's slate.
+ * @helper
+ */
 export function SketchBar({ tool, onTool, fill, stroke: edge, onColour, colouring, grid, onGrid, canUndo, canRedo, onUndo, onRedo, keysOf, swatches }: SketchBarProps) {
   return (
     <div class="mg-sketchcanvas-bar" role="toolbar" aria-label="Sketch tools">

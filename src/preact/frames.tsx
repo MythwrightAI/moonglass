@@ -57,7 +57,12 @@ export interface PageFrameProps {
   missing?: string;
 }
 
-/** A page in a frame of no origin, as tall as it says up to `tallest`, or with `fill` the box's height. */
+/**
+ * A web page of somebody else's shown in a frame that can reach nothing of the app's. A page in a frame of no
+ * origin, as tall as it says up to `tallest`, or with `fill` the box's height.
+ * @also embed a web page, iframe, sandbox, preview a website
+ * @not shows a page; it is not a form.
+ */
 export function PageFrame({ id, html, src, label, tallest, fill = false, policy, may, told, missing = 'This page could not be shown.', frameRef, onLoad }: PageFrameProps) {
   const [height, setHeight] = useState(96);
   const own = useRef<HTMLIFrameElement>(null);
@@ -137,7 +142,10 @@ export function useFullScreen(): FullScreen {
   return { box, on, enter: () => void box.current?.requestFullscreen().catch(() => {}), leave: leaving };
 }
 
-/** The box that goes into full screen round what it holds; in full screen, Exit full screen over its corner. */
+/**
+ * The box that goes into full screen round what it holds; in full screen, Exit full screen over its corner.
+ * @also full screen
+ */
 export function FullBox({ full, class: also, children }: { full: FullScreen; class?: string; children: ComponentChildren }) {
   return (
     <div ref={full.box} class={`mg-full-box${also ? ` ${also}` : ''}`} data-full={full.on ? '' : undefined}>
@@ -149,7 +157,10 @@ export function FullBox({ full, class: also, children }: { full: FullScreen; cla
   );
 }
 
-/** Full screen, a button drawn as a link, where the browser offers it. */
+/**
+ * Full screen, a button drawn as a link, where the browser offers it.
+ * @helper
+ */
 export function FullButton({ full, class: also }: { full: FullScreen; class?: string }) {
   if (typeof document === 'undefined' || !document.fullscreenEnabled) return null;
   return (
@@ -175,9 +186,11 @@ export interface ShownPageProps {
 }
 
 /**
- * A page drawn in place in a message (gap 186), as Mythwright's `.attached-view`: a box as wide as the message up to 760
- * px, the frame over a foot of 12 px words in the dim ink, the paper clip and the name, then Open larger, Full screen, the
- * app's acts and Save a copy. Open larger is the viewer's plain look with the frame drawn in it 70% of the window tall.
+ * A page or a file drawn in place in a message, with Open larger, Full screen and Save under it. A page drawn in
+ * place in a message (gap 186), as Mythwright's `.attached-view`: a box as wide as the message up to 760 px, the
+ * frame over a foot of 12 px words in the dim ink, the paper clip and the name, then Open larger, Full screen, the
+ * app's acts and Save a copy. Open larger is the viewer's plain look with the frame drawn in it 70% of the window
+ * tall.
  */
 export function ShownPage({ name, size, frame, tallest = 480, acts = [], save }: ShownPageProps) {
   const full = useFullScreen();

@@ -20,7 +20,11 @@ interface Asked {
 
 let drawn = 0;
 
-/** The page's one tooltip, for everything that says `data-tip`. A second drawn while one is there draws nothing. */
+/**
+ * The page's one tooltip, for everything that says `data-tip`. A second drawn while one is there draws nothing.
+ * @helper
+ * @also tooltip, hint, hover text
+ */
 export function Tips({ wait = TIP_WAIT_MS }: { wait?: number }) {
   const [tip, setTip] = useState<Asked | null>(null);
   const [kept, setKept] = useState<Asked | null>(null);

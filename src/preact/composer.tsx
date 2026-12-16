@@ -143,7 +143,11 @@ interface Attached {
 let next = 1;
 let offerLists = 0;
 
-/** A box to write a message in: it grows, takes files by a paste or a drop, offers names after `@`, and sends. */
+/**
+ * A box to write a message in: it grows, takes files by a paste or a drop, offers names after `@`, and sends.
+ * @also chat input, message box, reply, comment box, attach a photo, send
+ * @not for a message that is sent; not an editor of a document that is kept.
+ */
 export function Composer({ onSend, placeholder = 'Write a message', label = 'Message', accept, actions = [], disabled = false, onText, initial = '', rows = 8, mayBeEmpty = false, end, look = 'plain', offers, triggers = ['@', '/'], recall, clearAtOnce = false, tools = false, layout = 'inline', emoji = false, wide = false, onWide, second, onFiles, noFiles }: ComposerProps) {
   const barred = layout === 'bar';
   const toolList: readonly FormatTool[] = tools === true ? (barred ? BAR_TOOLS : FORMAT_TOOLS) : tools || [];
@@ -708,9 +712,10 @@ function ComposerMenu({ items, done, back, hands, shown }: { items: readonly Com
 }
 
 /**
- * Who is typing, said as a person would, under a conversation (`typingSaid`); nothing while no one is. `look="line"`
- * keeps a line of its own 16 px tall whether or not anybody types, the words at 11.5 px a shade stronger while somebody
- * does, after three dots swelling in turn (still with calm motion, at flat and where less motion is asked for).
+ * Who is typing, said under a conversation. Who is typing, said as a person would, under a conversation
+ * (`typingSaid`); nothing while no one is. `look="line"` keeps a line of its own 16 px tall whether or not anybody
+ * types, the words at 11.5 px a shade stronger while somebody does, after three dots swelling in turn (still with
+ * calm motion, at flat and where less motion is asked for).
  */
 export function Typing({ names, look }: { names: readonly string[]; look?: 'line' }) {
   const said = typingSaid(names);

@@ -44,9 +44,9 @@ export function useHeard(listen: (heard: () => void) => () => void, read?: () =>
 }
 
 /**
- * The dock. `icon` draws a view's glyph in its tab (the app's own icons); `density` is `compact` for dense editors,
- * with shorter tabs and tighter panels. `main` names the view that is the dock's main viewport, and `viewport` how its
- * panels lie against it: `over` (the `viewport` token's default) or `beside` (decision 0164).
+ * The app's panels docked side by side: split, resized, dragged, put in tabs, and their arrangement kept.
+ * @also dock, panels side by side, split view, resizable panels, tabs of panels, arrange the app's panels, layout
+ *   remembered
  */
 export function Workbench({ app, icon, density = 'comfortable', main, viewport }: { app: MoonGlass; icon?: (glyph: string) => ComponentChildren; density?: 'comfortable' | 'compact'; main?: string; viewport?: PanelsLie }) {
   useHeard((heard) => app.listen(heard), () => app.dock);

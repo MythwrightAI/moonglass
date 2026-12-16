@@ -84,7 +84,11 @@ export interface DoingListProps {
   silent?: boolean;
 }
 
-/** A to-do list of steps: which are done, which is being done and how long it has stood, which wait. */
+/**
+ * A to-do list of steps: which are done, which is being done and how long it has stood, which wait.
+ * @also progress, checklist, to do list, tasks, agent
+ * @not says how steps stand; they are not ticked off by a person.
+ */
 export function DoingList({ steps, label = 'What is being done', sinceAfter, silent = false }: DoingListProps) {
   const list = useRef<HTMLOListElement>(null);
   const now = doingNow(steps);
@@ -137,7 +141,10 @@ export interface DoingProps extends Omit<DoingListProps, 'silent'> {
   onOpened?: (open: boolean) => void;
 }
 
-/** What an agent or a job is doing now, in one line that opens to its list of steps. */
+/**
+ * What an agent or a job is doing now, in one line that opens to its list of steps.
+ * @also progress, checklist, to do list, task running, agent
+ */
 export function Doing({ name, steps, label = 'What is being done', sinceAfter, opened = false, onOpened }: DoingProps) {
   const [open, setOpen] = useState(opened);
   const id = useId();

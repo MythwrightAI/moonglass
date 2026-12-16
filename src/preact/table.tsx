@@ -220,7 +220,11 @@ const idOf = (label: string) => label.replace(/[^A-Za-z0-9_-]/g, '-');
 
 /**
  * A table of rows and columns that stays fast at any length: scrolled, sorted, its cells edited by the keys, its
- * columns widened. @panel
+ * columns widened.
+ * @panel
+ * @also grid, spreadsheet, list of thousands of rows, records, cells, sort, columns, recordings, orders, entries,
+ *   log book, register, history
+ * @not its rows are not put in order by dragging, and it has no row of totals: both are the app's.
  */
 export function TableView(props: TableViewProps) {
   const { source, label, onChoose, chosen: asked, follow = false, onWidths, app, headMenu, headPress, picked = NOTHING_PICKED, onPick, onOpen } = props;

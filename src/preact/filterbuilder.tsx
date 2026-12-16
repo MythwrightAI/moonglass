@@ -134,7 +134,10 @@ function Group<L>({ join, parts, rule, fresh, onChange, disabled = false, none =
   );
 }
 
-/** A filter built from rules a person adds: a field, how it compares and a value, joined by and or or, in groups. */
+/**
+ * A filter built from rules a person adds: a field, how it compares and a value, joined by and or or, in groups.
+ * @also filter by several values, query, conditions, rules
+ */
 export function FilterBuilder<L>(props: FilterBuilderProps<L>) {
   const held = useRef<HTMLDivElement>(null);
   return (

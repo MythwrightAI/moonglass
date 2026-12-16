@@ -26,7 +26,10 @@ export interface CodeRunProps {
   words?: { run?: string; running?: string };
 }
 
-/** Run for a block of code on a page, and how its last run went: what it printed, its errors, its tests. */
+/**
+ * Run for a block of code on a page, and how its last run went: what it printed, its errors, its tests.
+ * @also run code, notebook, output
+ */
 export function CodeRun({ last = null, onRun, unable = null, mayNot = null, words = {} }: CodeRunProps) {
   const [running, setRunning] = useState(false);
   const [asking, setAsking] = useState<{ said: string; allow: string[] } | null>(null);

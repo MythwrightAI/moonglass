@@ -55,7 +55,13 @@ interface Moving {
   index: number;
 }
 
-/** The board: its columns and their cards, the keyboard and the pointer moving them. @panel */
+/**
+ * The board: its columns and their cards, the keyboard and the pointer moving them.
+ * @panel
+ * @also kanban, columns, cards moved by dragging from one list to another, waiting, doing, done, pipeline, status
+ *   board
+ * @not cards move between columns; their faces are the app's (`face`).
+ */
 export function Board({ source, label, face, names = {}, onOpen, onRefused, query = '', columns: look = 'boxed', fit = 'fixed', count: countAt = 'name', columnMenu, gap = CARD_GAP }: BoardProps) {
   const [, redraw] = useState(0);
   const [picked, setPicked] = useState<string | null>(null);
@@ -348,7 +354,10 @@ export function Board({ source, label, face, names = {}, onOpen, onRefused, quer
   );
 }
 
-/** Words with what a search found in them marked (gap 151), for a card's face of the app's as for the board's own. */
+/**
+ * Words with what a search found in them marked (gap 151), for a card's face of the app's as for the board's own.
+ * @helper
+ */
 export function FoundWords({ text, query }: { text: string; query: string }) {
   return (
     <>

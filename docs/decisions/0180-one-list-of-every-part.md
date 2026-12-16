@@ -22,9 +22,11 @@ minutes, made mostly of parts that are there already, so an agent has to find th
   line over a part's function, its options and what is said over each. The use is the first there is of `docs/parts.md`,
   the head of its file, and the shortest in the demo or the kit itself. The picture is one its section names.
 - **A part is a component an entry exports.** `@panel` over it says that it stands as a whole panel once given its data.
-- **`findParts` searches it in a person's words**: the words that count, the rarer counting more, in its name and its line,
-  then its heading, what else is said of it and its options. A part that has less than half of what was asked is not an
-  answer, and **no answer is one too**: it says that the part is to be made.
+- **`findParts` searches it in a person's words** and answers in two voices: the parts that do what was asked, and those
+  near it, with the words they say nothing of. The rarer words count more, in a part's name, its line and its everyday
+  words (`@also`), then its heading and its options. Words no part knows, as a trade's own, are left out of the count and
+  said back. Where nothing is near, **no answer is one too**: the part is to be made.
+- **`@not` over a part says what it might be taken to do and does not**; `@helper` is a piece found by its name alone.
 - **A gate holds it**: the list is what the code says, and no exported part is without its line and a use.
 
 ## Reasons
@@ -43,9 +45,11 @@ minutes, made mostly of parts that are there already, so an agent has to find th
 ## Consequences
 
 - A new part is not done until its line says what it is for, in words a person would ask by.
-- `test/partsasked.ts` holds what people ask and what should answer, with askings no part answers. Half set the search and
-  half were kept to try it; two of those were looked at as its order was changed, so they are no longer quite unseen.
-- Pictures are there for what `docs/parts.md` names a shot of: 72 parts so far.
+- What agents ask is kept word for word with the parts that answer (`test/partsasked.ts`), and what the list misses is
+  mended in the words over the part, not in a table of the search's own. The first score, 55 of 56, was of askings made up
+  by whoever made the search, and said nothing: a fresh agent's first 21 all found nothing. So every set is asked by
+  somebody else, and scored before anything is changed for it: the second found 43 of 56.
+- Pictures are there for what `docs/parts.md` names a shot of: 61 parts so far.
 
 ## Where it lives
 

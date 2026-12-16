@@ -7,7 +7,10 @@
 import { Fragment } from 'preact';
 import { capsOf } from '../core/commands.ts';
 
-/** A shortcut's keys drawn as caps. */
+/**
+ * A shortcut's keys drawn as caps.
+ * @also keyboard shortcut
+ */
 export function KeyCaps({ keys }: { keys: string }) {
   const presses = capsOf(keys);
   return (

@@ -8,7 +8,10 @@ import { ImmediateView } from './immediate.tsx';
 import { PropertyView } from './props.tsx';
 import { TableView } from './table.tsx';
 
-/** A view's body, by its kind. */
+/**
+ * A view's body, by its kind.
+ * @helper
+ */
 export function ViewBody({ app, view, shown, body = view.body }: { app: MoonGlass; view: Pick<View, 'title' | 'body'>; shown: boolean; body?: Body }) {
   switch (body.kind) {
     case 'immediate':

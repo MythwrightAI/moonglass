@@ -166,8 +166,11 @@ function paint(): void {
 const highlighting = () => typeof CSS !== 'undefined' && 'highlights' in CSS;
 
 /**
- * Comments in the margin of a document or a page, drawn from Markdown or by the app, found again by their quote as it
- * changes. @panel
+ * Comments in the margin of a document or a page, drawn from Markdown or by the app, found again by their quote as
+ * it changes.
+ * @panel
+ * @also review, annotate, feedback, notes in the margin, discussion on a page
+ * @not comments on a page; it does not edit its words.
  */
 export function CommentedProse({ source, label, people, offers, me, children, layout = 'margin', listHeading = 'Comments on this page', onReady, onOpens, ownComment = true }: CommentedProseProps) {
   useHeard((heard) => (source.listen ? source.listen(heard) : () => {}));

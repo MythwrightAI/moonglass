@@ -17,7 +17,7 @@ import { findParts } from '../src/core/parts.ts';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const LIST = 'docs/parts.json';
-const ENTRIES = ['src/preact/index.ts', 'src/nav/index.ts'];
+const ENTRIES = ['src/preact/index.ts'];
 const read = (path) => readFileSync(join(ROOT, path), 'utf8');
 
 /** The compiler's declarations of `src`, in a folder of their own that is taken away after. */
@@ -186,10 +186,10 @@ function apps() {
   return found;
 }
 
-/** The shortest use of a part in the apps here, else in the kit's own parts. */
+/** The uses of a part in the apps here, then in the kit's own parts, the shortest first. */
 function inApps(code, name) {
   const uses = (own) => code.filter((one) => one.own === own).map((one) => used(one.code, name)).filter(Boolean).sort((a, b) => a.length - b.length);
-  return uses(false)[0] ?? uses(true)[0] ?? null;
+  return [...uses(false), ...uses(true)];
 }
 
 /** What an entry exports, each with the file it comes from. */
@@ -216,8 +216,10 @@ function parts() {
       const found = new RegExp(`(/\\*\\*(?:(?!\\*/)[\\s\\S])*\\*/\\n)?export declare function ${name}(?:<[^(]*>)?\\(`).exec(text);
       if (!found || !/^[A-Z]/.test(name)) continue;
       const comment = found[1] ?? '';
-      const panel = /@panel\b/.test(comment);
-      const whole = words(comment.replace(/@panel\b/, ''));
+      // What is said over it, and then its tags, each to the next or the end.
+      const [whole, ...tags] = words(comment).split(/ ?@(?=(?:panel|helper|also|not)\b)/);
+      const tag = (of) => tags.find((one) => one === of || one.startsWith(`${of} `))?.slice(of.length + 1);
+      const [panel, helper] = [tag('panel') !== undefined, tag('helper') !== undefined];
       // Its first sentence is what it is for; the rest is kept beside it.
       const says = /^.+?[.!?](?= [A-Z`]|$)/.exec(whole)?.[0] ?? whole;
       const more = whole.slice(says.length).trim();
@@ -226,13 +228,18 @@ function parts() {
       const type = given.startsWith('{') ? given.slice(closing(given, 0) + 1).replace(/^\s*:\s*/, '') : given.replace(/^\w+\??:\s*/, '');
       const options = optionsOf(type, known).filter((one) => one.name !== 'class');
       const back = (one) => /^on[A-Z]/.test(one.name) && one.type.includes('=>');
-      const section = written.find((one) => used(one.code, name));
+      // The section written of it: where its use stands at a line's beginning, not inside another part's.
+      const section = written.find((one) => new RegExp(`^<${name}(?=[\\s/>])`, 'm').test(one.code)) ?? null;
+      const aside = section ?? written.find((one) => used(one.code, name));
       const head = /^(?:\/\/.*\n)+/.exec(read(`src/${file}`))?.[0].replace(/^\/\/ ?/gm, '') ?? '';
-      const use = (section && used(section.code, name)) ?? used(head, name) ?? inApps(code, name);
+      // The first that is whole: nothing of it left out by dots, and everything it needs given.
+      const uses = [aside && used(aside.code, name), used(head, name), ...inApps(code, name)].filter(Boolean);
+      const needs = options.filter((one) => one.needed && one.name !== 'children').map((one) => one.name);
+      const use = uses.find((one) => !one.includes('…') && (one.includes('{...') || needs.every((need) => new RegExp(`[\\s{]${need}(?=[=\\s/>])`).test(one)))) ?? uses[0];
       const own = section?.pictures.find((path) => path.includes(name.replace(/([a-z])([A-Z])/g, '$1-$2').toLowerCase())) ?? section?.pictures[0];
       if (!says) missing.push(`${name} (src/${file}) says nothing of what it is for: write a line over its function.`);
       if (!use) missing.push(`${name} (src/${file}) is used nowhere an agent can read: write <${name} …/> at the head of its file, in docs/parts.md, or in the demo.`);
-      list.push({ name, for: says, ...(more ? { more } : {}), ...(panel ? { panel } : {}), ...(section ? { under: section.heading } : {}), file: `src/${file}`, given: options.filter((one) => !back(one)), gives: options.filter(back), use: use ?? '', ...(own ? { picture: own } : {}) });
+      list.push({ name, for: says, ...(tag('also') ? { also: tag('also') } : {}), ...(tag('not') ? { not: tag('not') } : {}), ...(more ? { more } : {}), ...(panel ? { panel } : {}), ...(helper ? { helper } : {}), ...(section ? { under: section.heading } : {}), file: `src/${file}`, given: options.filter((one) => !back(one)), gives: options.filter(back), use: use ?? '', ...(own ? { picture: own } : {}) });
     }
     return { list: list.sort((a, b) => (a.name < b.name ? -1 : 1)), missing };
   });
@@ -242,8 +249,12 @@ const asked = process.argv.indexOf('--find');
 if (asked > 0) {
   const said = process.argv.slice(asked + 1).join(' ');
   const found = findParts(JSON.parse(read(LIST)), said);
-  for (const one of found) console.log(`${one.name}${one.panel ? ' (a panel)' : ''}: ${one.for}\n${one.use}\n`);
-  if (!found.length) console.log(`No part does this: ${said}`);
+  const show = ({ part, lacks }) => console.log(`${part.name}${part.panel ? ' (a whole panel)' : ''}: ${part.for}${part.not ? ` Not: ${part.not}` : ''}${lacks.length ? ` [says nothing of: ${lacks.join(', ')}]` : ''}\n${part.use}\n`);
+  const [does, near] = [found.filter((one) => one.does), found.filter((one) => !one.does)];
+  does.forEach(show);
+  if (!does.length) console.log(near.length ? 'No part is known to do this whole. The nearest, to be read before they are used:\n' : `No part does this, nor any near it: ${said}`);
+  else if (near.length) console.log('Near it:\n');
+  near.forEach(show);
 } else {
   const { list, missing } = parts();
   const text = `[\n${list.map((one) => JSON.stringify(one)).join(',\n')}\n]\n`;

@@ -38,7 +38,12 @@ export interface PinsProps {
 
 type Open = { kind: 'new'; x: number; y: number; w?: number; h?: number } | { kind: 'pin'; id: string } | null;
 
-/** Comments pinned on a picture or a design: a pin on a spot or an area, its thread opened beside it. @panel */
+/**
+ * Comments pinned on a picture or a design: a pin on a spot or an area, its thread opened beside it.
+ * @panel
+ * @also annotate a photo, mark a spot on a picture, review a design, feedback
+ * @not comments on a spot or an area; it does not mark a stretch of time.
+ */
 export function Pins({ pins, active, onCreate, onReply, onResolve, names = {}, onPlace, children, label = 'Comments' }: PinsProps) {
   const [open, setOpenDrawn] = useState<Open>(null);
   const [resolvedToo, setResolvedToo] = useState(false);

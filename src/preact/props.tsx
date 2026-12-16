@@ -12,7 +12,9 @@ import { tooltip } from '../core/tooltip.ts';
  * The properties of the thing selected, as rows of names with a control each. `look="setting"` draws each row as a
  * settings section's line (0132): its label in the words' ink, its control at the line's end, a switch a settings
  * switch. `look="system"` (gap 215) puts the switch before its words, at 400 on a 24 px line, and says why where
- * one may not be turned. The default is an inspector's grid of a label beside its value. @panel
+ * one may not be turned. The default is an inspector's grid of a label beside its value.
+ * @panel
+ * @also fields of one record edited, details, form of a thing, customer, inspector, attributes, switch, number
  */
 export function PropertyView({ grid, look }: { grid: PropertyGrid; look?: 'setting' | 'system' }) {
   useHeard((heard) => (grid.listen ? grid.listen(heard) : () => {}));

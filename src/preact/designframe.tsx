@@ -42,7 +42,9 @@ export interface CanvasFrameProps {
 
 /**
  * The frame of a design editor: its bar, the layers at the left, the board in the middle and the inspector at the
- * right. @panel
+ * right.
+ * @panel
+ * @also design tool, artboard, vector editor, layout editor
  */
 export function CanvasFrame({ title, middle, end, layers, side, sideLabel = 'Insert and inspect', children, whole = false }: CanvasFrameProps) {
   return (
@@ -115,7 +117,11 @@ function Lines({ nodes, depth, chosen, onChoose, mark }: { nodes: readonly Layer
 
 const MARK = (_node: LayerNode, depth: number) => (depth === 0 ? '#' : '▫');
 
-/** The layers of a design: its frames and what is in them, hidden, locked, named and chosen. @panel */
+/**
+ * The layers of a design: its frames and what is in them, hidden, locked, named and chosen.
+ * @panel
+ * @also layers panel, objects of a drawing
+ */
 export function LayersTree({ layers, chosen, onChoose, mark = MARK, head, heading = 'Layers' }: LayersTreeProps) {
   const nav = useRef<HTMLElement>(null);
   return (

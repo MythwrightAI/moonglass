@@ -54,7 +54,10 @@ function focusAt(sheet: HTMLElement | null): FocusAt {
   return sheet?.contains(active) ? 'inside' : 'elsewhere';
 }
 
-/** A dialog over the page for a question or a form, the keyboard kept inside it until it is closed. */
+/**
+ * A dialog over the page for a question or a form, the keyboard kept inside it until it is closed.
+ * @also modal, popup, confirm, form, question
+ */
 export function Dialog(props: DialogProps) {
   const { open, onClose, label, size = 'medium', scrimCloses = true, sections = [], section, look = 'usual' } = props;
   const plain = look === 'plain';
@@ -182,7 +185,10 @@ export function Dialog(props: DialogProps) {
   );
 }
 
-/** The registered dialog open (`app.dialogs`), with its sections; `Workbench` draws one. */
+/**
+ * The registered dialog open (`app.dialogs`), with its sections; `Workbench` draws one.
+ * @helper
+ */
 export function AppDialogs({ dialogs }: { dialogs: Dialogs }) {
   useHeard((heard) => dialogs.listen(heard));
   // Kept while it leaves: the dialog last open, so it leaves as it was.

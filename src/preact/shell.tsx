@@ -37,7 +37,10 @@ export interface RailButton {
   name: string;
 }
 
-/** The narrow strip of buttons down the window's side that opens the app's views and places. */
+/**
+ * The narrow strip of buttons down the window's side that opens the app's views and places.
+ * @also navigation, sidebar, icon bar, menu of views
+ */
 export function Rail({ app, items, end = [], icon, mark = true }: { app: MoonGlass; items: readonly RailItem[]; end?: readonly RailButton[]; icon?: (name: string) => ComponentChildren; mark?: boolean }) {
   useHeard((heard) => app.listen(heard));
   const bindings = app.bindings();
@@ -82,8 +85,9 @@ export function Rail({ app, items, end = [], icon, mark = true }: { app: MoonGla
 
 /**
  * The bar across the top. In the desktop window (decision 0049) it is the window's title bar: its empty parts move
- * the window (`data-drag-region`), and it ends with the window's buttons (`DesktopChrome`), unless `window` is false.
- * In a browser it is the same bar and nothing more.
+ * the window (`data-drag-region`), and it ends with the window's buttons (`DesktopChrome`), unless `window` is
+ * false. In a browser it is the same bar and nothing more.
+ * @also header, toolbar, title bar
  */
 export function TopBar({ name, sub, children, end, window: chrome = true }: { name: string; sub?: string; children?: ComponentChildren; end?: ComponentChildren; window?: boolean }) {
   return (
@@ -100,9 +104,11 @@ export function TopBar({ name, sub, children, end, window: chrome = true }: { na
 }
 
 /**
- * A small figure in a box, for the bar's end; or a tag (gap 51) in one of nine tones, the one the app gives (`tag` a
- * number, 0 to 8) or the one its name comes to (`tag` a name), as a kind's or a label's tag is drawn; or a mark (gap 86):
- * short words in the code's type, in a state's ink on the quiet ground, 15 px tall (a request's method).
+ * A small figure or a tag in a box, in one of nine tones. A small figure in a box, for the bar's end; or a tag (gap
+ * 51) in one of nine tones, the one the app gives (`tag` a number, 0 to 8) or the one its name comes to (`tag` a
+ * name), as a kind's or a label's tag is drawn; or a mark (gap 86): short words in the code's type, in a state's
+ * ink on the quiet ground, 15 px tall (a request's method).
+ * @also status label, chip, tag, count, coloured label
  */
 export function Pill({ children, title, tone, tag, mark }: { children: ComponentChildren; title?: string; tone?: 'accent'; tag?: number | string; mark?: 'good' | 'info' | 'warn' | 'error' | 'neutral' }) {
   return (
@@ -112,7 +118,10 @@ export function Pill({ children, title, tone, tag, mark }: { children: Component
   );
 }
 
-/** The palette's button, with its keys. */
+/**
+ * The palette's button, with its keys.
+ * @helper
+ */
 export function SearchButton({ app, label = 'Search commands' }: { app: MoonGlass; label?: string }) {
   return (
     <button type="button" class="mg-search" onClick={() => app.run('palette.open')}>

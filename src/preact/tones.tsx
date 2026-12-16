@@ -19,7 +19,10 @@ export interface ToneMarkProps {
   label?: string;
 }
 
-/** A tone's mark alone: a ring with a dot in it, in the tone's colour. */
+/**
+ * A tone's mark alone: a ring with a dot in it, in the tone's colour.
+ * @also status dot, coloured label
+ */
 export function ToneMark({ tone, size = 16, label }: ToneMarkProps) {
   return (
     <span class="mg-tone-mark" data-tone={toneOf(tone)} role={label ? 'img' : undefined} aria-label={label} aria-hidden={label ? undefined : 'true'}>

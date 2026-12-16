@@ -144,7 +144,10 @@ export interface ColumnMenu {
 
 /**
  * A table with views of it: each its own filter, sort, groups and layout as a table, board, gallery, list or
- * calendar. @panel
+ * calendar.
+ * @panel
+ * @also grid, spreadsheet, list, records, rows, sort, filter, group, board, gallery, calendar, database, overdue,
+ *   checks, rota, members
  */
 export function TableViews({ app, source, label, views: given, onViews, onOpen, today, bar = 'words', onNew, newLabel = 'New', icons, table: look, bodies, onShown, footOf, newItems, editing, columnLines, layoutLook, columnMenu }: TableViewsProps) {
   // Each table's menus are its own, so two tables drawn at once never answer for each other.

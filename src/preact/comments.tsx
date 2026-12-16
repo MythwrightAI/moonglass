@@ -85,7 +85,11 @@ function chosenIn(root: HTMLElement): { start: number; end: number } | null {
   return { start: offset(range.startContainer, range.startOffset), end: offset(range.endContainer, range.endOffset) };
 }
 
-/** Comments in the margin of a plain text: words are chosen, commented on, answered and resolved. @panel */
+/**
+ * Comments in the margin of a plain text: words are chosen, commented on, answered and resolved.
+ * @panel
+ * @also review, annotate, feedback, notes in the margin
+ */
 export function CommentedText({ text, source, label, people, offers, me, onOpens }: CommentedTextProps) {
   useHeard((heard) => (source.listen ? source.listen(heard) : () => {}));
   const words = useRef<HTMLDivElement>(null);
@@ -245,7 +249,11 @@ export interface CommentMarginProps {
   resolve: (thread: Thread) => void;
 }
 
-/** The margin of threads beside words: how many, Show resolved, a new one being written, each thread, and those on words since changed. */
+/**
+ * The margin of threads beside words: how many, Show resolved, a new one being written, each thread, and those on
+ * words since changed.
+ * @also thread, notes, discussion, feedback
+ */
 export function CommentMargin({ label, margin, shown, gone, drafting, onCancel, chosen, onChoose, outgoing, people, offers, resolvedToo, onResolvedToo, send, noFiles, resolve }: CommentMarginProps) {
   return (
     <aside class="mg-commented-margin" aria-label={`${label}: comments`}>
@@ -302,7 +310,11 @@ function askAt(box: HTMLElement | null): Record<string, string> {
 /** What was just sent, drawn faint until the source answers: its words, and its files by name. */
 export const outgoingSaid = (who: string, text: string, files: readonly File[]): Said => ({ id: `out-${Date.now()}`, who, text, sending: true, ...(files.length ? { files: files.map((file) => ({ name: file.name, type: file.type, size: file.size, file })) } : {}) });
 
-/** One comment: who, when, and its words with mentions drawn as such. */
+/**
+ * One comment: who, when, and its words with mentions drawn as such.
+ * @helper
+ * @also a comment
+ */
 export function SaidLine({ said, people }: { said: Said; people: readonly string[] }) {
   return (
     <div class="mg-said">
@@ -334,7 +346,10 @@ export interface DiscussionProps {
   still?: boolean;
 }
 
-/** A thread in the margin: its words, its comments folded past three, and, open, a reply and Resolve. */
+/**
+ * A thread in the margin: its words, its comments folded past three, and, open, a reply and Resolve.
+ * @also comment thread, conversation, feedback
+ */
 export function Discussion({ thread, people, offers, open, outgoing = [], onOpen, onReply, noFiles, onResolve, still = false }: DiscussionProps) {
   const [unfolded, setUnfolded] = useState(false);
   const shown = folded(thread.said, unfolded);

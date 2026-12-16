@@ -9,7 +9,11 @@ import type { ComponentChildren } from 'preact';
 export type BadgeTone = 'good' | 'warn' | 'error' | 'neutral';
 
 /** A word on a soft ground in a tone (good, warn, error or neutral), a dot before it unless `dot` is false. */
-/** A state in its tone; `look="words"` says it as words in the tone's ink with no ground or dot (Needs a key, gap 135). */
+/**
+ * A state as a small label in its tone, such as good, waiting or failed. A state in its tone; `look="words"` says
+ * it as words in the tone's ink with no ground or dot (Needs a key, gap 135).
+ * @also status label, severity, chip, state, coloured label
+ */
 export function Badge({ tone = 'neutral', dot = true, look, children }: { tone?: BadgeTone; dot?: boolean; look?: 'words'; children: ComponentChildren }) {
   return (
     <span class="mg-badge" data-tone={tone} data-dot={dot && look !== 'words' ? '' : undefined} data-look={look}>
@@ -19,10 +23,11 @@ export function Badge({ tone = 'neutral', dot = true, look, children }: { tone?:
 }
 
 /**
- * A boxed panel: its head (a title, what it counts beside it, words beside it in the dim ink taking the room as
- * Mythwright's `.panel-head .muted` (gap 272), and what stands at its right) over what it holds. As a
- * part of a page (`look="part"`, gap 113, Mythwright's About): 14 by 16 px in, its parts 10 px apart, the title at 14 px.
- * Inset (`look="inset"`, gap 178, Mythwright's flags): 12 by 14 px in, 8 px apart, the head with no rule under it.
+ * A boxed panel with a head: a title, a count, words and buttons, over what it holds. A boxed panel: its head (a
+ * title, what it counts beside it, words beside it in the dim ink taking the room as Mythwright's `.panel-head
+ * .muted` (gap 272), and what stands at its right) over what it holds. As a part of a page (`look="part"`, gap 113,
+ * Mythwright's About): 14 by 16 px in, its parts 10 px apart, the title at 14 px. Inset (`look="inset"`, gap 178,
+ * Mythwright's flags): 12 by 14 px in, 8 px apart, the head with no rule under it.
  */
 export function Panel({ title, count, said, end, label, look, children }: { title?: ComponentChildren; count?: ComponentChildren; said?: ComponentChildren; end?: ComponentChildren; label?: string; look?: 'part' | 'inset'; children: ComponentChildren }) {
   return (
@@ -41,9 +46,10 @@ export function Panel({ title, count, said, end, label, look, children }: { titl
 }
 
 /**
- * A page laid as a document that is not Markdown (gap 115, Mythwright's extension page): on the published page's ground,
- * in its column and type (`Prose look="page"`'s), a head of its title at 32 px with what the app puts beside it (words,
- * a badge, buttons), over the app's own body, its parts 12 px apart.
+ * A page laid out as a document, with a head of its title, for what is not Markdown. A page laid as a document that
+ * is not Markdown (gap 115, Mythwright's extension page): on the published page's ground, in its column and type
+ * (`Prose look="page"`'s), a head of its title at 32 px with what the app puts beside it (words, a badge, buttons),
+ * over the app's own body, its parts 12 px apart.
  */
 export function DocumentPage({ title, aside, label, children }: { title: ComponentChildren; aside?: ComponentChildren; label?: string; children: ComponentChildren }) {
   return (
@@ -60,9 +66,11 @@ export function DocumentPage({ title, aside, label, children }: { title: Compone
 }
 
 /**
- * A line of a panel: a badge, its title in bold over what it says, and an action at the right. `look="member"` (gap
- * 168, Mythwright's card members): a box of its own on the page's ground, 6 by 8 px in, what it says at 11.5 px in the
- * faint ink, lines 4 px apart.
+ * A line of a panel: a badge, its title over a few words, and an act at the right. A line of a panel: a badge, its
+ * title in bold over what it says, and an action at the right. `look="member"` (gap 168, Mythwright's card
+ * members): a box of its own on the page's ground, 6 by 8 px in, what it says at 11.5 px in the faint ink, lines 4
+ * px apart.
+ * @helper
  */
 export function PanelLine({ badge, title, said, action, look }: { badge?: ComponentChildren; title: ComponentChildren; said?: ComponentChildren; action?: ComponentChildren; look?: 'list' | 'member' }) {
   return (
@@ -78,9 +86,9 @@ export function PanelLine({ badge, title, said, action, look }: { badge?: Compon
 }
 
 /**
- * A part's small heading in capitals (gap 132, Mythwright's `h3` and `.layout-heading`): 11 px at 650 with a little room
- * between its letters, in the faint ink; `size` another size in px (Mythwright's card Times is headed at 13), `ink`
- * the dim ink or the text's.
+ * A small heading in capitals over a part of a panel. A part's small heading in capitals (gap 132, Mythwright's
+ * `h3` and `.layout-heading`): 11 px at 650 with a little room between its letters, in the faint ink; `size`
+ * another size in px (Mythwright's card Times is headed at 13), `ink` the dim ink or the text's.
  */
 export function SmallHeading({ level = 3, size, ink = 'faint', class: own, part, children }: { level?: 2 | 3 | 4 | 5 | 6; size?: number; ink?: 'faint' | 'dim' | 'text'; /** A class of the app's, for the room it gives the heading in its part (gap 161). */ class?: string; /** The part it heads, as `data-part`, for the app's rules and checks. */ part?: string; children: ComponentChildren }) {
   const Heading = `h${level}` as 'h3';

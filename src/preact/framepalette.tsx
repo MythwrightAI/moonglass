@@ -83,8 +83,9 @@ export interface PaletteBarProps {
 }
 
 /**
- * The row of tools over a framed page, its colours first; nothing at all where there is neither a palette nor a tool.
- * Each colour is a `Swatch` with its name: a press opens its picker over it, the rest of the bar staying where it was.
+ * The bar over a framed page that changes its colours. The row of tools over a framed page, its colours first;
+ * nothing at all where there is neither a palette nor a tool. Each colour is a `Swatch` with its name: a press
+ * opens its picker over it, the rest of the bar staying where it was.
  */
 export function PaletteBar({ palette, colours, onChange, onReset, said, children, label = 'Tools for the page' }: PaletteBarProps) {
   const shown = palette ?? [];

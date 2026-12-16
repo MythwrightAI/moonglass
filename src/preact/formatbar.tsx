@@ -53,7 +53,10 @@ export interface FormatBarProps {
   label?: string;
 }
 
-/** A colour of words as the bar and its menus draw it: an "A" in the colour, or on it. */
+/**
+ * A colour of words as the bar and its menus draw it: an "A" in the colour, or on it.
+ * @helper
+ */
 export function InkFace({ side, ink, swatch = false }: { side: InkSide; ink: WordInk | null; swatch?: boolean }) {
   return (
     <span class={swatch ? 'mg-ink-swatch' : 'mg-ink-face'} data-side={side} data-ink={ink ?? undefined} aria-hidden="true">

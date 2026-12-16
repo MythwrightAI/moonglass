@@ -45,6 +45,7 @@ export interface SwatchProps {
 /**
  * A colour shown as a swatch, its picker opened beside it. A swatch: its colour over a checkerboard where it is
  * see-through, its picker beside it by a double press or the keys.
+ * @also color, palette
  */
 export function Swatch({ value, onChange, label, onPress, picker = true, alpha = false, swatches, chosen, pressOpens = false, children, size, class: own, ...marks }: SwatchProps) {
   const [open, setOpen] = useState(false);

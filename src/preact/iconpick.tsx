@@ -49,7 +49,11 @@ export interface IconFaceProps {
   tints?: readonly string[];
 }
 
-/** A page's icon drawn: an emoji, an app's own as its picture, an icon of the app's in its tint, or the plain page's. */
+/**
+ * A page's icon drawn: an emoji, an app's own as its picture, an icon of the app's in its tint, or the plain
+ * page's.
+ * @helper
+ */
 export function IconFace({ icon, size, drawIcon = glyphDrawn, own = [], tints = ICON_TINTS }: IconFaceProps) {
   const said = pageIconOf(icon, tints);
   const box = { width: `${size}px`, height: `${size}px`, '--mg-icon-face': `${size}px` };
@@ -348,7 +352,10 @@ export interface PageIconHeadProps {
 /** How large a page's icon is drawn over its title, in its 64 px square. */
 const HEAD_SIZE = 52;
 
-/** A page's icon over its title: 64 px, a button that opens the picker where it may be changed, else Add icon. */
+/**
+ * A page's icon over its title, a press on it choosing another. A page's icon over its title: 64 px, a button that
+ * opens the picker where it may be changed, else Add icon.
+ */
 export function PageIconHead({ icon, called, icons, drawIcon = glyphDrawn, own = [], tints = ICON_TINTS, onChoose, beside }: PageIconHeadProps) {
   const [open, setOpen] = useState(false);
   const opener = useRef<HTMLButtonElement>(null);

@@ -91,7 +91,10 @@ function focusAt(panel: HTMLElement | null): FocusAt {
   return panel?.contains(active) ? 'inside' : 'elsewhere';
 }
 
-/** A side menu or a sheet that slides in over the page from an edge. */
+/**
+ * A side menu or a sheet that slides in over the page from an edge.
+ * @also side menu, sheet, sidebar, hamburger menu
+ */
 export function Drawer(props: DrawerProps) {
   const { open, onClose, label, modal = true, scrimCloses = true, closer = true } = props;
   const panel = useRef<HTMLDivElement>(null);
@@ -184,7 +187,10 @@ export type AppDrawerProps = Omit<DrawerProps, 'open' | 'onClose' | 'label' | 's
   id: string;
 };
 
-/** A drawer registered with the app (`app.drawers.add`), open while the registry says, closed through it. */
+/**
+ * A drawer registered with the app (`app.drawers.add`), open while the registry says, closed through it.
+ * @helper
+ */
 export function AppDrawer({ drawers, id, ...rest }: AppDrawerProps) {
   useHeard((heard) => drawers.listen(heard));
   const spec = drawers.get(id);

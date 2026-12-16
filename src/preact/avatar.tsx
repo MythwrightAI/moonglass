@@ -19,7 +19,10 @@ export interface AvatarProps {
   initials?: string | ((name: string) => string);
 }
 
-/** A person or an agent: their picture where the app gives one, else their initials. */
+/**
+ * A person or an agent: their picture where the app gives one, else their initials.
+ * @also profile picture, user, face, initials
+ */
 export function Avatar({ who, size = 'medium', round = false, coloured = false, initials }: AvatarProps) {
   const letters = typeof initials === 'string' ? initials : (initials ?? initialsOf)(who.name);
   return (
@@ -54,9 +57,10 @@ export function AvatarStack({ people, most = 4, size = 'small', round = true, la
 }
 
 /**
- * A workspace switcher: a tile with the workspace's letters, its name in bold, and a chevron; a press (a click, Enter or
- * Space) opens the menu the app registered (`app.menus`, by `menu`), its context the workspace's id, below it. It opens
- * as a menu on an element opens by the keys, so the keyboard goes into it and comes back on Esc.
+ * The button that says which workspace one is in and opens the menu of the others. A workspace switcher: a tile
+ * with the workspace's letters, its name in bold, and a chevron; a press (a click, Enter or Space) opens the menu
+ * the app registered (`app.menus`, by `menu`), its context the workspace's id, below it. It opens as a menu on an
+ * element opens by the keys, so the keyboard goes into it and comes back on Esc.
  */
 export function WorkspaceSwitcher({
   name,

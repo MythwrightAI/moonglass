@@ -170,8 +170,10 @@ export function wearLooks(app: MoonGlass, { theme, listen, kept, keys, init, ord
   };
 }
 
-/** The look switch drawn: the three in the app's words and order (Dark, Light and Follow the system unless it said), a
- *  Segmented of three (`height` its own). */
+/**
+ * A switch between dark, light and what the system says. The look switch drawn: the three in the app's words and
+ * order (Dark, Light and Follow the system unless it said), a Segmented of three (`height` its own).
+ */
 export function AppearanceSwitch({ app, height }: { app: MoonGlass; height?: number }) {
   useHeard((heard) => app.settingValues.listen(heard));
   const words = appearanceWordsOf(app);
@@ -179,9 +181,10 @@ export function AppearanceSwitch({ app, height }: { app: MoonGlass; height?: num
 }
 
 /**
- * The look's settings, a row of choices each: light or dark, then the words. `look="line"` lays each as a settings
- * section's line: its name in small capitals (11.5 px, 600, faint) 64 px wide beside its choices, under them where the
- * room is narrow, the choices 24 px tall in a 30 px row.
+ * The settings of how the app looks: light or dark, its accent, its sizes. The look's settings, a row of choices
+ * each: light or dark, then the words. `look="line"` lays each as a settings section's line: its name in small
+ * capitals (11.5 px, 600, faint) 64 px wide beside its choices, under them where the room is narrow, the choices 24
+ * px tall in a 30 px row.
  */
 export function LookSettings({ app, look }: { app: MoonGlass; look?: 'line' }) {
   useHeard((heard) => app.settingValues.listen(heard));

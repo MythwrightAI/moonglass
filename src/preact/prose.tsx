@@ -257,10 +257,11 @@ function CodeBlock({ lang, text, copy }: { lang: string; text: string; copy?: (t
 }
 
 /**
- * A page's line: a page under another drawn as a block of its own, its icon and its title, opening it as a link does
- * (`onLink` answering true where the app opened it). Prose draws one for each `pageBlock`; an editor's view draws its
- * own page nodes with it, so the line agrees while a page is written (moonglass-93, gap 252). The room over it is the
- * token `prose-page-line-top`.
+ * A link to another page, drawn as a line with its icon and title. A page's line: a page under another drawn as a
+ * block of its own, its icon and its title, opening it as a link does (`onLink` answering true where the app opened
+ * it). Prose draws one for each `pageBlock`; an editor's view draws its own page nodes with it, so the line agrees
+ * while a page is written (moonglass-93, gap 252). The room over it is the token `prose-page-line-top`.
+ * @helper
  */
 export function PageLine({ href, title, icon, onLink }: { href: string; title: ComponentChildren; icon?: ComponentChildren; onLink?: (href: string, event: MouseEvent) => boolean | void }) {
   return (
@@ -272,8 +273,10 @@ export function PageLine({ href, title, icon, onLink }: { href: string; title: C
 }
 
 /**
- * "New page": a line under the pages with its +, or a quiet button "+ New page" 28 px tall, 8 px in at 13 px (gaps 202
- * and 236), the one Prose draws, and an editor's view under its words while a page is written (moonglass-93, gap 252).
+ * The line or button that makes a new page under the one shown. "New page": a line under the pages with its +, or a
+ * quiet button "+ New page" 28 px tall, 8 px in at 13 px (gaps 202 and 236), the one Prose draws, and an editor's
+ * view under its words while a page is written (moonglass-93, gap 252).
+ * @helper
  */
 export function NewPage({ look = 'line', label = 'New page', onPress }: { look?: 'line' | 'button'; label?: string; onPress: () => void }) {
   return (
@@ -387,7 +390,11 @@ function blocks(list: readonly Block[], drawing: Drawing, tight = false): Compon
   });
 }
 
-/** Markdown drawn in the kit's type. */
+/**
+ * Markdown drawn in the kit's type.
+ * @also markdown, formatted text, article, read a document, notes shown, help page, instructions
+ * @not shows Markdown; it does not edit it.
+ */
 export function Prose(props: ProseProps): JSX.Element {
   const doc = useMemo(() => props.doc ?? parseMarkdown(props.source ?? ''), [props.doc, props.source]);
   const prefix = props.id ?? 'prose';
@@ -437,8 +444,9 @@ export function Prose(props: ProseProps): JSX.Element {
 }
 
 /**
- * A document's contents beside it (decision 0071): its headings numbered, each going to its heading in the page (the
- * keyboard with it, the address left alone), and Hide, which folds the list to a button that brings it back.
+ * A document's contents beside it: its numbered headings, each going to its place in the page. A document's
+ * contents beside it (decision 0071): its headings numbered, each going to its heading in the page (the keyboard
+ * with it, the address left alone), and Hide, which folds the list to a button that brings it back.
  */
 export function Contents({ source, doc, id = 'prose', label = 'Contents' }: { source?: string; doc?: MarkdownDocument; id?: string; label?: string }): JSX.Element {
   const read = useMemo(() => doc ?? parseMarkdown(source ?? ''), [doc, source]);

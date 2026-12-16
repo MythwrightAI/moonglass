@@ -4,6 +4,18 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.202.0 (2026-12-15)
+
+The list of parts answers askings as people word them (moonglass-158).
+
+- A fresh agent planned three editors by the list alone: its first 21 askings, worded as a person would, all came back with
+  nothing. `findParts` now leaves out the words of a trade that no part knows, and hands back `{ part, does, lacks }`: the
+  parts that do it, and those near it with the words they say nothing of. **It returned parts alone before.**
+- `@also` over a part is the everyday words for it (kanban, log book), `@not` what it might be taken to do and does not,
+  `@helper` a piece other parts are made with, found by its name alone. Its use is the first that leaves nothing out.
+- What was asked is kept word for word (`test/partsasked.ts`, 99 askings and 72). The second set, asked by another agent
+  after the list was mended for the first, found its part 43 times in 56 as it was asked; both sets have bettered the list.
+
 ## 0.201.0 (2026-12-15)
 
 The backdrop's controls have no tier, and open with nothing lit (moonglass-163, from the owner).

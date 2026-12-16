@@ -36,7 +36,10 @@ export interface ChoiceCardsProps {
   'aria-required'?: boolean;
 }
 
-/** One of a few options chosen from cards, each with a sentence under its name. */
+/**
+ * One of a few options chosen from cards, each with a sentence under its name.
+ * @also options, question, radio buttons, yes or no, plan
+ */
 export function ChoiceCards(props: ChoiceCardsProps) {
   const { options, value, onChange, label, lay = 'column', id, look } = props;
   const group = useRef<HTMLDivElement>(null);

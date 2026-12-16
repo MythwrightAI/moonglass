@@ -37,7 +37,10 @@ export interface ChoiceListProps {
   disabled?: boolean;
 }
 
-/** One or several chosen of many options, in groups, found by typing, by numbers and by the arrows. */
+/**
+ * One or several chosen of many options, in groups, found by typing, by numbers and by the arrows.
+ * @also pick from a long list by typing, search and choose, options, species, select many, multiple choice
+ */
 export function ChoiceList({ label, choices, chosen, onChange, many = false, findAfter = 12, foldPast = 6, findLabel = 'Find a choice', none = (typed) => `Nothing here says “${typed}”.`, disabled = false }: ChoiceListProps) {
   const [typed, setTyped] = useState('');
   const [open, setOpen] = useState<string[]>([]);

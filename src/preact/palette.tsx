@@ -17,7 +17,10 @@ export interface PaletteProps {
   onRecent?: (recent: string[]) => void;
 }
 
-/** The command palette: every command of the app found by a few letters and run, with its keys beside it. */
+/**
+ * The command palette: every command of the app found by a few letters and run, with its keys beside it.
+ * @also quick open, command bar
+ */
 export function Palette({ app, recent: given, onRecent }: PaletteProps) {
   const [kept, setKept] = useState<readonly string[]>(given ?? []);
   const recent = given ?? kept;

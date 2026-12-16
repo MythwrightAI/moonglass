@@ -11,8 +11,10 @@ import { Glide } from './glide.tsx';
 const shown = (value: number, step: number) => value.toFixed(Math.min(4, (String(step).split('.')[1] ?? '').length));
 
 /**
- * A panel of controls described in a few lines of code: sliders, switches, buttons, choices and read-outs over
- * the app's values. @panel
+ * A panel of controls described in a few lines of code: sliders, switches, buttons, choices and read-outs over the
+ * app's values.
+ * @panel
+ * @also slider, switch, checkbox, toggle, knob, number, controls, tweak, parameters
  */
 export function ImmediateView({ panel }: { panel: ImmediatePanel }) {
   useHeard((heard) => panel.state.listen(heard));

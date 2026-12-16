@@ -45,6 +45,7 @@ const SIDE_WORDS: Record<Handle, string> = { nw: 'top left corner', n: 'top', ne
 /**
  * What is drawn over a design canvas: the box round what is chosen with its handles, guides and gaps as things are
  * moved.
+ * @helper
  */
 export function CanvasMarks({ zoom = 1, hover = null, selected = [], handles = true, guides = [], gaps = [], drop = null, onHandle, children }: CanvasMarksProps) {
   const one = selected.length === 1 ? selected[0]! : null;

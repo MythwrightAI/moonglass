@@ -15,7 +15,10 @@ import { useHeard } from './workbench.tsx';
 /** How long a toast that has gone is kept, to finish leaving, in milliseconds. */
 const LEFT_MS = 1000;
 
-/** The app's short notices in the corner, each gone by itself or pressed, with an act such as Undo. */
+/**
+ * Short notices that pop up in the corner, put up by `app.toasts.add('Saved')`, with an act such as Undo.
+ * @also notification, toast, snackbar, alert, pops up in the corner, warning, undo, trouble
+ */
 export function AppToasts({ toasts }: { toasts: Toasts }) {
   useHeard((heard) => toasts.listen(heard));
   const [gone, setGone] = useState<Toast[]>([]);

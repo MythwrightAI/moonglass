@@ -32,7 +32,10 @@ export interface MentionChipProps {
 /** How long a pointer rests on a mention before its card shows. */
 export const MENTION_CARD_MS = 350;
 
-/** Somebody or a page named in words, as a chip that opens them and shows a card as it is pointed at. */
+/**
+ * Somebody or a page named in words, as a chip that opens them and shows a card as it is pointed at.
+ * @also tag a person, at mention, link to a page
+ */
 export function MentionChip({ kind, label, icon, says, onOpen, card }: MentionChipProps) {
   const [showing, setShowing] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);

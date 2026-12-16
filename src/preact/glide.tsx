@@ -30,7 +30,10 @@ export interface GlideAsk {
   focus?: boolean;
 }
 
-/** The mark, in the row it glides in (the row is `position: relative`); `chosen` finds the chosen one. */
+/**
+ * The mark, in the row it glides in (the row is `position: relative`); `chosen` finds the chosen one.
+ * @helper
+ */
 export function Glide({ chosen = CHOSEN, class: own = 'mg-glide', axis = 'box', focus = false }: GlideAsk & { class?: string }) {
   const mark = useRef<HTMLSpanElement>(null);
   useLayoutEffect(() => {

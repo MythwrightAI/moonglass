@@ -124,7 +124,11 @@ function ReplyBox({ label, placeholder, sendSaid, sendingSaid, onSend, onCancel,
   );
 }
 
-/** A discussion as a tree of replies, long ones folded, with the answer marked. @panel */
+/**
+ * A discussion as a tree of replies, long ones folded, with the answer marked.
+ * @panel
+ * @also thread, comments, forum, answers, conversation
+ */
 export function Replies(props: RepliesProps) {
   const card = props.look === 'card';
   const { label = 'Replies', replies, answer = null, asked = null, onReply, post = true, postLabel = 'Reply to the page', heads = !card, words, time = messageTime, faces = card, depth = card ? 2 : REPLY_DEPTH, after, postBeside, postSaid = {}, above } = props;

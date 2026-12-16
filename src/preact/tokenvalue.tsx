@@ -112,7 +112,10 @@ function Shown({ kind, css, said, reference, referenceWhole, type, sample, curve
   }
 }
 
-/** A design token's value drawn as what it is: a colour, a length, a corner, a font, a shadow. */
+/**
+ * A design token's value drawn as what it is: a colour, a length, a corner, a font, a shadow.
+ * @also design system, style guide
+ */
 export function TokenValue(props: TokenValueProps) {
   const { onPress, label, expanded, kind } = props;
   return onPress ? (

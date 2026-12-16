@@ -206,9 +206,10 @@ export interface LiveFace {
 }
 
 /**
- * The faces of everybody else on a page, at its head, each in their colour (Mythwright's `LiveFaces`): the first said
- * stands in front. Where a face does something when pressed (`onFace`: a canvas follows them), it is a button, pressed
- * while `pressed` names them.
+ * Who else is on a page now: their faces at its head, each in their colour. The faces of everybody else on a page,
+ * at its head, each in their colour (Mythwright's `LiveFaces`): the first said stands in front. Where a face does
+ * something when pressed (`onFace`: a canvas follows them), it is a button, pressed while `pressed` names them.
+ * @also presence, online, collaborators, who is here
  */
 export function LiveFaces({ faces, onFace, pressed = null, label = 'Who is here' }: { faces: readonly LiveFace[]; onFace?: (id: string) => void; pressed?: string | null; label?: string }) {
   if (!faces.length) return null;

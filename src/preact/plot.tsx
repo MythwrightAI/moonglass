@@ -109,7 +109,11 @@ interface Drawn {
 
 /**
  * A chart of several series on two axes: lines, areas, bars or points, zoomed, panned, its series turned on and
- * off. @panel
+ * off.
+ * @panel
+ * @also chart, graph, line chart, bar chart for each month, trend, over time, the week, two curves compared, axes,
+ *   scatter, select a range, temperatures
+ * @not draws no band or limit behind its lines, and its points are not dragged.
  */
 export function Plot(props: PlotProps) {
   const { title, labels = [], series, kind = 'line', log = false, points = [], width: asked = 560, height: tall = 200, head = true, legend = 'buttons', ticks = 'auto', whole = false, tickUnit = false, labelsAt = 'three', xSaid, xTime = false, xName, yName, colourBy, tools, pad: padGiven, bar = false, app, onLog, held, onKeep, onChoose } = props;

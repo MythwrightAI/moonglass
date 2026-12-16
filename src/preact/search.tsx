@@ -56,6 +56,7 @@ export function searchEverything(app: MoonGlass, words: string): boolean {
 /**
  * A search of the whole app at once, whatever it lets be found, grouped, with filters typed among the words
  * (Ctrl+Shift+F).
+ * @also global search, find anything
  */
 export function SearchEverything({ app, today }: { app: MoonGlass; today?: string }) {
   const [open, setOpen] = useState(false);
@@ -214,9 +215,10 @@ export function SearchEverything({ app, today }: { app: MoonGlass; today?: strin
 }
 
 /**
- * The search of everything placed in a page (decision 0078, gap 27): a box on the page, and under it, once words are
- * typed, how many were found and each thing found (its kind, its title in bold, where it is, its words with what was
- * asked marked). ↑ and ↓ go through them, Enter opens one, Tab takes a filter offered, Esc empties the box.
+ * A search placed in a page, what it finds listed under it as words are typed. The search of everything placed in a
+ * page (decision 0078, gap 27): a box on the page, and under it, once words are typed, how many were found and each
+ * thing found (its kind, its title in bold, where it is, its words with what was asked marked). ↑ and ↓ go through
+ * them, Enter opens one, Tab takes a filter offered, Esc empties the box.
  */
 export function SearchInPage({ app, today, label = 'Search everything', placeholder = 'Search everything' }: { app: MoonGlass; today?: string; label?: string; placeholder?: string }) {
   const [typed, setTyped] = useState('');

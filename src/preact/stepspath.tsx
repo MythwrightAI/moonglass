@@ -40,7 +40,11 @@ const MOVES: Readonly<Record<string, (at: number, of: number) => number>> = {
   End: (_, of) => of - 1,
 };
 
-/** The path a thing takes through its steps, as boxes and arrows: where it has been, is now and is expected to go. @panel */
+/**
+ * The path a thing takes through its steps, as boxes and arrows: where it has been, is now and is expected to go.
+ * @panel
+ * @also progress, stages, workflow, history of a card
+ */
 export function PathSteps({ label, steps, chosen = null, onChoose, opened, legend }: PathStepsProps) {
   const holder = useRef<HTMLDivElement>(null);
   const roomRef = useRef<HTMLDivElement>(null);
