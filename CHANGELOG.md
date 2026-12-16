@@ -4,6 +4,16 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.211.0 (2026-12-15)
+
+Totals under a table's columns (moonglass-107, moonglass-165).
+
+- **A column's menu has Total under it**: a number's sum, average, least or most; a date's earliest or latest; how many are ticked,
+  filled in, empty or different. The line stays in sight as the rows scroll, and comes to what the view shows: a filter or a
+  search changes it. A view keeps its own (`totals`, by the column's id).
+- **`TableView` takes `totals`**, for a table with no views: what stands under each column, said by the app or by `totalSaid`.
+- A view that a server shows offers totals where its source answers `totalled`, since its rows are never all in the page.
+
 ## 0.210.0 (2026-12-15)
 
 A row is known by its key wherever rows are shown (moonglass-168).

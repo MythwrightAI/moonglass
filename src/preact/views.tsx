@@ -17,6 +17,7 @@ import { moveItem } from '../core/drag.ts';
 import type { MenuItem } from '../core/menu.ts';
 import type { Colour, ColourRule, ViewLayout } from '../core/layouts.ts';
 import { COLOURS, dateField, LAYOUT_NAMES, LAYOUTS, titleField } from '../core/layouts.ts';
+import { totalName, totalsFor, totalSaid } from '../core/totals.ts';
 import type { Op, Rule, View } from '../core/views.ts';
 import type { Picked } from '../core/picking.ts';
 import { NOTHING_PICKED } from '../core/picking.ts';
@@ -217,13 +218,25 @@ export function TableViews({ app, source, label, views: given, onViews, onOpen, 
   const title = titleField(shownFields, shown.title);
   const dates = source.fields.filter((one) => one.kind === 'date' || one.kind === 'time' || one.id === shown.date);
   const date = dateField(source.fields, shown.date);
+  const asked = Object.entries(shown.totals ?? {}).filter(([id]) => shownFields.some((one) => one.id === id));
+  // Read once for all the columns, and only where a column asks.
+  const kept = asked.length > 0 && !viewed.totalled && !source.viewed ? viewed.shown().flatMap((one) => ('band' in one ? [] : [one.row])) : [];
+  const said = new Map(
+    asked.map(([id, total]) => {
+      const field = shownFields.find((one) => one.id === id)!;
+      return [id, { name: totalName(total, field), said: viewed.totalled ? (viewed.totalled(id, total) ?? '…') : totalSaid(total, field, kept.map((row) => row[id])) }] as const;
+    }),
+  );
+  const totals = said.size ? (field: Field) => said.get(field.id) ?? null : undefined;
   const opened = (row: Row, index: number) => onOpen?.(row, viewed.sourceAt(index) ?? index);
   const fields = source.fields;
   const nameOf = (id: string) => fields.find((one) => one.id === id)?.name ?? id;
 
   // The column heads' menu and the views' menu, registered while the views are drawn; they read the latest state.
-  const now = useRef({ view, shown, change, views, setViews, layouts, bodies, columnLines, columnMenu, fields });
-  now.current = { view, shown, change, views, setViews, layouts, bodies, columnLines, columnMenu, fields };
+  // Where the server shows the view, its rows are never all here: it says what a column comes to, or none is offered.
+  const totalled = !source.viewed || Boolean(viewed.totalled);
+  const now = useRef({ view, shown, change, views, setViews, layouts, bodies, columnLines, columnMenu, fields, totalled });
+  now.current = { view, shown, change, views, setViews, layouts, bodies, columnLines, columnMenu, fields, totalled };
   useEffect(() => {
     const column = app.menus.add({
       id: menus.column,
@@ -268,6 +281,19 @@ export function TableViews({ app, source, label, views: given, onViews, onOpen, 
           { id: 'down', label: 'Sort descending', ...marked('sort-down'), run: () => alter({ sorts: [{ field: id, dir: 'down' }] }) },
           current.group === id ? { id: 'ungroup', label: 'Ungroup', ...marked('group'), run: () => alter({ group: null }) } : { id: 'group', label: `Group by ${nameOf(id)}`, ...marked('group'), run: () => alter({ group: id }) },
           { id: 'filter', label: `Filter by ${nameOf(id)}…`, ...marked('filter'), run: () => setAsking({ field: id, op: 'is', value: '' }) },
+          ...(field && now.current.totalled
+            ? [
+                {
+                  id: 'total',
+                  label: 'Total under it',
+                  ...marked('kind-number'),
+                  items: [
+                    { id: 'total-none', label: 'None', checked: !current.totals?.[id], run: () => alter({ totals: Object.fromEntries(Object.entries(current.totals ?? {}).filter(([one]) => one !== id)) }) },
+                    ...totalsFor(field).map((total) => ({ id: `total-${total}`, label: totalName(total, field), checked: current.totals?.[id] === total, run: () => alter({ totals: { ...current.totals, [id]: total } }) })),
+                  ],
+                },
+              ]
+            : []),
           { kind: 'separator' },
           { id: 'left', label: 'Move left', ...marked('left'), disabled: at <= 0, run: () => move(-1) },
           { id: 'right', label: 'Move right', ...marked('right'), disabled: at >= ordered.length - 1, run: () => move(1) },
@@ -587,7 +613,7 @@ export function TableViews({ app, source, label, views: given, onViews, onOpen, 
       )}
       {!own && (
       <div class="mg-views-table" data-layout={layout}>
-        {layout === 'table' && <TableView key={view.id} rowKey={rowKey} {...look} foot={footOf ? footOf(shown, heldOf(viewed)) : look?.foot} source={viewed} label={label} app={app} headMenu={menus.column} headPress={Boolean(columnMenu)} picked={picked} onPick={setPicked} onOpen={onOpen ? opened : undefined} />}
+        {layout === 'table' && <TableView key={view.id} rowKey={rowKey} {...look} totals={totals ?? look?.totals} foot={footOf ? footOf(shown, heldOf(viewed)) : look?.foot} source={viewed} label={label} app={app} headMenu={menus.column} headPress={Boolean(columnMenu)} picked={picked} onPick={setPicked} onOpen={onOpen ? opened : undefined} />}
         {(layout === 'gallery' || layout === 'list') && (
           <Cards key={`${view.id}-${layout}`} {...(layout === 'gallery' ? layoutLook?.card : undefined)} shown={viewed.shown()} colourAt={viewed.colourAt} fields={shownFields} title={title} label={label} rowKey={rowKey} list={layout === 'list'} picked={picked} onPick={setPicked} onOpen={opened} />
         )}

@@ -560,3 +560,32 @@ button.mg-linked-row:hover {
   -webkit-mask-image: linear-gradient(to right, #000 calc(var(--mg-more) - 28px), transparent var(--mg-more), #000 var(--mg-more));
   mask-image: linear-gradient(to right, #000 calc(var(--mg-more) - 28px), transparent var(--mg-more), #000 var(--mg-more));
 }
+
+/* What the columns come to, under them and in sight over the rows (moonglass-107). */
+.mg-table-totals {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  display: grid;
+  grid-template-columns: var(--mg-cols);
+  width: var(--mg-cols-width);
+  height: calc(30px * var(--mg-tall));
+  border-top: 1px solid var(--mg-line);
+  background: var(--mg-panel-solid);
+}
+
+.mg-total {
+  gap: 6px;
+  align-items: baseline;
+  line-height: calc(30px * var(--mg-tall));
+}
+
+.mg-total-name {
+  color: var(--mg-faint);
+  font-family: var(--mg-font);
+  font-size: calc(11px * var(--mg-size));
+}
+
+.mg-total-said {
+  font-variant-numeric: tabular-nums;
+}

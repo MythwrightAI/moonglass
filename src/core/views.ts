@@ -7,6 +7,7 @@
 import type { Span } from './calendar.ts';
 import type { ColourRule, ViewLayout } from './layouts.ts';
 import { colourOf } from './layouts.ts';
+import type { Total } from './totals.ts';
 import type { Cell, Field, Row, TableSource } from './windowed.ts';
 
 /** How a rule compares a cell with its value. */
@@ -53,6 +54,8 @@ export interface View {
   date?: string;
   /** How much a calendar shows at once: a month where none is said (decision 0063). */
   span?: Span;
+  /** What is said under a column, by its id: its sum, its average, how many are filled in (`core/totals.ts`). */
+  totals?: Readonly<Record<string, Total>>;
   /** Colours given to the rows that keep to rules, the first a row keeps to winning. */
   colours?: readonly ColourRule[];
 }
@@ -192,6 +195,11 @@ export interface ViewedSource extends TableSource {
   total(): number;
   /** How many rows the view keeps, bands not counted. */
   rows(): number;
+  /**
+   * What a column of a view the server shows comes to, as it is said, since its rows are never all here; null while it is
+   * asked. With none, such a view offers no totals.
+   */
+  totalled?(field: string, total: Total): string | null;
 }
 
 export function viewedSource(source: TableSource, view: View, words = ''): ViewedSource {

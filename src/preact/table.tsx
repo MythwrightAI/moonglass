@@ -41,6 +41,8 @@ import { mac } from './palette.tsx';
 import type { RowKey } from './rowkey.ts';
 import { keyAt, tellUnkeyed } from './rowkey.ts';
 import { useRowHeight } from './scale.ts';
+import type { ColumnTotal } from './tabletotals.tsx';
+import { TableFoot, TableTotals } from './tabletotals.tsx';
 import { useHeard } from './workbench.tsx';
 
 /** A row's height at the usual size and density; the look's scales change it (`useRowHeight`, decision 0061). */
@@ -118,6 +120,8 @@ export interface TableLookProps extends TableLook {
   onAddField?: () => void;
   /** A foot under the rows: + and what adds a row (the New row begun, or the app's own `onAdd`), and the count. */
   foot?: { adding?: string; count?: string; onAdd?: () => void };
+  /** What each column comes to, said under it in a line that stays in sight, or null for none (`totalSaid` in core/totals). */
+  totals?: (field: Field) => ColumnTotal | null;
   /** The app's drawing of a cell, where it has one; the kit's words where it gives nothing. */
   cell?: (field: Field, value: Cell | undefined, row: Row, index: number) => ComponentChildren | undefined;
   /** A head's icon, the app's own in place of its kind's. */
@@ -232,11 +236,11 @@ const idOf = (label: string) => label.replace(/[^A-Za-z0-9_-]/g, '-');
  * @panel
  * @also grid, spreadsheet, list of thousands of rows, records, cells, sort, columns, recordings, orders, entries,
  *   log book, register, history
- * @not its rows are not put in order by dragging, and it has no row of totals: both are the app's.
+ * @not its rows are not put in order by dragging: that is the app's.
  */
 export function TableView(props: TableViewProps) {
   const { source, label, onChoose, chosen: asked, follow = false, onWidths, app, headMenu, headPress, picked = NOTHING_PICKED, onPick, onOpen, rowKey } = props;
-  const { onAddField, foot, cell: drawCell, headIcon, rowMenu, rowMenuContext, rowTools = [], bandCount, sub, subTone, bandRows, cards, toolsPinned, openButton, under: rowUnder, underLead } = props;
+  const { onAddField, foot, totals, cell: drawCell, headIcon, rowMenu, rowMenuContext, rowTools = [], bandCount, sub, subTone, bandRows, cards, toolsPinned, openButton, under: rowUnder, underLead } = props;
   // Narrower than the app says, each row is a card (gap 56): no numbers, nothing to fill the width or add a field.
   const [boxWidth, setBoxWidth] = useState(Number.POSITIVE_INFINITY);
   const asCards = cards === true || (typeof cards === 'number' && boxWidth < cards);
@@ -735,6 +739,7 @@ export function TableView(props: TableViewProps) {
       data-ruled={ruled || undefined}
       data-numbers={numbers ? undefined : 'none'}
       data-foot={foot ? '' : undefined}
+      data-totals={totals && !asCards ? '' : undefined}
       data-two={sub ? '' : undefined}
       data-cards={asCards ? '' : undefined}
       data-pinned={laid.pinned ? '' : undefined}
@@ -977,17 +982,8 @@ export function TableView(props: TableViewProps) {
           );
         })}
       </div>
-      {foot && (
-        <div class="mg-table-foot">
-          {(foot.onAdd || source.add) && (
-            <button type="button" class="mg-table-foot-add" onClick={footAdd}>
-              <Glyph name="plus" />
-              {foot.adding ?? source.adding ?? 'New'}
-            </button>
-          )}
-          {foot.count && <span class="mg-table-foot-count">{foot.count}</span>}
-        </div>
-      )}
+      {totals && !asCards && <TableTotals fields={fields} numbers={numbers} after={(laid.fill ? 1 : 0) + (laid.add ? 1 : 0) + (laid.tools > 0 ? 1 : 0) + (laid.menu ? 1 : 0)} of={totals} />}
+      {foot && <TableFoot foot={foot} adding={source.add ? (source.adding ?? 'New') : null} onAdd={footAdd} />}
       {said && (
         <div class="mg-table-said" role="alert">
           {said}

@@ -1,0 +1,50 @@
+// What stands under a table's rows: its line of totals (moonglass-107), each under its own column and in sight however far
+// the rows are scrolled, and its foot, with what adds a row and how many there are.
+
+import { tooltip } from '../core/tooltip.ts';
+import type { Field } from '../core/windowed.ts';
+import { Glyph } from './glyphs.tsx';
+
+/** What stands under a column: what it is (Sum), and the figure. */
+export interface ColumnTotal {
+  name: string;
+  said: string;
+}
+
+export function TableTotals({ fields, numbers, after, of }: { fields: readonly Field[]; numbers: boolean; after: number; of: (field: Field) => ColumnTotal | null }) {
+  return (
+    <div class="mg-table-totals" role="row" aria-label="Totals">
+      {numbers && <div class="mg-cell mg-frozen" role="rowheader" aria-label="Totals" />}
+      {fields.map((field) => {
+        const total = of(field);
+        return (
+          <div key={field.id} class={`mg-cell mg-total${field.kind === 'number' ? ' mg-number' : ''}`} role="gridcell" data-total={total ? field.id : undefined} {...(total ? tooltip(`${total.name} of ${field.name}: ${total.said}`) : {})}>
+            {total && (
+              <>
+                <span class="mg-total-name">{total.name}</span> <span class="mg-total-said">{total.said}</span>
+              </>
+            )}
+          </div>
+        );
+      })}
+      {Array.from({ length: after }, (_, at) => (
+        <div key={`after-${at}`} class="mg-cell" role="presentation" />
+      ))}
+    </div>
+  );
+}
+
+/** The foot: + and what adds a row, where there is something that does, and the count. */
+export function TableFoot({ foot, adding, onAdd }: { foot: { adding?: string; count?: string; onAdd?: () => void }; adding: string | null; onAdd: () => void }) {
+  return (
+    <div class="mg-table-foot">
+      {(foot.onAdd || adding !== null) && (
+        <button type="button" class="mg-table-foot-add" onClick={onAdd}>
+          <Glyph name="plus" />
+          {foot.adding ?? adding ?? 'New'}
+        </button>
+      )}
+      {foot.count && <span class="mg-table-foot-count">{foot.count}</span>}
+    </div>
+  );
+}
