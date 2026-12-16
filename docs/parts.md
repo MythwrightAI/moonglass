@@ -2720,3 +2720,22 @@ A line of code of the app's own is marked by `CodeView`'s `marks`: `[{ line: 4, 
 - The arrows go from cell to cell, Home and End along a row, Ctrl to the ends. Enter or a press tells `onChoose`.
 
 `test/cellgrid.mjs`.
+
+## A curve with points to drag
+
+```tsx
+<CurveEditor label="Heating" points={heat} shape="smooth" onChange={(next, what) => keep(next, what)}
+  x={{ min: 0, max: 24, step: 0.25, said: (hour) => `${hour}:00` }} y={{ min: 10, max: 30, step: 0.5, said: (value) => `${value} °C` }} />
+<CurveEditor label="The press's force" points={force} held x={{ min: 0, max: 100, step: 1 }} y={{ min: 0, max: 100, step: 1 }} onChange={setForce} />
+```
+
+- The points are the app's. A point dragged is drawn where it is held at most once a frame, and `onChange` is told once, as it is
+  let go, with what was done in words; Esc calls it off. Without `onChange` it is only looked at.
+- A point lands on its axes' `step`s, inside them, and never closer than a step to the point beside it. With `held` the first and the
+  last keep to the ends of x. `least` and `most` say how few and how many points there may be.
+- `shape` is `straight`, `smooth` (through every point, never rising over or falling under the points beside it) or `steps`. Past
+  the first and the last point the curve goes on flat, dashed. `curveAt(points, x, shape)` reads it anywhere, as the app needs it.
+- A double press adds a point, and one on a point takes it away. Each point is a stop of Tab: the arrows move it a step, ten with
+  Shift, + adds one after it and Delete takes it away, each said.
+
+`test/curve.mjs`.

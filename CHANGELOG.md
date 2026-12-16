@@ -4,6 +4,13 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.223.0 (2026-12-16)
+
+- **`CurveEditor`**: a curve with points to drag (moonglass-165), as a heating curve of temperature against the hour or a press's
+  force along its stroke. Straight, smooth or in steps; each point on its axes' steps and never past the one beside it, drawn as it
+  is dragged and told to the app once, as it is let go. A double press adds a point or takes one away, and by the keys each point
+  is a stop of Tab, moved by the arrows, with + and Delete. `curveAt` reads the curve anywhere.
+
 ## 0.222.0 (2026-12-16)
 
 - **In a narrow window the middle of the dock keeps 360 px** (moonglass-172, decision 0186): the panels beside it give way, and then

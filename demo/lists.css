@@ -167,3 +167,8 @@
   align-content: start;
   padding: 16px 20px;
 }
+
+/* The Curves: a choice of shape over the heating's curve. */
+.demo-curves > .mg-segmented {
+  justify-self: start;
+}

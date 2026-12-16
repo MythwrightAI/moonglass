@@ -1,0 +1,140 @@
+/*
+ * A curve with points to drag (moonglass-165): its axes' lines and words, the curve in a colour of the look's, flat and faint past
+ * its first and last points, and each point a small square that is held and dragged, or walked to by Tab.
+ *
+ *   --mg-curve-tone   the curve's colour, from its `tone`
+ */
+.mg-curve {
+  position: relative;
+  min-width: 0;
+  user-select: none;
+  touch-action: none;
+}
+
+.mg-curve-plot {
+  position: absolute;
+  inset: 0;
+  overflow: visible;
+}
+
+.mg-curve-grid {
+  stroke: var(--mg-line);
+  stroke-width: 1;
+  shape-rendering: crispEdges;
+}
+
+.mg-curve-edge {
+  fill: none;
+  stroke: var(--mg-line-strong, var(--mg-line));
+  stroke-width: 1;
+  shape-rendering: crispEdges;
+}
+
+.mg-curve-line,
+.mg-curve-beyond {
+  fill: none;
+  stroke: var(--mg-curve-tone);
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+
+.mg-curve-beyond {
+  stroke-dasharray: 4 4;
+  opacity: 0.55;
+}
+
+.mg-curve-tick {
+  position: absolute;
+  color: var(--mg-dim);
+  font-size: max(var(--mg-least, 12px), calc(11px * var(--mg-size)));
+  font-variant-numeric: tabular-nums;
+  line-height: 14px;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.mg-curve-tick[data-axis='x'] {
+  transform: translateX(-50%);
+}
+
+.mg-curve-tick[data-axis='y'] {
+  transform: translateY(-50%);
+}
+
+.mg-curve-point {
+  position: absolute;
+  box-sizing: border-box;
+  width: 10px;
+  height: 10px;
+  margin: -5px 0 0 -5px;
+  border: 2px solid var(--mg-curve-tone);
+  border-radius: var(--mg-radius-small);
+  background: var(--mg-panel-solid);
+}
+
+/* Taken more easily than it is seen: a finger's room round it. */
+.mg-curve-point::before {
+  content: '';
+  position: absolute;
+  inset: -8px;
+}
+
+.mg-curve[data-edits] .mg-curve-point {
+  cursor: grab;
+}
+
+.mg-curve[data-dragging],
+.mg-curve[data-dragging] .mg-curve-point {
+  cursor: grabbing;
+}
+
+.mg-curve-point:hover,
+.mg-curve-point:focus-visible,
+.mg-curve-point[data-dragged] {
+  background: var(--mg-curve-tone);
+}
+
+.mg-curve-tip {
+  position: absolute;
+  z-index: 1;
+  padding: 2px 6px;
+  border: 1px solid var(--mg-line);
+  border-radius: var(--mg-radius);
+  background: var(--mg-panel-solid);
+  color: var(--mg-text);
+  font-size: calc(12px * var(--mg-size));
+  font-variant-numeric: tabular-nums;
+  line-height: 16px;
+  pointer-events: none;
+  transform: translate(-50%, calc(-100% - 10px));
+  white-space: nowrap;
+}
+
+.mg-curve-tip[data-below] {
+  transform: translate(-50%, 10px);
+}
+
+.mg-curve-tip[data-side='right'] {
+  transform: translate(-6px, calc(-100% - 10px));
+}
+
+.mg-curve-tip[data-side='left'] {
+  transform: translate(calc(-100% + 6px), calc(-100% - 10px));
+}
+
+.mg-curve-tip[data-side='right'][data-below] {
+  transform: translate(-6px, 10px);
+}
+
+.mg-curve-tip[data-side='left'][data-below] {
+  transform: translate(calc(-100% + 6px), 10px);
+}
+
+.mg-curve-said {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
