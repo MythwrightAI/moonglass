@@ -2791,3 +2791,29 @@ await printElement(view, { paper: 'letter', orientation: 'landscape' });
   each read out; with Shift the arrows pan.
 
 `test/placemap.mjs`.
+
+## A map of frames that hold things
+
+```tsx
+const laid = alone ? layAlone(things, links, alone, sizes) : layLevel(things, links, level, sizes);
+<div style={{ position: 'relative', height: 520 }}>
+  <FrameMap app={app} laid={laid} stand={alone ?? `level ${level}`} label="The plan" card={face} frame={head} says={said}
+    counts={(link) => `${link.pairs.length} wait`} chosen={chosen} opens={(id) => kids(id).length > 0} onOpen={setAlone}
+    onChoose={setChosen} onOut={out} />
+</div>
+```
+
+- A thing is its `id`, `of` (what it is inside, empty for one of the biggest) and a `kind`; a link is `from`, `to` and a `kind`.
+  Circles, a thing inside itself and a link to nothing are borne.
+- `layLevel(things, links, open, sizes)` shows the first `open` levels: the last as cards, those over them as frames sized to
+  what they hold, standing where their things stood on the level over it. `layAlone` opens one thing with the others of its
+  level small beside it, what it waits on before it. `levelsOf` counts each level, for a choice of how far down to open.
+- `sizes` says how large a big thing, a card and a small one are, the head of a frame and the room there is.
+- Links between two frames are one arrow at their edges, its words `counts`; a part's own to another frame is drawn as it is
+  pointed at, held by the keyboard or chosen. The lighter of two ways is dashed, a link back.
+- The app draws each face (`card`, `frame`); the kit is told what was pressed (`onChoose`), opened (`onOpen`), gone out of
+  (`onOut`) and, with `onDrop`, dragged onto another. It fills the box it is put in, which the app sizes.
+- Each change grows out of what was there, at once with calm motion or at the flat tier. One stop of Tab: the arrows go from
+  box to box, Enter opens, Esc and Backspace go out; = − 0 and the wheel zoom and pan as every surface.
+
+`test/framemap.mjs`; the shot `frame-map`.

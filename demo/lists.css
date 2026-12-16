@@ -221,3 +221,77 @@
 .demo-dealermap > .mg-segmented {
   justify-self: start;
 }
+
+/* The Build plan: a map of frames that hold things (moonglass-151), its blocks and their parts. */
+.demo-plan-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.demo-plan-path {
+  display: flex;
+  align-items: center;
+  min-height: 28px;
+  color: var(--mg-dim);
+}
+
+.demo-plan-path [aria-current='page'] {
+  color: var(--mg-text);
+  font-weight: 600;
+}
+
+.demo-plan-map {
+  position: relative;
+  height: 520px;
+  border: 1px solid var(--mg-line);
+  border-radius: var(--mg-radius);
+  background: var(--mg-bg);
+}
+
+.demo-plan-card {
+  display: flex;
+  align-items: center;
+  height: 100%;
+  padding: 0 10px;
+  font-size: 13px;
+  line-height: 1.2;
+}
+
+.demo-plan-card.is-done {
+  color: var(--mg-dim);
+}
+
+.demo-plan-big {
+  display: grid;
+  align-content: center;
+  gap: 6px;
+  height: 100%;
+  padding: 0 14px;
+}
+
+.demo-plan-big > strong {
+  font-size: 16px;
+}
+
+.demo-plan-big.is-small > strong {
+  font-size: 14px;
+}
+
+.demo-plan-big > span,
+.demo-plan-head > span {
+  color: var(--mg-dim);
+  font-size: 12.5px;
+}
+
+.demo-plan-head {
+  display: grid;
+  gap: 2px;
+  height: 48px;
+  padding: 9px 12px 0;
+  box-sizing: border-box;
+}
+
+.demo-plan-head > strong {
+  white-space: nowrap;
+}

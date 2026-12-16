@@ -4,6 +4,14 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.238.0 (2026-12-16)
+
+- **`FrameMap`**, with `layLevel` and `layAlone` (moonglass-151, decision 0191): a map of frames that hold things, laid out
+  with the links between them. The big things first, joined by one arrow each way with a count; each opened where it stood
+  into a frame of what it is made of, and so on down; or one opened alone with the others small beside it. The app draws each
+  card and frame head; every change grows out of what was there, at once with calm motion. Taken whole from ArgoFab's plan in
+  levels, which may now import it from the kit.
+
 ## 0.237.0 (2026-12-16)
 
 - **A GPU surface says its colour space** (moonglass-174), so an app can show wide-gamut pictures: `acquire`, `acquireDevice` and

@@ -236,3 +236,4 @@ that exists, and this index to every entry with its status and date.
 | [0188](0188-a-map-of-places-fetches-nothing.md) | A map of places fetches nothing: its tiles are the app's to name | accepted | 2026-12-16 |
 | [0189](0189-what-holds-a-live-canvas-has-a-plain-ring.md) | What holds a canvas that draws has a plain ring, not the glow | accepted | 2026-12-16 |
 | [0190](0190-a-button-that-removes-is-plain-at-rest.md) | A button that removes is plain at rest, in the error ink only pointed at or with the keyboard | accepted | 2026-12-16 |
+| [0191](0191-a-map-of-frames-opened-in-place.md) | A map of frames that hold things is laid out by the kit and opened in place | accepted | 2026-12-16 |
