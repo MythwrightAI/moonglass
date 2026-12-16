@@ -1,0 +1,94 @@
+/*
+ * Printing (moonglass-165): while `printElement` prints, the page is its copy alone, in the colours it is seen in; labels laid
+ * on sheets, seen as the pages they print as, each page one sheet of paper.
+ */
+.mg-printing {
+  display: none;
+}
+
+@media print {
+  :root[data-printing] body > :not(.mg-printing) {
+    display: none !important;
+  }
+
+  :root[data-printing],
+  :root[data-printing] body {
+    height: auto;
+    overflow: visible;
+    background: none;
+  }
+
+  :root[data-printing] .mg-printing {
+    display: block;
+  }
+
+  .mg-printing,
+  .mg-printing * {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+}
+
+.mg-labelsheet {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.mg-labelsheet-bar {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.mg-labelsheet-said {
+  color: var(--mg-dim);
+  font-size: calc(12.5px * var(--mg-size));
+}
+
+.mg-labelsheet-room {
+  min-width: 0;
+}
+
+.mg-labelsheet-pages {
+  display: flex;
+  flex-direction: column;
+  gap: 8mm;
+}
+
+/* A sheet of paper, light as paper is, whatever the look. */
+.mg-labelsheet-page {
+  position: relative;
+  box-sizing: border-box;
+  overflow: hidden;
+  background: #fff;
+  color: #1b1b1f;
+  box-shadow: 0 0 0 1px var(--mg-line);
+}
+
+.mg-labelsheet-label {
+  position: absolute;
+  box-sizing: border-box;
+  overflow: hidden;
+  outline: 1px dashed rgba(0, 0, 0, 0.18);
+  outline-offset: -1px;
+}
+
+.mg-printing .mg-labelsheet-pages {
+  gap: 0;
+}
+
+.mg-printing .mg-labelsheet-page {
+  box-shadow: none;
+  break-after: page;
+}
+
+.mg-printing .mg-labelsheet-page:last-child {
+  break-after: auto;
+}
+
+.mg-printing .mg-labelsheet-label {
+  outline: none;
+}

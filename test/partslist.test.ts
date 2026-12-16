@@ -27,8 +27,8 @@ test('what agents asked of the list, in their own words, finds a part that does 
   // third, asked while an app was written, found 18 of 21.
   // fourth, of three more writing that app, 29 of 38.
   const [first, second, third, fourth] = [score(FIRST), score(SECOND), score(THIRD), score(FOURTH)];
-  assert.ok(first.found === 84 && first.of === 84 && first.false <= 3, JSON.stringify(first));
-  assert.ok(second.found >= 60 && second.of === 61 && second.false <= 1, JSON.stringify(second));
+  assert.ok(first.found === 85 && first.of === 85 && first.false <= 3, JSON.stringify(first));
+  assert.ok(second.found >= 62 && second.of === 63 && second.false <= 1, JSON.stringify(second));
   assert.ok(fourth.found >= 37 && fourth.of === 39 && fourth.false <= 1, JSON.stringify(fourth));
   assert.ok(third.found === 25 && third.of === 25 && third.false === 0, JSON.stringify(third));
 });
@@ -78,8 +78,8 @@ test('of two that do it as well, the one ready as a panel is first', () => {
 
 test('what an app calls and no component draws is in the list too, with where it is and the lines that use it', () => {
   const code = PARTS.filter((one) => one.code);
-  assert.deepEqual(code.map((one) => one.name), ['History', 'Menus', 'askSure', 'askWords', 'keptStore', 'localFiles', 'mountTemplate']);
+  assert.deepEqual(code.map((one) => one.name), ['History', 'Menus', 'askSure', 'askWords', 'keptStore', 'localFiles', 'mountTemplate', 'printElement']);
   assert.equal(findParts(PARTS, "keep the person's work in the browser")[0]?.part.name, 'keptStore');
   assert.equal(findParts(PARTS, 'an app of my own in the kit’s frame, with menus and panels')[0]?.part.name, 'mountTemplate');
-  for (const one of code) assert.match(readFileSync(join(import.meta.dirname, '..', one.file), 'utf8'), new RegExp(`export (function|class) ${one.name}\\b`));
+  for (const one of code) assert.match(readFileSync(join(import.meta.dirname, '..', one.file), 'utf8'), new RegExp(`export (async function|function|class) ${one.name}\\b`));
 });

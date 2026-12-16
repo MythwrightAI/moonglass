@@ -2756,3 +2756,20 @@ A line of code of the app's own is marked by `CodeView`'s `marks`: `[{ line: 4, 
 - An editor that hides the marks as they are written is the app's own, with `BlockMenu` and `FormatBar` (decision 0106).
 
 `test/markdowneditor.mjs`.
+
+## Printing a view, and labels on paper
+
+```tsx
+await printElement(view, { paper: 'letter', orientation: 'landscape' });
+<LabelSheet items={bins} label={{ width: 63.5, height: 38.1 }} gap={{ x: 2.5, y: 0 }} margin={7} draw={(bin) => <BinLabel bin={bin} />} />
+```
+
+- `printElement` prints one element and nothing round it, as it is seen: a copy as wide as it stands, smaller only where the paper
+  is narrower, with its canvases' pictures and its boxes' words, in the look's colours or with `look: 'light'` in its light one.
+  The copy stands only while the browser prints.
+- `paper` is `a4`, `a5`, `a3`, `letter` or `legal`, turned by `orientation`, with `margin` in millimetres round it.
+- `LabelSheet` lays its items on sheets, as many to a page as fit `gap` apart and `margin` from the edges, in the middle of
+  each, each label at its size in millimetres. It is seen as the pages it prints as, and Print prints them one sheet a page.
+- A canvas a GPU draws prints as it was last drawn only where it keeps its drawing; one drawn with the 2D canvas always does.
+
+`test/print.mjs`.

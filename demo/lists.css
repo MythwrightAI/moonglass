@@ -172,3 +172,47 @@
 .demo-curves > .mg-segmented {
   justify-self: start;
 }
+
+/* The Labels: the stock printed as it is seen, and the bins' labels on sheets. */
+.demo-labels-print {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+
+.demo-labels-stock {
+  justify-self: start;
+  padding: 10px 14px;
+  border: 1px solid var(--mg-line);
+  background: var(--mg-panel-solid);
+}
+
+.demo-labels-stock table {
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.demo-labels-stock th,
+.demo-labels-stock td {
+  padding: 4px 18px 4px 0;
+  text-align: left;
+}
+
+.demo-labels-stock th {
+  color: var(--mg-dim);
+  font-weight: 600;
+}
+
+.demo-labels-label {
+  display: grid;
+  gap: 2mm;
+  align-content: center;
+  height: 100%;
+  padding: 0 5mm;
+  font-size: 12px;
+}
+
+.demo-labels-label b {
+  font-size: 22px;
+  letter-spacing: 0.02em;
+}

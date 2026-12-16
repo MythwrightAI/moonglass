@@ -523,6 +523,9 @@ press adding and taking away, the arrows, Shift, + and Delete said, Tab along th
 `node test/markdowneditor.mjs` (a document in Markdown beside how it reads: written and kept, Bold by its keys and one undo, a
 list going on by Enter and ended, a heading from ¶, a task ticked where it reads, Write, Both and Read, a narrow room; the shot
 `markdown-editor`),
+`node test/print.mjs` (the stock printed as it is seen and nothing round it, on A4 turned and on Letter, gone once printed; labels on
+sheets of A4 at their size, printed a sheet a page in the light look; a canvas printed with what it shows; each read from a PDF;
+the shot `print-labels`),
 `node test/frozen.mjs` (a table frozen up to a column: what stays and what passes under it unseen, widened, by the keys, in a
 narrow room, undone; the shot `frozen-columns`),
 `node test/narrow.mjs` (the dock from 1440 to 600 px: the middle's least, panels giving way and put away, shown over it by a mark
@@ -537,7 +540,7 @@ a page to the dock's edges, and the Inbox's count gone once read; the shot `fram
 `node test/desktop.mjs` (the frame's desktop chrome as the desktop window frames the demo: nothing in a browser, the
 top claimed, the three buttons flush with the corner and no Tab stops, the palette's commands for them, drag regions, edges, maximised, macOS's room kept; and what the window adds to the page: links handed outside by a press alone, full screen and a file saved said) and
 `node test/shots.mjs` (the tabs in every look and the starter, into `docs/shots/`; look at them, and commit them).
-All one hundred and eighty-six use `src/check/browser.mjs`.
+All one hundred and eighty-seven use `src/check/browser.mjs`.
 
 **Shots are held to baselines** (0026): every shot a check takes is compared with its baseline in
 `docs/shots/baseline/` as a person sees it (anti-aliasing forgiven, canvases and running figures hidden), and the
@@ -569,7 +572,7 @@ never a deletion.
 - **Tiers on everything** (0008, 0004): a component's costly look is a token `src/styles/tiered.css` draws at `full` only, set by a look;
   calm motion (`data-motion="calm"`) makes every change instant on any tier.
 - **A dialog is registered** (0023): `app.dialogs` with its sections, drawn by `Workbench`, or `Dialog` for state the
-  app keeps; its sections as a whole page are `addSettingsPage` (0060), as Mythwright's System with `look: 'page'` (0127), a section's own `mark`, words beside its title `said` and several `panels` its data (0150). Colours of one's own are worn by `wearOwnColours` over the look in use, a loading screen is `.mg-booting` in the page and `booted()`, a find box over grouped offers is `FindOffers`, the dock's tabs one width by `tab-sizing` with a + where the app registers `tabs.new` and its lines in every tab's menu by `app.tabLines`, a column's menu's lines the app's by `columnMenu.lines`, a linked row a chip by a field's `kind: 'link'` (0151). **A thing is named by `tooltip()`** (a native `title` is drawn by the kit too); a row of choices glides
+  app keeps; its sections as a whole page are `addSettingsPage` (0060), as Mythwright's System with `look: 'page'` (0127), a section's own `mark`, words beside its title `said` and several `panels` its data (0150). Colours of one's own are worn by `wearOwnColours` over the look in use, a loading screen is `.mg-booting` in the page and `booted()`, a find box over grouped offers is `FindOffers`, the dock's tabs one width by `tab-sizing` with a + where the app registers `tabs.new` and its lines in every tab's menu by `app.tabLines`, a column's menu's lines the app's by `columnMenu.lines`, a linked row a chip by a field's `kind: 'link'` (0151). A view is printed as it is seen by `printElement`, and labels several to a sheet are a `LabelSheet` (moonglass-165). **A thing is named by `tooltip()`** (a native `title` is drawn by the kit too); a row of choices glides
   with `Glide` (every tab and section list has one mark that glides, 0047; `useGlide` for a row of a part's own), the
   keyboard drawn on the mark with `focus` where the choice follows the keys (0162). **Keyboard focus is a glow**,
   `--mg-focus-glow` (`--mg-focus-glow-inset` inside a box), a plain ring at flat and in forced colours; a part with a

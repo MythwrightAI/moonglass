@@ -4,6 +4,13 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.225.0 (2026-12-16)
+
+- **Printing** (moonglass-165): `printElement` prints one element of the page as it is seen and nothing round it, on A4, A5, A3,
+  Letter or Legal, upright or turned, with a margin; a view wider than the paper is made smaller to fit it. Its canvases print
+  what they show, and with `look: 'light'` it prints in the look's light colours. `LabelSheet` lays things on sheets several to a
+  page, each label at its size in millimetres, seen as the pages it prints as.
+
 ## 0.224.0 (2026-12-16)
 
 - **`MarkdownEditor`**: a document written in Markdown and kept (moonglass-165, decision 0187), beside how it reads, in its place,
