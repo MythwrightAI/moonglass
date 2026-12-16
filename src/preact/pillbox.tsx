@@ -60,6 +60,7 @@ function Tag({ word, onRemove }: { word: string; onRemove?: () => void }) {
   );
 }
 
+/** Several things chosen in a box as tags and put in order, others found or made by typing. */
 export function PillBox({ label, chosen, options = [], makes = false, ordered = false, hint, note, placeholder, focused = false, onChange }: PillBoxProps) {
   const id = useRef(`mg-pillbox-${++made}`).current;
   const [pills, setPills] = useState<Pills>(() => pillsBegun(chosen, options));

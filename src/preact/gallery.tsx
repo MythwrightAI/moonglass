@@ -60,6 +60,7 @@ export interface CardsProps {
   ruleRoom?: number;
 }
 
+/** Rows as a gallery of cards, or a list of one a line, with a cover picture where the app has one. @panel */
 export function Cards({ shown, colourAt, fields, title, label, list = false, picked = NOTHING_PICKED, onPick, onOpen, least = 0, width = CARD_WIDTH, room = GAP, gap: between = GAP, roomTop = room, fixed = false, cover, coverHeight = Math.round((width * 5) / 8), line: lineOf, bands = 'heads', ruleRoom = 18 }: CardsProps) {
   const box = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState({ width: 800, height: 400 });

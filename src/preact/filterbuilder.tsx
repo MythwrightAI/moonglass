@@ -134,7 +134,7 @@ function Group<L>({ join, parts, rule, fresh, onChange, disabled = false, none =
   );
 }
 
-/** The builder: its lines, how they are joined, each a rule of the app's boxes or a group of the same. */
+/** A filter built from rules a person adds: a field, how it compares and a value, joined by and or or, in groups. */
 export function FilterBuilder<L>(props: FilterBuilderProps<L>) {
   const held = useRef<HTMLDivElement>(null);
   return (

@@ -174,6 +174,7 @@ export interface OutlineProps {
   lineHeight?: number;
 }
 
+/** A side panel's tree of pages and places: opened, moved by a drag, pinned, with each line's menu. @panel */
 export function Outline({ source, label, onOpen, pinned = [], onPinned, recent: given, onRecent, fold = 'chevron', buttons = [], onRefused, expanded, onExpanded, show = {}, current: currentGiven, head, icon, guides, sideKeys = 'all', cursor: cursorGiven, onCursor, branchClick = 'open', onAction, tags = 'box', cursorMark = 'always', marks = 'read', indent = 'depth', insideSaid, tagInk = 'quiet', endOf, onIcon, iconChanges, iconOpen, sections = 'line', two = 'strong', lineMenu, pinnedOthers = [], lineHeight }: OutlineProps) {
   useHeard((heard) => (source.listen ? source.listen(heard) : () => {}));
   const had = source.nodes();

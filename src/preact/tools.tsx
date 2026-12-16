@@ -8,6 +8,7 @@ import { mac } from './palette.tsx';
 import { useHeard } from './workbench.tsx';
 import { tooltip } from '../core/tooltip.ts';
 
+/** A strip of an editor's tools, one in hand at a time, each with its glyph and key. */
 export function ToolStrip({ app, icon, label = 'Tools', vertical = false }: { app: MoonGlass; icon?: (tool: Tool) => ComponentChildren; label?: string; vertical?: boolean }) {
   useHeard((heard) => app.listen(heard));
   useHeard((heard) => app.tools.listen(heard));

@@ -56,6 +56,7 @@ function useAddresses(items: readonly Viewable[]): string[] {
   return made;
 }
 
+/** Files seen whole over the page: a picture zoomed, a video or a sound played, a PDF, a CSV as a table, text. */
 export function Viewer({ items, at, open, onAt, onClose, look, acts }: ViewerProps) {
   const addresses = useAddresses(items);
   const panel = useRef<HTMLDivElement>(null);

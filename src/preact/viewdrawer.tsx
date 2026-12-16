@@ -43,6 +43,7 @@ export interface ViewDrawerProps {
 
 const PLAIN_SIZE = 380;
 
+/** A drawer over a view with one thing's details: it slides in from an edge beside the rest, its width dragged. */
 export function ViewDrawer({ at, onClose, label, edge = 'right', size = PLAIN_SIZE, onSize, least = DRAWER_LEAST, closes, closeKey, head, foot, class: own, children }: ViewDrawerProps) {
   const panel = useRef<HTMLElement>(null);
   const opener = useRef<HTMLElement | null>(null);

@@ -32,6 +32,7 @@ let made = 0;
 
 const KEYS: Record<string, 'up' | 'down' | 'home' | 'end'> = { ArrowUp: 'up', ArrowDown: 'down', Home: 'home', End: 'end' };
 
+/** Settings as lines, each a name, a few words and its value or switch, opening to what it has under it. @panel */
 export function SettingsLines({ label, groups, at = null, app, look }: SettingsLinesProps) {
   const lines = linesOf(groups);
   // The choices' menu, one for the list, read as it opens: its context is the line's id.

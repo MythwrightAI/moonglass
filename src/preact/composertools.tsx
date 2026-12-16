@@ -81,6 +81,7 @@ const RULE = 13;
 /** ¶ and its ▾. */
 const KINDS_WIDTH = 36;
 
+/** The row of formatting buttons over a composer: bold, italic, a link, code, a quote and lists. */
 export function ComposerTools({ tools: given, groups, use, disabled, kinds, kind = null, onKind }: ComposerToolsProps) {
   const tools = groups ? groups.flat() : (given ?? []);
   const row = useRef<HTMLDivElement>(null);

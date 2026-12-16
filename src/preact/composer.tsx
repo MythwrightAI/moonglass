@@ -143,6 +143,7 @@ interface Attached {
 let next = 1;
 let offerLists = 0;
 
+/** A box to write a message in: it grows, takes files by a paste or a drop, offers names after `@`, and sends. */
 export function Composer({ onSend, placeholder = 'Write a message', label = 'Message', accept, actions = [], disabled = false, onText, initial = '', rows = 8, mayBeEmpty = false, end, look = 'plain', offers, triggers = ['@', '/'], recall, clearAtOnce = false, tools = false, layout = 'inline', emoji = false, wide = false, onWide, second, onFiles, noFiles }: ComposerProps) {
   const barred = layout === 'bar';
   const toolList: readonly FormatTool[] = tools === true ? (barred ? BAR_TOOLS : FORMAT_TOOLS) : tools || [];

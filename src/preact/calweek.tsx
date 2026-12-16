@@ -43,6 +43,7 @@ interface Held {
   to: When | null;
 }
 
+/** Rows on a week's or a day's hours, dragged to another time or day. @panel */
 export function WeekView({ shown, colourAt, date, title, label, span, focused, onFocused, today, onOpen, onMove }: WeekProps) {
   const HOUR = useRowHeight(44);
   const days = spanDays(focused, span);

@@ -313,7 +313,10 @@ const sideways = (event: WheelEvent) => {
   event.preventDefault();
 };
 
-/** A thing's views as tabs, each with its layout's icon, the one shown in the text's ink with a line under it. */
+/**
+ * A thing's views as tabs, each with its icon. A thing's views as tabs, each with its layout's icon, the one shown
+ * in the text's ink with a line under it.
+ */
 export function ViewTabs({ label, tabs, at, onPick, menu, renaming, onRenamed, onAdd, addMenu, addLabel = 'New view', end, onDrop, start, look = 'views' }: ViewTabsProps) {
   const list = (
     <div class="mg-viewtabs" data-look={look === 'views' ? undefined : look} role="tablist" aria-label={look === 'views' ? `${label}: views` : label} onWheel={sideways}>

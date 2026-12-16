@@ -9,6 +9,7 @@ import { mac } from './palette.tsx';
 import { useHeard } from './workbench.tsx';
 import { tooltip } from '../core/tooltip.ts';
 
+/** Play, pause, step, a speed and a place along a length of time: the bar under anything that plays. */
 export function TransportBar({ model, app, prefix = 'transport', label = 'Playback' }: { model: TransportModel; app?: MoonGlass; prefix?: string; label?: string }) {
   useHeard((heard) => model.listen(heard));
   const bindings = app?.bindings() ?? [];

@@ -26,6 +26,7 @@ function bodyAt(app: MoonGlass, address: string): Body | null {
   return (tab && app.views.get(tab)?.body) || null;
 }
 
+/** One thing more beside what a tab shows, such as a row's record, opened by a link and walked by its own trail. */
 export function TabPeek({ app, tab, shown }: { app: MoonGlass; tab: string; shown: boolean }) {
   useHeard((heard) => app.peeks.listen((one) => one === tab && heard()));
   // Its head's controls are a token (gap 49): the trail's, or a close alone at the left, with a way back where there is

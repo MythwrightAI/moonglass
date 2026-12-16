@@ -22,6 +22,7 @@ export interface TreeProps {
   from?: string;
 }
 
+/** A tree of things inside things, such as folders, layers or a scene: opened, chosen and walked by the keys. @panel */
 export function TreeView({ nodes, selection, label, open: first = [], filterable = false, onActivate, from = 'tree' }: TreeProps) {
   useHeard((heard) => selection.listen(heard));
   const [open, setOpen] = useState<Set<string>>(() => new Set(first));

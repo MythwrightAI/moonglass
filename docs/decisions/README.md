@@ -225,3 +225,4 @@ that exists, and this index to every entry with its status and date.
 | [0177](0177-a-preview-box-and-a-choice-with-it.md) | A preview box, and a choice with a live preview beside it | accepted | 2026-12-15 |
 | [0178](0178-a-tour-waits-for-next.md) | A tour waits for Next | accepted | 2026-12-15 |
 | [0179](0179-the-backdrops-controls.md) | The backdrop's controls, opened by a key no list says | accepted | 2026-12-15 |
+| [0180](0180-one-list-of-every-part.md) | One list of every part, written from the code | accepted | 2026-12-15 |

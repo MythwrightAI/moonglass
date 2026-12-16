@@ -319,6 +319,7 @@ def main() -> int:
         tests = sorted(str(path.relative_to(ROOT)) for path in (ROOT / "test").glob("*.test.ts"))
         gates += [
             run("types", [str(modules() / ".bin" / "tsc"), "--noEmit", "-p", "."], ".bin/tsc"),
+            run("parts", ["node", "scripts/parts.mjs", "--check"], ".bin/tsc"),
             run("tests", ["node", "--test", *tests], "preact"),
             window,
         ]

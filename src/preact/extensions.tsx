@@ -12,7 +12,10 @@ import { useHeard } from './workbench.tsx';
 
 const sentence = (error: unknown) => (error instanceof Error ? error.message : String(error));
 
-/** The extensions offered. `empty` is what is said where there are none: words, or what the app draws, as how one comes to be there. */
+/**
+ * The extensions an app offers, each turned on or off with its settings. The extensions offered. `empty` is what is
+ * said where there are none: words, or what the app draws, as how one comes to be there. @panel
+ */
 export function ExtensionsView({ app, empty = 'No extensions are offered here.' }: { app: MoonGlass; empty?: ComponentChildren }) {
   useHeard((heard) => {
     const unlisten = [app.extensions.listen(heard), app.extensions.available.listen(heard), app.settings.listen(heard), app.settingValues.listen(heard)];

@@ -78,6 +78,10 @@ const firstWhole = (laid: LaidLines, top: number) => {
   return laid.tops[at]! < top && at + 1 < laid.tops.length ? at + 1 : at;
 };
 
+/**
+ * A channel's messages: long, followed at its foot, days and new ones marked, older ones fetched, each with its
+ * acts. @panel
+ */
 export function MessageList(props: MessageListProps) {
   const { source, label, lastRead, me, marks, resolveImage, onLink, actions = [], onThread, threadOf, thread, empty, parts, initials, reveal, time = messageTime } = props;
   useHeard((heard) => (source.listen ? source.listen(heard) : () => {}));

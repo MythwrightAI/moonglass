@@ -240,6 +240,7 @@ export function InPlace({ app, tab, address, children }: { app: MoonGlass; tab: 
   return <PlaceContext.Provider value={{ app, tab, address }}>{children}</PlaceContext.Provider>;
 }
 
+/** A view of the app with what it keeps as it is left: its scroll, what was open, what is unsaved. */
 export function ViewFrame({ app, tab, shown, children }: { app: MoonGlass; tab: string; shown: boolean; children: ComponentChildren }) {
   const holder = useRef<HTMLDivElement>(null);
   const trail = app.places.trail(app.places.addressOf(tab));

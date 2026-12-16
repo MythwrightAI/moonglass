@@ -42,7 +42,10 @@ const placed = (box: Box) => ({ left: `${box.x}px`, top: `${box.y}px`, width: `$
 
 const SIDE_WORDS: Record<Handle, string> = { nw: 'top left corner', n: 'top', ne: 'top right corner', e: 'right side', se: 'bottom right corner', s: 'bottom', sw: 'bottom left corner', w: 'left side' };
 
-/** The marks of a design canvas, on its plane. */
+/**
+ * What is drawn over a design canvas: the box round what is chosen with its handles, guides and gaps as things are
+ * moved.
+ */
 export function CanvasMarks({ zoom = 1, hover = null, selected = [], handles = true, guides = [], gaps = [], drop = null, onHandle, children }: CanvasMarksProps) {
   const one = selected.length === 1 ? selected[0]! : null;
   return (

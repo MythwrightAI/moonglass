@@ -50,6 +50,10 @@ export interface FigureTableProps {
   rowsAs?: 'fixed' | 'fit' | 'middle' | 'least' | 'list';
 }
 
+/**
+ * A table of figures to read and compare: grouped heads, figures lined up, a bar for each one's share of the
+ * longest. @panel
+ */
 export function FigureTable({ label, columns, rows, keyOf, empty, across, rowsAs = 'fixed' }: FigureTableProps) {
   const grouped = columns.some((one) => one.group);
   const groups = grouped ? headGroups(columns.map((one) => one.group)) : [];

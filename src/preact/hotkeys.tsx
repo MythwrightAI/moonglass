@@ -22,6 +22,7 @@ interface Asking {
 
 const said = (keys: string) => keysOf([{ keys, command: '_', context: 'anywhere', layer: 'own' }], '_', mac)[0] ?? keys;
 
+/** The page where a person changes the app's keys: each command's keys recorded, clashes said, put back, exported. @panel */
 export function HotkeysPage({ app }: { app: MoonGlass }) {
   useHeard((heard) => app.listen(heard));
   useHeard((heard) => app.commands.listen(heard));

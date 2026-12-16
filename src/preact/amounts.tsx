@@ -29,7 +29,10 @@ export interface AmountBarProps {
   said?: AmountSaid;
 }
 
-/** The bar in parts, and under it each part's name and amount, and the room left. */
+/**
+ * How much of a whole is used, as a bar in named parts with the room left: a disk, memory or a plan's limit. The
+ * bar in parts, and under it each part's name and amount, and the room left.
+ */
 export function AmountBar({ label, parts, total, warnAt, nearSaid = 'Nearly full.', fullSaid = 'Full.', said = bytesSaid }: AmountBarProps) {
   const { shares, used, left } = sharesOf(parts, total);
   const level = levelOf(used, total, warnAt);
@@ -82,7 +85,10 @@ export interface BreakdownProps {
   said?: AmountSaid;
 }
 
-/** What takes the room, line by line, the largest first: a line that opens is what it is made of. ↑ ↓ → ← as any tree. */
+/**
+ * What takes the room, line by line, the largest first, each opening to what it is made of. What takes the room,
+ * line by line, the largest first: a line that opens is what it is made of. ↑ ↓ → ← as any tree.
+ */
 export function Breakdown({ label, kept, sorts, open: first = [], said = bytesSaid }: BreakdownProps) {
   const [open, setOpen] = useState<ReadonlySet<string>>(() => new Set(first));
   const id = useId();
@@ -173,7 +179,7 @@ export interface FreeUpProps {
   said?: AmountSaid;
 }
 
-/** The list to tick, what it comes to as it changes, and then how it goes. */
+/** Free up space: a list to tick with what each frees and costs to make again, then how the freeing goes. */
 export function FreeUp({ offers, onFree, freeing = null, onClose, label = 'Free up space', none = 'Nothing here can be freed without losing something of yours.', said = bytesSaid }: FreeUpProps) {
   const [ticked, setTicked] = useState<ReadonlySet<string>>(() => new Set(offers.filter((one) => one.ticked).map((one) => one.id)));
   const sum = freedBy(offers, ticked);
@@ -282,7 +288,7 @@ export interface StorageSectionProps {
   children?: ComponentChildren;
 }
 
-/** Storage as a section of an app's settings: the bar, when it was counted, Free up space, and what takes the room. */
+/** Storage as a section of an app's settings: the bar, when it was counted, Free up space, and what takes the room. @panel */
 export function StorageSection({ label = 'Storage', total, parts, kept, counted, onCount, offers, freeing = null, onFree, onFreed, sorts, warnAt, nearSaid, fullSaid, said = bytesSaid, children }: StorageSectionProps) {
   const [open, setOpen] = useState(false);
   const opener = useRef<HTMLButtonElement>(null);

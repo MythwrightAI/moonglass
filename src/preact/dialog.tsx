@@ -54,6 +54,7 @@ function focusAt(sheet: HTMLElement | null): FocusAt {
   return sheet?.contains(active) ? 'inside' : 'elsewhere';
 }
 
+/** A dialog over the page for a question or a form, the keyboard kept inside it until it is closed. */
 export function Dialog(props: DialogProps) {
   const { open, onClose, label, size = 'medium', scrimCloses = true, sections = [], section, look = 'usual' } = props;
   const plain = look === 'plain';

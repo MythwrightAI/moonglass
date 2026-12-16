@@ -4,6 +4,18 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.200.0 (2026-12-15)
+
+One list of every part, written from the code, that an agent can search (moonglass-158, decision 0180).
+
+- **`docs/parts.json`**: each of the 175 parts, with what it is for in a line, what it is given and what it tells the app
+  (each option's type and what is said of it), the few lines that use it, its picture where there is one, and whether it
+  stands as a whole panel. `scripts/parts.mjs` writes it in half a second from the compiler's declarations.
+- **`findParts(parts, asked)`** (`src/core/parts.ts`) answers in a person's words, the best first, and answers nothing where
+  no part does it. `node scripts/parts.mjs --find "rows on a calendar"` does the same at a prompt.
+- A gate, `parts`: the list is what the code says, and no exported part is without its line or a use of it. 79 parts had no
+  line, and have one.
+
 ## 0.199.0 (2026-12-15)
 
 A drawer's button may collapse it to its edge in place of closing it (moonglass-162, for ArgoFab's argofab-88).

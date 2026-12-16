@@ -107,6 +107,10 @@ interface Drawn {
   marks: { x: number; y: number; key: string }[];
 }
 
+/**
+ * A chart of several series on two axes: lines, areas, bars or points, zoomed, panned, its series turned on and
+ * off. @panel
+ */
 export function Plot(props: PlotProps) {
   const { title, labels = [], series, kind = 'line', log = false, points = [], width: asked = 560, height: tall = 200, head = true, legend = 'buttons', ticks = 'auto', whole = false, tickUnit = false, labelsAt = 'three', xSaid, xTime = false, xName, yName, colourBy, tools, pad: padGiven, bar = false, app, onLog, held, onKeep, onChoose } = props;
   const figure = useRef<HTMLElement>(null);

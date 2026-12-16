@@ -51,6 +51,7 @@ export function addSettingsPage(app: MoonGlass, options: SettingsPageOptions): (
   return () => away.forEach((one) => one());
 }
 
+/** The app's settings as a whole page: sections down the left, each with an address. */
 export function SettingsPage({ app, dialog, path, view, look = 'dialog', title: titled }: { app: MoonGlass; dialog: string; path: string; view: string; look?: 'dialog' | 'page'; title?: string }) {
   const paged = look === 'page';
   useHeard((heard) => app.dialogs.listen(heard));

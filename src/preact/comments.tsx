@@ -85,6 +85,7 @@ function chosenIn(root: HTMLElement): { start: number; end: number } | null {
   return { start: offset(range.startContainer, range.startOffset), end: offset(range.endContainer, range.endOffset) };
 }
 
+/** Comments in the margin of a plain text: words are chosen, commented on, answered and resolved. @panel */
 export function CommentedText({ text, source, label, people, offers, me, onOpens }: CommentedTextProps) {
   useHeard((heard) => (source.listen ? source.listen(heard) : () => {}));
   const words = useRef<HTMLDivElement>(null);

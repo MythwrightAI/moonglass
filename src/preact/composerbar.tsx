@@ -196,6 +196,7 @@ export interface ComposerBarProps {
   disabled?: boolean;
 }
 
+/** A composer's bar of buttons under its words, the least used going into a menu where it is narrow. */
 export function ComposerBar({ room, has, tools, use, attach, send, emoji, onEmoji, wide, onWide, second, onSecond, secondReady, secondIdle = false, disabled }: ComposerBarProps) {
   const bar = useRef<HTMLDivElement>(null);
   const dropped = barDropped(useFolded(bar, room, has), has);

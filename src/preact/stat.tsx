@@ -7,6 +7,10 @@ import { Sparkline } from './charts.tsx';
 // As a project's tile (`look="tile"`, gap 116, Mythwright's project page): its label, the figure at 22 px with its unit,
 // and its words cut to one line under it; a button where it opens something (`onOpen`). With `ground="panel"` (gap 157,
 // Mythwright's Measurements) on the panel's ground with a line round it.
+/**
+ * One figure large with its name, what it means, a small line of its past and whether it is good: a dashboard's
+ * tile.
+ */
 export function StatTile({ label, value, unit, sentence, values, tone, ground = 'raised', look, onOpen }: { label: string; value: string | number; unit?: string; sentence?: string; values?: readonly number[]; tone?: 'good' | 'warn' | 'bad'; ground?: 'raised' | 'panel'; look?: 'tile'; onOpen?: () => void }) {
   const tile = look === 'tile';
   const inside = (

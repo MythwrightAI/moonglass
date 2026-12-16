@@ -74,6 +74,7 @@ export const FitContext = createContext<{ level: FitLevel; opened: boolean; open
 
 const CHEVRONS = { before: 'M10.25 3.5 5.75 8l4.5 4.5', after: 'M5.75 3.5 10.25 8l-4.5 4.5' };
 
+/** One slide at a time, such as a question, a step or a page, gone between with a soft move and by the arrows. */
 export function SlideStage({ at, onGo, label, drift = SLIDE_DRIFT, column, nav, names, fit, foot, firstLine, upper, navAt, footWidth, footScroll, class: own, children }: SlideStageProps) {
   const slides = toChildArray(children);
   const stage = useRef<HTMLDivElement>(null);

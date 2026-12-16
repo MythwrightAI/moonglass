@@ -108,6 +108,7 @@ export interface IconPickerProps {
 type Shelf = 'emoji' | 'icons';
 type Offered = { id: string; called: string; face: ComponentChildren; own?: boolean };
 
+/** Icons and emoji to choose one from for a page or a thing, found by a word, in a colour. */
 export function IconPicker({ open, anchor, called, icons, drawIcon = glyphDrawn, chosen, emoji = false, own = [], tints = ICON_TINTS, removeSays = 'Remove the icon', onChoose, onClose }: IconPickerProps) {
   const id = useRef(`mg-iconpick-${++made}`).current;
   const was = emoji ? pageIconOf(chosen, tints) : null;

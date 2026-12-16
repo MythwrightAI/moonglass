@@ -42,6 +42,7 @@ const Mark = ({ d }: { d: string }) => (
 const RENAME = 'M10.5 3.5l2 2-7 7H3.5v-2zM9 5l2 2';
 const REMOVE = 'M4 4l8 8M12 4l-8 8';
 
+/** The options of a choice field edited: named, coloured, put in order, added and taken away. */
 export function OptionsList({ label, options, colours = TONE_COLOURS, edits = false, onOrder, onAdd, onRename, onRemove, onColour, onAbout }: OptionsListProps) {
   const [carried, setCarried] = useState<{ order: string[]; at: number } | null>(null);
   const [renaming, setRenaming] = useState<{ from: string; to: string } | null>(null);

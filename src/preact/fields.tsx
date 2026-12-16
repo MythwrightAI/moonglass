@@ -24,7 +24,7 @@ function useId(given?: string): string {
 }
 
 /**
- * A field: its label, the control (given the label's id, `aria-describedby` and `aria-invalid`), and under it the
+ * A form's field: its label, the control (given the label's id, `aria-describedby` and `aria-invalid`), and under it the
  * sentence saying what is wrong (`problem`, as an alert) or a hint. As a form draws it (`look="form"`, decision 0077):
  * the label in the words' ink at 600, a mark the kit draws where it is to be answered (`required`), and its help
  * between the label and the control.
@@ -198,7 +198,10 @@ export interface Choice<T extends string> {
   group?: string;
 }
 
-/** A select that looks like a field: a button showing the choice, a list below it by the arrows, letters and Enter. */
+/**
+ * One choice from a list that opens under a field. A select that looks like a field: a button showing the choice, a
+ * list below it by the arrows, letters and Enter.
+ */
 export function Select<T extends string>({ value, options, onChange, label, id, disabled, ...rest }: { value: T; options: readonly (T | Choice<T>)[]; onChange: (value: T) => void; label: string; id?: string; disabled?: boolean; 'aria-describedby'?: string; 'aria-invalid'?: boolean }) {
   const choices = options.map((one) => (typeof one === 'string' ? { value: one, label: one } : one));
   const [open, setOpen] = useState(false);
@@ -490,7 +493,7 @@ export function DateField({ value, onChange, onProblem, label, today = new Date(
 }
 
 /**
- * A colour field: a swatch and the colour as hex, and a picker below (the swatch, or Alt+↓): a square of saturation
+ * A colour picked or typed: a swatch and the colour as hex, and a picker below (the swatch, or Alt+↓): a square of saturation
  * and value moved by the pointer or the arrows (Shift a tenth), a hue slider, the swatches offered. With `alpha`
  * (moonglass-100) a transparency strip too, the colour taken and given with it (`#rrggbbaa`, or `rgba()` where it was
  * written so) over a checkerboard where it is see-through; a colour with none stays as it is written. `opened` starts

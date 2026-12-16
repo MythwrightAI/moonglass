@@ -25,6 +25,10 @@ Python's standard library, git and node, with TypeScript borrowed as the README 
   version stays below 1.0 until the owner says otherwise (2026-12-12): after 0.9 come 0.10, 0.11 and on, and the gate
   refuses a major version of 1 or more; lifting it is a decision entry with the owner's word and removing that line;
 - **types**: `tsc --noEmit` over `src/`, `demo/`, `examples/`, `starter/` and `test/`, strict;
+- **parts**: `docs/parts.json`, the list of every part that an agent searches (0180), is what the code says. A component
+  exported from `src/preact/index.ts` or `src/nav/index.ts` has a line over its function saying what it is for, in the
+  words a person would ask by, `@panel` where it stands as a whole panel, and is used once at the head of its file, in
+  `docs/parts.md` or in the demo. Then `node scripts/parts.mjs` writes the list again; commit it;
 - **tests**: `node --test test/*.test.ts`, the core's tests (node strips the types itself);
 - **window**: the desktop window's crate (`desktop/`): `cargo fmt --check`, clippy with every warning an error, and its
   tests, offline. Where there is no cargo, it says so and passes.

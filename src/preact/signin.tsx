@@ -69,7 +69,7 @@ export interface SignInProps {
   waysHeight?: number;
 }
 
-/** A sign-in page: the app's head, what is said first, a refusal, and its ways in, each answered by the app. */
+/** A sign-in page: the app's head, what is said first, a refusal, and its ways in, each answered by the app. @panel */
 export function SignIn({ title, mark, beside, intro, refused, ways, way: first, onSubmit, onAddress, waiting = 'One moment', label = 'Sign in', waysHeight }: SignInProps): JSX.Element {
   const [way, setWay] = useState(first ?? ways[0]?.id ?? '');
   const [values, setValues] = useState<Record<string, string>>({});

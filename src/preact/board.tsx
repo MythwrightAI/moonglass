@@ -55,7 +55,7 @@ interface Moving {
   index: number;
 }
 
-/** The board: its columns and their cards, the keyboard and the pointer moving them. */
+/** The board: its columns and their cards, the keyboard and the pointer moving them. @panel */
 export function Board({ source, label, face, names = {}, onOpen, onRefused, query = '', columns: look = 'boxed', fit = 'fixed', count: countAt = 'name', columnMenu, gap = CARD_GAP }: BoardProps) {
   const [, redraw] = useState(0);
   const [picked, setPicked] = useState<string | null>(null);

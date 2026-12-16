@@ -40,6 +40,7 @@ export interface ThemeSamplesProps {
   children?: ComponentChildren;
 }
 
+/** Themes to choose from, each a small card in its own colours. */
 export function ThemeSamples({ label, groups, value, onChoose, words = { used: 'In use', use: 'Use it' }, children }: ThemeSamplesProps): JSX.Element {
   const holder = useRef<HTMLDivElement>(null);
   // The arrows go along the cards in their order through the groups; Enter and Space choose, as any button.

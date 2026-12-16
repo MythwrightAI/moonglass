@@ -63,6 +63,7 @@ const GRIP = (
   </svg>
 );
 
+/** The grip and + beside a block of a page: dragged to move it, pressed for its menu or a new one. */
 export function BlockHandle({ blocks, at = null, onAdd, onMenu, onMove, room }: BlockHandleProps) {
   const box = useRef<HTMLDivElement>(null);
   const fit = room === undefined ? 'both' : handleFit(room, tallOf(box.current));
@@ -174,6 +175,7 @@ export interface OtherWriter {
   chosen?: readonly { left: number; top: number; right: number; bottom: number }[];
 }
 
+/** Where other people's carets and choices are in a text written together, each with a name. */
 export function LiveCarets({ others }: { others: readonly OtherWriter[] }) {
   return (
     <div class="mg-live-carets" aria-hidden="true">

@@ -29,6 +29,7 @@ const MANY = 6;
 const NEW_TAB = 'tabs.new';
 const mac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform);
 
+/** Tabs in a row over what they show: chosen, closed, moved by a drag, and scrolled where they do not fit. */
 export function TabStrip({ app, group, icon }: { app: MoonGlass; group: Group; icon?: (glyph: string) => ComponentChildren }) {
   const strip = useRef<HTMLDivElement>(null);
   const [fade, setFade] = useState({ left: false, right: false });
@@ -203,9 +204,10 @@ function TabList({ app, group, icon, shown, done, pick }: { app: MoonGlass; grou
 }
 
 /**
- * A segmented control: two to five views of one thing (Map, List, Chart of the same data), not documents, so none
- * closes, moves or overflows. A radio group to a screen reader; ← and → (and ↑ ↓) choose. Its one mark glides from the
- * choice before to the one now (decision 0023), at once with calm motion or at flat.
+ * One of two to five choices side by side in one control. A segmented control: two to five views of one thing (Map,
+ * List, Chart of the same data), not documents, so none closes, moves or overflows. A radio group to a screen
+ * reader; ← and → (and ↑ ↓) choose. Its one mark glides from the choice before to the one now (decision 0023), at
+ * once with calm motion or at flat.
  */
 export function Segmented<T extends string>({
   label,

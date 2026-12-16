@@ -218,6 +218,10 @@ const widthOf = (widths: readonly number[], laid: Laid) => {
 };
 const idOf = (label: string) => label.replace(/[^A-Za-z0-9_-]/g, '-');
 
+/**
+ * A table of rows and columns that stays fast at any length: scrolled, sorted, its cells edited by the keys, its
+ * columns widened. @panel
+ */
 export function TableView(props: TableViewProps) {
   const { source, label, onChoose, chosen: asked, follow = false, onWidths, app, headMenu, headPress, picked = NOTHING_PICKED, onPick, onOpen } = props;
   const { onAddField, foot, cell: drawCell, headIcon, rowMenu, rowMenuContext, rowTools = [], bandCount, sub, subTone, bandRows, cards, toolsPinned, openButton, under: rowUnder, underLead } = props;

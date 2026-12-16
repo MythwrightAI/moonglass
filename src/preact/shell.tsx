@@ -37,6 +37,7 @@ export interface RailButton {
   name: string;
 }
 
+/** The narrow strip of buttons down the window's side that opens the app's views and places. */
 export function Rail({ app, items, end = [], icon, mark = true }: { app: MoonGlass; items: readonly RailItem[]; end?: readonly RailButton[]; icon?: (name: string) => ComponentChildren; mark?: boolean }) {
   useHeard((heard) => app.listen(heard));
   const bindings = app.bindings();

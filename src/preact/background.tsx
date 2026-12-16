@@ -31,7 +31,7 @@ export interface BackgroundWorkProps {
   label?: string;
 }
 
-/** The mark alone has what it opens: put it in the window's status line. */
+/** A small mark in the status line while the app works in the background, opening what runs and how to turn it down. */
 export function BackgroundWork({ items, choice, onChoose, words, pauses, pause, onPause, pausedSaid, details, always = false, label = 'Background work' }: BackgroundWorkProps) {
   const [open, setOpen] = useState(false);
   const button = useRef<HTMLButtonElement>(null);

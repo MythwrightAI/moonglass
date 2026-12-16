@@ -142,6 +142,10 @@ export interface ColumnMenu {
   lines?: (field: Field, kit: readonly MenuItem[]) => readonly MenuItem[];
 }
 
+/**
+ * A table with views of it: each its own filter, sort, groups and layout as a table, board, gallery, list or
+ * calendar. @panel
+ */
 export function TableViews({ app, source, label, views: given, onViews, onOpen, today, bar = 'words', onNew, newLabel = 'New', icons, table: look, bodies, onShown, footOf, newItems, editing, columnLines, layoutLook, columnMenu }: TableViewsProps) {
   // Each table's menus are its own, so two tables drawn at once never answer for each other.
   const menus = useMemo(() => ({ column: `mg.column-${++made}`, view: `mg.view-${made}`, add: `mg.view-add-${made}`, sort: `mg.view-sort-${made}`, made: `mg.view-new-${made}`, group: `mg.view-group-${made}` }), []);

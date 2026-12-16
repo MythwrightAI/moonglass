@@ -62,7 +62,7 @@ export interface ColourPickerProps {
   square?: Ref<HTMLDivElement>;
 }
 
-/** The picker's body: the square, the hue, the transparency where `alpha`, and the swatches. */
+/** A colour picked from a square and a hue, with its transparency and swatches. */
 export function ColourPicker({ picked, value, alpha, swatches = [], onSwatch, onLeave, square }: ColourPickerProps) {
   const { hsv, a, set } = picked;
   const fromPointer = (event: PointerEvent) => {

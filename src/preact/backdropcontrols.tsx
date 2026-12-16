@@ -49,6 +49,7 @@ function kept(keep: string | null): BackdropSet {
   }
 }
 
+/** The small panel that changes the backdrop while the app runs, opened by a key no list says. */
 export function BackdropControls({ app, keys = 'alt+shift+b', turnOn, start = false, keep = 'moonglass-backdrop' }: BackdropControlsProps) {
   const [open, setOpen] = useState(start);
   useHeard((heard) => backdropControl.listen(heard));

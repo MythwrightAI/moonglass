@@ -55,6 +55,7 @@ export interface EmojiPickerProps {
   onRemove?: (item: EmojiItem) => void;
 }
 
+/** Emoji to choose from, found by a word, the recent ones first, in groups, with the app's own. */
 export function EmojiPicker({ label, own = [], recent: given, onRecent, onChoose, onClose, look, onAdd, adding, onRemove }: EmojiPickerProps) {
   const id = useRef(`mg-emoji-${++made}`).current;
   const [typed, setTyped] = useState('');
@@ -236,6 +237,7 @@ export interface ReactionsProps {
   onRemoveEmoji?: EmojiPickerProps['onRemove'];
 }
 
+/** Emoji put on what somebody said: how many and who, pressed to add or take back one's own. */
 export function Reactions({ label, reactions, me, onToggle, own = [], recent, onRecent, adding = true, pickerLook, onAddEmoji, pickerAdding, onRemoveEmoji }: ReactionsProps) {
   // Drawn at once as the reader turns one; the app's reactions again once it has answered, or put back where refused.
   const [shown, setShown] = useState<readonly Reaction[] | null>(null);

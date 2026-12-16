@@ -53,6 +53,10 @@ export function searchEverything(app: MoonGlass, words: string): boolean {
   return true;
 }
 
+/**
+ * A search of the whole app at once, whatever it lets be found, grouped, with filters typed among the words
+ * (Ctrl+Shift+F).
+ */
 export function SearchEverything({ app, today }: { app: MoonGlass; today?: string }) {
   const [open, setOpen] = useState(false);
   const [typed, setTyped] = useState('');

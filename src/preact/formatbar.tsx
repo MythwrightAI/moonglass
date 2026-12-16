@@ -62,6 +62,7 @@ export function InkFace({ side, ink, swatch = false }: { side: InkSide; ink: Wor
   );
 }
 
+/** The bar of formatting over words chosen in an editor: bold, a link, colours, and what kind of block it is. */
 export function FormatBar({ words, tools, onTool, onPutAway, onBack, link = null, onLink, onLinkPutAway, label = 'Chosen words' }: FormatBarProps) {
   const bar = useRef<HTMLDivElement>(null);
   const [opened, setOpened] = useState<{ id: string; byKeys: boolean } | null>(null);

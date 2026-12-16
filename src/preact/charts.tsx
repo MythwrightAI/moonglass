@@ -6,6 +6,7 @@ import { useState } from 'preact/hooks';
 import type { Box } from '../core/charts.ts';
 import { barsOf, linePath, nearest, scaleOf, sparkPath } from '../core/charts.ts';
 
+/** A tiny line of how a figure has gone, to stand beside it in a row or a tile. */
 export function Sparkline({ values, width = 80, height = 18, label }: { values: readonly number[]; width?: number; height?: number; label: string }) {
   const last = values.at(-1);
   return (
@@ -33,6 +34,7 @@ export interface ChartProps {
 
 const BOX: Box = { width: 320, height: 104, left: 34, right: 46, top: 8, bottom: 16 };
 
+/** A small chart of one run of figures, as a line or bars, with a line to hold them against. */
 export function Chart({ title, values, labels, reference, unit = '', kind = 'line', digits = 0, colour = 'var(--mg-accent)', empty = 'No samples yet' }: ChartProps) {
   const [at, setAt] = useState<number | null>(null);
   const n = values.length;

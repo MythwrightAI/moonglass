@@ -158,7 +158,7 @@ const frames = (count: number) => new Promise<void>((done) => {
 const aroundLit = (lit: readonly TourBox[], room: { width: number; height: number }) =>
   `path(evenodd, "M0 0H${room.width}V${room.height}H0Z${lit.map((one) => `M${one.x - 4} ${one.y - 4}h${one.width + 8}v${one.height + 8}h${-(one.width + 8)}Z`).join('')}")`;
 
-/** The tour, played: the light, the pointer and the card over the page, until it is done or left. */
+/** A guided tour over a page: each step lights what it speaks of, with a card beside it, waiting for Next. */
 export function TourPlayer({ tour, page, over, onEnd, onStep, label = 'A guided tour', autoplay = false, onAutoplay }: TourPlayerProps) {
   const [state, setState] = useState<TourState>(() => tourBegun(autoplay));
   // Read, or used: while the pointer is on the card, or the keyboard on something in it, Autoplay waits.

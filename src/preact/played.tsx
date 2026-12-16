@@ -40,6 +40,7 @@ export interface FramedPlayerProps {
   may?: readonly FrameMay[];
 }
 
+/** A page's simulation played in a frame, with play, a speed and a place in time under it. */
 export function FramedPlayer({ word, id, label, src, html, tallest, told, app, prefix, policy, may }: FramedPlayerProps) {
   const frame = useRef<HTMLIFrameElement>(null);
   const full = useFullScreen();
@@ -118,6 +119,7 @@ function useSince(since: number | undefined): number | null {
   return since === undefined ? null : Math.max(0, now - since);
 }
 
+/** What stands where a thing is being made or could not be: its stages, how long so far, and an act. */
 export function Standing({ children, tone = 'making', act, stages, since }: StandingProps) {
   const took = useSince(since);
   return (

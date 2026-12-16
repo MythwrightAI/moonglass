@@ -61,6 +61,7 @@ export interface PlotBarProps {
   onToggle: (series: number) => void;
 }
 
+/** A plot's bar of tools: zoom, pan, a log scale, its series, its points as CSV and the plot saved as a picture. */
 export function PlotBar({ app, width, level, dragging, axes, log, logs, full, fulls, series, told, start, act, onLevel, onToggle }: PlotBarProps) {
   const [menu, setMenu] = useState<'series' | 'more' | null>(null);
   const row = useRef<HTMLDivElement>(null);

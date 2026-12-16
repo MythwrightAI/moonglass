@@ -5,6 +5,7 @@ import { glyphDrawing } from './glyphpaths.ts';
 
 export { GLYPH_NAMES, glyphDrawing } from './glyphpaths.ts';
 
+/** One of the kit's line icons by its name, drawn in the ink of the words round it. */
 export function Glyph({ name, path }: { name: string; path?: string }) {
   const drawn = path === undefined ? glyphDrawing(name) : { d: path };
   return (

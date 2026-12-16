@@ -92,7 +92,7 @@ export interface RunGraphProps {
   empty?: ComponentChildren;
 }
 
-/** A run's steps as a graph laid out left to right in the order they ran, with their list beside it. */
+/** A run's steps as a graph from left to right in the order they ran, with their list beside it. */
 export function RunGraph({ app, steps, needs = [], label, now: given, chosen: asked, onChoose, size = NODE_SIZE, empty }: RunGraphProps) {
   const now = given ?? Date.now();
   const layout = useMemo(() => layOutRun(steps, needs, now), [steps, needs, now]);

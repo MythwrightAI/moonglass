@@ -58,6 +58,7 @@ function Line({ tokens, marks }: { tokens: readonly CodeToken[]; marks: Readonly
   return <>{out}</>;
 }
 
+/** Code shown or edited, coloured by its language, with line numbers and a search. @panel */
 export function CodeView({ text: given, lang = '', label, editable = false, onChange, find = true, tall, head, look = 'box' }: CodeViewProps) {
   const paged = look === 'page';
   // What is shown: the app's text, or what the person typed since.

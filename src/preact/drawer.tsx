@@ -91,6 +91,7 @@ function focusAt(panel: HTMLElement | null): FocusAt {
   return panel?.contains(active) ? 'inside' : 'elsewhere';
 }
 
+/** A side menu or a sheet that slides in over the page from an edge. */
 export function Drawer(props: DrawerProps) {
   const { open, onClose, label, modal = true, scrimCloses = true, closer = true } = props;
   const panel = useRef<HTMLDivElement>(null);

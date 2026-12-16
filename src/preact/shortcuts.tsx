@@ -8,6 +8,7 @@ import { effective, fits, isListed, keysOf } from '../core/commands.ts';
 import { mac } from './palette.tsx';
 import { keepFocus, Presence } from './presence.tsx';
 
+/** The sheet of every keyboard shortcut, searched by name or keys, that `?` opens. */
 export function ShortcutsSheet({ app }: { app: MoonGlass }) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');

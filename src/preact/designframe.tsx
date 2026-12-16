@@ -40,7 +40,10 @@ export interface CanvasFrameProps {
   whole?: boolean;
 }
 
-/** A design canvas's frame: its bar, the layers, the board and the side. */
+/**
+ * The frame of a design editor: its bar, the layers at the left, the board in the middle and the inspector at the
+ * right. @panel
+ */
 export function CanvasFrame({ title, middle, end, layers, side, sideLabel = 'Insert and inspect', children, whole = false }: CanvasFrameProps) {
   return (
     <div class="mg-canvas-frame">
@@ -112,7 +115,7 @@ function Lines({ nodes, depth, chosen, onChoose, mark }: { nodes: readonly Layer
 
 const MARK = (_node: LayerNode, depth: number) => (depth === 0 ? '#' : '▫');
 
-/** The layers of a design canvas: its frames and their nodes, every line a button. */
+/** The layers of a design: its frames and what is in them, hidden, locked, named and chosen. @panel */
 export function LayersTree({ layers, chosen, onChoose, mark = MARK, head, heading = 'Layers' }: LayersTreeProps) {
   const nav = useRef<HTMLElement>(null);
   return (
@@ -151,7 +154,7 @@ export interface InsertTilesProps {
   heading?: string;
 }
 
-/** What can be put in, as tiles. */
+/** What can be put into a design or a page, as tiles to press or drag. */
 export function InsertTiles({ tiles, onInsert, heading = 'Insert' }: InsertTilesProps) {
   return (
     <section class="mg-canvas-insert" aria-label={heading}>

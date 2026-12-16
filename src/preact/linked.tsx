@@ -5,6 +5,7 @@
 import type { Cell, Field } from '../core/windowed.ts';
 import { linkedIds } from '../core/cells.ts';
 
+/** A cell's links to rows of another table, as chips that open them. */
 export function LinkedRows({ field, value }: { field: Field; value: Cell | undefined }) {
   const ids = linkedIds(value);
   if (!ids.length) return null;

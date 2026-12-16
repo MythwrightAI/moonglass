@@ -19,6 +19,7 @@ export interface FilesProps {
   stamp?: unknown;
 }
 
+/** Files opened from where the app may reach them: this computer, or a store an extension adds, its folder listed. @panel */
 export function FilesView({ app, onOpen, accept, stamp }: FilesProps) {
   useHeard((heard) => app.fileSources.listen(heard));
   const sources = app.fileSources.list();
