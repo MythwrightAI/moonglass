@@ -3,8 +3,8 @@
 // every command to having keys, and screenshots at given sizes. moon glass's own frame check uses them; an app
 // imports them by path.
 //
-// playwright-core is borrowed from the node_modules the build borrows (MOONGLASS_NODE_MODULES, else Mythwright's
-// client beside this repository). The browser is the Chromium BROWSER names, or the newest headless shell in
+// playwright-core is read from the node_modules the build reads (MOONGLASS_NODE_MODULES, else this repository's own,
+// declared in package.json). The browser is the Chromium BROWSER names, or the newest headless shell in
 // Playwright's cache; BROWSER_LIBS names directories of shared libraries it needs, colon-separated. Without a GPU,
 // Chromium draws WebGL2 in software (SwiftShader) at a fraction of a real machine's rate. It offers WebGPU only with
 // `--enable-unsafe-webgpu` and only to a secure page (127.0.0.1 is one); with that flag alone a device opens but is
@@ -20,8 +20,8 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const here = dirname(fileURLToPath(import.meta.url));
 
-/** Where node's modules are borrowed from. */
-export const modules = process.env.MOONGLASS_NODE_MODULES ?? resolve(here, '../../../mythwright-app/ui/node_modules');
+/** Where node's modules are read from: this repository's own (moonglass-180), or the folder MOONGLASS_NODE_MODULES names. */
+export const modules = process.env.MOONGLASS_NODE_MODULES ?? resolve(here, '../../node_modules');
 
 async function browserPath() {
   if (process.env.BROWSER) return process.env.BROWSER;

@@ -1,18 +1,19 @@
 #!/bin/sh
 # Bundles the demo into dist/ with esbuild.
 #
-# Nothing is installed here: esbuild, preact and three (for src/three, the optional three.js module) are borrowed, read only, from Mythwright's client checked out beside
-# this repository (../mythwright-app/ui/node_modules), until moon glass is allowed dependencies of its own. Point
+# esbuild, preact and three (for src/three, the optional three.js module) are this repository's own, declared in
+# package.json and locked in package-lock.json, read from ./node_modules (filled by `npm ci`, or by
+# `node scripts/fill-node-modules.mjs <folder>` copying from a node_modules that has them; moonglass-180). Point
 # MOONGLASS_NODE_MODULES at another node_modules that has them to build from elsewhere.
 #
 #   ./build            bundle once, minified
 #   ./build --watch    bundle again on every change, for working on it
 set -eu
 here=$(cd "$(dirname "$0")" && pwd)
-modules=${MOONGLASS_NODE_MODULES:-$here/../mythwright-app/ui/node_modules}
+modules=${MOONGLASS_NODE_MODULES:-$here/node_modules}
 for need in .bin/esbuild preact three/build/three.webgpu.js; do
   if [ ! -e "$modules/$need" ]; then
-    echo "build: $modules/$need is not there; check out Mythwright's client beside this repository, or set MOONGLASS_NODE_MODULES." >&2
+    echo "build: $modules/$need is not there; fill node_modules (npm ci, or node scripts/fill-node-modules.mjs <folder>), or set MOONGLASS_NODE_MODULES." >&2
     exit 1
   fi
 done

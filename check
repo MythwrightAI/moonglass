@@ -4,8 +4,8 @@
   ./check          every gate
   ./check --fast   only the gates that build nothing: the ledger, sizes, the budget and the version
 
-Python's standard library, git, node, and the TypeScript compiler borrowed from Mythwright's client checked out
-beside this repository (MOONGLASS_NODE_MODULES names another): nothing to install. Each gate prints one line, with what is wrong under it when it fails, and
+Python's standard library, git, node, and the TypeScript compiler from this repository's own node_modules, declared
+in package.json and locked (MOONGLASS_NODE_MODULES names another). Each gate prints one line, with what is wrong under it when it fails, and
 the last line says whether the whole gate passed. AGENTS.md says why each gate is here.
 """
 import csv
@@ -271,16 +271,17 @@ def version(_: list[str]) -> tuple[str, list[str]]:
 
 
 def modules() -> Path:
-    """Where node's modules are borrowed from: Mythwright's client beside this repository, until moon glass may have
-    dependencies of its own."""
-    return Path(os.environ.get("MOONGLASS_NODE_MODULES", ROOT.parent / "mythwright-app" / "ui" / "node_modules"))
+    """Where node's modules are read from: this repository's own, declared in package.json and locked (moonglass-180),
+    or the folder MOONGLASS_NODE_MODULES names."""
+    return Path(os.environ.get("MOONGLASS_NODE_MODULES", ROOT / "node_modules"))
 
 
 def run(name: str, command: list[str], wants: str):
     def gate(_: list[str]) -> tuple[str, list[str]]:
         if not (modules() / wants).exists():
-            return "", [f"{modules() / wants} is not there: check out Mythwright's client beside this repository, or "
-                        "set MOONGLASS_NODE_MODULES to a node_modules that has typescript and preact"]
+            return "", [f"{modules() / wants} is not there: fill node_modules (npm ci, or "
+                        "node scripts/fill-node-modules.mjs <folder> copying from one that has them), or set "
+                        "MOONGLASS_NODE_MODULES to a node_modules that has typescript and preact"]
         began = time.monotonic()
         done = subprocess.run(command, cwd=ROOT, capture_output=True, text=True)
         took = f"{time.monotonic() - began:.1f} s"

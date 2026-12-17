@@ -278,9 +278,13 @@ layer.dispose();
 
 ## Build, serve and try it
 
-Nothing is installed here. Until moon glass is allowed dependencies of its own, it **borrows esbuild, TypeScript, three (for `src/three` and the demo's 3D view),
-preact and the type declarations, read only, from Mythwright's client checked out beside this repository**
-(`../mythwright-app/ui/node_modules`). Set `MOONGLASS_NODE_MODULES` to point at another `node_modules` that has them.
+moon glass's tools are its own (moonglass-180): **esbuild, TypeScript, three (for `src/three` and the demo's 3D view),
+preact, node's type declarations and playwright-core are declared in `package.json`, each at one version, and locked in
+`package-lock.json`**, read from `./node_modules`. Fill it with `npm ci` where downloading is allowed, or with
+`node scripts/fill-node-modules.mjs <folder>`, which copies each locked package from another `node_modules` that holds it
+at the same version and downloads nothing. Set `MOONGLASS_NODE_MODULES` to read from another `node_modules` instead.
+The lockfile holds the platform packages of this machine (Linux on x64) for esbuild and TypeScript; `npm ci` elsewhere
+fetches its own.
 
 ```sh
 ./build          # bundles the demo into dist/

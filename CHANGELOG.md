@@ -4,6 +4,19 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.246.0 (2026-12-17)
+
+- **moon glass stands on its own tools** (moonglass-180): preact 11.2.0, three 0.187.0, typescript 7.0.2, esbuild 0.28.2,
+  @types/node 24.19.2 and playwright-core 1.65.0 are declared in `package.json` and locked in `package-lock.json`, and
+  the build, the gate, the browser checks, the parts list, the template script and the bench read them from
+  `./node_modules`, no longer from Mythwright's old client beside this repository. `MOONGLASS_NODE_MODULES` still names
+  another folder.
+- `scripts/fill-node-modules.mjs <folder>` fills `./node_modules` from the lockfile by copying each package from a folder
+  that holds it at the locked version, downloading nothing; `npm ci` does the same where downloading is allowed.
+- The starter's build and tsconfig read moon glass's own `node_modules` beside the app.
+- `test/ownmodules.test.ts`: nothing but the history reaches the old client's `node_modules`, and the lockfile says what
+  `package.json` declares.
+
 ## 0.245.0 (2026-12-17)
 
 - **A message's links are drawn as the app says** (gap 310): `MessageList links` hands each message's `Prose` the app's way of

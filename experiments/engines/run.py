@@ -38,7 +38,7 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent.parent
 OUT = HERE / "out"
 SNAPSHOT = HERE / "snapshot"
-MODULES = Path(os.environ.get("MOONGLASS_NODE_MODULES", ROOT.parent / "mythwright-app/ui/node_modules"))
+MODULES = Path(os.environ.get("MOONGLASS_NODE_MODULES", ROOT / "node_modules"))
 LIBS = ROOT.parent / "mythwright-app/target/tools/browser-libs/extracted/usr/lib/x86_64-linux-gnu"
 PLAYWRIGHT = Path.home() / ".cache/ms-playwright"
 

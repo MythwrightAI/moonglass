@@ -9,8 +9,8 @@
 //   node scripts/template.mjs --list                 every template, its panels and options
 //   node scripts/template.mjs --find "an NLE for trailers"
 //
-// esbuild is borrowed, read only, from Mythwright's client beside this repository (MOONGLASS_NODE_MODULES names
-// another node_modules), as ./build borrows it. Nothing is downloaded.
+// esbuild is read from this repository's own node_modules (MOONGLASS_NODE_MODULES names another), as ./build reads
+// it. Nothing is downloaded.
 
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -25,7 +25,7 @@ import { sheetInfo } from '../src/templates/sheet/info.ts';
 import { videoInfo } from '../src/templates/video/info.ts';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const MODULES = process.env.MOONGLASS_NODE_MODULES ?? resolve(ROOT, '../mythwright-app/ui/node_modules');
+const MODULES = process.env.MOONGLASS_NODE_MODULES ?? resolve(ROOT, 'node_modules');
 
 /** Each template: its data, the module and export of its parts, and its own styles. */
 const TEMPLATES = {
@@ -134,7 +134,7 @@ let esbuild;
 try {
   esbuild = require('esbuild');
 } catch {
-  fail(`esbuild is not in ${MODULES}; check out Mythwright's client beside this repository, or set MOONGLASS_NODE_MODULES.`);
+  fail(`esbuild is not in ${MODULES}; fill node_modules (npm ci, or node scripts/fill-node-modules.mjs <folder>), or set MOONGLASS_NODE_MODULES.`);
 }
 const from = (path) => `./${relative(ROOT, join(ROOT, path)).split('\\').join('/')}`;
 const [script, styles] = await Promise.all([

@@ -1,12 +1,13 @@
 #!/bin/sh
 # A build to copy into an app beside moonglass (rename it build): esbuild and preact (and three, for a 3D view) are
-# borrowed, read only, from Mythwright's client checked out beside both; NODE_PATH lets esbuild find them from moon
-# glass's sources too. Code splitting keeps three in a chunk of its own, loaded when its view is first shown.
+# read, read only, from moon glass's own node_modules beside it (APP_NODE_MODULES names another); NODE_PATH lets
+# esbuild find them from moon glass's sources too. Code splitting keeps three in a chunk of its own, loaded when its
+# view is first shown.
 set -eu
 here=$(cd "$(dirname "$0")" && pwd)
-modules=${APP_NODE_MODULES:-$here/../mythwright-app/ui/node_modules}
+modules=${APP_NODE_MODULES:-$here/../moonglass/node_modules}
 for need in .bin/esbuild preact; do
-  [ -e "$modules/$need" ] || { echo "build: $modules/$need is not there; check out Mythwright's client beside this repository." >&2; exit 1; }
+  [ -e "$modules/$need" ] || { echo "build: $modules/$need is not there; fill moon glass's node_modules (npm ci there), or set APP_NODE_MODULES." >&2; exit 1; }
 done
 [ -f "$here/../moonglass/src/core/app.ts" ] || { echo "build: moon glass is not beside this repository (../moonglass)." >&2; exit 1; }
 mkdir -p "$here/dist"

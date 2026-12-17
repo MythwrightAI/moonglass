@@ -24,7 +24,7 @@ const read = (path) => readFileSync(join(ROOT, path), 'utf8');
 function declared(work) {
   const out = mkdtempSync(join(tmpdir(), 'moonglass-parts-'));
   try {
-    const modules = process.env.MOONGLASS_NODE_MODULES ?? join(ROOT, '..', 'mythwright-app', 'ui', 'node_modules');
+    const modules = process.env.MOONGLASS_NODE_MODULES ?? join(ROOT, 'node_modules');
     spawnSync(join(modules, '.bin', 'tsc'), ['-p', '.', '--noEmit', 'false', '--declaration', '--emitDeclarationOnly', '--outDir', out], { cwd: ROOT });
     if (!existsSync(join(out, 'src', 'preact', 'index.d.ts'))) throw new Error(`The compiler wrote no declarations: is it under ${modules}? MOONGLASS_NODE_MODULES names another folder.`);
     return work(join(out, 'src'));

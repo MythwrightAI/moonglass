@@ -9,7 +9,7 @@ import { pathToFileURL } from 'node:url';
 import vm from 'node:vm';
 
 const ROOT = join(import.meta.dirname, '..');
-const modules = process.env.MOONGLASS_NODE_MODULES ?? join(ROOT, '..', 'mythwright-app', 'ui', 'node_modules');
+const modules = process.env.MOONGLASS_NODE_MODULES ?? join(ROOT, 'node_modules');
 const skip = existsSync(join(modules, 'esbuild')) ? false : 'esbuild is not there';
 
 interface Built {

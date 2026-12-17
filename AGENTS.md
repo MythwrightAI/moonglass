@@ -12,7 +12,8 @@ How to work on this repository. It holds itself to the discipline Mythwright hol
 ./check --fast   # the gates that build nothing
 ```
 
-Python's standard library, git and node, with TypeScript borrowed as the README says. It runs:
+Python's standard library, git and node, with TypeScript from the repository's own `node_modules` as the README says.
+It runs:
 
 - **ledger**: every entry of `docs/decisions/` has the template's sections and a status of `accepted`, `proposed` or
   `superseded by` an entry that exists, and the README's index lists every entry with its status and date;
@@ -709,8 +710,10 @@ never a deletion.
 
 ## Rules of the repository
 
-- Never download or install anything without the owner's word. Tools are borrowed, read only, from Mythwright's
-  client beside this repository; nothing here writes into it.
+- Never download or install anything without the owner's word. The tools are this repository's own (moonglass-180):
+  declared in `package.json` at one version each, locked in `package-lock.json`, read from `./node_modules`, which
+  `npm ci` fills where downloading is allowed and `node scripts/fill-node-modules.mjs <folder>` fills by copying from a
+  `node_modules` that holds them. Nothing reaches another repository's `node_modules` (`test/ownmodules.test.ts`).
 - No CI of GitHub's: pipelines are run through Mythwright's own events.
 - Written as if public: nothing personal in a commit or a file. Keys go in `~/.config`, never here.
 - Ideas are ported from Mythwright's client and Argo (read only) as contracts, without their history.

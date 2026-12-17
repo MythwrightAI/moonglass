@@ -2,11 +2,7 @@
   "extends": "../../tsconfig.json",
   "compilerOptions": {
     "types": [],
-    "typeRoots": [],
-    "paths": {
-      "preact": ["../../../mythwright-app/ui/node_modules/preact"],
-      "preact/*": ["../../../mythwright-app/ui/node_modules/preact/*"]
-    }
+    "typeRoots": []
   },
   "include": ["page.tsx", "../../src"],
   "exclude": []
