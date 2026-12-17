@@ -4,6 +4,18 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.243.0 (2026-12-17)
+
+- **FrameCanvas's settle and WebGL2's large layers, as decision 0111's second review asks** (moonglass-137, items 1 and
+  3): `src/core/settling.ts` draws a settle the largest first, as many layers a frame as are guessed to fit in about 8 ms
+  and never none, the guess learned from each slice's time; `src/core/pieces.ts` cuts the part of a layer in sight on
+  the target's grid (2,048) and packs the pieces into the target one pixel for one, a scissor box each, so a layer
+  larger than the target never blurs. Neither is exported yet: `FrameCanvas` (moonglass-12) is their first user.
+- canvas-mix's harness: `+budget8` (with `+costN`) settles by time, and `run.mjs` counts what the settles miss apart
+  from the steps (`settle missed`), for the measurements item 2 asks on the owner's screen.
+- Decision 0111 amended, still proposed: the settle by time, the pieces, and other browsers and systems checked once
+  the engine is in.
+
 ## 0.242.0 (2026-12-17)
 
 - **A press on a control of any widget role is the control's** (argofab-123): the backdrop's inspector took a press on a

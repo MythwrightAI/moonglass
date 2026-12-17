@@ -7,7 +7,8 @@
 //       [--memory '<command>'] [--caps] [--trace] [--seen] [--rich] [--fence] [--only phases]
 //
 // `ck` is way c with every picture kept once drawn (`keep=1`), the others' release as they leave the window. A way may
-// carry flags after a `+` (moonglass-71): `lazy`, `dom` (dom=virtual), `previewN`, `levels`, `sliceN`, and on WebGL2
+// carry flags after a `+` (moonglass-71): `lazy`, `dom` (dom=virtual), `previewN`, `levels`, `sliceN`, `budgetN` (a
+// settle bounded by N ms, moonglass-137) with `costN` (a slice's fixed cost, ms), and on WebGL2
 // `fixed` (with `targetN`, its size), `pool` or `bitmap` (gl=); `c+lazy+dom+preview512` is one way. `--trace` reads Chrome's own trace while each phase of steps
 // runs: the frames the display compositor drew and swapped (`Display::DrawAndSwap`), and the compositor's frames dropped
 // (`PipelineReporter`), between the page's marks. A gap of requestAnimationFrame's says when the page's own frame began,
@@ -62,6 +63,8 @@ function wayOf(spec) {
     else if (flag === 'dom') query.set('dom', 'virtual');
     else if (/^preview\d+$/.test(flag)) query.set('preview', flag.slice(7));
     else if (/^slice\d+$/.test(flag)) query.set('slice', flag.slice(5));
+    else if (/^budget\d+$/.test(flag)) query.set('budget', flag.slice(6));
+    else if (/^cost\d+$/.test(flag)) query.set('fixed', flag.slice(4));
     else if (flag === 'levels') query.set('levels', '1');
     else if (/^target\d+$/.test(flag)) query.set('target', flag.slice(6));
     else if (['fixed', 'pool', 'bitmap'].includes(flag)) query.set('gl', flag);
@@ -357,7 +360,7 @@ const gpuGrew = (m) => {
   const during = [m?.ready, m?.zoomed, m?.animated, m?.toured].map((one) => one?.[key]).filter((one) => one != null);
   return during.length && m.before?.[key] != null ? +(Math.max(...during) - m.before[key]).toFixed(1) : null;
 };
-console.log(`\nway rung    frames  open  pan p95 w/gap  zoom live w  move gap  settle w/hitch  anim1/10/30 w p95  peak MB  GPU MB  export  missed  failed`);
+console.log(`\nway rung    frames  open  pan p95 w/gap  zoom live w  move gap  settle w/hitch  anim1/10/30 w p95  peak MB  GPU MB  export  missed  settle missed  failed`);
 for (const run of results.runs) {
   const g = run.gesture;
   const moveGap = g?.legs ? Math.max(...g.legs.map((leg) => leg.moving.gaps?.p95 ?? 0)) : null;
@@ -365,8 +368,11 @@ for (const run of results.runs) {
   const gpuMb = gpuGrew(run.memory);
   // Vsyncs with no swap over every phase of steps, where the trace was read.
   const missed = [run.pan, run.zoomLive, run.gesture, ...Object.values(run.animate ?? {}), run.tour].reduce((sum, one) => sum + (one?.presented?.steps?.missed ?? 0), 0);
+  // And over every settle apart (moonglass-137): a settle in one frame, as the WebGL2 rung is recommended, shows its
+  // misses here, not among the steps'.
+  const settleMissed = g?.presented?.settle?.missed ?? null;
   console.log(
-    `${run.way}${run.keep ? 'k' : ' '}${run.flags ? `+${run.flags}` : ''}  ${run.rung.padEnd(7)}${cell(run.frames, 6)}${cell(run.openMs, 6)}${cell(run.pan ? `${run.pan.work?.p95}/${run.pan.gaps?.p95}` : null, 15)}${cell(run.zoomLive?.work?.p95, 13)}${cell(moveGap, 10)}${cell(g?.settleWorst ? `${g.settleWorst.work}/${g.settleWorst.hitch}` : null, 16)}${cell(anim, 19)}${cell(run.state?.peakHeldMB, 9)}${cell(gpuMb, 8)}  ${run.export ? (run.export.ok ? 'yes' : 'no') : '—'}  ${cell(trace ? missed : null, 6)}  ${run.failed ?? ''}`,
+    `${run.way}${run.keep ? 'k' : ' '}${run.flags ? `+${run.flags}` : ''}  ${run.rung.padEnd(7)}${cell(run.frames, 6)}${cell(run.openMs, 6)}${cell(run.pan ? `${run.pan.work?.p95}/${run.pan.gaps?.p95}` : null, 15)}${cell(run.zoomLive?.work?.p95, 13)}${cell(moveGap, 10)}${cell(g?.settleWorst ? `${g.settleWorst.work}/${g.settleWorst.hitch}` : null, 16)}${cell(anim, 19)}${cell(run.state?.peakHeldMB, 9)}${cell(gpuMb, 8)}  ${run.export ? (run.export.ok ? 'yes' : 'no') : '—'}  ${cell(trace ? missed : null, 6)}  ${cell(trace ? settleMissed : null, 13)}  ${run.failed ?? ''}`,
   );
 }
 console.log(`written to ${out}`);

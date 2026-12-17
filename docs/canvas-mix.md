@@ -380,9 +380,12 @@ vsyncs with no swap over every phase of steps.
 **`FrameCanvas` takes way c on WebGPU, virtualized**: each GPU layer a `<canvas>` inside its frame's HTML, in its
 z-order, configured from one device as it comes into sight with premultiplied alpha and unconfigured as it leaves. A pan
 moves the page and draws only what comes into sight; a zoom scales the old pictures, draws a layer coming into sight at
-most 512 pixels a side, and redraws those in sight 150 ms after it rests, four a frame, the largest first, at a scale
-held to half-octave steps (moonglass-71). Selection, snapping (`core/snapping.ts`) and undo stay the board's data, and
+most 512 pixels a side, and redraws those in sight 150 ms after it rests, the largest first, at a scale held to
+half-octave steps (moonglass-71), as many a frame as are guessed to fit in about 8 ms rather than four
+(moonglass-137, `src/core/settling.ts`; `+budget8` in the harness). Selection, snapping (`core/snapping.ts`) and undo stay the board's data, and
 an export draws a frame's HTML with each layer put in as a picture in its place, the clone given back its fields'
 values, its scroll, its blobs and every stylesheet. The WebGL2 rung draws through one context into a target of a fixed
 size, 2,048 a side, and copies each picture out cropped into its layer's 2D canvas, a settle in one frame rather than in
-slices; the 2D canvas stays the last rung. Way a is kept for what lies under a whole board.
+slices (the target's picture counted in a slice's fixed cost, so the budget slices it only where it runs long); a layer
+larger than the target is drawn only where it is seen, in pieces of the target's side one pixel for one, each under a
+scissor of its own (moonglass-137, `src/core/pieces.ts`). The 2D canvas stays the last rung. Way a is kept for what lies under a whole board.

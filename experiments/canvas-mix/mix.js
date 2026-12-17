@@ -6,7 +6,8 @@
 // to steps of a half octave, so a zoom redraws a layer only as it crosses one), &slice=6 (a settle drawing at most
 // this many layers a frame, the largest first) and, on WebGL2, &gl=bitmap|fixed|pool (how one context's pictures reach
 // the layers: a bitmap handed over, a target of a fixed size copied out cropped, or a pool of contexts lent), with
-// &target=2048 the fixed target's side.
+// &target=2048 the fixed target's side; and since moonglass-137 &budget=8 (a settle drawing as many layers a frame as
+// are guessed to fit in that many milliseconds, `src/core/settling.ts`).
 //
 //   a  separate planes: one GPU canvas under the whole board, the HTML over it, never interleaved
 //   b  a <canvas> for each GPU layer inside the frame's HTML, each with a context of its own (a device each on WebGPU)
@@ -35,6 +36,28 @@ const preview = Number(asked.get('preview') ?? 0);
 const slice = Number(asked.get('slice') ?? 0);
 const glWay = asked.get('gl') ?? 'bitmap';
 const levels = asked.get('levels') === '1';
+// budget=8 (moonglass-137): a settle bounded by time, not by a count of layers; &fixed=3 what a slice costs before its
+// layers (the wait in the GPU process; on WebGL2's fixed target, its picture taken too).
+const budget = Number(asked.get('budget') ?? 0);
+const SETTLE_START = { fixed: Number(asked.get('fixed') ?? 3), mega: 0.7 };
+// src/core/settling.ts's sliceOf and paceAfter, as plain JavaScript for a page with no build: the layers due the
+// largest first, as many as the guess fits in the budget and never none; and the guess's cost a megapixel learned.
+const megaOf = (one) => (one.w * one.h) / 1e6;
+function sliceOf(list, pace) {
+  const order = list.map((one, i) => ({ one, i })).sort((a, b) => megaOf(b.one) - megaOf(a.one) || a.i - b.i).map(({ one }) => one);
+  let [taken, cost] = [0, pace.fixed];
+  while (taken < order.length) {
+    const more = pace.mega * megaOf(order[taken]);
+    if (taken > 0 && cost + more > budget) break;
+    [cost, taken] = [cost + more, taken + 1];
+  }
+  return order.slice(0, taken);
+}
+function paceAfter(pace, drawn, ms) {
+  const mega = drawn.reduce((sum, one) => sum + megaOf(one), 0);
+  if (!(mega > 0 && Number.isFinite(ms))) return pace;
+  return { fixed: pace.fixed, mega: pace.mega + 0.3 * (Math.max(0, ms - pace.fixed) / mega - pace.mega) };
+}
 const dpr = window.devicePixelRatio || 1;
 const stage = document.getElementById('stage');
 const world = document.getElementById('world');
@@ -272,7 +295,7 @@ async function makePainter() {
    * `most` (a settle in slices) draws at most that many of the layers due, the largest first, and says how many are left.
    * A layer coming into sight while a zoom moves (`stale: 'keep'`) is drawn at the preview's size where there is one.
    */
-  const frame = async ({ stale = 'redraw', animate = 0, t = 0, most = Infinity } = {}) => {
+  const frame = async ({ stale = 'redraw', animate = 0, t = 0, most = Infinity, pace = null } = {}) => {
     mount();
     const here = arts.filter((one) => onScreen(one.frame));
     const seen = new Set(here);
@@ -283,11 +306,11 @@ async function makePainter() {
       const [w, h] = !one.held && stale === 'keep' && preview ? wanted(one.frame, preview) : wanted(one.frame);
       if (moving.has(one) || !one.held || (stale === 'redraw' && (w !== one.bw || h !== one.bh))) list.push({ one, t: moving.has(one) ? t : 0, w, h });
     }
-    const due = Number.isFinite(most) ? list.sort((a, b) => b.w * b.h - a.w * a.h).slice(0, most) : list;
+    const due = pace ? sliceOf(list, pace) : Number.isFinite(most) ? list.sort((a, b) => b.w * b.h - a.w * a.h).slice(0, most) : list;
     if (due.length) await kit.draw(due);
     for (const { one, w, h } of due) [one.held, one.bw, one.bh] = [true, w, h];
     peakHeld = Math.max(peakHeld, held());
-    return { drawn: due.length, inSight: here.length, left: list.length - due.length };
+    return { drawn: due.length, inSight: here.length, left: list.length - due.length, due };
   };
   const layer = (id) => {
     const one = byId.get(id);
@@ -697,11 +720,15 @@ window.phases = {
       let drawn = 0;
       let inSight = 0;
       performance.mark('mix-settle-begin');
-      // With slice=N a settle is drawn N layers a frame, the largest first, until none is left.
+      // With slice=N a settle is drawn N layers a frame, the largest first, until none is left; with budget=8, as many
+      // a frame as are guessed to fit in that many milliseconds, the guess learned from each slice (moonglass-137).
+      let pace = budget ? { ...SETTLE_START } : null;
       for (;;) {
         const began = performance.now();
-        const settled = await painter.frame(slice ? { most: slice } : {});
-        works.push(performance.now() - began);
+        const settled = await painter.frame(pace ? { pace } : slice ? { most: slice } : {});
+        const took = performance.now() - began;
+        works.push(took);
+        if (pace) pace = paceAfter(pace, settled.due, took);
         drawn += settled.drawn;
         inSight = settled.inSight;
         if (!settled.left) break;

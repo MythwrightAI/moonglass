@@ -26,6 +26,13 @@ coming into sight during a zoom, pictures held to half-octave levels and settles
 fixed target copied out cropped, and a pool of contexts), the non-D3D12 paths, hiding the page and a realistic export
 were finished on the RTX in a second sitting (`results/2026-12-15-71-*.json`).
 
+Amended again (moonglass-137), still proposed, as the analyst's second review asks: it accepts with conditions, and
+building may begin. A layer larger than WebGL2's target is drawn in pieces cropped to what is seen (`src/core/pieces.ts`);
+a settle is bounded by time, not by four layers (`src/core/settling.ts`); the harness counts what a settle misses apart
+from the steps (`settle missed`) and offers a settle by time (`+budget8`). The WebGL2 way as recommended (fixed, 2,048,
+not sliced) is still to be measured on D3D11 and OpenGL, and a tab hidden and shown again to be checked by hand: both on
+the owner's screen, while they are away.
+
 ## Decision
 
 - **Way c**: a GPU layer is a `<canvas>` inside its frame's HTML, in its z-order, every one drawn by one WebGPU device
@@ -37,6 +44,18 @@ were finished on the RTX in a second sitting (`results/2026-12-15-71-*.json`).
   it opaque (0008); that change comes first, in a batch of its own.
 - A pan moves the page and draws only the layers coming into sight; a zoom scales the old pictures and redraws those in
   sight 150 ms after it rests.
+- **A settle is bounded by time** (moonglass-137): each frame draws the layers due, the largest first, as many as are
+  guessed to fit in about 8 ms and never none, so one layer larger than that (4,096 by 2,048) is drawn alone and a frame
+  of small layers takes as many as fit. The guess is a fixed cost a slice, the rung's (the wait in the GPU process; on
+  WebGL2 the target's picture taken), and a cost a megapixel learned from each slice's time to when the GPU had done it
+  (`src/core/settling.ts`). A count of layers a frame would leave a slow machine late and a fast one idle.
+- **On WebGL2, a layer larger than the target is drawn in pieces cropped to what is seen** (moonglass-137): the part of
+  it in sight, in its picture's pixels, is cut on a grid of the target's side (2,048) anchored at the layer's own corner,
+  so a piece's edges stay put as the board pans, and each piece is drawn one pixel for one, never scaled, so nothing
+  blurs. The pieces due are packed into the target in shelves, a pass at a time. Each is drawn under a scissor and a
+  viewport of its own box, the layer's drawing offset by its piece's corner, and the painter sets its state again (program,
+  uniforms, blending, scissor) before each layer, so nothing one layer draws or leaves set reaches another. Each piece
+  is copied out into its place in the layer's 2D canvas, which is only as large as the part in sight (`src/core/pieces.ts`).
 - Selection, snapping and undo are the board's data; an export draws a frame's HTML with each layer as a picture in place.
 - **The WebGL2 rung is open**: one context off the page handing each canvas its picture (`bitmaprenderer`) missed two
   or three frames on the RTX, so another way of handing pictures over is tried before this entry is accepted.
@@ -75,8 +94,11 @@ were finished on the RTX in a second sitting (`results/2026-12-15-71-*.json`).
 
 - `FrameCanvas` is built on c with virtualization, once `src/gpu` configures many canvases from one device; way a stays
   for what lies under a whole board (a backdrop).
-- Before this entry is accepted: the WebGL2 rung keeps 60 Hz on a real GPU, and Firefox, Safari and macOS's Metal, and
-  Linux's Vulkan, are measured. Only Chrome on Windows with one GPU and a 60 Hz display has been run.
+- Before this entry is accepted: the WebGL2 way as recommended (one context, a fixed target of 2,048, a settle not
+  sliced) is measured on D3D11 and OpenGL with what each settle misses counted (`run.mjs`, `settle missed`), and a tab
+  hidden and shown again is checked by hand. Firefox, Safari and macOS's Metal, Linux's Vulkan and a display faster than
+  60 Hz are checked once the engine is in, not before acceptance (moonglass-137): only Chrome on Windows with one GPU and
+  a 60 Hz display has been run.
 - The WebGL2 rung has a way that keeps near 60 Hz (moonglass-71): one context drawing into a target of a fixed size,
   each picture copied out cropped into its layer's 2D canvas. On D3D11 it settled in 5.6 to 8.1 ms against the bitmap's
   51 to 69, and with levels and a target of 2,048 zoomed live in 8.7 to 14.6 ms, missing 1 to 6 vsyncs over a whole page
@@ -96,4 +118,5 @@ were finished on the RTX in a second sitting (`results/2026-12-15-71-*.json`).
 
 ## Where it lives
 
-`experiments/canvas-mix/` (`index.html`, `mix.js`, `more.js`, `run.mjs`, `results/`), `docs/canvas-mix.md`.
+`experiments/canvas-mix/` (`index.html`, `mix.js`, `more.js`, `run.mjs`, `results/`), `docs/canvas-mix.md`;
+`src/core/settling.ts` and `src/core/pieces.ts` with their tests (`test/settling.test.ts`, `test/pieces.test.ts`).
