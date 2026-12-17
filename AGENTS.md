@@ -161,7 +161,7 @@ and editing, 2,400 orders still windowed; the shot `table-cards`),
 `node test/messages.mjs` (the Channel: opened at its foot with only the lines in sight drawn, carried on, days and the
 new line, older messages fetched with what is read kept still, the keys from message to message, a thread by Enter and
 Esc, an action refused in a sentence, a message sent faint until it is, the app's initials and parts, a message
-revealed; the shot `message-list`), `node test/logs.mjs` (the Run log: opened at its foot, monospace with times and
+revealed, a link card the app draws; the shot `message-list`), `node test/logs.mjs` (the Run log: opened at its foot, monospace with times and
 levels quiet, lines written followed and, read above, kept still and counted, earlier lines down to the start let go
 of, a search by Ctrl+F with Enter and Shift+Enter, Copy, one row a line; the shot `log-view`), `node test/runs.mjs`
 (the Run: the row of boxes lit by state with its keys, the graph in the order the run ran, a node and the list each
@@ -631,7 +631,7 @@ never a deletion.
   `line` token, a kit button's height `button-height`, and prose's page type tokens (0072); an overlay's measures (the palette, the search, the keys' sheet, a dialog's place, a toast) are variables a look sets (0130); a person's look is
   `wearLooks`, dark, light or following the system by `wearAppearance`, every look both and `system` the first (0158),
   the switch's words and order the app's by `order` and `names` (moonglass-124); **a refusal or an error is drawn in `var(--mg-error)`** (0066), a button is `mg-button`, drawn by the kit with or without `mg-control`, `quiet` or `ghost` bare until pointed at (moonglass-157), and a button that removes is `mg-button danger`, plain at rest and in that ink only pointed at or with the keyboard (0190). **Markdown is drawn by `Prose`** from plain values, never as HTML, and written in a `MarkdownEditor` beside how it reads (0187); an image only through the app's
-  `resolveImage` (0062), a fenced block of a language the app knows by its `fences` (moonglass-125), a table seen as a chart by its reader with `charts` (0185); a link the app draws by `links`, a mention written `@[words](address)` among them (gap 310); a mention of a person, agent, page or
+  `resolveImage` (0062), a fenced block of a language the app knows by its `fences` (moonglass-125), a table seen as a chart by its reader with `charts` (0185); a link the app draws by `links`, a mention written `@[words](address)` among them, and in a message's words by `MessageList links` (gap 310); a mention of a person, agent, page or
   card a `MentionChip`, drawn through a mark or in a field, who it is and what it opens the app's (0168); a page's tabs a `TabsBlock`, written where they stand with `edit`, the app's own lines in a tab's menu its `lines` (gap 309); a page's blocks in columns a `LayoutColumns`, its widths the
   app's as shares, moved by a handle or the keys and stacked when narrow (0169); a block of code's Run a `CodeRun` under
   Prose's own code through a fence's `code`, the app running it, asking first or refusing (0170); a diagram a `DiagramView` of what the app

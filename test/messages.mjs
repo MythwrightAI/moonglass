@@ -4,7 +4,8 @@
 // to message; Enter opening a thread beside the list and Esc closing it; an action answered and one refused in a
 // sentence; a message sent drawn faint until it is, one refused said under it, the list following at its foot; the app's
 // initials and its part under a message's words, measured as it grows; a message revealed though older than what is
-// had. Its shot `message-list` is held to a baseline.
+// had; a link in a message drawn as the app says, `@[words](address)` a card with the site's icon and the headline the app
+// has for it. Its shot `message-list` is held to a baseline.
 //
 //   node test/messages.mjs [address] [--accept]   the address defaults to http://127.0.0.1:7791 (./serve first)
 
@@ -228,6 +229,24 @@ try {
   await page.waitForFunction(() => [...document.querySelectorAll('.mg-toast')].some((one) => one.textContent.includes('/orders/42')), null, { timeout: 3000 }).catch(() => {});
   const inPlace = await page.evaluate(() => ({ kept: window.notReloaded === true, path: location.pathname, toast: [...document.querySelectorAll('.mg-toast')].map((one) => one.textContent).find((one) => one.includes('/orders/42')) }));
   said(inPlace.kept && inPlace.path === '/' && Boolean(inPlace.toast), `a link to the app's own address in a message told to the app and opened in place, the page not reloaded (${inPlace.toast ?? 'not told'})`);
+
+  // A link the app draws (gap 310): `@[words](address)` a card with the site's icon and the headline the app has, no `@` left;
+  // a link it does not know drawn as Prose's own.
+  await page.locator('.mg-view:not([hidden]) .demo-channel-composer [contenteditable], .mg-view:not([hidden]) .demo-channel-composer textarea').first().click();
+  await page.keyboard.type("Read @[the report](https://example.com/line/week-50) and [the rota](https://example.com/rota).");
+  await page.keyboard.press('Enter');
+  const carded = page.locator(`${list} .mg-message`).filter({ hasText: 'Read' }).last();
+  await carded.locator('.mg-mention-chip').waitFor({ timeout: 3000 }).catch(() => {});
+  const card = await carded.evaluate((one) => ({
+    words: one.querySelector('.mg-message-words')?.textContent,
+    title: one.querySelector('.mg-mention-chip .mg-mention-title')?.textContent,
+    icon: Boolean(one.querySelector('.mg-mention-chip .mg-mention-icon .demo-site-icon')),
+    plain: one.querySelector('.mg-message-words a[href="https://example.com/rota"]')?.textContent,
+  }));
+  await carded.locator('.mg-mention-chip').click().catch(() => {});
+  await page.waitForFunction(() => [...document.querySelectorAll('.mg-toast')].some((one) => one.textContent.includes('example.com/line/week-50')), null, { timeout: 3000 }).catch(() => {});
+  const opened = await page.evaluate(() => [...document.querySelectorAll('.mg-toast')].some((one) => one.textContent.includes('example.com/line/week-50')));
+  said(card.title === 'Line report, week 50' && card.icon && !card.words?.includes('@') && card.plain === 'the rota' && opened, `a link in a message drawn as the app says: a card with the site's icon and its headline (${card.title ?? 'none'}), no @ left, opened by a press; one it does not know Prose's own (${card.plain ?? 'none'})`);
 
   const left = await unreachable(page);
   said(left.length === 0, `every command has keys (${left.join(', ') || 'none left'})`);

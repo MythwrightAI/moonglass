@@ -9,7 +9,7 @@ import type { MoonGlass } from '../src/core/app.ts';
 import type { Message, MessageSource } from '../src/core/messages.ts';
 import { mergeMessages } from '../src/core/messages.ts';
 import type { ProseMark } from '../src/preact/index.ts';
-import { Composer, firstWordsInitials, IconButton, MessageList } from '../src/preact/index.ts';
+import { Composer, firstWordsInitials, IconButton, MentionChip, MessageList } from '../src/preact/index.ts';
 
 /** The demo's now, so its days and shots stay as they are: 13 December 2026, 15:00 on the person's clock. */
 export const CHANNEL_NOW = new Date(2026, 11, 13, 15, 0).getTime();
@@ -136,6 +136,16 @@ const threadTime = (at: number) => new Date(at).toLocaleTimeString('en-US', { ho
 /** The second send beside Send, as Mythwright's channels offer it where a message names two who talk things over. */
 const DISCUSS = { label: 'Ask them to discuss', short: 'Discuss', tip: 'Send, asking those it names to talk it over in a thread' };
 
+/** What the demo has read of pages outside, as an app keeps a page's headline once a link to it is written. */
+const HEADLINES: Readonly<Record<string, string>> = { 'https://example.com/line/week-50': 'Line report, week 50' };
+/** A site's small icon, drawn here as the app would draw the one it keeps. */
+const siteIcon = (
+  <svg class="demo-site-icon" viewBox="0 0 14 14" width="14" height="14" aria-hidden="true">
+    <rect x="1" y="1" width="12" height="12" fill="var(--mg-info)" />
+    <path d="M4 10V4h3a2 2 0 0 1 0 4H4" fill="none" stroke="var(--mg-bg)" stroke-width="1.5" />
+  </svg>
+);
+
 const MARKS: ProseMark[] = [{ id: 'mention', pattern: /@([a-z]+)/, draw: (match) => <span class="demo-mention">{match[0]}</span> }];
 
 function Channel({ app }: { app: MoonGlass }) {
@@ -169,6 +179,11 @@ function Channel({ app }: { app: MoonGlass }) {
         lastRead={CHANNEL_NOW - 40 * 60_000}
         me="me"
         marks={MARKS}
+        links={(link) =>
+          link.mention && /^https?:/.test(link.href) ? (
+            <MentionChip kind="page" label={HEADLINES[link.href] ?? link.words} icon={siteIcon} says={`A page at ${new URL(link.href).host}`} onOpen={() => app.toasts.add(`Opened ${link.href}`)} />
+          ) : null
+        }
         actions={[
           { id: 'pin', label: 'Pin', icon: 'pin' },
           { id: 'remove', label: 'Remove', icon: 'more' },

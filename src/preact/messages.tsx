@@ -12,7 +12,7 @@ import type { Entry, LaidLines, Message, MessageSource } from '../core/messages.
 import { atFoot, entriesOf, keptAt, laidOut, lineAt, messagesInSight, messageStep, messageTime } from '../core/messages.ts';
 import { Avatar } from './avatar.tsx';
 import { IconButton } from './head.tsx';
-import type { ProseMark } from './prose.tsx';
+import type { ProseLink, ProseMark } from './prose.tsx';
 import { Prose } from './prose.tsx';
 import { useHeard } from './workbench.tsx';
 
@@ -34,6 +34,11 @@ export interface MessageListProps {
   me?: string | null;
   /** The app's marks in the words (mentions, a card's link). */
   marks?: readonly ProseMark[];
+  /**
+   * Links the app draws in a message's words, as `Prose links` draws them (gap 310): a card for `@[words](address)` with
+   * the site's icon and the headline the app has, a library's mark; null for Prose's own link.
+   */
+  links?: (link: ProseLink, drawn: ComponentChildren) => ComponentChildren | null;
   resolveImage?: (src: string, alt: string) => string | null;
   /** Told a link in a message is followed, before the page follows it; true where the app went there itself (gap 94). */
   onLink?: (href: string, event: MouseEvent) => boolean | void;
@@ -86,7 +91,7 @@ const firstWhole = (laid: LaidLines, top: number) => {
  *   feed, who said what and when
  */
 export function MessageList(props: MessageListProps) {
-  const { source, label, lastRead, me, marks, resolveImage, onLink, actions = [], onThread, threadOf, thread, empty, parts, initials, reveal, time = messageTime } = props;
+  const { source, label, lastRead, me, marks, links, resolveImage, onLink, actions = [], onThread, threadOf, thread, empty, parts, initials, reveal, time = messageTime } = props;
   useHeard((heard) => (source.listen ? source.listen(heard) : () => {}));
   const messages = source.messages();
   const now = props.now ?? Date.now();
@@ -341,7 +346,7 @@ export function MessageList(props: MessageListProps) {
             </div>
           )}
           <div class="mg-message-words">
-            <Prose source={message.text} compact marks={marks} resolveImage={resolveImage} onLink={onLink} id={`m-${message.id}`} />
+            <Prose source={message.text} compact marks={marks} links={links} resolveImage={resolveImage} onLink={onLink} id={`m-${message.id}`} />
           </div>
           {parts && <div class="mg-message-parts">{parts(message)}</div>}
           {why && (

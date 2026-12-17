@@ -4,6 +4,13 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.245.0 (2026-12-17)
+
+- **A message's links are drawn as the app says** (gap 310): `MessageList links` hands each message's `Prose` the app's way of
+  drawing a link, as `Prose links` takes it, so `@[words](address)` in a channel is the app's card (a `MentionChip` with the
+  site's icon and the headline the app has, its `@` taken with it) and a library's link has its mark; null leaves Prose's own.
+  The demo's Channel draws such a card from the headline it keeps.
+
 ## 0.244.0 (2026-12-17)
 
 - **A tab of a `TabsBlock` is written by the keys alone, and its menu takes the app's own lines** (gap 309): Delete removes the tab
