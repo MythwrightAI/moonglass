@@ -62,7 +62,10 @@
     else note?.remove();
   });
   window.addEventListener('moonglass-saved', (event) => {
-    const { name, saved } = event.detail ?? {};
-    say(saved ? `Saved ${name} in Downloads` : `${name} could not be saved`);
+    const { name, saved, folder, missed } = event.detail ?? {};
+    const where = typeof folder === 'string' && folder ? folder : 'Downloads';
+    if (!saved) say(`${name} could not be saved`);
+    else if (missed) say(`${name} could not be put there, so it is in ${where}`);
+    else say(`Saved ${name} in ${where}`);
   });
 })();

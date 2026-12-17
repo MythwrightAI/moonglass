@@ -37,8 +37,11 @@ export interface DesktopInfo {
   state: WindowState;
 }
 
+/** Where a file the page saves goes: the system's Downloads folder, or where the system's dialog asks (moonglass-156). */
+export type Saving = 'downloads' | 'ask';
+
 /** What the page may ask of the window; anything else is ignored there. */
-export type Ask = 'drag' | 'minimize' | 'maximize' | 'close' | 'state' | { resize: Edge } | { chrome: boolean };
+export type Ask = 'drag' | 'minimize' | 'maximize' | 'close' | 'state' | { resize: Edge } | { chrome: boolean } | { save: Saving };
 
 /** The event the window tells the page by. */
 export const DESKTOP_EVENT = 'moonglass-desktop';
@@ -88,6 +91,15 @@ export function isDesktop(global: unknown = globalThis): boolean {
 export function askWindow(ask: Ask, global: unknown = globalThis): void {
   if (!isDesktop(global)) return;
   (global as { moonglassDesktop: { ask(ask: Ask): void } }).moonglassDesktop.ask(ask);
+}
+
+/**
+ * Tells the window where a file the page saves goes from now on, as the person chose in the app's settings: `ask` has
+ * the system's dialog ask where each goes, `downloads` puts each in Downloads. Nothing in a browser, where the browser's
+ * own setting holds.
+ */
+export function askWhereToSave(saving: Saving, global: unknown = globalThis): void {
+  askWindow({ save: saving }, global);
 }
 
 /** What the palette offers of the window, so the keyboard has its buttons, which are no stops of the page's Tab. */

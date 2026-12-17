@@ -559,7 +559,7 @@ opened from another button, a right press elsewhere, a menu bar's names; a part 
 `node test/frame.mjs` (the demo with no strip on its main group, Search among the rail's places, panels meeting on one line, with no rim
 a page to the dock's edges, and the Inbox's count gone once read; the shot `frame-bare`),
 `node test/desktop.mjs` (the frame's desktop chrome as the desktop window frames the demo: nothing in a browser, the
-top claimed, the three buttons flush with the corner and no Tab stops, the palette's commands for them, drag regions, edges, maximised, macOS's room kept; and what the window adds to the page: links handed outside by a press alone, full screen and a file saved said) and
+top claimed, the three buttons flush with the corner and no Tab stops, the palette's commands for them, drag regions, edges, maximised, macOS's room kept; and what the window adds to the page: links handed outside by a press alone, full screen and a file saved said, with the folder the person chose or that it stayed in Downloads) and
 `node test/shots.mjs` (the tabs in every look and the starter, into `docs/shots/`; look at them, and commit them).
 All one hundred and ninety-two use `src/check/browser.mjs`.
 
@@ -639,7 +639,8 @@ never a deletion.
   area of any surface `Pins`, the area drawn by a drag or the keys (0173); a page under it as a block where the app names it (`pageBlock`, 0079).
 - **The desktop window is `moonglass-window`** (0049): an app runs in it unchanged; what it knows of the window is
   `src/core/desktop.ts` (`isDesktop()`), and its top is drawn by `desktopChrome()` (the kit's `TopBar` draws it), with
-  `data-drag-region` on what moves the window. The window's crate keeps Mythwright's rules: no `unsafe`, clippy
+  `data-drag-region` on what moves the window; where a file the page saves goes is `askWhereToSave`, as the person
+  chooses (moonglass-156). The window's crate keeps Mythwright's rules: no `unsafe`, clippy
   denies all, one test binary (`tests/suite`), offline with cached crates only. `desktop/README.md` says the rest.
 - **A side menu or sheet is a drawer** (0011): registered in `app.drawers` (its command and key come with it) and
   drawn by `AppDrawer`, or `Drawer` for state the app keeps; never a panel of an app's own with its own focus rules.

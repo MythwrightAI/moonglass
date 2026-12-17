@@ -7,6 +7,8 @@
 
 use serde_json::{Value, json};
 
+use crate::saving::Saving;
+
 /// An edge or corner of the window, to resize it by.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Edge {
@@ -60,6 +62,8 @@ pub enum Ask {
     Chrome(bool),
     /// Tell the page how the window is now, as the event it hears.
     State,
+    /// Where a file the page saves goes from now on, as the person chose in the app.
+    Save(Saving),
 }
 
 impl Ask {
@@ -79,6 +83,9 @@ impl Ask {
                 "sw" => Edge::SouthWest,
                 _ => return None,
             }));
+        }
+        if let Some(save) = asked.get("save") {
+            return Saving::named(save.as_str()?).map(Ask::Save);
         }
         if let Some(chrome) = asked.get("chrome") {
             return chrome.as_bool().map(Ask::Chrome);
@@ -162,9 +169,10 @@ pub fn outside_of(said: &Value) -> Option<&str> {
     said.get("window")?.get("outside")?.as_str()
 }
 
-/// The script that tells the page a file was saved from it, or could not be.
-pub fn saved_script(name: &str, saved: bool) -> String {
-    let detail = json!({ "name": name, "saved": saved });
+/// The script that tells the page a file was saved from it, or could not be: by its name, the folder it is in, and
+/// `missed` where the person chose a place it could not be moved to, so it stayed where it was saved.
+pub fn saved_script(name: &str, saved: bool, folder: &str, missed: bool) -> String {
+    let detail = json!({ "name": name, "saved": saved, "folder": folder, "missed": missed });
     format!("window.dispatchEvent(new CustomEvent('moonglass-saved',{{detail:{detail}}}));")
 }
 

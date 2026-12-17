@@ -115,9 +115,24 @@ fn an_address_to_open_outside_is_read_whole_or_not_at_all() {
 
 #[test]
 fn a_file_saved_is_told_to_the_page_by_its_name_as_data() {
-    let script = saved_script("a \"quoted\" name.csv", true);
+    let script = saved_script("a \"quoted\" name.csv", true, "Plans", false);
     assert!(
-        script.contains(r#""name":"a \"quoted\" name.csv""#) && script.contains(r#""saved":true"#),
+        script.contains(r#""name":"a \"quoted\" name.csv""#)
+            && script.contains(r#""saved":true"#)
+            && script.contains(r#""folder":"Plans""#)
+            && script.contains(r#""missed":false"#),
         "{script}"
     );
+}
+
+#[test]
+fn the_page_says_where_a_file_it_saves_goes_as_the_person_chose() {
+    use moonglass_window::saving::Saving;
+    assert_eq!(Ask::of(&json(r#"{"window":{"save":"ask"}}"#)), Some(Ask::Save(Saving::Ask)));
+    assert_eq!(Ask::of(&json(r#"{"window":{"save":"downloads"}}"#)), Some(Ask::Save(Saving::Downloads)));
+    for other in
+        [r#"{"window":{"save":"anywhere"}}"#, r#"{"window":{"save":true}}"#, r#"{"window":{"save":"/etc"}}"#]
+    {
+        assert_eq!(Ask::of(&json(other)), None, "{other}");
+    }
 }

@@ -3,5 +3,5 @@
 
 export { desktopChrome } from './chrome.ts';
 export type { ChromeOptions, DesktopChrome } from './chrome.ts';
-export { chromeLayout, desktopOf, DESKTOP_EVENT, EDGES, isDesktop, pressAsk, windowButtons } from '../core/desktop.ts';
-export type { Ask, DesktopInfo, Edge, Frame, Platform, Safe, WindowState } from '../core/desktop.ts';
+export { askWhereToSave, askWindow, chromeLayout, desktopOf, DESKTOP_EVENT, EDGES, isDesktop, pressAsk, windowButtons } from '../core/desktop.ts';
+export type { Ask, DesktopInfo, Edge, Frame, Platform, Safe, Saving, WindowState } from '../core/desktop.ts';

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { askWindow, chromeLayout, desktopOf, EDGES, isDesktop, pressAsk, told, WINDOW_COMMANDS, windowButtons } from '../src/core/desktop.ts';
+import { askWhereToSave, askWindow, chromeLayout, desktopOf, EDGES, isDesktop, pressAsk, told, WINDOW_COMMANDS, windowButtons } from '../src/core/desktop.ts';
 import type { DesktopInfo } from '../src/core/desktop.ts';
 
 const ask = () => {};
@@ -91,4 +91,13 @@ test('the window’s three acts are commands too, asked of the window as its but
   askWindow('close', {});
   askWindow('close', { ipc: { postMessage: (message: string) => sent.push(message) } });
   assert.equal(sent.length, 3, 'a page not in the window asks nothing');
+});
+
+test('the page tells the window where a file it saves goes, as the person chose, and nothing in a browser', () => {
+  const sent: unknown[] = [];
+  const window = { moonglassDesktop: { frame: 'page', ask: (what: unknown) => sent.push(what) } };
+  askWhereToSave('ask', window);
+  askWhereToSave('downloads', window);
+  askWhereToSave('ask', {});
+  assert.deepEqual(sent, [{ save: 'ask' }, { save: 'downloads' }]);
 });

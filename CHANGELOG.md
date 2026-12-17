@@ -4,6 +4,14 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.241.0 (2026-12-16)
+
+- **The window puts a file where the person says** (moonglass-156): with `moonglass-window --save ask`, or once the page
+  says `askWhereToSave('ask')` (from `moonglass/desktop`) as the person chose in the app, a file the page saves goes to
+  Downloads and the system's dialog then asks where it goes, starting there with its name. It is moved there, a dialog
+  closed with nothing chosen leaves it in Downloads, and the page says which folder it is in. GTK's dialog on Linux,
+  PowerShell's Save As on Windows and AppleScript's on macOS; `downloads` stays the usual.
+
 ## 0.240.0 (2026-12-16)
 
 - **The Mythwright look's `page-tabs-room` follows the rim** (moonglass-108): 12 px was measured under a group's rim of 1 px;

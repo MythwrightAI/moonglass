@@ -246,6 +246,12 @@ try {
   await added.evaluate(() => window.dispatchEvent(new CustomEvent('moonglass-saved', { detail: { name: 'plan.csv', saved: false } })));
   const failedNote = await note();
   said(savedNote?.words === 'Saved plan.csv in Downloads' && failedNote?.words === 'plan.csv could not be saved' && savedNote.inside, `a file saved is said, and one that could not be (${savedNote?.words}; ${failedNote?.words})`);
+  // Where the system's dialog asked where it goes (moonglass-156): the folder chosen, or that it stayed where it was saved.
+  await added.evaluate(() => window.dispatchEvent(new CustomEvent('moonglass-saved', { detail: { name: 'plan.csv', saved: true, folder: 'Plans 2027', missed: false } })));
+  const chosenNote = await note();
+  await added.evaluate(() => window.dispatchEvent(new CustomEvent('moonglass-saved', { detail: { name: 'plan.csv', saved: true, folder: 'Downloads', missed: true } })));
+  const missedNote = await note();
+  said(chosenNote?.words === 'Saved plan.csv in Plans 2027' && missedNote?.words === 'plan.csv could not be put there, so it is in Downloads', `a file put where the person said is said with its folder, and one that could not be put there where it is (${chosenNote?.words}; ${missedNote?.words})`);
   await added.evaluate(() => (document.querySelector('#opens').onclick = () => document.querySelector('#frame').requestFullscreen()));
   await added.click('#opens');
   await added.waitForFunction(() => document.fullscreenElement && /full screen/.test(document.querySelector('.mg-window-note')?.textContent ?? ''), null, { timeout: 5000 }).catch(() => {});

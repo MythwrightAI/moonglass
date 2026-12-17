@@ -3,6 +3,8 @@
 
 use std::path::PathBuf;
 
+use crate::saving::Saving;
+
 /// What the window shows.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Source {
@@ -46,6 +48,8 @@ pub struct Asked {
     /// Opened unseen, the page loaded and asked one thing over the window's channel, then closed with what was found
     /// said on standard output (`--probe`): a check of the whole program with no window on anyone's screen.
     pub probe: bool,
+    /// Where a file the page saves goes (`--save`): Downloads, or where the system's dialog asks.
+    pub save: Saving,
 }
 
 impl Asked {
@@ -101,6 +105,14 @@ impl Asked {
                         ));
                     }
                     asked.reach.push(said);
+                }
+                "--save" => {
+                    let said = value("`downloads` or `ask`")?;
+                    asked.save = Saving::named(&said).ok_or_else(|| {
+                        format!(
+                            "`--save {said}` is not a way to save: it is `downloads` (the system's Downloads folder) or `ask` (the system's dialog asks where)."
+                        )
+                    })?;
                 }
                 "--title" => asked.title = Some(value("the window's title")?),
                 "--icon" => asked.icon = Some(PathBuf::from(value("a PNG file")?)),

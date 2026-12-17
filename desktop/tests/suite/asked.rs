@@ -19,6 +19,13 @@ fn the_window_opens_an_address_or_serves_a_folder() {
     assert_eq!(dist.frame, FrameAsked::Page);
     assert_eq!(read(&["--dist", "d", "--port", "17940"]).unwrap().port, Some(17940));
     assert!(read(&["--version"]).unwrap().version && read(&["-h"]).unwrap().help, "neither needs a source");
+    use moonglass_window::saving::Saving;
+    assert_eq!(
+        read(&["--dist", "d"]).unwrap().save,
+        Saving::Downloads,
+        "a file saved goes to Downloads unless asked"
+    );
+    assert_eq!(read(&["--dist", "d", "--save", "ask"]).unwrap().save, Saving::Ask);
 }
 
 #[test]
@@ -40,6 +47,8 @@ fn what_it_does_not_take_is_refused_in_a_sentence() {
         ),
         (&["--url", "http://a", "--reach", "https://example.com"], "says its own policy"),
         (&["--title", "x"], "Say what the window shows"),
+        (&["--dist", "d", "--save", "desktop"], "`--save desktop` is not a way to save"),
+        (&["--dist", "d", "--save"], "`--save` needs"),
     ] {
         let err = read(args).unwrap_err();
         assert!(err.contains(says), "{args:?}: {err}");

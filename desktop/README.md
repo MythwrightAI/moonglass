@@ -34,6 +34,13 @@ moonglass-window --dist dist --title "My editor" --icon icon.png            # a 
 - **Says what a browser would.** A page put into full screen says for a few seconds that Esc leaves it. A file the page
   saves goes to the system's Downloads folder on all three systems, beside one of the same name and never over it, and
   the page says so, or that it could not be saved. A link that saves a `data:` address is not followed; give a blob.
+- **Puts a file where the person says.** With `--save ask`, or once the page says `askWhereToSave('ask')` as the person
+  chose in the app, the system's dialog then asks where each saved file goes, in Downloads with its name. It is moved
+  there, and a dialog closed with nothing chosen leaves it in Downloads; the page says which folder it is in. On Linux the
+  dialog is GTK's, answered by the desktop's portal where there is one. On Windows it is the system's Save As, run by
+  PowerShell, and on macOS AppleScript's, each a program of its own, so the window stays drawn while the person chooses.
+  The name reaches each as data, never inside its script. No dialog has yet been opened and answered by a person: what
+  chooses, moves and tells is tested, Linux's and Windows' are built and linted, and macOS's is not built.
 - **Has no network of its own.** The program asks nothing of anywhere. Only the page makes requests, as it would in
   a browser.
 - **Lets the page draw the window's top.** moon glass's `desktopChrome()` (the kit's `TopBar` draws it) claims the

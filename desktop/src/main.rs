@@ -14,11 +14,12 @@ use std::time::{Duration, Instant};
 use moonglass_window::asked::{Asked, FrameAsked, Source, origin};
 use moonglass_window::going::{Going, going, open_outside};
 use moonglass_window::placed::{self, Kept, Rect, Screen, Seen};
+use moonglass_window::saving::{self, Saving};
 use moonglass_window::told::{Ask, Edge, Framing, State};
 use moonglass_window::{icon, kept, served, single, told};
 use tao::dpi::{LogicalPosition, LogicalSize, PhysicalPosition};
 use tao::event::{Event, StartCause, WindowEvent};
-use tao::event_loop::{ControlFlow, EventLoopBuilder};
+use tao::event_loop::{ControlFlow, EventLoopBuilder, EventLoopProxy};
 use tao::monitor::MonitorHandle;
 use tao::window::{Icon, ResizeDirection, Window, WindowBuilder};
 use wry::{WebContext, WebViewBuilder};
@@ -30,8 +31,18 @@ enum Heard {
     Title(String),
     Loaded,
     Probed(String),
-    /// A file the page saved, by its name, and whether it was.
-    Saved(String, bool),
+    /// A file the page saved, by its name, whether it was, and where.
+    Saved {
+        name: String,
+        done: bool,
+        path: Option<PathBuf>,
+    },
+    /// Where the system's dialog said a saved file goes, or nothing where it was closed with none chosen.
+    Placed {
+        name: String,
+        from: PathBuf,
+        to: Option<PathBuf>,
+    },
 }
 
 /// How long a probe waits for its page before it says it never came.
@@ -199,9 +210,10 @@ fn run(asked: Asked) -> Result<ExitCode, String> {
             names.borrow_mut().insert(from, name.unwrap_or_default());
             true
         })
-        .with_download_completed_handler(move |from, _, done| {
+        .with_download_completed_handler(move |from, path, done| {
             let name = named.borrow_mut().remove(&from).filter(|name| !name.is_empty());
-            let _ = saved.send_event(Heard::Saved(name.unwrap_or_else(|| "the file".to_string()), done));
+            let name = name.unwrap_or_else(|| "the file".to_string());
+            let _ = saved.send_event(Heard::Saved { name, done, path });
         });
     let builder = if asked.title.is_none() {
         builder.with_document_title_changed_handler(move |title| {
@@ -257,6 +269,9 @@ fn run(asked: Asked) -> Result<ExitCode, String> {
     // When a page that has not claimed the window's top gives it back to the system: a window opened without the
     // system's title bar, because its app drew its own last time, is never left with no bar at all.
     let mut claim_due: Option<Instant> = None;
+    // Where a file the page saves goes: as asked, then as the page says the person chose.
+    let mut save_to = asked.save;
+    let placing = event_loop.create_proxy();
     event_loop.run(move |event, _, control_flow| {
         // Kept here, so that the web view's storage outlives the web view.
         let _ = &context;
@@ -283,9 +298,38 @@ fn run(asked: Asked) -> Result<ExitCode, String> {
                 let title = title.trim();
                 window.set_title(if title.is_empty() { &id } else { title });
             }
-            Event::UserEvent(Heard::Saved(name, saved)) => {
-                let _ = webview.evaluate_script(&told::saved_script(&name, saved));
+            Event::UserEvent(Heard::Saved { name, done, path }) => match path {
+                Some(from) if done && save_to == Saving::Ask => {
+                    ask_where(&window, name, from, placing.clone())
+                }
+                path => {
+                    let folder = path.as_deref().map_or_else(|| "Downloads".to_string(), saving::folder_said);
+                    let _ = webview.evaluate_script(&told::saved_script(&name, done, &folder, false));
+                }
+            },
+            Event::UserEvent(Heard::Placed { name, from, to }) => {
+                let (at, missed) = match to {
+                    Some(to) => match saving::put(&from, &to) {
+                        Ok(()) => (to, false),
+                        Err(err) => {
+                            eprintln!(
+                                "moonglass-window: {} could not be moved to {}: {err}",
+                                from.display(),
+                                to.display()
+                            );
+                            (from, true)
+                        }
+                    },
+                    None => (from, false),
+                };
+                let _ = webview.evaluate_script(&told::saved_script(
+                    &name,
+                    true,
+                    &saving::folder_said(&at),
+                    missed,
+                ));
             }
+            Event::UserEvent(Heard::Asked(Ask::Save(saving))) => save_to = saving,
             Event::UserEvent(Heard::Focus) => {
                 window.set_minimized(false);
                 window.set_visible(true);
@@ -427,6 +471,47 @@ fn serve_folder(
 }
 
 /// The window's top given to the page, or back to the system.
+/// Asks the person where a file saved in Downloads goes, by the system's dialog, starting there with its name; the
+/// answer comes back to the loop as [`Heard::Placed`]. Nothing waits: GTK's dialog runs in the window's own loop, and on
+/// Windows and macOS the system's dialog runs as a program of its own, waited for elsewhere.
+fn ask_where(window: &Window, name: String, from: PathBuf, answer: EventLoopProxy<Heard>) {
+    #[cfg(target_os = "linux")]
+    {
+        use gtk::prelude::*;
+        use tao::platform::unix::WindowExtUnix;
+        let dialog = gtk::FileChooserNative::new(
+            Some("Save as"),
+            Some(window.gtk_window()),
+            gtk::FileChooserAction::Save,
+            Some("Save"),
+            Some("Cancel"),
+        );
+        dialog.set_do_overwrite_confirmation(true);
+        if let Some(folder) = from.parent() {
+            dialog.set_current_folder(folder);
+        }
+        dialog.set_current_name(&name);
+        // Held until it answers, then let go.
+        let held = Rc::new(RefCell::new(Some(dialog.clone())));
+        dialog.connect_response(move |dialog, response| {
+            let to = if response == gtk::ResponseType::Accept { dialog.filename() } else { None };
+            let _ = answer.send_event(Heard::Placed { name: name.clone(), from: from.clone(), to });
+            held.borrow_mut().take();
+        });
+        dialog.show();
+    }
+    #[cfg(not(target_os = "linux"))]
+    {
+        let _ = window;
+        let folder = from.parent().map(Path::to_path_buf).unwrap_or_default();
+        std::thread::spawn(move || {
+            let to = saving::dialog_for(told::platform(), &name, &folder)
+                .and_then(|dialog| saving::ask_by_program(&dialog));
+            let _ = answer.send_event(Heard::Placed { name, from, to });
+        });
+    }
+}
+
 fn reframe(window: &Window, framing: Framing) {
     #[cfg(target_os = "macos")]
     {
