@@ -50,7 +50,8 @@ none with reduced motion, and the scene picker; `--shots` writes its shots), `no
 second, flat off, reduced fewer, none with reduced motion, a hidden tab resting them, the scene picker and Settings, a
 flake read out, the cost at rest beside the flowers; the shots `weather-snow`, `weather-rain` and `weather-snow-light`),
 `node test/inspect.mjs` (a click on a bubble or a petal: the targeting display in the look's greys, its readout,
-following, the dismissals, the composer keeping the keyboard, the label off the content, RUPTURE, nothing on the reduced
+following, the dismissals, the composer keeping the keyboard, a control of each widget role over a bubble hearing
+its press, the label off the content, RUPTURE, nothing on the reduced
 tier; `--shots`), `node test/drawer.mjs` (the demo's and the starter's menus: opened and closed by key and pointer, the
 keyboard's way in and back, Tab kept inside, a click on the scrim never falling through, instant with reduced motion,
 solid at flat), `node test/tiers.mjs` (the tier key in six copies at once: auto settles without a flash of full, and

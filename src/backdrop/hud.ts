@@ -47,7 +47,14 @@ const RUPTURE_MS = 700;
 const TAP_MS = 3000;
 const LABEL_WIDTH = 214;
 const ROW = 14;
-const PRESSABLE = 'a, button, input, textarea, select, label, summary, [role="button"], [role="link"], [role="tab"], [contenteditable=""], [contenteditable="true"], [tabindex]:not([tabindex="-1"])';
+/**
+ * What a person presses: the controls HTML has, and an element of any WAI-ARIA widget role one presses, types into or
+ * drags, the composite ones (a menu, a list box, a grid) among them, so a bubble behind a menu never takes its item's press
+ * (argofab-123). Left out: `progressbar` (nobody presses it), `tabpanel` (content like any other) and `separator`, pressed
+ * only as a splitter, which is focusable and so one of the last line's.
+ */
+const WIDGET_ROLES = ['button', 'checkbox', 'gridcell', 'link', 'menuitem', 'menuitemcheckbox', 'menuitemradio', 'option', 'radio', 'scrollbar', 'searchbox', 'slider', 'spinbutton', 'switch', 'tab', 'textbox', 'treeitem', 'combobox', 'grid', 'listbox', 'menu', 'menubar', 'radiogroup', 'tablist', 'tree', 'treegrid'];
+const PRESSABLE = ['a, button, input, textarea, select, label, summary', ...WIDGET_ROLES.map((role) => `[role="${role}"]`), '[contenteditable=""], [contenteditable="true"], [tabindex]:not([tabindex="-1"])'].join(', ');
 
 export interface Hud {
   /** Draws a frame, if there is anything to draw; `now` in milliseconds. */

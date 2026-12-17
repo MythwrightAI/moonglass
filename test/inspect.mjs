@@ -4,6 +4,7 @@
 // - hovering a bubble draws nothing and shows a pointer; a click locks the targeting display onto it (the composer
 //   keeping the keyboard), with its readout and structural integrity; it follows the bubble with the pointer away;
 //   Esc and a click on empty space let it go; a click on the composer's field locks nothing; popped, it says RUPTURE;
+// - a press on a control of each WAI-ARIA widget role over a bubble is the control's, never the inspector's;
 // - the label keeps 12 px off the content for the bubbles nearest it; nothing on the reduced tier;
 // - a petal on the flowers page, with its own fields.
 //
@@ -28,6 +29,12 @@ const pictures = baselines('inspect', said);
 // the software WebGPU draw a frame every 100 to 400 ms, and a fixed 300 or 400 ms raced the frames (one copy in three).
 const SNAP_MS = 160;
 const LEAVE_MS = 220;
+/**
+ * WAI-ARIA 1.2's widget roles a person presses, types into or drags, the composite ones among them: a control of each
+ * is the page's, never the inspector's. Left out: `progressbar` (it shows, nobody presses it), `tabpanel` (a region of
+ * content, like any other) and `separator` (a line, pressed only as a splitter, which is focusable and so already a control).
+ */
+const WIDGET_ROLES = ['button', 'checkbox', 'gridcell', 'link', 'menuitem', 'menuitemcheckbox', 'menuitemradio', 'option', 'radio', 'scrollbar', 'searchbox', 'slider', 'spinbutton', 'switch', 'tab', 'textbox', 'treeitem', 'combobox', 'grid', 'listbox', 'menu', 'menubar', 'radiogroup', 'tablist', 'tree', 'treegrid'];
 
 const inspected = (page) => page.evaluate(() => window.moonglassBubbles.inspected());
 const things = async (page) => {
@@ -36,9 +43,10 @@ const things = async (page) => {
 };
 /**
  * A thing well away from the content and the panel, the largest; a bubble grown whole and with a while to live, so a
- * pop asked of it pops it (one still growing, or at the end of its life, is not popped).
+ * pop asked of it pops it (one still growing, or at the end of its life, is not popped). Its middle in the window, where
+ * a press can reach it: one drifting past the top was chosen, its press never came and it had left before its pop.
  */
-const pick = async (page) => (await things(page)).filter((one) => one.live && one.room > 40 && !one.passer && one.x < 1000 && one.grown !== false && !(one.left < 4)).sort((a, b) => b.reach - a.reach)[0];
+const pick = async (page) => (await things(page)).filter((one) => one.live && one.room > 40 && !one.passer && one.x > 0 && one.x < 1000 && one.y > 0 && one.y < 860 && one.grown !== false && !(one.left < 4)).sort((a, b) => b.reach - a.reach)[0];
 /**
  * Waits for the display to say `phase`, and says how long it took from the last press or key (stamped in the page as it
  * was heard) and the longest gap between frames meanwhile: { took, worst, phase }. The display advances in the layer's
@@ -216,6 +224,48 @@ try {
   await page.mouse.click(field.x, field.y);
   await page.waitForTimeout(300);
   said((await inspected(page))?.phase === 'none', 'a click on the composer’s field locks nothing');
+
+  // A control of every WAI-ARIA widget role over a bubble hears the press whole (argofab-123: a menu's item over a
+  // bubble lost its press to the inspector, which knew no menu item); and so do the words inside a menu's item.
+  const missed = [];
+  for (const role of [...WIDGET_ROLES, 'menuitem > span']) {
+    const bubble = await pick(page);
+    if (!bubble) {
+      missed.push(`${role} (no bubble to press over)`);
+      continue;
+    }
+    const at = await page.evaluate(({ role, id }) => {
+      const one = window.moonglassBubbles.probe().bubbles.find((b) => b.id === id);
+      if (!one) return null;
+      const [outer, inner] = role.split(' > ');
+      const control = document.createElement('div');
+      control.setAttribute('role', outer);
+      Object.assign(control.style, { position: 'fixed', left: `${one.x - 12}px`, top: `${one.y - 12}px`, width: '24px', height: '24px', zIndex: '50' });
+      const pressed = inner ? control.appendChild(document.createElement(inner)) : control;
+      if (inner) Object.assign(pressed.style, { display: 'block', width: '100%', height: '100%' });
+      const heard = (window.__heard = []);
+      for (const kind of ['pointerdown', 'mousedown', 'click']) pressed.addEventListener(kind, (event) => heard.push(`${kind}${event.defaultPrevented ? ' prevented' : ''}`));
+      document.body.append(control);
+      control.id = 'mg-widget-probe';
+      return { x: one.x, y: one.y, under: document.elementFromPoint(one.x, one.y) === pressed };
+    }, { role, id: bubble.id });
+    if (!at) {
+      missed.push(`${role} (its bubble gone before it was pressed)`);
+      continue;
+    }
+    // A bubble behind the point as it is pressed, so the inspector would have it if the control were not one.
+    const behind = await page.evaluate(({ x, y }) => window.moonglassBubbles.probe().bubbles.some((b) => Math.hypot(b.x - x, b.y - y) < b.radius), at);
+    await page.mouse.click(at.x, at.y);
+    const heard = await page.evaluate(() => window.__heard);
+    const phase = (await inspected(page))?.phase;
+    if (!at.under || !behind || heard.join(',') !== 'pointerdown,mousedown,click' || phase !== 'none') missed.push(`${role} (${at.under ? '' : 'not on top, '}${behind ? '' : 'no bubble behind, '}${heard.join(',') || 'heard nothing'}; ${phase})`);
+    await page.evaluate(() => document.getElementById('mg-widget-probe')?.remove());
+    if (phase !== 'none') {
+      await page.keyboard.press('Escape');
+      await settled(page, 'none', LEAVE_MS);
+    }
+  }
+  said(missed.length === 0, `a press on a control of each widget role over a bubble reaches it, not the inspector (${WIDGET_ROLES.length + 1} pressed${missed.length ? `; missed: ${missed.join('; ')}` : ''})`);
 
   // The label keeps off the content: every bubble near it, clicked in turn (one just under the field among them).
   const content = (await page.evaluate(() => window.moonglassBubbles.probe())).clear;

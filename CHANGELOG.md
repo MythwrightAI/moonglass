@@ -4,6 +4,14 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.242.0 (2026-12-17)
+
+- **A press on a control of any widget role is the control's** (argofab-123): the backdrop's inspector took a press on a
+  menu's item over a bubble, so the menu never heard it. What it counts as a control now takes in every WAI-ARIA widget
+  role one presses, types into or drags (a menu and its items, options, checkboxes, radios, switches, sliders, a grid's
+  cells, a tree's items and their composites), besides HTML's controls and anything focusable. `node test/inspect.mjs`
+  presses one of each over a bubble.
+
 ## 0.241.0 (2026-12-16)
 
 - **The window puts a file where the person says** (moonglass-156): with `moonglass-window --save ask`, or once the page
