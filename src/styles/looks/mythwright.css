@@ -54,8 +54,10 @@
   --mg-caret-menu-depth: var(--look-focus-depth);
   /* A line's ⋯ (gap 212): 28 px wide as Mythwright's (`button.icon` over `.row-more`), 22 tall. */
   --mg-more-width: 28px;
-  /* A table page's head (gap 170): the view tabs 12 px under the head's last line, the row of tools 30 px tall. */
-  --mg-page-tabs-room: 12px;
+  /* A table page's head (gap 170): the view tabs 12 px under the head's last line, the row of tools 30 px tall. The 12 was
+     measured under a group's rim of 1 px; with less rim the page stands higher, so the room grows by what the rim lost and
+     the tabs stay where they stood in the window: 13 at `dock-rim` 0 (moonglass-108). */
+  --mg-page-tabs-room: calc(13px - min(var(--mg-dock-rim, 1px), 1px));
   --mg-viewtools-least: 30px;
 }
 

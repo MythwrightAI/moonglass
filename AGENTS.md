@@ -296,7 +296,7 @@ wide 40 px from the right and 60 from the foot, and the palette as the kit's own
 `node test/notebook.mjs` (the Notebook in grid iron: a gallery's cards as Mythwright's, no Titled by, 96 px at least,
 20 px from the edges and 12 apart, on the panel's ground; a month placed by the moment each note was made, its name and
 dates measured, no Placed by or spans; a note opened from its day; the tabs 12 px under the head and the tools 30 px, as
-Mythwright's table head; the shot `notebook-month`),
+Mythwright's table head, and 13 with no rim, where they stood in the window; the shot `notebook-month`),
 `node test/linesettings.mjs` (the Line settings in grid iron: switch settings as Mythwright's settings sections, the
 label in the words' ink at 12 px and 600 on 17.4, the switch 30 by 18 px at the line's end with its knob 14, on in the
 words' ink and off on the look's third grey, each measured; turned by a press and by Space; the shot `switch-setting`),

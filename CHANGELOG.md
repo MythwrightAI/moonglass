@@ -4,6 +4,12 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.240.0 (2026-12-16)
+
+- **The Mythwright look's `page-tabs-room` follows the rim** (moonglass-108): 12 px was measured under a group's rim of 1 px;
+  at `dock-rim` 0, where a page runs to the window's top as Mythwright's client does, it is 13, so a table page's view tabs
+  stand where they stood in the window. An app that set 13 itself for that may drop it.
+
 ## 0.239.0 (2026-12-16)
 
 - **A button is drawn by the kit** (moonglass-157): one with `mg-button` and no `mg-control` has the kit's ground, line
