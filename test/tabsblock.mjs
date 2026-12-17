@@ -3,7 +3,8 @@
 // across the block, the rest dim at 500; the arrows along the row and Enter choosing. Its tabs written where they stand: F2
 // and a double press write a name over its tab, Enter keeping it and Esc leaving it; + adds one, named as it comes; Alt and
 // an arrow move one, and a tab carried lands where its line shows; a right press opens Rename, Move left, Move right and
-// Remove, one holding words asked of first and one holding nothing going at once. The shot `tabs-block`.
+// Remove, one holding words asked of first and one holding nothing going at once. By the keys alone: Tab to +, Shift+F10
+// opening the tab's menu with each line's key and the app's own line, Delete removing a tab. The shot `tabs-block`.
 //
 //   node test/tabsblock.mjs [address] [--accept]   the address defaults to http://127.0.0.1:7791 (./serve first)
 
@@ -151,12 +152,14 @@ try {
   const menuOf = async (name) => {
     await page.click(`${tab}:text-is("${name}")`, { button: 'right' });
     await page.waitForSelector('.mg-menu .mg-menu-item');
-    return page.evaluate(() => [...document.querySelectorAll('.mg-menu .mg-menu-item')].map((one) => one.textContent.trim()).join(','));
+    return lines();
   };
+  // A menu's lines by their words, and the key each says beside them.
+  const lines = () => page.evaluate(() => [...document.querySelectorAll('.mg-menu .mg-menu-item')].map((one) => [one.querySelector('.mg-menu-label')?.textContent, one.querySelector('kbd')?.textContent].filter(Boolean).join(' ')).join(','));
   const items = await menuOf('Updates');
   await page.locator('.mg-menu .mg-menu-item', { hasText: 'Move right' }).click();
   await page.waitForFunction((tab) => [...document.querySelectorAll(tab)].map((one) => one.textContent).join() === 'Paint,Updates,Markets,Updates 2', tab, { timeout: 3000 });
-  said(items === 'Rename,Move right,Remove', `a right press opens Rename, Move right and Remove for the first (${items}), and Move right moves it`);
+  said(items === 'Rename F2,Move right Alt+→,Edit as text,Remove Delete', `a right press opens Rename, Move right, the app's own line and Remove for the first, each with its key (${items}), and Move right moves it`);
 
   // Removed: one holding nothing at once; one holding words asked of first, Cancel keeping it.
   await menuOf('Markets');
@@ -177,6 +180,48 @@ try {
   await page.waitForFunction((tab) => [...document.querySelectorAll(tab)].map((one) => one.textContent).join() === 'Paint,Updates 2', tab, { timeout: 5000 });
   said(asked === 0 && question.includes('Remove Updates?') && kept === 'Paint,Updates,Updates 2', `one holding nothing goes at once; one holding words is asked of first ("${question.split('\n')[0]}"), Cancel keeping it`);
   said((await names()) === 'Paint,Updates 2' && ['Paint', 'Updates 2'].includes(await openName()), `Remove takes it away, a tab still open (${await openName()})`);
+
+  // By the keys alone: Tab from the row to +, Enter adding one named as it comes.
+  await page.focus(`${tab}[aria-selected="true"]`);
+  await page.keyboard.press('Tab');
+  const plus = await page.evaluate(() => document.activeElement?.getAttribute('aria-label'));
+  await page.keyboard.press('Enter');
+  await page.waitForSelector(`${box}:focus`);
+  await page.keyboard.type('Scrap');
+  await page.keyboard.press('Enter');
+  await page.waitForFunction(() => document.activeElement?.textContent === 'Scrap', null, { timeout: 3000 });
+  said(plus === 'Add a tab' && (await names()) === 'Paint,Updates 2,Scrap', `Tab reaches + from the row (${plus}) and Enter adds a tab named as it comes, the keyboard on it (${await names()})`);
+
+  // Shift+F10 opens its menu with each line's key; Esc gives the keyboard back to the tab.
+  await page.keyboard.press('Shift+F10');
+  await page.waitForSelector('.mg-menu .mg-menu-item');
+  const keyed = await lines();
+  await page.keyboard.press('Escape');
+  await page.waitForSelector('.mg-menu', { state: 'detached', timeout: 3000 });
+  await page.waitForFunction(() => document.activeElement?.textContent === 'Scrap', null, { timeout: 3000 });
+  said(keyed === 'Rename F2,Move left Alt+←,Edit as text,Remove Delete', `Shift+F10 opens the tab's menu, each line with its key (${keyed}), and Esc gives the keyboard back`);
+
+  // Delete removes: one holding nothing at once, the keyboard on the tab before it; one holding words asked of, Esc keeping it.
+  await page.keyboard.press('Delete');
+  await page.waitForFunction((tab) => [...document.querySelectorAll(tab)].map((one) => one.textContent).join() === 'Paint,Updates 2', tab, { timeout: 3000 });
+  await page.waitForFunction(() => document.activeElement?.textContent === 'Updates 2', null, { timeout: 3000 });
+  await page.keyboard.press('Delete');
+  await page.waitForSelector('.mg-asked [role="dialog"]');
+  const asking = await page.locator('.mg-asked [role="dialog"]').innerText();
+  await page.keyboard.press('Escape');
+  await page.waitForFunction(() => !document.querySelector('.mg-asked'), null, { timeout: 5000 });
+  await page.waitForFunction(() => document.activeElement?.textContent === 'Updates 2', null, { timeout: 3000 });
+  said((await names()) === 'Paint,Updates 2' && asking.includes('Remove Updates 2?'), `Delete removes a tab holding nothing at once and asks of one holding words, Esc keeping it with the keyboard (${await names()})`);
+
+  // The app's own line, chosen by the keys: here the block's words whole as text.
+  await page.keyboard.press('Shift+F10');
+  await page.waitForSelector('.mg-menu .mg-menu-item');
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('Enter');
+  await page.waitForSelector(`${view} .demo-tabsblock-text`, { timeout: 3000 });
+  const whole = await page.locator(`${view} .demo-tabsblock-text`).innerText();
+  said(whole.includes('## Paint') && whole.includes('## Updates 2') && whole.includes('paint shop'), `the app's own line is the app's to run: the block's words whole as text (${whole.split('\n').length} lines)`);
 
   said((await unreachable(page)).length === 0, `every command of the demo has a key or the palette (${(await unreachable(page)).join(', ') || 'none left'})`);
   said(errors.length === 0, `no page errors (${errors.join('; ') || 'none'})`);

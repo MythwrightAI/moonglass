@@ -4,6 +4,14 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.244.0 (2026-12-17)
+
+- **A tab of a `TabsBlock` is written by the keys alone, and its menu takes the app's own lines** (gap 309): Delete removes the tab
+  with the keyboard (Backspace too, a Mac's delete), asking first where it holds words, as the menu's Remove does. Each line of a
+  tab's menu says its key: Rename F2, Move left Alt+←, Move right Alt+→, Remove Delete; the tab says them in `aria-keyshortcuts`.
+  `edit.lines` puts the app's own lines after the moves and before Remove, as an app's Edit as text showing the block's words
+  whole. The demo's Tabs block has that line; its check goes by the keys alone: Tab to +, Shift+F10, Esc, Delete and the line.
+
 ## 0.243.0 (2026-12-17)
 
 - **FrameCanvas's settle and WebGL2's large layers, as decision 0111's second review asks** (moonglass-137, items 1 and

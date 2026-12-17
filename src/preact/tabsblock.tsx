@@ -2,9 +2,10 @@
 // across the block, the one open in the words' ink with a line under it that glides, the rest dim; one tab's words shown
 // under the row. Where the app lets it be written, its tabs are renamed, added, moved and removed where they stand: a
 // double press or F2 writes a name over its tab (Enter keeps it, Esc leaves it), a + after the last adds one, a right
-// press or the menu key opens Rename, Move left, Move right and Remove, Alt and an arrow move one, and a tab carried
-// lands where its line shows. Every change is the app's (the block's words are its own); a tab that holds something is
-// asked of before it goes, and the last there is never goes.
+// press, Shift+F10 or the menu key opens Rename, Move left, Move right, the app's own lines (the block's words whole as
+// text) and Remove, each saying its key; Alt and an arrow move one, Delete removes one, and a tab carried lands where its
+// line shows. Every change is the app's (the block's words are its own); a tab that holds something is asked of before it
+// goes, and the last there is never goes.
 //
 //   <TabsBlock app={app} label="Plans" tabs={tabs} open={open} onOpen={setOpen} edit={{ rename, add, move, remove }} />
 
@@ -31,6 +32,8 @@ export interface TabsBlockEdits {
   add: (name: string) => void;
   move: (from: number, to: number) => void;
   remove: (nth: number) => void;
+  /** The app's own lines in a tab's menu, after the moves and before Remove: the block's words whole as text, say. */
+  lines?: (nth: number) => readonly MenuItem[];
 }
 
 export interface TabsBlockProps {
@@ -130,11 +133,13 @@ export function TabsBlock({ app, tabs, open: asked, onOpen, edit, label = 'Tabs'
       items: (context): readonly MenuItem[] => {
         const nth = Number(context);
         const count = now.current.tabs.length;
+        const own = now.current.edit?.lines?.(nth) ?? [];
         return [
-          { id: 'rename', label: 'Rename', run: () => rename(nth) },
-          ...(nth > 0 ? [{ id: 'left', label: 'Move left', run: () => move(nth, nth - 1) }] : []),
-          ...(nth < count - 1 ? [{ id: 'right', label: 'Move right', run: () => move(nth, nth + 1) }] : []),
-          ...(count > 1 ? [{ kind: 'separator' as const }, { id: 'remove', label: 'Remove', danger: true, run: () => void remove(nth) }] : []),
+          { id: 'rename', label: 'Rename', key: 'F2', run: () => rename(nth) },
+          ...(nth > 0 ? [{ id: 'left', label: 'Move left', key: 'Alt+←', run: () => move(nth, nth - 1) }] : []),
+          ...(nth < count - 1 ? [{ id: 'right', label: 'Move right', key: 'Alt+→', run: () => move(nth, nth + 1) }] : []),
+          ...own,
+          ...(count > 1 ? [{ kind: 'separator' as const }, { id: 'remove', label: 'Remove', key: 'Delete', danger: true, run: () => void remove(nth) }] : []),
         ];
       },
     });
@@ -150,6 +155,11 @@ export function TabsBlock({ app, tabs, open: asked, onOpen, edit, label = 'Tabs'
       return move(nth, nth + (event.key === 'ArrowLeft' ? -1 : 1));
     }
     if (event.altKey || event.ctrlKey || event.metaKey) return;
+    // Delete, and Backspace, which a Mac's keyboard calls delete: a tab is a button, never a box written in.
+    if (edit && !event.shiftKey && (event.key === 'Delete' || event.key === 'Backspace')) {
+      event.preventDefault();
+      return void remove(nth);
+    }
     const to = tabStep(event.key, nth, tabs.length);
     if (to === null) return;
     event.preventDefault();
@@ -211,6 +221,7 @@ export function TabsBlock({ app, tabs, open: asked, onOpen, edit, label = 'Tabs'
               aria-selected={nth === open}
               aria-controls={`${id}-panel-${nth}`}
               tabIndex={nth === open ? 0 : -1}
+              aria-keyshortcuts={edit ? 'F2 Delete Alt+ArrowLeft Alt+ArrowRight' : undefined}
               data-menu={edit ? menu : undefined}
               data-menu-context={edit ? String(nth) : undefined}
               onClick={() => {

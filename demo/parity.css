@@ -835,3 +835,21 @@
   margin: 0;
   color: var(--mg-faint);
 }
+
+.demo-tabsblock-whole {
+  display: grid;
+  justify-items: start;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+.demo-tabsblock-text {
+  box-sizing: border-box;
+  width: 100%;
+  margin: 0;
+  padding: 8px 10px;
+  border: 1px solid var(--mg-line);
+  font-family: var(--mg-mono, monospace);
+  font-size: calc(12.5px * var(--mg-size));
+  white-space: pre-wrap;
+}
