@@ -270,8 +270,10 @@ async function image() {
   await page.waitForFunction(([x, y, was]) => [...document.querySelector('.ic-canvas').getContext('2d').getImageData(x, y, 1, 1).data].slice(0, 3).join() !== was, [Math.round(host.width / 2) + host.ox, Math.round(host.height / 2) + host.oy, brighter.join()], { timeout: 5000 }).catch(() => {});
   const undone = await exposure();
   await page.keyboard.press('Alt+r');
-  await page.waitForFunction(() => Number(document.querySelector('[data-view="adjustments"] input[type="range"]').value) === 0, null, { timeout: 5000 }).catch(() => {});
-  said(Number(moved) > 0 && Number(undone) < Number(moved) && Number(await exposure()) === 0 && (await pixel(Math.round(host.width / 2), Math.round(host.height / 2))).join() === centre.join(), `image: with the slider just moved holding the keyboard, Ctrl+Z undoes it (${moved}, then ${undone}) and Alt+R puts the adjustments back (${await exposure()})`);
+  // The slider is back at once and the picture in the frame after: both are waited for, or the colour is read too soon.
+  await page.waitForFunction(([x, y, centre]) => Number(document.querySelector('[data-view="adjustments"] input[type="range"]').value) === 0 && [...document.querySelector('.ic-canvas').getContext('2d').getImageData(x, y, 1, 1).data].slice(0, 3).join() === centre, [Math.round(host.width / 2) + host.ox, Math.round(host.height / 2) + host.oy, centre.join()], { timeout: 5000 }).catch(() => {});
+  const [reset, again] = [await exposure(), await pixel(Math.round(host.width / 2), Math.round(host.height / 2))];
+  said(Number(moved) > 0 && Number(undone) < Number(moved) && Number(reset) === 0 && again.join() === centre.join(), `image: with the slider just moved holding the keyboard, Ctrl+Z undoes it (${moved}, then ${undone}) and Alt+R puts the adjustments back (${reset}) and the picture with them (${brighter}, then ${again}; ${centre} at first)`);
 
   // Layers: select the one below, move it up, hide it.
   await page.click('[role="tab"]:has-text("Layers")');
