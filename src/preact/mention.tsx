@@ -1,6 +1,6 @@
 // A mention as Mythwright's client draws one (moonglass-126, M8; decision 0168): somebody named with `@` (a person, an
 // agent) as their name underlined in the strong line's ink, and a page or a card as a chip of its icon and its title on
-// the look's third grey. Drawn in prose (a `Prose` mark's `draw`) and in a field's words alike. Where the app says what
+// the look's raised grey, the third as it is pointed at. Drawn in prose (a `Prose` mark's `draw`) and in a field's words alike. Where the app says what
 // it opens, a press, Enter or Space opens it; where it hands a card of who or what it is, the card shows under it while it
 // is pointed at or has the keyboard, and Esc puts it away. The kit says nothing of who may see what: the app's card is.
 //

@@ -1,8 +1,9 @@
 /* A mention (moonglass-126, M8; decision 0168), as Mythwright's client draws one: somebody named with `@` as the words
    in their own ink, underlined 1 px in the strong line 0.2em under them, the underline in the words' ink and the look's
-   third grey under it as it is pointed at (`mentioned.css`); a page or a card as a chip 5 px in on the third grey with a
-   line inside its edge, a 14 px icon 4 px before its title at 500 over a 1 px rule in the strong line, the next grey
-   under it as it is pointed at (`bookmarks.css`). Corners the look's. Its card stands under it, over what follows. */
+   third grey under it as it is pointed at (`mentioned.css`); a page or a card as a chip 5 px in on the raised grey with a
+   line inside its edge, a 14 px icon 4 px before its title at 500 over a 1 px rule in the strong line, the third grey,
+   the stronger, under it as it is pointed at (moonglass-179). Corners the look's. Its card stands under it, over what
+   follows. */
 .mg-mention-at {
   position: relative;
 }
@@ -33,7 +34,7 @@
   max-width: 100%;
   padding: 0 5px;
   border-radius: var(--mg-radius);
-  background: var(--mg-switch-off, var(--mg-raised-solid));
+  background: var(--mg-raised-solid);
   box-shadow: inset 0 0 0 1px var(--mg-line);
   vertical-align: baseline;
   outline: none;
@@ -44,7 +45,7 @@
 }
 
 .mg-mention-chip:hover {
-  background: var(--mg-raised-solid);
+  background: var(--mg-switch-off, var(--mg-raised-solid));
 }
 
 .mg-mentioned:focus-visible,

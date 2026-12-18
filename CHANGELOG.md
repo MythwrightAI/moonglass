@@ -4,6 +4,12 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.248.0 (2026-12-17)
+
+- **A `MentionChip` of a page or a card grows stronger as it is pointed at** (moonglass-179): its two greys were the
+  wrong way round. It rests on the look's raised grey (`--mg-raised-solid`) and takes the third (`--mg-switch-off`)
+  under the pointer, as pages draw it. `test/mentionchip.test.ts` holds it, and `test/mentions.mjs` measures both.
+
 ## 0.247.0 (2026-12-17)
 
 - **A tab's close mark pointed at has no ground of its own** (moonglass-181, the owner's word): only the mark grows
