@@ -98,6 +98,17 @@ try {
   await page.keyboard.press('Escape');
   await menuGone();
   const back = await page.evaluate(() => document.activeElement?.getAttribute('aria-label'));
+  // On, Follow's bell is filled and its words in the text's ink, with no ground laid (moonglass-197); the keyboard is on the gear.
+  const bell = await page.evaluate((view) => {
+    const button = document.querySelector(`${view} .mg-icon-worded`);
+    const probe = document.createElement('span');
+    probe.style.color = 'var(--mg-text)';
+    button.append(probe);
+    const text = getComputedStyle(probe).color;
+    probe.remove();
+    return { on: button.hasAttribute('data-on'), fill: getComputedStyle(button.querySelector('.mg-icon path')).fill, ground: getComputedStyle(button).backgroundColor, ink: getComputedStyle(button).color, text };
+  }, view);
+  said(bell.on && bell.fill === bell.text && bell.ground === 'rgba(0, 0, 0, 0)' && bell.ink === bell.text, `Follow on: its bell filled (${bell.fill}) and its words in the text's ink, with no ground (${bell.ground})`);
   said(follow === 'Following' && gear.join(',') === 'Property visibility3 of 3 shown,Filter,Sort,Group,Export as CSV,History' && back === 'More for this page', `Follow pressed by the keys (${follow}); the gear's menu by the keys (${gear.join(', ')}), Esc giving the keyboard back`);
 
   // The views as tabs with their layout's icons and no word of sharing; New the primary button at the right.

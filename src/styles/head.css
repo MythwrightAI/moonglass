@@ -169,6 +169,17 @@ a.mg-page-crumb:focus-visible {
   color: var(--mg-text);
 }
 
+/* On, as the app keeps it (`on`, moonglass-197, Mythwright's Follow): the same drawing filled and its words in the text's
+   ink, with no ground laid but as it is pointed at or has the keyboard, as any button. */
+.mg-icon-button[data-on] .mg-icon path {
+  fill: currentColor;
+}
+
+.mg-icon-button[data-on][aria-pressed='true']:not(:hover):not(:focus-visible) {
+  background: transparent;
+  color: var(--mg-text);
+}
+
 /* One that cannot be pressed as things stand (gap 165): faint, nothing lit as it is pointed at. */
 .mg-icon-button[aria-disabled='true'],
 .mg-icon-button[aria-disabled='true']:hover {

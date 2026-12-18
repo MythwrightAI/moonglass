@@ -4,6 +4,13 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.260.0 (2026-12-18)
+
+- **An icon button that is on** (moonglass-197), as Mythwright's Follow: `IconButton on`, its drawing filled and its words in
+  the text's ink with no ground laid, said to be pressed. `pressed`, a ground while what it opens is open, is as it was. The
+  demo's Inspections follow with it, so the shot `head-compact` shows the bell filled. `test/iconon.test.ts`, and
+  `test/heads.mjs`.
+
 ## 0.259.0 (2026-12-18)
 
 - **The line shown in an outline is filled** (moonglass-196) where the app asks (`currentFill`), as Mythwright fills it: the

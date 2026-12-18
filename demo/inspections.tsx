@@ -141,7 +141,7 @@ function Inspections({ app, source }: { app: MoonGlass; source: TableSource }) {
       quiet="Edited 3:01 PM"
       actions={
         <>
-          <IconButton label={following ? 'Stop following' : 'Follow'} icon="bell" words={following ? 'Following' : 'Follow'} pressed={following} onPress={() => setFollowing(!following)} />
+          <IconButton label={following ? 'Stop following' : 'Follow'} icon="bell" words={following ? 'Following' : 'Follow'} on={following} onPress={() => setFollowing(!following)} />
           <IconButton label="Copy link" icon="link" onPress={() => app.toasts.add('Link copied')} />
           <IconButton label={pinned ? 'Unpin' : 'Pin'} icon="pin" pressed={pinned} onPress={() => setPinned(!pinned)} />
           <IconButton label="More for this page" icon="gear" menu="demo.inspections" buttonRef={gear} />

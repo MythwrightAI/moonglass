@@ -1311,7 +1311,7 @@ Handbook (Alt+A) and Faces (from the palette).
 ```tsx
 <PageHead look="compact" where={[{ title: 'shop', link: placeLink(app, 'shop') }, { title: 'Notes' }]} title="Notes"
   said="3 notes" quiet="Edited 3:01 PM" actions={<>
-    <IconButton label="Follow" icon="bell" words="Follow" pressed={following} onPress={toggle} />
+    <IconButton label="Follow" icon="bell" words="Follow" on={following} onPress={toggle} />
     <IconButton label="Copy link" icon="link" onPress={copy} />
     <IconButton label="More for this page" icon="gear" menu="app.page" />
   </>}>
@@ -1320,7 +1320,9 @@ Handbook (Alt+A) and Faces (from the palette).
 ```
 
 - Decision 0075. A compact head: the title at 20 px and 650, no rule, the path above, what is said beside the title,
-  quiet words that give way before the buttons. `IconButton` takes the app's drawing or a kit glyph by name.
+  quiet words that give way before the buttons. `IconButton` takes the app's drawing or a kit glyph by name. `on` is
+  what the app keeps on or off (Follow, moonglass-197): on, its drawing filled and its words in the text's ink, with no
+  ground laid; `pressed` lays a ground while what it opens is open.
 - `wrap` (a big or compact head): the buttons go under the title, at the line's start, where the title and what is
   said beside it (a long path) leave them no room, as Mythwright's heads do (gap 89); the usual keeps them on the
   title's line, what is said giving way.

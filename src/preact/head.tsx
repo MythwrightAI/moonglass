@@ -184,8 +184,13 @@ export interface IconButtonProps {
   /** The app's drawing, or a kit glyph by name. */
   icon: ComponentChildren | string;
   onPress?: (event: MouseEvent) => void;
-  /** A button that stays pressed while what it opens is open (a panel, a search, Follow). */
+  /** A button that stays pressed while what it opens is open (a panel, a search), a ground laid under it. */
   pressed?: boolean;
+  /**
+   * Something the app keeps on or off (Follow, moonglass-197): on, the same drawing filled and its words in the text's ink,
+   * with no ground laid, as Mythwright's bell; said to be pressed either way.
+   */
+  on?: boolean;
   /** A count beside its drawing (the rules a filter has). */
   count?: number;
   /** A mark on it where the app says something is so (a rule paused, a filter on): its words, said with its name (gap 75). */
@@ -226,7 +231,7 @@ export function openMenuOf(element: HTMLElement): void {
  * search.
  * @also button, toolbar button, icon, quick add
  */
-export function IconButton({ label, icon, onPress, pressed, count, marked, words, keys, menu, menuContext, buttonRef, class: own, look, skip, disabled }: IconButtonProps) {
+export function IconButton({ label, icon, onPress, pressed, on, count, marked, words, keys, menu, menuContext, buttonRef, class: own, look, skip, disabled }: IconButtonProps) {
   const named = disabled ? `${label}: ${disabled}` : marked ? `${label} (${marked})` : label;
   return (
     <button
@@ -236,7 +241,8 @@ export function IconButton({ label, icon, onPress, pressed, count, marked, words
       data-look={look === 'worded' ? 'worded' : undefined}
       tabIndex={skip ? -1 : undefined}
       aria-label={named}
-      aria-pressed={pressed}
+      aria-pressed={on ?? pressed}
+      data-on={on ? '' : undefined}
       aria-disabled={disabled ? true : undefined}
       aria-haspopup={menu ? 'menu' : undefined}
       // Open, the menu says so on it itself.
