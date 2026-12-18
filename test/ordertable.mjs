@@ -100,10 +100,14 @@ try {
   const wide = await widen(900);
   said(thin.every((one) => one.inside) && thin[0].cut && wide.every((one) => one.inside && !one.cut), 'at 90 px the titles are cut inside their column, at 900 px none is');
   await widen(420);
+  await page.evaluate((table) => { for (const one of document.querySelectorAll(`${table}, ${table} *`)) one.scrollLeft = 0; }, table);
 
   // A stage from its list of tags, by a press, by the keys, and left as it was by Esc.
+  const tagAt = () => page.evaluate((at) => document.querySelector(`${at} .mg-choice-tag`).getBoundingClientRect().left, cell(1, 1));
+  const stood = await tagAt();
   await page.dblclick(cell(1, 1));
   await page.waitForSelector(`${list} [data-value="sent"] .mg-choice-tag`);
+  said(near(await tagAt(), stood), `the tag stands where it stood as its list opens (${stood} px, then ${await tagAt()})`);
   const offered = await page.evaluate((list) => [...document.querySelectorAll(`${list} li`)].map((one) => one.textContent).join(), list);
   const lit = await page.evaluate((list) => document.querySelector(`${list} [data-current]`)?.dataset.value, list);
   const b = await page.locator(view).boundingBox();

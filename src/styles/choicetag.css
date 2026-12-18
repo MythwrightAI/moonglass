@@ -17,6 +17,8 @@
 }
 
 .mg-tagselect {
+  /* Opened by a double press on its cell, its word is not marked by it. */
+  user-select: none;
   display: inline-flex;
   align-items: center;
   box-sizing: border-box;

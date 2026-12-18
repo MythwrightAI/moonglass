@@ -312,6 +312,11 @@ select.mg-cell-input {
   padding: 0 calc(9px * var(--mg-density));
 }
 
+/* Being edited the box in it has that room itself, so that what is written stands where it stood. */
+.mg-table[data-look='grid'] .mg-cell-edit {
+  padding: 0;
+}
+
 .mg-table[data-lead] .mg-cell-lead {
   font-weight: 600;
 }
