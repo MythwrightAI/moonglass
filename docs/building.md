@@ -4,7 +4,8 @@ moon glass's tools are its own (moonglass-180): **esbuild, TypeScript, three (fo
 preact, node's type declarations and playwright-core are declared in `package.json`, each at one version, and locked in
 `package-lock.json`**, read from `./node_modules`. Fill it with `npm ci` where downloading is allowed, or with
 `node scripts/fill-node-modules.mjs <folder>`, which copies each locked package from another `node_modules` that holds it
-at the same version and downloads nothing. Set `MOONGLASS_NODE_MODULES` to read from another `node_modules` instead.
+at the same version and downloads nothing. It fills the repository it lives in, wherever it is run from, refuses that
+repository's own folder, and changes nothing until every package is copied whole. Set `MOONGLASS_NODE_MODULES` to read from another `node_modules` instead.
 The lockfile names the platform packages of esbuild and TypeScript for Linux on x64 alone. On another system they are
 not locked, and `npm ci` has not been tried there.
 
