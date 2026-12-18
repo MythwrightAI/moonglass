@@ -2367,8 +2367,10 @@ message.nameInk = 'var(--mg-agent)';
   words were chosen; a page's line 32 px tall `prose-page-line-top` under what is over it, "+ New page" 28 px at 13 px 8 px
   in; the grip alone 18 by 24 px 6 px clear of the words where the margin has room for it and not for +; each side 8 by
   10 px in, its name at 11.5 px and 600 in capitals, its words keeping their lines.
+- Decision 0194 (moonglass-187): the grip is drawn in a margin from 18 px up, nearer the words the less room there is, to
+  against them at 18 (`handleFit`, `handleClear`); under that nothing.
 
-`test/writing.test.ts`; `test/pagewriting.mjs` (the shot `grip-alone`) and `test/writingrow.mjs` (the shot
+`test/writing.test.ts`; `test/pagewriting.mjs` (the shots `grip-alone` and `grip-tight`) and `test/writingrow.mjs` (the shot
 `choose-written`).
 
 ## The targeting display's colours
@@ -2466,8 +2468,8 @@ wearAppearance(app, { init: 'dark' });                    // where it starts bef
 ```
 
 - Decision 0160 (gaps 290 to 293 and 295): `may` lets forms, dialogs or windows, never the frame's own origin;
-  `FramedPlayer` hears the older `{ visual: 'time' }` and asks in it; its `policy` goes to the frame; `handleFit` draws
-  no grip against the words; `Sketch` draws what is written with no script, or the plan's sentences as boxes.
+  `FramedPlayer` hears the older `{ visual: 'time' }` and asks in it; its `policy` goes to the frame; `Sketch` draws
+  what is written with no script, or the plan's sentences as boxes.
 
 `test/framed.test.ts`, `test/simplayed.test.ts`, `test/writing.test.ts`; `test/visuals.mjs` with the shot
 `visual-sketch` (the demo's Visuals).

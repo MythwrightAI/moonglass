@@ -4,8 +4,8 @@
 // box's own measure (`boxWithin`).
 //
 // `BlockHandle`: a `+` and a grip at the left of the block pointed at (or `at`, the block the caret is in where nothing
-// points); where the app says the margin has room for the grip alone (`room`), the grip alone, and nothing where it has
-// room for neither. The `+` adds a block under it (`onAdd`); the grip carried moves the block, a line saying where it lands, and
+// points); where the app says the margin has room for the grip alone (`room`), the grip alone, nearer the words the less
+// room there is, and nothing where it has room for neither. The `+` adds a block under it (`onAdd`); the grip carried moves the block, a line saying where it lands, and
 // pressed opens the app's menu for it (`onMenu`); on the grip, Alt and ↑ or ↓ moves it a place, Enter or Space opens its
 // menu.
 //
@@ -20,7 +20,7 @@
 
 import { useLayoutEffect, useRef, useState } from 'preact/hooks';
 import type { Span } from '../core/writing.ts';
-import { blockAtY, dropLineAt, handleFit, landedIndex, landingAt } from '../core/writing.ts';
+import { blockAtY, dropLineAt, handleClear, handleFit, landedIndex, landingAt } from '../core/writing.ts';
 import { tooltip } from '../core/tooltip.ts';
 import { initialsOf } from '../core/avatar.ts';
 
@@ -52,7 +52,8 @@ export interface BlockHandleProps {
   onMove: (id: string, to: number) => void;
   /**
    * The room the margin left of the words has, in px (moonglass-94, gap 253): the `+` and the grip where it holds both,
-   * the grip alone where it holds that, nothing where it holds neither (`handleFit`). Unsaid, both.
+   * the grip alone from 18 px up, against the words where there is no more, nothing where it holds neither (`handleFit`,
+   * `handleClear`). Unsaid, both.
    */
   room?: number;
 }
@@ -66,7 +67,11 @@ const GRIP = (
 /** The grip and + beside a block of a page: dragged to move it, pressed for its menu or a new one. */
 export function BlockHandle({ blocks, at = null, onAdd, onMenu, onMove, room }: BlockHandleProps) {
   const box = useRef<HTMLDivElement>(null);
-  const fit = room === undefined ? 'both' : handleFit(room, tallOf(box.current));
+  const tall = room === undefined ? 1 : tallOf(box.current);
+  const fit = room === undefined ? 'both' : handleFit(room, tall);
+  // The grip alone with less than its usual room before the words: what is left over; else the stylesheet's own.
+  const clear = room === undefined || fit !== 'grip' ? Infinity : handleClear(room, tall);
+  const tight = clear < handleClear(Infinity, tall) ? { paddingRight: `${clear}px` } : {};
   const [pointed, setPointed] = useState<string | null>(null);
   const [carry, setCarry] = useState<{ id: string; gap: number } | null>(null);
   const latest = useRef(blocks);
@@ -127,7 +132,7 @@ export function BlockHandle({ blocks, at = null, onAdd, onMenu, onMove, room }: 
   const index = shown ? blocks.indexOf(shown) : -1;
   return (
     <>
-      <div ref={box} class="mg-block-handle" data-shown={shown ? 'true' : 'false'} data-room={fit} data-block={shown?.id} style={shown && line ? { right: `calc(100% - ${shown.left}px)`, top: `${(line.top + line.bottom) / 2}px` } : undefined}>
+      <div ref={box} class="mg-block-handle" data-shown={shown ? 'true' : 'false'} data-room={fit} data-block={shown?.id} style={shown && line ? { right: `calc(100% - ${shown.left}px)`, top: `${(line.top + line.bottom) / 2}px`, ...tight } : undefined}>
         <button type="button" class="mg-block-add" aria-label="Add a block below" {...tooltip('Add a block below')} tabIndex={shown && fit === 'both' ? 0 : -1} onMouseDown={(event) => event.preventDefault()} onClick={() => shown && onAdd(shown.id)}>
           +
         </button>

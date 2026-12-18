@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { atCaret, BLOCK_OFFERS, blocksMatching, handleFit, overWords, slashAsked } from '../src/core/writing.ts';
+import { atCaret, BLOCK_OFFERS, blocksMatching, handleClear, handleFit, overWords, slashAsked } from '../src/core/writing.ts';
 
 test('typed words find blocks by the start of their name first, then by a word they are known by', () => {
   assert.equal(blocksMatching('').length, BLOCK_OFFERS.length);
@@ -59,8 +59,13 @@ test('the block a point is at: the one it is in, the nearer across a gap, none f
   assert.equal(landedIndex(2, 0), 0);
 });
 
-test("a block's handle draws the + and the grip, the grip alone, the grip against the words, or nothing, by the room left of the words", () => {
-  assert.deepEqual([64, 52, 51, 30, 25, 24, 19, 18, 0].map((room) => handleFit(room)), ['both', 'both', 'grip', 'grip', 'grip', 'none', 'none', 'none', 'none']);
-  assert.equal(handleFit(30, 1.25), 'none', 'a taller look needs more room');
-  assert.equal(handleFit(20), 'none', 'no grip against the words in a margin of 20 px, as Mythwright draws none');
+test("a block's handle draws the + and the grip, the grip alone from the grip's own width up, or nothing, by the room left of the words", () => {
+  assert.deepEqual([64, 52, 51, 30, 25, 24, 20, 18, 17, 0].map((room) => handleFit(room)), ['both', 'both', 'grip', 'grip', 'grip', 'grip', 'grip', 'grip', 'none', 'none']);
+  assert.deepEqual([23, 22].map((room) => handleFit(room, 1.25)), ['grip', 'none'], 'a taller look, its grip 22.5 px wide, needs more room');
+});
+
+test('the grip alone stands 6 px clear of the words where there is room, and nearer, a pixel for each there is not, to against them', () => {
+  assert.deepEqual([51, 30, 24, 23, 20, 18].map((room) => handleClear(room)), [6, 6, 6, 5, 2, 0]);
+  assert.deepEqual([40, 30, 25, 22.5].map((room) => handleClear(room, 1.25)), [7.5, 7.5, 2.5, 0]);
+  for (let room = 18; room < 52; room += 0.5) assert.ok(18 + handleClear(room) <= room, `in ${room} px the grip keeps inside the margin and off the words`);
 });

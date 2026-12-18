@@ -119,14 +119,22 @@ export const landedIndex = (from: number, gap: number): number => (gap > from ? 
 /** What a block's handle draws in the room the margin left of its words has (moonglass-94, gaps 253 and 293). */
 export type HandleFit = 'both' | 'grip' | 'none';
 
+/** The handle's measures, in px times the look's `tall`: the `+`, the grip, the room between them and before the words. */
+const HANDLE = { add: 22, grip: 18, gap: 2, pad: 6 } as const;
+
 /**
- * What a block's handle draws in `room` px left of the words, as Mythwright's narrow margin: the `+` and the grip where
- * there is room for both and 4 px over; the grip alone with its room before the words where there is room for that and a
- * pixel over; else nothing, since nothing lies over the text and no grip stands against the words (gap 293: Mythwright
- * draws none in a margin of 20 px). The widths are the handle's at the size the look draws it (`tall`).
+ * What a block's handle draws in `room` px left of the words: the `+` and the grip where there is room for both and 4 px
+ * over; the grip alone from its own width up, its room before the words what is left over (`handleClear`); else nothing,
+ * since nothing lies over the text or past the margin's edge (decision 0194). The widths are the handle's at the size the
+ * look draws it (`tall`).
  */
-export function handleFit(room: number, tall = 1, { add = 22, grip = 18, gap = 2, pad = 6 } = {}): HandleFit {
-  if (room >= (add + gap + grip + pad) * tall + 4) return 'both';
-  if (room >= (grip + pad) * tall + 1) return 'grip';
+export function handleFit(room: number, tall = 1): HandleFit {
+  if (room >= (HANDLE.add + HANDLE.gap + HANDLE.grip + HANDLE.pad) * tall + 4) return 'both';
+  if (room >= HANDLE.grip * tall) return 'grip';
   return 'none';
+}
+
+/** How far the grip alone stands from the words in `room` px: 6 px (times `tall`) where there is room, else what is left over. */
+export function handleClear(room: number, tall = 1): number {
+  return Math.max(0, Math.min(HANDLE.pad * tall, room - HANDLE.grip * tall));
 }

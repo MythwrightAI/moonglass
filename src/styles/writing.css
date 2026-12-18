@@ -216,7 +216,8 @@
 }
 
 /* Where the margin has room for the grip alone (moonglass-94, gap 253, as Mythwright's `data-room="grip"`): no `+`;
-   where it has not even that, nothing (gap 293). */
+   with less than its usual room before the words, what is left over, written by the part (decision 0194); where the margin
+   has not the grip's own width, nothing. */
 .mg-block-handle[data-room='grip'] .mg-block-add {
   display: none;
 }

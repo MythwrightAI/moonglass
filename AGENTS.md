@@ -410,8 +410,8 @@ the caret is in checked, ↓ and Enter, Esc back to ¶, a to-do list, Comment 30
 `writing-row`),
 `node test/pagewriting.mjs` (the Spec with a bar and the Narrow margin in grid iron: no Comment of the page's own beside
 words chosen, the bar's Comment beginning a thread on them through the page's handle and none with nothing chosen; the
-handle the grip alone 18 by 24 px 6 px clear of the words in a margin of 30 px, pressed for the block's menu; the shot
-`grip-alone`),
+handle the grip alone 18 by 24 px 6 px clear of the words in a margin of 30 px, pressed for the block's menu, and in
+the Tight margin of 18 px against the words and inside the margin, pressed too; the shots `grip-alone` and `grip-tight`),
 `node test/played.mjs` (the Played page in grid iron: a page loaded from its address into a frame of no origin, a new
 address a new frame and the same one kept; played by its messages, the hello answered, play, a speed and a seek asked and
 said back, a state from anything but its frame unheard, Full screen; what stands while a visual is made 10 by 12 px in a

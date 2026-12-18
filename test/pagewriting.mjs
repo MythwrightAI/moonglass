@@ -2,8 +2,9 @@
 // chosen in a page with comments offer no Comment of its own beside them, and the bar's Comment begins a thread on them
 // through the handle the page gave the app, its card standing with the words lit; with nothing chosen it begins none and
 // the app says so. The Narrow margin: a page whose margin has room for the grip alone, the handle the grip alone 18 px
-// against the block pointed at, its room before the words kept, pressed for the block's menu, with no +. The shot
-// `grip-alone`.
+// against the block pointed at, its room before the words kept, pressed for the block's menu, with no +. The Tight margin,
+// 18 px: the grip there all the same, against the words and not over them, inside the margin, pressed for the menu
+// (decision 0194). The shots `grip-alone` and `grip-tight`.
 //
 //   node test/pagewriting.mjs [address] [--accept]   the address defaults to http://127.0.0.1:7791 (./serve first)
 
@@ -77,29 +78,50 @@ try {
   }, bar);
   said(draft.card && draft.lit.includes('five stations'), `the bar's Comment begins a thread on the words chosen through the page's handle, its card standing with them lit (${draft.lit.join(', ') || 'none lit'})`);
 
-  // The Narrow margin: the grip alone.
-  await palette('Open view: Narrow margin');
-  await viewOpened(page);
-  await page.waitForSelector(`${narrow} .demo-writer-page p`);
-  const second = await page.evaluate((narrow) => {
-    const one = document.querySelector(`${narrow} .demo-writer-page`).children[1];
-    const box = one.getBoundingClientRect();
-    return { id: one.dataset.id, x: box.left + 40, y: box.top + box.height / 2 };
-  }, narrow);
-  await page.mouse.move(second.x, second.y);
-  await page.waitForSelector(`${narrow} .mg-block-handle[data-shown="true"][data-block="${second.id}"]`, { timeout: 3000 }).catch(() => {});
-  const handle = await page.evaluate(([narrow, id]) => {
-    const held = document.querySelector(`${narrow} .mg-block-handle`);
-    const block = document.querySelector(`${narrow} .demo-writer-page`).querySelector(`[data-id="${id}"]`);
-    const grip = held.querySelector('.mg-block-grip').getBoundingClientRect();
-    return { room: held.dataset.room, add: getComputedStyle(held.querySelector('.mg-block-add')).display, grip: `${Math.round(grip.width)}x${Math.round(grip.height)}`, clear: Math.round(block.getBoundingClientRect().left - grip.right) };
-  }, [narrow, second.id]);
-  said(handle.room === 'grip' && handle.add === 'none' && handle.grip === '18x24' && handle.clear === 6, `in a margin of 30 px the handle is the grip alone (${handle.room}), ${handle.grip}, ${handle.clear} px clear of the words, no + (as Mythwright's narrow margin)`);
-  const box = await page.locator(`${narrow} .mg-block-handle`).boundingBox();
-  await pictures.look(page, 'grip-alone', { clip: { x: Math.floor(box.x) - 4, y: Math.floor(box.y) - 4, width: 120, height: Math.ceil(box.height) + 8 } });
-  await page.click(`${narrow} .mg-block-handle .mg-block-grip`);
-  said(await page.waitForSelector('.mg-menu', { timeout: 3000 }).then(() => true, () => false), "the grip pressed opens the block's menu");
-  await page.keyboard.press('Escape');
+  /** A page in a margin of its own opened and its second block pointed at: how its grip stands, its shot, and its press. */
+  const gripIn = async (view, shot) => {
+    await palette(`Open view: ${view}`);
+    await viewOpened(page);
+    await page.waitForSelector(`${narrow} .demo-writer-page p`);
+    const second = await page.evaluate((narrow) => {
+      const one = document.querySelector(`${narrow} .demo-writer-page`).children[1];
+      const box = one.getBoundingClientRect();
+      return { id: one.dataset.id, x: box.left + 40, y: box.top + box.height / 2 };
+    }, narrow);
+    await page.mouse.move(second.x, second.y);
+    await page.waitForSelector(`${narrow} .mg-block-handle[data-shown="true"][data-block="${second.id}"]`, { timeout: 3000 }).catch(() => {});
+    const handle = await page.evaluate(([narrow, id]) => {
+      const holder = document.querySelector(narrow);
+      const held = holder.querySelector('.mg-block-handle');
+      const block = holder.querySelector('.demo-writer-page').querySelector(`[data-id="${id}"]`);
+      const grip = held.querySelector('.mg-block-grip').getBoundingClientRect();
+      return {
+        room: held.dataset.room,
+        shown: held.dataset.shown,
+        add: getComputedStyle(held.querySelector('.mg-block-add')).display,
+        grip: `${Math.round(grip.width)}x${Math.round(grip.height)}`,
+        clear: Math.round(block.getBoundingClientRect().left - grip.right),
+        inside: Math.round(grip.left - holder.getBoundingClientRect().left),
+      };
+    }, [narrow, second.id]);
+    const box = await page.locator(`${narrow} .mg-block-handle`).boundingBox();
+    await pictures.look(page, shot, { clip: { x: Math.floor(box.x) - 4, y: Math.floor(box.y) - 4, width: 120, height: Math.ceil(box.height) + 8 } });
+    await page.click(`${narrow} .mg-block-handle .mg-block-grip`);
+    const menu = await page.waitForSelector('.mg-menu', { timeout: 3000 }).then(() => true, () => false);
+    await page.keyboard.press('Escape');
+    await page.waitForSelector('.mg-menu', { state: 'detached', timeout: 5000 });
+    return { ...handle, menu };
+  };
+
+  // The Narrow margin: the grip alone, its room before the words kept.
+  const alone = await gripIn('Narrow margin', 'grip-alone');
+  said(alone.room === 'grip' && alone.add === 'none' && alone.grip === '18x24' && alone.clear === 6, `in a margin of 30 px the handle is the grip alone (${alone.room}), ${alone.grip}, ${alone.clear} px clear of the words, no + (as Mythwright's narrow margin)`);
+  said(alone.menu, "the grip pressed opens the block's menu");
+
+  // The Tight margin, no wider than the grip: it is there all the same.
+  const tight = await gripIn('Tight margin', 'grip-tight');
+  said(tight.room === 'grip' && tight.shown === 'true' && tight.add === 'none' && tight.grip === '18x24' && tight.clear === 0 && tight.inside === 0, `in a margin of 18 px the grip is as large (${tight.grip}), against the words and not over them (${tight.clear} px clear), inside the margin (${tight.inside} px from its edge)`);
+  said(tight.menu, 'pressed there it opens the menu as well');
 
   said((await unreachable(page)).length === 0, `every command of the demo has a key or the palette (${(await unreachable(page)).join(', ') || 'none left'})`);
   said(errors.length === 0, `no page errors (${errors.join('; ') || 'none'})`);

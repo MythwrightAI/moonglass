@@ -4,6 +4,15 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.252.0 (2026-12-18)
+
+- **A block's grip is drawn in a margin from 18 px up** (moonglass-187; decision 0194, proposed, superseding one point of
+  0160): `BlockHandle` drew none with under 25 px left of the words. Its room before them is 6 px where there is room,
+  then what is left over, to none at 18 px; it never lies over the words nor leaves the margin. `handleFit` gives `grip`
+  from the grip's own width, and `handleClear` the room before the words. `handleFit` no longer takes the handle's
+  measures as a third argument.
+- The demo's Tight margin (Open view: Tight margin), and `test/pagewriting.mjs` with the shot `grip-tight`.
+
 ## 0.251.0 (2026-12-17)
 
 - **In a details list a property's name stands on its value's first line** (moonglass-183, the owner's word): an

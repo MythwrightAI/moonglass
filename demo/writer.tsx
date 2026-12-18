@@ -50,8 +50,8 @@ function blockAt(page: HTMLElement, node: Node | null): HTMLElement | null {
 const boxOf = (rect: DOMRect): Boxed => ({ left: rect.left, top: rect.top, bottom: rect.bottom, right: rect.right });
 
 function Writer({ app, margin }: { app: MoonGlass; margin?: number }) {
-  // Each page's own block menu: the Writer and the Narrow margin may both be open.
-  const menuId = margin === undefined ? 'writer.block' : 'writer.block.narrow';
+  // Each page's own block menu: the Writer, the Narrow margin and the Tight margin may all be open.
+  const menuId = margin === undefined ? 'writer.block' : `writer.block.${margin}`;
   const page = useRef<HTMLDivElement>(null);
   const [asked, setAsked] = useState<{ typed: string; caret: Boxed } | null>(null);
   const [chosen, setChosen] = useState<Boxed | null>(null);
@@ -383,4 +383,7 @@ export function addWriter(app: MoonGlass): void {
   // The same page in a narrow margin (moonglass-94): its handle the grip alone, the room said by the app.
   app.commands.add({ id: 'view.open.narrow-margin', name: 'Open view: Narrow margin', paletteOnly: true, run: () => app.openView('narrow-margin') });
   app.views.add({ id: 'narrow-margin', title: 'Narrow margin', glyph: 'page', home: 'main', body: { kind: 'custom', component: () => <Writer app={app} margin={30} /> } });
+  // And in a margin no wider than the grip (moonglass-187): the grip against the words.
+  app.commands.add({ id: 'view.open.tight-margin', name: 'Open view: Tight margin', paletteOnly: true, run: () => app.openView('tight-margin') });
+  app.views.add({ id: 'tight-margin', title: 'Tight margin', glyph: 'page', home: 'main', body: { kind: 'custom', component: () => <Writer app={app} margin={18} /> } });
 }
