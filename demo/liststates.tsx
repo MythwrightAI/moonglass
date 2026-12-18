@@ -11,7 +11,7 @@ import type { MessageSource } from '../src/core/messages.ts';
 import type { OutlineSource } from '../src/core/outline.ts';
 import type { Stands } from '../src/core/stands.ts';
 import type { TableSource } from '../src/core/windowed.ts';
-import { Board, InboxLines, LogView, MessageList, Outline, Segmented, TableView, TableViews, useHeard } from '../src/preact/index.ts';
+import { Board, InboxLines, LogView, MessageList, openMenuOf, Outline, Segmented, TableView, TableViews, useHeard } from '../src/preact/index.ts';
 
 const STATES = ['held', 'here', 'empty', 'refused'] as const;
 type State = (typeof STATES)[number];
@@ -72,7 +72,7 @@ function ListStates({ app }: { app: MoonGlass }) {
     <div class="demo-liststates">
       <div class="demo-liststates-head">
         <Segmented label="How the lists stand" options={STATES} names={NAMES} value={state} onChange={set} />
-        <button type="button" class="mg-button" data-menu="demo.places" aria-haspopup="menu">
+        <button type="button" class="mg-button" data-menu="demo.places" aria-haspopup="menu" onClick={(event) => openMenuOf(event.currentTarget)}>
           Places
         </button>
       </div>

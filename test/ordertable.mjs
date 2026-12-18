@@ -78,6 +78,14 @@ try {
 
   // Narrow and wide: the edge of the title dragged to 90 px, then to 900, its words cut inside it and then whole.
   const widen = async (to) => {
+    // Wider than the table's room, the edge is past it: the table is scrolled along until it is in sight, as a person does.
+    await page.evaluate((table) => {
+      const head = document.querySelector(`${table} [role="columnheader"]`);
+      let box = head.parentElement;
+      while (box && !(box.scrollWidth > box.clientWidth && /auto|scroll/.test(getComputedStyle(box).overflowX))) box = box.parentElement;
+      if (box) box.scrollLeft += Math.max(0, head.getBoundingClientRect().right + 40 - box.getBoundingClientRect().right);
+      return new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+    }, table);
     const head = await page.locator(`${table} [role="columnheader"]`).first().boundingBox();
     // A pixel inside its end: what of the edge stands past it is cut off by the cell, and a press there is the next head's.
     const from = head.x + head.width - 1;

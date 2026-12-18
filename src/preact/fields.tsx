@@ -185,6 +185,10 @@ function holderOf(element: HTMLElement): HTMLElement | null {
 export function Popover({ open, anchor, close, class: own, label, role = 'dialog', children }: { open: boolean; anchor: () => HTMLElement | null; close: () => void; class?: string; label: string; role?: string; children: ComponentChildren }) {
   const shown = usePresence(open, { kind: 'pop', origin: 'top left' });
   const pane = useRef<HTMLDivElement>(null);
+  // Opened again while it is still leaving, what it holds begins anew, as it does once it has left: a picker takes the
+  // keyboard as it is first drawn, and one kept from the last opening left it on the button, where Esc closed nothing.
+  const openings = useRef({ open: false, count: 0 });
+  if (openings.current.open !== open) openings.current = { open, count: openings.current.count + (open ? 1 : 0) };
   useLayoutEffect(() => {
     const at = anchor();
     const element = pane.current;
@@ -208,7 +212,7 @@ export function Popover({ open, anchor, close, class: own, label, role = 'dialog
   if (!shown.rendered) return null;
   return (
     <div {...presenceProps(shown, `mg-popup${own ? ` ${own}` : ''}`)} ref={pane} role={role as 'dialog'} aria-label={label}>
-      {children}
+      <Fragment key={openings.current.count}>{children}</Fragment>
     </div>
   );
 }

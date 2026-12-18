@@ -33,6 +33,9 @@ export interface ListStandingProps {
   silent?: boolean;
 }
 
+/** Gives the keyboard to the list that has come: what holds it, or the first in it that the keys stop at. */
+const handOn = (home: HTMLElement) => focusLater(() => (home.isConnected ? (home.tabIndex === 0 ? home : home.querySelector<HTMLElement>('[tabindex="0"]')) : null));
+
 /**
  * What stands in a list's place while it is being read, or why it could not be read, with Try again.
  * @helper
@@ -54,16 +57,22 @@ export function ListStanding({ label, shows, shape = 'lines', tall = 28, count =
     const timer = setTimeout(() => tellOnce(`${label}: it holds nothing and its app has not said how it stands, so it is shown as still loading. Say so in its source: stands: () => 'here' once it has been read, 'reading' until then.`), UNSAID_AFTER_MS);
     return () => clearTimeout(timer);
   }, [unsaid, label]);
-  // The keyboard was here, on Try again: it goes to the list as it comes.
+  // The keyboard was here, on Try again: it goes to the list as it comes. Taken away whole with its list's words, or drawing
+  // nothing in a list that keeps it: there the keyboard is gone with the drawing, so whether it was here is read before.
+  const gone = !reading && shows.shows !== 'failed';
+  const left = useRef<HTMLElement | null>(null);
+  if (gone && box.current?.contains(document.activeElement)) left.current = box.current.parentElement;
   useLayoutEffect(() => {
+    if (gone) {
+      if (left.current) handOn(left.current);
+      left.current = null;
+      return;
+    }
     const element = box.current;
     const home = element?.parentElement;
-    return () => {
-      if (!home || !element.contains(document.activeElement)) return;
-      focusLater(() => (home.isConnected ? (home.tabIndex === 0 ? home : home.querySelector<HTMLElement>('[tabindex="0"]')) : null));
-    };
-  }, []);
-  if (!reading && shows.shows !== 'failed') return null;
+    return () => void (home && element.contains(document.activeElement) && handOn(home));
+  }, [gone]);
+  if (gone) return null;
   return (
     <div ref={box} class={`mg-list-stands is-${shows.shows}`} data-shape={shape} data-late={late || undefined} tabIndex={-1} style={{ '--mg-reading-tall': typeof tall === 'number' ? `${tall}px` : tall, '--mg-reading-across': String(across), '--mg-reading-gap': `${gap}px` }}>
       {!silent && (
