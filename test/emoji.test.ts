@@ -6,7 +6,9 @@ import type { Reaction } from '../src/core/emoji.ts';
 const items = [...EMOJI_SET, ownEmoji('shipit', 'pictures/shipit.png', ['squirrel'])];
 
 test('the set is written with a name for each, and an app adds its own as :name: with its picture', () => {
-  assert.equal(EMOJI_SET.length, 322, 'as many as Mythwright’s classic client offers (moonglass-203)');
+  assert.equal(EMOJI_SET.length, 342, 'the 322 Mythwright’s classic client offers, then twenty of the kit’s own (moonglass-203)');
+  assert.equal(EMOJI_SET[321]!.name, 'Black flag', 'the classic’s list ends where it did');
+  assert.equal(EMOJI_SET.slice(322).map((one) => one.emoji).join(' '), '🤨 😐 😶 🙄 😏 😯 😲 😪 😓 😤 😠 🤩 🥲 👈 👇 🛑 🚨 🔕 🙉 🙊');
   assert.deepEqual(EMOJI_SET[0], { emoji: '📄', name: 'Page', words: ['page', 'document', 'file', 'paper'] });
   assert.deepEqual(EMOJI_SET.slice(1, 4).map((one) => one.name), ['Blue book', 'Green book', 'Red book'], 'in its order');
   assert.equal(new Set(EMOJI_SET.map((one) => shortcodeOf(one))).size, EMOJI_SET.length, 'each typed by a name of its own');

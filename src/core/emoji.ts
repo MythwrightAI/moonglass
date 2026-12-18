@@ -30,7 +30,8 @@ export interface Reaction {
 
 /**
  * The much-used emoji, one to a line: the emoji, then its words, the first what it is called and typed by. The 322 of
- * Mythwright's classic client in its order (moonglass-203), so that a name written in one is found in the other.
+ * Mythwright's classic client in its order (moonglass-203), so that a name written in one is found in the other; then the
+ * twenty the kit offered that the classic has not.
  */
 const WRITTEN = `
 📄 page,document,file,paper
@@ -355,6 +356,26 @@ const WRITTEN = `
 ☢️ radioactive,danger
 🏳️ white flag,surrender,flag
 🏴 black flag,flag
+🤨 raised eyebrow,doubt,sceptical
+😐 neutral face,meh,blank
+😶 face without mouth,silent,speechless
+🙄 face with rolling eyes,eye roll
+😏 smirking face,smirk
+😯 hushed face,surprised
+😲 astonished face,shocked,wow
+😪 sleepy face,tired
+😓 downcast face with sweat,stress
+😤 face with steam,frustrated,triumph
+😠 angry face,angry,mad
+🤩 star struck,amazed,wow
+🥲 smiling face with tear,grateful,touched
+👈 pointing left,that,back
+👇 pointing down,below,this
+🛑 stop sign,stop,halt
+🚨 police light,alert,urgent,incident
+🔕 bell with slash,mute,quiet
+🙉 hear no evil monkey
+🙊 speak no evil monkey,secret
 `;
 
 export const EMOJI_SET: readonly EmojiItem[] = WRITTEN.trim()

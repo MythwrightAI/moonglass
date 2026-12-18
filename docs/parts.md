@@ -1489,7 +1489,7 @@ grid whose tools are pinned.
 <EmojiPicker label="Put in an emoji" recent={recent} onRecent={setRecent} onChoose={insert} onClose={close} />
 ```
 
-- Decision 0092, gap 5. `EMOJI_SET`: the 322 emoji of Mythwright's classic client in its order (moonglass-203), each with the
+- Decision 0092, gap 5. `EMOJI_SET`: the 322 emoji of Mythwright's classic client in its order (moonglass-203), then twenty of the kit's own, each with the
   words it is found by, the first its name and what is typed for it (`:blue_book:`); an app's own are
   `ownEmoji(name, picture, words)`, written `:name:` and drawn as their picture where its address is one the page may
   load (`loadableImage`).

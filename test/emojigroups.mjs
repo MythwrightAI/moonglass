@@ -61,7 +61,7 @@ try {
   said(near(first.cell[0], 35.5) && near(first.cell[1], 32) && first.inRow === 8, `cells ${first.cell[0]} by ${first.cell[1]} px, ${first.inRow} to a row`);
   said(first.heads.join(' | ') === 'CustomAdd emoji | Emoji' && first.headSize === '11.5px' && first.headWeight === '600', `the groups' heads (${first.heads.join(' | ')}) at ${first.headSize} and ${first.headWeight}`);
   said(first.none === 'None yet: add the first.', `"${first.none}" under Custom`);
-  said(first.count === '322 emoji', `the count at the foot (${first.count})`);
+  said(first.count === '342 emoji', `the count at the foot (${first.count})`);
   const offered = await page.evaluate((picker) => { const all = [...document.querySelectorAll(`${picker} .mg-emoji-one`)]; const on = all.filter((one) => one.getAttribute('aria-selected') === 'true'); return { on: on.map((one) => one.dataset.emoji).join(), first: all[0].dataset.emoji, ground: getComputedStyle(on[0] ?? all[0]).backgroundColor, rest: getComputedStyle(all[1]).backgroundColor, foot: document.querySelector(`${picker} .mg-emoji-named`)?.textContent.trim() }; }, picker);
   said(offered.on === '📄' && offered.first === '📄' && offered.ground !== offered.rest && offered.foot === 'Page :page:', `the first is marked as the one Enter takes (${offered.on}), what it is called and typed by at the foot (${offered.foot})`);
   // Gap 230: Add emoji as Mythwright's, 24 px tall at 12 px and 500.
