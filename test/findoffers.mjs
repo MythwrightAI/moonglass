@@ -82,11 +82,15 @@ try {
   said(first.heads.join(' | ') === 'Hidden from you | Pages' && first.head?.[0] === '11.5px' && first.head?.[1] === first.inks.faint && first.head?.[2] === '8px 8px 3px', `groups under quiet heads (${first.heads.join(', ')}) at ${first.head?.[0]} in the faint ink`);
   said(first.heights.every((one) => near(one, 45.5)) && first.title?.join(' ') === '13px 18.85px', `each offer two rows ${first.heights[0]} px tall, its title at ${first.title?.join(' on ')}`);
   said(first.where?.[0] === '11.5px' && first.where?.[1] === first.inks.faint && near(first.mark, 18), `where it is at ${first.where?.[0]} in the faint ink after its ${first.mark} px mark`);
-  said(first.chosen?.[1] === first.inks.third, `the one chosen on the look's third grey (${first.chosen?.[1]})`);
+  said(first.chosen === undefined, 'opened by a press, none is lit');
   await page.mouse.move(10, 890);
   const box = await page.locator(pop).boundingBox();
   await pictures.look(page, 'find-offers', { clip: { x: Math.floor(box.x), y: Math.floor(box.y), width: Math.ceil(box.width), height: Math.ceil(box.height) } });
 
+  await page.keyboard.press('ArrowDown');
+  await page.waitForSelector(`${pop} .mg-find-offer[aria-selected="true"]`, { timeout: 3000 }).catch(() => {});
+  const lit = await read();
+  said(lit.chosen?.[1] === lit.inks.third && (await page.locator(`${pop} .mg-find-offer`).first().getAttribute('aria-selected')) === 'true', `the first ↓ lights the first, on the look's third grey (${lit.chosen?.[1]})`);
   await page.keyboard.type('table');
   await page.waitForFunction((pop) => document.querySelectorAll(`${pop} .mg-find-offer`).length === 2, pop, { timeout: 3000 }).catch(() => {});
   const narrow = await read();

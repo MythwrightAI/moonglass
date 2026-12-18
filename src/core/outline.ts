@@ -289,12 +289,20 @@ export function opens(node: OutlineNode): boolean {
 }
 
 /**
+ * The line lit: the one asked for (by the app or the person), else the current thing, each where it shows; none in an outline
+ * nobody has come to yet (moonglass-208).
+ */
+export function litOf(lines: readonly TreeLine[], asked: string | null | undefined, current: string | null): string | null {
+  const shows = (id: string | null | undefined) => Boolean(id && lines.some((line) => line.node.id === id));
+  return shows(asked) ? asked! : shows(current) ? current : null;
+}
+
+/**
  * The line with the keyboard: the one asked for (by the app or the person) where it shows, else the current thing
  * where it shows (the outline's autofocus target, decision 0073), else the first line.
  */
 export function cursorOf(lines: readonly TreeLine[], asked: string | null | undefined, current: string | null): string | null {
-  const shows = (id: string | null | undefined) => Boolean(id && lines.some((line) => line.node.id === id));
-  return shows(asked) ? asked! : shows(current) ? current : (lines[0]?.node.id ?? null);
+  return litOf(lines, asked, current) ?? lines[0]?.node.id ?? null;
 }
 
 /**

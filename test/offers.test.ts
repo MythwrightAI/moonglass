@@ -24,4 +24,6 @@ test('the keys go along the offers round the ends', () => {
   assert.equal(offerStep(3, 2, 1), 0);
   assert.equal(offerStep(3, 0, -1), 2);
   assert.equal(offerStep(0, 0, 1), 0);
+  assert.equal(offerStep(3, -1, 1), 0, 'from none lit, ↓ goes to the first');
+  assert.equal(offerStep(3, -1, -1), 2, 'and ↑ to the last');
 });

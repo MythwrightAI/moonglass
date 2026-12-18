@@ -87,7 +87,7 @@ try {
     const name = notes.querySelector('.mg-outline-name').getBoundingClientRect();
     const tag = notes.querySelector('.mg-outline-tag');
     const member = line('paint-cleo');
-    const cursor = box.querySelector('.mg-outline-line[aria-selected="true"]');
+    const cursor = box.querySelector('.mg-outline-line[tabindex="0"]');
     return {
       tagAfter: Math.round(tag.getBoundingClientRect().left - name.right),
       tagBorder: getComputedStyle(tag).borderTopWidth,
@@ -99,7 +99,10 @@ try {
       cursorGround: cursor && getComputedStyle(cursor).backgroundColor,
     };
   }, ws);
-  await page.locator(`${ws} .mg-outline-line[aria-selected="true"]`).focus();
+  // Nothing is lit until somebody is there (moonglass-208): the first arrow lights the line the keyboard is on.
+  await page.locator(`${ws} .mg-outline-line[tabindex="0"]`).focus();
+  await page.keyboard.press('Home');
+  await page.waitForSelector(`${ws} .mg-outline-line[aria-selected="true"]`);
   const marked = await page.evaluate((ws) => getComputedStyle(document.querySelector(`${ws} .mg-outline-line[aria-selected="true"]`)).backgroundColor, ws);
   await page.evaluate(() => document.activeElement?.blur());
   said(lesser.tagAfter >= 0 && lesser.tagAfter <= 8 && lesser.tagBorder === '0px' && lesser.member.height === 26 && lesser.member.size === 12.5 && lesser.member.tag === 'away' && lesser.thing === 28, `a tag as faint words just after its name (${lesser.tagAfter} px), a member's line ${lesser.member.height} px with ${lesser.member.size} px words beside a thing's ${lesser.thing} px`);

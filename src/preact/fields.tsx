@@ -224,8 +224,10 @@ export function Select<T extends string>({ value, options, onChange, label, id, 
   const typed = useRef({ word: '', at: 0 });
   const items = choices.map((one) => ({ id: one.value, label: one.label }));
   const labels = choices.map((one) => one.label);
-  const show = () => {
-    setAt(Math.max(0, choices.findIndex((one) => one.value === value)));
+  // On the choice made; where none is, on the first by the keys and on none by the pointer (moonglass-208).
+  const show = (byKeys: boolean) => {
+    const now = choices.findIndex((one) => one.value === value);
+    setAt(now < 0 && byKeys ? 0 : now);
     setOpen(true);
   };
   const pick = (index: number) => {
@@ -238,7 +240,7 @@ export function Select<T extends string>({ value, options, onChange, label, id, 
     if (!open) {
       if (event.key === 'ArrowDown' || event.key === 'ArrowUp' || event.key === 'Enter' || event.key === ' ') {
         event.preventDefault();
-        show();
+        show(true);
       }
       return;
     }
@@ -271,7 +273,7 @@ export function Select<T extends string>({ value, options, onChange, label, id, 
         disabled={disabled}
         aria-describedby={rest['aria-describedby']}
         aria-invalid={rest['aria-invalid']}
-        onClick={() => (open ? setOpen(false) : show())}
+        onClick={() => (open ? setOpen(false) : show(false))}
         onKeyDown={onKeyDown}
       >
         <span class="mg-select-value">{choices.find((one) => one.value === value)?.label ?? ''}</span>

@@ -192,6 +192,13 @@ export function scrollIn(space: Spaced, index: number, scrollTop: number, height
   return null;
 }
 
+/** The row the keyboard begins at as it comes to a table with none chosen: the first whole in sight; none where there are none. */
+export function firstWhole(space: Spaced, scrollTop: number, count: number): number | null {
+  if (count <= 0) return null;
+  const at = space.at(scrollTop);
+  return space.top(at) < scrollTop - 0.5 && at + 1 < count ? at + 1 : at;
+}
+
 /** Where a list scrolled to its end goes as it grows from `before` to `after` pixels tall: the new end, if it was at the end. */
 export function followedTall(scrollTop: number, height: number, rowHeight: number, before: number, after: number): number | null {
   const atEnd = scrollTop + height >= before - rowHeight / 2;

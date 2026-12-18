@@ -23,7 +23,7 @@ import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'pr
 import { ask } from '../core/cells.ts';
 import { DRAG_FROM } from '../core/drag.ts';
 import type { Loaded, OutlineNode, OutlineSource, Place } from '../core/outline.ts';
-import { altMove, branches, currentOf, cursorOf, dropOn, dropPlace, foldedHolding, guidesOf, loadRefusal, nextMark, nodeOf, opened, opens, outlineKey, overLine, statesOf, toggled, toLoad, underShown, withLoaded } from '../core/outline.ts';
+import { altMove, branches, currentOf, cursorOf, dropOn, dropPlace, foldedHolding, guidesOf, litOf, loadRefusal, nextMark, nodeOf, opened, opens, outlineKey, overLine, statesOf, toggled, toLoad, underShown, withLoaded } from '../core/outline.ts';
 import { everywhereWords, linesOf, nothingSaid } from '../core/tree.ts';
 import { listShows } from '../core/stands.ts';
 import { tooltip } from '../core/tooltip.ts';
@@ -229,6 +229,8 @@ export function Outline({ source, label, onOpen, pinned = [], onPinned, recent: 
   const drawnGuides = useMemo(() => (guides ? guidesOf(lines) : null), [guides, lines]);
   const asked = cursorGiven !== undefined ? cursorGiven : cursorOwn;
   const at = cursorOf(lines, asked, current);
+  // The first line has the keyboard's way in, and is lit only once somebody is there.
+  const lit = litOf(lines, asked, current);
   const setCursor = (id: string | null) => {
     setCursorOwn(id);
     if (id !== asked) onCursor?.(id);
@@ -315,6 +317,11 @@ export function Outline({ source, label, onOpen, pinned = [], onPinned, recent: 
       return void move(at, altMove(nodes, at, event.key));
     }
     if (event.altKey || event.ctrlKey || event.metaKey) return;
+    if (lit === null && /^(Arrow(Up|Down)|Home)$/.test(event.key)) {
+      event.preventDefault();
+      event.stopPropagation();
+      return setCursor(at);
+    }
     if (event.key === 'Enter' && node) {
       event.preventDefault();
       if (node.placeholder) return node.placeholder === 'refused' ? askAgain(node) : undefined;
@@ -480,7 +487,8 @@ export function Outline({ source, label, onOpen, pinned = [], onPinned, recent: 
         onFocusIn={(event) => {
           // The cursor follows the keyboard wherever it lands on a line, and the app is told.
           const id = (event.target as HTMLElement).closest<HTMLElement>('.mg-outline-line')?.dataset.line;
-          if (id && id !== asked) setCursor(id);
+          // Given the keyboard as a panel is opened by the pointer, it is there unseen until a key is pressed.
+          if (id && id !== asked && (lit !== null || (event.target as HTMLElement).matches(':focus-visible'))) setCursor(id);
         }}
       >
         {lines.map((line, index) => {
@@ -508,7 +516,7 @@ export function Outline({ source, label, onOpen, pinned = [], onPinned, recent: 
               data-menu-context={menu ? node.id : undefined}
               aria-level={line.depth + 1}
               aria-expanded={line.branch ? line.open : undefined}
-              aria-selected={node.id === at}
+              aria-selected={node.id === lit}
               aria-describedby={underId}
               tabIndex={node.id === at ? 0 : -1}
               style={{ '--mg-outline-depth': String(depthOf(line.depth)), '--mg-outline-cols': String(columns.length), '--mg-outline-cols-room': `${colsRoom}px` }}

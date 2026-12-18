@@ -13,6 +13,7 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import type { Pills } from '../core/pillbox.ts';
 import { pillAdded, pillMaking, pillMoved, pillsBegun, pillsChosen, pillsMatching, pillsOffered, pillToggled } from '../core/pillbox.ts';
 import { reorderKey } from '../core/drag.ts';
+import { offerStep } from '../core/offers.ts';
 import { tagTone } from '../core/tone.ts';
 import { tooltip } from '../core/tooltip.ts';
 import { Popover } from './fields.tsx';
@@ -72,6 +73,8 @@ export function PillBox({ label, chosen, options = [], makes = false, ordered = 
   const [marked, setMarked] = useState(0);
   // Whether the mark was moved since the options opened: until it is, Enter with nothing typed is the form's.
   const [aimed, setAimed] = useState(false);
+  // Whether one was pointed at or just chosen: with that, a move or a word typed one is lit, and none before (moonglass-208).
+  const [pointed, setPointed] = useState(false);
   const [dragged, setDragged] = useState<number | null>(null);
   const [said, setSaid] = useState<string | null>(null);
   const [wide, setWide] = useState(0);
@@ -110,6 +113,7 @@ export function PillBox({ label, chosen, options = [], makes = false, ordered = 
   const making = makes ? pillMaking(pills, typed) : null;
   const rows = shown.length + (making ? 1 : 0);
   const at = Math.min(marked, Math.max(rows - 1, 0));
+  const lit = aimed || pointed || typed.trim() !== '';
   // The order is changed among all of them, so not while only some are shown.
   const sortable = ordered && typed.trim() === '';
   const show = () => {
@@ -118,10 +122,12 @@ export function PillBox({ label, chosen, options = [], makes = false, ordered = 
   };
   const choose = (word: string) => {
     void change(pillToggled(pills, word));
+    setPointed(true);
     setTyped('');
   };
   const make = () => {
     void change(pillAdded(pills, typed));
+    setPointed(true);
     setTyped('');
     setMarked(pills.options.length);
   };
@@ -175,6 +181,7 @@ export function PillBox({ label, chosen, options = [], makes = false, ordered = 
       event.stopPropagation();
       setOpen(false);
       setAimed(false);
+      setPointed(false);
       return;
     }
     if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
@@ -183,7 +190,7 @@ export function PillBox({ label, chosen, options = [], makes = false, ordered = 
       setAimed(true);
       const to = event.altKey && sortable && at < shown.length ? reorderKey(at, pills.options.length, event.key) : null;
       if (event.altKey && sortable) return void (to !== null && shift(at, to));
-      if (rows > 0) setMarked((at + (event.key === 'ArrowDown' ? 1 : -1) + rows) % rows);
+      if (rows > 0) setMarked(offerStep(rows, lit ? at : -1, event.key === 'ArrowDown' ? 1 : -1));
       return;
     }
     if (event.key === 'Enter' && open && (typed.trim() !== '' || aimed)) {
@@ -226,7 +233,7 @@ export function PillBox({ label, chosen, options = [], makes = false, ordered = 
           spellcheck={false}
           autocomplete="off"
           onFocus={show}
-          onBlur={() => (setOpen(false), setTyped(''), setAimed(false))}
+          onBlur={() => (setOpen(false), setTyped(''), setAimed(false), setPointed(false))}
           onInput={(event) => (setTyped(event.currentTarget.value), setMarked(0), open || show())}
           onKeyDown={onKeyDown}
         />
@@ -246,12 +253,12 @@ export function PillBox({ label, chosen, options = [], makes = false, ordered = 
                 <div
                   key={word}
                   id={`${id}-${index}`}
-                  class={`mg-pillbox-option${index === at ? ' is-marked' : ''}${index === dragged ? ' is-dragged' : ''}`}
+                  class={`mg-pillbox-option${lit && index === at ? ' is-marked' : ''}${index === dragged ? ' is-dragged' : ''}`}
                   role="option"
                   aria-label={word}
                   aria-selected={now.includes(word)}
                   onMouseDown={(event) => event.preventDefault()}
-                  onMouseMove={() => dragged === null && setMarked(index)}
+                  onMouseMove={() => dragged === null && (setMarked(index), setPointed(true))}
                   onClick={() => choose(word)}
                 >
                   {ordered && (
@@ -272,11 +279,11 @@ export function PillBox({ label, chosen, options = [], makes = false, ordered = 
               {making && (
                 <div
                   id={`${id}-${shown.length}`}
-                  class={`mg-pillbox-option${at === shown.length ? ' is-marked' : ''}`}
+                  class={`mg-pillbox-option${lit && at === shown.length ? ' is-marked' : ''}`}
                   role="option"
                   aria-selected="false"
                   onMouseDown={(event) => event.preventDefault()}
-                  onMouseMove={() => setMarked(shown.length)}
+                  onMouseMove={() => (setMarked(shown.length), setPointed(true))}
                   onClick={make}
                 >
                   <span class="mg-pillbox-create">Create</span>

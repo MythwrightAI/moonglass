@@ -586,12 +586,15 @@ throws never put in, one from another address refused),
 `node test/openers.mjs` (everything that opens something, in every view of the demo, the starter and every template,
 pressed twice and ending as it began, by Enter again and by Esc too, saying `aria-expanded`; a double press, a menu
 opened from another button, a right press elsewhere, a menu bar's names; a part added later in it by itself),
+`node test/unlit.mjs` (nothing lit before somebody gets there: menus opened by a press, the first ↓ lighting the first line and
+Shift+F10 too, a table with no row marked until Tab reaches it, a card pressed on the board with no mark and one the arrows go
+to with it),
 `node test/frame.mjs` (the demo with no strip on its main group, Search among the rail's places, panels meeting on one line, with no rim
 a page to the dock's edges, and the Inbox's count gone once read; the shots `frame-bare` and `rail-foot`),
 `node test/desktop.mjs` (the frame's desktop chrome as the desktop window frames the demo: nothing in a browser, the
 top claimed, the three buttons flush with the corner and no Tab stops, the palette's commands for them, drag regions, edges, maximised, macOS's room kept; and what the window adds to the page: links handed outside by a press alone, full screen and a file saved said, with the folder the person chose or that it stayed in Downloads) and
 `node test/shots.mjs` (the tabs in every look and the starter, into `docs/shots/`; look at them, and commit them).
-All one hundred and ninety-nine use `src/check/browser.mjs`.
+All two hundred use `src/check/browser.mjs`.
 
 **Shots are held to baselines** (0026): every shot a check takes is compared with its baseline in
 `docs/shots/baseline/` as a person sees it (anti-aliasing forgiven, canvases and running figures hidden), and the
@@ -680,6 +683,8 @@ never a deletion.
   it began on (`src/preact/heldpress.ts`) only where that line's element stays. Nothing open is made again to draw it anew.
 - **Loading is never shown as empty** (0196): a source says how its list stands (`stands`: `'reading'`, `'here'` or why not), a part
   that shows a list draws `listShows` and `ListStanding` in its place, and says it is empty only where that says so.
+- **Nothing is lit before somebody gets there** (moonglass-208): a list opened by the pointer lights no line until one is pointed at
+  or a key pressed, the first arrow lighting the first; reached by the keys, the first is lit. What was opened keeps no mark.
 - **What opened it closes it** (0174): a part that opens something is put away through `usePutAway` (`src/preact/opener.ts`),
   `Popover` or `app.menus`, never by a listener of its own, and its button says `aria-haspopup` and `aria-expanded`.
 - **What opens and closes goes through presence** (0009): never `return null` the moment it is closed; wrap it in

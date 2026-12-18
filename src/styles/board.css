@@ -121,7 +121,8 @@
   outline: none;
 }
 
-.mg-board-card.is-picked {
+/* Only where the keyboard is seen to be: a card pressed or opened has no mark (moonglass-208). */
+.mg-board-card.is-picked:focus-visible {
   background: color-mix(in srgb, var(--mg-focus-ink, var(--mg-accent)) 12%, var(--mg-raised-solid));
   box-shadow: inset 2px 0 0 var(--mg-focus-ink, var(--mg-accent));
 }

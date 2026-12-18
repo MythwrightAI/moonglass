@@ -32,7 +32,7 @@ import { NOTHING_PICKED, pickAll, pickClick, pickedOf, pickStretch } from '../co
 import { isKnown, linesToFill, listShows } from '../core/stands.ts';
 import type { Cell, Field, Row } from '../core/windowed.ts';
 import type { Room } from '../core/windowed.ts';
-import { followedTall, scrollIn, spaced, widened, windowIn } from '../core/windowed.ts';
+import { firstWhole, followedTall, scrollIn, spaced, widened, windowIn } from '../core/windowed.ts';
 import { CellEdit } from './celledit.tsx';
 import { Glyph } from './glyphs.tsx';
 import { IconButton, openMenuOf } from './head.tsx';
@@ -143,8 +143,8 @@ export function TableView(props: TableViewProps) {
   const HEAD = asCards ? 0 : lineRow;
   const [boxHeight, setBoxHeight] = useState(400 + ROW_BASE);
   const height = boxHeight - HEAD;
-  // A table that follows chooses nothing at first, so it is not held at its top.
-  const [chosen, setChosen] = useState<number | null>(asked === undefined ? (follow ? null : 0) : asked);
+  // Nothing is chosen until somebody comes to it (moonglass-208): a press on a row, or the keyboard.
+  const [chosen, setChosen] = useState<number | null>(asked ?? null);
   const [col, setCol] = useState(0);
   const [widths, setWidths] = useState(() => source.fields.map((field) => field.width ?? 140));
   const held = asCards ? 0 : columnsHeld(widths, props.frozen ?? 0, laid.number, boxWidth);
@@ -648,7 +648,11 @@ export function TableView(props: TableViewProps) {
       aria-busy={busy || shows.shows === 'reading' || undefined}
       style={{ ...heldStyle(widths, held, laid.number), '--mg-cols': columnsOf(widths, laid), '--mg-cols-width': asCards ? '100%' : widthOf(widths, laid), '--mg-row': `${ROW}px`, '--mg-row-lead': `${underLead ?? ROW}px`, '--mg-head-row': `${HEAD}px`, '--mg-band-row': `${bandRow}px`, '--mg-tools-width': `${toolsWidth(laid)}px`, '--mg-menu-width': laid.menu ? `${MENU}px` : '0px' }}
       onKeyDown={onKeyDown}
-      onFocus={() => keys.current?.activate((command) => (box.current?.contains(document.activeElement) && !document.activeElement?.closest('.mg-list-stands') ? acting.current(command) : false))}
+      onFocus={() => {
+        // Reached by the keys, its first row in sight is where they are.
+        if (chosen === null && asked === undefined && !follow && box.current?.matches(':focus-visible')) setChosen(firstWhole(space, box.current.scrollTop, count));
+        keys.current?.activate((command) => (box.current?.contains(document.activeElement) && !document.activeElement?.closest('.mg-list-stands') ? acting.current(command) : false));
+      }}
     >
       <div class="mg-table-head" role="row" aria-rowindex={1}>
         {numbers && (

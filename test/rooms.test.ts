@@ -2,7 +2,7 @@
 
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { followedTall, scrollFor, scrollIn, spaced, windowIn, windowOf } from '../src/core/windowed.ts';
+import { firstWhole, followedTall, scrollFor, scrollIn, spaced, windowIn, windowOf } from '../src/core/windowed.ts';
 
 test('rows with no room stand where rows of one height stand', () => {
   const space = spaced(28, 100);
@@ -87,4 +87,13 @@ test('a list at its end follows as it grows, by its height', () => {
   assert.equal(followedTall(720, 280, 28, 1000, 1100), 820);
   assert.equal(followedTall(0, 280, 28, 1000, 1100), null);
   assert.equal(followedTall(720, 280, 28, 1000, 1000), null);
+});
+
+test('the keyboard comes to a table at the first row whole in sight, and to none where there are none', () => {
+  const space = spaced(28, 100);
+  assert.equal(firstWhole(space, 0, 100), 0);
+  assert.equal(firstWhole(space, 280, 100), 10);
+  assert.equal(firstWhole(space, 290, 100), 11, 'the tenth is cut off at its top');
+  assert.equal(firstWhole(space, 99 * 28 + 5, 100), 99, 'the last where there is none under it');
+  assert.equal(firstWhole(spaced(28, 0), 0, 0), null);
 });

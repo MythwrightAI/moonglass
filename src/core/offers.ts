@@ -31,7 +31,8 @@ export function offersGrouped(offers: readonly FoundOffer[]): FoundOffer[] {
   return order.flatMap((group) => offers.filter((one) => one.group === group));
 }
 
-/** Where ↑ and ↓ go along `count` offers from `at`, round the ends; nowhere where there are none. */
+/** Where ↑ and ↓ go along `count` offers from `at` (−1 for none lit), round the ends; nowhere where there are none. */
 export function offerStep(count: number, at: number, by: 1 | -1): number {
-  return count ? (at + by + count) % count : 0;
+  if (!count) return 0;
+  return at < 0 ? (by > 0 ? 0 : count - 1) : (at + by + count) % count;
 }

@@ -107,7 +107,7 @@ test('only lazy things open and never asked are fetched, and a refusal is said i
 });
 
 // Decision 0073: the outline as a side panel and as a step rail.
-import { cursorOf, guidesOf, opens, outlineKey, statesOf } from '../src/core/outline.ts';
+import { cursorOf, guidesOf, litOf, opens, outlineKey, statesOf } from '../src/core/outline.ts';
 
 test('a line may stand in several states at once, and one of them now makes it the current one', () => {
   assert.deepEqual(statesOf({}), []);
@@ -182,4 +182,12 @@ test('a thing dragged over lines not evenly apart is over the line last begun, a
   assert.deepEqual(overLine(lines, 67), { index: 1, fraction: 0.25 });
   assert.deepEqual(overLine(lines, -5), { index: 0, fraction: 0 });
   assert.deepEqual(overLine(lines, 400), { index: 2, fraction: 1 });
+});
+
+test('a line is lit where the keyboard was put or the current thing is, and the first of an outline just opened is not', () => {
+  const lines = linesOf(tree, new Set(['a']));
+  assert.equal(litOf(lines, 'b', 'a1'), 'b');
+  assert.equal(litOf(lines, null, 'a1'), 'a1');
+  assert.equal(litOf(lines, undefined, null), null);
+  assert.equal(litOf(lines, 'gone', 'a2x'), null);
 });

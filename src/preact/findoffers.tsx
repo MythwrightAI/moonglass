@@ -18,6 +18,7 @@ import type { Stands } from '../core/stands.ts';
 import { listShows } from '../core/stands.ts';
 import { Glyph } from './glyphs.tsx';
 import { ListStanding } from './liststanding.tsx';
+import { pressed } from './opener.ts';
 
 let made = 0;
 
@@ -56,10 +57,13 @@ export function FindOffers({ label, offers, groups = {}, onChoose, onClose, plac
   const id = useMemo(() => `mg-offers-${++made}`, []);
   const [typed, setTyped] = useState('');
   const [at, setAt] = useState(0);
+  // Opened by the pointer nothing is lit until it is pointed at, an arrow pressed or a word typed (moonglass-208).
+  const [reached, setReached] = useState(() => pressed()?.by !== 'pointer');
+  const goTo = (index: number) => (setReached(true), setAt(index));
   const box = useRef<HTMLInputElement>(null);
   const list = useRef<HTMLDivElement>(null);
   const all = useMemo(() => offersGrouped(narrowed ? offers : offersFound(offers, typed)), [offers, typed, narrowed]);
-  const chosen = Math.min(at, Math.max(0, all.length - 1));
+  const chosen = reached ? Math.min(at, Math.max(0, all.length - 1)) : -1;
   useLayoutEffect(() => focusLater(() => box.current), []);
   // The one chosen kept in sight as the keys walk.
   useLayoutEffect(() => list.current?.querySelector<HTMLElement>('[aria-selected="true"]')?.scrollIntoView({ block: 'nearest' }), [chosen]);
@@ -73,10 +77,10 @@ export function FindOffers({ label, offers, groups = {}, onChoose, onClose, plac
     if (!all.length) return;
     if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
       event.preventDefault();
-      setAt(offerStep(all.length, chosen, event.key === 'ArrowDown' ? 1 : -1));
+      goTo(offerStep(all.length, chosen, event.key === 'ArrowDown' ? 1 : -1));
     } else if (event.key === 'Enter') {
       event.preventDefault();
-      onChoose(all[chosen]!);
+      if (all[chosen]) onChoose(all[chosen]!);
     }
   };
   return (
@@ -88,13 +92,13 @@ export function FindOffers({ label, offers, groups = {}, onChoose, onClose, plac
         role="combobox"
         aria-expanded="true"
         aria-controls={id}
-        aria-activedescendant={all.length ? `${id}-${chosen}` : undefined}
+        aria-activedescendant={all[chosen] ? `${id}-${chosen}` : undefined}
         aria-label={findLabel}
         placeholder={placeholder}
         value={typed}
         onInput={(event) => {
           setTyped(event.currentTarget.value);
-          setAt(0);
+          goTo(0);
           onWords?.(event.currentTarget.value);
         }}
       />
@@ -114,7 +118,7 @@ export function FindOffers({ label, offers, groups = {}, onChoose, onClose, plac
               role="option"
               aria-selected={index === chosen}
               data-offer={offer.id}
-              onMouseMove={() => index !== chosen && setAt(index)}
+              onMouseMove={() => index !== chosen && goTo(index)}
               onMouseDown={(event) => event.preventDefault()}
               onClick={() => onChoose(offer)}
             >

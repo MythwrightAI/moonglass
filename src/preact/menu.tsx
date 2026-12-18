@@ -135,7 +135,7 @@ export function AppMenus({ app }: { app: MoonGlass }) {
   const items = spec.items(now.context);
   return (
     <div {...presenceProps(shown, 'mg-menu-layer')}>
-      <MenuList key={now.opening} app={app} items={items} shows={spec.stands && listShows(items.length, spec.stands(now.context))} again={spec.again && (() => spec.again!(now.context))} label={spec.title} at={now.at} first={now.byKeys && by.current !== 'enter'} resting={by.current === 'enter'} showing={Boolean(app.menus.open)} close={close} level={0} wide={now.wide} width={spec.width ?? (spec.look === 'column' ? COLUMN_WIDTH : undefined)} checks={now.checks ?? (spec.look ? 'end' : undefined)} look={spec.look} initials={spec.initials} head={spec.head?.(now.context) ?? undefined} />
+      <MenuList key={now.opening} app={app} items={items} shows={spec.stands && listShows(items.length, spec.stands(now.context))} again={spec.again && (() => spec.again!(now.context))} label={spec.title} at={now.at} first={now.byKeys && by.current !== 'enter' && by.current !== 'pointer'} resting={by.current === 'enter'} showing={Boolean(app.menus.open)} close={close} level={0} wide={now.wide} width={spec.width ?? (spec.look === 'column' ? COLUMN_WIDTH : undefined)} checks={now.checks ?? (spec.look ? 'end' : undefined)} look={spec.look} initials={spec.initials} head={spec.head?.(now.context) ?? undefined} />
     </div>
   );
 }
