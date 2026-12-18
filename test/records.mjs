@@ -133,7 +133,8 @@ try {
   }, details);
   const asDrawn = await stampOf('');
   for (const count of [1, 4, 22]) {
-    await stampOf(count === 1 ? asDrawn : Array.from({ length: count }, (_, i) => `Line ${i + 1}`).join('\n'));
+    // Words whose second letter is lower than their capital: read as one with the L, the dot of "Line"'s i stood a pixel over it.
+    await stampOf(count === 1 ? asDrawn : Array.from({ length: count }, (_, i) => `Row ${i + 1}`).join('\n'));
     const { rows, moved } = await laid();
     const png = readPng(await page.screenshot({ caret: 'hide', animations: 'disabled' }));
     const off = rows.map((one) => {
