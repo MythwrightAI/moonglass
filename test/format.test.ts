@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { FORMAT_DROPS, FORMAT_TOOLS, foldTools, formatWritten } from '../src/core/format.ts';
+import { CARD_TOOLS, foldRow, FORMAT_DROPS, FORMAT_TOOLS, foldTools, formatWritten } from '../src/core/format.ts';
 
 test('a tool wraps what is chosen, and unwraps what is wrapped already; with nothing chosen the caret is put between', () => {
   assert.deepEqual(formatWritten({ text: 'say hello now', start: 4, end: 9 }, 'bold'), { text: 'say **hello** now', start: 6, end: 11 });
@@ -53,4 +53,19 @@ test('a to-do list begins each line chosen with an open box, and ends it so wher
   const two = { text: 'milk\neggs', start: 0, end: 9 };
   assert.equal(formatWritten(two, 'todo').text, '- [ ] milk\n- [ ] eggs');
   assert.equal(formatWritten({ text: '- [ ] milk\n- [ ] eggs', start: 0, end: 21 }, 'todo').text, 'milk\neggs');
+});
+
+test('a card’s box has the classic’s nine tools, without underline or a to-do list, and at its usual width none goes', () => {
+  const tools = CARD_TOOLS.flat();
+  assert.deepEqual(CARD_TOOLS.map((run) => run.join(' ')), ['bold italic', 'link numbers bullets', 'quote code codeblock']);
+  // 26 px a tool and 1 between them, ¶ 37 and two rules of 13: what a card 358 px wide has beside Source.
+  const extra = 37 + 2 * 13;
+  assert.deepEqual(foldRow(tools, ['codeblock', 'quote'], 289, 27, extra), { snug: false, kept: tools, dropped: [] });
+});
+
+test('a card’s tools stand closer before any goes, and only then the least used go', () => {
+  const tools = CARD_TOOLS.flat();
+  const extra = 37 + 2 * 13;
+  assert.deepEqual(foldRow(tools, ['codeblock', 'quote'], 250, 27, extra), { snug: true, kept: tools, dropped: [] });
+  assert.deepEqual(foldRow(tools, ['codeblock', 'quote'], 240, 27, extra), { snug: true, kept: ['bold', 'italic', 'link', 'numbers', 'bullets', 'code'], dropped: ['quote', 'codeblock'] });
 });

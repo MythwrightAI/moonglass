@@ -57,6 +57,16 @@ try {
   }, tree);
   said(laid.step === 27 && laid.line === '1px solid' && laid.apart === '10px' && laid.head === '13px' && laid.time === '12px' && laid.words === '14px/21px' && laid.act === 24 && laid.acts === 'Reply,Mark as the answer' && laid.label === '11.5px' && laid.count === '10 replies' && laid.gone === 'Deleted.', `laid out as Mythwright's: a step in of ${laid.step} px with a ${laid.line} line, ${laid.apart} apart, the head ${laid.head}, the time ${laid.time}, the words ${laid.words}, ${laid.acts} ${laid.act} px tall, ${laid.count} at ${laid.label}, one taken away said so`);
 
+  // moonglass-210: a face first on the line of what may be done, an emoji put on by it, and whose clock a time is on.
+  const faced = await page.evaluate((at) => {
+    const acts = document.querySelector(`${at} > .mg-reply-body > .mg-reply-acts`);
+    const face = acts.querySelector('.mg-reaction-add').getBoundingClientRect();
+    const act = acts.querySelector('[data-act="reply"]').getBoundingClientRect();
+    return { left: face.left + face.width / 2 - acts.getBoundingClientRect().left, level: face.top + face.height / 2 - (act.top + act.height / 2), words: act.left + 8 - acts.getBoundingClientRect().left, time: document.querySelector(`${at} .mg-reply-time`).textContent };
+  }, reply(1));
+  said(Math.abs(faced.left - 13) <= 1 && Math.abs(faced.level) <= 1 && Math.abs(faced.words - 36) <= 1, `a face first beside Reply, its middle ${faced.left} px in, Reply's words ${faced.words}`);
+  said(/^\d+:\d\d [AP]M UTC$/.test(faced.time), `a reply's time says whose clock it is on (${faced.time})`);
+
   // What answered the page, over the replies and where it stands.
   const answer = await page.evaluate((tree) => ({
     head: document.querySelector(`${tree} .mg-replies-answer .mg-replies-label`)?.textContent,

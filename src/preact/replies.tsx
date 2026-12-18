@@ -21,7 +21,8 @@ import type { ComponentChildren } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { focusLater } from '../core/keyboard.ts';
 import { tooltip } from '../core/tooltip.ts';
-import { messageTime } from '../core/messages.ts';
+import type { ReaderClock } from '../core/moments.ts';
+import { timeSaidIn } from '../core/moments.ts';
 import type { FileWritten, Reply, ReplyNode } from '../core/replies.ts';
 import { answerOf, chainTo, drawnOrder, foldedAtFirst, moreReplies, REPLY_DEPTH, repliesSaid, repliesUnder, replyTree } from '../core/replies.ts';
 import { Avatar } from './avatar.tsx';
@@ -49,8 +50,10 @@ export interface RepliesProps {
   heads?: boolean;
   /** A reply's words; by default `Prose` of its body, compact. */
   words?: (reply: Reply) => ComponentChildren;
-  /** A reply's time in words; by default the hour and minute. */
+  /** A reply's time in words; by default the hour and minute with whose clock it is on, `11:27 AM MST` (moonglass-210). */
   time?: (at: number) => string;
+  /** The reader's zone and clock, for the time where the app says none of its own; the browser's by default. */
+  clock?: ReaderClock;
   /** Each reply's face before its name; Mythwright's has none, so by default none. */
   faces?: boolean;
   /** The deepest a reply is drawn; a card's threads are two deep. */
@@ -59,6 +62,8 @@ export interface RepliesProps {
   look?: 'card';
   /** What the app draws under a reply's words, inside its box (its reactions). */
   after?: (reply: Reply) => ComponentChildren;
+  /** What the app draws first on the line of what may be done with a reply, before Reply (moonglass-210): its `Reactions`, a face. */
+  beforeActs?: (reply: Reply) => ComponentChildren;
   /** What the app sets beside the post box's button, at its left (a mark of who may read it). */
   postBeside?: ComponentChildren;
   /** What the app sets over the post box (gap 233, Mythwright's card's faces and how many members are here). */
@@ -86,7 +91,7 @@ export interface RepliesProps {
  */
 export function Replies(props: RepliesProps) {
   const card = props.look === 'card';
-  const { label = 'Replies', replies, answer = null, asked = null, onReply, post = true, postLabel = 'Reply to the page', heads = !card, words, time = messageTime, faces = card, depth = card ? 2 : REPLY_DEPTH, after, postBeside, postSaid = {}, above, onFile } = props;
+  const { label = 'Replies', replies, answer = null, asked = null, onReply, post = true, postLabel = 'Reply to the page', heads = !card, words, clock, time = (at: number) => timeSaidIn(at, clock), faces = card, depth = card ? 2 : REPLY_DEPTH, after, beforeActs, postBeside, postSaid = {}, above, onFile } = props;
   const emoji = props.emoji === true ? {} : props.emoji || undefined;
   const onMark = card ? undefined : props.onMark;
   const verb = props.verb ?? ((_: Reply, deep: number) => (deep > 1 ? 'replied' : 'said'));
@@ -171,8 +176,9 @@ export function Replies(props: RepliesProps) {
           </header>
           <div class="mg-reply-words">{reply.deleted ? <p class="mg-reply-gone">Deleted.</p> : words ? words(reply) : <Prose source={reply.body} compact />}</div>
           {after && !reply.deleted && after(reply)}
-          {!card && (onReply || (onMark && !reply.deleted)) && (
+          {!card && (onReply || ((onMark || beforeActs) && !reply.deleted)) && (
             <footer class="mg-reply-acts">
+              {!reply.deleted && beforeActs?.(reply)}
               {onReply && (
                 <button type="button" class="mg-reply-act" data-act="reply" aria-expanded={open === reply.seq} onClick={() => (open === reply.seq ? back() : setOpen(reply.seq))}>
                   Reply

@@ -96,6 +96,26 @@ function lined(text: string, start: number, from: number, to: number, lines: str
   return { text: text.slice(0, from) + made + text.slice(to), start: lines.length === 1 ? Math.max(from, start + moved) : from, end: to + moved };
 }
 
+/** The tools of the box a card is described in, in their runs, as the classic client has them (moonglass-210): ¶ after the first. */
+export const CARD_TOOLS: readonly (readonly FormatTool[])[] = [
+  ['bold', 'italic'],
+  ['link', 'numbers', 'bullets'],
+  ['quote', 'code', 'codeblock'],
+];
+
+/** How much narrower a tool is drawn where a row is short of room: 22 px of 26. */
+export const SNUG_TOOL = 22 / 26;
+
+/**
+ * A row that draws its tools closer before any goes (moonglass-210): `width` a tool's with the 1 px after it, `extra` what else
+ * stands in the row. Only where they do not fit closer do the first in `drops` leave.
+ */
+export function foldRow<T extends string>(tools: readonly T[], drops: readonly T[], room: number, width: number, extra: number): { snug: boolean; kept: T[]; dropped: T[] } {
+  if (tools.length * width + extra <= room) return { snug: false, kept: [...tools], dropped: [] };
+  const near = (width - 1) * SNUG_TOOL + 1;
+  return { snug: true, ...foldTools(tools, drops, room - extra, near, near) };
+}
+
 /**
  * The tools a bar of `room` keeps, each `width` wide, with "…" (`more` wide) once any must go: the bar's order, the
  * first in `drops` leaving first. Those dropped are the rest, in the bar's order.

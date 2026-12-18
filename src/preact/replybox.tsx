@@ -2,6 +2,8 @@
 // app offers them (moonglass-198), emoji as a channel's composer has them, a button that opens the picker and `:` with two
 // letters of a name offering them as they are typed; and a file given to it, chosen, pasted or dropped, handed to the app,
 // which answers the words to write in for it (Mythwright's `attachment:<id>`) or refuses it in a sentence said under the box.
+// As the classic client's (moonglass-210): the emoji in the box's own corner, the clip under it, and the button at half its
+// strength until something is written.
 
 import type { ComponentChildren } from 'preact';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
@@ -12,7 +14,7 @@ import type { FileWritten } from '../core/replies.ts';
 import { fileAnswer, fileFailed, putWords } from '../core/replies.ts';
 import { tooltip } from '../core/tooltip.ts';
 import type { BarEmoji } from './composerbar.tsx';
-import { ClipMark } from './composerbar.tsx';
+import { ClipMark, SMILE } from './composermarks.tsx';
 import { EmojiFace, EmojiPicker } from './emoji.tsx';
 import { Popover } from './fields.tsx';
 import { OnBody } from './onbody.tsx';
@@ -36,7 +38,6 @@ export interface ReplyBoxProps {
   onFile?: (file: File) => FileWritten | Promise<FileWritten>;
 }
 
-const SMILE = 'M8 2.4a5.6 5.6 0 1 0 0 11.2a5.6 5.6 0 1 0 0-11.2zM5.6 9.3c1.3 1.5 3.5 1.5 4.8 0M6 6.3v.4M10 6.3v.4';
 let lists = 0;
 
 /** A box a reply is written in, with emoji and files where the app offers them. */
@@ -158,7 +159,7 @@ export function ReplyBox({ label, placeholder, sendSaid, sendingSaid, onSend, on
 
   return (
     <form ref={held} class="mg-reply-box" onSubmit={send} onKeyDown={keys}>
-      <div class="mg-reply-field">
+      <div class="mg-reply-field" data-emoji={emoji ? '' : undefined}>
         {offered.length > 0 && (
           <ul class="mg-composer-offers mg-composer-emoji-offers" id={listId} role="listbox" aria-label="Emoji">
             {offered.map((one, index) => (
@@ -206,6 +207,13 @@ export function ReplyBox({ label, placeholder, sendSaid, sendingSaid, onSend, on
             void give(files);
           }}
         />
+        {emoji && (
+          <button ref={smile} type="button" class="mg-reply-tool mg-reply-face" data-tool="emoji" aria-label="Emoji" aria-haspopup="dialog" aria-expanded={picking} {...tooltip('Put an emoji in: or type : and its name')} onMouseDown={(event) => event.preventDefault()} onClick={() => setPicking(!picking)}>
+            <svg width={15} height={15} viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width={1.3} stroke-linecap="round" aria-hidden="true">
+              <path d={SMILE} />
+            </svg>
+          </button>
+        )}
       </div>
       {refused && (
         <p class="mg-reply-refused" role="alert">
@@ -218,21 +226,12 @@ export function ReplyBox({ label, placeholder, sendSaid, sendingSaid, onSend, on
         </p>
       )}
       <div class="mg-reply-box-acts">
-        {(emoji || onFile) && (
+        {onFile && (
           <span class="mg-reply-box-tools">
-            {onFile && (
-              <button type="button" class="mg-reply-tool" data-tool="file" aria-label="Add a file" disabled={busy || adding !== null} {...tooltip('Add a file (drop or paste one here too)')} onClick={() => picker.current?.click()}>
-                <ClipMark />
-              </button>
-            )}
-            {emoji && (
-              <button ref={smile} type="button" class="mg-reply-tool" data-tool="emoji" aria-label="Emoji" aria-haspopup="dialog" aria-expanded={picking} {...tooltip('Put an emoji in: or type : and its name')} onMouseDown={(event) => event.preventDefault()} onClick={() => setPicking(!picking)}>
-                <svg width={15} height={15} viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width={1.3} stroke-linecap="round" aria-hidden="true">
-                  <path d={SMILE} />
-                </svg>
-              </button>
-            )}
-            {onFile && <input ref={picker} type="file" multiple hidden tabIndex={-1} onChange={(event) => void give([...(event.currentTarget.files ?? [])]).then(() => picker.current && (picker.current.value = ''))} />}
+            <button type="button" class="mg-reply-tool" data-tool="file" aria-label="Add a file" disabled={busy || adding !== null} {...tooltip('Add a file (drop or paste one here too)')} onClick={() => picker.current?.click()}>
+              <ClipMark />
+            </button>
+            <input ref={picker} type="file" multiple hidden tabIndex={-1} onChange={(event) => void give([...(event.currentTarget.files ?? [])]).then(() => picker.current && (picker.current.value = ''))} />
           </span>
         )}
         {beside !== undefined && <span class="mg-reply-box-beside">{beside}</span>}

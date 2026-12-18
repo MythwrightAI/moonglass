@@ -5,14 +5,16 @@
 // boxed with its face, "said · the time", a mark "public" after one's time (gap 233) and its reactions, a reply under one,
 // and Reply under each thread; over the box, the faces of who is here and how many (gap 233). Its path drawn
 // as Mythwright's Stages draw it (gap 169): where it has been, where it is and where it is expected to go, each step
-// opening what happened there in place.
+// opening what happened there in place. And the box it is described in, with the classic client's nine tools over it
+// (moonglass-210).
 
-import { useState } from 'preact/hooks';
+import { useRef, useState } from 'preact/hooks';
 import type { MoonGlass } from '../src/core/app.ts';
 import { type Reaction, toggled } from '../src/core/emoji.ts';
 import type { Reply } from '../src/core/replies.ts';
 import type { PathStep } from '../src/core/stepspath.ts';
-import { Avatar, AvatarStack, PanelLine, PathSteps, peekLink, Prose, Reactions, Replies } from '../src/preact/index.ts';
+import type { FormatTool } from '../src/preact/index.ts';
+import { Avatar, AvatarStack, CARD_TOOLS, ComposerTools, formatWritten, PanelLine, PathSteps, peekLink, Prose, Reactions, Replies } from '../src/preact/index.ts';
 import { demoWhen } from './discussion.tsx';
 
 const MEMBERS = [
@@ -50,6 +52,7 @@ function CardComments({ app }: { app: MoonGlass }) {
       <Replies
         look="card"
         label="Comments"
+        emoji
         replies={comments}
         time={demoWhen}
         postLabel="Say something on this card"
@@ -79,6 +82,36 @@ function CardComments({ app }: { app: MoonGlass }) {
           setComments([...comments, { seq, parent, who: 'You', by: 'you', at: AT + seq * 60 * 60_000, body: words }]);
         }}
       />
+    </section>
+  );
+}
+
+const KINDS = [
+  { value: 'text', label: 'Text' },
+  { value: 'h1', label: 'Heading 1' },
+  { value: 'h2', label: 'Heading 2' },
+];
+
+/** The box the card is described in, as the classic client's: its tools in one row and Source at its end. */
+function CardDetails() {
+  const area = useRef<HTMLTextAreaElement>(null);
+  const use = (tool: FormatTool) => {
+    const box = area.current;
+    if (!box) return;
+    const made = formatWritten({ text: box.value, start: box.selectionStart, end: box.selectionEnd }, tool);
+    box.value = made.text;
+    box.focus();
+    box.setSelectionRange(made.start, made.end);
+  };
+  return (
+    <section class="demo-reading-details" data-part="details" aria-label="Details">
+      <div class="demo-reading-details-bar">
+        <ComposerTools look="box" groups={CARD_TOOLS} kinds={KINDS} kind="text" onKind={(kind) => use(kind as FormatTool)} use={use} />
+        <button type="button" class="mg-button ghost">
+          Source
+        </button>
+      </div>
+      <textarea ref={area} class="demo-reading-details-words" aria-label="Details" defaultValue="The arch needs another 4 mm at its lip." />
     </section>
   );
 }
@@ -137,6 +170,7 @@ function Reading({ app }: { app: MoonGlass }) {
         ))}
       </section>
       <CardComments app={app} />
+      <CardDetails />
       <CardPath />
       <p>
         <a class="demo-reading-link" {...peekLink(app, '/reading/wider-rim')}>

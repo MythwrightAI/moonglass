@@ -343,6 +343,9 @@ no rule under its head, a flag turned by a press and by Space; the shot `rows-fi
 `node test/reading.mjs` (the Reading in grid iron: a card's members each a line boxed on the page's ground, 47.5 px, what
 they are at 11.5 px; an article beside the list with Open in browser on the peek's head line, its words at 13 on 20.8 and
 headings at 18 and 16 with no rule, Esc; the shot `reading-peek`),
+`node test/detailsbox.mjs` (the Reading's Details in grid iron, the box a card is described in as the classic client's: nine tools and
+¶ in one row 360 px wide by its names, 27 px apart with rules of 16, closer before any goes as it narrows, Bold by a press; the shot
+`details-box`),
 `node test/cardcomments.mjs` (the Reading's comments in grid iron as Mythwright's card draws them: the box to say
 something 64 px with Public and a plain Say, each comment boxed on the raised ground with its face, the name and "said ·
 the time" at 11 px, its words at 13 and its reactions, a reply a step in by a 2 px rule, Reply under the thread by a
@@ -599,7 +602,7 @@ a page to the dock's edges, and the Inbox's count gone once read; the shots `fra
 `node test/desktop.mjs` (the frame's desktop chrome as the desktop window frames the demo: nothing in a browser, the
 top claimed, the three buttons flush with the corner and no Tab stops, the palette's commands for them, drag regions, edges, maximised, macOS's room kept; and what the window adds to the page: links handed outside by a press alone, full screen and a file saved said, with the folder the person chose or that it stayed in Downloads) and
 `node test/shots.mjs` (the tabs in every look and the starter, into `docs/shots/`; look at them, and commit them).
-All two hundred and one use `src/check/browser.mjs`.
+All two hundred and two use `src/check/browser.mjs`.
 
 **Shots are held to baselines** (0026): every shot a check takes is compared with its baseline in
 `docs/shots/baseline/` as a person sees it (anti-aliasing forgiven, canvases and running figures hidden), and the

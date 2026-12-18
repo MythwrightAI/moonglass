@@ -4,7 +4,9 @@
 // and "said · the time" faint, the words at 13 px on 18.85, its reactions under them, the box 76.8 px with a line of
 // words and the + alone; a reply under it 12 px in by a 2 px rule, "replied"; Reply under each thread at 12 px in the
 // dim ink, 24 px in, opening a box there by a press and by Enter, a reply sent into the thread; a mark "public" after a
-// comment's time at 10 px within a line and who is here over the box (gap 233). Its shot `card-comments`.
+// comment's time at 10 px within a line and who is here over the box (gap 233). As the classic client's picture (moonglass-210): the
+// threads 30 px under the box, a face in the box's corner that opens the emoji, Say at half its strength until something is
+// written, Reply underlined in the strong line. Its shot `card-comments`.
 //
 //   node test/cardcomments.mjs [address] [--accept]   the address defaults to http://127.0.0.1:7791 (./serve first)
 
@@ -85,7 +87,7 @@ try {
   said(near(read.box[0], 64) && read.box[1] === '13px', `the box to say something ${read.box[0]} px at ${read.box[1]}`);
   said(read.say[0] === 'Say' && !read.say[1] && near(read.say[2], 0, 1), `Say a plain button at the box's right (${read.say[0]})`);
   said(read.beside[0] === 'Public' && near(read.beside[1], 0, 1), `Public at the box's left`);
-  said(near(read.sayToThreads, 8) && near(read.apart, 12), `the threads ${read.sayToThreads} px under the box and ${read.apart} apart`);
+  said(near(read.sayToThreads, 30) && near(read.apart, 12), `the threads ${read.sayToThreads} px under the box and ${read.apart} apart`);
   said(near(read.body[0], 76.8, 1) && read.body[1] === '6px 9px' && read.body[2] === inks.raised && read.body[3] === inks.line && read.body[4] === '1px', `a comment boxed ${read.body[0]} px, ${read.body[1]} in, on the raised ground with the line's edge`);
   said(read.head[0] === '11px' && read.head[1] === '15.95px' && read.head[2] === inks.faint && /^\S.* said · Dec 12, 04:34$/.test(read.head[3].trim()), `its line at ${read.head[0]} on ${read.head[1]} in the faint ink: "${read.head[3].trim()}"`);
   said(read.who[0] === inks.text && read.who[1] === '600', `the sayer's name bold in the text's ink`);
@@ -110,11 +112,36 @@ try {
   said(marked.above?.[0] === '3 members are here' && marked.above[1] === 3 && marked.above[2], `who is here over the box: ${marked.above?.[1]} faces and "${marked.above?.[0]}"`);
   said(read.reactions.join(' ') === '0 1 1', `a comment's reactions in its box: + alone where there are none, a chip where there is one`);
 
+  // moonglass-210: the face in the box's corner, and Say until there is something to say.
+  const post = `${part} > .mg-replies > .mg-reply-box`;
+  const quiet = await page.evaluate((post) => {
+    const area = document.querySelector(`${post} textarea`);
+    const face = document.querySelector(`${post} .mg-reply-face`);
+    const [a, f] = [area.getBoundingClientRect(), face.getBoundingClientRect()];
+    const open = document.querySelector('.demo-reading-comments .mg-reply-open');
+    return { right: a.right - (f.left + f.width / 2), bottom: a.bottom - (f.top + f.height / 2), room: getComputedStyle(area).paddingRight, say: getComputedStyle(document.querySelector(`${post} button[type="submit"]`)).opacity, corner: document.elementFromPoint(a.right - 4, a.bottom - 4) === area, line: getComputedStyle(open).textDecorationLine };
+  }, post);
+  said(near(quiet.right, 14, 1) && near(quiet.bottom, 14, 1) && quiet.room === '30px' && quiet.corner, `a face ${quiet.right} px from the box's right and ${quiet.bottom} from its foot, the words ${quiet.room} clear of it and the corner still the box's`);
+  said(quiet.say === '0.5' && quiet.line === 'underline', `Say at ${quiet.say} of its strength with nothing written; Reply ${quiet.line}d`);
+
   const box = await page.locator(part).boundingBox();
   await page.mouse.move(10, 990);
   // The view's first button is given the keyboard as it opens; the shot is of the comments at rest.
   await page.evaluate(() => document.activeElement?.blur());
   await pictures.look(page, 'card-comments', { clip: { x: Math.floor(box.x) - 4, y: Math.floor(box.y) - 4, width: Math.ceil(box.width) + 8, height: Math.ceil(box.height) + 8 } });
+
+  // The face opens the emoji, one goes into the words, and Say is whole; by the keys the words are sent.
+  await page.click(`${post} .mg-reply-face`);
+  await page.waitForSelector('.mg-emoji-pop .mg-emoji-picker');
+  await page.keyboard.type('rocket');
+  await page.waitForFunction(() => document.querySelector('.mg-emoji-pop .mg-emoji-find')?.value === 'rocket');
+  await page.keyboard.press('Enter');
+  await page.waitForFunction((post) => document.querySelector(`${post} textarea`).value.includes('🚀'), post, { timeout: 3000 }).catch(() => {});
+  const written = await page.evaluate((post) => [document.querySelector(`${post} textarea`).value, getComputedStyle(document.querySelector(`${post} button[type="submit"]`)).opacity], post);
+  said(written[0].includes('🚀') && written[1] === '1', `the face puts an emoji in (${written[0].trim()}), and Say is whole (${written[1]})`);
+  await page.keyboard.press('Control+Enter');
+  await page.waitForFunction((post) => document.querySelector(`${post} textarea`).value === '', post, { timeout: 3000 }).catch(() => {});
+  said((await page.locator(`${part} .mg-replies-tree > .mg-reply`).last().textContent()).includes('🚀'), 'Ctrl+Enter says it');
 
   // Reply by a press: a box under the thread, written and sent into it.
   await page.click(`${part} .mg-replies-tree > .mg-reply:first-child > .mg-reply-open`);

@@ -125,8 +125,14 @@
 .mg-reply-acts {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px;
+  align-items: center;
+  gap: 2px;
   margin-top: 2px;
+}
+
+/* What may be done, 8 px in, after the face that puts an emoji on it (moonglass-210). */
+.mg-reply-acts > .mg-reply-act {
+  padding: 0 8px;
 }
 
 .mg-reply-act,
@@ -191,18 +197,29 @@
   gap: 8px;
 }
 
+/* At half its strength until there is something to send, its edge and its ground with it (moonglass-210). */
+.mg-reply-box-acts > button[type='submit']:disabled {
+  opacity: 0.5;
+}
+
 /* Where emoji are offered as a name is typed, the list stands over the box (moonglass-198). */
 .mg-reply-field {
   position: relative;
   display: grid;
 }
 
-/* The box's tools (moonglass-198): adding a file and the emoji, 28 px and quiet, at the row's start. */
+/* The words keep clear of the face in the box's corner. */
+.mg-reply-field[data-emoji] > textarea {
+  padding-right: 30px;
+}
+
+/* The box's tool (moonglass-198): adding a file, 28 px and quiet, at the row's start. */
 .mg-reply-box-tools {
   display: inline-flex;
   align-items: center;
   gap: 2px;
   margin-right: auto;
+  margin-left: 2px;
 }
 
 .mg-reply-tool {
@@ -216,6 +233,18 @@
   background: transparent;
   color: var(--mg-dim);
   cursor: pointer;
+}
+
+/* The emoji, in the corner of the box as the classic client's (moonglass-210): its middle 14 px from either edge, round, so that
+   the corner the box is dragged taller by is still to be taken hold of. */
+.mg-reply-tool.mg-reply-face {
+  position: absolute;
+  right: 4px;
+  bottom: 4px;
+  width: 20px;
+  height: 20px;
+  border-radius: var(--mg-radius-round);
+  color: var(--mg-faint);
 }
 
 .mg-reply-tool:hover,
@@ -244,7 +273,7 @@
 /*
  * As a card's comments (decision 0137, gap 167), measured against Mythwright's (`.card-say`, `.comment-thread`,
  * `.journey li.journey-spoken` in its client): the box to say something 64 px at 13 px with the app's mark at its left
- * and a plain button at its right, 8 px over the threads; threads 12 apart; each comment boxed 6 by 9 px in on the raised
+ * and a plain button at its right, 30 px over the threads (8 until moonglass-210); threads 12 apart; each comment boxed 6 by 9 px in on the raised
  * ground with the line's edge, an 11 px line of its face (18 px), its sayer's name bold in the text's ink and "said ·
  * the time" faint, its words at 13 px; the replies under it 12 px in with a 2 px rule 10 px before them, 4 apart; Reply
  * under the thread at 12 px in the dim ink, 24 px in.
@@ -278,9 +307,11 @@
   font-size: calc(12px * var(--mg-size));
 }
 
+/* The threads 30 px under the box (moonglass-210, as the classic client's picture has them): 22 and the list's own 8. */
 .mg-replies[data-look='card'] .mg-replies-tree {
   display: grid;
   gap: calc(12px * var(--mg-density));
+  margin-top: calc(22px * var(--mg-density));
 }
 
 .mg-replies[data-look='card'] .mg-reply {
@@ -362,7 +393,9 @@
 .mg-replies[data-look='card'] .mg-reply-open {
   margin-left: 24px;
   color: var(--mg-dim);
-  text-decoration: none;
+  text-decoration: underline;
+  text-decoration-color: var(--mg-line-strong);
+  text-underline-offset: 2px;
 }
 
 .mg-replies[data-look='card'] .mg-reply-open:hover {

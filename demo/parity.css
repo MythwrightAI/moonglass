@@ -210,6 +210,38 @@
   width: 361px;
 }
 
+/* The box the card is described in (moonglass-210): 360 px wide with its edge, as the classic's. */
+.demo-reading-details {
+  box-sizing: border-box;
+  width: 360px;
+  border: 1px solid var(--mg-line-strong);
+  border-radius: var(--mg-radius);
+  background: var(--mg-bg);
+}
+
+.demo-reading-details-bar {
+  display: flex;
+  align-items: center;
+  padding: 1px 4px;
+  border-bottom: 1px solid var(--mg-line);
+}
+
+.demo-reading-details-bar > .mg-composer-tools {
+  flex: 1 1 0;
+}
+
+.demo-reading-details-words {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  height: 80px;
+  padding: 8px 10px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+}
+
 .demo-reading-public {
   display: inline-flex;
   align-items: center;

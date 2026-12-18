@@ -2,12 +2,14 @@
 // draws them. A question about the paint shop with its replies a few steps deep, one chain long enough to start folded
 // past its third reply, one reply marked as what answered it, one taken away, and a reply with an address in it refused
 // as a server would, its words kept. Its boxes offer emoji, by a button and by `:` and a name, and take a file, written in as
-// `attachment:<n>` as Mythwright writes one; a file over 5 MB refused in a sentence (moonglass-198).
+// `attachment:<n>` as Mythwright writes one; a file over 5 MB refused in a sentence (moonglass-198). A face before Reply puts an
+// emoji on one, and each time says whose clock it is on (moonglass-210).
 
 import { useState } from 'preact/hooks';
 import type { MoonGlass } from '../src/core/app.ts';
 import type { Reply } from '../src/core/replies.ts';
-import { Replies } from '../src/preact/index.ts';
+import { type Reaction, toggled } from '../src/core/emoji.ts';
+import { Reactions, Replies } from '../src/preact/index.ts';
 
 const AT = Date.UTC(2026, 11, 12, 9, 0);
 const said = (seq: number, parent: number | null, who: string, minutes: number, body: string, extra: Partial<Reply> = {}): Reply => ({ seq, parent, who, by: who.toLowerCase(), at: AT + minutes * 60_000, body, ...extra });
@@ -37,6 +39,7 @@ function Discussion() {
   const [replies, setReplies] = useState(FIRST);
   const [answer, setAnswer] = useState<number | null>(9);
   const [kept, setKept] = useState(0);
+  const [reacted, setReacted] = useState<Record<number, readonly Reaction[]>>({ 9: [{ emoji: '👍', count: 2, mine: false, who: ['Ada', 'Mo'] }] });
   return (
     <div class="demo-discussion">
       <article class="demo-discussion-page">
@@ -45,7 +48,10 @@ function Discussion() {
         <Replies
           replies={replies}
           answer={answer}
-          time={demoWhen}
+          clock={{ zone: 'UTC' }}
+          beforeActs={(reply) => (
+            <Reactions label={`Reactions to ${reply.who}`} reactions={reacted[reply.seq] ?? []} me="You" onToggle={(emoji) => setReacted({ ...reacted, [reply.seq]: toggled(reacted[reply.seq] ?? [], emoji, 'You') })} />
+          )}
           onReply={(words, parent) => {
             if (/https?:\/\//.test(words)) return 'Addresses are held for review on this page: write it without the address.';
             const seq = Math.max(...replies.map((one) => one.seq)) + 1;

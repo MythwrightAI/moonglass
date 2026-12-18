@@ -792,6 +792,18 @@ A settings line chosen by a box at its left: `{ id, label, press, pick: (on) => 
 
 `test/options.test.ts`, `test/properties.mjs` with the shot `options-list`. The demo's Properties, from the palette.
 
+## The box a card is described in (moonglass-210)
+
+```tsx
+<ComposerTools look="box" groups={CARD_TOOLS} kinds={kinds} kind={kind} onKind={make} use={use} />
+```
+
+- The classic client's nine tools in three runs, ¶ after the first, in the channel's drawings and by its names: 27 px from one to
+  the next, 278 px in all, so they fit a card 360 px wide with a button beside them. In less room they stand closer, and only
+  then do the least used go under "…". Give it all the room its row has (`flex: 1 1 0`): it lays itself out by its own width.
+
+`test/detailsbox.mjs` with the shot `details-box`. The demo's Reading, from the palette.
+
 ## Replies drawn as a tree
 
 ```tsx
@@ -799,6 +811,8 @@ A settings line chosen by a box at its left: `{ id, label, press, pick: (on) => 
   onReply={(words, parent) => api.reply(words, parent)} onMark={(seq) => api.answer(seq)} />
 ```
 
+- `beforeActs={(reply) => <Reactions … />}` draws what puts an emoji on a reply first on its line, before Reply; a card's go under
+  the words by `after`. With no `time` of the app's, a reply says `11:27 AM MST`, on the clock `clock` says (moonglass-210).
 - Decision 0103. Mythwright's page discussion: what answered the page over the replies, how many, a box to say
   something on the page, then each reply under the one it answers (a 27 px step with a line at its left, no deeper than
   eight), who and when over its words, Reply and Mark as the answer at 24 px.

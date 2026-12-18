@@ -540,6 +540,23 @@
   background: var(--mg-line);
 }
 
+/* Over the box a card is described in, as the classic client's (moonglass-210): rules 16 px tall in the strong line, its drawings
+   as they are, and the tools 22 px wide where the row is short of room, before any goes under "…". */
+.mg-composer-tools[data-look='box'] > .mg-composer-tools-rule {
+  margin: 7px 5px;
+  background: var(--mg-line-strong);
+}
+
+.mg-composer-tools[data-look='box'] .mg-composer-mark {
+  width: auto;
+  height: auto;
+  fill: none;
+}
+
+.mg-composer-tools[data-snug] > .mg-composer-tool:not(.mg-composer-lines) {
+  width: calc(22px * var(--mg-tall));
+}
+
 .mg-composer-tool .mg-composer-todo {
   fill: none;
   stroke: currentColor;
