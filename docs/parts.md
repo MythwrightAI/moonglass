@@ -1208,6 +1208,9 @@ const source: BoardSource = {
   limit, over it in the error colour.
 - Keys: the arrows across and along (`boardStep`), Home and End, Enter opens, Alt and the arrows move (`moveKey`),
   `m` and a column's letter move to that column's end (`columnLetter`, `columnOf`).
+- One press opens a card (`onOpen`, `opensCard`; moonglass-205), as Enter does: a double press opens it once, a card carried
+  opens nothing, and a button, a link or a field in its face keeps its own press. Giving a card the keyboard scrolls its
+  column, and the board across (`acrossTo`), never what stands over the board.
 - The pointer: a press that moves four pixels drags (`dragging`), a ghost following and a line where it lands, written
   at most once a frame; Esc calls it off.
 - `face(card, { waiting, query })` draws an app's own face; the board's shows kind, title, labels, who has it and what

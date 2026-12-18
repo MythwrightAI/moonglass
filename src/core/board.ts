@@ -200,3 +200,30 @@ export function landingAt(stack: Stack, y: number, gap = CARD_GAP): number {
   while (index < stack.tops.length && stack.tops[index]! + stack.heights[index]! / 2 + (stack.heights[index]! + gap) / 2 <= y) index += 1;
   return index;
 }
+
+/** A press on a card as it ends: its button, which of a quick few it is, and what else is so of it. */
+export interface CardPress {
+  button: number;
+  /** 1 for a press, 2 for the second of a double one, 0 for one a program or a screen reader made. */
+  detail: number;
+  /** Ctrl, Shift, Alt or the command key was held. */
+  held: boolean;
+  /** The card was carried since the button went down, wherever it was let go. */
+  dragged: boolean;
+  /** It was on a button, a link or a field of the card's face, whose press it is. */
+  control: boolean;
+}
+
+/** Whether a press opens the card it is on (moonglass-205): one does, and the second of a double press not again. */
+export function opensCard(press: CardPress): boolean {
+  return press.button === 0 && press.detail <= 1 && !press.held && !press.dragged && !press.control;
+}
+
+/**
+ * How far a board scrolls across for a column to be in sight, the least way: 0 where it is, its start where it is wider
+ * than the board. Only across: what stands over the columns is never scrolled by a card (moonglass-205).
+ */
+export function acrossTo(column: { left: number; right: number }, view: { left: number; right: number }): number {
+  if (column.left < view.left || column.right - column.left > view.right - view.left) return column.left - view.left;
+  return Math.max(0, column.right - view.right);
+}

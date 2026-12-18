@@ -7,7 +7,7 @@
 
 import { dragging } from '../core/drag.ts';
 
-const PRESSED = 'button, a[href], summary, label, [role="menuitem"], [role="menuitemcheckbox"], [role="menuitemradio"], [role="option"], [role="treeitem"], [role="tab"], [role="radio"], [role="switch"], [role="checkbox"], [role="gridcell"], [role="rowheader"]';
+const PRESSED = 'button, a[href], summary, label, [role="menuitem"], [role="menuitemcheckbox"], [role="menuitemradio"], [role="option"], [role="treeitem"], [role="tab"], [role="radio"], [role="switch"], [role="checkbox"], [role="gridcell"], [role="rowheader"], .mg-board-card';
 
 /** The way down from one element to another inside it, by each one's place; and what stands there in another like it. */
 const wayTo = (from: Element, to: Element): number[] => (from === to || !to.parentElement ? [] : [...wayTo(from, to.parentElement), [...to.parentElement.children].indexOf(to)]);

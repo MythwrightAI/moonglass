@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import type { BoardCard, BoardColumn } from '../src/core/board.ts';
-import { beforeOf, boardStep, columnLetter, columnOf, matches, moveKey, waitingOn } from '../src/core/board.ts';
+import { acrossTo, beforeOf, boardStep, columnLetter, columnOf, matches, moveKey, opensCard, waitingOn } from '../src/core/board.ts';
 import { dragging, dropIndex, listAt, moveItem, reorderKey } from '../src/core/drag.ts';
 
 test('a press becomes a drag only once the pointer has moved four pixels', () => {
@@ -101,4 +101,25 @@ test('cards of their own heights stand one under the other, and a window, a scro
   assert.equal(landingAt(stack, 44), 1);
   assert.equal(landingAt(stack, 400), 3);
   assert.equal(landingAt(stack, 450), 4);
+});
+
+test('one press opens a card, once for a double press, and no drag, held key or button of its face does', () => {
+  const press = { button: 0, detail: 1, held: false, dragged: false, control: false };
+  assert.equal(opensCard(press), true);
+  assert.equal(opensCard({ ...press, detail: 0 }), true, 'a press made by a program or a screen reader');
+  assert.equal(opensCard({ ...press, detail: 2 }), false, 'the second of a double press, whose first opened it');
+  assert.equal(opensCard({ ...press, dragged: true }), false, 'a card carried and let go on itself');
+  assert.equal(opensCard({ ...press, held: true }), false);
+  assert.equal(opensCard({ ...press, control: true }), false);
+  assert.equal(opensCard({ ...press, button: 2 }), false);
+});
+
+test('a column out of sight across the board is brought in by the least way, and one in sight moves nothing', () => {
+  const view = { left: 100, right: 700 };
+  assert.equal(acrossTo({ left: 120, right: 380 }, view), 0);
+  assert.equal(acrossTo({ left: 100, right: 700 }, view), 0, 'one as wide as the board');
+  assert.equal(acrossTo({ left: 600, right: 860 }, view), 160);
+  assert.equal(acrossTo({ left: -60, right: 200 }, view), -160);
+  assert.equal(acrossTo({ left: 300, right: 1100 }, view), 200, 'one wider than the board: its start is shown');
+  assert.equal(acrossTo({ left: 100, right: 1100 }, view), 0, 'and there it stays');
 });

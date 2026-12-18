@@ -1,6 +1,6 @@
 // A board in Preact (decision 0030): columns side by side, each drawing only the cards in sight, its head saying how
 // many it holds (against its limit, where it has one). The keyboard goes through the cards by the arrows, Home and End;
-// Enter opens one; Alt and the arrows, or `m` and a column's letter, move it. The pointer drags a card, a ghost
+// Enter opens one; Alt and the arrows, or `m` and a column's letter, move it. One press opens a card too; the pointer drags one, a ghost
 // following it and a line where it would land, Esc calling the drag off. A move is shown at once and asked of the
 // source, which answers yes, or no with a sentence (said through `onRefused`), the card going back. The app draws each
 // card's face, or the board draws its kind, title, labels, who has it and what it waits on; the app gives its own class
@@ -15,7 +15,7 @@
 import type { ComponentChildren } from 'preact';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import type { BoardCard, BoardColumn, BoardSource, Spot } from '../core/board.ts';
-import { beforeOf, boardStep, CARD_GAP, CARD_HEIGHT, columnLetter, columnOf, countSaid, foundPieces, inSight, landingAt, matches, moveKey, scrollToCard, stacked, waitingOn } from '../core/board.ts';
+import { acrossTo, beforeOf, boardStep, CARD_GAP, CARD_HEIGHT, columnLetter, columnOf, countSaid, foundPieces, inSight, landingAt, matches, moveKey, opensCard, scrollToCard, stacked, waitingOn } from '../core/board.ts';
 import { dragging, listAt } from '../core/drag.ts';
 import type { Answer } from '../core/windowed.ts';
 import { IconButton } from './head.tsx';
@@ -29,7 +29,7 @@ export interface BoardProps {
   face?: (card: BoardCard, said: { waiting: readonly string[]; query: string }) => ComponentChildren;
   /** The app's class names, beside the board's own, for its checks and its stylesheets. */
   names?: Names;
-  /** A card opened (Enter, or a double click). */
+  /** A card opened: one press on it, or Enter. A button, a link or a field in its face keeps its own press and Enter. */
   onOpen?: (card: BoardCard) => void;
   /** A move refused, with the source's sentence (a toast, say). */
   onRefused?: (said: string) => void;
@@ -48,6 +48,12 @@ export interface BoardProps {
 }
 
 const cls = (own: string, app?: string) => (app ? `${own} ${app}` : own);
+
+/** Whether a press or a key was on a control of a card's face, which is its own. */
+const onControl = (event: Event) => {
+  const on = event.target instanceof Element ? event.target.closest('button, a[href], input, select, textarea, summary, label, [role="button"], [role="switch"], [role="checkbox"], [contenteditable], .mg-board-card') : null;
+  return Boolean(on && !on.matches('.mg-board-card'));
+};
 
 interface Moving {
   id: string;
@@ -72,6 +78,8 @@ export function Board({ source, label, face, names = {}, onOpen, onRefused, quer
   const [naming, setNaming] = useState(false);
   const holder = useRef<HTMLDivElement>(null);
   const pressed = useRef<{ id: string; x: number; y: number } | null>(null);
+  // Whether the press in hand, or the one just let go, carried its card: its click opens nothing.
+  const carried = useRef(false);
   const keyed = useRef(false);
   const frame = useRef(0);
   useEffect(() => source.listen?.(() => redraw((n) => n + 1)), [source]);
@@ -179,8 +187,11 @@ export function Board({ source, label, face, names = {}, onOpen, onRefused, quer
     if (card && (holder.current?.contains(document.activeElement) || keyed.current)) {
       keyed.current = false;
       card.focus({ preventScroll: true });
-      // Its column in sight across the board.
-      card.closest('.mg-board-column')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+      // Its column in sight across the board: the board alone is scrolled, never what stands over it (moonglass-205).
+      const across = holder.current!;
+      const left = across.getBoundingClientRect().left + across.clientLeft;
+      const by = acrossTo(card.closest('.mg-board-column')!.getBoundingClientRect(), { left, right: left + across.clientWidth });
+      if (Math.abs(by) > 0.5) across.scrollLeft += by;
     }
   });
 
@@ -210,6 +221,7 @@ export function Board({ source, label, face, names = {}, onOpen, onRefused, quer
       }
     }
     if (event.altKey || event.ctrlKey || event.metaKey) return;
+    if (event.key === 'Enter' && onControl(event)) return;
     if (event.key === 'Enter' && card) return (event.preventDefault(), onOpen?.(card));
     if (event.key === 'm' && card) return (event.preventDefault(), event.stopPropagation(), setNaming(true));
     const to = at ? boardStep(counts, at, event.key) : here;
@@ -240,6 +252,7 @@ export function Board({ source, label, face, names = {}, onOpen, onRefused, quer
       const press = pressed.current;
       if (!press) return;
       if (!drag && !dragging(press, { x: event.clientX, y: event.clientY })) return;
+      carried.current = true;
       cancelAnimationFrame(frame.current);
       const { clientX: x, clientY: y } = event;
       frame.current = requestAnimationFrame(() => setDrag({ id: press.id, x, y, to: target(x, y) }));
@@ -324,11 +337,15 @@ export function Board({ source, label, face, names = {}, onOpen, onRefused, quer
                       onFocus={() => setPicked(card.id)}
                       onPointerDown={(event) => {
                         if (event.button !== 0) return;
+                        carried.current = false;
                         pressed.current = { id: card.id, x: event.clientX, y: event.clientY };
                         setPicked(card.id);
                         redraw((n) => n + 1);
                       }}
-                      onDblClick={() => onOpen?.(card)}
+                      onClick={(event) => {
+                        const held = event.ctrlKey || event.metaKey || event.shiftKey || event.altKey;
+                        if (!event.defaultPrevented && opensCard({ button: event.button, detail: event.detail, held, dragged: carried.current, control: onControl(event) })) onOpen?.(card);
+                      }}
                     >
                       {face ? face(card, { waiting, query }) : <Face card={card} waiting={waiting} query={query} />}
                     </div>

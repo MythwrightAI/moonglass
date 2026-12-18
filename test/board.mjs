@@ -1,13 +1,14 @@
 // A board (decision 0030), on the demo's orders (Alt+B): a column of 300 cards drawing only those in sight; the keyboard
 // through the cards; a card moved by Alt and an arrow and by `m` and a column's letter; moves refused as a server would
 // (a column at its limit, an order shipped before what it waits on), said as a toast with the card back; a card dragged
-// to another column with a ghost and a drop line, and a drag called off by Esc; Enter opening a card. Its shot is held
-// to a baseline.
+// to another column with a ghost and a drop line, and a drag called off by Esc; Enter opening a card, and one press opening
+// one, once for a double press and not for a card carried; nothing over a board taller than its room scrolled as a card
+// takes the keyboard (moonglass-205). Its shot is held to a baseline.
 //
 //   node test/board.mjs [address] [--shots] [--accept]   the address defaults to http://127.0.0.1:7791 (./serve first)
 
 import { baselines } from '../src/check/baseline.mjs';
-import { launch, reporter, waitForBadge } from '../src/check/browser.mjs';
+import { launch, reporter, viewOpened, waitForBadge } from '../src/check/browser.mjs';
 
 const address = process.argv.slice(2).find((one) => !one.startsWith('--')) ?? 'http://127.0.0.1:7791';
 const { said, end } = reporter();
@@ -99,6 +100,37 @@ try {
   const stillFew = await page.locator('[data-column-id="ordered"] .mg-board-card').count();
   said(/^SO-52012:/.test(opened ?? '') && bottom === 'SO-52310' && stillFew <= 24, `Enter opens a card; End reaches the last of 300, still drawing only ${stillFew} (${bottom})`);
 
+  // One press opens a card (moonglass-205); a double press opens it once; a card carried and let go on itself opens nothing.
+  await page.locator('[data-card="SO-52310"]').focus();
+  await page.keyboard.press('Home');
+  await page.waitForFunction(() => document.activeElement?.dataset?.card && document.activeElement.closest('.mg-board-cards').scrollTop === 0, null, { timeout: 5000 });
+  await page.evaluate(() => {
+    const { toasts } = window.moonglassDemo.app;
+    const add = toasts.add.bind(toasts);
+    window.openedCards = [];
+    toasts.add = (text, ...rest) => (window.openedCards.push(String(text).split(':')[0]), add(text, ...rest));
+  });
+  const openedCards = () => page.evaluate(() => window.openedCards.splice(0).join());
+  const middle = async (id) => {
+    const box = await page.locator(`.mg-view:not([hidden]) [data-card="${id}"]`).boundingBox();
+    return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+  };
+  const one = await middle('SO-52014');
+  await page.mouse.click(one.x, one.y);
+  const byPress = await openedCards();
+  const two = await middle('SO-52015');
+  await page.mouse.dblclick(two.x, two.y);
+  const byDouble = await openedCards();
+  await page.mouse.move(two.x, two.y);
+  await page.mouse.down();
+  await page.mouse.move(two.x + 30, two.y, { steps: 4 });
+  await page.waitForSelector('.mg-board-ghost');
+  await page.mouse.move(two.x, two.y, { steps: 4 });
+  await page.mouse.up();
+  await page.waitForSelector('.mg-board-ghost', { state: 'detached' });
+  const byCarry = await openedCards();
+  said(byPress === 'SO-52014' && byDouble === 'SO-52015' && byCarry === '', `one press opens a card (${byPress}), a double press once (${byDouble}), a card carried back onto itself nothing (${byCarry || 'nothing'})`);
+
   // The board's view put out of sight with a card picked at a column's end: the page goes on answering (0.48.1; it asked
   // the hidden column to scroll every frame, for ever).
   await page.evaluate(() => document.activeElement?.blur());
@@ -171,6 +203,35 @@ try {
   await page.waitForFunction(settled, lanes, { timeout: 5000 }).catch(() => {});
   const after = await laid();
   said(naming === 5 && lastLane?.id === 'SO-52310' && lastLane.whole && lastLane.drawn <= 30 && after.overlaps.length === 0, `m shows the letters (${naming}); End reaches the last of 300 whole in sight, ${lastLane?.drawn} drawn, nothing overlapping`);
+
+  // A page whose board is taller than its room (moonglass-205): a card pressed, and one the keys go to, scroll nothing over
+  // the columns: the tabs and Add card stay where they are.
+  const over = await page.evaluate(async (lanes) => {
+    const board = document.querySelector(lanes);
+    const boxes = [];
+    for (let at = board.parentElement; at; at = at.parentElement) boxes.push(at);
+    const page = board.closest('.demo-lanes');
+    const was = [board.style.cssText, page.style.cssText];
+    board.style.cssText += ';flex:none;height:1400px';
+    page.style.cssText += ';overflow:auto;height:420px;min-height:0';
+    await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+    window.putBack = () => ((board.style.cssText = was[0]), (page.style.cssText = was[1]));
+    window.scrolledOver = () => boxes.filter((one) => one.scrollTop > 0).length;
+    boxes.forEach((one) => (one.scrollTop = 0));
+    return page.scrollHeight - page.clientHeight;
+  }, lanes);
+  const card = page.locator(`${lanes} [data-column-id="building"] .mg-board-card`).first();
+  const at = await card.boundingBox();
+  await page.mouse.dblclick(at.x + 20, at.y + 10);
+  await viewOpened(page);
+  const afterPress = await page.evaluate(() => window.scrolledOver());
+  await page.keyboard.press('ArrowRight');
+  await page.keyboard.press('ArrowLeft');
+  await page.keyboard.press('ArrowLeft');
+  await viewOpened(page);
+  const afterKeys = await page.evaluate((lanes) => ({ scrolled: window.scrolledOver(), on: document.activeElement?.closest(lanes) !== null }), lanes);
+  await page.evaluate(() => window.putBack());
+  said(over > 100 && afterPress === 0 && afterKeys.scrolled === 0 && afterKeys.on, `a card pressed or gone to in a board ${over} px taller than its room scrolls nothing over the columns (${afterPress} and ${afterKeys.scrolled} scrolled)`);
 
   // Gap 44: the count at the head's right end, a menu beside a column's name by pointer and keys, its context the
   // column's; and the head's and a card's room, the name's weight and the count's type as tokens.
