@@ -70,7 +70,7 @@
 /* A message: the picture's column and the room after it, then its head and its words. */
 .mg-message {
   display: grid;
-  grid-template-columns: calc(28px * var(--mg-tall)) minmax(0, 1fr);
+  grid-template-columns: calc(var(--mg-message-face, 28px) * var(--mg-tall)) minmax(0, 1fr);
   column-gap: 10px;
   padding: calc(7px * var(--mg-density)) calc(20px * var(--mg-density)) calc(5px * var(--mg-density));
   outline: none;
@@ -100,6 +100,13 @@
 .mg-message-side {
   display: flex;
   justify-content: flex-start;
+}
+
+/* An author's face: 28 px with its letters at 11, or as an app or a look says (moonglass-193; Mythwright's 30 and 12). */
+.mg-message-side > .mg-avatar {
+  width: calc(var(--mg-message-face, 28px) * var(--mg-tall));
+  height: calc(var(--mg-message-face, 28px) * var(--mg-tall));
+  font-size: max(var(--mg-least, 12px), calc(var(--mg-message-letters, 11px) * var(--mg-size)));
 }
 
 .mg-message-time-side {

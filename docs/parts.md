@@ -1288,10 +1288,16 @@ views gone to by places, the rail and keys (decision 0070). A `RailItem` is `{ v
 
 - Decision 0069. An avatar is initials where no picture is given (`initialsOf`), nearly square or a circle, in three
   sizes; a stack shows its last place as "+N" (`stackOf`) and says who is in it.
+- What somebody is, where the app says (`kind`, moonglass-193): an agent's letters in the agent ink on 22% of it, a bot's in
+  the info ink on its soft ground (`--mg-info-soft`, 12% of the ink where a look says none), mixed on the panel in a
+  stack; a person as ever. It is said after their name too, "line-builder (agent)" (`calledOf`). A message and a reply
+  take it as `faceKind`, a menu's line in its `face`. A message's face is `--mg-message-face` (28 px) with its letters
+  `--mg-message-letters` (11 px), an app's or a look's to say.
 - The switcher opens the app's menu on a press, as a menu opens by the keys. The page head keeps its title and buttons
   while the body scrolls under it.
 
-`test/avatar.test.ts`; `test/avatars.mjs`, with the shot `page-head`. The demo's Handbook (Alt+A).
+`test/avatar.test.ts`; `test/avatars.mjs`, with the shot `page-head`; `test/faces.mjs`, with the shot `face-kinds`. The demo's
+Handbook (Alt+A) and Faces (from the palette).
 
 ## A compact page head, and views and tools as icons
 

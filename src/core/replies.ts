@@ -5,6 +5,8 @@
 // that must be seen (the one that answered the page, the one the page was opened at). Mythwright's page discussion
 // (`replies.ts` in its client) is the contract.
 
+import type { SomeoneKind } from './avatar.ts';
+
 /** A reply as the app hands it: the number it was said at, the one it answers, who said it, when and its words. */
 export interface Reply {
   seq: number;
@@ -15,6 +17,8 @@ export interface Reply {
   by?: string;
   /** Their picture, where the app has one. */
   picture?: string;
+  /** What they are, told by the ground of their face (moonglass-193); as a person's where not said. */
+  faceKind?: SomeoneKind;
   /** When it was said (milliseconds). */
   at: number;
   body: string;

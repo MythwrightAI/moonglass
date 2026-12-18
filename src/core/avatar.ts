@@ -1,12 +1,20 @@
 // Avatars (decision 0069): a person or an agent as their initials or a picture, and a stack of them with how many
 // more. Pure: the initials of a name, a colour of the look's eight kept for a name, and what a stack shows.
 
+/** What somebody is, as the app says: a person, an agent, or a bot (a conductor, whatever else speaks for the app). */
+export type SomeoneKind = 'person' | 'agent' | 'bot';
+
 /** Someone shown by an avatar: their name, and a picture the app may give (an address the page may load). */
 export interface Someone {
   id: string;
   name: string;
   picture?: string;
+  /** What they are, told by their ground and after their name (moonglass-193); a person, or not said, as usual. */
+  kind?: SomeoneKind;
 }
+
+/** Somebody as they are called for whoever cannot see their ground: an agent and a bot said to be one after the name. */
+export const calledOf = ({ name, kind }: Pick<Someone, 'name' | 'kind'>): string => (kind === 'agent' || kind === 'bot' ? `${name} (${kind})` : name);
 
 /** A name's initials, at most two: the first letters of its first and last words, or two of a single word. */
 export function initialsOf(name: string): string {

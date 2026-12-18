@@ -4,6 +4,14 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.256.0 (2026-12-18)
+
+- **An agent and a bot told by the ground of their face** (moonglass-193), as Mythwright tells them: `Someone` takes a `kind`
+  (`person`, `agent`, `bot`), drawn by `Avatar`, `AvatarStack` and a menu's `face`, and said after the name for whoever cannot
+  see it. A `Message` and a `Reply` take it as `faceKind`. Nothing changes where no kind is said.
+- A message's face and its letters are `--mg-message-face` (28 px) and `--mg-message-letters` (11 px), an app's or a look's to
+  say. The demo's Faces, `test/faces.mjs` with the shot `face-kinds`.
+
 ## 0.255.0 (2026-12-18)
 
 - **The image editor template: a double click on an Adjustments slider puts it back** (moonglass-190), as its tip says, the

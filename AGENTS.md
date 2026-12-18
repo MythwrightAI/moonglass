@@ -139,6 +139,8 @@ and handed the words; the shots `outline-workspace` and `outline-rail`),
 nothing asked again, a refusal in its place in the error ink and asked again by Enter; the shot `lazy-outline`),
 `node test/avatars.mjs` (the Handbook: a page head's title and buttons, the body scrolling under it, Follow by the keys,
 a stack with "+4", avatars in sizes and shapes, the workspace switcher's menu by the keys; the shot `page-head`),
+`node test/faces.mjs` (the Faces in grid iron, dark and light: a person's, an agent's and a bot's face told by its ground and after
+its name, alone, in a stack where none is seen through, in a message at the size an app says and in a reply; the shot `face-kinds`),
 `node test/heads.mjs` (the Inspections' compact head: the title, the path above it, what is said beside it, quiet words
 and icon buttons, going under the title where a narrow page leaves no room, Follow and the gear by the keys; its views as icons, + by layout, a layout from a tab's menu, Sort,
 Filter, the magnifier's search and New; two tables' menus kept apart; the Lanes' board head; the shot `head-compact`),
@@ -575,7 +577,7 @@ a page to the dock's edges, and the Inbox's count gone once read; the shot `fram
 `node test/desktop.mjs` (the frame's desktop chrome as the desktop window frames the demo: nothing in a browser, the
 top claimed, the three buttons flush with the corner and no Tab stops, the palette's commands for them, drag regions, edges, maximised, macOS's room kept; and what the window adds to the page: links handed outside by a press alone, full screen and a file saved said, with the folder the person chose or that it stayed in Downloads) and
 `node test/shots.mjs` (the tabs in every look and the starter, into `docs/shots/`; look at them, and commit them).
-All one hundred and ninety-five use `src/check/browser.mjs`.
+All one hundred and ninety-six use `src/check/browser.mjs`.
 
 **Shots are held to baselines** (0026): every shot a check takes is compared with its baseline in
 `docs/shots/baseline/` as a person sees it (anti-aliasing forgiven, canvases and running figures hidden), and the

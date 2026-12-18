@@ -3,7 +3,7 @@
 // app's menu). The page head that was here is in `head.tsx`.
 
 import type { Someone } from '../core/avatar.ts';
-import { colourOf, initialsOf, stackOf, stackSaid, tileLetters } from '../core/avatar.ts';
+import { calledOf, colourOf, initialsOf, stackOf, stackSaid, tileLetters } from '../core/avatar.ts';
 import { tooltip } from '../core/tooltip.ts';
 
 export type AvatarSize = 'small' | 'medium' | 'large';
@@ -13,7 +13,7 @@ export interface AvatarProps {
   size?: AvatarSize;
   /** A circle; by default the kit's nearly square corners. */
   round?: boolean;
-  /** Coloured by the name from the look's eight; by default the look's quiet ground. */
+  /** Coloured by the name from the look's eight; by default the look's quiet ground. An agent and a bot keep their own. */
   coloured?: boolean;
   /** The app's own initials, or how it makes them from a name (`firstWordsInitials`); by default `initialsOf`. */
   initials?: string | ((name: string) => string);
@@ -21,17 +21,20 @@ export interface AvatarProps {
 
 /**
  * A person or an agent: their picture where the app gives one, else their initials.
- * @also profile picture, user, face, initials
+ * @also profile picture, user, face, initials, bot, who is an agent and who a person
  */
 export function Avatar({ who, size = 'medium', round = false, coloured = false, initials }: AvatarProps) {
   const letters = typeof initials === 'string' ? initials : (initials ?? initialsOf)(who.name);
+  const kind = who.kind === 'agent' || who.kind === 'bot' ? who.kind : undefined;
+  const called = calledOf(who);
   return (
     <span
       class={`mg-avatar mg-avatar-${size}${round ? ' mg-avatar-round' : ''}`}
       role="img"
-      aria-label={who.name}
-      data-colour={coloured ? colourOf(who.id) : undefined}
-      {...tooltip(who.name)}
+      aria-label={called}
+      data-kind={kind}
+      data-colour={coloured && !kind ? colourOf(who.id) : undefined}
+      {...tooltip(called)}
     >
       {who.picture ? <img src={who.picture} alt="" draggable={false} /> : letters}
     </span>
@@ -41,14 +44,14 @@ export function Avatar({ who, size = 'medium', round = false, coloured = false, 
 /** Several avatars overlapping, the last place "+N" where there are more than `most`. */
 export function AvatarStack({ people, most = 4, size = 'small', round = true, label, initials }: { people: readonly Someone[]; most?: number; size?: AvatarSize; round?: boolean; label?: string; initials?: (name: string) => string }) {
   const { shown, more } = stackOf(people, most);
-  const said = stackSaid(people.map((one) => one.name), most);
+  const said = stackSaid(people.map(calledOf), most);
   return (
     <span class={`mg-avatars mg-avatars-${size}`} role="group" aria-label={label ? `${label}: ${said}` : said}>
       {shown.map((one) => (
         <Avatar key={one.id} who={one} size={size} round={round} coloured initials={initials} />
       ))}
       {more > 0 && (
-        <span class={`mg-avatar mg-avatar-${size} mg-avatar-more${round ? ' mg-avatar-round' : ''}`} aria-hidden="true" {...tooltip(people.slice(people.length - more).map((one) => one.name).join(', '))}>
+        <span class={`mg-avatar mg-avatar-${size} mg-avatar-more${round ? ' mg-avatar-round' : ''}`} aria-hidden="true" {...tooltip(people.slice(people.length - more).map(calledOf).join(', '))}>
           +{more}
         </span>
       )}

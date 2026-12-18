@@ -743,6 +743,33 @@
   font-size: calc(12.5px * var(--mg-size));
 }
 
+/* The Faces (demo/faces.tsx, moonglass-193): a person's, an agent's and a bot's, alone, stacked, in messages and replies. */
+.demo-faces {
+  display: grid;
+  gap: 16px;
+  justify-items: start;
+  max-width: 560px;
+  padding: 16px 20px 80px;
+}
+
+.demo-faces-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.demo-faces-messages {
+  --mg-message-face: 30px;
+  --mg-message-letters: 12px;
+
+  width: 520px;
+  height: 230px;
+}
+
+.demo-faces-replies {
+  width: 520px;
+}
+
 /* The Page columns (demo/pagecolumns.tsx, moonglass-126): rows of columns, one in a narrow box. */
 .demo-pagecolumns {
   max-width: 760px;

@@ -200,7 +200,7 @@ export function Replies(props: RepliesProps) {
       <li key={reply.seq} class="mg-reply" data-reply={reply.seq} data-depth={node.depth} data-answer={isAnswer || undefined} data-asked={asked === reply.seq || undefined} data-folded={node.under.length > 0 ? String(isFolded) : undefined}>
         <article class="mg-reply-body" tabIndex={current === reply.seq ? 0 : -1} aria-label={`${reply.who || 'Somebody'}, ${time(reply.at)}${isAnswer ? ', answered it' : ''}`} aria-current={asked === reply.seq ? 'true' : undefined} onKeyDown={(event) => keys(event, node)} onFocus={(event) => event.target === event.currentTarget && setAt(reply.seq)}>
           <header class="mg-reply-head">
-            {faces && <Avatar who={{ id: reply.by ?? reply.who, name: reply.who || 'Somebody', picture: reply.picture }} size="small" />}
+            {faces && <Avatar who={{ id: reply.by ?? reply.who, name: reply.who || 'Somebody', picture: reply.picture, kind: reply.faceKind }} size="small" />}
             <strong class="mg-reply-who">{reply.who || 'Somebody'}</strong>
             {card && <span class="mg-reply-verb"> {verb(reply, node.depth)} · </span>}
             <time class="mg-reply-time" dateTime={new Date(reply.at).toISOString()}>

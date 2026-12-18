@@ -27,6 +27,22 @@
   color: var(--mg-text);
 }
 
+/* An agent and a bot told by their ground (moonglass-193), as Mythwright tells them: an agent's letters in the agent ink on
+   22% of it, a bot's in the info ink on its soft ground, which a look may say (`--mg-info-soft`). Their name says it too. */
+.mg-avatar[data-kind='agent'] {
+  --mg-tint: var(--mg-agent);
+
+  background: color-mix(in srgb, var(--mg-tint) 22%, transparent);
+  color: var(--mg-tint);
+}
+
+.mg-avatar[data-kind='bot'] {
+  --mg-tint: var(--mg-info, var(--mg-cat-1));
+
+  background: var(--mg-info-soft, color-mix(in srgb, var(--mg-tint) 12%, transparent));
+  color: var(--mg-tint);
+}
+
 .mg-avatar-round {
   border-radius: var(--mg-radius-round);
 }
@@ -66,6 +82,15 @@
 
 .mg-avatars > .mg-avatar {
   box-shadow: 0 0 0 2px var(--mg-panel-solid);
+}
+
+/* Laid over one another, they are not seen through: mixed on the panel, a little stronger. */
+.mg-avatars > .mg-avatar[data-kind='agent'] {
+  background: color-mix(in srgb, var(--mg-tint) 30%, var(--mg-panel-solid));
+}
+
+.mg-avatars > .mg-avatar[data-kind='bot'] {
+  background: color-mix(in srgb, var(--mg-tint) 28%, var(--mg-panel-solid));
 }
 
 .mg-avatars > .mg-avatar + .mg-avatar {

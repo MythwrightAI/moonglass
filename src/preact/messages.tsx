@@ -334,7 +334,7 @@ export function MessageList(props: MessageListProps) {
         aria-label={carried ? undefined : `${message.name}, ${time(message.at)}`}
         onFocus={(event) => event.target === event.currentTarget && setChosen(message.id)}
       >
-        <span class="mg-message-side">{carried ? <span class="mg-message-time-side">{time(message.at)}</span> : <Avatar who={{ id: message.author, name: message.name, picture: message.picture }} size="medium" initials={initials} />}</span>
+        <span class="mg-message-side">{carried ? <span class="mg-message-time-side">{time(message.at)}</span> : <Avatar who={{ id: message.author, name: message.name, picture: message.picture, kind: message.faceKind }} size="medium" initials={initials} />}</span>
         <div class="mg-message-main">
           {!carried && (
             <div class="mg-message-head">

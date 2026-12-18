@@ -7,6 +7,8 @@
 
 import type { Answer } from './windowed.ts';
 
+import type { SomeoneKind } from './avatar.ts';
+
 /** A message: who said it, when (milliseconds), its words in Markdown, and how far it has come. */
 export interface Message {
   id: string;
@@ -26,6 +28,8 @@ export interface Message {
   replies?: number;
   /** A quiet word after the name: `agent`, `bot`. */
   kind?: string;
+  /** What its author is, told by the ground of their face (moonglass-193); as a person's where not said. */
+  faceKind?: SomeoneKind;
   /** The ink of the name, a colour the app says by who said it (`var(--mg-info)` for a bot); the words' ink where none. */
   nameInk?: string;
   /** A quiet line under it across the list, a rule after its words: how many replies follow it in a thread (gap 191). */
