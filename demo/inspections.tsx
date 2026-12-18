@@ -163,7 +163,7 @@ function Inspections({ app, source }: { app: MoonGlass; source: TableSource }) {
         editing={editing}
         onShown={(view) => ((shownView.current = view), ((window as unknown as { moonglassInspectionsShown: string }).moonglassInspectionsShown = `${view.name}:${view.filter?.rules.length ?? 0}`))}
         onOpen={(row) => app.toasts.add(`${row.title}`)}
-        bodies={{ form: { name: 'Form', icon: <Glyph name="form" />, draw: () => <AskForm source={source} app={app} /> } }}
+        bodies={{ form: { name: 'Form', says: 'Questions others answer to add a row.', icon: <Glyph name="form" />, draw: () => <AskForm source={source} app={app} /> } }}
         table={{ look: 'grid', cards: 560, onAddField: () => app.toasts.add('A new field') }}
         footOf={(_, held) => ({ adding: 'New inspection', count: held === 1 ? '1 inspection' : `${held} inspections` })}
       />

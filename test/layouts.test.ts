@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { cardStep, colourOf, columnsIn, dateField, dateMoved, dayOf, dayStep, linesInSight, linesOf, monthDays, monthSaid, rowsByDay, titleField } from '../src/core/layouts.ts';
+import { cardStep, colourOf, columnsIn, dateField, dateMoved, dayOf, dayStep, LAYOUT_SAYS, LAYOUTS, linesInSight, linesOf, monthDays, monthSaid, rowsByDay, titleField } from '../src/core/layouts.ts';
 import type { Shown } from '../src/core/views.ts';
 import { viewedSource } from '../src/core/views.ts';
 import type { Field, Row, TableSource } from '../src/core/windowed.ts';
@@ -109,4 +109,10 @@ test('a viewed source colours its rows by the view’s rules, bands none', () =>
   const viewed = viewedSource(source, { id: 'v', name: 'V', shared: false, group: 'state', colours: [{ rule: { field: 'state', op: 'is', value: 'Queued' }, colour: 'blue' }] });
   const said = Array.from({ length: viewed.count() }, (_, i) => viewed.colourAt(i));
   assert.deepEqual(said, [null, null, null, null, null, 'blue', 'blue'], 'bands On hold, Queued, Shipped each lead their rows');
+});
+
+test('every kind of view the kit has says what it is for, in a sentence of its own (moonglass-224)', () => {
+  const said = LAYOUTS.map((one) => LAYOUT_SAYS[one]);
+  assert.ok(said.every((one) => /^[A-Z].+\.$/.test(one)), said.join(' '));
+  assert.equal(new Set(said).size, LAYOUTS.length);
 });

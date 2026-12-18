@@ -16,7 +16,7 @@ import type { MoonGlass } from '../core/app.ts';
 import { moveItem } from '../core/drag.ts';
 import type { MenuItem } from '../core/menu.ts';
 import type { Colour, ColourRule, Tint, ViewLayout } from '../core/layouts.ts';
-import { COLOURS, dateField, LAYOUT_NAMES, LAYOUTS, tintedSource, titleField } from '../core/layouts.ts';
+import { COLOURS, dateField, LAYOUT_NAMES, LAYOUT_SAYS, LAYOUTS, tintedSource, titleField } from '../core/layouts.ts';
 import { frozenUpTo } from '../core/frozen.ts';
 import { totalName, totalsFor, totalSaid } from '../core/totals.ts';
 import type { TotalNames } from '../core/totals.ts';
@@ -114,6 +114,8 @@ export interface TableViewsProps {
 /** A body the app draws for a view (a form): what it is called among the layouts, its icon, and the drawing. */
 export interface DrawnView {
   name: string;
+  /** What it is for, in a sentence said under its name where a view is added (moonglass-224). */
+  says?: string;
   icon?: ComponentChildren;
   /** The view's body, given the view as shown (its draft where it has one). */
   draw: (view: View) => ComponentChildren;
@@ -406,6 +408,7 @@ export function TableViews({ app, source, label, views: given, onViews, onOpen, 
     const add = app.menus.add({
       id: menus.add,
       title: 'New view',
+      look: 'kinds',
       items: (): MenuItem[] => {
         const added = (name: string, what: Partial<View>) => () => {
           const { views: all, setViews: set } = now.current;
@@ -414,8 +417,8 @@ export function TableViews({ app, source, label, views: given, onViews, onOpen, 
           setAt(id);
         };
         return [
-          ...now.current.layouts.map((kind) => ({ id: kind, label: LAYOUT_NAMES[kind], run: added(LAYOUT_NAMES[kind], { layout: kind }) })),
-          ...Object.entries(now.current.bodies ?? {}).map(([id, body]) => ({ id: `body-${id}`, label: body.name, run: added(body.name, { body: id }) })),
+          ...now.current.layouts.map((kind) => ({ id: kind, label: LAYOUT_NAMES[kind], hint: LAYOUT_SAYS[kind], run: added(LAYOUT_NAMES[kind], { layout: kind }) })),
+          ...Object.entries(now.current.bodies ?? {}).map(([id, body]) => ({ id: `body-${id}`, label: body.name, hint: body.says, run: added(body.name, { body: id }) })),
         ];
       },
     });

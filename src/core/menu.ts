@@ -58,9 +58,10 @@ export interface MenuHead {
  * How a menu is drawn (decision 0135): the kit's own where none is said; `row` as Mythwright's row menu (4 px in, lines
  * 28 px 8 px in with a mark's room before them, the check at the end, a heading at 12 px, words that wrap at 12 px);
  * `people` as its list of who takes part (a name in bold over what they are at 12 px, a line 49 px); `column` as its
- * column menu (252 px wide, 6 px in, lines 30 px with faint marks, a head of the column's mark and name).
+ * column menu (252 px wide, 6 px in, lines 30 px with faint marks, a head of the column's mark and name); `kinds` as its list
+ * of what a view may be (300 px wide, a name in bold over the sentence that says what it is, its `hint`, moonglass-224).
  */
-export type MenuLook = 'row' | 'people' | 'column';
+export type MenuLook = 'row' | 'people' | 'column' | 'kinds';
 
 /** A menu an app registers: its items for what it was opened on (`context`, the element's `data-menu-context`). */
 export interface MenuSpec extends Named {

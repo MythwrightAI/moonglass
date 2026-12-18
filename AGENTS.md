@@ -156,7 +156,7 @@ comes within a pixel of where they stood, none shown where it comes at once, why
 shots `lists-held`, `lists-here`, `lists-empty` and `lists-refused`, and each `-light`),
 `node test/heads.mjs` (the Inspections' compact head: the title, the path above it, what is said beside it, quiet words
 and icon buttons, going under the title where a narrow page leaves no room, Follow and the gear by the keys; its views as icons, + by layout, a layout from a tab's menu, Sort,
-Filter, the magnifier's search and New; two tables' menus kept apart; the Lanes' board head; the shot `head-compact`),
+Filter, the magnifier's search and New; two tables' menus kept apart; the Lanes' board head; each kind of new view over what it is for; the shots `head-compact` and `view-kinds`),
 `node test/grids.mjs` (a table's looks: the Inspections' grid with no numbers, heads with their kind's icon, the first
 field bold, the width filled, + at the end, a foot adding a row, the keys still moving; the Crew's list with bands apart,
 the name in the link's ink, the app's cell, rows of two lines as tall as they measure, the app's rows under a band, each

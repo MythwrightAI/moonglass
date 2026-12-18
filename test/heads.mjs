@@ -4,7 +4,7 @@
 // (Follow pressed by the keys, the gear's menu by the keys); the views as tabs with their layout's icons and no word of
 // sharing, + adding a view of a layout chosen from its menu, a view's layout from its tab's menu, Filter, Sort and the
 // magnifier's search as icons, New as the primary button; two tables drawn at once each answering its own menus; and the
-// board's head with its tabs and tools narrowing the cards. Its shot `head-compact` is held to a baseline.
+// board's head with its tabs and tools narrowing the cards. Its shots `head-compact` and `view-kinds` are held to baselines.
 //
 //   node test/heads.mjs [address] [--accept]   the address defaults to http://127.0.0.1:7791 (./serve first)
 
@@ -133,7 +133,18 @@ try {
   // + adds a view of a layout chosen from its menu; a view's layout from its tab's menu.
   await page.locator(`${view} .mg-viewtabs-add`).click();
   await waitMenu();
-  const kinds = await menuItems();
+  const kinds = await page.evaluate(() => [...document.querySelectorAll('.mg-menu:not([data-presence="leaving"]) .mg-menu-label')].map((one) => one.textContent));
+  // Each says what it is under its name (moonglass-224), as the classic's: read out with it, whole, and the menu 300 px wide.
+  await page.mouse.move(1430, 850);
+  await page.waitForFunction(() => document.querySelector('.mg-menu-layer')?.dataset.presence === 'shown', null, { timeout: 3000 }).catch(() => {});
+  const says = await page.evaluate(() => {
+    const menu = document.querySelector('.mg-menu-layer .mg-menu');
+    const hints = [...menu.querySelectorAll('.mg-menu-item')].map((one) => one.querySelector('.mg-menu-hint'));
+    return { wide: menu.getBoundingClientRect().width, said: hints.map((one) => one?.textContent ?? ''), whole: hints.every((one) => one && one.scrollWidth <= one.clientWidth), under: hints.every((one) => one.getBoundingClientRect().top >= one.previousElementSibling.getBoundingClientRect().bottom - 1) };
+  });
+  said(says.wide === 300 && says.whole && says.under && says.said.join('|') === 'A row a record, a column a field.|A card a record.|A line a record.|On the days one of their dates says.|Questions others answer to add a row.', `each kind says what it is under its name (${says.said.join(' ')})`);
+  const kindsBox = await page.locator('.mg-menu-layer .mg-menu').boundingBox();
+  await pictures.look(page, 'view-kinds', { clip: { x: Math.floor(kindsBox.x), y: Math.floor(kindsBox.y), width: Math.ceil(kindsBox.width), height: Math.ceil(kindsBox.height) } });
   // Opened by a press no line is lit: the first ↓ is Table, the third List (moonglass-208).
   await page.keyboard.press('ArrowDown');
   await page.keyboard.press('ArrowDown');

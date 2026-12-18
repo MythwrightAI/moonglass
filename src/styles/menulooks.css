@@ -1,6 +1,6 @@
 /*
  * A menu's looks (decision 0135, gaps 150 and 172): Mythwright's row menu (`row`), its list of who takes part
- * (`people`) and its column menu (`column`), each said by `look` on the menu's spec; the kit's own menu where none is
+ * (`people`), its column menu (`column`) and its list of what a view may be (`kinds`), each said by `look` on the menu's spec; the kit's own menu where none is
  * said. A mark before an item is a glyph of the kit's, and where any item has one every item keeps its room. The item
  * the keyboard is on is filled with `--mg-menu-current`, a look's quiet grey (Mythwright's looks set it), the kit's
  * accent mix where none is set.
@@ -105,6 +105,38 @@
 
 /* Its words wrap whole where the list is narrow, as a cut line could not be read under a finger. */
 .mg-menu[data-look='people'] .mg-menu-item .mg-menu-label {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+/* What a view may be (moonglass-224), measured on the classic client's picture: 300 px wide, 3 px in, each a name in bold at
+   13 px over its sentence at 12 px in the dim ink, 6 by 10 px in, 1 px apart; a sentence longer than a line goes on to the
+   next, and a kind with none is its name alone. */
+.mg-menu[data-look='kinds'] {
+  display: grid;
+  gap: 1px;
+  padding: 3px;
+}
+
+.mg-menu[data-look='kinds'] .mg-menu-item {
+  height: auto;
+  min-height: calc(30px * var(--mg-tall));
+  padding: calc(6px * var(--mg-density)) 10px;
+}
+
+.mg-menu[data-look='kinds'] .mg-menu-label {
+  font-weight: 600;
+  line-height: var(--mg-line-height, 1.45);
+}
+
+.mg-menu[data-look='kinds'] .mg-menu-words {
+  gap: 2px;
+}
+
+.mg-menu[data-look='kinds'] .mg-menu-hint {
+  color: var(--mg-dim);
+  font-size: calc(12px * var(--mg-size));
+  line-height: var(--mg-line-height, 1.45);
   white-space: normal;
   overflow-wrap: anywhere;
 }

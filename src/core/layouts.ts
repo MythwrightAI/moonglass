@@ -12,6 +12,8 @@ import { momentOf } from './moments.ts';
 export type ViewLayout = 'table' | 'gallery' | 'list' | 'calendar';
 export const LAYOUTS: readonly ViewLayout[] = ['table', 'gallery', 'list', 'calendar'];
 export const LAYOUT_NAMES: Record<ViewLayout, string> = { table: 'Table', gallery: 'Gallery', list: 'List', calendar: 'Calendar' };
+/** What each is for, said under its name where a view is added (moonglass-224), in the classic client's words. */
+export const LAYOUT_SAYS: Record<ViewLayout, string> = { table: 'A row a record, a column a field.', gallery: 'A card a record.', list: 'A line a record.', calendar: 'On the days one of their dates says.' };
 
 /** The colours a rule may give, drawn as tints of the look (`--mg-tint-<name>`). */
 export type Colour = 'red' | 'orange' | 'yellow' | 'green' | 'teal' | 'blue' | 'violet' | 'grey';

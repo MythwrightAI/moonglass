@@ -266,7 +266,7 @@ export { WeekView } from './calweek.tsx';
 export { DAY_MINUTES, lanesOf, minutesAt, moveByKey, movedValue, placedByDay, SPAN_NAMES, SPANS, spanDays, spanDayStep, spanSaid, spanStep, timeSaid, weekStart, whenOf } from '../core/calendar.ts';
 export type { Laid, Placed, Span, When } from '../core/calendar.ts';
 export type { CalendarProps } from './calendar.tsx';
-export { cardStep, cellColourOf, colourOf, COLOURS as VIEW_COLOURS, columnsIn, dateField, dateMoved, dayStep, LAYOUT_NAMES, LAYOUTS, linesInSight, linesOf, monthDays, monthSaid, rowsByDay, tintedSource, titleField } from '../core/layouts.ts';
+export { cardStep, cellColourOf, colourOf, COLOURS as VIEW_COLOURS, columnsIn, dateField, dateMoved, dayStep, LAYOUT_NAMES, LAYOUT_SAYS, LAYOUTS, linesInSight, linesOf, monthDays, monthSaid, rowsByDay, tintedSource, titleField } from '../core/layouts.ts';
 export type { Colour, ColourRule, Day as CalendarDay, Line, Tint, ViewLayout } from '../core/layouts.ts';
 export { BulkBar } from './bulk.tsx';
 export type { BulkBarProps } from './bulk.tsx';

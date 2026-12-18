@@ -32,6 +32,8 @@ const TYPED_MS = 700;
 const OPEN_AFTER_MS = 160;
 /** A row menu's least width, as Mythwright's (gap 213): as wide as its lines from this. */
 const ROW_LEAST = 168;
+/** How wide a list of what a view may be is, so its sentences stand on a line or two (moonglass-224). */
+const KINDS_WIDTH = 300;
 /** A column menu's width where its spec gives none, as Mythwright's (gap 172). */
 const COLUMN_WIDTH = 252;
 
@@ -135,7 +137,7 @@ export function AppMenus({ app }: { app: MoonGlass }) {
   const items = spec.items(now.context);
   return (
     <div {...presenceProps(shown, 'mg-menu-layer')}>
-      <MenuList key={now.opening} app={app} items={items} shows={spec.stands && listShows(items.length, spec.stands(now.context))} again={spec.again && (() => spec.again!(now.context))} label={spec.title} at={now.at} first={now.byKeys && by.current !== 'enter' && by.current !== 'pointer'} resting={by.current === 'enter'} showing={Boolean(app.menus.open)} close={close} level={0} wide={now.wide} width={spec.width ?? (spec.look === 'column' ? COLUMN_WIDTH : undefined)} checks={now.checks ?? (spec.look ? 'end' : undefined)} look={spec.look} initials={spec.initials} head={spec.head?.(now.context) ?? undefined} />
+      <MenuList key={now.opening} app={app} items={items} shows={spec.stands && listShows(items.length, spec.stands(now.context))} again={spec.again && (() => spec.again!(now.context))} label={spec.title} at={now.at} first={now.byKeys && by.current !== 'enter' && by.current !== 'pointer'} resting={by.current === 'enter'} showing={Boolean(app.menus.open)} close={close} level={0} wide={now.wide} width={spec.width ?? (spec.look === 'column' ? COLUMN_WIDTH : spec.look === 'kinds' ? KINDS_WIDTH : undefined)} checks={now.checks ?? (spec.look ? 'end' : undefined)} look={spec.look} initials={spec.initials} head={spec.head?.(now.context) ?? undefined} />
     </div>
   );
 }
