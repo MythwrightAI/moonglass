@@ -4,13 +4,16 @@
 // sight, each as tall as it measured, and keeps what is being read where it was as older messages come above it
 // (fetched as the list nears its top) or a line changes height; at its foot it follows what comes. ↑ and ↓ go from
 // message to message, Home and End to the ends, Enter opens a message's thread (beside the list, the app's), and the
-// app's actions on a message answer yes, or no with a sentence said under it. The rules are `core/messages.ts`.
+// app's actions on a message answer yes, or no with a sentence said under it, or open something of the app's at their own
+// button. `look="channel"` draws it as Mythwright's classic client draws a channel. The rules are `core/messages.ts`.
 
 import type { ComponentChildren } from 'preact';
+import { createPortal } from 'preact';
 import { useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { Entry, LaidLines, Message, MessageSource } from '../core/messages.ts';
 import { atFoot, entriesOf, keptAt, laidOut, lineAt, messagesInSight, messageStep, messageTime } from '../core/messages.ts';
 import { Avatar } from './avatar.tsx';
+import { Popover } from './fields.tsx';
 import { IconButton } from './head.tsx';
 import type { ProseLink, ProseMark } from './prose.tsx';
 import { Prose } from './prose.tsx';
@@ -21,7 +24,17 @@ export interface MessageAction {
   id: string;
   label: string;
   icon: ComponentChildren | string;
+  /** Something kept on or off (saved, pinned): its drawing filled while it is on. */
+  on?: boolean;
+  /**
+   * What it opens at its own button in place of being done: an emoji picker, say. The message's tools stay in sight while
+   * it is open; `close` closes it and gives the button the keyboard back, as Esc does.
+   */
+  opens?: (close: () => void, message: Message) => ComponentChildren;
 }
+
+/** What an action opened, drawn only while it is open or leaving. */
+const Opened = ({ draw }: { draw: () => ComponentChildren }) => <>{draw()}</>;
 
 export interface MessageListProps {
   source: MessageSource;
@@ -42,8 +55,9 @@ export interface MessageListProps {
   resolveImage?: (src: string, alt: string) => string | null;
   /** Told a link in a message is followed, before the page follows it; true where the app went there itself (gap 94). */
   onLink?: (href: string, event: MouseEvent) => boolean | void;
-  actions?: readonly MessageAction[];
-  /** Opens a message's thread (Enter, or its replies' count); without it there are no threads. */
+  /** What may be done with a message: the same for each, or what the app says for this one. */
+  actions?: readonly MessageAction[] | ((message: Message) => readonly MessageAction[]);
+  /** Opens a message's thread (Enter, its replies' count, or Reply while it has none); without it there are no threads. */
   onThread?: (message: Message) => void;
   /** The message whose thread is open, marked in the list. */
   threadOf?: string | null;
@@ -68,6 +82,12 @@ export interface MessageListProps {
    * beside the name, beside a carried message and in what is read out. The kit's `messageTime` by default.
    */
   time?: (at: number) => string;
+  /**
+   * `channel` (moonglass-202): as Mythwright's classic client draws a channel and a thread. Even room between messages, one
+   * person's or two people's; faces 30 px; what may be done with a message beside its name; Today said only where an earlier
+   * day stands over it; its tables as wide as the message with no uprights, its code in one quiet box and one ink.
+   */
+  look?: 'channel';
 }
 
 /** A line's height before it is measured: a day's line, the new line, a message with or without its name. */
@@ -91,11 +111,13 @@ const firstWhole = (laid: LaidLines, top: number) => {
  *   feed, who said what and when
  */
 export function MessageList(props: MessageListProps) {
-  const { source, label, lastRead, me, marks, links, resolveImage, onLink, actions = [], onThread, threadOf, thread, empty, parts, initials, reveal, time = messageTime } = props;
+  const { source, label, lastRead, me, marks, links, resolveImage, onLink, actions = [], onThread, threadOf, thread, empty, parts, initials, reveal, time = messageTime, look } = props;
+  const actionsOf = (message: Message) => (typeof actions === 'function' ? actions(message) : actions);
   useHeard((heard) => (source.listen ? source.listen(heard) : () => {}));
   const messages = source.messages();
   const now = props.now ?? Date.now();
-  const entries = useMemo(() => entriesOf(messages, { now, lastRead, me }), [messages, now, lastRead, me]);
+  const today = look === 'channel' ? 'between' : 'always';
+  const entries = useMemo(() => entriesOf(messages, { now, lastRead, me, today }), [messages, now, lastRead, me, today]);
   const [fetching, setFetching] = useState(false);
   const lines: Line[] = fetching ? [{ kind: 'older', key: 'older' }, ...entries] : entries;
   const keys = lines.map((one) => one.key);
@@ -292,6 +314,25 @@ export function MessageList(props: MessageListProps) {
     });
   };
 
+  // What an action opened, at its own button; as it leaves it is drawn as it was.
+  const [opened, setOpened] = useState<{ message: string; action: string; button: HTMLElement } | null>(null);
+  const leaving = useRef(opened);
+  if (opened) leaving.current = opened;
+  const shut = () => {
+    // While its tools are still in sight: one not seen takes no keyboard.
+    opened?.button.focus({ preventScroll: true });
+    setOpened(null);
+  };
+  const drawOpened = () => {
+    const of = leaving.current;
+    const message = of && messages.find((one) => one.id === of.message);
+    return message ? actionsOf(message).find((one) => one.id === of.action)?.opens?.(shut, message) : null;
+  };
+  // Its message gone, or scrolled out of what is drawn: it has nothing to stand at.
+  useLayoutEffect(() => {
+    if (opened && !opened.button.isConnected) setOpened(null);
+  });
+
   // The keyboard's way in: the chosen message, else the newest.
   const stop = chosen && placed.includes(chosen) ? chosen : (placed.at(-1) ?? null);
   const sight = messagesInSight(laid, view.top, view.height);
@@ -322,10 +363,33 @@ export function MessageList(props: MessageListProps) {
     }
     const { message, carried } = one;
     const why = refused.get(message.id) ?? message.refused;
+    const own = message.sending ? [] : actionsOf(message);
+    // Reply comes first, and only while there are no replies: their count opens them.
+    const asks = !message.sending && onThread && !message.replies ? onThread : null;
+    const isOpen = opened?.message === message.id;
+    const tools = (own.length > 0 || asks) && (
+      <span class="mg-message-actions" data-open={isOpen || undefined}>
+        {asks && <IconButton label="Reply in a thread" icon="thread" onPress={() => asks(message)} />}
+        {own.map((action) => {
+          const here = isOpen && opened.action === action.id;
+          return (
+            <IconButton
+              key={action.id}
+              label={action.label}
+              icon={action.icon}
+              on={action.on}
+              open={action.opens ? here : undefined}
+              onPress={(event) => (action.opens ? setOpened(here ? null : { message: message.id, action: action.id, button: event.currentTarget as HTMLElement }) : void act(message, action.id))}
+            />
+          );
+        })}
+      </span>
+    );
+    const beside = look === 'channel' && !carried;
     return (
       <div
         key={one.key}
-        class={`mg-messages-line mg-message${carried ? ' is-carried' : ''}${message.sending ? ' is-sending' : ''}${threadOf === message.id ? ' is-threaded' : ''}`}
+        class={`mg-messages-line mg-message${carried ? ' is-carried' : ''}${message.sending ? ' is-sending' : ''}${threadOf === message.id ? ' is-threaded' : ''}${isOpen ? ' is-open' : ''}`}
         data-key={one.key}
         style={style}
         role="listitem"
@@ -343,6 +407,7 @@ export function MessageList(props: MessageListProps) {
               </span>
               {message.kind && <span class="mg-message-quiet">{message.kind}</span>}
               <span class="mg-message-quiet">{message.sending ? 'Sending…' : time(message.at)}</span>
+              {beside && tools}
             </div>
           )}
           <div class="mg-message-words">
@@ -361,21 +426,14 @@ export function MessageList(props: MessageListProps) {
           )}
         </div>
         {message.after && <p class="mg-message-after">{message.after}</p>}
-        {!message.sending && (actions.length > 0 || onThread) && (
-          <span class="mg-message-actions">
-            {actions.map((action) => (
-              <IconButton key={action.id} label={action.label} icon={action.icon} onPress={() => void act(message, action.id)} />
-            ))}
-            {onThread && <IconButton label="Reply in a thread" icon="page" onPress={() => onThread(message)} />}
-          </span>
-        )}
+        {!beside && tools}
       </div>
     );
   };
 
   return (
     <div class={`mg-messages${thread ? ' has-thread' : ''}`}>
-      <div class="mg-messages-list" ref={box} role="list" aria-label={label} onKeyDown={onKeyDown}>
+      <div class="mg-messages-list" ref={box} data-look={look} role="list" aria-label={label} onKeyDown={onKeyDown}>
         {messages.length === 0 && !fetching ? (
           <p class="mg-messages-empty">{empty ?? 'No messages yet.'}</p>
         ) : (
@@ -385,6 +443,16 @@ export function MessageList(props: MessageListProps) {
         )}
       </div>
       {thread && <aside class="mg-messages-thread">{thread}</aside>}
+      {/* On the page's body, so nothing round the list holds it; the app's contexts reach it. */}
+      {leaving.current &&
+        createPortal(
+          <Popover open={opened !== null} anchor={() => leaving.current?.button ?? null} close={() => setOpened(null)} label="What was opened from the message" role="presentation" class="mg-message-pop">
+            <div onKeyDown={(event) => event.key === 'Escape' && !event.defaultPrevented && (event.preventDefault(), event.stopPropagation(), shut())}>
+              <Opened draw={drawOpened} />
+            </div>
+          </Popover>,
+          document.body,
+        )}
     </div>
   );
 }

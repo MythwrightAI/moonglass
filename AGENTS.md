@@ -142,6 +142,11 @@ a stack with "+4", avatars in sizes and shapes, the workspace switcher's menu by
 `node test/faces.mjs` (the Faces in grid iron, dark and light: a person's, an agent's and a bot's face told by its ground and after
 its name, alone, in a stack where none is seen through, in a message at the size an app says and in a reply; each as a box in a list
 of members, pressed anywhere and by Enter with the act in it its own; the shots `face-kinds` and `member-boxes`),
+`node test/channellook.mjs` (the Channel look in grid iron, a channel and its thread as Mythwright's classic client draws them: 7 px
+over and under what a message holds and 6 to the next whoever said it, faces 30 px, no Today over the first, "3 replies" over a
+line, a table with no uprights, code in one ink, what may be done beside the name with Reply first, nothing moving as a message
+is pointed at, Save filled, the emoji picker at its own button by a press and by Enter, a reaction's tip; the shot
+`channel-look`),
 `node test/heads.mjs` (the Inspections' compact head: the title, the path above it, what is said beside it, quiet words
 and icon buttons, going under the title where a narrow page leaves no room, Follow and the gear by the keys; its views as icons, + by layout, a layout from a tab's menu, Sort,
 Filter, the magnifier's search and New; two tables' menus kept apart; the Lanes' board head; the shot `head-compact`),
@@ -582,7 +587,7 @@ a page to the dock's edges, and the Inbox's count gone once read; the shots `fra
 `node test/desktop.mjs` (the frame's desktop chrome as the desktop window frames the demo: nothing in a browser, the
 top claimed, the three buttons flush with the corner and no Tab stops, the palette's commands for them, drag regions, edges, maximised, macOS's room kept; and what the window adds to the page: links handed outside by a press alone, full screen and a file saved said, with the folder the person chose or that it stayed in Downloads) and
 `node test/shots.mjs` (the tabs in every look and the starter, into `docs/shots/`; look at them, and commit them).
-All one hundred and ninety-seven use `src/check/browser.mjs`.
+All one hundred and ninety-eight use `src/check/browser.mjs`.
 
 **Shots are held to baselines** (0026): every shot a check takes is compared with its baseline in
 `docs/shots/baseline/` as a person sees it (anti-aliasing forgiven, canvases and running figures hidden), and the

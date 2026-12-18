@@ -1494,7 +1494,8 @@ grid whose tools are pinned.
   the box, Enter or a press chooses, Esc closes; what the keys are on named under it.
 - Reactions: a chip each, its emoji and count, who in its tip (`reactedSaid`), the reader's own lit; a press is drawn at
   once and asked of the app (`onToggle`), which answers nothing, or a sentence that puts it back and is said under the
-  chips in the error ink. + opens the picker under it, on the page's body. A chip's corners: `--mg-radius-reaction`.
+  chips in the error ink. A smiling face opens the picker under it, on the page's body; `adding="beside"` draws it only
+  where there are chips. The tip says the emoji itself, and You for the reader. A chip's corners: `--mg-radius-reaction`.
 
 `test/emoji.test.ts`; `test/reactions.mjs` (the shot `reactions-picker`). The demo's Reactions (Alt+Shift+Z).
 
@@ -1561,6 +1562,13 @@ const channel: MessageSource = { messages: () => had, listen, older: fetchOlder,
 - ↑ ↓ Home End from message to message, Enter its thread (beside the list, the app's `thread`); `actions` are pointed at
   or reached by the keys, done by the source's `act`, a refusal said under the message in the error ink. A message
   `sending` is faint, saying so; one `refused` says why.
+- `actions` may be a function of the message (moonglass-202). One kept `on` or off (Save, Pin) is filled while it is on; one
+  that `opens` something, the emoji picker say, has it at its own button, the message's tools in sight until it closes.
+  Reply comes first, with the thread's sign, while a message has no replies; after that their count opens them.
+- `look="channel"`: as Mythwright's classic client draws a channel and, given to its list too, a thread: 6 px between
+  messages whoever said them, faces 30 px, what may be done beside the name, Today only under an earlier day, tables as wide
+  as the message with no uprights, code in one quiet box and one ink. With it, `<Reactions adding="beside">` in `parts`
+  draws nothing under a message without reactions, so nothing moves as one is pointed at.
 - Pure: `mergeMessages`, `carriesOn`, `entriesOf`, `daySaid`, `laidOut`, `lineAt`, `messagesInSight`, `keptAt`,
   `atFoot`, `messageStep`, `messageTime`.
 

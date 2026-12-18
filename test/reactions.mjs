@@ -29,7 +29,7 @@ try {
   // The chips: counts, the reader's own lit, who in the tip.
   const first = await chips('morning');
   const tip = await page.locator(`${line('morning')} .mg-reaction`).first().getAttribute('data-tip');
-  said(first === '3* 1' && tip === 'Ben Ode, Cleo Park and me reacted with Thumbs up', `chips with their counts, the reader's own lit (${first}), who in the tip ("${tip}")`);
+  said(first === '3* 1' && tip === 'You, Ben Ode and Cleo Park reacted 👍', `chips with their counts, the reader's own lit (${first}), who in the tip ("${tip}")`);
 
   // Turned on at once, before the app has answered, and kept once it has.
   await page.locator(`${line('morning')} .mg-reaction`).nth(1).click();

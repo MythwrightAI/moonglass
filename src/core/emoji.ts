@@ -254,11 +254,15 @@ export function toggled(reactions: readonly Reaction[], emoji: string, me: strin
   return reactions.map((one) => (one === was ? next : one)).filter((one) => one.count > 0);
 }
 
-/** Who put a reaction, as its tip says it: names, the last three of many then how many more. */
-export function reactedSaid(reaction: Reaction, name: string): string {
-  const who = reaction.who.length > 4 ? [...reaction.who.slice(0, 3), `${reaction.who.length - 3} more`] : [...reaction.who];
+/**
+ * Who put a reaction, as its tip says it: names, the first three of many then how many more, the reader (`me`) as You and
+ * first, and the emoji itself (`shown`; an app's own as `:name:`).
+ */
+export function reactedSaid(reaction: Reaction, shown: string, me?: string): string {
+  const all = me !== undefined && reaction.who.includes(me) ? ['You', ...reaction.who.filter((one) => one !== me)] : reaction.who;
+  const who = all.length > 4 ? [...all.slice(0, 3), `${all.length - 3} more`] : [...all];
   const list = who.length < 2 ? who.join('') : `${who.slice(0, -1).join(', ')} and ${who.at(-1)}`;
-  return `${list || `${reaction.count}`} reacted with ${name}`;
+  return `${list || `${reaction.count}`} reacted ${shown}`;
 }
 
 /**

@@ -202,6 +202,8 @@ export interface IconButtonProps {
   /** The menu it opens (`app.menus`), as a press opens a menu by the keys. */
   menu?: string;
   menuContext?: string;
+  /** Whether what it opens beside it, no menu but the app's own (a picker), is open: said on it. */
+  open?: boolean;
   buttonRef?: RefObject<HTMLButtonElement | null>;
   class?: string;
   /**
@@ -231,7 +233,7 @@ export function openMenuOf(element: HTMLElement): void {
  * search.
  * @also button, toolbar button, icon, quick add
  */
-export function IconButton({ label, icon, onPress, pressed, on, count, marked, words, keys, menu, menuContext, buttonRef, class: own, look, skip, disabled }: IconButtonProps) {
+export function IconButton({ label, icon, onPress, pressed, on, count, marked, words, keys, menu, menuContext, open, buttonRef, class: own, look, skip, disabled }: IconButtonProps) {
   const named = disabled ? `${label}: ${disabled}` : marked ? `${label} (${marked})` : label;
   return (
     <button
@@ -244,9 +246,9 @@ export function IconButton({ label, icon, onPress, pressed, on, count, marked, w
       aria-pressed={on ?? pressed}
       data-on={on ? '' : undefined}
       aria-disabled={disabled ? true : undefined}
-      aria-haspopup={menu ? 'menu' : undefined}
+      aria-haspopup={menu ? 'menu' : open === undefined ? undefined : 'dialog'}
       // Open, the menu says so on it itself.
-      aria-expanded={menu ? false : undefined}
+      aria-expanded={menu ? false : open}
       data-menu={disabled ? undefined : menu}
       data-menu-context={menu ? menuContext : undefined}
       // A line's ⋯ says nothing pointed at: a tip at a line's end would lie over what is beside it.

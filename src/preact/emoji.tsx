@@ -2,7 +2,7 @@
 // typed, the app's own (a name and a picture each) among them; ↓ goes from the box into the grid, the arrows, Home and
 // End about it, Enter or a press chooses, Esc closes, and what the keys are on is named under it. Reactions: a chip for
 // each emoji with how many put it, its tip saying who, the reader's own lit; a press turns one's own on or off at once,
-// and where the app refuses, it is put back and the sentence said under the chips; + opens the picker beside them.
+// and where the app refuses, it is put back and the sentence said under the chips; a smiling face opens the picker beside them.
 //
 //   <EmojiPicker label="Add a reaction" own={ownEmoji} recent={recent} onRecent={setRecent} onChoose={react} onClose={close} />
 //   <Reactions label="Reactions" reactions={message.reactions} me={me} onToggle={(emoji, on) => api.react(id, emoji, on)} />
@@ -234,8 +234,11 @@ export interface ReactionsProps {
   own?: readonly EmojiItem[];
   recent?: readonly string[];
   onRecent?: (recent: string[]) => void;
-  /** Without it, no + to add one: the chips alone. */
-  adding?: boolean;
+  /**
+   * The smiling face that adds one, after the chips (the usual). `false`: the chips alone. `beside`: only where there are
+   * chips, nothing at all drawn where there are none, for a message whose own tools add the first (moonglass-202).
+   */
+  adding?: boolean | 'beside';
   /** The picker's look and its Add emoji (`EmojiPicker`'s, decision 0136). */
   pickerLook?: 'grouped';
   onAddEmoji?: () => void;
@@ -258,6 +261,10 @@ export function Reactions({ label, reactions, me, onToggle, own = [], recent, on
   useEffect(() => setShown(null), [reactions]);
   const items = useMemo(() => [...own, ...EMOJI_SET], [own]);
   const itemOf = (emoji: string) => items.find((one) => one.emoji === emoji);
+  const shownAs = (emoji: string) => {
+    const item = itemOf(emoji);
+    return item?.picture ? `:${item.name}:` : emoji;
+  };
   const turn = async (emoji: string) => {
     const was = now.find((one) => one.emoji === emoji);
     const on = !was?.mine;
@@ -269,12 +276,13 @@ export function Reactions({ label, reactions, me, onToggle, own = [], recent, on
       setSaid(answer);
     }
   };
+  if (adding === 'beside' && !now.length && !said && !open) return null;
   return (
     <div class="mg-reactions" role="group" aria-label={label}>
       {now.map((one) => {
         const name = itemOf(one.emoji)?.name ?? one.emoji;
         return (
-          <button key={one.emoji} type="button" class="mg-reaction" aria-pressed={one.mine} aria-label={`${name}: ${one.count}${one.mine ? ', yours' : ''}`} {...tooltip(reactedSaid(one, name))} onClick={() => void turn(one.emoji)}>
+          <button key={one.emoji} type="button" class="mg-reaction" aria-pressed={one.mine} aria-label={`${name}: ${one.count}${one.mine ? ', yours' : ''}`} {...tooltip(reactedSaid(one, shownAs(one.emoji), me))} onClick={() => void turn(one.emoji)}>
             <EmojiFace item={itemOf(one.emoji)} emoji={one.emoji} />
             <span class="mg-reaction-count">{one.count}</span>
           </button>
@@ -282,7 +290,7 @@ export function Reactions({ label, reactions, me, onToggle, own = [], recent, on
       })}
       {adding && (
         <button ref={plus} type="button" class="mg-reaction-add" aria-label="Add a reaction" aria-expanded={open} aria-haspopup="dialog" {...tooltip('Add a reaction')} onClick={() => setOpen(!open)}>
-          <Glyph name="plus" />
+          <Glyph name="smile" />
         </button>
       )}
       {said && (

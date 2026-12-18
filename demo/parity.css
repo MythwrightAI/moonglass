@@ -774,6 +774,24 @@
   width: 360px;
 }
 
+/* The Channel look (demo/channellook.tsx, moonglass-202): a channel as wide as a page's column, and its thread beside it. */
+.demo-channellook {
+  display: flex;
+  gap: 24px;
+  height: 640px;
+  padding: 16px 20px;
+}
+
+.demo-channellook > [data-part='channel'] {
+  flex: 0 0 680px;
+  min-width: 0;
+}
+
+.demo-channellook > [data-part='thread'] {
+  flex: 0 0 320px;
+  min-width: 0;
+}
+
 /* The Panel outlines (demo/paneloutlines.tsx, moonglass-195): each in a box as wide as a tools panel. */
 .demo-paneloutlines {
   display: flex;

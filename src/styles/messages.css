@@ -193,7 +193,8 @@
 }
 
 .mg-message:hover .mg-message-actions,
-.mg-message:focus-within .mg-message-actions {
+.mg-message:focus-within .mg-message-actions,
+.mg-message-actions[data-open] {
   visibility: visible;
 }
 

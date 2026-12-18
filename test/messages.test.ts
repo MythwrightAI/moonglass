@@ -52,6 +52,13 @@ test('the list has a line for each day, and one before the first message since i
   assert.equal(entriesOf(messages, { now: at(13, 15) }).filter((one) => one.kind === 'new').length, 0);
 });
 
+test('asked for only between days, Today stands over no first message, and an earlier day still does', () => {
+  const said2 = (messages: readonly Message[]) => entriesOf(messages, { now: at(13, 15), today: 'between' }).map((one) => (one.kind === 'day' ? one.said : one.key));
+  assert.deepEqual(said2([said('a', 'ana', at(13, 9)), said('b', 'ben', at(13, 10))]), ['a', 'b']);
+  assert.deepEqual(said2([said('a', 'ana', at(12, 9)), said('b', 'ben', at(13, 10))]), ['Yesterday', 'a', 'Today', 'b']);
+  assert.deepEqual(entriesOf([said('a', 'ana', at(13, 9))], { now: at(13, 15) }).map((one) => one.kind), ['day', 'message'], 'as ever where it is not asked');
+});
+
 test('lines of their own heights are laid one under another, the one at a point found by halves', () => {
   const laid = laidOut([30, 50, 20, 100]);
   assert.deepEqual(laid.tops, [0, 30, 80, 100]);

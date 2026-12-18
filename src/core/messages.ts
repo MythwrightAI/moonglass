@@ -86,9 +86,10 @@ export type Entry = { kind: 'day'; key: string; said: string } | { kind: 'new'; 
 
 /**
  * The list's lines: a day's line before each day's first message, the new line before the first message said after
- * `lastRead` (a moment) by someone other than `me`, and each message; one after either line never carries on.
+ * `lastRead` (a moment) by someone other than `me`, and each message; one after either line never carries on. With
+ * `today: 'between'`, Today is said only where an earlier day's messages stand over it.
  */
-export function entriesOf(messages: readonly Message[], options: { now: number; lastRead?: number | null; me?: string | null; within?: number }): Entry[] {
+export function entriesOf(messages: readonly Message[], options: { now: number; lastRead?: number | null; me?: string | null; within?: number; today?: 'always' | 'between' }): Entry[] {
   const out: Entry[] = [];
   let before: Message | undefined;
   let newSaid = false;
@@ -96,7 +97,8 @@ export function entriesOf(messages: readonly Message[], options: { now: number; 
     let broken = false;
     if (!before || dayKey(before.at) !== dayKey(message.at)) {
       const key = dayKey(message.at);
-      out.push({ kind: 'day', key: `day:${key}`, said: daySaid(message.at, options.now) });
+      const plain = !before && options.today === 'between' && key === dayKey(options.now);
+      if (!plain) out.push({ kind: 'day', key: `day:${key}`, said: daySaid(message.at, options.now) });
       broken = true;
     }
     if (!newSaid && options.lastRead != null && message.at > options.lastRead && message.author !== options.me && !message.sending) {

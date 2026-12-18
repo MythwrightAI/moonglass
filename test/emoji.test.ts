@@ -51,9 +51,16 @@ test("a reaction turned on counts the reader in, turned off counts them out, and
 });
 
 test('who reacted is said by name, many as the first three and how many more', () => {
-  assert.equal(reactedSaid({ emoji: '👍', count: 2, who: ['Ana', 'Ben'], mine: false }, 'Thumbs up'), 'Ana and Ben reacted with Thumbs up');
-  assert.equal(reactedSaid({ emoji: '👍', count: 6, who: ['A', 'B', 'C', 'D', 'E', 'F'], mine: false }, 'Thumbs up'), 'A, B, C and 3 more reacted with Thumbs up');
-  assert.equal(reactedSaid({ emoji: '👍', count: 4, who: [], mine: false }, 'Thumbs up'), '4 reacted with Thumbs up');
+  assert.equal(reactedSaid({ emoji: '👍', count: 2, who: ['Ana', 'Ben'], mine: false }, '👍'), 'Ana and Ben reacted 👍');
+  assert.equal(reactedSaid({ emoji: '👍', count: 6, who: ['A', 'B', 'C', 'D', 'E', 'F'], mine: false }, '👍'), 'A, B, C and 3 more reacted 👍');
+  assert.equal(reactedSaid({ emoji: '👍', count: 4, who: [], mine: false }, '👍'), '4 reacted 👍');
+});
+
+test('the reader is said as You, and first', () => {
+  assert.equal(reactedSaid({ emoji: '👀', count: 2, who: ['Ben', 'Ana'], mine: true }, '👀', 'Ana'), 'You and Ben reacted 👀');
+  assert.equal(reactedSaid({ emoji: '👀', count: 1, who: ['Ana'], mine: true }, '👀', 'Ana'), 'You reacted 👀');
+  assert.equal(reactedSaid({ emoji: '👀', count: 5, who: ['A', 'B', 'C', 'D', 'Ana'], mine: true }, '👀', 'Ana'), 'You, A, B and 2 more reacted 👀', 'never among those only counted');
+  assert.equal(reactedSaid({ emoji: ':shipit:', count: 1, who: ['Ben'], mine: false }, ':shipit:', 'Ana'), 'Ben reacted :shipit:');
 });
 
 test('a name after a colon at a word\'s start, two letters at least, is a shortcode being typed', () => {

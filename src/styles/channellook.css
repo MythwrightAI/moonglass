@@ -1,0 +1,144 @@
+/* A message list as Mythwright's classic client draws a channel (`MessageList look="channel"`, moonglass-202), measured in
+   its pictures: each message 7 px over and under what it holds and 6 px from the next, one person's or two people's, in a
+   channel and in a thread alike; faces 30 px; what may be done with a message beside its name; a table as wide as the
+   message with no uprights; code in one quiet box and one ink. Only of the list that asks: a thread beside it is its own. */
+.mg-messages-list[data-look='channel'] {
+  --mg-message-face: 30px;
+  --mg-message-letters: 12px;
+}
+
+/* The room between two messages is an edge with nothing drawn on it, so that it is measured with the message and its ground
+   stops short of it. */
+.mg-messages-list[data-look='channel'] .mg-message {
+  padding: calc(7px * var(--mg-density)) calc(8px * var(--mg-density));
+  border-bottom: calc(6px * var(--mg-density)) solid transparent;
+  background-clip: padding-box;
+}
+
+.mg-messages-list[data-look='channel'] .mg-message:is(:hover, :focus-within, .is-open) {
+  background: var(--mg-panel-solid) padding-box;
+}
+
+.mg-messages-list[data-look='channel'] .mg-message.is-threaded {
+  background: var(--mg-raised-solid) padding-box;
+}
+
+.mg-messages-list[data-look='channel'] :is(.mg-messages-day, .mg-messages-new, .mg-messages-older) {
+  padding-inline: calc(8px * var(--mg-density));
+}
+
+/* An app's part that draws nothing for this message takes no room. */
+.mg-messages-list[data-look='channel'] .mg-message-parts {
+  margin: calc(4px * var(--mg-density)) 0 calc(2px * var(--mg-density));
+}
+
+.mg-messages-list[data-look='channel'] .mg-message-parts:empty {
+  display: none;
+}
+
+/* "3 replies": in the words' ink over a line. */
+.mg-messages-list[data-look='channel'] .mg-message-replies {
+  width: fit-content;
+  margin-top: calc(4px * var(--mg-density));
+  padding: 0;
+  border-bottom: 1px solid var(--mg-line-strong);
+  color: var(--mg-text);
+  line-height: 1.45;
+}
+
+.mg-messages-list[data-look='channel'] .mg-message-replies:hover {
+  border-bottom-color: currentColor;
+}
+
+/* How many replies follow, in a thread: 19 px under the message it is about, its words where the faces begin. */
+.mg-messages-list[data-look='channel'] .mg-message-after {
+  margin: calc(19px * var(--mg-density)) 0 0;
+  padding: 0;
+}
+
+/* What may be done with a message, 8 px after its time: its room is there while it is not seen, and it is no taller to the
+   line it is on than the words, so nothing moves as it is pointed at. One carried on has no name, and keeps the corner. */
+.mg-messages-list[data-look='channel'] .mg-message-actions {
+  gap: 0;
+  padding: 0 1px;
+}
+
+.mg-messages-list[data-look='channel'] .mg-message-head > .mg-message-actions {
+  position: relative;
+  inset: auto;
+  flex: none;
+  align-self: center;
+  margin: -4px 0 -4px 2px;
+}
+
+.mg-messages-list[data-look='channel'] .mg-message-actions .mg-icon-button {
+  width: calc(26px * var(--mg-tall));
+  height: calc(20px * var(--mg-tall));
+}
+
+/* A table: as wide as the message, a dim line over it, under its head and under it, the line's own between its rows. */
+.mg-messages-list[data-look='channel'] .mg-prose-table {
+  margin-top: calc(9px * var(--mg-density));
+}
+
+.mg-messages-list[data-look='channel'] .mg-prose-table table {
+  width: 100%;
+  border-bottom: 1px solid var(--mg-dim);
+  font-size: calc(12px * var(--mg-size));
+}
+
+.mg-messages-list[data-look='channel'] .mg-prose-table :is(th, td) {
+  padding: calc(5px * var(--mg-density)) calc(10px * var(--mg-density)) calc(5px * var(--mg-density)) 2px;
+  border: 0;
+  border-top: 1px solid var(--mg-line);
+  background: none;
+  line-height: 1.45;
+}
+
+.mg-messages-list[data-look='channel'] .mg-prose-table :is(th, tbody tr:first-child > td) {
+  border-top-color: var(--mg-dim);
+}
+
+/* Code: one box on the second grey, its words in one ink, Copy over its corner as it is pointed at or holds the keyboard. */
+.mg-messages-list[data-look='channel'] .mg-prose-code {
+  position: relative;
+  border: 0;
+  background: var(--mg-raised-solid);
+}
+
+.mg-messages-list[data-look='channel'] .mg-prose-code [class^='mg-tok-'] {
+  color: inherit;
+  font-style: normal;
+}
+
+.mg-messages-list[data-look='channel'] .mg-prose-code-head {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  z-index: 1;
+  display: block;
+  padding: 0;
+  border: 0;
+}
+
+.mg-messages-list[data-look='channel'] .mg-prose-code-lang {
+  display: none;
+}
+
+.mg-messages-list[data-look='channel'] .mg-prose-copy {
+  display: inline-block;
+  border-color: var(--mg-line-strong);
+  background: var(--mg-panel-solid);
+  opacity: 0;
+}
+
+.mg-messages-list[data-look='channel'] .mg-prose-code:is(:hover, :focus-within) .mg-prose-copy {
+  opacity: 1;
+}
+
+/* Where nothing can be pointed at, it is always there. */
+@media (hover: none) {
+  .mg-messages-list[data-look='channel'] .mg-prose-copy {
+    opacity: 1;
+  }
+}
