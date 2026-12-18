@@ -15,7 +15,8 @@ checked with, and its own check says when the moon glass beside it is another.
   seen. `data-waiting` on its root counts the changes not yet standing.
 - `core/frameboard.ts`: the board's rules, pure (`inSight`, `frameAt`, `chosenBy`, `movedBy`, `resizedBy`, `nudged`,
   `changesOf`, `rulerTicks`, `refusalOf`), offered from the index.
-- The demo's Boards (Open view: Boards); `test/framecanvas.mjs` with the shot `frame-canvas`.
+- The demo's Boards (Open view: Boards), its four pages laid whole in the room a 1440 by 900 window leaves the board;
+  `test/framecanvas.mjs` with the shot `frame-canvas`, pressing only points it has found on the board; the part's picture.
 
 ## 0.248.0 (2026-12-17)
 

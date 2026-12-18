@@ -8,12 +8,14 @@ import type { MoonGlass } from '../src/core/app.ts';
 import type { BoardFrame, FrameChange } from '../src/preact/index.ts';
 import { FrameCanvas } from '../src/preact/index.ts';
 
-// Laid inside 660 of the board's pixels, so that at 100% all four stand in the room the demo leaves the board.
+// Laid inside 640 by 410 of the board's pixels, so that at 100% all four stand whole in the room the demo leaves the board
+// in a window 1440 by 900 (800 by 476 under the rulers, the view beginning 40 before the board's corner), a frame widened
+// or moved by a few pixels included. The pages were 600 tall, and the brand sheet stood under the room, out of sight.
 const PAGES: BoardFrame[] = [
-  { id: 'signup', name: 'Sign up', box: { x: 0, y: 0, width: 320, height: 400 } },
-  { id: 'product', name: 'Product', box: { x: 360, y: 0, width: 280, height: 280 } },
-  { id: 'empty', name: 'Empty', box: { x: 360, y: 330, width: 180, height: 110 } },
-  { id: 'brand', name: 'Brand sheet', box: { x: 0, y: 450, width: 260, height: 150 }, locked: true },
+  { id: 'signup', name: 'Sign up', box: { x: 0, y: 0, width: 320, height: 260 } },
+  { id: 'product', name: 'Product', box: { x: 360, y: 0, width: 280, height: 260 } },
+  { id: 'empty', name: 'Empty', box: { x: 360, y: 300, width: 180, height: 110 } },
+  { id: 'brand', name: 'Brand sheet', box: { x: 0, y: 300, width: 260, height: 110 }, locked: true },
 ];
 
 const FAR: BoardFrame[] = Array.from({ length: 200 }, (_, i) => ({ id: `far-${i + 1}`, name: `Frame ${i + 1}`, box: { x: 3000 + (i % 20) * 140, y: (Math.floor(i / 20)) * 120, width: 120, height: 90 } }));

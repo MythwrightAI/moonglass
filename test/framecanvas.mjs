@@ -2,8 +2,9 @@
 // frame with its handles, a field in a frame keeping its press; a drag carrying a frame onto another's edge with the
 // guide shown, and kept once the app answers; one put left of the board's edge refused in the app's sentence and gone
 // back; a resize from a handle; a locked frame not moved; the arrows, Shift, Tab and Esc; 0 showing the whole board;
-// the rulers; the shot `frame-canvas`. It waits for what it names (decision 0050): the board says on its root how many
-// changes still wait for the app's answer (`data-waiting`), and a drag is over once the stage no longer says it drags.
+// Shift adding to what is chosen and F framing it; the rulers; the shot `frame-canvas`. It waits for what it names
+// (decision 0050): the board says on its root how many changes still wait for the app's answer (`data-waiting`), and a
+// drag is over once the stage no longer says it drags. It presses only points it has found land on the board.
 //
 //   node test/framecanvas.mjs [address] [--accept]   the address defaults to http://127.0.0.1:7791 (./serve first)
 
@@ -46,11 +47,13 @@ const standsAt = (page, id, want) =>
 
 /**
  * Whether a point of the screen lands on the board: on the stage itself or on what it holds, and nothing of the page
- * over it. Said, so that a panel standing over the board fails here by name and not later by what did not happen.
+ * over it. Thrown where it does not, so that a panel standing over the board ends the check here by name and not later
+ * by what did not happen.
  */
 const onBoard = async (page, point, what) => {
   const lands = await page.evaluate(([stage, x, y]) => !!document.elementFromPoint(x, y)?.closest(stage), [STAGE, point.x, point.y]);
-  if (!lands) said(false, `${what} at (${Math.round(point.x)}, ${Math.round(point.y)}) is on the board, nothing over it`);
+  // Stopped here: pressed, the point would land on what is over the board, and the next wait would only time out.
+  if (!lands) throw new Error(`${what} at (${Math.round(point.x)}, ${Math.round(point.y)}) is on the board, nothing over it`);
   return point;
 };
 /** A point inside a frame's face, `fx` and `fy` of the way across it, on the screen, checked to land on the board. */
@@ -159,21 +162,49 @@ try {
   await page.waitForFunction((board) => !document.querySelector(`${board} .mg-framecanvas-frame.is-chosen`), BOARD);
   said(true, 'Esc lets the choice go');
 
-  // The whole board, and back to the pages.
+  // The whole board, and back to the pages: the four chosen, Shift adding each, framed by F, let go by Esc and Sign up
+  // chosen alone by a press, so that the shot is the four pages whole with Sign up chosen (F on Sign up alone centres it, and the
+  // room cuts the others).
   await page.locator(STAGE).focus();
   await page.keyboard.press('0');
   await page.waitForFunction((board) => document.querySelectorAll(`${board} .mg-framecanvas-frame`).length === 204, BOARD);
   said(true, '0 shows the whole board, all 204 frames in sight');
   await press(page, await inside(page, 'signup', 0.5, 0.15));
   await page.waitForSelector(`${FRAME('signup')}.is-chosen`);
+  await page.keyboard.down('Shift');
+  for (const id of ['product', 'empty', 'brand']) {
+    await press(page, await inside(page, id, 0.5, 0.3));
+    await page.waitForSelector(`${FRAME(id)}.is-chosen`);
+  }
+  await page.keyboard.up('Shift');
+  const four = await chosenOnes(page);
+  said(four.length === 4, `Shift adds a frame to what is chosen with each press (${four.join()})`);
   await page.keyboard.press('f');
   await page.waitForFunction((board) => document.querySelectorAll(`${board} .mg-framecanvas-frame`).length < 20, BOARD);
+  const whole = await page.evaluate(
+    ([stage, ids]) => {
+      const room = document.querySelector(stage).getBoundingClientRect();
+      return ids.every((id) => {
+        const box = document.querySelector(`${stage} [data-frame="${id}"]`)?.getBoundingClientRect();
+        return box && box.left >= room.left && box.top >= room.top && box.right <= room.right && box.bottom <= room.bottom;
+      });
+    },
+    [STAGE, ['signup', 'product', 'empty', 'brand']],
+  );
+  said(whole, 'F frames what is chosen, the four pages whole in the room');
+  // A press on one of several chosen keeps them all, to be carried together: Esc lets them go first.
+  await page.keyboard.press('Escape');
+  await page.waitForFunction((board) => !document.querySelector(`${board} .mg-framecanvas-frame.is-chosen`), BOARD);
+  await press(page, await inside(page, 'signup', 0.5, 0.15));
+  await page.waitForFunction((board) => [...document.querySelectorAll(`${board} .mg-framecanvas-frame.is-chosen`)].map((one) => one.dataset.frame).join() === 'signup', BOARD);
   await page.mouse.move(4, 896);
   await viewOpened(page);
   await pictures.look(page, 'frame-canvas', { clip: await page.locator(`${VIEW} .demo-boards`).boundingBox(), mask: [`${VIEW} .demo-boards-zoom`] });
 
   said((await unreachable(page)).length === 0, 'every command has a key or is palette-only');
   said(errors.length === 0, `no errors on the page${errors.length ? `: ${errors.join('; ')}` : ''}`);
+} catch (error) {
+  said(false, error.message.split('\n').slice(0, 3).join(' '));
 } finally {
   await browser.close();
 }
