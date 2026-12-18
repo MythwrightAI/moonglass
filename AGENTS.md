@@ -606,6 +606,9 @@ slider, play and pause, a clip chosen),
 `node test/openers.mjs` (everything that opens something, in every view of the demo, the starter and every template,
 pressed twice and ending as it began, by Enter again and by Esc too, saying `aria-expanded`; a double press, a menu
 opened from another button, a right press elsewhere, a menu bar's names; a part added later in it by itself),
+`node test/cardtags.mjs` (a card's parent and children in grid iron, each a tag of a faint number, its title and its column: measured on their
+drawing, found by number and title, a title typed whole the card it names and a new one made, one parent at most, opened and taken off
+by the keys, a long title cut with the rest whole in a narrow box; the shot `card-tags`),
 `node test/viewpick.mjs` (Filter and Sort on the Order table in grid iron, beginning with the column as the classic's: a list of them 260 px
 wide under a box to type in, a rule, a group and a way by the keys, Esc back a step and then away, a group on a chip that opens it, thirty
 columns inside the window, a condition of the app's own said over the rows; the shots `pick-filter`, `pick-rule`, `pick-group`, `pick-sort`
@@ -637,7 +640,7 @@ a page to the dock's edges, and the Inbox's count gone once read; the shots `fra
 `node test/desktop.mjs` (the frame's desktop chrome as the desktop window frames the demo: nothing in a browser, the
 top claimed, the three buttons flush with the corner and no Tab stops, the palette's commands for them, drag regions, edges, maximised, macOS's room kept; and what the window adds to the page: links handed outside by a press alone, full screen and a file saved said, with the folder the person chose or that it stayed in Downloads) and
 `node test/shots.mjs` (the tabs in every look and the starter, into `docs/shots/`; look at them, and commit them).
-All two hundred and ten use `src/check/browser.mjs`.
+All two hundred and eleven use `src/check/browser.mjs`.
 
 **Shots are held to baselines** (0026): every shot a check takes is compared with its baseline in
 `docs/shots/baseline/` as a person sees it (anti-aliasing forgiven, canvases and running figures hidden), and the
@@ -674,7 +677,7 @@ never a deletion.
   keyboard drawn on the mark with `focus` where the choice follows the keys (0162). **Keyboard focus is a glow**,
   `--mg-focus-glow` (`--mg-focus-glow-inset` inside a box), a plain ring at flat and in forced colours; a part with a
   shadow of its own adds the glow to it (0162). What holds a canvas that draws has a plain ring and no glow, and a canvas that is a picture says `data-still` (0189). A part's own focus mark is drawn in `var(--mg-focus-ink, var(--mg-accent))`, which a look may say, and what scrolls and fills its room has a line inside it (moonglass-201). **A menu is registered** in `app.menus` and opened by `data-menu`, a width of its own its `width` (0129), drawn as Mythwright's by its `look`, an item's `mark` and its `head` (0135), a table's column menu so by `columnMenu`; **a toast** is `app.toasts.add` (0027).
-  **A form is made of `Field`s** with the kit's pickers (a list of whom something is to `TagBox look="people"`, 0144), a refusal given to its field as a sentence (0028), drawn as a
+  **A form is made of `Field`s** with the kit's pickers (a list of whom something is to `TagBox look="people"`, 0144), a refusal given to its field as a sentence (0028), a tag that stands for a card its number, title and column (`TagBox face`, `CardTag`, moonglass-235), drawn as a
   form draws it with `look="form"` (0077), its label in small capitals with `look="caps"`. **A board
   is fed through a `BoardSource`**, its columns open and its cards sized by their face as options (0074), and anything dragged uses `src/core/drag.ts` (0030). **A table's views are data**,
   drawn by `TableViews` over the windowed table (0031), its look options (`look="grid"`, `"list"`, 0076), a line of the app's under one row its `under`, a view's

@@ -9,8 +9,12 @@
 import type { ComponentChildren, VNode } from 'preact';
 import { cloneElement, Fragment, toChildArray } from 'preact';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
+import type { TagFace } from '../core/cardtag.ts';
+import { faceNamed, offeredFaces } from '../core/cardtag.ts';
 import type { Day } from '../core/field.ts';
 import { colourWritten, dateStep, hexOf, monthGrid, offered, partsOf, readColourAlpha, readDay, tagKey } from '../core/field.ts';
+import { focusLater } from '../core/keyboard.ts';
+import { CardTag, FaceParts } from './cardtag.tsx';
 import { ColourPicker, swatchGround, usePicked } from './colourpicker.tsx';
 import { menuPlace, menuStep, typeahead } from '../core/menu.ts';
 import { focusLater } from '../core/keyboard.ts';
@@ -310,21 +314,28 @@ export function Select<T extends string>({ value, options, onChange, label, id, 
  * Tags typed into a box, Enter adding one and Backspace taking the last away. A tag box: chips for the tags and a
  * line to type more, Enter or a comma adding, Backspace taking the last away. `look="people"` (gap 192) is a list
  * of whom something is to, as Mythwright's To: chips 24 px tall at 12.5 px, and what may be chosen always listed
- * under the box, each line 28 px with what it is (`kinds`) faint beside its name.
- * @also labels, keywords, chips, recipients
+ * under the box, each line 28 px with what it is (`kinds`) faint beside its name. With a `face` (moonglass-235) a tag is an id of
+ * a card or any thing with a number, drawn as a `CardTag` and found by all it says; `onOpen` opens one, `most` is how many it
+ * takes. Words typed that name none are handed over as they are, for the app to make one of.
+ * @also labels, keywords, chips, recipients, parent and children, linked cards, subtasks
  */
-export function TagBox({ tags, onChange, all = [], label, placeholder = 'Add a tag', id, look, kinds, none, ...rest }: { tags: readonly string[]; onChange: (tags: string[]) => void; all?: readonly string[]; label: string; placeholder?: string; id?: string; 'aria-describedby'?: string; 'aria-invalid'?: boolean; look?: 'people'; kinds?: (tag: string) => string | null | undefined; none?: string }) {
+export function TagBox({ tags, onChange, all = [], label, placeholder = 'Add a tag', id, look, kinds, none, face, onOpen, most, ...rest }: { tags: readonly string[]; onChange: (tags: string[]) => void; all?: readonly string[]; label: string; placeholder?: string; id?: string; 'aria-describedby'?: string; 'aria-invalid'?: boolean; look?: 'people'; kinds?: (tag: string) => string | null | undefined; none?: string; face?: (tag: string) => TagFace | null | undefined; onOpen?: (tag: string) => void; most?: number }) {
   const [words, setWords] = useState('');
   const [at, setAt] = useState(-1);
   const [open, setOpen] = useState(false);
   const input = useRef<HTMLInputElement>(null);
   const box = useRef<HTMLDivElement>(null);
   const people = look === 'people';
-  const offers = offered(all, tags, words, people ? Infinity : 8);
+  const faceOf = face && ((tag: string) => face(tag) ?? null);
+  const offers = faceOf ? offeredFaces(all, tags, words, faceOf) : offered(all, tags, words, people ? Infinity : 8);
+  const full = most !== undefined && tags.length >= most;
+  // Its line gone as it is full, the keyboard is on what takes the last off.
+  const kept = (count: number) => void (most !== undefined && count >= most && focusLater(() => [...(box.current?.querySelectorAll<HTMLElement>('.mg-card-tag-off, .mg-tag button') ?? [])].at(-1)));
   const listId = `${id ?? label}-offers`;
   const add = (tag: string) => {
     const next = tagKey(tags, tag, 'Enter');
     if (next) onChange(next.tags);
+    if (next) kept(next.tags.length);
     setWords('');
     setAt(-1);
   };
@@ -335,23 +346,26 @@ export function TagBox({ tags, onChange, all = [], label, placeholder = 'Add a t
     }
     if (event.key === 'Enter' && open && at >= 0 && offers[at]) return (event.preventDefault(), add(offers[at]));
     if (event.key === 'Escape' && open && !people) return (event.preventDefault(), event.stopPropagation(), setOpen(false));
-    const next = tagKey(tags, words, event.key);
+    // A title may have a comma in it; and one typed whole is the thing it names, not another made beside it.
+    if (faceOf && event.key === ',') return;
+    const next = tagKey(tags, (event.key === 'Enter' && faceOf && faceNamed(all, words, faceOf)) || words, event.key);
     if (!next) return;
     event.preventDefault();
-    if (next.tags.length !== tags.length) onChange(next.tags);
+    if (next.tags.length !== tags.length) (onChange(next.tags), kept(next.tags.length));
     setWords(next.words);
     setAt(-1);
   };
   const lines = offers.map((one, index) => (
-    <li key={one} id={`${listId}-${index}`} role="option" aria-selected={index === at} data-current={index === at || undefined} onPointerDown={(event) => event.preventDefault()} onPointerMove={people ? () => setAt(index) : undefined} onClick={() => add(one)}>
-      {people ? <span class="mg-tagbox-name">{one}</span> : one}
+    <li key={one} id={`${listId}-${index}`} class={faceOf ? 'mg-tagbox-face' : undefined} role="option" aria-selected={index === at} data-current={index === at || undefined} onPointerDown={(event) => event.preventDefault()} onPointerMove={people ? () => setAt(index) : undefined} onClick={() => add(one)}>
+      {people ? <span class="mg-tagbox-name">{one}</span> : faceOf ? <FaceParts face={faceOf(one) ?? { title: one }} /> : one}
       {people && kinds?.(one) && <span class="mg-tagbox-kind">{kinds(one)}</span>}
     </li>
   ));
   return (
     <>
-    <div ref={box} class={`mg-tagbox${people ? ' is-people' : ''}`} onClick={() => input.current?.focus()}>
-      {tags.map((tag) => (
+    <div ref={box} class={`mg-tagbox${people ? ' is-people' : ''}${faceOf ? ' is-faced' : ''}`} role={faceOf ? 'group' : undefined} aria-label={faceOf ? label : undefined} onClick={() => input.current?.focus()}>
+      {faceOf && tags.map((tag) => <CardTag key={tag} face={faceOf(tag) ?? { title: tag }} onOpen={onOpen && (() => onOpen(tag))} onRemove={() => (onChange(tags.filter((one) => one !== tag)), focusLater(() => input.current))} />)}
+      {!faceOf && tags.map((tag) => (
         <span key={tag} class="mg-tag">
           {tag}
           <button type="button" aria-label={`Remove ${tag}`} onClick={() => onChange(tags.filter((one) => one !== tag))}>
@@ -361,13 +375,14 @@ export function TagBox({ tags, onChange, all = [], label, placeholder = 'Add a t
           </button>
         </span>
       ))}
-      <input
+      {/* As many as it takes, it has no line to type in: one taken off brings it back. */}
+      {!full && <input
         spellcheck={false}
         ref={input}
         id={id}
         class="mg-tagbox-input"
         value={words}
-        placeholder={tags.length ? '' : placeholder}
+        placeholder={tags.length && !faceOf ? '' : placeholder}
         aria-label={label}
         role="combobox"
         aria-expanded={people ? offers.length > 0 : open && offers.length > 0}
@@ -379,8 +394,8 @@ export function TagBox({ tags, onChange, all = [], label, placeholder = 'Add a t
         onInput={(event) => (setWords(event.currentTarget.value), setOpen(true), setAt(-1))}
         onFocus={() => setOpen(true)}
         onKeyDown={onKeyDown}
-      />
-      {!people && (
+      />}
+      {!people && !full && (
         <Popover open={open && offers.length > 0} anchor={() => box.current} close={() => setOpen(false)} class="mg-listbox-pop" label={`${label}: offered`} role="presentation">
           <ul class="mg-listbox" role="listbox" id={listId}>
             {lines}

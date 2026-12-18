@@ -1378,6 +1378,10 @@ const source: BoardSource = {
   letters move; Enter chooses and the keyboard stays on the field.
 - `TagBox`: chips and a line to type; offers as one types (those that start with the words first), ↓ and Enter take
   one, Enter or a comma adds what was typed (once only), Backspace on nothing typed takes the last.
+- `TagBox face={(id) => ({ before: '127', title: 'A guard on the press', after: 'Ready' })}` (moonglass-235): tags that are ids of cards or
+  any things with a number, each a `CardTag`, found by number and title; `onOpen(id)`, and `most` for how many it takes. What is
+  typed and names none comes in `onChange` as it was typed: make the thing and give its id. `<CardTag face onOpen onRemove />` is the
+  tag alone, for a message or a page.
 - `DateField`: typed as `2026-12-13`, `13/12/2026` or `today`, read as it is left or on Enter, what cannot be read said
   through `onProblem`; Alt+↓ or its button opens a calendar on the day: ← → a day, ↑ ↓ a week, PageUp and PageDown a
   month (Shift a year), Home and End the week's ends, Enter chooses, Esc gives the keyboard back.

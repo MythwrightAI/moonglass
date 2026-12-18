@@ -1,0 +1,116 @@
+/*
+ * A tag of a number, a title and where it stands (moonglass-235, `src/preact/cardtag.tsx`), measured on its drawing: 23 px tall
+ * on the raised ground with the strong line round it, 8 px in, at 13 px; the number and the column in the faint ink, the title
+ * in the words', 6 and 8 px between them. A box of them is 9 by 11 px in, its tags 8 px apart each way.
+ */
+.mg-card-tag {
+  display: inline-flex;
+  align-items: center;
+  box-sizing: border-box;
+  min-width: 0;
+  max-width: 100%;
+  height: calc(23px * var(--mg-tall));
+  border: 1px solid var(--mg-line-strong);
+  border-radius: var(--mg-radius);
+  background: var(--mg-raised-solid);
+  font-size: calc(13px * var(--mg-size));
+  vertical-align: middle;
+}
+
+.mg-card-tag-words {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  height: 100%;
+  padding: 0 8px;
+  border: 0;
+  border-radius: var(--mg-radius);
+  background: transparent;
+  color: var(--mg-text);
+  font: inherit;
+  text-align: left;
+}
+
+button.mg-card-tag-words {
+  cursor: pointer;
+}
+
+button.mg-card-tag-words:hover {
+  background: var(--mg-switch-off, var(--mg-hover, transparent));
+}
+
+.mg-card-tag-title {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mg-card-tag-before,
+.mg-card-tag-after {
+  flex: none;
+  color: var(--mg-faint);
+  white-space: nowrap;
+}
+
+.mg-card-tag-before {
+  margin-right: 6px;
+}
+
+.mg-card-tag-after {
+  margin-left: 8px;
+}
+
+.mg-card-tag-after[data-tone='good'] {
+  color: var(--mg-go);
+}
+
+.mg-card-tag-off {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: calc(20px * var(--mg-tall));
+  height: 100%;
+  margin-left: -6px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--mg-radius);
+  background: transparent;
+  color: var(--mg-faint);
+  cursor: pointer;
+}
+
+.mg-card-tag-off:is(:hover, :focus-visible) {
+  color: var(--mg-text);
+}
+
+.mg-card-tag-off svg {
+  width: 9px;
+  height: 9px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+}
+
+.mg-tagbox.is-faced {
+  gap: 8px;
+  padding: 9px 11px;
+  background: var(--mg-page-ground, var(--mg-bg));
+}
+
+.is-faced .mg-tagbox-input {
+  flex: 1 1 160px;
+  height: calc(23px * var(--mg-tall));
+  padding: 0;
+}
+
+.mg-listbox li.mg-tagbox-face {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  max-width: 420px;
+}
+
+.mg-listbox li.mg-tagbox-face .mg-card-tag-title {
+  flex: 1;
+}
