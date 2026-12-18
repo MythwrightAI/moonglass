@@ -8,7 +8,7 @@
 //   node test/grounds.mjs [address] [--accept]   the address defaults to http://127.0.0.1:7791 (./serve first)
 
 import { baselines } from '../src/check/baseline.mjs';
-import { launch, reporter, unreachable, waitForBadge } from '../src/check/browser.mjs';
+import { launch, reporter, unreachable, viewOpened, waitForBadge } from '../src/check/browser.mjs';
 
 const address = process.argv.slice(2).find((one) => !one.startsWith('--')) ?? 'http://127.0.0.1:7791';
 const { said, end } = reporter();
@@ -87,7 +87,8 @@ try {
   await page.keyboard.press('Alt+Shift+K');
   const ws = '.mg-view:not([hidden]) .mg-outline[data-label="Workspace"]';
   await page.waitForSelector(`${ws} .mg-outline-line`);
-  await page.evaluate(() => document.activeElement?.blur());
+  // The view is given the keyboard a frame after it opens: let go of before then, its line would be read as the keyboard's.
+  await viewOpened(page, { letGo: true });
   await page.mouse.move(1590, 990);
   await inked(`${ws} .mg-outline-line.is-strong`, 'var(--mg-dim)');
   at = await read({ line: `${ws} .mg-outline-line:not([aria-selected="true"]):not(.is-strong)`, strong: `${ws} .mg-outline-line.is-strong` });
