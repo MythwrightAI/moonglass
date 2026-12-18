@@ -1,8 +1,8 @@
 // A record's properties as Mythwright's details list, and a row's Open in its first cell (gap 118), on the demo's
 // Records in its grid iron look: Open hidden until its row is pointed at, 22 px tall 6 px from the cell's right and top
 // at 12 px, opening the row; its properties with no title or headings, a 96 px column of labels at 12 px beside values at
-// 13.5 px on lines 25.6 px tall (gap 121), 8 px apart, each name level with its value's first line whether it has one, 4 or
-// 22 (moonglass-183), a value starting 6 px out with no box until it is written in and then a box
+// 13.5 px on lines 25.6 px tall (gap 121), 8 px apart, each name on its value's first line whether it has one, 4 or 22, as
+// their letters are inked (moonglass-183), a value starting 6 px out with no box until it is written in and then a box
 // as tall; a count refused in a sentence and put back by Esc, then written, the stamps lines of words that move with
 // it; a choice; a row opened by Enter. Its shot `record-details`.
 //
@@ -10,6 +10,7 @@
 
 import { baselines } from '../src/check/baseline.mjs';
 import { launch, reporter, unreachable, viewOpened, waitForBadge } from '../src/check/browser.mjs';
+import { readPng } from '../src/check/png.mjs';
 
 const address = process.argv.slice(2).find((one) => !one.startsWith('--')) ?? 'http://127.0.0.1:7791';
 const { said, end } = reporter();
@@ -17,6 +18,29 @@ const pictures = baselines('records', said);
 const browser = await launch();
 const view = '.mg-view:not([hidden]) .demo-records';
 const details = `${view} .mg-inspector[data-look="details"]`;
+
+/**
+ * The top and the foot of the first letter inked in a picture from `left` to `right`, within 12 px of `middle`, a row
+ * faintly inked counting as the part of a pixel it is. Letters and not boxes: a name's box has its line's room round it
+ * and a written value's its edge, so the middles of two boxes may be apart where their words are level.
+ */
+function letterIn(png, left, right, middle) {
+  const at = (x, y) => (y * png.width + x) * 4;
+  const sum = (x, y) => png.data[at(x, y)] + png.data[at(x, y) + 1] + png.data[at(x, y) + 2];
+  const ground = sum(left, middle);
+  const rows = Array.from({ length: 25 }, (_, i) => middle - 12 + i);
+  const inked = (x) => Math.max(...rows.map((y) => Math.abs(sum(x, y) - ground))) > 60;
+  let from = left;
+  while (from < right && !inked(from)) from += 1;
+  let to = from;
+  while (to < right && inked(to)) to += 1;
+  if (from === to) return null;
+  const across = Array.from({ length: to - from }, (_, i) => from + i);
+  const strong = rows.map((y) => Math.max(...across.map((x) => Math.abs(sum(x, y) - ground))));
+  const full = Math.max(...strong);
+  const [first, last] = [strong.findIndex((one) => one > 0.12 * full), strong.findLastIndex((one) => one > 0.12 * full)];
+  return { top: rows[first] + 1 - strong[first] / full, foot: rows[last] + strong[last] / full };
+}
 
 try {
   const page = await browser.newPage({ viewport: { width: 1920, height: 1080 }, colorScheme: 'dark' });
@@ -77,37 +101,55 @@ try {
   said(heads === 0 && near(name.label.width, 96) && name.label.size === '12px' && name.control.size === '13.5px' && near(name.control.height, 25.6) && near(name.control.x - listed.x, 96 + 14 - 6) && near(station.control.y - name.control.bottom, 8) && name.border === 'rgba(0, 0, 0, 0)', `no title or headings; a ${name.label.width} px column of labels at ${name.label.size} beside values at ${name.control.size} on lines ${name.control.height} px tall ${station.control.y - name.control.bottom} px apart, a value 6 px out from its column with no box`);
   said(stamps.length === 4 && stamps.every((one) => near(one.control.x - listed.x, 96 + 14)) && (await page.evaluate((details) => [...document.querySelectorAll(`${details} .mg-inspect-said`)].map((one) => one.textContent).join('|'), details)) === '2 December 2026|Rowan|12 December 2026|Imani', 'the stamps are lines of the same list, words with no box');
 
-  // A name on its value's first line (moonglass-183): every field as it comes, then a stamp of 4 lines and of 22. Each is
-  // laid out centred too, as it was, to see that no value and no row has moved or changed size.
-  const levels = (count) => page.evaluate(([details, count]) => {
-    const part = [...document.querySelectorAll(`${details} .mg-inspect-part`)];
+  // A name on its value's first line (moonglass-183): every field as it comes, then a stamp of 4 lines and of 22, read from
+  // a picture of the page. The list is laid out centred too, as it was, to see that no value and no row has moved or
+  // changed size. The stamp is written in the text the page drew, which it goes on writing in after.
+  const stampOf = (lines) => page.evaluate(([details, lines]) => {
     const stamp = document.querySelector(`${details} .mg-inspect-said`);
-    // Written into the text the page drew, which it goes on writing in after.
-    const words = stamp.firstChild;
-    const was = words.data;
-    if (count > 1) [stamp.style.whiteSpace, words.data] = ['pre-line', Array.from({ length: count }, (_, i) => `Line ${i + 1}`).join('\n')];
-    const middle = (box) => box.top + box.height / 2;
-    const off = [...document.querySelectorAll(`${details} .mg-inspect-field`)].map((one) => {
+    const was = stamp.firstChild.data;
+    stamp.style.whiteSpace = lines.includes('\n') ? 'pre-line' : '';
+    stamp.firstChild.data = lines;
+    return was;
+  }, [details, lines]);
+  const laid = () => page.evaluate((details) => {
+    const part = [...document.querySelectorAll(`${details} .mg-inspect-part`)];
+    const rows = [...document.querySelectorAll(`${details} .mg-inspect-field`)].flatMap((one) => {
+      const label = one.querySelector('.mg-inspect-label').getBoundingClientRect();
       const read = one.querySelector('.mg-inspect-said');
       const range = document.createRange();
       if (read) range.selectNodeContents(read);
       const first = read ? range.getClientRects()[0] : one.querySelector('.mg-inspect-control :is(input, select)').getBoundingClientRect();
-      return { id: one.dataset.field, kind: read ? 'read' : 'written', by: middle(one.querySelector('.mg-inspect-label').getBoundingClientRect()) - middle(first) };
+      const middle = Math.round(first.top + first.height / 2);
+      // Those a long value has pushed under the panel's foot are not in the picture.
+      if (!document.elementFromPoint(label.left + 2, label.bottom + 6)?.closest('.demo-records')) return [];
+      return [{ id: one.dataset.field, kind: read ? 'read' : 'written', name: [Math.floor(label.left) - 1, Math.floor(label.right)], value: [Math.floor(first.left) + (read ? -1 : 2), Math.floor(first.right) - (read ? 0 : 2)], middle }];
     });
     const places = () => [...part, ...document.querySelectorAll(`${details} .mg-inspect-control`)].flatMap((one) => { const box = one.getBoundingClientRect(); return [box.x, box.y, box.width, box.height]; });
     const now = places();
     for (const one of part) one.style.alignItems = 'center';
     const before = places();
     for (const one of part) one.style.alignItems = '';
-    [stamp.style.whiteSpace, words.data] = ['', was];
-    return { off, moved: Math.max(...now.map((one, i) => Math.abs(one - before[i]))) };
-  }, [details, count]);
+    return { rows, moved: Math.max(...now.map((one, i) => Math.abs(one - before[i]))) };
+  }, details);
+  const asDrawn = await stampOf('');
   for (const count of [1, 4, 22]) {
-    const { off, moved } = await levels(count);
-    const worst = off.reduce((a, b) => (Math.abs(b.by) > Math.abs(a.by) ? b : a));
-    said(off.some((one) => one.kind === 'written') && off.some((one) => one.kind === 'read') && Math.abs(worst.by) <= 1, `with a read value of ${count} line${count > 1 ? 's' : ''}, every name is level with its value's first line (the furthest ${worst.by.toFixed(2)} px, ${worst.id}, ${worst.kind})`);
+    await stampOf(count === 1 ? asDrawn : Array.from({ length: count }, (_, i) => `Line ${i + 1}`).join('\n'));
+    const { rows, moved } = await laid();
+    const png = readPng(await page.screenshot({ caret: 'hide', animations: 'disabled' }));
+    const off = rows.map((one) => {
+      const [name, value] = [letterIn(png, ...one.name, one.middle), letterIn(png, ...one.value, one.middle)];
+      return { ...one, foot: name && value ? name.foot - value.foot : NaN, middle: name && value ? (name.top + name.foot - value.top - value.foot) / 2 : NaN };
+    });
+    const unread = off.filter((one) => Number.isNaN(one.foot)).map((one) => one.id);
+    const worst = off.reduce((a, b) => (Math.abs(b.foot) > Math.abs(a.foot) ? b : a));
+    const furthest = Math.max(...off.map((one) => Math.abs(one.middle)));
+    said(
+      off.some((one) => one.kind === 'written') && off.some((one) => one.kind === 'read') && !unread.length && Math.abs(worst.foot) <= 0.5 && furthest <= 1,
+      `with a read value of ${count} line${count > 1 ? 's' : ''}, every name's letters stand on its value's first line (${off.length} rows; the furthest ${worst.foot.toFixed(2)} px, ${worst.id}, ${worst.kind}) and their middles ${furthest.toFixed(2)} px apart at most${unread.length ? `; not read: ${unread.join(', ')}` : ''}`,
+    );
     said(moved < 0.05, `and no value or row has moved or changed size from where a centred name had them (${moved.toFixed(2)} px at most)`);
   }
+  await stampOf(asDrawn);
 
   // Written in: a box as tall; a refusal, Esc, then a count written.
   const count = `${details} .mg-inspect-field[data-field="count"] input`;
