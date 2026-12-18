@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { BAR_DROPS, BAR_TOOLS, barDroppable, barDropped, barGroups, barHas, barMore } from '../src/core/composerbar.ts';
+import { BAR_DROPS, BAR_TOOLS, barDroppable, barDropped, barFold, barFolds, barGroups, barHas, barMore, barSaid } from '../src/core/composerbar.ts';
 
 test("the bar has Mythwright's order: the emoji, the marks, the kind of line, the link and the lists, quote and code, Widen, then the second send", () => {
   assert.deepEqual(barHas(BAR_TOOLS, { emoji: true, widen: true, discuss: true }), ['emoji', 'bold', 'italic', 'underline', 'strike', 'lines', 'link', 'numbers', 'bullets', 'quote', 'code', 'codeblock', 'widen', 'discuss']);
@@ -31,4 +31,16 @@ test('the tools stand in three groups, a group left out where none of it is on t
     ['quote', 'code', 'codeblock'],
   ]);
   assert.deepEqual(barGroups(has, barDropped(5, has)), [['bold', 'italic', 'underline', 'strike'], ['link', 'bullets']]);
+});
+
+test('the bar draws its tools closer before it drops any, and what is off it begins with the next step', () => {
+  const has = barHas(BAR_TOOLS, { emoji: true });
+  assert.deepEqual(barFold(0, has), { snug: false, dropped: [] });
+  assert.deepEqual(barFold(1, has), { snug: true, dropped: [] });
+  assert.deepEqual(barFold(3, has), { snug: true, dropped: ['codeblock', 'code'] });
+  assert.equal(barFold(barFolds(has), has).dropped.length, barDroppable(has));
+});
+
+test('the bar’s tools are called as Mythwright’s classic client calls them', () => {
+  assert.deepEqual((['strike', 'quote', 'codeblock', 'bold'] as const).map(barSaid), ['Strikethrough', 'Quotation', 'Block of code', 'Bold']);
 });

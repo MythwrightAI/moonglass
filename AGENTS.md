@@ -215,8 +215,8 @@ property hidden, a filter's chip, a sort and a group; the Workshops' Rows writte
 check at the right, by a press and the keys; the shot `line-choices`),
 `node test/composerbar.mjs` (the Channel's composer as Mythwright's: its bar measured, underline by its key, the kind
 of line by a press and the keys, the emoji from its button and by `:` and a name, the tools dropping under "…" in
-Mythwright's order as it narrows and "…" by the keys, Widen with Enter and Ctrl+Enter, a second send beside Send, Send lit while nothing is written; the
-shot `composer-bar`),
+Mythwright's order as it narrows and "…" by the keys, Widen with Enter and Ctrl+Enter, a second send beside Send, Send lit while nothing is written, every
+tool in sight in a thread's width; the shots `composer-bar` and `composer-thread`),
 `node test/commentedpage.mjs` (the Spec page: comments in the margin of a page drawn by Prose, their words found by
 their quote and marked by highlights, a passage over two items, Comment on words chosen by the pointer, a press on marked
 words, the page written again with a thread following its words and one standing under the rest, boxes where a browser

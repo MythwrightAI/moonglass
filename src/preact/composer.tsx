@@ -122,6 +122,8 @@ export interface ComposerProps {
   /** Widen, on the bar: the app moves the composer where there is more room and back; while `wide` Enter makes a new line and Ctrl+Enter sends. */
   wide?: boolean;
   onWide?: () => void;
+  /** What Widen says it does, where the app knows where the room is (`Write in the panel at the right, where there is more room`). */
+  wideLabel?: string;
   /**
    * Told of files as they come, chosen, pasted or dropped (gap 195), before they are taken in: it answers the ones to
    * take (some, all, or none with `null` or `[]`), at once or after a question of its own; nothing, and all are taken.
@@ -148,7 +150,7 @@ let offerLists = 0;
  * @also chat input, message box, reply, comment box, attach a photo, send
  * @not for a message that is sent; not an editor of a document that is kept.
  */
-export function Composer({ onSend, placeholder = 'Write a message', label = 'Message', accept, actions = [], disabled = false, onText, initial = '', rows = 8, mayBeEmpty = false, end, look = 'plain', offers, triggers = ['@', '/'], recall, clearAtOnce = false, tools = false, layout = 'inline', emoji = false, wide = false, onWide, second, onFiles, noFiles }: ComposerProps) {
+export function Composer({ onSend, placeholder = 'Write a message', label = 'Message', accept, actions = [], disabled = false, onText, initial = '', rows = 8, mayBeEmpty = false, end, look = 'plain', offers, triggers = ['@', '/'], recall, clearAtOnce = false, tools = false, layout = 'inline', emoji = false, wide = false, onWide, wideLabel, second, onFiles, noFiles }: ComposerProps) {
   const barred = layout === 'bar';
   const toolList: readonly FormatTool[] = tools === true ? (barred ? BAR_TOOLS : FORMAT_TOOLS) : tools || [];
   const emojiGiven: BarEmoji | null = emoji === true ? {} : emoji || null;
@@ -505,7 +507,7 @@ export function Composer({ onSend, placeholder = 'Write a message', label = 'Mes
         ref={attachButton}
         type="button"
         class={barred ? 'mg-composer-button mg-composer-attach' : 'mg-composer-button'}
-        aria-label="Attach"
+        aria-label={barred ? 'Attach a file' : 'Attach'}
         {...tooltip(barred ? 'Attach a picture, a document, anything. Files can also be dropped here or pasted.' : 'Attach files (drop or paste them here too)')}
         aria-haspopup={actions.length ? 'menu' : undefined}
         aria-expanded={actions.length ? menu : undefined}
@@ -624,6 +626,7 @@ export function Composer({ onSend, placeholder = 'Write a message', label = 'Mes
             onEmoji={putIn}
             wide={wide}
             onWide={onWide}
+            wideLabel={wideLabel}
             second={secondNow}
             onSecond={() => pressSend(true)}
             secondReady={ready}

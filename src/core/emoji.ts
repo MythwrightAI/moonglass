@@ -28,134 +28,333 @@ export interface Reaction {
   mine: boolean;
 }
 
-/** The much-used emoji, one to a line: the emoji, then its words, the first what it is called. */
+/**
+ * The much-used emoji, one to a line: the emoji, then its words, the first what it is called and typed by. The 322 of
+ * Mythwright's classic client in its order (moonglass-203), so that a name written in one is found in the other.
+ */
 const WRITTEN = `
-👍 thumbs up,yes,agree,like,good,ok
-👎 thumbs down,no,disagree,dislike
-👏 clapping hands,applause,well done
-🙌 raising hands,hooray,celebrate
-🙏 folded hands,please,thanks,pray
-👋 waving hand,hello,hi,bye
-👀 eyes,looking,watching,seen
-💯 hundred points,perfect,full,score
-✅ check mark,done,yes,complete
-❌ cross mark,no,wrong,fail
-⚠️ warning,careful,caution
-❓ question mark,question,unsure
-❗ exclamation mark,important,alert
-🔥 fire,hot,lit,urgent
-✨ sparkles,new,shiny,magic
-🎉 party popper,celebrate,tada,hooray
-🚀 rocket,launch,ship,fast
-💡 light bulb,idea,tip
+📄 page,document,file,paper
+📘 blue book,book,manual,guide,handbook
+📗 green book,book,notes
+📕 red book,book,closed
+📙 orange book,book
+📚 books,library,study,learning,reading
+📓 notebook,notes,journal
+📒 ledger,notebook,accounts
+📔 decorated notebook,journal,diary
+📝 memo,note,writing,draft,pencil
+✏️ pencil,write,edit
+🖊️ pen,write,sign
 📌 pushpin,pin,important
 📎 paperclip,attachment
-📝 memo,note,writing,draft
-📄 page,document,file
-📁 folder,files
-📊 bar chart,chart,figures,stats
-📈 chart rising,up,growth
-📉 chart falling,down,drop
-🗓️ calendar,date,schedule
-⏰ alarm clock,time,deadline
-⏳ hourglass,waiting,pending
-🔒 locked,lock,private,secure
-🔑 key,password,access
-🔧 wrench,fix,tool,repair
+🔖 bookmark,saved,label
+🏷️ label,tag
+🗂️ dividers,index,folders,organise
+📁 folder,files,directory
+📂 open folder,files
+🗃️ card box,archive,records
+🗄️ cabinet,files,archive
+📋 clipboard,checklist,tasks
+✅ check,done,complete,yes
+☑️ ballot check,done,tick
+❌ cross,no,wrong,cancel
+⚠️ warning,caution,alert
+❗ exclamation,important,alert
+❓ question,ask,help
+💡 idea,light bulb,tip,insight
+🔍 search,find,magnifier,look
+🔎 search right,find,inspect
+🔑 key,secret,access,password
+🔒 lock,private,secure
+🔓 unlocked,open,public
+🛡️ shield,security,protect
+⚙️ gear,settings,config,setup
+🔧 wrench,tool,fix,maintenance
 🔨 hammer,build,tool
-⚙️ gear,settings,config
-🐛 bug,error,fault
-🧪 test tube,test,experiment
-📦 package,box,parcel,release
-🏁 chequered flag,finish,done
-🎯 direct hit,target,goal,aim
-🧭 compass,direction,navigate
-🌱 seedling,new,start,growth
-🌟 glowing star,star,favourite
-⭐ star,favourite,rated
-❤️ red heart,love,heart
-💙 blue heart,heart
-💚 green heart,heart
-🧡 orange heart,heart
-💜 purple heart,heart
-🖤 black heart,heart
-😀 grinning face,happy,smile
-😃 grinning face with big eyes,happy,joy
-😄 grinning face with smiling eyes,happy,laugh
-😁 beaming face,grin,happy
-😂 face with tears of joy,laugh,lol,funny
-🤣 rolling on the floor laughing,laugh,rofl
-😊 smiling face,blush,happy
-🙂 slightly smiling face,smile,ok
-😉 winking face,wink
-😍 heart eyes,love,adore
-😎 smiling face with sunglasses,cool
-🤔 thinking face,think,hmm,wonder
-🤨 raised eyebrow,doubt,sceptical
-😐 neutral face,meh,blank
-😶 face without mouth,silent,speechless
-🙄 face with rolling eyes,eye roll
-😏 smirking face,smirk
-😬 grimacing face,awkward,eek
-😮 face with open mouth,surprised,wow
-😯 hushed face,surprised
-😲 astonished face,shocked,wow
-😴 sleeping face,sleep,tired
-😪 sleepy face,tired
-😅 grinning face with sweat,phew,relief
-😓 downcast face with sweat,stress
-😢 crying face,sad,tear
-😭 loudly crying face,sob,sad
-😤 face with steam,frustrated,triumph
-😠 angry face,angry,mad
-😡 enraged face,angry,rage
-🤯 exploding head,mind blown,shocked
-😱 face screaming in fear,scream,horror
-🥳 partying face,party,celebrate
-🤩 star struck,amazed,wow
-🥲 smiling face with tear,grateful,touched
-🤗 hugging face,hug,thanks
-🤝 handshake,deal,agree
-💪 flexed biceps,strong,effort
-✌️ victory hand,peace,victory
-🤞 crossed fingers,luck,hope
-👌 ok hand,ok,fine,perfect
-👉 pointing right,this,next
-👈 pointing left,that,back
-👆 pointing up,above,this
-👇 pointing down,below,this
-☕ hot beverage,coffee,tea,break
-🍕 pizza,food,lunch
-🍰 shortcake,cake,celebrate
-🎂 birthday cake,birthday,cake
-🎁 wrapped gift,present,gift
-🏆 trophy,win,award,champion
-🥇 first place medal,gold,winner
-🚧 construction,work in progress,wip
-🛑 stop sign,stop,halt
-🚨 police light,alert,urgent,incident
-🔔 bell,notify,alert
-🔕 bell with slash,mute,quiet
-💬 speech balloon,comment,talk,chat
-🗨️ left speech bubble,comment,said
-💭 thought balloon,thinking,idea
-📣 megaphone,announce,announcement
-📢 loudspeaker,announce,public
-🌍 globe,world,earth,global
+🛠️ tools,build,repair
+🧰 toolbox,tools,kit
+🧪 test tube,test,experiment,lab
+🔬 microscope,science,research
+🧬 dna,biology,genetics
+⚗️ alembic,chemistry
+🧮 abacus,maths,count,calculate
+📐 triangle ruler,geometry,maths,design
+📏 ruler,measure,length
+🧭 compass,direction,navigation
+🗺️ map,world,plan,roadmap
+📍 round pin,location,place
+🚀 rocket,launch,ship,release,space
+🛸 flying saucer,ufo,space
+🛰️ satellite,space,orbit
+✈️ airplane,travel,flight
+🚗 car,drive,travel
+🚲 bicycle,bike,ride
+🚢 ship,boat,sail
+⚓ anchor,port,harbour
+🏁 chequered flag,finish,race,done
+🚩 red flag,flag,issue,problem
+🎯 target,goal,aim,bullseye
+🏆 trophy,win,prize,award
+🥇 first place,gold,medal,winner
+🎖️ medal,military,honour
+⭐ star,favourite,highlight
+🌟 glowing star,shine,special
+✨ sparkles,new,magic,shiny
+🔥 fire,hot,urgent,burn
+⚡ lightning,fast,power,energy,zap
+💥 collision,boom,crash
+💧 droplet,water,drop
+🌊 wave,ocean,sea,water
+🌈 rainbow,colour,pride
 ☀️ sun,sunny,day,weather
 🌙 crescent moon,night,moon
-🌧️ cloud with rain,rain,weather
-⚡ high voltage,lightning,fast,power
-❄️ snowflake,cold,freeze,winter
-🌈 rainbow,hope
-🐢 turtle,slow
-🐇 rabbit,fast,quick
-🤖 robot,bot,agent,automation
-👻 ghost,boo,spooky
-💀 skull,dead,dying
-🙈 see no evil monkey,oops,shy
-🙉 hear no evil monkey
-🙊 speak no evil monkey,secret
+☁️ cloud,weather,cloudy
+⛅ sun behind cloud,weather
+🌧️ rain,weather,rainy
+❄️ snowflake,cold,winter,ice
+🌍 globe europe africa,world,earth,global
+🌎 globe americas,world,earth
+🌏 globe asia,world,earth
+🌐 globe meridians,web,internet,network
+🪐 ringed planet,saturn,space
+🌱 seedling,grow,new,start,plant
+🌿 herb,leaf,plant
+🍀 four leaf clover,luck
+🌳 tree,deciduous,nature
+🌲 evergreen,pine,tree
+🌵 cactus,desert,plant
+🌸 cherry blossom,flower,spring
+🌻 sunflower,flower,summer
+🌹 rose,flower,love
+🍁 maple leaf,autumn,fall
+🍄 mushroom,fungus
+🐛 bug,insect,caterpillar,defect
+🐞 lady beetle,bug,ladybird
+🦋 butterfly,change,transform
+🐝 bee,honeybee,busy,work
+🐢 turtle,slow,tortoise
+🐇 rabbit,fast,bunny
+🦊 fox,clever
+🐱 cat,kitten,pet
+🐶 dog,puppy,pet
+🦉 owl,wise,night
+🐙 octopus,many arms
+🦀 crab,rust
+🐍 snake,python
+🐳 whale,docker,big
+🐘 elephant,memory,big,postgres
+🦄 unicorn,rare,magic
+🐉 dragon,myth,legend
+🦕 dinosaur,old,legacy
+🍎 red apple,fruit,apple
+🍋 lemon,fruit,sour
+🍕 pizza,food,slice
+🍔 burger,food
+🍰 cake,dessert,party
+☕ coffee,hot drink,break,cafe
+🍵 tea,green tea,cup
+🍺 beer,drink,pub
+🍷 wine,drink,glass
+🎉 party popper,tada,celebrate,party,launch
+🎊 confetti,celebrate
+🎁 gift,present,birthday
+🎈 balloon,party,birthday
+🎂 birthday cake,birthday
+🎄 christmas tree,holiday
+🎃 jack o lantern,halloween
+🎨 palette,art,design,colour,paint
+🖌️ paintbrush,paint,art
+🖼️ framed picture,picture,image,art
+📷 camera,photo,picture
+🎥 film camera,video,movie
+🎬 clapper board,film,scene,action
+🎭 performing arts,theatre,drama,masks
+🎵 musical note,music,song
+🎶 musical notes,music
+🎧 headphones,audio,listen
+🎤 microphone,talk,speak,podcast
+🎮 video game,game,play,controller
+🕹️ joystick,game,arcade
+🎲 die,dice,random,game,chance
+🧩 puzzle,piece,plugin,extension
+♟️ chess pawn,strategy,chess
+🃏 joker,card,wild
+📺 television,tv,screen
+📻 radio,broadcast
+💻 laptop,computer,code,dev
+🖥️ desktop computer,screen,monitor
+⌨️ keyboard,type,input
+🖱️ mouse,click,pointer
+🖨️ printer,print
+📱 phone,mobile,smartphone
+☎️ telephone,phone,call
+💾 floppy disk,save,disk
+💿 optical disc,cd,disc
+🧱 brick,building block,wall
+🏗️ construction,build,crane,work in progress
+🏠 house,home
+🏡 house with garden,home
+🏢 office building,office,company,work
+🏭 factory,industry,production,build
+🏛️ classical building,institution,government
+🏰 castle,fortress
+⛺ tent,camping
+🗽 statue of liberty,freedom
+🗻 mount fuji,mountain
+⛰️ mountain,peak,climb
+🏔️ snow capped mountain,mountain
+🏝️ desert island,island,holiday
+🛤️ railway track,track,path,roadmap
+🛣️ motorway,road,highway
+🚦 traffic light,status,signal
+🚧 construction sign,work in progress,wip,blocked
+🔔 bell,notification,alert
+📣 megaphone,announce,announcement
+📢 loudspeaker,announce,public
+💬 speech balloon,chat,comment,talk,discussion
+💭 thought balloon,think,idea
+🗨️ left speech bubble,chat
+🗣️ speaking head,speak,talk
+✉️ envelope,mail,email,letter
+📧 e-mail,email,mail
+📨 incoming envelope,inbox,mail
+📬 open mailbox,inbox,mail
+📦 package,box,parcel,release,shipping
+🗳️ ballot box,vote,poll
+📅 calendar,date,schedule,day
+📆 tear off calendar,date,plan
+🗓️ spiral calendar,schedule,plan
+⏰ alarm clock,time,alarm,reminder
+⏱️ stopwatch,timer,time,speed
+⌛ hourglass,time,waiting
+⏳ hourglass flowing,time,pending
+🕐 one o clock,time,clock
+📈 chart increasing,growth,up,trend,stats
+📉 chart decreasing,down,decline
+📊 bar chart,stats,data,report,analytics
+💹 chart yen,market,finance
+💰 money bag,money,budget,finance
+💵 dollar,money,cash
+💶 euro,money,cash
+💷 pound,money,cash
+💳 credit card,payment,card,billing
+🧾 receipt,invoice,bill
+🏦 bank,finance,money
+⚖️ balance scale,law,legal,justice,balance
+📜 scroll,history,document,old
+🔗 link,url,chain,connect
+🧲 magnet,attract
+🔋 battery,power,charge,energy
+🔌 electric plug,plug,connect,power
+💎 gem,diamond,valuable,precious
+👑 crown,king,queen,lead
+🎓 graduation cap,education,learning,school
+🏫 school,education
+👤 bust,person,user,profile
+👥 busts,people,team,users,group
+👋 waving hand,hello,welcome,hi
+👍 thumbs up,+1,yes,ok,approve,like,agreed
+👎 thumbs down,-1,no,dislike
+👏 clapping,applause,well done
+🙌 raising hands,celebrate,hooray
+🙏 folded hands,pray,please,thanks
+🤝 handshake,deal,agreement,partner
+💪 flexed biceps,strong,strength
+✋ raised hand,stop,wait
+👀 eyes,look,watch,review
+🧠 brain,think,mind,smart,knowledge
+❤️ red heart,love,heart,favourite
+🧡 orange heart,heart
+💛 yellow heart,heart
+💚 green heart,heart
+💙 blue heart,heart
+💜 purple heart,heart
+🖤 black heart,heart
+💔 broken heart,sad
+😀 grinning face,happy,smile
+😃 grinning face big eyes,happy
+😄 grinning face smiling eyes,happy,joy
+😁 beaming face,grin
+😂 tears of joy,laugh,funny
+🙂 slightly smiling face,smile
+😉 winking face,wink
+😊 smiling face,blush,happy
+😍 heart eyes,love
+🤔 thinking face,think,hmm,question
+🤓 nerd face,geek,smart
+😎 sunglasses,cool
+🤯 exploding head,mind blown,wow
+😴 sleeping face,sleep,tired
+😢 crying face,sad,tear
+😡 pouting face,angry,mad
+😱 screaming face,fear,shock
+🥳 partying face,party,celebrate
+😆 laughing,grinning squinting,funny
+🤣 rolling on the floor laughing,rofl,lol,funny
+😅 grinning sweat,phew,relief,nervous
+🙃 upside down face,silly,irony
+😇 smiling halo,innocent,angel
+🥰 smiling hearts,love,adore
+😘 blowing a kiss,kiss,love
+😮 open mouth,surprised,wow,oh
+😕 confused face,confused,unsure
+🙁 frowning face,sad,unhappy
+😭 loudly crying,sob,sad
+😬 grimacing,awkward,eek
+🤗 hugging face,hug,thanks
+🤷 shrug,dunno,whatever
+🤦 facepalm,doh,oops
+👌 ok hand,ok,perfect,fine
+✌️ victory hand,peace,victory
+🤞 crossed fingers,luck,hope
+👆 pointing up,this,above
+👉 pointing right,next,look
+🙈 see no evil,oops,embarrassed
+🤖 robot,bot,agent,automation,ai
+👾 alien monster,game,space invader
+👻 ghost,spooky
+💀 skull,dead,danger
+🧙 mage,wizard,magic
+🦸 superhero,hero
+🕵️ detective,investigate,spy
+🧑‍💻 technologist,developer,coder,programmer
+🧑‍🔬 scientist,research,lab
+🧑‍🎨 artist,painter,design
+🧑‍🏫 teacher,education,teach
+🧑‍🚀 astronaut,space
+🔴 red circle,red,stop
+🟠 orange circle,orange
+🟡 yellow circle,yellow
+🟢 green circle,green,go,ok
+🔵 blue circle,blue
+🟣 purple circle,purple
+⚫ black circle,black
+⚪ white circle,white
+🟥 red square,red
+🟩 green square,green
+🟦 blue square,blue
+🔺 red triangle,up
+🔷 blue diamond,diamond
+♻️ recycling,recycle,reuse
+🔄 arrows counterclockwise,refresh,sync,repeat
+➡️ right arrow,next,forward
+⬆️ up arrow,up
+⬇️ down arrow,down
+🔀 shuffle,random,mix
+➕ plus,add
+➖ minus,remove
+♾️ infinity,forever,loop
+💯 hundred points,perfect,score
+🆕 new button,new
+🆗 ok button,ok
+🆘 sos,help,emergency
+ℹ️ information,info,about
+🔞 no one under eighteen,adult
+🚫 prohibited,no,forbidden,blocked
+⛔ no entry,stop,blocked
+☢️ radioactive,danger
+🏳️ white flag,surrender,flag
+🏴 black flag,flag
 `;
 
 export const EMOJI_SET: readonly EmojiItem[] = WRITTEN.trim()
@@ -172,8 +371,8 @@ export function ownEmoji(name: string, picture: string, words: readonly string[]
 }
 
 /**
- * The emoji of `items` found by what was typed, in the order they are offered: those one of whose words begins with
- * every word typed first, then those whose words hold each anywhere. With nothing typed, the ones in `recent` first (in
+ * The emoji of `items` found by what was typed, in the order they are offered: one called exactly that first, then those one
+ * of whose words begins with every word typed, then those whose words hold each anywhere. With nothing typed, the ones in `recent` first (in
  * the order chosen), then the rest; an emoji typed itself is found alone.
  */
 export function emojiFound(items: readonly EmojiItem[], typed: string, recent: readonly string[] = []): EmojiItem[] {
@@ -184,14 +383,17 @@ export function emojiFound(items: readonly EmojiItem[], typed: string, recent: r
   }
   const exact = items.find((item) => item.emoji === typed.trim());
   if (exact) return [exact];
+  const called: EmojiItem[] = [];
   const begun: EmojiItem[] = [];
   const within: EmojiItem[] = [];
+  const whole = words.join(' ');
   for (const item of items) {
     const by = item.words.flatMap((one) => one.toLowerCase().split(/[\s_-]+/));
-    if (words.every((word) => by.some((one) => one.startsWith(word)))) begun.push(item);
+    if (item.words[0]?.toLowerCase() === whole) called.push(item);
+    else if (words.every((word) => by.some((one) => one.startsWith(word)))) begun.push(item);
     else if (words.every((word) => item.words.some((one) => one.toLowerCase().includes(word)))) within.push(item);
   }
-  return [...begun, ...within];
+  return [...called, ...begun, ...within];
 }
 
 /** The recent emoji after `emoji` is chosen: it first, each once, at most `most`. */

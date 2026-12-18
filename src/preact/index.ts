@@ -84,7 +84,7 @@ export { FORMAT_DROPS, FORMAT_SAID, FORMAT_TOOLS, foldTools, formatWritten, LINE
 export type { FormatTool, LineKind, Written } from '../core/format.ts';
 export { ClipMark, ComposerBar } from './composerbar.tsx';
 export type { BarEmoji, ComposerBarProps, SecondSend } from './composerbar.tsx';
-export { BAR_DROPS, BAR_ORDER, BAR_TOOLS, barDroppable, barDropped, barGroups, barHas, barMore } from '../core/composerbar.ts';
+export { barFold, barFolds, barSaid, BAR_DROPS, BAR_ORDER, BAR_TOOLS, barDroppable, barDropped, barGroups, barHas, barMore } from '../core/composerbar.ts';
 export type { BarPart } from '../core/composerbar.ts';
 export { completeWith, Outbox, recallStep, triggerAt, typingSaid } from '../core/compose.ts';
 export type { Offer, Outgoing } from '../core/compose.ts';

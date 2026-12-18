@@ -6,8 +6,10 @@ import type { Reaction } from '../src/core/emoji.ts';
 const items = [...EMOJI_SET, ownEmoji('shipit', 'pictures/shipit.png', ['squirrel'])];
 
 test('the set is written with a name for each, and an app adds its own as :name: with its picture', () => {
-  assert.ok(EMOJI_SET.length > 100);
-  assert.deepEqual(EMOJI_SET[0], { emoji: '👍', name: 'Thumbs up', words: ['thumbs up', 'yes', 'agree', 'like', 'good', 'ok'] });
+  assert.equal(EMOJI_SET.length, 322, 'as many as Mythwright’s classic client offers (moonglass-203)');
+  assert.deepEqual(EMOJI_SET[0], { emoji: '📄', name: 'Page', words: ['page', 'document', 'file', 'paper'] });
+  assert.deepEqual(EMOJI_SET.slice(1, 4).map((one) => one.name), ['Blue book', 'Green book', 'Red book'], 'in its order');
+  assert.equal(new Set(EMOJI_SET.map((one) => shortcodeOf(one))).size, EMOJI_SET.length, 'each typed by a name of its own');
   assert.equal(new Set(EMOJI_SET.map((one) => one.emoji)).size, EMOJI_SET.length);
   assert.deepEqual(items.at(-1), { emoji: ':shipit:', name: 'shipit', words: ['shipit', 'squirrel'], picture: 'pictures/shipit.png' });
 });
@@ -25,7 +27,7 @@ test('emoji are found by each word typed, those beginning with it first, then th
 
 test('with nothing typed the recent come first, in the order chosen, then the rest', () => {
   const found = emojiFound(items, '', ['🎉', ':shipit:', 'not one']).map((one) => one.emoji);
-  assert.deepEqual(found.slice(0, 3), ['🎉', ':shipit:', '👍']);
+  assert.deepEqual(found.slice(0, 3), ['🎉', ':shipit:', '📄']);
   assert.equal(found.length, items.length);
   assert.deepEqual(chosenRecent(['🎉', '👍'], '👍'), ['👍', '🎉']);
   assert.equal(chosenRecent(Array.from({ length: 30 }, (_, at) => String(at)), 'x').length, 24);
@@ -76,6 +78,12 @@ test("a shortcode finds the app's own by its name first, then the kit's by their
   assert.equal(found[0]!.name, 'thunder');
   assert.equal(shortcodeOf(found[1]!), 'thumbs_up');
   assert.ok(found.length <= 8);
+});
+
+test('a name typed whole finds the one called that first, before those it is only a word of', () => {
+  assert.equal(emojiFound(EMOJI_SET, 'eyes')[0]!.emoji, '👀');
+  assert.equal(emojiFound(EMOJI_SET, 'star')[0]!.emoji, '⭐');
+  assert.equal(shortcodeFound(EMOJI_SET, 'eyes')[0]!.emoji, '👀');
 });
 
 test('a whole shortcode is its emoji where one is called exactly that; an app\'s own stays as it was typed', () => {

@@ -11,7 +11,7 @@ import type { ComponentChildren } from 'preact';
 import { render } from 'preact';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { EmojiItem, Reaction } from '../core/emoji.ts';
-import { chosenRecent, EMOJI_SET, emojiFound, gridStep, groupedStep, reactedSaid, toggled } from '../core/emoji.ts';
+import { chosenRecent, EMOJI_SET, emojiFound, gridStep, groupedStep, reactedSaid, shortcodeOf, toggled } from '../core/emoji.ts';
 import { loadableImage } from '../core/inline.ts';
 import { tooltip } from '../core/tooltip.ts';
 import { Popover } from './fields.tsx';
@@ -140,7 +140,7 @@ export function EmojiPicker({ label, own = [], recent: given, onRecent, onChoose
         aria-label="Find an emoji"
         aria-expanded="true"
         aria-controls={`${id}-grid`}
-        aria-activedescendant={inGrid && found[here] ? `${id}-${here}` : undefined}
+        aria-activedescendant={named ? `${id}-${here}` : undefined}
         placeholder="Find an emoji"
         value={typed}
         onInput={(event) => (setTyped(event.currentTarget.value), setAt(0), setInGrid(false))}
@@ -170,7 +170,7 @@ export function EmojiPicker({ label, own = [], recent: given, onRecent, onChoose
             type="button"
             role="option"
             class={`mg-emoji-one${!typed.trim() && recent.includes(one.emoji) ? ' is-recent' : ''}`}
-            aria-selected={inGrid && index === here}
+            aria-selected={Boolean(named) && index === here}
             aria-label={one.name}
             data-emoji={one.emoji}
             tabIndex={-1}
@@ -185,7 +185,7 @@ export function EmojiPicker({ label, own = [], recent: given, onRecent, onChoose
       <p class="mg-emoji-foot" aria-live="polite">
         {named ? (
           <span class="mg-emoji-named">
-            <EmojiFace item={named} emoji={named.emoji} /> {mine?.by ? `${named.emoji} added by ${mine.by}` : named.name}
+            {grouped && !mine ? null : <EmojiFace item={named} emoji={named.emoji} />} {mine?.by ? `${named.emoji} added by ${mine.by}` : `${named.name} :${shortcodeOf(named)}:`}
           </span>
         ) : (
           <span class="mg-emoji-hint">{grouped ? '' : '↓ into the emoji, Enter to choose'}</span>

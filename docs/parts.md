@@ -1489,7 +1489,8 @@ grid whose tools are pinned.
 <EmojiPicker label="Put in an emoji" recent={recent} onRecent={setRecent} onChoose={insert} onClose={close} />
 ```
 
-- Decision 0092, gap 5. `EMOJI_SET`: about 130 much-used emoji, each with the words it is found by; an app's own are
+- Decision 0092, gap 5. `EMOJI_SET`: the 322 emoji of Mythwright's classic client in its order (moonglass-203), each with the
+  words it is found by, the first its name and what is typed for it (`:blue_book:`); an app's own are
   `ownEmoji(name, picture, words)`, written `:name:` and drawn as their picture where its address is one the page may
   load (`loadableImage`).
 - The picker: a box that finds by every word typed (those beginning with them first), the recent first while nothing is
@@ -1540,6 +1541,8 @@ grid whose tools are pinned.
 - Decision 0100. Mythwright's channel composer: one bar over the words, its order and what drops first under "…" as it
   narrows (`BAR_ORDER`, `BAR_DROPS`), each kind of line under "…" a line of its own. `tools: true` is every tool of
   Mythwright's bar, the kinds of line among them; underline is `++`.
+- Narrow, the tools first draw closer together, so that a thread's panel 383 px wide has them all, and then drop
+  (`barFold`, moonglass-203). `wideLabel` is what Widen says it does, in the app's words.
 - `emoji` (or `{ own, recent, onRecent }`): the picker's button, and `:` with a name offering emoji in any layout.
 - `wide` is the app's: the composer takes the room it is given, its bar one run from the left; Enter makes a line and
   Ctrl+Enter sends. `second` draws a second send beside Send while given.

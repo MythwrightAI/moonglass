@@ -134,7 +134,7 @@ try {
   // Narrowed, the tools drop in Mythwright's order; "…" offers them in the bar's order, by the keys.
   await clear();
   const seen = [];
-  for (let width = 700; width >= 220; width -= 20) {
+  for (let width = 700; width >= 160; width -= 20) {
     await page.evaluate((width) => document.documentElement.style.setProperty('--mg-composer-width', `${width}px`), width);
     await frame();
     const left = await onBar();
@@ -142,6 +142,7 @@ try {
     seen.push({ width, off: all.filter((one) => !left.includes(one)) });
   }
   // What is off at each width is the first of Mythwright's order, as many as are off.
+  // A step before any goes, its tools draw closer: there is a width where they are closer and all are there.
   const inOrder = seen.every(({ off }) => DROPS.slice(0, off.length).every((one) => off.includes(one))) && seen.every(({ off }, at) => at === 0 || off.length >= seen[at - 1].off.length) && seen.at(-1).off.length === 10;
   const kept = await onBar();
   said(inOrder && kept.includes('bold') && kept.includes('link') && kept.includes('bullets'), `narrowed, the tools go under "…" in Mythwright's order, Bold, the link and the list kept (${seen.filter((one, at) => at === 0 || one.off.length !== seen[at - 1].off.length).map((one) => `${one.width}: ${one.off.length}`).join(', ')})`);
@@ -161,6 +162,43 @@ try {
   said(offeredMore.length >= 7 && offeredMore.every((one) => expected.includes(one)) && offeredMore.join() === order.join() && back, `"…" offers what is off the bar in the bar's order, each kind of line its own line (${offeredMore.join(', ')}); Esc gives "…" the keyboard back`);
   await page.evaluate(() => document.documentElement.style.removeProperty('--mg-composer-width'));
   await frame();
+
+  // In a thread's width: every tool in sight, closer together, none over another, and no "…" (moonglass-203).
+  const thread = await page.evaluate(async () => {
+    const { preact, jsx, kit } = window.moonglassParts;
+    const box = Object.assign(document.createElement('div'), { id: 'check-thread' });
+    box.style.cssText = 'position:fixed;left:320px;top:120px;width:387px;height:150px;z-index:9998;background:var(--mg-bg)';
+    document.body.append(box);
+    preact.render(jsx.jsx(kit.Composer, { layout: 'bar', tools: true, emoji: true, label: 'Reply', placeholder: 'Reply in the thread', onSend: () => {} }), box);
+    await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+    const read = () => {
+      const tools = [...box.querySelectorAll('.mg-composer-bar [data-tool]')];
+      const parts = [box.querySelector('.mg-composer-attach'), ...tools, box.querySelector('.mg-composer-send')].map((one) => one.getBoundingClientRect());
+      return { tools: tools.map((one) => one.dataset.tool).join(' '), names: tools.map((one) => one.getAttribute('aria-label')).join(', '), attach: box.querySelector('.mg-composer-attach').getAttribute('aria-label'), more: box.querySelectorAll('.mg-composer-more').length, over: parts.slice(1).filter((one, at) => one.left < parts[at].right - 0.5).length, inside: parts[0].left >= box.getBoundingClientRect().left && parts.at(-1).right <= box.getBoundingClientRect().right, least: Math.min(...parts.map((one) => one.width)) };
+    };
+    const wide = read();
+    const hint = getComputedStyle(box.querySelector('.mg-composer-field'), '::placeholder').color;
+    const probe = Object.assign(document.createElement('span'), { style: 'color:var(--mg-faint)' });
+    box.append(probe);
+    const faint = getComputedStyle(probe).color;
+    probe.remove();
+    return { ...wide, hint, faint };
+  });
+  said(thread.tools === 'emoji bold italic underline strike lines link numbers bullets quote code codeblock' && thread.more === 0 && thread.over === 0 && thread.inside, `in a thread 387 px wide every tool is on the bar (${thread.tools}), none over another, the narrowest ${thread.least} px`);
+  said(thread.names === 'Emoji, Bold, Italic, Underline, Strikethrough, Kind of line, Link, Numbered list, Bulleted list, Quotation, Code, Block of code' && thread.attach === 'Attach a file', `called as the classic client calls them (${thread.attach}, ${thread.names})`);
+  said(thread.hint === thread.faint, `its hint in the faint ink (${thread.hint})`);
+  await pictures.look(page, 'composer-thread', { clip: await page.locator('#check-thread').boundingBox() });
+  const narrower = await page.evaluate(async () => {
+    const box = document.querySelector('#check-thread');
+    box.style.width = '350px';
+    await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(done))));
+    const left = [...box.querySelectorAll('.mg-composer-bar [data-tool]')].map((one) => one.dataset.tool);
+    const more = box.querySelectorAll('.mg-composer-more').length;
+    window.moonglassParts.preact.render(null, box);
+    box.remove();
+    return { more, gone: ['codeblock', 'code', 'quote'].filter((one) => !left.includes(one)), bold: left.includes('bold') };
+  });
+  said(narrower.more === 1 && narrower.gone[0] === 'codeblock' && narrower.bold, `narrower still, the least used go under "…" (${narrower.gone.join(', ')})`);
 
   // Widen: the words given room, Enter a new line, Ctrl+Enter sends and puts it back.
   const tall = await page.evaluate((field) => document.querySelector(field).getBoundingClientRect().height, field);

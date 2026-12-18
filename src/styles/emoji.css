@@ -182,6 +182,12 @@
   font-size: calc(20px * var(--mg-size));
 }
 
+/* The one Enter takes, marked from the first as the classic client marks it (moonglass-203): the third grey and a line. */
+.mg-emoji-picker[data-look='grouped'] .mg-emoji-one[aria-selected='true'] {
+  background: var(--mg-switch-off, var(--mg-raised-solid));
+  box-shadow: inset 0 0 0 1px var(--mg-line-strong);
+}
+
 .mg-emoji-head {
   display: flex;
   grid-column: 1 / -1;

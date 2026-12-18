@@ -155,6 +155,32 @@
   color: color-mix(in srgb, var(--mg-accent) calc(var(--mg-send-idle-lit, 1) * 100%), var(--mg-dim));
 }
 
+/* Closer together before anything goes under "…" (moonglass-203), as the classic client's thread draws its bar: the letters
+   16 px apart, the drawings 18, so that every tool is in sight in a panel 383 px wide. */
+.mg-composer-bar[data-snug] {
+  gap: 1px;
+}
+
+.mg-composer-bar[data-snug] > .mg-composer-format {
+  gap: 0;
+}
+
+.mg-composer-bar[data-snug] > .mg-composer-format > .mg-composer-tool {
+  width: 18px;
+}
+
+.mg-composer-bar[data-snug] > .mg-composer-format > :is([data-tool='bold'], [data-tool='italic'], [data-tool='underline'], [data-tool='strike']) {
+  width: 16px;
+}
+
+.mg-composer-bar[data-snug] > .mg-composer-format > .mg-composer-tool.mg-composer-lines {
+  width: 34px;
+}
+
+.mg-composer-bar[data-snug] > .mg-composer-format > .mg-composer-rule {
+  margin: 0 4px;
+}
+
 /* A second send: words, quiet as a ghost button is, 28 px tall. */
 .mg-composer-second {
   display: inline-flex;

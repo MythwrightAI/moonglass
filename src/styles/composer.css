@@ -57,8 +57,10 @@
   box-shadow: none;
 }
 
+/* What to write, told from what is written: the faint ink (moonglass-203). A browser fades a hint by itself besides. */
 .mg-composer-field::placeholder {
-  color: var(--mg-dim);
+  color: var(--mg-faint);
+  opacity: 1;
 }
 
 .mg-composer-button {

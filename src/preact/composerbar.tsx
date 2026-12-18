@@ -7,7 +7,7 @@
 import type { ComponentChildren, RefObject } from 'preact';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import type { BarPart } from '../core/composerbar.ts';
-import { barDroppable, barDropped, barGroups, barMore } from '../core/composerbar.ts';
+import { barFold, barFolds, barGroups, barMore, barSaid } from '../core/composerbar.ts';
 import type { EmojiItem } from '../core/emoji.ts';
 import type { FormatTool } from '../core/format.ts';
 import { FORMAT_SAID, LINE_KINDS } from '../core/format.ts';
@@ -79,11 +79,11 @@ function spills(bar: HTMLElement): boolean {
 }
 
 /**
- * How many of the bar's things are off it, laid in `room`: one more each time the bar spills, measured as soon as it is
- * drawn with one more off; all tried again where the room grew or what the bar has changed.
+ * How many steps the bar has narrowed by, laid in `room` (`barFold`): one more each time the bar spills, measured as soon as
+ * it is drawn a step narrower; all tried again where the room grew or what the bar has changed.
  */
 function useFolded(bar: RefObject<HTMLElement | null>, room: RefObject<HTMLElement | null>, has: readonly BarPart[]): number {
-  const most = barDroppable(has);
+  const most = barFolds(has);
   const [count, setCount] = useState(0);
   const [tried, setTried] = useState(0);
   const said = has.join(' ');
@@ -188,6 +188,8 @@ export interface ComposerBarProps {
   onEmoji: (emoji: string) => void;
   wide?: boolean;
   onWide?: () => void;
+  /** What Widen says it does, in the app's words. */
+  wideLabel?: string;
   second?: SecondSend | null;
   onSecond: () => void;
   secondReady: boolean;
@@ -200,9 +202,9 @@ export interface ComposerBarProps {
  * A composer's bar of buttons under its words, the least used going into a menu where it is narrow.
  * @helper
  */
-export function ComposerBar({ room, has, tools, use, attach, send, emoji, onEmoji, wide, onWide, second, onSecond, secondReady, secondIdle = false, disabled }: ComposerBarProps) {
+export function ComposerBar({ room, has, tools, use, attach, send, emoji, onEmoji, wide, onWide, wideLabel = 'Write with more room', second, onSecond, secondReady, secondIdle = false, disabled }: ComposerBarProps) {
   const bar = useRef<HTMLDivElement>(null);
-  const dropped = barDropped(useFolded(bar, room, has), has);
+  const { snug, dropped } = barFold(useFolded(bar, room, has), has);
   const on = (part: BarPart) => has.includes(part) && !dropped.includes(part);
   const [menu, setMenu] = useState<'lines' | 'more' | null>(null);
   const [picking, setPicking] = useState<'button' | 'more' | null>(null);
@@ -214,11 +216,11 @@ export function ComposerBar({ room, has, tools, use, attach, send, emoji, onEmoj
     setMenu(null);
     use(tool);
   };
-  const widenSaid = wide ? 'Write under the conversation again' : 'Write with more room';
+  const widenSaid = wide ? 'Write under the conversation again' : wideLabel;
   const tool = (one: FormatTool) => {
     const said = FORMAT_SAID[one];
     return (
-      <button key={one} type="button" class="mg-composer-tool" data-tool={one} aria-label={said.name} disabled={disabled} {...tooltip(said.name, formatKeysSaid(said.keys))} onMouseDown={stay} onClick={() => used(one)}>
+      <button key={one} type="button" class="mg-composer-tool" data-tool={one} aria-label={barSaid(one)} disabled={disabled} {...tooltip(barSaid(one), formatKeysSaid(said.keys))} onMouseDown={stay} onClick={() => used(one)}>
         {DRAWN[one]}
       </button>
     );
@@ -233,7 +235,7 @@ export function ComposerBar({ room, has, tools, use, attach, send, emoji, onEmoj
     use(id as FormatTool);
   };
   return (
-    <div ref={bar} class="mg-composer-bar" data-dropped={dropped.length}>
+    <div ref={bar} class="mg-composer-bar" data-dropped={dropped.length} data-snug={snug || undefined}>
       {attach}
       {on('emoji') && (
         <button ref={emojiButton} type="button" class="mg-composer-tool mg-composer-emoji" data-tool="emoji" aria-label="Emoji" aria-haspopup="dialog" aria-expanded={picking === 'button'} disabled={disabled} {...tooltip('Put an emoji in: or type : and its name')} onMouseDown={stay} onClick={() => setPicking(picking ? null : 'button')}>
@@ -276,7 +278,7 @@ export function ComposerBar({ room, has, tools, use, attach, send, emoji, onEmoj
         open={menu === 'more'}
         opener={moreButton}
         label="More tools"
-        lines={more.map((id) => ({ id, name: id === 'emoji' ? 'Emoji' : id === 'widen' ? widenSaid : FORMAT_SAID[id].name, keys: id === 'emoji' || id === 'widen' ? null : formatKeysSaid(FORMAT_SAID[id].keys) }))}
+        lines={more.map((id) => ({ id, name: id === 'emoji' ? 'Emoji' : id === 'widen' ? widenSaid : barSaid(id), keys: id === 'emoji' || id === 'widen' ? null : formatKeysSaid(FORMAT_SAID[id].keys) }))}
         choose={pressMore}
         close={() => setMenu(null)}
       />

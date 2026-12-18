@@ -5,7 +5,7 @@
 // measures and draws.
 
 import type { FormatTool, LineKind } from './format.ts';
-import { LINE_KINDS } from './format.ts';
+import { FORMAT_SAID, LINE_KINDS } from './format.ts';
 
 /** A thing on the bar: a tool by its name, the kind of line's menu (`lines`), the emoji, widening, the second send. */
 export type BarPart = Exclude<FormatTool, LineKind> | 'lines' | 'emoji' | 'widen' | 'discuss';
@@ -18,6 +18,12 @@ export const BAR_DROPS: readonly BarPart[] = ['codeblock', 'code', 'quote', 'num
 
 /** Every tool the bar offers, the kinds of line among them, when a composer asks for all (`tools: true`). */
 export const BAR_TOOLS: readonly FormatTool[] = ['bold', 'italic', 'underline', 'strike', ...LINE_KINDS, 'link', 'numbers', 'bullets', 'quote', 'code', 'codeblock'];
+
+/** What the bar calls the tools it names as Mythwright's classic composer does, and not as a page's tools are called (moonglass-203). */
+const BAR_SAID: Partial<Record<FormatTool, string>> = { strike: 'Strikethrough', quote: 'Quotation', codeblock: 'Block of code' };
+
+/** What a tool on the bar is called. */
+export const barSaid = (tool: FormatTool): string => BAR_SAID[tool] ?? FORMAT_SAID[tool].name;
 
 /** The groups the tools stand in, a rule between two that both have any: the marks and the kind of line, the link and the lists, quote and code. */
 const GROUPS: readonly (readonly BarPart[])[] = [
@@ -43,6 +49,14 @@ export const barDroppable = (has: readonly BarPart[]): number => BAR_DROPS.filte
 /** What is off the bar once `count` have dropped, in the order they drop. */
 export function barDropped(count: number, has: readonly BarPart[]): BarPart[] {
   return BAR_DROPS.filter((one) => has.includes(one)).slice(0, Math.max(0, count));
+}
+
+/** How many steps the bar can narrow by: its tools drawn closer, then each that can drop. */
+export const barFolds = (has: readonly BarPart[]): number => barDroppable(has) + 1;
+
+/** The bar `steps` narrower (moonglass-203): first its tools closer together, as a thread's are, and only then the least used off it. */
+export function barFold(steps: number, has: readonly BarPart[]): { snug: boolean; dropped: BarPart[] } {
+  return { snug: steps > 0, dropped: barDropped(steps - 1, has) };
 }
 
 /** What "…" offers of what dropped, in the bar's order: each kind of line the bar has as a line of its own; the second send never (it is said short). */
