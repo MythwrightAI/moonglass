@@ -53,7 +53,8 @@ checked with, and its own check says when the moon glass beside it is another.
   it. **Grid iron, dark and light, says its dim grey**, so nothing there is drawn in its orange for the keyboard; the other
   looks keep their accent. `--look-focus-ring`, `--look-focus-glow` and `--look-focus-glow-inset` still set each alone.
 - What scrolls and fills its room, a page under its head, has a line inside it with the keyboard: a glow round it was cut off
-  at all sides but one. Shots taken with the keyboard in a panel, a page or a composer, and those of grid iron with it
+  at all sides but one. It has none where it has the keyboard only because its view was just opened (`focusLater`'s `opened`):
+  the line framed the whole page, and nobody had asked where the keyboard is. Shots taken with the keyboard in a panel, a page or a composer, and those of grid iron with it
   anywhere, change. `test/quietfocus.test.ts`, `test/focusglow.mjs` and `test/grounds.mjs`.
 
 ## 0.262.0 (2026-12-18)

@@ -438,7 +438,7 @@ export class MoonGlass {
         // The first it can take, shown: never one hidden until something else is (a full screen's Exit).
         return firstShownStop(view, '[tabindex="0"], button');
       },
-      { still: true },
+      { still: true, opened: true },
     );
   }
 

@@ -21,6 +21,14 @@
   box-shadow: none;
 }
 
+/* And none while it has the keyboard only because its view was just opened: nobody asked where the keyboard is, and the line
+   framed the whole page. Reached by a key, it is drawn. */
+@media (forced-colors: none) {
+  :is(.mg-page-body, .mg-viewer-text, .mg-mdedit-read)[data-opened]:focus-visible {
+    outline: none;
+  }
+}
+
 /* What holds a canvas has a plain ring and no blur (decision 0189): a blurred shadow beside what draws every frame is drawn
    again with each, and the frames come late for as long as the keyboard stays. `data-still` is on a canvas that is a
    picture, drawn once, which leaves what holds it its glow. Over whatever a part says of its own focus. */

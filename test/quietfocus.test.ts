@@ -54,8 +54,16 @@ test('grid iron, dark and light, keeps its orange from the keyboard', () => {
 });
 
 test('what scrolls and fills its room has its line inside it, where nothing cuts it off', () => {
-  const page = rules(sheet('focus.css')).filter(({ selector, body }) => selector.includes('.mg-page-body') && /outline:/.test(body));
+  const page = rules(sheet('focus.css')).filter(({ selector, body }) => selector.includes('.mg-page-body') && !selector.includes('[data-opened]') && /outline:/.test(body));
   assert.equal(page.length, 1);
   assert.match(page[0]!.body, /outline-offset:\s*-1px/);
   assert.match(page[0]!.body, /box-shadow:\s*none/);
+});
+
+test('what scrolls has no line round it while it has the keyboard only because its view was just opened', () => {
+  const opened = rules(sheet('focus.css')).filter(({ selector }) => selector.includes('[data-opened]'));
+  assert.equal(opened.length, 1);
+  assert.match(opened[0]!.body, /outline:\s*none/);
+  const source = readFileSync(new URL('../src/core/keyboard.ts', import.meta.url), 'utf8');
+  assert.match(source, /addEventListener\('blur', \(\) => target\.removeAttribute\('data-opened'\), \{ once: true \}\)/, 'the mark goes as it is left, so that Tab back to it draws the line');
 });

@@ -115,8 +115,9 @@ try {
   at = await read({ count: `${lanes} .mg-board-count`, card: `${lanes} .mg-board-card` });
   said(at.count.ink === at.faint && at.count.ground === at.bg, `a column's count in the faint ink (${at.count.ink}) on the page's ground`);
   said(at.card.edge === at.line, `a card's edge in the line's colour (${at.card.edge})`);
-  // The page under the head has the keyboard as it opens: one line inside it, whole, in the look's grey and not its accent.
-  const held = await page.evaluate(() => {
+  // The page under the head has the keyboard as it opens, with no line round it; reached by a key, it has one line inside it,
+  // whole, in the look's grey and not its accent.
+  const pageHeld = () => page.evaluate(() => {
     const one = document.activeElement;
     const style = getComputedStyle(one);
     const probe = Object.assign(document.createElement('span'), { style: 'color:var(--mg-accent)' });
@@ -126,7 +127,12 @@ try {
     const drawn = (style.outlineColor.startsWith('color(') ? style.outlineColor.match(/[\d.]+/g).slice(0, 3).map((part) => Math.round(Number(part) * 255)) : style.outlineColor.match(/\d+/g).slice(0, 3).map(Number));
     return { on: one.className, line: `${style.outlineStyle} ${style.outlineWidth} ${style.outlineOffset}`, shadow: style.boxShadow, drawn, grey: Math.max(...drawn) - Math.min(...drawn) <= 12, accent };
   });
-  said(held.on === 'mg-page-body' && held.line === 'solid 1px -1px' && held.shadow === 'none' && held.grey, `the page has the keyboard (${held.on}) and one whole line inside it (${held.line}), in a grey (${held.drawn.join(', ')}) and not the accent (${held.accent.join(', ')})`);
+  const opened = await pageHeld();
+  said(opened.on === 'mg-page-body' && opened.line.startsWith('none') && opened.shadow === 'none', `the page has the keyboard as its view opens (${opened.on}) and no line round it (${opened.line})`);
+  await page.keyboard.press('Tab');
+  await page.keyboard.press('Shift+Tab');
+  const held = await pageHeld();
+  said(held.on === 'mg-page-body' && held.line === 'solid 1px -1px' && held.shadow === 'none' && held.grey, `reached by the keys, the page has the keyboard (${held.on}) and one whole line inside it (${held.line}), in a grey (${held.drawn.join(', ')}) and not the accent (${held.accent.join(', ')})`);
   const b = await page.locator('.mg-group[data-group="main"]').boundingBox();
   await pictures.look(page, 'page-ground', { clip: { x: Math.floor(b.x) - 240, y: Math.floor(b.y), width: 900, height: 420 } });
 
