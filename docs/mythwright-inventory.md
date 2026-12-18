@@ -1,5 +1,8 @@
 # What Mythwright's client needs from moon glass
 
+**As it was read on 2026-12-13, and not kept up since**: much that it calls missing has been built.
+`node scripts/parts.mjs --find "…"` says what there is today.
+
 Mythwright's web client is to move onto moon glass piece by piece, each surface behind the client checks it already
 has, which must pass unchanged. This page lists every visual capability that client uses: what moon glass has for it
 today (the exact part), what is missing, and a size. It ends with a proposed order. It was read from Mythwright's

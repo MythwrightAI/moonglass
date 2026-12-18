@@ -1,8 +1,10 @@
 # What is queued in moon glass
 
-Kept in step with the factory board of project moonglass; the cards are the list, this file the detail.
+**History, kept up to 0.161.0.** What is asked for now is on the factory board of project moonglass, and what each version
+since did is in `CHANGELOG.md`. Where this page says to read in `mythwright-app/ui`, that was Mythwright's old client, which
+left that repository on 2026-12-17.
 
-The work asked of moon glass and not yet landed, in the order it is to be done, for whoever takes it up next. Each
+The work asked of moon glass, in the order it was to be done. Each
 item says its number in the list it came from and who asked. Every version keeps the discipline in `AGENTS.md`:
 `./check`, its own browser check and a baseline looked at, every shot check in three copies at once, the other checks,
 demo entries, a decision entry, `docs/parts.md` and the changelog. Versions stay below 1.0.
