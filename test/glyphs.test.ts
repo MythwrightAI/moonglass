@@ -72,3 +72,11 @@ test('the pin is slanted: its point at the lower left, its head at the upper rig
   assert.ok(to[0] < from[0] && to[1] > from[1], 'going down to the left');
   assert.ok(Math.max(...drawn.map(([x]) => x)) > 17 && Math.min(...drawn.map(([, y]) => y)) < 7, 'its head at the upper right');
 });
+
+test('the pin and the folds are the classic client’s own drawings, on a grid of sixteen, at one and a half times', () => {
+  const classic = { pin: 'M9.6 2.4l4 4-1.2.5-2.2 2.2-.3 2.5-5.5-5.5 2.5-.3 2.2-2.2zM7.1 8.9L2.8 13.2', 'fold-right': 'M8 4l4 4-4 4M4 4l4 4-4 4' };
+  const sorted = (all: [number, number][]) => all.map(([x, y]) => [x.toFixed(2), y.toFixed(2)].join()).sort();
+  for (const [name, d] of Object.entries(classic)) {
+    assert.deepEqual(sorted(points(glyphDrawing(name).d)), sorted(points(d).map(([x, y]) => [x * 1.5, y * 1.5])), name);
+  }
+});
