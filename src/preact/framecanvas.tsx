@@ -11,19 +11,24 @@
 // many changes still wait to stand where the app has them (`data-waiting`), for whatever waits on it. A frame's own
 // controls keep their presses.
 //
+// What a frame's face draws on the GPU is a `FrameLayer` in it, anywhere among its HTML, drawn by the one engine `layers`
+// makes for the board (`boardLayers` of src/gpu, handed in so that a board with none carries none of it; decision 0193).
+//
 //   <FrameCanvas app={app} label="Board" frames={frames} face={(frame) => <Page id={frame.id} />}
 //     chosen={chosen} onChoose={setChosen} onChange={(changes) => save(changes)} />
 
 import type { ComponentChildren } from 'preact';
-import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { MoonGlass } from '../core/app.ts';
 import type { BoardFrame, FrameChange, Moved, Told } from '../core/frameboard.ts';
 import { BOARD, boundsOf, changesOf, chosenBy, frameAt, inSight, movedBy, nudged, refusalOf, resizedBy, rulerTicks, standing, stillWaiting } from '../core/frameboard.ts';
 import type { NavTarget, View2D } from '../core/navigate.ts';
 import { actualSize, fitBox, panBy, toContent, zoomAbout } from '../core/navigate.ts';
 import type { Box, Handle } from '../core/snapping.ts';
+import type { BoardLayers } from '../gpu/boardlayers.ts';
 import { navigate } from '../nav/index.ts';
 import { CanvasMarks } from './canvasmarks.tsx';
+import { LayersContext } from './framelayer.tsx';
 
 /** What the app answers a change: nothing where it is kept, or a sentence saying why it is not; now or later. */
 export type FrameAnswer = string | null | void | Promise<string | null | void>;
@@ -43,6 +48,11 @@ export interface FrameCanvasProps {
   rulers?: boolean;
   /** Told the zoom as it changes, and how to bring the whole board into view. */
   onView?: (view: { scale: number; whole: () => void }) => void;
+  /**
+   * Makes what draws the `FrameLayer`s of the faces: `() => boardLayers(app.frames)`. Asked once as the board is put up,
+   * and let go of with it.
+   */
+  layers?: () => BoardLayers;
 }
 
 /** Controls in a frame's face that keep their own presses. */
@@ -70,6 +80,8 @@ export function FrameCanvas(props: FrameCanvasProps) {
   const [told, setTold] = useState<ReadonlyMap<string, Told>>(new Map());
   const [refused, setRefused] = useState('');
   const [hover, setHover] = useState<string | null>(null);
+  const layers = useMemo(() => props.layers?.() ?? null, []);
+  useEffect(() => () => layers?.dispose(), []);
   const latest = useRef({ props, view, moving, told });
   latest.current = { props, view, moving, told };
 
@@ -272,6 +284,8 @@ export function FrameCanvas(props: FrameCanvasProps) {
   };
 
   const sight = inSight(shown, view, room.width, room.height);
+  // After the faces' layers have been put: a layer's effects run before its board's.
+  useLayoutEffect(() => layers?.look({ frames: sight, view, ...room, ratio: window.devicePixelRatio || 1 }));
   const picked = shown.filter((one) => chosen.includes(one.id));
   const one = picked.length === 1 ? picked[0]! : null;
   const pointed = hover && !moving && !chosen.includes(hover) ? shown.find((each) => each.id === hover) : undefined;
@@ -301,7 +315,7 @@ export function FrameCanvas(props: FrameCanvasProps) {
                 {frame.name}
               </span>
               <div class="mg-framecanvas-face" onPointerDown={(event) => (event.target as Element).closest(OWN) && event.stopPropagation()}>
-                {face(frame)}
+                <LayersContext.Provider value={layers && { frame: frame.id, layers }}>{face(frame)}</LayersContext.Provider>
               </div>
             </div>
           ))}

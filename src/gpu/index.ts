@@ -7,6 +7,8 @@
 export { acquire, ladderAsk } from './acquire.ts';
 export type { AcquireAsk } from './acquire.ts';
 export { acquireDevice } from './shared.ts';
+export { boardLayers } from './boardlayers.ts';
+export type { BoardLayers, BoardLayersAsk, LayerDraw } from './boardlayers.ts';
 export { colorSpaceFor, screenIsWide } from './colorspace.ts';
 export type { ColorSpace, ColorSpaceAsk } from './colorspace.ts';
 export type { ConfigureAsk, SharedDevice } from './shared.ts';

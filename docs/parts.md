@@ -2844,7 +2844,19 @@ const laid = alone ? layAlone(things, links, alone, sizes) : layLevel(things, li
 - Only the frames in sight, and a margin round them, are drawn (`inSight`). Rulers along the top and left say where the view
   stands, what is chosen marked along them; `rulers={false}` leaves them out. `onView` is told the zoom and how to show the
   whole board. It fills the box it is put in, which the app sizes.
+- What a frame draws on the GPU is a `FrameLayer` in its face, among its HTML: what comes after it there and is placed
+  stands over it. The board's `layers` makes the one engine that draws them, on WebGPU else the 2D canvas, so a shader
+  gives both forms. `draw` is asked whenever the picture is wanted at a size, and again where `drawn` is another value.
+  Only the layers in sight hold a picture, and after a zoom they are drawn again once it has rested. One that throws is
+  hatched, and `report` told why.
+
+  ```tsx
+  <FrameCanvas layers={() => boardLayers(app.frames, { report: setTrouble })} face={(frame) => (
+    <FrameLayer id={frame.id} box={{ x: 0, y: 0, width: 240, height: 120 }} drawn={dye} label="Linen"
+      draw={(device) => device.pass(cloth, { into: 'screen', uniforms: colourOf(dye) })} />
+  )} … />
+  ```
 - The board's rules are pure in `core/frameboard.ts` (`movedBy`, `resizedBy`, `nudged`, `chosenBy`, `changesOf`,
   `rulerTicks`), for an app that draws a board of its own.
 
-`test/framecanvas.mjs`; the shot `frame-canvas`.
+`test/framecanvas.mjs`; the shot `frame-canvas`. The layers: `test/framelayers.mjs`.

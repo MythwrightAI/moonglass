@@ -136,6 +136,19 @@
   overflow: hidden;
 }
 
+/* A layer drawn on the GPU (decision 0193): its box in the frame, over what comes before it in the face and under what
+   comes after it and is placed; a press goes to the frame. One that could not be drawn is hatched, so its place is not
+   taken for empty. */
+.mg-framecanvas-layer {
+  position: absolute;
+  display: block;
+  pointer-events: none;
+}
+
+.mg-framecanvas-layer[data-failed] {
+  background: repeating-linear-gradient(45deg, var(--mg-line) 0 1px, transparent 1px 8px);
+}
+
 .mg-framecanvas-name {
   position: absolute;
   left: 0;

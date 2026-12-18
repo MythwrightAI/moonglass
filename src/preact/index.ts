@@ -27,6 +27,8 @@ export type { ChartsKept, WrittenTableProps } from './writtentable.tsx';
 export { chartWritten, keptWritten, numberWritten, numbersWritten, writtenKey } from '../core/written.ts';
 export type { WrittenChart, WrittenKept, WrittenNumber } from '../core/written.ts';
 export { FrameCanvas } from './framecanvas.tsx';
+export { FrameLayer } from './framelayer.tsx';
+export type { FrameLayerProps } from './framelayer.tsx';
 export type { FrameAnswer, FrameCanvasProps } from './framecanvas.tsx';
 export { BOARD, boundsOf, changesOf, chosenBy, frameAt, inSight, movedBy, NOT_KEPT, nudged, refusalOf, resizedBy, rulerTicks } from '../core/frameboard.ts';
 export type { BoardFrame, FrameChange, Moved as BoardMoved, Tick as RulerTick } from '../core/frameboard.ts';

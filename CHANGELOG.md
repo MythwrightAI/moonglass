@@ -4,6 +4,17 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.250.0 (2026-12-17)
+
+- **Layers drawn on the GPU in a `FrameCanvas`'s frames** (moonglass-12, its second part; decision 0193, proposed): a
+  `FrameLayer` is a canvas anywhere among a frame's HTML, words over it or under it, drawn by the app's `draw` at the
+  size it is seen. `boardLayers` (src/gpu) draws a whole board's with one device, handed in as `layers`, so a board with
+  none carries none of it. Only the layers in sight hold a picture; a zoom scales the old ones and draws them again once
+  it rests, about 8 ms of them a frame; a still board asks for no frame. WebGPU, else the 2D canvas; WebGL2 is passed
+  over until the way 0111 recommends for it is measured.
+- The demo's Boards: the product's cloth and a band on each of the two hundred small frames are layers.
+  `test/framelayers.mjs` reads their colours from the page on both rungs.
+
 ## 0.249.0 (2026-12-17)
 
 - **`FrameCanvas`, an endless board of frames, each the app's own HTML** (moonglass-12, its first part; decision 0192,

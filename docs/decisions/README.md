@@ -238,3 +238,4 @@ that exists, and this index to every entry with its status and date.
 | [0190](0190-a-button-that-removes-is-plain-at-rest.md) | A button that removes is plain at rest, in the error ink only pointed at or with the keyboard | accepted | 2026-12-16 |
 | [0191](0191-a-map-of-frames-opened-in-place.md) | A map of frames that hold things is laid out by the kit and opened in place | accepted | 2026-12-16 |
 | [0192](0192-frame-canvas-the-board-and-its-answers.md) | FrameCanvas's board: frames as the app's HTML, every change answered, its rules pure | proposed | 2026-12-17 |
+| [0193](0193-layers-in-a-frame-drawn-by-the-boards-one-device.md) | Layers in a frame are drawn by the board's one engine, which the app hands in | proposed | 2026-12-17 |

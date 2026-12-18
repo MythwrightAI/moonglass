@@ -60,6 +60,21 @@
   font: inherit;
 }
 
+.demo-boards-trouble {
+  color: var(--mg-error);
+}
+
+/* What stands over a layer drawn on the GPU, as HTML. */
+.demo-boards-dye {
+  position: absolute;
+  top: 28px;
+  right: 28px;
+}
+
+.demo-boards-over {
+  position: relative;
+}
+
 .demo-boards-picture {
   flex: 1;
   background: linear-gradient(135deg, #dfe7f1, #c3d3e6);
