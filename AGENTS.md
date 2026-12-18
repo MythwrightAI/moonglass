@@ -608,7 +608,8 @@ pressed twice and ending as it began, by Enter again and by Esc too, saying `ari
 opened from another button, a right press elsewhere, a menu bar's names; a part added later in it by itself),
 `node test/viewpick.mjs` (Filter and Sort on the Order table in grid iron, beginning with the column as the classic's: a list of them 260 px
 wide under a box to type in, a rule, a group and a way by the keys, Esc back a step and then away, a group on a chip that opens it, thirty
-columns inside the window; the shots `pick-filter`, `pick-rule`, `pick-group` and `pick-sort`),
+columns inside the window, a condition of the app's own said over the rows; the shots `pick-filter`, `pick-rule`, `pick-group`, `pick-sort`
+and `own-condition`),
 `node test/notpressed.mjs` (what removes but may not be pressed, in grid iron dark and light: a settings line, a menu's line and a button as
 faint as any other, pointed at too, saying why and passed by the keys; the shot `not-pressed`),
 `node test/switches.mjs` (the kit's switches in every light look: one that is off with an edge and a knob that stand out by three to one or
@@ -725,8 +726,8 @@ never a deletion.
   it began on (`src/preact/heldpress.ts`) only where that line's element stays. Nothing open is made again to draw it anew.
 - **A list that follows its foot is kept there by `keepPlace`** (moonglass-216): whether it was there is asked before its box changes
   height, never after, and a box out of sight changes nothing.
-- **Whatever a view does to its rows is said over them** (moonglass-223): every part of its filter, a group too, is a chip, and a change to
-  one leaves the others as they were (`withPart`, `withoutPart`).
+- **Whatever a view does to its rows is said over them** (moonglass-223): every part of its filter, a group and a condition of the
+  app's own too (`OwnRule`, moonglass-234), is a chip, and a change to one leaves the others as they were (`withPart`, `withoutPart`).
 - **Loading is never shown as empty** (0196): a source says how its list stands (`stands`: `'reading'`, `'here'` or why not), a part
   that shows a list draws `listShows` and `ListStanding` in its place, and says it is empty only where that says so.
 - **Nothing is lit before somebody gets there** (moonglass-208): a list opened by the pointer lights no line until one is pointed at

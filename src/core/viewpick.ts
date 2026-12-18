@@ -6,18 +6,22 @@
 import type { FoundOffer } from './offers.ts';
 import type { RuleClause, RuleGroup, ThreeBoxes } from './rulegroups.ts';
 import { isRuleGroup, ruleGroup, ruleJoinOf, rulePartsOf } from './rulegroups.ts';
-import type { Filter, Op, Rule, Sort } from './views.ts';
-import { OPS, ruleSaid } from './views.ts';
+import type { Filter, Op, OwnRule, Rule, Sort } from './views.ts';
+import { isOwnRule, OPS, ruleSaid } from './views.ts';
 import type { Field } from './windowed.ts';
 
-/** One part of a view's filter: a rule, or rules of their own joined in a group. */
-export type FilterPart = Rule | Filter;
+/** One part of a view's filter: a rule, rules of their own joined in a group, or a condition of the app's own. */
+export type FilterPart = Rule | Filter | OwnRule;
+
+/** What a condition is called whose app gave no words for it: never nothing, since it hides rows (moonglass-234). */
+export const UNSAID_RULE = 'Another condition';
 
 /** Whether a part is a group. */
 export const isFilterGroup = (part: FilterPart): part is Filter => 'rules' in part;
 
 /** A part in words, as its chip says it: "Stage is paid", "Stage is paid or (Total > 40 and Due is empty)". */
 export function partSaid(part: FilterPart, fields: readonly Field[]): string {
+  if (isOwnRule(part)) return part.says?.trim() || UNSAID_RULE;
   if (!isFilterGroup(part)) return ruleSaid(part, fields);
   return part.rules.map((one) => (isFilterGroup(one) && one.rules.length > 1 ? `(${partSaid(one, fields)})` : partSaid(one, fields))).join(part.join === 'any' ? ' or ' : ' and ');
 }
@@ -50,23 +54,32 @@ export function valueFor(way: RuleWay | undefined, value: string): string {
   return way.value === 'none' ? '' : way.value.includes(value) ? value : (way.value[0] ?? '');
 }
 
+/** Whether the kit knows the way a rule holds; one it does not is said and left as it is (moonglass-234). */
+export const ruleIsKnown = (rule: { op: string }): boolean => (OPS as readonly string[]).includes(rule.op);
+
 /** Whether a rule says something: one whose way takes a value and has none holds back nothing anybody meant. */
-export const ruleIsSaid = (rule: Rule): boolean => rule.op === 'is empty' || rule.op === 'is not empty' || (rule.value ?? '').trim() !== '';
+export const ruleIsSaid = (rule: Rule): boolean => !ruleIsKnown(rule) || rule.op === 'is empty' || rule.op === 'is not empty' || String(rule.value ?? '').trim() !== '';
 
 /** A rule as it is kept: no value where its way takes none. */
-export const ruleKept = (rule: Rule): Rule => (rule.op === 'is empty' || rule.op === 'is not empty' ? { field: rule.field, op: rule.op } : { field: rule.field, op: rule.op, value: rule.value ?? '' });
+export const ruleKept = (rule: Rule): Rule => (!ruleIsKnown(rule) ? rule : rule.op === 'is empty' || rule.op === 'is not empty' ? { field: rule.field, op: rule.op } : { field: rule.field, op: rule.op, value: rule.value ?? '' });
 
-/** A group as a filter builder draws it, each rule three boxes. */
-export const groupClauses = (group: Filter): RuleClause<ThreeBoxes>[] => group.rules.map((one) => (isFilterGroup(one) ? ruleGroup(one.join, groupClauses(one)) : { field: one.field, op: one.op, value: one.value ?? '' }));
+/** A group as a filter builder draws it: each rule three boxes, and a condition of the app's own as it is. */
+export const groupClauses = (group: Filter): RuleClause<ThreeBoxes | OwnRule>[] => group.rules.map((one) => (isFilterGroup(one) ? ruleGroup(one.join, groupClauses(one)) : isOwnRule(one) ? one : { field: one.field, op: one.op, value: one.value ?? '' }));
 
 /** What a builder holds as a group of a view's filter again: every line as it stands, said or not. */
-export function groupOf(join: Filter['join'], clauses: readonly RuleClause<ThreeBoxes>[]): Filter {
-  return { join, rules: clauses.map((one) => (isRuleGroup(one) ? groupOf(ruleJoinOf(one as RuleGroup<ThreeBoxes>), rulePartsOf(one as RuleGroup<ThreeBoxes>)) : { field: (one as ThreeBoxes).field, op: (one as ThreeBoxes).op as Op, value: (one as ThreeBoxes).value })) };
+export function groupOf(join: Filter['join'], clauses: readonly RuleClause<ThreeBoxes | OwnRule>[]): Filter {
+  const part = (one: RuleClause<ThreeBoxes | OwnRule>): FilterPart => {
+    if (isRuleGroup(one)) return groupOf(ruleJoinOf(one as RuleGroup<ThreeBoxes | OwnRule>), rulePartsOf(one as RuleGroup<ThreeBoxes | OwnRule>));
+    const line = one as ThreeBoxes | OwnRule;
+    return 'field' in line ? { field: line.field, op: line.op as Op, value: line.value } : line;
+  };
+  return { join, rules: clauses.map(part) };
 }
 
 /** A group with only what is said in it, or null where nothing is. */
 export function groupSaidOnly(group: Filter): Filter | null {
   const rules = group.rules.flatMap((one): FilterPart[] => {
+    if (isOwnRule(one)) return [one];
     if (!isFilterGroup(one)) return ruleIsSaid(one) ? [ruleKept(one)] : [];
     const inner = groupSaidOnly(one);
     return inner ? [inner] : [];

@@ -4,7 +4,7 @@
 
 import type { ReaderClock } from './moments.ts';
 import type { SaysStands } from './stands.ts';
-import type { View, ViewedSource } from './views.ts';
+import type { OwnRule, View, ViewedSource } from './views.ts';
 
 /** What a column holds, which is how it is shown and what it is edited with (`cells.ts`). */
 /** A `time` is a moment (milliseconds, or a time written ISO's way), shown as how long ago and never typed (`moments.ts`). */
@@ -82,6 +82,11 @@ export interface TableSource extends SaysStands {
    * through it and never load the rows. With none, a view is kept on the page (`viewedSource`).
    */
   viewed?(view: View, words: string): ViewedSource;
+  /**
+   * Whether a row keeps to a condition of the app's own in a view's filter (moonglass-234), where the view is kept on the page. With
+   * none, the rows given are taken as those that do; the condition is said over them either way.
+   */
+  holds?(row: Row, rule: OwnRule): boolean;
 }
 
 /** Where a table scrolled to its end goes as rows are added: to the new end, if it was at the end before. */

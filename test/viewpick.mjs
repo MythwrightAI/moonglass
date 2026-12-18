@@ -2,8 +2,9 @@
 // picture: a box 260 px wide with a box to type in over the columns, a line of 31 px each with its mark, "Add a filter group"
 // under them. A column found by a few letters, its rule asked for and added by the keys; Esc back to the columns and then away,
 // the keyboard on the button again; a group made, said on a chip, opened from it and changed, the rule beside it taken away with
-// the group left; Sort's column and its way by the keys, and Stop sorting; and thirty columns inside the window. The shots
-// `pick-filter`, `pick-rule`, `pick-group` and `pick-sort`.
+// the group left; Sort's column and its way by the keys, and Stop sorting; thirty columns inside the window; and a condition
+// the kit does not know said over the rows in the app's words, left alone by a change beside it and taken away
+// (moonglass-234). The shots `pick-filter`, `pick-rule`, `pick-group`, `pick-sort` and `own-condition`.
 //
 //   node test/viewpick.mjs [address] [--accept]   the address defaults to http://127.0.0.1:7791 (./serve first)
 
@@ -150,6 +151,34 @@ try {
   const many = await page.evaluate((pane) => { const root = document.querySelector(pane); const b = root.getBoundingClientRect(); const last = root.querySelector('[aria-selected="true"]'); const l = last?.getBoundingClientRect(); return { inside: b.bottom <= innerHeight, last: last?.textContent, seen: Boolean(l) && l.bottom <= b.bottom && l.top >= b.top }; }, pane);
   said(many.inside && many.last === 'Column 30' && many.seen, `thirty columns stay inside the window, ↑ to the last in sight (${many.last})`);
   await page.evaluate(() => (window.moonglassParts.preact.render(null, document.querySelector('#check-many')), document.querySelector('#check-many').remove()));
+
+  // A condition of the app's own (moonglass-234).
+  await page.evaluate(() => {
+    const { preact, jsx, hooks, kit } = window.moonglassParts;
+    const box = document.body.appendChild(Object.assign(document.createElement('div'), { id: 'check-own' }));
+    box.style.cssText = 'position:fixed;left:200px;top:100px;width:760px;height:360px;z-index:40;background:var(--mg-panel-solid)';
+    const rows = [['Order 1001', 'new'], ['Order 1002', 'paid'], ['Order 1003', 'sent'], ['Order 1004', 'returned']].map(([title, stage]) => ({ title, stage }));
+    const source = { fields: [{ id: 'title', name: 'Title' }, { id: 'stage', name: 'Stage' }], count: () => rows.length, read: (from, to) => rows.slice(from, to), holds: (row, rule) => rule.with.includes(row.stage) };
+    window.ownKept = [{ id: 'all', name: 'All', shared: false, filter: { join: 'all', rules: [{ own: 'any-of', says: 'Stage is any of paid, sent', with: ['paid', 'sent'] }, { field: 'title', op: 'is not', value: 'Order 1003' }, { own: 'unsaid', with: ['new', 'paid', 'sent'] }] } }];
+    const Own = () => { const [views, set] = hooks.useState(window.ownKept); return jsx.jsx(kit.TableViews, { app: window.moonglassDemo.app, source, label: 'Own', rowKey: (row) => row.title, bar: 'icons', views, onViews: (next) => ((window.ownKept = next), set(next)), table: { look: 'grid' } }); };
+    preact.render(jsx.jsx(Own, {}), box);
+  });
+  await page.waitForSelector('#check-own .mg-row');
+  const own = () => page.evaluate(() => ({ chips: [...document.querySelectorAll('#check-own .mg-views-chip')].map((one) => one.textContent.replace('×', '').trim()).join(' | '), rows: [...document.querySelectorAll('#check-own .mg-table-rows .mg-row [role="gridcell"]:first-child')].map((one) => /\d{4}/.exec(one.textContent)?.[0]).join(), count: document.querySelector('#check-own [aria-label="Filter"] .mg-icon-count')?.textContent, kept: JSON.stringify(window.ownKept[0].filter.rules.map((one) => one.own ?? one.field)) }));
+  const told = await own();
+  await page.mouse.move(1490, 890);
+  await pictures.look(page, 'own-condition', { clip: await page.locator('#check-own').boundingBox() });
+  said(told.chips === 'Stage is any of paid, sent | Title is not Order 1003 | Another condition' && told.rows === '1002' && told.count === '3', `a condition the kit does not know is said over the rows, and one with no words is said to be there (${told.chips}; ${told.rows})`);
+  const takeAway = async (nth, left) => {
+    await page.click(`#check-own .mg-views-chip >> nth=${nth} >> button`);
+    await page.waitForFunction((left) => document.querySelectorAll('#check-own .mg-views-chip').length === left, left, { timeout: 3000 }).catch(() => {});
+    return own();
+  };
+  const beside = await takeAway(1, 2);
+  said(beside.kept === '["any-of","unsaid"]' && beside.rows === '1002,1003', `a rule beside it taken away leaves it as it was (${beside.kept}; ${beside.rows})`);
+  const away = await takeAway(0, 1);
+  said(away.kept === '["unsaid"]' && away.rows === '1001,1002,1003', `its × takes it away and its rows come back (${away.rows})`);
+  await page.evaluate(() => (window.moonglassParts.preact.render(null, document.querySelector('#check-own')), document.querySelector('#check-own').remove()));
 
   said((await unreachable(page)).length === 0, 'every command of the demo has a key or the palette');
   said(errors.length === 0, `no page errors (${errors.join('; ') || 'none'})`);

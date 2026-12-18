@@ -6,7 +6,7 @@ import { test } from 'node:test';
 import { offersFound } from '../src/core/offers.ts';
 import { ADD_GROUP, filterOffers, groupClauses, groupOf, groupSaidOnly, offeredField, partSaid, sortOffers, STOP_SORTING, valueFor, waysOf, withoutPart, withPart } from '../src/core/viewpick.ts';
 import type { Filter } from '../src/core/views.ts';
-import { matchesFilter } from '../src/core/views.ts';
+import { matchesFilter, viewedSource } from '../src/core/views.ts';
 import type { Field } from '../src/core/windowed.ts';
 
 const FIELDS: Field[] = [
@@ -67,4 +67,37 @@ test('a rule with nothing typed in it is left out of its group, and a group of n
   const blank = { field: 'title', op: 'is', value: ' ' } as const;
   assert.deepEqual(groupSaidOnly({ join: 'any', rules: [blank, { field: 'total', op: 'is empty', value: 'left over' }] }), { join: 'any', rules: [{ field: 'total', op: 'is empty' }] });
   assert.equal(groupSaidOnly({ join: 'any', rules: [blank, { join: 'all', rules: [blank] }] }), null);
+});
+
+const OWN = { own: 'stage-any-of', says: 'Stage is any of paid, sent', with: ['paid', 'sent'] };
+
+test('a condition the kit does not know is said in the app’s words, and said to be there where it gives none (moonglass-234)', () => {
+  assert.equal(partSaid(OWN, FIELDS), 'Stage is any of paid, sent');
+  assert.equal(partSaid({ own: 'x' }, FIELDS), 'Another condition');
+  assert.equal(partSaid({ join: 'any', rules: [OWN, { field: 'total', op: '>', value: '40' }] }, FIELDS), 'Stage is any of paid, sent or Total > 40');
+  // One written as a rule with a way of the app's, or as nothing the kit has ever seen.
+  assert.equal(partSaid({ field: 'stage', op: 'any of', value: ['paid', 'sent'] } as never, FIELDS), 'Stage any of paid, sent');
+  assert.equal(partSaid({ anything: true } as never, FIELDS), 'Another condition');
+});
+
+test('a change beside it leaves it as it was, in a group’s builder too', () => {
+  const rule = { field: 'title', op: 'contains', value: 'a' } as const;
+  const filter = withPart(withPart(undefined, OWN), rule);
+  assert.equal(withPart(filter, { ...rule, value: 'b' }, 1).rules[0], OWN);
+  assert.equal(withoutPart(filter, 1).rules[0], OWN);
+  assert.deepEqual(withoutPart(filter, 0).rules, [rule]);
+  const several = { field: 'stage', op: 'any of', value: ['paid', 'sent'] } as never;
+  const group: Filter = { join: 'any', rules: [OWN, rule, several] };
+  assert.deepEqual(groupSaidOnly(groupOf(group.join, groupClauses(group))), group);
+});
+
+test('whether a row keeps to it is the source’s answer, and with none no row given is hidden', () => {
+  const rows = [{ title: 'a', stage: 'paid' }, { title: 'b', stage: 'new' }, { title: 'a', stage: 'sent' }];
+  const filter: Filter = { join: 'all', rules: [OWN, { field: 'title', op: 'is', value: 'a' }] };
+  const view = { id: 'v', name: 'V', shared: false, filter };
+  const source = { fields: FIELDS, count: () => rows.length, read: (from: number, to: number) => rows.slice(from, to) };
+  const names = (one: ReturnType<typeof viewedSource>) => one.read(0, one.count()).map((row) => row.stage);
+  assert.deepEqual(names(viewedSource({ ...source, holds: (row, rule) => (rule.with as string[]).includes(String(row.stage)) }, { ...view, filter: { join: 'all', rules: [OWN] } })), ['paid', 'sent']);
+  assert.deepEqual(names(viewedSource(source, view)), ['paid', 'sent']);
+  assert.equal(matchesFilter(rows[1]!, { join: 'all', rules: [{ field: 'stage', op: 'any of', value: ['paid'] } as never] }), true);
 });

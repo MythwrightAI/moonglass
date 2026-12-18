@@ -20,11 +20,31 @@ export interface Rule {
   value?: string;
 }
 
+/**
+ * A condition the kit does not know, the app's own (moonglass-234): "any of several", one of another table's. It is said over
+ * the rows in the app's words, taken away as any other and never changed; whether a row keeps to it is the app's to answer
+ * (`TableSource.holds`, or its server). Plain data, so a view with one is kept as any is.
+ */
+export interface OwnRule {
+  /** What the app knows it by. */
+  own: string;
+  /** The condition in words, as its chip says it: "Stage is any of paid, sent". */
+  says?: string;
+  /** Whatever else the app keeps with it. */
+  with?: unknown;
+}
+
 /** Rules (and filters within) joined by all of them or any of them. */
 export interface Filter {
   join: 'all' | 'any';
-  rules: readonly (Rule | Filter)[];
+  rules: readonly (Rule | Filter | OwnRule)[];
 }
+
+/** Whether a source's own condition keeps a row. */
+export type Holds = (row: Row, rule: OwnRule) => boolean;
+
+/** Whether a part of a filter is one the kit does not know: anything that is neither a rule of a field nor a filter. */
+export const isOwnRule = (one: Rule | Filter | OwnRule): one is OwnRule => !('field' in one) && !('rules' in one);
 
 export interface Sort {
   field: string;
@@ -64,13 +84,13 @@ export interface View {
   colours?: readonly ColourRule[];
 }
 
-const isFilter = (one: Rule | Filter): one is Filter => 'rules' in one;
+const isFilter = (one: Rule | Filter | OwnRule): one is Filter => 'rules' in one;
 const text = (value: Cell) => (value === null || value === undefined ? '' : String(value));
 const empty = (value: Cell) => value === null || value === undefined || value === '' || value === false;
 
 /** Whether a cell keeps to a rule: text compared without case, numbers and dates by their order. */
 export function keeps(value: Cell, rule: Rule): boolean {
-  const want = (rule.value ?? '').toLowerCase();
+  const want = String(rule.value ?? '').toLowerCase();
   const have = text(value).toLowerCase();
   const number = typeof value === 'number' ? value : Number.NaN;
   const wanted = Number(rule.value);
@@ -96,13 +116,19 @@ export function keeps(value: Cell, rule: Rule): boolean {
       return empty(value);
     case 'is not empty':
       return !empty(value);
+    // A way the kit does not know hides nothing here: who gave it says which rows there are, and it is said over them.
+    default:
+      return true;
   }
 }
 
-/** Whether a row keeps to a filter: all of its rules, or any (a filter with none keeps every row). */
-export function matchesFilter(row: Row, filter: Filter | undefined): boolean {
+/**
+ * Whether a row keeps to a filter: all of its rules, or any (a filter with none keeps every row). The app's own conditions are
+ * asked of `holds`; with none, the rows given are taken as those that keep to them.
+ */
+export function matchesFilter(row: Row, filter: Filter | undefined, holds?: Holds): boolean {
   if (!filter || !filter.rules.length) return true;
-  const each = (one: Rule | Filter) => (isFilter(one) ? matchesFilter(row, one) : keeps(row[one.field] ?? null, one));
+  const each = (one: Rule | Filter | OwnRule) => (isFilter(one) ? matchesFilter(row, one, holds) : isOwnRule(one) ? (holds?.(row, one) ?? true) : keeps(row[one.field] ?? null, one));
   return filter.join === 'all' ? filter.rules.every(each) : filter.rules.some(each);
 }
 
@@ -141,8 +167,8 @@ export type Shown = { at: number; row: Row } | { band: string; count: number };
  * says each row's group (`bandBy`, moonglass-105: a gallery's groups the app's, as Mythwright's mockups by the page each
  * is of), the bands are the app's, in the order the rows are given.
  */
-export function viewedRows(rows: readonly Row[], view: View, words = '', bandBy?: (row: Row) => string): Shown[] {
-  const kept = rows.map((row, at) => ({ at, row })).filter(({ row }) => matchesFilter(row, view.filter) && searched(row, words));
+export function viewedRows(rows: readonly Row[], view: View, words = '', bandBy?: (row: Row) => string, holds?: Holds): Shown[] {
+  const kept = rows.map((row, at) => ({ at, row })).filter(({ row }) => matchesFilter(row, view.filter, holds) && searched(row, words));
   const sorted = sortRows(kept, view.sorts);
   const by = view.group ? (row: Row) => text(row[view.group!] ?? null) : bandBy;
   if (!by) return sorted;
@@ -180,7 +206,9 @@ export function viewedFields(fields: readonly Field[], view: View): Field[] {
 /** A rule said as a chip says it: "Model is Coupe GT", "Due is empty". */
 export function ruleSaid(rule: Rule, fields: readonly Field[]): string {
   const name = fields.find((one) => one.id === rule.field)?.name ?? rule.field;
-  return rule.op === 'is empty' || rule.op === 'is not empty' ? `${name} ${rule.op}` : `${name} ${rule.op} ${rule.value ?? ''}`.trim();
+  // A way the kit does not know may have several values.
+  const value: unknown = rule.value;
+  return rule.op === 'is empty' || rule.op === 'is not empty' ? `${name} ${rule.op}` : `${name} ${rule.op} ${Array.isArray(value) ? value.join(', ') : (value ?? '')}`.trim();
 }
 
 /** A view's widths with one column's made `width`, or put back to the usual with `null`; none where no column has one. */
@@ -243,7 +271,7 @@ export function viewedSource(source: TableSource, view: View, words = '', bandBy
   let shown: Shown[] | null = null;
   // Each row's number among the rows of data, bands not counted.
   let numbers: (number | null)[] | null = null;
-  const now = () => (shown ??= viewedRows(source.read(0, source.count()), view, words, bandBy));
+  const now = () => (shown ??= viewedRows(source.read(0, source.count()), view, words, bandBy, source.holds && ((row, rule) => source.holds!(row, rule))));
   const numbered = () => {
     if (numbers) return numbers;
     let n = 0;

@@ -27,7 +27,7 @@ import { NOTHING_PICKED } from '../core/picking.ts';
 import { ask } from '../core/cells.ts';
 import { tooltip } from '../core/tooltip.ts';
 import { isKnown, listShows } from '../core/stands.ts';
-import { changed, drafted, OPS, ruleSaid, placedBeside, viewedFields, sameRows, viewedSource, withWidth } from '../core/views.ts';
+import { changed, drafted, isOwnRule, OPS, ruleSaid, placedBeside, viewedFields, sameRows, viewedSource, withWidth } from '../core/views.ts';
 import type { ViewEditing, ViewPart } from '../core/viewparts.ts';
 import { propertiesShown, shownSaid } from '../core/viewparts.ts';
 import type { FilterPart } from '../core/viewpick.ts';
@@ -459,13 +459,13 @@ export function TableViews({ app, source, label, views: given, onViews, onOpen, 
   const chips = (
     <>
     {parts.map((part, i) => (
-      <span key={`${isFilterGroup(part) ? 'group' : part.field}-${i}`} class="mg-views-chip">
+      <span key={`${isFilterGroup(part) ? 'group' : isOwnRule(part) ? `own-${part.own}` : part.field}-${i}`} class="mg-views-chip">
         {isFilterGroup(part) ? (
           <button type="button" class="mg-views-chip-word mg-views-chip-group" aria-haspopup="dialog" aria-expanded={false} {...tooltip(partSaid(part, fields))} onClick={(event) => ((partAnchor.current = event.currentTarget), setAsking({ step: 'group', group: part, at: i, back: false }))}>
             {partSaid(part, fields)}
           </button>
         ) : (
-          partSaid(part, fields)
+          <span class="mg-views-chip-group" {...(isOwnRule(part) ? tooltip(partSaid(part, fields)) : {})}>{partSaid(part, fields)}</span>
         )}
         <button type="button" aria-label={`Remove the ${isFilterGroup(part) ? 'group' : 'rule'} ${partSaid(part, fields)}`} onClick={() => change({ filter: withoutPart(shown.filter, i) })}>
           ×

@@ -9,7 +9,7 @@ import type { ComponentChildren } from 'preact';
 import { useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { focusLater } from '../core/keyboard.ts';
 import type { FilterPart } from '../core/viewpick.ts';
-import { filterOffers, groupClauses, groupOf, groupSaidOnly, offeredField, ruleIsSaid, ruleKept, sortOffers, valueFor, waysOf } from '../core/viewpick.ts';
+import { filterOffers, groupClauses, groupOf, groupSaidOnly, offeredField, partSaid, ruleIsKnown, ruleIsSaid, ruleKept, sortOffers, valueFor, waysOf } from '../core/viewpick.ts';
 import type { Filter, Op, Rule, Sort } from '../core/views.ts';
 import type { Field } from '../core/windowed.ts';
 import { Select } from './fields.tsx';
@@ -120,6 +120,8 @@ export function FilterPick({ asking, fields, markOf, onAsk, onDone, onClose }: P
         fresh={fresh}
         onChange={(join, parts) => onAsk({ ...asking, group: groupOf(join, parts) })}
         rule={(one, change, place) => {
+          // What the kit does not know is said and may be taken away: its boxes would be the app's (moonglass-234).
+          if (!('field' in one) || !ruleIsKnown(one)) return <p class="mg-view-own-rule">{partSaid('field' in one ? { ...one, op: one.op as Op } : one, fields)}</p>;
           const ways = (id: string) => waysOf(fields.find((field) => field.id === id));
           return <RuleBoxes rule={one} at={place} fields={fields.map((field) => ({ value: field.id, label: field.name }))} ops={ways(one.field)} onChange={(next) => change({ ...next, value: valueFor(ways(next.field).find((way) => way.id === next.op), next.value) })} />;
         }}

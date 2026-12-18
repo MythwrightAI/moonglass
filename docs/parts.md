@@ -319,6 +319,9 @@ const views: View[] = [
   columns and their order, and whether it is shared.
 - The views as tabs, each with its menu (rename, duplicate, share or keep, remove), + for a new one; a search; chips
   for the rules (+ Filter adds one, × takes it away, all or any), the sorts (a click turns one round) and the group.
+- A condition the kit does not know stands among a filter's rules as `{ own, says, with }` (moonglass-234): said over the rows in the
+  app's words, taken away as any other and never changed. `holds(row, rule)` on the source answers whether a row keeps to it; a
+  source whose server shows views is handed it in the view.
 - Filter and Sort begin with the column (moonglass-223): a list of them under a box to type in, each with its kind's mark or the one
   `columnMenu.mark` says, then the rule or which way; Esc goes back a step. "Add a filter group" opens a `FilterBuilder`, and a
   group is a chip that says it (`partSaid`) and opens it again.

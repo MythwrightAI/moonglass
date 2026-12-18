@@ -99,7 +99,16 @@
   justify-self: end;
 }
 
-/* A group as a chip: its words, however many, on one line, pressed to change it. */
+/* A condition of the app's own among a group's lines: its words, as tall as the boxes beside it. */
+.mg-view-own-rule {
+  display: flex;
+  align-items: center;
+  min-height: calc(28px * var(--mg-tall));
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+/* A part as a chip: its words, however many, on one line; a group's are pressed to change it. */
 .mg-views-chip .mg-views-chip-group {
   max-width: 360px;
   overflow: hidden;
