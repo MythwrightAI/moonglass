@@ -71,6 +71,11 @@
   right: 28px;
 }
 
+/* The look's own ink, over the paper's: the button's ground is the look's. */
+.demo-boards-page .demo-boards-dye {
+  color: var(--mg-text);
+}
+
 .demo-boards-over {
   position: relative;
 }

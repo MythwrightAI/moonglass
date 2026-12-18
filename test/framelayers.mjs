@@ -45,25 +45,33 @@ async function showing(page, want, x, y, timeout = 10_000) {
 const widthIs = (page, width) =>
   page.waitForFunction(([shirt, width]) => document.querySelector(shirt)?.width === width, [SHIRT, width], { timeout: 10_000 }).then(() => true, () => false);
 
-/** Until `least` layers or more are on the page and each holds pixels where it is in the stage, and one pixel where not. */
-const heldInSight = (page, least) =>
-  page
-    .waitForFunction(
-      ([stage, layer, least]) => {
-        const room = document.querySelector(stage).getBoundingClientRect();
-        const all = [...document.querySelectorAll(layer)].map((one) => {
-          const box = one.getBoundingClientRect();
-          // One whose edge is on the stage's is taken either way.
-          const [x, y] = [Math.min(box.right, room.right) - Math.max(box.left, room.left), Math.min(box.bottom, room.bottom) - Math.max(box.top, room.top)];
-          return { seen: x > 1 && y > 1, out: x < -1 || y < -1, held: one.width > 1 };
-        });
-        const ok = all.filter((one) => one.seen).length >= least && all.every((one) => (one.seen ? one.held : one.out ? !one.held : true));
-        return ok ? { all: all.length, held: all.filter((one) => one.held).length } : null;
-      },
-      [STAGE, LAYER, least],
-      { timeout: 20_000 },
-    )
-    .then((got) => got.jsonValue(), () => null);
+/**
+ * The layers on the page against what is seen of them: how many there are, hold pixels and are in the stage, and of each
+ * fault how many. One in the stage holds a picture of the size it is seen, so a zoom has rested and been drawn; one out of
+ * it holds a single pixel, whether it left or was never in sight.
+ */
+const layersNow = ([stage, layer]) => {
+  const room = document.querySelector(stage).getBoundingClientRect();
+  const all = [...document.querySelectorAll(layer)].map((one) => {
+    const box = one.getBoundingClientRect();
+    // One whose edge is on the stage's is taken either way.
+    const [x, y] = [Math.min(box.right, room.right) - Math.max(box.left, room.left), Math.min(box.bottom, room.bottom) - Math.max(box.top, room.top)];
+    const sized = Math.abs(one.width - box.width * devicePixelRatio) <= 1 && Math.abs(one.height - box.height * devicePixelRatio) <= 1;
+    return { seen: x > 1 && y > 1, out: x < -1 || y < -1, held: one.width * one.height > 1, sized };
+  });
+  const count = (is) => all.filter(is).length;
+  return { all: all.length, held: count((one) => one.held), seen: count((one) => one.seen), unsized: count((one) => one.seen && !(one.held && one.sized)), kept: count((one) => one.out && one.held) };
+};
+/** Until `least` layers or more are in sight and none is at fault; what there was at the end where that never comes. */
+async function heldInSight(page, least, timeout = 20_000) {
+  const ends = Date.now() + timeout;
+  for (;;) {
+    const now = await page.evaluate(layersNow, [STAGE, LAYER]);
+    const ok = now.seen >= least && !now.unsized && !now.kept;
+    if (ok || Date.now() >= ends) return { ...now, ok, words: `${now.held} of ${now.all} on the page hold pixels, ${now.seen} in sight, ${now.unsized} of those not drawn at their size, ${now.kept} out of sight still holding` };
+    await frames2(page);
+  }
+}
 
 for (const run of RUNS) {
   const browser = await launch({ webgpu: true });
@@ -102,11 +110,11 @@ for (const run of RUNS) {
     await page.mouse.wheel(3400, 0);
     await page.waitForFunction((shirt) => !document.querySelector(shirt), SHIRT, { timeout: 10_000 }).catch(() => {});
     const panned = await heldInSight(page, 4);
-    said(panned && panned.held < panned.all, `${run.title}: after a pan only the layers in sight hold pixels (${panned ? `${panned.held} of ${panned.all} on the page` : 'not so'})`);
+    said(panned.ok && panned.held < panned.all, `${run.title}: after a pan only the layers in sight hold pixels (${panned.words})`);
 
     await page.keyboard.press('0');
     const whole = await heldInSight(page, 201);
-    said(whole?.held === 201, `${run.title}: the whole board shown, its 201 layers are drawn by the one device (${whole?.held ?? 'not so'})`);
+    said(whole.ok && whole.held === 201, `${run.title}: the whole board shown, its 201 layers are drawn by the one device (${whole.words})`);
 
     await frames2(page);
     const { asked } = await framesAsked(page, 500);

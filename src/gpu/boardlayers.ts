@@ -1,11 +1,11 @@
 // A board's GPU layers (decisions 0111 and 0193): canvases among its frames' HTML, every one drawn by one device. Which
 // are set up, let go of and drawn is `planLayers` (core/framelayers.ts); here it is done. A layer in sight has its canvas
 // configured from the device, and one that leaves gives back its surface and its pixels, so what the GPU holds is bounded
-// by the window. A zoom under way scales the pictures there are; once it has rested they are drawn again at their size, a
+// by the window; a canvas begins with 300 by 150 of them, so one put on the board is emptied first. A zoom under way scales the pictures there are; once it has rested they are drawn again at their size, a
 // slice a frame, each begun when the one before it is done and as large as the last ones say fits (core/settling.ts).
 //
-// It draws in the app's frame scheduler and asks for a frame only when something changed: a board that stands still asks
-// for none. The device is opened with the first layer, and opened again where it is lost.
+// It draws in the app's frame scheduler and asks for a frame only when something changed or is still to be drawn: a board
+// that stands still asks for none, nor does the GPU's word that the last slice is done. The device is opened with the first layer, and opened again where it is lost.
 //
 // WebGPU, else the 2D canvas. WebGL2 has no device apart from a canvas's context and a browser keeps about sixteen of
 // those, so it is passed over until the way 0111 recommends for it (one context, its pictures copied out) is measured.
@@ -80,6 +80,22 @@ async function openDevice(ask: AcquireAsk = {}): Promise<SharedDevice> {
   }
 }
 
+/** Whether the board is seen as it was: its page drawn anew, with nothing moved. */
+function sameSeen(a: BoardSeen, b: BoardSeen): boolean {
+  if (a.width !== b.width || a.height !== b.height || a.ratio !== b.ratio || a.frames.length !== b.frames.length) return false;
+  if (a.view.x !== b.view.x || a.view.y !== b.view.y || a.view.scale !== b.view.scale) return false;
+  return a.frames.every(({ id, box }, i) => {
+    const other = b.frames[i]!;
+    return id === other.id && box.x === other.box.x && box.y === other.box.y && box.width === other.box.width && box.height === other.box.height;
+  });
+}
+
+/** Gives back a canvas's pixels. */
+const empty = (canvas: HTMLCanvasElement) => {
+  canvas.width = 1;
+  canvas.height = 1;
+};
+
 const later = (ms: number, work: () => void) => {
   const timer = setTimeout(work, ms);
   return () => clearTimeout(timer);
@@ -101,6 +117,8 @@ export function boardLayers(frames: FrameScheduler, { ask, report, open = () => 
   let dirty = false;
   // The slice under way, if one is; a device lost leaves it unheard.
   let slice: object | null = null;
+  // Whether there is more to draw once it is done: what did not fit it, or came due meanwhile.
+  let more = false;
   let pace: Pace = SETTLE.start;
 
   const wake = () => {
@@ -123,6 +141,8 @@ export function boardLayers(frames: FrameScheduler, { ask, report, open = () => 
         shared = null;
         slice = null;
         devices.clear();
+        // Its pictures went with it; emptied here, for one that leaves sight meanwhile is held no more.
+        for (const id of held.keys()) empty(put.get(id)!.canvas);
         held.clear();
         await lost.again;
         got.dispose();
@@ -173,8 +193,13 @@ export function boardLayers(frames: FrameScheduler, { ask, report, open = () => 
     changed.clear();
     plan.gone.forEach(letGo);
     for (const one of plan.now) paint(on, one);
-    if (!plan.later.length || slice) return;
-    const { now: drawn } = sliceOf(plan.later, pace);
+    if (!plan.later.length) return;
+    if (slice) {
+      more = true;
+      return;
+    }
+    const { now: drawn, left } = sliceOf(plan.later, pace);
+    more = left.length > 0;
     const mine = (slice = {});
     const began = now();
     for (const one of drawn) paint(on, one);
@@ -184,7 +209,7 @@ export function boardLayers(frames: FrameScheduler, { ask, report, open = () => 
       if (slice !== mine) return;
       slice = null;
       pace = paceAfter(pace, drawn, now() - began);
-      wake();
+      if (more) wake();
     };
     void done.then(over, over);
   });
@@ -197,6 +222,7 @@ export function boardLayers(frames: FrameScheduler, { ask, report, open = () => 
         devices.delete(layer.id);
         held.delete(layer.id);
       }
+      if (was?.canvas !== layer.canvas) empty(layer.canvas);
       put.set(layer.id, layer);
       void openOnce();
       wake();
@@ -211,6 +237,7 @@ export function boardLayers(frames: FrameScheduler, { ask, report, open = () => 
       wake();
     },
     look(next) {
+      if (seen && sameSeen(seen, next)) return;
       if (seen && seen.view.scale !== next.view.scale) {
         moving?.();
         moving = after(LAYERS.rest, () => {

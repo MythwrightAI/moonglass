@@ -15,11 +15,14 @@ const heard = async () => {
   for (let i = 0; i < 12; i += 1) await Promise.resolve();
 };
 
-function bench() {
+/** `gpu` gives the device a queue that has done its work only as `finish` says so, as WebGPU's does, frames later. */
+function bench({ gpu = false } = {}) {
   let due: ((now: number) => void) | null = null;
   let time = 0;
   const timers: { at: number; work: () => void; off: boolean }[] = [];
   const frames = new FrameScheduler({ frame: (work) => ((due = work), 1), cancel: () => (due = null) });
+  const working: (() => void)[] = [];
+  const queue = { onSubmittedWorkDone: () => new Promise<void>((done) => working.push(done)) };
   const opened: { lose: () => void; live: Set<Loose>; disposed: boolean }[] = [];
   const open = async (): Promise<SharedDevice> => {
     const live = new Set<Loose>();
@@ -32,7 +35,7 @@ function bench() {
       name: 'WebGPU',
       reason: 'WebGPU',
       lost,
-      raw: null,
+      raw: gpu ? { device: { queue } } : null,
       configure: (canvas: Loose) => {
         live.add(canvas);
         return {
@@ -63,6 +66,11 @@ function bench() {
     opened,
     said,
     asks: () => due !== null,
+    /** The GPU has done all it was given. */
+    async finish() {
+      for (const done of working.splice(0)) done();
+      await heard();
+    },
     /** Draws the frame asked for, if one is, and lets what it began be heard. */
     async frame() {
       const work = due;
@@ -217,4 +225,96 @@ test('no device to be had is said, and once put away nothing more is drawn', asy
   await heard();
   await b.still();
   assert.deepEqual([drawn.length, b.opened[0]!.disposed], [0, true], 'a device that came too late is let go of');
+});
+
+test('a layer on the page and never yet in sight holds no pixels, though a canvas begins with 300 by 150', async () => {
+  const b = bench();
+  const drawn: string[] = [];
+  const canvas = canvasOf();
+  b.engine.put(layer(canvas, drawn));
+  b.engine.look(look(5000));
+  await heard();
+  await b.still();
+  assert.deepEqual([canvas.width, canvas.height, drawn.length], [1, 1, 0]);
+});
+
+test('drawn again after a zoom, the board asks for no frame more once the GPU has done it', async () => {
+  const b = bench({ gpu: true });
+  const drawn: string[] = [];
+  b.engine.put(layer(canvasOf(), drawn));
+  b.engine.look(look(0));
+  await heard();
+  await b.still();
+  b.engine.look(look(0, 2));
+  await b.still();
+  b.pass(LAYERS.rest);
+  await b.still();
+  assert.deepEqual(drawn, ['a 200x100', 'a 400x200']);
+  await b.finish();
+  assert.equal(b.asks(), false);
+});
+
+test('what does not fit a slice is drawn once the GPU has done the one before, and then no frame is asked for', async () => {
+  const b = bench({ gpu: true });
+  const drawn: string[] = [];
+  const box = { x: 0, y: 0, width: 1000, height: 1000 };
+  for (const id of ['a', 'b']) b.engine.put(layer(canvasOf(), drawn, id, { box }));
+  b.engine.look(look(0));
+  await heard();
+  await b.still();
+  b.engine.look(look(0, 2));
+  await b.still();
+  b.pass(LAYERS.rest);
+  await b.still();
+  assert.deepEqual(drawn.slice(2), ['a 2000x2000'], 'one alone fills the slice');
+  await b.finish();
+  await b.still();
+  assert.deepEqual(drawn.slice(2), ['a 2000x2000', 'b 2000x2000']);
+  await b.finish();
+  assert.equal(b.asks(), false);
+});
+
+test('a zoom that rests while a slice is with the GPU is drawn after it', async () => {
+  const b = bench({ gpu: true });
+  const drawn: string[] = [];
+  b.engine.put(layer(canvasOf(), drawn));
+  b.engine.look(look(0));
+  await heard();
+  await b.still();
+  for (const scale of [2, 3]) {
+    b.engine.look(look(0, scale));
+    await b.still();
+    b.pass(LAYERS.rest);
+    await b.still();
+  }
+  assert.deepEqual(drawn, ['a 200x100', 'a 400x200']);
+  await b.finish();
+  await b.still();
+  assert.deepEqual(drawn, ['a 200x100', 'a 400x200', 'a 600x300']);
+});
+
+test('the same board seen again, as each drawing of the page says it, asks for no frame', async () => {
+  const b = bench();
+  b.engine.put(layer(canvasOf(), []));
+  b.engine.look(look(0));
+  await heard();
+  await b.still();
+  b.engine.look(look(0));
+  assert.equal(b.asks(), false);
+  b.engine.look(look(0, 1, 1, [{ id: 'f', box: { x: 10, y: 0, width: 400, height: 300 } }]));
+  assert.equal(b.asks(), true, 'a frame moved is another board');
+});
+
+test('a layer that leaves sight while a lost device is opened again gives back its pixels too', async () => {
+  const b = bench();
+  const canvas = canvasOf();
+  b.engine.put(layer(canvas, []));
+  b.engine.look(look(0));
+  await heard();
+  await b.still();
+  b.opened[0]!.lose();
+  b.engine.look(look(5000));
+  await heard();
+  await b.still();
+  assert.deepEqual([canvas.width, canvas.height], [1, 1]);
 });
