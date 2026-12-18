@@ -98,6 +98,7 @@
 @import './print.css';
 @import './placemap.css';
 @import './framemap.css';
+@import './framecanvas.css';
 @import './backdropcontrols.css';
 @import './preview.css';
 @import './amounts.css';

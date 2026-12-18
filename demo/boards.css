@@ -1,0 +1,78 @@
+/* The demo's Boards: a bar over a FrameCanvas that fills the rest. */
+.demo-boards {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.demo-boards-bar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 6px 12px;
+  border-bottom: 1px solid var(--mg-line);
+}
+
+.demo-boards-zoom,
+.demo-boards-chosen {
+  color: var(--mg-dim);
+  font-variant-numeric: tabular-nums;
+}
+
+.demo-boards-bar > button {
+  margin-left: auto;
+}
+
+.demo-boards-room {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+}
+
+/* The frames' own pages: light paper whatever the look, as a page designed for the web. */
+.demo-boards-page {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  height: 100%;
+  padding: 20px;
+  background: #fff;
+  color: #1f2328;
+  font-family: var(--mg-font);
+  font-size: 14px;
+}
+
+.demo-boards-page h2 {
+  margin: 0;
+  font-size: 18px;
+}
+
+.demo-boards-page label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.demo-boards-page input {
+  padding: 6px 8px;
+  border: 1px solid #c9ced6;
+  font: inherit;
+}
+
+.demo-boards-picture {
+  flex: 1;
+  background: linear-gradient(135deg, #dfe7f1, #c3d3e6);
+}
+
+.demo-boards-brand {
+  background: #fdf2e3;
+}
+
+.demo-boards-small {
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  background: #eef0f5;
+  font-size: 12px;
+}

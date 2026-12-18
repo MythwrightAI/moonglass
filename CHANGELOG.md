@@ -4,6 +4,19 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.249.0 (2026-12-17)
+
+- **`FrameCanvas`, an endless board of frames, each the app's own HTML** (moonglass-12, its first part; decision 0192,
+  proposed): panned and zoomed by `navigate`; a press chooses a frame (Shift adds), a drag carries what is chosen and a
+  handle resizes it, snapped onto the other frames with the guides and gaps of `CanvasMarks`; the arrows, Tab along the
+  frames, Esc, F and 0; rulers; only the frames in sight drawn. Every change is told the app (`onChange`) and shown where
+  it was put until answered: a sentence refuses it and the frames go back, as does a failure, whatever it carries. A
+  frame's own fields and buttons keep their presses. What is moved again before the answer goes on from where it is
+  seen. `data-waiting` on its root counts the changes not yet standing.
+- `core/frameboard.ts`: the board's rules, pure (`inSight`, `frameAt`, `chosenBy`, `movedBy`, `resizedBy`, `nudged`,
+  `changesOf`, `rulerTicks`, `refusalOf`), offered from the index.
+- The demo's Boards (Open view: Boards); `test/framecanvas.mjs` with the shot `frame-canvas`.
+
 ## 0.248.0 (2026-12-17)
 
 - **A `MentionChip` of a page or a card grows stronger as it is pointed at** (moonglass-179): its two greys were the

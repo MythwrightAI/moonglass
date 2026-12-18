@@ -1,0 +1,197 @@
+/* FrameCanvas (decision 0068, moonglass-12): an endless board of frames, each the app's own HTML. It fills the box it is
+   put in, which the app sizes: the rulers along its top and left (20 px), the stage under them on the page's ground.
+   A frame's name stands over its top left at 11 px whatever the zoom (`--mg-zoom`), in the pick's blue while it is
+   chosen. Square corners as the look says; nothing tiered, nothing moves but what the person moves. */
+.mg-framecanvas {
+  --mg-zoom: 1;
+  --mg-ruler: 20px;
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template: 0 1fr / 0 1fr;
+  background: var(--mg-bg);
+  color: var(--mg-text);
+  overflow: hidden;
+}
+
+.mg-framecanvas.has-rulers {
+  grid-template: var(--mg-ruler) 1fr / var(--mg-ruler) 1fr;
+}
+
+.mg-framecanvas-corner {
+  grid-area: 1 / 1;
+  border-right: 1px solid var(--mg-line);
+  border-bottom: 1px solid var(--mg-line);
+  background: var(--mg-panel-solid);
+}
+
+.mg-framecanvas-ruler {
+  position: relative;
+  overflow: hidden;
+  background: var(--mg-panel-solid);
+  color: var(--mg-dim);
+  font-family: var(--mg-font);
+  font-size: max(var(--mg-least, 12px), calc(10px * var(--mg-size, 1)));
+  font-variant-numeric: tabular-nums;
+}
+
+.mg-framecanvas-ruler.is-x {
+  grid-area: 1 / 2;
+  border-bottom: 1px solid var(--mg-line);
+}
+
+.mg-framecanvas-ruler.is-y {
+  grid-area: 2 / 1;
+  border-right: 1px solid var(--mg-line);
+}
+
+.mg-framecanvas-span {
+  position: absolute;
+  background: color-mix(in srgb, var(--mg-pick) 22%, transparent);
+}
+
+.mg-framecanvas-ruler.is-x .mg-framecanvas-span {
+  top: 0;
+  bottom: 0;
+}
+
+.mg-framecanvas-ruler.is-y .mg-framecanvas-span {
+  left: 0;
+  right: 0;
+}
+
+.mg-framecanvas-tick {
+  position: absolute;
+  background: var(--mg-line);
+}
+
+.mg-framecanvas-ruler.is-x .mg-framecanvas-tick {
+  bottom: 0;
+  width: 1px;
+  height: 4px;
+}
+
+.mg-framecanvas-ruler.is-y .mg-framecanvas-tick {
+  right: 0;
+  height: 1px;
+  width: 4px;
+}
+
+.mg-framecanvas-ruler.is-x .mg-framecanvas-tick.is-major {
+  height: 100%;
+}
+
+.mg-framecanvas-ruler.is-y .mg-framecanvas-tick.is-major {
+  width: 100%;
+}
+
+.mg-framecanvas-number {
+  position: absolute;
+  white-space: nowrap;
+  line-height: 1;
+}
+
+.mg-framecanvas-ruler.is-x .mg-framecanvas-number {
+  left: 3px;
+  top: 3px;
+}
+
+/* Along the left the numbers are read turned, as a ruler's are. */
+.mg-framecanvas-ruler.is-y .mg-framecanvas-number {
+  left: 3px;
+  top: 3px;
+  writing-mode: vertical-rl;
+  transform: rotate(180deg);
+}
+
+.mg-framecanvas-stage {
+  grid-area: 2 / 2;
+  position: relative;
+  overflow: hidden;
+  outline: none;
+  touch-action: none;
+}
+
+.mg-framecanvas-stage:focus-visible {
+  box-shadow: var(--mg-focus-glow-inset, inset 0 0 0 2px var(--mg-pick));
+}
+
+.mg-framecanvas-world {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform-origin: 0 0;
+}
+
+.mg-framecanvas-frame {
+  position: absolute;
+  box-sizing: border-box;
+  background: var(--mg-raised-solid, #fff);
+  box-shadow: 0 0 0 calc(1px / var(--mg-zoom)) var(--mg-line);
+}
+
+.mg-framecanvas-face {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+
+.mg-framecanvas-name {
+  position: absolute;
+  left: 0;
+  bottom: 100%;
+  max-width: calc(100% * var(--mg-zoom));
+  padding-bottom: 4px;
+  transform: scale(calc(1 / var(--mg-zoom)));
+  transform-origin: 0 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--mg-dim);
+  font-family: var(--mg-font);
+  font-size: max(var(--mg-least, 12px), calc(11px * var(--mg-size, 1)));
+  line-height: 1.2;
+  cursor: default;
+  user-select: none;
+}
+
+.mg-framecanvas-frame.is-chosen > .mg-framecanvas-name {
+  color: var(--mg-pick);
+}
+
+.mg-framecanvas-stage.mg-dragging,
+.mg-framecanvas-stage.mg-dragging * {
+  cursor: grabbing;
+}
+
+.mg-framecanvas-said {
+  position: absolute;
+  left: calc(var(--mg-ruler) + 12px);
+  right: 12px;
+  bottom: 12px;
+  margin: 0;
+  pointer-events: none;
+  font-family: var(--mg-font);
+  font-size: calc(12.5px * var(--mg-size, 1));
+}
+
+.has-rulers > .mg-framecanvas-said {
+  left: calc(var(--mg-ruler) + 12px);
+}
+
+.mg-framecanvas-said .is-refused {
+  display: inline-block;
+  padding: 4px 8px;
+  background: var(--mg-panel-solid);
+  border: 1px solid var(--mg-line);
+  color: var(--mg-error);
+}
+
+.mg-framecanvas-said .is-quiet {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

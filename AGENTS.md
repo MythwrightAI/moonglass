@@ -549,6 +549,10 @@ pointed at),
 way and a count, the next level grown out of them with the frames where the blocks stood and the arrows at their edges, a part's
 own lit as it is pointed at, a block opened alone by Enter with the others beside it, the arrows, Esc, = and 0, at once with
 motion off, three hundred cards opened and panned, their frames held to sixty a second with `--measure`; the shot `frame-map`),
+`node test/framecanvas.mjs` (the Boards: an endless board of frames drawn as their own HTML, only those in sight, a press
+choosing one with its handles and a field in it keeping its press, a frame carried onto another's edge with the guide and
+kept once the app answers, one put left of the edge refused in the app's sentence and gone back, a resize from a handle, a
+locked frame not moved, the arrows, Shift, Tab and Esc, 0 showing the whole board, the rulers; the shot `frame-canvas`),
 `node test/frozen.mjs` (a table frozen up to a column: what stays and what passes under it unseen, widened, by the keys, in a
 narrow room, undone; the shot `frozen-columns`),
 `node test/narrow.mjs` (the dock from 1440 to 600 px: the middle's least, panels giving way and put away, shown over it by a mark
@@ -563,7 +567,7 @@ a page to the dock's edges, and the Inbox's count gone once read; the shot `fram
 `node test/desktop.mjs` (the frame's desktop chrome as the desktop window frames the demo: nothing in a browser, the
 top claimed, the three buttons flush with the corner and no Tab stops, the palette's commands for them, drag regions, edges, maximised, macOS's room kept; and what the window adds to the page: links handed outside by a press alone, full screen and a file saved said, with the folder the person chose or that it stayed in Downloads) and
 `node test/shots.mjs` (the tabs in every look and the starter, into `docs/shots/`; look at them, and commit them).
-All one hundred and ninety-two use `src/check/browser.mjs`.
+All one hundred and ninety-three use `src/check/browser.mjs`.
 
 **Shots are held to baselines** (0026): every shot a check takes is compared with its baseline in
 `docs/shots/baseline/` as a person sees it (anti-aliasing forgiven, canvases and running figures hidden), and the
@@ -595,7 +599,7 @@ never a deletion.
 - **Tiers on everything** (0008, 0004): a component's costly look is a token `src/styles/tiered.css` draws at `full` only, set by a look;
   calm motion (`data-motion="calm"`) makes every change instant on any tier.
 - **A dialog is registered** (0023): `app.dialogs` with its sections, drawn by `Workbench`, or `Dialog` for state the
-  app keeps; its sections as a whole page are `addSettingsPage` (0060), as Mythwright's System with `look: 'page'` (0127), a section's own `mark`, words beside its title `said` and several `panels` its data (0150). Colours of one's own are worn by `wearOwnColours` over the look in use, a loading screen is `.mg-booting` in the page and `booted()`, a find box over grouped offers is `FindOffers`, the dock's tabs one width by `tab-sizing` with a + where the app registers `tabs.new` and its lines in every tab's menu by `app.tabLines`, a column's menu's lines the app's by `columnMenu.lines`, a linked row a chip by a field's `kind: 'link'` (0151). A view is printed as it is seen by `printElement`, and labels several to a sheet are a `LabelSheet` (moonglass-165). **A map of places is a `PlaceMap`**, fetching nothing: its tiles only those the app names, with whose they are (0188). **A map of frames that hold things is a `FrameMap`** of what `layLevel` or `layAlone` laid, opened in place, its faces the app's (0191). **A thing is named by `tooltip()`** (a native `title` is drawn by the kit too); a row of choices glides
+  app keeps; its sections as a whole page are `addSettingsPage` (0060), as Mythwright's System with `look: 'page'` (0127), a section's own `mark`, words beside its title `said` and several `panels` its data (0150). Colours of one's own are worn by `wearOwnColours` over the look in use, a loading screen is `.mg-booting` in the page and `booted()`, a find box over grouped offers is `FindOffers`, the dock's tabs one width by `tab-sizing` with a + where the app registers `tabs.new` and its lines in every tab's menu by `app.tabLines`, a column's menu's lines the app's by `columnMenu.lines`, a linked row a chip by a field's `kind: 'link'` (0151). A view is printed as it is seen by `printElement`, and labels several to a sheet are a `LabelSheet` (moonglass-165). **A map of places is a `PlaceMap`**, fetching nothing: its tiles only those the app names, with whose they are (0188). **A map of frames that hold things is a `FrameMap`** of what `layLevel` or `layAlone` laid, opened in place, its faces the app's (0191). **An endless board of frames, each the app's own HTML, is a `FrameCanvas`**, every change told the app and answered by it, its rules in `core/frameboard.ts` (0068, 0192). **A thing is named by `tooltip()`** (a native `title` is drawn by the kit too); a row of choices glides
   with `Glide` (every tab and section list has one mark that glides, 0047; `useGlide` for a row of a part's own), the
   keyboard drawn on the mark with `focus` where the choice follows the keys (0162). **Keyboard focus is a glow**,
   `--mg-focus-glow` (`--mg-focus-glow-inset` inside a box), a plain ring at flat and in forced colours; a part with a

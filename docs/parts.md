@@ -2817,3 +2817,34 @@ const laid = alone ? layAlone(things, links, alone, sizes) : layLevel(things, li
   box to box, Enter opens, Esc and Backspace go out; = − 0 and the wheel zoom and pan as every surface.
 
 `test/framemap.mjs`; the shot `frame-map`.
+
+## An endless board of frames
+
+```tsx
+<div style={{ position: 'relative', height: 600 }}>
+  <FrameCanvas app={app} label="Shop board" frames={frames} face={(frame) => <Page id={frame.id} />}
+    chosen={chosen} onChoose={setChosen} onChange={(changes) => save(changes)} />
+</div>
+```
+
+- A frame is its `id`, its `box` on the board in the board's pixels, its `name` and, where it may not be moved or resized,
+  `locked`. `face` draws it as the app's own HTML: a web page, never a picture of one, its own controls keeping their
+  presses.
+- A press chooses a frame (Shift adds or takes away; a press on its name too); the ground lets the choice go. A drag
+  carries what is chosen, a handle resizes the one chosen, each brought onto the other frames' edges and middles within six
+  pixels of the screen with the guides and the room to them shown (`CanvasMarks`, `core/snapping.ts`). The arrows move what
+  is chosen a pixel, Shift ten; Tab goes from frame to frame, choosing each and bringing it into view, and out past the
+  last; Esc puts a drag back, then lets the choice go; F frames what is chosen, 0 the whole board; the wheel, a drag on the
+  ground and Space held pan, = − and Ctrl with the wheel zoom.
+- It keeps no frame of its own: what is moved is shown where it was put and told the app (`onChange`, a `FrameChange` each,
+  only what changed). The answer may come later: nothing keeps it, a sentence refuses it, when the frames go back to
+  where the app has them and the sentence is said under the board in the error ink. A failure (a promise rejected, or
+  `onChange` throwing) refuses too, in its words where it has them (`refusalOf`). The root's `data-waiting` says how many
+  changes still wait to stand where the app has them, for a check or a test to wait on.
+- Only the frames in sight, and a margin round them, are drawn (`inSight`). Rulers along the top and left say where the view
+  stands, what is chosen marked along them; `rulers={false}` leaves them out. `onView` is told the zoom and how to show the
+  whole board. It fills the box it is put in, which the app sizes.
+- The board's rules are pure in `core/frameboard.ts` (`movedBy`, `resizedBy`, `nudged`, `chosenBy`, `changesOf`,
+  `rulerTicks`), for an app that draws a board of its own.
+
+`test/framecanvas.mjs`; the shot `frame-canvas`.

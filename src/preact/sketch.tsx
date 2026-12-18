@@ -148,7 +148,7 @@ function Drawn({ shape, corners, pending }: { shape: SketchShape; corners: numbe
 /**
  * A slate to draw a sketch on: lines, boxes, words and colours, told to the app as plain shapes.
  * @panel
- * @also whiteboard, drawing, shapes, doodle, canvas I draw on
+ * @also whiteboard, drawing, shapes, doodle, canvas I draw on, pictures placed and moved on it
  */
 export function SketchCanvas({ width, height, shapes: given, onChange, onRefused, app, grid: square = 8, gridShown = false, corners = 0, label = 'Sketch', swatches, control, class: own }: SketchCanvasProps) {
   const slate = { width, height };
