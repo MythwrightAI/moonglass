@@ -44,6 +44,8 @@ export interface View {
   hidden?: readonly string[];
   /** The columns' order, by id; those not named after, in the table's order. */
   order?: readonly string[];
+  /** Columns made wider or narrower by hand, by id; those not named, as wide as their field or the table says (moonglass-219). */
+  widths?: Readonly<Record<string, number>>;
   /** How the rows are shown: a table where none is said (decision 0036). */
   layout?: ViewLayout;
   /** A body the app draws in place of a layout (a form), by the name the app gave it (`TableViews`' `bodies`, 0077). */
@@ -181,18 +183,34 @@ export function ruleSaid(rule: Rule, fields: readonly Field[]): string {
   return rule.op === 'is empty' || rule.op === 'is not empty' ? `${name} ${rule.op}` : `${name} ${rule.op} ${rule.value ?? ''}`.trim();
 }
 
+/** A view's widths with one column's made `width`, or put back to the usual with `null`; none where no column has one. */
+export function withWidth(widths: View['widths'], field: string, width: number | null): View['widths'] {
+  const next = { ...widths };
+  if (width === null) delete next[field];
+  else next[field] = width;
+  return Object.keys(next).length ? next : undefined;
+}
+
+/** Whether two views show the same rows and columns in the same way but for how wide: their rows need not be read again. */
+export function sameRows(one: View, other: View): boolean {
+  if (one === other) return true;
+  const names = new Set([...Object.keys(one), ...Object.keys(other)]) as Set<keyof View>;
+  names.delete('widths');
+  return [...names].every((name) => one[name] === other[name]);
+}
+
 /** A change to a view: for a shared one, made as a person's draft; for a private one, made to it. */
 export function changed(view: View, draft: View | undefined, change: Partial<View>): { view: View; draft: View | undefined } {
   if (!view.shared) return { view: { ...view, ...change }, draft: undefined };
   return { view, draft: { ...(draft ?? view), ...change } };
 }
 
-/** Whether a draft differs from its shared view in what it shows, its figures under the columns and its frozen ones too (gap 308). */
+/** Whether a draft differs from its shared view in what it shows, its figures under the columns, its frozen ones and their widths too (gap 308, moonglass-219). */
 export function drafted(view: View, draft: View | undefined): boolean {
   if (!draft) return false;
-  // Figures by column, in one order whichever was chosen first; a column with none is as no figure at all.
-  const figures = (one: View) => Object.entries(one.totals ?? {}).filter(([, total]) => total).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
-  const shape = (one: View) => JSON.stringify([one.filter ?? null, one.sorts ?? [], one.group ?? null, one.hidden ?? [], one.order ?? [], one.layout ?? 'table', one.title ?? null, one.date ?? null, one.colours ?? [], figures(one), one.frozen ?? null]);
+  // Figures and widths by column, in one order whichever was chosen first; a column with none is as no figure at all.
+  const byColumn = (said: Readonly<Record<string, unknown>> | undefined) => Object.entries(said ?? {}).filter(([, one]) => one).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
+  const shape = (one: View) => JSON.stringify([one.filter ?? null, one.sorts ?? [], one.group ?? null, one.hidden ?? [], one.order ?? [], one.layout ?? 'table', one.title ?? null, one.date ?? null, one.colours ?? [], byColumn(one.totals), one.frozen ?? null, byColumn(one.widths)]);
   return shape(view) !== shape(draft);
 }
 

@@ -154,7 +154,8 @@ export function TableView(props: TableViewProps) {
   const [chosen, setChosen] = useState<number | null>(asked ?? null);
   const [col, setCol] = useState(0);
   // Widths made by hand go with their column, wherever it is moved and whatever is put in beside it.
-  const [made, setMade] = useState<Readonly<Record<string, number>>>({});
+  const [own, setOwn] = useState<Readonly<Record<string, number>>>({});
+  const made = props.onColumnWidth ? (props.columnWidths ?? {}) : own;
   const widths = columnWidths(source.fields, made, props.widths ?? base.widths);
   const held = asCards ? 0 : columnsHeld(widths, props.frozen ?? 0, laid.number, boxWidth);
   const [editing, setEditingNow] = useState<Editing | null>(null);
@@ -548,6 +549,14 @@ export function TableView(props: TableViewProps) {
   // The row being edited is drawn wherever it is scrolled to, so its editor is not lost.
   if (editing && !drawn.some((one) => one.index === editing.row)) drawn.push({ index: editing.row, row: editing.row === newRow ? null : (source.read(editing.row, editing.row + 1)[0] ?? null) });
 
+  // A column's width kept, or put back to the usual with null: by whoever draws the table where they ask, else here.
+  const keepWidth = (field: string, width: number | null) => {
+    const { [field]: _was, ...rest } = made;
+    const next = width === null ? rest : { ...rest, [field]: width };
+    if (props.onColumnWidth) props.onColumnWidth(field, width);
+    else setOwn(next);
+    onWidths?.(columnWidths(fields, next, props.widths ?? base.widths));
+  };
   // Widening a column: the widths go onto the table's own variables once a frame, and are kept when let go.
   const widen = (index: number, event: PointerEvent) => {
     if (event.button !== 0) return;
@@ -575,8 +584,8 @@ export function TableView(props: TableViewProps) {
       edge.removeEventListener('pointermove', move);
       edge.removeEventListener('pointerup', up);
       pull.letGo();
-      setMade((was) => ({ ...was, [fields[index]!.id]: now[index]! }));
-      onWidths?.(now);
+      // A press that pulled nothing makes no width.
+      if (now[index] !== widths[index]) keepWidth(fields[index]!.id, now[index]!);
     };
     edge.addEventListener('pointermove', move);
     edge.addEventListener('pointerup', up);
@@ -692,7 +701,7 @@ export function TableView(props: TableViewProps) {
           <div key={field.id} class={`mg-cell${numeric(field.kind)}${heldClass(index, held)}`} style={heldAt(index, held, true)} role="columnheader" tabIndex={headMenu ? -1 : undefined} data-menu={headMenu} data-menu-context={headMenu ? field.id : undefined} aria-haspopup={headMenu && headPress ? 'menu' : undefined} onClick={headMenu && headPress ? (event) => !(event.target as Element).closest('.mg-col-edge') && openMenuOf(event.currentTarget) : undefined}>
             {heads === 'words' && <span class="mg-head-icon">{headIcon?.(field) ?? <Glyph name={KIND_GLYPH[field.kind ?? 'text'] ?? 'kind-text'} />}</span>}
             {heads === 'words' ? <span class="mg-head-name">{field.name}</span> : wordsOf(field.name)}
-            <span class="mg-col-edge" role="separator" aria-orientation="vertical" aria-label={`Widen ${field.name}`} onPointerDown={(event) => widen(index, event)} />
+            <span class="mg-col-edge" role="separator" aria-orientation="vertical" aria-label={`Widen ${field.name}`} onPointerDown={(event) => widen(index, event)} onDblClick={() => made[field.id] !== undefined && keepWidth(field.id, null)} />
           </div>
         ))}
         {laid.fill && <div class="mg-cell mg-cell-fill" role="presentation" />}

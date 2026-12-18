@@ -339,6 +339,9 @@ const views: View[] = [
   leaves it as it was. `tags: false` keeps words and the browser's own list. A record's properties draw a choice so too.
 - Numbers there are in the words' letters from the left (`figures: 'words'`); `'apart'` is the code's letters at the right.
 - A column whose field says no width is 420 px where it is a grid's first, 130 where not (`widths: { first, rest }`).
+- A column pulled wider is a change of its view: `widths` on a `View`, `{ title: 620 }`, told through `onViews` or a draft of a shared
+  view (moonglass-219). Two presses on the edge, or Usual width in the column's menu (`width` among `columnMenu.lines`' kit lines), put
+  it back. `withWidth` makes the next widths of a view.
 - `columnMenu.insert` adds Insert left and Insert right. The app makes the column and answers its id, and the view shows it
   there; a shared view's is a draft, as a column moved is. Nothing answered, nothing moved: say why not yourself.
 

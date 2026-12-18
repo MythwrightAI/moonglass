@@ -137,6 +137,10 @@ export interface TableProps {
    * of them): as many of those as leave the rest a third of the room.
    */
   frozen?: number;
+  /** Columns made wider or narrower, by id, kept by whoever draws the table; with `onColumnWidth` (moonglass-219). */
+  columnWidths?: Readonly<Record<string, number>>;
+  /** Told a column's new width as its edge is let go, or null as two presses on it put it back; with none, the table keeps them. */
+  onColumnWidth?: (field: string, width: number | null) => void;
   /** Told the columns' widths when one is widened, to keep them. */
   onWidths?: (widths: number[]) => void;
   /** The app: the table's keys are then its commands, listed in the palette and the sheet, and rebound by a person. */

@@ -26,7 +26,7 @@ import type { Called, Picked } from '../core/picking.ts';
 import { NOTHING_PICKED } from '../core/picking.ts';
 import { ask } from '../core/cells.ts';
 import { isKnown, listShows } from '../core/stands.ts';
-import { changed, drafted, OPS, ruleSaid, placedBeside, viewedFields, viewedSource } from '../core/views.ts';
+import { changed, drafted, OPS, ruleSaid, placedBeside, viewedFields, sameRows, viewedSource, withWidth } from '../core/views.ts';
 import type { ViewEditing, ViewPart } from '../core/viewparts.ts';
 import { propertiesShown, shownSaid } from '../core/viewparts.ts';
 import { BulkBar } from './bulk.tsx';
@@ -226,10 +226,14 @@ export function TableViews({ app, source, label, views: given, onViews, onOpen, 
   const tintNow = useRef(tint);
   tintNow.current = tint;
   const tints = Boolean(tint);
+  // A column made wider changes no row: the view is not read again, and the rows chosen stay chosen.
+  const read = useRef(shown);
+  if (!sameRows(read.current, shown)) read.current = shown;
+  const rowsOf = read.current;
   const viewed = useMemo(() => {
-    const made = source.viewed ? source.viewed(shown, words) : viewedSource(source, shown, words, banded ? (row) => bandNow.current?.(row) ?? '' : undefined);
+    const made = source.viewed ? source.viewed(rowsOf, words) : viewedSource(source, rowsOf, words, banded ? (row) => bandNow.current?.(row) ?? '' : undefined);
     return tints ? tintedSource(made, (row, field) => tintNow.current?.(row, field)) : made;
-  }, [source, shown, words, banded, tints]);
+  }, [source, rowsOf, words, banded, tints]);
   // A view the server shows is a table: the other layouts draw every row they show, which is never had here.
   const layouts = source.viewed ? (['table'] as const) : LAYOUTS;
   // Drawn again as the source's rows change, whatever the layout: a calendar's row moved, a gallery's card changed.
@@ -340,6 +344,7 @@ export function TableViews({ app, source, label, views: given, onViews, onOpen, 
               ]
             : []),
           current.frozen === id ? { id: 'unfreeze', label: 'Unfreeze', ...marked('freeze'), run: () => alter({ frozen: undefined }) } : { id: 'freeze', label: 'Freeze up to here', ...marked('freeze'), run: () => alter({ frozen: id }) },
+          ...(current.widths?.[id] === undefined ? [] : [{ id: 'width', label: 'Usual width', ...marked('sync'), run: () => alter({ widths: withWidth(current.widths, id, null) }) }]),
           { kind: 'separator' },
           { id: 'left', label: 'Move left', ...marked('left'), disabled: at <= 0, run: () => move(-1) },
           { id: 'right', label: 'Move right', ...marked('right'), disabled: at >= ordered.length - 1, run: () => move(1) },
@@ -667,7 +672,7 @@ export function TableViews({ app, source, label, views: given, onViews, onOpen, 
       )}
       {!own && (
       <div class="mg-views-table" data-layout={layout}>
-        {layout === 'table' && <TableView key={view.id} rowKey={rowKey} {...look} empty={standing.empty} frozen={frozenUpTo(viewed.fields, shown.frozen)} totals={totals ?? look?.totals} foot={footOf ? footOf(shown, heldOf(viewed)) : look?.foot} source={viewed} label={label} app={app} headMenu={menus.column} headPress={Boolean(columnMenu)} picked={picked} onPick={setPicked} onOpen={onOpen ? opened : undefined} />}
+        {layout === 'table' && <TableView key={view.id} rowKey={rowKey} {...look} empty={standing.empty} frozen={frozenUpTo(viewed.fields, shown.frozen)} totals={totals ?? look?.totals} columnWidths={shown.widths} onColumnWidth={(field, width) => change({ widths: withWidth(shown.widths, field, width) })} foot={footOf ? footOf(shown, heldOf(viewed)) : look?.foot} source={viewed} label={label} app={app} headMenu={menus.column} headPress={Boolean(columnMenu)} picked={picked} onPick={setPicked} onOpen={onOpen ? opened : undefined} />}
         {(layout === 'gallery' || layout === 'list') && (
           <Cards key={`${view.id}-${layout}`} {...(layout === 'gallery' ? cardLook : undefined)} {...standing} shown={viewed.shown()} colourAt={viewed.colourAt} cellColourAt={viewed.cellColourAt} fields={shownFields} title={title} label={label} rowKey={rowKey} list={layout === 'list'} picked={picked} onPick={setPicked} onOpen={opened} />
         )}
