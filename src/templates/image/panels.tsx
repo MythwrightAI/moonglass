@@ -184,7 +184,7 @@ export function adjustmentsPanel(model: ImageModel, shown: readonly AdjustmentId
         ui.heading('Effects');
         headed = true;
       }
-      next[key] = ui.slider(label, min, max, { step, init: NEUTRAL[key], reset: NEUTRAL[key], released: () => model.commit(model.state, label) });
+      next[key] = ui.slider(label, min, max, { step, init: NEUTRAL[key], reset: NEUTRAL[key], released: (now) => keepAdjusted(model, key, now, label) });
     }
     if (!sliders.length) return void ui.heading('No adjustments in this editor');
     if (ui.button('Reset all')) return void queueMicrotask(() => resetAdjustments(model, made));
@@ -198,6 +198,15 @@ export function adjustmentsPanel(model: ImageModel, shown: readonly AdjustmentId
 }
 
 const sliderCache = new WeakMap<ImageModel, Slider[]>();
+
+/**
+ * A slider let go at `now`: one step, at that value. A double click sets it and lets it go at once, before the panel is
+ * drawn again and the state has it (moonglass-190); where the state has it already, the step is the state as it is shown.
+ */
+function keepAdjusted(model: ImageModel, key: keyof Adjustments, now: number, label: string): void {
+  const { state } = model;
+  model.commit(state.adjust[key] === now ? state : { ...state, adjust: { ...state.adjust, [key]: now } }, label);
+}
 
 /** Every adjustment back to none: one step. */
 export function resetAdjustments(model: ImageModel, made: ImmediatePanel): boolean {

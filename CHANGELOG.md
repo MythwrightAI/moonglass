@@ -4,6 +4,12 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.255.0 (2026-12-18)
+
+- **The image editor template: a double click on an Adjustments slider puts it back** (moonglass-190), as its tip says, the
+  picture with it and as one step. It stayed where it was: what was kept was the picture as it stood before the double click.
+  `test/adjustments.test.ts`, and `test/templates.mjs`.
+
 ## 0.254.0 (2026-12-18)
 
 - **A link drawn as a card, and a run of them as a feed** (moonglass-178; decision 0195, proposed), as Mythwright's pages

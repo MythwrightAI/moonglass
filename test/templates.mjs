@@ -275,6 +275,21 @@ async function image() {
   const [reset, again] = [await exposure(), await pixel(Math.round(host.width / 2), Math.round(host.height / 2))];
   said(Number(moved) > 0 && Number(undone) < Number(moved) && Number(reset) === 0 && again.join() === centre.join(), `image: with the slider just moved holding the keyboard, Ctrl+Z undoes it (${moved}, then ${undone}) and Alt+R puts the adjustments back (${reset}) and the picture with them (${brighter}, then ${again}; ${centre} at first)`);
 
+  // A double click on a slider away from its middle: the press moves it there, and the double click puts it and the picture
+  // back, each a step (moonglass-190).
+  const track = await slider.boundingBox();
+  const steady = await page.locator('.ih-step').count();
+  await page.mouse.move(track.x + track.width * 0.8, track.y + track.height / 2);
+  await page.mouse.down();
+  const pressed = await exposure();
+  await page.mouse.up();
+  await page.mouse.down({ clickCount: 2 });
+  await page.mouse.up({ clickCount: 2 });
+  await page.waitForFunction(([x, y, centre]) => Number(document.querySelector('[data-view="adjustments"] input[type="range"]').value) === 0 && [...document.querySelector('.ic-canvas').getContext('2d').getImageData(x, y, 1, 1).data].slice(0, 3).join() === centre, [Math.round(host.width / 2) + host.ox, Math.round(host.height / 2) + host.oy, centre.join()], { timeout: 5000 }).catch(() => {});
+  const [doubled, seen] = [await exposure(), await pixel(Math.round(host.width / 2), Math.round(host.height / 2))];
+  const kept = (await page.locator('.ih-step').allTextContents()).slice(steady);
+  said(Number(pressed) > 0 && Number(doubled) === 0 && seen.join() === centre.join() && kept.join() === 'Exposure,Exposure', `image: a double click on a slider puts it back (${pressed}, then ${doubled}) and the picture with it (${seen}; ${centre} at first), as a step (${kept.join(', ')})`);
+
   // Layers: select the one below, move it up, hide it.
   await page.click('[role="tab"]:has-text("Layers")');
   await page.click('.il-row:has-text("Harbour")');
