@@ -11,8 +11,10 @@ import type { LogLine, LogSource } from '../core/logs.ts';
 import { cameSaid, foundIn, foundSaid, foundStep, linesFound, logText, logTime, logTone } from '../core/logs.ts';
 import { atFoot, keptAt, laidOut, lineAt, messagesInSight } from '../core/messages.ts';
 import type { LaidLines } from '../core/messages.ts';
+import { isKnown, listShows } from '../core/stands.ts';
 import { tooltip } from '../core/tooltip.ts';
 import { IconButton } from './head.tsx';
+import { ListStanding } from './liststanding.tsx';
 import { useHeard } from './workbench.tsx';
 
 export interface LogViewProps {
@@ -76,6 +78,7 @@ export function LogView(props: LogViewProps) {
   const lines = source.lines();
   const letGo = source.letGo?.() ?? null;
   const [fetching, setFetching] = useState(false);
+  const shows = listShows(lines.length, source.stands?.());
   const shown = useMemo<Shown[]>(() => {
     const out: Shown[] = [];
     if (fetching) out.push({ kind: 'earlier', key: 'earlier' });
@@ -110,6 +113,7 @@ export function LogView(props: LogViewProps) {
   const asking = useRef(false);
   const askEarlier = () => {
     if (asking.current || !source.earlier || !source.hasEarlier?.()) return;
+    if (source.stands && !isKnown(listShows(lines.length, source.stands()))) return;
     asking.current = true;
     setFetching(true);
     Promise.resolve()
@@ -318,7 +322,9 @@ export function LogView(props: LogViewProps) {
         </div>
       )}
       <div class="mg-log-lines" ref={box} role="log" aria-label={label} aria-live="off" tabIndex={0} onKeyDown={onLinesKey}>
-        {lines.length === 0 && !fetching ? (
+        {!fetching && shows.shows !== 'lines' && shows.shows !== 'empty' ? (
+          <ListStanding label={label} shows={shows} tall={18} again={source.again && (() => source.again!())} />
+        ) : lines.length === 0 && !fetching ? (
           <p class={emptyAs ? `mg-log-empty is-${emptyAs}` : 'mg-log-empty'}>{empty ?? 'Nothing written yet.'}</p>
         ) : (
           <div class="mg-log-space" style={{ height: `${laid.height}px` }}>

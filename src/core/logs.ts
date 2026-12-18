@@ -3,6 +3,8 @@
 // window of a long log draws. The lines and what came before them are the app's (a `LogSource`), read from what is
 // kept first and then followed as they come.
 
+import type { SaysStands } from './stands.ts';
+
 /** A line of a log: its number in the stream (lines are kept and merged by it), its words, and what is said of it. */
 export interface LogLine {
   n: number;
@@ -18,7 +20,7 @@ export interface LogLine {
 export type LogTone = 'error' | 'warn' | 'quiet' | 'plain';
 
 /** What a log view is fed by: the lines it has, those come as they come, and those before them on asking. */
-export interface LogSource {
+export interface LogSource extends SaysStands {
   lines(): readonly LogLine[];
   listen?(heard: () => void): () => void;
   /** Fetches the lines before the first had, as the view nears its top; it says whether any are left with `hasEarlier`. */

@@ -4,6 +4,7 @@
 // a board searched, and a window of cards per column so a column draws only the cards in sight. The binding
 // (`src/preact/board.tsx`) draws it, drags its cards, and asks the source to move them.
 
+import type { SaysStands, Stands } from './stands.ts';
 import type { Answer } from './windowed.ts';
 
 /** A column: a status cards stand in, with how many it holds at most (`limit`), where it says. */
@@ -37,11 +38,16 @@ export interface BoardCard {
  * Where a board's data comes from: its columns, the cards of each in order, a move asked for (answered yes, or no
  * with a sentence), and a way to hear them change. The board changes nothing itself.
  */
-export interface BoardSource {
+export interface BoardSource extends SaysStands {
   columns(): readonly BoardColumn[];
   cards(column: string): readonly BoardCard[];
   /** Asked to move a card into `column`, before the card `before` (at the end where null). */
   move(id: string, column: string, before: string | null): Answer | Promise<Answer>;
+  /**
+   * How the board stands, or one column of it where each is read by itself (moonglass-214). With nothing said, a board
+   * that holds no card is taken as still being read, and a column with none beside others that have some as empty.
+   */
+  stands?(column?: string): Stands | undefined;
   listen?(heard: () => void): () => void;
 }
 

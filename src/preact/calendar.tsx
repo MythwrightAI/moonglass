@@ -9,10 +9,13 @@ import { shownCell } from '../core/cells.ts';
 import type { Span } from '../core/calendar.ts';
 import { SPAN_NAMES, SPANS, spanSaid, spanStep } from '../core/calendar.ts';
 import { dayStep, monthDays, monthSaid, rowsByDay } from '../core/layouts.ts';
+import type { Stands } from '../core/stands.ts';
+import { listShows } from '../core/stands.ts';
 import type { Shown } from '../core/views.ts';
 import type { Field, Row } from '../core/windowed.ts';
 import { WeekView } from './calweek.tsx';
 import { Popover } from './fields.tsx';
+import { ListStanding } from './liststanding.tsx';
 import type { RowKey } from './rowkey.ts';
 import { keyAt } from './rowkey.ts';
 import { Segmented } from './tabstrip.tsx';
@@ -46,6 +49,9 @@ export interface CalendarProps {
    */
   head?: 'around' | 'end';
   said?: string;
+  /** How the rows stand, said in the head as they are read or could not be (moonglass-214), and what Try again asks. */
+  stands?: Stands;
+  again?: () => void;
 }
 
 const SPAN_KEYS: Readonly<Record<string, Span>> = { m: 'month', w: 'week', d: 'day' };
@@ -59,7 +65,7 @@ const daySaid = (date: string) => new Date(`${date}T00:00:00Z`).toLocaleDateStri
  * @also schedule, agenda, events, appointments, rehearsals, month, due dates, overdue, rota
  * @not days of a month; hours are `WeekView`'s.
  */
-export function CalendarView({ shown, colourAt, date, title, label, today = todayOf(), onOpen, rowKey, span = 'month', onSpan, onMove, weeks = 'six', head = 'around', said }: CalendarProps) {
+export function CalendarView({ shown, colourAt, date, title, label, today = todayOf(), onOpen, rowKey, span = 'month', onSpan, onMove, weeks = 'six', head = 'around', said, stands, again }: CalendarProps) {
   const byDay = useMemo(() => (date ? rowsByDay(shown, date.id) : new Map<string, number[]>()), [shown, date?.id]);
   const first = useMemo(() => [...byDay.keys()].sort()[0] ?? today, [byDay]);
   const [focused, setFocused] = useState(first);
@@ -132,6 +138,7 @@ export function CalendarView({ shown, colourAt, date, title, label, today = toda
         </h3>
         {head === 'end' && said && <span class="mg-month-said">{said}</span>}
         {head === 'around' && after}
+        <ListStanding label={label} shows={listShows(shown.length, stands)} shape="word" again={again} />
         {onSpan && (
           <span class="mg-month-spans">
             <Segmented label="Span" options={SPANS} value={span} onChange={onSpan} names={SPAN_NAMES} />

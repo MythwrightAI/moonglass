@@ -125,6 +125,8 @@ export function pagedView(ask: PagedViewAsk): PagedView {
     },
     total: () => ask.total?.() ?? counted?.rows ?? 0,
     rows: () => counted?.rows ?? 0,
+    stands: () => (counted ? 'here' : refused !== null ? { failed: refused } : 'reading'),
+    again: () => readAgain(),
     read(from, to) {
       if (!counted) return from < 1 && to > 0 ? [{}] : [];
       const out: Row[] = [];

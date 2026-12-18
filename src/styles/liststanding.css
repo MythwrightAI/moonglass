@@ -1,0 +1,191 @@
+/* What stands in a list's place while it is read, or where it could not be (moonglass-214, `src/preact/liststanding.tsx`):
+   faint lines as tall as those coming, unseen until reading has taken a moment (`data-late`), breathing a little at full and
+   still at every other tier and where motion is calm; or the sentence why not, with Try again. */
+.mg-list-stands {
+  position: relative;
+  box-sizing: border-box;
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+  outline: none;
+}
+
+.mg-list-voice {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.mg-list-reading {
+  display: grid;
+  grid-template-columns: repeat(var(--mg-reading-across, 1), minmax(0, 1fr));
+  gap: var(--mg-reading-gap, 0);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.mg-list-stands[data-late] .mg-list-reading {
+  opacity: 1;
+  transition: opacity var(--mg-fast) var(--mg-ease);
+}
+
+:root[data-tier='full'] .mg-list-stands[data-late] .mg-list-reading {
+  animation: mg-list-reads 1.4s var(--mg-ease) 400ms infinite alternate;
+}
+
+@keyframes mg-list-reads {
+  to {
+    opacity: 0.5;
+  }
+}
+
+.mg-list-reading > i {
+  position: relative;
+  display: block;
+  box-sizing: border-box;
+  height: var(--mg-reading-tall);
+}
+
+.mg-list-reading > i::before {
+  content: '';
+  position: absolute;
+  top: calc(50% - 4px);
+  left: var(--mg-reading-in, 10px);
+  width: min(62%, 320px);
+  height: 8px;
+  border-radius: var(--mg-radius-small);
+  background: var(--mg-line);
+}
+
+.mg-list-reading > i:nth-child(3n + 2)::before {
+  width: min(44%, 230px);
+}
+
+.mg-list-reading > i:nth-child(3n)::before {
+  width: min(53%, 275px);
+}
+
+/* Cards: the box of each, with its title's line. */
+.mg-list-stands[data-shape='cards'] .mg-list-reading > i {
+  border: 1px solid var(--mg-line);
+  border-radius: var(--mg-radius);
+}
+
+.mg-list-stands[data-shape='cards'] .mg-list-reading > i::before {
+  top: 14px;
+  left: 12px;
+}
+
+/* Messages: a face and what is beside it, at the foot of the room, where the newest will stand. */
+.mg-list-stands[data-shape='messages'] {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  height: 100%;
+}
+
+.mg-list-stands[data-shape='messages'] .mg-list-reading > i::before {
+  left: calc(20px * var(--mg-density) + 40px);
+}
+
+.mg-list-stands[data-shape='messages'] .mg-list-reading > i::after {
+  content: '';
+  position: absolute;
+  top: calc(50% - 15px);
+  left: calc(20px * var(--mg-density));
+  width: 30px;
+  height: 30px;
+  border-radius: var(--mg-radius-round);
+  background: var(--mg-line);
+}
+
+/* One word, in a line that stands already: a calendar's head. */
+.mg-list-stands[data-shape='word'] {
+  display: inline-flex;
+  align-items: center;
+  height: 0;
+  overflow: visible;
+  color: var(--mg-faint);
+  font-size: calc(12px * var(--mg-size));
+  white-space: nowrap;
+}
+
+.mg-list-stands[data-shape='word'] .mg-list-reading {
+  display: inline;
+}
+
+.mg-list-failed {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  margin: 8px 12px;
+  color: var(--mg-error);
+  font-size: calc(12px * var(--mg-size));
+  line-height: 1.45;
+  white-space: normal;
+}
+
+.mg-list-stands[data-shape='word'] .mg-list-failed {
+  flex-wrap: nowrap;
+  margin: 0;
+}
+
+/* Said of a list known to hold nothing, where a part has no words of its own for it. */
+.mg-list-empty {
+  margin: 8px 12px;
+  color: var(--mg-dim);
+  font-size: calc(12px * var(--mg-size));
+}
+
+/* Where each stands: a table's under its head whatever it is scrolled to, a board's in a column, a menu's as its lines. */
+.mg-table > .mg-list-stands,
+.mg-table > .mg-list-empty {
+  position: sticky;
+  left: 0;
+}
+
+.mg-cards > .mg-list-stands {
+  margin: var(--mg-reading-room, 12px);
+}
+
+.mg-cards > .mg-list-stands.is-failed {
+  margin: 0;
+}
+
+.mg-board > .mg-list-stands {
+  flex: 1;
+}
+
+/* As far down as the lines themselves begin, in the list look and in the side panel's. */
+.mg-inbox > .mg-list-stands {
+  flex: none;
+}
+
+.mg-inbox:not([data-look='side']) > .mg-list-stands.is-reading {
+  padding-top: calc(4px * var(--mg-density));
+}
+
+.mg-menu > .mg-list-stands {
+  min-width: 168px;
+}
+
+/* A line standing for what a branch holds, and a row still coming (table.css): each, too, only once it has taken a moment. */
+.mg-outline-placeholder.is-loading .mg-outline-name {
+  animation: mg-list-waits 300ms step-end;
+}
+
+:root[data-tier='full'] .mg-outline-placeholder.is-loading .mg-outline-name {
+  animation:
+    mg-list-waits 300ms step-end,
+    mg-outline-loading 1.2s var(--mg-ease) 300ms infinite alternate;
+}
+
+@keyframes mg-list-waits {
+  from {
+    opacity: 0;
+  }
+}

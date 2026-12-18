@@ -7,6 +7,8 @@
 import type { Named } from './registry.ts';
 import type { Someone } from './avatar.ts';
 import { Registry } from './registry.ts';
+import type { Stands } from './stands.ts';
+import { listShows } from './stands.ts';
 
 /**
  * An item of a menu: a command's (its name and key from the command), its own, a submenu, or a line between. An item may
@@ -73,7 +75,20 @@ export interface MenuSpec extends Named {
   initials?: (name: string) => string;
   /** Its head over the items, for what it was opened on (decision 0135): none where it answers null. */
   head?: (context: string | null) => MenuHead | null;
+  /**
+   * How its items stand, where they are read as it opens (moonglass-214): it opens while they are, or where they could not be,
+   * and is drawn anew as `listen` tells. With nothing said, a menu that holds nothing does not open.
+   */
+  stands?: (context: string | null) => Stands | undefined;
+  again?: (context: string | null) => void;
+  listen?: (heard: () => void) => () => void;
 }
+
+/** Whether a menu that holds nothing yet opens all the same: one being read, or that could not be. */
+const waits = (spec: MenuSpec, context: string | null): boolean => {
+  const said = spec.stands?.(context);
+  return said !== undefined && said !== 'here' && listShows(spec.items(context).length, said).shows !== 'lines';
+};
 
 /** Whether an item may be moved to and chosen. */
 export function choosable(item: MenuItem | undefined): boolean {
@@ -243,7 +258,7 @@ export class Menus {
    */
   show(id: string, at: Opened['at'], context: string | null = null, byKeys = false, how: Pick<Opened, 'wide' | 'checks' | 'from'> = {}): boolean {
     const spec = this.registry.get(id);
-    if (!spec || !spec.items(context).some(choosable)) return false;
+    if (!spec || !(spec.items(context).some(choosable) || waits(spec, context))) return false;
     const here = this.opened?.id === id && this.opened.context === context ? this.opened : null;
     const now = this.pressing?.() ?? null;
     const from = how.from ?? now?.element ?? here?.from ?? null;

@@ -168,7 +168,7 @@ function Channel({ app }: { app: MoonGlass }) {
       const said = source.repliesOf(one.id);
       return [{ ...one, after: said.length === 1 ? '1 reply' : `${said.length} replies` }, ...said];
     };
-    return { messages: () => (open ? under(open) : []) };
+    return { messages: () => (open ? under(open) : []), stands: () => 'here' };
   }, [open]);
   return (
     <div class="demo-channel">

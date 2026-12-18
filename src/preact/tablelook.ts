@@ -57,6 +57,8 @@ export interface TableLookProps extends TableLook {
   onAddField?: () => void;
   /** A foot under the rows: + and what adds a row (the New row begun, or the app's own `onAdd`), and the count. */
   foot?: { adding?: string; count?: string; onAdd?: () => void };
+  /** Said where the table is known to hold no row (its source `stands` here, moonglass-214). */
+  empty?: ComponentChildren;
   /** What each column comes to, said under it in a line that stays in sight, or null for none (`totalSaid` in core/totals). */
   totals?: (field: Field) => ColumnTotal | null;
   /** The app's drawing of a cell, where it has one; the kit's words where it gives nothing. */

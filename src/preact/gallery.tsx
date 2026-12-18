@@ -14,9 +14,12 @@ import { pressOf } from '../core/commands.ts';
 import { cardStep, columnsIn, linesInSight, linesOf } from '../core/layouts.ts';
 import type { Picked } from '../core/picking.ts';
 import { NOTHING_PICKED, pickAll, pickClick, pickStretch } from '../core/picking.ts';
+import type { Stands } from '../core/stands.ts';
+import { linesToFill, listShows } from '../core/stands.ts';
 import type { Shown } from '../core/views.ts';
 import type { Field, Row } from '../core/windowed.ts';
 import type { RowKey } from './rowkey.ts';
+import { ListStanding } from './liststanding.tsx';
 import { keyAt, usePlaced } from './rowkey.ts';
 
 const GAP = 12;
@@ -62,6 +65,13 @@ export interface CardsProps {
    */
   bands?: 'heads' | 'rules';
   ruleRoom?: number;
+  /**
+   * How the rows stand (moonglass-214): with nothing said, cards that hold nothing are taken as still being read. What Try
+   * again asks where they could not be, and what is said where there are known to be none.
+   */
+  stands?: Stands;
+  again?: () => void;
+  empty?: ComponentChildren;
 }
 
 /**
@@ -70,7 +80,7 @@ export interface CardsProps {
  * @also gallery of photographs, grid of pictures, thumbnails, tiles, products, collection, objects
  * @not a card is a row of a table, with one picture; several pictures of one thing are `Attachments`.
  */
-export function Cards({ shown, colourAt, fields, title, label, list = false, picked: given = NOTHING_PICKED, onPick: tell, onOpen, rowKey, least = 0, width = CARD_WIDTH, room = GAP, gap: between = GAP, roomTop = room, fixed = false, cover, coverHeight = Math.round((width * 5) / 8), line: lineOf, bands = 'heads', ruleRoom = 18 }: CardsProps) {
+export function Cards({ shown, colourAt, fields, title, label, list = false, picked: given = NOTHING_PICKED, onPick: tell, onOpen, rowKey, least = 0, width = CARD_WIDTH, room = GAP, gap: between = GAP, roomTop = room, fixed = false, cover, coverHeight = Math.round((width * 5) / 8), line: lineOf, bands = 'heads', ruleRoom = 18, stands, again, empty }: CardsProps) {
   const rowAt = (index: number) => (shown[index] && !('band' in shown[index]!) ? (shown[index] as { row: Row }).row : undefined);
   const [picked, onPick] = usePlaced(given, tell, shown.length, rowKey && ((index) => (rowAt(index) ? rowKey(rowAt(index)!, index) : undefined)));
   const box = useRef<HTMLDivElement>(null);
@@ -153,9 +163,12 @@ export function Cards({ shown, colourAt, fields, title, label, list = false, pic
   };
 
   const drawn = lines.slice(sight.first, sight.last);
+  const shows = listShows(shown.length, stands);
   return (
-    <div class={`mg-cards${list ? ' mg-cards-list' : ''}`} ref={box} role="grid" aria-label={label} aria-multiselectable={onPick ? true : undefined} aria-rowcount={lines.length} onKeyDown={onKeyDown}>
-      <div class="mg-cards-room" style={{ height: `${height + between}px`, margin: `${roomTop}px ${room}px ${room}px` }}>
+    <div class={`mg-cards${list ? ' mg-cards-list' : ''}`} ref={box} role="grid" aria-label={label} aria-multiselectable={onPick ? true : undefined} aria-rowcount={shows.shows === 'reading' ? -1 : lines.length} aria-busy={shows.shows === 'reading' || undefined} style={{ '--mg-reading-room': `${roomTop}px ${room}px ${room}px` }} onKeyDown={onKeyDown}>
+      <ListStanding label={label} shows={shows} shape="cards" across={columns} gap={between} tall={cardLine - between} count={columns * linesToFill(size.height, cardLine, 2, 6)} again={again} />
+      {shows.shows === 'empty' && empty && <div class="mg-list-empty">{empty}</div>}
+      <div class="mg-cards-room" hidden={!lines.length} style={{ height: `${height + between}px`, margin: `${roomTop}px ${room}px ${room}px` }}>
         {drawn.map((line, n) => {
           const index = sight.first + n;
           if ('band' in line) {

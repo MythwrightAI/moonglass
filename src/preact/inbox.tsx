@@ -12,7 +12,9 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/ho
 import type { MoonGlass } from '../core/app.ts';
 import type { InboxAnswer, InboxChange, InboxLine, InboxPending, InboxSource } from '../core/inbox.ts';
 import { changeOfKey, changeSaid, heldOrder, inboxAnswer, inboxStep, pendingLine, READ_DWELL_MS, readsBySight, waitingSaid } from '../core/inbox.ts';
+import { listShows } from '../core/stands.ts';
 import { tooltip } from '../core/tooltip.ts';
+import { ListStanding } from './liststanding.tsx';
 import { Presence } from './presence.tsx';
 import { useHeard } from './workbench.tsx';
 
@@ -153,6 +155,7 @@ export function InboxLines({ source, label, app, onOpen, dwell = READ_DWELL_MS, 
     else requestAnimationFrame(() => line()?.focus());
   };
   const order = held.order.filter((id) => byId.has(id) || held.gone.includes(id));
+  const shows = listShows(order.length, source.stands?.());
   const onKey = (event: KeyboardEvent, line: InboxLine) => {
     if (event.ctrlKey || event.metaKey || event.altKey) return;
     // A line being put away or done is gone for the keys already.
@@ -231,7 +234,8 @@ export function InboxLines({ source, label, app, onOpen, dwell = READ_DWELL_MS, 
           {refused}
         </p>
       )}
-      {order.length === 0 && <p class="mg-inbox-empty">Nothing waits: everything has been read, put away or done.</p>}
+      <ListStanding label={label} shows={shows} count={look === 'side' ? 5 : 6} tall={look === 'side' ? 52 : 33} again={source.again && (() => source.again!())} />
+      {shows.shows === 'empty' && <p class="mg-inbox-empty">Nothing waits: everything has been read, put away or done.</p>}
       <ul ref={list} class="mg-inbox-lines" aria-label={label}>
         {order.map((id, index) => {
           const known = byId.get(id) ?? lastSeen.current.get(id);

@@ -147,6 +147,10 @@ over and under what a message holds and 6 to the next whoever said it, faces 30 
 line, a table with no uprights, code in one ink, what may be done beside the name with Reply first, nothing moving as a message
 is pointed at, Save filled, the emoji picker at its own button by a press and by Enter, a reaction's tip; the shot
 `channel-look`),
+`node test/liststates.mjs` (the List states in grid iron, dark and light: a side panel, a table, a gallery, a board, messages,
+an inbox, a log and a menu held back, filled, emptied and refused: none empty before it is known, faint lines read out once, what
+comes within a pixel of where they stood, none shown where it comes at once, why not with Try again by a press and by Enter; the
+shots `lists-held`, `lists-here`, `lists-empty` and `lists-refused`, and each `-light`),
 `node test/heads.mjs` (the Inspections' compact head: the title, the path above it, what is said beside it, quiet words
 and icon buttons, going under the title where a narrow page leaves no room, Follow and the gear by the keys; its views as icons, + by layout, a layout from a tab's menu, Sort,
 Filter, the magnifier's search and New; two tables' menus kept apart; the Lanes' board head; the shot `head-compact`),
@@ -587,7 +591,7 @@ a page to the dock's edges, and the Inbox's count gone once read; the shots `fra
 `node test/desktop.mjs` (the frame's desktop chrome as the desktop window frames the demo: nothing in a browser, the
 top claimed, the three buttons flush with the corner and no Tab stops, the palette's commands for them, drag regions, edges, maximised, macOS's room kept; and what the window adds to the page: links handed outside by a press alone, full screen and a file saved said, with the folder the person chose or that it stayed in Downloads) and
 `node test/shots.mjs` (the tabs in every look and the starter, into `docs/shots/`; look at them, and commit them).
-All one hundred and ninety-eight use `src/check/browser.mjs`.
+All one hundred and ninety-nine use `src/check/browser.mjs`.
 
 **Shots are held to baselines** (0026): every shot a check takes is compared with its baseline in
 `docs/shots/baseline/` as a person sees it (anti-aliasing forgiven, canvases and running figures hidden), and the
@@ -674,6 +678,8 @@ never a deletion.
   One thing's details over a view is a `ViewDrawer`, its size the app's to keep (0175); all slide by the `drawer` kind.
 - **A line has a key of its own, never its place** (moonglass-168): lines come and go under a pointer, and a press ends on what
   it began on (`src/preact/heldpress.ts`) only where that line's element stays. Nothing open is made again to draw it anew.
+- **Loading is never shown as empty** (0196): a source says how its list stands (`stands`: `'reading'`, `'here'` or why not), a part
+  that shows a list draws `listShows` and `ListStanding` in its place, and says it is empty only where that says so.
 - **What opened it closes it** (0174): a part that opens something is put away through `usePutAway` (`src/preact/opener.ts`),
   `Popover` or `app.menus`, never by a listener of its own, and its button says `aria-haspopup` and `aria-expanded`.
 - **What opens and closes goes through presence** (0009): never `return null` the moment it is closed; wrap it in

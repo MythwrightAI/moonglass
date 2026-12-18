@@ -166,6 +166,7 @@ select.mg-cell-input {
   height: 8px;
   border-radius: var(--mg-radius-small);
   background: var(--mg-line);
+  animation: mg-list-waits 300ms step-end;
 }
 
 .mg-row-failed .mg-row-said {

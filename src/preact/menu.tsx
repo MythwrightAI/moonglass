@@ -15,9 +15,12 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import type { MoonGlass } from '../core/app.ts';
 import { keysOf } from '../core/commands.ts';
 import type { Box, MenuHead, MenuItem, MenuLook } from '../core/menu.ts';
+import type { ListShows } from '../core/stands.ts';
+import { listShows } from '../core/stands.ts';
 import { tooltip } from '../core/tooltip.ts';
 import { choosable, chosenItem, headingFor, labelOf, menuPlace, menuStep, submenuPlace, typeahead } from '../core/menu.ts';
 import { hearHeldPresses } from './heldpress.ts';
+import { ListStanding } from './liststanding.tsx';
 import { hearOpeners, pressed, usePutAway } from './opener.ts';
 import { mac } from './palette.tsx';
 import { presenceProps, usePresence } from './presence.tsx';
@@ -121,19 +124,23 @@ export function AppMenus({ app }: { app: MoonGlass }) {
 
   const now = last.current;
   const spec = now ? app.menus.get(now.id) : undefined;
+  // What it holds comes while it is open: drawn anew where it stands.
+  const [, redraw] = useState(0);
+  useEffect(() => spec?.listen?.(() => redraw((n) => n + 1)), [spec]);
   if (!shown.rendered || !now || !spec) return null;
   const close = (giveBack: boolean) => {
     app.menus.hide();
     if (giveBack && opener.current?.isConnected) opener.current.focus();
   };
+  const items = spec.items(now.context);
   return (
     <div {...presenceProps(shown, 'mg-menu-layer')}>
-      <MenuList key={now.opening} app={app} items={spec.items(now.context)} label={spec.title} at={now.at} first={now.byKeys && by.current !== 'enter'} resting={by.current === 'enter'} showing={Boolean(app.menus.open)} close={close} level={0} wide={now.wide} width={spec.width ?? (spec.look === 'column' ? COLUMN_WIDTH : undefined)} checks={now.checks ?? (spec.look ? 'end' : undefined)} look={spec.look} initials={spec.initials} head={spec.head?.(now.context) ?? undefined} />
+      <MenuList key={now.opening} app={app} items={items} shows={spec.stands && listShows(items.length, spec.stands(now.context))} again={spec.again && (() => spec.again!(now.context))} label={spec.title} at={now.at} first={now.byKeys && by.current !== 'enter'} resting={by.current === 'enter'} showing={Boolean(app.menus.open)} close={close} level={0} wide={now.wide} width={spec.width ?? (spec.look === 'column' ? COLUMN_WIDTH : undefined)} checks={now.checks ?? (spec.look ? 'end' : undefined)} look={spec.look} initials={spec.initials} head={spec.head?.(now.context) ?? undefined} />
     </div>
   );
 }
 
-function MenuList({ app, items, label, at, first, resting = false, showing = false, close, level, back, wide, width, checks = 'start', look, initials, head }: { app: MoonGlass; items: readonly MenuItem[]; label: string; at: { x: number; y: number } | Box; first: boolean; resting?: boolean; showing?: boolean; close: (giveBack: boolean) => void; level: number; back?: () => void; wide?: number; width?: number; checks?: 'start' | 'end'; look?: MenuLook; initials?: (name: string) => string; head?: MenuHead }) {
+function MenuList({ app, items, shows, again, label, at, first, resting = false, showing = false, close, level, back, wide, width, checks = 'start', look, initials, head }: { app: MoonGlass; items: readonly MenuItem[]; shows?: ListShows; again?: () => void; label: string; at: { x: number; y: number } | Box; first: boolean; resting?: boolean; showing?: boolean; close: (giveBack: boolean) => void; level: number; back?: () => void; wide?: number; width?: number; checks?: 'start' | 'end'; look?: MenuLook; initials?: (name: string) => string; head?: MenuHead }) {
   const list = useRef<HTMLDivElement>(null);
   const [active, setActive] = useState(first ? (menuStep(items, -1, 'Home') ?? -1) : resting ? chosenItem(items) : -1);
   const [sub, setSub] = useState<{ index: number; byKeys: boolean } | null>(null);
@@ -172,6 +179,12 @@ function MenuList({ app, items, label, at, first, resting = false, showing = fal
     if (sub && now(sub.index) !== sub.index) setSub(now(sub.index) < 0 ? null : { ...sub, index: now(sub.index) });
   });
   useEffect(() => () => void (opening.current && clearTimeout(opening.current)), []);
+  // Opened by the keys before what it holds had come: they are on its first line as it comes.
+  const none = useRef(!items.length);
+  useLayoutEffect(() => {
+    if (none.current && items.length && first && active < 0) setActive(menuStep(items, -1, 'Home') ?? -1);
+    none.current = !items.length;
+  }, [items.length]);
   // Outside it, a press closes every menu (the root's list hears it), and so does one on what opened it.
   usePutAway(showing, () => list.current?.parentElement, () => close(false), undefined, () => app.menus.open?.from);
   useEffect(() => {
@@ -221,6 +234,7 @@ function MenuList({ app, items, label, at, first, resting = false, showing = fal
     }
     if (event.key === 'Enter' || event.key === ' ') {
       event.preventDefault();
+      if (shows?.shows === 'failed' && again) return again();
       // With nothing lit, pressed again, it closes.
       return active < 0 ? close(true) : choose(active, true);
     }
@@ -293,6 +307,8 @@ function MenuList({ app, items, label, at, first, resting = false, showing = fal
       >
         {head && <MenuHeadLine head={head} />}
         {head && <div class="mg-menu-line" role="separator" />}
+        {shows && <ListStanding label={label} shows={shows} count={3} tall="calc(28px * var(--mg-tall))" again={again} />}
+        {shows?.shows === 'empty' && <div class="mg-menu-note">Nothing here.</div>}
         {items.map((item, index) =>
           item.kind === 'separator' ? (
             <div key={`sep-${index}`} class="mg-menu-line" role="separator" />

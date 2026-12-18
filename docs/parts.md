@@ -1546,6 +1546,36 @@ grid whose tools are pinned.
 
 `test/composerbar.test.ts`, `test/composerbar.mjs` with the shot `composer-bar`. The demo's Channel.
 
+## How a list stands: loading, refused, empty or here
+
+```tsx
+let stands: Stands = 'reading';
+const parts: TableSource = { fields, count: () => rows.length, read, listen, stands: () => stands, again: load };
+async function load() {
+  stands = 'reading';
+  tell();
+  try {
+    rows = await api.parts();
+    stands = 'here';
+  } catch (error) {
+    stands = { failed: 'The parts could not be read: the server does not answer.' };
+  }
+  tell();
+}
+<TableView source={parts} label="Parts" empty="No parts yet." />
+```
+
+- Decision 0196 (moonglass-214). Every source takes `stands` and `again`: a table's, a board's (each column by itself too,
+  `stands(column)`), an outline's, messages', an inbox's, a log's. A menu has them in its spec with `listen`; `Cards`,
+  `CalendarView`, `FigureTable` and `FindOffers`, which are given plain rows, as props. A table's views pass on their source's.
+- **Say `'here'` once it has been read, also where it holds nothing.** A list that holds nothing and says nothing is shown as
+  still loading, never as empty; after five seconds the console says so as you work on it.
+- Loading is faint lines the size of what is coming, seen only after 300 ms; `{ failed }` is its sentence with Try again,
+  which calls `again`. What is here already stays while it is read again.
+- A table's and an outline's words where there is nothing are `empty`; messages, an inbox and a log have the kit's own.
+- For a list of the app's own: `<ListStanding label="Parts" shows={listShows(rows.length, stands)} tall={28} again={load} />`
+  beside it, and the app's words where `listShows` says `empty`.
+
 ## A message list
 
 ```tsx

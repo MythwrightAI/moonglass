@@ -14,7 +14,10 @@ import { useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { FoundOffer } from '../core/offers.ts';
 import { offersFound, offersGrouped, offerStep } from '../core/offers.ts';
 import { focusLater } from '../core/keyboard.ts';
+import type { Stands } from '../core/stands.ts';
+import { listShows } from '../core/stands.ts';
 import { Glyph } from './glyphs.tsx';
+import { ListStanding } from './liststanding.tsx';
 
 let made = 0;
 
@@ -37,13 +40,19 @@ export interface FindOffersProps {
   none?: (typed: string) => string;
   /** What stands over the box (Mythwright's For me and For everyone). */
   above?: ComponentChildren;
+  /**
+   * How the offers stand (moonglass-214), and what Try again asks. With nothing said, a box that is offered nothing before
+   * a word is typed is taken as still being read.
+   */
+  stands?: Stands;
+  again?: () => void;
 }
 
 /**
  * A find box with what it finds listed under it as words are typed, the keyboard going from one into the other.
  * @also search box, autocomplete, suggestions, find a row
  */
-export function FindOffers({ label, offers, groups = {}, onChoose, onClose, placeholder = 'Find', findLabel = 'Find', onWords, narrowed = false, none, above }: FindOffersProps) {
+export function FindOffers({ label, offers, groups = {}, onChoose, onClose, placeholder = 'Find', findLabel = 'Find', onWords, narrowed = false, none, above, stands, again }: FindOffersProps) {
   const id = useMemo(() => `mg-offers-${++made}`, []);
   const [typed, setTyped] = useState('');
   const [at, setAt] = useState(0);
@@ -54,6 +63,7 @@ export function FindOffers({ label, offers, groups = {}, onChoose, onClose, plac
   useLayoutEffect(() => focusLater(() => box.current), []);
   // The one chosen kept in sight as the keys walk.
   useLayoutEffect(() => list.current?.querySelector<HTMLElement>('[aria-selected="true"]')?.scrollIntoView({ block: 'nearest' }), [chosen]);
+  const shows = listShows(all.length, stands ?? (typed.trim() ? 'here' : undefined));
   const onKey = (event: KeyboardEvent) => {
     if (event.key === 'Escape') {
       event.preventDefault();
@@ -89,7 +99,8 @@ export function FindOffers({ label, offers, groups = {}, onChoose, onClose, plac
         }}
       />
       <div class="mg-find-offers-list" id={id} role="listbox" aria-label={label} ref={list}>
-        {all.length === 0 && <p class="mg-find-offers-none">{none?.(typed) ?? (typed.trim() ? 'Nothing here is called that.' : 'Nothing to add.')}</p>}
+        <ListStanding label={label} shows={shows} tall={45} count={4} again={again} />
+        {shows.shows === 'empty' && <p class="mg-find-offers-none">{none?.(typed) ?? (typed.trim() ? 'Nothing here is called that.' : 'Nothing to add.')}</p>}
         {all.map((offer, index) => (
           <Fragment key={offer.id}>
             {(index === 0 || all[index - 1]!.group !== offer.group) && groups[offer.group] && (

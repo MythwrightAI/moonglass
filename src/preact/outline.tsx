@@ -25,9 +25,11 @@ import { DRAG_FROM } from '../core/drag.ts';
 import type { Loaded, OutlineNode, OutlineSource, Place } from '../core/outline.ts';
 import { altMove, branches, currentOf, cursorOf, dropOn, dropPlace, foldedHolding, guidesOf, loadRefusal, nextMark, nodeOf, opened, opens, outlineKey, overLine, statesOf, toggled, toLoad, underShown, withLoaded } from '../core/outline.ts';
 import { everywhereWords, linesOf, nothingSaid } from '../core/tree.ts';
+import { listShows } from '../core/stands.ts';
 import { tooltip } from '../core/tooltip.ts';
 import { Glyph } from './glyphs.tsx';
 import { IconButton } from './head.tsx';
+import { ListStanding } from './liststanding.tsx';
 import { useHeard } from './workbench.tsx';
 
 const ROW = 28;
@@ -183,6 +185,8 @@ export interface OutlineProps {
   pinnedOthers?: readonly OutlineNode[];
   /** Its lines' height here alone, where it differs from the `outline-height` token (gap 214: a picker's lines are 30). */
   lineHeight?: number;
+  /** Said where the tree is known to hold nothing (its source `stands` here, moonglass-214). */
+  empty?: ComponentChildren;
 }
 
 /**
@@ -190,9 +194,10 @@ export interface OutlineProps {
  * @panel
  * @also sidebar, navigation, pages, folders, nested list
  */
-export function Outline({ source, label, onOpen, pinned = [], onPinned, recent: given, onRecent, fold = 'chevron', buttons = [], onRefused, expanded, onExpanded, show = {}, current: currentGiven, currentFill, head, icon, guides, sideKeys = 'all', cursor: cursorGiven, onCursor, branchClick = 'open', onAction, tags = 'box', cursorMark = 'always', marks = 'read', indent = 'depth', insideSaid, tagInk = 'quiet', endOf, underOf, onIcon, iconChanges, iconOpen, sections = 'line', two = 'strong', lineMenu, pinnedOthers = [], lineHeight }: OutlineProps) {
+export function Outline({ source, label, onOpen, pinned = [], onPinned, recent: given, onRecent, fold = 'chevron', buttons = [], onRefused, expanded, onExpanded, show = {}, current: currentGiven, currentFill, head, icon, guides, sideKeys = 'all', cursor: cursorGiven, onCursor, branchClick = 'open', onAction, tags = 'box', cursorMark = 'always', marks = 'read', indent = 'depth', insideSaid, tagInk = 'quiet', endOf, underOf, onIcon, iconChanges, iconOpen, sections = 'line', two = 'strong', lineMenu, pinnedOthers = [], lineHeight, empty }: OutlineProps) {
   useHeard((heard) => (source.listen ? source.listen(heard) : () => {}));
   const had = source.nodes();
+  const shows = listShows(had.length, source.stands?.());
   // Lazy things' children as they are fetched (decision 0067): a loading line, then the children or the refusal.
   const [loads, setLoads] = useState<ReadonlyMap<string, Loaded>>(() => new Map());
   const nodes = useMemo(() => withLoaded(had, loads), [had, loads]);
@@ -439,7 +444,7 @@ export function Outline({ source, label, onOpen, pinned = [], onPinned, recent: 
               {head.search.offerKeys && <kbd class="mg-outline-everywhere-keys">{head.search.offerKeys}</kbd>}
             </button>
           )}
-          {head.search && filter.trim() && lines.length === 0 && (
+          {head.search && filter.trim() && lines.length === 0 && shows.shows === 'lines' && (
             <p class="mg-outline-none" role="status">
               {nothingSaid(filter)}
             </p>
@@ -628,6 +633,8 @@ export function Outline({ source, label, onOpen, pinned = [], onPinned, recent: 
           );
         })}
       </ul>
+      <ListStanding label={label} shows={shows} tall="calc(var(--mg-outline-height, 28px) * var(--mg-tall))" again={source.again && (() => source.again!())} />
+      {shows.shows === 'empty' && empty && <p class="mg-list-empty">{empty}</p>}
       {drag && (
         <div class="mg-outline-ghost" style={{ transform: `translate(${drag.x + 12}px, ${drag.y + 8}px)` }} aria-hidden="true">
           {nodeOf(nodes, drag.id)?.name}

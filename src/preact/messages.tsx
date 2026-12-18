@@ -12,9 +12,11 @@ import { createPortal } from 'preact';
 import { useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { Entry, LaidLines, Message, MessageSource } from '../core/messages.ts';
 import { atFoot, entriesOf, keptAt, laidOut, lineAt, messagesInSight, messageStep, messageTime } from '../core/messages.ts';
+import { isKnown, linesToFill, listShows } from '../core/stands.ts';
 import { Avatar } from './avatar.tsx';
 import { Popover } from './fields.tsx';
 import { IconButton } from './head.tsx';
+import { ListStanding } from './liststanding.tsx';
 import type { ProseLink, ProseMark } from './prose.tsx';
 import { Prose } from './prose.tsx';
 import { useHeard } from './workbench.tsx';
@@ -152,6 +154,8 @@ export function MessageList(props: MessageListProps) {
   const asking = useRef(false);
   const askOlder = () => {
     if (asking.current || !source.older || !source.hasOlder?.()) return;
+    // Where the app says its first messages are still read, or could not be, there is nothing yet to be older than.
+    if (source.stands && !isKnown(listShows(messages.length, source.stands()))) return;
     asking.current = true;
     setFetching(true);
     Promise.resolve()
@@ -337,6 +341,7 @@ export function MessageList(props: MessageListProps) {
   const stop = chosen && placed.includes(chosen) ? chosen : (placed.at(-1) ?? null);
   const sight = messagesInSight(laid, view.top, view.height);
   const drawn = lines.slice(sight.first, sight.last);
+  const shows = listShows(messages.length, source.stands?.());
 
   const line = (one: Line, at: number) => {
     const style = { top: `${laid.tops[at]}px` };
@@ -434,8 +439,10 @@ export function MessageList(props: MessageListProps) {
   return (
     <div class={`mg-messages${thread ? ' has-thread' : ''}`}>
       <div class="mg-messages-list" ref={box} data-look={look} role="list" aria-label={label} onKeyDown={onKeyDown}>
-        {messages.length === 0 && !fetching ? (
+        {shows.shows === 'empty' && !fetching ? (
           <p class="mg-messages-empty">{empty ?? 'No messages yet.'}</p>
+        ) : shows.shows !== 'lines' && !fetching ? (
+          <ListStanding label={label} shows={shows} shape="messages" tall={GUESS.headed} count={linesToFill(view.height, GUESS.headed)} again={source.again && (() => source.again!())} />
         ) : (
           <div class="mg-messages-space" style={{ height: `${laid.height}px` }}>
             {drawn.map((one, k) => line(one, sight.first + k))}

@@ -8,6 +8,9 @@
 
 import type { ComponentChildren } from 'preact';
 import { headGroups, sharesOf } from '../core/figures.ts';
+import type { Stands } from '../core/stands.ts';
+import { listShows } from '../core/stands.ts';
+import { ListStanding } from './liststanding.tsx';
 
 export interface FigureColumn {
   key: string;
@@ -34,6 +37,9 @@ export interface FigureTableProps {
   keyOf?: (row: Readonly<Record<string, unknown>>, at: number) => string;
   /** Said where there are no rows. */
   empty?: ComponentChildren;
+  /** How the rows stand (moonglass-214): with nothing said, a table with none is taken as still being read; what Try again asks. */
+  stands?: Stands;
+  again?: () => void;
   /**
    * What stands in one cell across a whole group of a row's columns, where something does ("not measured" under a way
    * that never ran, as Mythwright's comparisons say it); the group's own cells where it gives nothing (moonglass-19).
@@ -56,10 +62,11 @@ export interface FigureTableProps {
  * @panel
  * @also report, totals, prices, sums, statistics, numbers
  */
-export function FigureTable({ label, columns, rows, keyOf, empty, across, rowsAs = 'fixed' }: FigureTableProps) {
+export function FigureTable({ label, columns, rows, keyOf, empty, stands, again, across, rowsAs = 'fixed' }: FigureTableProps) {
   const grouped = columns.some((one) => one.group);
   const groups = grouped ? headGroups(columns.map((one) => one.group)) : [];
   const shares = new Map(columns.filter((one) => one.bar).map((one) => [one.key, sharesOf(rows.map((row) => row[one.key]))]));
+  const shows = listShows(rows.length, stands);
   return (
     <table class={`mg-figures${grouped ? ' is-grouped' : ''}`} aria-label={label} data-rows={rowsAs === 'fixed' ? undefined : rowsAs}>
       <thead>
@@ -81,7 +88,14 @@ export function FigureTable({ label, columns, rows, keyOf, empty, across, rowsAs
         </tr>
       </thead>
       <tbody>
-        {rows.length === 0 && empty !== undefined && (
+        {(shows.shows === 'reading' || shows.shows === 'failed') && (
+          <tr>
+            <td class="mg-figures-empty" colSpan={columns.length}>
+              <ListStanding label={label} shows={shows} tall={34} count={4} again={again} />
+            </td>
+          </tr>
+        )}
+        {shows.shows === 'empty' && empty !== undefined && (
           <tr>
             <td class="mg-figures-empty" colSpan={columns.length}>
               {empty}

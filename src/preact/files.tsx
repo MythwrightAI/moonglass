@@ -5,6 +5,8 @@
 import { useEffect, useReducer, useState } from 'preact/hooks';
 import type { MoonGlass } from '../core/app.ts';
 import type { FileEntry, Opened } from '../core/files.ts';
+import { listShows } from '../core/stands.ts';
+import { ListStanding } from './liststanding.tsx';
 import { Segmented } from './tabstrip.tsx';
 import { useHeard } from './workbench.tsx';
 
@@ -35,16 +37,18 @@ export function FilesView({ app, onOpen, accept, stamp }: FilesProps) {
   const [path, setPath] = useState<FileEntry[]>([]);
   const [entries, setEntries] = useState<FileEntry[] | null>(null);
   const [said, setSaid] = useState<string | null>(null);
+  const [unread, setUnread] = useState<string | null>(null);
   const first = source?.ready?.() ?? null;
   const folder = path.at(-1)?.id;
 
   useEffect(() => {
     let gone = false;
     setEntries(null);
+    setUnread(null);
     if (!source || first) return;
     source.list(folder).then(
       (found) => !gone && setEntries(found),
-      (error) => !gone && setSaid(sentence(error)),
+      (error) => !gone && setUnread(sentence(error)),
     );
     return () => void (gone = true);
   }, [source, first, folder, stamp, reads]);
@@ -104,7 +108,7 @@ export function FilesView({ app, onOpen, accept, stamp }: FilesProps) {
           )}
         </div>
       ) : entries === null ? (
-        <p class="mg-files-none">Reading…</p>
+        <ListStanding label={`Files in ${source.name}`} shows={listShows(0, unread === null ? 'reading' : { failed: unread })} again={() => readAgain(0)} />
       ) : entries.length === 0 ? (
         <p class="mg-files-none">{source.pick ? 'Nothing here yet: pick a file.' : 'Nothing here.'}</p>
       ) : (

@@ -28,6 +28,9 @@ export interface PagedAsk {
   now?: () => number;
   /** Runs `run` after `ms`: how a page that failed is read again by itself (a check gives its own). */
   later?: (ms: number, run: () => void) => void;
+  /** How it stands until it is known how many rows there are, and what Try again asks (moonglass-214). */
+  stands?: TableSource['stands'];
+  again?: TableSource['again'];
   change?: TableSource['change'];
   add?: TableSource['add'];
   /**
@@ -203,6 +206,8 @@ export function pagedSource(ask: PagedAsk): PagedSource {
     listen: rows.listen,
     refresh: rows.refresh,
     settled: rows.settled,
+    stands: ask.stands,
+    again: ask.again,
     change: ask.change,
     add: ask.add,
     ...(ask.view ? { viewed: (view: View, words = '') => pagedView({ ...ask, ...ask.view!, fields: ask.fields, view, words, total: ask.count, base: ask.change }) } : {}),

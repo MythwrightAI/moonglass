@@ -30,6 +30,7 @@ export function standInInbox(): InboxSource & { arrive(): void; slow: boolean; a
     slow: false,
     answerMs: 400,
     lines: () => lines,
+    stands: () => 'here' as const,
     change(ids: readonly string[], change: InboxChange): true | string | Promise<true | string> {
       if (box.slow) {
         return new Promise((done) =>

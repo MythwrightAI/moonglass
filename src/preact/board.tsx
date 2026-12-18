@@ -17,8 +17,10 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import type { BoardCard, BoardColumn, BoardSource, Spot } from '../core/board.ts';
 import { acrossTo, beforeOf, boardStep, CARD_GAP, CARD_HEIGHT, columnLetter, columnOf, countSaid, foundPieces, inSight, landingAt, matches, moveKey, opensCard, scrollToCard, stacked, waitingOn } from '../core/board.ts';
 import { dragging, listAt } from '../core/drag.ts';
+import { isKnown, listShows } from '../core/stands.ts';
 import type { Answer } from '../core/windowed.ts';
 import { IconButton } from './head.tsx';
+import { ListStanding } from './liststanding.tsx';
 
 type Names = Partial<Record<'board' | 'column' | 'head' | 'cards' | 'card' | 'picked' | 'moving', string>>;
 
@@ -125,6 +127,12 @@ export function Board({ source, label, face, names = {}, onOpen, onRefused, quer
   const columns: readonly BoardColumn[] = source.columns();
   const all = columns.map((one) => [...source.cards(one.id)]);
   const byId = new Map(all.flat().map((one) => [one.id, one]));
+  // How each column stands: as it says itself, and with nothing said empty only beside others that hold cards.
+  const shows = columns.map((one, c) => listShows(all[c]!.length, source.stands?.(one.id) ?? (byId.size ? 'here' : undefined)));
+  const whole = listShows(columns.length, source.stands?.());
+  // Said once for the board: by the first column that is read, and the first that could not be for the same reason.
+  const firstSaying = shows.map((one, c) => shows.findIndex((other) => other.shows === one.shows && (other as { why?: string }).why === (one as { why?: string }).why) === c);
+  const again = source.again && (() => source.again!());
   const shown = all.map((cards) => cards.filter((one) => matches(one, query)));
   const moving = pending ?? (drag?.to ? { ...drag.to, id: drag.id } : null);
   if (pending) {
@@ -284,6 +292,7 @@ export function Board({ source, label, face, names = {}, onOpen, onRefused, quer
   const ghost = drag ? byId.get(drag.id) : undefined;
   return (
     <div ref={holder} class={cls('mg-board', names.board)} role="group" aria-label={label} data-moving={moving ? '' : undefined} data-columns={look === 'open' ? 'open' : undefined} data-fit={fit === 'face' ? 'face' : undefined} data-naming={naming || undefined} data-count={countAt === 'end' ? 'end' : undefined} onKeyDown={onKeyDown}>
+      <ListStanding label={label} shows={whole} shape="cards" across={4} gap={12} count={4} tall={CARD_HEIGHT} again={again} />
       {columns.map((column, c) => {
         const cards = shown[c]!;
         const top = tops[column.id] ?? 0;
@@ -303,7 +312,7 @@ export function Board({ source, label, face, names = {}, onOpen, onRefused, quer
               <span class="mg-board-name">{column.name}</span>
               {columnMenu && <IconButton label={`More for ${column.name}`} icon="more" menu={columnMenu} menuContext={column.id} marked={column.marked} />}
               <span class="mg-board-count" data-over={over || undefined}>
-                {countSaid(cards.length, all[c]!.length, column.limit, query.trim() !== '')}
+                {isKnown(shows[c]!) && countSaid(cards.length, all[c]!.length, column.limit, query.trim() !== '')}
               </span>
               {column.says && <p class="mg-board-says">{column.says}</p>}
             </header>
@@ -319,6 +328,7 @@ export function Board({ source, label, face, names = {}, onOpen, onRefused, quer
                 frame.current = requestAnimationFrame(() => setTops((was) => ({ ...was, [column.id]: now })));
               }}
             >
+              {(shows[c]!.shows === 'reading' || firstSaying[c]) && <ListStanding label={label} shows={shows[c]!} silent={!firstSaying[c]} shape="cards" gap={gap} count={3} tall={CARD_HEIGHT} again={again} />}
               <div class="mg-board-space" style={{ height: `${stack.height + (dropping !== null ? room : 0)}px` }}>
                 {cards.slice(window.first, window.last).map((card, k) => {
                   const index = window.first + k;

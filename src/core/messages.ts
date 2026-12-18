@@ -8,6 +8,7 @@
 import type { Answer } from './windowed.ts';
 
 import type { SomeoneKind } from './avatar.ts';
+import type { SaysStands } from './stands.ts';
 
 /** A message: who said it, when (milliseconds), its words in Markdown, and how far it has come. */
 export interface Message {
@@ -37,7 +38,7 @@ export interface Message {
 }
 
 /** What a message list is fed by: the messages it has, those older fetched on asking, and what may be done with one. */
-export interface MessageSource {
+export interface MessageSource extends SaysStands {
   messages(): readonly Message[];
   listen?(heard: () => void): () => void;
   /** Fetches older messages as the list nears its top; it says whether more are left with `hasOlder`. */

@@ -241,3 +241,4 @@ that exists, and this index to every entry with its status and date.
 | [0193](0193-layers-in-a-frame-drawn-by-the-boards-one-device.md) | Layers in a frame are drawn by the board's one engine, which the app hands in | proposed | 2026-12-17 |
 | [0194](0194-a-grip-in-a-margin-no-wider-than-itself.md) | A block's grip is drawn in a margin no wider than itself, its room before the words what is left over | proposed | 2026-12-18 |
 | [0195](0195-a-link-alone-on-its-line-as-a-card.md) | A link alone on its line as a card | proposed | 2026-12-18 |
+| [0196](0196-loading-is-never-shown-as-empty.md) | Loading is never shown as empty | proposed | 2026-12-18 |

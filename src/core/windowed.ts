@@ -3,6 +3,7 @@
 // way; the table draws only the rows in sight and a few around them, so 10,000 rows cost what 40 do.
 
 import type { ReaderClock } from './moments.ts';
+import type { SaysStands } from './stands.ts';
 import type { View, ViewedSource } from './views.ts';
 
 /** What a column holds, which is how it is shown and what it is edited with (`cells.ts`). */
@@ -45,7 +46,7 @@ export type Row = Record<string, Cell>;
  */
 export type Answer = void | boolean | string;
 
-export interface TableSource {
+export interface TableSource extends SaysStands {
   fields: Field[];
   count(): number;
   /** The rows from `from` up to but not including `to`. */

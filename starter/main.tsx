@@ -160,6 +160,7 @@ app.views.add({
         { id: 'level', name: 'Level', width: 70, kind: 'number' },
       ],
       count: () => items.length,
+      stands: () => 'here',
       read: (from, to) => items.slice(from, to).map((one): Row => ({ name: one.name, x: Math.round(one.x), y: Math.round(one.y), level: one.level })),
       listen,
     },

@@ -64,6 +64,7 @@ function Rules({ app }: { app: MoonGlass }) {
         { id: 'created', name: 'Created', width: 120, kind: 'time' },
       ],
       count: () => keeping.length,
+      stands: () => 'here',
       read: (from, to) => keeping.slice(from, to).map((one) => ({ station: one.station, supplier: one.supplier, qty: Number(one.qty), created: one.created })),
     }),
     [JSON.stringify(keeping)],

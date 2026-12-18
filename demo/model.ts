@@ -166,6 +166,7 @@ export function logOf(line: LineModel): TableSource {
       { id: 'stations', name: 'Stations', width: 90, kind: 'number' },
     ],
     count: () => line.built(),
+    stands: () => 'here',
     read(from, to) {
       const rows: Row[] = [];
       for (let i = from; i < to; i++) {

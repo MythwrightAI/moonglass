@@ -240,7 +240,7 @@ function Words({ item, url, kind }: { item: Viewable; url: string; kind: 'table'
     const head = rows[0] ?? [];
     const fields = head.map((name, i) => ({ id: `c${i}`, name: name || `Column ${i + 1}`, width: 140 }));
     const body: Row[] = rows.slice(1).map((one) => Object.fromEntries(fields.map((field, i) => [field.id, one[i] ?? ''])));
-    return { fields, count: () => body.length, read: (from, to) => body.slice(from, to) };
+    return { fields, count: () => body.length, stands: () => 'here', read: (from, to) => body.slice(from, to) };
   }, [text, kind]);
   if (failed) return <p class="mg-viewer-other">{failed}</p>;
   if (text === null) return <p class="mg-viewer-other">Reading…</p>;

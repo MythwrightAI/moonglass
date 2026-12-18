@@ -27,6 +27,7 @@ function savedSource(): InboxSource {
   const heard = new Set<() => void>();
   return {
     lines: () => lines,
+    stands: () => 'here',
     change(ids: readonly string[], change: InboxChange) {
       if (change === 'unsave' || change === 'away' || change === 'done') lines = lines.filter((one) => !ids.includes(one.id));
       heard.forEach((one) => one());
@@ -46,6 +47,7 @@ function SideInbox({ app }: { app: MoonGlass }) {
     const heard = new Set<() => void>();
     return {
       lines: () => lines,
+      stands: () => 'here',
       change(ids, change) {
         lines = lines.map((one) => (ids.includes(one.id) ? { ...one, read: change === 'read' ? true : change === 'unread' ? false : one.read, saved: change === 'save' ? true : change === 'unsave' ? false : one.saved } : one)).filter((one) => !(ids.includes(one.id) && (change === 'away' || change === 'done')));
         heard.forEach((one) => one());

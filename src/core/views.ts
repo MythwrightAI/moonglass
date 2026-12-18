@@ -225,6 +225,9 @@ export function viewedSource(source: TableSource, view: View, words = '', bandBy
     fields,
     count: () => now().length,
     total: () => source.count(),
+    // Its rows here, a view that keeps none of them is empty; else it stands as its source does.
+    stands: () => (source.count() ? 'here' : source.stands?.()),
+    again: source.again ? () => source.again!() : undefined,
     read: (from, to) => now().slice(from, to).map((one) => ('band' in one ? {} : one.row)),
     bandOf: (index) => {
       const one = now()[index];

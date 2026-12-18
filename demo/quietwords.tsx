@@ -8,7 +8,7 @@ import type { MoonGlass } from '../src/core/app.ts';
 import type { LogSource } from '../src/core/logs.ts';
 import { LogView, LookSettings, Typing } from '../src/preact/index.ts';
 
-const NOTHING: LogSource = { lines: () => [] };
+const NOTHING: LogSource = { lines: () => [], stands: () => 'here' };
 
 function Writing() {
   const [names, setNames] = useState<string[]>(['Quarry Hand']);

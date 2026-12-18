@@ -29,6 +29,7 @@ import { exactly, momentOf } from '../core/moments.ts';
 import { hold } from '../core/held.ts';
 import { tooltip } from '../core/tooltip.ts';
 import { NOTHING_PICKED, pickAll, pickClick, pickStretch } from '../core/picking.ts';
+import { isKnown, linesToFill, listShows } from '../core/stands.ts';
 import type { Cell, Field, Row } from '../core/windowed.ts';
 import type { Room } from '../core/windowed.ts';
 import { followedTall, scrollIn, spaced, widened, windowIn } from '../core/windowed.ts';
@@ -36,6 +37,7 @@ import { CellEdit } from './celledit.tsx';
 import { Glyph } from './glyphs.tsx';
 import { IconButton, openMenuOf } from './head.tsx';
 import { heldAt, heldClass, heldStyle } from './heldcells.ts';
+import { ListStanding } from './liststanding.tsx';
 import { moreBeside } from './morebeside.ts';
 import { mac } from './palette.tsx';
 import { keyAt, keysNow, tellUnkeyed, usePlaced } from './rowkey.ts';
@@ -156,13 +158,16 @@ export function TableView(props: TableViewProps) {
   // The New row stays chosen as rows are added above it.
   const onNew = useRef(false);
   const count = source.count();
+  const shows = listShows(count, source.stands?.());
+  const known = isKnown(shows);
   const [picked, onPick] = usePlaced(props.picked ?? NOTHING_PICKED, props.onPick, count, keysNow(source, rowKey));
   const counted = useRef(count);
   const fields = source.fields;
   const takes = Boolean(source.change);
   // With a foot, the New row is drawn only once its + has begun it.
   const [footAdding, setFootAdding] = useState(false);
-  const adds = Boolean(source.add) && (!foot || footAdding);
+  // Nor one at all until it is known what stands over it.
+  const adds = known && Boolean(source.add) && (!foot || footAdding);
   const edits = fields.some((field) => canEdit(field, takes || Boolean(source.add)));
   const total = count + (adds ? 1 : 0);
   const newRow = adds ? count : -1;
@@ -632,13 +637,13 @@ export function TableView(props: TableViewProps) {
       role="grid"
       aria-label={label}
       aria-multiselectable={picking || undefined}
-      aria-rowcount={total + 1}
+      aria-rowcount={known ? total + 1 : -1}
       aria-colcount={fields.length + (numbers ? 1 : 0)}
       aria-activedescendant={chosen === null || editing ? undefined : cellId(chosen, col)}
-      aria-busy={busy || undefined}
+      aria-busy={busy || shows.shows === 'reading' || undefined}
       style={{ ...heldStyle(widths, held, laid.number), '--mg-cols': columnsOf(widths, laid), '--mg-cols-width': asCards ? '100%' : widthOf(widths, laid), '--mg-row': `${ROW}px`, '--mg-row-lead': `${underLead ?? ROW}px`, '--mg-head-row': `${HEAD}px`, '--mg-band-row': `${bandRow}px`, '--mg-tools-width': `${toolsWidth(laid)}px`, '--mg-menu-width': laid.menu ? `${MENU}px` : '0px' }}
       onKeyDown={onKeyDown}
-      onFocus={() => keys.current?.activate((command) => (box.current?.contains(document.activeElement) ? acting.current(command) : false))}
+      onFocus={() => keys.current?.activate((command) => (box.current?.contains(document.activeElement) && !document.activeElement?.closest('.mg-list-stands') ? acting.current(command) : false))}
     >
       <div class="mg-table-head" role="row" aria-rowindex={1}>
         {numbers && (
@@ -867,8 +872,10 @@ export function TableView(props: TableViewProps) {
           );
         })}
       </div>
-      {totals && !asCards && <TableTotals held={held} fields={fields} numbers={numbers} after={(laid.fill ? 1 : 0) + (laid.add ? 1 : 0) + (laid.tools > 0 ? 1 : 0) + (laid.menu ? 1 : 0)} of={totals} />}
-      {foot && <TableFoot foot={foot} adding={source.add ? (source.adding ?? 'New') : null} onAdd={footAdd} />}
+      <ListStanding label={label} shows={shows} tall={ROW} count={linesToFill(height, ROW)} shape={asCards ? 'cards' : 'lines'} again={source.again && (() => source.again!())} />
+      {shows.shows === 'empty' && props.empty && <div class="mg-list-empty">{props.empty}</div>}
+      {totals && !asCards && <TableTotals held={held} fields={fields} numbers={numbers} after={(laid.fill ? 1 : 0) + (laid.add ? 1 : 0) + (laid.tools > 0 ? 1 : 0) + (laid.menu ? 1 : 0)} of={known ? totals : () => null} />}
+      {foot && <TableFoot foot={known ? foot : { ...foot, count: undefined }} adding={source.add ? (source.adding ?? 'New') : null} onAdd={footAdd} />}
       {said && (
         <div class="mg-table-said" role="alert">
           {said}

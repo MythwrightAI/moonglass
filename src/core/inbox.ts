@@ -4,6 +4,8 @@
 // pointed at, counting what arrives at its head, so nothing moves under the pointer. What the box holds and what each
 // change does are the app's (an `InboxSource`); here are its rules, pure.
 
+import type { SaysStands } from './stands.ts';
+
 /** A line: what it is (`title`), what was said (`said`), who by and when, whether it was read and whether it is saved. */
 export interface InboxLine {
   id: string;
@@ -54,7 +56,7 @@ export function pendingLine(line: InboxLine, pending: readonly InboxPending[]): 
 }
 
 /** The box, as the app keeps it: its lines (those put away or done are not among them), and each change answered. */
-export interface InboxSource {
+export interface InboxSource extends SaysStands {
   lines(): readonly InboxLine[];
   /**
    * True where done, or a sentence where it is refused, said on the list; or a promise of either (decision 0065), the

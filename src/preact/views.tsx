@@ -24,6 +24,7 @@ import type { Op, Rule, View } from '../core/views.ts';
 import type { Called, Picked } from '../core/picking.ts';
 import { NOTHING_PICKED } from '../core/picking.ts';
 import { ask } from '../core/cells.ts';
+import { isKnown, listShows } from '../core/stands.ts';
 import { changed, drafted, OPS, ruleSaid, viewedFields, viewedSource } from '../core/views.ts';
 import type { ViewEditing, ViewPart } from '../core/viewparts.ts';
 import { propertiesShown, shownSaid } from '../core/viewparts.ts';
@@ -246,6 +247,11 @@ export function TableViews({ app, source, label, views: given, onViews, onOpen, 
     }),
   );
   const totals = said.size ? (field: Field) => said.get(field.id) ?? null : undefined;
+  // How what the view shows stands; the app's words for a table that holds nothing are said only where it does, and not
+  // where the view keeps none of its rows.
+  const stands = viewed.stands?.();
+  const standing = { stands, again: viewed.again && (() => viewed.again!()), empty: viewed.total() ? undefined : look?.empty };
+  const known = stands !== 'reading' && isKnown(listShows(viewed.count(), stands));
   const opened = (row: Row, index: number) => onOpen?.(row, viewed.sourceAt(index) ?? index);
   const fields = source.fields;
   const nameOf = (id: string) => fields.find((one) => one.id === id)?.name ?? id;
@@ -575,7 +581,7 @@ export function TableViews({ app, source, label, views: given, onViews, onOpen, 
           />
           {choices}
         </span>
-        <span class="mg-views-count">{viewed.rows()} of {viewed.total()}</span>
+        <span class="mg-views-count">{known && `${viewed.rows()} of ${viewed.total()}`}</span>
       </div>
       </>
     );
@@ -632,13 +638,15 @@ export function TableViews({ app, source, label, views: given, onViews, onOpen, 
       )}
       {!own && (
       <div class="mg-views-table" data-layout={layout}>
-        {layout === 'table' && <TableView key={view.id} rowKey={rowKey} {...look} frozen={frozenUpTo(viewed.fields, shown.frozen)} totals={totals ?? look?.totals} foot={footOf ? footOf(shown, heldOf(viewed)) : look?.foot} source={viewed} label={label} app={app} headMenu={menus.column} headPress={Boolean(columnMenu)} picked={picked} onPick={setPicked} onOpen={onOpen ? opened : undefined} />}
+        {layout === 'table' && <TableView key={view.id} rowKey={rowKey} {...look} empty={standing.empty} frozen={frozenUpTo(viewed.fields, shown.frozen)} totals={totals ?? look?.totals} foot={footOf ? footOf(shown, heldOf(viewed)) : look?.foot} source={viewed} label={label} app={app} headMenu={menus.column} headPress={Boolean(columnMenu)} picked={picked} onPick={setPicked} onOpen={onOpen ? opened : undefined} />}
         {(layout === 'gallery' || layout === 'list') && (
-          <Cards key={`${view.id}-${layout}`} {...(layout === 'gallery' ? cardLook : undefined)} shown={viewed.shown()} colourAt={viewed.colourAt} fields={shownFields} title={title} label={label} rowKey={rowKey} list={layout === 'list'} picked={picked} onPick={setPicked} onOpen={opened} />
+          <Cards key={`${view.id}-${layout}`} {...(layout === 'gallery' ? cardLook : undefined)} {...standing} shown={viewed.shown()} colourAt={viewed.colourAt} fields={shownFields} title={title} label={label} rowKey={rowKey} list={layout === 'list'} picked={picked} onPick={setPicked} onOpen={opened} />
         )}
         {layout === 'calendar' && (
           <CalendarView
             key={view.id}
+            stands={stands}
+            again={standing.again}
             shown={viewed.shown()}
             colourAt={viewed.colourAt}
             date={date}

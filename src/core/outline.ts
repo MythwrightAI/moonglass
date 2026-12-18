@@ -5,6 +5,7 @@
 
 import type { TreeLine, TreeMove, TreeNode } from './tree.ts';
 import { treeKey } from './tree.ts';
+import type { SaysStands } from './stands.ts';
 import type { Answer } from './windowed.ts';
 
 /** A column beside the names: a toggle (a box ticked or not), or a mark that turns through its marks. */
@@ -65,7 +66,7 @@ export interface OutlineNode extends TreeNode {
   placeholder?: 'loading' | 'refused';
 }
 
-export interface OutlineSource {
+export interface OutlineSource extends SaysStands {
   nodes(): readonly OutlineNode[];
   columns?: readonly OutlineColumn[];
   /** Asked to move a thing under `parent` (null: the top) at `index` among its children as they are without it. */
