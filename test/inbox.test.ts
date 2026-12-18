@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { changeOfKey, changeSaid, heldOrder, inboxAnswer, inboxStep, pendingLine, readsBySight, seenLong, waitingSaid } from '../src/core/inbox.ts';
+import { readFileSync } from 'node:fs';
+import { actsOf, changeOfKey, changeSaid, heldOrder, inboxAnswer, inboxStep, lineWhole, pendingLine, readsBySight, seenLong, waitingSaid } from '../src/core/inbox.ts';
 
 test('the inbox holds still while pointed at: what comes waits at its head, what goes stays in its place', () => {
   assert.deepEqual(heldOrder(['a', 'b'], ['c', 'a', 'b'], false), { order: ['c', 'a', 'b'], waiting: [], gone: [] });
@@ -56,4 +57,31 @@ test('a line is drawn as it will be while its changes are asked: read, saved, go
   assert.equal(pendingLine(line, [{ ids: ['b', 'a'], change: 'away' }]).going, true);
   assert.equal(pendingLine(line, [{ ids: ['a'], change: 'done' }, { ids: ['a'], change: 'back' }]).going, false);
   assert.deepEqual(pendingLine(line, [{ ids: ['b'], change: 'read' }]), line, 'another line asked of changes nothing');
+});
+
+test('a line in a side panel has a bookmark and an ×, a list Done too, and an app says others', () => {
+  const said = (look: 'list' | 'side', acts?: ('save' | 'away' | 'done')[], saved = false) => actsOf({ saved }, look, acts).map((one) => `${one.change} ${one.mark} ${one.key}`);
+  assert.deepEqual(said('side'), ['save bookmark s', 'away cross e']);
+  assert.deepEqual(said('list'), ['save bookmark s', 'away cross e', 'done check d']);
+  assert.deepEqual(said('side', ['away', 'done']), ['away cross e', 'done check d']);
+  assert.deepEqual(actsOf({ saved: true }, 'side')[0], { change: 'unsave', label: 'Saved: no longer', key: 's', mark: 'bookmark', on: true }, 'a saved line takes its bookmark off');
+});
+
+test('all a line says is said in one piece, where it was said after who said it', () => {
+  assert.equal(lineWhole({ title: 'Ana', where: '#spec', said: 'Can the coupe take the wider rim?' }), 'Ana in #spec: Can the coupe take the wider rim?');
+  assert.equal(lineWhole({ title: 'Orders', said: 'VF-01042 moved to Friday.' }), 'Orders: VF-01042 moved to Friday.');
+  assert.equal(lineWhole({ title: 'The night shift built 41 cars' }), 'The night shift built 41 cars');
+  assert.equal(lineWhole({ title: 'Ana', said: 'a'.repeat(2000) }).length, 600, 'no taller than a window');
+});
+
+test('under its buttons a line shows nothing of when, however long, and the buttons lie on the line\'s own ground', () => {
+  const sheet = readFileSync(new URL('../src/styles/inbox.css', import.meta.url), 'utf8');
+  const rule = (selector: string) => {
+    const at = sheet.indexOf(selector);
+    assert.ok(at >= 0, `${selector} is in the sheet`);
+    return sheet.slice(sheet.indexOf('{', at), sheet.indexOf('}', at));
+  };
+  assert.match(rule('.mg-inbox-line[data-acts]:focus-visible .mg-inbox-meta'), /opacity: 0;/);
+  assert.match(sheet, /\.mg-inbox-line\[data-acts\]:hover \.mg-inbox-meta/);
+  assert.match(rule('\n.mg-inbox-buttons {'), /var\(--mg-inbox-ground/);
 });

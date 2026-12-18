@@ -60,7 +60,7 @@ export function standInInbox(): InboxSource & { arrive(): void; slow: boolean; a
       lines = [...ids.map((id) => off.get(id)).filter((one): one is InboxLine => Boolean(one)), ...lines];
       for (const id of ids) off.delete(id);
     } else if (change === 'away' || change === 'done') {
-      if (ids.some((id) => lines.find((one) => one.id === id)?.saved) && change === 'done') return 'A saved line is not done until it is no longer saved: take its star off first.';
+      if (ids.some((id) => lines.find((one) => one.id === id)?.saved) && change === 'done') return 'A saved line is not done until it is no longer saved: take its bookmark off first.';
       for (const one of lines.filter((line) => ids.includes(line.id))) off.set(one.id, one);
       lines = lines.filter((one) => !ids.includes(one.id));
     } else {

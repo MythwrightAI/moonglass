@@ -303,8 +303,9 @@ the list scrolling; the shot `system-page`),
 `node test/inboxside.mjs` (the Side inbox in grid iron: inbox lines as Mythwright's side panel draws them, the panel's
 name, what waits with Mark all as read, a line's sender and when over its words on two lines, the unread dot; Saved
 under its way back with where each was said, each measured; a search and Saved between the name and the lines, what
-is typed narrowing them; Mark all as read, ↓ and Enter, the way back; the shot
-`inbox-side`),
+is typed narrowing them; Mark all as read, ↓ and Enter, the way back; a line pointed at and by the keys with its bookmark and ×
+and nothing of a short or a long when left under them, all it says in a tip beside it, its bookmark filled once pressed; the shots
+`inbox-side` and `inbox-pointed`),
 `node test/switcherfoot.mjs` (the Side inbox's foot in grid iron: the workspace switcher as Mythwright's side panel's
 foot, as wide as its room and 36 px tall, its name and tile measured; its menu 256 px wide, Esc, another workspace by
 the keys; the shot `switcher-foot`),

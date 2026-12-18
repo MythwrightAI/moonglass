@@ -532,11 +532,12 @@ drawn as it will be meanwhile (`pendingLine`), and a refusal puts it back with i
   `unread`, `save`, `unsave`, `away`, `done`, `back`) with true or a sentence, and is listened to (decision 0055).
 - A line unread is read once it has been in sight `READ_DWELL_MS` (800 ms); one marked unread by hand stays unread until
   it is opened or marked read.
-- Save, Put away and Done fade in over a line's end. Keys: ↑ ↓ (j k), Home, End, Enter; r read or unread, s saved, e
+- Save (a bookmark, filled once saved), Put away (an ×) and Done (a check) fade in over a line's end, and when it came fades out
+  under them; `acts` says others, or another order (moonglass-211). Keys: ↑ ↓ (j k), Home, End, Enter; r read or unread, s saved, e
   put away, d done, the last two with Undo in a toast (with `app`). A refusal is said on the list.
 - While the pointer is on the inbox it holds still: what came is counted at its head and shown by a press, and a line
   taken away by somebody else stays faint in its place.
-- Pure: `heldOrder`, `seenLong`, `readsBySight`, `inboxStep`, `changeOfKey`, `changeSaid`, `waitingSaid`.
+- Pure: `heldOrder`, `seenLong`, `readsBySight`, `inboxStep`, `changeOfKey`, `changeSaid`, `waitingSaid`, `actsOf`, `lineWhole`.
 
 `test/inbox.test.ts`; `test/inbox.mjs`, with the shot `inbox-lines`. The demo's Inbox (Alt+Q).
 
@@ -1959,8 +1960,10 @@ addSettingsPage(app, { dialog: 'help', id: 'system', path: '/system', title: 'Sy
   when on its first row at 12.5 px (when 11.5 px, faint); the words under them on two lines at most, on 1.35; `where`
   faint under them; the round unread dot 6 by 13 px in.
 - `title` (14 px, 700) with `back` and `titleEnd`; `said` and `all` a row over the lines.
+- A line's buttons are a bookmark and an ×, 20 px each, ending where when ends; `d` does a line all the same, and `acts` draws Done
+  (moonglass-211). Resting on a line, or reaching it by the keys, says all of it in a tip at its right: `title` in `where`: `said`.
 
-`test/inboxside.mjs` with the shot `inbox-side`. The demo's Side inbox, from the palette.
+`test/inboxside.mjs` with the shots `inbox-side` and `inbox-pointed`. The demo's Side inbox, from the palette.
 
 ## The workspace switcher at a side panel's foot, and a menu's own width
 

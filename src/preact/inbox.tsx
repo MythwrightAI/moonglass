@@ -1,6 +1,6 @@
 // Inbox lines in Preact (decision 0055): a list of an `InboxSource`'s lines that holds still while it is pointed at
 // (what arrives counted at its head, a press showing it), each line read once it has been in sight a moment, and its
-// buttons fading in over its end: Save, Put away, Done. The keys: ↑ ↓ (j k), Home, End along the lines; Enter opens;
+// buttons fading in over its end, where when it came stood: a bookmark, an × and, in a list, Done. The keys: ↑ ↓ (j k), Home, End along the lines; Enter opens;
 // r read or unread, s saved, e put away, d done, the last two with Undo. A change the app answers later is drawn as it
 // will be meanwhile, and put back with the app's sentence where it is refused (decision 0065). The rules are the core's
 // (`src/core/inbox.ts`).
@@ -10,10 +10,11 @@
 import type { ComponentChildren } from 'preact';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { MoonGlass } from '../core/app.ts';
-import type { InboxAnswer, InboxChange, InboxLine, InboxPending, InboxSource } from '../core/inbox.ts';
-import { changeOfKey, changeSaid, heldOrder, inboxAnswer, inboxStep, pendingLine, READ_DWELL_MS, readsBySight, waitingSaid } from '../core/inbox.ts';
+import type { InboxAct, InboxAnswer, InboxChange, InboxLine, InboxPending, InboxSource } from '../core/inbox.ts';
+import { actsOf, changeOfKey, changeSaid, heldOrder, inboxAnswer, inboxStep, lineWhole, pendingLine, READ_DWELL_MS, readsBySight, waitingSaid } from '../core/inbox.ts';
 import { listShows } from '../core/stands.ts';
 import { tooltip } from '../core/tooltip.ts';
+import { Glyph } from './glyphs.tsx';
 import { ListStanding } from './liststanding.tsx';
 import { Presence } from './presence.tsx';
 import { useHeard } from './workbench.tsx';
@@ -32,6 +33,11 @@ export interface InboxProps {
    * that, the unread dot at its left; the usual is a list of one line each.
    */
   look?: 'list' | 'side';
+  /**
+   * The buttons over a line's end, in order; unsaid, a bookmark (Save) and an × (Put away) in a side panel, and Done after
+   * them in a list (moonglass-211). The keys s, e and d do all three either way.
+   */
+  acts?: readonly InboxAct[];
   /** The panel's name over the lines (14 px, 700), with a way back before it (‹) and the app's buttons at its end. */
   title?: ComponentChildren;
   back?: { label: string; onPress: () => void };
@@ -48,18 +54,12 @@ export interface InboxProps {
   entry?: { label: string; count?: number; mark?: ComponentChildren; tip?: string; onPress: () => void };
 }
 
-const BUTTONS: { change: InboxChange; label: string; key: string; mark: string }[] = [
-  { change: 'save', label: 'Save', key: 's', mark: '☆' },
-  { change: 'away', label: 'Put away', key: 'e', mark: '⤓' },
-  { change: 'done', label: 'Done', key: 'd', mark: '✓' },
-];
-
 /**
  * An inbox's lines: what came, from whom and when, the unread told apart, each opened, read or put away.
  * @panel
  * @also notifications, unread, new ones, mail, alarms, alerts, feed
  */
-export function InboxLines({ source, label, app, onOpen, dwell = READ_DWELL_MS, look = 'list', title, back, titleEnd, said: headSaid, all, seek, entry }: InboxProps) {
+export function InboxLines({ source, label, app, onOpen, dwell = READ_DWELL_MS, look = 'list', acts, title, back, titleEnd, said: headSaid, all, seek, entry }: InboxProps) {
   useHeard((heard) => source.listen(heard));
   const lines = source.lines();
   const byId = useMemo(() => new Map(lines.map((one) => [one.id, one])), [lines]);
@@ -242,6 +242,7 @@ export function InboxLines({ source, label, app, onOpen, dwell = READ_DWELL_MS, 
           if (!known) return null;
           const line: InboxLine & { going?: boolean } = pending.length ? pendingLine(known, pending) : known;
           const gone = !byId.has(id) || Boolean(line.going);
+          const buttons = gone ? [] : actsOf(line, look, acts);
           const current = at === id || (at === null && index === 0);
           return (
             <li
@@ -251,7 +252,9 @@ export function InboxLines({ source, label, app, onOpen, dwell = READ_DWELL_MS, 
               data-unread={!line.read || undefined}
               data-saved={line.saved || undefined}
               data-gone={gone || undefined}
+              data-acts={buttons.length ? '' : undefined}
               tabIndex={gone ? -1 : current ? 0 : -1}
+              {...(look === 'side' ? tooltip(lineWhole(line), null, 'right') : {})}
               aria-label={`${line.read ? '' : 'Unread: '}${line.title}${line.said ? `. ${line.said}` : ''}`}
               onFocus={() => setAt(id)}
               onKeyDown={(event) => onKey(event, line)}
@@ -270,24 +273,20 @@ export function InboxLines({ source, label, app, onOpen, dwell = READ_DWELL_MS, 
               <span class="mg-inbox-meta">
                 {line.saved && (
                   <span class="mg-inbox-mark" aria-label="Saved">
-                    ★
+                    <Glyph name="bookmark" />
                   </span>
                 )}
                 {line.from && <span>{line.from}</span>}
                 {line.when && <span>{line.when}</span>}
               </span>
               {line.where && <span class="mg-inbox-where">{line.where}</span>}
-              {!gone && (
+              {buttons.length > 0 && (
                 <span class="mg-inbox-buttons">
-                  {BUTTONS.map((one) => {
-                    const what = one.change === 'save' && line.saved ? 'unsave' : one.change;
-                    const named = what === 'unsave' ? 'Saved: no longer' : one.label;
-                    return (
-                      <button key={one.change} type="button" tabIndex={-1} class="mg-inbox-button" data-change={what} aria-label={named} {...tooltip(named, one.key)} onClick={() => change([id], what)}>
-                        {what === 'unsave' ? '★' : one.mark}
-                      </button>
-                    );
-                  })}
+                  {buttons.map((one) => (
+                    <button key={one.key} type="button" tabIndex={-1} class="mg-inbox-button" data-change={one.change} data-on={one.on || undefined} aria-label={one.label} {...tooltip(one.label, one.key)} onClick={() => change([id], one.change)}>
+                      <Glyph name={one.mark} />
+                    </button>
+                  ))}
                 </span>
               )}
             </li>

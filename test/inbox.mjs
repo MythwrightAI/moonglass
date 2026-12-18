@@ -43,7 +43,7 @@ try {
   const unread = (await lines()).find((one) => one.startsWith('l3'));
   await page.keyboard.press('s');
   const unsaved = (await lines()).find((one) => one.startsWith('l3'));
-  said(at === 'l3' && unread === 'l3 unread saved' && unsaved === 'l3 unread', `↓ and j go along the lines, r marks one unread and s takes its star off (${at}: ${unread}; ${unsaved})`);
+  said(at === 'l3' && unread === 'l3 unread saved' && unsaved === 'l3 unread', `↓ and j go along the lines, r marks one unread and s takes its bookmark off (${at}: ${unread}; ${unsaved})`);
   await page.keyboard.press('e');
   await page.waitForFunction(() => !document.querySelector('.mg-inbox-line[data-line="l3"]'));
   const away = await toast();
@@ -53,7 +53,25 @@ try {
   await page.waitForSelector('.mg-inbox-line[data-line="l3"]');
   said((await lines())[0] === 'l3 unread', 'Undo puts it back in the inbox');
 
-  // A change refused: a saved line is not done until its star is off.
+  // A list's line has all three, drawn (moonglass-211), and when goes as they come.
+  await page.locator('.mg-inbox-line[data-line="l5"]').hover();
+  await page.waitForFunction(() => getComputedStyle(document.querySelector('.mg-inbox-line[data-line="l5"] .mg-inbox-meta')).opacity === '0', null, { timeout: 3000 }).catch(() => {});
+  const three = await page.evaluate(() => {
+    const line = document.querySelector('.mg-inbox-line[data-line="l5"]');
+    const buttons = [...line.querySelectorAll('.mg-inbox-button')];
+    return { names: buttons.map((one) => one.getAttribute('aria-label')).join(', '), drawn: buttons.every((one) => one.querySelector('svg path')), when: getComputedStyle(line.querySelector('.mg-inbox-meta')).opacity };
+  });
+  said(three.names === 'Save, Put away, Done' && three.drawn && three.when === '0', `a line pointed at has ${three.names}, and nothing of when under them (${three.when})`);
+
+  await page.click('.mg-inbox-line[data-line="l5"] .mg-inbox-button[data-change="away"]');
+  await page.waitForFunction(() => !window.moonglassInbox.lines().some((one) => one.id === 'l5'), null, { timeout: 3000 }).catch(() => {});
+  const put = !(await page.evaluate(() => window.moonglassInbox.lines().some((one) => one.id === 'l5')));
+  await page.locator('.mg-toast', { hasText: 'put away' }).last().locator('.mg-toast-action').click();
+  await page.mouse.move(700, 500);
+  const undone = await page.waitForSelector('.mg-inbox-line[data-line="l5"]:not([data-gone])', { timeout: 3000 }).then(() => true, () => false);
+  said(put && undone, 'its × puts it away and Undo brings it back');
+
+  // A change refused: a saved line is not done until its bookmark is off.
   await page.locator('.mg-inbox-line[data-line="l1"]').hover();
   await page.click('.mg-inbox-line[data-line="l1"] .mg-inbox-button[data-change="save"]');
   await page.locator('.mg-inbox-line[data-line="l1"]').focus();

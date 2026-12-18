@@ -25,6 +25,12 @@
   pointer-events: none;
 }
 
+/* An address or a name longer than the pane breaks inside it. */
+.mg-tip > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
 .mg-tip kbd {
   flex: 0 0 auto;
   padding: 0 calc(5px * var(--mg-density));

@@ -3,7 +3,9 @@
 // and under and 16 px in, its sender at 12.5 px on 18.125 (700 unread, 500 read) and when at 11.5 px faint on its first
 // row, its words at 12.5 px on 1.35 on two lines at most under them, the unread dot at its left; Saved under its way
 // back, each line where it was said under its words; Mark all as read, the keys along the lines and Enter, the way
-// back pressed. Its shot `inbox-side`.
+// back pressed; a line pointed at, and by the keys, with its bookmark and × and nothing of when left under them, short or
+// long, all it says in a tip beside it, its bookmark filled once pressed (moonglass-211). Its shots `inbox-side` and
+// `inbox-pointed`.
 //
 //   node test/inboxside.mjs [address] [--accept]   the address defaults to http://127.0.0.1:7791 (./serve first)
 
@@ -92,6 +94,73 @@ try {
   await page.mouse.move(1590, 990);
   await page.evaluate(() => document.activeElement?.blur());
   await pictures.look(page, 'inbox-side', { mask: ['.mg-topbar .mg-spark', '.mg-toasts'] });
+
+  // Pointed at (moonglass-211): a bookmark and an ×, nothing of when under them, all the line says beside it.
+  const pointed = (root, id) =>
+    page.evaluate(([root, id]) => {
+      const line = document.querySelector(`${root} [data-line="${id}"]`);
+      const box = (one) => one.getBoundingClientRect();
+      const strip = line.querySelector('.mg-inbox-buttons');
+      const buttons = [...strip.querySelectorAll('button')];
+      const probe = line.appendChild(document.createElement('span'));
+      probe.style.background = 'var(--mg-inbox-ground)';
+      const ground = getComputedStyle(probe).backgroundColor;
+      probe.remove();
+      return {
+        names: buttons.map((one) => one.getAttribute('aria-label')),
+        drawn: buttons.every((one) => one.querySelector('svg.mg-icon path') && !one.textContent.trim()),
+        sizes: buttons.map((one) => [box(one).width, box(one).height]),
+        apart: box(buttons[1]).left - box(buttons[0]).left,
+        end: box(line).right - box(buttons.at(-1)).right,
+        strip: getComputedStyle(strip).opacity,
+        when: getComputedStyle(line.querySelector('.mg-inbox-meta')).opacity,
+        ground: getComputedStyle(line).backgroundColor === ground,
+        tip: document.querySelector('.mg-tip:not([data-presence="leaving"])')?.textContent ?? null,
+        beside: (document.querySelector('.mg-tip') ? box(document.querySelector('.mg-tip')).left : 0) >= box(line).right,
+        focused: document.activeElement === line,
+      };
+    }, [root, id]);
+  const rested = async (root, id, words) => {
+    await page.waitForFunction(([root, id, words]) => {
+      const line = document.querySelector(`${root} [data-line="${id}"]`);
+      return line && getComputedStyle(line.querySelector('.mg-inbox-meta')).opacity === '0' && document.querySelector('.mg-tip:not([data-presence="leaving"])')?.textContent === words;
+    }, [root, id, words], { timeout: 5000 }).catch(() => {});
+    return pointed(root, id);
+  };
+  const FIRST = 'Line: The paint shop is behind by two cars: station 4 waits on base coat, and the line slows at Body until it comes.';
+  await page.locator(`${inbox} [data-line="i1"]`).hover({ position: { x: 60, y: 40 } });
+  const over = await rested(inbox, 'i1', FIRST);
+  said(over.names.join(', ') === 'Save, Put away' && over.drawn && over.sizes.flat().every((one) => near(one, 20, 0.1)) && near(over.apart, 20, 0.1) && near(over.end, 4, 0.1), `a line pointed at has a bookmark and an × (${over.names.join(', ')}), ${over.sizes[0]} px, ${over.end} px from its end`);
+  said(over.strip === '1' && over.when === '0' && over.ground, `nothing of when is left under them (${over.when}), on the line's own ground`);
+  said(over.tip === FIRST && over.beside, `all the line says stands beside it (${over.tip})`);
+  await pictures.look(page, 'inbox-pointed', { clip: await page.evaluate((inbox) => { const b = document.querySelector(inbox).getBoundingClientRect(); return { x: b.left, y: b.top, width: b.width + 340, height: 220 }; }, inbox) });
+
+  // A long when goes as a short one does: the line's is written longer than the buttons are wide.
+  await page.mouse.move(1590, 990);
+  await page.evaluate((inbox) => (document.querySelector(`${inbox} [data-line="i3"] .mg-inbox-meta > span:last-child`).firstChild.data = 'Yesterday, 11:25 PM'), inbox);
+  await page.locator(`${inbox} [data-line="i3"]`).hover({ position: { x: 60, y: 40 } });
+  const longer = await rested(inbox, 'i3', 'Orders: VF-01042 moved to Friday.');
+  said(longer.when === '0' && longer.strip === '1', 'a long one goes as wholly');
+  await page.evaluate((inbox) => (document.querySelector(`${inbox} [data-line="i3"] .mg-inbox-meta > span:last-child`).firstChild.data = '1h'), inbox);
+
+  // Pressed: saved, its bookmark filled, and taken off again. The × and its Undo are pressed in inbox.mjs.
+  await page.click(`${inbox} [data-line="i3"] [data-change="save"]`);
+  await page.waitForSelector(`${inbox} [data-line="i3"] [data-change="unsave"]`);
+  await page.mouse.move(1590, 990);
+  await page.locator(`${inbox} [data-line="i3"]`).hover({ position: { x: 60, y: 40 } });
+  const filled = await page.evaluate((inbox) => getComputedStyle(document.querySelector(`${inbox} [data-line="i3"] [data-change="unsave"] path`)).fill, inbox);
+  said(filled !== 'none', `saved, its bookmark is filled (${filled})`);
+  await page.click(`${inbox} [data-line="i3"] [data-change="unsave"]`);
+  await page.waitForSelector(`${inbox} [data-line="i3"] [data-change="save"]`);
+  await page.mouse.move(1590, 990);
+  await page.evaluate(() => document.activeElement?.blur());
+
+  // By the keyboard: the same buttons and the same words, where it was said among them.
+  await page.focus(`${saved} .mg-inbox-line[tabindex="0"]`);
+  await page.keyboard.press('Home');
+  const keyed = await rested(saved, 's1', 'Ana in #spec: Can the coupe take the wider rim, or does the arch need another 4 mm?');
+  said(keyed.focused && keyed.strip === '1' && keyed.when === '0' && /^Ana in #spec: /.test(keyed.tip ?? ''), `reached by the keys it has them too (${keyed.tip})`);
+  await page.evaluate(() => document.activeElement?.blur());
 
   await page.click(`${inbox} .mg-inbox-all`);
   await page.waitForFunction((inbox) => document.querySelector(`${inbox} .mg-inbox-head-said`)?.textContent === 'All read', inbox, { timeout: 5000 });

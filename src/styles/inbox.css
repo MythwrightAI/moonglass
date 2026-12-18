@@ -1,6 +1,6 @@
 /*
  * Inbox lines (decision 0055): each line a dot (unread), its title and what was said, who and when, and buttons that
- * fade in over its end as it is pointed at or has the keyboard. While the list is pointed at it holds still; what came
+ * fade in over its end as it is pointed at or has the keyboard, when it came fading out under them. While the list is pointed at it holds still; what came
  * meanwhile is counted at its head. Square corners from the tokens.
  */
 
@@ -45,6 +45,8 @@
 }
 
 .mg-inbox-line {
+  /* Its ground as it is pointed at, whole, so the buttons over its end stand on the same (moonglass-211). */
+  --mg-inbox-ground: color-mix(in srgb, var(--mg-text) 5%, var(--mg-panel-solid));
   position: relative;
   display: flex;
   align-items: flex-start;
@@ -56,8 +58,9 @@
   transition: background-color var(--mg-fast) var(--mg-ease);
 }
 
-.mg-inbox-line:hover {
-  background: color-mix(in srgb, var(--mg-text) 5%, transparent);
+.mg-inbox-line:hover,
+.mg-inbox-line:focus-visible {
+  background: var(--mg-inbox-ground);
 }
 
 .mg-inbox-line:focus-visible {
@@ -116,10 +119,28 @@
   gap: 8px;
   font-size: max(var(--mg-least, 12px), calc(11px * var(--mg-size)));
   color: var(--mg-dim);
+  transition: opacity var(--mg-fast) var(--mg-ease);
+}
+
+/* Under the buttons nothing of when is left, however long it is: it goes as they come. */
+.mg-inbox-line[data-acts]:hover .mg-inbox-meta,
+.mg-inbox-line[data-acts]:focus-visible .mg-inbox-meta {
+  opacity: 0;
 }
 
 .mg-inbox-mark {
   color: var(--mg-accent);
+}
+
+.mg-inbox-mark .mg-icon {
+  width: calc(12px * var(--mg-size));
+  height: calc(12px * var(--mg-size));
+  vertical-align: -2px;
+}
+
+.mg-inbox-mark .mg-icon path,
+.mg-inbox-button[data-on] .mg-icon path {
+  fill: currentColor;
 }
 
 .mg-inbox-buttons {
@@ -129,7 +150,7 @@
   display: inline-flex;
   gap: 2px;
   padding-left: calc(14px * var(--mg-density));
-  background: linear-gradient(to right, transparent, var(--mg-panel-solid) 14px);
+  background: linear-gradient(to right, transparent, var(--mg-inbox-ground) 14px);
   opacity: 0;
   pointer-events: none;
   transition: opacity var(--mg-fast) var(--mg-ease);
@@ -153,6 +174,11 @@
   color: var(--mg-dim);
   font: inherit;
   cursor: pointer;
+}
+
+.mg-inbox-button .mg-icon {
+  width: 16px;
+  height: 16px;
 }
 
 .mg-inbox-button:hover {
@@ -279,6 +305,7 @@
 }
 
 .mg-inbox[data-look='side'] .mg-inbox-line {
+  --mg-inbox-ground: color-mix(in srgb, var(--mg-text) 7.5%, var(--mg-bg));
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: baseline;
@@ -288,9 +315,17 @@
   font-size: calc(12.5px * var(--mg-size));
 }
 
-.mg-inbox[data-look='side'] .mg-inbox-line:hover,
-.mg-inbox[data-look='side'] .mg-inbox-line:focus-visible {
-  background: color-mix(in srgb, var(--mg-text) 7.5%, var(--mg-bg));
+/* Its bookmark and its ×, 20 px each side by side, ending where when ends (moonglass-211). */
+.mg-inbox[data-look='side'] .mg-inbox-buttons {
+  right: 4px;
+  gap: 0;
+  padding-left: 26px;
+  background: linear-gradient(to right, transparent, var(--mg-inbox-ground) 26px);
+}
+
+.mg-inbox[data-look='side'] .mg-inbox-button {
+  width: 20px;
+  height: 20px;
 }
 
 .mg-inbox[data-look='side'] .mg-inbox-dot {

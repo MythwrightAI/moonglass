@@ -114,6 +114,44 @@ export function changeOfKey(key: string, line: Pick<InboxLine, 'read' | 'saved'>
   return null;
 }
 
+/** What a line's buttons may do: kept to come back to, put away, done. */
+export type InboxAct = 'save' | 'away' | 'done';
+
+/** A line's button: the change it asks, its name and key, its drawing (a `Glyph`'s name), filled where it is `on`. */
+export interface InboxButton {
+  change: InboxChange;
+  label: string;
+  key: string;
+  mark: string;
+  on: boolean;
+}
+
+const ACTS: Record<InboxAct, { label: string; key: string; mark: string }> = {
+  save: { label: 'Save', key: 's', mark: 'bookmark' },
+  away: { label: 'Put away', key: 'e', mark: 'cross' },
+  done: { label: 'Done', key: 'd', mark: 'check' },
+};
+
+/**
+ * The buttons a line has (moonglass-211): those the app names, else a bookmark and an × in a side panel, as Mythwright's,
+ * and Done after them in a list. The keys do all three wherever the buttons stop.
+ */
+export function actsOf(line: Pick<InboxLine, 'saved'>, look: 'list' | 'side' = 'list', acts: readonly InboxAct[] = look === 'side' ? ['save', 'away'] : ['save', 'away', 'done']): InboxButton[] {
+  return acts.map((act) => {
+    const on = act === 'save' && Boolean(line.saved);
+    return { change: on ? 'unsave' : act, ...ACTS[act], ...(on ? { label: 'Saved: no longer' } : {}), on };
+  });
+}
+
+/** The most of a line its tip says: past it the tip would stand taller than a window. */
+const WHOLE = 600;
+
+/** All a line says in one piece, as its tip says it: who or what, where, and the words its row cuts. */
+export function lineWhole({ title, where, said }: Pick<InboxLine, 'title' | 'where' | 'said'>): string {
+  const all = `${title}${where ? ` in ${where}` : ''}${said ? `: ${said}` : ''}`;
+  return all.length > WHOLE ? `${all.slice(0, WHOLE - 1).trimEnd()}…` : all;
+}
+
 /** What a change done is said as, in a toast. */
 export function changeSaid(change: InboxChange, count: number): string {
   const lines = count === 1 ? 'A line' : `${count} lines`;

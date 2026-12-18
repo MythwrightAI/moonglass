@@ -77,6 +77,7 @@ export const PATHS: Record<string, string> = {
   // What may be done with a message (moonglass-202): a thread begun, an emoji put on it, the message saved.
   thread: 'M3.75 5.25h16.5v10.5H12.3L7.5 19.8v-4.05H3.75zM8.25 9.3h7.5M8.25 12.3h4.5',
   smile: 'M12 3.6a8.4 8.4 0 1 0 0 16.8a8.4 8.4 0 1 0 0-16.8zM8.4 13.95c1.95 2.25 5.25 2.25 7.2 0M9 9.45v.6M15 9.45v.6',
+  check: 'M5.1 12.6l4.5 4.5 9.3-10.2',
   bookmark: 'M6.6 3.6h10.8v16.8L12 15.6l-5.4 4.8z',
   archive: 'M3.6 4.5h16.8v4.2H3.6zM5.1 8.7v10.8h13.8V8.7M9.6 12.6h4.8',
   bars: 'M3.9 19.8h16.2M6.3 19.8V12.6M10.8 19.8V6M15.3 19.8V9.9M19.8 19.8V14.7',
