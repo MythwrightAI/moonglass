@@ -75,6 +75,8 @@ export interface TableSource extends SaysStands {
   failed?(index: number): string | null;
   /** The colour a view's rules give row `index` (`layouts.ts`), drawn as a tint; null for none. */
   colourAt?(index: number): string | null;
+  /** The colour of its cell in column `field`, over its row's (moonglass-218); null for none. */
+  cellColourAt?(index: number, field: string): string | null;
   /**
    * The source's rows as a view shows them, where its server shows views itself (decision 0064): a table's views read
    * through it and never load the rows. With none, a view is kept on the page (`viewedSource`).

@@ -3,7 +3,7 @@
 // sight. The same shape as a view kept on the page (`viewedSource`), so a table draws either alike. Pure but for the
 // fetches it is given, with its cases (`test/pagedview.test.ts`).
 
-import { colourOf } from './layouts.ts';
+import { cellColourOf, colourOf } from './layouts.ts';
 import type { Pager } from './paged.ts';
 import { pager } from './paged.ts';
 import type { Filter, Shown, Sort, View, ViewedSource } from './views.ts';
@@ -151,6 +151,10 @@ export function pagedView(ask: PagedViewAsk): PagedView {
     colourAt: (index) => {
       const one = row(index);
       return one ? colourOf(one.row, ask.view.colours) : null;
+    },
+    cellColourAt: (index, field) => {
+      const one = row(index);
+      return one ? cellColourOf(one.row, field, ask.view.colours) : null;
     },
     // Only what has come: a view the server shows is never had whole on the page.
     shown: (): readonly Shown[] => [],

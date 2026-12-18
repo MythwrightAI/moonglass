@@ -1217,14 +1217,19 @@ const colours: ColourRule[] = [{ rule: { field: 'state', op: 'is', value: 'Shipp
   them, as a draft of a shared view.
 - Colours: rules each with one of `red`, `orange`, `yellow`, `green`, `teal`, `blue`, `violet`, `grey` (`--mg-tint-*`),
   the first a row keeps to winning; + Colour adds one.
+- A rule with `on: 'cell'` colours only the cell it looks at, with a thin bar at its left (moonglass-218). An app with rules of its own
+  answers instead: `<TableViews … tint={(row, field) => (field ? cellTint(row, field.id) : rowTint(row))} />`, asked each row with
+  no field and each of its cells with its field, in every layout; there is then no rule to make in the views. A calendar shows a
+  row's colour and no cell's.
 - A gallery and a list: cards in lines, bands as headings, only those in sight drawn; the arrows, Home, End, Enter or
   a double click to open; Ctrl or Shift and a click, Shift and the arrows, Shift+Space, Ctrl+A and Esc to choose.
 - A calendar: a month from Monday, three chips a day and "+N more"; the arrows a day or a week, Page Up and Down a
   month, Enter the day's row or a list of them; ‹, › and Today. `Cards` and `CalendarView` may be used alone.
-- Pure: `colourOf`, `titleField`, `dateField`, `columnsIn`, `linesOf`, `linesInSight`, `cardStep`, `monthDays`,
+- Pure: `colourOf`, `cellColourOf`, `tintedSource`, `titleField`, `dateField`, `columnsIn`, `linesOf`, `linesInSight`, `cardStep`, `monthDays`,
   `monthSaid`, `rowsByDay`, `dayStep`, `dateMoved`.
 
-`test/layouts.test.ts`; `test/layouts.mjs`. The demo's Orders: Cards and Due.
+`test/layouts.test.ts`; `test/layouts.mjs`. The demo's Orders: Cards and Due. `test/colours.test.ts`; `test/colours.mjs` with the shot
+`cell-colours`. The demo's Coloured orders, from the palette.
 
 ## Rows chosen, and rows fetched a page at a time
 

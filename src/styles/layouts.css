@@ -13,12 +13,39 @@
 [data-colour='violet'] { --mg-tint: var(--mg-tint-violet); }
 [data-colour='grey'] { --mg-tint: var(--mg-tint-grey); }
 
+/* A coloured ground's strength, its bar's, and how wide a row's is are a look's to say (moonglass-218). */
 .mg-row[data-colour] {
-  background: color-mix(in srgb, var(--mg-tint) 9%, transparent);
+  background: color-mix(in srgb, var(--mg-tint) var(--mg-tint-ground, 9%), transparent);
 }
 
 .mg-row[data-colour] .mg-frozen {
-  box-shadow: inset 3px 0 0 var(--mg-tint);
+  box-shadow: inset var(--mg-tint-row-bar, 3px) 0 0 var(--mg-tint);
+}
+
+/* One cell: its ground and a bar 2 px at its left, drawn as pictures, so that a mark the cell wears keeps its shadow. */
+.mg-cell[data-colour],
+.mg-card :is(dd, .mg-card-title)[data-colour] {
+  --mg-row-tint: color-mix(in srgb, var(--mg-tint) var(--mg-tint-ground, 12%), transparent);
+  --mg-cell-bar: linear-gradient(color-mix(in srgb, var(--mg-tint) var(--mg-tint-bar, 80%), var(--mg-bg)) 0 0) 0 0 / 2px 100% no-repeat;
+  background: var(--mg-cell-bar), linear-gradient(var(--mg-row-tint) 0 0);
+}
+
+/* In a coloured row, or over what passes under a column that stays, its own colour alone. */
+.mg-row[data-colour] .mg-cell[data-colour],
+.mg-table[data-scrolled] .mg-cell[data-colour]:is(.mg-held, .mg-frozen) {
+  background: var(--mg-cell-bar), linear-gradient(var(--mg-row-tint) 0 0), var(--mg-held-ground, linear-gradient(var(--mg-head-bg), var(--mg-head-bg)), var(--mg-bg));
+}
+
+.mg-card :is(dd, .mg-card-title)[data-colour] {
+  padding-left: 7px;
+}
+
+.mg-card dd[data-colour] {
+  padding-right: 5px;
+}
+
+.mg-views-colour-on {
+  color: var(--mg-faint);
 }
 
 .mg-views-colour .mg-views-swatch {

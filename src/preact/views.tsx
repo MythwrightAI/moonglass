@@ -15,8 +15,8 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/ho
 import type { MoonGlass } from '../core/app.ts';
 import { moveItem } from '../core/drag.ts';
 import type { MenuItem } from '../core/menu.ts';
-import type { Colour, ColourRule, ViewLayout } from '../core/layouts.ts';
-import { COLOURS, dateField, LAYOUT_NAMES, LAYOUTS, titleField } from '../core/layouts.ts';
+import type { Colour, ColourRule, Tint, ViewLayout } from '../core/layouts.ts';
+import { COLOURS, dateField, LAYOUT_NAMES, LAYOUTS, tintedSource, titleField } from '../core/layouts.ts';
 import { frozenUpTo } from '../core/frozen.ts';
 import { totalName, totalsFor, totalSaid } from '../core/totals.ts';
 import type { TotalNames } from '../core/totals.ts';
@@ -99,6 +99,11 @@ export interface TableViewsProps {
   layoutLook?: { choices?: boolean; spans?: boolean; weeks?: 'six' | 'touched'; monthHead?: 'around' | 'end'; monthSaid?: string; card?: Pick<CardsProps, 'least' | 'width' | 'room' | 'gap' | 'roomTop' | 'fixed' | 'cover' | 'coverHeight' | 'line' | 'bands' | 'ruleRoom'> & { bandOf?: (row: Row) => string } };
   /** Each figure under a column as the app calls it, beside the figure and in Total under it (gap 308): `{ filled: 'Filled' }`. */
   totalNames?: TotalNames;
+  /**
+   * The app's own colours, in place of the views' rules and of making them here (moonglass-218): asked each row with no
+   * field, and each of its cells with its field, in every layout.
+   */
+  tint?: Tint;
 }
 
 /** A body the app draws for a view (a form): what it is called among the layouts, its icon, and the drawing. */
@@ -166,7 +171,7 @@ export interface ColumnMenu {
  * @also grid, spreadsheet, list, records, rows, sort, filter, group, board, gallery, calendar, database, overdue,
  *   checks, rota, members
  */
-export function TableViews({ app, source, label, views: given, onViews, onOpen, today, bar = 'words', onNew, newLabel = 'New', icons, table: look, bodies, onShown, footOf, newItems, editing, columnLines, layoutLook, columnMenu, rowKey, called, totalNames }: TableViewsProps) {
+export function TableViews({ app, source, label, views: given, onViews, onOpen, today, bar = 'words', onNew, newLabel = 'New', icons, table: look, bodies, onShown, footOf, newItems, editing, columnLines, layoutLook, columnMenu, rowKey, called, totalNames, tint }: TableViewsProps) {
   // Each table's menus are its own, so two tables drawn at once never answer for each other.
   const menus = useMemo(() => ({ column: `mg.column-${++made}`, view: `mg.view-${made}`, add: `mg.view-add-${made}`, sort: `mg.view-sort-${made}`, made: `mg.view-new-${made}`, group: `mg.view-group-${made}` }), []);
   // Where a part opened from outside the bar stands (gap 102): under the app's line, else in the bar.
@@ -217,10 +222,14 @@ export function TableViews({ app, source, label, views: given, onViews, onOpen, 
   const bandNow = useRef(bandBy);
   bandNow.current = bandBy;
   const banded = Boolean(bandBy);
-  const viewed = useMemo(
-    () => (source.viewed ? source.viewed(shown, words) : viewedSource(source, shown, words, banded ? (row) => bandNow.current?.(row) ?? '' : undefined)),
-    [source, shown, words, banded],
-  );
+  // The app's colours, read through a ref for the same reason.
+  const tintNow = useRef(tint);
+  tintNow.current = tint;
+  const tints = Boolean(tint);
+  const viewed = useMemo(() => {
+    const made = source.viewed ? source.viewed(shown, words) : viewedSource(source, shown, words, banded ? (row) => bandNow.current?.(row) ?? '' : undefined);
+    return tints ? tintedSource(made, (row, field) => tintNow.current?.(row, field)) : made;
+  }, [source, shown, words, banded, tints]);
   // A view the server shows is a table: the other layouts draw every row they show, which is never had here.
   const layouts = source.viewed ? (['table'] as const) : LAYOUTS;
   // Drawn again as the source's rows change, whatever the layout: a calendar's row moved, a gallery's card changed.
@@ -365,7 +374,7 @@ export function TableViews({ app, source, label, views: given, onViews, onOpen, 
                     ...Object.entries(own ?? {}).map(([id, body]) => ({ id: `body-${id}`, label: body.name, checked: drawnBy(one, own) === id, run: () => alter({ body: id }) })),
                   ],
                 },
-                { id: 'colour', label: 'Colour rows by a rule…', run: () => setColouring({ field: fields[0]?.id ?? '', op: 'is', value: '' }) },
+                ...(tintNow.current ? [] : [{ id: 'colour', label: 'Colour by a rule…', run: () => setColouring({ field: fields[0]?.id ?? '', op: 'is', value: '' }) }]),
                 { kind: 'separator' },
               ]
             : [];
@@ -475,10 +484,11 @@ export function TableViews({ app, source, label, views: given, onViews, onOpen, 
         </button>
       </span>
     )}
-    {(shown.colours ?? []).map((one, i) => (
+    {(tint ? [] : (shown.colours ?? [])).map((one, i) => (
       <span key={`colour-${i}`} class="mg-views-chip mg-views-colour" data-colour={one.colour}>
         <span class="mg-views-swatch" aria-hidden="true" />
         {ruleSaid(one.rule, fields)}
+        {one.on === 'cell' && <span class="mg-views-colour-on">its cell</span>}
         <button type="button" aria-label={`Remove the colour for ${ruleSaid(one.rule, fields)}`} onClick={() => change({ colours: (shown.colours ?? []).filter((_, k) => k !== i) })}>
           ×
         </button>
@@ -539,7 +549,7 @@ export function TableViews({ app, source, label, views: given, onViews, onOpen, 
             </>
           )}
         </ViewTools>
-        {!own && (rules.length > 0 || (shown.sorts ?? []).length > 0 || shown.group || (shown.colours ?? []).length > 0) && <div class="mg-views-chips">{chips}</div>}
+        {!own && (rules.length > 0 || (shown.sorts ?? []).length > 0 || shown.group || (!tint && (shown.colours ?? []).length > 0)) && <div class="mg-views-chips">{chips}</div>}
       </>
     ) : (
       <>
@@ -647,7 +657,7 @@ export function TableViews({ app, source, label, views: given, onViews, onOpen, 
           </div>
         )}
       </Popover>
-      <Popover open={colouring !== null} anchor={() => colourer.current ?? adder.current} close={() => setColouring(null)} label="A colour for the rows that keep to a rule" class="mg-views-rule">
+      <Popover open={colouring !== null} anchor={() => colourer.current ?? adder.current} close={() => setColouring(null)} label="A colour by a rule" class="mg-views-rule">
         {colouring && <ColourEditor rule={colouring} fields={fields.map((one) => ({ value: one.id, label: one.name }))} onDone={(made) => (setColouring(null), change({ colours: [...(shown.colours ?? []), made] }))} onCancel={() => setColouring(null)} />}
       </Popover>
       {own && (
@@ -659,7 +669,7 @@ export function TableViews({ app, source, label, views: given, onViews, onOpen, 
       <div class="mg-views-table" data-layout={layout}>
         {layout === 'table' && <TableView key={view.id} rowKey={rowKey} {...look} empty={standing.empty} frozen={frozenUpTo(viewed.fields, shown.frozen)} totals={totals ?? look?.totals} foot={footOf ? footOf(shown, heldOf(viewed)) : look?.foot} source={viewed} label={label} app={app} headMenu={menus.column} headPress={Boolean(columnMenu)} picked={picked} onPick={setPicked} onOpen={onOpen ? opened : undefined} />}
         {(layout === 'gallery' || layout === 'list') && (
-          <Cards key={`${view.id}-${layout}`} {...(layout === 'gallery' ? cardLook : undefined)} {...standing} shown={viewed.shown()} colourAt={viewed.colourAt} fields={shownFields} title={title} label={label} rowKey={rowKey} list={layout === 'list'} picked={picked} onPick={setPicked} onOpen={opened} />
+          <Cards key={`${view.id}-${layout}`} {...(layout === 'gallery' ? cardLook : undefined)} {...standing} shown={viewed.shown()} colourAt={viewed.colourAt} cellColourAt={viewed.cellColourAt} fields={shownFields} title={title} label={label} rowKey={rowKey} list={layout === 'list'} picked={picked} onPick={setPicked} onOpen={opened} />
         )}
         {layout === 'calendar' && (
           <CalendarView
@@ -718,12 +728,17 @@ function RuleEditor({ rule, fields, onDone, onCancel, children }: { rule: Rule; 
   );
 }
 
-/** A colour for the rows that keep to a rule: the rule, as a filter's is made, and the colour. */
+/** What a colour is laid on. */
+const LAID_ON = [{ value: 'row' as const, label: 'The whole row' }, { value: 'cell' as const, label: 'Only its cell' }];
+
+/** A colour by a rule: the rule, as a filter's is made, the colour, and whether a row that keeps to it has it whole or in that cell. */
 function ColourEditor({ rule, fields, onDone, onCancel }: { rule: Rule; fields: { value: string; label: string }[]; onDone: (made: ColourRule) => void; onCancel: () => void }) {
   const [colour, setColour] = useState<Colour>('green');
+  const [on, setOn] = useState<'row' | 'cell'>('row');
   return (
-    <RuleEditor rule={rule} fields={fields} onDone={(made) => onDone({ rule: made, colour })} onCancel={onCancel}>
+    <RuleEditor rule={rule} fields={fields} onDone={(made) => onDone({ rule: made, colour, ...(on === 'cell' ? { on } : {}) })} onCancel={onCancel}>
       <Select label="Colour" value={colour} options={COLOURS} onChange={setColour} />
+      <Select label="On" value={on} options={LAID_ON} onChange={setOn} />
     </RuleEditor>
   );
 }

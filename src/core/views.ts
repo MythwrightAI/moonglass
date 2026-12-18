@@ -6,7 +6,7 @@
 
 import type { Span } from './calendar.ts';
 import type { ColourRule, ViewLayout } from './layouts.ts';
-import { colourOf } from './layouts.ts';
+import { cellColourOf, colourOf } from './layouts.ts';
 import type { Total } from './totals.ts';
 import type { Cell, Field, Row, TableSource } from './windowed.ts';
 
@@ -58,7 +58,7 @@ export interface View {
   totals?: Readonly<Record<string, Total>>;
   /** The column it is frozen up to, by its id: that one and those before it stay as the rest are scrolled sideways. */
   frozen?: string;
-  /** Colours given to the rows that keep to rules, the first a row keeps to winning. */
+  /** Colours given to the rows, or to one cell of each, that keep to rules, the first kept to winning. */
   colours?: readonly ColourRule[];
 }
 
@@ -207,6 +207,7 @@ export interface ViewedSource extends TableSource {
   numberAt(index: number): number | null;
   sourceAt(index: number): number | null;
   colourAt(index: number): string | null;
+  cellColourAt(index: number, field: string): string | null;
   /** Every row and band the view shows, for the layouts that draw them all; none for a view the server shows. */
   shown(): readonly Shown[];
   /** How many rows the source has. */
@@ -252,6 +253,10 @@ export function viewedSource(source: TableSource, view: View, words = '', bandBy
     colourAt: (index) => {
       const one = now()[index];
       return one && !('band' in one) ? colourOf(one.row, view.colours) : null;
+    },
+    cellColourAt: (index, field) => {
+      const one = now()[index];
+      return one && !('band' in one) ? cellColourOf(one.row, field, view.colours) : null;
     },
     shown: () => now(),
     rows: () => now().filter((one) => !('band' in one)).length,

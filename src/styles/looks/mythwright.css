@@ -59,6 +59,10 @@
      the tabs stay where they stood in the window: 13 at `dock-rim` 0 (moonglass-108). */
   --mg-page-tabs-room: calc(13px - min(var(--mg-dock-rim, 1px), 1px));
   --mg-viewtools-least: 30px;
+  /* A colour by a rule (moonglass-218), read off the classic's table: 15% of it as a ground, a cell's bar 61%, a row none. */
+  --mg-tint-ground: 15%;
+  --mg-tint-bar: 61%;
+  --mg-tint-row-bar: 0px;
   /* A page (moonglass-212): the icon before a page under it in the words' ink; its contents at 13 px, 23.9 px a line, 8 px in,
      3 px more between a number and its heading, 4 px nearer their title. */
   --look-page-line-icon: var(--mg-text);

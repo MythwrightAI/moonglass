@@ -707,7 +707,7 @@ button.mg-linked-row {
 }
 
 .mg-row[data-colour] {
-  --mg-row-tint: color-mix(in srgb, var(--mg-tint) 9%, transparent);
+  --mg-row-tint: color-mix(in srgb, var(--mg-tint) var(--mg-tint-ground, 9%), transparent);
 }
 
 .mg-row-picked {

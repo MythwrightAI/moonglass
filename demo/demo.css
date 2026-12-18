@@ -960,3 +960,19 @@
   gap: 40px;
   min-width: 0;
 }
+
+/* The Coloured orders (moonglass-218): two tables one over the other. */
+.demo-coloured {
+  display: grid;
+  grid-template-rows: 1fr 1fr;
+  gap: 16px;
+  height: 100%;
+  padding: 12px 16px;
+  box-sizing: border-box;
+}
+
+.demo-coloured > div {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}

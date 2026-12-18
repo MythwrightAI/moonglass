@@ -862,6 +862,7 @@ export function TableView(props: TableViewProps) {
                     class={classes}
                     style={heldAt(column, held)}
                     role="gridcell"
+                    data-colour={isNew ? undefined : (source.cellColourAt?.(index, field.id) ?? undefined)}
                     data-label={asCards ? field.name : undefined}
                     aria-selected={here}
                     aria-readonly={edits && !may ? true : undefined}

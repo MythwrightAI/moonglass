@@ -4,7 +4,7 @@
 // so only those in sight are drawn; a calendar is six weeks of days from Monday, each with the rows of its date. The
 // binding draws them (`src/preact/gallery.tsx`, `src/preact/calendar.tsx`).
 
-import type { Rule, Shown } from './views.ts';
+import type { Rule, Shown, ViewedSource } from './views.ts';
 import { keeps } from './views.ts';
 import type { Field, Row } from './windowed.ts';
 import { momentOf } from './moments.ts';
@@ -17,16 +17,45 @@ export const LAYOUT_NAMES: Record<ViewLayout, string> = { table: 'Table', galler
 export type Colour = 'red' | 'orange' | 'yellow' | 'green' | 'teal' | 'blue' | 'violet' | 'grey';
 export const COLOURS: readonly Colour[] = ['red', 'orange', 'yellow', 'green', 'teal', 'blue', 'violet', 'grey'];
 
-/** A colour given to the rows that keep to a rule. */
+/** A colour given to the rows that keep to a rule, or to the one cell of each that the rule looks at (moonglass-218). */
 export interface ColourRule {
   rule: Rule;
   colour: Colour;
+  /** What it colours: the whole row where none is said. */
+  on?: 'row' | 'cell';
 }
 
-/** A row's colour: that of the first rule it keeps to, or none. */
+/** A row's colour: that of the first rule for rows it keeps to, or none. */
 export function colourOf(row: Row, rules: readonly ColourRule[] | undefined): Colour | null {
-  for (const one of rules ?? []) if (keeps(row[one.rule.field] ?? null, one.rule)) return one.colour;
+  for (const one of rules ?? []) if (one.on !== 'cell' && keeps(row[one.rule.field] ?? null, one.rule)) return one.colour;
   return null;
+}
+
+/** A cell's colour: that of the first rule for cells that looks at its column and that it keeps to, or none. */
+export function cellColourOf(row: Row, field: string, rules: readonly ColourRule[] | undefined): Colour | null {
+  for (const one of rules ?? []) if (one.on === 'cell' && one.rule.field === field && keeps(row[field] ?? null, one.rule)) return one.colour;
+  return null;
+}
+
+/** An app's own answer of a colour: for a row where `field` is null, else for its cell in that column; none where it has none. */
+export type Tint = (row: Row, field: Field | null) => Colour | null | undefined;
+
+/** A view's source whose colours are the app's answers, in place of the view's rules (moonglass-218). */
+export function tintedSource(viewed: ViewedSource, tint: Tint): ViewedSource {
+  // Only a row of data that has come is asked of: never a band's heading, nor one still being fetched.
+  const rowAt = (index: number): Row | null => (viewed.bandAt(index) !== null || viewed.loading?.(index) || viewed.failed?.(index) ? null : (viewed.read(index, index + 1)[0] ?? null));
+  return {
+    ...viewed,
+    colourAt: (index) => {
+      const row = rowAt(index);
+      return (row && tint(row, null)) ?? null;
+    },
+    cellColourAt: (index, field) => {
+      const of = viewed.fields.find((one) => one.id === field);
+      const row = of ? rowAt(index) : null;
+      return (row && tint(row, of!)) ?? null;
+    },
+  };
 }
 
 /** The field a card is titled by: the one asked for, or the first. */

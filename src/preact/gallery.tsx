@@ -32,6 +32,8 @@ export interface CardsProps {
   /** What the view shows, in order (rows and bands' headings), and each row's colour. */
   shown: readonly Shown[];
   colourAt?: (index: number) => string | null;
+  /** The colour of one of its fields, by the field's id (moonglass-218). */
+  cellColourAt?: (index: number, field: string) => string | null;
   /** The fields shown on a card, the title first. */
   fields: readonly Field[];
   title: Field | undefined;
@@ -80,7 +82,7 @@ export interface CardsProps {
  * @also gallery of photographs, grid of pictures, thumbnails, tiles, products, collection, objects
  * @not a card is a row of a table, with one picture; several pictures of one thing are `Attachments`.
  */
-export function Cards({ shown, colourAt, fields, title, label, list = false, picked: given = NOTHING_PICKED, onPick: tell, onOpen, rowKey, least = 0, width = CARD_WIDTH, room = GAP, gap: between = GAP, roomTop = room, fixed = false, cover, coverHeight = Math.round((width * 5) / 8), line: lineOf, bands = 'heads', ruleRoom = 18, stands, again, empty }: CardsProps) {
+export function Cards({ shown, colourAt, cellColourAt, fields, title, label, list = false, picked: given = NOTHING_PICKED, onPick: tell, onOpen, rowKey, least = 0, width = CARD_WIDTH, room = GAP, gap: between = GAP, roomTop = room, fixed = false, cover, coverHeight = Math.round((width * 5) / 8), line: lineOf, bands = 'heads', ruleRoom = 18, stands, again, empty }: CardsProps) {
   const rowAt = (index: number) => (shown[index] && !('band' in shown[index]!) ? (shown[index] as { row: Row }).row : undefined);
   const [picked, onPick] = usePlaced(given, tell, shown.length, rowKey && ((index) => (rowAt(index) ? rowKey(rowAt(index)!, index) : undefined)));
   const box = useRef<HTMLDivElement>(null);
@@ -214,13 +216,13 @@ export function Cards({ shown, colourAt, fields, title, label, list = false, pic
                         <div class="mg-card-line">{lineOf ? lineOf(row) : <span class="mg-card-title">{title ? shownCell(title, row[title.id]) || 'Untitled' : 'Untitled'}</span>}</div>
                       </>
                     ) : (
-                      <div class="mg-card-title">{title ? shownCell(title, row[title.id]) || 'Untitled' : 'Untitled'}</div>
+                      <div class="mg-card-title" data-colour={(title && cellColourAt?.(card, title.id)) ?? undefined}>{title ? shownCell(title, row[title.id]) || 'Untitled' : 'Untitled'}</div>
                     )}
                     {!pictured && <dl class="mg-card-fields">
                       {rest.map((field) => (
                         <div key={field.id} class="mg-card-field">
                           <dt>{field.name}</dt>
-                          <dd>{shownCell(field, row[field.id]) || '—'}</dd>
+                          <dd data-colour={cellColourAt?.(card, field.id) ?? undefined}>{shownCell(field, row[field.id]) || '—'}</dd>
                         </div>
                       ))}
                     </dl>}
