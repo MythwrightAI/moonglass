@@ -606,6 +606,8 @@ slider, play and pause, a clip chosen),
 `node test/openers.mjs` (everything that opens something, in every view of the demo, the starter and every template,
 pressed twice and ending as it began, by Enter again and by Esc too, saying `aria-expanded`; a double press, a menu
 opened from another button, a right press elsewhere, a menu bar's names; a part added later in it by itself),
+`node test/notpressed.mjs` (what removes but may not be pressed, in grid iron dark and light: a settings line, a menu's line and a button as
+faint as any other, pointed at too, saying why and passed by the keys; the shot `not-pressed`),
 `node test/switches.mjs` (the kit's switches in every light look: one that is off with an edge and a knob that stand out by three to one or
 more, read off the screen, one that is on and those in the dark as they were; the shot `switches-light`),
 `node test/docspictures.mjs` (the Docs with pictures in grid iron: a channel's pictures as square tiles as the classic's, three across and two

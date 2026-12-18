@@ -56,7 +56,7 @@
   color: var(--mg-faint);
 }
 
-.mg-menu-item.is-danger {
+.mg-menu-item.is-danger:not([aria-disabled='true']) {
   color: #ff7a7a;
 }
 

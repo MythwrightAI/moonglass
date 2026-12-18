@@ -190,7 +190,7 @@
 }
 
 /* One that removes is plain at rest, as every such button (decision 0190). */
-.mg-bulk-action.mg-danger:is(:hover, :focus-visible) {
+.mg-bulk-action.mg-danger:not(:disabled, [aria-disabled='true']):is(:hover, :focus-visible) {
   border-color: var(--mg-error);
   color: var(--mg-error);
 }
