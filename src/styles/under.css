@@ -22,7 +22,6 @@
 }
 
 .mg-group[data-under]:focus-within {
-  border-color: transparent;
   box-shadow: none;
 }
 

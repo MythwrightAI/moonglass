@@ -134,8 +134,9 @@
   background: var(--mg-page-ground, var(--mg-head-bg));
 }
 
+/* A panel with the keyboard in it stands a little deeper and no more: its edge stays as it was, since what has the keyboard
+   shows it itself (moonglass-201). */
 .mg-group:focus-within {
-  border-color: var(--mg-focus-border);
   box-shadow: var(--mg-focus-depth);
 }
 

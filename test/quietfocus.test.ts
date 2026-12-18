@@ -1,0 +1,39 @@
+// Where the keyboard stands is shown by the thing that has it, never by an edge round the whole panel it is in, and the
+// composer's field is marked by its caret alone (moonglass-201). Read from the sheets; how it looks is test/focusglow.mjs's.
+
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+
+const STYLES = join(import.meta.dirname, '../src/styles');
+const sheet = (name: string) => readFileSync(join(STYLES, name), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+const rules = (text: string) =>
+  [...text.matchAll(/([^{}]+)\{([^{}]*)\}/g)].flatMap(([, selectors, body]) => selectors!.split(/,(?![^(]*\))/).map((selector) => ({ selector: selector.trim(), body: body! })));
+const sheets = readdirSync(STYLES).filter((one) => one.endsWith('.css'));
+const looks = readdirSync(join(STYLES, 'looks')).filter((one) => one.endsWith('.css'));
+
+test('a panel with the keyboard in it keeps its edge as it was', () => {
+  const held = sheets.flatMap((name) => rules(sheet(name)).filter(({ selector }) => /^\.mg-group(\[[^\]]+\])*:focus-within$/.test(selector)));
+  assert.ok(held.length > 0, 'the rule is found');
+  for (const { selector, body } of held) assert.doesNotMatch(body, /(border(-color)?|outline)\s*:/, `${selector} draws an edge`);
+});
+
+test('no look puts the accent into the depth of a panel with the keyboard', () => {
+  const depths = looks.flatMap((name) => [...sheet(join('looks', name)).matchAll(/--look-focus-depth:\s*([^;]+);/g)].map((found) => ({ name, depth: found[1]! })));
+  assert.ok(depths.length > 5, 'the looks say theirs');
+  for (const { name, depth } of depths) assert.doesNotMatch(depth, /accent/, `${name}: ${depth}`);
+});
+
+test('a composer’s field draws no ring and no glow: its caret shows the keyboard', () => {
+  const field = rules(sheet('composer.css')).filter(({ selector }) => selector === '.mg-composer-field:focus-visible');
+  assert.equal(field.length, 1);
+  assert.match(field[0]!.body, /outline:\s*none/);
+  assert.match(field[0]!.body, /box-shadow:\s*none/);
+});
+
+test('everything else keeps the kit’s mark of the keyboard', () => {
+  const all = rules(sheet('focus.css'));
+  assert.match(all.find(({ selector }) => selector === ':focus-visible')!.body, /outline:\s*2px solid var\(--mg-focus-ring/);
+  assert.ok(all.some(({ body }) => /box-shadow:\s*var\(--mg-focus-glow\)/.test(body)));
+});

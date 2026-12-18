@@ -53,6 +53,8 @@
 .mg-composer-field:focus,
 .mg-composer-field:focus-visible {
   outline: none;
+  /* Nor the kit's focus glow: the caret shows the keyboard (moonglass-201). */
+  box-shadow: none;
 }
 
 .mg-composer-field::placeholder {

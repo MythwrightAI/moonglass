@@ -4,6 +4,14 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.263.0 (2026-12-18)
+
+- **Keyboard focus is quieter round what holds it** (moonglass-201): a panel with the keyboard in it keeps its edge as it was,
+  in every look, and the glow look lays no accent round it; what has the keyboard shows it itself, as before. A composer's
+  field, flush or not, draws no ring and no focus glow: its caret shows it. An app that wants the kit's other focus marks in
+  another colour sets `--look-focus-ring`, `--look-focus-glow` and `--look-focus-glow-inset`. Shots taken with the keyboard in
+  a panel or a composer change. `test/quietfocus.test.ts`, and `test/focusglow.mjs`.
+
 ## 0.262.0 (2026-12-18)
 
 - **A double chevron to fold a panel, and a slanted pin** (moonglass-199): the glyphs `fold-left` and `fold-right`, for a

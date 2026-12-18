@@ -11,7 +11,7 @@
   --look-glass-reduced: rgba(13, 19, 36, 0.88);
   --look-glass-filter: blur(22px) saturate(150%);
   --look-depth: 0 1px 0 rgba(255, 255, 255, 0.05) inset, 0 18px 50px rgba(0, 0, 0, 0.35);
-  --look-focus-depth: 0 1px 0 rgba(255, 255, 255, 0.06) inset, 0 0 0 1px color-mix(in srgb, var(--mg-accent) 12%, transparent), 0 18px 60px rgba(0, 0, 0, 0.4), 0 0 40px color-mix(in srgb, var(--mg-accent) 8%, transparent);
+  --look-focus-depth: 0 1px 0 rgba(255, 255, 255, 0.06) inset, 0 18px 60px rgba(0, 0, 0, 0.4);
   --look-focus-border: color-mix(in srgb, var(--mg-accent) 35%, transparent);
   --look-control: rgba(28, 38, 66, 0.7);
   --look-chosen-glow: 0 0 0 1px color-mix(in srgb, var(--mg-accent) 45%, transparent), 0 0 18px color-mix(in srgb, var(--mg-accent) 35%, transparent);
@@ -77,7 +77,7 @@
   --look-glass: rgba(255, 255, 255, 0.66);
   --look-glass-reduced: rgba(255, 255, 255, 0.9);
   --look-depth: 0 1px 0 rgba(255, 255, 255, 0.7) inset, 0 14px 40px rgba(30, 50, 110, 0.14);
-  --look-focus-depth: 0 1px 0 rgba(255, 255, 255, 0.7) inset, 0 0 0 1px color-mix(in srgb, var(--mg-accent) 14%, transparent), 0 14px 46px rgba(30, 50, 110, 0.18);
+  --look-focus-depth: 0 1px 0 rgba(255, 255, 255, 0.7) inset, 0 14px 46px rgba(30, 50, 110, 0.18);
   --look-focus-border: color-mix(in srgb, var(--mg-accent) 40%, transparent);
   --look-control: rgba(255, 255, 255, 0.8);
   --look-chosen-glow: 0 0 0 1px color-mix(in srgb, var(--mg-accent) 45%, transparent), 0 0 12px color-mix(in srgb, var(--mg-accent) 20%, transparent);

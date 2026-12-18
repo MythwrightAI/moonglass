@@ -1,7 +1,8 @@
 // Keyboard focus as a soft glow (moonglass-117, decision 0162), on the demo: each thing Tab reaches is drawn with the
 // focus glow in the accent and no ring, or with a mark of its own; a part with a shadow of its own keeps it with the glow
 // added; nothing Tab reaches is left looking as it does at rest. At the flat tier, and in forced colours, a plain ring;
-// round a canvas that draws, a plain ring and no blur (decision 0189).
+// round a canvas that draws, a plain ring and no blur (decision 0189). A panel's edge is the same with the keyboard in it,
+// and a composer's field is marked by its caret alone (moonglass-201).
 //
 //   node test/focusglow.mjs [address]   the address defaults to http://127.0.0.1:7791 (./serve first)
 
@@ -45,7 +46,8 @@ const drawn = (page) =>
     const mark = row ? getComputedStyle(row.querySelector(':scope > [data-glide]'), '::after').boxShadow : '';
     const name = `${one.tagName.toLowerCase()}.${String(one.className).split(' ')[0] || '?'}${one.textContent?.trim() ? ` "${one.textContent.trim().slice(0, 18)}"` : ''}`;
     const canvas = one.matches(':is(canvas:not([data-still]), :has(canvas:not([data-still])))');
-    return { name, focused, resting, mark, canvas };
+    const caret = one.matches('.mg-composer-field'); // marked by its caret alone (moonglass-201)
+    return { name, focused, resting, mark, canvas, caret };
   });
 
 const GLOW = /0px 0px 10px 0px/;
@@ -67,7 +69,7 @@ try {
   const lost = all.filter((one) => {
     const same = one.focused.shadow === one.resting.shadow && one.focused.ground === one.resting.ground && one.focused.ink === one.resting.ink && one.focused.border === one.resting.border;
     const ring = !/rgba\(0, 0, 0, 0\)$/.test(one.focused.ring) && !one.focused.ring.startsWith('none') && !one.focused.ring.includes(' 0px ');
-    return same && !ring && !/inset/.test(one.mark);
+    return same && !ring && !one.caret && !/inset/.test(one.mark);
   });
   // What holds a canvas that draws has its plain ring (decision 0189), held below.
   const accentRings = ringed.filter((one) => !one.canvas && /solid 2px/.test(one.focused.ring) && GLOW.test(one.focused.shadow) === false && !/inset/.test(one.focused.shadow));
@@ -140,6 +142,31 @@ try {
   said(round.length >= 5 && wrong.length === 0, `what holds a canvas has a plain ring and no blur (${round.map((one) => `${one.view}: ${one.name}`).join(', ')}${wrong.length ? `; not ${JSON.stringify(wrong)}` : ''})`);
   said(own.live.ring === 'solid 2px' && !blurred(own.live.shadow) && blurred(own.still.shadow), `so has an app's own holder, and one of a picture keeps the glow (${own.live.ring}; ${own.still.shadow.slice(0, 60)})`);
   await canvases.close();
+
+  // A panel with the keyboard in it, and a flush composer's field (moonglass-201): no edge round the one, no frame or glow
+  // round the other, its caret there.
+  const quiet = await opened({ colorScheme: 'dark' }, '?still&tier=full');
+  await quiet.evaluate(() => window.moonglassDemo.app.openView('guide'));
+  const flush = '.mg-composer[data-look="flush"] .mg-composer-field';
+  await quiet.waitForSelector(flush);
+  await viewOpened(quiet);
+  const edges = () =>
+    quiet.evaluate(async (flush) => {
+      await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+      const field = document.querySelector(flush);
+      const group = field.closest('.mg-group');
+      await Promise.all([field, group].flatMap((one) => one.getAnimations().map((going) => going.finished.catch(() => {}))));
+      const [box, panel] = [getComputedStyle(field), getComputedStyle(group)];
+      return { has: document.activeElement === field, ring: box.outlineStyle, glow: box.boxShadow, caret: box.caretColor, edge: panel.borderColor };
+    }, flush);
+  await quiet.evaluate(() => document.activeElement?.blur());
+  const away = await edges();
+  await quiet.keyboard.press('Shift');
+  await quiet.focus(flush);
+  const within = await edges();
+  said(!away.has && within.has && within.edge === away.edge, `a panel's edge is the same with the keyboard in it (${away.edge}; ${within.edge})`);
+  said(within.ring === 'none' && within.glow === 'none' && !/rgba\(0, 0, 0, 0\)/.test(within.caret), `a flush composer's field draws no ring (${within.ring}) and no glow (${within.glow}), its caret there`);
+  await quiet.close();
 
   // Pointed at (moonglass-150), in an app with an accent of its own: a soft light outside a button in that accent, with no
   // line at its edge; a primary one's ground brighter and nothing more; the keyboard's glow told apart from both.
