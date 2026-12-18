@@ -79,9 +79,11 @@ try {
   // Narrow and wide: the edge of the title dragged to 90 px, then to 900, its words cut inside it and then whole.
   const widen = async (to) => {
     const head = await page.locator(`${table} [role="columnheader"]`).first().boundingBox();
-    await page.mouse.move(head.x + head.width, head.y + 12);
+    // A pixel inside its end: what of the edge stands past it is cut off by the cell, and a press there is the next head's.
+    const from = head.x + head.width - 1;
+    await page.mouse.move(from, head.y + 12);
     await page.mouse.down();
-    await page.mouse.move(head.x + to, head.y + 12, { steps: 4 });
+    await page.mouse.move(from + to - head.width, head.y + 12, { steps: 4 });
     await page.mouse.up();
     await page.waitForFunction(([table, to]) => Math.abs(document.querySelector(`${table} [role="columnheader"]`).getBoundingClientRect().width - to) <= 2, [table, to], { timeout: 3000 });
     return page.evaluate((table) => [...document.querySelectorAll(`${table} .mg-row`)].map((row) => { const one = row.querySelector('[role="gridcell"]'); const words = one.querySelector('.mg-cell-words'); return { inside: words.getBoundingClientRect().right <= one.getBoundingClientRect().right, cut: words.scrollWidth > words.clientWidth }; }), table);

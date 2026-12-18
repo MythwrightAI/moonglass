@@ -846,7 +846,9 @@
   grid-template-rows: 32px;
 }
 
+/* Placed, since a table fills the nearest box that is: else it lies over the whole view and takes every press on the head. */
 .demo-liststates > section {
+  position: relative;
   display: flex;
   flex-direction: column;
   min-width: 0;

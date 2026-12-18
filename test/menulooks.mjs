@@ -90,7 +90,8 @@ try {
   said(rule.size === '12px' && rule.line === '16.2px', `the bot's rule at ${rule.size} on ${rule.line} with its face`);
   said(check && check.colour === inks.dim && check.x > words.x + 200, `the check at the end of As placed in the dim ink (${Math.round(check?.x ?? 0)} px)`);
   await shot('menu-row');
-  // Opened by a press it is opened as the keys open one: the first line is chosen, the next is Pause.
+  // Opened by a press no line is lit: the first ↓ is its first line, the next Pause (moonglass-208).
+  await page.keyboard.press('ArrowDown');
   await page.keyboard.press('ArrowDown');
   await page.keyboard.press('Enter');
   await closed();

@@ -69,7 +69,8 @@ try {
   said(roomy === '' && (await fades('cut')) === 'right, drawn', 'given room it fades no more, and again once the room is gone');
 
   const at = await page.evaluate((shown) => {
-    const root = document.querySelector(shown);
+    // Of the views shown, a panel's among them, the page's own.
+    const root = document.querySelector(`${shown} .demo-smalllooks`).closest('.mg-view');
     const box = (one) => one.getBoundingClientRect();
     const style = (one) => getComputedStyle(one);
     const ink = (name) => {

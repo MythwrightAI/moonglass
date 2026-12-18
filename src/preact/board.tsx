@@ -196,7 +196,9 @@ export function Board({ source, label, face, names = {}, onOpen, onRefused, quer
     // The keyboard follows a card a key went to, though the card it was on was let go as the column scrolled.
     if (card && (holder.current?.contains(document.activeElement) || keyed.current)) {
       keyed.current = false;
-      card.focus({ preventScroll: true });
+      // Under a press the browser gives it the keyboard itself. Given here, from a card the keys were on, it was marked as one
+      // the keys had gone to (moonglass-208).
+      if (!pressed.current) card.focus({ preventScroll: true });
       // Its column in sight across the board: the board alone is scrolled, never what stands over it (moonglass-205).
       const across = holder.current!;
       const left = across.getBoundingClientRect().left + across.clientLeft;

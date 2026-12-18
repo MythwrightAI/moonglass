@@ -65,6 +65,8 @@ try {
   });
   said(menu.width >= 168 && menu.width < 180 && menu.marks === 3, `the project's menu ${menu.width.toFixed(1)} px wide, as wide as its lines from 168, a mark before each`);
   said(menu.focused, 'the keyboard is in the menu');
+  // Opened by a press no line is lit: the first ↓ is Open, the next Rename (moonglass-208).
+  await page.keyboard.press('ArrowDown');
   await page.keyboard.press('ArrowDown');
   await page.keyboard.press('Enter');
   await page.waitForFunction(() => [...document.querySelectorAll('.mg-toast')].some((one) => one.textContent.includes('Plant: renamed')), null, { timeout: 3000 }).catch(() => {});

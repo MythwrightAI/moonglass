@@ -107,7 +107,7 @@ try {
     page.evaluate((at) => {
       const box = document.querySelector(`${at} .mg-message-actions`);
       const b = box.getBoundingClientRect();
-      const time = document.querySelector(`${at} .mg-message-head .mg-message-quiet:last-of-type`).getBoundingClientRect();
+      const time = [...document.querySelectorAll(`${at} .mg-message-head .mg-message-quiet`)].at(-1).getBoundingClientRect();
       return { labels: [...box.querySelectorAll('button')].map((one) => one.getAttribute('aria-label')).join(', '), seen: getComputedStyle(box).visibility, after: b.left - time.right, height: b.height };
     }, message(id));
   const plain = await tools('plain');

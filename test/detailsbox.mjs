@@ -51,8 +51,9 @@ try {
     return {
       order: all.map((one) => one.dataset.tool ?? '|').join(' '),
       names: all.filter((one) => one.dataset.tool).map((one) => one.getAttribute('aria-label')).join(', '),
-      step: middle(tool('numbers')) - middle(tool('link')),
-      rule: [rule.getBoundingClientRect().height, getComputedStyle(rule).backgroundColor === strong],
+      // Narrow, either may be under "…" with the rest.
+      step: tool('numbers') && tool('link') ? middle(tool('numbers')) - middle(tool('link')) : null,
+      rule: rule && [rule.getBoundingClientRect().height, getComputedStyle(rule).backgroundColor === strong],
       drawn: ['link', 'numbers', 'bullets', 'quote', 'code', 'codeblock'].every((one) => tool(one)?.querySelector('svg.mg-composer-mark')),
       more: bar.querySelectorAll('.mg-composer-more').length,
       snug: bar.dataset.snug !== undefined,

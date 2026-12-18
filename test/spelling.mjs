@@ -79,7 +79,8 @@ try {
         }),
         box,
       );
-    const read = () => [...box.querySelectorAll('input, textarea')].map((one) => one.spellcheck);
+    // Those that take words: a composer's hidden box for files says the browser's own, and takes none.
+    const read = () => [...box.querySelectorAll('input:not([type="file"]), textarea')].map((one) => one.spellcheck);
     const out = {};
     for (const [name, say] of [['unsaid', undefined], ['on', true], ['off', false]]) {
       draw(say);

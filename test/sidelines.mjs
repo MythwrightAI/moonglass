@@ -75,6 +75,8 @@ try {
   });
   at = await read('shop-orders');
   said(menu.labels[0] === 'Open' && menu.labels.includes('Move to Trash') && menu.top >= at.bottom - 1 && menu.focus, `pressed, the line's menu opens under its ⋯ with the keyboard in it (${menu.labels.join(', ')})`);
+  // Opened by a press no line is lit: the first ↓ is Open, the next Open in a new tab (moonglass-208).
+  await page.keyboard.press('ArrowDown');
   await page.keyboard.press('ArrowDown');
   await page.keyboard.press('Enter');
   await page.waitForFunction(() => [...document.querySelectorAll('.mg-toast')].some((one) => one.textContent.includes('Orders: opened in a new tab')), null, { timeout: 5000 });

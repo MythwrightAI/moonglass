@@ -57,7 +57,8 @@ try {
   const held = await texts();
   const looks = await page.evaluate(([view, parts]) => parts.map((part) => ({ part, lines: document.querySelectorAll(`${view} [data-part="${part}"] .mg-list-reading > i`).length, voices: [...document.querySelectorAll(`${view} [data-part="${part}"] .mg-list-voice`)].filter((one) => one.textContent).length })), [view, PARTS]);
   said(Object.values(held).every((one) => !EMPTY.test(one)), 'held back, no list says it is empty');
-  said(looks.every((one) => one.lines >= 3), `each shows faint lines (${looks.map((one) => `${one.part} ${one.lines}`).join(', ')})`);
+  // A card is so tall that two of them, one over the other, fill the gallery's room.
+  said(looks.every((one) => one.lines >= (one.part === 'gallery' ? 2 : 3)), `each shows faint lines (${looks.map((one) => `${one.part} ${one.lines}`).join(', ')})`);
   said(looks.every((one) => one.voices === 1), `each is read out as loading once (${looks.map((one) => `${one.part} ${one.voices}`).join(', ')})`);
   said(!/\b0\b/.test(held.board + held.gallery), 'nor does a board or a view count none');
   const places = (selector) =>
@@ -75,6 +76,9 @@ try {
       [view, FIRST, selector === 'faint'],
     );
   const before = await places('faint');
+  // Each in its own box: none lies over the page's head, whose buttons are pressed next.
+  const outside = await page.evaluate(([view, parts]) => parts.filter((part) => { const room = document.querySelector(`${view} [data-part="${part}"]`); const box = room.getBoundingClientRect(); return [...room.querySelectorAll('*')].some((one) => { const at = one.getBoundingClientRect(); return at.width > 0 && at.height > 0 && at.top < box.top - 1; }); }), [view, PARTS]);
+  said(outside.length === 0, `each stands in its own box (${outside.join(', ') || 'none over the rest'})`);
   await shot('lists-held');
 
   // Filled: what comes stands where its lines stood.

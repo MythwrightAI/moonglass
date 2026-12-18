@@ -90,7 +90,7 @@ try {
   await page.waitForSelector(picker, { timeout: 3000 });
   await page.waitForFunction(() => document.activeElement?.classList.contains('mg-emoji-find'), null, { timeout: 3000 }).catch(() => {});
   await page.keyboard.type('ship');
-  const own = await page.evaluate((picker) => { const one = document.querySelector(`${picker} .mg-emoji-one`); return one && { emoji: one.dataset.emoji, picture: one.querySelector('img.mg-emoji-picture')?.getAttribute('src')?.startsWith('data:image/svg+xml') }; }, picker);
+  const own = await page.evaluate((picker) => { const all = [...document.querySelectorAll(`${picker} .mg-emoji-one`)]; const one = all[1]; return one && { first: all[0].dataset.emoji, emoji: one.dataset.emoji, picture: one.querySelector('img.mg-emoji-picture')?.getAttribute('src')?.startsWith('data:image/svg+xml') }; }, picker);
   await page.mouse.move(5, 790);
   // The things said and the picker open over them, as one picture.
   // The picker's size by its layout, not its box: it grows from its corner as it appears, which a loaded machine draws
@@ -100,11 +100,13 @@ try {
   const [x, y] = [Math.min(list.x, pop.x), Math.min(list.y, pop.y)];
   const clip = { x, y, width: Math.max(list.x + list.width, pop.x + pop.width) - x, height: Math.max(list.y + list.height, pop.y + pop.height) - y };
   await pictures.look(page, 'reactions-picker', { clip, mask: ['.mg-toasts'] });
+  // The one called Ship stands first, the app's own, whose words say it, after it.
   await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('ArrowRight');
   await page.keyboard.press('Enter');
   await page.waitForFunction((at) => document.querySelector(`${at} .mg-reaction img.mg-emoji-picture`), line('doors'), { timeout: 3000 }).catch(() => {});
   const ownChip = await page.evaluate((at) => document.querySelector(`${at} .mg-reaction`)?.getAttribute('aria-label'), line('doors'));
-  said(own?.emoji === ':shipit:' && own.picture && ownChip === 'shipit: 1, yours', `the app's own emoji found by its words, drawn as its picture, and put as a reaction (${ownChip})`);
+  said(own?.first === '🚢' && own.emoji === ':shipit:' && own.picture && ownChip === 'shipit: 1, yours', `the app's own emoji found by its words, drawn as its picture, and put as a reaction (${ownChip})`);
 
   const left = await unreachable(page);
   said(left.length === 0, `every command has keys (${left.join(', ') || 'none left'})`);
