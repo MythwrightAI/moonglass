@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { TIP_WAIT_MS, tipPlace, tooltip } from '../src/core/tooltip.ts';
+import { TIP_WAIT_MS, tipOfTitle, tipPlace, tooltip } from '../src/core/tooltip.ts';
 
 const view = { width: 1000, height: 700 };
 const size = { width: 120, height: 26 };
@@ -27,4 +27,13 @@ test('the props name a thing with its tip, its key as a chip and for a screen re
   assert.deepEqual(tooltip('Remove'), { 'data-tip': 'Remove' });
   assert.deepEqual(tooltip('Views', null, 'right'), { 'data-tip': 'Views', 'data-tip-side': 'right' });
   assert.equal(TIP_WAIT_MS, 400);
+});
+
+test('a native title is a thing’s tip where it has none of its own, and again each time another is written over it (moonglass-241)', () => {
+  assert.equal(tipOfTitle('Saving', undefined, false), 'Saving');
+  assert.equal(tipOfTitle('Saved', 'Saving', true), 'Saved');
+  assert.equal(tipOfTitle('', 'Saving', true), '', 'one emptied says nothing more');
+  assert.equal(tipOfTitle('Saved', 'A tip of its own', false), null);
+  assert.equal(tipOfTitle(null, 'Saving', true), null);
+  assert.equal(tipOfTitle('', undefined, false), null);
 });

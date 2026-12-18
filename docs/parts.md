@@ -39,11 +39,13 @@ corners). In the bubbles demo (`/bubbles/`).
   presence (a fade); put away as the pointer or the keyboard leaves, on Esc, on a press, or as the page scrolls; never
   while a pointer button is held (a drag).
 - A small pane, glass at the full tier and solid below, square corners: the label and the key as a chip.
+- Open, it follows its thing (moonglass-241): change what you hand `tooltip()` and the tip says so at once, measured and placed again.
 - Where it stands is `tipPlace(thing, size, view, prefer = 'below', gap = 6, margin = 8)` (pure): the side it asks for
   where it fits, else the opposite, else one of the other two; centred on its thing and kept 8 px inside the window.
 - Never the browser's own `title`: the kit's rail, tools, tabs, transport, composer, drawer, dialog, pills, props and
   the three templates name their things with `tooltip()`. A native `title` an app has is moved to `data-tip` as the
-  pointer or the keyboard comes (decision 0027), so it is drawn by the kit's tooltip too and the browser's never shows.
+  pointer or the keyboard comes (decision 0027), and again as the app writes another, so it is drawn by the kit's tooltip too and the
+  browser's never shows.
 
 `test/tooltip.test.ts`; `test/kit.mjs`. On the demo's rail, tools and top bar.
 

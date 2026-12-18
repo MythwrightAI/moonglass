@@ -3,12 +3,13 @@
 // `data-tip` (and `data-tip-key`; `tooltip(label, key)` gives the props), or a native `title`, which is moved to
 // `data-tip` as the pointer comes so the browser's own never shows; by presence. It stands below its thing, or
 // where it fits (`tipPlace`), and goes as the pointer or the keyboard leaves, on Esc, on a press or as the page scrolls.
+// Open, it says what its thing says now: its words, key and side are followed as they change (moonglass-241).
 // The thing keeps its own name for a screen reader (its text, or aria-label) and says its key in aria-keyshortcuts.
 // One `<Tips />` for the whole page; `Workbench` draws one.
 
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import type { TipSide } from '../core/tooltip.ts';
-import { TIP_WAIT_MS, tipPlace } from '../core/tooltip.ts';
+import { TIP_WAIT_MS, tipOfTitle, tipPlace } from '../core/tooltip.ts';
 import { presenceProps, usePresence } from './presence.tsx';
 
 interface Asked {
@@ -19,6 +20,17 @@ interface Asked {
 }
 
 let drawn = 0;
+
+/** Things whose tip was a native `title`, and whether it named them for a screen reader too. */
+const TITLED = new WeakMap<Element, { names: boolean }>();
+
+/** What a thing says now, and where it stands; null where it says nothing. */
+function askedOf(thing: HTMLElement): Asked | null {
+  const { tip, tipKey, tipSide } = thing.dataset;
+  if (!tip || !thing.isConnected) return null;
+  const { left, top, width, height } = thing.getBoundingClientRect();
+  return { label: tip, key: tipKey ?? '', box: { left, top, width, height }, prefer: (tipSide as TipSide | undefined) ?? 'below' };
+}
 
 /**
  * The page's one tooltip, for everything that says `data-tip`. A second drawn while one is there draws nothing.
@@ -42,29 +54,51 @@ export function Tips({ wait = TIP_WAIT_MS }: { wait?: number }) {
   }, [tip]);
   useEffect(() => {
     if (!first) return;
-    const later = (target: Element) => {
+    // The thing a tip is asked of, watched until it is left: what it says is followed while its tip is open.
+    let asked: HTMLElement | null = null;
+    let open = false;
+    const watch = new MutationObserver(() => {
+      if (!asked) return;
+      adopt(asked);
+      if (open) setTip(askedOf(asked));
+    });
+    const leave = () => {
       if (timer.current) clearTimeout(timer.current);
+      watch.disconnect();
+      asked = null;
+      open = false;
+    };
+    const later = (target: Element) => {
       const thing = target.closest<HTMLElement>('[data-tip]');
+      // Over another part of what its tip is open of, it stays as it is.
+      if (thing && thing === asked && open) return;
+      leave();
       if (!thing) return;
+      asked = thing;
+      watch.observe(thing, { attributes: true, attributeFilter: ['data-tip', 'data-tip-key', 'data-tip-side', 'title'] });
       timer.current = setTimeout(() => {
-        if (!thing.isConnected || !thing.dataset.tip) return;
-        const at = thing.getBoundingClientRect();
-        setTip({ label: thing.dataset.tip, key: thing.dataset.tipKey ?? '', box: { left: at.left, top: at.top, width: at.width, height: at.height }, prefer: (thing.dataset.tipSide as TipSide | undefined) ?? 'below' });
+        open = true;
+        setTip(askedOf(thing));
       }, wait);
     };
     const away = () => {
-      if (timer.current) clearTimeout(timer.current);
+      leave();
       setTip(null);
     };
     // A native `title` is moved to data-tip as the pointer comes, so the browser's own tooltip never shows (an element
-    // with no name of its own keeps the words as its aria-label).
+    // with no name of its own keeps the words as its aria-label), and again as the app writes another.
     const adopt = (target: Element) => {
-      const thing = target.closest<HTMLElement>('[title]:not([data-tip])');
-      const words = thing?.getAttribute('title');
-      if (!thing || !words) return;
-      thing.dataset.tip = words;
-      thing.removeAttribute('title');
-      if (!thing.hasAttribute('aria-label') && !thing.hasAttribute('aria-labelledby') && !thing.textContent?.trim()) thing.setAttribute('aria-label', words);
+      for (let thing = target.closest<HTMLElement>('[title]'); thing; thing = thing.parentElement?.closest<HTMLElement>('[title]') ?? null) {
+        const was = TITLED.get(thing);
+        const words = tipOfTitle(thing.getAttribute('title'), thing.dataset.tip, Boolean(was));
+        if (words === null) continue;
+        const names = was?.names ?? (!thing.hasAttribute('aria-label') && !thing.hasAttribute('aria-labelledby') && !thing.textContent?.trim());
+        TITLED.set(thing, { names });
+        thing.dataset.tip = words;
+        thing.removeAttribute('title');
+        if (names) thing.setAttribute('aria-label', words);
+        return;
+      }
     };
     const over = (event: Event) => {
       // Never while a button is held: a tab dragged over the others would have one's name come up under it.
@@ -87,7 +121,7 @@ export function Tips({ wait = TIP_WAIT_MS }: { wait?: number }) {
     document.addEventListener('keydown', key, true);
     window.addEventListener('scroll', scrolled, true);
     return () => {
-      if (timer.current) clearTimeout(timer.current);
+      leave();
       document.removeEventListener('pointerover', over);
       document.removeEventListener('focusin', focus);
       document.removeEventListener('focusout', away);
@@ -101,6 +135,8 @@ export function Tips({ wait = TIP_WAIT_MS }: { wait?: number }) {
   useLayoutEffect(() => {
     const at = pane.current;
     if (!at || !now) return;
+    // Measured at the window's corner: where it stood, longer words would have only the room to the window's edge.
+    at.style.left = at.style.top = '0px';
     const place = tipPlace(now.box, { width: at.offsetWidth, height: at.offsetHeight }, { width: innerWidth, height: innerHeight }, now.prefer);
     at.style.left = `${place.x}px`;
     at.style.top = `${place.y}px`;

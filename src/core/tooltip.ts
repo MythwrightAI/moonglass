@@ -62,5 +62,11 @@ export function tooltip(label: string, key?: string | null, side?: TipSide): Rec
   return props;
 }
 
+/**
+ * The words a native `title` gives a thing's tip, or null where they stay as they are. One is taken up where the thing has no
+ * tip of its own, and again whenever the app writes another over one `taken` before (moonglass-241); an empty one says nothing.
+ */
+export const tipOfTitle = (title: string | null, tip: string | undefined, taken: boolean): string | null => (title !== null && (tip === undefined ? title !== '' : taken) ? title : null);
+
 /** What a tip may be put away by: the pointer or the keyboard leaving, Esc, a click, the page scrolling. */
 export type TipAway = 'leave' | 'escape' | 'press' | 'scroll';

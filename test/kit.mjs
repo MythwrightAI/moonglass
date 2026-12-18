@@ -1,5 +1,5 @@
 // The parts lifted from ArgoFab (decision 0023), on the demo: the tooltip (after a rest, beside its thing, inside the
-// window, never a native title), the gliding Segmented (one mark gliding to the chosen choice, by keys too, at once with
+// window, never a native title, and open it follows its words as they change, moonglass-241), the gliding Segmented (one mark gliding to the chosen choice, by keys too, at once with
 // calm motion), dialogs (F1, the keyboard taken in and kept in, the sections by ↑ ↓, Esc and the scrim, the keyboard
 // given back) and the slide stage (a crossfade and drift, a far jump as one move, rapid keys retargeting). The glass
 // composer is test/composer.mjs's.
@@ -50,6 +50,53 @@ try {
   const edge = await page.evaluate(() => document.querySelector('.mg-tip')?.getBoundingClientRect().toJSON() ?? null);
   said(edge && edge.right <= 1440 - 7 && edge.left >= 7, `a tip by the window's edge is kept inside it (${edge ? Math.round(edge.right) : 'none'} of 1440)`);
   await page.mouse.move(700, 500);
+
+  // Open, it says what its thing says now (moonglass-241): by the window's edge, where longer words need more room.
+  await page.evaluate(() => {
+    const one = document.body.appendChild(Object.assign(document.createElement('button'), { id: 'check-tip', textContent: 'Save' }));
+    one.style.cssText = 'position:fixed;right:20px;top:300px;width:60px;height:30px;z-index:900';
+    Object.assign(one.dataset, { tip: 'Saving' });
+  });
+  const open = '.mg-tip:not([data-presence="leaving"])';
+  const says = (words) => page.waitForFunction(([open, words]) => document.querySelector(`${open} span`)?.textContent === words, [open, words], { timeout: 3000 }).then(() => true, () => false);
+  const none = () => page.waitForSelector('.mg-tip', { state: 'detached', timeout: 3000 }).then(() => true, () => false);
+  const give = (words) => page.evaluate((words) => Object.assign(document.querySelector('#check-tip').dataset, words), words);
+  const laid = () => page.evaluate((open) => { const b = document.querySelector(open).getBoundingClientRect(); return { width: b.width, height: b.height, right: b.right, top: b.top }; }, open);
+  await page.mouse.move(1390, 315);
+  const saving = await says('Saving');
+  const before = await laid();
+  await give({ tip: 'Saved a moment ago by Ana Moreno' });
+  const saved = await says('Saved a moment ago by Ana Moreno');
+  const after = await laid();
+  said(saving && saved && after.width > before.width + 60 && Math.abs(after.height - before.height) < 1 && after.right <= 1440 - 7 && after.top === before.top, `an open tip shows its new words as they change, on one line and inside the window (${Math.round(before.width)} px wide, then ${Math.round(after.width)})`);
+  await give({ tipKey: 'Ctrl+S' });
+  await page.waitForSelector(`${open} kbd`, { timeout: 3000 }).catch(() => {});
+  const chip = await page.evaluate((open) => document.querySelector(`${open} kbd`)?.textContent, open);
+  await give({ tip: '' });
+  const emptied = await none();
+  await give({ tip: 'Saved' });
+  said(chip === 'Ctrl+S' && emptied && (await says('Saved')), `its key too; with no words it goes, and with words again it is back (${chip})`);
+  await page.keyboard.press('Escape');
+  const put = await none();
+  await give({ tip: 'Saved again' });
+  await page.waitForTimeout(500);
+  said(put && (await page.locator('.mg-tip').count()) === 0, 'put away by Esc, it stays away though its words change');
+  await page.mouse.move(700, 500);
+  await page.evaluate(() => {
+    const one = document.querySelector('#check-tip');
+    for (const name of ['data-tip', 'data-tip-key']) one.removeAttribute(name);
+    one.textContent = '';
+    one.title = 'Saving';
+  });
+  await page.mouse.move(1390, 315);
+  const taken = await says('Saving');
+  await page.evaluate(() => (document.querySelector('#check-tip').title = 'Saved'));
+  const anew = await says('Saved');
+  const left = await page.evaluate(() => { const one = document.querySelector('#check-tip'); return { title: one.getAttribute('title'), name: one.getAttribute('aria-label') }; });
+  said(taken && anew && left.title === null && left.name === 'Saved', `a native title written again is taken up again, the browser's own never left (title ${left.title}; named ${left.name})`);
+  await page.mouse.move(700, 500);
+  await none();
+  await page.evaluate(() => document.querySelector('#check-tip').remove());
 
   // A dialog: F1 opens Help and settings with the keyboard in it; ↓ moves along its sections; Tab stays inside.
   await page.evaluate(() => document.activeElement?.blur());
