@@ -4,7 +4,7 @@
 // which answers the words to write in for it (Mythwright's `attachment:<id>`) or refuses it in a sentence said under the box.
 
 import type { ComponentChildren } from 'preact';
-import { useEffect, useRef, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import type { EmojiItem } from '../core/emoji.ts';
 import { colonTyping, EMOJI_SET, putEmoji, shortcodeFound, shortcodeOf, shortcodeWhole } from '../core/emoji.ts';
 import { focusLater } from '../core/keyboard.ts';
@@ -49,13 +49,27 @@ export function ReplyBox({ label, placeholder, sendSaid, sendingSaid, onSend, on
   const [offerAt, setOfferAt] = useState(0);
   const [letGo, setLetGo] = useState<number | null>(null);
   const [picking, setPicking] = useState(false);
+  const [, redraw] = useState(0);
   const [listId] = useState(() => `mg-reply-emoji-${(lists += 1)}`);
   const held = useRef<HTMLFormElement>(null);
   const area = useRef<HTMLTextAreaElement>(null);
   const smile = useRef<HTMLButtonElement>(null);
   const picker = useRef<HTMLInputElement>(null);
-  // Where the caret was as the box last had it, kept for an emoji chosen from the picker or a file's words.
-  const at = useRef(0);
+  // What is written as it is now, for a file answered long after it was given.
+  const written = useRef(words);
+  written.current = words;
+  // Where the caret is to stand once what was just put in is drawn: before the next key, so nothing typed meanwhile is passed.
+  const standing = useRef<number | null>(null);
+  useLayoutEffect(() => {
+    const box = area.current;
+    const to = standing.current;
+    if (to === null || !box) return;
+    standing.current = null;
+    box.focus({ preventScroll: true });
+    box.setSelectionRange(to, to);
+  });
+  // Where the caret is, or was as the box last had the keyboard: the box itself keeps it.
+  const caretNow = () => Math.min(area.current?.selectionStart ?? written.current.length, written.current.length);
   useEffect(() => {
     if (focus) focusLater(() => area.current);
   }, []);
@@ -66,15 +80,11 @@ export function ReplyBox({ label, placeholder, sendSaid, sendingSaid, onSend, on
   const chosen = Math.min(offerAt, Math.max(0, offered.length - 1));
 
   const write = (next: { text: string; caret: number }) => {
+    written.current = next.text;
+    standing.current = next.caret;
     setWords(next.text);
     setCaret(next.caret);
-    at.current = next.caret;
-    requestAnimationFrame(() => {
-      const box = area.current;
-      if (!box) return;
-      box.focus();
-      box.setSelectionRange(next.caret, next.caret);
-    });
+    redraw((n) => n + 1);
   };
   const recent = (one: string) => emoji?.onRecent?.([one, ...(emoji.recent ?? []).filter((each) => each !== one)].slice(0, 24));
   const takeOffered = (one: string) => {
@@ -84,7 +94,8 @@ export function ReplyBox({ label, placeholder, sendSaid, sendingSaid, onSend, on
     setOfferAt(0);
   };
   const putChosen = (one: string) => {
-    write(putEmoji(words, at.current, at.current, one));
+    const at = caretNow();
+    write(putEmoji(words, at, at, one));
     recent(one);
   };
 
@@ -103,12 +114,8 @@ export function ReplyBox({ label, placeholder, sendSaid, sendingSaid, onSend, on
       if (answer && 'refused' in answer) setRefused(answer.refused);
       else if (answer) {
         setRefused(null);
-        setWords((now) => {
-          const next = putWords(now, Math.min(at.current, now.length), answer.write);
-          at.current = next.caret;
-          setCaret(next.caret);
-          return next.text;
-        });
+        // After what the file before it wrote, where that is not drawn yet.
+        write(putWords(written.current, standing.current ?? caretNow(), answer.write));
       }
     }
     area.current?.focus();
@@ -147,10 +154,7 @@ export function ReplyBox({ label, placeholder, sendSaid, sendingSaid, onSend, on
       onCancel();
     }
   };
-  const caretFrom = (box: HTMLTextAreaElement) => {
-    setCaret(box.selectionStart);
-    at.current = box.selectionStart;
-  };
+  const caretFrom = (box: HTMLTextAreaElement) => setCaret(box.selectionStart);
 
   return (
     <form ref={held} class="mg-reply-box" onSubmit={send} onKeyDown={keys}>

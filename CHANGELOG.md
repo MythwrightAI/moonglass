@@ -10,8 +10,9 @@ checked with, and its own check says when the moon glass beside it is another.
   button that opens the picker in each box, and `:` with two letters of a name offers emoji as a channel's composer does;
   `Replies onFile` is handed each file chosen, pasted or dropped, and answers the words to write in for it (Mythwright's
   `attachment:<id>`) or a sentence refusing it. Without them the boxes are as they were. The box is `src/preact/replybox.tsx`,
-  its rules `putWords`, `fileAnswer` and `fileFailed` in `core/replies.ts`. The demo's Discussion has both, so the shot
-  `reply-tree` shows the box's two tools. `test/replyfiles.test.ts`, and `test/discussion.mjs`.
+  its rules `putWords`, `fileAnswer` and `fileFailed` in `core/replies.ts`. The demo's Discussion has both.
+  `test/replyfiles.test.ts`, and `test/discussion.mjs` with the shot `reply-box`.
+- An `EmojiPicker` has the keyboard from the moment it opens: letters typed in its first frame went into the box under it.
 
 ## 0.267.0 (2026-12-18)
 
@@ -19,7 +20,10 @@ checked with, and its own check says when the moon glass beside it is another.
   outline (a project's name) dim at rest, a line pointed at on the second grey, its ground and the shown line's beginning at
   their branch, and the dot on a rail's place grey, the count as it was. For an app to say: `rail-gap` (6; 0 puts the places
   36 px apart), `outline-tool-icon` (15) and `outline-tool-gap` (2) as tokens, a `RailButton`'s `face`, round, 26 px on a
-  raised ground, and `AvatarStack coloured={false}` for people in grey. Other looks are as they were.
+  raised ground, and `AvatarStack coloured={false}` for people in grey. Other looks are as they were. A ground begun at a
+  branch is round at all four corners, and the line the keyboard would come back to is as quiet at rest as the others. Where
+  a project is a line among its things and not a heading over its channels, a panel says `--mg-outline-strong-ink:
+  var(--mg-text)` to have its name bright.
   `test/sidepanel.test.ts`, and `test/grounds.mjs`, `test/frame.mjs`, `test/outlines.mjs`, `test/paneloutlines.mjs` and
   `test/faces.mjs`.
 

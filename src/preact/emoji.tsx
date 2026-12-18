@@ -89,7 +89,8 @@ export function EmojiPicker({ label, own = [], recent: given, onRecent, onChoose
   const here = Math.min(at, Math.max(0, found.length - 1));
   const box = useRef<HTMLInputElement>(null);
   const grid = useRef<HTMLDivElement>(null);
-  useEffect(() => void requestAnimationFrame(() => box.current?.focus({ preventScroll: true })), []);
+  // At once, not a frame later: a name typed as the picker opens began in the box it was opened from.
+  useLayoutEffect(() => box.current?.focus({ preventScroll: true }), []);
   useEffect(() => void grid.current?.querySelector<HTMLElement>(`#${id}-${here}`)?.scrollIntoView({ block: 'nearest' }), [here]);
   const choose = (emoji: string) => {
     const next = chosenRecent(recent, emoji);

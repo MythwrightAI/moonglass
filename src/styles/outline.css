@@ -125,14 +125,21 @@
 }
 
 /* Pointed at, or the one shown, its ground begins at the panel's edge, or at the line's own branch, 7 px past the tree's line,
-   where a look says `--mg-outline-ground-from: 1` (moonglass-200): drawn as a flat picture, which can begin part way in. */
+   where a look says `--mg-outline-ground-from: 1` (moonglass-200): drawn as flat pictures, which can begin part way in, under
+   the line round the one with the keyboard. The box rounds the two corners at its right; a quarter of a circle each rounds
+   the two where the ground begins, with a strip between them. */
 .mg-outline-line {
   --mg-outline-begins: calc(var(--mg-outline-ground-from, 0) * (var(--mg-outline-in, 6px) + var(--mg-outline-depth, 0) * var(--mg-outline-step, 16px) - 2px));
   --mg-outline-over: var(--mg-outline-hover, color-mix(in srgb, var(--mg-text) 5%, transparent));
+  --mg-outline-ground:
+    radial-gradient(circle at 100% 100%, var(--mg-outline-over) calc(var(--mg-radius) - 0.5px), transparent var(--mg-radius)) var(--mg-outline-begins) 0 / var(--mg-radius) var(--mg-radius) no-repeat,
+    radial-gradient(circle at 100% 0, var(--mg-outline-over) calc(var(--mg-radius) - 0.5px), transparent var(--mg-radius)) var(--mg-outline-begins) 100% / var(--mg-radius) var(--mg-radius) no-repeat,
+    linear-gradient(var(--mg-outline-over), var(--mg-outline-over)) var(--mg-outline-begins) var(--mg-radius) / var(--mg-radius) calc(100% - 2 * var(--mg-radius)) no-repeat,
+    linear-gradient(var(--mg-outline-over), var(--mg-outline-over)) calc(var(--mg-outline-begins) + var(--mg-radius)) 0 no-repeat;
 }
 
 .mg-outline-line:hover {
-  background: linear-gradient(var(--mg-outline-over), var(--mg-outline-over)) var(--mg-outline-begins) 0 no-repeat;
+  background: var(--mg-outline-ground);
   color: var(--mg-text);
 }
 
@@ -140,7 +147,14 @@
   color: var(--mg-text);
 }
 
+/* Where the keyboard's line is marked only while the keyboard is there, its words at rest are as every other's: an outline has
+   a line for the keyboard to come back to from the first, and it looked chosen. */
+.mg-outline:is([data-cursor='focus'], [data-cursor='ring']):not(:focus-within) .mg-outline-line[aria-selected='true']:not(:hover, [aria-current='true']) {
+  color: var(--mg-outline-ink, var(--mg-text));
+}
+
 /* A strong line (a project at the top) at rest: the words' ink unless a look says a quieter one (moonglass-200). */
+.mg-outline:is([data-cursor='focus'], [data-cursor='ring']):not(:focus-within) .mg-outline-line.is-strong[aria-selected='true']:not(:hover, [aria-current='true']),
 .mg-outline-line.is-strong:not(:hover, [aria-selected='true'], [aria-current='true']) {
   color: var(--mg-outline-strong-ink, var(--mg-text));
 }
@@ -156,6 +170,11 @@
 /* The line with the keyboard marked only while the outline has it (`cursorMark="focus"`, gap 43). */
 .mg-outline[data-cursor='focus']:not(:focus-within) .mg-outline-line[aria-selected='true']:not(:hover) {
   background: transparent;
+}
+
+/* Pointed at, it is lit as any other is, and not as one chosen. */
+.mg-outline:is([data-cursor='focus'], [data-cursor='ring']):not(:focus-within) .mg-outline-line[aria-selected='true']:hover {
+  background: var(--mg-outline-ground);
 }
 
 /* The line with the keyboard never filled (`cursorMark="ring"`): the focus ring alone says where the keyboard is. */
@@ -349,7 +368,7 @@
 .mg-outline[data-current='filled'][data-label] .mg-outline-tree .mg-outline-line[data-line][aria-current='true'][aria-selected] {
   --mg-outline-over: var(--mg-switch-off, var(--mg-raised-solid));
 
-  background: linear-gradient(var(--mg-outline-over), var(--mg-outline-over)) var(--mg-outline-begins) 0 no-repeat;
+  background: var(--mg-outline-ground);
   color: var(--mg-text);
 }
 

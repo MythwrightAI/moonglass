@@ -137,10 +137,23 @@ try {
     };
     box.style.setProperty('--mg-rail-dot', 'var(--mg-dim)');
     said.grey = getComputedStyle(box.querySelector('.mg-rail-badge-dot')).backgroundColor === shown('var(--mg-dim)');
-    preact.render(null, box);
-    box.remove();
     return said;
   });
+  // As Mythwright's look draws it: the dot quiet, the face round at the foot.
+  const was = await page.evaluate(() => {
+    const now = document.documentElement.dataset.theme;
+    document.documentElement.dataset.theme = 'grid-iron';
+    document.querySelector('#check-rail').style.removeProperty('--mg-rail-dot');
+    return now ?? null;
+  });
+  await pictures.look(page, 'rail-foot', { clip: await page.locator('#check-rail').boundingBox() });
+  await page.evaluate((was) => {
+    if (was === null) delete document.documentElement.dataset.theme;
+    else document.documentElement.dataset.theme = was;
+    const box = document.querySelector('#check-rail');
+    window.moonglassParts.preact.render(null, box);
+    box.remove();
+  }, was);
   said(places.before === 42 && places.after === 36, `the rail's places ${places.before} px apart, then ${places.after} by its token`);
   said(places.face === '26x26' && places.ground === places.raised && places.round && places.pressed === 'You' && places.dot === places.ember && places.grey, `a face at the rail's foot ${places.face} px on a raised ground (${places.ground}), its button what is pressed (${places.pressed}); a place's dot in the ember ink, or as a look says`);
 

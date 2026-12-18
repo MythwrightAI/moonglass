@@ -4,7 +4,7 @@
 // marked where it stands, a chain of seven folded past its third reply saying how many are under the fold, ↑ ↓ → ← Home
 // End along the replies with → opening a fold, Enter opening a box under a reply, a reply refused in a sentence with its
 // words kept, one said landing under the one it answers and the keys back on it, Esc out of a box, no reply deeper than
-// eight, another marked as the answer, and one said on the page itself. Its shot `reply-tree` is held to a baseline.
+// eight, another marked as the answer, and one said on the page itself. Its shots `reply-tree` and `reply-box` are held to baselines.
 //
 //   node test/discussion.mjs [address] [--accept]   the address defaults to http://127.0.0.1:7791 (./serve first)
 
@@ -181,6 +181,25 @@ try {
   await page.setInputFiles(`${postBox} input[type="file"]`, { name: 'booth.mov', mimeType: 'video/quicktime', buffer: Buffer.alloc(6 * 1024 * 1024) });
   const refusal = await page.waitForSelector(`${postBox} .mg-reply-refused`, { timeout: 3000 }).then((one) => one.textContent(), () => null);
   said(written === 'Looks good 👍 🚀 attachment:1 ' && refusal === 'booth.mov is over 5 MB, which this page does not keep: share a link to it.' && (await page.inputValue(postArea)) === written, `a file chosen is written in as the app says (${written}); one too big refused in its sentence, the words kept`);
+
+  const tools = await page.locator(postBox).boundingBox();
+  await page.mouse.move(2, 2);
+  await page.evaluate(() => document.activeElement?.blur());
+  await pictures.look(page, 'reply-box', { clip: { x: Math.floor(tools.x) - 8, y: Math.floor(tools.y) - 8, width: Math.ceil(tools.width) + 16, height: Math.ceil(tools.height) + 16 } });
+
+  // In the middle of what is written, and letters typed the moment the picker is asked for: they are the picker's.
+  await page.fill(postArea, 'Looks right');
+  await page.focus(postArea);
+  await page.keyboard.press('End');
+  for (let k = 0; k < 5; k += 1) await page.keyboard.press('ArrowLeft');
+  await page.click(`${postBox} [data-tool="emoji"]`);
+  await page.keyboard.type('rocket');
+  await page.waitForFunction(() => document.querySelector('.mg-emoji-pop .mg-emoji-find')?.value === 'rocket', null, { timeout: 3000 }).catch(() => {});
+  await page.keyboard.press('Enter');
+  await page.waitForSelector('.mg-emoji-pop .mg-emoji-picker', { state: 'detached', timeout: 3000 }).catch(() => {});
+  await page.keyboard.type('so ');
+  const within = await page.inputValue(postArea);
+  said(within === 'Looks 🚀 so right', `an emoji chosen goes where the caret was in the middle of the words, none of its name typed into them, and the next words go after it (${within})`);
 
   said((await unreachable(page)).length === 0, `every command of the demo has a key or the palette (${(await unreachable(page)).join(', ') || 'none left'})`);
   said(errors.length === 0, `no page errors (${errors.join('; ') || 'none'})`);

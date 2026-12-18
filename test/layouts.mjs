@@ -61,7 +61,7 @@ try {
   const two = await bar();
   await page.keyboard.press('Escape');
   await page.waitForTimeout(350);
-  said(two === '2 rows chosen' && (await bar()) === null, `cards are chosen with Ctrl and a click (${two}), and let go with Esc`);
+  said(two === '2 orders chosen' && (await bar()) === null, `cards are chosen with Ctrl and a click (${two}), and let go with Esc`);
 
   // The same view as a list.
   await page.click('.mg-views-layout button[aria-label="Layout"], .mg-views-layout [aria-label^="Layout"]');

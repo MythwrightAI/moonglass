@@ -74,7 +74,7 @@ demo; `--shots`), `node test/menus.mjs` (a tab's menu by pointer and keys, a toa
 native title drawn by the kit), `node test/fields.mjs` (New order: each field and picker by keys and pointer, a
 refusal under its field), `node test/sending.mjs` (Notes: offers after @ and /, faint sending, recall, a refusal's
 words back, typing), `node test/board.mjs` (the orders' board: windowed columns, keys, moves refused, a drag and Esc; the Lanes' open
-columns and cards as tall as their face, still windowed; the shot `board-lanes`),
+columns and cards as tall as their face, still windowed; the shots `board-lanes` and `card-opened`),
 `node test/views.mjs` (the Orders' views: rules, search, a column's menu, bands, drafts, rename and duplicate),
 `node test/graph.mjs` (the supply graph: laid out in a worker then still, to the same places on the page, the arrows
 along links, F, a click and a drag, Enter, kinds and search; `--measure` times 2,000 and 8,000 things), `node test/rows.mjs` (rows chosen by pointer and keys, the bar's actions, a grouped view's numbers,
@@ -218,7 +218,7 @@ by a press and the keys; the shot `options-list`),
 `node test/discussion.mjs` (the Discussion: replies as a tree measured as Mythwright's page discussion, what answered
 the page over them and marked, a chain of seven folded past its third reply, the keys along the tree with → opening a
 fold, a box under a reply by Enter, a refusal with the words kept, Esc, no reply deeper than eight, another marked, one
-said on the page; the shot `reply-tree`),
+said on the page; the shots `reply-tree` and `reply-box`),
 `node test/rules.mjs` (the Rules: a filter builder measured as Mythwright's, three boxes a rule, the orders kept
 counted, the join by the keys, a rule and a group added with the keys in them, none deeper than three, a value refused,
 a line removed with the keys in its place, the orders kept newest first by a column of times; the shot `filter-builder`),
@@ -578,7 +578,7 @@ throws never put in, one from another address refused),
 pressed twice and ending as it began, by Enter again and by Esc too, saying `aria-expanded`; a double press, a menu
 opened from another button, a right press elsewhere, a menu bar's names; a part added later in it by itself),
 `node test/frame.mjs` (the demo with no strip on its main group, Search among the rail's places, panels meeting on one line, with no rim
-a page to the dock's edges, and the Inbox's count gone once read; the shot `frame-bare`),
+a page to the dock's edges, and the Inbox's count gone once read; the shots `frame-bare` and `rail-foot`),
 `node test/desktop.mjs` (the frame's desktop chrome as the desktop window frames the demo: nothing in a browser, the
 top claimed, the three buttons flush with the corner and no Tab stops, the palette's commands for them, drag regions, edges, maximised, macOS's room kept; and what the window adds to the page: links handed outside by a press alone, full screen and a file saved said, with the folder the person chose or that it stayed in Downloads) and
 `node test/shots.mjs` (the tabs in every look and the starter, into `docs/shots/`; look at them, and commit them).

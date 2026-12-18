@@ -304,6 +304,7 @@ try {
   }, innerOne);
   said(placed.short && placed.top >= 0 && placed.bottom <= 720 && placed.left >= 0 && placed.right <= 1280 && placed.middle && placed.reached, `a dialog opened inside a shorter one stands whole in a window 1280 by 720 (${placed.top} to ${placed.bottom}), its × reached`);
   said(/mg-dialog-scrim/.test(placed.scrim) && placed.covers && placed.over && placed.words === 'reached' && placed.inside, `its scrim covers the window and the outer dialog, the app's context reaches it (${placed.words}) and the keyboard is in it`);
+  await pictures.look(small, 'dialog-inside', { mask: DEMO_MOVING });
   await small.keyboard.press('Escape');
   await small.waitForSelector(innerOne, { state: 'detached' });
   const afterEsc = await small.evaluate(() => ({ outer: window.dialogsSaid.outer, on: document.activeElement?.id }));

@@ -80,7 +80,7 @@ try {
   // Its ground begins at its branch (moonglass-200): 2 px before the line's own room at its left ends, 7 past the tree's line; a project's name lights too.
   const begins = await page.evaluate((ws) => {
     const style = getComputedStyle(document.querySelector(`${ws} .mg-outline-line:hover`));
-    return { from: parseFloat(style.backgroundPositionX), room: parseFloat(style.paddingLeft), drawn: style.backgroundImage.startsWith('linear-gradient'), ground: /^linear-gradient\((.+\)), /.exec(style.backgroundImage)?.[1], repeat: style.backgroundRepeat };
+    return { from: parseFloat(style.backgroundPositionX), room: parseFloat(style.paddingLeft), drawn: style.backgroundImage.includes('linear-gradient'), ground: /linear-gradient\((.+?\)), /.exec(style.backgroundImage)?.[1], repeat: [...new Set(style.backgroundRepeat.split(', '))].join() };
   }, ws);
   await page.hover(`${ws} .mg-outline-line.is-strong:not([aria-selected="true"])`);
   const project = await page.evaluate((ws) => getComputedStyle(document.querySelector(`${ws} .mg-outline-line.is-strong:hover`)).color, ws);

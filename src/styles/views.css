@@ -193,7 +193,11 @@
   place-items: center;
   padding-inline: calc(6px * var(--mg-density));
   border-color: transparent;
-  color: var(--mg-faint);
+  color: var(--mg-dim);
+}
+
+.mg-bulk-clear:is(:hover, :focus-visible) {
+  color: var(--mg-text);
 }
 
 .mg-bulk-clear .mg-icon {
