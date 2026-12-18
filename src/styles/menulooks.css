@@ -10,6 +10,10 @@
   background: var(--mg-menu-current, color-mix(in srgb, var(--mg-accent) 16%, transparent));
 }
 
+.mg-menu[data-look] .mg-menu-item.is-danger:not([aria-disabled='true'])[data-current] {
+  background: var(--mg-menu-current, color-mix(in srgb, var(--mg-accent) 8%, transparent));
+}
+
 .mg-menu[data-look] .mg-menu-item {
   border-radius: var(--mg-radius);
 }

@@ -1,7 +1,8 @@
 // What removes but may not be pressed looks so (moonglass-232), in grid iron dark and light: a settings line, a menu's line and a
 // button, each once as it may be pressed and once as it may not. The ones that may not are in the ink of any other that may not,
 // the settings line's sign with it, and stay so as they are pointed at; pressed, nothing happens; the line says why in its tip and
-// the keys pass it by. Its shot `not-pressed`.
+// the keys pass it by. In the light look a menu's red words are in the look's own red and can be read, at rest and lit
+// (moonglass-233). Its shots `not-pressed` and `menu-red-light`.
 //
 //   node test/notpressed.mjs [address] [--accept]   the address defaults to http://127.0.0.1:7791 (./serve first)
 
@@ -90,6 +91,29 @@ try {
   await settled();
   const inks = await page.evaluate((items) => Object.fromEntries([...document.querySelectorAll(items)].map((one) => [one.textContent.trim(), getComputedStyle(one).color])), items);
   said(inks['Remove all'] === inks.Rename && inks['Remove one'] !== inks.Rename, `a menu's line that removes but may not be pressed is as faint as any other (${inks['Remove all']})`);
+  // The red of one that may, in the light look (moonglass-233): the look's own, read on what it lies on, at rest and lit.
+  await page.evaluate(() => document.documentElement.setAttribute('data-light', ''));
+  await settled();
+  const red = () =>
+    page.evaluate((items) => {
+      const rgb = (text) => { const canvas = Object.assign(document.createElement('canvas'), { width: 1, height: 1 }); const pen = canvas.getContext('2d'); pen.fillStyle = text; pen.fillRect(0, 0, 1, 1); return [...pen.getImageData(0, 0, 1, 1).data]; };
+      const line = [...document.querySelectorAll(items)].find((one) => one.textContent.trim() === 'Remove one');
+      const menu = rgb(getComputedStyle(line.closest('.mg-menu')).backgroundColor);
+      const lit = rgb(getComputedStyle(line).backgroundColor);
+      const ground = menu.slice(0, 3).map((one, at) => one + (lit[at] - one) * (lit[3] / 255));
+      const light = (of) => of.map((one) => one / 255).map((one) => (one <= 0.04045 ? one / 12.92 : ((one + 0.055) / 1.055) ** 2.4)).reduce((sum, one, at) => sum + one * [0.2126, 0.7152, 0.0722][at], 0);
+      const [a, b] = [light(rgb(getComputedStyle(line).color).slice(0, 3)), light(ground)].sort((x, y) => y - x);
+      return { ink: getComputedStyle(line).color, ratio: (a + 0.05) / (b + 0.05), lit: line.hasAttribute('data-current') };
+    }, items);
+  const atRest = await red();
+  const menuBox = await page.locator('.mg-menu:not([data-presence="leaving"])').boundingBox();
+  await pictures.look(page, 'menu-red-light', { clip: { x: Math.floor(menuBox.x), y: Math.floor(menuBox.y), width: Math.ceil(menuBox.width), height: Math.ceil(menuBox.height) } });
+  await page.keyboard.press('ArrowDown');
+  await page.waitForSelector(`${items}[data-current]`, { timeout: 3000 }).catch(() => {});
+  await settled();
+  const lit = await red();
+  said(atRest.ink === (await named('--mg-error')) && atRest.ratio >= 4.5 && lit.lit && lit.ratio >= 4.5, `light: a menu's red words are in the look's red and can be read, at rest (${atRest.ratio.toFixed(1)} to 1) and lit (${lit.ratio.toFixed(1)} to 1)`);
+  await page.evaluate(() => document.documentElement.removeAttribute('data-light'));
   await page.keyboard.press('Escape');
   said(errors.length === 0, `no page errors (${errors.join('; ') || 'none'})`);
 } catch (error) {

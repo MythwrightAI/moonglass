@@ -1,0 +1,59 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readdirSync, readFileSync } from 'node:fs';
+
+// The red of a word that warns can be read (moonglass-233): worked out from what each look says, in every look, dark and light,
+// on every ground of its own that words stand on, a menu's line lit among them. Words need 4.5 to 1.
+const LEAST = 4.5;
+/** How much of an ink lights a menu's line that removes, as the sheets say it. */
+const LIT = 0.08;
+const styles = new URL('../src/styles/', import.meta.url);
+const sheet = (name: string) => readFileSync(new URL(name, styles), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+const rgb = (hex: string) => [1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2), 16));
+const light = (of: number[]) => of.map((one) => one / 255).map((one) => (one <= 0.04045 ? one / 12.92 : ((one + 0.055) / 1.055) ** 2.4)).reduce((sum, one, at) => sum + one * [0.2126, 0.7152, 0.0722][at]!, 0);
+const against = (a: number[], b: number[]) => (Math.max(light(a), light(b)) + 0.05) / (Math.min(light(a), light(b)) + 0.05);
+const mixed = (over: number[], under: number[], share: number) => under.map((one, at) => one + (over[at]! - one) * share);
+
+const said = (body: string, name: string) => {
+  const value = new RegExp(`(?:^|[\\s;])--${name}: (#[0-9a-f]{6}|var\\(--[\\w-]+\\));`).exec(body)?.[1];
+  // One said by another of the look's own.
+  const hex = value?.startsWith('var') ? new RegExp(`(?:^|[\\s;])${value.slice(4, -1)}: (#[0-9a-f]{6});`).exec(body)?.[1] : value;
+  return hex ? rgb(hex) : null;
+};
+// A look that says its red and not its grounds wears the base sheet's, as the kit's own dark look does.
+const base = [...sheet('moonglass.css').matchAll(/:root \{([^{}]*)\}/g)].map(([, body]) => body!).join('\n');
+const looks = readdirSync(new URL('looks/', styles)).flatMap((file) =>
+  [...sheet(`looks/${file}`).matchAll(/([^{}]+)\{([^{}]*--mg-error:[^{}]*)\}/g)].map(([, selector, body]) => ({ name: `${file} ${selector!.trim().replace(/\s+/g, ' ')}`, light: /data-light/.test(selector!), of: (name: string) => said(body!, name) ?? (/data-light/.test(selector!) ? null : said(base, name)) })),
+);
+
+test('every look says a red of its own, dark and light', () => {
+  assert.ok(looks.filter((one) => one.light).length >= 7 && looks.filter((one) => !one.light).length >= 7, looks.map((one) => one.name).join('; '));
+});
+
+test('in every look its red can be read on every ground of its own', () => {
+  for (const { name, of } of looks) {
+    const red = of('mg-error')!;
+    const panel = of('mg-panel-solid')!;
+    assert.ok(red && panel, `${name} says its red and its panel`);
+    const grounds: [string, number[] | null][] = [['the page', of('mg-bg')], ['a panel', panel], ['the second grey', of('mg-raised-solid')], ['the third grey', of('mg-switch-off')], ['a menu', of('look-palette')]];
+    // The line lit in a menu: the look's focus ink, or its accent, laid thin over the menu.
+    for (const ink of ['mg-focus-ink', 'mg-accent']) if (of(ink)) grounds.push([`a menu’s line lit by ${ink}`, mixed(of(ink)!, of('look-palette') ?? panel, LIT)]);
+    for (const [where, ground] of grounds) {
+      if (!ground) continue;
+      const ratio = against(red, ground);
+      assert.ok(ratio >= LEAST, `${name}: on ${where} ${ratio.toFixed(2)} to 1`);
+    }
+  }
+});
+
+test('a menu’s line that removes is lit as thin as that', () => {
+  for (const file of ['menu.css', 'menulooks.css']) assert.match(sheet(file), new RegExp(`is-danger:not\\(\\[aria-disabled='true'\\]\\)\\[data-current\\] \\{[^}]* ${LIT * 100}%, transparent`), file);
+});
+
+test('no part has a red of its own beside the look’s', () => {
+  for (const file of readdirSync(styles).filter((one) => one.endsWith('.css'))) {
+    // A look's tokens, the app's tints and the hues of a chart are said at the root, in moonglass.css alone.
+    const reds = [...sheet(file).matchAll(/([\w-]+):[^;{}]*#(?:f[0-9a-f])([4-8][0-9a-f])([5-9][0-9a-f])\b/g)].filter(([, what]) => !what!.startsWith('--'));
+    assert.deepEqual(reds.map((one) => one[0]), [], file);
+  }
+});

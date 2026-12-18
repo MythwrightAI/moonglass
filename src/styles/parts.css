@@ -407,7 +407,7 @@
 }
 
 .mg-tone-bad {
-  background: #ff5d6c;
+  background: var(--mg-error);
 }
 
 .mg-tone-dim {
@@ -524,7 +524,7 @@
 }
 
 .mg-prop-read.mg-tone-bad {
-  color: #ff5d6c;
+  color: var(--mg-error);
 }
 
 .mg-prop-switch {
@@ -741,8 +741,8 @@
 }
 
 .mg-three-label[data-tone='bad'] {
-  border-color: #ff5d6c;
-  color: #ff8a95;
+  border-color: var(--mg-error);
+  color: var(--mg-error);
 }
 
 .mg-three-label[data-tone='dim'] {
@@ -841,7 +841,7 @@
 }
 
 .mg-stat[data-tone='bad'] .mg-stat-figure b {
-  color: #ff7a87;
+  color: var(--mg-error);
 }
 
 .mg-stat-sentence {

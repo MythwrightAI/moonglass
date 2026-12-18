@@ -614,7 +614,8 @@ wide under a box to type in, a rule, a group and a way by the keys, Esc back a s
 columns inside the window, a condition of the app's own said over the rows; the shots `pick-filter`, `pick-rule`, `pick-group`, `pick-sort`
 and `own-condition`),
 `node test/notpressed.mjs` (what removes but may not be pressed, in grid iron dark and light: a settings line, a menu's line and a button as
-faint as any other, pointed at too, saying why and passed by the keys; the shot `not-pressed`),
+faint as any other, pointed at too, saying why and passed by the keys, and a menu's red words read in light, at rest and lit; the shots `not-pressed` and
+`menu-red-light`),
 `node test/switches.mjs` (the kit's switches in every light look: one that is off with an edge and a knob that stand out by three to one or
 more, read off the screen, one that is on and those in the dark as they were; the shot `switches-light`),
 `node test/docspictures.mjs` (the Docs with pictures in grid iron: a channel's pictures as square tiles as the classic's, three across and two
@@ -742,6 +743,8 @@ never a deletion.
 - **The browser checks no spelling unless an app asks** (moonglass-220): every box that takes words says `spellcheck={false}`, or hands on the
   app's `spellcheck`, off by default; `test/spelling.test.ts` fails on one that says nothing.
 - **A row that scrolls sideways says so** (moonglass-212): it fades at the edge it is cut at, by `useCutEdges`, and nowhere where it fits.
+- **Words that warn are in the look's red, and it can be read** (moonglass-233): `var(--mg-error)` and never a red of a part's own, 4.5 to one
+  or more on every ground of the look's, worked out in `test/errorink.test.ts`.
 - **What tells a control stands out by three to one** (moonglass-221), in every look, dark and light: worked out from the looks' own colours in a
   test (`test/switches.test.ts`), never judged by eye. A new switch is added to `src/styles/switches.css`.
 - **What opened it closes it** (0174): a part that opens something is put away through `usePutAway` (`src/preact/opener.ts`),

@@ -57,7 +57,12 @@
 }
 
 .mg-menu-item.is-danger:not([aria-disabled='true']) {
-  color: #ff7a7a;
+  color: var(--mg-error);
+}
+
+/* Lit by half as much as another line, so that its red can still be read on it (moonglass-233). */
+.mg-menu-item.is-danger:not([aria-disabled='true'])[data-current] {
+  background: color-mix(in srgb, var(--mg-focus-ink, var(--mg-accent)) 8%, transparent);
 }
 
 .mg-menu-check {
