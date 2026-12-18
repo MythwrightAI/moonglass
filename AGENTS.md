@@ -595,6 +595,10 @@ throws never put in, one from another address refused),
 `node test/openers.mjs` (everything that opens something, in every view of the demo, the starter and every template,
 pressed twice and ending as it began, by Enter again and by Esc too, saying `aria-expanded`; a double press, a menu
 opened from another button, a right press elsewhere, a menu bar's names; a part added later in it by itself),
+`node test/smalllooks.mjs` (the Small looks in grid iron: a row of tabs fading where it is cut, as it is scrolled and as it is given room,
+a form's boxes to tick 16 px, a link to a website with the site's icon or a globe and nothing asked of any site, a page's table ruled and
+its code in one ink, its contents measured; the Lanes' mark beside a column's name and what a column does said whole in its menu; the
+shots `small-looks` and `column-mark`),
 `node test/spelling.mjs` (no red lines under words: in every view of the demo, the starter and every template no box asks the browser to
 check its spelling, and a composer, a reply's box, a field and the writer do where an app asks),
 `node test/unlit.mjs` (nothing lit before somebody gets there: menus opened by a press, the first ↓ lighting the first line and
@@ -605,7 +609,7 @@ a page to the dock's edges, and the Inbox's count gone once read; the shots `fra
 `node test/desktop.mjs` (the frame's desktop chrome as the desktop window frames the demo: nothing in a browser, the
 top claimed, the three buttons flush with the corner and no Tab stops, the palette's commands for them, drag regions, edges, maximised, macOS's room kept; and what the window adds to the page: links handed outside by a press alone, full screen and a file saved said, with the folder the person chose or that it stayed in Downloads) and
 `node test/shots.mjs` (the tabs in every look and the starter, into `docs/shots/`; look at them, and commit them).
-All two hundred and three use `src/check/browser.mjs`.
+All two hundred and four use `src/check/browser.mjs`.
 
 **Shots are held to baselines** (0026): every shot a check takes is compared with its baseline in
 `docs/shots/baseline/` as a person sees it (anti-aliasing forgiven, canvases and running figures hidden), and the
@@ -704,6 +708,7 @@ never a deletion.
   `choiceTone`'s. Words that may be longer than their room end in three dots, in an element of their own inside a flex box.
 - **The browser checks no spelling unless an app asks** (moonglass-220): every box that takes words says `spellcheck={false}`, or hands on the
   app's `spellcheck`, off by default; `test/spelling.test.ts` fails on one that says nothing.
+- **A row that scrolls sideways says so** (moonglass-212): it fades at the edge it is cut at, by `useCutEdges`, and nowhere where it fits.
 - **What opened it closes it** (0174): a part that opens something is put away through `usePutAway` (`src/preact/opener.ts`),
   `Popover` or `app.menus`, never by a listener of its own, and its button says `aria-haspopup` and `aria-expanded`.
 - **What opens and closes goes through presence** (0009): never `return null` the moment it is closed; wrap it in

@@ -937,3 +937,26 @@
   min-height: 0;
   border: 1px solid var(--mg-line);
 }
+
+/* The Small looks (moonglass-212): the rows of tabs 320 px wide beside a page with its contents. */
+.demo-smalllooks {
+  display: flex;
+  gap: 40px;
+  padding: 16px 20px;
+}
+
+.demo-smalllooks-rows {
+  display: flex;
+  flex: 0 0 320px;
+  flex-direction: column;
+  gap: 24px;
+  min-width: 0;
+}
+
+.demo-smalllooks-page {
+  display: grid;
+  flex: 1;
+  grid-template-columns: 180px minmax(0, 1fr);
+  gap: 40px;
+  min-width: 0;
+}

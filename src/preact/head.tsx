@@ -7,6 +7,7 @@
 import type { AnchorHTMLAttributes, ComponentChildren, RefObject } from 'preact';
 import { useCallback, useEffect, useRef } from 'preact/hooks';
 import { tooltip } from '../core/tooltip.ts';
+import { useCutEdges } from './cutedges.ts';
 import { Glide } from './glide.tsx';
 import { Glyph } from './glyphs.tsx';
 
@@ -331,8 +332,10 @@ const sideways = (event: WheelEvent) => {
  * @also tabs, tab bar, views
  */
 export function ViewTabs({ label, tabs, at, onPick, menu, renaming, onRenamed, onAdd, addMenu, addLabel = 'New view', end, onDrop, start, look = 'views' }: ViewTabsProps) {
+  const row = useRef<HTMLDivElement>(null);
+  useCutEdges(row);
   const list = (
-    <div class="mg-viewtabs" data-look={look === 'views' ? undefined : look} role="tablist" aria-label={look === 'views' ? `${label}: views` : label} onWheel={sideways}>
+    <div ref={row} class="mg-viewtabs" data-look={look === 'views' ? undefined : look} role="tablist" aria-label={look === 'views' ? `${label}: views` : label} onWheel={sideways}>
       <Glide chosen='[aria-selected="true"]' class="mg-viewtabs-mark" axis="x" />
       {tabs.map((one) =>
         renaming === one.id ? (

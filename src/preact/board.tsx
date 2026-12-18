@@ -45,6 +45,8 @@ export interface BoardProps {
   count?: 'name' | 'end';
   /** The menu each column's head opens from beside its name (`app.menus`, its context the column's id), gap 44. */
   columnMenu?: string;
+  /** The mark of that menu's button, a `Glyph`'s name: lines with a small gear, as Mythwright's (moonglass-212). */
+  columnMark?: string;
   /** The room between cards, in pixels; the cards are still stacked by arithmetic. */
   gap?: number;
 }
@@ -70,7 +72,7 @@ interface Moving {
  *   board
  * @not cards move between columns; their faces are the app's (`face`).
  */
-export function Board({ source, label, face, names = {}, onOpen, onRefused, query = '', columns: look = 'boxed', fit = 'fixed', count: countAt = 'name', columnMenu, gap = CARD_GAP }: BoardProps) {
+export function Board({ source, label, face, names = {}, onOpen, onRefused, query = '', columns: look = 'boxed', fit = 'fixed', count: countAt = 'name', columnMenu, columnMark = 'rules', gap = CARD_GAP }: BoardProps) {
   const [, redraw] = useState(0);
   const [picked, setPicked] = useState<string | null>(null);
   const [pending, setPending] = useState<Moving | null>(null);
@@ -310,7 +312,7 @@ export function Board({ source, label, face, names = {}, onOpen, onRefused, quer
                 {columnLetter(c)}
               </span>
               <span class="mg-board-name">{column.name}</span>
-              {columnMenu && <IconButton label={`More for ${column.name}`} icon="more" menu={columnMenu} menuContext={column.id} marked={column.marked} />}
+              {columnMenu && <IconButton label={`More for ${column.name}`} icon={columnMark} menu={columnMenu} menuContext={column.id} marked={column.marked} />}
               <span class="mg-board-count" data-over={over || undefined}>
                 {isKnown(shows[c]!) && countSaid(cards.length, all[c]!.length, column.limit, query.trim() !== '')}
               </span>

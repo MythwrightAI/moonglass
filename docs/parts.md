@@ -793,6 +793,25 @@ A settings line chosen by a box at its left: `{ id, label, press, pick: (on) => 
 
 `test/options.test.ts`, `test/properties.mjs` with the shot `options-list`. The demo's Properties, from the palette.
 
+## Small looks of a board, a page and a form (moonglass-212)
+
+```tsx
+<Board … columnMenu="app.column" columnMark="rules" />
+<Prose source={page} plain sites={(href) => iconOf(href)} />   // the site's icon, or null for a globe
+<SiteMark icon={iconOf(href)} />                                // the mark alone, in an editor's own link
+<Field look="form" label="Stations"><div role="group"><label><input type="checkbox" /> Body</label></div></Field>
+```
+
+- `columnMark` is the drawing of a column's menu button, `rules` where none is said. What a column does by itself is said whole in its
+  menu by a heading with `note`.
+- `sites` puts a mark before each link to a website: the address it answers, where a page may load it, or a globe, and a globe where
+  the icon does not come; `true` for globes alone. It stands in place of the token `prose-away-mark`'s.
+- `plain` draws tables ruled over, under their head and at their foot, and code in one ink, as `MessageList look="channel"`.
+- `useCutEdges(row)` keeps `data-fade-left` and `data-fade-right` on a row that scrolls sideways; `ViewTabs` and `TabsBlock` have it.
+- A look says a page's contents' measures: `--look-contents-size`, `-line`, `-in`, `-number`, `-under`; and `--look-page-line-icon`.
+
+`test/smalllooks.test.ts`; `test/smalllooks.mjs` with the shots `small-looks` and `column-mark`. The demo's Small looks, from the palette.
+
 ## Spelling (moonglass-220)
 
 ```tsx

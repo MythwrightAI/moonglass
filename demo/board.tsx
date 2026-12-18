@@ -129,6 +129,7 @@ export function OrdersLanes({ app, source }: { app: MoonGlass; source: BoardSour
         const name = shown.columns().find((one) => one.id === id)?.name ?? id;
         return [
           { kind: 'heading', label: 'The bot' },
+          { kind: 'heading', label: `The line's bot does nothing by itself with the orders that stand in ${name}.`, note: true },
           { id: 'rules', label: `Rules for ${name}`, hint: 'What the bot does as a card comes here', run: () => app.toasts.add(`The rules for ${name}`) },
           { id: 'said', label: 'What it says', run: () => app.toasts.add(`What ${name} says`) },
           { id: 'bot', label: `The bot moves a card out of ${name} once its checks pass, and tells the order's owner in the channel.`, face: { id: 'bot', name: 'line-bot' }, wrap: true, run: () => app.toasts.add(`The bot's rule for ${name}`) },

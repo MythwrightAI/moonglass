@@ -59,6 +59,14 @@
      the tabs stay where they stood in the window: 13 at `dock-rim` 0 (moonglass-108). */
   --mg-page-tabs-room: calc(13px - min(var(--mg-dock-rim, 1px), 1px));
   --mg-viewtools-least: 30px;
+  /* A page (moonglass-212): the icon before a page under it in the words' ink; its contents at 13 px, 23.9 px a line, 8 px in,
+     3 px more between a number and its heading, 4 px nearer their title. */
+  --look-page-line-icon: var(--mg-text);
+  --look-contents-size: 13px;
+  --look-contents-line: 2.5px;
+  --look-contents-in: 8px;
+  --look-contents-number: 3px;
+  --look-contents-under: 2px;
 }
 
 /* The client's grounds and quieter inks (decision 0141, gaps 217, 218, 220 and 221): the group of pages on the page's

@@ -1,0 +1,76 @@
+/*
+ * Small looks as the classic client has them (moonglass-212): a row of tabs that fades where it is cut, a form's boxes to
+ * tick, the mark before a link to a website, and a page's tables and code plain, as a channel draws them (moonglass-202).
+ */
+
+:is(.mg-viewtabs, .mg-tabsblock-row)[data-fade-left] {
+  mask-image: linear-gradient(90deg, transparent 0, #000 28px);
+}
+
+:is(.mg-viewtabs, .mg-tabsblock-row)[data-fade-right] {
+  mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent 100%);
+}
+
+:is(.mg-viewtabs, .mg-tabsblock-row)[data-fade-left][data-fade-right] {
+  mask-image: linear-gradient(90deg, transparent 0, #000 28px, #000 calc(100% - 28px), transparent 100%);
+}
+
+/* A form's box to tick, 16 px, 8 px before its words, each line 28 px tall so that one is not pressed for another. */
+.mg-field-form :is(input[type='checkbox'], input[type='radio']) {
+  flex: none;
+  width: calc(16px * var(--mg-size));
+  height: calc(16px * var(--mg-size));
+  margin: 0;
+  accent-color: var(--mg-accent);
+}
+
+.mg-field-form label:has(> :is(input[type='checkbox'], input[type='radio'])) {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: calc(28px * var(--mg-tall));
+  cursor: pointer;
+}
+
+/* The mark before a link to a website: as tall as a letter and a little more, on the words' line, not underlined. */
+.mg-site-mark {
+  display: inline-block;
+  width: 1em;
+  height: 1em;
+  margin-right: 3px;
+  vertical-align: -0.15em;
+  color: var(--mg-dim);
+}
+
+.mg-site-mark :is(img, .mg-icon) {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+/* A page's tables plain: a dim line over them, under their head and at their foot, the line's own between their rows. */
+.mg-prose[data-plain] table {
+  border-bottom: 1px solid var(--mg-dim);
+}
+
+.mg-prose[data-plain] :is(th, td) {
+  border: 0;
+  border-top: 1px solid var(--mg-line);
+  background: none;
+}
+
+.mg-prose[data-plain] :is(th, tbody tr:first-child > td) {
+  border-top-color: var(--mg-dim);
+}
+
+/* And its code: one quiet box with no edge, its words in one ink. */
+.mg-prose[data-plain] .mg-prose-code {
+  border: 0;
+  background: var(--mg-code-ground, var(--mg-raised-solid));
+}
+
+.mg-prose[data-plain] .mg-prose-code [class^='mg-tok-'] {
+  color: inherit;
+  font-style: normal;
+}

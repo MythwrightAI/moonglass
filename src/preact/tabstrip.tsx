@@ -15,6 +15,7 @@ import { keysOf } from '../core/commands.ts';
 import type { MoonGlass } from '../core/app.ts';
 import type { Group } from '../core/dock.ts';
 import { activate } from '../core/dock.ts';
+import { cutEdges } from '../core/cutedges.ts';
 import { usePutAway } from './opener.ts';
 import type { Presented } from './presence.tsx';
 import { presenceProps, usePresence } from './presence.tsx';
@@ -52,8 +53,7 @@ export function TabStrip({ app, group, icon }: { app: MoonGlass; group: Group; i
   useLayoutEffect(() => {
     const el = strip.current!;
     const measure = () => {
-      const left = el.scrollLeft > 1;
-      const right = el.scrollLeft + el.clientWidth < el.scrollWidth - 1;
+      const { left, right } = cutEdges({ left: el.scrollLeft, width: el.clientWidth, whole: el.scrollWidth });
       setFade((was) => (was.left === left && was.right === right ? was : { left, right }));
     };
     measure();

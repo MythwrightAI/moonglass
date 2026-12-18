@@ -17,6 +17,7 @@ import { focusLater } from '../core/keyboard.ts';
 import type { MenuItem } from '../core/menu.ts';
 import { NEW_TAB, openAfterMove, openAfterRemove, tabName, tabStep } from '../core/tabsblock.ts';
 import { tooltip } from '../core/tooltip.ts';
+import { useCutEdges } from './cutedges.ts';
 import { askSure } from './asked.tsx';
 import { Glide } from './glide.tsx';
 
@@ -66,6 +67,7 @@ export function TabsBlock({ app, tabs, open: asked, onOpen, edit, label = 'Tabs'
   const menu = `mg.tabsblock-${id}`;
   const top = useRef<HTMLDivElement>(null);
   const row = useRef<HTMLDivElement>(null);
+  useCutEdges(row);
   const tabAt = (nth: number) => row.current?.querySelectorAll<HTMLElement>(':scope > [role="tab"]')[nth];
   // A name being written over its tab, and where; a tab added that is to be named as it comes.
   const [naming, setNaming] = useState<{ nth: number; was: string; box: { left: number; top: number; width: number; height: number } } | null>(null);

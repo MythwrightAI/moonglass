@@ -238,6 +238,8 @@
 
 .mg-board[data-columns='open'] .mg-board-head {
   flex-wrap: wrap;
+  /* A sentence under a name stands 2 px under it, as the classic's. */
+  row-gap: 2px;
   border-bottom: 0;
   font-size: calc(13px * var(--mg-size));
 }

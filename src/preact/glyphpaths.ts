@@ -25,7 +25,7 @@ export const PATHS: Record<string, string> = {
   gallery: 'M4 5h7v6H4zM13 5h7v6h-7zM4 13h7v6H4zM13 13h7v6h-7z',
   list: 'M9 7h11M9 12h11M9 17h11M4.5 7h1M4.5 12h1M4.5 17h1',
   calendar: 'M4 6h16v14H4zM4 10h16M8 4v4M16 4v4',
-  board: 'M4 5h4v14H4zM10 5h4v9h-4zM16 5h4v11h-4z',
+  board: 'M2.25 3h6.5v18h-6.5zM8.75 3h6.5v12h-6.5zM15.25 3h6.5v15.5h-6.5z',
   form: 'M5 4h14v16H5zM8 9l2 2 4-4M8 15h8',
   filter: 'M4 6h16M7 12h10M10 18h4',
   sort: 'M8 19V5M5 8l3-3 3 3M16 5v14M13 16l3 3 3-3',
@@ -35,7 +35,9 @@ export const PATHS: Record<string, string> = {
   gear: 'M9.9 2.7h4.2l0.6 2.7 1.65 0.9 2.55 -0.9 2.1 3.6 -1.95 1.8v2.4l1.95 1.8 -2.1 3.6 -2.55 -0.9 -1.65 0.9 -0.6 2.7H9.9l-0.6 -2.7 -1.65 -0.9 -2.55 0.9L3 15l1.95 -1.8V10.8L3 9l2.1 -3.6 2.55 0.9 1.65 -0.9zM12 9a3 3 0 1 0 0 6a3 3 0 1 0 0 -6z',
   bell: 'M6 16v-5a6 6 0 0 1 12 0v5l2 2H4zM10 20.5h4',
   more: 'M5 12h1M11.5 12h1M18 12h1',
-  page: 'M6 3h8l4 4v14H6zM14 3v4h4',
+  page: 'M6 3h8l4 4v14H6zM14 3v4h4M9 12h6M9 16h6',
+  // What a board's column does by itself, and how it is filtered and sorted: lines with a small gear (moonglass-212).
+  rules: 'M3 6h14M3 11.2h10.5M3 16.4h5.5M17.4 13.2a3 3 0 1 0 0 6 3 3 0 0 0 0-6zM17.4 10.4v2.8M17.4 19.2V22M12.9 16.2h1.5M20.4 16.2h1.5',
   // A field's kind, in a table's head drawn in the words' case (gap 37).
   'kind-text': 'M3.5 18L8 6h1.4l4.5 12M5.2 14h7M17.5 11.5a2.5 3 0 1 0 0 6 2.5 3 0 0 0 0-6zM20 11v7',
   'kind-number': 'M10 4L8 20M16 4l-2 16M4.5 9h15M4 15h15',

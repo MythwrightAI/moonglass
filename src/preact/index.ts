@@ -114,6 +114,7 @@ export { AppDialogs, Dialog } from './dialog.tsx';
 export { FitContext, SlideStage } from './stage.tsx';
 export { Clamped, FitText } from './fit.tsx';
 export { InboxLines } from './inbox.tsx';
+export { SiteMark } from './sitemark.tsx';
 export { ListStanding } from './liststanding.tsx';
 export type { ListStandingProps, ReadingShape } from './liststanding.tsx';
 export { isKnown, linesToFill, listShows, NOT_READ, READING_AFTER_MS } from '../core/stands.ts';
@@ -308,6 +309,8 @@ export { Dialogs, sectionGroups, sectionsListed, sectionStep, sectionsInOrder } 
 export type { DialogDismissal, DialogSection, DialogSpec } from '../core/dialog.ts';
 export { GLIDE_EASE, GLIDE_MS, glideLeft, glides, glideTo } from '../core/glide.ts';
 export { TIP_WAIT_MS, tipPlace, tooltip } from '../core/tooltip.ts';
+export { cutEdges } from '../core/cutedges.ts';
+export { useCutEdges } from './cutedges.ts';
 export type { TipPlace, TipSide } from '../core/tooltip.ts';
 export type { PresenceOptions, PresenceProps, Presented } from './presence.tsx';
 export { Backdrop } from './backdrop.tsx';

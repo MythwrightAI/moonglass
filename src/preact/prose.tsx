@@ -17,6 +17,7 @@ import { tooltip } from '../core/tooltip.ts';
 import type { LinkCardProps } from './linkcard.tsx';
 import { LinkCard, LinkFeed } from './linkcard.tsx';
 import { Presence } from './presence.tsx';
+import { SiteMark } from './sitemark.tsx';
 import type { ChartsKept } from './writtentable.tsx';
 import { WrittenTable } from './writtentable.tsx';
 
@@ -54,6 +55,17 @@ export interface ProseProps {
    * Cards that follow one another are one feed. A card with no `onOpen` tells `onLink`. A page's own block comes first.
    */
   linkCards?: (link: ProseLink) => LinkCardProps | null;
+  /**
+   * A mark before each link to a website (moonglass-212), as Mythwright's pages have it: the site's own icon where this
+   * answers an address the page may load, a globe where it answers none or the icon does not come; `true` for a globe before
+   * each. Nothing is fetched that the app did not name. It stands in place of the token `prose-away-mark`'s.
+   */
+  sites?: true | ((href: string) => string | null);
+  /**
+   * Its tables and its code plain (moonglass-212), as a channel draws them: a table ruled over, under its head and at its
+   * foot, its head with no ground, the line's own ink between its rows; code in one ink on one quiet ground.
+   */
+  plain?: boolean;
   /** Lines closer together, no rule under a heading, the words the full width, as a message list draws them. */
   compact?: boolean;
   /**
@@ -229,8 +241,10 @@ function linkOf(one: Extract<Inline, { kind: 'link' }>, at: number, drawing: Dra
     }
     if (local) inPage(event, `${drawing.prefix}-${one.href.slice(1)}`);
   };
+  const sites = away ? drawing.props.sites : undefined;
   return (
-    <a key={at} href={local ? `#${drawing.prefix}-${one.href.slice(1)}` : one.href} onClick={onClick} {...(away ? { target: '_blank', rel: 'noopener noreferrer' } : {})} {...(one.title ? tooltip(one.title) : {})}>
+    <a key={at} data-site={sites ? '' : undefined} href={local ? `#${drawing.prefix}-${one.href.slice(1)}` : one.href} onClick={onClick} {...(away ? { target: '_blank', rel: 'noopener noreferrer' } : {})} {...(one.title ? tooltip(one.title) : {})}>
+      {sites && <SiteMark icon={sites === true ? null : sites(one.href)} />}
       {inline(one.children, drawing)}
     </a>
   );
@@ -514,7 +528,7 @@ export function Prose(props: ProseProps): JSX.Element {
     </section>
   );
   return (
-    <div class={`mg-prose${props.compact ? ' mg-prose-compact' : ''}${props.class ? ` ${props.class}` : ''}`} data-look={page ? 'page' : props.look === 'article' ? 'article' : undefined}>
+    <div class={`mg-prose${props.compact ? ' mg-prose-compact' : ''}${props.class ? ` ${props.class}` : ''}`} data-look={page ? 'page' : props.look === 'article' ? 'article' : undefined} data-plain={props.plain ? '' : undefined}>
       {page ? (
         <div class="mg-prose-sheet">
           {body}

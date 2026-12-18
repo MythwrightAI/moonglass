@@ -433,17 +433,18 @@ a.mg-page-crumb:focus-visible {
   flex: none;
 }
 
-/* A view's icon at 16 px, 8 px before its name, and the + as dim as the names beside it (moonglass-209). */
-.mg-views-icons > .mg-viewtabs > .mg-viewtab {
+/* A view's icon at 16 px, 8 px before its name, and the + as dim as the names beside it: over a table (moonglass-209), and
+   over a board or anything else with views (moonglass-212). */
+.mg-viewtabs:not([data-look]) > .mg-viewtab {
   gap: 8px;
 }
 
-.mg-views-icons > .mg-viewtabs :is(.mg-viewtab-icon, .mg-viewtabs-add) .mg-icon {
+.mg-viewtabs:not([data-look]) :is(.mg-viewtab-icon, .mg-viewtabs-add) .mg-icon {
   width: calc(16px * var(--mg-size));
   height: calc(16px * var(--mg-size));
 }
 
-.mg-views-icons > .mg-viewtabs > .mg-viewtabs-add {
+.mg-viewtabs:not([data-look]) > .mg-viewtabs-add {
   color: var(--mg-dim);
 }
 
@@ -552,6 +553,11 @@ a.mg-page-crumb:focus-visible {
 .mg-page-top .mg-page-actions {
   gap: 2px;
   margin-left: auto;
+}
+
+/* What a page offers in its top row is dim, not faint: Comment, its link, its settings (moonglass-212). */
+.mg-page-top .mg-page-actions .mg-icon-button:not([aria-disabled='true'], :hover, :focus-visible, [aria-pressed='true'], [aria-expanded='true']) {
+  color: var(--mg-dim);
 }
 
 .mg-page-top > .mg-page-body {
