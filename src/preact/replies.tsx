@@ -22,14 +22,13 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import { focusLater } from '../core/keyboard.ts';
 import { tooltip } from '../core/tooltip.ts';
 import { messageTime } from '../core/messages.ts';
-import type { Reply, ReplyNode } from '../core/replies.ts';
+import type { FileWritten, Reply, ReplyNode } from '../core/replies.ts';
 import { answerOf, chainTo, drawnOrder, foldedAtFirst, moreReplies, REPLY_DEPTH, repliesSaid, repliesUnder, replyTree } from '../core/replies.ts';
 import { Avatar } from './avatar.tsx';
-import { TextBox } from './fields.tsx';
+import type { BarEmoji } from './composerbar.tsx';
 import { Prose } from './prose.tsx';
-
-/** What a change is answered with: nothing where it is done, or a sentence that refuses it. */
-type Answered = void | string | null | Promise<void | string | null>;
+import type { Answered } from './replybox.tsx';
+import { ReplyBox } from './replybox.tsx';
 
 export interface RepliesProps {
   /** What the list is called, for those who cannot see it. */
@@ -68,60 +67,16 @@ export interface RepliesProps {
   postSaid?: { placeholder?: string; send?: string; sending?: string };
   /** What a reply's line says of it after the name, in a card's look: by default "said", and "replied" under another. */
   verb?: (reply: Reply, depth: number) => string;
-}
-
-/** A box a reply is written in: Ctrl+Enter or the button sends, Esc or Cancel lets it be. */
-function ReplyBox({ label, placeholder, sendSaid, sendingSaid, onSend, onCancel, focus, beside, quiet }: { label: string; placeholder: string; sendSaid: string; sendingSaid: string; onSend: (words: string) => Answered; onCancel?: () => void; focus?: boolean; beside?: ComponentChildren; quiet?: boolean }) {
-  const [words, setWords] = useState('');
-  const [busy, setBusy] = useState(false);
-  const [refused, setRefused] = useState<string | null>(null);
-  const held = useRef<HTMLFormElement>(null);
-  useEffect(() => {
-    if (focus) focusLater(() => held.current?.querySelector('textarea'));
-  }, []);
-  const send = async (event?: Event) => {
-    event?.preventDefault();
-    if (!words.trim() || busy) return;
-    setBusy(true);
-    const said = await onSend(words.trim());
-    setBusy(false);
-    if (typeof said === 'string' && said) return setRefused(said);
-    setRefused(null);
-    setWords('');
-  };
-  return (
-    <form
-      ref={held}
-      class="mg-reply-box"
-      onSubmit={send}
-      onKeyDown={(event) => {
-        event.stopPropagation();
-        if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) void send(event);
-        if (event.key === 'Escape' && onCancel) {
-          event.preventDefault();
-          onCancel();
-        }
-      }}
-    >
-      <TextBox aria-label={label} placeholder={placeholder} value={words} rows={quiet ? 2 : 3} onInput={setWords} />
-      {refused && (
-        <p class="mg-reply-refused" role="alert">
-          {refused}
-        </p>
-      )}
-      <div class="mg-reply-box-acts">
-        {beside !== undefined && <span class="mg-reply-box-beside">{beside}</span>}
-        {onCancel && (
-          <button type="button" class="mg-control mg-button ghost" onClick={onCancel}>
-            Cancel
-          </button>
-        )}
-        <button type="submit" class={`mg-control mg-button${quiet ? '' : ' primary'}`} disabled={!words.trim() || busy} aria-busy={busy || undefined}>
-          {busy ? sendingSaid : sendSaid}
-        </button>
-      </div>
-    </form>
-  );
+  /**
+   * Emoji in every box (moonglass-198), as a channel's composer has them: a button that opens the picker and `:` with two
+   * letters of a name; the app's own and its recent ones where it gives them.
+   */
+  emoji?: boolean | BarEmoji;
+  /**
+   * A file given to a box, chosen, pasted or dropped (moonglass-198): the app answers the words to write in for it (as
+   * Mythwright writes `attachment:<id>`), a sentence that refuses it, or nothing. Without it a box takes no file.
+   */
+  onFile?: (file: File) => FileWritten | Promise<FileWritten>;
 }
 
 /**
@@ -131,7 +86,8 @@ function ReplyBox({ label, placeholder, sendSaid, sendingSaid, onSend, onCancel,
  */
 export function Replies(props: RepliesProps) {
   const card = props.look === 'card';
-  const { label = 'Replies', replies, answer = null, asked = null, onReply, post = true, postLabel = 'Reply to the page', heads = !card, words, time = messageTime, faces = card, depth = card ? 2 : REPLY_DEPTH, after, postBeside, postSaid = {}, above } = props;
+  const { label = 'Replies', replies, answer = null, asked = null, onReply, post = true, postLabel = 'Reply to the page', heads = !card, words, time = messageTime, faces = card, depth = card ? 2 : REPLY_DEPTH, after, postBeside, postSaid = {}, above, onFile } = props;
+  const emoji = props.emoji === true ? {} : props.emoji || undefined;
   const onMark = card ? undefined : props.onMark;
   const verb = props.verb ?? ((_: Reply, deep: number) => (deep > 1 ? 'replied' : 'said'));
   const top = replyTree(replies, depth);
@@ -236,6 +192,8 @@ export function Replies(props: RepliesProps) {
               placeholder="Write a reply"
               sendSaid="Reply"
               sendingSaid="Replying…"
+              emoji={emoji}
+              onFile={onFile}
               onCancel={back}
               onSend={async (said) => {
                 const no = await onReply(said, reply.seq);
@@ -272,6 +230,8 @@ export function Replies(props: RepliesProps) {
               placeholder="Write a reply"
               sendSaid="Reply"
               sendingSaid="Replying…"
+              emoji={emoji}
+              onFile={onFile}
               onCancel={back}
               onSend={async (said) => {
                 const no = await onReply(said, reply.seq);
@@ -301,7 +261,7 @@ export function Replies(props: RepliesProps) {
       )}
       {heads && <h2 class="mg-replies-label mg-replies-count">{repliesSaid(replies)}</h2>}
       {above && <div class="mg-replies-above">{above}</div>}
-      {post && onReply && <ReplyBox label={postLabel} placeholder={postSaid.placeholder ?? 'Say something on this page'} sendSaid={postSaid.send ?? 'Post'} sendingSaid={postSaid.sending ?? 'Posting…'} beside={postBeside} quiet={card} onSend={(said) => onReply(said, null)} />}
+      {post && onReply && <ReplyBox label={postLabel} placeholder={postSaid.placeholder ?? 'Say something on this page'} sendSaid={postSaid.send ?? 'Post'} sendingSaid={postSaid.sending ?? 'Posting…'} beside={postBeside} quiet={card} emoji={emoji} onFile={onFile} onSend={(said) => onReply(said, null)} />}
       {top.length === 0 ? (
         <p class="mg-replies-none">Nobody has replied yet.</p>
       ) : (

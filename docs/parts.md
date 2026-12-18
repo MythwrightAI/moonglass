@@ -787,8 +787,12 @@ A settings line chosen by a box at its left: `{ id, label, press, pick: (on) => 
   `asked`. ↑ ↓ Home End along the replies, ← up, → in (opening a fold), Enter or r to reply, Esc out of a box.
 - A `Reply` is `{ seq, parent, who, by?, picture?, at, body, deleted? }`; without `onReply` nobody may reply, without
   `onMark` nobody may mark. `faces` draws each one's `Avatar`; `words` draws a reply's words the app's way.
+- `emoji` (moonglass-198) puts the emoji in every box as a channel's composer has them: a button opening the picker, and
+  `:` with two letters of a name offering them (↑ ↓, Enter or Tab, Esc); `true`, or the app's own and recent ones as a
+  `BarEmoji`. `onFile` is handed each file chosen by the clip, pasted or dropped, and answers `{ write }`, the words put
+  where the caret was (`attachment:<id>`), a sentence that refuses it, or nothing.
 
-`test/replies.test.ts`, `test/discussion.mjs` with the shot `reply-tree`. The demo's Discussion, from the palette.
+`test/replies.test.ts`, `test/replyfiles.test.ts`, `test/discussion.mjs` with the shot `reply-tree`. The demo's Discussion, from the palette.
 
 As a card's comments (decision 0137, gap 167):
 

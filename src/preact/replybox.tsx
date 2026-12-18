@@ -1,0 +1,270 @@
+// The box a discussion's reply is written in (gap 106): Ctrl+Enter or the button sends, Esc or Cancel lets it be. Where the
+// app offers them (moonglass-198), emoji as a channel's composer has them, a button that opens the picker and `:` with two
+// letters of a name offering them as they are typed; and a file given to it, chosen, pasted or dropped, handed to the app,
+// which answers the words to write in for it (Mythwright's `attachment:<id>`) or refuses it in a sentence said under the box.
+
+import type { ComponentChildren } from 'preact';
+import { useEffect, useRef, useState } from 'preact/hooks';
+import type { EmojiItem } from '../core/emoji.ts';
+import { colonTyping, EMOJI_SET, putEmoji, shortcodeFound, shortcodeOf, shortcodeWhole } from '../core/emoji.ts';
+import { focusLater } from '../core/keyboard.ts';
+import type { FileWritten } from '../core/replies.ts';
+import { fileAnswer, fileFailed, putWords } from '../core/replies.ts';
+import { tooltip } from '../core/tooltip.ts';
+import type { BarEmoji } from './composerbar.tsx';
+import { ClipMark } from './composerbar.tsx';
+import { EmojiFace, EmojiPicker } from './emoji.tsx';
+import { Popover } from './fields.tsx';
+import { OnBody } from './onbody.tsx';
+
+/** What is answered to what was written: nothing where it is done, or a sentence that refuses it. */
+export type Answered = void | string | null | Promise<void | string | null>;
+
+export interface ReplyBoxProps {
+  label: string;
+  placeholder: string;
+  sendSaid: string;
+  sendingSaid: string;
+  onSend: (words: string) => Answered;
+  onCancel?: () => void;
+  focus?: boolean;
+  beside?: ComponentChildren;
+  quiet?: boolean;
+  /** Emoji offered: a button that opens the picker, and `:` with a name; the app's own and recent ones where it gives them. */
+  emoji?: BarEmoji;
+  /** Told each file given to the box; answers the words to write for it, a sentence refusing it, or nothing. */
+  onFile?: (file: File) => FileWritten | Promise<FileWritten>;
+}
+
+const SMILE = 'M8 2.4a5.6 5.6 0 1 0 0 11.2a5.6 5.6 0 1 0 0-11.2zM5.6 9.3c1.3 1.5 3.5 1.5 4.8 0M6 6.3v.4M10 6.3v.4';
+let lists = 0;
+
+/** A box a reply is written in, with emoji and files where the app offers them. */
+export function ReplyBox({ label, placeholder, sendSaid, sendingSaid, onSend, onCancel, focus, beside, quiet, emoji, onFile }: ReplyBoxProps) {
+  const [words, setWords] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [refused, setRefused] = useState<string | null>(null);
+  const [adding, setAdding] = useState<string | null>(null);
+  const [caret, setCaret] = useState(0);
+  const [offerAt, setOfferAt] = useState(0);
+  const [letGo, setLetGo] = useState<number | null>(null);
+  const [picking, setPicking] = useState(false);
+  const [listId] = useState(() => `mg-reply-emoji-${(lists += 1)}`);
+  const held = useRef<HTMLFormElement>(null);
+  const area = useRef<HTMLTextAreaElement>(null);
+  const smile = useRef<HTMLButtonElement>(null);
+  const picker = useRef<HTMLInputElement>(null);
+  // Where the caret was as the box last had it, kept for an emoji chosen from the picker or a file's words.
+  const at = useRef(0);
+  useEffect(() => {
+    if (focus) focusLater(() => area.current);
+  }, []);
+
+  const items: readonly EmojiItem[] = emoji?.own ? [...emoji.own, ...EMOJI_SET] : EMOJI_SET;
+  const colon = emoji ? colonTyping(words, caret) : null;
+  const offered = colon && colon.from !== letGo ? shortcodeFound(items, colon.typed) : [];
+  const chosen = Math.min(offerAt, Math.max(0, offered.length - 1));
+
+  const write = (next: { text: string; caret: number }) => {
+    setWords(next.text);
+    setCaret(next.caret);
+    at.current = next.caret;
+    requestAnimationFrame(() => {
+      const box = area.current;
+      if (!box) return;
+      box.focus();
+      box.setSelectionRange(next.caret, next.caret);
+    });
+  };
+  const recent = (one: string) => emoji?.onRecent?.([one, ...(emoji.recent ?? []).filter((each) => each !== one)].slice(0, 24));
+  const takeOffered = (one: string) => {
+    if (!colon) return;
+    write(putEmoji(words, caret, colon.from, one));
+    recent(one);
+    setOfferAt(0);
+  };
+  const putChosen = (one: string) => {
+    write(putEmoji(words, at.current, at.current, one));
+    recent(one);
+  };
+
+  // Each file in turn: the app's words written where the caret was, a refusal said under the box.
+  const give = async (files: readonly File[]) => {
+    if (!onFile) return;
+    for (const file of files) {
+      setAdding(file.name);
+      let answer: ReturnType<typeof fileAnswer>;
+      try {
+        answer = fileAnswer(await onFile(file));
+      } catch (error) {
+        answer = { refused: fileFailed(file.name, error) };
+      }
+      setAdding(null);
+      if (answer && 'refused' in answer) setRefused(answer.refused);
+      else if (answer) {
+        setRefused(null);
+        setWords((now) => {
+          const next = putWords(now, Math.min(at.current, now.length), answer.write);
+          at.current = next.caret;
+          setCaret(next.caret);
+          return next.text;
+        });
+      }
+    }
+    area.current?.focus();
+  };
+
+  const send = async (event?: Event) => {
+    event?.preventDefault();
+    if (!words.trim() || busy) return;
+    setBusy(true);
+    const said = await onSend(words.trim());
+    setBusy(false);
+    if (typeof said === 'string' && said) return setRefused(said);
+    setRefused(null);
+    setWords('');
+  };
+  const keys = (event: KeyboardEvent) => {
+    event.stopPropagation();
+    // While emoji are offered: ↑ ↓ move, Enter or Tab take one, Esc lets them go.
+    if (offered.length && !event.isComposing && event.target === area.current) {
+      if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+        event.preventDefault();
+        return setOfferAt((chosen + (event.key === 'ArrowDown' ? 1 : offered.length - 1)) % offered.length);
+      }
+      if ((event.key === 'Enter' && !event.ctrlKey && !event.metaKey) || event.key === 'Tab') {
+        event.preventDefault();
+        return takeOffered(offered[chosen]!.emoji);
+      }
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        return setLetGo(colon!.from);
+      }
+    }
+    if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) void send(event);
+    if (event.key === 'Escape' && onCancel) {
+      event.preventDefault();
+      onCancel();
+    }
+  };
+  const caretFrom = (box: HTMLTextAreaElement) => {
+    setCaret(box.selectionStart);
+    at.current = box.selectionStart;
+  };
+
+  return (
+    <form ref={held} class="mg-reply-box" onSubmit={send} onKeyDown={keys}>
+      <div class="mg-reply-field">
+        {offered.length > 0 && (
+          <ul class="mg-composer-offers mg-composer-emoji-offers" id={listId} role="listbox" aria-label="Emoji">
+            {offered.map((one, index) => (
+              <li key={one.emoji} id={`${listId}-${index}`} role="option" aria-selected={index === chosen} onPointerDown={(event) => event.preventDefault()} onPointerMove={() => setOfferAt(index)} onClick={() => takeOffered(one.emoji)}>
+                <span class="mg-composer-offer-face">
+                  <EmojiFace item={one} emoji={one.emoji} />
+                </span>
+                <span class="mg-composer-offer-label">:{shortcodeOf(one)}:</span>
+              </li>
+            ))}
+          </ul>
+        )}
+        <textarea
+          ref={area}
+          class="mg-input mg-textbox"
+          aria-label={label}
+          placeholder={placeholder}
+          rows={quiet ? 2 : 3}
+          value={words}
+          aria-autocomplete={emoji ? 'list' : undefined}
+          aria-controls={offered.length ? listId : undefined}
+          aria-activedescendant={offered.length ? `${listId}-${chosen}` : undefined}
+          onInput={(event) => {
+            const box = event.currentTarget;
+            // A name closed with its colon (`:thumbs_up:`) is its emoji at once.
+            const whole = emoji && box.selectionStart === box.selectionEnd ? shortcodeWhole(items, box.value, box.selectionStart) : null;
+            if (whole) return write({ text: box.value.slice(0, whole.from) + whole.emoji + box.value.slice(box.selectionStart), caret: whole.from + whole.emoji.length });
+            setWords(box.value);
+            caretFrom(box);
+            if (letGo !== null && !colonTyping(box.value, box.selectionStart)) setLetGo(null);
+          }}
+          onKeyUp={(event) => caretFrom(event.currentTarget)}
+          onClick={(event) => caretFrom(event.currentTarget)}
+          onPaste={(event) => {
+            const files = [...(event.clipboardData?.files ?? [])];
+            if (!onFile || !files.length) return;
+            event.preventDefault();
+            void give(files);
+          }}
+          onDragOver={(event) => onFile && event.dataTransfer?.types.includes('Files') && event.preventDefault()}
+          onDrop={(event) => {
+            const files = [...(event.dataTransfer?.files ?? [])];
+            if (!onFile || !files.length) return;
+            event.preventDefault();
+            void give(files);
+          }}
+        />
+      </div>
+      {refused && (
+        <p class="mg-reply-refused" role="alert">
+          {refused}
+        </p>
+      )}
+      {adding && (
+        <p class="mg-reply-adding" role="status">
+          Adding {adding}…
+        </p>
+      )}
+      <div class="mg-reply-box-acts">
+        {(emoji || onFile) && (
+          <span class="mg-reply-box-tools">
+            {onFile && (
+              <button type="button" class="mg-reply-tool" data-tool="file" aria-label="Add a file" disabled={busy || adding !== null} {...tooltip('Add a file (drop or paste one here too)')} onClick={() => picker.current?.click()}>
+                <ClipMark />
+              </button>
+            )}
+            {emoji && (
+              <button ref={smile} type="button" class="mg-reply-tool" data-tool="emoji" aria-label="Emoji" aria-haspopup="dialog" aria-expanded={picking} {...tooltip('Put an emoji in: or type : and its name')} onMouseDown={(event) => event.preventDefault()} onClick={() => setPicking(!picking)}>
+                <svg width={15} height={15} viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width={1.3} stroke-linecap="round" aria-hidden="true">
+                  <path d={SMILE} />
+                </svg>
+              </button>
+            )}
+            {onFile && <input ref={picker} type="file" multiple hidden tabIndex={-1} onChange={(event) => void give([...(event.currentTarget.files ?? [])]).then(() => picker.current && (picker.current.value = ''))} />}
+          </span>
+        )}
+        {beside !== undefined && <span class="mg-reply-box-beside">{beside}</span>}
+        {onCancel && (
+          <button type="button" class="mg-control mg-button ghost" onClick={onCancel}>
+            Cancel
+          </button>
+        )}
+        <button type="submit" class={`mg-control mg-button${quiet ? '' : ' primary'}`} disabled={!words.trim() || busy} aria-busy={busy || undefined}>
+          {busy ? sendingSaid : sendSaid}
+        </button>
+      </div>
+      {emoji && (
+        <OnBody>
+          <Popover open={picking} anchor={() => smile.current} close={() => setPicking(false)} label="Emoji" role="presentation" class="mg-emoji-pop">
+            <EmojiPicker
+              label="Emoji"
+              own={emoji.own}
+              recent={emoji.recent}
+              onRecent={emoji.onRecent}
+              look={emoji.look}
+              onAdd={emoji.onAdd && (() => (setPicking(false), emoji.onAdd?.()))}
+              adding={emoji.adding}
+              onRemove={emoji.onRemove}
+              onChoose={(one) => {
+                setPicking(false);
+                putChosen(one);
+              }}
+              onClose={() => {
+                setPicking(false);
+                smile.current?.focus();
+              }}
+            />
+          </Popover>
+        </OnBody>
+      )}
+    </form>
+  );
+}

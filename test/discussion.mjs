@@ -156,6 +156,32 @@ try {
   const count = await page.textContent(`${tree} .mg-replies-count`);
   said(marked.head === 'Answered by Mo' && marked.nine === 'Mark as the answer' && count === '14 replies', `another marked as the answer (${marked.head}, the last one's button back to "${marked.nine}"); one said on the page itself, at the top (${count})`);
 
+  // Emoji and a file in the box on the page (moonglass-198): `:` and a name offered, Enter taking one; the picker by its
+  // button, a name and Enter; a file chosen written in as the app says; one too big refused in a sentence, the words kept.
+  const postBox = `${tree} > .mg-reply-box`;
+  const postArea = `${postBox} textarea`;
+  await page.fill(postArea, '');
+  await page.focus(postArea);
+  await page.keyboard.type('Looks good :thumbs');
+  const offered = await page.waitForSelector(`${postBox} [role="listbox"][aria-label="Emoji"] [role="option"]`, { timeout: 3000 }).then(() => page.evaluate((postBox) => [...document.querySelectorAll(`${postBox} [role="option"]`)].map((one) => one.textContent).slice(0, 2), postBox), () => []);
+  const pointedAt = await page.getAttribute(postArea, 'aria-activedescendant');
+  await page.keyboard.press('Enter');
+  const taken = await page.inputValue(postArea);
+  said(offered.some((one) => one.includes(':thumbs_up:')) && pointedAt && taken === 'Looks good 👍 ' && (await page.locator(`${postBox} [role="listbox"]`).count()) === 0, `: and a name offer emoji (${offered.join(' ')}), Enter puts the first in its place (${taken})`);
+  await page.click(`${postBox} [data-tool="emoji"]`);
+  await page.waitForSelector('.mg-emoji-pop .mg-emoji-picker', { timeout: 3000 });
+  await page.keyboard.type('rocket');
+  await page.keyboard.press('Enter');
+  await page.waitForSelector('.mg-emoji-pop .mg-emoji-picker', { state: 'detached', timeout: 3000 }).catch(() => {});
+  const picked = await page.inputValue(postArea);
+  said(picked === 'Looks good 👍 🚀 ', `the emoji button opens the picker, and one found by name goes where the caret was (${picked})`);
+  await page.setInputFiles(`${postBox} input[type="file"]`, { name: 'weld.png', mimeType: 'image/png', buffer: Buffer.from('a picture') });
+  await page.waitForFunction((postArea) => document.querySelector(postArea).value.includes('attachment:'), postArea, { timeout: 3000 }).catch(() => {});
+  const written = await page.inputValue(postArea);
+  await page.setInputFiles(`${postBox} input[type="file"]`, { name: 'booth.mov', mimeType: 'video/quicktime', buffer: Buffer.alloc(6 * 1024 * 1024) });
+  const refusal = await page.waitForSelector(`${postBox} .mg-reply-refused`, { timeout: 3000 }).then((one) => one.textContent(), () => null);
+  said(written === 'Looks good 👍 🚀 attachment:1 ' && refusal === 'booth.mov is over 5 MB, which this page does not keep: share a link to it.' && (await page.inputValue(postArea)) === written, `a file chosen is written in as the app says (${written}); one too big refused in its sentence, the words kept`);
+
   said((await unreachable(page)).length === 0, `every command of the demo has a key or the palette (${(await unreachable(page)).join(', ') || 'none left'})`);
   said(errors.length === 0, `no page errors (${errors.join('; ') || 'none'})`);
 } catch (error) {

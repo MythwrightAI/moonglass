@@ -4,6 +4,15 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.268.0 (2026-12-18)
+
+- **A discussion's boxes offer emoji and take a file** (moonglass-198), as Mythwright's page discussion: `Replies emoji` puts a
+  button that opens the picker in each box, and `:` with two letters of a name offers emoji as a channel's composer does;
+  `Replies onFile` is handed each file chosen, pasted or dropped, and answers the words to write in for it (Mythwright's
+  `attachment:<id>`) or a sentence refusing it. Without them the boxes are as they were. The box is `src/preact/replybox.tsx`,
+  its rules `putWords`, `fileAnswer` and `fileFailed` in `core/replies.ts`. The demo's Discussion has both, so the shot
+  `reply-tree` shows the box's two tools. `test/replyfiles.test.ts`, and `test/discussion.mjs`.
+
 ## 0.267.0 (2026-12-18)
 
 - **The side panel, the rail and faces closer to the classic client** (moonglass-200). In Mythwright's looks: a strong line of an

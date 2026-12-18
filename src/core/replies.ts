@@ -134,3 +134,28 @@ export function drawnOrder(top: readonly ReplyNode[], folded: ReadonlySet<number
   top.forEach(visit);
   return order;
 }
+
+/**
+ * What the app answers a file given to a discussion's box with (moonglass-198): the words to write in for it (Mythwright
+ * writes `attachment:<id>`), a sentence that refuses it, or nothing where it writes nothing.
+ */
+export type FileWritten = { write: string } | string | null | void;
+
+/** What an answer to a file comes to: words to write, a refusal said, or nothing. */
+export function fileAnswer(answer: FileWritten): { write: string } | { refused: string } | null {
+  if (typeof answer === 'string') return answer.trim() ? { refused: answer } : null;
+  return answer && answer.write.trim() ? { write: answer.write } : null;
+}
+
+/** A file the app failed on, said in a sentence with its name. */
+export function fileFailed(name: string, error: unknown): string {
+  const why = (error instanceof Error ? error.message : String(error)).trim().replace(/\.?$/, '');
+  return `${name} could not be added: ${why}.`;
+}
+
+/** `text` with `words` put where the caret is, a space between them and the words either side; and where the caret is then. */
+export function putWords(text: string, caret: number, words: string): { text: string; caret: number } {
+  const before = text.slice(0, caret);
+  const put = `${before && !/\s$/.test(before) ? ' ' : ''}${words} `;
+  return { text: before + put + text.slice(caret).replace(/^ +/, ''), caret: before.length + put.length };
+}

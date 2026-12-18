@@ -191,6 +191,50 @@
   gap: 8px;
 }
 
+/* Where emoji are offered as a name is typed, the list stands over the box (moonglass-198). */
+.mg-reply-field {
+  position: relative;
+  display: grid;
+}
+
+/* The box's tools (moonglass-198): adding a file and the emoji, 28 px and quiet, at the row's start. */
+.mg-reply-box-tools {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  margin-right: auto;
+}
+
+.mg-reply-tool {
+  display: inline-grid;
+  place-items: center;
+  width: calc(28px * var(--mg-tall));
+  height: calc(28px * var(--mg-tall));
+  padding: 0;
+  border: 0;
+  border-radius: var(--mg-radius);
+  background: transparent;
+  color: var(--mg-dim);
+  cursor: pointer;
+}
+
+.mg-reply-tool:hover,
+.mg-reply-tool[aria-expanded='true'] {
+  background: var(--mg-hover, rgba(255, 255, 255, 0.05));
+  color: var(--mg-text);
+}
+
+.mg-reply-tool:disabled {
+  color: var(--mg-faint);
+  cursor: default;
+}
+
+.mg-reply-adding {
+  margin: 0;
+  color: var(--mg-faint);
+  font-size: calc(12px * var(--mg-size));
+}
+
 .mg-reply-refused {
   margin: 0;
   color: var(--mg-error);

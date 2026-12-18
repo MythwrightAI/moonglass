@@ -1,7 +1,8 @@
 // The demo's Discussion (from the palette): a page's replies drawn as a tree (gap 106), as Mythwright's page discussion
 // draws them. A question about the paint shop with its replies a few steps deep, one chain long enough to start folded
 // past its third reply, one reply marked as what answered it, one taken away, and a reply with an address in it refused
-// as a server would, its words kept.
+// as a server would, its words kept. Its boxes offer emoji, by a button and by `:` and a name, and take a file, written in as
+// `attachment:<n>` as Mythwright writes one; a file over 5 MB refused in a sentence (moonglass-198).
 
 import { useState } from 'preact/hooks';
 import type { MoonGlass } from '../src/core/app.ts';
@@ -35,6 +36,7 @@ export function demoWhen(at: number): string {
 function Discussion() {
   const [replies, setReplies] = useState(FIRST);
   const [answer, setAnswer] = useState<number | null>(9);
+  const [kept, setKept] = useState(0);
   return (
     <div class="demo-discussion">
       <article class="demo-discussion-page">
@@ -50,6 +52,12 @@ function Discussion() {
             setReplies([...replies, said(seq, parent, 'You', 70 + seq, words)]);
           }}
           onMark={(seq) => setAnswer(seq)}
+          emoji
+          onFile={(file) => {
+            if (file.size > 5 * 1024 * 1024) return `${file.name} is over 5 MB, which this page does not keep: share a link to it.`;
+            setKept(kept + 1);
+            return { write: `attachment:${kept + 1}` };
+          }}
         />
       </article>
     </div>
