@@ -372,9 +372,12 @@ input[type='search']::-webkit-search-cancel-button {
 }
 
 .mg-edge:hover::after,
-.mg-edge:focus-visible::after,
 .mg-edge-held .mg-edge:active::after {
   background: var(--mg-accent);
+}
+
+.mg-edge:focus-visible::after {
+  background: var(--mg-focus-ink, var(--mg-accent));
 }
 
 .mg-edge-held,

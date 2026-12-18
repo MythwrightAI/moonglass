@@ -182,7 +182,7 @@
 }
 
 .mg-run-canvas:focus-visible {
-  border-color: var(--mg-accent);
+  border-color: var(--mg-focus-ink, var(--mg-accent));
 }
 
 .mg-run-canvas.mg-panning {

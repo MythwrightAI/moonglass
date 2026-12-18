@@ -86,7 +86,7 @@
 }
 
 .mg-message:focus-visible {
-  box-shadow: inset 2px 0 0 var(--mg-accent);
+  box-shadow: inset 2px 0 0 var(--mg-focus-ink, var(--mg-accent));
 }
 
 .mg-message.is-threaded {

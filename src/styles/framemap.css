@@ -50,7 +50,7 @@
 }
 
 .mg-framemap-box.is-chosen:focus-visible {
-  box-shadow: 0 0 0 1px var(--mg-accent), var(--mg-focus-glow);
+  box-shadow: 0 0 0 1px var(--mg-focus-ink, var(--mg-accent)), var(--mg-focus-glow);
 }
 
 .mg-framemap-box.is-dim {

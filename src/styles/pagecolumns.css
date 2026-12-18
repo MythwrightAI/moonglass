@@ -52,9 +52,12 @@
 }
 
 .mg-columns-edge:hover::after,
-.mg-columns-edge:focus-visible::after,
 .mg-columns[data-held] .mg-columns-edge:active::after {
   background: var(--mg-accent);
+}
+
+.mg-columns-edge:focus-visible::after {
+  background: var(--mg-focus-ink, var(--mg-accent));
 }
 
 .mg-columns[data-held],

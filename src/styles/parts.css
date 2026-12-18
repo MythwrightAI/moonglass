@@ -494,7 +494,7 @@
 }
 
 .mg-prop-input:focus {
-  border-color: var(--mg-accent);
+  border-color: var(--mg-focus-ink, var(--mg-accent));
   outline: none;
 }
 

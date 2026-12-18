@@ -1,7 +1,7 @@
 /* Keyboard focus: drawn after every part's own sheet, as it was at the foot of the imports, so that what holds a canvas has
    its plain ring over whatever a part says of its own focus. */
 
-/* Keyboard focus (decision 0162): a soft glow in the accent, `--mg-focus-glow`, a look's to change; the ring under it
+/* Keyboard focus (decision 0162): a soft glow in the accent, or in a look's `--mg-focus-ink`, `--mg-focus-glow`, a look's to change; the ring under it
    is transparent at full and reduced and the accent at flat (tiered.css), and the system's colour in forced colours,
    so focus is never lost. With no tiers worn it is the accent's ring, as before. */
 :focus-visible {
@@ -13,15 +13,23 @@
   box-shadow: var(--mg-focus-glow);
 }
 
+/* What scrolls and fills the room it is given, a page under its head say, has a line inside it, over what it holds: a glow
+   round it was cut off at every side but the one under the head, and drew a line across the page (moonglass-201). */
+:is(.mg-page-body, .mg-viewer-text, .mg-mdedit-read):focus-visible {
+  outline: 1px solid color-mix(in srgb, var(--mg-focus-ink, var(--mg-accent)) 55%, transparent);
+  outline-offset: -1px;
+  box-shadow: none;
+}
+
 /* What holds a canvas has a plain ring and no blur (decision 0189): a blurred shadow beside what draws every frame is drawn
    again with each, and the frames come late for as long as the keyboard stays. `data-still` is on a canvas that is a
    picture, drawn once, which leaves what holds it its glow. Over whatever a part says of its own focus. */
 :is(canvas:not([data-still]), :has(canvas:not([data-still]))):focus-visible {
   --mg-focus-glow: 0 0 #0000;
   --mg-focus-glow-inset: 0 0 #0000;
-  --mg-focus-ring: var(--mg-accent); /* a part that draws its own ring from it (a boxed graph's stage) draws it too */
+  --mg-focus-ring: var(--mg-focus-ink, var(--mg-accent)); /* a part that draws its own ring from it (a boxed graph's stage) draws it too */
 
-  outline: 2px solid var(--mg-accent);
+  outline: 2px solid var(--mg-focus-ink, var(--mg-accent));
   outline-offset: -2px;
 }
 
@@ -45,6 +53,7 @@
 
 @media (forced-colors: active) {
   :focus-visible,
+  :is(.mg-page-body, .mg-viewer-text, .mg-mdedit-read):focus-visible,
   :is(canvas:not([data-still]), :has(canvas:not([data-still]))):focus-visible,
   [data-glide-focus]:has(> :is([aria-selected], [aria-checked]):focus-visible) > [data-glide]::after {
     outline-color: Highlight;

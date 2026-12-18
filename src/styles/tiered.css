@@ -39,8 +39,9 @@
   --mg-tip-bg: var(--mg-panel-solid);
   --mg-tip-filter: none;
   --mg-tip-depth: 0 4px 14px rgba(0, 0, 0, 0.35);
-  /* Keyboard focus (decision 0162): at flat a plain ring in the accent and no glow, so focus is never lost. */
-  --mg-focus-ring: var(--mg-accent);
+  /* Keyboard focus (decision 0162): at flat a plain ring in the accent and no glow, so focus is never lost. A look whose
+     accent is kept for what needs attention says another ink for the keyboard, `--mg-focus-ink` (moonglass-201). */
+  --mg-focus-ring: var(--mg-focus-ink, var(--mg-accent));
   --mg-focus-glow: 0 0 #0000;
   --mg-focus-glow-inset: 0 0 #0000;
 }
@@ -79,8 +80,8 @@
   --mg-composer-glass-depth: inset 0 1px 0 rgba(255, 255, 255, 0.2), inset 0 -10px 18px rgba(0, 0, 0, 0.22), 0 10px 30px rgba(0, 0, 0, 0.28);
   /* Keyboard focus as a soft glow in the accent, no ring drawn (decision 0162). */
   --mg-focus-ring: var(--look-focus-ring, transparent);
-  --mg-focus-glow: var(--look-focus-glow, 0 0 0 1px color-mix(in srgb, var(--mg-accent) 45%, transparent), 0 0 10px color-mix(in srgb, var(--mg-accent) 40%, transparent));
-  --mg-focus-glow-inset: var(--look-focus-glow-inset, inset 0 0 0 1px color-mix(in srgb, var(--mg-accent) 55%, transparent), inset 0 0 8px color-mix(in srgb, var(--mg-accent) 35%, transparent));
+  --mg-focus-glow: var(--look-focus-glow, 0 0 0 1px color-mix(in srgb, var(--mg-focus-ink, var(--mg-accent)) 45%, transparent), 0 0 10px color-mix(in srgb, var(--mg-focus-ink, var(--mg-accent)) 40%, transparent));
+  --mg-focus-glow-inset: var(--look-focus-glow-inset, inset 0 0 0 1px color-mix(in srgb, var(--mg-focus-ink, var(--mg-accent)) 55%, transparent), inset 0 0 8px color-mix(in srgb, var(--mg-focus-ink, var(--mg-accent)) 35%, transparent));
 }
 
 :root[data-tier='reduced'] {
@@ -92,8 +93,8 @@
   --mg-drawer-depth: 0 12px 32px rgba(0, 0, 0, 0.35);
   --mg-drawer-scrim: var(--look-drawer-scrim, rgba(0, 0, 0, 0.22));
   --mg-focus-ring: var(--look-focus-ring, transparent);
-  --mg-focus-glow: var(--look-focus-glow, 0 0 0 1px color-mix(in srgb, var(--mg-accent) 45%, transparent), 0 0 10px color-mix(in srgb, var(--mg-accent) 40%, transparent));
-  --mg-focus-glow-inset: var(--look-focus-glow-inset, inset 0 0 0 1px color-mix(in srgb, var(--mg-accent) 55%, transparent), inset 0 0 8px color-mix(in srgb, var(--mg-accent) 35%, transparent));
+  --mg-focus-glow: var(--look-focus-glow, 0 0 0 1px color-mix(in srgb, var(--mg-focus-ink, var(--mg-accent)) 45%, transparent), 0 0 10px color-mix(in srgb, var(--mg-focus-ink, var(--mg-accent)) 40%, transparent));
+  --mg-focus-glow-inset: var(--look-focus-glow-inset, inset 0 0 0 1px color-mix(in srgb, var(--mg-focus-ink, var(--mg-accent)) 55%, transparent), inset 0 0 8px color-mix(in srgb, var(--mg-focus-ink, var(--mg-accent)) 35%, transparent));
 }
 
 /* The components, reading the tokens. */

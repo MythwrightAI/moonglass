@@ -122,8 +122,8 @@
 }
 
 .mg-board-card.is-picked {
-  background: color-mix(in srgb, var(--mg-accent) 12%, var(--mg-raised-solid));
-  box-shadow: inset 2px 0 0 var(--mg-accent);
+  background: color-mix(in srgb, var(--mg-focus-ink, var(--mg-accent)) 12%, var(--mg-raised-solid));
+  box-shadow: inset 2px 0 0 var(--mg-focus-ink, var(--mg-accent));
 }
 
 .mg-board-card.is-dragged {

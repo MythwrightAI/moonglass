@@ -49,7 +49,7 @@
 }
 
 .mg-menu-item[data-current] {
-  background: color-mix(in srgb, var(--mg-accent) 16%, transparent);
+  background: color-mix(in srgb, var(--mg-focus-ink, var(--mg-accent)) 16%, transparent);
 }
 
 .mg-menu-item[aria-disabled='true'] {

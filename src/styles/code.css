@@ -27,7 +27,7 @@
 }
 
 .mg-code-find:focus-within {
-  border-color: var(--mg-accent);
+  border-color: var(--mg-focus-ink, var(--mg-accent));
 }
 
 .mg-code-find-field {
@@ -69,7 +69,7 @@
 
 .mg-code-box:focus-visible,
 .mg-code-box:focus-within {
-  border-color: var(--mg-accent);
+  border-color: var(--mg-focus-ink, var(--mg-accent));
 }
 
 .mg-code-space {

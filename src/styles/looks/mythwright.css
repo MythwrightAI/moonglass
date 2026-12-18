@@ -159,6 +159,13 @@
   color-scheme: dark;
 }
 
+/* Where the keyboard is, in a quiet grey, dark and light: the orange is for what needs attention (moonglass-201). */
+:root[data-theme='grid-iron'] {
+  --mg-focus-ink: var(--mg-dim);
+  --look-cell-at: inset 0 0 0 1px var(--mg-focus-ink);
+  --look-focus-border: color-mix(in srgb, var(--mg-dim) 45%, transparent);
+}
+
 :root[data-theme='grid-iron'] .mg-row[aria-selected='true'] {
   background: var(--mg-own-row-chosen, rgba(220, 123, 50, 0.13));
 }

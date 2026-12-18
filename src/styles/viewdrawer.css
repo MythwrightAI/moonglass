@@ -130,6 +130,10 @@
   background: var(--mg-accent);
 }
 
+.mg-viewdrawer-edge:focus-visible:not(:hover, :active)::after {
+  background: var(--mg-focus-ink, var(--mg-accent));
+}
+
 @media (pointer: coarse) {
   .mg-viewdrawer-left > .mg-viewdrawer-edge,
   .mg-viewdrawer-right > .mg-viewdrawer-edge { width: 24px; }

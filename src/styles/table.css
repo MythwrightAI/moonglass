@@ -8,7 +8,7 @@
 /* The chosen cell is marked while the table has the keyboard; the row stays marked whether or not. */
 .mg-table:focus .mg-cell.mg-at,
 .mg-table:focus-within .mg-cell.mg-cell-edit {
-  box-shadow: var(--mg-cell-at, inset 0 0 0 1px var(--mg-accent));
+  box-shadow: var(--mg-cell-at, inset 0 0 0 1px var(--mg-focus-ink, var(--mg-accent)));
   z-index: 1;
 }
 
@@ -17,7 +17,7 @@
 }
 
 .mg-table:focus-visible .mg-table-head {
-  box-shadow: inset 0 -1px 0 var(--mg-accent);
+  box-shadow: inset 0 -1px 0 var(--mg-focus-ink, var(--mg-accent));
 }
 
 .mg-cell.mg-may {

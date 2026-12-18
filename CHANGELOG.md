@@ -49,8 +49,12 @@ checked with, and its own check says when the moon glass beside it is another.
 - **Keyboard focus is quieter round what holds it** (moonglass-201): a panel with the keyboard in it keeps its edge as it was,
   in every look, and the glow look lays no accent round it; what has the keyboard shows it itself, as before. A composer's
   field, flush or not, draws no ring and no focus glow: its caret shows it. An app that wants the kit's other focus marks in
-  another colour sets `--look-focus-ring`, `--look-focus-glow` and `--look-focus-glow-inset`. Shots taken with the keyboard in
-  a panel or a composer change. `test/quietfocus.test.ts`, and `test/focusglow.mjs`.
+  another colour says it once, `--mg-focus-ink`: the ring, both glows and every part that draws a focus mark of its own read
+  it. **Grid iron, dark and light, says its dim grey**, so nothing there is drawn in its orange for the keyboard; the other
+  looks keep their accent. `--look-focus-ring`, `--look-focus-glow` and `--look-focus-glow-inset` still set each alone.
+- What scrolls and fills its room, a page under its head, has a line inside it with the keyboard: a glow round it was cut off
+  at all sides but one. Shots taken with the keyboard in a panel, a page or a composer, and those of grid iron with it
+  anywhere, change. `test/quietfocus.test.ts`, `test/focusglow.mjs` and `test/grounds.mjs`.
 
 ## 0.262.0 (2026-12-18)
 

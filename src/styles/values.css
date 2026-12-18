@@ -33,7 +33,7 @@
 }
 
 .mg-value-find:focus-within {
-  border-color: var(--mg-accent);
+  border-color: var(--mg-focus-ink, var(--mg-accent));
 }
 
 .mg-value-find-field {
@@ -94,7 +94,7 @@
 }
 
 .mg-value-rows:focus-visible {
-  border-color: var(--mg-accent);
+  border-color: var(--mg-focus-ink, var(--mg-accent));
 }
 
 .mg-value-space {

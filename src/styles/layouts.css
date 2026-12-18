@@ -83,8 +83,8 @@
 }
 
 .mg-card:focus-visible {
-  border-color: var(--mg-accent);
-  box-shadow: 0 0 0 1px var(--mg-accent);
+  border-color: var(--mg-focus-ink, var(--mg-accent));
+  box-shadow: 0 0 0 1px var(--mg-focus-ink, var(--mg-accent));
 }
 
 .mg-card[data-colour] {
@@ -92,7 +92,7 @@
 }
 
 .mg-card[data-colour]:focus-visible {
-  box-shadow: inset 3px 0 0 var(--mg-tint), 0 0 0 1px var(--mg-accent);
+  box-shadow: inset 3px 0 0 var(--mg-tint), 0 0 0 1px var(--mg-focus-ink, var(--mg-accent));
 }
 
 .mg-card-picked {

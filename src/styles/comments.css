@@ -28,7 +28,7 @@
 }
 
 .mg-commented-text:focus-visible {
-  box-shadow: 0 0 0 2px color-mix(in srgb, var(--mg-accent) 40%, transparent);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--mg-focus-ink, var(--mg-accent)) 40%, transparent);
 }
 
 .mg-commented-mark {
@@ -113,7 +113,10 @@
   margin-top: 0;
 }
 
-.mg-thread:focus-visible,
+.mg-thread:focus-visible {
+  border-color: var(--mg-focus-ink, var(--mg-accent));
+}
+
 .mg-thread-chosen {
   border-color: var(--mg-accent);
 }
@@ -222,7 +225,7 @@
 }
 
 .mg-commented-prose .mg-commented-page:focus-visible {
-  box-shadow: 0 0 0 2px color-mix(in srgb, var(--mg-accent) 40%, transparent);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--mg-focus-ink, var(--mg-accent)) 40%, transparent);
 }
 
 .mg-commented-box {

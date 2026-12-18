@@ -61,7 +61,7 @@
 }
 
 .mg-inbox-line:focus-visible {
-  box-shadow: inset 0 0 0 1px var(--mg-accent);
+  box-shadow: inset 0 0 0 1px var(--mg-focus-ink, var(--mg-accent));
 }
 
 .mg-inbox-line[data-gone] {

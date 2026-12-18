@@ -48,7 +48,7 @@
 }
 
 .mg-diff-rows:focus-visible {
-  border-color: var(--mg-accent);
+  border-color: var(--mg-focus-ink, var(--mg-accent));
 }
 
 .mg-diff-space {

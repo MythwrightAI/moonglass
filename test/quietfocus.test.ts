@@ -37,3 +37,25 @@ test('everything else keeps the kit’s mark of the keyboard', () => {
   assert.match(all.find(({ selector }) => selector === ':focus-visible')!.body, /outline:\s*2px solid var\(--mg-focus-ring/);
   assert.ok(all.some(({ body }) => /box-shadow:\s*var\(--mg-focus-glow\)/.test(body)));
 });
+
+test('where the keyboard is drawn, it is drawn in the keyboard’s ink, the accent where a look says no other', () => {
+  const bare = ['moonglass.css', 'tiered.css', ...sheets].filter((name, at, all) => all.indexOf(name) === at).flatMap((name) =>
+    rules(sheet(name))
+      .filter(({ selector }) => /:focus(-visible|-within)?(?![\w-])/.test(selector) && !/:hover|:active|-chosen/.test(selector))
+      .filter(({ body }) => /var\(--mg-accent\)/.test(body.replace(/var\(--mg-focus-(ring|ink), var\(--mg-accent\)\)/g, '').replace(/var\(--mg-(focus-glow-inset|cell-at), [^;]*/g, '')))
+      .map(({ selector }) => `${name}: ${selector}`),
+  );
+  assert.deepEqual(bare, []);
+});
+
+test('grid iron, dark and light, keeps its orange from the keyboard', () => {
+  const said = rules(sheet(join('looks', 'mythwright.css'))).filter(({ body }) => body.includes('--mg-focus-ink:'));
+  assert.deepEqual(said.map(({ selector, body }) => [selector, /--mg-focus-ink:\s*([^;]+)/.exec(body)![1]]), [[":root[data-theme='grid-iron']", 'var(--mg-dim)']]);
+});
+
+test('what scrolls and fills its room has its line inside it, where nothing cuts it off', () => {
+  const page = rules(sheet('focus.css')).filter(({ selector, body }) => selector.includes('.mg-page-body') && /outline:/.test(body));
+  assert.equal(page.length, 1);
+  assert.match(page[0]!.body, /outline-offset:\s*-1px/);
+  assert.match(page[0]!.body, /box-shadow:\s*none/);
+});

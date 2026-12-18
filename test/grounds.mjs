@@ -34,6 +34,24 @@ try {
   await page.waitForFunction(() => document.documentElement.dataset.theme === 'grid-iron');
   const settle = () => page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
 
+  // An ink eases into another: waited for as it is named (decision 0050), and read as it stands where it never comes.
+  const inked = (selector, value) =>
+    page
+      .waitForFunction(
+        ([selector, value]) => {
+          const probe = document.createElement('span');
+          probe.style.color = value;
+          document.body.append(probe);
+          const wanted = getComputedStyle(probe).color;
+          probe.remove();
+          const one = document.querySelector(selector);
+          return one !== null && getComputedStyle(one).color === wanted;
+        },
+        [selector, value],
+        { timeout: 3000 },
+      )
+      .catch(() => {});
+
   // What a colour is, said as the page says it, and the ground an element stands on: the first holder not see-through.
   const read = (selectors) =>
     page.evaluate((selectors) => {
@@ -71,10 +89,11 @@ try {
   await page.waitForSelector(`${ws} .mg-outline-line`);
   await page.evaluate(() => document.activeElement?.blur());
   await page.mouse.move(1590, 990);
-  await settle();
+  await inked(`${ws} .mg-outline-line.is-strong`, 'var(--mg-dim)');
   at = await read({ line: `${ws} .mg-outline-line:not([aria-selected="true"]):not(.is-strong)`, strong: `${ws} .mg-outline-line.is-strong` });
   said(at.line.ink === at.dim && at.strong?.ink === at.dim, `a side panel's line dim at rest (${at.line.ink}), and a project's name with it (${at.strong?.ink})`);
   await page.hover(`${ws} .mg-outline-line:not([aria-selected="true"]):not(.is-strong) >> nth=1`);
+  await inked(`${ws} .mg-outline-line:hover`, 'var(--mg-text)');
   const hovered = await page.evaluate((ws) => getComputedStyle(document.querySelector(`${ws} .mg-outline-line:hover`)).color, ws);
   said(hovered === at.text, `pointed at, in the words' ink (${hovered})`);
   // Its ground begins at its branch (moonglass-200): 2 px before the line's own room at its left ends, 7 past the tree's line; a project's name lights too.
@@ -83,6 +102,7 @@ try {
     return { from: parseFloat(style.backgroundPositionX), room: parseFloat(style.paddingLeft), drawn: style.backgroundImage.includes('linear-gradient'), ground: /linear-gradient\((.+?\)), /.exec(style.backgroundImage)?.[1], repeat: [...new Set(style.backgroundRepeat.split(', '))].join() };
   }, ws);
   await page.hover(`${ws} .mg-outline-line.is-strong:not([aria-selected="true"])`);
+  await inked(`${ws} .mg-outline-line.is-strong:hover`, 'var(--mg-text)');
   const project = await page.evaluate((ws) => getComputedStyle(document.querySelector(`${ws} .mg-outline-line.is-strong:hover`)).color, ws);
   said(begins.drawn && begins.repeat === 'no-repeat' && begins.from === begins.room - 2 && begins.from > 0 && begins.ground === at.raised && project === at.text, `its ground, the second grey (${begins.ground}), begins at its branch, ${begins.from} px in from the panel's edge; a project's name pointed at is in the words' ink (${project})`);
   await page.mouse.move(1590, 990);
@@ -95,6 +115,18 @@ try {
   at = await read({ count: `${lanes} .mg-board-count`, card: `${lanes} .mg-board-card` });
   said(at.count.ink === at.faint && at.count.ground === at.bg, `a column's count in the faint ink (${at.count.ink}) on the page's ground`);
   said(at.card.edge === at.line, `a card's edge in the line's colour (${at.card.edge})`);
+  // The page under the head has the keyboard as it opens: one line inside it, whole, in the look's grey and not its accent.
+  const held = await page.evaluate(() => {
+    const one = document.activeElement;
+    const style = getComputedStyle(one);
+    const probe = Object.assign(document.createElement('span'), { style: 'color:var(--mg-accent)' });
+    document.body.append(probe);
+    const accent = getComputedStyle(probe).color.match(/\d+/g).slice(0, 3).map(Number);
+    probe.remove();
+    const drawn = (style.outlineColor.startsWith('color(') ? style.outlineColor.match(/[\d.]+/g).slice(0, 3).map((part) => Math.round(Number(part) * 255)) : style.outlineColor.match(/\d+/g).slice(0, 3).map(Number));
+    return { on: one.className, line: `${style.outlineStyle} ${style.outlineWidth} ${style.outlineOffset}`, shadow: style.boxShadow, drawn, grey: Math.max(...drawn) - Math.min(...drawn) <= 12, accent };
+  });
+  said(held.on === 'mg-page-body' && held.line === 'solid 1px -1px' && held.shadow === 'none' && held.grey, `the page has the keyboard (${held.on}) and one whole line inside it (${held.line}), in a grey (${held.drawn.join(', ')}) and not the accent (${held.accent.join(', ')})`);
   const b = await page.locator('.mg-group[data-group="main"]').boundingBox();
   await pictures.look(page, 'page-ground', { clip: { x: Math.floor(b.x) - 240, y: Math.floor(b.y), width: 900, height: 420 } });
 

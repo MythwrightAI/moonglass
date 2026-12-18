@@ -160,11 +160,11 @@
 }
 
 .mg-outline-line[aria-selected='true'] {
-  background: color-mix(in srgb, var(--mg-accent) 12%, transparent);
+  background: color-mix(in srgb, var(--mg-focus-ink, var(--mg-accent)) 12%, transparent);
 }
 
 .mg-outline-line:focus-visible {
-  box-shadow: inset 0 0 0 1px var(--mg-accent);
+  box-shadow: inset 0 0 0 1px var(--mg-focus-ink, var(--mg-accent));
 }
 
 /* The line with the keyboard marked only while the outline has it (`cursorMark="focus"`, gap 43). */
@@ -598,7 +598,7 @@
 }
 
 .mg-outline-icon.is-button:focus-visible {
-  outline: 1px solid var(--mg-accent);
+  outline: 1px solid var(--mg-focus-ink, var(--mg-accent));
   outline-offset: 2px;
 }
 

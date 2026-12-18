@@ -39,6 +39,6 @@
 }
 
 .mg-tone-swatch:focus-visible {
-  outline: 1px solid var(--mg-accent);
+  outline: 1px solid var(--mg-focus-ink, var(--mg-accent));
   outline-offset: 5px;
 }

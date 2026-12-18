@@ -29,7 +29,7 @@
 }
 
 .mg-log-find:focus-within {
-  border-color: var(--mg-accent);
+  border-color: var(--mg-focus-ink, var(--mg-accent));
 }
 
 .mg-log-find-field {
@@ -89,7 +89,7 @@
 }
 
 .mg-log-lines:focus-visible {
-  border-color: var(--mg-accent);
+  border-color: var(--mg-focus-ink, var(--mg-accent));
 }
 
 .mg-log-space {
