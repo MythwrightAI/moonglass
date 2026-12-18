@@ -41,14 +41,17 @@ export function Avatar({ who, size = 'medium', round = false, coloured = false, 
   );
 }
 
-/** Several avatars overlapping, the last place "+N" where there are more than `most`. */
-export function AvatarStack({ people, most = 4, size = 'small', round = true, label, initials }: { people: readonly Someone[]; most?: number; size?: AvatarSize; round?: boolean; label?: string; initials?: (name: string) => string }) {
+/**
+ * Several avatars overlapping, the last place "+N" where there are more than `most`. People are coloured by their names, or
+ * grey as everywhere else with `coloured={false}`; an agent and a bot keep their own.
+ */
+export function AvatarStack({ people, most = 4, size = 'small', round = true, label, initials, coloured = true }: { people: readonly Someone[]; most?: number; size?: AvatarSize; round?: boolean; label?: string; initials?: (name: string) => string; coloured?: boolean }) {
   const { shown, more } = stackOf(people, most);
   const said = stackSaid(people.map(calledOf), most);
   return (
     <span class={`mg-avatars mg-avatars-${size}`} role="group" aria-label={label ? `${label}: ${said}` : said}>
       {shown.map((one) => (
-        <Avatar key={one.id} who={one} size={size} round={round} coloured initials={initials} />
+        <Avatar key={one.id} who={one} size={size} round={round} coloured={coloured} initials={initials} />
       ))}
       {more > 0 && (
         <span class={`mg-avatar mg-avatar-${size} mg-avatar-more${round ? ' mg-avatar-round' : ''}`} aria-hidden="true" {...tooltip(people.slice(people.length - more).map(calledOf).join(', '))}>

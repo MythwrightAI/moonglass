@@ -70,6 +70,12 @@
   --mg-head-ink: var(--mg-faint);
   --mg-board-card-edge: var(--mg-line);
   --mg-outline-ink: var(--mg-dim);
+  /* The classic's side panel and rail (moonglass-200): a project's name dim at rest, a line pointed at on the second grey,
+     its ground and that of the line shown beginning at their branch, the dot on a rail's place grey. */
+  --mg-outline-hover: var(--mg-raised-solid);
+  --mg-outline-strong-ink: var(--mg-dim);
+  --mg-outline-ground-from: 1;
+  --mg-rail-dot: var(--mg-dim);
   --mg-code-ground: var(--mg-raised-solid);
 }
 /* A chosen row's ground in each look below is its own unless colours of the app's own are worn (`wearOwnColours`, gap

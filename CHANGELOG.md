@@ -4,6 +4,16 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.267.0 (2026-12-18)
+
+- **The side panel, the rail and faces closer to the classic client** (moonglass-200). In Mythwright's looks: a strong line of an
+  outline (a project's name) dim at rest, a line pointed at on the second grey, its ground and the shown line's beginning at
+  their branch, and the dot on a rail's place grey, the count as it was. For an app to say: `rail-gap` (6; 0 puts the places
+  36 px apart), `outline-tool-icon` (15) and `outline-tool-gap` (2) as tokens, a `RailButton`'s `face`, round, 26 px on a
+  raised ground, and `AvatarStack coloured={false}` for people in grey. Other looks are as they were.
+  `test/sidepanel.test.ts`, and `test/grounds.mjs`, `test/frame.mjs`, `test/outlines.mjs`, `test/paneloutlines.mjs` and
+  `test/faces.mjs`.
+
 ## 0.266.0 (2026-12-18)
 
 - **Rows chosen in a table are kept by which rows they are** (moonglass-207), not by their places: a row added or removed

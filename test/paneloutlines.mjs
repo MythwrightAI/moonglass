@@ -110,7 +110,9 @@ try {
       root.append(probe);
       const third = getComputedStyle(probe).backgroundColor;
       probe.remove();
-      const all = [...root.querySelectorAll('.mg-outline-line')].map((one) => ({ id: one.dataset.line, shown: one.getAttribute('aria-current') === 'true', ground: getComputedStyle(one).backgroundColor, ring: getComputedStyle(one).boxShadow !== 'none', weight: getComputedStyle(one.querySelector('.mg-outline-name')).fontWeight }));
+      // A line pointed at has its ground drawn as a flat picture, so that it begins at its branch (moonglass-200).
+      const groundOf = (style) => /^linear-gradient\((.+\)), /.exec(style.backgroundImage)?.[1] ?? style.backgroundColor;
+      const all = [...root.querySelectorAll('.mg-outline-line')].map((one) => ({ id: one.dataset.line, shown: one.getAttribute('aria-current') === 'true', ground: groundOf(getComputedStyle(one)), ring: getComputedStyle(one).boxShadow !== 'none', weight: getComputedStyle(one.querySelector('.mg-outline-name')).fontWeight }));
       return { third, all, of: Object.fromEntries(all.map((one) => [one.id, one])) };
     }, places);
   const only = (at, id) => at.all.filter((one) => one.ground === at.third).map((one) => one.id).join() === id && at.of[id].shown;
@@ -125,6 +127,8 @@ try {
     await page.evaluate(() => document.activeElement?.blur());
     await page.mouse.move(1590, 990);
     const rest = await lines();
+    const begins = await page.evaluate((place) => { const style = getComputedStyle(document.querySelector(place)); return [parseFloat(style.backgroundPositionX), parseFloat(style.paddingLeft)]; }, place('jigs'));
+    said(begins[0] === begins[1] - 2 && begins[0] > 0, `${look}: the fill begins at the line's branch, ${begins[0]} px in`);
     said(only(rest, 'jigs') && rest.of.guide.ground === clear && rest.of.jigs.weight === rest.of.torque.weight, `${look}: with the keyboard nowhere, the line shown alone is filled (${rest.third}), its words at ${rest.of.jigs.weight} as the others', the line over it bare`);
     if (look === 'dark') {
       const b = await page.locator(places).boundingBox();

@@ -197,6 +197,7 @@ export const KIT_TOKENS: readonly Token[] = [
   // The frame's measures (gap 61): the rail's width, the room the dock's edges take and the width they are grabbed by,
   // and the dock's room at its right and foot; each default as before.
   { id: 'rail-width', kind: 'px', says: "The rail's width down the window's left", init: 52, least: 32, most: 96, css: '--mg-rail-width' },
+  { id: 'rail-gap', kind: 'px', says: "The room between the rail's places, each 36 px tall", init: 6, least: 0, most: 24, css: '--mg-rail-gap' },
   { id: 'dock-edge', kind: 'px', says: 'The room an edge between two panels takes; 0 is none, the panels meeting', init: 8, least: 0, most: 16, css: '--mg-dock-edge' },
   { id: 'dock-grab', kind: 'px', says: 'How wide an edge between two panels is to grab, over the panels where it takes less room', init: 8, least: 4, most: 24, css: '--mg-dock-grab' },
   // A group's rim where it meets the window (gap 227): 0 lets a page run to the window's edges, a line still drawn where
@@ -220,6 +221,8 @@ export const KIT_TOKENS: readonly Token[] = [
   { id: 'boxed-title-size', kind: 'px', says: "A boxed panel's title's size, at the look's usual size", init: 15, least: 8, most: 32, css: '--mg-boxed-title-size' },
   { id: 'boxed-title-weight', kind: 'number', says: "A boxed panel's title's weight, 100 to 900", init: 650, least: 100, most: 900, css: '--mg-boxed-title-weight' },
   { id: 'outline-tool', kind: 'px', says: "A side panel's head's icon tools' size, at the look's usual height", init: 22, least: 12, most: 48, css: '--mg-outline-tool' },
+  { id: 'outline-tool-icon', kind: 'px', says: "The marks of a side panel's head's tools, at the look's usual size", init: 15, least: 8, most: 32, css: '--mg-outline-tool-icon' },
+  { id: 'outline-tool-gap', kind: 'px', says: "The room between a side panel's head's tools", init: 2, least: 0, most: 16, css: '--mg-outline-tool-gap' },
   { id: 'outline-in', kind: 'px', says: "An outline's line's room at its left before its first level", init: 6, least: 0, most: 48, css: '--mg-outline-in' },
   { id: 'outline-step', kind: 'px', says: "How much further in an outline's line is for each level", init: 16, least: 0, most: 48, css: '--mg-outline-step' },
   { id: 'outline-height', kind: 'px', says: "An outline's line's height, at the look's usual height", init: 28, least: 14, most: 64, css: '--mg-outline-height' },

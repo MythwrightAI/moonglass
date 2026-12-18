@@ -2,11 +2,13 @@
 // top. The rail's buttons open their views (by `view.open.<id>` where the app registered it, or straight into the
 // dock), pressed while their view shows; the bar holds a name and whatever the app puts in it.
 
+import type { Someone } from '../core/avatar.ts';
 import { toneOf } from '../core/tone.ts';
 import type { ComponentChildren } from 'preact';
 import type { MoonGlass } from '../core/app.ts';
 import { keysOf } from '../core/commands.ts';
 import { groupOf, open } from '../core/dock.ts';
+import { Avatar } from './avatar.tsx';
 import { DesktopChrome } from './desktop.tsx';
 import { Glyph } from './glyphs.tsx';
 import { mac } from './palette.tsx';
@@ -35,6 +37,8 @@ export interface RailButton {
   command: string;
   icon: string;
   name: string;
+  /** Somebody's face in place of the icon, round, 26 px on a raised ground: the reader's own, at the rail's foot (moonglass-200). */
+  face?: Someone;
 }
 
 /**
@@ -76,7 +80,13 @@ export function Rail({ app, items, end = [], icon, mark = true }: { app: MoonGla
       <div class="mg-rail-gap" />
       {end.map((button) => (
         <button key={button.command} type="button" class="mg-rail-button" aria-label={button.name} {...tip(button.name, button.command)} onClick={() => app.run(button.command)}>
-          {draw(button.icon)}
+          {button.face ? (
+            <span class="mg-rail-face" aria-hidden="true">
+              <Avatar who={button.face} round />
+            </span>
+          ) : (
+            draw(button.icon)
+          )}
         </button>
       ))}
     </nav>

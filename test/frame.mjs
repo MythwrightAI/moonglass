@@ -105,6 +105,45 @@ try {
   said(met.side !== undefined && Math.round(met.side - met.main) === 1, `with no edge, the main group stands over the side group's border (${met.side === undefined ? 'no side group' : Math.round(met.side - met.main)} px), one line where they meet`);
   said(usual.rail === 52 && usual.edge === 8 && thin.rail === 44 && thin.edge === 1 && Math.round(usual.main - thin.main) === 15 && grabbed.every(Boolean) && Math.round(dragged.main - thin.main) === 40, `the rail ${usual.rail} then ${thin.rail} px wide, an edge ${usual.edge} then ${thin.edge} px of room, the main group ${Math.round(usual.main - thin.main)} px further left; the thin edge grabbed 4 px either side and dragged (${Math.round(dragged.main - thin.main)} px)`);
 
+  // The rail's places as near as the app says, a dot's ink a look's, and somebody's face at its foot (moonglass-200).
+  const places = await page.evaluate(async () => {
+    const { app } = window.moonglassDemo;
+    const { preact, jsx, kit } = window.moonglassParts;
+    const box = Object.assign(document.createElement('div'), { id: 'check-rail' });
+    box.style.cssText = 'position:fixed;left:300px;top:100px;height:400px;display:flex;z-index:9998;background:var(--mg-bg)';
+    document.body.append(box);
+    preact.render(jsx.jsx(kit.Rail, { app, mark: false, items: [{ view: 'one', icon: 'dot', name: 'One', badge: true }, { view: 'two', icon: 'dot', name: 'Two' }], end: [{ command: 'palette.open', icon: 'dot', name: 'You', face: { id: 'ana', name: 'Ana Lima' } }] }), box);
+    const apart = () => {
+      const [one, two] = box.querySelectorAll('.mg-rail-button');
+      return two.getBoundingClientRect().top - one.getBoundingClientRect().top;
+    };
+    const shown = (value) => {
+      const probe = Object.assign(document.createElement('span'), { style: `background:${value}` });
+      box.append(probe);
+      const said = getComputedStyle(probe).backgroundColor;
+      probe.remove();
+      return said;
+    };
+    const before = apart();
+    app.tokens.apply({ 'rail-gap': 0 });
+    const after = apart();
+    app.tokens.apply({ 'rail-gap': 6 });
+    const face = box.querySelector('.mg-rail-face .mg-avatar');
+    const at = face.getBoundingClientRect();
+    const said = {
+      before, after, face: `${at.width}x${at.height}`, ground: getComputedStyle(face).backgroundColor, raised: shown('var(--mg-switch-off, color-mix(in srgb, var(--mg-text) 13%, var(--mg-bg)))'), round: parseFloat(getComputedStyle(face).borderTopLeftRadius) >= 13 || getComputedStyle(face).borderTopLeftRadius === '50%',
+      pressed: document.elementFromPoint(at.left + at.width / 2, at.top + at.height / 2)?.getAttribute('aria-label'),
+      dot: getComputedStyle(box.querySelector('.mg-rail-badge-dot')).backgroundColor, ember: shown('var(--mg-ember)'),
+    };
+    box.style.setProperty('--mg-rail-dot', 'var(--mg-dim)');
+    said.grey = getComputedStyle(box.querySelector('.mg-rail-badge-dot')).backgroundColor === shown('var(--mg-dim)');
+    preact.render(null, box);
+    box.remove();
+    return said;
+  });
+  said(places.before === 42 && places.after === 36, `the rail's places ${places.before} px apart, then ${places.after} by its token`);
+  said(places.face === '26x26' && places.ground === places.raised && places.round && places.pressed === 'You' && places.dot === places.ember && places.grey, `a face at the rail's foot ${places.face} px on a raised ground (${places.ground}), its button what is pressed (${places.pressed}); a place's dot in the ember ink, or as a look says`);
+
   const left = await unreachable(page);
   said(left.length === 0, `every command has keys (${left.join(', ') || 'none left'})`);
   said(errors.length === 0, `no page errors (${errors.join('; ') || 'none'})`);

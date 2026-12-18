@@ -73,10 +73,18 @@ try {
   await page.mouse.move(1590, 990);
   await settle();
   at = await read({ line: `${ws} .mg-outline-line:not([aria-selected="true"]):not(.is-strong)`, strong: `${ws} .mg-outline-line.is-strong` });
-  said(at.line.ink === at.dim && (!at.strong || at.strong.ink === at.text), `a side panel's line dim at rest (${at.line.ink}), a strong one in the words' ink`);
+  said(at.line.ink === at.dim && at.strong?.ink === at.dim, `a side panel's line dim at rest (${at.line.ink}), and a project's name with it (${at.strong?.ink})`);
   await page.hover(`${ws} .mg-outline-line:not([aria-selected="true"]):not(.is-strong) >> nth=1`);
   const hovered = await page.evaluate((ws) => getComputedStyle(document.querySelector(`${ws} .mg-outline-line:hover`)).color, ws);
   said(hovered === at.text, `pointed at, in the words' ink (${hovered})`);
+  // Its ground begins at its branch (moonglass-200): 2 px before the line's own room at its left ends, 7 past the tree's line; a project's name lights too.
+  const begins = await page.evaluate((ws) => {
+    const style = getComputedStyle(document.querySelector(`${ws} .mg-outline-line:hover`));
+    return { from: parseFloat(style.backgroundPositionX), room: parseFloat(style.paddingLeft), drawn: style.backgroundImage.startsWith('linear-gradient'), ground: /^linear-gradient\((.+\)), /.exec(style.backgroundImage)?.[1], repeat: style.backgroundRepeat };
+  }, ws);
+  await page.hover(`${ws} .mg-outline-line.is-strong:not([aria-selected="true"])`);
+  const project = await page.evaluate((ws) => getComputedStyle(document.querySelector(`${ws} .mg-outline-line.is-strong:hover`)).color, ws);
+  said(begins.drawn && begins.repeat === 'no-repeat' && begins.from === begins.room - 2 && begins.from > 0 && begins.ground === at.raised && project === at.text, `its ground, the second grey (${begins.ground}), begins at its branch, ${begins.from} px in from the panel's edge; a project's name pointed at is in the words' ink (${project})`);
   await page.mouse.move(1590, 990);
 
   // The board in the group of pages: its count faint, a card's edge the line's.

@@ -471,8 +471,12 @@ app.commands.add({ id: 'workspace.search', name: 'Search the workspace', run: ()
   name; `cursorMark="focus"` marks the keyboard's line only while the outline has the keyboard; a node `small` is a
   lesser line (a channel's member). Tokens, each default today's: `outline-title-size` (13), `outline-title-weight`
   (600), `outline-tool` (22), `outline-height` (28), `outline-small-height` (26), `outline-small-size` (12.5) and
-  `outline-keys-size` (10.5); a line's room at its left `outline-in` (6) and each level's `outline-step` (16), written in
+  `outline-keys-size` (10.5); the marks of the head's tools `outline-tool-icon` (15) and the room between them
+  `outline-tool-gap` (2); a line's room at its left `outline-in` (6) and each level's `outline-step` (16), written in
   the stylesheet, so an app's own rule for it needs no `!important` (0.88.0).
+- A look says two things of its lines (moonglass-200), as Mythwright's do: `--mg-outline-strong-ink`, a strong line's ink at
+  rest, `--mg-outline-hover`, the ground of one pointed at, and `--mg-outline-ground-from: 1`, that ground and the shown line's
+  beginning at the line's branch and not the panel's edge.
 - As a rail drawn flat (ArgoFab's asks, 0.68.0, decision 0091): `marks="drawn"` draws a line's `mark` and leaves it
   unread, its `note` saying it; `indent="none"` puts every line on one left edge, the levels still said; `insideSaid`
   gives the words of the dot on a folded heading holding the current one; `cursorMark="ring"` leaves the keyboard's line
@@ -1276,7 +1280,7 @@ const source: BoardSource = {
 
 ## The frame's measures
 
-- Decision 0083 (gap 61): `rail-width` (52), `dock-edge` (8, the room an edge between panels takes), `dock-grab` (8, how
+- Decision 0083 (gap 61): `rail-width` (52), `rail-gap` (6, between its places, each 36 px tall), `dock-edge` (8, the room an edge between panels takes), `dock-grab` (8, how
   wide it is grabbed, the rest lying over the panels and taking no room) and `dock-padding` (8) as tokens.
   `page-quiet-line` (0, the words' own height) is the line a page head's quiet words stand on.
 - Panels that meet with `dock-edge` 0 draw one line, not two: the second lies 1 px over the first's border (gap 71).
@@ -1290,7 +1294,8 @@ const source: BoardSource = {
 
 `group('main', views)` with `strip: false` (or `app.stripGroup('main', false)`) shows one view at a time in place, its
 views gone to by places, the rail and keys (decision 0070). A `RailItem` is `{ view }` or `{ command }`, with a
-`badge`: true for a dot, a number for a count. `test/dock.test.ts`; `test/frame.mjs`, with the shot `frame-bare`.
+`badge`: true for a dot (its ink a look's `--mg-rail-dot`), a number for a count. A `RailButton` at the rail's foot with a
+`face` draws somebody there, round, 26 px on a raised ground, in place of its icon (moonglass-200). `test/dock.test.ts`; `test/frame.mjs`, with the shot `frame-bare`.
 
 ## Avatars, a workspace switcher and a page head
 
@@ -1302,7 +1307,8 @@ views gone to by places, the rail and keys (decision 0070). A `RailItem` is `{ v
 ```
 
 - Decision 0069. An avatar is initials where no picture is given (`initialsOf`), nearly square or a circle, in three
-  sizes; a stack shows its last place as "+N" (`stackOf`) and says who is in it.
+  sizes; a stack shows its last place as "+N" (`stackOf`) and says who is in it, its people coloured by their names or, with
+  `coloured={false}`, grey.
 - What somebody is, where the app says (`kind`, moonglass-193): an agent's letters in the agent ink on 22% of it, a bot's in
   the info ink on its soft ground (`--mg-info-soft`, 12% of the ink where a look says none), mixed on the panel in a
   stack; a person as ever. It is said after their name too, "line-builder (agent)" (`calledOf`). A message and a reply

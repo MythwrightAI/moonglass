@@ -116,7 +116,7 @@
   padding-right: calc(6px * var(--mg-density));
   border-radius: var(--mg-radius);
   /* `--mg-outline-ink`: the line's words at rest, in the words' ink unless a look says a quieter one (gap 220); pointed
-     at, chosen or strong (a project at the top) they are in the words' ink. */
+     at or chosen they are in the words' ink; a strong one (a project at the top) has an ink of its own below. */
   color: var(--mg-outline-ink, var(--mg-text));
   font-size: calc(13px * var(--mg-size));
   outline: none;
@@ -124,14 +124,25 @@
   user-select: none;
 }
 
+/* Pointed at, or the one shown, its ground begins at the panel's edge, or at the line's own branch, 7 px past the tree's line,
+   where a look says `--mg-outline-ground-from: 1` (moonglass-200): drawn as a flat picture, which can begin part way in. */
+.mg-outline-line {
+  --mg-outline-begins: calc(var(--mg-outline-ground-from, 0) * (var(--mg-outline-in, 6px) + var(--mg-outline-depth, 0) * var(--mg-outline-step, 16px) - 2px));
+  --mg-outline-over: var(--mg-outline-hover, color-mix(in srgb, var(--mg-text) 5%, transparent));
+}
+
 .mg-outline-line:hover {
-  background: color-mix(in srgb, var(--mg-text) 5%, transparent);
+  background: linear-gradient(var(--mg-outline-over), var(--mg-outline-over)) var(--mg-outline-begins) 0 no-repeat;
   color: var(--mg-text);
 }
 
-.mg-outline-line[aria-selected='true'],
-.mg-outline-line.is-strong {
+.mg-outline-line[aria-selected='true'] {
   color: var(--mg-text);
+}
+
+/* A strong line (a project at the top) at rest: the words' ink unless a look says a quieter one (moonglass-200). */
+.mg-outline-line.is-strong:not(:hover, [aria-selected='true'], [aria-current='true']) {
+  color: var(--mg-outline-strong-ink, var(--mg-text));
 }
 
 .mg-outline-line[aria-selected='true'] {
@@ -336,7 +347,9 @@
    (`data-label`, `data-line`, `aria-selected`) to be stronger than every other that says a line's ground, which
    `test/outlinefill.test.ts` holds. The keyboard on it is the line round it, as on any. */
 .mg-outline[data-current='filled'][data-label] .mg-outline-tree .mg-outline-line[data-line][aria-current='true'][aria-selected] {
-  background: var(--mg-switch-off, var(--mg-raised-solid));
+  --mg-outline-over: var(--mg-switch-off, var(--mg-raised-solid));
+
+  background: linear-gradient(var(--mg-outline-over), var(--mg-outline-over)) var(--mg-outline-begins) 0 no-repeat;
   color: var(--mg-text);
 }
 
@@ -393,7 +406,7 @@
 .mg-outline-head-row {
   display: flex;
   align-items: center;
-  gap: 2px;
+  gap: var(--mg-outline-tool-gap, 2px);
   min-width: 0;
 }
 
@@ -423,8 +436,8 @@
 }
 
 .mg-outline-head-tool .mg-icon {
-  width: calc(15px * var(--mg-size));
-  height: calc(15px * var(--mg-size));
+  width: calc(var(--mg-outline-tool-icon, 15px) * var(--mg-size));
+  height: calc(var(--mg-outline-tool-icon, 15px) * var(--mg-size));
 }
 
 .mg-outline-head-tool:hover,

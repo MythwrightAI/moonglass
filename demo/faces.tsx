@@ -36,7 +36,7 @@ function Faces({ app }: { app: MoonGlass }) {
         ))}
       </div>
       <div class="demo-faces-row" data-part="stack">
-        <AvatarStack people={MORE} most={4} size="medium" label="Here" />
+        <AvatarStack people={MORE} most={4} size="medium" label="Here" coloured={false} />
       </div>
       <div class="demo-faces-messages" data-part="messages">
         <MessageList source={messages} label="What was said" now={AT} time={demoWhen} />

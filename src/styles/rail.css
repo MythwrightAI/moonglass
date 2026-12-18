@@ -10,7 +10,7 @@
   width: 7px;
   height: 7px;
   border-radius: var(--mg-radius-round);
-  background: var(--mg-ember);
+  background: var(--mg-rail-dot, var(--mg-ember));
   box-shadow: 0 0 0 2px var(--mg-bg);
 }
 
@@ -27,4 +27,20 @@
   font-weight: 700;
   line-height: 14px;
   text-align: center;
+}
+
+/* A face at the rail's foot (moonglass-200): round, 26 px on the look's third grey, its letters dim; an agent and a bot keep
+   their own. The button round it is what is pointed at and named. */
+.mg-rail-face {
+  display: contents;
+}
+
+.mg-rail-face .mg-avatar {
+  width: calc(26px * var(--mg-tall));
+  height: calc(26px * var(--mg-tall));
+  pointer-events: none;
+}
+
+.mg-rail-face .mg-avatar:not([data-kind]) {
+  background: var(--mg-switch-off, color-mix(in srgb, var(--mg-text) 13%, var(--mg-bg)));
 }

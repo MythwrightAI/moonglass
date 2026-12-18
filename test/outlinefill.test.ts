@@ -21,7 +21,8 @@ const fill = grounds.filter(({ selector }) => selector.includes("[data-current='
 
 test('the line shown has a ground of its own, the look’s third', () => {
   assert.equal(fill.length, 1, 'one rule says it');
-  assert.match(fill[0]!.body, /background:\s*var\(--mg-switch-off, var\(--mg-raised-solid\)\)/);
+  assert.match(fill[0]!.body, /--mg-outline-over:\s*var\(--mg-switch-off, var\(--mg-raised-solid\)\)/);
+  assert.match(fill[0]!.body, /background:\s*linear-gradient\(var\(--mg-outline-over\), var\(--mg-outline-over\)\) var\(--mg-outline-begins\)/, 'from where the ground of one pointed at begins');
   assert.match(fill[0]!.selector, /\[aria-current='true'\]/);
 });
 
