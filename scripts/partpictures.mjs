@@ -160,9 +160,10 @@ async function walk(where, first = []) {
   await take(where, first);
   const tried = new Set();
   for (let n = 0; n < 8; n += 1) {
-    const next = await page.evaluate((had) => {
+    // Only a part whose picture is wanted: asked for a few by name, every other drawn would use up the turns.
+    const next = await page.evaluate(([wanted, had]) => {
       for (const [name, vnodes] of window.drawnParts) {
-        if (had.includes(name)) continue;
+        if (!wanted.includes(name) || had.includes(name)) continue;
         for (const vnode of vnodes) {
           const one = vnode.__e;
           // Drawn again since, under another.
@@ -173,7 +174,7 @@ async function walk(where, first = []) {
         }
       }
       return null;
-    }, [...tried, ...[...best].filter(([, one]) => !one.cut).map(([name]) => name)]);
+    }, [[...parts], [...tried, ...[...best].filter(([, one]) => !one.cut).map(([name]) => name)]]);
     if (!next) return;
     tried.add(next);
     await rest();

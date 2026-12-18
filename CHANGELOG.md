@@ -15,6 +15,8 @@ checked with, and its own check says when the moon glass beside it is another.
   app answers what they say; null leaves a link as it is written. Nothing changes without it.
 - `loadableImage` lives in `core/inline.ts`, exported as before. The demo's Link cards; `test/linkcard.test.ts`, and
   `test/linkcards.mjs` with the shots `link-cards` and `link-cards-narrow`.
+- `scripts/partpictures.mjs` asked for parts by name looks further down a page for those alone; it said of one below the
+  fold that the demo drew it nowhere.
 
 ## 0.253.0 (2026-12-18)
 

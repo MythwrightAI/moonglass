@@ -5,7 +5,7 @@
 // page may follow. At 460 px the picture over the words, 128 px tall, and at 461 beside them. The feed: one to a line at 639
 // px, two at 640, each as tall as the one beside it, the one left alone half the width. In a page drawn by Prose and in a
 // column. By the keys and the pointer: one stop of Tab each, Enter and a plain press told to the app, one with Ctrl or the
-// middle button left to the browser. Nothing asked of any other machine. In grid iron dark and light, and at flat. The shots
+// middle button left to the browser (heard as it leaves the page, and stopped there). Nothing asked of any other machine. In grid iron dark and light, and at flat. The shots
 // `link-cards` and `link-cards-narrow`.
 //
 //   node test/linkcards.mjs [address] [--accept]   the address defaults to http://127.0.0.1:7791 (./serve first)
@@ -97,7 +97,7 @@ const measure = (page, at) =>
       foot: { ...box(of('foot')), size: parseFloat(style(of('foot')).fontSize), ink: style(of('foot')).color },
       icon: { ...box(of('icon')), plain: of('icon').hasAttribute('data-plain'), alt: img?.getAttribute('alt') ?? null, ring: style(of('icon'), '::before').content },
       site: { ...box(of('site')), cut: of('site').scrollWidth > of('site').clientWidth },
-      day: of('day') && { ...box(of('day')), iso: of('day').getAttribute('datetime'), figures: style(of('day')).fontVariantNumeric, cut: of('day').scrollWidth > of('day').clientWidth + 1 },
+      day: of('day') && { ...box(of('day')), words: box(of('day')).x + parseFloat(style(of('day')).paddingLeft), iso: of('day').getAttribute('datetime'), figures: style(of('day')).fontVariantNumeric, cut: of('day').scrollWidth > of('day').clientWidth + 1 },
       picture: of('picture') && { ...box(of('picture')), alt: of('picture').querySelector('img').getAttribute('alt'), loading: of('picture').querySelector('img').getAttribute('loading'), fit: style(of('picture').querySelector('img')).objectFit },
       edge: { ink: style(card).borderTopColor, width: style(card).borderTopWidth, ground: style(card).backgroundColor, under: style(card).textDecorationLine },
       inks: { line: ink('var(--mg-line)'), strong: ink('var(--mg-line-strong)'), panel: ink('var(--mg-panel-solid)'), raised: ink('var(--mg-raised-solid)'), dim: ink('var(--mg-dim)'), faint: ink('var(--mg-faint)') },
@@ -154,7 +154,7 @@ for (const [name, look, tier] of [['dark', 'dark', 'full'], ['light', 'light', '
     const lost = await measure(page, part('lost'));
     said(lost.icon.plain && near(lost.site.x, whole.site.x) && !lost.picture && near(lost.words.width, lost.box.width - 2), `${name}: an icon that fails is the ring, the site where it stood, and a picture that fails leaves the words the whole width`);
     const long = await measure(page, part('long'));
-    said(long.title.lines === 2 && long.title.cut && near(long.box.width, 560) && long.title.x + long.title.width <= long.words.x + long.words.width && long.site.cut && !long.day.cut && long.day.x - long.site.x - long.site.width >= 7.4, `${name}: a long headline is cut at two lines inside the card, a long site cut 8 px before the day, the day whole`);
+    said(long.title.lines === 2 && long.title.cut && near(long.box.width, 560) && long.title.x + long.title.width <= long.words.x + long.words.width && long.site.cut && !long.day.cut && near(long.day.words - long.site.x - long.site.width, 8), `${name}: a long headline is cut at two lines inside the card, a long site cut 8 px before the day (${(long.day.words - long.site.x - long.site.width).toFixed(1)}), the day whole`);
     const unsafe = await measure(page, part('unsafe'));
     said(unsafe.tag === 'SPAN' && unsafe.href === null && near(unsafe.box.width, 560) && unsafe.title.weight === '600', `${name}: an address no page may follow is the same card with no link`);
 
@@ -215,7 +215,7 @@ for (const [name, look, tier] of [['dark', 'dark', 'full'], ['light', 'light', '
       const at = await page.locator(part('whole')).boundingBox();
       const last = await page.locator(part('long')).boundingBox();
       await pictures.look(page, 'link-cards', { clip: { x: at.x - 8, y: at.y - 8, width: 576, height: last.y + last.height - at.y + 16 } });
-      await page.locator(part('narrow')).scrollIntoViewIfNeeded();
+      await page.evaluate((at) => document.querySelector(at).scrollIntoView({ block: 'center' }), part('narrow'));
       const slim = await page.locator(part('narrow')).boundingBox();
       await pictures.look(page, 'link-cards-narrow', { clip: { x: slim.x - 8, y: slim.y - 8, width: 476, height: slim.height + 16 } });
     }
@@ -236,11 +236,25 @@ for (const [name, look, tier] of [['dark', 'dark', 'full'], ['light', 'light', '
     said((await toast(page, 'Kestrel Drives, prices for 2027: opened')) && page.context().pages().length === 1, `${name}: a plain press is told to the app, which took it`);
     const third = `${part('feed')} .mg-link-feed-item:nth-child(3) .mg-link-card`;
     for (const [how, press] of [['Ctrl', { modifiers: ['Control'] }], ['the middle button', { button: 'middle' }]]) {
-      const [tab] = await Promise.all([page.context().waitForEvent('page', { timeout: 5000 }).catch(() => null), page.click(third, press)]);
-      said(tab !== null && !(await toasts(page)).some((one) => one.includes('Truing')), `${name}: a press with ${how} is the browser's, the app never asked`);
-      await tab?.close();
+      // What the browser is left with, once everything on the page has heard it: judged there, and no tab opened.
+      await page.evaluate(() => {
+        window.leftToBrowser = [];
+        window.hearLeft = (event) => {
+          window.leftToBrowser.push({ left: !event.defaultPrevented, href: event.target.closest('a')?.getAttribute('href') ?? null, ctrl: event.ctrlKey, button: event.button });
+          event.preventDefault();
+        };
+        for (const kind of ['click', 'auxclick']) window.addEventListener(kind, window.hearLeft);
+      });
+      await page.click(third, press);
+      const left = await page.evaluate(() => {
+        for (const kind of ['click', 'auxclick']) window.removeEventListener(kind, window.hearLeft);
+        return window.leftToBrowser;
+      });
+      const asked = (await toasts(page)).some((one) => one.includes('Truing'));
+      const [only] = left;
+      said(left.length === 1 && only.left && only.href === 'https://wheels.example/truing' && (how === 'Ctrl' ? only.ctrl && only.button === 0 : only.button === 1) && !asked, `${name}: a press with ${how} is left to the browser, the app never asked (${JSON.stringify(left)}${asked ? ', and the app was asked' : ''})`);
     }
-    said(away.every((one) => one.startsWith('https://wheels.example/')), `${name}: only the link so pressed was followed`);
+    said(away.length === 0, `${name}: and no link was followed by any of it${away.length ? `: ${away.join(', ')}` : ''}`);
     said(errors.length === 0, `${name}: no error${errors.length ? `: ${errors.join('; ')}` : ''}`);
   } catch (error) {
     said(false, `${name}: the check ran to its end: ${error.stack ?? error}`);

@@ -30,7 +30,7 @@ const PAGE = `### Read before the line changes
 
 [Prices](https://kestrel.example/prices)
 
-[Masking](https://paintshop.example/masking)
+[Masking](https://paintshop.example/masking)\\
 [Truing](https://wheels.example/truing)
 
 [A page nobody has read yet](https://unread.example/)
