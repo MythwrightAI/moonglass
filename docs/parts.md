@@ -1724,6 +1724,34 @@ const doc = parseMarkdown(markdown);                     // the same tree, read 
 `prose-page` (a page's type said by tokens, Mythwright's words at 15 px on 1.68); `test/published.mjs`, with the
 shot `prose-published`. The demo's Readme (Alt+D) and Published (Alt+Shift+X).
 
+## A link as a card, and a feed of them
+
+```tsx
+<LinkCard href={url} title="Kestrel Drives, prices for 2027" summary={says} site="Kestrel Drives" icon={icon} picture={picture}
+  day={{ iso: '2026-12-05', said: '5 Dec 2026' }} onOpen={(event) => openBeside(url, event)} />
+<LinkFeed>{links.map((one) => <LinkCard key={one.href} {...one} />)}</LinkFeed>
+<Prose source={page} linkCards={(link) => kept.get(link.href) ?? null} />
+```
+
+- A link alone on its line as Mythwright's pages draw it (decision 0195): 84 px tall at least, two lines of headline and two
+  of what it says, the site and the day at the foot, the picture at the right. Where the card itself is 460 px wide or less
+  the picture is over the words. Only the address, the headline and the site are needed; what is missing takes no room.
+- The app hands over every word and address. The part fetches nothing about the page: an icon that is missing or fails is a
+  plain ring, a picture that fails is left out, and `why` says in its tip why there is no more to say.
+- One real link to a tab of its own, one stop of Tab. `onOpen` is told a plain press or Enter, and true means the app opened
+  it; with Ctrl, ⌘, Shift, Alt or the middle button it is never asked. An address `safeHref` refuses is a card with no link.
+- `LinkFeed` is a list named Bookmarks unless `label` says: 8 px apart, two to a line from 640 px of its own width, never
+  three, one left alone half the width. `--mg-link-feed-gap` is the room between its lines.
+- `linkCards` of `Prose` is asked each link alone on its line: a paragraph of its own, or links with two spaces or a
+  backslash at each line's end. Links on lines with neither are one line of words, as Markdown reads them. Null leaves the
+  link as it is written and ends the run; `pageBlock` comes first; a card with no `onOpen` tells `onLink`. Not in a list whose
+  items stand close together.
+- For pages, their columns and tabs, not for messages; a page named among words is a `MentionChip`.
+- Its rules are pure in `core/linkcards.ts`: `linksAlone`, `cardRuns`, `cardAddresses`, `plainPress`.
+
+`test/linkcard.test.ts`; `test/linkcards.mjs`, with the shots `link-cards` and `link-cards-narrow`. The demo's Link cards
+(from the palette).
+
 ## Mythwright's looks, and a look's scales
 
 ```tsx

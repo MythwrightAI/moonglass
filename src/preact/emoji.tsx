@@ -12,10 +12,10 @@ import { render } from 'preact';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { EmojiItem, Reaction } from '../core/emoji.ts';
 import { chosenRecent, EMOJI_SET, emojiFound, gridStep, groupedStep, reactedSaid, toggled } from '../core/emoji.ts';
+import { loadableImage } from '../core/inline.ts';
 import { tooltip } from '../core/tooltip.ts';
 import { Popover } from './fields.tsx';
 import { Glyph } from './glyphs.tsx';
-import { loadableImage } from './prose.tsx';
 
 /** The emoji in a row of the grid; its CSS (`--mg-emoji-columns`) says the same. */
 const COLUMNS = 8;

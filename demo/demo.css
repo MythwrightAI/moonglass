@@ -27,6 +27,7 @@
 @import './cardparts.css';
 @import './parity.css';
 @import './viewdrawer.css';
+@import './linkcards.css';
 
 .mg-backdrop {
   position: fixed;

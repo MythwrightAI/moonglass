@@ -37,6 +37,14 @@ export function safeHref(href: string): string | null {
   return /^(https?|mailto):/.test(bare) ? said : null;
 }
 
+/** An image's address the page may load: the app's own, a `blob:` or a picture's `data:`; anything else is null. */
+export function loadableImage(src: string | null): string | null {
+  if (src === null) return null;
+  const bare = src.trim().toLowerCase();
+  if (bare.startsWith('blob:') || bare.startsWith('data:image/')) return src;
+  return safeHref(src) !== null && !bare.startsWith('mailto:') ? src : null;
+}
+
 const ESCAPABLE = '\\`*_{}[]()#+-.!|~<>"\'';
 
 /** Text with its backslash escapes undone. */

@@ -17,12 +17,12 @@ import type { EmojiItem } from '../core/emoji.ts';
 import { EMOJI_SET, emojiFound } from '../core/emoji.ts';
 import type { IconEntry, PageIconSaid } from '../core/iconpick.ts';
 import { ICON_TINTS, iconCalled, iconsFound, iconWritten, markMoved, pageIconOf, tintCalled, tintTone } from '../core/iconpick.ts';
+import { loadableImage } from '../core/inline.ts';
 import { tooltip } from '../core/tooltip.ts';
 import { Popover } from './fields.tsx';
 import { Glide } from './glide.tsx';
 import { Glyph } from './glyphs.tsx';
 import { OnBody } from './onbody.tsx';
-import { loadableImage } from './prose.tsx';
 
 /** How many are drawn to begin with, and how many more each time the end of them is scrolled to. */
 const DRAWN = 240;

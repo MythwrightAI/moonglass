@@ -319,7 +319,8 @@ export { APPEARANCE_SETTING, AppearanceSwitch, appearanceCommand, appearanceWord
 export { contrastOf, lightnessOf, mixed, OWN_COLOUR_NAMES, ownColourList, unreadableColours } from '../core/owncolours.ts';
 export type { OwnColours } from '../core/owncolours.ts';
 export { useRowHeight, useScale } from './scale.ts';
-export { Contents, loadableImage, NewPage, PageLine, Prose } from './prose.tsx';
+export { Contents, NewPage, PageLine, Prose } from './prose.tsx';
+export { loadableImage } from '../core/inline.ts';
 export { Avatar, AvatarStack, WorkspaceSwitcher } from './avatar.tsx';
 export { FindWords, IconButton, openMenuOf, PageHead, ViewTabs, ViewTools } from './head.tsx';
 export type { IconButtonProps, PageHeadProps, PageWhere, ViewTabItem, ViewTabsProps } from './head.tsx';
@@ -394,6 +395,8 @@ export type { Tour, TourBox, TourDo, TourState, TourStep, TourTarget } from '../
 export { bridgeTour, tourScript, withTourScript } from '../core/tourbridge.ts';
 export { MENTION_CARD_MS, MENTION_KINDS, MentionChip } from './mention.tsx';
 export type { MentionChipProps, MentionKind } from './mention.tsx';
+export { LinkCard, LinkFeed } from './linkcard.tsx';
+export type { LinkCardProps, LinkFeedProps } from './linkcard.tsx';
 export { LayoutColumns } from './pagecolumns.tsx';
 export type { LayoutColumnsProps } from './pagecolumns.tsx';
 export { COLUMN_GAP, EDGE_STEP, evenShares, LEAST_SHARE, movedEdge, sharesOf as columnSharesOf, STACK_BELOW, stacked } from '../core/pagecolumns.ts';

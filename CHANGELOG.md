@@ -4,6 +4,18 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.254.0 (2026-12-18)
+
+- **A link drawn as a card, and a run of them as a feed** (moonglass-178; decision 0195, proposed), as Mythwright's pages
+  draw them: `LinkCard` with a headline, what it says, the site with its icon, the day and a picture, all handed over by the
+  app, and `LinkFeed`, a list named Bookmarks, two to a line from 640 px. A card is one real link to a tab of its own:
+  `onOpen` is told a plain press or Enter and may take it; every other press is the browser's. The part fetches nothing
+  about the page.
+- **`Prose linkCards`**: a paragraph that is one link, or links with a line break between each, is drawn as cards where the
+  app answers what they say; null leaves a link as it is written. Nothing changes without it.
+- `loadableImage` lives in `core/inline.ts`, exported as before. The demo's Link cards; `test/linkcard.test.ts`, and
+  `test/linkcards.mjs` with the shots `link-cards` and `link-cards-narrow`.
+
 ## 0.253.0 (2026-12-18)
 
 - **An editor's own keys are heard with a slider holding the keyboard** (moonglass-186): in an app drawn by `mountTemplate`,

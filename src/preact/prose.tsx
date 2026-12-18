@@ -8,9 +8,14 @@ import type { ComponentChildren, JSX } from 'preact';
 import { Component } from 'preact';
 import { useMemo, useRef, useState } from 'preact/hooks';
 import { highlight } from '../core/highlight.ts';
+import { loadableImage } from '../core/inline.ts';
+import type { CardRun } from '../core/linkcards.ts';
+import { cardRuns } from '../core/linkcards.ts';
 import type { Block, Inline, MarkdownDocument, MarkMatcher } from '../core/markdown.ts';
-import { contentsOf, marked, parseMarkdown, plainOf, safeHref } from '../core/markdown.ts';
+import { contentsOf, marked, parseMarkdown, plainOf } from '../core/markdown.ts';
 import { tooltip } from '../core/tooltip.ts';
+import type { LinkCardProps } from './linkcard.tsx';
+import { LinkCard, LinkFeed } from './linkcard.tsx';
 import { Presence } from './presence.tsx';
 import type { ChartsKept } from './writtentable.tsx';
 import { WrittenTable } from './writtentable.tsx';
@@ -43,6 +48,12 @@ export interface ProseProps {
    * said to be a mention, and its `@` goes with it where the app draws it. Never HTML; one that throws is Prose's own.
    */
   links?: (link: ProseLink, drawn: ComponentChildren) => ComponentChildren | null;
+  /**
+   * Links alone on their lines drawn as cards (moonglass-178): asked each link that is a paragraph of its own, or one of a
+   * paragraph of links with a line break between each, it answers what its card says, or null for the link as it is written.
+   * Cards that follow one another are one feed. A card with no `onOpen` tells `onLink`. A page's own block comes first.
+   */
+  linkCards?: (link: ProseLink) => LinkCardProps | null;
   /** Lines closer together, no rule under a heading, the words the full width, as a message list draws them. */
   compact?: boolean;
   /**
@@ -97,14 +108,6 @@ export interface ProseLink {
 
 export interface ProseMark extends MarkMatcher {
   draw: (match: readonly string[]) => ComponentChildren;
-}
-
-/** An image's address the page may load: the app's own, a `blob:` or a picture's `data:`; anything else stands as words. */
-export function loadableImage(src: string | null): string | null {
-  if (src === null) return null;
-  const bare = src.trim().toLowerCase();
-  if (bare.startsWith('blob:') || bare.startsWith('data:image/')) return src;
-  return safeHref(src) !== null && !bare.startsWith('mailto:') ? src : null;
 }
 
 interface Drawing {
@@ -351,9 +354,28 @@ function pageOf(one: Block, props: ProseProps): { href: string; title: string; i
   return page ? { href: link.href, ...page } : null;
 }
 
-function blocks(list: readonly Block[], drawing: Drawing, tight = false): ComponentChildren[] {
+/** A page's blocks with its links alone as runs of cards, where the app draws them so (`linkCards`). */
+function withCards(list: readonly Block[], props: ProseProps): readonly (Block | CardRun<LinkCardProps>)[] {
+  const cards = props.linkCards;
+  if (!cards) return list;
+  return cardRuns(
+    list,
+    (link) => cards({ href: link.href, ...(link.title ? { title: link.title } : {}), words: wordsOf(link.children), mention: false }),
+    (one) => pageOf(one, props) !== null,
+  );
+}
+
+function blocks(list: readonly (Block | CardRun<LinkCardProps>)[], drawing: Drawing, tight = false): ComponentChildren[] {
   return list.map((one, at) => {
     switch (one.kind) {
+      case 'cards':
+        return (
+          <LinkFeed key={at}>
+            {one.cards.map(({ key, card }) => (
+              <LinkCard key={key} {...card} onOpen={card.onOpen ?? ((event) => drawing.props.onLink?.(card.href, event))} />
+            ))}
+          </LinkFeed>
+        );
       case 'heading': {
         const Tag = `h${one.level}` as 'h1';
         return (
@@ -370,7 +392,7 @@ function blocks(list: readonly Block[], drawing: Drawing, tight = false): Compon
         return tight ? <span key={at}>{inline(one.children, drawing)}</span> : <p key={at}>{inline(one.children, drawing)}</p>;
       }
       case 'quote':
-        return <blockquote key={at}>{blocks(one.children, drawing)}</blockquote>;
+        return <blockquote key={at}>{blocks(withCards(one.children, drawing.props), drawing)}</blockquote>;
       case 'rule':
         return <hr key={at} />;
       case 'html':
@@ -427,14 +449,15 @@ function blocks(list: readonly Block[], drawing: Drawing, tight = false): Compon
         );
       }
       case 'list': {
+        const inItem = (children: readonly Block[]) => (one.tight ? children : withCards(children, drawing.props));
         const items = one.items.map((item, index) => {
-          if (item.task === null) return <li key={index}>{blocks(item.children, drawing, one.tight)}</li>;
+          if (item.task === null) return <li key={index}>{blocks(inItem(item.children), drawing, one.tight)}</li>;
           const task = drawing.tasks++;
           const onTask = drawing.props.onTask;
           return (
             <li key={index} class="mg-prose-task" data-done={item.task ? 'true' : 'false'}>
               <input type="checkbox" checked={item.task} disabled={!onTask} aria-label={item.task ? 'Done' : 'To do'} onChange={(event) => onTask?.(task, (event.currentTarget as HTMLInputElement).checked)} />
-              <div class="mg-prose-task-body">{blocks(item.children, drawing, one.tight)}</div>
+              <div class="mg-prose-task-body">{blocks(inItem(item.children), drawing, one.tight)}</div>
             </li>
           );
         });
@@ -462,10 +485,11 @@ export function Prose(props: ProseProps): JSX.Element {
   const doc = useMemo(() => props.doc ?? parseMarkdown(props.source ?? ''), [props.doc, props.source]);
   const prefix = props.id ?? 'prose';
   const drawing: Drawing = { props, prefix, tasks: 0, fenced: 0, refs: new Map(), numbers: new Map(doc.footnotes.map((note) => [note.label.toLowerCase(), note.number])) };
-  const body = blocks(doc.blocks, drawing);
+  const pieces = withCards(doc.blocks, props);
+  const body = blocks(pieces, drawing);
   // "New page" under the last page block, where the app offers one.
   if (props.onNewPage) {
-    const last = doc.blocks.reduce((found, one, at) => (pageOf(one, props) ? at : found), -1);
+    const last = pieces.reduce((found, one, at) => (one.kind !== 'cards' && pageOf(one, props) ? at : found), -1);
     const button = props.newPageLook === 'button';
     if (last >= 0)
       body.splice(

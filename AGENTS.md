@@ -457,6 +457,11 @@ under them, a page and a card as chips 5 px in with a 14 px icon 4 px before a t
 Mythwright's, in a message's words and a field's value alike; who they are shown as one is pointed at or has the
 keyboard and put away by Esc, a chip opened by a press, Enter and Space, a link the app draws as a chip with no `@` left or
 with a library's mark, alike at flat; the shot `mention-chips`),
+`node test/linkcards.mjs` (the Link cards in grid iron, dark and light: a link alone on its line as Mythwright's card
+measured, one with the least to say, one whose icon and picture fail, a long headline, an address no page may follow; at 460 px
+its picture over its words; the feed two to a line at 640 px and one at 639, the one left alone half the width; in a page and a
+column; Tab, Enter and a plain press told to the app, Ctrl and the middle button the browser's, nothing asked of any other
+machine, alike at flat; the shots `link-cards` and `link-cards-narrow`),
 `node test/pagecolumns.mjs` (the Page columns in grid iron: a page's blocks in columns as Mythwright's page lays them, 10 px
 over and under, 20 px apart and as wide as each other, a column's blocks 8 px apart, three even, one over another in a box
 under 560 px with no handle; the handle dragged 100 px with the app told once as it is let go, Esc putting it back, → 2%,
@@ -570,7 +575,7 @@ a page to the dock's edges, and the Inbox's count gone once read; the shot `fram
 `node test/desktop.mjs` (the frame's desktop chrome as the desktop window frames the demo: nothing in a browser, the
 top claimed, the three buttons flush with the corner and no Tab stops, the palette's commands for them, drag regions, edges, maximised, macOS's room kept; and what the window adds to the page: links handed outside by a press alone, full screen and a file saved said, with the folder the person chose or that it stayed in Downloads) and
 `node test/shots.mjs` (the tabs in every look and the starter, into `docs/shots/`; look at them, and commit them).
-All one hundred and ninety-four use `src/check/browser.mjs`.
+All one hundred and ninety-five use `src/check/browser.mjs`.
 
 **Shots are held to baselines** (0026): every shot a check takes is compared with its baseline in
 `docs/shots/baseline/` as a person sees it (anti-aliasing forgiven, canvases and running figures hidden), and the
@@ -640,7 +645,8 @@ never a deletion.
   `wearLooks`, dark, light or following the system by `wearAppearance`, every look both and `system` the first (0158),
   the switch's words and order the app's by `order` and `names` (moonglass-124); **a refusal or an error is drawn in `var(--mg-error)`** (0066), a button is `mg-button`, drawn by the kit with or without `mg-control`, `quiet` or `ghost` bare until pointed at (moonglass-157), and a button that removes is `mg-button danger`, plain at rest and in that ink only pointed at or with the keyboard (0190). **Markdown is drawn by `Prose`** from plain values, never as HTML, and written in a `MarkdownEditor` beside how it reads (0187); an image only through the app's
   `resolveImage` (0062), a fenced block of a language the app knows by its `fences` (moonglass-125), a table seen as a chart by its reader with `charts` (0185); a link the app draws by `links`, a mention written `@[words](address)` among them, and in a message's words by `MessageList links` (gap 310); a mention of a person, agent, page or
-  card a `MentionChip`, drawn through a mark or in a field, who it is and what it opens the app's (0168); a page's tabs a `TabsBlock`, written where they stand with `edit`, the app's own lines in a tab's menu its `lines` (gap 309); a page's blocks in columns a `LayoutColumns`, its widths the
+  card a `MentionChip`, drawn through a mark or in a field, who it is and what it opens the app's (0168); a link alone on its line a `LinkCard`, a run of them a `LinkFeed`, a page's so by
+  `linkCards`, what each says the app's (0195); a page's tabs a `TabsBlock`, written where they stand with `edit`, the app's own lines in a tab's menu its `lines` (gap 309); a page's blocks in columns a `LayoutColumns`, its widths the
   app's as shares, moved by a handle or the keys and stacked when narrow (0169); a block of code's Run a `CodeRun` under
   Prose's own code through a fence's `code`, the app running it, asking first or refusing (0170); a diagram a `DiagramView` of what the app
   read its text into, laid out by `layDiagram`, opened whole with the keys of every surface (0171); a 3D model a `ModelStage`

@@ -1,0 +1,30 @@
+/* The Link cards (demo/linkcards.tsx, moonglass-178): each card in a box of a width of its own, a feed, a page and columns. */
+.demo-linkcards {
+  display: grid;
+  gap: 16px;
+  padding: 16px 20px 80px;
+}
+
+.demo-linkcards > [data-part] {
+  width: 560px;
+}
+
+.demo-linkcards > [data-part='narrow'] {
+  width: 460px;
+}
+
+.demo-linkcards > [data-part='feed'] {
+  width: 640px;
+}
+
+.demo-linkcards > [data-part='page'] {
+  width: 680px;
+}
+
+.demo-linkcards > [data-part='column'] {
+  width: 760px;
+}
+
+.demo-linkcards > [data-part='page'] > .mg-prose {
+  max-width: none;
+}
