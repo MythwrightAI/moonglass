@@ -23,6 +23,8 @@
 // a chosen line's menu may be the app's for the whole choice (`several.menu`). The rules are `src/core/outlinechoice.ts`.
 //
 //   <Outline source={lessons} label="Projects" app={app} several={{ called: ['lesson', 'lessons'], menu: 'lessons.chosen' }} onChosen={setChosen} />
+//
+// A thing with a `picture` is a tile among the lines (moonglass-217), as many side by side as there is room for.
 
 import type { ComponentChildren } from 'preact';
 import type { MoonGlass } from '../core/app.ts';
@@ -35,6 +37,7 @@ import type { FoldMark, Loaded, OutlineNode, OutlineSource, Place } from '../cor
 import { altMove, branches, currentOf, cursorOf, dropOn, dropPlace, foldedHolding, foldMarkOf, foldsBare, guidesOf, litOf, loadRefusal, nextMark, nodeOf, opened, opens, outlineKey, overLine, statesOf, toggled, toLoad, underShown, withLoaded } from '../core/outline.ts';
 import type { Choice, ChoiceCalled, OutlineChoiceKeys } from '../core/outlinechoice.ts';
 import { altMoveSeveral, carriedFrom, carriedSaid, chooseAll, chooseClick, chooseStretch, chooseToggle, contextOfChoice, drawnAsSeveral, dropPlaceSeveral, followed, keptChoice, letsGo, lineBeside, NO_CHOICE, OUTLINE_CHOICE_BINDINGS, outlineChoiceAction, outlineChoiceKeys, pinnedChoice, shownChoice } from '../core/outlinechoice.ts';
+import { pictureOf, tileDrop, tileStep } from '../core/outlinetiles.ts';
 import { everywhereWords, foundIn, linesOf, nothingSaid } from '../core/tree.ts';
 import { listShows } from '../core/stands.ts';
 import { tooltip } from '../core/tooltip.ts';
@@ -42,6 +45,7 @@ import { Glyph } from './glyphs.tsx';
 import { IconButton } from './head.tsx';
 import { ListStanding } from './liststanding.tsx';
 import { mac } from './palette.tsx';
+import { OutlineTile } from './outlinetile.tsx';
 import { useHeard } from './workbench.tsx';
 
 const ROW = 28;
@@ -266,6 +270,13 @@ export function Outline({ source, label, onOpen, pinned = [], onPinned, recent: 
   const moving = useRef(false);
   const recent = (given ?? kept).filter((id) => nodeOf(nodes, id));
   const lines = useMemo(() => linesOf(nodes, open, filter), [nodes, open, filter]);
+  // The pictures that did not come: each thing is then a line by its name.
+  const [lost, setLost] = useState<ReadonlySet<string>>(() => new Set());
+  const tileOf = (node: OutlineNode): string | null => {
+    const picture = pictureOf(node);
+    return picture !== null && !lost.has(picture) ? picture : null;
+  };
+  const tiles = lines.some((line) => tileOf(line.node) !== null);
   const drawnGuides = useMemo(() => (guides ? guidesOf(lines) : null), [guides, lines]);
   const asked = cursorGiven !== undefined ? cursorGiven : cursorOwn;
   const at = cursorOf(lines, asked, current);
@@ -448,7 +459,10 @@ export function Outline({ source, label, onOpen, pinned = [], onPinned, recent: 
       event.preventDefault();
       event.stopPropagation();
       const going = carried(at);
-      return void (going.length > 1 ? moveSeveral(going, altMoveSeveral(nodes, going, event.key), at) : move(at, altMove(nodes, at, event.key)));
+      if (going.length > 1) return void moveSeveral(going, altMoveSeveral(nodes, going, event.key), at);
+      // Pictures stand side by side: Alt and ← or → carries one past the next, as ↑ and ↓ do a line.
+      const key = node && tileOf(node) ? ({ ArrowLeft: 'ArrowUp', ArrowRight: 'ArrowDown' }[event.key] ?? event.key) : event.key;
+      return void move(at, altMove(nodes, at, key));
     }
     if (event.altKey || event.ctrlKey || event.metaKey) return;
     if (lit === null && /^(Arrow(Up|Down)|Home)$/.test(event.key)) {
@@ -482,6 +496,15 @@ export function Outline({ source, label, onOpen, pinned = [], onPinned, recent: 
       event.preventDefault();
       event.stopPropagation();
       return turnBare(node.id, event.key === 'ArrowRight');
+    }
+    if (tiles && !(sideKeys === 'branches' && /^Arrow(Left|Right)$/.test(event.key))) {
+      const across = getComputedStyle(box.current!).gridTemplateColumns.split(' ').length;
+      const to = tileStep(lines, (one) => tileOf(one) !== null, at, event.key, across);
+      if (to !== undefined) {
+        event.preventDefault();
+        event.stopPropagation();
+        return to === null ? undefined : go(to);
+      }
     }
     const step = outlineKey(lines, at, event.key, sideKeys);
     if (!step) return;
@@ -517,8 +540,12 @@ export function Outline({ source, label, onOpen, pinned = [], onPinned, recent: 
     const index = Math.floor((event.clientY - top) / row);
     const fraction = (event.clientY - top) / row - index;
     // With words under some lines they are not evenly apart: each line's own place is read.
-    const over = underOf ? overLine([...list.querySelectorAll('.mg-outline-line')].map((one) => one.getBoundingClientRect()), event.clientY) : null;
-    const onLine = over ? dropOn(lines, over.index, over.fraction) : dropOn(lines, Math.max(0, Math.min(lines.length - 1, index)), index < 0 ? 0 : index >= lines.length ? 1 : fraction);
+    const over = underOf || tiles ? overLine([...list.querySelectorAll('.mg-outline-line')].map((one) => one.getBoundingClientRect()), event.clientY) : null;
+    const tile = tiles ? [...list.querySelectorAll<HTMLElement>('.mg-outline-tile')].find((one) => {
+      const b = one.getBoundingClientRect();
+      return event.clientX >= b.left && event.clientX < b.right && event.clientY >= b.top && event.clientY < b.bottom;
+    }) : undefined;
+    const onLine = tile ? tileDrop(tile.dataset.line!, tile.getBoundingClientRect(), event.clientX) : over ? dropOn(lines, over.index, over.fraction) : dropOn(lines, Math.max(0, Math.min(lines.length - 1, index)), index < 0 ? 0 : index >= lines.length ? 1 : fraction);
     const ids = drag?.ids ?? carried(from.id);
     const drop = onLine && (ids.length > 1 ? dropPlaceSeveral(nodes, ids, onLine) : dropPlace(nodes, from.id, onLine)) ? onLine : null;
     (event.currentTarget as HTMLElement).setPointerCapture?.(event.pointerId);
@@ -646,6 +673,7 @@ export function Outline({ source, label, onOpen, pinned = [], onPinned, recent: 
       )}
       <ul
         class="mg-outline-tree"
+        data-tiles={tiles || undefined}
         role="tree"
         aria-label={label}
         aria-multiselectable={choosing || undefined}
@@ -671,6 +699,32 @@ export function Outline({ source, label, onOpen, pinned = [], onPinned, recent: 
           const onChoice = asSeveral && chosen.has(node.id) && severalSaid.menu && !node.placeholder;
           const menu = onChoice ? severalSaid.menu : menuOf(node);
           const menuContext = menu ? (onChoice ? contextOfChoice(shown) : node.id) : undefined;
+          const picture = tileOf(node);
+          if (picture !== null) {
+            return (
+              <OutlineTile
+                key={node.id}
+                node={node}
+                picture={picture}
+                level={line.depth + 1}
+                lit={node.id === lit}
+                carried={drag?.ids.includes(node.id) ?? false}
+                end={endOf?.(node)}
+                onLost={(one) => setLost((was) => new Set([...was, one]))}
+                aria-current={node.id === current ? 'true' : undefined}
+                tabIndex={node.id === at ? 0 : -1}
+                data-drop={target}
+                data-menu={menu}
+                data-menu-context={menuContext}
+                onPointerDown={(event) => onPointerDown(event, node.id)}
+                onClick={() => {
+                  if (drag) return;
+                  setCursor(node.id);
+                  openThing(node);
+                }}
+              />
+            );
+          }
           // What folds, and whether it is open: a branch, or a group with only its words to put away.
           const isBare = bare(node);
           const folds = line.branch || isBare;

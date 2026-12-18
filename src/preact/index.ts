@@ -194,6 +194,7 @@ export type { LineButton, OutlineHead, OutlineProps, OutlineSeveral, OutlineTool
 export { altMoveSeveral, carriedSaid, choiceOfContext, contextOfChoice, dropPlaceSeveral, keptChoice, movedSeveral, OUTLINE_CHOICE_BINDINGS, OUTLINE_CHOICE_COMMANDS, topsOf } from '../core/outlinechoice.ts';
 export type { Choice as OutlineChoice, ChoiceCalled } from '../core/outlinechoice.ts';
 export { altMove, branches, childrenOf, cursorOf, dropOn, dropPlace, foldMarkOf, foldsBare, guidesOf, litOf, loadRefusal, mayGo, moved, nextMark, nodeOf, opened, opens, outlineKey, placeholderId, placeOf as outlinePlace, statesOf, toLoad, withLoaded } from '../core/outline.ts';
+export { pictureOf, tileStep } from '../core/outlinetiles.ts';
 export type { Guide, Loaded, OutlineColumn, OutlineNode, OutlineSource, Place } from '../core/outline.ts';
 export { SearchEverything, searchEverything, SearchInPage } from './search.tsx';
 export { Badge, DocumentPage, Panel, PanelLine, SmallHeading } from './panel.tsx';

@@ -800,6 +800,21 @@ A settings line chosen by a box at its left: `{ id, label, press, pick: (on) => 
 
 `test/options.test.ts`, `test/properties.mjs` with the shot `options-list`. The demo's Properties, from the palette.
 
+## Pictures in a side panel's group (moonglass-217)
+
+```tsx
+{ id: 'media', name: 'Media', line: 'section', count: 2, children: [{ id: 'seam', name: 'weld-seam.png', picture: urlOf(seam) }, …] }
+<Outline source={docs} label="Docs" sections="group" indent="none" onOpen={open} endOf={(node) => <button onClick={() => takeOff(node.id)}>×</button>} />
+```
+
+- A thing with a `picture` is a square tile, as many side by side as have room at `--mg-outline-tile` (100 px) or more, 6 px apart. One
+  with none, or whose picture does not come, is a line by its name; a group may hold both. Nothing is fetched the app did not name.
+- Its name is in a tip and read out. A press or Enter opens it; ← → go along the pictures, ↑ ↓ a row of them and on to the line over or
+  under. What `endOf` gives stands over its corner. Columns, `buttons` and Pin are not drawn on a tile.
+- Pure: `pictureOf`, `tileStep`.
+
+`test/outlinetiles.test.ts`; `test/docspictures.mjs` with the shot `docs-pictures`. The demo's Docs with pictures, from the palette.
+
 ## Small looks of a board, a page and a form (moonglass-212)
 
 ```tsx

@@ -43,6 +43,11 @@ export interface OutlineNode extends TreeNode {
   said?: string;
   /** A dot at the line's end, always shown: `good` (in the good ink) or `off` (faint), as an extension's state (gap 114). */
   dot?: 'good' | 'off';
+  /**
+   * A picture it is drawn as, an address the page may load (moonglass-217): a tile beside the others, its name in a tip and read
+   * out. One with none, or whose picture does not come, is a line by its name; what holds others is their head, and a line.
+   */
+  picture?: string | null;
   /** A short word drawn after its name, in a quiet tag (`new`, `draft`). */
   tag?: string;
   /** Drawn in bold (a group, a project at the top). */

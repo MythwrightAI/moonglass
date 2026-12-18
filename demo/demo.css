@@ -976,3 +976,35 @@
   flex-direction: column;
   min-height: 0;
 }
+
+/* The Docs with pictures (moonglass-217): a panel 371 px wide, as the classic's picture has it, and a narrow one. */
+.demo-docspictures {
+  display: flex;
+  gap: 32px;
+  padding: 16px 20px;
+}
+
+.demo-docspictures > [data-part='wide'] {
+  width: 371px;
+}
+
+.demo-docspictures > [data-part='narrow'] {
+  width: 240px;
+}
+
+.demo-docspictures-off {
+  display: inline-grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--mg-dim);
+  cursor: pointer;
+}
+
+.demo-docspictures-off .mg-icon {
+  width: 14px;
+  height: 14px;
+}
