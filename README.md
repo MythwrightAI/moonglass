@@ -21,7 +21,7 @@ Works today:
 
 Not yet:
 
-- `FrameCanvas`, the endless board of frames, is its first part only. It has no layers drawn by the GPU.
+- `FrameCanvas`, the endless board of frames, draws its layers with WebGPU or the 2D canvas, and not yet with WebGL2.
 - There is no rich text editor. The kit draws the menus and handles round one that the app brings.
 - There is no terminal. `LogView` shows lines as they come, and nothing can be typed back.
 - The desktop window has never been run on macOS.

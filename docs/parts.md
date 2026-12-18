@@ -1001,7 +1001,8 @@ const icons = [{ name: 'calendar', words: 'date,schedule' }, …];
 ```
 
 - Decision 0113, gap 118: Mythwright's details list, a 96 px column of labels (`--mg-inspect-label`) beside values as
-  words, a box only while one is written in, no title or headings; `fixed` fields are the stamps.
+  words, a box only while one is written in, no title or headings; `fixed` fields are the stamps. A name stands on its
+  value's first line, however many it has (moonglass-183).
 - `openButton` puts Open in each row's first cell as the row is pointed at; Enter on a row opens it as before.
 
 `test/records.mjs` with the shot `record-details`. The demo's Records, from the palette.

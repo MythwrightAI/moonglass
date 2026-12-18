@@ -1,7 +1,8 @@
 // A record's properties as Mythwright's details list, and a row's Open in its first cell (gap 118), on the demo's
 // Records in its grid iron look: Open hidden until its row is pointed at, 22 px tall 6 px from the cell's right and top
 // at 12 px, opening the row; its properties with no title or headings, a 96 px column of labels at 12 px beside values at
-// 13.5 px on lines 25.6 px tall (gap 121), 8 px apart, a value starting 6 px out with no box until it is written in and then a box
+// 13.5 px on lines 25.6 px tall (gap 121), 8 px apart, each name level with its value's first line whether it has one, 4 or
+// 22 (moonglass-183), a value starting 6 px out with no box until it is written in and then a box
 // as tall; a count refused in a sentence and put back by Esc, then written, the stamps lines of words that move with
 // it; a choice; a row opened by Enter. Its shot `record-details`.
 //
@@ -75,6 +76,38 @@ try {
   const listed = await measure(`${details} .mg-inspect-part`);
   said(heads === 0 && near(name.label.width, 96) && name.label.size === '12px' && name.control.size === '13.5px' && near(name.control.height, 25.6) && near(name.control.x - listed.x, 96 + 14 - 6) && near(station.control.y - name.control.bottom, 8) && name.border === 'rgba(0, 0, 0, 0)', `no title or headings; a ${name.label.width} px column of labels at ${name.label.size} beside values at ${name.control.size} on lines ${name.control.height} px tall ${station.control.y - name.control.bottom} px apart, a value 6 px out from its column with no box`);
   said(stamps.length === 4 && stamps.every((one) => near(one.control.x - listed.x, 96 + 14)) && (await page.evaluate((details) => [...document.querySelectorAll(`${details} .mg-inspect-said`)].map((one) => one.textContent).join('|'), details)) === '2 December 2026|Rowan|12 December 2026|Imani', 'the stamps are lines of the same list, words with no box');
+
+  // A name on its value's first line (moonglass-183): every field as it comes, then a stamp of 4 lines and of 22. Each is
+  // laid out centred too, as it was, to see that no value and no row has moved or changed size.
+  const levels = (count) => page.evaluate(([details, count]) => {
+    const part = [...document.querySelectorAll(`${details} .mg-inspect-part`)];
+    const stamp = document.querySelector(`${details} .mg-inspect-said`);
+    // Written into the text the page drew, which it goes on writing in after.
+    const words = stamp.firstChild;
+    const was = words.data;
+    if (count > 1) [stamp.style.whiteSpace, words.data] = ['pre-line', Array.from({ length: count }, (_, i) => `Line ${i + 1}`).join('\n')];
+    const middle = (box) => box.top + box.height / 2;
+    const off = [...document.querySelectorAll(`${details} .mg-inspect-field`)].map((one) => {
+      const read = one.querySelector('.mg-inspect-said');
+      const range = document.createRange();
+      if (read) range.selectNodeContents(read);
+      const first = read ? range.getClientRects()[0] : one.querySelector('.mg-inspect-control :is(input, select)').getBoundingClientRect();
+      return { id: one.dataset.field, kind: read ? 'read' : 'written', by: middle(one.querySelector('.mg-inspect-label').getBoundingClientRect()) - middle(first) };
+    });
+    const places = () => [...part, ...document.querySelectorAll(`${details} .mg-inspect-control`)].flatMap((one) => { const box = one.getBoundingClientRect(); return [box.x, box.y, box.width, box.height]; });
+    const now = places();
+    for (const one of part) one.style.alignItems = 'center';
+    const before = places();
+    for (const one of part) one.style.alignItems = '';
+    [stamp.style.whiteSpace, words.data] = ['', was];
+    return { off, moved: Math.max(...now.map((one, i) => Math.abs(one - before[i]))) };
+  }, [details, count]);
+  for (const count of [1, 4, 22]) {
+    const { off, moved } = await levels(count);
+    const worst = off.reduce((a, b) => (Math.abs(b.by) > Math.abs(a.by) ? b : a));
+    said(off.some((one) => one.kind === 'written') && off.some((one) => one.kind === 'read') && Math.abs(worst.by) <= 1, `with a read value of ${count} line${count > 1 ? 's' : ''}, every name is level with its value's first line (the furthest ${worst.by.toFixed(2)} px, ${worst.id}, ${worst.kind})`);
+    said(moved < 0.05, `and no value or row has moved or changed size from where a centred name had them (${moved.toFixed(2)} px at most)`);
+  }
 
   // Written in: a box as tall; a refusal, Esc, then a count written.
   const count = `${details} .mg-inspect-field[data-field="count"] input`;

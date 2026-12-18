@@ -18,7 +18,8 @@
 .mg-inspector[data-look='details'] .mg-inspect-part {
   display: grid;
   grid-template-columns: var(--mg-inspect-label) minmax(0, 1fr);
-  align-items: center;
+  /* A name on its value's first line, however many lines it has (the owner, 2026-12-17, moonglass-183). */
+  align-items: baseline;
   gap: calc(8px * var(--mg-density)) 14px;
   padding: 0;
   border: 0;

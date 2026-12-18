@@ -4,6 +4,13 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.251.0 (2026-12-17)
+
+- **In a details list a property's name stands on its value's first line** (moonglass-183, the owner's word): an
+  `Inspector` with `look="details"` lines a name up by its value's first baseline, written or read, of any number of
+  lines; it stood at the middle of the whole value. Values and rows stay where they were and as tall.
+  `test/detailslist.test.ts`, and `test/records.mjs` with values of one, 4 and 22 lines.
+
 ## 0.250.0 (2026-12-17)
 
 - **Layers drawn on the GPU in a `FrameCanvas`'s frames** (moonglass-12, its second part; decision 0193, proposed): a
