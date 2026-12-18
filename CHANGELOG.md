@@ -4,6 +4,12 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.261.0 (2026-12-18)
+
+- **The gear is a gear.** The `gear` icon was a circle with eight rays and read as a sun, so a settings button looked
+  like a switch between dark and light. It is now a cog with teeth round a hole, on the same grid of twenty-four. Every
+  shot that shows a gear changes with it.
+
 ## 0.260.0 (2026-12-18)
 
 - **An icon button that is on** (moonglass-197), as Mythwright's Follow: `IconButton on`, its drawing filled and its words in
