@@ -4,7 +4,7 @@
 import type { ComponentChildren } from 'preact';
 import type { MoonGlass } from '../core/app.ts';
 import type { Picked } from '../core/picking.ts';
-import type { Cell, Field, Row, TableSource } from '../core/windowed.ts';
+import type { Cell, Field, Row, TableSource, UsualWidths } from '../core/windowed.ts';
 import type { RowKey } from './rowkey.ts';
 import type { ColumnTotal } from './tabletotals.tsx';
 
@@ -46,13 +46,19 @@ export interface TableLook {
   bands?: 'row' | 'apart';
   /** A rule between rows in the look's line, where the usual is fainter. */
   ruled?: boolean;
+  /** Numbers in the code's letters at their column's right (`apart`), or in the words' letters from its left (`words`, moonglass-209). */
+  figures?: 'apart' | 'words';
+  /** A choice's cells as coloured tags, and the list they are chosen from (moonglass-209). */
+  tags?: boolean;
+  /** How wide a column is whose field says no width: the first, and the rest. */
+  widths?: UsualWidths;
 }
 
 /** The looks a table may take whole: the usual sheet, a table's page, a list in columns. */
 export const TABLE_LOOKS: Record<'sheet' | 'grid' | 'list', Required<TableLook>> = {
-  sheet: { numbers: true, picks: false, heads: 'capitals', lead: 'plain', fill: false, lined: false, rowHeight: ROW_BASE, bands: 'row', ruled: false },
-  grid: { numbers: false, picks: false, heads: 'words', lead: 'bold', fill: true, lined: true, rowHeight: 34, bands: 'row', ruled: true },
-  list: { numbers: false, picks: false, heads: 'capitals', lead: 'link', fill: true, lined: false, rowHeight: 36, bands: 'apart', ruled: true },
+  sheet: { numbers: true, picks: false, heads: 'capitals', lead: 'plain', fill: false, lined: false, rowHeight: ROW_BASE, bands: 'row', ruled: false, figures: 'apart', tags: false, widths: { first: 140, rest: 140 } },
+  grid: { numbers: false, picks: false, heads: 'words', lead: 'bold', fill: true, lined: true, rowHeight: 34, bands: 'row', ruled: true, figures: 'words', tags: true, widths: { first: 420, rest: 130 } },
+  list: { numbers: false, picks: false, heads: 'capitals', lead: 'link', fill: true, lined: false, rowHeight: 36, bands: 'apart', ruled: true, figures: 'words', tags: true, widths: { first: 140, rest: 140 } },
 };
 
 /** What a table drawn as a look is given besides its look. */

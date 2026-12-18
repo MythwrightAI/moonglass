@@ -62,12 +62,12 @@
 }
 
 /* The client's grounds and quieter inks (decision 0141, gaps 217, 218, 220 and 221): the group of pages on the page's
-   own ground, its panels on the panel's; a column's count and a table's heads in the faint ink, a card's edge in the
-   line's colour; a side panel's line dim at rest; code on the third grey. */
+   own ground, its panels on the panel's; a column's count in the faint ink, a table's heads in the dim one as the classic's
+   (moonglass-209), a card's edge in the line's colour; a side panel's line dim at rest; code on the third grey. */
 :root:is([data-theme='grid-iron'], [data-theme='rose-pine'], [data-theme='tokyo-midnight']) {
   --mg-page-ground: var(--mg-bg);
   --mg-board-count-ink: var(--mg-faint);
-  --mg-head-ink: var(--mg-faint);
+  --mg-head-ink: var(--mg-dim);
   --mg-board-card-edge: var(--mg-line);
   --mg-outline-ink: var(--mg-dim);
   /* The classic's side panel and rail (moonglass-200): a project's name dim at rest, a line pointed at on the second grey,

@@ -381,7 +381,7 @@ px; the select's list headed where its choices' group changes, ↓ passing over 
 End and Enter; the shot `small-fields`),
 `node test/grounds.mjs` (the demo with its main group on the page's ground in grid iron: the group of pages on the
 page's ground and its panels on the panel's, a side panel's line dim at rest and in the words' ink pointed at, a
-column's count faint and a card's edge the line's, a table's heads faint with its head and rows on the page's ground, a
+column's count faint and a card's edge the line's, a table's heads dim with its head and rows on the page's ground, a
 bot's name in the app's ink, code on the third grey in light; the shot `page-ground`),
 `node test/pinnedlines.mjs` (the Pinned lines in grid iron: Pinned listing what is no line of the tree after what is,
 each pinned line's ⋯ shown as it is pointed at with the line's menu, a ⋯ only where a line has a menu, the tree's lines
@@ -402,6 +402,10 @@ the row's top, 2 apart, narrower together down to 76, a + 1 px after the last ta
 app's line first; as they were once turned off; the shot `window-tabs`),
 `node test/linkedcells.mjs` (the Stones in grid iron: a link column's rows as chips by their titles, 21 px at 12.5, on the
 faint ink with an edge of it, an id with no title said as itself, a press opening the row; a day in words; the shot `linked-cells`),
+`node test/ordertable.mjs` (the Order table in grid iron, as the classic client draws a table: the title the widest, one too long
+ending in three dots at any width, totals in the words' letters from the left, a stage a tag in the classic's tones in the cell, in
+its list by a press and the keys and in the row opened, Insert left and Insert right putting a column where they say; the shots
+`order-table`, `order-tags` and `order-insert`),
 `node test/columnlines.mjs` (the Stones' column menu with Mythwright's lines: the head's mark a button, the kit's lines in
 the app's order among its own, what a line holds at its end faint at 12 px before its ›, a quiet line and words at the
 foot, End passing the words by, Calculate by the keys; the shot `column-lines`),
@@ -595,7 +599,7 @@ a page to the dock's edges, and the Inbox's count gone once read; the shots `fra
 `node test/desktop.mjs` (the frame's desktop chrome as the desktop window frames the demo: nothing in a browser, the
 top claimed, the three buttons flush with the corner and no Tab stops, the palette's commands for them, drag regions, edges, maximised, macOS's room kept; and what the window adds to the page: links handed outside by a press alone, full screen and a file saved said, with the folder the person chose or that it stayed in Downloads) and
 `node test/shots.mjs` (the tabs in every look and the starter, into `docs/shots/`; look at them, and commit them).
-All two hundred use `src/check/browser.mjs`.
+All two hundred and one use `src/check/browser.mjs`.
 
 **Shots are held to baselines** (0026): every shot a check takes is compared with its baseline in
 `docs/shots/baseline/` as a person sees it (anti-aliasing forgiven, canvases and running figures hidden), and the
@@ -688,6 +692,8 @@ never a deletion.
   or a key pressed, the first arrow lighting the first; reached by the keys, the first is lit. What was opened keeps no mark.
 - **Sections fold by the boxed plus and minus, and an open button has one ground and no frame** (moonglass-204): `foldMarkOf`, and
   `src/styles/openbutton.css`, where a new kind of button that opens something is added.
+- **A choice is a coloured tag, the same wherever it is drawn** (moonglass-209): `ChoiceTag`, chosen from a `TagSelect`, its tone
+  `choiceTone`'s. Words that may be longer than their room end in three dots, in an element of their own inside a flex box.
 - **What opened it closes it** (0174): a part that opens something is put away through `usePutAway` (`src/preact/opener.ts`),
   `Popover` or `app.menus`, never by a listener of its own, and its button says `aria-haspopup` and `aria-expanded`.
 - **What opens and closes goes through presence** (0009): never `return null` the moment it is closed; wrap it in

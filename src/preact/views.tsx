@@ -25,7 +25,7 @@ import type { Called, Picked } from '../core/picking.ts';
 import { NOTHING_PICKED } from '../core/picking.ts';
 import { ask } from '../core/cells.ts';
 import { isKnown, listShows } from '../core/stands.ts';
-import { changed, drafted, OPS, ruleSaid, viewedFields, viewedSource } from '../core/views.ts';
+import { changed, drafted, OPS, ruleSaid, placedBeside, viewedFields, viewedSource } from '../core/views.ts';
 import type { ViewEditing, ViewPart } from '../core/viewparts.ts';
 import { propertiesShown, shownSaid } from '../core/viewparts.ts';
 import { BulkBar } from './bulk.tsx';
@@ -145,6 +145,11 @@ export interface ColumnMenu {
   mark?: (field: Field) => string | undefined;
   /** The head's mark a button (gap 226, Mythwright's choosing the column's icon), told the field and the button. */
   onMark?: (field: Field, from: HTMLElement) => void;
+  /**
+   * Makes a column beside this one, at its left or its right (moonglass-209): Insert left and Insert right, there only where
+   * this is given. It answers the new column's id, and the view then shows it there; nothing where none was made.
+   */
+  insert?: (beside: Field, side: 'left' | 'right') => string | void | Promise<string | void>;
   /**
    * The menu's lines (gap 226): given the kit's own (sort, group, filter, move, hide, each by its id), the lines drawn,
    * so an app keeps, orders, drops and adds to them as its column menu has them (Calculate, Freeze up to here, Insert,
@@ -298,19 +303,25 @@ export function TableViews({ app, source, label, views: given, onViews, onOpen, 
         const as = now.current.columnMenu;
         // As Mythwright's, each line has its mark.
         const marked = (mark: string) => (as ? { mark } : {});
+        const insertAt = (side: 'left' | 'right') => async () => {
+          const made = field && (await as?.insert?.(field, side));
+          if (!made) return;
+          const { shown, change, fields } = now.current;
+          change({ order: placedBeside(viewedFields(fields, shown).map((one) => one.id), made, id, side) });
+        };
         const kit: MenuItem[] = [
           ...own,
           ...(own.length ? [{ kind: 'separator' as const }] : []),
           { id: 'up', label: 'Sort ascending', ...marked('sort-up'), run: () => alter({ sorts: [{ field: id, dir: 'up' }] }) },
           { id: 'down', label: 'Sort descending', ...marked('sort-down'), run: () => alter({ sorts: [{ field: id, dir: 'down' }] }) },
           current.group === id ? { id: 'ungroup', label: 'Ungroup', ...marked('group'), run: () => alter({ group: null }) } : { id: 'group', label: `Group by ${nameOf(id)}`, ...marked('group'), run: () => alter({ group: id }) },
-          { id: 'filter', label: `Filter by ${nameOf(id)}…`, ...marked('filter'), run: () => setAsking({ field: id, op: 'is', value: '' }) },
+          { id: 'filter', label: `Filter by ${nameOf(id)}…`, ...marked('funnel'), run: () => setAsking({ field: id, op: 'is', value: '' }) },
           ...(field && now.current.totalled
             ? [
                 {
                   id: 'total',
                   label: 'Total under it',
-                  ...marked('kind-number'),
+                  ...marked('sigma'),
                   items: [
                     { id: 'total-none', label: 'None', checked: !current.totals?.[id], run: () => alter({ totals: Object.fromEntries(Object.entries(current.totals ?? {}).filter(([one]) => one !== id)) }) },
                     ...totalsFor(field).map((total) => ({ id: `total-${total}`, label: totalName(total, field, now.current.totalNames), checked: current.totals?.[id] === total, run: () => alter({ totals: { ...current.totals, [id]: total } }) })),
@@ -318,10 +329,16 @@ export function TableViews({ app, source, label, views: given, onViews, onOpen, 
                 },
               ]
             : []),
-          current.frozen === id ? { id: 'unfreeze', label: 'Unfreeze', ...marked('lock'), run: () => alter({ frozen: undefined }) } : { id: 'freeze', label: 'Freeze up to here', ...marked('lock'), run: () => alter({ frozen: id }) },
+          current.frozen === id ? { id: 'unfreeze', label: 'Unfreeze', ...marked('freeze'), run: () => alter({ frozen: undefined }) } : { id: 'freeze', label: 'Freeze up to here', ...marked('freeze'), run: () => alter({ frozen: id }) },
           { kind: 'separator' },
           { id: 'left', label: 'Move left', ...marked('left'), disabled: at <= 0, run: () => move(-1) },
           { id: 'right', label: 'Move right', ...marked('right'), disabled: at >= ordered.length - 1, run: () => move(1) },
+          ...(as?.insert
+            ? [
+                { id: 'insert-left', label: 'Insert left', ...marked('insert-left'), run: insertAt('left') },
+                { id: 'insert-right', label: 'Insert right', ...marked('insert-right'), run: insertAt('right') },
+              ]
+            : []),
           { id: 'hide', label: `Hide ${nameOf(id)}`, ...marked('hide'), disabled: ordered.length <= 1, run: () => alter({ hidden: [...(current.hidden ?? []), id] }) },
           ...(current.hidden?.length ? [{ id: 'show', label: 'Show every column', ...marked('table'), run: () => alter({ hidden: [] }) }] : []),
         ];

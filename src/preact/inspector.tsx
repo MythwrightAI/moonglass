@@ -13,12 +13,17 @@
 // and the stamps (Created, Last edited) lines of the same list, `fixed`, never a box.
 //
 //   <Inspector look="details" parts={[{ title: 'Fields', fields }, { title: 'Stamps', fields: stamps }]} onChange={write} />
+//
+// There a choice is a coloured tag, as in the table it was opened from (moonglass-209), in the tone its option says or its
+// name comes to; options that say `tone: null` are plain words from the browser's own list.
 
 import type { ComponentChildren } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { readColour } from '../core/field.ts';
 import { fieldWrites } from '../core/layers.ts';
 import { Swatch } from './swatch.tsx';
+import type { TagOption } from './tagselect.tsx';
+import { ChoiceTag, TagSelect } from './tagselect.tsx';
 
 export interface InspectField {
   id: string;
@@ -27,7 +32,7 @@ export interface InspectField {
   value: string;
   /** Words (the default), a choice of `options`, or a colour with its swatch. */
   kind?: 'text' | 'choice' | 'colour';
-  options?: readonly { value: string; label?: string }[];
+  options?: readonly TagOption[];
   /** Words offered as it is typed in (a datalist): the tokens of its type. */
   offers?: readonly string[];
   placeholder?: string;
@@ -105,8 +110,11 @@ function Field({ field, writes, onChange, onReset, offersOf, details }: { field:
     setWrong(refused);
   };
   const box = (one: InspectField, own: boolean) => {
+    const tagged = details && one.kind === 'choice' && (one.options ?? []).some((option) => option.tone !== null);
+    if (one.fixed && tagged && one.value) return <ChoiceTag option={one.value} {...one.options!.find((option) => option.value === one.value)} />;
     if (one.fixed) return <span class="mg-inspect-said">{one.value || (details ? 'Empty' : '')}</span>;
     const set = own ? commit : (said: string) => said !== one.value && void onChange(one.id, said);
+    if (tagged) return <TagSelect label={one.label} field={own ? undefined : one.id} value={own ? text : one.value} options={one.options!} none={one.placeholder} disabled={!writes} onPick={(said) => (own && setText(said), set(said))} />;
     if (one.kind === 'choice')
       return (
         <select aria-label={one.label} data-field={own ? undefined : one.id} value={own ? text : one.value} disabled={!writes} onChange={(event) => (own && setText(event.currentTarget.value), set(event.currentTarget.value))} onKeyDown={(event) => event.stopPropagation()}>

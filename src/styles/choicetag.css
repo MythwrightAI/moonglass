@@ -1,0 +1,73 @@
+/* A choice's option as a coloured tag, and the button and list it is chosen from (preact/tagselect.tsx, moonglass-209), as the
+   classic client draws them: 21 px tall at 12.5 px, 7 px in, cut short with three dots where its room is narrow. Its tones are
+   a tag's (parts.css). */
+.mg-choice-tag.mg-pill[data-tone] {
+  display: inline-block;
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 100%;
+  height: calc(21px * var(--mg-tall));
+  padding: 0 7px;
+  overflow: hidden;
+  border: 0;
+  font-size: calc(12.5px * var(--mg-size));
+  font-weight: 400;
+  line-height: calc(21px * var(--mg-tall));
+  text-overflow: ellipsis;
+}
+
+.mg-tagselect {
+  display: inline-flex;
+  align-items: center;
+  box-sizing: border-box;
+  min-width: 0;
+  max-width: 100%;
+  border: 1px solid transparent;
+  border-radius: var(--mg-radius);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.mg-tagselect:disabled {
+  cursor: default;
+}
+
+.mg-tagselect-none {
+  color: var(--mg-faint);
+}
+
+/* In a cell being edited it fills the cell, the tag where it stood; the cell's own mark says where the keyboard is. */
+.mg-tagselect.mg-cell-input {
+  display: flex;
+  border: 0;
+  border-radius: 0;
+}
+
+.mg-tagselect.mg-cell-input:focus-visible {
+  box-shadow: none;
+}
+
+/* Among a record's properties: words on a line as the rest, a box only while it is chosen in. */
+.mg-inspector[data-look='details'] .mg-tagselect {
+  min-height: calc(25.6px * var(--mg-tall));
+  padding: 0 6px;
+}
+
+.mg-inspector[data-look='details'] .mg-tagselect:hover:not(:disabled) {
+  background: var(--mg-hover, rgba(255, 255, 255, 0.05));
+}
+
+.mg-inspector[data-look='details'] .mg-tagselect:is(:focus, [aria-expanded='true']) {
+  background: var(--mg-bg);
+  box-shadow: inset 0 0 0 1px var(--mg-line-strong);
+}
+
+.mg-tagselect-list li {
+  display: flex;
+  align-items: center;
+  min-height: calc(20px * var(--mg-tall));
+  padding: calc(4px * var(--mg-density)) calc(10px * var(--mg-density));
+}

@@ -62,8 +62,14 @@ a.mg-page-crumb:focus-visible {
   border-bottom: 0;
 }
 
+/* Under where the page is, the title stands right under it, what is under the head where it was (moonglass-209). */
 .mg-page-compact > .mg-page-where + .mg-page-head {
-  padding-top: calc(4px * var(--mg-density));
+  padding-top: 0;
+  padding-bottom: calc(14px * var(--mg-density));
+}
+
+.mg-page-compact > .mg-page-where + .mg-page-head > .mg-page-titles {
+  column-gap: 14px;
 }
 
 .mg-page-compact .mg-page-titles {
@@ -425,6 +431,20 @@ a.mg-page-crumb:focus-visible {
 /* A table's views as icons: tabs, then the tools, then the rules as chips, then the table. */
 .mg-views-icons > .mg-viewtabs {
   flex: none;
+}
+
+/* A view's icon at 16 px, 8 px before its name, and the + as dim as the names beside it (moonglass-209). */
+.mg-views-icons > .mg-viewtabs > .mg-viewtab {
+  gap: 8px;
+}
+
+.mg-views-icons > .mg-viewtabs :is(.mg-viewtab-icon, .mg-viewtabs-add) .mg-icon {
+  width: calc(16px * var(--mg-size));
+  height: calc(16px * var(--mg-size));
+}
+
+.mg-views-icons > .mg-viewtabs > .mg-viewtabs-add {
+  color: var(--mg-dim);
 }
 
 .mg-views-icons > .mg-viewtools {

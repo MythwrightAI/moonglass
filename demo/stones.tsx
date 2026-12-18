@@ -13,7 +13,7 @@ function stoneLines(app: MoonGlass, field: Field, kit: readonly MenuItem[], figu
   const told = (words: string) => () => app.toasts.add(words);
   const figure = figures[field.id] ?? 'Nothing';
   return [
-    { id: 'type', label: 'Change type', mark: 'kind-text', said: field.kind === 'link' ? 'Link' : field.kind === 'date' ? 'Date' : 'Text', items: [{ id: 'text', label: 'Text', run: told('Kept as text') }] },
+    { id: 'type', label: 'Change type', mark: 'column-type', said: field.kind === 'link' ? 'Link' : field.kind === 'date' ? 'Date' : 'Text', items: [{ id: 'text', label: 'Text', run: told('Kept as text') }] },
     { kind: 'separator' },
     ...kept('filter', 'up', 'down', 'group', 'ungroup'),
     { id: 'figure', label: 'Calculate', mark: 'sigma', said: figure, items: FIGURES.map((one) => ({ id: one, label: one, checked: one === figure, run: () => setFigure(field.id, one) })) },
@@ -21,8 +21,8 @@ function stoneLines(app: MoonGlass, field: Field, kit: readonly MenuItem[], figu
     ...kept('hide'),
     { kind: 'separator' },
     ...kept('left', 'right'),
-    { id: 'insert-left', label: 'Insert left', mark: 'left', run: told(`A column before ${field.name}`) },
-    { id: 'insert-right', label: 'Insert right', mark: 'right', run: told(`A column after ${field.name}`) },
+    { id: 'insert-left', label: 'Insert left', mark: 'insert-left', run: told(`A column before ${field.name}`) },
+    { id: 'insert-right', label: 'Insert right', mark: 'insert-right', run: told(`A column after ${field.name}`) },
     { id: 'duplicate', label: 'Duplicate column', mark: 'copy', run: told(`${field.name} duplicated`) },
     { kind: 'separator' },
     { id: 'delete', label: 'Delete column', mark: 'bin', danger: true, run: told(`${field.name} would be deleted`) },

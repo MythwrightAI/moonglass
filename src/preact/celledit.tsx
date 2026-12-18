@@ -4,6 +4,7 @@
 
 import { useLayoutEffect, useRef } from 'preact/hooks';
 import type { Field } from '../core/windowed.ts';
+import { TagSelect } from './tagselect.tsx';
 
 export interface CellEditProps {
   field: Field;
@@ -14,9 +15,13 @@ export interface CellEditProps {
   onKey: (event: KeyboardEvent) => boolean;
   /** The caret left it for somewhere else. */
   onLeave: () => void;
+  /** A choice from a list of tags, as its cells are drawn (moonglass-209); the browser's own list where not. */
+  tags?: boolean;
+  /** One of those taken by a press. */
+  onPressed?: () => void;
 }
 
-export function CellEdit({ field, text, busy, onText, onKey, onLeave }: CellEditProps) {
+export function CellEdit({ field, text, busy, onText, onKey, onLeave, tags = false, onPressed }: CellEditProps) {
   const box = useRef<HTMLElement | null>(null);
   useLayoutEffect(() => {
     const el = box.current;
@@ -40,6 +45,10 @@ export function CellEdit({ field, text, busy, onText, onKey, onLeave }: CellEdit
       if (box.current?.isConnected && (event.relatedTarget !== null || document.hasFocus())) onLeave();
     },
   };
+  if (field.kind === 'choice' && tags) {
+    const options = (field.options ?? []).map((one) => ({ value: one, tone: field.tones?.[one] }));
+    return <TagSelect class="mg-cell-input" label={field.name} value={text} options={options} onPick={onText} opened busy={busy} hold={(button) => void (box.current = button)} onKey={onKey} onPressed={onPressed} onBlur={common.onBlur} />;
+  }
   if (field.kind === 'choice') {
     return (
       <select {...common} value={text} onChange={(event) => onText(event.currentTarget.value)}>

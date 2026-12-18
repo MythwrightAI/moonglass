@@ -48,6 +48,24 @@
   text-align: right;
 }
 
+/* Words longer than their column end in three dots (moonglass-209): a flex box's own words are cut through a letter. */
+.mg-cell-words {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Numbers in the words' letters, from the left as the rest, their head with them (moonglass-209). */
+.mg-table[data-figures='words'] .mg-number:not(.mg-frozen) {
+  justify-content: flex-start;
+  font-family: inherit;
+  font-size: inherit;
+}
+
+.mg-table[data-figures='words'] .mg-number .mg-cell-input {
+  text-align: left;
+}
+
 /* The cell's own mark shows where the keyboard is; the page's focus ring would draw a second inside it. */
 .mg-cell-input:focus-visible {
   outline: none;
@@ -414,8 +432,9 @@ select.mg-cell-input {
   font-size: calc(13px * var(--mg-size));
 }
 
-/* A list's heads have no line between them; the edge that widens a column is drawn as it is pointed at. */
-.mg-table[data-look='list'] .mg-col-edge:not(:hover)::after {
+/* A list's heads have no line between them, and those of a table with lines have the columns' own; the edge that widens a
+   column is drawn as it is pointed at. */
+.mg-table:is([data-look='list'], [data-lined]) .mg-col-edge:not(:hover)::after {
   background: transparent;
 }
 
@@ -425,7 +444,7 @@ select.mg-cell-input {
   left: 0;
   display: flex;
   align-items: center;
-  gap: 22px;
+  gap: 25px;
   width: max-content;
   height: calc(30px * var(--mg-tall));
   padding: 0 calc(8px * var(--mg-density));
@@ -440,9 +459,13 @@ select.mg-cell-input {
   padding: 0;
   border: 0;
   background: transparent;
-  color: var(--mg-dim);
+  color: var(--mg-faint);
   font: inherit;
   cursor: pointer;
+}
+
+.mg-table-foot-count {
+  font-size: calc(12px * var(--mg-size));
 }
 
 .mg-table-foot-add:hover,

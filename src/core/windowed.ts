@@ -22,6 +22,8 @@ export interface Field {
   editable?: boolean;
   /** A `choice` column's options, in the order offered. */
   options?: readonly string[];
+  /** The tone an option of a `choice` column is drawn in as a tag (`core/tone.ts`); the one its name comes to where none is said. */
+  tones?: Readonly<Record<string, number | string>>;
   /** A `time` column's reader's zone and clock, for the moment exactly; the browser's where none is said. */
   clock?: ReaderClock;
   /**
@@ -82,6 +84,17 @@ export interface TableSource extends SaysStands {
 export function followed(scrollTop: number, height: number, rowHeight: number, before: number, after: number): number | null {
   const atEnd = scrollTop + height >= before * rowHeight - rowHeight / 2;
   return atEnd && after > before ? Math.max(0, after * rowHeight - height) : null;
+}
+
+/** How wide a table's columns are where nothing says: the first, which is what a row is called, and the rest. */
+export interface UsualWidths {
+  first: number;
+  rest: number;
+}
+
+/** Each column's width (moonglass-209): as it was made, by its id, so it goes with its column; as its field says; or the usual. */
+export function columnWidths(fields: readonly Field[], made: Readonly<Record<string, number>>, usual: UsualWidths): number[] {
+  return fields.map((field, at) => made[field.id] ?? field.width ?? (at === 0 ? usual.first : usual.rest));
 }
 
 /** Column widths after the edge of column `index` is dragged `dx` pixels, none narrower than `least`. */

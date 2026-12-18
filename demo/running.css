@@ -65,6 +65,24 @@
 }
 
 /* The Stones (demo/stones.tsx): a grid of three stones. */
+.demo-ordertable {
+  display: flex;
+  height: 100%;
+}
+
+.demo-ordertable > :first-child {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.demo-ordertable-side {
+  flex: none;
+  box-sizing: border-box;
+  width: 260px;
+  padding: 20px 16px;
+  border-left: 1px solid var(--mg-line);
+}
+
 .demo-stones {
   display: flex;
   flex-direction: column;

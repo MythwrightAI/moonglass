@@ -92,7 +92,7 @@ try {
     const label = one.querySelector('.mg-inspect-label').getBoundingClientRect();
     const control = one.querySelector('.mg-inspect-control').getBoundingClientRect();
     const box = one.querySelector('.mg-inspect-control :is(input, select)');
-    return { id: one.dataset.field, label: { x: label.x, width: label.width, size: getComputedStyle(one.querySelector('.mg-inspect-label')).fontSize }, control: { x: control.x, y: control.y, height: control.height, bottom: control.bottom, size: getComputedStyle(one.querySelector('.mg-inspect-control')).fontSize }, border: box ? getComputedStyle(box).borderTopColor : null, fixed: !box };
+    return { id: one.dataset.field, label: { x: label.x, width: label.width, size: getComputedStyle(one.querySelector('.mg-inspect-label')).fontSize }, control: { x: control.x, y: control.y, height: control.height, bottom: control.bottom, size: getComputedStyle(one.querySelector('.mg-inspect-control')).fontSize }, border: box ? getComputedStyle(box).borderTopColor : null, fixed: !box && !one.querySelector('.mg-tagselect') };
   }), details);
   const name = lines.find((one) => one.id === 'name');
   const station = lines.find((one) => one.id === 'station');
@@ -114,6 +114,8 @@ try {
   const laid = () => page.evaluate((details) => {
     const part = [...document.querySelectorAll(`${details} .mg-inspect-part`)];
     const rows = [...document.querySelectorAll(`${details} .mg-inspect-field`)].flatMap((one) => {
+      // A choice is a tag, its letters on a ground of their own: read from its box below, not from the picture.
+      if (one.querySelector('.mg-tagselect')) return [];
       const label = one.querySelector('.mg-inspect-label').getBoundingClientRect();
       const read = one.querySelector('.mg-inspect-said');
       const range = document.createRange();
@@ -171,7 +173,13 @@ try {
   await toast('Door seal: count written');
   await page.waitForFunction((details) => [...document.querySelectorAll(`${details} .mg-inspect-said`)].at(-1)?.textContent === 'You', details);
   said(true, 'a count written by Enter, its Last edited by now the one who wrote it');
-  await page.selectOption(`${details} .mg-inspect-field[data-field="state"] select`, 'Low');
+  const state = `${details} .mg-inspect-field[data-field="state"] .mg-tagselect`;
+  const tag = await measure(`${state} .mg-choice-tag`, 'font-size');
+  const named = await measure(`${details} .mg-inspect-field[data-field="state"] .mg-inspect-label`);
+  said(near(tag.height, 21) && tag['font-size'] === '12.5px' && Math.abs(tag.y + tag.height / 2 - (named.y + named.height / 2)) <= 1.5, `a choice is a tag ${tag.height} px tall at ${tag['font-size']}, its name beside its middle (${(tag.y + tag.height / 2 - (named.y + named.height / 2)).toFixed(2)} px)`);
+  await page.click(state);
+  await page.waitForSelector('.mg-tagselect-list [data-value="Low"] .mg-choice-tag');
+  await page.click('.mg-tagselect-list [data-value="Low"]');
   await toast('Door seal: state written');
   said(true, 'a choice written as it is chosen');
 

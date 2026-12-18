@@ -69,8 +69,8 @@ export function FieldsView({ model }: { model: ContentModel }) {
   if (!item) return <p class="ce-hint">Choose an item to see its fields.</p>;
   const fields: InspectField[] = contentFields(item.kind, model.audiences).map((field) => {
     const value = item.values[field.id];
-    if (field.kind === 'switch') return { id: field.id, label: field.label, value: value === true ? 'On' : 'Off', kind: 'choice', options: [{ value: 'On' }, { value: 'Off' }] };
-    if (field.kind === 'choice') return { id: field.id, label: field.label, value: contentSaid(value), kind: 'choice', options: (field.options ?? []).map((one) => ({ value: one })) };
+    if (field.kind === 'switch') return { id: field.id, label: field.label, value: value === true ? 'On' : 'Off', kind: 'choice', options: [{ value: 'On', tone: null }, { value: 'Off', tone: null }] };
+    if (field.kind === 'choice') return { id: field.id, label: field.label, value: contentSaid(value), kind: 'choice', options: (field.options ?? []).map((one) => ({ value: one, tone: null })) };
     return { id: field.id, label: field.label, value: contentSaid(value), placeholder: field.kind === 'when' ? '2026-12-14 18:00' : undefined };
   });
   const kinds = Object.fromEntries(contentFields(item.kind, model.audiences).map((field) => [field.id, field.kind]));

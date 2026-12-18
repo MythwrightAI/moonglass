@@ -325,6 +325,25 @@ const views: View[] = [
   `viewedSource(source, view, words)`, a table source of the view (a band's heading a row of its own, a change sent to
   the source's own row), which `TableView` draws with `headMenu`.
 
+### A table as the classic client draws it (moonglass-209)
+
+```tsx
+<TableViews … table={{ look: 'grid' }} columnMenu={{ look: 'column', insert: async (beside, side) => (await api.addColumn()).id }} />
+{ id: 'stage', name: 'Stage', kind: 'choice', options: ['new', 'paid'], tones: { paid: 3 } }
+<ChoiceTag option="paid" />
+<TagSelect label="Stage" value={stage} options={[{ value: 'new' }, { value: 'paid', tone: 3 }]} onPick={setStage} />
+```
+
+- In the `grid` and `list` looks a `choice` is a tag 21 px tall, in the tone its name comes to or its field's `tones` say, and is
+  chosen from a list of tags opened as the cell is begun: Enter and Tab take the one lit and go on, a press takes one and stays, Esc
+  leaves it as it was. `tags: false` keeps words and the browser's own list. A record's properties draw a choice so too.
+- Numbers there are in the words' letters from the left (`figures: 'words'`); `'apart'` is the code's letters at the right.
+- A column whose field says no width is 420 px where it is a grid's first, 130 where not (`widths: { first, rest }`).
+- `columnMenu.insert` adds Insert left and Insert right. The app makes the column and answers its id, and the view shows it
+  there; a shared view's is a draft, as a column moved is. Nothing answered, nothing moved: say why not yourself.
+
+`test/ordertable.test.ts`; `test/ordertable.mjs`. The demo's Order table, from the palette.
+
 ### Its parts opened from outside its bar (gap 102)
 
 ```tsx

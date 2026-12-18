@@ -137,12 +137,12 @@ try {
   const b = await page.locator('.mg-group[data-group="main"]').boundingBox();
   await pictures.look(page, 'page-ground', { clip: { x: Math.floor(b.x) - 240, y: Math.floor(b.y), width: 900, height: 420 } });
 
-  // A table's heads in words, faint, on the page's ground.
+  // A table's heads in words, dim, on the page's ground.
   await page.keyboard.press('Alt+Shift+I');
   await page.waitForSelector('.mg-view:not([hidden]) .mg-table[data-heads="words"] .mg-table-head');
   await settle();
   at = await read({ head: '.mg-view:not([hidden]) .mg-table[data-heads="words"] .mg-table-head', row: '.mg-view:not([hidden]) .mg-table[data-heads="words"] .mg-row' });
-  said(at.head.ink === at.faint && at.head.ground === at.bg && at.row.ground === at.bg, `a table's heads in the faint ink (${at.head.ink}), the head and rows on the page's ground`);
+  said(at.head.ink === at.dim && at.head.ground === at.bg && at.row.ground === at.bg, `a table's heads in the dim ink (${at.head.ink}), the head and rows on the page's ground`);
 
   // A bot's name in the ink the app says.
   await page.keyboard.press('Alt+Shift+M');

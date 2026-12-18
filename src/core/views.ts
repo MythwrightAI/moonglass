@@ -153,6 +153,17 @@ export function viewedRows(rows: readonly Row[], view: View, words = '', bandBy?
   return keys.flatMap((key) => [{ band: key || 'Empty', count: bands.get(key)!.length }, ...bands.get(key)!]);
 }
 
+/**
+ * A view's order with column `id` beside another, at its left or its right (moonglass-209): one the order has goes there, and
+ * where the other is not shown it stands last.
+ */
+export function placedBeside(order: readonly string[], id: string, beside: string, side: 'left' | 'right'): string[] {
+  const rest = order.filter((one) => one !== id);
+  const at = rest.indexOf(beside);
+  const to = at < 0 ? rest.length : side === 'left' ? at : at + 1;
+  return [...rest.slice(0, to), id, ...rest.slice(to)];
+}
+
 /** The fields a view shows, in its order, those hidden left out. */
 export function viewedFields(fields: readonly Field[], view: View): Field[] {
   const order = view.order ?? [];

@@ -21,7 +21,7 @@ export const PATHS: Record<string, string> = {
   'fold-left': 'M12 6l-6 6 6 6M18 6l-6 6 6 6',
   'fold-right': 'M6 6l6 6-6 6M12 6l6 6-6 6',
   // A page's head and a table's views (gaps 35 and 36): each layout's mark, the tools of a view, and a head's buttons.
-  table: 'M4 5h16v14H4zM4 10h16M10 10v9',
+  table: 'M2.25 3.75h19.5v16.5H2.25zM2.25 9.25h19.5M2.25 14.75h19.5M9.1 3.75v16.5',
   gallery: 'M4 5h7v6H4zM13 5h7v6h-7zM4 13h7v6H4zM13 13h7v6h-7z',
   list: 'M9 7h11M9 12h11M9 17h11M4.5 7h1M4.5 12h1M4.5 17h1',
   calendar: 'M4 6h16v14H4zM4 10h16M8 4v4M16 4v4',
@@ -56,7 +56,12 @@ export const PATHS: Record<string, string> = {
   'sort-up': 'M8 19V5M5 8l3-3 3 3M13 7h7M13 12h5M13 17h3',
   'sort-down': 'M8 5v14M5 16l3 3 3-3M13 7h3M13 12h5M13 17h7',
   sigma: 'M17 5H7l5 7-5 7h10',
-  freeze: 'M4 5h16v14H4zM10 5v14M4 5l6 6',
+  freeze: 'M4 5h16v14H4zM9.5 5v14M4 9.5l4.5-4.5M4 14.5l5.5-5.5M5 18.5l4.5-4.5',
+  // A column's menu (moonglass-209): its filter, its kind changed, a column put in at its left or its right.
+  funnel: 'M4 5h16l-6 7.5v6.5l-4-2v-4.5z',
+  'column-type': 'M5 7.5V5h14v2.5M12 5v14M8.5 19h7',
+  'insert-left': 'M4 12h9M8.5 7.5v9M19.5 4.5v15',
+  'insert-right': 'M4.5 4.5v15M11 12h9M15.5 7.5v9',
   left: 'M19 12H5M10 7l-5 5 5 5',
   right: 'M5 12h14M14 7l5 5-5 5',
   hide: 'M3 12s3.5-6 9-6 9 6 9 6-3.5 6-9 6-9-6-9-6zM12 9.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5zM4 4l16 16',

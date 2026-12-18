@@ -16,7 +16,8 @@
 // the words' case with their kind's icon, the first field bold, the columns filling the width with + at the end, rows
 // of 34 px, a foot with + New and the count), `look="list"` as a list in columns (no numbers, bands named in capitals
 // with their count apart, the first field bold in the link's ink, rows of 36 px with a rule between); each option may
-// be given alone, and the app may draw a cell (`cell`) and give each row a menu at its end (`rowMenu`).
+// be given alone, and the app may draw a cell (`cell`) and give each row a menu at its end (`rowMenu`). In both, numbers are
+// in the words' letters from the left and a choice is a coloured tag (moonglass-209); words too long end in three dots in any.
 
 import type { ComponentChildren } from 'preact';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
@@ -32,7 +33,7 @@ import { NOTHING_PICKED, pickAll, pickClick, pickedOf, pickStretch } from '../co
 import { isKnown, linesToFill, listShows } from '../core/stands.ts';
 import type { Cell, Field, Row } from '../core/windowed.ts';
 import type { Room } from '../core/windowed.ts';
-import { firstWhole, followedTall, scrollIn, spaced, widened, windowIn } from '../core/windowed.ts';
+import { columnWidths, firstWhole, followedTall, scrollIn, spaced, widened, windowIn } from '../core/windowed.ts';
 import { CellEdit } from './celledit.tsx';
 import { Glyph } from './glyphs.tsx';
 import { IconButton, openMenuOf } from './head.tsx';
@@ -45,6 +46,7 @@ import { useRowHeight } from './scale.ts';
 import type { TableViewProps } from './tablelook.ts';
 import { ROW_BASE, TABLE_LOOKS } from './tablelook.ts';
 import { TableFoot, TableTotals } from './tabletotals.tsx';
+import { ChoiceTag } from './tagselect.tsx';
 import { useHeard } from './workbench.tsx';
 
 const NUMBER = 64;
@@ -100,6 +102,8 @@ const widthOf = (widths: readonly number[], laid: Laid) => {
   const px = laid.number + widths.reduce((a, b) => a + b, 0) + (laid.add ? ADD : 0) + toolsWidth(laid) + (laid.menu ? MENU : 0);
   return laid.fill ? `max(100%, ${px}px)` : `${px}px`;
 };
+/** A cell's words, cut with three dots where the column is narrower than they are. */
+const wordsOf = (said: string) => (said ? <span class="mg-cell-words">{said}</span> : '');
 const idOf = (label: string) => label.replace(/[^A-Za-z0-9_-]/g, '-');
 
 /**
@@ -125,6 +129,8 @@ export function TableView(props: TableViewProps) {
   const lined = props.lined ?? base.lined;
   const bands = props.bands ?? base.bands;
   const ruled = props.ruled ?? base.ruled;
+  const figures = props.figures ?? base.figures;
+  const tags = props.tags ?? base.tags;
   const laid: Laid = { number: numbers ? NUMBER : boxed ? PICKS : 0, fill, add: fill && Boolean(onAddField), tools: rowTools.length, menu: Boolean(rowMenu), pinned: !asCards && Boolean(toolsPinned) && (rowTools.length > 0 || Boolean(rowMenu)) };
   const pinnedHead = typeof toolsPinned === 'string' ? toolsPinned : '';
   useHeard((heard) => (source.listen ? source.listen(heard) : () => {}));
@@ -146,7 +152,9 @@ export function TableView(props: TableViewProps) {
   // Nothing is chosen until somebody comes to it (moonglass-208): a press on a row, or the keyboard.
   const [chosen, setChosen] = useState<number | null>(asked ?? null);
   const [col, setCol] = useState(0);
-  const [widths, setWidths] = useState(() => source.fields.map((field) => field.width ?? 140));
+  // Widths made by hand go with their column, wherever it is moved and whatever is put in beside it.
+  const [made, setMade] = useState<Readonly<Record<string, number>>>({});
+  const widths = columnWidths(source.fields, made, props.widths ?? base.widths);
   const held = asCards ? 0 : columnsHeld(widths, props.frozen ?? 0, laid.number, boxWidth);
   const [editing, setEditingNow] = useState<Editing | null>(null);
   const [draft, setDraft] = useState<Row | null>(null);
@@ -380,8 +388,8 @@ export function TableView(props: TableViewProps) {
     focusTable();
   };
 
-  /** Saves the cell being edited, and goes `how`; `stay` is the caret leaving for somewhere else. */
-  const save = async (how: 'down' | 'right' | 'left' | 'stay') => {
+  /** Saves the cell being edited, and goes `how`; `here` keeps to the cell, `stay` is the caret leaving for somewhere else. */
+  const save = async (how: 'down' | 'right' | 'left' | 'here' | 'stay') => {
     const was = edit.current;
     if (!was || busy) return;
     const field = fields[was.col]!;
@@ -398,6 +406,7 @@ export function TableView(props: TableViewProps) {
       setEditing(null);
       setSaid('');
       if (how === 'stay') return;
+      if (how === 'here') return focusTable();
       const to = afterSave({ row, col: was.col }, how, total, fields.length);
       choose(to.row, to.col);
       focusTable();
@@ -553,7 +562,7 @@ export function TableView(props: TableViewProps) {
       edge.removeEventListener('pointermove', move);
       edge.removeEventListener('pointerup', up);
       pull.letGo();
-      setWidths(now);
+      setMade((was) => ({ ...was, [fields[index]!.id]: now[index]! }));
       onWidths?.(now);
     };
     edge.addEventListener('pointermove', move);
@@ -630,6 +639,7 @@ export function TableView(props: TableViewProps) {
       data-lead={lead === 'plain' ? undefined : lead}
       data-lined={lined || undefined}
       data-ruled={ruled || undefined}
+      data-figures={figures === 'words' ? 'words' : undefined}
       data-numbers={numbers ? undefined : 'none'}
       data-picks={boxed ? every : undefined}
       data-foot={foot ? '' : undefined}
@@ -668,7 +678,7 @@ export function TableView(props: TableViewProps) {
         {fields.map((field, index) => (
           <div key={field.id} class={`mg-cell${numeric(field.kind)}${heldClass(index, held)}`} style={heldAt(index, held, true)} role="columnheader" tabIndex={headMenu ? -1 : undefined} data-menu={headMenu} data-menu-context={headMenu ? field.id : undefined} aria-haspopup={headMenu && headPress ? 'menu' : undefined} onClick={headMenu && headPress ? (event) => !(event.target as Element).closest('.mg-col-edge') && openMenuOf(event.currentTarget) : undefined}>
             {heads === 'words' && <span class="mg-head-icon">{headIcon?.(field) ?? <Glyph name={KIND_GLYPH[field.kind ?? 'text'] ?? 'kind-text'} />}</span>}
-            {heads === 'words' ? <span class="mg-head-name">{field.name}</span> : field.name}
+            {heads === 'words' ? <span class="mg-head-name">{field.name}</span> : wordsOf(field.name)}
             <span class="mg-col-edge" role="separator" aria-orientation="vertical" aria-label={`Widen ${field.name}`} onPointerDown={(event) => widen(index, event)} />
           </div>
         ))}
@@ -713,7 +723,7 @@ export function TableView(props: TableViewProps) {
                       <span class="mg-band-count">{bandCount ? bandCount(parts.count) : parts.count}</span>
                     </>
                   ) : (
-                    band
+                    wordsOf(band)
                   )}
                 </div>
                 {lines && (
@@ -813,13 +823,15 @@ export function TableView(props: TableViewProps) {
                       {under}
                     </span>
                   </span>
+                ) : typeof own === 'string' || typeof own === 'number' ? (
+                  wordsOf(String(own))
                 ) : (
                   own
                 );
                 if (open) {
                   return (
                     <div key={field.id} id={cellId(index, column)} class={classes} style={heldAt(column, held)} role="gridcell" data-label={asCards ? field.name : undefined}>
-                      <CellEdit field={field} text={editing.text} busy={busy} onText={(text) => setEditing({ ...editing, text })} onKey={onEditKey} onLeave={() => void save('stay')} />
+                      <CellEdit field={field} text={editing.text} busy={busy} onText={(text) => setEditing({ ...editing, text })} onKey={onEditKey} onLeave={() => void save('stay')} tags={tags} onPressed={() => !isNew && void save('here')} />
                     </div>
                   );
                 }
@@ -852,8 +864,10 @@ export function TableView(props: TableViewProps) {
                       <When field={field} value={value} />
                     ) : field.kind === 'link' ? (
                       <LinkedRows field={field} value={value} />
+                    ) : tags && field.kind === 'choice' && value ? (
+                      <ChoiceTag option={String(value)} tone={field.tones?.[String(value)]} />
                     ) : (
-                      shownCell(field, value)
+                      wordsOf(shownCell(field, value))
                     )}
                     {column === 0 && openButton && onOpen && !isNew && row && (
                       <button

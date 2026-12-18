@@ -20,6 +20,12 @@ export function toneOf(tag: number | string): number {
   return Number.isInteger(tag) && tag >= 0 && tag < TAG_TONES ? tag : 0;
 }
 
+/**
+ * The tone a choice's option is drawn in (moonglass-209): the one the app says for it (a tone, or another name whose tone it
+ * takes), else the one its own name comes to, so that it is the same in a table, in the row opened and in its list.
+ */
+export const choiceTone = (tones: Readonly<Record<string, number | string>> | undefined, option: string): number => toneOf(tones?.[option] ?? option);
+
 /** The tones' names, in their order: 0 the quiet grey, then the accent and the rest, as Mythwright names its kinds' colours. */
 export const TONE_NAMES = ['grey', 'accent', 'amber', 'green', 'blue', 'red', 'purple', 'rose', 'olive'] as const;
 
