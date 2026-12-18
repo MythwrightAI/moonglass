@@ -25,10 +25,13 @@ import type { Op, Rule, View } from '../core/views.ts';
 import type { Called, Picked } from '../core/picking.ts';
 import { NOTHING_PICKED } from '../core/picking.ts';
 import { ask } from '../core/cells.ts';
+import { tooltip } from '../core/tooltip.ts';
 import { isKnown, listShows } from '../core/stands.ts';
 import { changed, drafted, OPS, ruleSaid, placedBeside, viewedFields, sameRows, viewedSource, withWidth } from '../core/views.ts';
 import type { ViewEditing, ViewPart } from '../core/viewparts.ts';
 import { propertiesShown, shownSaid } from '../core/viewparts.ts';
+import type { FilterPart } from '../core/viewpick.ts';
+import { isFilterGroup, partSaid, withoutPart, withPart } from '../core/viewpick.ts';
 import { BulkBar } from './bulk.tsx';
 import type { Field, Row, TableSource } from '../core/windowed.ts';
 import { CalendarView } from './calendar.tsx';
@@ -40,6 +43,8 @@ import type { TableLookProps } from './tablelook.ts';
 import { Glide } from './glide.tsx';
 import { Glyph } from './glyphs.tsx';
 import { FindWords, IconButton, openMenuOf, ViewTabs, ViewTools } from './head.tsx';
+import type { FilterAsked } from './viewpick.tsx';
+import { FilterPick, SortPick } from './viewpick.tsx';
 
 export interface TableViewsProps {
   app: MoonGlass;
@@ -173,7 +178,7 @@ export interface ColumnMenu {
  */
 export function TableViews({ app, source, label, views: given, onViews, onOpen, today, bar = 'words', onNew, newLabel = 'New', icons, table: look, bodies, onShown, footOf, newItems, editing, columnLines, layoutLook, columnMenu, rowKey, called, totalNames, tint }: TableViewsProps) {
   // Each table's menus are its own, so two tables drawn at once never answer for each other.
-  const menus = useMemo(() => ({ column: `mg.column-${++made}`, view: `mg.view-${made}`, add: `mg.view-add-${made}`, sort: `mg.view-sort-${made}`, made: `mg.view-new-${made}`, group: `mg.view-group-${made}` }), []);
+  const menus = useMemo(() => ({ column: `mg.column-${++made}`, view: `mg.view-${made}`, add: `mg.view-add-${made}`, made: `mg.view-new-${made}`, group: `mg.view-group-${made}` }), []);
   // Where a part opened from outside the bar stands (gap 102): under the app's line, else in the bar.
   const partAnchor = useRef<Element | null>(null);
   const [properties, setProperties] = useState(false);
@@ -182,10 +187,13 @@ export function TableViews({ app, source, label, views: given, onViews, onOpen, 
   const [at, setAt] = useState(given[0]?.id ?? '');
   const [drafts, setDrafts] = useState<Record<string, View>>({});
   const [words, setWords] = useState('');
-  const [asking, setAsking] = useState<Rule | null>(null);
+  // Filter and Sort begin with the column (moonglass-223): where each stands while it is open.
+  const [asking, setAsking] = useState<FilterAsked | null>(null);
+  const [sorting, setSorting] = useState<{ field: string | null } | null>(null);
   const [renaming, setRenaming] = useState<string | null>(null);
   const [colouring, setColouring] = useState<Rule | null>(null);
   const adder = useRef<HTMLButtonElement>(null);
+  const sorter = useRef<HTMLButtonElement>(null);
   const colourer = useRef<HTMLButtonElement>(null);
   const setViews = (next: View[]) => {
     setViewsNow(next);
@@ -249,7 +257,8 @@ export function TableViews({ app, source, label, views: given, onViews, onOpen, 
     if (next.draft) setDrafts((was) => ({ ...was, [view.id]: next.draft! }));
     else setViews(views.map((one) => (one.id === view.id ? next.view : one)));
   };
-  const rules = (shown.filter?.rules ?? []).filter((one): one is Rule => 'field' in one);
+  // Its rules and its groups of them, each a chip: one left out here filtered with nothing to say so.
+  const parts = shown.filter?.rules ?? [];
   const layout: ViewLayout = source.viewed ? 'table' : (shown.layout ?? 'table');
   const { bandOf: _bandOf, ...cardLook } = layoutLook?.card ?? {};
   const shownFields = viewedFields(source.fields, shown);
@@ -329,7 +338,7 @@ export function TableViews({ app, source, label, views: given, onViews, onOpen, 
           { id: 'up', label: 'Sort ascending', ...marked('sort-up'), run: () => alter({ sorts: [{ field: id, dir: 'up' }] }) },
           { id: 'down', label: 'Sort descending', ...marked('sort-down'), run: () => alter({ sorts: [{ field: id, dir: 'down' }] }) },
           current.group === id ? { id: 'ungroup', label: 'Ungroup', ...marked('group'), run: () => alter({ group: null }) } : { id: 'group', label: `Group by ${nameOf(id)}`, ...marked('group'), run: () => alter({ group: id }) },
-          { id: 'filter', label: `Filter by ${nameOf(id)}…`, ...marked('funnel'), run: () => setAsking({ field: id, op: 'is', value: '' }) },
+          { id: 'filter', label: `Filter by ${nameOf(id)}…`, ...marked('funnel'), run: () => setAsking({ step: 'rule', field: id, back: false }) },
           ...(field && now.current.totalled
             ? [
                 {
@@ -393,7 +402,7 @@ export function TableViews({ app, source, label, views: given, onViews, onOpen, 
         ];
       },
     });
-    // As icons, + adds a view of a layout chosen, and Sort is a menu of the fields each way.
+    // As icons, + adds a view of a layout chosen.
     const add = app.menus.add({
       id: menus.add,
       title: 'New view',
@@ -410,21 +419,6 @@ export function TableViews({ app, source, label, views: given, onViews, onOpen, 
         ];
       },
     });
-    const sort = app.menus.add({
-      id: menus.sort,
-      title: 'Sort',
-      items: (): MenuItem[] => {
-        const { shown: current, change: alter } = now.current;
-        const by = current.sorts?.[0];
-        return [
-          ...fields.flatMap((one): MenuItem[] => [
-            { id: `${one.id}-up`, label: `${one.name} ascending`, checked: by?.field === one.id && by.dir === 'up', run: () => alter({ sorts: [{ field: one.id, dir: 'up' }] }) },
-            { id: `${one.id}-down`, label: `${one.name} descending`, checked: by?.field === one.id && by.dir === 'down', run: () => alter({ sorts: [{ field: one.id, dir: 'down' }] }) },
-          ]),
-          ...(current.sorts?.length ? [{ kind: 'separator' } as const, { id: 'none', label: 'Stop sorting', run: () => alter({ sorts: [] }) }] : []),
-        ];
-      },
-    });
     const group = app.menus.add({
       id: menus.group,
       title: 'Group',
@@ -436,7 +430,7 @@ export function TableViews({ app, source, label, views: given, onViews, onOpen, 
         ];
       },
     });
-    return () => (column(), tab(), add(), sort(), group());
+    return () => (column(), tab(), add(), group());
   }, [app]);
 
   // The view's parts opened from outside its bar (gap 102), on the view shown and its draft.
@@ -445,29 +439,38 @@ export function TableViews({ app, source, label, views: given, onViews, onOpen, 
     partAnchor.current = anchor;
     const box = (anchor ?? adder.current)?.getBoundingClientRect();
     const at = box ? { left: box.left, top: box.top, width: box.width, height: box.height } : { x: 0, y: 0 };
-    if (part === 'filter') return (setAsking({ field: fields[0]?.id ?? '', op: 'is', value: '' }), true);
+    if (part === 'filter') return (setAsking({ step: 'columns' }), true);
+    if (part === 'sort') return (setSorting({ field: null }), true);
     if (part === 'properties') return (setProperties(true), true);
-    return app.menus.show(part === 'sort' ? menus.sort : menus.group, at, null, byKeys, anchor ? { wide: Math.round(at.width ?? 0), checks: 'end' } : {});
+    return app.menus.show(menus.group, at, null, byKeys, anchor ? { wide: Math.round(at.width ?? 0), checks: 'end' } : {});
   };
   useEffect(() => editing?.attach((part, anchor, byKeys) => openPart.current(part, anchor, byKeys)), [editing]);
   const counted = propertiesShown(fields, shown);
 
-  const addRule = (rule: Rule) => {
-    change({ filter: { join: shown.filter?.join ?? 'all', rules: [...(shown.filter?.rules ?? []), rule] } });
-    setAsking(null);
-  };
+  // Each closes with the keyboard back on what opened it: a line of the app's, a group's chip, or the button in the bar.
+  const anchorOf = (button: HTMLElement | null) => (partAnchor.current as HTMLElement | null) ?? button;
+  const askAway = () => (anchorOf(adder.current)?.focus(), (partAnchor.current = null), setAsking(null));
+  const sortAway = () => (anchorOf(sorter.current ?? adder.current)?.focus(), (partAnchor.current = null), setSorting(null));
+  const putPart = (part: FilterPart, at: number | null) => (change({ filter: withPart(shown.filter, part, at) }), askAway());
+  const markOf = (field: Field) => columnMenu?.mark?.(field) ?? KIND_GLYPH[field.kind ?? 'text'] ?? 'kind-text';
   const chips = (
     <>
-    {rules.map((rule, i) => (
-      <span key={`${rule.field}-${i}`} class="mg-views-chip">
-        {ruleSaid(rule, fields)}
-        <button type="button" aria-label={`Remove the rule ${ruleSaid(rule, fields)}`} onClick={() => change({ filter: { join: shown.filter?.join ?? 'all', rules: rules.filter((_, k) => k !== i) } })}>
+    {parts.map((part, i) => (
+      <span key={`${isFilterGroup(part) ? 'group' : part.field}-${i}`} class="mg-views-chip">
+        {isFilterGroup(part) ? (
+          <button type="button" class="mg-views-chip-word mg-views-chip-group" aria-haspopup="dialog" aria-expanded={false} {...tooltip(partSaid(part, fields))} onClick={(event) => ((partAnchor.current = event.currentTarget), setAsking({ step: 'group', group: part, at: i, back: false }))}>
+            {partSaid(part, fields)}
+          </button>
+        ) : (
+          partSaid(part, fields)
+        )}
+        <button type="button" aria-label={`Remove the ${isFilterGroup(part) ? 'group' : 'rule'} ${partSaid(part, fields)}`} onClick={() => change({ filter: withoutPart(shown.filter, i) })}>
           ×
         </button>
       </span>
     ))}
-    {rules.length > 1 && (
-      <button type="button" class="mg-views-join" onClick={() => change({ filter: { join: shown.filter?.join === 'any' ? 'all' : 'any', rules } })}>
+    {parts.length > 1 && (
+      <button type="button" class="mg-views-join" onClick={() => change({ filter: { join: shown.filter?.join === 'any' ? 'all' : 'any', rules: parts } })}>
         {shown.filter?.join === 'any' ? 'Any of these' : 'All of these'}
       </button>
     )}
@@ -547,14 +550,14 @@ export function TableViews({ app, source, label, views: given, onViews, onOpen, 
           {/* A body the app draws is the app's whole: the rows' tools are not its. */}
           {!own && (
             <>
-              <IconButton label="Filter" icon="filter" buttonRef={adder} count={rules.length} pressed={asking !== null} onPress={() => setAsking({ field: fields[0]?.id ?? '', op: 'is', value: '' })} />
-              <IconButton label="Sort" icon="sort" menu={menus.sort} count={shown.sorts?.length} />
+              <IconButton label="Filter" icon="filter" buttonRef={adder} count={parts.length} open={asking !== null && !partAnchor.current} onPress={() => ((partAnchor.current = null), setAsking({ step: 'columns' }))} />
+              <IconButton label="Sort" icon="sort" buttonRef={sorter} count={shown.sorts?.length} open={sorting !== null && !partAnchor.current} onPress={() => ((partAnchor.current = null), setSorting({ field: null }))} />
               <FindWords label={label} words={words} onWords={setWords} open={finding} onOpen={setFinding} />
               {choices}
             </>
           )}
         </ViewTools>
-        {!own && (rules.length > 0 || (shown.sorts ?? []).length > 0 || shown.group || (!tint && (shown.colours ?? []).length > 0)) && <div class="mg-views-chips">{chips}</div>}
+        {!own && (parts.length > 0 || (shown.sorts ?? []).length > 0 || shown.group || (!tint && (shown.colours ?? []).length > 0)) && <div class="mg-views-chips">{chips}</div>}
       </>
     ) : (
       <>
@@ -600,7 +603,7 @@ export function TableViews({ app, source, label, views: given, onViews, onOpen, 
       <div class="mg-views-tools">
         <input spellcheck={false} class="mg-input mg-views-search" type="search" placeholder="Search" aria-label={`Search ${label}`} value={words} onInput={(event) => setWords(event.currentTarget.value)} />
         {chips}
-        <button ref={adder} type="button" class="mg-views-filter" onClick={() => setAsking({ field: fields[0]?.id ?? '', op: 'is', value: '' })}>
+        <button ref={adder} type="button" class="mg-views-filter" aria-haspopup="dialog" aria-expanded={false} onClick={() => ((partAnchor.current = null), setAsking({ step: 'columns' }))}>
           + Filter
         </button>
         <button ref={colourer} type="button" class="mg-views-filter" onClick={() => setColouring({ field: fields[0]?.id ?? '', op: 'is', value: '' })}>
@@ -640,8 +643,11 @@ export function TableViews({ app, source, label, views: given, onViews, onOpen, 
           </button>
         </div>
       )}
-      <Popover open={asking !== null} anchor={() => (partAnchor.current as HTMLElement | null) ?? adder.current} close={() => ((partAnchor.current = null), setAsking(null))} label="A filter's rule" class="mg-views-rule">
-        {asking && <RuleEditor rule={asking} fields={fields.map((one) => ({ value: one.id, label: one.name }))} onDone={addRule} onCancel={() => setAsking(null)} />}
+      <Popover open={asking !== null} anchor={() => anchorOf(adder.current)} close={() => ((partAnchor.current = null), setAsking(null))} label="Filter" class="mg-view-pick">
+        {asking && <FilterPick asking={asking} fields={fields} markOf={markOf} onAsk={setAsking} onDone={putPart} onClose={askAway} />}
+      </Popover>
+      <Popover open={sorting !== null} anchor={() => anchorOf(sorter.current ?? adder.current)} close={() => ((partAnchor.current = null), setSorting(null))} label="Sort" class="mg-view-pick">
+        {sorting && <SortPick asking={sorting} fields={fields} markOf={markOf} sorts={shown.sorts} onAsk={setSorting} onDone={(sorts) => (change({ sorts }), sortAway())} onClose={sortAway} />}
       </Popover>
       <Popover open={properties} anchor={() => (partAnchor.current as HTMLElement | null) ?? adder.current} close={() => ((partAnchor.current = null), setProperties(false))} label="Property visibility" class="mg-views-properties">
         {properties && (
@@ -707,7 +713,7 @@ export function TableViews({ app, source, label, views: given, onViews, onOpen, 
   );
 }
 
-/** A rule being made: its column, how it compares, and the value (none for empty or not). */
+/** A rule a colour is given by: its column, how it compares, and the value (none for empty or not). */
 function RuleEditor({ rule, fields, onDone, onCancel, children }: { rule: Rule; fields: { value: string; label: string }[]; onDone: (rule: Rule) => void; onCancel: () => void; children?: ComponentChildren }) {
   const [now, setNow] = useState(rule);
   const value = useRef<HTMLInputElement>(null);

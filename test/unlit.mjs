@@ -63,7 +63,17 @@ try {
   const grid = '.mg-view:not([hidden]) .mg-table[data-look="grid"]';
   await page.waitForSelector(`${grid} .mg-row`);
   await viewOpened(page);
-  await tried("a table's Sort", '.mg-view:not([hidden]) .mg-viewtools button[aria-label^="Sort"]');
+  // A table's Sort lists its columns under a box to type in: the same rule.
+  await page.click('.mg-view:not([hidden]) .mg-viewtools button[aria-label^="Sort"]');
+  const offer = '.mg-view-pick:not([data-presence="leaving"]) .mg-find-offer';
+  await page.waitForSelector(offer);
+  const offered = () => page.evaluate((offer) => [...document.querySelectorAll(offer)].findIndex((one) => one.getAttribute('aria-selected') === 'true'), offer);
+  const before = await offered();
+  await page.keyboard.press('ArrowDown');
+  await page.waitForSelector(`${offer}[aria-selected="true"]`, { timeout: 3000 }).catch(() => {});
+  said(before === -1 && (await offered()) === 0, "a table's Sort opens with nothing lit by a press, and the first ↓ lights its first column");
+  await page.keyboard.press('Escape');
+  await page.waitForSelector('.mg-view-pick', { state: 'detached', timeout: 5000 });
   const rows = () => page.evaluate((grid) => [...document.querySelectorAll(`${grid} .mg-table-rows .mg-row`)].map((one, at) => (one.querySelector('.mg-at') ? at : -1)).filter((at) => at >= 0).join(), grid);
   const marked = () => page.evaluate((grid) => new Set([...document.querySelectorAll(`${grid} .mg-table-rows .mg-row:not(.mg-row-new)`)].slice(0, 4).map((one) => getComputedStyle(one).backgroundColor + getComputedStyle(one).boxShadow)).size, grid);
   await page.mouse.move(2, 2);

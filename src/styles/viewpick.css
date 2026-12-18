@@ -1,0 +1,108 @@
+/*
+ * What a view's Filter and Sort open (moonglass-223, `src/preact/viewpick.tsx`), measured on the classic client's picture: a
+ * box 260 px wide and 8 px in, the box to type in 28 px tall, a column a line of 31 px with its mark in the faint ink, and
+ * what is not a column 10 px under them in the dim ink. What is asked of the column picked stands in the same box.
+ */
+.mg-popup.mg-view-pick {
+  box-sizing: border-box;
+  width: min(260px, calc(100vw - 24px));
+  padding: 8px;
+}
+
+/* A group of rules takes the room its three boxes a line need, and scrolls where a window is short. */
+.mg-popup.mg-view-pick:has(> .mg-view-group) {
+  width: min(600px, calc(100vw - 24px));
+  max-height: calc(100vh - 24px);
+  overflow: auto;
+}
+
+.mg-view-pick .mg-find-offers-box {
+  height: calc(28px * var(--mg-tall));
+}
+
+.mg-view-pick .mg-find-offer {
+  min-height: calc(31px * var(--mg-tall));
+  padding-top: 0;
+  padding-bottom: 0;
+}
+
+.mg-view-pick .mg-find-offer[data-offer^='+'] {
+  color: var(--mg-dim);
+}
+
+.mg-view-pick .mg-find-offer:not([data-offer^='+']) + .mg-find-offer[data-offer^='+'] {
+  margin-top: 10px;
+}
+
+.mg-view-picked,
+.mg-view-picked-rule,
+.mg-view-group {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+
+.mg-view-picked-head,
+.mg-view-picked-ways > button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  min-height: calc(31px * var(--mg-tall));
+  padding: 0 8px;
+  border: 0;
+  border-radius: var(--mg-radius);
+  background: transparent;
+  color: var(--mg-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.mg-view-picked-head {
+  font-weight: 600;
+}
+
+.mg-view-picked-head > span,
+.mg-view-picked-ways span {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mg-view-picked-head .mg-icon,
+.mg-view-picked-ways .mg-icon {
+  flex: none;
+  width: calc(14px * var(--mg-size));
+  height: calc(14px * var(--mg-size));
+  color: var(--mg-faint);
+}
+
+.mg-view-picked-head:is(:hover, :focus-visible),
+.mg-view-picked-ways > button:is(:hover, :focus-visible) {
+  background: var(--mg-switch-off, var(--mg-raised-solid));
+}
+
+.mg-view-picked-ways {
+  display: grid;
+}
+
+.mg-view-picked-rule :is(.mg-input, .mg-select) {
+  box-sizing: border-box;
+  width: 100%;
+}
+
+.mg-view-picked-rule > .mg-button,
+.mg-view-group-foot {
+  justify-self: end;
+}
+
+/* A group as a chip: its words, however many, on one line, pressed to change it. */
+.mg-views-chip .mg-views-chip-group {
+  max-width: 360px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

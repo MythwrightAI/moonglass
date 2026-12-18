@@ -134,6 +134,8 @@ try {
   await page.locator(`${view} .mg-viewtabs-add`).click();
   await waitMenu();
   const kinds = await menuItems();
+  // Opened by a press no line is lit: the first ↓ is Table, the third List (moonglass-208).
+  await page.keyboard.press('ArrowDown');
   await page.keyboard.press('ArrowDown');
   await page.keyboard.press('ArrowDown');
   await page.keyboard.press('Enter');
@@ -152,23 +154,27 @@ try {
   said(relaid.layout === 'table' && relaid.icon, `the tab's menu changes its layout to a ${relaid.layout}, its icon with it`);
   await page.locator(`${view} .mg-viewtab`).first().click();
 
-  // Sort is a menu of the fields each way; Filter asks for a rule, counted on its icon.
+  // Sort asks for the column, then which way; Filter the column, then its rule, counted on its icon (moonglass-223).
+  const pick = '.mg-view-pick:not([data-presence="leaving"])';
   const first = () => page.evaluate((view) => document.querySelector(`${view} .mg-table .mg-row[aria-rowindex="2"] [role="gridcell"]`)?.textContent, view);
   await page.locator(`${view} .mg-viewtools [aria-label="Sort"]`).click();
-  await waitMenu();
-  const sorts = await menuItems();
+  await page.waitForSelector(`${pick} .mg-find-offer`);
+  const sorts = await page.evaluate((pick) => [...document.querySelectorAll(`${pick} .mg-find-offer-title`)].map((one) => one.textContent), pick);
   await page.keyboard.press('ArrowDown');
   await page.keyboard.press('Enter');
-  await menuGone();
+  await page.waitForFunction(() => document.activeElement?.matches('.mg-view-picked-ways button'), null, { timeout: 3000 }).catch(() => {});
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('Enter');
+  await page.waitForSelector('.mg-view-pick', { state: 'detached', timeout: 3000 }).catch(() => {});
   await page.waitForFunction((view) => document.querySelector(`${view} .mg-table .mg-row[aria-rowindex="2"] [role="gridcell"]`)?.textContent === 'Weld seams on the sills', view, { timeout: 3000 }).catch(() => {});
   const sortedFirst = await first();
   await page.locator(`${view} .mg-viewtools [aria-label="Filter"]`).click();
-  await page.waitForSelector('.mg-views-rule-form input', { timeout: 3000 }).catch(() => {});
-  await page.locator('.mg-views-rule-form input').fill('Doors close flush');
-  await page.locator('.mg-views-rule-form input').press('Enter');
+  await page.click(`${pick} .mg-find-offer:has-text("Title")`);
+  await page.locator(`${pick} .mg-view-picked-value input`).fill('Doors close flush');
+  await page.locator(`${pick} .mg-view-picked-value input`).press('Enter');
   await page.waitForFunction((view) => document.querySelectorAll(`${view} .mg-table .mg-row`).length === 1, view, { timeout: 3000 }).catch(() => {});
   const filtered = await page.evaluate((view) => ({ rows: document.querySelectorAll(`${view} .mg-table .mg-row`).length, count: document.querySelector(`${view} [aria-label="Filter"] .mg-icon-count`)?.textContent, chips: document.querySelectorAll(`${view} .mg-views-chips .mg-views-chip`).length }), view);
-  said(sorts[0] === 'Title ascending' && sorts[1] === 'Title descending' && sortedFirst === 'Weld seams on the sills', `Sort's menu (${sorts.slice(0, 2).join(', ')}…) sorts (${sortedFirst} first)`);
+  said(sorts.join() === 'Title,Station,Result,Due' && sortedFirst === 'Weld seams on the sills', `Sort's columns (${sorts.join(', ')}), then its way, sort (${sortedFirst} first)`);
   said(filtered.rows === 1 && filtered.count === '1' && filtered.chips === 2, `Filter asks for a rule, counted on its icon (${filtered.count}), the rule and the sort as chips under the tools (${filtered.chips}), ${filtered.rows} row left`);
   // The app told the view shown, its draft with the rule, and the foot counts what that view holds (63).
   await page.waitForFunction(() => window.moonglassInspectionsShown === 'All:1', null, { timeout: 3000 }).catch(() => {});

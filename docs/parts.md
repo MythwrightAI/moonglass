@@ -319,6 +319,9 @@ const views: View[] = [
   columns and their order, and whether it is shared.
 - The views as tabs, each with its menu (rename, duplicate, share or keep, remove), + for a new one; a search; chips
   for the rules (+ Filter adds one, × takes it away, all or any), the sorts (a click turns one round) and the group.
+- Filter and Sort begin with the column (moonglass-223): a list of them under a box to type in, each with its kind's mark or the one
+  `columnMenu.mark` says, then the rule or which way; Esc goes back a step. "Add a filter group" opens a `FilterBuilder`, and a
+  group is a chip that says it (`partSaid`) and opens it again.
 - A column's head has a menu: sort, group by it or ungroup, filter by it, move it, hide it, show every column.
 - A change to a shared view is a draft for you only, with a bar to Reset or Save for everyone (`changed`, `drafted`).
 - Pure: `keeps`, `matchesFilter`, `searched`, `sortRows`, `viewedRows`, `viewedFields`, `ruleSaid`, and
@@ -357,12 +360,13 @@ editing.open('filter', settingsLine);   // 'properties', 'filter', 'sort' or 'gr
 
 - An app's own Settings opens a part of the view shown under its line, on the same view and its draft, so what is
   chosen there is a chip under the view at once: Property visibility (a switch for each property, the first kept),
-  Filter (a rule), Sort and Group (menus, as wide as the line where one is given, the chosen checked at the right).
+  Filter and Sort (the columns first, moonglass-223) and Group (a menu, as wide as the line where one is given, the chosen checked
+  at the right).
 - `propertiesShown(fields, view)`, said by `shownSaid` ("3 of 5 shown"), counts every column but the first, as
   Mythwright's Settings do: a table's own columns an app gives as fields count as any ("0 of 4 shown" for a table of
   one field and its four stamps hidden).
 
-`test/views.test.ts`, `test/viewparts.test.ts`; `test/views.mjs`, `test/viewparts.mjs` (the shot `line-choices`). The
+`test/views.test.ts`, `test/viewparts.test.ts`, `test/viewpick.test.ts`; `test/views.mjs`, `test/viewpick.mjs`, `test/viewparts.mjs` (the shot `line-choices`). The
 demo's Orders, and the Inspections' gear (Property visibility, Filter, Sort, Group).
 
 ## Motion: what the app says

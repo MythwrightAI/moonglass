@@ -63,19 +63,22 @@ try {
 
   // Filter from the gear: its rule under the gear, a chip under the view.
   await fromGear('Filter');
-  await page.waitForSelector('.mg-views-rule');
-  const ruleUnder = await page.evaluate((gear) => document.querySelector('.mg-views-rule').getBoundingClientRect().top >= document.querySelector(gear).getBoundingClientRect().bottom - 1, gear);
-  await page.locator('.mg-views-rule input').last().fill('Body');
-  await page.locator('.mg-views-rule button:has-text("Add")').click().catch(() => page.keyboard.press('Enter'));
+  const pick = '.mg-view-pick:not([data-presence="leaving"])';
+  await page.waitForSelector(`${pick} .mg-find-offer`);
+  const ruleUnder = await page.evaluate((gear) => document.querySelector('.mg-view-pick:not([data-presence="leaving"])').getBoundingClientRect().top >= document.querySelector(gear).getBoundingClientRect().bottom - 1, gear);
+  await page.click(`${pick} .mg-find-offer >> nth=0`);
+  await page.locator(`${pick} .mg-view-picked-value input`).fill('Body');
+  await page.locator(`${pick} button:has-text("Add")`).click();
   await frame();
   const chips = await page.$$eval(`${view} .mg-views-chip`, (all) => all.map((one) => one.textContent));
   said(ruleUnder && chips.some((one) => one.includes('Body')), `a filter written from the gear stands under it and is a chip under the view (${chips.join(', ')})`);
 
-  // Sort and Group from the gear: their menus under it, what is chosen there marked on the view.
+  // Sort and Group from the gear: under it, what is chosen there marked on the view.
   await fromGear('Sort');
-  await page.waitForSelector(`${menuOpen} .mg-menu-item`);
-  const sortItems = await page.$$eval(`${menuOpen} .mg-menu-item`, (all) => all.map((one) => one.textContent));
-  await page.click(`${menuOpen} .mg-menu-item >> nth=1`);
+  await page.waitForSelector(`${pick} .mg-find-offer`);
+  const sortItems = await page.$$eval(`${pick} .mg-find-offer`, (all) => all.map((one) => one.textContent));
+  await page.click(`${pick} .mg-find-offer >> nth=0`);
+  await page.click(`${pick} .mg-view-picked-ways button:has-text("Descending")`);
   await frame();
   await fromGear('Group');
   await page.waitForSelector(`${menuOpen} .mg-menu-item`);

@@ -74,10 +74,15 @@ try {
   // + Filter adds a rule; its chip's × takes it away.
   await page.click('.mg-views-filter');
   await page.waitForTimeout(250);
-  await page.click('.mg-views-rule .mg-select >> nth=0');
-  await page.click('.mg-listbox [role="option"]:has-text("Dealer")');
-  await page.fill('.mg-views-rule input[aria-label="Value"]', 'Oslo');
-  await page.click('.mg-views-rule button:has-text("Add")');
+  await page.click('.mg-view-pick .mg-find-offer:has-text("Dealer")');
+  await page.waitForSelector('.mg-view-picked-value');
+  // A choice's value is one of its own, words are typed.
+  if (await page.locator('.mg-view-picked-value input').count()) await page.fill('.mg-view-picked-value input', 'Oslo');
+  else {
+    await page.click('.mg-view-picked-value .mg-select');
+    await page.click('.mg-listbox [role="option"]:has-text("Oslo")');
+  }
+  await page.click('.mg-view-pick button:has-text("Add")');
   await page.waitForTimeout(300);
   const filtered = await count();
   const oslo = await column('Dealer');
