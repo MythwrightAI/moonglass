@@ -97,12 +97,12 @@ The Effects panel lists what `effects` and `transitions` name, in their order; `
 { "effects": ["warm", "punch", "faded"], "transitions": ["dissolve", "dip-black"], "transitionSeconds": 0.5 }
 ```
 
-**image-editor**: `document` (`{ "name": "poster.psd", "width": 1600, "height": 1000 }`), `swatches` (colours beside
+**image-editor**: `document` (`{ "name": "poster", "width": 1600, "height": 1000 }`), `swatches` (colours beside
 the brush), `sample` (the sample picture's layers, or one blank layer), and three lists:
 
 - `tools`: the rail, in order, each with the key image editors give it. `move` (V), `marquee` (M), `lasso` (L, a
   freehand selection), `wand` (W, the magic wand: like colours round a click, `{` and `}` change its tolerance),
-  `crop` (C: handles, Enter applies, Esc cancels, Alt+Shift+C takes the crop away), `brush` (B), `eraser` (E),
+  `crop` (C: handles, Enter applies and gives back the tool before it, Esc cancels, Alt+Shift+C takes the crop away), `brush` (B), `eraser` (E),
   `shapes` (U), `text` (T: a click places a text layer, typed in place), `eyedropper` (I), `hand` (H) and `zoom` (Z).
   All twelve by default; a tool left out has no key either.
 - `adjustments`: the sliders the Adjustments panel shows, in order, of `brightness`, `contrast`, `exposure`,

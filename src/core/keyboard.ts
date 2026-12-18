@@ -16,7 +16,14 @@ function modalOpenOutside(target: Element | null): boolean {
   return modal !== null && !(target && modal.contains(target));
 }
 
-const BUTTONS = 'button, summary, [role="button"], [role="menuitem"], [role="menuitemcheckbox"], [role="menuitemradio"], [role="switch"], [role="checkbox"], [role="radio"], [role="tab"], input[type="checkbox"], input[type="radio"]';
+/** Whether text is typed into what has the keyboard: a text box, a text area, an editable page; not a slider, a checkbox or a button. */
+export function typesText(at: Element | null): boolean {
+  if (!at) return false;
+  if ((at as HTMLElement).isContentEditable || at.tagName === 'TEXTAREA') return true;
+  return at.tagName === 'INPUT' && !['range', 'checkbox', 'radio', 'button'].includes((at as HTMLInputElement).type);
+}
+
+const BUTTONS = 'button, summary, input[type="button"], [role="button"], [role="menuitem"], [role="menuitemcheckbox"], [role="menuitemradio"], [role="switch"], [role="checkbox"], [role="radio"], [role="tab"], input[type="checkbox"], input[type="radio"]';
 const LISTS = 'select, [role="listbox"], [role="option"], [role="menu"], [role="combobox"], [role="tree"], [role="treeitem"]';
 const MOVES = ['up', 'down', 'left', 'right', 'home', 'end', 'pageup', 'pagedown'];
 

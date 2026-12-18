@@ -11,7 +11,7 @@ import { MoonGlass } from '../core/app.ts';
 import type { Binding } from '../core/commands.ts';
 import { keysOf } from '../core/commands.ts';
 import { groupOf } from '../core/dock.ts';
-import { usesPress } from '../core/keyboard.ts';
+import { typesText, usesPress } from '../core/keyboard.ts';
 import { keptStore } from '../core/kept.ts';
 import type { TemplateInfo, TemplateLayout, TemplateOptions } from '../core/templates.ts';
 import { layoutOf, optionsOf, readLayout, startingDock } from '../core/templates.ts';
@@ -118,7 +118,8 @@ export const TEMPLATE_TOUR_WORD = 'moonglass';
 /** The keys going round dark, light and following the system in every template. */
 export const APPEARANCE_KEYS = 'alt+shift+l';
 
-const typing = (at: Element | null) => Boolean(at && (at.tagName === 'INPUT' || at.tagName === 'TEXTAREA' || at.tagName === 'SELECT' || (at as HTMLElement).isContentEditable));
+/** Whether an editor's own keys are left alone: text is typed there, or a choice from a list is being made. */
+const typing = (at: Element | null) => typesText(at) || at?.tagName === 'SELECT';
 
 const slug = (text: string) => text.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'command';
 
@@ -159,7 +160,8 @@ export function mountTemplate<O extends TemplateOptions>(template: Template<O>, 
   };
   // Keys an editor binds to its own work (undo, delete, a format) are heard only where nothing is being typed, so
   // Ctrl+Z in a box undoes the typing and Ctrl+Backspace deletes a word, not a layer; and never in place of what has the
-  // keyboard: Space presses the button that has it, and a letter goes to a list's line.
+  // keyboard: Space presses the button that has it, and a letter goes to a list's line. A slider keeps the arrows, Home, End
+  // and the page keys, and no more: one just moved leaves Enter, Undo and the letters to the editor (moonglass-186).
   app.contexts.add({ id: 'not-typing', name: 'Not typing in a box', depth: 1, applies: (at, press) => !typing(at) && !(press && usesPress(at, press)) });
   const kit: Kit = { say: words.say, bind, code: mount.code };
   const parts = template.parts(app, options, kit);

@@ -4,11 +4,12 @@
 
 import type { MoonGlass } from '../core/app.ts';
 import { Holds, keysSaid, pressOf, takenKeys } from '../core/commands.ts';
+import { typesText } from '../core/keyboard.ts';
 import { tellOnce } from './developing.ts';
 import { mac } from './palette.tsx';
 
 /** Whether what has the keyboard is typed in. */
-export const typingIn = (at: EventTarget | null): boolean => at instanceof HTMLElement && (at.isContentEditable || at.tagName === 'TEXTAREA' || (at.tagName === 'INPUT' && !['range', 'checkbox', 'radio', 'button'].includes((at as HTMLInputElement).type)));
+export const typingIn = (at: EventTarget | null): boolean => at instanceof HTMLElement && typesText(at);
 
 /** Says, in a build for working on, which of the kit's keys an app has bound to something of its own without saying so. */
 function tellTaken(app: MoonGlass): void {

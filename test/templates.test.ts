@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { groupOf, move, resize, views } from '../src/core/dock.ts';
 import type { TemplateInfo } from '../src/core/templates.ts';
 import { boxesOf, findTemplates, layoutOf, optionsOf, readLayout, startingDock, thumbnailSvg } from '../src/core/templates.ts';
-import { ADJUSTMENT_IDS, imageInfo, TOOL_IDS, TOOLS } from '../src/templates/image/info.ts';
+import { ADJUSTMENT_IDS, imageInfo, TOOL_IDS, toolAfterCrop, TOOLS } from '../src/templates/image/info.ts';
 import { fillsOf, sheetInfo } from '../src/templates/sheet/info.ts';
 import { EFFECTS, entering, listed, TRANSITIONS, videoInfo } from '../src/templates/video/info.ts';
 
@@ -81,6 +81,18 @@ test('every tool has its own key, and every adjustment, effect and transition li
   assert.deepEqual(listed(EFFECTS, videoInfo.defaults.effects).map((one) => one.id), videoInfo.defaults.effects);
   assert.deepEqual(listed(TRANSITIONS, ['wipe', 'nope', 'dissolve']).map((one) => one.id), ['wipe', 'dissolve']);
   assert.equal(listed(TRANSITIONS, undefined).length, TRANSITIONS.length);
+});
+
+test('a crop applied gives back the tool in hand before it, else one there is that is not Crop', () => {
+  assert.equal(toolAfterCrop(TOOL_IDS, 'lasso'), 'lasso');
+  assert.equal(toolAfterCrop(TOOL_IDS, null), 'move', 'Crop the first tool chosen');
+  assert.equal(toolAfterCrop(TOOL_IDS, 'crop'), 'move');
+  assert.equal(toolAfterCrop(['crop', 'text'], 'brush'), 'text', 'one that is not in the rail is never chosen');
+  assert.equal(toolAfterCrop(['crop'], null), null);
+});
+
+test("the sample picture is named with no other product's kind of file", () => {
+  assert.equal(imageInfo.defaults.document.name, 'harbour-dusk');
 });
 
 test("a clip's transition runs over its first seconds, or half the clip where that is shorter", () => {

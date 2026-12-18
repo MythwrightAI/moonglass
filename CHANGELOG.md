@@ -4,6 +4,19 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.253.0 (2026-12-18)
+
+- **An editor's own keys are heard with a slider holding the keyboard** (moonglass-186): in an app drawn by `mountTemplate`,
+  keys bound in `not-typing` (Enter, Undo, letters) did nothing once a slider, a checkbox or a radio had been used, as if
+  text were typed there. A slider keeps the arrows, Home, End and the page keys; a checkbox and a radio Space and Enter.
+  One rule says where text is typed, `typesText` in `core/keyboard.ts`, for the keys, the places and the templates.
+- **The image editor template: a crop applied is seen at once** (moonglass-186). Enter or Apply gives back the tool in hand
+  before Crop (`toolAfterCrop`), the picture fitted as it was cropped and its size said; it went on showing the whole
+  picture under the crop's box. A crop undone, done again or taken away is fitted too. The status line and Properties say
+  the size of what is kept, not the document's.
+- Its sample picture is named `harbour-dusk`, with no other product's kind of file, and so is the example in
+  `docs/templates.md`.
+
 ## 0.252.0 (2026-12-18)
 
 - **A block's grip is drawn in a margin from 18 px up** (moonglass-187; decision 0194, proposed, superseding one point of

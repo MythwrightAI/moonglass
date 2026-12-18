@@ -1,7 +1,7 @@
 // The image editor's canvas: the document on a pasteboard, zoomed and panned with the keys and gestures every surface
 // has (decision 0005), and the tools: Move drags the active layer, the Brush and the Eraser paint on it, the Marquee
 // selects a box, the Lasso a freehand shape, the Magic wand the like colours round a click, Crop a box by its handles
-// (Enter applies it, Esc puts it back), Shapes draws a rectangle, an ellipse or a line, Text places an editable text
+// (Enter applies it and gives back the tool before it, Esc puts it back), Shapes draws a rectangle, an ellipse or a line, Text places an editable text
 // layer, the Eyedropper picks a colour, the Hand pans, Zoom zooms where it is clicked (Alt to zoom out). It draws in the
 // app's frames, only when something changed, and the composite only when the picture did.
 
@@ -14,6 +14,7 @@ import { navigate, roomOf, underBody } from '../../nav/index.ts';
 import { fitInRoom } from '../../core/room.ts';
 import type { Handle, Point, Selection } from '../../core/selecting.ts';
 import { boxFrom, handleAt, handleNear, HANDLES, resizeBox } from '../../core/selecting.ts';
+import { toolAfterCrop } from './info.ts';
 import type { ImageModel, Rect } from './model.ts';
 import { dab } from './paint.ts';
 
@@ -320,7 +321,11 @@ export function canvasSurface(app: MoonGlass, model: ImageModel, status: (now: C
         const box = cropping;
         cropping = null;
         const done = box ? model.applyCrop(box) : false;
-        fit();
+        // Applied, it is seen at once: the tool before Crop is given back, and leaving Crop fits what is kept.
+        const next = done ? toolAfterCrop(app.tools.list().map((one) => one.id), beforeCrop) : null;
+        if (next) app.useTool(next);
+        else fit();
+        if (done && box) say(`Cropped to ${box.width} × ${box.height} px`);
         return done;
       },
       cancel: () => {
@@ -331,9 +336,12 @@ export function canvasSurface(app: MoonGlass, model: ImageModel, status: (now: C
       },
     };
     let toolWas = tool();
+    /** The tool in hand as Crop was chosen. */
+    let beforeCrop: string | null = null;
     const untoolFit = app.listen(() => {
       // Choosing Crop shows the whole document to crop from; leaving it shows the crop again.
       if ((tool() === 'crop') !== (toolWas === 'crop')) {
+        if (tool() === 'crop') beforeCrop = toolWas;
         cropping = null;
         fit();
       }
@@ -341,7 +349,15 @@ export function canvasSurface(app: MoonGlass, model: ImageModel, status: (now: C
       toolWas = tool();
     });
     const unframe = app.frames.onFrame(draw);
-    const unlisten = model.listen(app.frames.invalidate);
+    // A crop undone, done again or taken away shows another part of the document: it is fitted anew.
+    const framed = () => Object.values(model.frame).join(' ');
+    let frameWas = framed();
+    const unlisten = model.listen(() => {
+      const now = framed();
+      if (now !== frameWas && tool() !== 'crop') fit();
+      frameWas = now;
+      app.frames.invalidate();
+    });
     const untool = app.listen(app.frames.invalidate);
     const unnavigate = navigate(app, into, {
       zoomBy: (factor, at) => look(zoomAbout(view, factor, at ?? middle(), { min: 0.02, max: 32 })),

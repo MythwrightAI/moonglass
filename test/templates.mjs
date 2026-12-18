@@ -263,7 +263,15 @@ async function image() {
   await page.waitForTimeout(300);
   const brighter = await pixel(Math.round(host.width / 2), Math.round(host.height / 2));
   said(brighter[0] + brighter[1] + brighter[2] > centre[0] + centre[1] + centre[2] + 20, `image: Exposure brightens the picture (${centre} became ${brighter})`);
+  // The slider still has the keyboard: the editor's own keys are heard all the same (moonglass-186).
+  const exposure = () => slider.inputValue();
+  const moved = await exposure();
+  await page.keyboard.press('Control+z');
+  await page.waitForFunction(([x, y, was]) => [...document.querySelector('.ic-canvas').getContext('2d').getImageData(x, y, 1, 1).data].slice(0, 3).join() !== was, [Math.round(host.width / 2) + host.ox, Math.round(host.height / 2) + host.oy, brighter.join()], { timeout: 5000 }).catch(() => {});
+  const undone = await exposure();
   await page.keyboard.press('Alt+r');
+  await page.waitForFunction(() => Number(document.querySelector('[data-view="adjustments"] input[type="range"]').value) === 0, null, { timeout: 5000 }).catch(() => {});
+  said(Number(moved) > 0 && Number(undone) < Number(moved) && Number(await exposure()) === 0 && (await pixel(Math.round(host.width / 2), Math.round(host.height / 2))).join() === centre.join(), `image: with the slider just moved holding the keyboard, Ctrl+Z undoes it (${moved}, then ${undone}) and Alt+R puts the adjustments back (${await exposure()})`);
 
   // Layers: select the one below, move it up, hide it.
   await page.click('[role="tab"]:has-text("Layers")');
@@ -366,12 +374,24 @@ async function imageTools() {
   await page.mouse.down();
   await page.mouse.move(...at(0.5, 0.5), { steps: 6 });
   await page.mouse.up();
-  await key('Enter');
+  const size = () => page.locator('[data-size]').textContent();
+  const zoomed = async () => parseInt(await page.locator('[data-zoom]').textContent());
+  const [sizeWas, zoomWas, boxSet] = [await size(), await zoomed(), (await hint()).split(' px')[0]];
+  // Enter with the keyboard on a slider just used, as one is left on the way to a crop (moonglass-186).
+  await page.locator('[data-view="adjustments"] input[type="range"]').first().focus();
+  await page.keyboard.press('Enter');
+  await page.waitForFunction((was) => document.querySelector('[data-size]').textContent !== was, sizeWas, { timeout: 5000 }).catch(() => {});
+  const [sizeNow, zoomNow, toolNow] = [await size(), await zoomed(), await tool()];
   const cropped = await steps();
+  said(cropped.at(-1) === 'Crop', `image: Enter applies the crop though a slider has the keyboard, one step in History (${cropped.slice(-2).join(', ')})`);
+  said(sizeNow === `${boxSet} px` && zoomNow > zoomWas && toolNow === 'Magic wand', `image: the crop is seen at once, as large as fits (${zoomWas}%, then ${zoomNow}%), its size said (${sizeWas}, then ${sizeNow}), and the tool before it is back (${toolNow})`);
+  await key('Control+z');
+  const [sizeBack, zoomBack] = [await size(), await zoomed()];
+  await key('Control+Shift+z');
+  said(sizeBack === sizeWas && zoomBack === zoomWas && (await size()) === sizeNow, `image: Ctrl+Z shows the whole picture again, fitted (${sizeBack}, ${zoomBack}%), and Ctrl+Shift+Z the crop (${await size()})`);
   await key('b');
-  said(cropped.at(-1) === 'Crop', `image: Enter applies the crop, one step in History (${cropped.slice(-2).join(', ')})`);
   await key('Alt+Shift+c');
-  said((await steps()).at(-1) === 'Uncrop', 'image: Alt+Shift+C takes the crop away, one step');
+  said((await steps()).at(-1) === 'Uncrop' && (await size()) === sizeWas && (await zoomed()) === zoomWas, 'image: Alt+Shift+C takes the crop away, one step, the whole picture fitted');
 
   await key('u');
   const shapeTool = await tool();

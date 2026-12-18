@@ -20,6 +20,9 @@ import { tooltip } from '../../core/tooltip.ts';
 export function CanvasView({ app, model, say }: { app: MoonGlass; model: ImageModel; say: (text: string) => void }) {
   const holder = useRef<HTMLDivElement>(null);
   const [now, setNow] = useState<CanvasStatus>({ zoom: 1, at: null, colour: null });
+  useHeard((heard) => model.listen(heard));
+  // The size of what is kept: the crop's, where there is one.
+  const { width, height } = model.frame;
   useEffect(() => {
     const into = holder.current!;
     const surface = canvasSurface(app, model, setNow, say)(into);
@@ -37,8 +40,8 @@ export function CanvasView({ app, model, say }: { app: MoonGlass; model: ImageMo
       <div class="ic-host" ref={holder} aria-label={`Canvas: ${model.name}`} role="img" />
       <div class="ic-status">
         <span data-zoom>{Math.round(now.zoom * 100)}%</span>
-        <span>
-          {model.width} × {model.height} px
+        <span data-size>
+          {width} × {height} px
         </span>
         <span>{now.at ? `x ${now.at.x}  y ${now.at.y}` : '—'}</span>
         <span class="ic-status-file">{model.name}</span>
@@ -280,7 +283,7 @@ export function propertiesGrid(model: ImageModel): PropertyGrid {
       g.number('X', () => one.x, (x) => model.changeLayer(one.id, { x }, 'Move layer', false), { min: -model.width, max: model.width, step: 1, unit: 'px', released: () => model.commit(model.state, 'Move layer') });
       g.number('Y', () => one.y, (y) => model.changeLayer(one.id, { y }, 'Move layer', false), { min: -model.height, max: model.height, step: 1, unit: 'px', released: () => model.commit(model.state, 'Move layer') });
       g.section('Document');
-      g.read('Size', () => `${model.width} × ${model.height}`);
+      g.read('Size', () => `${model.frame.width} × ${model.frame.height}`);
       g.read('Layers', () => model.state.layers.length);
       g.read('Strokes', () => model.state.paint.length);
     },

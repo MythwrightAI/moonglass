@@ -23,6 +23,15 @@ export const TOOLS: Readonly<Record<ToolId, { name: string; key: string }>> = {
   zoom: { name: 'Zoom', key: 'z' },
 };
 
+/**
+ * The tool in hand once a crop is applied, so that the picture is seen as it was cropped: the one `before` Crop was chosen,
+ * else Move, else the first there is; null where the rail has Crop alone.
+ */
+export function toolAfterCrop(tools: readonly string[], before: string | null): string | null {
+  const others = tools.filter((one) => one !== 'crop');
+  return [before, 'move'].find((one) => one !== null && others.includes(one)) ?? others[0] ?? null;
+}
+
 /** Every adjustment the template has, in the panel's order; `adjustments` chooses which show. */
 export const ADJUSTMENT_IDS = ['brightness', 'contrast', 'exposure', 'saturation', 'hue', 'temperature', 'vibrance', 'levels', 'curves', 'blur', 'vignette'] as const;
 export type AdjustmentId = (typeof ADJUSTMENT_IDS)[number];
@@ -32,7 +41,7 @@ export const SHAPES = ['rectangle', 'ellipse', 'line'] as const;
 export type ShapeKind = (typeof SHAPES)[number];
 
 export interface ImageOptions extends TemplateOptions {
-  /** The document: its file name and size in pixels. */
+  /** The document: its name and size in pixels. */
   document: { name: string; width: number; height: number };
   /**
    * The tools in the rail, by id, in order: any of move, marquee, lasso, wand (Magic wand), crop, brush, eraser,
@@ -68,7 +77,7 @@ export const imageInfo: TemplateInfo<ImageOptions> = {
   choices: { tools: TOOL_IDS, adjustments: ADJUSTMENT_IDS, shapes: SHAPES },
   defaults: {
     title: 'Untitled',
-    document: { name: 'harbour-dusk.psd', width: 1600, height: 1000 },
+    document: { name: 'harbour-dusk', width: 1600, height: 1000 },
     tools: [...TOOL_IDS],
     adjustments: ['exposure', 'contrast', 'saturation', 'hue', 'temperature', 'blur', 'vignette'],
     shapes: [...SHAPES],

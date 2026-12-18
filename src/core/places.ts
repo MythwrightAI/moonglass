@@ -12,6 +12,7 @@
 import type { MoonGlass, View, ViewBody } from './app.ts';
 import type { Dock, Group } from './dock.ts';
 import { activate, close, groupOf, groups, open, swap, views as viewsOf } from './dock.ts';
+import { typesText } from './keyboard.ts';
 import type { Named } from './registry.ts';
 import { Registry } from './registry.ts';
 import type { Crumb, LeavingAnswer, Params, Walk } from './address.ts';
@@ -110,11 +111,7 @@ const KEPT_UNSAVED = 'mg.unsaved';
 const KEPT_SELECTION = 'mg.selection';
 
 /** Whether the keyboard is in a box written in, where Alt and the arrows move the caret on some systems. */
-const typing = (): boolean => {
-  if (typeof document === 'undefined') return false;
-  const at = document.activeElement;
-  return at instanceof HTMLElement && (at.isContentEditable || at.tagName === 'TEXTAREA' || (at.tagName === 'INPUT' && !['range', 'checkbox', 'radio', 'button'].includes((at as HTMLInputElement).type)));
-};
+const typing = (): boolean => typeof document !== 'undefined' && typesText(document.activeElement);
 
 type Heard = () => void;
 type Then = () => void;

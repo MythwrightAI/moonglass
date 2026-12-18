@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import type { Binding, Command } from '../src/core/commands.ts';
 import { commandsWithoutKeys, keysSaid, takenKeys } from '../src/core/commands.ts';
-import { usesPress } from '../src/core/keyboard.ts';
+import { typesText, usesPress } from '../src/core/keyboard.ts';
 
 const kits: Binding = { keys: 'alt+up', command: 'place.up', context: 'anywhere', layer: 'builtin' };
 const yours = (more: Partial<Binding> = {}): Binding => ({ keys: 'alt+up', command: 'item.up', context: 'anywhere', layer: 'package', ...more });
@@ -32,4 +32,16 @@ test('a button keeps Space and Enter, a link Enter, and a list its letters and i
   assert.deepEqual(['space', 'n', 'down', 'end', 'delete', 'mod+z', 'ctrl+n'].map((press) => usesPress(on('[role="listbox"]'), press)), [true, true, true, true, false, false, false]);
   assert.equal(usesPress(null, 'space'), false);
   assert.equal(usesPress(on('div'), 'space'), false);
+});
+
+test('a slider keeps the keys that move it and leaves the rest: Enter, Undo and letters are the app’s', () => {
+  const slider = on('input[type="range"]');
+  assert.deepEqual(['left', 'home', 'pageup', 'enter', 'space', 'mod+z', 'alt+r', 'v'].map((press) => usesPress(slider, press)), [true, true, true, false, false, false, false, false]);
+  assert.deepEqual(['space', 'enter', 'v'].map((press) => usesPress(on('input[type="button"]'), press)), [true, true, false]);
+});
+
+test('text is typed in a text box, a text area and an editable page, and not in a slider, a checkbox or a button', () => {
+  const at = (tagName: string, more: object = {}) => ({ tagName, isContentEditable: false, ...more }) as unknown as Element;
+  assert.deepEqual([at('INPUT', { type: 'text' }), at('INPUT', { type: 'number' }), at('TEXTAREA'), at('DIV', { isContentEditable: true })].map(typesText), [true, true, true, true]);
+  assert.deepEqual([at('INPUT', { type: 'range' }), at('INPUT', { type: 'checkbox' }), at('INPUT', { type: 'radio' }), at('INPUT', { type: 'button' }), at('BUTTON'), at('CANVAS'), null].map(typesText), [false, false, false, false, false, false, false]);
 });
