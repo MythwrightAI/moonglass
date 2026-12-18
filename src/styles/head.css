@@ -559,8 +559,8 @@ a.mg-page-crumb:focus-visible {
   font-weight: 400;
 }
 
+/* Pointed at, the mark alone grows lighter, with no ground of its own, as every tab strip's (moonglass-181). */
 .mg-viewtab-drop:hover {
-  background: color-mix(in srgb, var(--mg-text) 9%, var(--mg-panel-solid));
   color: var(--mg-text);
 }
 

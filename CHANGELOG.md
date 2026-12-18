@@ -4,6 +4,19 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.247.0 (2026-12-17)
+
+- **A tab's close mark pointed at has no ground of its own** (moonglass-181, the owner's word): only the mark grows
+  lighter, from the dim or faint ink it rests in to the words' ink, in the dock's tab strip (`.mg-tab-close`) and a
+  thing's view tabs (`.mg-viewtab-drop`) alike.
+- **The browser's own clear button of every search box is pressed with the hand** (moonglass-181):
+  `input[type='search']::-webkit-search-cancel-button` takes `cursor: pointer` in the kit's base styles.
+- `test/closemarks.test.ts` holds both.
+- **A `TabsBlock` no longer takes the keyboard from a tab's name being written**: it gave a tab the keyboard back a
+  frame after a name was kept or left, or a tab moved or removed, by a frame of its own, which could land after the
+  next name's box had opened and close it. It goes through `focusLater` (0056). `test/focuslater.test.ts` holds the kit
+  to it, naming the parts still to be moved.
+
 ## 0.246.0 (2026-12-17)
 
 - **moon glass stands on its own tools** (moonglass-180): preact 11.2.0, three 0.187.0, typescript 7.0.2, esbuild 0.28.2,

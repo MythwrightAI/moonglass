@@ -13,6 +13,7 @@ import type { ComponentChildren } from 'preact';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { MoonGlass } from '../core/app.ts';
 import { dragging, dropIndex } from '../core/drag.ts';
+import { focusLater } from '../core/keyboard.ts';
 import type { MenuItem } from '../core/menu.ts';
 import { NEW_TAB, openAfterMove, openAfterRemove, tabName, tabStep } from '../core/tabsblock.ts';
 import { tooltip } from '../core/tooltip.ts';
@@ -76,7 +77,9 @@ export function TabsBlock({ app, tabs, open: asked, onOpen, edit, label = 'Tabs'
   const now = useRef({ tabs, open, edit, titles, onOpen });
   now.current = { tabs, open, edit, titles, onOpen };
 
-  const focusTab = (nth: number) => requestAnimationFrame(() => tabAt(nth)?.focus());
+  // A frame later, once the app has drawn the tabs, and only where the keyboard has not gone since (0056): a name left a
+  // frame ago never takes it back from the box another is already being written in (moonglass-181).
+  const focusTab = (nth: number) => focusLater(() => tabAt(nth));
   const rename = (nth: number) => {
     const button = tabAt(nth);
     const over = top.current;

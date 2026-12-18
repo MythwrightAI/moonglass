@@ -141,8 +141,8 @@
   opacity: 1;
 }
 
+/* Pointed at, the mark alone grows lighter, with no ground of its own (the owner, 2026-12-17, moonglass-181). */
 .mg-tab-close:hover {
-  background: color-mix(in srgb, var(--mg-text) 12%, transparent);
   color: var(--mg-text);
 }
 
