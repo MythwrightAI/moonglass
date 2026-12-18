@@ -149,6 +149,7 @@ export function SearchEverything({ app, today }: { app: MoonGlass; today?: strin
         <Presence show={open} kind="pop">
           <div class="mg-palette mg-search-all" role="dialog" aria-modal="true" aria-label="Search everything">
             <input
+              spellcheck={false}
               ref={field}
               class="mg-palette-field"
               placeholder={`Search everything${filters.length ? `: ${filters.slice(0, 3).map((one) => `${one.key}:`).join(' ')}…` : ''}`}
@@ -263,6 +264,7 @@ export function SearchInPage({ app, today, label = 'Search everything', placehol
   return (
     <div class="mg-search-page">
       <input
+        spellcheck={false}
         class="mg-input mg-search-page-box"
         aria-label={label}
         placeholder={placeholder}

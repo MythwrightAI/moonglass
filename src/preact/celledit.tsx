@@ -23,6 +23,7 @@ export interface CellEditProps {
 
 export function CellEdit({ field, text, busy, onText, onKey, onLeave, tags = false, onPressed }: CellEditProps) {
   const box = useRef<HTMLElement | null>(null);
+  const { spellcheck = false } = field;
   useLayoutEffect(() => {
     const el = box.current;
     if (!el) return;
@@ -68,7 +69,7 @@ export function CellEdit({ field, text, busy, onText, onKey, onLeave, tags = fal
       {...common}
       type="text"
       inputMode={field.kind === 'number' ? 'decimal' : undefined}
-      spellcheck={field.kind === undefined || field.kind === 'text'}
+      spellcheck={spellcheck}
       value={text}
       onInput={(event) => onText(event.currentTarget.value)}
     />

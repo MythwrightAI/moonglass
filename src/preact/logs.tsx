@@ -305,6 +305,7 @@ export function LogView(props: LogViewProps) {
         <div class="mg-log-tools">
           <span class="mg-log-find">
             <input
+              spellcheck={false}
               ref={field}
               type="search"
               class="mg-log-find-field"

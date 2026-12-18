@@ -78,7 +78,7 @@ export function TreeView({ nodes, selection, label, open: first = [], filterable
 
   return (
     <div class="mg-tree-box">
-      {filterable && <input class="mg-tree-filter" placeholder={`Filter ${label.toLowerCase()}`} aria-label={`Filter ${label}`} value={filter} onInput={(event) => setFilter(event.currentTarget.value)} />}
+      {filterable && <input spellcheck={false} class="mg-tree-filter" placeholder={`Filter ${label.toLowerCase()}`} aria-label={`Filter ${label}`} value={filter} onInput={(event) => setFilter(event.currentTarget.value)} />}
       <ul class="mg-tree" role="tree" aria-label={label} ref={box} onKeyDown={onKeyDown}>
         {lines.map((line) => {
           const { node } = line;

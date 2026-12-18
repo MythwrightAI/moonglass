@@ -172,7 +172,7 @@ const highlighting = () => typeof CSS !== 'undefined' && 'highlights' in CSS;
  * @also review, annotate, feedback, notes in the margin, discussion on a page
  * @not comments on a page; it does not edit its words.
  */
-export function CommentedProse({ source, label, people, offers, me, children, layout = 'margin', listHeading = 'Comments on this page', onReady, onOpens, ownComment = true }: CommentedProseProps) {
+export function CommentedProse({ source, label, people, offers, me, children, layout = 'margin', listHeading = 'Comments on this page', onReady, onOpens, ownComment = true, spellcheck }: CommentedProseProps) {
   useHeard((heard) => (source.listen ? source.listen(heard) : () => {}));
   const id = useMemo(() => (parts += 1), []);
   const body = useRef<HTMLDivElement>(null);
@@ -330,6 +330,7 @@ export function CommentedProse({ source, label, people, offers, me, children, la
   const held = layout === 'list' ? [...shown, ...gone].find((one) => one.thread.id === chosen)?.thread ?? null : null;
   const margins = (
     <CommentMargin
+      spellcheck={spellcheck}
       label={label}
       margin={margin}
       shown={layout === 'list' ? (held ? [held] : []) : shown.map((one) => one.thread)}

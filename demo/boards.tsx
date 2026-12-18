@@ -56,11 +56,11 @@ function Face({ frame }: { frame: BoardFrame }) {
         <h2>Make an account</h2>
         <label>
           Email
-          <input type="email" name="email" placeholder="you@example.com" />
+          <input spellcheck={false} type="email" name="email" placeholder="you@example.com" />
         </label>
         <label>
           Password
-          <input type="password" name="password" />
+          <input spellcheck={false} type="password" name="password" />
         </label>
         <button type="submit" class="mg-control mg-button primary">
           Sign up

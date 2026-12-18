@@ -34,6 +34,8 @@ export interface PinsProps {
   onPlace?: (spot: { x: number; y: number }) => void;
   children: ComponentChildren;
   label?: string;
+  /** The browser's own spell check in the pins' boxes; off until an app asks for it. */
+  spellcheck?: boolean;
 }
 
 type Open = { kind: 'new'; x: number; y: number; w?: number; h?: number } | { kind: 'pin'; id: string } | null;
@@ -44,7 +46,7 @@ type Open = { kind: 'new'; x: number; y: number; w?: number; h?: number } | { ki
  * @also annotate a photo, mark a spot on a picture, review a design, feedback
  * @not comments on a spot or an area; it does not mark a stretch of time.
  */
-export function Pins({ pins, active, onCreate, onReply, onResolve, names = {}, onPlace, children, label = 'Comments' }: PinsProps) {
+export function Pins({ pins, active, onCreate, onReply, onResolve, names = {}, onPlace, children, label = 'Comments', spellcheck }: PinsProps) {
   const [open, setOpenDrawn] = useState<Open>(null);
   const [resolvedToo, setResolvedToo] = useState(false);
   const layer = useRef<HTMLDivElement>(null);
@@ -263,6 +265,7 @@ export function Pins({ pins, active, onCreate, onReply, onResolve, names = {}, o
               label={drawn?.kind === 'new' ? 'Your comment' : 'Answer in this thread'}
               placeholder={drawn?.kind === 'new' ? 'What should change here?' : 'Answer'}
               rows={5}
+              spellcheck={spellcheck}
               onSend={async (sent) => {
                 const kept = open?.kind === 'new' ? await onCreate(isArea(open) ? { x: open.x, y: open.y, w: open.w!, h: open.h! } : { x: open.x, y: open.y }, sent) : chosen ? await onReply(chosen.id, sent) : true;
                 if (kept === false) return false;

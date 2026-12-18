@@ -278,6 +278,7 @@ function TabNaming({ was, box, done }: { was: string; box: { left: number; top: 
   }, []);
   return (
     <input
+      spellcheck={false}
       ref={field}
       type="text"
       class="mg-tabsblock-rename"

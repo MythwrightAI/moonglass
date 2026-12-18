@@ -45,7 +45,7 @@ function Tour() {
               </p>
               <h4>{one.title}</h4>
               <p>{one.text}</p>
-              <textarea class="demo-tour-note" rows={1} aria-label={`A note on ${one.title}`} placeholder="A note of your own" />
+              <textarea spellcheck={false} class="demo-tour-note" rows={1} aria-label={`A note on ${one.title}`} placeholder="A note of your own" />
             </article>
           ))}
         </SlideStage>

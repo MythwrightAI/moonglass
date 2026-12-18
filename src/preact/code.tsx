@@ -247,6 +247,7 @@ export function CodeView({ text: given, lang = '', label, editable = false, onCh
           {find && (
             <span class="mg-code-find">
               <input
+                spellcheck={false}
                 ref={field}
                 type="search"
                 class="mg-code-find-field"

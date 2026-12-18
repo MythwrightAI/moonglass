@@ -25,7 +25,7 @@ function TokenEditor({ app }: { app: MoonGlass }) {
   return (
     <div class="demo-smallfields-editor mg-fields-small">
       <Field label="Name">
-        <input class="mg-input" value={name} onInput={(event) => setName(event.currentTarget.value)} />
+        <input spellcheck={false} class="mg-input" value={name} onInput={(event) => setName(event.currentTarget.value)} />
       </Field>
       <Field label="Refers to">
         <Select label="Refers to" options={REFERS} value={refers} onChange={(one) => (setRefers(one), app.toasts.add(`paint.trim refers to ${one}`))} />

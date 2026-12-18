@@ -179,7 +179,7 @@ export function RuleBoxes({ rule, fields, ops, at, onChange, wrong, fieldHint = 
         {fields ? (
           <Select<string> label={`Field of rule ${at}`} value={rule.field} options={fields} onChange={(field) => onChange({ ...rule, field })} />
         ) : (
-          <input class="mg-input" aria-label={`Field of rule ${at}`} placeholder={fieldHint} value={rule.field} onInput={(event) => onChange({ ...rule, field: event.currentTarget.value })} />
+          <input spellcheck={false} class="mg-input" aria-label={`Field of rule ${at}`} placeholder={fieldHint} value={rule.field} onInput={(event) => onChange({ ...rule, field: event.currentTarget.value })} />
         )}
         <Select<string>
           label={`How rule ${at} holds`}
@@ -194,7 +194,7 @@ export function RuleBoxes({ rule, fields, ops, at, onChange, wrong, fieldHint = 
         {choices ? (
           <Select<string> label={`Value of rule ${at}`} value={rule.value} options={choices} onChange={(value) => onChange({ ...rule, value })} />
         ) : takes === 'none' ? null : (
-          <input class="mg-input" aria-label={`Value of rule ${at}`} placeholder={valueHint} value={rule.value} onInput={(event) => onChange({ ...rule, value: event.currentTarget.value })} />
+          <input spellcheck={false} class="mg-input" aria-label={`Value of rule ${at}`} placeholder={valueHint} value={rule.value} onInput={(event) => onChange({ ...rule, value: event.currentTarget.value })} />
         )}
       </div>
       {wrong && <p class="mg-rule-wrong">{wrong}</p>}

@@ -426,6 +426,7 @@ function MenuHeadLine({ head }: { head: MenuHead }) {
         )}
         {head.onName ? (
           <input
+            spellcheck={false}
             ref={name}
             class="mg-menu-head-name"
             aria-label="Name"
@@ -449,7 +450,7 @@ function MenuHeadLine({ head }: { head: MenuHead }) {
       )}
       {head.onWords ? (
         <div class="mg-menu-head-words">
-          <textarea ref={words} class="mg-menu-head-box" rows={2} placeholder={head.wordsHint ?? 'Add a description…'} aria-label="What it is for" onChange={(event) => head.onWords?.(event.currentTarget.value)} />
+          <textarea spellcheck={false} ref={words} class="mg-menu-head-box" rows={2} placeholder={head.wordsHint ?? 'Add a description…'} aria-label="What it is for" onChange={(event) => head.onWords?.(event.currentTarget.value)} />
         </div>
       ) : (
         head.words && <div class="mg-menu-head-words mg-menu-head-said">{head.words}</div>

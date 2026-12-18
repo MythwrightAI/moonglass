@@ -23,6 +23,7 @@ import { OnBody } from './onbody.tsx';
 export type Answered = void | string | null | Promise<void | string | null>;
 
 export interface ReplyBoxProps {
+  spellcheck?: boolean;
   label: string;
   placeholder: string;
   sendSaid: string;
@@ -41,7 +42,7 @@ export interface ReplyBoxProps {
 let lists = 0;
 
 /** A box a reply is written in, with emoji and files where the app offers them. */
-export function ReplyBox({ label, placeholder, sendSaid, sendingSaid, onSend, onCancel, focus, beside, quiet, emoji, onFile }: ReplyBoxProps) {
+export function ReplyBox({ label, placeholder, sendSaid, sendingSaid, onSend, onCancel, focus, beside, quiet, emoji, onFile, spellcheck = false }: ReplyBoxProps) {
   const [words, setWords] = useState('');
   const [busy, setBusy] = useState(false);
   const [refused, setRefused] = useState<string | null>(null);
@@ -175,6 +176,7 @@ export function ReplyBox({ label, placeholder, sendSaid, sendingSaid, onSend, on
         <textarea
           ref={area}
           class="mg-input mg-textbox"
+          spellcheck={spellcheck}
           aria-label={label}
           placeholder={placeholder}
           rows={quiet ? 2 : 3}

@@ -173,6 +173,7 @@ function ZoomLevel({ level, onLevel, onPress }: { level: number; onLevel: (level
   const said = levelSaid(level);
   return (
     <input
+      spellcheck={false}
       type="text"
       inputMode="decimal"
       class="mg-plot-level"

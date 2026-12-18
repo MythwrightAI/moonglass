@@ -119,6 +119,7 @@ export function ChoiceList({ label, choices, chosen, onChange, many = false, fin
     <div ref={root} class="mg-choicelist" role={many ? 'group' : 'radiogroup'} aria-label={label} data-many={many ? 'yes' : undefined} data-columns={columns ?? undefined}>
       {finding && (
         <input
+          spellcheck={false}
           ref={find}
           class="mg-input mg-choice-find"
           type="search"

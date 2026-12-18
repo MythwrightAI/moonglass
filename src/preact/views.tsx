@@ -547,6 +547,7 @@ export function TableViews({ app, source, label, views: given, onViews, onOpen, 
         {views.map((one) =>
           renaming === one.id ? (
             <input
+              spellcheck={false}
               key={one.id}
               class="mg-input mg-views-rename"
               aria-label="The view's name"
@@ -581,7 +582,7 @@ export function TableViews({ app, source, label, views: given, onViews, onOpen, 
         </button>
       </div>
       <div class="mg-views-tools">
-        <input class="mg-input mg-views-search" type="search" placeholder="Search" aria-label={`Search ${label}`} value={words} onInput={(event) => setWords(event.currentTarget.value)} />
+        <input spellcheck={false} class="mg-input mg-views-search" type="search" placeholder="Search" aria-label={`Search ${label}`} value={words} onInput={(event) => setWords(event.currentTarget.value)} />
         {chips}
         <button ref={adder} type="button" class="mg-views-filter" onClick={() => setAsking({ field: fields[0]?.id ?? '', op: 'is', value: '' })}>
           + Filter
@@ -707,7 +708,7 @@ function RuleEditor({ rule, fields, onDone, onCancel, children }: { rule: Rule; 
     >
       <Select label="Column" value={now.field} options={fields} onChange={(field) => setNow({ ...now, field })} />
       <Select label="How" value={now.op} options={OPS as readonly Op[]} onChange={(op) => setNow({ ...now, op })} />
-      {needs && <input ref={value} class="mg-input" aria-label="Value" value={now.value ?? ''} onInput={(event) => setNow({ ...now, value: event.currentTarget.value })} />}
+      {needs && <input spellcheck={false} ref={value} class="mg-input" aria-label="Value" value={now.value ?? ''} onInput={(event) => setNow({ ...now, value: event.currentTarget.value })} />}
       {children}
       <button type="submit" class="mg-button">
         Add

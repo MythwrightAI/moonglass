@@ -230,6 +230,7 @@ export function SheetView({ app, model }: { app: MoonGlass; model: SheetModel })
       </div>
       <div class="sg-bar">
         <input
+          spellcheck={false}
           class="sg-name"
           aria-label="Cell name"
           value={nameDraft ?? model.rangeName}
@@ -256,6 +257,7 @@ export function SheetView({ app, model }: { app: MoonGlass; model: SheetModel })
         />
         <span class="sg-fx">fx</span>
         <input
+          spellcheck={false}
           class="sg-formula"
           aria-label="Formula"
           value={cursorText}
@@ -289,6 +291,7 @@ export function SheetView({ app, model }: { app: MoonGlass; model: SheetModel })
             <div class="sg-cursor" style={{ transform: `translate(${starts[model.cursor.col]}px, ${model.cursor.row * ROW}px)`, width: `${model.width(model.cursor.col)}px` }} />
             {edit?.where === 'cell' && (
               <input
+                spellcheck={false}
                 ref={editor}
                 class="sg-editor"
                 aria-label={`Editing ${cellName(model.cursor)}`}
@@ -309,6 +312,7 @@ export function SheetView({ app, model }: { app: MoonGlass; model: SheetModel })
           {model.sheets.map((one, i) =>
             naming === i ? (
               <input
+                spellcheck={false}
                 key={i}
                 class="sg-tab-edit"
                 value={one.name}

@@ -64,7 +64,7 @@ function NewOrder({ close, today, done }: { close: () => void; today: Day; done:
       </Field>
       <FieldGroup legend="Dealer (set by the dealer's own system)" disabled>
         <Field label="Dealer">
-          <input class="mg-input" value="Turku" readOnly />
+          <input spellcheck={false} class="mg-input" value="Turku" readOnly />
         </Field>
       </FieldGroup>
       <div class="demo-order-foot">

@@ -29,6 +29,8 @@ export interface CommentedTextProps {
   me: string;
   /** Handed, once, what opens a thread by its id, for an app's own list of them (moonglass-148). */
   onOpens?: (open: OpenThread) => void;
+  /** The browser's own spell check in the comments' boxes; off until an app asks for it. */
+  spellcheck?: boolean;
 }
 
 /**
@@ -90,7 +92,7 @@ function chosenIn(root: HTMLElement): { start: number; end: number } | null {
  * @panel
  * @also review, annotate, feedback, notes in the margin
  */
-export function CommentedText({ text, source, label, people, offers, me, onOpens }: CommentedTextProps) {
+export function CommentedText({ text, source, label, people, offers, me, onOpens, spellcheck }: CommentedTextProps) {
   useHeard((heard) => (source.listen ? source.listen(heard) : () => {}));
   const words = useRef<HTMLDivElement>(null);
   const margin = useRef<HTMLDivElement>(null);
@@ -205,6 +207,7 @@ export function CommentedText({ text, source, label, people, offers, me, onOpens
         )}
       </div>
       <CommentMargin
+        spellcheck={spellcheck}
         label={label}
         margin={margin}
         shown={shown.map((one) => one.thread)}
@@ -247,6 +250,7 @@ export interface CommentMarginProps {
   /** What files are refused with, where the source takes none. */
   noFiles?: string;
   resolve: (thread: Thread) => void;
+  spellcheck?: boolean;
 }
 
 /**
@@ -254,7 +258,7 @@ export interface CommentMarginProps {
  * words since changed.
  * @also thread, notes, discussion, feedback
  */
-export function CommentMargin({ label, margin, shown, gone, drafting, onCancel, chosen, onChoose, outgoing, people, offers, resolvedToo, onResolvedToo, send, noFiles, resolve }: CommentMarginProps) {
+export function CommentMargin({ label, margin, shown, gone, drafting, onCancel, chosen, onChoose, outgoing, people, offers, resolvedToo, onResolvedToo, send, noFiles, resolve, spellcheck }: CommentMarginProps) {
   return (
     <aside class="mg-commented-margin" aria-label={`${label}: comments`}>
       <div class="mg-commented-margin-head">
@@ -274,21 +278,21 @@ export function CommentMargin({ label, margin, shown, gone, drafting, onCancel, 
                 <SaidLine said={one} people={people} />
               </Sending>
             ))}
-            <Composer clearAtOnce label="Your comment" placeholder="Comment, @ to mention" offers={offers} noFiles={noFiles} onSend={(sent) => send(null, sent.text, sent.files)} />
+            <Composer clearAtOnce spellcheck={spellcheck} label="Your comment" placeholder="Comment, @ to mention" offers={offers} noFiles={noFiles} onSend={(sent) => send(null, sent.text, sent.files)} />
             <button type="button" class="mg-thread-quiet" onClick={onCancel}>
               Cancel
             </button>
           </div>
         )}
         {shown.map((thread) => (
-          <Discussion key={thread.id} thread={thread} people={people} offers={offers} open={chosen === thread.id} outgoing={outgoing[thread.id] ?? []} onOpen={() => onChoose(thread.id)} noFiles={noFiles} onReply={(said, files) => send(thread.id, said, files)} onResolve={() => resolve(thread)} />
+          <Discussion key={thread.id} thread={thread} people={people} offers={offers} open={chosen === thread.id} outgoing={outgoing[thread.id] ?? []} onOpen={() => onChoose(thread.id)} noFiles={noFiles} spellcheck={spellcheck} onReply={(said, files) => send(thread.id, said, files)} onResolve={() => resolve(thread)} />
         ))}
       </div>
       {gone.length > 0 && (
         <div class="mg-commented-gone">
           <p>On words since changed</p>
           {gone.map((thread) => (
-            <Discussion key={thread.id} thread={thread} people={people} offers={offers} open={chosen === thread.id} outgoing={outgoing[thread.id] ?? []} onOpen={() => onChoose(thread.id)} noFiles={noFiles} onReply={(said, files) => send(thread.id, said, files)} onResolve={() => resolve(thread)} still />
+            <Discussion key={thread.id} thread={thread} people={people} offers={offers} open={chosen === thread.id} outgoing={outgoing[thread.id] ?? []} onOpen={() => onChoose(thread.id)} noFiles={noFiles} spellcheck={spellcheck} onReply={(said, files) => send(thread.id, said, files)} onResolve={() => resolve(thread)} still />
           ))}
         </div>
       )}
@@ -341,6 +345,7 @@ export interface DiscussionProps {
   onReply: (text: string, files: readonly File[]) => Promise<string | void> | string | void;
   /** What files are refused with, where a reply takes none. */
   noFiles?: string;
+  spellcheck?: boolean;
   onResolve: () => void;
   /** Its words are gone from the text. */
   still?: boolean;
@@ -350,7 +355,7 @@ export interface DiscussionProps {
  * A thread in the margin: its words, its comments folded past three, and, open, a reply and Resolve.
  * @also comment thread, conversation, feedback
  */
-export function Discussion({ thread, people, offers, open, outgoing = [], onOpen, onReply, noFiles, onResolve, still = false }: DiscussionProps) {
+export function Discussion({ thread, people, offers, open, outgoing = [], onOpen, onReply, noFiles, onResolve, still = false, spellcheck }: DiscussionProps) {
   const [unfolded, setUnfolded] = useState(false);
   const shown = folded(thread.said, unfolded);
   return (
@@ -382,7 +387,7 @@ export function Discussion({ thread, people, offers, open, outgoing = [], onOpen
       ))}
       {open && (
         <div class="mg-thread-reply">
-          <Composer clearAtOnce label={`Reply on “${thread.anchor.quote}”`} placeholder="Reply, @ to mention" offers={offers} noFiles={noFiles} onSend={(sent) => onReply(sent.text, sent.files)} />
+          <Composer clearAtOnce spellcheck={spellcheck} label={`Reply on “${thread.anchor.quote}”`} placeholder="Reply, @ to mention" offers={offers} noFiles={noFiles} onSend={(sent) => onReply(sent.text, sent.files)} />
           <button type="button" class="mg-thread-quiet" onClick={onResolve}>
             {thread.resolved ? 'Reopen' : 'Resolve'}
           </button>

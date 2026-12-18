@@ -87,6 +87,7 @@ export function FindOffers({ label, offers, groups = {}, onChoose, onClose, plac
     <div class="mg-find-offers" onKeyDown={onKey}>
       {above}
       <input
+        spellcheck={false}
         ref={box}
         class="mg-input mg-find-offers-box"
         role="combobox"

@@ -131,7 +131,7 @@ function OrderPage() {
         <label class="demo-places-faint" for="demo-order-notes">
           Notes (kept to {NOTES_MOST} letters)
         </label>
-        <textarea id="demo-order-notes" class="demo-places-notes" value={draft} onInput={(event) => setDraft((event.target as HTMLTextAreaElement).value)} />
+        <textarea spellcheck={false} id="demo-order-notes" class="demo-places-notes" value={draft} onInput={(event) => setDraft((event.target as HTMLTextAreaElement).value)} />
         <div class="demo-places-row">
           <button
             type="button"

@@ -64,7 +64,7 @@ export function ShortcutsSheet({ app }: { app: MoonGlass }) {
           <div class="mg-sheet" role="dialog" aria-modal="true" aria-label="Keyboard shortcuts" onKeyDown={(event) => event.key === 'Escape' && (event.preventDefault(), event.stopPropagation(), shut())}>
             <header class="mg-sheet-head">
               <h2>Keyboard shortcuts</h2>
-              <input ref={field} class="mg-sheet-field" placeholder="Search by name or keys" aria-label="Search shortcuts" value={query} onInput={(event) => setQuery(event.currentTarget.value)} />
+              <input spellcheck={false} ref={field} class="mg-sheet-field" placeholder="Search by name or keys" aria-label="Search shortcuts" value={query} onInput={(event) => setQuery(event.currentTarget.value)} />
             </header>
             <div class="mg-sheet-body">
               {ordered.map(([heading, list]) => (

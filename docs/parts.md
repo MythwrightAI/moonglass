@@ -792,6 +792,21 @@ A settings line chosen by a box at its left: `{ id, label, press, pick: (on) => 
 
 `test/options.test.ts`, `test/properties.mjs` with the shot `options-list`. The demo's Properties, from the palette.
 
+## Spelling (moonglass-220)
+
+```tsx
+<Composer spellcheck onSend={send} />
+{ id: 'notes', name: 'Notes', editable: true, spellcheck: true }   // a table's column
+```
+
+- The browser's own spell check is off in every box of the kit's, so no red lines stand under names, code and addresses. `spellcheck`
+  turns it on: `Composer`, `Replies`, `CommentedText`, `CommentedProse`, `Pins`, `TextBox`, `TitleField`, `MarkdownEditor`, a
+  table's `Field`. An app's own input or textarea in a `Field` is off unless it says `spellcheck` itself. Nothing refuses a checker
+  an app or a person adds.
+- For an app's other boxes, `<html spellcheck="false">`: a box that says nothing goes by what is round it.
+
+`test/spelling.test.ts`, `test/spelling.mjs`.
+
 ## The box a card is described in (moonglass-210)
 
 ```tsx

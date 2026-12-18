@@ -23,6 +23,9 @@ function useId(given?: string): string {
   return id.current;
 }
 
+/** What a box of the app's own in a field is given where it says nothing of spelling: the browser's check off, as in the kit's (moonglass-220). */
+const plainWords = (control: VNode): { spellcheck?: false } => ((control.type === 'input' || control.type === 'textarea') && (control.props as { spellcheck?: boolean }).spellcheck === undefined ? { spellcheck: false } : {});
+
 /**
  * A form's field: its label, the control, and what is wrong with it said under it. A form's field: its label, the
  * control (given the label's id, `aria-describedby` and `aria-invalid`), and under it the sentence saying what is
@@ -37,7 +40,7 @@ export function Field({ label, problem, hint, help, required = false, look = 'us
   const said = problem || hint;
   const [control, ...rest] = toChildArray(children);
   const described = [help ? `${id}-help` : '', said ? `${id}-said` : ''].filter(Boolean).join(' ') || undefined;
-  const wired = control && typeof control === 'object' ? cloneElement(control as VNode, { id, 'aria-describedby': described, 'aria-invalid': problem ? true : undefined, 'aria-required': required || undefined }) : control;
+  const wired = control && typeof control === 'object' ? cloneElement(control as VNode, { id, 'aria-describedby': described, 'aria-invalid': problem ? true : undefined, 'aria-required': required || undefined, ...plainWords(control as VNode) }) : control;
   return (
     <div class={`mg-field${look === 'form' ? ' mg-field-form' : look === 'caps' ? ' mg-field-caps' : ''}${labelAt === 'beside' ? ' mg-field-beside' : ''}${own ? ` ${own}` : ''}`} data-problem={problem ? '' : undefined}>
       <label class="mg-field-label" for={id} id={`${id}-label`}>
@@ -70,8 +73,8 @@ export function Field({ label, problem, hint, help, required = false, look = 'us
  * @also notes, write a note, plain text, long answer, description, label text
  * @not plain words, with no formatting.
  */
-export function TextBox({ value, onInput, rows = 2, placeholder, id, ...aria }: { value: string; onInput: (value: string) => void; rows?: number; placeholder?: string; id?: string; 'aria-describedby'?: string; 'aria-invalid'?: boolean; 'aria-required'?: boolean; 'aria-label'?: string }) {
-  return <textarea id={id} class="mg-input mg-textbox" rows={rows} placeholder={placeholder} value={value} onInput={(event) => onInput(event.currentTarget.value)} {...aria} />;
+export function TextBox({ value, onInput, rows = 2, placeholder, id, spellcheck = false, ...aria }: { value: string; onInput: (value: string) => void; rows?: number; placeholder?: string; id?: string; /** The browser's own spell check, off until an app asks for it. */ spellcheck?: boolean; 'aria-describedby'?: string; 'aria-invalid'?: boolean; 'aria-required'?: boolean; 'aria-label'?: string }) {
+  return <textarea id={id} class="mg-input mg-textbox" spellcheck={spellcheck} rows={rows} placeholder={placeholder} value={value} onInput={(event) => onInput(event.currentTarget.value)} {...aria} />;
 }
 
 /**
@@ -79,7 +82,7 @@ export function TextBox({ value, onInput, rows = 2, placeholder, id, ...aria }: 
  * is, with no box, until it has the keyboard; Enter keeps it, Esc puts back what it was, and leaving keeps what was
  * written (`onDone` told each, the app answering with a sentence or not).
  */
-export function TitleField({ value, label, onDone, placeholder, size = 'larger' }: { value: string; label: string; onDone: (value: string) => void | string | Promise<void | string>; placeholder?: string; /** Its words larger than what it stands in (the usual), or at that place's own size and weight, as a head's title (gap 92). */ size?: 'larger' | 'place' }) {
+export function TitleField({ value, label, onDone, placeholder, size = 'larger', spellcheck = false }: { value: string; label: string; onDone: (value: string) => void | string | Promise<void | string>; placeholder?: string; /** The browser's own spell check, off until an app asks for it. */ spellcheck?: boolean; /** Its words larger than what it stands in (the usual), or at that place's own size and weight, as a head's title (gap 92). */ size?: 'larger' | 'place' }) {
   // The words are the field's own while they are written (an uncontrolled field), so no draw in between puts back a
   // letter just typed; what the app holds is written into it as it changes, and on Esc or a refusal.
   const box = useRef<HTMLInputElement>(null);
@@ -113,6 +116,7 @@ export function TitleField({ value, label, onDone, placeholder, size = 'larger' 
       <input
         ref={box}
         class="mg-titlefield-words"
+        spellcheck={spellcheck}
         aria-label={label}
         aria-invalid={refused ? true : undefined}
         placeholder={placeholder}
@@ -357,6 +361,7 @@ export function TagBox({ tags, onChange, all = [], label, placeholder = 'Add a t
         </span>
       ))}
       <input
+        spellcheck={false}
         ref={input}
         id={id}
         class="mg-tagbox-input"
@@ -445,6 +450,7 @@ export function DateField({ value, onChange, onProblem, label, today = new Date(
   return (
     <div ref={holder} class="mg-datefield">
       <input
+        spellcheck={false}
         ref={input}
         id={id}
         class="mg-input"

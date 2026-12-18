@@ -20,6 +20,8 @@ export interface Field {
   kind?: FieldKind;
   /** Whether a person may change its cells, where the source takes changes (`change`); not where none is said. */
   editable?: boolean;
+  /** The browser's own spell check as its cells are written in; off until an app asks for it (moonglass-220). */
+  spellcheck?: boolean;
   /** A `choice` column's options, in the order offered. */
   options?: readonly string[];
   /** The tone an option of a `choice` column is drawn in as a tag (`core/tone.ts`); the one its name comes to where none is said. */

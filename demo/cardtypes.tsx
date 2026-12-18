@@ -48,7 +48,7 @@ export function CardTypes({ app }: { app: MoonGlass }) {
           <span>Name</span>
           <span class="demo-type-named">
             <ToneMark tone={tone} />
-            <input class="mg-control demo-type-input" aria-label="Name" placeholder="Epic, Spike…" value={name} onInput={(event) => setName(event.currentTarget.value)} />
+            <input spellcheck={false} class="mg-control demo-type-input" aria-label="Name" placeholder="Epic, Spike…" value={name} onInput={(event) => setName(event.currentTarget.value)} />
           </span>
         </label>
         <div class="demo-type-field">

@@ -21,7 +21,7 @@ say();
 
 /** A mockup's page with a form to send and a dialog to open, as Mythwright frames its mockups. */
 const MOCKUP = `<!doctype html><style>body{margin:8px;font:13px system-ui;background:#fff;color:#222}</style>
-<form id="form" onsubmit="event.preventDefault(); said.textContent = 'Sent'"><input name="n" value="Quarry"><button>Send</button></form>
+<form id="form" onsubmit="event.preventDefault(); said.textContent = 'Sent'"><input spellcheck="false" name="n" value="Quarry"><button>Send</button></form>
 <button id="ask" onclick="said.textContent = confirm('Sure?') ? 'Asked' : 'Asked'">Ask</button><p id="said"></p>`;
 
 const PLAN = 'Cars come in at the left. Each waits for a bay. A full line is drawn red.';

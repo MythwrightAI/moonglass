@@ -84,7 +84,7 @@ function Atlas({ app }: { app: MoonGlass }) {
                 </button>
               ))}
             </div>
-            <input class="mg-input demo-atlas-filter" type="search" placeholder="Filter by title" aria-label="Filter by title" value={words} onInput={(event) => setWords(event.currentTarget.value)} />
+            <input spellcheck={false} class="mg-input demo-atlas-filter" type="search" placeholder="Filter by title" aria-label="Filter by title" value={words} onInput={(event) => setWords(event.currentTarget.value)} />
           </>
         }
       >

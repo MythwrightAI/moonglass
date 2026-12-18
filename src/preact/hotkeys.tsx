@@ -77,7 +77,7 @@ export function HotkeysPage({ app }: { app: MoonGlass }) {
   return (
     <div class="mg-hotkeys">
       <div class="mg-hotkeys-tools">
-        <input class="mg-input mg-hotkeys-search" type="search" placeholder="Search commands or keys" aria-label="Search the commands and their keys" value={query} onInput={(event) => setQuery(event.currentTarget.value)} />
+        <input spellcheck={false} class="mg-input mg-hotkeys-search" type="search" placeholder="Search commands or keys" aria-label="Search the commands and their keys" value={query} onInput={(event) => setQuery(event.currentTarget.value)} />
         <button type="button" class="mg-button quiet" onClick={() => (setProblems([]), setSharing(sharing === 'export' ? null : 'export'))}>
           Export
         </button>
@@ -91,13 +91,13 @@ export function HotkeysPage({ app }: { app: MoonGlass }) {
       {sharing === 'export' && (
         <div class="mg-hotkeys-share">
           <p>Your own keys, to keep or to give to someone else ({own.length ? `${own.length} ${own.length === 1 ? 'binding' : 'bindings'}` : 'none yet'}):</p>
-          <textarea class="mg-input mg-hotkeys-json" readOnly aria-label="Your own keys as JSON" value={ownToJson(own)} ref={(element) => element?.select()} />
+          <textarea spellcheck={false} class="mg-input mg-hotkeys-json" readOnly aria-label="Your own keys as JSON" value={ownToJson(own)} ref={(element) => element?.select()} />
         </div>
       )}
       {sharing === 'import' && (
         <div class="mg-hotkeys-share">
           <p>Paste keys exported here; they take the place of your own.</p>
-          <textarea class="mg-input mg-hotkeys-json" aria-label="Keys to import as JSON" ref={pasted} />
+          <textarea spellcheck={false} class="mg-input mg-hotkeys-json" aria-label="Keys to import as JSON" ref={pasted} />
           <button
             type="button"
             class="mg-button"

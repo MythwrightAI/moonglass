@@ -451,7 +451,7 @@ export function Outline({ source, label, onOpen, pinned = [], onPinned, recent: 
           </div>
           {head.search && (
             <label class="mg-outline-search">
-              <input type="search" value={filter} placeholder={head.search.placeholder ?? `Search ${label}`} aria-label={head.search.placeholder ?? `Search ${label}`} onInput={(event) => setFilter((event.currentTarget as HTMLInputElement).value)} onKeyDown={searchKeys} />
+              <input spellcheck={false} type="search" value={filter} placeholder={head.search.placeholder ?? `Search ${label}`} aria-label={head.search.placeholder ?? `Search ${label}`} onInput={(event) => setFilter((event.currentTarget as HTMLInputElement).value)} onKeyDown={searchKeys} />
               {head.search.keys && <kbd class="mg-outline-search-keys">{head.search.keys}</kbd>}
             </label>
           )}

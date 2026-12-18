@@ -410,6 +410,7 @@ function Renamed({ name, onDone }: { name: string; onDone: (name: string | null)
   };
   return (
     <input
+      spellcheck={false}
       ref={box}
       class="mg-viewtab-field"
       aria-label="The view's name"
@@ -456,6 +457,7 @@ export function FindWords({ label, words, onWords, open, onOpen }: { label: stri
       <IconButton label={`Search ${label}`} icon="search" pressed={shown} onPress={() => (shown ? (onWords(''), onOpen(false)) : onOpen(true))} />
       {shown && (
         <input
+          spellcheck={false}
           ref={words$}
           class="mg-find-words"
           type="search"

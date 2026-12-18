@@ -32,6 +32,8 @@ import type { Answered } from './replybox.tsx';
 import { ReplyBox } from './replybox.tsx';
 
 export interface RepliesProps {
+  /** The browser's own spell check in every box; off until an app asks for it. */
+  spellcheck?: boolean;
   /** What the list is called, for those who cannot see it. */
   label?: string;
   replies: readonly Reply[];
@@ -91,7 +93,7 @@ export interface RepliesProps {
  */
 export function Replies(props: RepliesProps) {
   const card = props.look === 'card';
-  const { label = 'Replies', replies, answer = null, asked = null, onReply, post = true, postLabel = 'Reply to the page', heads = !card, words, clock, time = (at: number) => timeSaidIn(at, clock), faces = card, depth = card ? 2 : REPLY_DEPTH, after, beforeActs, postBeside, postSaid = {}, above, onFile } = props;
+  const { label = 'Replies', replies, answer = null, asked = null, onReply, post = true, postLabel = 'Reply to the page', heads = !card, words, clock, time = (at: number) => timeSaidIn(at, clock), faces = card, depth = card ? 2 : REPLY_DEPTH, after, beforeActs, postBeside, postSaid = {}, above, onFile, spellcheck } = props;
   const emoji = props.emoji === true ? {} : props.emoji || undefined;
   const onMark = card ? undefined : props.onMark;
   const verb = props.verb ?? ((_: Reply, deep: number) => (deep > 1 ? 'replied' : 'said'));
@@ -200,6 +202,7 @@ export function Replies(props: RepliesProps) {
               sendingSaid="Replying…"
               emoji={emoji}
               onFile={onFile}
+              spellcheck={spellcheck}
               onCancel={back}
               onSend={async (said) => {
                 const no = await onReply(said, reply.seq);
@@ -238,6 +241,7 @@ export function Replies(props: RepliesProps) {
               sendingSaid="Replying…"
               emoji={emoji}
               onFile={onFile}
+              spellcheck={spellcheck}
               onCancel={back}
               onSend={async (said) => {
                 const no = await onReply(said, reply.seq);
@@ -267,7 +271,7 @@ export function Replies(props: RepliesProps) {
       )}
       {heads && <h2 class="mg-replies-label mg-replies-count">{repliesSaid(replies)}</h2>}
       {above && <div class="mg-replies-above">{above}</div>}
-      {post && onReply && <ReplyBox label={postLabel} placeholder={postSaid.placeholder ?? 'Say something on this page'} sendSaid={postSaid.send ?? 'Post'} sendingSaid={postSaid.sending ?? 'Posting…'} beside={postBeside} quiet={card} emoji={emoji} onFile={onFile} onSend={(said) => onReply(said, null)} />}
+      {post && onReply && <ReplyBox label={postLabel} placeholder={postSaid.placeholder ?? 'Say something on this page'} sendSaid={postSaid.send ?? 'Post'} sendingSaid={postSaid.sending ?? 'Posting…'} beside={postBeside} quiet={card} emoji={emoji} onFile={onFile} spellcheck={spellcheck} onSend={(said) => onReply(said, null)} />}
       {top.length === 0 ? (
         <p class="mg-replies-none">Nobody has replied yet.</p>
       ) : (

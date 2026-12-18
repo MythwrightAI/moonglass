@@ -225,6 +225,7 @@ export function ValueView({ value, label, shown: asked, onShown, raw, search = t
         {search && (
           <span class="mg-value-find">
             <input
+              spellcheck={false}
               type="search"
               class="mg-value-find-field"
               placeholder="Find"

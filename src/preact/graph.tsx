@@ -430,7 +430,7 @@ export function GraphCanvas(props: GraphCanvasProps) {
     <div class={`mg-graph${look === 'boxed' ? ' is-boxed' : ''}`} data-dims={dims}>
       {tools && (
         <div class="mg-graph-tools">
-          <input class="mg-input mg-graph-search" type="search" placeholder="Search" aria-label={`Search ${label}`} value={words} onInput={(event) => setWords(event.currentTarget.value)} />
+          <input spellcheck={false} class="mg-input mg-graph-search" type="search" placeholder="Search" aria-label={`Search ${label}`} value={words} onInput={(event) => setWords(event.currentTarget.value)} />
           {kinds.map((kind) => (
             <button key={kind} type="button" class="mg-graph-kind" aria-pressed={!off.has(kind)} onClick={() => setOff((was) => (was.has(kind) ? new Set([...was].filter((one) => one !== kind)) : new Set([...was, kind])))}>
               <span class="mg-graph-swatch" style={{ background: colour(kind) }} />

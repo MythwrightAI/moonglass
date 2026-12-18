@@ -38,6 +38,8 @@ export interface MarkdownEditorProps {
   /** How tall the words and their reading are, in pixels; each scrolls inside it. */
   height?: number;
   placeholder?: string;
+  /** The browser's own spell check under the words; off until an app asks for it. */
+  spellcheck?: boolean;
 }
 
 const GROUPS: readonly (readonly FormatTool[])[] = [
@@ -58,7 +60,7 @@ const NARROW = 640;
  * @also rich text editor, formatted text, write formatted notes, edit Markdown, a page of words with headings and lists, bold and italic, write and preview
  * @not an editor that hides the marks as they are written (that is the app's own, with `BlockMenu` and `FormatBar`); a message to send (`Composer`).
  */
-export function MarkdownEditor({ label, value, onChange, said, view: given, onView, groups = GROUPS, kinds = KINDS, prose, height = 360, placeholder }: MarkdownEditorProps) {
+export function MarkdownEditor({ label, value, onChange, said, view: given, onView, groups = GROUPS, kinds = KINDS, prose, height = 360, placeholder, spellcheck = false }: MarkdownEditorProps) {
   const box = useRef<HTMLDivElement>(null);
   const area = useRef<HTMLTextAreaElement>(null);
   const [own, setOwn] = useState<WrittenView>(given ?? 'write');
@@ -141,7 +143,7 @@ export function MarkdownEditor({ label, value, onChange, said, view: given, onVi
             value={value}
             readOnly={!onChange}
             placeholder={placeholder}
-            spellcheck
+            spellcheck={spellcheck}
             onInput={(event) => {
               onChange?.(event.currentTarget.value);
               look();

@@ -151,6 +151,7 @@ export function SignIn({ title, mark, beside, intro, refused, ways, way: first, 
             {shown.fields.map((one) => {
               const common = {
                 class: 'mg-input',
+                spellcheck: false,
                 name: one.name,
                 autocomplete: one.autocomplete,
                 required: one.required ?? true,

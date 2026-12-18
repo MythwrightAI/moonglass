@@ -54,7 +54,7 @@ function HalfPixel() {
       </div>
       <div class="demo-smallparts-label">
         <Field label="Workspace name">
-          <input class="mg-input" value={name} onInput={(event) => setName(event.currentTarget.value)} />
+          <input spellcheck={false} class="mg-input" value={name} onInput={(event) => setName(event.currentTarget.value)} />
         </Field>
       </div>
     </>
@@ -72,10 +72,10 @@ function Grant() {
   return (
     <>
       <Field label="Who" look="caps">
-        <input class="mg-input" value={who} placeholder="A person or a group" onInput={(event) => setWho(event.currentTarget.value)} />
+        <input spellcheck={false} class="mg-input" value={who} placeholder="A person or a group" onInput={(event) => setWho(event.currentTarget.value)} />
       </Field>
       <Field label="Until" look="caps">
-        <input class="mg-input" value={until} onInput={(event) => setUntil(event.currentTarget.value)} />
+        <input spellcheck={false} class="mg-input" value={until} onInput={(event) => setUntil(event.currentTarget.value)} />
       </Field>
     </>
   );
@@ -180,7 +180,7 @@ function NewEmoji({ back }: { back: (name?: string) => void }) {
       }}
     >
       <strong>Add an emoji</strong>
-      <input class="mg-input" aria-label="Its name" placeholder="Its name" value={name} ref={field} onInput={(event) => setName(event.currentTarget.value.replace(/[^a-z0-9_-]/gi, ''))} />
+      <input spellcheck={false} class="mg-input" aria-label="Its name" placeholder="Its name" value={name} ref={field} onInput={(event) => setName(event.currentTarget.value.replace(/[^a-z0-9_-]/gi, ''))} />
       <span class="demo-new-emoji-acts">
         <button type="button" class="mg-button ghost" onClick={() => back()}>
           Cancel

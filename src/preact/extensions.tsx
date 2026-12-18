@@ -139,7 +139,7 @@ export function SettingField({ app, setting }: { app: MoonGlass; setting: Settin
   } else if (typeof setting.init === 'number') {
     field = <input class="mg-prop-input" type="number" min={setting.min} max={setting.max} value={Number(value)} onChange={(event) => set(Number(read(event)))} />;
   } else {
-    field = <input class="mg-prop-input mg-prop-text" value={String(value)} onChange={(event) => set(read(event))} />;
+    field = <input spellcheck={false} class="mg-prop-input mg-prop-text" value={String(value)} onChange={(event) => set(read(event))} />;
   }
   return (
     <label class="mg-ext-ask" data-setting={setting.id}>

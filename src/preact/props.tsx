@@ -131,6 +131,7 @@ function NumberRow({ row }: { row: Extract<PropRow, { kind: 'number' }> }) {
       </span>
       <span class="mg-prop-value">
         <input
+          spellcheck={false}
           class="mg-prop-input"
           inputMode="decimal"
           aria-label={row.label}
@@ -152,6 +153,7 @@ function TextRow({ row }: { row: Extract<PropRow, { kind: 'text' }> }) {
       <span class="mg-prop-label">{row.label}</span>
       <span class="mg-prop-value">
         <input
+          spellcheck={false}
           class="mg-prop-input mg-prop-text"
           aria-label={row.label}
           value={typing ?? row.value}

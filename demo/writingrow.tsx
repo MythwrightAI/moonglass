@@ -64,7 +64,7 @@ function WritingRow({ app }: { app: MoonGlass }) {
         <span class="demo-writingrow-rule" aria-hidden="true" />
         <IconButton look="worded" label="Comment on the words chosen, or on the page" keys="Ctrl+Alt+M" icon="chat" words="Comment" onPress={() => app.toasts.add('A comment begun on the words chosen')} />
       </div>
-      <textarea ref={box} class="demo-writingrow-words" aria-label="The page's words" value={text} onInput={(event) => (setText(event.currentTarget.value), look())} onKeyUp={look} onClick={look} />
+      <textarea spellcheck={false} ref={box} class="demo-writingrow-words" aria-label="The page's words" value={text} onInput={(event) => (setText(event.currentTarget.value), look())} onKeyUp={look} onClick={look} />
       <div class="demo-writingrow-choose" role="group" aria-label="Changed elsewhere">
         <p>Saved while it was changed elsewhere: choose which to keep.</p>
         <ChoiceCards

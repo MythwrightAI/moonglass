@@ -134,6 +134,7 @@ export function EmojiPicker({ label, own = [], recent: given, onRecent, onChoose
   return (
     <div class="mg-emoji-picker" role="dialog" aria-label={label} data-look={look} onKeyDown={onKeyDown}>
       <input
+        spellcheck={false}
         ref={box}
         class="mg-input mg-emoji-find"
         role="combobox"

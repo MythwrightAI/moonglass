@@ -92,6 +92,7 @@ export function Palette({ app, recent: given, onRecent }: PaletteProps) {
         <Presence show={open} kind="pop">
           <div class="mg-palette" role="dialog" aria-modal="true" aria-label="Commands">
             <input
+              spellcheck={false}
               ref={field}
               class="mg-palette-field"
               placeholder="Type a command"

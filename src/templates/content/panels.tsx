@@ -178,7 +178,7 @@ export function ChangesView({ model, ask, approve, sendBack, publish }: { model:
       </ul>
       {changes.length > 0 && (
         <div class="ce-review">
-          <textarea class="mg-input ce-review-box" rows={2} placeholder={review.stage === 'asked' ? `What ${approver} says` : 'Why, for whoever approves'} aria-label="Words with it" value={words} onInput={(event) => setWords(event.currentTarget.value)} />
+          <textarea spellcheck={false} class="mg-input ce-review-box" rows={2} placeholder={review.stage === 'asked' ? `What ${approver} says` : 'Why, for whoever approves'} aria-label="Words with it" value={words} onInput={(event) => setWords(event.currentTarget.value)} />
           <div class="ce-review-acts">
             {model.approval && (
               <button type="button" class="mg-control mg-button" disabled={Boolean(may.ask)} onClick={() => (ask(words), setWords(''))}>

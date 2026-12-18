@@ -200,7 +200,7 @@ export function InboxLines({ source, label, app, onOpen, dwell = READ_DWELL_MS, 
       )}
       {seek && (
         <label class="mg-inbox-seek" data-keyed={seek.keys && !seek.value ? '' : undefined}>
-          <input type="search" class="mg-input" value={seek.value} placeholder={seek.placeholder} aria-label={seek.placeholder} onInput={(event) => seek.onInput(event.currentTarget.value)} />
+          <input spellcheck={false} type="search" class="mg-input" value={seek.value} placeholder={seek.placeholder} aria-label={seek.placeholder} onInput={(event) => seek.onInput(event.currentTarget.value)} />
           {seek.keys && !seek.value && <kbd class="mg-inbox-seek-keys">{seek.keys}</kbd>}
         </label>
       )}

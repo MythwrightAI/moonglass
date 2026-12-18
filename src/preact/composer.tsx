@@ -62,6 +62,8 @@ export interface ComposerAction {
 }
 
 export interface ComposerProps {
+  /** The browser's own spell check under what is written; off until an app asks for it. */
+  spellcheck?: boolean;
   /** Told what was written and attached; return `false` (or a promise of it) to keep both, as when sending failed. */
   onSend: (sent: Sent) => void | boolean | string | Promise<void | boolean | string>;
   /** What the field says while empty. */
@@ -151,7 +153,7 @@ let offerLists = 0;
  * @also chat input, message box, reply, comment box, attach a photo, send
  * @not for a message that is sent; not an editor of a document that is kept.
  */
-export function Composer({ onSend, placeholder = 'Write a message', label = 'Message', accept, actions = [], disabled = false, onText, initial = '', rows = 8, mayBeEmpty = false, end, look = 'plain', offers, triggers = ['@', '/'], recall, clearAtOnce = false, tools = false, layout = 'inline', emoji = false, wide = false, onWide, wideLabel, second, onFiles, noFiles }: ComposerProps) {
+export function Composer({ onSend, placeholder = 'Write a message', label = 'Message', accept, actions = [], disabled = false, onText, initial = '', rows = 8, mayBeEmpty = false, end, look = 'plain', offers, triggers = ['@', '/'], recall, clearAtOnce = false, tools = false, layout = 'inline', emoji = false, wide = false, onWide, wideLabel, second, onFiles, noFiles, spellcheck = false }: ComposerProps) {
   const barred = layout === 'bar';
   const toolList: readonly FormatTool[] = tools === true ? (barred ? BAR_TOOLS : FORMAT_TOOLS) : tools || [];
   const emojiGiven: BarEmoji | null = emoji === true ? {} : emoji || null;
@@ -551,6 +553,7 @@ export function Composer({ onSend, placeholder = 'Write a message', label = 'Mes
     <textarea
       ref={field}
       class="mg-composer-field"
+      spellcheck={spellcheck}
       rows={1}
       style={barred ? undefined : { maxHeight: look === 'glass' ? `${rows * GLASS_LINE + 12}px` : `${rows * 1.5 + 1}em` }}
       value={text}

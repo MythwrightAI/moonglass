@@ -110,6 +110,7 @@ export function NumberBox({ value, onChange, onEmpty, onProblem, min, max, step,
     <span class="mg-numberbox" data-problem={problem ? '' : undefined} data-disabled={disabled || undefined}>
       {buttons && button(-1)}
       <input
+        spellcheck={false}
         id={id}
         class="mg-input mg-numberbox-input"
         role="spinbutton"

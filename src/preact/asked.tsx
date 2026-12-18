@@ -114,6 +114,7 @@ function Words({ open, answer, ask }: { open: boolean; answer: (words: string | 
       {ask.says && <p class="mg-asked-says">{ask.says}</p>}
       <Field label={ask.label} problem={problem ?? undefined}>
         <input
+          spellcheck={false}
           class="mg-input"
           data-autofocus
           value={words}

@@ -107,6 +107,7 @@ export function LayersView({ app, model }: { app: MoonGlass; model: ImageModel }
             <Thumb model={model} id={one.id} />
             {naming === one.id ? (
               <input
+                spellcheck={false}
                 class="il-name-edit"
                 value={one.name}
                 ref={(element) => element?.focus()}

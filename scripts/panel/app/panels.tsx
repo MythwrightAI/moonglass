@@ -39,7 +39,7 @@ export function OneItem({ work }: { work: Work }) {
   return (
     <div class="__name__-one" key={one.id}>
       <Field label="Item">
-        <input class="mg-input" value={one.name} onChange={(event) => work.set(one.id, { name: event.currentTarget.value }, 'Rename an item')} />
+        <input spellcheck={false} class="mg-input" value={one.name} onChange={(event) => work.set(one.id, { name: event.currentTarget.value }, 'Rename an item')} />
       </Field>
       <Field label="In stock" problem={isLow(one) ? `Low: ${one.least} is the least.` : undefined}>
         <NumberBox value={one.count} min={0} onChange={(count) => work.set(one.id, { count }, 'Count an item')} />

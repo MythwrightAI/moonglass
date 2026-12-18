@@ -56,7 +56,7 @@ function Launch({ app }: { app: MoonGlass }) {
         <SmallHeading class="demo-launch-heading" part="board">
           Shelves
         </SmallHeading>
-        <input class="mg-input demo-launch-find" aria-label="Find cards" placeholder="Find cards" value={query} onInput={(event) => setQuery(event.currentTarget.value)} />
+        <input spellcheck={false} class="mg-input demo-launch-find" aria-label="Find cards" placeholder="Find cards" value={query} onInput={(event) => setQuery(event.currentTarget.value)} />
         <div class="demo-launch-columns">
           <Board source={source} label="Shelves" query={query} count="end" />
         </div>

@@ -191,7 +191,7 @@ export function MediaView({ app, model }: { app: MoonGlass; model: VideoModel })
         ))}
       </div>
       <div class="vm-main">
-        <input class="vm-filter" placeholder="Search media" value={filter} onInput={(event) => setFilter(event.currentTarget.value)} aria-label="Search media" />
+        <input spellcheck={false} class="vm-filter" placeholder="Search media" value={filter} onInput={(event) => setFilter(event.currentTarget.value)} aria-label="Search media" />
         <div class="vm-tiles">
           {shown.map((one) => (
             <button

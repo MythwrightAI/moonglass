@@ -33,13 +33,13 @@ function Requests({ app }: { app: MoonGlass }) {
         <form class="demo-requests-try" aria-label="Try" onSubmit={(event) => (event.preventDefault(), app.toasts.add(`GET /orders/${id}`))}>
           <FieldGroup legend="Path">
             <Field label="id" labelAt="beside">
-              <input class="mg-input" value={id} onInput={(event) => setId(event.currentTarget.value)} />
+              <input spellcheck={false} class="mg-input" value={id} onInput={(event) => setId(event.currentTarget.value)} />
             </Field>
           </FieldGroup>
           {/* A group with no box, its legend a heading over its fields, as Mythwright's contract form (gap 96). */}
           <FieldGroup legend="Headers" look="heading">
             <Field label="Accept">
-              <input class="mg-input" value={accept} onInput={(event) => setAccept(event.currentTarget.value)} />
+              <input spellcheck={false} class="mg-input" value={accept} onInput={(event) => setAccept(event.currentTarget.value)} />
             </Field>
           </FieldGroup>
           <div class="demo-requests-acts">

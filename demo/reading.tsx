@@ -111,7 +111,7 @@ function CardDetails() {
           Source
         </button>
       </div>
-      <textarea ref={area} class="demo-reading-details-words" aria-label="Details" defaultValue="The arch needs another 4 mm at its lip." />
+      <textarea spellcheck={false} ref={area} class="demo-reading-details-words" aria-label="Details" defaultValue="The arch needs another 4 mm at its lip." />
     </section>
   );
 }

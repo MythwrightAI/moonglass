@@ -122,6 +122,7 @@ export function OptionsList({ label, options, colours = TONE_COLOURS, edits = fa
           <label class="mg-options-about">
             <span class="mg-options-head">About {coloured.name}</span>
             <textarea
+              spellcheck={false}
               class="mg-options-means"
               rows={2}
               placeholder="What it means"
@@ -190,6 +191,7 @@ export function OptionsList({ label, options, colours = TONE_COLOURS, edits = fa
             </button>
             {renaming?.from === one.name ? (
               <input
+                spellcheck={false}
                 class="mg-option-word"
                 aria-label={`What ${one.name} is called`}
                 value={renaming.to}
@@ -240,6 +242,7 @@ export function OptionsList({ label, options, colours = TONE_COLOURS, edits = fa
       </div>
       {edits && onAdd && (
         <input
+          spellcheck={false}
           class="mg-options-add"
           aria-label={`Add something ${label} offers`}
           placeholder="Add an option"
