@@ -263,7 +263,7 @@ export { cardStep, colourOf, COLOURS as VIEW_COLOURS, columnsIn, dateField, date
 export type { Colour, ColourRule, Day as CalendarDay, Line, ViewLayout } from '../core/layouts.ts';
 export { BulkBar } from './bulk.tsx';
 export type { BulkBarProps } from './bulk.tsx';
-export { actionsFor, keptBy, NOTHING_PICKED, pickAll, pickClick, pickedRows, pickedSaid, pickStretch, placed, rangeOf } from '../core/picking.ts';
+export { actionsFor, keptBy, NOTHING_PICKED, pickAll, pickClick, pickedOf, pickedRows, pickedSaid, pickStretch, placed, rangeOf } from '../core/picking.ts';
 export type { Called, KeyOf, Picked, RowAction } from '../core/picking.ts';
 export { PageCache, pagedSource, pager, pagesOf } from '../core/paged.ts';
 export type { PagedAsk, PagedSource, Pager, PagerAsk } from '../core/paged.ts';

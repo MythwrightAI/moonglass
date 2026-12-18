@@ -27,6 +27,11 @@ export interface RowTool {
 export interface TableLook {
   /** The column of row numbers, which is also a row's box to tick. */
   numbers?: boolean;
+  /**
+   * Where rows may be chosen and have no numbers: a box to tick before the first column, 26 px with its room, and one over
+   * them for every row (moonglass-213). A row's shows as the row is pointed at, and every row's once one is chosen.
+   */
+  picks?: boolean;
   /** Column heads in small capitals, or in the words' case with their kind's icon. */
   heads?: 'capitals' | 'words';
   /** The first field's cells as the rest, bold, or bold in the link's ink. */
@@ -45,9 +50,9 @@ export interface TableLook {
 
 /** The looks a table may take whole: the usual sheet, a table's page, a list in columns. */
 export const TABLE_LOOKS: Record<'sheet' | 'grid' | 'list', Required<TableLook>> = {
-  sheet: { numbers: true, heads: 'capitals', lead: 'plain', fill: false, lined: false, rowHeight: ROW_BASE, bands: 'row', ruled: false },
-  grid: { numbers: false, heads: 'words', lead: 'bold', fill: true, lined: true, rowHeight: 34, bands: 'row', ruled: true },
-  list: { numbers: false, heads: 'capitals', lead: 'link', fill: true, lined: false, rowHeight: 36, bands: 'apart', ruled: true },
+  sheet: { numbers: true, picks: false, heads: 'capitals', lead: 'plain', fill: false, lined: false, rowHeight: ROW_BASE, bands: 'row', ruled: false },
+  grid: { numbers: false, picks: false, heads: 'words', lead: 'bold', fill: true, lined: true, rowHeight: 34, bands: 'row', ruled: true },
+  list: { numbers: false, picks: false, heads: 'capitals', lead: 'link', fill: true, lined: false, rowHeight: 36, bands: 'apart', ruled: true },
 };
 
 /** What a table drawn as a look is given besides its look. */

@@ -164,6 +164,7 @@
 .mg-bulk-said {
   padding: 0 calc(6px * var(--mg-density));
   color: var(--mg-text);
+  font-weight: 600;
   font-size: calc(12px * var(--mg-size));
 }
 
@@ -184,8 +185,14 @@
   border-color: var(--mg-accent);
 }
 
-.mg-bulk-action.mg-danger {
+/* One that removes is plain at rest, as every such button (decision 0190). */
+.mg-bulk-action.mg-danger:is(:hover, :focus-visible) {
+  border-color: var(--mg-error);
   color: var(--mg-error);
+}
+
+.mg-bulk-action {
+  background: var(--mg-raised-solid);
 }
 
 .mg-bulk-clear {

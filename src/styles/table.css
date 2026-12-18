@@ -155,6 +155,79 @@ select.mg-cell-input {
   background: color-mix(in srgb, var(--mg-accent) 8%, transparent);
 }
 
+/* A box to tick before the first column, where a table has no numbers and asks for one (`picks`, moonglass-213), as
+   Mythwright's classic client draws it: 16 px, 7 in, with no line after it; over the rows always, at a row as it is pointed
+   at or the keys are on it, and at every row once one is chosen. */
+.mg-table[data-picks] .mg-cell.mg-picks {
+  justify-content: flex-start;
+  padding: 0 0 0 7px;
+  border-right: 0;
+  cursor: pointer;
+}
+
+/* Nothing passes under it until the table is scrolled sideways: until then it stands on its row's own ground. */
+.mg-table[data-picks]:not([data-scrolled]) .mg-cell.mg-picks {
+  background: transparent;
+}
+
+.mg-pick.mg-pick-box {
+  display: grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  border-color: var(--mg-faint);
+  border-radius: var(--mg-radius);
+}
+
+.mg-table-head .mg-pick-box,
+.mg-table:is([data-picks='some'], [data-picks='all']) .mg-pick-box,
+.mg-table:focus-visible .mg-row:has(> .mg-at) .mg-pick-box {
+  visibility: visible;
+}
+
+.mg-picks:hover > .mg-pick-box,
+.mg-row:hover .mg-pick-box {
+  border-color: var(--mg-dim);
+}
+
+.mg-pick.mg-pick-box[data-on='true'] {
+  border-color: var(--mg-text);
+  background: var(--mg-text);
+  box-shadow: none;
+}
+
+.mg-pick-box[data-on='true']::after {
+  content: '';
+  width: 9px;
+  height: 5px;
+  margin-top: -3px;
+  border: solid var(--mg-bg);
+  border-width: 0 0 2px 2px;
+  transform: rotate(-45deg);
+}
+
+.mg-pick-box[data-on='some']::after {
+  content: '';
+  width: 8px;
+  height: 2px;
+  background: var(--mg-text);
+}
+
+/* Where nothing can be pointed at, every box is there. */
+@media (hover: none) {
+  .mg-pick.mg-pick-box {
+    visibility: visible;
+  }
+}
+
+/* A row chosen by its box stands on the second grey, its box saying so; as strong as any look's own for a chosen row. */
+.mg-table[data-picks] .mg-row.mg-row-picked[role='row'][aria-selected='true'] {
+  --mg-row-tint: var(--mg-raised-solid);
+
+  background: var(--mg-raised-solid);
+  box-shadow: none;
+}
+
 /* A row still coming, and one that could not be had. */
 .mg-row-said {
   grid-column: 2 / -1;

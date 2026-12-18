@@ -28,7 +28,7 @@ import { columnsHeld, heldLefts } from '../core/frozen.ts';
 import { exactly, momentOf } from '../core/moments.ts';
 import { hold } from '../core/held.ts';
 import { tooltip } from '../core/tooltip.ts';
-import { NOTHING_PICKED, pickAll, pickClick, pickStretch } from '../core/picking.ts';
+import { NOTHING_PICKED, pickAll, pickClick, pickedOf, pickStretch } from '../core/picking.ts';
 import { isKnown, linesToFill, listShows } from '../core/stands.ts';
 import type { Cell, Field, Row } from '../core/windowed.ts';
 import type { Room } from '../core/windowed.ts';
@@ -48,6 +48,8 @@ import { TableFoot, TableTotals } from './tabletotals.tsx';
 import { useHeard } from './workbench.tsx';
 
 const NUMBER = 64;
+/** The room of a row's box to tick where there are no numbers: 16 px, 7 in (moonglass-213). */
+const PICKS = 26;
 /** A row of two lines before one is measured: two lines of words, the room between and round them. */
 const TWO_LINES = 55;
 /** The column of + at the end of a table whose columns fill its width. */
@@ -116,13 +118,14 @@ export function TableView(props: TableViewProps) {
   const asCards = cards === true || (typeof cards === 'number' && boxWidth < cards);
   const base = TABLE_LOOKS[props.look ?? 'sheet'];
   const numbers = !asCards && (props.numbers ?? base.numbers);
+  const boxed = !asCards && !numbers && Boolean(props.onPick) && (props.picks ?? base.picks);
   const heads = props.heads ?? base.heads;
   const lead = props.lead ?? base.lead;
   const fill = !asCards && (props.fill ?? base.fill);
   const lined = props.lined ?? base.lined;
   const bands = props.bands ?? base.bands;
   const ruled = props.ruled ?? base.ruled;
-  const laid: Laid = { number: numbers ? NUMBER : 0, fill, add: fill && Boolean(onAddField), tools: rowTools.length, menu: Boolean(rowMenu), pinned: !asCards && Boolean(toolsPinned) && (rowTools.length > 0 || Boolean(rowMenu)) };
+  const laid: Laid = { number: numbers ? NUMBER : boxed ? PICKS : 0, fill, add: fill && Boolean(onAddField), tools: rowTools.length, menu: Boolean(rowMenu), pinned: !asCards && Boolean(toolsPinned) && (rowTools.length > 0 || Boolean(rowMenu)) };
   const pinnedHead = typeof toolsPinned === 'string' ? toolsPinned : '';
   useHeard((heard) => (source.listen ? source.listen(heard) : () => {}));
   const box = useRef<HTMLDivElement>(null);
@@ -212,6 +215,7 @@ export function TableView(props: TableViewProps) {
   // A row may be chosen where it is a row of data that has come: not a band's heading, the New row or one loading.
   const pickable = (index: number) => index >= 0 && index < count && !source.bandAt?.(index) && !source.loading?.(index) && !source.failed?.(index);
   const picking = Boolean(onPick);
+  const every = boxed ? pickedOf(picked, count, pickable) : 'none';
 
   // The app's commands for the table's keys, while it is drawn.
   const keys = useRef<ReturnType<typeof tableKeys> | null>(null);
@@ -627,6 +631,7 @@ export function TableView(props: TableViewProps) {
       data-lined={lined || undefined}
       data-ruled={ruled || undefined}
       data-numbers={numbers ? undefined : 'none'}
+      data-picks={boxed ? every : undefined}
       data-foot={foot ? '' : undefined}
       data-totals={totals && !asCards ? '' : undefined}
       data-two={sub ? '' : undefined}
@@ -638,7 +643,7 @@ export function TableView(props: TableViewProps) {
       aria-label={label}
       aria-multiselectable={picking || undefined}
       aria-rowcount={known ? total + 1 : -1}
-      aria-colcount={fields.length + (numbers ? 1 : 0)}
+      aria-colcount={fields.length + (numbers || boxed ? 1 : 0)}
       aria-activedescendant={chosen === null || editing ? undefined : cellId(chosen, col)}
       aria-busy={busy || shows.shows === 'reading' || undefined}
       style={{ ...heldStyle(widths, held, laid.number), '--mg-cols': columnsOf(widths, laid), '--mg-cols-width': asCards ? '100%' : widthOf(widths, laid), '--mg-row': `${ROW}px`, '--mg-row-lead': `${underLead ?? ROW}px`, '--mg-head-row': `${HEAD}px`, '--mg-band-row': `${bandRow}px`, '--mg-tools-width': `${toolsWidth(laid)}px`, '--mg-menu-width': laid.menu ? `${MENU}px` : '0px' }}
@@ -649,6 +654,11 @@ export function TableView(props: TableViewProps) {
         {numbers && (
           <div class="mg-cell mg-frozen" role="columnheader">
             #
+          </div>
+        )}
+        {boxed && (
+          <div class="mg-cell mg-frozen mg-picks" role="columnheader" onClick={() => onPick?.(every === 'all' ? NOTHING_PICKED : pickAll(count, pickable))} {...tooltip(every === 'all' ? 'Let every row go' : 'Choose every row', every === 'all' ? 'Esc' : 'Ctrl+A')}>
+            <span class="mg-pick mg-pick-box" role="checkbox" aria-checked={every === 'some' ? 'mixed' : every === 'all'} aria-label="Every row" data-on={every === 'all' ? 'true' : every === 'some' ? 'some' : 'false'} />
           </div>
         )}
         {fields.map((field, index) => (
@@ -725,6 +735,7 @@ export function TableView(props: TableViewProps) {
                     {source.numberAt?.(index) ?? index + 1}
                   </div>
                 )}
+                {boxed && <div class="mg-cell mg-frozen mg-picks" role="presentation" />}
                 <div class="mg-cell mg-row-said" role="gridcell">
                   {failed ?? <span class="mg-row-loading-bar" aria-label="Loading" />}
                 </div>
@@ -768,6 +779,19 @@ export function TableView(props: TableViewProps) {
                 >
                   {picking && !isNew && <span class="mg-pick" data-on={isPicked ? 'true' : 'false'} aria-hidden="true" />}
                   <span class="mg-number-said">{isNew ? '+' : (source.numberAt?.(index) ?? index + 1)}</span>
+                </div>
+              )}
+              {boxed && (
+                <div
+                  class="mg-cell mg-frozen mg-picks"
+                  role={isNew ? 'presentation' : 'gridcell'}
+                  onClick={(event) => {
+                    if (isNew || !onPick) return;
+                    onPick(pickClick(picked, index, event.shiftKey ? 'range' : 'toggle', pickable));
+                    choose(index);
+                  }}
+                >
+                  {!isNew && <span class="mg-pick mg-pick-box" role="checkbox" aria-checked={isPicked} aria-label={`Choose ${(fields[0] && shownCell(fields[0], row?.[fields[0].id])) || `row ${index + 1}`}`} data-on={isPicked ? 'true' : 'false'} />}
                 </div>
               )}
               {fields.map((field, column) => {
@@ -874,7 +898,7 @@ export function TableView(props: TableViewProps) {
       </div>
       <ListStanding label={label} shows={shows} tall={ROW} count={linesToFill(height, ROW)} shape={asCards ? 'cards' : 'lines'} again={source.again && (() => source.again!())} />
       {shows.shows === 'empty' && props.empty && <div class="mg-list-empty">{props.empty}</div>}
-      {totals && !asCards && <TableTotals held={held} fields={fields} numbers={numbers} after={(laid.fill ? 1 : 0) + (laid.add ? 1 : 0) + (laid.tools > 0 ? 1 : 0) + (laid.menu ? 1 : 0)} of={known ? totals : () => null} />}
+      {totals && !asCards && <TableTotals held={held} fields={fields} numbers={numbers || boxed} after={(laid.fill ? 1 : 0) + (laid.add ? 1 : 0) + (laid.tools > 0 ? 1 : 0) + (laid.menu ? 1 : 0)} of={known ? totals : () => null} />}
       {foot && <TableFoot foot={known ? foot : { ...foot, count: undefined }} adding={source.add ? (source.adding ?? 'New') : null} onAdd={footAdd} />}
       {said && (
         <div class="mg-table-said" role="alert">

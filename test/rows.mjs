@@ -2,6 +2,7 @@
 // data only; rows chosen by a click on their number, Shift and a click, Ctrl and a click, Shift and the arrows,
 // Shift+Space, Ctrl+A and let go with Esc; the bar with the app's actions, one done and one refused with its sentence;
 // rows chosen staying the same rows as others come above them and one of them goes (moonglass-207), the action given them;
+// a box to tick at each row of a grid without numbers and one for all (moonglass-213), the shot `rows-boxes`;
 // the ledger of a million rows read a page at a time, loading where it has not come, a page that could not be had said
 // in its rows and fetched again by itself. Its shot is held to a baseline.
 //
@@ -132,6 +133,64 @@ try {
     });
   }
   said(Object.values(kept).every((one) => one === 'b,d (2 parts chosen); b,d (2 parts chosen); d@3; none'), `rows chosen stay the same rows as one comes above them, and an action pressed as one of them goes is given the other alone, in a table and a list (${kept.table} | ${kept.list})`);
+
+  // A box to tick at each row of a grid with no numbers, and one for all (moonglass-213).
+  await page.evaluate(() => {
+    const { preact, jsx, kit } = window.moonglassParts;
+    const box = Object.assign(document.createElement('div'), { id: 'check-boxes' });
+    box.style.cssText = 'position:fixed;left:200px;top:100px;width:700px;height:420px;z-index:60;background:var(--mg-panel-solid)';
+    document.body.append(box);
+    const ids = ['1001', '1002', '1003', '1004'];
+    const source = { fields: [{ id: 'name', name: 'Title', width: 260 }, { id: 'state', name: 'Stage' }], count: () => ids.length, read: (from, to) => ids.slice(from, to).map((id) => ({ id, name: `Order ${id}`, state: 'new' })) };
+    preact.render(jsx.jsx(kit.TableViews, { app: window.moonglassDemo.app, source, label: 'Boxes', table: { look: 'grid', picks: true }, rowKey: (row) => row.id, called: ['order', 'orders'], views: [{ id: 'all', name: 'All', shared: true }] }), box);
+  });
+  await page.waitForSelector('#check-boxes .mg-row .mg-pick-box', { state: 'attached' });
+  await page.mouse.move(2, 2);
+  await viewOpened(page);
+  const boxesNow = () =>
+    page.evaluate(() => {
+      const root = document.querySelector('#check-boxes');
+      const head = root.querySelector('.mg-table-head .mg-pick-box');
+      const rows = [...root.querySelectorAll('.mg-row')];
+      const at = rows[0].getBoundingClientRect();
+      const first = rows[0].querySelector('.mg-pick-box').getBoundingClientRect();
+      const probe = Object.assign(document.createElement('span'), { style: 'background:var(--mg-raised-solid)' });
+      root.append(probe);
+      const raised = getComputedStyle(probe).backgroundColor;
+      probe.remove();
+      return {
+        head: `${getComputedStyle(head).visibility} ${head.getAttribute('aria-checked')}`,
+        seen: rows.map((one) => (getComputedStyle(one.querySelector('.mg-pick-box')).visibility === 'visible' ? (one.querySelector('.mg-pick-box').getAttribute('aria-checked') === 'true' ? 'x' : 'o') : '.')).join(''),
+        size: `${first.width}x${first.height}`, left: first.left - at.left, words: rows[0].querySelector('.mg-cell-lead').getBoundingClientRect().left - at.left,
+        chosen: rows.filter((one) => one.classList.contains('mg-row-picked')).every((one) => getComputedStyle(one).backgroundColor === raised && getComputedStyle(one).boxShadow === 'none'),
+        label: rows[0].querySelector('.mg-pick-box').getAttribute('aria-label'),
+      };
+    });
+  const bar2 = () => page.evaluate(() => document.querySelector('#check-boxes .mg-bulk:not([data-presence="leaving"]) .mg-bulk-said')?.textContent ?? null);
+  const boxOf = (n) => page.locator('#check-boxes .mg-row').nth(n).locator('.mg-picks');
+  const atRest = await boxesNow();
+  await page.locator('#check-boxes .mg-row').nth(2).locator('.mg-cell-lead').hover();
+  const over = await boxesNow();
+  said(atRest.head === 'visible false' && atRest.seen === '....' && over.seen === '..o.' && atRest.size === '16x16' && Math.abs(atRest.left - 7) < 1 && Math.abs(atRest.words - 26) < 1 && over.words === atRest.words && atRest.label === 'Choose Order 1001', `a box ${atRest.size}, ${atRest.left} px in, over the rows always and at the row pointed at (${over.seen}), the words ${atRest.words} px in and not moved`);
+  await boxOf(1).click();
+  await page.mouse.move(2, 2);
+  const oneOn = await boxesNow();
+  await boxOf(3).click({ modifiers: ['Shift'] });
+  const three = await boxesNow();
+  const threeSaid = await bar2();
+  await page.mouse.move(2, 2);
+  await page.waitForSelector('#check-boxes .mg-bulk[data-presence="shown"]');
+  const clip = await page.locator('#check-boxes').boundingBox();
+  await pictures.look(page, 'rows-boxes', { clip });
+  said(oneOn.seen === 'oxoo' && oneOn.head === 'visible mixed' && oneOn.chosen && three.seen === 'oxxx' && threeSaid === '3 orders chosen', `one ticked, every row's box is there and the one over them says some (${oneOn.seen}, ${oneOn.head}); Shift ticks the range (${three.seen}, ${threeSaid}), each on the second grey`);
+  await page.click('#check-boxes .mg-table-head .mg-picks');
+  const allOn = await boxesNow();
+  await page.click('#check-boxes .mg-table-head .mg-picks');
+  await page.mouse.move(2, 2);
+  await viewOpened(page);
+  const allOff = await boxesNow();
+  said(allOn.seen === 'xxxx' && allOn.head === 'visible true' && allOff.seen === '....' && allOff.head === 'visible false', `the one over them ticks every row (${allOn.seen}) and lets them go (${allOff.seen})`);
+  await page.evaluate(() => (window.moonglassParts.preact.render(null, document.querySelector('#check-boxes')), document.querySelector('#check-boxes').remove()));
 
   // The ledger: a million rows, loading where they have not come, then drawn; far down, the same.
   await page.keyboard.press('Alt+j');

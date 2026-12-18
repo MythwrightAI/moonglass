@@ -1179,6 +1179,9 @@ const ledger = pagedSource({ fields, count: () => 1_000_000, fetch: (from, to) =
 - Choosing: a click on a row's number toggles it; Ctrl or Cmd and a click toggles any row; Shift and a click picks the
   range from the last picked. Shift and the arrows stretch, Shift+Space toggles, Ctrl+A picks all, Esc lets go. A plain
   click on a cell lets the rows go. Bands, rows loading and the New row are never picked.
+- A table with no numbers (`look="grid"`, `"list"`) shows a box to tick before its first column with `picks`
+  (moonglass-213), `TableViews table={{ look: 'grid', picks: true }}`: one over the rows for all of them, a row's as it is
+  pointed at, and every row's once one is chosen. Ctrl and a click, Shift and the keys are as they were.
 - Rows chosen are kept by their `rowKey` (moonglass-207): as others come and go the same rows stay chosen, one removed is no
   longer, and an action is given them where they stand as it is pressed. Without a `rowKey` they are let go once there are
   more or fewer rows. An action that takes a while acts by what the rows are (`rows`), not by their places (`at`).
@@ -1186,7 +1189,7 @@ const ledger = pagedSource({ fields, count: () => 1_000_000, fetch: (from, to) =
   of no is said as a toast; yes lets the rows go.
 - `pagedSource` asks each page once, keeps sixty, draws rows not yet come as loading. A page refused says its error's
   message in its rows and is fetched again after `retryAfter` (2 s) while in sight.
-- Pure: `pickClick`, `pickStretch`, `pickAll`, `keptBy`, `placed`, `pickedRows`, `pickedSaid`, `actionsFor`, `pagesOf`, `PageCache`.
+- Pure: `pickClick`, `pickStretch`, `pickAll`, `keptBy`, `placed`, `pickedOf`, `pickedRows`, `pickedSaid`, `actionsFor`, `pagesOf`, `PageCache`.
 
 `test/picking.test.ts`; `test/rows.mjs`. The demo's Orders and Ledger (Alt+J).
 

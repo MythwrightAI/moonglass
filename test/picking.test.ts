@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import type { RowAction } from '../src/core/picking.ts';
-import { actionsFor, keptBy, NOTHING_PICKED, pickAll, pickClick, pickedRows, pickedSaid, pickStretch, placed, rangeOf } from '../src/core/picking.ts';
+import { actionsFor, keptBy, NOTHING_PICKED, pickAll, pickClick, pickedOf, pickedRows, pickedSaid, pickStretch, placed, rangeOf } from '../src/core/picking.ts';
 import type { Field, Row } from '../src/core/windowed.ts';
 import { pagedSource, pagesOf, PageCache } from '../src/core/paged.ts';
 
@@ -177,4 +177,13 @@ test('rows with nothing to be known by are let go once there are more or fewer',
 test('the bar counts in the app’s words', () => {
   assert.equal(pickedSaid(1, ['order', 'orders']), '1 order chosen');
   assert.equal(pickedSaid(1200, ['order', 'orders']), '1,200 orders chosen');
+});
+
+test('the box over the rows says none, some or all of those that may be picked', () => {
+  const at = (...places: number[]) => ({ rows: new Set(places), anchor: null });
+  assert.equal(pickedOf(NOTHING_PICKED, 5, notBand), 'none');
+  assert.equal(pickedOf(at(1), 5, notBand), 'some');
+  assert.equal(pickedOf(at(0, 1, 2, 4), 5, notBand), 'all', 'the band at 3 is no row to pick');
+  assert.equal(pickedOf(pickAll(5, notBand), 5, notBand), 'all');
+  assert.equal(pickedOf(at(0, 1, 2, 4), 6, notBand), 'some', 'a row came that is not picked');
 });

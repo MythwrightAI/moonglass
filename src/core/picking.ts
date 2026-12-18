@@ -64,6 +64,13 @@ export function pickAll(count: number, pickable: (index: number) => boolean = ()
   return { rows: new Set(rangeOf(0, count - 1, pickable)), anchor: null };
 }
 
+/** How many of the rows that may be picked are: what the box over the rows' boxes says (moonglass-213). */
+export function pickedOf(picked: Picked, count: number, pickable: (index: number) => boolean = () => true): 'none' | 'some' | 'all' {
+  if (!picked.rows.size) return 'none';
+  for (let at = 0; at < count; at += 1) if (pickable(at) && !picked.rows.has(at)) return 'some';
+  return 'all';
+}
+
 /** A choice just made, kept with what its rows are known by; `was` knows the rows picked before whose page has gone since. */
 export function keptBy(next: Picked, count: number, keyOf?: KeyOf, was?: Picked): Picked {
   const { rows, anchor } = next;
