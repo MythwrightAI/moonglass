@@ -1,0 +1,104 @@
+// The Panel outlines in grid iron: an outline in a panel as Mythwright draws it beside a channel. What a group is for stands
+// under its head (moonglass-195), at 12 px in the faint ink from where the group's lines begin, read out with the head, put
+// away as the group is folded by the pointer and by the keys and back as it is opened, and there where the group has nothing
+// in it yet; none under a group that says nothing. The act at a head's right is plain words, 26 px tall and 8 px in at its
+// sides, its ground only as it is pointed at, and pressing it does not fold the group. The shot `outline-words`.
+//
+//   node test/paneloutlines.mjs [address] [--accept]   the address defaults to http://127.0.0.1:7791 (./serve first)
+
+import { baselines } from '../src/check/baseline.mjs';
+import { launch, reporter, viewOpened, waitForBadge } from '../src/check/browser.mjs';
+
+const address = process.argv.slice(2).find((one) => !one.startsWith('--')) ?? 'http://127.0.0.1:7791';
+const { said, end } = reporter();
+const pictures = baselines('paneloutlines', said);
+const browser = await launch();
+const view = '.mg-view:not([hidden]) .demo-paneloutlines';
+const docs = `${view} [data-part="docs"]`;
+const line = (id) => `${view} .mg-outline-line[data-line="${id}"]`;
+const near = (a, b, by = 0.5) => Math.abs(a - b) <= by;
+
+try {
+  const page = await browser.newPage({ viewport: { width: 1600, height: 1000 }, colorScheme: 'dark' });
+  const errors = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  await page.goto(`${address}/?still&tier=full`);
+  await waitForBadge(page, '.line-badge');
+  await page.evaluate(() => document.activeElement?.blur());
+  const palette = async (name) => {
+    await page.keyboard.press('Control+k');
+    await page.waitForSelector('.mg-palette-field');
+    await page.keyboard.type(name);
+    await page.waitForFunction((name) => document.querySelector('.mg-palette:not([data-presence="leaving"]) .mg-palette-list [aria-selected="true"] span')?.textContent === name, name, { timeout: 5000 });
+    await page.keyboard.press('Enter');
+    await page.waitForSelector('.mg-palette:not([data-presence="leaving"])', { state: 'detached', timeout: 5000 });
+  };
+  await palette('Look: grid-iron');
+  await page.waitForFunction(() => document.documentElement.dataset.theme === 'grid-iron');
+  await palette('Open view: Panel outlines');
+  await viewOpened(page, { letGo: true });
+  await page.waitForSelector(line('documents'));
+  await page.mouse.move(1590, 990);
+
+  // The words under each head that has some, by the head they are said of.
+  const under = () =>
+    page.evaluate((docs) => {
+      const root = document.querySelector(docs);
+      const probe = document.createElement('span');
+      probe.style.color = 'var(--mg-faint)';
+      root.append(probe);
+      const faint = getComputedStyle(probe).color;
+      probe.remove();
+      return {
+        faint,
+        loose: root.querySelectorAll('.mg-outline-under').length,
+        heads: [...root.querySelectorAll('.mg-outline-line-section')].map((head) => {
+          const words = head.getAttribute('aria-describedby') && document.getElementById(head.getAttribute('aria-describedby'));
+          if (!words) return { id: head.dataset.line, words: null };
+          const style = getComputedStyle(words);
+          const range = document.createRange();
+          range.selectNodeContents(words);
+          const next = words.nextElementSibling;
+          return { id: head.dataset.line, words: words.textContent, size: style.fontSize, ink: style.color, left: range.getBoundingClientRect().left, under: words.previousElementSibling === head, lines: Math.round(range.getBoundingClientRect().height / parseFloat(style.lineHeight)), nextName: next?.querySelector('.mg-outline-name')?.getBoundingClientRect().left };
+        }),
+      };
+    }, docs);
+  const at = await under();
+  const [documents, media, links] = at.heads;
+  said(documents.words === 'Kept to hand for everybody in this channel, and told to its agents.' && documents.under && documents.size === '12px' && documents.ink === at.faint && documents.lines === 2, `what a group is for stands under its head at ${documents.size} in the faint ink (${documents.ink}), over ${documents.lines} lines, and is read out with it`);
+  said(near(documents.left, documents.nextName, 1), `it begins where the group's lines do (${(documents.left - documents.nextName).toFixed(1)} px off)`);
+  said(media.words === null && links.words?.startsWith('Nothing here yet') && at.loose === 2, 'a group that says nothing has no words under it, and one with nothing in it yet has its own');
+
+  // The act in words.
+  const act = `${line('documents')} .mg-outline-end button`;
+  const drawn = () => page.evaluate((act) => ({ ground: getComputedStyle(document.querySelector(act)).backgroundColor, edge: getComputedStyle(document.querySelector(act)).borderTopColor, pad: getComputedStyle(document.querySelector(act)).paddingLeft, height: document.querySelector(act).getBoundingClientRect().height }), act);
+  const rest = await drawn();
+  const box = await page.locator(docs).boundingBox();
+  await pictures.look(page, 'outline-words', { clip: { x: box.x - 6, y: box.y - 6, width: box.width + 12, height: box.height + 12 } });
+  await page.hover(act);
+  const clear = 'rgba(0, 0, 0, 0)';
+  await page.waitForFunction(([act, clear]) => getComputedStyle(document.querySelector(act)).backgroundColor !== clear, [act, clear], { timeout: 3000 }).catch(() => {});
+  const pointed = await drawn();
+  said(rest.ground === clear && rest.edge === clear && near(rest.height, 26) && rest.pad === '8px' && pointed.ground !== clear, `the act at a head's right is plain words, ${rest.height} px tall and ${rest.pad} in, its ground only as it is pointed at (${pointed.ground})`);
+  await page.click(act);
+  const told = await page.waitForFunction(() => [...document.querySelectorAll('.mg-toast')].some((one) => one.textContent.includes('Add a document')), null, { timeout: 5000 }).then(() => true, () => false);
+  said(told && (await page.locator(line('spec')).count()) === 1, 'pressed, it is told to the app and the group stays open');
+
+  // Folded and opened, by a press and by the keys.
+  await page.click(`${line('documents')} > .mg-outline-name`);
+  await page.waitForSelector(line('spec'), { state: 'detached', timeout: 5000 });
+  const folded = (await under()).heads[0].words;
+  await page.keyboard.press('Enter');
+  await page.waitForSelector(line('spec'), { timeout: 5000 });
+  const back = (await under()).heads[0].words;
+  said(folded === null && back === documents.words, 'folded by a press its words are put away with its lines, and Enter brings both back');
+  await page.keyboard.press('ArrowDown');
+  const next = await page.evaluate(() => document.activeElement?.dataset.line);
+  said(next === 'spec', `the arrows pass the words by (↓ from the head goes to ${next})`);
+  said(errors.length === 0, `no page errors (${errors.join('; ') || 'none'})`);
+} catch (error) {
+  said(false, `the check ran to its end: ${error.stack ?? error}`);
+} finally {
+  await browser.close();
+}
+process.exit(end('paneloutlines'));

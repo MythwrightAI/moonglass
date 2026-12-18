@@ -74,3 +74,13 @@
   min-height: 0;
   padding: 0 8px;
 }
+
+/* The app's words under a section's head (`underOf`, moonglass-195): a line or two at 12 px in the faint ink, from where the
+   lines under the head begin. */
+.mg-outline-under {
+  padding: 0 calc(6px * var(--mg-density)) calc(4px * var(--mg-density)) var(--mg-outline-in, 6px);
+  color: var(--mg-faint);
+  font-size: calc(12px * var(--mg-size));
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}

@@ -774,6 +774,18 @@
   width: 360px;
 }
 
+/* The Panel outlines (demo/paneloutlines.tsx, moonglass-195): each in a box as wide as a tools panel. */
+.demo-paneloutlines {
+  display: flex;
+  align-items: flex-start;
+  gap: 24px;
+  padding: 16px 20px 80px;
+}
+
+.demo-paneloutlines-docs {
+  width: 300px;
+}
+
 /* The Page columns (demo/pagecolumns.tsx, moonglass-126): rows of columns, one in a narrow box. */
 .demo-pagecolumns {
   max-width: 760px;

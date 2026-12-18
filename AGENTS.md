@@ -252,6 +252,9 @@ menu with Choose icon… over the kit's lines, the picker under the head, the ic
 tab's × shown as it is pointed at, a tab taken away by its × and by Delete, + and the wheel, » folding it; the Docs'
 group heads, a fold pressed anywhere and Enter, Add a document at the head's right, lines of two rows and their room; a
 pinned page's marks before and after its name and Pinned counted; the shot `tools-docs`),
+`node test/paneloutlines.mjs` (the Panel outlines in grid iron: what a group is for under its head, read out with it, put away as it
+is folded by a press and by Enter, there where the group has nothing in it; an act in plain words at the head's right, its ground
+only as it is pointed at; the shot `outline-words`),
 `node test/tones.mjs` (the Tools' Board tab in grid iron: card types each a tone's mark beside its name measured as
 Mythwright's, the nine swatches of New type's colour, one chosen by a press and by the arrows, Home and End, one stop of
 Tab, a type made in it; the shot `tone-choice`),
@@ -578,7 +581,7 @@ a page to the dock's edges, and the Inbox's count gone once read; the shot `fram
 `node test/desktop.mjs` (the frame's desktop chrome as the desktop window frames the demo: nothing in a browser, the
 top claimed, the three buttons flush with the corner and no Tab stops, the palette's commands for them, drag regions, edges, maximised, macOS's room kept; and what the window adds to the page: links handed outside by a press alone, full screen and a file saved said, with the folder the person chose or that it stayed in Downloads) and
 `node test/shots.mjs` (the tabs in every look and the starter, into `docs/shots/`; look at them, and commit them).
-All one hundred and ninety-six use `src/check/browser.mjs`.
+All one hundred and ninety-seven use `src/check/browser.mjs`.
 
 **Shots are held to baselines** (0026): every shot a check takes is compared with its baseline in
 `docs/shots/baseline/` as a person sees it (anti-aliasing forgiven, canvases and running figures hidden), and the

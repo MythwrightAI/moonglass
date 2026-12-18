@@ -4,6 +4,13 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.258.0 (2026-12-18)
+
+- **An outline's section says what it is for under its head** (moonglass-195), as Mythwright's Docs do: `underOf` gives the
+  app's words, read out with the head, put away as the section is folded and there where it has nothing in it yet. An act in
+  plain words at the head's right is `endOf` with a `ghost small` button, as it was. The demo's Panel outlines,
+  `test/paneloutlines.mjs` with the shot `outline-words`.
+
 ## 0.257.0 (2026-12-18)
 
 - **Somebody as a box in a list of members** (moonglass-194), as Mythwright draws a channel's: `PanelLine look="member-box"`,

@@ -334,3 +334,19 @@ export function guidesOf(lines: readonly TreeLine[]): { guides: Guide[]; joint: 
   });
   return out;
 }
+
+/**
+ * Whether the app's words stand under a line (`underOf`, moonglass-195): under a section while it is open, put away with
+ * what it holds as it is folded; under one with nothing in it yet, which cannot be folded, always.
+ */
+export function underShown(line: { node: OutlineNode; branch: boolean; open: boolean }): boolean {
+  return line.node.line === 'section' && (line.open || !line.branch);
+}
+
+/** Which of lines not evenly apart `y` is over, the last begun above it, and how far down it, 0 to 1 (past its foot, 1). */
+export function overLine(lines: readonly { top: number; bottom: number }[], y: number): { index: number; fraction: number } {
+  let index = 0;
+  while (index + 1 < lines.length && lines[index + 1]!.top <= y) index += 1;
+  const { top, bottom } = lines[index] ?? { top: 0, bottom: 1 };
+  return { index, fraction: Math.max(0, Math.min(1, (y - top) / (bottom - top || 1))) };
+}

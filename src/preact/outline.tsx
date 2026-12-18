@@ -18,11 +18,12 @@
 // several states, `action` lines and `section` lines, `current` as where the keyboard lands, `branchClick="toggle"`.
 
 import type { ComponentChildren } from 'preact';
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { Fragment } from 'preact';
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { ask } from '../core/cells.ts';
 import { DRAG_FROM } from '../core/drag.ts';
 import type { Loaded, OutlineNode, OutlineSource, Place } from '../core/outline.ts';
-import { altMove, branches, currentOf, cursorOf, dropOn, dropPlace, foldedHolding, guidesOf, loadRefusal, nextMark, nodeOf, opened, opens, outlineKey, statesOf, toggled, toLoad, withLoaded } from '../core/outline.ts';
+import { altMove, branches, currentOf, cursorOf, dropOn, dropPlace, foldedHolding, guidesOf, loadRefusal, nextMark, nodeOf, opened, opens, outlineKey, overLine, statesOf, toggled, toLoad, underShown, withLoaded } from '../core/outline.ts';
 import { everywhereWords, linesOf, nothingSaid } from '../core/tree.ts';
 import { tooltip } from '../core/tooltip.ts';
 import { Glyph } from './glyphs.tsx';
@@ -143,6 +144,11 @@ export interface OutlineProps {
   /** What stands at a line's end, always shown (an Install button, gap 114): the app's, by its node; nothing for none. */
   endOf?: (node: OutlineNode) => ComponentChildren;
   /**
+   * The app's words under a section's head, a line or two at 12 px in the faint ink (moonglass-195): what the section is
+   * for, read out with its head, put away as it is folded; nothing for none.
+   */
+  underOf?: (node: OutlineNode) => ComponentChildren;
+  /**
    * A line's icon as a button of its own beside its name (gap 124), told with the button pressed (or the line's, by `i`)
    * for the app to open its picker under it: a press on it neither opens the line nor carries it.
    */
@@ -179,7 +185,7 @@ export interface OutlineProps {
  * @panel
  * @also sidebar, navigation, pages, folders, nested list
  */
-export function Outline({ source, label, onOpen, pinned = [], onPinned, recent: given, onRecent, fold = 'chevron', buttons = [], onRefused, expanded, onExpanded, show = {}, current: currentGiven, head, icon, guides, sideKeys = 'all', cursor: cursorGiven, onCursor, branchClick = 'open', onAction, tags = 'box', cursorMark = 'always', marks = 'read', indent = 'depth', insideSaid, tagInk = 'quiet', endOf, onIcon, iconChanges, iconOpen, sections = 'line', two = 'strong', lineMenu, pinnedOthers = [], lineHeight }: OutlineProps) {
+export function Outline({ source, label, onOpen, pinned = [], onPinned, recent: given, onRecent, fold = 'chevron', buttons = [], onRefused, expanded, onExpanded, show = {}, current: currentGiven, head, icon, guides, sideKeys = 'all', cursor: cursorGiven, onCursor, branchClick = 'open', onAction, tags = 'box', cursorMark = 'always', marks = 'read', indent = 'depth', insideSaid, tagInk = 'quiet', endOf, underOf, onIcon, iconChanges, iconOpen, sections = 'line', two = 'strong', lineMenu, pinnedOthers = [], lineHeight }: OutlineProps) {
   useHeard((heard) => (source.listen ? source.listen(heard) : () => {}));
   const had = source.nodes();
   // Lazy things' children as they are fetched (decision 0067): a loading line, then the children or the refusal.
@@ -206,6 +212,7 @@ export function Outline({ source, label, onOpen, pinned = [], onPinned, recent: 
   const [drag, setDrag] = useState<{ id: string; drop: { line: string; where: 'before' | 'inside' | 'after' } | null; x: number; y: number } | null>(null);
   const [said, setSaid] = useState('');
   const box = useRef<HTMLUListElement>(null);
+  const uid = useId();
   const moving = useRef(false);
   const recent = (given ?? kept).filter((id) => nodeOf(nodes, id));
   const lines = useMemo(() => linesOf(nodes, open, filter), [nodes, open, filter]);
@@ -343,7 +350,9 @@ export function Outline({ source, label, onOpen, pinned = [], onPinned, recent: 
     const row = list.querySelector('.mg-outline-line')?.getBoundingClientRect().height || ROW;
     const index = Math.floor((event.clientY - top) / row);
     const fraction = (event.clientY - top) / row - index;
-    const onLine = dropOn(lines, Math.max(0, Math.min(lines.length - 1, index)), index < 0 ? 0 : index >= lines.length ? 1 : fraction);
+    // With words under some lines they are not evenly apart: each line's own place is read.
+    const over = underOf ? overLine([...list.querySelectorAll('.mg-outline-line')].map((one) => one.getBoundingClientRect()), event.clientY) : null;
+    const onLine = over ? dropOn(lines, over.index, over.fraction) : dropOn(lines, Math.max(0, Math.min(lines.length - 1, index)), index < 0 ? 0 : index >= lines.length ? 1 : fraction);
     const drop = onLine && dropPlace(nodes, from.id, onLine) ? onLine : null;
     (event.currentTarget as HTMLElement).setPointerCapture?.(event.pointerId);
     setDrag({ id: from.id, drop, x: event.clientX, y: event.clientY });
@@ -471,9 +480,11 @@ export function Outline({ source, label, onOpen, pinned = [], onPinned, recent: 
           const drawn = icon?.(node);
           const guide = drawnGuides?.[index];
           const menu = menuOf(node);
+          const under = underOf && underShown({ node, branch: line.branch, open: line.open }) ? underOf(node) : null;
+          const underId = under ? `${uid}-under-${index}` : undefined;
           return (
+            <Fragment key={node.id}>
             <li
-              key={node.id}
               role="treeitem"
               class={`mg-outline-line${drag?.id === node.id ? ' mg-outline-dragged' : ''}${states.map((one) => ` is-${one}`).join('')}${node.placeholder ? ` mg-outline-placeholder is-${node.placeholder}` : ''}${node.line && node.line !== 'thing' ? ` mg-outline-line-${node.line}` : ''}${node.strong ? ' is-strong' : ''}${node.small ? ' is-small' : ''}${node.said ? ' is-two' : ''}`}
               aria-busy={node.placeholder === 'loading' || undefined}
@@ -488,6 +499,7 @@ export function Outline({ source, label, onOpen, pinned = [], onPinned, recent: 
               aria-level={line.depth + 1}
               aria-expanded={line.branch ? line.open : undefined}
               aria-selected={node.id === at}
+              aria-describedby={underId}
               tabIndex={node.id === at ? 0 : -1}
               style={{ '--mg-outline-depth': String(depthOf(line.depth)), '--mg-outline-cols': String(columns.length), '--mg-outline-cols-room': `${colsRoom}px` }}
               onPointerDown={(event) => onPointerDown(event, node.id)}
@@ -602,6 +614,12 @@ export function Outline({ source, label, onOpen, pinned = [], onPinned, recent: 
                 );
               })}
             </li>
+            {under && (
+              <li id={underId} role="none" class="mg-outline-under">
+                {under}
+              </li>
+            )}
+            </Fragment>
           );
         })}
       </ul>

@@ -920,8 +920,12 @@ const icons = [{ name: 'calendar', words: 'date,schedule' }, …];
 - `sections="group"`: a section's line a boxed fold 26 px tall pressed anywhere (or Enter) to fold, its name in 11 px
   capitals at 650 on 15.95 with its count after it, `endOf` at its right; groups 10 px apart, lines 4; leaves keep no
   room for a fold. `two="plain"`: a line 38.5 px, 13 px on 16.9 over 12 on 15.6, the name at 400. `mg-button small`: 26 px.
+- `underOf` (moonglass-195): the app's words under a section's head, a line or two at 12 px in the faint ink, read out with
+  the head and put away as it is folded; a section with nothing in it yet keeps them. An act in plain words at the head's
+  right is `endOf` giving a `mg-control mg-button ghost small`: no ground until it is pointed at.
 
-`test/tools.mjs` with the shot `tools-docs`. The demo's Tools, from the palette.
+`test/tools.mjs` with the shot `tools-docs`; `test/paneloutlines.mjs` with the shot `outline-words`. The demo's Tools and Panel
+outlines, from the palette.
 
 ## A tone's mark, and a choice of the nine tones
 

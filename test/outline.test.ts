@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import type { OutlineNode } from '../src/core/outline.ts';
-import { altMove, branches, currentOf, dropOn, dropPlace, foldedHolding, holding, loadRefusal, mayGo, moved, nextMark, opened, placeholderId, placeOf, toggled, toLoad, withLoaded } from '../src/core/outline.ts';
+import { altMove, branches, currentOf, dropOn, dropPlace, foldedHolding, holding, loadRefusal, mayGo, moved, nextMark, opened, overLine, placeholderId, placeOf, toggled, toLoad, underShown, withLoaded } from '../src/core/outline.ts';
 import type { Loaded } from '../src/core/outline.ts';
 import { everywhereWords, linesOf, nothingSaid, saysEvery, wordsOf } from '../src/core/tree.ts';
 
@@ -165,4 +165,21 @@ test('a search finds a line by every word typed, in any order, and says so where
   assert.equal(nothingSaid(' zzz '), 'Nothing listed here says “zzz”.');
   assert.equal(everywhereWords('door'), '“door”');
   assert.equal(everywhereWords('a'.repeat(70)), `“${'a'.repeat(60)}…”`);
+});
+
+test('words under a section stand there while it is open, and where it has nothing under it to fold', () => {
+  const line = (more: object) => ({ node: { id: 'docs', name: 'Documents', line: 'section' as const }, branch: true, open: true, ...more });
+  assert.equal(underShown(line({})), true);
+  assert.equal(underShown(line({ open: false })), false, 'put away with it as it is folded');
+  assert.equal(underShown(line({ branch: false, open: false })), true, 'a section with nothing in it yet still says what it is for');
+  assert.equal(underShown(line({ node: { id: 'spec', name: 'Spec' } })), false, 'only a section has words under it');
+});
+
+test('a thing dragged over lines not evenly apart is over the line last begun, and over words between two it is at the end of the first', () => {
+  const lines = [{ top: 0, bottom: 26 }, { top: 60, bottom: 88 }, { top: 92, bottom: 120 }];
+  assert.deepEqual(overLine(lines, 13), { index: 0, fraction: 0.5 });
+  assert.deepEqual(overLine(lines, 45), { index: 0, fraction: 1 });
+  assert.deepEqual(overLine(lines, 67), { index: 1, fraction: 0.25 });
+  assert.deepEqual(overLine(lines, -5), { index: 0, fraction: 0 });
+  assert.deepEqual(overLine(lines, 400), { index: 2, fraction: 1 });
 });
