@@ -606,6 +606,8 @@ slider, play and pause, a clip chosen),
 `node test/openers.mjs` (everything that opens something, in every view of the demo, the starter and every template,
 pressed twice and ending as it began, by Enter again and by Esc too, saying `aria-expanded`; a double press, a menu
 opened from another button, a right press elsewhere, a menu bar's names; a part added later in it by itself),
+`node test/switches.mjs` (the kit's switches in every light look: one that is off with an edge and a knob that stand out by three to one or
+more, read off the screen, one that is on and those in the dark as they were; the shot `switches-light`),
 `node test/docspictures.mjs` (the Docs with pictures in grid iron: a channel's pictures as square tiles as the classic's, three across and two
 in a narrow panel with none cut, a × over each corner, a file and a picture that does not come as lines; opened by a press and Enter, the
 arrows from picture to picture and on to the next group; the shot `docs-pictures`),
@@ -729,6 +731,8 @@ never a deletion.
 - **The browser checks no spelling unless an app asks** (moonglass-220): every box that takes words says `spellcheck={false}`, or hands on the
   app's `spellcheck`, off by default; `test/spelling.test.ts` fails on one that says nothing.
 - **A row that scrolls sideways says so** (moonglass-212): it fades at the edge it is cut at, by `useCutEdges`, and nowhere where it fits.
+- **What tells a control stands out by three to one** (moonglass-221), in every look, dark and light: worked out from the looks' own colours in a
+  test (`test/switches.test.ts`), never judged by eye. A new switch is added to `src/styles/switches.css`.
 - **What opened it closes it** (0174): a part that opens something is put away through `usePutAway` (`src/preact/opener.ts`),
   `Popover` or `app.menus`, never by a listener of its own, and its button says `aria-haspopup` and `aria-expanded`.
 - **What opens and closes goes through presence** (0009): never `return null` the moment it is closed; wrap it in

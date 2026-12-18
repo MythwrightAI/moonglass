@@ -1,0 +1,20 @@
+/*
+ * A switch that is off, in a light look (moonglass-221): the look's third grey all but vanished on its panel, and the white knob
+ * on it. Every switch the kit draws has an edge and a knob in the dim ink there, which stand out from the panel and from the
+ * grey by three to one or more (`test/switches.test.ts`). One that is on is as it was, and so is every switch in a dark look.
+ */
+
+:root[data-light] :is(.mg-switch:not([aria-checked='true']) .mg-knob, .mg-line-switch[data-on='false'], .mg-prop-switch:not([aria-checked='true'])) {
+  background: var(--mg-switch-off, rgba(0, 0, 0, 0.1));
+  box-shadow: inset 0 0 0 1px var(--mg-dim);
+}
+
+/* With the keyboard on it, its glow too. */
+:root[data-light] .mg-prop-switch:not([aria-checked='true']):focus-visible {
+  box-shadow: inset 0 0 0 1px var(--mg-dim), var(--mg-focus-glow, 0 0 #0000);
+}
+
+:root[data-light] .mg-switch:not([aria-checked='true']) .mg-knob::after,
+:root[data-light] :is(.mg-line-switch[data-on='false'], .mg-prop-switch:not([aria-checked='true'])) > span {
+  background: var(--mg-dim);
+}

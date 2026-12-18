@@ -549,11 +549,6 @@
   transition: transform var(--mg-slow) var(--mg-ease);
 }
 
-/* Off on a light look (decision 0158): the look's third grey, so the white knob is seen. */
-:root[data-light] .mg-prop-switch:not([aria-checked='true']) {
-  background: var(--mg-switch-off, rgba(0, 0, 0, 0.16));
-}
-
 .mg-prop-switch[aria-checked='true'] {
   background: var(--mg-accent);
 }
