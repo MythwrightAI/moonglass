@@ -400,12 +400,14 @@ async function imageTools() {
   said(shapeTool === 'Shapes' && (await pixel(0.5, 0.3)) !== blank && (await steps()).at(-1) === 'Rectangle', `image: U chooses Shapes (${shapeTool}) and a drag draws a rectangle, one step`);
   await page.click('.io-shapes [role="radio"]:has-text("ellipse")');
   await key('u');
-  await drag([[0.6, 0.7], [0.7, 0.8]]);
-  said((await steps()).at(-1) === 'Ellipse', 'image: the shape chosen in the options bar is the one drawn (an ellipse)');
+  // On the sky, as the words after it are: the water and the hills are a layer over the one drawn on, and would hide both.
+  const bare = await pixel(0.15, 0.47);
+  await drag([[0.1, 0.42], [0.2, 0.52]]);
+  said((await pixel(0.15, 0.47)) !== bare && (await steps()).at(-1) === 'Ellipse', 'image: the shape chosen in the options bar is the one drawn (an ellipse)');
 
   await key('t');
   const textTool = await tool();
-  await page.mouse.click(...at(0.2, 0.75));
+  await page.mouse.click(...at(0.58, 0.17));
   await page.waitForTimeout(150);
   const editing = await page.evaluate(() => document.activeElement?.classList.contains('ic-text'));
   await page.keyboard.type('Harbour light');
