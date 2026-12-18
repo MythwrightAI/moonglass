@@ -2,7 +2,10 @@
 // agent's letters in the agent ink on 22% of it, a bot's in the info ink on its soft ground, a person's as ever, though a
 // face is asked to be coloured by its name; what they are said after the name of an agent and a bot. In a stack the same,
 // mixed on the panel and not seen through, 30% and 28%. In a message at the size the demo says, 30 px with its letters at 12
-// and 700, its words beside it; and in a reply. In grid iron, dark and light. The shot `face-kinds`.
+// and 700, its words beside it; and in a reply. Each as a box in a list of members (moonglass-194): 9 by 10 px in on the
+// panel's ground with a line round it, 6 apart, the face 30 px and 9 from the words, the name at 650 in the ink of its kind,
+// what it is at the right, a line for each thing said 3 px apart, a dot for how it stands said in words; pressed anywhere,
+// and by Enter, with the act in it its own. In grid iron, dark and light. The shots `face-kinds` and `member-boxes`.
 //
 //   node test/faces.mjs [address] [--accept]   the address defaults to http://127.0.0.1:7791 (./serve first)
 
@@ -91,6 +94,81 @@ for (const look of ['dark', 'light']) {
       const last = await page.locator(`${view} [data-part="messages"]`).boundingBox();
       await pictures.look(page, 'face-kinds', { clip: { x: b.x + 12, y: b.y + 8, width: 536, height: last.y + last.height - b.y - 4 } });
     }
+    const members = `${view} [data-part="members"]`;
+    await page.evaluate((members) => document.querySelector(members).scrollIntoView({ block: 'center' }), members);
+    const boxes = await page.evaluate((members) => {
+      const root = document.querySelector(members);
+      const shown = (name, value) => {
+        const probe = document.createElement('span');
+        probe.style[name] = value;
+        root.append(probe);
+        const said = getComputedStyle(probe)[name];
+        probe.remove();
+        return said;
+      };
+      const lines = [...root.querySelectorAll('.mg-boxed-line')].map((one) => {
+        const b = one.getBoundingClientRect();
+        const s = getComputedStyle(one);
+        const face = one.querySelector('.mg-avatar').getBoundingClientRect();
+        const words = one.querySelector('.mg-boxed-words').getBoundingClientRect();
+        const name = getComputedStyle(one.querySelector('.mg-boxed-line-title'));
+        const what = one.querySelector('.mg-boxed-what');
+        const rows = [one.querySelector('.mg-boxed-line-head'), ...one.querySelectorAll('.mg-boxed-said')].map((row) => row.getBoundingClientRect());
+        const dot = one.querySelector('.mg-boxed-stands');
+        return {
+          top: b.top,
+          bottom: b.bottom,
+          left: face.left - b.left,
+          over: face.top - b.top,
+          face: `${face.width}x${face.height}`,
+          apart: words.left - face.right,
+          edge: `${s.borderTopWidth} ${s.borderTopColor}`,
+          ground: s.backgroundColor,
+          name: { ink: name.color, weight: name.fontWeight },
+          what: { words: what.textContent, ink: getComputedStyle(what).color, right: words.right - what.getBoundingClientRect().right },
+          rows: rows.slice(1).map((row, at) => row.top - rows[at].bottom),
+          dot: dot && { says: dot.getAttribute('aria-label'), ground: getComputedStyle(dot).backgroundColor },
+        };
+      });
+      return { lines, line: `1px ${shown('color', 'var(--mg-line)')}`, panel: shown('backgroundColor', 'var(--mg-panel-solid)'), raised: shown('backgroundColor', 'var(--mg-raised-solid)'), text: shown('color', 'var(--mg-text)'), agent: shown('color', 'var(--mg-agent)'), info: shown('color', 'var(--mg-info)'), faint: shown('color', 'var(--mg-faint)'), good: shown('backgroundColor', 'var(--mg-good)') };
+    }, members);
+    const near = (a, b) => Math.abs(a - b) <= 0.5;
+    const each = boxes.lines;
+    said(each.every((one) => one.edge === boxes.line && one.ground === boxes.panel && near(one.left, 11) && near(one.over, 10)) && near(each[1].top - each[0].bottom, 6) && near(each[2].top - each[1].bottom, 6), `${look}: each member a box on the panel's ground (${each[0].ground}) with a line round it, 9 by 10 px in, 6 apart`);
+    said(each.every((one) => one.face === '30x30' && near(one.apart, 9)), `${look}: the face ${each[0].face} px, ${each[0].apart} from the words`);
+    said(each.every((one) => one.name.weight === '650' && one.what.ink === boxes.faint) && each.map((one) => one.name.ink).join('|') === [boxes.text, boxes.agent, boxes.info].join('|') && each.map((one) => one.what.words).join() === 'person,agent,bot' && each.every((one) => near(one.what.right, 0)), `${look}: the name at 650 in the ink of its kind, what it is at the right in the faint ink`);
+    said(each[1].rows.length === 2 && each[1].rows.every((gap) => near(gap, 3)) && each[1].dot?.says === 'Working' && each[1].dot.ground === boxes.good && !each[0].dot, `${look}: a line for each thing said, ${each[1].rows.map((gap) => gap.toFixed(1)).join(' and ')} px apart, and a dot for how an agent stands, said in words`);
+    const agentBox = `${members} .mg-boxed-line:nth-child(2)`;
+    const toast = (words) => page.waitForFunction((words) => [...document.querySelectorAll('.mg-toast')].some((one) => one.textContent.includes(words)), words, { timeout: 5000 }).then(() => true, () => false);
+    const times = (words) => page.evaluate((words) => [...document.querySelectorAll('.mg-toast')].filter((one) => one.textContent.includes(words)).length, words);
+    if (look === 'dark') {
+      const b = await page.locator(members).boundingBox();
+      await pictures.look(page, 'member-boxes', { clip: { x: b.x - 8, y: b.y - 8, width: b.width + 16, height: b.height + 16 } });
+    }
+    // The act in the box first, which must not open it; then the box itself, pressed by its corner, away from its name.
+    await page.click(`${agentBox} .mg-boxed-action button`);
+    said((await toast('line-builder: made manager')) && (await times('line-builder: opened')) === 0, `${look}: Make manager in the box is its own button, and does not open it`);
+    await page.hover(agentBox, { position: { x: 120, y: 8 } });
+    const pointed = await page.evaluate((agentBox) => getComputedStyle(document.querySelector(agentBox)).backgroundColor, agentBox);
+    // What a press would land on at each corner, on the face and on the dot: the one button that opens it.
+    const size = await page.locator(agentBox).boundingBox();
+    const under = await page.evaluate(
+      ([agentBox, spots]) => {
+        const middle = (selector) => {
+          const b = document.querySelector(`${agentBox} ${selector}`).getBoundingClientRect();
+          return [b.left + b.width / 2, b.top + b.height / 2];
+        };
+        return [...spots, middle('.mg-avatar'), middle('.mg-boxed-stands')].map(([x, y]) => Boolean(document.elementFromPoint(x, y)?.closest('.mg-boxed-open')));
+      },
+      [agentBox, [[size.x + 4, size.y + 4], [size.x + size.width - 4, size.y + 4], [size.x + 4, size.y + size.height - 4], [size.x + size.width - 4, size.y + size.height - 4]]],
+    );
+    await page.mouse.click(size.x + 4, size.y + size.height - 4);
+    said(pointed === boxes.raised && under.every(Boolean) && (await toast('line-builder: opened')), `${look}: pointed at, the box is on the raised ground (${pointed}), and a press at any corner, on the face or on the dot opens it (${under.join(', ')})`);
+    await page.focus(`${agentBox} .mg-boxed-action button`);
+    await page.keyboard.press('Tab');
+    const keyed = await page.evaluate((members) => ({ name: document.activeElement?.textContent, round: getComputedStyle(document.querySelector(`${members} .mg-boxed-line:nth-child(3)`)).boxShadow }), members);
+    await page.keyboard.press('Enter');
+    said(keyed.name === 'conductor' && keyed.round !== 'none' && (await toast('conductor: opened')), `${look}: Tab goes on to the next box that opens, the keyboard drawn round it, and Enter opens it`);
     said(errors.length === 0, `${look}: no page errors (${errors.join('; ') || 'none'})`);
   } catch (error) {
     said(false, `${look}: the check ran to its end: ${error.stack ?? error}`);

@@ -5,6 +5,8 @@
 //   <Panel title="Setup Guide"><PanelLine badge={<Badge tone="good">done</Badge>} title="Install" said="…" action={…} /></Panel>
 
 import type { ComponentChildren } from 'preact';
+import type { SomeoneKind } from '../core/avatar.ts';
+import { tooltip } from '../core/tooltip.ts';
 
 export type BadgeTone = 'good' | 'warn' | 'error' | 'neutral';
 
@@ -65,14 +67,68 @@ export function DocumentPage({ title, aside, label, children }: { title: Compone
   );
 }
 
+export interface PanelLineProps {
+  badge?: ComponentChildren;
+  title: ComponentChildren;
+  /** What it says under its title; in a `member-box` a list is a line for each, what is nothing left out. */
+  said?: ComponentChildren;
+  /** An act of the app's at the right, its own button though the whole box is pressed. */
+  action?: ComponentChildren;
+  look?: 'list' | 'member' | 'member-box';
+  /** What somebody is (`member-box`): an agent's name in the agent ink, a bot's in the info ink. */
+  kind?: SomeoneKind;
+  /** What it is, in the faint ink at the right of its name (`member-box`). */
+  what?: ComponentChildren;
+  /** How it stands, a dot before its name (`member-box`), said in words to whoever cannot tell its tone. */
+  stands?: { tone: BadgeTone; says: string };
+  /** Opens it: the whole box is pressed, or Enter or Space on its name (`member-box`). */
+  onOpen?: () => void;
+}
+
 /**
  * A line of a panel: a badge, its title over a few words, and an act at the right. A line of a panel: a badge, its
  * title in bold over what it says, and an action at the right. `look="member"` (gap 168, Mythwright's card
  * members): a box of its own on the page's ground, 6 by 8 px in, what it says at 11.5 px in the faint ink, lines 4
- * px apart.
+ * px apart. `look="member-box"` (moonglass-194, Mythwright's members of a channel): a box with a line round it and the
+ * face 30 px, how an agent stands before its name, what it is at the right, a line under the name for each thing said
+ * (`said` a list); the whole box pressed with `onOpen`, an `action` in it still its own button.
  * @helper
  */
-export function PanelLine({ badge, title, said, action, look }: { badge?: ComponentChildren; title: ComponentChildren; said?: ComponentChildren; action?: ComponentChildren; look?: 'list' | 'member' }) {
+export function PanelLine({ badge, title, said, action, look, kind, what, stands, onOpen }: PanelLineProps) {
+  if (look === 'member-box') {
+    const lines = (Array.isArray(said) ? said : [said]).filter((one) => one !== null && one !== undefined && typeof one !== 'boolean' && one !== '');
+    const name = (
+      <>
+        {stands && <span class="mg-boxed-stands" data-tone={stands.tone} role="img" aria-label={stands.says} {...tooltip(stands.says)} />}
+        {title}
+      </>
+    );
+    return (
+      <div class="mg-boxed-line" data-look={look} data-kind={kind === 'agent' || kind === 'bot' ? kind : undefined}>
+        {badge}
+        <div class="mg-boxed-words">
+          <div class="mg-boxed-line-head">
+            <div class="mg-boxed-line-title">
+              {onOpen ? (
+                <button type="button" class="mg-boxed-open" onClick={onOpen}>
+                  {name}
+                </button>
+              ) : (
+                name
+              )}
+            </div>
+            {what && <span class="mg-boxed-what">{what}</span>}
+          </div>
+          {lines.map((one, at) => (
+            <div key={at} class="mg-boxed-said">
+              {one}
+            </div>
+          ))}
+        </div>
+        {action && <span class="mg-boxed-action">{action}</span>}
+      </div>
+    );
+  }
   return (
     <div class="mg-boxed-line" data-look={look}>
       {badge}

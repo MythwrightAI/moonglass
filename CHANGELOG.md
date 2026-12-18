@@ -4,6 +4,13 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.257.0 (2026-12-18)
+
+- **Somebody as a box in a list of members** (moonglass-194), as Mythwright draws a channel's: `PanelLine look="member-box"`,
+  with the name in the ink of its `kind`, `what` it is at the right, `stands` a dot for how it stands and `said` a line for each
+  thing in a list. `onOpen` has the whole box pressed, an `action` in it still its own button. `look="member"`, a card's
+  members, is as it was. `test/memberline.test.ts`, and `test/faces.mjs` with the shot `member-boxes`.
+
 ## 0.256.0 (2026-12-18)
 
 - **An agent and a bot told by the ground of their face** (moonglass-193), as Mythwright tells them: `Someone` takes a `kind`

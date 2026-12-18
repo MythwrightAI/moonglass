@@ -284,3 +284,140 @@
   line-height: var(--mg-line-height, 1.45);
   overflow-wrap: anywhere;
 }
+
+/* Somebody as a box of their own (moonglass-194, Mythwright's members of a channel): on the panel's ground with a line
+   round it, 9 by 10 px in, 6 px under the one before; the face 30 px, 9 from the words; the name at 650, an agent's in the
+   agent ink and a bot's in the info ink, what it is at the right in the faint ink, a line for each thing said 3 px apart. */
+.mg-boxed-line[data-look='member-box'] {
+  position: relative;
+  box-sizing: border-box;
+  gap: 9px;
+  padding: calc(9px * var(--mg-density)) calc(10px * var(--mg-density));
+  border: 1px solid var(--mg-line);
+  border-radius: var(--mg-radius);
+  background: var(--mg-panel-solid);
+}
+
+.mg-boxed-line[data-look='member-box'] + .mg-boxed-line[data-look='member-box'] {
+  margin-top: 6px;
+}
+
+.mg-boxed-line[data-look='member-box'] > .mg-avatar {
+  width: calc(30px * var(--mg-tall));
+  height: calc(30px * var(--mg-tall));
+  font-size: calc(12px * var(--mg-size));
+}
+
+.mg-boxed-line[data-look='member-box'] .mg-boxed-words {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 3px;
+}
+
+.mg-boxed-line-head {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  min-width: 0;
+}
+
+.mg-boxed-line-head > .mg-boxed-line-title {
+  overflow: hidden;
+  font-weight: 650;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mg-boxed-line[data-kind='agent'] .mg-boxed-line-title {
+  color: var(--mg-agent);
+}
+
+.mg-boxed-line[data-kind='bot'] .mg-boxed-line-title {
+  color: var(--mg-info, var(--mg-cat-1));
+}
+
+.mg-boxed-what {
+  flex: none;
+  max-width: 60%;
+  margin-left: auto;
+  overflow: hidden;
+  color: var(--mg-faint);
+  font-size: max(var(--mg-least, 12px), calc(11.5px * var(--mg-size)));
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mg-boxed-line[data-look='member-box'] .mg-boxed-said {
+  font-size: calc(12px * var(--mg-size));
+  line-height: var(--mg-line-height, 1.45);
+  overflow-wrap: anywhere;
+}
+
+.mg-boxed-stands {
+  display: inline-block;
+  position: relative;
+  z-index: 1;
+  margin-right: 6px;
+  vertical-align: 1px;
+  width: 7px;
+  height: 7px;
+  border-radius: var(--mg-radius-round);
+  background: var(--mg-faint);
+}
+
+.mg-boxed-stands[data-tone='good'] {
+  background: var(--mg-good, var(--mg-go));
+}
+
+.mg-boxed-stands[data-tone='warn'] {
+  background: var(--mg-warn, var(--mg-ember));
+}
+
+.mg-boxed-stands[data-tone='error'] {
+  background: var(--mg-error);
+}
+
+/* The name's button lies over the whole box, so a press anywhere on it opens it, its face too; the act stands over that.
+   The keyboard is drawn round the box. */
+.mg-boxed-open {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.mg-boxed-open::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+
+.mg-boxed-line[data-look='member-box'] > .mg-boxed-action {
+  position: relative;
+  z-index: 1;
+  align-self: center;
+}
+
+.mg-boxed-line[data-look='member-box']:has(.mg-boxed-open):hover {
+  background: var(--mg-raised-solid);
+}
+
+.mg-boxed-line[data-look='member-box'] .mg-boxed-open:focus-visible {
+  outline: none;
+  box-shadow: none;
+}
+
+.mg-boxed-line[data-look='member-box']:has(.mg-boxed-open:focus-visible) {
+  outline: 2px solid var(--mg-focus-ring, var(--mg-accent));
+  outline-offset: 1px;
+  box-shadow: var(--mg-focus-glow);
+}
+
+@media (forced-colors: active) {
+  .mg-boxed-line[data-look='member-box']:has(.mg-boxed-open:focus-visible) {
+    outline-color: Highlight;
+  }
+}

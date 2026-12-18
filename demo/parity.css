@@ -770,6 +770,10 @@
   width: 520px;
 }
 
+.demo-faces-members {
+  width: 360px;
+}
+
 /* The Page columns (demo/pagecolumns.tsx, moonglass-126): rows of columns, one in a narrow box. */
 .demo-pagecolumns {
   max-width: 760px;

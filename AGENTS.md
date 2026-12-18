@@ -140,7 +140,8 @@ nothing asked again, a refusal in its place in the error ink and asked again by 
 `node test/avatars.mjs` (the Handbook: a page head's title and buttons, the body scrolling under it, Follow by the keys,
 a stack with "+4", avatars in sizes and shapes, the workspace switcher's menu by the keys; the shot `page-head`),
 `node test/faces.mjs` (the Faces in grid iron, dark and light: a person's, an agent's and a bot's face told by its ground and after
-its name, alone, in a stack where none is seen through, in a message at the size an app says and in a reply; the shot `face-kinds`),
+its name, alone, in a stack where none is seen through, in a message at the size an app says and in a reply; each as a box in a list
+of members, pressed anywhere and by Enter with the act in it its own; the shots `face-kinds` and `member-boxes`),
 `node test/heads.mjs` (the Inspections' compact head: the title, the path above it, what is said beside it, quiet words
 and icon buttons, going under the title where a narrow page leaves no room, Follow and the gear by the keys; its views as icons, + by layout, a layout from a tab's menu, Sort,
 Filter, the magnifier's search and New; two tables' menus kept apart; the Lanes' board head; the shot `head-compact`),

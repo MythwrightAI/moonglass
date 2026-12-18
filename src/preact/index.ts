@@ -327,6 +327,7 @@ export type { IconButtonProps, PageHeadProps, PageWhere, ViewTabItem, ViewTabsPr
 export type { AvatarProps, AvatarSize } from './avatar.tsx';
 export { colourOf as avatarColour, firstWordsInitials, initialsOf, stackOf, stackSaid, tileLetters } from '../core/avatar.ts';
 export type { Someone, SomeoneKind } from '../core/avatar.ts';
+export type { PanelLineProps } from './panel.tsx';
 export type { ProseFence, ProseLink, ProseMark, ProseProps } from './prose.tsx';
 export { contentsOf, marked, parseInline, parseMarkdown, plainOf, safeHref, slugOf } from '../core/markdown.ts';
 export type { Align, Block, Footnote, Inline, ListItem, MarkdownDocument, ContentsLine, MarkedPiece, MarkMatcher } from '../core/markdown.ts';

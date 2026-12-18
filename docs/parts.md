@@ -2074,6 +2074,16 @@ app.places.routes.add({ id: 'article', path: '/articles/:id', title, make, headA
 <Prose source={words} look="article" />
 ```
 
+- A member as a box of its own (`look="member-box"`, moonglass-194), as Mythwright lists a channel's members: a line round
+  it, the face 30 px, the name in the ink of its `kind`, `what` it is at the right, `said` a line for each thing in a
+  list, and `stands`, a dot before the name with its words. With `onOpen` the whole box is pressed, and `action` in it is
+  still its own button. `test/faces.mjs`, with the shot `member-boxes`.
+
+  ```tsx
+  <PanelLine look="member-box" badge={<Avatar who={one} />} kind="agent" title={one.name} what="agent"
+    stands={{ tone: 'good', says: 'Working' }} said={[one.team, one.now]} onOpen={open} action={makeManager} />
+  ```
+
 - Gap 168: a member's line boxed on the page's ground. Gap 143: the app's acts on a peek's head line. Gap 144: an article
   read beside its page, Mythwright's heading levels as written (a second level 18 px).
 
