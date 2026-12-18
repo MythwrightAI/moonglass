@@ -162,7 +162,8 @@ export function FieldGroup({ legend, disabled = false, look = 'boxed', children 
 function holderOf(element: HTMLElement): HTMLElement | null {
   for (let at = element.parentElement; at; at = at.parentElement) {
     const css = getComputedStyle(at);
-    if (css.backdropFilter !== 'none' || css.filter !== 'none' || css.transform !== 'none' || css.perspective !== 'none' || /paint|layout|strict|content/.test(css.contain)) return at;
+    const set = [css.backdropFilter, css.filter, css.transform, css.translate, css.rotate, css.scale, css.perspective].some((one) => one && one !== 'none');
+    if (set || /paint|layout|strict|content/.test(css.contain) || /transform|translate|rotate|scale|perspective|filter/.test(css.willChange)) return at;
   }
   return null;
 }

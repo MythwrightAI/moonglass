@@ -98,7 +98,11 @@ app.dialogs.show('help', 'about');   app.dialogs.hide();   app.dialogs.toggle('h
 - `Dialog` alone draws one for state the app keeps. Sizes `small`, `medium`, `large`; or `width`, in pixels, where the app
   sets it (a registered dialog's `width` too): Mythwright's forms are 600 (gap 98). Within a narrow window it is the
   window less 32 px, as every size is.
-- The pure parts: `Dialogs`, `sectionsInOrder`, `sectionStep`, and the drawer's `focusAfter` and `trapStep`.
+- One opened inside another (moonglass-206) is drawn on the page's body, whole in the window, its scrim over the one it
+  came from: the app's contexts reach it, and a style an app scopes to the outer dialog's class does not. Esc, or a press
+  on its scrim, closes the one on top alone and gives the keyboard back to what opened it.
+- The pure parts: `Dialogs`, `sectionsInOrder`, `sectionStep`, `openedOver`, `heightOver`, and the drawer's `focusAfter`
+  and `trapStep`.
 
 - A settings page (decision 0060): `addSettingsPage(app, { dialog: 'help', path: '/settings' })` registers a view and
   its routes that show a dialog's sections as a whole page, the list at the left as the dialog has it (the mark

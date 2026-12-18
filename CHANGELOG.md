@@ -4,6 +4,14 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.265.0 (2026-12-18)
+
+- **A dialog opened inside another stands whole in the window** (moonglass-206): it was placed in the outer dialog's box, and
+  began above the window's top. It is drawn on the page's body now, over the outer one and its scrim, with the app's
+  contexts as before; a style an app scoped to the outer dialog's class no longer reaches it. Esc closes the one on top
+  alone, where it closed the outer one first, and a question asked while a dialog is open has its scrim over that dialog. A
+  popover finds what holds it by `translate`, `rotate` and `scale` too. `test/dialog.test.ts`, and `test/kit.mjs`.
+
 ## 0.263.0 (2026-12-18)
 
 - **Keyboard focus is quieter round what holds it** (moonglass-201): a panel with the keyboard in it keeps its edge as it was,

@@ -7,7 +7,7 @@
 //   node test/kit.mjs [address] [--shots] [--accept]   the address defaults to http://127.0.0.1:7791 (./serve first);
 //   its shots are held to docs/shots/baseline/ (decision 0024)
 
-import { launch, reporter } from '../src/check/browser.mjs';
+import { launch, reporter, waitForBadge } from '../src/check/browser.mjs';
 import { baselines } from '../src/check/baseline.mjs';
 
 const address = process.argv.slice(2).find((one) => !one.startsWith('--')) ?? 'http://127.0.0.1:7791';
@@ -258,6 +258,63 @@ try {
   said(byRail === 1 && (await page.locator('.mg-dialog').count()) === 0 && back === 'Help and settings', `the rail's button opens it, a click on the scrim closes it, and the keyboard goes back to the button (${back})`);
   said(errors.length === 0, `the page threw nothing${errors.length ? `: ${errors.join(' | ')}` : ''}`);
   await page.close();
+
+  // A dialog opened inside another (moonglass-206), in a window 1280 by 720: whole in the window though the outer one is
+  // short, over it and its scrim, the app's context reaching it; Esc and its scrim close it alone.
+  const small = await browser.newPage({ viewport: { width: 1280, height: 720 }, colorScheme: 'dark' });
+  await small.goto(`${address}/?still&tier=full`);
+  await waitForBadge(small, '.line-badge');
+  await small.evaluate(() => {
+    const { preact, jsx, kit } = window.moonglassParts;
+    const { jsx: h } = jsx;
+    const Words = preact.createContext('lost');
+    const box = Object.assign(document.createElement('div'), { id: 'check-dialogs' });
+    document.body.append(box);
+    const said = { outer: true, inner: false };
+    window.dialogsSaid = said;
+    const draw = () => {
+      const inner = h(kit.Dialog, { open: said.inner, label: 'The inner one', size: 'large', onClose: () => ((said.inner = false), draw()), children: h(Words.Consumer, { children: (words) => h('p', { id: 'check-words', style: 'height:1200px', children: words }) }) });
+      const opens = h('button', { type: 'button', id: 'check-opens', class: 'mg-control mg-button', onClick: () => ((said.inner = true), draw()), children: 'Open another' });
+      preact.render(h(Words.Provider, { value: 'reached', children: h(kit.Dialog, { open: said.outer, label: 'The outer one', look: 'plain', onClose: () => ((said.outer = false), draw()), children: [opens, inner] }) }), box);
+    };
+    draw();
+  });
+  const innerOne = '.mg-dialog[aria-label="The inner one"]';
+  const openInner = async () => {
+    await small.click('#check-opens');
+    await small.waitForSelector(`${innerOne}[data-presence="shown"]`);
+  };
+  await openInner();
+  const placed = await small.evaluate((innerOne) => {
+    const sheet = document.querySelector(innerOne);
+    const box = sheet.getBoundingClientRect();
+    const close = sheet.querySelector('.mg-dialog-close');
+    const at = close.getBoundingClientRect();
+    const outer = document.querySelector('.mg-dialog[aria-label="The outer one"]').getBoundingClientRect();
+    const scrim = document.elementFromPoint(4, 4);
+    const cover = scrim.getBoundingClientRect();
+    return {
+      top: Math.round(box.top), bottom: Math.round(box.bottom), left: Math.round(box.left), right: Math.round(box.right),
+      middle: Math.abs(box.left + box.width / 2 - innerWidth / 2) < 1,
+      reached: close.contains(document.elementFromPoint(at.left + at.width / 2, at.top + at.height / 2)),
+      scrim: scrim.className, covers: cover.width === innerWidth && cover.height === innerHeight,
+      over: Number(getComputedStyle(scrim).zIndex) > Number(getComputedStyle(document.querySelector('.mg-dialog[aria-label="The outer one"]')).zIndex),
+      short: outer.height < box.height, words: document.querySelector('#check-words').textContent, inside: sheet.contains(document.activeElement),
+    };
+  }, innerOne);
+  said(placed.short && placed.top >= 0 && placed.bottom <= 720 && placed.left >= 0 && placed.right <= 1280 && placed.middle && placed.reached, `a dialog opened inside a shorter one stands whole in a window 1280 by 720 (${placed.top} to ${placed.bottom}), its × reached`);
+  said(/mg-dialog-scrim/.test(placed.scrim) && placed.covers && placed.over && placed.words === 'reached' && placed.inside, `its scrim covers the window and the outer dialog, the app's context reaches it (${placed.words}) and the keyboard is in it`);
+  await small.keyboard.press('Escape');
+  await small.waitForSelector(innerOne, { state: 'detached' });
+  const afterEsc = await small.evaluate(() => ({ outer: window.dialogsSaid.outer, on: document.activeElement?.id }));
+  await openInner();
+  await small.mouse.click(4, 4);
+  await small.waitForSelector(innerOne, { state: 'detached' });
+  const afterScrim = await small.evaluate(() => window.dialogsSaid.outer);
+  await small.keyboard.press('Escape');
+  await small.waitForSelector('.mg-dialog[aria-label="The outer one"]', { state: 'detached' });
+  said(afterEsc.outer && afterEsc.on === 'check-opens' && afterScrim, `Esc, or a press on its scrim, closes the inner one alone, the keyboard back on what opened it (${afterEsc.on}); Esc again closes the outer`);
+  await small.close();
 } finally {
   await browser.close();
 }

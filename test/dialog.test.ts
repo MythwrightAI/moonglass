@@ -2,7 +2,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { MoonGlass } from '../src/core/app.ts';
 import { dock, group } from '../src/core/dock.ts';
-import { Dialogs, sectionAddress, sectionChosen, sectionGroups, sectionsListed, sectionStep, sectionsInOrder } from '../src/core/dialog.ts';
+import type { OpenDialog } from '../src/core/dialog.ts';
+import { Dialogs, heightOver, openedOver, sectionAddress, sectionChosen, sectionGroups, sectionsListed, sectionStep, sectionsInOrder } from '../src/core/dialog.ts';
 
 const body = () => null;
 
@@ -94,4 +95,30 @@ test('a settings page lists its sections under their groups, each group where it
     ['look', 'keys', 'tour', 'secrets', 'about'],
   );
   assert.deepEqual(sectionGroups([]), []);
+});
+
+test('a dialog opened over another is the one Esc is for, and stands over all that are open', () => {
+  const opened = (inside: OpenDialog | null = null, over = 0): OpenDialog => ({ inside, over });
+  const first = opened();
+  let open = openedOver([], first);
+  assert.equal(heightOver([], null), 0);
+  const inner = opened(first, heightOver(open, first));
+  open = openedOver(open, inner);
+  assert.equal(inner.over, 1);
+  assert.equal(open.at(-1), inner);
+  const question = opened(null, heightOver(open, null));
+  open = openedOver(open, question);
+  assert.equal(question.over, 2, 'one asked from the inner one, though drawn in neither');
+  assert.equal(open.at(-1), question);
+  assert.equal(heightOver([question], null), 3, 'the others closed, still over the one that is left');
+});
+
+test('a dialog already open in one that opens with it stays over it', () => {
+  const outer: OpenDialog = { inside: null, over: 0 };
+  const inner: OpenDialog = { inside: outer, over: heightOver([], outer) };
+  const deepest: OpenDialog = { inside: inner, over: heightOver([], inner) };
+  assert.deepEqual([inner.over, deepest.over], [1, 2]);
+  // What is inside is told of first, as it is drawn first.
+  const open = openedOver(openedOver(openedOver([], deepest), inner), outer);
+  assert.deepEqual(open, [outer, inner, deepest]);
 });

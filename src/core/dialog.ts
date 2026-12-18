@@ -211,3 +211,22 @@ export class Dialogs {
     for (const one of this.heard) one();
   }
 }
+
+/** A dialog open now: the one it is drawn in, where it is in one, and how many stand under it. */
+export interface OpenDialog {
+  inside: OpenDialog | null;
+  over: number;
+}
+
+const isInside = (one: OpenDialog, outer: OpenDialog): boolean => one.inside !== null && (one.inside === outer || isInside(one.inside, outer));
+
+/** The dialogs open once `one` is too, the last of them the one Esc is for: on top, but for any already open inside it. */
+export function openedOver(open: readonly OpenDialog[], one: OpenDialog): OpenDialog[] {
+  const at = open.findIndex((other) => isInside(other, one));
+  return at < 0 ? [...open, one] : [...open.slice(0, at), one, ...open.slice(at)];
+}
+
+/** How many a dialog opening now stands over: one more than the highest open, or than the one it is in. */
+export function heightOver(open: readonly OpenDialog[], inside: OpenDialog | null): number {
+  return Math.max(0, ...[...open, ...(inside ? [inside] : [])].map((one) => one.over + 1));
+}

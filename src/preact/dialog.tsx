@@ -5,14 +5,19 @@
 // them) and the one chosen drawn beside them, its body scrolling. The rules are the core's (`src/core/dialog.ts`,
 // and the drawer's `focusAfter` and `trapStep`).
 //
+// One opened inside another is drawn on the page's body (moonglass-206): a dialog is set in its place by a `translate` and
+// may have glass behind it, and either makes it the box that what is fixed inside it is placed in. It is the same tree
+// still, so the app's contexts reach it. Esc is for the one on top.
+//
 //   <Dialog open={open} onClose={() => setOpen(false)} label="Load project">…</Dialog>      // state the app keeps
 //   app.dialogs.add({ id: 'help', title: 'Help and settings', key: 'f1', size: 'large' });   // registered: Workbench draws it
 //   app.dialogs.addSection('help', { id: 'about', title: 'About', body: () => <About /> });
 
 import type { ComponentChildren } from 'preact';
-import { useLayoutEffect, useRef } from 'preact/hooks';
-import type { DialogDismissal, DialogSection, Dialogs } from '../core/dialog.ts';
-import { sectionStep } from '../core/dialog.ts';
+import { createContext, createPortal } from 'preact';
+import { useContext, useLayoutEffect, useRef } from 'preact/hooks';
+import type { DialogDismissal, DialogSection, Dialogs, OpenDialog } from '../core/dialog.ts';
+import { heightOver, openedOver, sectionStep } from '../core/dialog.ts';
 import type { FocusAt } from '../core/drawer.ts';
 import { focusAfter, trapStep } from '../core/drawer.ts';
 import { tooltip } from '../core/tooltip.ts';
@@ -48,6 +53,11 @@ export interface DialogProps {
   children?: ComponentChildren;
 }
 
+/** The dialog a part is drawn in. */
+const InDialog = createContext<OpenDialog | null>(null);
+/** The dialogs open on the page, the one on top last. */
+let opened: OpenDialog[] = [];
+
 function focusAt(sheet: HTMLElement | null): FocusAt {
   const active = document.activeElement;
   if (!active || active === document.body || active === document.documentElement) return 'body';
@@ -64,6 +74,10 @@ export function Dialog(props: DialogProps) {
   const sheet = useRef<HTMLDivElement>(null);
   const opener = useRef<HTMLElement | null>(null);
   const wasOpen = useRef(false);
+  const inside = useContext(InDialog);
+  const me = useRef<OpenDialog>({ inside, over: 0 }).current;
+  if (open && !wasOpen.current) me.over = heightOver(opened, inside);
+  const height = me.over ? { '--mg-dialog-over': String(me.over * 2) } : undefined;
   const shown = usePresence(open, { kind: 'pop', origin: 'center' });
   const scrim = usePresence(open, { kind: 'fade' });
   const listed = !plain && sections.length > 1;
@@ -80,7 +94,9 @@ export function Dialog(props: DialogProps) {
     } else if (step === 'back' && opener.current?.isConnected) opener.current.focus();
     wasOpen.current = open;
     if (!open) return;
+    opened = openedOver(opened, me);
     const away = (event: KeyboardEvent) => {
+      if (opened.at(-1) !== me) return;
       // A menu or a field's popup open over it closes first (by its own Esc).
       if (event.key !== 'Escape' || event.defaultPrevented || document.querySelector('.mg-menu-layer:not([data-presence="leaving"]), .mg-popup:not([data-presence="leaving"])')) return;
       event.preventDefault();
@@ -88,7 +104,10 @@ export function Dialog(props: DialogProps) {
       onClose('escape');
     };
     window.addEventListener('keydown', away, true);
-    return () => window.removeEventListener('keydown', away, true);
+    return () => {
+      opened = opened.filter((one) => one !== me);
+      window.removeEventListener('keydown', away, true);
+    };
   }, [open]);
 
   const onKeyDown = (event: KeyboardEvent) => {
@@ -109,12 +128,12 @@ export function Dialog(props: DialogProps) {
     requestAnimationFrame(() => sheet.current?.querySelector<HTMLElement>(`[data-section="${CSS.escape(next.id)}"]`)?.focus());
   };
 
-  return (
-    <>
+  const drawn = (
+    <InDialog.Provider value={me}>
       {scrim.rendered && (
         <div
           class={`mg-dialog-scrim ${scrim.class}`}
-          style={scrim.style}
+          style={{ ...scrim.style, ...height }}
           data-presence={scrim.phase}
           aria-hidden="true"
           onMouseDown={keepFocus}
@@ -128,7 +147,7 @@ export function Dialog(props: DialogProps) {
         <div
           ref={sheet}
           class={`mg-dialog mg-dialog-${size}${listed ? ' has-sections' : ''}${props.class ? ` ${props.class}` : ''} ${shown.class}`}
-          style={props.width ? { ...shown.style, '--mg-dialog-width': `min(${props.width}px, calc(100vw - 32px))` } : shown.style}
+          style={{ ...shown.style, ...height, ...(props.width ? { '--mg-dialog-width': `min(${props.width}px, calc(100vw - 32px))` } : {}) }}
           data-presence={shown.phase}
           data-look={plain ? 'plain' : undefined}
           role="dialog"
@@ -181,8 +200,9 @@ export function Dialog(props: DialogProps) {
           {!plain && props.footer && <footer class="mg-dialog-foot">{props.footer}</footer>}
         </div>
       )}
-    </>
+    </InDialog.Provider>
   );
+  return inside ? createPortal(drawn, document.body) : drawn;
 }
 
 /**

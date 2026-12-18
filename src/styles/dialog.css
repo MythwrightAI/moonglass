@@ -1,12 +1,13 @@
 /*
  * Dialogs (decision 0023): a sheet over the middle of the page and a scrim. Square corners (decision 0021); the sheet
  * is the drawer's glass at full, solid below. Sections are listed down its left, the chosen one a straight accent bar.
+ * One over another stands two layers higher for each under it (`--mg-dialog-over`, moonglass-206), its scrim over them.
  */
 
 .mg-dialog-scrim {
   position: fixed;
   inset: 0;
-  z-index: var(--mg-dialog-z, 80);
+  z-index: calc(var(--mg-dialog-z, 80) + var(--mg-dialog-over, 0));
   background: var(--mg-drawer-scrim);
   -webkit-backdrop-filter: var(--mg-scrim-filter);
   backdrop-filter: var(--mg-scrim-filter);
@@ -20,7 +21,7 @@
   position: fixed;
   left: 50%;
   top: 50%;
-  z-index: calc(var(--mg-dialog-z, 80) + 1);
+  z-index: calc(var(--mg-dialog-z, 80) + var(--mg-dialog-over, 0) + 1);
   display: flex;
   flex-direction: column;
   width: var(--mg-dialog-width, min(520px, calc(100vw - 32px)));
