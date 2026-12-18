@@ -14,7 +14,7 @@ import type { LaidLines } from '../core/messages.ts';
 import { isKnown, listShows } from '../core/stands.ts';
 import { tooltip } from '../core/tooltip.ts';
 import { IconButton } from './head.tsx';
-import { keepPlace } from './keptplace.ts';
+import { hearWriting, heldByItsBox, keepPlace } from './keptplace.ts';
 import { ListStanding } from './liststanding.tsx';
 import { useHeard } from './workbench.tsx';
 
@@ -159,11 +159,13 @@ export function LogView(props: LogViewProps) {
       if (waiting === null)
         waiting = requestAnimationFrame(() => {
           waiting = null;
-          reading.current();
+          // A box under it measured as it is written in scrolls it, and nobody did.
+          if (!heldByItsBox(el, tall, el.scrollHeight, following.current)) reading.current();
         });
     };
     const watch = new ResizeObserver(() => resizing.current());
     watch.observe(el);
+    hearWriting();
     el.addEventListener('scroll', onScroll, { passive: true });
     return () => {
       watch.disconnect();

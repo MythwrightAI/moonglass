@@ -16,7 +16,7 @@ import { isKnown, linesToFill, listShows } from '../core/stands.ts';
 import { Avatar } from './avatar.tsx';
 import { Popover } from './fields.tsx';
 import { IconButton } from './head.tsx';
-import { keepPlace } from './keptplace.ts';
+import { hearWriting, heldByItsBox, keepPlace } from './keptplace.ts';
 import { ListStanding } from './liststanding.tsx';
 import type { ProseLink, ProseMark } from './prose.tsx';
 import { Prose } from './prose.tsx';
@@ -211,11 +211,13 @@ export function MessageList(props: MessageListProps) {
       if (waiting === null)
         waiting = requestAnimationFrame(() => {
           waiting = null;
-          reading.current();
+          // A box under it measured as it is written in scrolls it, and nobody did.
+          if (!heldByItsBox(el, tall, shown.current.laid.height, following.current)) reading.current();
         });
     };
     const watch = new ResizeObserver(() => resizing.current());
     watch.observe(el);
+    hearWriting();
     el.addEventListener('scroll', onScroll, { passive: true });
     return () => {
       watch.disconnect();
@@ -229,7 +231,8 @@ export function MessageList(props: MessageListProps) {
   // measured, and laid out again where one came to another height.
   useLayoutEffect(() => {
     const el = box.current;
-    if (!el) return;
+    // Out of sight every line measures nothing: drawn anew there, what was measured stands, and it is laid out as it is seen.
+    if (!el || !el.clientHeight) return;
     const foot = Math.max(0, laid.height - el.clientHeight);
     if (following.current) {
       if (Math.abs(el.scrollTop - foot) > 0.5) el.scrollTop = foot;

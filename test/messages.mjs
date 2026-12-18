@@ -68,6 +68,28 @@ try {
   const taller = await sized(roomy - 40);
   said(full.tall - shorter.tall > 150 && [shorter, shortest, taller].every((one) => one.off <= 1 && one.whole && one.last === full.last), `at its foot, its box ${full.tall} px, then ${shorter.tall}, ${shortest.tall} and ${taller.tall}: the last message whole in sight each time (${[shorter, shortest, taller].map((one) => one.off).join(', ')} px off the foot)`);
   await sized(null);
+  // A box under it written in, and measured as such a box is, by one line first and then as tall as its words: the kit's composer
+  // as a letter is taken away, and an app's own box at each letter.
+  const composer = page.locator('.mg-view:not([hidden]) .demo-channel-composer textarea').first();
+  const stands = () => page.evaluate((list) => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(() => { const el = document.querySelector(list); done(Math.round(el.scrollHeight - el.clientHeight - el.scrollTop)); })))), list);
+  await composer.click();
+  for (const line of ['One', 'two', 'three', 'four', 'five']) (await page.keyboard.type(line), await page.keyboard.press('Shift+Enter'));
+  await page.keyboard.type('six');
+  const offs = [await stands()];
+  await page.keyboard.press('Backspace');
+  offs.push(await stands());
+  await page.evaluate((list) => {
+    const own = Object.assign(document.createElement('textarea'), { id: 'own-box', rows: 1 });
+    own.style.cssText = 'flex:none;resize:none;overflow:hidden;font:14px/20px sans-serif';
+    own.addEventListener('input', () => ((own.style.height = 'auto'), (own.style.height = `${own.scrollHeight}px`)));
+    document.querySelector(list).closest('.demo-channel').append(own);
+  }, list);
+  await page.locator('#own-box').click();
+  for (const line of ['One', 'two', 'three', 'four', 'five']) (await page.keyboard.type(line), offs.push(await stands()), await page.keyboard.press('Enter'), offs.push(await stands()));
+  await page.evaluate(() => document.querySelector('#own-box').remove());
+  said(offs.every((one) => one <= 1), `at its foot as the box under it is written in, a letter taken away, and an app's own box (${offs.join(', ')} px off)`);
+  await composer.fill('');
+  await stands();
   await page.evaluate((list) => (document.querySelector(list).scrollTop -= 500), list);
   const above = await sized(null);
   const aboveShort = await sized(roomy - 170);
