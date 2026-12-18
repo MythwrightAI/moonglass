@@ -4,6 +4,13 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.262.0 (2026-12-18)
+
+- **A double chevron to fold a panel, and a slanted pin** (moonglass-199): the glyphs `fold-left` and `fold-right`, for a
+  panel folded away to its side and shown again (`fold`, the boxed panel, is as it was), and `pin` drawn slanted, its point
+  at the lower left, wherever the kit or an app draws it by its name. The demo's Workspace and Tools fold by the
+  chevrons, so the shots with either mark in them change. `test/glyphs.test.ts`.
+
 ## 0.261.0 (2026-12-18)
 
 - **The gear is a gear.** The `gear` icon was a circle with eight rays and read as a sun, so a settings button looked

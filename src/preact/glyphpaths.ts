@@ -17,6 +17,9 @@ export const PATHS: Record<string, string> = {
   chevron: 'M9 6l6 6-6 6',
   'folder-plus': 'M3 7h6l2 2h10v10H3zM15 12v5M12.5 14.5h5',
   fold: 'M4 5h16v14H4zM9 5v14',
+  // A panel folded away to its side, and shown again (moonglass-199).
+  'fold-left': 'M12 6l-6 6 6 6M18 6l-6 6 6 6',
+  'fold-right': 'M6 6l6 6-6 6M12 6l6 6-6 6',
   // A page's head and a table's views (gaps 35 and 36): each layout's mark, the tools of a view, and a head's buttons.
   table: 'M4 5h16v14H4zM4 10h16M10 10v9',
   gallery: 'M4 5h7v6H4zM13 5h7v6h-7zM4 13h7v6H4zM13 13h7v6h-7z',
@@ -28,7 +31,7 @@ export const PATHS: Record<string, string> = {
   sort: 'M8 19V5M5 8l3-3 3 3M16 5v14M13 16l3 3 3-3',
   search: 'M10.5 4a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13zM15.5 15.5L20 20',
   link: 'M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1',
-  pin: 'M9 4h6l-1 6 3 3H7l3-3zM12 13v7',
+  pin: 'M14.5 5.2L18.8 9.5 13.8 13V17.2L6.8 10.2H11zM10.3 13.7L5.3 18.7',
   gear: 'M9.9 2.7h4.2l0.6 2.7 1.65 0.9 2.55 -0.9 2.1 3.6 -1.95 1.8v2.4l1.95 1.8 -2.1 3.6 -2.55 -0.9 -1.65 0.9 -0.6 2.7H9.9l-0.6 -2.7 -1.65 -0.9 -2.55 0.9L3 15l1.95 -1.8V10.8L3 9l2.1 -3.6 2.55 0.9 1.65 -0.9zM12 9a3 3 0 1 0 0 6a3 3 0 1 0 0 -6z',
   bell: 'M6 16v-5a6 6 0 0 1 12 0v5l2 2H4zM10 20.5h4',
   more: 'M5 12h1M11.5 12h1M18 12h1',

@@ -121,7 +121,7 @@ function Tools({ app }: { app: MoonGlass }) {
             onDrop={drop}
             onAdd={() => (setOwn([...own, { id: `own-${own.length + 1}`, name: `Pinned ${own.length + 1}`, drop: `Take the Pinned ${own.length + 1} tab away` }]), app.toasts.add('A tab added'))}
             addLabel="Add a tab"
-            start={<IconButton label="Close the tools panel" icon="fold" onPress={() => setFolded(true)} />}
+            start={<IconButton label="Close the tools panel" icon="fold-right" onPress={() => setFolded(true)} />}
           />
           <div class="demo-tools-body" role="tabpanel">
             {at === 'docs' ? <Docs app={app} /> : at === 'board' ? <CardTypes app={app} /> : <p class="demo-tools-says">{tabs.find((one) => one.id === at)?.name}</p>}

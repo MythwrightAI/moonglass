@@ -56,3 +56,19 @@ test('a ring or a diamond with a part filled says that part, a mark filled whole
   assert.equal(glyphDrawing('chevron-left').solid, undefined);
   assert.deepEqual(points(glyphDrawing('chevron-left').d), [[15, 5.4], [8.4, 12], [15, 18.6]]);
 });
+
+test('a panel is folded by a double chevron either way, each the other turned round', () => {
+  const left = points(glyphDrawing('fold-left').d), right = points(glyphDrawing('fold-right').d);
+  assert.equal(left.length, 6, 'two chevrons of three points');
+  const turned = right.map(([x, y]) => [24 - x, y].join()).sort();
+  assert.deepEqual(left.map((one) => one.join()).sort(), turned);
+  assert.ok(left[1]![0] < left[0]![0] && right[1]![0] > right[0]![0], 'each points the way it is named');
+});
+
+test('the pin is slanted: its point at the lower left, its head at the upper right', () => {
+  const drawn = points(glyphDrawing('pin').d);
+  const [from, to] = drawn.slice(-2) as [[number, number], [number, number]];
+  assert.ok(Math.abs(Math.abs(to[0] - from[0]) - Math.abs(to[1] - from[1])) < 0.11, 'its needle at forty-five degrees');
+  assert.ok(to[0] < from[0] && to[1] > from[1], 'going down to the left');
+  assert.ok(Math.max(...drawn.map(([x]) => x)) > 17 && Math.min(...drawn.map(([, y]) => y)) < 7, 'its head at the upper right');
+});

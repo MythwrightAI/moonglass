@@ -2114,6 +2114,7 @@ app.places.routes.add({ id: 'article', path: '/articles/:id', title, make, headA
 ```tsx
 <Glyph name="clip" />            // a file attached
 <Glyph name="chevron-left" />    // a way back (`back` is the transport's skip)
+<Glyph name="fold-left" />       // a panel at the left folded away; `fold-right` one at the right, or the left one shown again
 <Glyph name="activity" />        // a kind of thing, before a tab's name
 ```
 
