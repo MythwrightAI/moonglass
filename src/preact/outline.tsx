@@ -22,8 +22,8 @@ import { Fragment } from 'preact';
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { ask } from '../core/cells.ts';
 import { DRAG_FROM } from '../core/drag.ts';
-import type { Loaded, OutlineNode, OutlineSource, Place } from '../core/outline.ts';
-import { altMove, branches, currentOf, cursorOf, dropOn, dropPlace, foldedHolding, guidesOf, litOf, loadRefusal, nextMark, nodeOf, opened, opens, outlineKey, overLine, statesOf, toggled, toLoad, underShown, withLoaded } from '../core/outline.ts';
+import type { FoldMark, Loaded, OutlineNode, OutlineSource, Place } from '../core/outline.ts';
+import { altMove, branches, currentOf, cursorOf, dropOn, dropPlace, foldedHolding, foldMarkOf, foldsBare, guidesOf, litOf, loadRefusal, nextMark, nodeOf, opened, opens, outlineKey, overLine, statesOf, toggled, toLoad, underShown, withLoaded } from '../core/outline.ts';
 import { everywhereWords, linesOf, nothingSaid } from '../core/tree.ts';
 import { listShows } from '../core/stands.ts';
 import { tooltip } from '../core/tooltip.ts';
@@ -96,8 +96,8 @@ export interface OutlineProps {
   /** The things opened lately; kept by the outline where the app keeps none. */
   recent?: readonly string[];
   onRecent?: (recent: string[]) => void;
-  /** How a branch's twist is drawn. */
-  fold?: 'chevron' | 'plus' | 'triangle' | 'box';
+  /** How a branch's twist is drawn; with none said, boxed where the outline has sections, else an arrow (`foldMarkOf`). */
+  fold?: FoldMark;
   buttons?: readonly LineButton[];
   /** Told a sentence a move or a change was refused with. */
   onRefused?: (said: string) => void;
@@ -194,7 +194,7 @@ export interface OutlineProps {
  * @panel
  * @also sidebar, navigation, pages, folders, nested list
  */
-export function Outline({ source, label, onOpen, pinned = [], onPinned, recent: given, onRecent, fold = 'chevron', buttons = [], onRefused, expanded, onExpanded, show = {}, current: currentGiven, currentFill, head, icon, guides, sideKeys = 'all', cursor: cursorGiven, onCursor, branchClick = 'open', onAction, tags = 'box', cursorMark = 'always', marks = 'read', indent = 'depth', insideSaid, tagInk = 'quiet', endOf, underOf, onIcon, iconChanges, iconOpen, sections = 'line', two = 'strong', lineMenu, pinnedOthers = [], lineHeight, empty }: OutlineProps) {
+export function Outline({ source, label, onOpen, pinned = [], onPinned, recent: given, onRecent, fold: foldSaid, buttons = [], onRefused, expanded, onExpanded, show = {}, current: currentGiven, currentFill, head, icon, guides, sideKeys = 'all', cursor: cursorGiven, onCursor, branchClick = 'open', onAction, tags = 'box', cursorMark = 'always', marks = 'read', indent = 'depth', insideSaid, tagInk = 'quiet', endOf, underOf, onIcon, iconChanges, iconOpen, sections = 'line', two = 'strong', lineMenu, pinnedOthers = [], lineHeight, empty }: OutlineProps) {
   useHeard((heard) => (source.listen ? source.listen(heard) : () => {}));
   const had = source.nodes();
   const shows = listShows(had.length, source.stands?.());
@@ -202,6 +202,11 @@ export function Outline({ source, label, onOpen, pinned = [], onPinned, recent: 
   const [loads, setLoads] = useState<ReadonlyMap<string, Loaded>>(() => new Map());
   const nodes = useMemo(() => withLoaded(had, loads), [had, loads]);
   const columns = source.columns ?? [];
+  const fold = foldMarkOf(foldSaid, sections, nodes);
+  // Groups with nothing in them yet that were folded: open until they are, since no app counts them among its open branches.
+  const [shutBare, setShutBare] = useState<ReadonlySet<string>>(() => new Set());
+  const bare = (node: OutlineNode) => foldsBare(node, sections, Boolean(underOf?.(node)));
+  const turnBare = (id: string, to: boolean) => setShutBare((was) => new Set(to ? [...was].filter((one) => one !== id) : [...was, id]));
   const [own, setOwn] = useState<Set<string>>(() => new Set(expanded ?? []));
   // Kept by the app where it gives them, else by the outline; either way the app is told each change.
   const open = useMemo(() => (expanded ? new Set(expanded) : own), [expanded, own]);
@@ -325,6 +330,7 @@ export function Outline({ source, label, onOpen, pinned = [], onPinned, recent: 
     if (event.key === 'Enter' && node) {
       event.preventDefault();
       if (node.placeholder) return node.placeholder === 'refused' ? askAgain(node) : undefined;
+      if (bare(node)) return turnBare(node.id, shutBare.has(node.id));
       const fold = sections === 'group' && node.line === 'section' ? lines.find((one) => (one as { node: OutlineNode }).node.id === node.id) : undefined;
       if (fold?.branch) return toggle(node.id, !fold.open);
       return openThing(node);
@@ -342,6 +348,11 @@ export function Outline({ source, label, onOpen, pinned = [], onPinned, recent: 
     if (column && node) {
       event.preventDefault();
       return void setColumn(node, column);
+    }
+    if (node && bare(node) && (event.key === 'ArrowRight' || event.key === 'ArrowLeft') && shutBare.has(node.id) === (event.key === 'ArrowRight')) {
+      event.preventDefault();
+      event.stopPropagation();
+      return turnBare(node.id, event.key === 'ArrowRight');
     }
     const step = outlineKey(lines, at, event.key, sideKeys);
     if (!step) return;
@@ -381,7 +392,11 @@ export function Outline({ source, label, onOpen, pinned = [], onPinned, recent: 
     if (was?.drop) void move(was.id, dropPlace(nodes, was.id, was.drop));
   };
   const twist = (branch: boolean, isOpen: boolean) => (!branch ? '' : fold === 'box' ? BOX(isOpen) : fold === 'plus' ? (isOpen ? '−' : '+') : fold === 'triangle' ? (isOpen ? '▾' : '▸') : '');
-  const runTool = (tool: OutlineTool) => (tool.run === 'expand' ? setOpen(() => new Set(branches(nodes))) : tool.run === 'collapse' ? setOpen(() => new Set()) : tool.run());
+  const turnAll = (to: boolean) => {
+    setOpen(() => new Set(to ? branches(nodes) : []));
+    setShutBare(new Set(to ? [] : nodes.filter(bare).map((one) => one.id)));
+  };
+  const runTool = (tool: OutlineTool) => (tool.run === 'expand' ? turnAll(true) : tool.run === 'collapse' ? turnAll(false) : tool.run());
   const searchKeys = (event: KeyboardEvent) => {
     if (event.key === 'ArrowDown' && lines[0]) {
       event.preventDefault();
@@ -461,10 +476,10 @@ export function Outline({ source, label, onOpen, pinned = [], onPinned, recent: 
       {!head && show.tools !== false && (
         <div class="mg-outline-tools">
           <span class="mg-outline-title">{label}</span>
-          <button type="button" class="mg-outline-tool" onClick={() => setOpen(() => new Set(branches(nodes)))}>
+          <button type="button" class="mg-outline-tool" onClick={() => turnAll(true)}>
             Expand all
           </button>
-          <button type="button" class="mg-outline-tool" onClick={() => setOpen(() => new Set())}>
+          <button type="button" class="mg-outline-tool" onClick={() => turnAll(false)}>
             Collapse all
           </button>
         </div>
@@ -498,7 +513,11 @@ export function Outline({ source, label, onOpen, pinned = [], onPinned, recent: 
           const drawn = icon?.(node);
           const guide = drawnGuides?.[index];
           const menu = menuOf(node);
-          const under = underOf && underShown({ node, branch: line.branch, open: line.open }) ? underOf(node) : null;
+          // What folds, and whether it is open: a branch, or a group with only its words to put away.
+          const isBare = bare(node);
+          const folds = line.branch || isBare;
+          const isOpen = isBare ? !shutBare.has(node.id) : line.open;
+          const under = underOf && underShown({ node, branch: folds, open: isOpen }) ? underOf(node) : null;
           const underId = under ? `${uid}-under-${index}` : undefined;
           return (
             <Fragment key={node.id}>
@@ -515,7 +534,7 @@ export function Outline({ source, label, onOpen, pinned = [], onPinned, recent: 
               data-menu={menu}
               data-menu-context={menu ? node.id : undefined}
               aria-level={line.depth + 1}
-              aria-expanded={line.branch ? line.open : undefined}
+              aria-expanded={folds ? isOpen : undefined}
               aria-selected={node.id === lit}
               aria-describedby={underId}
               tabIndex={node.id === at ? 0 : -1}
@@ -525,6 +544,7 @@ export function Outline({ source, label, onOpen, pinned = [], onPinned, recent: 
                 if (drag) return;
                 setCursor(node.id);
                 if (node.placeholder) return node.placeholder === 'refused' ? askAgain(node) : undefined;
+                if (isBare) return turnBare(node.id, !isOpen);
                 // A group's head (`sections="group"`) is its fold, pressed anywhere but on what the app put at its end.
                 if (line.branch && ((event.target as HTMLElement).closest('.mg-outline-twist') || branchClick === 'toggle' || (sections === 'group' && node.line === 'section'))) return toggle(node.id, !line.open);
                 openThing(node);
@@ -536,8 +556,8 @@ export function Outline({ source, label, onOpen, pinned = [], onPinned, recent: 
                   {guide.joint && <span class={`mg-outline-joint is-${guide.joint}`} style={{ '--mg-outline-at': String(depthOf(line.depth - 1)) }} />}
                 </span>
               )}
-              <span class={`mg-outline-twist${line.branch ? '' : ' mg-outline-leaf'}${line.open ? ' mg-outline-open' : ''}`} aria-hidden="true">
-                {twist(line.branch, line.open)}
+              <span class={`mg-outline-twist${folds ? '' : ' mg-outline-leaf'}${isOpen ? ' mg-outline-open' : ''}`} aria-hidden="true">
+                {twist(folds, isOpen)}
               </span>
               {drawn && onIcon && iconChanges?.(node) !== false ? (
                 // A button of its own (gap 124): pressed, the app opens the picker under it; the line is neither opened nor carried.

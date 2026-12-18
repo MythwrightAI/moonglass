@@ -264,7 +264,8 @@ pinned page's marks before and after its name and Pinned counted; the shot `tool
 `node test/paneloutlines.mjs` (the Panel outlines in grid iron: what a group is for under its head, read out with it, put away as it
 is folded by a press and by Enter, there where the group has nothing in it; an act in plain words at the head's right, its ground
 only as it is pointed at; the line shown filled with the keyboard nowhere, on it and on another, pointed at, a channel, a page and a
-project alike, dark and light; the shots `outline-words` and `outline-shown`),
+project alike, dark and light; each group's head with the boxed mark, an empty one folding its words away; an open button on the third grey
+with no frame; the shots `outline-words`, `outline-shown` and `open-button`),
 `node test/tones.mjs` (the Tools' Board tab in grid iron: card types each a tone's mark beside its name measured as
 Mythwright's, the nine swatches of New type's colour, one chosen by a press and by the arrows, Home and End, one stop of
 Tab, a type made in it; the shot `tone-choice`),
@@ -685,6 +686,8 @@ never a deletion.
   that shows a list draws `listShows` and `ListStanding` in its place, and says it is empty only where that says so.
 - **Nothing is lit before somebody gets there** (moonglass-208): a list opened by the pointer lights no line until one is pointed at
   or a key pressed, the first arrow lighting the first; reached by the keys, the first is lit. What was opened keeps no mark.
+- **Sections fold by the boxed plus and minus, and an open button has one ground and no frame** (moonglass-204): `foldMarkOf`, and
+  `src/styles/openbutton.css`, where a new kind of button that opens something is added.
 - **What opened it closes it** (0174): a part that opens something is put away through `usePutAway` (`src/preact/opener.ts`),
   `Popover` or `app.menus`, never by a listener of its own, and its button says `aria-haspopup` and `aria-expanded`.
 - **What opens and closes goes through presence** (0009): never `return null` the moment it is closed; wrap it in

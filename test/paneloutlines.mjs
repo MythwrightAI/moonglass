@@ -99,6 +99,41 @@ try {
   const next = await page.evaluate(() => document.activeElement?.dataset.line);
   said(next === 'spec', `the arrows pass the words by (↓ from the head goes to ${next})`);
 
+  // Every group's head has the boxed mark, one with nothing in it yet too, which folds its words away (moonglass-204).
+  const marks = () => page.evaluate((docs) => [...document.querySelectorAll(`${docs} .mg-outline-line-section`)].map((one) => ({ id: one.dataset.line, box: one.querySelectorAll(':scope > .mg-outline-twist > .mg-outline-box').length, open: one.getAttribute('aria-expanded') })), docs);
+  const marked = await marks();
+  said(marked.length === 3 && marked.every((one) => one.box === 1 && one.open === 'true'), `each group's head has the boxed mark, the empty one too (${marked.map((one) => `${one.id} ${one.box}`).join(', ')})`);
+  const emptyWords = async () => (await under()).heads[2].words;
+  const atFirst = await emptyWords();
+  await page.click(`${line('links')} > .mg-outline-name`);
+  const shut = [await emptyWords(), (await marks())[2].open];
+  await page.keyboard.press('Enter');
+  const opened = [await emptyWords(), (await marks())[2].open];
+  await page.keyboard.press('ArrowLeft');
+  const left = (await marks())[2].open;
+  await page.keyboard.press('ArrowRight');
+  const right = (await marks())[2].open;
+  said(Boolean(atFirst) && shut[0] === null && shut[1] === 'false' && opened[0] === atFirst && opened[1] === 'true' && left === 'false' && right === 'true', 'the empty one folds its words away by a press, and Enter, ← and → turn it');
+
+  // A button with its menu open: the look's third grey and no frame, beside one shut and one pointed at.
+  const buttons = await page.evaluate(() => {
+    const { preact, jsx, kit } = window.moonglassParts;
+    const box = Object.assign(document.createElement('div'), { id: 'check-open' });
+    box.style.cssText = 'position:fixed;left:320px;top:120px;display:flex;gap:12px;padding:12px;z-index:9998;background:var(--mg-panel-solid)';
+    document.body.append(box);
+    preact.render([false, true].flatMap((open) => [jsx.jsx(kit.IconButton, { label: 'Settings', icon: 'gear', open }, `icon-${open}`), jsx.jsx('button', { type: 'button', class: 'mg-button', 'aria-expanded': open, children: 'Places' }, `button-${open}`)]), box);
+    const probe = Object.assign(document.createElement('span'), { style: 'background:var(--mg-switch-off)' });
+    box.append(probe);
+    const third = getComputedStyle(probe).backgroundColor;
+    probe.remove();
+    return { third, all: [...box.children].map((one) => { const s = getComputedStyle(one); return { ground: s.backgroundColor, edge: s.borderTopColor, ring: s.outlineStyle, shadow: s.boxShadow }; }) };
+  });
+  const [iconShut, buttonShut, iconOpen, buttonOpen] = buttons.all;
+  said([iconOpen, buttonOpen].every((one) => one.ground === buttons.third) && iconShut.ground !== buttons.third && buttonShut.ground !== buttons.third, `an open button is on the look's third grey (${iconOpen.ground}), one shut is not (${iconShut.ground})`);
+  said(iconOpen.edge === iconShut.edge && buttonOpen.edge === buttonShut.edge && [iconOpen, buttonOpen].every((one) => one.ring === 'none' && one.shadow === 'none'), `and nothing is drawn round it (${iconOpen.edge}, ${iconOpen.shadow})`);
+  await pictures.look(page, 'open-button', { clip: await page.locator('#check-open').boundingBox() });
+  await page.evaluate(() => (window.moonglassParts.preact.render(null, document.querySelector('#check-open')), document.querySelector('#check-open').remove()));
+
   // The line shown.
   const places = `${view} [data-part="places"]`;
   const place = (id) => `${places} .mg-outline-line[data-line="${id}"]`;

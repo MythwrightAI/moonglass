@@ -73,6 +73,8 @@
   /* The classic's side panel and rail (moonglass-200): a project's name dim at rest, a line pointed at on the second grey,
      its ground and that of the line shown beginning at their branch, the dot on a rail's place grey. */
   --mg-outline-hover: var(--mg-raised-solid);
+  /* An open button on the third grey, as the classic's (moonglass-204). */
+  --mg-open: var(--mg-switch-off);
   --mg-outline-strong-ink: var(--mg-dim);
   --mg-outline-ground-from: 1;
   --mg-rail-dot: var(--mg-dim);

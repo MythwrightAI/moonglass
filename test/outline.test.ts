@@ -107,7 +107,7 @@ test('only lazy things open and never asked are fetched, and a refusal is said i
 });
 
 // Decision 0073: the outline as a side panel and as a step rail.
-import { cursorOf, guidesOf, litOf, opens, outlineKey, statesOf } from '../src/core/outline.ts';
+import { cursorOf, foldMarkOf, foldsBare, guidesOf, litOf, opens, outlineKey, statesOf } from '../src/core/outline.ts';
 
 test('a line may stand in several states at once, and one of them now makes it the current one', () => {
   assert.deepEqual(statesOf({}), []);
@@ -190,4 +190,22 @@ test('a line is lit where the keyboard was put or the current thing is, and the 
   assert.equal(litOf(lines, null, 'a1'), 'a1');
   assert.equal(litOf(lines, undefined, null), null);
   assert.equal(litOf(lines, 'gone', 'a2x'), null);
+});
+
+test('an outline with sections folds by the boxed plus and minus, one without by the arrow, and either as the app says', () => {
+  const plain: OutlineNode[] = [{ id: 'a', name: 'A', children: [{ id: 'a1', name: 'A1' }] }];
+  const headed: OutlineNode[] = [{ id: 'n', name: 'New', line: 'action' }, { id: 's', name: 'Steps', line: 'section', children: plain }];
+  assert.equal(foldMarkOf(undefined, 'line', plain), 'chevron');
+  assert.equal(foldMarkOf(undefined, 'line', headed), 'box');
+  assert.equal(foldMarkOf(undefined, 'group', []), 'box');
+  assert.equal(foldMarkOf('triangle', 'group', headed), 'triangle');
+});
+
+test('a group with nothing in it yet folds where it has words to put away, and a line of the panel does not', () => {
+  const empty: OutlineNode = { id: 'docs', name: 'Documents', line: 'section' };
+  assert.equal(foldsBare(empty, 'group', true), true);
+  assert.equal(foldsBare(empty, 'group', false), false, 'nothing to put away');
+  assert.equal(foldsBare(empty, 'line', true), false);
+  assert.equal(foldsBare({ ...empty, children: [{ id: 'spec', name: 'Spec' }] }, 'group', true), false, 'it folds by what it holds');
+  assert.equal(foldsBare({ id: 'spec', name: 'Spec' }, 'group', true), false);
 });

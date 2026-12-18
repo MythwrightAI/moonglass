@@ -352,6 +352,22 @@ export function underShown(line: { node: OutlineNode; branch: boolean; open: boo
   return line.node.line === 'section' && (line.open || !line.branch);
 }
 
+/** How a branch is marked as open or shut: an arrow, + and −, a triangle, or the two in a small box. */
+export type FoldMark = 'chevron' | 'plus' | 'triangle' | 'box';
+
+/**
+ * The mark an outline folds by: the app's where it says one; else the boxed plus and minus where it has sections, the same
+ * for them and for what is in them, as the classic client marks every section (moonglass-204), and the arrow where it has none.
+ */
+export function foldMarkOf(said: FoldMark | undefined, sections: 'line' | 'group', nodes: readonly OutlineNode[]): FoldMark {
+  return said ?? (sections === 'group' || nodes.some((one) => one.line === 'section') ? 'box' : 'chevron');
+}
+
+/** Whether a group folds though it holds nothing yet: where the app's words stand under it, which folding puts away (moonglass-204). */
+export function foldsBare(node: OutlineNode, sections: 'line' | 'group', words: boolean): boolean {
+  return sections === 'group' && node.line === 'section' && !node.children?.length && words;
+}
+
 /** Which of lines not evenly apart `y` is over, the last begun above it, and how far down it, 0 to 1 (past its foot, 1). */
 export function overLine(lines: readonly { top: number; bottom: number }[], y: number): { index: number; fraction: number } {
   let index = 0;

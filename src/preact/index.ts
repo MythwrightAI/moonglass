@@ -187,7 +187,7 @@ export { headingsAfter, quoteAnchorOf, quoteFound, spaced } from '../core/quoted
 export type { QuoteFound, TextBlock } from '../core/quoted.ts';
 export { focusOutlineSearch, Outline } from './outline.tsx';
 export type { LineButton, OutlineHead, OutlineProps, OutlineTool } from './outline.tsx';
-export { altMove, branches, childrenOf, cursorOf, dropOn, dropPlace, guidesOf, litOf, loadRefusal, mayGo, moved, nextMark, nodeOf, opened, opens, outlineKey, placeholderId, placeOf as outlinePlace, statesOf, toLoad, withLoaded } from '../core/outline.ts';
+export { altMove, branches, childrenOf, cursorOf, dropOn, dropPlace, foldMarkOf, foldsBare, guidesOf, litOf, loadRefusal, mayGo, moved, nextMark, nodeOf, opened, opens, outlineKey, placeholderId, placeOf as outlinePlace, statesOf, toLoad, withLoaded } from '../core/outline.ts';
 export type { Guide, Loaded, OutlineColumn, OutlineNode, OutlineSource, Place } from '../core/outline.ts';
 export { SearchEverything, searchEverything, SearchInPage } from './search.tsx';
 export { Badge, DocumentPage, Panel, PanelLine, SmallHeading } from './panel.tsx';

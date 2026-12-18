@@ -1,0 +1,21 @@
+/* A button with something of its own open (moonglass-204): one ground for every button of the kit, a step past the one it has
+   as it is pointed at, and no frame. `--mg-open` is a look's to say. A button in the accent keeps its own. */
+:is(
+    .mg-icon-button,
+    .mg-button:not(.primary),
+    .mg-switcher,
+    .mg-background-mark,
+    .mg-composer-button,
+    .mg-composer-bar .mg-composer-tool,
+    .mg-reaction-add,
+    .mg-reply-tool,
+    .mg-page-iconbig,
+    .mg-fold-tab,
+    .mg-plot-tool,
+    .mg-tabs-all-button,
+    .mg-token-value,
+    .mg-block-handle button
+  )[aria-expanded='true'] {
+  background: var(--mg-open, color-mix(in srgb, var(--mg-text) 12%, transparent));
+  color: var(--mg-text);
+}
