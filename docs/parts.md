@@ -923,8 +923,11 @@ const icons = [{ name: 'calendar', words: 'date,schedule' }, …];
 - `underOf` (moonglass-195): the app's words under a section's head, a line or two at 12 px in the faint ink, read out with
   the head and put away as it is folded; a section with nothing in it yet keeps them. An act in plain words at the head's
   right is `endOf` giving a `mg-control mg-button ghost small`: no ground until it is pointed at.
+- `currentFill` (moonglass-196): the line of `current` filled with the look's third grey whether or not the keyboard is
+  there, its words at the others' weight; told from the one pointed at and the one the keyboard is on.
 
-`test/tools.mjs` with the shot `tools-docs`; `test/paneloutlines.mjs` with the shot `outline-words`. The demo's Tools and Panel
+`test/tools.mjs` with the shot `tools-docs`; `test/paneloutlines.mjs` with the shots `outline-words` and
+`outline-shown`. The demo's Tools and Panel
 outlines, from the palette.
 
 ## A tone's mark, and a choice of the nine tones

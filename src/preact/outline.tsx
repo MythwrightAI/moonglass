@@ -110,6 +110,11 @@ export interface OutlineProps {
    * else has had it); else the first whose state is `now`.
    */
   current?: string | null;
+  /**
+   * The current thing's line with a ground of its own, whether or not the keyboard is there, its words as the others' are
+   * (moonglass-196): how a person sees where they are. Without it, its words are bold and it has no ground.
+   */
+  currentFill?: boolean;
   /** A head over the tree in place of the tools: a title, icon tools, a search box (decision 0073). */
   head?: OutlineHead;
   /** An icon of the app's before a line's name, in place of the kind's square; nothing gives the square. */
@@ -185,7 +190,7 @@ export interface OutlineProps {
  * @panel
  * @also sidebar, navigation, pages, folders, nested list
  */
-export function Outline({ source, label, onOpen, pinned = [], onPinned, recent: given, onRecent, fold = 'chevron', buttons = [], onRefused, expanded, onExpanded, show = {}, current: currentGiven, head, icon, guides, sideKeys = 'all', cursor: cursorGiven, onCursor, branchClick = 'open', onAction, tags = 'box', cursorMark = 'always', marks = 'read', indent = 'depth', insideSaid, tagInk = 'quiet', endOf, underOf, onIcon, iconChanges, iconOpen, sections = 'line', two = 'strong', lineMenu, pinnedOthers = [], lineHeight }: OutlineProps) {
+export function Outline({ source, label, onOpen, pinned = [], onPinned, recent: given, onRecent, fold = 'chevron', buttons = [], onRefused, expanded, onExpanded, show = {}, current: currentGiven, currentFill, head, icon, guides, sideKeys = 'all', cursor: cursorGiven, onCursor, branchClick = 'open', onAction, tags = 'box', cursorMark = 'always', marks = 'read', indent = 'depth', insideSaid, tagInk = 'quiet', endOf, underOf, onIcon, iconChanges, iconOpen, sections = 'line', two = 'strong', lineMenu, pinnedOthers = [], lineHeight }: OutlineProps) {
   useHeard((heard) => (source.listen ? source.listen(heard) : () => {}));
   const had = source.nodes();
   // Lazy things' children as they are fetched (decision 0067): a loading line, then the children or the refusal.
@@ -406,7 +411,7 @@ export function Outline({ source, label, onOpen, pinned = [], onPinned, recent: 
     );
 
   return (
-    <div class="mg-outline" data-fold={fold} data-label={label} data-guides={guides || undefined} data-tags={tags === 'words' ? 'words' : undefined} data-cursor={cursorMark === 'always' ? undefined : cursorMark} data-indent={indent === 'none' ? 'none' : undefined} data-tag-ink={tagInk === 'accent' ? 'accent' : undefined} data-sections={sections === 'group' ? 'group' : undefined} data-two={two === 'plain' ? 'plain' : undefined} style={lineHeight ? { '--mg-outline-height': `${lineHeight}px` } : undefined} onKeyDown={(event) => event.key === 'Escape' && drag && (event.preventDefault(), (pressed.current = null), setDrag(null))}>
+    <div class="mg-outline" data-fold={fold} data-label={label} data-guides={guides || undefined} data-tags={tags === 'words' ? 'words' : undefined} data-cursor={cursorMark === 'always' ? undefined : cursorMark} data-current={currentFill ? 'filled' : undefined} data-indent={indent === 'none' ? 'none' : undefined} data-tag-ink={tagInk === 'accent' ? 'accent' : undefined} data-sections={sections === 'group' ? 'group' : undefined} data-two={two === 'plain' ? 'plain' : undefined} style={lineHeight ? { '--mg-outline-height': `${lineHeight}px` } : undefined} onKeyDown={(event) => event.key === 'Escape' && drag && (event.preventDefault(), (pressed.current = null), setDrag(null))}>
       {head && (
         <div class="mg-outline-head">
           <div class="mg-outline-head-row">

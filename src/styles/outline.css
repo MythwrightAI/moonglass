@@ -331,6 +331,19 @@
   color: var(--mg-accent);
 }
 
+/* The line shown filled (`currentFill`, moonglass-196), as Mythwright fills it: the look's third grey, a step past the one
+   pointed at, its words as they are. It is so whatever else is so of the line: its selector names what every line has
+   (`data-label`, `data-line`, `aria-selected`) to be stronger than every other that says a line's ground, which
+   `test/outlinefill.test.ts` holds. The keyboard on it is the line round it, as on any. */
+.mg-outline[data-current='filled'][data-label] .mg-outline-tree .mg-outline-line[data-line][aria-current='true'][aria-selected] {
+  background: var(--mg-switch-off, var(--mg-raised-solid));
+  color: var(--mg-text);
+}
+
+.mg-outline[data-current='filled'] .mg-outline-line[aria-current='true']:not(.is-strong) .mg-outline-name {
+  font-weight: inherit;
+}
+
 .mg-outline-line.is-in-view .mg-outline-name {
   color: var(--mg-text);
 }

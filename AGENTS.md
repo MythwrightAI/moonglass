@@ -254,7 +254,8 @@ group heads, a fold pressed anywhere and Enter, Add a document at the head's rig
 pinned page's marks before and after its name and Pinned counted; the shot `tools-docs`),
 `node test/paneloutlines.mjs` (the Panel outlines in grid iron: what a group is for under its head, read out with it, put away as it
 is folded by a press and by Enter, there where the group has nothing in it; an act in plain words at the head's right, its ground
-only as it is pointed at; the shot `outline-words`),
+only as it is pointed at; the line shown filled with the keyboard nowhere, on it and on another, pointed at, a channel, a page and a
+project alike, dark and light; the shots `outline-words` and `outline-shown`),
 `node test/tones.mjs` (the Tools' Board tab in grid iron: card types each a tone's mark beside its name measured as
 Mythwright's, the nine swatches of New type's colour, one chosen by a press and by the arrows, Home and End, one stop of
 Tab, a type made in it; the shot `tone-choice`),

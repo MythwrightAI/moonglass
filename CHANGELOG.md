@@ -4,6 +4,13 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.259.0 (2026-12-18)
+
+- **The line shown in an outline is filled** (moonglass-196) where the app asks (`currentFill`), as Mythwright fills it: the
+  look's third grey whether or not the keyboard is in the outline, the words at the others' weight, told from the line
+  pointed at and the one with the keyboard. `test/outlinefill.test.ts`, and `test/paneloutlines.mjs` with the shot
+  `outline-shown`.
+
 ## 0.258.0 (2026-12-18)
 
 - **An outline's section says what it is for under its head** (moonglass-195), as Mythwright's Docs do: `underOf` gives the

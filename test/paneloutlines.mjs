@@ -2,7 +2,10 @@
 // under its head (moonglass-195), at 12 px in the faint ink from where the group's lines begin, read out with the head, put
 // away as the group is folded by the pointer and by the keys and back as it is opened, and there where the group has nothing
 // in it yet; none under a group that says nothing. The act at a head's right is plain words, 26 px tall and 8 px in at its
-// sides, its ground only as it is pointed at, and pressing it does not fold the group. The shot `outline-words`.
+// sides, its ground only as it is pointed at, and pressing it does not fold the group. The line shown is filled
+// (moonglass-196) with the look's third grey, its words at the weight of the others: with the keyboard nowhere, pointed at, and
+// with the keyboard on it or on another line, each told from the rest; the line over the one shown has none; a channel and a
+// project opened the same; dark and light. The shots `outline-words` and `outline-shown`.
 //
 //   node test/paneloutlines.mjs [address] [--accept]   the address defaults to http://127.0.0.1:7791 (./serve first)
 
@@ -95,6 +98,56 @@ try {
   await page.keyboard.press('ArrowDown');
   const next = await page.evaluate(() => document.activeElement?.dataset.line);
   said(next === 'spec', `the arrows pass the words by (↓ from the head goes to ${next})`);
+
+  // The line shown.
+  const places = `${view} [data-part="places"]`;
+  const place = (id) => `${places} .mg-outline-line[data-line="${id}"]`;
+  const lines = () =>
+    page.evaluate((places) => {
+      const root = document.querySelector(places);
+      const probe = document.createElement('span');
+      probe.style.backgroundColor = 'var(--mg-switch-off)';
+      root.append(probe);
+      const third = getComputedStyle(probe).backgroundColor;
+      probe.remove();
+      const all = [...root.querySelectorAll('.mg-outline-line')].map((one) => ({ id: one.dataset.line, shown: one.getAttribute('aria-current') === 'true', ground: getComputedStyle(one).backgroundColor, ring: getComputedStyle(one).boxShadow !== 'none', weight: getComputedStyle(one.querySelector('.mg-outline-name')).fontWeight }));
+      return { third, all, of: Object.fromEntries(all.map((one) => [one.id, one])) };
+    }, places);
+  const only = (at, id) => at.all.filter((one) => one.ground === at.third).map((one) => one.id).join() === id && at.of[id].shown;
+  for (const look of ['dark', 'light']) {
+    if (look === 'light') {
+      await palette('Look: light');
+      await page.waitForFunction(() => document.documentElement.hasAttribute('data-light'));
+    }
+    await page.evaluate(() => document.activeElement?.blur());
+    await page.mouse.move(1590, 990);
+    await page.click(place('jigs'));
+    await page.evaluate(() => document.activeElement?.blur());
+    await page.mouse.move(1590, 990);
+    const rest = await lines();
+    said(only(rest, 'jigs') && rest.of.guide.ground === clear && rest.of.jigs.weight === rest.of.torque.weight, `${look}: with the keyboard nowhere, the line shown alone is filled (${rest.third}), its words at ${rest.of.jigs.weight} as the others', the line over it bare`);
+    if (look === 'dark') {
+      const b = await page.locator(places).boundingBox();
+      await pictures.look(page, 'outline-shown', { clip: { x: b.x - 6, y: b.y - 6, width: b.width + 12, height: b.height + 12 } });
+    }
+    await page.hover(place('jigs'));
+    const over = await lines();
+    await page.hover(place('torque'));
+    const beside = await lines();
+    said(only(over, 'jigs') && only(beside, 'jigs') && beside.of.torque.ground !== clear && beside.of.torque.ground !== beside.third, `${look}: pointed at it keeps its ground, and another pointed at has a lighter one of its own (${beside.of.torque.ground})`);
+    await page.mouse.move(1590, 990);
+    await page.focus(place('jigs'));
+    await page.keyboard.press('ArrowDown');
+    const away = await lines();
+    await page.keyboard.press('ArrowUp');
+    const on = await lines();
+    said(only(away, 'jigs') && away.of.torque.ring && away.of.torque.ground !== clear && !away.of.jigs.ring && only(on, 'jigs') && on.of.jigs.ring, `${look}: with the keyboard on another line each is told apart, and with it on the line shown that keeps its ground with the keyboard's line round it`);
+    await page.click(place('paint'));
+    const channel = await lines();
+    await page.click(place('shop'));
+    const project = await lines();
+    said(only(channel, 'paint') && only(project, 'shop'), `${look}: a channel and a project opened are filled the same`);
+  }
   said(errors.length === 0, `no page errors (${errors.join('; ') || 'none'})`);
 } catch (error) {
   said(false, `the check ran to its end: ${error.stack ?? error}`);
