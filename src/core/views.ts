@@ -203,12 +203,16 @@ export function viewedFields(fields: readonly Field[], view: View): Field[] {
   return placed.filter((one) => !(view.hidden ?? []).includes(one.id));
 }
 
+/** A way in words: a box is ticked or not, where another column is empty or not (moonglass-237). */
+export const waySaid = (op: Op, field: Field | undefined): string => (field?.kind !== 'checkbox' ? op : op === 'is empty' ? 'is not ticked' : op === 'is not empty' ? 'is ticked' : op);
+
 /** A rule said as a chip says it: "Model is Coupe GT", "Due is empty". */
 export function ruleSaid(rule: Rule, fields: readonly Field[]): string {
-  const name = fields.find((one) => one.id === rule.field)?.name ?? rule.field;
+  const field = fields.find((one) => one.id === rule.field);
+  const name = field?.name ?? rule.field;
   // A way the kit does not know may have several values.
   const value: unknown = rule.value;
-  return rule.op === 'is empty' || rule.op === 'is not empty' ? `${name} ${rule.op}` : `${name} ${rule.op} ${Array.isArray(value) ? value.join(', ') : (value ?? '')}`.trim();
+  return rule.op === 'is empty' || rule.op === 'is not empty' ? `${name} ${waySaid(rule.op, field)}` : `${name} ${rule.op} ${Array.isArray(value) ? value.join(', ') : (value ?? '')}`.trim();
 }
 
 /** A view's widths with one column's made `width`, or put back to the usual with `null`; none where no column has one. */

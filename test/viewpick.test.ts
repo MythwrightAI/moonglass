@@ -4,9 +4,9 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { offersFound } from '../src/core/offers.ts';
-import { ADD_GROUP, filterOffers, groupClauses, groupOf, groupSaidOnly, offeredField, partSaid, sortOffers, STOP_SORTING, valueFor, waysOf, withoutPart, withPart } from '../src/core/viewpick.ts';
-import type { Filter } from '../src/core/views.ts';
-import { matchesFilter, viewedSource } from '../src/core/views.ts';
+import { ADD_GROUP, filterable, filterOffers, freshRule, groupClauses, groupOf, groupSaidOnly, offeredField, partSaid, ruleOn, sortOffers, STOP_SORTING, valueFor, waysOf, withoutPart, withPart } from '../src/core/viewpick.ts';
+import type { Filter, Op } from '../src/core/views.ts';
+import { keeps, matchesFilter, OPS, viewedSource } from '../src/core/views.ts';
 import type { Field } from '../src/core/windowed.ts';
 
 const FIELDS: Field[] = [
@@ -34,7 +34,7 @@ test('a few letters narrow them, and a column is told from what stands under the
 test('a choice is or is not one of its own, a way that takes no value has none, and the rest is typed', () => {
   const ways = (id: string) => Object.fromEntries(waysOf(FIELDS.find((one) => one.id === id)).map((one) => [one.id, one.value]));
   assert.deepEqual(ways('stage').is, ['new', 'paid', 'sent']);
-  assert.equal(ways('stage').contains, 'text');
+  assert.equal(ways('title').contains, 'text');
   assert.equal(ways('stage')['is empty'], 'none');
   assert.equal(ways('total').is, 'text');
   const is = waysOf(FIELDS[1]).find((one) => one.id === 'is');
@@ -100,4 +100,75 @@ test('whether a row keeps to it is the source’s answer, and with none no row g
   assert.deepEqual(names(viewedSource({ ...source, holds: (row, rule) => (rule.with as string[]).includes(String(row.stage)) }, { ...view, filter: { join: 'all', rules: [OWN] } })), ['paid', 'sent']);
   assert.deepEqual(names(viewedSource(source, view)), ['paid', 'sent']);
   assert.equal(matchesFilter(rows[1]!, { join: 'all', rules: [{ field: 'stage', op: 'any of', value: ['paid'] } as never] }), true);
+});
+
+const offered = (field: Partial<Field>, held?: string) => waysOf({ id: 'x', name: 'X', ...field }, held).map((one) => one.id).join(', ');
+
+test('each kind of column is asked only what makes sense of it (moonglass-237)', () => {
+  assert.equal(offered({}), 'is, is not, contains, does not contain, is empty, is not empty');
+  assert.equal(offered({ kind: 'number' }), 'is, is not, >, <, ≥, ≤, is empty, is not empty');
+  assert.equal(offered({ kind: 'date' }), offered({ kind: 'number' }));
+  assert.equal(offered({ kind: 'choice', options: ['a'] }), 'is, is not, is empty, is not empty');
+  // A moment is kept as a number and a link as an id: neither is what a person would type.
+  assert.equal(offered({ kind: 'time' }), 'is empty, is not empty');
+  assert.equal(offered({ kind: 'link' }), 'is empty, is not empty');
+});
+
+test('a box is ticked or not, in the list and on its chip', () => {
+  const done: Field = { id: 'done', name: 'Done', kind: 'checkbox' };
+  assert.deepEqual(waysOf(done).map((one) => one.said), ['is not ticked', 'is ticked']);
+  assert.equal(partSaid({ field: 'done', op: 'is not empty' }, [done]), 'Done is ticked');
+  assert.equal(partSaid({ field: 'done', op: 'is empty' }, [done]), 'Done is not ticked');
+  assert.deepEqual([true, false, null].map((cell) => keeps(cell, { field: 'done', op: 'is not empty' })), [true, false, false]);
+  // Where the app's server asks it as yes or no, the two are offered.
+  assert.deepEqual(waysOf({ ...done, ways: ['is'] }).map((one) => one.value), [['true', 'false']]);
+});
+
+test('the app says which a column takes and no other is offered, and one that takes none is not among them', () => {
+  assert.equal(offered({ kind: 'number', ways: ['≤', 'is', '≥'] }), 'is, ≥, ≤');
+  assert.equal(offered({ ways: ['>', 'unheard of' as Op] }), '>');
+  const fields: Field[] = [{ id: 'notes', name: 'Notes', ways: [] }, { id: 'total', name: 'Total', kind: 'number', ways: ['>'] }];
+  assert.deepEqual(filterable(fields).map((one) => one.id), ['total']);
+  assert.deepEqual(filterOffers(fields, mark).map((one) => one.title), ['Total', 'Add a filter group']);
+  assert.deepEqual(filterOffers(fields.slice(0, 1), mark), []);
+  assert.deepEqual(freshRule(fields), { field: 'total', op: '>', value: '' });
+  assert.deepEqual(freshRule(FIELDS.slice(1)), { field: 'stage', op: 'is', value: 'new' });
+});
+
+test('a rule that holds a way no longer offered keeps it until it is changed, and filters as it did', () => {
+  assert.equal(offered({ ways: ['is'] }, 'contains'), 'is, contains');
+  assert.equal(offered({ ways: ['is'] }, 'is'), 'is');
+  const title: Field = { id: 'title', name: 'Title', ways: ['is'] };
+  const old = { field: 'title', op: 'contains', value: 'a' } as const;
+  assert.equal(partSaid(old, [title]), 'Title contains a');
+  assert.equal(matchesFilter({ title: 'cat' }, { join: 'all', rules: [old] }), true);
+  assert.deepEqual(ruleOn({ ...old, value: 'b' }, title, old), { ...old, value: 'b' });
+});
+
+test('a rule moved to another column takes a way that column has, with a value it can have', () => {
+  const was = { field: 'title', op: 'contains', value: 'a' };
+  assert.deepEqual(ruleOn({ ...was, field: 'stage' }, FIELDS[1], was), { field: 'stage', op: 'is', value: 'new' });
+  assert.deepEqual(ruleOn({ ...was, field: 'total' }, FIELDS[2], was), { field: 'total', op: 'is', value: 'a' });
+  const is = { field: 'title', op: 'is not', value: 'paid' };
+  assert.deepEqual(ruleOn({ ...is, field: 'stage' }, FIELDS[1], is), { field: 'stage', op: 'is not', value: 'paid' });
+});
+
+test('every way offered of a kind of column tells its rows apart', () => {
+  const cells: Record<string, { cells: (string | number | boolean | null)[]; value: string }> = {
+    text: { cells: ['ab', 'b', null], value: 'b' },
+    number: { cells: [1, 2, 3, null], value: '2' },
+    date: { cells: ['2026-01-01', '2026-02-01', '2026-03-01', null], value: '2026-02-01' },
+    choice: { cells: ['new', 'paid', null], value: 'paid' },
+    checkbox: { cells: [true, false, null], value: '' },
+    time: { cells: [1765000000000, null], value: '' },
+    link: { cells: ['c1,c2', null], value: '' },
+  };
+  for (const [kind, { cells: all, value }] of Object.entries(cells)) {
+    const ways = waysOf({ id: 'x', name: 'X', kind: kind as Field['kind'], options: kind === 'choice' ? ['new', 'paid'] : undefined });
+    assert.ok(ways.length && ways.every((way) => OPS.includes(way.id)));
+    for (const way of ways) {
+      const kept = all.filter((cell) => keeps(cell, { field: 'x', op: way.id, value })).length;
+      assert.ok(kept > 0 && kept < all.length, `${kind} ${way.id}: ${kept} of ${all.length}`);
+    }
+  }
 });

@@ -7,8 +7,8 @@ import type { FoundOffer } from './offers.ts';
 import type { RuleClause, RuleGroup, ThreeBoxes } from './rulegroups.ts';
 import { isRuleGroup, ruleGroup, ruleJoinOf, rulePartsOf } from './rulegroups.ts';
 import type { Filter, Op, OwnRule, Rule, Sort } from './views.ts';
-import { isOwnRule, OPS, ruleSaid } from './views.ts';
-import type { Field } from './windowed.ts';
+import { isOwnRule, OPS, ruleSaid, waySaid } from './views.ts';
+import type { Field, FieldKind } from './windowed.ts';
 
 /** One part of a view's filter: a rule, rules of their own joined in a group, or a condition of the app's own. */
 export type FilterPart = Rule | Filter | OwnRule;
@@ -42,10 +42,51 @@ export interface RuleWay {
   value: 'text' | 'none' | readonly string[];
 }
 
-/** The ways a rule may hold of a field: a choice is, or is not, one of its own. */
-export function waysOf(field: Field | undefined): RuleWay[] {
-  const choices = field?.kind === 'choice' && field.options?.length ? field.options : null;
-  return OPS.map((id) => ({ id, said: id, value: id === 'is empty' || id === 'is not empty' ? 'none' : choices && (id === 'is' || id === 'is not') ? choices : 'text' }));
+const FILLED: readonly Op[] = ['is empty', 'is not empty'];
+const ORDERED: readonly Op[] = ['is', 'is not', '>', '<', '≥', '≤', ...FILLED];
+
+/**
+ * What makes sense of each kind of column, where the app does not say (`Field.ways`). A moment is kept as a number and a link as
+ * the id of a row, neither of them what is read in the cell, so nothing typed would find them: they are there or not.
+ */
+const KIND_WAYS: Record<FieldKind, readonly Op[]> = {
+  text: ['is', 'is not', 'contains', 'does not contain', ...FILLED],
+  number: ORDERED,
+  date: ORDERED,
+  choice: ['is', 'is not', ...FILLED],
+  checkbox: FILLED,
+  time: FILLED,
+  link: FILLED,
+};
+
+/**
+ * The ways a rule may hold of a field: those the app says it takes, or those its kind has (moonglass-237). `held` is the way a
+ * rule has already, offered last though the field takes it no longer, so that a filter kept from before says what it does.
+ */
+export function waysOf(field: Field | undefined, held?: string): RuleWay[] {
+  const takes = field?.ways ?? KIND_WAYS[field?.kind ?? 'text'];
+  const ids = OPS.filter((id) => takes.includes(id));
+  const kept = OPS.find((id) => id === held);
+  if (kept && !ids.includes(kept)) ids.push(kept);
+  const choices = field?.kind === 'choice' && field.options?.length ? field.options : field?.kind === 'checkbox' ? ['true', 'false'] : null;
+  return ids.map((id) => ({ id, said: waySaid(id, field), value: FILLED.includes(id) ? 'none' : choices && (id === 'is' || id === 'is not') ? choices : 'text' }));
+}
+
+/** The columns a rule may be made of: every one that takes a way. */
+export const filterable = (fields: readonly Field[]): Field[] => fields.filter((field) => waysOf(field).length > 0);
+
+/** A rule begun: of the first column that takes one, held the first way it has. */
+export function freshRule(fields: readonly Field[]): { field: string; op: Op; value: string } {
+  const field = filterable(fields)[0];
+  const way = waysOf(field)[0];
+  return { field: field?.id ?? '', op: way?.id ?? 'is', value: valueFor(way, '') };
+}
+
+/** A rule as it was changed from `was`: on another column it takes a way that one has, and its value is one its way takes. */
+export function ruleOn<One extends ThreeBoxes>(next: One, field: Field | undefined, was: ThreeBoxes): One {
+  const ways = waysOf(field, next.field === was.field ? was.op : undefined);
+  const way = ways.find((one) => one.id === next.op) ?? ways[0];
+  return { ...next, op: way?.id ?? next.op, value: valueFor(way, next.value) };
 }
 
 /** A rule's value as its way takes it: one of the choices, the first where it is none of them; none; or as it was typed. */
@@ -97,7 +138,10 @@ export const offeredField = (id: string): string | null => (id.startsWith('of:')
 const columns = (fields: readonly Field[], markOf: (field: Field) => string, hint?: (field: Field) => string | undefined): FoundOffer[] => fields.map((one) => ({ id: `of:${one.id}`, title: one.name, group: 'columns', mark: markOf(one), hint: hint?.(one) }));
 
 /** The columns to filter by, each with its mark, and under them a group of rules. */
-export const filterOffers = (fields: readonly Field[], markOf: (field: Field) => string): FoundOffer[] => [...columns(fields, markOf), { id: ADD_GROUP, title: 'Add a filter group', group: 'under', mark: 'plus' }];
+export function filterOffers(fields: readonly Field[], markOf: (field: Field) => string): FoundOffer[] {
+  const may = filterable(fields);
+  return may.length ? [...columns(may, markOf), { id: ADD_GROUP, title: 'Add a filter group', group: 'under', mark: 'plus' }] : [];
+}
 
 /** The columns to sort by, the one sorted by now with its arrow, and under them Stop sorting where there is a sort. */
 export function sortOffers(fields: readonly Field[], markOf: (field: Field) => string, sorts: readonly Sort[] = []): FoundOffer[] {

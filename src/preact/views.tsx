@@ -21,17 +21,17 @@ import { frozenUpTo } from '../core/frozen.ts';
 import { totalName, totalsFor, totalSaid } from '../core/totals.ts';
 import type { TotalNames } from '../core/totals.ts';
 import { focusLater } from '../core/keyboard.ts';
-import type { Op, Rule, View } from '../core/views.ts';
+import type { Rule, View } from '../core/views.ts';
 import type { Called, Picked } from '../core/picking.ts';
 import { NOTHING_PICKED } from '../core/picking.ts';
 import { ask } from '../core/cells.ts';
 import { tooltip } from '../core/tooltip.ts';
 import { isKnown, listShows } from '../core/stands.ts';
-import { changed, drafted, isOwnRule, OPS, ruleSaid, placedBeside, viewedFields, sameRows, viewedSource, withWidth } from '../core/views.ts';
+import { changed, drafted, isOwnRule, ruleSaid, placedBeside, viewedFields, sameRows, viewedSource, withWidth } from '../core/views.ts';
 import type { ViewEditing, ViewPart } from '../core/viewparts.ts';
 import { propertiesShown, shownSaid } from '../core/viewparts.ts';
 import type { FilterPart } from '../core/viewpick.ts';
-import { isFilterGroup, partSaid, withoutPart, withPart } from '../core/viewpick.ts';
+import { filterable, freshRule, isFilterGroup, partSaid, ruleKept, ruleOn, waysOf, withoutPart, withPart } from '../core/viewpick.ts';
 import { BulkBar } from './bulk.tsx';
 import type { Field, Row, TableSource } from '../core/windowed.ts';
 import { CalendarView } from './calendar.tsx';
@@ -340,7 +340,7 @@ export function TableViews({ app, source, label, views: given, onViews, onOpen, 
           { id: 'up', label: 'Sort ascending', ...marked('sort-up'), run: () => alter({ sorts: [{ field: id, dir: 'up' }] }) },
           { id: 'down', label: 'Sort descending', ...marked('sort-down'), run: () => alter({ sorts: [{ field: id, dir: 'down' }] }) },
           current.group === id ? { id: 'ungroup', label: 'Ungroup', ...marked('group'), run: () => alter({ group: null }) } : { id: 'group', label: `Group by ${nameOf(id)}`, ...marked('group'), run: () => alter({ group: id }) },
-          { id: 'filter', label: `Filter by ${nameOf(id)}…`, ...marked('funnel'), run: () => setAsking({ step: 'rule', field: id, back: false }) },
+          ...(field && !waysOf(field).length ? [] : [{ id: 'filter', label: `Filter by ${nameOf(id)}…`, ...marked('funnel'), run: () => setAsking({ step: 'rule', field: id, back: false }) }]),
           ...(field && now.current.totalled
             ? [
                 {
@@ -390,7 +390,7 @@ export function TableViews({ app, source, label, views: given, onViews, onOpen, 
                     ...Object.entries(own ?? {}).map(([id, body]) => ({ id: `body-${id}`, label: body.name, checked: drawnBy(one, own) === id, run: () => alter({ body: id }) })),
                   ],
                 },
-                ...(tintNow.current ? [] : [{ id: 'colour', label: 'Colour by a rule…', run: () => setColouring({ field: fields[0]?.id ?? '', op: 'is', value: '' }) }]),
+                ...(tintNow.current || !filterable(now.current.fields).length ? [] : [{ id: 'colour', label: 'Colour by a rule…', run: () => setColouring(freshRule(now.current.fields)) }]),
                 { kind: 'separator' },
               ]
             : [];
@@ -609,7 +609,7 @@ export function TableViews({ app, source, label, views: given, onViews, onOpen, 
         <button ref={adder} type="button" class="mg-views-filter" aria-haspopup="dialog" aria-expanded={false} onClick={() => ((partAnchor.current = null), setAsking({ step: 'columns' }))}>
           + Filter
         </button>
-        <button ref={colourer} type="button" class="mg-views-filter" onClick={() => setColouring({ field: fields[0]?.id ?? '', op: 'is', value: '' })}>
+        <button ref={colourer} type="button" class="mg-views-filter" disabled={!filterable(fields).length} onClick={() => setColouring(freshRule(fields))}>
           + Colour
         </button>
         <span class="mg-views-layout">
@@ -672,7 +672,7 @@ export function TableViews({ app, source, label, views: given, onViews, onOpen, 
         )}
       </Popover>
       <Popover open={colouring !== null} anchor={() => colourer.current ?? adder.current} close={() => setColouring(null)} label="A colour by a rule" class="mg-views-rule">
-        {colouring && <ColourEditor rule={colouring} fields={fields.map((one) => ({ value: one.id, label: one.name }))} onDone={(made) => (setColouring(null), change({ colours: [...(shown.colours ?? []), made] }))} onCancel={() => setColouring(null)} />}
+        {colouring && <ColourEditor rule={colouring} fields={fields} onDone={(made) => (setColouring(null), change({ colours: [...(shown.colours ?? []), made] }))} onCancel={() => setColouring(null)} />}
       </Popover>
       {own && (
         <div class="mg-views-table mg-views-body" data-layout="body" data-body={own}>
@@ -716,24 +716,29 @@ export function TableViews({ app, source, label, views: given, onViews, onOpen, 
   );
 }
 
-/** A rule a colour is given by: its column, how it compares, and the value (none for empty or not). */
-function RuleEditor({ rule, fields, onDone, onCancel, children }: { rule: Rule; fields: { value: string; label: string }[]; onDone: (rule: Rule) => void; onCancel: () => void; children?: ComponentChildren }) {
-  const [now, setNow] = useState(rule);
-  const value = useRef<HTMLInputElement>(null);
-  useEffect(() => focusLater(() => value.current), []);
-  const needs = now.op !== 'is empty' && now.op !== 'is not empty';
+/** A rule a colour is given by: its column, a way that column takes, and a value where the way has one. */
+function RuleEditor({ rule, fields, onDone, onCancel, children }: { rule: Rule; fields: readonly Field[]; onDone: (rule: Rule) => void; onCancel: () => void; children?: ComponentChildren }) {
+  const [now, setNow] = useState({ ...rule, value: rule.value ?? '' });
+  const form = useRef<HTMLFormElement>(null);
+  useEffect(() => focusLater(() => form.current?.querySelector<HTMLElement>('[aria-label="Value"]') ?? form.current?.querySelector<HTMLElement>('button')), []);
+  const of = (id: string) => fields.find((one) => one.id === id);
+  const ways = waysOf(of(now.field), now.op);
+  const takes = ways.find((one) => one.id === now.op)?.value ?? 'text';
+  const turn = (next: typeof now) => setNow(ruleOn(next, of(next.field), now));
   return (
     <form
+      ref={form}
       class="mg-views-rule-form"
       onSubmit={(event) => {
         event.preventDefault();
-        onDone(needs ? now : { field: now.field, op: now.op });
+        onDone(ruleKept(now));
       }}
       onKeyDown={(event) => event.key === 'Escape' && (event.preventDefault(), event.stopPropagation(), onCancel())}
     >
-      <Select label="Column" value={now.field} options={fields} onChange={(field) => setNow({ ...now, field })} />
-      <Select label="How" value={now.op} options={OPS as readonly Op[]} onChange={(op) => setNow({ ...now, op })} />
-      {needs && <input spellcheck={false} ref={value} class="mg-input" aria-label="Value" value={now.value ?? ''} onInput={(event) => setNow({ ...now, value: event.currentTarget.value })} />}
+      <Select label="Column" value={now.field} options={filterable(fields).map((one) => ({ value: one.id, label: one.name }))} onChange={(field) => turn({ ...now, field })} />
+      <Select label="How" value={now.op} options={ways.map((one) => ({ value: one.id, label: one.said }))} onChange={(op) => turn({ ...now, op })} />
+      {takes === 'text' && <input spellcheck={false} class="mg-input" aria-label="Value" value={now.value} onInput={(event) => setNow({ ...now, value: event.currentTarget.value })} />}
+      {takes !== 'text' && takes !== 'none' && <Select label="Value" value={now.value} options={takes} onChange={(value) => setNow({ ...now, value })} />}
       {children}
       <button type="submit" class="mg-button">
         Add
@@ -746,7 +751,7 @@ function RuleEditor({ rule, fields, onDone, onCancel, children }: { rule: Rule; 
 const LAID_ON = [{ value: 'row' as const, label: 'The whole row' }, { value: 'cell' as const, label: 'Only its cell' }];
 
 /** A colour by a rule: the rule, as a filter's is made, the colour, and whether a row that keeps to it has it whole or in that cell. */
-function ColourEditor({ rule, fields, onDone, onCancel }: { rule: Rule; fields: { value: string; label: string }[]; onDone: (made: ColourRule) => void; onCancel: () => void }) {
+function ColourEditor({ rule, fields, onDone, onCancel }: { rule: Rule; fields: readonly Field[]; onDone: (made: ColourRule) => void; onCancel: () => void }) {
   const [colour, setColour] = useState<Colour>('green');
   const [on, setOn] = useState<'row' | 'cell'>('row');
   return (

@@ -611,8 +611,8 @@ drawing, found by number and title, a title typed whole the card it names and a 
 by the keys, a long title cut with the rest whole in a narrow box; the shot `card-tags`),
 `node test/viewpick.mjs` (Filter and Sort on the Order table in grid iron, beginning with the column as the classic's: a list of them 260 px
 wide under a box to type in, a rule, a group and a way by the keys, Esc back a step and then away, a group on a chip that opens it, thirty
-columns inside the window, a condition of the app's own said over the rows; the shots `pick-filter`, `pick-rule`, `pick-group`, `pick-sort`
-and `own-condition`),
+columns inside the window, each kind of column's ways and only those an app says, a condition of the app's own said over the rows; the
+shots `pick-filter`, `pick-rule`, `pick-group`, `pick-sort`, `pick-ways` and `own-condition`),
 `node test/notpressed.mjs` (what removes but may not be pressed, in grid iron dark and light: a settings line, a menu's line and a button as
 faint as any other, pointed at too, saying why and passed by the keys, and a menu's red words read in light, at rest and lit; the shots `not-pressed` and
 `menu-red-light`),
@@ -732,6 +732,8 @@ never a deletion.
   height, never after, and a box out of sight changes nothing.
 - **Whatever a view does to its rows is said over them** (moonglass-223): every part of its filter, a group and a condition of the
   app's own too (`OwnRule`, moonglass-234), is a chip, and a change to one leaves the others as they were (`withPart`, `withoutPart`).
+- **A filter offers only what can be done** (moonglass-237): the ways of a column come from `waysOf` alone, its kind's or those the app says
+  (`Field.ways`), and a rule that holds another already keeps it.
 - **Loading is never shown as empty** (0196): a source says how its list stands (`stands`: `'reading'`, `'here'` or why not), a part
   that shows a list draws `listShows` and `ListStanding` in its place, and says it is empty only where that says so.
 - **Nothing is lit before somebody gets there** (moonglass-208): a list opened by the pointer lights no line until one is pointed at

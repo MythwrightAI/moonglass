@@ -4,7 +4,7 @@
 
 import type { ReaderClock } from './moments.ts';
 import type { SaysStands } from './stands.ts';
-import type { OwnRule, View, ViewedSource } from './views.ts';
+import type { Op, OwnRule, View, ViewedSource } from './views.ts';
 
 /** What a column holds, which is how it is shown and what it is edited with (`cells.ts`). */
 /** A `time` is a moment (milliseconds, or a time written ISO's way), shown as how long ago and never typed (`moments.ts`). */
@@ -24,6 +24,11 @@ export interface Field {
   spellcheck?: boolean;
   /** A `choice` column's options, in the order offered. */
   options?: readonly string[];
+  /**
+   * The ways a rule may hold of it, in a filter and a colour by a rule, where the app's server takes only some: no other is
+   * offered, and with an empty list it is not among the columns to filter by. Those its kind has where none is said (`waysOf`).
+   */
+  ways?: readonly Op[];
   /** The tone an option of a `choice` column is drawn in as a tag (`core/tone.ts`); the one its name comes to where none is said. */
   tones?: Readonly<Record<string, number | string>>;
   /** A `time` column's reader's zone and clock, for the moment exactly; the browser's where none is said. */

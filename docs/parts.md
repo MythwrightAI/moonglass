@@ -325,6 +325,9 @@ const views: View[] = [
 - Filter and Sort begin with the column (moonglass-223): a list of them under a box to type in, each with its kind's mark or the one
   `columnMenu.mark` says, then the rule or which way; Esc goes back a step. "Add a filter group" opens a `FilterBuilder`, and a
   group is a chip that says it (`partSaid`) and opens it again.
+- A filter and a colour by a rule ask each column only what its kind takes (moonglass-237). Where your server does the filtering, say what
+  it takes of a column, `{ id: 'notes', name: 'Notes', ways: ['is', 'contains'] }`, and no other is offered; with `ways: []` the column is
+  not among those to filter by. A filter that has another way already is said and left as it is.
 - With `bar="icons"`, + lists the kinds a view may be, each over a sentence that says what it is (moonglass-224): the kit's layouts have
   theirs, and an app's `bodies` each take one, `{ name: 'Form', says: 'Questions others answer to add a row.', draw }`.
 - A column's head has a menu: sort, group by it or ungroup, filter by it, move it, hide it, show every column.

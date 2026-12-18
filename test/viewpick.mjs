@@ -4,7 +4,9 @@
 // the keyboard on the button again; a group made, said on a chip, opened from it and changed, the rule beside it taken away with
 // the group left; Sort's column and its way by the keys, and Stop sorting; thirty columns inside the window; and a condition
 // the kit does not know said over the rows in the app's words, left alone by a change beside it and taken away
-// (moonglass-234). The shots `pick-filter`, `pick-rule`, `pick-group`, `pick-sort` and `own-condition`.
+// (moonglass-234). Each kind of column asked only what makes sense of it, and one an app says the ways of only those, a filter kept
+// from before said and left (moonglass-237). The shots `pick-filter`, `pick-rule`, `pick-group`, `pick-sort`, `pick-ways` and
+// `own-condition`.
 //
 //   node test/viewpick.mjs [address] [--accept]   the address defaults to http://127.0.0.1:7791 (./serve first)
 
@@ -151,6 +153,79 @@ try {
   const many = await page.evaluate((pane) => { const root = document.querySelector(pane); const b = root.getBoundingClientRect(); const last = root.querySelector('[aria-selected="true"]'); const l = last?.getBoundingClientRect(); return { inside: b.bottom <= innerHeight, last: last?.textContent, seen: Boolean(l) && l.bottom <= b.bottom && l.top >= b.top }; }, pane);
   said(many.inside && many.last === 'Column 30' && many.seen, `thirty columns stay inside the window, ↑ to the last in sight (${many.last})`);
   await page.evaluate(() => (window.moonglassParts.preact.render(null, document.querySelector('#check-many')), document.querySelector('#check-many').remove()));
+
+  // What each kind of column is asked (moonglass-237).
+  const listed = async (label) => {
+    await page.click(`${pane} [aria-label="${label}"]`);
+    await page.waitForSelector('.mg-listbox-pop[data-presence="shown"] [role="option"]');
+    return page.evaluate(() => [...document.querySelectorAll('.mg-listbox-pop[data-presence="shown"] [role="option"]')].map((one) => one.textContent).join(', '));
+  };
+  const shut = async () => {
+    await page.keyboard.press('Escape');
+    await page.waitForSelector('.mg-listbox-pop', { state: 'detached', timeout: 5000 });
+  };
+  const asked = {};
+  for (const name of ['Title', 'Stage', 'Due', 'Total']) {
+    await page.click(tool('Filter'));
+    await columns();
+    await page.click(`${pane} .mg-find-offer:has-text("${name}")`);
+    await page.waitForSelector(`${pane} [aria-label="How"]`);
+    asked[name] = await listed('How');
+    if (name === 'Title') {
+      await page.mouse.move(1490, 890);
+      await viewOpened(page);
+      await shot('pick-ways');
+    }
+    await shut();
+    await page.keyboard.press('Escape');
+    await columns();
+    await page.keyboard.press('Escape');
+    await gone();
+  }
+  const ordered = 'is, is not, >, <, ≥, ≤, is empty, is not empty';
+  said(asked.Title === 'is, is not, contains, does not contain, is empty, is not empty' && asked.Stage === 'is, is not, is empty, is not empty' && asked.Due === ordered && asked.Total === ordered, `each kind of column is asked only what makes sense of it (${JSON.stringify(asked)})`);
+
+  await page.evaluate(() => {
+    const { preact, jsx, hooks, kit } = window.moonglassParts;
+    const box = document.body.appendChild(Object.assign(document.createElement('div'), { id: 'check-ways' }));
+    box.style.cssText = 'position:fixed;left:200px;top:100px;width:760px;height:460px;z-index:40;background:var(--mg-panel-solid)';
+    const rows = [['Oak', 'a', true], ['Elm', 'b', false], ['Ash', 'c', null]].map(([title, notes, done]) => ({ title, notes, done }));
+    const source = { fields: [{ id: 'title', name: 'Title', ways: ['is'] }, { id: 'notes', name: 'Notes', ways: [] }, { id: 'done', name: 'Done', kind: 'checkbox' }], count: () => rows.length, read: (from, to) => rows.slice(from, to) };
+    const old = [{ id: 'all', name: 'All', shared: false, filter: { join: 'all', rules: [{ join: 'any', rules: [{ field: 'title', op: 'contains', value: 'a' }] }] } }];
+    const Ways = () => { const [views, set] = hooks.useState(old); return jsx.jsx(kit.TableViews, { app: window.moonglassDemo.app, source, label: 'Ways', rowKey: (row) => row.title, bar: 'icons', views, onViews: set }); };
+    preact.render(jsx.jsx(Ways, {}), box);
+  });
+  await page.waitForSelector('#check-ways .mg-row');
+  const ways = () => page.evaluate(() => [...document.querySelectorAll('#check-ways .mg-views-chip')].map((one) => one.textContent.replace('×', '').trim()).join(' | ') + ': ' + [...document.querySelectorAll('#check-ways .mg-table-rows .mg-row')].map((one) => /Oak|Elm|Ash/.exec(one.textContent)?.[0]).join());
+  const before = await ways();
+  await page.click('#check-ways .mg-views-chip-group');
+  await page.waitForSelector(`${pane} .mg-view-group`);
+  const holds = await listed('How rule 1 holds');
+  await shut();
+  said(before === 'Title contains a: Oak,Ash' && holds === 'is, contains', `a filter kept from before is said and filters as it did, its way offered beside what the app says (${before}; ${holds})`);
+  await page.keyboard.press('Escape');
+  await gone();
+  await page.click('#check-ways .mg-views-chip button[aria-label^="Remove"]');
+  await page.waitForFunction(() => !document.querySelector('#check-ways .mg-views-chip'), null, { timeout: 3000 }).catch(() => {});
+  await page.click('#check-ways [aria-label="Filter"]');
+  await columns();
+  const may = await offers();
+  await page.click(`${pane} .mg-find-offer:has-text("Title")`);
+  await page.waitForSelector(`${pane} [aria-label="How"]`);
+  const only = await listed('How');
+  await shut();
+  said(may === 'Title,Done,Add a filter group' && only === 'is', `an app says which ways a column takes and no other is offered, and one that takes none is not listed (${may}; ${only})`);
+  await page.keyboard.press('Escape');
+  await columns();
+  await page.click(`${pane} .mg-find-offer:has-text("Done")`);
+  await page.waitForSelector(`${pane} [aria-label="How"]`);
+  const ticks = await listed('How');
+  await page.click('.mg-listbox-pop [role="option"]:has-text("is ticked")');
+  await page.waitForSelector('.mg-listbox-pop', { state: 'detached', timeout: 5000 });
+  await page.click(`${pane} button[type="submit"]`);
+  await gone();
+  said(ticks === 'is not ticked, is ticked' && (await ways()) === 'Done is ticked: Oak', `a box is ticked or not, and its chip says so (${ticks}; ${await ways()})`);
+  await page.evaluate(() => (window.moonglassParts.preact.render(null, document.querySelector('#check-ways')), document.querySelector('#check-ways').remove()));
 
   // A condition of the app's own (moonglass-234).
   await page.evaluate(() => {
