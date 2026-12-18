@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Message } from '../src/core/messages.ts';
-import { atFoot, carriesOn, daySaid, entriesOf, keptAt, laidOut, lineAt, messagesInSight, mergeMessages, messageStep } from '../src/core/messages.ts';
+import { atFoot, carriesOn, daySaid, entriesOf, keptAt, laidOut, lineAt, messagesInSight, mergeMessages, messageStep, resizedTo } from '../src/core/messages.ts';
 
 const at = (day: number, hour: number, minute = 0) => new Date(2026, 11, day, hour, minute).getTime();
 const said = (id: string, author: string, when: number, extra: Partial<Message> = {}): Message => ({ id, author, name: author, at: when, text: id, ...extra });
@@ -93,4 +93,18 @@ test('the arrows go from message to message, Home and End to the ends, and with 
   assert.equal(messageStep(5, 0, 'End'), 4);
   assert.equal(messageStep(0, null, 'End'), null);
   assert.equal(messageStep(5, 2, 'x'), null);
+});
+
+test('a list at its foot is at its foot again as its box comes to another height, and one read above stays where it is', () => {
+  // 980 px of lines in a box of 400, at the foot; the box is 240 px, then 600.
+  assert.equal(atFoot(580, 240, 980), false, 'asked of the box as it is now, a list that had not moved would seem to be read above');
+  assert.equal(resizedTo({ height: 240, whole: 980 }, true, null), 740);
+  assert.equal(resizedTo({ height: 600, whole: 980 }, true, null), 380);
+  assert.equal(resizedTo({ height: 240, whole: 980 }, false, null), null, 'read above, the browser leaves it where it is');
+  assert.equal(resizedTo({ height: 1200, whole: 980 }, true, null), 0, 'all of it in sight');
+});
+
+test('a list out of sight has no height: it keeps what it knew, and is where it was once seen again', () => {
+  assert.equal(resizedTo({ height: 0, whole: 0 }, true, null), null);
+  assert.equal(resizedTo({ height: 400, whole: 980 }, false, 130), 130, 'what was read above, put back');
 });

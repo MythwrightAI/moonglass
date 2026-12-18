@@ -16,6 +16,7 @@ import { isKnown, linesToFill, listShows } from '../core/stands.ts';
 import { Avatar } from './avatar.tsx';
 import { Popover } from './fields.tsx';
 import { IconButton } from './head.tsx';
+import { keepPlace } from './keptplace.ts';
 import { ListStanding } from './liststanding.tsx';
 import type { ProseLink, ProseMark } from './prose.tsx';
 import { Prose } from './prose.tsx';
@@ -167,9 +168,11 @@ export function MessageList(props: MessageListProps) {
       });
   };
 
+  const tall = useRef<number | null>(null);
   const read = () => {
     const el = box.current;
-    if (!el) return;
+    // Out of sight it measures nothing: what is known stands until it is seen again.
+    if (!el || !el.clientHeight) return;
     const { keys: now, laid: was } = shown.current;
     following.current = atFoot(el.scrollTop, el.clientHeight, el.scrollHeight);
     const at = firstWhole(was, el.scrollTop);
@@ -180,6 +183,13 @@ export function MessageList(props: MessageListProps) {
 
   const reading = useRef(read);
   reading.current = read;
+  // Its box another height: at the foot it stays there, and only then is it read.
+  const resized = () => {
+    const el = box.current;
+    if (el && keepPlace(el, tall, shown.current.laid.height, following.current, () => keptAt(shown.current.keys, shown.current.laid, anchor.current))) read();
+  };
+  const resizing = useRef(resized);
+  resizing.current = resized;
   // A line that changes height on its own (an app's part answered, a picture come) is measured again as it does.
   const lineWatch = useRef<ResizeObserver | null>(null);
   const watched = useRef(new WeakSet<Element>());
@@ -204,7 +214,7 @@ export function MessageList(props: MessageListProps) {
           reading.current();
         });
     };
-    const watch = new ResizeObserver(() => reading.current());
+    const watch = new ResizeObserver(() => resizing.current());
     watch.observe(el);
     el.addEventListener('scroll', onScroll, { passive: true });
     return () => {

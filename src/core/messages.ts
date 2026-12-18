@@ -168,6 +168,16 @@ export function atFoot(top: number, height: number, whole: number, slack = 24): 
   return top + height >= whole - slack;
 }
 
+/**
+ * Where a list goes as its box comes to another height (moonglass-216): to its foot where it was following, `following` as
+ * it was before the box changed, since asked of the smaller box it would be no; else to `kept`, what was read while it was
+ * last in sight, or nowhere. A box of no height is out of sight, and changes nothing.
+ */
+export function resizedTo(box: { height: number; whole: number }, following: boolean, kept: number | null): number | null {
+  if (box.height <= 0) return null;
+  return following ? Math.max(0, box.whole - box.height) : kept;
+}
+
 /** The message the arrows go to from the one at `at` among the messages' places, or null where it stays. */
 export function messageStep(count: number, at: number | null, key: string): number | null {
   if (!count) return null;

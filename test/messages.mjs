@@ -48,6 +48,35 @@ try {
     };
   }, list);
   said((await atFoot()) && first.drawn < 40 && first.gaps.join() === '0' && first.carried > 0 && first.headed > 0 && !first.carriedHasName, `opened at its foot with ${first.drawn} lines drawn of 80 messages, one under another as tall as each measured; ${first.carried} carried on without a name, ${first.headed} with one`);
+  // Its box shorter, as a composer growing under it makes it, then taller, then out of sight and back (moonglass-216): at the
+  // foot it stays there, the last message whole in sight; read above, the line at the top stays.
+  const sized = async (px) => {
+    await page.evaluate(({ list, px }) => (document.querySelector(list).closest('.demo-channel').style.cssText = px === null ? '' : `box-sizing:border-box;height:${px}px;flex:none`), { list, px });
+    await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(done)))));
+    return page.evaluate((list) => {
+      const el = document.querySelector(list);
+      const box = el.getBoundingClientRect();
+      const lines = [...el.querySelectorAll('.mg-message')].map((one) => ({ id: one.dataset.key, at: one.getBoundingClientRect() })).sort((a, b) => a.at.top - b.at.top);
+      const top = lines.find((one) => one.at.top >= box.top - 0.5);
+      return { tall: el.clientHeight, off: Math.round(el.scrollHeight - el.clientHeight - el.scrollTop), last: lines.at(-1).id, whole: lines.at(-1).at.bottom <= box.bottom + 0.5, top: top && [top.id, Math.round(top.at.top - box.top)].join(' ') };
+    }, list);
+  };
+  const full = await sized(null);
+  const roomy = await page.evaluate((list) => document.querySelector(list).closest('.demo-channel').clientHeight, list);
+  const shorter = await sized(roomy - 170);
+  const shortest = await sized(roomy - 230);
+  const taller = await sized(roomy - 40);
+  said(full.tall - shorter.tall > 150 && [shorter, shortest, taller].every((one) => one.off <= 1 && one.whole && one.last === full.last), `at its foot, its box ${full.tall} px, then ${shorter.tall}, ${shortest.tall} and ${taller.tall}: the last message whole in sight each time (${[shorter, shortest, taller].map((one) => one.off).join(', ')} px off the foot)`);
+  await sized(null);
+  await page.evaluate((list) => (document.querySelector(list).scrollTop -= 500), list);
+  const above = await sized(null);
+  const aboveShort = await sized(roomy - 170);
+  await page.evaluate((list) => (document.querySelector(list).closest('.mg-view').style.display = 'none'), list);
+  await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+  await page.evaluate((list) => (document.querySelector(list).closest('.mg-view').style.display = ''), list);
+  const aboveBack = await sized(roomy - 170);
+  said(above.off > 300 && aboveShort.top === above.top && aboveBack.top === above.top, `read above, what is at the top stays there as the box is shorter and once it has been out of sight (${above.top}; ${aboveShort.top}; ${aboveBack.top})`);
+  await sized(null);
   // Back to the foot for the new line.
   await page.evaluate((list) => { const el = document.querySelector(list); el.scrollTop = el.scrollHeight; }, list);
   await page.waitForSelector(`${list} .mg-messages-new`, { timeout: 5000 }).catch(() => {});

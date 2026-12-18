@@ -111,6 +111,18 @@ try {
   const backTo = await page.evaluate(() => document.activeElement?.classList.contains('mg-log-lines'));
   said(field && one.said === `1 of ${total}` && one.inSight && one.mark?.toLowerCase() === 'torque check failed' && round === `${total} of ${total}` && cleared && backTo, `Ctrl+F finds ${count}; Enter brings the first into sight marked (${one.said}), Shift+Enter goes round to ${round}; Esc clears, Esc again gives the keyboard back to the lines`);
 
+  // Its box shorter and then as it was (moonglass-216): at the foot it stays there and follows.
+  const footed = async (px) => {
+    await page.evaluate(({ lines, px }) => { const el = document.querySelector(lines); el.style.cssText = px === null ? '' : `flex:none;height:${px}px`; }, { lines, px });
+    await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(done)))));
+    return page.evaluate((lines) => { const el = document.querySelector(lines); return { tall: el.clientHeight, off: Math.round(el.scrollHeight - el.clientHeight - el.scrollTop) }; }, lines);
+  };
+  await page.evaluate((lines) => { const el = document.querySelector(lines); el.scrollTop = el.scrollHeight; }, lines);
+  const whole = await footed(null);
+  const cut = await footed(whole.tall - 140);
+  const back2 = await footed(null);
+  said(whole.off <= 1 && whole.tall - cut.tall >= 130 && cut.off <= 1 && back2.off <= 1, `at its foot it stays there as its box is ${whole.tall}, ${cut.tall} and ${back2.tall} px (${whole.off}, ${cut.off}, ${back2.off} px off)`);
+
   // Copy puts the log on the clipboard, a line a line.
   await page.click(`${log} .mg-log-copy`);
   await page.waitForFunction((log) => document.querySelector(`${log} .mg-log-copy`)?.textContent === 'Copied', log, { timeout: 3000 }).catch(() => {});

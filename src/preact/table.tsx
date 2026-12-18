@@ -28,6 +28,7 @@ import { pressOf } from '../core/commands.ts';
 import { columnsHeld, heldLefts } from '../core/frozen.ts';
 import { exactly, momentOf } from '../core/moments.ts';
 import { hold } from '../core/held.ts';
+import { atFoot } from '../core/messages.ts';
 import { tooltip } from '../core/tooltip.ts';
 import { NOTHING_PICKED, pickAll, pickClick, pickedOf, pickStretch } from '../core/picking.ts';
 import { isKnown, linesToFill, listShows } from '../core/stands.ts';
@@ -268,6 +269,18 @@ export function TableView(props: TableViewProps) {
     el.scrollTop = el.scrollHeight;
     setScrollTop(el.scrollTop);
   }, []);
+
+  // Its box another height: a table that follows and was at its end is at its end still. Out of sight is no change.
+  const tallWas = useRef(height);
+  useLayoutEffect(() => {
+    if (height <= 0) return;
+    const was = tallWas.current;
+    tallWas.current = height;
+    const el = box.current!;
+    if (!follow || was === height || !atFoot(el.scrollTop, was, laidHeight.current, ROW / 2)) return;
+    el.scrollTop = Math.max(0, laidHeight.current - height);
+    setScrollTop(el.scrollTop);
+  }, [height]);
 
   // Rows came: a table at its end goes to the new end, and the New row, chosen, stays chosen.
   useLayoutEffect(() => {

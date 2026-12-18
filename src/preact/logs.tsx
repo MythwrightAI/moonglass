@@ -14,6 +14,7 @@ import type { LaidLines } from '../core/messages.ts';
 import { isKnown, listShows } from '../core/stands.ts';
 import { tooltip } from '../core/tooltip.ts';
 import { IconButton } from './head.tsx';
+import { keepPlace } from './keptplace.ts';
 import { ListStanding } from './liststanding.tsx';
 import { useHeard } from './workbench.tsx';
 
@@ -130,9 +131,11 @@ export function LogView(props: LogViewProps) {
     setFollowing((was) => (was === on ? was : on));
   };
 
+  const tall = useRef<number | null>(null);
   const read = () => {
     const el = box.current;
-    if (!el) return;
+    // Out of sight it measures nothing: what is known stands until it is seen again.
+    if (!el || !el.clientHeight) return;
     const { keys: now, laid: was } = current.current;
     follow(atFoot(el.scrollTop, el.clientHeight, el.scrollHeight, 4));
     const at = firstWhole(was, el.scrollTop);
@@ -142,6 +145,13 @@ export function LogView(props: LogViewProps) {
   };
   const reading = useRef(read);
   reading.current = read;
+  // Its box another height: at the foot it stays there, and only then is it read.
+  const resized = () => {
+    const el = box.current;
+    if (el && keepPlace(el, tall, el.scrollHeight, following.current, () => keptAt(current.current.keys, current.current.laid, anchor.current))) read();
+  };
+  const resizing = useRef(resized);
+  resizing.current = resized;
   useLayoutEffect(() => {
     const el = box.current!;
     let waiting: number | null = null;
@@ -152,7 +162,7 @@ export function LogView(props: LogViewProps) {
           reading.current();
         });
     };
-    const watch = new ResizeObserver(() => reading.current());
+    const watch = new ResizeObserver(() => resizing.current());
     watch.observe(el);
     el.addEventListener('scroll', onScroll, { passive: true });
     return () => {

@@ -689,6 +689,8 @@ never a deletion.
   One thing's details over a view is a `ViewDrawer`, its size the app's to keep (0175); all slide by the `drawer` kind.
 - **A line has a key of its own, never its place** (moonglass-168): lines come and go under a pointer, and a press ends on what
   it began on (`src/preact/heldpress.ts`) only where that line's element stays. Nothing open is made again to draw it anew.
+- **A list that follows its foot is kept there by `keepPlace`** (moonglass-216): whether it was there is asked before its box changes
+  height, never after, and a box out of sight changes nothing.
 - **Loading is never shown as empty** (0196): a source says how its list stands (`stands`: `'reading'`, `'here'` or why not), a part
   that shows a list draws `listShows` and `ListStanding` in its place, and says it is empty only where that says so.
 - **Nothing is lit before somebody gets there** (moonglass-208): a list opened by the pointer lights no line until one is pointed at
