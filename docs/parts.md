@@ -1157,8 +1157,9 @@ app.rowActions.add({
   run: async (rows, at) => ((await server.hold(at)) ? undefined : 'Why it was refused.'),
 });
 const [picked, setPicked] = useState(NOTHING_PICKED);
-<TableView source={source} label="Orders" picked={picked} onPick={setPicked} />
-<BulkBar app={app} table="Orders" source={source} picked={picked} onPick={setPicked} />   // TableViews does both itself
+const rowKey = (row) => String(row.id);
+<TableView source={source} label="Orders" rowKey={rowKey} picked={picked} onPick={setPicked} />
+<BulkBar app={app} table="Orders" source={source} rowKey={rowKey} called={['order', 'orders']} picked={picked} onPick={setPicked} />   // TableViews does both itself
 
 const ledger = pagedSource({ fields, count: () => 1_000_000, fetch: (from, to) => api.rows(from, to), page: 100 });
 <TableView source={ledger} label="Ledger" />
@@ -1170,11 +1171,14 @@ const ledger = pagedSource({ fields, count: () => 1_000_000, fetch: (from, to) =
 - Choosing: a click on a row's number toggles it; Ctrl or Cmd and a click toggles any row; Shift and a click picks the
   range from the last picked. Shift and the arrows stretch, Shift+Space toggles, Ctrl+A picks all, Esc lets go. A plain
   click on a cell lets the rows go. Bands, rows loading and the New row are never picked.
-- The bar says how many, offers the actions for the table and rows, and Clear. An answer of no is said as a toast; yes
-  lets the rows go.
+- Rows chosen are kept by their `rowKey` (moonglass-207): as others come and go the same rows stay chosen, one removed is no
+  longer, and an action is given them where they stand as it is pressed. Without a `rowKey` they are let go once there are
+  more or fewer rows. An action that takes a while acts by what the rows are (`rows`), not by their places (`at`).
+- The bar says how many in the app's word (`called`), offers the actions for the table and rows, and × for Clear. An answer
+  of no is said as a toast; yes lets the rows go.
 - `pagedSource` asks each page once, keeps sixty, draws rows not yet come as loading. A page refused says its error's
   message in its rows and is fetched again after `retryAfter` (2 s) while in sight.
-- Pure: `pickClick`, `pickStretch`, `pickAll`, `pickedRows`, `pickedSaid`, `actionsFor`, `pagesOf`, `PageCache`.
+- Pure: `pickClick`, `pickStretch`, `pickAll`, `keptBy`, `placed`, `pickedRows`, `pickedSaid`, `actionsFor`, `pagesOf`, `PageCache`.
 
 `test/picking.test.ts`; `test/rows.mjs`. The demo's Orders and Ledger (Alt+J).
 

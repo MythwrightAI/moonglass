@@ -38,7 +38,7 @@ import { IconButton, openMenuOf } from './head.tsx';
 import { heldAt, heldClass, heldStyle } from './heldcells.ts';
 import { moreBeside } from './morebeside.ts';
 import { mac } from './palette.tsx';
-import { keyAt, tellUnkeyed } from './rowkey.ts';
+import { keyAt, keysNow, tellUnkeyed, usePlaced } from './rowkey.ts';
 import { useRowHeight } from './scale.ts';
 import type { TableViewProps } from './tablelook.ts';
 import { ROW_BASE, TABLE_LOOKS } from './tablelook.ts';
@@ -107,7 +107,7 @@ const idOf = (label: string) => label.replace(/[^A-Za-z0-9_-]/g, '-');
  * @not its rows are not put in order by dragging: that is the app's.
  */
 export function TableView(props: TableViewProps) {
-  const { source, label, onChoose, chosen: asked, follow = false, onWidths, app, headMenu, headPress, picked = NOTHING_PICKED, onPick, onOpen, rowKey } = props;
+  const { source, label, onChoose, chosen: asked, follow = false, onWidths, app, headMenu, headPress, onOpen, rowKey } = props;
   const { onAddField, foot, totals, cell: drawCell, headIcon, rowMenu, rowMenuContext, rowTools = [], bandCount, sub, subTone, bandRows, cards, toolsPinned, openButton, under: rowUnder, underLead } = props;
   // Narrower than the app says, each row is a card (gap 56): no numbers, nothing to fill the width or add a field.
   const [boxWidth, setBoxWidth] = useState(Number.POSITIVE_INFINITY);
@@ -156,6 +156,7 @@ export function TableView(props: TableViewProps) {
   // The New row stays chosen as rows are added above it.
   const onNew = useRef(false);
   const count = source.count();
+  const [picked, onPick] = usePlaced(props.picked ?? NOTHING_PICKED, props.onPick, count, keysNow(source, rowKey));
   const counted = useRef(count);
   const fields = source.fields;
   const takes = Boolean(source.change);

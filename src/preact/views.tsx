@@ -21,7 +21,7 @@ import { frozenUpTo } from '../core/frozen.ts';
 import { totalName, totalsFor, totalSaid } from '../core/totals.ts';
 import type { TotalNames } from '../core/totals.ts';
 import type { Op, Rule, View } from '../core/views.ts';
-import type { Picked } from '../core/picking.ts';
+import type { Called, Picked } from '../core/picking.ts';
 import { NOTHING_PICKED } from '../core/picking.ts';
 import { ask } from '../core/cells.ts';
 import { changed, drafted, OPS, ruleSaid, viewedFields, viewedSource } from '../core/views.ts';
@@ -54,6 +54,8 @@ export interface TableViewsProps {
   onOpen?: (row: Row, at: number) => void;
   /** What a row is known by, whatever its place, so that a press begun on one ends on it though others come above it. */
   rowKey?: RowKey;
+  /** What the rows are, one and several (`['order', 'orders']`), said while some are chosen: "2 orders chosen". */
+  called?: Called;
   /** Today, as `YYYY-MM-DD`, for a calendar (a check gives its own). */
   today?: string;
   /** `words` (the usual): tabs, a search box, + Filter, + Colour and a layout's choice. `icons`: as a page head has them. */
@@ -157,7 +159,7 @@ export interface ColumnMenu {
  * @also grid, spreadsheet, list, records, rows, sort, filter, group, board, gallery, calendar, database, overdue,
  *   checks, rota, members
  */
-export function TableViews({ app, source, label, views: given, onViews, onOpen, today, bar = 'words', onNew, newLabel = 'New', icons, table: look, bodies, onShown, footOf, newItems, editing, columnLines, layoutLook, columnMenu, rowKey, totalNames }: TableViewsProps) {
+export function TableViews({ app, source, label, views: given, onViews, onOpen, today, bar = 'words', onNew, newLabel = 'New', icons, table: look, bodies, onShown, footOf, newItems, editing, columnLines, layoutLook, columnMenu, rowKey, called, totalNames }: TableViewsProps) {
   // Each table's menus are its own, so two tables drawn at once never answer for each other.
   const menus = useMemo(() => ({ column: `mg.column-${++made}`, view: `mg.view-${made}`, add: `mg.view-add-${made}`, sort: `mg.view-sort-${made}`, made: `mg.view-new-${made}`, group: `mg.view-group-${made}` }), []);
   // Where a part opened from outside the bar stands (gap 102): under the app's line, else in the bar.
@@ -217,7 +219,7 @@ export function TableViews({ app, source, label, views: given, onViews, onOpen, 
   // Drawn again as the source's rows change, whatever the layout: a calendar's row moved, a gallery's card changed.
   const [, redraw] = useState(0);
   useEffect(() => viewed.listen?.(() => redraw((n) => n + 1)), [viewed]);
-  // The rows chosen are places in what the view shows: another view, or other words, lets them go.
+  // The rows chosen are rows of what the view shows, each known by its `rowKey`: another view, or other words, lets them go.
   const [picked, setPicked] = useState<Picked>(NOTHING_PICKED);
   useEffect(() => setPicked(NOTHING_PICKED), [viewed]);
 
@@ -656,7 +658,7 @@ export function TableViews({ app, source, label, views: given, onViews, onOpen, 
             } : undefined}
           />
         )}
-        <BulkBar app={app} table={label} source={viewed} picked={picked} onPick={setPicked} />
+        <BulkBar app={app} table={label} source={viewed} picked={picked} onPick={setPicked} rowKey={rowKey} called={called} />
       </div>
       )}
     </div>

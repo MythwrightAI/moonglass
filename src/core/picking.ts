@@ -3,6 +3,9 @@
 // Shift+Space toggles it, Ctrl+A picks every row, Esc lets them go. A row that is not a row (a band's heading) is never
 // picked. What an app may do with the rows picked is a `RowAction`, registered on the app (`app.rowActions`), and
 // offered in the bar the table shows while rows are picked.
+//
+// Rows come and go while they are chosen (moonglass-207), so a choice is kept with what each row is known by (`keptBy`) and
+// put where those rows are now (`placed`) each time it is drawn or acted on: never the rows that came into their places.
 
 import type { Named } from './registry.ts';
 import type { Answer, Row } from './windowed.ts';
@@ -11,7 +14,17 @@ export interface Picked {
   rows: ReadonlySet<number>;
   /** Where a range with Shift begins: the row last picked or toggled by itself. */
   anchor: number | null;
+  /** What each row picked, and the anchor, is known by, as the table had them when they were picked. */
+  known?: ReadonlyMap<number, string>;
+  /** How many rows there were, where they are known by nothing. */
+  of?: number;
 }
+
+/** What the row at a place is known by now: null for one not come yet, undefined where there is no row of data. */
+export type KeyOf = (index: number) => string | null | undefined;
+
+/** What is counted: one, and several (`order`, `orders`). */
+export type Called = readonly [string, string];
 
 export const NOTHING_PICKED: Picked = { rows: new Set(), anchor: null };
 
@@ -51,19 +64,58 @@ export function pickAll(count: number, pickable: (index: number) => boolean = ()
   return { rows: new Set(rangeOf(0, count - 1, pickable)), anchor: null };
 }
 
+/** A choice just made, kept with what its rows are known by; `was` knows the rows picked before whose page has gone since. */
+export function keptBy(next: Picked, count: number, keyOf?: KeyOf, was?: Picked): Picked {
+  const { rows, anchor } = next;
+  if (!rows.size && anchor === null) return NOTHING_PICKED;
+  if (!keyOf) return { rows, anchor, of: count };
+  const known = new Map<number, string>();
+  for (const at of anchor === null ? rows : [...rows, anchor]) {
+    const key = keyOf(at) ?? was?.known?.get(at);
+    if (key !== undefined) known.set(at, key);
+  }
+  return { rows, anchor, known };
+}
+
+/**
+ * A choice as the rows stand now: each row picked found where it is by what it is known by, one gone no longer picked, and
+ * one that cannot be told for rows not come yet let go, never guessed. The choice itself where nothing moved. Rows known by
+ * nothing are let go once there are more or fewer of them.
+ */
+export function placed(picked: Picked, count: number, keyOf?: KeyOf): Picked {
+  const { known } = picked;
+  if (!known || !keyOf) return picked.of === undefined || picked.of === count ? picked : NOTHING_PICKED;
+  const still = [...known].every(([at, key]) => {
+    const now = at < count ? keyOf(at) : undefined;
+    return now === null || now === key;
+  });
+  if (still) return picked;
+  const wanted = new Set(known.values());
+  const found = new Map<string, number>();
+  for (let at = 0; at < count && found.size < wanted.size; at += 1) {
+    const key = keyOf(at);
+    if (typeof key === 'string' && wanted.has(key) && !found.has(key)) found.set(key, at);
+  }
+  const placeOf = (at: number) => found.get(known.get(at) ?? '') ?? null;
+  const rows = new Set([...picked.rows].map(placeOf).filter((at) => at !== null));
+  if (!rows.size) return NOTHING_PICKED;
+  return { rows, anchor: picked.anchor === null ? null : placeOf(picked.anchor), known: new Map([...found].map(([key, at]) => [at, key])) };
+}
+
 /** The rows picked, in order, of those still there. */
 export function pickedRows(picked: Picked, count: number): number[] {
   return [...picked.rows].filter((one) => one >= 0 && one < count).sort((a, b) => a - b);
 }
 
-/** What the bar says: "1 row chosen", "12 rows chosen". */
-export function pickedSaid(n: number): string {
-  return `${n.toLocaleString('en')} ${n === 1 ? 'row' : 'rows'} chosen`;
+/** What the bar says: "1 row chosen", "12 rows chosen", or in the app's word for them ("2 orders chosen"). */
+export function pickedSaid(n: number, called: Called = ['row', 'rows']): string {
+  return `${n.toLocaleString('en')} ${called[n === 1 ? 0 : 1]} chosen`;
 }
 
 /**
  * Something an app does with the rows picked: offered in a table's bar while rows are picked. `run` is given the rows
- * and their places in the source; it answers yes, or no with a sentence, as a table's change does.
+ * and their places in the source as they are pressed; it answers yes, or no with a sentence, as a table's change does.
+ * Where rows may come or go before it is done, act by what the rows are, not by their places.
  */
 export interface RowAction extends Named {
   name: string;

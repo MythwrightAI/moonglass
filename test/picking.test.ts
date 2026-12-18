@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import type { RowAction } from '../src/core/picking.ts';
-import { actionsFor, NOTHING_PICKED, pickAll, pickClick, pickedRows, pickedSaid, pickStretch, rangeOf } from '../src/core/picking.ts';
+import { actionsFor, keptBy, NOTHING_PICKED, pickAll, pickClick, pickedRows, pickedSaid, pickStretch, placed, rangeOf } from '../src/core/picking.ts';
 import type { Field, Row } from '../src/core/windowed.ts';
 import { pagedSource, pagesOf, PageCache } from '../src/core/paged.ts';
 
@@ -130,4 +130,51 @@ test('a refresh lets every page go, and an answer to a fetch from before it is n
   server.answer();
   await source.settled();
   assert.deepEqual(source.read(0, 1), [{ n: 0 }]);
+});
+
+/** Rows as a table has them now: a key, null for one not come yet, undefined for a band's heading. */
+const keysOf = (now: readonly (string | null | undefined)[]) => (index: number) => now[index];
+const chosenOf = (now: readonly (string | null | undefined)[], ...places: number[]) => keptBy({ rows: new Set(places), anchor: places.at(-1) ?? null }, now.length, keysOf(now));
+const placedIn = (picked: ReturnType<typeof chosenOf>, now: readonly (string | null | undefined)[]) => placed(picked, now.length, keysOf(now));
+
+test('rows chosen are the same rows as others come and go over them, and one gone is no longer chosen', () => {
+  const picked = chosenOf(['a', 'b', 'c', 'd'], 1, 3);
+  assert.equal(placedIn(picked, ['a', 'b', 'c', 'd']), picked, 'nothing moved, nothing made anew');
+  const above = placedIn(picked, ['new', 'a', 'b', 'c', 'd']);
+  assert.deepEqual([rows(above), above.anchor], [[2, 4], 4], 'a row above them moves their places, not which they are');
+  assert.deepEqual(rows(placedIn(above, ['b', 'c', 'd'])), [0, 2]);
+  const gone = placedIn(picked, ['a', 'c', 'd']);
+  assert.deepEqual([rows(gone), gone.anchor], [[2], 2], 'b was removed: c, now in its place, is not chosen');
+  assert.deepEqual(rows(placedIn(picked, ['d', 'c', 'b', 'a'])), [0, 2], 'sorted another way');
+  assert.deepEqual(rows(placedIn(picked, ['a', undefined, 'b', 'c', undefined, 'd'])), [2, 5], "bands' headings among them");
+  assert.equal(placedIn(picked, ['a', 'c']), NOTHING_PICKED);
+});
+
+test('a range begun before rows came is stretched from the row it began on', () => {
+  const began = chosenOf(['a', 'b', 'c', 'd', 'e'], 1);
+  const now = ['new', 'a', 'b', 'c', 'd', 'e'];
+  assert.deepEqual(rows(pickClick(placedIn(began, now), 4, 'range')), [2, 3, 4], 'from b to d');
+});
+
+test('rows not come yet stay chosen while nothing else has moved, and are let go where it cannot be told which they are', () => {
+  const picked = chosenOf(['a', 'b', 'c', 'd'], 0, 3);
+  assert.equal(placedIn(picked, [null, null, null, null]), picked, 'the pages read again');
+  assert.equal(placedIn(picked, ['a', 'b', null, null]), picked);
+  assert.deepEqual(rows(placedIn(picked, ['new', 'a', null, null, null])), [1], 'd may be at 3 or at 4: it is let go, never guessed');
+  assert.deepEqual(rows(chosenOf(['a', 'b'], 0)), [0]);
+  const more = keptBy({ rows: new Set([0, 1]), anchor: 1 }, 2, keysOf([null, 'b']), chosenOf(['a', 'b'], 0));
+  assert.deepEqual([...more.known!], [[0, 'a'], [1, 'b']], 'one whose page has gone is still known by what it was');
+});
+
+test('rows with nothing to be known by are let go once there are more or fewer', () => {
+  const picked = keptBy({ rows: new Set([1]), anchor: 1 }, 4);
+  assert.equal(placed(picked, 4), picked);
+  assert.equal(placed(picked, 5), NOTHING_PICKED);
+  const own = { rows: new Set([1]), anchor: 1 };
+  assert.equal(placed(own, 5), own, 'a choice the app made itself is the app’s');
+});
+
+test('the bar counts in the app’s words', () => {
+  assert.equal(pickedSaid(1, ['order', 'orders']), '1 order chosen');
+  assert.equal(pickedSaid(1200, ['order', 'orders']), '1,200 orders chosen');
 });

@@ -4,6 +4,15 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.266.0 (2026-12-18)
+
+- **Rows chosen in a table are kept by which rows they are** (moonglass-207), not by their places: a row added or removed
+  meanwhile moved the choice onto the rows beside it, and an action was then done to the wrong ones. Given a `rowKey`,
+  `TableViews`, `TableView`, `Cards` and `BulkBar` find the rows chosen wherever they stand now, let go one that is gone, and
+  never guess at one not come yet. **An app that gives no `rowKey` has its choice let go** as rows come or go: give it one.
+- The bar counts in the app's word (`called={['order', 'orders']}`, "2 orders chosen") and has an × for Clear.
+  `test/picking.test.ts`, and `test/rows.mjs` with the shot `rows-chosen`.
+
 ## 0.265.0 (2026-12-18)
 
 - **A dialog opened inside another stands whole in the window** (moonglass-206): it was placed in the outer dialog's box, and

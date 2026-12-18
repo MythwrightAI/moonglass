@@ -17,7 +17,7 @@ import { NOTHING_PICKED, pickAll, pickClick, pickStretch } from '../core/picking
 import type { Shown } from '../core/views.ts';
 import type { Field, Row } from '../core/windowed.ts';
 import type { RowKey } from './rowkey.ts';
-import { keyAt } from './rowkey.ts';
+import { keyAt, usePlaced } from './rowkey.ts';
 
 const GAP = 12;
 const CARD_WIDTH = 220;
@@ -70,7 +70,9 @@ export interface CardsProps {
  * @also gallery of photographs, grid of pictures, thumbnails, tiles, products, collection, objects
  * @not a card is a row of a table, with one picture; several pictures of one thing are `Attachments`.
  */
-export function Cards({ shown, colourAt, fields, title, label, list = false, picked = NOTHING_PICKED, onPick, onOpen, rowKey, least = 0, width = CARD_WIDTH, room = GAP, gap: between = GAP, roomTop = room, fixed = false, cover, coverHeight = Math.round((width * 5) / 8), line: lineOf, bands = 'heads', ruleRoom = 18 }: CardsProps) {
+export function Cards({ shown, colourAt, fields, title, label, list = false, picked: given = NOTHING_PICKED, onPick: tell, onOpen, rowKey, least = 0, width = CARD_WIDTH, room = GAP, gap: between = GAP, roomTop = room, fixed = false, cover, coverHeight = Math.round((width * 5) / 8), line: lineOf, bands = 'heads', ruleRoom = 18 }: CardsProps) {
+  const rowAt = (index: number) => (shown[index] && !('band' in shown[index]!) ? (shown[index] as { row: Row }).row : undefined);
+  const [picked, onPick] = usePlaced(given, tell, shown.length, rowKey && ((index) => (rowAt(index) ? rowKey(rowAt(index)!, index) : undefined)));
   const box = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState({ width: 800, height: 400 });
   const [scrollTop, setScrollTop] = useState(0);
@@ -127,7 +129,7 @@ export function Cards({ shown, colourAt, fields, title, label, list = false, pic
     moved.current = true;
     setAt(to);
   };
-  const rowOf = (index: number): Row => (shown[index] && !('band' in shown[index]!) ? (shown[index] as { row: Row }).row : {});
+  const rowOf = (index: number): Row => rowAt(index) ?? {};
 
   const onKeyDown = (event: KeyboardEvent) => {
     if ((event.target as HTMLElement).closest('input, textarea')) return;

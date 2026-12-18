@@ -189,8 +189,16 @@
 }
 
 .mg-bulk-clear {
+  display: inline-grid;
+  place-items: center;
+  padding-inline: calc(6px * var(--mg-density));
   border-color: transparent;
   color: var(--mg-faint);
+}
+
+.mg-bulk-clear .mg-icon {
+  width: calc(14px * var(--mg-size));
+  height: calc(14px * var(--mg-size));
 }
 
 /* The chosen view's underline, one mark that glides to the next chosen (decision 0047). */

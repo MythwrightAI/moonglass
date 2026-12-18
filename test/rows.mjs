@@ -1,13 +1,14 @@
 // Rows chosen and rows fetched (decision 0034), on the demo's Orders and Ledger: a grouped view numbering its rows of
 // data only; rows chosen by a click on their number, Shift and a click, Ctrl and a click, Shift and the arrows,
 // Shift+Space, Ctrl+A and let go with Esc; the bar with the app's actions, one done and one refused with its sentence;
+// rows chosen staying the same rows as others come above them and one of them goes (moonglass-207), the action given them;
 // the ledger of a million rows read a page at a time, loading where it has not come, a page that could not be had said
 // in its rows and fetched again by itself. Its shot is held to a baseline.
 //
 //   node test/rows.mjs [address] [--shots] [--accept]   the address defaults to http://127.0.0.1:7791 (./serve first)
 
 import { baselines } from '../src/check/baseline.mjs';
-import { launch, reporter, unreachable, waitForBadge } from '../src/check/browser.mjs';
+import { launch, reporter, unreachable, viewOpened, waitForBadge } from '../src/check/browser.mjs';
 
 const address = process.argv.slice(2).find((one) => !one.startsWith('--')) ?? 'http://127.0.0.1:7791';
 const { said, end } = reporter();
@@ -46,7 +47,7 @@ try {
   const four = await bar();
   await page.locator('.mg-views-table .mg-row:not(.mg-band)').nth(8).locator('[role="gridcell"]').nth(1).click({ modifiers: ['Control'] });
   const five = await bar();
-  said(one === '1 row chosen' && four === '4 rows chosen' && five === '5 rows chosen', `a click on a number, Shift and a click, Ctrl and a click choose rows (${one}; ${four}; ${five})`);
+  said(one === '1 order chosen' && four === '4 orders chosen' && five === '5 orders chosen', `a click on a number, Shift and a click, Ctrl and a click choose rows (${one}; ${four}; ${five})`);
   await pictures.look(page, 'rows-chosen', { mask: ['.mg-topbar .mg-spark', '.mg-toasts'] });
   await table.focus();
   await page.keyboard.press('Escape');
@@ -63,7 +64,7 @@ try {
   const toggled = await bar();
   await page.keyboard.press('Control+a');
   const every = await bar();
-  said(stretched === '3 rows chosen' && toggled === '2 rows chosen' && every === '2,400 rows chosen', `Shift and the arrows, Shift+Space and Ctrl+A choose by the keys (${stretched}; ${toggled}; ${every})`);
+  said(stretched === '3 orders chosen' && toggled === '2 orders chosen' && every === '2,400 orders chosen', `Shift and the arrows, Shift+Space and Ctrl+A choose by the keys (${stretched}; ${toggled}; ${every})`);
   await page.keyboard.press('Escape');
   await page.waitForTimeout(350);
 
@@ -84,7 +85,53 @@ try {
   await page.waitForTimeout(200);
   await page.click('.mg-bulk-action:has-text("Mark shipped")');
   await page.waitForTimeout(400);
-  said((await stateOf(5)) === 'Shipped' && (await stateOf(6)) === 'Shipped' && (await bar()) === null && /Mark shipped: 2 rows/.test((await toast()) ?? ''), `an action done changes the rows and lets them go (${await toast()})`);
+  said((await stateOf(5)) === 'Shipped' && (await stateOf(6)) === 'Shipped' && (await bar()) === null && /Mark shipped: 2 orders/.test((await toast()) ?? ''), `an action done changes the rows and lets them go (${await toast()})`);
+
+  // Rows chosen are the same rows as others come and go (moonglass-207): two chosen, one added above, one of the two removed
+  // by somebody else in the very moment the action is pressed; the action is given the one left, and × lets rows go.
+  const kept = {};
+  for (const layout of ['table', 'list']) {
+    await page.evaluate((layout) => {
+      const { preact, jsx, kit } = window.moonglassParts;
+      const { app } = window.moonglassDemo;
+      const box = Object.assign(document.createElement('div'), { id: 'check-kept' });
+      box.style.cssText = 'position:fixed;left:200px;top:100px;width:700px;height:480px;z-index:60;background:var(--mg-panel-solid)';
+      document.body.append(box);
+      let ids = ['a', 'b', 'c', 'd'];
+      const heard = new Set();
+      const source = { fields: [{ id: 'name', name: 'Name' }], count: () => ids.length, read: (from, to) => ids.slice(from, to).map((id) => ({ id, name: `Row ${id}` })), listen: (one) => (heard.add(one), () => heard.delete(one)) };
+      window.keptRows = (next) => ((ids = next), heard.forEach((one) => one()));
+      window.keptDone = [];
+      window.keptGone = app.rowActions.add({ id: 'check.kept', name: 'Set', tables: ['Kept'], run: (rows, at) => void window.keptDone.push(rows.map((one, n) => `${one.id}@${at[n]}`).join()) });
+      preact.render(jsx.jsx(kit.TableViews, { app, source, label: 'Kept', rowKey: (row) => row.id, called: ['part', 'parts'], views: [{ id: 'all', name: 'All', shared: true, layout }] }), box);
+    }, layout);
+    const row = (id) => page.locator(layout === 'table' ? '#check-kept .mg-row' : '#check-kept .mg-card', { hasText: `Row ${id}` });
+    const chosen = () => page.evaluate(() => ({ rows: [...document.querySelectorAll('#check-kept :is(.mg-row-picked, .mg-card-picked)')].map((one) => /Row (\w+)/.exec(one.textContent)[1]).join(), said: document.querySelector('#check-kept .mg-bulk:not([data-presence="leaving"]) .mg-bulk-said')?.textContent ?? null }));
+    const chosenAre = (rows) => page.waitForFunction((rows) => [...document.querySelectorAll('#check-kept :is(.mg-row-picked, .mg-card-picked)')].map((one) => /Row (\w+)/.exec(one.textContent)[1]).join() === rows, rows, { timeout: 3000 }).catch(() => {});
+    await row('b').click({ modifiers: ['Control'] });
+    await row('d').click({ modifiers: ['Control'] });
+    await chosenAre('b,d');
+    const before = await chosen();
+    await page.evaluate(() => window.keptRows(['new', 'a', 'b', 'c', 'd']));
+    await viewOpened(page);
+    const added = await chosen();
+    await page.waitForSelector('#check-kept .mg-bulk[data-presence="shown"]');
+    await page.evaluate(() => (window.keptRows(['new', 'a', 'c', 'd']), [...document.querySelectorAll('#check-kept .mg-bulk-action')].find((one) => one.textContent === 'Set').click()));
+    await page.waitForFunction(() => window.keptDone.length === 1, null, { timeout: 3000 }).catch(() => {});
+    const done = await page.evaluate(() => window.keptDone.join('; '));
+    await row('a').click({ modifiers: ['Control'] });
+    await page.waitForSelector('#check-kept .mg-bulk[data-presence="shown"]');
+    await page.click('#check-kept .mg-bulk-clear');
+    await chosenAre('');
+    const cleared = await chosen();
+    kept[layout] = `${before.rows} (${before.said}); ${added.rows} (${added.said}); ${done}; ${cleared.rows || 'none'}`;
+    await page.evaluate(() => {
+      window.keptGone();
+      window.moonglassParts.preact.render(null, document.querySelector('#check-kept'));
+      document.querySelector('#check-kept').remove();
+    });
+  }
+  said(Object.values(kept).every((one) => one === 'b,d (2 parts chosen); b,d (2 parts chosen); d@3; none'), `rows chosen stay the same rows as one comes above them, and an action pressed as one of them goes is given the other alone, in a table and a list (${kept.table} | ${kept.list})`);
 
   // The ledger: a million rows, loading where they have not come, then drawn; far down, the same.
   await page.keyboard.press('Alt+j');
