@@ -42,7 +42,7 @@ function Columns({ app }: { app: MoonGlass }) {
           <ul class="mg-button-lines">
             {RELEASES.map((one) => (
               <li key={one}>
-                <button type="button" class="mg-control mg-button quiet mg-button-line" onClick={() => app.toasts.add(`Opened ${one}`)}>
+                <button type="button" class="mg-control mg-button mg-button-line named" onClick={() => app.toasts.add(`Opened ${one}`)}>
                   {one}
                 </button>
               </li>

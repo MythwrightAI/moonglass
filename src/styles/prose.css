@@ -439,11 +439,12 @@
 }
 
 .mg-contents-list a:hover {
-  background: var(--mg-hover, rgba(255, 255, 255, 0.05));
   color: var(--mg-text);
 }
 
+/* Inline-block, so that the line under a heading pointed at leaves its number out. */
 .mg-contents-number {
+  display: inline-block;
   margin-right: var(--look-contents-number, 0px);
   color: var(--mg-faint);
   font-variant-numeric: tabular-nums;
@@ -472,13 +473,6 @@ a.mg-page-line {
   color: var(--mg-text);
   font-weight: 500;
   text-decoration: none;
-}
-
-.mg-prose a.mg-prose-page:hover,
-.mg-prose a.mg-prose-page:focus-visible,
-a.mg-page-line:hover,
-a.mg-page-line:focus-visible {
-  background: var(--mg-hover, rgba(255, 255, 255, 0.05));
 }
 
 .mg-prose-page-icon {

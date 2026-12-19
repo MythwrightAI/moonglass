@@ -1,0 +1,42 @@
+/*
+ * A name, a title or an id that opens its thing (decision 0198, moonglass-249): underlined while it is pointed at, with nothing
+ * drawn behind it, so that it is told from a button; with the keyboard it has the line round it that everything has. A new kind
+ * of name that opens something is added here, and `test/names.test.ts` holds each to it. One that opens nothing shows nothing.
+ */
+
+button.mg-card-tag-words:hover .mg-card-tag-title,
+.mg-mentioned[role='button']:hover,
+a:hover .mg-mentioned,
+a.mg-crumb:hover,
+.mg-contents-list a:hover,
+.mg-files-entry:hover .mg-files-name,
+.mg-commented-line:hover > q,
+.mg-boxed-line:has(.mg-boxed-open):hover .mg-boxed-open,
+button.mg-linked-row:hover,
+.mg-prose a.mg-prose-page:hover .mg-prose-page-title,
+a.mg-page-line:hover .mg-prose-page-title,
+.mg-control.mg-button.mg-button-line.named:hover {
+  text-decoration: underline;
+  text-decoration-color: currentColor;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.2em;
+}
+
+/* A page's or a card's chip has a rule under its title at rest; it is the underline, in the words' ink. */
+.mg-mention-chip[role='button']:hover .mg-mention-title,
+a:hover .mg-mention-chip .mg-mention-title {
+  border-bottom-color: var(--mg-text);
+}
+
+/* A line of a list that is the title of what it opens: bare, where a line that runs something (`bare`) has its ground. */
+.mg-control.mg-button.mg-button-line.named,
+.mg-control.mg-button.mg-button-line.named:is(:hover, :focus-visible) {
+  border-color: transparent;
+  background: transparent;
+  box-shadow: none;
+  color: var(--mg-text);
+}
+
+.mg-control.mg-button.mg-button-line.named:focus-visible {
+  box-shadow: var(--mg-focus-glow, 0 0 #0000);
+}

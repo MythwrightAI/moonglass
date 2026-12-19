@@ -244,3 +244,4 @@ that exists, and this index to every entry with its status and date.
 | [0196](0196-loading-is-never-shown-as-empty.md) | Loading is never shown as empty | proposed | 2026-12-18 |
 | [0197](0197-several-lines-of-an-outline-chosen-at-once.md) | Several lines of an outline chosen at once, and moved together | proposed | 2026-12-22 |
 | [0197](0197-the-button-that-deletes-for-good-is-red.md) | The button that deletes for good is red, in the question that asks first (amends 0190) | proposed | 2026-12-18 |
+| [0198](0198-a-name-that-opens-is-underlined.md) | A name that opens its thing is underlined as it is pointed at, with nothing behind it (amends 0168) | proposed | 2026-12-18 |

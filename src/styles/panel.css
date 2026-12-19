@@ -401,10 +401,6 @@
   align-self: center;
 }
 
-.mg-boxed-line[data-look='member-box']:has(.mg-boxed-open):hover {
-  background: var(--mg-raised-solid);
-}
-
 .mg-boxed-line[data-look='member-box'] .mg-boxed-open:focus-visible {
   outline: none;
   box-shadow: none;

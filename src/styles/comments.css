@@ -287,7 +287,6 @@
   cursor: pointer;
 }
 
-.mg-commented-line:hover,
 .mg-commented-line[aria-pressed='true'] {
   background: var(--mg-raised-solid);
 }

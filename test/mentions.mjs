@@ -1,6 +1,6 @@
 // The Mentions (moonglass-126, M8), measured as Mythwright's client draws a mention (`mentioned.css`, `bookmarks.css`):
 // somebody named with `@` as the words in their own ink underlined 1 px in the strong line 0.2em under them; a page and a
-// card as chips 5 px in on the raised grey, the third as one is pointed at, with a line inside the edge, a 14 px icon 4 px before a title at 500 over a
+// card as chips 5 px in on the raised grey, pointed at too (decision 0198), with a line inside the edge, a 14 px icon 4 px before a title at 500 over a
 // 1 px rule. In a message's words and in a field's value alike. By the keys: Tab reaches each, a person's card shown with
 // the keyboard and put away by Esc, a page's and a card's chip opened by Enter and by Space; by the pointer: the card
 // shown as a name is pointed at, a chip pressed. Links the app draws: `@[words](address)` its chip with no `@` left, a library's
@@ -67,7 +67,7 @@ for (const tier of ['grid-iron', 'flat']) {
     said(p.text === '@ada' && p.line === 'underline' && p.thick === '1px' && Math.abs(parseFloat(p.offset) - 0.2 * 13) < 0.6 && p.colour === p.words && measured.agent === '@builder', `${tier}: a person and an agent named with @ are their words in the words' ink underlined 1 px, ${p.offset} under them (${p.text}, ${measured.agent})`);
     const c = measured.chip;
     said(c.pad === '5px 5px' && c.gap === '4px' && c.icon === '14x14' && c.weight === '500' && c.rule === '1px' && c.inset && c.title === 'Paint booths' && measured.card === 'shop-7', `${tier}: a page and a card are chips 5 px in, a 14 px icon 4 px before a title at 500 over a 1 px rule, a line inside the edge (${c.title}, ${measured.card})`);
-    // Its ground: the raised grey at rest, the third, the stronger, as it is pointed at (moonglass-179).
+    // Its ground is the raised grey, pointed at as at rest: the rule under its title is then in the words' ink (decision 0198).
     const chipAt = `${view} .mg-prose .mg-mention-chip[data-kind="page"]`;
     const grounds = () =>
       page.evaluate((chipAt) => {
@@ -80,7 +80,7 @@ for (const tier of ['grid-iron', 'flat']) {
           probe.remove();
           return said;
         };
-        return { now: getComputedStyle(chip).backgroundColor, raised: ink('var(--mg-raised-solid)'), third: ink('var(--mg-switch-off, var(--mg-raised-solid))') };
+        return { now: getComputedStyle(chip).backgroundColor, raised: ink('var(--mg-raised-solid)'), words: ink('var(--mg-text)'), rule: getComputedStyle(chip.querySelector('.mg-mention-title')).borderBottomColor };
       }, chipAt);
     const rest = await grounds();
     await page.hover(chipAt);
@@ -88,7 +88,7 @@ for (const tier of ['grid-iron', 'flat']) {
     const pointedAt = await grounds();
     await page.mouse.move(2, 2);
     await page.waitForSelector(`${view} .mg-mention-card`, { state: 'detached', timeout: 5000 });
-    said(rest.raised !== rest.third && rest.now === rest.raised && pointedAt.now === pointedAt.third, `${tier}: a chip rests on the raised grey (${rest.now}) and takes the third as it is pointed at (${pointedAt.now})`);
+    said(rest.now === rest.raised && pointedAt.now === rest.now && rest.rule !== rest.words && pointedAt.rule === pointedAt.words, `${tier}: a chip stays on the raised grey as it is pointed at (${pointedAt.now}), the rule under its title then in the words' ink (${pointedAt.rule})`);
     said(measured.field === 'mg-mentioned mg-mention-chip', `${tier}: a field's value draws a person and a card alike`);
     // Links the app draws (gap 310): `@[words](address)` its chip, the `@` gone with it; a library's link its mark before it.
     const linked = await page.evaluate((view) => {

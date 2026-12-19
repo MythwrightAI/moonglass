@@ -1,6 +1,5 @@
-// A page's or a card's chip grows stronger as it is pointed at, as pages draw it (moonglass-179): it rests on the look's
-// raised grey and takes the next one, the third, under the pointer. It had the two the other way round, and sank into
-// the page as it was pointed at.
+// A page's or a card's chip rests on the look's raised grey (moonglass-179) and stays on it as it is pointed at: it is a name
+// that opens its thing, so the rule under its title is what answers the pointer (decision 0198, moonglass-249).
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -17,7 +16,7 @@ function groundOf(selector: string): string | undefined {
   return undefined;
 }
 
-test('a mention’s chip rests on the raised grey and takes the third, the stronger, as it is pointed at', () => {
+test('a mention’s chip rests on the raised grey and stays on it as it is pointed at', () => {
   assert.equal(groundOf('.mg-mention-chip'), 'var(--mg-raised-solid)');
-  assert.equal(groundOf('.mg-mention-chip:hover'), 'var(--mg-switch-off, var(--mg-raised-solid))');
+  assert.ok(!/\.mg-mention-chip[^{}]*:hover[^{}]*\{[^{}]*background/.test(css), 'no ground of its own under the pointer');
 });

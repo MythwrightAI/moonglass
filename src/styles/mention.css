@@ -1,8 +1,8 @@
 /* A mention (moonglass-126, M8; decision 0168), as Mythwright's client draws one: somebody named with `@` as the words
-   in their own ink, underlined 1 px in the strong line 0.2em under them, the underline in the words' ink and the look's
-   third grey under it as it is pointed at (`mentioned.css`); a page or a card as a chip 5 px in on the raised grey with a
-   line inside its edge, a 14 px icon 4 px before its title at 500 over a 1 px rule in the strong line, the third grey,
-   the stronger, under it as it is pointed at (moonglass-179). Corners the look's. Its card stands under it, over what
+   in their own ink, underlined 1 px in the strong line 0.2em under them, the underline in the words' ink as it is
+   pointed at (names.css); a page or a card as a chip 5 px in on the raised grey with a
+   line inside its edge, a 14 px icon 4 px before its title at 500 over a 1 px rule in the strong line, that in the
+   words' ink as it is pointed at, with no other ground (decision 0198). Corners the look's. Its card stands under it, over what
    follows. */
 .mg-mention-at {
   position: relative;
@@ -16,11 +16,6 @@
   text-underline-offset: 0.2em;
   border-radius: var(--mg-radius-small);
   outline: none;
-}
-
-.mg-mentioned:hover {
-  text-decoration-color: var(--mg-text);
-  background: var(--mg-switch-off, var(--mg-raised-solid));
 }
 
 .mg-mentioned[role='button'] {
@@ -42,10 +37,6 @@
 
 .mg-mention-chip[role='button'] {
   cursor: pointer;
-}
-
-.mg-mention-chip:hover {
-  background: var(--mg-switch-off, var(--mg-raised-solid));
 }
 
 .mg-mentioned:focus-visible,

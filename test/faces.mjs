@@ -150,7 +150,7 @@ for (const look of ['dark', 'light']) {
     await page.click(`${agentBox} .mg-boxed-action button`);
     said((await toast('line-builder: made manager')) && (await times('line-builder: opened')) === 0, `${look}: Make manager in the box is its own button, and does not open it`);
     await page.hover(agentBox, { position: { x: 120, y: 8 } });
-    const pointed = await page.evaluate((agentBox) => getComputedStyle(document.querySelector(agentBox)).backgroundColor, agentBox);
+    const [pointed, underlined] = await page.evaluate((agentBox) => [getComputedStyle(document.querySelector(agentBox)).backgroundColor, getComputedStyle(document.querySelector(`${agentBox} .mg-boxed-open`)).textDecorationLine], agentBox);
     // What a press would land on at each corner, on the face and on the dot: the one button that opens it.
     const size = await page.locator(agentBox).boundingBox();
     const under = await page.evaluate(
@@ -164,7 +164,7 @@ for (const look of ['dark', 'light']) {
       [agentBox, [[size.x + 4, size.y + 4], [size.x + size.width - 4, size.y + 4], [size.x + 4, size.y + size.height - 4], [size.x + size.width - 4, size.y + size.height - 4]]],
     );
     await page.mouse.click(size.x + 4, size.y + size.height - 4);
-    said(pointed === boxes.raised && under.every(Boolean) && (await toast('line-builder: opened')), `${look}: pointed at, the box is on the raised ground (${pointed}), and a press at any corner, on the face or on the dot opens it (${under.join(', ')})`);
+    said(pointed === boxes.panel && underlined === 'underline' && under.every(Boolean) && (await toast('line-builder: opened')), `${look}: pointed at, its name is underlined and the box on the same ground (${pointed}), and a press at any corner, on the face or on the dot opens it (${under.join(', ')})`);
     await page.focus(`${agentBox} .mg-boxed-action button`);
     await page.keyboard.press('Tab');
     const keyed = await page.evaluate((members) => ({ name: document.activeElement?.textContent, round: getComputedStyle(document.querySelector(`${members} .mg-boxed-line:nth-child(3)`)).boxShadow }), members);

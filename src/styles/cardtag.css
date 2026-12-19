@@ -35,10 +35,6 @@ button.mg-card-tag-words {
   cursor: pointer;
 }
 
-button.mg-card-tag-words:hover {
-  background: var(--mg-switch-off, var(--mg-hover, transparent));
-}
-
 .mg-card-tag-title {
   min-width: 0;
   overflow: hidden;

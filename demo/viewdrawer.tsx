@@ -21,7 +21,7 @@ function CardDrawer() {
       <ul class="mg-button-lines bare">
         {CARDS.map((one) => (
           <li key={one.id}>
-            <button type="button" class="mg-control mg-button mg-button-line bare" data-card={one.id} aria-expanded={one.id === at} onClick={() => setAt(one.id)}>
+            <button type="button" class="mg-control mg-button mg-button-line bare named" data-card={one.id} aria-expanded={one.id === at} onClick={() => setAt(one.id)}>
               {one.title}
             </button>
           </li>

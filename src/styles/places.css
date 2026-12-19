@@ -52,7 +52,6 @@
 
 a.mg-crumb:hover,
 a.mg-crumb:focus-visible {
-  background: var(--mg-raised);
   color: var(--mg-text);
 }
 

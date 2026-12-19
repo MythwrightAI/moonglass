@@ -2446,6 +2446,17 @@ app.tabLines.add({ id: 'pin', items: (view) => [{ id: 'pin', label: 'Pin to #yar
 
 `test/windowtabs.mjs` with the shot `window-tabs`. The demo's "Window tabs as Mythwright's", from the palette.
 
+## A name that opens something
+
+```tsx
+<ul class="mg-button-lines"><li><button class="mg-control mg-button mg-button-line named" onClick={() => open(card)}>{card.title}</button></li></ul>
+```
+
+- Decision 0198: a name, a title or an id that opens its thing is underlined as it is pointed at, with nothing behind it. The kit's own do so by
+  themselves; a list of titles of yours says `named`. A button with a word of its own (Save, Open the palette) keeps its ground.
+
+`test/names.test.ts`; `test/names.mjs` with the shot `names-pointed`.
+
 ## Linked rows, days in words and switches in a cell
 
 ```tsx

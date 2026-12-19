@@ -145,11 +145,6 @@ div.mg-ext-on {
   cursor: pointer;
 }
 
-.mg-files-entry:hover,
-.mg-files-entry:focus-visible {
-  background: var(--mg-hover, rgba(255, 255, 255, 0.05));
-}
-
 .mg-files-size {
   color: var(--mg-faint);
   font-family: var(--mg-mono);

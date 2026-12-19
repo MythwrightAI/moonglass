@@ -616,6 +616,9 @@ others are scrolled under it and over none at the end; the shots `row-open` and 
 words, its name level with the first, growing by the line and never short on the way, Enter a line, Ctrl+Enter and leaving it writing it, Esc, a
 refusal with the words kept, one only read; headings over the parts that ask for one, a line over each but the first; the shots `details-lines`,
 `details-headed` and each `-light`),
+`node test/names.mjs` (names that open their thing in grid iron, dark and light: each kind pointed at with the pointer, underlined and nothing behind
+it changed, as before once left, with the keyboard a line round it, and one that opens nothing showing nothing; the shots `names-pointed` and
+`names-pointed-light`),
 `node test/cardtags.mjs` (a card's parent and children in grid iron, each a tag of a faint number, its title and its column: measured on their
 drawing, found by number and title, a title typed whole the card it names and a new one made, one parent at most, opened and taken off
 by the keys, a long title cut with the rest whole in a narrow box; the shot `card-tags`),
@@ -758,6 +761,8 @@ never a deletion.
 - **The browser checks no spelling unless an app asks** (moonglass-220): every box that takes words says `spellcheck={false}`, or hands on the
   app's `spellcheck`, off by default; `test/spelling.test.ts` fails on one that says nothing.
 - **A row that scrolls sideways says so** (moonglass-212): it fades at the edge it is cut at, by `useCutEdges`, and nowhere where it fits.
+- **A name that opens its thing is underlined as it is pointed at, with nothing behind it** (0198): a new kind goes in `src/styles/names.css` and
+  `test/names.test.ts`; a line of an app's list that is a title says `named`. A button with a word of its own keeps its ground.
 - **Words that warn are in the look's red, and it can be read** (moonglass-233): `var(--mg-error)` and never a red of a part's own, 4.5 to one
   or more on every ground of the look's, worked out in `test/errorink.test.ts`.
 - **What tells a control stands out by three to one** (moonglass-221), in every look, dark and light: worked out from the looks' own colours in a
