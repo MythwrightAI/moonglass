@@ -16,8 +16,9 @@
   min-width: 0;
 }
 
-.mg-find-offers > .mg-find-offers-box:first-child {
-  grid-row: 2;
+/* With nothing of the app's over it, the box is the first of two. */
+.mg-find-offers:has(> .mg-find-offers-box:first-child) {
+  grid-template-rows: auto minmax(0, 1fr);
 }
 
 .mg-find-offers-box {

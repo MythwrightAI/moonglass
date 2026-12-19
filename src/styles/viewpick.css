@@ -18,6 +18,7 @@
 
 .mg-view-pick .mg-find-offers-box {
   height: calc(28px * var(--mg-tall));
+  min-height: 0;
 }
 
 .mg-view-pick .mg-find-offer {

@@ -64,10 +64,10 @@ try {
     const box = (one) => one.getBoundingClientRect();
     const root = document.querySelector(pane);
     const lines = [...root.querySelectorAll('.mg-find-offer')];
-    return { width: box(root).width, under: box(root).top - box(document.querySelector(button)).bottom, find: box(root.querySelector('input')).height, hint: root.querySelector('input').placeholder, tall: box(lines[0]).height, marks: lines.every((one) => one.querySelector('.mg-find-offer-mark svg')), apart: box(lines.at(-1)).top - box(lines.at(-2)).bottom, lit: root.querySelectorAll('[aria-selected="true"]').length };
+    return { width: box(root).width, under: box(root).top - box(document.querySelector(button)).bottom, find: box(root.querySelector('input')).height, over: box(root.querySelector('input')).bottom <= box(lines[0]).top, hint: root.querySelector('input').placeholder, tall: box(lines[0]).height, marks: lines.every((one) => one.querySelector('.mg-find-offer-mark svg')), apart: box(lines.at(-1)).top - box(lines.at(-2)).bottom, lit: root.querySelectorAll('[aria-selected="true"]').length };
   }, [pane, tool('Filter')]);
   said((await offers()) === 'Title,Stage,Due,Total,Add a filter group' && laid.marks, `Filter opens the columns, each with its mark, and a group under them (${await offers()})`);
-  said(near(laid.width, 260) && near(laid.find, 28) && near(laid.tall, 31) && near(laid.apart, 10) && laid.hint === 'Filter by…' && laid.under >= 0 && laid.under < 8, `${laid.width} px wide, the box to type in ${laid.find}, a line ${laid.tall}, the group ${laid.apart} under them`);
+  said(near(laid.width, 260) && near(laid.find, 28) && laid.over && near(laid.tall, 31) && near(laid.apart, 10) && laid.hint === 'Filter by…' && laid.under >= 0 && laid.under < 8, `${laid.width} px wide, the box to type in ${laid.find} over the columns, a line ${laid.tall}, the group ${laid.apart} under them`);
   said(laid.lit === 0, 'opened by a press, no line is lit');
   await shot('pick-filter');
 
