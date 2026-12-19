@@ -269,12 +269,23 @@ export function MessageList(props: MessageListProps) {
     if (!changed && laid.height <= el.clientHeight) askOlder();
   });
 
+  // Older messages come above the one with the keyboard, and it goes out of what is drawn and comes again: the keyboard, gone with
+  // it in that drawing, is owed to it, unless it is somewhere else by then.
+  const at = typeof document === 'undefined' ? null : document.activeElement;
+  const keyed = Boolean(at?.classList.contains('mg-message') && box.current?.contains(at));
+  const owed = useRef(false);
+  useLayoutEffect(() => {
+    const free = !document.activeElement || document.activeElement === document.body;
+    if (!free) owed.current = false;
+    else if (keyed) owed.current = true;
+  });
   // The message the keyboard went to, given it once it is drawn.
   useLayoutEffect(() => {
-    if (!moving.current || !chosen) return;
+    if (!chosen || !(moving.current || owed.current)) return;
     const line = box.current?.querySelector<HTMLElement>(`.mg-message[data-key="${CSS.escape(chosen)}"]`);
     if (!line) return;
     moving.current = false;
+    owed.current = false;
     line.focus({ preventScroll: true });
   });
 

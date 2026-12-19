@@ -159,6 +159,11 @@ try {
     const room = el.getBoundingClientRect();
     return { key: one.dataset.key, whole: box.top >= room.top - 1 && box.top < room.bottom };
   }, list);
+  // Older ones come above it meanwhile: the keyboard is on it still.
+  await page.waitForFunction((list) => !document.querySelector(`${list} .mg-messages-older`), list, { timeout: 5000 }).catch(() => {});
+  await frames();
+  const held = await page.evaluate(() => document.activeElement?.dataset.key);
+  said(held === home.key, `older messages come above it, it keeps the keyboard (${held})`);
   await page.keyboard.press('End');
   await page.waitForFunction((newest) => document.activeElement?.dataset.key === newest, newest, { timeout: 3000 }).catch(() => {});
   const back = await page.evaluate(() => document.activeElement?.dataset.key);
