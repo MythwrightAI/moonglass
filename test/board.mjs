@@ -310,6 +310,11 @@ try {
   }, lanes);
   await page.evaluate(() => window.moonglassDemo.app.tokens.apply({ 'board-head-top': 8, 'board-head-side': 10, 'board-head-bottom': 8, 'board-name-weight': 600, 'board-count-size': 11, 'board-count-weight': 400, 'board-card-block': 7, 'board-card-inline': 9, 'board-card-lines': 4 }));
   said(tokened === '10px 12px 6px; 650; 13px 650; 9px 10px 5px', `a head's room, its name's weight, its count's type and a card's room by tokens (${tokened})`);
+  await page.getByRole('button', { name: 'Search Orders', exact: true }).click();
+  await page.getByRole('searchbox', { name: 'Search Orders' }).fill('no-order-has-this-title');
+  await page.waitForFunction((board) => !document.querySelector(board + ' .mg-board-card'), lanes);
+  const empty = await page.locator(lanes + ' .mg-board-count').allTextContents();
+  said(empty.length > 0 && empty.every(count => /^0( |$)/.test(count)), 'a search matching no cards shows zero in every lane ' + JSON.stringify(empty));
   said(errors.length === 0, `the page threw nothing${errors.length ? `: ${errors.join(' | ')}` : ''}`);
   await page.close();
 } finally {

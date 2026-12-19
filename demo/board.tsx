@@ -57,6 +57,7 @@ export function ordersBoard(long = false): BoardSource & { reset(): void } {
   const tell = () => heard.forEach((one) => one());
   return {
     columns: () => columns,
+    stands: () => 'here',
     cards: (column) => cards.filter((one) => one.column === column),
     move(id, column, before) {
       const card = cards.find((one) => one.id === id);
@@ -95,6 +96,7 @@ function narrowed(source: BoardSource, kind: string | null, words: string, byTit
   const wanted = words.trim().toLowerCase();
   return {
     columns: () => source.columns(),
+    stands: (column) => source.stands?.(column),
     cards: (column) => {
       const cards = source.cards(column).filter((one) => (!kind || one.kind === kind) && (!wanted || `${one.id} ${one.title}`.toLowerCase().includes(wanted)));
       return byTitle ? [...cards].sort((a, b) => a.title.localeCompare(b.title)) : cards;
