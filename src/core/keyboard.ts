@@ -10,11 +10,18 @@ export function mayFocusLater(was: unknown, now: unknown, nowhere: unknown, moda
   return now === was || now === null || now === undefined || now === nowhere;
 }
 
-/** Whether a modal (a palette, a search, a dialog) is open and not leaving, which a focus asked for earlier is kept out of. */
-function modalOpenOutside(target: Element | null): boolean {
-  const modal = document.querySelector('[aria-modal="true"]:not([inert])');
-  return modal !== null && !(target && modal.contains(target));
+/**
+ * Whether the modals open now (a palette, a search, a dialog) keep a focus asked for earlier out: one opened since does, unless it holds
+ * what is to be focused; and one that was open already does, unless one of them holds it or it comes `over` them, as a picker or a menu
+ * drawn on the page's body does for a button in a dialog (moonglass-182).
+ */
+export function modalsKeepOut<M>(now: readonly M[], before: readonly M[], holds: (modal: M) => boolean, over: boolean): boolean {
+  if (now.some((modal) => !before.includes(modal) && !holds(modal))) return true;
+  return !over && now.length > 0 && !now.some(holds);
 }
+
+/** The modals open and not leaving. */
+const modalsOpen = (): Element[] => [...document.querySelectorAll('[aria-modal="true"]:not([inert])')];
 
 /** Whether text is typed into what has the keyboard: a text box, a text area, an editable page; not a slider, a checkbox or a button. */
 export function typesText(at: Element | null): boolean {
@@ -43,24 +50,38 @@ export function usesPress(at: Element | null, press: string): boolean {
   return false;
 }
 
+/** How many were asked for, and which of them gave the keyboard last, and to what. */
+let asked = 0;
+let given: { to: Element; by: number } | null = null;
+
 /**
  * Gives the keyboard to what `find` finds in the next frame, if nothing has taken it meanwhile (`mayFocusLater`).
  * `still` gives it without scrolling anything to it: for a part that slides in from outside its box, which the
  * browser would otherwise scroll a box that hides its overflow to show, leaving it scrolled once it has come in.
  * `opened` says that it comes with a view just opened and not by a key pressed to reach it: until it is left, what only
  * scrolls is drawn with no line round it (`data-opened`, moonglass-201), since nobody asked where the keyboard is.
+ * `over` says that it opens over what is there, a dialog too: only a modal opened since keeps it out. `then` is told what has been
+ * given the keyboard, to choose its words or put its caret, and is not called where it was refused.
+ *
+ * Two asked for in one frame, as two presses of an arrow do, end at the second: what an earlier one gave is nobody's choice since.
  */
-export function focusLater(find: () => HTMLElement | null | undefined, how: { still?: boolean; opened?: boolean } = {}): void {
+export function focusLater(find: () => HTMLElement | null | undefined, how: { still?: boolean; opened?: boolean; over?: boolean; then?: (target: HTMLElement) => void } = {}): void {
   if (typeof document === 'undefined') return;
   const was = document.activeElement;
+  const before = modalsOpen();
+  const by = (asked += 1);
   requestAnimationFrame(() => {
     const target = find() ?? null;
-    if (!target || !mayFocusLater(was, document.activeElement, document.body, modalOpenOutside(target))) return;
+    const now = document.activeElement;
+    const since = given !== null && given.to === now && given.by < by ? now : was;
+    if (!target || !mayFocusLater(since, now, document.body, modalsKeepOut(modalsOpen(), before, (modal) => modal.contains(target), how.over ?? false))) return;
     if (how.opened) {
       target.setAttribute('data-opened', '');
       target.addEventListener('blur', () => target.removeAttribute('data-opened'), { once: true });
     }
     target.focus(how.still ? { preventScroll: true } : undefined);
+    given = { to: target, by };
+    how.then?.(target);
   });
 }
 

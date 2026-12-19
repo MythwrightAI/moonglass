@@ -124,15 +124,19 @@ export function usePressedAgain(at: string | null, pane: () => Element | null | 
 }
 
 /**
- * Gives a list just opened the keyboard: its checked line, else its first; opened by Enter or Space with none checked, the
- * list itself, nothing lit.
+ * What of a list just opened is to have the keyboard: its checked line, else its first; opened by Enter or Space with none
+ * checked, the list itself, nothing lit. For `focusLater`, where the list is drawn a frame later (moonglass-182).
  */
-export function focusOpened(list: HTMLElement | null | undefined, lines: string): void {
+export function openedStop(list: HTMLElement | null | undefined, lines: string): HTMLElement | null {
   const line = list?.querySelector<HTMLElement>('[aria-checked="true"]') ?? null;
-  if (!line && last?.by === 'enter' && list) {
-    list.tabIndex = -1;
-    list.focus({ preventScroll: true });
-  } else (line ?? list?.querySelector<HTMLElement>(lines))?.focus({ preventScroll: true });
+  if (line || last?.by !== 'enter' || !list) return line ?? list?.querySelector<HTMLElement>(lines) ?? null;
+  list.tabIndex = -1;
+  return list;
+}
+
+/** Gives a list just opened the keyboard at once, where `openedStop` says. */
+export function focusOpened(list: HTMLElement | null | undefined, lines: string): void {
+  openedStop(list, lines)?.focus({ preventScroll: true });
 }
 
 /** Whether a key is Enter or Space again on a list with nothing lit: it closes. */

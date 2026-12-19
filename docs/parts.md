@@ -578,7 +578,8 @@ app.searches.add({
   what is found by searcher, the arrows, Enter, Esc.
 - Pure: `paletteOrder`, `used` (offered as `usedCommands`), `readSearch`, `filterOffers`, `holds`.
 - A view opened by a command is given the keyboard in its next frame by `focusLater`, which gives it only where the
-  keyboard has not gone since and never out of a palette or dialog open now (`mayFocusLater`, decision 0056).
+  keyboard has not gone since and never out of a palette or dialog open now (`mayFocusLater`, decision 0056). What opens over a
+  dialog says `over`, and what is done once it has the keyboard (its words chosen, its caret put) is its `then` (moonglass-182).
 
 `test/finding.test.ts`, `test/keyboard.test.ts`; `test/search.mjs`. The demo's orders and parts.
 
