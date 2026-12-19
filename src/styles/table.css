@@ -774,7 +774,7 @@ button.mg-linked-row {
   box-shadow: inset -1px 0 0 var(--mg-line-strong);
 }
 
-.mg-group[data-ground='page'] :is(.mg-held, .mg-frozen, .mg-cell-add) {
+.mg-group[data-ground='page'] :is(.mg-held, .mg-frozen, .mg-cell-add, .mg-row[data-colour] .mg-cell[data-colour]) {
   --mg-held-ground: var(--mg-page-ground, linear-gradient(var(--mg-head-bg), var(--mg-head-bg)), var(--mg-bg));
 }
 
