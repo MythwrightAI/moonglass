@@ -548,6 +548,17 @@
       "group": "Tables"
     },
     {
+      "id": "moonglass-231",
+      "title": "How long each step took",
+      "steps": [
+        "Compare the Elapsed values. Sort by Elapsed and check that Check comes before Build in ascending order."
+      ],
+      "kind": "Feature",
+      "today": "The column shows raw milliseconds.",
+      "now": "The hourglass column shows durations such as 2m 53s.",
+      "group": "Tables"
+    },
+    {
       "id": "moonglass-229",
       "title": "Read figures in a narrow panel",
       "steps": [

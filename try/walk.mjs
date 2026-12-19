@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 const { cards } = JSON.parse(readFileSync(new URL('cards.json', import.meta.url)));
 const numbers = cards.map(c => +c.id.split('-')[1]);
 assert.deepEqual(numbers.toSorted((a,b)=>a-b), Array.from({length:252},(_,i)=>i)
-  .filter(i=>[182,191,192].includes(i)||i>=198&&![227,231,239].includes(i)));
+  .filter(i=>[182,191,192].includes(i)||i>=198&&![227,239].includes(i)));
 const browser = await launch();
 const url = process.argv[2] || 'http://127.0.0.1:7932/try/';
 const errors = [];
@@ -22,7 +22,7 @@ try {
       const content = frame.locator(n===201?'body':'#try-stage');
       try {
         await frame.locator('body[data-ready="'+n+'"]').waitFor();
-        assert.equal(await frame.locator('html').getAttribute('data-revision'), next?'97c2a4e':'a86792f');
+        assert.equal(await frame.locator('html').getAttribute('data-revision'), next ? await p.locator('main').getAttribute('data-next') : 'a86792f');
         const words = (await content.innerText()).replace(/\s+/g,' ');
         assert(!words.includes('[object Object]'));
         assert(words.trim() || await content.locator('textarea').count());
@@ -37,6 +37,9 @@ try {
           await content.getByRole('button',{name:'Add a reaction'}).click();
           await frame.locator('.mg-emoji-grid [role=option]').first().click();
           await content.locator('.mg-reaction').waitFor();
+        }
+        if (n===231) {
+          await content.getByText(next ? '2m 53s' : '173000', {exact:true}).waitFor();
         }
         if (n===240) {
           await content.getByText('Open and Esc').click();

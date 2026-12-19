@@ -8,17 +8,17 @@ bash try/start.sh
 
 Open [the comparison](http://127.0.0.1:7932/try/). Use a fresh browser profile if you have used these ports for the demo before. Both frames run real demos with sample data. Start over reloads both frames. Each entry is a link you can copy. “Alone” opens that build at full width. “Open the card” assumes a local board on port 7700.
 
-The script builds git archives of a86792f (0.260.0, left) and 97c2a4e (0.314.2, right) with the same local dependencies. It serves their temporary dist folders on loopback. Ctrl+C stops both servers and removes the temporary trees. If the original rounds still occupy these ports, use `bash try/start.sh 17933 17934` and open http://127.0.0.1:17934/try/ instead.
+The script builds git archives of a86792f (0.260.0, left) and the local branch `next` (right) with the same local dependencies. It resolves `next` once at startup. Restart to pick up a new commit. The comparison shows the commit and package version that were built. It serves their temporary dist folders on loopback. Ctrl+C stops both servers and removes the temporary trees. If the original rounds still occupy these ports, use `bash try/start.sh 17933 17934` and open http://127.0.0.1:17934/try/ instead.
 
 In a second terminal, run `node try/walk.mjs` with the repository's usual Chromium setup. For other ports pass the full comparison URL, including the trailing slash. Append space-separated card numbers to check a subset. Set SHOTS=1 for screenshots of 229, 243 and 245 under test/out. The walk checks both revisions and rendered content on every link, collects browser errors and exercises selected interactions. It does not exercise every manual step.
 
-## Coverage at 97c2a4e
+## Coverage
 
-The four earlier lists supply 48 distinct entries. The board's 17 review cards include 13 of those plus 182, 229, 240 and 250. The other 35 earlier entries were still in doing. The message toolbar work for 192 shared 948d6ab with 202 and gets its own comparison. That makes 53 candidates. The 54th link covers 251 separately as a demo fix.
+The four earlier lists supply 48 entries. Cards 182, 192, 229, 231, 240, 250 and 251 bring the total to 55. New scenes still need to be added by hand.
 
 - 250 shows the actual tool inventory and an update note. No app UI changes.
 - 251 fixed an intermediate regression. Both endpoints show empty lanes.
-- 86 is in backlog. Only terminal contracts landed in c8c0910. There is no terminal to show. 227, 231 and 239 have no implementation in this range.
+- 86 is in backlog. Only terminal contracts landed in c8c0910. There is no terminal to show. 227 and 239 have no implementation in this range.
 - The later round evidence used different starting commits. In particular, 249 predates card titles on the left. For 243 check after typing four lines, as the row starts visible at this baseline. In 236 Escape cancels the new reply.
 - The scenes reuse the earlier local comparison fixtures. Where Today lacks a component the scene uses an older control or omits the feature. Actions affect sample data only.
 
@@ -79,6 +79,7 @@ The four earlier lists supply 48 distinct entries. The board's 17 review cards i
 - [226 · The row you opened is marked, and its day has a calendar](http://127.0.0.1:7932/try/#moonglass-226)
 - [247 · A switch in a row of a table](http://127.0.0.1:7932/try/#moonglass-247)
 - [243 · A table that follows its newest row keeps it in sight](http://127.0.0.1:7932/try/#moonglass-243)
+- [231 · How long each step took](http://127.0.0.1:7932/try/#moonglass-231)
 - [229 · Read figures in a narrow panel](http://127.0.0.1:7932/try/#moonglass-229)
 
 ### Details

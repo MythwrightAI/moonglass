@@ -42,7 +42,7 @@ const SCENES = {
       const react = emoji => set([{ emoji, count:1, mine:true, who:['You'] }]);
       return H(kit.MessageList, { label:'Messages', look:'channel', now:NOON+60000,
         source:{ messages:()=>[message], stands:()=> 'here', act:()=>true },
-        actions:document.documentElement.dataset.revision === '97c2a4e' ? [{ id:'react', label:'Add a reaction', icon:'smile',
+        actions:document.documentElement.dataset.side === 'next' ? [{ id:'react', label:'Add a reaction', icon:'smile',
           opens:close=>H(kit.EmojiPicker, { label:'Add a reaction', onClose:close, onChoose:emoji=>{ close(); react(emoji); } }) }] : [],
         parts:()=>H(kit.Reactions, { label:'Reactions', me:'You', adding:'beside', reactions, onToggle:react }) });
     }, 510);
@@ -51,6 +51,16 @@ const SCENES = {
     page(()=>H(kit.FigureTable, { label:'Stations',
       columns:[{key:'name',name:'Assembly station'}, {key:'count',name:'Cars built today',numeric:true}, {key:'hours',name:'Hours per car',numeric:true}],
       rows:[{name:'Front wheel assembly and alignment',count:1220,hours:1.25},{name:'Paint inspection',count:1040,hours:0.75}] }), 340);
+  },
+  231() {
+    const duration = document.documentElement.dataset.side === 'next';
+    page(() => table([
+      { id:'title', name:'Step', width:200 },
+      { id:'elapsed', name:'Elapsed', kind:duration ? 'duration' : 'number', width:180 },
+    ], [
+      { title:'Prepare', elapsed:48 }, { title:'Build', elapsed:173000 },
+      { title:'Check', elapsed:2400 }, { title:'Publish', elapsed:0 },
+    ]), 460);
   },
   240() {
     page(()=>{
