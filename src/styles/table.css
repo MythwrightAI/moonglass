@@ -400,21 +400,27 @@ select.mg-cell-input {
   border-left: 0;
 }
 
-/* The + that adds a field stays at the table's right edge as it is scrolled sideways (moonglass-226), on the heads' own ground, the
-   names under it cut; before a row's tools where those are held there. At the end it stands after the last column, over none. */
-.mg-table-head > .mg-cell-add {
+/* The column of the + that adds a field stays at the table's right edge as it is scrolled sideways (moonglass-226), as the classic
+   client's: on the table's ground with what each row wears laid over it, a line before it through every row, the columns under it
+   cut; before a row's tools where those are held there. At the end it stands after the last column, over none. */
+.mg-table[data-adds] .mg-cell-add {
   position: sticky;
   right: 0;
-  z-index: 2;
-  background: inherit;
+  z-index: 1;
+  box-shadow: inset 1px 0 0 var(--mg-line);
 }
 
-.mg-table[data-pinned] .mg-table-head > .mg-cell-add {
+.mg-table[data-pinned] .mg-cell-add {
   right: calc(var(--mg-tools-width, 0px) + var(--mg-menu-width, 0px));
 }
 
+.mg-table[data-more] .mg-row > .mg-cell-add {
+  background: linear-gradient(var(--mg-row-tint, transparent), var(--mg-row-tint, transparent)), var(--mg-held-ground, linear-gradient(var(--mg-head-bg), var(--mg-head-bg)), var(--mg-bg));
+}
+
 .mg-table[data-more] .mg-table-head > .mg-cell-add {
-  box-shadow: inset 1px 0 0 var(--mg-line);
+  z-index: 2;
+  background: inherit;
 }
 
 /* A band drawn apart: its name in small capitals, its count in the faint ink beside it, standing on the row's foot. */
@@ -677,18 +683,12 @@ button.mg-linked-row {
   cursor: pointer;
 }
 
-/* More columns to the right than are seen: the edge fades, its own scrollbar apart. A row's tools held there have an edge. */
-.mg-table[data-more]:not([data-pinned]) {
+/* More columns to the right than are seen: the edge fades, its own scrollbar apart. A row's tools held there, and
+   the + that adds a field, have an edge. */
+.mg-table[data-more]:not([data-pinned], [data-adds]) {
   --mg-more: calc(100% - var(--mg-bar, 0px));
   -webkit-mask-image: linear-gradient(to right, #000 calc(var(--mg-more) - 28px), transparent var(--mg-more), #000 var(--mg-more));
   mask-image: linear-gradient(to right, #000 calc(var(--mg-more) - 28px), transparent var(--mg-more), #000 var(--mg-more));
-}
-
-/* The + held there does not fade with the edge. */
-.mg-table[data-more][data-adds]:not([data-pinned]) {
-  --mg-fade: linear-gradient(to right, #000 calc(var(--mg-more) - 28px), transparent var(--mg-more), #000 var(--mg-more));
-  -webkit-mask: linear-gradient(#000, #000) right var(--mg-bar, 0px) top 0 / 40px var(--mg-head-row, 28px) no-repeat, var(--mg-fade);
-  mask: linear-gradient(#000, #000) right var(--mg-bar, 0px) top 0 / 40px var(--mg-head-row, 28px) no-repeat, var(--mg-fade);
 }
 
 /* What the columns come to, under them and in sight over the rows (moonglass-107). */
@@ -735,7 +735,7 @@ button.mg-linked-row {
   box-shadow: inset -1px 0 0 var(--mg-line-strong);
 }
 
-.mg-group[data-ground='page'] :is(.mg-held, .mg-frozen) {
+.mg-group[data-ground='page'] :is(.mg-held, .mg-frozen, .mg-cell-add) {
   --mg-held-ground: var(--mg-page-ground, linear-gradient(var(--mg-head-bg), var(--mg-head-bg)), var(--mg-bg));
 }
 

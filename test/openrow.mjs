@@ -1,7 +1,8 @@
 // A row open beside its table (moonglass-226), drawn in grid iron: the row on the look's third grey once it is opened, the keyboard
 // on it and on another, and the same row once the table is sorted and a row has come above it; its Due a value 25.6 px tall with a
-// calendar 24 px beside it, typed, refused in a sentence, put back by Esc, chosen by a press and by the keys; the + that adds a
-// field at the table's right edge as the columns are scrolled under it, pressed there, and after the last column at the end. The
+// calendar 24 px beside it, typed, refused in a sentence, put back by Esc, chosen by a press and by the keys; the column of
+// the + that adds a field at the table's right edge, 40 px wide with its line through every row, as the others are scrolled under
+// it, pressed there, and after the last column at the end. The
 // shots `row-open` and `row-open-light`.
 //
 //   node test/openrow.mjs [address] [--accept]   the address defaults to http://127.0.0.1:7791 (./serve first)
@@ -90,7 +91,8 @@ try {
     const add = table.querySelector('.mg-table-head .mg-cell-add').getBoundingClientRect();
     const last = [...table.querySelectorAll('.mg-table-head [role="columnheader"]')].at(-1).getBoundingClientRect();
     const right = table.getBoundingClientRect().left + table.clientLeft + table.clientWidth;
-    return { off: right - add.right, clear: add.left - last.right, more: table.dataset.more !== undefined, hit: Boolean(document.elementFromPoint(add.left + add.width / 2, add.top + add.height / 2)?.closest('.mg-cell-add')) };
+    const rows = [...table.querySelectorAll('.mg-row > .mg-cell-add')].map((one) => ({ box: one.getBoundingClientRect(), over: document.elementFromPoint(right - 20, one.getBoundingClientRect().top + 10)?.closest('.mg-cell-add') === one, solid: !/, 0\)$|^transparent$/.test(getComputedStyle(one).backgroundColor) || getComputedStyle(one).backgroundImage !== 'none' }));
+    return { wide: add.width, rows: rows.length > 0 && rows.every((one) => Math.abs(one.box.right - add.right) < 0.6 && one.over), solid: rows.every((one) => one.solid), off: right - add.right, clear: add.left - last.right, more: table.dataset.more !== undefined, hit: Boolean(document.elementFromPoint(add.left + add.width / 2, add.top + add.height / 2)?.closest('.mg-cell-add')) };
   }, grid);
   const before = await edge();
   await page.click(`${grid} .mg-cell-add button`);
@@ -99,6 +101,7 @@ try {
   await page.waitForFunction((grid) => document.querySelector(grid).dataset.more === undefined, grid, { timeout: 3000 }).catch(() => {});
   const after = await edge();
   await page.evaluate((grid) => (document.querySelector(grid).scrollLeft = 0), grid);
+  said(before.rows && before.solid && after.rows && near(before.wide, 40), `its column of ${before.wide} px stays with it in every row, over what passes under`);
   said(before.more && near(before.off, 0) && before.hit && before.clear < 0 && added && !after.more && near(after.off, 0) && after.clear >= -0.6, `the + stays at the table's right edge and is pressed there, and at the end covers no column (${before.off}, then ${after.off} px from it, ${after.clear} after the last)`);
 
   // The day.

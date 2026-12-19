@@ -607,8 +607,8 @@ slider, play and pause, a clip chosen),
 pressed twice and ending as it began, by Enter again and by Esc too, saying `aria-expanded`; a double press, a menu
 opened from another button, a right press elsewhere, a menu bar's names; a part added later in it by itself),
 `node test/openrow.mjs` (a row open beside its table in grid iron, dark and light: on grey once opened, sorted and with a row come above it; its
-day typed, refused, put back and chosen in a calendar by a press and the keys; the + at the right edge as the columns are scrolled under it and
-over none at the end; the shots `row-open` and `row-open-light`),
+day typed, refused, put back and chosen in a calendar by a press and the keys; the column of the + at the right edge, its line through every row, as the
+others are scrolled under it and over none at the end; the shots `row-open` and `row-open-light`),
 `node test/cardtags.mjs` (a card's parent and children in grid iron, each a tag of a faint number, its title and its column: measured on their
 drawing, found by number and title, a title typed whole the card it names and a new one made, one parent at most, opened and taken off
 by the keys, a long title cut with the rest whole in a narrow box; the shot `card-tags`),
