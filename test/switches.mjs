@@ -67,7 +67,8 @@ try {
     }, [look, isLight]);
   for (const look of ['grid-iron', 'rose-pine', 'tokyo-midnight', 'system', 'neutral', 'calm', 'moon']) {
     await wear(look, true);
-    await page.evaluate(() => Promise.all(document.getAnimations().map((one) => one.finished.catch(() => {}))));
+    // What eases here: elsewhere on the page something may move for good.
+    await page.evaluate(() => Promise.all(document.querySelector('#switches').getAnimations({ subtree: true }).map((one) => one.finished.catch(() => {}))));
     let least = { edge: Infinity, knob: Infinity };
     for (const part of PARTS) {
       const at = await read(part, 1);
