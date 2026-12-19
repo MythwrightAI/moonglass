@@ -330,6 +330,9 @@ const views: View[] = [
 - A filter and a colour by a rule ask each column only what its kind takes (moonglass-237). Where your server does the filtering, say what
   it takes of a column, `{ id: 'notes', name: 'Notes', ways: ['is', 'contains'] }`, and no other is offered; with `ways: []` the column is
   not among those to filter by. A filter that has another way already is said and left as it is.
+- A view that is not `shared` has a lock after its name with `bar="icons"` (moonglass-238), and its menu says at its foot who sees it.
+  `viewMenu={{ copyLink: (view) => …, settings: (view) => … }}` puts Copy link and Settings in that menu; `lines: (view, kit) => …` gives the
+  lines drawn, each of the kit's by its id.
 - With `bar="icons"`, + lists the kinds a view may be, each over a sentence that says what it is (moonglass-224): the kit's layouts have
   theirs, and an app's `bodies` each take one, `{ name: 'Form', says: 'Questions others answer to add a row.', draw }`.
 - A column's head has a menu: sort, group by it or ungroup, filter by it, move it, hide it, show every column.

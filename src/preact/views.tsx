@@ -102,6 +102,8 @@ export interface TableViewsProps {
    * and the app's picture over each with a line of its own under it (`cover`, `line`, decision 0138).
    */
   layoutLook?: { choices?: boolean; spans?: boolean; weeks?: 'six' | 'touched'; monthHead?: 'around' | 'end'; monthSaid?: string; card?: Pick<CardsProps, 'least' | 'width' | 'room' | 'gap' | 'roomTop' | 'fixed' | 'cover' | 'coverHeight' | 'line' | 'bands' | 'ruleRoom'> & { bandOf?: (row: Row) => string } };
+  /** What a view's menu, opened on its tab, has of the app's own (moonglass-238): Copy link and Settings, or its lines chosen. */
+  viewMenu?: ViewMenu;
   /** Each figure under a column as the app calls it, beside the figure and in Total under it (gap 308): `{ filled: 'Filled' }`. */
   totalNames?: TotalNames;
   /**
@@ -110,6 +112,19 @@ export interface TableViewsProps {
    */
   tint?: Tint;
 }
+
+/** What the app adds to a view's menu, or says of its lines. Each is told the view as it is kept, not a draft of it. */
+export interface ViewMenu {
+  /** Copies a link to the view: Copy link is there only where this is given. */
+  copyLink?: (view: View) => void;
+  /** Opens the view's settings: Settings is there only where this is given. */
+  settings?: (view: View) => void;
+  /** The menu's lines: given the kit's own, each by its id (`rename`, `share`, `remove`, `who` the words at its foot), the lines drawn. */
+  lines?: (view: View, kit: readonly MenuItem[]) => readonly MenuItem[];
+}
+
+/** Who sees a view, at the foot of its menu, as the classic client says it. */
+const seenBy = (view: View) => (view.shared ? 'Shared: everybody who may read this table sees this view.' : 'Only you see this view.');
 
 /** A body the app draws for a view (a form): what it is called among the layouts, its icon, and the drawing. */
 export interface DrawnView {
@@ -122,6 +137,13 @@ export interface DrawnView {
 }
 
 let made = 0;
+
+/** After the name of a view only its maker sees (moonglass-238), as the classic client's: a small lock, read out with the name. */
+const OWN_VIEW = (
+  <span role="img" aria-label="only you see it" {...tooltip('Only you see this view')}>
+    <Glyph name="lock" />
+  </span>
+);
 
 /** The body the app draws a view with, where it names one the app gave; null for a layout of the kit's. */
 function drawnBy(view: View, bodies: Record<string, DrawnView> | undefined): string | null {
@@ -178,7 +200,7 @@ export interface ColumnMenu {
  * @also grid, spreadsheet, list, records, rows, sort, filter, group, board, gallery, calendar, database, overdue,
  *   checks, rota, members
  */
-export function TableViews({ app, source, label, views: given, onViews, onOpen, today, bar = 'words', onNew, newLabel = 'New', icons, table: look, bodies, onShown, footOf, newItems, editing, columnLines, layoutLook, columnMenu, rowKey, called, totalNames, tint }: TableViewsProps) {
+export function TableViews({ app, source, label, views: given, onViews, onOpen, today, bar = 'words', onNew, newLabel = 'New', icons, table: look, bodies, onShown, footOf, newItems, editing, columnLines, layoutLook, columnMenu, viewMenu, rowKey, called, totalNames, tint }: TableViewsProps) {
   // Each table's menus are its own, so two tables drawn at once never answer for each other.
   const menus = useMemo(() => ({ column: `mg.column-${++made}`, view: `mg.view-${made}`, add: `mg.view-add-${made}`, made: `mg.view-new-${made}`, group: `mg.view-group-${made}` }), []);
   // Where a part opened from outside the bar stands (gap 102): under the app's line, else in the bar.
@@ -289,8 +311,8 @@ export function TableViews({ app, source, label, views: given, onViews, onOpen, 
   // The column heads' menu and the views' menu, registered while the views are drawn; they read the latest state.
   // Where the server shows the view, its rows are never all here: it says what a column comes to, or none is offered.
   const totalled = !source.viewed || Boolean(viewed.totalled);
-  const now = useRef({ view, shown, change, views, setViews, layouts, bodies, columnLines, columnMenu, fields, totalled, totalNames });
-  now.current = { view, shown, change, views, setViews, layouts, bodies, columnLines, columnMenu, fields, totalled, totalNames };
+  const now = useRef({ view, shown, change, views, setViews, layouts, bodies, columnLines, columnMenu, viewMenu, fields, totalled, totalNames });
+  now.current = { view, shown, change, views, setViews, layouts, bodies, columnLines, columnMenu, viewMenu, fields, totalled, totalNames };
   useEffect(() => {
     const column = app.menus.add({
       id: menus.column,
@@ -374,8 +396,11 @@ export function TableViews({ app, source, label, views: given, onViews, onOpen, 
     const tab = app.menus.add({
       id: menus.view,
       title: 'View',
+      // As the classic client's: each line with its sign, 228 px wide (moonglass-238).
+      look: 'row',
+      width: 228,
       items: (id): MenuItem[] => {
-        const { views: all, setViews: set, layouts: may, view: atNow, change: alter, bodies: own } = now.current;
+        const { views: all, setViews: set, layouts: may, view: atNow, change: alter, bodies: own, viewMenu: app } = now.current;
         const one = all.find((each) => each.id === id);
         if (!one) return [];
         // As icons, a view's layout and its colours are lines of its menu, for the view shown.
@@ -385,23 +410,29 @@ export function TableViews({ app, source, label, views: given, onViews, onOpen, 
                 {
                   id: 'layout',
                   label: 'Layout',
+                  mark: one.layout ?? 'table',
                   items: [
-                    ...may.map((kind) => ({ id: kind, label: LAYOUT_NAMES[kind], checked: !drawnBy(one, own) && (one.layout ?? 'table') === kind, run: () => alter({ layout: kind, body: undefined }) })),
-                    ...Object.entries(own ?? {}).map(([id, body]) => ({ id: `body-${id}`, label: body.name, checked: drawnBy(one, own) === id, run: () => alter({ body: id }) })),
+                    ...may.map((kind) => ({ id: kind, label: LAYOUT_NAMES[kind], mark: kind, checked: !drawnBy(one, own) && (one.layout ?? 'table') === kind, run: () => alter({ layout: kind, body: undefined }) })),
+                    ...Object.entries(own ?? {}).map(([id, body]) => ({ id: `body-${id}`, label: body.name, mark: 'form', checked: drawnBy(one, own) === id, run: () => alter({ body: id }) })),
                   ],
                 },
-                ...(tintNow.current || !filterable(now.current.fields).length ? [] : [{ id: 'colour', label: 'Colour by a rule…', run: () => setColouring(freshRule(now.current.fields)) }]),
+                ...(tintNow.current || !filterable(now.current.fields).length ? [] : [{ id: 'colour', label: 'Colour by a rule…', mark: 'palette', run: () => setColouring(freshRule(now.current.fields)) }]),
                 { kind: 'separator' },
               ]
             : [];
-        return [
+        const kit: MenuItem[] = [
           ...laid,
-          { id: 'rename', label: 'Rename', run: () => setRenaming(one.id) },
-          { id: 'duplicate', label: 'Duplicate', run: () => set([...all, { ...one, id: `view-${++made}`, name: `${one.name} copy`, shared: false }]) },
-          { id: 'share', label: one.shared ? 'Keep it to myself' : 'Share with everyone', run: () => set(all.map((each) => (each.id === one.id ? { ...each, shared: !each.shared } : each))) },
+          { id: 'rename', label: 'Rename', mark: 'pencil', run: () => setRenaming(one.id) },
+          { id: 'duplicate', label: 'Duplicate', mark: 'copy', run: () => set([...all, { ...one, id: `view-${++made}`, name: `${one.name} copy`, shared: false }]) },
+          ...(app?.copyLink ? [{ id: 'link', label: 'Copy link', mark: 'link', run: () => app.copyLink!(one) }] : []),
+          ...(app?.settings ? [{ id: 'settings', label: 'Settings', mark: 'gear', run: () => app.settings!(one) }] : []),
+          { id: 'share', label: one.shared ? 'Keep it to myself' : 'Share with everyone', mark: one.shared ? 'lock' : 'person', run: () => set(all.map((each) => (each.id === one.id ? { ...each, shared: !each.shared } : each))) },
           { kind: 'separator' },
-          { id: 'remove', label: 'Remove', danger: true, disabled: all.length <= 1, run: () => (set(all.filter((each) => each.id !== one.id)), setAt(all.find((each) => each.id !== one.id)!.id)) },
+          { id: 'remove', label: 'Remove', mark: 'bin', danger: true, disabled: all.length <= 1, run: () => (set(all.filter((each) => each.id !== one.id)), setAt(all.find((each) => each.id !== one.id)!.id)) },
+          { kind: 'separator' },
+          { kind: 'heading', id: 'who', label: seenBy(one), note: true },
         ];
+        return app?.lines ? [...app.lines(one, kit)] : kit;
       },
     });
     // As icons, + adds a view of a layout chosen.
@@ -526,7 +557,7 @@ export function TableViews({ app, source, label, views: given, onViews, onOpen, 
       <>
         <ViewTabs
           label={label}
-          tabs={views.map((one) => ({ id: one.id, name: one.name, icon: iconOf(one) }))}
+          tabs={views.map((one) => ({ id: one.id, name: one.name, icon: iconOf(one), after: one.shared ? undefined : OWN_VIEW }))}
           at={view.id}
           onPick={setAt}
           menu={menus.view}

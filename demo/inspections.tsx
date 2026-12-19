@@ -161,6 +161,7 @@ function Inspections({ app, source }: { app: MoonGlass; source: TableSource }) {
           { id: 'template', label: 'From a template…', run: () => app.toasts.add('An inspection from a template') },
         ]}
         editing={editing}
+        viewMenu={{ copyLink: (view) => app.toasts.add(`Link to ${view.name} copied`), settings: (view) => app.toasts.add(`Settings of ${view.name}`) }}
         onShown={(view) => ((shownView.current = view), ((window as unknown as { moonglassInspectionsShown: string }).moonglassInspectionsShown = `${view.name}:${view.filter?.rules.length ?? 0}`))}
         onOpen={(row) => app.toasts.add(`${row.title}`)}
         bodies={{ form: { name: 'Form', says: 'Questions others answer to add a row.', icon: <Glyph name="form" />, draw: () => <AskForm source={source} app={app} /> } }}

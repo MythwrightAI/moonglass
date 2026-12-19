@@ -4,7 +4,9 @@
 // (Follow pressed by the keys, the gear's menu by the keys); the views as tabs with their layout's icons and no word of
 // sharing, + adding a view of a layout chosen from its menu, a view's layout from its tab's menu, Filter, Sort and the
 // magnifier's search as icons, New as the primary button; two tables drawn at once each answering its own menus; and the
-// board's head with its tabs and tools narrowing the cards. Its shots `head-compact` and `view-kinds` are held to baselines.
+// board's head with its tabs and tools narrowing the cards. A lock after the name of a view only its maker sees, gone as it is shared
+// and back, and a view's menu measured on the classic client's: 228 px wide, a line of 28 px with its sign, Copy link and Settings the
+// app's, who sees it at the foot (moonglass-238). Its shots `head-compact`, `view-kinds` and `view-menu` are held to baselines.
 //
 //   node test/heads.mjs [address] [--accept]   the address defaults to http://127.0.0.1:7791 (./serve first)
 
@@ -236,6 +238,46 @@ try {
   const tunedLine = await quietLine();
   await page.evaluate(() => window.moonglassDemo.app.tokens.apply({ 'page-quiet-line': 0 }));
   said(usualLine === '12px' && tunedLine === '18px' && (await quietLine()) === '12px', `the quiet words on a line as tall as they are (${usualLine}), on 18 px by a token (${tunedLine}), and back`);
+
+  // A view's menu, and who sees the view (moonglass-238).
+  const viewTab = (name) => `${view} .mg-viewtab:has(.mg-viewtab-name:text-is("${name}"))`;
+  const locks = () => page.evaluate((view) => [...document.querySelectorAll(`${view} .mg-viewtab`)].filter((one) => one.querySelector('.mg-viewtab-after [aria-label="only you see it"] svg')).map((one) => one.querySelector('.mg-viewtab-name').textContent).join(), view);
+  const openOn = async (name) => {
+    await page.click(viewTab(name), { button: 'right' });
+    await waitMenu();
+    await page.waitForFunction(() => document.querySelector('.mg-menu-layer')?.dataset.presence === 'shown', null, { timeout: 3000 }).catch(() => {});
+  };
+  const own = await locks();
+  const lock = await page.evaluate((view) => { const b = document.querySelector(`${view} .mg-viewtab-after svg`).getBoundingClientRect(); return [b.width, b.height].join(); }, view);
+  await openOn('Due');
+  const menuLaid = await page.evaluate(() => {
+    const menu = document.querySelector('.mg-menu-layer .mg-menu');
+    const lines = [...menu.querySelectorAll('.mg-menu-item')];
+    const left = menu.getBoundingClientRect().left;
+    return { wide: menu.getBoundingClientRect().width, tall: [...new Set(lines.map((one) => Math.round(one.getBoundingClientRect().height)))].join(), signs: lines.every((one) => one.querySelector('.mg-menu-mark svg')), words: Math.round(lines[0].querySelector('.mg-menu-label').getBoundingClientRect().left - left), foot: menu.querySelector('.mg-menu-note')?.textContent };
+  });
+  const lines = await menuItems();
+  await page.mouse.move(2, 2);
+  await pictures.look(page, 'view-menu', { clip: await page.locator('.mg-menu-layer .mg-menu').boundingBox() });
+  said(own === 'Due,List 5' && lock === '12,12', `a view only its maker sees has a lock after its name, 12 px, and no other has (${own})`);
+  said(menuLaid.wide === 228 && menuLaid.tall === '28' && menuLaid.signs && menuLaid.words === 43 && lines.slice(-6).join() === 'Rename,Duplicate,Copy link,Settings,Share with everyone,Remove' && menuLaid.foot === 'Only you see this view.', `its menu is ${menuLaid.wide} px wide, each line with its sign, and says who sees it (${lines.join(', ')}; ${menuLaid.foot})`);
+  await page.click('.mg-menu-item:has-text("Copy link")');
+  await menuGone();
+  const linked = await page.waitForSelector('.mg-toast-text:text-is("Link to Due copied")', { timeout: 3000 }).then(() => true, () => false);
+  await openOn('Due');
+  await page.click('.mg-menu-item:has-text("Settings")');
+  await menuGone();
+  const opened = await page.waitForSelector('.mg-toast-text:text-is("Settings of Due")', { timeout: 3000 }).then(() => true, () => false);
+  said(linked && opened, 'Copy link and Settings are told to the app, with the view');
+  await openOn('Due');
+  await page.click('.mg-menu-item:has-text("Share with everyone")');
+  await menuGone();
+  const sharedNow = await locks();
+  await openOn('Due');
+  const foot = await page.locator('.mg-menu-layer .mg-menu-note').textContent();
+  await page.click('.mg-menu-item:has-text("Keep it to myself")');
+  await menuGone();
+  said(sharedNow === 'List 5' && foot === 'Shared: everybody who may read this table sees this view.' && (await locks()) === 'Due,List 5', `shared, its lock goes, and kept to oneself it is back (${foot})`);
 
   // Two tables drawn at once: the Orders' column menu is the Orders', with Inspections drawn after it.
   await page.keyboard.press('Alt+8');
