@@ -172,6 +172,8 @@ try {
   const first = () => page.evaluate((view) => document.querySelector(`${view} .mg-table .mg-row[aria-rowindex="2"] [role="gridcell"]`)?.textContent, view);
   await page.locator(`${view} .mg-viewtools [aria-label="Sort"]`).click();
   await page.waitForSelector(`${pick} .mg-find-offer`);
+  // The box to type in has the keyboard a frame later, and until then the keys are the button's.
+  await page.waitForFunction((pick) => document.activeElement === document.querySelector(`${pick} .mg-find-offers-box`), pick, { timeout: 3000 }).catch(() => {});
   const sorts = await page.evaluate((pick) => [...document.querySelectorAll(`${pick} .mg-find-offer-title`)].map((one) => one.textContent), pick);
   await page.keyboard.press('ArrowDown');
   await page.keyboard.press('Enter');
