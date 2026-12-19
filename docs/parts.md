@@ -1511,6 +1511,9 @@ Handbook (Alt+A) and Faces (from the palette).
 - A list's columns give way (`gives`, moonglass-248): with less room than they take (a panel opened beside it) each draws closer by its share
   of what it can spare, down to its field's `least` (96 px, the first 160); one made wider by hand stays so. Where even that does not fit
   they are scrolled and the row's menu stays at the edge. An app's own cell cuts its words with the class `mg-cell-words`.
+  A field can give a `compact` width to use as soon as the full columns no longer fit. For example, Agents uses
+  247, 200 and 271 px with `compact` widths of 160, 129 and 175 px before Permissions (180 px). If those still
+  do not fit, the columns give way from there down to `least`.
 - `<Badge look="stands" tone="warn">idle · 31m ago</Badge>` in such a cell: a dot in its tone before quiet words, cut where it is narrow.
 - Each option alone: `numbers`, `heads`, `lead`, `fill`, `lined`, `ruled`, `rowHeight`, `bands`. A foot's + begins the
   New row where the source adds rows, or runs the app's `onAdd`.

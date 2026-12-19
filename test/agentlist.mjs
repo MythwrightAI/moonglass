@@ -2,7 +2,7 @@
 // the columns closer with every one and the ⋯ in sight and nothing to scroll, words too long ending in three dots; a column pulled
 // wider kept as it was made; in less room than they need at their narrowest scrolled, the ⋯ still at the edge over what passes under
 // it; wide again as before; how each stands a dot 7 px in its tone 8 px before quiet words; a row 53.4 px with a line of words under
-// it. The shots `agents-wide`, `agents-beside` and `agents-beside-light`.
+// it. The shots `agents-wide`, `agents-open`, `agents-beside` and `agents-beside-light`.
 //
 //   node test/agentlist.mjs [address] [--accept]   the address defaults to http://127.0.0.1:7791 (./serve first)
 
@@ -30,7 +30,7 @@ try {
     const app = window.moonglassDemo.app;
     app.menus.add({ id: 'check.agent', title: 'Agent', items: () => [{ id: 'stop', label: 'Stop it', run: () => {} }] });
     const rows = [['shop-architect-1', 'an architect · team row architect ×1', 'idle · 31m ago', 'warn'], ['shop-worker-1', 'a worker · team row worker ×1', 'working on a card with a long name', 'good']].map(([agent, team, now, tone]) => ({ agent, team, on: 'Built-in assistant', now, tone, may: 'the usual' }));
-    const source = { fields: [{ id: 'agent', name: 'Agent', width: 247 }, { id: 'on', name: 'Runs on', width: 200 }, { id: 'now', name: 'Now', width: 271 }, { id: 'may', name: 'Permissions', width: 180 }], count: () => rows.length, read: (from, to) => rows.slice(from, to), stands: () => 'here' };
+    const source = { fields: [{ id: 'agent', name: 'Agent', width: 247, compact: 160 }, { id: 'on', name: 'Runs on', width: 200, compact: 129 }, { id: 'now', name: 'Now', width: 271, compact: 175 }, { id: 'may', name: 'Permissions', width: 180 }], count: () => rows.length, read: (from, to) => rows.slice(from, to), stands: () => 'here' };
     const box = document.body.appendChild(Object.assign(document.createElement('div'), { id: 'check-agents' }));
     box.style.cssText = 'position:fixed;left:40px;top:40px;width:1064px;z-index:60;background:var(--mg-bg)';
     preact.render(h(kit.Panel, { title: 'Agents', children: h('div', { style: 'position:relative;height:160px', children: h(kit.TableView, {
@@ -66,6 +66,12 @@ try {
     return { width: s.width, height: s.height, apart: words.getBoundingClientRect().x - one.getBoundingClientRect().x - parseFloat(s.width), quiet: getComputedStyle(words).color === dim && getComputedStyle(words).fontWeight === '400', toned: s.backgroundColor !== dim };
   }, box);
   said(dot.width === '7px' && dot.height === '7px' && near(dot.apart, 8) && dot.quiet && dot.toned, `how one stands is a dot ${dot.width} in its tone, ${dot.apart.toFixed(1)} px before quiet words`);
+
+  await wide(704);
+  const open = await seen();
+  said(open.widths.slice(0, 3).join() === '160,129,175' && open.over <= 0 && open.pressed && open.right <= open.more && open.more <= open.edge,
+    `at 704 px the columns before Permissions match the classic (${open.widths.slice(0, 3).join(', ')} px), with the menu in sight`);
+  await pictures.look(page, 'agents-open', { clip: await page.locator(box).boundingBox() });
 
   await wide(664);
   const beside = await seen();

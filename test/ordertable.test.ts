@@ -70,6 +70,22 @@ test('a list’s columns draw closer before any is out of sight, none under its 
   assert.deepEqual([TABLE_LOOKS.list.gives, TABLE_LOOKS.grid.gives, TABLE_LOOKS.sheet.gives], [true, false, false]);
 });
 
+test('compact widths put Permissions in its classic place beside the panel and still give way below it (moonglass-255)', () => {
+  const fields = [
+    { id: 'agent', name: 'Agent', width: 247, compact: 160 },
+    { id: 'on', name: 'Runs on', width: 200, compact: 129 },
+    { id: 'now', name: 'Now', width: 271, compact: 175 },
+    { id: 'may', name: 'Permissions', width: 180 },
+  ];
+  const usual = { first: 140, rest: 140 };
+  // A panel takes two pixels for its borders and the menu takes 36.
+  assert.deepEqual(layWidths(fields, {}, usual, 1026).widths, [247, 200, 271, 180]);
+  assert.deepEqual(layWidths(fields, {}, usual, 666), { widths: [160, 129, 175, 180], over: false });
+  assert.deepEqual(layWidths(fields, {}, usual, 626), { widths: [160, 125, 167, 172], over: false });
+  assert.deepEqual(layWidths(fields, { on: 150 }, usual, 666).widths, [160, 150, 175, 180]);
+  assert.deepEqual(layWidths(fields, {}, usual, 400), { widths: [160, 96, 96, 96], over: true });
+});
+
 test('words longer than their column end in three dots, in a cell and a head', () => {
   const rule = /\.mg-cell-words \{([^}]*)\}/.exec(sheet('table.css'))?.[1] ?? '';
   for (const one of [/min-width:\s*0/, /overflow:\s*hidden/, /text-overflow:\s*ellipsis/]) assert.match(rule, one);

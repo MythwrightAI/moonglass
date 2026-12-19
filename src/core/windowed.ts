@@ -18,6 +18,8 @@ export interface Field {
   width?: number;
   /** The narrowest it goes where its table's columns give way (`gives`, moonglass-248): 96 px, the first 160, where none is said. */
   least?: number;
+  /** Preferred width when the full columns do not fit. Still gives way down to `least`. */
+  compact?: number;
   /** `text` where none is said. */
   kind?: FieldKind;
   /** Whether a person may change its cells, where the source takes changes (`change`); not where none is said. */
@@ -121,12 +123,15 @@ export function columnWidths(fields: readonly Field[], made: Readonly<Record<str
  */
 export function layWidths(fields: readonly Field[], made: Readonly<Record<string, number>>, usual: UsualWidths, room: number): { widths: number[]; over: boolean } {
   const full = columnWidths(fields, made, usual);
-  const lacks = full.reduce((sum, one) => sum + one, 0) - room;
-  if (lacks <= 0) return { widths: full, over: false };
-  const spare = full.map((one, at) => (made[fields[at]!.id] === undefined ? Math.max(0, one - (fields[at]!.least ?? (at === 0 ? 160 : 96))) : 0));
+  if (full.reduce((sum, one) => sum + one, 0) <= room) return { widths: full, over: false };
+  const minimum = fields.map((field, at) => made[field.id] ?? field.least ?? (at === 0 ? 160 : 96));
+  const widths = full.map((one, at) => Math.min(one, Math.max(minimum[at]!, fields[at]!.compact ?? one)));
+  const lacks = widths.reduce((sum, one) => sum + one, 0) - room;
+  if (lacks <= 0) return { widths, over: false };
+  const spare = widths.map((one, at) => Math.max(0, one - minimum[at]!));
   const all = spare.reduce((sum, one) => sum + one, 0);
-  if (all <= lacks) return { widths: full.map((one, at) => one - spare[at]!), over: all < lacks };
-  return { widths: full.map((one, at) => Math.floor(one - (spare[at]! * lacks) / all)), over: false };
+  if (all <= lacks) return { widths: widths.map((one, at) => one - spare[at]!), over: all < lacks };
+  return { widths: widths.map((one, at) => Math.floor(one - (spare[at]! * lacks) / all)), over: false };
 }
 
 /** Column widths after the edge of column `index` is dragged `dx` pixels, none narrower than `least`. */

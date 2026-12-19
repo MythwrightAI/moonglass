@@ -348,7 +348,7 @@ const SCENES = {
     menu(['Write to it', 'Stop it']);
     page(() => {
       const rows = [['Line keeper', 'This computer', 'working · 2m', 'the usual'], ['Night watch', 'This computer', 'idle · 31m ago', 'the usual'], ['Painter', 'Ana’s computer', 'idle · 1h ago', 'asks first']].map(([name, on, now, may]) => ({ name, on, now, may }));
-      const source = { fields: [['name', 'Agent', 220], ['on', 'Runs on', 200], ['now', 'Now', 200], ['may', 'Permissions', 170]].map(([id, name, width]) => ({ id, name, width })), count: () => rows.length, read: (from, to) => rows.slice(from, to), stands: () => 'here' };
+      const source = { fields: [['name', 'Agent', 247, 160], ['on', 'Runs on', 200, 129], ['now', 'Now', 271, 175], ['may', 'Permissions', 180]].map(([id, name, width, compact]) => ({ id, name, width, compact })), count: () => rows.length, read: (from, to) => rows.slice(from, to), stands: () => 'here' };
       return H('div', { style: 'position:relative;flex:1;min-height:0' }, H(kit.TableView, { source, label: 'Agents', look: 'list', rowKey: (row) => row.name, rowMenu: 'try.menu' }));
     }, 620);
   },
