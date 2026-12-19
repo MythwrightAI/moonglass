@@ -92,6 +92,24 @@ try {
   await page.waitForSelector('.mg-toast:has-text("opened beside the channel")');
   const viewer = await page.evaluate(() => Boolean(document.querySelector('.mg-viewer')));
   said(!viewer, "a project's file pressed is opened the app's way, beside the channel, and the viewer stays shut");
+  // Send Escape as soon as the viewer mounts, before the browser paints its first frame.
+  const chip = page.locator(`${body} [data-demo-files] .mg-attachment-open[aria-label="View booth-notes.txt"]`);
+  const immediate = await chip.evaluate(async (button) => {
+    const panel = button.closest('.demo-cardparts');
+    let escaped = false;
+    const onKey = (event) => { if (event.key === 'Escape') escaped = true; };
+    panel.addEventListener('keydown', onKey);
+    button.focus();
+    button.click();
+    await Promise.resolve();
+    const focused = Boolean(document.activeElement.closest('.mg-viewer'));
+    document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+    panel.removeEventListener('keydown', onKey);
+    await Promise.resolve();
+    return { focused, escaped, returned: document.activeElement === button && panel.isConnected };
+  });
+  said(immediate.focused && !immediate.escaped && immediate.returned, `Escape before paint closes the file and returns to the card without reaching it (${JSON.stringify(immediate)})`);
+  await page.waitForSelector('.mg-viewer', { state: 'detached', timeout: 3000 });
   await page.click(`${body} [data-demo-files] li:has(.mg-attachment-name:text-is("seal-spec.md")) .mg-attachment-act`);
   await page.waitForFunction((body) => [...document.querySelectorAll(`${body} [data-demo-files] .mg-attachment-note`)].some((one) => one.textContent === 'body-line/files/seal-spec.md'), body);
   // By the keys: Tab from the chip to its act, Enter.
