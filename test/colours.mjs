@@ -20,7 +20,8 @@ try {
   const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, colorScheme: 'dark' });
   const errors = [];
   page.on('pageerror', (error) => errors.push(error.message));
-  await page.goto(`${address}/?still&tier=full`);
+  // On the page's ground, as the classic's tables stand and as its colours were measured.
+  await page.goto(`${address}/?still&tier=full&ground=page`);
   await waitForBadge(page, '.line-badge');
   await page.evaluate(() => document.activeElement?.blur());
   const palette = async (name) => {
@@ -78,7 +79,8 @@ try {
     const row = await boxOf('Order 1004', null);
     const both = await boxOf('Order 1004', 3);
     const y = paid.top + 4;
-    const drawn = { bar: await pixelAt(Math.ceil(paid.left) + 0.5, y), past: await pixelAt(Math.ceil(paid.left) + 4, y), ground: await pixelAt(paid.right - 6, y), start: await pixelAt(row.left + 3, row.top + 5), over: await pixelAt(both.right - 6, both.top + 5) };
+    // The last column passes the panel's edge, where it fades: read clear of that.
+    const drawn = { bar: await pixelAt(Math.ceil(paid.left) + 0.5, y), past: await pixelAt(Math.ceil(paid.left) + 4, y), ground: await pixelAt(paid.right - 6, y), start: await pixelAt(row.left + 3, row.top + 5), over: await pixelAt(both.left + 50, both.top + 5) };
     if (look === 'dark') said(near(drawn.bar, [0x3a, 0x7a, 0x5a]) && near(drawn.ground, [0x17, 0x27, 0x1f]) && near(drawn.start, [0x2e, 0x17, 0x18]), `in the classic's colours: a cell's bar ${hex(drawn.bar)} and ground ${hex(drawn.ground)}, a row's ${hex(drawn.start)} from its very start`);
     said(near(drawn.past, drawn.ground) && near(drawn.over, drawn.ground), `${look}: the bar is thin, and a cell in a coloured row has its own colour alone (${hex(drawn.over)})`);
     if (look === 'light') await page.evaluate(() => document.documentElement.removeAttribute('data-light'));
