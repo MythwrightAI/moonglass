@@ -241,7 +241,7 @@ export { ICON_PICK, ICON_TINTS, iconCalled, iconPickSize, iconsFound, iconWritte
 export type { IconEntry, PageIconSaid } from '../core/iconpick.ts';
 export { PillBox } from './pillbox.tsx';
 export type { PillBoxProps } from './pillbox.tsx';
-export { pillAdded, pillMaking, pillMoved, pillsBegun, pillsChosen, pillsMatching, pillsOffered, pillToggled } from '../core/pillbox.ts';
+export { pillAdded, pillMaking, pillMoved, pillsBegun, pillsChosen, pillsMatching, pillsOffered, pillsTyped, pillToggled } from '../core/pillbox.ts';
 export type { Pills } from '../core/pillbox.ts';
 export type { SettingsLinesProps } from './lines.tsx';
 export { lineAtFirst, lineSaid, lineStep, linesOf as settingLinesOf, pressable as linePressable } from '../core/lines.ts';
@@ -298,7 +298,7 @@ export type { BoardCard, BoardColumn, BoardSource, Spot } from '../core/board.ts
 export { DRAG_FROM, dragging, dropIndex, listAt, moveItem, reorderKey } from '../core/drag.ts';
 export type { Choice } from './fields.tsx';
 export { addDays, addMonths, alphaKept, colourStep, colourWritten, dateStep, dayOf, hexOf, hsvOf, monthGrid, offered, partsOf, readColour, readColourAlpha, readDay, rgbOf, tagKey } from '../core/field.ts';
-export type { SeenColour } from '../core/field.ts';
+export type { SeenColour, TypedWords } from '../core/field.ts';
 export type { Day, Hsv, Rgb } from '../core/field.ts';
 export { choosable, headingFor, labelOf, menuPlace, menuStep, Menus, submenuPlace, typeahead } from '../core/menu.ts';
 export type { MenuHead, MenuItem, MenuLook, MenuSpec, Opened } from '../core/menu.ts';

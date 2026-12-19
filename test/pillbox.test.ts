@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { pillAdded, pillMaking, pillMoved, pillsBegun, pillsChosen, pillsMatching, pillsOffered, pillToggled } from '../src/core/pillbox.ts';
+import { pillAdded, pillMaking, pillMoved, pillsBegun, pillsChosen, pillsMatching, pillsOffered, pillsTyped, pillToggled } from '../src/core/pillbox.ts';
 
 const columns = pillsBegun(['Backlog', 'Ready', 'Doing', 'Done']);
 
@@ -23,6 +23,14 @@ test('a word typed that is no option is offered to be made, and made after the r
   assert.deepEqual(pillsChosen(pillAdded(columns, 'Review')), ['Backlog', 'Ready', 'Doing', 'Done', 'Review']);
   assert.deepEqual(pillAdded(columns, 'Ready'), columns);
   assert.deepEqual(pillsChosen(pillAdded(pillToggled(columns, 'Ready'), 'Ready')), ['Backlog', 'Ready', 'Doing', 'Done']);
+});
+
+test('what stands typed is chosen as it is written: the option of that name in any case, one made where the box makes them, else none (moonglass-230)', () => {
+  const ready = pillToggled(columns, 'Ready');
+  assert.deepEqual(pillsChosen(pillsTyped(ready, ' ready ', false)!), ['Backlog', 'Ready', 'Doing', 'Done'], 'in any case');
+  assert.equal(pillsTyped(columns, 'Ready', false), columns, 'one chosen already is not let go, as a press on it would');
+  assert.equal(pillsTyped(columns, 'Do', false), null, 'never one that only holds the words');
+  assert.deepEqual(pillsChosen(pillsTyped(columns, 'Do', true)!), ['Backlog', 'Ready', 'Doing', 'Done', 'Do']);
 });
 
 test('moving an option moves what is chosen with it', () => {

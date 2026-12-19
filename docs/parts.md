@@ -1156,6 +1156,9 @@ outlines, from the palette.
 
 - Decision 0114, gap 119: Mythwright's small dialog (420 px, no head bar, 22 px in), the board's columns as an ordered
   box of pills, System's Version's lines (28.85 px with one line of words).
+- `onTyped` (moonglass-230), of a `PillBox` and a `TagBox`: what stands typed and is no tag yet, or null. An Apply or a Save asks it, so that
+  no word is lost: `const added = typed ? await typed.add() : { tags, refused: null }; if (added.refused) return;` and goes on with
+  `added.tags`, what it holds itself being those of the last draw.
 - `PillBox` keeps one let go as an option, unticked, to be chosen again; a sentence the app answers is said under it
   and the change put back.
 

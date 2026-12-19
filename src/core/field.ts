@@ -192,6 +192,16 @@ export function colourStep(colour: Hsv, key: string, shift = false): Hsv | null 
 }
 
 /**
+ * Words that stand in a box of tags and are no tag yet (moonglass-230), told the app as they are typed, so that its Apply neither loses
+ * them nor has to look for them. `add` makes a tag of them as Enter would: `tags` is all there are then, `refused` why they are none, and
+ * the words refused stay in the box.
+ */
+export interface TypedWords {
+  words: string;
+  add: () => Promise<{ tags: string[]; refused: string | null }>;
+}
+
+/**
  * What a key does in a tag box with `words` typed after `tags`: Enter or a comma adds the words (trimmed, once only);
  * Backspace with nothing typed takes the last tag away. Null where the key is the field's own.
  */

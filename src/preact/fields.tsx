@@ -11,7 +11,7 @@ import { cloneElement, Fragment, toChildArray } from 'preact';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import type { TagFace } from '../core/cardtag.ts';
 import { faceNamed, offeredFaces } from '../core/cardtag.ts';
-import type { Day } from '../core/field.ts';
+import type { Day, TypedWords } from '../core/field.ts';
 import { colourWritten, dateStep, hexOf, monthGrid, offered, partsOf, readColourAlpha, readDay, tagKey } from '../core/field.ts';
 import { focusLater } from '../core/keyboard.ts';
 import { CardTag, FaceParts } from './cardtag.tsx';
@@ -166,6 +166,18 @@ export function FieldGroup({ legend, disabled = false, look = 'boxed', children 
       {children}
     </fieldset>
   );
+}
+
+/** Tells the app what stands typed in a box of tags, as it changes, and that nothing does once the box is gone (moonglass-230). */
+export function useTyped(words: string, onTyped: ((typed: TypedWords | null) => void) | undefined, add: TypedWords['add']): void {
+  // The tags and the words it adds are those of the last draw, however long the app has held it.
+  const adding = useRef(add);
+  adding.current = add;
+  const tell = useRef(onTyped);
+  tell.current = onTyped;
+  const standing = words.trim();
+  useLayoutEffect(() => tell.current?.(standing ? { words: standing, add: () => adding.current() } : null), [standing]);
+  useEffect(() => () => tell.current?.(null), []);
 }
 
 /** What holds a fixed element in place of the window: the nearest element round it that makes a box for it. */
@@ -324,7 +336,7 @@ export function Select<T extends string>({ value, options, onChange, label, id, 
  * takes. Words typed that name none are handed over as they are, for the app to make one of.
  * @also labels, keywords, chips, recipients, parent and children, linked cards, subtasks
  */
-export function TagBox({ tags, onChange, all = [], label, placeholder = 'Add a tag', id, look, kinds, none, face, onOpen, most, ...rest }: { tags: readonly string[]; onChange: (tags: string[]) => void; all?: readonly string[]; label: string; placeholder?: string; id?: string; 'aria-describedby'?: string; 'aria-invalid'?: boolean; look?: 'people'; kinds?: (tag: string) => string | null | undefined; none?: string; face?: (tag: string) => TagFace | null | undefined; onOpen?: (tag: string) => void; most?: number }) {
+export function TagBox({ tags, onChange, all = [], label, placeholder = 'Add a tag', id, look, kinds, none, face, onOpen, most, onTyped, ...rest }: { tags: readonly string[]; /** Told the tags there are now; a sentence answered refuses one typed or chosen, and its words stay (said in the `Field`'s `problem`). */ onChange: (tags: string[]) => string | null | void; /** Told what stands typed and is no tag yet, so that it is not lost when a form is sent; null where nothing does. */ onTyped?: (typed: TypedWords | null) => void; all?: readonly string[]; label: string; placeholder?: string; id?: string; 'aria-describedby'?: string; 'aria-invalid'?: boolean; look?: 'people'; kinds?: (tag: string) => string | null | undefined; none?: string; face?: (tag: string) => TagFace | null | undefined; onOpen?: (tag: string) => void; most?: number }) {
   const [words, setWords] = useState('');
   const [at, setAt] = useState(-1);
   const [open, setOpen] = useState(false);
@@ -337,13 +349,28 @@ export function TagBox({ tags, onChange, all = [], label, placeholder = 'Add a t
   // Its line gone as it is full, the keyboard is on what takes the last off.
   const kept = (count: number) => void (most !== undefined && count >= most && focusLater(() => [...(box.current?.querySelectorAll<HTMLElement>('.mg-card-tag-off, .mg-tag button') ?? [])].at(-1)));
   const listId = `${id ?? label}-offers`;
+  /** The tags as they would be with one more: kept by the app, or why not. */
+  const ask = (next: readonly string[]): string | null => {
+    if (next.length === tags.length) return null;
+    const answer = onChange([...next]);
+    if (typeof answer === 'string' && answer) return answer;
+    kept(next.length);
+    return null;
+  };
   const add = (tag: string) => {
     const next = tagKey(tags, tag, 'Enter');
-    if (next) onChange(next.tags);
-    if (next) kept(next.tags.length);
+    if (next && ask(next.tags)) return;
     setWords('');
     setAt(-1);
   };
+  /** What stands typed as Enter reads it: a title typed whole is the thing it names. */
+  const meant = () => (faceOf && faceNamed(all, words, faceOf)) || words;
+  useTyped(words, onTyped, async () => {
+    const next = tagKey(tags, meant(), 'Enter');
+    const refused = next && ask(next.tags);
+    if (!refused) (setWords(''), setAt(-1));
+    return { tags: [...(refused || !next ? tags : next.tags)], refused: refused || null };
+  });
   const onKeyDown = (event: KeyboardEvent) => {
     if (open && offers.length && (event.key === 'ArrowDown' || event.key === 'ArrowUp')) {
       event.preventDefault();
@@ -353,10 +380,10 @@ export function TagBox({ tags, onChange, all = [], label, placeholder = 'Add a t
     if (event.key === 'Escape' && open && !people) return (event.preventDefault(), event.stopPropagation(), setOpen(false));
     // A title may have a comma in it; and one typed whole is the thing it names, not another made beside it.
     if (faceOf && event.key === ',') return;
-    const next = tagKey(tags, (event.key === 'Enter' && faceOf && faceNamed(all, words, faceOf)) || words, event.key);
+    const next = tagKey(tags, event.key === 'Enter' ? meant() : words, event.key);
     if (!next) return;
     event.preventDefault();
-    if (next.tags.length !== tags.length) (onChange(next.tags), kept(next.tags.length));
+    if (ask(next.tags)) return;
     setWords(next.words);
     setAt(-1);
   };

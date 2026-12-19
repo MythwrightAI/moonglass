@@ -43,6 +43,16 @@ export function pillAdded(pills: Pills, typed: string): Pills {
   return { options: [...pills.options, text], chosen: [...pills.chosen, text] };
 }
 
+/**
+ * What stands typed chosen as it is written (moonglass-230): the option of that name, in any case; or one made of it where the box makes
+ * them. Null where there is none of that name: never one that only holds the words, which nobody picked.
+ */
+export function pillsTyped(pills: Pills, typed: string, makes: boolean): Pills | null {
+  const text = typed.trim();
+  const named = has(pills.options, text) ? text : pills.options.find((one) => one.toLowerCase() === text.toLowerCase());
+  return named !== undefined ? pillAdded(pills, named) : makes ? pillAdded(pills, text) : null;
+}
+
 /** The option at one place put at another, those between moving along. */
 export function pillMoved(pills: Pills, from: number, to: number): Pills {
   if (from < 0 || from >= pills.options.length || from === to) return pills;

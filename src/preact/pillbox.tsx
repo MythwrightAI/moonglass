@@ -11,12 +11,13 @@
 
 import { useEffect, useRef, useState } from 'preact/hooks';
 import type { Pills } from '../core/pillbox.ts';
-import { pillAdded, pillMaking, pillMoved, pillsBegun, pillsChosen, pillsMatching, pillsOffered, pillToggled } from '../core/pillbox.ts';
+import type { TypedWords } from '../core/field.ts';
+import { pillAdded, pillMaking, pillMoved, pillsBegun, pillsChosen, pillsMatching, pillsOffered, pillsTyped, pillToggled } from '../core/pillbox.ts';
 import { reorderKey } from '../core/drag.ts';
 import { offerStep } from '../core/offers.ts';
 import { tagTone } from '../core/tone.ts';
 import { tooltip } from '../core/tooltip.ts';
-import { Popover } from './fields.tsx';
+import { Popover, useTyped } from './fields.tsx';
 import { OnBody } from './onbody.tsx';
 
 /** What a change is answered with: a sentence refusing it, or nothing. */
@@ -43,6 +44,11 @@ export interface PillBoxProps {
   focused?: boolean;
   /** What is chosen now, in order: the app keeps it, or answers with a sentence why not. */
   onChange: (chosen: string[]) => Answer | Promise<Answer>;
+  /**
+   * Told what stands typed and is not chosen yet, null where nothing does (moonglass-230): with it the words stay as the box is left, for
+   * the app's Apply to add (`add`) or ask about. Without it they go as the box is left, as ever.
+   */
+  onTyped?: (typed: TypedWords | null) => void;
 }
 
 let made = 0;
@@ -65,7 +71,7 @@ function Tag({ word, onRemove }: { word: string; onRemove?: () => void }) {
  * Several things chosen in a box as tags and put in order, others found or made by typing.
  * @also reorder, put in order by dragging, columns chosen, multi select, ranking
  */
-export function PillBox({ label, chosen, options = [], makes = false, ordered = false, hint, note, placeholder, focused = false, onChange }: PillBoxProps) {
+export function PillBox({ label, chosen, options = [], makes = false, ordered = false, hint, note, placeholder, focused = false, onChange, onTyped }: PillBoxProps) {
   const id = useRef(`mg-pillbox-${++made}`).current;
   const [pills, setPills] = useState<Pills>(() => pillsBegun(chosen, options));
   const [typed, setTyped] = useState('');
@@ -99,7 +105,8 @@ export function PillBox({ label, chosen, options = [], makes = false, ordered = 
     });
   }, [offered, given]);
 
-  const change = async (next: Pills) => {
+  /** Asks the app: null where it keeps the change, or its sentence, what was chosen back as it was. */
+  const change = async (next: Pills): Promise<string | null> => {
     const was = pills;
     setPills(next);
     setSaid(null);
@@ -107,8 +114,17 @@ export function PillBox({ label, chosen, options = [], makes = false, ordered = 
     if (typeof answer === 'string' && answer) {
       setPills(was);
       setSaid(answer);
+      return answer;
     }
+    return null;
   };
+  useTyped(typed, onTyped, async () => {
+    const next = pillsTyped(pills, typed, makes);
+    const refused = !next ? `Nothing here is called “${typed.trim()}”.` : next === pills ? null : await change(next);
+    if (!next) setSaid(refused);
+    if (!refused) (setTyped(''), setMarked(0));
+    return { tags: pillsChosen(refused || !next ? pills : next), refused };
+  });
   const shown = pillsMatching(pills, typed);
   const making = makes ? pillMaking(pills, typed) : null;
   const rows = shown.length + (making ? 1 : 0);
@@ -126,7 +142,8 @@ export function PillBox({ label, chosen, options = [], makes = false, ordered = 
     setTyped('');
   };
   const make = () => {
-    void change(pillAdded(pills, typed));
+    // Refused, the words are back to be put right, unless others were typed meanwhile.
+    void change(pillAdded(pills, typed)).then((refused) => refused && setTyped((now) => now || typed));
     setPointed(true);
     setTyped('');
     setMarked(pills.options.length);
@@ -233,8 +250,8 @@ export function PillBox({ label, chosen, options = [], makes = false, ordered = 
           spellcheck={false}
           autocomplete="off"
           onFocus={show}
-          onBlur={() => (setOpen(false), setTyped(''), setAimed(false), setPointed(false))}
-          onInput={(event) => (setTyped(event.currentTarget.value), setMarked(0), open || show())}
+          onBlur={() => (setOpen(false), onTyped || setTyped(''), setAimed(false), setPointed(false))}
+          onInput={(event) => (setTyped(event.currentTarget.value), setSaid(null), setMarked(0), open || show())}
           onKeyDown={onKeyDown}
         />
       </div>
