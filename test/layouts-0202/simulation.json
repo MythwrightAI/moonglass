@@ -1,0 +1,38 @@
+{
+  "template": "simulation",
+  "version": 1,
+  "dock": {
+    "root": {
+      "kind": "split",
+      "id": "s-mid",
+      "dir": "column",
+      "sizing": {
+        "secondPx": 260
+      },
+      "first": {
+        "kind": "group",
+        "id": "main",
+        "tabs": [
+          "stage"
+        ],
+        "active": "stage"
+      },
+      "second": {
+        "kind": "group",
+        "id": "below",
+        "tabs": [
+          "measures"
+        ],
+        "active": "measures"
+      }
+    },
+    "closed": [
+      {
+        "view": "parameters",
+        "group": "side",
+        "index": 0
+      }
+    ],
+    "next": 1
+  }
+}

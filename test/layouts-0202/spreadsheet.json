@@ -1,0 +1,38 @@
+{
+  "template": "spreadsheet",
+  "version": 1,
+  "dock": {
+    "root": {
+      "kind": "split",
+      "id": "s-main",
+      "dir": "row",
+      "sizing": {
+        "secondPx": 345
+      },
+      "first": {
+        "kind": "group",
+        "id": "main",
+        "tabs": [
+          "sheet"
+        ],
+        "active": "sheet"
+      },
+      "second": {
+        "kind": "group",
+        "id": "side",
+        "tabs": [
+          "format"
+        ],
+        "active": "format"
+      }
+    },
+    "closed": [
+      {
+        "view": "chart",
+        "group": "below",
+        "index": 0
+      }
+    ],
+    "next": 1
+  }
+}

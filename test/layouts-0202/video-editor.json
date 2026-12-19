@@ -1,0 +1,74 @@
+{
+  "template": "video-editor",
+  "version": 1,
+  "dock": {
+    "root": {
+      "kind": "split",
+      "id": "s-rows",
+      "dir": "column",
+      "sizing": {
+        "secondPx": 285
+      },
+      "first": {
+        "kind": "split",
+        "id": "s-top",
+        "dir": "row",
+        "sizing": {
+          "firstPx": 380
+        },
+        "first": {
+          "kind": "group",
+          "id": "browser",
+          "tabs": [
+            "media",
+            "effects"
+          ],
+          "active": "effects",
+          "shown": [
+            "media"
+          ]
+        },
+        "second": {
+          "kind": "split",
+          "id": "s-viewer",
+          "dir": "row",
+          "sizing": {
+            "secondPx": 320
+          },
+          "first": {
+            "kind": "group",
+            "id": "viewer",
+            "tabs": [
+              "preview"
+            ],
+            "active": "preview"
+          },
+          "second": {
+            "kind": "group",
+            "id": "side",
+            "tabs": [
+              "inspector"
+            ],
+            "active": "inspector"
+          }
+        }
+      },
+      "second": {
+        "kind": "group",
+        "id": "edit",
+        "tabs": [
+          "timeline"
+        ],
+        "active": "timeline"
+      }
+    },
+    "closed": [
+      {
+        "view": "meters",
+        "group": "levels",
+        "index": 0
+      }
+    ],
+    "next": 1
+  }
+}

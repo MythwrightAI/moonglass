@@ -1,0 +1,58 @@
+{
+  "template": "image-editor",
+  "version": 1,
+  "dock": {
+    "root": {
+      "kind": "split",
+      "id": "s-main",
+      "dir": "row",
+      "sizing": {
+        "secondPx": 370
+      },
+      "first": {
+        "kind": "group",
+        "id": "main",
+        "tabs": [
+          "canvas"
+        ],
+        "active": "canvas"
+      },
+      "second": {
+        "kind": "split",
+        "id": "s-side",
+        "dir": "column",
+        "sizing": {
+          "ratio": 0.52
+        },
+        "first": {
+          "kind": "group",
+          "id": "upper",
+          "tabs": [
+            "adjustments",
+            "properties"
+          ],
+          "active": "properties",
+          "shown": [
+            "adjustments"
+          ]
+        },
+        "second": {
+          "kind": "group",
+          "id": "lower",
+          "tabs": [
+            "layers"
+          ],
+          "active": "layers"
+        }
+      }
+    },
+    "closed": [
+      {
+        "view": "history",
+        "group": "lower",
+        "index": 1
+      }
+    ],
+    "next": 1
+  }
+}

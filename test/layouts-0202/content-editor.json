@@ -1,0 +1,54 @@
+{
+  "template": "content-editor",
+  "version": 1,
+  "dock": {
+    "root": {
+      "kind": "split",
+      "id": "c-main",
+      "dir": "row",
+      "sizing": {
+        "firstPx": 305
+      },
+      "first": {
+        "kind": "group",
+        "id": "left",
+        "tabs": [
+          "items"
+        ],
+        "active": "items"
+      },
+      "second": {
+        "kind": "split",
+        "id": "c-mid",
+        "dir": "column",
+        "sizing": {
+          "secondPx": 300
+        },
+        "first": {
+          "kind": "group",
+          "id": "main",
+          "tabs": [
+            "preview"
+          ],
+          "active": "preview"
+        },
+        "second": {
+          "kind": "group",
+          "id": "below",
+          "tabs": [
+            "fields"
+          ],
+          "active": "fields"
+        }
+      }
+    },
+    "closed": [
+      {
+        "view": "changes",
+        "group": "side",
+        "index": 0
+      }
+    ],
+    "next": 1
+  }
+}
