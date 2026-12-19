@@ -65,7 +65,10 @@ try {
   said(at.inside && small.inside && small.across === 2 && small.width >= 100, `a narrow panel has ${small.across} across, and in neither is one cut at the edge`);
   said(near(at.off[0], 22) && near(at.off[1], 3) && near(at.off[2], 3) && at.off[3] === '50%', `the × stands round over a picture's corner (${at.off.join(', ')})`);
   said(at.lines.join(', ') === 'gone.png, hand-over.txt, prices.csv', `a file, and a picture that does not come, is a line by its name (${at.lines.join(', ')})`);
-  await pictures.look(page, 'docs-pictures', { clip: await page.locator(wide).boundingBox() });
+  // As much of the panel as its page shows: under it stands the dock.
+  const all = await page.locator(wide).boundingBox();
+  const seen = await page.locator('.mg-view:not([hidden]):has([data-part="wide"])').boundingBox();
+  await pictures.look(page, 'docs-pictures', { clip: { ...all, height: Math.floor(Math.min(all.height, seen.y + seen.height - all.y)) } });
 
   await page.hover(`${wide} [data-line="booth"]`, { position: { x: 30, y: 60 } });
   await page.waitForSelector('.mg-tip:not([data-presence="leaving"])', { timeout: 3000 }).catch(() => {});
