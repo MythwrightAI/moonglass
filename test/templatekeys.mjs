@@ -2,7 +2,9 @@
 // To compare an older build, pass its address. All mismatches are reported before exit.
 import { launch } from '../src/check/browser.mjs';
 
-const address = process.argv[2] ?? 'http://127.0.0.1:7791';
+// --visibility runs only the image layer keyboard regression.
+const visibilityOnly = process.argv.includes('--visibility');
+const address = process.argv.slice(2).find(arg => arg !== '--visibility') ?? 'http://127.0.0.1:7791';
 const browser = await launch();
 console.log('Chromium', browser.version(), address);
 const fields = {
@@ -53,6 +55,54 @@ async function exercise(page, id) {
     console.log(pass ? 'ok' : 'DIFF', action, JSON.stringify({ ...result, state }));
   }
   const focused = locator => locator.evaluate(e => e === document.activeElement);
+  const field = find(fields[id]);
+  async function visibility() {
+    const rows = page.locator('.il-row');
+    const list = find('.il-list');
+    const selected = find('.il-row[aria-selected=true]');
+    const at = await rows.evaluateAll(items => items.findIndex(row => row.ariaSelected === 'true'));
+    const other = at === 0 ? 1 : at - 1;
+    const original = await selected.getAttribute('data-layer');
+    const states = () => rows.evaluateAll(items => items.map(row => row.querySelector('.il-eye').ariaPressed));
+    // 0.202 opened Rename on Enter here. Current builds must activate the eye.
+    for (const index of [at, other]) {
+      const target = index === at ? 'selected' : 'other';
+      const eye = rows.nth(index).locator('.il-eye');
+      await eye.focus();
+      for (const key of ['Space', 'Enter']) {
+        const before = await states();
+        const expected = before.with(index, String(before[index] === 'false'));
+        await press(key);
+        await frame();
+        const after = await states();
+        const rename = await field.isVisible();
+        await record(target + ' visibility ' + key, { before, after, rename },
+          !rename && await focused(eye) && await selected.getAttribute('data-layer') === original &&
+          after.join() === expected.join(), '', 1);
+        if (rename) await press('Escape');
+      }
+    }
+
+    await list.focus();
+    for (const index of [other, at]) {
+      const key = index === Math.max(at, other) ? 'ArrowDown' : 'ArrowUp';
+      await press(key);
+      await frame();
+      await record('Layers ' + key, await selected.innerText(),
+        await focused(list) && await rows.nth(index).getAttribute('aria-selected') === 'true');
+    }
+    await press('Enter');
+    await frame();
+    await record('Layers Enter', await field.inputValue(), await focused(field));
+    await press('Control+a');
+    await page.keyboard.type('Sky layer');
+    await press('Enter');
+    await frame();
+    const name = await selected.locator('.il-name').innerText();
+    await record('commit layer name', name, name === 'Sky layer' && !await field.isVisible());
+  }
+  if (visibilityOnly) return visibility();
+
   const edit = find('.tpl-menu-name:text-is("Edit")');
   const item = find('.tpl-menu-item');
   await edit.click();
@@ -71,7 +121,6 @@ async function exercise(page, id) {
   await record('Escape after Enter', 'closed', await focused(edit));
 
   if (image) await find('.il-row[aria-selected=true] .il-name').dblclick();
-  const field = find(fields[id]);
   await field.click();
   const original = await field.inputValue();
   await press('Control+a');
@@ -120,33 +169,26 @@ async function exercise(page, id) {
       sim ? 'sim.step' : video ? 'video.next-clip' : 'image.brush.bigger');
   }
 
-  const button = find(sim || video ? 'button[aria-label="Step forward"]' : image ? '.il-row[aria-selected=true] .il-eye' :
-    id === 'spreadsheet' ? '.sg-tool-bold' : 'button:text-is("As live")');
-  const state = async () => {
-    if (sim || video) return [await playing(), sim ? await step() : await timeline.inputValue()];
-    if (id === 'spreadsheet') return page.locator('.sg-cell[style*="font-weight: 700"]').count();
-    return button.evaluate(e => e.getAttribute('aria-pressed') ?? e.getAttribute('aria-checked') ?? e.className);
-  };
-  await button.focus();
-  if (!await focused(button)) throw Error('Button did not take focus');
-  const before = await state();
-  await press('Space');
-  await frame();
-  const after = await state();
-  const changed = sim || video
-    ? after[0] === 'false' && Math.abs(Number(after[1]) - Number(before[1]) - (sim ? 1 : 0.04)) < 1e-6
-    : id === 'spreadsheet' ? after === before + 6 : after === String(!image) && before === String(image);
-  await record('focused button Space', { before, after }, await focused(button) && changed,
-    id === 'spreadsheet' ? 'sheet.bold' : '', 1);
-
-  if (image) {
-    // Both versions intercept Enter at the containing Layers list. Capture this separately.
-    await press('Enter');
+  if (image) await visibility();
+  else {
+    const button = find(sim || video ? 'button[aria-label="Step forward"]' :
+      id === 'spreadsheet' ? '.sg-tool-bold' : 'button:text-is("As live")');
+    const state = async () => {
+      if (sim || video) return [await playing(), sim ? await step() : await timeline.inputValue()];
+      if (id === 'spreadsheet') return page.locator('.sg-cell[style*="font-weight: 700"]').count();
+      return button.evaluate(e => e.getAttribute('aria-pressed') ?? e.getAttribute('aria-checked') ?? e.className);
+    };
+    await button.focus();
+    if (!await focused(button)) throw Error('Button did not take focus');
+    const before = await state();
+    await press('Space');
     await frame();
-    const renamed = await field.isVisible();
-    await record(renamed ? 'visibility Enter (existing limitation)' : 'visibility Enter', await state(),
-      renamed ? await focused(field) && await state() === after : await focused(button) && await state() === before,
-      '', renamed ? 0 : 1);
+    const after = await state();
+    const changed = sim || video
+      ? after[0] === 'false' && Math.abs(Number(after[1]) - Number(before[1]) - (sim ? 1 : 0.04)) < 1e-6
+      : id === 'spreadsheet' ? after === before + 6 : after === 'true' && before === 'false';
+    await record('focused button Space', { before, after }, await focused(button) && changed,
+      id === 'spreadsheet' ? 'sheet.bold' : '', 1);
   }
 
   // Move focus after the menu mounts but before its deferred focus runs (moonglass-182).
@@ -164,7 +206,7 @@ async function exercise(page, id) {
 }
 
 try {
-  for (const id of Object.keys(fields)) {
+  for (const id of visibilityOnly ? ['image-editor'] : Object.keys(fields)) {
     const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
     page.setDefaultTimeout(3500);
     page.on('pageerror', error => { console.error(error); process.exitCode = 1; });

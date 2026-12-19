@@ -73,7 +73,7 @@ export function LayersView({ app, model }: { app: MoonGlass; model: ImageModel }
       const next = model.state.layers[Math.max(0, Math.min(model.state.layers.length - 1, at + step))];
       if (next) app.selection.select(`layer:${next.id}`, 'layers');
       event.preventDefault();
-    } else if (event.key === 'Enter' && active) {
+    } else if (event.key === 'Enter' && event.target === event.currentTarget && active) {
       setNaming(active.id);
       event.preventDefault();
     }
