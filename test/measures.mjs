@@ -124,6 +124,57 @@ try {
   await page.mouse.move(700, 1190);
   await pictures.look(page, 'chart-measures', { mask: ['.mg-topbar .mg-spark'] });
 
+  // Keep the window wide. The full report needs scrolling, even after wrapping.
+  const panel = page.locator(`${view} .mg-boxed[aria-label="Steps"]`);
+  const resize = async (width) => {
+    await panel.evaluate((box, width) => (box.style.width = width + 'px'), width);
+    await frame();
+  };
+  await resize(320);
+  const edges = () => panel.locator('table').evaluate(({ parentElement: box }) => ({
+    scroll: getComputedStyle(box).overflowX === 'auto' && box.scrollWidth > box.clientWidth,
+    fade: getComputedStyle(box).maskImage !== 'none',
+    left: box.hasAttribute('data-fade-left'),
+    right: box.hasAttribute('data-fade-right'),
+  }));
+  const start = await edges();
+  said(start.scroll && start.fade && start.right && !start.left, 'the full report scrolls inside its panel with a fade on the right');
+  await panel.locator('table').evaluate(({ parentElement: box }) => (box.scrollLeft = box.scrollWidth));
+  await frame();
+  const finish = await edges();
+  said(finish.fade && finish.left && !finish.right, 'at the end only the left edge fades');
+
+  // A shorter report with multi-word headings, descriptions and spaced figures.
+  await panel.locator('table').evaluate((table) => {
+    for (const [i, row] of [...table.rows].entries()) {
+      while (row.cells.length > 4) row.deleteCell(-1);
+      row.deleteCell(2);
+      row.cells[1].textContent = i ? 'Check the ' + row.cells[1].textContent + ' before the next shift' : 'Work to finish before the next shift';
+      row.cells[2].textContent = i ? row.cells[2].textContent + ' 000 kg' : 'Total mass';
+    }
+  });
+  for (const width of [240, 320, 480]) {
+    await resize(width);
+    const result = await panel.evaluate((box) => {
+      const table = box.querySelector('table');
+      const lines = (cell) => {
+        const range = document.createRange();
+        range.selectNodeContents(cell);
+        return [...range.getClientRects()];
+      };
+      const rows = [...table.tBodies[0].rows];
+      const numbers = rows.map((row) => lines(row.cells[2]));
+      return {
+        width: table.offsetWidth,
+        fits: box.scrollWidth === box.clientWidth && table.offsetWidth <= box.clientWidth,
+        wraps: lines(table.rows[0].cells[1]).length > 1 && lines(rows[0].cells[1]).length > 1,
+        aligned: numbers.every((rects) => rects.length === 1 && Math.abs(rects[0].right - numbers[0][0].right) < 0.5),
+      };
+    });
+    said(result.fits && (width === 480 || result.wraps) && !(await edges()).fade, `the ${result.width}px table fits at ${width}px, wrapping words as needed without a fade`);
+    said(result.aligned, `figures stay whole and aligned at ${width}px`);
+  }
+
   const left = await unreachable(page);
   said(left.length === 0, `every command has keys (${left.join(', ') || 'none left'})`);
   said(errors.length === 0, `no page errors (${errors.join('; ') || 'none'})`);

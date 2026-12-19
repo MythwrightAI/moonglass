@@ -7,6 +7,8 @@
 //     numeric: true, bar: true, said: (ms) => `${ms}ms` }]} />
 
 import type { ComponentChildren } from 'preact';
+import { useRef } from 'preact/hooks';
+import { useCutEdges } from './cutedges.ts';
 import { headGroups, sharesOf } from '../core/figures.ts';
 import type { Stands } from '../core/stands.ts';
 import { listShows } from '../core/stands.ts';
@@ -25,7 +27,7 @@ export interface FigureColumn {
   said?: (value: unknown, row: Readonly<Record<string, unknown>>) => ComponentChildren;
   /** Written quietly (a "none" in a count of failures). */
   quiet?: (value: unknown) => boolean;
-  /** Its words kept on one line where rows fit what they hold (`rowsAs`): a name, a date, a button. */
+  /** Its words kept on one line even in a narrow table: a name, a date, a button. */
   whole?: boolean;
 }
 
@@ -46,10 +48,10 @@ export interface FigureTableProps {
    */
   across?: (row: Readonly<Record<string, unknown>>, group: string) => ComponentChildren | undefined;
   /**
-   * How tall a row is (gaps 163, 178 and 158): `fixed`, the kit's 34 px (the usual); `fit`, as tall as what it holds, 7
+   * How tall a row is (gaps 163, 178 and 158): `fixed`, at least 34 px (the usual); `fit`, as tall as what it holds, 7
    * by 10 px in and its words at the top, as Mythwright's plain tables (a grant's row with its Withdraw 43 px); `middle`,
    * as tall as what it holds 6 by 10 px in and its words in the middle, as its table of controls (a flag's row with its
-   * on and off 41 px). A fitted row's words wrap rather than being cut. `least`: at least 32 px with what it holds in
+   * on and off 41 px). Words wrap to fit, figures stay whole. `least`: at least 32 px with what it holds in
    * the middle and no room of its own, as Mythwright's tokens table (gap 228). `list`: a plain list of lines 28 px tall
    * with no heads seen and no rules, its first column taking the room and the rest 8 px apart, as its variables (gap 229).
    */
@@ -67,7 +69,9 @@ export function FigureTable({ label, columns, rows, keyOf, empty, stands, again,
   const groups = grouped ? headGroups(columns.map((one) => one.group)) : [];
   const shares = new Map(columns.filter((one) => one.bar).map((one) => [one.key, sharesOf(rows.map((row) => row[one.key]))]));
   const shows = listShows(rows.length, stands);
-  return (
+  const scroll = useRef<HTMLDivElement>(null);
+  useCutEdges(scroll);
+  const table = (
     <table class={`mg-figures${grouped ? ' is-grouped' : ''}`} aria-label={label} data-rows={rowsAs === 'fixed' ? undefined : rowsAs}>
       <thead>
         {grouped && (
@@ -134,4 +138,5 @@ export function FigureTable({ label, columns, rows, keyOf, empty, stands, again,
       </tbody>
     </table>
   );
+  return <div class="mg-figures-scroll" ref={scroll}>{table}</div>;
 }

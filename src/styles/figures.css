@@ -3,6 +3,15 @@
  * before a value for its share of the longest, heads grouped over the columns they span. Square corners (0021).
  */
 
+.mg-figures-scroll {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.mg-figures-scroll:is([data-fade-left], [data-fade-right]) {
+  overflow-x: auto;
+}
+
 .mg-figures {
   width: 100%;
   border-collapse: collapse;
@@ -18,14 +27,14 @@
   letter-spacing: 0.06em;
   text-align: left;
   text-transform: uppercase;
-  white-space: nowrap;
+  white-space: normal;
 }
 
 .mg-figures td {
   height: calc(34px * var(--mg-tall));
   padding: 0 calc(10px * var(--mg-density));
   border-bottom: 1px solid var(--mg-line);
-  white-space: nowrap;
+  white-space: normal;
 }
 
 .mg-figures .is-number {
@@ -81,7 +90,6 @@
   height: auto;
   padding: calc(7px * var(--mg-density)) 10px;
   vertical-align: top;
-  white-space: normal;
 }
 
 .mg-figures[data-rows='middle'] td {
@@ -95,7 +103,8 @@
   background: var(--mg-bg);
 }
 
-.mg-figures[data-rows] td.is-whole {
+.mg-figures td.is-whole,
+.mg-figures td.is-number:not(.is-across) {
   white-space: nowrap;
 }
 
@@ -105,7 +114,6 @@
   height: calc(32px * var(--mg-tall));
   padding: 0 10px;
   vertical-align: middle;
-  white-space: nowrap;
 }
 
 /* A plain list (gap 229, Mythwright's `.profile-vars-list`): lines 28 px tall, no heads seen (still read out), no rules,
@@ -123,7 +131,6 @@
   padding: 0 0 0 8px;
   border-bottom: 0;
   vertical-align: middle;
-  white-space: nowrap;
 }
 
 .mg-figures[data-rows='list'] td:first-child {
