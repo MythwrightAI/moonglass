@@ -3,7 +3,7 @@
    of labels at 12 px in the dim ink, cut where long, beside values at 13.5 px, 8 px between lines and 14 between the
    columns; a value is words on a line 22 px tall at least, 2 px in over and under its words at 1.45 with a 1 px edge
    (25.6 px at 13.5 px, gap 121), starting 6 px out to the left, a ground under it as it is pointed at
-   and a box round it only while it is written in; a stamp is words alone. No title, no headings. The Open button is 22
+   and a box round it only while it is written in; a stamp is words alone. No title, headings only on request. The Open button is 22
    px tall, 8 px in, 6 px from the cell's right and top, at 12 px on the second ground, shown as the row is pointed at. */
 
 .mg-inspector[data-look='details'] {
@@ -41,6 +41,19 @@
   margin-top: calc(8px * var(--mg-density));
   padding-top: calc(14px * var(--mg-density));
   border-top: 1px solid var(--mg-line);
+}
+
+/* The classic team panel in grid iron (moonglass-254). Keep the ordinary 8 px row gap between fields. */
+:root[data-theme='grid-iron'] .mg-inspector[data-look='details'] .mg-inspect-part[data-headed] > h4 {
+  margin-bottom: calc(-1px * var(--mg-density));
+  color: var(--mg-faint);
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+
+:root[data-theme='grid-iron'] .mg-inspector[data-look='details'] .mg-inspect-part ~ .mg-inspect-part[data-headed] {
+  margin-top: calc(4px * var(--mg-density));
+  padding-top: calc(13px * var(--mg-density));
 }
 
 .mg-inspector[data-look='details'] .mg-inspect-label {

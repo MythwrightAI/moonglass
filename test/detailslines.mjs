@@ -3,7 +3,7 @@
 // it was; Enter a new line and nothing told, Ctrl+Enter and leaving it telling the app, the lines and the room before them kept;
 // Esc putting back what it said; a refusal in a sentence with the words kept; one only read. Headings over the parts that ask for
 // one (moonglass-245), across both columns, a line over each but the first, read out as groups; none over one that does not. The
-// shots `details-lines`, `details-headed` and each `-light`.
+// shots `details-lines`, `details-headed`, `details-team` and each `-light`.
 //
 //   node test/detailslines.mjs [address] [--accept]   the address defaults to http://127.0.0.1:7791 (./serve first)
 
@@ -133,6 +133,53 @@ try {
   await page.evaluate(() => document.documentElement.setAttribute('data-light', ''));
   await headedShot('details-headed-light');
   await page.evaluate(() => document.documentElement.removeAttribute('data-light'));
+
+  // Classic team panel (245-team.png on moonglass-253). Title has no heading, then two rules 143 px apart.
+  await page.evaluate(() => {
+    const { preact, jsx, kit } = window.moonglassParts;
+    const box = document.querySelector('#check-lines');
+    box.style.width = '361px';
+    const field = (label, value) => ({ id: label, label, value });
+    preact.render(jsx.jsx(kit.Inspector, { look: 'details', onChange: () => null, parts: [
+      { fields: [field('Title', 'worker')] },
+      { title: 'Who they are', headed: true, fields: [field('Role', 'worker'), field('Count', '1'), field('Rank', 'Empty')] },
+      { title: 'What they are told', headed: true, fields: [field('Prompt', 'Empty')] },
+    ] }), box);
+  });
+  for (const light of [false, true]) {
+    const name = light ? 'details-team-light' : 'details-team';
+    await page.evaluate((light) => document.documentElement.toggleAttribute('data-light', light), light);
+    await headedShot(name);
+    const heads = await page.locator(`${box} h4`).evaluateAll((heads) => heads.map((head) => {
+      const part = head.parentElement;
+      const rule = part.getBoundingClientRect();
+      const style = getComputedStyle(head);
+      return {
+        size: style.fontSize, weight: style.fontWeight, spacing: parseFloat(style.letterSpacing),
+        casing: style.textTransform, ink: style.color, border: getComputedStyle(part).borderTop,
+        width: rule.width, top: rule.top, before: rule.top - part.previousElementSibling.getBoundingClientRect().bottom,
+        after: head.getBoundingClientRect().top - rule.top - 1,
+        gap: part.querySelector('.mg-inspect-control').getBoundingClientRect().top - head.getBoundingClientRect().bottom,
+      };
+    }));
+    const ink = light ? 'rgb(135, 135, 135)' : 'rgb(111, 111, 111)';
+    const rule = light ? 'rgb(218, 218, 218)' : 'rgb(37, 37, 37)';
+    said(heads.length === 2 && heads.every((h) => h.ink === ink && h.casing === 'uppercase' && h.size === '12px' &&
+      h.weight === '600' && near(h.spacing, 0.24, 0.01)), `${name} has faint, spaced capitals (${heads[0].size}, ${heads[0].casing}, ${heads[0].ink})`);
+    const distance = heads[1].top - heads[0].top;
+    said(near(distance, 143) && heads.every((h) => h.width === 321 && h.border === `1px solid ${rule}` &&
+      near(h.before, 12) && near(h.after, 13) && near(h.gap, 7)), `${name} rules are ${distance.toFixed(1)} px apart (before ${heads[0].before}, after ${heads[0].after}, field gap ${heads[0].gap})`);
+  }
+
+  const other = await page.evaluate(() => {
+    document.documentElement.dataset.theme = 'rose-pine';
+    const [first, second] = document.querySelectorAll('#check-lines h4');
+    const style = getComputedStyle(first);
+    return { size: style.fontSize, casing: style.textTransform,
+      distance: second.parentElement.getBoundingClientRect().top - first.parentElement.getBoundingClientRect().top };
+  });
+  said(other.size === '12px' && other.casing === 'none' && near(other.distance, 149),
+    `rosé pine keeps mixed case and the original rule spacing (${other.distance.toFixed(1)} px)`);
 
   said(errors.length === 0, `no page errors (${errors.join('; ') || 'none'})`);
 } catch (error) {
