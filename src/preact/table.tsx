@@ -34,11 +34,12 @@ import { NOTHING_PICKED, pickAll, pickClick, pickedOf, pickStretch } from '../co
 import { isKnown, linesToFill, listShows } from '../core/stands.ts';
 import type { Cell, Field, Row } from '../core/windowed.ts';
 import type { Room } from '../core/windowed.ts';
-import { columnWidths, firstWhole, followedTall, scrollIn, spaced, widened, windowIn } from '../core/windowed.ts';
+import { columnWidths, firstWhole, scrollIn, spaced, widened, windowIn } from '../core/windowed.ts';
 import { CellEdit } from './celledit.tsx';
 import { Glyph } from './glyphs.tsx';
 import { IconButton, openMenuOf } from './head.tsx';
 import { heldAt, heldClass, heldStyle } from './heldcells.ts';
+import { hearWriting, heldByItsBox } from './keptplace.ts';
 import { ListStanding } from './liststanding.tsx';
 import { moreBeside } from './morebeside.ts';
 import { mac } from './palette.tsx';
@@ -174,7 +175,6 @@ export function TableView(props: TableViewProps) {
   const shows = listShows(count, source.stands?.());
   const known = isKnown(shows);
   const [picked, onPick] = usePlaced(props.picked ?? NOTHING_PICKED, props.onPick, count, keysNow(source, rowKey));
-  const counted = useRef(count);
   const fields = source.fields;
   const takes = Boolean(source.change);
   // With a foot, the New row is drawn only once its + has begun it.
@@ -238,8 +238,23 @@ export function TableView(props: TableViewProps) {
     };
   }, [app]);
 
+  // A table that follows its end (moonglass-243) does so until somebody scrolls it away, and again once it is scrolled back. Whether it
+  // does is what it knew before its box or its rows changed: asked after, the end has moved and the answer is no. The lines under
+  // its rows, what they come to and the foot, are no part of what is read: a table with its last row in sight is at its end.
+  const following = useRef(follow);
+  const seen = useRef<number | null>(null);
+  const scrolled = useRef(() => {});
+  scrolled.current = () => {
+    const el = box.current!;
+    // A box under it measured as it is written in scrolls it, and nobody did.
+    if (!follow || !el.clientHeight || heldByItsBox(el, seen, el.scrollHeight, following.current)) return;
+    const under = Math.max(0, el.scrollHeight - HEAD - laidHeight.current);
+    following.current = atFoot(el.scrollTop, el.clientHeight, el.scrollHeight, under + ROW / 2);
+  };
+
   useLayoutEffect(() => {
     const el = box.current!;
+    if (follow) hearWriting();
     // A table out of sight measures nothing wide: it is not narrow, and stays as it was drawn until it is seen again.
     const watch = new ResizeObserver(([entry]) => entry && (setBoxHeight(entry.contentRect.height), entry.contentRect.width > 0 && setBoxWidth(entry.contentRect.width)));
     watch.observe(el);
@@ -248,6 +263,7 @@ export function TableView(props: TableViewProps) {
       if (waiting === null)
         waiting = requestAnimationFrame(() => {
           waiting = null;
+          scrolled.current();
           moreBeside(el);
           setScrollTop(el.scrollTop);
         });
@@ -263,42 +279,24 @@ export function TableView(props: TableViewProps) {
   useLayoutEffect(() => moreBeside(box.current!));
   useEffect(() => void (!rowKey && (onChoose || onOpen || onPick || rowMenu) && tellUnkeyed(label)), []);
 
-  // A table that follows opens at its end, where the newest rows are.
+  // While it follows it stands at its very end after each draw, whatever changed: rows come or grown, its box, the lines under its
+  // rows. Out of sight is no change.
   useLayoutEffect(() => {
-    if (!follow) return;
+    laidHeight.current = space.height;
     const el = box.current!;
-    el.scrollTop = el.scrollHeight;
+    if (!follow || !el.clientHeight) return;
+    seen.current = el.clientHeight;
+    const end = el.scrollHeight - el.clientHeight;
+    if (!following.current || end - el.scrollTop <= 0.5) return;
+    el.scrollTop = end;
     setScrollTop(el.scrollTop);
-  }, []);
+  });
 
-  // Its box another height: a table that follows and was at its end is at its end still. Out of sight is no change.
-  const tallWas = useRef(height);
+  // Rows came: the New row, chosen, stays chosen.
   useLayoutEffect(() => {
-    if (height <= 0) return;
-    const was = tallWas.current;
-    tallWas.current = height;
-    const el = box.current!;
-    if (!follow || was === height || !atFoot(el.scrollTop, was, laidHeight.current, ROW / 2)) return;
-    el.scrollTop = Math.max(0, laidHeight.current - height);
-    setScrollTop(el.scrollTop);
-  }, [height]);
-
-  // Rows came: a table at its end goes to the new end, and the New row, chosen, stays chosen.
-  useLayoutEffect(() => {
-    const before = counted.current;
-    counted.current = count;
     if (onNew.current && adds && chosen !== count) {
       setChosen(count);
       onChoose?.(count);
-    }
-    const tallBefore = laidHeight.current;
-    laidHeight.current = space.height;
-    if (!follow || before === count) return;
-    const el = box.current!;
-    const to = followedTall(el.scrollTop, height, ROW, tallBefore, space.height);
-    if (to !== null) {
-      el.scrollTop = to;
-      setScrollTop(to);
     }
   }, [count]);
 
@@ -320,7 +318,10 @@ export function TableView(props: TableViewProps) {
     if (chosen === null) return;
     if (was.chosen === chosen && scrollIn(space, chosen, el.scrollTop, was.height) !== null) return;
     const to = scrollIn(space, chosen, el.scrollTop, height);
-    if (to !== null) el.scrollTop = to;
+    if (to === null) return;
+    el.scrollTop = to;
+    // Known at once, before rows that come meanwhile would take it back to its end.
+    scrolled.current();
   }, [chosen, height]);
 
   const across = (column: number) => {

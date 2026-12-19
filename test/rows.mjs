@@ -201,6 +201,56 @@ try {
   said(allOn.seen === 'xxxx' && allOn.head === 'visible true' && allOff.seen === '....' && allOff.head === 'visible false', `the one over them ticks every row (${allOn.seen}) and lets them go (${allOff.seen})`);
   await page.evaluate(() => (window.moonglassParts.preact.render(null, document.querySelector('#check-boxes')), document.querySelector('#check-boxes').remove()));
 
+  // A table that follows its end (moonglass-243), over a box written in, which is measured by making it one line and then as tall as
+  // its words: its newest row whole over the totals, as letters and lines are written and taken away, and as rows come and grow.
+  await page.evaluate(() => {
+    const { preact, jsx, hooks, kit } = window.moonglassParts;
+    const box = document.body.appendChild(Object.assign(document.createElement('div'), { id: 'check-follow' }));
+    box.style.cssText = 'position:fixed;left:200px;top:100px;width:420px;height:420px;z-index:900;display:flex;flex-direction:column;background:var(--mg-panel-solid)';
+    let count = 60, heard = () => {};
+    const source = { fields: [{ id: 'title', name: 'Title' }, { id: 'built', name: 'Built', kind: 'number' }], count: () => count, read: (from, to) => Array.from({ length: to - from }, (_, at) => ({ title: `Car ${from + at + 1}`, built: 1 })), stands: () => 'here', listen: (fn) => ((heard = fn), () => {}) };
+    window.followCome = () => ((count += 1), heard());
+    const Follow = () => {
+      const [under, setUnder] = hooks.useState(false);
+      window.followGrow = () => setUnder(true);
+      return jsx.jsxs(preact.Fragment, { children: [
+        jsx.jsx('div', { style: 'position:relative;flex:1;min-height:0', children: jsx.jsx(kit.TableView, { source, label: 'Cars followed', rowKey: (row) => row.title, follow: true, foot: { count: 'cars today' }, totals: (field) => (field.id === 'built' ? { name: 'Sum', said: String(count) } : null), under: (at) => (under && at === count - 1 ? 'Waits on paint' : null) }) }),
+        jsx.jsx('textarea', { id: 'follow-box', rows: 1, style: 'flex:none;resize:none;overflow:hidden;font:14px/20px sans-serif', onInput: (event) => { const one = event.currentTarget; one.style.height = 'auto'; one.style.height = `${one.scrollHeight}px`; } }),
+      ] });
+    };
+    preact.render(jsx.jsx(Follow, {}), box);
+  });
+  const followed = '#check-follow [role="grid"]';
+  await page.waitForSelector(`${followed} .mg-row`);
+  const stands = () => page.evaluate((followed) => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(() => {
+    const el = document.querySelector(followed);
+    const last = [...el.querySelectorAll('.mg-table-rows .mg-row')].sort((a, b) => a.getBoundingClientRect().top - b.getBoundingClientRect().top).at(-1);
+    const b = last.getBoundingClientRect();
+    done({ off: Math.round(el.scrollHeight - el.clientHeight - el.scrollTop), last: /Car \d+/.exec(last.textContent)[0], clear: Math.round(el.querySelector('.mg-table-totals').getBoundingClientRect().top - b.bottom), top: Math.round(el.scrollTop) });
+  })))), followed);
+  const places = [await stands()];
+  await page.click('#follow-box');
+  for (const line of ['One', 'two', 'three', 'four']) (await page.keyboard.type(line), places.push(await stands()), await page.keyboard.press('Enter'), places.push(await stands()));
+  for (let n = 0; n < 3; n += 1) (await page.keyboard.press('Backspace'), places.push(await stands()));
+  said(places.every((one) => one.off <= 1 && one.clear >= -1 && one.last === 'Car 60'), `a table that follows its end keeps its newest row over the totals as a box under it is written in (${places.map((one) => one.off).join(', ')} px off)`);
+  await page.evaluate(() => window.followCome());
+  const come = await stands();
+  await page.evaluate(() => window.followGrow());
+  const grown = await stands();
+  said(come.last === 'Car 61' && come.off <= 1 && grown.off <= 1 && grown.clear >= -1, `and as a row comes, and grows by a line under it (${come.off}, ${grown.off})`);
+  await page.evaluate((followed) => (document.querySelector(followed).scrollTop = 300), followed);
+  const above = await stands();
+  await page.keyboard.type('five');
+  await page.keyboard.press('Enter');
+  await page.evaluate(() => window.followCome());
+  const left = await stands();
+  await page.evaluate((followed) => (document.querySelector(followed).scrollTop = 1e6), followed);
+  await stands();
+  await page.evaluate(() => window.followCome());
+  const again = await stands();
+  said(above.top === 300 && left.top === 300 && again.off <= 1 && again.last === 'Car 63', `scrolled away it is let be, and back at its end it follows again (${above.top}, ${left.top}; ${again.last})`);
+  await page.evaluate(() => (window.moonglassParts.preact.render(null, document.querySelector('#check-follow')), document.querySelector('#check-follow').remove()));
+
   // The ledger: a million rows, loading where they have not come, then drawn; far down, the same.
   await page.keyboard.press('Alt+j');
   await page.waitForSelector('[aria-label="Ledger"] .mg-row');

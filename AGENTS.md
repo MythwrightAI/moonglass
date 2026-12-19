@@ -77,7 +77,8 @@ words back, typing), `node test/board.mjs` (the orders' board: windowed columns,
 columns and cards as tall as their face, still windowed; the shot `board-lanes`),
 `node test/views.mjs` (the Orders' views: rules, search, a column's menu, bands, drafts, rename and duplicate),
 `node test/graph.mjs` (the supply graph: laid out in a worker then still, to the same places on the page, the arrows
-along links, F, a click and a drag, Enter, kinds and search; `--measure` times 2,000 and 8,000 things), `node test/rows.mjs` (rows chosen by pointer and keys, the bar's actions, a grouped view's numbers,
+along links, F, a click and a drag, Enter, kinds and search; `--measure` times 2,000 and 8,000 things), `node test/rows.mjs` (rows chosen by pointer and keys, the bar's actions, a grouped view's numbers, a table that follows its end kept there
+as a box under it is written in, with totals and a foot,
 the Ledger read a page at a time), `node test/layouts.mjs` (the Orders as a gallery, a list and a calendar by keys and
 pointer, a colour by a rule), `node test/comments.mjs` (the Spec's threads beside their words, folded, written with an
 `@` offer, refused, resolved), `node test/attached.mjs` (the viewer over each kind of file, by keys and pointer, the
@@ -731,6 +732,8 @@ never a deletion.
   One thing's details over a view is a `ViewDrawer`, its size the app's to keep (0175); all slide by the `drawer` kind.
 - **A line has a key of its own, never its place** (moonglass-168): lines come and go under a pointer, and a press ends on what
   it began on (`src/preact/heldpress.ts`) only where that line's element stays. Nothing open is made again to draw it anew.
+- **A table that follows its end stands at its very end after each draw** (moonglass-243), until somebody scrolls it away: a scroll its own box
+  made is told from a person's by `heldByItsBox`.
 - **A list that follows its foot is kept there by `keepPlace`** (moonglass-216): whether it was there is asked before its box changes
   height, never after, and a box out of sight changes nothing.
 - **Whatever a view does to its rows is said over them** (moonglass-223): every part of its filter, a group and a condition of the
