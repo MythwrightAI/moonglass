@@ -1,4 +1,4 @@
-// A table in somebody's words, seen as a chart by its reader (moonglass-170): a quiet Chart at its top right where it has a
+// A table in somebody's words, seen as a chart by its reader (moonglass-170): a quiet Chart over its right end where it has a
 // column of numbers; pressed, the same columns stand drawn where the table was, with Table in the same place to go back.
 // Nothing is written into the words: how a reader sees a table is theirs, and what is remembered of it the app keeps.
 // Prose puts it round its tables with `charts`; an app that draws a table of its own puts it round that.

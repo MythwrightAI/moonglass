@@ -20,11 +20,19 @@
 .mg-prose ol,
 .mg-prose blockquote,
 .mg-prose .mg-prose-code,
-.mg-prose .mg-prose-table,
-.mg-prose .mg-written,
 .mg-prose .mg-prose-html,
 .mg-prose .mg-prose-fence {
   margin: 0 0 calc(var(--mg-prose-gap, 12px) * var(--mg-density));
+}
+
+/* A table stands clear of the words over and under it, by the same (moonglass-215): twice a paragraph's room, in a message and a
+   page alike. Its Chart button is in the room over it (written.css), which is kept where the table comes first too. */
+.mg-prose :is(.mg-prose-table, .mg-written) {
+  margin: calc(var(--mg-table-room, 24px) * var(--mg-tall)) 0;
+}
+
+.mg-prose > .mg-prose-table:first-child {
+  margin-top: 0;
 }
 
 .mg-prose h1,
@@ -268,7 +276,7 @@
   color: var(--mg-dim);
 }
 
-/* A table with its Chart button: the room under it is the two's together. */
+/* A table with its Chart button: the room is round the two together. */
 .mg-prose .mg-written .mg-prose-table {
   margin: 0;
 }
@@ -343,7 +351,7 @@
   line-height: var(--mg-message-line, 1.45);
 }
 
-.mg-prose-compact :is(p, ul, ol, blockquote, .mg-prose-code, .mg-prose-table, .mg-written, .mg-prose-html) {
+.mg-prose-compact :is(p, ul, ol, blockquote, .mg-prose-code, .mg-prose-html) {
   margin-bottom: calc(6px * var(--mg-density));
 }
 

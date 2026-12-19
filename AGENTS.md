@@ -557,8 +557,9 @@ the keyboard, a legend beside
 a drawing of the app's own; the shots `line-marked`, `asked-words`, `asked-sure` and `legend`),
 `node test/least.mjs` (no words under 12 px as an app comes: every view of the demo, the starter, the first pages and every
 template, a drawing's words measured as they are drawn; and a chart's numbers clear of one another),
-`node test/written.mjs` (a table in words seen as a chart by its reader and back, by the pointer and Enter, kept by the app;
-the shots `written-table` and `written-chart`),
+`node test/written.mjs` (a table in words seen as a chart by its reader and back, by the pointer and Enter, kept by the app; the same room
+over a table and under it in a page, a message, a channel and a narrow panel, its button in that room with nothing moving; the shots
+`written-table`, `written-chart` and `table-room`),
 `node test/cellgrid.mjs` (grids of cells in colours: each as strong as its value in either look, what it says beside it, the
 arrows and Enter, a narrow room; the shot `cell-grids`),
 `node test/curve.mjs` (a curve's point dragged and the app told once as it is let go, never past the point beside it, Esc, a double

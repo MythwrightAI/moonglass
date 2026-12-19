@@ -1,26 +1,29 @@
-/* A written table's Chart button, beside its top right with room kept for it so that it covers nothing: seen as the table is
-   pointed at or has the keyboard in it, always where nothing points and while the chart stands. */
+/* A written table's Chart button, in the room over the table at its right end (moonglass-215): the table has the whole width, and as
+   the room is always there nothing moves. Seen as the table is pointed at or has the keyboard in it, always where nothing points
+   and while the chart stands. */
 .mg-written {
-  display: flex;
-  gap: 6px;
-  align-items: flex-start;
+  position: relative;
+  box-sizing: border-box;
+  width: fit-content;
+  /* The full width where the table has it (`prose-table-width`). */
+  min-width: var(--mg-prose-table-width, auto);
+  max-width: 100%;
+  margin: calc(var(--mg-table-room, 24px) * var(--mg-tall)) 0;
 }
 
-.mg-written-body {
-  flex: 0 1 auto;
-  min-width: 0;
-}
-
-.mg-written[data-shown='chart'] > .mg-written-body {
-  flex: 1 1 0;
+.mg-written[data-shown='chart'] {
+  width: 100%;
 }
 
 .mg-written-turn {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 3px);
   display: inline-flex;
-  flex: none;
   gap: 5px;
   align-items: center;
-  height: calc(24px * var(--mg-tall));
+  box-sizing: border-box;
+  height: calc(20px * var(--mg-tall));
   padding: 0 8px;
   border: 1px solid var(--mg-line);
   border-radius: var(--mg-radius);
@@ -30,6 +33,14 @@
   font-size: calc(12px * var(--mg-size));
   opacity: 0;
   cursor: pointer;
+}
+
+/* From the table up to it the pointer is over nothing else. */
+.mg-written-turn::after {
+  position: absolute;
+  inset: 100% 0 auto;
+  height: 4px;
+  content: '';
 }
 
 .mg-written-turn svg {

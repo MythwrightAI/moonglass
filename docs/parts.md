@@ -2889,8 +2889,9 @@ A line of code of the app's own is marked by `CodeView`'s `marks`: `[{ line: 4, 
 <WrittenTable head={['Day', 'Cars']} rows={[['Mon', '41'], ['Tue', '44']]} kept={keptStore()}>{table}</WrittenTable>
 ```
 
-- `charts` puts a quiet Chart at the top right of each table that has a column of numbers, seen as the table is pointed at or has
-  the keyboard. Pressed, the same columns are drawn in its place, for that reader alone, with Table there to go back.
+- `charts` puts a quiet Chart over the right end of each table that has a column of numbers, seen as the table is pointed at or has
+  the keyboard. Pressed, the same columns are drawn in its place, for that reader alone, with Table there to go back. It stands in the
+  room every table in prose has over and under it (`--mg-table-room`, 24 px, moonglass-215), so nothing moves as it is seen.
 - What is remembered goes by the table's headings to what the app hands over: `read` and `write`, as `keptStore()` has. `true`
   remembers until the page is left.
 - `numberWritten` reads a cell (`1,202 MiB`, `0.52%`, `$12.50`, `5 min 28 s`, `20–100 µs`), and `chartWritten` the whole table;

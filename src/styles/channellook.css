@@ -76,9 +76,14 @@
   height: calc(20px * var(--mg-tall));
 }
 
-/* A table: as wide as the message, a dim line over it, under its head and under it, the line's own between its rows. */
-.mg-messages-list[data-look='channel'] .mg-prose-table {
+/* A table: as wide as the message, a dim line over it, under its head and under it, the line's own between its rows. One right
+   under the name is a little clear of it. */
+.mg-messages-list[data-look='channel'] .mg-prose > .mg-prose-table:first-child {
   margin-top: calc(9px * var(--mg-density));
+}
+
+.mg-messages-list[data-look='channel'] .mg-written {
+  width: 100%;
 }
 
 .mg-messages-list[data-look='channel'] .mg-prose-table table {
