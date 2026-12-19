@@ -43,7 +43,7 @@ export function partsTable(): { source: TableSource; parts: () => readonly Part[
       { id: 'station', name: 'Station', width: 110, kind: 'choice', options: STATIONS, editable: true },
       { id: 'qty', name: 'Qty', width: 70, kind: 'number', editable: true },
       { id: 'due', name: 'Due', width: 130, kind: 'date', editable: true },
-      { id: 'checked', name: 'Checked', width: 80, kind: 'checkbox', editable: true },
+      { id: 'checked', name: 'Checked', width: 92, kind: 'checkbox', editable: true },
       { id: 'supplier', name: 'Supplier', width: 160 },
     ],
     adding: 'New part',
