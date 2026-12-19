@@ -29,6 +29,20 @@
   display: contents;
 }
 
+/* A part that asks for its heading (moonglass-245): its title across both columns at 12 px, a line over it but where it stands first. */
+.mg-inspector[data-look='details'] .mg-inspect-part[data-headed] > h4 {
+  grid-column: 1 / -1;
+  margin: 0;
+  color: var(--mg-text);
+  font-weight: 600;
+}
+
+.mg-inspector[data-look='details'] .mg-inspect-part ~ .mg-inspect-part[data-headed] {
+  margin-top: calc(8px * var(--mg-density));
+  padding-top: calc(14px * var(--mg-density));
+  border-top: 1px solid var(--mg-line);
+}
+
 .mg-inspector[data-look='details'] .mg-inspect-label {
   min-width: 0;
   color: var(--mg-dim);

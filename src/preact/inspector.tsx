@@ -17,6 +17,8 @@
 // A day (`kind: 'date'`, moonglass-226) is typed, or chosen in a month its small calendar opens; one that cannot be read is said
 // under it in a sentence and not written.
 //
+// A part there says `headed` to have its title over it, with a line above (moonglass-245).
+//
 // A text of many lines (`kind: 'lines'`, moonglass-244) stands whole, its box as tall as its words: Enter begins a line, and it is
 // written as it is left, or by Ctrl+Enter.
 //
@@ -66,6 +68,8 @@ export interface InspectLine {
 export interface InspectPart {
   /** Its heading; a part with none stands first with no heading and no rule over it: a node's own fields (gap 120). */
   title?: string;
+  /** In a details list, its title drawn over it with a line above (moonglass-245); left out, the title is only its name in the code. */
+  headed?: boolean;
   /** Its fields, a pair as two side by side, and lines of words among them. */
   fields: readonly (InspectField | readonly [InspectField, InspectField] | InspectLine)[];
 }
@@ -269,26 +273,29 @@ export function Inspector({ title, look = 'inspector', parts, onChange, onReset,
       )}
       {!parts.length && empty && <p class="mg-inspect-empty">{empty}</p>}
       {children}
-      {parts.map((part, nth) => (
-        <div key={part.title ?? `part-${nth}`} class="mg-inspect-part" data-part={part.title} data-bare={part.title === undefined || undefined}>
-          {!details && part.title !== undefined && <h4>{part.title}</h4>}
-          {part.fields.map((one) =>
-            'line' in one ? (
-              <p key={one.id} class="mg-inspect-line" data-line={one.id}>
-                {one.line}
-              </p>
-            ) : 'id' in one ? (
-              <Field key={one.id} field={one} writes={writes} today={today} onChange={onChange} onReset={onReset} offersOf={offersOf} details={details} />
-            ) : (
-              <div key={`${one[0].id}+${one[1].id}`} class="mg-inspect-pair">
-                {one.map((each) => (
-                  <Field key={each.id} field={each} writes={writes} today={today} onChange={onChange} onReset={onReset} offersOf={offersOf} details={details} />
-                ))}
-              </div>
-            ),
-          )}
-        </div>
-      ))}
+      {parts.map((part, nth) => {
+        const headed = details && part.headed && part.title !== undefined;
+        return (
+          <div key={part.title ?? `part-${nth}`} class="mg-inspect-part" role={headed ? 'group' : undefined} aria-label={headed ? part.title : undefined} data-part={part.title} data-bare={part.title === undefined || undefined} data-headed={headed || undefined}>
+            {(headed || (!details && part.title !== undefined)) && <h4>{part.title}</h4>}
+            {part.fields.map((one) =>
+              'line' in one ? (
+                <p key={one.id} class="mg-inspect-line" data-line={one.id}>
+                  {one.line}
+                </p>
+              ) : 'id' in one ? (
+                <Field key={one.id} field={one} writes={writes} today={today} onChange={onChange} onReset={onReset} offersOf={offersOf} details={details} />
+              ) : (
+                <div key={`${one[0].id}+${one[1].id}`} class="mg-inspect-pair">
+                  {one.map((each) => (
+                    <Field key={each.id} field={each} writes={writes} today={today} onChange={onChange} onReset={onReset} offersOf={offersOf} details={details} />
+                  ))}
+                </div>
+              ),
+            )}
+          </div>
+        );
+      })}
     </section>
   );
 }

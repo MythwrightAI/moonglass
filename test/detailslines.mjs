@@ -1,8 +1,9 @@
 // A text of many lines among a thing's details (moonglass-244), drawn in grid iron: none, one line and ten, each in a box as tall as
 // its words and none of them cut, its name level with the first line; growing as a line is written, and at no moment shorter than
 // it was; Enter a new line and nothing told, Ctrl+Enter and leaving it telling the app, the lines and the room before them kept;
-// Esc putting back what it said; a refusal in a sentence with the words kept; one only read. The shots `details-lines` and
-// `details-lines-light`.
+// Esc putting back what it said; a refusal in a sentence with the words kept; one only read. Headings over the parts that ask for
+// one (moonglass-245), across both columns, a line over each but the first, read out as groups; none over one that does not. The
+// shots `details-lines`, `details-headed` and each `-light`.
 //
 //   node test/detailslines.mjs [address] [--accept]   the address defaults to http://127.0.0.1:7791 (./serve first)
 
@@ -103,6 +104,36 @@ try {
   said(back === '' && no === 'An agent may not be told that.' && kept === 'what is forbidden' && cleared === 0, `Esc puts back what it said, and a refusal is said under it with the words kept (${no})`);
   const reads = await page.evaluate((field) => { const one = document.querySelector(`${field} .mg-inspect-said`); return { lines: Math.round(one.getBoundingClientRect().height / parseFloat(getComputedStyle(one).lineHeight)), boxes: document.querySelectorAll(`${field} textarea`).length }; }, field('read'));
   said(reads.lines === 3 && reads.boxes === 0, `one only read has its lines and no box (${reads.lines})`);
+  // Headings, where a part asks for one (moonglass-245).
+  await page.evaluate(() => {
+    const { preact, jsx, kit } = window.moonglassParts;
+    const box = document.querySelector('#check-lines');
+    preact.render(null, box);
+    const field = (id, label, value) => ({ id, label, value });
+    preact.render(jsx.jsx(kit.Inspector, { look: 'details', onChange: () => null, parts: [
+      { title: 'Who it is', headed: true, fields: [field('name', 'Name', 'Line keeper'), field('by', 'Made by', 'Ana')] },
+      { title: 'Plain', fields: [field('plain', 'Station', 'Paint')] },
+      { title: 'What it may do', headed: true, fields: [field('read', 'Reads', 'press, shop'), field('runs', 'Runs', 'nothing')] },
+    ] }), box);
+  });
+  await page.waitForSelector(`${box} h4`);
+  const headed = await page.evaluate((box) => {
+    const parts = [...document.querySelectorAll(`${box} .mg-inspect-part`)];
+    return parts.map((part) => {
+      const head = part.querySelector('h4');
+      const label = part.querySelector('.mg-inspect-label').getBoundingClientRect();
+      const b = head?.getBoundingClientRect();
+      return { head: head?.textContent ?? null, group: part.getAttribute('role') === 'group' ? part.getAttribute('aria-label') : null, line: parseFloat(getComputedStyle(part).borderTopWidth), over: b ? label.top - b.bottom : null, left: b ? b.left - label.left : null, wide: b ? part.getBoundingClientRect().width - b.width : null };
+    });
+  }, box);
+  said(headed.map((one) => one.head).join() === 'Who it is,,What it may do' && headed.map((one) => one.group).join() === 'Who it is,,What it may do' && headed.map((one) => one.line).join() === '0,0,1' && headed.every((one) => one.head === null || (one.over > 0 && near(one.left, 0) && near(one.wide, 0))), `a part that asks has its heading over it, a line above but for the first, and no other has one (${headed.map((one) => `${one.head ?? 'none'}: ${one.line}`).join(', ')})`);
+  await page.mouse.move(1190, 790);
+  const headedShot = async (name) => { const b = await page.locator(box).boundingBox(); await pictures.look(page, name, { clip: { x: b.x, y: b.y, width: b.width, height: 280 } }); };
+  await headedShot('details-headed');
+  await page.evaluate(() => document.documentElement.setAttribute('data-light', ''));
+  await headedShot('details-headed-light');
+  await page.evaluate(() => document.documentElement.removeAttribute('data-light'));
+
   said(errors.length === 0, `no page errors (${errors.join('; ') || 'none'})`);
 } catch (error) {
   said(false, error.message.split('\n').slice(0, 3).join(' '));
