@@ -382,6 +382,34 @@ export function TimelineView<S extends Span = Span>(props: TimelineViewProps<S>)
   const placed = new Map(line.tracks.map((track, i) => [track.id, { track, top: tops[i]!, i }]));
   const shown = line.clips.length <= MANY ? line.clips : line.clips.filter((one) => one.start + one.duration >= view.x - 40 / view.scale && one.start <= view.x + (width + 40) / view.scale);
   const one = chosen ? clipOf(line, chosen) : undefined;
+  // Resize one containing block. Percentages move both edges without scaling the words or
+  // the two-pixel minimum. Keep custom faces in pixels, and avoid losing subpixel precision
+  // on very long lines by positioning relative to the viewport there too.
+  const length = shown.length > MANY && !draw && !spanClass && !spanStyle ? lengthOf(line) : 0;
+  const duration = length * view.scale <= 1_000_000 ? length : 0;
+  const spans = view.scale > 0 && shown.map((span) => {
+    const on = placed.get(span.track);
+    if (!on) return null;
+    // A narrow lane is nearly all span, and its words stand in the middle of it: else they would be cut through.
+    const round = tall(on.track) < 30 ? 1 : 3;
+    const box = { width: Math.max(2, span.duration * view.scale), height: tall(on.track) - 2 * round, scale: view.scale, track: on.track };
+    const geometry = duration
+      ? { left: `${100 * span.start / duration}%`, top: `${on.top + round}px`, width: `${100 * span.duration / duration}%`, minWidth: '2px' }
+      : { transform: `translate(${(span.start - view.x) * view.scale}px, ${on.top + round}px)`, width: `${box.width}px` };
+    return (
+      <div
+        key={span.id}
+        class={`mg-timeline-span${spanClass ? ` ${spanClass(span, on.track)}` : ''}`}
+        data-clip={span.id}
+        data-chosen={span.id === chosen || undefined}
+        data-muted={on.track.muted || undefined}
+        data-narrow={round === 1 || undefined}
+        style={{ ...geometry, height: `${box.height}px`, '--mg-span': `var(--mg-cat-${(((span.tone ?? on.i + 1) - 1) % 8) + 1})`, ...spanStyle?.(span, on.track) }}
+      >
+        {draw ? draw(span, box) : box.width > 18 && <span class="mg-timeline-says">{span.name}</span>}
+      </div>
+    );
+  });
   return (
     <div class="mg-timeline" style={{ '--mg-timeline-heads': `${heads}px`, '--mg-timeline-total': `${total}px` }}>
       {heads > 0 && (
@@ -406,27 +434,11 @@ export function TimelineView<S extends Span = Span>(props: TimelineViewProps<S>)
             <div key={track.id} class="mg-timeline-lane" data-kind={track.kind} data-locked={track.locked || undefined} data-muted={track.muted || undefined} style={{ top: `${tops[i]}px`, height: `${tall(track)}px` }} />
           ))}
           {marked && view.scale > 0 && <div class="mg-timeline-marked" style={{ transform: `translateX(${(marked.from - view.x) * view.scale}px)`, width: `${(marked.to - marked.from) * view.scale}px` }} />}
-          {view.scale > 0 &&
-            shown.map((span) => {
-              const on = placed.get(span.track);
-              if (!on) return null;
-              // A narrow lane is nearly all span, and its words stand in the middle of it: else they would be cut through.
-              const round = tall(on.track) < 30 ? 1 : 3;
-              const box = { width: Math.max(2, span.duration * view.scale), height: tall(on.track) - 2 * round, scale: view.scale, track: on.track };
-              return (
-                <div
-                  key={span.id}
-                  class={`mg-timeline-span${spanClass ? ` ${spanClass(span, on.track)}` : ''}`}
-                  data-clip={span.id}
-                  data-chosen={span.id === chosen || undefined}
-                  data-muted={on.track.muted || undefined}
-                  data-narrow={round === 1 || undefined}
-                  style={{ transform: `translate(${(span.start - view.x) * view.scale}px, ${on.top + round}px)`, width: `${box.width}px`, height: `${box.height}px`, '--mg-span': `var(--mg-cat-${(((span.tone ?? on.i + 1) - 1) % 8) + 1})`, ...spanStyle?.(span, on.track) }}
-                >
-                  {draw ? draw(span, box) : box.width > 18 && <span class="mg-timeline-says">{span.name}</span>}
-                </div>
-              );
-            })}
+          {duration ? (
+            <div class="mg-timeline-geometry" style={{ width: `${duration * view.scale}px`, transform: `translateX(${-view.x * view.scale}px)` }}>
+              {spans}
+            </div>
+          ) : spans}
         </div>
         {props.at !== undefined && <div class="mg-timeline-playhead" ref={head} />}
       </div>

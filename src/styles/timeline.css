@@ -111,6 +111,12 @@
   opacity: 0.6;
 }
 
+.mg-timeline-geometry {
+  position: absolute;
+  top: 0;
+  left: 0;
+}
+
 .mg-timeline-marked {
   position: absolute;
   top: 0;
