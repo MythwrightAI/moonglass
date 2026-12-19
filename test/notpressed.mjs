@@ -75,6 +75,8 @@ try {
 
   // Pressed, said and passed by.
   await page.locator(line('not')).click({ force: true });
+  // A press puts a tip away, and it is back as the line is pointed at again (moonglass-241).
+  await page.mouse.move(890, 590);
   await page.hover(line('not'), { force: true });
   await page.waitForSelector('.mg-tip:not([data-presence="leaving"])', { timeout: 3000 }).catch(() => {});
   const tip = await page.locator('.mg-tip').textContent().catch(() => '');
