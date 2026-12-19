@@ -738,6 +738,9 @@ const files: Viewable[] = [{ name: 'parts.csv', type: 'text/csv', size: 412, url
 <Viewer items={files} at={at} open={open} onAt={setAt} onClose={() => setOpen(false)} />
 ```
 
+- Give `Viewer` `acts={(i) => [{ label: "Source", run: () => showSource(files[i]) }]}` for buttons beside Save and Close.
+  They fold into More actions when the head runs out of room. In the plain look they stay under the file.
+
 - A chip opens the viewer among the others. The viewer: Previous and Next (the arrows, round the ends, Home and End), a
   strip, Save, × and Esc. A picture: fitted, 1 for 100%, + and − to zoom, 0 to fit, a drag to pan. Video and sound in the
   browser's player, a PDF in its viewer (Save where there is none), a CSV as a windowed table, text as it is.

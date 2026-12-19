@@ -13,6 +13,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/ho
 import { sizeSaid } from '../core/compose.ts';
 import { carouselStep, csvRows, fitScale, viewKind, zoomStep } from '../core/viewers.ts';
 import type { Row, TableSource } from '../core/windowed.ts';
+import { BarMenu } from './composerbar.tsx';
 import { OnBody } from './onbody.tsx';
 import { Presence, keepFocus } from './presence.tsx';
 import { TableView } from './table.tsx';
@@ -34,6 +35,8 @@ export interface Viewable {
   drawn?: () => ComponentChildren;
 }
 
+type ViewerActionsList = NonNullable<ReturnType<NonNullable<ViewerProps['acts']>>>;
+
 export interface ViewerProps {
   items: readonly Viewable[];
   at: number;
@@ -45,8 +48,54 @@ export interface ViewerProps {
    * Save a copy of it, with no head, buttons or strip; the arrows still step along the others.
    */
   look?: 'plain';
-  /** The app's acts on the file shown, drawn in the plain look's line as quiet buttons (Add to project…). */
+  /** The app's acts on the file shown, beside Save or in More actions where space is short. Plain keeps them in its line. */
   acts?: (at: number) => readonly { label: string; run: () => void }[] | null | undefined;
+}
+
+/** Keep the full row measurable while folded, so a change of file, type size or room can bring it back. */
+function ViewerActions({ actions }: { actions: ViewerActionsList }) {
+  const room = useRef<HTMLDivElement>(null);
+  const row = useRef<HTMLDivElement>(null);
+  const more = useRef<HTMLButtonElement>(null);
+  const [folded, setFolded] = useState(false);
+  const [open, setOpen] = useState(false);
+  const transfer = useRef(false);
+  useLayoutEffect(() => {
+    const fit = () => {
+      const next = row.current!.offsetWidth > room.current!.clientWidth;
+      if (next === folded) return;
+      transfer.current = open || room.current!.contains(document.activeElement);
+      setOpen(false);
+      setFolded(next);
+    };
+    fit();
+    const watch = new ResizeObserver(fit);
+    watch.observe(room.current!);
+    watch.observe(row.current!);
+    return () => watch.disconnect();
+  }, [folded, open]);
+  useLayoutEffect(() => {
+    if (transfer.current) (folded ? more.current : row.current?.querySelector('button'))?.focus();
+    transfer.current = false;
+  }, [folded]);
+  return (
+    <div class="mg-viewer-actions" ref={room}>
+      <div ref={row} class="mg-viewer-buttons" style={folded ? { visibility: 'hidden', position: 'absolute' } : undefined}>
+        {actions.map((act) => <button type="button" class="mg-viewer-button" onClick={act.run}>{act.label}</button>)}
+      </div>
+      {folded && (
+        <>
+          <button ref={more} type="button" class="mg-viewer-button" aria-label="More actions" aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen(!open)}>…</button>
+          <BarMenu open={open} opener={more} label="More actions" lines={actions.map(({ label }, i) => ({ id: String(i), name: label }))}
+            close={() => setOpen(false)} choose={(id) => {
+              setOpen(false);
+              more.current?.focus();
+              actions[Number(id)]?.run();
+            }} />
+        </>
+      )}
+    </div>
+  );
 }
 
 /** An address for each item: its own, or one made for its bytes, let go when the viewer no longer needs it. */
@@ -73,6 +122,7 @@ export function Viewer({ items, at, open, onAt, onClose, look, acts }: ViewerPro
     panel.current?.focus({ preventScroll: true });
     return () => back.current?.focus?.();
   }, [open]);
+  const actions = item && open && look !== 'plain' ? acts?.(at) : null;
   const onKeyDown = (event: KeyboardEvent) => {
     if ((event.target as HTMLElement).closest('input, textarea, video, audio, [role="grid"]') && event.key !== 'Escape') return;
     const to = carouselStep(at, event.key, items.length);
@@ -117,6 +167,7 @@ export function Viewer({ items, at, open, onAt, onClose, look, acts }: ViewerPro
                   {item.size !== undefined ? `${sizeSaid(item.size)} · ` : ''}
                   {at + 1} of {items.length}
                 </span>
+                {!!actions?.length && <ViewerActions actions={actions} />}
                 {addresses[at] && (
                   <a class="mg-viewer-button" href={addresses[at]} download={item.name}>
                     Save

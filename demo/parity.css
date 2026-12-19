@@ -449,6 +449,7 @@
 }
 
 .demo-hand-back {
+  grid-template-columns: minmax(0, 1fr);
   display: grid;
   gap: 12px;
   padding: 14px;

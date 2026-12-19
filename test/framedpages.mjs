@@ -101,8 +101,45 @@ try {
   await page.waitForFunction(() => document.activeElement?.closest('.mg-viewer') !== null, null, { timeout: 3000 }).catch(() => {});
   const back = await page.evaluate(() => ({ pictures: document.querySelectorAll('.mg-viewer [data-hand-back] .demo-hand-back-picture').length, headings: [...document.querySelectorAll('.mg-viewer [data-hand-back] h2')].map((one) => one.textContent).join(' | '), save: document.querySelectorAll('.mg-viewer a[download]').length }));
   said(back.pictures === 2 && back.headings === 'What was done | What is left' && back.save === 0, `a hand-back drawn by the app: its pictures first, then ${back.headings}; no Save (${back.save})`);
+  const head = page.locator('.mg-viewer-head');
+  const source = head.getByRole('button', { name: 'Source' });
+  await source.waitFor({ timeout: 2000 });
+  if (process.argv.includes('--shots')) await page.locator('.mg-viewer').screenshot({ path: 'docs/shots/viewer-wide.png' });
+  await source.click();
+  said((await page.locator('.mg-viewer pre').textContent()).includes('## What was done'), 'Source in the head shows the Markdown by a press');
+  await page.keyboard.press('Enter');
+  await source.waitFor();
+  said(await source.evaluate(el => el === document.activeElement), 'Enter returns to the preview with focus on Source');
+
+  await page.setViewportSize({ width: 320, height: 740 });
+  const more = head.getByRole('button', { name: 'More actions' });
+  await more.waitFor({ timeout: 2000 });
+  said(await head.evaluate(el => el.scrollWidth <= el.clientWidth) && !(await source.isVisible()), 'the buttons fold and the head fits');
+  await more.click();
+  const line = page.getByRole('menuitem', { name: 'Source' });
+  await line.waitFor();
+  if (process.argv.includes('--shots')) await page.screenshot({ path: 'docs/shots/viewer-narrow.png' });
+  await line.click();
+  await page.waitForSelector('.mg-viewer pre');
+  said(await more.evaluate(el => el === document.activeElement), 'Source from the menu returns focus to More actions');
+  await page.keyboard.press('Enter');
+  await page.waitForSelector('[role="menu"]:focus-within');
+  await page.keyboard.press('Escape');
+  await page.waitForSelector('.mg-viewer-head button:focus');
+  said(await more.evaluate(el => el === document.activeElement), 'Esc leaves the menu with focus back in the viewer');
+  await page.keyboard.press('Enter');
+  await page.waitForSelector('[role="menu"]:focus-within');
+  await page.keyboard.press('Home');
+  await page.keyboard.press('Enter');
+  await page.waitForSelector('.mg-viewer [data-hand-back]');
+  said(await more.evaluate(el => el === document.activeElement), 'Preview by keyboard returns focus to More actions');
+  await page.setViewportSize({ width: 1600, height: 1200 });
+  await source.waitFor();
+  said(await source.evaluate(el => el === document.activeElement), 'the buttons unfold with focus still in the viewer');
   await page.keyboard.press('Escape');
   await page.waitForSelector('.mg-viewer', { state: 'detached', timeout: 3000 }).catch(() => {});
+
+  said(await page.locator('[data-open-hand-back]:focus').count() === 1, 'Esc returns to Read the hand-back');
 
   // Gap 194: the drop place as Mythwright's, a file chosen and two dropped.
   const drop = `${view} [data-part="drop-files"]`;

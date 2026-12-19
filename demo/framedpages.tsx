@@ -26,15 +26,17 @@ function colours(): { scheme: string; text: string } {
   return { scheme: document.documentElement.dataset.theme?.includes('light') ? 'light' : 'dark', text: style.getPropertyValue('--mg-text').trim() || '#ddd' };
 }
 
+const report = '## What was done\n\nThe booth was sealed and the humidity brought to 58%.\n\n## What is left\n\nThe door seal on the west side.';
+
 /** A hand-back as the app draws it: the worker's pictures first, then each part under its heading. */
-function HandBack() {
+function HandBack({ pictures }: { pictures: boolean }) {
   return (
     <div class="demo-hand-back" data-hand-back>
-      <div class="demo-hand-back-pictures" aria-label="The worker's pictures">
+      {pictures && <div class="demo-hand-back-pictures" aria-label="The worker's pictures">
         <span class="demo-hand-back-picture">Booth, before</span>
         <span class="demo-hand-back-picture">Booth, after</span>
-      </div>
-      <Prose source={'## What was done\n\nThe booth was sealed and the humidity brought to 58%.\n\n## What is left\n\nThe door seal on the west side.'} />
+      </div>}
+      <Prose source={report} />
     </div>
   );
 }
@@ -43,6 +45,8 @@ function FramedPages({ app }: { app: MoonGlass }) {
   const told = useMemo(colours, []);
   const full = useFullScreen();
   const [handBack, setHandBack] = useState(false);
+  const [source, setSource] = useState(false);
+  const [pictures, setPictures] = useState(true);
   const [dropped, setDropped] = useState<string[]>([]);
   const [asking, setAsking] = useState<{ files: File[]; answer: (keep: File[] | null) => void } | null>(null);
   return (
@@ -79,7 +83,13 @@ function FramedPages({ app }: { app: MoonGlass }) {
           onFiles={(files) => (files.length < 3 ? undefined : new Promise<File[] | null>((answer) => setAsking({ files, answer })))}
         />
       </section>
-      <Viewer items={[{ name: 'Hand-back of card 12', type: 'text/markdown', drawn: () => <HandBack /> }]} at={0} open={handBack} onAt={() => {}} onClose={() => setHandBack(false)} />
+      <Viewer items={[{ name: 'Hand-back of card 12', type: 'text/markdown', drawn: () => source ? <pre class="mg-viewer-text">{report}</pre> : <HandBack pictures={pictures} /> }]}
+        at={0} open={handBack} onAt={() => {}} onClose={() => { setHandBack(false); setSource(false); setPictures(true); }}
+        acts={() => [
+          { label: source ? 'Preview' : 'Source', run: () => setSource(!source) },
+          { label: pictures ? 'Hide pictures' : 'Show pictures', run: () => { setPictures(!pictures); setSource(false); } },
+        ]}
+      />
       <Dialog open={asking !== null} label={`Attach ${asking?.files.length ?? 0} files?`} look="plain" onClose={() => (asking?.answer(null), setAsking(null))} footer={
         <>
           <button type="button" class="mg-button" onClick={() => (asking?.answer(asking.files.slice(0, 1)), setAsking(null))}>

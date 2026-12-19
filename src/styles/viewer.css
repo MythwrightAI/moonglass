@@ -235,6 +235,26 @@
   border-bottom: 1px solid var(--mg-line);
 }
 
+.mg-viewer-head:has(.mg-viewer-actions) .mg-viewer-name {
+  flex: 0 1 auto;
+  max-width: 45%;
+}
+
+.mg-viewer-actions {
+  position: relative;
+  display: flex;
+  flex: 1 0 36px;
+  min-width: 0;
+  justify-content: flex-end;
+}
+
+.mg-viewer-buttons {
+  display: flex;
+  flex: none;
+  gap: 10px;
+  white-space: nowrap;
+}
+
 .mg-viewer-name {
   flex: 1;
   color: var(--mg-text);
