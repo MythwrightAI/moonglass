@@ -58,13 +58,18 @@ try {
     preact.render(jsx.jsx(Beside, {}), box);
   });
   await page.waitForSelector(`${grid} .mg-row`);
-  const grounds = () => page.evaluate((grid) => {
-    const probe = document.body.appendChild(document.createElement('i'));
-    probe.style.background = 'var(--mg-switch-off)';
-    const grey = getComputedStyle(probe).backgroundColor;
-    probe.remove();
-    return [...document.querySelectorAll(`${grid} .mg-table-rows .mg-row`)].sort((a, b) => a.getBoundingClientRect().top - b.getBoundingClientRect().top).filter((one) => getComputedStyle(one).backgroundColor === grey).map((one) => `${one.querySelector('[role="gridcell"]').textContent.replace('Open', '')}${one.getAttribute('aria-current') === 'true' ? '' : ' (unsaid)'}`).join();
-  }, grid);
+  // A row's ground eases: read once it has.
+  const grounds = async () => {
+    await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+    await page.waitForFunction((box) => !document.querySelector(box).getAnimations({ subtree: true }).some((one) => one.playState === 'running'), box, { timeout: 3000 }).catch(() => {});
+    return page.evaluate((grid) => {
+      const probe = document.body.appendChild(document.createElement('i'));
+      probe.style.background = 'var(--mg-switch-off)';
+      const grey = getComputedStyle(probe).backgroundColor;
+      probe.remove();
+      return [...document.querySelectorAll(`${grid} .mg-table-rows .mg-row`)].sort((a, b) => a.getBoundingClientRect().top - b.getBoundingClientRect().top).filter((one) => getComputedStyle(one).backgroundColor === grey).map((one) => `${one.querySelector('[role="gridcell"]').textContent.replace('Open', '')}${one.getAttribute('aria-current') === 'true' ? '' : ' (unsaid)'}`).join();
+    }, grid);
+  };
   const order = () => page.evaluate((grid) => [...document.querySelectorAll(`${grid} .mg-table-rows .mg-row`)].sort((a, b) => a.getBoundingClientRect().top - b.getBoundingClientRect().top).map((one) => /\d{4}/.exec(one.textContent)[0]).join(), grid);
 
   const none = await grounds();
