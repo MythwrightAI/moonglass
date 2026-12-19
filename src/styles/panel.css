@@ -54,7 +54,7 @@
 }
 
 /* How a thing of a list stands (moonglass-248), as the classic client's agents: a dot 7 px in its tone, 8 px before words
-   in the dim ink at the size of those round it, cut with three dots. */
+   in the dim ink, as large and as strong as those round it, cut with three dots. */
 .mg-badge[data-look='stands'] {
   flex: 0 1 auto;
   gap: 8px;
@@ -65,6 +65,7 @@
   background: none;
   color: var(--mg-dim);
   font-size: inherit;
+  font-weight: inherit;
   line-height: inherit;
 }
 

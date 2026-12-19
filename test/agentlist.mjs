@@ -63,7 +63,7 @@ try {
     probe.style.color = 'var(--mg-dim)';
     const dim = getComputedStyle(probe).color;
     probe.remove();
-    return { width: s.width, height: s.height, apart: words.getBoundingClientRect().x - one.getBoundingClientRect().x - parseFloat(s.width), quiet: getComputedStyle(words).color === dim, toned: s.backgroundColor !== dim };
+    return { width: s.width, height: s.height, apart: words.getBoundingClientRect().x - one.getBoundingClientRect().x - parseFloat(s.width), quiet: getComputedStyle(words).color === dim && getComputedStyle(words).fontWeight === '400', toned: s.backgroundColor !== dim };
   }, box);
   said(dot.width === '7px' && dot.height === '7px' && near(dot.apart, 8) && dot.quiet && dot.toned, `how one stands is a dot ${dot.width} in its tone, ${dot.apart.toFixed(1)} px before quiet words`);
 
