@@ -233,6 +233,10 @@ try {
   for (const line of ['One', 'two', 'three', 'four']) (await page.keyboard.type(line), places.push(await stands()), await page.keyboard.press('Enter'), places.push(await stands()));
   for (let n = 0; n < 3; n += 1) (await page.keyboard.press('Backspace'), places.push(await stands()));
   said(places.every((one) => one.off <= 1 && one.clear >= -1 && one.last === 'Car 60'), `a table that follows its end keeps its newest row over the totals as a box under it is written in (${places.map((one) => one.off).join(', ')} px off)`);
+  // As fast as keys come: between two letters nothing is drawn, and the scroll of the first is heard after the second.
+  for (const line of ['One', 'Two', 'Three', 'Four']) (await page.keyboard.type(line), await page.keyboard.press('Enter'));
+  const fast = await stands();
+  said(fast.off <= 1 && fast.clear >= -1 && fast.last === 'Car 60', `and so while lines are written faster than it is drawn (${fast.off} px off)`);
   await page.evaluate(() => window.followCome());
   const come = await stands();
   await page.evaluate(() => window.followGrow());

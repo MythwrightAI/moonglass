@@ -39,8 +39,10 @@ const onInput = (event: Event) => {
  * height puts it back (`keepPlace`); where it leaves it the same one, nothing does, and it is put back here.
  */
 export function heldByItsBox(box: HTMLElement, last: { current: number | null }, whole: number, following: boolean): boolean {
-  if (!following || !box.clientHeight || atFoot(box.scrollTop, box.clientHeight, whole)) return false;
-  if (last.current !== null && last.current !== box.clientHeight) return true;
+  // To the pixel while somebody writes: a line of the box under it is less than what counts as near the foot, and would stay lost.
+  const from = whole - box.clientHeight - box.scrollTop;
+  if (!following || !box.clientHeight || from <= 0.5) return false;
+  if (last.current !== null && last.current !== box.clientHeight && !atFoot(box.scrollTop, box.clientHeight, whole)) return true;
   if (!writtenIn || box.contains(writtenIn)) return false;
   box.scrollTop = whole - box.clientHeight;
   return true;
