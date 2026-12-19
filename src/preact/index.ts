@@ -390,6 +390,8 @@ export type { CodeViewProps } from './code.tsx';
 export { codeLines as colouredLines, indented, INDENT, lineStarts, matchesIn, matchesOnLine, matchesSaid, matchStep, placeOf as codePlaceOf } from '../core/code.ts';
 export { ChoiceCards } from './choices.tsx';
 export type { ChoiceCard, ChoiceCardsProps } from './choices.tsx';
+export { PickLines } from './picklines.tsx';
+export type { PickLine, PickLinesProps } from './picklines.tsx';
 export { Doing, DoingList } from './doing.tsx';
 export type { DoingListProps, DoingProps } from './doing.tsx';
 export { FramedPlayer, Sketch, Standing } from './played.tsx';

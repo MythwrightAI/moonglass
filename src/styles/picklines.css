@@ -1,0 +1,114 @@
+/*
+ * Two or three ways to go on (moonglass-246, picklines.tsx), measured on the classic client's "Add or invite an agent": a
+ * sign 16 px in a box of 30 on the raised grey, 12 px before a title at 13.5 px and 600 over its sentence at 12 px in the
+ * dim ink, 1 px apart; a line 73.4 px tall with a sentence of two lines, 2 px from the next, and a faint arrow at its end.
+ */
+.mg-picklines {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* In a plain dialog the ground of a line pointed at goes 6 px out on either side, so that the signs stand under the title. */
+.mg-dialog[data-look='plain'] .mg-picklines {
+  margin-inline: -6px;
+}
+
+.mg-picklines > li {
+  min-width: 0;
+}
+
+.mg-pickline {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  box-sizing: border-box;
+  width: 100%;
+  margin: 0;
+  padding: calc(8px * var(--mg-density)) 8px;
+  border: 1px solid transparent;
+  border-radius: var(--mg-radius);
+  background: transparent;
+  color: var(--mg-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.mg-pickline:hover {
+  background: var(--mg-raised-solid);
+}
+
+.mg-pickline-sign {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: var(--mg-radius);
+  background: var(--mg-raised-solid);
+  color: var(--mg-dim);
+}
+
+.mg-pickline:hover .mg-pickline-sign {
+  background: var(--mg-switch-off, var(--mg-panel-solid));
+}
+
+.mg-pickline-sign > svg {
+  width: 16px;
+  height: 16px;
+}
+
+.mg-pickline-words {
+  display: grid;
+  flex: 1;
+  gap: 1px;
+  min-width: 0;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.mg-pickline-title {
+  font-size: calc(13.5px * var(--mg-size));
+  font-weight: 600;
+}
+
+.mg-pickline-says {
+  color: var(--mg-dim);
+  font-size: max(var(--mg-least, 12px), calc(12px * var(--mg-size)));
+}
+
+.mg-pickline-on {
+  display: grid;
+  flex: none;
+  margin-right: -4px;
+  color: var(--mg-faint);
+}
+
+.mg-pickline-on > svg {
+  width: 14px;
+  height: 14px;
+}
+
+.mg-pickline:hover .mg-pickline-on {
+  color: var(--mg-text);
+}
+
+/* One that cannot be picked: its title and sign faint, and why in the dim ink, so that it can be read. */
+.mg-pickline[aria-disabled='true'] {
+  background: transparent;
+  color: var(--mg-faint);
+  cursor: default;
+}
+
+.mg-pickline[aria-disabled='true'] .mg-pickline-sign {
+  background: var(--mg-raised-solid);
+  color: var(--mg-faint);
+}
+
+.mg-pickline[aria-disabled='true'] .mg-pickline-on {
+  visibility: hidden;
+}

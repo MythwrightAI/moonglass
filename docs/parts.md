@@ -2446,6 +2446,22 @@ app.tabLines.add({ id: 'pin', items: (view) => [{ id: 'pin', label: 'Pin to #yar
 
 `test/windowtabs.mjs` with the shot `window-tabs`. The demo's "Window tabs as Mythwright's", from the palette.
 
+## Two or three ways to go on
+
+```tsx
+<Dialog open={open} onClose={close} label="Add or invite an agent" look="plain">
+  <PickLines label="How to add an agent" onPick={(id) => go(id)} lines={[
+    { id: 'here', title: 'An agent run here', says: 'One this factory runs, on a model of your choosing.', icon: <Glyph name="robot" /> },
+    { id: 'outside', title: 'An agent from outside', says: 'Somebody runs it themselves, and it joins with an invitation.', icon: <Glyph name="globe" />, refused: mayInvite ? undefined : 'Only an owner may invite one.' },
+  ]} />
+</Dialog>
+```
+
+- moonglass-246, as the classic client's: the whole line is the button and is picked at once. Where one is to stay chosen in a form,
+  take `ChoiceCards`; for many, `ChoiceList`.
+
+`test/picklines.test.ts`; `test/picklines.mjs` with the shot `pick-lines`. The demo's Small parts.
+
 ## A name that opens something
 
 ```tsx

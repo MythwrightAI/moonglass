@@ -9,7 +9,7 @@ import type { MoonGlass } from '../src/core/app.ts';
 import type { TableSource } from '../src/core/windowed.ts';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import type { Reaction } from '../src/core/emoji.ts';
-import { Badge, Field, FigureTable, ownEmoji, Panel, Reactions, Segmented, StatTile, TableView } from '../src/preact/index.ts';
+import { Badge, Field, FigureTable, Glyph, ownEmoji, Panel, PickLines, Reactions, Segmented, StatTile, TableView } from '../src/preact/index.ts';
 
 const AGENTS: { name: string; now: string; program: string; key?: string | string[]; team?: string }[] = [
   { name: 'builder', now: 'Working on SO-52041', program: 'stand-in', team: 'Builds for the line · its team' },
@@ -282,6 +282,17 @@ export function addSmallParts(app: MoonGlass): void {
             <Reacted app={app} id="first" own={[]} />
             <Reacted app={app} id="second" own={OWN} />
             <ReactedAdding app={app} />
+          </section>
+          <section class="demo-smallparts-part" data-part="ways" aria-label="Ways to add an agent">
+            <PickLines
+              label="How to add an agent"
+              onPick={(id) => app.toasts.add(id === 'here' ? 'Its model is asked for next' : 'Its invitation is written next')}
+              lines={[
+                { id: 'here', title: 'An agent run here', says: 'One this factory runs, on a model of your choosing.', icon: <Glyph name="robot" /> },
+                { id: 'outside', title: 'An agent from outside', says: 'Somebody runs it themselves, and it joins with an invitation.', icon: <Glyph name="globe" /> },
+                { id: 'copy', title: 'A copy of one', says: 'With the same model and rules.', icon: <Glyph name="copy" />, refused: 'There is none to copy yet.' },
+              ]}
+            />
           </section>
         </div>
       ),

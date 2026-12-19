@@ -117,6 +117,7 @@
 @import './viewpick.css';
 @import './cardtag.css';
 @import './names.css';
+@import './picklines.css';
 
 /* The backdrop's targeting display over a bubble or a petal (`src/backdrop/hud.ts`, moonglass-101, the owner: "more grey /
    thematic with the background"): every colour a variable of the look, its greys by default, so it reads on the
