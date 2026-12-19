@@ -37,6 +37,7 @@
   --mg-accent-2: #6ea8fe;
   --mg-ember: #e0a46e;
   --mg-error: #f0a09a;
+  --mg-error-ground: #aa332f;
   --mg-go: #7fcf9f;
   --mg-glow: none;
   --look-glass: #1a1f25;
@@ -94,6 +95,7 @@
   --mg-accent-ink: #ffffff;
   --mg-ember: #b0651f;
   --mg-error: #aa332f;
+  --mg-error-ground: #aa332f;
   --mg-go: #2f8a5a;
   --mg-hover: rgba(30, 50, 80, 0.05);
   --mg-row-line: rgba(30, 50, 80, 0.06);

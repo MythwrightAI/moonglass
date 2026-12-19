@@ -23,7 +23,7 @@ const said = (body: string, name: string) => {
 // A look that says its red and not its grounds wears the base sheet's, as the kit's own dark look does.
 const base = [...sheet('moonglass.css').matchAll(/:root \{([^{}]*)\}/g)].map(([, body]) => body!).join('\n');
 const looks = readdirSync(new URL('looks/', styles)).flatMap((file) =>
-  [...sheet(`looks/${file}`).matchAll(/([^{}]+)\{([^{}]*--mg-error:[^{}]*)\}/g)].map(([, selector, body]) => ({ name: `${file} ${selector!.trim().replace(/\s+/g, ' ')}`, light: /data-light/.test(selector!), of: (name: string) => said(body!, name) ?? (/data-light/.test(selector!) ? null : said(base, name)) })),
+  [...sheet(`looks/${file}`).matchAll(/([^{}]+)\{([^{}]*--mg-error:[^{}]*)\}/g)].map(([, selector, body]) => ({ name: `${file} ${selector!.trim().replace(/\s+/g, ' ')}`, light: /data-light/.test(selector!), body: body!, of: (name: string) => said(body!, name) ?? (/data-light/.test(selector!) ? null : said(base, name)) })),
 );
 
 test('every look says a red of its own, dark and light', () => {
@@ -43,6 +43,17 @@ test('in every look its red can be read on every ground of its own', () => {
       const ratio = against(red, ground);
       assert.ok(ratio >= LEAST, `${name}: on ${where} ${ratio.toFixed(2)} to 1`);
     }
+  }
+});
+
+test('white words can be read on the red ground of a button that deletes for good, and it is red (moonglass-242)', () => {
+  for (const { name, body, of } of looks) {
+    const share = /--mg-error-ground: color-mix\(in srgb, var\(--mg-error\) (\d+)%, #000\);/.exec(body)?.[1];
+    const ground = share ? mixed(of('mg-error')!, [0, 0, 0], Number(share) / 100) : said(body, 'mg-error-ground')!;
+    assert.ok(ground, `${name} says it`);
+    const ratio = against([255, 255, 255], ground);
+    assert.ok(ratio >= LEAST, `${name}: ${ratio.toFixed(2)} to 1`);
+    assert.ok(ground[0]! > 1.5 * Math.max(ground[1]!, ground[2]!), `${name}: ${ground.map(Math.round).join(', ')} is no red`);
   }
 });
 

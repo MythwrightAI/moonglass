@@ -2916,6 +2916,9 @@ if (await askSure({ title: 'Remove this recipe?', says: 'Its three coats go with
 
 - `askWords` answers what was written, trimmed, or null where it was called off; `refuse` says why words will not do, under the
   box, and the question stays. Empty ones never do. `askSure` answers true for its button or Enter alone.
+- What cannot be had back is asked with `forever` (decision 0197): `askSure({ title: 'Delete this recipe?', says: 'It cannot be brought back.', does:
+  'Delete for good', forever: true })`. Its button is red with white words, the other says Keep it and has the keyboard. In a dialog of your
+  own that button is `mg-button danger filled`; use it nowhere else, and leave out a third button.
 - Drawn on the page's body by the kit's `Dialog`, so they need nothing of the app. The keyboard goes back to where it was.
 
 `test/asked.mjs`.

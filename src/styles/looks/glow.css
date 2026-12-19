@@ -7,6 +7,7 @@
 :root[data-theme='moon'] {
   --mg-worn: moon;
   --mg-error: #ff8a8a;
+  --mg-error-ground: #b52d34;
   --look-glass: rgba(13, 19, 36, 0.66);
   --look-glass-reduced: rgba(13, 19, 36, 0.88);
   --look-glass-filter: blur(22px) saturate(150%);
@@ -55,6 +56,7 @@
   --mg-ember: #c85f1a;
   --mg-go: #16935a;
   --mg-error: #b52d34;
+  --mg-error-ground: #b52d34;
   --mg-hover: rgba(18, 26, 51, 0.05);
   --mg-row-line: rgba(18, 26, 51, 0.06);
   --mg-tint-red: #c8323a;

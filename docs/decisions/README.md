@@ -243,3 +243,4 @@ that exists, and this index to every entry with its status and date.
 | [0195](0195-a-link-alone-on-its-line-as-a-card.md) | A link alone on its line as a card | proposed | 2026-12-18 |
 | [0196](0196-loading-is-never-shown-as-empty.md) | Loading is never shown as empty | proposed | 2026-12-18 |
 | [0197](0197-several-lines-of-an-outline-chosen-at-once.md) | Several lines of an outline chosen at once, and moved together | proposed | 2026-12-22 |
+| [0197](0197-the-button-that-deletes-for-good-is-red.md) | The button that deletes for good is red, in the question that asks first (amends 0190) | proposed | 2026-12-18 |

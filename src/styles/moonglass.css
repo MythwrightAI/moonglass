@@ -173,6 +173,7 @@
   /* The error ink (decision 0066): a refusal's sentence, a field's problem, a failed row, an error's mark; every look says
      its own, the same at every tier. */
   --mg-error: #ff8a8a;
+  --mg-error-ground: #b52d34; /* under white words (decision 0197) */
   /* The light round what an app has glow: soft, outside it alone, in the look's accent, with no bright line at its edge. */
   --mg-glow: 0 0 18px color-mix(in srgb, var(--mg-accent) 35%, transparent);
   /* Corners nearly square (decision 0021): `--mg-radius` for panels, rows, fields, buttons, menus and the rest,

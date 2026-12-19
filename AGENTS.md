@@ -556,8 +556,8 @@ the shot `totals`),
 `node test/codeproblems.mjs` (what is wrong marked on lines of code, gone to by F8; the shot `code-problems`),
 `node test/plotlimits.mjs` (a chart's limits behind its series at their values; the shot `plot-limits`),
 `node test/asked.mjs` (the line being run marked in code, a name and "are you sure?" asked in a line of code, its Remove plain at rest and in the error ink pointed at or with
-the keyboard, a legend beside
-a drawing of the app's own; the shots `line-marked`, `asked-words`, `asked-sure` and `legend`),
+the keyboard, what is deleted for good asked with a red button read in every look and the keyboard on Keep it, a legend beside
+a drawing of the app's own; the shots `line-marked`, `asked-words`, `asked-sure`, `asked-forever`, `asked-forever-light` and `legend`),
 `node test/least.mjs` (no words under 12 px as an app comes: every view of the demo, the starter, the first pages and every
 template, a drawing's words measured as they are drawn; and a chart's numbers clear of one another),
 `node test/written.mjs` (a table in words seen as a chart by its reader and back, by the pointer and Enter, kept by the app; the same room
@@ -709,7 +709,7 @@ never a deletion.
   padding times `--mg-density`, and rows laid out by number read `useRowHeight` (0061); the text's line height is the
   `line` token, a kit button's height `button-height`, and prose's page type tokens (0072); an overlay's measures (the palette, the search, the keys' sheet, a dialog's place, a toast) are variables a look sets (0130); a person's look is
   `wearLooks`, dark, light or following the system by `wearAppearance`, every look both and `system` the first (0158),
-  the switch's words and order the app's by `order` and `names` (moonglass-124); **a refusal or an error is drawn in `var(--mg-error)`** (0066), a button is `mg-button`, drawn by the kit with or without `mg-control`, `quiet` or `ghost` bare until pointed at (moonglass-157), and a button that removes is `mg-button danger`, plain at rest and in that ink only pointed at or with the keyboard (0190). **Markdown is drawn by `Prose`** from plain values, never as HTML, and written in a `MarkdownEditor` beside how it reads (0187); an image only through the app's
+  the switch's words and order the app's by `order` and `names` (moonglass-124); **a refusal or an error is drawn in `var(--mg-error)`** (0066), a button is `mg-button`, drawn by the kit with or without `mg-control`, `quiet` or `ghost` bare until pointed at (moonglass-157), and a button that removes is `mg-button danger`, plain at rest and in that ink only pointed at or with the keyboard (0190), but for the one that deletes for good in the question that asks first, red with white words, `mg-button danger filled` (`askSure` with `forever`, 0197). **Markdown is drawn by `Prose`** from plain values, never as HTML, and written in a `MarkdownEditor` beside how it reads (0187); an image only through the app's
   `resolveImage` (0062), a fenced block of a language the app knows by its `fences` (moonglass-125), a table seen as a chart by its reader with `charts` (0185); a link the app draws by `links`, a mention written `@[words](address)` among them, and in a message's words by `MessageList links` (gap 310); a mention of a person, agent, page or
   card a `MentionChip`, drawn through a mark or in a field, who it is and what it opens the app's (0168); a link alone on its line a `LinkCard`, a run of them a `LinkFeed`, a page's so by
   `linkCards`, what each says the app's (0195); a page's tabs a `TabsBlock`, written where they stand with `edit`, the app's own lines in a tab's menu its `lines` (gap 309); a page's blocks in columns a `LayoutColumns`, its widths the

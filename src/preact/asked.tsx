@@ -4,6 +4,7 @@
 //
 //   const name = await askWords({ title: 'Rename the recipe', label: 'Name', value: was, does: 'Rename' });
 //   if (await askSure({ title: 'Remove this recipe?', says: 'Its three coats go with it.', does: 'Remove', danger: true })) …
+//   if (await askSure({ title: 'Delete this recipe?', says: 'It cannot be brought back.', does: 'Delete for good', forever: true })) …
 
 import { render } from 'preact';
 import { useState } from 'preact/hooks';
@@ -19,6 +20,8 @@ export interface SureAsk {
   does?: string;
   /** It takes something away: its button is `mg-button danger`, plain at rest and in the error ink pointed at or with the keyboard (decision 0190). */
   danger?: boolean;
+  /** What it takes away cannot be had back: its button is red with white words (`mg-button danger filled`, decision 0197), the keyboard begins on the other, and that one says Keep it unless `cancel` says otherwise. */
+  forever?: boolean;
   cancel?: string;
 }
 
@@ -57,12 +60,13 @@ function asked<T>(none: T, draw: (open: boolean, answer: (value: T) => void) => 
 }
 
 /**
- * Asks whether the person is sure, in a dialog: true only for its button or Enter.
+ * Asks whether the person is sure, in a dialog: true only for its button or Enter. `forever` is for what cannot be had back:
+ * the keyboard begins on Keep it.
  * @part
- * @also confirm, are you sure, confirm before removing, confirm before replacing, remove this, yes or no
+ * @also confirm, are you sure, confirm before removing, confirm before replacing, remove this, cannot be undone, yes or no
  * @use if (await askSure({ title: 'Remove this recipe?', says: 'Its three coats go with it.', does: 'Remove', danger: true })) remove();
  */
-export function askSure({ title, says, does = 'OK', danger = false, cancel = 'Cancel' }: SureAsk): Promise<boolean> {
+export function askSure({ title, says, does = 'OK', danger = false, forever = false, cancel = forever ? 'Keep it' : 'Cancel' }: SureAsk): Promise<boolean> {
   return asked(false, (open, answer) => (
     <Dialog
       open={open}
@@ -71,10 +75,10 @@ export function askSure({ title, says, does = 'OK', danger = false, cancel = 'Ca
       onClose={() => answer(false)}
       footer={
         <>
-          <button type="button" class="mg-control mg-button" onClick={() => answer(false)}>
+          <button type="button" class="mg-control mg-button" data-autofocus={forever || undefined} onClick={() => answer(false)}>
             {cancel}
           </button>
-          <button type="button" class={`mg-control mg-button ${danger ? 'danger' : 'primary'}`} data-autofocus onClick={() => answer(true)}>
+          <button type="button" class={`mg-control mg-button ${forever ? 'danger filled' : danger ? 'danger' : 'primary'}`} data-autofocus={!forever || undefined} onClick={() => answer(true)}>
             {does}
           </button>
         </>

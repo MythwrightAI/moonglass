@@ -121,6 +121,7 @@
   --mg-go: #58c08a;
   --mg-good: #58c08a;
   --mg-error: #f0585c;
+  --mg-error-ground: color-mix(in srgb, var(--mg-error) 70%, #000);
   --mg-info: #6aaaf0;
   --mg-warn: #d6b23e;
   --mg-hover: rgba(233, 233, 233, 0.05);
@@ -209,6 +210,7 @@
   --mg-go: #1f8f5f;
   --mg-good: #1f8f5f;
   --mg-error: #b52d32;
+  --mg-error-ground: color-mix(in srgb, var(--mg-error) 70%, #000);
   --mg-info: #1f6fd0;
   --mg-warn: #8a6d00;
   --mg-hover: rgba(22, 22, 22, 0.05);
@@ -292,6 +294,7 @@
   --mg-go: #9ccfd8;
   --mg-good: #9ccfd8;
   --mg-error: #ec7999;
+  --mg-error-ground: color-mix(in srgb, var(--mg-error) 70%, #000);
   --mg-info: #3e8fb0;
   --mg-warn: #d6b23e;
   --mg-hover: rgba(224, 222, 244, 0.05);
@@ -373,6 +376,7 @@
   --mg-go: #286983;
   --mg-good: #286983;
   --mg-error: #a8324a;
+  --mg-error-ground: color-mix(in srgb, var(--mg-error) 70%, #000);
   --mg-info: #56949f;
   --mg-warn: #8a6d00;
   --mg-hover: rgba(87, 82, 121, 0.05);
@@ -456,6 +460,7 @@
   --mg-go: #9ece6a;
   --mg-good: #9ece6a;
   --mg-error: #f7768e;
+  --mg-error-ground: color-mix(in srgb, var(--mg-error) 70%, #000);
   --mg-info: #7dcfff;
   --mg-warn: #d6b23e;
   --mg-hover: rgba(192, 202, 245, 0.05);
@@ -537,6 +542,7 @@
   --mg-go: #587539;
   --mg-good: #587539;
   --mg-error: #9e2846;
+  --mg-error-ground: color-mix(in srgb, var(--mg-error) 70%, #000);
   --mg-info: #007197;
   --mg-warn: #8a6d00;
   --mg-hover: rgba(52, 59, 88, 0.05);

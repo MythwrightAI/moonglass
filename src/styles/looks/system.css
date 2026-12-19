@@ -31,6 +31,7 @@
   --mg-go: #74bd8f;
   --mg-good: #74bd8f;
   --mg-error: #e8888a;
+  --mg-error-ground: #a73237;
   --mg-warn: #d1b15a;
   --mg-hover: rgba(232, 232, 232, 0.05);
   --mg-row-line: rgba(232, 232, 232, 0.06);
@@ -111,6 +112,7 @@
   --mg-go: #2f8a55;
   --mg-good: #2f8a55;
   --mg-error: #a73237;
+  --mg-error-ground: #a73237;
   --mg-warn: #8a6d00;
   --mg-hover: rgba(27, 27, 27, 0.05);
   --mg-row-line: rgba(27, 27, 27, 0.06);

@@ -226,3 +226,18 @@
   border-color: var(--mg-error);
   color: var(--mg-error);
 }
+
+/* The one that deletes for good, in the question that asks first (decision 0197): white words on `--mg-error-ground`, a red
+   deep enough to stand under them in every look (`test/errorink.test.ts`). Pointed at or with the keyboard its edge is the
+   error ink. One that may not be pressed is drawn as any other that may not. */
+.mg-button.danger.filled:not(:disabled, [aria-disabled='true']) {
+  border-color: var(--mg-error-ground);
+  background: var(--mg-error-ground);
+  color: #fff;
+  font-weight: 600;
+}
+
+.mg-button.danger.filled:not(:disabled, [aria-disabled='true']):is(:hover, :focus-visible) {
+  border-color: var(--mg-error);
+  color: #fff;
+}
