@@ -674,6 +674,10 @@ check fails on a real change, writing `test/out/<name>.new.png` and `.diff.png`.
 accepted**: `node scripts/shotsheet.mjs` lays each beside its baseline, six a sheet. One change meant for many shots hides
 another in one of them. If the change is meant, run the check again with `--accept` and commit the baselines with it.
 
+**When a card adds an icon to the picker**, run both `node test/icons.mjs` and `node test/library.mjs`.
+An insertion can move every icon after it. Compare `icon-picker` and `library-icons` with their baselines, check that
+the new icon and the resulting shifts explain the differences, and include both changed baselines in the same card.
+
 ## The decisions ledger
 
 [docs/decisions/](docs/decisions/README.md) records each architectural decision with its reasons, the alternatives
