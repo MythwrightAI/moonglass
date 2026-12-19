@@ -14,6 +14,9 @@
 //
 //   <Inspector look="details" parts={[{ title: 'Fields', fields }, { title: 'Stamps', fields: stamps }]} onChange={write} />
 //
+// A day (`kind: 'date'`, moonglass-226) is typed, or chosen in a month its small calendar opens; one that cannot be read is said
+// under it in a sentence and not written.
+//
 // There a choice is a coloured tag, as in the table it was opened from (moonglass-209), in the tone its option says or its
 // name comes to; options that say `tone: null` are plain words from the browser's own list.
 
@@ -21,6 +24,7 @@ import type { ComponentChildren } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { readColour } from '../core/field.ts';
 import { fieldWrites } from '../core/layers.ts';
+import { DateField } from './fields.tsx';
 import { Swatch } from './swatch.tsx';
 import type { TagOption } from './tagselect.tsx';
 import { ChoiceTag, TagSelect } from './tagselect.tsx';
@@ -30,8 +34,8 @@ export interface InspectField {
   label: string;
   /** What it says now, as words. */
   value: string;
-  /** Words (the default), a choice of `options`, or a colour with its swatch. */
-  kind?: 'text' | 'choice' | 'colour';
+  /** Words (the default), a choice of `options`, a colour with its swatch, or a day (`2026-12-19`) with a calendar to choose from. */
+  kind?: 'text' | 'choice' | 'colour' | 'date';
   options?: readonly TagOption[];
   /** Words offered as it is typed in (a datalist): the tokens of its type. */
   offers?: readonly string[];
@@ -77,6 +81,8 @@ export interface InspectorProps {
   onReset?: (id: string) => void;
   /** Whether the person may write here: false draws every box read only. */
   writes?: boolean;
+  /** The reader's day today (`2026-12-19`), which a calendar opens at and marks; the day in UTC where none is said. */
+  today?: string;
   /** The last change refused by the app as a whole, said under the title. */
   refused?: string | null;
   /** Said where nothing is chosen. */
@@ -87,7 +93,7 @@ export interface InspectorProps {
 
 let made = 0;
 
-function Field({ field, writes, onChange, onReset, offersOf, details }: { field: InspectField; writes: boolean; onChange: InspectorProps['onChange']; onReset?: InspectorProps['onReset']; offersOf: (field: InspectField) => string | undefined; details: boolean }) {
+function Field({ field, writes, today, onChange, onReset, offersOf, details }: { field: InspectField; writes: boolean; today?: string; onChange: InspectorProps['onChange']; onReset?: InspectorProps['onReset']; offersOf: (field: InspectField) => string | undefined; details: boolean }) {
   const [text, setText] = useState(field.value);
   const holder = useRef<HTMLSpanElement>(null);
   const [wrong, setWrong] = useState<string | null>(null);
@@ -148,10 +154,21 @@ function Field({ field, writes, onChange, onReset, offersOf, details }: { field:
     );
   };
   const colour = field.kind === 'colour';
+  const day = field.kind === 'date' && writes && !field.fixed;
+  // A label round a calendar would take every press in it to the box: its name is the label, and the rest stands beside it.
+  const Line = day ? 'div' : 'label';
+  const dayId = useRef('');
+  if (day && !dayId.current) dayId.current = `mg-inspect-day-${++made}`;
   return (
     <div class="mg-inspect-field" data-field={field.id} data-marked={field.marked ? 'true' : undefined} data-beside={field.beside ? 'true' : undefined}>
-      <label>
-        <span class="mg-inspect-label">{field.label}</span>
+      <Line class="mg-inspect-row">
+        {day ? (
+          <label class="mg-inspect-label" for={dayId.current}>
+            {field.label}
+          </label>
+        ) : (
+          <span class="mg-inspect-label">{field.label}</span>
+        )}
         <span ref={holder} class={`mg-inspect-control${colour ? ' mg-inspect-coloured' : ''}${field.suffix ? ' mg-inspect-suffixed' : ''}${field.fixed ? ' mg-inspect-fixed' : ''}`} data-suffix={field.suffix}>
           {colour && (
             <Swatch
@@ -164,10 +181,16 @@ function Field({ field, writes, onChange, onReset, offersOf, details }: { field:
               onPress={() => holder.current?.querySelector<HTMLInputElement>('input')?.focus()}
             />
           )}
-          {box(field, true)}
+          {day ? (
+            <span class="mg-inspect-day" onKeyDown={(event) => event.stopPropagation()}>
+              <DateField id={dayId.current} label={field.label} value={field.value || null} today={today} aria-invalid={wrong ? true : undefined} onProblem={setWrong} onChange={(next) => void commit(next ?? '')} />
+            </span>
+          ) : (
+            box(field, true)
+          )}
         </span>
         {field.beside && <span class="mg-inspect-control">{box(field.beside, false)}</span>}
-      </label>
+      </Line>
       {wrong && (
         <p class="mg-inspect-wrong" role="alert">
           {wrong}
@@ -193,7 +216,7 @@ function Field({ field, writes, onChange, onReset, offersOf, details }: { field:
  * @panel
  * @also properties, selected thing, details, side panel of a design tool
  */
-export function Inspector({ title, look = 'inspector', parts, onChange, onReset, writes = true, refused = null, empty, children }: InspectorProps) {
+export function Inspector({ title, look = 'inspector', parts, onChange, onReset, writes = true, today, refused = null, empty, children }: InspectorProps) {
   const details = look === 'details';
   const own = useRef(`mg-inspect-${++made}`);
   const lists = new Map<string, string>();
@@ -230,11 +253,11 @@ export function Inspector({ title, look = 'inspector', parts, onChange, onReset,
                 {one.line}
               </p>
             ) : 'id' in one ? (
-              <Field key={one.id} field={one} writes={writes} onChange={onChange} onReset={onReset} offersOf={offersOf} details={details} />
+              <Field key={one.id} field={one} writes={writes} today={today} onChange={onChange} onReset={onReset} offersOf={offersOf} details={details} />
             ) : (
               <div key={`${one[0].id}+${one[1].id}`} class="mg-inspect-pair">
                 {one.map((each) => (
-                  <Field key={each.id} field={each} writes={writes} onChange={onChange} onReset={onReset} offersOf={offersOf} details={details} />
+                  <Field key={each.id} field={each} writes={writes} today={today} onChange={onChange} onReset={onReset} offersOf={offersOf} details={details} />
                 ))}
               </div>
             ),

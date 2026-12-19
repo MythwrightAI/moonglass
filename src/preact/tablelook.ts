@@ -89,6 +89,11 @@ export interface TableLookProps extends TableLook {
    */
   openButton?: string;
   /**
+   * The row open beside the table (a side peek), by its `rowKey`, or null for none (moonglass-226): it stands on grey for as long
+   * as the app says so, and is the same row as the table is sorted or rows come above it. With no `rowKey` it is the row's place.
+   */
+  openRow?: string | null;
+  /**
    * The row's tools and menu held at the table's right edge as it scrolls sideways, under a head of their own (the
    * words given, or none with `true`), the columns before them cut (gap 68).
    */

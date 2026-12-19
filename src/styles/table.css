@@ -246,6 +246,19 @@ select.mg-cell-input {
   box-shadow: none;
 }
 
+/* The row open beside the table (`openRow`, moonglass-226) on the look's third grey for as long as it is open, its cells that stay
+   as the rest are scrolled with it: stronger than any look's own ground of a chosen row, which `test/openrow.test.ts` holds. The
+   keyboard's mark at its left is as on any; a row ticked keeps its own ground. */
+.mg-table[role='grid'] .mg-row[data-open][role='row'][aria-selected][aria-current]:not(.mg-row-picked) {
+  --mg-row-tint: var(--mg-row-open, var(--mg-switch-off, var(--mg-raised-solid)));
+
+  background: var(--mg-row-tint);
+}
+
+.mg-table[data-pinned] .mg-row[data-open][role='row'] > :is(.mg-cell-tools, .mg-cell-menu) {
+  background: var(--mg-row-open, var(--mg-switch-off, var(--mg-raised-solid)));
+}
+
 /* A row still coming, and one that could not be had. */
 .mg-row-said {
   grid-column: 2 / -1;
@@ -385,6 +398,23 @@ select.mg-cell-input {
 
 .mg-table[data-pinned][data-lined] :is(.mg-row > .mg-cell-tools, .mg-row > .mg-cell-menu, .mg-cell-pinned-head) {
   border-left: 0;
+}
+
+/* The + that adds a field stays at the table's right edge as it is scrolled sideways (moonglass-226), on the heads' own ground, the
+   names under it cut; before a row's tools where those are held there. At the end it stands after the last column, over none. */
+.mg-table-head > .mg-cell-add {
+  position: sticky;
+  right: 0;
+  z-index: 2;
+  background: inherit;
+}
+
+.mg-table[data-pinned] .mg-table-head > .mg-cell-add {
+  right: calc(var(--mg-tools-width, 0px) + var(--mg-menu-width, 0px));
+}
+
+.mg-table[data-more] .mg-table-head > .mg-cell-add {
+  box-shadow: inset 1px 0 0 var(--mg-line);
 }
 
 /* A band drawn apart: its name in small capitals, its count in the faint ink beside it, standing on the row's foot. */
@@ -652,6 +682,13 @@ button.mg-linked-row {
   --mg-more: calc(100% - var(--mg-bar, 0px));
   -webkit-mask-image: linear-gradient(to right, #000 calc(var(--mg-more) - 28px), transparent var(--mg-more), #000 var(--mg-more));
   mask-image: linear-gradient(to right, #000 calc(var(--mg-more) - 28px), transparent var(--mg-more), #000 var(--mg-more));
+}
+
+/* The + held there does not fade with the edge. */
+.mg-table[data-more][data-adds]:not([data-pinned]) {
+  --mg-fade: linear-gradient(to right, #000 calc(var(--mg-more) - 28px), transparent var(--mg-more), #000 var(--mg-more));
+  -webkit-mask: linear-gradient(#000, #000) right var(--mg-bar, 0px) top 0 / 40px var(--mg-head-row, 28px) no-repeat, var(--mg-fade);
+  mask: linear-gradient(#000, #000) right var(--mg-bar, 0px) top 0 / 40px var(--mg-head-row, 28px) no-repeat, var(--mg-fade);
 }
 
 /* What the columns come to, under them and in sight over the rows (moonglass-107). */

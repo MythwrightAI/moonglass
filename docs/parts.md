@@ -1130,6 +1130,10 @@ outlines, from the palette.
   words, a box only while one is written in, no title or headings; `fixed` fields are the stamps. A name stands on its
   value's first line, however many it has (moonglass-183).
 - `openButton` puts Open in each row's first cell as the row is pointed at; Enter on a row opens it as before.
+- `openRow="order-1002"` is the row open beside it, by its `rowKey` (moonglass-226): on grey for as long as you say so, wherever the table is
+  sorted to. Null for none.
+- `{ id: 'due', label: 'Due', value: '2026-12-19', kind: 'date' }` is a day, typed or chosen in a month. `onChange` is given `2026-12-19`, or
+  nothing for none. Hand the inspector the reader's `today`.
 
 `test/records.mjs` with the shot `record-details`. The demo's Records, from the palette.
 

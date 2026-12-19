@@ -117,7 +117,7 @@ const idOf = (label: string) => label.replace(/[^A-Za-z0-9_-]/g, '-');
  */
 export function TableView(props: TableViewProps) {
   const { source, label, onChoose, chosen: asked, follow = false, onWidths, app, headMenu, headPress, onOpen, rowKey } = props;
-  const { onAddField, foot, totals, cell: drawCell, headIcon, rowMenu, rowMenuContext, rowTools = [], bandCount, sub, subTone, bandRows, cards, toolsPinned, openButton, under: rowUnder, underLead } = props;
+  const { onAddField, foot, totals, cell: drawCell, headIcon, rowMenu, rowMenuContext, rowTools = [], bandCount, sub, subTone, bandRows, cards, toolsPinned, openButton, openRow: openKey = null, under: rowUnder, underLead } = props;
   // Narrower than the app says, each row is a card (gap 56): no numbers, nothing to fill the width or add a field.
   const [boxWidth, setBoxWidth] = useState(Number.POSITIVE_INFINITY);
   const asCards = cards === true || (typeof cards === 'number' && boxWidth < cards);
@@ -697,6 +697,7 @@ export function TableView(props: TableViewProps) {
       data-two={sub ? '' : undefined}
       data-cards={asCards ? '' : undefined}
       data-pinned={laid.pinned ? '' : undefined}
+      data-adds={laid.add ? '' : undefined}
       ref={box}
       tabIndex={0}
       role="grid"
@@ -807,6 +808,7 @@ export function TableView(props: TableViewProps) {
             );
           }
           const isPicked = picking && picked.rows.has(index);
+          const isOpen = openKey !== null && !isNew && String(keyAt(rowKey, row, index)) === openKey;
           // A click with Shift picks the range, with Ctrl or Cmd toggles the row; a plain click lets the rows go.
           const pickBy = (event: MouseEvent): boolean => {
             if (!onPick || isNew) return false;
@@ -825,6 +827,8 @@ export function TableView(props: TableViewProps) {
               role="row"
               aria-rowindex={index + 2}
               aria-selected={picking ? isPicked : index === chosen}
+              aria-current={isOpen || undefined}
+              data-open={isOpen ? '' : undefined}
               data-menu={!isNew && row ? rowMenu : undefined}
               data-menu-context={!isNew && row && rowMenu ? (rowMenuContext?.(row, index) ?? String(index)) : undefined}
               data-colour={isNew ? undefined : (source.colourAt?.(index) ?? undefined)}

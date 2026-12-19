@@ -25,7 +25,7 @@
   border: 0;
 }
 
-.mg-inspector[data-look='details'] :is(.mg-inspect-field, .mg-inspect-field > label, .mg-inspect-pair) {
+.mg-inspector[data-look='details'] :is(.mg-inspect-field, .mg-inspect-row, .mg-inspect-pair) {
   display: contents;
 }
 
@@ -85,6 +85,36 @@
 .mg-inspector[data-look='details'] .mg-inspect-control select:is(:hover, :focus) {
   padding-right: 20px;
   background-image: linear-gradient(45deg, transparent 50%, var(--mg-dim) 50%), linear-gradient(135deg, var(--mg-dim) 50%, transparent 50%);
+}
+
+/* A day with its small calendar beside it (moonglass-226): bare as any value, the calendar quiet until it is pointed at. */
+.mg-inspect-day {
+  display: block;
+  min-width: 0;
+}
+
+.mg-inspect-day .mg-datefield {
+  align-items: center;
+  gap: 2px;
+}
+
+.mg-inspector .mg-inspect-day .mg-field-button {
+  display: grid;
+  flex: 0 0 auto;
+  place-items: center;
+  width: calc(24px * var(--mg-tall));
+  height: calc(24px * var(--mg-tall));
+  border-color: transparent;
+  color: var(--mg-faint);
+}
+
+.mg-inspector .mg-inspect-day .mg-field-button:is(:hover, :focus-visible, [aria-expanded='true']) {
+  background: var(--mg-hover, rgba(255, 255, 255, 0.05));
+  color: var(--mg-text);
+}
+
+.mg-inspector[data-look='details'] .mg-inspect-day .mg-datefield .mg-input {
+  flex: 0 1 auto;
 }
 
 .mg-inspect-said {

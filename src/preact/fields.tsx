@@ -427,11 +427,18 @@ const WEEKDAYS = ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'];
 export function DateField({ value, onChange, onProblem, label, today = new Date().toISOString().slice(0, 10), id, ...rest }: { value: Day | null; onChange: (day: Day | null) => void; onProblem?: (problem: string | null) => void; label: string; today?: Day; id?: string; 'aria-describedby'?: string; 'aria-invalid'?: boolean }) {
   const [words, setWords] = useState(value ?? '');
   const [open, setOpen] = useState(false);
-  const [at, setAt] = useState<Day>(value ?? today);
+  // The calendar opens at the day it says, or today where it says none that can be read.
+  const begins = value && 'day' in readDay(value, today) ? value : today;
+  const [at, setAt] = useState<Day>(begins);
   const input = useRef<HTMLInputElement>(null);
   const holder = useRef<HTMLDivElement>(null);
   const grid = useRef<HTMLDivElement>(null);
-  useEffect(() => setWords(value ?? ''), [value]);
+  // The words last read, so that leaving the box after Enter says the same thing no second time.
+  const told = useRef<string | null>(null);
+  useEffect(() => {
+    told.current = null;
+    setWords(value ?? '');
+  }, [value]);
   // The keyboard on the day chosen, before the next key: at once where the calendar is drawn (a month moved under the
   // keyboard), else as it first opens.
   useLayoutEffect(() => {
@@ -441,15 +448,20 @@ export function DateField({ value, onChange, onProblem, label, today = new Date(
     else focusLater(() => grid.current?.querySelector<HTMLElement>('[data-at]'));
   }, [open, at]);
   const read = () => {
-    if (!words.trim()) return (onChange(null), onProblem?.(null));
+    if (words.trim() === (value ?? '').trim()) return onProblem?.(null);
+    if (words === told.current) return;
+    told.current = words;
+    if (!words.trim()) return (onProblem?.(null), onChange(null));
     const got = readDay(words, today);
     if ('problem' in got) return onProblem?.(got.problem);
     onProblem?.(null);
+    told.current = got.day;
     setWords(got.day);
     onChange(got.day);
   };
   const choose = (day: Day) => {
     onProblem?.(null);
+    told.current = day;
     setWords(day);
     onChange(day);
     setOpen(false);
@@ -479,10 +491,12 @@ export function DateField({ value, onChange, onProblem, label, today = new Date(
         onBlur={read}
         onKeyDown={(event) => {
           if (event.key === 'Enter') (event.preventDefault(), read());
-          if (event.key === 'ArrowDown' && event.altKey) (event.preventDefault(), setAt(value ?? today), setOpen(true));
+          if (event.key === 'ArrowDown' && event.altKey) (event.preventDefault(), setAt(begins), setOpen(true));
+          // Esc puts back what it said; with nothing to put back it is left to whatever holds the field.
+          if (event.key === 'Escape' && words !== (value ?? '')) (event.preventDefault(), event.stopPropagation(), (told.current = null), setWords(value ?? ''), onProblem?.(null));
         }}
       />
-      <button type="button" class="mg-field-button" aria-label={`Choose ${label.toLowerCase()} in a calendar`} aria-haspopup="dialog" aria-expanded={open} onClick={() => (setAt(value ?? today), setOpen(!open))}>
+      <button type="button" class="mg-field-button" aria-label={`Choose ${label.toLowerCase()} in a calendar`} aria-haspopup="dialog" aria-expanded={open} onClick={() => (setAt(begins), setOpen(!open))}>
         <svg viewBox="0 0 16 16" aria-hidden="true">
           <path d="M3 4h10v9H3zM3 7h10M6 2.5v3M10 2.5v3" />
         </svg>
