@@ -1,0 +1,659 @@
+{
+  "cards": [
+    {
+      "id": "moonglass-200",
+      "kind": "Looks",
+      "title": "The side panel as the classic draws it",
+      "steps": [
+        "Compare how bright the project names are: Body line and Paint shop.",
+        "Move the pointer over the lines."
+      ],
+      "today": "Project names are the brightest thing there.",
+      "now": "They are quieter, and what you point at lights up.",
+      "group": "Workspace"
+    },
+    {
+      "id": "moonglass-199",
+      "kind": "Looks",
+      "title": "The fold and the pin drawn as in the classic",
+      "steps": [
+        "Look at the sign at the left end of the row Thread, Docs, Channel, Board, Pinned.",
+        "Look at the pin beside Pinned."
+      ],
+      "today": "A box with a line, and an upright pin.",
+      "now": "A double arrow, and a slanted pin.",
+      "group": "Workspace"
+    },
+    {
+      "id": "moonglass-204",
+      "kind": "Looks",
+      "title": "What folds a group",
+      "steps": [
+        "Press the sign before Documents.",
+        "Press it again."
+      ],
+      "today": "An arrow.",
+      "now": "A small box with a plus or a minus, as in the classic.",
+      "group": "Workspace"
+    },
+    {
+      "id": "moonglass-217",
+      "kind": "Feature",
+      "title": "Pictures in a side panel",
+      "steps": [
+        "Find the green picture without opening any.",
+        "Press it."
+      ],
+      "today": "A list of names: you cannot tell.",
+      "now": "You see the pictures.",
+      "group": "Workspace"
+    },
+    {
+      "id": "moonglass-212",
+      "kind": "Looks",
+      "title": "More tabs than fit",
+      "steps": [
+        "Look at the right end of the row of tabs.",
+        "Scroll the row sideways."
+      ],
+      "today": "It just ends.",
+      "now": "It fades where it goes on.",
+      "group": "Workspace"
+    },
+    {
+      "id": "moonglass-201",
+      "kind": "Looks",
+      "title": "No orange frame round where you are working",
+      "steps": [
+        "Press anywhere in the drawing of the cars. Look at the thin edge round that panel.",
+        "Press Frame in the list at the left. Look at the edge round the list."
+      ],
+      "today": "The edge turns orange round whichever panel you pressed.",
+      "now": "The edge stays grey.",
+      "group": "Workspace"
+    },
+    {
+      "id": "moonglass-182",
+      "title": "Keep typing after moving away",
+      "steps": [
+        "Press Run on each side. It sends Right on One and immediately focuses the note.",
+        "Type a few letters and see where they go."
+      ],
+      "kind": "Fix",
+      "today": "The choice takes focus back.",
+      "now": "The note keeps focus.",
+      "group": "Workspace"
+    },
+    {
+      "id": "moonglass-208",
+      "kind": "Fix",
+      "title": "Nothing is lit in a menu before you get there",
+      "steps": [
+        "Press the button with the three dots.",
+        "Look at the list before you move the mouse."
+      ],
+      "today": "The first line is already lit, though nobody has pointed at it.",
+      "now": "No line is lit.",
+      "group": "Workspace"
+    },
+    {
+      "id": "moonglass-241",
+      "kind": "Fix",
+      "title": "An open tip shows its new words",
+      "steps": [
+        "Rest the mouse on the button and leave it there.",
+        "Wait until the button says “Saved”, then read the tip under it."
+      ],
+      "today": "The tip still says that your words are being saved.",
+      "now": "The tip says that they are saved.",
+      "group": "Workspace"
+    },
+    {
+      "id": "moonglass-221",
+      "kind": "Fix",
+      "title": "A switch that is off can be seen in the light look",
+      "steps": [
+        "Look for the switches at the right of the three lines.",
+        "Press “Read it out” twice."
+      ],
+      "today": "A switch that is off can hardly be seen.",
+      "now": "You see it at once.",
+      "group": "Workspace"
+    },
+    {
+      "id": "moonglass-233",
+      "kind": "Fix",
+      "title": "Red words in a menu can be read in the light look",
+      "steps": [
+        "Press the button with the three dots.",
+        "Read the last line."
+      ],
+      "today": "“Remove” is pale pink on white.",
+      "now": "It is a dark red.",
+      "group": "Workspace"
+    },
+    {
+      "id": "moonglass-232",
+      "kind": "Fix",
+      "title": "A red line that cannot be pressed looks so",
+      "steps": [
+        "Which of the two red lines can be pressed? Look first.",
+        "Press “Remove the line”."
+      ],
+      "today": "Both are in full red, and one does nothing.",
+      "now": "The one that cannot be pressed is faint.",
+      "group": "Workspace"
+    },
+    {
+      "id": "moonglass-206",
+      "kind": "Fix",
+      "title": "A window opened from inside another is whole",
+      "steps": [
+        "Press \"Open the first window\".",
+        "Press \"Open another from here\".",
+        "Press Esc."
+      ],
+      "today": "The second window's top is cut off, and Esc closes both.",
+      "now": "It stands whole, and Esc closes only that one.",
+      "group": "Workspace"
+    },
+    {
+      "id": "moonglass-242",
+      "kind": "Looks",
+      "title": "The button that deletes for good is red",
+      "steps": [
+        "Press “Delete the recipe”.",
+        "Look at the two buttons, before you point at either."
+      ],
+      "today": "Both look the same.",
+      "now": "The one that deletes is red with white words.",
+      "group": "Workspace"
+    },
+    {
+      "id": "moonglass-211",
+      "kind": "Looks",
+      "title": "A line of the inbox",
+      "steps": [
+        "Rest the mouse on the first line, without pressing.",
+        "Press the sign of a bookmark, if you find one."
+      ],
+      "today": "Three signs to guess, and the end of the time sticks out beside them.",
+      "now": "A bookmark and an ×, and beside the line all that it says.",
+      "group": "Conversations"
+    },
+    {
+      "id": "moonglass-214",
+      "kind": "Fix",
+      "title": "A list that is still loading does not say it is empty",
+      "steps": [
+        "Press “Open the channel”. Its messages take four seconds.",
+        "Read what it says until then."
+      ],
+      "today": "It says “No messages yet”, though there are three.",
+      "now": "Faint lines stand where the messages will be.",
+      "group": "Conversations"
+    },
+    {
+      "id": "moonglass-202",
+      "kind": "Looks",
+      "title": "Messages stand as in the classic",
+      "steps": [
+        "Look at the room under each message.",
+        "Look at the table in the third one."
+      ],
+      "today": "An empty row with a + under each message, and a table boxed in on every side.",
+      "now": "No such row, and only three lines in the table.",
+      "group": "Conversations"
+    },
+    {
+      "id": "moonglass-191",
+      "kind": "Channels",
+      "title": "A pinned message says so above its words",
+      "steps": [
+        "Find “Pinned by Ben Okafor” in the first message.",
+        "Press “Unpin it”, then “Pin it”."
+      ],
+      "today": "It stands under the words, where you read it last.",
+      "now": "It stands above the words, with a small pin. Unpinned, it leaves no empty room.",
+      "group": "Conversations"
+    },
+    {
+      "id": "moonglass-192",
+      "title": "React from the message toolbar",
+      "steps": [
+        "Hover over Ana’s message. On Today press + below it. On Next press the smile beside the time.",
+        "Choose an emoji and look under the message."
+      ],
+      "kind": "Feature",
+      "today": "Use the + below the message.",
+      "now": "The smile beside the time opens the picker.",
+      "group": "Conversations"
+    },
+    {
+      "id": "moonglass-203",
+      "kind": "Feature",
+      "title": "A message box as narrow as a thread",
+      "steps": [
+        "Look at the row of buttons under the words.",
+        "Press the three dots, if there are any."
+      ],
+      "today": "Half of the buttons are behind the three dots.",
+      "now": "Every button is in sight.",
+      "group": "Conversations"
+    },
+    {
+      "id": "moonglass-220",
+      "kind": "Fix",
+      "title": "No red lines under your words",
+      "steps": [
+        "Press the box and write: Teh jigg is squred agian",
+        "Press outside the box."
+      ],
+      "today": "Your browser draws a red line under the words it does not know, if its spelling check is on.",
+      "now": "No red lines.",
+      "group": "Conversations"
+    },
+    {
+      "id": "moonglass-216",
+      "kind": "Fix",
+      "title": "The newest message stays in sight while you write",
+      "steps": [
+        "Press the box at the bottom.",
+        "Write four lines using Enter.",
+        "Look for THE NEWEST MESSAGE."
+      ],
+      "today": "It slides out of sight behind the box.",
+      "now": "It stays right above the box.",
+      "group": "Conversations"
+    },
+    {
+      "id": "moonglass-215",
+      "kind": "Looks",
+      "title": "A table in a message has room round it",
+      "steps": [
+        "Look at the space above and below the table.",
+        "Point at the table and look for the Chart button."
+      ],
+      "today": "The table stands tight against the words. Chart stands beside it.",
+      "now": "There is the same space above and below. Chart stands in the space above, at the right end.",
+      "group": "Conversations"
+    },
+    {
+      "id": "moonglass-198",
+      "kind": "Feature",
+      "title": "A file and emoji in a reply on a page",
+      "steps": [
+        "Scroll down and press Reply under somebody's words.",
+        "Look under the box. Type : and two letters, such as :ro"
+      ],
+      "today": "Words only.",
+      "now": "A paper clip and a smiling face.",
+      "group": "Conversations"
+    },
+    {
+      "id": "moonglass-210",
+      "kind": "Looks",
+      "title": "The box for a comment on a card",
+      "steps": [
+        "Look at the button Say while nothing is written.",
+        "Write a word, and look again.",
+        "Look at the lower right corner of the box for the face."
+      ],
+      "today": "Say looks ready to press, though there is nothing to send.",
+      "now": "Say is faint until you write something, and the face is in the corner.",
+      "group": "Conversations"
+    },
+    {
+      "id": "moonglass-240",
+      "title": "Escape just as a file opens",
+      "steps": [
+        "Press Open and Esc on each side. It sends Escape before the first paint.",
+        "Read which element received the key. If the file stays open, press Escape again."
+      ],
+      "kind": "Fix",
+      "today": "Escape reaches the panel.",
+      "now": "The viewer receives Escape and closes.",
+      "group": "Conversations"
+    },
+    {
+      "id": "moonglass-222",
+      "kind": "Feature",
+      "title": "A page’s contents stay folded",
+      "steps": [
+        "Press Hide, beside “Contents” in the page.",
+        "Press “The next page”.",
+        "Press the button “Contents” at the top."
+      ],
+      "today": "On the next page the list is open again, and the button at the top does nothing.",
+      "now": "The list stays folded, and the button at the top opens it.",
+      "group": "Conversations"
+    },
+    {
+      "id": "moonglass-236",
+      "kind": "Feature",
+      "title": "Comments under a line of a change",
+      "steps": [
+        "Look for a question about one of the lines.",
+        "Press the number of another line.",
+        "Where the box opens, press Escape. Open it again, write a comment and press Say."
+      ],
+      "today": "There is no question to see, and a number does nothing.",
+      "now": "The question stands under its line, and so does what you write.",
+      "group": "Conversations"
+    },
+    {
+      "id": "moonglass-205",
+      "kind": "Fix",
+      "title": "One press opens a card",
+      "steps": [
+        "Press any card once."
+      ],
+      "today": "Nothing opens. It takes two quick presses.",
+      "now": "The card opens at the right.",
+      "group": "Boards"
+    },
+    {
+      "id": "moonglass-235",
+      "kind": "Feature",
+      "title": "A card as a tag, with its title and where it stands",
+      "steps": [
+        "What are the two cards in the box? Look first.",
+        "Press behind them, type fresh, then press the arrow down and Enter."
+      ],
+      "today": "Only their numbers.",
+      "now": "Their titles and where they stand, and a title finds a card.",
+      "group": "Boards"
+    },
+    {
+      "id": "moonglass-251",
+      "title": "Search the example board",
+      "steps": [
+        "Press the magnifier and type no-order-has-this-title on both sides.",
+        "Compare the lane counts, then clear the search."
+      ],
+      "kind": "Demo",
+      "today": "Today already shows zero. The loading bug appeared between these builds.",
+      "now": "Zero again. The demo now signals that loading has finished.",
+      "group": "Boards"
+    },
+    {
+      "id": "moonglass-209",
+      "kind": "Looks",
+      "title": "A table reads as in the classic",
+      "steps": [
+        "Look at the end of the first title, and at the stages.",
+        "Press the heading Stage and look for “Insert left”.",
+        "Press it."
+      ],
+      "today": "The title is cut through a letter, the stages are plain text, and the menu cannot put a column in.",
+      "now": "The title ends in three dots, the stages are coloured, and a new column stands at the left.",
+      "group": "Tables"
+    },
+    {
+      "id": "moonglass-213",
+      "kind": "Feature",
+      "title": "A box to tick at each row",
+      "steps": [
+        "Rest the mouse on Order 1002 and press at its left end.",
+        "Press at the left end of the heading row."
+      ],
+      "today": "There is nothing to tick.",
+      "now": "One press ticks the row, and the one at the top ticks them all.",
+      "group": "Tables"
+    },
+    {
+      "id": "moonglass-207",
+      "kind": "Fix",
+      "title": "Rows you tick stay the rows you ticked",
+      "steps": [
+        "Hold Ctrl and press Hinge, then Wing mirror.",
+        "Press \"Somebody else adds a part at the top\".",
+        "Look at which rows are ticked. Press Remove if you like: nothing here is real."
+      ],
+      "today": "The ticks jump to other rows.",
+      "now": "Hinge and Wing mirror stay ticked.",
+      "group": "Tables"
+    },
+    {
+      "id": "moonglass-218",
+      "kind": "Feature",
+      "title": "A colour on one cell",
+      "steps": [
+        "The rule is “colour the stage green when it is paid”. Look at Order 1002."
+      ],
+      "today": "The whole row is green.",
+      "now": "Only its stage is.",
+      "group": "Tables"
+    },
+    {
+      "id": "moonglass-219",
+      "kind": "Feature",
+      "title": "Each view keeps its own column widths",
+      "steps": [
+        "Pull the edge after the heading Title to the right.",
+        "Press Late, then All."
+      ],
+      "today": "The column is narrow again.",
+      "now": "It is as wide as you made it.",
+      "group": "Tables"
+    },
+    {
+      "id": "moonglass-224",
+      "kind": "Feature",
+      "title": "Each kind of new view says what it is",
+      "steps": [
+        "Press the + beside All."
+      ],
+      "today": "Bare names.",
+      "now": "A sentence under each says what it is for.",
+      "group": "Tables"
+    },
+    {
+      "id": "moonglass-238",
+      "kind": "Feature",
+      "title": "You see which view of a table is only yours",
+      "steps": [
+        "Look at the three names above the table. One of them only you can see.",
+        "Press that name with the right mouse button.",
+        "Look for “Copy link”, and press it."
+      ],
+      "today": "All three look the same, and the menu has only words and no “Copy link”.",
+      "now": "A small lock stands after “Waiting on me”, and the menu has signs and “Copy link”.",
+      "group": "Tables"
+    },
+    {
+      "id": "moonglass-223",
+      "kind": "Feature",
+      "title": "Sort and Filter begin with the column",
+      "steps": [
+        "Press the sign with two arrows, above the table.",
+        "Type st",
+        "Press Enter."
+      ],
+      "today": "A long list with every column in it twice.",
+      "now": "Each column once, and your letters find the one you want.",
+      "group": "Tables"
+    },
+    {
+      "id": "moonglass-237",
+      "kind": "Fix",
+      "title": "A filter offers only what makes sense",
+      "steps": [
+        "Press the funnel above the table. If it asks for a column, choose Title.",
+        "Press “is”."
+      ],
+      "today": "Ten choices, with “>” and “≤” among them, for a column of words.",
+      "now": "Six, and each makes sense for words.",
+      "group": "Tables"
+    },
+    {
+      "id": "moonglass-234",
+      "kind": "Fix",
+      "title": "You see why a table shows fewer rows",
+      "steps": [
+        "Two of four orders are shown. Look for the reason.",
+        "Press the × beside it."
+      ],
+      "today": "Nothing says why.",
+      "now": "The reason stands over the rows, and the × brings the other two back.",
+      "group": "Tables"
+    },
+    {
+      "id": "moonglass-225",
+      "kind": "Feature",
+      "title": "“New” opens an empty line to write in",
+      "steps": [
+        "Press “New order”, above the table.",
+        "Type a name and press Enter."
+      ],
+      "today": "The button does nothing: only the small + at the foot of the table opens a line.",
+      "now": "An empty line opens in the table, ready to type, and Enter adds it.",
+      "group": "Tables"
+    },
+    {
+      "id": "moonglass-226",
+      "kind": "Feature",
+      "title": "The row you opened is marked, and its day has a calendar",
+      "steps": [
+        "Point at Order 1002 and press Open.",
+        "Move the mouse away. Which row is open? Is there a + at the right end of the headings?",
+        "Look for a calendar beside Due, and press it."
+      ],
+      "today": "A mark that goes to whichever row you click next, no + in sight, and no calendar.",
+      "now": "The open row stays grey, the + is at the right end, and a month opens beside Due.",
+      "group": "Tables"
+    },
+    {
+      "id": "moonglass-247",
+      "kind": "Feature",
+      "title": "A switch in a row of a table",
+      "steps": [
+        "Look at the column Listens. Which agents listen?",
+        "Press the one beside Night watch."
+      ],
+      "today": "Small boxes to tick.",
+      "now": "Switches: you see which are on, and a press turns one.",
+      "group": "Tables"
+    },
+    {
+      "id": "moonglass-243",
+      "kind": "Fix",
+      "title": "A table that follows its newest row keeps it in sight",
+      "steps": [
+        "Find THE NEWEST CAR above the sum.",
+        "Write four lines in the box under the table using Enter. Check the row again."
+      ],
+      "today": "After four lines the sum can cover the newest car.",
+      "now": "The newest car stays above the sum as you type.",
+      "group": "Tables"
+    },
+    {
+      "id": "moonglass-229",
+      "title": "Read figures in a narrow panel",
+      "steps": [
+        "Read the station names and the last column in each panel. Try scrolling sideways."
+      ],
+      "kind": "Fix",
+      "today": "Long labels force the table wider.",
+      "now": "Labels wrap and numbers stay intact.",
+      "group": "Tables"
+    },
+    {
+      "id": "moonglass-244",
+      "kind": "Feature",
+      "title": "A long text among a thing’s details",
+      "steps": [
+        "Read the instructions. How many sentences can you see whole?",
+        "Press them, go to the end and press Enter.",
+        "Write another sentence."
+      ],
+      "today": "All of it stands on one line that runs out of the box, and Enter begins no new one.",
+      "now": "Every sentence has its own line, and the box grows as you write.",
+      "group": "Details"
+    },
+    {
+      "id": "moonglass-245",
+      "kind": "Feature",
+      "title": "Headings in a list of details",
+      "steps": [
+        "Look at the four lines. Which of them say what it may do?"
+      ],
+      "today": "One list without headings.",
+      "now": "Two groups, each under its heading.",
+      "group": "Details"
+    },
+    {
+      "id": "moonglass-228",
+      "kind": "Forms",
+      "title": "A note beside a field’s name is quieter than the name",
+      "steps": [
+        "Look at “(needed)” beside Name and Model.",
+        "Press “(needed)” beside Model."
+      ],
+      "today": "“(needed)” is as dark as the name.",
+      "now": "“(needed)” is fainter than the name. Pressing it still puts you into the box.",
+      "group": "Details"
+    },
+    {
+      "id": "moonglass-230",
+      "kind": "Fix",
+      "title": "Words you typed are not lost when you press Apply",
+      "steps": [
+        "Press the box and type Shipped. Do not press Enter.",
+        "Press Apply.",
+        "Read the line “On the board”."
+      ],
+      "today": "Shipped is gone, and nothing says so.",
+      "now": "Shipped is on the board.",
+      "group": "Details"
+    },
+    {
+      "id": "moonglass-248",
+      "kind": "Tables",
+      "title": "A list in a narrow place keeps its last column in sight",
+      "steps": [
+        "Look for the column Permissions.",
+        "Look for the button with three dots at the end of each line."
+      ],
+      "today": "Both are out of sight, past the edge: you have to scroll sideways.",
+      "now": "The columns stand closer together, and everything is in sight.",
+      "group": "Details"
+    },
+    {
+      "id": "moonglass-249",
+      "kind": "Looks",
+      "title": "A name you can press is underlined",
+      "steps": [
+        "Point at 127 on the left and its title on the right.",
+        "Compare Ana Moreno with Save on both sides."
+      ],
+      "today": "Only the card number is available. Ana’s name gets a background like Save.",
+      "now": "The two names are underlined with nothing behind them. Only Save, a button, gets a background.",
+      "group": "Details"
+    },
+    {
+      "id": "moonglass-246",
+      "kind": "Feature",
+      "title": "A short list to pick from",
+      "steps": [
+        "Look at the two ways to add an agent.",
+        "Press one, then press the arrow up and down keys."
+      ],
+      "today": "Two buttons that say only a name. The arrow keys do nothing.",
+      "now": "Each has a sign, a title and a sentence that says what it means. The arrow keys go from one to the other.",
+      "group": "Details"
+    },
+    {
+      "id": "moonglass-250",
+      "title": "Check an app before updating",
+      "steps": [
+        "Compare the files found in each build. This command-line change has no visible app change.",
+        "On Next, open the sample update note to see what an app author would check."
+      ],
+      "kind": "Tooling",
+      "today": "No update checker.",
+      "now": "The checker reports changes for an app author to review.",
+      "group": "Developer tools"
+    }
+  ]
+}

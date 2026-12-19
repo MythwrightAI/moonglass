@@ -1,0 +1,44 @@
+<!doctype html><html lang="en" spellcheck="false"><meta charset="utf-8"><title>Try it: moonglass</title><style>
+*{box-sizing:border-box}body{margin:0;background:#0c0c0c;color:#e9e9e9;font:14px "Segoe UI","Noto Sans",sans-serif;height:100vh;display:grid;grid-template-columns:clamp(185px,18vw,270px) 1fr;overflow:hidden}
+nav{background:#141414;border-right:1px solid #242424;overflow:auto;padding:14px 10px}nav h1{font-size:15px;margin:4px 8px 2px}nav p{color:#aaa;font-size:12.5px;margin:0 8px 14px;line-height:1.45}
+nav a{text-decoration:none;display:block;width:100%;text-align:left;background:none;border:1px solid transparent;border-radius:2px;color:#c9c9c9;padding:9px 10px;font:inherit;cursor:pointer;line-height:1.35}nav a:hover{background:#1b1b1b}nav a[aria-current=page]{background:#222;border-color:#333;color:#fff}nav small{display:block;color:#999;font-size:12px;margin-bottom:2px}
+main{display:grid;grid-template-rows:auto 1fr;min-width:0;min-height:0}header{padding:14px 20px 12px;border-bottom:1px solid #242424;display:flex;gap:30px;align-items:flex-start}header h2{margin:0 0 8px;font-size:18px}header ol{margin:0;padding-left:20px;line-height:1.6;color:#d4d4d4}header .go{margin-left:auto;display:flex;gap:8px;flex:none}
+a.b,button.b{border:1px solid #3a3a3a;background:#1c1c1c;color:#e9e9e9;padding:6px 12px;border-radius:2px;text-decoration:none;font:inherit;cursor:pointer}a.b:hover,button.b:hover{background:#262626}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:12px 16px 16px;min-height:0}.side{display:grid;grid-template-rows:auto 1fr;min-width:0;min-height:0}.side>div{display:flex;gap:12px;align-items:baseline;padding:0 2px 8px}.side b{font-size:13px;flex:none}.side>div{flex-wrap:wrap;gap:5px}.side span{order:3;width:100%;font-size:13px}.two{grid-template-rows:auto minmax(0,1fr)}.side{grid-row:span 2;grid-template-rows:subgrid}.side span{color:#9a9a9a}.side a{margin-left:auto;color:#9a9a9a;font-size:12.5px}iframe{width:100%;height:100%;border:1px solid #2c2c2c;background:#0c0c0c}
+:focus-visible{outline:1px solid #a5a5a5;outline-offset:1px}
+@media(max-width:950px){body{overflow:auto;min-width:760px}header{gap:8px;flex-wrap:wrap}.two{min-height:520px}main,nav{overflow:auto}}
+</style><nav><h1>Try it yourself</h1><p>54 comparisons · Try each step on both sides. Open either side alone for more room.</p><div id="list"></div></nav><main><header><div><h2 id="t"></h2><ol id="s"></ol></div><div class="go"><button class="b" id="again">Start over</button><a class="b" id="card" target="_blank">Open the card</a></div></header><div class="two"><section class="side"><div><b>Today · a86792f</b><span id="wt"></span><a id="at" target="_blank">alone</a></div><iframe id="ft" title="Today"></iframe></section><section class="side"><div><b>Next · 97c2a4e · 0.314.2</b><span id="wn"></span><a id="an" target="_blank">alone</a></div><iframe id="fn" title="Next · 97c2a4e · 0.314.2"></iframe></section></div></main><script type="module">
+const { cards } = await (await fetch('cards.json')).json();
+const $ = id => document.getElementById(id);
+const today = new URL(location.origin);
+today.port = 'TODAYPORT';
+const links = cards.map(c => {
+  const link = document.createElement('a');
+  link.href = '#' + c.id;
+  const label = document.createElement('small');
+  label.textContent = c.group + ' · ' + c.id;
+  link.append(label, c.title);
+  return link;
+});
+$('list').replaceChildren(...links);
+function show() {
+  const card = cards.find(c => '#' + c.id === location.hash) ?? cards[0];
+  const active = links[cards.indexOf(card)];
+  for (const link of links) link.setAttribute('aria-current', link === active ? 'page' : 'false');
+  if (card !== cards[0]) active.scrollIntoView({block:'nearest'});
+  else document.querySelector('nav').scrollTop = 0;
+  document.title = card.id + ' · ' + card.title;
+  $('t').textContent = card.title;
+  $('s').replaceChildren(...card.steps.map(textContent => Object.assign(document.createElement('li'), { textContent })));
+  $('wt').textContent = card.today;
+  $('wn').textContent = card.now;
+  const path = '/try/scene.html?still&tier=full&ground=page&card=' + card.id.split('-').at(-1);
+  for (const [frame, link, origin] of [['ft','at',today.origin], ['fn','an',location.origin]]) {
+    $(frame).src = $(link).href = origin + path;
+  }
+  $('card').href = 'http://127.0.0.1:7700/moonglass/board#' + card.id;
+}
+$('again').onclick = show;
+addEventListener('hashchange', show);
+show();
+</script></html>
