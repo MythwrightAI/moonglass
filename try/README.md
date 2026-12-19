@@ -14,11 +14,11 @@ In a second terminal, run `node try/walk.mjs` with the repository's usual Chromi
 
 ## Coverage
 
-The four earlier lists supply 48 entries. Cards 182, 192, 229, 231, 240, 250 and 251 bring the total to 55. New scenes still need to be added by hand.
+The four earlier lists supply 48 entries. Cards 182, 192, 229, 231, 239, 240, 250 and 251 bring the total to 56. New scenes still need to be added by hand.
 
 - 250 shows the actual tool inventory and an update note. No app UI changes.
 - 251 fixed an intermediate regression. Both endpoints show empty lanes.
-- 86 is in backlog. Only terminal contracts landed in c8c0910. There is no terminal to show. 227 and 239 have no implementation in this range.
+- 86 is in backlog. Only terminal contracts landed in c8c0910. There is no terminal to show. 227 has no implementation in this range.
 - The later round evidence used different starting commits. In particular, 249 predates card titles on the left. For 243 check after typing four lines, as the row starts visible at this baseline. In 236 Escape cancels the new reply.
 - The scenes reuse the earlier local comparison fixtures. Where Today lacks a component the scene uses an older control or omits the feature. Actions affect sample data only.
 
@@ -53,6 +53,7 @@ The four earlier lists supply 48 entries. Cards 182, 192, 229, 231, 240, 250 and
 - [215 · A table in a message has room round it](http://127.0.0.1:7932/try/#moonglass-215)
 - [198 · A file and emoji in a reply on a page](http://127.0.0.1:7932/try/#moonglass-198)
 - [210 · The box for a comment on a card](http://127.0.0.1:7932/try/#moonglass-210)
+- [239 · App buttons in the file viewer](http://127.0.0.1:7932/try/#moonglass-239)
 - [240 · Escape just as a file opens](http://127.0.0.1:7932/try/#moonglass-240)
 - [222 · A page’s contents stay folded](http://127.0.0.1:7932/try/#moonglass-222)
 - [236 · Comments under a line of a change](http://127.0.0.1:7932/try/#moonglass-236)

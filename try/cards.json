@@ -304,6 +304,18 @@
       "group": "Conversations"
     },
     {
+      "id": "moonglass-239",
+      "title": "App buttons in the file viewer",
+      "steps": [
+        "Open the note on each side. On Next, choose Source and then Preview.",
+        "Narrow the window and try the same actions under More actions (…). Press Escape to close."
+      ],
+      "kind": "Feature",
+      "today": "The header has only the viewer’s own controls.",
+      "now": "App buttons fit beside Save or move into More actions.",
+      "group": "Conversations"
+    },
+    {
       "id": "moonglass-240",
       "title": "Escape just as a file opens",
       "steps": [

@@ -62,6 +62,25 @@ const SCENES = {
       { title:'Check', elapsed:2400 }, { title:'Publish', elapsed:0 },
     ]), 460);
   },
+  239() {
+    page(() => {
+      const [open, show] = hooks.useState(false);
+      const [source, setSource] = hooks.useState(false);
+      const [details, setDetails] = hooks.useState(true);
+      const note = '# Assembly notes\n\nCheck the door seal before painting.';
+      const drawn = () => source ? H('pre', { class:'mg-viewer-text' }, note)
+        : H('article', { style:'padding:24px' }, H('h2', {}, 'Assembly notes'),
+          details && H('p', {}, 'Check the door seal before painting.'));
+      return H('div', {}, button('Open note', () => show(true)),
+        H(kit.Viewer, { open, at:0, items:[{ name:'assembly.md', type:'text/markdown',
+          url:'data:text/markdown,' + encodeURIComponent(note), drawn }],
+          onClose:() => { show(false); setSource(false); setDetails(true); },
+          acts:() => [
+            { label:source ? 'Preview' : 'Source', run:() => setSource(!source) },
+            { label:details ? 'Hide details' : 'Show details', run:() => { setDetails(!details); setSource(false); } },
+          ] }));
+    }, 420);
+  },
   240() {
     page(()=>{
       const [open, show] = hooks.useState(false);

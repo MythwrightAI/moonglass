@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 const { cards } = JSON.parse(readFileSync(new URL('cards.json', import.meta.url)));
 const numbers = cards.map(c => +c.id.split('-')[1]);
 assert.deepEqual(numbers.toSorted((a,b)=>a-b), Array.from({length:252},(_,i)=>i)
-  .filter(i=>[182,191,192].includes(i)||i>=198&&![227,239].includes(i)));
+  .filter(i=>[182,191,192].includes(i)||i>=198&&i!==227));
 const browser = await launch();
 const url = process.argv[2] || 'http://127.0.0.1:7932/try/';
 const errors = [];
@@ -40,6 +40,28 @@ try {
         }
         if (n===231) {
           await content.getByText(next ? '2m 53s' : '173000', {exact:true}).waitFor();
+        }
+        if (n===239) {
+          await content.getByRole('button',{name:'Open note'}).click();
+          const viewer = frame.locator('.mg-viewer');
+          await viewer.getByRole('heading',{name:'Assembly notes'}).waitFor();
+          if (next) {
+            const act = async name => {
+              const direct = viewer.getByRole('button',{name,exact:true});
+              if (await direct.isVisible()) return direct.click();
+              await viewer.getByRole('button',{name:'More actions'}).click();
+              await frame.getByRole('menuitem',{name,exact:true}).click();
+            };
+            await act('Source');
+            await viewer.locator('pre').waitFor();
+            assert.match(await viewer.locator('pre').innerText(),/^# Assembly notes/);
+            await act('Preview');
+            await viewer.getByRole('heading',{name:'Assembly notes'}).waitFor();
+          } else {
+            assert.equal(await viewer.getByRole('button',{name:'Source'}).count(),0);
+          }
+          await p.keyboard.press('Escape');
+          await viewer.waitFor({state:'detached'});
         }
         if (n===240) {
           await content.getByText('Open and Esc').click();
