@@ -74,10 +74,10 @@ test('a view opens as a split beside a group: moved there, or made there if it w
   assert.equal(openBeside(same, 'tree', 'side', 'left'), same, "a group's only view beside itself stays");
 });
 
-test('a view closed from a group that has gone opens in the first group', () => {
+test('a view restores its collapsed group even after another tab closes', () => {
   const gone = close(close(start(), 'tree'), 'orders');
   assert.deepEqual(groups(gone.root).map((one) => one.id), ['main']);
-  assert.deepEqual(groupOf(open(gone, 'tree').root, 'tree')!.tabs, ['viewport', 'stations', 'tree']);
+  assert.deepEqual(open(gone, 'tree').root, close(start(), 'orders').root);
 });
 
 test('a layout keeps only the views the registry knows', () => {

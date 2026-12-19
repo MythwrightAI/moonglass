@@ -82,6 +82,15 @@ async function reopen(page, [id, closed, active, sizing], other) {
   await page.waitForSelector('.tpl');
   assert.deepEqual(await layout(page), expected);
   assert.equal(await rendered(page, expected.dock), report);
+  if (!old) {
+    const home = expected.dock.closed[0].group;
+    await page.evaluate(view => window.moonglassTemplate.app.toggleView(view), closed);
+    await page.locator(`[data-group="${home}"] #view-${closed}:visible`).waitFor();
+    const back = await layout(page);
+    assert.deepEqual(back.dock.closed, []);
+    await rendered(page, back.dock);
+    console.log(id, closed, 'reopened in', home);
+  }
   console.log(id, report, '| refused', other, '| reload passed');
 }
 

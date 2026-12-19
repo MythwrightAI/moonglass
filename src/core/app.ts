@@ -150,6 +150,7 @@ export class MoonGlass {
   /** Each tab's side peek (decision 0058): one thing more at its right, with a trail of its own. */
   readonly peeks = new Peeks();
   private layout: Dock;
+  private readonly starting: Dock;
   private heard = new Set<Heard>();
   private chosenTool: string | null = null;
   private inside = new Set<string>();
@@ -162,6 +163,7 @@ export class MoonGlass {
 
   constructor(layout: Dock) {
     this.layout = layout;
+    this.starting = layout;
     this.contexts.add({ id: 'anywhere', name: 'Anywhere', depth: 0, applies: () => true });
     this.fileSources.add(localFiles());
     for (const kind of ['heading', 'slider', 'toggle', 'button', 'choice', 'readout']) this.widgets.add({ id: kind, name: kind });
@@ -423,7 +425,7 @@ export class MoonGlass {
     // Shown one thing at a time (decision 0046), a view of the group places go in is gone to there, a step back from.
     const home = this.views.get(id)?.home;
     if (this.places.mode === 'in-place' && (home === undefined || home === this.places.group) && !groupOf(this.dock.root, id)) this.places.go(this.places.addressOf(id), 'here');
-    else this.setDock((was) => open(was, id, home));
+    else this.setDock((was) => open(was, id, home, this.starting.places ?? this.starting.root));
     // In a panel put away for want of room, it is shown over the middle.
     const split = this.away.get(id);
     if (split !== undefined && this.shownAway !== split) this.showAway(split);
@@ -449,7 +451,7 @@ export class MoonGlass {
 
   /** Closes a view that is open, or opens one that is not (into its home group, or `into`). */
   toggleView(id: string, into?: string): void {
-    this.setDock((was) => (groupOf(was.root, id) ? close(was, id) : open(was, id, into ?? this.views.get(id)?.home)));
+    this.setDock((was) => (groupOf(was.root, id) ? close(was, id) : open(was, id, into ?? this.views.get(id)?.home, this.starting.places ?? this.starting.root)));
   }
 
   /** The commands no key reaches, that are not palette-only: none, where every command is reachable by keyboard. */

@@ -243,7 +243,10 @@ export function readLayout(given: unknown, template: string, panels: readonly st
     ? state.closed.filter((one): one is { view: string; group: string; index: number } => plain(one) && typeof one.view === 'string' && typeof one.group === 'string' && typeof one.index === 'number' && !seen.has(one.view))
     : [];
   const next = typeof state.next === 'number' && Number.isFinite(state.next) ? state.next : 1;
-  const kept = known({ root, closed, next }, (view) => panels.includes(view));
+  ids.clear();
+  seen.clear();
+  const places = state.places === undefined ? {} : { places: node(state.places, 'The saved places') };
+  const kept = known({ root, closed, next, ...places }, (view) => panels.includes(view));
   if (!views(kept.root).length) throw new Error(`That layout shows none of this template's panels (${panels.join(', ')}).`);
   return kept;
 }
