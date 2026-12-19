@@ -122,7 +122,8 @@ try {
   for (let n = 0; n < at; n += 1) await page.keyboard.press('ArrowDown');
   await page.keyboard.press('Enter');
   await settled();
-  said(at > 0 && near((await wide()).stage, usual.stage) && (await keptOf('ballots')) === null, `so does Usual width in its menu, by the keys (${(await wide()).stage} px)`);
+  // It stands first since it was moved, where the usual width is the first column's.
+  said(at > 0 && near((await wide()).stage, usual.title) && (await keptOf('ballots')) === null, `so does Usual width in its menu, by the keys (${(await wide()).stage} px)`);
   await page.waitForFunction(() => !document.querySelector('.mg-menu:not([data-presence="leaving"])'), null, { timeout: 3000 }).catch(() => {});
   await page.locator(`${root} [role="columnheader"][data-menu-context="stage"]`).focus();
   await page.keyboard.press('Shift+F10');
