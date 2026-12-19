@@ -31,7 +31,7 @@ try {
       const [views, setViews] = hooks.useState(first);
       window.widths.kept = views;
       window.widths.give = setViews;
-      return jsx.jsx(kit.TableViews, { app: window.moonglassDemo.app, source, label: 'Widths', rowKey: (row) => row.title, bar: 'icons', views, onViews: setViews, onShown: (view) => (window.widths.shown = view), called: ['part', 'parts'], table: { look: 'grid', picks: true } });
+      return jsx.jsx(kit.TableViews, { app: window.moonglassDemo.app, source, label: 'Widths', rowKey: (row) => row.title, bar: 'icons', views, onViews: setViews, onShown: (view) => (window.widths.shown = view), table: { look: 'grid', picks: true } });
     };
     preact.render(jsx.jsx(Kept, {}), cover);
   });
@@ -95,6 +95,8 @@ try {
 
   // A shared view: a draft, the rows chosen kept and nothing read anew.
   await go('Team');
+  // A row's box is there as the row is pointed at.
+  await page.locator(`${root} .mg-row`).nth(1).hover();
   await page.locator(`${root} .mg-row`).nth(1).locator('.mg-pick-box').click();
   const reads = await page.evaluate(() => window.widths.reads);
   await pull('title', 80);
