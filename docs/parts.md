@@ -1388,6 +1388,7 @@ const source: BoardSource = {
 <Field label="Model"><Select label="Model" value={model} options={['Coupe', 'Van']} onChange={setModel} /></Field>
 <Field label="Colour"><ColourField label="Colour" value={hex} onChange={setHex} swatches={['#d23c3c', '#2f6fd6']} /></Field>
 <Field label="Extras"><TagBox label="Extras" tags={tags} onChange={setTags} all={offeredTags} /></Field>
+<Field label={<>Model <span class="mg-field-aside">(needed)</span></>} hint={<>Any the factory knows. <a href="#models">See them</a></>}><input class="mg-input" /></Field>
 <FieldGroup legend="Set by the dealer" disabled>…</FieldGroup>
 ```
 

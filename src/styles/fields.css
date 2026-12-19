@@ -32,6 +32,24 @@
   color: var(--mg-faint);
 }
 
+/* A note beside a field's name ("(needed)"), or in its hint, quieter than the words round it (moonglass-228), in a label in small
+   capitals as it is written; a link in either in the link's ink, underlined as it is pointed at. */
+.mg-field-aside {
+  color: var(--mg-faint);
+  font-weight: 400;
+  letter-spacing: normal;
+  text-transform: none;
+}
+
+:is(.mg-field-label, .mg-field-hint) a {
+  color: var(--mg-link, var(--mg-accent));
+  text-decoration: none;
+}
+
+:is(.mg-field-label, .mg-field-hint) a:hover {
+  text-decoration: underline;
+}
+
 .mg-input,
 .mg-select,
 .mg-tagbox {

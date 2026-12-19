@@ -625,6 +625,8 @@ why, whole in a narrow room; the shots `pick-lines` and `pick-lines-light`),
 `node test/agentlist.mjs` (a list of agents in a panel in grid iron as wide as the classic's and beside a panel of 400 px: the columns closer with
 all of them and the ⋯ in sight, one pulled wider kept, scrolled in less room with the ⋯ at the edge, how each stands a dot before quiet
 words; the shots `agents-wide`, `agents-beside` and `agents-beside-light`),
+`node test/fieldwords.mjs` (a field's name with a note fainter than it, in grid iron dark and light, read out whole and pressed for its box, a
+link in a hint, a refusal in its place; the shots `field-words` and `field-words-light`),
 `node test/cardtags.mjs` (a card's parent and children in grid iron, each a tag of a faint number, its title and its column: measured on their
 drawing, found by number and title, a title typed whole the card it names and a new one made, one parent at most, opened and taken off
 by the keys, a long title cut with the rest whole in a narrow box; the shot `card-tags`),
@@ -697,7 +699,7 @@ never a deletion.
   keyboard drawn on the mark with `focus` where the choice follows the keys (0162). **Keyboard focus is a glow**,
   `--mg-focus-glow` (`--mg-focus-glow-inset` inside a box), a plain ring at flat and in forced colours; a part with a
   shadow of its own adds the glow to it (0162). What holds a canvas that draws has a plain ring and no glow, and a canvas that is a picture says `data-still` (0189). A part's own focus mark is drawn in `var(--mg-focus-ink, var(--mg-accent))`, which a look may say, and what scrolls and fills its room has a line inside it (moonglass-201). **A menu is registered** in `app.menus` and opened by `data-menu`, a width of its own its `width` (0129), drawn as Mythwright's by its `look`, an item's `mark` and its `head` (0135), a table's column menu so by `columnMenu`; **a toast** is `app.toasts.add` (0027).
-  **A form is made of `Field`s** with the kit's pickers (a list of whom something is to `TagBox look="people"`, 0144), a refusal given to its field as a sentence (0028), a tag that stands for a card its number, title and column (`TagBox face`, `CardTag`, moonglass-235), drawn as a
+  **A form is made of `Field`s** with the kit's pickers (a list of whom something is to `TagBox look="people"`, 0144), a refusal given to its field as a sentence (0028), a note beside its name in `.mg-field-aside` (moonglass-228), a tag that stands for a card its number, title and column (`TagBox face`, `CardTag`, moonglass-235), drawn as a
   form draws it with `look="form"` (0077), its label in small capitals with `look="caps"`. **A board
   is fed through a `BoardSource`**, its columns open and its cards sized by their face as options (0074), and anything dragged uses `src/core/drag.ts` (0030). **A table's views are data**,
   drawn by `TableViews` over the windowed table (0031), its look options (`look="grid"`, `"list"`, 0076), a line of the app's under one row its `under`, a view's

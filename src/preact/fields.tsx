@@ -36,11 +36,12 @@ const plainWords = (control: VNode): { spellcheck?: false } => ((control.type ==
  * control (given the label's id, `aria-describedby` and `aria-invalid`), and under it the sentence saying what is
  * wrong (`problem`, as an alert) or a hint. As a form draws it (`look="form"`, decision 0077): the label in the
  * words' ink at 600, a mark the kit draws where it is to be answered (`required`), and its help between the label
- * and the control.
+ * and the control. The label and the hint may hold more than plain words (moonglass-228): a note in `.mg-field-aside`,
+ * fainter than the name, or a link; the label is read out whole.
  * @also form, input, signup, sign up, people fill in, text field, label
  * @not one field: a form is several, and sending it is the app's.
  */
-export function Field({ label, problem, hint, help, required = false, look = 'usual', labelAt = 'over', id: given, class: own, children }: { label: string; problem?: string | null; hint?: string; /** What the question asks, between its label and the control. */ help?: ComponentChildren; /** To be answered: a mark by the label, and the control told. */ required?: boolean; /** `caps`: the label in small capitals in the faint ink, as Mythwright's forms label a box (gap 162). */ look?: 'usual' | 'form' | 'caps'; /** The label over its box (the usual), or beside it at its left in the code's dim type (gap 88). */ labelAt?: 'over' | 'beside'; id?: string; class?: string; children: ComponentChildren }) {
+export function Field({ label, problem, hint, help, required = false, look = 'usual', labelAt = 'over', id: given, class: own, children }: { label: ComponentChildren; problem?: string | null; hint?: ComponentChildren; /** What the question asks, between its label and the control. */ help?: ComponentChildren; /** To be answered: a mark by the label, and the control told. */ required?: boolean; /** `caps`: the label in small capitals in the faint ink, as Mythwright's forms label a box (gap 162). */ look?: 'usual' | 'form' | 'caps'; /** The label over its box (the usual), or beside it at its left in the code's dim type (gap 88). */ labelAt?: 'over' | 'beside'; id?: string; class?: string; children: ComponentChildren }) {
   const id = useId(given);
   const said = problem || hint;
   const [control, ...rest] = toChildArray(children);
