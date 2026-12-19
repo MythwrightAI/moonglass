@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { fieldWrites, layersInOrder, layerStep } from '../src/core/layers.ts';
+import { fieldWrites, layersInOrder, linesWrite, layerStep } from '../src/core/layers.ts';
 
 const tree = [
   { id: 'card', name: 'Card', children: [{ id: 'title', name: 'Title' }, { id: 'box', name: 'Box', children: [{ id: 'inner', name: 'Inner' }] }] },
@@ -35,4 +35,12 @@ test('a field left as it was writes nothing; changed, it writes its words trimme
   assert.equal(fieldWrites(' 120 ', '120'), null);
   assert.equal(fieldWrites('200 ', '120'), '200');
   assert.equal(fieldWrites('', '120'), '');
+});
+
+test('a text of many lines is written as it stands but for what is empty at its end (moonglass-244)', () => {
+  assert.equal(linesWrite('one\ntwo', 'one\ntwo'), null);
+  assert.equal(linesWrite('one\ntwo\n\n  ', 'one\ntwo'), null, 'empty lines at its end are no change');
+  assert.equal(linesWrite('one\ntwo', 'one\r\ntwo\r\n'), null, 'nor is how its lines end');
+  assert.equal(linesWrite('  - one\n\n    - two\n', ''), '  - one\n\n    - two', 'the room before a line and between lines is the writer’s');
+  assert.equal(linesWrite(' \n ', 'one'), '', 'nothing but room takes it away');
 });

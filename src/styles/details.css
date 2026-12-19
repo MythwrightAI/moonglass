@@ -117,6 +117,94 @@
   flex: 0 1 auto;
 }
 
+/* A text of many lines (moonglass-244), in either look: its words laid out again behind the box give it its height, so it grows
+   and shrinks by the letter and is never made short to be measured; they are first in the line, so that a name stands level with
+   the first of them. */
+.mg-inspect-control:has(> .mg-inspect-lines) {
+  justify-self: stretch;
+  width: 100%;
+}
+
+.mg-inspector[data-look='details'] .mg-inspect-control:has(> .mg-inspect-lines) {
+  width: auto;
+}
+
+/* In the inspector's own look too its name stands level with the first line, not with the middle of them. */
+.mg-inspect-field .mg-inspect-row:has(> .mg-inspect-control > .mg-inspect-lines) {
+  align-items: baseline;
+}
+
+.mg-inspect-lines {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+}
+
+.mg-inspect-lines::before,
+.mg-inspect-lines > textarea {
+  grid-area: 1 / 1;
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  min-height: var(--mg-field);
+  margin: 0;
+  padding: 2px 6px;
+  border: 1px solid transparent;
+  border-radius: var(--mg-radius);
+  font: inherit;
+  font-size: calc(12px * var(--mg-size));
+  line-height: 1.45;
+  letter-spacing: inherit;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.mg-inspect-lines::before {
+  content: attr(data-words);
+  visibility: hidden;
+}
+
+.mg-inspect-lines > textarea {
+  height: 100%;
+  overflow: hidden;
+  resize: none;
+  border-color: var(--mg-line);
+  background-color: var(--mg-bg);
+  color: var(--mg-text);
+}
+
+.mg-inspect-lines > textarea::placeholder {
+  color: var(--mg-faint);
+}
+
+.mg-inspect-lines > textarea:focus {
+  outline: none;
+  border-color: var(--mg-dim);
+}
+
+.mg-inspector[data-look='details'] .mg-inspect-lines::before,
+.mg-inspector[data-look='details'] .mg-inspect-lines > textarea {
+  font-size: calc(13.5px * var(--mg-size));
+}
+
+.mg-inspector[data-look='details'] .mg-inspect-lines > textarea {
+  border-color: transparent;
+  background-color: transparent;
+}
+
+.mg-inspector[data-look='details'] .mg-inspect-lines > textarea:hover {
+  background-color: var(--mg-hover, rgba(255, 255, 255, 0.05));
+}
+
+.mg-inspector[data-look='details'] .mg-inspect-lines > textarea:focus {
+  border-color: var(--mg-line-strong);
+  background-color: var(--mg-bg);
+}
+
+.mg-inspect-said.is-lines {
+  white-space: pre-wrap;
+}
+
 .mg-inspect-said {
   min-width: 0;
   overflow-wrap: break-word;

@@ -17,13 +17,16 @@
 // A day (`kind: 'date'`, moonglass-226) is typed, or chosen in a month its small calendar opens; one that cannot be read is said
 // under it in a sentence and not written.
 //
+// A text of many lines (`kind: 'lines'`, moonglass-244) stands whole, its box as tall as its words: Enter begins a line, and it is
+// written as it is left, or by Ctrl+Enter.
+//
 // There a choice is a coloured tag, as in the table it was opened from (moonglass-209), in the tone its option says or its
 // name comes to; options that say `tone: null` are plain words from the browser's own list.
 
 import type { ComponentChildren } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { readColour } from '../core/field.ts';
-import { fieldWrites } from '../core/layers.ts';
+import { fieldWrites, linesWrite } from '../core/layers.ts';
 import { DateField } from './fields.tsx';
 import { Swatch } from './swatch.tsx';
 import type { TagOption } from './tagselect.tsx';
@@ -34,8 +37,8 @@ export interface InspectField {
   label: string;
   /** What it says now, as words. */
   value: string;
-  /** Words (the default), a choice of `options`, a colour with its swatch, or a day (`2026-12-19`) with a calendar to choose from. */
-  kind?: 'text' | 'choice' | 'colour' | 'date';
+  /** Words (the default), a choice of `options`, a colour with its swatch, a day (`2026-12-19`) with a calendar to choose from, or words of many lines, as tall as they are. */
+  kind?: 'text' | 'choice' | 'colour' | 'date' | 'lines';
   options?: readonly TagOption[];
   /** Words offered as it is typed in (a datalist): the tokens of its type. */
   offers?: readonly string[];
@@ -106,7 +109,7 @@ function Field({ field, writes, today, onChange, onReset, offersOf, details }: {
     setWrong(null);
   }, [field.value]);
   const commit = async (said: string) => {
-    const next = field.kind === 'choice' ? (said === field.value ? null : said) : fieldWrites(said, field.value);
+    const next = field.kind === 'choice' ? (said === field.value ? null : said) : (field.kind === 'lines' ? linesWrite : fieldWrites)(said, field.value);
     if (next === null) return;
     const answer = await onChange(field.id, next);
     const refused = typeof answer === 'string' && answer ? answer : null;
@@ -118,7 +121,7 @@ function Field({ field, writes, today, onChange, onReset, offersOf, details }: {
   const box = (one: InspectField, own: boolean) => {
     const tagged = details && one.kind === 'choice' && (one.options ?? []).some((option) => option.tone !== null);
     if (one.fixed && tagged && one.value) return <ChoiceTag option={one.value} {...one.options!.find((option) => option.value === one.value)} />;
-    if (one.fixed) return <span class="mg-inspect-said">{one.value || (details ? 'Empty' : '')}</span>;
+    if (one.fixed) return <span class={`mg-inspect-said${one.kind === 'lines' ? ' is-lines' : ''}`}>{one.value || (details ? 'Empty' : '')}</span>;
     const set = own ? commit : (said: string) => said !== one.value && void onChange(one.id, said);
     if (tagged) return <TagSelect label={one.label} field={own ? undefined : one.id} value={own ? text : one.value} options={one.options!} none={one.placeholder} disabled={!writes} onPick={(said) => (own && setText(said), set(said))} />;
     if (one.kind === 'choice')
@@ -131,6 +134,31 @@ function Field({ field, writes, today, onChange, onReset, offersOf, details }: {
             </option>
           ))}
         </select>
+      );
+    const putBack = () => {
+      setText(field.value);
+      setWrong(null);
+    };
+    if (one.kind === 'lines')
+      return (
+        // Its height is that of the same words laid out behind it, so that it is never made short to be measured.
+        <span class="mg-inspect-lines" data-words={`${text || (one.placeholder ?? (details ? 'Empty' : ''))}\u200b`}>
+          <textarea
+            aria-label={one.label}
+            rows={1}
+            value={text}
+            placeholder={one.placeholder ?? (details ? 'Empty' : undefined)}
+            readOnly={!writes}
+            spellcheck={false}
+            onInput={(event) => setText(event.currentTarget.value)}
+            onChange={(event) => commit(event.currentTarget.value)}
+            onKeyDown={(event) => {
+              event.stopPropagation();
+              if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) (event.preventDefault(), commit(event.currentTarget.value));
+              if (event.key === 'Escape') putBack();
+            }}
+          />
+        </span>
       );
     return (
       <input
@@ -145,10 +173,7 @@ function Field({ field, writes, today, onChange, onReset, offersOf, details }: {
         onKeyDown={(event) => {
           event.stopPropagation();
           if (event.key === 'Enter') commit(event.currentTarget.value);
-          if (event.key === 'Escape') {
-            setText(field.value);
-            setWrong(null);
-          }
+          if (event.key === 'Escape') putBack();
         }}
       />
     );

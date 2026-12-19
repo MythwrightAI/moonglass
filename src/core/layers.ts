@@ -34,6 +34,12 @@ export function layerStep(order: readonly string[], at: string | null, key: stri
   }
 }
 
+/** The same of a text of many lines: kept as it was written, its lines and the room before them, but for what is empty at its end. */
+export function linesWrite(said: string, shown: string): string | null {
+  const kept = (words: string) => words.replace(/\r\n?/g, '\n').trimEnd();
+  return kept(said) === kept(shown) ? null : kept(said);
+}
+
 /** What a field left with `said` in it writes: nothing where it says what it said before, else the words trimmed (empty takes it away). */
 export function fieldWrites(said: string, shown: string): string | null {
   const trimmed = said.trim();

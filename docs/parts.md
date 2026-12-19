@@ -1137,6 +1137,8 @@ outlines, from the palette.
   sorted to. Null for none.
 - `{ id: 'due', label: 'Due', value: '2026-12-19', kind: 'date' }` is a day, typed or chosen in a month. `onChange` is given `2026-12-19`, or
   nothing for none. Hand the inspector the reader's `today`.
+- `{ id: 'instructions', label: 'Instructions', value: text, kind: 'lines' }` is a text of many lines, whole and as tall as its words
+  (moonglass-244): Enter begins a line, and it is written as it is left or by Ctrl+Enter.
 
 `test/records.mjs` with the shot `record-details`. The demo's Records, from the palette.
 
