@@ -319,7 +319,7 @@ const ICONS: Record<string, string> = {
 function icon(tool: Tool) {
   return (
     <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
-      <path d={ICONS[tool.id] ?? ''} fill="currentColor" />
+      <path transform={tool.id === 'wand' ? 'translate(-1.5 .8)' : tool.id === 'crop' ? 'translate(-2 0)' : undefined} d={ICONS[tool.id] ?? ''} fill="currentColor" />
     </svg>
   );
 }

@@ -345,6 +345,7 @@ a.mg-page-crumb:focus-visible {
 }
 
 .mg-viewtabs-add .mg-icon {
+  translate: 0 -0.5px;
   width: calc(14px * var(--mg-size));
   height: calc(14px * var(--mg-size));
 }
@@ -586,6 +587,9 @@ a.mg-page-crumb:focus-visible {
 /* A tab's × (gap 127): 16 px, faint, drawn on the tab shown and on one pointed at or with the keyboard, there unseen on
    the rest so nothing moves as it comes; under a finger, which points at nothing, always drawn. */
 .mg-viewtab-drop {
+  box-sizing: border-box;
+  padding-bottom: 2px;
+  line-height: 1;
   display: grid;
   place-items: center;
   width: calc(16px * var(--mg-tall));

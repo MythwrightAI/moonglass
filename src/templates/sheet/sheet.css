@@ -29,6 +29,13 @@
   cursor: pointer;
 }
 
+.sg-tool-currency,
+.sg-tool-left,
+.sg-tool-center,
+.sg-tool-right {
+  padding-bottom: 2px;
+}
+
 .sg-tool:hover {
   background: var(--mg-raised-solid);
   color: var(--mg-text);

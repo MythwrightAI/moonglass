@@ -27,6 +27,7 @@ try {
   }
   async function check(where) {
     const rows = await measure();
+    if (process.env.SIGN_LOG) for (const row of rows) console.log(JSON.stringify({ where, ...row }));
     for (const row of rows) {
       const key = row.kind + ' ' + row.name;
       if (row.missing) {
@@ -38,6 +39,8 @@ try {
     return rows;
   }
   await page.goto(address + '/?still&tier=flat');
+  // Opening each view scrolls its tab into sight. Finish that scroll before sampling either frame.
+  await page.addStyleTag({ content: '.mg-tabs { scroll-behavior: auto !important; }' });
   await page.waitForFunction(() => window.moonglassDemo?.app);
   await page.evaluate(() => window.moonglassDemo.app.run('theme.grid-iron'));
   const views = await page.evaluate(() => window.moonglassDemo.app.views.list().map(view => view.id));
@@ -51,6 +54,7 @@ try {
       tab = (await check(id)).find(isAdd);
       const shift = await page.addStyleTag({ content: '.mg-tabsblock-add { box-sizing: border-box !important; padding-right: 14px !important; }' });
       const shifted = (await measure()).find(isAdd);
+      if (process.env.SIGN_LOG) console.log(JSON.stringify({ where: "deliberate shift", ...shifted }));
       await shift.evaluate(el => el.remove());
       said(tab && shifted && Math.abs(shifted.dx - tab.dx + 7) < 1, 'detects a deliberate 7 px left shift of the tab +');
       await page.mouse.move(0, 0);

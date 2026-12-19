@@ -5,10 +5,15 @@ export function signs() {
   const style = document.createElement('style');
   style.id = 'check-signs';
   style.textContent = `
+    /* A delayed keyboard tip can paint across the next row without taking pointer events. */
+    .mg-tip { visibility: hidden !important; }
+    :is(.mg-outline-buttons, .mg-inbox-buttons, .mg-plot-toolbar):has([data-check-sign]) { opacity: 1 !important; transition: none !important; }
     [data-check-sign] { opacity: 1 !important; pointer-events: auto !important; transition: none !important; }
     [data-check-hidden] [data-check-sign], [data-check-hidden] [data-check-sign] * {
       -webkit-text-fill-color: transparent !important; text-shadow: none !important;
     }
+    /* The curve point itself is the mark. Its empty pseudo-element only enlarges the hit area. */
+    [data-check-hidden] .mg-curve-point[data-check-sign],
     [data-check-hidden] [data-check-sign] :is(svg,img),
     [data-check-hidden] [data-check-sign]::before,
     [data-check-hidden] [data-check-sign]::after { visibility: hidden !important; }

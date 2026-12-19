@@ -369,6 +369,10 @@
   padding: 0;
 }
 
+.vt .mg-timeline-head[data-kind='video'] .vt-toggle:first-of-type {
+  padding-bottom: 2px;
+}
+
 .vt-toggle[aria-pressed='true'] {
   color: var(--mg-text);
 }

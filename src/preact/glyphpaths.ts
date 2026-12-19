@@ -2,7 +2,7 @@
 // (glyphs.tsx). An app passes its own where it has them.
 
 export const PATHS: Record<string, string> = {
-  play: 'M8 5v14l11-7z',
+  play: 'M6.5 5v14l11-7z',
   pause: 'M7 5h4v14H7zM13 5h4v14h-4z',
   step: 'M6 5v14l9-7zM17 5h2v14h-2z',
   back: 'M18 5v14l-9-7zM5 5h2v14H5z',
@@ -15,7 +15,7 @@ export const PATHS: Record<string, string> = {
   plus: 'M12 5v14M5 12h14',
   // A line that opens something in its list's place (gap 60).
   chevron: 'M9 6l6 6-6 6',
-  'folder-plus': 'M3 7h6l2 2h10v10H3zM15 12v5M12.5 14.5h5',
+  'folder-plus': 'M3 6h6l2 2h10v10H3zM15 11v5M12.5 13.5h5',
   fold: 'M4 5h16v14H4zM9 5v14',
   // A panel folded away to its side, and shown again (moonglass-199).
   'fold-left': 'M12 6l-6 6 6 6M18 6l-6 6 6 6',
@@ -33,11 +33,11 @@ export const PATHS: Record<string, string> = {
   link: 'M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1',
   pin: 'M14.4 3.6l6 6-1.8.75-3.3 3.3-.45 3.75-8.25-8.25 3.75-.45 3.3-3.3zM10.65 13.35L4.2 19.8',
   gear: 'M9.9 2.7h4.2l0.6 2.7 1.65 0.9 2.55 -0.9 2.1 3.6 -1.95 1.8v2.4l1.95 1.8 -2.1 3.6 -2.55 -0.9 -1.65 0.9 -0.6 2.7H9.9l-0.6 -2.7 -1.65 -0.9 -2.55 0.9L3 15l1.95 -1.8V10.8L3 9l2.1 -3.6 2.55 0.9 1.65 -0.9zM12 9a3 3 0 1 0 0 6a3 3 0 1 0 0 -6z',
-  bell: 'M6 16v-5a6 6 0 0 1 12 0v5l2 2H4zM10 20.5h4',
+  bell: 'M6 15.25v-5a6 6 0 0 1 12 0v5l2 2H4zM10 19.75h4',
   more: 'M5 12h1M11.5 12h1M18 12h1',
   page: 'M6 3h8l4 4v14H6zM14 3v4h4M9 12h6M9 16h6',
   // What a board's column does by itself, and how it is filtered and sorted: lines with a small gear (moonglass-212).
-  rules: 'M3 6h14M3 11.2h10.5M3 16.4h5.5M17.4 13.2a3 3 0 1 0 0 6 3 3 0 0 0 0-6zM17.4 10.4v2.8M17.4 19.2V22M12.9 16.2h1.5M20.4 16.2h1.5',
+  rules: 'M2.55 4h14M2.55 9.2h10.5M2.55 14.4h5.5M16.95 11.2a3 3 0 1 0 0 6 3 3 0 0 0 0-6zM16.95 8.4v2.8M16.95 17.2V20M12.45 14.2h1.5M19.95 14.2h1.5',
   // A field's kind, in a table's head drawn in the words' case (gap 37).
   'kind-text': 'M3.5 18L8 6h1.4l4.5 12M5.2 14h7M17.5 11.5a2.5 3 0 1 0 0 6 2.5 3 0 0 0 0-6zM20 11v7',
   'kind-number': 'M10 4L8 20M16 4l-2 16M4.5 9h15M4 15h15',

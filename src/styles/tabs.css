@@ -127,6 +127,7 @@
 }
 
 .mg-tab-close svg {
+  translate: 0 -0.25px;
   width: 10px;
   height: 10px;
   fill: none;

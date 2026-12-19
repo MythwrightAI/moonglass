@@ -223,7 +223,7 @@
   background: transparent;
   color: var(--mg-dim);
   cursor: pointer;
-  padding: 0;
+  padding: 0 0 2px;
 }
 
 .il-eye[aria-pressed='false'] {
@@ -271,6 +271,9 @@
 }
 
 .il-button {
+  display: grid;
+  place-items: center;
+  padding: 0;
   width: 28px;
   height: 24px;
   border: 1px solid var(--mg-line);

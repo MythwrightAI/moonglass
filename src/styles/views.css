@@ -88,6 +88,10 @@
   cursor: pointer;
 }
 
+.mg-views-chip button:last-child {
+  padding-block: 3px 1px;
+}
+
 .mg-views-chip .mg-views-chip-word {
   padding: 0;
   color: var(--mg-text);

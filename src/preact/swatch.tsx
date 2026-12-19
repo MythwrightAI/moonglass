@@ -169,7 +169,7 @@ export function SwatchPair({ front, back, onChange, labels = { front: 'Front col
       {onSwap && (
         <button type="button" class="mg-swatchpair-swap" aria-label={swapSaid} onClick={onSwap} {...tooltip(swapSaid)}>
           <svg viewBox="0 0 12 12" width="10" height="10" aria-hidden="true">
-            <path d="M3 2h5a2 2 0 0 1 2 2v5M8 7l2 2 2-2M4 0 2 2l2 2" fill="none" stroke="currentColor" stroke-width="1.2" />
+            <path d="M2 3.5h5a2 2 0 0 1 2 2v5M7 8.5l2 2 2-2M3 1.5 1 3.5l2 2" fill="none" stroke="currentColor" stroke-width="1.2" />
           </svg>
         </button>
       )}

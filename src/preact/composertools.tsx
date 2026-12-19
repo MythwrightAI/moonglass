@@ -51,7 +51,7 @@ const DRAWN: Record<FormatTool, { letter?: string; glyph?: string; style?: strin
   bullets: { glyph: 'list' },
   numbers: { letter: '1.', style: 'font-size: max(var(--mg-least, 12px), 0.85em)' },
   todo: {},
-  quote: { letter: '“', style: 'font-size: 1.3em' },
+  quote: { letter: '“', style: 'font-size: 1.3em; transform: translateY(0.27em)' },
   codeblock: { letter: '{ }', style: 'font-family: var(--mg-mono); font-size: max(var(--mg-least, 12px), 0.8em)' },
   text: { letter: '¶' },
   h1: { letter: 'H1', style: 'font-size: max(var(--mg-least, 12px), 0.8em); font-weight: 700' },

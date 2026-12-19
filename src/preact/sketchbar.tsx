@@ -29,8 +29,8 @@ export const SKETCH_ICONS: Record<SketchTool | 'grid' | 'undo' | 'redo', Compone
     </>,
   ),
   grid: drawn(<path d="M2.5 2.5h11v11h-11zM6.2 2.5v11M9.8 2.5v11M2.5 6.2h11M2.5 9.8h11" {...stroke} stroke-width="1" />),
-  undo: drawn(<path d="M5.5 4 2.5 7l3 3M3 7h6.5a3.5 3.5 0 0 1 0 7H7" {...stroke} />),
-  redo: drawn(<path d="M10.5 4l3 3-3 3M13 7H6.5a3.5 3.5 0 0 0 0 7H9" {...stroke} />),
+  undo: drawn(<path d="M5.5 3 2.5 6l3 3M3 6h6.5a3.5 3.5 0 0 1 0 7H7" {...stroke} />),
+  redo: drawn(<path d="M10.5 3l3 3-3 3M13 6H6.5a3.5 3.5 0 0 0 0 7H9" {...stroke} />),
 };
 
 export interface SketchBarProps {
