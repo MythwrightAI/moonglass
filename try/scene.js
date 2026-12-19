@@ -20,6 +20,14 @@ const table = (fields, rows, more) => H(Table, { fields, rows, ...more });
 const menu = (lines) => app.menus.add({ id: 'try.menu', title: 'More', items: () => lines.map((one) => (typeof one === 'string' ? { label: one } : one)).map((one) => ({ ...one, id: one.label, run: () => {} })) });
 // --- The end of the helpers.
 const SCENES = {
+  async 188() {
+    // Leave room for the board when two Design views share a window.
+    const style = document.createElement('style');
+    style.textContent = '@media (600px < width <= 960px) { #try-stage .mg-canvas-main { grid-template-columns: 160px minmax(0, 1fr) 208px } }';
+    document.head.append(style);
+    await alone('design', 1600);
+    await new Promise(requestAnimationFrame);
+  },
   182() {
     page(() => {
       const [value, set] = hooks.useState('One');

@@ -10,13 +10,13 @@ Open [the comparison](http://127.0.0.1:7932/try/). Use a fresh browser profile i
 
 The script builds git archives of a86792f (0.260.0, left) and the local branch `next` (right) with the same local dependencies. It resolves `next` once at startup. Restart to pick up a new commit. The comparison shows the commit and package version that were built. It serves their temporary dist folders on loopback. Ctrl+C stops both servers and removes the temporary trees. If the original rounds still occupy these ports, use `bash try/start.sh 17933 17934` and open http://127.0.0.1:17934/try/ instead.
 
-In a second terminal, run `node try/walk.mjs` with the repository's usual Chromium setup. For other ports pass the full comparison URL, including the trailing slash. Append space-separated card numbers to check a subset. Set SHOTS=1 for screenshots of 229, 243, 245, 254 and 255 under test/out. The walk checks both revisions and rendered content on every link, collects browser errors and exercises selected interactions. It does not exercise every manual step.
+In a second terminal, run `node try/walk.mjs` with the repository's usual Chromium setup. For other ports pass the full comparison URL, including the trailing slash. Append space-separated card numbers to check a subset. Set SHOTS=1 for screenshots of 188, 229, 243, 245, 254 and 255 under test/out. The walk checks both revisions and rendered content on every link, collects browser errors and exercises selected interactions. It does not exercise every manual step.
 
 ## Coverage
 
-The four earlier lists supply 48 entries. Cards 182, 192, 229, 231, 239, 240, 250, 251, 254 and 255 bring the total to 58. New scenes still need to be added by hand.
+The four earlier lists supply 48 entries. Cards 182, 188, 192, 229, 231, 239, 240, 250, 251, 254 and 255 bring the total to 59. New scenes still need to be added by hand.
 
-- 250 shows the actual tool inventory and an update note. No app UI changes.
+- 250 shows the actual tool inventory and an update note. Card 256 supplies browser evidence for 250 in `test/listupgrade.mjs`. It checks empty, pending and refused lists across the old app, the unchanged app on Next and the proposed edit. It changes no UI.
 - 251 fixed an intermediate regression. Both endpoints show empty lanes.
 - 86 is in backlog. Only terminal contracts landed in c8c0910. There is no terminal to show. 227 has no implementation in this range.
 - The later round evidence used different starting commits. In particular, 249 predates card titles on the left. For 243 check after typing four lines, as the row starts visible at this baseline. In 236 Escape cancels the new reply.
@@ -60,6 +60,7 @@ The four earlier lists supply 48 entries. Cards 182, 192, 229, 231, 239, 240, 25
 
 ### Boards
 
+- [188 · The Design board by keyboard](http://127.0.0.1:7932/try/#moonglass-188)
 - [205 · One press opens a card](http://127.0.0.1:7932/try/#moonglass-205)
 - [235 · A card as a tag, with its title and where it stands](http://127.0.0.1:7932/try/#moonglass-235)
 - [251 · Search the example board](http://127.0.0.1:7932/try/#moonglass-251)

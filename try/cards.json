@@ -354,6 +354,19 @@
       "group": "Conversations"
     },
     {
+      "id": "moonglass-188",
+      "kind": "Fix",
+      "title": "The Design board by keyboard",
+      "steps": [
+        "In Layers, click Title, then Card. Watch the board and inspector.",
+        "Click Three in Layers. Tab to the board, press Escape to clear Three, then press Enter twice.",
+        "Press Escape, then Tab once to reach Frame under Insert. Shift+Tab back and press Escape again."
+      ],
+      "today": "Title selects a box. Card clears it. Enter on the board does nothing. Tab leaves in one press.",
+      "now": "Card selects the page. Enter chooses the page nearest the centre, then enters it. Escape returns to the board. Tab leaves the choice intact until the last Escape.",
+      "group": "Boards"
+    },
+    {
       "id": "moonglass-205",
       "kind": "Fix",
       "title": "One press opens a card",

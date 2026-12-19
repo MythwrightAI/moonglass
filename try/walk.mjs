@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 const { cards } = JSON.parse(readFileSync(new URL('cards.json', import.meta.url)));
 const numbers = cards.map(c => +c.id.split('-')[1]);
 assert.deepEqual(numbers.toSorted((a,b)=>a-b), Array.from({length:256},(_,i)=>i)
-  .filter(i=>[182,191,192].includes(i)||i>=198&&![227,252,253].includes(i)));
+  .filter(i=>[182,188,191,192].includes(i)||i>=198&&![227,252,253].includes(i)));
 const browser = await launch();
 const url = process.argv[2] || 'http://127.0.0.1:7932/try/';
 const errors = [];
@@ -32,6 +32,48 @@ try {
           await content.locator(next?'#note:focus':'[role=radio][aria-checked=true]:focus').waitFor();
           await p.keyboard.type('abc');
           assert.equal(await content.locator('#note').inputValue(),next?'abc':'');
+        }
+        if (n===188) {
+          const layer = id => content.locator(`.mg-layer[data-layer="${id}"]`);
+          const board = content.locator(next ? '.mg-framecanvas-stage' : '.demo-design-board');
+          const chosen = content.locator('.mg-framecanvas-frame.is-chosen');
+          const selection = async id => {
+            assert.deepEqual(await content.locator('.mg-layer[aria-pressed=true]').evaluateAll(
+              nodes => nodes.map(node => node.dataset.layer)), id ? [id] : []);
+            assert.equal(await content.locator('.mg-inspector-title').textContent(),
+              id ? id[0].toUpperCase()+id.slice(1) : 'Nothing selected');
+            if (id==='title' || id==='three') await content.locator(`[data-thing="${id}"][aria-pressed=true]`).waitFor();
+            else if (id) assert.equal(await chosen.getAttribute('data-frame'),id);
+            else assert.equal(await chosen.count(),0);
+          };
+          const focused = async target => assert(await target.evaluate(el=>el===document.activeElement));
+          await layer('title').click();
+          await selection('title');
+          await layer('card').click();
+          await selection(next?'card':null);
+          await layer('three').click();
+          await selection('three');
+          await p.keyboard.press('Tab');
+          await focused(board);
+          await p.keyboard.press('Escape');
+          await selection(null);
+          await p.keyboard.press('Enter');
+          const page = next ? await chosen.getAttribute('data-frame') : null;
+          await selection(page);
+          await focused(board);
+          await p.keyboard.press('Enter');
+          await focused(next?chosen:board);
+          await p.keyboard.press('Escape');
+          await focused(board);
+          await selection(page);
+          await p.keyboard.press('Tab');
+          await focused(content.locator('.mg-insert-tile').first());
+          await selection(page);
+          if (next && process.env.SHOTS) await p.screenshot({path:'test/out/comparison-188.png'});
+          await p.keyboard.press('Shift+Tab');
+          await focused(board);
+          await p.keyboard.press('Escape');
+          await selection(null);
         }
         if (n===192) {
           await content.getByText('The arch is ready.').hover();
