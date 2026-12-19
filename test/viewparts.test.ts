@@ -31,3 +31,20 @@ test('a part is opened only while views answer, and the last views drawn answer'
   assert.equal(editing.open('group'), false);
   assert.deepEqual(asked, ['b:sort']);
 });
+
+test('a row is begun only while a table shows that takes one, and the app is told where none does (moonglass-225)', () => {
+  const editing = new ViewEditing();
+  assert.equal(editing.addRow(), false);
+  let begun = 0;
+  // A view with no lines answers its parts and no row.
+  editing.attach(() => true);
+  assert.equal(editing.addRow(), false);
+  const table = editing.attachRows(() => ((begun += 1), true));
+  assert.equal(editing.addRow(), true);
+  const other = editing.attachRows(() => false);
+  table();
+  assert.equal(editing.addRow(), false, 'the table drawn last answers, and one that takes none says so');
+  other();
+  assert.equal(editing.addRow(), false);
+  assert.equal(begun, 1);
+});

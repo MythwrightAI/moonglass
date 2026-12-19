@@ -366,12 +366,15 @@ const views: View[] = [
 const editing = new ViewEditing();
 <TableViews app={app} source={orders} label="Orders" views={views} editing={editing} onShown={setShown} />
 editing.open('filter', settingsLine);   // 'properties', 'filter', 'sort' or 'group', under the element given
+if (!editing.addRow()) openForm();      // an empty row in the table, the keyboard in it; false where the view has no rows to write in
 ```
 
 - An app's own Settings opens a part of the view shown under its line, on the same view and its draft, so what is
   chosen there is a chip under the view at once: Property visibility (a switch for each property, the first kept),
   Filter and Sort (the columns first, moonglass-223) and Group (a menu, as wide as the line where one is given, the chosen checked
   at the right).
+- `addRow()` is for a New of the app's own (moonglass-225): the row opens in sight under the rest, with or without a foot, and Esc leaves
+  nothing. A `TableView` with no views takes the same handle as `editing`.
 - `propertiesShown(fields, view)`, said by `shownSaid` ("3 of 5 shown"), counts every column but the first, as
   Mythwright's Settings do: a table's own columns an app gives as fields count as any ("0 of 4 shown" for a table of
   one field and its four stamps hidden).

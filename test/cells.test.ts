@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { afterSave, answered, ask, canEdit, dayInWords, drafted, firstEditable, linkedIds, moveCell, nextEditable, readCell, sameCell, scrollAcross, shownCell, TABLE_BINDINGS, TABLE_COMMANDS, tableAction, tableKeys, tableKeysSaid, typedStart } from '../src/core/cells.ts';
+import { afterSave, answered, ask, canEdit, dayInWords, drafted, firstEditable, firstWritten, linkedIds, moveCell, nextEditable, readCell, sameCell, scrollAcross, shownCell, TABLE_BINDINGS, TABLE_COMMANDS, tableAction, tableKeys, tableKeysSaid, typedStart } from '../src/core/cells.ts';
 import type { Field } from '../src/core/windowed.ts';
 import { MoonGlass } from '../src/core/app.ts';
 import type { Binding } from '../src/core/commands.ts';
@@ -156,4 +156,12 @@ test("a link cell names its rows by their ids, read by their titles where the ap
   assert.deepEqual(linkedIds('c1, c2,,'), ['c1', 'c2']);
   assert.deepEqual(linkedIds(null), []);
   assert.equal(shownCell(carts, 'c1, c2'), 'The red cart, c2');
+});
+
+test('a new row begins in the first column that is written in, never at a box to tick (moonglass-225)', () => {
+  const done = { id: 'done', name: 'Done', kind: 'checkbox', editable: true } as const;
+  const title = { id: 'title', name: 'Title', editable: true };
+  assert.equal(firstWritten([{ id: 'n', name: 'N' }, done, title]), 2);
+  assert.equal(firstWritten([done]), null);
+  assert.equal(firstWritten([]), null);
 });

@@ -125,6 +125,12 @@ export function nextEditable(fields: readonly Field[], col: number, by: 1 | -1, 
 /** The first column that may be changed, or `null`. */
 export const firstEditable = (fields: readonly Field[], takes = true): number | null => nextEditable(fields, -1, 1, takes);
 
+/** The first column a new row is written in, or `null`: a box is ticked and not written in, so a row never begins by ticking one. */
+export function firstWritten(fields: readonly Field[]): number | null {
+  const at = fields.findIndex((field) => canEdit(field, true) && field.kind !== 'checkbox');
+  return at < 0 ? null : at;
+}
+
 export type Read = { ok: true; value: Cell } | { ok: false; why: string };
 
 const realDay = (text: string) => {

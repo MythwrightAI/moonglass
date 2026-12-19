@@ -23,7 +23,7 @@ import type { ComponentChildren } from 'preact';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import type { CellAt } from '../core/cells.ts';
 import { LinkedRows } from './linked.tsx';
-import { afterSave, ask, canEdit, drafted, editText, firstEditable, moveCell, nextEditable, readCell, sameCell, scrollAcross, shownCell, TABLE_BINDINGS, tableAction, tableKeys, typedStart } from '../core/cells.ts';
+import { afterSave, ask, canEdit, drafted, editText, firstEditable, firstWritten, moveCell, nextEditable, readCell, sameCell, scrollAcross, shownCell, TABLE_BINDINGS, tableAction, tableKeys, typedStart } from '../core/cells.ts';
 import { pressOf } from '../core/commands.ts';
 import { columnsHeld, heldLefts } from '../core/frozen.ts';
 import { exactly, momentOf } from '../core/moments.ts';
@@ -323,13 +323,14 @@ export function TableView(props: TableViewProps) {
     if (to !== null) el.scrollTop = to;
   }, [chosen, height]);
 
-  useEffect(() => {
+  const across = (column: number) => {
     const el = box.current!;
     // One that stays is always in sight; the rest are seen beside those that do.
-    if (col < held) return;
-    const to = scrollAcross(col - held, widths.slice(held), heldLefts(widths, held, laid.number)[held]!, el.scrollLeft, el.clientWidth);
+    if (column < held) return;
+    const to = scrollAcross(column - held, widths.slice(held), heldLefts(widths, held, laid.number)[held]!, el.scrollLeft, el.clientWidth);
     if (to !== null) el.scrollLeft = to;
-  }, [col]);
+  };
+  useEffect(() => across(col), [col]);
 
   const choose = (index: number, column = col) => {
     onNew.current = index === newRow;
@@ -603,13 +604,40 @@ export function TableView(props: TableViewProps) {
   // A foot's + begins the New row, or asks the app's own.
   const footAdd = () => {
     if (foot?.onAdd) return foot.onAdd();
-    if (!source.add) return;
-    onNew.current = true;
-    setFootAdding(true);
+    addRow();
   };
+  // Asked for a new row, by the foot or by the app (moonglass-225): begun once what stands over it is known and nothing is
+  // being saved, so one asked for while the rows still come opens under them.
+  const [wanted, setWanted] = useState(false);
+  const addRow = (): boolean => {
+    if (!source.add || shows.shows === 'failed' || firstEditable(fields) === null) return false;
+    const now = edit.current;
+    if (now && now.row === newRow) return (box.current?.querySelector<HTMLElement>('.mg-cell-input')?.focus(), true);
+    if (now) void save('stay');
+    setWanted(true);
+    return true;
+  };
+  const adder = useRef(addRow);
+  adder.current = addRow;
+  useEffect(() => props.editing?.attachRows(() => adder.current()), [props.editing]);
   useEffect(() => {
-    if (footAdding && !edit.current) begin(count, firstEditable(fields, true) ?? 0);
-  }, [footAdding]);
+    if (!wanted || busy) return;
+    // It could not be read, or the row asked for is the one being written: nothing is left to open later.
+    if (shows.shows === 'failed' || editing?.row === newRow) return setWanted(false);
+    if (editing || !known) return;
+    if (!adds) return setFootAdding(true);
+    setWanted(false);
+    // A cell just left that was refused still says why.
+    const why = said;
+    const first = firstWritten(fields);
+    if (first === null) (choose(newRow, firstEditable(fields) ?? 0), focusTable());
+    else begin(newRow, first);
+    if (why) setSaid(why);
+    // Scrolled away from, though it was chosen already.
+    const to = scrollIn(space, newRow, box.current!.scrollTop, height);
+    if (to !== null) box.current!.scrollTop = to;
+    across(first ?? col);
+  }, [wanted, busy, editing, known, adds, shows.shows]);
   // A row of two lines measured as drawn: its lines, the cell's room above and below them, and the rule under it.
   useLayoutEffect(() => {
     if (!measures) return;

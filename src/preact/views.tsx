@@ -82,7 +82,7 @@ export interface TableViewsProps {
   footOf?: (view: View, held: number) => TableLookProps['foot'];
   /** New as a menu (`icons`): what the page can make, given by the app, opened by a press or the keys (64). */
   newItems?: () => readonly MenuItem[];
-  /** The handle an app opens the view's parts by from outside its bar (gap 102): Property visibility, Filter, Sort, Group. */
+  /** The handle an app opens the view's parts by from outside its bar (gap 102), Property visibility, Filter, Sort, Group, and begins a new row by (moonglass-225). */
   editing?: ViewEditing;
   /**
    * The app's own lines at the top of a column's menu (gap 123), as Mythwright's has Choose icon…: given the field and
@@ -681,7 +681,7 @@ export function TableViews({ app, source, label, views: given, onViews, onOpen, 
       )}
       {!own && (
       <div class="mg-views-table" data-layout={layout}>
-        {layout === 'table' && <TableView key={view.id} rowKey={rowKey} {...look} empty={standing.empty} frozen={frozenUpTo(viewed.fields, shown.frozen)} totals={totals ?? look?.totals} columnWidths={shown.widths} onColumnWidth={(field, width) => change({ widths: withWidth(shown.widths, field, width) })} foot={footOf ? footOf(shown, heldOf(viewed)) : look?.foot} source={viewed} label={label} app={app} headMenu={menus.column} headPress={Boolean(columnMenu)} picked={picked} onPick={setPicked} onOpen={onOpen ? opened : undefined} />}
+        {layout === 'table' && <TableView key={view.id} rowKey={rowKey} {...look} editing={editing} empty={standing.empty} frozen={frozenUpTo(viewed.fields, shown.frozen)} totals={totals ?? look?.totals} columnWidths={shown.widths} onColumnWidth={(field, width) => change({ widths: withWidth(shown.widths, field, width) })} foot={footOf ? footOf(shown, heldOf(viewed)) : look?.foot} source={viewed} label={label} app={app} headMenu={menus.column} headPress={Boolean(columnMenu)} picked={picked} onPick={setPicked} onOpen={onOpen ? opened : undefined} />}
         {(layout === 'gallery' || layout === 'list') && (
           <Cards key={`${view.id}-${layout}`} {...(layout === 'gallery' ? cardLook : undefined)} {...standing} shown={viewed.shown()} colourAt={viewed.colourAt} cellColourAt={viewed.cellColourAt} fields={shownFields} title={title} label={label} rowKey={rowKey} list={layout === 'list'} picked={picked} onPick={setPicked} onOpen={opened} />
         )}

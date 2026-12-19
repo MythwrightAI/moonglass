@@ -1,7 +1,7 @@
 // A view's parts opened from outside its bar (gap 102): an app's own Settings opens the editor a table's views draw in
 // their bar (Property visibility, Filter, Sort, Group) under a line of its own, on the same view and its draft, so what
 // is chosen there is a chip under the view at once. `TableViews` takes a `ViewEditing` and answers it while it shows;
-// the app keeps the handle. And how many of a view's properties are shown, as Mythwright's Settings say it.
+// the app keeps the handle. By the same handle an app begins a new row from a button of its own (moonglass-225). And how many of a view's properties are shown, as Mythwright's Settings say it.
 
 import type { Field } from './windowed.ts';
 import type { View } from './views.ts';
@@ -12,9 +12,10 @@ export const VIEW_PARTS: readonly ViewPart[] = ['properties', 'filter', 'sort', 
 
 type Opener = (part: ViewPart, anchor: Element | null, byKeys: boolean) => boolean;
 
-/** The handle an app opens a table's view parts by; `TableViews` answers it while it shows. */
+/** The handle an app opens a table's view parts and begins a new row by; `TableViews` and `TableView` answer it while they show. */
 export class ViewEditing {
   private opener: Opener | null = null;
+  private adder: (() => boolean) | null = null;
 
   /** Used by `TableViews`: what opens a part, until what is handed back is called. */
   attach(opener: Opener): () => void {
@@ -27,6 +28,22 @@ export class ViewEditing {
   /** Opens `part` of the view shown, under `anchor` (a settings line) or in the bar where none: false where no views show. */
   open(part: ViewPart, anchor: Element | null = null, byKeys = false): boolean {
     return this.opener ? this.opener(part, anchor, byKeys) : false;
+  }
+
+  /** Used by `TableView`: what begins its new row, until what is handed back is called. */
+  attachRows(adder: () => boolean): () => void {
+    this.adder = adder;
+    return () => {
+      if (this.adder === adder) this.adder = null;
+    };
+  }
+
+  /**
+   * Begins a new row in the table shown, in sight and with the keyboard in its first box; one begun already has the keyboard
+   * again. False where nothing can be begun: a view with no lines, a source that takes no row, or rows that could not be read.
+   */
+  addRow(): boolean {
+    return this.adder ? this.adder() : false;
   }
 
   /** Whether views are showing to answer. */

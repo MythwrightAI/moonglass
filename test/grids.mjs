@@ -196,6 +196,61 @@ try {
   await page.waitForFunction(() => !document.querySelector('.mg-toast'), null, { timeout: 8000 }).catch(() => {});
   await pictures.look(page, 'table-list', { mask: ['.mg-topbar .mg-spark', '.mg-toasts'] });
 
+  // A row begun by the app (moonglass-225): no + in sight, far down a long table, its first column a box to tick.
+  await page.evaluate(() => {
+    const { preact, jsx, hooks, kit } = window.moonglassParts;
+    const box = document.body.appendChild(Object.assign(document.createElement('div'), { id: 'check-new' }));
+    box.style.cssText = 'position:fixed;left:200px;top:100px;width:640px;height:380px;z-index:900;display:flex;flex-direction:column;background:var(--mg-panel-solid)';
+    const rows = Array.from({ length: 200 }, (_, at) => ({ title: `Order ${at + 1}`, done: false }));
+    let heard = () => {};
+    const source = { fields: [{ id: 'done', name: 'Done', kind: 'checkbox', editable: true, width: 80 }, { id: 'title', name: 'Title', editable: true, width: 300 }], count: () => rows.length, read: (from, to) => rows.slice(from, to), stands: () => 'here', listen: (fn) => ((heard = fn), () => {}), add: (row) => void (rows.push(row), heard()) };
+    const editing = new kit.ViewEditing();
+    window.newRows = rows;
+    const New = () => {
+      const [views, set] = hooks.useState([{ id: 'all', name: 'All', shared: false }]);
+      window.newLayout = (layout) => set([{ ...views[0], layout }]);
+      return jsx.jsxs(preact.Fragment, { children: [
+        jsx.jsx('button', { type: 'button', id: 'check-new-button', onClick: () => (window.newAnswer = editing.addRow()), children: 'New' }),
+        jsx.jsx(kit.TableViews, { app: window.moonglassDemo.app, source, label: 'Begun', rowKey: (row) => row.title, bar: 'icons', views, onViews: set, editing, table: { look: 'grid', foot: { adding: 'Elsewhere', onAdd: () => {} } } }),
+      ] });
+    };
+    preact.render(jsx.jsx(New, {}), box);
+  });
+  await page.waitForSelector('#check-new .mg-row');
+  const line = '#check-new .mg-cell-edit input';
+  const begun = () => page.evaluate((line) => {
+    const all = [...document.querySelectorAll(line)];
+    const b = all[0]?.getBoundingClientRect();
+    const table = document.querySelector('#check-new [role="grid"]').getBoundingClientRect();
+    return { lines: all.length, on: document.activeElement === all[0], value: all[0]?.value, label: all[0]?.getAttribute('aria-label'), seen: Boolean(b) && b.top >= table.top && b.bottom <= table.bottom, answer: window.newAnswer, rows: window.newRows.length };
+  }, line);
+  await page.click('#check-new-button');
+  await page.waitForFunction((line) => document.activeElement === document.querySelector(line), line, { timeout: 3000 }).catch(() => {});
+  const opened = await begun();
+  said(opened.answer === true && opened.lines === 1 && opened.on && opened.seen && opened.label === 'Title', `a row begun by the app opens in sight under two hundred, the keyboard in its first box (${JSON.stringify(opened)})`);
+  await page.keyboard.type('Order new');
+  await page.click('#check-new-button');
+  await page.waitForFunction((line) => document.activeElement === document.querySelector(line), line, { timeout: 3000 }).catch(() => {});
+  const twice = await begun();
+  said(twice.lines === 1 && twice.on && twice.value === 'Order new', `pressed twice, New opens one row and keeps its words (${twice.lines}, ${twice.value})`);
+  await page.keyboard.press('Escape');
+  await page.waitForSelector(line, { state: 'detached', timeout: 3000 }).catch(() => {});
+  const gone = await begun();
+  await page.focus('#check-new-button');
+  await page.keyboard.press('Enter');
+  await page.waitForFunction((line) => document.activeElement === document.querySelector(line), line, { timeout: 3000 }).catch(() => {});
+  await page.keyboard.type('Order 201');
+  await page.keyboard.press('Enter');
+  await page.waitForFunction(() => window.newRows.length === 201, null, { timeout: 3000 }).catch(() => {});
+  const written = await page.evaluate(() => JSON.stringify(window.newRows.slice(200)));
+  said(gone.lines === 0 && gone.rows === 200 && written === '[{"title":"Order 201"}]', `Esc leaves nothing behind, and by the keys one is written and added (${gone.rows} rows, then ${written})`);
+  await page.evaluate(() => window.newLayout('gallery'));
+  await page.waitForSelector('#check-new [data-layout="gallery"]');
+  await page.click('#check-new-button');
+  const none = await page.evaluate(() => window.newAnswer);
+  said(none === false, `a view with no rows to write in says so, and the app does something else (${none})`);
+  await page.evaluate(() => (window.moonglassParts.preact.render(null, document.querySelector('#check-new')), document.querySelector('#check-new').remove()));
+
   const left = await unreachable(page);
   said(left.length === 0, `every command has keys (${left.join(', ') || 'none left'})`);
   said(errors.length === 0, `no page errors (${errors.join('; ') || 'none'})`);
