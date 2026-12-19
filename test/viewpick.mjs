@@ -179,6 +179,8 @@ try {
     await shut();
     await page.keyboard.press('Escape');
     await columns();
+    // The column box takes focus on the next frame. Esc must reach that box.
+    await page.waitForSelector(`${pane} .mg-find-offers-box:focus`, { timeout: 5000 });
     await page.keyboard.press('Escape');
     await gone();
   }

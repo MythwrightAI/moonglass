@@ -62,7 +62,7 @@ try {
 
   // A view in it that is opened by the palette, or anything else, is shown.
   await page.evaluate(() => window.moonglassDemo.app.openView('notes'));
-  const opened = await page.waitForFunction(() => document.querySelector('.mg-part-over [data-view="notes"]')?.contains(document.activeElement), null, { timeout: 3000 }).then(() => true, () => false);
+  const opened = await page.waitForFunction(() => document.querySelector('.mg-part-over[data-presence="shown"] [data-view="notes"]')?.contains(document.activeElement), null, { timeout: 3000 }).then(() => true, () => false);
   said(opened, 'a view that is in it, opened by anything, is shown over the middle with the keyboard in it');
 
   const again = await size(1440);

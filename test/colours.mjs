@@ -6,6 +6,7 @@
 //
 //   node test/colours.mjs [address] [--accept]   the address defaults to http://127.0.0.1:7791 (./serve first)
 
+import { readPng } from '../src/check/png.mjs';
 import { baselines } from '../src/check/baseline.mjs';
 import { launch, reporter, unreachable, viewOpened, waitForBadge } from '../src/check/browser.mjs';
 
@@ -38,6 +39,8 @@ try {
   await viewOpened(page, { letGo: true });
   await page.waitForSelector(`${rules} .mg-row [data-colour]`);
   await page.mouse.move(1430, 890);
+  // The palette can still be fading over the first sample after it stops taking keys.
+  await page.waitForSelector('.mg-palette', { state: 'detached', timeout: 5000 });
 
   /** Which cells and rows are coloured, `Order 1002: stage green`. */
   const coloured = (root) =>
@@ -53,16 +56,6 @@ try {
   said(byApp.join('; ') === 'Order 1001: blue; Order 1002: total yellow; Order 1006: total yellow', `the app's own answers colour a row and a cell (${byApp.join('; ')})`);
 
   // Read off the screen, where what is drawn over what has been settled.
-  const pixelAt = async (x, y) => {
-    const shot = await page.screenshot({ clip: { x, y, width: 1, height: 1 } });
-    return page.evaluate(async (data) => {
-      const image = await createImageBitmap(await (await fetch(`data:image/png;base64,${data}`)).blob());
-      const canvas = Object.assign(document.createElement('canvas'), { width: 1, height: 1 });
-      const pen = canvas.getContext('2d');
-      pen.drawImage(image, 0, 0);
-      return [...pen.getImageData(0, 0, 1, 1).data].slice(0, 3);
-    }, shot.toString('base64'));
-  };
   const near = (a, b, by = 3) => a.every((one, at) => Math.abs(one - b[at]) <= by);
   const hex = (of) => `#${of.map((one) => one.toString(16).padStart(2, '0')).join('')}`;
   const boxOf = (order, cell) => page.evaluate(([rules, order, cell]) => {
@@ -78,9 +71,21 @@ try {
     const paid = await boxOf('Order 1002', 1);
     const row = await boxOf('Order 1004', null);
     const both = await boxOf('Order 1004', 3);
+    // Read the five pixels from one settled frame. A half-pixel screenshot clip can
+    // blend the 2 px bar with its neighbour. The last column fades near the edge.
+    const { width, data } = readPng(await page.screenshot({ animations: 'disabled', scale: 'css' }));
+    const pixelAt = (x, y) => {
+      const at = 4 * (Math.floor(y) * width + Math.floor(x));
+      return [data[at], data[at + 1], data[at + 2]];
+    };
     const y = paid.top + 4;
-    // The last column passes the panel's edge, where it fades: read clear of that.
-    const drawn = { bar: await pixelAt(Math.ceil(paid.left) + 0.5, y), past: await pixelAt(Math.ceil(paid.left) + 4, y), ground: await pixelAt(paid.right - 6, y), start: await pixelAt(row.left + 3, row.top + 5), over: await pixelAt(both.left + 50, both.top + 5) };
+    const drawn = {
+      bar: pixelAt(paid.left + 1, y),
+      past: pixelAt(paid.left + 4, y),
+      ground: pixelAt(paid.right - 6, y),
+      start: pixelAt(row.left + 3, row.top + 5),
+      over: pixelAt(both.left + 50, both.top + 5),
+    };
     if (look === 'dark') said(near(drawn.bar, [0x3a, 0x7a, 0x5a]) && near(drawn.ground, [0x17, 0x27, 0x1f]) && near(drawn.start, [0x2e, 0x17, 0x18]), `in the classic's colours: a cell's bar ${hex(drawn.bar)} and ground ${hex(drawn.ground)}, a row's ${hex(drawn.start)} from its very start`);
     said(near(drawn.past, drawn.ground) && near(drawn.over, drawn.ground), `${look}: the bar is thin, and a cell in a coloured row has its own colour alone (${hex(drawn.over)})`);
     if (look === 'light') await page.evaluate(() => document.documentElement.removeAttribute('data-light'));
