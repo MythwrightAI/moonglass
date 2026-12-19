@@ -24,7 +24,7 @@ try {
   await page.evaluate(() => {
     document.activeElement?.blur();
     document.documentElement.dataset.theme = 'grid-iron';
-    window.moonglassDemo.app.commands.run('view.open.columns');
+    window.moonglassDemo.app.openView('columns');
   });
   await viewOpened(page);
   await page.click(`${view} .demo-columns-arrange`);
