@@ -336,6 +336,7 @@ export { contrastOf, lightnessOf, mixed, OWN_COLOUR_NAMES, ownColourList, unread
 export type { OwnColours } from '../core/owncolours.ts';
 export { useRowHeight, useScale } from './scale.ts';
 export { Contents, NewPage, PageLine, Prose } from './prose.tsx';
+export type { ContentsProps } from './prose.tsx';
 export { loadableImage } from '../core/inline.ts';
 export { Avatar, AvatarStack, WorkspaceSwitcher } from './avatar.tsx';
 export { FindWords, IconButton, openMenuOf, PageHead, ViewTabs, ViewTools } from './head.tsx';

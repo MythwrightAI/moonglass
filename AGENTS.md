@@ -120,7 +120,7 @@ through the tokens: a row's height laid out by number, the Ledger's window a tho
 the Help dialog's look settings; the shots `looks-rose-pine` and `looks-grid-iron-light`),
 `node test/prose.mjs` (the Readme's Markdown: anchors, a link in the page followed without the address changing, a
 link that would run and HTML kept as words, a picture resolved and one not, nothing fetched, the highlighter's marks,
-Copy and a task by the keys, a footnote and back, its numbered contents with Hide, a compact message with the app's
+Copy and a task by the keys, a footnote and back, its numbered contents with Hide, folded by an app too, a compact message with the app's
 marks; the shots `prose-readme`, `prose-code` and `prose-message`),
 `node test/published.mjs` (the Readme as its published page: the page's ground light and dark as the system says or
 held, its room, column and type, code with no head, the page's accent, square corners or soft, by tokens; the shot

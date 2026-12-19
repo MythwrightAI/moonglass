@@ -6,7 +6,7 @@
 import { Glyph } from './glyphs.tsx';
 import type { ComponentChildren, JSX } from 'preact';
 import { Component } from 'preact';
-import { useMemo, useRef, useState } from 'preact/hooks';
+import { useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { highlight } from '../core/highlight.ts';
 import { loadableImage } from '../core/inline.ts';
 import type { CardRun } from '../core/linkcards.ts';
@@ -544,22 +544,51 @@ export function Prose(props: ProseProps): JSX.Element {
   );
 }
 
+export interface ContentsProps {
+  /** The document's Markdown, or the document already read. */
+  source?: string;
+  doc?: MarkdownDocument;
+  /** What the page's `Prose` has as its `id`. */
+  id?: string;
+  label?: string;
+  /** Whether the list is folded, where the app keeps it; left out, the part keeps it itself, open at first. */
+  folded?: boolean;
+  /** Told each press of Hide (`true`) or Show. With `folded` and no `onFolded` there is no such button: only the app folds it. */
+  onFolded?: (folded: boolean) => void;
+}
+
 /**
  * A document's contents beside it: its numbered headings, each going to its place in the page. A document's
  * contents beside it (decision 0071): its headings numbered, each going to its heading in the page (the keyboard
- * with it, the address left alone), and Hide, which folds the list to a button that brings it back.
+ * with it, the address left alone), and Hide, which folds the list to a button that brings it back. The app may keep that
+ * (moonglass-222): `folded` says whether it is, and `onFolded` is told each press of Hide or Show.
  */
-export function Contents({ source, doc, id = 'prose', label = 'Contents' }: { source?: string; doc?: MarkdownDocument; id?: string; label?: string }): JSX.Element {
+export function Contents({ source, doc, id = 'prose', label = 'Contents', folded, onFolded }: ContentsProps): JSX.Element {
   const read = useMemo(() => doc ?? parseMarkdown(source ?? ''), [doc, source]);
   const lines = useMemo(() => contentsOf(read), [read]);
-  const [hidden, setHidden] = useState(false);
+  const [own, setOwn] = useState(false);
+  const hidden = folded ?? own;
+  const told = folded === undefined || Boolean(onFolded);
+  const nav = useRef<HTMLElement>(null);
+  // Folded by the app while the keyboard is on a line of it: to Show, or to the contents themselves, never lost with the list.
+  // Read before the list goes, which with no motion is at once.
+  const held = hidden && Boolean(nav.current?.querySelector('.mg-contents-list')?.contains(document.activeElement));
+  useLayoutEffect(() => {
+    if (held) (nav.current?.querySelector<HTMLElement>('.mg-contents-hide') ?? nav.current)?.focus({ preventScroll: true });
+  }, [hidden]);
+  const press = () => {
+    setOwn(!hidden);
+    onFolded?.(!hidden);
+  };
   return (
-    <nav class="mg-contents" aria-label={label} data-hidden={hidden || undefined}>
+    <nav ref={nav} class="mg-contents" tabIndex={told ? undefined : -1} aria-label={label} data-hidden={hidden || undefined}>
       <div class="mg-contents-head">
         <span class="mg-contents-title">{label}</span>
-        <button type="button" class="mg-contents-hide" aria-expanded={!hidden} onClick={() => setHidden(!hidden)}>
-          {hidden ? 'Show' : 'Hide'}
-        </button>
+        {told && (
+          <button type="button" class="mg-contents-hide" aria-expanded={!hidden} onClick={press}>
+            {hidden ? 'Show' : 'Hide'}
+          </button>
+        )}
       </div>
       <Presence show={!hidden} kind="slide-down" distance="6px">
         <ol class="mg-contents-list">

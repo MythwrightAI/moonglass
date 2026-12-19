@@ -1893,6 +1893,8 @@ const doc = parseMarkdown(markdown);                     // the same tree, read 
 - Pure: `parseMarkdown`, `parseInline`, `plainOf`, `safeHref`, `slugOf`, `highlight`, `knowsLanguage`, `linesOf`;
   `loadableImage`.
 
+- `Contents` folded by the app (moonglass-222): `<Contents source={page} folded={folded} onFolded={setFolded} />`. Keep `folded` where you keep
+  what a person chose, and the next page is as they left it; fold it yourself where the page has little room.
 - `compact` draws a message's words; `Contents` lists a document's headings numbered beside it, with Hide; `marks`
   draws the app's elements where its patterns match the words (`marked`), never HTML (decision 0071).
 - A page's type is tokens a look or an app says, each default today's (decision 0072): `prose-gap` (12 px after a

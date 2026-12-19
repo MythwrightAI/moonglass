@@ -114,6 +114,60 @@ try {
   said(listed.slice(0, 4).join('|') === '1 The body line|1.1 Stations|1.1.1 Today|1.2 Throughput' && went.on === 'readme-throughput' && went.hash === '#/readme' && !hid.list && hid.button === 'Show', `the contents beside the page, numbered (${listed.slice(0, 4).join(', ')}), one followed by the keys, Hide and Show`);
   await page.evaluate(() => document.activeElement?.blur());
 
+  // Contents an app folds (moonglass-222): said from outside, told of a press, and none of its own where only the app may.
+  await page.evaluate(() => {
+    const { preact, jsx, hooks, kit } = window.moonglassParts;
+    const box = document.body.appendChild(Object.assign(document.createElement('div'), { id: 'check-contents' }));
+    box.style.cssText = 'position:fixed;left:200px;top:100px;width:400px;height:420px;z-index:900;background:var(--mg-panel-solid)';
+    window.contentsTold = [];
+    const Kept = () => {
+      const [folded, fold] = hooks.useState(true);
+      const [at, go] = hooks.useState(1);
+      window.contentsFold = fold;
+      window.contentsGo = go;
+      const source = `# Page ${at}\n\n## One\n\n## Two`;
+      return jsx.jsxs('div', { children: [
+        jsx.jsx('div', { id: 'contents-kept', children: jsx.jsx(kit.Contents, { source, folded, onFolded: (next) => (window.contentsTold.push(next), fold(next)) }, at) }),
+        jsx.jsx('div', { id: 'contents-only', children: jsx.jsx(kit.Contents, { source, folded }) }),
+      ] });
+    };
+    preact.render(jsx.jsx(Kept, {}), box);
+  });
+  const lists = async (want) => {
+    const now = () => page.evaluate(() => ['#contents-kept', '#contents-only'].map((one) => document.querySelectorAll(`${one} .mg-contents-list`).length).join());
+    await page.waitForFunction((want) => ['#contents-kept', '#contents-only'].map((one) => document.querySelectorAll(`${one} .mg-contents-list`).length).join() === want, want, { timeout: 3000 }).catch(() => {});
+    return (await now()) === want;
+  };
+  const kept = '#contents-kept .mg-contents-hide';
+  const begun = (await lists('0,0')) && (await page.locator(kept).textContent()) === 'Show' && (await page.locator('#contents-only .mg-contents-hide').count()) === 0;
+  await page.click(kept);
+  const shown = await lists('1,1');
+  await page.click(kept);
+  const away = await lists('0,0');
+  await page.evaluate(() => window.contentsGo(2));
+  await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+  const next = await lists('0,0');
+  const heard = await page.evaluate(() => JSON.stringify(window.contentsTold));
+  said(begun && shown && away && next && heard === '[false,true]', `contents an app folds begin as it says, tell it each press, and are as they were left on the next page (${heard})`);
+  await page.evaluate(() => window.contentsFold(false));
+  const unfolded = await lists('1,1');
+  await page.focus('#contents-kept a');
+  await page.evaluate(() => window.contentsFold(true));
+  const folds = await lists('0,0');
+  const on = await page.evaluate(() => document.activeElement?.textContent);
+  // With no motion the list goes at once.
+  const motion = await page.evaluate(() => document.documentElement.dataset.motion ?? null);
+  await page.evaluate(() => (document.documentElement.dataset.motion = 'calm'));
+  await page.evaluate(() => window.contentsFold(false));
+  await lists('1,1');
+  await page.focus('#contents-kept a');
+  await page.evaluate(() => window.contentsFold(true));
+  await lists('0,0');
+  const still = await page.evaluate(() => document.activeElement?.textContent);
+  await page.evaluate((motion) => (motion === null ? delete document.documentElement.dataset.motion : (document.documentElement.dataset.motion = motion)), motion);
+  said(unfolded && folds && on === 'Show' && still === 'Show', `folded from outside with the keyboard on a line, it goes to Show (${on}; with no motion ${still})`);
+  await page.evaluate(() => (window.moonglassParts.preact.render(null, document.querySelector('#check-contents')), document.querySelector('#check-contents').remove()));
+
   // A message, compact, with the app's marks (decision 0071): no rule under its heading, the full width; a mention
   // and a card drawn by the app as elements, a card's link by the keys; HTML still words.
   const message = await page.evaluate(() => {
