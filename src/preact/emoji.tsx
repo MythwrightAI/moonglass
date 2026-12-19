@@ -7,6 +7,7 @@
 //   <EmojiPicker label="Add a reaction" own={ownEmoji} recent={recent} onRecent={setRecent} onChoose={react} onClose={close} />
 //   <Reactions label="Reactions" reactions={message.reactions} me={me} onToggle={(emoji, on) => api.react(id, emoji, on)} />
 
+import { focusLater } from '../core/keyboard.ts';
 import type { ComponentChildren } from 'preact';
 import { render } from 'preact';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
@@ -84,7 +85,7 @@ export function EmojiPicker({ label, own = [], recent: given, onRecent, onChoose
   const back = (name?: string) => {
     setForming(false);
     if (name !== undefined) (setTyped(name), setAt(0), setInGrid(false));
-    requestAnimationFrame(() => box.current?.focus({ preventScroll: true }));
+    focusLater(() => box.current, { still: true, over: true });
   };
   const here = Math.min(at, Math.max(0, found.length - 1));
   const box = useRef<HTMLInputElement>(null);

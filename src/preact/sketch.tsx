@@ -14,6 +14,7 @@
 // slate as a picture (`sketchPicture`: a PNG as data, painted here, fetching nothing). Its colours are the look's
 // (`--mg-sketch-*`), its corners square unless `corners` says, and nothing in it moves by itself.
 
+import { focusLater } from '../core/keyboard.ts';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { MoonGlass } from '../core/app.ts';
 import { keysOf } from '../core/commands.ts';
@@ -470,8 +471,8 @@ export function SketchCanvas({ width, height, shapes: given, onChange, onRefused
   useEffect(() => (app && root.current ? sketchKeys(app, root.current, (id) => acting.current(id)) : undefined), [app]);
 
   // A text's words written in place: Enter or leaving keeps them, Esc puts back what they were.
-  useEffect(() => {
-    if (editing) requestAnimationFrame(() => (words.current?.focus(), words.current?.select()));
+  useLayoutEffect(() => {
+    if (editing) focusLater(() => words.current, { then: () => words.current?.select() });
   }, [editing?.id]);
   const endWords = (keep: boolean, refocus = true) => {
     const now = editingNow.current;

@@ -5,6 +5,7 @@
 // layer, the Eyedropper picks a colour, the Hand pans, Zoom zooms where it is clicked (Alt to zoom out). It draws in the
 // app's frames, only when something changed, and the composite only when the picture did.
 
+import { focusLater } from '../../core/keyboard.ts';
 import type { MoonGlass, Surface } from '../../core/app.ts';
 import type { View2D } from '../../core/navigate.ts';
 import { panBy, toContent, zoomAbout } from '../../core/navigate.ts';
@@ -273,7 +274,7 @@ export function canvasSurface(app: MoonGlass, model: ImageModel, status: (now: C
       field.addEventListener('blur', () => finishText());
       into.append(field);
       typing = { id, field };
-      requestAnimationFrame(() => field.focus());
+      focusLater(() => field);
     };
     /** Ends typing: the text is one step, or the layer is taken away if nothing was typed. */
     const finishText = () => {

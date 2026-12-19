@@ -1,6 +1,7 @@
 // An immediate-style panel drawn as real HTML controls: a range, a switch, a button, a group of choices, read-outs.
 // Each is reachable by keyboard and named for a screen reader. The panel is described again whenever a value changes.
 
+import { focusLater } from '../core/keyboard.ts';
 import type { Control, ImmediatePanel } from '../core/immediate.ts';
 import { describe, rounded } from '../core/immediate.ts';
 import { useHeard } from './workbench.tsx';
@@ -82,7 +83,7 @@ function ControlView({ panel, control }: { panel: ImmediatePanel; control: Contr
       const list = options.options as string[];
       const pick = (one: string, focus: boolean, from?: HTMLElement) => {
         state.set(label, one);
-        if (focus) requestAnimationFrame(() => from?.parentElement?.querySelector<HTMLElement>('[aria-checked="true"]')?.focus());
+        if (focus) focusLater(() => from?.parentElement?.querySelector<HTMLElement>('[aria-checked="true"]'));
       };
       const onKeyDown = (event: KeyboardEvent) => {
         const step = { ArrowLeft: -1, ArrowUp: -1, ArrowRight: 1, ArrowDown: 1 }[event.key];

@@ -5,6 +5,7 @@
 //   <ToneMark tone={type.tone} />
 //   <ToneChoice value={tone} onChange={setTone} label="Colour" />
 
+import { focusLater } from '../core/keyboard.ts';
 import { useRef } from 'preact/hooks';
 import { tintCalled } from '../core/iconpick.ts';
 import { TONE_NAMES, toneOf, toneStep } from '../core/tone.ts';
@@ -49,7 +50,7 @@ export function ToneChoice({ value, onChange, label = 'Colour', names = TONE_NAM
   const group = useRef<HTMLSpanElement>(null);
   const choose = (tone: number) => {
     onChange(tone);
-    requestAnimationFrame(() => group.current?.querySelector<HTMLElement>(`[data-tone="${tone}"]`)?.focus());
+    focusLater(() => group.current?.querySelector<HTMLElement>(`[data-tone="${tone}"]`));
   };
   return (
     <span

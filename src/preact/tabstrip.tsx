@@ -9,6 +9,7 @@
 // Its tabs are each as wide as their words, or all one width as Mythwright's window has them (the `tab-sizing` and
 // `tab-width` tokens, gap 205); where the app registers the command `tabs.new`, a + right after the last tab runs it.
 
+import { focusLater } from '../core/keyboard.ts';
 import type { ComponentChildren } from 'preact';
 import { useLayoutEffect, useReducer, useRef, useState } from 'preact/hooks';
 import { keysOf } from '../core/commands.ts';
@@ -71,7 +72,7 @@ export function TabStrip({ app, group, icon }: { app: MoonGlass; group: Group; i
 
   const show = (id: string, focus: boolean) => {
     app.setDock((was) => activate(was, id));
-    if (focus) requestAnimationFrame(() => document.querySelector<HTMLElement>(`[data-group="${CSS.escape(group.id)}"] [role="tab"][aria-selected="true"]`)?.focus());
+    if (focus) focusLater(() => document.querySelector<HTMLElement>(`[data-group="${CSS.escape(group.id)}"] [role="tab"][aria-selected="true"]`));
   };
   const onKeyDown = (event: KeyboardEvent) => {
     const at = group.tabs.indexOf(group.active ?? '');
@@ -239,7 +240,7 @@ export function Segmented<T extends string>({
     const next = options[(options.indexOf(value) + step + options.length) % options.length]!;
     onChange(next);
     const group = (event.currentTarget as HTMLElement).parentElement;
-    requestAnimationFrame(() => group?.querySelector<HTMLElement>('[aria-checked="true"]')?.focus());
+    focusLater(() => group?.querySelector<HTMLElement>('[aria-checked="true"]'));
   };
   return (
     <div class={`mg-segmented${counts ? ' has-counts' : ''}`} role="radiogroup" aria-label={label} style={height ? { '--mg-segmented-height': `${height}px` } : undefined}>

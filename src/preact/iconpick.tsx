@@ -10,6 +10,7 @@
 //     onChoose={(icon) => save(icon)} onClose={() => setOpen(false)} />
 //   <PageIconHead icon={page.icon} called={page.title} icons={ICONS} onChoose={save} />
 
+import { focusLater } from '../core/keyboard.ts';
 import type { ComponentChildren } from 'preact';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { trapStep } from '../core/drawer.ts';
@@ -139,7 +140,7 @@ export function IconPicker({ open, anchor, called, icons, drawIcon = glyphDrawn,
     setMarked(0);
     setAimed(false);
     setDrawn(DRAWN);
-    requestAnimationFrame(() => box.current?.focus({ preventScroll: true }));
+    focusLater(() => box.current, { still: true, over: true });
   }, [open]);
 
   const ownFound = useMemo(() => (offering ? emojiFound(own, typed) : []), [offering, own, typed]);

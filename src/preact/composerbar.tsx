@@ -4,8 +4,9 @@
 // order (`core/composerbar.ts`), measured as laid out: one more drops while the bar's parts take more than it has. The
 // app draws nothing of it but what it gives: the tools, whether there is an emoji, Widen and a second send.
 
+import { focusLater } from '../core/keyboard.ts';
 import type { ComponentChildren, RefObject } from 'preact';
-import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
+import { useLayoutEffect, useRef, useState } from 'preact/hooks';
 import type { BarPart } from '../core/composerbar.ts';
 import { barFold, barFolds, barGroups, barMore, barSaid } from '../core/composerbar.ts';
 import type { EmojiItem } from '../core/emoji.ts';
@@ -17,7 +18,7 @@ import { formatKeysSaid } from './composertools.tsx';
 import { EmojiPicker, type EmojiPickerProps } from './emoji.tsx';
 import { Popover } from './fields.tsx';
 import { OnBody } from './onbody.tsx';
-import { focusOpened, pressedAgain } from './opener.ts';
+import { openedStop, pressedAgain } from './opener.ts';
 
 /** A second way to send beside Send, as Mythwright's Ask them to discuss: its words, shorter words for a narrow bar, its tip. */
 export interface SecondSend {
@@ -96,8 +97,8 @@ function useFolded(bar: RefObject<HTMLElement | null>, room: RefObject<HTMLEleme
 export function BarMenu({ open, opener, label, lines, choose, close, checked }: { open: boolean; opener: RefObject<HTMLButtonElement | null>; label: string; lines: { id: string; name: string; keys?: string | null; kind?: string }[]; choose: (id: string) => void; close: () => void; checked?: string | null }) {
   const list = useRef<HTMLDivElement>(null);
   const choice = checked !== undefined;
-  useEffect(() => {
-    if (open) requestAnimationFrame(() => focusOpened(list.current, '[role^="menuitem"]'));
+  useLayoutEffect(() => {
+    if (open) focusLater(() => openedStop(list.current, '[role^="menuitem"]'), { still: true, over: true });
   }, [open]);
   const onKeyDown = (event: KeyboardEvent) => {
     const all = [...(list.current?.querySelectorAll<HTMLElement>('[role^="menuitem"]') ?? [])];

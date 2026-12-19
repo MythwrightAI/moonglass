@@ -13,6 +13,7 @@
 //   app.dialogs.add({ id: 'help', title: 'Help and settings', key: 'f1', size: 'large' });   // registered: Workbench draws it
 //   app.dialogs.addSection('help', { id: 'about', title: 'About', body: () => <About /> });
 
+import { focusLater } from '../core/keyboard.ts';
 import type { ComponentChildren } from 'preact';
 import { createContext, createPortal } from 'preact';
 import { useContext, useLayoutEffect, useRef } from 'preact/hooks';
@@ -125,7 +126,7 @@ export function Dialog(props: DialogProps) {
     event.preventDefault();
     const next = sections[to]!;
     props.onSection?.(next.id);
-    requestAnimationFrame(() => sheet.current?.querySelector<HTMLElement>(`[data-section="${CSS.escape(next.id)}"]`)?.focus());
+    focusLater(() => sheet.current?.querySelector<HTMLElement>(`[data-section="${CSS.escape(next.id)}"]`));
   };
 
   const drawn = (

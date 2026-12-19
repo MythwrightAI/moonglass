@@ -4,8 +4,9 @@
 // board's head share: view tabs each with its layout's icon, a + that adds one, the tools as icons named by their tips,
 // a search opened by its magnifier, and the one main action at the right.
 
+import { focusLater } from '../core/keyboard.ts';
 import type { AnchorHTMLAttributes, ComponentChildren, RefObject } from 'preact';
-import { useCallback, useEffect, useRef } from 'preact/hooks';
+import { useCallback, useLayoutEffect, useRef } from 'preact/hooks';
 import { tooltip } from '../core/tooltip.ts';
 import { useCutEdges } from './cutedges.ts';
 import { Glide } from './glide.tsx';
@@ -402,9 +403,9 @@ export function ViewTabs({ label, tabs, at, onPick, menu, renaming, onRenamed, o
 function Renamed({ name, onDone }: { name: string; onDone: (name: string | null) => void }) {
   const box = useRef<HTMLInputElement>(null);
   const done = useRef(false);
-  useEffect(() => {
+  useLayoutEffect(() => {
     const element = box.current;
-    if (element) requestAnimationFrame(() => (element.focus(), element.select()));
+    if (element) focusLater(() => element, { then: () => element.select() });
   }, []);
   const finish = (name: string | null) => {
     if (done.current) return;

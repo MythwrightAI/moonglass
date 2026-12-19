@@ -20,6 +20,7 @@ import { COLOURS, dateField, LAYOUT_NAMES, LAYOUTS, titleField } from '../core/l
 import { frozenUpTo } from '../core/frozen.ts';
 import { totalName, totalsFor, totalSaid } from '../core/totals.ts';
 import type { TotalNames } from '../core/totals.ts';
+import { focusLater } from '../core/keyboard.ts';
 import type { Op, Rule, View } from '../core/views.ts';
 import type { Called, Picked } from '../core/picking.ts';
 import { NOTHING_PICKED } from '../core/picking.ts';
@@ -695,7 +696,7 @@ export function TableViews({ app, source, label, views: given, onViews, onOpen, 
 function RuleEditor({ rule, fields, onDone, onCancel, children }: { rule: Rule; fields: { value: string; label: string }[]; onDone: (rule: Rule) => void; onCancel: () => void; children?: ComponentChildren }) {
   const [now, setNow] = useState(rule);
   const value = useRef<HTMLInputElement>(null);
-  useEffect(() => void requestAnimationFrame(() => value.current?.focus()), []);
+  useEffect(() => focusLater(() => value.current), []);
   const needs = now.op !== 'is empty' && now.op !== 'is not empty';
   return (
     <form

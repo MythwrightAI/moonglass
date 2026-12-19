@@ -422,7 +422,7 @@ export function DateField({ value, onChange, onProblem, label, today = new Date(
     if (!open) return;
     const now = grid.current?.querySelector<HTMLElement>('[data-at]');
     if (now) now.focus();
-    else requestAnimationFrame(() => grid.current?.querySelector<HTMLElement>('[data-at]')?.focus());
+    else focusLater(() => grid.current?.querySelector<HTMLElement>('[data-at]'));
   }, [open, at]);
   const read = () => {
     if (!words.trim()) return (onChange(null), onProblem?.(null));
@@ -534,8 +534,8 @@ export function ColourField({ value, onChange, label, swatches = [], alpha = fal
   const square = useRef<HTMLDivElement>(null);
   const picked = usePicked(value, onChange, alpha);
   useEffect(() => setWords(value), [value]);
-  useEffect(() => {
-    if (open) requestAnimationFrame(() => square.current?.focus());
+  useLayoutEffect(() => {
+    if (open) focusLater(() => square.current);
   }, [open]);
   const shut = () => (setOpen(false), holder.current?.querySelector<HTMLElement>('.mg-colour-swatch')?.focus());
   return (

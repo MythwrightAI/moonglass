@@ -593,6 +593,8 @@ narrow room, undone; the shot `frozen-columns`),
 or as a view is opened, and as it was once wide; the shot `dock-narrow`),
 `node test/liveparts.mjs` (a part put into the running demo, its changed code in its place with what it held, code that
 throws never put in, one from another address refused),
+`node test/keyboardkept.mjs` (32 places that give the keyboard a frame later, each reaching its target when left alone
+and leaving a letter in a box reached first, two quick presses along lists, and pickers and menus over a dialog),
 `node test/openers.mjs` (everything that opens something, in every view of the demo, the starter and every template,
 pressed twice and ending as it began, by Enter again and by Esc too, saying `aria-expanded`; a double press, a menu
 opened from another button, a right press elsewhere, a menu bar's names; a part added later in it by itself),

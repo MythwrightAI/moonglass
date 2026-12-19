@@ -7,6 +7,7 @@
 //
 //   <InboxLines source={box} label="Inbox" app={app} onOpen={(line) => open(line)} />
 
+import { focusLater } from '../core/keyboard.ts';
 import type { ComponentChildren } from 'preact';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { MoonGlass } from '../core/app.ts';
@@ -152,7 +153,7 @@ export function InboxLines({ source, label, app, onOpen, dwell = READ_DWELL_MS, 
     // At once where the line is drawn, so keys pressed quickly go on from it; else once it is.
     const line = () => list.current?.querySelector<HTMLElement>(`[data-line="${CSS.escape(id)}"]`);
     if (line()) line()!.focus();
-    else requestAnimationFrame(() => line()?.focus());
+    else focusLater(line);
   };
   const order = held.order.filter((id) => byId.has(id) || held.gone.includes(id));
   const shows = listShows(order.length, source.stands?.());

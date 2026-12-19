@@ -6,6 +6,7 @@
 //
 // The look is flush: the field has its own fill and no border, and no ring while typed in: the caret shows it.
 
+import { focusLater } from '../core/keyboard.ts';
 import type { FormatTool } from '../core/format.ts';
 import { FORMAT_TOOLS, formatWritten } from '../core/format.ts';
 import { BAR_TOOLS, barHas } from '../core/composerbar.ts';
@@ -332,10 +333,7 @@ export function Composer({ onSend, placeholder = 'Write a message', label = 'Mes
     const to = area ? area.selectionEnd : text.length;
     write(text.slice(0, at) + chosen + text.slice(to));
     setCaret(at + chosen.length);
-    requestAnimationFrame(() => {
-      area?.focus();
-      area?.setSelectionRange(at + chosen.length, at + chosen.length);
-    });
+    focusLater(() => area, { then: () => area?.setSelectionRange(at + chosen.length, at + chosen.length) });
   };
 
   const onKeyDown = (event: KeyboardEvent) => {
@@ -442,10 +440,7 @@ export function Composer({ onSend, placeholder = 'Write a message', label = 'Mes
     if (!area) return;
     const made = formatWritten({ text, start: area.selectionStart, end: area.selectionEnd }, tool);
     write(made.text);
-    requestAnimationFrame(() => {
-      area.focus();
-      area.setSelectionRange(made.start, made.end);
-    });
+    focusLater(() => area, { then: () => area.setSelectionRange(made.start, made.end) });
   };
   const hands: ComposerHands = {
     attach,
@@ -454,10 +449,7 @@ export function Composer({ onSend, placeholder = 'Write a message', label = 'Mes
       const at = area ? area.selectionStart : text.length;
       const end = area ? area.selectionEnd : text.length;
       write(text.slice(0, at) + words + text.slice(end));
-      requestAnimationFrame(() => {
-        area?.focus();
-        area?.setSelectionRange(at + words.length, at + words.length);
-      });
+      focusLater(() => area, { then: () => area?.setSelectionRange(at + words.length, at + words.length) });
     },
   };
 

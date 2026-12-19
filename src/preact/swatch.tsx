@@ -7,8 +7,9 @@
 // `picker={false}` is a swatch that only shows. `SwatchPair` is two overlapping, as an image editor's brush and
 // background colours, with a swap and a reset of the app's beside them.
 
+import { focusLater } from '../core/keyboard.ts';
 import type { ComponentChildren } from 'preact';
-import { useEffect, useRef, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { colourWritten, hexOf, readColourAlpha } from '../core/field.ts';
 import { ColourPicker, swatchGround, usePicked } from './colourpicker.tsx';
 import { Popover } from './fields.tsx';
@@ -57,8 +58,8 @@ export function Swatch({ value, onChange, label, onPress, picker = true, alpha =
   const picked = usePicked(value, change, alpha);
   const opens = picker && Boolean(onChange);
   useEffect(() => setWords(value), [value]);
-  useEffect(() => {
-    if (open) requestAnimationFrame(() => square.current?.focus());
+  useLayoutEffect(() => {
+    if (open) focusLater(() => square.current);
   }, [open]);
   const named = children !== undefined && children !== null && children !== false;
   const sized = size ? { width: `${size}px`, height: `${size}px` } : {};
@@ -70,7 +71,7 @@ export function Swatch({ value, onChange, label, onPress, picker = true, alpha =
   const end = (keep: boolean) => {
     if (!keep && before.current !== value) change(before.current);
     setOpen(false);
-    requestAnimationFrame(() => button.current?.focus());
+    focusLater(() => button.current);
   };
   return (
     <>

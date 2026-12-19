@@ -3,6 +3,7 @@
 // keyboard a spreadsheet has (the arrows, Shift to select, Ctrl to the data's edge, typing to enter, F2 or Enter to
 // edit, Tab, Delete), most of it through commands in the `sheet` context (index.tsx); typing a letter starts an edit.
 
+import { focusLater } from '../../core/keyboard.ts';
 import { useLayoutEffect, useRef, useState } from 'preact/hooks';
 import type { MoonGlass } from '../../core/app.ts';
 import type { CellAt } from '../../core/formula.ts';
@@ -107,7 +108,7 @@ export function SheetView({ app, model }: { app: MoonGlass; model: SheetModel })
     if (model.editing && /^=.*[(,+\-*/^&=<>:]$|^=$/.test(model.editing.text)) {
       model.type(model.editing.text + cellName(at));
       event.preventDefault();
-      requestAnimationFrame(() => editor.current?.focus());
+      focusLater(() => editor.current);
       return;
     }
     model.commitEdit();

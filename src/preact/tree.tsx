@@ -2,6 +2,7 @@
 // what it names, and a pick made elsewhere (a click in the viewport) opens the way to its line and scrolls it into
 // sight. Read by a screen reader as one tree, worked by the arrow keys (`core/tree.ts`), with a filter if asked.
 
+import { focusLater } from '../core/keyboard.ts';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { Selection } from '../core/selection.ts';
 import type { TreeNode } from '../core/tree.ts';
@@ -63,7 +64,7 @@ export function TreeView({ nodes, selection, label, open: first = [], filterable
   const focus = (id: string) => {
     setCursor(id);
     choose(id);
-    requestAnimationFrame(() => box.current?.querySelector<HTMLElement>(`[data-line="${CSS.escape(id)}"]`)?.focus());
+    focusLater(() => box.current?.querySelector<HTMLElement>(`[data-line="${CSS.escape(id)}"]`));
   };
   const onKeyDown = (event: KeyboardEvent) => {
     if (!at) return;

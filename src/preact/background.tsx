@@ -6,7 +6,8 @@
 //   <BackgroundWork items={running} choice={choice} onChoose={choose} pauses={LENGTHS} pause={pause} onPause={setPause}
 //     pausedSaid="Until 4:30 PM" details={{ label: 'Background work…', onPress: openSettings }} />
 
-import { useEffect, useId, useRef, useState } from 'preact/hooks';
+import { focusLater } from '../core/keyboard.ts';
+import { useLayoutEffect, useId, useRef, useState } from 'preact/hooks';
 import type { BackgroundChoice, BackgroundItem, ChoiceSaid, PauseLength } from '../core/background.ts';
 import { BACKGROUND_CHOICES, CHOICES_SAID, markOf, shareSaid } from '../core/background.ts';
 import { Popover } from './fields.tsx';
@@ -40,8 +41,8 @@ export function BackgroundWork({ items, choice, onChoose, words, pauses, pause, 
   const button = useRef<HTMLButtonElement>(null);
   const panel = useRef<HTMLDivElement>(null);
   // Open, the keyboard is on the choice as it stands.
-  useEffect(() => {
-    if (open) requestAnimationFrame(() => panel.current?.querySelector<HTMLElement>('input:checked')?.focus({ preventScroll: true }));
+  useLayoutEffect(() => {
+    if (open) focusLater(() => panel.current?.querySelector<HTMLElement>('input:checked'), { still: true, over: true });
   }, [open]);
   const id = useId();
   const mark = markOf(items, choice);

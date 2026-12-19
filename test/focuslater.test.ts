@@ -3,7 +3,7 @@
 // that frame, and takes it from what the person, or a check, chose since: the TabsBlock's tab taken the keyboard back a
 // frame after its name was written, from the box a second name was already being written in (moonglass-181).
 //
-// The parts below still do so, each to be moved to `focusLater` as its own work and taken off the list; none is added.
+// No part still needs an exception (moonglass-182).
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -12,33 +12,7 @@ import { join, relative } from 'node:path';
 
 const root = join(import.meta.dirname, '..');
 
-/** Where a frame of a part's own still gives the keyboard, as it stood on 2026-12-17; each to go. */
-const STILL = new Set([
-  'src/preact/background.tsx',
-  'src/preact/composer.tsx',
-  'src/preact/composerbar.tsx',
-  'src/preact/dialog.tsx',
-  'src/preact/emoji.tsx',
-  'src/preact/fields.tsx',
-  'src/preact/head.tsx',
-  'src/preact/iconpick.tsx',
-  'src/preact/immediate.tsx',
-  'src/preact/inbox.tsx',
-  'src/preact/options.tsx',
-  'src/preact/settings.tsx',
-  'src/preact/sketch.tsx',
-  'src/preact/swatch.tsx',
-  'src/preact/tabstrip.tsx',
-  'src/preact/tones.tsx',
-  'src/preact/tree.tsx',
-  'src/preact/viewer.tsx',
-  'src/preact/views.tsx',
-  'src/templates/content/index.tsx',
-  'src/templates/image/canvas.ts',
-  'src/templates/kit.tsx',
-  'src/templates/sheet/grid.tsx',
-  'src/templates/sheet/index.tsx',
-]);
+const STILL = new Set<string>();
 
 function sources(folder: string): string[] {
   const out: string[] = [];

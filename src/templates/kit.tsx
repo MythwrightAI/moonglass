@@ -6,16 +6,16 @@
 
 import type { ComponentType } from 'preact';
 import { render } from 'preact';
-import { useEffect, useRef, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { MoonGlass } from '../core/app.ts';
 import type { Binding } from '../core/commands.ts';
 import { keysOf } from '../core/commands.ts';
 import { groupOf } from '../core/dock.ts';
-import { typesText, usesPress } from '../core/keyboard.ts';
+import { focusLater, typesText, usesPress } from '../core/keyboard.ts';
 import { keptStore } from '../core/kept.ts';
 import type { TemplateInfo, TemplateLayout, TemplateOptions } from '../core/templates.ts';
 import { layoutOf, optionsOf, readLayout, startingDock } from '../core/templates.ts';
-import { focusOpened, hearOpeners, pressedAgain } from '../preact/opener.ts';
+import { openedStop, hearOpeners, pressedAgain } from '../preact/opener.ts';
 import type { Tier } from '../core/tiers.ts';
 import { applyTheme, applyTier, TIERS } from '../core/tiers.ts';
 import { bridgeTour } from '../core/tourbridge.ts';
@@ -332,13 +332,13 @@ function MenuBar({ app, menus }: { app: MoonGlass; menus: Menu[] }) {
   };
   const listed = () => bar.current?.querySelector<HTMLElement>('.tpl-menu-list:not([data-presence="leaving"])') ?? null;
   useEffect(hearOpeners, []);
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (open === null) return;
     const away = (event: PointerEvent) => {
       if (!bar.current?.contains(event.target as Node)) shut(false);
     };
     addEventListener('pointerdown', away, true);
-    requestAnimationFrame(() => focusOpened(listed(), '[role^="menuitem"]'));
+    focusLater(() => openedStop(listed(), '[role^="menuitem"]'), { still: true });
     return () => removeEventListener('pointerdown', away, true);
   }, [open]);
   const pressed = (event: KeyboardEvent) => {

@@ -3,6 +3,7 @@
 // wherever nothing is being typed) and the menus. In a prototype publishing is a stand-in that makes the draft live,
 // and the first approver stands in for the app's.
 
+import { focusLater } from '../../core/keyboard.ts';
 import type { MoonGlass } from '../../core/app.ts';
 import type { ContentItem, ContentKind } from '../../core/content.ts';
 import { CONTENT_KINDS } from '../../core/content.ts';
@@ -41,15 +42,15 @@ function parts(app: MoonGlass, options: ContentOptions, kit: Kit): Parts {
   app.views.add({ id: 'changes', title: title('changes'), home: 'side', body: { kind: 'custom', component: () => <ChangesView model={model} ask={ask} approve={approve} sendBack={sendBack} publish={publish} /> } });
 
   app.contexts.add({ id: 'content-items', name: 'In the items', depth: 2, applies: (at) => Boolean(at?.closest('[data-content-items]')) && !typing(at) });
-  const focusItems = () => document.querySelector<HTMLElement>('[data-content-items]')?.focus({ preventScroll: true });
-  const focusFields = () => document.querySelector<HTMLElement>('[data-content-fields] :is(input, select)')?.focus();
+  const itemsBox = () => document.querySelector<HTMLElement>('[data-content-items]');
+  const firstField = () => document.querySelector<HTMLElement>('[data-content-fields] :is(input, select)');
   const listed: [string, string, () => boolean | void][] = [
     ['content.up', 'Previous item', () => model.step(-1)],
     ['content.down', 'Next item', () => model.step(1)],
     ['content.first', 'First item', () => model.step(-model.draft.length)],
     ['content.last', 'Last item', () => model.step(model.draft.length)],
     ['content.remove', 'Remove the item', () => model.remove()],
-    ['content.fields', 'Write in its fields', focusFields],
+    ['content.fields', 'Write in its fields', () => firstField()?.focus()],
   ];
   const anywhere: [string, string, () => boolean | void][] = [
     ['content.undo', 'Undo', () => model.undo()],
@@ -58,10 +59,10 @@ function parts(app: MoonGlass, options: ContentOptions, kit: Kit): Parts {
     ['content.preview', 'Preview as drafted or as live', () => model.show(model.showing === 'draft' ? 'live' : 'draft')],
     ['content.ask', 'Ask for approval', () => ask('')],
     ['content.publish', 'Publish', publish],
-    ['content.focus', 'Go to the items', focusItems],
+    ['content.focus', 'Go to the items', () => itemsBox()?.focus({ preventScroll: true })],
   ];
   for (const [id, name, run] of [...listed, ...anywhere]) app.commands.add({ id, name, run });
-  for (const kind of kinds) app.commands.add({ id: `content.new.${kind}`, name: `New ${KIND_SAID[kind]}`, run: () => void (model.add(kind), requestAnimationFrame(focusFields)) });
+  for (const kind of kinds) app.commands.add({ id: `content.new.${kind}`, name: `New ${KIND_SAID[kind]}`, run: () => void (model.add(kind), focusLater(firstField)) });
   // Approving and sending back are the app's approver's: in a prototype the stand-in's, from the palette.
   app.commands.add({ id: 'content.approve', name: `Approve as ${approver} (a stand-in)`, paletteOnly: true, run: approve });
   app.commands.add({ id: 'content.sendback', name: `Send back as ${approver} (a stand-in)`, paletteOnly: true, run: () => sendBack('Not yet: look at it again.') });
@@ -80,7 +81,7 @@ function parts(app: MoonGlass, options: ContentOptions, kit: Kit): Parts {
     },
     'not-typing',
   );
-  requestAnimationFrame(focusItems);
+  focusLater(itemsBox, { still: true });
   return {
     menus: [
       { name: 'File', items: ['content.publish', 'content.discard'] },

@@ -8,6 +8,7 @@
 //
 //   addSettingsPage(app, { dialog: 'help', path: '/settings' });   // a view and its routes; opened as any view is
 
+import { focusLater } from '../core/keyboard.ts';
 import type { ComponentChildren } from 'preact';
 import type { MoonGlass } from '../core/app.ts';
 import { sectionAddress, sectionChosen, sectionGroups, sectionsListed, sectionStep } from '../core/dialog.ts';
@@ -67,7 +68,7 @@ export function SettingsPage({ app, dialog, path, view, look = 'dialog', title: 
     const next = sections[to]!;
     app.places.go(sectionAddress(path, sections, next.id), 'here', view);
     const list = event.currentTarget as HTMLElement;
-    requestAnimationFrame(() => list.querySelector<HTMLElement>(`[data-section="${CSS.escape(next.id)}"]`)?.focus());
+    focusLater(() => list.querySelector<HTMLElement>(`[data-section="${CSS.escape(next.id)}"]`));
   };
   if (!chosen) return <p class="mg-settings-none">{title} has no sections yet.</p>;
   const acted = (one: DialogSection['action']) =>

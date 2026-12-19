@@ -8,6 +8,7 @@
 //
 //   <Viewer items={files} at={0} open={shown} onAt={setAt} onClose={() => setShown(false)} />
 
+import { focusLater } from '../core/keyboard.ts';
 import type { ComponentChildren } from 'preact';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { sizeSaid } from '../core/compose.ts';
@@ -67,10 +68,10 @@ export function Viewer({ items, at, open, onAt, onClose, look, acts }: ViewerPro
   const panel = useRef<HTMLDivElement>(null);
   const back = useRef<HTMLElement | null>(null);
   const item = items[Math.min(at, items.length - 1)];
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!open) return;
     back.current = document.activeElement as HTMLElement | null;
-    requestAnimationFrame(() => panel.current?.focus());
+    focusLater(() => panel.current);
     return () => back.current?.focus?.();
   }, [open]);
   const onKeyDown = (event: KeyboardEvent) => {

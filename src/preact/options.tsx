@@ -6,6 +6,7 @@
 //   <OptionsList label="Status" options={[{ name: 'Open', colour: 'blue' }]} colours={colours} edits
 //     onOrder={(names) => api.order(names)} onAdd={(name) => api.add(name)} onRename={…} onRemove={…} onColour={…} onAbout={…} />
 
+import { focusLater } from '../core/keyboard.ts';
 import { useRef, useState } from 'preact/hooks';
 import { moveItem, reorderKey } from '../core/drag.ts';
 import type { ChoiceOption, OptionColour } from '../core/options.ts';
@@ -103,7 +104,7 @@ export function OptionsList({ label, options, colours = TONE_COLOURS, edits = fa
     const from = renaming.from;
     setRenaming(null);
     if (to && onRename) void ask(onRename(from, to));
-    requestAnimationFrame(() => list.current?.querySelector<HTMLElement>(`[data-option="${CSS.escape(to ?? from)}"] .mg-option-rename`)?.focus());
+    focusLater(() => list.current?.querySelector<HTMLElement>(`[data-option="${CSS.escape(to ?? from)}"] .mg-option-rename`));
   };
 
   const coloured = colouring === null ? null : options.find((one) => one.name === colouring);
@@ -111,7 +112,7 @@ export function OptionsList({ label, options, colours = TONE_COLOURS, edits = fa
     const back = () => {
       const name = coloured.name;
       setColouring(null);
-      requestAnimationFrame(() => list.current?.querySelector<HTMLElement>(`[data-option="${CSS.escape(name)}"] .mg-option-colour`)?.focus());
+      focusLater(() => list.current?.querySelector<HTMLElement>(`[data-option="${CSS.escape(name)}"] .mg-option-colour`));
     };
     return (
       <div class="mg-options" onKeyDown={(event) => event.key === 'Escape' && (event.preventDefault(), event.stopPropagation(), back())}>
@@ -184,7 +185,7 @@ export function OptionsList({ label, options, colours = TONE_COLOURS, edits = fa
                 event.preventDefault();
                 event.stopPropagation();
                 void ask(onOrder(moveItem(names, at, to)));
-                requestAnimationFrame(() => grip(one.name)?.focus());
+                focusLater(() => grip(one.name));
               }}
             >
               ⠿
@@ -218,7 +219,7 @@ export function OptionsList({ label, options, colours = TONE_COLOURS, edits = fa
             {onColour && renaming?.from !== one.name && (
               <button type="button" class="mg-option-act mg-option-colour" aria-label={`Colour of ${one.name}`} {...tooltip(onAbout ? 'Choose the colour it is drawn in, and say what it means' : 'Choose the colour it is drawn in')} onClick={() => {
                   setColouring(one.name);
-                  requestAnimationFrame(() => (document.querySelector<HTMLElement>('.mg-options-colour[aria-checked="true"]') ?? document.querySelector<HTMLElement>('.mg-options-colour'))?.focus());
+                  focusLater(() => (document.querySelector<HTMLElement>('.mg-options-colour[aria-checked="true"]') ?? document.querySelector<HTMLElement>('.mg-options-colour')));
                 }}>
                 <span class="mg-options-swatch" data-tone={optionTone(one, colours)} aria-hidden="true" />
               </button>

@@ -2,6 +2,7 @@
 // chart, the keys a spreadsheet has (in the `sheet` context while the grid has the keyboard, and the formats and
 // undo wherever nothing is being typed), and the menus.
 
+import { focusLater } from '../../core/keyboard.ts';
 import type { MoonGlass } from '../../core/app.ts';
 import type { CellStyle } from './model.ts';
 import { SheetModel } from './model.ts';
@@ -135,7 +136,7 @@ function parts(app: MoonGlass, options: SheetOptions, kit: Kit): Parts {
     },
     'not-typing',
   );
-  requestAnimationFrame(() => document.querySelector<HTMLElement>('[data-sheet-grid]')?.focus({ preventScroll: true }));
+  focusLater(() => document.querySelector<HTMLElement>('[data-sheet-grid]'), { still: true });
   return {
     menus: [
       { name: 'File', items: ['sheet.import', 'sheet.download'] },
