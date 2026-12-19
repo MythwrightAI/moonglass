@@ -9,11 +9,13 @@
 //
 //   node test/cells.mjs [address]     the address defaults to http://127.0.0.1:7791 (./serve first)
 
+import { baselines } from '../src/check/baseline.mjs';
 import { launch, reporter, unreachable } from '../src/check/browser.mjs';
 
 const address = process.argv[2] ?? 'http://127.0.0.1:7791';
 const browser = await launch();
 const { said, end } = reporter();
+const pictures = baselines('cells', said);
 try {
   const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
   page.on('pageerror', (error) => said(false, `the page threw: ${error.message}`));
@@ -146,6 +148,79 @@ try {
   const sheet = await page.locator('.mg-sheet').textContent();
   said(['In a table', 'Editing a cell of a table', 'Save the cell and go down', 'Save the cell and go right', 'Leave the cell as it was', 'Tick or untick a checkbox cell'].every((one) => sheet.includes(one)), 'the ? sheet lists the table\'s keys, in a table and editing a cell');
   await page.keyboard.press('Escape');
+
+  // Switches in a row (moonglass-247), in grid iron: measured, turned at once while the app is asked, refused and put back, by Space,
+  // no row opened by one, a press twice turning it twice, and one that may not be turned faint.
+  const wore = await page.evaluate(() => ({ theme: document.documentElement.dataset.theme ?? null, light: document.documentElement.hasAttribute('data-light') }));
+  await page.evaluate(() => {
+    document.documentElement.dataset.theme = 'grid-iron';
+    const { preact, jsx, hooks, kit } = window.moonglassParts;
+    const box = document.body.appendChild(Object.assign(document.createElement('div'), { id: 'check-switch' }));
+    box.style.cssText = 'position:fixed;left:200px;top:100px;width:460px;height:190px;z-index:60;background:var(--mg-panel-solid)';
+    window.switchOpened = [];
+    window.switchAsked = [];
+    const Agents = () => {
+      const [rows, set] = hooks.useState([['Line keeper', true, true], ['Night watch', false, true], ['Painter', false, false]].map(([name, listens, plans]) => ({ name, listens, plans })));
+      const source = hooks.useMemo(() => ({
+        fields: [{ id: 'name', name: 'Name', width: 180 }, { id: 'listens', name: 'Listens', width: 110, kind: 'checkbox', tickAs: 'switch', editable: true }, { id: 'plans', name: 'Plans', width: 110, kind: 'checkbox', tickAs: 'switch' }],
+        count: () => rows.length, read: (from, to) => rows.slice(from, to), stands: () => 'here',
+        change: (at, field, value) => new Promise((done) => {
+          window.switchAsked.push(`${rows[at].name} ${value}`);
+          window.switchAnswer = (why) => { if (!why) set(rows.map((one, n) => (n === at ? { ...one, [field]: value } : one))); done(why); };
+        }),
+      }), [rows]);
+      return jsx.jsx(kit.TableView, { source, label: 'Agents turned', look: 'grid', rowKey: (row) => row.name, onOpen: (row) => window.switchOpened.push(row.name) });
+    };
+    preact.render(jsx.jsx(Agents, {}), box);
+  });
+  const agents = '#check-switch [role="grid"]';
+  const flag = (row, name) => page.locator(`${agents} .mg-row`, { hasText: row }).locator(`[role="switch"][aria-label="${name}"]`);
+  await page.waitForSelector(`${agents} [role="switch"]`);
+  const states = () => page.evaluate((agents) => [...document.querySelectorAll(`${agents} [role="switch"]`)].map((one) => (one.getAttribute('aria-checked') === 'true' ? 'on' : 'off')).join(), agents);
+  const until = (want) => page.waitForFunction(([agents, want]) => [...document.querySelectorAll(`${agents} [role="switch"]`)].map((one) => (one.getAttribute('aria-checked') === 'true' ? 'on' : 'off')).join() === want, [agents, want], { timeout: 3000 }).then(() => true, () => false);
+  const laid = await page.evaluate((agents) => {
+    const [may, not] = [...document.querySelectorAll(`${agents} .mg-row [role="switch"]`)];
+    const b = may.getBoundingClientRect();
+    const cell = may.closest('.mg-cell').getBoundingClientRect();
+    return { size: `${b.width}x${b.height}`, knob: may.firstElementChild.getBoundingClientRect().width, middle: b.top + b.height / 2 - cell.top - cell.height / 2, left: b.left - cell.left, faint: getComputedStyle(not).opacity, full: getComputedStyle(may).opacity };
+  }, agents);
+  said(laid.size === '30x18' && laid.knob === 14 && Math.abs(laid.middle) < 1 && laid.left < 14 && laid.faint === '0.5' && laid.full === '1', `a switch in a row is ${laid.size} with a knob of ${laid.knob}, one that may not be turned faint (${laid.faint})`);
+  await page.mouse.move(2, 2);
+  const switchShot = async (name) => {
+    await page.evaluate(() => Promise.all(document.querySelector('#check-switch').getAnimations({ subtree: true }).map((one) => one.finished.catch(() => null))));
+    await pictures.look(page, name, { clip: await page.locator('#check-switch').boundingBox() });
+  };
+  await switchShot('cell-switches');
+  await page.evaluate(() => document.documentElement.setAttribute('data-light', ''));
+  await switchShot('cell-switches-light');
+  await page.evaluate(() => document.documentElement.removeAttribute('data-light'));
+  await flag('Night watch', 'Listens').click();
+  const atOnce = await until('on,on,on,on,off,off');
+  await page.evaluate(() => window.switchAnswer('Night watch has no key, so it cannot listen.'));
+  const put = await until('on,on,off,on,off,off');
+  await page.waitForSelector('#check-switch .mg-table-said', { timeout: 3000 }).catch(() => {});
+  const why = await page.locator('#check-switch .mg-table-said').textContent().catch(() => null);
+  said(atOnce && put && why === 'Night watch has no key, so it cannot listen.', `turned by a press it shows so at once, and refused it goes back and says why (${why})`);
+  await page.keyboard.press('Space');
+  const keyed = await until('on,on,on,on,off,off');
+  await page.evaluate(() => window.switchAnswer());
+  await page.waitForFunction((agents) => document.querySelector(agents).getAttribute('aria-busy') !== 'true', agents, { timeout: 3000 }).catch(() => {});
+  const stays = await states();
+  await flag('Painter', 'Plans').click({ force: true });
+  await flag('Painter', 'Plans').dblclick({ force: true });
+  const asked = await page.evaluate(() => window.switchAsked.join());
+  await flag('Painter', 'Listens').dblclick();
+  const twice = await page.evaluate(() => window.switchAsked.length);
+  await page.evaluate(() => window.switchAnswer());
+  const opened = await page.evaluate(() => window.switchOpened.join());
+  said(keyed && stays === 'on,on,on,on,off,off' && asked === 'Night watch true,Night watch true' && twice === 3 && opened === '', `Space turns it too, one that may not be turned asks nothing, and no press on one opens its row (${asked}; ${opened || 'none opened'})`);
+  await page.evaluate((wore) => {
+    window.moonglassParts.preact.render(null, document.querySelector('#check-switch'));
+    document.querySelector('#check-switch').remove();
+    if (wore.theme === null) delete document.documentElement.dataset.theme;
+    else document.documentElement.dataset.theme = wore.theme;
+    document.documentElement.toggleAttribute('data-light', wore.light);
+  }, wore);
 
   // The chosen cell glows at full, and is a plain mark at flat.
   await page.click('[role="tab"]:has-text("Parts")');

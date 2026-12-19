@@ -203,8 +203,12 @@ export function viewedFields(fields: readonly Field[], view: View): Field[] {
   return placed.filter((one) => !(view.hidden ?? []).includes(one.id));
 }
 
-/** A way in words: a box is ticked or not, where another column is empty or not (moonglass-237). */
-export const waySaid = (op: Op, field: Field | undefined): string => (field?.kind !== 'checkbox' ? op : op === 'is empty' ? 'is not ticked' : op === 'is not empty' ? 'is ticked' : op);
+/** A way in words: a box is ticked or not (moonglass-237) and a switch on or off, where another column is empty or not. */
+export function waySaid(op: Op, field: Field | undefined): string {
+  if (field?.kind !== 'checkbox' || (op !== 'is empty' && op !== 'is not empty')) return op;
+  const on = op === 'is not empty';
+  return field.tickAs === 'switch' ? (on ? 'is on' : 'is off') : on ? 'is ticked' : 'is not ticked';
+}
 
 /** A rule said as a chip says it: "Model is Coupe GT", "Due is empty". */
 export function ruleSaid(rule: Rule, fields: readonly Field[]): string {

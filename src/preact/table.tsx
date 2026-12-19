@@ -49,6 +49,8 @@ import type { TableViewProps } from './tablelook.ts';
 import { ROW_BASE, TABLE_LOOKS } from './tablelook.ts';
 import { TableFoot, TableTotals } from './tabletotals.tsx';
 import { ChoiceTag } from './tagselect.tsx';
+import type { Turning } from './tickcell.tsx';
+import { TickCell, TICKS } from './tickcell.tsx';
 import { useHeard } from './workbench.tsx';
 
 const NUMBER = 64;
@@ -162,6 +164,8 @@ export function TableView(props: TableViewProps) {
   const [editing, setEditingNow] = useState<Editing | null>(null);
   const [draft, setDraft] = useState<Row | null>(null);
   const [busy, setBusy] = useState(false);
+  const [turning, setTurning] = useState<Turning | null>(null);
+  const tickAt = (row: Row | null | undefined, index: number, field: Field) => `${keyAt(rowKey, row, index)} ${field.id}`;
   const [said, setSaid] = useState('');
   // What is being edited, read at once by what the caret leaving does, before the next draw.
   const edit = useRef<Editing | null>(null);
@@ -359,7 +363,9 @@ export function TableView(props: TableViewProps) {
       return true;
     }
     setBusy(true);
+    setTurning({ at: tickAt(source.read(row, row + 1)[0], row, field), to: next });
     const answer = await ask(() => source.change!(row, field.id, next));
+    setTurning(null);
     setBusy(false);
     setSaid(answer.ok ? '' : answer.why!);
     return true;
@@ -912,16 +918,16 @@ export function TableView(props: TableViewProps) {
                       if (isNew) return void begin(index, column);
                       pickBy(event);
                       choose(index, column);
-                      if (field.kind === 'checkbox' && (event.target as Element).closest('.mg-check')) void toggle(index, column);
+                      if (field.kind === 'checkbox' && (event.target as Element).closest(TICKS)) void toggle(index, column);
                     }}
-                    onDblClick={() => !isNew && (begin(index, column) || openRow(index))}
+                    onDblClick={(event) => !isNew && !(event.target as Element).closest(TICKS) && (begin(index, column) || openRow(index))}
                   >
                     {empty ? (
                       <span class="mg-new-says">{source.adding ?? 'New'}</span>
                     ) : drawn !== undefined ? (
                       drawn
                     ) : field.kind === 'checkbox' ? (
-                      <span class="mg-check" data-on={value ? 'true' : 'false'} role="img" aria-label={shownCell(field, value)} />
+                      <TickCell field={field} value={turning?.at === tickAt(row, index, field) ? turning.to : value} may={may} />
                     ) : field.kind === 'time' ? (
                       <When field={field} value={value} />
                     ) : field.kind === 'link' ? (

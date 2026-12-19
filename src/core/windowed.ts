@@ -38,6 +38,8 @@ export interface Field {
    * words as the reader's language says a day, as Mythwright's cells do, Mar 1, 2026 (`words`).
    */
   dayAs?: 'kept' | 'words';
+  /** How a `checkbox` column's cells are drawn: a box to tick (where none is said), or a switch that is on or off (moonglass-247). */
+  tickAs?: 'box' | 'switch';
   /** A `link` column's title of a row it names, by its id; the id where none is given or it answers none. */
   linkTitle?: (id: string) => string | null | undefined;
   /** What a press on a row a `link` column names opens; with none, its titles are words and open nothing. */

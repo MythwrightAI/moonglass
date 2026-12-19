@@ -178,11 +178,11 @@ export function dayInWords(value: string, locale?: string): string {
 }
 
 /**
- * A cell as it reads: a checkbox's as Yes or No, a time's as how long ago (gap 109), a day in words where its column says
+ * A cell as it reads: a checkbox's as Yes or No, or On or Off where it is a switch, a time's as how long ago (gap 109), a day in words where its column says
  * so and a link's by its rows' titles (gap 208), an empty one as nothing.
  */
 export function shownCell(field: Field, value: Cell | undefined, now = Date.now()): string {
-  if (field.kind === 'checkbox') return value ? 'Yes' : 'No';
+  if (field.kind === 'checkbox') return field.tickAs === 'switch' ? (value ? 'On' : 'Off') : value ? 'Yes' : 'No';
   if (field.kind === 'date' && field.dayAs === 'words' && typeof value === 'string') return dayInWords(value);
   if (field.kind === 'link') return linkedIds(value).map((id) => field.linkTitle?.(id) || id).join(', ');
   if (field.kind === 'time') {

@@ -1,6 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { afterSave, answered, ask, canEdit, dayInWords, drafted, firstEditable, firstWritten, linkedIds, moveCell, nextEditable, readCell, sameCell, scrollAcross, shownCell, TABLE_BINDINGS, TABLE_COMMANDS, tableAction, tableKeys, tableKeysSaid, typedStart } from '../src/core/cells.ts';
+import { waysOf } from '../src/core/viewpick.ts';
+import { ruleSaid } from '../src/core/views.ts';
 import type { Field } from '../src/core/windowed.ts';
 import { MoonGlass } from '../src/core/app.ts';
 import type { Binding } from '../src/core/commands.ts';
@@ -164,4 +166,15 @@ test('a new row begins in the first column that is written in, never at a box to
   assert.equal(firstWritten([{ id: 'n', name: 'N' }, done, title]), 2);
   assert.equal(firstWritten([done]), null);
   assert.equal(firstWritten([]), null);
+});
+
+test('a column of switches says on and off, and is kept, sorted and asked as one of boxes to tick (moonglass-247)', () => {
+  const box = { id: 'listens', name: 'Listens', kind: 'checkbox' } as const;
+  const flag = { ...box, tickAs: 'switch' } as const;
+  assert.deepEqual([true, false, null].map((value) => shownCell(flag, value)), ['On', 'Off', 'Off']);
+  assert.deepEqual([true, false].map((value) => shownCell(box, value)), ['Yes', 'No']);
+  assert.deepEqual(waysOf(flag).map((one) => [one.id, one.said]), [['is empty', 'is off'], ['is not empty', 'is on']]);
+  assert.deepEqual(waysOf(flag).map((one) => one.id), waysOf(box).map((one) => one.id));
+  assert.equal(ruleSaid({ field: 'listens', op: 'is not empty' }, [flag]), 'Listens is on');
+  assert.equal(firstWritten([{ ...flag, editable: true }]), null, 'a new row never begins by turning one');
 });

@@ -2446,18 +2446,22 @@ app.tabLines.add({ id: 'pin', items: (view) => [{ id: 'pin', label: 'Pin to #yar
 
 `test/windowtabs.mjs` with the shot `window-tabs`. The demo's "Window tabs as Mythwright's", from the palette.
 
-## Linked rows and days in words in a cell
+## Linked rows, days in words and switches in a cell
 
 ```tsx
 { id: 'carts', name: 'Carts', kind: 'link', linkTitle: (id) => titles[id], openLink: (id) => open(id) }
 { id: 'cut', name: 'Cut', kind: 'date', dayAs: 'words' }
+{ id: 'listens', name: 'Listens', kind: 'checkbox', tickAs: 'switch', editable: true }
 ```
 
 - Decision 0151 (gap 208): a link cell's value is the ids it names, apart by commas, each a chip 21 px tall by its title
   as Mythwright's table draws a relation's rows (gap 288; the id where it has none), its press opening it; a day in words as the reader's language says one. `LinkedRows` draws
   the chips elsewhere.
 
-`test/linkedcells.mjs` with the shot `linked-cells`. The demo's Stones, from the palette.
+- A `checkbox` column's cells are switches with `tickAs: 'switch'` (moonglass-247): turned by a press on one or by Space, shown so at once, and
+  put back with your sentence where `change` refuses. Not `editable`, or with no `change`, each is faint and only says how it is.
+
+`test/linkedcells.mjs` with the shot `linked-cells`; `test/cells.mjs` with `cell-switches`. The demo's Stones, from the palette.
 
 ## A column's menu with an app's lines
 
