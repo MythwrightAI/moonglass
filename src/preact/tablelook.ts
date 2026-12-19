@@ -53,13 +53,18 @@ export interface TableLook {
   tags?: boolean;
   /** How wide a column is whose field says no width: the first, and the rest. */
   widths?: UsualWidths;
+  /**
+   * With less room than they take, the columns draw closer before any is scrolled out of sight, each down to its field's `least` and one
+   * made wider by hand not at all; where even that does not fit, a row's menu and tools stay at the edge (moonglass-248).
+   */
+  gives?: boolean;
 }
 
 /** The looks a table may take whole: the usual sheet, a table's page, a list in columns. */
 export const TABLE_LOOKS: Record<'sheet' | 'grid' | 'list', Required<TableLook>> = {
-  sheet: { numbers: true, picks: false, heads: 'capitals', lead: 'plain', fill: false, lined: false, rowHeight: ROW_BASE, bands: 'row', ruled: false, figures: 'apart', tags: false, widths: { first: 140, rest: 140 } },
-  grid: { numbers: false, picks: false, heads: 'words', lead: 'bold', fill: true, lined: true, rowHeight: 34, bands: 'row', ruled: true, figures: 'words', tags: true, widths: { first: 420, rest: 130 } },
-  list: { numbers: false, picks: false, heads: 'capitals', lead: 'link', fill: true, lined: false, rowHeight: 36, bands: 'apart', ruled: true, figures: 'words', tags: true, widths: { first: 140, rest: 140 } },
+  sheet: { numbers: true, picks: false, heads: 'capitals', lead: 'plain', fill: false, lined: false, rowHeight: ROW_BASE, bands: 'row', ruled: false, figures: 'apart', tags: false, widths: { first: 140, rest: 140 }, gives: false },
+  grid: { numbers: false, picks: false, heads: 'words', lead: 'bold', fill: true, lined: true, rowHeight: 34, bands: 'row', ruled: true, figures: 'words', tags: true, widths: { first: 420, rest: 130 }, gives: false },
+  list: { numbers: false, picks: false, heads: 'capitals', lead: 'link', fill: true, lined: false, rowHeight: 36, bands: 'apart', ruled: true, figures: 'words', tags: true, widths: { first: 140, rest: 140 }, gives: true },
 };
 
 /** What a table drawn as a look is given besides its look. */

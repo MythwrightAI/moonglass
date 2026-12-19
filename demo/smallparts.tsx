@@ -283,6 +283,11 @@ export function addSmallParts(app: MoonGlass): void {
             <Reacted app={app} id="second" own={OWN} />
             <ReactedAdding app={app} />
           </section>
+          <section class="demo-smallparts-part" data-part="stands" aria-label="How each stands">
+            <Badge look="stands" tone="good">
+              working · 2 m
+            </Badge>
+          </section>
           <section class="demo-smallparts-part" data-part="ways" aria-label="Ways to add an agent">
             <PickLines
               label="How to add an agent"

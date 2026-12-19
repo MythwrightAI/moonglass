@@ -1504,6 +1504,10 @@ Handbook (Alt+A) and Faces (from the palette).
 - A field of kind `time` holds a moment (milliseconds or an ISO time): how long ago in the dim ink, exactly when on
   pointing in its `clock` (`{ zone, hours }`), never edited, sorted by the moment (gap 109, decision 0105; `since`,
   `exactly`).
+- A list's columns give way (`gives`, moonglass-248): with less room than they take (a panel opened beside it) each draws closer by its share
+  of what it can spare, down to its field's `least` (96 px, the first 160); one made wider by hand stays so. Where even that does not fit
+  they are scrolled and the row's menu stays at the edge. An app's own cell cuts its words with the class `mg-cell-words`.
+- `<Badge look="stands" tone="warn">idle · 31m ago</Badge>` in such a cell: a dot in its tone before quiet words, cut where it is narrow.
 - Each option alone: `numbers`, `heads`, `lead`, `fill`, `lined`, `ruled`, `rowHeight`, `bands`. A foot's + begins the
   New row where the source adds rows, or runs the app's `onAdd`.
 - `bandRows(index, band)`: the app's own rows under a band's heading, above its rows (a project's team over its

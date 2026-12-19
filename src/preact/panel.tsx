@@ -13,13 +13,14 @@ export type BadgeTone = 'good' | 'warn' | 'error' | 'neutral';
 /** A word on a soft ground in a tone (good, warn, error or neutral), a dot before it unless `dot` is false. */
 /**
  * A state as a small label in its tone, such as good, waiting or failed. A state in its tone; `look="words"` says
- * it as words in the tone's ink with no ground or dot (Needs a key, gap 135).
+ * it as words in the tone's ink with no ground or dot (Needs a key, gap 135); `look="stands"` as a dot in its tone before
+ * quiet words, as a list says how each of its things stands (idle, working), cut with three dots (moonglass-248).
  * @also status label, severity, chip, state, coloured label
  */
-export function Badge({ tone = 'neutral', dot = true, look, children }: { tone?: BadgeTone; dot?: boolean; look?: 'words'; children: ComponentChildren }) {
+export function Badge({ tone = 'neutral', dot = true, look, children }: { tone?: BadgeTone; dot?: boolean; look?: 'words' | 'stands'; children: ComponentChildren }) {
   return (
     <span class="mg-badge" data-tone={tone} data-dot={dot && look !== 'words' ? '' : undefined} data-look={look}>
-      {children}
+      {look === 'stands' ? <span class="mg-badge-words">{children}</span> : children}
     </span>
   );
 }

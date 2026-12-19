@@ -16,6 +16,8 @@ export interface Field {
   name: string;
   /** Pixels; the table's default where none is said. */
   width?: number;
+  /** The narrowest it goes where its table's columns give way (`gives`, moonglass-248): 96 px, the first 160, where none is said. */
+  least?: number;
   /** `text` where none is said. */
   kind?: FieldKind;
   /** Whether a person may change its cells, where the source takes changes (`change`); not where none is said. */
@@ -111,6 +113,20 @@ export interface UsualWidths {
 /** Each column's width (moonglass-209): as it was made, by its id, so it goes with its column; as its field says; or the usual. */
 export function columnWidths(fields: readonly Field[], made: Readonly<Record<string, number>>, usual: UsualWidths): number[] {
   return fields.map((field, at) => made[field.id] ?? field.width ?? (at === 0 ? usual.first : usual.rest));
+}
+
+/**
+ * The columns' widths in a room `room` px wide (moonglass-248): as they are while there is room; with less, each closer by its share of
+ * what it can spare, down to its least and one made by hand not at all; and `over` where even that does not fit, and is scrolled.
+ */
+export function layWidths(fields: readonly Field[], made: Readonly<Record<string, number>>, usual: UsualWidths, room: number): { widths: number[]; over: boolean } {
+  const full = columnWidths(fields, made, usual);
+  const lacks = full.reduce((sum, one) => sum + one, 0) - room;
+  if (lacks <= 0) return { widths: full, over: false };
+  const spare = full.map((one, at) => (made[fields[at]!.id] === undefined ? Math.max(0, one - (fields[at]!.least ?? (at === 0 ? 160 : 96))) : 0));
+  const all = spare.reduce((sum, one) => sum + one, 0);
+  if (all <= lacks) return { widths: full.map((one, at) => one - spare[at]!), over: all < lacks };
+  return { widths: full.map((one, at) => Math.floor(one - (spare[at]! * lacks) / all)), over: false };
 }
 
 /** Column widths after the edge of column `index` is dragged `dx` pixels, none narrower than `least`. */

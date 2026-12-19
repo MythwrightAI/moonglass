@@ -53,8 +53,50 @@
   white-space: nowrap;
 }
 
-/* A boxed panel: a head over lines divided by rules. */
+/* How a thing of a list stands (moonglass-248), as the classic client's agents: a dot 7 px in its tone, 8 px before words
+   in the dim ink at the size of those round it, cut with three dots. */
+.mg-badge[data-look='stands'] {
+  flex: 0 1 auto;
+  gap: 8px;
+  min-width: 0;
+  height: auto;
+  padding: 0;
+  border-radius: 0;
+  background: none;
+  color: var(--mg-dim);
+  font-size: inherit;
+  line-height: inherit;
+}
+
+.mg-badge[data-look='stands']::before {
+  flex: none;
+  width: 7px;
+  height: 7px;
+  background: var(--mg-faint);
+}
+
+.mg-badge[data-look='stands'][data-tone='good']::before {
+  background: var(--mg-good, var(--mg-go));
+}
+
+.mg-badge[data-look='stands'][data-tone='warn']::before {
+  background: var(--mg-warn, var(--mg-ember));
+}
+
+.mg-badge[data-look='stands'][data-tone='error']::before {
+  background: var(--mg-error);
+}
+
+.mg-badge-words {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* A boxed panel: a head over lines divided by rules. What a table in one holds at its edge is on its ground. */
 .mg-boxed {
+  --mg-pinned-ground: var(--mg-panel-solid);
   border: 1px solid var(--mg-line);
   border-radius: var(--mg-radius);
   background: var(--mg-panel);

@@ -32,9 +32,8 @@ import { atFoot } from '../core/messages.ts';
 import { tooltip } from '../core/tooltip.ts';
 import { NOTHING_PICKED, pickAll, pickClick, pickedOf, pickStretch } from '../core/picking.ts';
 import { isKnown, linesToFill, listShows } from '../core/stands.ts';
-import type { Cell, Field, Row } from '../core/windowed.ts';
-import type { Room } from '../core/windowed.ts';
-import { columnWidths, firstWhole, scrollIn, spaced, widened, windowIn } from '../core/windowed.ts';
+import type { Cell, Field, Room, Row } from '../core/windowed.ts';
+import { columnWidths, firstWhole, layWidths, scrollIn, spaced, widened, windowIn } from '../core/windowed.ts';
 import { CellEdit } from './celledit.tsx';
 import { Glyph } from './glyphs.tsx';
 import { IconButton, openMenuOf } from './head.tsx';
@@ -102,8 +101,9 @@ interface Laid {
 const toolsWidth = (laid: Laid) => (laid.tools ? laid.tools * TOOL + TOOLS_ROOM : 0);
 const columnsOf = (widths: readonly number[], laid: Laid) =>
   [laid.number ? `${laid.number}px` : '', ...widths.map((one) => `${one}px`), laid.fill ? 'minmax(0, 1fr)' : '', laid.add ? `${ADD}px` : '', laid.tools ? `${toolsWidth(laid)}px` : '', laid.menu ? `${MENU}px` : ''].filter(Boolean).join(' ');
+const besidesOf = (laid: Laid) => laid.number + (laid.add ? ADD : 0) + toolsWidth(laid) + (laid.menu ? MENU : 0);
 const widthOf = (widths: readonly number[], laid: Laid) => {
-  const px = laid.number + widths.reduce((a, b) => a + b, 0) + (laid.add ? ADD : 0) + toolsWidth(laid) + (laid.menu ? MENU : 0);
+  const px = besidesOf(laid) + widths.reduce((a, b) => a + b, 0);
   return laid.fill ? `max(100%, ${px}px)` : `${px}px`;
 };
 /** A cell's words, cut with three dots where the column is narrower than they are. */
@@ -159,7 +159,9 @@ export function TableView(props: TableViewProps) {
   // Widths made by hand go with their column, wherever it is moved and whatever is put in beside it.
   const [own, setOwn] = useState<Readonly<Record<string, number>>>({});
   const made = props.onColumnWidth ? (props.columnWidths ?? {}) : own;
-  const widths = columnWidths(source.fields, made, props.widths ?? base.widths);
+  const { widths, over } = layWidths(source.fields, made, props.widths ?? base.widths, !asCards && (props.gives ?? base.gives) ? boxWidth - besidesOf(laid) : Number.POSITIVE_INFINITY);
+  // Where they do not fit at their narrowest they are scrolled, and what acts on a row stays in sight (moonglass-248).
+  laid.pinned ||= over && (laid.tools > 0 || laid.menu);
   const held = asCards ? 0 : columnsHeld(widths, props.frozen ?? 0, laid.number, boxWidth);
   const [editing, setEditingNow] = useState<Editing | null>(null);
   const [draft, setDraft] = useState<Row | null>(null);

@@ -8,7 +8,7 @@ import { join } from 'node:path';
 import { choiceTone, tagTone } from '../src/core/tone.ts';
 import { placedBeside, viewedFields } from '../src/core/views.ts';
 import type { Field } from '../src/core/windowed.ts';
-import { columnWidths } from '../src/core/windowed.ts';
+import { columnWidths, layWidths } from '../src/core/windowed.ts';
 import { GLYPH_NAMES } from '../src/preact/glyphpaths.ts';
 import { TABLE_LOOKS } from '../src/preact/tablelook.ts';
 
@@ -50,6 +50,24 @@ test('in a grid and a list numbers are in the words’ letters from the left and
   assert.match(rule, /justify-content:\s*flex-start/);
   assert.match(rule, /font-family:\s*inherit/);
   assert.match(rule, /font-size:\s*inherit/);
+});
+
+test('a list’s columns draw closer before any is out of sight, none under its least, one made by hand as it was made (moonglass-248)', () => {
+  const agents: Field[] = [{ id: 'agent', name: 'Agent', width: 247 }, { id: 'on', name: 'Runs on', width: 200 }, { id: 'now', name: 'Now', width: 271 }, { id: 'may', name: 'Permissions', width: 180 }];
+  const usual = { first: 140, rest: 140 };
+  const sum = (widths: readonly number[]) => widths.reduce((a, b) => a + b, 0);
+  assert.deepEqual(layWidths(agents, {}, usual, 898), { widths: [247, 200, 271, 180], over: false }, 'as they are while there is room');
+  const beside = layWidths(agents, {}, usual, 628);
+  assert.equal(beside.over, false);
+  assert.ok(sum(beside.widths) <= 628 && sum(beside.widths) > 624, `${beside.widths} fill the room and no more`);
+  assert.ok(beside.widths.every((one, at) => one >= (at ? 96 : 160) && one < agents[at]!.width!), String(beside.widths));
+  assert.ok(271 - beside.widths[2]! > 200 - beside.widths[1]!, 'the one with most to spare gives the most');
+  const made = layWidths(agents, { on: 300 }, usual, 728);
+  assert.equal(made.widths[1], 300);
+  assert.ok(sum(made.widths) <= 728 && !made.over);
+  assert.deepEqual(layWidths(agents, {}, usual, 400), { widths: [160, 96, 96, 96], over: true }, 'at their least they are scrolled');
+  assert.deepEqual(layWidths([{ id: 'a', name: 'A', width: 80 }, { id: 'b', name: 'B', width: 200, least: 150 }], {}, usual, 200), { widths: [80, 150], over: true }, 'none is made wider than it was');
+  assert.deepEqual([TABLE_LOOKS.list.gives, TABLE_LOOKS.grid.gives, TABLE_LOOKS.sheet.gives], [true, false, false]);
 });
 
 test('words longer than their column end in three dots, in a cell and a head', () => {
