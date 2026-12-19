@@ -111,7 +111,11 @@
   background: var(--mg-raised-solid);
 }
 
-/* In groups, whose lines stand 4 px apart already. */
+/* In groups, whose lines stand 4 px apart already: only over one another, side by side they are 6 as anywhere. */
+.mg-outline[data-sections='group'] .mg-outline-tree[data-tiles] {
+  column-gap: 6px;
+}
+
 .mg-outline[data-sections='group'] .mg-outline-line.mg-outline-tile {
   margin-bottom: 2px;
 }
