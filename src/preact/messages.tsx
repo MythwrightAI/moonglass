@@ -73,6 +73,11 @@ export interface MessageListProps {
    * in the message's line and measured with it, so the list stays laid out exactly as it changes height.
    */
   parts?: (message: Message) => ComponentChildren;
+  /**
+   * One quiet line of the app's between who said a message and its words (who pinned it, moonglass-191): its signs 11 px, its words
+   * faint; measured with the message as `parts` is, and no room at all where it gives nothing.
+   */
+  over?: (message: Message) => ComponentChildren;
   /** The app's own initials for an author, or how it makes them from a name; the kit's `initialsOf` by default. */
   initials?: string | ((name: string) => string);
   /**
@@ -114,7 +119,7 @@ const firstWhole = (laid: LaidLines, top: number) => {
  *   feed, who said what and when
  */
 export function MessageList(props: MessageListProps) {
-  const { source, label, lastRead, me, marks, links, resolveImage, onLink, actions = [], onThread, threadOf, thread, empty, parts, initials, reveal, time = messageTime, look } = props;
+  const { source, label, lastRead, me, marks, links, resolveImage, onLink, actions = [], onThread, threadOf, thread, empty, parts, over, initials, reveal, time = messageTime, look } = props;
   const actionsOf = (message: Message) => (typeof actions === 'function' ? actions(message) : actions);
   useHeard((heard) => (source.listen ? source.listen(heard) : () => {}));
   const messages = source.messages();
@@ -415,6 +420,7 @@ export function MessageList(props: MessageListProps) {
       </span>
     );
     const beside = look === 'channel' && !carried;
+    const first = over?.(message);
     return (
       <div
         key={one.key}
@@ -439,6 +445,7 @@ export function MessageList(props: MessageListProps) {
               {beside && tools}
             </div>
           )}
+          {first !== null && first !== undefined && first !== false && <div class="mg-message-over">{first}</div>}
           <div class="mg-message-words">
             <Prose source={message.text} compact marks={marks} links={links} resolveImage={resolveImage} onLink={onLink} id={`m-${message.id}`} />
           </div>

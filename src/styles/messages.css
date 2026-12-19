@@ -147,6 +147,35 @@
   font-size: max(var(--mg-least, 12px), calc(11px * var(--mg-size)));
 }
 
+/* A line of the app's over the words (moonglass-191), as the classic client's "Pinned by": a sign 11 px, 4 px before words at 11.5
+   in the faint ink, 1 px over it and 2 under; none where it gives nothing. */
+.mg-message-over {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  margin: 1px 0 2px;
+  color: var(--mg-faint);
+  font-size: max(var(--mg-least, 12px), calc(11.5px * var(--mg-size)));
+  white-space: nowrap;
+}
+
+.mg-message-over > :not(svg) {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.mg-message-over:empty {
+  display: none;
+}
+
+.mg-message-over svg {
+  flex: none;
+  width: 11px;
+  height: 11px;
+}
+
 .mg-message-words .mg-prose {
   max-width: none;
 }

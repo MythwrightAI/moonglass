@@ -1744,6 +1744,8 @@ const channel: MessageSource = { messages: () => had, listen, older: fetchOlder,
 - Pure: `mergeMessages`, `carriesOn`, `entriesOf`, `daySaid`, `laidOut`, `lineAt`, `messagesInSight`, `keptAt`,
   `atFoot`, `messageStep`, `messageTime`.
 
+- `over(message)` (moonglass-191): one quiet line between who said it and the words, as `<><Glyph name="pin" /><span>Pinned by Ana</span></>`;
+  its signs 11 px, its words faint, measured with the message; null for none, which leaves no room.
 - `parts(message)`: the app's content under a message's words (choices answered in place, attachments, reactions),
   in the line and measured with it as it changes height. `initials`: the app's own, passed to the avatars
   (`firstWordsInitials`). `reveal`: a message brought into sight with the keyboard, older pages asked for until it
