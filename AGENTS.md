@@ -735,7 +735,8 @@ never a deletion.
 - **A table that follows its end stands at its very end after each draw** (moonglass-243), until somebody scrolls it away: a scroll its own box
   made is told from a person's by `heldByItsBox`.
 - **A list that follows its foot is kept there by `keepPlace`** (moonglass-216): whether it was there is asked before its box changes
-  height, never after, and a box out of sight changes nothing.
+  height, never after, and a box out of sight changes nothing. A scroll that a box written in under it makes as it is measured is no
+  person's (`heldByItsBox`).
 - **Whatever a view does to its rows is said over them** (moonglass-223): every part of its filter, a group and a condition of the
   app's own too (`OwnRule`, moonglass-234), is a chip, and a change to one leaves the others as they were (`withPart`, `withoutPart`).
 - **A filter offers only what can be done** (moonglass-237): the ways of a column come from `waysOf` alone, its kind's or those the app says
