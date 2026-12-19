@@ -226,7 +226,7 @@ try {
     const el = document.querySelector(followed);
     const last = [...el.querySelectorAll('.mg-table-rows .mg-row')].sort((a, b) => a.getBoundingClientRect().top - b.getBoundingClientRect().top).at(-1);
     const b = last.getBoundingClientRect();
-    done({ off: Math.round(el.scrollHeight - el.clientHeight - el.scrollTop), last: /Car \d+/.exec(last.textContent)[0], clear: Math.round(el.querySelector('.mg-table-totals').getBoundingClientRect().top - b.bottom), top: Math.round(el.scrollTop) });
+    done({ off: Math.round(el.scrollHeight - el.clientHeight - el.scrollTop), last: last.querySelector('[role="gridcell"]').textContent, clear: Math.round(el.querySelector('.mg-table-totals').getBoundingClientRect().top - b.bottom), top: Math.round(el.scrollTop) });
   })))), followed);
   const places = [await stands()];
   await page.click('#follow-box');
