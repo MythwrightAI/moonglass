@@ -10,11 +10,11 @@ Open [the comparison](http://127.0.0.1:7932/try/). Use a fresh browser profile i
 
 The script builds git archives of a86792f (0.260.0, left) and the local branch `next` (right) with the same local dependencies. It resolves `next` once at startup. Restart to pick up a new commit. The comparison shows the commit and package version that were built. It serves their temporary dist folders on loopback. Ctrl+C stops both servers and removes the temporary trees. If the original rounds still occupy these ports, use `bash try/start.sh 17933 17934` and open http://127.0.0.1:17934/try/ instead.
 
-In a second terminal, run `node try/walk.mjs` with the repository's usual Chromium setup. For other ports pass the full comparison URL, including the trailing slash. Append space-separated card numbers to check a subset. Set SHOTS=1 for screenshots of 229, 243 and 245 under test/out. The walk checks both revisions and rendered content on every link, collects browser errors and exercises selected interactions. It does not exercise every manual step.
+In a second terminal, run `node try/walk.mjs` with the repository's usual Chromium setup. For other ports pass the full comparison URL, including the trailing slash. Append space-separated card numbers to check a subset. Set SHOTS=1 for screenshots of 229, 243, 245, 254 and 255 under test/out. The walk checks both revisions and rendered content on every link, collects browser errors and exercises selected interactions. It does not exercise every manual step.
 
 ## Coverage
 
-The four earlier lists supply 48 entries. Cards 182, 192, 229, 231, 239, 240, 250 and 251 bring the total to 56. New scenes still need to be added by hand.
+The four earlier lists supply 48 entries. Cards 182, 192, 229, 231, 239, 240, 250, 251, 254 and 255 bring the total to 58. New scenes still need to be added by hand.
 
 - 250 shows the actual tool inventory and an update note. No app UI changes.
 - 251 fixed an intermediate regression. Both endpoints show empty lanes.
@@ -87,9 +87,11 @@ The four earlier lists supply 48 entries. Cards 182, 192, 229, 231, 239, 240, 25
 
 - [244 · A long text among a thing’s details](http://127.0.0.1:7932/try/#moonglass-244)
 - [245 · Headings in a list of details](http://127.0.0.1:7932/try/#moonglass-245)
+- [254 · Team headings and spacing](http://127.0.0.1:7932/try/#moonglass-254)
 - [228 · A note beside a field’s name is quieter than the name](http://127.0.0.1:7932/try/#moonglass-228)
 - [230 · Words you typed are not lost when you press Apply](http://127.0.0.1:7932/try/#moonglass-230)
 - [248 · A list in a narrow place keeps its last column in sight](http://127.0.0.1:7932/try/#moonglass-248)
+- [255 · Permissions in a 704 px panel](http://127.0.0.1:7932/try/#moonglass-255)
 - [249 · A name you can press is underlined](http://127.0.0.1:7932/try/#moonglass-249)
 - [246 · A short list to pick from](http://127.0.0.1:7932/try/#moonglass-246)
 

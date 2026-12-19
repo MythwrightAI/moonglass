@@ -606,6 +606,17 @@
       "group": "Details"
     },
     {
+      "id": "moonglass-254",
+      "kind": "Fix",
+      "title": "Team headings and spacing",
+      "steps": [
+        "Find Role and Prompt. Compare the labels above those groups and the space around each rule."
+      ],
+      "today": "Fields run together without headings.",
+      "now": "Muted capitals separate Who they are from What they are told.",
+      "group": "Details"
+    },
+    {
       "id": "moonglass-228",
       "kind": "Forms",
       "title": "A note beside a field’s name is quieter than the name",
@@ -640,6 +651,18 @@
       ],
       "today": "Both are out of sight, past the edge: you have to scroll sideways.",
       "now": "The columns stand closer together, and everything is in sight.",
+      "group": "Details"
+    },
+    {
+      "id": "moonglass-255",
+      "kind": "Fix",
+      "title": "Permissions in a 704 px panel",
+      "steps": [
+        "Open each side alone for the full 704 px panel. Look for Permissions and the three dots on each row.",
+        "Narrow the window and check whether you need to scroll sideways."
+      ],
+      "today": "The first three columns push Permissions past the edge.",
+      "now": "At 704 px the first three columns take 160, 129 and 175 px. Permissions and the menu fit.",
       "group": "Details"
     },
     {

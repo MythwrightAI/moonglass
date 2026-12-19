@@ -3,8 +3,8 @@ import { launch } from '../src/check/browser.mjs';
 import { readFileSync } from 'node:fs';
 const { cards } = JSON.parse(readFileSync(new URL('cards.json', import.meta.url)));
 const numbers = cards.map(c => +c.id.split('-')[1]);
-assert.deepEqual(numbers.toSorted((a,b)=>a-b), Array.from({length:252},(_,i)=>i)
-  .filter(i=>[182,191,192].includes(i)||i>=198&&i!==227));
+assert.deepEqual(numbers.toSorted((a,b)=>a-b), Array.from({length:256},(_,i)=>i)
+  .filter(i=>[182,191,192].includes(i)||i>=198&&![227,252,253].includes(i)));
 const browser = await launch();
 const url = process.argv[2] || 'http://127.0.0.1:7932/try/';
 const errors = [];
@@ -14,6 +14,7 @@ try {
   p.on('pageerror', e=>errors.push(p.url()+' '+e.stack));
   for (const n of numbers) {
     if(process.argv[3] && !process.argv.slice(3).includes(String(n))) continue;
+    if (n===255) await p.setViewportSize({width:1820,height:930});
     await p.goto(url+'#moonglass-'+n);
     const results = [];
     for (const side of ['ft','fn']) {
@@ -72,6 +73,24 @@ try {
           await frame.locator('.mg-viewer').waitFor({state:'detached'});
           await content.getByText('Escape went to the '+(next?'viewer.':'panel.')).waitFor();
         }
+        if (n===254) {
+          const heads = await content.locator('.mg-inspect-part h4').evaluateAll(nodes => nodes.map(el => ({
+            casing:getComputedStyle(el).textTransform, top:el.parentElement.getBoundingClientRect().top,
+          })));
+          assert.deepEqual(heads.map(h=>h.casing),next ? ['uppercase','uppercase'] : []);
+          if (next) assert(Math.abs(heads[1].top-heads[0].top-143)<=1);
+        }
+        if (n===255) {
+          const row = content.locator('.mg-row').filter({hasText:'shop-worker-1'}).first();
+          await row.waitFor();
+          if (next) {
+            assert.equal(await content.locator(':scope > div').first().evaluate(el=>el.offsetWidth),704);
+            const widths = await row.locator('.mg-cell:not(.mg-cell-fill, .mg-cell-menu)').evaluateAll(cells =>
+              cells.slice(0,3).map(cell=>Math.round(cell.getBoundingClientRect().width)));
+            assert.deepEqual(widths,[160,129,175]);
+            assert(await content.locator('.mg-table').evaluate(el=>el.scrollWidth<=el.clientWidth));
+          }
+        }
         if (n===251) {
           await content.getByRole('button',{name:'Search Orders',exact:true}).click();
           await content.getByRole('searchbox').fill('no-order-has-this-title');
@@ -97,8 +116,9 @@ try {
       } catch(e) { errors.push(n+' '+side+' '+e.message); results.push('FAILED '+e.message.slice(0,90)); }
     }
     console.log(n,results.join(' | '));
-    if (process.env.SHOTS && [229,243,245].includes(n))
+    if (process.env.SHOTS && [229,243,245,254,255].includes(n))
       await p.screenshot({path:'test/out/comparison-'+n+'.png'});
+    if (n===255) await p.setViewportSize({width:1580,height:930});
   }
   assert.deepEqual(errors,[]);
   console.log('Both builds passed for every selected scene.');

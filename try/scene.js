@@ -286,6 +286,14 @@ const SCENES = {
       return H(kit.Inspector, { look: 'details', onChange: (id, value) => (set({ ...now, [id]: value }), null), parts: [{ title: 'Fields', fields: [{ id: 'name', label: 'Name', value: now.name }, { id: 'text', label: 'Instructions', value: now.text, kind: 'lines' }] }] });
     }, 420);
   },
+  254() {
+    const field = (label, value) => ({ id:label, label, value });
+    page(() => H(kit.Inspector, { look:'details', onChange:() => null, parts:[
+      { fields:[field('Title','worker')] },
+      { title:'Who they are', headed:true, fields:[field('Role','worker'), field('Count','1'), field('Rank','Empty')] },
+      { title:'What they are told', headed:true, fields:[field('Prompt','Empty')] },
+    ] }), 361);
+  },
   245() {
     page(() => {
       return H(kit.Inspector, { look: 'details', onChange: () => null, parts: [{ title: 'Who it is', headed: true, fields: [{ id: 'name', label: 'Name', value: 'Line keeper' }, { id: 'by', label: 'Made by', value: 'Ana' }] }, { title: 'What it may do', headed: true, fields: [{ id: 'reads', label: 'Reads', value: 'press, shop' }, { id: 'runs', label: 'Runs', value: 'nothing' }] }] });
@@ -308,6 +316,25 @@ const SCENES = {
       const onPick = () => {};
       return H('div', { style: 'width:374px' }, kit.PickLines ? H(kit.PickLines, { label: 'How to add an agent', onPick, lines: [{ id: 'here', title: 'An agent run here', says: 'It runs on this computer, on a model you choose.', icon: H(kit.Glyph, { name: 'robot' }) }, { id: 'outside', title: 'An agent from outside', says: 'Somebody else runs it, and it joins with an invitation.', icon: H(kit.Glyph, { name: 'globe' }) }] }) : H('div', { style: 'display:grid;gap:8px' }, ['An agent run here', 'An agent from outside'].map((one) => H('button', { key: one, type: 'button', class: 'mg-button', onClick: onPick }, one))));
     }, 430);
+  },
+  255() {
+    menu(['Write to it', 'Stop it']);
+    const rows = [
+      { agent:'shop-architect-1', on:'Built-in assistant', now:'idle · 31m ago', may:'the usual' },
+      { agent:'shop-worker-1', on:'Built-in assistant', now:'working on a card with a long name', may:'the usual' },
+    ];
+    const fields = [
+      { id:'agent', name:'Agent', width:247, compact:160 },
+      { id:'on', name:'Runs on', width:200, compact:129 },
+      { id:'now', name:'Now', width:271, compact:175 },
+      { id:'may', name:'Permissions', width:180 },
+    ];
+    const source = { fields, count:() => rows.length, read:(from,to) => rows.slice(from,to), stands:() => 'here' };
+    const box = stage();
+    box.style.alignItems = 'flex-start';
+    preact.render(H('div', { style:'width:704px;max-width:100%;min-width:0' },
+      H(kit.Panel, { title:'Agents' }, H('div', { style:'position:relative;height:160px' },
+        H(kit.TableView, { app, source, label:'Agents', look:'list', rowKey:row => row.agent, rowMenu:'try.menu' })))), box);
   },
   248() {
     menu(['Write to it', 'Stop it']);
