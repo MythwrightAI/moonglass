@@ -127,14 +127,16 @@ test('a simulation clock takes whole fixed steps of real time times speed, carri
   assert.equal(stepped, 0, 'paused, nothing');
   clock.play(true);
   told = 0;
-  clock.frame(0.25, 1000);
-  clock.frame(0.25, 1016);
+  // Frames a second after it was played, which it notes by the real clock: a time written here may be before that on a slow machine.
+  const at = performance.now() + 1000;
+  clock.frame(0.25, at);
+  clock.frame(0.25, at + 16);
   assert.equal(stepped, 5, 'two and a half steps, then five: the half carried');
   assert.equal(told, 1, 'panels told at most each tenth of a second');
-  clock.frame(0.05, 1200);
+  clock.frame(0.05, at + 200);
   assert.equal(told, 2);
   clock.setSpeed(10);
-  clock.frame(1, 2000);
+  clock.frame(1, at + 1000);
   assert.equal(stepped, 5 + 0 + 50, 'a slow frame is capped');
   clock.step(3);
   assert.equal(clock.playing, false);
