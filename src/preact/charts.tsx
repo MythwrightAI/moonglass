@@ -3,23 +3,26 @@
 // geometry is `core/charts.ts`.
 
 import { useLayoutEffect, useRef, useState } from 'preact/hooks';
+import { areaPath, figureScale, useFigures, type FigureMotion } from './figuremotion.ts';
 import type { Box } from '../core/charts.ts';
-import { barsOf, linePath, nearest, scaleOf, sparkPath } from '../core/charts.ts';
+import { barsOf, linePath, nearest } from '../core/charts.ts';
 
 /**
  * A tiny line of how a figure has gone, to stand beside it in a row or a tile.
  * @also trend, small chart
  */
-export function Sparkline({ values, width = 80, height = 18, label }: { values: readonly number[]; width?: number; height?: number; label: string }) {
+export function Sparkline({ values, width = 80, height = 18, label, ...motion }: FigureMotion & { values: readonly number[]; width?: number; height?: number; label: string }) {
+  const tween = useFigures(motion, [values]);
+  const scale = figureScale(tween, values, values.length, { width, height, left: 1, right: 1, top: 2, bottom: 2 }, 1);
   const last = values.at(-1);
   return (
     <svg class="mg-spark" width={width} height={height} viewBox={`0 0 ${width} ${height}`} role="img" aria-label={`${label}: ${last ?? 'no data'}`}>
-      <path d={sparkPath(values, width, height)} />
+      <path d={tween.line(linePath(tween.values[0] as number[], scale), 0, 1, scale.y)} />
     </svg>
   );
 }
 
-export interface ChartProps {
+export interface ChartProps extends FigureMotion {
   title: string;
   values: readonly number[];
   /** What each sample is called under the crosshair (a time, a station). */
@@ -27,7 +30,7 @@ export interface ChartProps {
   /** A dashed line of reference, and its name. */
   reference?: { values: readonly number[]; name: string };
   unit?: string;
-  kind?: 'line' | 'bars';
+  kind?: 'line' | 'bars' | 'area';
   digits?: number;
   /** A CSS colour for the measure; the accent where none is given. */
   colour?: string;
@@ -38,11 +41,11 @@ export interface ChartProps {
 const BOX: Box = { width: 320, height: 104, left: 34, right: 46, top: 8, bottom: 16 };
 
 /**
- * A small chart of one run of figures, as a line or bars, with a line to hold them against.
+ * A small chart of one run of figures, as a line, area or bars, with a line to hold them against.
  * @also line chart, bar chart, graph, trend, dashboard
  * @not one run of figures; several, or zoomed, is `Plot`.
  */
-export function Chart({ title, values, labels, reference, unit = '', kind = 'line', digits = 0, colour = 'var(--mg-accent)', empty = 'No samples yet' }: ChartProps) {
+export function Chart({ title, values, labels, reference, unit = '', kind = 'line', digits = 0, colour = 'var(--mg-accent)', empty = 'No samples yet', ...motion }: ChartProps) {
   const [at, setAt] = useState<number | null>(null);
   const svg = useRef<SVGSVGElement>(null);
   // Its drawing grows and shrinks with its box, and its words with it: told how much, the sheet keeps them at the least
@@ -56,7 +59,10 @@ export function Chart({ title, values, labels, reference, unit = '', kind = 'lin
     return () => watch.disconnect();
   }, []);
   const n = values.length;
-  const scale = scaleOf([...values, ...(reference?.values ?? [])], n, BOX);
+  const tween = useFigures(motion, [values, reference?.values ?? []], labels);
+  const shown = tween.values[0] as number[];
+  const scale = figureScale(tween, [...values, ...(reference?.values ?? [])], n, BOX);
+  const line = kind === 'bars' ? '' : tween.line(linePath(shown, scale), 0, BOX.left, scale.y);
   const fmt = (v: number | undefined) => (v !== undefined && Number.isFinite(v) ? v.toFixed(digits) : '—');
   const last = values.at(-1);
   const hover = (event: PointerEvent) => {
@@ -81,14 +87,15 @@ export function Chart({ title, values, labels, reference, unit = '', kind = 'lin
             </text>
           </g>
         ))}
+        {kind === 'area' && <path d={areaPath(line, scale.y(0))} fill={colour} fill-opacity={0.2} />}
         {kind === 'bars'
-          ? barsOf(values, scale, BOX).map((bar, i) => <rect key={i} x={bar.x} y={bar.y} width={bar.width} height={bar.height} rx={0.5} fill={colour} />)
-          : <path d={linePath(values, scale)} fill="none" stroke={colour} stroke-width={2} stroke-linejoin="round" />}
+          ? barsOf(shown, scale, BOX).map((bar, i) => <rect key={i} x={bar.x} y={bar.y} width={bar.width} height={bar.height} rx={0.5} fill={colour} />)
+          : <path d={line} fill="none" stroke={colour} stroke-width={2} stroke-linejoin="round" />}
         {reference && (
           <>
-            <path class="mg-chart-reference" d={linePath(reference.values, scale)} fill="none" />
+            <path class="mg-chart-reference" d={linePath(tween.values[1] as number[], scale)} fill="none" />
             {Number.isFinite(reference.values.at(-1)) && (
-              <text class="mg-chart-tick" x={BOX.width - BOX.right + 4} y={scale.y(reference.values.at(-1)!) + 3}>
+              <text class="mg-chart-tick" x={BOX.width - BOX.right + 4} y={scale.y(tween.values[1]!.at(-1)!) + 3}>
                 {reference.name}
               </text>
             )}
@@ -102,7 +109,7 @@ export function Chart({ title, values, labels, reference, unit = '', kind = 'lin
         {at !== null && n > 0 && (
           <g>
             <line class="mg-chart-cross" x1={x(at)} x2={x(at)} y1={BOX.top} y2={BOX.height - BOX.bottom} />
-            {Number.isFinite(values[at]) && <circle cx={x(at)} cy={scale.y(values[at]!)} r={3.5} fill={colour} />}
+            {Number.isFinite(values[at]) && <circle cx={x(at)} cy={scale.y(shown[at]!)} r={3.5} fill={colour} />}
           </g>
         )}
       </svg>

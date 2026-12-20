@@ -4,7 +4,7 @@
 // takes a colour of eight a look gives and a shape, so two series differ by more than colour. Drawn as SVG by
 // `src/preact/plot.tsx`.
 
-export type PlotKind = 'line' | 'bars' | 'stacked' | 'scatter';
+export type PlotKind = 'area' | 'line' | 'bars' | 'stacked' | 'scatter';
 export type Shape = 'circle' | 'square' | 'triangle' | 'diamond';
 export const SHAPES: readonly Shape[] = ['circle', 'square', 'triangle', 'diamond'];
 
@@ -131,7 +131,7 @@ export function barsOf(series: readonly Series[], from: number, to: number, axis
 }
 
 /** A line's path over labels `from` to `to`, a gap where a value is missing. */
-export function pathOf(values: readonly (number | null)[], from: number, to: number, axis: Axis, area: Area): string {
+export function pathOf(values: readonly (number | null)[], from: number, to: number, axis: Axis, area: Area, positions: number[] | null = null): string {
   const count = Math.max(1, to - from - 1);
   let path = '';
   let joined = false;
@@ -141,7 +141,7 @@ export function pathOf(values: readonly (number | null)[], from: number, to: num
       joined = false;
       continue;
     }
-    const x = area.left + ((i - from) / count) * area.width;
+    const x = area.left + (positions?.[i] ?? ((i - from) / count)) * area.width;
     const y = area.top + (1 - axis.at(value)) * area.height;
     path += `${joined ? 'L' : 'M'}${x.toFixed(1)},${y.toFixed(1)}`;
     joined = true;

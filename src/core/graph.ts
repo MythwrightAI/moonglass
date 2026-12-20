@@ -18,6 +18,8 @@ export interface GraphNode {
 }
 
 export interface GraphLink {
+  /** Moving dots from source to destination on the 2D canvas. */
+  flow?: boolean;
   from: string;
   to: string;
 }

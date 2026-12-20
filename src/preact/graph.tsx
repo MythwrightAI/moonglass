@@ -22,6 +22,8 @@ import { runLayout } from '../core/graphrun.ts';
 import { DRAG_FROM } from '../core/drag.ts';
 import { navigate } from '../nav/controller.ts';
 import { roomOf, underBody } from '../nav/room.ts';
+import { GraphMotion } from './graphmotion.ts';
+import { moving } from './figuremotion.ts';
 import { markRadius, paintGraph } from './graphpaint.ts';
 
 /** A colour for each kind, in order of first meeting: the look's own eight; the app may give its own. */
@@ -33,6 +35,8 @@ const ALL_NAMED = 12;
 const NAMED = 10;
 
 export interface GraphCanvasProps {
+  /** Fade changed nodes and settle the others in the two-dimensional view. */
+  glide?: boolean;
   app: MoonGlass;
   source: GraphSource;
   label: string;
@@ -97,6 +101,7 @@ export function GraphCanvas(props: GraphCanvasProps) {
   const words = props.words ?? ownWords;
   const off = props.hidden ?? ownOff;
   const state = useRef({ places: new Map<string, Point>(), run: null as LayoutRun | null, settled: false, view: { x: 0, y: 0, scale: 1 } as GraphView, fitted: false, hover: null as string | null, chosen: null as string | null, shown: new Set<string>(), deep: null as GraphDeepHandle | null });
+  const displayed = useRef<ReadonlyMap<string, Point> | null>(null);
   const settledTold = useRef(onSettled);
   settledTold.current = onSettled;
   const nodes = source.nodes();
@@ -114,8 +119,8 @@ export function GraphCanvas(props: GraphCanvasProps) {
   state.current.shown = shown;
   state.current.chosen = chosen;
   // What a frame is drawn with, read in the frame: the options as they are now.
-  const drawing = useRef({ colour, marks, titles });
-  drawing.current = { colour, marks, titles };
+  const drawing = useRef({ colour, marks, titles, glide: props.glide });
+  drawing.current = { colour, marks, titles, glide: props.glide };
   // Chosen and told: the app hears each choice, by a press or by the keys, as the node it is.
   const told = useRef({ onChoose, onOpen, nodes });
   told.current = { onChoose, onOpen, nodes };
@@ -199,7 +204,10 @@ export function GraphCanvas(props: GraphCanvasProps) {
       const scale = Math.min(drawing.current.marks === 'dots' ? 3 : 4, Math.max(0.05, Math.min((width - room) / Math.max(1, right - left), (height - room) / Math.max(1, bottom - top))));
       state.current.view = { x: (left + right) / 2 - dx / scale, y: (top + bottom) / 2 - dy / scale, scale };
     };
-    const unframe = app.frames.onFrame(() => {
+    let motion: GraphMotion | undefined;
+    let animating = false;
+    const rest = app.frames.keepGoing(() => animating);
+    const unframe = app.frames.onFrame((dt, time) => {
       const now = state.current;
       const done = settle();
       if (!now.fitted || !done) fit();
@@ -218,12 +226,23 @@ export function GraphCanvas(props: GraphCanvasProps) {
       // Each kind's ink read once a frame.
       const inks = new Map<string, string>();
       const colourNow = (kind: string) => inks.get(kind) ?? (inks.set(kind, colourOf(kind)), inks.get(kind)!);
+      const links = source.links();
+      const nodes = source.nodes();
+      const allowed = moving(app);
+      if (!allowed || !drawing.current.glide) motion = undefined;
+      else motion ??= new GraphMotion();
+      const change = motion?.frame(nodes, now.places, now.view, now.shown, dt);
+      displayed.current = change?.active ? change.places : null;
+      const flow = allowed && links.some(link => link.flow && now.shown.has(link.from) && now.shown.has(link.to));
+      animating = Boolean(change?.active || flow);
       paintGraph(g, width, height, ratio, {
-        nodes: source.nodes(),
-        links: source.links(),
-        places: now.places,
+        nodes: change?.nodes ?? nodes,
+        links,
+        places: change?.places ?? now.places,
         view: now.view,
-        shown: now.shown,
+        shown: change?.shown ?? now.shown,
+        alpha: change?.alpha,
+        phase: flow ? (time % 1200) / 1200 : undefined,
         neighbours: neighbours.current,
         hover: now.hover,
         chosen: now.chosen,
@@ -271,11 +290,12 @@ export function GraphCanvas(props: GraphCanvasProps) {
     watch.observe(element);
     // A look changed is drawn in its ink.
     const looks = new MutationObserver(() => app.frames.invalidate());
-    looks.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'data-light', 'data-tier'] });
+    looks.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'data-light', 'data-tier', 'data-motion'] });
     app.frames.invalidate();
     return () => {
       stopGoing();
       unframe();
+      rest();
       stopNav();
       watch.disconnect();
       looks.disconnect();
@@ -398,7 +418,7 @@ export function GraphCanvas(props: GraphCanvasProps) {
     const box = { left: outer.left + element.clientLeft, top: outer.top + element.clientTop, width: outer.width - element.clientLeft * 2, height: outer.height - element.clientTop * 2 };
     const now = state.current;
     const reach = marks === 'dots' ? (id: string) => Math.max(9, markRadius({ marks, neighbours: neighbours.current, chosen: now.chosen, view: now.view }, id) + 3) : 9;
-    return hitAt({ x: event.clientX - box.left, y: event.clientY - box.top }, now.places, now.view, box.width, box.height, reach, now.shown);
+    return hitAt({ x: event.clientX - box.left, y: event.clientY - box.top }, displayed.current ?? now.places, now.view, box.width, box.height, reach, now.shown);
   };
   const byId = new Map(nodes.map((one) => [one.id, one]));
   const onKeyDown = (event: KeyboardEvent) => {

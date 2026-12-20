@@ -17,6 +17,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import type { MoonGlass } from '../core/app.ts';
 import type { Area, Axis, Point, Series } from '../core/plot.ts';
 import { axisIn, axisOf, barsOf, cutTo, halvesAxis, labelsWritten, nearestMark, panelsOf, pathOf, rangeOf, SHAPES, stackTops, tickSaid, xOfLabel } from '../core/plot.ts';
+import { areaPath, useFigures, type FigureMotion } from './figuremotion.ts';
 import type { PlotKind, Shape } from '../core/plot.ts';
 import { plotKeys } from '../core/plotkeys.ts';
 import { momentSaid, timeAxis } from '../core/plottime.ts';
@@ -40,7 +41,7 @@ export interface PlotLimit {
   unit?: string;
 }
 
-export interface PlotProps {
+export interface PlotProps extends FigureMotion {
   title: string;
   /** The labels along the bottom, one for each value of a series (not used by a scatter). */
   labels?: readonly string[];
@@ -159,7 +160,7 @@ export function Plot(props: PlotProps) {
   const [dragging, setDragging] = useState<Dragging>('zoom');
   const [axes, setAxes] = useState<Axes>(bar ? 'xy' : 'x');
   const [told, setTold] = useState<string | null>(null);
-  const [tip, setTip] = useState<{ panel: number; x: number; y: number; said: string } | null>(null);
+  const [hover, setTip] = useState<{ panel: number; key: string } | null>(null);
   const [drag, setDrag] = useState<{ panel: number; x0: number; y0: number; x1: number; y1: number } | null>(null);
   const [at, setAt] = useState<number | null>(null);
   const [clip] = useState(() => `mg-plot-clip-${(made += 1)}`);
@@ -167,6 +168,11 @@ export function Plot(props: PlotProps) {
   const panStart = useRef<{ range: typeof range; xZoom: Range | null; yZoom: Readonly<Record<number, Range>> } | null>(null);
 
   const scatter = kind === 'scatter';
+  const animatePoints = scatter && props.app && (props.glide || props.drawIn) && points.length < 100_000;
+  const tween = useFigures(props, scatter ? (animatePoints ? [points.map(one => one.y)] : []) : series.map(one => one.values),
+    animatePoints ? points.map(one => `${one.series}:${one.x}`) : labels);
+  const painted = (s: number) => ({ ...series[s]!, values: tween.values[s]! });
+  const positions = !range ? tween.positions : null;
   const count = labels.length || Math.max(0, ...series.map((one) => one.values.length));
   const from = range?.from ?? 0;
   const to = range?.to ?? count;
@@ -458,7 +464,8 @@ export function Plot(props: PlotProps) {
           const auto = ticks === 'halves' && !log ? halvesAxis(values, whole) : axisIn(values, log, area.height, (letter / 0.61) * 1.25);
           const yAll: Range = { lo: Math.min(auto.min, held?.y?.lo ?? Infinity), hi: Math.max(auto.max, held?.y?.hi ?? -Infinity) };
           const yNow = yZoom[p] ?? held?.y ?? null;
-          const axis = yNow ? heldAxis(yNow.lo, yNow.hi, log) : auto;
+          const [low, high] = tween.range(p, auto.min, auto.max);
+          const axis = yNow ? heldAxis(yNow.lo, yNow.hi, log) : low === auto.min && high === auto.max ? auto : heldAxis(low, high, log);
           const clipped = yNow !== null || xNow !== null;
           const unitOf = (i: number) => (series[i]!.unit ? ` ${series[i]!.unit}` : '');
           const yOf = (value: number) => area.top + (1 - axis.at(value)) * area.height;
@@ -466,21 +473,21 @@ export function Plot(props: PlotProps) {
           const has = (key: string) => chosen?.has(key) ?? false;
           let body: preact.JSX.Element[] = [];
           if (kind === 'bars' || kind === 'stacked') {
-            const bars = barsOf(barred.map((i) => series[i]!), from, to, axis, area, kind === 'stacked');
+            const bars = barsOf(barred.map(painted), from, to, axis, area, kind === 'stacked');
             body = bars.map((one) => {
               const s = barred[one.series]!;
               const key = `${s}:${one.index}`;
-              marks.push({ x: one.x + one.width / 2, y: one.y, key, said: `${series[s]!.name}, ${labels[one.index] ?? one.index + 1}: ${tickSaid(one.value)}${unitOf(s)}` });
+              marks.push({ x: one.x + one.width / 2, y: one.y, key, said: `${series[s]!.name}, ${labels[one.index] ?? one.index + 1}: ${tickSaid(series[s]!.values[one.index]!)}${unitOf(s)}` });
               return <rect key={key} class={`mg-plot-bar${has(key) ? ' is-chosen' : ''}`} x={one.x} y={one.y} width={one.width} height={one.height} fill={colourOf(s)} />;
             });
             // A series drawn as dots stands over the middle of each label's bars (gap 66).
             for (const s of dotted) {
               for (let i = from; i < to; i += 1) {
-                const value = series[s]!.values[i];
+                const value = tween.values[s]![i];
                 if (value === null || value === undefined || value <= 0) continue;
                 // The middle of the bars drawn, each a pixel narrower than its share of the slot.
                 const x = area.left + ((i - from + 0.5) / Math.max(1, to - from)) * area.width - (barred.length ? 0.5 : 0);
-                marks.push({ x, y: yOf(value), key: `${s}:${i}`, said: `${series[s]!.name}, ${labels[i] ?? i + 1}: ${tickSaid(value)}${unitOf(s)}` });
+                marks.push({ x, y: yOf(value), key: `${s}:${i}`, said: `${series[s]!.name}, ${labels[i] ?? i + 1}: ${tickSaid(series[s]!.values[i]!)}${unitOf(s)}` });
                 body.push(<circle key={`${s}-${i}`} class={`mg-plot-dot${has(`${s}:${i}`) ? ' is-chosen' : ''}`} cx={x} cy={yOf(value)} r={3.5} fill={colourOf(s)} />);
               }
             }
@@ -488,27 +495,31 @@ export function Plot(props: PlotProps) {
             body = points.flatMap((one, k) => {
               if (!inPanel.includes(one.series) || (xNow && (one.x < xAxis.min || one.x > xAxis.max)) || (yNow && (one.y < axis.min || one.y > axis.max))) return [];
               const x = area.left + xAxis.at(one.x) * area.width;
-              const y = yOf(one.y);
+              const y = yOf(tween.values[0]?.[k] ?? one.y);
               const key = `${one.series}:${k}`;
               marks.push({ x, y, key, said: `${one.label ?? series[one.series]!.name}: ${xSaidOf(one.x)}, ${tickSaid(one.y)}${unitOf(one.series)}` });
               return [<Mark key={k} shape={shapeOf(one.series)} x={x} y={y} r={3.5} fill={colourOf(one.series)} chosen={has(key)} />];
             });
           } else {
             body = inPanel.flatMap((s) => {
-              const values = series[s]!.values;
+              const values = tween.values[s]!;
               const dots: preact.JSX.Element[] = [];
               for (let i = from; i < to; i += 1) {
                 const value = values[i];
                 if (value === null || value === undefined || (log && value <= 0)) continue;
-                const x = xOfLabel(i, from, to, area);
-                marks.push({ x, y: yOf(value), key: `${s}:${i}`, said: `${series[s]!.name}, ${labels[i] ?? i + 1}: ${tickSaid(value)}${unitOf(s)}` });
+                const x = positions ? area.left + positions[i]! * area.width : xOfLabel(i, from, to, area);
+                marks.push({ x, y: yOf(value), key: `${s}:${i}`, said: `${series[s]!.name}, ${labels[i] ?? i + 1}: ${tickSaid(series[s]!.values[i]!)}${unitOf(s)}` });
                 // A value with none beside it is a dot however many labels there are: no line reaches it (a sparse trend).
                 const alone = (values[i - 1] ?? null) === null && (values[i + 1] ?? null) === null;
                 if (to - from <= 40 || alone || has(`${s}:${i}`)) dots.push(<Mark key={`${s}-${i}`} shape={shapeOf(s)} x={x} y={yOf(value)} r={2.5} fill={colourOf(s)} chosen={has(`${s}:${i}`)} />);
               }
-              return [<path key={`line-${s}`} class="mg-plot-line" d={pathOf(values, from, to, axis, area)} stroke={colourOf(s)} />, ...dots];
+              const path = pathOf(values, from, to, axis, area, positions);
+              const line = range || log ? path : tween.line(path, s, area.left, yOf);
+              const fill = kind === 'area' ? [<path key={`area-${s}`} d={areaPath(line, yOf(Math.max(0,axis.min)))} fill={colourOf(s)} fill-opacity={0.2} />] : [];
+              return [...fill, <path key={`line-${s}`} class="mg-plot-line" d={line} stroke={colourOf(s)} />, ...dots];
             });
           }
+          const tip = hover?.panel === p ? marks.find(mark => mark.key === hover.key) : undefined;
           drawn.current[p] = { area, axis, yAll, marks };
           // Zoomed past it, a limit is out of sight, and a band is cut at the edge.
           const limitsAt = limits
@@ -517,7 +528,7 @@ export function Plot(props: PlotProps) {
               return { one, from: Math.max(area.top, top), to: Math.min(area.top + area.height, low) };
             })
             .filter(({ from, to }) => to >= from);
-          const lineAt = at !== null && !scatter ? (kind === 'line' ? xOfLabel(at, from, to, area) : area.left + ((at - from + 0.5) / Math.max(1, to - from)) * area.width) : null;
+          const lineAt = at !== null && !scatter ? (kind === 'line' || kind === 'area' ? xOfLabel(at, from, to, area) : area.left + ((at - from + 0.5) / Math.max(1, to - from)) * area.width) : null;
           const pointAt = (event: PointerEvent) => {
             const bounds = (event.currentTarget as SVGElement).getBoundingClientRect();
             return { px: ((event.clientX - bounds.left) / bounds.width) * width, py: ((event.clientY - bounds.top) / bounds.height) * height };
@@ -544,7 +555,7 @@ export function Plot(props: PlotProps) {
                   if (dragging === 'pan') panned(p, px - drag.x0, py - drag.y0);
                 }
                 const near = nearestMark(marks, px, py);
-                setTip(near === null ? null : { panel: p, x: marks[near]!.x, y: marks[near]!.y, said: marks[near]!.said });
+                setTip(near === null ? null : { panel: p, key: marks[near]!.key });
               }}
               onPointerLeave={() => setTip(null)}
               onPointerDown={(event) => {
@@ -607,11 +618,11 @@ export function Plot(props: PlotProps) {
                   {labelsWritten(to - from, labelsAt, area.width).map((n) => n + from).map((i, k, all) => {
                     // Each has an even share of the width; one too long for its own is cut, its tip saying it whole. Under
                     // bars with every label written, each stands in the middle of its own.
-                    const own = kind !== 'line' && all.length === to - from;
+                    const own = kind !== 'line' && kind !== 'area' && all.length === to - from;
                     const whole = String(labels[i] ?? i + 1);
                     const said = all.length > 1 ? cutTo(whole, area.width / all.length - 8, letter) : whole;
                     return (
-                      <text key={i} x={kind === 'line' ? xOfLabel(i, from, to, area) : area.left + ((i - from + 0.5) / (to - from)) * area.width} y={height - 6} text-anchor={all.length > 1 && k === 0 && !own ? 'start' : all.length > 1 && k === all.length - 1 && !own ? 'end' : 'middle'} {...(said === whole ? {} : tooltip(whole))}>
+                      <text key={i} x={kind === 'line' || kind === 'area' ? xOfLabel(i, from, to, area) : area.left + ((i - from + 0.5) / (to - from)) * area.width} y={height - 6} text-anchor={all.length > 1 && k === 0 && !own ? 'start' : all.length > 1 && k === all.length - 1 && !own ? 'end' : 'middle'} {...(said === whole ? {} : tooltip(whole))}>
                         {said}
                       </text>
                     );
@@ -630,7 +641,7 @@ export function Plot(props: PlotProps) {
               )}
               {lineAt !== null && <line class="mg-plot-at" x1={lineAt} x2={lineAt} y1={area.top} y2={area.top + area.height} />}
               {shownBox && <rect class="mg-plot-drag" x={shownBox.x} y={shownBox.y} width={shownBox.w} height={shownBox.h} />}
-              {tip && tip.panel === p && (
+              {tip && (
                 <g class="mg-plot-tip" pointer-events="none">
                   <circle cx={tip.x} cy={tip.y} r={5} />
                   <text x={Math.min(tip.x + 8, width - 8)} y={Math.max(14, tip.y - 8)} text-anchor={tip.x > width * 0.7 ? 'end' : 'start'}>

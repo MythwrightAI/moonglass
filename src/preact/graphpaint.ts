@@ -8,6 +8,8 @@ import { dotRadius, labelsPlaced, onScreen } from '../core/graph.ts';
 import { leastWords } from './scale.ts';
 
 export interface GraphPaint {
+  alpha?: ReadonlyMap<string, number>;
+  phase?: number;
   nodes: readonly GraphNode[];
   links: readonly GraphLink[];
   places: ReadonlyMap<string, Point>;
@@ -45,12 +47,23 @@ export function paintGraph(g: CanvasRenderingContext2D, width: number, height: n
     const on = lit && lit.has(link.from) && lit.has(link.to) && (link.from === focus || link.to === focus);
     g.strokeStyle = ink;
     g.globalAlpha = dots ? (on ? 0.55 : lit ? 0.12 : 0.3) : on ? 0.75 : lit ? 0.06 : 0.18;
+    const opacity = Math.min(paint.alpha?.get(link.from) ?? 1, paint.alpha?.get(link.to) ?? 1);
+    g.globalAlpha *= opacity;
     const a = at(link.from);
     const b = at(link.to);
     g.beginPath();
     g.moveTo(a.x, a.y);
     g.lineTo(b.x, b.y);
     g.stroke();
+    if (link.flow && paint.phase !== undefined) {
+      g.globalAlpha = opacity * (lit && !on ? 0.25 : 0.9);
+      g.fillStyle = ink;
+      for (const t of [paint.phase, (paint.phase + 0.5) % 1]) {
+        g.beginPath();
+        g.arc(a.x + (b.x-a.x)*t, a.y + (b.y-a.y)*t, 2, 0, Math.PI*2);
+        g.fill();
+      }
+    }
   }
   g.globalAlpha = 1;
   const order: { id: string; label: string; at: Point; r: number }[] = [];
@@ -60,13 +73,14 @@ export function paintGraph(g: CanvasRenderingContext2D, width: number, height: n
     const dim = lit && !lit.has(node.id);
     const r = markRadius(paint, node.id);
     g.globalAlpha = dim ? (dots ? 0.22 : 0.25) : 1;
+    g.globalAlpha *= paint.alpha?.get(node.id) ?? 1;
     g.fillStyle = paint.colour(node.kind ?? '');
     if (dots) {
       g.beginPath();
       g.arc(p.x, p.y, r, 0, Math.PI * 2);
       g.fill();
       if (node.id === chosen) {
-        g.globalAlpha = 1;
+        g.globalAlpha = paint.alpha?.get(node.id) ?? 1;
         g.strokeStyle = ink;
         g.lineWidth = 1.5;
         g.beginPath();
@@ -97,6 +111,7 @@ export function paintGraph(g: CanvasRenderingContext2D, width: number, height: n
     const text = order.find((one) => one.id === box.id)!.label;
     g.fillStyle = ink;
     g.globalAlpha = box.id === focus ? 1 : 0.8;
+    g.globalAlpha *= paint.alpha?.get(box.id) ?? 1;
     // The chosen thing is drawn larger, with a ring: its label stands off it as far.
     g.fillText(text, box.x + (box.id === chosen ? 4 : 0), box.y + 7);
   }
@@ -118,6 +133,7 @@ function paintTitles(g: CanvasRenderingContext2D, order: { id: string; label: st
     const strong = box.id === focus;
     g.font = strong ? `600 ${font}` : font;
     g.globalAlpha = lit && !lit.has(box.id) ? 0.28 : 1;
+    g.globalAlpha *= paint.alpha?.get(box.id) ?? 1;
     g.fillStyle = strong ? paint.ink : paint.dim;
     g.strokeText(one.label, box.x, box.y + 8);
     g.fillText(one.label, box.x, box.y + 8);
