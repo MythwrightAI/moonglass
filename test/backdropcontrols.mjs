@@ -7,7 +7,7 @@
 //
 //   node test/backdropcontrols.mjs [address] [--accept]   the address defaults to http://127.0.0.1:7791 (./serve first)
 
-import { launch, reporter, waitForBadge } from '../src/check/browser.mjs';
+import { launch, reporter, viewOpened, waitForBadge } from '../src/check/browser.mjs';
 import { baselines } from '../src/check/baseline.mjs';
 
 const address = process.argv.slice(2).find((one) => !one.startsWith('--')) ?? 'http://127.0.0.1:7791';
@@ -24,6 +24,12 @@ const pick = async (page, which, name) => {
   await page.click(`[role="option"]:has-text("${name}")`);
 };
 const count = (page) => page.locator(panel).count();
+async function sliders(page, names) {
+  for (const name of names) {
+    const slider = page.getByRole('slider', { name, exact: true });
+    said((await slider.count()) === 1, `one slider has the accessible name “${name}”`);
+  }
+}
 
 try {
   const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, colorScheme: 'dark' });
@@ -32,6 +38,11 @@ try {
   page.on('pageerror', (error) => errors.push(error.message));
   await page.goto(`${address}/?still&tier=full`);
   await waitForBadge(page, '.line-badge');
+
+  await sliders(page, ['speed']);
+  await page.getByRole('tab', { name: 'Effect chain' }).click();
+  await viewOpened(page);
+  await sliders(page, ['exposure', 'blur', 'vignette']);
 
   // No list says it.
   await page.keyboard.press('Control+k');
@@ -107,11 +118,13 @@ try {
   said(type === 1, `its figures are in the panel's own type (${type} in all)`);
   said(apart === 0, `each slider stands on one line between its name and its figure (${apart} do not)`);
   const ofFlowers = [await rows(), await drawn.locator('#mg-backdrop-palette').count()];
+  await sliders(drawn, ['Density', 'Speed', 'Wind']);
   await drawn.mouse.move(2, 2);
   await pictures.look(drawn, 'backdrop-controls', { clip: await drawn.locator(panel).boundingBox(), mask: ['canvas', '.mg-backdrop-figures'] });
   await pick(drawn, 'scene', 'Bubbles');
   const swapped = await until(drawn, async () => (await stats()).scene === 'bubbles');
   const ofBubbles = [await rows(), await drawn.locator('#mg-backdrop-palette').count()];
+  await sliders(drawn, ['Density', 'Speed', 'Hue']);
   said(swapped && ofFlowers.join() === 'density speed wind,1' && ofBubbles.join() === 'density speed hue,0', `another scene is drawn at once, and what is offered goes by it (${ofFlowers[0]} with a palette; ${ofBubbles[0]} with none)`);
   // It is drawn at the app's tier, always: the panel offers none.
   said((await drawn.locator(`${panel} #mg-backdrop-tier`).count()) === 0 && !/tier/i.test(await drawn.locator(panel).innerText()), 'it offers no tier');

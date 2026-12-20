@@ -48,7 +48,7 @@ function ControlView({ panel, control }: { panel: ImmediatePanel; control: Contr
       return (
         <label class="mg-control mg-slider" style={{ '--fill': fill }} {...tooltip('Double-click to reset')}>
           <span class="mg-label">{label}</span>
-          <output class="mg-control-value">{shown(value as number, step)}</output>
+          <span class="mg-control-value" aria-hidden="true">{shown(value as number, step)}</span>
           <input
             type="range"
             min={min}
