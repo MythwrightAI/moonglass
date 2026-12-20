@@ -224,6 +224,7 @@
 }
 
 .mg-code-under {
+  margin-left: var(--mg-code-inset, 0px);
   position: absolute;
   bottom: 1px;
   height: 0;
