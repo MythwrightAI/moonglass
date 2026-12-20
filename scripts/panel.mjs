@@ -5,6 +5,7 @@
 //                                                     --drawn a picture of its own with a point that is dragged, or
 //                                                     with --app a whole app (docs/first-app.md); --to names the folder
 //   node scripts/panel.mjs look <folder>              pictures of its every state, and what is wrong with it, in seconds
+//   node scripts/panel.mjs play <folder> [--changed paths...]   play the checks in plays.json (docs/play.md)
 //   node scripts/panel.mjs bench <folder>             the same states in a browser, drawn again as the code is changed
 //   node scripts/panel.mjs build <folder> --out f.js   one module a running app takes in (`takePart`), its styles in it
 //   node scripts/panel.mjs page <folder> --out f.html  a whole app as one page with everything in it
@@ -100,6 +101,11 @@ function told(looked) {
 }
 
 if (what === 'new') made(named, resolve(after('--to') ?? join(after('--in') ?? 'panels', named ?? '')), rest.includes('--app') ? 'app' : rest.includes('--drawn') ? 'drawn' : 'list');
+else if (what === 'play') {
+  const { play } = await import('./bench/play.mjs');
+  try { process.exitCode = await play(resolve(named ?? '.'), rest); }
+  catch (error) { fail(error.message); }
+}
 else if (what === 'look' && existsSync(join(resolve(named ?? '.'), 'main.tsx'))) {
   const { looked } = await import('./bench/app.mjs');
   const began = performance.now();
@@ -146,4 +152,4 @@ else if (what === 'look' && existsSync(join(resolve(named ?? '.'), 'main.tsx')))
   const there = await kept(folderOf(named));
   if (there) await fetch(`${there}/stop`).catch(() => {});
   console.log(there ? 'stopped' : 'there was none');
-} else fail('panel.mjs new <name> [--drawn | --app] [--in folder | --to folder] | look <folder> | bench <folder> | build <folder> --out file.js | page <folder> --out file.html | stop <folder>');
+} else fail('panel.mjs new <name> [--drawn | --app] [--in folder | --to folder] | look <folder> | play <folder> [--changed paths...] | bench <folder> | build <folder> --out file.js | page <folder> --out file.html | stop <folder>');

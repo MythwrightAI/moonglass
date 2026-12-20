@@ -78,4 +78,6 @@ and the arrows. Letters alone, and `Alt` or `Mod+Shift` with a letter, are yours
 [own-parts.md](own-parts.md) is the page for that, with a bench that shows its every state. What stands in for something
 real (a device, a service, a server) goes in a file named as a stand-in, behind a function the app is given.
 
+Check what works with [panel.mjs play](play.md). Each play gets its own page and a time limit.
+
 The whole of the kit is [parts.md](parts.md), 2,500 lines: look a part up there by its name, and do not read it through.

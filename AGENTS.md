@@ -549,6 +549,7 @@ moving only while something runs; the panel of what runs with how much it takes,
 by the keys, Esc and a press again, the app's details; still at flat and with motion off; the shot `background-panel`),
 `node test/bench.mjs` (the bench for parts of one's own, 0181: a new panel with nothing wrong as it comes, nine faults each
 told by its name and where it is seen, a look in under 5 s, its code drawn anew as it is saved with what it holds kept),
+`node test/play.mjs` (two plays needing each other, separate data and addresses, a scripted agent, timing alone, changed paths and two deadlines),
 `node test/firstapp.mjs` (a first app made by one command: nothing wrong as it comes, its keys, Undo, kept and saved, the
 states it names pictured, no words under 12 px, a key of the kit's taken told once, `not-typing` leaving a button its Space),
 `node test/pressed.mjs` (a press ending on what it began on, though the lines under it are drawn anew: menus, tables, cards),
