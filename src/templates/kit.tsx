@@ -13,7 +13,7 @@ import { keysOf } from '../core/commands.ts';
 import { groupOf } from '../core/dock.ts';
 import { focusLater, typesText, usesPress } from '../core/keyboard.ts';
 import { keptStore } from '../core/kept.ts';
-import type { TemplateInfo, TemplateLayout, TemplateOptions } from '../core/templates.ts';
+import type { PanelInfo, TemplateInfo, TemplateLayout, TemplateOptions } from '../core/templates.ts';
 import { layoutOf, optionsOf, readLayout, startingDock } from '../core/templates.ts';
 import { openedStop, hearOpeners, pressedAgain } from '../preact/opener.ts';
 import type { Tier } from '../core/tiers.ts';
@@ -75,6 +75,8 @@ export interface TemplateHandle<O extends TemplateOptions = TemplateOptions> {
 }
 
 export interface MountOptions {
+  /** Defaults to Window and “Show or hide …”. The label changes only the menu line. */
+  panelMenu?: { name?: string; label?: (panel: PanelInfo) => string };
   options?: unknown;
   /** A layout to start with, over the one kept. */
   layout?: unknown;
@@ -167,12 +169,14 @@ export function mountTemplate<O extends TemplateOptions>(template: Template<O>, 
   const parts = template.parts(app, options, kit);
 
   // The panels: each shown or hidden by Alt and its number, and opened from the palette.
-  const windowItems: string[] = [];
+  const panelItems: string[] = [];
+  const labels = new Map<string, string>();
   template.panels.forEach((panel, i) => {
+    if (mount.panelMenu?.label) labels.set(`panel.${panel.id}`, mount.panelMenu.label(panel));
     app.commands.add({ id: `panel.${panel.id}`, name: `Show or hide ${panel.title}`, run: () => app.toggleView(panel.id) });
     app.commands.add({ id: `view.open.${panel.id}`, name: `Open view: ${panel.title}`, run: () => app.openView(panel.id), paletteOnly: true });
     if (i < 9) bind({ [`alt+${i + 1}`]: `panel.${panel.id}` });
-    windowItems.push(`panel.${panel.id}`);
+    panelItems.push(`panel.${panel.id}`);
   });
   app.commands.add({ id: 'layout.reset', name: 'Reset the layout', run: () => handle.reset() });
   app.commands.add({
@@ -187,7 +191,7 @@ export function mountTemplate<O extends TemplateOptions>(template: Template<O>, 
   bind({ 'mod+k': 'palette.open', 'alt+0': 'layout.reset', 'alt+t': 'look.tier' });
 
   // Commands the agent added as labels: listed and keyed as any other, saying they are labels when used.
-  const menus = parts.menus.map((one) => ({ ...one, items: [...one.items] }));
+  const menus: FrameMenu[] = parts.menus.map((one) => ({ ...one, items: [...one.items] }));
   for (const extra of options.commands ?? []) {
     const id = `label.${slug(extra.name)}`;
     app.commands.add({ id, name: extra.name, run: () => words.say(`${extra.name}: a label in this prototype; it does nothing yet.`), paletteOnly: !extra.key });
@@ -195,12 +199,14 @@ export function mountTemplate<O extends TemplateOptions>(template: Template<O>, 
     const into = menus.find((one) => one.name.toLowerCase() === (extra.menu ?? '').toLowerCase()) ?? (extra.menu ? (menus.push({ name: extra.menu, items: [] }), menus.at(-1)!) : menus.at(-1));
     into?.items.push(id);
   }
-  // The look switch's three in the template's View menu, or one of the kit's before Window where it has none.
+  // Keep all look commands together, creating View if the template has none.
   const looks = (['dark', 'light', 'system'] as const).map(appearanceCommand);
+  looks.push('look.tier');
   const viewMenu = menus.find((one) => one.name === 'View');
   if (viewMenu) viewMenu.items.push('-', ...looks);
   else menus.push({ name: 'View', items: looks });
-  menus.push({ name: 'Window', items: [...windowItems, '-', 'layout.reset', 'look.tier'] }, { name: 'Help', items: ['help.shortcuts', 'palette.open'] });
+  menus.push({ name: mount.panelMenu?.name ?? 'Window', items: [...panelItems, '-', 'layout.reset'], labels });
+  menus.push({ name: 'Help', items: ['help.shortcuts', 'palette.open'] });
 
   const heard = new Set<(layout: TemplateLayout) => void>();
   const framed = window.parent !== window;
@@ -263,7 +269,7 @@ export function mountTemplate<O extends TemplateOptions>(template: Template<O>, 
   return handle;
 }
 
-function Frame<O extends TemplateOptions>({ template, options, parts, menus, app, words }: { template: Template<O>; options: O; parts: Parts; menus: Menu[]; app: MoonGlass; words: Words }) {
+function Frame<O extends TemplateOptions>({ template, options, parts, menus, app, words }: { template: Template<O>; options: O; parts: Parts; menus: FrameMenu[]; app: MoonGlass; words: Words }) {
   const { tools: Tools, options: Options, bar: Bar } = parts;
   return (
     <div class="tpl" data-template={template.id}>
@@ -317,8 +323,10 @@ function Said({ words }: { words: Words }) {
   );
 }
 
+type FrameMenu = Menu & { labels?: Map<string, string> };
+
 /** The bar's menus: each opens a list of its commands with their keys; the arrows move in it, Esc closes it. */
-function MenuBar({ app, menus }: { app: MoonGlass; menus: Menu[] }) {
+function MenuBar({ app, menus }: { app: MoonGlass; menus: FrameMenu[] }) {
   useHeard((heard) => app.commands.listen(heard));
   useHeard((heard) => app.listen(heard));
   useHeard((heard) => app.settingValues.listen(heard));
@@ -394,7 +402,7 @@ function MenuBar({ app, menus }: { app: MoonGlass; menus: Menu[] }) {
                     }}
                   >
                     <span class="tpl-menu-check">{checked ? '✓' : ''}</span>
-                    <span class="tpl-menu-label">{command.name}</span>
+                    <span class="tpl-menu-label">{menu.labels?.get(id) ?? command.name}</span>
                     <kbd>{keysOf(bindings, id, mac)[0] ?? ''}</kbd>
                   </button>
                 );

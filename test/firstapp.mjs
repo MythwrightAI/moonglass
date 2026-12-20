@@ -45,6 +45,7 @@ try {
   said(unkeyed.code === 1 && /warned of: Items: its rows can be pressed and have no rowKey/.test(unkeyed.out), 'a table whose rows may be pressed and have no key is told');
 
   const out = join(OUT, 'dist/index.html');
+  writeFileSync(join(folder, 'main.tsx'), main.replace("getElementById('root')!);", "getElementById('root')!, { panelMenu: { name: 'Widgets', label: panel => panel.title } });"));
   const one = await panel('page', folder, '--out', out);
   const html = readFileSync(out, 'utf8');
   said(one.code === 0 && !/<link|<script[^>]+src=/.test(html), `one page is written with everything in it (${Math.round(html.length / 1024)} KB)`);
@@ -59,6 +60,16 @@ try {
   await page.goto(home);
   const rows = (where) => where.locator('.mg-row:not(.mg-band)');
   await rows(page).first().waitFor();
+  const widgets = page.locator('.tpl-menu-name', { hasText: /^Widgets$/ });
+  await widgets.click({ timeout: 3000 });
+  const lines = page.getByRole('menuitemcheckbox');
+  const titles = await lines.locator('.tpl-menu-label').allTextContents();
+  const command = await page.evaluate(() => window.app.commands.get('panel.levels').name);
+  said(titles.join(', ') === 'Items, One item, Levels' && command === 'Show or hide Levels', 'Widgets shows titles alone and keeps Show or hide Levels for the palette and keys');
+  await lines.last().click();
+  await widgets.click();
+  said(await lines.last().getAttribute('aria-checked') === 'false', 'pressing Levels clears its check in Widgets');
+  await lines.last().click();
   // As it comes no words are under 12 px; a dense app lowers the least by a token.
   const least = () => page.evaluate(() => Math.min(...[...document.querySelectorAll('body *')].filter((one) => one.checkVisibility() && [...one.childNodes].some((node) => node.nodeType === 3 && node.textContent.trim())).map((one) => parseFloat(getComputedStyle(one).fontSize))));
   const usual = await least();

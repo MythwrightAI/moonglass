@@ -233,6 +233,15 @@ A template is its data (`info.ts`: panels, dock, defaults) and its `parts(app, o
 commands, keys and menus. An app's own is mounted the same way, with no registry: `mountTemplate(yours, root)`. One that is to
 ship with the kit copies the shape of the five, and comes with a browser check and shots.
 
+To call the panel menu Widgets and show just the panel titles beside their checks, pass `panelMenu` when mounting.
+
+```ts
+mountTemplate(yours, root, { panelMenu: { name: 'Widgets', label: panel => panel.title } });
+```
+
+Omit `name` to keep Window or `label` to keep “Show or hide …”. The palette and shortcut list always use the full
+command name. Reset the layout stays below the panels. View holds Next look tier (Alt+T) with the other look commands.
+
 ## The next ones worth having
 
 - **DAW**: tracks of clips and MIDI regions on a beat grid, a piano roll, a mixer of channel strips, transport with

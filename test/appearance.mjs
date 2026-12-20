@@ -45,6 +45,9 @@ try {
   await page.waitForSelector('.tpl');
 
   // Fresh: the system look, following the system, live.
+  const panels = await menuOf(page, 'Window');
+  said(panels[0].name.startsWith('Show or hide ') && panels.at(-1).name === 'Reset the layout', 'Window keeps descriptive panel lines and ends with Reset the layout');
+  await shut(page);
   const fresh = await rootOf(page);
   said(fresh.theme === 'system' && fresh.light && fresh.ground > 0.9, `a template opened fresh is in the system look, light as the system is (${JSON.stringify(fresh)})`);
   await page.emulateMedia({ colorScheme: 'dark' });
@@ -55,6 +58,7 @@ try {
 
   // The View menu: Dark, Light, Follow the system, the one chosen checked.
   const view = await menuOf(page, 'View');
+  said(view.some((one) => one.name.startsWith('Next look tier')), 'View offers Next look tier beside the look choices');
   const looks = view.filter((one) => one.role === 'menuitemradio');
   said(looks.map((one) => one.name).join(', ') === 'Theme: dark, Theme: light, Theme: follow the system' && looks.map((one) => one.checked).join(',') === 'false,false,true', `the View menu offers the three, Follow the system checked (${JSON.stringify(looks)})`);
   await page.click('.tpl-menu-item:has-text("Theme: dark")');
