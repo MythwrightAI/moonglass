@@ -61,13 +61,11 @@ async function reopen(page, [id, closed, active, sizing], other) {
   assert.notDeepEqual(await layout(page), expected);
   await apply(page, json);
   const report = await rendered(page, expected.dock);
-  // The old reader already dropped previous-tab history. Pin just those two differences.
+  // What was shown before the tab that is comes back with the rest.
   const history = id === 'video-editor' ? expected.dock.root.first.first : id === 'image-editor' ? expected.dock.root.second.first : null;
   if (history) {
     assert.equal(history.active, active);
     assert.deepEqual(history.shown, [id === 'video-editor' ? 'media' : 'adjustments']);
-    console.log(id, 'reader dropped shown', history.shown);
-    delete history.shown;
   }
   assert.deepEqual(await layout(page), expected);
   const exported = JSON.stringify(await layout(page));

@@ -230,7 +230,9 @@ export function readLayout(given: unknown, template: string, panels: readonly st
       }
       const tabs = one.tabs as string[];
       const active = typeof one.active === 'string' && tabs.includes(one.active) ? one.active : (tabs[0] ?? null);
-      return { kind: 'group', id: one.id, tabs: [...tabs], active };
+      // What was shown before the tab that is: closing that one goes back to it, also in a layout that was kept.
+      const shown = Array.isArray(one.shown) ? (one.shown as unknown[]).filter((tab): tab is string => typeof tab === 'string' && tabs.includes(tab)) : [];
+      return { kind: 'group', id: one.id, tabs: [...tabs], active, ...(shown.length ? { shown } : {}) };
     }
     if (one.kind === 'split') {
       if (one.dir !== 'row' && one.dir !== 'column') throw new Error(`The split "${one.id}" is a row or a column.`);

@@ -64,3 +64,36 @@ test('a moved panel whose neighbour disappears returns to its starting home, the
   assert.deepEqual(back.root, move(start, 'format', 'main', 'center').root);
   assert.equal(groupOf(open(gone, 'chart').root, 'chart')?.id, 'main');
 });
+
+test('however a dock is used, its layout is read back as it was written', async () => {
+  const { layoutOf, readLayout, startingDock } = await import('../src/core/templates.ts');
+  const { activate, close, groupOf, open, views } = await import('../src/core/dock.ts');
+  const all = Object.values(await import('../src/templates/image/info.ts')) as unknown[];
+  const info = all.find((one) => (one as { id?: string } | null)?.id === 'image-editor') as Parameters<typeof startingDock>[0];
+  const ids = info.panels.map((one) => one.id);
+  const start = startingDock(info, info.defaults);
+  let seed = 1;
+  const any = (n: number): number => {
+    seed = (seed * 48271) % 2147483647;
+    return seed % n;
+  };
+  for (let walk = 0; walk < 400; walk += 1) {
+    let now = start;
+    const did: string[] = [];
+    for (let step = 0; step < 6; step += 1) {
+      const panel = info.panels[any(ids.length)]!;
+      if (!groupOf(now.root, panel.id)) {
+        now = open(now, panel.id, panel.home, start.root);
+        did.push(`open ${panel.id}`);
+      } else if (any(3)) {
+        now = activate(now, panel.id);
+        did.push(`show ${panel.id}`);
+      } else if (views(now.root).length > 1) {
+        now = close(now, panel.id);
+        did.push(`close ${panel.id}`);
+      }
+      const written = layoutOf(info.id, now);
+      assert.deepEqual(layoutOf(info.id, readLayout(written, info.id, ids)), written, did.join(', '));
+    }
+  }
+});
