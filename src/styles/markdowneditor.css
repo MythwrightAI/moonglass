@@ -16,7 +16,8 @@
 
 .mg-mdedit-bar {
   display: flex;
-  gap: 10px;
+  flex-wrap: wrap;
+  gap: 2px 10px;
   align-items: center;
   min-width: 0;
   padding: 2px 6px 2px 4px;
@@ -24,8 +25,25 @@
 }
 
 .mg-mdedit-tools {
-  flex: 1 1 0;
-  min-width: 0;
+  /* Leave room for ¶, the gap and More even when the view switch needs another line. */
+  flex: 1 0 calc(37px + 26px * var(--mg-tall));
+  container-type: inline-size;
+}
+
+.mg-mdedit[data-narrow] .mg-mdedit-bar {
+  column-gap: 4px;
+}
+
+.mg-mdedit[data-narrow] .mg-mdedit-count {
+  display: none;
+}
+
+/* Where the menu fits to the left of More, open it that way. */
+@container (min-width: 230px) {
+  .mg-mdedit-tools .mg-composer-more-menu {
+    right: 0;
+    left: auto;
+  }
 }
 
 .mg-mdedit[data-view='read'] .mg-mdedit-said {
@@ -39,6 +57,12 @@
   font-size: calc(12px * var(--mg-size));
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
+}
+
+.mg-mdedit-said {
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 
 .mg-mdedit-said:empty {

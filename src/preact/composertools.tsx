@@ -95,7 +95,12 @@ const KINDS_WIDTH = 36;
  * The row of formatting buttons over a composer: bold, italic, a link, code, a quote and lists.
  * @helper
  */
-export function ComposerTools({ tools: given, groups, use, disabled, kinds, kind = null, onKind, look }: ComposerToolsProps) {
+export function ComposerTools(props: ComposerToolsProps) {
+  return <ToolRow {...props} />;
+}
+
+/** A document shares its row with the view switch, so even the last tools may have to fold. */
+export function ToolRow({ foldAll, tools: given, groups, use, disabled, kinds, kind = null, onKind, look }: ComposerToolsProps & { foldAll?: boolean }) {
   const boxed = look === 'box';
   const tools = groups ? groups.flat() : (given ?? []);
   const row = useRef<HTMLDivElement>(null);
@@ -111,7 +116,7 @@ export function ComposerTools({ tools: given, groups, use, disabled, kinds, kind
     const element = row.current;
     if (!element) return;
     const measure = () => {
-      const tool = element.querySelector<HTMLElement>('.mg-composer-tool');
+      const tool = element.querySelector<HTMLElement>('.mg-composer-tool:not(.mg-composer-lines)');
       if (tool) setWidth(tool.getBoundingClientRect().width / (element.dataset.snug === undefined ? 1 : SNUG_TOOL) + 1);
       setRoom(element.clientWidth);
     };
@@ -122,7 +127,8 @@ export function ComposerTools({ tools: given, groups, use, disabled, kinds, kind
   }, []);
   const runs = groups ?? [tools];
   const extra = (kinds?.length ? KINDS_WIDTH + 1 : 0) + Math.max(0, runs.filter((one) => one.length).length - 1) * RULE;
-  const { snug, kept, dropped } = boxed ? foldRow(tools, FORMAT_DROPS, room, width, extra) : { snug: false, ...foldTools(tools, FORMAT_DROPS, room - extra, width, width) };
+  const drops = foldAll ? [...FORMAT_DROPS, ...tools.slice().reverse()] : FORMAT_DROPS;
+  const { snug, kept, dropped } = boxed ? foldRow(tools, FORMAT_DROPS, room, width, extra) : { snug: false, ...foldTools(tools, drops, room - extra, width, width) };
   const named = (tool: FormatTool) => (boxed ? barSaid(tool) : FORMAT_SAID[tool].name);
   useLayoutEffect(() => {
     if (open) focusOpened(list.current, '[role="menuitem"]');

@@ -3,7 +3,7 @@
 // an empty item, a numbered one counting on; a heading from ¶; a task ticked where it is read ticked in the words; Write, Both
 // and Read by a press and the arrows; one over the other in a narrow room.
 //
-//   node test/markdowneditor.mjs [address] [--accept]   the address defaults to http://127.0.0.1:7791 (./serve first)
+//   node test/markdowneditor.mjs [address] [--accept] [--narrow-shot]   the address defaults to http://127.0.0.1:7791 (./serve first)
 
 import { baselines } from '../src/check/baseline.mjs';
 import { launch, reporter, viewOpened, waitForBadge } from '../src/check/browser.mjs';
@@ -124,6 +124,35 @@ try {
     return { under: reads.top >= box.bottom - 1, wide: Math.abs(reads.width - box.width) < 2 };
   });
   said(narrow.under && narrow.wide, 'in a narrow room how they read stands under the words');
+  // Leave the demo window wide while the editor itself shrinks.
+  const resize = (width) => editor.evaluate(async (box, width) => {
+    box.style.width = width;
+    await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+  }, width);
+  const more = editor.locator('.mg-composer-more');
+  const counter = editor.locator('.mg-mdedit-count');
+  await resize('600px');
+  said(await counter.isHidden() && await more.isHidden(), 'the count goes before any formatting tools fold');
+  await resize('300px');
+  const fits = await editor.locator('.mg-mdedit-bar').evaluate((bar) => {
+    const buttons = [...bar.querySelectorAll('.mg-composer-tool, .mg-mdedit-said, .mg-segmented')].map((one) => one.getBoundingClientRect());
+    return buttons.at(-1).top < buttons[0].bottom && buttons.every((a, i) => a.right <= bar.getBoundingClientRect().right && buttons.slice(i + 1).every((b) => a.right <= b.left || a.bottom <= b.top || b.bottom <= a.top));
+  });
+  said(fits && await counter.isHidden() && await more.isVisible(), 'at 300 px the tools, save status and view switch fit without overlap');
+  if (process.argv.includes('--narrow-shot')) await editor.screenshot({ path: 'dist/markdown-bar.png' });
+  if (fits && await more.isVisible()) {
+    await more.click();
+    const menu = editor.locator('.mg-composer-more-menu');
+    await menu.locator('[role="menuitem"]:focus').waitFor();
+    if (process.argv.includes('--narrow-shot')) await editor.screenshot({ path: 'dist/markdown-narrow.png' });
+    const panel = await editor.boundingBox();
+    const popup = await menu.boundingBox();
+    said(popup.x >= panel.x && popup.x + popup.width <= panel.x + panel.width, 'the folded tools open within the panel');
+    await menu.getByText('Link', { exact: true }).click();
+    said((await value()).includes('](https://)'), 'Link still works from More formatting');
+  }
+  await resize('');
+  said(await counter.isVisible() && await more.isHidden(), 'widening the editor restores the count and tools');
   said(errors.length === 0, `no page errors (${errors.join('; ') || 'none'})`);
 } catch (error) {
   said(false, error.message.split('\n')[0]);

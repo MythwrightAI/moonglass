@@ -12,7 +12,7 @@ import type { FormatTool, Written } from '../core/format.ts';
 import { formatWritten } from '../core/format.ts';
 import { changedPart, lineKindAt, listGoesOn, taskTicked, wordsIn } from '../core/markdownwrite.ts';
 import type { LineKindOffer } from './composertools.tsx';
-import { ComposerTools, toolOfPress } from './composertools.tsx';
+import { ToolRow, toolOfPress } from './composertools.tsx';
 import type { ProseProps } from './prose.tsx';
 import { Prose } from './prose.tsx';
 import { Segmented } from './tabstrip.tsx';
@@ -125,7 +125,7 @@ export function MarkdownEditor({ label, value, onChange, said, view: given, onVi
         {view !== 'read' && (
           // A press on a tool leaves the keyboard and what is chosen in the words.
           <div class="mg-mdedit-tools" onMouseDown={(event) => (event.target as Element).closest('.mg-composer-tool') && event.preventDefault()}>
-            <ComposerTools groups={groups} use={use} disabled={!onChange} kinds={kinds} kind={kind} onKind={(one) => use(one as FormatTool)} />
+            <ToolRow foldAll groups={groups} use={use} disabled={!onChange} kinds={kinds} kind={kind} onKind={(one) => use(one as FormatTool)} />
           </div>
         )}
         <span class="mg-mdedit-said" role="status">

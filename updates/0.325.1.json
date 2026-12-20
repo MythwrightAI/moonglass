@@ -1,0 +1,11 @@
+{
+  "version": "0.325.1",
+  "changes": [{
+    "id": "markdown-narrow",
+    "kind": "choice",
+    "says": "MarkdownEditor hides the count in narrow panels and lets every formatting tool fold under More.",
+    "decide": "Check the editor at your smallest panel width and restore any tools you hid to avoid overlap.",
+    "kept": ["kept/markdown-narrow.tsx"],
+    "typescript": { "find": { "words": ["<MarkdownEditor"], "in": ["tsx", "jsx"] } }
+  }]
+}
