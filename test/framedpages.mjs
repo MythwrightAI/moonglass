@@ -8,6 +8,7 @@
 //
 //   node test/framedpages.mjs [address] [--accept]   the address defaults to http://127.0.0.1:7791 (./serve first)
 
+import { TIP_WAIT_MS } from '../src/core/tooltip.ts';
 import { baselines } from '../src/check/baseline.mjs';
 import { launch, reporter, unreachable, viewOpened, waitForBadge } from '../src/check/browser.mjs';
 
@@ -178,6 +179,27 @@ try {
   const alone = await page.evaluate((asking) => ({ chips: [...document.querySelectorAll(`${asking} .mg-composer-chip-name`)].map((one) => one.textContent).join(', '), asked: [...document.querySelectorAll('.mg-dialog')].filter((one) => /Attach \d files/.test(one.textContent)).length }), asking);
   said(before === 0 && after === 'a.txt', `three files asked about before they are taken (${before} taken while asked), the answer keeping ${after}`);
   said(alone.chips === 'a.txt, d.txt' && alone.asked === 0, `one alone taken at once, unasked (${alone.chips})`);
+
+  // Rest on the embedded page, then the same tab with and without room for its name.
+  await page.clock.install();
+  const rest = async (target) => {
+    await target.hover();
+    await page.clock.fastForward(TIP_WAIT_MS);
+    return page.locator('.mg-tip span').allTextContents();
+  };
+  const frame = page.locator(`${shown} iframe`);
+  const overFrame = await rest(frame);
+  said(!overFrame.length && await frame.evaluate((el) => el.getAttribute('aria-label') === 'booth-readings.html' && !el.matches('[title], [data-tip]')), 'the embedded page keeps its accessible name without a tip');
+  const title = page.locator('.mg-tab-title', { hasText: /^Framed pages$/ });
+  const whole = await rest(title);
+  said(!whole.length && await title.evaluate((el) => el.scrollWidth <= el.clientWidth), 'a tab with room for its name shows no tip');
+  await page.mouse.move(0, 0);
+  await title.evaluate((el) => { el.style.maxWidth = '30px'; });
+  const cut = await rest(title);
+  said(cut[0] === 'Framed pages' && await title.evaluate((el) => el.scrollWidth > el.clientWidth), 'a cut tab shows its whole name as a tip');
+  await title.evaluate((el) => el.style.removeProperty('max-width'));
+  await page.locator('.mg-tip').waitFor({ state: 'detached', timeout: 3000 });
+  said(await title.evaluate((el) => el.matches(':hover') && el.scrollWidth <= el.clientWidth), 'the tip goes when the name fits again under the pointer');
 
   said((await unreachable(page)).length === 0, `every command of the demo has a key or the palette (${(await unreachable(page)).join(', ') || 'none left'})`);
   said(errors.length === 0, `no page errors (${errors.join('; ') || 'none'})`);

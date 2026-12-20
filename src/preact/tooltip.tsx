@@ -24,10 +24,14 @@ let drawn = 0;
 /** Things whose tip was a native `title`, and whether it named them for a screen reader too. */
 const TITLED = new WeakMap<Element, { names: boolean }>();
 
+const tabTitle = (thing: HTMLElement) => thing.matches('.mg-tab') ? thing.querySelector<HTMLElement>('.mg-tab-title') : null;
+
 /** What a thing says now, and where it stands; null where it says nothing. */
 function askedOf(thing: HTMLElement): Asked | null {
   const { tip, tipKey, tipSide } = thing.dataset;
   if (!tip || !thing.isConnected) return null;
+  const title = tabTitle(thing);
+  if (title && title.scrollWidth <= title.clientWidth) return null;
   const { left, top, width, height } = thing.getBoundingClientRect();
   return { label: tip, key: tipKey ?? '', box: { left, top, width, height }, prefer: (tipSide as TipSide | undefined) ?? 'below' };
 }
@@ -62,7 +66,12 @@ export function Tips({ wait = TIP_WAIT_MS }: { wait?: number }) {
       adopt(asked);
       if (open) setTip(askedOf(asked));
     });
+    // A tab can gain or lose room even with the pointer still over it.
+    const size = new ResizeObserver(() => {
+      if (asked && open) setTip(askedOf(asked));
+    });
     const leave = () => {
+      size.disconnect();
       if (timer.current) clearTimeout(timer.current);
       watch.disconnect();
       asked = null;
@@ -75,6 +84,8 @@ export function Tips({ wait = TIP_WAIT_MS }: { wait?: number }) {
       leave();
       if (!thing) return;
       asked = thing;
+      const title = tabTitle(thing);
+      if (title) size.observe(title);
       watch.observe(thing, { attributes: true, attributeFilter: ['data-tip', 'data-tip-key', 'data-tip-side', 'title'] });
       timer.current = setTimeout(() => {
         open = true;
@@ -94,7 +105,8 @@ export function Tips({ wait = TIP_WAIT_MS }: { wait?: number }) {
         if (words === null) continue;
         const names = was?.names ?? (!thing.hasAttribute('aria-label') && !thing.hasAttribute('aria-labelledby') && !thing.textContent?.trim());
         TITLED.set(thing, { names });
-        thing.dataset.tip = words;
+        // A frame's title names the embedded document. Keep that name without a tip over the page.
+        if (!(thing instanceof HTMLIFrameElement)) thing.dataset.tip = words;
         thing.removeAttribute('title');
         if (names) thing.setAttribute('aria-label', words);
         return;
