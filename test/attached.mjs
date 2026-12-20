@@ -94,6 +94,15 @@ try {
   // The composer: a file attached opens in the same viewer before it is sent.
   await page.setInputFiles('.demo-attached-composer input[type="file"]', { name: 'route.txt', mimeType: 'text/plain', buffer: Buffer.from('Frame, drivetrain, body, paint check, wheels.') });
   await page.waitForSelector('.demo-attached-composer .mg-composer-chip-open');
+  const within = await page.evaluate(() => {
+    const chip = document.querySelector('.demo-attached-composer .mg-composer-chip');
+    const at = chip.getBoundingClientRect();
+    return [...chip.querySelectorAll('img, .mg-composer-file, .mg-composer-chip-name, .mg-composer-chip-size, button')].every((one) => {
+      const { left, top, right, bottom } = one.getBoundingClientRect();
+      return left >= at.left && top >= at.top && right <= at.right && bottom <= at.bottom;
+    });
+  });
+  said(within, 'a chip holds its picture, its name, its size and its ×, with none of them over the field');
   await page.click('.demo-attached-composer .mg-composer-chip-open');
   await page.waitForSelector('.mg-viewer-text');
   said((await name()) === 'route.txt' && /paint check/.test((await page.locator('.mg-viewer-text').textContent()) ?? ''), 'a file attached in the composer opens in the viewer before it is sent');

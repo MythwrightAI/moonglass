@@ -191,7 +191,8 @@
   font-variant-numeric: tabular-nums;
 }
 
-.mg-composer-chip button {
+/* Its ×, and not the button round its picture and its name, which is as wide as they are (viewer.css). */
+.mg-composer-chip > button:not(.mg-composer-chip-open) {
   display: grid;
   place-items: center;
   flex: 0 0 auto;
@@ -205,14 +206,14 @@
   cursor: pointer;
 }
 
-.mg-composer-chip button:hover,
-.mg-composer-chip button:focus-visible {
+.mg-composer-chip > button:not(.mg-composer-chip-open):hover,
+.mg-composer-chip > button:not(.mg-composer-chip-open):focus-visible {
   color: var(--mg-text);
   background: color-mix(in srgb, var(--mg-text) 12%, transparent);
   outline: none;
 }
 
-.mg-composer-chip button svg {
+.mg-composer-chip > button:not(.mg-composer-chip-open) svg {
   width: 10px;
   height: 10px;
   fill: none;
