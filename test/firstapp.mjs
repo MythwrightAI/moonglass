@@ -26,8 +26,13 @@ try {
   said(looked.code === 0 && /^3 panels, \d+ commands, 3 states$/m.test(looked.out) && /states\.png/.test(looked.out), `as it comes nothing is wrong with it (${looked.out.trim().split('\n').at(-1)})`);
 
   const main = readFileSync(join(folder, 'main.tsx'), 'utf8');
+  // A line of the app's written another way since would leave the app as it was, and the fault never put in.
+  const swapped = (text, from, to) => {
+    if (!text.includes(from)) throw new Error(`the first app no longer says ${JSON.stringify(from)}: write here what it says now`);
+    return text.replace(from, () => to);
+  };
   const fault = async (what, from, to, wanted) => {
-    writeFileSync(join(folder, 'main.tsx'), main.replace(from, () => to));
+    writeFileSync(join(folder, 'main.tsx'), swapped(main, from, to));
     const { code, out } = await panel('look', folder);
     said(code === 1 && wanted.test(out), `${what} is told (${(wanted.exec(out)?.[0] ?? out.slice(0, 300)).replace(/\s+/g, ' ').slice(0, 120)})`);
     writeFileSync(join(folder, 'main.tsx'), main);
@@ -37,15 +42,15 @@ try {
   await fault('code that does not build', "from './work.ts';", "from './works.ts';", /it does not build:\nmain\.tsx:\d+: /);
 
   await fault("a key of the kit's bound to something else", "'alt+n': 'item.add'", "'alt+up': 'item.add'", /warned of: Alt\+Up is a key of the kit's, place\.up .*takes: true/);
-  await fault('a state that cannot be come to', "    return {\n      menus:", "    app.commands.add({ id: 'never', name: 'Never', paletteOnly: true, run: () => {} });\n    work.change([], 'Nothing');\n    return {\n      menus:", /the state “one that is low” was not come to: nothing to press says "Gloves, large"/);
+  await fault('a state that cannot be come to', "    return {\n      dispose: work.dispose,", "    app.commands.add({ id: 'never', name: 'Never', paletteOnly: true, run: () => {} });\n    work.change([], 'Nothing');\n    return {\n      dispose: work.dispose,", /the state “one that is low” was not come to: nothing to press says "Gloves, large"/);
   const panels = readFileSync(join(folder, 'panels.tsx'), 'utf8');
-  writeFileSync(join(folder, 'panels.tsx'), panels.replace(' rowKey={(row) => String(row.id)}', ''));
+  writeFileSync(join(folder, 'panels.tsx'), swapped(panels, ' rowKey={(row) => String(row.id)}', ''));
   const unkeyed = await panel('look', folder);
   writeFileSync(join(folder, 'panels.tsx'), panels);
   said(unkeyed.code === 1 && /warned of: Items: its rows can be pressed and have no rowKey/.test(unkeyed.out), 'a table whose rows may be pressed and have no key is told');
 
   const out = join(OUT, 'dist/index.html');
-  writeFileSync(join(folder, 'main.tsx'), main.replace("getElementById('root')!);", "getElementById('root')!, { panelMenu: { name: 'Widgets', label: panel => panel.title } });"));
+  writeFileSync(join(folder, 'main.tsx'), swapped(main, '{ shared: kept });', "{ shared: kept, panelMenu: { name: 'Widgets', label: panel => panel.title } });"));
   const one = await panel('page', folder, '--out', out);
   const html = readFileSync(out, 'utf8');
   said(one.code === 0 && !/<link|<script[^>]+src=/.test(html), `one page is written with everything in it (${Math.round(html.length / 1024)} KB)`);
