@@ -64,6 +64,7 @@ const app: Template = {
     app.menus.add({ id: 'item', title: 'An item', items: (id) => [{ id: 'remove', label: 'Remove', danger: true, run: () => remove(id) }] });
     if (!kept.lasting) say('What you make here is gone when the page is closed: save it to a file.');
     return {
+      dispose: work.dispose,
       menus: [
         { name: 'File', items: ['file.open', 'file.save'] },
         { name: 'Edit', items: ['edit.undo', 'edit.redo', '-', 'item.add', 'item.remove'] },
@@ -72,5 +73,5 @@ const app: Template = {
   },
 };
 
-const { app: running } = mountTemplate(app, document.getElementById('root')!);
+const { app: running } = mountTemplate(app, document.getElementById('root')!, { shared: kept });
 (window as unknown as { app: typeof running }).app = running; // for the look: it asks which commands no key reaches

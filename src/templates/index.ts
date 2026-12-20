@@ -18,7 +18,7 @@ templates.add(simulation);
 
 export { mountTemplate } from './kit.tsx';
 export { keptStore } from '../core/kept.ts';
-export type { Kept } from '../core/kept.ts';
+export type { Kept, KeptStream, SharedKept } from '../core/kept.ts';
 export type { Kit, Menu, MountOptions, Parts, Template, TemplateHandle } from './kit.tsx';
 export { findTemplates, layoutOf, optionsOf, readLayout, startingDock, thumbnailSvg } from '../core/templates.ts';
 export type { TemplateInfo, TemplateLayout, TemplateOptions } from '../core/templates.ts';

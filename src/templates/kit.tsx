@@ -10,9 +10,9 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { MoonGlass } from '../core/app.ts';
 import type { Binding } from '../core/commands.ts';
 import { keysOf } from '../core/commands.ts';
-import { groupOf } from '../core/dock.ts';
+import { dock, group, groupOf } from '../core/dock.ts';
 import { focusLater, typesText, usesPress } from '../core/keyboard.ts';
-import { keptStore } from '../core/kept.ts';
+import { keptStore, type SharedKept } from '../core/kept.ts';
 import type { PanelInfo, TemplateInfo, TemplateLayout, TemplateOptions } from '../core/templates.ts';
 import { layoutOf, optionsOf, readLayout, startingDock } from '../core/templates.ts';
 import { openedStop, hearOpeners, pressedAgain } from '../preact/opener.ts';
@@ -75,6 +75,9 @@ export interface TemplateHandle<O extends TemplateOptions = TemplateOptions> {
 }
 
 export interface MountOptions {
+  /** Share saved layouts and appearance and offer each panel in its own window.
+   * Use this same store for the work the panels share. */
+  shared?: SharedKept;
   /** Defaults to Window and “Show or hide …”. The label changes only the menu line. */
   panelMenu?: { name?: string; label?: (panel: PanelInfo) => string };
   options?: unknown;
@@ -139,7 +142,9 @@ export function mountTemplate<O extends TemplateOptions>(template: Template<O>, 
   const start = startingDock(template, options);
   const app = new MoonGlass(start);
   const words = new Words();
-  const kept = keptStore();
+  const kept = mount.shared ?? keptStore();
+  const windows = mount.shared && kept.lasting && window.parent === window;
+  const requested = windows && new URL(location.href).searchParams.get('mg-panel');
   const key = `moonglass.template.${template.id}.layout`;
   const panelIds = template.panels.map((one) => one.id);
   const html = document.documentElement;
@@ -150,7 +155,7 @@ export function mountTemplate<O extends TemplateOptions>(template: Template<O>, 
   applyTier(html, options.tier ?? 'reduced', calm);
   // The look switch (decision 0158): dark, light or following the system, the last until the person says, kept for
   // every template of the page's origin where the browser lets it keep anything.
-  const unwear = wearAppearance(app, { theme: () => html.dataset.theme ?? 'system', listen: () => () => {}, kept, keys: APPEARANCE_KEYS });
+  const unwear = wearAppearance(app, { theme: () => html.dataset.theme ?? 'system', listen: () => () => {}, kept: mount.shared ?? { read: kept.read, write: kept.write }, keys: APPEARANCE_KEYS });
   if (options.accent) html.style.setProperty('--mg-accent', options.accent);
   document.title = `${options.title || template.name} · ${template.name}`;
 
@@ -167,6 +172,28 @@ export function mountTemplate<O extends TemplateOptions>(template: Template<O>, 
   app.contexts.add({ id: 'not-typing', name: 'Not typing in a box', depth: 1, applies: (at, press) => !typing(at) && !(press && usesPress(at, press)) });
   const kit: Kit = { say: words.say, bind, code: mount.code };
   const parts = template.parts(app, options, kit);
+
+  const apart = requested && app.views.has(requested) && template.panels.find(panel => panel.id === requested);
+  const saveLayout = !apart && mount.keep !== false;
+  const alone = () => {
+    if (apart && app.views.has(apart.id)) app.setDock(() => dock({ ...group(apart.home, [apart.id]), strip: false }));
+  };
+  if (apart) {
+    document.title = `${apart.title} · ${options.title || template.name}`;
+    alone();
+  } else if (windows) {
+    app.tabLines.add({
+      id: 'window',
+      items: view => panelIds.includes(view) ? [{
+        id: 'apart', label: 'Open in new window',
+        run: () => {
+          const next = new URL(location.href);
+          next.searchParams.set('mg-panel', view);
+          if (!window.open(next, '_blank', 'popup')) words.say('Allow pop-ups for this page to open a panel in a new window.');
+        },
+      }] : [],
+    });
+  }
 
   // The panels: each shown or hidden by Alt and its number, and opened from the palette.
   const panelItems: string[] = [];
@@ -210,9 +237,10 @@ export function mountTemplate<O extends TemplateOptions>(template: Template<O>, 
 
   const heard = new Set<(layout: TemplateLayout) => void>();
   const framed = window.parent !== window;
+  let receiving = false;
   const told = () => {
     const now = layoutOf(template.id, app.dock);
-    if (mount.keep !== false) kept.write(key, JSON.stringify(now));
+    if (saveLayout && !receiving) kept.write(key, JSON.stringify(now));
     for (const one of heard) one(now);
     if (framed) window.parent.postMessage({ type: 'moonglass:layout', template: template.id, layout: now }, '*');
   };
@@ -232,6 +260,7 @@ export function mountTemplate<O extends TemplateOptions>(template: Template<O>, 
       untour();
       unwear();
       unlisten();
+      unshare?.();
       unkeys();
       removeEventListener('message', onMessage);
       parts.dispose?.();
@@ -239,15 +268,30 @@ export function mountTemplate<O extends TemplateOptions>(template: Template<O>, 
       render(null, root);
     },
   };
-  const startWith = mount.layout ?? (mount.keep !== false ? kept.read(key) : null);
-  if (startWith) {
+  const restore = (startWith: unknown) => {
     try {
       handle.apply(startWith);
     } catch (error) {
       console.warn(`${template.id}: the layout kept was not used: ${(error as Error).message}`);
     }
-  }
-  const unlisten = app.listen(told);
+  };
+  const startWith = !apart && (mount.layout ?? (saveLayout ? kept.read(key) : null));
+  if (startWith) restore(startWith);
+  // Even a panel command that opens another view must leave this window on its own panel.
+  const unlisten = app.listen(apart ? () => {
+    const { root } = app.dock;
+    if (root.kind !== 'group' || root.tabs.length !== 1 || root.active !== apart.id || root.strip !== false)
+      alone();
+  } : told);
+  const unshare = (saveLayout ? mount.shared : undefined)?.listen((changed, value) => {
+    if (changed !== key) return;
+    receiving = true;
+    try {
+      restore(value);
+    } finally {
+      receiving = false;
+    }
+  });
   // A page that frames the editor may ask for its layout, or put one back.
   const onMessage = (event: MessageEvent) => {
     const said = event.data as { type?: string; layout?: unknown } | null;
@@ -265,7 +309,14 @@ export function mountTemplate<O extends TemplateOptions>(template: Template<O>, 
   // A guided tour played over the template by the page that frames it, or by this page itself.
   const untour = bridgeTour(TEMPLATE_TOUR_WORD);
   const unkeys = hearKeys(app);
-  render(<Frame template={template} options={options} parts={parts} menus={menus} app={app} words={words} />, root);
+  if (apart) render(
+    <div class="tpl" data-template={template.id}>
+      <div class="tpl-body"><Workbench app={app} density={options.density ?? 'compact'} /></div>
+      <Said words={words} />
+      <Palette app={app} />
+      <ShortcutsSheet app={app} />
+    </div>, root);
+  else render(<Frame template={template} options={options} parts={parts} menus={menus} app={app} words={words} />, root);
   return handle;
 }
 

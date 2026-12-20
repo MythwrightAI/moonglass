@@ -18,5 +18,5 @@ export const info: TemplateInfo = {
   chrome: { bar: true },
   defaults: { title: '__Title__', label: '', viewport: 'beside' },
   // Side by side (`row`) or one over the other (`column`), by a share (`ratio`) or so many pixels (`firstPx`, `secondPx`).
-  dock: () => dock(split('whole', 'row', { secondPx: 380 }, group('main', ['items']), split('side', 'column', { ratio: 0.5 }, group('side', ['one']), group('low', ['levels'])))),
+  dock: () => dock(split('whole', 'row', { secondPx: 380 }, group('main', ['items']), split('stack', 'column', { ratio: 0.5 }, group('side', ['one']), group('low', ['levels'])))),
 };

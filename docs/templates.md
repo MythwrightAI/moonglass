@@ -220,6 +220,35 @@ A template in a frame tells the page round it each change, and answers it:
 Where the browser lets a page keep anything, the layout is kept between visits; in a sandboxed frame it lives as long
 as the page.
 
+## Sharing work between windows
+
+Pass the same store to the frame and to the parts that read and change the work.
+
+```ts
+import { keptStore, mountTemplate } from '../moonglass/src/templates/index.ts';
+
+const shared = keptStore();
+const stop = shared.listen((key, value) => {
+  if (key === 'shop.items') showItems(value);
+});
+const handle = mountTemplate(shop, root, { shared });
+```
+
+On opening, read the initial text with `shared.read('shop.items')`. On a local edit, update the view and call
+`shared.write('shop.items', text)`. Validate incoming text and refresh the view without saving it back.
+Call `stop()` when disposing of the parts. Each write replaces a whole value. Concurrent edits to one key
+need an app's own merge rules.
+
+Full windows share the saved layout and appearance. **Open in new window** on a panel's tab opens the same
+address with `mg-panel` set to its id. That window shares the work and appearance and keeps its single panel
+out of the saved layout. The menu is available on top-level pages with lasting storage.
+
+For a server use `keptStore(stream)`. The app supplies a `KeptStream` with a synchronous `read(key)` of its
+snapshot, `write(key, value, from)` and `listen(heard)` returning an unsubscribe function. Update the snapshot
+before calling `heard(key, value, from)`. Return the sender stamp unchanged so the writing window ignores its
+own messages. In a browser without a stream the store uses local storage events. Where storage is refused
+the work stays in that page alone.
+
 ## In code
 
 ```ts

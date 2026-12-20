@@ -23,6 +23,7 @@ export const appearanceCommand = (one: Appearance | 'next'): string => `look.app
 export interface KeptWords {
   read(key: string): string | null;
   write(key: string, value: string): void;
+  listen?(heard: (key: string, value: string) => void): () => void;
 }
 
 /** The page's own storage where the browser lets the page keep anything, else nothing kept (a frame of no origin). */
@@ -103,6 +104,11 @@ export function wearAppearance(app: MoonGlass, { theme, listen, kept, keys = nul
   undo.push(app.commands.add({ id: appearanceCommand('next'), name: round, paletteOnly: !keys, run: () => app.settingValues.set(APPEARANCE_SETTING, nextAppearance(now(), words.order)) }));
   if (keys) undo.push(app.keymaps.add({ id: 'moonglass.appearance', bindings: [{ keys, command: appearanceCommand('next'), context: 'anywhere', layer: 'builtin' }] }));
   let worn: Appearance = now();
+  if (store?.listen) undo.push(store.listen((key, value) => {
+    if (key !== APPEARANCE_KEY || appearanceOf(value) !== value) return;
+    worn = appearanceOf(value);
+    app.settingValues.set(APPEARANCE_SETTING, worn);
+  }));
   const wear = () => {
     const appearance = now();
     if (appearance !== worn) {

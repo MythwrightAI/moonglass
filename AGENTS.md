@@ -57,7 +57,7 @@ its press, the label off the content, RUPTURE, nothing on the reduced
 tier; `--shots`), `node test/drawer.mjs` (the demo's and the starter's menus: opened and closed by key and pointer, the
 keyboard's way in and back, Tab kept inside, a click on the scrim never falling through, instant with reduced motion,
 solid at flat), `node test/tiers.mjs` (the tier key in six copies at once: auto settles without a flash of full, and
-`t` holds), `node test/templates.mjs` (each editor template's interactions by key and pointer, its menus, a panel's
+`t` holds), `node test/shared.mjs` (the first app in two windows and a panel opened alone, selection, edits, appearance and layout), `node test/templates.mjs` (each editor template's interactions by key and pointer, its menus, a panel's
 key, the layout's round trip and the flat tier; `--shots` writes their shots), `node test/gallery.mjs` (the templates' gallery beside each template's own page at the gallery's three widths: a row's
 cards as tall as each other, each picture filling its card, each group drawn where the page draws it to the pixel, and
 the page at 800 and 420 px inside the window; the shot `templates-gallery-two`), `node test/sandboxed.mjs` (each

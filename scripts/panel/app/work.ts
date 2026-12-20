@@ -32,6 +32,7 @@ export function itemsRead(text: string): Item[] | string {
 }
 
 const KEY = '__name__.items';
+const CHOSEN = '__name__.chosen';
 
 export class Work {
   /** The item open beside the list. */
@@ -40,12 +41,28 @@ export class Work {
   private readonly store: Kept;
   private heard = new Set<() => void>();
 
+  readonly dispose: () => void;
+
   constructor(store: Kept) {
     this.store = store;
     const was = store.read(KEY);
     const read = was ? itemsRead(was) : FIRST;
     this.steps = new History<readonly Item[]>(typeof read === 'string' ? FIRST : read);
-    this.chosen = this.items[0]?.id ?? null;
+    this.chosen = store.read(CHOSEN);
+    if (!this.one) this.chosen = this.items[0]?.id ?? null;
+    this.dispose = store.listen?.((key, value) => {
+      if (key === CHOSEN && (!value || this.items.some(item => item.id === value))) {
+        this.chosen = value || null;
+        this.tell();
+      }
+      if (key !== KEY) return;
+      const items = itemsRead(value);
+      if (typeof items === 'string') return;
+      // Undo must never put an older window's snapshot back over a newer edit.
+      this.steps = new History<readonly Item[]>(items);
+      if (!this.one) this.chosen = items[0]?.id ?? null;
+      this.tell();
+    }) ?? (() => {});
   }
 
   get items(): readonly Item[] {
@@ -60,13 +77,14 @@ export class Work {
 
   choose(id: string | null): void {
     this.chosen = id;
+    this.store.write(CHOSEN, id ?? '');
     this.tell();
   }
 
   /** The items as they are to be, and what was done, as Undo says it. */
   change(items: readonly Item[], what: string): void {
     this.steps.push(items, what);
-    this.tell();
+    this.save();
   }
 
   set(id: string, next: Partial<Item>, what = 'Change an item'): void {
@@ -86,12 +104,17 @@ export class Work {
   /** Whether there was a step to go back (or on) to. */
   undo(back = true): boolean {
     const went = back ? this.steps.undo() : this.steps.redo();
-    this.tell();
+    if (went) this.save();
     return went !== null;
   }
 
-  private tell(): void {
+  private save(): void {
+    if (!this.one) this.chosen = this.items[0]?.id ?? null;
     this.store.write(KEY, JSON.stringify(this.items));
+    this.choose(this.chosen);
+  }
+
+  private tell(): void {
     for (const one of this.heard) one();
   }
 }
