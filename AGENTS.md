@@ -94,7 +94,8 @@ Collapse all, Pinned and Recents, moves by Alt and the arrows and by a drag, col
 `on` and `off`, with the system's reduced motion emulated), `node test/glides.mjs` (the chosen one's mark gliding
 in the tab strip, a dialog's sections and the view tabs, at once on first paint and with calm motion; the keyboard
 drawn on the sections' mark and gliding with it by ↓, at once with reduced motion, a ring at flat), `node
-test/focusglow.mjs` (keyboard focus as a glow: everything Tab reaches on the demo glowing or with a mark of its own,
+test/pointers.mjs` (the hand over controls in the demo and starter, closed while carrying a tab or outline row),
+`node test/focusglow.mjs` (keyboard focus as a glow: everything Tab reaches on the demo glowing or with a mark of its own,
 none left as at rest, a shadow of its own kept with the glow; a plain ring at flat and in forced colours; a plain ring and no
 blur round a canvas that draws, the glow round a picture's; the glow in a light look; a button pointed at with a soft light in the app's accent and no line, a primary one brighter alone), `node test/places.mjs` (the Dealers: a dealer and an order in the same tab under a breadcrumb, Back and Forward by keys
 and the browser's, each place shown again as it was left, the question before unsaved notes go, an address opened,

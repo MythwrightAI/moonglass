@@ -1,0 +1,11 @@
+{
+  "version": "0.322.1",
+  "changes": [
+    {
+      "id": "tab-outline-pointer",
+      "kind": "looks",
+      "says": "Dock tabs and outline rows show a pointing hand on hover and a closed hand while dragged.",
+      "typescript": { "find": { "whole": true } }
+    }
+  ]
+}

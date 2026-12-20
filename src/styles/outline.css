@@ -120,7 +120,7 @@
   color: var(--mg-outline-ink, var(--mg-text));
   font-size: calc(13px * var(--mg-size));
   outline: none;
-  cursor: default;
+  cursor: pointer;
   user-select: none;
 }
 
@@ -196,6 +196,11 @@
 .mg-outline-line.is-small {
   height: calc(var(--mg-outline-small-height, 26px) * var(--mg-tall));
   font-size: calc(var(--mg-outline-small-size, 12.5px) * var(--mg-size));
+}
+
+.mg-outline-tree:has(> .mg-outline-dragged),
+.mg-outline-tree:has(> .mg-outline-dragged) * {
+  cursor: grabbing !important;
 }
 
 .mg-outline-dragged {
