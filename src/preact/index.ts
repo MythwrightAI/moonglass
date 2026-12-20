@@ -433,3 +433,6 @@ export { ModelStage } from './modelstage.tsx';
 export type { ModelStageProps } from './modelstage.tsx';
 export { figureSaid, floorOf, modelSizeSaid, wholeDistance } from '../core/model.ts';
 export type { ModelShown } from '../core/model.ts';
+export { SessionList } from './sessions.tsx';
+export type { SessionListProps } from './sessions.tsx';
+export type { ChatSession, SessionSource } from '../core/sessions.ts';

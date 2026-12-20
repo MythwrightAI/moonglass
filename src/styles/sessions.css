@@ -1,0 +1,94 @@
+.mg-sessions {
+  display: flex;
+  height: 100%;
+  contain: layout paint;
+  font-size: calc(13px * var(--mg-size));
+}
+
+.mg-session-menu, .mg-session-chat {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.mg-sessions > .mg-session-menu {
+  width: 272px;
+  border-right: 1px solid var(--mg-line);
+  padding: 12px;
+}
+
+.mg-session-menu {
+  box-sizing: border-box;
+  height: 100%;
+  gap: 10px;
+}
+
+.mg-session-chat, .mg-session-body, .mg-session-results {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+}
+
+.mg-session-line, .mg-session-results [role=option] > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.mg-session-line {
+  flex-wrap: wrap;
+}
+
+.mg-session-chat > .mg-session-line {
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--mg-line);
+}
+
+.mg-session-line :is(strong, form, input) {
+  flex: 1;
+  min-width: 90px;
+}
+
+.mg-session-line :is(strong, span), .mg-session-results :is(strong, span) {
+  display: block;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.mg-session-line .mg-badge {
+  max-width: 100%;
+  line-height: calc(20px * var(--mg-tall));
+}
+
+.mg-session-results [role=option] {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 3px;
+  padding: 4px 9px;
+  cursor: pointer;
+  color: var(--mg-dim);
+  font-size: calc(12px * var(--mg-size));
+}
+
+.mg-session-results strong {
+  font-size: calc(13px * var(--mg-size));
+  color: var(--mg-text);
+}
+
+.mg-session-results [role=option]:hover {
+  background: color-mix(in srgb, var(--mg-text) 6%, transparent);
+}
+
+.mg-session-results [aria-selected=true] {
+  background: color-mix(in srgb, var(--mg-accent) 14%, transparent);
+  box-shadow: inset 2px 0 var(--mg-accent);
+}
+
+.mg-session-results:focus-visible [data-at] {
+  outline: 1px solid var(--mg-focus-ink, var(--mg-accent));
+  outline-offset: -1px;
+}
