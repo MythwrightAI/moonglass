@@ -1,0 +1,5 @@
+import type { Reply } from 'moonglass/core/replies.ts';
+import { Replies } from 'moonglass/preact/index.ts';
+
+export const Talk = ({ replies }: { replies: Reply[] }) => <Replies replies={replies} />; // asks a-reply-says-whose-clock: line; asks no-spelling-unless-asked: line
+export const Timed = ({ replies }: { replies: Reply[] }) => <Replies replies={replies} time={(at) => String(at)} />; // asks no-spelling-unless-asked: line

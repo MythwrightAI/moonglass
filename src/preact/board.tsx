@@ -261,6 +261,8 @@ export function Board({ source, label, face, names = {}, onOpen, onRefused, quer
     const onMove = (event: PointerEvent) => {
       const press = pressed.current;
       if (!press) return;
+      // Let go before this was listening (a quick tap, over before the board is drawn again): nothing is held, and nothing is carried.
+      if ((event.buttons & 1) === 0) return onUp();
       if (!drag && !dragging(press, { x: event.clientX, y: event.clientY })) return;
       carried.current = true;
       cancelAnimationFrame(frame.current);
@@ -283,10 +285,12 @@ export function Board({ source, label, face, names = {}, onOpen, onRefused, quer
     };
     window.addEventListener('pointermove', onMove);
     window.addEventListener('pointerup', onUp);
+    window.addEventListener('pointercancel', onUp);
     window.addEventListener('keydown', onKey, true);
     return () => {
       window.removeEventListener('pointermove', onMove);
       window.removeEventListener('pointerup', onUp);
+      window.removeEventListener('pointercancel', onUp);
       window.removeEventListener('keydown', onKey, true);
     };
   });

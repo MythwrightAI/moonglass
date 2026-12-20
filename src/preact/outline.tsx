@@ -371,6 +371,12 @@ export function Outline({ source, label, onOpen, pinned = [], onPinned, recent: 
   const onPointerMove = (event: PointerEvent) => {
     const from = pressed.current;
     if (!from) return;
+    // Let go where the tree did not hear it: nothing is held, and nothing is carried.
+    if ((event.buttons & 1) === 0) {
+      pressed.current = null;
+      if (drag) setDrag(null);
+      return;
+    }
     if (!drag && Math.hypot(event.clientX - from.x, event.clientY - from.y) < DRAG_FROM) return;
     const list = box.current!;
     const top = list.getBoundingClientRect().top;

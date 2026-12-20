@@ -1,0 +1,347 @@
+{
+  "version": "0.269.0",
+  "changes": [
+    {
+      "id": "a-title-opens-a-card",
+      "kind": "means",
+      "says": "A `Board`'s `onOpen` is told at one press on a card's title, or Enter, where it took a double press anywhere on the card.",
+      "decide": "Where a card's face is the app's own, mark its title with `data-card-title`: without it no press opens the card. Where that title opens the card by a press of its own, take one of the two away.",
+      "kept": [
+        "kept/one-press-opens-a-card.tsx"
+      ],
+      "typescript": {
+        "find": {
+          "refuse": [
+            "src/preact/board.tsx#BoardProps.onOpen"
+          ]
+        }
+      }
+    },
+    {
+      "id": "reacted-said-is-handed-the-emoji",
+      "kind": "means",
+      "says": "`reactedSaid`'s second value is the emoji as it is shown, where it was its name, and its third says who the reader is.",
+      "decide": "Hand it what is shown (the emoji, or `:name:` for one of your own). Nothing is to do where `Reactions` says it.",
+      "kept": [
+        "kept/reacted-said-is-handed-the-emoji.ts"
+      ],
+      "typescript": {
+        "find": {
+          "refuse": [
+            "src/core/emoji.ts#reactedSaid"
+          ]
+        }
+      }
+    },
+    {
+      "id": "a-source-says-it-was-read",
+      "kind": "means",
+      "says": "A list that holds nothing is shown as loading until its source says that it has been read.",
+      "decide": "The line is right only for a list that is in the app's hand from the first. One that is read over time says `'reading'` meanwhile, and `{ failed: 'why not' }` where it could not be. One that hands on another's list hands on how that stands too: `stands: () => source.stands?.()`.",
+      "kept": [
+        "kept/a-source-says-it-was-read.ts"
+      ],
+      "typescript": {
+        "find": {
+          "require": [
+            "src/core/stands.ts#SaysStands.stands",
+            "src/core/board.ts#BoardSource.stands",
+            "src/core/paged.ts#PagedAsk.stands"
+          ]
+        },
+        "edit": {
+          "property": "stands: () => 'here' as const"
+        }
+      }
+    },
+    {
+      "id": "a-list-in-hand-says-it-was-read",
+      "kind": "means",
+      "says": "A table of figures, a find box, cards and a calendar handed no rows are shown as loading until `stands` says that they were read.",
+      "decide": "The line is right only for rows that are in the app's hand from the first. Where they are read, hand on how that stands.",
+      "kept": [
+        "kept/a-list-in-hand-says-it-was-read.tsx"
+      ],
+      "typescript": {
+        "find": {
+          "require": [
+            "src/preact/figures.tsx#FigureTableProps.stands",
+            "src/preact/findoffers.tsx#FindOffersProps.stands",
+            "src/preact/gallery.tsx#CardsProps.stands",
+            "src/preact/calendar.tsx#CalendarProps.stands"
+          ]
+        },
+        "edit": {
+          "attribute": "stands=\"here\""
+        }
+      }
+    },
+    {
+      "id": "no-row-is-chosen-at-first",
+      "kind": "choice",
+      "says": "A `TableView` given no `chosen` begins with no row chosen, where it began with its first.",
+      "kept": [
+        "kept/no-row-is-chosen-at-first.tsx"
+      ],
+      "typescript": {
+        "find": {
+          "require": [
+            "src/preact/tablelook.ts#TableProps.chosen"
+          ]
+        },
+        "keep": {
+          "attribute": "chosen={0}"
+        }
+      }
+    },
+    {
+      "id": "emoji-called-otherwise",
+      "kind": "renamed",
+      "says": "Thirty of the kit's emoji are called otherwise (`:check_mark:` is `:check:`). Three old names mean another emoji now, and the set is in another order: calendar, hourglass and construction.",
+      "decide": "What people have written is kept as the emoji itself and needs nothing. Names kept as names, in a file or a database, want the same change.",
+      "kept": [
+        "kept/emoji-called-otherwise.ts"
+      ],
+      "typescript": {
+        "find": {
+          "words": [
+            ":check_mark:",
+            ":cross_mark:",
+            ":question_mark:",
+            ":exclamation_mark:",
+            ":clapping_hands:",
+            ":chart_rising:",
+            ":chart_falling:",
+            ":locked:",
+            ":direct_hit:",
+            ":grinning_face_with_big_eyes:",
+            ":grinning_face_with_smiling_eyes:",
+            ":face_with_tears_of_joy:",
+            ":smiling_face_with_sunglasses:",
+            ":grimacing_face:",
+            ":face_with_open_mouth:",
+            ":grinning_face_with_sweat:",
+            ":loudly_crying_face:",
+            ":enraged_face:",
+            ":face_screaming_in_fear:",
+            ":hot_beverage:",
+            ":shortcake:",
+            ":wrapped_gift:",
+            ":first_place_medal:",
+            ":globe:",
+            ":cloud_with_rain:",
+            ":high_voltage:",
+            ":see_no_evil_monkey:",
+            ":calendar:",
+            ":hourglass:",
+            ":construction:"
+          ]
+        },
+        "edit": {
+          "words": {
+            ":check_mark:": ":check:",
+            ":cross_mark:": ":cross:",
+            ":question_mark:": ":question:",
+            ":exclamation_mark:": ":exclamation:",
+            ":clapping_hands:": ":clapping:",
+            ":chart_rising:": ":chart_increasing:",
+            ":chart_falling:": ":chart_decreasing:",
+            ":locked:": ":lock:",
+            ":direct_hit:": ":target:",
+            ":grinning_face_with_big_eyes:": ":grinning_face_big_eyes:",
+            ":grinning_face_with_smiling_eyes:": ":grinning_face_smiling_eyes:",
+            ":face_with_tears_of_joy:": ":tears_of_joy:",
+            ":smiling_face_with_sunglasses:": ":sunglasses:",
+            ":grimacing_face:": ":grimacing:",
+            ":face_with_open_mouth:": ":open_mouth:",
+            ":grinning_face_with_sweat:": ":grinning_sweat:",
+            ":loudly_crying_face:": ":loudly_crying:",
+            ":enraged_face:": ":pouting_face:",
+            ":face_screaming_in_fear:": ":screaming_face:",
+            ":hot_beverage:": ":coffee:",
+            ":shortcake:": ":cake:",
+            ":wrapped_gift:": ":gift:",
+            ":first_place_medal:": ":first_place:",
+            ":globe:": ":globe_europe_africa:",
+            ":cloud_with_rain:": ":rain:",
+            ":high_voltage:": ":lightning:",
+            ":see_no_evil_monkey:": ":see_no_evil:",
+            ":calendar:": ":spiral_calendar:",
+            ":hourglass:": ":hourglass_flowing:",
+            ":construction:": ":construction_sign:"
+          }
+        }
+      }
+    },
+    {
+      "id": "sections-fold-by-the-box",
+      "kind": "looks",
+      "says": "An `Outline` with sections folds by the boxed plus and minus, where it drew arrows.",
+      "kept": [
+        "kept/sections-fold-by-the-box.tsx"
+      ],
+      "typescript": {
+        "find": {
+          "require": [
+            "src/preact/outline.tsx#OutlineProps.fold"
+          ],
+          "with": [
+            "sections"
+          ]
+        },
+        "keep": {
+          "attribute": "fold=\"chevron\""
+        }
+      }
+    },
+    {
+      "id": "a-grid-as-the-classic",
+      "kind": "choice",
+      "says": "In a `grid` and a `list` a choice is a coloured tag, numbers are in the words' letters from the left, and a grid's columns with no width of their own are 420 px for the first and 130 for the rest.",
+      "kept": [
+        "kept/a-grid-as-the-classic.tsx"
+      ],
+      "typescript": {
+        "find": {
+          "words": [
+            "look=\"grid\"",
+            "look: 'grid'",
+            "look=\"list\"",
+            "look: 'list'"
+          ]
+        },
+        "keep": {
+          "attribute": "tags={false} figures=\"apart\" widths={{ first: 140, rest: 140 }}"
+        }
+      }
+    },
+    {
+      "id": "a-choice-among-details-is-a-tag",
+      "kind": "choice",
+      "says": "In an `Inspector look=\"details\"` a choice is a coloured tag, chosen from the kit's own list, where it was the browser's.",
+      "decide": "To keep the browser's list, say `tone: null` on each of its options.",
+      "kept": [
+        "kept/a-choice-among-details-is-a-tag.tsx"
+      ],
+      "typescript": {
+        "find": {
+          "words": [
+            "look=\"details\""
+          ],
+          "in": [
+            "tsx"
+          ]
+        }
+      }
+    },
+    {
+      "id": "clip-mark-moved",
+      "kind": "moved",
+      "says": "`ClipMark` is in src/preact/composermarks.tsx, where it was in src/preact/composerbar.tsx.",
+      "kept": [
+        "kept/clip-mark-moved.ts"
+      ],
+      "typescript": {
+        "find": {
+          "paths": [
+            {
+              "name": "ClipMark",
+              "from": "src/preact/composerbar.tsx",
+              "to": "src/preact/composermarks.tsx"
+            }
+          ]
+        },
+        "edit": {
+          "path": true
+        }
+      }
+    },
+    {
+      "id": "a-reply-says-whose-clock",
+      "kind": "looks",
+      "says": "`Replies` says whose clock a time is on (`11:27 AM MST`), where it said `11:27`.",
+      "kept": [
+        "kept/a-reply-says-whose-clock.tsx"
+      ],
+      "typescript": {
+        "find": {
+          "require": [
+            "src/preact/replies.tsx#RepliesProps.time"
+          ]
+        },
+        "keep": {
+          "attribute": "time={(at) => new Date(at).toTimeString().slice(0, 5)}"
+        }
+      }
+    },
+    {
+      "id": "no-spelling-unless-asked",
+      "kind": "choice",
+      "says": "The browser's spell check is off in every box of the kit's, and in a box of the app's own inside a `Field`.",
+      "kept": [
+        "kept/no-spelling-unless-asked.tsx"
+      ],
+      "typescript": {
+        "find": {
+          "require": [
+            "src/preact/composer.tsx#ComposerProps.spellcheck",
+            "src/preact/replies.tsx#RepliesProps.spellcheck",
+            "src/preact/comments.tsx#CommentedTextProps.spellcheck",
+            "src/preact/pins.tsx#PinsProps.spellcheck",
+            "src/preact/markdowneditor.tsx#MarkdownEditorProps.spellcheck",
+            "src/preact/fields.tsx#TextBox.spellcheck",
+            "src/preact/fields.tsx#TitleField.spellcheck",
+            "src/preact/comments.tsx#DiscussionProps.spellcheck",
+            "src/preact/comments.tsx#CommentMarginProps.spellcheck"
+          ]
+        },
+        "keep": {
+          "attribute": "spellcheck"
+        }
+      }
+    },
+    {
+      "id": "an-inbox-line-has-two-buttons",
+      "kind": "choice",
+      "says": "A side panel's inbox line has a bookmark and an ×, and no button for Done. The key `d` still does a line.",
+      "kept": [
+        "kept/an-inbox-line-has-two-buttons.tsx"
+      ],
+      "typescript": {
+        "find": {
+          "require": [
+            "src/preact/inbox.tsx#InboxProps.acts"
+          ],
+          "with": [
+            "look=\"side\"",
+            "look={"
+          ]
+        },
+        "keep": {
+          "attribute": "acts={['save', 'away', 'done']}"
+        }
+      }
+    },
+    {
+      "id": "a-columns-mark",
+      "kind": "looks",
+      "says": "The button for a board column's menu is lines with a small gear, where it was three dots.",
+      "kept": [
+        "kept/a-columns-mark.tsx"
+      ],
+      "typescript": {
+        "find": {
+          "require": [
+            "src/preact/board.tsx#BoardProps.columnMark"
+          ],
+          "with": [
+            "columnMenu"
+          ]
+        },
+        "keep": {
+          "attribute": "columnMark=\"more\""
+        }
+      }
+    }
+  ]
+}

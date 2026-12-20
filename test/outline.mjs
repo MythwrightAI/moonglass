@@ -119,6 +119,18 @@ try {
   said(folded === 1 && strip < 40 && midway < wide - 5 && midway > strip + 5 && Math.abs(again - wide) < 2 && (await page.locator('.mg-outline').count()) === 1, `Ctrl+\\ folds the panel to a strip (${Math.round(wide)} px, ${Math.round(midway)} on the way, ${Math.round(strip)}); its mark unfolds it to Pages (${Math.round(again)})`);
 
   said((await unreachable(page)).length === 0, `every command of the demo has a key or the palette (${(await unreachable(page)).join(', ') || 'none left'})`);
+  // A line pressed and let go of outside the tree, where the tree does not hear it: what moves over it after carries nothing.
+  const tree = page.locator('.mg-view:not([hidden]) .mg-outline-tree').first();
+  const [lineAt, treeAt] = [await tree.locator('.mg-outline-line').first().boundingBox(), await tree.boundingBox()];
+  await page.mouse.move(lineAt.x + lineAt.width / 2, lineAt.y + lineAt.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(treeAt.x + treeAt.width + 260, lineAt.y + 4);
+  await page.mouse.up();
+  await page.mouse.move(lineAt.x + lineAt.width / 2, lineAt.y + lineAt.height * 2.5, { steps: 4 });
+  await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+  const carried = await page.locator('.mg-outline-ghost').count();
+  said(carried === 0, `a line let go of outside the tree is not carried (${carried || 'none'})`);
+
   said(errors.length === 0, `no page errors (${errors.join('; ') || 'none'})`);
 } finally {
   await browser.close();

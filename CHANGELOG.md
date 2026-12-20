@@ -4,6 +4,22 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.269.0 (2026-12-20)
+
+- **Board** (moonglass-205). Click a card title or press Enter to open it. Drag elsewhere to move it. Mark a custom title with `data-card-title`. Choosing a card keeps the tools in sight. A quick press no longer leaves a card or outline row following the pointer.
+- **Messages** (moonglass-202). Message actions and the reaction picker stay beside the message. Empty action rows no longer take up space.
+- **List states** (moonglass-214). Lists distinguish loading, empty and failed reads. Report when an empty source has finished reading with `stands`.
+- **Row selection** (moonglass-213). Tick individual rows or select all from the header.
+- **Initial selection** (moonglass-208). Tables start without a highlighted row and opened cards lose the extra mark.
+- **Composer** (moonglass-203). Emoji names, groups, hints and toolbar spacing match the classic client. All twenty previously omitted emoji remain available.
+- **Panel outlines** (moonglass-204). Boxed plus and minus signs fold sections. Open buttons use a single background.
+- **Tables** (moonglass-209). Updated cell formatting, column headings and menus for grids and lists.
+- **Writing boxes** (moonglass-210). Card, comment and reply editors follow the classic client.
+- **Reading at the end** (moonglass-216). Messages and logs stay at the bottom when their panel shrinks.
+- **Spell check** (moonglass-220). Browser spelling marks are off by default. Apps can opt in.
+- **Inbox** (moonglass-211). Bookmark and dismiss actions sit beside each line. A tooltip gives the full details.
+- **Board and page details** (moonglass-212). Updated board controls, tabs, form and page styling.
+
 ## 0.268.0 (2026-12-18)
 
 - **A discussion's boxes offer emoji and take a file** (moonglass-198), as Mythwright's page discussion: `Replies emoji` puts a

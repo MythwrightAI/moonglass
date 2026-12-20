@@ -112,13 +112,37 @@ try {
   });
   const openedCards = () => page.evaluate(() => window.openedCards.splice(0).join());
   const middle = async (id, part = '[data-card-title]') => {
-    const box = await page.locator(`.mg-view:not([hidden]) [data-card="${id}"] ${part}`).boundingBox();
-    return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+    // Where it stands once it is still: a card that is given the keyboard brings its column to it a frame later.
+    return page.evaluate(async (which) => {
+      let was = null;
+      for (let same = 0, end = performance.now() + 5000; same < 4 && performance.now() < end; ) {
+        const box = document.querySelector(which)?.getBoundingClientRect();
+        const now = box && { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+        same = now && was && now.x === was.x && now.y === was.y ? same + 1 : 0;
+        was = now;
+        await new Promise(requestAnimationFrame);
+      }
+      return was;
+    }, `.mg-view:not([hidden]) [data-card="${id}"] ${part}`);
   };
   const body = await middle('SO-52013', '.mg-board-top');
   await page.mouse.click(body.x, body.y);
   const byBody = await openedCards();
   said(byBody === '' && (await focused()) === 'SO-52013', `pressing the body selects the card and opens ${byBody || 'nothing'}`);
+  // A quick press is over before the board is drawn again: what moves after it carries nothing.
+  await page.mouse.move(body.x + 60, body.y + 90, { steps: 4 });
+  await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+  const ghosts = await page.locator('.mg-board-ghost').count();
+  said(ghosts === 0, `after a quick press the pointer carries nothing (${ghosts || 'no'} card)`);
+
+  // The title says it opens as it is pointed at, with a line under it; the rest of the card does not.
+  const lined = async (part) => {
+    const at = await middle('SO-52014', part);
+    await page.mouse.move(at.x, at.y);
+    return page.evaluate(() => getComputedStyle(document.querySelector('.mg-view:not([hidden]) [data-card="SO-52014"] [data-card-title]')).textDecorationLine);
+  };
+  const [off, on] = [await lined('.mg-board-top'), await lined('[data-card-title]')];
+  said(off === 'none' && on === 'underline', `a title is underlined as it is pointed at (${on}), and not as the rest of its card is (${off})`);
   const one = await middle('SO-52014');
   await page.mouse.click(one.x, one.y);
   const byPress = await openedCards();

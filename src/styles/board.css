@@ -285,3 +285,9 @@
   background: var(--mg-switch-off, var(--mg-raised-solid));
   color: var(--mg-text);
 }
+.mg-board[data-openable]:not([data-moving]) [data-card-title]:hover {
+  text-decoration: underline;
+  text-decoration-color: currentColor;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.2em;
+}
