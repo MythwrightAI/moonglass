@@ -792,6 +792,12 @@ export function TableView(props: TableViewProps) {
               data-menu-context={!isNew && row && rowMenu ? (rowMenuContext?.(row, index) ?? String(index)) : undefined}
               data-colour={isNew ? undefined : (source.colourAt?.(index) ?? undefined)}
               style={{ transform: `translateY(${space.top(index)}px)`, height: underRows.has(index) ? `${space.tall(index)}px` : undefined }}
+              onMouseDown={(event) => {
+                // Shift picks the range of rows: it does not mark the words between as well, as the browser would.
+                if (!event.shiftKey || !onPick || isNew || (event.target as Element).closest('input, textarea')) return;
+                event.preventDefault();
+                focusTable();
+              }}
             >
               {numbers && (
                 <div

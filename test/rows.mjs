@@ -168,26 +168,35 @@ try {
     });
   const bar2 = () => page.evaluate(() => document.querySelector('#check-boxes .mg-bulk:not([data-presence="leaving"]) .mg-bulk-said')?.textContent ?? null);
   const boxOf = (n) => page.locator('#check-boxes .mg-row').nth(n).locator('.mg-picks');
+  // A row's ground eases as it is chosen: read once nothing in the table is on its way.
+  const rested = async () => {
+    await viewOpened(page);
+    await page.waitForFunction(() => !document.querySelector('#check-boxes').getAnimations({ subtree: true }).some((one) => one.playState === 'running'), null, { timeout: 3000 }).catch(() => {});
+  };
   const atRest = await boxesNow();
   await page.locator('#check-boxes .mg-row').nth(2).locator('.mg-cell-lead').hover();
   const over = await boxesNow();
   said(atRest.head === 'visible false' && atRest.seen === '....' && over.seen === '..o.' && atRest.size === '16x16' && Math.abs(atRest.left - 7) < 1 && Math.abs(atRest.words - 26) < 1 && over.words === atRest.words && atRest.label === 'Choose Order 1001', `a box ${atRest.size}, ${atRest.left} px in, over the rows always and at the row pointed at (${over.seen}), the words ${atRest.words} px in and not moved`);
   await boxOf(1).click();
   await page.mouse.move(2, 2);
+  await rested();
   const oneOn = await boxesNow();
   await boxOf(3).click({ modifiers: ['Shift'] });
+  await rested();
   const three = await boxesNow();
   const threeSaid = await bar2();
+  said((await page.evaluate(() => String(getSelection()))) === '', 'and Shift marks none of the words between');
   await page.mouse.move(2, 2);
   await page.waitForSelector('#check-boxes .mg-bulk[data-presence="shown"]');
   const clip = await page.locator('#check-boxes').boundingBox();
   await pictures.look(page, 'rows-boxes', { clip });
-  said(oneOn.seen === 'oxoo' && oneOn.head === 'visible mixed' && oneOn.chosen && three.seen === 'oxxx' && threeSaid === '3 orders chosen', `one ticked, every row's box is there and the one over them says some (${oneOn.seen}, ${oneOn.head}); Shift ticks the range (${three.seen}, ${threeSaid}), each on the second grey`);
+  said(oneOn.seen === 'oxoo' && oneOn.head === 'visible mixed' && oneOn.chosen && three.chosen && three.seen === 'oxxx' && threeSaid === '3 orders chosen', `one ticked, every row's box is there and the one over them says some (${oneOn.seen}, ${oneOn.head}); Shift ticks the range (${three.seen}, ${threeSaid}), each on the second grey`);
   await page.click('#check-boxes .mg-table-head .mg-picks');
   const allOn = await boxesNow();
   await page.click('#check-boxes .mg-table-head .mg-picks');
   await page.mouse.move(2, 2);
-  await viewOpened(page);
+  // The row the keyboard is on shows its box: let go of, none does.
+  await viewOpened(page, { letGo: true });
   const allOff = await boxesNow();
   said(allOn.seen === 'xxxx' && allOn.head === 'visible true' && allOff.seen === '....' && allOff.head === 'visible false', `the one over them ticks every row (${allOn.seen}) and lets them go (${allOff.seen})`);
   await page.evaluate(() => (window.moonglassParts.preact.render(null, document.querySelector('#check-boxes')), document.querySelector('#check-boxes').remove()));

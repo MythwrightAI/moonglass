@@ -156,7 +156,10 @@ try {
   await page.evaluate(() => document.activeElement?.blur());
 
   // By the keyboard: the same buttons and the same words, where it was said among them.
+  // Down and back: focus given by the check after a press is the pointer's still, and Home on the first line would go nowhere.
   await page.focus(`${saved} .mg-inbox-line[tabindex="0"]`);
+  await page.keyboard.press('ArrowDown');
+  await page.waitForFunction((saved) => document.activeElement?.matches(`${saved} [data-line="s2"]`), saved, { timeout: 5000 });
   await page.keyboard.press('Home');
   const keyed = await rested(saved, 's1', 'Ana in #spec: Can the coupe take the wider rim, or does the arch need another 4 mm?');
   said(keyed.focused && keyed.strip === '1' && keyed.when === '0' && /^Ana in #spec: /.test(keyed.tip ?? ''), `reached by the keys it has them too (${keyed.tip})`);

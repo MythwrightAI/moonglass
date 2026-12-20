@@ -137,6 +137,8 @@ try {
   await page.waitForFunction(() => document.querySelector('.mg-emoji-pop .mg-emoji-find')?.value === 'rocket');
   await page.keyboard.press('Enter');
   await page.waitForFunction((post) => document.querySelector(`${post} textarea`).value.includes('🚀'), post, { timeout: 3000 }).catch(() => {});
+  // Its strength eases to whole, so it is read once it is there.
+  await page.waitForFunction((post) => getComputedStyle(document.querySelector(`${post} button[type="submit"]`)).opacity === '1', post, { timeout: 3000 }).catch(() => {});
   const written = await page.evaluate((post) => [document.querySelector(`${post} textarea`).value, getComputedStyle(document.querySelector(`${post} button[type="submit"]`)).opacity], post);
   said(written[0].includes('🚀') && written[1] === '1', `the face puts an emoji in (${written[0].trim()}), and Say is whole (${written[1]})`);
   await page.keyboard.press('Control+Enter');
@@ -169,10 +171,11 @@ try {
   said(await page.evaluate((part) => !document.querySelector(`${part} .mg-replies-tree > .mg-reply:nth-child(2) > .mg-reply-box`) && document.activeElement === document.querySelector(`${part} .mg-replies-tree > .mg-reply:nth-child(2) > .mg-reply-body`), part), 'Esc puts the box away, the keyboard on the comment');
 
   // Said on the card itself, from the box at the head.
+  const threads = await page.locator(`${part} .mg-replies-tree > .mg-reply`).count();
   await page.fill(`${part} > .mg-replies > .mg-reply-box textarea`, 'A word on the arch.');
   await page.click(`${part} > .mg-replies > .mg-reply-box button[type="submit"]`);
-  await page.waitForFunction((part) => [...document.querySelectorAll(`${part} .mg-replies-tree > .mg-reply`)].length === 3, part, { timeout: 3000 }).catch(() => {});
-  said((await page.locator(`${part} .mg-replies-tree > .mg-reply`).count()) === 3, 'Say puts a comment of its own on the card');
+  await page.waitForFunction(([part, threads]) => document.querySelectorAll(`${part} .mg-replies-tree > .mg-reply`).length === threads + 1, [part, threads], { timeout: 3000 }).catch(() => {});
+  said((await page.locator(`${part} .mg-replies-tree > .mg-reply`).count()) === threads + 1 && (await page.locator(`${part} .mg-replies-tree > .mg-reply`).last().textContent()).includes('A word on the arch.'), 'Say puts a comment of its own on the card');
   said((await unreachable(page)).length === 0, `every command of the demo has a key or the palette (${(await unreachable(page)).join(', ') || 'none left'})`);
   said(errors.length === 0, `no page errors (${errors.join('; ') || 'none'})`);
 } catch (error) {
