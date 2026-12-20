@@ -1,7 +1,7 @@
 // A board (decision 0030), on the demo's orders (Alt+B): a column of 300 cards drawing only those in sight; the keyboard
 // through the cards; a card moved by Alt and an arrow and by `m` and a column's letter; moves refused as a server would
 // (a column at its limit, an order shipped before what it waits on), said as a toast with the card back; a card dragged
-// to another column with a ghost and a drop line, and a drag called off by Esc; Enter opening a card, and one press opening
+// to another column with a ghost and a drop line, and a drag called off by Esc; Enter opening a card, and one title press opening
 // one, once for a double press and not for a card carried; nothing over a board taller than its room scrolled as a card
 // takes the keyboard (moonglass-205). Its shot is held to a baseline.
 //
@@ -100,7 +100,7 @@ try {
   const stillFew = await page.locator('[data-column-id="ordered"] .mg-board-card').count();
   said(/^SO-52012:/.test(opened ?? '') && bottom === 'SO-52310' && stillFew <= 24, `Enter opens a card; End reaches the last of 300, still drawing only ${stillFew} (${bottom})`);
 
-  // One press opens a card (moonglass-205); a double press opens it once; a card carried and let go on itself opens nothing.
+  // One title press opens a card (moonglass-205); a double press opens it once; a card carried and let go on itself opens nothing.
   await page.locator('[data-card="SO-52310"]').focus();
   await page.keyboard.press('Home');
   await page.waitForFunction(() => document.activeElement?.dataset?.card && document.activeElement.closest('.mg-board-cards').scrollTop === 0, null, { timeout: 5000 });
@@ -111,10 +111,14 @@ try {
     toasts.add = (text, ...rest) => (window.openedCards.push(String(text).split(':')[0]), add(text, ...rest));
   });
   const openedCards = () => page.evaluate(() => window.openedCards.splice(0).join());
-  const middle = async (id) => {
-    const box = await page.locator(`.mg-view:not([hidden]) [data-card="${id}"]`).boundingBox();
+  const middle = async (id, part = '[data-card-title]') => {
+    const box = await page.locator(`.mg-view:not([hidden]) [data-card="${id}"] ${part}`).boundingBox();
     return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
   };
+  const body = await middle('SO-52013', '.mg-board-top');
+  await page.mouse.click(body.x, body.y);
+  const byBody = await openedCards();
+  said(byBody === '' && (await focused()) === 'SO-52013', `pressing the body selects the card and opens ${byBody || 'nothing'}`);
   const one = await middle('SO-52014');
   await page.mouse.click(one.x, one.y);
   const byPress = await openedCards();
@@ -129,7 +133,7 @@ try {
   await page.mouse.up();
   await page.waitForSelector('.mg-board-ghost', { state: 'detached' });
   const byCarry = await openedCards();
-  said(byPress === 'SO-52014' && byDouble === 'SO-52015' && byCarry === '', `one press opens a card (${byPress}), a double press once (${byDouble}), a card carried back onto itself nothing (${byCarry || 'nothing'})`);
+  said(byPress === 'SO-52014' && byDouble === 'SO-52015' && byCarry === '', `one title press opens a card (${byPress}), a double press once (${byDouble}), a card carried back onto itself nothing (${byCarry || 'nothing'})`);
 
   // The board's view put out of sight with a card picked at a column's end: the page goes on answering (0.48.1; it asked
   // the hidden column to scroll every frame, for ever).

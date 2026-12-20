@@ -1,6 +1,6 @@
 // A board in Preact (decision 0030): columns side by side, each drawing only the cards in sight, its head saying how
 // many it holds (against its limit, where it has one). The keyboard goes through the cards by the arrows, Home and End;
-// Enter opens one; Alt and the arrows, or `m` and a column's letter, move it. One press opens a card too; the pointer drags one, a ghost
+// Enter opens one; Alt and the arrows, or `m` and a column's letter, move it. A title press opens it too; the pointer drags one, a ghost
 // following it and a line where it would land, Esc calling the drag off. A move is shown at once and asked of the
 // source, which answers yes, or no with a sentence (said through `onRefused`), the card going back. The app draws each
 // card's face, or the board draws its kind, title, labels, who has it and what it waits on; the app gives its own class
@@ -31,7 +31,7 @@ export interface BoardProps {
   face?: (card: BoardCard, said: { waiting: readonly string[]; query: string }) => ComponentChildren;
   /** The app's class names, beside the board's own, for its checks and its stylesheets. */
   names?: Names;
-  /** A card opened: one press on it, or Enter. A button, a link or a field in its face keeps its own press and Enter. */
+  /** A card opened: one press on its title (mark it with data-card-title in a custom face), or Enter. A button, a link or a field in its face keeps its own press and Enter. */
   onOpen?: (card: BoardCard) => void;
   /** A move refused, with the source's sentence (a toast, say). */
   onRefused?: (said: string) => void;
@@ -293,7 +293,7 @@ export function Board({ source, label, face, names = {}, onOpen, onRefused, quer
 
   const ghost = drag ? byId.get(drag.id) : undefined;
   return (
-    <div ref={holder} class={cls('mg-board', names.board)} role="group" aria-label={label} data-moving={moving ? '' : undefined} data-columns={look === 'open' ? 'open' : undefined} data-fit={fit === 'face' ? 'face' : undefined} data-naming={naming || undefined} data-count={countAt === 'end' ? 'end' : undefined} onKeyDown={onKeyDown}>
+    <div ref={holder} class={cls('mg-board', names.board)} role="group" aria-label={label} data-openable={onOpen ? '' : undefined} data-moving={moving ? '' : undefined} data-columns={look === 'open' ? 'open' : undefined} data-fit={fit === 'face' ? 'face' : undefined} data-naming={naming || undefined} data-count={countAt === 'end' ? 'end' : undefined} onKeyDown={onKeyDown}>
       <ListStanding label={label} shows={whole} shape="cards" across={4} gap={12} count={4} tall={CARD_HEIGHT} again={again} />
       {columns.map((column, c) => {
         const cards = shown[c]!;
@@ -356,7 +356,8 @@ export function Board({ source, label, face, names = {}, onOpen, onRefused, quer
                       }}
                       onClick={(event) => {
                         const held = event.ctrlKey || event.metaKey || event.shiftKey || event.altKey;
-                        if (!event.defaultPrevented && opensCard({ button: event.button, detail: event.detail, held, dragged: carried.current, control: onControl(event) })) onOpen?.(card);
+                        const title = event.target instanceof Element && !!event.target.closest('[data-card-title]');
+                        if (!event.defaultPrevented && opensCard({ title, button: event.button, detail: event.detail, held, dragged: carried.current, control: onControl(event) })) onOpen?.(card);
                       }}
                     >
                       {face ? face(card, { waiting, query }) : <Face card={card} waiting={waiting} query={query} />}
@@ -417,7 +418,7 @@ function Face({ card, waiting, query }: { card: BoardCard; waiting: readonly str
         )}
       </div>
       <span class="mg-board-title">
-        <FoundWords text={card.title} query={query} />
+        <span data-card-title=""><FoundWords text={card.title} query={query} /></span>
       </span>
       {card.labels && card.labels.length > 0 && (
         <span class="mg-board-labels">

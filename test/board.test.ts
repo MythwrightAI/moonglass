@@ -103,9 +103,10 @@ test('cards of their own heights stand one under the other, and a window, a scro
   assert.equal(landingAt(stack, 450), 4);
 });
 
-test('one press opens a card, once for a double press, and no drag, held key or button of its face does', () => {
-  const press = { button: 0, detail: 1, held: false, dragged: false, control: false };
+test('one press on the title opens a card, once for a double press, and no drag, held key or button of its face does', () => {
+  const press = { title: true, button: 0, detail: 1, held: false, dragged: false, control: false };
   assert.equal(opensCard(press), true);
+  assert.equal(opensCard({ ...press, title: false }), false, 'the body only selects the card');
   assert.equal(opensCard({ ...press, detail: 0 }), true, 'a press made by a program or a screen reader');
   assert.equal(opensCard({ ...press, detail: 2 }), false, 'the second of a double press, whose first opened it');
   assert.equal(opensCard({ ...press, dragged: true }), false, 'a card carried and let go on itself');

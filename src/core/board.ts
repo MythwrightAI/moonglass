@@ -209,6 +209,8 @@ export function landingAt(stack: Stack, y: number, gap = CARD_GAP): number {
 
 /** A press on a card as it ends: its button, which of a quick few it is, and what else is so of it. */
 export interface CardPress {
+  /** The press landed on the title or a search match inside it. */
+  title: boolean;
   button: number;
   /** 1 for a press, 2 for the second of a double one, 0 for one a program or a screen reader made. */
   detail: number;
@@ -220,9 +222,9 @@ export interface CardPress {
   control: boolean;
 }
 
-/** Whether a press opens the card it is on (moonglass-205): one does, and the second of a double press not again. */
+/** Whether a press opens the card it is on (moonglass-205): only the first click on its title. */
 export function opensCard(press: CardPress): boolean {
-  return press.button === 0 && press.detail <= 1 && !press.held && !press.dragged && !press.control;
+  return press.title && press.button === 0 && press.detail <= 1 && !press.held && !press.dragged && !press.control;
 }
 
 /**

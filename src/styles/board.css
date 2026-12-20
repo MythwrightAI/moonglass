@@ -169,6 +169,10 @@
   line-height: 1.3;
 }
 
+.mg-board[data-openable]:not([data-moving]) [data-card-title] {
+  cursor: pointer;
+}
+
 .mg-board-labels {
   display: flex;
   gap: 4px;
