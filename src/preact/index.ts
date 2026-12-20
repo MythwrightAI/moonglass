@@ -348,7 +348,7 @@ export type { PanelLineProps } from './panel.tsx';
 export type { ProseFence, ProseLink, ProseMark, ProseProps } from './prose.tsx';
 export { contentsOf, marked, parseInline, parseMarkdown, plainOf, safeHref, slugOf } from '../core/markdown.ts';
 export type { Align, Block, Footnote, Inline, ListItem, MarkdownDocument, ContentsLine, MarkedPiece, MarkMatcher } from '../core/markdown.ts';
-export { highlight, knowsLanguage, linesOf as codeLines } from '../core/highlight.ts';
+export { assemblyLanguage, highlight, knowsLanguage, linesOf as codeLines } from '../core/highlight.ts';
 export type { CodeToken, TokenKind as CodeTokenKind } from '../core/highlight.ts';
 export { APPEARANCE_KEY, APPEARANCE_NAMES, APPEARANCES, appearanceOf, appearanceWords, KIT_APPEARANCE_WORDS, applyLight, hasLight, nextAppearance, isLight, LIGHT_THEMES, LOOK_SETTINGS, lookRefusal, lookSaid, lookTokens, rowHeight, scaleOf, STACKS } from '../core/looks.ts';
 export type { Appearance, AppearanceWords, Look, LookSetting, LookSettingInfo, LookWord } from '../core/looks.ts';

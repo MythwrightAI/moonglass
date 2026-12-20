@@ -78,7 +78,7 @@ test('of two that do it as well, the one ready as a panel is first', () => {
 
 test('what an app calls and no component draws is in the list too, with where it is and the lines that use it', () => {
   const code = PARTS.filter((one) => one.code);
-  assert.deepEqual(code.map((one) => one.name), ['History', 'Menus', 'askSure', 'askWords', 'keptStore', 'localFiles', 'mountTemplate', 'printElement']);
+  assert.deepEqual(code.map((one) => one.name), ['History', 'Menus', 'askSure', 'askWords', 'assemblyLanguage', 'keptStore', 'localFiles', 'mountTemplate', 'printElement']);
   assert.equal(findParts(PARTS, "keep the person's work in the browser")[0]?.part.name, 'keptStore');
   assert.equal(findParts(PARTS, 'an app of my own in the kit’s frame, with menus and panels')[0]?.part.name, 'mountTemplate');
   for (const one of code) assert.match(readFileSync(join(import.meta.dirname, '..', one.file), 'utf8'), new RegExp(`export (async function|function|class) ${one.name}\\b`));

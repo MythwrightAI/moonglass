@@ -1,0 +1,9 @@
+{
+  "version": "0.332.0",
+  "changes": [{
+    "id": "assembly-shell-colours",
+    "kind": "looks",
+    "says": "CodeView and Prose colour asm blocks and keep hashes inside shell words out of comments.",
+    "typescript": { "find": { "whole": true } }
+  }]
+}

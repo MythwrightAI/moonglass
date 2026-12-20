@@ -2,6 +2,8 @@
 // by a few rules for each family of languages, never a grammar. A language it does not know is drawn as plain text.
 // Pure, with its cases (`test/markdown.test.ts`).
 
+import type { CodeLanguage } from './language.ts';
+
 export type TokenKind = 'instruction' | 'jump' | 'register' | 'label' | 'name' | 'plain' | 'comment' | 'string' | 'number' | 'keyword' | 'type' | 'punct' | 'tag' | 'attr';
 
 export interface CodeToken {
@@ -52,7 +54,7 @@ const LANGUAGES: Readonly<Record<string, string>> = {
   c: 'c', h: 'c', cpp: 'c', 'c++': 'c', java: 'c', kotlin: 'c', swift: 'c', cs: 'c', csharp: 'c', zig: 'c', wgsl: 'c',
   glsl: 'c', py: 'python', python: 'python', sh: 'shell', bash: 'shell', zsh: 'shell', shell: 'shell', console: 'shell',
   sql: 'sql', css: 'css', scss: 'css', json: 'json', jsonc: 'c', toml: 'toml', yaml: 'toml', yml: 'toml', ini: 'toml',
-  html: 'markup', xml: 'markup', svg: 'markup',
+  asm: 'asm', html: 'markup', xml: 'markup', svg: 'markup',
 };
 
 /** Whether the highlighter knows a language by this name. */
@@ -103,10 +105,70 @@ function markup(code: string): CodeToken[] {
   return out;
 }
 
+/** Processor names for CodeView's language and Prose's languages. Each list replaces its RISC-V defaults.
+ * @part Assembly syntax highlighting with custom instruction and register names.
+ * @use assemblyLanguage({ instructions: ['mov'], registers: ['r0', 'r1'] })
+ */
+export function assemblyLanguage(options: { instructions?: readonly string[]; registers?: readonly string[] } = {}): CodeLanguage {
+  const instructions = options.instructions && new Set(options.instructions.map(name => name.toLowerCase()));
+  const registers = options.registers && new Set(options.registers.map(name => name.toLowerCase()));
+  return { names: ['asm'], tokens: line => assembly(line, instructions, registers) };
+}
+
+const RISCV = words(`
+  lui auipc jal jalr beq bne blt bge bltu bgeu lb lh lw lbu lhu lwu ld sb sh sw sd
+  addi slti sltiu xori ori andi slli srli srai add sub sll slt sltu xor srl sra or and
+  addiw slliw srliw sraiw addw subw sllw srlw sraw fence fence.i ecall ebreak
+  mul mulh mulhsu mulhu div divu rem remu mulw divw divuw remw remuw
+  nop li la lla mv not neg negw sext.w seqz snez sltz sgtz beqz bnez blez bgez bltz bgtz
+  bgt ble bgtu bleu j jr ret call tail csrr csrw csrrw csrrs csrrc flw fsw fld fsd`);
+const REGISTER = /^(?:[xfv](?:[12]?\d|3[01])|zero|ra|sp|gp|tp|fp|f?a[0-7]|f?s(?:\d|1[01])|t[0-6]|ft(?:\d|1[01]))$/;
+
+// Match comments before punctuation and consume strings whole, including any comment signs inside.
+const ASM = /#[^\n]*|\/\/[^\n]*|;[^\n]*|"(?:\\[^\n]|[^"\\\n])*"?|'(?:\\[^\n]|[^'\\\n])*'?|\d+[bf]\b|\d+(?=:)|[+-]?(?:0[xX][\da-fA-F_]+|0[bB][01_]+|\d[\d_]*(?:\.\d+)?)|[%$A-Za-z_.][\w.$]*|\s+|./g;
+
+function assembly(code: string, instructions = RISCV, registers?: ReadonlySet<string>): CodeToken[] {
+  const tokens: CodeToken[] = [];
+  let head = true;
+  for (const match of code.matchAll(ASM)) {
+    const text = match[0];
+    const name = text.toLowerCase();
+    const definition = code[match.index + text.length] === ':';
+    let kind: TokenKind;
+    if (/^\s/.test(text)) {
+      if (text.includes('\n')) head = true;
+      kind = 'plain';
+    } else if (/^(?:#|;|\/\/)/.test(text)) kind = 'comment';
+    else if (/^["']/.test(text)) kind = 'string';
+    else if (/^[\w.%$]/.test(text) && definition) kind = 'label';
+    else if (/^\d+[bf]$/.test(text)) kind = 'label';
+    else if (/^[+-]?\d/.test(text)) kind = 'number';
+    else if (/^[\w.%$]/.test(text)) {
+      if (head && text.startsWith('.')) kind = 'keyword';
+      else if (head && instructions.has(name)) kind = 'instruction';
+      else if (registers ? registers.has(name) : REGISTER.test(name)) kind = 'register';
+      else kind = head ? 'plain' : 'label';
+      head = false;
+    } else kind = 'punct';
+    tokens.push({ text, kind });
+  }
+  return tokens;
+}
+
+// An escaped space or operator still belongs to the current shell word.
+function shellBoundary(code: string, at: number): boolean {
+  if (!at) return true;
+  if (!/[ \t\n;|&()<>]/.test(code[at - 1]!)) return false;
+  let before = at - 1;
+  while (before && code[before - 1] === '\\') before--;
+  return (at - 1 - before) % 2 === 0;
+}
+
 /** Code read into tokens by its language's rules; a language not known is one plain token. */
 export function highlight(code: string, lang: string): CodeToken[] {
   const family = LANGUAGES[lang.toLowerCase()];
   if (!family) return code ? [{ kind: 'plain', text: code }] : [];
+  if (family === 'asm') return assembly(code);
   if (family === 'markup') return merged(markup(code));
   const rules = RULES[family]!;
   const out: CodeToken[] = [];
@@ -114,7 +176,7 @@ export function highlight(code: string, lang: string): CodeToken[] {
   while (at < code.length) {
     const rest = code.slice(at);
     const line = rules.line?.find((one) => rest.startsWith(one));
-    if (line) {
+    if (line && (family !== 'shell' || shellBoundary(code, at))) {
       const end = code.indexOf('\n', at);
       const to = end < 0 ? code.length : end;
       out.push({ kind: 'comment', text: code.slice(at, to) });
