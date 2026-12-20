@@ -578,3 +578,9 @@ a.mg-page-line {
   color: var(--mg-error);
   font-size: calc(12px * var(--mg-size, 1));
 }
+
+.mg-tok-instruction { color: var(--mg-code-instruction, light-dark(#15448a, #a6d4ff)); }
+.mg-tok-jump { color: var(--mg-code-jump, light-dark(#792065, #ffb5e4)); }
+.mg-tok-register { color: var(--mg-code-register, light-dark(#075347, #78e4cc)); }
+.mg-tok-label { color: var(--mg-code-label, light-dark(#693800, #ffda8b)); }
+.mg-tok-name { color: var(--mg-code-name, light-dark(#4a338e, #d5c2ff)); }

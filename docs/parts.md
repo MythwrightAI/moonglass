@@ -1857,6 +1857,16 @@ const log: LogSource = { lines: () => had, listen, earlier: fetchEarlier, hasEar
 - `CodeView`: lines coloured by language (the plain highlighter) beside their numbers, a row at a time; Ctrl+F and
   Enter, Shift+Enter between matches. `editable`: the browser's own text box over the coloured rows, so typing, the
   clipboard and undo are the browser's; Tab indents the lines chosen, Shift+Tab takes an indent off, Esc gives Tab back.
+- For an app's own language pass `language={lamp}` in place of `lang` and `languages={[lamp]}` to Prose.
+  See [Lamps](../demo/language.tsx) and [CodeLanguage](../src/core/language.ts). All members are optional.
+  `names` lists fence aliases. `tokens(line, state, stateOnly)` returns the line as tokens including spaces,
+  or always `{ tokens, state }` for multiline syntax. State starts undefined. When skipping ahead the editor
+  can ask for state alone, so return empty tokens then. The look can set `--mg-code-instruction`, `--mg-code-jump`,
+  `--mg-code-register`, `--mg-code-label` and `--mg-code-name`.
+- In an editable box, `offers(text, at)` supplies choices while typing or by Ctrl+Space. Move with ↑ and ↓,
+  accept with Enter, Tab or a press, dismiss with Esc. Each choice's `insert` replaces the word prefix
+  unless `from` or `to` says otherwise. Hover or F1 asks `says(text, at)` for a title and detail.
+  Ctrl+click or F12 follows the offset from `goes(text, at)`, Alt+Left returns. Offsets count UTF-16 units from zero.
 - Pure: `steps` (Myers), `diffLines`, `foldedLines`, `sideBySide`, `changesIn`, `changeStep`, `diffSaid`; `codeLines`,
   `lineStarts`, `placeOf`, `matchesIn`, `matchesOnLine`, `matchStep`, `matchesSaid`, `indented`.
 

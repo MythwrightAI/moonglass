@@ -386,6 +386,7 @@ export type { DiffViewProps } from './diff.tsx';
 export { changeStep, changesIn, diffLines as textDiffLines, diffSaid, foldedLines, foldSaid as diffFoldSaid, linesIn as textLines, sideBySide, steps as diffSteps, wordsOf } from '../core/diff.ts';
 export type { DiffLine as TextDiffLine, Folded, Piece, SideRow } from '../core/diff.ts';
 export { CodeView } from './code.tsx';
+export type { CodeLanguage, CodeOffer, CodeExplanation } from '../core/language.ts';
 export type { CodeViewProps } from './code.tsx';
 export { codeLines as colouredLines, indented, INDENT, lineStarts, matchesIn, matchesOnLine, matchesSaid, matchStep, placeOf as codePlaceOf } from '../core/code.ts';
 export { ChoiceCards } from './choices.tsx';

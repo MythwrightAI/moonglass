@@ -2,7 +2,7 @@
 // by a few rules for each family of languages, never a grammar. A language it does not know is drawn as plain text.
 // Pure, with its cases (`test/markdown.test.ts`).
 
-export type TokenKind = 'plain' | 'comment' | 'string' | 'number' | 'keyword' | 'type' | 'punct' | 'tag' | 'attr';
+export type TokenKind = 'instruction' | 'jump' | 'register' | 'label' | 'name' | 'plain' | 'comment' | 'string' | 'number' | 'keyword' | 'type' | 'punct' | 'tag' | 'attr';
 
 export interface CodeToken {
   kind: TokenKind;

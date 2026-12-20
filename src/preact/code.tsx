@@ -10,6 +10,8 @@ import type { CodeMark, CodeProblem } from '../core/code.ts';
 import { codeLines, columnOf, indented, lineStarts, matchesIn, matchesOnLine, matchesSaid, matchStep, placeOf, problemSpan, problemStep } from '../core/code.ts';
 import type { CodeToken } from '../core/highlight.ts';
 import { windowOf } from '../core/windowed.ts';
+import { languageLines, type CodeLanguage } from '../core/language.ts';
+import { useCodeHelp } from './codehelp.tsx';
 import { IconButton } from './head.tsx';
 import { useRowHeight, useScale } from './scale.ts';
 
@@ -17,6 +19,8 @@ export interface CodeViewProps {
   text: string;
   /** Its language, for its colours (`ts`, `rust`, `python`, `sql`, …); plain where the highlighter knows none. */
   lang?: string;
+  /** App language in place of lang. Ctrl+Space offers, F1 explains, F12 follows, Alt+Left returns. */
+  language?: CodeLanguage;
   label: string;
   /** Edited in place; read only by default. */
   editable?: boolean;
@@ -75,10 +79,11 @@ const UNMARKED: readonly CodeMark[] = [];
 /**
  * Code shown or edited, coloured by its language, with line numbers and a search.
  * @panel
- * @also editor, source, syntax highlighting, script, JSON, errors marked on lines, problems, warnings, lint
+ * @also editor, source, syntax highlighting, script, JSON, autocomplete, suggestions, go to definition, errors marked on lines, problems, warnings, lint
  * @not code and plain text; not words with formatting.
  */
-export function CodeView({ text: given, lang = '', label, editable = false, onChange, problems = NONE, marks: lineMarks = UNMARKED, find = true, tall, head, look = 'box' }: CodeViewProps) {
+export function CodeView({ text: given, language, lang = '', label, editable = false, onChange, problems = NONE, marks: lineMarks = UNMARKED, find = true, tall, head, look = 'box' }: CodeViewProps) {
+  const title = language?.names?.[0] ?? lang;
   const paged = look === 'page';
   // What is shown: the app's text, or what the person typed since.
   const [text, setText] = useState(given);
@@ -87,7 +92,15 @@ export function CodeView({ text: given, lang = '', label, editable = false, onCh
     last.current = given;
     if (given !== text) setText(given);
   }
-  const lines = useMemo(() => codeLines(text, lang), [text, lang]);
+  const prior = useRef<ReturnType<typeof languageLines> | undefined>(undefined);
+  const lines = useMemo(() => {
+    if (language) return languageLines(text, language, prior.current);
+    const coloured = codeLines(text, lang);
+    return { rows: text.split('\n'), line: (i: number) => coloured[i]! };
+  }, [text, lang, language]);
+  useLayoutEffect(() => {
+    prior.current = 'states' in lines ? lines : undefined;
+  }, [lines]);
   const starts = useMemo(() => lineStarts(text), [text]);
   const [sought, setSought] = useState('');
   const matches = useMemo(() => matchesIn(text, sought), [text, sought]);
@@ -103,7 +116,7 @@ export function CodeView({ text: given, lang = '', label, editable = false, onCh
   const box = useRef<HTMLDivElement>(null);
   const area = useRef<HTMLTextAreaElement>(null);
   const field = useRef<HTMLInputElement>(null);
-  const [view, setView] = useState({ top: 0, height: 400 });
+  const [view, setView] = useState({ top: 0, height: language ? 0 : 400 });
   useLayoutEffect(() => {
     const el = box.current!;
     const read = () => setView((was) => (was.top === el.scrollTop && was.height === el.clientHeight ? was : { top: el.scrollTop, height: el.clientHeight }));
@@ -128,7 +141,7 @@ export function CodeView({ text: given, lang = '', label, editable = false, onCh
     if (area.current && area.current.value !== text) area.current.value = text;
   }, [text, editable]);
 
-  const digits = String(lines.length).length;
+  const digits = String(lines.rows.length).length;
   /** Brings an offset's line into sight, a third of the way down where it was out of sight. */
   const reveal = (offset: number) => {
     const el = box.current;
@@ -191,16 +204,28 @@ export function CodeView({ text: given, lang = '', label, editable = false, onCh
     return true;
   };
   const list = useRef(`mg-code-problems-${++listed}`);
-  const typed = () => {
+  const help = useCodeHelp(editable ? language : undefined, area, starts, row, reveal, list.current + '-offers');
+  // A paste can put the caret beyond the previous scroll height. Wait for the new line starts and box.
+  const edited = useRef(false);
+  useLayoutEffect(() => {
+    if (edited.current && area.current) reveal(area.current.selectionEnd);
+    edited.current = false;
+  }, [text]);
+  const typed = (event?: Event) => {
     const now = area.current!.value;
     setText(now);
     setFoundAt(null);
     onChange?.(now);
-    reveal(area.current!.selectionEnd);
+    if (language && now !== text) edited.current = true;
+    else reveal(area.current!.selectionEnd);
+    if (language && event instanceof InputEvent) {
+      if (!event.isComposing && event.inputType === 'insertText') help.suggest();
+      else help.close();
+    }
   };
   const onAreaKey = (event: KeyboardEvent) => {
     const el = area.current!;
-    if (onProblemKey(event)) return;
+    if (help.key(event) || onProblemKey(event)) return;
     if ((event.ctrlKey || event.metaKey) && event.key === 'f' && find) {
       event.preventDefault();
       openFind();
@@ -237,10 +262,12 @@ export function CodeView({ text: given, lang = '', label, editable = false, onCh
     }
   };
 
-  const sight = windowOf(Math.max(0, view.top - pad), view.height, row, lines.length, 16);
-  const longest = useMemo(() => lines.reduce((most, one) => Math.max(most, one.reduce((sum, token) => sum + token.text.length, 0)), 0), [lines]);
+  const sight = windowOf(Math.max(0, view.top - pad), view.height, row, lines.rows.length, language ? 0 : 16);
+  const visible = useMemo(() => lines.rows.slice(sight.first, sight.last).map((_, k) => lines.line(sight.first + k)),
+    [lines, sight.first, sight.last]);
+  const longest = useMemo(() => lines.rows.reduce((most, one) => Math.max(most, language && one.includes('\t') ? columnOf(one, one.length) : one.length), 0), [lines]);
   return (
-    <div class={`mg-code${editable ? ' is-editable' : ''}`} data-look={paged ? 'page' : undefined} style={{ '--mg-code-digits': String(Math.max(paged ? 1 : 2, digits)) }}>
+    <div class={`mg-code${editable ? ' is-editable' : ''}`} data-language={language ? '' : undefined} data-look={paged ? 'page' : undefined} style={{ '--mg-code-digits': String(Math.max(paged ? 1 : 2, digits)) }}>
       {(paged ? find && finding : find || head) && (
         <div class="mg-code-bar">
           {head}
@@ -285,14 +312,14 @@ export function CodeView({ text: given, lang = '', label, editable = false, onCh
           {find && <IconButton label="The match before" icon="up" keys="Shift+Enter" onPress={() => findStep(-1)} />}
           {find && <IconButton label="The next match" icon="down" keys="Enter" onPress={() => findStep(1)} />}
           {!paged && <span class="mg-code-where">
-            {lines.length.toLocaleString('en-GB')} {lines.length === 1 ? 'line' : 'lines'}
-            {lang ? ` · ${lang}` : ''}
+            {lines.rows.length.toLocaleString('en-GB')} {lines.rows.length === 1 ? 'line' : 'lines'}
+            {title ? ` · ${title}` : ''}
           </span>}
         </div>
       )}
       <div class="mg-code-box" ref={box} tabIndex={editable ? -1 : 0} role={editable ? undefined : 'document'} aria-label={editable ? undefined : label} onKeyDown={onBoxKey} style={{ maxHeight: tall ?? (paged ? undefined : '420px') }}>
-        <div class="mg-code-space" style={{ height: `${lines.length * row + 2 * pad}px`, width: `calc(${longest}ch + var(--mg-code-gutter) + 24px)` }}>
-          {lines.slice(sight.first, sight.last).map((tokens, k) => {
+        <div class="mg-code-space" style={{ height: `${lines.rows.length * row + 2 * pad}px`, width: `calc(${longest}ch + var(--mg-code-gutter) + 24px)` }}>
+          {visible.map((tokens, k) => {
             const at = sight.first + k;
             const start = starts[at] ?? 0;
             const end = at + 1 < starts.length ? starts[at + 1]! - 1 : text.length;
@@ -306,7 +333,7 @@ export function CodeView({ text: given, lang = '', label, editable = false, onCh
                 <span class="mg-code-num" aria-hidden="true">
                   {at + 1}
                 </span>
-                <span class="mg-code-text">
+                <span class="mg-code-text" aria-hidden={language && editable ? true : undefined}>
                   <Line tokens={tokens} marks={marks} />
                 </span>
                 {wrong.map((one, n) => {
@@ -317,9 +344,11 @@ export function CodeView({ text: given, lang = '', label, editable = false, onCh
               </div>
             );
           })}
-          {editable && <textarea ref={area} class="mg-code-area" aria-label={label} aria-invalid={problems.some((one) => (one.kind ?? 'error') === 'error') || undefined} aria-describedby={problems.length ? list.current : undefined} spellcheck={false} autocomplete="off" autocapitalize="off" wrap="off" defaultValue={text} onInput={typed} onKeyDown={onAreaKey} style={{ top: `${pad}px`, height: `${lines.length * row}px`, lineHeight: `${row}px` }} />}
+          {help.ruler}
+          {editable && <textarea {...help.events} ref={area} class="mg-code-area" aria-label={label} aria-invalid={problems.some((one) => (one.kind ?? 'error') === 'error') || undefined} aria-describedby={problems.length ? list.current : undefined} spellcheck={false} autocomplete="off" autocapitalize="off" wrap="off" defaultValue={text} onInput={typed} onKeyDown={onAreaKey} style={{ top: `${pad}px`, height: `${lines.rows.length * row}px`, lineHeight: `${row}px` }} />}
         </div>
       </div>
+      {help.help}
       {lineMarks.length > 0 && (
         <p class="mg-code-marks" role="status">
           {lineMarks.map((one) => `${one.says}: line ${one.line}.`).join(' ')}

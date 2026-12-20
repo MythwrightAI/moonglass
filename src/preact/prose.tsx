@@ -7,7 +7,7 @@ import { Glyph } from './glyphs.tsx';
 import type { ComponentChildren, JSX } from 'preact';
 import { Component } from 'preact';
 import { useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
-import { highlight } from '../core/highlight.ts';
+import { fenceTokens, type CodeLanguage } from '../core/language.ts';
 import { loadableImage } from '../core/inline.ts';
 import type { CardRun } from '../core/linkcards.ts';
 import { cardRuns } from '../core/linkcards.ts';
@@ -22,6 +22,8 @@ import type { ChartsKept } from './writtentable.tsx';
 import { WrittenTable } from './writtentable.tsx';
 
 export interface ProseProps {
+  /** Languages matched by their fence names. */
+  languages?: readonly CodeLanguage[];
   /** The Markdown, read here; or `doc`, read already. */
   source?: string;
   doc?: MarkdownDocument;
@@ -294,10 +296,10 @@ class FencedBlock extends Component<{ lang: string; fallback: ComponentChildren;
 }
 
 /** A block of code: its language, Copy, and its words marked by the plain highlighter. */
-function CodeBlock({ lang, text, copy }: { lang: string; text: string; copy?: (text: string) => Promise<void> | void }) {
+function CodeBlock({ lang, text, copy, languages }: { languages?: readonly CodeLanguage[]; lang: string; text: string; copy?: (text: string) => Promise<void> | void }) {
   const [copied, setCopied] = useState<'no' | 'yes' | 'failed'>('no');
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const tokens = useMemo(() => highlight(text, lang), [text, lang]);
+  const tokens = useMemo(() => fenceTokens(text, lang, languages), [text, lang, languages]);
   const onCopy = async () => {
     try {
       await (copy ?? ((said: string) => navigator.clipboard.writeText(said)))(text);
@@ -417,13 +419,13 @@ function blocks(list: readonly (Block | CardRun<LinkCardProps>)[], drawing: Draw
         );
       case 'code': {
         const fence = one.lang ? drawing.props.fences?.[one.lang] : undefined;
-        const own = <CodeBlock key={at} lang={one.lang} text={one.text} copy={drawing.props.copy} />;
+        const own = <CodeBlock languages={drawing.props.languages} key={at} lang={one.lang} text={one.text} copy={drawing.props.copy} />;
         if (!fence) return own;
         const index = drawing.fenced;
         drawing.fenced += 1;
         return (
           <FencedBlock key={at} lang={one.lang} fallback={own}>
-            {() => fence({ lang: one.lang, text: one.text, index, code: <CodeBlock lang={one.lang} text={one.text} copy={drawing.props.copy} /> })}
+            {() => fence({ lang: one.lang, text: one.text, index, code: <CodeBlock languages={drawing.props.languages} lang={one.lang} text={one.text} copy={drawing.props.copy} /> })}
           </FencedBlock>
         );
       }
