@@ -13,6 +13,7 @@ import type { Day } from '../core/field.ts';
 import { colourWritten, dateStep, hexOf, monthGrid, offered, partsOf, readColourAlpha, readDay, tagKey } from '../core/field.ts';
 import { ColourPicker, swatchGround, usePicked } from './colourpicker.tsx';
 import { menuPlace, menuStep, typeahead } from '../core/menu.ts';
+import { focusLater } from '../core/keyboard.ts';
 import { usePutAway } from './opener.ts';
 import { presenceProps, usePresence } from './presence.tsx';
 
