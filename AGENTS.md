@@ -595,6 +595,11 @@ or as a view is opened, and as it was once wide; the shot `dock-narrow`),
 throws never put in, one from another address refused),
 `node test/keyboardkept.mjs` (32 places that give the keyboard a frame later, each reaching its target when left alone
 and leaving a letter in a box reached first, two quick presses along lists, and pickers and menus over a dialog),
+`node test/signs.mjs` (each button holding only a sign, in every view of the demo, the starter and every template, its painted
+sign under 1 px from its middle on both axes, hover-only ones shown), `node test/layout-upgrade.mjs` (a layout saved with 0.202.0
+in each editor template reopened as it was saved, saved again, reloaded, and another template's refused; it needs `./build`),
+`node test/templatekeys.mjs` (the same keys in each editor template: a menu, typing and undo, Space on a button, a key after a
+slider, play and pause, a clip chosen),
 `node test/openers.mjs` (everything that opens something, in every view of the demo, the starter and every template,
 pressed twice and ending as it began, by Enter again and by Esc too, saying `aria-expanded`; a double press, a menu
 opened from another button, a right press elsewhere, a menu bar's names; a part added later in it by itself),
@@ -612,7 +617,7 @@ a page to the dock's edges, and the Inbox's count gone once read; the shots `fra
 `node test/desktop.mjs` (the frame's desktop chrome as the desktop window frames the demo: nothing in a browser, the
 top claimed, the three buttons flush with the corner and no Tab stops, the palette's commands for them, drag regions, edges, maximised, macOS's room kept; and what the window adds to the page: links handed outside by a press alone, full screen and a file saved said, with the folder the person chose or that it stayed in Downloads) and
 `node test/shots.mjs` (the tabs in every look and the starter, into `docs/shots/`; look at them, and commit them).
-All two hundred and four use `src/check/browser.mjs`.
+All two hundred and eight use `src/check/browser.mjs`.
 
 **Shots are held to baselines** (0026): every shot a check takes is compared with its baseline in
 `docs/shots/baseline/` as a person sees it (anti-aliasing forgiven, canvases and running figures hidden), and the

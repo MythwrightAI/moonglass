@@ -4,6 +4,26 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.270.0 (2026-12-22)
+
+- **Tables in prose** (moonglass-215). A table in a page, a comment, a message or a card's details has 24 px over and under it
+  (`--mg-table-room`). Its Chart button stands in that room over the table's right end, and the room is kept whether or not
+  the button shows. The class `mg-written-body` is gone: style `.mg-written`.
+- **Typing stays where you moved the keyboard** (moonglass-182). A picker, menu, list or editor waiting a frame to take the
+  keyboard leaves it with you if you clicked or tabbed elsewhere meanwhile. Every place uses `focusLater`, which gains `over`,
+  `then` and `openedStop`; a drawer falls back to its panel only when nothing inside it has the keyboard.
+- **Escape closes a newly opened file** (moonglass-240). The viewer takes the keyboard before its first paint, so an immediate
+  Escape leaves the card underneath open.
+- **Tables of figures fit narrow panels** (moonglass-229). Headings and words wrap while figures stay whole and aligned. Where
+  the columns still need more room, the table scrolls and fades at the edges with more to see.
+- **File viewer actions** (moonglass-239). `Viewer.acts` puts an app's buttons beside Save and Close; where they do not fit,
+  More actions opens them as a menu. The plain viewer keeps its existing action line.
+- **Centred signs** (moonglass-260). Buttons holding only a sign have it in their middle across the kit, the demo and the
+  templates, their sizes kept. `test/signs.mjs` measures them.
+- **Checks only** (moonglass-252, 258, 261, 262). `try/`, a local page to try waiting cards with today's build beside the next;
+  `test/layout-upgrade.mjs`, layouts saved with 0.202.0 reopened in each template; `test/templatekeys.mjs`, the templates'
+  keyboard compared with 0.202.0.
+
 ## 0.269.0 (2026-12-20)
 
 - **Board** (moonglass-205). Click a card title or press Enter to open it. Drag elsewhere to move it. Mark a custom title with `data-card-title`. Choosing a card keeps the tools in sight. A quick press no longer leaves a card or outline row following the pointer.
