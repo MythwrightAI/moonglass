@@ -85,7 +85,9 @@ export function ViewDrawer({ at, onClose, label, edge = 'right', size = PLAIN_SI
     }
     const now = document.activeElement;
     if (now instanceof HTMLElement && now !== document.body && !panel.current?.contains(now)) opener.current = now;
-    focusLater(() => panel.current, { still: true });
+    // openView can already have focused a control in this drawer in the same frame.
+    // The panel itself is only a fallback (0186, moonglass-182).
+    focusLater(() => panel.current?.contains(document.activeElement) ? null : panel.current, { still: true });
   }, [at]);
   usePressedAgain(at, () => panel.current, onClose);
 
