@@ -4,6 +4,15 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.274.0 (2026-12-23)
+
+- **A host plays a run of the contract as the person does.** The protocol of a simulation in a frame (`core/simbridge.ts`)
+  has three more requests: `back` (one step back, where the model can), `seed` (the run begun again with that seed) and
+  `set` (a parameter, by `name` and `to`). The state said beside them carries `run`, a run of the contract: its step,
+  length, seed, parameters with their values, and its measures now. The Simulation template says it and does each where a
+  host's `word` is given; `simStateHeard` reads it with its fields checked, and `playedModel` has a step back while the page
+  plays a run. A page that says no `run` is played as before.
+
 ## 0.273.0 (2026-12-23)
 
 - **The appearance switch says Theme.** Its commands are named `Theme: dark`, `Theme: light` and `Theme: follow the system`

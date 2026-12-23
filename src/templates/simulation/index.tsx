@@ -3,13 +3,13 @@
 // the measures, the transport's commands and keys (wherever nothing is being typed), and the menus. An app hands in its
 // own model and stage by code (`mountTemplate`'s `code`, `core/simstage.ts`, decision 0124), each checked first; where
 // it hands in none the model is the sample station (`core/simqueue.ts`). Where a host's word is given, the page around
-// it plays the run by its messages (`core/simbridge.ts`).
+// it plays the run by its messages (`core/simbridge.ts`): steps it back, gives it a seed and sets its parameters too.
 
 import type { MoonGlass } from '../../core/app.ts';
 import { bridgeSim } from '../../core/simbridge.ts';
 import { queueModel } from '../../core/simqueue.ts';
 import { codeOf } from '../../core/simstage.ts';
-import type { SimModel } from '../../core/simulation.ts';
+import type { SimModel, SimValue } from '../../core/simulation.ts';
 import { paramsOf } from '../../core/simulation.ts';
 import { transportCommands } from '../../core/transport.ts';
 import type { Kit, Parts, Template } from '../kit.tsx';
@@ -48,7 +48,20 @@ function parts(app: MoonGlass, options: SimulationOptions, kit: Kit): Parts {
   kit.bind({ space: 'sim.play', '.': 'sim.step', ',': 'sim.back', ']': 'sim.faster', '[': 'sim.slower', home: 'sim.restart', end: 'sim.end', n: 'sim.seed', 'mod+g': 'sim.params' }, 'not-typing');
   // The figure a host is told: the station's cars served, or the first a model of its own measures.
   const figured = model.meta.measures.some((one) => one.name === 'Served') ? 'Served' : (model.meta.measures[0]?.name ?? '');
-  const unbridge = options.word ? bridgeSim({ word: options.word, model: player, restart: () => player.restart(), figure: () => player.run.history.at(-1)?.[figured] ?? null }) : () => {};
+  // The run said beside the transport, as plain values only: a host steps back, gives a seed and sets a parameter by it.
+  const run = {
+    state: () => ({
+      at: player.at(),
+      length: player.length,
+      seed: player.run.seed,
+      params: model.meta.params.map(({ name, kind, default: was, range, options, says }) => ({ name, kind, default: was, ...(range ? { range: [...range] as [number, number] } : {}), ...(options ? { options: [...options] } : {}), ...(typeof says === 'string' ? { says } : {}) })),
+      values: { ...player.run.params },
+      measures: Object.fromEntries(Object.entries(player.run.history.at(-1) ?? {}).filter(([, value]) => typeof value === 'number' && Number.isFinite(value))),
+    }),
+    reseed: (seed: number) => player.setSeed(seed),
+    set: (name: string, value: SimValue) => player.setParam(name, value),
+  };
+  const unbridge = options.word ? bridgeSim({ word: options.word, model: player, restart: () => player.restart(), figure: () => player.run.history.at(-1)?.[figured] ?? null, run }) : () => {};
   return {
     menus: [
       { name: 'Run', items: ['sim.play', 'sim.step', 'sim.back', '-', 'sim.restart', 'sim.end', 'sim.seed'] },

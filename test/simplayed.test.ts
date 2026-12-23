@@ -80,3 +80,17 @@ test("a sketch's lines are its plan's sentences, or three empty lines where it s
   assert.deepEqual(sketchLines('  '), ['', '', '']);
   assert.deepEqual(sketchLines(null), ['', '', '']);
 });
+
+test("a page's run of the contract is heard with its fields checked, and the played model steps back only where it plays one", () => {
+  const asked: unknown[] = [];
+  const model = playedModel((what) => asked.push(what));
+  model.heard({ playing: false, step: null, speed: 1, n: null, at: 0 });
+  assert.equal(model.back, undefined, 'a page with no run has no back');
+  const said = { app: 'sim', state: { playing: false, step: null, speed: 1, n: null, at: 0.1, run: { at: 40, length: 400, seed: 7, params: [{ name: 'Gravity', kind: 'number', default: 9.8, range: [1, 20] }, { name: 'Odd', kind: 'colour' }], values: { Gravity: 4, Bad: {} }, measures: { Height: 2.5, Off: 'x' } } } };
+  const state = simStateHeard(said, 'app')!;
+  assert.deepEqual(state.run, { at: 40, length: 400, seed: 7, params: [{ name: 'Gravity', kind: 'number', default: 9.8, range: [1, 20] }], values: { Gravity: 4 }, measures: { Height: 2.5 } });
+  assert.equal(simStateHeard({ app: 'sim', state: { ...said.state, run: { at: -1, length: 400, seed: 7 } } }, 'app')!.run, undefined, 'a run whose step is no whole number is not one');
+  model.heard(state);
+  model.back!();
+  assert.deepEqual(asked, ['back']);
+});

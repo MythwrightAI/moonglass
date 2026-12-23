@@ -161,6 +161,9 @@ only once approved; one written after that is asked again. In an app, publishing
 kept), `seed` (the seed a run begins with), `at` (the step it opens at, 120), `steps` (a run's length, 400), `rate`
 (steps a second at 1×), `speeds`, `charts` (the measures charted, Waiting and Busy) and `word` (a host's word for its
 messages, where the page around it plays the run; none by default).
+The host plays, steps, steps back (`back`), gives a seed (`seed` with its value) and sets a parameter (`set` with `name`
+and `to`) by those messages. Each state it is told carries the run (`run`): its step, length, seed, parameters with their
+values, and its measures now (`core/simbridge.ts`).
 
 ```json
 { "params": { "Bays": 3, "Arrivals": 0.6 }, "seed": 7, "steps": 1000, "charts": ["Waiting", "Served"] }

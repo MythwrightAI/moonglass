@@ -1,10 +1,12 @@
 // The host's side of a simulation played in a frame (moonglass-97, gap 254): what `bridgeSim` is the page's side of
 // (Mythwright's `docs/working/visuals.md`). The host says hello as the frame loads, hears the state the page says, and
-// asks it to play, pause, step, change its speed or go to a share of its timeline. Pure: the hello, reading what the
+// asks it to play, pause, step, change its speed or go to a share of its timeline, and, where it plays a run of the
+// simulation contract, to step back, take another seed or set a parameter. Pure: the hello, reading what the
 // page said, and a transport model whose controls ask the page and whose state is what it last said, so the kit's
 // `TransportBar` draws it unchanged. The wiring is `FramedPlayer`.
 
-import type { SimDo, SimState } from './simbridge.ts';
+import type { SimDo, SimRunState, SimState } from './simbridge.ts';
+import type { SimParam, SimValue } from './simulation.ts';
 import type { TransportModel } from './transport.ts';
 
 /** The hello a host says to the page in its frame, in its word: the page answers with its state. */
@@ -25,7 +27,40 @@ export function simStateHeard(data: unknown, word: string): SimState | null {
   if (number(said.steps) !== null) state.steps = number(said.steps)!;
   if (Array.isArray(said.speeds)) state.speeds = said.speeds.map(number).filter((speed): speed is number => speed !== null && speed > 0);
   if (number(said.at) !== null) state.at = Math.min(1, Math.max(0, number(said.at)!));
+  const run = runHeard(said.run);
+  if (run) state.run = run;
   return state;
+}
+
+const plain = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value);
+const KINDS = ['number', 'choice', 'flag'];
+
+/**
+ * A run of a model of the contract as a page said it, beside its state: its step, length and seed whole numbers, each
+ * parameter with a name and a kind (its range and options as said; a host checks a value before it asks), each value a
+ * number, a word or a flag, each measure a number. Null where it is not one.
+ */
+function runHeard(said: unknown): SimRunState | null {
+  if (!plain(said)) return null;
+  const whole = (value: unknown) => (Number.isInteger(value) && (value as number) >= 0 ? (value as number) : null);
+  const [at, length, seed] = [whole(said.at), whole(said.length), whole(said.seed)];
+  if (at === null || length === null || seed === null) return null;
+  const params: SimParam[] = (Array.isArray(said.params) ? said.params : [])
+    .filter((one): one is Record<string, unknown> => plain(one) && typeof one.name === 'string' && KINDS.includes(one.kind as string))
+    .slice(0, 48)
+    .map((one) => ({
+      name: one.name as string,
+      kind: one.kind as SimParam['kind'],
+      default: one.default as SimValue,
+      ...(Array.isArray(one.range) && one.range.every((each) => typeof each === 'number') ? { range: one.range as [number, number] } : {}),
+      ...(Array.isArray(one.options) && one.options.every((each) => typeof each === 'string') ? { options: one.options as string[] } : {}),
+      ...(typeof one.says === 'string' ? { says: one.says } : {}),
+    }));
+  const values: Record<string, SimValue> = {};
+  for (const [name, value] of Object.entries(plain(said.values) ? said.values : {})) if (['number', 'string', 'boolean'].includes(typeof value)) values[name] = value as SimValue;
+  const measures: Record<string, number> = {};
+  for (const [name, value] of Object.entries(plain(said.measures) ? said.measures : {})) if (typeof value === 'number' && Number.isFinite(value)) measures[name] = value;
+  return { at, length, seed, params, values, measures };
 }
 
 /** Which tongue a page speaks (gap 291): the protocol, or the one Mythwright's visuals spoke before it. */
@@ -77,6 +112,10 @@ export function playedModel(ask: (what: SimDo, value?: number) => void): PlayedM
     playing: () => now?.playing ?? false,
     play: (on) => ask(on ? 'play' : 'pause'),
     step: () => ask('step'),
+    // A page that plays a run of the contract steps back exactly; any other has no back.
+    get back() {
+      return now?.run ? () => ask('back') : undefined;
+    },
     get speeds() {
       return now?.speeds ?? [now?.speed ?? 1];
     },

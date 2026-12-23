@@ -4,8 +4,15 @@
 // `docs/working/visuals.md`); moon glass has the raw parts (a transport, its bar and commands) and follows it:
 //
 //   to it    { <word>: 'sim', do: 'toggle' | 'play' | 'pause' | 'step' | 'next' | 'prev' | 'restart' | 'speed' | 'seek', value? }
+//            { <word>: 'sim', do: 'back' }                  one step back, where the model can
+//            { <word>: 'sim', do: 'seed', value }           a run of the contract begun again with that seed
+//            { <word>: 'sim', do: 'set', name, to }         one of its parameters set, the run begun again
 //            { <word>: 'sim' }                 said as the host draws it: answer with the state
-//   from it  { <word>: 'sim', state: { playing, step, speed, n, steps?, speeds?, at? } }   to window.parent, target '*'
+//   from it  { <word>: 'sim', state: { playing, step, speed, n, steps?, speeds?, at?, run? } }   to window.parent, target '*'
+//
+// `run` is said by a player of a model of the simulation contract (`simulation.ts`): the step it is at, the run's
+// length and seed, the parameters the model names with their values, and its measures now, so a host can step back,
+// give another seed and set a parameter as the person does, and read what the run comes to.
 //
 // `<word>` is the host's id (Mythwright's is its brand id), given by the app as data: no host is named here. Every
 // message in the word is answered with the state, one whose `do` is not known too; the state is said again when it
@@ -13,10 +20,26 @@
 // done with them. The pure part (what a message is, what it does, the state) is apart from the wiring
 // (`bridgeSim`), which a test drives with a stand-in parent.
 
+import type { SimParam, SimValue } from './simulation.ts';
 import type { TransportModel } from './transport.ts';
 
-export type SimDo = 'toggle' | 'play' | 'pause' | 'step' | 'next' | 'prev' | 'restart' | 'speed' | 'seek';
-const DOS: readonly SimDo[] = ['toggle', 'play', 'pause', 'step', 'next', 'prev', 'restart', 'speed', 'seek'];
+export type SimDo = 'toggle' | 'play' | 'pause' | 'step' | 'next' | 'prev' | 'restart' | 'speed' | 'seek' | 'back' | 'seed' | 'set';
+const DOS: readonly SimDo[] = ['toggle', 'play', 'pause', 'step', 'next', 'prev', 'restart', 'speed', 'seek', 'back', 'seed', 'set'];
+
+/** A run of a model of the contract, as it is said to the host beside the transport. */
+export interface SimRunState {
+  /** The step it is at, from 0. */
+  at: number;
+  /** How many steps the run has. */
+  length: number;
+  seed: number;
+  /** The parameters the model names, as its meta says them. */
+  params: SimParam[];
+  /** The value of each parameter the run began with. */
+  values: Record<string, SimValue>;
+  /** Its measures at the step it is at. */
+  measures: Record<string, number>;
+}
 
 /** How the simulation stands, as it is said to the host. */
 export interface SimState {
@@ -30,6 +53,8 @@ export interface SimState {
   speeds?: number[];
   /** How far through, 0 to 1, where it has a timeline. */
   at?: number;
+  /** A run of a model of the contract, where it plays one. */
+  run?: SimRunState;
 }
 
 /** What a simulation has beyond a transport: a lesson's steps, a start to go back to, a figure of its own. */
@@ -45,10 +70,16 @@ export interface SimExtras {
   restart?(): void;
   /** A figure of its own it says for whoever reads it (how many built, how wide a fan-out). */
   figure?(): number | null;
+  /** A run of a model of the contract: how it stands, another seed, a parameter set; each refused in a sentence or null. */
+  run?: {
+    state(): SimRunState;
+    reseed(seed: number): string | null;
+    set(name: string, value: SimValue): string | null;
+  };
 }
 
-/** A message from the host, read: what to do (with its value), a hello, or `null` for one not in the word. */
-export type SimAsked = { do: SimDo | null; value?: number } | null;
+/** A message from the host, read: what to do (with its value, or a parameter's name and value), a hello, or `null` for one not in the word. */
+export type SimAsked = { do: SimDo | null; value?: number; name?: string; to?: SimValue } | null;
 
 export function simAsked(said: unknown, word: string): SimAsked {
   if (!said || typeof said !== 'object') return null;
@@ -56,7 +87,12 @@ export function simAsked(said: unknown, word: string): SimAsked {
   if (one[word] !== 'sim' || 'state' in one) return null;
   const what = typeof one.do === 'string' && (DOS as readonly string[]).includes(one.do) ? (one.do as SimDo) : null;
   const value = typeof one.value === 'number' && Number.isFinite(one.value) ? one.value : undefined;
-  return value === undefined ? { do: what } : { do: what, value };
+  const asked: { do: SimDo | null; value?: number; name?: string; to?: SimValue } = value === undefined ? { do: what } : { do: what, value };
+  if (what === 'set' && typeof one.name === 'string' && ['number', 'string', 'boolean'].includes(typeof one.to)) {
+    asked.name = one.name;
+    asked.to = one.to as SimValue;
+  }
+  return asked;
 }
 
 const near = (speeds: readonly number[], wanted: number) => speeds.reduce((best, one) => (Math.abs(one - wanted) < Math.abs(best - wanted) ? one : best), speeds[0] ?? wanted);
@@ -68,7 +104,7 @@ export function speedAfter(speeds: readonly number[], now: number): number {
 }
 
 /** Does what the host asked; a `do` not known does nothing (and is answered all the same). */
-export function simDo(asked: { do: SimDo | null; value?: number }, model: TransportModel, extras: SimExtras = {}): void {
+export function simDo(asked: { do: SimDo | null; value?: number; name?: string; to?: SimValue }, model: TransportModel, extras: SimExtras = {}): void {
   const line = model.timeline;
   switch (asked.do) {
     case 'toggle':
@@ -93,6 +129,14 @@ export function simDo(asked: { do: SimDo | null; value?: number }, model: Transp
       const share = Math.min(1, Math.max(0, asked.value));
       return line.seek(line.from() + share * (line.to() - line.from()), true);
     }
+    case 'back':
+      return model.back?.();
+    case 'seed':
+      if (asked.value !== undefined) extras.run?.reseed(asked.value);
+      return;
+    case 'set':
+      if (asked.name !== undefined && asked.to !== undefined) extras.run?.set(asked.name, asked.to);
+      return;
     default:
       return;
   }
@@ -108,6 +152,7 @@ export function simState(model: TransportModel, extras: SimExtras = {}): SimStat
     const span = line.to() - line.from();
     state.at = span > 0 ? Math.round(Math.min(1, Math.max(0, (line.at() - line.from()) / span)) * 1000) / 1000 : 0;
   }
+  if (extras.run) state.run = extras.run.state();
   return state;
 }
 

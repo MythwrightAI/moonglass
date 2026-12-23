@@ -154,3 +154,30 @@ test('a page with no parent hears and says nothing', () => {
   stop();
   assert.equal(sim.model.playing(), false);
 });
+
+test('a run of the contract is stepped back, given a seed and has a parameter set by the host, and said beside the state', () => {
+  const sim = counter();
+  let back = 0;
+  const run = { at: 3, length: 400, seed: 1, params: [{ name: 'Gravity', kind: 'number' as const, default: 9.8, range: [1, 20] as [number, number] }], values: { Gravity: 9.8 } as Record<string, number>, measures: { Height: 2 } };
+  const asked: unknown[] = [];
+  const extras = {
+    run: {
+      state: () => run,
+      reseed: (seed: number) => (asked.push(['seed', seed]), (run.seed = seed), null),
+      set: (name: string, value: unknown) => (asked.push(['set', name, value]), null),
+    },
+  };
+  const model = { ...sim.model, back: () => void (back += 1) };
+  assert.deepEqual(simAsked({ host: 'sim', do: 'set', name: 'Gravity', to: 4 }, WORD), { do: 'set', name: 'Gravity', to: 4 });
+  assert.deepEqual(simAsked({ host: 'sim', do: 'set', name: 'Gravity', to: { not: 'a value' } }, WORD), { do: 'set' }, 'a value that is no number, word or flag is not passed on');
+  simDo({ do: 'back' }, model, extras);
+  simDo({ do: 'seed', value: 7 }, model, extras);
+  simDo({ do: 'seed' }, model, extras);
+  simDo({ do: 'set', name: 'Gravity', to: 4 }, model, extras);
+  simDo({ do: 'set' }, model, extras);
+  assert.equal(back, 1);
+  assert.deepEqual(asked, [['seed', 7], ['set', 'Gravity', 4]], 'a seed or a set with nothing said does nothing');
+  simDo({ do: 'back' }, sim.model);
+  assert.equal(simState(model, extras).run?.seed, 7, 'the run is said beside the state');
+  assert.equal(simState(sim.model).run, undefined, 'a transport with no run says none');
+});

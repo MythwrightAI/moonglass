@@ -2,7 +2,8 @@
 // paused, stepped by . and back by , to the same measures, to the end and the start by End and Home, a parameter
 // changed beginning the run again and one that does not fit refused in a sentence, another seed by N and the same seed
 // playing the same run, the measures' figures and chart following, the Run menu by the keys, no frame asked at rest,
-// options given (parameters kept or said), and a host's page playing it by its messages. Its shots `template-simulation`
+// options given (parameters kept or said), and a host's page playing it by its messages: stepped back, a seed and a
+// parameter given, its run said beside the state. Its shots `template-simulation`
 // and `template-simulation-flat`.
 //
 //   node test/simulation.mjs [address] [--accept]   the address defaults to http://127.0.0.1:7791 (./serve first)
@@ -145,7 +146,22 @@ try {
   await host.evaluate(() => document.getElementById('sim').contentWindow.postMessage({ host: 'sim', do: 'step' }, '*'));
   await host.waitForFunction(() => window.heardSim.at(-1)?.at > 0, null, { timeout: 5000 });
   const stepped = await host.evaluate(() => window.heardSim.at(-1));
-  await host.evaluate(() => document.getElementById('sim').contentWindow.postMessage({ host: 'sim', do: 'restart' }, '*'));
+  // A run of the contract is said beside the state: a step back comes to the same measures, a seed and a parameter begin it again.
+  const ask = (said) => host.evaluate((said) => document.getElementById('sim').contentWindow.postMessage({ host: 'sim', ...said }, '*'), said);
+  const heardRun = (test) => host.waitForFunction(test, null, { timeout: 5000 }).then(() => host.evaluate(() => window.heardSim.at(-1).run));
+  await ask({ do: 'step' });
+  await heardRun(() => window.heardSim.at(-1)?.run?.at === 2);
+  await ask({ do: 'back' });
+  const back = await heardRun(() => window.heardSim.at(-1)?.run?.at === 1);
+  await ask({ do: 'seed', value: 9 });
+  const seeded = await heardRun(() => window.heardSim.at(-1)?.run?.seed === 9);
+  await ask({ do: 'set', name: 'Bays', to: 3 });
+  const set = await heardRun(() => window.heardSim.at(-1)?.run?.values?.Bays === 3);
+  said(
+    JSON.stringify(back.measures) === JSON.stringify(stepped.run.measures) && stepped.run.length === 400 && seeded.at === 0 && set.at === 0 && set.seed === 9 && set.params.some((one) => one.name === 'Bays'),
+    `a host steps its run back to the same measures (${JSON.stringify(back.measures)}), gives it seed ${seeded.seed} and sets Bays to ${set.values.Bays}, each begun again at step ${set.at}`,
+  );
+  await ask({ do: 'restart' });
   await host.waitForFunction(() => window.heardSim.at(-1)?.at === 0, null, { timeout: 5000 });
   said(hello.playing === false && hello.at === 0 && stepped.at > 0 && Array.isArray(stepped.speeds), `a host's page is told how it stands (at ${hello.at}), steps it by a message (at ${stepped.at.toFixed(4)}) and takes it back to its start`);
   await host.close();
