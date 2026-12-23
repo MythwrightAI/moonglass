@@ -4,6 +4,12 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.273.0 (2026-12-23)
+
+- **The appearance switch says Theme.** Its commands are named `Theme: dark`, `Theme: light` and `Theme: follow the system`
+  (and an app's own words so: `Theme: automatic`), and the one that goes round them `Theme: dark, light or following the
+  system, the next`. Their ids are as they were, so a key bound to one still is.
+
 ## 0.272.0 (2026-12-23)
 
 - **What a search found in an outline is marked.** While the search box of an outline's `head` narrows its lines, the words

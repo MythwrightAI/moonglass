@@ -166,12 +166,12 @@ try {
   await page.waitForSelector('.mg-view:not([hidden]) .mg-prose-code');
   at = await read({ code: '.mg-view:not([hidden]) .mg-prose-code' });
   const dark = at.code.ground === at.raised;
-  await palette('Look: light');
+  await palette('Theme: light');
   await page.waitForFunction(() => document.documentElement.hasAttribute('data-light'));
   await settle();
   at = await read({ code: '.mg-view:not([hidden]) .mg-prose-code' });
   said(dark && at.code.ground === at.raised && at.raised === 'rgb(233, 233, 233)', `code on the third grey (${at.code.ground} in light)`);
-  await palette('Look: follow the system');
+  await palette('Theme: follow the system');
 
   said((await unreachable(page)).length === 0, `every command of the demo has a key or the palette (${(await unreachable(page)).join(', ') || 'none left'})`);
   said(errors.length === 0, `no page errors (${errors.join('; ') || 'none'})`);

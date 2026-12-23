@@ -97,9 +97,9 @@ export function wearAppearance(app: MoonGlass, { theme, listen, kept, keys = nul
   if (keptOne !== null && keptOne !== undefined && appearanceOf(keptOne) === keptOne) app.settingValues.set(APPEARANCE_SETTING, keptOne);
   else if (init !== 'system') app.settingValues.set(APPEARANCE_SETTING, init);
   for (const one of words.order) {
-    undo.push(app.commands.add({ id: appearanceCommand(one), name: `Look: ${words.names[one].toLowerCase()}`, paletteOnly: true, checked: () => now() === one, run: () => app.settingValues.set(APPEARANCE_SETTING, one) }));
+    undo.push(app.commands.add({ id: appearanceCommand(one), name: `Theme: ${words.names[one].toLowerCase()}`, paletteOnly: true, checked: () => now() === one, run: () => app.settingValues.set(APPEARANCE_SETTING, one) }));
   }
-  const round = words === KIT_APPEARANCE_WORDS ? 'Look: dark, light or following the system, the next' : `Look: ${words.order.map((one) => words.names[one].toLowerCase()).join(', ').replace(/, ([^,]*)$/, ' or $1')}, the next`;
+  const round = words === KIT_APPEARANCE_WORDS ? 'Theme: dark, light or following the system, the next' : `Theme: ${words.order.map((one) => words.names[one].toLowerCase()).join(', ').replace(/, ([^,]*)$/, ' or $1')}, the next`;
   undo.push(app.commands.add({ id: appearanceCommand('next'), name: round, paletteOnly: !keys, run: () => app.settingValues.set(APPEARANCE_SETTING, nextAppearance(now(), words.order)) }));
   if (keys) undo.push(app.keymaps.add({ id: 'moonglass.appearance', bindings: [{ keys, command: appearanceCommand('next'), context: 'anywhere', layer: 'builtin' }] }));
   let worn: Appearance = now();

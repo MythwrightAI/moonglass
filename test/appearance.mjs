@@ -56,8 +56,8 @@ try {
   // The View menu: Dark, Light, Follow the system, the one chosen checked.
   const view = await menuOf(page, 'View');
   const looks = view.filter((one) => one.role === 'menuitemradio');
-  said(looks.map((one) => one.name).join(', ') === 'Look: dark, Look: light, Look: follow the system' && looks.map((one) => one.checked).join(',') === 'false,false,true', `the View menu offers the three, Follow the system checked (${JSON.stringify(looks)})`);
-  await page.click('.tpl-menu-item:has-text("Look: dark")');
+  said(looks.map((one) => one.name).join(', ') === 'Theme: dark, Theme: light, Theme: follow the system' && looks.map((one) => one.checked).join(',') === 'false,false,true', `the View menu offers the three, Follow the system checked (${JSON.stringify(looks)})`);
+  await page.click('.tpl-menu-item:has-text("Theme: dark")');
   said(await lightIs(page, false), 'Dark pressed: dark with the system light');
   const chosen = (await menuOf(page, 'View')).filter((one) => one.role === 'menuitemradio').map((one) => one.checked).join(',');
   await shut(page);
@@ -91,15 +91,15 @@ try {
     await page.goto(`${address}/templates/?t=${id}&keep=0`);
     await page.waitForSelector('.tpl');
     const names = (await menuOf(page, 'View')).filter((one) => one.role === 'menuitemradio').map((one) => one.name);
-    await page.click('.tpl-menu-item:has-text("Look: dark")');
+    await page.click('.tpl-menu-item:has-text("Theme: dark")');
     const darkOne = await lightIs(page, false);
     const ground = (await rootOf(page)).ground;
     await menuOf(page, 'View');
-    await page.click('.tpl-menu-item:has-text("Look: light")');
+    await page.click('.tpl-menu-item:has-text("Theme: light")');
     const lightOne = await lightIs(page, true);
     const lit = (await rootOf(page)).ground;
     await menuOf(page, 'View');
-    await page.click('.tpl-menu-item:has-text("Look: follow the system")');
+    await page.click('.tpl-menu-item:has-text("Theme: follow the system")');
     const missing = await unreachable(page);
     said(names.length === 3 && darkOne && lightOne && ground < 0.15 && lit > 0.9 && missing.length === 0, `${id}: the three in its View menu, dark (${ground.toFixed(2)}) and light (${lit.toFixed(2)}), every command reached (${missing.join(', ') || 'none left'})`);
   }
@@ -157,7 +157,7 @@ try {
   await own.evaluate(() => document.activeElement?.blur());
   await own.keyboard.press('Alt+Shift+L');
   const ownNext = await own.waitForFunction(() => localStorage.getItem('moonglass.look.appearance') === 'light', null, { timeout: 3000 }).then(() => true, () => false);
-  said(words.map((one) => one.trim()).join(', ') === 'Automatic, Light, Dark' && ownNames.join(', ') === 'Look: automatic, Look: light, Look: dark' && ownNext, `an app's own words and order: the switch offers ${words.join(', ')}, the palette ${ownNames.join(', ')}, and Alt+Shift+L goes from Automatic to Light`);
+  said(words.map((one) => one.trim()).join(', ') === 'Automatic, Light, Dark' && ownNames.join(', ') === 'Theme: automatic, Theme: light, Theme: dark' && ownNext, `an app's own words and order: the switch offers ${words.join(', ')}, the palette ${ownNames.join(', ')}, and Alt+Shift+L goes from Automatic to Light`);
   await own.close();
 
   // The demo: its palette's three.
@@ -174,7 +174,7 @@ try {
   await demo.emulateMedia({ colorScheme: 'dark' });
   await run('look.appearance.system');
   const demoFollow = await lightIs(demo, false).then(() => rootOf(demo));
-  said(startsDark && named.join(', ') === 'Look: dark, Look: light, Look: follow the system' && demoLight.theme === 'system' && demoLight.light && demoLight.ground > 0.9 && !demoFollow.light, `the demo starts dark, its palette offering ${named.join(', ')}; light and following the system worn (${JSON.stringify(demoLight)})`);
+  said(startsDark && named.join(', ') === 'Theme: dark, Theme: light, Theme: follow the system' && demoLight.theme === 'system' && demoLight.light && demoLight.ground > 0.9 && !demoFollow.light, `the demo starts dark, its palette offering ${named.join(', ')}; light and following the system worn (${JSON.stringify(demoLight)})`);
   await demo.close();
 } catch (error) {
   said(false, error.message.split('\n').slice(0, 3).join(' '));
