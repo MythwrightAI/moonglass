@@ -4,6 +4,14 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.272.0 (2026-12-23)
+
+- **What a search found in an outline is marked.** While the search box of an outline's `head` narrows its lines, the words
+  typed are marked in each name on the third grey, as a board marks a card's words (`foundIn` in `src/core/tree.ts`); an app
+  gives the mark a ground of its own with `--mg-outline-found`.
+- **A head with no title.** An outline's `head.title` may be left out where a panel's tab names it already: its tools then
+  stand at the search box's right, in one row.
+
 ## 0.271.0 (2026-12-22)
 
 - **Several lines of an outline chosen at once** (decision 0197). With `several`, Ctrl or Cmd and a press adds or takes away a

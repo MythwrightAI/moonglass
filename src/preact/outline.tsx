@@ -35,7 +35,7 @@ import type { FoldMark, Loaded, OutlineNode, OutlineSource, Place } from '../cor
 import { altMove, branches, currentOf, cursorOf, dropOn, dropPlace, foldedHolding, foldMarkOf, foldsBare, guidesOf, litOf, loadRefusal, nextMark, nodeOf, opened, opens, outlineKey, overLine, statesOf, toggled, toLoad, underShown, withLoaded } from '../core/outline.ts';
 import type { Choice, ChoiceCalled, OutlineChoiceKeys } from '../core/outlinechoice.ts';
 import { altMoveSeveral, carriedFrom, carriedSaid, chooseAll, chooseClick, chooseStretch, chooseToggle, contextOfChoice, drawnAsSeveral, dropPlaceSeveral, followed, keptChoice, letsGo, lineBeside, NO_CHOICE, OUTLINE_CHOICE_BINDINGS, outlineChoiceAction, outlineChoiceKeys, pinnedChoice, shownChoice } from '../core/outlinechoice.ts';
-import { everywhereWords, linesOf, nothingSaid } from '../core/tree.ts';
+import { everywhereWords, foundIn, linesOf, nothingSaid } from '../core/tree.ts';
 import { listShows } from '../core/stands.ts';
 import { tooltip } from '../core/tooltip.ts';
 import { Glyph } from './glyphs.tsx';
@@ -69,7 +69,8 @@ export interface OutlineTool {
 
 /** A side panel's head over its outline (decision 0073): its title, icon tools, and a search box that narrows the lines. */
 export interface OutlineHead {
-  title: string;
+  /** Its title; with none (a panel whose tab names it already), its tools stand at the search box's right, in one row. */
+  title?: string;
   tools?: readonly OutlineTool[];
   /** A search box under the title; its keys are said at its right (the app binds them to `focusOutlineSearch`). */
   search?: {
@@ -550,6 +551,20 @@ export function Outline({ source, label, onOpen, pinned = [], onPinned, recent: 
     }
   };
 
+  // What a search found in a line's name is marked, so a person sees why each line stands while the others are away.
+  const named = (node: OutlineNode): ComponentChildren =>
+    filter.trim() ? foundIn(node.name, filter).map((piece, at) => (piece.found ? <mark key={at} class="mg-outline-found">{piece.text}</mark> : piece.text)) : node.name;
+  const headTools = (head?.tools ?? []).map((tool) => (
+    <button key={tool.id} type="button" class="mg-outline-head-tool" aria-label={tool.label} data-tool={tool.id} onClick={() => runTool(tool)} {...tooltip(tool.label, tool.keys)}>
+      {tool.icon ?? <Glyph name={tool.glyph ?? (tool.run === 'expand' ? 'expand' : tool.run === 'collapse' ? 'collapse' : 'dot')} />}
+    </button>
+  ));
+  const searchBox = head?.search && (
+    <label class="mg-outline-search">
+      <input spellcheck={false} type="search" value={filter} placeholder={head.search.placeholder ?? `Search ${label}`} aria-label={head.search.placeholder ?? `Search ${label}`} onInput={(event) => setFilter((event.currentTarget as HTMLInputElement).value)} onKeyDown={searchKeys} />
+      {head.search.keys && <kbd class="mg-outline-search-keys">{head.search.keys}</kbd>}
+    </label>
+  );
   const menuOf = (node: OutlineNode) => (node.placeholder || node.line === 'action' || node.line === 'section' ? undefined : typeof lineMenu === 'function' ? (lineMenu(node) ?? undefined) : lineMenu);
   const section = (title: string, ids: readonly string[], others: readonly OutlineNode[] = []) =>
     ids.length + others.length > 0 && (
@@ -579,19 +594,19 @@ export function Outline({ source, label, onOpen, pinned = [], onPinned, recent: 
     <div class="mg-outline" data-fold={fold} data-label={label} data-guides={guides || undefined} data-tags={tags === 'words' ? 'words' : undefined} data-cursor={cursorMark === 'always' ? undefined : cursorMark} data-current={currentFill ? 'filled' : undefined} data-indent={indent === 'none' ? 'none' : undefined} data-tag-ink={tagInk === 'accent' ? 'accent' : undefined} data-sections={sections === 'group' ? 'group' : undefined} data-two={two === 'plain' ? 'plain' : undefined} data-several={choosing || undefined} style={lineHeight ? { '--mg-outline-height': `${lineHeight}px` } : undefined} onKeyDown={(event) => event.key === 'Escape' && drag && (event.preventDefault(), (pressed.current = null), setDrag(null))}>
       {head && (
         <div class="mg-outline-head">
-          <div class="mg-outline-head-row">
-            <span class="mg-outline-head-title">{head.title}</span>
-            {(head.tools ?? []).map((tool) => (
-              <button key={tool.id} type="button" class="mg-outline-head-tool" aria-label={tool.label} data-tool={tool.id} onClick={() => runTool(tool)} {...tooltip(tool.label, tool.keys)}>
-                {tool.icon ?? <Glyph name={tool.glyph ?? (tool.run === 'expand' ? 'expand' : tool.run === 'collapse' ? 'collapse' : 'dot')} />}
-              </button>
-            ))}
-          </div>
-          {head.search && (
-            <label class="mg-outline-search">
-              <input spellcheck={false} type="search" value={filter} placeholder={head.search.placeholder ?? `Search ${label}`} aria-label={head.search.placeholder ?? `Search ${label}`} onInput={(event) => setFilter((event.currentTarget as HTMLInputElement).value)} onKeyDown={searchKeys} />
-              {head.search.keys && <kbd class="mg-outline-search-keys">{head.search.keys}</kbd>}
-            </label>
+          {head.title !== undefined || !head.search ? (
+            <>
+              <div class="mg-outline-head-row">
+                <span class="mg-outline-head-title">{head.title}</span>
+                {headTools}
+              </div>
+              {searchBox}
+            </>
+          ) : (
+            <div class="mg-outline-head-row is-search">
+              {searchBox}
+              {headTools}
+            </div>
           )}
           {head.search?.offer && filter.trim() && (
             <button type="button" class="mg-outline-everywhere" onClick={() => head.search!.offer!(filter.trim())}>
@@ -738,14 +753,14 @@ export function Outline({ source, label, onOpen, pinned = [], onPinned, recent: 
               {node.said ? (
                 <span class="mg-outline-two">
                   <span class="mg-outline-name">
-                    {node.name}
+                    {named(node)}
                     {node.note && <span class="mg-outline-note">, {node.note}</span>}
                   </span>
                   <span class="mg-outline-quiet">{node.said}</span>
                 </span>
               ) : (
                 <span class="mg-outline-name">
-                  {node.name}
+                  {named(node)}
                   {node.note && <span class="mg-outline-note">, {node.note}</span>}
                 </span>
               )}

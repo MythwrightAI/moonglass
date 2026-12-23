@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import type { OutlineNode } from '../src/core/outline.ts';
 import { altMove, branches, currentOf, dropOn, dropPlace, foldedHolding, holding, loadRefusal, mayGo, moved, nextMark, opened, overLine, placeholderId, placeOf, toggled, toLoad, underShown, withLoaded } from '../src/core/outline.ts';
 import type { Loaded } from '../src/core/outline.ts';
-import { everywhereWords, linesOf, nothingSaid, saysEvery, wordsOf } from '../src/core/tree.ts';
+import { everywhereWords, foundIn, linesOf, nothingSaid, saysEvery, wordsOf } from '../src/core/tree.ts';
 
 const tree: OutlineNode[] = [
   { id: 'a', name: 'A', children: [{ id: 'a1', name: 'A1' }, { id: 'a2', name: 'A2', children: [{ id: 'a2x', name: 'A2x' }] }] },
@@ -165,6 +165,23 @@ test('a search finds a line by every word typed, in any order, and says so where
   assert.equal(nothingSaid(' zzz '), 'Nothing listed here says “zzz”.');
   assert.equal(everywhereWords('door'), '“door”');
   assert.equal(everywhereWords('a'.repeat(70)), `“${'a'.repeat(60)}…”`);
+});
+
+test('a name is cut where each word searched is found, case aside, and its pieces put together are the name as it was', () => {
+  const said = (name: string, typed: string) => foundIn(name, typed).map(({ text, found }) => (found ? `[${text}]` : text)).join('');
+  const cases: [string, string, string][] = [
+    ['Door specs', 'spec', 'Door [spec]s'],
+    ['Door specs', 'SPECS door', '[Door] [specs]'],
+    ['Paint shop', 'zzz', 'Paint shop'],
+    ['Paint shop', '   ', 'Paint shop'],
+    ['Banana', 'ana', 'B[anana]'],
+    ['1 · What things cost', 'cost what', '1 · [What] things [cost]'],
+    ['', 'door', ''],
+  ];
+  for (const [name, typed, marked] of cases) {
+    assert.equal(said(name, typed), marked, `${name} searched for ${typed}`);
+    assert.equal(foundIn(name, typed).map((one) => one.text).join(''), name);
+  }
 });
 
 test('words under a section stand there while it is open, and where it has nothing under it to fold', () => {

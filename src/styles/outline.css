@@ -475,6 +475,24 @@
   color: var(--mg-text);
 }
 
+/* A head with no title: the search box takes the row, its tools at its right. */
+.mg-outline-head-row.is-search {
+  gap: calc(4px * var(--mg-density));
+}
+
+.mg-outline-head-row.is-search .mg-outline-search {
+  flex: 1;
+}
+
+/* What a search found in a line's name: on the third grey in the text's ink, as a board marks a card's words, or on the
+   app's `--mg-outline-found`. */
+.mg-outline-found {
+  padding: 0;
+  border-radius: var(--mg-radius-small);
+  background: var(--mg-outline-found, var(--mg-switch-off, var(--mg-raised-solid)));
+  color: var(--mg-text);
+}
+
 .mg-outline-search {
   display: flex;
   align-items: center;

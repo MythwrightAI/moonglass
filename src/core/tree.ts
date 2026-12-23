@@ -100,6 +100,25 @@ export const saysEvery = (name: string, words: readonly string[]): boolean => {
   return words.every((one) => said.includes(one));
 };
 
+/**
+ * A name cut where the words of a search are found in it, each piece said found or not, so a line can mark what it was
+ * found by: every word typed, case aside, each wherever it stands; the pieces put together are the name as it was.
+ */
+export function foundIn(name: string, typed: string): { text: string; found: boolean }[] {
+  const words = wordsOf(typed);
+  if (!words.length || !name) return [{ text: name, found: false }];
+  const lower = name.toLowerCase();
+  const marked = new Array<boolean>(name.length).fill(false);
+  for (const word of words) for (let at = lower.indexOf(word); at >= 0; at = lower.indexOf(word, at + 1)) marked.fill(true, at, at + word.length);
+  const pieces: { text: string; found: boolean }[] = [];
+  for (let at = 0; at < name.length; at += 1) {
+    const last = pieces[pieces.length - 1];
+    if (last && last.found === marked[at]) last.text += name[at];
+    else pieces.push({ text: name[at]!, found: marked[at]! });
+  }
+  return pieces;
+}
+
 /** What a searched list says where nothing in it says what was typed, as Mythwright's side panels say it. */
 export const nothingSaid = (typed: string): string => `Nothing listed here says “${typed.trim()}”.`;
 
