@@ -190,7 +190,9 @@ export type { Anchor, CommentSource, Said, Stretch, Thread } from '../core/comme
 export { headingsAfter, quoteAnchorOf, quoteFound, spaced } from '../core/quoted.ts';
 export type { QuoteFound, TextBlock } from '../core/quoted.ts';
 export { focusOutlineSearch, Outline } from './outline.tsx';
-export type { LineButton, OutlineHead, OutlineProps, OutlineTool } from './outline.tsx';
+export type { LineButton, OutlineHead, OutlineProps, OutlineSeveral, OutlineTool } from './outline.tsx';
+export { altMoveSeveral, carriedSaid, choiceOfContext, contextOfChoice, dropPlaceSeveral, keptChoice, movedSeveral, OUTLINE_CHOICE_BINDINGS, OUTLINE_CHOICE_COMMANDS, topsOf } from '../core/outlinechoice.ts';
+export type { Choice as OutlineChoice, ChoiceCalled } from '../core/outlinechoice.ts';
 export { altMove, branches, childrenOf, cursorOf, dropOn, dropPlace, foldMarkOf, foldsBare, guidesOf, litOf, loadRefusal, mayGo, moved, nextMark, nodeOf, opened, opens, outlineKey, placeholderId, placeOf as outlinePlace, statesOf, toLoad, withLoaded } from '../core/outline.ts';
 export type { Guide, Loaded, OutlineColumn, OutlineNode, OutlineSource, Place } from '../core/outline.ts';
 export { SearchEverything, searchEverything, SearchInPage } from './search.tsx';

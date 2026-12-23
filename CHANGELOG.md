@@ -4,6 +4,15 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.271.0 (2026-12-22)
+
+- **Several lines of an outline chosen at once** (decision 0197). With `several`, Ctrl or Cmd and a press adds or takes away a
+  line, Shift and a press chooses the lines between, Shift and the arrows grow or shrink the choice, Ctrl+Space toggles the line
+  with the keyboard, Ctrl+A chooses every line and Esc lets them go. The lines chosen stand on the look's second grey and move
+  together by a drag, its ghost counting them ("3 lessons" with `called`), or by Alt and the arrows. The source's new
+  `moveSeveral` is asked once; `onChosen` tells the app the choice, and `several.menu` is a chosen line's menu for them all.
+  Nothing changes for an outline that does not ask. The rules are `src/core/outlinechoice.ts`; the demo's Lessons shows it.
+
 ## 0.270.0 (2026-12-22)
 
 - **Tables in prose** (moonglass-215). A table in a page, a comment, a message or a card's details has 24 px over and under it

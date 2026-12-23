@@ -71,6 +71,12 @@ export interface OutlineSource extends SaysStands {
   columns?: readonly OutlineColumn[];
   /** Asked to move a thing under `parent` (null: the top) at `index` among its children as they are without it. */
   move?(id: string, parent: string | null, index: number): Answer | Promise<Answer>;
+  /**
+   * Asked to move several things together under `parent` at `index` (among its children as they are without them), in
+   * the order they are drawn (decision 0197): told once, as `move` is for one. Without it, an outline that chooses
+   * several still moves one thing at a time.
+   */
+  moveSeveral?(ids: readonly string[], parent: string | null, index: number): Answer | Promise<Answer>;
   /** Asked to set a column of a thing. */
   set?(id: string, column: string, value: boolean | string): Answer | Promise<Answer>;
   listen?(heard: () => void): () => void;

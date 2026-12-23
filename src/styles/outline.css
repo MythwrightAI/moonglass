@@ -182,6 +182,16 @@
   background: transparent;
 }
 
+/* Lines chosen several at once (`several`, decision 0197) stand on the look's second grey, as rows chosen by their box do,
+   never the accent: whether or not the outline has the keyboard, pointed at or not. The line with the keyboard among them
+   is the line round it, as on any. One chosen with the keyboard on it is drawn as the line lit always was. */
+.mg-outline[data-several] .mg-outline-tree .mg-outline-line[data-line][data-chosen][aria-selected='true'] {
+  --mg-outline-over: var(--mg-raised-solid);
+
+  background: var(--mg-outline-ground);
+  color: var(--mg-text);
+}
+
 /* A lesser line (a member under its channel, gap 43): shorter, its words smaller. */
 .mg-outline-line.is-small {
   height: calc(var(--mg-outline-small-height, 26px) * var(--mg-tall));

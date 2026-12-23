@@ -135,6 +135,9 @@ the server down said and back; the shot `serverviews`),
 app's icons, a tag as words, members as lesser lines, the measures as tokens; the Rail's cursor told, ← → left to the page, several states, a note, a tag, an action line by Enter and its
 keys, a section opened by a click; every word typed found, nothing said where none is, the search of everything offered
 and handed the words; the shots `outline-workspace` and `outline-rail`),
+`node test/outlineseveral.mjs` (the Lessons: several lines chosen by Ctrl, Shift and their keys, Ctrl+A and Esc, on the second
+grey and never the accent, moved together by Alt and the arrows and by a drag whose ghost counts them, the source told once,
+one refused, a chosen line's menu for them all, Enter opening the one; the shot `outline-several`),
 `node test/lazy.mjs` (the Archive's lazy branches: a loading line then the months, asked once, a month in turn,
 nothing asked again, a refusal in its place in the error ink and asked again by Enter; the shot `lazy-outline`),
 `node test/avatars.mjs` (the Handbook: a page head's title and buttons, the body scrolling under it, Follow by the keys,
@@ -617,7 +620,7 @@ a page to the dock's edges, and the Inbox's count gone once read; the shots `fra
 `node test/desktop.mjs` (the frame's desktop chrome as the desktop window frames the demo: nothing in a browser, the
 top claimed, the three buttons flush with the corner and no Tab stops, the palette's commands for them, drag regions, edges, maximised, macOS's room kept; and what the window adds to the page: links handed outside by a press alone, full screen and a file saved said, with the folder the person chose or that it stayed in Downloads) and
 `node test/shots.mjs` (the tabs in every look and the starter, into `docs/shots/`; look at them, and commit them).
-All two hundred and eight use `src/check/browser.mjs`.
+All two hundred and nine use `src/check/browser.mjs`.
 
 **Shots are held to baselines** (0026): every shot a check takes is compared with its baseline in
 `docs/shots/baseline/` as a person sees it (anti-aliasing forgiven, canvases and running figures hidden), and the
@@ -675,7 +678,7 @@ never a deletion.
   keys are the own layer** (`app.setOwnKeys`), changed on the `HotkeysPage` (0040). **Vim mode is `hearVim`**, off
   until a person turns it on (0041). **What the search of everything looks through is registered** in `app.searches` (0043), and the search placed in a
   page is `SearchInPage` (0078); **a boxed panel is `Panel`**, a state a `Badge`, a tag a `Pill` with its `tag` (0078); About's panel, a two-row outline line, a page laid as a document (`DocumentPage`), a project's tile and rows with switches are options of the kit's parts (0110). **Inbox lines are `InboxLines`** fed by an `InboxSource` (0055), as Mythwright's side panel with `look="side"` (0128), its search and a line of the panel over them `seek` and `entry`. **A list of messages is a `MessageList`** fed by a `MessageSource`, laid out by measured heights (0082), and **a log a `LogView`** fed by a `LogSource`, following its foot (0084); **a run's steps are a `StepRow` and a `RunGraph`**, laid out in the order they ran (0085), and **a path of steps (where it has been, is and is expected to go) a `PathSteps`** laid out by `layPath` (0139); **a value is a `ValueView`**, raw or as a tree, and two values' differences a `ValueDiff` (0086); **two texts' difference is a `DiffView`** and **code a `CodeView`**, read only or edited through the browser's own text box (0087). **A
-  side panel is an `Outline`** fed through an `OutlineSource`, its open branches the app's where it keeps them (0053), its lazy branches fetched as first opened (`load`, 0067), a side panel's head, boxed folds and a step rail's lines its options (0073), a rail drawn flat and columns of words too (0091); a panel folds with `app.foldGroup` (0044). **Every view has an
+  side panel is an `Outline`** fed through an `OutlineSource`, its open branches the app's where it keeps them (0053), its lazy branches fetched as first opened (`load`, 0067), a side panel's head, boxed folds and a step rail's lines its options (0073), a rail drawn flat and columns of words too (0091), several lines chosen and moved together with `several`, `onChosen` and the source's `moveSeveral` (0197); a panel folds with `app.foldGroup` (0044). **Every view has an
   address** through `app.places.routes`; a place goes on in its tab with `placeLink` or `app.places.go`, keeps what it
   would lose with `useKept`, says it is unsaved with `useUnsaved` (the question in the app's words by `app.places.leavingWords`, 0134), and a tab is closed with `app.closeTab` (0046). **One thing more beside a tab is its side peek**: `peekLink`, kept per tab in
   `app.peeks`, with a trail of its own (0058), its head holding a route's `headActs`, and no title where the route is `untitled` (its own row of tabs `ViewTabs look="drawer"`, 0151). **A focus given a frame later goes through `focusLater`** (0056), with `over` for what a button in a dialog opens on the page's body and `then` for words chosen or a caret put once it is given (moonglass-182). **A

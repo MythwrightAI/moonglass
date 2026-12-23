@@ -16,20 +16,32 @@
 // the tools; `fold="box"` and `guides` (boxed folds with a tree's lines); an `icon` per line from the app; a line
 // `strong`, with a `tag` and a `note`. As a step rail: `sideKeys="branches"`, a `cursor` kept by the app or told,
 // several states, `action` lines and `section` lines, `current` as where the keyboard lands, `branchClick="toggle"`.
+//
+// Several lines chosen at once with `several` (decision 0197), as a file manager chooses them: Ctrl or Cmd and a press,
+// Shift and a press, Shift and the arrows, Ctrl+Space, Ctrl+A and Esc, each a command of the `outline` context. The lines
+// chosen are told through `onChosen`, carried together by a drag or Alt and the arrows to the source's `moveSeveral`, and
+// a chosen line's menu may be the app's for the whole choice (`several.menu`). The rules are `src/core/outlinechoice.ts`.
+//
+//   <Outline source={lessons} label="Projects" app={app} several={{ called: ['lesson', 'lessons'], menu: 'lessons.chosen' }} onChosen={setChosen} />
 
 import type { ComponentChildren } from 'preact';
+import type { MoonGlass } from '../core/app.ts';
+import { pressOf } from '../core/commands.ts';
 import { Fragment } from 'preact';
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { ask } from '../core/cells.ts';
 import { DRAG_FROM } from '../core/drag.ts';
 import type { FoldMark, Loaded, OutlineNode, OutlineSource, Place } from '../core/outline.ts';
 import { altMove, branches, currentOf, cursorOf, dropOn, dropPlace, foldedHolding, foldMarkOf, foldsBare, guidesOf, litOf, loadRefusal, nextMark, nodeOf, opened, opens, outlineKey, overLine, statesOf, toggled, toLoad, underShown, withLoaded } from '../core/outline.ts';
+import type { Choice, ChoiceCalled, OutlineChoiceKeys } from '../core/outlinechoice.ts';
+import { altMoveSeveral, carriedFrom, carriedSaid, chooseAll, chooseClick, chooseStretch, chooseToggle, contextOfChoice, drawnAsSeveral, dropPlaceSeveral, followed, keptChoice, letsGo, lineBeside, NO_CHOICE, OUTLINE_CHOICE_BINDINGS, outlineChoiceAction, outlineChoiceKeys, pinnedChoice, shownChoice } from '../core/outlinechoice.ts';
 import { everywhereWords, linesOf, nothingSaid } from '../core/tree.ts';
 import { listShows } from '../core/stands.ts';
 import { tooltip } from '../core/tooltip.ts';
 import { Glyph } from './glyphs.tsx';
 import { IconButton } from './head.tsx';
 import { ListStanding } from './liststanding.tsx';
+import { mac } from './palette.tsx';
 import { useHeard } from './workbench.tsx';
 
 const ROW = 28;
@@ -85,6 +97,19 @@ const BOX = (open: boolean) => (
     <path d={open ? 'M3 5.5h5' : 'M3 5.5h5M5.5 3v5'} />
   </svg>
 );
+
+/** How several lines are chosen at once (decision 0197); each said is the kit's own where the app says none. */
+export interface OutlineSeveral {
+  /** What the lines are, one and several, as a drag's ghost says them ("3 lessons"); "things" where none is said. */
+  called?: ChoiceCalled;
+  /** Space alone toggles the line with the keyboard too, beside Ctrl+Space, where no column or line takes it. */
+  space?: boolean;
+  /**
+   * A menu registered in `app.menus` that a chosen line opens while several are chosen, in place of its own: its context
+   * the lines chosen in their drawn order (`choiceOfContext` reads it). Without it, a line's own menu with its own id.
+   */
+  menu?: string;
+}
 
 export interface OutlineProps {
   source: OutlineSource;
@@ -187,6 +212,15 @@ export interface OutlineProps {
   lineHeight?: number;
   /** Said where the tree is known to hold nothing (its source `stands` here, moonglass-214). */
   empty?: ComponentChildren;
+  /**
+   * Several lines chosen at once, by Ctrl or Cmd, Shift and their keys, and carried together (decision 0197); off by default,
+   * a press choosing the one alone as it always has.
+   */
+  several?: boolean | OutlineSeveral;
+  /** Told the lines chosen, in the order they are drawn, each time the choice changes (`several`). */
+  onChosen?: (ids: string[]) => void;
+  /** The app, whose keymaps the choice's keys are bound in: listed, in the palette and rebound in a person's layer. */
+  app?: MoonGlass;
 }
 
 /**
@@ -194,7 +228,7 @@ export interface OutlineProps {
  * @panel
  * @also sidebar, navigation, pages, folders, nested list
  */
-export function Outline({ source, label, onOpen, pinned = [], onPinned, recent: given, onRecent, fold: foldSaid, buttons = [], onRefused, expanded, onExpanded, show = {}, current: currentGiven, currentFill, head, icon, guides, sideKeys = 'all', cursor: cursorGiven, onCursor, branchClick = 'open', onAction, tags = 'box', cursorMark = 'always', marks = 'read', indent = 'depth', insideSaid, tagInk = 'quiet', endOf, underOf, onIcon, iconChanges, iconOpen, sections = 'line', two = 'strong', lineMenu, pinnedOthers = [], lineHeight, empty }: OutlineProps) {
+export function Outline({ source, label, onOpen, pinned = [], onPinned, recent: given, onRecent, fold: foldSaid, buttons = [], onRefused, expanded, onExpanded, show = {}, current: currentGiven, currentFill, head, icon, guides, sideKeys = 'all', cursor: cursorGiven, onCursor, branchClick = 'open', onAction, tags = 'box', cursorMark = 'always', marks = 'read', indent = 'depth', insideSaid, tagInk = 'quiet', endOf, underOf, onIcon, iconChanges, iconOpen, sections = 'line', two = 'strong', lineMenu, pinnedOthers = [], lineHeight, empty, several, onChosen, app }: OutlineProps) {
   useHeard((heard) => (source.listen ? source.listen(heard) : () => {}));
   const had = source.nodes();
   const shows = listShows(had.length, source.stands?.());
@@ -224,7 +258,7 @@ export function Outline({ source, label, onOpen, pinned = [], onPinned, recent: 
   const [cursorOwn, setCursorOwn] = useState<string | null>(null);
   const [filter, setFilter] = useState('');
   const [kept, setKept] = useState<readonly string[]>([]);
-  const [drag, setDrag] = useState<{ id: string; drop: { line: string; where: 'before' | 'inside' | 'after' } | null; x: number; y: number } | null>(null);
+  const [drag, setDrag] = useState<{ id: string; ids: readonly string[]; drop: { line: string; where: 'before' | 'inside' | 'after' } | null; x: number; y: number } | null>(null);
   const [said, setSaid] = useState('');
   const box = useRef<HTMLUListElement>(null);
   const uid = useId();
@@ -240,6 +274,25 @@ export function Outline({ source, label, onOpen, pinned = [], onPinned, recent: 
     setCursorOwn(id);
     if (id !== asked) onCursor?.(id);
   };
+  // Several chosen (decision 0197): kept by the lines' ids, laid on the tree as it stands each time it is drawn.
+  const choosing = Boolean(several);
+  const severalSaid: OutlineSeveral = typeof several === 'object' ? several : {};
+  const [choiceOwn, setChoice] = useState<Choice>(NO_CHOICE);
+  const choice = useMemo(() => keptChoice(nodes, choiceOwn), [nodes, choiceOwn]);
+  const base = pinnedChoice(choice, lit);
+  const shown = choosing ? shownChoice(choice, lit) : [];
+  const chosen = new Set(shown);
+  const asSeveral = choosing && drawnAsSeveral(choice, lit);
+  const told = useRef('');
+  useEffect(() => {
+    if (!choosing) return;
+    const now = shown.join('\n');
+    if (now === told.current) return;
+    told.current = now;
+    onChosen?.([...shown]);
+  });
+  // What a drag or Alt carries from a line: the lines chosen where it is one of several and the source moves several.
+  const carried = (id: string) => (choosing && source.moveSeveral ? carriedFrom(nodes, base, id) : [id]);
 
   useLayoutEffect(() => {
     if (!moving.current || !at) return;
@@ -290,6 +343,18 @@ export function Outline({ source, label, onOpen, pinned = [], onPinned, recent: 
     setOpen((was) => new Set([...was, ...way]));
     go(id);
   };
+  const moveSeveral = async (ids: readonly string[], place: Place | null, keep: string) => {
+    if (!place || !source.moveSeveral || (place.parent && nodeOf(nodes, place.parent)?.placeholder)) return;
+    const answer = await ask(() => source.moveSeveral!(ids, place.parent, place.index));
+    if (!answer.ok) {
+      setSaid(answer.why!);
+      onRefused?.(answer.why!);
+      return;
+    }
+    setSaid('');
+    if (place.parent) setOpen((was) => new Set([...was, place.parent!]));
+    go(keep);
+  };
   const move = async (id: string, place: Place | null) => {
     // A line in place of children is nothing to move, nor a place to move to.
     if (!place || !source.move || nodeOf(nodes, id)?.placeholder || (place.parent && nodeOf(nodes, place.parent)?.placeholder)) return;
@@ -313,13 +378,76 @@ export function Outline({ source, label, onOpen, pinned = [], onPinned, recent: 
     }
   };
 
+  // The choice's commands, by the keys here or the app's palette: whether each did anything, so a press that does nothing
+  // (Esc with nothing of several) goes on to what it did before.
+  const act = (command: string): boolean => {
+    if (!choosing || !at) return false;
+    const way = command.endsWith('-up') ? 'up' : 'down';
+    switch (command) {
+      case 'outline.choose-up':
+      case 'outline.choose-down': {
+        // Nobody has come to the outline yet: the first press lights the line the keyboard is given.
+        if (lit === null) {
+          setCursor(at);
+          return true;
+        }
+        const to = lineBeside(lines, at, way);
+        if (to) {
+          setChoice(chooseStretch(base, lines, at, to));
+          go(to);
+        }
+        return true;
+      }
+      case 'outline.keys-up':
+      case 'outline.keys-down': {
+        const to = lineBeside(lines, at, way);
+        setChoice(base);
+        if (to) go(to);
+        return true;
+      }
+      case 'outline.choose':
+        setChoice(chooseToggle(base, lines, at));
+        return true;
+      case 'outline.choose-all':
+        setChoice(chooseAll(lines, at));
+        return true;
+      case 'outline.choose-none':
+        // A drag is called off by Esc first, as it always was.
+        if (drag || !letsGo(base, lit)) return false;
+        setChoice(NO_CHOICE);
+        return true;
+    }
+    return false;
+  };
+  const acting = useRef(act);
+  acting.current = act;
+  const keys = useRef<OutlineChoiceKeys | null>(null);
+  useEffect(() => {
+    if (!app || !choosing) return;
+    keys.current = outlineChoiceKeys(app);
+    return () => {
+      keys.current?.release();
+      keys.current = null;
+    };
+  }, [app, choosing]);
+
   const onKeyDown = (event: KeyboardEvent) => {
     if (!at) return;
     const node = nodeOf(nodes, at);
+    if (choosing && !event.defaultPrevented && !(event.target as HTMLElement).closest('button')) {
+      const press = pressOf(event);
+      const command = press && outlineChoiceAction(app ? app.bindings() : OUTLINE_CHOICE_BINDINGS, press, mac, severalSaid.space);
+      if (command && act(command)) {
+        event.preventDefault();
+        event.stopPropagation();
+        return;
+      }
+    }
     if (event.altKey && /^Arrow/.test(event.key)) {
       event.preventDefault();
       event.stopPropagation();
-      return void move(at, altMove(nodes, at, event.key));
+      const going = carried(at);
+      return void (going.length > 1 ? moveSeveral(going, altMoveSeveral(nodes, going, event.key), at) : move(at, altMove(nodes, at, event.key)));
     }
     if (event.altKey || event.ctrlKey || event.metaKey) return;
     if (lit === null && /^(Arrow(Up|Down)|Home)$/.test(event.key)) {
@@ -358,7 +486,10 @@ export function Outline({ source, label, onOpen, pinned = [], onPinned, recent: 
     if (!step) return;
     event.preventDefault();
     event.stopPropagation();
-    if ('focus' in step) go(step.focus);
+    if ('focus' in step) {
+      if (choosing) setChoice(followed(base, step.focus));
+      go(step.focus);
+    }
     else if ('toggle' in step) toggle(step.toggle, step.to);
   };
 
@@ -387,15 +518,16 @@ export function Outline({ source, label, onOpen, pinned = [], onPinned, recent: 
     // With words under some lines they are not evenly apart: each line's own place is read.
     const over = underOf ? overLine([...list.querySelectorAll('.mg-outline-line')].map((one) => one.getBoundingClientRect()), event.clientY) : null;
     const onLine = over ? dropOn(lines, over.index, over.fraction) : dropOn(lines, Math.max(0, Math.min(lines.length - 1, index)), index < 0 ? 0 : index >= lines.length ? 1 : fraction);
-    const drop = onLine && dropPlace(nodes, from.id, onLine) ? onLine : null;
+    const ids = drag?.ids ?? carried(from.id);
+    const drop = onLine && (ids.length > 1 ? dropPlaceSeveral(nodes, ids, onLine) : dropPlace(nodes, from.id, onLine)) ? onLine : null;
     (event.currentTarget as HTMLElement).setPointerCapture?.(event.pointerId);
-    setDrag({ id: from.id, drop, x: event.clientX, y: event.clientY });
+    setDrag({ id: from.id, ids, drop, x: event.clientX, y: event.clientY });
   };
   const onPointerUp = () => {
     const was = drag;
     pressed.current = null;
     setDrag(null);
-    if (was?.drop) void move(was.id, dropPlace(nodes, was.id, was.drop));
+    if (was?.drop) void (was.ids.length > 1 ? moveSeveral(was.ids, dropPlaceSeveral(nodes, was.ids, was.drop), was.id) : move(was.id, dropPlace(nodes, was.id, was.drop)));
   };
   const twist = (branch: boolean, isOpen: boolean) => (!branch ? '' : fold === 'box' ? BOX(isOpen) : fold === 'plus' ? (isOpen ? '−' : '+') : fold === 'triangle' ? (isOpen ? '▾' : '▸') : '');
   const turnAll = (to: boolean) => {
@@ -444,7 +576,7 @@ export function Outline({ source, label, onOpen, pinned = [], onPinned, recent: 
     );
 
   return (
-    <div class="mg-outline" data-fold={fold} data-label={label} data-guides={guides || undefined} data-tags={tags === 'words' ? 'words' : undefined} data-cursor={cursorMark === 'always' ? undefined : cursorMark} data-current={currentFill ? 'filled' : undefined} data-indent={indent === 'none' ? 'none' : undefined} data-tag-ink={tagInk === 'accent' ? 'accent' : undefined} data-sections={sections === 'group' ? 'group' : undefined} data-two={two === 'plain' ? 'plain' : undefined} style={lineHeight ? { '--mg-outline-height': `${lineHeight}px` } : undefined} onKeyDown={(event) => event.key === 'Escape' && drag && (event.preventDefault(), (pressed.current = null), setDrag(null))}>
+    <div class="mg-outline" data-fold={fold} data-label={label} data-guides={guides || undefined} data-tags={tags === 'words' ? 'words' : undefined} data-cursor={cursorMark === 'always' ? undefined : cursorMark} data-current={currentFill ? 'filled' : undefined} data-indent={indent === 'none' ? 'none' : undefined} data-tag-ink={tagInk === 'accent' ? 'accent' : undefined} data-sections={sections === 'group' ? 'group' : undefined} data-two={two === 'plain' ? 'plain' : undefined} data-several={choosing || undefined} style={lineHeight ? { '--mg-outline-height': `${lineHeight}px` } : undefined} onKeyDown={(event) => event.key === 'Escape' && drag && (event.preventDefault(), (pressed.current = null), setDrag(null))}>
       {head && (
         <div class="mg-outline-head">
           <div class="mg-outline-head-row">
@@ -501,11 +633,13 @@ export function Outline({ source, label, onOpen, pinned = [], onPinned, recent: 
         class="mg-outline-tree"
         role="tree"
         aria-label={label}
+        aria-multiselectable={choosing || undefined}
         ref={box}
         onKeyDown={onKeyDown}
         onPointerMove={onPointerMove}
         onPointerUp={onPointerUp}
         onFocusIn={(event) => {
+          keys.current?.activate((command) => (box.current?.contains(document.activeElement) ? acting.current(command) : false));
           // The cursor follows the keyboard wherever it lands on a line, and the app is told.
           const id = (event.target as HTMLElement).closest<HTMLElement>('.mg-outline-line')?.dataset.line;
           // Given the keyboard as a panel is opened by the pointer, it is there unseen until a key is pressed.
@@ -518,7 +652,10 @@ export function Outline({ source, label, onOpen, pinned = [], onPinned, recent: 
           const states = statesOf(node);
           const drawn = icon?.(node);
           const guide = drawnGuides?.[index];
-          const menu = menuOf(node);
+          // A chosen line among several opens the app's menu for them all, where it names one.
+          const onChoice = asSeveral && chosen.has(node.id) && severalSaid.menu && !node.placeholder;
+          const menu = onChoice ? severalSaid.menu : menuOf(node);
+          const menuContext = menu ? (onChoice ? contextOfChoice(shown) : node.id) : undefined;
           // What folds, and whether it is open: a branch, or a group with only its words to put away.
           const isBare = bare(node);
           const folds = line.branch || isBare;
@@ -529,7 +666,7 @@ export function Outline({ source, label, onOpen, pinned = [], onPinned, recent: 
             <Fragment key={node.id}>
             <li
               role="treeitem"
-              class={`mg-outline-line${drag?.id === node.id ? ' mg-outline-dragged' : ''}${states.map((one) => ` is-${one}`).join('')}${node.placeholder ? ` mg-outline-placeholder is-${node.placeholder}` : ''}${node.line && node.line !== 'thing' ? ` mg-outline-line-${node.line}` : ''}${node.strong ? ' is-strong' : ''}${node.small ? ' is-small' : ''}${node.said ? ' is-two' : ''}`}
+              class={`mg-outline-line${drag?.ids.includes(node.id) ? ' mg-outline-dragged' : ''}${states.map((one) => ` is-${one}`).join('')}${node.placeholder ? ` mg-outline-placeholder is-${node.placeholder}` : ''}${node.line && node.line !== 'thing' ? ` mg-outline-line-${node.line}` : ''}${node.strong ? ' is-strong' : ''}${node.small ? ' is-small' : ''}${node.said ? ' is-two' : ''}`}
               aria-busy={node.placeholder === 'loading' || undefined}
               data-line={node.id}
               data-kind={node.line && node.line !== 'thing' ? node.line : undefined}
@@ -538,16 +675,23 @@ export function Outline({ source, label, onOpen, pinned = [], onPinned, recent: 
               aria-current={node.id === current ? 'true' : undefined}
               data-drop={target}
               data-menu={menu}
-              data-menu-context={menu ? node.id : undefined}
+              data-menu-context={menuContext}
+              data-chosen={(asSeveral && chosen.has(node.id)) || undefined}
               aria-level={line.depth + 1}
               aria-expanded={folds ? isOpen : undefined}
-              aria-selected={node.id === lit}
+              aria-selected={choosing ? chosen.has(node.id) : node.id === lit}
               aria-describedby={underId}
               tabIndex={node.id === at ? 0 : -1}
               style={{ '--mg-outline-depth': String(depthOf(line.depth)), '--mg-outline-cols': String(columns.length), '--mg-outline-cols-room': `${colsRoom}px` }}
               onPointerDown={(event) => onPointerDown(event, node.id)}
               onClick={(event) => {
                 if (drag) return;
+                // Ctrl or Cmd adds or takes one away, Shift the lines between (decision 0197): neither opens the line.
+                if (choosing && !node.placeholder && (event.shiftKey || event.ctrlKey || event.metaKey)) {
+                  setChoice(chooseClick(base, lines, node.id, event.shiftKey ? (event.ctrlKey || event.metaKey ? 'add-range' : 'range') : 'toggle'));
+                  return setCursor(node.id);
+                }
+                if (choosing) setChoice(chooseClick(base, lines, node.id, 'only'));
                 setCursor(node.id);
                 if (node.placeholder) return node.placeholder === 'refused' ? askAgain(node) : undefined;
                 if (isBare) return turnBare(node.id, !isOpen);
@@ -619,7 +763,7 @@ export function Outline({ source, label, onOpen, pinned = [], onPinned, recent: 
               {menu && (
                 // A press on the ⋯ opens the line's menu under it, never the line, and the keyboard comes back to it.
                 <span class="mg-outline-more" onClick={(event) => event.stopPropagation()} onPointerDown={(event) => event.stopPropagation()}>
-                  <IconButton look="more" skip label={`More for ${node.name}`} icon="more" menu={menu} menuContext={node.id} />
+                  <IconButton look="more" skip label={onChoice ? `More for the ${carriedSaid(shown.length, severalSaid.called)} chosen` : `More for ${node.name}`} icon="more" menu={menu} menuContext={menuContext} />
                 </span>
               )}
               <span class="mg-outline-buttons">
@@ -671,7 +815,7 @@ export function Outline({ source, label, onOpen, pinned = [], onPinned, recent: 
       {shows.shows === 'empty' && empty && <p class="mg-list-empty">{empty}</p>}
       {drag && (
         <div class="mg-outline-ghost" style={{ transform: `translate(${drag.x + 12}px, ${drag.y + 8}px)` }} aria-hidden="true">
-          {nodeOf(nodes, drag.id)?.name}
+          {drag.ids.length > 1 ? carriedSaid(drag.ids.length, severalSaid.called) : nodeOf(nodes, drag.id)?.name}
         </div>
       )}
     </div>
