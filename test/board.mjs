@@ -146,6 +146,11 @@ try {
   const one = await middle('SO-52014');
   await page.mouse.click(one.x, one.y);
   const byPress = await openedCards();
+  // The app says what was opened, as the demo's page would show it.
+  await page.waitForFunction(() => [...document.querySelectorAll('.mg-toast-text')].some((one) => one.textContent.startsWith('SO-52014')), null, { timeout: 3000 }).catch(() => {});
+  await page.mouse.move(2, 2);
+  await page.evaluate(() => Promise.all(document.getAnimations().filter((one) => one.effect?.getTiming().iterations !== Infinity).map((one) => one.finished.catch(() => {}))));
+  await pictures.look(page, 'card-opened', { mask: ['.mg-topbar .mg-spark'] });
   const two = await middle('SO-52015');
   await page.mouse.dblclick(two.x, two.y);
   const byDouble = await openedCards();

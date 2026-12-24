@@ -15,6 +15,7 @@ a.mg-crumb:hover,
 button.mg-linked-row:hover,
 .mg-prose a.mg-prose-page:hover .mg-prose-page-title,
 a.mg-page-line:hover .mg-prose-page-title,
+.mg-board[data-openable]:not([data-moving]) [data-card-title]:hover,
 .mg-control.mg-button.mg-button-line.named:hover {
   text-decoration: underline;
   text-decoration-color: currentColor;

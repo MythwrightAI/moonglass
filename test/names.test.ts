@@ -26,3 +26,9 @@ test('and none has a ground of its own then, or with the keyboard on it', () => 
     assert.ok(ground === undefined || ground === 'none' || ground === 'transparent', `${sheet}: ${selector} has ${ground}`);
   }
 });
+
+test("a board card's title is one too, where a press on it opens the card and nothing is carried", () => {
+  const line = rules.find(({ sheet, selector }) => sheet === 'names.css' && selector.includes('[data-card-title]:hover'));
+  assert.equal(line?.selector, '.mg-board[data-openable]:not([data-moving]) [data-card-title]:hover');
+  assert.match(line!.body, /text-decoration: underline/);
+});
