@@ -641,7 +641,10 @@
 
 /* Said to a screen reader, never drawn. */
 .mg-outline-note {
+  /* Held at the line's corner, so a long name's note makes nothing to scroll to sideways. */
   position: absolute;
+  top: 0;
+  left: 0;
   width: 1px;
   height: 1px;
   overflow: hidden;

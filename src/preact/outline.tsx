@@ -47,6 +47,7 @@ import { ListStanding } from './liststanding.tsx';
 import { mac } from './palette.tsx';
 import { OutlineTile } from './outlinetile.tsx';
 import { useHeard } from './workbench.tsx';
+import { growIn, sayWhole, shrinkThen } from './outlinemotion.ts';
 
 const ROW = 28;
 
@@ -226,6 +227,11 @@ export interface OutlineProps {
   onChosen?: (ids: string[]) => void;
   /** The app, whose keymaps the choice's keys are bound in: listed, in the palette and rebound in a person's layer. */
   app?: MoonGlass;
+  /**
+   * A branch's lines grow in as it opens and shrink away before it shuts (decision 0207), so the lines below it move with
+   * them, in the motion tokens' durations; at once with calm motion or at the flat tier. Off by default.
+   */
+  foldMotion?: boolean;
 }
 
 /**
@@ -233,7 +239,7 @@ export interface OutlineProps {
  * @panel
  * @also sidebar, navigation, pages, folders, nested list
  */
-export function Outline({ source, label, onOpen, pinned = [], onPinned, recent: given, onRecent, fold: foldSaid, buttons = [], onRefused, expanded, onExpanded, show = {}, current: currentGiven, currentFill, head, icon, guides, sideKeys = 'all', cursor: cursorGiven, onCursor, branchClick = 'open', onAction, tags = 'box', cursorMark = 'always', marks = 'read', indent = 'depth', insideSaid, tagInk = 'quiet', endOf, underOf, onIcon, iconChanges, iconOpen, sections = 'line', two = 'strong', lineMenu, pinnedOthers = [], lineHeight, empty, several, onChosen, app }: OutlineProps) {
+export function Outline({ source, label, onOpen, pinned = [], onPinned, recent: given, onRecent, fold: foldSaid, buttons = [], onRefused, expanded, onExpanded, show = {}, current: currentGiven, currentFill, head, icon, guides, sideKeys = 'all', cursor: cursorGiven, onCursor, branchClick = 'open', onAction, tags = 'box', cursorMark = 'always', marks = 'read', indent = 'depth', insideSaid, tagInk = 'quiet', endOf, underOf, onIcon, iconChanges, iconOpen, sections = 'line', two = 'strong', lineMenu, pinnedOthers = [], lineHeight, empty, several, onChosen, app, foldMotion }: OutlineProps) {
   useHeard((heard) => (source.listen ? source.listen(heard) : () => {}));
   const had = source.nodes();
   const shows = listShows(had.length, source.stands?.());
@@ -249,11 +255,23 @@ export function Outline({ source, label, onOpen, pinned = [], onPinned, recent: 
   const [own, setOwn] = useState<Set<string>>(() => new Set(expanded ?? []));
   // Kept by the app where it gives them, else by the outline; either way the app is told each change.
   const open = useMemo(() => (expanded ? new Set(expanded) : own), [expanded, own]);
+  // With fold motion (decision 0207) the lines of a branch shut here shrink away first; those of any branch opened, here or
+  // by the app, grow in as they are first drawn.
   const setOpen = (change: (was: ReadonlySet<string>) => Set<string>) => {
     const next = change(open);
-    if (!expanded) setOwn(next);
-    onExpanded?.([...next]);
+    const commit = () => {
+      if (!expanded) setOwn(next);
+      onExpanded?.([...next]);
+    };
+    if (!foldMotion) return commit();
+    shrinkThen(box.current, [...open].filter((one) => !next.has(one)), commit);
   };
+  const wasOpen = useRef(open);
+  useLayoutEffect(() => {
+    const was = wasOpen.current;
+    wasOpen.current = open;
+    if (foldMotion && was !== open) growIn(box.current, [...open].filter((one) => !was.has(one)));
+  });
   const current = currentOf(nodes, currentGiven);
   const dotted = foldedHolding(nodes, current, open);
   // Every line on one left edge where the app says so; the tree's levels are still said to a screen reader.
@@ -681,7 +699,9 @@ export function Outline({ source, label, onOpen, pinned = [], onPinned, recent: 
         onKeyDown={onKeyDown}
         onPointerMove={onPointerMove}
         onPointerUp={onPointerUp}
+        onPointerOver={sayWhole}
         onFocusIn={(event) => {
+          sayWhole(event);
           keys.current?.activate((command) => (box.current?.contains(document.activeElement) ? acting.current(command) : false));
           // The cursor follows the keyboard wherever it lands on a line, and the app is told.
           const id = (event.target as HTMLElement).closest<HTMLElement>('.mg-outline-line')?.dataset.line;

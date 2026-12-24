@@ -69,6 +69,11 @@ export interface OutlineNode extends TreeNode {
   lazy?: boolean;
   /** Drawn in place of children not yet had: `loading`, or `refused` with the sentence as its name. */
   placeholder?: 'loading' | 'refused';
+  /**
+   * The id of what the line opens where that is not itself (decision 0207): a folder that is one lesson opens the lesson.
+   * Where the outline's `current` names that thing and no line of its own, this line is the current one (`lineOpening`).
+   */
+  opens?: string;
 }
 
 export interface OutlineSource extends SaysStands {
@@ -255,10 +260,27 @@ export function nodeOf(nodes: readonly OutlineNode[], id: string): OutlineNode |
 
 /** The current thing: the one given, else the first whose state is `now`; null where there is none. */
 export function currentOf(nodes: readonly OutlineNode[], given?: string | null): string | null {
-  if (given !== undefined) return given && nodeOf(nodes, given) ? given : null;
+  if (given !== undefined) return given ? (nodeOf(nodes, given) ? given : lineOpening(nodes, given)) : null;
   const walk = (list: readonly OutlineNode[]): string | null => {
     for (const one of list) {
       if (statesOf(one).includes('now')) return one.id;
+      const below = walk(one.children ?? []);
+      if (below) return below;
+    }
+    return null;
+  };
+  return walk(nodes);
+}
+
+/**
+ * The line that stands for a thing (decision 0207): its own line where it has one, else the first, in the tree's order,
+ * whose `opens` names it; null where neither is.
+ */
+export function lineOpening(nodes: readonly OutlineNode[], id: string): string | null {
+  if (nodeOf(nodes, id)) return id;
+  const walk = (list: readonly OutlineNode[]): string | null => {
+    for (const one of list) {
+      if (one.opens === id) return one.id;
       const below = walk(one.children ?? []);
       if (below) return below;
     }

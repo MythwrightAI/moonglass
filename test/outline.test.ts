@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import type { OutlineNode } from '../src/core/outline.ts';
-import { altMove, branches, currentOf, dropOn, dropPlace, foldedHolding, holding, loadRefusal, mayGo, moved, nextMark, opened, overLine, placeholderId, placeOf, toggled, toLoad, underShown, withLoaded } from '../src/core/outline.ts';
+import { altMove, branches, currentOf, dropOn, dropPlace, foldedHolding, holding, lineOpening, loadRefusal, mayGo, moved, nextMark, opened, overLine, placeholderId, placeOf, toggled, toLoad, underShown, withLoaded } from '../src/core/outline.ts';
 import type { Loaded } from '../src/core/outline.ts';
 import { everywhereWords, foundIn, linesOf, nothingSaid, saysEvery, wordsOf } from '../src/core/tree.ts';
 
@@ -225,4 +225,15 @@ test('a group with nothing in it yet folds where it has words to put away, and a
   assert.equal(foldsBare(empty, 'line', true), false);
   assert.equal(foldsBare({ ...empty, children: [{ id: 'spec', name: 'Spec' }] }, 'group', true), false, 'it folds by what it holds');
   assert.equal(foldsBare({ id: 'spec', name: 'Spec' }, 'group', true), false);
+});
+
+test('a line that opens a thing stands for it where the thing has no line of its own', () => {
+  const course: OutlineNode[] = [
+    { id: 'shaders', name: 'Shaders', children: [{ id: 'first', name: 'First' }, { id: 'light', name: 'Light', opens: 'light-lesson', children: [{ id: 'diffuse', name: 'Diffuse' }] }] },
+  ];
+  assert.equal(lineOpening(course, 'light-lesson'), 'light');
+  assert.equal(lineOpening(course, 'first'), 'first', 'a thing with a line of its own is that line');
+  assert.equal(lineOpening(course, 'gone'), null);
+  assert.equal(currentOf(course, 'light-lesson'), 'light', 'the current thing is the line that opens it');
+  assert.equal(currentOf(course, 'gone'), null);
 });
