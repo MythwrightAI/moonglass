@@ -1,0 +1,112 @@
+{
+  "version": "0.338.0",
+  "changes": [
+    {
+      "id": "layer-visibility-enter",
+      "kind": "choice",
+      "says": "Enter on a visibility button in the image editor toggles that layer and keeps focus on the button.",
+      "decide": "Check keyboard instructions for renaming a layer. Focus the Layers list and press Enter.",
+      "kept": [
+        "kept/layer-visibility-enter.tsx"
+      ],
+      "typescript": {
+        "find": {
+          "words": [
+            "image-editor"
+          ],
+          "in": [
+            "ts",
+            "tsx",
+            "js",
+            "jsx",
+            "mjs"
+          ]
+        }
+      }
+    },
+    {
+      "id": "dock-restores-groups",
+      "kind": "saved",
+      "says": "Opening a closed panel restores its group and split. Saved docks can include places while panels are closed.",
+      "decide": "Keep places when saving a dock and check whether the app still needs its own group restoration.",
+      "kept": [
+        "kept/dock-restores-groups.ts"
+      ],
+      "typescript": {
+        "find": {
+          "words": [
+            "core/dock.ts"
+          ],
+          "in": [
+            "ts",
+            "tsx",
+            "js",
+            "mjs"
+          ]
+        }
+      }
+    },
+    {
+      "id": "tier-in-view",
+      "kind": "choice",
+      "says": "Next look tier moves from Window to View in mountTemplate. Alt+T stays the same.",
+      "decide": "Check any directions or tests that open Window to change the look tier.",
+      "kept": [
+        "kept/tier-in-view.ts"
+      ],
+      "typescript": {
+        "find": {
+          "words": [
+            "mountTemplate("
+          ],
+          "in": [
+            "ts",
+            "tsx",
+            "js",
+            "mjs"
+          ]
+        }
+      }
+    },
+    {
+      "id": "tab-outline-pointer",
+      "kind": "looks",
+      "says": "Dock tabs and outline rows show a pointing hand on hover and a closed hand while dragged.",
+      "typescript": {
+        "find": {
+          "whole": true
+        }
+      }
+    },
+    {
+      "id": "markdown-narrow",
+      "kind": "choice",
+      "says": "MarkdownEditor hides the count in narrow panels and lets every formatting tool fold under More.",
+      "decide": "Check the editor at your smallest panel width and restore any tools you hid to avoid overlap.",
+      "kept": [
+        "kept/markdown-narrow.tsx"
+      ],
+      "typescript": {
+        "find": {
+          "words": [
+            "<MarkdownEditor"
+          ],
+          "in": [
+            "tsx",
+            "jsx"
+          ]
+        }
+      }
+    },
+    {
+      "id": "assembly-shell-colours",
+      "kind": "looks",
+      "says": "CodeView and Prose colour asm blocks and keep hashes inside shell words out of comments.",
+      "typescript": {
+        "find": {
+          "whole": true
+        }
+      }
+    }
+  ]
+}

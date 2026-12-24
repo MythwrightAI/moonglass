@@ -4,6 +4,52 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.338.0 (2026-12-23)
+
+The approved cards of 2026-12-23, from the line that was next. Their own notes for an app are in `updates/0.338.0.json`.
+
+- **Tables** (moonglass-218, 219, 223, 224, 225, 226, 234, 237, 238, 243, 247, 248). A colour rule paints a whole row or only
+  its cell (`on: 'cell'`). Each view keeps its own column widths (`View.widths`). Filter and Sort begin with the column, from a
+  list to type in, and a filter offers only the ways its column can be held (`waysOf`, `Field.ways`). Each kind of new view
+  says what it is under its name. `editing.addRow()` opens an empty row from an app's own button. The row open beside its
+  table stands on grey (`openRow`), and a day in it has a calendar. Every condition that hides rows is a chip over the table,
+  an app's own too (`own`). A view only its maker sees has a lock. A table that follows its end stays there as a box under it
+  is written in. `tickAs: 'switch'` draws a checkbox field as switches. A list's columns give way in less room, to each
+  field's `least`.
+- **Details** (moonglass-244, 245, 254, 255). `kind: 'lines'` is a text of many lines among a thing's details; a part that
+  says `headed` has its heading, in grid iron as the classic team panel draws it. A list's fields may say a `compact` width,
+  and the Agents list keeps Permissions where the classic client has it at 704 px.
+- **Fields and tags** (moonglass-228, 230, 235). A field's `label` and `hint` take more than plain words. `TagBox` and
+  `PillBox` tell what is typed and not yet added (`onTyped`). `CardTag` is a tag of a number, a title and where it stands.
+- **Choosing a way** (moonglass-246). `PickLines`: two or three ways to go on, each told before it is picked.
+- **Looks** (moonglass-221, 232, 233, 242, 249, 281). A switch that is off can be seen in every light look. What removes but
+  may not be pressed is faint. Red words are in the look's own `--mg-error`. The button that deletes for good is red with
+  white words (`mg-button danger filled`, decision 0197). A name that opens its thing is underlined as it is pointed at, with
+  nothing behind it (decision 0198, `src/styles/names.css`), a board card's title among them. Tabs and a tree's lines show
+  the hand as they are pointed at.
+- **Side panels and pages** (moonglass-217, 222, 270, 275). A thing with a `picture` is a tile in an outline. An app may fold
+  a page's contents (`folded`, `onFolded`). A panel closed and opened again stands where it stood, its group and split with
+  it, and a kept layout remembers the tab shown before. `mountTemplate`'s `panelMenu` names the menu of panels and what
+  stands in it; the next look tier is in View.
+- **Messages and composing** (moonglass-191, 273, 288). `MessageList`'s `over` is a line of the app's over a message's words.
+  The Markdown editor's tools fold under More in a narrow panel. A file attached to a composer stands inside its chip.
+- **Tips** (moonglass-241, 282). An open tip says what its thing says now. An embedded page's name is no tip all over it.
+- **Code** (moonglass-267, 269, 289). `asm` in its own colours, and hashes inside shell words kept out of comments. A mistake
+  in code on a page is underlined under its own letters. `CodeView` takes an app's own language (`language`), and Prose its
+  colours in named fences.
+- **Figures** (moonglass-284). Plot, Chart, Sparkline and StatTile glide between readings; a graph fades its nodes and shows
+  flow along its links.
+- **Apps** (moonglass-276, 277, 279). `SessionList` lists sessions beside a chat. What is kept (`keptStore()`) is shared by
+  every window an app is open in. `panel.mjs play` runs an app's play-throughs side by side, none waiting for ever.
+- **Smaller mends** (moonglass-251, 263, 266, 286, 179). The demo's lanes searched for nothing are empty, not loading. Enter on
+  a layer's visibility button in the image editor turns it on or off. A timeline's zoom writes a hundred elements a frame. A
+  slider is named by its label. The check of mentions reads a page and a card in a message and a card in a field.
+- **The second and third rounds' mends** of cards already landed (moonglass-201, 205, 214, 216): the keyboard after Try
+  again and in a popover opened again, no words marked by Shift between rows, a list at its end kept there as a box under it
+  is written in, older messages coming above leaving the keyboard where it was.
+- **Decision 0197 is the button that deletes for good**, and 0198 a name that opens its thing, as next numbered them.
+  Several lines of an outline chosen at once, 0197 in 0.271.0, is decision 0203.
+
 ## 0.274.0 (2026-12-23)
 
 - **A host plays a run of the contract as the person does.** The protocol of a simulation in a frame (`core/simbridge.ts`)
