@@ -1,4 +1,4 @@
-// The demo's Lessons (from the palette, decision 0197): a Projects tree whose lines are chosen several at once and moved
+// The demo's Lessons (from the palette, decision 0203): a Projects tree whose lines are chosen several at once and moved
 // together, by a drag or Alt and the arrows, as a learning workspace moves its beginner lessons to a course of their own.
 // The source is told each move of several once and refuses any into the Archive, which is read only; a chosen line's
 // menu acts on the whole choice. What is chosen is said beside the panel, as the app is told it.

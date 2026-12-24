@@ -1,4 +1,4 @@
-// Several lines of an outline chosen at once (decision 0197), on the demo's Lessons in grid iron: a plain press choosing
+// Several lines of an outline chosen at once (decision 0203), on the demo's Lessons in grid iron: a plain press choosing
 // one alone as before, Ctrl and a press adding and taking away, Shift and a press the lines between in the order drawn;
 // Shift and the arrows growing and shrinking, Ctrl and the arrows keeping the choice, Ctrl+Space, Ctrl+A and Esc, Esc
 // again left to what it did; the lines chosen on the look's second grey and never the accent, each saying so; Alt and an

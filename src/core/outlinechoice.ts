@@ -1,4 +1,4 @@
-// Several lines of an outline chosen at once (`several`, decision 0197), pure, as a file manager chooses: a plain press
+// Several lines of an outline chosen at once (`several`, decision 0203), pure, as a file manager chooses: a plain press
 // chooses one alone, Ctrl or Cmd and a press adds or takes away one, Shift and a press chooses every line between the
 // last chosen and this one in the order they are drawn; Shift and an arrow grows or shrinks the choice from the line with
 // the keyboard, Ctrl+Space toggles that line, Ctrl+A chooses every line, Esc lets the choice go. A choice of one is the

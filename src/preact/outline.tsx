@@ -17,7 +17,7 @@
 // `strong`, with a `tag` and a `note`. As a step rail: `sideKeys="branches"`, a `cursor` kept by the app or told,
 // several states, `action` lines and `section` lines, `current` as where the keyboard lands, `branchClick="toggle"`.
 //
-// Several lines chosen at once with `several` (decision 0197), as a file manager chooses them: Ctrl or Cmd and a press,
+// Several lines chosen at once with `several` (decision 0203), as a file manager chooses them: Ctrl or Cmd and a press,
 // Shift and a press, Shift and the arrows, Ctrl+Space, Ctrl+A and Esc, each a command of the `outline` context. The lines
 // chosen are told through `onChosen`, carried together by a drag or Alt and the arrows to the source's `moveSeveral`, and
 // a chosen line's menu may be the app's for the whole choice (`several.menu`). The rules are `src/core/outlinechoice.ts`.
@@ -103,7 +103,7 @@ const BOX = (open: boolean) => (
   </svg>
 );
 
-/** How several lines are chosen at once (decision 0197); each said is the kit's own where the app says none. */
+/** How several lines are chosen at once (decision 0203); each said is the kit's own where the app says none. */
 export interface OutlineSeveral {
   /** What the lines are, one and several, as a drag's ghost says them ("3 lessons"); "things" where none is said. */
   called?: ChoiceCalled;
@@ -218,7 +218,7 @@ export interface OutlineProps {
   /** Said where the tree is known to hold nothing (its source `stands` here, moonglass-214). */
   empty?: ComponentChildren;
   /**
-   * Several lines chosen at once, by Ctrl or Cmd, Shift and their keys, and carried together (decision 0197); off by default,
+   * Several lines chosen at once, by Ctrl or Cmd, Shift and their keys, and carried together (decision 0203); off by default,
    * a press choosing the one alone as it always has.
    */
   several?: boolean | OutlineSeveral;
@@ -286,7 +286,7 @@ export function Outline({ source, label, onOpen, pinned = [], onPinned, recent: 
     setCursorOwn(id);
     if (id !== asked) onCursor?.(id);
   };
-  // Several chosen (decision 0197): kept by the lines' ids, laid on the tree as it stands each time it is drawn.
+  // Several chosen (decision 0203): kept by the lines' ids, laid on the tree as it stands each time it is drawn.
   const choosing = Boolean(several);
   const severalSaid: OutlineSeveral = typeof several === 'object' ? several : {};
   const [choiceOwn, setChoice] = useState<Choice>(NO_CHOICE);
@@ -755,7 +755,7 @@ export function Outline({ source, label, onOpen, pinned = [], onPinned, recent: 
               onPointerDown={(event) => onPointerDown(event, node.id)}
               onClick={(event) => {
                 if (drag) return;
-                // Ctrl or Cmd adds or takes one away, Shift the lines between (decision 0197): neither opens the line.
+                // Ctrl or Cmd adds or takes one away, Shift the lines between (decision 0203): neither opens the line.
                 if (choosing && !node.placeholder && (event.shiftKey || event.ctrlKey || event.metaKey)) {
                   setChoice(chooseClick(base, lines, node.id, event.shiftKey ? (event.ctrlKey || event.metaKey ? 'add-range' : 'range') : 'toggle'));
                   return setCursor(node.id);

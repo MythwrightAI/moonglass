@@ -78,7 +78,7 @@ export interface OutlineSource extends SaysStands {
   move?(id: string, parent: string | null, index: number): Answer | Promise<Answer>;
   /**
    * Asked to move several things together under `parent` at `index` (among its children as they are without them), in
-   * the order they are drawn (decision 0197): told once, as `move` is for one. Without it, an outline that chooses
+   * the order they are drawn (decision 0203): told once, as `move` is for one. Without it, an outline that chooses
    * several still moves one thing at a time.
    */
   moveSeveral?(ids: readonly string[], parent: string | null, index: number): Answer | Promise<Answer>;
