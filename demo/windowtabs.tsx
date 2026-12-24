@@ -5,6 +5,13 @@
 import type { MoonGlass } from '../src/core/app.ts';
 
 export function addWindowTabs(app: MoonGlass): void {
+  // The same tabs as a browser's (decision 0208): a band darker than the page, the chosen tab of a piece with the page.
+  app.commands.add({
+    id: 'demo.browser-tabs',
+    name: "Window tabs as a browser's",
+    paletteOnly: true,
+    run: () => void app.tokens.apply({ 'tab-look': app.tokens.choice('tab-look') === 'browser' ? 'strip' : 'browser' }),
+  });
   let undo: (() => void) | null = null;
   app.commands.add({
     id: 'demo.window-tabs',

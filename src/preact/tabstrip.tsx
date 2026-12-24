@@ -7,7 +7,9 @@
 // Ctrl+W, Ctrl+PgUp/PgDn) are in the built-in keymap.
 //
 // Its tabs are each as wide as their words, or all one width as Mythwright's window has them (the `tab-sizing` and
-// `tab-width` tokens, gap 205); where the app registers the command `tabs.new`, a + right after the last tab runs it.
+// `tab-width` tokens, gap 205); where the app registers the command `tabs.new`, a + right after the last tab runs it. As a
+// browser's (`tab-look: browser`, decision 0208), the row is a band darker than the page, the chosen tab cut out of it with
+// rounded top corners and shoulders that flare into the band, the cut drawn by the gliding mark itself (`tablook.css`).
 
 import { focusLater } from '../core/keyboard.ts';
 import type { ComponentChildren } from 'preact';
@@ -44,10 +46,11 @@ export function TabStrip({ app, group, icon }: { app: MoonGlass; group: Group; i
   // The tokens that size the tabs, and the command a + runs, heard as they change.
   const [, again] = useReducer((n: number) => n + 1, 0);
   useLayoutEffect(() => {
-    const unheard = [app.tokens.listen((ids) => (ids.includes('tab-sizing') || ids.includes('tab-width')) && again(0)), app.commands.listen(() => again(0))];
+    const unheard = [app.tokens.listen((ids) => (ids.includes('tab-sizing') || ids.includes('tab-width') || ids.includes('tab-look')) && again(0)), app.commands.listen(() => again(0))];
     return () => unheard.forEach((one) => one());
   }, []);
   const sizing = app.tokens.choice('tab-sizing');
+  const look = app.tokens.choice('tab-look');
   const adding = app.commands.get(NEW_TAB);
 
   // The edges fade where there is more to scroll to, and the tab showing is kept in sight.
@@ -85,7 +88,7 @@ export function TabStrip({ app, group, icon }: { app: MoonGlass; group: Group; i
   const overflow = fade.left || fade.right || group.tabs.length >= MANY;
 
   return (
-    <div class="mg-tabbar" data-fade-left={fade.left || undefined} data-fade-right={fade.right || undefined}>
+    <div class="mg-tabbar" data-look={look === 'browser' ? 'browser' : undefined} data-fade-left={fade.left || undefined} data-fade-right={fade.right || undefined}>
       <div class="mg-tabs" data-sizing={sizing === 'words' ? undefined : sizing} role="tablist" aria-label="Views" ref={strip} onKeyDown={onKeyDown}>
         {/* The tab showing's surface glides to the tab shown next (decision 0047). */}
         <Glide chosen='[aria-selected="true"]' class="mg-tab-mark" focus />

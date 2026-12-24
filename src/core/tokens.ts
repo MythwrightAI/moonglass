@@ -155,6 +155,8 @@ export const KIT_TOKENS: readonly Token[] = [
   { id: 'peek-controls', kind: 'choice', says: "A side peek's head: Back, Forward, Open as a tab and Close, or a close alone at the left", init: 'trail', choices: ['trail', 'close'], css: '--mg-peek-controls', values: { trail: 'trail', close: 'close' } },
   // The dock's tabs (gap 205): each as wide as its words (up to 220 px), or all one width as Mythwright's window has them,
   // narrower together as more are opened down to 76 px, where the row scrolls.
+  // The dock's tabs as a browser's (decision 0208): a band of their own darker than the page, the chosen tab cut out of it.
+  { id: 'tab-look', kind: 'choice', says: "The dock's tabs: on the kit's strip, or as a browser's, a band darker than the page with the chosen tab cut out of it, of a piece with the page under it", init: 'strip', choices: ['strip', 'browser'], css: '--mg-tab-look', values: { strip: 'strip', browser: 'browser' } },
   { id: 'tab-sizing', kind: 'choice', says: "The dock's tabs: each as wide as its words, or all one width, narrower together as more are opened", init: 'words', choices: ['words', 'even'], css: '--mg-tab-sizing', values: { words: 'words', even: 'even' } },
   // The dock in a narrow window (decision 0186): the panels beside the middle give way, and then are put away.
   { id: 'dock-middle', kind: 'px', says: 'The least the middle of the dock keeps as its window narrows, its panels giving way and then put away to a strip; 0 lets them squeeze it', init: 360, least: 0, most: 1200, css: '--mg-dock-middle' },

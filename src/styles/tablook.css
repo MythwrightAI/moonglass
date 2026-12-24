@@ -1,0 +1,111 @@
+/*
+ * The dock's tabs as a browser's (`tab-look: browser`, decision 0208): the row is a band of its own, darker than the page,
+ * and the chosen tab is the page come up into it, of a piece with what is under it: its top corners rounded and its foot
+ * flaring out into the band on both sides. The band is cut, never painted over, so what lies behind the page (a backdrop,
+ * a sky) shows through the chosen tab as it does through the page.
+ *
+ * The cut is drawn by the gliding mark (decision 0047), so it follows the mark frame by frame with nothing told it: the
+ * mark's ::before is as tall as the tab and a corner's room wider on each side; its shadow, spread far and clipped by the
+ * row, is the band everywhere outside it, and its own ground paints the band back where the shape is not: the strips at its
+ * sides above the shoulders, each shoulder but for its quarter circle, and the tab's two top corners. No two of those
+ * overlap, so a band seen through is as dark everywhere.
+ *
+ * `--mg-tab-band` is the band's colour, `--mg-radius-tab` the corners' and the shoulders' radius: rounder than the kit's
+ * nearly square corners (0021), as a browser's tabs are (decision 0208).
+ */
+
+:root {
+  --mg-radius-tab: 8px;
+  --mg-tab-band: color-mix(in srgb, #000 45%, transparent);
+}
+
+:root[data-light] {
+  --mg-tab-band: color-mix(in srgb, #1d2333 14%, transparent);
+}
+
+.mg-tabbar[data-look='browser'] {
+  --mg-tab-r: var(--mg-radius-tab);
+  background: none;
+  border-bottom: 0;
+}
+
+.mg-tabbar[data-look='browser'] .mg-tabs {
+  align-items: flex-end;
+  gap: 0;
+  margin-bottom: 0;
+  padding: calc(6px * var(--mg-density)) 0 0 var(--mg-tab-r);
+}
+
+/* With no tab chosen, nothing is cut: the row is all band. So is what stands beside the row. */
+.mg-tabbar[data-look='browser'] .mg-tabs:not(:has(> .mg-tab[aria-selected='true'])),
+.mg-tabbar[data-look='browser'] .mg-tabs-all {
+  background: var(--mg-tab-band);
+}
+
+.mg-tabbar[data-look='browser'] .mg-tabs-all {
+  align-self: stretch;
+  display: flex;
+  align-items: center;
+}
+
+.mg-tabbar[data-look='browser'] .mg-tab {
+  height: calc(34px * var(--mg-tall));
+  padding: 0 calc(6px * var(--mg-density)) 0 calc(12px * var(--mg-density));
+  border: 0;
+  border-radius: var(--mg-radius-tab) var(--mg-radius-tab) 0 0;
+}
+
+/* Pointed at, a tab's words light up; it takes no ground. */
+.mg-tabbar[data-look='browser'] .mg-tab:hover {
+  background: none;
+}
+
+/* A thin upright line between two tabs neither of which is chosen or pointed at. */
+.mg-tabbar[data-look='browser'] .mg-tab + .mg-tab::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 28%;
+  bottom: 28%;
+  width: 1px;
+  background: var(--mg-line-strong, var(--mg-line));
+  pointer-events: none;
+}
+
+.mg-tabbar[data-look='browser'] :is(.mg-tab[aria-selected='true'], .mg-tab:hover) + .mg-tab::before,
+.mg-tabbar[data-look='browser'] .mg-tab:is([aria-selected='true'], :hover)::before {
+  opacity: 0;
+}
+
+.mg-tabbar[data-look='browser'] .mg-tab-mark {
+  border: 0;
+  /* Its own corners are the tab's, for the keyboard's ring drawn on it (focus.css); the cut is its ::before's. */
+  border-radius: var(--mg-radius-tab) var(--mg-radius-tab) 0 0;
+  background: none;
+  box-shadow: none;
+}
+
+.mg-tabbar[data-look='browser'] .mg-tab-mark::before {
+  --r: var(--mg-tab-r);
+  --band: var(--mg-tab-band);
+  --solid: linear-gradient(var(--band), var(--band));
+  content: '';
+  position: absolute;
+  inset: 0 calc(-1 * var(--r));
+  pointer-events: none;
+  box-shadow: 0 0 0 100vmax var(--band);
+  background:
+    var(--solid) 0 0 / var(--r) calc(100% - var(--r)) no-repeat,
+    var(--solid) 100% 0 / var(--r) calc(100% - var(--r)) no-repeat,
+    radial-gradient(circle at 0 0, var(--band) calc(var(--r) - 0.5px), transparent var(--r)) 0 100% / var(--r) var(--r) no-repeat,
+    radial-gradient(circle at 100% 0, var(--band) calc(var(--r) - 0.5px), transparent var(--r)) 100% 100% / var(--r) var(--r) no-repeat,
+    radial-gradient(circle at 100% 100%, transparent calc(var(--r) - 0.5px), var(--band) var(--r)) var(--r) 0 / var(--r) var(--r) no-repeat,
+    radial-gradient(circle at 0 100%, transparent calc(var(--r) - 0.5px), var(--band) var(--r)) calc(100% - var(--r)) 0 / var(--r) var(--r) no-repeat;
+}
+
+@media (forced-colors: active) {
+  .mg-tabbar[data-look='browser'] .mg-tab-mark::before {
+    box-shadow: none;
+    background: none;
+  }
+}
