@@ -147,3 +147,21 @@ export function problemStep(problems: readonly CodeProblem[], line: number, way:
   if (!all.length) return null;
   return way > 0 ? (all.find((one) => one.line > line) ?? all[0]!) : ([...all].reverse().find((one) => one.line < line) ?? all.at(-1)!);
 }
+
+/** The text with `room` empty lines under its last (decision 0210): what an editable box holds where the app asks for room below. */
+export function withRoom(text: string, room: number): string {
+  return text + '\n'.repeat(Math.max(0, Math.floor(room)));
+}
+
+/**
+ * What a box with room below holds, told back as the text and how many newlines it lacks of its room (decision 0210).
+ * The room is the last `room` newlines; where some of them were taken away, as many as are left are the room's, and the
+ * box is short of the rest. Lines written in the room become the text's, with the empty lines over them.
+ */
+export function outOfRoom(held: string, room: number): { text: string; short: number } {
+  const want = Math.max(0, Math.floor(room));
+  let trailing = 0;
+  while (trailing < held.length && held[held.length - 1 - trailing] === '\n') trailing += 1;
+  const taken = Math.min(want, trailing);
+  return { text: held.slice(0, held.length - taken), short: want - taken };
+}

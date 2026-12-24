@@ -7,7 +7,7 @@
 import type { ComponentChildren } from 'preact';
 import { useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { CodeMark, CodeProblem } from '../core/code.ts';
-import { codeLines, columnOf, indented, lineStarts, matchesIn, matchesOnLine, matchesSaid, matchStep, placeOf, problemSpan, problemStep } from '../core/code.ts';
+import { codeLines, columnOf, indented, lineStarts, matchesIn, matchesOnLine, matchesSaid, matchStep, outOfRoom, placeOf, problemSpan, problemStep, withRoom } from '../core/code.ts';
 import type { CodeToken } from '../core/highlight.ts';
 import { windowOf } from '../core/windowed.ts';
 import { languageLines, type CodeLanguage } from '../core/language.ts';
@@ -48,6 +48,12 @@ export interface CodeViewProps {
    * numbers in a gutter ruled off at their right; the search floats at its top right only once Ctrl+F asks for it.
    */
   look?: 'box' | 'page';
+  /**
+   * Empty lines under the last, numbered as the rest (decision 0210): lines of the box the caret reaches by a press and the
+   * arrows, written in as any other, and kept out of the text told back; a line written there is the text's, with the empty
+   * lines over it, and the room is whole again under it. None by default.
+   */
+  roomBelow?: number;
 }
 
 /** A line's tokens in their colours, what the search found marked over them. */
@@ -82,7 +88,7 @@ const UNMARKED: readonly CodeMark[] = [];
  * @also editor, source, syntax highlighting, script, JSON, autocomplete, suggestions, go to definition, errors marked on lines, problems, warnings, lint
  * @not code and plain text; not words with formatting.
  */
-export function CodeView({ text: given, language, lang = '', label, editable = false, onChange, problems = NONE, marks: lineMarks = UNMARKED, find = true, tall, head, look = 'box' }: CodeViewProps) {
+export function CodeView({ text: given, language, lang = '', label, editable = false, onChange, problems = NONE, marks: lineMarks = UNMARKED, find = true, tall, head, look = 'box', roomBelow = 0 }: CodeViewProps) {
   const title = language?.names?.[0] ?? lang;
   const paged = look === 'page';
   // What is shown: the app's text, or what the person typed since.
@@ -92,16 +98,19 @@ export function CodeView({ text: given, language, lang = '', label, editable = f
     last.current = given;
     if (given !== text) setText(given);
   }
+  const room = Math.max(0, Math.floor(roomBelow));
+  // What the box holds and draws: the text, with its room below (decision 0210).
+  const held = useMemo(() => withRoom(text, room), [text, room]);
   const prior = useRef<ReturnType<typeof languageLines> | undefined>(undefined);
   const lines = useMemo(() => {
-    if (language) return languageLines(text, language, prior.current);
-    const coloured = codeLines(text, lang);
-    return { rows: text.split('\n'), line: (i: number) => coloured[i]! };
-  }, [text, lang, language]);
+    if (language) return languageLines(held, language, prior.current);
+    const coloured = codeLines(held, lang);
+    return { rows: held.split('\n'), line: (i: number) => coloured[i]! };
+  }, [held, lang, language]);
   useLayoutEffect(() => {
     prior.current = 'states' in lines ? lines : undefined;
   }, [lines]);
-  const starts = useMemo(() => lineStarts(text), [text]);
+  const starts = useMemo(() => lineStarts(held), [held]);
   const [sought, setSought] = useState('');
   const matches = useMemo(() => matchesIn(text, sought), [text, sought]);
   const [foundAt, setFoundAt] = useState<number | null>(null);
@@ -138,8 +147,8 @@ export function CodeView({ text: given, language, lang = '', label, editable = f
   }, [finding]);
   // The app's text written into the box only when it is not what the box holds, so typing keeps its undo.
   useLayoutEffect(() => {
-    if (area.current && area.current.value !== text) area.current.value = text;
-  }, [text, editable]);
+    if (area.current && outOfRoom(area.current.value, room).text !== text) area.current.value = held;
+  }, [held, editable]);
 
   const digits = String(lines.rows.length).length;
   /** Brings an offset's line into sight, a third of the way down where it was out of sight. */
@@ -179,7 +188,7 @@ export function CodeView({ text: given, language, lang = '', label, editable = f
   const goTo = (one: CodeProblem) => {
     const line = Math.min(Math.max(1, one.line), starts.length) - 1;
     const start = starts[line]!;
-    const words = text.slice(start, line + 1 < starts.length ? starts[line + 1]! - 1 : text.length);
+    const words = held.slice(start, line + 1 < starts.length ? starts[line + 1]! - 1 : held.length);
     const [a, b] = problemSpan(words, one);
     reveal(start + a);
     if (area.current) {
@@ -212,15 +221,55 @@ export function CodeView({ text: given, language, lang = '', label, editable = f
     edited.current = false;
   }, [text]);
   const typed = (event?: Event) => {
-    const now = area.current!.value;
+    const el = area.current!;
+    const { text: now, short } = outOfRoom(el.value, room);
+    // A change that took lines of the room (Tab, a cut, a drop) has it made whole again; one undone or done again is left as
+    // the browser's undo has it, so Ctrl+Z goes back through it.
+    if (short && !String((event as InputEvent | undefined)?.inputType ?? '').startsWith('history')) {
+      const { selectionStart: from, selectionEnd: to } = el;
+      el.setSelectionRange(el.value.length, el.value.length);
+      document.execCommand('insertText', false, '\n'.repeat(short));
+      el.setSelectionRange(from, to);
+      return;
+    }
     setText(now);
     setFoundAt(null);
     onChange?.(now);
     if (language && now !== text) edited.current = true;
-    else reveal(area.current!.selectionEnd);
+    else reveal(el.selectionEnd);
     if (language && event instanceof InputEvent) {
       if (!event.isComposing && event.inputType === 'insertText') help.suggest();
       else help.close();
+    }
+  };
+  /**
+   * Writing into the room below (decision 0210), as one change the browser's undo takes back at once: what is typed there,
+   * with the room made whole under it, and a line of the room taken away by Backspace only a step of the caret.
+   */
+  const onBeforeInput = (event: InputEvent) => {
+    const el = area.current;
+    if (!room || !el) return;
+    const value = el.value;
+    const { selectionStart: from, selectionEnd: to } = el;
+    const kind = event.inputType;
+    // What is put in at the caret, where it is known: typed, pasted, a new line. A word being composed or a drop is left be.
+    const data = kind === 'insertLineBreak' || kind === 'insertParagraph' ? '\n' : WRITTEN.has(kind) ? (event.data ?? event.dataTransfer?.getData('text/plain') ?? null) : null;
+    if (data !== null) {
+      const after = value.slice(0, from) + data + value.slice(to);
+      if (!outOfRoom(after, room).short) return;
+      event.preventDefault();
+      const whole = withRoom(outOfRoom(after, room).text, room);
+      el.setSelectionRange(from, value.length);
+      document.execCommand('insertText', false, whole.slice(from));
+      el.setSelectionRange(from + data.length, from + data.length);
+      return;
+    }
+    if (kind.startsWith('delete') && from === to) {
+      const gone = kind === 'deleteContentBackward' ? value.slice(0, Math.max(0, from - 1)) + value.slice(from) : value.slice(0, from) + value.slice(from + 1);
+      if (!outOfRoom(gone, room).short) return;
+      // Only newlines of the room are on that side: the caret steps over one, and nothing is taken away.
+      event.preventDefault();
+      if (kind === 'deleteContentBackward') el.setSelectionRange(from - 1, from - 1);
     }
   };
   const onAreaKey = (event: KeyboardEvent) => {
@@ -244,9 +293,9 @@ export function CodeView({ text: given, language, lang = '', label, editable = f
     } else {
       // The whole lines chosen, indented or not, put back as one change, so undo takes it back at once.
       const first = starts[placeOf(starts, from).line]!;
-      const lastLine = placeOf(starts, Math.max(from, to - (to > from && text[to - 1] === '\n' ? 1 : 0))).line;
-      const end = lastLine + 1 < starts.length ? starts[lastLine + 1]! - 1 : text.length;
-      const region = text.slice(first, end);
+      const lastLine = placeOf(starts, Math.max(from, to - (to > from && held[to - 1] === '\n' ? 1 : 0))).line;
+      const end = lastLine + 1 < starts.length ? starts[lastLine + 1]! - 1 : held.length;
+      const region = held.slice(first, end);
       const made = indented(region, from - first, to - first, event.shiftKey);
       el.setSelectionRange(first, end);
       document.execCommand('insertText', false, made.text);
@@ -312,7 +361,7 @@ export function CodeView({ text: given, language, lang = '', label, editable = f
           {find && <IconButton label="The match before" icon="up" keys="Shift+Enter" onPress={() => findStep(-1)} />}
           {find && <IconButton label="The next match" icon="down" keys="Enter" onPress={() => findStep(1)} />}
           {!paged && <span class="mg-code-where">
-            {lines.rows.length.toLocaleString('en-GB')} {lines.rows.length === 1 ? 'line' : 'lines'}
+            {(lines.rows.length - room).toLocaleString('en-GB')} {lines.rows.length - room === 1 ? 'line' : 'lines'}
             {title ? ` · ${title}` : ''}
           </span>}
         </div>
@@ -322,7 +371,7 @@ export function CodeView({ text: given, language, lang = '', label, editable = f
           {visible.map((tokens, k) => {
             const at = sight.first + k;
             const start = starts[at] ?? 0;
-            const end = at + 1 < starts.length ? starts[at + 1]! - 1 : text.length;
+            const end = at + 1 < starts.length ? starts[at + 1]! - 1 : held.length;
             const marks = sought ? matchesOnLine(matches, start, end) : [];
             const now = foundAt !== null && matches[foundAt]![0] >= start && matches[foundAt]![0] <= end;
             const wrong = marked.get(at + 1) ?? [];
@@ -337,7 +386,7 @@ export function CodeView({ text: given, language, lang = '', label, editable = f
                   <Line tokens={tokens} marks={marks} />
                 </span>
                 {wrong.map((one, n) => {
-                  const words = text.slice(start, end);
+                  const words = held.slice(start, end);
                   const [a, b] = problemSpan(words, one).map((at) => columnOf(words, at)) as [number, number];
                   return <span key={`wrong-${n}`} class="mg-code-under" data-kind={one.kind ?? 'error'} aria-hidden="true" style={{ left: `calc(var(--mg-code-gutter) + ${a}ch)`, width: `${b - a}ch` }} />;
                 })}
@@ -345,7 +394,7 @@ export function CodeView({ text: given, language, lang = '', label, editable = f
             );
           })}
           {help.ruler}
-          {editable && <textarea {...help.events} ref={area} class="mg-code-area" aria-label={label} aria-invalid={problems.some((one) => (one.kind ?? 'error') === 'error') || undefined} aria-describedby={problems.length ? list.current : undefined} spellcheck={false} autocomplete="off" autocapitalize="off" wrap="off" defaultValue={text} onInput={typed} onKeyDown={onAreaKey} style={{ top: `${pad}px`, height: `${lines.rows.length * row}px`, lineHeight: `${row}px` }} />}
+          {editable && <textarea {...help.events} ref={area} class="mg-code-area" aria-label={label} aria-invalid={problems.some((one) => (one.kind ?? 'error') === 'error') || undefined} aria-describedby={problems.length ? list.current : undefined} spellcheck={false} autocomplete="off" autocapitalize="off" wrap="off" defaultValue={held} onInput={typed} onBeforeInput={onBeforeInput} onKeyDown={onAreaKey} style={{ top: `${pad}px`, height: `${lines.rows.length * row}px`, lineHeight: `${row}px` }} />}
         </div>
       </div>
       {help.help}
@@ -371,5 +420,7 @@ export function CodeView({ text: given, language, lang = '', label, editable = f
 }
 
 let listed = 0;
+/** The kinds of input whose words are put in where the caret is. */
+const WRITTEN = new Set(['insertText', 'insertFromPaste', 'insertReplacementText']);
 /** What a line is marked as, of all that is said of it. */
 const worstOf = (problems: readonly CodeProblem[]) => (['error', 'warn', 'note'] as const).find((kind) => problems.some((one) => (one.kind ?? 'error') === kind));

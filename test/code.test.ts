@@ -3,7 +3,7 @@
 
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { codeLines, indented, lineStarts, matchesIn, matchesOnLine, matchesSaid, matchStep, placeOf, problemSpan, problemStep, columnOf } from '../src/core/code.ts';
+import { codeLines, indented, lineStarts, matchesIn, matchesOnLine, matchesSaid, matchStep, placeOf, problemSpan, problemStep, columnOf, outOfRoom, withRoom } from '../src/core/code.ts';
 
 test("a text's lines are coloured by its language, a line each, an empty line kept", () => {
   const lines = codeLines('const a = 1;\n\n// done', 'ts');
@@ -74,4 +74,21 @@ test('from problem to problem goes by line, and round', () => {
   const problems = [{ line: 9, says: 'c' }, { line: 2, says: 'a' }, { line: 5, says: 'b' }];
   assert.deepEqual([problemStep(problems, 0, 1)?.says, problemStep(problems, 5, 1)?.says, problemStep(problems, 9, 1)?.says, problemStep(problems, 2, -1)?.says], ['a', 'c', 'a', 'c']);
   assert.equal(problemStep([], 1, 1), null);
+});
+
+test('room below is empty lines under the last, kept out of the text told back', () => {
+  assert.equal(withRoom('a', 3), 'a\n\n\n');
+  assert.equal(withRoom('a', 0), 'a');
+  assert.deepEqual(outOfRoom(withRoom('a', 3), 3), { text: 'a', short: 0 }, 'the room alone is no change');
+  assert.deepEqual(outOfRoom(withRoom('a\n', 3), 3), { text: 'a\n', short: 0 }, "a text's own last newline is kept");
+});
+
+test('a line written in the room below is the text\'s, with the empty lines over it, and the room is made whole again', () => {
+  // Written on the room's second line: the empty line over it is the text's now, and two of the room are left.
+  assert.deepEqual(outOfRoom('a\n\nx\n', 3), { text: 'a\n\nx', short: 2 });
+  // Enter at the end of the last line: a line of the text's own, the room whole under it.
+  assert.deepEqual(outOfRoom('a\n\n\n\n', 3), { text: 'a\n', short: 0 });
+  // A line of the room taken away: the text as it was, the box a line short.
+  assert.deepEqual(outOfRoom('a\n\n', 3), { text: 'a', short: 1 });
+  assert.deepEqual(outOfRoom('', 2), { text: '', short: 2 });
 });
