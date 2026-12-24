@@ -17,7 +17,6 @@ import { focusLater } from '../core/keyboard.ts';
 import { CardTag, FaceParts } from './cardtag.tsx';
 import { ColourPicker, swatchGround, usePicked } from './colourpicker.tsx';
 import { menuPlace, menuStep, typeahead } from '../core/menu.ts';
-import { focusLater } from '../core/keyboard.ts';
 import { usePutAway } from './opener.ts';
 import { presenceProps, usePresence } from './presence.tsx';
 
