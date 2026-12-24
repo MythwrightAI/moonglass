@@ -15,14 +15,20 @@ try {
   const shot = async () => readPng(await page.screenshot({ animations: 'disabled', caret: 'hide' }));
   async function measure() {
     await page.evaluate(() => document.fonts.ready.then(() => true));
-    try {
-      const boxes = await page.evaluate(signs);
-      if (!boxes.length) return [];
-      const before = await shot();
-      await page.evaluate(() => document.documentElement.setAttribute('data-check-hidden', ''));
-      return offsets(boxes, before, await shot());
-    } finally {
-      await page.evaluate(restore);
+    // A page in a frame loads after the view it is in, and what is under it moves: what moved meanwhile is measured again.
+    for (let turn = 0; ; turn += 1) {
+      try {
+        const boxes = await page.evaluate(signs);
+        if (!boxes.length) return [];
+        const before = await shot();
+        await page.evaluate(() => document.documentElement.setAttribute('data-check-hidden', ''));
+        const after = await shot();
+        await page.evaluate(restore);
+        const still = JSON.stringify(await page.evaluate(signs)) === JSON.stringify(boxes);
+        if (still || turn === 9) return offsets(boxes, before, after);
+      } finally {
+        await page.evaluate(restore);
+      }
     }
   }
   async function check(where) {
