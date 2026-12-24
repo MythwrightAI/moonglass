@@ -1,0 +1,163 @@
+/*
+ * The agent over a composer (decision 0209): one 17 px line at the box's right end, so the box never moves; its dot lit while
+ * the agent listens and breathing while it works, its name and its model quiet word buttons that light up and are underlined
+ * as they are pointed at, never a ground, and "working…" alone at the left end. Its pickers are popovers of radio lines.
+ */
+
+.mg-agent-line {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+  height: 17px;
+  margin: 0 6px 6px;
+  color: var(--mg-dim);
+  font-size: max(var(--mg-least, 12px), calc(12px * var(--mg-size)));
+  line-height: 17px;
+}
+
+.mg-agent-line-dot {
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-radius: var(--mg-radius-round);
+  background: var(--mg-faint);
+  transition: background-color 0.3s ease;
+}
+
+.mg-agent-line:is(.is-listening, .is-working) .mg-agent-line-dot {
+  background: var(--mg-accent);
+}
+
+.mg-agent-line.is-working .mg-agent-line-dot {
+  animation: mg-agent-working 1.8s ease-in-out infinite;
+}
+
+@keyframes mg-agent-working {
+  50% {
+    opacity: 0.35;
+  }
+}
+
+:root:is([data-motion='calm'], [data-tier='flat']) .mg-agent-line.is-working .mg-agent-line-dot {
+  animation: none;
+}
+
+.mg-agent-line-state {
+  order: -1;
+  margin-right: auto;
+  color: var(--mg-faint);
+}
+
+.mg-agent-line-dots {
+  display: inline-block;
+  width: 1.2em;
+}
+
+.mg-agent-line :is(.mg-agent-line-name, .mg-agent-line-model) {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.mg-agent-line .mg-agent-line-model {
+  color: var(--mg-faint);
+}
+
+.mg-agent-line :is(.mg-agent-line-name, .mg-agent-line-model):is(:hover, [aria-expanded='true']) {
+  color: var(--mg-text);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.mg-agent-line :is(.mg-agent-line-name, .mg-agent-line-model):focus-visible {
+  outline: 2px solid var(--mg-focus-ring, var(--mg-accent));
+  outline-offset: 1px;
+}
+
+.mg-agent-line-twist {
+  margin-left: 3px;
+  font-size: max(var(--mg-least, 12px), 10px);
+}
+
+.mg-agent-pop {
+  min-width: 220px;
+  padding: 4px;
+}
+
+.mg-agent-pop-head {
+  margin: 0;
+  padding: 6px 10px 4px;
+  color: var(--mg-text);
+  font-size: max(var(--mg-least, 12px), calc(12px * var(--mg-size)));
+  font-weight: 600;
+}
+
+.mg-agent-pop-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  width: 100%;
+  padding: 6px 10px;
+  border: 0;
+  border-radius: var(--mg-radius);
+  background: none;
+  color: var(--mg-text);
+  font: inherit;
+  font-size: calc(13px * var(--mg-size));
+  text-align: left;
+  cursor: pointer;
+}
+
+.mg-agent-pop-item:is(:hover, :focus-visible):not(:disabled, [aria-disabled]) {
+  background: var(--mg-hover, color-mix(in srgb, var(--mg-text) 7%, transparent));
+  outline: none;
+}
+
+.mg-agent-pop-item kbd {
+  color: var(--mg-faint);
+  font: inherit;
+  font-size: max(var(--mg-least, 12px), 11px);
+}
+
+.mg-agent-pop-item:is(:disabled, [aria-disabled]) {
+  cursor: default;
+}
+
+.mg-agent-pop-item:disabled {
+  opacity: 0.6;
+}
+
+.mg-agent-pop-model {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.mg-agent-pop-faint,
+.mg-agent-pop-about {
+  color: var(--mg-faint);
+}
+
+.mg-agent-pop-about {
+  font-size: max(var(--mg-least, 12px), 11.5px);
+}
+
+.mg-agent-pop-rule {
+  display: block;
+  height: 1px;
+  margin: 4px 6px;
+  background: var(--mg-line);
+}
+
+.mg-agent-pop-note {
+  margin: 0;
+  padding: 4px 10px 8px;
+  color: var(--mg-faint);
+  font-size: max(var(--mg-least, 12px), calc(12px * var(--mg-size)));
+}
