@@ -4,6 +4,31 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.339.0 (2026-12-24)
+
+- **An outline's folds move** (decision 0207). `Outline`'s `foldMotion`: as a branch shuts its lines shrink to nothing
+  first, and as it opens they grow from nothing, the lines below moving with them, in the motion tokens' durations; at once
+  with calm motion or at the flat tier. Off by default.
+- **A name cut short is said whole.** An outline's line whose name ends in three dots says the whole of it in the kit's tip as
+  it is pointed at or reached by the keys; one that fits says none. A line's note for a screen reader is held at its corner,
+  so a long name makes nothing to scroll to sideways.
+- **A line stands for what it opens.** A node's `opens` names what the line opens where that is not itself (a folder that is
+  one lesson); where `current` names that thing, the line that opens it is the current one (`lineOpening`).
+- **The dock's tabs as a browser's** (decision 0208). The token `tab-look: browser`: the row a band darker than the page,
+  the chosen tab cut out of it with rounded top corners and shoulders, of a piece with the page, what is behind showing
+  through; the cut drawn by the gliding mark, so it follows it with nothing told. A tab pointed at lights its words, with no
+  ground. `--mg-tab-band` and `--mg-radius-tab` say its colour and radius.
+- **`AgentLine`** (decision 0209): the agent over a composer, a dot lit while it listens and breathing while it works, its
+  name and its model as pickers, "working…" at the left; fed with plain values (`name`, `state`, `model`, `models`,
+  `agents`) and told each choice (`onModel`, `onSwitch`, `onDisconnect`); the app's keys open its pickers through
+  `onOpener`.
+- **Code's room below** (decision 0210). `CodeView`'s `roomBelow={n}`: n empty, numbered lines under the last, real lines
+  the caret reaches by a press and the arrows, kept out of the text told back; a line written there is the text's with the
+  empty lines over it, the room whole again under it in the same change (`withRoom`, `outOfRoom`).
+- **A scroller's bar out of sight at rest** (`src/styles/quietscroll.css`). `mg-quiet-scroll` on what scrolls: no bar at rest, a thin line while the
+  pointer is over it, wider as it is held; in the look's own grey, with the browser's own arrows never drawn.
+- The demo's Study shows the four, checked by `node test/study.mjs`.
+
 ## 0.338.0 (2026-12-23)
 
 The approved cards of 2026-12-23, from the line that was next. Their own notes for an app are in `updates/0.338.0.json`.

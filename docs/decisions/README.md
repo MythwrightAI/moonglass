@@ -245,3 +245,7 @@ that exists, and this index to every entry with its status and date.
 | [0197](0197-the-button-that-deletes-for-good-is-red.md) | The button that deletes for good is red, in the question that asks first (amends 0190) | proposed | 2026-12-18 |
 | [0198](0198-a-name-that-opens-is-underlined.md) | A name that opens its thing is underlined as it is pointed at, with nothing behind it (amends 0168) | proposed | 2026-12-18 |
 | [0203](0203-several-lines-of-an-outline-chosen-at-once.md) | Several lines of an outline chosen at once, and moved together | proposed | 2026-12-22 |
+| [0207](0207-an-outlines-folds-move-and-a-line-stands-for-what-it-opens.md) | An outline's folds move, a name cut short is said whole, and a line stands for what it opens | proposed | 2026-12-23 |
+| [0208](0208-the-docks-tabs-as-a-browsers.md) | The dock's tabs as a browser's, the chosen one cut out of the band | proposed | 2026-12-23 |
+| [0209](0209-an-agent-line-over-a-composer.md) | An agent line over a composer, fed by plain values | proposed | 2026-12-23 |
+| [0210](0210-room-below-the-last-line-of-code.md) | Room below the last line of code, real lines kept out of the text | proposed | 2026-12-23 |

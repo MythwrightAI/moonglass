@@ -1,0 +1,23 @@
+/* The Study (demo/study.tsx): a narrow course outline beside a lesson's code and the box that asks the agent. */
+.demo-study-panel {
+  flex-basis: 190px;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.demo-study-work {
+  display: flex;
+  flex: 0 1 620px;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px 0 0 24px;
+}
+
+.demo-study-work .demo-study-told {
+  padding: 0;
+}
+
+.demo-study-ask {
+  margin-top: auto;
+  padding-bottom: 16px;
+}

@@ -194,9 +194,10 @@ export { headingsAfter, quoteAnchorOf, quoteFound, spaced } from '../core/quoted
 export type { QuoteFound, TextBlock } from '../core/quoted.ts';
 export { focusOutlineSearch, Outline } from './outline.tsx';
 export type { LineButton, OutlineHead, OutlineProps, OutlineSeveral, OutlineTool } from './outline.tsx';
+export { growIn, linesUnder, sayWhole, shrinkThen } from './outlinemotion.ts';
 export { altMoveSeveral, carriedSaid, choiceOfContext, contextOfChoice, dropPlaceSeveral, keptChoice, movedSeveral, OUTLINE_CHOICE_BINDINGS, OUTLINE_CHOICE_COMMANDS, topsOf } from '../core/outlinechoice.ts';
 export type { Choice as OutlineChoice, ChoiceCalled } from '../core/outlinechoice.ts';
-export { altMove, branches, childrenOf, cursorOf, dropOn, dropPlace, foldMarkOf, foldsBare, guidesOf, litOf, loadRefusal, mayGo, moved, nextMark, nodeOf, opened, opens, outlineKey, placeholderId, placeOf as outlinePlace, statesOf, toLoad, withLoaded } from '../core/outline.ts';
+export { altMove, branches, childrenOf, cursorOf, dropOn, dropPlace, foldMarkOf, foldsBare, guidesOf, lineOpening, litOf, loadRefusal, mayGo, moved, nextMark, nodeOf, opened, opens, outlineKey, placeholderId, placeOf as outlinePlace, statesOf, toLoad, withLoaded } from '../core/outline.ts';
 export { pictureOf, tileStep } from '../core/outlinetiles.ts';
 export type { Guide, Loaded, OutlineColumn, OutlineNode, OutlineSource, Place } from '../core/outline.ts';
 export { SearchEverything, searchEverything, SearchInPage } from './search.tsx';
@@ -388,7 +389,9 @@ export type { DiffLine as TextDiffLine, Folded, Piece, SideRow } from '../core/d
 export { CodeView } from './code.tsx';
 export type { CodeLanguage, CodeOffer, CodeExplanation } from '../core/language.ts';
 export type { CodeViewProps } from './code.tsx';
-export { codeLines as colouredLines, indented, INDENT, lineStarts, matchesIn, matchesOnLine, matchesSaid, matchStep, placeOf as codePlaceOf } from '../core/code.ts';
+export { AgentLine } from './agentline.tsx';
+export type { AgentLineProps, AgentModel, AgentOffered, AgentPicker, AgentState } from './agentline.tsx';
+export { codeLines as colouredLines, indented, INDENT, lineStarts, matchesIn, matchesOnLine, matchesSaid, matchStep, outOfRoom, placeOf as codePlaceOf, withRoom } from '../core/code.ts';
 export { ChoiceCards } from './choices.tsx';
 export type { ChoiceCard, ChoiceCardsProps } from './choices.tsx';
 export { PickLines } from './picklines.tsx';
