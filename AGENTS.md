@@ -558,6 +558,7 @@ the shot `timeline`),
 `node test/numberbox.mjs` (a number held to its limits, stepped by the arrows and by its − and +),
 `node test/totals.mjs` (totals under a table's columns, following a search, on a shared view a draft to save for everyone;
 the shot `totals`),
+`node test/assembly.mjs` (assembly and shell words in their own colours in a code view and in prose),
 `node test/codeproblems.mjs` (what is wrong marked on lines of code, gone to by F8; the shot `code-problems`),
 `node test/plotlimits.mjs` (a chart's limits behind its series at their values; the shot `plot-limits`),
 `node test/asked.mjs` (the line being run marked in code, a name and "are you sure?" asked in a line of code, its Remove plain at rest and in the error ink pointed at or with
