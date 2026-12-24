@@ -4,6 +4,11 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.340.0 (2026-12-24)
+
+- **A part of the page whose scrollers all keep quiet.** `mg-quiet-scrolls` on a part (an index, a conversation) keeps the bar
+  of every scroller in it out of sight at rest, the kit's own lists among them, as `mg-quiet-scroll` does for the one it is on.
+
 ## 0.339.0 (2026-12-24)
 
 - **An outline's folds move** (decision 0207). `Outline`'s `foldMotion`: as a branch shuts its lines shrink to nothing
