@@ -67,28 +67,35 @@ for (const tier of ['grid-iron', 'flat']) {
     said(p.text === '@ada' && p.line === 'underline' && p.thick === '1px' && Math.abs(parseFloat(p.offset) - 0.2 * 13) < 0.6 && p.colour === p.words && measured.agent === '@builder', `${tier}: a person and an agent named with @ are their words in the words' ink underlined 1 px, ${p.offset} under them (${p.text}, ${measured.agent})`);
     const c = measured.chip;
     said(c.pad === '5px 5px' && c.gap === '4px' && c.icon === '14x14' && c.weight === '500' && c.rule === '1px' && c.inset && c.title === 'Paint booths' && measured.card === 'shop-7', `${tier}: a page and a card are chips 5 px in, a 14 px icon 4 px before a title at 500 over a 1 px rule, a line inside the edge (${c.title}, ${measured.card})`);
-    // Its ground is the raised grey, pointed at as at rest: the rule under its title is then in the words' ink (decision 0198).
-    const chipAt = `${view} .mg-prose .mg-mention-chip[data-kind="page"]`;
-    const grounds = () =>
-      page.evaluate((chipAt) => {
-        const chip = document.querySelector(chipAt);
-        const ink = (value) => {
-          const probe = document.createElement('span');
-          probe.style.background = value;
-          chip.parentElement.append(probe);
-          const said = getComputedStyle(probe).backgroundColor;
-          probe.remove();
-          return said;
-        };
-        return { now: getComputedStyle(chip).backgroundColor, raised: ink('var(--mg-raised-solid)'), words: ink('var(--mg-text)'), rule: getComputedStyle(chip.querySelector('.mg-mention-title')).borderBottomColor };
-      }, chipAt);
-    const rest = await grounds();
-    await page.hover(chipAt);
-    await page.waitForFunction((chipAt) => document.querySelector(chipAt).matches(':hover'), chipAt, { timeout: 3000 });
-    const pointedAt = await grounds();
-    await page.mouse.move(2, 2);
-    await page.waitForSelector(`${view} .mg-mention-card`, { state: 'detached', timeout: 5000 });
-    said(rest.now === rest.raised && pointedAt.now === rest.now && rest.rule !== rest.words && pointedAt.rule === pointedAt.words, `${tier}: a chip stays on the raised grey as it is pointed at (${pointedAt.now}), the rule under its title then in the words' ink (${pointedAt.rule})`);
+    // Its ground is the raised grey, pointed at as at rest: the rule under its title is then in the words' ink (decision 0198),
+    // for a page and a card in a message and a card in a field alike (moonglass-179).
+    for (const [where, selector] of [
+      ['a page in a message', '.mg-prose .mg-mention-chip[data-kind="page"]'],
+      ['a card in a message', '.mg-prose .mg-mention-chip[data-kind="card"]'],
+      ['a card in a field', '.demo-mentions-value .mg-mention-chip[data-kind="card"]'],
+    ]) {
+      const chipAt = `${view} ${selector}`;
+      const grounds = () =>
+        page.evaluate((chipAt) => {
+          const chip = document.querySelector(chipAt);
+          const ink = (value) => {
+            const probe = document.createElement('span');
+            probe.style.background = value;
+            chip.parentElement.append(probe);
+            const said = getComputedStyle(probe).backgroundColor;
+            probe.remove();
+            return said;
+          };
+          return { now: getComputedStyle(chip).backgroundColor, raised: ink('var(--mg-raised-solid)'), words: ink('var(--mg-text)'), rule: getComputedStyle(chip.querySelector('.mg-mention-title')).borderBottomColor };
+        }, chipAt);
+      const rest = await grounds();
+      await page.hover(chipAt);
+      await page.waitForFunction((chipAt) => document.querySelector(chipAt).matches(':hover'), chipAt, { timeout: 3000 });
+      const pointedAt = await grounds();
+      await page.mouse.move(2, 2);
+      await page.waitForSelector(`${view} .mg-mention-card`, { state: 'detached', timeout: 5000 });
+      said(rest.now === rest.raised && pointedAt.now === rest.now && rest.rule !== rest.words && pointedAt.rule === pointedAt.words, `${tier}: ${where} stays on the raised grey as it is pointed at (${pointedAt.now}), the rule under its title then in the words' ink (${pointedAt.rule})`);
+    }
     said(measured.field === 'mg-mentioned mg-mention-chip', `${tier}: a field's value draws a person and a card alike`);
     // Links the app draws (gap 310): `@[words](address)` its chip, the `@` gone with it; a library's link its mark before it.
     const linked = await page.evaluate((view) => {
