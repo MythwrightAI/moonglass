@@ -1,0 +1,52 @@
+/*
+ * A scroller whose bar keeps out of sight (`mg-quiet-scroll`): no bar at rest, a thin line in the look's grey while the
+ * pointer is over what scrolls, wider and clearer as the bar itself is pointed at or held. A page read for long, a lesson
+ * or a conversation, is not crossed by bars nobody is using. The lane stays wide enough to be caught, and the browser's own
+ * arrows are never drawn. Where a bar cannot be drawn from a style sheet, the system's thin one is shown only while pointed at.
+ */
+.mg-quiet-scroll {
+  --mg-quiet-scroll: color-mix(in srgb, var(--mg-faint) 55%, transparent);
+  --mg-quiet-scroll-here: color-mix(in srgb, var(--mg-text) 60%, transparent);
+}
+
+.mg-quiet-scroll::-webkit-scrollbar {
+  width: 12px;
+  height: 12px;
+}
+
+.mg-quiet-scroll::-webkit-scrollbar-track,
+.mg-quiet-scroll::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
+.mg-quiet-scroll::-webkit-scrollbar-button {
+  display: none;
+}
+
+.mg-quiet-scroll::-webkit-scrollbar-thumb {
+  min-height: 36px;
+  border: 5px solid transparent;
+  border-radius: var(--mg-radius-pill);
+  background: transparent padding-box;
+}
+
+.mg-quiet-scroll:hover::-webkit-scrollbar-thumb {
+  background-color: var(--mg-quiet-scroll);
+}
+
+.mg-quiet-scroll::-webkit-scrollbar-thumb:hover,
+.mg-quiet-scroll::-webkit-scrollbar-thumb:active {
+  border-width: 4px;
+  background-color: var(--mg-quiet-scroll-here);
+}
+
+@supports not selector(::-webkit-scrollbar) {
+  .mg-quiet-scroll {
+    scrollbar-width: thin;
+    scrollbar-color: transparent transparent;
+  }
+
+  .mg-quiet-scroll:hover {
+    scrollbar-color: var(--mg-quiet-scroll) transparent;
+  }
+}
