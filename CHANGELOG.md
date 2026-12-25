@@ -4,6 +4,12 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.341.0 (2026-12-24)
+
+- **Rows a finger can press.** Where the pointer is a finger, an outline's line and a menu's item are at least 44 px tall
+  (decision 0211); a mouse sees them as before.
+- **A template's frame is as tall as what the browser shows** (`100dvh`), so a phone's own bars no longer hide its foot.
+
 ## 0.340.0 (2026-12-24)
 
 - **A part of the page whose scrollers all keep quiet.** `mg-quiet-scrolls` on a part (an index, a conversation) keeps the bar

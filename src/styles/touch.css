@@ -1,0 +1,14 @@
+/*
+ * Where the pointer is a finger (decision 0211): the kit's rows that are pressed one at a time, an outline's lines and a menu's
+ * items, are at least a finger's 44 px tall, whatever a look's size and density make them. Nothing else changes, and a mouse or a
+ * pen sees the rows as the look draws them.
+ */
+@media (pointer: coarse) {
+  .mg-outline-line {
+    height: max(44px, calc(var(--mg-outline-height, 28px) * var(--mg-tall)));
+  }
+
+  .mg-menu-item {
+    height: max(44px, calc(28px * var(--mg-tall)));
+  }
+}

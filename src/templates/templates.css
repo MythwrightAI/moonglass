@@ -23,6 +23,9 @@ body {
   display: flex;
   flex-direction: column;
   height: 100vh;
+  /* As tall as what the browser shows of the page: on a phone its own bars, and the keyboard where the page lets it resize, are left
+     out (decision 0211). */
+  height: 100dvh;
   min-width: 0;
 }
 

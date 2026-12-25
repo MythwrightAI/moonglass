@@ -249,3 +249,4 @@ that exists, and this index to every entry with its status and date.
 | [0208](0208-the-docks-tabs-as-a-browsers.md) | The dock's tabs as a browser's, the chosen one cut out of the band | proposed | 2026-12-23 |
 | [0209](0209-an-agent-line-over-a-composer.md) | An agent line over a composer, fed by plain values | proposed | 2026-12-23 |
 | [0210](0210-room-below-the-last-line-of-code.md) | Room below the last line of code, real lines kept out of the text | proposed | 2026-12-23 |
+| [0211](0211-rows-a-finger-can-press.md) | Rows a finger can press, and a frame as tall as the browser shows | proposed | 2026-12-24 |
