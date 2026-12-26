@@ -1,0 +1,938 @@
+{
+ "saved": {
+  "layout": {
+   "template": "image-editor",
+   "version": 1,
+   "dock": {
+    "root": {
+     "kind": "split",
+     "id": "s-main",
+     "dir": "row",
+     "sizing": {
+      "secondPx": 310
+     },
+     "first": {
+      "kind": "group",
+      "id": "main",
+      "tabs": [
+       "canvas"
+      ],
+      "active": "canvas"
+     },
+     "second": {
+      "kind": "split",
+      "id": "s-side",
+      "dir": "column",
+      "sizing": {
+       "ratio": 0.52
+      },
+      "first": {
+       "kind": "group",
+       "id": "upper",
+       "tabs": [
+        "adjustments",
+        "properties"
+       ],
+       "active": "adjustments"
+      },
+      "second": {
+       "kind": "group",
+       "id": "lower",
+       "tabs": [
+        "layers",
+        "history"
+       ],
+       "active": "layers"
+      }
+     }
+    },
+    "closed": [],
+    "next": 1
+   }
+  },
+  "panels": [
+   "canvas",
+   "adjustments",
+   "properties",
+   "layers",
+   "history"
+  ],
+  "keys": "{\n  \"keys\": 1,\n  \"bindings\": [\n    {\n      \"keys\": \"mod+shift+p\",\n      \"command\": \"palette.open\",\n      \"context\": \"anywhere\"\n    },\n    {\n      \"keys\": \"g o\",\n      \"command\": \"orders.open\",\n      \"context\": \"orders\"\n    },\n    {\n      \"keys\": \"f2\",\n      \"command\": null,\n      \"context\": \"table\"\n    }\n  ]\n}",
+  "backdrop": "{\"scene\":{\"name\":\"snow\",\"over\":\"bubbles\"},\"scenes\":{\"snow\":{\"density\":1.4,\"wind\":-0.05},\"flowers\":{\"speed\":0.5,\"palette\":\"cherry\"}}}",
+  "extensions": "{\"drive\":{\"given\":{\"client\":\"an id\"}}}",
+  "appearances": [
+   "dark",
+   "light",
+   "system"
+  ],
+  "shapes": [
+   {
+    "id": "a",
+    "kind": "box",
+    "x": 10,
+    "y": 20,
+    "w": 120,
+    "h": 80,
+    "fill": "#ffcc00",
+    "stroke": "#222222",
+    "order": 0
+   },
+   {
+    "id": "b",
+    "kind": "text",
+    "x": 20,
+    "y": 30,
+    "w": 90,
+    "h": 32,
+    "text": "The sill",
+    "fill": "#00000000",
+    "stroke": "#222222",
+    "order": 1
+   },
+   {
+    "id": "c",
+    "kind": "line",
+    "x": 200,
+    "y": 90,
+    "w": -60,
+    "h": 40,
+    "fill": "#00000000",
+    "stroke": "#cc0000",
+    "order": 2
+   }
+  ],
+  "table": {
+   "fields": [
+    {
+     "id": "order",
+     "name": "Order"
+    },
+    {
+     "id": "model",
+     "name": "Model",
+     "kind": "choice"
+    },
+    {
+     "id": "cost",
+     "name": "Cost",
+     "kind": "number"
+    },
+    {
+     "id": "due",
+     "name": "Due",
+     "kind": "date"
+    },
+    {
+     "id": "sent",
+     "name": "Sent",
+     "kind": "checkbox"
+    }
+   ],
+   "rows": [
+    {
+     "order": "SO-1",
+     "model": "Estate",
+     "cost": 120,
+     "due": "2026-12-01",
+     "sent": true
+    },
+    {
+     "order": "SO-2",
+     "model": "Coupe GT",
+     "cost": 95,
+     "due": "2026-12-20",
+     "sent": false
+    },
+    {
+     "order": "SO-3",
+     "model": null,
+     "cost": null,
+     "due": null,
+     "sent": false
+    },
+    {
+     "order": "SO-4",
+     "model": "estate",
+     "cost": 300,
+     "due": "2027-01-04",
+     "sent": true
+    },
+    {
+     "order": "SO-10",
+     "model": "Van L2",
+     "cost": 95,
+     "due": "2026-12-20",
+     "sent": false
+    }
+   ]
+  },
+  "views": [
+   {
+    "id": "model is",
+    "name": "model is",
+    "shared": true,
+    "filter": {
+     "join": "all",
+     "rules": [
+      {
+       "field": "model",
+       "op": "is",
+       "value": "estate"
+      }
+     ]
+    }
+   },
+   {
+    "id": "model is not",
+    "name": "model is not",
+    "shared": true,
+    "filter": {
+     "join": "all",
+     "rules": [
+      {
+       "field": "model",
+       "op": "is not",
+       "value": "Estate"
+      }
+     ]
+    }
+   },
+   {
+    "id": "order contains",
+    "name": "order contains",
+    "shared": true,
+    "filter": {
+     "join": "all",
+     "rules": [
+      {
+       "field": "order",
+       "op": "contains",
+       "value": "so-1"
+      }
+     ]
+    }
+   },
+   {
+    "id": "order does not contain",
+    "name": "order does not contain",
+    "shared": true,
+    "filter": {
+     "join": "all",
+     "rules": [
+      {
+       "field": "order",
+       "op": "does not contain",
+       "value": "1"
+      }
+     ]
+    }
+   },
+   {
+    "id": "cost >",
+    "name": "cost >",
+    "shared": true,
+    "filter": {
+     "join": "all",
+     "rules": [
+      {
+       "field": "cost",
+       "op": ">",
+       "value": "95"
+      }
+     ]
+    }
+   },
+   {
+    "id": "cost <",
+    "name": "cost <",
+    "shared": true,
+    "filter": {
+     "join": "all",
+     "rules": [
+      {
+       "field": "cost",
+       "op": "<",
+       "value": "120"
+      }
+     ]
+    }
+   },
+   {
+    "id": "due ≥",
+    "name": "due ≥",
+    "shared": true,
+    "filter": {
+     "join": "all",
+     "rules": [
+      {
+       "field": "due",
+       "op": "≥",
+       "value": "2026-12-20"
+      }
+     ]
+    }
+   },
+   {
+    "id": "due ≤",
+    "name": "due ≤",
+    "shared": true,
+    "filter": {
+     "join": "all",
+     "rules": [
+      {
+       "field": "due",
+       "op": "≤",
+       "value": "2026-12-20"
+      }
+     ]
+    }
+   },
+   {
+    "id": "model is empty",
+    "name": "model is empty",
+    "shared": true,
+    "filter": {
+     "join": "all",
+     "rules": [
+      {
+       "field": "model",
+       "op": "is empty"
+      }
+     ]
+    }
+   },
+   {
+    "id": "sent is not empty",
+    "name": "sent is not empty",
+    "shared": true,
+    "filter": {
+     "join": "all",
+     "rules": [
+      {
+       "field": "sent",
+       "op": "is not empty"
+      }
+     ]
+    }
+   },
+   {
+    "id": "within",
+    "name": "within",
+    "shared": true,
+    "filter": {
+     "join": "any",
+     "rules": [
+      {
+       "field": "cost",
+       "op": ">",
+       "value": "200"
+      },
+      {
+       "join": "all",
+       "rules": [
+        {
+         "field": "model",
+         "op": "contains",
+         "value": "coupe"
+        },
+        {
+         "field": "sent",
+         "op": "is",
+         "value": "false"
+        }
+       ]
+      }
+     ]
+    }
+   },
+   {
+    "id": "sorted",
+    "name": "sorted",
+    "shared": true,
+    "sorts": [
+     {
+      "field": "cost",
+      "dir": "down"
+     },
+     {
+      "field": "order",
+      "dir": "up"
+     }
+    ]
+   },
+   {
+    "id": "grouped",
+    "name": "grouped",
+    "shared": true,
+    "group": "due",
+    "sorts": [
+     {
+      "field": "due",
+      "dir": "up"
+     }
+    ]
+   },
+   {
+    "id": "columns",
+    "name": "columns",
+    "shared": true,
+    "hidden": [
+     "sent"
+    ],
+    "order": [
+     "cost",
+     "order"
+    ],
+    "layout": "gallery",
+    "title": "model",
+    "date": "due",
+    "span": "week"
+   },
+   {
+    "id": "coloured",
+    "name": "coloured",
+    "shared": true,
+    "colours": [
+     {
+      "rule": {
+       "field": "cost",
+       "op": ">",
+       "value": "200"
+      },
+      "colour": "red"
+     },
+     {
+      "rule": {
+       "field": "sent",
+       "op": "is",
+       "value": "true"
+      },
+      "colour": "green"
+     }
+    ]
+   }
+  ]
+ },
+ "reads": {
+  "layout": {
+   "root": {
+    "kind": "split",
+    "id": "s-main",
+    "dir": "row",
+    "sizing": {
+     "secondPx": 310
+    },
+    "first": {
+     "kind": "group",
+     "id": "main",
+     "tabs": [
+      "canvas"
+     ],
+     "active": "canvas"
+    },
+    "second": {
+     "kind": "split",
+     "id": "s-side",
+     "dir": "column",
+     "sizing": {
+      "ratio": 0.52
+     },
+     "first": {
+      "kind": "group",
+      "id": "upper",
+      "tabs": [
+       "adjustments",
+       "properties"
+      ],
+      "active": "adjustments"
+     },
+     "second": {
+      "kind": "group",
+      "id": "lower",
+      "tabs": [
+       "layers",
+       "history"
+      ],
+      "active": "layers"
+     }
+    }
+   },
+   "closed": [],
+   "next": 1
+  },
+  "keys": [
+   [
+    {
+     "keys": "mod+shift+p",
+     "command": "palette.open",
+     "context": "anywhere",
+     "layer": "own"
+    },
+    {
+     "keys": "g o",
+     "command": "orders.open",
+     "context": "orders",
+     "layer": "own"
+    },
+    {
+     "keys": "f2",
+     "command": null,
+     "context": "table",
+     "layer": "own"
+    }
+   ],
+   []
+  ],
+  "backdrop": {
+   "scene": {
+    "name": "snow",
+    "over": "bubbles"
+   },
+   "scenes": {
+    "flowers": {
+     "speed": 0.5,
+     "palette": "cherry"
+    },
+    "snow": {
+     "density": 1.4,
+     "wind": -0.05
+    }
+   }
+  },
+  "extensions": {
+   "drive": {
+    "given": {
+     "client": "an id"
+    }
+   }
+  },
+  "appearances": [
+   "dark",
+   "light",
+   "system"
+  ],
+  "shapes": {
+   "shapes": [
+    {
+     "id": "a",
+     "kind": "box",
+     "x": 10,
+     "y": 20,
+     "w": 120,
+     "h": 80,
+     "fill": "#ffcc00",
+     "stroke": "#222222",
+     "order": 0
+    },
+    {
+     "id": "b",
+     "kind": "text",
+     "x": 20,
+     "y": 30,
+     "w": 90,
+     "h": 32,
+     "text": "The sill",
+     "fill": "#00000000",
+     "stroke": "#222222",
+     "order": 1
+    },
+    {
+     "id": "c",
+     "kind": "line",
+     "x": 200,
+     "y": 90,
+     "w": -60,
+     "h": 40,
+     "fill": "#00000000",
+     "stroke": "#cc0000",
+     "order": 2
+    }
+   ]
+  },
+  "views": [
+   {
+    "id": "model is",
+    "columns": [
+     "order",
+     "model",
+     "cost",
+     "due",
+     "sent"
+    ],
+    "shows": [
+     [
+      "SO-1",
+      null
+     ],
+     [
+      "SO-4",
+      null
+     ]
+    ]
+   },
+   {
+    "id": "model is not",
+    "columns": [
+     "order",
+     "model",
+     "cost",
+     "due",
+     "sent"
+    ],
+    "shows": [
+     [
+      "SO-2",
+      null
+     ],
+     [
+      "SO-3",
+      null
+     ],
+     [
+      "SO-10",
+      null
+     ]
+    ]
+   },
+   {
+    "id": "order contains",
+    "columns": [
+     "order",
+     "model",
+     "cost",
+     "due",
+     "sent"
+    ],
+    "shows": [
+     [
+      "SO-1",
+      null
+     ],
+     [
+      "SO-10",
+      null
+     ]
+    ]
+   },
+   {
+    "id": "order does not contain",
+    "columns": [
+     "order",
+     "model",
+     "cost",
+     "due",
+     "sent"
+    ],
+    "shows": [
+     [
+      "SO-2",
+      null
+     ],
+     [
+      "SO-3",
+      null
+     ],
+     [
+      "SO-4",
+      null
+     ]
+    ]
+   },
+   {
+    "id": "cost >",
+    "columns": [
+     "order",
+     "model",
+     "cost",
+     "due",
+     "sent"
+    ],
+    "shows": [
+     [
+      "SO-1",
+      null
+     ],
+     [
+      "SO-4",
+      null
+     ]
+    ]
+   },
+   {
+    "id": "cost <",
+    "columns": [
+     "order",
+     "model",
+     "cost",
+     "due",
+     "sent"
+    ],
+    "shows": [
+     [
+      "SO-2",
+      null
+     ],
+     [
+      "SO-3",
+      null
+     ],
+     [
+      "SO-10",
+      null
+     ]
+    ]
+   },
+   {
+    "id": "due ≥",
+    "columns": [
+     "order",
+     "model",
+     "cost",
+     "due",
+     "sent"
+    ],
+    "shows": [
+     [
+      "SO-2",
+      null
+     ],
+     [
+      "SO-4",
+      null
+     ],
+     [
+      "SO-10",
+      null
+     ]
+    ]
+   },
+   {
+    "id": "due ≤",
+    "columns": [
+     "order",
+     "model",
+     "cost",
+     "due",
+     "sent"
+    ],
+    "shows": [
+     [
+      "SO-1",
+      null
+     ],
+     [
+      "SO-2",
+      null
+     ],
+     [
+      "SO-3",
+      null
+     ],
+     [
+      "SO-10",
+      null
+     ]
+    ]
+   },
+   {
+    "id": "model is empty",
+    "columns": [
+     "order",
+     "model",
+     "cost",
+     "due",
+     "sent"
+    ],
+    "shows": [
+     [
+      "SO-3",
+      null
+     ]
+    ]
+   },
+   {
+    "id": "sent is not empty",
+    "columns": [
+     "order",
+     "model",
+     "cost",
+     "due",
+     "sent"
+    ],
+    "shows": [
+     [
+      "SO-1",
+      null
+     ],
+     [
+      "SO-4",
+      null
+     ]
+    ]
+   },
+   {
+    "id": "within",
+    "columns": [
+     "order",
+     "model",
+     "cost",
+     "due",
+     "sent"
+    ],
+    "shows": [
+     [
+      "SO-2",
+      null
+     ],
+     [
+      "SO-4",
+      null
+     ]
+    ]
+   },
+   {
+    "id": "sorted",
+    "columns": [
+     "order",
+     "model",
+     "cost",
+     "due",
+     "sent"
+    ],
+    "shows": [
+     [
+      "SO-4",
+      null
+     ],
+     [
+      "SO-1",
+      null
+     ],
+     [
+      "SO-2",
+      null
+     ],
+     [
+      "SO-10",
+      null
+     ],
+     [
+      "SO-3",
+      null
+     ]
+    ]
+   },
+   {
+    "id": "grouped",
+    "columns": [
+     "order",
+     "model",
+     "cost",
+     "due",
+     "sent"
+    ],
+    "shows": [
+     [
+      "2026-12-01 · 1",
+      null
+     ],
+     [
+      "SO-1",
+      null
+     ],
+     [
+      "2026-12-20 · 2",
+      null
+     ],
+     [
+      "SO-2",
+      null
+     ],
+     [
+      "SO-10",
+      null
+     ],
+     [
+      "2027-01-04 · 1",
+      null
+     ],
+     [
+      "SO-4",
+      null
+     ],
+     [
+      "Empty · 1",
+      null
+     ],
+     [
+      "SO-3",
+      null
+     ]
+    ]
+   },
+   {
+    "id": "columns",
+    "columns": [
+     "cost",
+     "order",
+     "model",
+     "due"
+    ],
+    "shows": [
+     [
+      "SO-1",
+      null
+     ],
+     [
+      "SO-2",
+      null
+     ],
+     [
+      "SO-3",
+      null
+     ],
+     [
+      "SO-4",
+      null
+     ],
+     [
+      "SO-10",
+      null
+     ]
+    ]
+   },
+   {
+    "id": "coloured",
+    "columns": [
+     "order",
+     "model",
+     "cost",
+     "due",
+     "sent"
+    ],
+    "shows": [
+     [
+      "SO-1",
+      "green"
+     ],
+     [
+      "SO-2",
+      null
+     ],
+     [
+      "SO-3",
+      null
+     ],
+     [
+      "SO-4",
+      "red"
+     ],
+     [
+      "SO-10",
+      null
+     ]
+    ]
+   }
+  ]
+ }
+}

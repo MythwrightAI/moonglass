@@ -1,0 +1,31 @@
+{
+  "version": "0.273.0",
+  "commit": "3ea4abc",
+  "changes": [
+    {
+      "id": "look-commands-say-theme",
+      "kind": "renamed",
+      "says": "The appearance switch's commands are called `Theme: dark`, `Theme: light` and `Theme: follow the system`, where they said `Look:`.",
+      "decide": "Their ids are as they were, so keys and menus need nothing. Directions and tests that find them in the palette by name want the new words.",
+      "kept": [
+        "kept/look-commands-say-theme.ts"
+      ],
+      "typescript": {
+        "find": {
+          "words": [
+            "Look: dark",
+            "Look: light",
+            "Look: follow the system"
+          ]
+        },
+        "edit": {
+          "words": {
+            "Look: dark": "Theme: dark",
+            "Look: light": "Theme: light",
+            "Look: follow the system": "Theme: follow the system"
+          }
+        }
+      }
+    }
+  ]
+}

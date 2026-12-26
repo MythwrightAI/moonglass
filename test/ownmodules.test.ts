@@ -1,7 +1,7 @@
 // moon glass stands on its own tools (moonglass-180): the build, the gate and the browser checks read them from this
 // repository's own node_modules, declared in package.json at one version each and locked in package-lock.json, never
 // from Mythwright's client beside it, which leaves that repository. Only the history (the decisions, the changelog and
-// the queue's notes) may still name where they once came from.
+// the queue's notes), and the note that finds an app still taking them from there, may name where they once came from.
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -21,7 +21,7 @@ const TOOLS: Record<string, string> = {
   '@types/node': '24.19.2',
   'playwright-core': '1.65.0',
 };
-const HISTORY = [/^docs\/decisions\//, /^CHANGELOG\.md$/, /^docs\/queue\.md$/, /^test\/ownmodules\.test\.ts$/];
+const HISTORY = [/^docs\/decisions\//, /^CHANGELOG\.md$/, /^docs\/queue\.md$/, /^test\/ownmodules\.test\.ts$/, /^updates\/(0\.246\.0\.json|kept\/its-own-tools\.mjs)$/];
 
 test('nothing of the repository reaches the old client’s node_modules but its history', () => {
   const files = execFileSync('git', ['ls-files', '--cached', '--others', '--exclude-standard'], { cwd: ROOT, encoding: 'utf8' })

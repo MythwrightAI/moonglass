@@ -276,7 +276,7 @@ def modules() -> Path:
     return Path(os.environ.get("MOONGLASS_NODE_MODULES", ROOT / "node_modules"))
 
 
-def run(name: str, command: list[str], wants: str):
+def run(name: str, command: list[str], wants: str, of: str = "tests"):
     def gate(_: list[str]) -> tuple[str, list[str]]:
         if not (modules() / wants).exists():
             return "", [f"{modules() / wants} is not there: fill node_modules (npm ci, or "
@@ -287,7 +287,7 @@ def run(name: str, command: list[str], wants: str):
         took = f"{time.monotonic() - began:.1f} s"
         if done.returncode == 0:
             passed = re.search(r"^\S* ?pass (\d+)", done.stdout, re.M)
-            return took + (f", {passed.group(1)} tests" if passed else ""), []
+            return took + (f", {passed.group(1)} {of}" if passed else ""), []
         lines = (done.stdout + done.stderr).rstrip().splitlines()
         return took, [f"`{' '.join(command)}` ended with {done.returncode}; its last lines:"] + lines[-60:]
     gate.__name__ = name
@@ -323,6 +323,9 @@ def main() -> int:
             run("outside", [str(modules() / ".bin" / "tsc"), "--noEmit", "-p", "test/outside"], ".bin/tsc"),
             run("parts", ["node", "scripts/parts.mjs", "--check"], ".bin/tsc"),
             run("tests", ["node", "--test", *tests], "preact"),
+            run("notes", ["node", "scripts/update.mjs", "--kept"], ".bin/tsc", "kept lines"),
+            run("options", ["node", "scripts/options.mjs", "--check"], ".bin/tsc", "answered"),
+            run("old app", ["node", "scripts/oldapp.mjs"], ".bin/tsc"),
             window,
         ]
     began = time.monotonic()

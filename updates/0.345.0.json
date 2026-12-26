@@ -5,7 +5,7 @@
       "id": "frame-board-keys",
       "kind": "choice",
       "says": "FrameCanvas is one Tab stop in either direction. Tab and Shift+Tab leave the board. Shift+Page Down and Shift+Page Up choose pages in order. Enter chooses the nearest page or enters the chosen page, where Tab moves between fields. Esc returns to the board.",
-      "decide": "Update any directions or tests that use Tab to choose a page. Check your board shortcuts against the next and previous page commands.",
+      "decide": "Update any directions or tests that use Tab to choose a page. Check your board shortcuts against the next and previous page commands. If you supply onView, it now runs on pan as well as zoom and receives the view position and zoomTo.",
       "kept": [
         "kept/frame-board-keys.tsx"
       ],

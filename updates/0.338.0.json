@@ -1,5 +1,6 @@
 {
   "version": "0.338.0",
+  "commit": "af29545",
   "changes": [
     {
       "id": "layer-visibility-enter",
@@ -105,6 +106,51 @@
       "typescript": {
         "find": {
           "whole": true
+        }
+      }
+    },
+    {
+      "id": "a-filter-holds-a-condition-of-the-apps",
+      "kind": "means",
+      "says": "A view's `Filter` may hold a condition of the app's own (`OwnRule`) among its rules.",
+      "decide": "Code that reads a filter's rules asks `isOwnRule(rule)` first. An app that puts none in never meets one.",
+      "kept": [
+        "kept/a-filter-holds-a-condition-of-the-apps.ts"
+      ],
+      "typescript": {
+        "find": {
+          "itself": [
+            "OwnRule"
+          ]
+        }
+      }
+    },
+    {
+      "id": "names-are-underlined",
+      "kind": "looks",
+      "says": "A name that opens its thing is underlined as it is pointed at, with nothing behind it, where some had a ground.",
+      "typescript": {
+        "find": {
+          "whole": true
+        }
+      }
+    },
+    {
+      "id": "a-lists-columns-give-way",
+      "kind": "choice",
+      "says": "A `list` with less room than its columns take draws them closer, where it was scrolled.",
+      "kept": [
+        "kept/a-lists-columns-give-way.tsx"
+      ],
+      "typescript": {
+        "find": {
+          "words": [
+            "look=\"list\"",
+            "look: 'list'"
+          ]
+        },
+        "keep": {
+          "attribute": "gives={false}"
         }
       }
     }

@@ -34,6 +34,11 @@ It runs:
   whole panel, `@also` gives everyday words for it, `@not` what it might be taken to do and does not, `@helper` that it is
   only a piece of other parts. Then `node scripts/parts.mjs` writes the list again; commit it;
 - **tests**: `node --test test/*.test.ts`, the core's tests (node strips the types itself);
+- **notes**: every note in `updates/` run as `scripts/update.mjs` runs it, on lines kept from an app of 0.202.0: each finds its own
+  lines and no other, and with all their lines put in at once nothing is left but what a person decides (0200);
+- **options**: each option new since the commit `updates/alarms.json` names, and each changed default detected as described in `updates/README.md`, is answered
+  there: does an app that does not give it get what it got before? `as before`, or the id of its note;
+- **old app**: that commit's unit tests and demo on the source as it stands; one that fails is named there with its note;
 - **window**: the desktop window's crate (`desktop/`): `cargo fmt --check`, clippy with every warning an error, and its
   tests, offline. Where there is no cargo, it says so and passes.
 
@@ -699,6 +704,10 @@ never a deletion.
 
 ## How the code is written
 
+- **A change an app has to act on, or that it sees, has its note** in `updates/<version>.json` (moonglass-250): a name gone or moved, an option
+  that means something else, another default. The compiler says nothing of most of them. Where the demo or the starter has to change to go on
+  working, every app has to. `updates/README.md` says how one is written; what moves a control, the keyboard's place or what can be
+  pressed is a `choice`, and only what is for the eye alone is `looks` (0200).
 - **A first app is one page and one command** (0182): `docs/first-app.md` under 1,100 words, and `scripts/panel/app/`, which
   builds, is typed, tested and has nothing wrong. What an app calls and no component draws has `@part` over it, with
   `@use` last, so that the list finds it.

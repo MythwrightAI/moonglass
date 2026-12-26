@@ -1,0 +1,31 @@
+{
+  "version": "0.344.0",
+  "changes": [
+    {
+      "id": "nan-sorts-last",
+      "kind": "choice",
+      "says": "Table sorts put NaN with empty cells last, even in number columns.",
+      "decide": "Check the order of rows if you use NaN for missing values.",
+      "typescript": {
+        "find": {
+          "words": [
+            "<TableViews",
+            "viewedSource(",
+            "viewedRows(",
+            "sortRows("
+          ],
+          "in": [
+            "ts",
+            "tsx",
+            "js",
+            "jsx"
+          ]
+        }
+      },
+      "kept": [
+        "kept/nan-sorts-last.ts",
+        "kept/rows-have-a-key.tsx"
+      ]
+    }
+  ]
+}

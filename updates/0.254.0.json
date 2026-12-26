@@ -1,0 +1,28 @@
+{
+  "version": "0.254.0",
+  "commit": "43a47f8",
+  "changes": [
+    {
+      "id": "loadable-image-moved",
+      "kind": "moved",
+      "says": "`loadableImage` is in src/core/inline.ts, where it was in src/preact/prose.tsx. The index still gives it.",
+      "kept": [
+        "kept/loadable-image-moved.ts"
+      ],
+      "typescript": {
+        "find": {
+          "paths": [
+            {
+              "name": "loadableImage",
+              "from": "src/preact/prose.tsx",
+              "to": "src/core/inline.ts"
+            }
+          ]
+        },
+        "edit": {
+          "path": true
+        }
+      }
+    }
+  ]
+}

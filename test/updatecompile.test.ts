@@ -1,0 +1,203 @@
+import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { test } from 'node:test';
+
+const script = join(import.meta.dirname, '../scripts/update.mjs');
+type Files = Map<string, string>;
+const update = await import(new URL('../scripts/update.mjs', import.meta.url).href) as {
+  report(result: unknown): string;
+  typed(app: string, files: Files, place: string, source: Files): Promise<{ met: boolean; said: { file: string; line: number; col: number; code: string }[] }>;
+  leftOf(result: unknown): Finding[];
+  look(app: string, options: { lines: Files; to?: string; mended?: Set<string> }): Promise<{ unsettled: string[] }>;
+};
+
+const config = JSON.stringify({ compilerOptions: { types: [], skipLibCheck: true, allowImportingTsExtensions: true } });
+const root = mkdtempSync(join(tmpdir(), 'update-test-'));
+const app = join(root, 'client');
+const scratch = join(root, 'scratch');
+mkdirSync(scratch);
+mkdirSync(join(app, 'ui/pages'), { recursive: true });
+mkdirSync(join(root, 'moonglass/src'), { recursive: true });
+const sibling = join(root, 'moonglass/src/version.ts');
+writeFileSync(sibling, 'untouched');
+const before = process.env.TMPDIR;
+process.env.TMPDIR = scratch;
+test.after(() => {
+  if (before === undefined) delete process.env.TMPDIR;
+  else process.env.TMPDIR = before;
+  rmSync(root, { recursive: true, force: true });
+});
+
+test('an exact commit works for a nested sibling import with or without at, leaving both trees alone', () => {
+  const file = join(app, 'ui/pages/main.ts');
+  const code = "export * from '../../../moonglass/src/core/emoji.ts';\n\n// mg-written-body\n";
+  const mark = 'written-body-gone ui/pages/main.ts f48cdc9b';
+  for (const [at, path] of [
+    ['', '../../../moonglass/src'],
+    ['../moonglass', '../../../moonglass/src'],
+    ['target/moonglass/pinned', '../../target/moonglass/pinned/src'],
+    ['', 'moonglass'],
+  ] as const) {
+    const settings = JSON.parse(config);
+    if (path === 'moonglass') settings.compilerOptions.paths = { 'moonglass/*': ['./vendor/kit/src/*'] };
+    writeFileSync(join(app, 'tsconfig.json'), JSON.stringify(settings));
+    const record = `commit = "c52016c"\nmoonglass = "0.269.0"\n${at ? `at = "${at}"` : ''}\n[settled]\n"${mark}" = "checked"`;
+    const text = code.replace('../../../moonglass/src', path);
+    writeFileSync(file, text);
+    writeFileSync(join(app, 'checked-with.toml'), record);
+    const ran = spawnSync(process.execPath, [script, app, '--to', '26570a4', '--json'], { encoding: 'utf8' });
+    assert.equal(ran.status, 0, ran.stderr + ran.stdout);
+    const result = JSON.parse(ran.stdout);
+    assert.deepEqual(result.unsettled, []);
+    const { file: name, line, col, mark: key, settled } = result.changes[0].places[0];
+    assert.deepEqual([name, line, col, key, settled], ['ui/pages/main.ts', 3, 4, mark, 'checked']);
+    assert.match(update.report(result), /ui\/pages\/main.ts:3  settled: checked/);
+    assert.deepEqual(readdirSync(scratch), []);
+    assert.equal(readFileSync(file, 'utf8'), text);
+    assert.equal(readFileSync(join(app, 'checked-with.toml'), 'utf8'), record);
+    assert.deepEqual(readdirSync(app).sort(), ['checked-with.toml', 'tsconfig.json', 'ui']);
+    assert.deepEqual(readdirSync(join(root, 'moonglass/src')), ['version.ts']);
+    assert.equal(readFileSync(sibling, 'utf8'), 'untouched');
+  }
+});
+
+test('concurrent siblings see their own versions, shared dependencies and original app coordinates', async () => {
+  const files = new Map([
+    ['tsconfig.json', config],
+    ['ui/page.ts', "import { version } from '../../moonglass/src/version.ts';\nimport type { ComponentChildren } from 'preact';\nconst expected: 1 = version;"],
+  ]);
+  const results = await Promise.all([1, 2].map((version) => update.typed(app, files, '../moonglass', new Map([
+    ['src/version.ts', `import type { ComponentChildren } from 'preact';
+const kitError: never = 1;
+export const version: ComponentChildren extends never ? never : ${version} = ${version};`],
+  ]))));
+  assert.deepEqual(results[0], { met: true, said: [] });
+  assert.equal(results[1]!.met, true);
+  assert.deepEqual(results[1]!.said.map(({ file, line, col, code }) => [file, line, col, code]), [['ui/page.ts', 3, 7, 'TS2322']]);
+  assert.deepEqual(readdirSync(scratch), []);
+});
+
+test('unsafe pins and aliases are refused before compiling', async () => {
+  for (const at of ['', '.', '..', '/absolute', 'C:/kit', '../other', '../../moonglass', 'pin/../../outside', 'node_modules/kit', '..\\kit']) {
+    const lines = new Map([['checked-with.toml', `commit = "HEAD"\nat = "${at}"`]]);
+    assert.match((await update.look(app, { lines })).unsettled[0]!, /Unsafe moon glass location/);
+  }
+  const lines = new Map([['checked-with.toml', 'commit = "HEAD"'], ['tsconfig.json', '{"compilerOptions":{"paths":{"moonglass/*":["../../outside/src/*"]}}}']]);
+  assert.match((await update.look(app, { lines })).unsettled[0]!, /Unsafe moon glass location/);
+});
+
+test('an unavailable app commit leaves the amount of work unknown', () => {
+  const missing = 'f'.repeat(40);
+  writeFileSync(join(app, 'checked-with.toml'), `commit = "${missing}"`);
+  for (const args of [[], ['--json']]) {
+    const ran = spawnSync(process.execPath, [script, app, ...args], { encoding: 'utf8' });
+    assert.equal(ran.status, 2);
+    assert.match(ran.stdout, new RegExp(`${missing}, which is not in this repository`));
+    if (args.length) assert.equal(JSON.parse(ran.stdout).left, null);
+    else assert.doesNotMatch(ran.stdout, /0 places left|nothing to do/i);
+  }
+});
+
+interface Finding {
+  file: string;
+  line: number;
+  col: number;
+  mark: string;
+  settled?: string;
+}
+
+test('settling a place leaves its neighbours, and an ambiguous old mark settles neither copy', () => {
+  const folder = mkdtempSync(join(root, 'repeats-'));
+  const block = '\n// mg-written-body\n\n';
+  const pair = block.repeat(2);
+  const same = '// mg-written-body mg-written-body';
+  const pin = 'commit = "c52016c"\nmoonglass = "0.269.0"\nat = "../moonglass"\n[settled]\n';
+  writeFileSync(join(folder, 'tsconfig.json'), config);
+  writeFileSync(join(folder, 'kit.ts'), "export * from '../moonglass/src/core/emoji.ts';");
+  const run = (files: Record<string, string>, keys: string[] = []) => {
+    for (const [file, text] of Object.entries(files)) writeFileSync(join(folder, file), text);
+    writeFileSync(join(folder, 'checked-with.toml'), pin + keys.map((key) => `"${key}" = "checked"`).join('\n'));
+    const ran = spawnSync(process.execPath, [script, folder, '--to', '26570a4', '--json'], { encoding: 'utf8' });
+    assert.equal(ran.status, 1, ran.stderr + ran.stdout);
+    const result = JSON.parse(ran.stdout);
+    const places: Finding[] = result.changes.flatMap((one: { places: Finding[] }) => one.places);
+    const left = places.filter((one) => one.settled === undefined);
+    assert.equal(result.left, left.length);
+    assert.ok(update.report(result).includes(`"${left[0]!.mark}" =`));
+    return (file: string) => left.filter((one) => one.file === file);
+  };
+  const first = run({ 'both.ts': pair, 'same.ts': same, 'removed.ts': pair, 'added.ts': block, 'changed.ts': pair });
+  const keys = ['both.ts', 'same.ts', 'removed.ts', 'added.ts', 'changed.ts'].map((file) => first(file)[0]!.mark);
+  assert.equal(keys[3], 'written-body-gone added.ts f48cdc9b');
+  const left = run({ 'removed.ts': block, 'added.ts': pair, 'changed.ts': '// changed\n' + pair }, keys);
+  assert.deepEqual(left('both.ts').map((one) => one.line), [5]);
+  assert.deepEqual(left('same.ts').map((one) => one.col), [20]);
+  assert.equal(left('removed.ts').length, 1);
+  assert.equal(left('added.ts').length, 2);
+  assert.equal(left('changed.ts').length, 2);
+  // Of three alike, the next stands where the first stood once that is taken away, and nobody has looked at it.
+  const line = '// mg-written-body\n';
+  const three = run({ 'blocks.ts': block.repeat(3), 'lines.ts': line.repeat(3) });
+  const looked = [three('blocks.ts')[0]!.mark, three('lines.ts')[0]!.mark, three('lines.ts')[2]!.mark];
+  const still = run({}, looked);
+  assert.deepEqual([still('blocks.ts').length, still('lines.ts').length], [2, 1]);
+  const fewer = run({ 'blocks.ts': block.repeat(2), 'lines.ts': line.repeat(2) }, looked);
+  assert.deepEqual([fewer('blocks.ts').length, fewer('lines.ts').length], [2, 2]);
+  const more = run({ 'blocks.ts': block.repeat(4), 'lines.ts': line.repeat(4) }, looked);
+  assert.deepEqual([more('blocks.ts').length, more('lines.ts').length], [4, 4]);
+});
+
+test('two compiler complaints for moved imports on one line are separate places', async () => {
+  const path = '../moonglass/src/preact/prose.tsx';
+  const lines = new Map([
+    ['checked-with.toml', 'commit = "c63e0d3"\nmoonglass = "0.253.0"'],
+    ['tsconfig.json', JSON.stringify({ compilerOptions: { ...JSON.parse(config).compilerOptions, jsx: 'preserve' } })],
+    ['main.ts', `import { loadableImage as a } from '${path}'; import { loadableImage as b } from '${path}';`],
+  ]);
+  const result = await update.look(app, { lines, to: '43a47f8' });
+  assert.deepEqual(result.unsettled, []);
+  const left = update.leftOf(result);
+  assert.equal(left.length, 2);
+  assert.notEqual(left[0]!.mark, left[1]!.mark);
+});
+
+test('a compiler finding about a function lists both calls on the same line', async () => {
+  const lines = new Map([
+    ['checked-with.toml', 'commit = "5905fe9"\nmoonglass = "0.268.0"'],
+    ['tsconfig.json', config],
+    ['main.ts', "import { reactedSaid } from '../moonglass/src/core/emoji.ts';\nreactedSaid(null!, 'a'); reactedSaid(null!, 'b');"],
+  ]);
+  const result = await update.look(app, { lines, to: '8bc74d6', mended: new Set(['reacted-said-is-handed-the-emoji']) });
+  assert.deepEqual(result.unsettled, []);
+  assert.deepEqual(update.leftOf(result).map((one) => one.col), [1, 26]);
+});
+
+test('an unexplained compiler complaint at another column on the same line stays unsettled', async () => {
+  const lines = new Map([
+    ['checked-with.toml', 'commit = "5905fe9"\nmoonglass = "0.268.0"'],
+    ['tsconfig.json', JSON.stringify({ compilerOptions: { ...JSON.parse(config).compilerOptions, noImplicitAny: true } })],
+    ['main.ts', "import { reactedSaid } from '../moonglass/src/core/emoji.ts'; reactedSaid(null!, 'a').split('').map(letter => letter);"],
+  ]);
+  const result = await update.look(app, { lines, to: '8bc74d6', mended: new Set(['reacted-said-is-handed-the-emoji']) });
+  assert.match(result.unsettled.join('\n'), /main.ts:1.*letter/);
+});
+
+test('what a function written in place loses its types by is the question itself, and nothing unsettled', async () => {
+  const lines = new Map([
+    ['checked-with.toml', 'commit = "5905fe9"\nmoonglass = "0.268.0"'],
+    ['tsconfig.json', JSON.stringify({ compilerOptions: { ...JSON.parse(config).compilerOptions, jsx: 'preserve', noImplicitAny: true } })],
+    ['main.tsx', `import { Board, type BoardProps } from '../moonglass/src/preact/board.tsx';
+declare const rest: Omit<BoardProps, 'onOpen'>;
+export const drawn = <Board {...rest} onOpen={(card) => { console.log(card.id); }} />;
+export const given: BoardProps = { ...rest, onOpen: (card) => {
+  console.log([card].map(({ id }) => id));
+} };
+`],
+  ]);
+  const result = await update.look(app, { lines, to: '8bc74d6', mended: new Set(['a-title-opens-a-card']) });
+  assert.deepEqual(result.unsettled, []);
+  assert.deepEqual(update.leftOf(result).filter((one) => (one as { id?: string }).id === 'a-title-opens-a-card').map((one) => one.line), [3, 4]);
+});

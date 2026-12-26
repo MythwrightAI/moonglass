@@ -1,0 +1,22 @@
+{
+  "version": "0.252.0",
+  "commit": "ef100fe",
+  "changes": [
+    {
+      "id": "handle-fit-takes-two",
+      "kind": "gone",
+      "says": "`handleFit` no longer takes the handle's measures as a third argument, and gives a grip in a margin from 18 px up.",
+      "decide": "Leave the third argument out.",
+      "kept": [
+        "kept/handle-fit-takes-two.ts"
+      ],
+      "typescript": {
+        "find": {
+          "itself": [
+            "handleFit"
+          ]
+        }
+      }
+    }
+  ]
+}

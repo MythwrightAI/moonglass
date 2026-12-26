@@ -1,0 +1,42 @@
+{
+  "version": "0.266.0",
+  "commit": "4c3ffb0",
+  "changes": [
+    {
+      "id": "rows-have-a-key",
+      "kind": "means",
+      "says": "Rows chosen in a table are kept by which rows they are. Without a `rowKey` the choice is let go as rows come or go.",
+      "decide": "Say what tells one row from another, such as `rowKey={(row) => row.id}`, and never its place. A `TableView` whose rows can be chosen wants one too. A table nobody chooses rows in needs none.",
+      "kept": [
+        "kept/rows-have-a-key.tsx"
+      ],
+      "typescript": {
+        "find": {
+          "require": [
+            "src/preact/views.tsx#TableViewsProps.rowKey",
+            "src/preact/bulk.tsx#BulkBarProps.rowKey"
+          ]
+        }
+      }
+    },
+    {
+      "id": "cards-have-a-key",
+      "kind": "means",
+      "says": "`Cards` that can be chosen are kept by which they are. Without a `rowKey` the choice is let go as cards come or go.",
+      "decide": "Say what tells one from another, such as `rowKey={(row) => row.id}`, and never its place.",
+      "kept": [
+        "kept/cards-have-a-key.tsx"
+      ],
+      "typescript": {
+        "find": {
+          "require": [
+            "src/preact/gallery.tsx#CardsProps.rowKey"
+          ],
+          "with": [
+            "onPick"
+          ]
+        }
+      }
+    }
+  ]
+}

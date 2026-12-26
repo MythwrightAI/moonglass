@@ -2,6 +2,9 @@
 
 Start with [first-app.md](first-app.md) to make an app. The rest is here to look things up in.
 
+Bringing an app to a newer version: `node scripts/update.mjs ../my-app` says what the newer one asks of it, place by place, and
+writes nothing in it. [updates/README.md](../updates/README.md) says how that is known.
+
 ## Making something
 
 | Page | What it is for |

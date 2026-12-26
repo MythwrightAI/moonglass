@@ -1,0 +1,19 @@
+{
+  "version": "0.222.0",
+  "commit": "a07b8e6",
+  "changes": [
+    {
+      "id": "the-middle-keeps-a-least",
+      "kind": "choice",
+      "says": "In a narrow window the middle of the dock keeps 360 px, and the panels beside it are put away to a strip.",
+      "typescript": {
+        "find": {
+          "whole": true
+        },
+        "keep": {
+          "call": "app.tokens.apply({ 'dock-middle': 0 })"
+        }
+      }
+    }
+  ]
+}

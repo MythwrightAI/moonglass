@@ -1,0 +1,22 @@
+{
+  "version": "0.246.0",
+  "commit": "d354fc7",
+  "changes": [
+    {
+      "id": "its-own-tools",
+      "kind": "moved",
+      "says": "moonglass brings its own preact, types and esbuild in its node_modules, where an app took them from Mythwright's old client.",
+      "decide": "Point the app's build and its tsconfig at moonglass's node_modules, or at the app's own, as starter/ does.",
+      "kept": [
+        "kept/its-own-tools.mjs"
+      ],
+      "typescript": {
+        "find": {
+          "words": [
+            "mythwright-app/ui/node_modules"
+          ]
+        }
+      }
+    }
+  ]
+}

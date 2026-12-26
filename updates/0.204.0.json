@@ -1,0 +1,33 @@
+{
+  "version": "0.204.0",
+  "commit": "8905662",
+  "changes": [
+    {
+      "id": "kept-store-moved",
+      "kind": "moved",
+      "says": "`keptStore` and `Kept` are in src/core/kept.ts, where they were in src/templates/kit.tsx. The templates' index still gives them.",
+      "kept": [
+        "kept/kept-store-moved.ts"
+      ],
+      "typescript": {
+        "find": {
+          "paths": [
+            {
+              "name": "keptStore",
+              "from": "src/templates/kit.tsx",
+              "to": "src/core/kept.ts"
+            },
+            {
+              "name": "Kept",
+              "from": "src/templates/kit.tsx",
+              "to": "src/core/kept.ts"
+            }
+          ]
+        },
+        "edit": {
+          "path": true
+        }
+      }
+    }
+  ]
+}

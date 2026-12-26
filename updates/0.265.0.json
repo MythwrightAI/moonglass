@@ -1,0 +1,25 @@
+{
+  "version": "0.265.0",
+  "commit": "ebd1259",
+  "changes": [
+    {
+      "id": "dialog-in-a-dialog",
+      "kind": "means",
+      "says": "A dialog opened inside another is drawn on the page's body, no longer inside the other.",
+      "decide": "A style written for what stands inside an outer dialog's class no longer reaches the inner one: write it for the inner one.",
+      "kept": [
+        "kept/dialog-in-a-dialog.css"
+      ],
+      "typescript": {
+        "find": {
+          "words": [
+            ".mg-dialog"
+          ],
+          "in": [
+            "css"
+          ]
+        }
+      }
+    }
+  ]
+}

@@ -30,6 +30,16 @@
           ]
         }
       }
+    },
+    {
+      "id": "scroll-bars",
+      "kind": "looks",
+      "says": "Scroll bars use a thin grey line in a 12 px lane. The scroll-show token defaults to always. Quiet scrollers and forced colours keep their own settings.",
+      "typescript": {
+        "find": {
+          "whole": true
+        }
+      }
     }
   ]
 }

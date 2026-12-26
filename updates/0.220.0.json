@@ -1,0 +1,53 @@
+{
+  "version": "0.220.0",
+  "commit": "1da2976",
+  "changes": [
+    {
+      "id": "what-a-table-is-given-moved",
+      "kind": "moved",
+      "says": "What a table is given is written in src/preact/tablelook.ts, where it was in src/preact/table.tsx. The index still gives each.",
+      "kept": [
+        "kept/what-a-table-is-given-moved.ts"
+      ],
+      "typescript": {
+        "find": {
+          "paths": [
+            {
+              "name": "RowTool",
+              "from": "src/preact/table.tsx",
+              "to": "src/preact/tablelook.ts"
+            },
+            {
+              "name": "TableLook",
+              "from": "src/preact/table.tsx",
+              "to": "src/preact/tablelook.ts"
+            },
+            {
+              "name": "TABLE_LOOKS",
+              "from": "src/preact/table.tsx",
+              "to": "src/preact/tablelook.ts"
+            },
+            {
+              "name": "TableLookProps",
+              "from": "src/preact/table.tsx",
+              "to": "src/preact/tablelook.ts"
+            },
+            {
+              "name": "TableProps",
+              "from": "src/preact/table.tsx",
+              "to": "src/preact/tablelook.ts"
+            },
+            {
+              "name": "TableViewProps",
+              "from": "src/preact/table.tsx",
+              "to": "src/preact/tablelook.ts"
+            }
+          ]
+        },
+        "edit": {
+          "path": true
+        }
+      }
+    }
+  ]
+}

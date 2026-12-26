@@ -1,0 +1,40 @@
+{
+  "version": "0.216.0",
+  "commit": "d918c6b",
+  "changes": [
+    {
+      "id": "no-words-under-twelve",
+      "kind": "choice",
+      "says": "No words are drawn under 12 px.",
+      "typescript": {
+        "find": {
+          "whole": true
+        },
+        "keep": {
+          "call": "app.tokens.apply({ 'least-words': 0 })"
+        }
+      }
+    },
+    {
+      "id": "a-button-keeps-its-keys",
+      "kind": "means",
+      "says": "Keys bound in `not-typing` leave what has the keyboard its own: Space and Enter press a focused button, and letters and arrows go to an open list.",
+      "decide": "Where an app's Space is to work with a button focused too, bind it in a context of its own.",
+      "kept": [
+        "kept/a-button-keeps-its-keys.ts"
+      ],
+      "typescript": {
+        "find": {
+          "words": [
+            "'not-typing'",
+            "\"not-typing\""
+          ],
+          "in": [
+            "ts",
+            "tsx"
+          ]
+        }
+      }
+    }
+  ]
+}

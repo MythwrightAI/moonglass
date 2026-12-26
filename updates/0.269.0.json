@@ -1,5 +1,6 @@
 {
   "version": "0.269.0",
+  "commit": "8bc74d6",
   "changes": [
     {
       "id": "a-title-opens-a-card",
@@ -340,6 +341,45 @@
         },
         "keep": {
           "attribute": "columnMark=\"more\""
+        }
+      }
+    },
+    {
+      "id": "reply-is-offered-first",
+      "kind": "choice",
+      "says": "`MessageList` offers Reply in a thread before the app's own actions, and only on a message with no replies yet: the count of replies opens the others. It was after them, on every message.",
+      "decide": "Update any directions or tests that press Reply on a message that has replies. Enter still opens the thread of any message.",
+      "kept": [
+        "kept/reply-is-offered-first.tsx"
+      ],
+      "typescript": {
+        "find": {
+          "words": [
+            "<MessageList"
+          ],
+          "with": [
+            "onThread"
+          ],
+          "in": [
+            "tsx",
+            "jsx"
+          ]
+        }
+      }
+    },
+    {
+      "id": "no-line-is-lit-at-first",
+      "kind": "choice",
+      "says": "An `Outline` with nothing current begins with no line lit, where it began with its first.",
+      "decide": "Say `current` where a line is to be marked from the start. After a press has given the outline the keyboard, the first arrow lights its first line, where it went on to the second: update directions or tests that count presses.",
+      "kept": [
+        "kept/sections-fold-by-the-box.tsx"
+      ],
+      "typescript": {
+        "find": {
+          "require": [
+            "src/preact/outline.tsx#OutlineProps.current"
+          ]
         }
       }
     }

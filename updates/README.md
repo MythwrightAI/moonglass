@@ -1,0 +1,88 @@
+# What each version asks of an app
+
+A change an app has to act on, or that its people see, has a note here: `updates/<version>.json`, one file for a version. A
+program reads them, so that an app is brought to a newer moon glass by one command and not by reading a changelog.
+
+```sh
+node scripts/updates.mjs 0.252.0       # what an app on that version has to hear of, in words
+node scripts/update.mjs ../my-app      # the same, looked for in the app: each place by its file and line
+node scripts/update.mjs --kept         # every note run on the lines kept for it, as ./check does
+```
+
+`scripts/update.mjs` only looks. It reads the app's own `checked-with.toml` for the version and the commit it is on. What
+somebody has looked at is written there, under `[settled]`, and is asked again once those lines change.
+A place keeps its three-line mark where its line stands once in its file. Where the three lines repeat, the command
+reads a line farther on each side until the places differ, counting the file edges, and tells places on one line apart by
+their order there. How many places share a line counts too, so when one is added or taken away, all of them are asked again.
+
+Set `at` to the folder inside the app that holds moon glass, or to `../moonglass` for a sibling. Without `at`,
+the command looks for a `moonglass/*` path mapping or relative imports from that sibling. It stages each compile
+in a separate temporary folder. Use `--to <commit>` for a specific target and `--json` for a program.
+Exit 0 means all known work is settled, 1 means work remains and 2 means the answer is incomplete. If the app's
+commit is unavailable, the JSON count `left` is `null`.
+
+## The envelope, which every part of the factory writes alike
+
+| Field | What it says |
+|---|---|
+| `version`, `commit` | The version, and the commit it came in with: two commits can say one version and differ. With no `commit`, it is the one that holds the note |
+| `id` | The change's own name, never used again |
+| `kind` | `renamed`, `moved`, `gone`, `going` (with `after`, a day), `means` (the same name, another meaning), `saved` (of what an app or its reader kept), `choice` or `looks` |
+| `says` | What changed, in a sentence |
+| `decide` | What is left to a person |
+| `kept` | Files of an app from before it, whose marked lines the note has to find |
+| `withdrawn` | The commit that took the change back, and a sentence. The note stays |
+
+`looks` is for the eye alone, and an app has it as it is. One that moves a control, the keyboard's place or what can be
+pressed is a `choice`, and a person makes it. A note a program does not understand is said to be unsettled, never to have no
+place in an app. `about.json` names the oldest version the notes begin at.
+
+## What is moon glass's own: `typescript`
+
+| Field | What it says |
+|---|---|
+| `find` | `require`: an option made required for the search, so that the compiler names each use without it. `refuse`: an option or a function taken away for the search. `paths`: a name in another file now. `itself`: the compiler says it with nothing done. `words`: text no compiler sees, `in` these kinds of file. `whole`: of the app as a whole. `with`: only where one of these is written beside it |
+| `edit` | The line to add, or the path or words to change |
+| `keep` | For a choice or a look, the line that keeps the old one |
+
+Each option asked for has a compile of its own, since two asked for at once give one complaint for both.
+
+An `edit` that says something new of the app is right only where the app's own lines show it. `stands: () => 'here'` is right
+for a list in the app's hand from the first, and says "empty" of one still being read. So the command offers the line only
+where it can see that, leaves the rest to a person, and counts every line until somebody has looked at it.
+
+## Writing one
+
+1. Write the change in `updates/<version>.json`, with no `commit`. When documenting an earlier release or withdrawal, use a commit on main. The notes gate checks local main or, if absent, origin/main.
+2. Put a few lines of an app from before it in `kept/<id>.tsx`, right with 0.202.0. Mark each line the note has to find:
+   `// asks <id>: line` where the note's line is right there, `: person` where somebody has to look. Put one beside them that
+   it must not find.
+3. Run `node scripts/update.mjs --kept`.
+
+## What people saved
+
+`kept/saved.json` was written by 0.202.0's own code: a layout, a person's own keys, the backdrop as set, extensions turned on,
+dark or light, a sketch and a table's views, each with what that version read of it. `test/saved.test.ts` holds today's readers to
+the same. It is never written again. Where one has to be read otherwise, a note of the kind `saved` says what becomes of what
+people kept.
+
+## The alarms, for a change nobody wrote a note for
+
+`alarms.json` names a commit an app still stands on, and `./check` counts from it:
+
+- **options** asks about new optional members, including the first on an existing exported type, and changes to detected defaults. Does an app that does not give
+  it get what it got before? So it does of each name no longer in its file, and each class no longer in the styles. The answer
+  is `as before`, or the id of the note.
+- **old app** runs that commit's unit tests and types its demo on the source as it stands. One that fails is named there, with
+  the note that tells of it or with why no app meets it. One that is `unsteady` of itself counts neither way.
+
+All three gates require the history they check. A failed compiler or a test runner that exits unsuccessfully
+without reporting test failures fails the old app gate. Reported failures are matched by test name, so names
+should be unique. A reviewer checks the written reasons.
+
+Default detection covers exported TSX functions with single-line destructured parameters or an initial
+`const { ... } = props;` in the body. It misses other ways of computing defaults. Removing an optional member
+or making it required can also escape this check. Old tests only catch behaviour they exercise.
+Use `./check --fast` for local checks that skip builds. Run all three gates before joining.
+
+Once no app stands on that commit, name the next one and run both again.

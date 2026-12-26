@@ -4,6 +4,12 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.346.0 (2026-12-26)
+
+- **Upgrade notes for apps** (moonglass-250 and moonglass-257). Run `node scripts/update.mjs <app>` to see
+  changes since the commit in `checked-with.toml`, including apps importing a sibling moon glass. The command
+  leaves both trees alone. See [the notes](updates/README.md) for recording decisions and running the checks.
+
 ## 0.345.0 (2026-12-26)
 
 - **One Tab stop for a board** (moonglass-188). Tab and Shift+Tab leave FrameCanvas. Shift+Page Down and Shift+Page Up choose
