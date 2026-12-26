@@ -4,6 +4,13 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.345.0 (2026-12-26)
+
+- **One Tab stop for a board** (moonglass-188). Tab and Shift+Tab leave FrameCanvas. Shift+Page Down and Shift+Page Up choose
+  pages in order. Enter chooses the nearest page or enters the chosen page. Esc returns to the board. The board
+  describes its shortcuts and announces the chosen page's name and position. Design now uses FrameCanvas.
+  `onView` is told where the view stands and how to set its zoom, too, so it is told as the board is panned and not only zoomed.
+
 ## 0.344.0 (2026-12-26)
 
 - **Duration columns** (moonglass-231 and moonglass-315). A field with `kind: "duration"` shows compact lengths and

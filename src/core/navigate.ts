@@ -67,6 +67,8 @@ export interface NavTarget {
   panBy(dx: number, dy: number): void;
   fit(): void;
   actualSize?(): void;
+  /** Keyboard access to a board and its pages. */
+  boardKey?(action: 'enter' | 'back' | 'clear' | 'leave' | 'next' | 'previous'): boolean;
   /** Frames what is selected. */
   frameSelection?(): void;
   /** Moves what is selected by `dx`, `dy` surface pixels; `false` where nothing is selected that moves. */

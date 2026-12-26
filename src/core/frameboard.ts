@@ -23,6 +23,21 @@ export interface BoardFrame {
  */
 export const BOARD = { min: 0.05, max: 8, margin: 240, still: 3, smallest: 8, ruler: 64 } as const;
 
+/** The nearest frame centre, keeping board order for a tie, including frames beyond the drawing margin. */
+export function nearestFrame(frames: readonly BoardFrame[], point: { x: number; y: number }): BoardFrame | null {
+  let nearest: BoardFrame | null = null;
+  let least = Infinity;
+  for (const frame of frames) {
+    const { x, y, width, height } = frame.box;
+    const distance = Math.hypot(x + width / 2 - point.x, y + height / 2 - point.y);
+    if (distance < least) {
+      least = distance;
+      nearest = frame;
+    }
+  }
+  return nearest;
+}
+
 /** Where `box` lies on the screen in `view`. */
 export const onScreen = (box: Box, view: View2D): Box => ({ x: (box.x - view.x) * view.scale, y: (box.y - view.y) * view.scale, width: box.width * view.scale, height: box.height * view.scale });
 

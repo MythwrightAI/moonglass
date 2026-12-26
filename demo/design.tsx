@@ -10,8 +10,8 @@ import { useRef, useState } from 'preact/hooks';
 import type { MoonGlass } from '../src/core/app.ts';
 import type { Box, Gap, Guide, Handle } from '../src/core/snapping.ts';
 import { dropLine, gaps, placeAmong, resizedFrom, shiftBox, shiftGaps, shiftGuides, snapped, snapWithin } from '../src/core/snapping.ts';
-import type { InspectPart, LayerNode } from '../src/preact/index.ts';
-import { CanvasFrame, CanvasMarks, Inspector, InsertTiles, LayersTree } from '../src/preact/index.ts';
+import type { BoardFrame, InspectPart, LayerNode } from '../src/preact/index.ts';
+import { CanvasFrame, CanvasMarks, FrameCanvas, Inspector, InsertTiles, LayersTree } from '../src/preact/index.ts';
 
 interface Thing {
   id: string;
@@ -25,8 +25,10 @@ interface Thing {
 }
 
 /** The frames on the board, in its pixels. */
-const CARD = { x: 40, y: 40, width: 520, height: 320 };
-const ROW = { x: 40, y: 420, width: 380, height: 120 };
+const FRAMES: BoardFrame[] = [
+  { id: 'card', name: 'Card', box: { x: 0, y: 0, width: 520, height: 320 } },
+  { id: 'row', name: 'Row', box: { x: 0, y: 380, width: 380, height: 120 } },
+];
 const ROW_PAD = 16;
 const ROW_GAP = 12;
 
@@ -66,12 +68,17 @@ interface Marks {
 
 const NONE: Marks = { guides: [], gaps: [], drop: null };
 
-function Design() {
+function Design({ app }: { app: MoonGlass }) {
+  const [frames, setFrames] = useState(FRAMES);
+  const CARD = frames[0]!.box;
+  const ROW = frames[1]!.box;
   const [things, setThings] = useState(START);
   const [row, setRow] = useState(() => laidInRow(ROW_START));
   const [chosen, setChosen] = useState<string | null>(null);
   const [hover, setHover] = useState<string | null>(null);
-  const [zoom, setZoom] = useState(1);
+  const [view, setView] = useState({ x: -40, y: -40, scale: 1, zoomTo: (_scale: number) => {} });
+  const { scale: zoom, zoomTo: setZoom } = view;
+  const page = frames.find((one) => one.id === chosen);
   const [marks, setMarks] = useState<Marks>(NONE);
   const held = useRef<Held | null>(null);
   const board = useRef<HTMLDivElement>(null);
@@ -126,7 +133,7 @@ function Design() {
       if (!now.started && Math.hypot(dx, dy) * zoom < 3) return;
       now.started = true;
       const plane = board.current!.getBoundingClientRect();
-      const pointer = (event.clientX - plane.left + board.current!.scrollLeft) / zoom - ROW.x;
+      const pointer = (event.clientX - plane.left) / zoom + view.x - ROW.x;
       now.place = placeAmong(pointer, row.map((one) => one.box), 'x', now.at);
       setMarks({ guides: [], gaps: [], drop: shiftBox(dropLine(row.map((one) => one.box), now.at, now.place, 'x'), ROW) });
     }
@@ -142,6 +149,7 @@ function Design() {
     setMarks(NONE);
   };
   const keys = (event: KeyboardEvent) => {
+    if (event.defaultPrevented || (event.target as Element).closest('[data-frame]')) return;
     const step = event.shiftKey ? 10 : 1;
     const by: Record<string, [number, number]> = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step] };
     const card = things.find((one) => one.id === chosen);
@@ -151,12 +159,12 @@ function Design() {
       const box = { ...card.box, x: card.box.x + dx, y: card.box.y + dy };
       put(card.id, box);
       setMarks({ guides: [], gaps: gapsOf(card.id, box), drop: null });
-    } else if (event.key === 'Escape' && chosen) {
+    } else if (event.key === 'Escape' && chosen && !page) {
       event.preventDefault();
       setChosen(null);
       setMarks(NONE);
-    } else if ((event.key === '+' || event.key === '=') && zoom < 2) setZoom(2);
-    else if (event.key === '-' && zoom > 1) setZoom(1);
+    } else if ((event.key === '+' || event.key === '=') && zoom < 2) { event.preventDefault(); setZoom(2); }
+    else if (event.key === '-' && zoom > 1) { event.preventDefault(); setZoom(1); }
   };
 
   const pointed = hover && hover !== chosen && !held.current ? onBoard(hover) : null;
@@ -188,7 +196,12 @@ function Design() {
         { title: 'Fill', fields: [{ id: 'fill', label: 'Background', kind: 'colour', value: card.fill ?? '#eef0f5', offers: ['#eef0f5', '#ffd8a8', '#c3fae8'], marked: card.fill !== undefined }] },
         { title: 'Effects', fields: [{ id: 'opacity', label: 'Opacity', value: String(Math.round((card.opacity ?? 1) * 100)), suffix: '%' }] },
       ]
-    : [];
+    : page
+      ? [{ fields: [
+          { id: 'size', line: `${Math.round(page.box.width)} × ${Math.round(page.box.height)} px` },
+          { id: 'place', line: `Left ${Math.round(page.box.x)}, top ${Math.round(page.box.y)}` },
+        ] }]
+      : [];
   const write = (id: string, value: string): string | null => {
     if (!card) return null;
     const number = Number(value);
@@ -252,7 +265,7 @@ function Design() {
           <LayersTree
             layers={layers}
             chosen={chosen ? [chosen] : []}
-            onChoose={(id) => (id === 'card' || id === 'row' ? setChosen(null) : setChosen(id))}
+            onChoose={setChosen}
             mark={(node, depth) => (depth === 0 ? '#' : kindOf(node.id) === 'text' ? 'T' : kindOf(node.id) === 'image' ? '▣' : '▫')}
           />
         }
@@ -266,24 +279,12 @@ function Design() {
               ]}
               onInsert={insert}
             />
-            <Inspector title={card ? card.name : chosen ? (onBoard(chosen)?.name ?? '') : 'Nothing selected'} parts={parts} onChange={write} onReset={(id) => id === 'fill' && setThings((was) => was.map((one) => (one.id === card?.id ? { ...one, fill: undefined } : one)))} empty="Select a box on a frame to see and change it here." />
+            <Inspector title={page ? page.name : card ? card.name : chosen ? (onBoard(chosen)?.name ?? '') : 'Nothing selected'} parts={parts} onChange={write} onReset={(id) => id === 'fill' && setThings((was) => was.map((one) => (one.id === card?.id ? { ...one, fill: undefined } : one)))} empty="Select a box on a frame to see and change it here." />
           </>
         }
       >
-        <div class="demo-design-board" ref={board} tabIndex={0} aria-label="Board" onPointerMove={move} onPointerUp={up} onPointerCancel={up} onKeyDown={keys}>
-          <div class="demo-design-plane" style={{ transform: `scale(${zoom})` }}>
-            <div class="demo-design-frame" data-frame="card" style={{ left: `${CARD.x}px`, top: `${CARD.y}px`, width: `${CARD.width}px`, height: `${CARD.height}px` }}>
-              <span class="demo-design-frame-name">Card</span>
-              {things.map((one) => (
-                <Drawn key={one.id} thing={one} chosen={chosen === one.id} down={down} setHover={setHover} />
-              ))}
-            </div>
-            <div class="demo-design-frame" data-frame="row" style={{ left: `${ROW.x}px`, top: `${ROW.y}px`, width: `${ROW.width}px`, height: `${ROW.height}px` }}>
-              <span class="demo-design-frame-name">Row</span>
-              {row.map((one) => (
-                <Drawn key={one.id} thing={one} chosen={chosen === one.id} down={down} setHover={setHover} />
-              ))}
-            </div>
+        <div class="demo-design-board" ref={board} tabIndex={-1} onPointerMove={move} onPointerUp={up} onPointerCancel={up} onKeyDown={keys}>
+          <div class="demo-design-plane" style={{ left: `${-view.x * zoom}px`, top: `${-view.y * zoom}px`, transform: `scale(${zoom})` }}>
             <CanvasMarks
               zoom={zoom}
               hover={pointed ? { box: pointed.box, name: pointed.name } : null}
@@ -295,6 +296,23 @@ function Design() {
               onHandle={startResize}
             />
           </div>
+          <FrameCanvas
+            app={app}
+            label="Board"
+            rulers={false}
+            frames={frames}
+            chosen={page ? [page.id] : []}
+            onChoose={(ids) => { setChosen(ids.at(-1) ?? null); setMarks(NONE); }}
+            onChange={(changes) => setFrames((was) => was.map((frame) => ({ ...frame, box: changes.find((change) => change.id === frame.id)?.box ?? frame.box })))}
+            onView={setView}
+            face={(frame) => (
+              <div class="demo-design-frame">
+                {(frame.id === 'card' ? things : row).map((one) => (
+                  <Drawn key={one.id} thing={one} chosen={chosen === one.id} down={down} setHover={setHover} />
+                ))}
+              </div>
+            )}
+          />
         </div>
       </CanvasFrame>
     </div>
@@ -306,6 +324,7 @@ function Drawn({ thing, chosen, down, setHover }: { thing: Thing; chosen: boolea
   return (
     <div
       class="demo-design-thing"
+      data-own-press=""
       data-thing={thing.id}
       role="button"
       tabIndex={-1}
@@ -323,5 +342,5 @@ function Drawn({ thing, chosen, down, setHover }: { thing: Thing; chosen: boolea
 /** Registers the Design, opened from the palette. */
 export function addDesign(app: MoonGlass): void {
   app.commands.add({ id: 'view.open.design', name: 'Open view: Design', paletteOnly: true, run: () => app.openView('design') });
-  app.views.add({ id: 'design', title: 'Design', glyph: 'grid', home: 'main', body: { kind: 'custom', component: () => <Design /> } });
+  app.views.add({ id: 'design', title: 'Design', glyph: 'grid', home: 'main', body: { kind: 'custom', component: () => <Design app={app} /> } });
 }

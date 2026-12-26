@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import type { BoardFrame } from '../src/core/frameboard.ts';
-import { boundsOf, changesOf, chosenBy, frameAt, inSight, movedBy, NOT_KEPT, nudged, refusalOf, resizedBy, rulerTicks, standing, stillWaiting, BOARD } from '../src/core/frameboard.ts';
+import { boundsOf, changesOf, chosenBy, frameAt, inSight, movedBy, nearestFrame, NOT_KEPT, nudged, refusalOf, resizedBy, rulerTicks, standing, stillWaiting, BOARD } from '../src/core/frameboard.ts';
 
 const frame = (id: string, x: number, y: number, width = 200, height = 100): BoardFrame => ({ id, name: id, box: { x, y, width, height } });
 const BOARD3 = [frame('a', 0, 0), frame('b', 300, 0), frame('c', 0, 5000)];
@@ -139,4 +139,11 @@ test('a place told is shown until the app stands there, or has answered and draw
   assert.equal(stillWaiting('a', { ...told, answered: true }, [frame('a', 0, 0)]), false, 'or left it where it was');
   assert.equal(stillWaiting('a', told, [frame('a', 53, 0)]), false, 'it stands there');
   assert.equal(stillWaiting('a', told, []), false, 'it is gone');
+});
+
+test('Enter chooses by centre, keeping the first tie and looking beyond what is drawn', () => {
+  assert.equal(nearestFrame([], { x: 0, y: 0 }), null);
+  assert.equal(nearestFrame(BOARD3, { x: 250, y: 50 })?.id, 'a');
+  assert.equal(nearestFrame(BOARD3, { x: 251, y: 50 })?.id, 'b');
+  assert.equal(nearestFrame(BOARD3, { x: 0, y: 9000 })?.id, 'c');
 });

@@ -34,9 +34,20 @@ The kit has the pieces already: snapping and the marks (0107), the design frame,
   words is never taken for a yes. What is moved again before the answer goes on from where it is seen, and once the app
   has answered and handed its frames in anew, its place is the truth though it be another. Undo is the app's (0068). A locked frame is chosen but never moved.
 - **Only the frames in sight, and 240 screen pixels round them, are drawn**: a board of thousands draws what a window shows.
-- **Keys**: the arrows move what is chosen a pixel (Shift, ten) and pan where nothing is; Tab goes from frame to frame,
-  choosing each and bringing it into view, and out of the board past the last, as a design tool's Tab goes along its
-  layers; Esc puts a drag back, then lets the choice go; F frames what is chosen and 0 the whole board.
+- **One stop in either direction.** Tab and Shift+Tab leave the stage in one press. Shift+Tab from beyond the
+  board lands on the stage. An end mark after the pages lets the browser continue outside the document at its
+  edge and lets a dialog keep its own trap. Inside a page, its fields keep their ordinary Tab order.
+- **Page order.** Shift+Page Down and Shift+Page Up choose just the next or previous page in the app's array,
+  starting at the first or last with no choice and wrapping at either end. They bring even an unmounted page into
+  view and keep focus on the stage. Both commands belong to the board context.
+- **Spoken guidance.** The stage references a sentence built from the current bindings with `aria-describedby`.
+  One polite status gives the name and position of a keyboard choice, for example “Sign up, 3 of 12”. Dragging
+  does not announce choices.
+- **Other keys.** With nothing chosen the arrows pan and Enter chooses the frame whose
+  centre is nearest the centre of the view. With a choice the arrows move it a pixel (Shift, ten) and Enter gives the
+  last chosen frame the keyboard at its first control or the frame itself. Esc cancels a drag, returns from a page or
+  clears the choice, one step at a time. F frames the choice and 0 the whole board. The app registers the commands and
+  lists them under ? (0005).
 - **Rulers** along the top and left, round numbers at least 64 screen pixels apart, what is chosen marked along them;
   left out with `rulers={false}`.
 
@@ -45,14 +56,15 @@ The kit has the pieces already: snapping and the marks (0107), the design frame,
 - Pure rules are tested as the specification, and the board three apps would each write is
   written once (0068's reason).
 - A change answered by the app keeps the part free of any app's model, as a board's (0074) and a table's are.
-- One stop of Tab with Tab going along the frames keeps a board of thousands from being thousands of stops, and is the
-  key a designer already knows; the arrows are the selection's, as every surface's nudge is (0005).
+- One Tab leaves even a board of hundreds of pages with fields of their own. Walking the array reaches every page
+  even when two pages share a centre. The table uses bare Page Up and Down, tabs use Alt and the sheet template
+  uses Alt+Shift. Shift alone leaves those bindings and screen reader modifier keys free.
 - Drawing only what is in sight is the kit's frame rule; the margin keeps a pan from showing frames appearing.
 
 ## Alternatives considered
 
 - **The arrows going from frame to frame, as `FrameMap`'s.** On a design board the arrows move what is chosen, as every
-  editor's do; going along the frames is Tab's.
+  editor's do. The page commands preserve those moves.
 - **Each frame a stop of Tab.** Hundreds of stops on a large board, and a frame's own fields among them.
 - **The canvas keeping a history.** Undo is the app's by 0068; a second history would disagree with it.
 - **A frame drawn smaller than its HTML at a far zoom as a picture.** A frame stays a page (0068); 0111's layers are the
@@ -60,7 +72,7 @@ The kit has the pieces already: snapping and the marks (0107), the design frame,
 
 ## Consequences
 
-- The demo's Design keeps its own board until the third part moves it onto `FrameCanvas` with its layers and inspector.
+- The demo’s Design uses `FrameCanvas` with its layers and inspector (`demo/design.tsx`).
 - GPU layers in a frame come with 0111, configured as they come into sight from one device, settled by time
   (`src/core/settling.ts`) and, on WebGL2, drawn in pieces (`src/core/pieces.ts`).
 - Not yet: choosing by a box dragged on the ground (a drag there pans), frames inside frames, and moving a frame among

@@ -19,7 +19,7 @@
 .demo-design-board {
   position: absolute;
   inset: 0;
-  overflow: auto;
+  overflow: hidden;
   background: var(--mg-bg);
   outline: none;
   touch-action: none;
@@ -27,25 +27,24 @@
 
 .demo-design-plane {
   position: absolute;
-  left: 0;
-  top: 0;
-  width: 600px;
-  height: 580px;
+  z-index: 1;
+  pointer-events: none;
   transform-origin: 0 0;
 }
 
 .demo-design-frame {
   position: absolute;
+  inset: 0;
   background: #fff;
   color: #222;
 }
 
-.demo-design-frame-name {
-  position: absolute;
-  left: 0;
-  bottom: calc(100% + 4px);
-  color: var(--mg-dim);
-  font-size: calc(11px * var(--mg-size));
+.demo-design .mg-framecanvas-frame {
+  box-shadow: none;
+}
+
+.demo-design .mg-framecanvas-world > .mg-marks .mg-marks-hover {
+  display: none;
 }
 
 .demo-design-thing {

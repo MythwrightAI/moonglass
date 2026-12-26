@@ -95,6 +95,8 @@ try {
   const field = page.locator(`${FRAME('signup')} input[name="email"]`);
   await field.click();
   await page.keyboard.type('ada@example.com');
+  await page.keyboard.press('Tab');
+  said(await page.locator(FRAME('signup') + ' input[name=password]').evaluate(one => one === document.activeElement), 'Tab inside a page reaches the next field');
   said((await field.inputValue()) === 'ada@example.com' && (await chosenOnes(page)).join() === 'product', 'a field in a frame keeps its press and its keys, and the frame is not chosen');
 
   // A drag onto another's edge: the guide while it moves, kept once the app answers. Product's left (360) carried 37
@@ -105,8 +107,12 @@ try {
   said(guides >= 1, `a frame carried 37 px brings its left edge onto Sign up's right, with the guide shown (${guides} guides), and stays once the app answers`);
 
   // Refused: put left of the board's edge, it goes back and the sentence is said in the error ink.
+  const status = page.locator(`${BOARD} .mg-framecanvas-said`);
+  const beforeDrag = await status.textContent();
   const empty = await boxOf(page, 'empty');
-  await drag(page, await inside(page, 'empty', 0.5, 0.5), -560, 0);
+  await drag(page, await inside(page, 'empty', 0.5, 0.5), -560, 0, async () => {
+    said(await status.textContent() === beforeDrag, 'dragging another page leaves the live status alone');
+  });
   await page.waitForSelector(`${BOARD} .mg-framecanvas-said .is-refused`);
   await standsAt(page, 'empty', { x: empty.x, y: empty.y });
   const sentence = await page.locator(`${BOARD} .mg-framecanvas-said .is-refused`).innerText();
@@ -138,7 +144,7 @@ try {
   const still = await boxOf(page, 'brand');
   said(still.x === brand.x && still.y === brand.y && (await page.locator(`${BOARD} .mg-marks-handle`).count()) === 0, 'a locked frame is chosen but neither moved nor given handles');
 
-  // The keys: a pixel, ten with Shift; Tab to the next frame; Esc lets the choice go.
+  // The keys: a pixel, ten with Shift; Tab leaves the board; Esc lets the choice go.
   await press(page, await inside(page, 'empty', 0.5, 0.5));
   await page.waitForSelector(`${FRAME('empty')}.is-chosen`);
   const before = await boxOf(page, 'empty');
@@ -155,9 +161,8 @@ try {
   await standsAt(page, 'empty', { x: before.x + 4, y: before.y + 10 });
   said(true, 'pressed faster than the app answers, a frame goes on from where it is seen and ends where it was put');
   await page.keyboard.press('Tab');
-  await page.waitForFunction((frame) => !document.querySelector(frame)?.classList.contains('is-chosen'), FRAME('empty'));
-  const next = await chosenOnes(page);
-  said(next.join() === 'brand', `Tab chooses the next frame (${next.join()})`);
+  said(await page.locator(STAGE).evaluate(stage => !stage.contains(document.activeElement)) && (await chosenOnes(page)).join() === 'empty', 'Tab leaves the board in one press and keeps the choice');
+  await page.locator(STAGE).focus();
   await page.keyboard.press('Escape');
   await page.waitForFunction((board) => !document.querySelector(`${board} .mg-framecanvas-frame.is-chosen`), BOARD);
   said(true, 'Esc lets the choice go');
@@ -200,6 +205,113 @@ try {
   await page.mouse.move(4, 896);
   await viewOpened(page);
   await pictures.look(page, 'frame-canvas', { clip: await page.locator(`${VIEW} .demo-boards`).boundingBox(), mask: [`${VIEW} .demo-boards-zoom`] });
+
+  await page.keyboard.press('Enter');
+  said(await field.evaluate((one) => one === document.activeElement), 'Enter goes into the chosen page at its first field');
+  await page.keyboard.press('Escape');
+  said(await page.locator(STAGE).evaluate((one) => one === document.activeElement) && (await chosenOnes(page)).join() === 'signup', 'Esc returns from a field to the board with the page chosen');
+  await page.keyboard.press('Escape');
+  await page.keyboard.press('?');
+  const sheet = page.locator('.mg-sheet');
+  await sheet.waitFor();
+  for (const [words, key] of [['nearest the centre', 'Enter'], ['Leave the board', 'Tab'], ['Choose the next page', 'Shift+PgDn'], ['Choose the previous page', 'Shift+PgUp'], ['Return to the board', 'Esc'], ['Nudge the selection or pan right', 'Right']]) {
+    const keys = await sheet.locator('.mg-sheet-row').filter({ hasText: words }).locator('kbd').allTextContents();
+    said(keys.includes(key), `? lists ${key} for ${words} (${keys.join()})`);
+  }
+  await page.keyboard.press('Escape');
+  await sheet.waitFor({ state: 'hidden' });
+
+  // Isolate the board in the native tab order, with a stop on either side, then at each end.
+  const surface = page.locator(STAGE);
+  await surface.evaluate((stage) => {
+    const board = stage.parentElement;
+    for (let node = board; node !== document.body; node = node.parentElement) {
+      for (const sibling of node.parentElement.children) if (sibling !== node && !sibling.inert) {
+        sibling.dataset.boardTest = '';
+        sibling.inert = true;
+      }
+    }
+    for (const id of ['before', 'after']) {
+      const button = document.createElement('button');
+      button.id = id;
+      button.textContent = id;
+      board[id](button);
+    }
+  });
+  const focused = (selector) => page.evaluate((selector) => document.activeElement.matches(selector), selector);
+  await page.locator('#before').focus();
+  await page.keyboard.press('Tab');
+  said(await focused(STAGE), 'Tab reaches the board from before it');
+  await page.keyboard.press('Tab');
+  said(await focused('#after'), 'Tab skips all the page fields');
+  await page.keyboard.press('Shift+Tab');
+  said(await focused(STAGE), 'Shift+Tab from after the board reaches the board itself');
+  await surface.focus();
+  await page.keyboard.press('Shift+Tab');
+  said(await focused('#before'), 'Shift+Tab leaves the board backwards');
+  await page.locator('#before').evaluate(one => one.hidden = true);
+  await surface.focus();
+  await page.keyboard.press('Shift+Tab');
+  said(await page.evaluate(() => !document.hasFocus()), 'Shift+Tab from a first board leaves the document');
+  await page.locator('#before').evaluate(one => one.hidden = false);
+  await page.locator('#after').evaluate(one => one.hidden = true);
+  await surface.focus();
+  await page.keyboard.press('Tab');
+  said(await page.evaluate(() => !document.hasFocus()), 'Tab from a last board leaves the document');
+
+  const help = () => surface.evaluate(one => document.getElementById(one.getAttribute('aria-describedby'))?.textContent ?? '');
+  const description = await help();
+  said(['Shift+PgDn', 'Shift+PgUp', 'Enter', 'Esc', 'Tab'].every(key => description.includes(key)), 'the board describes its keys in one sentence');
+  await page.evaluate(() => window.moonglassDemo.app.setOwnKeys([
+    { context: 'frame-board', keys: 'shift+pagedown', command: null },
+    { context: 'frame-board', keys: 'alt+9', command: 'board.next' },
+  ]));
+  said((await help()).includes('Alt+9') && !(await help()).includes('PgDn'), 'the description follows a changed key');
+  await surface.focus();
+  await page.keyboard.press('Alt+9');
+  const live = page.locator(`${BOARD} [role=status], ${BOARD} [aria-live=polite]`);
+  said(await live.count() === 1 && await live.textContent() === 'Sign up, 1 of 204', 'one polite status gives the name and position');
+  await page.evaluate(() => window.moonglassDemo.app.setOwnKeys([]));
+  const step = async (key, id) => {
+    await page.keyboard.press('Shift+Page' + key);
+    return (await chosenOnes(page)).join() === id && await focused(STAGE);
+  };
+  const wraps = await step('Up', 'far-200') && await step('Down', 'signup');
+  said(wraps, 'previous and next wrap at both ends');
+  if (wraps) {
+    for (const id of ['product', 'empty', 'brand', ...Array.from({length: 200}, (_, i) => 'far-' + (i + 1))]) {
+      if (!await step('Down', id) || !await page.locator(FRAME(id)).evaluate(one => {
+        const box = one.getBoundingClientRect(), room = one.closest('[data-frame-board]').getBoundingClientRect();
+        return box.left >= room.left && box.top >= room.top && box.right <= room.right && box.bottom <= room.bottom;
+      })) throw new Error('Expected only ' + id + ' chosen and in sight');
+    }
+    said(true, 'the next page key reaches all 200 distant pages in order');
+    await page.keyboard.press('Enter');
+    said(await focused(FRAME('far-200')), 'a page without fields takes focus itself');
+  }
+  await page.evaluate(() => {
+    for (const sibling of document.querySelectorAll('[data-board-test]')) {
+      sibling.inert = false;
+      delete sibling.dataset.boardTest;
+    }
+    document.querySelector('#before').remove();
+    document.querySelector('#after').remove();
+  });
+  await page.evaluate(() => window.moonglassDemo.app.openView('design'));
+  const design = page.locator('.demo-design');
+  const stage = design.locator('.mg-framecanvas-stage');
+  await stage.waitFor();
+  await viewOpened(page);
+  await stage.focus();
+  await page.keyboard.press('Enter');
+  const chosen = design.locator('.mg-framecanvas-frame.is-chosen');
+  const id = await chosen.getAttribute('data-frame');
+  const layer = design.locator('.mg-layer[aria-pressed="true"]');
+  const title = design.locator('.mg-inspector-title');
+  said(await layer.getAttribute('data-layer') === id && await title.textContent() === await chosen.getAttribute('aria-label'), 'Design follows the page chosen by Enter in Layers and the inspector');
+  const other = id === 'card' ? 'row' : 'card';
+  await design.locator(`.mg-layer[data-layer="${other}"]`).click();
+  said(await chosen.getAttribute('data-frame') === other && await title.textContent() === await chosen.getAttribute('aria-label'), 'a page chosen in Layers is chosen on the board and in the inspector');
 
   said((await unreachable(page)).length === 0, 'every command has a key or is palette-only');
   said(errors.length === 0, `no errors on the page${errors.length ? `: ${errors.join('; ')}` : ''}`);

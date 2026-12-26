@@ -3178,16 +3178,20 @@ const laid = alone ? layAlone(things, links, alone, sizes) : layLevel(things, li
 - A press chooses a frame (Shift adds or takes away; a press on its name too); the ground lets the choice go. A drag
   carries what is chosen, a handle resizes the one chosen, each brought onto the other frames' edges and middles within six
   pixels of the screen with the guides and the room to them shown (`CanvasMarks`, `core/snapping.ts`). The arrows move what
-  is chosen a pixel, Shift ten; Tab goes from frame to frame, choosing each and bringing it into view, and out past the
-  last; Esc puts a drag back, then lets the choice go; F frames what is chosen, 0 the whole board; the wheel, a drag on the
-  ground and Space held pan, = − and Ctrl with the wheel zoom.
+  is chosen a pixel (Shift, ten) and pan with nothing chosen. Enter chooses the frame nearest the centre of the view
+  or enters the last chosen frame at its first control. Esc cancels a drag, returns to the board or clears the choice.
+  Tab and Shift+Tab leave the board in one press. Coming back from either side lands on the board. Inside a page
+  Tab moves among its fields. Shift+Page Down and Shift+Page Up choose one page in array order, bring it into view
+  and wrap at either end. With no choice they start at the first and last respectively. The board describes the
+  current shortcuts and announces a keyboard choice by name and position. See ? for the keys. F frames the choice and 0 the whole board. The wheel, a drag
+  on the ground and Space held with a drag pan. Use = and − or Ctrl with the wheel to zoom.
 - It keeps no frame of its own: what is moved is shown where it was put and told the app (`onChange`, a `FrameChange` each,
   only what changed). The answer may come later: nothing keeps it, a sentence refuses it, when the frames go back to
   where the app has them and the sentence is said under the board in the error ink. A failure (a promise rejected, or
   `onChange` throwing) refuses too, in its words where it has them (`refusalOf`). The root's `data-waiting` says how many
   changes still wait to stand where the app has them, for a check or a test to wait on.
 - Only the frames in sight, and a margin round them, are drawn (`inSight`). Rulers along the top and left say where the view
-  stands, what is chosen marked along them; `rulers={false}` leaves them out. `onView` is told the zoom and how to show the
+  stands, what is chosen marked along them; `rulers={false}` leaves them out. `onView` receives the origin, scale, `zoomTo` and `whole` to show the
   whole board. It fills the box it is put in, which the app sizes.
 - What a frame draws on the GPU is a `FrameLayer` in its face, among its HTML: what comes after it there and is placed
   stands over it. The board's `layers` makes the one engine that draws them, on WebGPU else the 2D canvas, so a shader

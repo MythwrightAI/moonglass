@@ -251,11 +251,26 @@ export class MoonGlass {
         ];
       },
     });
-    this.contexts.add({ id: 'navigable', name: 'In a surface that zooms and pans', depth: 2, applies: (at) => Boolean(at?.closest('[data-navigable]')) });
+    this.contexts.add({ id: 'navigable', name: 'In a surface that zooms and pans', depth: 2, applies: (at) => Boolean(at?.closest('[data-navigable]')) && !at?.closest('[data-frame-board] [data-frame]') });
     const bindings: Binding[] = [];
     for (const one of NAV_COMMANDS) {
       this.commands.add({ id: one.id, name: one.name, context: 'navigable', run: () => (this.navigation.active ? one.act(this.navigation.active) : false) });
       for (const keys of one.keys) bindings.push({ keys, command: one.id, context: 'navigable', layer: 'builtin' });
+    }
+    this.contexts.add({ id: 'frame-board', name: 'On a board of pages', depth: 3, applies: (at) => !!at && at.closest('[data-frame-board]') === at });
+    this.contexts.add({ id: 'frame-page', name: 'Inside a board page', depth: 3, applies: (at) => !!at?.closest('[data-frame-board] [data-frame]') });
+    for (const [action, name, keys] of [
+      ['enter', 'Choose the page nearest the centre or enter the chosen page', 'enter'],
+      ['back', 'Return to the board from the page', 'escape'],
+      ['clear', 'Clear the chosen pages', 'escape'],
+      ['next', 'Choose the next page', 'shift+pagedown'],
+      ['previous', 'Choose the previous page', 'shift+pageup'],
+      ['leave', 'Leave the board in one press', 'tab'],
+    ] as const) {
+      const command = 'board.' + action;
+      const context = action === 'back' ? 'frame-page' : 'frame-board';
+      this.commands.add({ id: command, name, context, run: () => this.navigation.active?.boardKey?.(action) ?? false });
+      bindings.push({ keys, command, context, layer: 'builtin' });
     }
     const groupNow = (): Group | undefined => {
       const at = typeof document === 'undefined' ? null : document.activeElement?.closest<HTMLElement>('[data-group]')?.dataset.group;

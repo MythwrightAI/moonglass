@@ -2,7 +2,7 @@
 // web page and never a picture of one. Zoomed and panned by `navigate` with the keys and gestures every surface has; a
 // press chooses a frame (Shift adds), a drag carries what is chosen and a handle resizes it, brought onto the other
 // frames' edges and middles with the guides and the room to them shown (`CanvasMarks`); the arrows move it a pixel
-// (Shift, ten); Tab goes from frame to frame and out at the end; Esc puts a drag back, then lets the choice go. Rulers
+// (Shift, ten); Tab leaves, Enter chooses or enters a page; Esc puts a drag back, then lets the choice go. Rulers
 // along the top and left say where the view stands, what is chosen marked on them. Only the frames in sight are drawn.
 //
 // It keeps no frame of its own. What is moved is shown where it was put and told the app (`onChange`), whose answer may
@@ -18,15 +18,19 @@
 //     chosen={chosen} onChoose={setChosen} onChange={(changes) => save(changes)} />
 
 import type { ComponentChildren } from 'preact';
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { keysOf, keysSaid } from '../core/commands.ts';
+import { mac } from './palette.tsx';
 import type { MoonGlass } from '../core/app.ts';
 import type { BoardFrame, FrameChange, Moved, Told } from '../core/frameboard.ts';
-import { BOARD, boundsOf, changesOf, chosenBy, frameAt, inSight, movedBy, nudged, refusalOf, resizedBy, rulerTicks, standing, stillWaiting } from '../core/frameboard.ts';
+import { BOARD, boundsOf, changesOf, chosenBy, frameAt, inSight, movedBy, nearestFrame, nudged, refusalOf, resizedBy, rulerTicks, standing, stillWaiting } from '../core/frameboard.ts';
 import type { NavTarget, View2D } from '../core/navigate.ts';
 import { actualSize, fitBox, panBy, toContent, zoomAbout } from '../core/navigate.ts';
 import type { Box, Handle } from '../core/snapping.ts';
 import type { BoardLayers } from '../gpu/boardlayers.ts';
 import { navigate } from '../nav/index.ts';
+import { typesText } from '../core/keyboard.ts';
+import { focusablesIn } from './drawer.tsx';
 import { CanvasMarks } from './canvasmarks.tsx';
 import { LayersContext } from './framelayer.tsx';
 
@@ -46,8 +50,8 @@ export interface FrameCanvasProps {
   onChange: (changes: FrameChange[]) => FrameAnswer;
   /** Rulers along the top and left; shown where none is said. */
   rulers?: boolean;
-  /** Told the zoom as it changes, and how to bring the whole board into view. */
-  onView?: (view: { scale: number; whole: () => void }) => void;
+  /** Told the origin and scale as they change, how to set the scale and how to show the whole board. */
+  onView?: (view: View2D & { whole: () => void; zoomTo: (scale: number) => void }) => void;
   /**
    * Makes what draws the `FrameLayer`s of the faces: `() => boardLayers(app.frames)`. Asked once as the board is put up,
    * and let go of with it.
@@ -73,6 +77,13 @@ type Held =
 export function FrameCanvas(props: FrameCanvasProps) {
   const { frames, chosen, face, label } = props;
   const rulers = props.rulers ?? true;
+  const description = useId();
+  const end = useRef<HTMLSpanElement>(null);
+  const [words, setWords] = useState('');
+  const [bindings, setBindings] = useState(() => props.app.bindings());
+  useLayoutEffect(() => props.app.keymaps.listen(() => setBindings(props.app.bindings())), [props.app]);
+  const key = (action: string) => keysOf(bindings, 'board.' + action, mac).join(' or ') || 'unbound';
+  const help = `${key('next')} and ${key('previous')} choose the next and previous pages, ${key('enter')} chooses the nearest or enters the choice, ${key('back')} returns, ${key('clear')} clears the choice and ${key('leave')} or ${keysSaid('shift+tab', mac)} leaves the board.`;
   const surface = useRef<HTMLDivElement>(null);
   const [view, setView] = useState<View2D>({ x: -40, y: -40, scale: 1 });
   const [room, setRoom] = useState({ width: 0, height: 0 });
@@ -112,7 +123,10 @@ export function FrameCanvas(props: FrameCanvasProps) {
     const { clientWidth: width = 0, clientHeight: height = 0 } = surface.current ?? {};
     if (bounds && width && height) setView(fitBox(bounds, width, height, 40, { min: BOARD.min, max: 1 }));
   };
-  useEffect(() => props.onView?.({ scale: view.scale, whole }), [view.scale]);
+  useLayoutEffect(() => props.onView?.({
+    ...view, whole,
+    zoomTo: (scale) => setView((was) => ({ ...was, scale: Math.max(BOARD.min, Math.min(BOARD.max, scale)) })),
+  }), [view]);
 
   /** Tells the app where frames are to stand, shows them there meanwhile, and hears its answer. */
   const tell = (boxes: ReadonlyMap<string, Box>) => {
@@ -164,6 +178,16 @@ export function FrameCanvas(props: FrameCanvasProps) {
     });
   };
 
+  const [entering, setEntering] = useState<string | null>(null);
+  // Bring may mount a distant page. Give it focus once its controls are in the document.
+  useLayoutEffect(() => {
+    const stage = surface.current;
+    if (!entering || !stage) return;
+    const page = [...stage.querySelectorAll<HTMLElement>('[data-frame]')].find((one) => one.dataset.frame === entering);
+    if (page && document.activeElement === stage) (focusablesIn(page).find((one) => one.tabIndex >= 0) ?? page).focus({ preventScroll: true });
+    setEntering(null);
+  }, [entering]);
+
   useLayoutEffect(() => {
     const element = surface.current;
     if (!element) return;
@@ -184,6 +208,43 @@ export function FrameCanvas(props: FrameCanvasProps) {
       zoomBy: (factor, at) => setView((was) => zoomAbout(was, factor, at ?? { x: sizes().width / 2, y: sizes().height / 2 }, { min: BOARD.min, max: BOARD.max })),
       panBy: (dx, dy) => setView((was) => panBy(was, dx, dy)),
       fit: whole,
+      boardKey: (action) => {
+        const { props: p, view: v } = now();
+        const choose = (id: string) => {
+          const index = p.frames.findIndex((frame) => frame.id === id);
+          if (index < 0) return;
+          bring(id);
+          p.onChoose([id]);
+          setRefused('');
+          setWords(`${p.frames[index]!.name}, ${index + 1} of ${p.frames.length}`);
+        };
+        if (held) return false;
+        if (action === 'back') {
+          element.focus({ preventScroll: true });
+        } else if (action === 'clear') {
+          if (!p.chosen.length) return false;
+          p.onChoose([]);
+          setWords('Nothing chosen');
+        } else if (action === 'leave') {
+          end.current?.focus({ preventScroll: true });
+        } else if (action === 'next' || action === 'previous') {
+          const count = p.frames.length;
+          if (!count) return false;
+          const index = p.frames.findIndex((frame) => frame.id === p.chosen.at(-1));
+          const next = action === 'next' ? index + 1 : (index < 0 ? count : index) - 1;
+          choose(p.frames[(next + count) % count]!.id);
+        } else {
+          const { width, height } = sizes();
+          const selected = p.chosen.at(-1);
+          const id = selected ?? nearestFrame(standingNow(), toContent(v, width / 2, height / 2))?.id;
+          if (!id) return false;
+          if (selected) {
+            bring(id);
+            setEntering(id);
+          } else choose(id);
+        }
+        return true;
+      },
       actualSize: () => setView((was) => actualSize(was, sizes().width, sizes().height)),
       frameSelection: () => {
         const { props: p } = now();
@@ -266,23 +327,6 @@ export function FrameCanvas(props: FrameCanvasProps) {
     };
   }, [props.app]);
 
-  // Tab goes from frame to frame, choosing each and bringing it into view, and out of the board past the last; Esc lets
-  // the choice go (a drag is put back first, by the navigation's own Esc).
-  const keys = (event: KeyboardEvent) => {
-    if ((event.target as Element).closest(`.mg-framecanvas-face :is(${OWN})`)) return;
-    if (event.key === 'Tab' && !event.ctrlKey && !event.metaKey && !event.altKey && frames.length) {
-      const at = frames.findIndex((one) => one.id === chosen.at(-1));
-      const next = at < 0 ? (event.shiftKey ? frames.length - 1 : 0) : at + (event.shiftKey ? -1 : 1);
-      if (next < 0 || next >= frames.length) return;
-      event.preventDefault();
-      props.onChoose([frames[next]!.id]);
-      bring(frames[next]!.id);
-    } else if (event.key === 'Escape' && chosen.length) {
-      event.preventDefault();
-      props.onChoose([]);
-    }
-  };
-
   const sight = inSight(shown, view, room.width, room.height);
   // After the faces' layers have been put: a layer's effects run before its board's.
   useLayoutEffect(() => layers?.look({ frames: sight, view, ...room, ratio: window.devicePixelRatio || 1 }));
@@ -290,14 +334,33 @@ export function FrameCanvas(props: FrameCanvasProps) {
   const one = picked.length === 1 ? picked[0]! : null;
   const pointed = hover && !moving && !chosen.includes(hover) ? shown.find((each) => each.id === hover) : undefined;
   const span = boundsOf(picked.map((each) => each.box));
-  const words = picked.length === 0 ? 'Nothing chosen' : picked.length === 1 ? `${picked[0]!.name} chosen` : `${picked.length} frames chosen`;
 
   return (
     <div class={`mg-framecanvas ${rulers ? 'has-rulers' : ''}`} data-waiting={told.size} style={{ '--mg-zoom': String(view.scale), '--mg-ruler': `${RULER}px` }}>
       {rulers && <span class="mg-framecanvas-corner" aria-hidden="true" />}
       {rulers && <Ruler axis="x" origin={view.x} scale={view.scale} length={room.width} span={span && { from: span.x, to: span.x + span.width }} />}
       {rulers && <Ruler axis="y" origin={view.y} scale={view.scale} length={room.height} span={span && { from: span.y, to: span.y + span.height }} />}
-      <div ref={surface} class="mg-framecanvas-stage" tabIndex={0} role="group" aria-label={label} onKeyDown={keys} onPointerLeave={() => setHover(null)}>
+      <div
+        ref={surface}
+        class="mg-framecanvas-stage"
+        tabIndex={0}
+        role="group"
+        aria-label={label}
+        aria-describedby={description}
+        data-frame-board=""
+        onKeyDown={(event) => {
+          // Pointing at another surface since focus arrived must not send the board's keys there.
+          props.app.navigation.enter(event.currentTarget);
+          // Start native Tab after the pages, before a dialog checks its last stop.
+          if (event.target === event.currentTarget && event.key === 'Tab' && !event.shiftKey && !event.ctrlKey && !event.metaKey && !event.altKey && !event.defaultPrevented) {
+            props.app.run('board.leave');
+          }
+          // Text fields normally keep every unmodified key, including Esc.
+          if (event.key !== 'Escape' || !typesText(event.target as Element) || event.defaultPrevented || event.isComposing) return;
+          if (!event.shiftKey && !event.ctrlKey && !event.altKey && !event.metaKey && props.app.press('escape', event.target as Element)) event.preventDefault();
+        }}
+        onPointerLeave={() => setHover(null)}
+      >
         <div class="mg-framecanvas-world" style={{ transform: `translate(${-view.x * view.scale}px, ${-view.y * view.scale}px) scale(${view.scale})` }}>
           {sight.map((frame) => (
             <div
@@ -305,6 +368,7 @@ export function FrameCanvas(props: FrameCanvasProps) {
               class={`mg-framecanvas-frame ${chosen.includes(frame.id) ? 'is-chosen' : ''} ${frame.locked ? 'is-locked' : ''}`}
               data-frame={frame.id}
               role="group"
+              tabIndex={-1}
               aria-label={frame.name}
               aria-current={chosen.includes(frame.id) ? 'true' : undefined}
               style={{ left: `${frame.box.x}px`, top: `${frame.box.y}px`, width: `${frame.box.width}px`, height: `${frame.box.height}px` }}
@@ -329,7 +393,17 @@ export function FrameCanvas(props: FrameCanvasProps) {
           />
         </div>
       </div>
-      <p class="mg-framecanvas-said" role="status">
+      <span id={description} hidden>{help}</span>
+      <span
+        class="mg-framecanvas-end"
+        ref={end}
+        tabIndex={0}
+        onFocus={(event) => {
+          // Backwards from outside, skip every field and land on the board.
+          if (event.relatedTarget !== surface.current) surface.current?.focus({ preventScroll: true });
+        }}
+      />
+      <p class="mg-framecanvas-said" role="status" aria-live="polite">
         <span class={refused ? 'is-refused' : 'is-quiet'}>{refused || words}</span>
       </p>
     </div>
