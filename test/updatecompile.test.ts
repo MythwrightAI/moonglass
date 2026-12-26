@@ -201,3 +201,41 @@ export const given: BoardProps = { ...rest, onOpen: (card) => {
   assert.deepEqual(result.unsettled, []);
   assert.deepEqual(update.leftOf(result).filter((one) => (one as { id?: string }).id === 'a-title-opens-a-card').map((one) => one.line), [3, 4]);
 });
+
+test("an option's value ends where the compiler's own syntax says, whatever brackets stand in its comments, strings and patterns", async () => {
+  // `near` has a type only while Board takes onOpen, so its function loses its own too once that is refused: nobody asked for that.
+  const head = `import { Board, type BoardProps } from '../moonglass/src/preact/board.tsx';
+declare const rest: Omit<BoardProps, 'onOpen'>;
+type Near = 'onOpen' extends keyof BoardProps ? (one: string) => void : unknown;
+declare const Pair: (props: BoardProps & { near: Near }) => null;
+`;
+  // A bracket closed there does not end the value: these say nothing.
+  const own = [
+    'export const a = <Board {...rest} onOpen={/* } 😀 */ (card) => console.log(card)} />;',
+    "export const a = <Board {...rest} onOpen={(console.log('}'), (card) => console.log(card))} />;",
+    'export const a: BoardProps = { ...rest, onOpen: /* , } */ (card) => console.log(card) };',
+    "export const a: BoardProps = { ...rest, onOpen: (/[)}]/.test(''), (card) => console.log(card)) };",
+    'export const a: BoardProps = { ...rest, onOpen(card) { console.log(card); } };',
+    "export const a: BoardProps = { ...rest, 'onOpen': (card) => console.log(card) };",
+  ];
+  // One opened there does not carry it on into the next: what the neighbour's function says is still said.
+  const neighbours = [
+    'export const a = <Pair {...rest} onOpen={/* { */ (card) => console.log(card)} near={(one) => console.log(one)} />;',
+    "export const a = <Pair {...rest} onOpen={(card) => console.log(card, '({[')} near={(one) => console.log(one)} />;",
+    'export const a: BoardProps & { near: Near } = { ...rest, onOpen: /* ( */ (card) => console.log(card), near: (one) => console.log(one) };',
+    'export const a: BoardProps & { near: Near } = { ...rest, onOpen(card) { console.log(card, /[(]/); }, near: (one) => console.log(one) };',
+  ];
+  const lines = new Map([
+    ['checked-with.toml', 'commit = "5905fe9"\nmoonglass = "0.268.0"'],
+    ['tsconfig.json', JSON.stringify({ compilerOptions: { ...JSON.parse(config).compilerOptions, jsx: 'preserve', noImplicitAny: true } })],
+    ...own.map((code, at) => [`own${at}.tsx`, head + code] as const),
+    ['marked.tsx', '\uFEFF' + head + own[0]],
+    ...neighbours.map((code, at) => [`near${at}.tsx`, head + code] as const),
+  ]);
+  const result = await update.look(app, { lines, to: '8bc74d6', mended: new Set(['a-title-opens-a-card']) });
+  assert.equal(new Set(update.leftOf(result).filter((one) => one.line === 5).map((one) => one.file)).size, 11);
+  assert.deepEqual(
+    result.unsettled.map((one) => /at (\S+):5:\d+ \((Parameter '\w+') implicitly/.exec(one)?.slice(1).join(' ') ?? one).sort(),
+    neighbours.map((_, at) => `near${at}.tsx Parameter 'one'`),
+  );
+});

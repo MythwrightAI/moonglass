@@ -25,6 +25,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, 
 import { availableParallelism, tmpdir } from 'node:os';
 import { dirname, join, relative, resolve, sep } from 'node:path';
 import { MODULES, sourceOf } from './options.mjs';
+import { valuesIn } from './syntax.mjs';
 import { aboutUpdates, asksOf, askedSource, byVersion, faultsOf, git, holds, lineOf, readUpdates, targetOf, understood, updatesFor } from './updates.mjs';
 
 const KINDS_READ = /\.(tsx?|[mc]ts|[mc]js|jsx?|css|json|toml|html)$/;
@@ -158,19 +159,6 @@ function elementAt(text, from) {
 
 // A parameter, a rest and a name taken out of one, each with no type of its own.
 const UNTYPED = ['TS7006', 'TS7019', 'TS7031'];
-
-/** Whether a place stands in the value given to an option, which is written at `from`: `name={…}`, or `name: …` up to what follows it. */
-function inValueOf(text, option, from, at) {
-  if (at <= from || !text.startsWith(option, from)) return false;
-  const attribute = /^\s*=/.test(text.slice(from + option.length));
-  let deep = 0;
-  for (let on = from + option.length; on < at; on += 1) {
-    if ('([{'.includes(text[on])) deep += 1;
-    else if (')]}'.includes(text[on]) && (--deep < 0 || (attribute && !deep))) return false;
-    else if (!deep && ',;'.includes(text[on])) return false;
-  }
-  return true;
-}
 
 /** What is declared at a file's left edge round a line. */
 function declaredAt(text, line) {
@@ -327,6 +315,19 @@ export async function look(folder, { to = null, lines = null, mended = null } = 
   const plain = now.said.filter((one) => !before.has(keyOf(one)));
   const known = new Set(now.said.map(keyOf));
   const explained = new Set();
+  // Only the files where a function lost its types are parsed. Where they cannot be, every such complaint is said.
+  const losing = new Set(answers.flatMap((one) => one.said ?? []).filter((one) => UNTYPED.includes(one.code) && !known.has(keyOf(one)) && files.has(one.file)).map((one) => one.file));
+  let values = new Map();
+  try {
+    if (losing.size) values = valuesIn(new Map([...losing].map((file) => [file, files.get(file)])));
+  } catch (error) {
+    unsettled.push(`Its files could not be parsed (${error.message}), so a function said to have no types may be no more than the question's own`);
+  }
+  const inValue = (option, given, place) => {
+    const text = files.get(given.file) ?? '';
+    const [from, at] = [offsetOf(text, given), offsetOf(text, place)];
+    return (values.get(given.file) ?? []).some((one) => one.name === option && one.at === from && one.start <= at && at < one.end);
+  };
   const found = changes.map((change) => {
     const { find } = change.typescript;
     const places = [];
@@ -346,8 +347,8 @@ export async function look(folder, { to = null, lines = null, mended = null } = 
       const fresh = said.filter((one) => !known.has(keyOf(one)));
       const told = fresh.filter((one) => named(one.text, option ?? name));
       const explainedAt = new Set(told.map(locationOf));
-      // Refused, an option gives the function written for it no types: that complaint is the question's own.
-      const own = (one) => option && UNTYPED.includes(one.code) && told.some((each) => each.file === one.file && inValueOf(files.get(one.file) ?? '', option, offsetOf(files.get(one.file) ?? '', each), offsetOf(files.get(one.file) ?? '', one)));
+      // Refused, an option gives the function written for it no types: that complaint is the question's own, inside its value and nowhere else.
+      const own = (one) => option && UNTYPED.includes(one.code) && told.some((each) => each.file === one.file && inValue(option, each, one));
       for (const one of fresh) if (!explainedAt.has(locationOf(one)) && !own(one)) unsettled.push(`${change.id}: the compiler says something else at ${locationOf(one)} (${one.text.slice(0, 120)})`);
       for (const one of told) {
         const text = files.get(one.file) ?? '';
