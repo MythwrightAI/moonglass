@@ -165,6 +165,53 @@ try {
   await area.blur();
   await frames();
   said(await masked(), 'the fade returns when the editor loses focus');
+
+  // The textarea's selection is separate from the page's. Check before scrolling too,
+  // so a scroll cannot hide a missed selectionchange.
+  const line = 'const station = schedule.nextStation; '.repeat(4);
+  const stride = line.length + 1;
+  await area.fill(Array(5).fill(line).join('\n'));
+  const chosen = async (name, clearLines) => {
+    for (const offset of [null, 100, 0]) {
+      if (offset !== null) await box.evaluate((el, x) => { el.scrollLeft = x; }, offset);
+      await frames();
+      const ok = await box.evaluate((el, clearLines) => {
+        const left = el.scrollLeft > 1;
+        const right = el.scrollLeft + el.clientWidth < el.scrollWidth - 1;
+        const rows = [...el.querySelectorAll('.mg-code-text')];
+        return rows.length === 5 && rows.every((row, i) => {
+          const fade = !clearLines.includes(i + 1);
+          return row.hasAttribute('data-before') === (fade && left) &&
+            row.hasAttribute('data-after') === (fade && right) &&
+            (getComputedStyle(row).maskImage !== 'none') === fade;
+        });
+      }, clearLines);
+      said(ok, `${name}, ${offset === null ? 'before scrolling' : offset + 'px across'}: clear lines ${clearLines.join(', ') || 'none'}`);
+    }
+  };
+  await area.evaluate((el, at) => el.setSelectionRange(at, at), stride + 12);
+  await page.keyboard.press('Shift+ArrowRight');
+  await chosen('part of a line', [2]);
+  await page.keyboard.press('Shift+ArrowDown');
+  await page.keyboard.press('Shift+ArrowDown');
+  await chosen('several lines', [2, 3, 4]);
+  await page.keyboard.press('Control+a');
+  await chosen('select all', [1, 2, 3, 4, 5]);
+  await area.evaluate((el, at) => el.setSelectionRange(at, at), 3 * stride);
+  await page.keyboard.press('Shift+ArrowUp');
+  await page.keyboard.press('Shift+ArrowUp');
+  await chosen('backwards to a line boundary', [2, 3]);
+  const firstRow = await box.locator('.mg-code-text').first().boundingBox();
+  await page.mouse.move(firstRow.x + 20, firstRow.y + firstRow.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(firstRow.x + 150, firstRow.y + firstRow.height * 2.5, { steps: 6 });
+  await page.mouse.up();
+  await chosen('drag', [1, 2, 3]);
+  await page.keyboard.press('ArrowRight');
+  await chosen('caret alone', [3]);
+  await area.blur();
+  await chosen('editor left', []);
+
   await area.fill(['const description = station.name + station.location + station.status;'.repeat(3), 'return description;'].join('\n'));
   await box.evaluate(el => el.style.width = '420px');
   await cutBox(page, box, 'code', said, true);

@@ -92,12 +92,17 @@ function fadeLines(box: HTMLElement, starts: readonly number[]) {
   const start = number.getBoundingClientRect().right;
   const end = box.getBoundingClientRect().left + box.clientLeft + box.clientWidth;
   const area = box.querySelector<HTMLTextAreaElement>('.mg-code-area:focus');
-  const caret = area && area.selectionStart === area.selectionEnd ? placeOf(starts, area.selectionEnd).line : -1;
+  // The textarea orders the offsets even for a backwards selection. Its end is exclusive,
+  // so a selection up to the next line's start leaves that line alone. A caret keeps its own line.
+  const from = area?.selectionStart ?? 0;
+  const first = area ? placeOf(starts, from).line : -1;
+  const last = area ? placeOf(starts, Math.max(from, area.selectionEnd - 1)).line : -1;
   const selection = document.getSelection();
   const rows = [...box.querySelectorAll<HTMLElement>('.mg-code-text')].map(text => {
     const ink = text.firstElementChild!;
     const rect = ink.getBoundingClientRect();
-    const selected = Number(text.dataset.line) === caret ||
+    const line = Number(text.dataset.line);
+    const selected = (first <= line && line <= last) ||
       (selection && !selection.isCollapsed && selection.containsNode(ink, true));
     let before = left && rect.left < start && rect.right > start && !selected;
     let after = right && rect.right > end && !selected;
