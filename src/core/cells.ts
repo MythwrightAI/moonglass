@@ -140,12 +140,44 @@ const realDay = (text: string) => {
   return day.getUTCFullYear() === Number(found[1]) && day.getUTCMonth() === Number(found[2]) - 1 && day.getUTCDate() === Number(found[3]);
 };
 
+const milliseconds = { ms: 1, s: 1000, m: 60000, min: 60000, h: 3600000, d: 86400000 };
+
+/** A bare number already uses the column's unit. Clocks count from the right, starting with seconds. */
+function readDuration(text: string, unit: Field['unit'] = 'ms'): number | null {
+  if (/^(?:\d+(?:\.\d+)?|\.\d+)$/.test(text)) return Number(text);
+  if (text.includes(':')) {
+    const clock = text.split(':').map((part) => part.trim());
+    if (clock.length > 3 || !/^\d+$/.test(clock[0]!) || !clock.slice(1).every((part) => /^[0-5]?\d$/.test(part))) return null;
+    const seconds = clock.reduce((total, part) => total * 60 + Number(part), 0);
+    return seconds * milliseconds.s / milliseconds[unit];
+  }
+  // Consume the entire length, including both parts of a compact display such as 1d 2h.
+  const part = /(\d+(?:\.\d+)?|\.\d+)\s*(ms|min|[smhd])\s*/y;
+  const words = text.toLowerCase();
+  let ms = 0;
+  while (part.lastIndex < words.length) {
+    const match = part.exec(words);
+    if (!match) return null;
+    ms += Number(match[1]) * milliseconds[match[2] as keyof typeof milliseconds];
+  }
+  // Remove decimal multiplication errors before converting the complete length to the stored unit.
+  return Number(ms.toFixed(6)) / milliseconds[unit];
+}
+
 /** What was written in a cell's editor, read as its column holds it, or why it cannot be. Empty is `null`. */
-export function readCell(field: Field, written: string | boolean): Read {
+export function readCell(field: Field, written: string | boolean, previous?: Cell): Read {
   if (field.kind === 'checkbox') return { ok: true, value: written === true || written === 'true' };
   const text = String(written).trim();
   if (text === '') return { ok: true, value: field.kind === 'text' || field.kind === undefined ? String(written) : null };
   switch (field.kind) {
+    case 'duration': {
+      // A short display may have rounded away part of the original length.
+      if (typeof previous === 'number' && text === shownCell(field, previous)) return { ok: true, value: previous };
+      const value = readDuration(text, field.unit);
+      return value !== null && Number.isFinite(value)
+        ? { ok: true, value }
+        : { ok: false, why: `${field.name} takes a non-negative duration like 2m 30s, 1.5h or 02:30.` };
+    }
     case 'number': {
       const value = Number(text.replace(/,/g, ''));
       return Number.isFinite(value) ? { ok: true, value } : { ok: false, why: `${field.name} takes a number, as 12 or 3.5.` };
@@ -177,6 +209,24 @@ export function dayInWords(value: string, locale?: string): string {
   return new Date(Date.UTC(Number(found[1]), Number(found[2]) - 1, Number(found[3]))).toLocaleDateString(locale, { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
 }
 
+/** Round only at the precision shown, carrying into the next unit at each boundary. */
+function duration(ms: number): string {
+  if (!Number.isFinite(ms)) return '';
+  const length = Math.abs(ms);
+  const sign = ms <= -0.5 ? '-' : '';
+  const pair = (whole: number, unit: string, rest: number, smaller: string) =>
+    sign + whole + unit + (rest ? ` ${rest}${smaller}` : '');
+  if (Math.round(length) < 1000) return sign + Math.round(length) + 'ms';
+  const tenths = Math.round(length / 100);
+  if (tenths < 600) return sign + tenths / 10 + 's';
+  const seconds = Math.round(length / 1000);
+  if (seconds < 3600) return pair(Math.floor(seconds / 60), 'm', seconds % 60, 's');
+  const minutes = Math.round(length / 60000);
+  if (minutes < 1440) return pair(Math.floor(minutes / 60), 'h', minutes % 60, 'm');
+  const hours = Math.round(length / 3600000);
+  return pair(Math.floor(hours / 24), 'd', hours % 24, 'h');
+}
+
 /**
  * A cell as it reads: a checkbox's as Yes or No, or On or Off where it is a switch, a time's as how long ago (gap 109), a day in words where its column says
  * so and a link's by its rows' titles (gap 208), an empty one as nothing.
@@ -185,6 +235,7 @@ export function shownCell(field: Field, value: Cell | undefined, now = Date.now(
   if (field.kind === 'checkbox') return field.tickAs === 'switch' ? (value ? 'On' : 'Off') : value ? 'Yes' : 'No';
   if (field.kind === 'date' && field.dayAs === 'words' && typeof value === 'string') return dayInWords(value);
   if (field.kind === 'link') return linkedIds(value).map((id) => field.linkTitle?.(id) || id).join(', ');
+  if (field.kind === 'duration') return typeof value === 'number' ? duration(value * milliseconds[field.unit ?? 'ms']) : '';
   if (field.kind === 'time') {
     const ms = momentOf(value);
     return ms === null ? '' : since(ms, now);

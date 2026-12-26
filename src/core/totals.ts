@@ -20,7 +20,7 @@ const dated = (field: Field) => field.kind === 'date' || field.kind === 'time';
 
 /** The totals a column may have, by what it holds. */
 export function totalsFor(field: Field): Total[] {
-  if (field.kind === 'number') return ['sum', 'average', 'least', 'most', 'filled', 'empty'];
+  if (field.kind === 'number' || field.kind === 'duration') return ['sum', 'average', 'least', 'most', 'filled', 'empty'];
   if (dated(field)) return ['least', 'most', 'filled', 'empty'];
   if (field.kind === 'checkbox') return ['ticked'];
   return ['filled', 'empty', 'different'];
@@ -29,7 +29,8 @@ export function totalsFor(field: Field): Total[] {
 const blank = (value: Cell | undefined) => value === null || value === undefined || value === '';
 
 /** What a column's values come to; null where there is nothing to say it of (an average of none). */
-export function totalOf(total: Total, values: readonly (Cell | undefined)[]): Cell {
+export function totalOf(total: Total, values: readonly (Cell | undefined)[], field?: Field): Cell {
+  if (field?.kind === 'duration') values = values.filter((one) => blank(one) || Number.isFinite(one));
   const there = values.filter((one) => !blank(one)) as (string | number | boolean)[];
   if (total === 'filled') return there.length;
   if (total === 'empty') return values.length - there.length;
@@ -44,6 +45,7 @@ export function totalOf(total: Total, values: readonly (Cell | undefined)[]): Ce
   const numbers = there.map(Number).filter(Number.isFinite);
   if (total === 'average' && !numbers.length) return null;
   const sum = numbers.reduce((all, one) => all + one, 0);
+  if (field?.kind === 'duration') return total === 'average' ? sum / numbers.length : sum;
   return tidied(total === 'average' ? sum / numbers.length : sum, total === 'average' ? Math.max(2, placesOf(numbers)) : placesOf(numbers));
 }
 
@@ -54,8 +56,9 @@ const tidied = (value: number, places: number) => Number(value.toFixed(places));
 
 /** The figure as it is said under its column: a number as a reader groups it, a date as its cells are, `3 of 12` ticked. */
 export function totalSaid(total: Total, field: Field, values: readonly (Cell | undefined)[]): string {
-  const value = totalOf(total, values);
+  const value = totalOf(total, values, field);
   if (value === null) return '–';
+  if (field.kind === 'duration' && (total === 'sum' || total === 'average')) return shownCell(field, value);
   if (total === 'ticked') return `${value} of ${values.length}`;
   if ((total === 'least' || total === 'most') && field.kind !== 'number') return shownCell(field, value);
   return typeof value === 'number' ? value.toLocaleString('en-GB', { maximumFractionDigits: 10 }) : String(value);

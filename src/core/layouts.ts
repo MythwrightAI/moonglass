@@ -5,7 +5,7 @@
 // binding draws them (`src/preact/gallery.tsx`, `src/preact/calendar.tsx`).
 
 import type { Rule, Shown, ViewedSource } from './views.ts';
-import { keeps } from './views.ts';
+import { rowKeeps } from './views.ts';
 import type { Field, Row } from './windowed.ts';
 import { momentOf } from './moments.ts';
 
@@ -28,14 +28,14 @@ export interface ColourRule {
 }
 
 /** A row's colour: that of the first rule for rows it keeps to, or none. */
-export function colourOf(row: Row, rules: readonly ColourRule[] | undefined): Colour | null {
-  for (const one of rules ?? []) if (one.on !== 'cell' && keeps(row[one.rule.field] ?? null, one.rule)) return one.colour;
+export function colourOf(row: Row, rules: readonly ColourRule[] | undefined, fields?: readonly Field[]): Colour | null {
+  for (const one of rules ?? []) if (one.on !== 'cell' && rowKeeps(row, one.rule, fields)) return one.colour;
   return null;
 }
 
 /** A cell's colour: that of the first rule for cells that looks at its column and that it keeps to, or none. */
-export function cellColourOf(row: Row, field: string, rules: readonly ColourRule[] | undefined): Colour | null {
-  for (const one of rules ?? []) if (one.on === 'cell' && one.rule.field === field && keeps(row[field] ?? null, one.rule)) return one.colour;
+export function cellColourOf(row: Row, field: string, rules: readonly ColourRule[] | undefined, fields?: readonly Field[]): Colour | null {
+  for (const one of rules ?? []) if (one.on === 'cell' && one.rule.field === field && rowKeeps(row, one.rule, fields)) return one.colour;
   return null;
 }
 

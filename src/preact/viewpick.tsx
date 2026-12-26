@@ -9,7 +9,7 @@ import type { ComponentChildren } from 'preact';
 import { useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { focusLater } from '../core/keyboard.ts';
 import type { FilterPart } from '../core/viewpick.ts';
-import { filterOffers, freshRule, groupClauses, groupOf, groupSaidOnly, offeredField, partSaid, ruleIsKnown, ruleIsSaid, ruleKept, ruleOn, sortOffers, valueFor, waysOf } from '../core/viewpick.ts';
+import { editRule, filterOffers, freshRule, groupClauses, groupOf, groupSaidOnly, offeredField, partSaid, ruleIsKnown, ruleIsSaid, readRule, ruleOn, sortOffers, valueFor, waysOf } from '../core/viewpick.ts';
 import type { Filter, Op, Rule, Sort } from '../core/views.ts';
 import type { Field } from '../core/windowed.ts';
 import { Select } from './fields.tsx';
@@ -18,7 +18,7 @@ import { FindOffers } from './findoffers.tsx';
 import { Glyph } from './glyphs.tsx';
 
 /** Where Filter stands: at its columns, at one of them, or at a group; `back` where Esc goes back to the columns. */
-export type FilterAsked = { step: 'columns' } | { step: 'rule'; field: string; back: boolean } | { step: 'group'; group: Filter; at: number | null; back: boolean };
+export type FilterAsked = { step: 'edit'; rule: Rule; at: number } | { step: 'columns' } | { step: 'rule'; field: string; back: boolean } | { step: 'group'; group: Filter; at: number | null; back: boolean };
 
 interface PickProps {
   fields: readonly Field[];
@@ -42,22 +42,24 @@ function Picked({ name, mark, onBack, children }: { name: string; mark: string; 
 }
 
 /** How a column is held and by what, in one column of boxes. */
-function RuleAsked({ field, onDone }: { field: Field; onDone: (rule: Rule) => void }) {
-  const ways = waysOf(field);
-  const [op, setOp] = useState<Op>(ways[0]?.id ?? 'is');
-  const [typed, setTyped] = useState('');
+function RuleAsked({ field, saved, onDone }: { field: Field; saved?: Rule; onDone: (rule: Rule) => void }) {
+  const ways = waysOf(field, saved?.op);
+  const draft = saved && editRule(saved, field);
+  const [op, setOp] = useState<Op>(saved?.op ?? ways[0]?.id ?? 'is');
+  const [typed, setTyped] = useState(draft?.value ?? '');
   const form = useRef<HTMLFormElement>(null);
   useLayoutEffect(() => focusLater(() => form.current?.querySelector<HTMLElement>('.mg-view-picked-value > :is(input, button)') ?? form.current?.querySelector<HTMLElement>('button')), []);
   const way = ways.find((one) => one.id === op);
   const value = valueFor(way, typed);
-  const rule: Rule = ruleKept({ field: field.id, op, value });
+  const { rule, wrong } = readRule({ ...draft, field: field.id, op, value }, field);
+  const ready = rule !== null && ruleIsSaid(rule);
   return (
     <form
       ref={form}
       class="mg-view-picked-rule"
       onSubmit={(event) => {
         event.preventDefault();
-        if (ruleIsSaid(rule)) onDone(rule);
+        if (ready) onDone(rule);
       }}
     >
       <Select label="How" value={op} options={ways.map((one) => ({ value: one.id, label: one.said }))} onChange={setOp} />
@@ -66,8 +68,9 @@ function RuleAsked({ field, onDone }: { field: Field; onDone: (rule: Rule) => vo
           {way.value === 'text' ? <input spellcheck={false} class="mg-input" aria-label="Value" value={typed} onInput={(event) => setTyped(event.currentTarget.value)} /> : <Select label="Value" value={value} options={way.value} onChange={setTyped} />}
         </div>
       )}
-      <button type="submit" class="mg-button" disabled={!ruleIsSaid(rule)}>
-        Add
+      {wrong && <p role="alert" class="mg-rule-wrong">{wrong}</p>}
+      <button type="submit" class="mg-button" disabled={!ready}>
+        {saved ? 'Save' : 'Add'}
       </button>
     </form>
   );
@@ -81,6 +84,14 @@ export function FilterPick({ asking, fields, markOf, onAsk, onDone, onClose }: P
     if (step === 'group') focusLater(() => holder.current?.querySelector<HTMLElement>('.mg-filter-part :is(input, button)'));
   }, [step]);
   const fresh = () => freshRule(fields);
+  if (asking.step === 'edit') {
+    const field = fields.find((one) => one.id === asking.rule.field);
+    return field ? (
+      <div onKeyDown={(event) => event.key === 'Escape' && (event.preventDefault(), event.stopPropagation(), onClose())}>
+        <RuleAsked field={field} saved={asking.rule} onDone={(rule) => onDone(rule, asking.at)} />
+      </div>
+    ) : null;
+  }
   const back = asking.step !== 'columns' && asking.back ? () => onAsk({ step: 'columns' }) : onClose;
   if (asking.step === 'columns') {
     return (
@@ -110,7 +121,7 @@ export function FilterPick({ asking, fields, markOf, onAsk, onDone, onClose }: P
     ) : null;
   }
   const { group, at } = asking;
-  const kept = groupSaidOnly(group);
+  const kept = groupSaidOnly(group, fields);
   return (
     <div ref={holder} class="mg-view-group" onKeyDown={(event) => event.key === 'Escape' && (event.preventDefault(), event.stopPropagation(), back())}>
       <FilterBuilder
@@ -124,7 +135,8 @@ export function FilterPick({ asking, fields, markOf, onAsk, onDone, onClose }: P
           if (!('field' in one) || !ruleIsKnown(one)) return <p class="mg-view-own-rule">{partSaid('field' in one ? { ...one, op: one.op as Op } : one, fields)}</p>;
           const of = (id: string) => fields.find((field) => field.id === id);
           const may = fields.filter((field) => field.id === one.field || waysOf(field).length);
-          return <RuleBoxes rule={one} at={place} fields={may.map((field) => ({ value: field.id, label: field.name }))} ops={waysOf(of(one.field), one.op)} onChange={(next) => change(ruleOn(next, of(next.field), one))} />;
+          const { wrong } = readRule({ ...one, op: one.op as Op }, of(one.field));
+          return <RuleBoxes rule={one} wrong={wrong} at={place} fields={may.map((field) => ({ value: field.id, label: field.name }))} ops={waysOf(of(one.field), one.op)} onChange={(next) => change(ruleOn(next, of(next.field), one))} />;
         }}
       />
       <div class="mg-view-group-foot">

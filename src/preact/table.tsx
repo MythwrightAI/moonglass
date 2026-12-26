@@ -23,7 +23,7 @@ import type { ComponentChildren } from 'preact';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import type { CellAt } from '../core/cells.ts';
 import { LinkedRows } from './linked.tsx';
-import { afterSave, ask, canEdit, drafted, editText, firstEditable, firstWritten, moveCell, nextEditable, readCell, sameCell, scrollAcross, shownCell, TABLE_BINDINGS, tableAction, tableKeys, typedStart } from '../core/cells.ts';
+import { afterSave, ask, canEdit, drafted, firstEditable, firstWritten, moveCell, nextEditable, readCell, sameCell, scrollAcross, shownCell, TABLE_BINDINGS, tableAction, tableKeys, typedStart } from '../core/cells.ts';
 import { pressOf } from '../core/commands.ts';
 import { columnsHeld, heldLefts } from '../core/frozen.ts';
 import { exactly, momentOf } from '../core/moments.ts';
@@ -34,7 +34,7 @@ import { NOTHING_PICKED, pickAll, pickClick, pickedOf, pickStretch } from '../co
 import { isKnown, linesToFill, listShows } from '../core/stands.ts';
 import type { Cell, Field, Room, Row } from '../core/windowed.ts';
 import { columnWidths, firstWhole, layWidths, scrollIn, spaced, stripesOf, widened, windowIn } from '../core/windowed.ts';
-import { CellEdit } from './celledit.tsx';
+import { CellEdit, initialText } from './celledit.tsx';
 import { Glyph } from './glyphs.tsx';
 import { IconButton, openMenuOf } from './head.tsx';
 import { heldAt, heldClass, heldStyle } from './heldcells.ts';
@@ -80,7 +80,7 @@ function When({ field, value }: { field: Field; value: Cell | undefined }) {
   );
 }
 
-export const KIND_GLYPH: Record<string, string> = { text: 'kind-text', number: 'kind-number', choice: 'kind-choice', checkbox: 'kind-checkbox', date: 'calendar', time: 'kind-time', link: 'out' };
+export const KIND_GLYPH: Record<string, string> = { text: 'kind-text', number: 'kind-number', duration: 'kind-duration', choice: 'kind-choice', checkbox: 'kind-checkbox', date: 'calendar', time: 'kind-time', link: 'out' };
 
 interface Editing {
   row: number;
@@ -394,7 +394,7 @@ export function TableView(props: TableViewProps) {
       return true;
     }
     const value = valueAt(row, at);
-    const text = typed === undefined ? editText(value) : typedStart(field, typed, value);
+    const text = typed === undefined ? initialText(field, value) : typedStart(field, typed, value);
     if (text === null) return false;
     choose(row, at);
     setSaid('');
@@ -417,7 +417,8 @@ export function TableView(props: TableViewProps) {
     const was = edit.current;
     if (!was || busy) return;
     const field = fields[was.col]!;
-    const read = readCell(field, was.text);
+    const previous = valueAt(was.row, was.col);
+    const read = readCell(field, was.text, previous);
     if (!read.ok) {
       setSaid(read.why);
       if (how === 'stay') {
@@ -443,7 +444,7 @@ export function TableView(props: TableViewProps) {
         const to = nextEditable(fields, was.col, how === 'right' ? 1 : -1, adds);
         if (to !== null) {
           setCol(to);
-          setEditing({ row: newRow, col: to, text: editText(next[fields[to]!.id]) });
+          setEditing({ row: newRow, col: to, text: initialText(fields[to]!, next[fields[to]!.id]) });
           return;
         }
         if (how === 'left') return;
@@ -472,7 +473,7 @@ export function TableView(props: TableViewProps) {
       focusTable();
       return;
     }
-    if (sameCell(valueAt(was.row, was.col), read.value)) return moveOn(was.row);
+    if (sameCell(previous, read.value)) return moveOn(was.row);
     // Held while the app answers, so the caret leaving asks nothing twice.
     edit.current = null;
     setBusy(true);

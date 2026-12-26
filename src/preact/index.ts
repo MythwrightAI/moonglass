@@ -141,6 +141,7 @@ export { paintSketch, wrapped as sketchWrapped } from '../core/sketchpaint.ts';
 export type { PaintContext as SketchPaintContext, PaintOptions as SketchPaintOptions } from '../core/sketchpaint.ts';
 export { TableViews } from './views.tsx';
 export type { ColumnMenu, DrawnView, TableViewsProps, ViewMenu } from './views.tsx';
+export { readRule } from '../core/viewpick.ts';
 export { changed, drafted, isOwnRule, keeps, matchesFilter, OPS, ruleSaid, searched, sortRows, viewedFields, viewedRows, viewedSource, withWidth } from '../core/views.ts';
 export type { Filter, Holds, Op, OwnRule, Rule, Shown, Sort, View, ViewedSource } from '../core/views.ts';
 export { CommentedText, Discussion } from './comments.tsx';

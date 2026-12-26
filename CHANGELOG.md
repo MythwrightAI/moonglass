@@ -4,6 +4,16 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.344.0 (2026-12-26)
+
+- **Duration columns** (moonglass-231 and moonglass-315). A field with `kind: "duration"` shows compact lengths and
+  accepts entries like `2m 30s`, `1.5h` and `02:30`. Set `unit` to `ms` (default), `s` or `min` for stored values and
+  bare numbers. Sorting, filters and totals use the original values. Filters and colour rules read the same lengths.
+  Groups combine matching displays under the same heading. Esc cancels a filter edit and returns to its chip.
+  Reopening a cell or filter preserves its precision. Equality is exact. A value of 172,900 ms displays as
+  `2m 53s` but does not match `is 2m 53s` (173,000 ms). Non-finite durations appear blank, sort last and
+  contribute to no total. NaN also sorts last in number columns.
+
 ## 0.343.0 (2026-12-26)
 
 - **A stage of moving shapes, from plain data** (moonglass-283, decision 0212). `SceneView`, and a simulation's stage of the kind

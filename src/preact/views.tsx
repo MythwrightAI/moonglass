@@ -31,7 +31,7 @@ import { changed, drafted, isOwnRule, ruleSaid, placedBeside, viewedFields, same
 import type { ViewEditing, ViewPart } from '../core/viewparts.ts';
 import { propertiesShown, shownSaid } from '../core/viewparts.ts';
 import type { FilterPart } from '../core/viewpick.ts';
-import { filterable, freshRule, isFilterGroup, partSaid, ruleKept, ruleOn, waysOf, withoutPart, withPart } from '../core/viewpick.ts';
+import { editGroup, filterable, freshRule, isFilterGroup, partSaid, readRule, ruleIsKnown, ruleIsSaid, ruleOn, waysOf, withoutPart, withPart } from '../core/viewpick.ts';
 import { BulkBar } from './bulk.tsx';
 import type { Field, Row, TableSource } from '../core/windowed.ts';
 import { CalendarView } from './calendar.tsx';
@@ -492,7 +492,12 @@ export function TableViews({ app, source, label, views: given, onViews, onOpen, 
     {parts.map((part, i) => (
       <span key={`${isFilterGroup(part) ? 'group' : isOwnRule(part) ? `own-${part.own}` : part.field}-${i}`} class="mg-views-chip">
         {isFilterGroup(part) ? (
-          <button type="button" class="mg-views-chip-word mg-views-chip-group" aria-haspopup="dialog" aria-expanded={false} {...tooltip(partSaid(part, fields))} onClick={(event) => ((partAnchor.current = event.currentTarget), setAsking({ step: 'group', group: part, at: i, back: false }))}>
+          <button type="button" class="mg-views-chip-word mg-views-chip-group" aria-haspopup="dialog" aria-expanded={false} {...tooltip(partSaid(part, fields))} onClick={(event) => ((partAnchor.current = event.currentTarget), setAsking({ step: 'group', group: editGroup(part, fields), at: i, back: false }))}>
+            {partSaid(part, fields)}
+          </button>
+        ) : !isOwnRule(part) && ruleIsKnown(part) && fields.some((field) => field.id === part.field && field.kind === 'duration') ? (
+          <button type="button" class="mg-views-chip-word mg-views-chip-group" aria-haspopup="dialog" aria-expanded={asking?.step === 'edit' && asking.at === i}
+            onClick={(event) => ((partAnchor.current = event.currentTarget), setAsking({ step: 'edit', rule: part, at: i }))}>
             {partSaid(part, fields)}
           </button>
         ) : (
@@ -755,6 +760,8 @@ function RuleEditor({ rule, fields, onDone, onCancel, children }: { rule: Rule; 
   const of = (id: string) => fields.find((one) => one.id === id);
   const ways = waysOf(of(now.field), now.op);
   const takes = ways.find((one) => one.id === now.op)?.value ?? 'text';
+  const read = readRule(now, of(now.field));
+  const ready = read.rule !== null && (of(now.field)?.kind !== 'duration' || ruleIsSaid(read.rule));
   const turn = (next: typeof now) => setNow(ruleOn(next, of(next.field), now));
   return (
     <form
@@ -762,7 +769,7 @@ function RuleEditor({ rule, fields, onDone, onCancel, children }: { rule: Rule; 
       class="mg-views-rule-form"
       onSubmit={(event) => {
         event.preventDefault();
-        onDone(ruleKept(now));
+        if (ready && read.rule) onDone(read.rule);
       }}
       onKeyDown={(event) => event.key === 'Escape' && (event.preventDefault(), event.stopPropagation(), onCancel())}
     >
@@ -770,8 +777,9 @@ function RuleEditor({ rule, fields, onDone, onCancel, children }: { rule: Rule; 
       <Select label="How" value={now.op} options={ways.map((one) => ({ value: one.id, label: one.said }))} onChange={(op) => turn({ ...now, op })} />
       {takes === 'text' && <input spellcheck={false} class="mg-input" aria-label="Value" value={now.value} onInput={(event) => setNow({ ...now, value: event.currentTarget.value })} />}
       {takes !== 'text' && takes !== 'none' && <Select label="Value" value={now.value} options={takes} onChange={(value) => setNow({ ...now, value })} />}
+      {read.wrong && <p role="alert" class="mg-rule-wrong">{read.wrong}</p>}
       {children}
-      <button type="submit" class="mg-button">
+      <button type="submit" class="mg-button" disabled={!ready}>
         Add
       </button>
     </form>

@@ -49,6 +49,7 @@ export const PATHS: Record<string, string> = {
   down: 'M6 9l6 6 6-6',
   'kind-checkbox': 'M5 5h14v14H5zM8.5 12l2.5 2.5 4.5-5',
   'kind-time': 'M12 4.5a7.5 7.5 0 1 0 0 15 7.5 7.5 0 0 0 0-15zM12 8v4.3l2.8 1.8',
+  'kind-duration': 'M5 3h14M5 21h14M7 3v3c0 3 5 5 5 6s-5 3-5 6v3M17 3v3c0 3-5 5-5 6s5 3 5 6v3M8 18h8',
   // A menu's marks (decision 0135, gaps 150, 164 and 172): renamed, removed, sorted each way, a figure at a foot, held
   // still, moved, hidden, a rule paused; and the bar's dark and light.
   pencil: 'M4 20l1-4L16 5l3 3L8 19zM14 7l3 3',

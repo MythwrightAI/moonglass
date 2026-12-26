@@ -4,6 +4,7 @@
 // sorted, grouped into bands) and a table source that shows them, so the windowed table draws a view as it draws any
 // source. The binding (`src/preact/views.tsx`) draws the views' tabs, the chips and the draft bar.
 
+import { shownCell } from './cells.ts';
 import type { Span } from './calendar.ts';
 import type { ColourRule, ViewLayout } from './layouts.ts';
 import { cellColourOf, colourOf } from './layouts.ts';
@@ -17,6 +18,7 @@ export const OPS: readonly Op[] = ['is', 'is not', 'contains', 'does not contain
 export interface Rule {
   field: string;
   op: Op;
+  /** Durations use the exact number in the field's unit, as a string. Use readRule for typed lengths. */
   value?: string;
 }
 
@@ -122,13 +124,21 @@ export function keeps(value: Cell, rule: Rule): boolean {
   }
 }
 
+/** Duration cells with no finite value are blank, never shorter or longer than a limit. */
+export function rowKeeps(row: Row, rule: Rule, fields?: readonly Field[]): boolean {
+  const value = row[rule.field] ?? null;
+  if (!Number.isFinite(value) && fields?.some((field) => field.id === rule.field && field.kind === 'duration'))
+    return rule.op === 'is empty' || rule.op === 'is not';
+  return keeps(value, rule);
+}
+
 /**
  * Whether a row keeps to a filter: all of its rules, or any (a filter with none keeps every row). The app's own conditions are
  * asked of `holds`; with none, the rows given are taken as those that keep to them.
  */
-export function matchesFilter(row: Row, filter: Filter | undefined, holds?: Holds): boolean {
+export function matchesFilter(row: Row, filter: Filter | undefined, holds?: Holds, fields?: readonly Field[]): boolean {
   if (!filter || !filter.rules.length) return true;
-  const each = (one: Rule | Filter | OwnRule) => (isFilter(one) ? matchesFilter(row, one, holds) : isOwnRule(one) ? (holds?.(row, one) ?? true) : keeps(row[one.field] ?? null, one));
+  const each = (one: Rule | Filter | OwnRule) => (isFilter(one) ? matchesFilter(row, one, holds, fields) : isOwnRule(one) ? (holds?.(row, one) ?? true) : rowKeeps(row, one, fields));
   return filter.join === 'all' ? filter.rules.every(each) : filter.rules.some(each);
 }
 
@@ -141,14 +151,19 @@ export function searched(row: Row, words: string): boolean {
 }
 
 /** The rows in a view's sorts' order, each sort after the one before, empty cells last; ties keep their order. */
-export function sortRows<T extends { row: Row }>(rows: readonly T[], sorts: readonly Sort[] | undefined): T[] {
+export function sortRows<T extends { row: Row }>(rows: readonly T[], sorts: readonly Sort[] | undefined, fields?: readonly Field[]): T[] {
   if (!sorts?.length) return [...rows];
+  const durations = new Set(fields?.filter((field) => field.kind === 'duration').map((field) => field.id));
+  const sortable = (row: Row, field: string) => {
+    const value = row[field] ?? null;
+    return Number.isNaN(value) || (durations.has(field) && !Number.isFinite(value)) ? null : value;
+  };
   return rows
     .map((one, i) => ({ one, i }))
     .sort((a, b) => {
       for (const sort of sorts) {
-        const x = a.one.row[sort.field] ?? null;
-        const y = b.one.row[sort.field] ?? null;
+        const x = sortable(a.one.row, sort.field);
+        const y = sortable(b.one.row, sort.field);
         if (empty(x) !== empty(y)) return empty(x) ? 1 : -1;
         const by = typeof x === 'number' && typeof y === 'number' ? x - y : text(x).localeCompare(text(y), undefined, { numeric: true });
         if (by) return sort.dir === 'up' ? by : -by;
@@ -167,10 +182,13 @@ export type Shown = { at: number; row: Row } | { band: string; count: number };
  * says each row's group (`bandBy`, moonglass-105: a gallery's groups the app's, as Mythwright's mockups by the page each
  * is of), the bands are the app's, in the order the rows are given.
  */
-export function viewedRows(rows: readonly Row[], view: View, words = '', bandBy?: (row: Row) => string, holds?: Holds): Shown[] {
-  const kept = rows.map((row, at) => ({ at, row })).filter(({ row }) => matchesFilter(row, view.filter, holds) && searched(row, words));
-  const sorted = sortRows(kept, view.sorts);
-  const by = view.group ? (row: Row) => text(row[view.group!] ?? null) : bandBy;
+export function viewedRows(rows: readonly Row[], view: View, words = '', bandBy?: (row: Row) => string, holds?: Holds, fields?: readonly Field[]): Shown[] {
+  const kept = rows.map((row, at) => ({ at, row })).filter(({ row }) => matchesFilter(row, view.filter, holds, fields) && searched(row, words));
+  const sorted = sortRows(kept, view.sorts, fields);
+  const group = view.group;
+  const field = group && fields?.find((one) => one.id === group);
+  const by = !group ? bandBy : (row: Row) =>
+    field && field.kind === 'duration' ? shownCell(field, row[group]) : text(row[group] ?? null);
   if (!by) return sorted;
   const bands = new Map<string, { at: number; row: Row }[]>();
   for (const one of sorted) {
@@ -215,7 +233,8 @@ export function ruleSaid(rule: Rule, fields: readonly Field[]): string {
   const field = fields.find((one) => one.id === rule.field);
   const name = field?.name ?? rule.field;
   // A way the kit does not know may have several values.
-  const value: unknown = rule.value;
+  const value: unknown = field?.kind === 'duration' && rule.value && Number.isFinite(Number(rule.value))
+    ? shownCell(field, Number(rule.value)) : rule.value;
   return rule.op === 'is empty' || rule.op === 'is not empty' ? `${name} ${waySaid(rule.op, field)}` : `${name} ${rule.op} ${Array.isArray(value) ? value.join(', ') : (value ?? '')}`.trim();
 }
 
@@ -279,7 +298,7 @@ export function viewedSource(source: TableSource, view: View, words = '', bandBy
   let shown: Shown[] | null = null;
   // Each row's number among the rows of data, bands not counted.
   let numbers: (number | null)[] | null = null;
-  const now = () => (shown ??= viewedRows(source.read(0, source.count()), view, words, bandBy, source.holds && ((row, rule) => source.holds!(row, rule))));
+  const now = () => (shown ??= viewedRows(source.read(0, source.count()), view, words, bandBy, source.holds && ((row, rule) => source.holds!(row, rule)), source.fields));
   // The number of headings before a row is its place less its data number.
   const starts: number[] = [];
   const numbered = () => {
@@ -318,11 +337,11 @@ export function viewedSource(source: TableSource, view: View, words = '', bandBy
     numberAt: (index) => numbered()[index] ?? null,
     colourAt: (index) => {
       const one = now()[index];
-      return one && !('band' in one) ? colourOf(one.row, view.colours) : null;
+      return one && !('band' in one) ? colourOf(one.row, view.colours, source.fields) : null;
     },
     cellColourAt: (index, field) => {
       const one = now()[index];
-      return one && !('band' in one) ? cellColourOf(one.row, field, view.colours) : null;
+      return one && !('band' in one) ? cellColourOf(one.row, field, view.colours, source.fields) : null;
     },
     shown: () => now(),
     rows: () => now().filter((one) => !('band' in one)).length,

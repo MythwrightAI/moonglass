@@ -177,11 +177,11 @@ export function pagedView(ask: PagedViewAsk): PagedView {
     sourceAt: (index) => row(index)?.at ?? null,
     colourAt: (index) => {
       const one = row(index);
-      return one ? colourOf(one.row, ask.view.colours) : null;
+      return one ? colourOf(one.row, ask.view.colours, ask.fields) : null;
     },
     cellColourAt: (index, field) => {
       const one = row(index);
-      return one ? cellColourOf(one.row, field, ask.view.colours) : null;
+      return one ? cellColourOf(one.row, field, ask.view.colours, ask.fields) : null;
     },
     // Only what has come: a view the server shows is never had whole on the page.
     shown: (): readonly Shown[] => [],

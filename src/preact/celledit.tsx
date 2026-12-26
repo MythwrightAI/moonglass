@@ -3,8 +3,12 @@
 // with each is the table's. The caret leaving it keeps what was written, as Mythwright's cells do.
 
 import { useLayoutEffect, useRef } from 'preact/hooks';
-import type { Field } from '../core/windowed.ts';
+import { editText, shownCell } from '../core/cells.ts';
+import type { Cell, Field } from '../core/windowed.ts';
 import { TagSelect } from './tagselect.tsx';
+
+export const initialText = (field: Field, value: Cell | undefined) =>
+  field.kind === 'duration' ? shownCell(field, value) : editText(value);
 
 export interface CellEditProps {
   field: Field;

@@ -40,6 +40,8 @@ It runs:
 The browser is checked apart, since it needs one: `./serve`, then `node test/frames.mjs` (frames, tiers, keys,
 navigation, the three.js view at rest), `node test/cells.mjs` (the demo's Parts table edited by the keys; switches in a row in grid iron, dark and light, turned at once by a press and
 by Space, refused and put back, no row opened, one that may not be turned faint; the shots `cell-switches` and `cell-switches-light`),
+`node test/duration.mjs` (duration cells, sorting and totals, a filter and its chip, Esc back to the chip, a group
+keeping its exact length, a colour rule and invalid lengths refused),
 `node test/extensions.mjs` (an extension turned on, a file opened and saved
 through it, against a stand-in, with every request off the machine refused), `node test/effects.mjs` (the GPU
 primitives on WebGPU, WebGL2 and the 2D canvas: the rung and its reason, the effect chain's pixel table on each, a
@@ -675,7 +677,7 @@ a page to the dock's edges, and the Inbox's count gone once read; the shots `fra
 `node test/desktop.mjs` (the frame's desktop chrome as the desktop window frames the demo: nothing in a browser, the
 top claimed, the three buttons flush with the corner and no Tab stops, the palette's commands for them, drag regions, edges, maximised, macOS's room kept; and what the window adds to the page: links handed outside by a press alone, full screen and a file saved said, with the folder the person chose or that it stayed in Downloads) and
 `node test/shots.mjs` (the tabs in every look and the starter, into `docs/shots/`; look at them, and commit them).
-All two hundred and thirty-one use `src/check/browser.mjs`.
+All two hundred and thirty-two use `src/check/browser.mjs`.
 
 **Shots are held to baselines** (0026): every shot a check takes is compared with its baseline in
 `docs/shots/baseline/` as a person sees it (anti-aliasing forgiven, canvases and running figures hidden), and the

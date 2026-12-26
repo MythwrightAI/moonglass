@@ -7,9 +7,10 @@ import type { SaysStands } from './stands.ts';
 import type { Op, OwnRule, View, ViewedSource } from './views.ts';
 
 /** What a column holds, which is how it is shown and what it is edited with (`cells.ts`). */
+/** A `duration` is a length displayed and edited in compact units. */
 /** A `time` is a moment (milliseconds, or a time written ISO's way), shown as how long ago and never typed (`moments.ts`). */
 /** A `link` names rows of another table by their ids, written apart by commas, each drawn by its title (gap 208). */
-export type FieldKind = 'text' | 'number' | 'choice' | 'checkbox' | 'date' | 'time' | 'link';
+export type FieldKind = 'text' | 'number' | 'duration' | 'choice' | 'checkbox' | 'date' | 'time' | 'link';
 
 export interface Field {
   id: string;
@@ -22,6 +23,8 @@ export interface Field {
   compact?: number;
   /** `text` where none is said. */
   kind?: FieldKind;
+  /** The unit of numbers kept by a duration column and typed without a suffix. Defaults to milliseconds. */
+  unit?: 'ms' | 's' | 'min';
   /** Whether a person may change its cells, where the source takes changes (`change`); not where none is said. */
   editable?: boolean;
   /** The browser's own spell check as its cells are written in; off until an app asks for it (moonglass-220). */
