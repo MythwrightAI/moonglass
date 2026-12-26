@@ -33,6 +33,31 @@ export function holds(commit) {
   }
 }
 
+/** Where a version was begun, in what git log says of package.json: the commits that wrote it there, the oldest first. */
+export function begunIn(log, version) {
+  const out = [];
+  let commit = null;
+  for (const line of log.split('\n')) {
+    commit = /^commit:(\S+)$/.exec(line)?.[1] ?? commit;
+    if (/^\+\s*"version":\s*"([^"]+)"/.exec(line)?.[1] === version) out.push(commit);
+  }
+  return out;
+}
+
+/**
+ * The commit an app is counted from where somebody says it by hand: a commit, or a version. Many commits say one version, so a version
+ * is counted from its first: what came later under it is listed too, and nothing is left out. Its commit, or why there is none.
+ */
+export function saidByHand(words) {
+  if (!words || words.startsWith('-')) return { why: 'Say the version after --from, as --from 0.341.0' };
+  if (!/^\d+\.\d+\.\d+$/.test(words)) return holds(words) ? { commit: git(['rev-parse', `${words}^{commit}`]).trim() } : { why: `${words} is no version, as 0.341.0 is, and no commit of this repository` };
+  // The history as it was joined, a merge by what it brought: a branch's own numbers are not this history's.
+  const begun = begunIn(git(['log', '--first-parent', '-m', '--reverse', '--format=commit:%H', '-p', '-U0', 'HEAD', '--', ':/package.json']), words);
+  if (!begun.length) return { why: `No commit in this repository's history says ${words}: say the commit itself after --from` };
+  if (begun.length > 1) return { why: `${words} was begun more than once, at ${begun.map((one) => one.slice(0, 7)).join(' and ')}: say which after --from` };
+  return { commit: begun[0], first: true };
+}
+
 const FOLDER = join(import.meta.dirname, '../updates');
 
 /**

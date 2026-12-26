@@ -101,6 +101,45 @@ test('an unavailable app commit leaves the amount of work unknown', () => {
   }
 });
 
+test('an app whose record names no commit is told so in one sentence, and is looked through from a version said by hand', () => {
+  writeFileSync(join(app, 'tsconfig.json'), config);
+  writeFileSync(join(app, 'ui/pages/main.ts'), "export * from '../../../moonglass/src/core/emoji.ts';\n\n// mg-written-body\n");
+  const run = (...args: string[]) => {
+    const ran = spawnSync(process.execPath, [script, ...args], { encoding: 'utf8' });
+    return { status: ran.status, out: ran.stdout, said: () => JSON.parse(ran.stdout) };
+  };
+  writeFileSync(join(app, 'checked-with.toml'), 'moonglass = "0.269.0"');
+  const bare = run(app);
+  assert.equal(bare.status, 2);
+  assert.equal(bare.out, 'Its checked-with.toml names no moon glass commit: say the version it was last checked with by hand, as --from 0.269.0\nThe remaining work is unknown.\n');
+  // Before the app's folder or after it, with the record and with none.
+  const from = run(app, '--from', '0.269.0', '--to', '26570a4', '--json');
+  assert.equal(from.status, 1);
+  const { from: began, left, unsettled, changes } = from.said();
+  assert.deepEqual([began.version, began.first, left, unsettled], ['0.269.0', true, 1, []]);
+  assert.deepEqual([changes[0].id, changes[0].places[0].line], ['written-body-gone', 3]);
+  rmSync(join(app, 'checked-with.toml'));
+  const none = run('--from', '0.269.0', '--to', '26570a4', app);
+  assert.equal(none.status, 1);
+  assert.match(none.out, /^From 0\.269\.0 \([0-9a-f]{7}, the first commit of that version, so what came later under it is listed too\) to 26570a4\n/);
+  assert.match(run(app).out, /no checked-with\.toml: .*--from 0\.252\.0/);
+  // A commit goes before what the record says, and is no first commit of anything.
+  writeFileSync(join(app, 'checked-with.toml'), 'moonglass = "0.202.0"\ncommit = "nowhere"');
+  const commit = run(app, '--from', 'c52016c', '--to', '26570a4', '--json').said();
+  assert.deepEqual([commit.from.version, commit.from.first, commit.unsettled], ['0.269.0', undefined, []]);
+  for (const [said, why] of [['0.269.99', /No commit in this repository's history says 0\.269\.99/], ['0.269', /0\.269 is no version, as 0\.341\.0 is, and no commit/], ['--json', /Say the version after --from/]] as const) {
+    const ran = run(app, '--from', said);
+    assert.equal(ran.status, 2, said);
+    assert.match(ran.out, why);
+  }
+});
+
+test('a version begun more than once is not guessed at', async () => {
+  const { begunIn } = await import(new URL('../scripts/updates.mjs', import.meta.url).href) as { begunIn(log: string, version: string): string[] };
+  const log = ['commit:aaa', '+  "version": "0.1.0",', 'commit:bbb', '-  "version": "0.1.0",', '+  "version": "0.2.0",', 'commit:ccc', '+  "version": "0.1.0",'].join('\n');
+  assert.deepEqual([begunIn(log, '0.1.0'), begunIn(log, '0.2.0'), begunIn(log, '0.3.0')], [['aaa', 'ccc'], ['bbb'], []]);
+});
+
 interface Finding {
   file: string;
   line: number;
@@ -284,9 +323,13 @@ const base = { shown: [], fields: [], title: undefined, label: 'Cars' };
     ['tsconfig.json', JSON.stringify({ compilerOptions: { ...JSON.parse(config).compilerOptions, jsx: 'preserve' } })],
     ...Object.entries(examples).map(([file, code]) => [file, head + code] as const),
   ]);
+  return cardFindings(lines, parse);
+}
+
+async function cardFindings(lines: Files, parse?: () => never) {
   const result = await update.look(app, { lines, parse, mended: new Set([cardKey, cardList]) }) as {
     unsettled: string[];
-    changes: { id: string; places: (Finding & { who: string })[] }[];
+    changes: { id: string; places: (Finding & { who: string; why?: string })[] }[];
   };
   return { unsettled: result.unsettled, places: (id: string) => result.changes.find(change => change.id === id)!.places };
 }
@@ -313,8 +356,42 @@ test('a JSX spread allows whitespace and comments but a string is no spread', as
 
 test('props outside a tag are reviewed when another statement in the file mentions the option', async () => {
   const code = 'export const props: CardsProps = base;';
-  const { places } = await inspectCards({ 'picked.tsx': code + '\nexport const handlers = { onPick: () => {} };', 'quiet.tsx': code });
+  const { places } = await inspectCards({ 'picked.tsx': code + '\nexport const handlers = { onPick: () => {} };' });
   assert.deepEqual(places(cardKey).map(one => [one.file, one.who]), [['picked.tsx', 'person']]);
+});
+
+test('props outside a tag are quiet if the app never names the option', async () => {
+  const { places } = await inspectCards({ 'quiet.tsx': 'export const props: CardsProps = base;' });
+  assert.deepEqual(places(cardKey), []);
+});
+
+test('props outside a tag are reviewed when another module supplies the option on the tag', async () => {
+  const { places, unsettled } = await inspectCards({
+    'props.ts': "export const props: CardsProps = { shown: [], fields: [], title: undefined, label: 'Cars' };",
+    'view.tsx': "import { props } from './props.ts'; export const a = <Cards {...props} onPick={() => {}} />;",
+    'quiet.tsx': plainCards,
+  });
+  assert.deepEqual(unsettled, []);
+  assert.deepEqual(places(cardKey).map(({ file, who, why }) => [file, who, why]),
+    [['props.ts', 'person', 'the option may be supplied separately']]);
+});
+
+test('props outside a tag ignore the vendored kit and non-code files', async () => {
+  const lines = new Map([
+    ['checked-with.toml', 'commit = "8843f56"\nmoonglass = "0.252.0"\nat = "vendor/kit"\n# onPick'],
+    ['tsconfig.json', JSON.stringify({ compilerOptions: { ...JSON.parse(config).compilerOptions, jsx: 'preserve' } })],
+    ['props.ts', `import type { CardsProps } from './vendor/kit/src/preact/gallery.tsx';
+export const props: CardsProps = { shown: [], fields: [], title: undefined, label: 'Cars' };`],
+    ['vendor/kit/src/other.ts', 'export const onPick = true;'],
+    ['style.css', '.onPick {}'],
+    ['data.json', '{"onPick": true}'],
+    ['index.html', '<p>onPick</p>'],
+  ]);
+  const quiet = await cardFindings(lines);
+  assert.deepEqual(quiet.unsettled, []);
+  assert.deepEqual(quiet.places(cardKey), []);
+  lines.set('vendor/kit-extra/handlers.cjs', 'exports.onPick = () => {};');
+  assert.deepEqual((await cardFindings(lines)).places(cardKey).map(one => one.file), ['props.ts']);
 });
 
 test('props outside a tag that take in others are reviewed, though the option is named in no line of the file', async () => {

@@ -6,6 +6,7 @@ program reads them, so that an app is brought to a newer moon glass by one comma
 ```sh
 node scripts/updates.mjs 0.252.0       # what an app on that version has to hear of, in words
 node scripts/update.mjs ../my-app      # the same, looked for in the app: each place by its file and line
+node scripts/update.mjs ../my-app --from 0.341.0   # the same, from a version said by hand
 node scripts/update.mjs --kept         # every note run on the lines kept for it, as ./check does
 ```
 
@@ -20,6 +21,10 @@ the command looks for a `moonglass/*` path mapping or relative imports from that
 in a separate temporary folder. Use `--to <commit>` for a specific target and `--json` for a program.
 Exit 0 means all known work is settled, 1 means work remains and 2 means the answer is incomplete. If the app's
 commit is unavailable, the JSON count `left` is `null`.
+
+An app whose record names no commit is told so, and its version is said by hand with `--from`. Many commits say one version, so it
+is counted from the first of them in this repository's history: what came later under that number is listed too, and nothing is
+left out. `--from` takes a commit as well, and goes before what the record says.
 
 ## The envelope, which every part of the factory writes alike
 
@@ -41,9 +46,13 @@ place in an app. `about.json` names the oldest version the notes begin at.
 
 | Field | What it says |
 |---|---|
-| `find` | `require`: an option made required for the search, so that the compiler names each use without it. `refuse`: an option or a function taken away for the search. `paths`: a name in another file now. `itself`: the compiler says it with nothing done. `words`: text no compiler sees, `in` these kinds of file. `whole`: of the app as a whole. `with`: only where one of these is written beside it |
+| `find` | `require`: an option made required for the search, so that the compiler names each use without it. `refuse`: an option or a function taken away for the search. `paths`: a name in another file now. `itself`: the compiler says it with nothing done. `words`: text no compiler sees, `in` these kinds of file. `whole`: of the app as a whole. `with`: check for a related option as described below |
 | `edit` | The line to add, or the path or words to change |
 | `keep` | For a choice or a look, the line that keeps the old one |
+
+For `with`, a JSX tag is checked for the option or a spread on that tag alone. For props written separately,
+the command lists the place for review if its statement takes in other props or any of the app's TypeScript
+or JavaScript files mentions the option. Files inside the app's copy of moon glass do not count.
 
 Each option asked for has a compile of its own, since two asked for at once give one complaint for both.
 

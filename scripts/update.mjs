@@ -2,6 +2,7 @@
 //
 //   node scripts/update.mjs <the app's folder>               from the commit its checked-with.toml names to the source as it stands here
 //   node scripts/update.mjs <the app's folder> --to <commit> to a commit
+//   node scripts/update.mjs <the app's folder> --from 0.341.0 from a version said by hand, or a commit, where the app's record names none
 //   node scripts/update.mjs <the app's folder> --json        the same for a program
 //   node scripts/update.mjs --kept                           every note run on the lines kept for it (the gate)
 //
@@ -26,9 +27,10 @@ import { availableParallelism, tmpdir } from 'node:os';
 import { dirname, join, relative, resolve, sep } from 'node:path';
 import { MODULES, sourceOf } from './options.mjs';
 import { syntaxOf } from './syntax.mjs';
-import { aboutUpdates, asksOf, askedSource, byVersion, faultsOf, git, holds, lineOf, readUpdates, targetOf, understood, updatesFor } from './updates.mjs';
+import { aboutUpdates, asksOf, askedSource, byVersion, faultsOf, git, holds, lineOf, readUpdates, saidByHand, targetOf, understood, updatesFor } from './updates.mjs';
 
-const KINDS_READ = /\.(tsx?|[mc]ts|[mc]js|jsx?|css|json|toml|html)$/;
+const CODE = /\.[cm]?[jt]sx?$/;
+const OTHER = /\.(css|json|toml|html)$/;
 const LEFT_OUT = ['.git', 'node_modules', 'target', 'dist'];
 // Each compile on one thread, which takes some hundreds of megabytes.
 const AT_ONCE = Math.max(1, Math.min(8, availableParallelism() - 1));
@@ -40,7 +42,7 @@ function filesOf(folder, at = folder, out = new Map()) {
     if (LEFT_OUT.includes(name)) continue;
     const about = statSync(path, { throwIfNoEntry: false });
     if (about?.isDirectory()) filesOf(folder, path, out);
-    else if (about && KINDS_READ.test(name) && about.size < 2e6) out.set(relative(folder, path), readFileSync(path, 'utf8'));
+    else if (about && (CODE.test(name) || OTHER.test(name)) && about.size < 2e6) out.set(relative(folder, path), readFileSync(path, 'utf8'));
   }
   return out;
 }
@@ -69,7 +71,7 @@ function placeOf(record, files) {
   const chosen = record.at ?? /"moonglass\/\*"\s*:\s*\[\s*"([^"]*)\/src\/\*"/.exec(files.get('tsconfig.json') ?? '')?.[1];
   if (chosen !== undefined) return chosen.replace(/^\.\//, '').replace(/\/$/, '');
   for (const [file, text] of files) {
-    if (!/\.[cm]?[jt]sx?$/.test(file)) continue;
+    if (!CODE.test(file)) continue;
     for (const match of text.matchAll(/\b(?:from\s*|import\s*(?:\(\s*)?|require\s*\(\s*)['"](\.{1,2}\/[^'"\n]+)['"]/g)) {
       if (join(dirname(file), match[1]).startsWith(join('..', 'moonglass', 'src') + sep)) return '../moonglass';
     }
@@ -246,17 +248,20 @@ function marksOf(id, files, places) {
 }
 
 /** Looks an app through: what each change finds in it, what was settled, and what cannot be said. */
-export async function look(folder, { to = null, lines = null, mended = null, parse = syntaxOf } = {}) {
+export async function look(folder, { to = null, by = null, lines = null, mended = null, parse = syntaxOf } = {}) {
   const app = resolve(folder);
   const files = lines ?? filesOf(app);
   const unsettled = [];
   const not = (why) => ({ from: null, to, changes: [], taken: [], unsettled: [why] });
-  if (!files.has('checked-with.toml')) return not('There is no checked-with.toml: write the version and the commit of moon glass the app was last checked with, as moonglass = "0.252.0" and commit = "8843f56"');
-  const record = readRecord(files.get('checked-with.toml'));
-  if (!record.commit || !holds(record.commit)) return not(`Its checked-with.toml names ${record.commit ? `the commit ${record.commit}, which is not in this repository` : 'no commit'}: a version alone cannot distinguish commits that share it.`);
+  if (by === null && !files.has('checked-with.toml')) return not('There is no checked-with.toml: write the version and the commit of moon glass the app was last checked with, as moonglass = "0.252.0" and commit = "8843f56", or say the version by hand, as --from 0.252.0');
+  const record = readRecord(files.get('checked-with.toml') ?? '');
+  const hand = by === null ? null : saidByHand(by);
+  if (hand?.why) return not(hand.why);
+  if (hand) record.commit = hand.commit;
+  else if (!record.commit || !holds(record.commit)) return not(`Its checked-with.toml names ${record.commit ? `the commit ${record.commit}, which is not in this repository` : 'no moon glass commit'}: say the version it was last checked with by hand, as --from ${record.moonglass ?? '0.341.0'}`);
   if (to && !holds(to)) return not(`${to} is no commit of this repository`);
   const version = JSON.parse(git(['show', `${record.commit}:package.json`])).version;
-  if (record.moonglass !== version) unsettled.push(`Its checked-with.toml says ${record.moonglass ?? 'no version'}, and its commit is ${version}`);
+  if (!hand && record.moonglass !== version) unsettled.push(`Its checked-with.toml says ${record.moonglass ?? 'no version'}, and its commit is ${version}`);
   const { oldest } = aboutUpdates();
   if (byVersion(version, oldest.version) < 0) unsettled.push(`It is on ${version}, and the notes begin at ${oldest.version}: what changed before that is in CHANGELOG.md alone`);
   const place = placeOf(record, files);
@@ -307,7 +312,7 @@ export async function look(folder, { to = null, lines = null, mended = null, par
   // Where they cannot be, every place is shown and every complaint said.
   const saying = new Set([...now.said, ...answers.flatMap((one) => one.said ?? []).filter((one) => !known.has(keyOf(one)))].map((one) => one.file));
   const beside = changes.flatMap(({ typescript: { find } }) => (find.with && find.words) || []);
-  const toParse = new Map([...files].filter(([file, text]) => /\.[cm]?[jt]sx?$/.test(file) && (saying.has(file) || beside.some((word) => text.includes(word)))));
+  const toParse = new Map([...files].filter(([file, text]) => CODE.test(file) && (saying.has(file) || beside.some((word) => text.includes(word)))));
   let syntax = new Map();
   try {
     if (toParse.size) syntax = parse(toParse);
@@ -334,6 +339,18 @@ export async function look(folder, { to = null, lines = null, mended = null, par
     const text = files.get(given.file) ?? '';
     const [from, at] = [offsetOf(text, given), offsetOf(text, place)];
     return (syntax.get(given.file)?.values ?? []).some((one) => one.name === option && one.at === from && one.start <= at && at < one.end);
+  };
+  // A different module may supply an option to props declared outside a tag.
+  // Cache both hits and misses for this app, excluding its own copy of the kit.
+  const kitFolder = join(place) + sep;
+  const mentions = new Map();
+  const appMentions = (word) => {
+    if (!mentions.has(word)) {
+      const found = files.entries().some(([file, text]) =>
+        CODE.test(file) && !file.startsWith(kitFolder) && !positions(text, word).next().done);
+      mentions.set(word, found);
+    }
+    return mentions.get(word);
   };
   const found = changes.map((change) => {
     const { find } = change.typescript;
@@ -375,9 +392,8 @@ export async function look(folder, { to = null, lines = null, mended = null, par
       if (!find.with) return true;
       const tag = tagAt(one);
       if (!syntax.has(one.file) || (tag ? tag.spread : takesIn(one))) return true;
-      // A props object can acquire the option in a different statement.
-      const text = files.get(one.file);
-      const written = tag ? text.slice(tag.start, tag.end) : text;
+      if (!tag) return find.with.some(appMentions);
+      const written = files.get(one.file).slice(tag.start, tag.end);
       return find.with.some((each) => !positions(written, each).next().done);
     });
     const marks = marksOf(change.id, files, shows);
@@ -400,7 +416,7 @@ export async function look(folder, { to = null, lines = null, mended = null, par
     };
   });
   for (const one of plain) if (!explained.has(keyOf(one))) unsettled.push(`The compiler says something no note explains at ${one.file}:${one.line}: ${one.text.slice(0, 160)}`);
-  return { from: { version, commit: record.commit }, to: to ?? 'the source as it stands here', changes: found, unsettled: [...new Set(unsettled)] };
+  return { from: { version, commit: record.commit, ...(hand?.first ? { first: true } : {}) }, to: to ?? 'the source as it stands here', changes: found, unsettled: [...new Set(unsettled)] };
 }
 
 /** What is left of it: a place nobody settled, of a change that was not withdrawn and is more than a look; a choice for the whole app is one. */
@@ -419,7 +435,7 @@ export function report(said) {
   const part = (head, list) => list.length && out.push(head, ...list.map(about), '');
   const live = said.changes.filter((one) => !one.over);
   const there = live.filter((one) => one.places.length || one.whole);
-  if (said.from) out.push(`From ${said.from.version} (${said.from.commit.slice(0, 7)}) to ${said.to}`, '');
+  if (said.from) out.push(`From ${said.from.version} (${said.from.commit.slice(0, 7)}${said.from.first ? ', the first commit of that version, so what came later under it is listed too' : ''}) to ${said.to}`, '');
   part('To change or to look at:', there.filter((one) => !['looks', 'choice'].includes(one.kind)));
   part('To choose, the new or the old:', there.filter((one) => one.kind === 'choice' && one.settled === undefined));
   if (settled.length) out.push('Chosen:', ...settled.map((one) => `  ${one.version}  ${one.says}\n      ${one.settled}`), '');
@@ -475,12 +491,12 @@ if (process.argv[1] === import.meta.filename) {
     console.log(faults.length ? `${faults.length} faults` : `pass ${count} kept lines found by their notes and no other, ${mended} mended by their lines`);
     process.exit(faults.length ? 1 : 0);
   }
-  const folder = words.find((one) => !one.startsWith('--') && one !== after('--to'));
+  const folder = words.find((one, at) => !one.startsWith('--') && !['--to', '--from'].includes(words[at - 1]));
   if (!folder || !existsSync(folder)) {
     console.error('Say which app to look at: node scripts/update.mjs ../my-app');
     process.exit(2);
   }
-  const said = await look(folder, { to: after('--to') });
+  const said = await look(folder, { to: after('--to'), by: words.includes('--from') ? (after('--from') ?? '') : null });
   console.log(words.includes('--json') ? JSON.stringify({ ...said, left: said.from ? leftOf(said).length : null }, null, 2) : report(said));
   process.exit(said.unsettled.length ? 2 : leftOf(said).length ? 1 : 0);
 }

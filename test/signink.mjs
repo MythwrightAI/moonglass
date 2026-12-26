@@ -66,3 +66,70 @@ export function offsets(boxes, before, after, scale = 1) {
     return { ...box, dx:(l+r+1)/(2*scale)-left-width/2, dy:(t+b+1)/(2*scale)-top-height/2 };
   });
 }
+
+// Wait only for pictures that can paint in the viewport. A lazy image in a
+// clipped scroll area may never start, even with its box inside the window.
+export async function picturesReady() {
+  const candidates = new Map();
+  for (const el of document.querySelectorAll('*')) {
+    const background = getComputedStyle(el).backgroundImage;
+    if (!(el instanceof HTMLImageElement) && !background.includes('url(')) continue;
+    if (el.checkVisibility({ visibilityProperty: true, opacityProperty: true })) candidates.set(el, background);
+  }
+  if (!candidates.size) return;
+  const visible = await new Promise(resolve => {
+    const observer = new IntersectionObserver(entries => {
+      observer.disconnect();
+      resolve(entries.filter(e => e.intersectionRatio > 0 && e.boundingClientRect.width && e.boundingClientRect.height));
+    });
+    for (const el of candidates.keys()) observer.observe(el);
+  });
+  const pending = new Set();
+  const backgrounds = new Set();
+  async function ready(img) {
+    pending.add(img);
+    if (!img.complete) await new Promise(resolve => {
+      function done() {
+        img.removeEventListener('load', done);
+        img.removeEventListener('error', done);
+        resolve();
+      }
+      img.addEventListener('load', done);
+      img.addEventListener('error', done);
+    });
+    await img.decode().catch(() => {});
+    pending.delete(img);
+  }
+  const waits = [];
+  for (const { target } of visible) {
+    if (target instanceof HTMLImageElement) waits.push(ready(target));
+    for (const [, url] of candidates.get(target).matchAll(/url\("([^"]+)"\)/g)) backgrounds.add(url);
+  }
+  for (const url of backgrounds) {
+    const img = new Image();
+    img.src = url;
+    waits.push(ready(img));
+  }
+  let timer;
+  try {
+    await Promise.race([Promise.all(waits), new Promise((_, reject) => {
+      timer = setTimeout(() => {
+        const names = [...pending].map(img => img.currentSrc || img.src || img.outerHTML);
+        reject(Error('Pictures still pending after 5 s: ' + names.join(', ')));
+      }, 5000);
+    })]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+// Outside the buttons a clock or a playing canvas may change freely.
+export function changed(box, before, again) {
+  const { left, top, width, height } = box;
+  for (let y = Math.round(top); y < Math.round(top + height); y++) {
+    const start = 4 * (y * before.width + Math.round(left));
+    const end = 4 * (y * before.width + Math.round(left + width));
+    for (let i = start; i < end; i++) if (before.data[i] !== again.data[i]) return true;
+  }
+  return false;
+}

@@ -2,7 +2,7 @@
 // hover-only controls, against their button boxes. Keep both axes under 1 CSS px.
 import { launch, reporter, viewOpened } from '../src/check/browser.mjs';
 import { readPng } from '../src/check/png.mjs';
-import { signs, restore, offsets } from './signink.mjs';
+import { signs, restore, offsets, picturesReady, changed } from './signink.mjs';
 
 const address = process.argv[2] ?? 'http://127.0.0.1:7791';
 const { said, end } = reporter();
@@ -13,26 +13,31 @@ const error = row => Math.max(Math.abs(row.dx), Math.abs(row.dy));
 try {
   const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, colorScheme: 'dark', reducedMotion: 'reduce' });
   const shot = async () => readPng(await page.screenshot({ animations: 'disabled', caret: 'hide' }));
-  async function measure() {
+  async function measure(where) {
     await page.evaluate(() => document.fonts.ready.then(() => true));
     // A page in a frame loads after the view it is in, and what is under it moves: what moved meanwhile is measured again.
     for (let turn = 0; ; turn += 1) {
       try {
+        await page.evaluate(picturesReady);
         const boxes = await page.evaluate(signs);
         if (!boxes.length) return [];
         const before = await shot();
         await page.evaluate(() => document.documentElement.setAttribute('data-check-hidden', ''));
         const after = await shot();
         await page.evaluate(restore);
-        const still = JSON.stringify(await page.evaluate(signs)) === JSON.stringify(boxes);
-        if (still || turn === 9) return offsets(boxes, before, after);
+        const current = await page.evaluate(signs);
+        const again = await shot();
+        const moved = boxes.find((box, i) =>
+          JSON.stringify(box) !== JSON.stringify(current[i]) || changed(box, before, again)) ?? current[boxes.length];
+        if (!moved) return offsets(boxes, before, after);
+        if (turn === 9) throw Error(where + ' did not settle in 10 turns: ' + moved.kind + ' ' + moved.name);
       } finally {
         await page.evaluate(restore);
       }
     }
   }
   async function check(where) {
-    const rows = await measure();
+    const rows = await measure(where);
     if (process.env.SIGN_LOG) for (const row of rows) console.log(JSON.stringify({ where, ...row }));
     for (const row of rows) {
       const key = row.kind + ' ' + row.name;
@@ -59,7 +64,7 @@ try {
       await page.locator('.mg-tabsblock-add').first().hover();
       tab = (await check(id)).find(isAdd);
       const shift = await page.addStyleTag({ content: '.mg-tabsblock-add { box-sizing: border-box !important; padding-right: 14px !important; }' });
-      const shifted = (await measure()).find(isAdd);
+      const shifted = (await measure(id)).find(isAdd);
       if (process.env.SIGN_LOG) console.log(JSON.stringify({ where: "deliberate shift", ...shifted }));
       await shift.evaluate(el => el.remove());
       said(tab && shifted && Math.abs(shifted.dx - tab.dx + 7) < 1, 'detects a deliberate 7 px left shift of the tab +');

@@ -191,13 +191,30 @@ test('in 400 diagrams words that would be clear at their middle stand there, and
   assert.ok(still > 0 && moved > 0 && over > 0);
 });
 
-test('a large diagram is laid out in good time', () => {
-  const nodes = Array.from({ length: 60 }, (_, i) => ({ id: String(i), label: `Thing ${i}` }));
-  const edges = Array.from({ length: 120 }, (_, i) => ({ from: String(i % 24), to: String((i * 7 + 3) % 60), label: `says ${i}` }));
-  const began = process.cpuUsage().user;
-  layDiagram({ nodes, edges }, measure);
-  assert.ok((process.cpuUsage().user - began) / 1000 < 2000);
+/** The least processor time of a few turns, in ms: what else the machine is doing then counts for little. */
+function costs(diagrams: Diagram[]) {
+  return Math.min(...Array.from({ length: 5 }, () => {
+    const began = process.cpuUsage().user;
+    for (const one of diagrams) layDiagram(one, measure);
+    return (process.cpuUsage().user - began) / 1000;
+  }));
+}
+
+// The budget. As measured on 2026-12-26, both take 2 to 10 times what they take with no words, on a machine at rest and on a busy one alike:
+// that is what is held. The large one took 73 ms at rest and 709 with forty other programs at work, so its time is held only loosely.
+const large = (): Diagram => ({
+  nodes: Array.from({ length: 120 }, (_, i) => ({ id: String(i), label: `Thing ${i}` })),
+  edges: Array.from({ length: 229 }, (_, i) => ({ from: String(i < 119 ? (i * 7) % (i + 1) : (i * 13) % 120), to: String(i < 119 ? i + 1 : (i * 31 + 5) % 120), label: `says ${i}` })).filter(({ from, to }) => from !== to),
 });
+for (const [name, diagrams] of [['200 usual diagrams', samples()], ['a diagram of 120 things and 229 links', [large()]]] as const) {
+  test(`${name}: their words are placed within 15 times what the layout takes without them`, () => {
+    costs(diagrams as Diagram[]);
+    const words = costs(diagrams as Diagram[]);
+    const rest = costs(diagrams.map((one) => ({ ...one, edges: one.edges.map(({ from, to }) => ({ from, to })) })));
+    assert.ok(words < Math.max(rest, 4) * 15 && words < 3000, `${words.toFixed(1)} ms with words and ${rest.toFixed(1)} ms without`);
+    if (process.env.SAY_TIMES) console.log(`${name}: ${words.toFixed(1)} ms with words, ${rest.toFixed(1)} without`);
+  });
+}
 
 function margins(diagram: Diagram) {
   const { nodes, edges, width, height } = layDiagram(diagram, measure);
