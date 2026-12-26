@@ -8,6 +8,7 @@ function page(name = '') {
   let n = 0;
   const due = new Map<number, { at: number; run: (at: number) => void }>();
   const heard: ((event: { source: unknown; data: unknown }) => void)[] = [];
+  const resized: (typeof heard)[number][] = [];
   const said: { state: { playing: boolean; speed: number }; moves: boolean; params: unknown[]; values: Record<string, unknown> }[] = [];
   const parent = { postMessage: (one: (typeof said)[number]) => void said.push(one) };
   const put = (at: number, run: (at: number) => void) => (due.set((n += 1), { at, run }), n);
@@ -22,7 +23,7 @@ function page(name = '') {
     setInterval: () => 0,
     clearTimeout: (id: number) => void due.delete(id),
     clearInterval: () => {},
-    addEventListener: (what: string, run: (typeof heard)[number]) => void (what === 'message' && heard.push(run)),
+    addEventListener: (what: string, run: (typeof heard)[number]) => void ((what === 'message' ? heard : what === 'resize' ? resized : []).push(run)),
   };
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const its = w as any;
@@ -40,7 +41,8 @@ function page(name = '') {
     time = end;
   };
   const stranger = () => heard.forEach(one => one({ source: {}, data: { 'sim-word': 'sim', do: 'pause' } }));
-  return { its, ask, on, said, stranger, pending: () => due.size };
+  const resize = () => resized.forEach((one) => one({ source: null, data: null }));
+  return { its, ask, on, resize, said, stranger, pending: () => due.size };
 }
 
 /** A page that counts its frames and reads the time, as most do. */
@@ -187,4 +189,32 @@ test('the app word stays inside the script even when it contains markup', () => 
   const made = clocked('', '</script><script>alert(1)</script>');
   assert.equal(made.match(/<script>/g)?.length, 1);
   assert.equal(made.match(/<\/script>/g)?.length, 1);
+});
+
+test('held, a page given another size draws again, with no time gone by', () => {
+  const { ask, on, resize, count } = game();
+  on(320);
+  ask({ do: 'pause' });
+  ask({ do: 'step' });
+  const was = { ...count };
+  on(500);
+  assert.equal(count.frames, was.frames);
+  resize();
+  on(100);
+  assert.equal(count.frames, was.frames + 1);
+  assert.equal(count.at, was.at);
+  on(500);
+  assert.equal(count.frames, was.frames + 1, 'and rests again');
+});
+
+test('each named press calls the handler once and stores no setting', () => {
+  const { its, ask } = page();
+  const told: unknown[] = [];
+  const values = its.simControls([{ name: 'Boost', kind: 'press' }], (...one: unknown[]) => told.push(one));
+  ask({ do: 'press', name: 'Other' });
+  ask({ do: 'set', name: 'Boost', to: 3 });
+  ask({ do: 'press', name: 'Boost' });
+  ask({ do: 'press', name: 'Boost' });
+  assert.deepEqual(told, [['Boost', true], ['Boost', true]]);
+  assert.deepEqual(values, {});
 });

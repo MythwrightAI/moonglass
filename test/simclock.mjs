@@ -140,6 +140,106 @@ try {
   assert.equal(await bar.getByText('7×').count(), 1);
   assert.deepEqual(errors, []);
   console.log('Page with its own bridge keeps its answers and its running clock');
+  const picture = '<canvas width="400" height="200" style="background:linear-gradient(#163655,#287775)"></canvas>';
+  const help = 'Click on the field to land a probe. Use Boost to send it further towards the target.';
+  await show(`<!doctype html><style>body{background:#102030;color:white;font:18px sans-serif}main{max-width:400px;margin:auto}</style>
+    <main><strong>Score 42</strong>${picture}<button onclick="this.disabled=true">Launch</button><p>${help}</p></main>
+    <script>${loop}
+    simControls([{name:'Boost',kind:'press'}], name => window.action=name);
+    document.querySelector('canvas').onpointerdown = e => {
+      const r=e.target.getBoundingClientRect();
+      window.hit=[(e.clientX-r.left)*400/r.width,(e.clientY-r.top)*200/r.height];
+    };
+    </script>`);
+  const game = await frame();
+  await page.waitForSelector(".mg-framed-player[data-over]");
+  const canvas = game.locator('canvas');
+  const field = page.locator('iframe');
+  for (const full of [false, true]) {
+    if (full) {
+      await click('Full screen');
+      await page.waitForSelector(':fullscreen [aria-label="Pause"]');
+    }
+    const room = await field.boundingBox();
+    const box = await canvas.boundingBox();
+    assert.equal(room.height, full ? page.viewportSize().height : 320);
+    assert.equal(box.width, Math.min(room.width, room.height*2));
+    assert.equal(box.height, box.width/2);
+    const foot = page.locator('.mg-framed-player-foot');
+    const opacity = () => foot.evaluate(el => getComputedStyle(el).opacity);
+    for (const quiet of [false,true]) {
+      for (const x of [1,box.width/2,box.width-1]) for (const y of [1,box.height/2,box.height-1]) {
+        if (x===box.width/2 && y===box.height/2) continue;
+        await page.mouse.move(box.x+x,box.y+y);
+        await page.waitForFunction(q => document.querySelector('.mg-framed-player').hasAttribute('data-quiet')===q,quiet);
+        assert.equal(await opacity(),quiet?'0':'1');
+        await game.evaluate(() => window.hit=null);
+        await page.mouse.down();
+        await page.mouse.up();
+        const hit = await game.evaluate(() => window.hit);
+        assert.ok(hit && Math.abs(hit[0]-400*x/box.width)<1 && Math.abs(hit[1]-200*y/box.height)<1, JSON.stringify({hit,x,y,quiet,full}));
+      }
+    }
+    console.log('All four corners and edge midpoints, controls shown and hidden, full screen:',full);
+    if (full) {
+      await game.evaluate(() => {
+        window.hits=0;
+        window.onkeydown=e => { if (e.key==='h') window.hits++; };
+      });
+      await page.keyboard.press('h');
+      assert.equal(await game.evaluate(() => window.hits),1);
+      assert.equal(await game.evaluate(() => document.documentElement.hasAttribute('data-mg-hud')),true,'Game owns H');
+      await page.keyboard.press('F8');
+      await game.getByText(help).waitFor();
+      await page.waitForSelector('[data-page]',{state:'attached'});
+      await page.keyboard.press('F8');
+      await page.waitForSelector('[data-over]',{state:'attached'});
+      await page.waitForFunction(() => getComputedStyle(document.querySelector('.mg-framed-player-foot')).opacity==='0');
+      assert.equal(await opacity(),'0');
+      await page.keyboard.press('Tab');
+      await page.waitForSelector('[aria-label="Start again"]:focus-visible');
+      assert.equal(await opacity(),'1');
+      await page.keyboard.press('Tab');
+      await page.keyboard.press('Enter');
+      await page.waitForSelector('[aria-label="Play"]');
+      await page.keyboard.press('Space');
+      await page.waitForSelector('[aria-label="Pause"]');
+      console.log('Game owns H, F8 restores and refits, Tab reveals controls, Enter pauses and Space resumes');
+    }
+    if (full) await page.screenshot({path:'dist/simulation-hud.png'});
+  }
+  await click('Launch');
+  await page.waitForSelector('button:disabled:text("Launch")');
+  await click('Boost');
+  await game.waitForFunction(() => window.action==='Boost');
+  await click('How to play');
+  await page.getByText(help).waitFor();
+  await click('How to play');
+  await page.keyboard.press('h');
+  await game.getByText(help).waitFor();
+  assert.equal((await canvas.boundingBox()).width,400);
+  await page.keyboard.press('h');
+  await page.waitForSelector('[data-over]',{state:'attached'});
+  assert.equal((await canvas.boundingBox()).width,page.viewportSize().width);
+  assert.equal(await game.evaluate(() => window.hits),1);
+  console.log('H on the player restores the page and fits it again');
+  await click('Exit full screen');
+  await page.waitForSelector(':fullscreen',{state:'detached'});
+  await show(`<!doctype html><style>body{margin:0}canvas{display:block;width:100vw;height:100vh}</style>${picture}<script>${loop}</script>`);
+  await page.waitForSelector('.mg-framed-player[data-over]');
+  const native = await frame();
+  assert.deepEqual(await native.locator('canvas').boundingBox(),await field.boundingBox());
+  await page.waitForSelector('[data-quiet]',{state:'attached'});
+  await field.hover();
+  await click('Pause');
+  await page.waitForSelector('[data-quiet]',{state:'detached'});
+  for (const body of [picture+picture,picture+'words '.repeat(200)]) {
+    await show(`<!doctype html>${body}<script>${loop}</script>`);
+    await page.waitForSelector('.mg-framed-player[data-page]');
+    assert.equal((await (await frame()).locator('canvas').first().boundingBox()).width,400);
+  }
+  assert.deepEqual(errors, []);
+  console.log('Fitted and native games, edge hits, buttons, help, original layout and ordinary pages');
 } finally {
   await browser.close();
 }

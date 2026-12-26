@@ -3,12 +3,14 @@
 // page need know nothing of it. One that does may name what can be changed in it, by `simControls`. What is said between the two is the
 // kit's simulation protocol, with optional fields alongside the state for hosts that draw controls.
 
+import { hud } from './simhud.ts';
 import type { SimParam, SimValue } from './simulation.ts';
 
 /** Run in the page, as its first script: it is sent there as it is written, so it uses nothing that is outside it. */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-export function clock(w: any, word: string): void {
+export function clock(w: any, word: string, layout?: typeof hud): void {
   if (w.parent === w || w.simControls) return;
+  layout?.(w, word);
   const frame = w.requestAnimationFrame.bind(w);
   const wait = w.setTimeout.bind(w);
   const drop = w.clearTimeout.bind(w);
@@ -24,7 +26,8 @@ export function clock(w: any, word: string): void {
   } catch {
     /* the first time */
   }
-  let params: SimParam[] = [];
+  type Control = SimParam | { name: string; kind: 'press' };
+  let params: Control[] = [];
   let changed: ((name: string, value: unknown) => void) | undefined;
   let playing = true;
   let moves = false;
@@ -205,22 +208,26 @@ export function clock(w: any, word: string): void {
     for (const one of stilled) safely(() => void (one.currentTime += by));
     tick(by);
   };
-  const fits = (one: (typeof params)[number], value: unknown): unknown => {
+  const fits = (one: SimParam, value: unknown): unknown => {
     if (one.kind === 'flag') return typeof value === 'boolean' ? value : undefined;
     if (one.kind === 'choice') return (one.options ?? []).includes(value as string) ? value : undefined;
     if (typeof value !== 'number' || !Number.isFinite(value)) return undefined;
     return one.range ? Math.min(one.range[1]!, Math.max(one.range[0]!, value)) : value;
   };
   const keep = () => void (w.name = JSON.stringify({ [word]: { values, speed } }));
+  /** What a held page shows again: after a change, or after it was given another size, which empties a canvas. */
+  const again = () => void (!playing && frame(() => frame(() => !playing && tick(0))));
+
   w.simControls = (given: typeof params, heard?: typeof changed) => {
-    params = (Array.isArray(given) ? given : []).filter((one) => one && typeof one.name === 'string' && ['number', 'flag', 'choice'].includes(one.kind)).slice(0, 24);
+    params = (Array.isArray(given) ? given : []).filter((one) => one && typeof one.name === 'string' && ['number', 'flag', 'choice', 'press'].includes(one.kind)).slice(0, 24);
     changed = heard;
     // The same object for as long as the page is there: it is read as the page runs.
     values = {};
-    for (const one of params) values[one.name] = fits(one, kept.values?.[one.name]) ?? one.default;
+    for (const one of params) if (one.kind !== 'press') values[one.name] = fits(one, kept.values?.[one.name]) ?? one.default;
     say();
     return values;
   };
+  w.addEventListener('resize', again);
   w.addEventListener('message', ({ source, data }: { source: unknown; data: Record<string, unknown> | null }) => {
     if (source !== w.parent || !data || typeof data !== 'object' || delegated) return;
     // The host heard the page's own bridge. Leave time running at normal speed and let it answer alone.
@@ -246,13 +253,21 @@ export function clock(w: any, word: string): void {
       keep();
       w.location.reload();
       return;
+    } else if (data.do === 'press') {
+      const one = params.find(p => p.kind === 'press' && p.name === data.name);
+      if (one && changed) {
+        safely(() => changed!(one.name, true));
+        again();
+      }
     } else if (data.do === 'set') {
       const one = params.find(({ name }) => name === data.name);
+      if (one?.kind === 'press') return;
       const value = one && fits(one, data.to);
       if (one && value !== undefined && values[one.name] !== value) {
         values[one.name] = value;
         keep();
         if (changed) safely(() => changed!(one.name, value));
+        again();
       }
     }
     say();
@@ -262,7 +277,7 @@ export function clock(w: any, word: string): void {
 /** The page with its time held: after its doctype, so that it is read as it was, and before anything of it runs. */
 export function clocked(html: string, word: string): string {
   const [doctype] = /^\s*(<!doctype[^>]*>)?/i.exec(html)!;
-  const script = `(${clock.toString()})(window,${JSON.stringify(word).replace(/</g, '\\u003c')})`.replace(/<\/(script)/gi, '<\\/$1');
+  const script = `(${clock.toString()})(window,${JSON.stringify(word).replace(/</g, '\\u003c')},${hud.toString()})`.replace(/<\/(script)/gi, '<\\/$1');
   return `${doctype}<meta charset="utf-8"><script>${script}</script>${html.slice(doctype.length)}`;
 }
 

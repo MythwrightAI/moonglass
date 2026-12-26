@@ -10,6 +10,11 @@ checked with, and its own check says when the moon glass beside it is another.
   `scene`, take a list of marks (circles, boxes, icons, words, links, dots along them), each with a key. A mark whose place
   changes glides there; with reduced motion or at the flat tier it is there at once. A still stage asks for no frame. Three
   [scenes](examples/simulation/scenes.ts) show it. `node test/scenes.mjs`.
+- **A simulation fills its room** (moonglass-287). A page in a `FramedPlayer` that is one picture has the whole of the frame, in its
+  place and full screen, its scores and buttons lying over it, and the bar at its foot hiding after three quiet seconds of play. Tab
+  brings the bar back. F8 goes to the page as it was made and back, as H does on the player's own controls; H in the page stays the
+  page's. A page of words, or one that fills its window already, is as it was. A `simControls` entry of the kind `press` is a button
+  beside the bar.
 
 ## 0.342.0 (2026-12-26)
 

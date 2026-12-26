@@ -2705,6 +2705,13 @@ Pass `html` to `FramedPlayer` to play a page that uses animation frames or timer
 `clocked(html, hostWord)` from the app with inline scripts allowed. The sandbox keeps the host from changing a
 loaded document. A page with its own simulation bridge keeps control of playback. A still page gets no bar.
 
+A single canvas or SVG with little text fills the available height up to `tallest`, keeping its shape.
+The player floats at the foot and hides after three quiet seconds of playback. How to play shows longer
+instructions. Tab brings hidden controls back into view. Press F8 for the original layout and again to fit.
+H also works while a player control has focus. Inside the picture H belongs to the game.
+Games that already fill the window keep
+their layout. Pages with substantial text or several large pictures stay pages.
+
 Inside the page, read the returned object on each frame. Start again reloads the page with the chosen values and
 speed in the frame's name. An optional second argument to `simControls` receives each changed name and value.
 
@@ -2713,10 +2720,16 @@ const settings = simControls([
   { name: 'Wind', kind: 'number', range: [0, 10, 1], default: 3 },
   { name: 'Rain', kind: 'flag', default: false },
   { name: 'Sky', kind: 'choice', options: ['Day', 'Night'], default: 'Day' },
-])
+  { name: 'Boost', kind: 'press' },
+], name => {
+  if (name === 'Boost') boost()
+})
 ```
 
-The usual state message may carry `moves`, `params` (up to 24 `SimParam` entries) and `values` alongside
+Each press calls the handler with the name and `true`. It stores no value. The host sends
+`{ [hostWord]: 'sim', do: 'press', name }` for these buttons beside playback.
+
+The usual state message may carry `moves`, `params` (up to 24 parameters or buttons) and `values` alongside
 `state`. Older hosts can ignore them. The host sends `{ [hostWord]: 'sim', do: 'set', name, to }` for a change.
 The injected clock marks its answers with `fallbackClock: true` and yields on `{ yieldClock: hostWord }`
 when the host hears the page's own answers.

@@ -1,0 +1,25 @@
+{
+  "version": "0.343.0",
+  "changes": [
+    {
+      "id": "framed-picture-fills",
+      "kind": "choice",
+      "says": "A page that is one picture fills its FramedPlayer, with its scores, its buttons and the bar lying over it.",
+      "decide": "Look at each simulation once. F8 shows the page as it was made; PageFrame keeps a page so always.",
+      "kept": [
+        "kept/framed-picture-fills.tsx"
+      ],
+      "typescript": {
+        "find": {
+          "words": [
+            "<FramedPlayer"
+          ],
+          "in": [
+            "tsx",
+            "jsx"
+          ]
+        }
+      }
+    }
+  ]
+}

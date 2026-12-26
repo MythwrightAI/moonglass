@@ -15,6 +15,7 @@ import type { MoonGlass } from '../core/app.ts';
 import type { FrameMay } from '../core/framed.ts';
 import type { SimDialect } from '../core/simplayed.ts';
 import { framedPage, framePolicy } from '../core/framed.ts';
+import { hudHeard, type Hud } from '../core/simhud.ts';
 import { clocked } from '../core/simclock.ts';
 import type { ImmediatePanel } from '../core/immediate.ts';
 import { ImmediateView } from './immediate.tsx';
@@ -62,6 +63,41 @@ function Player({ word, id, label, src, html, tallest, told, app, prefix, policy
   const controls = useMemo(() => playedControls((name, to) => {
     frame.current?.contentWindow?.postMessage({ [word]: 'sim', do: 'set', name, to }, '*');
   }), [word]);
+  const [hud, setHud] = useState<Hud | null>(null);
+  const [presses, setPresses] = useState<string[]>([]);
+  const [playing, setPlaying] = useState(false);
+  const [quiet, setQuiet] = useState(false);
+  const [help, setHelp] = useState(false);
+  const [settings, setSettings] = useState(false);
+  const foot = useRef<HTMLDivElement>(null);
+  const timer = useRef<number | undefined>(undefined);
+  const over = hud?.on === true;
+  const near = () => {
+    setQuiet(false);
+    window.clearTimeout(timer.current);
+    timer.current = window.setTimeout(() => setQuiet(true), 3000);
+  };
+  useEffect(() => {
+    if (over && playing) near();
+    return () => window.clearTimeout(timer.current);
+  }, [over, playing, help, settings, full.on]);
+  const send = (what: object) => frame.current?.contentWindow?.postMessage({ [word]: 'hud', ...what }, '*');
+  const layoutButton = useRef<HTMLButtonElement>(null);
+  const toggle = () => {
+    // The focused control (for example How to play) may disappear with the overlay.
+    layoutButton.current?.focus({ preventScroll: true });
+    setHelp(false);
+    setSettings(false);
+    send({ on: !over });
+  };
+  useLayoutEffect(() => {
+    if (!over) return;
+    const size = new ResizeObserver(([entry]) => {
+      if (entry) send({ room: entry.target.getBoundingClientRect().height + 12 });
+    });
+    size.observe(foot.current!);
+    return () => size.disconnect();
+  }, [over]);
   const own = useRef(false);
   // The tongue the page last spoke (gap 291): asked in it, the older one where a visual made before speaks that.
   const dialect = useRef<SimDialect>('sim');
@@ -81,6 +117,9 @@ function Player({ word, id, label, src, html, tallest, told, app, prefix, policy
     const hear = (event: MessageEvent) => {
       // From this frame's own page alone, in the word or the older tongue.
       if (!frame.current || event.source !== frame.current.contentWindow) return;
+      if (event.data?.[word] === 'near') return near();
+      const layout = hudHeard(event.data, word);
+      if (layout) return setHud(layout);
       const said = simHeard(event.data, word);
       if (!said) return;
       // A bridge may answer later than the injected clock, including after a retry.
@@ -90,6 +129,12 @@ function Player({ word, id, label, src, html, tallest, told, app, prefix, policy
         own.current = true;
         frame.current.contentWindow?.postMessage({ yieldClock: word }, '*');
       }
+      setPlaying(said.state.playing);
+      const names = new Set<string>();
+      if (Array.isArray(event.data.params)) for (const one of event.data.params.slice(0, 24)) {
+        if (one?.kind === 'press' && typeof one.name === 'string' && one.name.trim() && one.name.length <= 60) names.add(one.name);
+      }
+      setPresses(old => old.length === names.size && old.every(name => names.has(name)) ? old : [...names]);
       setPanel(controls(event.data));
       dialect.current = said.dialect;
       model.heard(said.state);
@@ -111,19 +156,34 @@ function Player({ word, id, label, src, html, tallest, told, app, prefix, policy
     say();
     asking.current = HELLO_AGAIN_MS.map((ms) => setTimeout(say, ms));
   };
+  const fit = over || hud?.laid || (!hud && html != null);
+  const key = (e: KeyboardEvent) => {
+    if (over) near();
+    if (hud?.laid && !e.defaultPrevented && (e.key === 'h' || e.key === 'F8') && !e.shiftKey && !e.repeat && !e.altKey && !e.ctrlKey && !e.metaKey &&
+        !(e.target as HTMLElement).closest('input,textarea,select,[contenteditable]')) toggle();
+  };
   return (
-    <div class="mg-framed-player" data-played={heard ? '' : undefined}>
+    <div class="mg-framed-player" data-played={heard ? '' : undefined} data-over={over ? '' : undefined}
+      data-page={hud && !over ? '' : undefined} data-quiet={over && playing && quiet && !help && !settings ? '' : undefined}
+      onPointerMove={over ? near : undefined} onKeyDown={key}>
       <FullBox full={full} class="mg-framed-player-box">
-        <div class="mg-played-stage">
-          <PageFrame id={id} label={label} src={src} html={page} tallest={tallest} fill={full.on} told={told} policy={policy} may={may} frameRef={frame} onLoad={hello} />
-          {panel && <ImmediateView panel={panel} />}
+        <div class="mg-played-stage" style={!full.on && fit ? { height: `${tallest}px` } : undefined}>
+          <PageFrame id={id} label={label} src={src} html={page} tallest={tallest} fill={full.on || fit} told={told} policy={policy} may={may} frameRef={frame} onLoad={hello} />
+          {panel && (!over || settings) && <ImmediateView panel={panel} />}
+          {over && help && <div class="mg-played-help">{hud.about}</div>}
         </div>
-        {full.on && heard && <TransportBar model={model} app={app} prefix={prefix} label={`${label}: playback`} />}
+        <div class="mg-framed-player-foot" ref={foot}>
+          {heard && <TransportBar model={model} app={app} prefix={prefix} label={`${label}: playback`} />}
+          {presses.map(name => <button type="button" class="mg-button" key={name}
+            onClick={() => frame.current?.contentWindow?.postMessage({ [word]: 'sim', do: 'press', name }, '*')}>{name}</button>)}
+          {over && hud.buttons.map(({ name, off }, press) =>
+            <button type="button" class="mg-button" disabled={off} onClick={() => send({ press })}>{name}</button>)}
+          {over && panel && <button type="button" class="mg-button" aria-expanded={settings} onClick={() => { setSettings(!settings); setHelp(false); }}>Controls</button>}
+          {over && hud.about && <button type="button" class="mg-button" aria-expanded={help} onClick={() => { setHelp(!help); setSettings(false); }}>How to play</button>}
+          {hud?.laid && <button ref={layoutButton} type="button" class="mg-button" aria-keyshortcuts="h F8" onClick={toggle}>{over ? 'Original page' : 'Fill frame'} (H / F8)</button>}
+          {full.on ? <button type="button" class="mg-button link" onClick={full.leave}>Exit full screen</button> : <FullButton full={full} />}
+        </div>
       </FullBox>
-      <div class="mg-framed-player-foot">
-        {heard && !full.on && <TransportBar model={model} app={app} prefix={prefix} label={`${label}: playback`} />}
-        <FullButton full={full} />
-      </div>
     </div>
   );
 }

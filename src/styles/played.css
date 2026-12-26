@@ -8,6 +8,7 @@
 
 .mg-framed-player-box {
   container-type: inline-size;
+  gap: 8px;
   display: grid;
   min-width: 0;
 }
@@ -167,4 +168,46 @@
   .mg-played-stage > .mg-immediate {
     max-height: none;
   }
+}
+
+
+.mg-framed-player-box > .mg-full-exit {
+  display: none;
+}
+
+.mg-framed-player[data-over] .mg-framed-player-box {
+  grid-template-rows: minmax(0, 1fr);
+  gap: 0;
+}
+
+.mg-framed-player[data-over] .mg-played-stage {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.mg-framed-player[data-over] :is(.mg-framed-player-foot, .mg-immediate, .mg-played-help) {
+  position: absolute;
+  inset: auto 0 10px;
+  margin: auto;
+  width: fit-content;
+  max-width: calc(100% - 20px);
+  max-height: 50%;
+  box-sizing: border-box;
+  overflow: auto;
+  padding: 6px 10px;
+  border-radius: var(--mg-radius);
+  background: var(--mg-panel-solid);
+  color: var(--mg-text);
+  box-shadow: 0 2px 10px rgb(0 0 0 / 0.24);
+}
+
+.mg-framed-player[data-over] :is(.mg-immediate, .mg-played-help) {
+  inset: 10px 0 auto;
+  width: min(360px, 95%);
+  max-height: calc(50% - 15px);
+  white-space: pre-line;
+}
+
+.mg-framed-player[data-quiet] .mg-framed-player-foot:not(:hover, :has(:focus-visible)) {
+  opacity: 0;
+  pointer-events: none;
 }
