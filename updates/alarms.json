@@ -1,6 +1,7 @@
 {
   "since": "8843f56",
   "options": {
+    "src/preact/diff#DiffViewProps.long": "diff-lines-wrap",
     ".mg-written-body gone": "written-body-gone",
     "src/core/avatar#Someone.kind": "as before",
     "src/core/board#BoardSource.column": "a-source-says-it-was-read",

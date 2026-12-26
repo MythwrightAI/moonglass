@@ -1,0 +1,17 @@
+{
+  "version": "0.353.0",
+  "changes": [
+    {
+      "id": "diff-lines-wrap",
+      "kind": "looks",
+      "says": "DiffView wraps long lines in both layouts. Each pair takes the height of its taller side. Moving to a change brings its first marked word into view. To keep the previous sideways scrolling for code in one column, set long=\"scroll\". This also scrolls both columns together side by side.",
+      "kept": ["kept/diff-lines-wrap.tsx"],
+      "typescript": {
+        "find": {
+          "words": ["<DiffView"],
+          "in": ["ts", "tsx", "js", "jsx", "mjs"]
+        }
+      }
+    }
+  ]
+}

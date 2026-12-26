@@ -1,4 +1,4 @@
-/* Two texts' difference (decision 0087), as Mythwright's review draws a change: monospace rows of one height, each
+/* Two texts' difference (decision 0087), as Mythwright's review draws a change: wrapped monospace rows, each
    line's numbers and its mark in a gutter, lines taken out on the error ink's ground and put in on the go ink's, the
    words that changed deeper, kept lines dimmed, a fold a quiet row across; side by side, two such columns. */
 .mg-diff {
@@ -54,7 +54,7 @@
 .mg-diff-space {
   position: relative;
   min-width: 100%;
-  width: max-content;
+  overflow-anchor: none;
 }
 
 .mg-diff-row {
@@ -71,20 +71,18 @@
 .mg-diff-line,
 .mg-diff-side {
   display: flex;
-  align-items: center;
-  height: 100%;
+  align-items: start;
+  line-height: var(--mg-diff-height);
   white-space: pre;
 }
 
 .mg-diff-pair {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  height: 100%;
 }
 
 .mg-diff-side {
   min-width: 0;
-  overflow: hidden;
 }
 
 .mg-diff-side + .mg-diff-side {
@@ -111,6 +109,9 @@
 
 .mg-diff-text {
   flex: 1 1 auto;
+  min-width: 0;
+  white-space: break-spaces;
+  overflow-wrap: anywhere;
   padding-right: 10px;
 }
 
@@ -154,7 +155,7 @@
 .mg-diff-fold {
   display: block;
   width: 100%;
-  height: 100%;
+  min-height: var(--mg-diff-height);
   padding: 0 calc(var(--mg-diff-num) * 2 + 2ch);
   border: 0;
   background: color-mix(in srgb, var(--mg-accent) 7%, transparent);
@@ -174,3 +175,41 @@
   text-decoration: underline;
   outline: none;
 }
+
+/* The scrollbar spans the excess of one column. Each viewport stays beside its gutter. */
+.mg-diff[data-long='scroll'] .mg-diff-space {
+  --mg-diff-full: calc(var(--mg-diff-ink) + 2ch + 10px);
+  width: calc(var(--mg-diff-full) + 2 * var(--mg-diff-num));
+}
+
+.mg-diff[data-long='scroll'][data-layout='side'] .mg-diff-space {
+  width: calc(50% + var(--mg-diff-full) + var(--mg-diff-num) + 1px);
+}
+
+.mg-diff[data-long='scroll'] .mg-diff-row > * {
+  position: sticky;
+  left: 0;
+  width: var(--mg-diff-view);
+  height: var(--mg-diff-height);
+  white-space: pre;
+}
+
+.mg-diff[data-long='scroll'] .mg-diff-text {
+  overflow: clip;
+  white-space: pre;
+  padding-right: 0;
+}
+
+.mg-diff[data-long='scroll'] .mg-diff-ink {
+  display: inline-block;
+  position: relative;
+  left: var(--mg-diff-left, 0px);
+}
+
+.mg-diff[data-long='scroll'] .mg-diff-text:is([data-before], [data-after]) {
+  mask-image: linear-gradient(90deg, transparent, #000 var(--mg-diff-before, 0px),
+    #000 calc(100% - var(--mg-diff-after, 0px)), transparent);
+}
+
+.mg-diff-text[data-before] { --mg-diff-before: 28px; }
+.mg-diff-text[data-after] { --mg-diff-after: 28px; }

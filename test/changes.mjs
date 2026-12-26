@@ -6,6 +6,7 @@
 //
 //   node test/changes.mjs [address] [--accept]   the address defaults to http://127.0.0.1:7791 (./serve first)
 
+import { build } from 'esbuild';
 import { cutBox } from './cutbox.mjs';
 import { readPng } from '../src/check/png.mjs';
 import { baselines } from '../src/check/baseline.mjs';
@@ -235,6 +236,214 @@ try {
   await words.evaluate(el => window.getSelection().selectAllChildren(el));
   await frames();
   said(await clear(), 'the selection stays clear up to the edge');
+
+  // Long lines in a box of their own.
+  const fixture = await build({
+    bundle: true, write: false,
+    stdin: { resolveDir: process.cwd(), contents: `
+      import { h, render } from 'preact';
+      import { DiffView } from './src/preact/diff.tsx';
+      const host = document.body.appendChild(document.createElement('div'));
+      host.id = 'wrapped';
+      host.style.cssText = 'position:fixed;inset:0 auto auto 0;background:var(--mg-bg);z-index:9999';
+      window.compareLines = ({width, ...props}) => {
+        host.style.width = width + 'px';
+        render(h(DiffView, {label:'Revision', ...props}), host);
+      };
+    ` },
+  });
+  await page.addScriptTag({ content: fixture.outputFiles[0].text });
+  const sample = (after) => [
+    'Start',
+    'clear '.repeat(39) + (after ? 'green' : 'white'),
+    `The ${after ? 'first' : 'last'} train leaves the station at ${after ? 'nine' : 'six'} and arrives at the harbour just before ${after ? 'midnight' : 'noon'}.`,
+    'identifier ' + (after ? 'y' : 'x').repeat(300),
+    '東京\t駅前\t'.repeat(12) + (after ? 'east' : 'west'),
+    'End',
+  ].join('\n');
+  const room = page.locator('#wrapped .mg-diff-rows');
+  for (const colorScheme of ['dark', 'light']) {
+    await page.evaluate(mode => {
+      if (mode === 'light') document.documentElement.dataset.light = 'true';
+      else delete document.documentElement.dataset.light;
+    }, colorScheme);
+    for (const layout of ['one', 'side']) for (const width of [900, 360]) {
+      await page.evaluate(props => window.compareLines(props), { width, layout, older: sample(false), newer: sample(true) });
+      await frames();
+      const checks = await room.evaluate(el => {
+        const rows = [...el.querySelectorAll('.mg-diff-row')];
+        const rect = node => node.getBoundingClientRect();
+        const lines = [...el.querySelectorAll('[data-kind]:not([data-kind="same"])')];
+        const fits = lines.map(line => {
+          const text = line.querySelector('.mg-diff-text');
+          const range = document.createRange();
+          range.selectNodeContents(text);
+          return [...range.getClientRects()].every(r => r.left >= rect(line).left && r.right <= rect(line).right + 0.5 &&
+            r.right <= rect(el).left + el.clientWidth + 1 && r.bottom <= rect(line).bottom + 1) &&
+            rect(line.querySelector('.mg-diff-num')).top === rect(text).top &&
+            rect(line.querySelector('.mg-diff-mark')).top === rect(text).top;
+        });
+        return {
+          fits, marks: el.querySelectorAll('ins, del').length,
+          level: rect(rows[0]).height === 20 && rows.every((row, i) =>
+            (!i || rect(rows[i - 1]).bottom === rect(row).top) &&
+            [...row.querySelectorAll('.mg-diff-side')].every(side => rect(side).top === rect(row).top && rect(side).height === rect(row).height)),
+        };
+      });
+      const where = [colorScheme, layout, width].join(' ');
+      for (const [i, name] of ['last word', 'three changes', 'long identifier', 'tabs and wide letters'].entries())
+        said(checks.fits[2 * i] && checks.fits[2 * i + 1], `${where} keeps both versions inside their columns for ${name}`);
+      said(checks.level && checks.marks === 10, `${where} keeps rows level and all five edits marked`);
+    }
+  }
+
+  for (const layout of ['one', 'side']) {
+    const file = word => ['start', 'station '.repeat(140) + word, 'middle', 'platform '.repeat(140) + word, 'end'].join('\n');
+    await page.evaluate(props => window.compareLines(props), { width: 360, layout, older: file('west'), newer: file('east'), tall: '160px' });
+    await frames();
+    for (const key of ['n', 'F7', 'p', 'The next change', 'The change before']) {
+      if (key.startsWith('The')) await page.locator(`#wrapped [aria-label="${key}"]`).click();
+      else await room.press(key);
+      await frames();
+      said(await room.evaluate(el => {
+        const word = el.querySelector('.is-at del')?.getClientRects()[0];
+        const box = el.getBoundingClientRect();
+        return word && word.top >= box.top && word.bottom <= box.bottom && word.right <= box.right;
+      }), `${layout} brings the first marked word into sight by ${key}`);
+    }
+  }
+
+  // Jump past a tabbed line whose measured height is much greater than its estimate.
+  // The following rows are short, so count back from the end to land 7 px into line 101.
+  const kept = Array.from({ length: 200 }, (_, k) => k === 95 ? '\t'.repeat(120) + 'end' : String(k)).join('\n');
+  await page.evaluate(text => window.compareLines({ width: 360, layout: 'one', around: 200, older: text, newer: 'changed' + text, tall: '160px' }), kept);
+  await room.evaluate(el => { el.scrollTop = 0; });
+  await frames();
+  const before = await room.evaluate(el => {
+    el.scrollTop = el.scrollHeight - 2000 + 7;
+    return el.scrollHeight;
+  });
+  await frames();
+  const stable = await room.evaluate(el => {
+    const words = [...el.querySelectorAll('.mg-diff-text')];
+    const line = words.find(node => node.textContent === '100');
+    const tabs = words.find(node => node.textContent.endsWith('end'));
+    if (!line || !tabs) return {};
+    getSelection().selectAllChildren(tabs);
+    return { height: el.scrollHeight, top: line.getBoundingClientRect().top - el.getBoundingClientRect().top - el.clientTop, copied: getSelection().toString() };
+  });
+  said(stable.height > before && stable.top === -7, 'measuring tabs above the first visible line keeps it seven pixels into the box');
+  said(stable.copied === '\t'.repeat(120) + 'end', 'the wrapped tabs still copy as a single line');
+
+  // End must reach the last line even if measuring a row interrupts native smooth scrolling.
+  const large = Array.from({ length: 20000 }, (_, i) => i % 100 === 50 ? 'x'.repeat(2000) : 'Line ' + (i + 1)).join('\n');
+  await page.evaluate(text => window.compareLines({ width: 900, layout: 'side', around: 20000, older: text, newer: 'changed' + text, tall: '440px' }), large);
+  await room.evaluate(el => { el.scrollTop = 0; });
+  await frames();
+  await room.press('End');
+  const reached = await page.waitForFunction(() => {
+    const box = document.querySelector('#wrapped .mg-diff-rows');
+    const last = box.querySelector('.mg-diff-row:last-child');
+    return last?.textContent.includes('Line 20000') && Math.abs(last.getBoundingClientRect().bottom - box.getBoundingClientRect().bottom) < 2;
+  }, null, { timeout: 3000 }).catch(() => null);
+  said(Boolean(reached), 'End shows the last of 20,000 lines with 200 long ones');
+
+  // The app can keep code on one line. A single horizontal scroll moves both columns.
+  const scrollFile = (word, count) => [
+    'clear '.repeat(count) + word, 'middle', 'track '.repeat(18) + word,
+    ...Array.from({ length: 150 }, (_, i) => i === 130 ? 'x'.repeat(900) : String(i)),
+  ].join('\n');
+  const compare = async (layout, count, head = '') => {
+    await page.evaluate(props => window.compareLines(props), {
+      layout, long: 'scroll', width: 360, tall: '180px', around: 200, head,
+      older: scrollFile('white', count), newer: scrollFile('green', count),
+    });
+    await frames();
+  };
+  const positions = () => room.evaluate(el => {
+    const rect = node => node.getBoundingClientRect();
+    const marks = [...el.querySelectorAll('del, ins')].slice(0, 2);
+    return {
+      left: el.scrollLeft, width: el.scrollWidth,
+      short: [...el.querySelectorAll('.mg-diff-row')].every(row => rect(row).height === 20),
+      far: !el.textContent.includes('x'.repeat(900)),
+      gutters: marks.map(mark => rect(mark.closest('[data-kind]').querySelector('.mg-diff-mark')).left),
+      offsets: marks.map(mark => rect(mark).left - rect(mark.closest('.mg-diff-text')).left),
+      fades: marks.map(mark => getComputedStyle(mark.closest('.mg-diff-text')).maskImage !== 'none'),
+      visible: marks.length === 2 && marks.every(mark => {
+        const text = rect(mark.closest('.mg-diff-text'));
+        return rect(mark).left >= text.left + 28 && rect(mark).right <= text.right;
+      }),
+    };
+  });
+  const client = await page.context().newCDPSession(page);
+  for (const layout of ['one', 'side']) {
+    await compare(layout, 39);
+    const start = await positions();
+    said(start.visible && start.short && start.left > 0 && start.fades.every(Boolean), `${layout} scrolls to the last word on opening with the cut left edge faded`);
+    said(start.far && start.width > 6400 && start.width < 6800, `${layout} includes the undrawn 900-letter line in its width`);
+    const checkMove = async (how, move, direction) => {
+      const before = await positions();
+      await move();
+      await page.waitForFunction(([left, sign]) => (document.querySelector('#wrapped .mg-diff-rows').scrollLeft - left) * sign > 0,
+        [before.left, direction], { timeout: 800 }).catch(() => {});
+      await frames();
+      const now = await positions();
+      const delta = now.left - before.left;
+      said(delta * direction > 0 && now.gutters.join() === start.gutters.join() && now.offsets.length === 2 &&
+        now.offsets.every((x, i) => Math.abs(x - before.offsets[i] + delta) < 1), `${layout} moves both texts together by ${how} with fixed gutters`);
+    };
+    await checkMove('Left', () => room.press('ArrowLeft'), -1);
+    await checkMove('Right', () => room.press('ArrowRight'), 1);
+    await room.hover();
+    await checkMove('wheel', () => page.mouse.wheel(-240, 0), -1);
+    const { x, y } = await room.boundingBox();
+    await checkMove('touch', async () => {
+      const touch = (type, dx) => client.send('Input.dispatchTouchEvent', { type, touchPoints: dx ? [{ x: x + dx, y: y + 14 }] : [] });
+      await touch('touchStart', 100);
+      for (const dx of [130, 160, 180, 181, 182]) {
+        await touch('touchMove', dx);
+        await frames();
+      }
+      await touch('touchEnd');
+    }, -1);
+    const own = await positions();
+    await compare(layout, 39, 'Code');
+    said(own.left > 0 && (await positions()).left === own.left && own.fades.every(Boolean), `${layout} keeps a person's position and fades after a redraw`);
+    await compare(layout, 33);
+    const fresh = await positions();
+    said(fresh.visible && fresh.short && fresh.left > 0, `${layout} reveals a new text's first edit`);
+    for (const key of ['n', 'F7', 'p', 'The next change', 'The change before']) {
+      await room.evaluate(el => { el.scrollLeft = 0; });
+      if (key.startsWith('The')) await page.locator(`#wrapped [aria-label="${key}"]`).click();
+      else await room.press(key);
+      await frames();
+      said(await room.evaluate(el => {
+        const mark = el.querySelector('.is-at del');
+        if (!mark) return false;
+        const word = mark.getBoundingClientRect();
+        const text = mark.closest('.mg-diff-text').getBoundingClientRect();
+        return el.scrollLeft > 0 && word.left >= text.left && word.right <= text.right;
+      }), `${layout} scrolls sideways to the edit by ${key}`);
+    }
+  }
+  await room.evaluate(el => { el.scrollLeft = 0; });
+  await compare('one', 33);
+  said((await positions()).left > 0 && (await positions()).visible, 'changing just the layout reveals the first edit again');
+  await client.detach();
+
+  // In one column an insertion can leave every word of the removed line unchanged.
+  await page.evaluate(prefix => window.compareLines({
+    width: 360, layout: 'one', long: 'scroll', older: prefix, newer: prefix + 'extra',
+  }), 'clear '.repeat(39));
+  await frames();
+  const insertion = await room.evaluate(el => {
+    const mark = el.querySelector('ins');
+    const text = mark.closest('.mg-diff-text').getBoundingClientRect();
+    const word = mark.getBoundingClientRect();
+    return word.left > text.left && word.right <= text.right;
+  });
+  said(insertion, 'an insertion at the end of a long line is visible on opening');
 
   const left = await unreachable(page);
   said(left.length === 0, `every command has keys (${left.join(', ') || 'none left'})`);

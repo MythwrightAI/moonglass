@@ -8,7 +8,8 @@ import type { ComponentChildren } from 'preact';
 import { useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { DiffLine, Folded, Piece, SideRow } from '../core/diff.ts';
 import { changeStep, changesIn, diffLines, diffSaid, foldedLines, foldSaid, sideBySide } from '../core/diff.ts';
-import { windowOf } from '../core/windowed.ts';
+import { spaced, windowIn } from '../core/windowed.ts';
+import { diffWidth, revealEdit, slideDiff } from './diffscroll.ts';
 import { IconButton } from './head.tsx';
 import { useRowHeight } from './scale.ts';
 import { Segmented } from './tabstrip.tsx';
@@ -19,6 +20,8 @@ export interface DiffViewProps {
   label: string;
   /** In one column (the default) or side by side: the app's, where it keeps the person's choice. */
   layout?: 'one' | 'side';
+  /** Wrap long lines by default, or scroll both columns together with their gutters fixed. */
+  long?: 'wrap' | 'scroll';
   onLayout?: (layout: 'one' | 'side') => void;
   /** How many kept lines stand either side of a change before the rest is folded. */
   around?: number;
@@ -33,10 +36,10 @@ export interface DiffViewProps {
 /** A line's words, those that changed marked. */
 function Words({ pieces }: { pieces: readonly Piece[] }) {
   return (
-    <>
+    <span class="mg-diff-ink">
       {pieces.map((one, k) => (one.kind === 'same' || pieces.length === 1 ? <span key={k}>{one.text}</span> : one.kind === 'added' ? <ins key={k}>{one.text}</ins> : <del key={k}>{one.text}</del>))}
       {pieces.every((one) => !one.text) && ' '}
-    </>
+    </span>
   );
 }
 
@@ -77,22 +80,47 @@ function Side({ line, side }: { line: DiffLine | null; side: 'older' | 'newer' }
  * @panel
  * @also compare, changes, versions, review
  */
-export function DiffView({ older, newer, label, layout: asked, onLayout, around = 3, names = ['Before', 'After'], tall = '420px', head }: DiffViewProps) {
+export function DiffView({ older, newer, label, layout: asked, long = 'wrap', onLayout, around = 3, names = ['Before', 'After'], tall = '420px', head }: DiffViewProps) {
   const [own, setOwn] = useState<'one' | 'side'>('one');
   const layout = asked ?? own;
   const [opened, setOpened] = useState<ReadonlySet<number>>(new Set());
   const lines = useMemo(() => diffLines(older, newer), [older, newer]);
-  const counts = diffSaid(lines);
+  const counts = useMemo(() => diffSaid(lines), [lines]);
+  const digits = useMemo(() => Math.max(2, String(Math.max(older.split('\n').length, newer.split('\n').length)).length), [older, newer]);
   const folded = useMemo(() => foldedLines(lines, around, opened), [lines, around, opened]);
   const rows: Array<DiffLine | Folded | SideRow> = useMemo(() => (layout === 'side' ? sideBySide(folded) : folded), [folded, layout]);
-  const changes = useMemo(() => changesIn(rows as never), [rows]);
+  const changes = useMemo(() => changesIn(rows).map(index => {
+    // A pure insertion has no mark on the old line. Its partner follows the run of removals.
+    const first = rows[index]!;
+    if (first.kind !== 'removed' || first.pieces.some(piece => piece.kind !== 'same')) return index;
+    let added = index + 1;
+    while (rows[added]?.kind === 'removed') added++;
+    return rows[added]?.kind === 'added' ? added : index;
+  }), [rows]);
   const [at, setAt] = useState<number | null>(null);
   const row = useRowHeight(20);
   const box = useRef<HTMLDivElement>(null);
-  const [view, setView] = useState({ top: 0, height: 400 });
+  const scroll = long === 'scroll';
+  useLayoutEffect(() => {
+    if (!scroll) return;
+    const el = box.current!;
+    el.style.setProperty('--mg-diff-ink', diffWidth(el, lines) + 'px');
+  }, [scroll, lines, row]);
+  useLayoutEffect(() => {
+    if (!scroll) return;
+    const el = box.current!;
+    const slide = () => slideDiff(el);
+    el.addEventListener('scroll', slide, { passive: true });
+    document.addEventListener('selectionchange', slide);
+    return () => {
+      el.removeEventListener('scroll', slide);
+      document.removeEventListener('selectionchange', slide);
+    };
+  }, [scroll]);
+  const [view, setView] = useState({ top: 0, height: 400, width: 0 });
   useLayoutEffect(() => {
     const el = box.current!;
-    const read = () => setView((was) => (was.top === el.scrollTop && was.height === el.clientHeight ? was : { top: el.scrollTop, height: el.clientHeight }));
+    const read = () => setView((was) => (was.top === el.scrollTop && was.height === el.clientHeight && was.width === el.clientWidth ? was : { top: el.scrollTop, height: el.clientHeight, width: el.clientWidth }));
     const watch = new ResizeObserver(read);
     watch.observe(el);
     el.addEventListener('scroll', read, { passive: true });
@@ -103,18 +131,98 @@ export function DiffView({ older, newer, label, layout: asked, onLayout, around 
     };
   }, []);
 
+  // Estimate once for a given column width. A monospace cell is about 0.6 em.
+  // Tabs, word breaks and fallback fonts are settled by the browser as rows come into sight.
+  const rooms = useMemo(() => {
+    const extra = new Map<number, number>();
+    if (scroll || !view.width) return extra;
+    const side = layout === 'side';
+    const gutters = side ? 1 : 2;
+    const cells = Math.max(1, Math.floor((view.width / (side ? 2 : 1) - 12 * gutters - 10) / (row * 0.36)) - digits * gutters - 2);
+    const length = (line: DiffLine | null) => line?.pieces.reduce((n, piece) => n + piece.text.length, 0) ?? 0;
+    rows.forEach((line, index) => {
+      if (line.kind === 'fold') return;
+      const n = line.kind === 'pair' ? Math.max(length(line.left), length(line.right)) : length(line);
+      if (n > cells) extra.set(index, (Math.ceil(n / cells) - 1) * row);
+    });
+    return extra;
+  }, [scroll, rows, view.width, layout, digits, row]);
+  const [revision, revise] = useState(0);
+  const space = useMemo(() => spaced(row, rows.length, Array.from(rooms, ([at, px]) => ({ at, px }))), [rooms, revision, row, rows.length]);
+  const sight = windowIn(space, view.top, view.height, row, rows.length, 12);
+  const anchor = useRef<{ index: number; offset: number } | null>(null);
+  const jumping = useRef<number | null>(null);
+  useLayoutEffect(() => {
+    setAt(null);
+    jumping.current = scroll ? changes[0] ?? null : null;
+    const el = box.current!;
+    el.scrollLeft = 0;
+    if (jumping.current !== null) el.scrollTop = jumping.current * row;
+  }, [lines, layout, scroll]);
+  useLayoutEffect(() => {
+    const el = box.current!;
+    if (scroll) {
+      el.style.setProperty('--mg-diff-view', el.clientWidth + 'px');
+      el.style.setProperty('--mg-diff-left', -el.scrollLeft + 'px');
+    }
+    if (anchor.current) {
+      el.scrollTop = space.top(anchor.current.index) + anchor.current.offset;
+      const top = el.scrollTop;
+      setView(was => was.top === top ? was : { ...was, top });
+      anchor.current = null;
+    }
+    const drawn = el.firstElementChild!.children;
+    let changed = false;
+    for (let k = 0; k < drawn.length && !scroll; k++) {
+      const index = sight.first + k;
+      const height = (drawn[k] as HTMLElement).offsetHeight;
+      if (!height || height === space.tall(index)) continue;
+      if (height === row) rooms.delete(index);
+      else rooms.set(index, height - row);
+      changed = true;
+    }
+    if (changed) {
+      // Wait for the new spacer height before restoring the partly visible row.
+      const index = space.at(el.scrollTop);
+      anchor.current = { index, offset: el.scrollTop - space.top(index) };
+      revise(n => n + 1);
+      return;
+    }
+    if (jumping.current !== null) {
+      const target = drawn[jumping.current - sight.first];
+      if (!target || !el.clientWidth) return;
+      if (scroll) revealEdit(el, target);
+      const mark = target.querySelector('ins, del')?.getClientRects()[0];
+      const top = mark ? mark.top - el.getBoundingClientRect().top + el.scrollTop : space.top(jumping.current);
+      el.scrollTop = top - el.clientHeight / 3;
+      jumping.current = null;
+    }
+    if (scroll) slideDiff(el);
+  });
+
   const go = (way: 1 | -1) => {
     const to = changeStep(changes, at, way);
     if (to === null) return;
     setAt(to);
     const el = box.current;
     // The change a third of the way down, where what comes before it is still read.
-    if (el) el.scrollTop = Math.max(0, to * row - el.clientHeight / 3);
+    if (el) {
+      jumping.current = to;
+      el.scrollTop = space.top(to) - el.clientHeight / 3;
+      setView(was => ({ ...was, top: el.scrollTop }));
+    }
   };
   const open = (fold: Folded) => setOpened((was) => new Set([...was, fold.at]));
   const onKey = (event: KeyboardEvent) => {
     if (event.ctrlKey || event.metaKey || event.altKey) return;
-    if (event.key === 'n' || (event.key === 'F7' && !event.shiftKey)) {
+    if (scroll && (event.key === 'ArrowLeft' || event.key === 'ArrowRight') && box.current) {
+      event.preventDefault();
+      box.current.scrollLeft += event.key === 'ArrowRight' ? 40 : -40;
+    } else if (event.key === 'End' && !event.shiftKey && box.current) {
+      // Native smooth scrolling aims at the estimated end, which can move on the way.
+      event.preventDefault();
+      box.current.scrollTop = space.height;
+    } else if (event.key === 'n' || (event.key === 'F7' && !event.shiftKey)) {
       event.preventDefault();
       go(1);
     } else if (event.key === 'p' || (event.key === 'F7' && event.shiftKey)) {
@@ -127,7 +235,6 @@ export function DiffView({ older, newer, label, layout: asked, onLayout, around 
     onLayout?.(way);
     setAt(null);
   };
-  const sight = windowOf(view.top, view.height, row, rows.length, 12);
   const place = at === null ? -1 : changes.indexOf(at);
   const draw = (one: (typeof rows)[number]) => {
     if (one.kind === 'fold')
@@ -145,11 +252,8 @@ export function DiffView({ older, newer, label, layout: asked, onLayout, around 
       );
     return <OneLine line={one} />;
   };
-  // The gutters as wide as the longest number either text has.
-  const digits = String(Math.max(older.split('\n').length, newer.split('\n').length)).length;
-
   return (
-    <div class="mg-diff" data-layout={layout} style={{ '--mg-diff-digits': String(Math.max(2, digits)) }}>
+    <div class="mg-diff" data-layout={layout} data-long={long} style={{ '--mg-diff-digits': String(digits), '--mg-diff-height': `${row}px` }}>
       <div class="mg-diff-bar">
         {head}
         <span class="mg-diff-counts" role="status">
@@ -175,7 +279,7 @@ export function DiffView({ older, newer, label, layout: asked, onLayout, around 
       <div class="mg-diff-rows" ref={box} role="document" aria-label={label} tabIndex={0} onKeyDown={onKey} style={{ maxHeight: tall }}>
         <div class="mg-diff-space" style={{ height: `${sight.height}px` }}>
           {rows.slice(sight.first, sight.last).map((one, k) => (
-            <div key={sight.first + k} class={`mg-diff-row${sight.first + k === at ? ' is-at' : ''}`} style={{ top: `${(sight.first + k) * row}px`, height: `${row}px` }}>
+            <div key={sight.first + k} class={`mg-diff-row${sight.first + k === at ? ' is-at' : ''}`} style={{ top: `${space.top(sight.first + k)}px` }}>
               {draw(one)}
             </div>
           ))}

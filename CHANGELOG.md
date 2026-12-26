@@ -4,6 +4,12 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.353.0 (2026-12-26)
+
+- **Long lines in a difference wrap** (moonglass-334). `DiffView` keeps both sides level and shows the changed
+  words in either layout. The arrows, n, p and F7 bring the first marked word into sight.
+  Set `long="scroll"` to keep code on one line. Both columns scroll together with their numbers fixed.
+
 ## 0.352.0 (2026-12-26)
 
 - **Comments in Markdown** (moonglass-332). A block comment ends on the line with its closing mark, even across
