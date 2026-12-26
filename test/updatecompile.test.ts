@@ -239,3 +239,36 @@ declare const Pair: (props: BoardProps & { near: Near }) => null;
     neighbours.map((_, at) => `near${at}.tsx Parameter 'one'`),
   );
 });
+
+test('a component is read to the end of its own tag, whatever signs stand in its strings and comments', async () => {
+  const head = `import type { Shown } from '../moonglass/src/core/views.ts';
+import { Cards, type CardsProps } from '../moonglass/src/preact/gallery.tsx';
+const CARS: Shown[] = [{ row: { name: 'Estate' }, at: 0 }];
+declare const read: Shown[];
+`;
+  const cards = (label: string, more: string, shown = 'CARS') => `<Cards shown={${shown}} fields={[]} title={undefined} label=${label}${more} />`;
+  const picked = ' onPick={() => {}}';
+  // Cards that can be chosen are asked about: the word stands after a sign that is no end of the tag.
+  const asked = {
+    'plain.tsx': `export const a = ${cards('"Cars"', picked)};`,
+    'string.tsx': `export const a = ${cards('"Cars > 10"', picked)};`,
+    'comment.tsx': `export const a = ${cards('{/* } > */ "Cars"}', picked)};`,
+    'object.tsx': `export const a: CardsProps = { shown: CARS, fields: [], title: undefined, label: /* } > */ 'Cars', onPick: () => {} };`,
+  };
+  // Those that cannot are not, though the next one can: an open bracket does not carry the tag on into it.
+  const quiet = {
+    'next.tsx': `export const a = [${cards('"Cars {"', '')}, <p>{'onPick'}</p>];`,
+    'nextcomment.tsx': `export const a = [${cards('{/* { */ "Cars"}', '')}, <p>{'onPick'}</p>];`,
+  };
+  const lines = new Map([
+    ['checked-with.toml', 'commit = "8843f56"\nmoonglass = "0.252.0"'],
+    ['tsconfig.json', JSON.stringify({ compilerOptions: { ...JSON.parse(config).compilerOptions, jsx: 'preserve' } })],
+    ...Object.entries({ ...asked, ...quiet }).map(([file, code]) => [file, head + code] as const),
+    // Whose list it is, is read from its own tag: this one's came from elsewhere, and the next one's stands in the app.
+    ['whose.tsx', head + `export const a = [${cards('"Cars {"', '', 'read')}, ${cards('"Cars"', '')}];`],
+  ]);
+  const result = await update.look(app, { lines }) as { unsettled: string[]; changes: { id: string; places: (Finding & { who: string })[] }[] };
+  const placesOf = (id: string) => result.changes.find((one) => one.id === id)!.places;
+  assert.deepEqual(placesOf('cards-have-a-key').map((one) => one.file).sort(), Object.keys(asked).sort());
+  assert.deepEqual(placesOf('a-list-in-hand-says-it-was-read').filter((one) => one.file === 'whose.tsx').map((one) => one.who), ['person', 'line']);
+});

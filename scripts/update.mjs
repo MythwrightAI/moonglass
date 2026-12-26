@@ -25,7 +25,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, 
 import { availableParallelism, tmpdir } from 'node:os';
 import { dirname, join, relative, resolve, sep } from 'node:path';
 import { MODULES, sourceOf } from './options.mjs';
-import { valuesIn } from './syntax.mjs';
+import { syntaxOf } from './syntax.mjs';
 import { aboutUpdates, asksOf, askedSource, byVersion, faultsOf, git, holds, lineOf, readUpdates, targetOf, understood, updatesFor } from './updates.mjs';
 
 const KINDS_READ = /\.(tsx?|[mc]ts|[mc]js|jsx?|css|json|toml|html)$/;
@@ -146,17 +146,6 @@ function* positions(line, word) {
   for (let at = line.indexOf(word); at >= 0; at = line.indexOf(word, at + 1)) if (!/^\w/.test(word) || !/[\w-]/.test(line[at - 1] ?? '')) yield at;
 }
 
-/** A component as it is written from its name to the end of its first tag. */
-function elementAt(text, from) {
-  let deep = 0;
-  for (let at = from; at < text.length; at += 1) {
-    if (text[at] === '{') deep += 1;
-    else if (text[at] === '}') deep -= 1;
-    else if (text[at] === '>' && !deep && text[at - 1] !== '=') return text.slice(from, at + 1);
-  }
-  return text.slice(from, from + 400);
-}
-
 // A parameter, a rest and a name taken out of one, each with no type of its own.
 const UNTYPED = ['TS7006', 'TS7019', 'TS7031'];
 
@@ -175,11 +164,10 @@ function declaredAt(text, line) {
 
 const READ = /\b(?:await|fetch\(|useState|useSyncExternalStore|setTimeout|setInterval|EventSource|WebSocket|pagedSource\()|\.then\(/;
 
-/** Why a list is not known to be in the app's hand from the first, or null where its own lines show that it is. */
-export function notInHand(text, place) {
+/** Why a list is not known to be in the app's hand from the first, or null where its own lines show that it is. Given to a component, `element` is its tag. */
+export function notInHand(text, place, element = null) {
   const own = declaredAt(text, place.line);
   if (READ.test(own)) return 'it is read over time';
-  const element = text[offsetOf(text, place) - 1] === '<' ? elementAt(text, offsetOf(text, place)) : null;
   const given = element ? /\b(?:rows|offers|shown)=\{([^}]*)\}/.exec(element)?.[1].trim() : own.slice(own.indexOf('=') + 1);
   if (given === undefined) return 'what it holds is not written there';
   if (!element && /^(?:export )?(?:async )?function|=>\s*\(?\{?\s*$/.test(own.split('\n')[0])) return 'it is made of what a function is handed';
@@ -315,18 +303,34 @@ export async function look(folder, { to = null, lines = null, mended = null } = 
   const plain = now.said.filter((one) => !before.has(keyOf(one)));
   const known = new Set(now.said.map(keyOf));
   const explained = new Set();
-  // Only the files where a function lost its types are parsed. Where they cannot be, every such complaint is said.
-  const losing = new Set(answers.flatMap((one) => one.said ?? []).filter((one) => UNTYPED.includes(one.code) && !known.has(keyOf(one)) && files.has(one.file)).map((one) => one.file));
-  let values = new Map();
+  // Only the files a place can stand in are parsed: what the compiler says something of, and those with a word that is looked for beside another.
+  // Where they cannot be, every place is shown and every complaint said.
+  const saying = new Set([...plain, ...answers.flatMap((one) => one.said ?? []).filter((one) => !known.has(keyOf(one)))].map((one) => one.file));
+  const beside = changes.flatMap(({ typescript: { find } }) => (find.with && find.words) || []);
+  const parsed = [...files].filter(([file, text]) => /\.[cm]?[jt]sx?$/.test(file) && (saying.has(file) || beside.some((word) => text.includes(word))));
+  let syntax = new Map();
   try {
-    if (losing.size) values = valuesIn(new Map([...losing].map((file) => [file, files.get(file)])));
+    if (parsed.length) syntax = syntaxOf(new Map(parsed));
   } catch (error) {
-    unsettled.push(`Its files could not be parsed (${error.message}), so a function said to have no types may be no more than the question's own`);
+    unsettled.push(`Its files could not be parsed (${error.message}), so a place may be shown that asks nothing, and a function said to have no types may be no more than the question's own`);
   }
+  /** A component's tag from its name on, where a place is one, at its name or its `<`. */
+  const tagAt = (one) => {
+    const text = files.get(one.file) ?? '';
+    const tag = syntax.get(one.file)?.tags.find((each) => [each.at, each.start].includes(offsetOf(text, one)));
+    return tag ? text.slice(tag.start, tag.end) : null;
+  };
+  /** What is written with a place: its tag, or the least statement it stands in; null where the file is not parsed. */
+  const writtenAt = (one) => {
+    const text = files.get(one.file) ?? '';
+    const at = offsetOf(text, one);
+    const around = syntax.get(one.file)?.statements.filter((each) => each.start <= at && at < each.end).sort((a, b) => a.end - a.start - (b.end - b.start))[0];
+    return tagAt(one) ?? (around ? text.slice(around.start, around.end) : null);
+  };
   const inValue = (option, given, place) => {
     const text = files.get(given.file) ?? '';
     const [from, at] = [offsetOf(text, given), offsetOf(text, place)];
-    return (values.get(given.file) ?? []).some((one) => one.name === option && one.at === from && one.start <= at && at < one.end);
+    return (syntax.get(given.file)?.values ?? []).some((one) => one.name === option && one.at === from && one.start <= at && at < one.end);
   };
   const found = changes.map((change) => {
     const { find } = change.typescript;
@@ -366,8 +370,8 @@ export async function look(folder, { to = null, lines = null, mended = null } = 
       }
     const shows = places.filter((one) => {
       if (!find.with) return true;
-      const element = elementAt(files.get(one.file), offsetOf(files.get(one.file), one));
-      return element.includes('{...') || find.with.some((each) => !positions(element, each).next().done);
+      const written = writtenAt(one);
+      return written === null || written.includes('{...') || find.with.some((each) => !positions(written, each).next().done);
     });
     const marks = marksOf(change.id, files, shows);
     const choice = change.kind === 'choice' ? record.settled[change.id] : undefined;
@@ -377,7 +381,7 @@ export async function look(folder, { to = null, lines = null, mended = null } = 
         const text = files.get(one.file);
         const { edit = {}, keep } = change.typescript;
         // A line that says something new of the app is right only where the app's own lines show it; one that keeps a look is right anywhere.
-        const why = edit.property || edit.attribute ? notInHand(text, one) : null;
+        const why = edit.property || edit.attribute ? notInHand(text, one, tagAt(one)) : null;
         const put = why ? null : withLine(text, change, one);
         const mark = marks.get(one);
         return { file: one.file, line: one.line, col: one.col, ...(one.word ? { word: one.word } : {}), ...(one.name ? { name: one.name } : {}), who: put === null ? 'person' : 'line', ...(why ? { why } : {}), ...(put === null && (edit.path || keep) ? { why: 'its place is not plain' } : {}), mark, settled: record.settled[mark] ?? choice };
