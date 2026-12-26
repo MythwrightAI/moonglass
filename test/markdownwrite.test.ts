@@ -44,3 +44,14 @@ test('a change is the least part it touched', () => {
   assert.deepEqual(changedPart('**a**', 'a'), { from: 0, to: 5, text: 'a' });
   assert.deepEqual(changedPart('same', 'same'), { from: 4, to: 4, text: '' });
 });
+
+test('a task on either side of a comment is ticked without writing into the comment', () => {
+  const source = '- [ ] First\n<!--\n\n- [ ] Draft\n-->\n- [ ] Last';
+  assert.equal(taskTicked(source, 0, true), source.replace('[ ] First', '[x] First'));
+  assert.equal(taskTicked(source, 1, true), source.replace('[ ] Last', '[x] Last'));
+});
+
+test('ticks the right box on a shared line after a comment and keeps the line endings', () => {
+  const source = '> <!-- here -->\r\n> - [ ] - [ ] Nested';
+  assert.equal(taskTicked(source, 1, true), '> <!-- here -->\r\n> - [ ] - [x] Nested');
+});

@@ -3090,7 +3090,7 @@ A line of code of the app's own is marked by `CodeView`'s `marks`: `[{ line: 4, 
 
 ```tsx
 <MarkdownEditor label="Notes" value={notes} onChange={keep} said={saving ? 'Saving…' : 'Saved'} />
-<MarkdownEditor label="The release" value={text} view="read" prose={{ resolveImage }} />
+<MarkdownEditor label="The release" value={text} view="read" prose={{ resolveImage, hideComments: true }} />
 ```
 
 - The words are the app's: `onChange` is told each change, and `said` is what the app says of keeping them, at the row's end
@@ -3099,6 +3099,8 @@ A line of code of the app's own is marked by `CodeView`'s `marks`: `[{ line: 4, 
 - The tools and their keys (Ctrl+B, I, E, Shift+X) put Markdown's marks in; ¶ makes a line a heading. Enter in a list begins
   the next item, and on an empty one ends the list. Each is one edit for the browser's undo.
 - How it reads is `Prose`, given `prose` (pictures, links, marks); a task ticked there is ticked in the words.
+- `<Prose source={text} hideComments />` leaves out blocks of whole HTML comments. The default shows them as text.
+  Mixed or unfinished blocks stay visible. The editor keeps every comment in the Markdown.
 - An editor that hides the marks as they are written is the app's own, with `BlockMenu` and `FormatBar` (decision 0106).
 
 `test/markdowneditor.mjs`.

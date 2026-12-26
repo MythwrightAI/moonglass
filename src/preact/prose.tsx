@@ -27,6 +27,8 @@ export interface ProseProps {
   /** The Markdown, read here; or `doc`, read already. */
   source?: string;
   doc?: MarkdownDocument;
+  /** Leave out blocks made entirely of HTML comments. By default they are shown as text. */
+  hideComments?: boolean;
   /**
    * Where an image is had: an address the page may load (the app's own, a `blob:`, a picture's `data:`), or null for
    * its words to stand in. Without it no image is fetched.
@@ -381,6 +383,24 @@ function withCards(list: readonly Block[], props: ProseProps): readonly (Block |
   );
 }
 
+// Stop at the first closer of each comment. Words between two comments must stay visible.
+function onlyComments(text: string): boolean {
+  let at = 0;
+  let found = false;
+  while (at < text.length) {
+    if (/\s/.test(text[at]!)) {
+      at += 1;
+      continue;
+    }
+    if (!text.startsWith('<!--', at)) return false;
+    const end = text.indexOf('-->', at + 4);
+    if (end < 0) return false;
+    found = true;
+    at = end + 3;
+  }
+  return found;
+}
+
 function blocks(list: readonly (Block | CardRun<LinkCardProps>)[], drawing: Drawing, tight = false): ComponentChildren[] {
   return list.map((one, at) => {
     switch (one.kind) {
@@ -412,6 +432,7 @@ function blocks(list: readonly (Block | CardRun<LinkCardProps>)[], drawing: Draw
       case 'rule':
         return <hr key={at} />;
       case 'html':
+        if (drawing.props.hideComments && onlyComments(one.text)) return null;
         return (
           <pre key={at} class="mg-prose-html">
             {one.text}

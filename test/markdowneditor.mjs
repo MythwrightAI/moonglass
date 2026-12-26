@@ -153,6 +153,45 @@ try {
   }
   await resize('');
   said(await counter.isVisible() && await more.isHidden(), 'widening the editor restores the count and tools');
+  // Pass the option through the editor. Even when a comment disappears its source must stay as written.
+  const checks = await page.evaluate(() => {
+    const { preact, jsx, kit } = window.moonglassParts;
+    const host = document.body.appendChild(document.createElement('div'));
+    const results = [];
+    let written;
+    function draw(value, hideComments) {
+      preact.render(jsx.jsx(kit.MarkdownEditor, { label: 'Lesson', value, view: 'both', prose: { hideComments }, onChange: (next) => { written = next; } }), host);
+      return host.querySelector('.mg-mdedit-read');
+    }
+    for (const comment of ['<!-- one -->', '  <!-- one -->  <!-- two --> ', '<!-- a\nb -->', '<!-- a\n\nb -->']) {
+      const value = comment + '\n# Next';
+      const pane = draw(value, true);
+      results.push([!pane.querySelector('pre') && pane.querySelector('h1')?.textContent === 'Next' && host.querySelector('textarea').value === value, 'only the heading is read after ' + JSON.stringify(comment)]);
+    }
+    for (const value of ['<!-- a --> words', '<!-- a --> words <!-- b -->', '<!-- a --> <!-- open', '<!-- open\nmore', '<b>words</b>']) {
+      results.push([draw(value, true).querySelector('.mg-prose-html')?.textContent === value, 'kept as plain text ' + JSON.stringify(value)]);
+    }
+    const note = '<!-- draft -->';
+    results.push([draw(note).querySelector('.mg-prose-html')?.textContent === note, 'comments stay visible by default']);
+    for (const [prefix, tag] of [['- ', 'li'], ['> ', 'blockquote']]) {
+      const pane = draw(prefix + note, true);
+      results.push([pane.querySelector(tag)?.childNodes.length === 0, 'an empty ' + tag + ' remains']);
+    }
+    const fenced = draw('~~~\n' + note + '\n~~~\n\n' + note, true);
+    results.push([fenced.querySelector('code')?.textContent.includes(note) && !fenced.querySelector('.mg-prose-html'), 'only the comment in the fence remains']);
+    const source = '- [ ] First\n<!--\n\n- [ ] Draft\n-->\n- [ ] Last';
+    const tasks = draw(source, true);
+    results.push([tasks.querySelectorAll('input[type=checkbox]').length === 2 && !tasks.textContent.includes('Draft') && tasks.textContent.includes('Last'), 'only the tasks outside the comment are read']);
+    const boxes = tasks.querySelectorAll('input[type=checkbox]');
+    boxes[0]?.click();
+    results.push([written === source.replace('[ ] First', '[x] First'), 'the first task changes in the source']);
+    boxes[1]?.click();
+    results.push([written === source.replace('[ ] Last', '[x] Last'), 'the second task changes after the comment and the draft is untouched']);
+    preact.render(null, host);
+    host.remove();
+    return results;
+  });
+  for (const [ok, message] of checks) said(ok, message);
   said(errors.length === 0, `no page errors (${errors.join('; ') || 'none'})`);
 } catch (error) {
   said(false, error.message.split('\n')[0]);

@@ -175,3 +175,17 @@ test('two pluses either side underline, as Mythwright writes it, and a plus alon
   assert.deepEqual(parseInline('an ++underlined++ word'), [{ kind: 'text', text: 'an ' }, { kind: 'ins', children: [{ kind: 'text', text: 'underlined' }] }, { kind: 'text', text: ' word' }]);
   assert.deepEqual(parseInline('1 + 2 and c++ code'), [{ kind: 'text', text: '1 + 2 and c++ code' }]);
 });
+
+for (const comment of ['<!-- one -->', '<!-- one --> <!-- two -->', '<!-- a\nb -->', '<!-- a\n\nb -->', '<!-- a --> words']) {
+  test(`a comment ends on its closing line, before the next heading: ${JSON.stringify(comment)}`, () => {
+    const doc = parseMarkdown(comment + '\n# Next');
+    assert.deepEqual(doc.blocks, [{ kind: 'html', text: comment }, one('# Next')]);
+  });
+}
+
+test('an unfinished comment still stops at a blank line, even with many more openers', () => {
+  const doc = parseMarkdown('<!-- open\nmore\n\n'.repeat(10000) + '# Next');
+  assert.equal(doc.blocks.length, 10001);
+  assert.deepEqual(doc.blocks[0], { kind: 'html', text: '<!-- open\nmore' });
+  assert.deepEqual(doc.blocks.at(-1), one('# Next'));
+});

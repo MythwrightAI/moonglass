@@ -1,0 +1,31 @@
+{
+  "version": "0.352.0",
+  "changes": [
+    {
+      "id": "comment-lines",
+      "kind": "means",
+      "says": "A Markdown block starting with an HTML comment now runs through the line with its closing mark, even across blank lines. Markdown on the next line is read normally. An unfinished comment still stops at the first blank line.",
+      "decide": "Check lessons and templates that use comments to mark sections. To leave whole comments out of the reading, pass hideComments to Prose or prose={{ hideComments: true }} to MarkdownEditor.",
+      "kept": [
+        "kept/comment-lines.tsx",
+        "kept/markdown-narrow.tsx"
+      ],
+      "typescript": {
+        "find": {
+          "words": [
+            "<Prose",
+            "<MarkdownEditor",
+            "parseMarkdown("
+          ],
+          "in": [
+            "ts",
+            "tsx",
+            "js",
+            "jsx",
+            "mjs"
+          ]
+        }
+      }
+    }
+  ]
+}

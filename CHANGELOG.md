@@ -4,6 +4,12 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.352.0 (2026-12-26)
+
+- **Comments in Markdown** (moonglass-332). A block comment ends on the line with its closing mark, even across
+  blank lines. Markdown on the next line reads normally. `Prose` shows comments as text unless given `hideComments`.
+  `MarkdownEditor` takes it through `prose` and ticks only tasks that the reader sees.
+
 ## 0.351.0 (2026-12-26)
 
 - **Words on a diagram's arrow stand at its middle again** (moonglass-326). Since 0.347.0 the words of an arrow that passes a layer

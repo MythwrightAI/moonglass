@@ -125,6 +125,7 @@
     "src/preact/outline#OutlineProps.underOf": "as before",
     "src/preact/pillbox#PillBoxProps.onTyped": "as before",
     "src/preact/pins#PinsProps.spellcheck": "no-spelling-unless-asked",
+    "src/preact/prose#ProseProps.hideComments": "as before",
     "src/preact/prose#ProseProps.languages": "as before",
     "src/preact/prose#ProseProps.linkCards": "as before",
     "src/preact/prose#ProseProps.plain": "as before",

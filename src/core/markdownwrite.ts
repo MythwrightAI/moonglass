@@ -3,6 +3,7 @@
 // are, and the least part of a text that a change touched, so that it is put in as one edit the browser's undo takes back.
 // Drawn by `src/preact/markdowneditor.tsx`; what each tool does to the words is `format.ts`.
 
+import { taskOffsetsOf } from './markdown.ts';
 import type { Written } from './format.ts';
 
 /** How a line of a list begins: its room before, its mark, and a task's box. */
@@ -43,19 +44,9 @@ export function lineKindAt(text: string, at: number): string {
 
 /** The words with the task at `index` (counted from the top, outside code) ticked or not. */
 export function taskTicked(text: string, index: number, done: boolean): string {
-  let fenced = false;
-  let seen = -1;
-  return text
-    .split('\n')
-    .map((line) => {
-      if (/^\s*(```|~~~)/.test(line)) fenced = !fenced;
-      if (fenced) return line;
-      const task = /^(\s*[-*+] \[)([ xX])(\] )/.exec(line);
-      if (!task) return line;
-      seen += 1;
-      return seen === index ? `${task[1]}${done ? 'x' : ' '}${task[3]}${line.slice(task[0].length)}` : line;
-    })
-    .join('\n');
+  // A line that looks like a task inside a comment or a code block has no checkbox.
+  const at = taskOffsetsOf(text)[index];
+  return at === undefined ? text : text.slice(0, at) + (done ? 'x' : ' ') + text.slice(at + 1);
 }
 
 /** How many words there are, marks and addresses not counted. */

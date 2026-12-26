@@ -45,7 +45,7 @@ type Raw =
   | { kind: 'heading'; level: 1 | 2 | 3 | 4 | 5 | 6; text: string }
   | { kind: 'paragraph'; text: string }
   | { kind: 'quote'; children: Raw[] }
-  | { kind: 'list'; ordered: boolean; start: number; tight: boolean; items: { task: boolean | null; children: Raw[] }[] }
+  | { kind: 'list'; ordered: boolean; start: number; tight: boolean; items: { task: boolean | null; offset?: number; children: Raw[] }[] }
   | { kind: 'code'; lang: string; text: string }
   | { kind: 'rule' }
   | { kind: 'table'; align: Align[]; head: string[]; rows: string[][] }
@@ -54,6 +54,7 @@ type Raw =
 interface Gathered {
   refs: Map<string, { href: string; title?: string }>;
   notes: Map<string, Raw[]>;
+  lineEnds?: number[];
 }
 
 const FENCE = /^( {0,3})(`{3,}|~{3,})\s*([^`\s]*)[^`]*$/;
@@ -112,7 +113,9 @@ function interrupts(line: string): boolean {
 }
 
 /** The blocks of some lines, references and footnotes gathered as they are met. */
-function blocksOf(lines: readonly string[], gathered: Gathered): Raw[] {
+function blocksOf(lines: readonly string[], gathered: Gathered, firstLine = 0): Raw[] {
+  // Once a search for --> reaches the end, later openers in this container cannot close either.
+  let noCloser = false;
   const out: Raw[] = [];
   let at = 0;
   while (at < lines.length) {
@@ -149,12 +152,12 @@ function blocksOf(lines: readonly string[], gathered: Gathered): Raw[] {
         inner.push(lines[at]!.replace(QUOTE, ''));
         at += 1;
       }
-      out.push({ kind: 'quote', children: blocksOf(inner, gathered) });
+      out.push({ kind: 'quote', children: blocksOf(inner, gathered, firstLine + at - inner.length) });
       continue;
     }
     const item = ITEM.exec(line);
     if (item) {
-      const [list, next] = listFrom(lines, at, gathered);
+      const [list, next] = listFrom(lines, at, gathered, firstLine);
       out.push(list);
       at = next;
       continue;
@@ -175,7 +178,7 @@ function blocksOf(lines: readonly string[], gathered: Gathered): Raw[] {
         at += 1;
       }
       const label = labelOf(note[1]!);
-      if (!gathered.notes.has(label)) gathered.notes.set(label, blocksOf(body, gathered));
+      if (!gathered.notes.has(label)) gathered.notes.set(label, blocksOf(body, gathered, firstLine + at - body.length));
       continue;
     }
     const ref = REF.exec(line);
@@ -187,9 +190,16 @@ function blocksOf(lines: readonly string[], gathered: Gathered): Raw[] {
       continue;
     }
     if (HTML.test(line)) {
-      const body: string[] = [];
-      while (at < lines.length && !blank(lines[at]!)) body.push(lines[at++]!);
-      out.push({ kind: 'html', text: body.join('\n') });
+      const from = at;
+      if (!noCloser && line.trimStart().startsWith('<!--')) {
+        let end = at;
+        while (end < lines.length && lines[end]!.indexOf('-->', end === from ? line.indexOf('<!--') + 4 : 0) < 0) end += 1;
+        if (end < lines.length) at = end + 1;
+        else noCloser = true;
+      }
+      // Other HTML and unfinished comments keep their old boundary.
+      if (at === from) while (at < lines.length && !blank(lines[at]!)) at += 1;
+      out.push({ kind: 'html', text: lines.slice(from, at).join('\n') });
       continue;
     }
     if (line.includes('|') && at + 1 < lines.length && DELIMITER.test(lines[at + 1]!)) {
@@ -228,11 +238,11 @@ function blocksOf(lines: readonly string[], gathered: Gathered): Raw[] {
 }
 
 /** A list from the item at `from`: its items, how they are spaced, and the line after it. */
-function listFrom(lines: readonly string[], from: number, gathered: Gathered): [Raw, number] {
+function listFrom(lines: readonly string[], from: number, gathered: Gathered, firstLine: number): [Raw, number] {
   const first = ITEM.exec(lines[from]!)!;
   const ordered = /\d/.test(first[2]!);
   const mark = ordered ? first[2]!.slice(-1) : first[2]!;
-  const items: { task: boolean | null; children: Raw[] }[] = [];
+  const items: { task: boolean | null; offset?: number; children: Raw[] }[] = [];
   let tight = true;
   let at = from;
   while (at < lines.length) {
@@ -241,6 +251,7 @@ function listFrom(lines: readonly string[], from: number, gathered: Gathered): [
     // What the item says stands at its content's indent: its marker and the spaces after (one, where there are five or more).
     const gap = item[3] ? untab(item[3]).length : 1;
     const width = item[1]!.length + item[2]!.length + (gap > 4 || !item[4] ? 1 : gap);
+    const lineNumber = firstLine + at;
     const body: string[] = [item[4] ?? ''];
     at += 1;
     let sawBlank = false;
@@ -274,7 +285,9 @@ function listFrom(lines: readonly string[], from: number, gathered: Gathered): [
       task = checked[1] !== ' ';
       body[0] = body[0]!.slice(checked[0].length);
     }
-    items.push({ task, children: blocksOf(body, gathered) });
+    // Containers strip prefixes. Count back from the untouched end of the line to the mark in [ ].
+    const offset = checked && gathered.lineEnds ? gathered.lineEnds[lineNumber]! - item[4]!.length + 1 : undefined;
+    items.push({ task, offset, children: blocksOf(body, gathered, lineNumber) });
     // A blank line between two items makes the list loose.
     if (sawBlank && at < lines.length && ITEM.test(lines[at]!)) tight = false;
   }
@@ -291,7 +304,19 @@ export function slugOf(text: string, taken: Map<string, number>): string {
 
 /** Markdown read into blocks and footnotes. */
 export function parseMarkdown(source: string): MarkdownDocument {
+  return readMarkdown(source);
+}
+
+/** Offsets of the marks inside task boxes in the order Prose gives tasks their numbers, including nested items and notes. */
+export function taskOffsetsOf(source: string): number[] {
+  const offsets: number[] = [];
+  readMarkdown(source, offsets);
+  return offsets;
+}
+
+function readMarkdown(source: string, tasks?: number[]): MarkdownDocument {
   const gathered: Gathered = { refs: new Map(), notes: new Map() };
+  if (tasks) gathered.lineEnds = [...source.matchAll(/\r\n?|\n|$/g)].map((end) => end.index);
   const raw = blocksOf(source.replace(/\r\n?/g, '\n').split('\n'), gathered);
   const refs: References = gathered.refs;
   const slugs = new Map<string, number>();
@@ -322,7 +347,13 @@ export function parseMarkdown(source: string): MarkdownDocument {
       case 'quote':
         return { kind: 'quote', children: one.children.map(resolve) };
       case 'list':
-        return { ...one, items: one.items.map((item) => ({ task: item.task, children: item.children.map(resolve) })) };
+        return {
+          ...one,
+          items: one.items.map((item) => {
+            if (item.offset !== undefined) tasks?.push(item.offset);
+            return { task: item.task, children: item.children.map(resolve) };
+          }),
+        };
       case 'table':
         return { kind: 'table', align: one.align, head: one.head.map(inline), rows: one.rows.map((row) => row.map(inline)) };
       default:
