@@ -67,6 +67,7 @@
     "src/preact/asked#askSure.cancel by default": "as before",
     "src/preact/avatar#AvatarStack.coloured": "as before",
     "src/preact/board#BoardProps.columnMark": "a-columns-mark",
+    "src/preact/board#BoardProps.readOnly": "as before",
     "src/preact/bulk#BulkBarProps.called": "as before",
     "src/preact/bulk#BulkBarProps.rowKey": "rows-have-a-key",
     "src/preact/calendar#CalendarProps.again": "as before",

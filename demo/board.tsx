@@ -170,3 +170,42 @@ export function OrdersLanes({ app, source }: { app: MoonGlass; source: BoardSour
     </PageHead>
   );
 }
+
+/** Production follows the factory's orders. The factory can still advance one while the board is read-only. */
+export function Production({ app, source }: { app: MoonGlass; source: BoardSource }) {
+  const [mode, setMode] = useState('reason');
+  const [query, setQuery] = useState('');
+  const reason = 'Only the factory moves orders.';
+  const shown = useMemo(() => ({ ...source, columns: () => source.columns().slice(0, 3) }), [source]);
+  useEffect(() => app.menus.add({
+    id: 'production.column', title: 'Production',
+    items: (id) => [{ id: 'count', label: `Count ${shown.columns().find(one => one.id === id)?.name}`, run: () => app.toasts.add(String(source.cards(String(id)).length)) }],
+  }), [source, shown]);
+  const advance = () => {
+    const card = source.cards('ordered')[0];
+    if (card) void Promise.resolve(source.move(card.id, 'building', source.cards('building')[0]?.id ?? null)).then(answer => {
+      if (typeof answer === 'string') app.toasts.add(answer);
+    });
+  };
+  return (
+    <div class="demo-lanes" style={{ maxWidth: 840, maxHeight: 500 }}>
+      <div class="mg-viewtools">
+        <select class="mg-input" aria-label="Card moves" value={mode} onChange={event => setMode(event.currentTarget.value)}>
+          <option value="reason">Read only with reason</option>
+          <option value="silent">Read only</option>
+          <option value="manual">Manual moves</option>
+        </select>
+        <input spellcheck={false} class="mg-input" aria-label="Find orders" placeholder="Find orders" value={query} onInput={event => setQuery(event.currentTarget.value)} />
+        <button class="mg-button" type="button" onClick={advance}>Advance next order</button>
+      </div>
+      <Board source={shown} label="Production" query={query} columnMenu="production.column"
+        readOnly={mode === 'reason' ? reason : mode === 'silent'}
+        onOpen={card => app.toasts.add(`${card.id}: ${card.title}`)} onRefused={said => app.toasts.add(said)}
+        face={card => <>
+          <span class="mg-board-kind">{card.id}</span>
+          <span class="mg-board-title"><span data-card-title="">{card.title}</span></span>
+          <button type="button" style={{ alignSelf: 'start' }} onClick={() => app.toasts.add(`Details for ${card.id}`)}>Details</button>
+        </>} />
+    </div>
+  );
+}

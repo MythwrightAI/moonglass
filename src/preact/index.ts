@@ -296,7 +296,7 @@ export { KeyCaps } from './keycaps.tsx';
 export { capsOf, isListed, UNLISTED } from '../core/commands.ts';
 export type { BoardProps } from './board.tsx';
 export { beforeOf, boardStep, CARD_GAP, CARD_HEIGHT, columnLetter, columnOf, countSaid, foundPieces, matches, moveKey, waitingOn } from '../core/board.ts';
-export type { BoardCard, BoardColumn, BoardSource, Spot } from '../core/board.ts';
+export type { BoardCard, BoardColumn, BoardSource, ReadOnlyBoardSource, Spot } from '../core/board.ts';
 export { DRAG_FROM, dragging, dropIndex, listAt, moveItem, reorderKey } from '../core/drag.ts';
 export type { Choice } from './fields.tsx';
 export { addDays, addMonths, alphaKept, colourStep, colourWritten, dateStep, dayOf, hexOf, hsvOf, monthGrid, offered, partsOf, readColour, readColourAlpha, readDay, rgbOf, tagKey } from '../core/field.ts';

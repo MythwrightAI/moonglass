@@ -11,10 +11,11 @@
 // As Mythwright draws one (decision 0074): `columns="open"` (no box round a column, the columns sharing the width, a
 // column's `says` under its name, its letter shown only once `m` asks for one) and `fit="face"` (a card as tall as its
 // face, measured, the column still drawing only the cards in sight).
+// With readOnly, only the source moves cards. A sentence there explains a move key through onRefused.
 
 import type { ComponentChildren } from 'preact';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
-import type { BoardCard, BoardColumn, BoardSource, Spot } from '../core/board.ts';
+import type { BoardCard, BoardColumn, BoardSource, ReadOnlyBoardSource, Spot } from '../core/board.ts';
 import { acrossTo, beforeOf, boardStep, CARD_GAP, CARD_HEIGHT, columnLetter, columnOf, countSaid, foundPieces, inSight, landingAt, matches, moveKey, opensCard, scrollToCard, stacked, waitingOn } from '../core/board.ts';
 import { dragging, listAt } from '../core/drag.ts';
 import { isKnown, listShows } from '../core/stands.ts';
@@ -24,8 +25,11 @@ import { ListStanding } from './liststanding.tsx';
 
 type Names = Partial<Record<'board' | 'column' | 'head' | 'cards' | 'card' | 'picked' | 'moving', string>>;
 
-export interface BoardProps {
-  source: BoardSource;
+export type BoardProps = {
+  /** Only a read-only board may take a source without move. */
+  source: BoardSource | ReadOnlyBoardSource;
+  /** Leave moves to the source. A sentence explains move keys through onRefused, otherwise the app keeps them. */
+  readOnly?: boolean | string;
   label: string;
   /** Draws a card's face; the board's own (kind, title, labels, who has it, what it waits on) where none is given. */
   face?: (card: BoardCard, said: { waiting: readonly string[]; query: string }) => ComponentChildren;
@@ -49,7 +53,7 @@ export interface BoardProps {
   columnMark?: string;
   /** The room between cards, in pixels; the cards are still stacked by arithmetic. */
   gap?: number;
-}
+} & ({ source: BoardSource } | { readOnly: true | string });
 
 const cls = (own: string, app?: string) => (app ? `${own} ${app}` : own);
 
@@ -69,10 +73,11 @@ interface Moving {
  * The board: its columns and their cards, the keyboard and the pointer moving them.
  * @panel
  * @also kanban, columns, cards moved by dragging from one list to another, waiting, doing, done, pipeline, status
- *   board
- * @not cards move between columns; their faces are the app's (`face`).
+ *   board, read-only board, watch cards without dragging
+ * @not with readOnly only the source moves cards; their faces are the app's (`face`).
  */
-export function Board({ source, label, face, names = {}, onOpen, onRefused, query = '', columns: look = 'boxed', fit = 'fixed', count: countAt = 'name', columnMenu, columnMark = 'rules', gap = CARD_GAP }: BoardProps) {
+export function Board({ source, readOnly, label, face, names = {}, onOpen, onRefused, query = '', columns: look = 'boxed', fit = 'fixed', count: countAt = 'name', columnMenu, columnMark = 'rules', gap = CARD_GAP }: BoardProps) {
+  const locked = readOnly === true || typeof readOnly === 'string';
   const [, redraw] = useState(0);
   const [picked, setPicked] = useState<string | null>(null);
   const [pending, setPending] = useState<Moving | null>(null);
@@ -81,11 +86,21 @@ export function Board({ source, label, face, names = {}, onOpen, onRefused, quer
   const [heights, setHeights] = useState<Record<string, number>>({});
   const [naming, setNaming] = useState(false);
   const holder = useRef<HTMLDivElement>(null);
-  const pressed = useRef<{ id: string; x: number; y: number } | null>(null);
+  const pressed = useRef<{ id: string; x: number; y: number; movable: boolean } | null>(null);
   // Whether the press in hand, or the one just let go, carried its card: its click opens nothing.
   const carried = useRef(false);
   const keyed = useRef(false);
   const frame = useRef(0);
+  // Cancel the gesture, including a frame queued before the switch. A move already sent still gets its answer.
+  useLayoutEffect(() => {
+    if (!locked) return;
+    if (pressed.current) {
+      pressed.current.movable = false;
+      cancelAnimationFrame(frame.current);
+    }
+    setDrag(null);
+    setNaming(false);
+  }, [locked]);
   useEffect(() => source.listen?.(() => redraw((n) => n + 1)), [source]);
   // Each card's height as its face draws it (`fit="face"`), measured as it is drawn and as it changes.
   const [sizes, setSizes] = useState<ReadonlyMap<string, number>>(() => new Map());
@@ -160,6 +175,7 @@ export function Board({ source, label, face, names = {}, onOpen, onRefused, quer
 
   // A move: shown at once, asked of the source; refused, the card goes back and the sentence is said.
   const move = (id: string, to: Spot) => {
+    if (locked || !('move' in source)) return;
     const column = columns[to.column];
     if (!column) return;
     const before = beforeOf(shown[to.column] ?? [], id, to.index);
@@ -180,8 +196,15 @@ export function Board({ source, label, face, names = {}, onOpen, onRefused, quer
 
   // The card the keyboard is on is kept in sight and given the keyboard, before the next key.
   const at = spotOf(picked);
+  // Moving between columns replaces the focused element. Remember it before the old column lets it go.
+  const focused = locked && at && holder.current?.ownerDocument.activeElement;
+  const follow = at && focused && holder.current?.contains(focused) && focused.getAttribute('data-card') === picked &&
+    focused.closest('[data-column-id]')?.getAttribute('data-column-id') !== columns[at.column]?.id;
   useLayoutEffect(() => {
     if (!at || !picked) return;
+    // A finger scrolling past a card also presses it. Only bring it back for navigation or a change of column.
+    if (locked && !keyed.current && !follow) return;
+    if (follow) keyed.current = true;
     const column = columns[at.column]!;
     const list = holder.current?.querySelector<HTMLElement>(`[data-column-id="${CSS.escape(column.id)}"] .mg-board-cards`);
     // A board out of sight (its view hidden) has no room to scroll in: asking it to would ask again every frame (0.48.1).
@@ -213,7 +236,13 @@ export function Board({ source, label, face, names = {}, onOpen, onRefused, quer
     const here = at ?? (counts.some(Boolean) ? boardStep(counts, { column: counts.findIndex(Boolean), index: 0 }, 'Home') : null);
     if (!here) return;
     const card = shown[here.column]?.[here.index];
-    if (naming) {
+    const refuse = () => {
+      if (!readOnly || typeof readOnly !== 'string') return;
+      event.preventDefault();
+      event.stopPropagation();
+      if (!event.repeat) onRefused?.(readOnly);
+    };
+    if (naming && !locked) {
       // `m` then a column's letter: the card to that column's end.
       setNaming(false);
       const column = columnOf(event.key, columns.length);
@@ -227,6 +256,7 @@ export function Board({ source, label, face, names = {}, onOpen, onRefused, quer
     if (event.altKey && card) {
       const to = moveKey(counts, here, event.key);
       if (to) {
+        if (locked) return refuse();
         event.preventDefault();
         event.stopPropagation();
         return move(card.id, to);
@@ -235,7 +265,7 @@ export function Board({ source, label, face, names = {}, onOpen, onRefused, quer
     if (event.altKey || event.ctrlKey || event.metaKey) return;
     if (event.key === 'Enter' && onControl(event)) return;
     if (event.key === 'Enter' && card) return (event.preventDefault(), onOpen?.(card));
-    if (event.key === 'm' && card) return (event.preventDefault(), event.stopPropagation(), setNaming(true));
+    if (event.key === 'm' && card) return locked ? refuse() : (event.preventDefault(), event.stopPropagation(), setNaming(true));
     const to = at ? boardStep(counts, at, event.key) : here;
     if (to) {
       event.preventDefault();
@@ -265,6 +295,7 @@ export function Board({ source, label, face, names = {}, onOpen, onRefused, quer
       if (!press) return;
       // Let go before this was listening (a quick tap, over before the board is drawn again): nothing is held, and nothing is carried.
       if ((event.buttons & 1) === 0) return onUp();
+      if (!press.movable) return;
       if (!drag && !dragging(press, { x: event.clientX, y: event.clientY })) return;
       carried.current = true;
       cancelAnimationFrame(frame.current);
@@ -274,7 +305,7 @@ export function Board({ source, label, face, names = {}, onOpen, onRefused, quer
     const onUp = () => {
       cancelAnimationFrame(frame.current);
       // A drag Esc called off (the press let go of at once, before the board is drawn again) moves nothing.
-      if (pressed.current && drag?.to) move(drag.id, drag.to);
+      if (pressed.current?.movable && drag?.to) move(drag.id, drag.to);
       pressed.current = null;
       setDrag(null);
     };
@@ -299,7 +330,7 @@ export function Board({ source, label, face, names = {}, onOpen, onRefused, quer
 
   const ghost = drag ? byId.get(drag.id) : undefined;
   return (
-    <div ref={holder} class={cls('mg-board', names.board)} role="group" aria-label={label} data-openable={onOpen ? '' : undefined} data-moving={moving ? '' : undefined} data-columns={look === 'open' ? 'open' : undefined} data-fit={fit === 'face' ? 'face' : undefined} data-naming={naming || undefined} data-count={countAt === 'end' ? 'end' : undefined} onKeyDown={onKeyDown}>
+    <div ref={holder} class={cls('mg-board', names.board)} role="group" aria-label={label} data-readonly={locked ? '' : undefined} data-openable={onOpen ? '' : undefined} data-moving={moving ? '' : undefined} data-columns={look === 'open' ? 'open' : undefined} data-fit={fit === 'face' ? 'face' : undefined} data-naming={naming || undefined} data-count={countAt === 'end' ? 'end' : undefined} onKeyDown={onKeyDown}>
       <ListStanding label={label} shows={whole} shape="cards" across={4} gap={12} count={4} tall={CARD_HEIGHT} again={again} />
       {columns.map((column, c) => {
         const cards = shown[c]!;
@@ -356,7 +387,7 @@ export function Board({ source, label, face, names = {}, onOpen, onRefused, quer
                       onPointerDown={(event) => {
                         if (event.button !== 0) return;
                         carried.current = false;
-                        pressed.current = { id: card.id, x: event.clientX, y: event.clientY };
+                        pressed.current = { id: card.id, x: event.clientX, y: event.clientY, movable: !locked };
                         setPicked(card.id);
                         redraw((n) => n + 1);
                       }}

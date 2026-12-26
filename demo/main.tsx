@@ -31,7 +31,7 @@ import { lineSurface } from './line/surface.ts';
 import { carOf, LineModel, logOf, transportOf } from './model.ts';
 import { DemoFiles, OpenFile } from './files.tsx';
 import { addHelp } from './help.tsx';
-import { OrdersBoard, ordersBoard, OrdersLanes } from './board.tsx';
+import { Production, OrdersBoard, ordersBoard, OrdersLanes } from './board.tsx';
 import * as graphs from './graph.tsx';
 import { bigGraph, SupplyGraph, supplyGraph } from './graph.tsx';
 import { specComments, SpecView } from './spec.tsx';
@@ -392,6 +392,9 @@ app.views.add({ id: 'ledgerviews', title: 'Ledger views', glyph: 'log', home: 'm
 app.views.add({ id: 'ledger', title: 'Ledger', glyph: 'log', home: 'main', body: { kind: 'table', source: ledger } });
 // The orders as a board (decision 0030), opened with Alt+B; not in the layout the demo starts with.
 const board = ordersBoard();
+const watched = ordersBoard();
+app.commands.add({ id: 'view.open.watch', name: 'Open view: Production', paletteOnly: true, run: () => app.openView('watch') });
+app.views.add({ id: 'watch', title: 'Production', glyph: 'stations', home: 'main', body: { kind: 'custom', component: () => <Production app={app} source={watched} /> } });
 app.views.add({ id: 'board', title: 'Board', glyph: 'stations', home: 'main', body: { kind: 'custom', component: () => <OrdersBoard app={app} source={board} /> } });
 const lanes = ordersBoard(true);
 app.views.add({ id: 'lanes', title: 'Lanes', glyph: 'stations', home: 'main', body: { kind: 'custom', component: () => <OrdersLanes app={app} source={lanes} /> } });
@@ -840,7 +843,7 @@ hearAddress(app, { mode: asked.has('inplace') ? 'in-place' : 'tabs' });
 // For the browser check: it holds every command to having keys (`app.unreachable()`), as an app's own check would.
 // A part an agent makes is taken in as the demo runs (decision 0181): `moonglassDemo.take('/part.js')`.
 shareParts(kit);
-(window as unknown as { moonglassDemo: { app: MoonGlass; take: (address: string) => ReturnType<typeof takePart>; booted: () => void; effects: EffectsHook; graph: typeof graph; graphSettled: () => typeof graphs.graphSettled; ledger: typeof ledger; ledgerDown: (down: boolean) => void; ledgerServer: typeof ledgerServer; ledgerFetched: () => number } }).moonglassDemo = { app, take: (address) => takePart(app, address), booted: () => booted({ sheets: ['mg-booting-lines-sheet'] }), effects, graph, graphSettled: () => graphs.graphSettled, ledger, ledgerDown: (down) => void (ledgerDown = down), ledgerServer, ledgerFetched: () => ledgerFetched };
+(window as unknown as { moonglassDemo: { watched: typeof watched; app: MoonGlass; take: (address: string) => ReturnType<typeof takePart>; booted: () => void; effects: EffectsHook; graph: typeof graph; graphSettled: () => typeof graphs.graphSettled; ledger: typeof ledger; ledgerDown: (down: boolean) => void; ledgerServer: typeof ledgerServer; ledgerFetched: () => number } }).moonglassDemo = { watched, app, take: (address) => takePart(app, address), booted: () => booted({ sheets: ['mg-booting-lines-sheet'] }), effects, graph, graphSettled: () => graphs.graphSettled, ledger, ledgerDown: (down) => void (ledgerDown = down), ledgerServer, ledgerFetched: () => ledgerFetched };
 // A person's own keys (decision 0040), kept in this browser where it allows: read once the page's commands are made.
 render(<Shell />, document.getElementById('root')!);
 // The loading screen goes as the first view is drawn whole (gap 147), but where the address holds it for a check.

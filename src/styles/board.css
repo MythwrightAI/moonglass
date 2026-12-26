@@ -209,7 +209,11 @@
   box-shadow: var(--mg-palette-depth);
 }
 
-.mg-board[data-moving] .mg-board-card {
+.mg-board[data-readonly] .mg-board-card {
+  cursor: default;
+}
+
+.mg-board[data-moving]:not([data-readonly]) .mg-board-card {
   cursor: grabbing;
 }
 

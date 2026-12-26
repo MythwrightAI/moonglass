@@ -1331,6 +1331,10 @@ const source: BoardSource = {
 <Board source={source} label="Board" onOpen={open} onRefused={(said) => app.toasts.add(said, { kind: 'error' })} names={{ card: 'card' }} />
 ```
 
+- Set `readOnly` to keep moves with the source. The app decides when. A `ReadOnlyBoardSource` can omit `move`
+  with `readOnly={true}` or a string. Give a sentence such as `readOnly="Only the factory moves orders."` to say it
+  once through `onRefused` on a move key. Without a sentence those keys stay with the app. Cards still open, scroll
+  and follow the source. See Production in the demo. The board bears `data-readonly` while set.
 - Plain data through the source; the board changes nothing itself. A move is shown at once and asked of the source;
   `false` or a sentence takes it back and says why through `onRefused`.
 - Each column draws only the cards in sight (`CARD_HEIGHT` 76 px, `CARD_GAP` 6 px), its head its count against its

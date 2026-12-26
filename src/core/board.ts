@@ -51,6 +51,9 @@ export interface BoardSource extends SaysStands {
   listen?(heard: () => void): () => void;
 }
 
+/** A source that publishes cards without accepting moves from the board. */
+export type ReadOnlyBoardSource = Omit<BoardSource, 'move'>;
+
 /** A place on a board: a column, and a card's index in it. */
 export interface Spot {
   column: number;

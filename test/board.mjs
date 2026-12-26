@@ -323,6 +323,145 @@ try {
   await page.waitForFunction((board) => !document.querySelector(board + ' .mg-board-card'), lanes);
   const empty = await page.locator(lanes + ' .mg-board-count').allTextContents();
   said(empty.length > 0 && empty.every(count => /^0( |$)/.test(count)), 'a search matching no cards shows zero in every lane ' + JSON.stringify(empty));
+  await page.evaluate(() => {
+    const { app, watched } = window.moonglassDemo;
+    window.advance = watched.move.bind(watched);
+    window.moves = [];
+    watched.move = (...args) => {
+      window.moves.push(args);
+      if (window.hold) return new Promise(resolve => { window.answer = resolve; });
+      return false;
+    };
+    app.openView('watch');
+  });
+  const watch = page.locator('.mg-board[aria-label="Production"]');
+  await watch.waitFor();
+  await viewOpened(page);
+  const order = (n) => watch.locator(`[data-card="SO-${52000 + n}"]`);
+  const mode = (value) => page.getByLabel('Card moves').evaluate((select, value) => {
+    select.value = value;
+    select.dispatchEvent(new Event('change', { bubbles: true }));
+  }, value);
+  const offers = () => watch.locator('.mg-board-ghost,.mg-board-drop,.mg-board-naming,.is-dragged').count();
+  const places = () => watch.locator('.mg-board-card').evaluateAll(cards => cards.map(card =>
+    [card.dataset.card, card.closest('section').dataset.columnId, card.style.top].join('/')).join());
+  const calls = () => page.evaluate(() => window.moves.splice(0).length);
+  const still = await places();
+  const cursor = (element) => element.evaluate(el => getComputedStyle(el).cursor);
+  said(await watch.getAttribute('data-readonly') !== null && await cursor(order(1)) === 'default' &&
+    await cursor(order(1).locator('[data-card-title]')) === 'pointer', 'only the opening title offers a hand on a read-only card');
+  const touch = await page.context().newCDPSession(page);
+  await touch.send('Emulation.setTouchEmulationEnabled', { enabled: true });
+  const finger = (type, x, y) => touch.send('Input.dispatchTouchEvent', { type, touchPoints: x == null ? [] : [{ x, y }] });
+  const dragAcross = async (byTouch) => {
+    const { x, y } = await order(1).boundingBox();
+    if (byTouch) await finger('touchStart', x + 24, y + 8);
+    else {
+      await page.mouse.move(x + 24, y + 8);
+      await page.mouse.down();
+    }
+    await viewOpened(page);
+    if (byTouch) {
+      for (let i = 1; i <= 9; i++) await finger('touchMove', x + 24 + i * 30, y + 8);
+    } else await page.mouse.move(x + 294, y + 8, { steps: 9 });
+    await viewOpened(page);
+  };
+  // Keep the browser from taking the horizontal gesture as a pan. Test native scrolling below.
+  const pan = await page.addStyleTag({ content: '.mg-board-card { touch-action: none }' });
+  for (const byTouch of [false, true]) {
+    await dragAcross(byTouch);
+    const during = await offers();
+    if (byTouch) await finger('touchEnd');
+    else await page.mouse.up();
+    await viewOpened(page);
+    const count = await calls();
+    said(!during && !count && await places() === still, `a 270 px ${byTouch ? 'touch' : 'mouse'} drag offers and moves nothing`);
+  }
+  await pan.evaluate(el => el.remove());
+  await openedCards();
+  for (const setting of ['silent', 'reason']) {
+    await mode(setting);
+    for (const key of ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'm']) {
+      await order(1).focus();
+      const taken = await order(1).evaluate((el, key) => [false, true].map(repeat =>
+        !el.dispatchEvent(new KeyboardEvent('keydown', { key, altKey: key !== 'm', repeat, bubbles: true, cancelable: true }))), key);
+      const during = await offers();
+      if (key === 'm') await page.keyboard.press('c');
+      await viewOpened(page);
+      const words = await openedCards();
+      const count = await calls();
+      said(!during && !count && await places() === still && taken.every(one => one === (setting === 'reason')) &&
+        words === (setting === 'reason' ? 'Only the factory moves orders.' : ''), `${setting} read-only board, held ${key} (${taken}, ${count} moves, "${words}")`);
+    }
+  }
+  await order(0).focus();
+  await page.keyboard.press('Alt+ArrowUp');
+  said(!await openedCards(), 'no refusal at the top of the column');
+  const title = await order(1).locator('[data-card-title]').boundingBox();
+  await page.mouse.move(title.x + 4, title.y + 5);
+  await page.mouse.down();
+  await viewOpened(page);
+  await page.mouse.move(title.x + 18, title.y + 5, { steps: 4 });
+  await viewOpened(page);
+  await page.mouse.up();
+  const pressed = await order(1).evaluate(el => el.matches('.is-picked:focus:not(:focus-visible)'));
+  await page.keyboard.press('Enter');
+  said(pressed && await openedCards() === 'SO-52001,SO-52001', 'a wandering title click selects without a keyboard mark and opens, then Enter opens');
+  const visited = [];
+  for (const key of ['End', 'Home', 'ArrowDown', 'ArrowRight', 'ArrowUp', 'ArrowLeft']) {
+    await page.keyboard.press(key);
+    visited.push(await focused());
+  }
+  said(visited.join() === 'SO-52003,SO-52000,SO-52001,SO-52005,SO-52004,SO-52000', 'End, Home and the four arrows still visit cards');
+  await order(1).getByRole('button').click();
+  said(await openedCards() === 'Details for SO-52001', 'a control in the face keeps its press');
+  await watch.locator('.mg-board-head button').first().click();
+  said((await menuItems()).some(item => item.includes('Ordered')), 'a column menu still opens');
+  await page.keyboard.press('Escape');
+  const list = watch.locator('.mg-board-cards').first();
+  const box = await list.boundingBox();
+  await page.mouse.move(box.x + 30, box.y + 90);
+  await page.mouse.wheel(0, 210);
+  await page.waitForFunction(el => el.scrollTop > 100, await list.elementHandle());
+  const start = await list.evaluate(el => el.scrollTop);
+  await finger('touchStart', box.x + 30, box.y + 220);
+  for (let i = 1; i <= 10; i++) await finger('touchMove', box.x + 30, box.y + 220 - i * 16);
+  await finger('touchEnd');
+  await viewOpened(page);
+  said(await list.evaluate(el => el.scrollTop) > start + 60 && !await calls(), 'wheel and finger scroll the column past the pressed card');
+  const search = page.getByLabel('Find orders');
+  await search.fill('Lyon');
+  said(await order(1).count() === 1 && await order(0).count() === 0, 'search keeps only matching cards');
+  await search.fill('');
+  await order(1).focus();
+  await page.evaluate(() => window.advance('SO-52001', 'painting', 'SO-52004'));
+  await viewOpened(page);
+  said(await focused() === 'SO-52001' && await order(1).evaluate(el => el.closest('section').dataset.columnId === 'painting'), 'the keyboard follows a card moved by the source');
+  await page.evaluate(() => window.moonglassDemo.watched.reset());
+  for (const action of ['drag', 'name']) {
+    await mode('manual');
+    await order(1).focus();
+    if (action === 'drag') await dragAcross(false);
+    else await page.keyboard.press('m');
+    const began = await offers();
+    await mode('reason');
+    const stopped = !await offers();
+    if (action === 'drag') await page.mouse.up();
+    else await page.keyboard.press('c');
+    said(began && stopped && !await calls(), `turning on read-only cancels a ${action} in progress`);
+  }
+  await mode('manual');
+  await page.evaluate(() => { window.hold = true; window.openedCards = []; });
+  await order(1).focus();
+  await page.keyboard.press('Alt+ArrowRight');
+  await page.waitForFunction(() => !!window.answer);
+  await mode('reason');
+  const column = () => order(1).evaluate(el => el.closest('section').dataset.columnId);
+  const pending = await column();
+  await page.evaluate(() => window.answer('The line is full.'));
+  await viewOpened(page);
+  said(pending === 'painting' && await column() === 'building' && await openedCards() === 'The line is full.',
+    'a pending move still shows and receives its refusal after the switch');
   said(errors.length === 0, `the page threw nothing${errors.length ? `: ${errors.join(' | ')}` : ''}`);
   await page.close();
 } finally {
