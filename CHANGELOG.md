@@ -4,6 +4,10 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.358.0 (2026-12-26)
+
+- **Comparison names** (moonglass-340). In one column, − and + label the older and newer texts above the rows. Both layouts describe the two names to screen readers.
+
 ## 0.356.0 (2026-12-26)
 
 - **Read-only boards** (moonglass-333). Set `readOnly` to let only the source move cards. A sentence explains

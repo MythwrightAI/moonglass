@@ -32,6 +32,15 @@ try {
   await page.waitForSelector(`${diff} .mg-diff-line`);
   const frames = () => page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
 
+  const names = page.locator(`${diff} .mg-diff-names`);
+  const header = async () => names.evaluate(el => {
+    const rows = el.nextElementSibling;
+    const top = rows.getBoundingClientRect().top - el.parentElement.getBoundingClientRect().top;
+    const described = el.ariaHidden === 'true' && rows.getAttribute('aria-description') === 'Lines taken out are from The example, lines put in from Yours.';
+    return { top, described, height: el.getBoundingClientRect().height };
+  });
+  const single = await header();
+  said(await names.textContent() === '− The example+ Yours', 'one column names both texts with their marks');
   // One column: numbers, marks, the words that changed, folds.
   const one = await page.evaluate((diff) => {
     const lines = [...document.querySelectorAll(`${diff} .mg-diff-line`)];
@@ -66,12 +75,15 @@ try {
   // Side by side: a kept line on both sides, the line taken out beside the line put in.
   await page.click(`${diff} .mg-diff-bar [role="radio"]:has-text("Side by side")`);
   await page.waitForSelector(`${diff} .mg-diff-pair`);
+  const paired = await header();
+  said(single.described && paired.described && single.height === paired.height && single.top === paired.top,
+    `both layouts describe the rows once and keep them at ${single.top}px under a ${single.height}px line`);
   const sides = await page.evaluate((diff) => {
     const pair = [...document.querySelectorAll(`${diff} .mg-diff-pair`)].find((one) => one.textContent.includes('speed'));
     const [left, right] = pair ? [...pair.querySelectorAll('.mg-diff-side')] : [];
     return { left: left?.dataset.kind, right: right?.dataset.kind, leftWords: left?.querySelector('del')?.textContent, rightWords: right?.querySelector('ins')?.textContent, names: document.querySelector(`${diff} .mg-diff-names`)?.textContent };
   }, diff);
-  said(sides.left === 'removed' && sides.right === 'added' && sides.leftWords === '3.0' && sides.rightWords === '3.2' && sides.names === 'BeforeAfter', `side by side: speed taken out at the left beside it put in at the right, each word marked (${sides.leftWords} → ${sides.rightWords})`);
+  said(sides.left === 'removed' && sides.right === 'added' && sides.leftWords === '3.0' && sides.rightWords === '3.2' && sides.names === 'The exampleYours', `side by side: speed taken out at the left beside it put in at the right, each word marked (${sides.leftWords} → ${sides.rightWords})`);
   await page.click(`${diff} .mg-diff-bar [role="radio"]:has-text("One column")`);
 
   // The code: coloured, numbered, a row at a time.
@@ -108,6 +120,8 @@ try {
   await page.evaluate(() => document.activeElement?.blur());
   await page.click(`${code} .mg-code-bar [role="radio"]:has-text("Read")`);
   await page.mouse.move(700, 845);
+  await frames();
+  await names.evaluate(el => el.parentElement.scrollIntoView({ block: 'start' }));
   await frames();
   await pictures.look(page, 'changes-views', { mask: ['.mg-topbar .mg-spark', '.mg-toasts'] });
 
@@ -445,6 +459,32 @@ try {
   });
   said(insertion, 'an insertion at the end of a long line is visible on opening');
 
+  const keys = page.locator('#wrapped .mg-diff-names');
+  said(await keys.textContent() === '− Before+ After', 'the default names in one column');
+  const longNames = ['W'.repeat(40), 'M'.repeat(40)];
+  await page.evaluate(names => {
+    document.querySelector('#wrapped').style.setProperty('--mg-size', '1.2');
+    window.compareLines({ width: 320, layout: 'one', long: 'scroll', tall: '100px', names,
+      older: 'old'.repeat(100) + '\nrow'.repeat(20), newer: 'new'.repeat(100) + '\nrow'.repeat(20), around: 30 });
+  }, longNames);
+  await frames();
+  const beforeScroll = await keys.boundingBox();
+  await room.evaluate(el => el.scrollTo(80, 60));
+  await frames();
+  const fixed = await room.evaluate(el => el.scrollTop > 0 && el.scrollLeft > 0);
+  const narrow = await keys.evaluate(el => [...el.children].every(tag => {
+    const style = getComputedStyle(tag);
+    const line = el.nextElementSibling.querySelector('[data-kind="' + tag.dataset.kind + '"]');
+    return tag.clientWidth === 157 && tag.scrollWidth > tag.clientWidth && style.textOverflow === 'ellipsis' &&
+      style.fontSize === '13.8px' && style.backgroundColor === getComputedStyle(line).backgroundColor;
+  }));
+  said(narrow && fixed && JSON.stringify(beforeScroll) === JSON.stringify(await keys.boundingBox()),
+    'at 320px with the largest type both names share the room, end in dots and stay over scrolling rows on matching grounds');
+  for (const [i, name] of longNames.entries()) {
+    await keys.locator('span').nth(i).hover();
+    await page.locator('.mg-tip').getByText(name, { exact: true }).waitFor({ timeout: 3000 });
+  }
+  said(true, 'both tips show the whole name');
   const left = await unreachable(page);
   said(left.length === 0, `every command has keys (${left.join(', ') || 'none left'})`);
   said(errors.length === 0, `no page errors (${errors.join('; ') || 'none'})`);

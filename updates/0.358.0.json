@@ -1,0 +1,17 @@
+{
+  "version": "0.358.0",
+  "changes": [
+    {
+      "id": "diff-names",
+      "kind": "looks",
+      "says": "A comparison in one column is one line taller. It shows the two names above the rows. Apps that omit names now show Before and After there.",
+      "kept": ["kept/diff-lines-wrap.tsx"],
+      "typescript": {
+        "find": {
+          "words": ["<DiffView"],
+          "in": ["ts", "tsx", "js", "jsx", "mjs"]
+        }
+      }
+    }
+  ]
+}

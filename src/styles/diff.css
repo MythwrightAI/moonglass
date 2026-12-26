@@ -37,6 +37,24 @@
   font-size: max(var(--mg-least, 12px), calc(11.5px * var(--mg-size)));
 }
 
+[data-layout='one'] > .mg-diff-names {
+  display: flex;
+  gap: 6px;
+  min-width: 0;
+  color: var(--mg-text);
+}
+
+.mg-diff-names > [data-kind] {
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: calc(50% - 3px);
+  padding: 0 6px;
+  border-radius: var(--mg-radius);
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
 .mg-diff-rows {
   position: relative;
   overflow: auto;

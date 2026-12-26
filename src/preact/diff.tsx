@@ -8,6 +8,7 @@ import type { ComponentChildren } from 'preact';
 import { useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { DiffLine, Folded, Piece, SideRow } from '../core/diff.ts';
 import { changeStep, changesIn, diffLines, diffSaid, foldedLines, foldSaid, sideBySide } from '../core/diff.ts';
+import { tooltip } from '../core/tooltip.ts';
 import { spaced, windowIn } from '../core/windowed.ts';
 import { diffWidth, revealEdit, slideDiff } from './diffscroll.ts';
 import { IconButton } from './head.tsx';
@@ -25,7 +26,7 @@ export interface DiffViewProps {
   onLayout?: (layout: 'one' | 'side') => void;
   /** How many kept lines stand either side of a change before the rest is folded. */
   around?: number;
-  /** What each side is called, over its column side by side: `Before`, `After`. */
+  /** What each side is called, in both layouts (older first), by default: `Before`, `After`. */
   names?: [string, string];
   /** The tallest the box grows before it scrolls, as CSS. */
   tall?: string;
@@ -270,13 +271,20 @@ export function DiffView({ older, newer, label, layout: asked, long = 'wrap', on
         <IconButton label="The next change" icon="down" keys="n" onPress={() => go(1)} />
         <Segmented label={`How ${label} is laid out`} options={['one', 'side'] as const} value={layout} onChange={show} names={{ one: 'One column', side: 'Side by side' }} />
       </div>
-      {layout === 'side' && (
-        <div class="mg-diff-names" aria-hidden="true">
-          <span>{names[0]}</span>
-          <span>{names[1]}</span>
-        </div>
-      )}
-      <div class="mg-diff-rows" ref={box} role="document" aria-label={label} tabIndex={0} onKeyDown={onKey} style={{ maxHeight: tall }}>
+      <div class="mg-diff-names" aria-hidden="true">
+        {layout === 'side' ? (
+          <>
+            <span>{names[0]}</span>
+            <span>{names[1]}</span>
+          </>
+        ) : (
+          <>
+            <span data-kind="removed" {...tooltip(names[0])}>− {names[0]}</span>
+            <span data-kind="added" {...tooltip(names[1])}>+ {names[1]}</span>
+          </>
+        )}
+      </div>
+      <div class="mg-diff-rows" ref={box} role="document" aria-label={label} aria-description={`Lines taken out are from ${names[0]}, lines put in from ${names[1]}.`} tabIndex={0} onKeyDown={onKey} style={{ maxHeight: tall }}>
         <div class="mg-diff-space" style={{ height: `${sight.height}px` }}>
           {rows.slice(sight.first, sight.last).map((one, k) => (
             <div key={sight.first + k} class={`mg-diff-row${sight.first + k === at ? ' is-at' : ''}`} style={{ top: `${space.top(sight.first + k)}px` }}>

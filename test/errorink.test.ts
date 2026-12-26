@@ -68,3 +68,15 @@ test('no part has a red of its own beside the look’s', () => {
     assert.deepEqual(reds.map((one) => one[0]), [], file);
   }
 });
+
+test('both comparison names can be read on their lines’ tints in every look', () => {
+  for (const [ink, percent] of [['mg-error', 13], ['mg-go', 14]] as const) {
+    assert.ok(sheet('diff.css').includes(`color-mix(in srgb, var(--${ink}) ${percent}%, transparent)`));
+    for (const { name, of } of looks) {
+      for (const ground of ['mg-bg', 'mg-panel-solid', 'mg-raised-solid']) {
+        const ratio = against(of('mg-text')!, mixed(of(ink)!, of(ground)!, percent / 100));
+        assert.ok(ratio >= LEAST, `${name}: ${ink} on ${ground} ${ratio.toFixed(2)} to 1`);
+      }
+    }
+  }
+});
