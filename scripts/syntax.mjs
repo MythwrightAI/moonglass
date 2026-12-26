@@ -1,4 +1,4 @@
-// Where an option's value, a component's tag and a statement begin and end, as TypeScript's own parser reads them: a bracket in a comment, a string or a pattern is
+// Where an option's value and a component's tag begin and end, as TypeScript's own parser reads them: a bracket in a comment, a string or a pattern is
 // none of the code's, nor is a > there the end of a tag, so no count of signs can say it (moonglass-250). The parser is the compiler's own, at the one version locked here;
 // it is handed the texts and reads no file of the app's. It runs in a process of its own, since it writes to its parent's errors as it is
 // stopped, and those are the command's.
@@ -11,7 +11,7 @@ import { MODULES } from './options.mjs';
 
 /**
  * What is written in these files (a Map of texts by path), by file, its places counted in the text: each named value `{ name, at, start, end }`,
- * each opening tag `{ at, start, end }`, `at` its `<` and `start` its name, and each statement `{ start, end }`.
+ * each opening tag `{ at, start, end, spread }`, `at` its `<` and `start` its name. A syntax fault rules out using any bounds.
  */
 export function syntaxOf(files) {
   const ran = spawnSync(process.execPath, [import.meta.filename], { input: JSON.stringify([...files]), encoding: 'utf8', maxBuffer: 1e9 });
@@ -44,19 +44,26 @@ async function parsed(files) {
     if (!source) throw new Error(`the compiler does not read ${file}`);
     // The parser leaves out a byte-order mark, which the app's text has.
     const by = text.startsWith('\uFEFF') ? 1 : 0;
-    const [values, tags, statements] = [[], [], []];
+    const faults = program.getSyntacticDiagnostics(pathOf(file)).map(({ pos, text: message }) => ({
+      line: source.getLineAndCharacterOfPosition(pos).line + 1, message,
+    }));
+    const values = [];
+    const tags = [];
+    if (faults.length) return [file, { faults, values, tags }];
     const walk = (node) => {
       if (VALUED.includes(node.kind)) {
         // A method is its own value, from its name on; a name alone (`{ onOpen }`, `<Board onOpen />`) has none written there.
         const value = node.kind === SyntaxKind.MethodDeclaration ? { pos: node.name.end, end: node.end } : node.initializer;
         if (value) values.push({ name: node.name.text, at: node.name.getStart(source) + by, start: value.pos + by, end: value.end + by });
       }
-      if (TAGS.includes(node.kind)) tags.push({ at: node.getStart(source) + by, start: node.tagName.getStart(source) + by, end: node.end + by });
-      for (const one of node.statements ?? []) statements.push({ start: one.getStart(source) + by, end: one.end + by });
+      if (TAGS.includes(node.kind)) tags.push({
+        at: node.getStart(source) + by, start: node.tagName.getStart(source) + by, end: node.end + by,
+        spread: node.attributes.properties.some((one) => one.kind === SyntaxKind.JsxSpreadAttribute),
+      });
       node.forEachChild((child) => void walk(child));
     };
     walk(source);
-    return [file, { values, tags, statements }];
+    return [file, { faults, values, tags }];
   });
   api.close();
   return out;

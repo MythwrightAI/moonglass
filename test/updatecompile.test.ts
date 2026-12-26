@@ -11,7 +11,7 @@ const update = await import(new URL('../scripts/update.mjs', import.meta.url).hr
   report(result: unknown): string;
   typed(app: string, files: Files, place: string, source: Files): Promise<{ met: boolean; said: { file: string; line: number; col: number; code: string }[] }>;
   leftOf(result: unknown): Finding[];
-  look(app: string, options: { lines: Files; to?: string; mended?: Set<string> }): Promise<{ unsettled: string[] }>;
+  look(app: string, options: { lines: Files; to?: string; mended?: Set<string>; parse?: () => never }): Promise<{ unsettled: string[] }>;
 };
 
 const config = JSON.stringify({ compilerOptions: { types: [], skipLibCheck: true, allowImportingTsExtensions: true } });
@@ -271,4 +271,54 @@ declare const read: Shown[];
   const placesOf = (id: string) => result.changes.find((one) => one.id === id)!.places;
   assert.deepEqual(placesOf('cards-have-a-key').map((one) => one.file).sort(), Object.keys(asked).sort());
   assert.deepEqual(placesOf('a-list-in-hand-says-it-was-read').filter((one) => one.file === 'whose.tsx').map((one) => one.who), ['person', 'line']);
+});
+
+const cardKey = 'cards-have-a-key';
+const cardList = 'a-list-in-hand-says-it-was-read';
+async function inspectCards(examples: Record<string, string>, parse?: () => never) {
+  const head = `import { Cards, type CardsProps } from '../moonglass/src/preact/gallery.tsx';
+const base = { shown: [], fields: [], title: undefined, label: 'Cars' };
+`;
+  const lines = new Map([
+    ['checked-with.toml', 'commit = "8843f56"\nmoonglass = "0.252.0"'],
+    ['tsconfig.json', JSON.stringify({ compilerOptions: { ...JSON.parse(config).compilerOptions, jsx: 'preserve' } })],
+    ...Object.entries(examples).map(([file, code]) => [file, head + code] as const),
+  ]);
+  const result = await update.look(app, { lines, parse, mended: new Set([cardKey, cardList]) }) as {
+    unsettled: string[];
+    changes: { id: string; places: (Finding & { who: string })[] }[];
+  };
+  return { unsettled: result.unsettled, places: (id: string) => result.changes.find(change => change.id === id)!.places };
+}
+
+const plainCards = 'export const a = <Cards shown={[]} fields={[]} title={undefined} label="Cars" />;';
+
+test('a syntax fault invalidates only its own file and leaves its places for review', async () => {
+  // A syntax error stops tsc before type checking. Use a note found by words in both files.
+  const message = 'export const a = <MessageList label="Thread" />;';
+  const { unsettled, places } = await inspectCards({ 'broken.tsx': message + '\nconst missing = ;', 'good.tsx': message });
+  assert.match(unsettled.join('\n'), /broken.tsx:4.*mend it and run this again/i);
+  assert.deepEqual(places('reply-is-offered-first').map(one => [one.file, one.who]), [['broken.tsx', 'person']]);
+});
+
+test('a JSX spread allows whitespace and comments but a string is no spread', async () => {
+  const { places } = await inspectCards({
+    'space.tsx': 'export const a = <Cards { ...base} />;',
+    'comment.tsx': 'export const a = <Cards {/* props */ ...base} />;',
+    'break.tsx': 'export const a = <Cards {\n...base} />;',
+    'label.tsx': plainCards.replace('"Cars"', '"{..."'),
+  });
+  assert.deepEqual(places(cardKey).map(one => one.file).sort(), ['break.tsx', 'comment.tsx', 'space.tsx']);
+});
+
+test('props outside a tag are reviewed when another statement in the file mentions the option', async () => {
+  const code = 'export const props: CardsProps = base;';
+  const { places } = await inspectCards({ 'picked.tsx': code + '\nexport const handlers = { onPick: () => {} };', 'quiet.tsx': code });
+  assert.deepEqual(places(cardKey).map(one => [one.file, one.who]), [['picked.tsx', 'person']]);
+});
+
+test('parser failure leaves a component for a person even when a declaration looks static', async () => {
+  const { places, unsettled } = await inspectCards({ 'cards.tsx': plainCards }, () => { throw new Error('parser unavailable'); });
+  assert.deepEqual(places(cardList).map(one => one.who), ['person']);
+  assert.match(unsettled.join('\n'), /could not be parsed.*parser unavailable/);
 });
