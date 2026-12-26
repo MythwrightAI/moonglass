@@ -23,6 +23,11 @@ export function TransportBar({ model, app, prefix = 'transport', label = 'Playba
   const shown = (speed: number) => `${speed}×`;
   return (
     <div class="mg-transport" role="group" aria-label={label}>
+      {model.restart && (
+        <button type="button" class="mg-tbtn" aria-label="Start again" {...tip('Start again', 'restart')} onClick={() => model.restart!()}>
+          <Glyph name="sync" />
+        </button>
+      )}
       {model.back && (
         <button type="button" class="mg-tbtn" aria-label="Step back" {...tip('Step back', 'back')} onClick={() => model.back!()}>
           <Glyph name="back" />

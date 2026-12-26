@@ -33,7 +33,7 @@ import { tooltip } from '../core/tooltip.ts';
 import { NOTHING_PICKED, pickAll, pickClick, pickedOf, pickStretch } from '../core/picking.ts';
 import { isKnown, linesToFill, listShows } from '../core/stands.ts';
 import type { Cell, Field, Room, Row } from '../core/windowed.ts';
-import { columnWidths, firstWhole, layWidths, scrollIn, spaced, widened, windowIn } from '../core/windowed.ts';
+import { columnWidths, firstWhole, layWidths, scrollIn, spaced, stripesOf, widened, windowIn } from '../core/windowed.ts';
 import { CellEdit } from './celledit.tsx';
 import { Glyph } from './glyphs.tsx';
 import { IconButton, openMenuOf } from './head.tsx';
@@ -552,8 +552,8 @@ export function TableView(props: TableViewProps) {
     const command = press && tableAction(bindings(), press, true, mac);
     return command ? act(command) : false;
   };
-
   const at = windowIn(space, scrollTop, height, ROW, total);
+  const striped = stripesOf(source);
   const drawn: { index: number; row: Row | null }[] = source.read(at.first, Math.min(at.last, count)).map((row, offset) => ({ index: at.first + offset, row }));
   if (adds && newRow >= at.first && newRow < at.last) drawn.push({ index: newRow, row: null });
   // The row being edited is drawn wherever it is scrolled to, so its editor is not lost.
@@ -837,6 +837,7 @@ export function TableView(props: TableViewProps) {
               aria-rowindex={index + 2}
               aria-selected={picking ? isPicked : index === chosen}
               aria-current={isOpen || undefined}
+              data-stripe={!isNew && !asCards && editing?.row !== index && striped(index) ? '' : undefined}
               data-open={isOpen ? '' : undefined}
               data-menu={!isNew && row ? rowMenu : undefined}
               data-menu-context={!isNew && row && rowMenu ? (rowMenuContext?.(row, index) ?? String(index)) : undefined}

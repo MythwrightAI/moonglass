@@ -1,0 +1,2 @@
+import { FramedPlayer } from "moonglass/preact/index.ts";
+const page = <FramedPlayer word="app" id="one" label="Line" html="<p>Hello</p>" tallest={400} />; // asks played-clock: person

@@ -15,7 +15,10 @@ import type { MoonGlass } from '../core/app.ts';
 import type { FrameMay } from '../core/framed.ts';
 import type { SimDialect } from '../core/simplayed.ts';
 import { framedPage, framePolicy } from '../core/framed.ts';
-import { playedModel, simAskAs, simHeard, simHello, sinceSaid, sketchLines } from '../core/simplayed.ts';
+import { clocked } from '../core/simclock.ts';
+import type { ImmediatePanel } from '../core/immediate.ts';
+import { ImmediateView } from './immediate.tsx';
+import { playedControls, playedModel, simAskAs, simHeard, simHello, sinceSaid, sketchLines } from '../core/simplayed.ts';
 import { FullBox, FullButton, PageFrame, useFullScreen } from './frames.tsx';
 import { TransportBar } from './transport.tsx';
 
@@ -47,9 +50,19 @@ export interface FramedPlayerProps {
  * A page's simulation played in a frame, with play, a speed and a place in time under it.
  * @also simulation, playback, animation
  */
-export function FramedPlayer({ word, id, label, src, html, tallest, told, app, prefix, policy, may }: FramedPlayerProps) {
+export function FramedPlayer(props: FramedPlayerProps) {
+  return <Player key={JSON.stringify([props.word, props.src, props.html, props.policy, props.may])} {...props} />;
+}
+
+function Player({ word, id, label, src, html, tallest, told, app, prefix, policy, may }: FramedPlayerProps) {
   const frame = useRef<HTMLIFrameElement>(null);
   const full = useFullScreen();
+  const page = useMemo(() => html == null ? html : clocked(html, word), [html, word]);
+  const [panel, setPanel] = useState<ImmediatePanel | null>(null);
+  const controls = useMemo(() => playedControls((name, to) => {
+    frame.current?.contentWindow?.postMessage({ [word]: 'sim', do: 'set', name, to }, '*');
+  }), [word]);
+  const own = useRef(false);
   // The tongue the page last spoke (gap 291): asked in it, the older one where a visual made before speaks that.
   const dialect = useRef<SimDialect>('sim');
   const model = useMemo(
@@ -70,14 +83,22 @@ export function FramedPlayer({ word, id, label, src, html, tallest, told, app, p
       if (!frame.current || event.source !== frame.current.contentWindow) return;
       const said = simHeard(event.data, word);
       if (!said) return;
+      // A bridge may answer later than the injected clock, including after a retry.
+      const fallback = event.data.fallbackClock === true;
+      if (fallback && own.current) return;
+      if (!fallback && !own.current) {
+        own.current = true;
+        frame.current.contentWindow?.postMessage({ yieldClock: word }, '*');
+      }
+      setPanel(controls(event.data));
       dialect.current = said.dialect;
       model.heard(said.state);
-      answered.current = true;
-      setHeard(true);
+      answered.current = !fallback;
+      setHeard(event.data.moves !== false);
     };
     window.addEventListener('message', hear);
     return () => window.removeEventListener('message', hear);
-  }, [word, model]);
+  }, [word, model, controls]);
   // Hello as the frame loads, and again a little later where nothing has answered yet, three times at most, so that one
   // lost to a page still setting itself up is not the last word.
   const asking = useRef<ReturnType<typeof setTimeout>[]>([]);
@@ -93,7 +114,10 @@ export function FramedPlayer({ word, id, label, src, html, tallest, told, app, p
   return (
     <div class="mg-framed-player" data-played={heard ? '' : undefined}>
       <FullBox full={full} class="mg-framed-player-box">
-        <PageFrame id={id} label={label} src={src} html={html} tallest={tallest} fill={full.on} told={told} policy={policy} may={may} frameRef={frame} onLoad={hello} />
+        <div class="mg-played-stage">
+          <PageFrame id={id} label={label} src={src} html={page} tallest={tallest} fill={full.on} told={told} policy={policy} may={may} frameRef={frame} onLoad={hello} />
+          {panel && <ImmediateView panel={panel} />}
+        </div>
         {full.on && heard && <TransportBar model={model} app={app} prefix={prefix} label={`${label}: playback`} />}
       </FullBox>
       <div class="mg-framed-player-foot">

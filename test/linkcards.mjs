@@ -48,7 +48,7 @@ async function open(look, tier) {
   await palette('Look: grid-iron');
   await page.waitForFunction(() => document.documentElement.dataset.theme === 'grid-iron');
   if (look === 'light') {
-    await palette('Look: light');
+    await palette('Theme: light');
     await page.waitForFunction(() => document.documentElement.hasAttribute('data-light'));
   }
   await palette('Open view: Link cards');

@@ -280,10 +280,17 @@ export function viewedSource(source: TableSource, view: View, words = '', bandBy
   // Each row's number among the rows of data, bands not counted.
   let numbers: (number | null)[] | null = null;
   const now = () => (shown ??= viewedRows(source.read(0, source.count()), view, words, bandBy, source.holds && ((row, rule) => source.holds!(row, rule))));
+  // The number of headings before a row is its place less its data number.
+  const starts: number[] = [];
   const numbered = () => {
     if (numbers) return numbers;
     let n = 0;
-    numbers = now().map((one) => ('band' in one ? null : (n += 1)));
+    starts.length = 0;
+    numbers = now().map((one, index) => {
+      if (!('band' in one)) return ++n;
+      starts.push(index + 1);
+      return null;
+    });
     return numbers;
   };
   const fields = viewedFields(source.fields, view);
@@ -302,6 +309,11 @@ export function viewedSource(source: TableSource, view: View, words = '', bandBy
     bandAt: (index) => {
       const one = now()[index];
       return one && 'band' in one ? `${one.band} · ${one.count}` : null;
+    },
+    indexInBand: (index) => {
+      if (!view.group && !bandBy) return index;
+      const number = numbered()[index];
+      return number == null ? index : index - (starts[index - number] ?? 0);
     },
     numberAt: (index) => numbered()[index] ?? null,
     colourAt: (index) => {

@@ -5,6 +5,8 @@
 // page said, and a transport model whose controls ask the page and whose state is what it last said, so the kit's
 // `TransportBar` draws it unchanged. The wiring is `FramedPlayer`.
 
+import { panel as controls, type ImmediatePanel } from './immediate.ts';
+import { partsHeard } from './simclock.ts';
 import type { SimDo, SimRunState, SimState } from './simbridge.ts';
 import type { SimParam, SimValue } from './simulation.ts';
 import type { TransportModel } from './transport.ts';
@@ -112,6 +114,7 @@ export function playedModel(ask: (what: SimDo, value?: number) => void): PlayedM
     playing: () => now?.playing ?? false,
     play: (on) => ask(on ? 'play' : 'pause'),
     step: () => ask('step'),
+    restart: () => ask('restart'),
     // A page that plays a run of the contract steps back exactly; any other has no back.
     get back() {
       return now?.run ? () => ask('back') : undefined;
@@ -161,4 +164,45 @@ export function sinceSaid(ms: number): string {
 export function sketchLines(plan: string | null | undefined): string[] {
   const said = (plan ?? '').trim();
   return said ? said.split(/(?<=[.!?])\s+/).filter(Boolean) : ['', '', ''];
+}
+
+/** Keep the same controls under the pointer while the page acknowledges changes. */
+export function playedControls(send: (name: string, to: SimValue) => void) {
+  let panel: ImmediatePanel | null = null;
+  let shape = '[]';
+  let values: Record<string, SimValue> = {};
+  let updating = false;
+  return (data: unknown) => {
+    const parts = partsHeard(data);
+    const { params } = parts;
+    values = parts.values;
+    const next = JSON.stringify(params);
+    if (next !== shape) {
+      shape = next;
+      panel = params.length ? controls('Controls', (ui) => {
+        for (const one of params) {
+          if (one.kind === 'flag') ui.toggle(one.name, one.default as boolean);
+          else if (one.kind === 'choice') ui.choice(one.name, one.options!, String(one.default));
+          else {
+            const [min, max, step] = one.range!;
+            ui.slider(one.name, min, max, { step, init: one.default as number, reset: one.default as number });
+          }
+        }
+      }) : null;
+      const state = panel?.state;
+      state?.listen(() => {
+        if (updating) return;
+        for (const { name } of params) {
+          const to = state.get(name, values[name]!);
+          if (to === values[name]) continue;
+          values[name] = to;
+          send(name, to);
+        }
+      });
+    }
+    updating = true;
+    for (const { name } of params) panel?.state.set(name, values[name]);
+    updating = false;
+    return panel;
+  };
 }

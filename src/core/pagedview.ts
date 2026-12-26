@@ -4,7 +4,6 @@
 // fetches it is given, with its cases (`test/pagedview.test.ts`).
 
 import { cellColourOf, colourOf } from './layouts.ts';
-import type { Pager } from './paged.ts';
 import { pager } from './paged.ts';
 import type { Filter, Shown, Sort, View, ViewedSource } from './views.ts';
 import { viewedFields } from './views.ts';
@@ -19,7 +18,7 @@ export interface ViewQuery {
 }
 
 /** A view's entry, as the server answers it: a band's heading with its count, or a row, its place in the source and its number among the rows. */
-export type ViewedEntry = { band: string; count: number } | { row: Row; at: number; number: number };
+export type ViewedEntry = { band: string; count: number } | { row: Row; at: number; number: number; indexInBand?: number };
 
 /** How many entries a view comes to (rows and bands), and how many of them are rows. */
 export interface ViewedCount {
@@ -84,7 +83,31 @@ export function pagedView(ask: PagedViewAsk): PagedView {
   const now = ask.now ?? (() => Date.now());
   const retryAfter = ask.retryAfter ?? 2000;
   const later = ask.later ?? ((ms: number, run: () => void) => void setTimeout(run, ms));
-  const entries: Pager<ViewedEntry> = pager<ViewedEntry>({ ...ask, count: () => counted?.entries ?? 0, fetch: (from, to) => ask.fetchView(query, from, to) });
+  // Remember headings across page eviction. A server can also give the offset for a jump into an unseen band.
+  const starts = new Map([[1, 1]]);
+  const entries = pager<ViewedEntry>({
+    ...ask,
+    count: () => counted?.entries ?? 0,
+    async fetch(from, to) {
+      const asked = round;
+      const page = await ask.fetchView(query, from, to);
+      if (query.group && asked === round) {
+        page.forEach((one, i) => {
+          const index = from + i;
+          // A row's place less its data number counts the headings before it.
+          if ('band' in one) {
+            const after = page[i + 1];
+            const before = page[i - 1];
+            if (after && 'number' in after) starts.set(index + 2 - after.number, index + 1);
+            else if (before && 'number' in before) starts.set(index + 1 - before.number, index + 1);
+          } else if (one.indexInBand !== undefined) {
+            starts.set(index + 1 - one.number, index - one.indexInBand);
+          }
+        });
+      }
+      return page;
+    },
+  });
   const count = () => {
     // A count refused is asked again only after a while, as a page is (decision 0034).
     if (counted || counting || (refused !== null && now() - refusedAt < retryAfter)) return;
@@ -146,6 +169,10 @@ export function pagedView(ask: PagedViewAsk): PagedView {
       const one = counted ? at(index) : undefined;
       return one && 'band' in one ? `${one.band} · ${one.count}` : null;
     },
+    indexInBand: (index) => {
+      const one = query.group && row(index);
+      return one ? index - (starts.get(index + 1 - one.number) ?? 0) : index;
+    },
     numberAt: (index) => row(index)?.number ?? null,
     sourceAt: (index) => row(index)?.at ?? null,
     colourAt: (index) => {
@@ -177,6 +204,8 @@ export function pagedView(ask: PagedViewAsk): PagedView {
   };
   function readAgain() {
     round += 1;
+    starts.clear();
+    starts.set(1, 1);
     counted = null;
     counting = null;
     refused = null;

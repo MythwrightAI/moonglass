@@ -1,0 +1,69 @@
+/* The lane stays put when the thumb grows. Visibility is 2 always, 1 on hover, 0 never.
+   Keep the space in hover mode so pointing at a box cannot reflow its contents. */
+:root {
+  --mg-scroll-lane: 12px;
+  --mg-scroll-line: 4px;
+  --mg-scroll-radius: 6px;
+  --mg-scroll-thumb: color-mix(in srgb, var(--mg-dim) 50%, transparent);
+  --mg-scroll-hover: color-mix(in srgb, var(--mg-dim) 75%, var(--mg-text));
+  --mg-scroll-track: transparent;
+  --mg-scroll-show: 2;
+}
+
+@media (forced-colors: none) {
+  * {
+    --mg-scroll-visible: clamp(0%, (var(--mg-scroll-show) - 1) * 100%, 100%);
+  }
+
+  :hover {
+    --mg-scroll-visible: min(100%, var(--mg-scroll-show) * 100%);
+  }
+
+  ::-webkit-scrollbar {
+    width: max(12px, var(--mg-scroll-lane));
+    height: max(12px, var(--mg-scroll-lane));
+  }
+
+  ::-webkit-scrollbar-button {
+    display: none;
+  }
+
+  ::-webkit-scrollbar-track,
+  ::-webkit-scrollbar-corner {
+    background: color-mix(in srgb, var(--mg-scroll-track) var(--mg-scroll-visible), transparent);
+  }
+
+  ::-webkit-scrollbar-thumb {
+    min-height: 36px;
+    min-width: 36px;
+    border: max(0px, (max(12px, var(--mg-scroll-lane)) - var(--mg-scroll-line)) / 2) solid transparent;
+    --mg-radius: var(--mg-scroll-radius);
+    border-radius: var(--mg-radius);
+    background: color-mix(in srgb, var(--mg-scroll-thumb) var(--mg-scroll-visible), transparent) padding-box;
+  }
+
+  ::-webkit-scrollbar-thumb:hover,
+  ::-webkit-scrollbar-thumb:active {
+    border-width: max(0px, (max(12px, var(--mg-scroll-lane)) - var(--mg-scroll-line)) / 2 - 1px);
+    background-color: color-mix(in srgb, var(--mg-scroll-hover) min(100%, var(--mg-scroll-show) * 100%), transparent);
+  }
+
+  @container style(--mg-scroll-show: 0) {
+    ::-webkit-scrollbar {
+      display: none;
+    }
+  }
+
+  /* Setting scrollbar-color where the pseudo-elements work restores native arrows. */
+  @supports not selector(::-webkit-scrollbar) {
+    * {
+      scrollbar-color: color-mix(in srgb, var(--mg-scroll-thumb) var(--mg-scroll-visible), transparent)
+        color-mix(in srgb, var(--mg-scroll-track) var(--mg-scroll-visible), transparent);
+    }
+
+    :hover {
+      scrollbar-color: color-mix(in srgb, var(--mg-scroll-hover) var(--mg-scroll-visible), transparent)
+        color-mix(in srgb, var(--mg-scroll-track) var(--mg-scroll-visible), transparent);
+    }
+  }
+}

@@ -41,7 +41,6 @@
   /* It scrolls only once it is as tall as it grows (marked data-full): below that no scrollbar, whatever a fraction
      of a pixel does. */
   overflow-y: hidden;
-  scrollbar-width: thin;
   outline: none;
 }
 
@@ -304,7 +303,6 @@
   padding-top: calc(6px - var(--mg-field-shift, 0px));
   padding-bottom: calc(6px + var(--mg-field-shift, 0px));
   letter-spacing: 0.005em;
-  scrollbar-color: rgba(255, 255, 255, 0.28) transparent;
 }
 
 /* Round, hovered and focused alike (the owner, 2026-12-15): as wide as one line is tall. */

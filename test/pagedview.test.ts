@@ -21,7 +21,14 @@ function server(changes = new Map<number, Row>()) {
   const shown = (query: ViewQuery) => viewedRows(all.map((row, n) => ({ ...row, ...changes.get(n) })), { id: 'q', name: 'q', shared: false, ...query }, query.words);
   const number = (list: ReturnType<typeof shown>) => {
     let n = 0;
-    return list.map((one): ViewedEntry => ('band' in one ? one : { row: one.row, at: one.at, number: (n += 1) }));
+    let start = 0;
+    return list.map((one, index): ViewedEntry => {
+      if ('band' in one) {
+        start = index + 1;
+        return one;
+      }
+      return { row: one.row, at: one.at, number: ++n, indexInBand: index - start };
+    });
   };
   return {
     asked,
@@ -71,6 +78,7 @@ test('a view the server shows is loading until its count comes, then reads only 
   viewed.read(6000, 6020);
   await (viewed as unknown as { settled(): Promise<void> }).settled();
   assert.equal(stand.asked.rows, 100);
+  assert.equal(viewed.indexInBand!(6000), 6000 - 3336);
   assert.equal(viewed.colourAt(6000), 'red');
   assert.deepEqual(viewed.shown(), [], 'never had whole on the page');
 });
@@ -86,6 +94,7 @@ test('the same view read on the page and by the server comes to the same rows, b
   assert.equal(viewed.count(), local.count());
   for (const at of [0, 1, 2, 500, local.count() - 1]) {
     assert.equal(viewed.bandAt(at), local.bandAt(at), `band ${at}`);
+    assert.equal(viewed.indexInBand!(at), local.indexInBand!(at), `offset ${at}`);
     assert.equal(viewed.numberAt(at), local.numberAt(at), `number ${at}`);
     assert.deepEqual(viewed.read(at, at + 1), local.read(at, at + 1), `row ${at}`);
   }

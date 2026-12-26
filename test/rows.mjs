@@ -35,6 +35,8 @@ try {
   await page.click('.mg-views-tab:has-text("By state")');
   await page.waitForTimeout(300);
   const grouped = await rowsSaid();
+  const stripes = await table.locator('.mg-row').evaluateAll((rows) => rows.slice(0, 5).map((row) => row.hasAttribute('data-stripe')));
+  said(stripes.join() === 'false,false,true,false,true', 'the heading and first order are plain, the second and fourth striped');
   const numbers = grouped.filter((one) => !one.startsWith('['));
   said(grouped[0].startsWith('[') && numbers.slice(0, 3).join(',') === '1,2,3', `a grouped view numbers its rows of data only, the bands unnumbered (${grouped.slice(0, 5).join(' ')})`);
   await page.click('.mg-views-tab:has-text("All orders")');

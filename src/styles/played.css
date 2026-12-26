@@ -7,6 +7,7 @@
 }
 
 .mg-framed-player-box {
+  container-type: inline-size;
   display: grid;
   min-width: 0;
 }
@@ -142,4 +143,28 @@
 
 .mg-sketch-skeleton li:empty {
   width: 70%;
+}
+
+.mg-played-stage {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr);
+  min-width: 0;
+  min-height: 0;
+  gap: 8px;
+}
+
+.mg-played-stage > .mg-immediate {
+  min-width: 0;
+  max-height: 40vh;
+  overflow: auto;
+}
+
+@container (min-width: 660px) {
+  .mg-played-stage:has(> .mg-immediate) {
+    grid-template-columns: minmax(0, 1fr) 240px;
+    grid-template-rows: minmax(0, 1fr);
+  }
+  .mg-played-stage > .mg-immediate {
+    max-height: none;
+  }
 }

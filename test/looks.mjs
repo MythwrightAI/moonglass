@@ -6,6 +6,7 @@
 //
 //   node test/looks.mjs [address] [--accept]   the address defaults to http://127.0.0.1:7791 (./serve first)
 
+import { checkStripes } from './stripes.mjs';
 import { baselines } from '../src/check/baseline.mjs';
 import { launch, reporter, unreachable, waitForBadge } from '../src/check/browser.mjs';
 
@@ -49,7 +50,7 @@ try {
   await palette('Look: grid-iron');
   await waitTheme('grid-iron', null);
   const iron = await root();
-  await palette('Look: light');
+  await palette('Theme: light');
   await waitTheme('grid-iron', 'true');
   const ironLight = await root();
   await palette('Look: moon');
@@ -58,7 +59,7 @@ try {
   await palette('Look: rose-pine');
   await waitTheme('rose-pine', 'true');
   const dawn = await root();
-  await palette('Look: dark');
+  await palette('Theme: dark');
   await waitTheme('rose-pine', null);
   const pine = await root();
   said(iron.bg === 'rgb(12, 12, 12)' && ironLight.bg === 'rgb(241, 241, 241)' && dawn.bg === 'rgb(250, 244, 237)' && pine.bg === 'rgb(25, 23, 36)', `the looks wear Mythwright's grounds, dark and light (${iron.bg}, ${ironLight.bg}, ${dawn.bg}, ${pine.bg})`);
@@ -94,7 +95,7 @@ try {
   const unsaid = await root();
   said(tokened.line === '16.9px' && tokened.button === 30 && Math.abs(tokened.off) <= 0.5 && fontOwn.line === 'normal' && unsaid.line === '18.85px' && unsaid.button === 28, `an app's tokens lie over the look (${tokened.line}, ${tokened.button} px, then 0 as the font's own: ${fontOwn.line}), and taken off the look's stand again (${unsaid.line}, ${unsaid.button} px)`);
   // As the system says: the system's light followed while the page is open, and its dark.
-  await palette('Look: follow the system');
+  await palette('Theme: follow the system');
   await page.emulateMedia({ colorScheme: 'light' });
   await waitTheme('rose-pine', 'true');
   const system = await root();
@@ -106,6 +107,7 @@ try {
   await page.click('[role="tab"]:has-text("Parts")');
   const table = '[data-view="parts"] .mg-table';
   await page.waitForSelector(`${table} .mg-row`);
+  await checkStripes(page, `${table} .mg-row`, said);
   const rows = (expected) =>
     page.waitForFunction(
       ([table, expected]) => {
@@ -148,6 +150,10 @@ try {
   await page.waitForFunction((ledger) => document.querySelector(ledger).scrollHeight > 27 * 2000, ledger, { timeout: 5000 }).catch(() => {});
   await page.evaluate((ledger) => (document.querySelector(ledger).scrollTop = 27 * 1000), ledger);
   await page.waitForFunction((ledger) => document.querySelector(`${ledger} .mg-row[aria-rowindex="1002"]`), ledger, { timeout: 5000 }).catch(() => {});
+  await page.waitForSelector(`${ledger} .mg-row[aria-rowindex="1003"]:not(.mg-row-loading)`);
+  const stripes = await page.locator(`${ledger} .mg-row:not(.mg-row-loading)`).evaluateAll((rows) =>
+    rows.every((row) => row.hasAttribute('data-stripe') === (Number(row.getAttribute('aria-rowindex')) % 2 === 1)));
+  said(stripes, 'a thousand rows down, each stripe still follows its place in the Ledger');
   const far = await page.evaluate((ledger) => {
     const box = document.querySelector(ledger);
     const view = box.getBoundingClientRect();
@@ -205,7 +211,7 @@ try {
   await page.mouse.move(700, 840);
   await pictures.look(page, 'looks-rose-pine', { mask: ['.mg-topbar .mg-spark', '.mg-toasts'] });
   await palette('Look: grid-iron');
-  await palette('Look: light');
+  await palette('Theme: light');
   await palette('Look density: balanced');
   await palette('Look size: larger');
   await waitTheme('grid-iron', 'true');

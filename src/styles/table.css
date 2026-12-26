@@ -1,3 +1,17 @@
+/* The windowed table marks its own rows. Keep the tint below every row state, including in held columns. */
+:where(.mg-row[data-stripe], .mg-figures > tbody > tr:nth-child(even)) {
+  --mg-row-tint: color-mix(in srgb, var(--mg-text) calc(var(--mg-table-stripe) * 100%), transparent);
+
+  background: var(--mg-row-tint);
+}
+
+.mg-figures > tbody > tr:hover,
+.mg-row:hover {
+  --mg-row-tint: color-mix(in srgb, var(--mg-text) 7%, transparent);
+
+  background: var(--mg-row-tint);
+}
+
 /* A table's cells being chosen and edited (preact/table.tsx). The chosen cell's mark and the editor's glow are tokens
    tiered.css draws at full only; calm motion (data-motion="calm") makes every change instant, as everywhere. */
 
@@ -427,8 +441,8 @@ select.mg-cell-input {
   box-shadow: inset 1px 0 0 var(--mg-line);
 }
 
-.mg-table[data-pinned] .mg-row:hover > :is(.mg-cell-tools, .mg-cell-menu) {
-  background: linear-gradient(var(--mg-hover, rgba(255, 255, 255, 0.03)), var(--mg-hover, rgba(255, 255, 255, 0.03))), var(--mg-pinned-ground, linear-gradient(var(--mg-head-bg), var(--mg-head-bg)), var(--mg-bg));
+.mg-table[data-pinned] .mg-row:is([data-stripe], :hover) > :is(.mg-cell-tools, .mg-cell-menu) {
+  background: linear-gradient(var(--mg-row-tint), var(--mg-row-tint)), var(--mg-pinned-ground, linear-gradient(var(--mg-head-bg), var(--mg-head-bg)), var(--mg-bg));
 }
 
 .mg-table[data-pinned] .mg-row[aria-selected='true'] > :is(.mg-cell-tools, .mg-cell-menu) {
@@ -774,12 +788,8 @@ button.mg-linked-row {
   box-shadow: inset -1px 0 0 var(--mg-line-strong);
 }
 
-.mg-group[data-ground='page'] :is(.mg-held, .mg-frozen, .mg-cell-add, .mg-row[data-colour] .mg-cell[data-colour]) {
+.mg-group[data-ground='page'] :is(.mg-held, .mg-frozen, .mg-cell-add, .mg-row:is([data-colour], [data-stripe]) .mg-cell[data-colour]) {
   --mg-held-ground: var(--mg-page-ground, linear-gradient(var(--mg-head-bg), var(--mg-head-bg)), var(--mg-bg));
-}
-
-.mg-row:hover {
-  --mg-row-tint: var(--mg-hover, rgba(255, 255, 255, 0.03));
 }
 
 .mg-row[data-colour] {

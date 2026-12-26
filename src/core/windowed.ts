@@ -78,6 +78,8 @@ export interface TableSource extends SaysStands {
   bandAt?(index: number): string | null;
   /** A band's heading as its parts, its value and how many rows it holds, for a table that draws them apart. */
   bandOf?(index: number): { band: string; count: number } | null;
+  /** Zero-based place within the band, for alternating grounds when the heading is outside the window. */
+  indexInBand?(index: number): number;
   /** The number row `index` is shown with: its place among the rows of data (bands not counted). `index + 1` where none. */
   numberAt?(index: number): number | null;
   /** Whether row `index` is still being fetched (`paged.ts`): drawn as loading. */
@@ -98,6 +100,22 @@ export interface TableSource extends SaysStands {
    * none, the rows given are taken as those that do; the condition is said over them either way.
    */
   holds?(row: Row, rule: OwnRule): boolean;
+}
+
+/** Rows are visited in order in one window. For custom sources without offsets, find the first heading once. */
+export function stripesOf(source: TableSource): (index: number) => boolean {
+  if (source.indexInBand) return (index) => source.indexInBand!(index) % 2 === 1;
+  if (!source.bandAt) return (index) => index % 2 === 1;
+  let previous = -2;
+  let start = 0;
+  return (index) => {
+    if (index !== previous + 1) {
+      start = index;
+      while (start > 0 && source.bandAt!(start - 1) == null) start--;
+    }
+    previous = index;
+    return (index - start) % 2 === 1;
+  };
 }
 
 /** Where a table scrolled to its end goes as rows are added: to the new end, if it was at the end before. */

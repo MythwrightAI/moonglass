@@ -10,6 +10,8 @@ export interface TransportModel {
   step(): void;
   /** One step back, where the model can (a rewind). */
   back?(): void;
+  /** Start again from the beginning, where supported. */
+  restart?(): void;
   /** The speeds offered, slowest first, and the one chosen. */
   speeds: readonly number[];
   speed(): number;

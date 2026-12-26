@@ -34,7 +34,8 @@ test('a played model asks the page for each control and draws what it says back'
   assert.equal(line()?.at(), 0.25);
   line()?.seek(0.75, true);
   model.play(false);
-  assert.deepEqual(asked, ['play', 'step', ['speed', 4], ['seek', 0.75], 'pause']);
+  model.restart!();
+  assert.deepEqual(asked, ['play', 'step', ['speed', 4], ['seek', 0.75], 'pause', 'restart']);
 });
 
 test('a host and a page in a frame play together: the hello answered, each ask done and said back', () => {

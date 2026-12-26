@@ -8,6 +8,7 @@
 //
 //   node test/measures.mjs [address] [--accept]   the address defaults to http://127.0.0.1:7791 (./serve first)
 
+import { checkStripes } from './stripes.mjs';
 import { baselines } from '../src/check/baseline.mjs';
 import { launch, reporter, unreachable, waitForBadge } from '../src/check/browser.mjs';
 
@@ -122,6 +123,7 @@ try {
 
   await page.evaluate((view) => (document.activeElement?.blur(), (document.querySelector(view).scrollTop = 0)), view);
   await page.mouse.move(700, 1190);
+  await checkStripes(page, `${view} table.mg-figures[aria-label="Steps"] tbody tr`, said);
   await pictures.look(page, 'chart-measures', { mask: ['.mg-topbar .mg-spark'] });
 
   // Keep the window wide. The full report needs scrolling, even after wrapping.

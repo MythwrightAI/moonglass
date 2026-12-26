@@ -162,7 +162,8 @@ export function ledgerServer(down: () => boolean) {
             out.push({ band: band.key, count: band.count });
           } else {
             const bandsBefore = one.bands.filter((band) => band.at <= i).length;
-            out.push({ row: rowAt(c, n), at: n, number: i + 1 - bandsBefore });
+            const start = one.bands[bandsBefore - 1]?.at;
+            out.push({ row: rowAt(c, n), at: n, number: i + 1 - bandsBefore, indexInBand: start === undefined ? i : i - start - 1 });
           }
         }
         return out;

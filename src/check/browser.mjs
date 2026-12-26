@@ -34,12 +34,12 @@ async function browserPath() {
 /** The flags under which the headless shell offers WebGPU here, on SwiftShader's Vulkan, presenting to a canvas. */
 export const WEBGPU_FLAGS = ['--enable-unsafe-webgpu', '--use-angle=swiftshader', '--enable-features=Vulkan', '--use-vulkan=swiftshader', '--use-webgpu-adapter=swiftshader'];
 
-/** A headless Chromium, with the libraries BROWSER_LIBS names; `webgpu` offers WebGPU, `args` adds flags. */
-export async function launch({ webgpu = false, args = [], server = false } = {}) {
+/** A headless Chromium, with the libraries BROWSER_LIBS names; `webgpu` offers WebGPU, `args` adds flags, `scrollbars` keeps bars visible. */
+export async function launch({ webgpu = false, args = [], server = false, scrollbars = false } = {}) {
   const { chromium } = await import(pathToFileURL(join(modules, 'playwright-core/index.mjs')).href);
   const libs = (process.env.BROWSER_LIBS ?? '').split(':').filter(Boolean);
   const env = libs.length ? { ...process.env, LD_LIBRARY_PATH: [...libs, process.env.LD_LIBRARY_PATH].filter(Boolean).join(':') } : process.env;
-  return chromium[server ? 'launchServer' : 'launch']({ executablePath: await browserPath(), env, args: [...(webgpu ? WEBGPU_FLAGS : []), ...args] });
+  return chromium[server ? 'launchServer' : 'launch']({ ignoreDefaultArgs: scrollbars ? ['--hide-scrollbars'] : undefined, executablePath: await browserPath(), env, args: [...(webgpu ? WEBGPU_FLAGS : []), ...args] });
 }
 
 /** A reporter: each check a line, and at the end how many failed. */

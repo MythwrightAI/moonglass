@@ -93,12 +93,14 @@ try {
   const own = await page.evaluate((picker) => { const all = [...document.querySelectorAll(`${picker} .mg-emoji-one`)]; const one = all[1]; return one && { first: all[0].dataset.emoji, emoji: one.dataset.emoji, picture: one.querySelector('img.mg-emoji-picture')?.getAttribute('src')?.startsWith('data:image/svg+xml') }; }, picker);
   await page.mouse.move(5, 790);
   // The things said and the picker open over them, as one picture.
-  // The picker's size by its layout, not its box: it grows from its corner as it appears, which a loaded machine draws
-  // a frame or two late (three copies at once took it 1 to 3 px short).
+  // Measure the whole popup once it has finished rising. Its inner grid leaves the border out.
+  await page.waitForSelector('.mg-emoji-pop[data-presence="shown"]', { timeout: 5000 });
+  await page.evaluate(() => Promise.all(document.querySelector('.mg-emoji-pop').getAnimations().map((animation) => animation.finished)));
   const list = await page.locator(view).boundingBox();
-  const pop = await page.evaluate((picker) => { const one = document.querySelector(picker); const at = one.getBoundingClientRect(); return { x: at.left, y: at.top, width: one.offsetWidth, height: one.offsetHeight }; }, picker);
+  const pop = await page.locator('.mg-emoji-pop').boundingBox();
+  // Include the same 2 px of space below the popup as above it.
   const [x, y] = [Math.min(list.x, pop.x), Math.min(list.y, pop.y)];
-  const clip = { x, y, width: Math.max(list.x + list.width, pop.x + pop.width) - x, height: Math.max(list.y + list.height, pop.y + pop.height) - y };
+  const clip = { x, y, width: Math.max(list.x + list.width, pop.x + pop.width) - x, height: Math.max(list.y + list.height, pop.y + pop.height + 2) - y };
   await pictures.look(page, 'reactions-picker', { clip, mask: ['.mg-toasts'] });
   // The one called Ship stands first, the app's own, whose words say it, after it.
   await page.keyboard.press('ArrowDown');

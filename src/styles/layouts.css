@@ -30,8 +30,8 @@
   background: var(--mg-cell-bar), linear-gradient(var(--mg-row-tint) 0 0);
 }
 
-/* In a coloured row, or over what passes under a column that stays, its own colour alone. */
-.mg-row[data-colour] .mg-cell[data-colour],
+/* In a coloured or a striped row, or over what passes under a column that stays, its own colour alone. */
+.mg-row:is([data-colour], [data-stripe]) .mg-cell[data-colour],
 .mg-table[data-scrolled] .mg-cell[data-colour]:is(.mg-held, .mg-frozen) {
   background: var(--mg-cell-bar), linear-gradient(var(--mg-row-tint) 0 0), var(--mg-held-ground, linear-gradient(var(--mg-head-bg), var(--mg-head-bg)), var(--mg-bg));
 }

@@ -2701,7 +2701,27 @@ message.nameInk = 'var(--mg-agent)';
   the player's bar comes once the page has said how it stands, each control asked of the page and drawn as it answers;
   the standing box as Mythwright's `.visual-standing`, its clock its own.
 
-`test/simplayed.test.ts`; `test/played.mjs` with the shot `standing` (the demo's Played page).
+Pass `html` to `FramedPlayer` to play a page that uses animation frames or timers. For `src`, serve
+`clocked(html, hostWord)` from the app with inline scripts allowed. The sandbox keeps the host from changing a
+loaded document. A page with its own simulation bridge keeps control of playback. A still page gets no bar.
+
+Inside the page, read the returned object on each frame. Start again reloads the page with the chosen values and
+speed in the frame's name. An optional second argument to `simControls` receives each changed name and value.
+
+```js
+const settings = simControls([
+  { name: 'Wind', kind: 'number', range: [0, 10, 1], default: 3 },
+  { name: 'Rain', kind: 'flag', default: false },
+  { name: 'Sky', kind: 'choice', options: ['Day', 'Night'], default: 'Day' },
+])
+```
+
+The usual state message may carry `moves`, `params` (up to 24 `SimParam` entries) and `values` alongside
+`state`. Older hosts can ignore them. The host sends `{ [hostWord]: 'sim', do: 'set', name, to }` for a change.
+The injected clock marks its answers with `fallbackClock: true` and yields on `{ yieldClock: hostWord }`
+when the host hears the page's own answers.
+
+`test/clock.test.ts`, `test/simclock.mjs`, `test/simplayed.test.ts` and `test/played.mjs` with the shot `standing` (the demo's Played page).
 
 ## A framed page's palette, and the bar over it
 

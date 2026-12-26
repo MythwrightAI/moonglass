@@ -144,7 +144,7 @@ try {
   await page.keyboard.press('Escape');
 
   // The same four in the light look.
-  await palette('Look: light');
+  await palette('Theme: light');
   await page.waitForFunction(() => document.documentElement.hasAttribute('data-light'));
   for (const [name, at] of [['Held back', 'held'], ['Filled', 'here'], ['Emptied', 'empty'], ['Refused', 'refused']]) {
     await stand(name);

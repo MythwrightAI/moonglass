@@ -4,6 +4,19 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.342.0 (2026-12-26)
+
+- **Scroll bars belong to the look** (moonglass-271). Every scroller of the kit's and of an app's has a thin line in the look's
+  grey, with no track and no arrows, in a lane 12 px wide. `--mg-scroll-show` says when it is seen: 2 always, 1 as its box is
+  pointed at, 0 never; its width, colours and radius are variables too. Forced colours are left to the system.
+  `mg-quiet-scroll` and `mg-quiet-scrolls` are as they were. `node test/scrollbars.mjs`.
+- **Every other row of a table is a little lighter** (moonglass-280), in `TableView` and `FigureTable`, by the token
+  `table-stripe`; zero keeps rows plain. A row chosen, pointed at or coloured by a rule stands out as before, and a cell a rule colours has its
+  own colour alone.
+- **Any simulation in a frame can be played** (moonglass-285). A page handed to `FramedPlayer` as HTML has its own clock held
+  from outside it, so one that knows nothing of the kit is paused, stepped, slowed and begun again; one that names what can be
+  changed in it (`simControls`) has its controls drawn beside it. `node test/simclock.mjs`.
+
 ## 0.341.0 (2026-12-24)
 
 - **Rows a finger can press.** Where the pointer is a finger, an outline's line and a menu's item are at least 44 px tall

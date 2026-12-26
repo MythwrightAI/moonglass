@@ -121,6 +121,7 @@ export function simDo(asked: { do: SimDo | null; value?: number; name?: string; 
       return extras.lesson?.prev();
     case 'restart':
       if (extras.restart) return extras.restart();
+      if (model.restart) return model.restart();
       return line?.seek(line.from(), true);
     case 'speed':
       return model.setSpeed(asked.value === undefined ? speedAfter(model.speeds, model.speed()) : near(model.speeds, asked.value));

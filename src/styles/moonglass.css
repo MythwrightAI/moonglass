@@ -7,6 +7,7 @@
  * (the system asked for reduced motion) makes every change instant on any tier.
  */
 
+@import './scrollbars.css';
 @import './tabs.css';
 @import './tablook.css';
 @import './agentline.css';
@@ -206,6 +207,7 @@
   /* A graph's boxed stage (gap 65): the room round it, and its status line's corners (`graph-status-shape`). */
   --mg-graph-stage-margin: 20px;
   /* A table of figures' heads (gap 82) and a stat tile's figure (gap 80). */
+  --mg-table-stripe: 0.035;
   --mg-figures-head-size: 11px;
   --mg-stat-figure-size: 24px;
   --mg-radius-status: var(--mg-radius);
@@ -774,10 +776,6 @@ input[type='search']::-webkit-search-cancel-button {
   height: var(--mg-row, 28px);
   border-bottom: 1px solid var(--mg-row-line, color-mix(in srgb, var(--mg-line) 42%, transparent));
   contain: layout style;
-}
-
-.mg-row:hover {
-  background: var(--mg-hover, rgba(255, 255, 255, 0.03));
 }
 
 .mg-row[aria-selected='true'] {

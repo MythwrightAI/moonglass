@@ -1,0 +1,35 @@
+{
+  "version": "0.342.0",
+  "changes": [
+    {
+      "id": "alternate-table-rows",
+      "kind": "looks",
+      "says": "FigureTable and TableView shade alternate rows. Set table-stripe to zero to keep plain rows.",
+      "typescript": {
+        "find": {
+          "whole": true
+        }
+      }
+    },
+    {
+      "id": "played-clock",
+      "kind": "choice",
+      "says": "FramedPlayer adds playback to moving HTML pages and Start again to the bar.",
+      "decide": "Check the bar's room and keyboard order. Use PageFrame for HTML that should have no playback.",
+      "kept": [
+        "kept/played-clock.tsx"
+      ],
+      "typescript": {
+        "find": {
+          "words": [
+            "<FramedPlayer"
+          ],
+          "in": [
+            "tsx",
+            "jsx"
+          ]
+        }
+      }
+    }
+  ]
+}

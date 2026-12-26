@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import type { View } from '../src/core/views.ts';
 import { changed, drafted, keeps, matchesFilter, ruleSaid, searched, sortRows, viewedFields, viewedRows, viewedSource } from '../src/core/views.ts';
+import { stripesOf } from '../src/core/windowed.ts';
 import type { Field, Row, TableSource } from '../src/core/windowed.ts';
 
 const fields: Field[] = [
@@ -114,4 +115,26 @@ test('a figure under a column or a freeze, alone, makes a shared view a draft to
   // The same figures chosen in another order, or a column's taken away where it had none, are no change.
   assert.equal(drafted(shared, { ...shared, totals: { model: 'filled', qty: 'sum' } }), false);
   assert.equal(drafted({ ...base, shared: true }, { ...base, shared: true, totals: {} }), false);
+});
+
+test('table stripes restart after each heading even when the window begins inside a group', () => {
+  const source = { fields, count: () => rows.length, read: (from: number, to: number) => rows.slice(from, to) };
+  const grouped = viewedSource(source, base, '', (row) => row.model === 'Coupe GT' ? 'A' : 'B');
+  assert.deepEqual([5, 4, 2, 1].map((i) => grouped.indexInBand!(i)), [1, 0, 1, 0]);
+  assert.equal(grouped.numberAt(4), 3);
+});
+
+test('scrolling a window by one keeps each stripe in place, including for custom headings', () => {
+  const source = { fields, count: () => 1000, read: () => [] };
+  const headings = { ...source, bandAt: (i: number) => i === 0 || i === 11 ? 'Group' : null };
+  for (const first of [98, 99]) {
+    const plain = stripesOf(source);
+    const grouped = stripesOf(headings);
+    for (let i = first; i < 110; ++i) {
+      assert.equal(plain(i), i % 2 === 1);
+      assert.equal(grouped(i), (i - 12) % 2 === 1);
+    }
+  }
+  const grouped = stripesOf(headings);
+  assert.deepEqual([9, 10, 12, 13].map(grouped), [false, true, false, true]);
 });

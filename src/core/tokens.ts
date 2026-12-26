@@ -260,6 +260,11 @@ export const KIT_TOKENS: readonly Token[] = [
   { id: 'backdrop-density', kind: 'number', says: "How many bubbles or petals, as a share of the number the window's size is given", init: 1, least: 0, most: 4 },
   { id: 'backdrop-speed', kind: 'number', says: 'How fast the bubbles drift or the petals fall, as a share', init: 1, least: 0, most: 4 },
   { id: 'backdrop-pops', kind: 'number', says: 'How likely a bubble is to pop at the end of its life rather than fade, 0 to 1', init: 0.5, least: 0, most: 1 },
+  { id: 'table-stripe', kind: 'number', says: 'Strength of alternate table rows, zero for none', init: 0.035, least: 0, most: 1, css: '--mg-table-stripe' },
+  { id: 'scroll-lane', kind: 'px', says: 'The width available to grab a scroll bar', init: 12, least: 12, most: 48, css: '--mg-scroll-lane' },
+  { id: 'scroll-line', kind: 'px', says: 'The width of a scroll bar at rest', init: 4, least: 1, most: 48, css: '--mg-scroll-line' },
+  { id: 'scroll-radius', kind: 'px', says: 'The corner radius of a scroll bar', init: 6, least: 0, most: 24, css: '--mg-scroll-radius' },
+  { id: 'scroll-show', kind: 'choice', says: 'When scroll bars show', init: 'always', choices: ['always', 'hover', 'never'], css: '--mg-scroll-show', values: { always: '2', hover: '1', never: '0' } },
 ];
 
 const UNITS: Record<NumberKind, string> = { px: 'a number of pixels', ms: 'a number of milliseconds', number: 'a number', lines: 'a whole number of lines', share: 'a share of the height, in hundredths' };

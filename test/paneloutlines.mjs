@@ -153,7 +153,7 @@ try {
   const only = (at, id) => at.all.filter((one) => one.ground === at.third).map((one) => one.id).join() === id && at.of[id].shown;
   for (const look of ['dark', 'light']) {
     if (look === 'light') {
-      await palette('Look: light');
+      await palette('Theme: light');
       await page.waitForFunction(() => document.documentElement.hasAttribute('data-light'));
     }
     await page.evaluate(() => document.activeElement?.blur());

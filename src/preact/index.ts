@@ -400,6 +400,7 @@ export { Doing, DoingList } from './doing.tsx';
 export type { DoingListProps, DoingProps } from './doing.tsx';
 export { FramedPlayer, Sketch, Standing } from './played.tsx';
 export type { FramedPlayerProps, SketchProps, StandingProps, StandingStage } from './played.tsx';
+export { clocked } from '../core/simclock.ts';
 export { playedModel, simAsk, simAskAs, simHeard, simHello, simStateHeard, sinceSaid, sketchLines } from '../core/simplayed.ts';
 export type { PlayedModel, SimDialect } from '../core/simplayed.ts';
 export { ChoiceList } from './choicelist.tsx';

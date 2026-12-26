@@ -90,7 +90,6 @@
   min-height: 0;
   padding: calc(6px * var(--mg-density)) calc(8px * var(--mg-density));
   overflow-y: auto;
-  scrollbar-width: thin;
 }
 
 .mg-board-space {
