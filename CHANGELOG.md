@@ -4,6 +4,15 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.351.0 (2026-12-26)
+
+- **Words on a diagram's arrow stand at its middle again** (moonglass-326). Since 0.347.0 the words of an arrow that passes a layer
+  were always moved to the stretch before it, and crowded where arrows part. They stay at their arrow's middle, a bend too, wherever
+  no box, no other words, no arrowhead and no other arrow's line is met there. Words that do meet something move along their own
+  arrow to the nearest place that is clear, well apart from other words where there is room. Fewer diagrams are wider for their words.
+- **Diagram margins** (moonglass-331). `layDiagram` leaves no empty room before a diagram's first box, above it or to its left,
+  and gives links that bow past the boxes the room they need.
+
 ## 0.350.0 (2026-12-26)
 
 - **Notes for apps** (moonglass-329). The update check now points out changes to focus order, light and dark across
