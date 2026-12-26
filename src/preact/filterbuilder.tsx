@@ -11,6 +11,7 @@
 //     rule={(one, change, at) => <RuleBoxes rule={one} fields={fields} ops={ops} at={at} onChange={change} />}
 //     onChange={(join, parts) => keep(join, parts)} />
 
+import { useTextChange } from './textchange.ts';
 import type { ComponentChildren } from 'preact';
 import { useRef } from 'preact/hooks';
 import { focusLater } from '../core/keyboard.ts';
@@ -170,6 +171,7 @@ export interface RuleBoxesProps {
 
 /** A rule of three boxes: a field, how it is held, and a value. */
 export function RuleBoxes({ rule, fields, ops, at, onChange, wrong, fieldHint = 'A field', valueHint = 'A value' }: RuleBoxesProps) {
+  const words = useTextChange<HTMLInputElement>(rule.value);
   const op = ops.find((one) => one.id === rule.op) ?? ops[0];
   const takes = op?.value ?? 'text';
   const choices = Array.isArray(takes) ? (takes as readonly string[]) : null;
@@ -194,7 +196,7 @@ export function RuleBoxes({ rule, fields, ops, at, onChange, wrong, fieldHint = 
         {choices ? (
           <Select<string> label={`Value of rule ${at}`} value={rule.value} options={choices} onChange={(value) => onChange({ ...rule, value })} />
         ) : takes === 'none' ? null : (
-          <input spellcheck={false} class="mg-input" aria-label={`Value of rule ${at}`} placeholder={valueHint} value={rule.value} onInput={(event) => onChange({ ...rule, value: event.currentTarget.value })} />
+          <input spellcheck={false} class="mg-input" aria-label={`Value of rule ${at}`} placeholder={valueHint} {...words} onInput={(event) => onChange({ ...rule, value: event.currentTarget.value })} />
         )}
       </div>
       {wrong && <p class="mg-rule-wrong">{wrong}</p>}

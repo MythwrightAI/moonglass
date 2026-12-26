@@ -4,6 +4,7 @@
 // board's head share: view tabs each with its layout's icon, a + that adds one, the tools as icons named by their tips,
 // a search opened by its magnifier, and the one main action at the right.
 
+import { useTextChange } from './textchange.ts';
 import { focusLater } from '../core/keyboard.ts';
 import type { AnchorHTMLAttributes, ComponentChildren, RefObject } from 'preact';
 import { useCallback, useLayoutEffect, useRef } from 'preact/hooks';
@@ -446,7 +447,8 @@ export function ViewTools({ label, children, end }: { label: string; children?: 
  * @also search box, filter a list, find a row
  */
 export function FindWords({ label, words, onWords, open, onOpen }: { label: string; words: string; onWords: (words: string) => void; open: boolean; onOpen: (open: boolean) => void }) {
-  const box = useRef<HTMLInputElement>(null);
+  const search = useTextChange<HTMLInputElement>(words);
+  const box = search.ref;
   const shown = open || words !== '';
   // Opened (by its magnifier, or by the app): the keyboard goes to the words as they are drawn, before a key typed next
   // can miss them.
@@ -462,15 +464,15 @@ export function FindWords({ label, words, onWords, open, onOpen }: { label: stri
       {shown && (
         <input
           spellcheck={false}
+          {...search}
           ref={words$}
           class="mg-find-words"
           type="search"
           placeholder="Search"
           aria-label={`Search ${label}`}
-          value={words}
           onInput={(event) => onWords(event.currentTarget.value)}
           onKeyDown={(event) => {
-            if (event.key !== 'Escape') return;
+            if (event.isComposing || event.key !== 'Escape') return;
             event.preventDefault();
             event.stopPropagation();
             if (words) onWords('');

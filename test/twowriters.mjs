@@ -34,7 +34,7 @@ async function open(kind, initial, room = 0) {
   return page;
 }
 
-const box = (page) => page.locator('#writers textarea');
+const box = (page) => page.locator('#writers textarea, #writers input');
 const select = (page, start, end = start, direction = 'forward') => box(page).evaluate((area, args) => {
   area.focus();
   area.setSelectionRange(...args);
@@ -148,7 +148,128 @@ async function outside(kind) {
   await page.close();
 }
 
+const otherBoxes = ['TextBox', 'Inspector', 'OptionsList', 'TitleField', 'FindWords', 'InboxLines', 'RuleBoxes'];
+function field({ kind, initial }) {
+  const { kit, jsx, preact } = window.moonglassParts;
+  const stage = document.getElementById('writers');
+  preact.render(null, stage);
+  const noop = () => {};
+  const input = (words) => window.show(window.refuse ? initial : words);
+  const done = (words) => {
+    if (window.refuse) return 'Please try again.';
+    window.show(words);
+  };
+  const source = { listen: () => noop, lines: () => [] };
+  window.refuse = false;
+  window.show = (value) => {
+    const props = {
+      TextBox: { value, onInput: input },
+      Inspector: { look: 'details', parts: [{ fields: [{ id: 'plan', label: 'Plan', kind: 'lines', value }] }], onChange: (_, words) => done(words) },
+      OptionsList: { options: [{ name: 'Open', colour: 'blue', about: value }], onColour: noop, onAbout: (_, words) => done(words) },
+      TitleField: { value, onDone: done },
+      FindWords: { words: value, open: true, onWords: input, onOpen: noop },
+      InboxLines: { source, seek: { value, placeholder: 'Find', onInput: input } },
+      RuleBoxes: { rule: { field: 'title', op: 'is', value }, fields: ['title'], ops: [{ id: 'is', said: 'is' }], at: '1', onChange: (rule) => input(rule.value) },
+    };
+    preact.render(jsx.jsx(kit[kind], { label: 'Plan', ...props[kind] }), stage);
+  };
+  window.show(initial);
+}
+
+async function prepare(page, kind, initial) {
+  await page.evaluate(field, { kind, initial });
+  if (kind === 'OptionsList') {
+    await page.locator('#writers .mg-option-colour').click();
+    await page.waitForFunction(() => document.activeElement.matches('.mg-options-colour'));
+  }
+}
+
+async function receive(page, words) {
+  await show(page, words);
+  await page.waitForFunction((words) => document.querySelector('#writers textarea, #writers input').value === words, words);
+}
+
+async function checkFields() {
+  const a = await open('TextBox', 'plan');
+  const b = await open('TextBox', 'plan');
+  const position = () => box(a).evaluate((el) => [el.selectionStart, el.selectionEnd, el.selectionDirection]);
+  const failures = [];
+  for (const kind of otherBoxes) {
+    await prepare(a, kind, 'alpha beta');
+    if (kind === 'TitleField') {
+      await box(a).focus();
+      assert.deepEqual((await position()).slice(0, 2), [0, 0], 'the title opens as before');
+    }
+    await select(a, 2);
+    await receive(a, 'alpha beta!');
+    const [caret] = await position();
+    const initial = 'First: . Other: .';
+    await prepare(a, kind, initial);
+    await prepare(b, kind, initial);
+    await select(a, initial.indexOf('.'));
+    await select(b, initial.lastIndexOf('.'));
+    for (const [one, two] of [['r', 's'], ['e', 'k'], ['d', 'y']]) {
+      for (const [writer, reader, letter] of [[a, b, one], [b, a, two]]) {
+        await writer.keyboard.insertText(letter);
+        // Some boxes commit on blur. Share their live draft without moving the keyboard.
+        await receive(reader, await box(writer).inputValue());
+      }
+    }
+    const texts = await Promise.all([box(a).inputValue(), box(b).inputValue()]);
+    console.log(kind, 'caret after append', caret, JSON.stringify(texts));
+    if (caret !== 2 || texts.some((text) => text !== 'First: red. Other: sky.')) failures.push(kind);
+  }
+  assert.deepEqual(failures, []);
+  for (const kind of otherBoxes) {
+    await prepare(a, kind, 'alpha beta');
+    await select(a, 6, 10, 'backward');
+    await receive(a, '🌍 alpha beta');
+    assert.deepEqual(await position(), [9, 13, 'backward'], kind);
+    await select(a, 5);
+    await box(a).dispatchEvent('compositionstart');
+    await show(a, '1🌍 alpha beta');
+    await show(a, '12🌍 alpha beta');
+    await a.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+    assert.equal(await box(a).inputValue(), '🌍 alpha beta', kind);
+    await box(a).dispatchEvent('compositionend');
+    await a.waitForFunction(() => document.querySelector('#writers textarea, #writers input').value === '12🌍 alpha beta');
+    assert.equal((await position())[0], 7, kind);
+    await a.keyboard.insertText('z');
+    assert.equal(await box(a).inputValue(), '12🌍 alzpha beta', kind);
+    await a.keyboard.press('Control+z');
+    assert.equal(await box(a).inputValue(), '12🌍 alpha beta', kind);
+
+    // Ending a composition also keeps a local edit in boxes whose app hears it only on blur.
+    await prepare(a, kind, 'plan');
+    await select(a, 2);
+    await box(a).dispatchEvent('compositionstart');
+    await a.keyboard.insertText('é');
+    await box(a).dispatchEvent('compositionend');
+    await a.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+    assert.equal(await box(a).inputValue(), 'pléan', kind);
+    await box(a).blur();
+
+    await prepare(a, kind, 'plan');
+    await a.evaluate(() => { window.refuse = true; });
+    await select(a, 2);
+    await a.keyboard.insertText('x');
+    if (kind === 'TitleField' || kind === 'OptionsList') await box(a).blur();
+    if (kind === 'Inspector') {
+      await a.keyboard.press('Control+Enter');
+      await a.locator('#writers .mg-inspect-wrong').waitFor();
+      // A refused save keeps the draft for correction until Escape.
+      assert.equal(await box(a).inputValue(), 'plxan');
+      await a.keyboard.press('Escape');
+    }
+    await a.waitForFunction(() => document.querySelector('#writers textarea, #writers input').value === 'plan');
+    console.log(kind, 'kept selection, composition, local undo and refusal behaviour');
+  }
+  await a.close();
+  await b.close();
+}
+
 try {
+  await checkFields();
   const observations = {
     ...await redraw(),
     codeAfterComposition: await interrupted('CodeView'),

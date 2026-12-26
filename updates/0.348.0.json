@@ -1,0 +1,16 @@
+{
+  "version": "0.348.0",
+  "changes": [
+    {
+      "id": "outside-text-in-fields",
+      "kind": "means",
+      "says": "TextBox, TitleField, Inspector lines, OptionsList About, FindWords, InboxLines search and RuleBoxes values keep the selection with its words when the app changes the text. An outside change waits for composition to finish and clears browser undo history.",
+      "decide": "Send a writer’s own words back unchanged to keep Undo. Apply formatting when the writer is done.",
+      "typescript": {
+        "find": {
+          "whole": true
+        }
+      }
+    }
+  ]
+}

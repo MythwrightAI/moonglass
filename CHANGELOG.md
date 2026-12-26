@@ -4,6 +4,12 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.348.0 (2026-12-26)
+
+- **Two writers in plain text** (moonglass-323). In `TextBox`, a title, a details field of several lines,
+  an option’s About, a list or inbox search and a filter’s value, the caret and selection follow the words
+  when the app changes them. Updates wait for composition to finish. Echoing a writer’s own words keeps Undo.
+
 ## 0.347.0 (2026-12-26)
 
 - **Two writers in code and Markdown** (moonglass-320). When an app sends changed text to `CodeView` or

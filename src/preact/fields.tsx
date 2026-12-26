@@ -6,6 +6,7 @@
 //
 //   <Field label="Due" problem={problem}><DateField value={due} onChange={setDue} onProblem={setProblem} /></Field>
 
+import { useTextChange } from './textchange.ts';
 import type { ComponentChildren, VNode } from 'preact';
 import { cloneElement, Fragment, toChildArray } from 'preact';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
@@ -79,7 +80,8 @@ export function Field({ label, problem, hint, help, required = false, look = 'us
  * @not plain words, with no formatting.
  */
 export function TextBox({ value, onInput, rows = 2, placeholder, id, spellcheck = false, ...aria }: { value: string; onInput: (value: string) => void; rows?: number; placeholder?: string; id?: string; /** The browser's own spell check, off until an app asks for it. */ spellcheck?: boolean; 'aria-describedby'?: string; 'aria-invalid'?: boolean; 'aria-required'?: boolean; 'aria-label'?: string }) {
-  return <textarea id={id} class="mg-input mg-textbox" spellcheck={spellcheck} rows={rows} placeholder={placeholder} value={value} onInput={(event) => onInput(event.currentTarget.value)} {...aria} />;
+  const words = useTextChange<HTMLTextAreaElement>(value);
+  return <textarea id={id} class="mg-input mg-textbox" spellcheck={spellcheck} rows={rows} placeholder={placeholder} {...words} onInput={(event) => onInput(event.currentTarget.value)} {...aria} />;
 }
 
 /**
@@ -90,7 +92,8 @@ export function TextBox({ value, onInput, rows = 2, placeholder, id, spellcheck 
 export function TitleField({ value, label, onDone, placeholder, size = 'larger', spellcheck = false }: { value: string; label: string; onDone: (value: string) => void | string | Promise<void | string>; placeholder?: string; /** The browser's own spell check, off until an app asks for it. */ spellcheck?: boolean; /** Its words larger than what it stands in (the usual), or at that place's own size and weight, as a head's title (gap 92). */ size?: 'larger' | 'place' }) {
   // The words are the field's own while they are written (an uncontrolled field), so no draw in between puts back a
   // letter just typed; what the app holds is written into it as it changes, and on Esc or a refusal.
-  const box = useRef<HTMLInputElement>(null);
+  const title = useTextChange<HTMLInputElement>(value, true);
+  const box = title.ref;
   const [refused, setRefused] = useState<string | null>(null);
   const putBack = useRef(false);
   const fit = (element: HTMLInputElement) => (element.size = Math.max(4, (element.value || placeholder || '').length));
@@ -100,15 +103,7 @@ export function TitleField({ value, label, onDone, placeholder, size = 'larger',
     element.value = words;
     fit(element);
   };
-  // Written in only as the app's value changes, never as it is first drawn: an effect run late on a busy page would put
-  // back words typed since.
-  const held = useRef(value);
-  useLayoutEffect(() => {
-    if (held.current === value) return;
-    held.current = value;
-    show(value);
-  }, [value]);
-  useLayoutEffect(() => void (box.current && fit(box.current)), []);
+  useLayoutEffect(() => void (box.current && fit(box.current)));
   const keep = async (words: string) => {
     if (words === value) return (show(value), setRefused(null));
     const said = await onDone(words);
@@ -119,15 +114,15 @@ export function TitleField({ value, label, onDone, placeholder, size = 'larger',
   return (
     <div class="mg-titlefield" data-problem={refused ? '' : undefined} data-size={size === 'place' ? 'place' : undefined}>
       <input
-        ref={box}
+        {...title}
         class="mg-titlefield-words"
         spellcheck={spellcheck}
         aria-label={label}
         aria-invalid={refused ? true : undefined}
         placeholder={placeholder}
-        defaultValue={value}
         onInput={(event) => (fit(event.currentTarget), refused && setRefused(null))}
         onKeyDown={(event) => {
+          if (event.isComposing) return;
           if (event.key === 'Enter') (event.preventDefault(), event.currentTarget.blur());
           if (event.key === 'Escape') {
             event.preventDefault();

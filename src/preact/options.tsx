@@ -6,6 +6,7 @@
 //   <OptionsList label="Status" options={[{ name: 'Open', colour: 'blue' }]} colours={colours} edits
 //     onOrder={(names) => api.order(names)} onAdd={(name) => api.add(name)} onRename={…} onRemove={…} onColour={…} onAbout={…} />
 
+import { replaceText, useTextChange } from './textchange.ts';
 import { focusLater } from '../core/keyboard.ts';
 import { useRef, useState } from 'preact/hooks';
 import { moveItem, reorderKey } from '../core/drag.ts';
@@ -59,7 +60,9 @@ export function OptionsList({ label, options, colours = TONE_COLOURS, edits = fa
   const shown = carried ? carried.order.map((name) => options.find((one) => one.name === name)!) : options;
   const ask = async (answer: Answered) => {
     const said = await answer;
-    setRefused(typeof said === 'string' && said ? said : null);
+    const why = typeof said === 'string' && said ? said : null;
+    setRefused(why);
+    return why;
   };
   const grip = (name: string) => list.current?.querySelector<HTMLElement>(`[data-option="${CSS.escape(name)}"] .mg-option-grip`);
 
@@ -108,6 +111,7 @@ export function OptionsList({ label, options, colours = TONE_COLOURS, edits = fa
   };
 
   const coloured = colouring === null ? null : options.find((one) => one.name === colouring);
+  const about = useTextChange<HTMLTextAreaElement>(coloured?.about ?? '', true);
   if (coloured) {
     const back = () => {
       const name = coloured.name;
@@ -115,7 +119,7 @@ export function OptionsList({ label, options, colours = TONE_COLOURS, edits = fa
       focusLater(() => list.current?.querySelector<HTMLElement>(`[data-option="${CSS.escape(name)}"] .mg-option-colour`));
     };
     return (
-      <div class="mg-options" onKeyDown={(event) => event.key === 'Escape' && (event.preventDefault(), event.stopPropagation(), back())}>
+      <div class="mg-options" onKeyDown={(event) => !event.isComposing && event.key === 'Escape' && (event.preventDefault(), event.stopPropagation(), back())}>
         <button type="button" class="mg-options-back" onClick={back}>
           ‹ All options
         </button>
@@ -128,8 +132,15 @@ export function OptionsList({ label, options, colours = TONE_COLOURS, edits = fa
               rows={2}
               placeholder="What it means"
               aria-label={`What ${coloured.name} means`}
-              value={coloured.about ?? ''}
-              onChange={(event) => (event.currentTarget.value.trim() !== (coloured.about ?? '') ? void ask(onAbout(coloured.name, event.currentTarget.value.trim())) : undefined)}
+              {...about}
+              onChange={async (event) => {
+                const box = event.currentTarget;
+                const words = box.value;
+                const before = coloured.about ?? '';
+                if (words.trim() === before) return;
+                const refused = await ask(onAbout(coloured.name, words.trim()));
+                if (refused && box.value === words) replaceText(box, before);
+              }}
             />
           </label>
         )}

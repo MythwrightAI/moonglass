@@ -7,6 +7,7 @@
 //
 //   <InboxLines source={box} label="Inbox" app={app} onOpen={(line) => open(line)} />
 
+import { useTextChange } from './textchange.ts';
 import { focusLater } from '../core/keyboard.ts';
 import type { ComponentChildren } from 'preact';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
@@ -75,6 +76,7 @@ export function InboxLines({ source, label, app, onOpen, dwell = READ_DWELL_MS, 
   for (const one of lines) lastSeen.current.set(one.id, one);
   const now = lines.map((one) => one.id);
   // What is typed in the search is asked for: the lines follow it at once, though the pointer is on the list (gap 199).
+  const search = useTextChange<HTMLInputElement>(seek?.value ?? '');
   const sought = useRef(seek?.value ?? '');
   const searched = (seek?.value ?? '') !== sought.current;
   sought.current = seek?.value ?? '';
@@ -201,7 +203,7 @@ export function InboxLines({ source, label, app, onOpen, dwell = READ_DWELL_MS, 
       )}
       {seek && (
         <label class="mg-inbox-seek" data-keyed={seek.keys && !seek.value ? '' : undefined}>
-          <input spellcheck={false} type="search" class="mg-input" value={seek.value} placeholder={seek.placeholder} aria-label={seek.placeholder} onInput={(event) => seek.onInput(event.currentTarget.value)} />
+          <input spellcheck={false} type="search" class="mg-input" {...search} placeholder={seek.placeholder} aria-label={seek.placeholder} onInput={(event) => seek.onInput(event.currentTarget.value)} />
           {seek.keys && !seek.value && <kbd class="mg-inbox-seek-keys">{seek.keys}</kbd>}
         </label>
       )}

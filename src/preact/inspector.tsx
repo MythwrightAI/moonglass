@@ -25,6 +25,7 @@
 // There a choice is a coloured tag, as in the table it was opened from (moonglass-209), in the tone its option says or its
 // name comes to; options that say `tone: null` are plain words from the browser's own list.
 
+import { useTextChange } from './textchange.ts';
 import type { ComponentChildren } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { readColour } from '../core/field.ts';
@@ -102,6 +103,7 @@ let made = 0;
 
 function Field({ field, writes, today, onChange, onReset, offersOf, details }: { field: InspectField; writes: boolean; today?: string; onChange: InspectorProps['onChange']; onReset?: InspectorProps['onReset']; offersOf: (field: InspectField) => string | undefined; details: boolean }) {
   const [text, setText] = useState(field.value);
+  const lines = useTextChange<HTMLTextAreaElement>(text);
   const holder = useRef<HTMLSpanElement>(null);
   const [wrong, setWrong] = useState<string | null>(null);
   const shown = useRef(field.value);
@@ -150,7 +152,7 @@ function Field({ field, writes, today, onChange, onReset, offersOf, details }: {
           <textarea
             aria-label={one.label}
             rows={1}
-            value={text}
+            {...lines}
             placeholder={one.placeholder ?? (details ? 'Empty' : undefined)}
             readOnly={!writes}
             spellcheck={false}
@@ -158,6 +160,7 @@ function Field({ field, writes, today, onChange, onReset, offersOf, details }: {
             onChange={(event) => commit(event.currentTarget.value)}
             onKeyDown={(event) => {
               event.stopPropagation();
+              if (event.isComposing) return;
               if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) (event.preventDefault(), commit(event.currentTarget.value));
               if (event.key === 'Escape') putBack();
             }}
