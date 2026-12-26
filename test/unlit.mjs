@@ -75,9 +75,13 @@ try {
   await page.keyboard.press('Escape');
   await page.waitForSelector('.mg-view-pick', { state: 'detached', timeout: 5000 });
   const rows = () => page.evaluate((grid) => [...document.querySelectorAll(`${grid} .mg-table-rows .mg-row`)].map((one, at) => (one.querySelector('.mg-at') ? at : -1)).filter((at) => at >= 0).join(), grid);
-  const marked = () => page.evaluate((grid) => new Set([...document.querySelectorAll(`${grid} .mg-table-rows .mg-row:not(.mg-row-new)`)].slice(0, 4).map((one) => getComputedStyle(one).backgroundColor + getComputedStyle(one).boxShadow)).size, grid);
+  // Every other row is a little lighter, so a row is held to the one two below it, which stands on the same ground.
+  const marked = () => page.evaluate((grid) => {
+    const drawn = [...document.querySelectorAll(`${grid} .mg-table-rows .mg-row:not(.mg-row-new)`)].slice(0, 4).map((one) => getComputedStyle(one).backgroundColor + getComputedStyle(one).boxShadow);
+    return drawn.length < 4 || drawn.some((one, at) => one !== drawn[at % 2]);
+  }, grid);
   await page.mouse.move(2, 2);
-  said((await rows()) === '' && (await marked()) === 1, `no row of a table is marked as it opens (${(await rows()) || 'none'})`);
+  said((await rows()) === '' && !(await marked()), `no row of a table is marked as it opens (${(await rows()) || 'none'})`);
   // In by the keys: from the last stop before it.
   await page.evaluate((grid) => {
     const all = [...document.querySelectorAll('button, input, [tabindex="0"]')].filter((one) => one.tabIndex >= 0 && one.checkVisibility());
