@@ -70,9 +70,11 @@ people kept.
 
 `alarms.json` names a commit an app still stands on, and `./check` counts from it:
 
-- **options** asks about new optional members, including the first on an existing exported type, and changes to detected defaults. Does an app that does not give
-  it get what it got before? So it does of each name no longer in its file, and each class no longer in the styles. The answer
-  is `as before`, or the id of the note.
+- **options** asks about new optional members, including the first on an existing type, and changes to detected defaults.
+  Local types count when TypeScript keeps them in a module’s declarations to describe its exports. A type used
+  only in a function body does not count. Does an app that leaves out the option get what it got before? The check also asks
+  about each name no longer in its file and each class no longer in the styles. The answer is `as before` or
+  the id of the note.
 - **old app** runs that commit's unit tests and types its demo on the source as it stands. One that fails is named there, with
   the note that tells of it or with why no app meets it. One that is `unsteady` of itself counts neither way.
 

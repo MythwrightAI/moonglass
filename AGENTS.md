@@ -48,7 +48,7 @@ by Space, refused and put back, no row opened, one that may not be turned faint;
 `node test/duration.mjs` (duration cells, a unit deleted and asked about, sorting and totals, a filter and its chip, Esc back to the chip, a group
 keeping its exact length, a colour rule and invalid lengths refused),
 `node test/extensions.mjs` (an extension turned on, a file opened and saved
-through it, against a stand-in, with every request off the machine refused), `node test/effects.mjs` (the GPU
+through it, against a stand-in, with every request off the machine refused), `node test/adapter.mjs` (WebGPU adapter facts on SwiftShader and misses without the flags, no server needed), `node test/effects.mjs` (the GPU
 primitives on WebGPU, WebGL2 and the 2D canvas: the rung and its reason, the effect chain's pixel table on each, a
 lost WebGL2 context rebuilt), `node test/presence.mjs` (appearing and leaving: each kind's phases, every way of
 dismissing, the reduced and flat tiers and reduced motion), `node test/backdrop.mjs` (the backdrop layer's bubbles on
@@ -685,7 +685,7 @@ a page to the dock's edges, and the Inbox's count gone once read; the shots `fra
 `node test/desktop.mjs` (the frame's desktop chrome as the desktop window frames the demo: nothing in a browser, the
 top claimed, the three buttons flush with the corner and no Tab stops, the palette's commands for them, drag regions, edges, maximised, macOS's room kept; and what the window adds to the page: links handed outside by a press alone, full screen and a file saved said, with the folder the person chose or that it stayed in Downloads) and
 `node test/shots.mjs` (the tabs in every look and the starter, into `docs/shots/`; look at them, and commit them).
-All two hundred and thirty-three use `src/check/browser.mjs`.
+All two hundred and thirty-four use `src/check/browser.mjs`.
 
 **Shots are held to baselines** (0026): every shot a check takes is compared with its baseline in
 `docs/shots/baseline/` as a person sees it (anti-aliasing forgiven, canvases and running figures hidden), and the
@@ -816,6 +816,8 @@ never a deletion.
 - **Keys for everything** (0005): a new command is bound in a keymap or marked `paletteOnly`; a surface that zooms or
   pans uses `navigate` (or `ZoomArea`, or `threeSurface` with `app`), so it has the keys and gestures every app has.
   The browser checks hold the demo and the starter to `app.unreachable()` being empty.
+- **Read the graphics card without a device or canvas** with `gpuAdapterInfo()` from `src/gpu`. Pass its answer to
+  `gpuAdapterGrid` for a `PropertyView` of the facts or the reason WebGPU offered none (moonglass-317).
 - **GPU work is built from `src/gpu`** (0008): primitives, not an engine. A device comes from `acquire` (the ladder,
   with its reason shown), or for many canvases from `acquireDevice` once, each canvas configured from it and
   unconfigured as it leaves sight (0142), in the colour space asked (`colorSpace`: sRGB, display-p3 or the screen's, moonglass-174); only textures, a full-screen pass, targets and read-back are shared, everything else is the

@@ -4,6 +4,17 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.350.0 (2026-12-26)
+
+- **Notes for apps** (moonglass-329). The update check now points out changes to focus order, light and dark across
+  windows, column widths and the operators offered for each kind of column. The note on `mg-written-body` distinguishes
+  the styles that went away from the wrapper that remains.
+
+## 0.349.0 (2026-12-26)
+
+- **WebGPU adapter details** (moonglass-317). `gpuAdapterInfo()` reads the graphics card, fallback flag and limits
+  without opening a device or canvas. `gpuAdapterGrid(answer)` gives `PropertyView` those facts or the reason for a miss.
+
 ## 0.348.0 (2026-12-26)
 
 - **Two writers in plain text** (moonglass-323). In `TextBox`, a title, a details field of several lines,

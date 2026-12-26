@@ -46,11 +46,18 @@ export interface GpuOpened {
   format: string;
 }
 
-/** Opens a WebGPU adapter and device with no canvas at all; a miss says why (decision 0142). */
-export async function openGpuDevice(ask: WebGpuAsk = {}, gpu: Loose = (globalThis.navigator as Loose)?.gpu): Promise<Opened<GpuOpened>> {
+export async function requestGpuAdapter(ask: Pick<WebGpuAsk, 'power'>, gpu: Loose): Promise<Opened<Loose>> {
   if (!gpu) return { miss: { kind: 'no-api' } };
   const adapter = await gpu.requestAdapter({ powerPreference: ask.power ?? 'high-performance' }).catch(() => null);
   if (!adapter) return { miss: { kind: 'no-adapter' } };
+  return { opened: adapter };
+}
+
+/** Opens a WebGPU adapter and device with no canvas at all; a miss says why (decision 0142). */
+export async function openGpuDevice(ask: WebGpuAsk = {}, gpu: Loose = (globalThis.navigator as Loose)?.gpu): Promise<Opened<GpuOpened>> {
+  const got = await requestGpuAdapter(ask, gpu);
+  if ('miss' in got) return got;
+  const adapter = got.opened;
   const lacking = (ask.features ?? []).filter((one) => !adapter.features?.has(one));
   if (lacking.length) return { miss: { kind: 'missing-features', detail: lacking.join(', ') } };
   let device: Loose;

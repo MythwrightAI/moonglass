@@ -4,6 +4,8 @@
 // shaders the app writes in each form it wants, native here, with no translator; and a surface that draws in the
 // app's frame scheduler. `examples/effects/` composes an effect chain from these and nothing else.
 
+export { gpuAdapterGrid, gpuAdapterInfo } from './adapter.ts';
+export type { GpuAdapterInfo } from './adapter.ts';
 export { acquire, ladderAsk } from './acquire.ts';
 export type { AcquireAsk } from './acquire.ts';
 export { acquireDevice } from './shared.ts';

@@ -153,6 +153,69 @@
           "attribute": "gives={false}"
         }
       }
+    },
+    {
+      "id": "appearance-in-other-windows",
+      "kind": "choice",
+      "says": "wearAppearance and wearLooks now follow changes to light, dark or system from a store with listen. With keptStore() using local storage, a choice in another window on the same origin takes effect here too.",
+      "decide": "To keep the choice between visits without following live changes, pass a store that forwards only read and write.",
+      "kept": [
+        "kept/kept-store-moved.ts"
+      ],
+      "typescript": {
+        "find": {
+          "refuse": [
+            "src/preact/looks.tsx#WearAppearance.kept",
+            "src/preact/looks.tsx#WearLooks.kept"
+          ]
+        }
+      }
+    },
+    {
+      "id": "widths-in-the-view",
+      "kind": "saved",
+      "says": "Resizing a TableViews column now changes the view. Each view keeps its own widths and resizing can create a draft of a shared view.",
+      "decide": "Keep View.widths when saving views from onViews. Check that resizing a shared view offers the intended save choices.",
+      "kept": [
+        "kept/rows-have-a-key.tsx"
+      ],
+      "typescript": {
+        "find": {
+          "words": [
+            "<TableViews"
+          ],
+          "in": [
+            "ts",
+            "tsx",
+            "js",
+            "jsx",
+            "mjs"
+          ]
+        }
+      }
+    },
+    {
+      "id": "filters-by-field",
+      "kind": "choice",
+      "says": "TableViews now offers filter and colour rule operators by column kind. For example, a number offers greater than but no longer offers contains. Existing rules keep their operator.",
+      "decide": "Set Field.ways on columns that need a different list of operators.",
+      "kept": [
+        "kept/rows-have-a-key.tsx"
+      ],
+      "typescript": {
+        "find": {
+          "words": [
+            "<TableViews"
+          ],
+          "in": [
+            "ts",
+            "tsx",
+            "js",
+            "jsx",
+            "mjs"
+          ]
+        }
+      }
     }
   ]
 }

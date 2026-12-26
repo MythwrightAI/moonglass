@@ -137,7 +137,8 @@ function optionAt(text, name, option) {
   const from = new RegExp(`(?:interface|function|type) ${escaped(name)}\\b`).exec(text);
   if (!from) return null;
   const end = text.indexOf('\n}', from.index);
-  const body = text.slice(from.index, end < 0 ? undefined : end);
+  // A doc comment can say the option's name followed by '(' too. Keep offsets into the original text.
+  const body = text.slice(from.index, end < 0 ? undefined : end).replace(/\/\*\*[\s\S]*?\*\//g, (doc) => ' '.repeat(doc.length));
   // Beyond what a component takes its options apart into, where a name may stand before its type.
   const types = Math.max(0, body.search(/\}: \{/));
   const found = new RegExp(`([\\s{;])${escaped(option)}(\\??)(?=\\s*[(:])`).exec(body.slice(types));

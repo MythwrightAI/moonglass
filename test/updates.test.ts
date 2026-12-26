@@ -54,6 +54,7 @@ const command = (await script('update.mjs')) as {
   leftOf: (said: { changes: unknown[] }) => { id: string; mark: string }[];
 };
 const alarms = (await script('options.mjs')) as {
+  optionsOf: (source: Map<string, string>) => Promise<Had>;
   defaultsOf: (source: Map<string, string>) => Map<string, string>;
   asked: (before: Had, now: Had) => string[];
   faultsOfAnswers: (answers: Record<string, string>, wanted: string[], ids: string[]) => string[];
@@ -88,6 +89,9 @@ test('the source is made to ask for a change, and nothing else in it is changed'
   assert.match(asked('a-source-says-it-was-read').get('src/core/stands.ts')!, /\n {2}stands\(\): Stands \| undefined;/);
   assert.match(asked('a-source-says-it-was-read').get('src/core/paged.ts')!, /\n {2}stands: TableSource/);
   assert.match(asked('rows-have-a-key').get('src/preact/views.tsx')!, /\n {2}rowKey: RowKey;/);
+  // The comment above WearLooks.kept contains the word followed by a parenthesis.
+  const looks = asked('appearance-in-other-windows').get('src/preact/looks.tsx')!;
+  assert.equal(looks.match(/^  asked_kept\?: KeptWords \| null;/gm)?.length, 2);
   assert.match(asked('a-title-opens-a-card').get('src/preact/board.tsx')!, /\n {2}asked_onOpen\?: \(card: BoardCard\) => void;/);
   assert.match(asked('reacted-said-is-handed-the-emoji').get('src/core/emoji.ts')!, /export function asked_reactedSaid\(/);
   assert.match(asked('no-spelling-unless-asked').get('src/preact/fields.tsx')!, /export function TextBox\(\{[^}]*spellcheck = false[^\n]*\n?[^\n]*spellcheck: boolean/);
@@ -223,6 +227,27 @@ test("an app's record is its checked-with.toml: a version, a commit, and what so
     { id: 'e', kind: 'gone', over: 'It is back.', places: [place('e x.ts 4')] },
   ] });
   assert.deepEqual(left.map((one) => one.mark), ['a y.ts 2', 'b']);
+});
+
+test('the first option of a local type in an exported part is asked about, but its name is not offered to apps', async () => {
+  const part = (option: string) => alarms.optionsOf(new Map([
+    ['src/script.ts', `interface Unrelated { text: string; ${option} }`],
+    ['src/part.tsx', `
+      interface Label { text: string; ${option} }
+      type Settings = { label: Label; ${option} };
+      interface Scratch { text: string; ${option} }
+      export function Part(props: Settings) {
+        const local: Scratch = props.label;
+        return local.text;
+      }
+    `],
+  ]));
+  const [before, after, removed] = await Promise.all([
+    part(''), part('quiet?: boolean;'),
+    alarms.optionsOf(new Map([['src/part.tsx', 'export function Part() { return ""; }']])),
+  ]);
+  assert.deepEqual(alarms.asked(before, after), ['src/part#Label.quiet', 'src/part#Settings.quiet']);
+  assert.deepEqual(alarms.asked(after, removed), [], 'an app never imported the local names');
 });
 
 test('an option an app may leave out is asked about as it comes, and a default as it becomes another', () => {

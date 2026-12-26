@@ -49,9 +49,11 @@ list does when it is empty, being read and refused, with a change nobody noted c
 
 ## Consequences
 
-- A new optional member, including the first on an existing exported type, or a detected default change needs an
-  answer in `updates/alarms.json`. The check recognises single-line destructuring in TSX parameters and at the
-  start of a component body from `props`. Removed options and other forms of defaults still need review.
+- A new optional member, including the first on an existing type, or a detected default change needs an
+  answer in `updates/alarms.json`. A local type that TypeScript keeps to describe a module’s exports counts for
+  options but its name can disappear without an alarm (moonglass-329). The check recognises single-line
+  destructuring in TSX parameters and at the start of a component body from `props`. Removed options and other
+  forms of defaults still need review.
 - Missing history fails the gates. Compiler failures and unexplained runner failures fail the old app check.
 - A person can settle a choice under its bare hyphenated id or quote a key that includes a file and line mark.
   Where the same three lines repeat, the mark takes in more lines on both sides until they differ. Places on one

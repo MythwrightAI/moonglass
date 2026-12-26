@@ -1,11 +1,12 @@
 {
   "version": "0.270.0",
+  "commit": "26570a4",
   "changes": [
     {
       "id": "written-body-gone",
       "kind": "gone",
-      "says": "The class `mg-written-body` is gone: a table with its Chart button has no box of its own between the two.",
-      "decide": "Write the style for `.mg-written`.",
+      "says": "The class `mg-written-body` is gone from the kit’s style sheets. The wrapper still appears in the markup.",
+      "decide": "Style the table and its Chart button together with `.mg-written`. Check any rules that relied on the kit styling the inner wrapper.",
       "kept": [
         "kept/written-body-gone.css"
       ],
@@ -29,6 +30,29 @@
         "find": {
           "words": [
             "<FigureTable"
+          ]
+        }
+      }
+    },
+    {
+      "id": "focus-order",
+      "kind": "means",
+      "says": "When two focusLater calls can both give focus in the same frame, the second now wins. Moving focus yourself still takes priority.",
+      "decide": "Check pairs of calls that depended on the first target keeping focus. Ask once for the intended target.",
+      "kept": [
+        "kept/focus-later.ts"
+      ],
+      "typescript": {
+        "find": {
+          "words": [
+            "focusLater("
+          ],
+          "in": [
+            "ts",
+            "tsx",
+            "js",
+            "jsx",
+            "mjs"
           ]
         }
       }

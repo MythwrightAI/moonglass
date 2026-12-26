@@ -102,21 +102,26 @@ export async function optionsOf(source) {
   const options = new Set();
   const takes = new Map();
   const names = new Set();
+  const localTypes = new Set();
   for (const [path, text] of source) if (path.endsWith('.css')) for (const [one] of text.matchAll(/\.mg-[\w-]+/g)) names.add(one);
   for (const [path, text] of await declared(source)) {
+    // In a module, declaration emit keeps local types needed to describe the exports and drops
+    // implementation details. A script with no exports can declare unrelated globals.
+    const hasExports = /^export /m.test(text);
     let name = null;
     for (const line of text.split('\n')) {
       // What is declared stands at the left edge, and what it holds further in.
       const begins = /^(?:export )?(?:declare )?(?:abstract )?(?:function|const|interface|type|class) (\w+)(.*)/.exec(line);
       if (begins) name = begins[1];
       if (begins && line.startsWith('export ')) names.add(`${path}#${name}`);
+      else if (begins && hasExports && /^(?:declare )?(?:abstract )?(?:interface|type|class) /.test(line)) localTypes.add(`${path}#${name}`);
       if (!name) continue;
       const over = /^export (?:declare )?interface \w+(?:<.*?>)? extends (.*) \{/.exec(line)?.[1] ?? (begins && / & [A-Z]/.test(begins[2]) ? begins[2] : '');
       for (const [one] of over.matchAll(/\b[A-Z]\w+/g)) takes.set(name, [...(takes.get(name) ?? []), one]);
       for (const one of line.matchAll(/(?:^|[\s{;(,])(\w+)\?(?=[:(<])/g)) options.add(`${path}#${name}.${one[1]}`);
     }
   }
-  return { options, takes, names, defaults: defaultsOf(source) };
+  return { options, takes, names, localTypes, defaults: defaultsOf(source) };
 }
 
 const ownerOf = (option) => option.slice(0, option.lastIndexOf('.'));
@@ -130,7 +135,10 @@ export function asked(before, now) {
   for (const option of before.options) had.add(ownerOf(option));
   const names = new Set([...had].map((one) => one.split('#')[1]));
   const taken = new Set([...now.takes].filter(([name]) => names.has(name)).flatMap(([, over]) => over));
-  const fresh = [...now.options].filter((one) => !before.options.has(one) && (had.has(ownerOf(one)) || taken.has(ownerOf(one).split('#')[1])));
+  const fresh = [...now.options].filter((one) => {
+    const owner = ownerOf(one);
+    return !before.options.has(one) && (had.has(owner) || before.localTypes?.has(owner) || taken.has(owner.split('#')[1]));
+  });
   const other = [...now.defaults].filter(([one, said]) => before.defaults.has(one) && before.defaults.get(one) !== said && !fresh.includes(one)).map(([one]) => `${one} by default`);
   const gone = [...before.names].filter((one) => !now.names.has(one)).map((one) => `${one} gone`);
   return [...fresh, ...other, ...gone].sort();
