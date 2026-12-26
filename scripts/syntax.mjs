@@ -1,4 +1,4 @@
-// Where an option's value and a component's tag begin and end, as TypeScript's own parser reads them: a bracket in a comment, a string or a pattern is
+// Where an option's value, a component's tag and a statement begin and end, as TypeScript's own parser reads them: a bracket in a comment, a string or a pattern is
 // none of the code's, nor is a > there the end of a tag, so no count of signs can say it (moonglass-250). The parser is the compiler's own, at the one version locked here;
 // it is handed the texts and reads no file of the app's. It runs in a process of its own, since it writes to its parent's errors as it is
 // stopped, and those are the command's.
@@ -11,7 +11,8 @@ import { MODULES } from './options.mjs';
 
 /**
  * What is written in these files (a Map of texts by path), by file, its places counted in the text: each named value `{ name, at, start, end }`,
- * each opening tag `{ at, start, end, spread }`, `at` its `<` and `start` its name. A syntax fault rules out using any bounds.
+ * each opening tag `{ at, start, end, spread }`, `at` its `<` and `start` its name, and each statement `{ start, end, spread }`, `spread` where
+ * other properties are taken in with `...`. A syntax fault rules out using any bounds.
  */
 export function syntaxOf(files) {
   const ran = spawnSync(process.execPath, [import.meta.filename], { input: JSON.stringify([...files]), encoding: 'utf8', maxBuffer: 1e9 });
@@ -24,6 +25,7 @@ async function parsed(files) {
   const [{ API }, { SyntaxKind }] = await Promise.all([from('api/sync/api.js'), from('ast/index.js')]);
   const VALUED = [SyntaxKind.JsxAttribute, SyntaxKind.PropertyAssignment, SyntaxKind.MethodDeclaration];
   const TAGS = [SyntaxKind.JsxOpeningElement, SyntaxKind.JsxSelfClosingElement];
+  const SPREAD = [SyntaxKind.JsxSpreadAttribute, SyntaxKind.SpreadAssignment];
   const pathOf = (file) => `/app/${file.replaceAll('\\', '/')}`;
   const compilerOptions = { noLib: true, noResolve: true, allowJs: true, jsx: 'preserve', types: [] };
   const held = new Map(files.map(([file, text]) => [pathOf(file), text]));
@@ -49,7 +51,9 @@ async function parsed(files) {
     }));
     const values = [];
     const tags = [];
-    if (faults.length) return [file, { faults, values, tags }];
+    const bounds = [];
+    const spreads = [];
+    if (faults.length) return [file, { faults, values, tags, statements: [] }];
     const walk = (node) => {
       if (VALUED.includes(node.kind)) {
         // A method is its own value, from its name on; a name alone (`{ onOpen }`, `<Board onOpen />`) has none written there.
@@ -60,10 +64,13 @@ async function parsed(files) {
         at: node.getStart(source) + by, start: node.tagName.getStart(source) + by, end: node.end + by,
         spread: node.attributes.properties.some((one) => one.kind === SyntaxKind.JsxSpreadAttribute),
       });
+      if (SPREAD.includes(node.kind) || (node.kind === SyntaxKind.BindingElement && node.dotDotDotToken)) spreads.push(node.getStart(source) + by);
+      for (const one of node.statements ?? []) bounds.push({ start: one.getStart(source) + by, end: one.end + by });
       node.forEachChild((child) => void walk(child));
     };
     walk(source);
-    return [file, { faults, values, tags }];
+    const statements = bounds.map((one) => ({ ...one, spread: spreads.some((at) => one.start <= at && at < one.end) }));
+    return [file, { faults, values, tags, statements }];
   });
   api.close();
   return out;

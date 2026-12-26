@@ -317,6 +317,18 @@ test('props outside a tag are reviewed when another statement in the file mentio
   assert.deepEqual(places(cardKey).map(one => [one.file, one.who]), [['picked.tsx', 'person']]);
 });
 
+test('props outside a tag that take in others are reviewed, though the option is named in no line of the file', async () => {
+  const { places } = await inspectCards({
+    'tight.tsx': 'export const props: CardsProps = {...base};',
+    'space.tsx': 'export const props: CardsProps = { ...base };',
+    'comment.tsx': 'export const props: CardsProps = { /* from elsewhere */ ...base };',
+    'made.tsx': 'export function made(): CardsProps {\n  return { ...base };\n}',
+    'words.tsx': "export const props: CardsProps = { shown: [], fields: [], title: undefined, label: '{...base}' };",
+    'apart.tsx': 'export const other = { ...base };\nexport const props: CardsProps = base;',
+  });
+  assert.deepEqual(places(cardKey).map(one => [one.file, one.who]).sort(), ['comment.tsx', 'made.tsx', 'space.tsx', 'tight.tsx'].map(file => [file, 'person']));
+});
+
 test('parser failure leaves a component for a person even when a declaration looks static', async () => {
   const { places, unsettled } = await inspectCards({ 'cards.tsx': plainCards }, () => { throw new Error('parser unavailable'); });
   assert.deepEqual(places(cardList).map(one => one.who), ['person']);

@@ -325,6 +325,11 @@ export async function look(folder, { to = null, lines = null, mended = null, par
     const at = offsetOf(files.get(one.file), one);
     return tags.find((tag) => tag.at === at || tag.start === at);
   };
+  /** Whether the least statement a place stands in takes in properties written elsewhere. */
+  const takesIn = (one) => {
+    const at = offsetOf(files.get(one.file), one);
+    return syntax.get(one.file).statements.filter((each) => each.start <= at && at < each.end).sort((a, b) => a.end - a.start - (b.end - b.start))[0]?.spread;
+  };
   const inValue = (option, given, place) => {
     const text = files.get(given.file) ?? '';
     const [from, at] = [offsetOf(text, given), offsetOf(text, place)];
@@ -369,7 +374,7 @@ export async function look(folder, { to = null, lines = null, mended = null, par
     const shows = places.filter((one) => {
       if (!find.with) return true;
       const tag = tagAt(one);
-      if (!syntax.has(one.file) || tag?.spread) return true;
+      if (!syntax.has(one.file) || (tag ? tag.spread : takesIn(one))) return true;
       // A props object can acquire the option in a different statement.
       const text = files.get(one.file);
       const written = tag ? text.slice(tag.start, tag.end) : text;
