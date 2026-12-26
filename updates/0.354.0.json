@@ -1,0 +1,35 @@
+{
+  "version": "0.354.0",
+  "changes": [
+    {
+      "id": "outline-tag-room",
+      "kind": "looks",
+      "says": "In narrow outlines a tag shortens or disappears to keep the name readable. Point at the line or reach it with the keyboard to read both in full.",
+      "typescript": {
+        "find": {
+          "whole": true
+        }
+      }
+    },
+    {
+      "id": "outline-tag-children",
+      "kind": "means",
+      "says": "On a tagged outline line the name and tag now share a wrapper. Direct child selectors on the line no longer reach them.",
+      "decide": "Use .mg-outline-line .mg-outline-name and .mg-outline-line .mg-outline-tag to reach the words inside the wrapper.",
+      "kept": [
+        "kept/outline-tag-children.css"
+      ],
+      "typescript": {
+        "find": {
+          "words": [
+            ".mg-outline-name",
+            ".mg-outline-tag"
+          ],
+          "in": [
+            "css"
+          ]
+        }
+      }
+    }
+  ]
+}

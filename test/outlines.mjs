@@ -12,6 +12,7 @@
 //
 //   node test/outlines.mjs [address] [--accept]   the address defaults to http://127.0.0.1:7791 (./serve first)
 
+import { build } from 'esbuild';
 import { baselines } from '../src/check/baseline.mjs';
 import { launch, reporter, unreachable, waitForBadge } from '../src/check/browser.mjs';
 
@@ -220,6 +221,7 @@ try {
   await page.mouse.move(700, 845);
   await pictures.look(page, 'outline-rail', { clip: await page.locator('.mg-view:not([hidden]) .demo-rail').boundingBox(), mask: ['.mg-toasts'] });
 
+  await taggedLines(page);
   const left = await unreachable(page);
   said(left.length === 0, `every command has keys (${left.join(', ') || 'none left'})`);
   said(errors.length === 0, `no page errors (${errors.join('; ') || 'none'})`);
@@ -229,3 +231,157 @@ try {
   await browser.close();
 }
 process.exit(end('outlines'));
+
+// The same Outline at three panel widths, including a name shorter than the room kept for it.
+async function taggedLines(page) {
+  const bundle = await build({
+    bundle: true, write: false, loader: { '.css': 'empty' },
+    stdin: { resolveDir: process.cwd(), contents: `
+      import { h, render } from 'preact';
+      import { Outline } from './src/preact/outline.tsx';
+      const name = 'Delivery instructions';
+      const tag = 'no longer shipped';
+      const nodes = [
+        { id: 'short', name, tag: 'new' },
+        { id: 'long', name, tag },
+        { id: 'red', name: 'Red', tag },
+        { id: 'tools', name, tag, count: 3 },
+        { id: 'tag', name: 'Blue', tag: 'only available for collection at the store' },
+        { id: 'section', line: 'section', name, tag, count: 4 },
+        { id: 'rows', name, said: 'Details', tag },
+        { id: 'one', name: 'Stores', children: [
+          { id: 'two', name: 'Orders', children: [{ id: 'deep', name, tag }] },
+        ] },
+      ];
+      const panel = document.body.appendChild(document.createElement('div'));
+      panel.id = 'tags';
+      panel.style.cssText = 'position:fixed;inset:0 auto auto 0;z-index:9999;background:var(--mg-bg)';
+      const draw = (tags, sections, items) => h(Outline, { sections,
+        source: { nodes: () => items }, label: 'Orders', tags, expanded: ['one', 'two'],
+        show: { pinned: false, recents: false, tools: false }, icon: node => node.id === 'tools' ? '#' : null,
+        lineMenu: node => node.id === 'tools' ? 'more' : null,
+      });
+      window.drawTags = (tags, change = {}) => render([draw(tags, 'line',
+        nodes.map(node => node.id === 'tools' ? { ...node, ...change } : node)),
+        draw(tags, 'group', [{ id: 'group', line: 'section', name, tag, count: 4 }])], panel);
+    ` },
+  });
+  await page.addScriptTag({ content: bundle.outputFiles[0].text });
+  for (const light of [false, true]) for (const tags of ['box', 'words']) {
+    const failures = await page.evaluate(async ({ light, tags }) => {
+      document.documentElement.toggleAttribute('data-light', light);
+      window.drawTags(tags);
+      const panel = document.querySelector('#tags');
+      const errors = [];
+      const pen = document.createElement('canvas').getContext('2d');
+      // Lay out a reference with the old direct children and flex rules, in the same font.
+      const base = panel.cloneNode(true);
+      base.removeAttribute('id');
+      base.style.visibility = 'hidden';
+      document.body.append(base);
+      for (const pair of base.querySelectorAll('.mg-outline-tagged')) {
+        const tag = pair.querySelector('.mg-outline-tag');
+        const label = pair.querySelector('.mg-outline-two, .mg-outline-name');
+        // Constrain the old grid item too. Otherwise its intrinsic width can exceed the panel.
+        pair.parentElement.style.minWidth = '0';
+        pair.replaceWith(label, tag);
+        tag.style.cssText = 'margin:0;flex:' + (tags === 'words' ? '1 1 0' : 'none');
+        if (tags === 'words' && label.matches('.mg-outline-name')) label.style.flex = '0 1 auto';
+      }
+      const position = element => {
+        const range = document.createRange();
+        range.selectNodeContents(element);
+        const { x, y } = range.getBoundingClientRect();
+        return [Math.round(x), Math.round(y)].join(',');
+      };
+      for (const size of [1.2, 1]) for (const width of [480, 320, 240, 180]) {
+        panel.style.width = width + 'px';
+        panel.style.setProperty('--mg-size', size);
+        base.style.width = panel.style.width;
+        base.style.setProperty('--mg-size', size);
+        await new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)));
+        for (const id of ['long', 'short', 'tools', 'deep', 'red', 'tag', 'section', 'group', 'rows']) {
+          const line = panel.querySelector('[data-line="' + id + '"]');
+          const name = line.querySelector('.mg-outline-name');
+          const tag = line.querySelector('.mg-outline-tag');
+          const fail = what => errors.push([width, size, id, what].join(' '));
+          const style = getComputedStyle(name);
+          pen.font = style.font;
+          pen.letterSpacing = style.letterSpacing === 'normal' ? '0px' : style.letterSpacing;
+          const measure = words => pen.measureText(words).width;
+          const cut = name.scrollWidth > name.clientWidth;
+          if (line.getBoundingClientRect().right > width) fail('line overflow');
+          const old = base.querySelector('[data-line="' + id + '"]');
+          const before = old.querySelector('.mg-outline-name');
+          if (tags === 'words' && cut && name.clientWidth < before.clientWidth) fail('words narrower');
+          if (width === 480) for (const part of ['name', 'tag', 'count', 'quiet']) {
+            const element = line.querySelector('.mg-outline-' + part);
+            if (element && position(element) !== position(old.querySelector('.mg-outline-' + part))) fail('moved ' + part);
+          }
+          if (cut && getComputedStyle(tag).clipPath !== 'none' &&
+              name.getBoundingClientRect().right + 1 < line.querySelector('.mg-outline-tagged').getBoundingClientRect().right) fail('unused room');
+          if (cut && name.clientWidth + 1 < measure(style.textTransform === 'uppercase' ? 'DELIVERY…' : 'Delivery…')) fail('name ' + name.clientWidth);
+          if (id === 'red' && (cut || name.clientWidth > measure('Red') + 1)) fail('short name');
+          if (id === 'tools' && line.querySelector('.mg-outline-more').getBoundingClientRect().right > panel.offsetWidth) fail('menu');
+          const clipped = tag.scrollWidth > tag.clientWidth;
+          if (clipped && getComputedStyle(tag).textOverflow !== 'ellipsis') fail('tag dots');
+          if (id === 'tag' && width <= 240 && (cut || !clipped)) fail('tag alone should be cut');
+          if (id === 'tools' && width === 180 && getComputedStyle(tag).clipPath === 'none') fail('dots alone');
+          if (id === 'red' && width === 180 && size === 1 && tags === 'box' && clipped) fail('Red leaves room for its tag');
+          if (id === 'red' && width === 240 && (cut || clipped)) fail('both fit');
+          const tip = cut || clipped ? name.textContent + ' · ' + tag.textContent : undefined;
+          line.dispatchEvent(new PointerEvent('pointerover', { bubbles: true }));
+          if (line.dataset.tip !== tip) fail('pointer tip');
+          line.removeAttribute('data-tip');
+          line.focus();
+          if (line.dataset.tip !== tip) fail('keyboard tip');
+        }
+      }
+      base.remove();
+      if (!light) {
+        const frame = () => new Promise(done => requestAnimationFrame(done));
+        const hidden = tag => getComputedStyle(tag).clipPath !== 'none';
+        const all = [...panel.querySelectorAll('.mg-outline-tag')];
+        for (const step of [1, -1]) {
+          const changes = all.map(() => 0);
+          const last = all.map(hidden);
+          for (let w = step > 0 ? 180 : 320; w >= 180 && w <= 320; w += step) {
+            panel.style.width = w + 'px';
+            await frame();
+            all.forEach((tag, i) => {
+              if (hidden(tag) !== last[i]) changes[i]++;
+              last[i] = hidden(tag);
+            });
+          }
+          if (changes.some(n => n > 1)) errors.push('tag flickered ' + changes);
+        }
+        const check = async (change, size, expected) => {
+          window.drawTags(tags, change);
+          panel.style.setProperty('--mg-size', size);
+          await frame();
+          await frame();
+          const tag = panel.querySelector('[data-line="tools"] .mg-outline-tag');
+          if (hidden(tag) !== expected) errors.push('fixed width ' + JSON.stringify(change) + ' size ' + size);
+        };
+        await check({ name: 'Red' }, 1, false);
+        await check({}, 1, true);
+        panel.style.width = '240px';
+        if (tags === 'box') {
+          await check({}, 1, false);
+          await check({}, 1.35, true);
+          await check({ tag: 'x' }, 1.35, false);
+        }
+        panel.style.width = '180px';
+        await check({}, 1, true);
+      }
+      return errors;
+    }, { light, tags });
+    if (!light && tags === 'box') {
+      const tools = page.locator('#tags [data-line="tools"]');
+      said((await tools.ariaSnapshot()).includes('Delivery instructions no longer shipped'), 'the accessible name keeps the whole name and hidden tag');
+      await page.evaluate(() => document.activeElement.blur());
+      await pictures.look(page, 'outline-tags', { clip: await page.locator('#tags').boundingBox() });
+    }
+    said(!failures.length, `${light ? 'light' : 'dark'} ${tags} at 180, 240, 320 and 480 px, sizes 1 and 1.2, names readable and both words in the tip when cut ${failures.slice(0, 8).join(', ')}`);
+  }
+}

@@ -4,6 +4,11 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.354.0 (2026-12-26)
+
+- **Outline tags** (moonglass-335). In narrow panels a tag gives way to the name. Point at a line or reach it
+  with the keyboard to read both in full when either is cut short.
+
 ## 0.353.0 (2026-12-26)
 
 - **Long lines in a difference wrap** (moonglass-334). `DiffView` keeps both sides level and shows the changed

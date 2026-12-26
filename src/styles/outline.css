@@ -635,7 +635,7 @@
   outline-offset: 2px;
 }
 
-.mg-outline-line.is-strong > .mg-outline-name {
+.mg-outline-line.is-strong .mg-outline-name {
   font-weight: 600;
 }
 
@@ -652,8 +652,43 @@
   white-space: nowrap;
 }
 
+/* Keep eight figures and an ellipsis, or the name itself if shorter. The gap belongs to
+   the tag so it too can give way when a count and menu leave no room for the tag. */
+.mg-outline-tagged {
+  display: flex;
+  align-items: center;
+  flex: 1;
+  min-width: 0;
+}
+
+.mg-outline-label {
+  min-width: 0;
+  flex: 1 0 min(10ch, 100%);
+  max-width: max-content;
+}
+
+/* Only the contents grow into the unused room. The two flex items keep measuring
+   the same widths whether the tag is visible or clipped. */
+.mg-outline-label > .mg-outline-name {
+  display: block;
+}
+
+.mg-outline-label > :is(.mg-outline-name, .mg-outline-two) {
+  width: calc(100% + var(--mg-tag-unused, 0px));
+}
+
+.mg-outline-tag-room {
+  min-width: 0;
+  margin-left: auto;
+  overflow: hidden;
+}
+
 .mg-outline-tag {
-  flex: none;
+  display: block;
+  margin-left: 6px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
   padding: 0 calc(5px * var(--mg-density));
   border: 1px solid var(--mg-line);
   border-radius: var(--mg-radius-small);
@@ -662,22 +697,33 @@
   line-height: 1.5;
 }
 
+/* Keep both words in the accessible name even where only dots would fit in the tag. */
+.mg-outline-tag[data-clipped] {
+  clip-path: inset(50%);
+}
+
 /* A tag as faint words straight after the name (`tags="words"`, gap 43), what follows kept at the right. */
-.mg-outline[data-tags='words'] .mg-outline-name:has(+ .mg-outline-tag) {
+.mg-outline[data-tags='words'] .mg-outline-label {
   flex: 0 1 auto;
+  max-width: none;
+}
+
+/* Two rows previously shared the line equally with the words, less the 6px gap. */
+.mg-outline[data-tags='words'] .is-two .mg-outline-label {
+  min-width: calc(50% - 3px);
+}
+
+.mg-outline[data-tags='words'] .mg-outline-tag-room {
+  flex: 1 1 0;
+  margin: 0;
 }
 
 .mg-outline[data-tags='words'] .mg-outline-tag {
-  flex: 1 1 0;
-  min-width: 0;
-  overflow: hidden;
   padding: 0;
   border: 0;
   color: var(--mg-faint);
   font-size: inherit;
   line-height: inherit;
-  white-space: nowrap;
-  text-overflow: ellipsis;
 }
 
 /* An action line: quiet, its keys at its right. */
@@ -698,7 +744,12 @@
 }
 
 /* A section's line: a heading over its children, its count at the right. */
-.mg-outline-line-section > .mg-outline-name {
+/* The spaced capitals in a heading need more room for eight letters. */
+.mg-outline-line-section .mg-outline-label {
+  flex-basis: min(12ch, 100%);
+}
+
+.mg-outline-line-section .mg-outline-name {
   color: var(--mg-dim);
   font-size: max(var(--mg-least, 12px), calc(11px * var(--mg-size)));
   font-weight: 600;

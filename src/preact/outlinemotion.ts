@@ -66,20 +66,41 @@ export function growIn(tree: Element | null, ids: readonly string[]): void {
   if (lines.length) void moved(lines, true);
 }
 
+let tags: ResizeObserver | undefined;
+
+/** Watch the space including the gap, even after the tag itself reaches zero width. */
+export function watchTag(room: HTMLElement | null): void | (() => void) {
+  if (!room || typeof ResizeObserver === 'undefined') return;
+  tags ??= new ResizeObserver((entries) => {
+    for (const { target, contentRect } of entries) {
+      const tag = target.firstElementChild;
+      if (!tag) continue;
+      const style = getComputedStyle(tag);
+      const width = tag.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+      const clipped = width < 1.7 * parseFloat(style.fontSize) && tag.scrollWidth > tag.clientWidth;
+      tag.toggleAttribute('data-clipped', clipped);
+      target.parentElement?.style.setProperty('--mg-tag-unused', clipped ? `${contentRect.width}px` : null);
+    }
+  });
+  tags.observe(room);
+  return () => tags?.unobserve(room);
+}
+
 /**
- * A line pointed at or reached by the keys: where its name is cut short, the kit's tip says it whole, its note for a screen
+ * A line pointed at or reached by the keys: where its name or tag is cut short, the tip says both, its note for a screen
  * reader left out; where it fits, it has none. Measured as it is reached, so a panel made narrower is measured anew.
  */
 export function sayWhole(event: Event): void {
   const line = (event.target as Element | null)?.closest?.<HTMLElement>('.mg-outline-line');
   const name = line?.querySelector<HTMLElement>('.mg-outline-name');
   if (!line || !name) return;
-  if (name.scrollWidth > name.clientWidth + 1) {
+  const tag = line.querySelector<HTMLElement>('.mg-outline-tag');
+  if (name.scrollWidth > name.clientWidth || (tag && tag.scrollWidth > tag.clientWidth)) {
     const words = [...name.childNodes]
       .filter((one) => !(one instanceof HTMLElement && one.classList.contains('mg-outline-note')))
       .map((one) => one.textContent ?? '')
       .join('')
       .trim();
-    line.setAttribute('data-tip', words);
+    line.setAttribute('data-tip', tag ? `${words} · ${tag.textContent}` : words);
   } else line.removeAttribute('data-tip');
 }

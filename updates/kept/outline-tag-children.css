@@ -1,0 +1,3 @@
+.mg-outline-line > .mg-outline-name { font-weight: bold; } /* asks outline-tag-children: person */
+.mg-outline-line > .mg-outline-tag { color: inherit; } /* asks outline-tag-children: person */
+.mg-outline-line > .mg-outline-count { opacity: .8; }

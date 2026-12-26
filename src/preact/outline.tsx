@@ -47,7 +47,7 @@ import { ListStanding } from './liststanding.tsx';
 import { mac } from './palette.tsx';
 import { OutlineTile } from './outlinetile.tsx';
 import { useHeard } from './workbench.tsx';
-import { growIn, sayWhole, shrinkThen } from './outlinemotion.ts';
+import { growIn, sayWhole, shrinkThen, watchTag } from './outlinemotion.ts';
 
 const ROW = 28;
 
@@ -745,6 +745,18 @@ export function Outline({ source, label, onOpen, pinned = [], onPinned, recent: 
               />
             );
           }
+          const name = (
+            <span class="mg-outline-name">
+              {named(node)}
+              {node.note && <span class="mg-outline-note">, {node.note}</span>}
+            </span>
+          );
+          const labelled = node.said ? (
+            <span class="mg-outline-two">
+              {name}
+              <span class="mg-outline-quiet">{node.said}</span>
+            </span>
+          ) : name;
           // What folds, and whether it is open: a branch, or a group with only its words to put away.
           const isBare = bare(node);
           const folds = line.branch || isBare;
@@ -824,21 +836,14 @@ export function Outline({ source, label, onOpen, pinned = [], onPinned, recent: 
                   {node.mark}
                 </span>
               )}
-              {node.said ? (
-                <span class="mg-outline-two">
-                  <span class="mg-outline-name">
-                    {named(node)}
-                    {node.note && <span class="mg-outline-note">, {node.note}</span>}
+              {node.tag ? (
+                <span class="mg-outline-tagged">
+                  <span class="mg-outline-label">{labelled}</span>
+                  <span class="mg-outline-tag-room" key={node.tag} ref={watchTag}>
+                    <span class="mg-outline-tag">{node.tag}</span>
                   </span>
-                  <span class="mg-outline-quiet">{node.said}</span>
                 </span>
-              ) : (
-                <span class="mg-outline-name">
-                  {named(node)}
-                  {node.note && <span class="mg-outline-note">, {node.note}</span>}
-                </span>
-              )}
-              {node.tag && <span class="mg-outline-tag">{node.tag}</span>}
+              ) : labelled}
               {node.line === 'action' && node.keys && <kbd class="mg-outline-keys">{node.keys}</kbd>}
               {dotted.has(node.id) && <span class="mg-outline-dot" role="img" aria-label={(typeof insideSaid === 'function' ? insideSaid(node) : insideSaid) || 'The current one is inside'} />}
               {node.count !== undefined && <span class="mg-outline-count">{node.count}</span>}
