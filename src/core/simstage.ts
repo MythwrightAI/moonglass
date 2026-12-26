@@ -4,6 +4,7 @@
 // at the stage's size; a stage of its own (a three scene, `simIn3d` of the three module) is mounted into the stage and
 // told each state. Both draw in the look's colours, read from its tokens as `SimLook`.
 
+import type { Mark } from './scene.ts';
 import type { MoonGlass } from './app.ts';
 import type { SimModel } from './simulation.ts';
 import { modelProblems } from './simulation.ts';
@@ -68,6 +69,7 @@ export interface SimMounted<S> {
 
 /** What draws a state into the stage: a 2D drawing on a canvas the player keeps, or a stage of its own mounted into it. */
 export type SimStage<S = unknown> =
+  | { kind: 'scene'; marks(state: S): readonly Mark[]; says?(state: S): string }
   | {
       kind: '2d';
       /** Draws `state` on `context`, which is scaled to CSS pixels and cleared, the stage's ground showing; reads the state, never changes it. */
@@ -83,11 +85,12 @@ export type SimStage<S = unknown> =
 
 /** What is wrong with a stage an app hands in, in a sentence; none where it is one. */
 export function stageProblems(stage: unknown): string[] {
-  if (typeof stage !== 'object' || stage === null) return ['The stage is an object: { kind: "2d", draw } or { kind: "mounted", mount }.'];
+  if (typeof stage !== 'object' || stage === null) return ['The stage is an object: { kind: "2d", draw }, { kind: "scene", marks } or { kind: "mounted", mount }.'];
   const one = stage as Record<string, unknown>;
+  if (one.kind === 'scene') return typeof one.marks === 'function' ? [] : ["Give the scene a marks function."];
   if (one.kind === '2d') return typeof one.draw === 'function' ? [] : ["A 2D stage's draw is not a function."];
   if (one.kind === 'mounted') return typeof one.mount === 'function' ? [] : ["A mounted stage's mount is not a function."];
-  return ['The stage is { kind: "2d", draw } or { kind: "mounted", mount }.'];
+  return ['The stage is { kind: "2d", draw }, { kind: "scene", marks } or { kind: "mounted", mount }.'];
 }
 
 /** What an app hands the Simulation template by code: its model and, where it draws one, its stage. */

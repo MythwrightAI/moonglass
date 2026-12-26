@@ -4,6 +4,13 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.343.0 (2026-12-26)
+
+- **A stage of moving shapes, from plain data** (moonglass-283, decision 0212). `SceneView`, and a simulation's stage of the kind
+  `scene`, take a list of marks (circles, boxes, icons, words, links, dots along them), each with a key. A mark whose place
+  changes glides there; with reduced motion or at the flat tier it is there at once. A still stage asks for no frame. Three
+  [scenes](examples/simulation/scenes.ts) show it. `node test/scenes.mjs`.
+
 ## 0.342.0 (2026-12-26)
 
 - **Scroll bars belong to the look** (moonglass-271). Every scroller of the kit's and of an app's has a thin line in the look's

@@ -190,6 +190,14 @@ mountTemplate(simulation, root, { options: { title: 'A wood' }, code: { model: w
 - `stage` draws a state: `{ kind: '2d', draw(context, state, view) }` on a canvas kept at the stage's size and pixel
   ratio, `view` its size, the step and the look's colours (`SimLook`: the ground, inks, the eight series colours and
   the named tints). It is drawn only as the step, the size or the look changes. `says(state)` puts it in words.
+- A scene takes `{ kind: 'scene', marks(state) }` (0212). On any page use
+  `<SceneView app={app} label="Queue" marks={marks} />` in a box with a height.
+  Give it a new array of [marks](../src/core/scene.ts) for each change. Each has a unique string key,
+  spoken words, kind, size and optional tone. Centres use a 1000 × 600 field fitted to the box.
+  A link names its ends by key and uses size for line width. A dot names its link and gives
+  `at` from 0 to 1. Set effect to pulse, spin, shake or light for one transition, then clear it
+  before repeating. Arrow keys walk the list. Try Queue, Network and Rally in Parameters at
+  `/examples/simulation/?stage=scenes` ([source](../examples/simulation/scenes.ts)).
 - A three scene is the three module's `simIn3d({ build(scene, look), show(made, state, look), centre, span })`,
   turned by a drag and zoomed by the wheel, loaded only where the app wants it.
 - With no stage, the measures stand large on the stage. A drawing that fails is said over the stage; the run goes on.

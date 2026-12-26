@@ -440,3 +440,6 @@ export type { ModelShown } from '../core/model.ts';
 export { SessionList } from './sessions.tsx';
 export type { SessionListProps } from './sessions.tsx';
 export type { ChatSession, SessionSource } from '../core/sessions.ts';
+export { SceneView } from './scene.tsx';
+export type { SceneViewProps } from './scene.tsx';
+export type { Mark, Tone as SceneTone, Route as SceneRoute } from '../core/scene.ts';

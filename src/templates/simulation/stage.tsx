@@ -3,10 +3,11 @@
 // something changed (the step, the size, the look), so a paused run asks for no frame; a drawing that fails is said in
 // a sentence over the stage, and the run goes on.
 
-import { useEffect, useRef, useState } from 'preact/hooks';
+import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { MoonGlass } from '../../core/app.ts';
 import type { SimLook, SimStage } from '../../core/simstage.ts';
 import { lookOf } from '../../core/simstage.ts';
+import { SceneView } from '../../preact/scene.tsx';
 import type { SimPlayer } from './model.ts';
 
 const message = (error: unknown) => (error instanceof Error ? error.message : String(error));
@@ -19,6 +20,26 @@ function lookAt(element: HTMLElement): SimLook {
 }
 
 export function StageDrawn({ app, player, stage, label }: { app: MoonGlass; player: SimPlayer; stage: SimStage; label: string }) {
+  const state = player.run.state;
+  // Transport changes can render the same state again while its marks are still moving.
+  const scene = useMemo(() => {
+    if (stage.kind !== 'scene') return null;
+    try {
+      return { marks: stage.marks(state) };
+    } catch (error) {
+      return { problem: message(error) };
+    }
+  }, [stage, state]);
+  if (stage.kind === 'scene') {
+    if (!scene?.marks) return <div role="alert">The stage could not draw step {player.at()}. {scene?.problem}</div>;
+    return <div class="sim-drawn" data-sim-drawn="scene">
+      <SceneView app={app} marks={scene.marks} label={label} />
+    </div>;
+  }
+  return <Surface app={app} player={player} stage={stage} label={label} />;
+}
+
+function Surface({ app, player, stage, label }: { app: MoonGlass; player: SimPlayer; stage: Exclude<SimStage, { kind: 'scene' }>; label: string }) {
   const holder = useRef<HTMLDivElement>(null);
   const [problem, setProblem] = useState<string | null>(null);
 
