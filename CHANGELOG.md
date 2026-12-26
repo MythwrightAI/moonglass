@@ -15,6 +15,8 @@ checked with, and its own check says when the moon glass beside it is another.
   brings the bar back. F8 goes to the page as it was made and back, as H does on the player's own controls; H in the page stays the
   page's. A page of words, or one that fills its window already, is as it was. A `simControls` entry of the kind `press` is a button
   beside the bar.
+- **Line numbers stay clear of the code** (moonglass-316). In `CodeView`, in a box or filling its page, read only or edited, a long line
+  scrolled sideways is cut off at the edge of its numbers: its letters, what is marked, the caret and the underline of a mistake.
 
 ## 0.342.0 (2026-12-26)
 

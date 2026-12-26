@@ -74,13 +74,15 @@
 
 .mg-code-space {
   position: relative;
-  min-width: 100%;
+  /* The visible rows share one track. A wide glyph can exceed the estimate in ch.
+     Keep the sticky numbers and the native editor as wide as the actual words. */
+  display: grid;
+  width: max-content;
 }
 
 .mg-code-line {
-  position: absolute;
-  left: 0;
-  right: 0;
+  grid-area: 1 / 1;
+  position: relative;
   display: flex;
   white-space: pre;
 }
@@ -103,8 +105,11 @@
 }
 
 .mg-code-text {
+  position: relative;
   flex: 1 1 auto;
   padding-right: 12px;
+  /* Clip the ink itself so even a translucent gutter stays clear. */
+  clip-path: inset(0 0 0 var(--mg-code-left, 0px));
 }
 
 .mg-code-text mark {
@@ -118,6 +123,7 @@
   position: absolute;
   top: 0;
   left: 0;
+  clip-path: inset(0 0 0 calc(var(--mg-code-gutter) + var(--mg-code-left, 0px)));
   box-sizing: border-box;
   width: 100%;
   margin: 0;
@@ -131,7 +137,7 @@
   caret-color: var(--mg-text);
   font: inherit;
   white-space: pre;
-  tab-size: 2;
+  tab-size: inherit;
 }
 
 .mg-code-area::selection {
@@ -169,9 +175,8 @@
 }
 
 .mg-code[data-look='page'] .mg-code-space::before {
-  position: absolute;
-  top: 0;
-  bottom: 0;
+  grid-area: 1 / 1;
+  position: sticky;
   left: 0;
   box-sizing: border-box;
   width: var(--mg-code-gutter);

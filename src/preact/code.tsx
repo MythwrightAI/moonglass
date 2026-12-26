@@ -128,7 +128,10 @@ export function CodeView({ text: given, language, lang = '', label, editable = f
   const [view, setView] = useState({ top: 0, height: language ? 0 : 400 });
   useLayoutEffect(() => {
     const el = box.current!;
-    const read = () => setView((was) => (was.top === el.scrollTop && was.height === el.clientHeight ? was : { top: el.scrollTop, height: el.clientHeight }));
+    const read = () => {
+      el.style.setProperty('--mg-code-left', `${el.scrollLeft}px`);
+      setView((was) => (was.top === el.scrollTop && was.height === el.clientHeight ? was : { top: el.scrollTop, height: el.clientHeight }));
+    };
     const watch = new ResizeObserver(read);
     watch.observe(el);
     el.addEventListener('scroll', read, { passive: true });
@@ -367,7 +370,7 @@ export function CodeView({ text: given, language, lang = '', label, editable = f
         </div>
       )}
       <div class="mg-code-box" ref={box} tabIndex={editable ? -1 : 0} role={editable ? undefined : 'document'} aria-label={editable ? undefined : label} onKeyDown={onBoxKey} style={{ maxHeight: tall ?? (paged ? undefined : '420px') }}>
-        <div class="mg-code-space" style={{ height: `${lines.rows.length * row + 2 * pad}px`, width: `calc(${longest}ch + var(--mg-code-gutter) + 24px)` }}>
+        <div class="mg-code-space" style={{ height: `${lines.rows.length * row + 2 * pad}px`, minWidth: `max(100%, calc(${longest}ch + var(--mg-code-gutter) + 24px))` }}>
           {visible.map((tokens, k) => {
             const at = sight.first + k;
             const start = starts[at] ?? 0;
@@ -384,12 +387,12 @@ export function CodeView({ text: given, language, lang = '', label, editable = f
                 </span>
                 <span class="mg-code-text" aria-hidden={language && editable ? true : undefined}>
                   <Line tokens={tokens} marks={marks} />
+                  {wrong.map((one, n) => {
+                    const words = held.slice(start, end);
+                    const [a, b] = problemSpan(words, one).map((at) => columnOf(words, at)) as [number, number];
+                    return <span key={`wrong-${n}`} class="mg-code-under" data-kind={one.kind ?? 'error'} aria-hidden="true" style={{ left: `${a}ch`, width: `${b - a}ch` }} />;
+                  })}
                 </span>
-                {wrong.map((one, n) => {
-                  const words = held.slice(start, end);
-                  const [a, b] = problemSpan(words, one).map((at) => columnOf(words, at)) as [number, number];
-                  return <span key={`wrong-${n}`} class="mg-code-under" data-kind={one.kind ?? 'error'} aria-hidden="true" style={{ left: `calc(var(--mg-code-gutter) + ${a}ch)`, width: `${b - a}ch` }} />;
-                })}
               </div>
             );
           })}

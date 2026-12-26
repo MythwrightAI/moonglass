@@ -6,6 +6,7 @@
 //
 //   node test/changes.mjs [address] [--accept]   the address defaults to http://127.0.0.1:7791 (./serve first)
 
+import { readPng } from '../src/check/png.mjs';
 import { baselines } from '../src/check/baseline.mjs';
 import { launch, reporter, unreachable, waitForBadge } from '../src/check/browser.mjs';
 
@@ -107,6 +108,34 @@ try {
   await page.mouse.move(700, 845);
   await frames();
   await pictures.look(page, 'changes-views', { mask: ['.mg-topbar .mg-spark', '.mg-toasts'] });
+
+  // Compare the same strip of screen at rest, partway across and at the end, even when
+  // tab stops make the words much wider than their character count suggests.
+  await page.click(`${code} .mg-code-bar [role="radio"]:has-text("Edit")`);
+  const area = page.locator(`${code} .mg-code-area`);
+  const box = page.locator(`${code} .mg-code-box`);
+  await area.fill(['const value = 123; '.repeat(40), '\t'.repeat(130) + 'end', 'return value;'].join('\n'));
+  await frames();
+  for (const mode of ['Edit', 'Read']) {
+    if (mode === 'Read') await page.click(`${code} .mg-code-bar [role="radio"]:has-text("Read")`);
+    else await area.evaluate((el) => el.select());
+    await box.evaluate((el) => { el.scrollLeft = 0; });
+    await frames();
+    const { x, y, width, height } = await page.locator(`${code} .mg-code-num`).first().boundingBox();
+    const clip = { x: Math.ceil(x), y: Math.ceil(y), width: Math.floor(width) - 1, height: Math.floor(height * 3) - 1 };
+    const strips = [];
+    for (const fraction of [0, 0.5, 1]) {
+      const left = await box.evaluate((el, fraction) => {
+        el.scrollLeft = fraction * (el.scrollWidth - el.clientWidth);
+        return el.scrollLeft;
+      }, fraction);
+      await frames();
+      const pixels = readPng(await page.screenshot({ clip })).data;
+      strips.push({ left, pixels });
+    }
+    said(strips[1].left > 0 && strips[2].left > strips[1].left && strips.every(({ pixels }) => Buffer.from(pixels).equals(Buffer.from(strips[0].pixels))),
+      `${mode}: line number pixels stay fixed at ${strips.map(({ left }) => left).join(', ')} px across`);
+  }
 
   const left = await unreachable(page);
   said(left.length === 0, `every command has keys (${left.join(', ') || 'none left'})`);
