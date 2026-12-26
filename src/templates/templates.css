@@ -31,17 +31,26 @@ body {
 
 .tpl .mg-topbar {
   padding-left: 12px;
-  flex-basis: 48px;
+  flex-basis: calc(48px * var(--mg-tall));
 }
 
 .tpl .mg-brand {
   padding-right: 6px;
-  max-width: 320px;
+  display: flex;
+  flex: none;
 }
 
-.tpl :is(.mg-brand-name, .mg-brand-sub) {
-  overflow: hidden;
-  text-overflow: ellipsis;
+.tpl .mg-brand-sub {
+  display: block;
+}
+
+.tpl .mg-brand-sub, .tpl .mg-topbar .mg-pill {
+  font-size: max(var(--mg-least, 12px), calc(12px * var(--mg-size)));
+}
+
+.tpl .mg-topbar[data-fit='brand'] .mg-brand,
+.tpl .mg-topbar[data-fit='chip'] :is(.mg-brand, .mg-pill) {
+  display: none;
 }
 
 .tpl-body {
@@ -71,20 +80,26 @@ body {
   display: flex;
   align-items: center;
   gap: 14px;
-  min-height: 36px;
+  min-height: calc(36px * var(--mg-tall));
   margin: 0 8px 8px;
   padding: 0 12px;
   border: 1px solid var(--mg-line);
   border-radius: var(--mg-radius);
   background: var(--mg-panel-solid);
-  font-size: 12px;
+  font-size: max(var(--mg-least, 12px), calc(12px * var(--mg-size)));
   color: var(--mg-dim);
   overflow-x: auto;
   scrollbar-width: none;
+  white-space: nowrap;
 }
 
 /* The menus. */
 .tpl-menubar {
+  flex: none;
+}
+
+.tpl-names {
+  width: max-content;
   display: flex;
   align-items: center;
   gap: 2px;
@@ -95,14 +110,14 @@ body {
 }
 
 .tpl-menu-name {
-  height: 28px;
+  height: calc(28px * var(--mg-tall));
   padding: 0 10px;
   border: 0;
   border-radius: var(--mg-radius);
   background: transparent;
   color: var(--mg-dim);
   font: inherit;
-  font-size: 13px;
+  font-size: calc(13px * var(--mg-size));
   cursor: pointer;
 }
 
@@ -117,7 +132,11 @@ body {
   z-index: 40;
   top: calc(100% + 6px);
   left: 0;
-  min-width: 270px;
+  width: max-content;
+  min-width: min(270px, calc(100vw - 24px));
+  max-width: calc(100vw - 24px);
+  max-height: calc(100dvh - 16px - 48px * var(--mg-tall));
+  overflow: auto;
   padding: 5px;
   border: 1px solid var(--mg-line-strong);
   border-radius: var(--mg-radius);
@@ -137,14 +156,14 @@ body {
   align-items: center;
   gap: 8px;
   width: 100%;
-  height: 28px;
+  min-height: calc(28px * var(--mg-tall));
   padding: 0 8px 0 4px;
   border: 0;
   border-radius: var(--mg-radius);
   background: transparent;
   color: var(--mg-text);
   font: inherit;
-  font-size: 12.5px;
+  font-size: max(var(--mg-least, 12px), calc(12.5px * var(--mg-size)));
   text-align: left;
   cursor: pointer;
 }
@@ -162,13 +181,14 @@ body {
 }
 
 .tpl-menu-label {
-  flex: 1;
-  white-space: nowrap;
+  flex: 1 1 auto;
+  overflow-wrap: anywhere;
 }
 
 .tpl-menu-item kbd {
+  white-space: nowrap;
   font-family: var(--mg-mono);
-  font-size: max(var(--mg-least, 12px), 11px);
+  font-size: max(var(--mg-least, 12px), calc(12px * var(--mg-size)));
   color: var(--mg-faint);
 }
 
@@ -178,6 +198,7 @@ body {
   z-index: 50;
   left: 50%;
   bottom: 22px;
+  width: max-content;
   translate: -50% 0;
   max-width: min(560px, 90vw);
   padding: 9px 14px;
@@ -185,7 +206,7 @@ body {
   border-radius: var(--mg-radius);
   background: var(--mg-raised-solid);
   color: var(--mg-text);
-  font-size: 13px;
+  font-size: calc(13px * var(--mg-size));
   box-shadow: 0 12px 40px rgba(0, 0, 0, 0.5);
   pointer-events: none;
 }
@@ -193,14 +214,14 @@ body {
 /* Small controls the templates share. */
 .tpl-chip,
 .vt-chip {
-  height: 24px;
+  height: calc(24px * var(--mg-tall));
   padding: 0 10px;
   border: 1px solid var(--mg-line);
   border-radius: var(--mg-radius);
   background: transparent;
   color: var(--mg-dim);
   font: inherit;
-  font-size: 12px;
+  font-size: max(var(--mg-least, 12px), calc(12px * var(--mg-size)));
   cursor: pointer;
 }
 
@@ -223,7 +244,7 @@ body {
 
 .tpl-gallery h1 {
   margin: 0 0 6px;
-  font-size: 26px;
+  font-size: calc(26px * var(--mg-size));
 }
 
 .tpl-gallery p {
@@ -275,5 +296,34 @@ body {
 
 .tpl-gallery code {
   color: var(--mg-faint);
-  font-size: max(var(--mg-least, 12px), 11.5px);
+  font-size: max(var(--mg-least, 12px), calc(11.5px * var(--mg-size)));
+}
+
+/* Keep the names measurable when one button stands in for them. */
+.tpl-names[aria-hidden] {
+  visibility: hidden;
+  position: fixed;
+  right: 100%;
+}
+
+.tpl-menu-all {
+  display: grid;
+  place-items: center;
+  padding: 0;
+  min-width: calc(28px * var(--mg-size));
+  min-height: calc(28px * var(--mg-size));
+}
+
+.tpl-menu-heading {
+  padding: 6px;
+  color: var(--mg-faint);
+  font-size: max(var(--mg-least, 12px), calc(12px * var(--mg-size)));
+  overflow-wrap: anywhere;
+}
+
+@media (pointer: coarse) {
+  .tpl-menu-all, .tpl-menu-item {
+    min-height: 44px;
+    min-width: 44px;
+  }
 }

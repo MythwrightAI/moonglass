@@ -15,7 +15,11 @@ import { focusLater, typesText, usesPress } from '../core/keyboard.ts';
 import { keptStore, type SharedKept } from '../core/kept.ts';
 import type { PanelInfo, TemplateInfo, TemplateLayout, TemplateOptions } from '../core/templates.ts';
 import { layoutOf, optionsOf, readLayout, startingDock } from '../core/templates.ts';
-import { openedStop, hearOpeners, pressedAgain } from '../preact/opener.ts';
+import { tooltip } from '../core/tooltip.ts';
+import { useCutEdges } from '../preact/cutedges.ts';
+import { fitBar } from '../preact/fitbar.ts';
+import { Glyph } from '../preact/glyphs.tsx';
+import { openedStop, hearOpeners, pressed as lastPress, pressedAgain } from '../preact/opener.ts';
 import type { Tier } from '../core/tiers.ts';
 import { applyTheme, applyTier, TIERS } from '../core/tiers.ts';
 import { bridgeTour } from '../core/tourbridge.ts';
@@ -341,11 +345,7 @@ function Frame<O extends TemplateOptions>({ template, options, parts, menus, app
         <MenuBar app={app} menus={menus} />
         {Bar && <Bar />}
       </TopBar>
-      {Options && (
-        <div class="tpl-options">
-          <Options />
-        </div>
-      )}
+      {Options && <ToolOptions app={app} Options={Options} />}
       <div class="tpl-body">
         {Tools && (
           <aside class="tpl-tools">
@@ -361,6 +361,13 @@ function Frame<O extends TemplateOptions>({ template, options, parts, menus, app
       <ShortcutsSheet app={app} />
     </div>
   );
+}
+
+function ToolOptions({ app, Options }: { app: MoonGlass; Options: ComponentType }) {
+  const row = useRef<HTMLDivElement>(null);
+  useHeard(heard => app.listen(heard), () => app.tool);
+  useCutEdges(row);
+  return <div class="tpl-options" ref={row}><Options /></div>;
 }
 
 function Said({ words }: { words: Words }) {
@@ -383,6 +390,26 @@ function MenuBar({ app, menus }: { app: MoonGlass; menus: FrameMenu[] }) {
   useHeard((heard) => app.settingValues.listen(heard));
   const [open, setOpen] = useState<number | null>(null);
   const bar = useRef<HTMLDivElement>(null);
+  const names = useRef<HTMLDivElement>(null);
+  const [one, setOne] = useState(false);
+  const returnFocus = useRef(false);
+  useLayoutEffect(() => {
+    if (returnFocus.current) bar.current?.querySelector<HTMLButtonElement>('.tpl-menu-name')?.focus();
+    returnFocus.current = false;
+  }, [one]);
+  useLayoutEffect(() => {
+    let folded = false;
+    return fitBar(bar.current!.closest<HTMLElement>('.mg-topbar')!, {
+      names: names.current!,
+      fold(next) {
+        if (folded === next) return;
+        returnFocus.current = !!bar.current?.contains(document.activeElement);
+        folded = next;
+        setOpen(null);
+        setOne(next);
+      },
+    });
+  }, []);
   const before = useRef<Element | null>(null);
   const bindings = app.bindings();
   const shut = (focusBack = true) => {
@@ -396,72 +423,114 @@ function MenuBar({ app, menus }: { app: MoonGlass; menus: FrameMenu[] }) {
     const away = (event: PointerEvent) => {
       if (!bar.current?.contains(event.target as Node)) shut(false);
     };
+    const list = listed();
+    const place = () => {
+      if (!list?.offsetParent) return;
+      const left = list.offsetParent.getBoundingClientRect().left;
+      list.style.left = Math.min(0, innerWidth - left - list.offsetWidth - 8) + 'px';
+    };
+    const watch = new ResizeObserver(place);
+    if (list) watch.observe(list);
+    addEventListener('resize', place);
+    place();
     addEventListener('pointerdown', away, true);
-    focusLater(() => openedStop(listed(), '[role^="menuitem"]'), { still: true });
-    return () => removeEventListener('pointerdown', away, true);
+    focusLater(() => {
+      const menu = listed();
+      if (!one) return openedStop(menu, '[role^="menuitem"]');
+      // A check in a later group is not the starting point of the whole menu.
+      return lastPress()?.by === 'enter' ? menu : menu?.querySelector<HTMLElement>('.tpl-menu-item') ?? null;
+    }, { still: true });
+    return () => {
+      watch.disconnect();
+      removeEventListener('resize', place);
+      removeEventListener('pointerdown', away, true);
+    };
   }, [open]);
   const pressed = (event: KeyboardEvent) => {
     if (open === null) return;
-    const items = [...(bar.current?.querySelectorAll<HTMLElement>('.tpl-menu-list [role^="menuitem"]') ?? [])];
+    const items = [...(listed()?.querySelectorAll<HTMLElement>('[role^="menuitem"]') ?? [])];
     const at = items.indexOf(document.activeElement as HTMLElement);
     const go = (by: number) => items[((at < 0 && by < 0 ? 0 : at) + by + items.length) % items.length]?.focus();
     if (event.key === 'Escape' || pressedAgain(event, listed())) shut();
     else if (event.key === 'ArrowDown') go(1);
     else if (event.key === 'ArrowUp') go(-1);
-    else if (event.key === 'ArrowRight') setOpen((open + 1) % menus.length);
-    else if (event.key === 'ArrowLeft') setOpen((open - 1 + menus.length) % menus.length);
+    else if (event.key === 'Home') items[0]?.focus();
+    else if (event.key === 'End') items.at(-1)?.focus();
+    else if (!one && event.key === 'ArrowRight') setOpen((open + 1) % menus.length);
+    else if (!one && event.key === 'ArrowLeft') setOpen((open - 1 + menus.length) % menus.length);
     else return;
     event.preventDefault();
     event.stopPropagation();
   };
+  const lines = (menu: FrameMenu) => menu.items.map((id, at) => {
+    if (id === '-') return <hr key={`line${at}`} />;
+    const command = app.commands.get(id);
+    if (!command) return null;
+    const chosen = command.checked?.();
+    const checked = chosen ?? (id.startsWith('panel.') ? Boolean(groupOf(app.dock.root, id.slice(6))) : undefined);
+    return (
+      <button
+        key={id}
+        type="button"
+        role={chosen !== undefined ? 'menuitemradio' : checked === undefined ? 'menuitem' : 'menuitemcheckbox'}
+        aria-checked={checked}
+        class="tpl-menu-item"
+        onClick={() => {
+          shut();
+          app.run(id);
+        }}
+      >
+        <span class="tpl-menu-check">{checked ? '✓' : ''}</span>
+        <span class="tpl-menu-label">{menu.labels?.get(id) ?? command.name}</span>
+        <kbd>{keysOf(bindings, id, mac)[0] ?? ''}</kbd>
+      </button>
+    );
+  });
+  const toggle = (i: number) => {
+    if (open === i) return shut();
+    if (open === null) before.current = document.activeElement;
+    setOpen(i);
+  };
   return (
-    <div class="tpl-menubar" role="menubar" ref={bar} onKeyDown={pressed}>
-      {menus.map((menu, i) => (
-        <div class="tpl-menu" key={menu.name}>
-          <button
-            type="button"
-            role="menuitem"
-            aria-haspopup="menu"
-            aria-expanded={open === i}
-            class="tpl-menu-name"
-            onClick={() => {
-              if (open === null) before.current = document.activeElement;
-              setOpen(open === i ? null : i);
-            }}
-            onPointerEnter={(event) => event.pointerType === 'mouse' && open !== null && open !== i && setOpen(i)}
-          >
-            {menu.name}
+    <div class="tpl-menubar" data-fit-menus="" role={one ? undefined : 'menubar'} ref={bar} onKeyDown={pressed}>
+      {one && (
+        <div class="tpl-menu">
+          <button type="button" class="tpl-menu-name tpl-menu-all" aria-label="Menu" {...tooltip('Menu')}
+            aria-haspopup="menu" aria-expanded={open === -1} onClick={() => toggle(-1)}>
+            <Glyph name="menu" />
           </button>
-          <Presence show={open === i} kind="pop" origin="top left">
-            <div class="tpl-menu-list" role="menu" aria-label={menu.name}>
-              {menu.items.map((id, at) => {
-                if (id === '-') return <hr key={`line${at}`} />;
-                const command = app.commands.get(id);
-                if (!command) return null;
-                const chosen = command.checked?.();
-                const checked = chosen ?? (id.startsWith('panel.') ? Boolean(groupOf(app.dock.root, id.slice(6))) : undefined);
-                return (
-                  <button
-                    key={id}
-                    type="button"
-                    role={chosen !== undefined ? 'menuitemradio' : checked === undefined ? 'menuitem' : 'menuitemcheckbox'}
-                    aria-checked={checked}
-                    class="tpl-menu-item"
-                    onClick={() => {
-                      shut();
-                      app.run(id);
-                    }}
-                  >
-                    <span class="tpl-menu-check">{checked ? '✓' : ''}</span>
-                    <span class="tpl-menu-label">{menu.labels?.get(id) ?? command.name}</span>
-                    <kbd>{keysOf(bindings, id, mac)[0] ?? ''}</kbd>
-                  </button>
-                );
-              })}
+          <Presence show={open === -1} kind="pop" origin="top left">
+            <div class="tpl-menu-list" role="menu" tabIndex={-1} aria-label="Menu">
+              {menus.map(menu => (
+                <div key={menu.name} role="group" aria-label={menu.name}>
+                  <div class="tpl-menu-heading">{menu.name}</div>
+                  {lines(menu)}
+                </div>
+              ))}
             </div>
           </Presence>
         </div>
-      ))}
+      )}
+      <div class="tpl-names" ref={names} aria-hidden={one || undefined} role="none">
+        {menus.map((menu, i) => (
+          <div class="tpl-menu" key={menu.name}>
+            <button
+              type="button"
+              role="menuitem"
+              aria-haspopup="menu"
+              aria-expanded={open === i}
+              class="tpl-menu-name"
+              onClick={() => toggle(i)}
+              onPointerEnter={(event) => event.pointerType === 'mouse' && open !== null && open !== i && setOpen(i)}
+            >
+              {menu.name}
+            </button>
+            <Presence show={open === i} kind="pop" origin="top left">
+              <div class="tpl-menu-list" role="menu" aria-label={menu.name}>{lines(menu)}</div>
+            </Presence>
+          </div>
+        ))}
+      </div>
     </div>
   );
 }

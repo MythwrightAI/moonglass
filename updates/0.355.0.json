@@ -1,0 +1,24 @@
+{
+  "version": "0.355.0",
+  "changes": [
+    {
+      "id": "template-frame-size",
+      "kind": "looks",
+      "says": "The template frame follows the text size. Tool options stay on one line and fade where they scroll out of view. SearchButton shows its whole label or just its icon.",
+      "typescript": { "find": { "whole": true } }
+    },
+    {
+      "id": "template-menu-button",
+      "kept": ["kept/template-menu-button.ts"],
+      "kind": "choice",
+      "says": "When the menu names no longer fit, one Menu button opens their commands in groups. The names now stand in .tpl-names inside .tpl-menubar and are out of sight while Menu stands for them.",
+      "decide": "Check any stylesheet, test or tour that points at .tpl-menu-name. Target the visible button and allow for Menu in a narrow bar.",
+      "typescript": {
+        "find": {
+          "words": [".tpl-menu-name", ".tpl-menubar", ".tpl-names"],
+          "in": ["css", "ts", "tsx", "js", "jsx", "mjs", "json", "html"]
+        }
+      }
+    }
+  ]
+}

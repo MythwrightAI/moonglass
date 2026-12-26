@@ -253,6 +253,20 @@ try {
     await stepIs(page, 1);
     await lit(1);
     const slim = await lights();
+    // Ask the tour page for the light of the menu in the room it has now.
+    await frame.evaluate(() => document.documentElement.style.setProperty('--mg-size', '1.5'));
+    await frame.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+    const menu = await page.evaluate(() => new Promise(resolve => {
+      const target = document.querySelector('.demo-guided-frame').contentWindow;
+      function answer(event) {
+        if (event.source !== target || event.data?.ask !== -1) return;
+        removeEventListener('message', answer);
+        resolve(event.data.box);
+      }
+      addEventListener('message', answer);
+      target.postMessage({ moonglass: 'tour', ask: -1, find: '.tpl-menu-name[aria-label="Menu"]' }, '*');
+    }));
+    said(menu?.width >= 42 && menu.height >= 42, 'a tour step can light Menu in a narrow template');
     said(slim.inside && slim.heading === 0, `in a narrow room the card is inside it and off the heading (${JSON.stringify(slim)})`);
     await page.keyboard.press('Escape');
     await page.setViewportSize({ width: 1400, height: 900 });

@@ -57,3 +57,8 @@ test('no stylesheet writes the default accent by its numbers: a light or a groun
   }
   assert.deepEqual(written, []);
 });
+
+test('every font size in the template frame follows the size of the look', () => {
+  const css = readFileSync(join(root, 'src/templates/templates.css'), 'utf8');
+  assert.deepEqual([...css.matchAll(/\bfont-size\s*:[^;}]+/g)].map(([rule]) => rule).filter(rule => !rule.includes('--mg-size')), []);
+});

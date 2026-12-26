@@ -87,13 +87,8 @@
 
 /* The window's buttons take 150 px of the bar, so the bar gives up its words sooner than in a browser. */
 @container topbar (max-width: 1400px) {
-  [data-desktop-frame='page'] .mg-brand-sub,
-  [data-desktop-frame='page'] .mg-search span {
+  [data-desktop-frame='page'] .mg-brand-sub {
     display: none;
-  }
-
-  [data-desktop-frame='page'] .mg-search {
-    width: auto;
   }
 }
 

@@ -2,6 +2,8 @@
 // top. The rail's buttons open their views (by `view.open.<id>` where the app registered it, or straight into the
 // dock), pressed while their view shows; the bar holds a name and whatever the app puts in it.
 
+import { useLayoutEffect, useRef } from 'preact/hooks';
+import { fitBar } from './fitbar.ts';
 import type { Someone } from '../core/avatar.ts';
 import { toneOf } from '../core/tone.ts';
 import type { ComponentChildren } from 'preact';
@@ -133,8 +135,14 @@ export function Pill({ children, title, tone, tag, mark }: { children: Component
  * @helper
  */
 export function SearchButton({ app, label = 'Search commands' }: { app: MoonGlass; label?: string }) {
+  const button = useRef<HTMLButtonElement>(null);
+  useLayoutEffect(() => {
+    const bar = button.current?.closest<HTMLElement>('.mg-topbar');
+    // The template's menubar fits the whole row, including its own names.
+    if (bar && !bar.querySelector('[data-fit-menus]')) return fitBar(bar);
+  }, [label]);
   return (
-    <button type="button" class="mg-search" onClick={() => app.run('palette.open')}>
+    <button ref={button} type="button" class="mg-search" aria-label={label} {...tooltip(label)} onClick={() => app.run('palette.open')}>
       <Glyph name="palette" />
       <span>{label}</span>
       <kbd>{mac ? '⌘K' : 'Ctrl K'}</kbd>

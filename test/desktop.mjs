@@ -44,6 +44,15 @@ const chrome = (page) =>
   }));
 
 try {
+  const small = await browser.newPage({ viewport: { width: 400, height: 640 } });
+  await small.addInitScript(windowSays, { frame: "page", platform: "windows", safeLeft: 0 });
+  await small.goto(address + "/templates/?t=image-editor&keep=0");
+  await small.waitForSelector(".mg-window-button");
+  await small.evaluate(() => document.documentElement.style.setProperty("--mg-size", "1.5"));
+  await small.waitForSelector(".tpl-menu-all");
+  const controls = (await chrome(small)).buttons;
+  said(controls.length === 3 && controls.every(({ box }) => box.left >= 0 && box.right <= 400), "all three desktop buttons fit at 400 px and 150%");
+  await small.close();
   // A browser: the bar is the bar, and nothing more.
   const plain = await browser.newPage({ viewport: { width: 1440, height: 860 } });
   await plain.goto(`${address}/?still`);

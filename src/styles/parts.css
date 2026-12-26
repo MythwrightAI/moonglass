@@ -123,7 +123,10 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  width: min(240px, 18vw);
+  flex: none;
+  width: max-content;
+  white-space: nowrap;
+  font-size: calc(13px * var(--mg-size));
   height: calc(32px * var(--mg-tall));
   padding: 0 calc(8px * var(--mg-density)) 0 calc(10px * var(--mg-density));
   border-radius: var(--mg-radius);
@@ -134,12 +137,13 @@
   transition: border-color var(--mg-fast) var(--mg-ease);
 }
 
-.mg-search span {
-  flex: 1;
-  text-align: left;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+.mg-search kbd {
+  font-size: max(var(--mg-least, 12px), calc(12px * var(--mg-size)));
+}
+
+.mg-topbar[data-fit] .mg-search kbd,
+.mg-topbar[data-fit]:not([data-fit='words']) .mg-search span {
+  display: none;
 }
 
 .mg-search:hover {
@@ -749,15 +753,9 @@
   opacity: 0.55;
 }
 
-/* A narrow bar: the sub-name and the search's label give way first, then the brand. */
 @container topbar (max-width: 1100px) {
-  .mg-brand-sub,
-  .mg-search span {
+  .mg-brand-sub {
     display: none;
-  }
-
-  .mg-search {
-    width: auto;
   }
 }
 

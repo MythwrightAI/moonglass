@@ -623,6 +623,8 @@ and leaving a letter in a box reached first, two quick presses along lists, and 
 `node test/signs.mjs` (each button holding only a sign, in every view of the demo, the starter and every template, its painted
 sign under 1 px from its middle on both axes, hover-only ones shown), `node test/layout-upgrade.mjs` (a layout saved with 0.202.0
 in each editor template reopened as it was saved, saved again, reloaded, and another template's refused; it needs `./build`),
+`node test/templateframe.mjs` (the frame at four text sizes, the single scrolling line of tool options and its faded edges,
+Search and the menu names giving way as the bar narrows, the keys through Menu and focus as it changes over),
 `node test/templatekeys.mjs` (the same keys in each editor template: a menu, typing and undo, Space on a button, a key after a
 slider, play and pause, a clip chosen),
 `node test/openers.mjs` (everything that opens something, in every view of the demo, the starter and every template,
@@ -685,7 +687,7 @@ a page to the dock's edges, and the Inbox's count gone once read; the shots `fra
 `node test/desktop.mjs` (the frame's desktop chrome as the desktop window frames the demo: nothing in a browser, the
 top claimed, the three buttons flush with the corner and no Tab stops, the palette's commands for them, drag regions, edges, maximised, macOS's room kept; and what the window adds to the page: links handed outside by a press alone, full screen and a file saved said, with the folder the person chose or that it stayed in Downloads) and
 `node test/shots.mjs` (the tabs in every look and the starter, into `docs/shots/`; look at them, and commit them).
-All two hundred and thirty-four use `src/check/browser.mjs`.
+All two hundred and thirty-five use `src/check/browser.mjs`.
 
 **Shots are held to baselines** (0026): every shot a check takes is compared with its baseline in
 `docs/shots/baseline/` as a person sees it (anti-aliasing forgiven, canvases and running figures hidden), and the
