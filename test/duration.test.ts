@@ -180,6 +180,22 @@ test('A cell that reads 2.4s is never saved as 2 ms by being opened and left, or
   assert.deepEqual(readCell(field, '2.4s', 2440), { ok: true, value: 2440 });
   for (const before of [undefined, null, 2, 5000]) assert.deepEqual(readCell(field, '2.4s', before), { ok: true, value: 2400 });
   assert.deepEqual(readCell({ ...field, unit: 's' }, '2.4s'), { ok: true, value: 2.4 });
-  // With its unit taken away it is a bare number, which is in the column's own unit.
-  assert.deepEqual(readCell(field, '2.4', 2440), { ok: true, value: 2.4 });
+  assert.deepEqual(readCell(field, '2.4', 2440), { ok: false, why: '2.4 what? Write 2.4s or 2.4ms.' });
+  assert.deepEqual(readCell(field, '2.4ms', 2440), { ok: true, value: 2.4 });
+});
+
+test('A bare edit asks for the smallest displayed unit or the column unit when they differ', () => {
+  assert.deepEqual(readCell(field, '2.4', 2400), { ok: false, why: '2.4 what? Write 2.4s or 2.4ms.' });
+  assert.deepEqual(readCell(field, '0', 2400), { ok: false, why: '0 what? Write 0s or 0ms.' });
+  assert.deepEqual(readCell(field, '7', 172900), { ok: false, why: '7 what? Write 7s or 7ms.' });
+  assert.deepEqual(readCell(field, '7', 20), { ok: true, value: 7 });
+  const seconds: Field = { ...field, unit: 's' };
+  assert.deepEqual(readCell(seconds, '7', 172.9), { ok: true, value: 7 });
+  assert.deepEqual(readCell(seconds, '7', 0), { ok: false, why: '7 what? Write 7ms or 7s.' });
+  const minutes: Field = { ...field, unit: 'min' };
+  assert.deepEqual(readCell(minutes, '7', 90), { ok: true, value: 7 });
+  assert.deepEqual(readCell(minutes, '7', 120), { ok: false, why: '7 what? Write 7h or 7min.' });
+  const previous = { field: field.id, value: 2400 };
+  assert.deepEqual(readRule({ field: field.id, op: '>', value: '3', previous }, field),
+    { rule: null, wrong: '3 what? Write 3s or 3ms.' });
 });

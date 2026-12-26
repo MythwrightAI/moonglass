@@ -1,0 +1,36 @@
+{
+  "version": "0.347.0",
+  "changes": [
+    {
+      "id": "diagram-arrow-words",
+      "kind": "looks",
+      "says": "DiagramView makes room for the words on its arrows. A diagram laid across with long words on them is wider, and may be drawn smaller or scroll. One with no words on its arrows is as it was.",
+      "typescript": {
+        "find": {
+          "whole": true
+        }
+      }
+    },
+    {
+      "id": "code-and-diagrams-fade",
+      "kind": "looks",
+      "says": "A line of CodeView longer than its box, and a diagram wider than its column, fade at the edge they are cut at.",
+      "typescript": {
+        "find": {
+          "whole": true
+        }
+      }
+    },
+    {
+      "id": "outside-text-clears-undo",
+      "kind": "means",
+      "says": "When an app sends CodeView or MarkdownEditor text that differs from what was typed, the browser's undo history is cleared, so that Undo cannot remove words of another writer. Your own typing sent back keeps it.",
+      "decide": "If your app rewrites text as somebody types it, a formatter for one, send it back once they are done, or Undo goes no further back than the rewriting.",
+      "typescript": {
+        "find": {
+          "whole": true
+        }
+      }
+    }
+  ]
+}

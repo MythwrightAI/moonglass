@@ -27,7 +27,7 @@ The week's deliveries, across:
 \`\`\`mermaid
 flowchart LR
   accTitle: The week's deliveries
-  mon[Monday: steel from Northgate] --> tue[Tuesday: frames welded] --> wed[Wednesday: paint booths] --> thu[Thursday: wheels and rims] --> fri[Friday: checked and shipped] --> sat[Saturday: the yard counts]
+  mon[Monday: steel from Northgate] -- inspected for strength --> tue[Tuesday: frames welded] --> wed[Wednesday: paint booths] --> thu[Thursday: wheels and rims] --> fri[Friday: checked and shipped] --> sat[Saturday: the yard counts]
 \`\`\`
 
 And one whose link goes nowhere:

@@ -66,11 +66,4 @@ export function wordsIn(text: string): number {
     .filter((one) => /[\p{L}\p{N}]/u.test(one)).length;
 }
 
-/** The least of `was` a change made into `now` touched: where it begins and ends in `was`, and what stands there now. */
-export function changedPart(was: string, now: string): { from: number; to: number; text: string } {
-  let from = 0;
-  while (from < was.length && from < now.length && was[from] === now[from]) from += 1;
-  let tail = 0;
-  while (tail < was.length - from && tail < now.length - from && was[was.length - 1 - tail] === now[now.length - 1 - tail]) tail += 1;
-  return { from, to: was.length - tail, text: now.slice(from, now.length - tail) };
-}
+export { changedPart } from './textchange.ts';

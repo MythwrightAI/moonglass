@@ -341,3 +341,20 @@
 .mg-code-help [role='option']:hover {
   outline: 1px solid var(--mg-accent);
 }
+
+/* The mask travels with the viewport, starting just beyond the sticky numbers. */
+.mg-code-box[data-fade-left] .mg-code-text[data-before],
+.mg-code-box[data-fade-right] .mg-code-text[data-after] {
+  --mg-code-end: calc(var(--mg-code-left) + var(--mg-code-width) - var(--mg-code-gutter));
+  mask-image: linear-gradient(90deg,
+    transparent var(--mg-code-left), #000 calc(var(--mg-code-left) + var(--mg-code-before, 0px)),
+    #000 calc(var(--mg-code-end) - var(--mg-code-after, 0px)), transparent var(--mg-code-end));
+}
+
+.mg-code-box[data-fade-left] .mg-code-text[data-before] {
+  --mg-code-before: 28px;
+}
+
+.mg-code-box[data-fade-right] .mg-code-text[data-after] {
+  --mg-code-after: 28px;
+}

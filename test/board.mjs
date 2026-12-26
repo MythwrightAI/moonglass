@@ -145,12 +145,15 @@ try {
   said(off === 'none' && on === 'underline', `a title is underlined as it is pointed at (${on}), and not as the rest of its card is (${off})`);
   const one = await middle('SO-52014');
   await page.mouse.click(one.x, one.y);
-  const byPress = await openedCards();
-  // The app says what was opened, as the demo's page would show it.
-  await page.waitForFunction(() => [...document.querySelectorAll('.mg-toast-text')].some((one) => one.textContent.startsWith('SO-52014')), null, { timeout: 3000 }).catch(() => {});
   await page.mouse.move(2, 2);
-  await page.evaluate(() => Promise.all(document.getAnimations().filter((one) => one.effect?.getTiming().iterations !== Infinity).map((one) => one.finished.catch(() => {}))));
-  await pictures.look(page, 'card-opened', { mask: ['.mg-topbar .mg-spark'] });
+  // The title opened this card, with neither a keyboard mark nor a pointer over it.
+  await page.waitForFunction(() => window.openedCards.includes('SO-52014') &&
+    document.activeElement?.matches('[data-card="SO-52014"].is-picked:not(:focus-visible):not(:hover)'));
+  const byPress = await openedCards();
+  // The plain shot is written before the baseline masks are applied.
+  const hidden = pictures.shooting && await page.addStyleTag({ content: '.mg-toasts { visibility: hidden !important }' });
+  await pictures.look(page, 'card-opened', { mask: ['.mg-topbar .mg-spark', '.mg-toasts'] });
+  if (hidden) await hidden.evaluate((style) => style.remove());
   const two = await middle('SO-52015');
   await page.mouse.dblclick(two.x, two.y);
   const byDouble = await openedCards();

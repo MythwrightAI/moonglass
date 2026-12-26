@@ -8,6 +8,7 @@
 //
 //   node test/diagrams.mjs [address] [--accept]   the address defaults to http://127.0.0.1:7791 (./serve first)
 
+import { cutBox } from './cutbox.mjs';
 import { baselines } from '../src/check/baseline.mjs';
 import { launch, reporter, viewOpened, waitForBadge } from '../src/check/browser.mjs';
 
@@ -17,10 +18,16 @@ const pictures = baselines('diagrams', said);
 const browser = await launch();
 const view = '.mg-view:not([hidden]) .demo-diagrams';
 
-async function open(tier) {
+async function open(tier, links) {
   const page = await browser.newPage({ viewport: { width: 1280, height: 1100 }, colorScheme: 'dark' });
   const errors = [];
   page.on('pageerror', (error) => errors.push(error.message));
+  if (links) await page.route('**/main.js*', async route => {
+    const response = await route.fetch();
+    const body = (await response.text()).replace(/flowchart (TD|LR)\n  accTitle:[^\n]+\n[^\\\x60]+/g,
+      (_, direction) => `flowchart ${direction}\n${links}\n`);
+    await route.fulfill({ response, body });
+  });
   await page.goto(`${address}/?still&tier=${tier}`);
   await waitForBadge(page, '.line-badge');
   await page.evaluate(() => document.activeElement?.blur());
@@ -76,6 +83,14 @@ for (const tier of ['full', 'flat']) {
         acts: [...down.querySelectorAll('.mg-diagram-act')].map((one) => one.textContent),
         act: { height: act.getBoundingClientRect().height, size: style(act).fontSize, ink: style(act).color === ink('var(--mg-dim)') },
         footRight: Math.abs(down.querySelector('.mg-diagram-foot').lastElementChild.getBoundingClientRect().right - down.getBoundingClientRect().right) < 1,
+        clear: across.querySelector('.mg-diagram-link-words')?.textContent === 'inspected for strength' &&
+          [down, across].every(drawing => [...drawing.querySelectorAll('.mg-diagram-link-words')].every(words => {
+            const a = words.getBoundingClientRect();
+            return [...drawing.querySelectorAll('.mg-diagram-shape')].every(shape => {
+              const b = shape.getBoundingClientRect();
+              return a.right < b.left || a.left > b.right || a.bottom < b.top || a.top > b.bottom;
+            });
+          })),
         scrolls: across.dataset.scrolls !== undefined && box.scrollWidth > box.clientWidth + 10,
         failed: failed.classList.contains('mg-diagram-failed') ? failed.querySelector('.mg-diagram-said').textContent : null,
         failedCode: Boolean(failed.querySelector('.mg-code')),
@@ -85,6 +100,7 @@ for (const tier of ['full', 'flat']) {
     said(at.grey && at.line && at.hues.join() === 'rgb(57, 135, 229),rgb(217, 89, 38),rgb(25, 158, 112)', `${tier}: a thing on the third grey with the strong line round it, its links in the dim ink, and the first three hues of the eight in their order (${at.hues.join(' ')})`);
     said(at.label.startsWith('The body line: 5 things; Frame to Paint'), `${tier}: the diagram is said by its name and links: ${at.label.slice(0, 60)}…`);
     said(at.acts.join() === (at.acts.includes('Full screen') ? 'Open,Full screen,Code' : 'Open,Code') && Math.abs(at.act.height - 22) < 0.6 && at.act.size === '12px' && at.act.ink && at.footRight, `${tier}: ${at.acts.join(', ')} at its foot's right, ${at.act.height} px tall at ${at.act.size} in the dim ink`);
+    said(at.clear, `${tier}: every arrow label clears every box`);
     said(at.scrolls, `${tier}: a diagram across, wider than its column, is drawn as large as it is and scrolled sideways`);
     said(at.failed === 'A link goes to ghost, which is not in the diagram.' && at.failedCode, `${tier}: one with a link to nothing is left as its code, why said under it: ${at.failed}`);
     if (tier === 'full') await pictures.look(page, 'diagrams', { clip: await page.locator(`${view} .mg-diagram >> nth=0`).boundingBox() });
@@ -128,6 +144,7 @@ for (const tier of ['full', 'flat']) {
     await page.keyboard.press('Escape');
     await page.waitForSelector('.mg-diagram-whole', { state: 'detached', timeout: 5000 }).catch(() => {});
     said(pressed, `${tier}: a press on the diagram opens it whole`);
+    await cutBox(page, page.locator(`${view} .mg-diagram-box`).nth(1), "diagram", said, tier === "full");
     said(errors.length === 0, `${tier}: no error${errors.length ? `: ${errors.join('; ')}` : ''}`);
   } catch (error) {
     said(false, `${tier}: the check ran to its end: ${error.stack ?? error}`);
@@ -135,5 +152,47 @@ for (const tier of ['full', 'flat']) {
     await page.close();
   }
 }
+// Exercise the demo's renderer with the same links in both directions of layout.
+const links = `a[Start] -- antidisestablishment --> b[Review]
+b -- try --> a
+b -- end --> c[Done]
+a -- skip --> c`;
+const { page: drawing } = await open('full', links);
+for (const [index, direction] of ['down', 'across'].entries()) {
+  const svg = drawing.locator(`${view} .mg-diagram-svg`).nth(index);
+  const clear = await svg.evaluate(root => {
+    const all = selector => [...root.querySelectorAll(selector)];
+    const bounds = (el, painted = true) => {
+      const { x, y, width, height } = el.getBBox();
+      const pad = painted ? parseFloat(getComputedStyle(el).strokeWidth) / 2 : 0;
+      return { left: x - pad, top: y - pad, right: x + width + pad, bottom: y + height + pad };
+    };
+    // The marker's tip is the last point. Rotate its two rear corners along the last segment.
+    const marker = root.querySelector('marker');
+    const heads = all('.mg-diagram-line').map(line => {
+      const points = [...line.points];
+      const { x, y } = points.at(-1);
+      const prev = points.at(-2);
+      const angle = Math.atan2(y - prev.y, x - prev.x);
+      const unit = parseFloat(getComputedStyle(line).strokeWidth);
+      const length = marker.markerWidth.baseVal.value * unit;
+      const half = marker.markerHeight.baseVal.value * unit / 2;
+      const dx = Math.cos(angle), dy = Math.sin(angle);
+      const xs = [x, ...[-half, half].map(h => x - length * dx - h * dy)];
+      const ys = [y, ...[-half, half].map(h => y - length * dy + h * dx)];
+      return { left: Math.min(...xs), top: Math.min(...ys), right: Math.max(...xs), bottom: Math.max(...ys) };
+    });
+    const labels = all('.mg-diagram-link-words');
+    const boxes = all('.mg-diagram-shape').map(el => bounds(el));
+    // Two outlines in the background colour may touch, but neither may cover the other's ink.
+    const apart = (a, b) => a.right < b.left || a.left > b.right || a.bottom < b.top || a.top > b.bottom;
+    return labels.length === 4 && heads.length === 4 && boxes.length === 3 &&
+      labels.every(label => [...boxes, ...heads].every(b => apart(bounds(label), b)) &&
+        labels.every(other => label === other || apart(bounds(label), bounds(other, false))));
+  });
+  said(clear, `${direction}: labels clear the arrowheads, boxes and each other on return and skipping links`);
+  await svg.screenshot({ path: `test/out/arrows-${direction}.png` });
+}
+await drawing.close();
 await browser.close();
 process.exit(end('diagrams'));

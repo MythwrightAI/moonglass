@@ -8,11 +8,13 @@
 //
 //   <DiagramView diagram={read(text)} source={text} app={app} />
 
+import type { ComponentChildren } from 'preact';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import type { MoonGlass } from '../core/app.ts';
 import type { Diagram, LaidDiagram } from '../core/diagram.ts';
 import { diagramFault, diagramSaid, diagramWidth, layDiagram, ON_COLOUR, toneColour } from '../core/diagram.ts';
 import { ZoomArea } from '../nav/zoomarea.ts';
+import { useCutEdges } from './cutedges.ts';
 import { CodeView } from './code.tsx';
 import { Dialog } from './dialog.tsx';
 import { FullBox, FullButton, useFullScreen } from './frames.tsx';
@@ -57,11 +59,6 @@ function Drawing({ laid, light, size, label }: { laid: LaidDiagram; light: boole
       {laid.edges.map((one, at) => (
         <g key={`e${at}`} class="mg-diagram-link" data-from={one.from} data-to={one.to}>
           <polyline points={one.points.map((p) => p.join(',')).join(' ')} class="mg-diagram-line" data-dashed={one.dashed || undefined} marker-end={`url(#${marker})`} />
-          {one.label && one.at && (
-            <text x={one.at[0]} y={one.at[1]} class="mg-diagram-link-words" text-anchor="middle" dominant-baseline="central">
-              {one.label}
-            </text>
-          )}
         </g>
       ))}
       {laid.nodes.map((one) => {
@@ -82,6 +79,11 @@ function Drawing({ laid, light, size, label }: { laid: LaidDiagram; light: boole
           </g>
         );
       })}
+      {laid.edges.map((one, at) => one.label && one.at && (
+        <text key={`words${at}`} x={one.at[0]} y={one.at[1]} class="mg-diagram-link-words" text-anchor="middle" dominant-baseline="central">
+          {one.label}
+        </text>
+      ))}
     </svg>
   );
 }
@@ -114,7 +116,7 @@ function Whole({ laid, light, size, label, name, app }: { laid: LaidDiagram; lig
 export function DiagramView({ diagram, source = '', lang = 'mermaid', failed = null, app }: DiagramViewProps) {
   const shown = useRef<HTMLDivElement>(null);
   const [column, setColumn] = useState(0);
-  const [look, setLook] = useState({ light: false, size: TEXT, family: 'sans-serif' });
+  const [look, setLook] = useState({ light: false, size: TEXT, least: 12, family: 'sans-serif' });
   const [code, setCode] = useState(false);
   const [whole, setWhole] = useState(false);
   const full = useFullScreen();
@@ -126,7 +128,7 @@ export function DiagramView({ diagram, source = '', lang = 'mermaid', failed = n
       const style = getComputedStyle(element);
       const scale = parseFloat(style.getPropertyValue('--mg-size')) || 1;
       setColumn(element.clientWidth);
-      setLook({ light: document.documentElement.dataset.light === 'true', size: TEXT * scale, family: style.fontFamily });
+      setLook({ light: document.documentElement.dataset.light === 'true', size: TEXT * scale, least: parseFloat(style.getPropertyValue('--mg-least') || '12'), family: style.fontFamily });
     };
     read();
     const sized = new ResizeObserver(read);
@@ -142,7 +144,8 @@ export function DiagramView({ diagram, source = '', lang = 'mermaid', failed = n
       </div>
     );
   }
-  const laid = layDiagram(diagram, measurer(look.size, look.family));
+  const linkSize = Math.max(look.least, look.size * 0.92);
+  const laid = layDiagram(diagram, measurer(look.size, look.family), measurer(linkSize, look.family));
   const name = diagram.name ?? 'Diagram';
   const label = diagramSaid(diagram);
   const drawn = diagramWidth(laid.width, column, look.size);
@@ -150,7 +153,7 @@ export function DiagramView({ diagram, source = '', lang = 'mermaid', failed = n
   return (
     <div class="mg-diagram" ref={shown} data-scrolls={drawn.scrolls || undefined} data-fitted={!drawn.scrolls && scale < 1 ? '' : undefined}>
       <FullBox full={full} class="mg-diagram-full">
-        <div class="mg-diagram-box" title={full.on ? undefined : 'Open it whole'} onClick={full.on ? undefined : () => setWhole(true)}>
+        <DiagramBox open={full.on ? undefined : () => setWhole(true)}>
           {full.on ? (
             <Drawing laid={laid} light={look.light} size={look.size} label={label} />
           ) : (
@@ -160,7 +163,7 @@ export function DiagramView({ diagram, source = '', lang = 'mermaid', failed = n
               </div>
             </div>
           )}
-        </div>
+        </DiagramBox>
       </FullBox>
       <div class="mg-diagram-foot">
         <button type="button" class="mg-diagram-act" aria-label={`Open ${name} whole`} onClick={() => setWhole(true)}>
@@ -181,4 +184,11 @@ export function DiagramView({ diagram, source = '', lang = 'mermaid', failed = n
       </Dialog>
     </div>
   );
+}
+
+// The box can first appear after a failed diagram has been corrected.
+function DiagramBox({ open, children }: { open?: () => void; children: ComponentChildren }) {
+  const box = useRef<HTMLDivElement>(null);
+  useCutEdges(box);
+  return <div ref={box} class="mg-diagram-box" title={open ? 'Open it whole' : undefined} onClick={open}>{children}</div>;
 }

@@ -56,6 +56,8 @@ export const NODE_GAP = 28;
 export const ROOM = 8;
 /** How far links between the same two things bow apart from their middle line, each. */
 export const BOW = 14;
+/** At an angle a rear corner can reach hypot(12, 6) px from the tip. Allow 2 px more for the outline of the words. */
+export const HEAD = 16;
 /** Each thing's words have this much room inside its edge, across and down. */
 export const NODE_PAD = [12, 8] as const;
 
@@ -119,9 +121,9 @@ type Size = { width: number; height: number };
  * Lays a diagram out in layers along its direction: links that turn back are taken as forward for the layering, each
  * thing goes one layer past the furthest that links to it, a link past a layer passes through a point in each, the
  * things in a layer are ordered by their neighbours' places, sweep by sweep, and placed under them where there is room.
- * `measure` gives a thing's words' size; the same diagram and sizes always lay out the same.
+ * `measure` sizes a thing's words and `measureLink` the words on its arrows; the same diagram and sizes always lay out the same.
  */
-export function layDiagram(diagram: Diagram, measure: (label: string) => Size): LaidDiagram {
+export function layDiagram(diagram: Diagram, measure: (label: string) => Size, measureLink = measure): LaidDiagram {
   const across = diagram.direction === 'right';
   const ids = diagram.nodes.map((one) => one.id);
   const known = new Set(ids);
@@ -212,14 +214,64 @@ export function layDiagram(diagram: Diagram, measure: (label: string) => Size): 
   }
   // Layers one after another, each as deep as its deepest thing.
   const depths = layers.map((layer) => Math.max(0, ...layer.map(depthOf)));
+  const pairOf = (edge: DiagramEdge) => [edge.from, edge.to].sort().join('\u0000');
+  const pairs = new Map<string, number>();
+  for (const { edge } of chains) pairs.set(pairOf(edge), (pairs.get(pairOf(edge)) ?? 0) + 1);
+  const seen = new Map<string, number>();
+  // Work in depth and breadth until the gaps are known. The middle stretch of a long
+  // link has a point at either end in place of a box. In a tie use the earlier gap.
+  const gaps = layers.map(() => [] as Caption[]);
+  // At which ends of a gap an arrow arrives: words keep off its head there, their own arrow's or another's.
+  const heads = layers.map(() => ({ before: false, after: false }));
+  for (const { through, turned } of chains) {
+    if (turned) heads[rank.get(through[0]!)!]!.before = true;
+    else heads[rank.get(through.at(-1)!)! - 1]!.after = true;
+  }
+  const routes = chains.map(({ edge, through }) => {
+    const key = pairOf(edge);
+    const index = seen.get(key) ?? 0;
+    seen.set(key, index + 1);
+    const bow = through.length === 2 ? (index - (pairs.get(key)! - 1) / 2) * 2 * BOW : 0;
+    if (!edge.label) return { bow };
+    const i = Math.floor((through.length - 2) / 2);
+    const a = through[i]!, b = through[i + 1]!;
+    const gap = rank.get(a)!;
+    const words = measureLink(edge.label);
+    const left = (depths[gap]! - depthOf(a)) / 2;
+    const right = (depths[gap + 1]! - depthOf(b)) / 2;
+    const y = middle.get(a)!, rise = middle.get(b)! - y;
+    const offset = (span: number) => (across ? bow : -bow) / Math.hypot(span, rise);
+    const caption: Caption = {
+      depth: across ? words.width : words.height,
+      breadth: across ? words.height : words.width,
+      deep: 0, along: 0,
+      preferred(room) {
+        const span = left + room + right;
+        return span / 2 - left - rise * offset(span);
+      },
+      // Interpolate on the actual stretch, including the inset of a smaller box
+      // from the layer's rim and the bend of a parallel link.
+      position(x, room) {
+        const span = left + room + right;
+        if (!bow) return y + rise * ((x + left) / span);
+        const bend = span / 2 - rise * offset(span);
+        const high = rise / 2 + span * offset(span);
+        return x + left <= bend ? y + high * ((x + left) / bend)
+          : y + rise - (rise - high) * ((span - x - left) / (span - bend));
+      },
+    };
+    gaps[gap]!.push(caption);
+    return { bow, caption, gap };
+  });
   const start: number[] = [];
   let depth = ROOM;
   for (const one of depths) {
     start.push(depth);
-    depth += one + RANK_GAP;
+    depth += one + placeCaptions(gaps[start.length - 1]!, heads[start.length - 1]!);
   }
   const least = Math.min(...[...middle.entries()].map(([id, mid]) => mid - breadthOf(id) / 2), 0);
-  const shift = ROOM - least;
+  const captions = gaps.flat();
+  const shift = ROOM - Math.min(least, ...captions.map(c => c.along - c.breadth / 2));
   const centre = (id: string): [number, number] => {
     const along = middle.get(id)! + shift;
     const r = rank.get(id)!;
@@ -240,32 +292,89 @@ export function layDiagram(diagram: Diagram, measure: (label: string) => Size): 
     return across ? [cx + (sign * one.width) / 2, cy] : [cx, cy + (sign * one.height) / 2];
   };
   // Links between the same two things bow apart, so one back beside one forward are two lines, not one with two heads.
-  const pairOf = (edge: DiagramEdge) => [edge.from, edge.to].sort().join('\u0000');
-  const pairs = new Map<string, number>();
-  for (const { edge } of chains) pairs.set(pairOf(edge), (pairs.get(pairOf(edge)) ?? 0) + 1);
-  const seen = new Map<string, number>();
-  const laidEdges: LaidEdge[] = chains.map(({ edge, through, turned }) => {
+  const laidEdges: LaidEdge[] = chains.map(({ edge, through, turned }, index) => {
     const inner = through.slice(1, -1).map((id) => centre(id));
     let line: [number, number][] = [rim(through[0]!, 'out'), ...inner, rim(through[through.length - 1]!, 'in')];
-    const many = pairs.get(pairOf(edge))!;
-    if (many > 1 && line.length === 2) {
-      const at = seen.get(pairOf(edge)) ?? 0;
-      seen.set(pairOf(edge), at + 1);
+    const { bow, caption, gap } = routes[index]!;
+    if (pairs.get(pairOf(edge))! > 1 && line.length === 2) {
       const [a, b] = line as [[number, number], [number, number]];
       const length = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
-      const bow = (at - (many - 1) / 2) * 2 * BOW;
       line = [a, [(a[0] + b[0]) / 2 + (-(b[1] - a[1]) / length) * bow, (a[1] + b[1]) / 2 + ((b[0] - a[0]) / length) * bow], b];
     }
     if (turned) line = line.reverse();
-    // Its words at its middle: the middle point where it has one, else halfway along its middle stretch.
-    const mid = (line.length - 1) / 2;
-    const a = line[Math.floor(mid)]!;
-    const b = line[Math.ceil(mid)]!;
-    return { ...edge, points: line, at: edge.label ? [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2] : null };
+    if (!caption) return { ...edge, points: line, at: null };
+    const deep = start[gap]! + depths[gap]! + caption.deep;
+    const along = caption.along + shift;
+    return { ...edge, points: line, at: across ? [deep, along] : [along, deep] };
   });
-  const width = Math.max(ROOM * 2, ...laidNodes.map((one) => one.x + one.width + ROOM), ...laidEdges.flatMap((one) => one.points.map((p) => p[0] + ROOM)));
-  const height = Math.max(ROOM * 2, ...laidNodes.map((one) => one.y + one.height + ROOM), ...laidEdges.flatMap((one) => one.points.map((p) => p[1] + ROOM)));
+  const extent = Math.max(0, ...captions.map(c => c.along + shift + c.breadth / 2 + ROOM));
+  const width = Math.max(across ? 0 : extent, ROOM * 2, ...laidNodes.map((one) => one.x + one.width + ROOM), ...laidEdges.flatMap((one) => one.points.map((p) => p[0] + ROOM)));
+  const height = Math.max(across ? extent : 0, ROOM * 2, ...laidNodes.map((one) => one.y + one.height + ROOM), ...laidEdges.flatMap((one) => one.points.map((p) => p[1] + ROOM)));
   return { width: Math.ceil(width), height: Math.ceil(height), nodes: laidNodes, edges: laidEdges };
+}
+
+interface Caption {
+  depth: number;
+  breadth: number;
+  deep: number;
+  along: number;
+  preferred(room: number): number;
+  position(x: number, room: number): number;
+}
+
+/** Try the middle first, then slide along the link. Retry from the rim so a
+ * centred label cannot waste room on both sides. At worst each gets a strip. */
+function placeCaptions(words: Caption[], heads: { before: boolean; after: boolean }): number {
+  const pad = 4;
+  const [before, after] = [heads.before ? HEAD : pad, heads.after ? HEAD : pad];
+  words.sort((a, b) => b.depth - a.depth);
+  const fit = (room: number, centred: boolean) => {
+    for (const [index, word] of words.entries()) {
+      const first = before + word.depth / 2;
+      const last = room - after - word.depth / 2;
+      const previous = words.slice(0, index);
+      const candidates = [first, last];
+      for (const other of previous) {
+        const distance = (other.depth + word.depth) / 2 + pad;
+        candidates.push(other.deep - distance, other.deep + distance);
+      }
+      if (centred) {
+        candidates.push(room / 2);
+        candidates.sort((a, b) => Math.abs(a - room / 2) - Math.abs(b - room / 2));
+        candidates.unshift(word.preferred(room));
+      } else candidates.sort((a, b) => a - b);
+      const found = candidates.some(x => {
+        if (x < first - 1e-6 || x > last + 1e-6) return false;
+        const y = word.position(x, room);
+        if (previous.some(other => Math.abs(other.deep - x) < (other.depth + word.depth) / 2 + pad - 1e-6 &&
+          Math.abs(other.along - y) < (other.breadth + word.breadth) / 2 + pad)) return false;
+        word.deep = x;
+        word.along = y;
+        return true;
+      });
+      if (!found) return false;
+    }
+    return true;
+  };
+  const fits = (room: number) => fit(room, true) || fit(room, false);
+  let room = Math.max(RANK_GAP, words.length ? words[0]!.depth + before + after : 0);
+  if (fits(room)) return room;
+  // Bound the retries even for very long text. A strip per label always fits
+  // when packed from the rim. Narrow the first successful gap to within a pixel.
+  const limit = words.reduce((sum, word) => sum + word.depth + pad, before + after - pad);
+  let low = room;
+  while (room < limit) {
+    room = Math.min(limit, room * 1.25);
+    if (fits(room)) break;
+    low = room;
+  }
+  while (room - low > 1) {
+    const mid = (room + low) / 2;
+    if (fits(mid)) room = mid;
+    else low = mid;
+  }
+  fits(room);
+  return room;
 }
 
 /** The links, each kept or taken the other way so that none closes a loop, by a walk in the order things are written. */

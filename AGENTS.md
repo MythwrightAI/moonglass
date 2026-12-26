@@ -45,7 +45,7 @@ It runs:
 The browser is checked apart, since it needs one: `./serve`, then `node test/frames.mjs` (frames, tiers, keys,
 navigation, the three.js view at rest), `node test/cells.mjs` (the demo's Parts table edited by the keys; switches in a row in grid iron, dark and light, turned at once by a press and
 by Space, refused and put back, no row opened, one that may not be turned faint; the shots `cell-switches` and `cell-switches-light`),
-`node test/duration.mjs` (duration cells, sorting and totals, a filter and its chip, Esc back to the chip, a group
+`node test/duration.mjs` (duration cells, a unit deleted and asked about, sorting and totals, a filter and its chip, Esc back to the chip, a group
 keeping its exact length, a colour rule and invalid lengths refused),
 `node test/extensions.mjs` (an extension turned on, a file opened and saved
 through it, against a stand-in, with every request off the machine refused), `node test/effects.mjs` (the GPU
@@ -196,7 +196,7 @@ choosing in the others, the canvas fitted, panned and fitted again, a run laid o
 `node test/values.mjs` (the Values: raw a row at a time, Tree by the switch with its keys and a press, a search opening
 what it finds, Copy, a difference marked and folded; the shot `value-views`), `node test/changes.mjs` (the Changes:
 a difference in one column and side by side, words marked, a fold opened, n and p; code coloured and numbered, a
-search, edited with Tab and undo; the shot `changes-views`),
+search, edited with Tab and undo, a line too long fading where it is cut and its number never; the shot `changes-views`),
 `node test/atlas.mjs` (the Atlas, a graph drawn as Mythwright's: the kit's tools hidden for the page's head, its filter
 and kinds, the boxed stage and its status line, round dots sized by their links with titles under them, laid out tight, a
 click, Enter and Esc, 3D through the three module with the arrows, its stage as Mythwright's (the stage's ground, titles
@@ -523,7 +523,7 @@ back to Run, a refusal said, Run not this reader's doing nothing, No Run saying 
 `node test/diagrams.mjs` (the Diagrams in grid iron: a diagram the app read and the kit laid out in layers, measured as
 Mythwright's: 8 px over and under, things on the third grey or in the eight hues, links in the dim ink, one wider than its
 column scrolled, Open, Full screen and Code at its foot 22 px tall at 12 px, one with a link to nothing left as its code
-with why; Code by Enter and Space, opened whole by Enter and by a press, = and 0 in it, Esc back to Open, alike at flat;
+with why; no box over the words on an arrow, the edge it is cut at faded; Code by Enter and Space, opened whole by Enter and by a press, = and 0 in it, Esc back to Open, alike at flat;
 the shot `diagrams`),
 `node test/model.mjs` (the Model in grid iron: a 3D model's stage as Mythwright's, a bar 6 by 10 px in over a line with
 Reset view, Fit and Floor and how large it is and its triangles at 12 px, the model drawn by the three module and asking
@@ -572,6 +572,8 @@ the shot `timeline`),
 `node test/totals.mjs` (totals under a table's columns, following a search, on a shared view a draft to save for everyone;
 the shot `totals`),
 `node test/assembly.mjs` (assembly and shell words in their own colours in a code view and in prose),
+`node test/twowriters.mjs` (one text open in two pages of code or Markdown, typed in a letter at a time in each,
+a backward selection, scrolling, room below, refused input, opening and reopening, interrupted composition and undo),
 `node test/codeproblems.mjs` (what is wrong marked on lines of code, gone to by F8; the shot `code-problems`),
 `node test/plotlimits.mjs` (a chart's limits behind its series at their values; the shot `plot-limits`),
 `node test/asked.mjs` (the line being run marked in code, a name and "are you sure?" asked in a line of code, its Remove plain at rest and in the error ink pointed at or with
@@ -682,7 +684,7 @@ a page to the dock's edges, and the Inbox's count gone once read; the shots `fra
 `node test/desktop.mjs` (the frame's desktop chrome as the desktop window frames the demo: nothing in a browser, the
 top claimed, the three buttons flush with the corner and no Tab stops, the palette's commands for them, drag regions, edges, maximised, macOS's room kept; and what the window adds to the page: links handed outside by a press alone, full screen and a file saved said, with the folder the person chose or that it stayed in Downloads) and
 `node test/shots.mjs` (the tabs in every look and the starter, into `docs/shots/`; look at them, and commit them).
-All two hundred and thirty-two use `src/check/browser.mjs`.
+All two hundred and thirty-three use `src/check/browser.mjs`.
 
 **Shots are held to baselines** (0026): every shot a check takes is compared with its baseline in
 `docs/shots/baseline/` as a person sees it (anti-aliasing forgiven, canvases and running figures hidden), and the
@@ -796,7 +798,8 @@ never a deletion.
   `choiceTone`'s. Words that may be longer than their room end in three dots, in an element of their own inside a flex box.
 - **The browser checks no spelling unless an app asks** (moonglass-220): every box that takes words says `spellcheck={false}`, or hands on the
   app's `spellcheck`, off by default; `test/spelling.test.ts` fails on one that says nothing.
-- **A row that scrolls sideways says so** (moonglass-212): it fades at the edge it is cut at, by `useCutEdges`, and nowhere where it fits.
+- **A row that scrolls sideways says so** (moonglass-212): it fades at the edge it is cut at, by `useCutEdges`, and nowhere where it fits; code and a diagram too, a line of code
+  by itself and its number never (moonglass-322).
 - **A name that opens its thing is underlined as it is pointed at, with nothing behind it** (0198): a new kind goes in `src/styles/names.css` and
   `test/names.test.ts`; a line of an app's list that is a title says `named`. A button with a word of its own keeps its ground.
 - **Words that warn are in the look's red, and it can be read** (moonglass-233): `var(--mg-error)` and never a red of a part's own, 4.5 to one

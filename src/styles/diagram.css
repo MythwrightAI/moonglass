@@ -129,3 +129,15 @@
     padding: 0 12px;
   }
 }
+
+.mg-diagram-box[data-fade-left] {
+  mask-image: linear-gradient(90deg, transparent 0, #000 28px);
+}
+
+.mg-diagram-box[data-fade-right] {
+  mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent 100%);
+}
+
+.mg-diagram-box[data-fade-left][data-fade-right] {
+  mask-image: linear-gradient(90deg, transparent 0, #000 28px, #000 calc(100% - 28px), transparent 100%);
+}

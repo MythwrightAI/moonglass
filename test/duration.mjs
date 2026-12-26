@@ -10,12 +10,13 @@ function fixture() {
   stage.id = 'lengths';
   stage.style.cssText = 'position:fixed;inset:0;z-index:60;background:var(--mg-panel-solid);display:flex;flex-direction:column;color:var(--mg-text)';
   document.body.append(stage);
-  const rows = [{ title: 'Build', elapsed: 172.9 }, { title: 'Check', elapsed: 160 }, { title: 'Prepare', elapsed: 30 }];
+  const rows = [{ title: 'Build', delay: 2400, elapsed: 172.9 }, { title: 'Check', elapsed: 160 }, { title: 'Prepare', elapsed: 30 }];
   const listeners = new Set();
   window.writes = [];
   const source = {
     fields: [
       { id: 'title', name: 'Step', width: 140 },
+      { id: 'delay', name: 'Delay', kind: 'duration', editable: true, width: 180 },
       { id: 'elapsed', name: 'Elapsed', kind: 'duration', unit: 's', editable: true, width: 180 },
     ],
     count: () => rows.length,
@@ -46,6 +47,20 @@ try {
   const build = table.locator('.mg-row').filter({ hasText: 'Build' }).getByRole('gridcell').last();
   const input = table.locator('.mg-cell-input');
   const writes = () => page.evaluate(() => window.writes);
+  const delay = table.locator('.mg-row').filter({ hasText: 'Build' }).getByRole('gridcell').nth(1);
+  await delay.dblclick();
+  assert.equal(await input.inputValue(), '2.4s');
+  await input.press('End');
+  await input.press('Backspace');
+  await input.press('Enter');
+  await table.getByRole('alert').filter({ hasText: '2.4 what? Write 2.4s or 2.4ms.' }).waitFor();
+  assert.deepEqual(await writes(), []);
+  await input.fill('2.4s');
+  await input.press('Enter');
+  await input.waitFor({ state: 'detached' });
+  assert.equal(await delay.innerText(), '2.4s');
+  assert.deepEqual(await writes(), []);
+  console.log('Passed: deleting s asks which unit was meant and restoring it leaves 2400 milliseconds intact.');
   await build.dblclick();
   assert.equal(await input.inputValue(), '2m 53s');
   await input.press('Enter');
@@ -66,6 +81,13 @@ try {
   await input.press('Escape');
   assert.equal(await build.innerText(), '2m 30s');
   assert.deepEqual(await writes(), [150]);
+  await delay.click();
+  await page.keyboard.type('7');
+  await input.press('Enter');
+  await input.waitFor({ state: 'detached' });
+  assert.equal(await delay.innerText(), '7ms');
+  assert.deepEqual(await writes(), [150, 7]);
+  console.log('Passed: typing directly over 2.4s starts a fresh edit in milliseconds.');
   console.log('Passed: 172.9 seconds left untouched, 2m 30s saved as 150, sorted and summed to 5m 40s, invalid edit refused.');
   const pane = page.locator('.mg-view-pick[data-presence="shown"]');
   const choose = async (label, name) => {

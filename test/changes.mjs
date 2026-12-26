@@ -6,6 +6,7 @@
 //
 //   node test/changes.mjs [address] [--accept]   the address defaults to http://127.0.0.1:7791 (./serve first)
 
+import { cutBox } from './cutbox.mjs';
 import { readPng } from '../src/check/png.mjs';
 import { baselines } from '../src/check/baseline.mjs';
 import { launch, reporter, unreachable, waitForBadge } from '../src/check/browser.mjs';
@@ -136,6 +137,57 @@ try {
     said(strips[1].left > 0 && strips[2].left > strips[1].left && strips.every(({ pixels }) => Buffer.from(pixels).equals(Buffer.from(strips[0].pixels))),
       `${mode}: line number pixels stay fixed at ${strips.map(({ left }) => left).join(', ')} px across`);
   }
+
+  await page.click(`${code} .mg-code-bar [role="radio"]:has-text("Edit")`);
+  // Type in the middle of a long identifier, with the caret in the last 28 px.
+  await area.fill('a'.repeat(180));
+  await box.evaluate(el => el.style.width = '420px');
+  await frames();
+  const gap = () => box.evaluate(el => {
+    const ink = el.querySelector('.mg-code-text > span');
+    const range = document.createRange();
+    const walker = document.createTreeWalker(ink, NodeFilter.SHOW_TEXT);
+    let offset = el.querySelector('textarea').selectionEnd;
+    while (walker.nextNode() && offset > walker.currentNode.length) offset -= walker.currentNode.length;
+    range.setStart(walker.currentNode, offset);
+    range.collapse(true);
+    return el.getBoundingClientRect().left + el.clientLeft + el.clientWidth - range.getBoundingClientRect().left;
+  });
+  await area.evaluate(el => el.setSelectionRange(90, 90));
+  await box.evaluate((el, delta) => el.scrollLeft += delta, 14 - await gap());
+  await page.keyboard.type('x');
+  await frames();
+  const distance = await gap();
+  const masked = () => box.locator('.mg-code-text').first().evaluate(el => getComputedStyle(el).maskImage !== 'none');
+  await box.screenshot({ path: 'test/out/caret.png', caret: 'initial' });
+  said(distance >= 0 && distance < 28 && (await area.inputValue())[90] === 'x' && !await masked(),
+    `letters stay clear beside the caret ${distance}px from the right edge`);
+  await area.blur();
+  await frames();
+  said(await masked(), 'the fade returns when the editor loses focus');
+  await area.fill(['const description = station.name + station.location + station.status;'.repeat(3), 'return description;'].join('\n'));
+  await box.evaluate(el => el.style.width = '420px');
+  await cutBox(page, box, 'code', said, true);
+  await page.click(`${code} .mg-code-bar [role='radio']:has-text('Read')`);
+  await page.evaluate(() => document.documentElement.dataset.tier = 'flat');
+  await box.evaluate(el => el.style.width = '420px');
+  await cutBox(page, box, 'code', said, false);
+
+  // A match at the edge and a native selection must remain clear.
+  await box.evaluate(el => { el.style.width = '420px'; el.scrollLeft = 0; el.focus(); });
+  await page.keyboard.press('Control+f');
+  await page.locator(`${code} .mg-code-find-field`).fill('location');
+  await box.locator('mark').first().waitFor();
+  await frames();
+  const words = box.locator('.mg-code-text').first();
+  const clear = () => words.evaluate(el => getComputedStyle(el).maskImage === 'none');
+  said(await clear(), 'the fade gives way to a search match at the right edge');
+  await page.keyboard.press('Escape');
+  await frames();
+  said(!await clear(), 'the fade returns once the match is gone');
+  await words.evaluate(el => window.getSelection().selectAllChildren(el));
+  await frames();
+  said(await clear(), 'the selection stays clear up to the edge');
 
   const left = await unreachable(page);
   said(left.length === 0, `every command has keys (${left.join(', ') || 'none left'})`);

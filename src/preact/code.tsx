@@ -11,6 +11,8 @@ import { codeLines, columnOf, indented, lineStarts, matchesIn, matchesOnLine, ma
 import type { CodeToken } from '../core/highlight.ts';
 import { windowOf } from '../core/windowed.ts';
 import { languageLines, type CodeLanguage } from '../core/language.ts';
+import { useCutEdges } from './cutedges.ts';
+import { replaceText } from './textchange.ts';
 import { useCodeHelp } from './codehelp.tsx';
 import { IconButton } from './head.tsx';
 import { useRowHeight, useScale } from './scale.ts';
@@ -79,6 +81,39 @@ function Line({ tokens, marks }: { tokens: readonly CodeToken[]; marks: Readonly
   return <>{out}</>;
 }
 
+// Only the coloured ink is masked. The native caret and editable selection sit above it.
+// Read the visible rows together before writing, including tabs and wide glyphs at their actual widths.
+function fadeLines(box: HTMLElement, starts: readonly number[]) {
+  const left = box.hasAttribute('data-fade-left');
+  const right = box.hasAttribute('data-fade-right');
+  if (!left && !right) return;
+  const number = box.querySelector('.mg-code-num');
+  if (!number) return;
+  const start = number.getBoundingClientRect().right;
+  const end = box.getBoundingClientRect().left + box.clientLeft + box.clientWidth;
+  const area = box.querySelector<HTMLTextAreaElement>('.mg-code-area:focus');
+  const caret = area && area.selectionStart === area.selectionEnd ? placeOf(starts, area.selectionEnd).line : -1;
+  const selection = document.getSelection();
+  const rows = [...box.querySelectorAll<HTMLElement>('.mg-code-text')].map(text => {
+    const ink = text.firstElementChild!;
+    const rect = ink.getBoundingClientRect();
+    const selected = Number(text.dataset.line) === caret ||
+      (selection && !selection.isCollapsed && selection.containsNode(ink, true));
+    let before = left && rect.left < start && rect.right > start && !selected;
+    let after = right && rect.right > end && !selected;
+    for (const mark of ink.querySelectorAll('mark')) {
+      const hit = mark.getBoundingClientRect();
+      if (hit.left < start + 28 && hit.right > start) before = false;
+      if (hit.right > end - 28 && hit.left < end) after = false;
+    }
+    return { text, before, after };
+  });
+  for (const { text, before, after } of rows) {
+    text.toggleAttribute('data-before', before);
+    text.toggleAttribute('data-after', after);
+  }
+}
+
 const NONE: readonly CodeProblem[] = [];
 const UNMARKED: readonly CodeMark[] = [];
 
@@ -93,14 +128,17 @@ export function CodeView({ text: given, language, lang = '', label, editable = f
   const paged = look === 'page';
   // What is shown: the app's text, or what the person typed since.
   const [text, setText] = useState(given);
+  const [composing, setComposing] = useState(false);
   const last = useRef(given);
-  if (given !== last.current) {
+  if (!composing && given !== last.current) {
     last.current = given;
     if (given !== text) setText(given);
   }
   const room = Math.max(0, Math.floor(roomBelow));
   // What the box holds and draws: the text, with its room below (decision 0210).
   const held = useMemo(() => withRoom(text, room), [text, room]);
+  // Changing defaultValue can move a caret even before the first edit.
+  const initial = useRef(held);
   const prior = useRef<ReturnType<typeof languageLines> | undefined>(undefined);
   const lines = useMemo(() => {
     if (language) return languageLines(held, language, prior.current);
@@ -123,21 +161,36 @@ export function CodeView({ text: given, language, lang = '', label, editable = f
   // The room over the first line and under the last on a page, as Mythwright's editor keeps it.
   const pad = paged ? 4 : 0;
   const box = useRef<HTMLDivElement>(null);
+  useCutEdges(box);
+  const currentStarts = useRef(starts);
+  useLayoutEffect(() => {
+    currentStarts.current = starts;
+    fadeLines(box.current!, starts);
+  });
   const area = useRef<HTMLTextAreaElement>(null);
   const field = useRef<HTMLInputElement>(null);
   const [view, setView] = useState({ top: 0, height: language ? 0 : 400 });
   useLayoutEffect(() => {
     const el = box.current!;
+    const fade = () => fadeLines(el, currentStarts.current);
+    el.addEventListener('focusin', fade);
+    el.addEventListener('focusout', fade);
     const read = () => {
+      el.style.setProperty('--mg-code-width', `${el.clientWidth}px`);
+      fade();
       el.style.setProperty('--mg-code-left', `${el.scrollLeft}px`);
       setView((was) => (was.top === el.scrollTop && was.height === el.clientHeight ? was : { top: el.scrollTop, height: el.clientHeight }));
     };
     const watch = new ResizeObserver(read);
     watch.observe(el);
+    document.addEventListener('selectionchange', fade);
     el.addEventListener('scroll', read, { passive: true });
     read();
     return () => {
       watch.disconnect();
+      el.removeEventListener('focusin', fade);
+      el.removeEventListener('focusout', fade);
+      document.removeEventListener('selectionchange', fade);
       el.removeEventListener('scroll', read);
     };
   }, []);
@@ -150,8 +203,11 @@ export function CodeView({ text: given, language, lang = '', label, editable = f
   }, [finding]);
   // The app's text written into the box only when it is not what the box holds, so typing keeps its undo.
   useLayoutEffect(() => {
-    if (area.current && outOfRoom(area.current.value, room).text !== text) area.current.value = held;
-  }, [held, editable]);
+    // Taking the box away can leave a composition without a compositionend.
+    if (!editable && composing) setComposing(false);
+    if (!composing && area.current && box.current && outOfRoom(area.current.value, room).text !== text)
+      replaceText(area.current, held, box.current);
+  }, [held, editable, composing]);
 
   const digits = String(lines.rows.length).length;
   /** Brings an offset's line into sight, a third of the way down where it was out of sight. */
@@ -385,8 +441,8 @@ export function CodeView({ text: given, language, lang = '', label, editable = f
                 <span class="mg-code-num" aria-hidden="true">
                   {at + 1}
                 </span>
-                <span class="mg-code-text" aria-hidden={language && editable ? true : undefined}>
-                  <Line tokens={tokens} marks={marks} />
+                <span class="mg-code-text" data-line={at} aria-hidden={language && editable ? true : undefined}>
+                  <span><Line tokens={tokens} marks={marks} /></span>
                   {wrong.map((one, n) => {
                     const words = held.slice(start, end);
                     const [a, b] = problemSpan(words, one).map((at) => columnOf(words, at)) as [number, number];
@@ -397,7 +453,9 @@ export function CodeView({ text: given, language, lang = '', label, editable = f
             );
           })}
           {help.ruler}
-          {editable && <textarea {...help.events} ref={area} class="mg-code-area" aria-label={label} aria-invalid={problems.some((one) => (one.kind ?? 'error') === 'error') || undefined} aria-describedby={problems.length ? list.current : undefined} spellcheck={false} autocomplete="off" autocapitalize="off" wrap="off" defaultValue={held} onInput={typed} onBeforeInput={onBeforeInput} onKeyDown={onAreaKey} style={{ top: `${pad}px`, height: `${lines.rows.length * row}px`, lineHeight: `${row}px` }} />}
+          {editable && <textarea {...help.events} ref={area} class="mg-code-area" aria-label={label} aria-invalid={problems.some((one) => (one.kind ?? 'error') === 'error') || undefined} aria-describedby={problems.length ? list.current : undefined} spellcheck={false} autocomplete="off" autocapitalize="off" wrap="off" defaultValue={initial.current}
+            onCompositionStart={() => setComposing(true)} onCompositionEnd={() => setComposing(false)}
+            onInput={typed} onBeforeInput={onBeforeInput} onKeyDown={onAreaKey} style={{ top: `${pad}px`, height: `${lines.rows.length * row}px`, lineHeight: `${row}px` }} />}
         </div>
       </div>
       {help.help}

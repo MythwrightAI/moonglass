@@ -142,9 +142,11 @@ const realDay = (text: string) => {
 
 const milliseconds = { ms: 1, s: 1000, m: 60000, min: 60000, h: 3600000, d: 86400000 };
 
+const bareDuration = /^(?:\d+(?:\.\d+)?|\.\d+)$/;
+
 /** A bare number already uses the column's unit. Clocks count from the right, starting with seconds. */
 function readDuration(text: string, unit: Field['unit'] = 'ms'): number | null {
-  if (/^(?:\d+(?:\.\d+)?|\.\d+)$/.test(text)) return Number(text);
+  if (bareDuration.test(text)) return Number(text);
   if (text.includes(':')) {
     const clock = text.split(':').map((part) => part.trim());
     if (clock.length > 3 || !/^\d+$/.test(clock[0]!) || !clock.slice(1).every((part) => /^[0-5]?\d$/.test(part))) return null;
@@ -172,7 +174,15 @@ export function readCell(field: Field, written: string | boolean, previous?: Cel
   switch (field.kind) {
     case 'duration': {
       // A short display may have rounded away part of the original length.
-      if (typeof previous === 'number' && text === shownCell(field, previous)) return { ok: true, value: previous };
+      if (typeof previous === 'number') {
+        const shown = shownCell(field, previous);
+        if (text === shown) return { ok: true, value: previous };
+        const last = shown.match(/[a-z]+$/)?.[0];
+        const unit = field.unit ?? 'ms';
+        if (last && last !== (unit === 'min' ? 'm' : unit) && bareDuration.test(text)) {
+          return { ok: false, why: `${text} what? Write ${text}${last} or ${text}${unit}.` };
+        }
+      }
       const value = readDuration(text, field.unit);
       return value !== null && Number.isFinite(value)
         ? { ok: true, value }

@@ -82,10 +82,9 @@ function When({ field, value }: { field: Field; value: Cell | undefined }) {
 
 export const KIND_GLYPH: Record<string, string> = { text: 'kind-text', number: 'kind-number', duration: 'kind-duration', choice: 'kind-choice', checkbox: 'kind-checkbox', date: 'calendar', time: 'kind-time', link: 'out' };
 
-interface Editing {
-  row: number;
-  col: number;
+interface Editing extends CellAt {
   text: string;
+  fresh?: boolean;
 }
 
 /** The columns' template and width: the numbers where shown, each field, then what fills the width, + and a row's tools and menu. */
@@ -398,7 +397,7 @@ export function TableView(props: TableViewProps) {
     if (text === null) return false;
     choose(row, at);
     setSaid('');
-    setEditing({ row, col: at, text });
+    setEditing({ row, col: at, text, fresh: typed !== undefined });
     return true;
   };
 
@@ -418,7 +417,7 @@ export function TableView(props: TableViewProps) {
     if (!was || busy) return;
     const field = fields[was.col]!;
     const previous = valueAt(was.row, was.col);
-    const read = readCell(field, was.text, previous);
+    const read = readCell(field, was.text, was.fresh ? undefined : previous);
     if (!read.ok) {
       setSaid(read.why);
       if (how === 'stay') {

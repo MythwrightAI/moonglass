@@ -4,6 +4,22 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.347.0 (2026-12-26)
+
+- **Two writers in code and Markdown** (moonglass-320). When an app sends changed text to `CodeView` or
+  `MarkdownEditor`, the caret and selection follow the surrounding words and the box keeps its scroll position.
+  An insertion at the caret stays after it. Outside changes wait for input composition to finish and clear the
+  browser's undo history so Undo cannot remove another writer's words. Receiving your own typing back keeps undo.
+- **Words on a diagram's arrow can be read** (moonglass-326). `DiagramView` leaves room between two layers for the longest
+  words on an arrow there, so no box, no other words and no arrowhead lies under them. A diagram laid across with long words is
+  wider by this, and may be drawn smaller or scroll. One with no words on its arrows is laid out as it was, to the pixel.
+- **Code and diagrams say where they are cut** (moonglass-322). A line of `CodeView` longer than its box, and a diagram wider than
+  its column, fade at the edge they go on past, as a row of tabs does. The line numbers never fade, nor do words that are chosen or
+  found by a search, nor the line the caret is in.
+- **A duration whose unit was deleted is asked about** (moonglass-327). A cell or filter opened on `2.4s` and left as `2.4` is
+  not saved as 2.4 milliseconds: "2.4 what? Write 2.4s or 2.4ms." A bare number is taken as before where the cell showed the
+  column's own unit, and where a person starts the cell by typing.
+
 ## 0.346.0 (2026-12-26)
 
 - **Upgrade notes for apps** (moonglass-250 and moonglass-257). Run `node scripts/update.mjs <app>` to see

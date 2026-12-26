@@ -15,6 +15,7 @@ import type { LineKindOffer } from './composertools.tsx';
 import { ToolRow, toolOfPress } from './composertools.tsx';
 import type { ProseProps } from './prose.tsx';
 import { Prose } from './prose.tsx';
+import { replaceText } from './textchange.ts';
 import { Segmented } from './tabstrip.tsx';
 
 export type WrittenView = 'write' | 'both' | 'read';
@@ -63,6 +64,7 @@ const NARROW = 640;
 export function MarkdownEditor({ label, value, onChange, said, view: given, onView, groups = GROUPS, kinds = KINDS, prose, height = 360, placeholder, spellcheck = false }: MarkdownEditorProps) {
   const box = useRef<HTMLDivElement>(null);
   const area = useRef<HTMLTextAreaElement>(null);
+  const [composing, setComposing] = useState(false);
   const [own, setOwn] = useState<WrittenView>(given ?? 'write');
   const view = given && onView ? given : own;
   const [kind, setKind] = useState('text');
@@ -79,6 +81,19 @@ export function MarkdownEditor({ label, value, onChange, said, view: given, onVi
   }, []);
 
   const look = () => area.current && setKind(lineKindAt(area.current.value, area.current.selectionStart));
+  // A new box opens at the end. A removed box may never send compositionend.
+  useLayoutEffect(() => {
+    if (area.current) area.current.value = value;
+    else setComposing(false);
+  }, [view === 'read']);
+
+  useLayoutEffect(() => {
+    if (!composing && area.current && area.current.value !== value) {
+      replaceText(area.current, value);
+      look();
+    }
+  });
+
   /** Puts what a tool or a key made into the box as one edit, the least part it changed, so that undo takes it back at once. */
   const put = (made: Written) => {
     const field = area.current!;
@@ -140,7 +155,8 @@ export function MarkdownEditor({ label, value, onChange, said, view: given, onVi
             ref={area}
             class="mg-mdedit-words"
             aria-label={`${label}, in Markdown`}
-            value={value}
+            onCompositionStart={() => setComposing(true)}
+            onCompositionEnd={() => setComposing(false)}
             readOnly={!onChange}
             placeholder={placeholder}
             spellcheck={spellcheck}
