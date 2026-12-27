@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """The gate: what every change passes before it is called done.
 
-  ./check          every gate
-  ./check --fast   only the gates that build nothing: the ledger, sizes, the budget and the version
+  ./check               every gate
+  ./check --fast        only the gates that build nothing: the ledger, sizes, the budget and the version
+  ./check --no-desktop  every gate but the desktop window's, which leaves over 1 GB in desktop/target
 
 Python's standard library, git, node, and the TypeScript compiler from this repository's own node_modules, declared
 in package.json and locked (MOONGLASS_NODE_MODULES names another). Each gate prints one line, with what is wrong under it when it fails, and
@@ -315,6 +316,7 @@ def window(_: list[str]) -> tuple[str, list[str]]:
 
 def main() -> int:
     fast = "--fast" in sys.argv[1:]
+    desktop = "--no-desktop" not in sys.argv[1:]
     gates = [ledger, sizes, budget, version]
     if not fast:
         tests = sorted(str(path.relative_to(ROOT)) for path in (ROOT / "test").glob("*.test.ts"))
@@ -326,8 +328,9 @@ def main() -> int:
             run("notes", ["node", "scripts/update.mjs", "--kept"], ".bin/tsc", "kept lines"),
             run("options", ["node", "scripts/options.mjs", "--check"], ".bin/tsc", "answered"),
             run("old app", ["node", "scripts/oldapp.mjs"], ".bin/tsc"),
-            window,
         ]
+        if desktop:
+            gates.append(window)
     began = time.monotonic()
     kept = files()
     failed = []
@@ -344,7 +347,7 @@ def main() -> int:
     if failed:
         print(f"check failed in {took:.0f} s: {', '.join(failed)}")
         return 1
-    print(f"check passed in {took:.0f} s: {names}")
+    print(f"check passed in {took:.0f} s: {names}" + ("" if fast or desktop else "; the desktop window was left out"))
     return 0
 
 

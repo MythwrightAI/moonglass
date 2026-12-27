@@ -8,8 +8,9 @@ How to work on this repository. It holds itself to the discipline Mythwright hol
 ## The gate
 
 ```sh
-./check          # every gate; it passes before work is called done
-./check --fast   # the gates that build nothing
+./check               # every gate; it passes before work is called done
+./check --fast        # the gates that build nothing
+./check --no-desktop  # every gate but the window's, for a copy whose card leaves desktop/ alone
 ```
 
 Python's standard library, git and node, with TypeScript from the repository's own `node_modules` as the README says.
@@ -901,6 +902,8 @@ never a deletion.
   declared in `package.json` at one version each, locked in `package-lock.json`, read from `./node_modules`, which
   `npm ci` fills where downloading is allowed and `node scripts/fill-node-modules.mjs <folder>` fills by copying from a
   `node_modules` that holds them. Nothing reaches another repository's `node_modules` (`test/ownmodules.test.ts`).
+- **A check copy builds the desktop window only when its card touches `desktop/`**: otherwise `./check --no-desktop`. A build leaves over
+  1 GB in the copy, so where one is needed, that copy's `desktop/target` is removed as the check ends, and nothing else of the copy.
 - No CI of GitHub's: pipelines are run through Mythwright's own events.
 - Written as if public: nothing personal in a commit or a file. Keys go in `~/.config`, never here.
 - Ideas are ported from Mythwright's client and Argo (read only) as contracts, without their history.
