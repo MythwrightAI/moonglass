@@ -193,6 +193,10 @@ export function Board({ source, readOnly, label, face, names = {}, onOpen, onRef
     return null;
   };
 
+  // The card Tab reaches: the chosen one where it is shown, else the first shown. It is drawn wherever its column stands,
+  // so a board that shows any card always has one to reach, and the keyboard stays on it as it is scrolled out of sight.
+  const reached = spotOf(picked) ? picked : (shown.find((cards) => cards.length)?.[0]?.id ?? null);
+
   // A move: shown at once, asked of the source; refused, the card goes back and the sentence is said.
   const move = (id: string, to: Spot) => {
     if (locked || !('move' in source)) return;
@@ -422,6 +426,11 @@ export function Board({ source, readOnly, label, face, names = {}, onOpen, onRef
         const room = drag ? heightOf(drag.id) + gap : 0;
         const over = column.limit !== undefined && cards.length > column.limit;
         const dropping = drag?.to && drag.to.column === c ? drag.to.index : null;
+        // The cards in sight, and the one Tab reaches where it stands before or after them, in the column's order.
+        const drawnAt = cards.slice(window.first, window.last).map((_, k) => window.first + k);
+        const apart = cards.findIndex((one) => one.id === reached);
+        if (apart >= 0 && apart < window.first) drawnAt.unshift(apart);
+        else if (apart >= window.last) drawnAt.push(apart);
         return (
           <section key={column.id} class={cls('mg-board-column', names.column)} data-column-id={column.id} aria-label={column.name}>
             <header class={cls('mg-board-head', names.head)}>
@@ -446,8 +455,8 @@ export function Board({ source, readOnly, label, face, names = {}, onOpen, onRef
             >
               {(shows[c]!.shows === 'reading' || firstSaying[c]) && <ListStanding label={label} shows={shows[c]!} silent={!firstSaying[c]} shape="cards" gap={gap} count={3} tall={CARD_HEIGHT} again={again} />}
               <div class="mg-board-space" style={{ height: `${stack.height + (dropping !== null ? room : 0)}px` }}>
-                {cards.slice(window.first, window.last).map((card, k) => {
-                  const index = window.first + k;
+                {drawnAt.map((index) => {
+                  const card = cards[index]!;
                   const waiting = waitingOn(card, byId, columns);
                   const chosen = card.id === picked;
                   return (
@@ -455,7 +464,7 @@ export function Board({ source, readOnly, label, face, names = {}, onOpen, onRef
                       key={card.id}
                       class={cls(`mg-board-card${chosen ? ' is-picked' : ''}${drag?.id === card.id ? ' is-dragged' : ''}`, [names.card, chosen ? names.picked : ''].filter(Boolean).join(' ') || undefined)}
                       role="listitem"
-                      tabIndex={chosen || (!picked && c === counts.findIndex(Boolean) && index === 0) ? 0 : -1}
+                      tabIndex={card.id === reached ? 0 : -1}
                       data-card={card.id}
                       aria-label={`${card.title}${card.assignee ? `, ${card.assignee}` : ''}${waiting.length ? `, waits on ${waiting.length}` : ''}`}
                       ref={measure(card.id)}

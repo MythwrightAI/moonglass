@@ -26,6 +26,7 @@ export async function pressedWhereItStands(browser, address, said) {
         parent.appendChild(document.createElement('input')).id = 'before';
         host = parent.appendChild(document.createElement('div'));
         host.id = 'pressed';
+        parent.appendChild(document.createElement('input')).id = 'after';
       }
       preact.render(null, host);
       host.style.cssText = 'width:400px;height:330px';
@@ -46,7 +47,13 @@ export async function pressedWhereItStands(browser, address, said) {
       const face = fit === 'face'
         ? (card) => jsx.jsxs('div', { style: { height: `${60 + (card.n % 5) * 30}px` }, children: [jsx.jsx('div', { style: { height: '20px' }, children: card.id }), jsx.jsx('span', { 'data-card-title': '', children: card.title })] })
         : undefined;
-      preact.render(jsx.jsx(kit.Board, { source, label: 'Pressed', fit, face, readOnly, onOpen: (card) => window.opened.push(card.id) }), host);
+      const draw = (query) => preact.render(jsx.jsx(kit.Board, { source, label: 'Pressed', fit, face, readOnly, query, onOpen: (card) => window.opened.push(card.id) }), host);
+      window.search = draw;
+      window.sourceRemoves = (id) => {
+        cards = cards.filter((one) => one.id !== id);
+        heard();
+      };
+      draw('');
     }, { fit, readOnly });
     await page.mouse.move(1400, 850);
     await still();
@@ -249,6 +256,111 @@ export async function pressedWhereItStands(browser, address, said) {
   await still();
   const after = [await sight('A3'), (await at()).top];
   said(tabbed[0] === 'cut' && after[0] === 'whole', `Tab to a card cut at the foot brings it whole into sight (${tabbed.join(' ')} → ${after.join(' ')})`);
+
+  // A board that shows any card has one that Tab reaches, and that card is drawn wherever the column stands.
+  const keys = () => page.evaluate(() => document.activeElement?.dataset.card ?? null);
+  const drawn = (column = 'A') => page.locator(`${list(column)} .mg-board-card`).evaluateAll((cards) => cards.map((one) => Number(one.dataset.card.slice(1))));
+  // Cards drawn that do not stand next to any other: those kept apart from the ones in sight.
+  const apart = (at) => at.filter((n) => !at.includes(n - 1) && !at.includes(n + 1)).length;
+  const inOrder = (at) => at.every((n, i) => i === 0 || n > at[i - 1]);
+  const wheel = async (by) => {
+    const room = await page.locator(list('A')).boundingBox();
+    await page.mouse.move(room.x + 30, room.y + 60);
+    await page.mouse.wheel(0, by);
+    await still();
+  };
+  // Keys from outside the board until a card has the keyboard, or the board is left behind.
+  const tabTo = async (from = '#before', key = 'Tab') => {
+    await page.locator(from).focus();
+    for (let i = 0; i < 12; i += 1) {
+      await page.keyboard.press(key);
+      const got = await keys();
+      if (got) return got;
+    }
+    return null;
+  };
+  // The cards the board itself offers to Tab. What a browser reaches besides, out of a scroller it has focused, is not asked.
+  const stops = () => page.locator('#pressed .mg-board-card[tabindex="0"]').evaluateAll((cards) => cards.map((one) => one.dataset.card).join());
+  const tabOff = async () => {
+    for (let i = 0; i < 12 && (await page.evaluate(() => Boolean(document.activeElement.closest('#pressed')))); i += 1) await page.keyboard.press('Tab');
+  };
+  // A card pressed, and the column wheeled until it is out of sight and past the cards drawn round those in sight.
+  const leftBehind = async (options) => {
+    await mount(options);
+    await press('A2', { beside: true });
+    await wheel(1400);
+    return (await at()).top;
+  };
+
+  for (const fit of ['fixed', 'face']) {
+    for (const readOnly of [false, true]) {
+      const on = `${fit}${readOnly ? ', read only' : ''}`;
+      const wheeled = await leftBehind({ fit, readOnly });
+      const kept = [await keys(), await sight('A2'), (await at()).top];
+      const far = await drawn();
+      said(kept[0] === 'A2' && kept[1] === 'gone' && kept[2] === wheeled && wheeled > 1000 && !far.includes(3) && far[0] === 2 && apart(far) === 1 && inOrder(far),
+        `${on}: a card wheeled out of sight keeps the keyboard, one card more drawn, the column left where it was wheeled (${kept.join(' ')}, drawn ${far.join()})`);
+      // Its element is the same one out of sight and back.
+      await wheel(-3000);
+      await page.evaluate((which) => { const el = document.querySelector(which); if (el) el.kept = true; }, card('A2'));
+      await wheel(1400);
+      await wheel(-3000);
+      const same2 = [await keys(), await page.evaluate((which) => document.querySelector(which)?.kept === true, card('A2'))];
+      said(same2[0] === 'A2' && same2[1], `${on}: it is the same element out of sight and back, still with the keyboard (${same2.join(' ')})`);
+
+      for (const [key, next] of [['ArrowDown', 'A3'], ['ArrowUp', 'A1']]) {
+        await leftBehind({ fit, readOnly });
+        await page.keyboard.press(key);
+        await still();
+        const got = [await keys(), await sight(next)];
+        said(got[0] === next && got[1] === 'whole', `${on}: then ${key} goes on to ${next}, whole in sight (${got.join(' ')})`);
+      }
+      const before = await leftBehind({ fit, readOnly });
+      await page.keyboard.press('Enter');
+      await still();
+      const entered = [(await page.evaluate(() => window.opened.splice(0))).join(), (await at()).top];
+      said(entered[0] === 'A2' && entered[1] === before, `${on}: then Enter opens the chosen card and scrolls nothing (${entered.join(' ')})`);
+
+      // Below the cards in sight, as above them.
+      await mount({ fit, readOnly });
+      await press('A0', { beside: true });
+      await page.keyboard.press('End');
+      await still();
+      await wheel(-9000);
+      const below = [await keys(), await sight('A39'), (await at()).top];
+      const under = await drawn();
+      await page.keyboard.press('ArrowUp');
+      await still();
+      const up = [await keys(), await sight('A38')];
+      said(below[0] === 'A39' && below[1] === 'gone' && below[2] === 0 && under.at(-1) === 39 && apart(under) === 1 && inOrder(under) && up.join() === 'A38,whole',
+        `${on}: a chosen card left below keeps the keyboard, and ↑ goes on from it (${below.join(' ')}, then ${up.join(' ')})`);
+
+      await leftBehind({ fit, readOnly });
+      await tabOff();
+      const off = await keys();
+      const offered = await stops();
+      const again = await tabTo('#after', 'Shift+Tab');
+      said(off === null && offered === 'A2' && again === 'A2', `${on}: off the board with Tab and back with Shift+Tab, the chosen card has the keyboard (${offered} ${again})`);
+
+      await mount({ fit, readOnly });
+      await wheel(1400);
+      const none = await drawn();
+      const reached = [await stops(), await tabTo()];
+      said(none[0] === 0 && apart(none) === 1 && inOrder(none) && reached.join() === 'A0,A0', `${on}: nothing chosen and the first column wheeled down, Tab reaches its first card (${reached.join(' ')})`);
+    }
+    await mount({ fit });
+    await press('A2', { beside: true });
+    await page.evaluate(() => window.search('B1'));
+    await still();
+    const hidden = [await stops(), await tabTo()];
+    said(hidden.join() === 'B1,B1', `${fit}: a chosen card hidden by the search, the first card shown is the one Tab reaches (${hidden.join(' ')})`);
+    await mount({ fit });
+    await press('A2', { beside: true });
+    await page.evaluate(() => window.sourceRemoves('A2'));
+    await still();
+    const taken = [await stops(), await tabTo()];
+    said(taken.join() === 'A0,A0', `${fit}: a chosen card taken away by the app, Tab reaches a card (${taken.join(' ')})`);
+  }
 
   said(errors.length === 0, `the page of its own threw nothing${errors.length ? `: ${errors.join(' | ')}` : ''}`);
   await page.close();

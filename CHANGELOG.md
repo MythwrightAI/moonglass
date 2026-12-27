@@ -8,8 +8,9 @@ checked with, and its own check says when the moon glass beside it is another.
 
 - A card on a board opens at the first press, also where it was cut at the foot, the top or the side of its column. A
   pressed card is no longer brought whole into sight, and the wheel and a finger scroll on past it. The arrow keys, Home
-  and End bring their card whole into sight, also on a read-only board with cards as tall as their faces. An app has
-  nothing to change.
+  and End bring their card whole into sight, also on a read-only board with cards as tall as their faces. A board that
+  shows any card now always has one that Tab reaches, and keeps it drawn when you scroll away, so the keyboard stays on
+  it. An app has nothing to change.
 
 ## 0.400.0 (2026-12-27)
 
