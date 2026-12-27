@@ -108,7 +108,7 @@ export interface PagerAsk<T> {
 /** Things read a page at a time, of any kind: rows for `pagedSource`, a view's rows and bands for `pagedView`. */
 export interface Pager<T> {
   /** The thing at `index` where its page is here; its page is asked for where not. */
-  get(index: number): T | undefined;
+  get(index: number, low?: number, high?: number): T | undefined;
   loading(index: number): boolean;
   failed(index: number): string | null;
   listen(heard: () => void): () => void;
@@ -118,7 +118,7 @@ export interface Pager<T> {
   settled(): Promise<void>;
 }
 
-export function pager<T>(ask: PagerAsk<T>): Pager<T> {
+export function pager<T>(ask: PagerAsk<T>): Pager<T> & { retry(): void } {
   const page = Math.max(1, ask.page ?? 100);
   const cache = new PageCache<T>(Math.max(2, ask.keep ?? 60));
   const now = ask.now ?? (() => Date.now());
@@ -130,12 +130,19 @@ export function pager<T>(ask: PagerAsk<T>): Pager<T> {
   let round = 0;
   const tell = () => heard.forEach((one) => one());
 
-  const want = (p: number) => {
+  // Partial blocks have separate cache entries. Remember the last block containing
+  // each row so metadata reads never start a wider request.
+  const parts = new Map<number, { from: number; to: number }>();
+  const partAt = (index: number) => {
+    for (const [id, part] of parts) if (index >= part.from && index < part.to && (cache.has(id) || fetching.has(id) || failures.has(id))) return id;
+    return Math.floor(index / page);
+  };
+  let serial = 0;
+  const want = (p: number, from: number, to: number) => {
     if (cache.has(p) || fetching.has(p)) return;
     const failed = failures.get(p);
     if (failed && now() - failed.at < retryAfter) return;
-    const from = p * page;
-    const to = Math.min(ask.count(), from + page);
+
     if (to <= from) return;
     const asked = round;
     const job = ask
@@ -161,17 +168,35 @@ export function pager<T>(ask: PagerAsk<T>): Pager<T> {
   };
 
   return {
-    get(index) {
-      const p = Math.floor(index / page);
-      const kept = cache.get(p);
-      if (!kept) {
-        want(p);
-        return undefined;
-      }
-      return kept[index - p * page];
+    retry() {
+      failures.clear();
+      tell();
     },
-    loading: (index) => !cache.has(Math.floor(index / page)) && !failures.has(Math.floor(index / page)),
-    failed: (index) => (cache.has(Math.floor(index / page)) ? null : (failures.get(Math.floor(index / page))?.why ?? null)),
+    get(index, low = 0, high = Infinity) {
+      let p = partAt(index);
+      const kept = cache.get(p);
+      if (kept) return kept[index - (parts.get(p)?.from ?? p * page)];
+      if (p < 0) {
+        const part = parts.get(p)!;
+        if (part.from >= low && part.to <= high) {
+          want(p, part.from, part.to);
+          return undefined;
+        }
+      }
+      p = Math.floor(index / page);
+      const end = Math.min(ask.count(), (p+1)*page);
+      const from = Math.max(low, p * page);
+      const to = Math.min(high, end);
+      if (from !== p * page || to !== end) {
+        for (const id of parts.keys()) if (!cache.has(id) && !fetching.has(id) && !failures.has(id)) parts.delete(id);
+        p = --serial;
+        parts.set(p, { from, to });
+      }
+      want(p, from, to);
+      return undefined;
+    },
+    loading: (index) => !cache.has(partAt(index)) && !failures.has(partAt(index)),
+    failed: (index) => (cache.has(partAt(index)) ? null : (failures.get(partAt(index))?.why ?? null)),
     listen(one) {
       heard.add(one);
       return () => void heard.delete(one);
@@ -179,6 +204,7 @@ export function pager<T>(ask: PagerAsk<T>): Pager<T> {
     tell,
     refresh() {
       round += 1;
+      parts.clear();
       cache.clear();
       fetching.clear();
       failures.clear();
@@ -201,6 +227,8 @@ export function pagedSource(ask: PagedAsk): PagedSource {
       for (let i = from; i < end; i += 1) out.push(rows.get(i) ?? {});
       return out;
     },
+    readWithin: (from,to,low,high) => Array.from({length:to-from}, (_,i) => rows.get(from+i,low,high) ?? {}),
+    retryRows: rows.retry,
     loading: rows.loading,
     failed: rows.failed,
     listen: rows.listen,

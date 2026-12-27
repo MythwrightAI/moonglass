@@ -254,3 +254,4 @@ that exists, and this index to every entry with its status and date.
 | [0212](0212-scene.md) | A stage of keyed marks | proposed | 2026-12-19 |
 | [0213](0213-command-lists.md) | List commands where the app has what they need | proposed | 2026-12-26 |
 | [0214](0214-going.md) | A removal warning lasts through the last day | proposed | 2026-12-26 |
+| [0215](0215-numbered-pages.md) | Optional numbered pages for tables | proposed | 2026-12-26 |

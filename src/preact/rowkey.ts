@@ -23,8 +23,9 @@ export function tellUnkeyed(label: string): void {
 export function keysNow(source: Pick<TableSource, 'count' | 'read' | 'bandAt' | 'loading' | 'failed'>, rowKey: RowKey | undefined): KeyOf | undefined {
   if (!rowKey) return undefined;
   return (index) => {
-    if (index < 0 || index >= source.count() || source.bandAt?.(index)) return undefined;
+    if (index < 0 || index >= source.count()) return undefined;
     if (source.loading?.(index) || source.failed?.(index)) return null;
+    if (source.bandAt?.(index)) return undefined;
     const row = source.read(index, index + 1)[0];
     return row ? rowKey(row, index) : undefined;
   };

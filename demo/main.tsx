@@ -330,7 +330,7 @@ const ORDER_VIEWS: View[] = [
   { id: 'cards', name: 'Cards', shared: false, layout: 'gallery', title: 'order', group: 'model', colours: ORDER_COLOURS },
   { id: 'due', name: 'Due', shared: false, layout: 'calendar', date: 'due', title: 'order', colours: ORDER_COLOURS },
 ];
-app.views.add({ id: 'orders', title: 'Orders', glyph: 'orders', home: 'main', body: { kind: 'custom', component: () => <TableViews app={app} source={orders} label="Orders" rowKey={(row) => String(row.order)} called={['order', 'orders']} views={ORDER_VIEWS} table={{ cards: 560 }} today={new URLSearchParams(location.search).get('today') ?? '2026-12-13'} onOpen={(row) => app.toasts.add(`${row.order}: ${row.model}, ${row.state}`)} /> } });
+app.views.add({ id: 'orders', title: 'Orders', glyph: 'orders', home: 'main', body: { kind: 'custom', component: () => <TableViews app={app} source={orders} pages={new URLSearchParams(location.search).has("pages")} label="Orders" rowKey={(row) => String(row.order)} called={['order', 'orders']} views={ORDER_VIEWS} table={{ cards: 560 }} today={new URLSearchParams(location.search).get('today') ?? '2026-12-13'} onOpen={(row) => app.toasts.add(`${row.order}: ${row.model}, ${row.state}`)} /> } });
 // What may be done with orders chosen (decision 0034): shipped, or put on hold, which a shipped order refuses.
 app.rowActions.add({ id: 'orders.ship', name: 'Mark shipped', tables: ['Orders'], run: (_rows, at) => changeOrders(at, { state: 'Shipped' }) });
 app.rowActions.add({
@@ -386,7 +386,7 @@ const madeElsewhere = () => {
 app.commands.add({ id: 'ledger.elsewhere', name: 'Make or remove a Ledger view as another person would', paletteOnly: true, run: madeElsewhere });
 function LedgerViews() {
   useHeard((heard) => (ledgerHeard.add(heard), () => void ledgerHeard.delete(heard)));
-  return <TableViews app={app} source={ledger} label="Ledger views" views={ledgerViews} onOpen={(row) => app.toasts.add(`${row.entry}: ${row.part}, ${row.supplier}`)} />;
+  return <TableViews app={app} source={ledger} pages={new URLSearchParams(location.search).has("pages")} label="Ledger views" views={ledgerViews} onOpen={(row) => app.toasts.add(`${row.entry}: ${row.part}, ${row.supplier}`)} />;
 }
 app.views.add({ id: 'ledgerviews', title: 'Ledger views', glyph: 'log', home: 'main', body: { kind: 'custom', component: () => <LedgerViews /> } });
 app.views.add({ id: 'ledger', title: 'Ledger', glyph: 'log', home: 'main', body: { kind: 'table', source: ledger } });

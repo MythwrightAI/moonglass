@@ -9,9 +9,9 @@ import { useState } from 'preact/hooks';
 import type { MoonGlass } from '../core/app.ts';
 import { ask } from '../core/cells.ts';
 import type { Called, Picked } from '../core/picking.ts';
-import { actionsFor, NOTHING_PICKED, pickedRows, pickedSaid, placed } from '../core/picking.ts';
+import { bulkRows, actionsFor, NOTHING_PICKED, pickedRows, pickedSaid, placed } from '../core/picking.ts';
 import { tooltip } from '../core/tooltip.ts';
-import type { Row, TableSource } from '../core/windowed.ts';
+import type { TableSource } from '../core/windowed.ts';
 import { Glyph } from './glyphs.tsx';
 import { Presence } from './presence.tsx';
 import type { RowKey } from './rowkey.ts';
@@ -23,6 +23,7 @@ export interface BulkBarProps {
   /** The table's label: the actions offered are those for it. */
   table: string;
   source: TableSource & { sourceAt?(index: number): number | null };
+  elsewhere?: string;
   picked: Picked;
   onPick: (next: Picked) => void;
   /** What a row is known by, as the table's: the rows chosen are then the same ones as others come and go. */
@@ -35,12 +36,12 @@ export interface BulkBarProps {
  * The bar of what may be done with the rows chosen in a table, and how many they are.
  * @also select many rows, batch actions
  */
-export function BulkBar({ app, table, source, picked, onPick, rowKey, called }: BulkBarProps) {
+export function BulkBar({ elsewhere, app, table, source, picked, onPick, rowKey, called }: BulkBarProps) {
   useHeard((heard) => app.rowActions.listen(heard));
   const [busy, setBusy] = useState<string | null>(null);
   const now = () => {
     const at = pickedRows(placed(picked, source.count(), keysNow(source, rowKey)), source.count());
-    return { at, rows: at.map((index): Row => source.read(index, index + 1)[0] ?? {}) };
+    return { at, rows: bulkRows(source, at) };
   };
   const { at, rows } = now();
   const offered = at.length ? actionsFor(app.rowActions.list(), table, rows) : [];
@@ -61,7 +62,7 @@ export function BulkBar({ app, table, source, picked, onPick, rowKey, called }: 
   return (
     <Presence show={at.length > 0} kind="slide-up">
       <div class="mg-bulk" role="toolbar" aria-label={`${pickedSaid(at.length, called)} in ${table}`} aria-busy={busy !== null || undefined}>
-        <span class="mg-bulk-said">{pickedSaid(at.length, called)}</span>
+        <span class="mg-bulk-said">{pickedSaid(at.length, called)}{elsewhere && ', ' + elsewhere}</span>
         {offered.map((one) => (
           <button key={one.id} type="button" class={`mg-bulk-action${one.danger ? ' mg-danger' : ''}`} disabled={busy !== null} onClick={() => void run(one.id)}>
             {one.name}

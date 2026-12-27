@@ -137,6 +137,8 @@ export interface TableLookProps extends TableLook {
 }
 
 export interface TableProps {
+  pages?: import('../core/tablepages.ts').Pages;
+  pageView?: import('./pager.tsx').PageView;
   source: TableSource;
   label: string;
   /** Told the row chosen, by a click or the keys (the New row is the row after the last). */

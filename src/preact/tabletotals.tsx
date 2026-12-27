@@ -12,9 +12,9 @@ export interface ColumnTotal {
   said: string;
 }
 
-export function TableTotals({ fields, numbers, after, of, held = 0 }: { fields: readonly Field[]; numbers: boolean; after: number; of: (field: Field) => ColumnTotal | null; held?: number }) {
+export function TableTotals({ all, fields, numbers, after, of, held = 0 }: { all?: string; fields: readonly Field[]; numbers: boolean; after: number; of: (field: Field) => ColumnTotal | null; held?: number }) {
   return (
-    <div class="mg-table-totals" role="row" aria-label="Totals">
+    <div class="mg-table-totals" role="row" aria-label={all ?? "Totals"}>
       {numbers && <div class="mg-cell mg-frozen" role="rowheader" aria-label="Totals" />}
       {fields.map((field, column) => {
         const total = of(field);
@@ -22,7 +22,7 @@ export function TableTotals({ fields, numbers, after, of, held = 0 }: { fields: 
           <div key={field.id} class={`mg-cell mg-total${field.kind === 'number' ? ' mg-number' : ''}${heldClass(column, held)}`} style={heldAt(column, held)} role="gridcell" data-total={total ? field.id : undefined} {...(total ? tooltip(`${total.name} of ${field.name}: ${total.said}`) : {})}>
             {total && (
               <>
-                <span class="mg-total-name">{total.name}</span> <span class="mg-total-said">{total.said}</span>
+                <span class="mg-total-name">{all && all + ' · '}{total.name}</span> <span class="mg-total-said">{total.said}</span>
               </>
             )}
           </div>

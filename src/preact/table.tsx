@@ -57,14 +57,8 @@ const NUMBER = 64;
 const PICKS = 26;
 /** A row of two lines before one is measured: two lines of words, the room between and round them. */
 const TWO_LINES = 55;
-/** The column of + at the end of a table whose columns fill its width. */
-const ADD = 40;
-/** The column of a row's menu at its end. */
-const MENU = 36;
-/** Each of a row's icon buttons at its end, and the room round them (gap 59). */
-const TOOL = 28;
-const TOOLS_ROOM = 8;
-
+import { MENU, toolsWidth, columnsOf, besidesOf, widthOf, type Laid } from './tablewidth.ts';
+import { useTurns } from './pager.tsx';
 /** The room between cards, where a narrow table draws each row as one (gap 56). */
 const CARD_GAP = 8;
 
@@ -87,24 +81,6 @@ interface Editing extends CellAt {
   fresh?: boolean;
 }
 
-/** The columns' template and width: the numbers where shown, each field, then what fills the width, + and a row's tools and menu. */
-interface Laid {
-  number: number;
-  fill: boolean;
-  add: boolean;
-  tools: number;
-  menu: boolean;
-  /** The tools and menu held at the right edge, under a head of their own (gap 68). */
-  pinned: boolean;
-}
-const toolsWidth = (laid: Laid) => (laid.tools ? laid.tools * TOOL + TOOLS_ROOM : 0);
-const columnsOf = (widths: readonly number[], laid: Laid) =>
-  [laid.number ? `${laid.number}px` : '', ...widths.map((one) => `${one}px`), laid.fill ? 'minmax(0, 1fr)' : '', laid.add ? `${ADD}px` : '', laid.tools ? `${toolsWidth(laid)}px` : '', laid.menu ? `${MENU}px` : ''].filter(Boolean).join(' ');
-const besidesOf = (laid: Laid) => laid.number + (laid.add ? ADD : 0) + toolsWidth(laid) + (laid.menu ? MENU : 0);
-const widthOf = (widths: readonly number[], laid: Laid) => {
-  const px = besidesOf(laid) + widths.reduce((a, b) => a + b, 0);
-  return laid.fill ? `max(100%, ${px}px)` : `${px}px`;
-};
 /** A cell's words, cut with three dots where the column is narrower than they are. */
 const wordsOf = (said: string) => (said ? <span class="mg-cell-words">{said}</span> : '');
 const idOf = (label: string) => label.replace(/[^A-Za-z0-9_-]/g, '-');
@@ -118,7 +94,7 @@ const idOf = (label: string) => label.replace(/[^A-Za-z0-9_-]/g, '-');
  * @not its rows are not put in order by dragging: that is the app's.
  */
 export function TableView(props: TableViewProps) {
-  const { source, label, onChoose, chosen: asked, follow = false, onWidths, app, headMenu, headPress, onOpen, rowKey } = props;
+  const { label, onChoose, chosen: requested, follow = false, onWidths, app, headMenu, headPress, onOpen, rowKey } = props;
   const { onAddField, foot, totals, cell: drawCell, headIcon, rowMenu, rowMenuContext, rowTools = [], bandCount, sub, subTone, bandRows, cards, toolsPinned, openButton, openRow: openKey = null, under: rowUnder, underLead } = props;
   // Narrower than the app says, each row is a card (gap 56): no numbers, nothing to fill the width or add a field.
   const [boxWidth, setBoxWidth] = useState(Number.POSITIVE_INFINITY);
@@ -136,8 +112,13 @@ export function TableView(props: TableViewProps) {
   const tags = props.tags ?? base.tags;
   const laid: Laid = { number: numbers ? NUMBER : boxed ? PICKS : 0, fill, add: fill && Boolean(onAddField), tools: rowTools.length, menu: Boolean(rowMenu), pinned: !asCards && Boolean(toolsPinned) && (rowTools.length > 0 || Boolean(rowMenu)) };
   const pinnedHead = typeof toolsPinned === 'string' ? toolsPinned : '';
-  useHeard((heard) => (source.listen ? source.listen(heard) : () => {}));
+  useHeard((heard) => props.source.listen?.(heard) ?? (() => {}));
   const box = useRef<HTMLDivElement>(null);
+  const [chosen, setChosen] = useState<number | null>(requested ?? null);
+  const turns = useTurns(props, box, chosen, setChosen);
+  const { source, absolute, count: all } = turns;
+  const asked = turns.enabled && requested != null ? turns.local(requested) < 0 ? undefined : turns.local(requested) : requested;
+  const turningPages = turns.enabled && turns.sections.some(s => s.last > 1);
   const [scrollTop, setScrollTop] = useState(0);
   // Rows of two lines are as tall as a row drawn measures; until one is, a guess at two lines and their room.
   const [twoTall, setTwoTall] = useState<number | null>(null);
@@ -153,7 +134,7 @@ export function TableView(props: TableViewProps) {
   const [boxHeight, setBoxHeight] = useState(400 + ROW_BASE);
   const height = boxHeight - HEAD;
   // Nothing is chosen until somebody comes to it (moonglass-208): a press on a row, or the keyboard.
-  const [chosen, setChosen] = useState<number | null>(asked ?? null);
+
   const [col, setCol] = useState(0);
   // Widths made by hand go with their column, wherever it is moved and whatever is put in beside it.
   const [own, setOwn] = useState<Readonly<Record<string, number>>>({});
@@ -166,7 +147,7 @@ export function TableView(props: TableViewProps) {
   const [draft, setDraft] = useState<Row | null>(null);
   const [busy, setBusy] = useState(false);
   const [turning, setTurning] = useState<Turning | null>(null);
-  const tickAt = (row: Row | null | undefined, index: number, field: Field) => `${keyAt(rowKey, row, index)} ${field.id}`;
+  const tickAt = (row: Row | null | undefined, index: number, field: Field) => `${keyAt(rowKey, row, absolute(index))} ${field.id}`;
   const [said, setSaid] = useState('');
   // What is being edited, read at once by what the caret leaving does, before the next draw.
   const edit = useRef<Editing | null>(null);
@@ -179,7 +160,7 @@ export function TableView(props: TableViewProps) {
   const count = source.count();
   const shows = listShows(count, source.stands?.());
   const known = isKnown(shows);
-  const [picked, onPick] = usePlaced(props.picked ?? NOTHING_PICKED, props.onPick, count, keysNow(source, rowKey));
+  const [picked, onPick] = usePlaced(props.picked ?? NOTHING_PICKED, props.onPick, all, keysNow(props.source, rowKey));
   const fields = source.fields;
   const takes = Boolean(source.change);
   // With a foot, the New row is drawn only once its + has begun it.
@@ -193,17 +174,18 @@ export function TableView(props: TableViewProps) {
   const underLine = useRowHeight(ROW_BASE);
   const [under, setUnder] = useState<{ line: number; gap: number; pad: number } | null>(null);
   // Among cards, a band's heading is a line tall, not a card's height.
+  const compactGroups = turns.groups && boxWidth < 440 && turningPages;
   const bandRow = asCards ? lineRow : ROW;
   const roomed = new Map<number, ComponentChildren[]>();
   const rooms: Room[] = [];
-  if ((bandRows && source.bandOf) || (asCards && source.bandAt)) {
+  if ((bandRows && source.bandOf) || ((asCards || compactGroups) && source.bandAt)) {
     const { line, gap, pad } = under ?? { line: underLine, gap: 0, pad: 0 };
     for (let index = 0; index < count; index += 1) {
       const band = source.bandOf?.(index) ?? null;
       if (!band && !source.bandAt?.(index)) continue;
-      const lines = band && bandRows ? bandRows(index, band) : null;
+      const lines = band && bandRows ? bandRows(absolute(index), band) : null;
       if (lines?.length) roomed.set(index, lines);
-      const px = (lines?.length ? lines.length * line + (lines.length - 1) * gap + pad : 0) + bandRow - ROW;
+      const px = (lines?.length ? lines.length * line + (lines.length - 1) * gap + pad : 0) + (compactGroups ? turns.headingHeight(index,bandRow) : bandRow) - ROW;
       if (px) rooms.push({ at: index, px });
     }
   }
@@ -215,7 +197,7 @@ export function TableView(props: TableViewProps) {
   const underRows = new Map<number, readonly ComponentChildren[]>();
   if (rowUnder && !asCards) {
     for (let index = 0; index < count; index += 1) {
-      const given = rowUnder(index);
+      const given = rowUnder(absolute(index));
       if (given === null || given === undefined) continue;
       const lines = Array.isArray(given) ? (given as readonly ComponentChildren[]) : [given as ComponentChildren];
       if (!lines.length) continue;
@@ -228,20 +210,22 @@ export function TableView(props: TableViewProps) {
   const laidHeight = useRef(space.height);
   const id = idOf(label);
   // A row may be chosen where it is a row of data that has come: not a band's heading, the New row or one loading.
-  const pickable = (index: number) => index >= 0 && index < count && !source.bandAt?.(index) && !source.loading?.(index) && !source.failed?.(index);
+  useLayoutEffect(() => turns.position(space,height));
+  const inRange = (index: number) => turns.enabled ? index >= 0 && index < all && !turns.headings.has(index) : index >= 0 && index < count && !source.bandAt?.(index) && !source.loading?.(index) && !source.failed?.(index);
+  const pickable = (i:number) => inRange(i) && !props.source.loading?.(i) && !props.source.failed?.(i);
   const picking = Boolean(onPick);
-  const every = boxed ? pickedOf(picked, count, pickable) : 'none';
+  const every = boxed ? pickedOf(picked, all, pickable) : 'none';
 
   // The app's commands for the table's keys, while it is drawn.
   const keys = useRef<ReturnType<typeof tableKeys> | null>(null);
   useEffect(() => {
     if (!app) return;
-    keys.current = tableKeys(app);
+    keys.current = tableKeys(app, turningPages);
     return () => {
       keys.current?.release();
       keys.current = null;
     };
-  }, [app]);
+  }, [app, turningPages]);
 
   // A table that follows its end (moonglass-243) does so until somebody scrolls it away, and again once it is scrolled back. Whether it
   // does is what it knew before its box or its rows changed: asked after, the end has moved and the answer is no. The lines under
@@ -279,7 +263,7 @@ export function TableView(props: TableViewProps) {
       el.removeEventListener('scroll', onScroll);
       if (waiting !== null) cancelAnimationFrame(waiting);
     };
-  }, []);
+  }, [turns.framed]);
 
   useLayoutEffect(() => moreBeside(box.current!));
   useEffect(() => void (!rowKey && (onChoose || onOpen || onPick || rowMenu) && tellUnkeyed(label)), []);
@@ -301,7 +285,7 @@ export function TableView(props: TableViewProps) {
   useLayoutEffect(() => {
     if (onNew.current && adds && chosen !== count) {
       setChosen(count);
-      onChoose?.(count);
+      onChoose?.(all);
     }
   }, [count]);
 
@@ -342,7 +326,7 @@ export function TableView(props: TableViewProps) {
     onNew.current = index === newRow;
     setChosen(index);
     setCol(column);
-    onChoose?.(index);
+    onChoose?.(absolute(index));
   };
 
   const valueAt = (row: number, column: number): Cell | undefined => {
@@ -377,7 +361,7 @@ export function TableView(props: TableViewProps) {
     if (!onOpen || row >= count || source.bandAt?.(row) != null || source.loading?.(row) || source.failed?.(row)) return false;
     const read = source.read(row, row + 1)[0];
     if (!read) return false;
-    onOpen(read, row);
+    onOpen(read, absolute(row));
     return true;
   };
 
@@ -460,6 +444,7 @@ export function TableView(props: TableViewProps) {
       setDraft(null);
       setEditing(null);
       setSaid('');
+      if (turns.enabled) turns.revealAdded(next);
       // A foot's New row goes once it is added, the row added chosen; else the New row stays chosen for the next.
       if (foot) {
         setFootAdding(false);
@@ -498,6 +483,7 @@ export function TableView(props: TableViewProps) {
       else return false;
       return true;
     }
+    if (command.startsWith('table.turn-')) return turns.step(chosen ?? 0, command === 'table.turn-next' ? 1 : -1);
     const at: CellAt = { row: chosen ?? -1, col };
     if (command.startsWith('table.pick')) {
       if (!onPick) return false;
@@ -506,12 +492,12 @@ export function TableView(props: TableViewProps) {
         onPick(NOTHING_PICKED);
         return true;
       }
-      if (command === 'table.pick-all') return count > 0 && (onPick(pickAll(count, pickable)), true);
+      if (command === 'table.pick-all') return count > 0 && (onPick(pickAll(all, pickable)), true);
       if (chosen === null || chosen >= count) return false;
-      if (command === 'table.pick') return (onPick(pickClick(picked, chosen, 'toggle', pickable)), true);
+      if (command === 'table.pick') return (onPick(pickClick(picked, absolute(chosen), 'toggle', pickable)), true);
       const to = moveCell(at, command === 'table.pick-up' ? 'table.up' : 'table.down', count, fields.length);
       if (!to) return false;
-      onPick(pickStretch(picked, chosen, to.row, pickable));
+      onPick(pickStretch(picked, absolute(chosen), absolute(to.row), pickable));
       choose(to.row, to.col);
       return true;
     }
@@ -528,6 +514,10 @@ export function TableView(props: TableViewProps) {
     // With nothing chosen, a move begins at the first row (End at the last).
     const to = chosen === null ? (command === 'table.last' ? moveCell({ row: 0, col }, command, total, fields.length) : { row: 0, col }) : moveCell(at, command, total, fields.length, page);
     if (!to) return false;
+    if (turns.groups && chosen !== null && (command.startsWith('table.page-') || command === 'table.last')) {
+      const section = turns.section(chosen);
+      if (section) to.row = Math.max(section.first, Math.min(section.first + section.to - section.from - 1, to.row));
+    }
     setSaid('');
     choose(to.row, to.col);
     return true;
@@ -552,7 +542,7 @@ export function TableView(props: TableViewProps) {
     const command = press && tableAction(bindings(), press, true, mac);
     return command ? act(command) : false;
   };
-  const at = windowIn(space, scrollTop, height, ROW, total);
+  const at = turns.printing ? {first: 0, last: count, height: space.height} : windowIn(space, scrollTop, height, ROW, total);
   const striped = stripesOf(source);
   const drawn: { index: number; row: Row | null }[] = source.read(at.first, Math.min(at.last, count)).map((row, offset) => ({ index: at.first + offset, row }));
   if (adds && newRow >= at.first && newRow < at.last) drawn.push({ index: newRow, row: null });
@@ -690,7 +680,7 @@ export function TableView(props: TableViewProps) {
     if (!under || Math.abs(next.line - under.line) > 0.25 || Math.abs(next.gap - under.gap) > 0.25 || Math.abs(next.pad - under.pad) > 0.25) setUnder(next);
   });
 
-  return (
+  const grid = (
     <div
       class={`mg-table${edits ? ' mg-table-edits' : ''}`}
       data-look={props.look && props.look !== 'sheet' ? props.look : undefined}
@@ -704,6 +694,7 @@ export function TableView(props: TableViewProps) {
       data-foot={foot ? '' : undefined}
       data-totals={totals && !asCards ? '' : undefined}
       data-two={sub ? '' : undefined}
+      data-turns={compactGroups ? "compact" : turningPages ? "wide" : undefined}
       data-cards={asCards ? '' : undefined}
       data-pinned={laid.pinned ? '' : undefined}
       data-adds={laid.add ? '' : undefined}
@@ -712,11 +703,11 @@ export function TableView(props: TableViewProps) {
       role="grid"
       aria-label={label}
       aria-multiselectable={picking || undefined}
-      aria-rowcount={known ? total + 1 : -1}
+      aria-rowcount={known ? all + (adds ? 1 : 0) + 1 : -1}
       aria-colcount={fields.length + (numbers || boxed ? 1 : 0)}
       aria-activedescendant={chosen === null || editing ? undefined : cellId(chosen, col)}
       aria-busy={busy || shows.shows === 'reading' || undefined}
-      style={{ ...heldStyle(widths, held, laid.number), '--mg-cols': columnsOf(widths, laid), '--mg-cols-width': asCards ? '100%' : widthOf(widths, laid), '--mg-row': `${ROW}px`, '--mg-row-lead': `${underLead ?? ROW}px`, '--mg-head-row': `${HEAD}px`, '--mg-band-row': `${bandRow}px`, '--mg-tools-width': `${toolsWidth(laid)}px`, '--mg-menu-width': laid.menu ? `${MENU}px` : '0px' }}
+      style={{ '--mg-turn-room': turningPages ? `${boxWidth}px` : undefined, ...heldStyle(widths, held, laid.number), '--mg-cols': columnsOf(widths, laid), '--mg-cols-width': asCards ? '100%' : widthOf(widths, laid), '--mg-row': `${ROW}px`, '--mg-row-lead': `${underLead ?? ROW}px`, '--mg-head-row': `${HEAD}px`, '--mg-band-row': `${bandRow}px`, '--mg-tools-width': `${toolsWidth(laid)}px`, '--mg-menu-width': laid.menu ? `${MENU}px` : '0px' }}
       onKeyDown={onKeyDown}
       onFocus={() => {
         // Reached by the keys, its first row in sight is where they are.
@@ -731,7 +722,7 @@ export function TableView(props: TableViewProps) {
           </div>
         )}
         {boxed && (
-          <div class="mg-cell mg-frozen mg-picks" role="columnheader" onClick={() => onPick?.(every === 'all' ? NOTHING_PICKED : pickAll(count, pickable))} {...tooltip(every === 'all' ? 'Let every row go' : 'Choose every row', every === 'all' ? 'Esc' : 'Ctrl+A')}>
+          <div class="mg-cell mg-frozen mg-picks" role="columnheader" onClick={() => onPick?.(every === 'all' ? NOTHING_PICKED : pickAll(all, pickable))} {...tooltip(every === 'all' ? 'Let every row go' : 'Choose every row', every === 'all' ? 'Esc' : 'Ctrl+A')}>
             <span class="mg-pick mg-pick-box" role="checkbox" aria-checked={every === 'some' ? 'mixed' : every === 'all'} aria-label="Every row" data-on={every === 'all' ? 'true' : every === 'some' ? 'some' : 'false'} />
           </div>
         )}
@@ -773,8 +764,8 @@ export function TableView(props: TableViewProps) {
                 key={index}
                 class={`mg-row mg-band${parts ? ' mg-band-apart' : ''}${lines ? ' mg-band-roomed' : ''}`}
                 role="row"
-                aria-rowindex={index + 2}
-                style={{ transform: `translateY(${space.top(index)}px)`, height: lines || asCards ? `${space.tall(index)}px` : undefined }}
+                aria-rowindex={absolute(index) + 2}
+                style={{ transform: `translateY(${space.top(index)}px)`, height: lines || asCards || compactGroups ? `${space.tall(index)}px` : undefined }}
               >
                 <div class="mg-cell mg-band-cell" role="rowheader">
                   {parts ? (
@@ -785,6 +776,7 @@ export function TableView(props: TableViewProps) {
                   ) : (
                     wordsOf(band)
                   )}
+                  {turns.band(index)}
                 </div>
                 {lines && (
                   <div class="mg-band-under" role="presentation">
@@ -803,7 +795,7 @@ export function TableView(props: TableViewProps) {
           const loading = !isNew && !failed && Boolean(source.loading?.(index));
           if (failed || loading) {
             return (
-              <div key={index} class={`mg-row ${failed ? 'mg-row-failed' : 'mg-row-loading'}`} role="row" aria-rowindex={index + 2} aria-busy={loading || undefined} style={{ transform: `translateY(${space.top(index)}px)` }}>
+              <div key={index} class={`mg-row ${failed ? 'mg-row-failed' : 'mg-row-loading'}`} role="row" aria-rowindex={absolute(index) + 2} aria-busy={loading || undefined} style={{ transform: `translateY(${space.top(index)}px)` }}>
                 {numbers && (
                   <div class="mg-cell mg-frozen mg-number" role="rowheader">
                     {source.numberAt?.(index) ?? index + 1}
@@ -811,18 +803,19 @@ export function TableView(props: TableViewProps) {
                 )}
                 {boxed && <div class="mg-cell mg-frozen mg-picks" role="presentation" />}
                 <div class="mg-cell mg-row-said" role="gridcell">
+                  {failed && turns.enabled && props.source.retryRows && <button class="mg-button" type="button" onClick={props.source.retryRows}>{turns.names.retry}</button>}
                   {failed ?? <span class="mg-row-loading-bar" aria-label="Loading" />}
                 </div>
               </div>
             );
           }
-          const isPicked = picking && picked.rows.has(index);
-          const isOpen = openKey !== null && !isNew && String(keyAt(rowKey, row, index)) === openKey;
+          const isPicked = picking && picked.rows.has(absolute(index));
+          const isOpen = openKey !== null && !isNew && String(keyAt(rowKey, row, absolute(index))) === openKey;
           // A click with Shift picks the range, with Ctrl or Cmd toggles the row; a plain click lets the rows go.
           const pickBy = (event: MouseEvent): boolean => {
             if (!onPick || isNew) return false;
             if (event.shiftKey || event.ctrlKey || event.metaKey) {
-              onPick(pickClick(picked, index, event.shiftKey ? 'range' : 'toggle', pickable));
+              onPick(pickClick(picked, absolute(index), event.shiftKey ? 'range' : 'toggle', pickable));
               return true;
             }
             if (picked.rows.size) onPick(NOTHING_PICKED);
@@ -830,17 +823,17 @@ export function TableView(props: TableViewProps) {
           };
           return (
             <div
-              key={isNew ? 'new' : keyAt(rowKey, row, index)}
+              key={isNew ? 'new' : keyAt(rowKey, row, absolute(index))}
               id={`row-${label}-${index}`}
               class={`mg-row${isNew ? ' mg-row-new' : ''}${isPicked ? ' mg-row-picked' : ''}${underRows.has(index) ? ' mg-row-roomed' : ''}`}
               role="row"
-              aria-rowindex={index + 2}
+              aria-rowindex={absolute(index) + 2}
               aria-selected={picking ? isPicked : index === chosen}
               aria-current={isOpen || undefined}
               data-stripe={!isNew && !asCards && editing?.row !== index && striped(index) ? '' : undefined}
               data-open={isOpen ? '' : undefined}
               data-menu={!isNew && row ? rowMenu : undefined}
-              data-menu-context={!isNew && row && rowMenu ? (rowMenuContext?.(row, index) ?? String(index)) : undefined}
+              data-menu-context={!isNew && row && rowMenu ? (rowMenuContext?.(row, absolute(index)) ?? String(absolute(index))) : undefined}
               data-colour={isNew ? undefined : (source.colourAt?.(index) ?? undefined)}
               style={{ transform: `translateY(${space.top(index)}px)`, height: underRows.has(index) ? `${space.tall(index)}px` : undefined }}
               onMouseDown={(event) => {
@@ -857,7 +850,7 @@ export function TableView(props: TableViewProps) {
                   onClick={(event) => {
                     if (isNew) return void begin(index, col);
                     // The number is the row's box to tick: a click toggles it, with Shift picks the range.
-                    if (onPick) onPick(pickClick(picked, index, event.shiftKey ? 'range' : 'toggle', pickable));
+                    if (onPick) onPick(pickClick(picked, absolute(index), event.shiftKey ? 'range' : 'toggle', pickable));
                     choose(index);
                   }}
                 >
@@ -871,7 +864,7 @@ export function TableView(props: TableViewProps) {
                   role={isNew ? 'presentation' : 'gridcell'}
                   onClick={(event) => {
                     if (isNew || !onPick) return;
-                    onPick(pickClick(picked, index, event.shiftKey ? 'range' : 'toggle', pickable));
+                    onPick(pickClick(picked, absolute(index), event.shiftKey ? 'range' : 'toggle', pickable));
                     choose(index);
                   }}
                 >
@@ -884,12 +877,12 @@ export function TableView(props: TableViewProps) {
                 const open = editing && editing.row === index && editing.col === column;
                 const may = mayEdit(index, column);
                 const classes = `mg-cell${numeric(field.kind)}${column === 0 && lead !== 'plain' ? ' mg-cell-lead' : ''}${here ? ' mg-at' : ''}${open ? ' mg-cell-edit' : ''}${may ? ' mg-may' : ''}${heldClass(column, held)}`;
-                const own = !isNew && row && drawCell ? drawCell(field, value, row, index) : undefined;
-                const under = column === 0 && !isNew && row && sub ? sub(row, index) : null;
+                const own = !isNew && row && drawCell ? drawCell(field, value, row, absolute(index)) : undefined;
+                const under = column === 0 && !isNew && row && sub ? sub(row, absolute(index)) : null;
                 const drawn = under !== null && under !== undefined ? (
                   <span class="mg-cell-two">
                     <span class="mg-cell-title">{own !== undefined ? own : shownCell(field, value)}</span>
-                    <span class="mg-cell-sub" data-tone={(row && subTone?.(row, index)) || undefined}>
+                    <span class="mg-cell-sub" data-tone={(row && subTone?.(row, absolute(index))) || undefined}>
                       {under}
                     </span>
                   </span>
@@ -956,23 +949,23 @@ export function TableView(props: TableViewProps) {
                   </div>
                 );
               })}
-              {after(String(index))}
+              {after(String(absolute(index)))}
               {laid.tools > 0 && (
                 <div class="mg-cell mg-cell-tools" role="gridcell" data-menu-too={laid.menu || undefined}>
                   {!isNew &&
                     row &&
                     rowTools.map((tool) =>
-                      tool.hidden?.(row, index) ? (
+                      tool.hidden?.(row, absolute(index)) ? (
                         <span key={tool.id} class="mg-row-tool-room" aria-hidden="true" />
                       ) : (
-                        <IconButton key={tool.id} label={typeof tool.label === 'string' ? tool.label : tool.label(row, index)} icon={tool.icon} onPress={() => tool.run(row, index)} />
+                        <IconButton key={tool.id} label={typeof tool.label === 'string' ? tool.label : tool.label(row, absolute(index))} icon={tool.icon} onPress={() => tool.run(row, absolute(index))} />
                       ),
                     )}
                 </div>
               )}
               {laid.menu && (
                 <div class="mg-cell mg-cell-menu" role="gridcell">
-                  {!isNew && row && <IconButton label={`More for row ${source.numberAt?.(index) ?? index + 1}`} icon="more" menu={rowMenu} menuContext={rowMenuContext ? rowMenuContext(row, index) : String(index)} />}
+                  {!isNew && row && <IconButton label={`More for row ${source.numberAt?.(index) ?? index + 1}`} icon="more" menu={rowMenu} menuContext={rowMenuContext ? rowMenuContext(row, absolute(index)) : String(absolute(index))} />}
                 </div>
               )}
               {(underRows.get(index) ?? []).map((line, at) => (
@@ -987,13 +980,10 @@ export function TableView(props: TableViewProps) {
       </div>
       <ListStanding label={label} shows={shows} tall={ROW} count={linesToFill(height, ROW)} shape={asCards ? 'cards' : 'lines'} again={source.again && (() => source.again!())} />
       {shows.shows === 'empty' && props.empty && <div class="mg-list-empty">{props.empty}</div>}
-      {totals && !asCards && <TableTotals held={held} fields={fields} numbers={numbers || boxed} after={(laid.fill ? 1 : 0) + (laid.add ? 1 : 0) + (laid.tools > 0 ? 1 : 0) + (laid.menu ? 1 : 0)} of={known ? totals : () => null} />}
+      {totals && !asCards && <TableTotals all={turns.enabled ? turns.names.all : undefined} held={held} fields={fields} numbers={numbers || boxed} after={(laid.fill ? 1 : 0) + (laid.add ? 1 : 0) + (laid.tools > 0 ? 1 : 0) + (laid.menu ? 1 : 0)} of={known ? totals : () => null} />}
       {foot && <TableFoot foot={known ? foot : { ...foot, count: undefined }} adding={source.add ? (source.adding ?? 'New') : null} onAdd={footAdd} />}
-      {said && (
-        <div class="mg-table-said" role="alert">
-          {said}
-        </div>
-      )}
+      {said && <div class="mg-table-said" role="alert">{said}</div>}
     </div>
   );
+  return turns.framed ? <div class="mg-paged">{grid}{turns.controls}</div> : grid;
 }

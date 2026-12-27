@@ -54,6 +54,7 @@ export interface Sort {
 }
 
 export interface View {
+  pages?: import('./tablepages.ts').SizeChoice;
   id: string;
   name: string;
   /** Seen by everyone (a change is a person's draft until saved for everyone), or by its maker alone. */
@@ -251,6 +252,7 @@ export function sameRows(one: View, other: View): boolean {
   if (one === other) return true;
   const names = new Set([...Object.keys(one), ...Object.keys(other)]) as Set<keyof View>;
   names.delete('widths');
+  names.delete('pages');
   return [...names].every((name) => one[name] === other[name]);
 }
 
@@ -265,7 +267,7 @@ export function drafted(view: View, draft: View | undefined): boolean {
   if (!draft) return false;
   // Figures and widths by column, in one order whichever was chosen first; a column with none is as no figure at all.
   const byColumn = (said: Readonly<Record<string, unknown>> | undefined) => Object.entries(said ?? {}).filter(([, one]) => one).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
-  const shape = (one: View) => JSON.stringify([one.filter ?? null, one.sorts ?? [], one.group ?? null, one.hidden ?? [], one.order ?? [], one.layout ?? 'table', one.title ?? null, one.date ?? null, one.colours ?? [], byColumn(one.totals), one.frozen ?? null, byColumn(one.widths)]);
+  const shape = (one: View) => JSON.stringify([one.filter ?? null, one.sorts ?? [], one.group ?? null, one.hidden ?? [], one.order ?? [], one.layout ?? 'table', one.title ?? null, one.date ?? null, one.colours ?? [], byColumn(one.totals), one.frozen ?? null, byColumn(one.widths), one.pages ?? null]);
   return shape(view) !== shape(draft);
 }
 
@@ -316,6 +318,7 @@ export function viewedSource(source: TableSource, view: View, words = '', bandBy
   return {
     fields,
     count: () => now().length,
+    groups: () => view.group ? now().flatMap((one) => 'band' in one ? [one] : []) : undefined,
     total: () => source.count(),
     // Its rows here, a view that keeps none of them is empty; else it stands as its source does.
     stands: () => (source.count() ? 'here' : source.stands?.()),

@@ -4,6 +4,10 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.374.0 (2026-12-26)
+
+- Tables and saved views can offer numbered pages. Each group turns independently. Alt+Shift+Page Down and Alt+Shift+Page Up turn pages while Alt+Page Down and Alt+Page Up still switch tabs.
+
 ## 0.373.0 (2026-12-26)
 
 - MessageList can open at the first unread message, show the opening count, lead to the next unread message below and report messages read in view.

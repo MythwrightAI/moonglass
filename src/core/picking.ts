@@ -8,7 +8,7 @@
 // put where those rows are now (`placed`) each time it is drawn or acted on: never the rows that came into their places.
 
 import type { Named } from './registry.ts';
-import type { Answer, Row } from './windowed.ts';
+import type { Answer, Row, TableSource } from './windowed.ts';
 
 export interface Picked {
   rows: ReadonlySet<number>;
@@ -138,4 +138,9 @@ export interface RowAction extends Named {
 /** The actions offered in table `label` for `rows`, in the order they were registered. */
 export function actionsFor(actions: readonly RowAction[], label: string, rows: readonly Row[]): RowAction[] {
   return actions.filter((one) => (!one.tables || one.tables.includes(label)) && (!one.when || one.when(rows)));
+}
+
+/** Read the selected rows again at the time an action is requested. */
+export function bulkRows(source: TableSource, at: number[]): Row[] {
+  return at.map((index): Row => source.read(index, index + 1)[0] ?? {});
 }

@@ -7,8 +7,8 @@ import type { Field } from './windowed.ts';
 import type { View } from './views.ts';
 
 /** A part of a view a person edits: which properties show, its filter, its sorts, what groups its rows. */
-export type ViewPart = 'properties' | 'filter' | 'sort' | 'group';
-export const VIEW_PARTS: readonly ViewPart[] = ['properties', 'filter', 'sort', 'group'];
+export type ViewPart = 'properties' | 'filter' | 'sort' | 'group' | 'pages';
+export const VIEW_PARTS: readonly ViewPart[] = ['properties', 'filter', 'sort', 'group', 'pages'];
 
 type Opener = (part: ViewPart, anchor: Element | null, byKeys: boolean) => boolean;
 

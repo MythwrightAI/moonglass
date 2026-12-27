@@ -85,7 +85,7 @@ words back, typing), `node test/board.mjs` (the orders' board: windowed columns,
 columns and cards as tall as their face, still windowed; the shots `board-lanes` and `card-opened`),
 `node test/views.mjs` (the Orders' views: rules, search, a column's menu, bands, drafts, rename and duplicate),
 `node test/graph.mjs` (the supply graph: laid out in a worker then still, to the same places on the page, the arrows
-along links, F, a click and a drag, Enter, kinds and search; `--measure` times 2,000 and 8,000 things), `node test/rows.mjs` (rows chosen by pointer and keys, the bar's actions, a grouped view's numbers, a table that follows its end kept there
+along links, F, a click and a drag, Enter, kinds and search; `--measure` times 2,000 and 8,000 things), `node test/tablepages.mjs` (moonglass-227, decision 0215, numbered pages on Orders and Ledger views with ?pages, selection, groups and keys), `node test/rows.mjs` (rows chosen by pointer and keys, the bar's actions, a grouped view's numbers, a table that follows its end kept there
 as a box under it is written in, with totals and a foot,
 the Ledger read a page at a time), `node test/layouts.mjs` (the Orders as a gallery, a list and a calendar by keys and
 pointer, a colour by a rule), `node test/comments.mjs` (the Spec's threads beside their words, folded, written with an

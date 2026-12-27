@@ -65,6 +65,11 @@ export type Row = Record<string, Cell>;
 export type Answer = void | boolean | string;
 
 export interface TableSource extends SaysStands {
+  groups?(): readonly { band: string; count: number }[] | null | undefined;
+  readWithin?(from: number, to: number, low: number, high: number): Row[];
+  atLeast?(): boolean;
+  locateRow?(key: string): Promise<number | null>;
+  retryRows?(): void;
   fields: Field[];
   count(): number;
   /** The rows from `from` up to but not including `to`. */

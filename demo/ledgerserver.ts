@@ -147,7 +147,7 @@ export function ledgerServer(down: () => boolean) {
       after(150, () => {
         asked.counts += 1;
         const one = work(query);
-        return { entries: one.entries.length, rows: one.rows };
+        return { entries: one.entries.length, rows: one.rows, groups: one.bands.map(({key,count}) => ({band:key,count})) };
       }, down),
     fetchView: (query: ViewQuery, from: number, to: number): Promise<ViewedEntry[]> =>
       after(150, () => {

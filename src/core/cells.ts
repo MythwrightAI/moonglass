@@ -34,6 +34,8 @@ export interface TableCommand {
 
 /** The table's commands and their keys. Tab moves only in a table that edits, so it leaves one that does not. */
 export const TABLE_COMMANDS: readonly TableCommand[] = [
+  { id: 'table.turn-next', name: 'Show the next page of rows', keys: ['alt+shift+pagedown'] },
+  { id: 'table.turn-back', name: 'Show the previous page of rows', keys: ['alt+shift+pageup'] },
   { id: 'table.up', name: 'Go up a row', keys: ['up'] },
   { id: 'table.down', name: 'Go down a row', keys: ['down'] },
   { id: 'table.left', name: 'Go to the cell on the left', keys: ['left'] },
@@ -320,6 +322,7 @@ export function scrollAcross(col: number, widths: readonly number[], frozen: num
  * the table that last had the keyboard. Counted, so the last table taken away takes them away.
  */
 interface Held {
+  pages: number;
   count: number;
   remove: () => void;
   active: ((command: string) => boolean) | null;
@@ -332,15 +335,15 @@ export interface TableKeys {
   release(): void;
 }
 
-export function tableKeys(app: MoonGlass): TableKeys {
+export function tableKeys(app: MoonGlass, pages = false): TableKeys {
   let one = held.get(app);
   if (!one) {
-    const made: Held = { count: 0, remove: () => {}, active: null };
+    const made: Held = { pages: 0, count: 0, remove: () => {}, active: null };
     const undo = [
       // A button or a link in a table (a row's menu, the foot's +) is pressed as any is, not a cell's key.
       app.contexts.add({ id: TABLE_CONTEXT, name: 'In a table', depth: 2, applies: (at) => Boolean(at?.closest('.mg-table')) && !at?.closest('.mg-table button, .mg-table a') }),
       app.contexts.add({ id: EDITING_CONTEXT, name: 'Editing a cell of a table', depth: 3, applies: (at) => Boolean(at?.closest('.mg-cell-edit')) }),
-      ...TABLE_COMMANDS.map((command) => app.commands.add({ id: command.id, name: `Table: ${command.name}`, context: command.editing ? EDITING_CONTEXT : TABLE_CONTEXT, run: () => made.active?.(command.id) ?? false })),
+      ...TABLE_COMMANDS.map((command) => app.commands.add({ id: command.id, shown: command.id.startsWith('table.turn-') ? () => made.pages > 0 : undefined, name: `Table: ${command.name}`, context: command.editing ? EDITING_CONTEXT : TABLE_CONTEXT, run: () => made.active?.(command.id) ?? false })),
       app.keymaps.add({ id: 'moonglass.table', bindings: [...TABLE_BINDINGS] }),
     ];
     made.remove = () => undo.forEach((take) => take());
@@ -348,6 +351,7 @@ export function tableKeys(app: MoonGlass): TableKeys {
     one = made;
   }
   const mine = one;
+  if (pages) mine.pages++;
   mine.count += 1;
   let act: ((command: string) => boolean) | null = null;
   let released = false;
@@ -360,6 +364,7 @@ export function tableKeys(app: MoonGlass): TableKeys {
       if (released) return;
       released = true;
       if (mine.active === act) mine.active = null;
+      if (pages) mine.pages--;
       mine.count -= 1;
       if (mine.count === 0) {
         mine.remove();

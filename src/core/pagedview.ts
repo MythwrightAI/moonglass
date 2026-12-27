@@ -22,12 +22,15 @@ export type ViewedEntry = { band: string; count: number } | { row: Row; at: numb
 
 /** How many entries a view comes to (rows and bands), and how many of them are rows. */
 export interface ViewedCount {
+  groups?: readonly { band: string; count: number }[];
+  atLeast?: boolean;
   entries: number;
   rows: number;
 }
 
 /** What a source whose server shows views offers. */
 export interface ViewTaker {
+  locateRow?(query: ViewQuery, key: string): Promise<number | null>;
   countView(query: ViewQuery): Promise<ViewedCount>;
   fetchView(query: ViewQuery, from: number, to: number): Promise<ViewedEntry[]>;
 }
@@ -145,6 +148,16 @@ export function pagedView(ask: PagedViewAsk): PagedView {
       count();
       // Until the count comes, one row says the view is loading (or why it could not be had).
       return counted ? counted.entries : 1;
+    },
+    groups: () => query.group ? counted?.groups ?? null : undefined,
+    atLeast: () => !!counted?.atLeast,
+    locateRow: ask.locateRow && (key => ask.locateRow!(query,key)),
+    retryRows: entries.retry,
+    readWithin(from,to,low,high) {
+      return Array.from({length:to-from}, (_,i) => {
+        const item = counted && entries.get(from+i,low,high);
+        return item && 'row' in item ? item.row : {};
+      });
     },
     total: () => ask.total?.() ?? counted?.rows ?? 0,
     rows: () => counted?.rows ?? 0,

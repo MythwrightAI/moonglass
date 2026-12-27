@@ -46,7 +46,10 @@ import { FindWords, IconButton, openMenuOf, ViewTabs, ViewTools } from './head.t
 import type { FilterAsked } from './viewpick.tsx';
 import { FilterPick, SortPick } from './viewpick.tsx';
 
+import { optionsOf, SizeButton } from './pager.tsx';
+import type { PageView } from './pager.tsx';
 export interface TableViewsProps {
+  pages?: import('../core/tablepages.ts').Pages;
   app: MoonGlass;
   source: TableSource;
   label: string;
@@ -159,16 +162,6 @@ function withoutKey<T>(was: Record<string, T>, key: string): Record<string, T> {
   return next;
 }
 
-/** How many rows of data a view holds: its bands' lines not counted. */
-const heldOf = (viewed: TableSource): number => {
-  const count = viewed.count();
-  if (!count || !viewed.numberAt) return count;
-  for (let at = count - 1; at >= 0; at -= 1) {
-    const number = viewed.numberAt(at);
-    if (number !== null) return number;
-  }
-  return 0;
-};
 
 /** A column's menu as Mythwright's (decision 0135): its look, and the app's answers for the field's name and words. */
 export interface ColumnMenu {
@@ -202,7 +195,7 @@ export interface ColumnMenu {
  * @also grid, spreadsheet, list, records, rows, sort, filter, group, board, gallery, calendar, database, overdue,
  *   checks, rota, members
  */
-export function TableViews({ app, source, label, views: given, onViews, onOpen, today, bar = 'words', onNew, newLabel = 'New', icons, table: look, bodies, onShown, onWidths, footOf, newItems, editing, columnLines, layoutLook, columnMenu, viewMenu, rowKey, called, totalNames, tint }: TableViewsProps) {
+export function TableViews({ app, pages, source, label, views: given, onViews, onOpen, today, bar = 'words', onNew, newLabel = 'New', icons, table: look, bodies, onShown, onWidths, footOf, newItems, editing, columnLines, layoutLook, columnMenu, viewMenu, rowKey, called, totalNames, tint }: TableViewsProps) {
   // Each table's menus are its own, so two tables drawn at once never answer for each other.
   const menus = useMemo(() => ({ column: `mg.column-${++made}`, view: `mg.view-${made}`, add: `mg.view-add-${made}`, made: `mg.view-new-${made}`, group: `mg.view-group-${made}` }), []);
   // Where a part opened from outside the bar stands (gap 102): under the app's line, else in the bar.
@@ -274,8 +267,12 @@ export function TableViews({ app, source, label, views: given, onViews, onOpen, 
   const [, redraw] = useState(0);
   useEffect(() => viewed.listen?.(() => redraw((n) => n + 1)), [viewed]);
   // The rows chosen are rows of what the view shows, each known by its `rowKey`: another view, or other words, lets them go.
-  const [picked, setPicked] = useState<Picked>(NOTHING_PICKED);
-  useEffect(() => setPicked(NOTHING_PICKED), [viewed]);
+  // A page turn keeps the same view. A search changes it. Pass a fresh selection on
+  // that very draw, before the table can place old keys among the new results.
+  const result = useMemo(() => ({}), [viewed]);
+  const [selection, select] = useState<{ result: object; picked: Picked }>({ result, picked: NOTHING_PICKED });
+  const picked = selection.result === result ? selection.picked : NOTHING_PICKED;
+  const setPicked = (next: Picked) => select({ result, picked: next });
 
   // A change to what the view shows: a draft of a shared view, the view itself if it is one's own.
   const change = (what: Partial<View>) => {
@@ -473,11 +470,22 @@ export function TableViews({ app, source, label, views: given, onViews, onOpen, 
   }, [app]);
 
   // The view's parts opened from outside its bar (gap 102), on the view shown and its draft.
+  const [outside, setOutside] = useState(0);
+  const [choosing, setChoosing] = useState(false);
+  const options = optionsOf(pages);
+  const pageView: PageView | undefined = layout === 'table' && look?.look !== 'list' && (pages || shown.pages !== undefined) ? {
+    options, choice: shown.pages, outside: setOutside,
+    reset: JSON.stringify([view.id,words,shown.filter,shown.sorts,shown.group]),
+    missing: !!shown.group && known && !viewed.groups?.(),
+    select: size => { change({pages:size}); options.onSize?.(size); },
+  } : undefined;
+  const sizeButton = pageView && <SizeButton {...pageView} inBar anchor={choosing ? partAnchor.current : null} close={choosing ? () => {setChoosing(false); partAnchor.current=null;} : undefined}/>;
   const openPart = useRef<(part: ViewPart, anchor: Element | null, byKeys: boolean) => boolean>(() => false);
   openPart.current = (part, anchor, byKeys) => {
     partAnchor.current = anchor;
     const box = (anchor ?? adder.current)?.getBoundingClientRect();
     const at = box ? { left: box.left, top: box.top, width: box.width, height: box.height } : { x: 0, y: 0 };
+    if (part === 'pages') return !!pageView && (setChoosing(true), true);
     if (part === 'filter') return (setAsking({ step: 'columns' }), true);
     if (part === 'sort') return (setSorting({ field: null }), true);
     if (part === 'properties') return (setProperties(true), true);
@@ -596,6 +604,7 @@ export function TableViews({ app, source, label, views: given, onViews, onOpen, 
             <>
               <IconButton label="Filter" icon="filter" buttonRef={adder} count={parts.length} open={asking !== null && !partAnchor.current} onPress={() => ((partAnchor.current = null), setAsking({ step: 'columns' }))} />
               <IconButton label="Sort" icon="sort" buttonRef={sorter} count={shown.sorts?.length} open={sorting !== null && !partAnchor.current} onPress={() => ((partAnchor.current = null), setSorting({ field: null }))} />
+              {sizeButton}
               <FindWords label={label} words={words} onWords={setWords} open={finding} onOpen={setFinding} />
               {choices}
             </>
@@ -647,6 +656,7 @@ export function TableViews({ app, source, label, views: given, onViews, onOpen, 
       <div class="mg-views-tools">
         <input spellcheck={false} class="mg-input mg-views-search" type="search" placeholder="Search" aria-label={`Search ${label}`} value={words} onInput={(event) => setWords(event.currentTarget.value)} />
         {chips}
+        {sizeButton}
         <button ref={adder} type="button" class="mg-views-filter" aria-haspopup="dialog" aria-expanded={false} onClick={() => ((partAnchor.current = null), setAsking({ step: 'columns' }))}>
           + Filter
         </button>
@@ -722,7 +732,7 @@ export function TableViews({ app, source, label, views: given, onViews, onOpen, 
       )}
       {!own && (
       <div class="mg-views-table" data-layout={layout}>
-        {layout === 'table' && <TableView key={view.id} rowKey={rowKey} {...look} editing={editing} empty={standing.empty} frozen={frozenUpTo(viewed.fields, shown.frozen)} totals={totals ?? look?.totals} columnWidths={shown.widths} onWidths={reportWidths} onColumnWidth={(field, width) => change({ widths: withWidth(shown.widths, field, width) })} foot={footOf ? footOf(shown, heldOf(viewed)) : look?.foot} source={viewed} label={label} app={app} headMenu={menus.column} headPress={Boolean(columnMenu)} picked={picked} onPick={setPicked} onOpen={onOpen ? opened : undefined} />}
+        {layout === 'table' && <TableView pageView={pageView} key={view.id} rowKey={rowKey} {...look} editing={editing} empty={standing.empty} frozen={frozenUpTo(viewed.fields, shown.frozen)} totals={totals ?? look?.totals} columnWidths={shown.widths} onWidths={reportWidths} onColumnWidth={(field, width) => change({ widths: withWidth(shown.widths, field, width) })} foot={footOf ? footOf(shown, viewed.rows()) : look?.foot} source={viewed} label={label} app={app} headMenu={menus.column} headPress={Boolean(columnMenu)} picked={picked} onPick={setPicked} onOpen={onOpen ? opened : undefined} />}
         {(layout === 'gallery' || layout === 'list') && (
           <Cards key={`${view.id}-${layout}`} {...(layout === 'gallery' ? cardLook : undefined)} {...standing} shown={viewed.shown()} colourAt={viewed.colourAt} cellColourAt={viewed.cellColourAt} fields={shownFields} title={title} label={label} rowKey={rowKey} list={layout === 'list'} picked={picked} onPick={setPicked} onOpen={opened} />
         )}
@@ -750,7 +760,7 @@ export function TableViews({ app, source, label, views: given, onViews, onOpen, 
             } : undefined}
           />
         )}
-        <BulkBar app={app} table={label} source={viewed} picked={picked} onPick={setPicked} rowKey={rowKey} called={called} />
+        <BulkBar elsewhere={pageView && outside ? `${outside} ${options.names?.elsewhere ?? 'on other pages'}` : undefined} app={app} table={label} source={viewed} picked={picked} onPick={setPicked} rowKey={rowKey} called={called} />
       </div>
       )}
     </div>

@@ -3256,3 +3256,27 @@ const laid = alone ? layAlone(things, links, alone, sizes) : layLevel(things, li
   `rulerTicks`), for an app that draws a board of its own.
 
 `test/framecanvas.mjs`; the shot `frame-canvas`. The layers: `test/framelayers.mjs`.
+
+## Numbered pages (0215)
+
+```tsx
+<TableViews app={app} label="Orders" source={orders} views={views} pages />
+<TableView label="Orders" source={orders} pages={{ size: 75, onSize, onPage }} />
+<Pager label="Orders" count={2400} size={50} current={current} onPage={setCurrent} />
+```
+
+Visit the demo with `?pages` and open Orders or Ledger views (Alt+H). With no option, a table scrolls.
+`true` starts at 50. Options include `size` (also `'off'`), `sizes` (25, 50, 75, 100), `most` (200) and
+`names` for the words. The app can keep the reader's usual size. The view's `pages` overrides it, including
+`'off'`. As usual clears that override. `onSize` receives that choice. Open the same choice from the bar or
+`editing.open('pages', anchor)`. A shared view saves the size with its other changes. The place keeps the
+page. `onPage` receives its one-based number and optional group. Alt+Shift+Page Down and Alt+Shift+Page Up
+turn the page in the rows. The number box takes Enter, and Escape restores it.
+
+A source can still fetch 100 rows at a time. Display pages bound those reads. A server can give `ViewedCount.atLeast`
+for a lower bound and `groups` in order with each `band` and its `count` of data rows. Without them a grouped server
+view scrolls. `locateRow(query, key)` returns a promise of a zero-based entry index including headings, or null.
+Give `openRow` and `rowKey` to bring a linked row into sight. Counts and totals cover the entire view.
+Ctrl+A, the header and Shift select only rows already received, on other pages too: a stretch of rows never read
+would have the server asked for all of them at every draw. The bar asks again for a chosen row the cache let go.
+Printing keeps the current page and its number. Tables with `follow`, lists, galleries, calendars and boards scroll.
