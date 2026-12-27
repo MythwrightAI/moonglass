@@ -122,3 +122,52 @@ test('a dialog already open in one that opens with it stays over it', () => {
   const open = openedOver(openedOver(openedOver([], deepest), inner), outer);
   assert.deepEqual(open, [outer, inner, deepest]);
 });
+
+const target = (tagName: string) => ({ tagName, closest: (selector: string) => selector.split(', ').includes(tagName.toLowerCase()) ? {} : null }) as Element;
+
+test('an app without a template can leave boxes, selects and a button’s Space alone', () => {
+  const app = new MoonGlass(dock(group('main', [])));
+  let heard = 0;
+  app.commands.add({ id: 'edit', name: 'Edit', run: () => { heard++; } });
+  app.keymaps.add({ id: 'editing', bindings: ['f2', 'space'].map(keys => ({ keys, command: 'edit', context: 'not-typing', layer: 'builtin' })) });
+  assert.ok(app.press('f2', target('MAIN')));
+  assert.ok(app.press('space', target('MAIN')));
+  assert.ok(!app.press('f2', target('INPUT')));
+  assert.ok(!app.press('f2', target('SELECT')));
+  assert.ok(!app.press('space', target('BUTTON')));
+  assert.equal(heard, 2);
+  const own = { id: 'not-typing', name: 'Only when ready', depth: 2, applies: () => false };
+  app.contexts.add(own);
+  assert.equal(app.contexts.get(own.id), own);
+  assert.ok(!app.press('f2', target('MAIN')));
+});
+
+test('dialog shortcuts heard in 0.364.0 still switch dialogs from buttons and boxes', () => {
+  const app = new MoonGlass(dock(group('main', [])));
+  app.dialogs.add({ id: 'help', title: 'Help', key: 'f1' });
+  app.dialogs.add({ id: 'settings', title: 'Settings', key: 'ctrl+,' });
+  app.dialogs.add({ id: 'yard', title: 'Yard settings', key: 'ctrl+alt+y' });
+  app.dialogs.add({ id: 'other', title: 'Other', key: 'shift+f24' });
+  app.dialogs.add({ id: 'modified', title: 'Modified', key: 'ctrl+f1' });
+  const before = Object.getOwnPropertyDescriptor(globalThis, 'document');
+  Object.defineProperty(globalThis, 'document', { configurable: true, value: { querySelectorAll: () => [{}] } });
+  try {
+    for (const binding of app.bindings().filter(one => one.command?.startsWith('dialog.'))) {
+      const id = binding.command!.slice(7);
+      const from = id === 'help' ? 'settings' : 'help';
+      for (const tag of ['BUTTON', 'INPUT']) {
+        app.dialogs.show(from);
+        // In 0.364.0 only Ctrl, Alt or Command shortcuts reached the app from a box.
+        const heard = tag === 'BUTTON' || /^(ctrl|alt|meta)\+/.test(binding.keys);
+        assert.equal(app.press(binding.keys, target(tag)), heard, binding.keys + ' on ' + tag);
+        assert.equal(app.dialogs.open, heard ? id : from);
+        app.dialogs.show(id);
+        assert.ok(app.press(binding.keys, target(tag)), "a dialog’s own key can still close it");
+        assert.equal(app.dialogs.open, null);
+      }
+    }
+  } finally {
+    if (before) Object.defineProperty(globalThis, 'document', before);
+    else Reflect.deleteProperty(globalThis, 'document');
+  }
+});

@@ -26,7 +26,7 @@ import type { TableSource } from './windowed.ts';
 import type { RowAction } from './picking.ts';
 import type { Searcher } from './finding.ts';
 import { paneStep } from './hotkeys.ts';
-import { firstShownStop, focusLater, modalsOpen } from './keyboard.ts';
+import { firstShownStop, focusLater, modalsOpen, typesText, usesPress } from './keyboard.ts';
 import { Peeks } from './peek.ts';
 import { Places } from './places.ts';
 import type { MotionChoice } from './presence.ts';
@@ -167,6 +167,10 @@ export class MoonGlass {
     this.layout = layout;
     this.starting = layout;
     this.contexts.add({ id: 'anywhere', name: 'Anywhere', depth: 0, applies: () => true });
+    this.contexts.add({
+      id: 'not-typing', name: 'Not typing in a box', depth: 1,
+      applies: (at, press) => !typesText(at) && at?.tagName !== 'SELECT' && !(press && usesPress(at, press)),
+    });
     this.fileSources.add(localFiles());
     for (const kind of ['heading', 'slider', 'toggle', 'button', 'choice', 'readout']) this.widgets.add({ id: kind, name: kind });
     this.tools.listen(() => this.toolsChanged());
@@ -648,8 +652,10 @@ export class MoonGlass {
   pressed(press: string, at: Element | null, mac = false): Binding | null {
     const depth = (id: string) => this.contexts.get(id)?.depth ?? 0;
     for (const binding of resolve(this.bindings(), press, this.contextsAt(at, press), depth, mac)) {
-      // A dialog's key can close it, but must not open a second modal over the one taking keys.
-      if (this.madeForDialogs.has(binding.command!) && binding.command !== `dialog.${this.dialogs.open}` && typeof document !== 'undefined' && modalsOpen().length) return null;
+      // Only unmodified and Shift function keys newly reach us from a box (0.365.0).
+      if (this.madeForDialogs.has(binding.command!) && binding.command !== `dialog.${this.dialogs.open}` &&
+          typesText(at) && /^(shift\+)?f([1-9]|1[0-9]|2[0-4])$/.test(press) &&
+          typeof document !== 'undefined' && modalsOpen().length) return null;
       if (this.run(binding.command!)) return binding;
     }
     return null;

@@ -713,7 +713,10 @@ never a deletion.
 
 ## How the code is written
 
-- **A box leaves function keys to the app** unless it answers them with `preventDefault()`. Bind in `not-typing` to leave a key out of boxes.
+- **A box leaves function keys to the app** unless it answers them with `preventDefault()`.
+  Every app has `not-typing`. It skips text boxes, selects and keys the focused control uses itself, such as Space on a button.
+  A dialog shortcut is held back only for F1 through F24 with no modifier or Shift alone while typing in a box with another modal open.
+  F6 and Shift+F6 leave the keyboard in an open modal.
 - **Warn before removing a feature.** Give it a `going` note first, then a `gone` note naming the target. Try apps with `node scripts/tryapps.mjs <folder>...` (0214).
 - **List a command where the app has what it needs** (0213), by `shown`, leaving its keys and calls by id alone.
 

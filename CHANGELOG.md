@@ -4,6 +4,10 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.366.2 (2026-12-26)
+
+- **Keyboard shortcuts** (moonglass-349). Every app has the `not-typing` context. Ctrl+, can switch from Help to Settings again, and F1 can switch back from a button.
+
 ## 0.366.1 (2026-12-26)
 
 - **Resize a side peek** by dragging its edge or using the arrow keys (moonglass-293). The chosen width applies to every

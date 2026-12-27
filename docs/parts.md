@@ -637,10 +637,10 @@ app.dialogs.addSection('help', { id: 'keys', title: 'Keyboard shortcuts', body: 
 - Change records the next keys pressed (Esc stops). Where they clash (the same keys in the same place, or heard before
   or after another), the page says so and asks Use or Cancel. Put back, Put every key back, Export, Import.
 - A box leaves F1 through F24 with or without Shift, and shortcuts with Ctrl, Alt or Command, to the keymap.
-  Bind in `anywhere` to include boxes or `not-typing` to exclude them. A box that acts on a key calls
-  `preventDefault()` to keep it. Plain Esc stays in the box.
-- A dialog's key can close it. It leaves another modal such as the palette or search alone.
-- F6 and Shift+F6 leave the keyboard in an open modal. Otherwise they go round the panes: the bar, the rail, the dock's groups, and anything marked `data-pane`.
+  A box that acts on a key calls `preventDefault()` to keep it. Plain Esc stays in the box.
+  Every app has `not-typing`. It skips text boxes, selects and keys the focused control uses itself, such as Space on a button.
+  A dialog shortcut is held back only for F1 through F24 with no modifier or Shift alone while typing in a box with another modal open.
+  F6 and Shift+F6 leave the keyboard in an open modal. Otherwise they go round the bar, the rail, the dock's groups and anything marked `data-pane`.
 - Pure: `rebind`, `reset`, `changed` (offered as `keysChanged`), `clashesOf`, `clashSaid`, `keptFromPress`,
   `ownToJson`, `ownFromJson`, `paneStep`.
 

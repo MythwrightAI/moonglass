@@ -15,6 +15,39 @@ const pictures = baselines('hotkeys', said);
 const browser = await launch();
 
 try {
+  const plain = await browser.newPage();
+  await plain.addInitScript(() => localStorage.setItem('moonglass-demo-keys', JSON.stringify({ keys: 1, bindings: [
+    { keys: 'ctrl+,', command: 'dialog.yard', context: 'anywhere' },
+    { keys: 'f2', command: 'dialog.help', context: 'not-typing' },
+    { keys: 'space', command: 'dialog.help', context: 'not-typing' },
+  ] })));
+  await plain.goto(address + '/?still&tier=full');
+  await waitForBadge(plain, '.line-badge');
+  await plain.evaluate(() => {
+    document.body.appendChild(document.createElement('button')).onclick = () => document.body.dataset.clicked = 'yes';
+    document.body.appendChild(document.createElement('input')).focus();
+  });
+  await plain.keyboard.press('F2');
+  await viewOpened(plain);
+  said(await plain.locator('body > input:focus').count() === 1, 'F2 leaves the box alone');
+  await plain.focus('body > button');
+  await plain.keyboard.press('Space');
+  said(await plain.getAttribute('body', 'data-clicked') === 'yes', 'Space presses the button');
+  await plain.evaluate(() => document.activeElement.blur());
+  const title = () => plain.locator('.mg-dialog-title').allTextContents();
+  await plain.keyboard.press('F2');
+  await viewOpened(plain);
+  said((await title()).includes('Help and settings'), 'F2 in not-typing opens Help on the page');
+  await plain.waitForSelector('.mg-dialog-section:focus');
+  await plain.keyboard.press('Control+,');
+  await viewOpened(plain);
+  said((await title()).includes('Yard settings'), 'Ctrl+, switches from Help to Yard settings');
+  await plain.focus('.mg-dialog-section');
+  await plain.keyboard.press('F1');
+  await viewOpened(plain);
+  said((await title()).includes('Help and settings'), 'F1 switches from a Settings button to Help');
+  await plain.close();
+
   const page = await browser.newPage({ viewport: { width: 1440, height: 860 } });
   const errors = [];
   page.on('pageerror', (error) => errors.push(error.message));
