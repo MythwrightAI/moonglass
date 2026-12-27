@@ -8,6 +8,13 @@
       "decide": "Remove a second toggle used to bring a hidden tab back. To close it deliberately, use closeTab.",
       "kept": ["kept/show-folded-view.ts"],
       "typescript": { "find": { "words": [".toggleView("], "in": ["ts", "tsx", "js", "jsx", "mjs"] } }
+    },
+    {
+      "id": "reveal-panel-on-open",
+      "kind": "choice",
+      "says": "Following a link or going to an address unfolds its panel. Reload, Back and Forward preserve a manual fold. In narrow windows opening a view reveals its panel over the middle and moves the keyboard into it, even on first use.",
+      "decide": "Check links into folded panels and remove extra steps to reveal the view or move focus after opening it.",
+      "typescript": { "find": { "whole": true } }
     }
   ]
 }

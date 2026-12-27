@@ -18,7 +18,8 @@ const ownNotesOnly = (kit: string) => {
 };
 const going = { id: 'closing', kind: 'going', after: '2030-02-01', says: 'Open will go.', decide: 'Leave it out.',
   kept: ['kept/checked-with.toml'], typescript: { find: { refuse: ['src/preact/tree.tsx#TreeProps.open'] } } };
-const note = { file: '0.350.0.json', version: '0.350.0', changes: [going] };
+// These invented ids belong to releases outside the real changelog.
+const note = { file: '0.99999.0.json', version: '0.99999.0', changes: [going] };
 
 test('going survives the commit until withdrawn', () => {
   const held = { reached: () => true, noted: () => ['closing'] };
@@ -29,7 +30,7 @@ test('going survives the commit until withdrawn', () => {
 
 test('missing target needs a later gone for that name', () => {
   const missing = { ...note, changes: [{ ...going, typescript: { find: { refuse: ['src/preact/tree.tsx#TreeProps.lost'] } } }] };
-  const gone = { file: '0.351.0.json', version: '0.351.0', changes: [{ ...going, kind: 'gone', id: 'closed', typescript: { find: { itself: ['lost'] } } }] };
+  const gone = { file: '0.99999.1.json', version: '0.99999.1', changes: [{ ...going, kind: 'gone', id: 'closed', typescript: { find: { itself: ['lost'] } } }] };
   const versions = [note.version, gone.version];
   assert.match(notes.faultsOf([missing], versions).join(), /lost.*gone/);
   assert.deepEqual(notes.faultsOf([missing, gone], versions), []);

@@ -115,6 +115,13 @@ export function understood(change) {
 export function faultsOf(updates, versions, folder = FOLDER) {
   const faults = [];
   const main = holds('refs/heads/main') ? 'refs/heads/main' : 'refs/remotes/origin/main';
+  const released = new Set();
+  try {
+    const log = git(['show', main + ':CHANGELOG.md']);
+    for (const match of log.matchAll(/^## (\d+\.\d+\.\d+) /gm)) released.add(match[1]);
+  } catch {
+    faults.push('Cannot read the releases on main. Make main or origin/main and its history available.');
+  }
   const seen = new Set();
   for (const { file, version, commit, changes } of updates) {
     const say = (what) => faults.push(`updates/${file}: ${what}`);
@@ -130,9 +137,21 @@ export function faultsOf(updates, versions, folder = FOLDER) {
     if (!versions.includes(version)) say('the changelog has no such version');
     if (commit !== undefined && !/^[0-9a-f]{7,40}$/.test(commit)) say('its commit is no commit');
     if (commit !== undefined) checkCommit(commit, 'the release');
+    let known;
+    if (commit === undefined && released.has(version)) {
+      // A release can acquire its first note long after it shipped.
+      known = new Set();
+      try {
+        const previous = JSON.parse(git(['show', main + ':updates/' + file]));
+        for (const change of previous.changes) known.add(change.id);
+      } catch {
+        // Without a readable file no id can be confirmed.
+      }
+    }
     if (!Array.isArray(changes) || !changes.length) say('it says no change');
     for (const one of changes ?? []) {
       const at = one.id ?? '(no id)';
+      if (known && !known.has(at)) say(`${at} is new for a version already on main. Set commit in this file to the commit that introduced the change.`);
       const { find = {}, edit = {}, keep } = one.typescript ?? {};
       if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(one.id ?? '')) say(`${at}: its id is small letters and dashes`);
       if (seen.has(one.id)) say(`${at}: that id is another's already`);

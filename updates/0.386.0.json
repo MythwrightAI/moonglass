@@ -1,0 +1,27 @@
+{
+  "version": "0.386.0",
+  "changes": [
+    {
+      "id": "pressed-line-keys",
+      "kind": "choice",
+      "says": "After a press slips off a line, Enter and the arrows work from the pressed line in outlines, trees, values shown as a tree, menus, search results, the palette and sessions. Typing edits the pressed table cell. Pressing a frame map item gives it focus.",
+      "decide": "Check any code that restores the previous selection or moves focus on release. Let the kit handle the next key.",
+      "typescript": { "find": { "whole": true } }
+    },
+    {
+      "id": "outline-button-keys",
+      "kind": "choice",
+      "says": "Enter and Space on a button inside an outline line activate the button. Enter used to open the line.",
+      "decide": "Remove duplicate key handlers on those buttons. Focus the line itself to open it with Enter.",
+      "kept": ["kept/sections-fold-by-the-box.tsx"],
+      "typescript": { "find": { "words": ["<Outline"], "in": ["tsx", "jsx"] } }
+    },
+    {
+      "id": "slipped-press-open",
+      "kind": "choice",
+      "says": "A slipped press no longer opens a comment, or a row in a calendar's week or day. A comment opens on keyboard focus, Enter or a click.",
+      "decide": "Check any handlers that expect opening on pointer down or after a drag. Use the open callback to show details.",
+      "typescript": { "find": { "whole": true } }
+    }
+  ]
+}

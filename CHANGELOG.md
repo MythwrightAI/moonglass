@@ -6,6 +6,7 @@ checked with, and its own check says when the moon glass beside it is another.
 
 ## 0.390.0 (2026-12-27)
 
+- The update guide skips scroll bars already shipped in 0.342.0, checks late notes and covers pressed lines and folded panels (moonglass-369).
 - The starter remembers panel sizes and closed panels. Use Reset the layout in the command palette to start over.
   The demo keeps saved Orders views in this browser between visits (moonglass-367).
 
@@ -16,7 +17,7 @@ optional `foldPlayback` to put away the figures and brand and let playback fold 
 
 ## 0.388.0 (2026-12-27)
 
-- In a narrow window, opening a view shows its panel over the middle with the keyboard inside, even on first use. A toggle shows a hidden tab and closes it on the next press Going to an address opens a folded panel too, and a reload leaves it folded (moonglass-365).
+- In a narrow window, opening a view shows its panel over the middle with the keyboard inside, even on first use. A toggle shows a hidden tab and closes it on the next press. Going to an address opens a folded panel too, and a reload leaves it folded (moonglass-365).
 
 ## 0.387.0 (2026-12-27)
 

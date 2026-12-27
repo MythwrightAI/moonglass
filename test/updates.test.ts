@@ -141,7 +141,7 @@ test('what an app has to hear of is said to a person: what asks something, what 
 
 test('a note that rots or leaves something out is said in a sentence', () => {
   const good = { id: 'one', kind: 'means', says: 'It means another.', decide: 'Look.', kept: ['kept/rows-have-a-key.tsx'], typescript: { find: { itself: ['one'] } } };
-  const faults = (change: object, version = versions[0]!) => kit.faultsOf([{ file: `${version}.json`, version, changes: [{ ...good, ...change }] }], versions);
+  const faults = (change: object, version = '0.99999.0') => kit.faultsOf([{ file: `${version}.json`, version, changes: [{ ...good, ...change }] }], ['0.99999.0', ...versions]);
   assert.deepEqual(faults({}), []);
   assert.match(faults({ kind: 'other' })[0]!, /which is not understood here/);
   assert.match(faults({ says: 'no sentence' })[0]!, /in a sentence/);
@@ -304,4 +304,28 @@ test('a failed compiler or runner cannot pass as a known old test failure', () =
   assert.match(old.processFault('node', { status: null, error: new Error('spawn failed') }, 1)!, /spawn failed/);
   assert.equal(old.processFault('node', { status: 1 }, 1), null);
   assert.equal(old.processFault('tsc', { status: 0 }), null);
+});
+
+test('a new id for a version already on main needs the commit that brought the change', () => {
+  const release = updates.find(one => one.version === '0.342.0')!;
+  const late = { ...noteOf('scroll-bars'), id: 'late-note' };
+  const changes = [noteOf('alternate-table-rows'), late];
+  const faults = kit.faultsOf([{ ...release, commit: undefined, changes }], versions);
+  assert.equal(faults.length, 1);
+  assert.match(faults[0]!, /late-note.*main.*commit/);
+  assert.deepEqual(kit.faultsOf([{ ...release, changes }], versions), []);
+});
+
+test('all three changes to 0.342.0 are news only before its release', () => {
+  const release = updates.filter(one => one.version === '0.342.0');
+  const at = (commit: string) => kit.updatesFor(release, commit, null, {
+    reached: (hash, target) => spawnSync('git', ['merge-base', '--is-ancestor', hash, target]).status === 0,
+    noted: (file, target) => {
+      const result = spawnSync('git', ['show', target + ':updates/' + file], { encoding: 'utf8' });
+      return result.status ? [] : (JSON.parse(result.stdout) as Update).changes.map(one => one.id);
+    },
+  }).map(one => one.id);
+  assert.deepEqual(at('602a39e'), []);
+  assert.deepEqual(at('5ea534c'), []);
+  assert.deepEqual(at('01840b5'), ['alternate-table-rows', 'played-clock', 'scroll-bars']);
 });

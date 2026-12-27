@@ -121,7 +121,7 @@ where it can see that, leaves the rest to a person, and counts every line until 
 
 ## Writing one
 
-1. Write the change in `updates/<version>.json`, with no `commit`. When documenting an earlier release or withdrawal, use a commit on main. The notes gate checks local main or, if absent, origin/main.
+1. In `updates/<version>.json`, omit `commit` for a new release. For a version on main, set `commit` to the commit that introduced the change on main. Name withdrawals by their main commit.
 2. Put a few lines of an app from before it in `kept/<id>.tsx`, right with 0.202.0. Mark each line the note has to find:
    `// asks <id>: line` where the note's line is right there, `: person` where somebody has to look. Put one beside them that
    it must not find.

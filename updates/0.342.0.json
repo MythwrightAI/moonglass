@@ -1,5 +1,6 @@
 {
   "version": "0.342.0",
+  "commit": "5ea534c",
   "changes": [
     {
       "id": "alternate-table-rows",
