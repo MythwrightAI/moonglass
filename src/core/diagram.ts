@@ -33,6 +33,8 @@ export interface Diagram {
 }
 
 export interface LaidNode extends DiagramNode {
+  /** Present only when the label was split. */
+  lines?: string[];
   x: number;
   y: number;
   width: number;
@@ -129,13 +131,59 @@ export function diagramSaid(diagram: Diagram): string {
 
 type Size = { width: number; height: number };
 
+/** Split only at spaces. Measure both sides since the letters need not have equal widths. */
+export function diagramLines(label: string, measure: (label: string) => Size): string[] {
+  const text = label.trim();
+  let best = Infinity;
+  let lines = [label];
+  for (const gap of text.matchAll(/ +/g)) {
+    const left = text.slice(0, gap.index);
+    const right = text.slice(gap.index + gap[0].length);
+    const width = Math.max(measure(left).width, measure(right).width);
+    if (width < best) {
+      best = width;
+      lines = [left, right];
+    }
+  }
+  return lines;
+}
+
+function wrappedBox(one: LaidNode, measure: (label: string) => Size) {
+  const lines = diagramLines(one.label, measure);
+  if (lines.length < 2) return;
+  const sizes = lines.map(measure);
+  const line = Math.max(...sizes.map(s => s.height));
+  const words = Math.max(...sizes.map(s => s.width));
+  // At a third of the diamond's half-height, two thirds of its width remain.
+  const diamond = one.shape === 'diamond';
+  const width = Math.ceil(diamond ? 1.5 * words + 2 * NODE_PAD[0]
+    : words + 2 * NODE_PAD[0] + (one.shape === 'round' ? line : 0));
+  const height = Math.ceil(diamond ? 6 * line : 2 * line + 2 * NODE_PAD[1]);
+  // Require at least a line's height back in width to pay for the extra line.
+  if (one.width - width >= line) return { width, height, lines };
+}
+
 /**
  * Lays a diagram out in layers along its direction: links that turn back are taken as forward for the layering, each
  * thing goes one layer past the furthest that links to it, a link past a layer passes through a point in each, the
  * things in a layer are ordered by their neighbours' places, sweep by sweep, and placed under them where there is room.
  * `measure` sizes a thing's words and `measureLink` the words on its arrows; the same diagram and sizes always lay out the same.
  */
-export function layDiagram(diagram: Diagram, measure: (label: string) => Size, measureLink = measure): LaidDiagram {
+export function layDiagram(diagram: Diagram, measure: (label: string) => Size, measureLink = measure, wrapAt = 0): LaidDiagram {
+  const plain = layout(diagram, measure, measureLink);
+  if (!(wrapAt > 0 && plain.width > wrapAt)) return plain;
+  const boxes = new Map<string, Size & { lines: string[] }>();
+  for (const one of plain.nodes) {
+    const box = wrappedBox(one, measure);
+    if (box) boxes.set(one.id, box);
+  }
+  if (!boxes.size) return plain;
+  const wrapped = layout(diagram, measure, measureLink, boxes);
+  return wrapped.width < plain.width ? wrapped : plain;
+}
+
+function layout(diagram: Diagram, measure: (label: string) => Size, measureLink: (label: string) => Size,
+  wrapped?: Map<string, Size & { lines: string[] }>): LaidDiagram {
   const across = diagram.direction === 'right';
   const ids = diagram.nodes.map((one) => one.id);
   const known = new Set(ids);
@@ -150,6 +198,11 @@ export function layDiagram(diagram: Diagram, measure: (label: string) => Size, m
   // Sizes: along the layer (breadth) and across the layers (depth).
   const size = new Map<string, Size>();
   for (const one of diagram.nodes) {
+    const box = wrapped?.get(one.id);
+    if (box) {
+      size.set(one.id, box);
+      continue;
+    }
     const words = measure(one.label);
     const width = Math.ceil(words.width + 2 * NODE_PAD[0] + (one.shape === 'diamond' ? words.height + NODE_PAD[1] : 0));
     const height = Math.ceil(words.height + 2 * NODE_PAD[1] + (one.shape === 'diamond' ? words.height : 0));
@@ -270,7 +323,7 @@ export function layDiagram(diagram: Diagram, measure: (label: string) => Size, m
   const laidNodes: LaidNode[] = diagram.nodes.map((one) => {
     const [cx, cy] = centre(one.id);
     const { width, height } = size.get(one.id)!;
-    return { ...one, x: cx - width / 2, y: cy - height / 2, width, height, rank: rank.get(one.id)! };
+    return { ...one, ...wrapped?.get(one.id), x: cx - width / 2, y: cy - height / 2, width, height, rank: rank.get(one.id)! };
   });
   const byId = new Map(laidNodes.map((one) => [one.id, one]));
   // From the edge of one thing, through the points between, to the edge of the other.

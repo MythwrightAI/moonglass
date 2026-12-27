@@ -262,3 +262,26 @@ for (const direction of ['down', 'right'] as const) {
     }
   });
 }
+
+test('box words split at the space with the shortest longer line', async () => {
+  const { diagramLines } = await import('../src/core/diagram.ts');
+  for (const [label, expected] of [
+    ['General Manager', ['General', 'Manager']],
+    ['Head of Global Sales Operations', ['Head of Global', 'Sales Operations']],
+    ['General  Manager', ['General', 'Manager']],
+    ['Vice-President', ['Vice-President']], ['営業部長', ['営業部長']],
+  ] as const) assert.deepEqual(diagramLines(label, measure), expected);
+});
+
+for (const direction of ['down', 'right'] as const) {
+  test('wrapping only changes an overflowing drawing for a narrower one going ' + direction, () => {
+    const company = { direction, nodes: nodes.map(n => ({ ...n, label: 'Regional Sales Manager' })), edges: [link] };
+    const plain = layDiagram(company, measure);
+    assert.deepEqual(layDiagram(company, measure, measure, plain.width), plain);
+    assert.ok(layDiagram(company, measure, measure, 100).width < plain.width);
+    for (const one of samples()) {
+      const d = { ...one, direction, nodes: one.nodes.map(n => ({ ...n, label: 'General Manager' })) };
+      assert.ok(layDiagram(d, measure, measure, 100).width <= layDiagram(d, measure).width);
+    }
+  });
+}

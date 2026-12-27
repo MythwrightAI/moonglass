@@ -3336,3 +3336,13 @@ shows matches. Server views need complete group counts. Hidden rows still contri
 
 Tab reaches one heading. Up, Down, Home and End move between headings. Left folds, Right opens, and Space or Enter
 toggles. A group's pager returns to its page when opened again.
+
+## Diagrams
+
+`<DiagramView diagram={company} wrap opensAt="director" />` tries two lines when the drawing is wider than
+its column. A box splits at the space that makes its longer line shortest, provided the box saves at least a
+line's height in width. Only a narrower drawing is kept. Arrow labels stay on one line. Open and Full screen
+keep the same breaks. Without `wrap`, all labels stay on one line.
+
+`opensAt` names a node by id. A scrolling drawing centres it as far as the edges allow, including when its
+column changes, until the reader scrolls sideways. An absent or unknown id leaves the scroll position alone.

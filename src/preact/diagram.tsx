@@ -21,6 +21,10 @@ import { FullBox, FullButton, useFullScreen } from './frames.tsx';
 import { Presence } from './presence.tsx';
 
 export interface DiagramViewProps {
+  /** Try two lines in long boxes when the drawing exceeds its column. */
+  wrap?: boolean;
+  /** Centre this node until the reader scrolls the drawing. */
+  opensAt?: string;
   /** What the app read the diagram's text into, or null where it could not read it. */
   diagram: Diagram | null;
   /** The text it was drawn from: Code under it shows it. */
@@ -76,7 +80,9 @@ function Drawing({ laid, light, size, label, scale = 1 }: { laid: LaidDiagram; l
               <rect x={one.x} y={one.y} width={one.width} height={one.height} rx={one.shape === 'round' ? one.height / 2 : 2} class="mg-diagram-shape" style={style} />
             )}
             <text x={cx} y={cy} class="mg-diagram-words" text-anchor="middle" dominant-baseline="central" style={hue && !one.hollow ? { fill: ON_COLOUR } : undefined}>
-              {one.label}
+              {one.lines ? one.lines.map((line, i) => (
+                <tspan x={cx} y={cy + (i - 0.5) * size * 1.3}>{line}</tspan>
+              )) : one.label}
             </text>
           </g>
         );
@@ -115,7 +121,7 @@ function Whole({ laid, light, size, label, name, app }: { laid: LaidDiagram; lig
  * @also flowchart, flow chart, boxes and arrows, process, org chart
  * @not draws a diagram from data; nothing in it is dragged.
  */
-export function DiagramView({ diagram, source = '', lang = 'mermaid', failed = null, app }: DiagramViewProps) {
+export function DiagramView({ diagram, source = '', lang = 'mermaid', failed = null, app, wrap, opensAt }: DiagramViewProps) {
   const shown = useRef<HTMLDivElement>(null);
   const [column, setColumn] = useState(0);
   const [look, setLook] = useState({ light: false, size: TEXT, least: 12, family: 'sans-serif' });
@@ -147,15 +153,16 @@ export function DiagramView({ diagram, source = '', lang = 'mermaid', failed = n
     );
   }
   const linkSize = Math.max(look.least, look.size * 0.92);
-  const laid = layDiagram(diagram, measurer(look.size, look.family), measurer(linkSize, look.family));
+  const laid = layDiagram(diagram, measurer(look.size, look.family), measurer(linkSize, look.family), wrap ? column : 0);
   const name = diagram.name ?? 'Diagram';
   const label = diagramSaid(diagram);
   const drawn = diagramWidth(laid.width, column, look.size);
+  const target = drawn.scrolls && !full.on ? laid.nodes.find(node => node.id === opensAt) : undefined;
   const scale = drawn.width / laid.width;
   return (
     <div class="mg-diagram" ref={shown} data-scrolls={drawn.scrolls || undefined} data-fitted={!drawn.scrolls && scale < 1 ? '' : undefined}>
       <FullBox full={full} class="mg-diagram-full">
-        <DiagramBox open={full.on ? undefined : () => setWhole(true)}>
+        <DiagramBox column={column} centre={target && target.x + target.width / 2} open={full.on ? undefined : () => setWhole(true)}>
           <Drawing laid={laid} light={look.light} size={look.size} label={label} scale={full.on ? 1 : scale} />
         </DiagramBox>
       </FullBox>
@@ -181,8 +188,20 @@ export function DiagramView({ diagram, source = '', lang = 'mermaid', failed = n
 }
 
 // The box can first appear after a failed diagram has been corrected.
-function DiagramBox({ open, children }: { open?: () => void; children: ComponentChildren }) {
+function DiagramBox({ open, children, column, centre }: { column: number; centre: number | undefined; open?: () => void; children: ComponentChildren }) {
   const box = useRef<HTMLDivElement>(null);
   useCutEdges(box);
-  return <div ref={box} class="mg-diagram-box" title={open ? 'Open it whole' : undefined} onClick={open}>{children}</div>;
+  const expected = useRef(0);
+  const moved = useRef(false);
+  useLayoutEffect(() => {
+    const element = box.current;
+    if (!element || !column || centre === undefined || moved.current) return;
+    element.scrollLeft = centre - element.clientWidth / 2;
+    // Scroll events arrive later. Keep the actual position after clamping and rounding.
+    expected.current = element.scrollLeft;
+  }, [column, centre]);
+  const scrolled = () => {
+    if (centre !== undefined && box.current?.scrollLeft !== expected.current) moved.current = true;
+  };
+  return <div ref={box} onScroll={scrolled} class="mg-diagram-box" title={open ? 'Open it whole' : undefined} onClick={open}>{children}</div>;
 }

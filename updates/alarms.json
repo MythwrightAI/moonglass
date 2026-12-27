@@ -1,6 +1,10 @@
 {
   "since": "8843f56",
   "options": {
+    "src/core/diagram#LaidNode.lines": "as before",
+    "src/core/diagram#layDiagram.wrapAt": "as before",
+    "src/preact/diagram#DiagramViewProps.wrap": "as before",
+    "src/preact/diagram#DiagramViewProps.opensAt": "as before",
     "src/core/diagram#DiagramNode.hollow": "as before",
     "src/preact/fields#DateField.atRest": "as before",
     "src/preact/fields#DateField.onTyped": "as before",

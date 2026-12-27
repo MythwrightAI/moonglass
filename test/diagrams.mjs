@@ -301,5 +301,74 @@ for (const look of ['dark', 'light']) {
   said(opened, `${look} pressing a fitted label opens the whole diagram`);
   await page.close();
 }
+// A company larger than the demo, in columns that can change while someone reads.
+const companySource = `
+  import { h, render } from 'preact';
+  import { DiagramView } from './src/preact/diagram.tsx';
+  const titles = ['Chief Executive Officer', 'Head of Product Design', 'Chief Financial Officer',
+    'Director of Customer Operations', 'Head of Global Sales', 'Product Design Lead',
+    'User Research Lead', 'Financial Planning Manager', 'Controllership', 'Customer Success Manager',
+    'Head of Technical Support', 'Regional Sales Manager', 'Business Development Manager',
+    'Senior Product Designer', 'User Research Associate', 'Financial Planning Analyst',
+    'Customer Success Specialist', 'Technical Support Specialist', 'Regional Sales Associate', 'Business Development Associate'];
+  const nodes = titles.map((label, i) => ({ label, id: String(i), hollow: i % 4 === 1 && 'open',
+    shape: i === 1 ? 'diamond' : i % 3 ? 'box' : 'round' }));
+  const edges = [0,0,0,0,1,1,2,2,3,3,4,4,5,6,7,9,10,11,12].map((p,i) => ({ from: String(p), to: String(i+1) }));
+  const direction = location.hash.slice(1);
+  render([false,true].map(wrap => h(DiagramView, { diagram: { nodes, edges, direction }, wrap,
+    opensAt: wrap ? direction === 'down' ? '0' : '7' : undefined })), document.body);
+`;
+const roles = await build({ bundle: true, write: false, jsx: 'automatic', jsxImportSource: 'preact',
+  stdin: { resolveDir: process.cwd(), contents: companySource } });
+for (const light of [false, true]) {
+  const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+  await page.route('**/roles.html', route => route.fulfill({ contentType: 'text/html', body: `<!doctype html>
+    <html data-theme="grid-iron" ${light ? 'data-light="true"' : ''}><link rel="stylesheet" href="/demo.css">
+    <style>body { margin:0; width:400px; background:var(--mg-bg) }</style>
+    <body><script>${roles.outputFiles[0].text}</script>` }));
+  for (const direction of ['down', 'right']) {
+    await page.goto('about:blank');
+    await page.goto(`${address}/roles.html#${direction}`);
+    const boxes = page.locator('.mg-diagram-box');
+    const changed = boxes.last();
+    await changed.waitFor();
+    const resize = width => page.evaluate(async width => {
+      document.body.style.width = width + 'px';
+      for (let i = 0; i < 3; i++) await new Promise(requestAnimationFrame);
+    }, width);
+    for (const width of [400, 700, 1280]) {
+      await resize(width);
+      const [before, after] = await boxes.evaluateAll(list => list.map(box => box.querySelector('svg').viewBox.baseVal.width));
+      said(before > width ? after < before : after === before, `${light ? 'light' : 'dark'} ${direction} at ${width}: ${before} to ${after}`);
+      said(await changed.evaluate((box, id) => {
+        const node = box.querySelector('[data-id="' + id + '"]').getBoundingClientRect();
+        const centre = node.left + node.width / 2 - box.getBoundingClientRect().left + box.scrollLeft;
+        const target = Math.max(0, Math.min(box.scrollWidth - box.clientWidth, centre - box.clientWidth / 2));
+        return Math.abs(box.scrollLeft - target) < 1 && !scrollY && document.activeElement === document.body;
+      }, direction === 'down' ? '0' : '7'), 'opens at the named role without moving the page or keyboard');
+      said(await changed.evaluate(box => {
+        const spans = [...box.querySelectorAll('tspan')];
+        if (box.querySelector("svg").viewBox.baseVal.width < box.clientWidth && !spans.length) return true;
+        return new Set(spans.map(span => span.closest("g").dataset.shape)).size === 3 && spans.every(span => {
+          const shape = span.closest('g').querySelector('.mg-diagram-shape');
+          const { x, y, width, height } = span.getBBox();
+          return [x, x + width].every(a => [y, y + height].every(b => shape.isPointInFill(new DOMPoint(a, b))));
+        });
+      }), 'both lines clear the corners');
+      if (width === 400 && direction === 'down') {
+        for (const i of [0, 1]) await boxes.nth(i).screenshot({ path: `test/out/roles-${light ? 'light' : 'dark'}-${i}.png` });
+        await page.evaluate(() => scrollTo(0, 0));
+      }
+    }
+    await resize(400);
+    await changed.evaluate(box => new Promise(resolve => {
+      box.addEventListener('scroll', () => resolve(), { once: true });
+      box.scrollLeft = 51;
+    }));
+    await resize(500);
+    said(await changed.evaluate(box => box.scrollLeft === 51), 'a hand scroll survives resizing');
+  }
+  await page.close();
+}
 await browser.close();
 process.exit(end('diagrams'));

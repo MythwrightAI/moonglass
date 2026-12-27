@@ -4,6 +4,11 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.385.0 (2026-12-27)
+
+`DiagramView` can wrap long box labels onto two lines in narrow columns and open centred on a named node.
+Both options are off by default.
+
 ## 0.384.0 (2026-12-27)
 
 - The update command checks generated apps with their bench types from each version. Both summaries show how many places each set of choices covers (moonglass-361).
