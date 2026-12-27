@@ -3,7 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { dock, fold, group, resize, split } from '../src/core/dock.ts';
-import { laidMiddle, narrowed, sizesOf } from '../src/core/narrow.ts';
+import { afterMove, laidMiddle, narrowed, sizesOf } from '../src/core/narrow.ts';
 
 const LEASTS = { middle: 360, panel: 200, strip: 34, edge: 8 };
 // As the demo and most editors are: a panel at the left, the middle over a table, a column of two at the right.
@@ -59,4 +59,29 @@ test('the middle a person dragged an edge to is what the layout asks, and the le
   assert.equal(laidMiddle(resize(dock(ROOT), 'right', { secondPx: 700 }).root, 1000, 8), 52);
   assert.notEqual(sizesOf(ROOT), sizesOf(resize(dock(ROOT), 'right', { secondPx: 700 }).root));
   assert.equal(sizesOf(ROOT), sizesOf(fold(dock(ROOT), 'tree', true).root), 'folding is no size given');
+});
+
+test('an edge changes only its band, until another move leaves at least the token', () => {
+  const bottom = split('bottom', 'row', { firstPx: 400 }, group('a', ['a']), group('b', ['b']));
+  const bands = split('bands', 'column', { ratio: 0.5 }, ROOT, bottom);
+  const before = narrowed(bands, 700, LEASTS);
+  const changed = resize(dock(bands), 'left', { firstPx: 430 }).root;
+  const moves = afterMove(changed, 700, LEASTS, before, new Map(), 'left');
+  const now = narrowed(changed, 700, LEASTS, moves);
+  assert.equal(now.widths.get('bottom'), 332);
+  assert.equal(now.widths.has('left'), false);
+  assert.equal(now.away.get('right'), 'second');
+  const reset = afterMove(bands, 1440, LEASTS, narrowed(changed, 1440, LEASTS, moves), moves, 'left');
+  assert.deepEqual(narrowed(bands, 700, LEASTS, reset), before);
+});
+
+test('when both sides give way the moved panel keeps its visible width and its neighbour grows back', () => {
+  const before = narrowed(ROOT, 860, LEASTS);
+  const px = before.widths.get('right')! + 16;
+  const changed = resize(dock(ROOT), 'right', { secondPx: px }).root;
+  const moves = afterMove(changed, 860, LEASTS, before, new Map(), 'right');
+  const back = narrowed(changed, 860, LEASTS, moves);
+  assert.equal(back.widths.get('left'), before.widths.get('left'));
+  assert.equal(back.widths.has('right'), false);
+  assert.equal(narrowed(changed, 1440, LEASTS, moves).widths.size, 0);
 });

@@ -1,0 +1,20 @@
+{
+  "version": "0.364.0",
+  "changes": [
+    {
+      "id": "dock-opened-narrow",
+      "kind": "choice",
+      "says": "When a window opens narrow, side panels shrink or move to strips to keep the middle in sight. Moving an edge can give the middle less room for this window. Panels are drawn just after the page is, once the dock has a width, and a dock out of sight draws none until it is first shown.",
+      "decide": "Check where panel controls appear in small windows. Set dock-middle to 0 to keep panels open even if they squeeze the middle out of sight. Move code that looks for a panel's elements straight after render into the view itself.",
+      "typescript": { "find": { "whole": true } }
+    },
+    {
+      "id": "layout-group-settings",
+      "kind": "saved",
+      "says": "readLayout restores folded panels, hidden tab strips and page backgrounds in the dock and saved places. Panels marked stays still open unfolded.",
+      "decide": "Check saved layouts and remove any code that reapplies these settings after reading them.",
+      "kept": ["kept/layout-group-settings.ts"],
+      "typescript": { "find": { "words": ["readLayout", "moonglassTemplate.apply"], "in": ["ts", "tsx", "js", "jsx", "mjs"] } }
+    }
+  ]
+}

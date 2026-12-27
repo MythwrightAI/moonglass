@@ -13,8 +13,8 @@ import { useLayoutEffect, useReducer, useRef, useState } from 'preact/hooks';
 import type { MoonGlass } from '../core/app.ts';
 import type { DockNode, Group, Split } from '../core/dock.ts';
 import { groupOf, groups, resize, stripShown } from '../core/dock.ts';
-import type { Narrowed } from '../core/narrow.ts';
-import { laidMiddle, narrowed, sizesOf, WIDE } from '../core/narrow.ts';
+import type { Moves, Narrowed } from '../core/narrow.ts';
+import { afterMove, narrowed, WIDE } from '../core/narrow.ts';
 import type { Box, PanelsLie } from '../core/room.ts';
 import { insetsOf, keptRoom, roomText, underlay } from '../core/room.ts';
 import { Edge, flexOf } from './edge.tsx';
@@ -59,8 +59,8 @@ export function Workbench({ app, icon, density = 'comfortable', main, viewport }
   const box = useRef<HTMLDivElement>(null);
   const narrow = useNarrow(app, box);
   return (
-    <div ref={box} class="mg-workbench" data-density={density} data-viewport={under ? 'over' : undefined}>
-      <NodeView app={app} node={app.dock.root} icon={icon} under={under} narrow={narrow} />
+    <div ref={box} class="mg-workbench" data-dock-width={narrow.width} data-density={density} data-viewport={under ? 'over' : undefined}>
+      {narrow.width > 0 && <NodeView app={app} node={app.dock.root} icon={icon} under={under} narrow={narrow} />}
       {/* The page's one tooltip, for everything that says data-tip (a second Tips anywhere draws nothing). */}
       <Tips />
       {/* The dialog registered with the app that is open (app.dialogs), with its sections. */}
@@ -84,30 +84,33 @@ function underGroup(app: MoonGlass, main: string | undefined, viewport: PanelsLi
 /** A panel narrower than this beside the middle is put away (its own width, where that is less), to a strip. */
 const PANEL_LEAST = 200;
 
+function dockWidth(dock: HTMLElement) {
+  const style = getComputedStyle(dock);
+  return dock.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+}
+
 /** What of the dock gives way at the width it has (decision 0186), and the views in what is put away told to the app. */
-function useNarrow(app: MoonGlass, box: { current: HTMLElement | null }): Narrowed {
+function useNarrow(app: MoonGlass, box: { current: HTMLElement | null }) {
   const [width, setWidth] = useState(0);
   useHeard((heard) => app.tokens.listen((ids) => (ids.includes('dock-middle') || ids.includes('dock-edge')) && heard()));
   useLayoutEffect(() => {
     // The room inside its own padding, which is what its parts share.
     const measure = () => {
-      const style = getComputedStyle(box.current!);
-      setWidth(box.current!.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight));
+      // Mount once there is room. Hiding a mounted dock must not unmount its views.
+      const available = dockWidth(box.current!);
+      if (available > 0) setWidth(available);
     };
     measure();
     const watch = new ResizeObserver(measure);
     watch.observe(box.current!);
     return () => watch.disconnect();
   }, []);
-  // The least is the token's, or what the person made the middle by dragging an edge, if smaller: the widest the window has
-  // been since the sizes were last given is where that is read.
-  const laid = useRef({ sizes: '', width: 0 });
-  const sizes = sizesOf(app.dock.root);
-  if (laid.current.sizes !== sizes) laid.current = { sizes, width };
-  else laid.current.width = Math.max(laid.current.width, width);
-  const edge = app.tokens.number('dock-edge');
-  const middle = Math.min(app.tokens.number('dock-middle'), Math.max(0, laidMiddle(app.dock.root, laid.current.width, edge)));
-  const narrow = width ? narrowed(app.dock.root, width, { middle, panel: PANEL_LEAST, strip: FOLDED, edge }) : WIDE;
+  const moves = useRef<Moves>(new Map());
+  const leasts = { middle: app.tokens.number('dock-middle'), panel: PANEL_LEAST, strip: FOLDED, edge: app.tokens.number('dock-edge') };
+  const narrow = width ? narrowed(app.dock.root, width, leasts, moves.current) : WIDE;
+  const moved = (root: DockNode, id: string) => {
+    moves.current = afterMove(root, width, leasts, narrow, moves.current, id);
+  };
   const away = new Map<string, string>();
   const tell = (node: DockNode): void => {
     if (node.kind === 'group') return;
@@ -119,7 +122,7 @@ function useNarrow(app: MoonGlass, box: { current: HTMLElement | null }): Narrow
   tell(app.dock.root);
   app.away = away;
   if (app.shownAway && !narrow.away.has(app.shownAway)) app.shownAway = null;
-  return narrow;
+  return { ...narrow, moved, width };
 }
 
 /** A panel put away for want of room: the marks of its views, each showing it over the middle, and away again. */
@@ -145,7 +148,7 @@ function Away({ app, split, part, icon }: { app: MoonGlass; split: Split; part: 
   );
 }
 
-function NodeView({ app, node, icon, under, narrow }: { app: MoonGlass; node: DockNode; icon?: (glyph: string) => ComponentChildren; under: string | null; narrow: Narrowed }) {
+function NodeView({ app, node, icon, under, narrow }: { app: MoonGlass; node: DockNode; icon?: (glyph: string) => ComponentChildren; under: string | null; narrow: Narrowed & { moved?: (root: DockNode, id: string) => void } }) {
   if (node.kind === 'group') return <GroupView app={app} group={node} icon={icon} under={under === node.id} />;
   // A part that holds the group under the panels lets it out: its body is laid over the whole dock.
   const holds = (one: DockNode) => (under !== null && groups(one).some((g) => g.id === under)) || undefined;
@@ -166,7 +169,7 @@ function NodeView({ app, node, icon, under, narrow }: { app: MoonGlass; node: Do
       <div class={`mg-part${put('first') ? ' mg-part-folded' : ''}`} style={{ flex: flexed('first', first) }} data-holds-under={holds(node.first)}>
         {within('first')}
       </div>
-      <Edge app={app} split={node} />
+      <Edge app={app} split={node} moved={narrow.moved} />
       <div class={`mg-part${put('second') ? ' mg-part-folded' : ''}`} style={{ flex: flexed('second', second) }} data-holds-under={holds(node.second)}>
         {within('second')}
       </div>
@@ -182,7 +185,7 @@ function NodeView({ app, node, icon, under, narrow }: { app: MoonGlass; node: Do
           class="mg-part-over"
           onClose={() => app.showAway(null)}
         >
-          <NodeView app={app} node={node[away]} icon={icon} under={under} narrow={narrow} />
+          <NodeView app={app} node={node[away]} icon={icon} under={under} narrow={WIDE} />
         </ViewDrawer>
       )}
     </div>
@@ -210,6 +213,9 @@ function useUnderlay(on: boolean, section: { current: HTMLElement | null }, body
     let kept: ReturnType<typeof keptRoom> | null = null;
     let said = '';
     place.current = () => {
+      // A resize observer can see the new window with the previous panel widths.
+      // The layout effect places the body once this width has been rendered.
+      if (dockWidth(dock) !== Number(dock.dataset.dockWidth)) return;
       const strip = group.querySelector<HTMLElement>(':scope > .mg-tabbar');
       const placed = underlay(boxOf(dock.getBoundingClientRect()), boxOf(group.getBoundingClientRect()), strip ? strip.getBoundingClientRect().bottom : undefined);
       const { body: at, room } = placed;

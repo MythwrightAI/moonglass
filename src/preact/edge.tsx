@@ -3,7 +3,7 @@
 // keyboard: an edge is a separator that takes focus, and the arrow keys move it.
 
 import type { MoonGlass } from '../core/app.ts';
-import type { Sizing, Split } from '../core/dock.ts';
+import type { DockNode, Sizing, Split } from '../core/dock.ts';
 import { resize, sized } from '../core/dock.ts';
 import { hold } from '../core/held.ts';
 
@@ -24,7 +24,7 @@ const STEP = 16;
  * A handle between two parts of the app that drags their shared edge, or moves it by the arrows.
  * @also splitter, resize, drag the border
  */
-export function Edge({ app, split }: { app: MoonGlass; split: Split }) {
+export function Edge({ app, split, moved }: { app: MoonGlass; split: Split; moved?: (root: DockNode, id: string) => void }) {
   const row = split.dir === 'row';
   const measure = (edge: HTMLElement) => {
     const first = edge.previousElementSibling as HTMLElement;
@@ -36,6 +36,15 @@ export function Edge({ app, split }: { app: MoonGlass; split: Split }) {
     const [a, b] = flexOf(sizing);
     first.style.flex = a;
     second.style.flex = b;
+  };
+
+  const commit = (size: number, px: number, span: number) => {
+    if (px === size) return;
+    app.setDock((was) => {
+      const next = resize(was, split.id, sized(split.sizing, px, span, LEAST));
+      if (row && !('ratio' in split.sizing)) moved?.(next.root, split.id);
+      return next;
+    });
   };
 
   const onPointerDown = (event: PointerEvent) => {
@@ -58,7 +67,7 @@ export function Edge({ app, split }: { app: MoonGlass; split: Split }) {
       edge.removeEventListener('pointercancel', onCancel);
       document.documentElement.classList.remove('mg-edge-held');
       const px = calledOff ? held.callOff() : held.letGo();
-      if (!calledOff) app.setDock((was) => resize(was, split.id, sized(split.sizing, px, span, LEAST)));
+      if (!calledOff) commit(size, px, span);
     };
     const onUp = () => end(false);
     const onCancel = () => end(true);
@@ -73,7 +82,7 @@ export function Edge({ app, split }: { app: MoonGlass; split: Split }) {
     event.preventDefault();
     const { size, span } = measure(event.currentTarget as HTMLElement);
     const px = Math.max(LEAST, Math.min(span - LEAST, size + towards * STEP * (event.shiftKey ? 4 : 1)));
-    app.setDock((was) => resize(was, split.id, sized(split.sizing, px, span, LEAST)));
+    commit(size, px, span);
   };
 
   return (

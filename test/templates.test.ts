@@ -144,3 +144,18 @@ test('a template is found by what people call it', () => {
   assert.equal(findTemplates(all, 'a budget spreadsheet with formulas')[0]?.id, 'spreadsheet');
   assert.deepEqual(findTemplates(all, 'a music sequencer'), []);
 });
+
+test('every group field survives a layout round trip, including in saved places', () => {
+  const root: Required<import('../src/core/dock.ts').Group> = {
+    kind: 'group', id: 'side', tabs: ['a', 'b'], active: 'b', shown: ['a'], strip: false, folded: true, ground: 'page',
+  };
+  const kept = { root, places: { ...root, tabs: [...root.tabs, 'c'] }, closed: [{ view: 'c', group: 'side', index: 2 }], next: 1 };
+  assert.deepEqual(readLayout(JSON.stringify(layoutOf('one', kept)), 'one', kept.places.tabs), kept);
+});
+
+test('a layout ignores unknown group settings and values other than the three supported overrides', () => {
+  const root = { kind: 'group', id: 'side', tabs: ['a'], active: 'a' };
+  for (const extra of [{ strip: true, folded: false, ground: 'panel' }, { strip: 0, folded: 1, ground: true }]) {
+    assert.deepEqual(readLayout({ root: { ...root, ...extra, unknown: true } }, 'one', root.tabs).root, root);
+  }
+});

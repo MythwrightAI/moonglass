@@ -4,6 +4,15 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.364.0 (2026-12-26)
+
+- **Dock** (moonglass-344). A window opened narrow gives the middle the same room as one narrowed later.
+  The first fit uses that room, so panels are drawn once the dock has a width: not in the same moment as render,
+  and not while the dock is out of sight. The image editor fits its picture again as its canvas changes size, by the
+  window or by a panel beside it, until somebody zooms or pans.
+  Moving an edge can lower that minimum for its row until the edge moves again or the window closes.
+- **Layouts** keep folded panels, hidden tab strips and page backgrounds when read back.
+
 ## 0.363.0 (2026-12-26)
 
 - Warn about uses of a feature through its last day and count them afterwards. `scripts/tryapps.mjs` types several apps and reports changes in faults, warnings and places left (moonglass-325).

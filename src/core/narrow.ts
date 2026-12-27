@@ -39,64 +39,90 @@ interface Side {
   folded: boolean;
 }
 
-/** The sizes the person gave the dock's splits: what a drag of an edge changes, and nothing else does. */
+/** A signature of the split sizes, independent of folded groups. */
 export function sizesOf(root: DockNode): string {
   return root.kind === 'group' ? '' : `${root.id}:${JSON.stringify(root.sizing)}(${sizesOf(root.first)},${sizesOf(root.second)})`;
 }
 
-/**
- * The narrowest middle the layout itself gives, `width` wide, with nothing given way: what a person who drags an edge in
- * asks the middle to be, which a narrow window then keeps to and the least never undoes.
- */
+/** The last edge moved in each horizontal band, for this window only. */
+export type Moves = ReadonlyMap<string, { edge: string; middle: number; given: ReadonlyMap<string, number | 'strip'> }>;
+
+function band(node: Split, strip: number) {
+  const sides: Side[] = [];
+  let middle: DockNode = node;
+  while (middle.kind === 'split' && middle.dir === 'row') {
+    const at = sideOf(middle.sizing);
+    if (!at) break;
+    const part = middle[at];
+    const folded = part.kind === 'group' && part.folded === true;
+    sides.push({ split: middle, at, part, px: folded ? strip : pxOf(middle.sizing), folded });
+    middle = middle[at === 'first' ? 'second' : 'first'];
+  }
+  return { sides, middle };
+}
+
+/** Read the middle at release. Neighbours are still at the widths on screen, including strips. */
+export function afterMove(root: DockNode, width: number, leasts: NarrowLeasts, before: Narrowed, moves: Moves, edge: string): Moves {
+  const next = new Map(moves);
+  visitMiddles(root, width, leasts.edge, leasts.strip, before, edge, (id, rest, given) => {
+    next.set(id, { edge, middle: rest < leasts.middle ? Math.max(0, rest) : Infinity, given });
+  });
+  return next;
+}
+
+/** The narrowest middle at the given width, with no automatic narrowing. */
 export function laidMiddle(root: DockNode, width: number, edge: number): number {
   let least = Infinity;
-  const walk = (node: DockNode, wide: number): void => {
-    if (node.kind === 'group') return;
-    if (node.dir === 'column') return void (walk(node.first, wide), walk(node.second, wide));
-    let [middle, rest, sides]: [DockNode, number, number] = [node, wide, 0];
-    while (middle.kind === 'split' && middle.dir === 'row' && sideOf(middle.sizing)) {
-      const at: 'first' | 'second' = sideOf(middle.sizing)!;
-      const part = middle[at];
-      const px = part.kind === 'group' && part.folded ? 0 : pxOf(middle.sizing);
-      rest -= px;
-      walk(part, px);
-      sides += 1;
-      middle = middle[at === 'first' ? 'second' : 'first'];
-    }
-    if (!sides) {
-      const ratio = 'ratio' in node.sizing ? node.sizing.ratio : 0.5;
-      return void (walk(node.first, (wide - edge) * ratio), walk(node.second, (wide - edge) * (1 - ratio)));
-    }
-    least = Math.min(least, rest - sides * edge);
-    walk(middle, rest - sides * edge);
-  };
-  walk(root, width);
+  visitMiddles(root, width, edge, 0, WIDE, null, (_, rest) => { least = Math.min(least, rest); });
   return least;
 }
 
+function visitMiddles(root: DockNode, width: number, gap: number, strip: number, before: Narrowed, edge: string | null,
+  visit: (id: string, rest: number, given: Map<string, number | 'strip'>) => void) {
+  const walk = (node: DockNode, wide: number): void => {
+    if (node.kind === 'group') return;
+    if (node.dir === 'column') return void (walk(node.first, wide), walk(node.second, wide));
+    const { sides, middle } = band(node, strip);
+    if (!sides.length) {
+      const ratio = 'ratio' in node.sizing ? node.sizing.ratio : 0.5;
+      return void (walk(node.first, (wide - gap) * ratio), walk(node.second, (wide - gap) * (1 - ratio)));
+    }
+    let rest = wide - sides.length * gap;
+    const given = new Map<string, number | 'strip'>();
+    for (const one of sides) {
+      const id = one.split.id;
+      const away = before.away.has(id);
+      const px = away ? strip : id === edge ? one.px : before.widths.get(id) ?? one.px;
+      rest -= px;
+      if (away) given.set(id, 'strip');
+      if (!away && !one.folded) {
+        if (px < one.px) given.set(id, px);
+        walk(one.part, px);
+      }
+    }
+    if (!edge || sides.some(one => one.split.id === edge)) visit(node.id, rest, given);
+    walk(middle, rest);
+  };
+  walk(root, width);
+}
+
 /** What gives way in a dock `width` wide, so that what is between its panels keeps its least. */
-export function narrowed(root: DockNode, width: number, leasts: NarrowLeasts): Narrowed {
+export function narrowed(root: DockNode, width: number, leasts: NarrowLeasts, moves?: Moves): Narrowed {
   if (!(leasts.middle > 0) || !(width > 0)) return WIDE;
   const widths = new Map<string, number>();
   const away = new Map<string, 'first' | 'second'>();
   const walk = (node: DockNode, wide: number): void => {
     if (node.kind === 'group') return;
     if (node.dir === 'column') return void (walk(node.first, wide), walk(node.second, wide));
-    const sides: Side[] = [];
-    let middle: DockNode = node;
-    while (middle.kind === 'split' && middle.dir === 'row') {
-      const at = sideOf(middle.sizing);
-      if (!at) break;
-      const part = middle[at];
-      const folded = part.kind === 'group' && part.folded === true;
-      sides.push({ split: middle, at, part, px: folded ? leasts.strip : pxOf(middle.sizing), folded });
-      middle = middle[at === 'first' ? 'second' : 'first'];
-    }
+    const { sides, middle } = band(node, leasts.strip);
     if (!sides.length) {
       // Two parts sharing the room by a ratio have no middle of their own.
       const ratio = 'ratio' in node.sizing ? node.sizing.ratio : 0.5;
       return void (walk(node.first, (wide - leasts.edge) * ratio), walk(node.second, (wide - leasts.edge) * (1 - ratio)));
     }
+    const last = moves?.get(node.id);
+    const moved = sides.some(one => one.split.id === last?.edge) ? last : undefined;
+    const keep = Math.min(leasts.middle, moved?.middle ?? Infinity);
     const room = wide - sides.length * leasts.edge;
     // Put away in this order as it must be: those at the right first, the outermost before one nearer the middle.
     const order = [...sides.filter((one) => one.at === 'second'), ...sides.filter((one) => one.at === 'first')].filter((one) => !one.folded);
@@ -107,13 +133,27 @@ export function narrowed(root: DockNode, width: number, leasts: NarrowLeasts): N
       const taken = sides.filter((one) => one.folded || strips.has(one)).length * leasts.strip;
       const asked = open.reduce((sum, one) => sum + one.px, 0);
       const least = open.reduce((sum, one) => sum + Math.min(one.px, leasts.panel), 0);
-      const left = room - taken - leasts.middle;
+      const left = room - taken - keep;
       if (put < order.length && left < least) continue;
+      // First give back the space neighbours had already yielded at release. Below that
+      // width everyone gives way by their remaining share, above it neighbours grow back.
+      const floor = (one: Side) => Math.min(one.px, leasts.panel);
+      const atRelease = (one: Side) => {
+        const px = moved?.given.get(one.split.id);
+        return px === 'strip' ? floor(one) : Math.min(one.px, Math.max(floor(one), px ?? one.px));
+      };
+      const released = open.reduce((sum, one) => sum + atRelease(one), 0);
+      // Reopening a strip must not take the room just given to the moved panel.
+      if (left < released && open.some(one => moved?.given.get(one.split.id) === 'strip')) continue;
       for (const one of strips) away.set(one.split.id, one.at);
-      // Each gives way by its share of what they have over their leasts.
-      const over = Math.max(0, asked - left);
-      const slack = asked - least;
-      for (const one of open) given.set(one, Math.round(one.px - (slack > 0 ? (over * (one.px - Math.min(one.px, leasts.panel))) / slack : 0)));
+      const smaller = left < released;
+      const slack = smaller ? released - least : asked - released;
+      const over = Math.max(0, (smaller ? released : asked) - left);
+      for (const one of open) {
+        const high = smaller ? atRelease(one) : one.px;
+        const low = smaller ? floor(one) : atRelease(one);
+        given.set(one, Math.round(high - (slack > 0 ? over * (high - low) / slack : 0)));
+      }
       break;
     }
     let rest = room;

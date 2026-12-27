@@ -63,7 +63,7 @@ export function canvasSurface(app: MoonGlass, model: ImageModel, status: (now: C
     const g = canvas.getContext('2d')!;
     let size = { width: 1, height: 1, ratio: 1 };
     let view: View2D = { x: 0, y: 0, scale: 0.5 };
-    let fitted = false;
+    let autoFit = true;
     let hover: { x: number; y: number } | null = null;
     let stroke: Stroke | null = null;
     const docBox = { x: 0, y: 0, width: model.width, height: model.height };
@@ -74,7 +74,8 @@ export function canvasSurface(app: MoonGlass, model: ImageModel, status: (now: C
     // The pixel under the pointer, whole, where it is on the picture; nothing where it is not or the pointer is away.
     const pixelAt = (p: { x: number; y: number } | null) => (p && p.x >= 0 && p.y >= 0 && p.x < model.width && p.y < model.height ? { x: Math.floor(p.x), y: Math.floor(p.y) } : null);
     const tell = () => status({ zoom: view.scale, at: pixelAt(hover ? toContent(view, hover.x, hover.y) : null), colour: null });
-    const look = (next: View2D) => {
+    const look = (next: View2D, fitting = false) => {
+      autoFit = fitting;
       view = next;
       app.frames.invalidate();
       tell();
@@ -95,7 +96,7 @@ export function canvasSurface(app: MoonGlass, model: ImageModel, status: (now: C
       const foot = underBody(into) ? (into.parentElement?.querySelector<HTMLElement>('.ic-status')?.offsetHeight ?? 0) : 0;
       return { ...room, height: Math.max(1, room.height - foot) };
     };
-    const fit = () => look(fitInRoom(showing(), roomNow(), 36, { min: 0.02, max: 32 }));
+    const fit = () => look(fitInRoom(showing(), roomNow(), 36, { min: 0.02, max: 32 }), true);
     const middle = () => {
       const room = roomNow();
       return { x: room.x + room.width / 2, y: room.y + room.height / 2 };
@@ -512,12 +513,10 @@ export function canvasSurface(app: MoonGlass, model: ImageModel, status: (now: C
     addEventListener('keyup', keys);
     return {
       resize(width, height, ratio) {
+        const changed = width !== size.width || height !== size.height;
         size = { width, height, ratio };
-        said();
-        if (!fitted) {
-          fitted = true;
-          fit();
-        }
+        if (autoFit && changed) fit();
+        else said();
         app.frames.invalidate();
       },
       shown: (now) => now && app.frames.invalidate(),

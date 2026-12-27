@@ -616,6 +616,8 @@ sight holding pixels, the board's 201 at once, no frame asked for at rest),
 narrow room, undone; the shot `frozen-columns`),
 `node test/narrow.mjs` (the dock from 1440 to 600 px: the middle's least, panels giving way and put away, shown over it by a mark
 or as a view is opened, and as it was once wide; the shot `dock-narrow`),
+`node test/narrowroom.mjs` (all five templates and the starter opened at 400, 600, 700 and 900 px beside a window narrowed
+from 1440 px, including the room kept under the panels and the positions of the image and video),
 `node test/liveparts.mjs` (a part put into the running demo, its changed code in its place with what it held, code that
 throws never put in, one from another address refused),
 `node test/keyboardkept.mjs` (32 places that give the keyboard a frame later, each reaching its target when left alone

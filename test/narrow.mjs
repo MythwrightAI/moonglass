@@ -21,11 +21,11 @@ try {
   await waitForBadge(page, '.line-badge');
   await page.evaluate(() => window.moonglassDemo.app.openView('orders'));
   await viewOpened(page, { letGo: true });
-  const state = () =>
-    page.evaluate(() => {
+  const state = (target = page) =>
+    target.evaluate(() => {
       const dock = document.querySelector('.mg-workbench').getBoundingClientRect();
       const of = (id) => { const box = document.querySelector(`[data-group="${id}"]`)?.getBoundingClientRect(); return box ? Math.round(box.width) : null; };
-      return { main: of('main'), left: of('left') ?? of('navigator'), strips: document.querySelectorAll('[data-away]').length, over: document.querySelector('.mg-part-over:not([data-presence="leaving"])') !== null, out: [...document.querySelectorAll('[data-group]')].some((one) => one.getBoundingClientRect().right > dock.right + 1) };
+      return { main: of('main'), left: of('side'), strips: document.querySelectorAll('[data-away]').length, over: document.querySelector('.mg-part-over:not([data-presence="leaving"])') !== null, out: [...document.querySelectorAll('[data-group]')].some((one) => one.getBoundingClientRect().right > dock.right + 1) };
     });
   const size = async (width) => {
     await page.setViewportSize({ width, height: 860 });
@@ -67,16 +67,56 @@ try {
 
   const again = await size(1440);
   said(again.strips === 0 && !again.over && again.main === wide.main, `wide again, the dock is as it was (${again.main} px, ${wide.main} before)`);
+  // A fresh window has no earlier wide measurement. Use the same saved layout on both paths.
+  const original = await page.evaluate(() => window.moonglassDemo.app.dock);
+  const apply = async (dock) => {
+    await page.evaluate((dock) => window.moonglassDemo.app.setDock(() => dock), dock);
+    await viewOpened(page);
+  };
+  const large = structuredClone(original);
+  large.root.second.sizing.secondPx = 860;
+  await apply(large);
+  for (const width of [1000, 700, 400]) {
+    const resized = await size(width);
+    const fresh = await browser.newPage({ viewport: { width, height: 860 } });
+    await fresh.addInitScript((layout) => localStorage.setItem('moonglass-demo-layout-8', JSON.stringify(layout)), large);
+    await fresh.goto(`${address}/?still&tier=full`);
+    await fresh.waitForSelector('[data-group="main"]');
+    await viewOpened(fresh);
+    const opened = await state(fresh);
+    said(JSON.stringify(opened) === JSON.stringify(resized) && (width === 400 ? opened.strips === 2 && opened.main > 250 : opened.main >= 359),
+      `860 px panel at ${width} px, opened and resized alike (${opened.main} and ${resized.main} px, ${opened.strips} and ${resized.strips} strips)`);
+    await fresh.close();
+  }
+  await size(700);
+  await apply({ ...original, root: original.root.second.first });
+  await apply(large);
+  said((await state()).main >= 359, 'opening a panel at 700 px gives the middle its least');
+  await size(1440);
+  await apply(original);
   // A person's own drag of an edge is what the middle is to be: the least undoes none of it.
   await size(900);
   const edge = await page.locator('[data-split="s-drawer"] > .mg-edge').boundingBox();
   await page.mouse.move(edge.x + edge.width / 2, edge.y + 200);
   await page.mouse.down();
   await page.mouse.move(edge.x - 160, edge.y + 200, { steps: 6 });
+  await viewOpened(page);
+  const release = await state();
   await page.mouse.up();
   await viewOpened(page);
   const dragged = await state();
-  said(dragged.main < 300 && dragged.strips === 0, `an edge dragged so that the middle is narrower than its least stays where it was let go (${dragged.main} px)`);
+  said(dragged.main === release.main && dragged.main < 300 && dragged.strips === 0, `an edge dragged so that the middle is narrower than its least stays where it was let go (${dragged.main} px)`);
+  const back = async (how, expected) => {
+    const smaller = await size(860);
+    await size(1440);
+    const returned = await size(900);
+    said(Math.abs(smaller.main - expected) <= 1 && Math.abs(returned.main - expected) <= 1,
+      `${how} keeps ${expected} px when narrower and after widening (${smaller.main}, ${returned.main})`);
+  };
+  await back('Dragging', dragged.main);
+  await page.locator('[data-split="s-drawer"] > .mg-edge').press('ArrowRight');
+  await viewOpened(page);
+  await back('The arrow', dragged.main + 16);
   await page.evaluate(() => window.moonglassDemo.app.tokens.apply({ 'dock-middle': 0 }));
   const off = await size(760);
   said(off.strips === 0, 'with the least at 0 nothing is put away');
