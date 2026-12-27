@@ -1,8 +1,8 @@
 // Several lines of an outline chosen at once (`several`, decision 0203), pure, as a file manager chooses: a plain press
 // chooses one alone, Ctrl or Cmd and a press adds or takes away one, Shift and a press chooses every line between the
 // last chosen and this one in the order they are drawn; Shift and an arrow grows or shrinks the choice from the line with
-// the keyboard, Ctrl+Space toggles that line, Ctrl+A chooses every line, Esc lets the choice go. A choice of one is the
-// line with the keyboard, as before: it follows the keys until a second is chosen.
+// the keyboard, Ctrl+Space toggles that line, Ctrl+A chooses every line, Esc lets the choice go. A plain arrow, Home or
+// End ends a choice of several, the line gone to alone chosen (decision 0216); where Space alone chooses lines it stays.
 //
 // A choice is kept by what its lines are (their ids), never their places, so lines that come and go leave it as it was
 // (`keptChoice`). The lines chosen move together, by a drag or Alt and an arrow, to one place: what is inside another
@@ -109,9 +109,12 @@ export function chooseAll(lines: readonly TreeLine[], at: string | null): Choice
   return { ids: lines.filter((one) => choosable(one.node as OutlineNode)).map((one) => one.node.id), anchor: at };
 }
 
-/** The keyboard moved to `to` by a plain key: a choice of one (or none) follows it, a choice of several stays. */
-export function followed(was: Choice, to: string): Choice {
-  return was.ids.length > 1 ? was : { ids: [to], anchor: to };
+/**
+ * The keyboard moved to `to` by a plain key: only that line is chosen, and a range begins there (decision 0216). A choice
+ * of several stays where `keep` says so: with Shift held, or where Space alone chooses lines.
+ */
+export function followed(was: Choice, to: string, keep = false): Choice {
+  return keep && was.ids.length > 1 ? was : { ids: [to], anchor: to };
 }
 
 /** Whether Esc lets the choice go: where it is anything but the line lit alone. Esc again does what it did before. */

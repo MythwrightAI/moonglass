@@ -25,6 +25,8 @@ function Docs({ app, label }: { app: MoonGlass; label: string }) {
       source={source}
       label={label}
       cursorMark="focus"
+      several
+      onChosen={(ids) => ((window as unknown as { moonglassDocsChosen: string }).moonglassDocsChosen = ids.join(' '))}
       indent="none"
       sections="group"
       show={{ tools: false, pinned: false, recents: false }}

@@ -59,11 +59,17 @@ test('Ctrl+Space toggles the line with the keyboard, Ctrl+A chooses every line, 
   assert.equal(letsGo(NO_CHOICE, 'l4'), false);
 });
 
-test('a choice of one follows the keys as the line lit did, a choice of several stays where it is', () => {
+test('where Space alone chooses lines, a choice of several stays as the keys move, and a choice of one follows them', () => {
+  const two = chooseToggle(followed(NO_CHOICE, 'l1'), lines, 'l2');
+  assert.equal(followed(two, 'z', true), two);
+  assert.deepEqual(followed(followed(NO_CHOICE, 'l1'), 'l2', true), { ids: ['l2'], anchor: 'l2' });
+});
+
+test('a choice of one follows the keys as the line lit did, and a plain key ends a choice of several', () => {
   assert.equal(ids(followed(NO_CHOICE, 'l1')), 'l1');
   assert.equal(ids(followed(followed(NO_CHOICE, 'l1'), 'l2')), 'l2');
   const two = chooseToggle(followed(NO_CHOICE, 'l1'), lines, 'l2');
-  assert.equal(followed(two, 'z'), two);
+  assert.deepEqual(followed(two, 'z'), { ids: ['z'], anchor: 'z' }, 'only the line gone to, the next range beginning there');
   assert.deepEqual(shownChoice(NO_CHOICE, 'l3'), ['l3'], 'nothing chosen, the line lit is shown chosen');
   assert.equal(drawnAsSeveral(followed(NO_CHOICE, 'l3'), 'l3'), false, 'drawn as the line lit always was');
   assert.equal(drawnAsSeveral(followed(NO_CHOICE, 'l3'), 'z'), true, 'one chosen with the keyboard elsewhere is drawn chosen');

@@ -1,0 +1,16 @@
+{
+  "version": "0.399.0",
+  "changes": [
+    {
+      "id": "plain-arrow-ends-a-choice",
+      "kind": "choice",
+      "says": "In an Outline that chooses several lines, a plain arrow, Home or End now ends a choice of several: only the line gone to is chosen. Shift still grows the choice and Ctrl with an arrow still moves without changing it.",
+      "decide": "Only an app that gives an Outline `several` has anything to decide. There, a person who chose lines apart with plain arrows and Ctrl+Space now moves with Ctrl and the arrows: say so where your help or your checks say otherwise, or give `several` its `space`, where the arrows keep the choice as before and Space alone chooses.",
+      "typescript": {
+        "find": {
+          "whole": true
+        }
+      }
+    }
+  ]
+}

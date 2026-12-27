@@ -501,6 +501,10 @@ app.foldGroup('side');                                             // or Ctrl+\,
 - Pinned and Recents above the tree; Expand all, Collapse all; `x` ticks the first toggle column, `m` turns the first
   mark; a line's buttons fade in as it is pointed at or has the keyboard.
 - Alt and the arrows move a line up, down, in and out; a drag lands before, inside or after a line, Esc calls it off.
+- With `several`, lines are chosen by Ctrl or Cmd and a press, Shift and a press, Shift and the arrows, Ctrl+Space and
+  Ctrl+A; Ctrl and the arrows move keeping the choice, Esc lets it go. A plain arrow, Home or End ends a choice of
+  several, the line gone to alone chosen (decision 0216). With `several.space`, Space alone chooses too and the plain
+  arrows keep the choice.
 - A folded group stands as a strip of its views' marks, sliding there and back; a mark unfolds it to that view.
 - Pure: `placeOf` (offered as `outlinePlace`), `mayGo`, `moved`, `altMove`, `dropOn`, `dropPlace`, `branches`,
   `opened`, `nextMark`; `fold` in the dock.

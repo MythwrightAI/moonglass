@@ -4,6 +4,12 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.399.0 (2026-12-27)
+
+- In a side panel where several lines can be chosen, a plain arrow, Home or End now ends the choice, as in most file
+  lists, and only the line gone to stays chosen. Shift and an arrow still grows the choice, Ctrl and an arrow still moves
+  without changing it, and where Space alone chooses lines the choice stays as before.
+
 ## 0.398.0 (2026-12-27)
 
 - In a box of code one writes in, Esc and then Tab now goes on to what stands under the code, so it can be reached with

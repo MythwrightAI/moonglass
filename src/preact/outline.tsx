@@ -18,7 +18,8 @@
 // several states, `action` lines and `section` lines, `current` as where the keyboard lands, `branchClick="toggle"`.
 //
 // Several lines chosen at once with `several` (decision 0203), as a file manager chooses them: Ctrl or Cmd and a press,
-// Shift and a press, Shift and the arrows, Ctrl+Space, Ctrl+A and Esc, each a command of the `outline` context. The lines
+// Shift and a press, Shift and the arrows, Ctrl+Space, Ctrl+A and Esc, each a command of the `outline` context. A plain
+// arrow, Home or End ends a choice of several (decision 0216), but not where `several.space` is set. The lines
 // chosen are told through `onChosen`, carried together by a drag or Alt and the arrows to the source's `moveSeveral`, and
 // a chosen line's menu may be the app's for the whole choice (`several.menu`). The rules are `src/core/outlinechoice.ts`.
 //
@@ -489,6 +490,16 @@ export function Outline({ source, label, onOpen, pinned = [], onPinned, recent: 
       return void move(at, altMove(nodes, at, key));
     }
     if (event.altKey || event.ctrlKey || event.metaKey) return;
+    // A plain arrow, Home or End ends a choice of several (decision 0216); with Shift, or where Space chooses, it stays.
+    const keep = event.shiftKey || severalSaid.space;
+    // Nowhere to go up or down: the choice ends all the same, on the line with the keyboard.
+    const stays = () => {
+      if (choosing && !keep && /^(Arrow(Up|Down)|Home|End)$/.test(event.key)) setChoice(followed(base, at));
+    };
+    const arrive = (to: string) => {
+      if (choosing) setChoice(followed(base, to, keep));
+      go(to);
+    };
     if (!down && lit === null && /^(Arrow(Up|Down)|Home)$/.test(event.key)) {
       event.preventDefault();
       event.stopPropagation();
@@ -528,17 +539,14 @@ export function Outline({ source, label, onOpen, pinned = [], onPinned, recent: 
       if (to !== undefined) {
         event.preventDefault();
         event.stopPropagation();
-        return to === null ? undefined : go(to);
+        return to === null ? stays() : arrive(to);
       }
     }
     const step = outlineKey(lines, at, event.key, sideKeys);
-    if (!step) return;
+    if (!step) return stays();
     event.preventDefault();
     event.stopPropagation();
-    if ('focus' in step) {
-      if (choosing) setChoice(followed(base, step.focus));
-      go(step.focus);
-    }
+    if ('focus' in step) arrive(step.focus);
     else if ('toggle' in step) toggle(step.toggle, step.to);
   };
 
