@@ -29,7 +29,7 @@
   --mg-head-bg: var(--mg-panel-solid);
   --mg-row-chosen: inset 2px 0 0 var(--mg-accent);
   --mg-text-glow: none;
-  --mg-cell-at: inset 0 0 0 1px var(--mg-accent);
+  --mg-cell-at: inset 0 0 0 1px var(--mg-focus-ink, var(--mg-accent));
   --mg-drawer-bg: var(--mg-panel-solid);
   --mg-drawer-filter: none;
   --mg-drawer-depth: none;
@@ -68,7 +68,7 @@
   --mg-head-bg: var(--look-head, var(--mg-panel-solid));
   --mg-row-chosen: var(--look-row-chosen, inset 2px 0 0 var(--mg-accent));
   --mg-text-glow: var(--look-text-glow, none);
-  --mg-cell-at: var(--look-cell-at, inset 0 0 0 1px var(--mg-accent));
+  --mg-cell-at: var(--look-cell-at, inset 0 0 0 1px var(--mg-focus-ink, var(--mg-accent)));
   --mg-drawer-bg: var(--look-drawer, var(--look-glass, var(--mg-panel-solid)));
   --mg-drawer-filter: var(--look-drawer-filter, var(--look-glass-filter, none));
   --mg-drawer-depth: var(--look-drawer-depth, 0 16px 48px rgba(0, 0, 0, 0.45));
@@ -205,6 +205,13 @@
   background: var(--mg-head-bg);
 }
 
-.mg-row[aria-selected='true'] {
+.mg-row[aria-selected='true']:where(.mg-row-picked) {
   box-shadow: var(--mg-row-chosen);
+}
+
+/* The row the arrows are on, not a ticked one, has its bar in the keyboard's ink where a look says one. Where none is
+   said --mg-row-at is invalid, and the look's own bar stands. */
+.mg-row[aria-selected='true']:not(:where(.mg-row-picked)) {
+  --mg-row-at: inset 2px 0 0 var(--mg-focus-ink);
+  box-shadow: var(--mg-row-at, var(--mg-row-chosen));
 }

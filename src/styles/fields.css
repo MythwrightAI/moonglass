@@ -196,6 +196,11 @@
   box-shadow: inset 2px 0 0 var(--mg-accent);
 }
 
+/* In a box of tags the line said to be selected is the lit one, not a chosen value. */
+.mg-tagbox-lines li[aria-selected='true'] {
+  box-shadow: inset 2px 0 0 var(--mg-focus-ink, var(--mg-accent));
+}
+
 /* A heading in a select's list where its choices' group changes (gap 189): quiet, never chosen. */
 .mg-listbox li.mg-listbox-head {
   padding: calc(6px * var(--mg-density)) calc(12px * var(--mg-density)) calc(2px * var(--mg-density));

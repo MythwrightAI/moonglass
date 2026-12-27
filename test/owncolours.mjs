@@ -92,7 +92,7 @@ try {
   await palette('Look: the look’s own colours');
   await page.waitForFunction(() => !document.documentElement.hasAttribute('data-own-colours'), null, { timeout: 3000 }).catch(() => {});
   const after = await read();
-  said(!after.own && after.vars['--mg-bg'] === '#0c0c0c' && after.vars['--mg-panel'] === '#141414' && after.chosen === 'rgba(220, 123, 50, 0.13)', `the look's own colours again once taken off (${after.vars['--mg-bg']}, ${after.chosen})`);
+  said(!after.own && after.vars['--mg-bg'] === '#0c0c0c' && after.vars['--mg-panel'] === '#141414' && after.chosen === 'color(srgb 0.647059 0.647059 0.647059 / 0.13)', `the look's own colours again once taken off (${after.vars['--mg-bg']}, ${after.chosen})`);
 
   said((await unreachable(page)).length === 0, `every command of the demo has a key or the palette (${(await unreachable(page)).join(', ') || 'none left'})`);
   said(errors.length === 0, `no page errors (${errors.join('; ') || 'none'})`);

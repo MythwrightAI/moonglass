@@ -205,7 +205,6 @@
   --look-glass-filter: none;
   --look-depth: 0 8px 24px rgba(0, 0, 0, 0.3);
   --look-focus-depth: 0 12px 40px rgba(0, 0, 0, 0.45);
-  --look-focus-border: rgba(220, 123, 50, 0.35);
   --look-control: #1b1b1b;
   --look-chosen-glow: 0 0 #0000;
   --look-chosen-mark: inset 0 -2px 0 var(--mg-accent);
@@ -222,7 +221,6 @@
   --look-head: #141414;
   --look-row-chosen: inset 2px 0 0 var(--mg-accent);
   --look-text-glow: none;
-  --look-cell-at: inset 0 0 0 1px var(--mg-accent);
   --look-drawer: #141414;
   --look-drawer-filter: none;
   --look-drawer-reduced: #141414;
@@ -238,8 +236,12 @@
   --look-focus-border: color-mix(in srgb, var(--mg-dim) 45%, transparent);
 }
 
-:root[data-theme='grid-iron'] .mg-row[aria-selected='true'] {
+:root[data-theme='grid-iron'] .mg-row[aria-selected='true']:where(.mg-row-picked) {
   background: var(--mg-own-row-chosen, rgba(220, 123, 50, 0.13));
+}
+
+:root[data-theme='grid-iron'] .mg-row[aria-selected='true']:not(:where(.mg-row-picked)) {
+  background: var(--mg-own-row-chosen, color-mix(in srgb, var(--mg-focus-ink) 13%, transparent));
 }
 
 :root[data-theme='grid-iron'][data-light] {
@@ -295,7 +297,6 @@
   --look-glass-filter: none;
   --look-depth: 0 8px 24px rgba(40, 30, 10, 0.1);
   --look-focus-depth: 0 12px 40px rgba(40, 30, 10, 0.16);
-  --look-focus-border: rgba(196, 84, 10, 0.35);
   --look-control: #e9e9e9;
   --look-chosen-glow: 0 0 #0000;
   --look-chosen-mark: inset 0 -2px 0 var(--mg-accent);
@@ -312,7 +313,6 @@
   --look-head: #fbfbfb;
   --look-row-chosen: inset 2px 0 0 var(--mg-accent);
   --look-text-glow: none;
-  --look-cell-at: inset 0 0 0 1px var(--mg-accent);
   --look-drawer: #fbfbfb;
   --look-drawer-filter: none;
   --look-drawer-reduced: #fbfbfb;
@@ -321,8 +321,12 @@
   color-scheme: light;
 }
 
-:root[data-theme='grid-iron'][data-light] .mg-row[aria-selected='true'] {
+:root[data-theme='grid-iron'][data-light] .mg-row[aria-selected='true']:where(.mg-row-picked) {
   background: var(--mg-own-row-chosen, rgba(196, 84, 10, 0.1));
+}
+
+:root[data-theme='grid-iron'][data-light] .mg-row[aria-selected='true']:not(:where(.mg-row-picked)) {
+  background: var(--mg-own-row-chosen, color-mix(in srgb, var(--mg-focus-ink) 10%, transparent));
 }
 
 /* Rosé pine, and its dawn where the page is light. */

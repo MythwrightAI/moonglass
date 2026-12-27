@@ -1,0 +1,15 @@
+{
+  "version": "0.394.0",
+  "changes": [
+    {
+      "id": "grid-iron-grey-keys",
+      "kind": "looks",
+      "says": "In Grid iron the keyboard is shown in grey at every drawing level, dark and light: the frame round a table’s cell, the row the arrows are on, and the lit line in a message box’s offers, code help, search filters, emoji and a calendar’s day. A ticked row stays orange. An app that set --mg-cell-at or these colours itself for this can take them out.",
+      "typescript": {
+        "find": {
+          "whole": true
+        }
+      }
+    }
+  ]
+}

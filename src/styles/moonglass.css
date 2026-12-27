@@ -781,9 +781,15 @@ input[type='search']::-webkit-search-cancel-button {
   contain: layout style;
 }
 
-.mg-row[aria-selected='true'] {
+/* A ticked row is in the accent; the row the arrows are on, where rows are not ticked, in the keyboard's ink. */
+.mg-row[aria-selected='true']:where(.mg-row-picked) {
   background: color-mix(in srgb, var(--mg-accent) 10%, transparent);
   box-shadow: inset 2px 0 0 var(--mg-accent);
+}
+
+.mg-row[aria-selected='true']:not(:where(.mg-row-picked)) {
+  background: color-mix(in srgb, var(--mg-focus-ink, var(--mg-accent)) 10%, transparent);
+  box-shadow: inset 2px 0 0 var(--mg-focus-ink, var(--mg-accent));
 }
 
 .mg-cell {
@@ -810,8 +816,12 @@ input[type='search']::-webkit-search-cancel-button {
   border-right: 1px solid var(--mg-line);
 }
 
-.mg-row[aria-selected='true'] .mg-frozen {
+.mg-row[aria-selected='true']:where(.mg-row-picked) .mg-frozen {
   color: var(--mg-accent);
+}
+
+.mg-row[aria-selected='true']:not(:where(.mg-row-picked)) .mg-frozen {
+  color: var(--mg-focus-ink, var(--mg-accent));
 }
 
 /* The palette. */

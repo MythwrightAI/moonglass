@@ -42,9 +42,11 @@
   cursor: pointer;
 }
 
+/* Where a look says an ink for the keyboard, the edge is in it and the words are the text's; else both in the accent. */
 .mg-search-offers li[aria-selected='true'] {
-  border-color: var(--mg-accent);
-  color: var(--mg-accent);
+  --mg-lit-words: color-mix(in srgb, var(--mg-text) 100%, var(--mg-focus-ink));
+  border-color: var(--mg-focus-ink, var(--mg-accent));
+  color: var(--mg-lit-words, var(--mg-accent));
 }
 
 .mg-search-said {

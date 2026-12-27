@@ -369,7 +369,7 @@
 }
 
 .mg-composer-offers li[aria-selected='true'] {
-  background: color-mix(in srgb, var(--mg-accent) 16%, transparent);
+  background: color-mix(in srgb, var(--mg-focus-ink, var(--mg-accent)) 16%, transparent);
 }
 
 .mg-composer-offer-hint {

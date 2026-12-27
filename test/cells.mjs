@@ -5,12 +5,13 @@
 //   saves and goes right, Shift+Tab left; Esc leaves it as it was;
 // - a number, a choice, a day and a checkbox are each edited as they are; the app's no is shown with its sentence;
 // - the New row is filled in a cell at a time and added with Enter, or refused with a sentence;
+// - where the keyboard is shows in the look's ink for it at every tier, and a ticked row in the accent;
 // - the table's keys are in the ? sheet, every command has keys, and the chosen cell's glow is drawn at full only.
 //
 //   node test/cells.mjs [address]     the address defaults to http://127.0.0.1:7791 (./serve first)
 
 import { baselines } from '../src/check/baseline.mjs';
-import { launch, reporter, unreachable } from '../src/check/browser.mjs';
+import { launch, reporter, unreachable, viewOpened, waitForBadge } from '../src/check/browser.mjs';
 
 const address = process.argv[2] ?? 'http://127.0.0.1:7791';
 const browser = await launch();
@@ -250,6 +251,107 @@ try {
   await page.waitForSelector(`${table} .mg-row`);
   const calm = await page.evaluate((selector) => [document.documentElement.dataset.motion, getComputedStyle(document.querySelector(`${selector} .mg-row`)).transitionDuration], table);
   said(calm[0] === 'calm' && calm[1].split(',').every((one) => parseFloat(one) === 0), `asked for reduced motion, the table changes at once (${calm.join(', ')})`);
+  // Where the keyboard is takes the look's ink for it (moonglass-373): grey in grid iron, dark and light, at every tier, the
+  // accent in another look as before; a ticked row keeps the accent. Each list is reached by the keys, then read in each look.
+  for (const tier of ['full', 'reduced', 'flat']) {
+    const keys = await browser.newPage({ viewport: { width: 1440, height: 900 }, reducedMotion: 'reduce', colorScheme: 'dark' });
+    keys.on('pageerror', (error) => said(false, `the page threw: ${error.message}`));
+    await keys.goto(`${address}/?still&tier=${tier}`);
+    await waitForBadge(keys, '.line-badge');
+    const wrong = [];
+    // Reads one mark in each look: what is drawn for `property` holds the colour `wanted` works out from the look's ink.
+    const hold = async (what, selector, property, wanted) => {
+      await keys.waitForSelector(selector, { state: 'attached', timeout: 5000 });
+      for (const [theme, light] of [['grid-iron', false], ['grid-iron', true], ['rose-pine', false]]) {
+        const expression = wanted(theme === 'grid-iron' ? 'var(--mg-dim)' : 'var(--mg-accent)', theme === 'grid-iron', light);
+        const read = await keys.evaluate(([theme, light, selector, property, expression]) => {
+          document.documentElement.dataset.theme = theme;
+          document.documentElement.toggleAttribute('data-light', light);
+          const probe = document.body.appendChild(document.createElement('span'));
+          probe.style.color = expression;
+          const want = getComputedStyle(probe).color;
+          probe.remove();
+          return { want, got: getComputedStyle(document.querySelector(selector))[property] };
+        }, [theme, light, selector, property, expression]);
+        if (!read.got.includes(read.want)) wrong.push(`${what} in ${theme}${light ? ' light' : ''}: ${read.got}, not ${read.want}`);
+      }
+    };
+    const ink = (colour) => colour;
+    const soft = (share) => (colour) => `color-mix(in srgb, ${colour} ${share}%, transparent)`;
+
+    await keys.click('[role="tab"]:has-text("Parts")');
+    await keys.locator(`${table} .mg-row [role="gridcell"]`).first().click();
+    await keys.keyboard.press('ArrowDown');
+    const arrows = `${table} .mg-row[aria-selected="true"]:not(.mg-row-picked)`;
+    await hold('the cell\'s frame', `${table} .mg-at`, 'boxShadow', ink);
+    await hold('the row\'s bar', arrows, 'boxShadow', ink);
+    await hold('the row\'s number', `${arrows} .mg-frozen`, 'color', ink);
+    await hold('the row\'s ground', arrows, 'backgroundColor', (colour, grid, light) => (grid ? soft(light ? 10 : 13)(colour) : 'rgba(235, 188, 186, 0.14)'));
+
+    // A table whose rows are ticked, one ticked: it keeps the accent.
+    await keys.evaluate(() => {
+      const { preact, jsx, hooks, kit } = window.moonglassParts;
+      const box = document.body.appendChild(Object.assign(document.createElement('div'), { id: 'check-ticked' }));
+      box.style.cssText = 'position:fixed;left:200px;top:100px;width:420px;height:180px;z-index:60;background:var(--mg-panel-solid)';
+      const rows = ['One', 'Two', 'Three'].map((name) => ({ name }));
+      const source = { fields: [{ id: 'name', name: 'Name', width: 200 }], count: () => rows.length, read: (from, to) => rows.slice(from, to), stands: () => 'here' };
+      const Ticked = () => {
+        const [picked, set] = hooks.useState({ rows: new Set([1]), anchor: 1 });
+        return jsx.jsx(kit.TableView, { source, label: 'Ticked', picked, onPick: set });
+      };
+      preact.render(jsx.jsx(Ticked, {}), box);
+    });
+    const ticked = '#check-ticked .mg-row.mg-row-picked';
+    await hold('a ticked row\'s bar', ticked, 'boxShadow', () => 'var(--mg-accent)');
+    await hold('a ticked row\'s ground', ticked, 'backgroundColor', (colour, grid, light) => (grid ? (light ? 'rgba(196, 84, 10, 0.1)' : 'rgba(220, 123, 50, 0.13)') : 'rgba(235, 188, 186, 0.14)'));
+    await keys.evaluate(() => {
+      window.moonglassParts.preact.render(null, document.querySelector('#check-ticked'));
+      document.querySelector('#check-ticked').remove();
+      document.activeElement?.blur();
+    });
+
+    await keys.keyboard.press('Alt+n');
+    await keys.click('.notes .mg-composer-field');
+    await keys.keyboard.type('ask @a');
+    await hold('the composer\'s offer', '.mg-composer-offers li[aria-selected="true"]', 'backgroundColor', soft(16));
+    await keys.keyboard.press('Escape');
+
+    await keys.evaluate(() => window.moonglassDemo.app.openView('lamps'));
+    const lamps = keys.locator('[data-view="lamps"] textarea');
+    await lamps.waitFor();
+    await viewOpened(keys, { letGo: true });
+    await lamps.focus();
+    await keys.keyboard.press('Control+End');
+    await keys.keyboard.type('li');
+    await hold('the code help\'s line', '.mg-code-help [aria-selected="true"]', 'backgroundColor', soft(22));
+    await keys.keyboard.press('Escape');
+    await keys.evaluate(() => document.activeElement?.blur());
+
+    await keys.keyboard.press('Control+Shift+f');
+    await keys.waitForSelector('.mg-search-all .mg-palette-field');
+    await keys.keyboard.type('ki');
+    const filter = '.mg-search-offers li[aria-selected="true"]';
+    await hold('the filter\'s edge', filter, 'borderTopColor', ink);
+    await hold('the filter\'s words', filter, 'color', (colour, grid) => (grid ? 'color-mix(in srgb, var(--mg-text) 100%, var(--mg-dim))' : colour));
+    await keys.keyboard.press('Escape');
+    await keys.waitForSelector('.mg-search-all', { state: 'detached' });
+
+    await keys.keyboard.press('Alt+Shift+Z');
+    await keys.locator('.mg-view:not([hidden]) .demo-reactions .mg-reaction-add').first().click();
+    await keys.waitForFunction(() => document.activeElement?.classList.contains('mg-emoji-find'), null, { timeout: 5000 });
+    await keys.keyboard.press('ArrowDown');
+    await hold('the emoji', '.mg-emoji-pop .mg-emoji-one[aria-selected="true"]', 'boxShadow', ink);
+    await keys.keyboard.press('Escape');
+
+    await keys.keyboard.press('Alt+v');
+    await keys.waitForSelector('.mg-week-day');
+    await viewOpened(keys);
+    await keys.keyboard.press('ArrowRight');
+    await hold('the calendar\'s day', '.mg-week-day[aria-selected="true"]', 'backgroundColor', soft(7));
+
+    said(wrong.length === 0, `at ${tier}, the frame, the row and each lit line are in the keyboard\'s ink and a ticked row in the accent${wrong.length ? `: ${wrong.join('; ')}` : ''}`);
+    await keys.close();
+  }
 } finally {
   await browser.close();
 }

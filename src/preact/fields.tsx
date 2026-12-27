@@ -425,7 +425,7 @@ export function TagBox({ tags, onChange, all = [], label, placeholder = 'Add a t
       />}
       {!people && !full && (
         <Popover open={open && offers.length > 0} anchor={() => box.current} close={() => setOpen(false)} class="mg-listbox-pop" label={`${label}: offered`} role="presentation">
-          <ul class="mg-listbox" role="listbox" id={listId}>
+          <ul class="mg-listbox mg-tagbox-lines" role="listbox" id={listId}>
             {lines}
           </ul>
         </Popover>
