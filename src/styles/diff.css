@@ -195,16 +195,16 @@
 }
 
 /* The scrollbar spans the excess of one column. Each viewport stays beside its gutter. */
-.mg-diff[data-long='scroll'] .mg-diff-space {
+.mg-diff[data-long='scroll'] > .mg-diff-rows > .mg-diff-space {
   --mg-diff-full: calc(var(--mg-diff-ink) + 2ch + 10px);
   width: calc(var(--mg-diff-full) + 2 * var(--mg-diff-num));
 }
 
-.mg-diff[data-long='scroll'][data-layout='side'] .mg-diff-space {
+.mg-diff[data-long='scroll'][data-layout='side'] > .mg-diff-rows > .mg-diff-space {
   width: calc(50% + var(--mg-diff-full) + var(--mg-diff-num) + 1px);
 }
 
-.mg-diff[data-long='scroll'] .mg-diff-row > * {
+.mg-diff[data-long='scroll'] > .mg-diff-rows > .mg-diff-space > .mg-diff-row > :not(.mg-diff-under) {
   position: sticky;
   left: 0;
   width: var(--mg-diff-view);
@@ -212,22 +212,84 @@
   white-space: pre;
 }
 
-.mg-diff[data-long='scroll'] .mg-diff-text {
+.mg-diff[data-long='scroll'] > .mg-diff-rows > .mg-diff-space > .mg-diff-row > :is(.mg-diff-line, .mg-diff-pair) .mg-diff-text {
   overflow: clip;
   white-space: pre;
   padding-right: 0;
 }
 
-.mg-diff[data-long='scroll'] .mg-diff-ink {
+.mg-diff[data-long='scroll'] > .mg-diff-rows > .mg-diff-space > .mg-diff-row > :is(.mg-diff-line, .mg-diff-pair) .mg-diff-ink {
   display: inline-block;
   position: relative;
   left: var(--mg-diff-left, 0px);
 }
 
-.mg-diff[data-long='scroll'] .mg-diff-text:is([data-before], [data-after]) {
+.mg-diff[data-long='scroll'] > .mg-diff-rows > .mg-diff-space > .mg-diff-row > :is(.mg-diff-line, .mg-diff-pair) .mg-diff-text:is([data-before], [data-after]) {
   mask-image: linear-gradient(90deg, transparent, #000 var(--mg-diff-before, 0px),
     #000 calc(100% - var(--mg-diff-after, 0px)), transparent);
 }
 
 .mg-diff-text[data-before] { --mg-diff-before: 28px; }
 .mg-diff-text[data-after] { --mg-diff-after: 28px; }
+
+/* A line chosen, and what is said of one (moonglass-236): its number pressed for, a dot before it where something is said, the
+   line the keys are on with an edge; under it the app's own, in a box as wide as what is in sight of the difference, however
+   far its longest line runs, 44 px in and 13 from its end, 8 px under the line and 10 over the next. */
+.mg-diff-num {
+  position: relative;
+}
+
+.mg-diff-num.is-pressed-for {
+  cursor: pointer;
+}
+
+.mg-diff-num.is-pressed-for:hover {
+  color: var(--mg-text);
+  text-decoration: underline;
+}
+
+.mg-diff-note {
+  position: absolute;
+  top: calc(50% - 3px);
+  left: 1px;
+  width: 6px;
+  height: 6px;
+  border-radius: var(--mg-radius-round);
+  background: var(--mg-text);
+}
+
+.mg-diff-rows:focus-visible .is-line {
+  box-shadow: inset 0 0 0 1px var(--mg-focus-ink, var(--mg-accent));
+}
+
+.mg-diff-under {
+  position: sticky;
+  left: 0;
+  box-sizing: border-box;
+  width: 100%;
+  padding: 8px 13px 10px 44px;
+  background: var(--mg-bg);
+  color: var(--mg-text);
+  font: calc(13px * var(--mg-size)) / var(--mg-line-height, 1.45) var(--mg-font);
+  white-space: normal;
+}
+
+.mg-diff[data-long='scroll'] > .mg-diff-rows > .mg-diff-space > .mg-diff-row > .mg-diff-under {
+  width: var(--mg-diff-view, 100%);
+}
+
+.mg-diff-under-box {
+  min-width: 0;
+  padding: 8px 12px;
+  border: 1px solid var(--mg-line-strong);
+  border-radius: var(--mg-radius);
+  background: var(--mg-raised-solid);
+}
+
+/* In a narrow room it has the width the lines' numbers take. */
+@media (max-width: 600px) {
+  .mg-diff-under {
+    padding-right: 8px;
+    padding-left: 8px;
+  }
+}

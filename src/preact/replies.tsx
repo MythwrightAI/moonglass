@@ -76,6 +76,8 @@ export interface RepliesProps {
   above?: ComponentChildren;
   /** The post box's words: its placeholder, its button, and the button while it sends. */
   postSaid?: { placeholder?: string; send?: string; sending?: string };
+  /** Told Esc in the post box, where the app puts it there and takes it away (under a line of a change, moonglass-236). */
+  onPostAway?: () => void;
   /** What a reply's line says of it after the name, in a card's look: by default "said", and "replied" under another. */
   verb?: (reply: Reply, depth: number) => string;
   /**
@@ -97,7 +99,7 @@ export interface RepliesProps {
  */
 export function Replies(props: RepliesProps) {
   const card = props.look === 'card';
-  const { label = 'Replies', replies, answer = null, asked = null, onReply, post = true, postLabel = 'Reply to the page', heads = !card, words, clock, time = (at: number) => timeSaidIn(at, clock), faces = card, depth = card ? 2 : REPLY_DEPTH, after, beforeActs, postBeside, postSaid = {}, above, onFile, spellcheck } = props;
+  const { label = 'Replies', replies, answer = null, asked = null, onReply, post = true, postLabel = 'Reply to the page', heads = !card, words, clock, time = (at: number) => timeSaidIn(at, clock), faces = card, depth = card ? 2 : REPLY_DEPTH, after, beforeActs, postBeside, postSaid = {}, onPostAway, above, onFile, spellcheck } = props;
   const emoji = props.emoji === true ? {} : props.emoji || undefined;
   const onMark = card ? undefined : props.onMark;
   const verb = props.verb ?? ((_: Reply, deep: number) => (deep > 1 ? 'replied' : 'said'));
@@ -279,7 +281,7 @@ export function Replies(props: RepliesProps) {
       )}
       {heads && <h2 class="mg-replies-label mg-replies-count">{repliesSaid(replies)}</h2>}
       {above && <div class="mg-replies-above">{above}</div>}
-      {post && onReply && <ReplyBox label={postLabel} placeholder={postSaid.placeholder ?? 'Say something on this page'} sendSaid={postSaid.send ?? 'Post'} sendingSaid={postSaid.sending ?? 'Posting…'} beside={postBeside} quiet={card} offers={props.offers} triggers={props.triggers} emoji={emoji} onFile={onFile} spellcheck={spellcheck} onSend={(said) => onReply(said, null)} />}
+      {post && onReply && <ReplyBox label={postLabel} placeholder={postSaid.placeholder ?? 'Say something on this page'} sendSaid={postSaid.send ?? 'Post'} sendingSaid={postSaid.sending ?? 'Posting…'} onAway={onPostAway} beside={postBeside} quiet={card} offers={props.offers} triggers={props.triggers} emoji={emoji} onFile={onFile} spellcheck={spellcheck} onSend={(said) => onReply(said, null)} />}
       {top.length === 0 ? (
         <p class="mg-replies-none">Nobody has replied yet.</p>
       ) : (

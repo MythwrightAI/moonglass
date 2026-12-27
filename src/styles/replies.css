@@ -314,6 +314,11 @@
   margin-top: calc(22px * var(--mg-density));
 }
 
+/* With no box over them they begin where the part does (under a line of a change, moonglass-236). */
+.mg-diff-under .mg-replies[data-look='card'] .mg-replies-tree:first-child {
+  margin-top: 0;
+}
+
 .mg-replies[data-look='card'] .mg-reply {
   display: grid;
   gap: 4px;

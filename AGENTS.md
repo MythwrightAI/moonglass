@@ -696,7 +696,8 @@ top claimed, the three buttons flush with the corner and no Tab stops, the palet
 `node test/shots.mjs` (the tabs in every look and the starter, into `docs/shots/`; look at them, and commit them),
 `node test/noheight.mjs` (a board, channel, log, file page and session list with no height, the board resized,
 scrolled, moved through by key, dragged and printed, a chosen card taller than its column, a channel following its foot and opening at unread messages).
-All two hundred and forty use `src/check/browser.mjs`.
+`node test/changenotes.mjs` (threads under changed and kept lines, wrapped and scrolled, a reply kept through folds, resizing and scrolling, the keys and both layouts, shots `change-notes` and `change-notes-side`).
+All two hundred and forty-one use `src/check/browser.mjs`.
 
 **Shots are held to baselines** (0026): every shot a check takes is compared with its baseline in
 `docs/shots/baseline/` as a person sees it (anti-aliasing forgiven, canvases and running figures hidden), and the

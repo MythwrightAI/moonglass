@@ -41,7 +41,8 @@ export function revealEdit(box: HTMLElement, row: Element) {
 export function slideDiff(box: HTMLElement) {
   box.style.setProperty('--mg-diff-left', -box.scrollLeft + 'px');
   const selection = document.getSelection();
-  const rows = [...box.querySelectorAll('.mg-diff-text')].map(text => {
+  const own = ':scope > .mg-diff-space > .mg-diff-row > :is(.mg-diff-line, .mg-diff-pair) .mg-diff-text';
+  const rows = [...box.querySelectorAll(own)].map(text => {
     const ink = text.firstElementChild!;
     const line = ink.getBoundingClientRect();
     const { left, right } = text.getBoundingClientRect();

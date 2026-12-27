@@ -4,6 +4,11 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.379.0 (2026-12-27)
+
+- `DiffView` can show a thread under a line and let readers choose a line by number or with the keyboard.
+  `Replies` can dismiss a new post with Escape (moonglass-236).
+
 ## 0.377.0 (2026-12-27)
 
 - Details can edit tags and switches. Calendars add year buttons, Today and Clear, keep the time when a day changes,

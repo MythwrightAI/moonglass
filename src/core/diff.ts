@@ -189,8 +189,62 @@ export function diffLines(older: string, newer: string): DiffLine[] {
   return out;
 }
 
-/** The lines with runs of kept lines longer than twice `around` folded, `around` kept either side of each change. */
-export function foldedLines(lines: readonly DiffLine[], around = 3, opened: ReadonlySet<number> = new Set()): Array<DiffLine | Folded> {
+/** A line of a change as it is spoken of: its number in the older text, or in the newer, which a kept line is known by too. */
+export interface DiffPlace {
+  side: 'older' | 'newer';
+  line: number;
+}
+
+/** What an app has to say of a line (moonglass-236): words for its mark ("2 comments"), and what stands under it. */
+export interface DiffNote<T = unknown> extends DiffPlace {
+  says?: string;
+  under?: T;
+}
+
+/** A place in one word, to find it by. */
+export const placeKey = ({ side, line }: DiffPlace): string => `${side}:${line}`;
+
+/** Where a line stands. */
+export const placeOfLine = (line: DiffLine): DiffPlace => (line.newer !== null ? { side: 'newer', line: line.newer } : { side: 'older', line: line.older! });
+
+/** The places a row holds: a line's one, a pair's one or two, a fold's none. */
+export function placesOf(row: DiffLine | Folded | SideRow): DiffPlace[] {
+  if (row.kind === 'fold') return [];
+  if (row.kind !== 'pair') return [placeOfLine(row)];
+  const all = [row.left, row.right].flatMap((one) => (one ? [placeOfLine(one)] : []));
+  return all.length === 2 && placeKey(all[0]!) === placeKey(all[1]!) ? [all[0]!] : all;
+}
+
+/** A row by what it holds, never its place, so what stands under it is the same while folds open and lines come above it. */
+export const rowKeyOf = (row: DiffLine | Folded | SideRow): string => (row.kind === 'fold' ? `fold:${row.at}` : placesOf(row).map(placeKey).join(' '));
+
+/**
+ * Where a key goes among the lines from `at`: ↑ and ↓ to the next row that holds one, on the side it was on where that row has
+ * it, Home and End to the first and the last; ← and → to the other side of a pair. Null where the key moves nothing, and from
+ * nowhere the first that `from` or a row after it holds.
+ */
+export function lineStep(rows: ReadonlyArray<DiffLine | Folded | SideRow>, at: DiffPlace | null, key: string, from = 0): DiffPlace | null {
+  const held = rows.map(placesOf);
+  const here = at ? held.findIndex((places) => places.some((one) => placeKey(one) === placeKey(at))) : -1;
+  const on = (row: number) => held[row]!.find((one) => one.side === at?.side) ?? held[row]!.at(-1)!;
+  const first = (row: number, by: 1 | -1) => {
+    for (let k = row; k >= 0 && k < held.length; k += by) if (held[k]!.length) return on(k);
+    return null;
+  };
+  if (key === 'Home') return first(0, 1);
+  if (key === 'End') return first(held.length - 1, -1);
+  if (key === 'ArrowDown') return here < 0 ? first(Math.max(0, from), 1) : first(here + 1, 1);
+  if (key === 'ArrowUp') return here < 0 ? first(Math.max(0, from), 1) : first(here - 1, -1);
+  if ((key === 'ArrowLeft' || key === 'ArrowRight') && here >= 0) return held[here]!.find((one) => one.side === (key === 'ArrowLeft' ? 'older' : 'newer') && placeKey(one) !== placeKey(at!)) ?? null;
+  return null;
+}
+
+/**
+ * The lines with runs of kept lines longer than twice `around` folded, `around` kept either side of each change. A run that
+ * would hide a line of `noted` is never folded: what is said of it would be out of sight with nothing to say so. One of the lines
+ * kept in sight beside a fold leaves it folded, so that a line chosen there stays where it was pressed.
+ */
+export function foldedLines(lines: readonly DiffLine[], around = 3, opened: ReadonlySet<number> = new Set(), noted: ReadonlySet<string> = new Set()): Array<DiffLine | Folded> {
   const out: Array<DiffLine | Folded> = [];
   let k = 0;
   while (k < lines.length) {
@@ -203,7 +257,7 @@ export function foldedLines(lines: readonly DiffLine[], around = 3, opened: Read
     while (end < lines.length && lines[end]!.kind === 'same') end += 1;
     const keepBefore = k === 0 ? 0 : around;
     const keepAfter = end === lines.length ? 0 : around;
-    if (end - k > keepBefore + keepAfter + 1 && !opened.has(k)) {
+    if (end - k > keepBefore + keepAfter + 1 && !opened.has(k) && !(noted.size && lines.slice(k + keepBefore, end - keepAfter).some((one) => noted.has(placeKey(placeOfLine(one)))))) {
       out.push(...lines.slice(k, k + keepBefore));
       out.push({ kind: 'fold', at: k, lines: lines.slice(k + keepBefore, end - keepAfter) });
       out.push(...lines.slice(end - keepAfter, end));

@@ -3,7 +3,7 @@
 
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { changeStep, changesIn, diffLines, diffSaid, foldedLines, foldSaid, linesIn, sideBySide, steps, wordsOf } from '../src/core/diff.ts';
+import { changeStep, changesIn, diffLines, diffSaid, foldedLines, foldSaid, linesIn, lineStep, placesOf, rowKeyOf, sideBySide, steps, wordsOf } from '../src/core/diff.ts';
 
 const said = (older: string, newer: string) => diffLines(older, newer).map((one) => `${{ same: ' ', removed: '-', added: '+' }[one.kind]}${one.pieces.map((p) => (p.kind === 'same' ? p.text : `[${p.text}]`)).join('')}`);
 
@@ -80,4 +80,44 @@ test('the keys go from change to change, a run of changed rows one change, witho
   assert.equal(changeStep(changes, 5, -1), 1);
   assert.equal(changeStep(changes, null, -1), 5);
   assert.deepEqual(changesIn(sideBySide(rows)), [1, 4]);
+});
+
+// What is said of a line, and a line chosen (moonglass-236).
+const LONG = Array.from({ length: 30 }, (_, n) => `line ${n + 1}`).join('\n');
+const CHANGED = LONG.replace('line 15', 'line fifteen');
+
+test('a line is known by its number in the newer text, one taken out by its number in the older', () => {
+  const rows = diffLines('a\nb', 'a\nc');
+  assert.deepEqual(rows.map(placesOf), [[{ side: 'newer', line: 1 }], [{ side: 'older', line: 2 }], [{ side: 'newer', line: 2 }]]);
+  assert.deepEqual(sideBySide(rows).map(placesOf), [[{ side: 'newer', line: 1 }], [{ side: 'older', line: 2 }, { side: 'newer', line: 2 }]], 'a kept line is one place on both sides');
+});
+
+test('kept lines with something said of one of them are not folded away', () => {
+  const lines = diffLines(LONG, CHANGED);
+  const folds = (noted: string[]) => foldedLines(lines, 3, new Set(), new Set(noted)).filter((one) => one.kind === 'fold').length;
+  assert.equal(folds([]), 2);
+  assert.equal(folds(['newer:2']), 1);
+  assert.equal(folds(['older:2']), 2, 'a kept line is the newer text’s');
+  assert.equal(folds(['newer:13', 'newer:17']), 2, 'one in sight beside a fold opens nothing');
+});
+
+test('the keys go from line to line past a fold, keep to the side they are on, and cross a pair', () => {
+  const rows = sideBySide(foldedLines(diffLines(LONG, CHANGED), 3));
+  const at = (side: 'older' | 'newer', line: number) => ({ side, line });
+  assert.deepEqual(lineStep(rows, null, 'ArrowDown'), at('newer', 12), 'from nowhere the first there is');
+  assert.deepEqual(lineStep(rows, at('newer', 14), 'ArrowDown'), at('newer', 15));
+  assert.deepEqual(lineStep(rows, at('newer', 15), 'ArrowLeft'), at('older', 15));
+  assert.deepEqual(lineStep(rows, at('older', 15), 'ArrowRight'), at('newer', 15));
+  assert.deepEqual(lineStep(rows, at('older', 15), 'ArrowUp'), at('newer', 14));
+  assert.equal(lineStep(rows, at('newer', 14), 'ArrowLeft'), null);
+  assert.deepEqual(lineStep(rows, at('newer', 14), 'End'), at('newer', 18));
+  assert.equal(lineStep(rows, at('newer', 18), 'ArrowDown'), null);
+  assert.equal(lineStep(rows, at('newer', 18), 'x'), null);
+});
+
+test('a row is known by what it holds, so it is the same row as a fold above it opens', () => {
+  const lines = diffLines(LONG, CHANGED);
+  const keys = (opened: number[]) => foldedLines(lines, 3, new Set(opened)).map(rowKeyOf);
+  assert.ok(keys([]).filter((one) => !one.startsWith('fold')).every((one) => keys([0]).includes(one)));
+  assert.equal(new Set(keys([0])).size, keys([0]).length);
 });

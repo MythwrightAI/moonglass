@@ -4,10 +4,18 @@
 // Enter. Drawn a row at a time, so a long file stays fast; n and p (or F7 and Shift+F7) go to the next and previous
 // change, as the bar's arrows do. The rules are `core/diff.ts`.
 
+// An app may say something of a line (moonglass-236): `notes` gives each its words, drawn as a mark beside its number, and what
+// stands under it, a thread, with the lines after it moved clear by its height as it grows. With `onLine` a line is chosen:
+// by a press on its number, or by ↑ ↓ (← → between two sides) and Enter.
+//
+//   <DiffView older={was} newer={now} label="folder.rs" onLine={setAsked}
+//     notes={threads.map((one) => ({ side: 'newer', line: one.line, says: '2 comments', under: <Replies … /> }))} />
+
 import type { ComponentChildren } from 'preact';
 import { useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
-import type { DiffLine, Folded, Piece, SideRow } from '../core/diff.ts';
-import { changeStep, changesIn, diffLines, diffSaid, foldedLines, foldSaid, sideBySide } from '../core/diff.ts';
+import type { DiffLine, DiffNote, DiffPlace, Folded, Piece, SideRow } from '../core/diff.ts';
+import { changeStep, changesIn, diffLines, diffSaid, foldedLines, foldSaid, lineStep, placeKey, placeOfLine, placesOf, rowKeyOf, sideBySide } from '../core/diff.ts';
+import { focusLater } from '../core/keyboard.ts';
 import { tooltip } from '../core/tooltip.ts';
 import { spaced, windowIn } from '../core/windowed.ts';
 import { diffWidth, revealEdit, slideDiff } from './diffscroll.ts';
@@ -32,7 +40,44 @@ export interface DiffViewProps {
   tall?: string;
   /** What heads the bar. */
   head?: ComponentChildren;
+  /** What is said of a line: its mark's words, and what stands under it. A run of kept lines that would hide one is not folded. */
+  notes?: ReadonlyArray<DiffNote<ComponentChildren>>;
+  /** Told a line chosen, by a press on its number or by the keys and Enter. Without it no line is chosen. */
+  onLine?: (place: DiffPlace) => void;
+  /** What choosing one does, said as its number is pointed at. */
+  lineSaid?: string;
 }
+
+/** What a line's number does and says: chosen by a press, marked where something is said of it. */
+interface Choosing {
+  at: string | null;
+  notes: ReadonlyMap<string, DiffNote<ComponentChildren>>;
+  onLine?: (place: DiffPlace) => void;
+  said: string;
+}
+
+/** A line's number, the one it is known by: pressed it is the line chosen, and its mark says what is said of it. */
+function Num({ line, side, choosing }: { line: DiffLine; side: 'older' | 'newer'; choosing: Choosing }) {
+  const place = placeOfLine(line);
+  const number = line[side] ?? '';
+  if (place.side !== side) return <span class="mg-diff-num">{number}</span>;
+  const note = choosing.notes.get(placeKey(place));
+  const mark = note?.says && <span class="mg-diff-note" role="img" aria-label={note.says} {...tooltip(note.says)} />;
+  if (!choosing.onLine)
+    return (
+      <span class="mg-diff-num">
+        {mark}
+        {number}
+      </span>
+    );
+  return (
+    <span class="mg-diff-num is-pressed-for" {...(note?.says ? {} : tooltip(choosing.said))} onClick={() => choosing.onLine!(place)}>
+      {mark}
+      {number}
+    </span>
+  );
+}
+
 
 /** A line's words, those that changed marked. */
 function Words({ pieces }: { pieces: readonly Piece[] }) {
@@ -47,11 +92,11 @@ function Words({ pieces }: { pieces: readonly Piece[] }) {
 const MARK = { same: ' ', removed: '−', added: '+' } as const;
 
 /** One line in one column: its two numbers, its mark, its words. */
-function OneLine({ line }: { line: DiffLine }) {
+function OneLine({ line, choosing }: { line: DiffLine; choosing: Choosing }) {
   return (
-    <div class="mg-diff-line" data-kind={line.kind}>
-      <span class="mg-diff-num">{line.older ?? ''}</span>
-      <span class="mg-diff-num">{line.newer ?? ''}</span>
+    <div class={`mg-diff-line${choosing.at === placeKey(placeOfLine(line)) ? ' is-line' : ''}`} data-kind={line.kind}>
+      <Num line={line} side="older" choosing={choosing} />
+      <Num line={line} side="newer" choosing={choosing} />
       <span class="mg-diff-mark" aria-label={line.kind === 'same' ? undefined : line.kind}>
         {MARK[line.kind]}
       </span>
@@ -63,11 +108,11 @@ function OneLine({ line }: { line: DiffLine }) {
 }
 
 /** One side of a row side by side: its number, its mark and its words, or empty where nothing stands there. */
-function Side({ line, side }: { line: DiffLine | null; side: 'older' | 'newer' }) {
+function Side({ line, side, choosing }: { line: DiffLine | null; side: 'older' | 'newer'; choosing: Choosing }) {
   if (!line) return <div class="mg-diff-side is-empty" />;
   return (
-    <div class="mg-diff-side" data-kind={line.kind}>
-      <span class="mg-diff-num">{line[side] ?? ''}</span>
+    <div class={`mg-diff-side${choosing.at === placeKey(placeOfLine(line)) ? ' is-line' : ''}`} data-kind={line.kind}>
+      <Num line={line} side={side} choosing={choosing} />
       <span class="mg-diff-mark">{MARK[line.kind]}</span>
       <span class="mg-diff-text">
         <Words pieces={line.pieces} />
@@ -76,20 +121,37 @@ function Side({ line, side }: { line: DiffLine | null; side: 'older' | 'newer' }
   );
 }
 
+const NO_NOTES: ReadonlyArray<DiffNote<ComponentChildren>> = [];
+
 /**
  * Two versions of a text side by side or in one column, what changed marked, the rest folded.
  * @panel
  * @also compare, changes, versions, review
  */
-export function DiffView({ older, newer, label, layout: asked, long = 'wrap', onLayout, around = 3, names = ['Before', 'After'], tall = '420px', head }: DiffViewProps) {
+export function DiffView({ older, newer, label, layout: asked, long = 'wrap', onLayout, around = 3, names = ['Before', 'After'], tall = '420px', head, notes = NO_NOTES, onLine, lineSaid = 'Choose this line' }: DiffViewProps) {
   const [own, setOwn] = useState<'one' | 'side'>('one');
   const layout = asked ?? own;
   const [opened, setOpened] = useState<ReadonlySet<number>>(new Set());
   const lines = useMemo(() => diffLines(older, newer), [older, newer]);
   const counts = useMemo(() => diffSaid(lines), [lines]);
   const digits = useMemo(() => Math.max(2, String(Math.max(older.split('\n').length, newer.split('\n').length)).length), [older, newer]);
-  const folded = useMemo(() => foldedLines(lines, around, opened), [lines, around, opened]);
+  const said = new Map(notes.map((one) => [placeKey(one), one]));
+  const noted = [...said.keys()].sort().join(' ');
+  const folded = useMemo(() => foldedLines(lines, around, opened, new Set(noted ? noted.split(' ') : [])), [lines, around, opened, noted]);
   const rows: Array<DiffLine | Folded | SideRow> = useMemo(() => (layout === 'side' ? sideBySide(folded) : folded), [folded, layout]);
+  // A note can be just a dot. Only rows with content below the line stay mounted.
+  const held = [...said.values()].filter(note => note.under != null && note.under !== false).map(placeKey).sort().join(' ');
+  const unders = useMemo(() => {
+    const map = new Map<number, DiffPlace[]>();
+    if (held) {
+      const keys = new Set(held.split(' '));
+      rows.forEach((one, index) => {
+        const places = placesOf(one).filter(place => keys.has(placeKey(place)));
+        if (places.length) map.set(index, places);
+      });
+    }
+    return map;
+  }, [held, rows]);
   const changes = useMemo(() => changesIn(rows).map(index => {
     // A pure insertion has no mark on the old line. Its partner follows the run of removals.
     const first = rows[index]!;
@@ -101,6 +163,19 @@ export function DiffView({ older, newer, label, layout: asked, long = 'wrap', on
   const [at, setAt] = useState<number | null>(null);
   const row = useRowHeight(20);
   const box = useRef<HTMLDivElement>(null);
+  // The line the keys are on, known by its number and never by its place.
+  const [on, setOn] = useState<DiffPlace | null>(null);
+  // The keyboard goes back to the lines where what it was in is taken from under one: a reply posted or called off, though the
+  // thread stays. A frame later, and only where nothing has it: a reply answered in its thread gives it to that reply itself.
+  const within = useRef<Element | null>(null);
+  useLayoutEffect(() => {
+    if (!within.current || within.current.isConnected) return;
+    within.current = null;
+    focusLater(() => (document.activeElement === null || document.activeElement === document.body ? box.current : null), { still: true });
+  });
+
+  useLayoutEffect(() => setOn(null), [lines]);
+  const revealLine = useRef<number | null>(null);
   const scroll = long === 'scroll';
   useLayoutEffect(() => {
     if (!scroll) return;
@@ -147,14 +222,31 @@ export function DiffView({ older, newer, label, layout: asked, long = 'wrap', on
       if (n > cells) extra.set(index, (Math.ceil(n / cells) - 1) * row);
     });
     return extra;
-  }, [scroll, rows, view.width, layout, digits, row]);
+  }, [scroll, rows, view.width, layout, digits, row, unders]);
   const [revision, revise] = useState(0);
   const space = useMemo(() => spaced(row, rows.length, Array.from(rooms, ([at, px]) => ({ at, px }))), [rooms, revision, row, rows.length]);
   const sight = windowIn(space, view.top, view.height, row, rows.length, 12);
+  const visible = Array.from({ length: sight.last - sight.first }, (_, i) => sight.first + i);
+  const indices = unders.size ? [...new Set([...visible, ...unders.keys()])].sort((a, b) => a - b) : visible;
+  // A reply can grow without rendering its parent. Reuse the normal row measurement pass.
+  useLayoutEffect(() => {
+    if (!unders.size) return;
+    const watch = new ResizeObserver(entries => {
+      if (entries.some(({ target }) => {
+        const node = target as HTMLElement;
+        return node.offsetHeight && node.offsetHeight !== row + (rooms.get(Number(node.dataset.index)) ?? 0);
+      })) revise(n => n + 1);
+    });
+    for (const node of box.current!.firstElementChild!.children) {
+      if (unders.has(Number((node as HTMLElement).dataset.index))) watch.observe(node);
+    }
+    return () => watch.disconnect();
+  }, [rooms, unders, row]);
   const anchor = useRef<{ index: number; offset: number } | null>(null);
   const jumping = useRef<number | null>(null);
   useLayoutEffect(() => {
     setAt(null);
+    revealLine.current = null;
     jumping.current = scroll ? changes[0] ?? null : null;
     const el = box.current!;
     el.scrollLeft = 0;
@@ -174,8 +266,9 @@ export function DiffView({ older, newer, label, layout: asked, long = 'wrap', on
     }
     const drawn = el.firstElementChild!.children;
     let changed = false;
-    for (let k = 0; k < drawn.length && !scroll; k++) {
-      const index = sight.first + k;
+    for (let k = 0; k < drawn.length; k++) {
+      const index = indices[k]!;
+      if (scroll && !unders.has(index)) continue;
       const height = (drawn[k] as HTMLElement).offsetHeight;
       if (!height || height === space.tall(index)) continue;
       if (height === row) rooms.delete(index);
@@ -190,7 +283,7 @@ export function DiffView({ older, newer, label, layout: asked, long = 'wrap', on
       return;
     }
     if (jumping.current !== null) {
-      const target = drawn[jumping.current - sight.first];
+      const target = drawn[indices.indexOf(jumping.current)]?.firstElementChild;
       if (!target || !el.clientWidth) return;
       if (scroll) revealEdit(el, target);
       const mark = target.querySelector('ins, del')?.getClientRects()[0];
@@ -198,12 +291,25 @@ export function DiffView({ older, newer, label, layout: asked, long = 'wrap', on
       el.scrollTop = top - el.clientHeight / 3;
       jumping.current = null;
     }
+    if (revealLine.current !== null) {
+      const index = revealLine.current;
+      const line = drawn[indices.indexOf(index)]?.firstElementChild as HTMLElement | undefined;
+      if (line && el.clientHeight) {
+        // Use only the measured line, excluding its thread. Align an oversized line once.
+        const top = space.top(index);
+        const bottom = top + line.offsetHeight;
+        if (top < el.scrollTop || line.offsetHeight > el.clientHeight) el.scrollTop = top;
+        else if (bottom > el.scrollTop + el.clientHeight) el.scrollTop = bottom - el.clientHeight;
+        revealLine.current = null;
+      }
+    }
     if (scroll) slideDiff(el);
   });
 
   const go = (way: 1 | -1) => {
     const to = changeStep(changes, at, way);
     if (to === null) return;
+    revealLine.current = null;
     setAt(to);
     const el = box.current;
     // The change a third of the way down, where what comes before it is still read.
@@ -216,6 +322,24 @@ export function DiffView({ older, newer, label, layout: asked, long = 'wrap', on
   const open = (fold: Folded) => setOpened((was) => new Set([...was, fold.at]));
   const onKey = (event: KeyboardEvent) => {
     if (event.ctrlKey || event.metaKey || event.altKey) return;
+    if ((event.target as Element).closest('.mg-diff-under')?.closest('.mg-diff-rows') === box.current) return;
+    if (onLine && event.target === box.current) {
+      if (event.key === 'Enter' && on) return (event.preventDefault(), onLine(on));
+      const to = lineStep(rows, on, event.key, space.at(view.top));
+      if (to) {
+        event.preventDefault();
+        setOn(to);
+        const index = rows.findIndex(one => placesOf(one).some(place => placeKey(place) === placeKey(to)));
+        jumping.current = null;
+        revealLine.current = index;
+        const el = box.current!;
+        if (!indices.includes(index)) {
+          el.scrollTop = space.top(index);
+          setView(was => ({ ...was, top: el.scrollTop }));
+        }
+        return;
+      }
+    }
     if (scroll && (event.key === 'ArrowLeft' || event.key === 'ArrowRight') && box.current) {
       event.preventDefault();
       box.current.scrollLeft += event.key === 'ArrowRight' ? 40 : -40;
@@ -237,6 +361,7 @@ export function DiffView({ older, newer, label, layout: asked, long = 'wrap', on
     setAt(null);
   };
   const place = at === null ? -1 : changes.indexOf(at);
+  const choosing: Choosing = { at: on && onLine ? placeKey(on) : null, notes: said, onLine: onLine && ((place) => (setOn(place), onLine(place))), said: lineSaid };
   const draw = (one: (typeof rows)[number]) => {
     if (one.kind === 'fold')
       return (
@@ -247,12 +372,13 @@ export function DiffView({ older, newer, label, layout: asked, long = 'wrap', on
     if (one.kind === 'pair')
       return (
         <div class="mg-diff-pair">
-          <Side line={one.left} side="older" />
-          <Side line={one.right} side="newer" />
+          <Side line={one.left} side="older" choosing={choosing} />
+          <Side line={one.right} side="newer" choosing={choosing} />
         </div>
       );
-    return <OneLine line={one} />;
+    return <OneLine line={one} choosing={choosing} />;
   };
+  const onSaid = on && onLine ? lines.find((one) => placeKey(placeOfLine(one)) === placeKey(on)) : undefined;
   return (
     <div class="mg-diff" data-layout={layout} data-long={long} style={{ '--mg-diff-digits': String(digits), '--mg-diff-height': `${row}px` }}>
       <div class="mg-diff-bar">
@@ -284,15 +410,28 @@ export function DiffView({ older, newer, label, layout: asked, long = 'wrap', on
           </>
         )}
       </div>
-      <div class="mg-diff-rows" ref={box} role="document" aria-label={label} aria-description={`Lines taken out are from ${names[0]}, lines put in from ${names[1]}.`} tabIndex={0} onKeyDown={onKey} style={{ maxHeight: tall }}>
+      <div class="mg-diff-rows" ref={box} role="document" aria-label={label} aria-description={`Lines taken out are from ${names[0]}, lines put in from ${names[1]}.`} tabIndex={0} onKeyDown={onKey} onFocusIn={notes.length ? event => { within.current = (event.target as Element).closest('.mg-diff-under') && (event.target as Element); } : undefined} style={{ maxHeight: tall }}>
         <div class="mg-diff-space" style={{ height: `${sight.height}px` }}>
-          {rows.slice(sight.first, sight.last).map((one, k) => (
-            <div key={sight.first + k} class={`mg-diff-row${sight.first + k === at ? ' is-at' : ''}`} style={{ top: `${space.top(sight.first + k)}px` }}>
-              {draw(one)}
-            </div>
-          ))}
+          {indices.map(index => {
+            const one = rows[index]!;
+            return (
+              <div key={notes.length || onLine ? rowKeyOf(one) : index} data-index={unders.has(index) ? index : undefined} class={`mg-diff-row${index === at ? ' is-at' : ''}`} style={{ top: `${space.top(index)}px` }}>
+                {draw(one)}
+                {unders.get(index)?.map(place => (
+                  <div key={placeKey(place)} class="mg-diff-under" data-under={placeKey(place)} role="group" aria-label={`Line ${place.line}${place.side === 'older' ? ', taken out' : ''}`}>
+                    <div class="mg-diff-under-box">{said.get(placeKey(place))!.under}</div>
+                  </div>
+                ))}
+              </div>
+            );
+          })}
         </div>
       </div>
+      {onLine && (
+        <span class="mg-list-voice" role="status">
+          {onSaid && `Line ${on!.line}${onSaid.kind === 'same' ? '' : `, ${onSaid.kind}`}${said.get(placeKey(on!))?.says ? `, ${said.get(placeKey(on!))!.says}` : ''}: ${onSaid.pieces.map((one) => one.text).join('').trim() || 'empty'}`}
+        </span>
+      )}
     </div>
   );
 }

@@ -32,6 +32,8 @@ export interface ReplyBoxProps extends Pick<ComposerProps, 'offers' | 'triggers'
   sendingSaid: string;
   onSend: (words: string) => Answered;
   onCancel?: () => void;
+  /** Told Esc where no Cancel is drawn: the box may be put away, though nothing in it says so. */
+  onAway?: () => void;
   focus?: boolean;
   beside?: ComponentChildren;
   quiet?: boolean;
@@ -44,7 +46,7 @@ export interface ReplyBoxProps extends Pick<ComposerProps, 'offers' | 'triggers'
 let lists = 0;
 
 /** A box a reply is written in, with emoji and files where the app offers them. */
-export function ReplyBox({ label, placeholder, sendSaid, sendingSaid, onSend, onCancel, focus, beside, quiet, offers, triggers = ['@'], emoji, onFile, spellcheck = false }: ReplyBoxProps) {
+export function ReplyBox({ label, placeholder, sendSaid, sendingSaid, onSend, onCancel, onAway, focus, beside, quiet, offers, triggers = ['@'], emoji, onFile, spellcheck = false }: ReplyBoxProps) {
   const [words, setWords] = useState('');
   const [busy, setBusy] = useState(false);
   const [refused, setRefused] = useState<string | null>(null);
@@ -158,9 +160,10 @@ export function ReplyBox({ label, placeholder, sendSaid, sendingSaid, onSend, on
       }
     }
     if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) void send(event);
-    if (event.key === 'Escape' && onCancel) {
+    const away = onCancel ?? onAway;
+    if (event.key === 'Escape' && away) {
       event.preventDefault();
-      onCancel();
+      away();
     }
   };
   const caretFrom = (box: HTMLTextAreaElement) => setCaret(box.selectionStart);

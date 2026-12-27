@@ -1912,7 +1912,13 @@ const log: LogSource = { lines: () => had, listen, earlier: fetchEarlier, hasEar
 - Decision 0087. `DiffView`: in one column (each line's numbers in the older and newer text, − and + in a gutter) or
   side by side (`names` over the columns); taken out on the error ink's ground, put in on the go ink's, the words that
   changed deeper; kept runs past `around` (3) either side of a change folded, a fold opened by a press. n and p (F7,
-  Shift+F7) or the bar's arrows from change to change. A row at a time; long lines scroll sideways.
+  Shift+F7) or the bar's arrows from change to change. Long lines wrap by default. Use `long="scroll"` for horizontal scrolling.
+- A thread under a line of a change (moonglass-236): `notes={[{ side: 'newer', line: 42, says: '2 comments', under: <Replies … /> }]}`,
+  a line being known by its number in the newer text, or in the older where it was taken out. `says` is its mark's words, `under`
+  whatever you draw. `onLine={(place) => …}` is told the line chosen, by a press on its number or the arrows and Enter: put your box
+  under it as a note and give it the keyboard. Taking it away returns focus to the lines. A draft stays mounted when scrolled away.
+  Use `lineSaid` for the number’s tip and `Replies.onPostAway` to dismiss the post box with Escape.
+  With `onLine`, ↑ ↓ Home End choose a line. In a pair ← → change sides where possible, otherwise they scroll long lines.
 - `problems` are marked on their lines and said under the code: `[{ line: 3, from: 6, to: 9, kind: 'warn', says: 'There is no paint
   called “blu”.' }]`, the first line and the first letter being 1. Without `from` the whole line's words are marked. A press on
   a sentence, or F8 and Shift+F8, puts the keyboard on its letters. `test/codeproblems.mjs`, in the demo's Recipe.
