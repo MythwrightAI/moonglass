@@ -339,6 +339,49 @@ try {
     return same && first !== host.querySelector('textarea') && host.querySelector('textarea').value === '';
   });
   said(replaced, 'Replacing text keeps the draft only while its line and row still match');
+  // The last line is 2 before and 3 after. Both numbers choose newer:3, where its one comment belongs.
+  for (const layout of ['side', 'one']) {
+    for (const long of ['wrap', 'scroll']) {
+      const name = layout + ' ' + long;
+      await page.evaluate(([layout, long]) => {
+        const { kit, preact, jsx: { jsx } } = window.moonglassParts;
+        const host = document.querySelector('#review-thread');
+        preact.render(null, host);
+        window.chosen = [];
+        const show = (place, active = true) => preact.render(jsx(kit.DiffView, {
+          label: 'Choose', older: 'Old\nEnd', newer: 'New\nExtra\nEnd', layout, long,
+          notes: [{ side: 'newer', line: 3, says: '1 comment', under: place?.line === 3 ? jsx('textarea', {}) : undefined }],
+          onLine: active ? next => { window.chosen.push(next.side + ':' + next.line); show(next); } : undefined,
+        }), host);
+        window.readOnlyDiff = () => show(null, false);
+        show();
+      }, [layout, long]);
+      const numbers = panel.locator('[data-kind=same] .mg-diff-num');
+      const choices = () => page.evaluate(() => window.chosen.join());
+      await numbers.first().click();
+      const opened = await choices() === 'newer:3' && await draft.count() === 1;
+      said(opened, name + ' the left number opens one box on the newer line');
+      if (opened) {
+        await draft.fill('Keep these words');
+        const box = await draft.elementHandle();
+        await numbers.last().click();
+        said(await choices() === 'newer:3,newer:3' && await draft.count() === 1 &&
+          await draft.evaluate((el, first) => el === first && el.value === 'Keep these words', box) &&
+          await panel.locator('.mg-diff-note').count() === 1 &&
+          await numbers.last().locator('[aria-label="1 comment"]').count() === 1,
+          name + ' the right number keeps the same draft and the only dot');
+      }
+      await panel.locator('[data-kind=removed] .mg-diff-num').first().click();
+      await panel.locator('[data-kind=added] .mg-diff-num').filter({ hasText: /^1$/ }).click();
+      said((await choices()).endsWith('older:1,newer:1'), name + ' removed and added numbers choose their own sides');
+      await page.evaluate(() => window.readOnlyDiff());
+      const before = await choices();
+      await numbers.first().click();
+      await numbers.last().click();
+      said(await choices() === before && await draft.count() === 0 && await panel.locator('.is-pressed-for').count() === 0,
+        name + ' without onLine neither number acts');
+    }
+  }
   // A dialog grows as it opens: what is measured while it is drawn smaller is right once it is whole.
   const grown = await page.evaluate(async () => {
     const { kit, preact, jsx: { jsx } } = window.moonglassParts;

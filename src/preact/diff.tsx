@@ -59,9 +59,10 @@ interface Choosing {
 /** A line's number, the one it is known by: pressed it is the line chosen, and its mark says what is said of it. */
 function Num({ line, side, choosing }: { line: DiffLine; side: 'older' | 'newer'; choosing: Choosing }) {
   const place = placeOfLine(line);
-  const number = line[side] ?? '';
-  if (place.side !== side) return <span class="mg-diff-num">{number}</span>;
-  const note = choosing.notes.get(placeKey(place));
+  const number = line[side];
+  if (number === null) return <span class="mg-diff-num" />;
+  // Both numbers of a kept line choose its newer place. Only that number carries the mark.
+  const note = place.side === side ? choosing.notes.get(placeKey(place)) : undefined;
   const mark = note?.says && <span class="mg-diff-note" role="img" aria-label={note.says} {...tooltip(note.says)} />;
   if (!choosing.onLine)
     return (
