@@ -3339,6 +3339,8 @@ toggles. A group's pager returns to its page when opened again.
 
 ## Diagrams
 
+`actions` selects `open`, `full` and `code` in that order (all by default). With `actions={[]}` the row disappears. Without Open, Tab to the drawing and press Enter or Space.
+
 `<DiagramView diagram={company} wrap opensAt="director" />` tries two lines when the drawing is wider than
 its column. A box splits at the space that makes its longer line shortest, provided the box saves at least a
 line's height in width. Only a narrower drawing is kept. Arrow labels stay on one line. Open and Full screen

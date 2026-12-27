@@ -21,6 +21,8 @@ import { FullBox, FullButton, useFullScreen } from './frames.tsx';
 import { Presence } from './presence.tsx';
 
 export interface DiagramViewProps {
+  /** Buttons below the drawing, in their usual order. An empty list leaves no row. */
+  actions?: readonly ('open' | 'full' | 'code')[];
   /** Try two lines in long boxes when the drawing exceeds its column. */
   wrap?: boolean;
   /** Centre this node until the reader scrolls the drawing. */
@@ -121,13 +123,18 @@ function Whole({ laid, light, size, label, name, app }: { laid: LaidDiagram; lig
  * @also flowchart, flow chart, boxes and arrows, process, org chart
  * @not draws a diagram from data; nothing in it is dragged.
  */
-export function DiagramView({ diagram, source = '', lang = 'mermaid', failed = null, app, wrap, opensAt }: DiagramViewProps) {
+export function DiagramView({ diagram, source = '', lang = 'mermaid', failed = null, app, wrap, opensAt, actions = ['open', 'full', 'code'] }: DiagramViewProps) {
   const shown = useRef<HTMLDivElement>(null);
   const [column, setColumn] = useState(0);
   const [look, setLook] = useState({ light: false, size: TEXT, least: 12, family: 'sans-serif' });
   const [code, setCode] = useState(false);
   const [whole, setWhole] = useState(false);
   const full = useFullScreen();
+  const hasOpen = actions.includes('open');
+  const hasCode = actions.includes('code');
+  useLayoutEffect(() => {
+    if (!hasCode) setCode(false);
+  }, [hasCode]);
   // Its column's width as it changes, and the page's light or dark and letters as it is drawn.
   useLayoutEffect(() => {
     const element = shown.current;
@@ -155,6 +162,7 @@ export function DiagramView({ diagram, source = '', lang = 'mermaid', failed = n
   const linkSize = Math.max(look.least, look.size * 0.92);
   const laid = layDiagram(diagram, measurer(look.size, look.family), measurer(linkSize, look.family), wrap ? column : 0);
   const name = diagram.name ?? 'Diagram';
+  const openLabel = `Open ${name} whole`;
   const label = diagramSaid(diagram);
   const drawn = diagramWidth(laid.width, column, look.size);
   const target = drawn.scrolls && !full.on ? laid.nodes.find(node => node.id === opensAt) : undefined;
@@ -162,19 +170,25 @@ export function DiagramView({ diagram, source = '', lang = 'mermaid', failed = n
   return (
     <div class="mg-diagram" ref={shown} data-scrolls={drawn.scrolls || undefined} data-fitted={!drawn.scrolls && scale < 1 ? '' : undefined}>
       <FullBox full={full} class="mg-diagram-full">
-        <DiagramBox column={column} centre={target && target.x + target.width / 2} open={full.on ? undefined : () => setWhole(true)}>
+        <DiagramBox button={hasOpen || full.on ? undefined : { name: openLabel, description: label }} column={column} centre={target && target.x + target.width / 2} open={full.on ? undefined : () => setWhole(true)}>
           <Drawing laid={laid} light={look.light} size={look.size} label={label} scale={full.on ? 1 : scale} />
         </DiagramBox>
       </FullBox>
-      <div class="mg-diagram-foot">
-        <button type="button" class="mg-diagram-act" aria-label={`Open ${name} whole`} onClick={() => setWhole(true)}>
-          Open
-        </button>
-        <FullButton full={full} class="mg-diagram-act" />
-        <button type="button" class="mg-diagram-act" aria-pressed={code} onClick={() => setCode(!code)}>
-          Code
-        </button>
-      </div>
+      {actions.length > 0 && (
+        <div class="mg-diagram-foot">
+          {hasOpen && (
+            <button type="button" class="mg-diagram-act" aria-label={openLabel} onClick={() => setWhole(true)}>
+              Open
+            </button>
+          )}
+          {actions.includes('full') && <FullButton full={full} class="mg-diagram-act" />}
+          {hasCode && (
+            <button type="button" class="mg-diagram-act" aria-pressed={code} onClick={() => setCode(!code)}>
+              Code
+            </button>
+          )}
+        </div>
+      )}
       <Presence show={code} kind="fade">
         <div class="mg-diagram-code">
           <CodeView text={source} lang={lang} label={`${name}'s code`} find={false} />
@@ -188,7 +202,7 @@ export function DiagramView({ diagram, source = '', lang = 'mermaid', failed = n
 }
 
 // The box can first appear after a failed diagram has been corrected.
-function DiagramBox({ open, children, column, centre }: { column: number; centre: number | undefined; open?: () => void; children: ComponentChildren }) {
+function DiagramBox({ open, button, children, column, centre }: { button?: { name: string; description: string }; column: number; centre: number | undefined; open?: () => void; children: ComponentChildren }) {
   const box = useRef<HTMLDivElement>(null);
   useCutEdges(box);
   const expected = useRef(0);
@@ -203,5 +217,15 @@ function DiagramBox({ open, children, column, centre }: { column: number; centre
   const scrolled = () => {
     if (centre !== undefined && box.current?.scrollLeft !== expected.current) moved.current = true;
   };
-  return <div ref={box} onScroll={scrolled} class="mg-diagram-box" title={open ? 'Open it whole' : undefined} onClick={open}>{children}</div>;
+  return (
+    <div ref={box} onScroll={scrolled} class="mg-diagram-box" title={open ? 'Open it whole' : undefined}
+      role={button ? 'button' : undefined} tabIndex={button ? 0 : undefined} aria-label={button?.name} aria-description={button?.description}
+      onClick={open} onKeyDown={button ? event => {
+        if (event.key !== 'Enter' && event.key !== ' ') return;
+        event.preventDefault();
+        open?.();
+      } : undefined}>
+      {children}
+    </div>
+  );
 }

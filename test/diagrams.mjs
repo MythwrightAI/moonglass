@@ -315,8 +315,11 @@ const companySource = `
     shape: i === 1 ? 'diamond' : i % 3 ? 'box' : 'round' }));
   const edges = [0,0,0,0,1,1,2,2,3,3,4,4,5,6,7,9,10,11,12].map((p,i) => ({ from: String(p), to: String(i+1) }));
   const direction = location.hash.slice(1);
-  render([false,true].map(wrap => h(DiagramView, { diagram: { nodes, edges, direction }, wrap,
+  window.show = (actions, failed = false) => render([false,true].map(wrap => h(DiagramView, {
+    diagram: wrap && failed ? null : { nodes, edges, direction, name: 'Company' }, wrap,
+    source: 'Company source', actions: wrap ? actions : undefined,
     opensAt: wrap ? direction === 'down' ? '0' : '7' : undefined })), document.body);
+  window.show([]);
 `;
 const roles = await build({ bundle: true, write: false, jsx: 'automatic', jsxImportSource: 'preact',
   stdin: { resolveDir: process.cwd(), contents: companySource } });
@@ -361,6 +364,34 @@ for (const light of [false, true]) {
       }
     }
     await resize(400);
+    if (direction === 'down') for (const tier of ['full', 'flat']) {
+      const name = `company-focus-${light ? 'light' : 'dark'}-${tier}`;
+      await page.evaluate(tier => { document.documentElement.dataset.tier = tier; }, tier);
+      await page.locator('.mg-diagram-act').last().focus();
+      const rest = readPng(await changed.screenshot());
+      await page.keyboard.press('Tab');
+      const ink = await changed.evaluate(box => {
+        const probe = document.createElement('span');
+        probe.style.color = 'var(--mg-focus-ink, var(--mg-accent))';
+        box.append(probe);
+        const rgb = getComputedStyle(probe).color.match(/\d+/g).map(Number);
+        probe.remove();
+        return rgb;
+      });
+      said(await changed.evaluate(el => el.matches(':focus-visible[data-fade-left][data-fade-right]') && el.clientWidth === 400),
+        `${name} Tab reaches the masked drawing at 400px`);
+      const sentence = await changed.locator('svg').getAttribute('aria-label');
+      said(sentence && await changed.getAttribute('aria-description') === sentence, `${name} describes the company and its links`);
+      const focused = readPng(await changed.screenshot({ path: `test/out/${name}.png` }));
+      // The inset glow blends its ink with the ground. Count pixels closer to that ink than to their resting colour.
+      let marked = 0;
+      for (let x = 28; x < rest.width - 28; x++) {
+        const rgb = focused.data.subarray(x * 4, x * 4 + 3);
+        const distance = colour => rgb.reduce((sum, v, i) => sum + Math.abs(v - colour[i]), 0);
+        if (distance(ink) < distance(rest.data.subarray(x * 4))) marked++;
+      }
+      said(marked >= 300, `${name} has ${marked} pixels of focus ink along the top`);
+    }
     await changed.evaluate(box => new Promise(resolve => {
       box.addEventListener('scroll', () => resolve(), { once: true });
       box.scrollLeft = 51;
@@ -368,6 +399,50 @@ for (const light of [false, true]) {
     await resize(500);
     said(await changed.evaluate(box => box.scrollLeft === 51), 'a hand scroll survives resizing');
   }
+  const company = page.locator('.mg-diagram').last();
+  const box = company.locator('.mg-diagram-box');
+  const show = actions => page.evaluate(list => window.show(list), actions);
+  const look = light ? 'light' : 'dark';
+  for (const actions of [undefined, ['open'], ['full'], ['code'], ['code', 'open'], []]) {
+    await show(actions);
+    const expected = ['open', 'full', 'code'].filter(key => !actions || actions.includes(key))
+      .map(key => ({ open: 'Open', full: 'Full screen', code: 'Code' })[key]);
+    const labels = await company.locator('.mg-diagram-act').allTextContents();
+    said(labels.join() === expected.join() && await company.locator('.mg-diagram-foot').count() === Number(!!expected.length),
+      `${look} ${actions?.join() ?? 'default'} draws [${expected}]`);
+    said(await box.evaluate((el, button) => button
+      ? el.matches('[role="button"][aria-label="Open Company whole"][tabindex="0"]')
+      : !el.hasAttribute('role') && !el.hasAttribute('tabindex') && !el.hasAttribute('aria-description'), !expected.includes('Open')),
+      'only a drawing without Open is a button');
+  }
+  await page.locator('.mg-diagram-act').last().focus();
+  await page.keyboard.press('Tab');
+  said(await box.evaluate(el => el === document.activeElement), 'Tab reaches the drawing');
+  for (const key of ['Enter', 'Space', 'click']) {
+    if (key === 'click') {
+      await box.evaluate(el => el.blur());
+      await box.click();
+    } else await page.keyboard.press(key);
+    await page.locator('.mg-diagram-whole-box:focus').waitFor({ timeout: 3000 });
+    await page.keyboard.press('Escape');
+    await page.locator('.mg-diagram-whole').waitFor({ state: 'detached' });
+    said(await box.evaluate(el => document.activeElement === el), `${look} ${key} opens and Escape returns focus`);
+  }
+  await page.keyboard.press('ArrowRight');
+  await page.waitForFunction(() => document.activeElement.scrollLeft > 51, null, { timeout: 3000 });
+  await show(['code']);
+  await company.locator('.mg-diagram-act').click();
+  await company.locator('.mg-diagram-code').waitFor();
+  await show(['full']);
+  await company.locator('.mg-diagram-code').waitFor({ state: 'detached' });
+  await company.locator('.mg-diagram-act').click();
+  await company.locator('[data-full]').waitFor();
+  await show([]);
+  said(await box.getAttribute('role') === null && await box.getAttribute('aria-description') === null, 'no button on the full screen drawing');
+  await page.keyboard.press('Escape');
+  await page.waitForFunction(() => !document.fullscreenElement);
+  await page.evaluate(() => window.show([], true));
+  said((await company.innerText()).includes('Company source'), 'unreadable diagram still shows its code');
   await page.close();
 }
 await browser.close();

@@ -1,6 +1,7 @@
 {
   "since": "8843f56",
   "options": {
+    "src/preact/diagram#DiagramViewProps.actions": "as before",
     "src/core/diagram#LaidNode.lines": "as before",
     "src/core/diagram#layDiagram.wrapAt": "as before",
     "src/preact/diagram#DiagramViewProps.wrap": "as before",
