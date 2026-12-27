@@ -267,6 +267,7 @@ function MenuList({ app, items: given, shows, again, label, at, first, resting =
     }
   };
   const onPointerMove = (event: PointerEvent) => {
+    if (event.buttons) return;
     const was = pointer.current;
     pointer.current = { x: event.clientX, y: event.clientY };
     const row = (event.target as Element).closest<HTMLElement>('[data-index]');
@@ -330,6 +331,7 @@ function MenuList({ app, items: given, shows, again, label, at, first, resting =
               aria-expanded={item.items ? sub?.index === index : undefined}
               data-index={index}
               data-current={index === active || undefined}
+              onPointerDown={event => event.button === 0 && choosable(item) && setActive(index)}
               onClick={() => choose(index, false)}
             >
               {item.face ? (

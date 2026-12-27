@@ -297,10 +297,14 @@ export function Outline({ source, label, onOpen, pinned = [], onPinned, recent: 
   const tiles = lines.some((line) => tileOf(line.node) !== null);
   const drawnGuides = useMemo(() => (guides ? guidesOf(lines) : null), [guides, lines]);
   const asked = cursorGiven !== undefined ? cursorGiven : cursorOwn;
-  const at = cursorOf(lines, asked, current);
+  // A press takes the keyboard, but only a click or a key can tell the app.
+  const [pressedId, setDown] = useState<string | null>(null);
+  const down = litOf(lines, pressedId, null);
+  const at = down ?? cursorOf(lines, asked, current);
   // The first line has the keyboard's way in, and is lit only once somebody is there.
   const lit = litOf(lines, asked, current);
   const setCursor = (id: string | null) => {
+    setDown(null);
     setCursorOwn(id);
     if (id !== asked) onCursor?.(id);
   };
@@ -417,7 +421,7 @@ export function Outline({ source, label, onOpen, pinned = [], onPinned, recent: 
       case 'outline.choose-up':
       case 'outline.choose-down': {
         // Nobody has come to the outline yet: the first press lights the line the keyboard is given.
-        if (lit === null) {
+        if (!down && lit === null) {
           setCursor(at);
           return true;
         }
@@ -463,8 +467,10 @@ export function Outline({ source, label, onOpen, pinned = [], onPinned, recent: 
 
   const onKeyDown = (event: KeyboardEvent) => {
     if (!at) return;
+    // A button owns its activation keys. Navigation still belongs to its line.
+    if ((event.key === 'Enter' || event.key === ' ') && (event.target as Element).closest('button')) return;
     const node = nodeOf(nodes, at);
-    if (choosing && !event.defaultPrevented && !(event.target as HTMLElement).closest('button')) {
+    if (choosing && !event.defaultPrevented) {
       const press = pressOf(event);
       const command = press && outlineChoiceAction(app ? app.bindings() : OUTLINE_CHOICE_BINDINGS, press, mac, severalSaid.space);
       if (command && act(command)) {
@@ -483,12 +489,13 @@ export function Outline({ source, label, onOpen, pinned = [], onPinned, recent: 
       return void move(at, altMove(nodes, at, key));
     }
     if (event.altKey || event.ctrlKey || event.metaKey) return;
-    if (lit === null && /^(Arrow(Up|Down)|Home)$/.test(event.key)) {
+    if (!down && lit === null && /^(Arrow(Up|Down)|Home)$/.test(event.key)) {
       event.preventDefault();
       event.stopPropagation();
       return setCursor(at);
     }
     if (event.key === 'Enter' && node) {
+      if (down) setCursor(at);
       event.preventDefault();
       if (node.placeholder) return node.placeholder === 'refused' ? askAgain(node) : undefined;
       if (bare(node)) return turnBare(node.id, shutBare.has(node.id));
@@ -539,6 +546,7 @@ export function Outline({ source, label, onOpen, pinned = [], onPinned, recent: 
   const pressed = useRef<{ id: string; x: number; y: number } | null>(null);
   const onPointerDown = (event: PointerEvent, id: string) => {
     if (event.button !== 0 || (event.target as HTMLElement).closest('button') || nodeOf(nodes, id)?.placeholder) return;
+    setDown(id);
     pressed.current = { id, x: event.clientX, y: event.clientY };
   };
   const onPointerMove = (event: PointerEvent) => {
@@ -699,14 +707,21 @@ export function Outline({ source, label, onOpen, pinned = [], onPinned, recent: 
         onKeyDown={onKeyDown}
         onPointerMove={onPointerMove}
         onPointerUp={onPointerUp}
+        onFocusOut={event => {
+          if (drag || event.currentTarget.contains(event.relatedTarget as Node | null)) return;
+          pressed.current = null;
+          setDown(null);
+        }}
         onPointerOver={sayWhole}
         onFocusIn={(event) => {
           sayWhole(event);
           keys.current?.activate((command) => (box.current?.contains(document.activeElement) ? acting.current(command) : false));
           // The cursor follows the keyboard wherever it lands on a line, and the app is told.
-          const id = (event.target as HTMLElement).closest<HTMLElement>('.mg-outline-line')?.dataset.line;
+          const target = event.target as HTMLElement;
+          const id = target.closest<HTMLElement>('.mg-outline-line')?.dataset.line;
+          if (id && target.closest('button')) return setCursor(id);
           // Given the keyboard as a panel is opened by the pointer, it is there unseen until a key is pressed.
-          if (id && id !== asked && (lit !== null || (event.target as HTMLElement).matches(':focus-visible'))) setCursor(id);
+          if (id && id !== asked && pressed.current?.id !== id && (lit !== null || target.matches(':focus-visible'))) setCursor(id);
         }}
       >
         {lines.map((line, index) => {

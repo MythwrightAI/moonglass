@@ -366,7 +366,13 @@ export function Discussion({ thread, people, offers, open, outgoing = [], onOpen
       role="group"
       tabIndex={open ? -1 : 0}
       aria-label={`Comments on “${thread.anchor.quote}”${thread.resolved ? ', resolved' : ''}`}
-      onFocus={(event) => event.target === event.currentTarget && !open && onOpen()}
+      onFocus={(event) => event.target === event.currentTarget && !open && event.currentTarget.matches(':focus-visible') && onOpen()}
+      onKeyDown={event => {
+        if (!open && event.target === event.currentTarget && event.key === 'Enter') {
+          event.preventDefault();
+          onOpen();
+        }
+      }}
       onClick={() => !open && onOpen()}
     >
       <p class="mg-thread-quote">{thread.anchor.quote}</p>

@@ -69,6 +69,7 @@ export function WeekView({ shown, colourAt, date, title, label, span, focused, o
   const box = useRef<HTMLDivElement>(null);
   const hours = useRef<HTMLDivElement>(null);
   const moved = useRef(false);
+  const dragged = useRef(false);
   const frame = useRef<number | null>(null);
 
   // The hours scrolled to the morning, or to the first row's hour if earlier, once.
@@ -150,6 +151,7 @@ export function WeekView({ shown, colourAt, date, title, label, span, focused, o
   };
   const onPointerDown = (event: PointerEvent, index: number) => {
     if (event.button !== 0 || !onMove) return;
+    dragged.current = false;
     const grip = event.clientY - (event.currentTarget as HTMLElement).getBoundingClientRect().top;
     setHeld({ index, key: keyAt(rowKey, rowOf(index), index), from: { x: event.clientX, y: event.clientY }, grip, moved: false, to: null });
     (event.currentTarget as HTMLElement).setPointerCapture?.(event.pointerId);
@@ -157,6 +159,7 @@ export function WeekView({ shown, colourAt, date, title, label, span, focused, o
   const onPointerMove = (event: PointerEvent) => {
     if (!held) return;
     if (!held.moved && !dragging(held.from, { x: event.clientX, y: event.clientY })) return;
+    dragged.current = true;
     const { clientX, clientY } = event;
     // At most one write a frame.
     if (frame.current !== null) return;
@@ -201,7 +204,7 @@ export function WeekView({ shown, colourAt, date, title, label, span, focused, o
         tabIndex={on === index ? 0 : -1}
         style={extra.style}
         aria-label={`${named(index)}${when?.minutes !== null && when ? `, ${timeSaid(when.minutes!)}` : ''}`}
-        onClick={() => !held && onOpen?.(rowOf(index), index)}
+        onClick={event => (!event.detail || !dragged.current) && onOpen?.(rowOf(index), index)}
         onFocus={() => on !== index && setOn(index)}
         onPointerDown={(event) => onPointerDown(event, index)}
       >

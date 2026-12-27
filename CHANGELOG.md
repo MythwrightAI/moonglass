@@ -4,6 +4,10 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.386.0 (2026-12-27)
+
+- After a press slips outside a list, Enter and the arrows use the line where it began. Typing in a table edits the pressed cell. A slipped press leaves a comment closed and a delivery unopened (moonglass-362).
+
 ## 0.385.0 (2026-12-27)
 
 `DiagramView` can wrap long box labels onto two lines in narrow columns and open centred on a named node.

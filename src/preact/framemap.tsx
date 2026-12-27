@@ -229,6 +229,7 @@ export function FrameMap(props: FrameMapProps) {
         const point = toContent(seen.current, where.x, where.y);
         const box = hit(point.x, point.y);
         if (!box) return false;
+        element.querySelector<HTMLElement>(`[data-thing="${CSS.escape(box.id)}"]:not(.is-going)`)?.focus({ preventScroll: true });
         held = { box, moved: 0, ...point };
         return true;
       },

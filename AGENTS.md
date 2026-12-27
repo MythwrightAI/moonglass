@@ -570,6 +570,7 @@ told by its name and where it is seen, a look in under 5 s, its code drawn anew 
 `node test/play.mjs` (two plays needing each other, separate data and addresses, a scripted agent, timing alone, changed paths and two deadlines),
 `node test/firstapp.mjs` (a first app made by one command: nothing wrong as it comes, its keys, Undo, kept and saved, the
 states it names pictured, no words under 12 px, a key of the kit's taken told once, `not-typing` leaving a button its Space),
+`node test/pressedbeside.mjs` (a press released outside each list leaves the keyboard on the line it began on, without opening or choosing it),
 `node test/pressed.mjs` (a press ending on what it began on, though the lines under it are drawn anew: menus, tables, cards),
 `node test/timeline.mjs` (a timeline of tracks by the pointer and the keys, two thousand spans drawing only those in sight;
 the shot `timeline`),

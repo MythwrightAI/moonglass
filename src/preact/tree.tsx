@@ -94,6 +94,7 @@ export function TreeView({ nodes, selection, label, open: first = [], filterable
               aria-selected={node.pick !== undefined && node.pick === picked}
               tabIndex={node.id === at ? 0 : -1}
               style={{ paddingLeft: `${8 + line.depth * 14}px` }}
+              onFocus={() => setCursor(node.id)}
               onClick={(event) => {
                 setCursor(node.id);
                 if ((event.target as Element).classList.contains('mg-twist') && line.branch) return toggle(node.id, !line.open);

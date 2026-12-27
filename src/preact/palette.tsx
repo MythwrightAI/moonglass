@@ -2,6 +2,7 @@
 // `palette.open` (Ctrl+K in the built-in keymap); Escape or a click outside closes it and gives the keyboard back. It
 // appears and leaves as every overlay of the kit does (`Presence`): the scrim fades, the palette pops.
 
+import { useResultPress } from './pressedline.ts';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import type { MoonGlass } from '../core/app.ts';
 import { fits, isListed, keysOf } from '../core/commands.ts';
@@ -69,7 +70,9 @@ export function Palette({ app, recent: given, onRecent, ids, keysAs, foot }: Pal
   const found = ordered.map((each) => each.command);
   const lately = ordered.filter((each) => each.recent).length;
   const chosen = Math.min(at, Math.max(0, found.length - 1));
+  const results = useResultPress(field, setAt);
   const shut = () => {
+    results.clear();
     setOpen(false);
     (before.current as HTMLElement | null)?.focus?.();
   };
@@ -83,16 +86,18 @@ export function Palette({ app, recent: given, onRecent, ids, keysAs, foot }: Pal
   const onKeyDown = (event: KeyboardEvent) => {
     // While a word is being composed (Japanese, Chinese), the keys are the word's.
     if (event.isComposing) return;
+    const place = results.position(chosen);
     if (event.key === 'Escape') {
       event.preventDefault();
       shut();
     } else if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
       event.preventDefault();
+      results.clear();
       const step = event.key === 'ArrowDown' ? 1 : -1;
-      setAt((chosen + step + found.length) % Math.max(1, found.length));
-    } else if (event.key === 'Enter' && found[chosen]) {
+      setAt((place + step + found.length) % Math.max(1, found.length));
+    } else if (event.key === 'Enter' && found[place]) {
       event.preventDefault();
-      run(found[chosen].id);
+      run(found[place].id);
     }
   };
 
@@ -112,6 +117,7 @@ export function Palette({ app, recent: given, onRecent, ids, keysAs, foot }: Pal
               aria-controls="mg-palette-list"
               aria-activedescendant={found[chosen] ? `cmd-${found[chosen].id}` : undefined}
               onInput={(event) => {
+                results.clear();
                 setQuery(event.currentTarget.value);
                 setAt(0);
               }}
@@ -126,7 +132,7 @@ export function Palette({ app, recent: given, onRecent, ids, keysAs, foot }: Pal
                       {index === 0 ? 'Recently used' : 'Every command'}
                     </li>
                   ),
-                  <li key={one.id} id={`cmd-${one.id}`} role="option" aria-selected={index === chosen} data-recent={!query.trim() && index < lately ? 'true' : undefined} onPointerMove={() => index !== chosen && setAt(index)} onClick={() => run(one.id)}>
+                  <li key={one.id} id={`cmd-${one.id}`} role="option" aria-selected={index === chosen} data-recent={!query.trim() && index < lately ? 'true' : undefined} {...results.option(index)} onClick={() => run(one.id)}>
                     <span>{one.name}</span>
                     {ids && <span class="mg-palette-id">{one.id}</span>}
                     {keysAs === 'caps' ? <KeyChoices all={all} /> : all.map((keys) => <kbd key={keys}>{keys}</kbd>)}

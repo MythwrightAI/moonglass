@@ -26,7 +26,6 @@ import { LinkedRows } from './linked.tsx';
 import { afterSave, ask, canEdit, drafted, firstEditable, firstWritten, moveCell, nextEditable, readCell, sameCell, scrollAcross, shownCell, TABLE_BINDINGS, tableAction, tableKeys, typedStart } from '../core/cells.ts';
 import { pressOf } from '../core/commands.ts';
 import { columnsHeld, heldLefts } from '../core/frozen.ts';
-import { exactly, momentOf } from '../core/moments.ts';
 import { hold } from '../core/held.ts';
 import { atFoot } from '../core/messages.ts';
 import { tooltip } from '../core/tooltip.ts';
@@ -44,6 +43,8 @@ import { ListStanding } from './liststanding.tsx';
 import { moreBeside } from './morebeside.ts';
 import { mac } from './palette.tsx';
 import { keyAt, keysNow, tellUnkeyed, usePlaced } from './rowkey.ts';
+import { usePressedLine } from './pressedline.ts';
+import { When } from './when.tsx';
 import { useRowHeight } from './scale.ts';
 import type { TableViewProps } from './tablelook.ts';
 import { ROW_BASE, TABLE_LOOKS } from './tablelook.ts';
@@ -62,18 +63,6 @@ import { MENU, toolsWidth, columnsOf, besidesOf, widthOf, type Laid } from './ta
 import { useTurns } from './pager.tsx';
 /** The room between cards, where a narrow table draws each row as one (gap 56). */
 const CARD_GAP = 8;
-
-/** A field's kind as the kit draws it in a head: a glyph by name. */
-/** A time's cell as Mythwright's: how long ago, in the dim ink, and exactly when where it is pointed at (gap 109). */
-function When({ field, value }: { field: Field; value: Cell | undefined }) {
-  const ms = momentOf(value);
-  if (ms === null) return null;
-  return (
-    <time class="mg-cell-when" dateTime={new Date(ms).toISOString()} {...tooltip(exactly(ms, field.clock))}>
-      {shownCell(field, value)}
-    </time>
-  );
-}
 
 export const KIND_GLYPH: Record<string, string> = { text: 'kind-text', number: 'kind-number', duration: 'kind-duration', choice: 'kind-choice', checkbox: 'kind-checkbox', date: 'calendar', time: 'kind-time', link: 'out' };
 
@@ -325,7 +314,15 @@ export function TableView(props: TableViewProps) {
   };
   useEffect(() => across(col), [col]);
 
+  const press = usePressedLine();
+  const keyboardCell = () => {
+    const cell = press.line.current;
+    if (!cell) return { chosen, col };
+    if (!cell.isConnected) return { chosen: null, col };
+    return { chosen: Number(cell.dataset.cellRow), col: Number(cell.dataset.cellColumn) };
+  };
   const choose = (index: number, column = col) => {
+    press.clear();
     onNew.current = index === newRow;
     groups.clear();
     setChosen(index);
@@ -487,6 +484,7 @@ export function TableView(props: TableViewProps) {
       else return false;
       return true;
     }
+    const { chosen, col } = keyboardCell();
     if (command.startsWith('table.turn-')) return turns.step(chosen ?? 0, command === 'table.turn-next' ? 1 : -1);
     const at: CellAt = { row: chosen ?? -1, col };
     if (command.startsWith('table.pick')) {
@@ -539,6 +537,7 @@ export function TableView(props: TableViewProps) {
     if (!press) return;
     const command = tableAction(bindings(), press, false, mac);
     if (command && act(command)) return event.preventDefault();
+    const { chosen, col } = keyboardCell();
     // Typing on a cell that may be changed begins editing it with what was typed.
     if (chosen !== null && event.key.length === 1 && event.key !== ' ' && !event.ctrlKey && !event.metaKey && !event.altKey && begin(chosen, col, event.key)) event.preventDefault();
   };
@@ -715,6 +714,7 @@ export function TableView(props: TableViewProps) {
       aria-activedescendant={chosen === null || editing ? undefined : cellId(chosen, col)}
       aria-busy={busy || shows.shows === 'reading' || undefined}
       style={{ '--mg-turn-room': turningPages || groups.enabled || props.bandsAs ? `${boxWidth}px` : undefined, ...heldStyle(widths, held, laid.number), '--mg-cols': columnsOf(widths, laid), '--mg-cols-width': asCards ? '100%' : widthOf(widths, laid), '--mg-row': `${ROW}px`, '--mg-row-lead': `${underLead ?? ROW}px`, '--mg-head-row': `${HEAD}px`, '--mg-band-row': `${bandRow}px`, '--mg-tools-width': `${toolsWidth(laid)}px`, '--mg-menu-width': laid.menu ? `${MENU}px` : '0px' }}
+      onBlur={press.clear}
       onKeyDown={onKeyDown}
       onFocus={() => {
         // Reached by the keys, its first row in sight is where they are.
@@ -915,6 +915,8 @@ export function TableView(props: TableViewProps) {
                     role="gridcell"
                     data-colour={isNew ? undefined : (source.cellColourAt?.(index, field.id) ?? undefined)}
                     data-label={asCards ? field.name : undefined}
+                    data-cell-row={index} data-cell-column={column}
+                    onPointerDown={press.down}
                     aria-selected={here}
                     aria-readonly={edits && !may ? true : undefined}
                     onClick={(event) => {

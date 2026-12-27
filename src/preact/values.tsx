@@ -50,7 +50,7 @@ function CopyButton({ text, label, copy }: { text: () => string; label: string; 
 }
 
 /** Rows drawn a window at a time in a box that scrolls; the row at `cursor` is kept in sight as it moves. */
-function Rows<T>({ rows, row, label, role, cursor, onKey, draw, tall }: { rows: readonly T[]; row: number; label: string; role: 'tree' | 'document'; cursor: number | null; onKey: (event: KeyboardEvent) => void; draw: (one: T, at: number) => ComponentChildren; tall?: string }) {
+function Rows<T>({ rows, row, label, role, cursor, onKey, onBlur, draw, tall }: { rows: readonly T[]; row: number; label: string; role: 'tree' | 'document'; cursor: number | null; onKey: (event: KeyboardEvent) => void; onBlur?: () => void; draw: (one: T, at: number) => ComponentChildren; tall?: string }) {
   const box = useRef<HTMLDivElement>(null);
   const [view, setView] = useState({ top: 0, height: 320 });
   useLayoutEffect(() => {
@@ -75,7 +75,7 @@ function Rows<T>({ rows, row, label, role, cursor, onKey, draw, tall }: { rows: 
   }, [cursor, row]);
   const sight = windowOf(view.top, view.height, row, rows.length);
   return (
-    <div class="mg-value-rows" ref={box} role={role} aria-label={label} tabIndex={0} onKeyDown={onKey} aria-activedescendant={cursor === null ? undefined : `${label}-${cursor}`.replace(/\s+/g, '-')} style={tall ? { maxHeight: tall } : undefined}>
+    <div class="mg-value-rows" ref={box} role={role} aria-label={label} tabIndex={0} onKeyDown={onKey} onBlur={onBlur} aria-activedescendant={cursor === null ? undefined : `${label}-${cursor}`.replace(/\s+/g, '-')} style={tall ? { maxHeight: tall } : undefined}>
       <div class="mg-value-space" style={{ height: `${sight.height}px` }}>
         {rows.slice(sight.first, sight.last).map((one, k) => (
           <div key={sight.first + k} class="mg-value-place" style={{ top: `${(sight.first + k) * row}px`, height: `${row}px` }}>
@@ -88,7 +88,7 @@ function Rows<T>({ rows, row, label, role, cursor, onKey, draw, tall }: { rows: 
 }
 
 /** A tree's line: its fold box (a branch), its key, then its count or its value; a difference's mark before it. */
-function TreeLine({ line, id, cursor, sought, found, onTurn, onPoint }: { line: ValueLine; id: string; cursor: boolean; sought: string; found: boolean; onTurn: () => void; onPoint: () => void }) {
+function TreeLine({ line, id, cursor, sought, found, onTurn, onPoint, onChoose }: { line: ValueLine; id: string; cursor: boolean; sought: string; found: boolean; onTurn: () => void; onPoint: (event: PointerEvent) => void; onChoose: () => void }) {
   const change = line.change && line.change !== 'same' ? line.change : undefined;
   return (
     <div
@@ -101,7 +101,7 @@ function TreeLine({ line, id, cursor, sought, found, onTurn, onPoint }: { line: 
       data-change={change}
       style={{ paddingLeft: `calc(${(line.depth - 1) * 16 + 4}px * var(--mg-density))` }}
       onPointerDown={onPoint}
-      onClick={() => line.kind === 'branch' && onTurn()}
+      onClick={() => { onChoose(); if (line.kind === 'branch') onTurn(); }}
       {...(line.kind === 'leaf' && line.whole.length > 60 ? tooltip(line.whole.slice(0, 600)) : {})}
     >
       {change && (
@@ -137,13 +137,22 @@ function TreeLine({ line, id, cursor, sought, found, onTurn, onPoint }: { line: 
 
 /** The tree's keys and its cursor: along the lines, opening and folding, Enter or Space turning a branch. */
 function useTreeKeys(lines: readonly ValueLine[], turn: (path: string) => void) {
-  const [cursor, setCursor] = useState<string | null>(null);
+  const pending = useRef<string | null>(null);
+  const [cursor, show] = useState<string | null>(null);
+  const setCursor = (path: string) => { pending.current = null; show(path); };
+  const onBlur = () => { pending.current = null; };
+  const point = (path: string, button: number) => {
+    if (button === 0) pending.current = path;
+    else setCursor(path);
+  };
   const at = cursor === null ? -1 : lines.findIndex((one) => one.path === cursor);
   const onKey = (event: KeyboardEvent) => {
     if (event.ctrlKey || event.metaKey || event.altKey) return;
-    const here = at < 0 ? null : at;
+    const index = pending.current === null ? at : lines.findIndex(one => one.path === pending.current);
+    const here = index < 0 ? null : index;
     if ((event.key === 'Enter' || event.key === ' ') && here !== null) {
       const line = lines[here]!;
+      setCursor(line.path);
       if (line.kind === 'branch' && line.count > 0) {
         event.preventDefault();
         turn(line.path);
@@ -156,7 +165,7 @@ function useTreeKeys(lines: readonly ValueLine[], turn: (path: string) => void) 
     if (step.turn) turn(step.turn);
     setCursor(lines[step.to]!.path);
   };
-  return { cursor: at < 0 ? null : at, setCursor, onKey };
+  return { cursor: at < 0 ? null : at, setCursor, point, onKey, onBlur };
 }
 
 export interface ValueViewProps {
@@ -280,8 +289,8 @@ export function ValueView({ value, label, shown: asked, onShown, raw, search = t
           role="tree"
           cursor={keys.cursor}
           tall={tall}
-          onKey={keys.onKey}
-          draw={(line, at) => <TreeLine line={line} id={id(at)} cursor={at === keys.cursor} sought={sought} found={at === foundNow} onTurn={() => turn(line.path)} onPoint={() => keys.setCursor(line.path)} />}
+          onKey={keys.onKey} onBlur={keys.onBlur}
+          draw={(line, at) => <TreeLine line={line} id={id(at)} cursor={at === keys.cursor} sought={sought} found={at === foundNow} onTurn={() => turn(line.path)} onPoint={event => keys.point(line.path, event.button)} onChoose={() => keys.setCursor(line.path)} />}
         />
       )}
     </div>
@@ -319,7 +328,7 @@ export function ValueDiff({ before, after, label, tall = '320px', head }: ValueD
         </span>
         <IconButton label="Open every change" icon="expand" onPress={() => setTurned(new Set())} />
       </div>
-      <Rows rows={lines} row={row} label={label} role="tree" cursor={keys.cursor} tall={tall} onKey={keys.onKey} draw={(line, at) => <TreeLine line={line} id={id(at)} cursor={at === keys.cursor} sought="" found={false} onTurn={() => turn(line.path)} onPoint={() => keys.setCursor(line.path)} />} />
+      <Rows rows={lines} row={row} label={label} role="tree" cursor={keys.cursor} tall={tall} onKey={keys.onKey} onBlur={keys.onBlur} draw={(line, at) => <TreeLine line={line} id={id(at)} cursor={at === keys.cursor} sought="" found={false} onTurn={() => turn(line.path)} onPoint={event => keys.point(line.path, event.button)} onChoose={() => keys.setCursor(line.path)} />} />
     </div>
   );
 }

@@ -9,6 +9,7 @@
 // The same search placed in a page (`SearchInPage`, decision 0078): its box on the page, and what it finds listed under
 // it as words are typed, each with its kind, its title, where it is and its words with what was asked marked.
 
+import { useResultPress } from './pressedline.ts';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { MoonGlass } from '../core/app.ts';
 import type { Asked, FilterSpec, Found } from '../core/finding.ts';
@@ -205,12 +206,15 @@ export function SearchEverything(options: SearchBase & SearchOptions) {
 
   const chosen = Math.min(at, Math.max(0, found.length - 1));
 
+  const results = useResultPress(field, setAt);
   const shut = () => {
+    results.clear();
     setOpen(false);
     (before.current as HTMLElement | null)?.focus?.();
   };
   const onKeyDown = (event: KeyboardEvent) => {
     if (event.isComposing) return;
+    const place = results.position(chosen);
     if (event.key === 'Escape') {
       event.preventDefault();
       shut();
@@ -219,12 +223,13 @@ export function SearchEverything(options: SearchBase & SearchOptions) {
       take(offers[Math.min(offerAt, offers.length - 1)]!);
     } else if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
       event.preventDefault();
+      results.clear();
       const step = event.key === 'ArrowDown' ? 1 : -1;
       if (offers.length && !found.length) setOfferAt((offerAt + step + offers.length) % offers.length);
-      else setAt((chosen + step + found.length) % Math.max(1, found.length));
-    } else if (event.key === 'Enter' && found[chosen]) {
+      else setAt((place + step + found.length) % Math.max(1, found.length));
+    } else if (event.key === 'Enter' && found[place]) {
       event.preventDefault();
-      const one = found[chosen];
+      const one = found[place];
       shut();
       requestAnimationFrame(() => one.open());
     }
@@ -257,6 +262,7 @@ export function SearchEverything(options: SearchBase & SearchOptions) {
               aria-controls="mg-search-found"
               aria-activedescendant={found[chosen] ? `found-${chosen}` : undefined}
               onInput={(event) => {
+                results.clear();
                 setTyped(event.currentTarget.value);
                 setCaret(event.currentTarget.selectionStart ?? event.currentTarget.value.length);
                 setAt(0);
@@ -284,7 +290,7 @@ export function SearchEverything(options: SearchBase & SearchOptions) {
                   index += 1;
                   const mine = index;
                   return (
-                    <li key={`${group.id}-${one.id}`} id={`found-${mine}`} role="option" aria-selected={mine === chosen} onPointerMove={() => mine !== chosen && setAt(mine)} onClick={() => (shut(), requestAnimationFrame(() => one.open()))}>
+                    <li key={`${group.id}-${one.id}`} id={`found-${mine}`} role="option" aria-selected={mine === chosen} {...results.option(mine)} onClick={() => (shut(), requestAnimationFrame(() => one.open()))}>
                       <span>{one.title}</span>
                       {options.kinds && one.kind && <Badge dot={false}>{one.kind}</Badge>}
                       {one.said && <span class="mg-search-said">{one.said}</span>}
@@ -385,7 +391,7 @@ export function SearchInPage(options: SearchBase & SearchOptions & { label?: str
           {found.length > 0 && options.count === undefined && <div class="mg-search-page-count" aria-live="polite">{foundCount(found.length)}</div>}
           {empty && <div class="mg-palette-none">{nothingFound}</div>}
           {found.map((one, i) => (
-            <button key={keys[i]} id={`${list.current}-${i}`} type="button" class="mg-search-page-hit" role="option" aria-selected={i === chosen} tabIndex={-1} onPointerMove={() => i !== chosen && setAt(i)} onClick={() => one.open()}>
+            <button key={keys[i]} id={`${list.current}-${i}`} type="button" class="mg-search-page-hit" role="option" aria-selected={i === chosen} tabIndex={-1} onPointerMove={event => !event.buttons && i !== chosen && setAt(i)} onClick={() => one.open()}>
               <span class="mg-search-page-top">
                 {one.kind && <Badge dot={false}>{one.kind}</Badge>}
                 <strong class="mg-search-page-title">{words(one.title)}</strong>

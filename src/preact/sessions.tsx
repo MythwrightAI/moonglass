@@ -1,4 +1,5 @@
 //   <SessionList source={source} current={session} onOpen={open} onNew={start} onRename={rename} onPutAway={archive}><Chat /></SessionList>
+import { usePressedLine } from './pressedline.ts';
 import { roomHeight, useWindowHeight } from './windowheight.ts';
 import type { ComponentChildren } from 'preact';
 import { useId, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
@@ -38,6 +39,7 @@ function Results({ rows, current, wide, open }: {
   const id = useId();
   const [room, setRoom] = useState({ top: 0, tall: 0 });
   const [cursor, setCursor] = useState(-1);
+  const press = usePressedLine();
   const at = Math.min(cursor, rows.length - 1);
   useLayoutEffect(() => {
     const node = box.current!;
@@ -62,10 +64,14 @@ function Results({ rows, current, wide, open }: {
     <div class="mg-session-results" ref={box} role="listbox" aria-label="Sessions" tabIndex={0}
       aria-activedescendant={at >= view.first && at < view.last ? id + at : undefined}
       onFocus={event => { if (event.currentTarget.matches(':focus-visible')) move(at < 0 ? 0 : at); }}
+      onBlur={press.clear}
       onKeyDown={event => {
-        const next = inboxStep(rows.length, at, event.key);
-        if (next !== null) move(next);
-        else if ((event.key === 'Enter' || event.key === ' ') && rows[at]) open(rows[at]);
+        const line = press.line.current;
+        if (line && !line.isConnected) return;
+        const place = line ? Number(line.ariaPosInSet) - 1 : at;
+        const next = inboxStep(rows.length, place, event.key);
+        if (next !== null) { press.clear(); move(next); }
+        else if ((event.key === 'Enter' || event.key === ' ') && rows[place]) { press.clear(); setCursor(place); open(rows[place]); }
         else return;
         event.preventDefault();
         event.stopPropagation();
@@ -76,7 +82,7 @@ function Results({ rows, current, wide, open }: {
           return (
             <div role="option" id={id + i} key={JSON.stringify([row.appId, row.id])} style={{ height: `${height}px` }} aria-posinset={i + 1} aria-setsize={rows.length}
               aria-selected={current?.id === row.id && current.appId === row.appId} data-at={i === at || undefined}
-              onClick={() => { setCursor(i); open(row); }}>
+              onPointerDown={press.down} onClick={() => { press.clear(); setCursor(i); open(row); }}>
               <div><strong title={row.title}>{row.title}</strong>{row.running && <b class="mg-badge" data-tone="good">Running</b>}</div>
               <div><span>{row.answers}</span><span>{row.lastUsed}</span></div>
               {wide && <span title={row.app}>{row.app}</span>}
