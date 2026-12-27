@@ -207,12 +207,15 @@
 }
 
 /* The words under the bar: no ground, 48 px at least, 220 at most, beginning 9 px in. */
+.mg-composer[data-layout='bar'] :is(.mg-composer-field, .mg-composer-letters) {
+  line-height: 1.45;
+}
+
 .mg-composer[data-layout='bar'] .mg-composer-field {
   flex: none;
   min-height: calc(48px * var(--mg-tall));
   max-height: 220px;
   padding: 3px 4px 3px 9px;
-  line-height: 1.45;
   background: transparent;
 }
 

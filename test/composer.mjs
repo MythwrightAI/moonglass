@@ -8,14 +8,26 @@
 //
 //   node test/composer.mjs [address] [--accept]   the address defaults to http://127.0.0.1:7791 (./serve first)
 
+import { checkFit } from './composerfit.mjs';
 import { baselines } from '../src/check/baseline.mjs';
-import { launch, reporter } from '../src/check/browser.mjs';
+import { launch, reporter, waitForBadge } from '../src/check/browser.mjs';
 
 const address = (process.argv.slice(2).find((one) => !one.startsWith('--')) ?? 'http://127.0.0.1:7791') + '/bubbles/';
 const { said, end } = reporter();
 const pictures = baselines('composer', said);
 const browser = await launch();
 try {
+  for (const ratio of [1, 1.25]) {
+    const page = await browser.newPage({ viewport: { width: 1440, height: 860 }, deviceScaleFactor: ratio });
+    await page.goto(address + '?tier=flat');
+    await checkFit(page, '.mg-composer-field', said, 'glass ' + ratio);
+    await page.goto(new URL(address).origin + '/?still&tier=flat');
+    await waitForBadge(page, '.line-badge');
+    await page.evaluate(() => document.activeElement?.blur());
+    await page.keyboard.press('Alt+n');
+    await checkFit(page, '.notes .mg-composer-field', said, 'plain ' + ratio);
+    await page.close();
+  }
   for (const [size, line] of [[17, 1.5], [15.3, 1.45], [13.7, 1.5]]) {
     const page = await browser.newPage({ viewport: { width: 1200, height: 800 }, deviceScaleFactor: 1.25 });
     const errors = [];

@@ -9,6 +9,7 @@
 //
 //   node test/composerbar.mjs [address] [--accept]   the address defaults to http://127.0.0.1:7791 (./serve first)
 
+import { checkFit } from './composerfit.mjs';
 import { baselines } from '../src/check/baseline.mjs';
 import { launch, reporter, unreachable, waitForBadge } from '../src/check/browser.mjs';
 
@@ -20,6 +21,15 @@ const browser = await launch();
 const DROPS = ['codeblock', 'code', 'quote', 'numbers', 'lines', 'strike', 'underline', 'widen', 'italic', 'emoji', 'discuss'];
 
 try {
+  for (const ratio of [1, 1.25]) {
+    const page = await browser.newPage({ viewport: { width: 1440, height: 1600 }, deviceScaleFactor: ratio });
+    await page.goto(address + '/?still&tier=flat');
+    await waitForBadge(page, '.line-badge');
+    await page.evaluate(() => document.activeElement?.blur());
+    await page.keyboard.press('Alt+Shift+M');
+    await checkFit(page, '.demo-channel-composer .mg-composer-field', said, 'bar ' + ratio);
+    await page.close();
+  }
   const page = await browser.newPage({ viewport: { width: 1440, height: 860 } });
   const errors = [];
   page.on('pageerror', (error) => errors.push(error.message));

@@ -203,28 +203,38 @@ export function Composer({ onSend, placeholder = 'Write a message', label = 'Mes
   // Thumbnails are let go when the composer goes.
   useEffect(() => () => attached.forEach((one) => one.url && URL.revokeObjectURL(one.url)), []);
 
-  // The field as tall as its words, up to `rows` lines: only made taller where words were added, else measured anew.
+  const letters = useRef<HTMLSpanElement>(null);
   useLayoutEffect(() => {
     const area = field.current;
-    if (!area) return;
-    // Whole pixels, rounded up, so a line of a fractional height (17 px at 1.5 is 25.5) never leaves it a fraction
-    // short and scrolling; and where the browser's rounded measures still leave it short, a pixel more.
-    const fit = () => {
-      area.style.height = `${Math.ceil(area.scrollHeight)}px`;
-      // (Not once it is as tall as it grows: then it is meant to scroll.)
-      const most = parseFloat(getComputedStyle(area).maxHeight);
-      if (area.scrollHeight > area.clientHeight && !(area.offsetHeight >= most)) area.style.height = `${Math.ceil(area.scrollHeight) + 1}px`;
-    };
-    if (fitWay(text.length, fittedTo.current) === 'grown') {
-      if (area.scrollHeight > area.clientHeight) fit();
-    } else {
-      area.style.height = 'auto';
-      fit();
-    }
+    if (area) fit(area, fitWay(text.length, fittedTo.current) === 'grown');
     fittedTo.current = text.length;
-    // It scrolls only once it is as tall as it grows: marked full while its words are more than it shows.
-    area.toggleAttribute('data-full', area.scrollHeight > area.clientHeight + 1);
-  }, [text]);
+  }, [text, barred, wide, rows, look]);
+
+  // A fixed height hides changes to the type. Watch a line in the same face as well as the
+  // field's width. A hidden field reports zero, so showing it again also asks for a fit.
+  useLayoutEffect(() => {
+    const area = field.current;
+    const sample = letters.current;
+    if (!area || !sample || typeof ResizeObserver === 'undefined') return;
+    let width = area.getBoundingClientRect().width;
+    let frame = 0;
+    const watch = new ResizeObserver((entries) => {
+      const next = area.getBoundingClientRect().width;
+      const changed = next !== width || entries.some((entry) => entry.target === sample);
+      width = next;
+      // Writing during delivery could resize another watched box in the same round.
+      if (changed && width && !frame) frame = requestAnimationFrame(() => {
+        frame = 0;
+        fit(area, false);
+      });
+    });
+    watch.observe(area, { box: 'border-box' });
+    watch.observe(sample);
+    return () => {
+      watch.disconnect();
+      cancelAnimationFrame(frame);
+    };
+  }, [barred]);
 
   // In glass, the letters on the line's middle for the font the page has (once, and again when the fonts are in).
   useEffect(() => {
@@ -541,13 +551,14 @@ export function Composer({ onSend, placeholder = 'Write a message', label = 'Mes
       </svg>
     </button>
   );
+  const sample = <span ref={letters} class="mg-composer-letters" aria-hidden="true">Mi0gy</span>;
   const textField = (
     <textarea
       ref={field}
       class="mg-composer-field"
       spellcheck={spellcheck}
       rows={1}
-      style={barred ? undefined : { maxHeight: look === 'glass' ? `${rows * GLASS_LINE + 12}px` : `${rows * 1.5 + 1}em` }}
+      style={barred ? undefined : { maxHeight: look === 'glass' ? `calc(${rows * GLASS_LINE}px * var(--mg-tall) + 12px)` : `${rows * 1.5 + 1}em` }}
       value={text}
       placeholder={placeholder}
       aria-label={label}
@@ -629,6 +640,7 @@ export function Composer({ onSend, placeholder = 'Write a message', label = 'Mes
             secondIdle={idle}
             disabled={disabled}
           />
+          {sample}
           {textField}
           {noteLine}
         </div>
@@ -639,6 +651,7 @@ export function Composer({ onSend, placeholder = 'Write a message', label = 'Mes
           {toolList.length > 0 && <ComposerTools tools={toolList} use={useTool} disabled={disabled} />}
           <div class="mg-composer-row">
             {plusButton}
+            {sample}
             {textField}
             {sendButton}
           </div>
@@ -660,6 +673,27 @@ export function Composer({ onSend, placeholder = 'Write a message', label = 'Mes
       />
     </div>
   );
+}
+
+// Added words only grow the field. After a reflow it can shrink too. Round up where the
+// browser's whole-pixel scrollHeight leaves a fractional line just short.
+function fit(area: HTMLTextAreaElement, grown: boolean) {
+  if (!area.clientWidth) return;
+  // A wrapped hint counts towards scrollHeight too. An empty field is still one row.
+  if (!area.value) {
+    area.style.height = '';
+    area.removeAttribute('data-full');
+    return;
+  }
+  const top = area.scrollTop;
+  if (!grown) area.style.height = 'auto';
+  if (!grown || area.scrollHeight > area.clientHeight) {
+    area.style.height = `${area.scrollHeight}px`;
+    const most = parseFloat(getComputedStyle(area).maxHeight);
+    if (area.scrollHeight > area.clientHeight && !(area.offsetHeight >= most)) area.style.height = `${area.scrollHeight + 1}px`;
+  }
+  area.toggleAttribute('data-full', area.scrollHeight > area.clientHeight + 1);
+  if (!grown) area.scrollTop = top;
 }
 
 function ComposerMenu({ items, done, back, hands, shown }: { items: readonly ComposerAction[]; done: () => void; back: () => void; hands: ComposerHands; shown: Presented }) {

@@ -197,7 +197,7 @@ export function MessageList(props: MessageListProps) {
   resizing.current = resized;
   // A line that changes height on its own (an app's part answered, a picture come) is measured again as it does.
   const lineWatch = useRef<ResizeObserver | null>(null);
-  const watched = useRef(new WeakSet<Element>());
+  const watched = useRef(new Set<Element>());
   if (!lineWatch.current && typeof ResizeObserver !== 'undefined')
     lineWatch.current = new ResizeObserver((changed) => {
       for (const one of changed) {
@@ -246,6 +246,12 @@ export function MessageList(props: MessageListProps) {
       if (to !== null && Math.abs(el.scrollTop - to) > 0.5) el.scrollTop = to;
     }
     let changed = false;
+    // Fitting the composer can retire lines during resize delivery. Stop observing them
+    // before their removal reports a zero height in the same round.
+    for (const line of watched.current) if (!el.contains(line)) {
+      lineWatch.current?.unobserve(line);
+      watched.current.delete(line);
+    }
     for (const line of el.querySelectorAll<HTMLElement>('.mg-messages-line')) {
       if (!watched.current.has(line)) {
         watched.current.add(line);

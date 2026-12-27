@@ -26,6 +26,21 @@
   background: color-mix(in srgb, var(--mg-accent) 12%, var(--mg-panel-solid));
 }
 
+.mg-composer-letters {
+  position: absolute;
+  visibility: hidden;
+  white-space: nowrap;
+  width: max-content;
+  top: 0;
+  left: 0;
+}
+
+.mg-composer-letters,
+.mg-composer-field {
+  font: inherit;
+  line-height: 1.5;
+}
+
 .mg-composer-field {
   flex: 1;
   min-width: 0;
@@ -35,8 +50,6 @@
   border: 0;
   background: transparent;
   color: var(--mg-text);
-  font: inherit;
-  line-height: 1.5;
   resize: none;
   /* It scrolls only once it is as tall as it grows (marked data-full): below that no scrollbar, whatever a fraction
      of a pixel does. */
@@ -295,14 +308,17 @@
   border-color: rgba(255, 255, 255, 0.32);
 }
 
+.mg-composer[data-look='glass'] :is(.mg-composer-field, .mg-composer-letters) {
+  font-size: calc(17px * var(--mg-size));
+  line-height: calc(26px * var(--mg-tall));
+  letter-spacing: 0.005em;
+}
+
 .mg-composer[data-look='glass'] .mg-composer-field {
   position: relative;
   min-height: calc(38px * var(--mg-tall));
-  font-size: calc(17px * var(--mg-size));
-  line-height: calc(26px * var(--mg-tall));
   padding-top: calc(6px - var(--mg-field-shift, 0px));
   padding-bottom: calc(6px + var(--mg-field-shift, 0px));
-  letter-spacing: 0.005em;
 }
 
 /* Round, hovered and focused alike (the owner, 2026-12-15): as wide as one line is tall. */

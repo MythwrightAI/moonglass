@@ -4,6 +4,12 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.366.0 (2026-12-26)
+
+- **Composer** (moonglass-347). A draft fits again when the field changes width, the type changes or a hidden
+  field comes into sight. Glass keeps the requested number of lines at larger sizes. The message list stops
+  watching rows that leave the screen as the field grows.
+
 ## 0.365.0 (2026-12-26)
 
 - **Function keys** (moonglass-346). F1 through F24, also with Shift, reach the keymap from text boxes.
