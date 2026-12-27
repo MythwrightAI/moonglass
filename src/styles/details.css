@@ -298,3 +298,16 @@
   background: transparent;
   box-shadow: none;
 }
+
+.mg-inspector .mg-date-words,
+.mg-inspector .mg-inspect-day input:not(:focus),
+.mg-inspector input[readonly][data-tip] {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.mg-inspector[data-look='details'] .mg-inspect-fixed:has(.mg-date-words) {
+  max-width: 100%;
+}

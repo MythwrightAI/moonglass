@@ -4,6 +4,10 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.382.0 (2026-12-27)
+
+- Inspector dates with times read in words at rest, retaining the written day and zone. Plain days can opt in with `dayAs: 'words'`.
+
 ## 0.381.0 (2026-12-27)
 
 - Galleries and lists can show choices, labels, people and linked rows as tags with

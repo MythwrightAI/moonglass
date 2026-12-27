@@ -50,3 +50,21 @@ export function momentOf(value: unknown): number | null {
   }
   return null;
 }
+
+/** Read the civil date as written. Converting the instant to the reader's zone could move the calendar's selected day. */
+export function dateInWords(value: string, hours: ReaderClock['hours'] = '12h'): string {
+  const match = /^(\d{4}-\d\d-\d\d)(?:[T ](\d\d):(\d\d)(?::(\d\d)(?:\.\d+)?)?(Z|([+-])(\d\d)(?::?(\d\d))?)?)?$/.exec(value);
+  if (!match) return value;
+  const [, day, hour, minute, second, zone, sign, offset, rest = '00'] = match;
+  const date = new Date(day + 'T00:00:00Z');
+  if (!Number.isFinite(date.getTime()) || date.toISOString().slice(0, 10) !== day) return value;
+  const words = date.toLocaleDateString('en-GB', { timeZone: 'UTC', year: 'numeric', month: 'long', day: 'numeric' });
+  if (!hour) return words;
+  const h = Number(hour);
+  if (h > 23 || Number(minute) > 59 || Number(second) > 59 || Number(offset ?? 0) > 23 || Number(rest) > 59) return value;
+  // Parts of a second are for a computer: the box shows them once it is written in.
+  const seconds = Number(second) ? ':' + second : '';
+  const time = hours === '24h' ? hour + ':' + minute + seconds : (h % 12 || 12) + ':' + minute + seconds + (h < 12 ? ' AM' : ' PM');
+  const suffix = !zone ? '' : zone === 'Z' || (Number(offset) === 0 && rest === '00') ? ' UTC' : ' UTC' + sign + Number(offset) + (rest === '00' ? '' : ':' + rest);
+  return words + ', ' + time + suffix;
+}

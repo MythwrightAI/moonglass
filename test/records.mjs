@@ -192,6 +192,25 @@ try {
   const key = (name) => page.keyboard.press(name);
   const failure = page.locator(`${details} [role=alert]`);
   said(await tags.count() === 1 && await toggle.count() === 1 && await review.count() === 1, 'the record offers tags, a switch and a calendar');
+  const fullDate = '10 December 2026, 9:30 AM UTC';
+  said(await review.inputValue() === fullDate, 'Review says its date at rest');
+  await review.click();
+  said(await review.inputValue() === '2026-12-10T09:30:00Z' && await review.evaluate(el => el.selectionStart === el.selectionEnd), 'one press gives an editable date without a selection');
+  await review.press('Tab');
+  said(await review.inputValue() === fullDate, 'leaving restores the words');
+  await key('Shift+Tab');
+  said(await review.evaluate(el => el === document.activeElement && el.value === '2026-12-10T09:30:00Z' && el.selectionStart === 0 && el.selectionEnd === el.value.length), 'come to by the keys, the whole value is chosen, so that typing replaces it');
+  await review.press('Tab');
+  await review.click();
+  await review.fill('not a day');
+  await review.press('Tab');
+  said(await review.inputValue() === 'not a day' && await failure.count() > 0, 'an unreadable date stays as typed with its reason');
+  await review.press('Escape');
+  await review.fill('2027-01-01');
+  await review.press('Tab');
+  await failure.filter({ hasText: '2026 or earlier' }).waitFor({ timeout: 2500 });
+  said(await review.inputValue() === '2027-01-01', 'the app can refuse a typed day without replacing the draft');
+  await review.press('Escape');
   page.setDefaultTimeout(4000);
   await tags.click();
   await page.getByRole('option', { name: 'Front', exact: true }).click();
@@ -231,6 +250,8 @@ try {
   await button('Previous year').click();
   await key('Enter');
   said(await review.inputValue() === '2025-12-10T09:30:00Z', 'choosing a year back keeps the time');
+  await review.press("Tab");
+  said(await review.inputValue() === "10 December 2025, 9:30 AM UTC", "a calendar choice reads in words after Tab");
   await review.press('Alt+ArrowDown');
   await grid.waitFor();
   await key('Shift+PageDown');
@@ -256,6 +277,8 @@ try {
   await key('Enter');
   await failure.waitFor();
   said(await review.inputValue() === '2026-12-10' && (await failure.innerText()).includes('2026'), 'a refused day returns to the last accepted day');
+  await review.press("Tab");
+  said(await review.inputValue() === "10 December 2026", "a restored plain day reads in words");
 
   // A row opened by the keys.
   await page.click(`${view} .mg-row:nth-child(2 of .mg-row) .mg-cell:nth-child(3)`);
@@ -281,6 +304,32 @@ try {
   await page.waitForFunction((view) => document.querySelector(`${view} .demo-records-title`)?.textContent === 'Door seal', view);
   await page.hover(`${view} .mg-row:nth-child(3 of .mg-row) .mg-cell:nth-child(3)`);
   await pictures.look(page, 'record-details', { mask: ['.mg-topbar .mg-spark', '.mg-toasts'] });
+  await page.evaluate(() => {
+    const { preact, jsx: { jsx: h }, kit } = window.moonglassParts;
+    const root = document.body.appendChild(document.createElement('div'));
+    root.id = 'date-panel';
+    root.style.cssText = 'position:fixed;top:0;width:280px;z-index:500';
+    const date = { id: 'stamp', label: 'Stamp', kind: 'date', value: '2026-12-10T09:30:00Z' };
+    preact.render(h('div', { children: ['details', 'inspector'].flatMap(look => [true, false].map(writes =>
+      h(kit.Inspector, { look, writes, parts: [{ fields: [date, { ...date, fixed: true, id: 'fixed' },
+        { id: 'day', label: 'Day', kind: 'date', value: '2026-12-10' }] }], onChange: () => { window.touchedDate = true; } }))) }), root);
+  });
+  const narrow = page.locator('#date-panel');
+  const dateTips = narrow.locator('[data-tip="' + fullDate + '"]');
+  said(await dateTips.count() === 8 && await dateTips.evaluateAll(nodes => nodes.every(el =>
+    getComputedStyle(el).textOverflow === 'ellipsis' && el.getBoundingClientRect().right <= el.closest('#date-panel').getBoundingClientRect().right + 1)),
+    'at 280 px both looks give fixed, read-only and editable dates room and a full tip');
+  await narrow.locator('input[readonly]').first().press('Enter');
+  said(!await page.evaluate(() => window.touchedDate), 'Enter on a date that can only be read writes nothing');
+  const firstStamp = narrow.locator('.mg-datefield input').first();
+  await firstStamp.press('Tab');
+  said(!await page.evaluate(() => window.touchedDate) && await narrow.locator('input').evaluateAll(nodes => nodes.filter(n => n.value === '2026-12-10').length) === 4,
+    'no write on visiting, plain days stay as kept');
+  await page.evaluate(() => {
+    const root = document.querySelector('#date-panel');
+    window.moonglassParts.preact.render(null, root);
+    root.remove();
+  });
 
   // A form that starts empty and an app that answers later or changes a value from outside.
   await page.evaluate(() => {

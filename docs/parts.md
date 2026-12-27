@@ -1168,7 +1168,9 @@ outlines, from the palette.
 - `openRow="order-1002"` is the row open beside it, by its `rowKey` (moonglass-226): on grey for as long as you say so, wherever the table is
   sorted to. Null for none.
 - `{ id: 'due', label: 'Due', value: '2026-12-19', kind: 'date' }` is a day, typed or chosen in a month. `onChange` is given `2026-12-19`, or
-  an empty string for none. Hand the inspector the reader’s `today`. The same `required` and `unavailable` options apply as in DateField.
+  an empty string for none. A date with a time reads in words with its written offset. Set `hours: '24h'` for a 24-hour
+  clock or `dayAs: 'words'` for plain days too. Editing shows the kept value. DateField alone uses its usual text unless
+  given `atRest` for display. Its optional `onTyped` handles typed days separately from calendar choices. Hand the inspector the reader’s `today`. The same `required` and `unavailable` options apply as in DateField.
 - `{ id: "tags", label: "Tags", kind: "tags", value: tags, offers: ["Front", "Rear"], onChange: setTags }` offers names and accepts new ones.
 - `{ id: "ready", label: "Ready", kind: "switch", value: ready, onChange: setReady }` turns a boolean on or off.
   Use `InspectPart["fields"]` for mixed lists. `InspectField` still describes fields written as strings.

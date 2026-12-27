@@ -452,8 +452,17 @@ const WEEKDAYS = ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'];
  * field to show.
  * @also date picker, day, due date, range of time
  */
-export function DateField({ value, onChange, onProblem, label, required, unavailable, today = new Date().toISOString().slice(0, 10), id, ...rest }: { value: Day | null; onChange: (day: Day | null) => void; onProblem?: (problem: string | null) => void; label: string; required?: boolean; unavailable?: (day: Day) => string | null; 'aria-required'?: boolean; today?: Day; id?: string; 'aria-describedby'?: string; 'aria-invalid'?: boolean }) {
+export function DateField({ atRest, onTyped, value, onChange, onProblem, label, required, unavailable, today = new Date().toISOString().slice(0, 10), id, ...rest }: { atRest?: string; onTyped?: (day: Day | null) => void; value: Day | null; onChange: (day: Day | null) => void; onProblem?: (problem: string | null) => void; label: string; required?: boolean; unavailable?: (day: Day) => string | null; 'aria-required'?: boolean; today?: Day; id?: string; 'aria-describedby'?: string; 'aria-invalid'?: boolean }) {
   const [words, setWords] = useState(value ?? '');
+  const [editing, edit] = useState(false);
+  const display = !editing && words === (value ?? '') ? atRest : undefined;
+  // Tab chooses all there is in a box, so that typing replaces it. The words give way to the value just after, which would
+  // leave the caret at its end: what was chosen whole is chosen whole again.
+  const whole = useRef(false);
+  useLayoutEffect(() => {
+    if (editing && whole.current) input.current?.select();
+    whole.current = false;
+  }, [editing]);
   const [open, setOpen] = useState(false);
   // The calendar opens at the day it says, or today where it says none that can be read.
   const must = required ?? rest['aria-required'];
@@ -478,7 +487,8 @@ export function DateField({ value, onChange, onProblem, label, required, unavail
   const grid = useRef<HTMLDivElement>(null);
   // The words last read, so that leaving the box after Enter says the same thing no second time.
   const told = useRef<string | null>(null);
-  useEffect(() => {
+  // Apply Clear before the next keystroke. A passive effect can overwrite the first edit.
+  useLayoutEffect(() => {
     told.current = null;
     setWords(value ?? '');
   }, [value]);
@@ -499,15 +509,17 @@ export function DateField({ value, onChange, onProblem, label, required, unavail
     if (must && !words.trim()) return onProblem?.('Choose a day.');
     if (words === told.current) return;
     told.current = words;
-    if (!words.trim()) return (onProblem?.(null), onChange(null));
+    if (!words.trim()) return (onProblem?.(null), (onTyped ?? onChange)(null));
     const got = readDay(time && words.endsWith(time) ? words.slice(0, -time.length) : words, today);
     if ('problem' in got) return onProblem?.(got.problem);
     onProblem?.(null);
     const reason = unavailable?.(got.day);
     if (reason) return onProblem?.(reason);
-    told.current = got.day + time;
-    setWords(told.current);
-    onChange(told.current);
+    const next = got.day + time;
+    if (onTyped && next !== value) return onTyped(next);
+    told.current = next;
+    setWords(next);
+    if (!onTyped) onChange(next);
   };
   const choose = (day: Day | null) => {
     const reason = day && unavailable?.(day);
@@ -550,14 +562,20 @@ export function DateField({ value, onChange, onProblem, label, required, unavail
         ref={input}
         id={id}
         class="mg-input"
-        value={words}
+        value={display ?? words}
+        {...(display && tooltip(display))}
+        onFocus={(event) => {
+          const { value: said, selectionStart, selectionEnd } = event.currentTarget;
+          whole.current = !!display && selectionStart === 0 && selectionEnd === said.length;
+          edit(true);
+        }}
         aria-required={must || undefined}
         placeholder="2026-12-13"
         aria-label={label}
         aria-describedby={rest['aria-describedby']}
         aria-invalid={rest['aria-invalid']}
         onInput={(event) => ((told.current = null), setWords(event.currentTarget.value))}
-        onBlur={read}
+        onBlur={() => { edit(false); read(); }}
         onKeyDown={(event) => {
           if (event.key === 'Enter') (event.preventDefault(), read());
           if (event.key === 'ArrowDown' && event.altKey) (event.preventDefault(), setAt(begins), setOpen(true));

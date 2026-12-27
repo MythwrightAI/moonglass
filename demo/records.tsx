@@ -67,7 +67,7 @@ function Records({ app }: { app: MoonGlass }) {
         { id: 'notes', label: 'Notes', value: shown.notes },
         { id: 'tags', label: 'Tags', kind: 'tags', value: shown.tags ?? [], offers: ['Front', 'Rear'], onChange: tags => write('tags', tags) },
         { id: 'inspected', label: 'Inspected', kind: 'switch', value: shown.inspected ?? false, onChange: on => write('inspected', on) },
-        { id: 'review', label: 'Review', kind: 'date', value: shown.review ?? '2026-12-10T09:30:00Z', required: open === 1,
+        { id: 'review', label: 'Review', kind: 'date', dayAs: 'words', value: shown.review ?? '2026-12-10T09:30:00Z', required: open === 1,
           unavailable: day => open === 1 && day === '2026-12-14' ? 'The workshop is closed that day.' : null },
       ]
     : [];

@@ -28,6 +28,8 @@
 import { useTextChange } from './textchange.ts';
 import type { ComponentChildren } from 'preact';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
+import { dateInWords, type ReaderClock } from '../core/moments.ts';
+import { tooltip } from '../core/tooltip.ts';
 import { ask } from '../core/cells.ts';
 import { readColour } from '../core/field.ts';
 import { fieldWrites, linesWrite } from '../core/layers.ts';
@@ -42,6 +44,9 @@ export interface InspectField {
   label: string;
   value: string;
   kind?: 'text' | 'choice' | 'colour' | 'date' | 'lines';
+  /** Plain days stay as kept unless asked for in words. Times always read in words. */
+  dayAs?: 'kept' | 'words';
+  hours?: ReaderClock['hours'];
   /** A day that cannot be cleared. */
   required?: boolean;
   /** Why a day cannot be chosen, or null where it can. */
@@ -155,6 +160,11 @@ function Field(props: FieldProps) {
   );
 }
 
+function dateLabel(field: InspectField) {
+  if (field.kind !== 'date' || (field.value.length === 10 && field.dayAs !== 'words')) return undefined;
+  return dateInWords(field.value, field.hours);
+}
+
 function Words({ field, writes, today, onChange, onReset, offersOf, details }: FieldProps & { field: InspectField }) {
   const [revision, resetDay] = useState(0);
   const [text, setText] = useState(field.value);
@@ -174,7 +184,7 @@ function Words({ field, writes, today, onChange, onReset, offersOf, details }: F
     setText(field.value);
     setWrong(null);
   }, [field.value]);
-  const commit = async (said: string) => {
+  const commit = async (said: string, typed = false) => {
     const next = field.kind === 'choice' ? (said === field.value ? null : said) : (field.kind === 'lines' ? linesWrite : fieldWrites)(said, field.value);
     if (next === null) return;
     const answer = await onChange(field.id, next);
@@ -182,7 +192,7 @@ function Words({ field, writes, today, onChange, onReset, offersOf, details }: F
     // Taken, what was written is what it says: the app's value coming back a frame later does not write over keys
     // typed meanwhile.
     if (!refused) shown.current = next;
-    if (refused && field.kind === 'date') {
+    if (refused && field.kind === 'date' && !typed) {
       keepFocus.current = !!holder.current?.contains(document.activeElement);
       resetDay(n => n + 1);
     }
@@ -191,6 +201,8 @@ function Words({ field, writes, today, onChange, onReset, offersOf, details }: F
   const box = (one: InspectField, own: boolean) => {
     const tagged = details && one.kind === 'choice' && (one.options ?? []).some((option) => option.tone !== null);
     if (one.fixed && tagged && one.value) return <ChoiceTag option={one.value} {...one.options!.find((option) => option.value === one.value)} />;
+    const date = dateLabel(one);
+    if (one.fixed && date) return <span class="mg-inspect-said mg-date-words" {...tooltip(date)}>{date}</span>;
     if (one.fixed) return <span class={`mg-inspect-said${one.kind === 'lines' ? ' is-lines' : ''}`}>{one.value || (details ? 'Empty' : '')}</span>;
     const set = own ? commit : (said: string) => said !== one.value && void onChange(one.id, said);
     if (tagged) return <TagSelect label={one.label} field={own ? undefined : one.id} value={own ? text : one.value} options={one.options!} none={one.placeholder} disabled={!writes} onPick={(said) => (own && setText(said), set(said))} />;
@@ -234,7 +246,8 @@ function Words({ field, writes, today, onChange, onReset, offersOf, details }: F
     return (
       <input
         aria-label={one.label}
-        value={text}
+        value={!writes && date ? date : text}
+        {...(!writes && date && tooltip(date))}
         placeholder={one.placeholder ?? (details ? 'Empty' : undefined)}
         list={offersOf(one)}
         readOnly={!writes}
@@ -243,7 +256,8 @@ function Words({ field, writes, today, onChange, onReset, offersOf, details }: F
         onChange={(event) => commit(event.currentTarget.value)}
         onKeyDown={(event) => {
           event.stopPropagation();
-          if (event.key === 'Enter') commit(event.currentTarget.value);
+          // Where nothing may be written the box may show words in place of its value: they are never given to the app.
+          if (event.key === 'Enter' && writes) commit(event.currentTarget.value);
           if (event.key === 'Escape') putBack();
         }}
       />
@@ -279,7 +293,7 @@ function Words({ field, writes, today, onChange, onReset, offersOf, details }: F
           )}
           {day ? (
             <span class="mg-inspect-day" onKeyDown={(event) => event.stopPropagation()}>
-              <DateField key={revision} required={field.required} unavailable={field.unavailable} id={dayId.current} label={field.label} value={field.value || null} today={today} aria-invalid={wrong ? true : undefined} onProblem={setWrong} onChange={(next) => void commit(next ?? '')} />
+              <DateField key={revision} atRest={dateLabel(field)} onTyped={(next) => void commit(next ?? '', true)} required={field.required} unavailable={field.unavailable} id={dayId.current} label={field.label} value={field.value || null} today={today} aria-invalid={wrong ? true : undefined} onProblem={setWrong} onChange={(next) => void commit(next ?? '')} />
             </span>
           ) : (
             box(field, true)

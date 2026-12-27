@@ -1,6 +1,10 @@
 {
   "since": "8843f56",
   "options": {
+    "src/preact/fields#DateField.atRest": "as before",
+    "src/preact/fields#DateField.onTyped": "as before",
+    "src/preact/inspector#InspectField.dayAs": "as before",
+    "src/preact/inspector#InspectField.hours": "as before",
     "src/preact/views#TableViewsProps.fields": "as before",
     "src/core/windowed#Field.cardTags": "as before",
     "src/core/layouts#linesOf.measured": "as before",
