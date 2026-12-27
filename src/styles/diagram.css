@@ -21,7 +21,7 @@
   cursor: zoom-in;
 }
 
-.mg-diagram-sized {
+.mg-diagram-box > .mg-diagram-svg {
   margin: 0 auto;
 }
 

@@ -527,7 +527,7 @@ back to Run, a refusal said, Run not this reader's doing nothing, No Run saying 
 Mythwright's: 8 px over and under, things on the third grey or in the eight hues, links in the dim ink, one wider than its
 column scrolled, Open, Full screen and Code at its foot 22 px tall at 12 px, one with a link to nothing left as its code
 with why; no box over the words on an arrow, the edge it is cut at faded; Code by Enter and Space, opened whole by Enter and by a press, = and 0 in it, Esc back to Open, alike at flat;
-the shot `diagrams`),
+dark and light, across and down, fitted and natural, the same picture after ten reloads and a change of column width; the shot `diagrams`),
 `node test/model.mjs` (the Model in grid iron: a 3D model's stage as Mythwright's, a bar 6 by 10 px in over a line with
 Reset view, Fit and Floor and how large it is and its triangles at 12 px, the model drawn by the three module and asking
 for no frame at rest, = nearer and 0 as first seen by the keys, Floor by Space, a stage reading and one that cannot draw

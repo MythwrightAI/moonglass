@@ -1,0 +1,19 @@
+{
+  "version": "0.379.1",
+  "changes": [
+    {
+      "id": "diagram-sized-gone",
+      "kind": "gone",
+      "says": "DiagramView no longer wraps the drawing in .mg-diagram-sized.",
+      "decide": "Target .mg-diagram-box > .mg-diagram-svg for the inline drawing. Remove any extra scaling applied to its wrapper.",
+      "kept": ["kept/diagram-sized-gone.css"],
+      "typescript": { "find": { "words": ["mg-diagram-sized"] } }
+    },
+    {
+      "id": "diagram-fit",
+      "kind": "looks",
+      "says": "DiagramView fits the SVG to its column directly so that labels scale with boxes and arrows on reload. The whole diagram keeps its own zoom.",
+      "typescript": { "find": { "whole": true } }
+    }
+  ]
+}

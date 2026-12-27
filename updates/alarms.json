@@ -63,6 +63,7 @@
     "src/preact/diff#DiffViewProps.onLine": "as before",
     "src/preact/diff#DiffViewProps.lineSaid": "as before",
     "src/preact/replies#RepliesProps.onPostAway": "as before",
+    ".mg-diagram-sized gone": "diagram-sized-gone",
     ".mg-written-body gone": "written-body-gone",
     "src/core/avatar#Someone.kind": "as before",
     "src/core/board#BoardSource.column": "a-source-says-it-was-read",

@@ -4,6 +4,11 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.379.1 (2026-12-27)
+
+- A diagram made smaller to fit its column is drawn at that size, and no longer drawn whole and then shrunk, so that its
+  words, boxes and arrows always keep together (moonglass-354).
+
 ## 0.379.0 (2026-12-27)
 
 - `DiffView` can show a thread under a line and let readers choose a line by number or with the keyboard.

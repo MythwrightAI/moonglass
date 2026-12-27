@@ -47,10 +47,10 @@ function measurer(size: number, family: string): (label: string) => { width: num
   };
 }
 
-function Drawing({ laid, light, size, label }: { laid: LaidDiagram; light: boolean; size: number; label: string }) {
+function Drawing({ laid, light, size, label, scale = 1 }: { laid: LaidDiagram; light: boolean; size: number; label: string; scale?: number }) {
   const marker = useRef(`mg-diagram-arrow-${Math.random().toString(36).slice(2, 8)}`).current;
   return (
-    <svg class="mg-diagram-svg" viewBox={`0 0 ${laid.width} ${laid.height}`} width={laid.width} height={laid.height} role="img" aria-label={label} style={{ fontSize: `${size}px` }}>
+    <svg class="mg-diagram-svg" viewBox={`0 0 ${laid.width} ${laid.height}`} width={laid.width * scale} height={laid.height * scale} role="img" aria-label={label} style={{ fontSize: `${size}px` }}>
       <defs>
         <marker id={marker} viewBox="0 0 8 8" refX="8" refY="4" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
           <path d="M0 0 L8 4 L0 8 z" class="mg-diagram-head" />
@@ -154,15 +154,7 @@ export function DiagramView({ diagram, source = '', lang = 'mermaid', failed = n
     <div class="mg-diagram" ref={shown} data-scrolls={drawn.scrolls || undefined} data-fitted={!drawn.scrolls && scale < 1 ? '' : undefined}>
       <FullBox full={full} class="mg-diagram-full">
         <DiagramBox open={full.on ? undefined : () => setWhole(true)}>
-          {full.on ? (
-            <Drawing laid={laid} light={look.light} size={look.size} label={label} />
-          ) : (
-            <div class="mg-diagram-sized" style={{ width: `${drawn.width}px`, height: `${Math.round(laid.height * scale)}px` }}>
-              <div style={{ transform: `scale(${scale})`, transformOrigin: '0 0', width: `${laid.width}px` }}>
-                <Drawing laid={laid} light={look.light} size={look.size} label={label} />
-              </div>
-            </div>
-          )}
+          <Drawing laid={laid} light={look.light} size={look.size} label={label} scale={full.on ? 1 : scale} />
         </DiagramBox>
       </FullBox>
       <div class="mg-diagram-foot">

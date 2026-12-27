@@ -8,6 +8,9 @@
 //
 //   node test/diagrams.mjs [address] [--accept]   the address defaults to http://127.0.0.1:7791 (./serve first)
 
+import { build } from 'esbuild';
+import { compareImages } from '../src/check/imagediff.mjs';
+import { readPng } from '../src/check/png.mjs';
 import { cutBox } from './cutbox.mjs';
 import { baselines } from '../src/check/baseline.mjs';
 import { launch, reporter, viewOpened, waitForBadge } from '../src/check/browser.mjs';
@@ -194,5 +197,65 @@ for (const [index, direction] of ['down', 'across'].entries()) {
   await svg.screenshot({ path: `test/out/arrows-${direction}.png` });
 }
 await drawing.close();
+
+// Let the browser load a page with its column already narrow, including on reload.
+// Both directions have a natural-size twin. Swap widths while open and compare the ink again.
+const bundle = await build({ bundle: true, write: false, jsx: 'automatic', jsxImportSource: 'preact',
+  stdin: { resolveDir: process.cwd(), contents: `
+    import { h, render } from 'preact';
+    import { DiagramView } from './src/preact/diagram.tsx';
+    const nodes = ['Question', 'First opinion', 'Second opinion', 'Decision'].map(label => ({ id: label, label }));
+    const edges = [[0,1],[0,2],[1,3],[2,3]].map(([a,b]) => ({
+      from: nodes[a].id, to: nodes[b].id, label: a === 1 ? 'yes' : undefined
+    }));
+    render(['down','right'].flatMap(direction => [true,false].map(fit =>
+      h('section', { class: direction + (fit ? ' fit' : '') },
+        h(DiagramView, { diagram: { direction, nodes, edges } })))), document.body);
+  ` }
+});
+for (const look of ['dark', 'light']) {
+  const page = await browser.newPage({ viewport: { width: 1440, height: 890 } });
+  await page.route('**/diagram.js', route => route.fulfill({ contentType: 'text/javascript', body: bundle.outputFiles[0].text }));
+  await page.route('**/diagram.html', route => route.fulfill({ contentType: 'text/html', body: `<!doctype html>
+    <html data-theme="grid-iron" ${look === 'light' ? 'data-light="true"' : ''}>
+    <link rel="stylesheet" href="/demo.css">
+    <style>body { display: grid; grid-template-columns: 600px 600px; background: var(--mg-bg) }
+      .down.fit { width: 230px } .right.fit { width: 350px }</style>
+    <body><script src="/diagram.js"></script>` }));
+  await page.goto(`${address}/diagram.html`);
+  const first = new Map();
+  async function compare(step) {
+    for (const direction of ['down', 'right']) for (const fit of [true, false]) {
+      const name = `${look}-${direction}-${fit ? 'fit' : 'natural'}`;
+      const section = page.locator(`section.${direction}${fit ? '.fit' : ':not(.fit)'}`);
+      const state = fit ? '[data-fitted]' : ':not([data-fitted]):not([data-scrolls])';
+      const box = section.locator(`.mg-diagram${state} .mg-diagram-box`);
+      const shot = await box.screenshot({ path: `test/out/diagram-${name}-${step}.png` });
+      if (step === 'first') {
+        first.set(name, shot);
+        const sized = await box.locator('svg').evaluate(svg =>
+          svg.width.baseVal.value === Math.min(svg.viewBox.baseVal.width, svg.parentElement.clientWidth));
+        said(sized, `${name} sizes the SVG itself`);
+      } else if (step === 'resize') {
+        // The twin is in the other grid column. The rasterizer can shade sloping lines slightly differently there.
+        const { differ } = compareImages(readPng(first.get(name)), readPng(shot));
+        said(differ === 0, `${name} matches after resize (${differ} pixels differ beyond antialiasing)`);
+      } else {
+        said(shot.equals(first.get(name)), `${name} matches first opening after ${step}`);
+      }
+    }
+  }
+  await compare('first');
+  for (let i = 1; i <= 10; i++) {
+    await page.reload();
+    await compare(`reload-${i}`);
+  }
+  await page.locator('section').evaluateAll(sections => sections.forEach(section => section.classList.toggle('fit')));
+  await compare('resize');
+  await page.locator('.fit .mg-diagram-words').first().click();
+  const opened = await page.locator('.mg-diagram-whole-box').waitFor({ timeout: 5000 }).then(() => true, () => false);
+  said(opened, `${look} pressing a fitted label opens the whole diagram`);
+  await page.close();
+}
 await browser.close();
 process.exit(end('diagrams'));
