@@ -4,6 +4,13 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.407.0 (2026-12-27)
+
+- A board whose cards are as tall as their faces no longer draws itself without end where a picture made a column just
+  too tall without its scroll bar: the bar came, the cards got narrower and shorter and fitted, the bar went, and round
+  again. Such a column now keeps the bar's lane until its cards or its size change, or a card gets shorter by itself.
+  An app has nothing to change.
+
 ## 0.406.0 (2026-12-27)
 
 - When somebody else changes the field you are typing in, your letters now stay, and a line under the box says what they

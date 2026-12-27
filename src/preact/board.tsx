@@ -17,7 +17,7 @@ import { roomHeight, useWindowHeight } from './windowheight.ts';
 import type { ComponentChildren } from 'preact';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import type { BoardCard, BoardColumn, BoardSource, ReadOnlyBoardSource, Spot } from '../core/board.ts';
-import { acrossTo, beforeOf, boardStep, CARD_GAP, CARD_HEIGHT, columnLetter, columnOf, countSaid, foundPieces, inSight, landingAt, matches, moveKey, opensCard, scrollToCard, stacked, waitingOn } from '../core/board.ts';
+import { acrossTo, beforeOf, boardStep, CARD_GAP, CARD_HEIGHT, columnLetter, columnOf, countSaid, foundPieces, inSight, keptBar, landingAt, matches, moveKey, opensCard, scrollToCard, shrankAlone, stacked, waitingOn } from '../core/board.ts';
 import { dragging, listAt } from '../core/drag.ts';
 import { isKnown, listShows } from '../core/stands.ts';
 import type { Answer } from '../core/windowed.ts';
@@ -112,9 +112,23 @@ export function Board({ source, readOnly, label, face, names = {}, onOpen, onRef
   const [sizes, setSizes] = useState<ReadonlyMap<string, number>>(() => new Map());
   const sizing = useRef<ResizeObserver | null>(null);
   const drawn = useRef(new Map<string, HTMLElement>());
+  // Each card's box as last measured, how often one shrank by itself, and what each column's bar is kept for.
+  const boxes = useRef(new Map<string, { width: number; height: number }>());
+  const [shrunk, setShrunk] = useState(0);
+  const bars = useRef(new Map<string, string | null>());
   useEffect(() => {
     if (fit !== 'face' || typeof ResizeObserver !== 'function') return;
     const observer = new ResizeObserver((entries) => {
+      let shrank = false;
+      for (const entry of entries) {
+        const id = (entry.target as HTMLElement).dataset.card;
+        const box = entry.borderBoxSize?.[0];
+        if (!id || !box?.blockSize) continue;
+        const now = { width: box.inlineSize, height: box.blockSize };
+        shrank ||= shrankAlone(boxes.current.get(id), now);
+        boxes.current.set(id, now);
+      }
+      if (shrank) setShrunk((n) => n + 1);
       setSizes((was) => {
         let next: Map<string, number> | null = null;
         for (const entry of entries) {
@@ -217,6 +231,24 @@ export function Board({ source, readOnly, label, face, names = {}, onOpen, onRef
         },
       );
   };
+
+  // A column of faces too tall without its scroll bar keeps it, or the two go round without end (moonglass-381). Only
+  // once every card drawn is measured: a guessed height says nothing of what fits.
+  useLayoutEffect(() => {
+    if (fit !== 'face') return;
+    columns.forEach((column, c) => {
+      const list = holder.current?.querySelector<HTMLElement>(`[data-column-id="${CSS.escape(column.id)}"] .mg-board-cards`);
+      // A board out of sight keeps what it had.
+      if (!list?.clientHeight) return;
+      const of = JSON.stringify([shrunk, shown[c]!.map((one) => one.id), list.clientHeight, list.offsetWidth, gap, drag?.to?.column === c]);
+      const kept = keptBar(bars.current.get(column.id) ?? null, of, () => {
+        list.style.overflowY = '';
+        return [...list.querySelectorAll<HTMLElement>('[data-card]')].every((card) => sizes.has(card.dataset.card!)) && list.scrollHeight > list.clientHeight;
+      });
+      bars.current.set(column.id, kept);
+      list.style.overflowY = kept === null ? '' : 'scroll';
+    });
+  });
 
   // A key brings its card into sight and gives it the keyboard, before the next key. A press never scrolls (moonglass-386).
   const at = spotOf(picked);

@@ -1,8 +1,26 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import type { BoardCard, BoardColumn } from '../src/core/board.ts';
-import { acrossTo, beforeOf, boardStep, columnLetter, columnOf, matches, moveKey, opensCard, waitingOn } from '../src/core/board.ts';
+import { acrossTo, beforeOf, boardStep, columnLetter, columnOf, keptBar, matches, moveKey, opensCard, shrankAlone, waitingOn } from '../src/core/board.ts';
 import { dragging, dropIndex, listAt, moveItem, reorderKey } from '../src/core/drag.ts';
+
+test('a column too tall without its scroll bar keeps it until its cards or its size change', () => {
+  let looked = 0;
+  const tooTall = (answer: boolean) => () => (looked++, answer);
+  assert.equal(keptBar(null, 'three cards in 620', tooTall(true)), 'three cards in 620');
+  assert.equal(keptBar('three cards in 620', 'three cards in 620', tooTall(false)), 'three cards in 620', 'though they fit with the bar');
+  assert.equal(looked, 1, 'and nothing is looked at again');
+  assert.equal(keptBar('three cards in 620', 'two cards in 620', tooTall(false)), null, 'two cards have room, and the bar goes');
+  assert.equal(keptBar('three cards in 620', 'three cards in 600', tooTall(true)), 'three cards in 600', 'another size is decided anew');
+  assert.equal(keptBar(null, 'three cards in 900', tooTall(false)), null);
+});
+
+test('a card shrank by itself only where it is shorter at the same width', () => {
+  assert.equal(shrankAlone({ width: 242, height: 200 }, { width: 242, height: 40 }), true, 'its picture failed');
+  assert.equal(shrankAlone({ width: 242, height: 200 }, { width: 230, height: 191 }), false, 'the bar made it narrower');
+  assert.equal(shrankAlone({ width: 242, height: 200 }, { width: 242, height: 220 }), false);
+  assert.equal(shrankAlone(undefined, { width: 242, height: 200 }), false, 'a card first measured');
+});
 
 test('a press becomes a drag only once the pointer has moved four pixels', () => {
   assert.equal(dragging({ x: 0, y: 0 }, { x: 2, y: 3 }), false);
