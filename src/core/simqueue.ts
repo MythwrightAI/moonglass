@@ -18,18 +18,18 @@ export interface QueueState {
   service: number;
 }
 
-export const queueModel: SimModel<QueueState> = {
+export const queueWithUnit = (word: string): SimModel<QueueState> => ({
   meta: {
     params: [
-      { name: 'Arrivals', kind: 'number', default: 0.45, range: [0, 1], says: 'The chance a car comes in a step' },
-      { name: 'Service', kind: 'number', default: 4, range: [1, 20, 1], says: 'The steps a bay takes over a car' },
+      { name: 'Arrivals', kind: 'number', default: 0.45, range: [0, 1], says: word ? `The chance of an arrival per ${word}` : 'The chance a car comes in a step' },
+      { name: 'Service', kind: 'number', default: 4, range: [1, 20, 1], says: word ? `Time per car (unit: ${word})` : 'The steps a bay takes over a car' },
       { name: 'Bays', kind: 'number', default: 2, range: [1, 6, 1], says: 'How many cars are worked on at once' },
     ],
     measures: [
       { name: 'Waiting', unit: 'cars' },
       { name: 'Busy', unit: 'bays' },
       { name: 'Served', unit: 'cars' },
-      { name: 'Wait', unit: 'steps' },
+      { name: 'Wait', unit: word ? `× ${word}` : 'steps' },
     ],
   },
   init: (params, seed) => ({
@@ -67,4 +67,6 @@ export const queueModel: SimModel<QueueState> = {
     Served: state.served,
     Wait: state.served ? Math.round((state.waited / Math.max(1, state.served)) * 10) / 10 : 0,
   }),
-};
+});
+
+export const queueModel = queueWithUnit('');

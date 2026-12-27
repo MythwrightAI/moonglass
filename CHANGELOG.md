@@ -4,6 +4,11 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.375.0 (2026-12-26)
+
+- Transport buttons and commands and the Simulation template use an app's `stepWord`, such as "minute".
+  A toast's `tip` gives its full wording on hover, on focus and to screen readers (moonglass-352).
+
 ## 0.374.0 (2026-12-26)
 
 - Tables and saved views can offer numbered pages. Each group turns independently. Alt+Shift+Page Down and Alt+Shift+Page Up turn pages while Alt+Page Down and Alt+Page Up still switch tabs.

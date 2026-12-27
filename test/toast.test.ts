@@ -62,3 +62,10 @@ test('the page waits for its server with a word, and stops waiting', () => {
   assert.equal(toasts.waiting, null);
   assert.equal(told, 2);
 });
+
+test('a toast keeps the full name beside its short text', () => {
+  const toasts = new Toasts();
+  toasts.add('Line…', { tip: 'Line four' });
+  assert.equal(toasts.list[0]!.tip, 'Line four');
+  assert.equal(toasts.list[0]!.text, 'Line…');
+});

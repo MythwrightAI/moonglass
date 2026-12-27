@@ -1,6 +1,10 @@
 {
   "since": "8843f56",
   "options": {
+    "src/templates/simulation/model#SimPlayer.stepWord": "as before",
+    "src/core/transport#TransportModel.stepWord": "as before",
+    "src/core/toast#ToastAsk.tip": "as before",
+    "src/core/toast#Toast.tip": "as before",
     "src/core/cells#tableKeys.pages": "as before",
     "src/core/paged#Pager.high": "as before",
     "src/core/paged#Pager.low": "as before",

@@ -15,6 +15,8 @@ export interface ToastAction {
 }
 
 export interface ToastAsk {
+  /** Full wording for a shortened notice, shown on hover or focus and announced in its place. */
+  tip?: string;
   kind?: 'info' | 'error' | 'done';
   /** One action (Undo); a toast with one stays longer. */
   action?: ToastAction;
@@ -25,6 +27,7 @@ export interface ToastAsk {
 export interface Toast {
   id: number;
   text: string;
+  tip?: string;
   kind: 'info' | 'error' | 'done';
   action?: ToastAction;
   /** How long it stays in all, and how much of that has gone. */
@@ -58,7 +61,7 @@ export class Toasts {
   /** Shows a toast; its id. The oldest leaves where there are more than MOST_TOASTS. */
   add(text: string, ask: ToastAsk = {}): number {
     this.tick();
-    const toast: Toast = { id: this.next++, text, kind: ask.kind ?? 'info', action: ask.action, life: lifeOf(ask), spent: 0 };
+    const toast: Toast = { id: this.next++, text, tip: ask.tip, kind: ask.kind ?? 'info', action: ask.action, life: lifeOf(ask), spent: 0 };
     this.list = [...this.list, toast].slice(-MOST_TOASTS);
     this.tell();
     return toast.id;

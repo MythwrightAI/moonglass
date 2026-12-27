@@ -4,6 +4,8 @@
 import type { MoonGlass } from './app.ts';
 
 export interface TransportModel {
+  /** The name of one step, for example "minute". */
+  stepWord?: string;
   playing(): boolean;
   play(on: boolean): void;
   /** One step forward, paused. */
@@ -31,6 +33,12 @@ export interface TransportModel {
   listen(heard: () => void): () => void;
 }
 
+/** The same words on the buttons and in the commands. */
+export function stepNames(word?: string) {
+  const one = word?.trim() ? `One ${word.trim()}` : 'Step';
+  return { forward: `${one} forward`, back: `${one} back` };
+}
+
 /** The next speed up (or down) from `now`, held to the ends. */
 export function nextSpeed(speeds: readonly number[], now: number, up: boolean): number {
   if (!speeds.length) return now;
@@ -40,9 +48,10 @@ export function nextSpeed(speeds: readonly number[], now: number, up: boolean): 
 
 /** Registers `transport.play`, `transport.step`, `transport.back`, `transport.faster` and `transport.slower`. */
 export function transportCommands(app: MoonGlass, model: TransportModel, prefix = 'transport'): void {
+  const names = stepNames(model.stepWord);
   app.commands.add({ id: `${prefix}.play`, name: 'Play or pause', run: () => model.play(!model.playing()) });
-  app.commands.add({ id: `${prefix}.step`, name: 'Step forward', run: () => model.step() });
-  if (model.back) app.commands.add({ id: `${prefix}.back`, name: 'Step back', run: () => model.back!() });
+  app.commands.add({ id: `${prefix}.step`, name: names.forward, run: () => model.step() });
+  if (model.back) app.commands.add({ id: `${prefix}.back`, name: names.back, run: () => model.back!() });
   app.commands.add({ id: `${prefix}.faster`, name: 'Faster', run: () => model.setSpeed(nextSpeed(model.speeds, model.speed(), true)) });
   app.commands.add({ id: `${prefix}.slower`, name: 'Slower', run: () => model.setSpeed(nextSpeed(model.speeds, model.speed(), false)) });
 }

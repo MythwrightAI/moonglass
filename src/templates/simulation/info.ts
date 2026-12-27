@@ -13,6 +13,8 @@ export interface SimulationOptions extends TemplateOptions {
   at: number;
   /** How long a run is, in steps: where the timeline ends. */
   steps: number;
+  /** Singular unit of simulation time, empty for the usual step. */
+  stepWord: string;
   /** Steps a second at 1×. */
   rate: number;
   /** The speeds offered, slowest first. */
@@ -21,6 +23,10 @@ export interface SimulationOptions extends TemplateOptions {
   charts: string[];
   /** The host's word for its messages, as a page in a frame is played (`core/simbridge.ts`); none where empty. */
   word: string;
+}
+
+export function stepWordOf(value: unknown): string {
+  return typeof value === 'string' ? value.trim() : '';
 }
 
 export const simulationInfo: TemplateInfo<SimulationOptions> = {
@@ -40,6 +46,7 @@ export const simulationInfo: TemplateInfo<SimulationOptions> = {
     seed: 1,
     at: 120,
     steps: 400,
+    stepWord: '',
     rate: 20,
     speeds: [0.5, 1, 2, 5, 10],
     charts: ['Waiting', 'Busy'],

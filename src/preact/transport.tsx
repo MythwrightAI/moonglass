@@ -6,7 +6,7 @@ import { watchTransport } from './fittransport.ts';
 import { usePutAway } from './opener.ts';
 import type { MoonGlass } from '../core/app.ts';
 import { keysOf } from '../core/commands.ts';
-import type { TransportModel } from '../core/transport.ts';
+import { stepNames, type TransportModel } from '../core/transport.ts';
 import { Glyph } from './glyphs.tsx';
 import { mac } from './palette.tsx';
 import { useHeard } from './workbench.tsx';
@@ -24,6 +24,7 @@ export function TransportBar({ model, app, prefix = 'transport', label = 'Playba
   useHeard((heard) => model.listen(heard));
   const bindings = app?.bindings() ?? [];
   const tip = (name: string, command: string) => tooltip(name, keysOf(bindings, `${prefix}.${command}`, mac)[0]);
+  const names = stepNames(model.stepWord);
   const playing = model.playing();
   const line = model.timeline;
   const shown = (speed: number) => `${speed}×`;
@@ -85,14 +86,14 @@ export function TransportBar({ model, app, prefix = 'transport', label = 'Playba
         </button>
       )}
       {model.back && (
-        <button type="button" class="mg-tbtn" aria-label="Step back" {...tip('Step back', 'back')} onClick={() => model.back!()}>
+        <button type="button" class="mg-tbtn" aria-label={names.back} {...tip(names.back, 'back')} onClick={() => model.back!()}>
           <Glyph name="back" />
         </button>
       )}
       <button type="button" class="mg-tbtn mg-tbtn-play" aria-label={playing ? 'Pause' : 'Play'} aria-pressed={playing} {...tip(playing ? 'Pause' : 'Play', 'play')} onClick={() => model.play(!playing)}>
         <Glyph name={playing ? 'pause' : 'play'} />
       </button>
-      <button type="button" class="mg-tbtn" aria-label="Step forward" {...tip('Step forward', 'step')} onClick={() => model.step()}>
+      <button type="button" class="mg-tbtn" aria-label={names.forward} {...tip(names.forward, 'step')} onClick={() => model.step()}>
         <Glyph name="step" />
       </button>
       <div class="mg-speeds" role="radiogroup" aria-label="Speed">

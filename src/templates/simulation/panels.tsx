@@ -49,7 +49,7 @@ export function StageView({ app, player, stage }: { app: MoonGlass; player: SimP
     <div class="sim-stage" data-sim-stage data-step={player.at()} ref={holder}>
       <div class="sim-stage-head">
         <span class="sim-stage-step" data-sim-step>
-          Step {player.at()} of {player.length}
+          {player.heading} {player.at()} of {player.length}
         </span>
         <span class="sim-stage-seed">Seed {player.run.seed}</span>
       </div>
@@ -107,7 +107,7 @@ export function ParametersView({ player }: { player: SimPlayer }) {
             title: 'Run',
             fields: [
               { id: 'seed', label: 'Seed', value: String(player.run.seed), note: 'The same seed plays the same run' },
-              { id: 'length', label: 'Steps', value: String(player.length), fixed: true },
+              { id: 'length', label: player.stepWord ? 'Run length' : 'Steps', value: String(player.length), fixed: true },
             ],
           },
         ]}
@@ -144,7 +144,7 @@ export function MeasuresView({ player, charts }: { player: SimPlayer; charts: re
       </div>
       <div class="sim-chart">
         <Plot
-          title="Measures by step"
+          title={`Measures by ${player.unit}`}
           kind="line"
           width="fill"
           height="fill"

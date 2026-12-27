@@ -7,14 +7,14 @@
 
 import type { MoonGlass } from '../../core/app.ts';
 import { bridgeSim } from '../../core/simbridge.ts';
-import { queueModel } from '../../core/simqueue.ts';
+import { queueWithUnit } from '../../core/simqueue.ts';
 import { codeOf } from '../../core/simstage.ts';
 import type { SimModel, SimValue } from '../../core/simulation.ts';
 import { paramsOf } from '../../core/simulation.ts';
 import { transportCommands } from '../../core/transport.ts';
 import type { Kit, Parts, Template } from '../kit.tsx';
 import type { SimulationOptions } from './info.ts';
-import { simulationInfo } from './info.ts';
+import { simulationInfo, stepWordOf } from './info.ts';
 import { SimPlayer } from './model.ts';
 import { MeasuresView, ParametersView, StageView } from './panels.tsx';
 
@@ -22,12 +22,13 @@ const whole = (value: unknown, least: number, most: number, otherwise: number) =
 
 function parts(app: MoonGlass, options: SimulationOptions, kit: Kit): Parts {
   const handed = codeOf(kit.code);
-  const model = handed.model ?? (queueModel as SimModel<unknown>);
+  const stepWord = stepWordOf(options.stepWord);
+  const model = handed.model ?? (queueWithUnit(stepWord) as SimModel<unknown>);
   const read = paramsOf(model.meta, options.params ?? {});
   const { params } = read;
   const problems = [...handed.problems, ...read.problems];
   const speeds = (Array.isArray(options.speeds) ? options.speeds : []).filter((one) => typeof one === 'number' && one > 0).sort((a, b) => a - b);
-  const player = new SimPlayer(app, model, params, whole(options.seed, 0, 2 ** 31 - 1, 1), whole(options.steps, 1, 100_000, 400), Number(options.rate) > 0 ? Number(options.rate) : 20, speeds.length ? speeds : [1]);
+  const player = new SimPlayer(app, model, params, whole(options.seed, 0, 2 ** 31 - 1, 1), whole(options.steps, 1, 100_000, 400), Number(options.rate) > 0 ? Number(options.rate) : 20, speeds.length ? speeds : [1], stepWord);
   player.seek(whole(options.at, 0, player.length, 0));
   for (const one of handed.problems) console.warn(`simulation: ${one}`);
   if (problems.length) requestAnimationFrame(() => kit.say(problems.join(' ')));
@@ -39,8 +40,8 @@ function parts(app: MoonGlass, options: SimulationOptions, kit: Kit): Parts {
   transportCommands(app, player, 'sim');
   const focusParams = () => document.querySelector<HTMLElement>('[data-sim-params] :is(input, select)')?.focus();
   const commands: [string, string, () => boolean | void][] = [
-    ['sim.restart', 'Back to the start', () => (player.restart(), kit.say('Back to step 0.'))],
-    ['sim.end', 'Run to the end', () => (player.seek(player.length), kit.say(`Step ${player.length}.`))],
+    ['sim.restart', 'Back to the start', () => (player.restart(), kit.say(`Back to ${player.unit} 0.`))],
+    ['sim.end', 'Run to the end', () => (player.seek(player.length), kit.say(`${player.heading} ${player.length}.`))],
     ['sim.seed', 'Another seed', () => (player.setSeed(player.run.seed + 1), kit.say(`Seed ${player.run.seed}: the run begins again.`))],
     ['sim.params', 'Change the parameters', focusParams],
   ];

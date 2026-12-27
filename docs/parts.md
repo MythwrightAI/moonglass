@@ -231,7 +231,15 @@ app.menus.show('row', { x, y }, id);   app.menus.hide();
 
 `test/menu.test.ts`; `test/menus.mjs`. Right-click a tab in the demo.
 
+## TransportBar
+
+Set `stepWord: 'minute'` on a `TransportModel` for “One minute back” and “One minute forward” on the buttons,
+in their tips and in `transportCommands`. Without a word these stay “Step back” and “Step forward”.
+
 ## Toasts: `app.toasts`
+
+Give `tip` for a shortened notice, as in `app.toasts.add('Line…', { tip: 'Line four' })`.
+The full words are announced on arrival and shown on hover or Tab. Focus keeps the notice in place.
 
 ```ts
 app.toasts.add('Station removed', { action: { label: 'Undo', run: undo } });   // 7 s, with an action

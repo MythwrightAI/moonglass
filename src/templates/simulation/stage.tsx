@@ -31,7 +31,7 @@ export function StageDrawn({ app, player, stage, label }: { app: MoonGlass; play
     }
   }, [stage, state]);
   if (stage.kind === 'scene') {
-    if (!scene?.marks) return <div role="alert">The stage could not draw step {player.at()}. {scene?.problem}</div>;
+    if (!scene?.marks) return <div role="alert">The stage could not draw {player.unit} {player.at()}. {scene?.problem}</div>;
     return <div class="sim-drawn" data-sim-drawn="scene">
       <SceneView app={app} marks={scene.marks} label={label} />
     </div>;
@@ -85,7 +85,7 @@ function Surface({ app, player, stage, label }: { app: MoonGlass; player: SimPla
           stage.draw(context, player.run.state, { ...size, step: player.at(), look: looked() });
           failed(null);
         } catch (error) {
-          failed(`The stage could not draw step ${player.at()}: ${message(error)}`);
+          failed(`The stage could not draw ${player.unit} ${player.at()}: ${message(error)}`);
         }
         context.restore();
         counted();
@@ -105,7 +105,7 @@ function Surface({ app, player, stage, label }: { app: MoonGlass; player: SimPla
           mounted.draw(player.run.state, player.at());
           failed(null);
         } catch (error) {
-          failed(`The stage could not draw step ${player.at()}: ${message(error)}`);
+          failed(`The stage could not draw ${player.unit} ${player.at()}: ${message(error)}`);
         }
         counted();
       };

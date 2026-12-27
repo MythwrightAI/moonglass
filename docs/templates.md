@@ -159,7 +159,9 @@ only once approved; one written after that is asked again. In an app, publishing
 (`src/core/content.ts`), which may refuse in a sentence.
 
 **simulation**: `params` (the parameters to begin with, by name; one that does not fit is said and its default
-kept), `seed` (the seed a run begins with), `at` (the step it opens at, 120), `steps` (a run's length, 400), `rate`
+kept), `seed` (the seed a run begins with), `at` (the step it opens at, 120), `steps` (a run's length, 400),
+`stepWord` (one unit, as in `"minute"` for “Minute 8”, “One minute forward” and “Measures by minute”,
+with the usual step for empty, blank or non-text values), `rate`
 (steps a second at 1×), `speeds`, `charts` (the measures charted, Waiting and Busy) and `word` (a host's word for its
 messages, where the page around it plays the run; none by default).
 The host plays, steps, steps back (`back`), gives a seed (`seed` with its value) and sets a parameter (`set` with `name`

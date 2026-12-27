@@ -40,13 +40,13 @@ export function AppToasts({ toasts }: { toasts: Toasts }) {
     const timer = setTimeout(() => toasts.tick(), due + 20);
     return () => clearTimeout(timer);
   });
-  // Held while the keyboard is on a toast's button too (focusin and focusout, which bubble).
+  // Held while the keyboard is on a toast too (focusin and focusout, which bubble).
   const stack = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const at = stack.current;
     if (!at) return;
     const into = () => toasts.hold(true);
-    const out = (event: FocusEvent) => !at.contains(event.relatedTarget as Node | null) && toasts.hold(false);
+    const out = (event: FocusEvent) => !at.contains(event.relatedTarget as Node | null) && toasts.hold(at.matches(':hover'));
     at.addEventListener('focusin', into);
     at.addEventListener('focusout', out);
     return () => {
@@ -60,7 +60,7 @@ export function AppToasts({ toasts }: { toasts: Toasts }) {
   const all = [...now, ...gone.filter((one) => !now.some((other) => other.id === one.id))].sort((a, b) => a.id - b.id);
   return (
     <>
-      <div ref={stack} class="mg-toasts" role="status" aria-live="polite" onPointerEnter={() => toasts.hold(true)} onPointerLeave={() => toasts.hold(false)}>
+      <div ref={stack} class="mg-toasts" role="status" aria-live="polite" onPointerEnter={() => toasts.hold(true)} onPointerLeave={event => toasts.hold(event.currentTarget.contains(document.activeElement))}>
         {all.map((one) => (
           <ToastView key={one.id} toast={one} shown={now.some((other) => other.id === one.id)} toasts={toasts} />
         ))}
@@ -79,7 +79,12 @@ function ToastView({ toast, shown, toasts }: { toast: Toast; shown: boolean; toa
   if (!presence.rendered) return null;
   return (
     <div {...presenceProps(presence, `mg-toast is-${toast.kind}`)} data-toast={toast.id}>
-      <span class="mg-toast-text">{toast.text}</span>
+      {toast.tip ? (
+        <span class="mg-toast-text" role="group" aria-label={toast.tip} tabIndex={shown ? 0 : undefined}
+          {...(shown && tooltip(toast.tip, undefined, 'above'))}>
+          <span aria-hidden="true">{toast.text}</span>
+        </span>
+      ) : <span class="mg-toast-text">{toast.text}</span>}
       {toast.action && (
         <button type="button" class="mg-toast-action" onClick={() => toasts.act(toast.id)}>
           {toast.action.label}

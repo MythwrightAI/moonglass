@@ -20,11 +20,17 @@ export class SimPlayer<S = unknown> implements TransportModel {
 
   private readonly app: MoonGlass;
   readonly model: SimModel<S>;
+  readonly stepWord: string;
+  readonly unit: string;
+  readonly heading: string;
   readonly length: number;
   private readonly perSecond: number;
   readonly speeds: readonly number[];
 
-  constructor(app: MoonGlass, model: SimModel<S>, params: SimParams, seed: number, length: number, perSecond: number, speeds: readonly number[]) {
+  constructor(app: MoonGlass, model: SimModel<S>, params: SimParams, seed: number, length: number, perSecond: number, speeds: readonly number[], stepWord = '') {
+    this.stepWord = stepWord;
+    this.unit = stepWord || 'step';
+    this.heading = this.unit.charAt(0).toUpperCase() + this.unit.slice(1);
     this.app = app;
     this.model = model;
     this.length = length;
@@ -119,7 +125,7 @@ export class SimPlayer<S = unknown> implements TransportModel {
     to: () => this.length,
     at: () => this.at(),
     seek: (at: number) => this.seek(Math.round(at)),
-    label: (at: number) => `Step ${Math.round(at)}`,
+    label: (at: number) => `${this.heading} ${Math.round(at)}`,
     step: 1,
   };
 
