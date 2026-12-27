@@ -6,12 +6,19 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import type { MoonGlass } from '../core/app.ts';
 import { fits, isListed, keysOf } from '../core/commands.ts';
 import { paletteOrder, used } from '../core/finding.ts';
+import { KeyChoices } from './keycaps.tsx';
 import { keepFocus, Presence } from './presence.tsx';
 
 export const mac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform);
 
 export interface PaletteProps {
   app: MoonGlass;
+  /** Show command IDs and search them after names. */
+  ids?: boolean;
+  /** Draw each key separately and distinguish alternative shortcuts. */
+  keysAs?: 'caps';
+  /** Show the run and close keys, optionally with the app's words on the left. */
+  foot?: boolean | string;
   /** The commands run from the palette lately, kept by the app (decision 0043); the palette keeps its own where not. */
   recent?: readonly string[];
   onRecent?: (recent: string[]) => void;
@@ -21,7 +28,7 @@ export interface PaletteProps {
  * The command palette: every command of the app found by a few letters and run, with its keys beside it.
  * @also quick open, command bar
  */
-export function Palette({ app, recent: given, onRecent }: PaletteProps) {
+export function Palette({ app, recent: given, onRecent, ids, keysAs, foot }: PaletteProps) {
   const [kept, setKept] = useState<readonly string[]>(given ?? []);
   const recent = given ?? kept;
   const [open, setOpen] = useState(false);
@@ -57,6 +64,7 @@ export function Palette({ app, recent: given, onRecent }: PaletteProps) {
     query,
     recent,
     fits,
+    ids,
   );
   const found = ordered.map((each) => each.command);
   const lately = ordered.filter((each) => each.recent).length;
@@ -73,6 +81,8 @@ export function Palette({ app, recent: given, onRecent }: PaletteProps) {
     requestAnimationFrame(() => app.run(id));
   };
   const onKeyDown = (event: KeyboardEvent) => {
+    // While a word is being composed (Japanese, Chinese), the keys are the word's.
+    if (event.isComposing) return;
     if (event.key === 'Escape') {
       event.preventDefault();
       shut();
@@ -90,7 +100,7 @@ export function Palette({ app, recent: given, onRecent }: PaletteProps) {
     <Presence show={open} kind="fade">
       <div class="mg-scrim" onPointerDown={(event) => event.target === event.currentTarget && shut()} onMouseDown={keepFocus}>
         <Presence show={open} kind="pop">
-          <div class="mg-palette" role="dialog" aria-modal="true" aria-label="Commands">
+          <div class="mg-palette" data-ids={ids || undefined} role="dialog" aria-modal="true" aria-label="Commands">
             <input
               spellcheck={false}
               ref={field}
@@ -108,21 +118,29 @@ export function Palette({ app, recent: given, onRecent }: PaletteProps) {
               onKeyDown={onKeyDown}
             />
             <ul class="mg-palette-list" id="mg-palette-list" role="listbox">
-              {found.map((one, index) => [
-                !query.trim() && lately > 0 && (index === 0 || index === lately) && (
-                  <li key={`heading-${index}`} role="presentation" class="mg-palette-heading">
-                    {index === 0 ? 'Recently used' : 'Every command'}
-                  </li>
-                ),
-                <li key={one.id} id={`cmd-${one.id}`} role="option" aria-selected={index === chosen} data-recent={!query.trim() && index < lately ? 'true' : undefined} onPointerMove={() => index !== chosen && setAt(index)} onClick={() => run(one.id)}>
-                  <span>{one.name}</span>
-                  {keysOf(bindings, one.id, mac).map((keys) => (
-                    <kbd key={keys}>{keys}</kbd>
-                  ))}
-                </li>,
-              ])}
+              {found.map((one, index) => {
+                const all = keysOf(bindings, one.id, mac);
+                return [
+                  !query.trim() && lately > 0 && (index === 0 || index === lately) && (
+                    <li key={`heading-${index}`} role="presentation" class="mg-palette-heading">
+                      {index === 0 ? 'Recently used' : 'Every command'}
+                    </li>
+                  ),
+                  <li key={one.id} id={`cmd-${one.id}`} role="option" aria-selected={index === chosen} data-recent={!query.trim() && index < lately ? 'true' : undefined} onPointerMove={() => index !== chosen && setAt(index)} onClick={() => run(one.id)}>
+                    <span>{one.name}</span>
+                    {ids && <span class="mg-palette-id">{one.id}</span>}
+                    {keysAs === 'caps' ? <KeyChoices all={all} /> : all.map((keys) => <kbd key={keys}>{keys}</kbd>)}
+                  </li>,
+                ];
+              })}
               {found.length === 0 && <li class="mg-palette-none">No command is called that.</li>}
             </ul>
+            {foot && (
+              <div class="mg-overlay-foot">
+                <span>{typeof foot === 'string' && foot}</span>
+                <kbd aria-label="Enter">↵</kbd>run<kbd>Esc</kbd>close
+              </div>
+            )}
           </div>
         </Presence>
       </div>

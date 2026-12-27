@@ -72,3 +72,12 @@ test('how many were found is said in a line: nothing, one, or the count', () => 
   assert.equal(foundCount(1), '1 found');
   assert.equal(foundCount(12), '12 found');
 });
+
+test('a name beats an ID alone, equal ID fits prefer recent commands and an ID distinguishes identical names', () => {
+  const list = [{ id: 'map.one', name: 'Draw' }, { id: 'map.two', name: 'Draw' }, { id: 'show', name: 'Show map' }];
+  const order = (query: string, ids?: boolean) => paletteOrder(list, query, ['map.two'], fits, ids).map(({ command }) => command.id);
+  assert.deepEqual(order('map'), ['show']);
+  assert.deepEqual(order('map', true), ['show', 'map.two', 'map.one']);
+  assert.deepEqual(order('map.one', true), ['map.one']);
+  assert.deepEqual(order('', true), order(''));
+});

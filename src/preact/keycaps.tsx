@@ -28,3 +28,18 @@ export function KeyCaps({ keys }: { keys: string }) {
     </span>
   );
 }
+
+/** Alternative keyboard shortcuts for one command, with “or” between them. */
+export function KeyChoices({ all }: { all: readonly string[] }) {
+  if (!all.length) return null;
+  return (
+    <span class="mg-keychoices">
+      {all.map((keys, at) => (
+        <Fragment key={at}>
+          {at > 0 && <span>or</span>}
+          <KeyCaps keys={keys} />
+        </Fragment>
+      ))}
+    </span>
+  );
+}

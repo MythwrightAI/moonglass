@@ -25,6 +25,39 @@ try {
   const options = () => page.evaluate(() => [...document.querySelectorAll('.mg-palette:not([data-presence="leaving"]) .mg-palette-list li')].map((one) => (one.getAttribute('role') === 'presentation' ? `[${one.textContent}]` : one.querySelector('span')?.textContent)));
   const toast = () => page.evaluate(() => [...document.querySelectorAll('.mg-toast-text')].map((one) => one.textContent).at(-1) ?? null);
 
+  // The same words can name two different actions.
+  await page.evaluate(() => {
+    const button = document.createElement('button');
+    button.id = 'origin';
+    document.body.append(button);
+    button.focus();
+    for (const id of ['sample.one', 'sample.two']) {
+      window.moonglassDemo.app.commands.add({ id, name: 'Draw', run: () => { button.textContent = id; } });
+    }
+  });
+  await page.keyboard.press('Control+k');
+  await page.waitForSelector('.mg-palette-field:focus');
+  const zoom = page.locator('[id="cmd-nav.zoom-out"]');
+  const heard = await zoom.ariaSnapshot();
+  said(await zoom.locator('.mg-keycap').count() === 3 && /Ctrl - or -/.test(heard), `alternative shortcuts are seen and heard separately (${heard.split('\n')[0]})`);
+  said((await page.locator('.mg-overlay-foot').allTextContents()).join('') === 'Find by name or ID↵runEscclose', 'the palette explains how to find, run and close');
+  await page.keyboard.press('Escape');
+  await page.waitForSelector('.mg-palette', { state: 'detached' });
+  said(await page.locator('#origin:focus').count() === 1, 'Escape returns focus to the opener');
+  await page.keyboard.press('Control+k');
+  await page.waitForSelector('.mg-palette-field:focus');
+  await page.keyboard.type('sample.two');
+  const selected = await page.locator('.mg-palette-list [aria-selected=true] .mg-palette-id').allTextContents();
+  said((await options()).join() === 'Draw' && selected.join() === 'sample.two', 'a command is found by its ID alone');
+  const composing = await page.locator('.mg-palette-field').evaluate((input) => ['ArrowDown', 'Escape', 'Enter'].every((key) => input.dispatchEvent(new KeyboardEvent('keydown', { key, isComposing: true, bubbles: true, cancelable: true }))));
+  said(composing && await page.locator('.mg-palette-field:focus').count() === 1, 'Enter, Esc and the arrows while composing leave the palette as it is');
+  await page.keyboard.press('Enter');
+  await page.waitForFunction(() => document.getElementById('origin').textContent === 'sample.two', null, { timeout: 3000 });
+  said(await page.locator('#origin:focus').count() === 1, 'Enter runs the matching command and returns focus');
+  await page.reload();
+  await waitForBadge(page, '.line-badge');
+  await page.evaluate(() => document.activeElement?.blur());
+
   // A command run from the palette comes first next time, and first among equal fits.
   await page.keyboard.press('Control+k');
   await page.waitForSelector('.mg-palette-field');
@@ -92,6 +125,12 @@ try {
   said(kept === 'mg-palette-field', `a view opened just before the palette leaves the keyboard in the palette (${kept})`);
 
   said((await unreachable(page)).length === 0, `every command of the demo has a key or the palette (${(await unreachable(page)).join(', ') || 'none left'})`);
+  await page.goto(`${address}/starter/`);
+  await page.waitForSelector('.mg-topbar');
+  await page.keyboard.press('Control+k');
+  await page.waitForSelector('.mg-palette-field:focus');
+  const plain = await page.locator('.mg-palette-list li > kbd').allTextContents();
+  said(plain.includes('Alt+1') && await page.locator('.mg-palette-id, .mg-overlay-foot, .mg-palette .mg-keychoices').count() === 0, 'the starter keeps plain shortcuts and the original list');
   said(errors.length === 0, `no page errors (${errors.join('; ') || 'none'})`);
 } finally {
   await browser.close();

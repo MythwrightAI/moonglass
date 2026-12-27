@@ -8,6 +8,10 @@
     height: max(44px, calc(var(--mg-outline-height, 28px) * var(--mg-tall)));
   }
 
+  .mg-palette[data-ids] li[role="option"] {
+    min-height: max(44px, calc(var(--mg-palette-line-least, 0px) * var(--mg-tall)));
+  }
+
   .mg-menu-item {
     height: max(44px, calc(28px * var(--mg-tall)));
   }

@@ -827,7 +827,7 @@ function Shell() {
       <DemoMenu app={app} panel={linePanel} built={() => line.built()} />
       {petals && <Backdrop scene={PETALS} frames={app.frames} tokens={app.tokens} />}
       <BackdropControls app={app} turnOn={(what) => (what === 'backdrop' ? setPetals(true) : app.setMotion('on'))} />
-      <Palette app={app} />
+      <Palette app={app} ids keysAs="caps" foot="Find by name or ID" />
       <SearchEverything app={app} today={new URLSearchParams(location.search).get('today') ?? '2026-12-13'} />
       <ShortcutsSheet app={app} />
       <NewOrderDialog app={app} open={ordering} setOpen={setOrdering} />

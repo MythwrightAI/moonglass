@@ -292,7 +292,7 @@ export type { GraphDeep, GraphDeepHandle, GraphDeepView, GraphLink, GraphNode, G
 export { headGroups, sharesOf } from '../core/figures.ts';
 export type { HeadGroup } from '../core/figures.ts';
 export { Board, FoundWords } from './board.tsx';
-export { KeyCaps } from './keycaps.tsx';
+export { KeyCaps, KeyChoices } from './keycaps.tsx';
 export { capsOf, isListed, UNLISTED } from '../core/commands.ts';
 export type { BoardProps } from './board.tsx';
 export { beforeOf, boardStep, CARD_GAP, CARD_HEIGHT, columnLetter, columnOf, countSaid, foundPieces, matches, moveKey, waitingOn } from '../core/board.ts';

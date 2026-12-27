@@ -4,6 +4,12 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.368.0 (2026-12-26)
+
+- **Command palette** (moonglass-303). Apps can show and search command IDs, draw shortcuts with
+  `KeyChoices` and add a footer with the run and close keys. While text is being composed, Enter, Esc
+  and the arrows now belong to the text in every app, and the palette stays open.
+
 ## 0.367.0 (2026-12-26)
 
 - **Playback** (moonglass-345). In narrow panels the timeline keeps at least 80 px. The whole length gives way first, then the speeds fold into a button and finally the current place hides.

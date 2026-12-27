@@ -1,0 +1,12 @@
+{
+  "version": "0.368.0",
+  "changes": [
+    {
+      "id": "palette-composition",
+      "kind": "means",
+      "says": "Enter, Esc and the arrows during text composition leave the command palette as it is. Press Enter after accepting the text to run the command.",
+      "decide": "Check any custom key handlers around the palette for the same composition guard.",
+      "typescript": { "find": { "whole": true } }
+    }
+  ]
+}

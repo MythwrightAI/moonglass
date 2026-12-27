@@ -598,6 +598,9 @@ app.searches.add({
 <SearchEverything app={app} />
 ```
 
+- Add `ids` to show and search command IDs. A name match comes before a match by ID alone.
+  Use `keysAs="caps"` for separate keys and `foot` for the run and close hints. Give `foot` a string
+  to add words on the left. Enter waits for text composition to finish.
 - The palette: commands run from it lately first, under Recently used; of equal fits, the one used more lately.
 - Ctrl+Shift+F: words, "phrases" and `key:value` filters (a value of two words with a dash, a date as `2026-12-01` or
   `today`); chips for the filters, keys and values offered as typed (Tab takes one), a sentence for one that cannot be;
@@ -1180,6 +1183,7 @@ Lines bare until pointed at, as Mythwright's start screen's (decision 0140, gap 
 
 - A bare line: no ground or edge, 32 px tall at least, 10 px in, its name cut where long; the panel's ground with the
   line's edge as it is pointed at, the strong line's edge with the keyboard.
+- `<KeyChoices all={["Ctrl+Shift+P", "F1"]} />` draws each binding with `KeyCaps` and puts “or” between them.
 - `KeyCaps`: a cap a key on the raised ground at 11.5 px, a thin `+` between the keys of a press, the presses of a
   sequence (`G I`) apart, heard as words; `capsOf` reads them.
 

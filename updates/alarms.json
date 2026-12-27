@@ -1,6 +1,10 @@
 {
   "since": "8843f56",
   "options": {
+    "src/core/finding#paletteOrder.ids": "as before",
+    "src/preact/palette#PaletteProps.ids": "as before",
+    "src/preact/palette#PaletteProps.keysAs": "as before",
+    "src/preact/palette#PaletteProps.foot": "as before",
     "src/preact/transport#TransportBar.duration": "as before",
     "src/core/narrow#narrowed.moves": "as before",
     "src/preact/edge#Edge.moved": "as before",

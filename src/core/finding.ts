@@ -13,8 +13,9 @@ export function used(recent: readonly string[], id: string, most = 8): string[] 
 /**
  * The palette's commands in order: with nothing typed, those used lately first and then the rest as registered;
  * with words typed, those they fit, the better fit first, one used lately before another that fits as well.
+ * When IDs are offered, a match by ID alone follows every name match.
  */
-export function paletteOrder<T extends { id: string; name: string }>(commands: readonly T[], query: string, recent: readonly string[], fits: (name: string, query: string) => number): { command: T; recent: boolean }[] {
+export function paletteOrder<T extends { id: string; name: string }>(commands: readonly T[], query: string, recent: readonly string[], fits: (name: string, query: string) => number, ids = false): { command: T; recent: boolean }[] {
   const rank = (id: string) => {
     const at = recent.indexOf(id);
     return at < 0 ? Infinity : at;
@@ -24,9 +25,13 @@ export function paletteOrder<T extends { id: string; name: string }>(commands: r
     return [...lately.map((command) => ({ command, recent: true })), ...commands.filter((one) => rank(one.id) === Infinity).map((command) => ({ command, recent: false }))];
   }
   return commands
-    .map((command) => ({ command, score: fits(command.name, query) }))
+    .map((command) => {
+      const name = fits(command.name, query);
+      const byId = ids && name < 0;
+      return { command, byId, score: byId ? fits(command.id, query) : name };
+    })
     .filter((each) => each.score >= 0)
-    .sort((a, b) => a.score - b.score || rank(a.command.id) - rank(b.command.id))
+    .sort((a, b) => Number(a.byId) - Number(b.byId) || a.score - b.score || rank(a.command.id) - rank(b.command.id))
     .map(({ command }) => ({ command, recent: rank(command.id) < Infinity }));
 }
 

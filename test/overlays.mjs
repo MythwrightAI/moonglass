@@ -101,6 +101,54 @@ try {
   await steady('.mg-toast');
   at = { toast: await box('.mg-toast') };
   said(near(at.toast.width, 380) && at.toast.padding === '9px 12px' && near(at.toast.right, W - 40) && near(at.toast.bottom, H - 60), `a toast is ${at.toast.width} px wide, ${at.toast.padding} in, ${(W - at.toast.right).toFixed(0)} px from the right and ${(H - at.toast.bottom).toFixed(0)} from the foot`);
+  for (const light of [false, true]) {
+    await palette(light ? 'Theme: light' : 'Theme: dark');
+    await page.waitForFunction((light) => document.documentElement.hasAttribute('data-light') === light, light);
+    for (const width of [1280, 390]) {
+      await page.setViewportSize({ width, height: 840 });
+      await page.keyboard.press('Control+k');
+      await page.waitForSelector('.mg-palette-field:focus');
+      await steady('.mg-palette');
+      await page.keyboard.type('Zoom');
+      const row = '.mg-palette-list [role=option]';
+      const line = await box(row);
+      const name = await box(row + ' > span');
+      const id = await box('.mg-palette-id');
+      const cap = await box('.mg-palette-list .mg-keycap');
+      const foot = await box('.mg-overlay-foot');
+      const list = await box('.mg-palette-list');
+      const details = await page.locator(row).first().evaluate((el) => ({
+        surface: getComputedStyle(el.closest('.mg-palette')).backgroundColor,
+        ink: getComputedStyle(el.nextElementSibling).color, selected: getComputedStyle(el).backgroundColor,
+        gap: getComputedStyle(el).columnGap, radius: getComputedStyle(el).borderRadius,
+        max: getComputedStyle(el.parentElement).maxHeight, overflow: el.scrollWidth - el.clientWidth,
+      }));
+      const where = `${width} px, ${light ? 'light' : 'dark'}`;
+      said(details.selected !== details.surface && details.ink === (light ? 'rgb(22, 22, 22)' : 'rgb(233, 233, 233)') && details.selected === (light ? 'rgb(233, 233, 233)' : 'rgb(27, 27, 27)'), `${where} names at rest and the marked row use the look's colours`);
+      said(details.max === '436.8px' && list.padding === '6px' && details.gap === '10px' && details.radius === '8px' && !details.overflow, `${where} list and row measures ${JSON.stringify(details)}`);
+      said(id && (width > 760 ? near(line.height, 36) && near(id.left - name.right, 10) : line.height >= 44 && near(id.left, name.left) && id.top > name.bottom), `${where} ID beside or below the name, row ${line.height} px`);
+      const choices = await box('.mg-palette-list .mg-keychoices');
+      const hint = await box('.mg-overlay-foot kbd');
+      said(id?.size === '11.5px' && cap?.size === '11.5px' && hint?.size === '11px' && near(choices?.right, line.right - 10), `${where} dense type follows the demo setting and shortcuts reach the right inset`);
+      said(cap && near(cap.height, 20, 1) && foot?.padding === '8px 14px' && foot.size === '12px' && near(foot.top, list.bottom), `${where} caps and footer fit`);
+      await page.keyboard.press('Escape');
+      await page.waitForSelector('.mg-palette', { state: 'detached' });
+    }
+  }
+  const touch = await browser.newPage({ viewport: { width: 1280, height: 840 }, hasTouch: true });
+  await touch.goto(`${address}/?still&tier=full`);
+  await waitForBadge(touch, '.line-badge');
+  await touch.evaluate(() => window.moonglassDemo.app.tokens.apply({ 'least-words': 12 }));
+  await touch.keyboard.press('Control+k');
+  await touch.waitForSelector('.mg-palette-field:focus');
+  const finger = await touch.locator('.mg-palette-list [role=option]').first().evaluate((row) => {
+    const id = row.querySelector('.mg-palette-id');
+    return row.offsetHeight >= 44 && id?.getBoundingClientRect().top >= row.firstElementChild.getBoundingClientRect().bottom;
+  });
+  said(finger, 'a finger gets two lines and at least 44 px even on a wide screen');
+  const sizes = await touch.locator('.mg-palette-id, .mg-keycap, .mg-keycaps-plus, .mg-overlay-foot kbd').evaluateAll((all) => all.map((one) => parseFloat(getComputedStyle(one).fontSize)));
+  said(Math.min(...sizes) === 12, 'IDs, caps, separators and footer keys respect the default 12 px minimum');
+  await touch.close();
   said((await unreachable(page)).length === 0, `every command of the demo has a key or the palette (${(await unreachable(page)).join(', ') || 'none left'})`);
   said(errors.length === 0, `no page errors (${errors.join('; ') || 'none'})`);
 } catch (error) {
