@@ -86,7 +86,7 @@ function AskForm({ source, app }: { source: TableSource; app: MoonGlass }) {
         app.toasts.add('Sent');
       }}
     >
-      <TitleField label="The form's title" value={title} onDone={(words) => (words.length > 60 ? 'A title is at most 60 letters: say it shorter.' : void setTitle(words))} />
+      <TitleField thing="ask-form" label="The form's title" value={title} onDone={(words) => (words.length > 60 ? 'A title is at most 60 letters: say it shorter.' : void setTitle(words))} />
       <Field look="form" label="What is checked" required help="One thing, as it is written on the line's sheet." problem={problem}>
         <input spellcheck={false} class="mg-input" value={what} onInput={(event) => (setWhat(event.currentTarget.value), setProblem(null))} />
       </Field>

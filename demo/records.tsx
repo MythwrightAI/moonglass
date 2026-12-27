@@ -88,7 +88,7 @@ function Records({ app }: { app: MoonGlass }) {
         {shown ? (
           <>
             <h2 class="demo-records-title">{shown.name}</h2>
-            <Inspector today="2026-12-14" look="details" parts={[{ title: 'Fields', fields }, { title: 'Stamps', fields: stamps }]} onChange={write} />
+            <Inspector thing={`part-${open}`} today="2026-12-14" look="details" parts={[{ title: 'Fields', fields }, { title: 'Stamps', fields: stamps }]} onChange={write} />
           </>
         ) : (
           <p class="demo-records-none">Open a part to see its details.</p>

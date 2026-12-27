@@ -101,6 +101,8 @@ export function ParametersView({ player }: { player: SimPlayer }) {
   return (
     <div class="sim-params" data-sim-params>
       <Inspector
+        // One run is shown: another writer of it leaves what is typed, and a run begun again writes its values in.
+        thing="run"
         parts={[
           { title: 'Parameters', fields: params.map((one) => fieldOf(one, player.run.params[one.name] ?? one.default)) },
           {

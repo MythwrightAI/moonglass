@@ -279,7 +279,7 @@ function Design({ app }: { app: MoonGlass }) {
               ]}
               onInsert={insert}
             />
-            <Inspector title={page ? page.name : card ? card.name : chosen ? (onBoard(chosen)?.name ?? '') : 'Nothing selected'} parts={parts} onChange={write} onReset={(id) => id === 'fill' && setThings((was) => was.map((one) => (one.id === card?.id ? { ...one, fill: undefined } : one)))} empty="Select a box on a frame to see and change it here." />
+            <Inspector thing={chosen ?? 'nothing'} title={page ? page.name : card ? card.name : chosen ? (onBoard(chosen)?.name ?? '') : 'Nothing selected'} parts={parts} onChange={write} onReset={(id) => id === 'fill' && setThings((was) => was.map((one) => (one.id === card?.id ? { ...one, fill: undefined } : one)))} empty="Select a box on a frame to see and change it here." />
           </>
         }
       >

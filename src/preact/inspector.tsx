@@ -23,6 +23,10 @@
 // whatever is answered first (moonglass-382); any other value is written in. A box with nothing typed since comes to say what
 // the app holds once every change is answered and the newest has come, a choice as soon as the newest has.
 //
+// An app that says which thing these details are of (`thing`, moonglass-384) has letters typed here kept when somebody else
+// writes the field: a line under the box says what they wrote, Enter or leaving keeps one's own, Esc takes theirs. Another
+// `thing` takes nothing over: every field begins anew. Without it, their value is written in over the letters.
+//
 // A text of many lines (`kind: 'lines'`, moonglass-244) stands whole, its box as tall as its words: Enter begins a line, and it is
 // written as it is left, or by Ctrl+Enter.
 //
@@ -33,7 +37,9 @@ import { useTextChange } from './textchange.ts';
 import type { ComponentChildren } from 'preact';
 import { useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { dateInWords, type ReaderClock } from '../core/moments.ts';
-import { useSentText } from './savedtext.ts';
+import { useKeptEsc, useSentText } from './savedtext.ts';
+import { theirsSaid } from '../core/textchange.ts';
+import { mac } from './palette.tsx';
 import { tooltip } from '../core/tooltip.ts';
 import { ask } from '../core/cells.ts';
 import { readColour } from '../core/field.ts';
@@ -101,6 +107,11 @@ export interface InspectPart {
 type Answer = string | null | void;
 
 export interface InspectorProps {
+  /**
+   * Which thing these are the details of, an id. With it, somebody else's change leaves typed letters and the box says so,
+   * and another thing takes nothing over (moonglass-384). Left out, their value is written in over the letters.
+   */
+  thing?: string;
   /** What is chosen: its name, "2 selected", "Nothing selected"; a details list has none. */
   title?: ComponentChildren;
   /** The design canvas's inspector (the usual), or a record's properties as Mythwright's details list. */
@@ -123,7 +134,10 @@ export interface InspectorProps {
 
 let made = 0;
 
-type FieldProps = { field: Entry; /** What the whole list says now: another thing opened, or a value changed, makes it another. */ about: string; writes: boolean; today?: string; onChange: InspectorProps['onChange']; onReset?: InspectorProps['onReset']; offersOf: (field: InspectField) => string | undefined; details: boolean };
+const TYPED = 'input, textarea, select';
+const STOPS = `${TYPED}, button:not([tabindex="-1"]), [tabindex]:not([tabindex="-1"])`;
+
+type FieldProps = { field: Entry; /** What the whole list says now: another thing opened, or a value changed, makes it another. */ about: string; writes: boolean; today?: string; onChange: InspectorProps['onChange']; onReset?: InspectorProps['onReset']; offersOf: (field: InspectField) => string | undefined; details: boolean; /** The thing these are of, and whether it is still the one shown: a box taken away sends nothing. */ thing?: string; alive: () => boolean };
 
 function Field(props: FieldProps) {
   const { field, writes, about } = props;
@@ -138,6 +152,7 @@ function Field(props: FieldProps) {
   if (field.kind !== 'tags' && field.kind !== 'switch') return <Words {...props} field={field} />;
   const closed = !writes || field.fixed;
   const answer = async (write: () => Answer | Promise<Answer>) => {
+    if (!props.alive()) return;
     const turn = ++request.current;
     const { why } = await ask(async () => (await write()) || undefined);
     if (turn === request.current) setWrong(why ?? null);
@@ -170,7 +185,7 @@ function dateLabel(field: InspectField) {
   return dateInWords(field.value, field.hours);
 }
 
-function Words({ field, writes, today, onChange, onReset, offersOf, details }: FieldProps & { field: InspectField }) {
+function Words({ field, writes, today, onChange, onReset, offersOf, details, thing, alive }: FieldProps & { field: InspectField }) {
   const [text, setText] = useState(field.value);
   const lines = useTextChange<HTMLTextAreaElement>(text);
   const holder = useRef<HTMLSpanElement>(null);
@@ -193,19 +208,33 @@ function Words({ field, writes, today, onChange, onReset, offersOf, details }: F
     giveDay({ value });
   };
   const sent = useSentText(field.value, says, field.kind === 'choice');
-  // What the app says it is now, written in as it changes where it is somebody else's.
+  // What the app says it is now, written in as it changes where it is somebody else's and nothing is typed, or no thing
+  // is said.
   useLayoutEffect(() => {
     if (heard.current === field.value) return;
+    const before = heard.current;
     heard.current = field.value;
-    const news = sent.hear(field.value);
+    const news = thing === undefined ? sent.hear(field.value) : sent.meet(before, field.value);
     if (news.write !== null) write(news.write);
+    // A day's box is told what the app holds even where its words stay: they are compared with it as it is left.
+    else if (thing !== undefined && !news.own && field.kind === 'date') giveDay({ value: field.value, takenBack: { said: '\u0000', typed: '\u0000' } });
     if (!news.own) setWrong(null);
   }, [field.value]);
+  const theirs = sent.theirs();
+  const lineId = useRef('');
+  if (!lineId.current) lineId.current = `mg-theirs-${++made}`;
+  const described = theirs === null ? undefined : lineId.current;
+  // With their value said under it, Esc is the box's own, not a dialog's round it.
+  const typedIn = useRef<HTMLElement | null>(null);
+  useLayoutEffect(() => void (typedIn.current = holder.current?.querySelector(':scope > input, :scope > .mg-inspect-lines > textarea, .mg-datefield > input') ?? null));
+  useKeptEsc(typedIn, () => sent.theirs() !== null);
   const latest = sent.latest;
   const commit = async (said: string, typed = false) => {
+    if (!alive()) return;
     const last = latest();
     const next = field.kind === 'choice' ? (said === last ? null : said) : (field.kind === 'lines' ? linesWrite : fieldWrites)(said, last);
-    if (next === null) return;
+    // Saying what the app holds, the box has nothing left to tell of theirs.
+    if (next === null) return sent.agree();
     // Listed before the app is asked: its news may come before its answer.
     const answered = sent.send(next);
     const words = typed ? holder.current?.querySelector('input')?.value : undefined;
@@ -214,7 +243,7 @@ function Words({ field, writes, today, onChange, onReset, offersOf, details }: F
     const done = answered(why !== undefined);
     if (done.write !== null) write(done.write);
     // Only the newest change's answer says or clears the reason.
-    if (!done.newest) return;
+    if (!done.newest || sent.theirs() !== null) return;
     setWrong(why ?? null);
     if (why === undefined || field.kind !== 'date') return;
     // A refused day goes back: one typed to the words typed for it, one chosen to the day before.
@@ -227,7 +256,7 @@ function Words({ field, writes, today, onChange, onReset, offersOf, details }: F
     const date = dateLabel(one);
     if (one.fixed && date) return <span class="mg-inspect-said mg-date-words" {...tooltip(date)}>{date}</span>;
     if (one.fixed) return <span class={`mg-inspect-said${one.kind === 'lines' ? ' is-lines' : ''}`}>{one.value || (details ? 'Empty' : '')}</span>;
-    const set = own ? commit : (said: string) => said !== one.value && void onChange(one.id, said);
+    const set = own ? commit : (said: string) => alive() && said !== one.value && void onChange(one.id, said);
     if (tagged) return <TagSelect label={one.label} field={own ? undefined : one.id} value={own ? text : one.value} options={one.options!} none={one.placeholder} disabled={!writes} onPick={(said) => (own && setText(said), set(said))} />;
     if (one.kind === 'choice')
       return (
@@ -243,7 +272,10 @@ function Words({ field, writes, today, onChange, onReset, offersOf, details }: F
     const putBack = () => {
       setText(latest());
       setWrong(null);
+      sent.agree();
     };
+    // Leaving keeps one's own also where it says what the box held before theirs came, which the browser calls no change.
+    const left = (said: string) => sent.theirs() !== null && void commit(said);
     if (one.kind === 'lines')
       return (
         // Its height is that of the same words laid out behind it, so that it is never made short to be measured.
@@ -257,11 +289,13 @@ function Words({ field, writes, today, onChange, onReset, offersOf, details }: F
             spellcheck={false}
             onInput={(event) => setText(event.currentTarget.value)}
             onChange={(event) => commit(event.currentTarget.value)}
+            onBlur={(event) => left(event.currentTarget.value)}
+            aria-describedby={described}
             onKeyDown={(event) => {
               event.stopPropagation();
               if (event.isComposing) return;
               if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) (event.preventDefault(), commit(event.currentTarget.value));
-              if (event.key === 'Escape') putBack();
+              if (event.key === 'Escape') (theirs !== null && event.preventDefault(), putBack());
             }}
           />
         </span>
@@ -277,11 +311,13 @@ function Words({ field, writes, today, onChange, onReset, offersOf, details }: F
         spellcheck={false}
         onInput={(event) => setText(event.currentTarget.value)}
         onChange={(event) => commit(event.currentTarget.value)}
+        onBlur={(event) => left(event.currentTarget.value)}
+        aria-describedby={described}
         onKeyDown={(event) => {
           event.stopPropagation();
           // Where nothing may be written the box may show words in place of its value: they are never given to the app.
           if (event.key === 'Enter' && writes) commit(event.currentTarget.value);
-          if (event.key === 'Escape') putBack();
+          if (event.key === 'Escape') (theirs !== null && event.preventDefault(), putBack());
         }}
       />
     );
@@ -315,8 +351,13 @@ function Words({ field, writes, today, onChange, onReset, offersOf, details }: F
             />
           )}
           {day ? (
-            <span class="mg-inspect-day" onKeyDown={(event) => event.stopPropagation()}>
-              <DateField atRest={dateLabel({ ...field, value: given.value })} takenBack={given.takenBack} onTyped={(next) => void commit(next ?? '', true)} required={field.required} unavailable={field.unavailable} id={dayId.current} label={field.label} value={given.value || null} today={today} aria-invalid={wrong ? true : undefined} onProblem={setWrong} onChange={(next) => void commit(next ?? '')} />
+            <span
+              class="mg-inspect-day"
+              onKeyDown={(event) => event.stopPropagation()}
+              // Typed to be theirs, there is nothing left to tell. What else brings the box to their day, the date field says.
+              onInput={(event) => (event.target as HTMLInputElement).value === sent.theirs() && sent.agree()}
+            >
+              <DateField atRest={dateLabel({ ...field, value: given.value })} takenBack={given.takenBack} onSays={() => sent.agree()} onTyped={(next) => void commit(next ?? '', true)} required={field.required} unavailable={field.unavailable} id={dayId.current} label={field.label} value={given.value || null} today={today} aria-invalid={wrong ? true : undefined} aria-describedby={described} onProblem={setWrong} onChange={(next) => void commit(next ?? '')} />
             </span>
           ) : (
             box(field, true)
@@ -327,6 +368,12 @@ function Words({ field, writes, today, onChange, onReset, offersOf, details }: F
       {wrong && (
         <p class="mg-inspect-wrong" role="alert">
           {wrong}
+        </p>
+      )}
+      {thing !== undefined && field.kind !== 'choice' && !field.fixed && (
+        // Always there, empty until somebody else writes, so that what comes into it is read out.
+        <p id={lineId.current} class="mg-inspect-note mg-theirs" role="status">
+          {theirs === null ? '' : theirsSaid(dateLabel({ ...field, value: theirs }) ?? theirs, field.kind !== 'lines' ? 'Enter' : mac ? '⌘+Enter' : 'Ctrl+Enter')}
         </p>
       )}
       {!wrong && field.note && <p class="mg-inspect-note">{field.note}</p>}
@@ -349,9 +396,31 @@ function Words({ field, writes, today, onChange, onReset, offersOf, details }: F
  * @panel
  * @also properties, selected thing, details, side panel of a design tool
  */
-export function Inspector({ title, look = 'inspector', parts, onChange, onReset, writes = true, today, refused = null, empty, children }: InspectorProps) {
+export function Inspector({ thing, title, look = 'inspector', parts, onChange, onReset, writes = true, today, refused = null, empty, children }: InspectorProps) {
   const details = look === 'details';
   const own = useRef(`mg-inspect-${++made}`);
+  // Another thing: every field is made anew, so that nothing typed, sent or open for the last is carried over, and the
+  // keyboard stays in the same field's box, of the new thing.
+  const section = useRef<HTMLElement>(null);
+  const shown = useRef(thing);
+  const held = useRef<{ field: string; words: boolean; at: number } | null>(null);
+  if (shown.current !== thing) {
+    shown.current = thing;
+    const at = document.activeElement;
+    const field = at && section.current?.contains(at) ? at.closest<HTMLElement>('.mg-inspect-field') : null;
+    held.current = field ? { field: field.dataset.field!, words: at!.matches(TYPED), at: [...field.querySelectorAll(STOPS)].indexOf(at!) } : null;
+  }
+  useLayoutEffect(() => {
+    const was = held.current;
+    held.current = null;
+    if (!was) return;
+    const field = section.current?.querySelector(`.mg-inspect-field[data-field="${CSS.escape(was.field)}"]`);
+    const stops = field?.querySelectorAll<HTMLElement>(STOPS);
+    const to = was.words ? field?.querySelector<HTMLElement>(TYPED) : stops?.[was.at];
+    (to ?? stops?.[0])?.focus({ preventScroll: true });
+  }, [thing]);
+  const alive = () => shown.current === thing;
+  const keyed = (id: string) => (thing === undefined ? id : `${thing}\u0000${id}`);
   const lists = new Map<string, string>();
   for (const part of parts)
     for (const one of part.fields.flat())
@@ -362,7 +431,7 @@ export function Inspector({ title, look = 'inspector', parts, onChange, onReset,
   const about = JSON.stringify(parts.flatMap((part) => part.fields.flat().map((one) => ('label' in one ? [one.id, one.value] : one.id))));
   const offersOf = (one: InspectField) => (one.offers?.length ? lists.get(one.offers.join('\u0000')) : undefined);
   return (
-    <section class="mg-inspector" data-look={details ? 'details' : undefined} aria-label={details ? 'Details' : 'Inspector'}>
+    <section ref={section} class="mg-inspector" data-look={details ? 'details' : undefined} aria-label={details ? 'Details' : 'Inspector'}>
       {[...lists].map(([key, id]) => (
         <datalist key={id} id={id}>
           {key.split('\u0000').map((offer) => (
@@ -389,11 +458,11 @@ export function Inspector({ title, look = 'inspector', parts, onChange, onReset,
                   {one.line}
                 </p>
               ) : 'id' in one ? (
-                <Field key={one.id} field={one} about={about} writes={writes} today={today} onChange={onChange} onReset={onReset} offersOf={offersOf} details={details} />
+                <Field key={keyed(one.id)} thing={thing} alive={alive} field={one} about={about} writes={writes} today={today} onChange={onChange} onReset={onReset} offersOf={offersOf} details={details} />
               ) : (
                 <div key={`${one[0].id}+${one[1].id}`} class="mg-inspect-pair">
                   {one.map((each) => (
-                    <Field key={each.id} field={each} about={about} writes={writes} today={today} onChange={onChange} onReset={onReset} offersOf={offersOf} details={details} />
+                    <Field key={keyed(each.id)} thing={thing} alive={alive} field={each} about={about} writes={writes} today={today} onChange={onChange} onReset={onReset} offersOf={offersOf} details={details} />
                   ))}
                 </div>
               ),

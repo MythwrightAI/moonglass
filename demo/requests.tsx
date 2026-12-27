@@ -19,7 +19,7 @@ function Requests({ app }: { app: MoonGlass }) {
   const [id, setId] = useState('42');
   const [accept, setAccept] = useState('application/json');
   return (
-    <PageHead look="compact" label="Requests" title={<TitleField value={name} label="The page's name" size="place" onDone={(next) => (next.length > 40 ? 'A name is at most 40 characters.' : void setName(next))} />} icon={<Glyph name="link" />} said="3 routes">
+    <PageHead look="compact" label="Requests" title={<TitleField thing="requests" value={name} label="The page's name" size="place" onDone={(next) => (next.length > 40 ? 'A name is at most 40 characters.' : void setName(next))} />} icon={<Glyph name="link" />} said="3 routes">
       <div class="demo-requests">
         <ul class="demo-requests-routes" aria-label="Routes">
           {ROUTES.map((one) => (

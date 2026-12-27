@@ -67,6 +67,7 @@ function OrderTable({ app }: { app: MoonGlass }) {
       {shown && (
         <aside class="demo-ordertable-side" aria-label="The order opened">
           <Inspector
+            thing={`order-${open}`}
             look="details"
             parts={[
               {

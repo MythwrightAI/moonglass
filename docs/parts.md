@@ -1204,6 +1204,14 @@ outlines, from the palette.
   `added.tags`, what it holds itself being those of the last draw.
 - `PillBox` keeps one let go as an option, unticked, to be chosen again; a sentence the app answers is said under it
   and the change put back.
+- Where one `PillBox` or `TagBox` stands for one thing after another, give it `key={thing.id}` (moonglass-384): without it, what
+  was chosen or typed for one can be shown in the next, and written into it. So too a `DateField`, a `NumberBox` and an
+  `OptionsList` used alone.
+- `<Inspector thing={id} …>` and `<TitleField thing={id} …>` say which thing they show (decision 0217). Letters typed then stay
+  when somebody else changes the field, and a line under the box says what they wrote: Enter or leaving keeps one's own, Esc
+  takes theirs. Another `thing` takes nothing over. Without it their value is written in over the letters.
+- Letters not yet left are dropped when the app itself opens another thing, as by a key. To have them saved first, leave
+  the box before changing `thing`: `(document.activeElement as HTMLElement).blur()`.
 
 `test/pillbox.test.ts`, `test/columns.mjs` with the shot `pill-box`. The demo's Columns, from the palette.
 

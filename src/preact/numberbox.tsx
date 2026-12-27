@@ -33,7 +33,8 @@ export interface NumberBoxProps extends NumberLimits {
 }
 
 /**
- * A number in a box held to its limits: typed, or a step up and down by the arrows or its − and +.
+ * A number in a box held to its limits: typed, or a step up and down by the arrows or its − and +. Used for one thing
+ * after another in one place, it takes a `key` of the thing.
  * @also number field, number box with limits, stepper, spin box, how many, quantity, amount, set a temperature, least and most
  * @not a slider: that is `ImmediateView`'s.
  */
