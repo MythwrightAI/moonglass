@@ -596,7 +596,8 @@ let go by hand: letters kept on one line, many lines and a day in every order, r
 an undo still shown, a colour dragged; and the same in a title, an option's About, a day, a number, a written colour, tags,
 a list chosen in order and a table's cell, moonglass-383),
 `node test/lateanswer.mjs` (a cell's or a new row's save answered late: the keyboard left in the box gone to, outside the
-table or in a line under a row, the next cell chosen; the table's again where it had it still or nobody did; moonglass-388),
+table or in a line under a row, the next cell chosen; the table's again where it had it still or nobody did; a new row
+asked for from a dialog that closes written in; moonglass-388),
 `node test/codeproblems.mjs` (what is wrong marked on lines of code, gone to by F8; the shot `code-problems`),
 `node test/plotlimits.mjs` (a chart's limits behind its series at their values; the shot `plot-limits`),
 `node test/asked.mjs` (the line being run marked in code, a name and "are you sure?" asked in a line of code, its Remove plain at rest and in the error ink pointed at or with

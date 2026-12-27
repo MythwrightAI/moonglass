@@ -35,7 +35,7 @@ import type { Cell, Field, Room, Row } from '../core/windowed.ts';
 import { useBands } from './tablebands.tsx';
 import { columnWidths, firstWhole, layWidths, scrollIn, spaced, stripesOf, widened, windowIn } from '../core/windowed.ts';
 import { CellEdit, initialText } from './celledit.tsx';
-import { useCellKeys } from './cellwaiting.ts';
+import { useCellKeys, useWantedRow } from './cellwaiting.ts';
 import { Glyph } from './glyphs.tsx';
 import { IconButton, openMenuOf } from './head.tsx';
 import { heldAt, heldClass, heldStyle } from './heldcells.ts';
@@ -609,15 +609,14 @@ export function TableView(props: TableViewProps) {
     addRow();
   };
   // Asked for a new row, by the foot or by the app (moonglass-225): begun once what stands over it is known and nothing is
-  // being saved, so one asked for while the rows still come opens under them. `wanted` is what had the keyboard then.
-  const [wanted, setWanted] = useState<Element | null>(null);
+  // being saved, so one asked for while the rows still come opens under them.
+  const { wanted, setWanted, mayWrite } = useWantedRow(cellKeys.mayTake);
   const addRow = (): boolean => {
     if (!source.add || shows.shows === 'failed' || firstEditable(fields) === null) return false;
     const now = edit.current;
     if (now && now.row === newRow) return (box.current?.querySelector<HTMLElement>('.mg-cell-input')?.focus(), true);
-    const from = document.activeElement ?? document.body;
     if (now) void save('stay');
-    setWanted(from);
+    setWanted(true);
     return true;
   };
   const adder = useRef(addRow);
@@ -626,14 +625,14 @@ export function TableView(props: TableViewProps) {
   useEffect(() => {
     if (!wanted || busy) return;
     // It could not be read, or the row asked for is the one being written: nothing is left to open later.
-    if (shows.shows === 'failed' || editing?.row === newRow) return setWanted(null);
+    if (shows.shows === 'failed' || editing?.row === newRow) return setWanted(false);
     if (editing || !known) return;
     if (!adds) return setFootAdding(true);
-    setWanted(null);
+    setWanted(false);
     // A cell just left that was refused still says why.
     const why = said;
     // Gone on to another box since it was asked for: the row is chosen and not written in.
-    const take = cellKeys.mayTake() || document.activeElement === wanted;
+    const take = mayWrite();
     const first = take ? firstWritten(fields) : null;
     if (first === null) (choose(newRow, firstEditable(fields) ?? 0), take && focusTable());
     else begin(newRow, first);

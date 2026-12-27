@@ -4,7 +4,7 @@
 // button the app draws in it keeps its keys, and the app its shortcuts. Esc drops what waits and holds no more for that
 // save; a press on the table and the keyboard going elsewhere drop what waits.
 import type { RefObject } from 'preact';
-import { useLayoutEffect, useRef, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { tableAction } from '../core/cells.ts';
 import { pressOf, type Binding } from '../core/commands.ts';
 import { mac } from './palette.tsx';
@@ -41,6 +41,18 @@ function typeInto(input: HTMLInputElement, key: string): boolean {
 function plain(event: KeyboardEvent): boolean {
   if ((event.ctrlKey || event.altKey || event.metaKey) && !event.getModifierState('AltGraph')) return false;
   return event.key.length === 1 || /^(Backspace|Delete|ArrowLeft|ArrowRight|Home|End)$/.test(event.key);
+}
+
+/**
+ * A new row asked of a table and not yet begun (moonglass-388). It may be written in where the table may take the
+ * keyboard, or where the keyboard is still where it was as the asking was first looked at: not as it was asked, for a
+ * dialog whose button asks and closes it has given the keyboard back only by then.
+ */
+export function useWantedRow(mayTake: () => boolean) {
+  const [wanted, setWanted] = useState(false);
+  const had = useRef<Element | null>(null);
+  useEffect(() => void (had.current = wanted ? (had.current ?? document.activeElement) : null), [wanted]);
+  return { wanted, setWanted, mayWrite: () => mayTake() || document.activeElement === had.current };
 }
 
 export function useCellKeys(keys: CellKeys) {
