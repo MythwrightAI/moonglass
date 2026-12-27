@@ -4,8 +4,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { offersFound } from '../src/core/offers.ts';
-import { ADD_GROUP, filterable, filterOffers, freshRule, groupClauses, groupOf, groupSaidOnly, offeredField, partSaid, ruleOn, sortOffers, STOP_SORTING, valueFor, waysOf, withoutPart, withPart } from '../src/core/viewpick.ts';
-import type { Filter, Op } from '../src/core/views.ts';
+import { ADD_GROUP, filterable, filterOffers, freshRule, groupClauses, groupOf, groupSaidOnly, offeredField, partSaid, ruleKept, ruleOn, sortOffers, STOP_SORTING, valueFor, waysOf, withoutPart, withPart } from '../src/core/viewpick.ts';
+import type { Filter, Op, Rule } from '../src/core/views.ts';
 import { keeps, matchesFilter, OPS, viewedSource } from '../src/core/views.ts';
 import type { Field } from '../src/core/windowed.ts';
 
@@ -171,4 +171,38 @@ test('every way offered of a kind of column tells its rows apart', () => {
       assert.ok(kept > 0 && kept < all.length, `${kind} ${way.id}: ${kept} of ${all.length}`);
     }
   }
+});
+
+import { queryOf } from '../src/core/pagedview.ts';
+import { sortRows } from '../src/core/views.ts';
+import { dayRange, resolvedFilter } from '../src/core/filterdays.ts';
+
+test('a choice can include or exclude several values without changing a saved single value', () => {
+  const rule = { field: 'stage', op: 'is' as const, value: 'paid', also: ['sent'] };
+  assert.equal(waysOf(FIELDS[1])[0]?.many, true);
+  assert.equal(keeps('sent', rule), true);
+  assert.equal(keeps('sent', { ...rule, op: 'is not' }), false);
+  assert.equal(keeps('sent', { ...rule, also: [] }), false);
+  assert.equal(partSaid(rule, FIELDS), 'Stage is paid, sent');
+});
+
+test('calendar words include their last day and clamp a shorter month', () => {
+  assert.deepEqual(dayRange('Past week', '2026-12-01'), ['2026-11-25', '2026-12-01']);
+  assert.deepEqual(dayRange('Past month', '2026-03-31'), ['2026-03-01', '2026-03-31']);
+  assert.deepEqual(dayRange('Next week', '2026-12-06'), ['2026-12-07', '2026-12-13']);
+});
+
+test('a day in words keeps a moment of its last day, and further choices go with is and is not alone', () => {
+  const at = '2026-12-27T21:30:00Z';
+  const held = (op: Rule['op'], day: 'Today' | 'Past week' | 'Yesterday') => matchesFilter({ due: at }, resolvedFilter({ join: 'all', rules: [{ field: 'due', op, day }] }, '2026-12-27'));
+  assert.deepEqual([held('is', 'Today'), held('is', 'Past week'), held('≤', 'Today'), held('is', 'Yesterday'), held('>', 'Yesterday')], [true, true, true, false, true]);
+  assert.deepEqual([held('is not', 'Today'), held('>', 'Today')], [false, false]);
+  assert.deepEqual(ruleKept({ field: 'stage', op: 'contains', value: 'paid', also: ['sent'] }), { field: 'stage', op: 'contains', value: 'paid' });
+});
+
+test('all sorts reach the server and equal rows stay in source order after both sorts', () => {
+  const sorts = [{ field: 'stage', dir: 'up' }, { field: 'total', dir: 'down' }] as const;
+  const rows = [1, 4, 4].map((total, i) => ({ row: { stage: 'paid', total }, i }));
+  assert.deepEqual(sortRows(rows, sorts).map(one => one.i), [1, 2, 0]);
+  assert.deepEqual(queryOf({ id: 'a', name: 'All', shared: false, sorts }).sorts, sorts);
 });

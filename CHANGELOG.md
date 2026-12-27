@@ -4,6 +4,11 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.380.0 (2026-12-27)
+
+- A table's filter takes several choices, words such as This week and exact dates. What is typed applies after a pause or on
+  leaving. A press on any rule's chip opens it. `sortsMany` on `TableViews` offers several sorts in order (moonglass-306).
+
 ## 0.379.1 (2026-12-27)
 
 - A diagram made smaller to fit its column is drawn at that size, and no longer drawn whole and then shrunk, so that its

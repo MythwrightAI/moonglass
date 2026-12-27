@@ -44,11 +44,15 @@ import { Glide } from './glide.tsx';
 import { Glyph } from './glyphs.tsx';
 import { FindWords, IconButton, openMenuOf, ViewTabs, ViewTools } from './head.tsx';
 import type { FilterAsked } from './viewpick.tsx';
+import { resolvedFilter } from '../core/filterdays.ts';
+import { SortLines } from './sortlines.tsx';
 import { FilterPick, SortPick } from './viewpick.tsx';
 
 import { optionsOf, SizeButton } from './pager.tsx';
 import type { PageView } from './pager.tsx';
 export interface TableViewsProps {
+  /** Show ordered sorts. A string explains why the source can take only one. */
+  sortsMany?: boolean | string;
   /** Group names held by the app. Search keeps matches open without changing the list. */
   folds?: import('./tablelook.ts').TableProps['folds'];
   /** Show a choice value in its column's tone. */
@@ -199,7 +203,7 @@ export interface ColumnMenu {
  * @also grid, spreadsheet, list, records, rows, sort, filter, group, board, gallery, calendar, database, overdue,
  *   checks, rota, members
  */
-export function TableViews({ app, folds, bandsAs, pages, source, label, views: given, onViews, onOpen, today, bar = 'words', onNew, newLabel = 'New', icons, table: look, bodies, onShown, onWidths, footOf, newItems, editing, columnLines, layoutLook, columnMenu, viewMenu, rowKey, called, totalNames, tint }: TableViewsProps) {
+export function TableViews({ app, sortsMany, folds, bandsAs, pages, source, label, views: given, onViews, onOpen, today, bar = 'words', onNew, newLabel = 'New', icons, table: look, bodies, onShown, onWidths, footOf, newItems, editing, columnLines, layoutLook, columnMenu, viewMenu, rowKey, called, totalNames, tint }: TableViewsProps) {
   // Each table's menus are its own, so two tables drawn at once never answer for each other.
   const menus = useMemo(() => ({ column: `mg.column-${++made}`, view: `mg.view-${made}`, add: `mg.view-add-${made}`, made: `mg.view-new-${made}`, group: `mg.view-group-${made}` }), []);
   // Where a part opened from outside the bar stands (gap 102): under the app's line, else in the bar.
@@ -260,7 +264,8 @@ export function TableViews({ app, folds, bandsAs, pages, source, label, views: g
   // A column made wider changes no row: the view is not read again, and the rows chosen stay chosen.
   const read = useRef(shown);
   if (!sameRows(read.current, shown)) read.current = shown;
-  const rowsOf = read.current;
+  const rowsOf = useMemo(() => read.current.filter
+    ? { ...read.current, filter: resolvedFilter(read.current.filter, today) } : read.current, [read.current, today]);
   const folding = !!folds && (shown.layout ?? 'table') === 'table';
   const viewed = useMemo(() => {
     const made = source.viewed ? source.viewed(rowsOf, words) : viewedSource(source, rowsOf, words, banded ? (row) => bandNow.current?.(row) ?? '' : undefined, folding);
@@ -513,7 +518,7 @@ export function TableViews({ app, folds, bandsAs, pages, source, label, views: g
           <button type="button" class="mg-views-chip-word mg-views-chip-group" aria-haspopup="dialog" aria-expanded={false} {...tooltip(partSaid(part, fields))} onClick={(event) => ((partAnchor.current = event.currentTarget), setAsking({ step: 'group', group: editGroup(part, fields), at: i, back: false }))}>
             {partSaid(part, fields)}
           </button>
-        ) : !isOwnRule(part) && ruleIsKnown(part) && fields.some((field) => field.id === part.field && field.kind === 'duration') ? (
+        ) : !isOwnRule(part) && ruleIsKnown(part) && fields.some((field) => field.id === part.field) ? (
           <button type="button" class="mg-views-chip-word mg-views-chip-group" aria-haspopup="dialog" aria-expanded={asking?.step === 'edit' && asking.at === i}
             onClick={(event) => ((partAnchor.current = event.currentTarget), setAsking({ step: 'edit', rule: part, at: i }))}>
             {partSaid(part, fields)}
@@ -703,10 +708,25 @@ export function TableViews({ app, folds, bandsAs, pages, source, label, views: g
         </div>
       )}
       <Popover open={asking !== null} anchor={() => anchorOf(adder.current)} close={() => ((partAnchor.current = null), setAsking(null))} label="Filter" class="mg-view-pick">
-        {asking && <FilterPick asking={asking} fields={fields} markOf={markOf} onAsk={setAsking} onDone={putPart} onClose={askAway} />}
+        {asking && <FilterPick source={source} today={today} count={parts.length}
+          onLive={(rule, at, insert) => {
+            if (insert && rule && shown.filter) {
+              const rules = [...parts];
+              rules.splice(at, 0, rule);
+              change({ filter: { ...shown.filter, rules } });
+              return;
+            }
+            // Its chip goes with it: the popover stands by Filter then, and the keyboard goes back there.
+            if (!rule) partAnchor.current = null;
+            if (rule || at < parts.length) change({ filter: rule ? withPart(shown.filter, rule, at) : withoutPart(shown.filter, at) });
+          }} asking={asking} fields={fields} markOf={markOf} onAsk={setAsking} onDone={putPart} onClose={askAway} />}
       </Popover>
       <Popover open={sorting !== null} anchor={() => anchorOf(sorter.current ?? adder.current)} close={() => ((partAnchor.current = null), setSorting(null))} label="Sort" class="mg-view-pick">
-        {sorting && <SortPick asking={sorting} fields={fields} markOf={markOf} sorts={shown.sorts} onAsk={setSorting} onDone={(sorts) => (change({ sorts }), sortAway())} onClose={sortAway} />}
+        {sorting && (sortsMany && shown.sorts?.length ?
+          <SortLines close={sortAway} fields={fields} sorts={shown.sorts} single={typeof sortsMany === 'string' ? sortsMany : undefined}
+            change={sorts => { change({ sorts }); if (!sorts.length) sortAway(); }} /> :
+          <SortPick asking={sorting} fields={fields} markOf={markOf} sorts={shown.sorts} onAsk={next => next.field && sortsMany ? change({ sorts: [{ field: next.field, dir: 'up' }] }) : setSorting(next)}
+            onDone={(sorts) => (change({ sorts }), sortAway())} onClose={sortAway} />)}
       </Popover>
       <Popover open={properties} anchor={() => (partAnchor.current as HTMLElement | null) ?? adder.current} close={() => ((partAnchor.current = null), setProperties(false))} label="Property visibility" class="mg-views-properties">
         {properties && (

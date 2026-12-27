@@ -323,6 +323,11 @@ const views: View[] = [
 ];
 <TableViews app={app} source={orders} label="Orders" views={views} onViews={keep} />
 ```
+- Set `sortsMany` on TableViews to add sorts in priority order. Drag a handle or use Alt and ↑ or ↓.
+  A string instead of true explains why the source takes only one sort. Omit the option for the single sort picker.
+- Ticking choices keeps the first in `value` and the rest in `also`. A date can keep a relative `day` such as Past week.
+  TableViews resolves both to groups of comparisons for the source, using `today` or the current UTC day.
+  A typed filter applies after 400 ms, on Enter, on blur or when dismissed.
 
 - A view: a filter (`{ join: 'all' | 'any', rules }`, rules `{ field, op, value }` or filters within; ops `is`, `is
   not`, `contains`, `does not contain`, `>`, `<`, `≥`, `≤`, `is empty`, `is not empty`), sorts, a group, hidden

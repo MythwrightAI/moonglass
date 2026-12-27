@@ -11,7 +11,7 @@
 
 /* A group of rules takes the room its three boxes a line need, and scrolls where a window is short. */
 .mg-popup.mg-view-pick:has(> .mg-view-group) {
-  width: min(600px, calc(100vw - 24px));
+  width: min(var(--mg-filter-group, 600px), calc(100vw - 24px));
   max-height: calc(100vh - 24px);
   overflow: auto;
 }
@@ -115,4 +115,149 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.mg-popup.mg-view-pick:has(.mg-view-picked-rule) {
+  width: min(var(--mg-filter-width, 320px), calc(100vw - 24px));
+}
+
+.mg-popup.mg-view-pick:has(.mg-sort-lines) {
+  width: max-content;
+  max-width: calc(100vw - 24px);
+}
+
+.mg-view-pick:has(.mg-view-picked-rule, .mg-sort-lines) {
+  max-height: calc(100vh - 24px);
+  overflow: auto;
+}
+
+.mg-view-picked-value, .mg-sort-lines, .mg-filter-values {
+  display: grid;
+  min-width: 0;
+  gap: 6px;
+}
+
+.mg-filter-values {
+  gap: 1px;
+  max-height: 260px;
+  overflow: auto;
+}
+
+.mg-filter-values label, .mg-sort-line, .mg-sort-actions, .mg-sort-lines button {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.mg-filter-values label {
+  min-height: calc(28px * var(--mg-tall));
+  padding: 0 6px;
+  cursor: pointer;
+}
+
+.mg-sort-lines {
+  gap: 4px;
+}
+
+.mg-sort-actions {
+  flex-wrap: wrap;
+  margin-top: 4px;
+}
+
+.mg-sort-lines button {
+  justify-content: center;
+  border: 0;
+  background: transparent;
+  color: var(--mg-dim);
+  border-radius: var(--mg-radius);
+  height: calc(26px * var(--mg-tall));
+  padding: 0 8px;
+  font: inherit;
+  cursor: pointer;
+}
+
+.mg-sort-line > button {
+  flex: none;
+  width: calc(26px * var(--mg-tall));
+  padding: 0;
+}
+
+.mg-sort-line > .mg-sort-handle {
+  flex: none;
+  width: calc(20px * var(--mg-tall));
+  cursor: grab;
+  touch-action: none;
+}
+
+.mg-sort-lines button:disabled {
+  opacity: .5;
+  cursor: default;
+}
+
+.mg-sort-lines button:enabled:hover, .mg-filter-values label:hover, .mg-sort-line[data-moving] {
+  background: var(--mg-switch-off, var(--mg-raised-solid));
+}
+
+.mg-sort-line select.mg-input, .mg-view-picked-value > .mg-input {
+  min-height: 0;
+  width: auto;
+  min-width: 0;
+  height: calc(28px * var(--mg-tall));
+  font-size: max(var(--mg-least, 12px), calc(13px * var(--mg-size)));
+}
+
+.mg-sort-line select:first-of-type {
+  flex: auto;
+}
+
+.mg-view-picked-rule > .mg-select {
+  min-height: 0;
+  height: calc(var(--mg-filter-way, 28px) * var(--mg-tall));
+  font-size: max(var(--mg-least, 12px), calc(12.5px * var(--mg-size)));
+}
+
+@media (pointer: coarse) {
+  .mg-view-pick :is(button, .mg-input, .mg-select, .mg-filter-values label, .mg-find-offer, .mg-find-offers-box) {
+    min-height: 44px;
+  }
+
+  .mg-sort-line > :is(button, .mg-sort-handle) {
+    min-width: 44px;
+  }
+}
+
+.mg-view-picked:has(.mg-view-picked-rule) {
+  grid-template-columns: fit-content(45%) minmax(0, 1fr);
+  align-items: center;
+}
+
+.mg-view-picked:has(.mg-view-picked-rule) > div,
+.mg-view-picked .mg-view-picked-rule {
+  display: contents;
+}
+
+.mg-view-picked-rule:has(> strong) {
+  grid-template-columns: fit-content(45%) minmax(0, 1fr) auto;
+  align-items: center;
+}
+
+.mg-view-picked-rule > strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mg-view-picked-rule > :is(.mg-view-picked-value, .mg-rule-wrong, .mg-button) {
+  grid-column: 1 / -1;
+}
+
+.mg-rule-remove {
+  width: calc(26px * var(--mg-tall));
+  height: calc(26px * var(--mg-tall));
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--mg-dim);
+  cursor: pointer;
 }

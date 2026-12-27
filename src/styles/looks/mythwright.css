@@ -8,6 +8,9 @@
    28 px, said as the tokens' variables, which a value the app applies lies over. */
 :root:is([data-theme='grid-iron'], [data-theme='rose-pine'], [data-theme='tokyo-midnight']) {
   --mg-band-gap: 8px;
+  --mg-filter-group: 560px;
+  --mg-filter-width: 340px;
+  --mg-filter-way: 26px;
   --mg-turn-height: 26px;
   --mg-picker-width: 268px;
   --mg-picker-gap: 2px;

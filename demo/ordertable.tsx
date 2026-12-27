@@ -44,6 +44,7 @@ function OrderTable({ app }: { app: MoonGlass }) {
     <div class="demo-ordertable">
       <PageHead look="compact" title="Orders" said="6 orders" where={[{ title: 'shop' }, { title: 'Orders' }]}>
         <TableViews
+          sortsMany
           app={app}
           source={source}
           label="Orders kept"

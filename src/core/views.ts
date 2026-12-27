@@ -4,6 +4,8 @@
 // sorted, grouped into bands) and a table source that shows them, so the windowed table draws a view as it draws any
 // source. The binding (`src/preact/views.tsx`) draws the views' tabs, the chips and the draft bar.
 
+import type { RelativeDay } from './filterdays.ts';
+import { comparisons } from './filterdays.ts';
 import { shownCell } from './cells.ts';
 import type { Span } from './calendar.ts';
 import type { ColourRule, ViewLayout } from './layouts.ts';
@@ -20,6 +22,9 @@ export interface Rule {
   op: Op;
   /** Durations use the exact number in the field's unit, as a string. Use readRule for typed lengths. */
   value?: string;
+  /** Further choices after the first value. */
+  also?: readonly string[];
+  day?: RelativeDay;
 }
 
 /**
@@ -93,6 +98,10 @@ const empty = (value: Cell) => value === null || value === undefined || value ==
 
 /** Whether a cell keeps to a rule: text compared without case, numbers and dates by their order. */
 export function keeps(value: Cell, rule: Rule): boolean {
+  if (rule.also?.length || rule.day) {
+    const part = comparisons(rule);
+    if ('rules' in part) return matchesFilter({ [rule.field]: value }, part);
+  }
   const want = String(rule.value ?? '').toLowerCase();
   const have = text(value).toLowerCase();
   const number = typeof value === 'number' ? value : Number.NaN;
@@ -235,8 +244,8 @@ export function ruleSaid(rule: Rule, fields: readonly Field[]): string {
   const field = fields.find((one) => one.id === rule.field);
   const name = field?.name ?? rule.field;
   // A way the kit does not know may have several values.
-  const value: unknown = field?.kind === 'duration' && rule.value && Number.isFinite(Number(rule.value))
-    ? shownCell(field, Number(rule.value)) : rule.value;
+  const value: unknown = rule.day ?? (rule.also?.length ? [rule.value, ...rule.also] : field?.kind === 'duration' && rule.value && Number.isFinite(Number(rule.value))
+    ? shownCell(field, Number(rule.value)) : rule.value);
   return rule.op === 'is empty' || rule.op === 'is not empty' ? `${name} ${waySaid(rule.op, field)}` : `${name} ${rule.op} ${Array.isArray(value) ? value.join(', ') : (value ?? '')}`.trim();
 }
 

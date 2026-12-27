@@ -76,8 +76,22 @@ try {
   await page.waitForFunction((pane) => document.querySelectorAll(`${pane} .mg-find-offer`).length === 1, pane);
   said((await offers()) === 'Stage', `a few letters leave the column (${await offers()})`);
   await page.keyboard.press('Enter');
-  said(await has('.mg-view-picked-value button'), 'Enter picks it, the keyboard on its value, a choice of its own');
+  said(await has('.mg-view-picked-value input[type=checkbox]'), 'Enter picks it, the keyboard on its value, a choice of its own');
   await shot('pick-rule');
+  const height = selector => page.locator(pane + ' ' + selector).first().evaluate(el => el.offsetHeight);
+  said(near((await page.locator(pane).boundingBox()).width, 340) && await height('.mg-select') === 26 && await height('.mg-filter-values label') === 28, 'a rule is 340 wide with a 26 high way and 28 high values');
+  const checks = page.locator(pane + ' input[type=checkbox]');
+  said(await checks.count() === 4, 'Stage offers four values to tick');
+  if (await checks.count()) {
+    await page.keyboard.press('Space');
+    await page.keyboard.press('Tab');
+    await page.keyboard.press('Space');
+    said(await rows() === '1001,1002,1005,1006', 'two checks show either stage');
+    await page.keyboard.press('Space');
+    said(await rows() === '1001,1006', 'unticking removes just that stage');
+    await page.keyboard.press('Shift+Tab');
+    await page.keyboard.press('Space');
+  }
   await page.keyboard.press('Escape');
   await columns();
   said(await has('.mg-find-offers-box'), 'Esc goes back to the columns');
@@ -109,7 +123,7 @@ try {
   await page.click(`${pane} .mg-view-group-foot button`);
   await gone();
   said(inside && (await chips()) === 'Title is Order 1002 | Title is Order 1003 or Title is Order 1002' && (await rows()) === '1002', `a group is a chip that says it (${await chips()})`);
-  await page.click(`${view} .mg-views-chip >> nth=0 >> button`);
+  await page.click(`${view} .mg-views-chip >> nth=0 >> button[aria-label^="Remove"]`);
   await page.waitForFunction((view) => document.querySelectorAll(`${view} .mg-views-chip`).length === 1, view, { timeout: 3000 }).catch(() => {});
   said((await chips()) === 'Title is Order 1003 or Title is Order 1002' && (await rows()) === '1002,1003', `the rule beside it taken away, the group stays (${await chips()}; ${await rows()})`);
   await page.click(`${view} .mg-views-chip-group`);
@@ -126,16 +140,27 @@ try {
   said((await offers()) === 'Title,Stage,Due,Total', `Sort opens each column once (${await offers()})`);
   await page.mouse.move(1490, 890);
   await shot('pick-sort');
-  await page.keyboard.type('tot');
+  await page.keyboard.type('sta');
   await page.keyboard.press('Enter');
-  await has('.mg-view-picked-ways button:first-child');
-  await page.keyboard.press('ArrowDown');
-  await page.keyboard.press('Enter');
-  await gone();
-  said((await rows()).startsWith('1003,1005,1001') && (await has(tool('Sort'))), `then its way, by the keys: the most first (${await rows()})`);
-  await page.click(tool('Sort'));
-  await columns();
-  await page.click(`${pane} .mg-find-offer:has-text("Stop sorting")`);
+  const add = page.getByRole('button', { name: 'Add a sort', exact: true });
+  await add.waitFor({ timeout: 2000 });
+  await add.press('Enter');
+  const lines = page.locator('.mg-sort-line');
+  await lines.last().locator('select').first().selectOption('total');
+  said(await rows() === '1006,1001,1002,1005,1004,1003', 'Total breaks ties in Stage');
+  await page.mouse.move(1490, 890);
+  await shot('pick-sorts');
+  said(await height('.mg-sort-line select') === 28 && await height('.mg-sort-handle') === 26, 'a sort has 28 high fields and a 26 high handle');
+  const grips = lines.locator('button:first-child');
+  await grips.last().dragTo(grips.first(), { targetPosition: { x: 5, y: 2 } });
+  said(await rows() === '1006,1004,1002,1001,1005,1003', 'dragging Total up orders all rows by it');
+  await grips.first().press('ArrowDown');
+  said(await rows() === '1006,1004,1002,1001,1005,1003', 'an arrow without Alt moves no sort');
+  await grips.first().press('Alt+ArrowDown');
+  said(await rows() === '1006,1001,1002,1005,1004,1003', 'Alt and down restore Stage first');
+  await lines.last().locator('button:last-child').press('Enter');
+  said(await lines.count() === 1, 'one sort remains');
+  await page.getByRole('button', { name: 'Stop sorting', exact: true }).click();
   await gone();
   said((await rows()) === '1001,1002,1003,1004,1005,1006', 'Stop sorting puts them back');
 
@@ -247,7 +272,7 @@ try {
   await pictures.look(page, 'own-condition', { clip: await page.locator('#check-own').boundingBox() });
   said(told.chips === 'Stage is any of paid, sent | Title is not Order 1003 | Another condition' && told.rows === '1002' && told.count === '3', `a condition the kit does not know is said over the rows, and one with no words is said to be there (${told.chips}; ${told.rows})`);
   const takeAway = async (nth, left) => {
-    await page.click(`#check-own .mg-views-chip >> nth=${nth} >> button`);
+    await page.click(`#check-own .mg-views-chip >> nth=${nth} >> button[aria-label^="Remove"]`);
     await page.waitForFunction((left) => document.querySelectorAll('#check-own .mg-views-chip').length === left, left, { timeout: 3000 }).catch(() => {});
     return own();
   };
@@ -258,6 +283,97 @@ try {
   await page.evaluate(() => (window.moonglassParts.preact.render(null, document.querySelector('#check-own')), document.querySelector('#check-own').remove()));
 
   said((await unreachable(page)).length === 0, 'every command of the demo has a key or the palette');
+  // A saved rule emptied while it is changed: its chip goes, and the popover stands by Filter, not in the window's corner.
+  await page.click(tool('Filter'));
+  await columns();
+  await page.click(pane + ' .mg-find-offer:has-text("Stage")');
+  await checks.first().check();
+  await page.keyboard.press('Escape');
+  await columns();
+  await page.locator(pane + ' .mg-find-offers-box').press('Escape');
+  await gone();
+  await page.click(`${view} .mg-views-chip-group`);
+  await checks.first().uncheck();
+  await page.waitForFunction((view) => !document.querySelector(`${view} .mg-views-chip`), view, { timeout: 3000 });
+  const by = await page.locator(tool('Filter')).boundingBox();
+  const stood = await page.locator(pane).boundingBox();
+  said(near(stood.x, by.x) && stood.y > by.y, `a rule with nothing ticked stands by Filter (${stood.x}, ${stood.y} beside ${by.x}, ${by.y})`);
+  await checks.nth(1).check();
+  said(await chips() === 'Stage is paid', `another ticked is a rule again (${await chips()})`);
+  await page.locator(pane + ' .mg-rule-remove').click();
+  await gone();
+  await page.waitForFunction((filter) => document.activeElement === document.querySelector(filter), tool('Filter'), { timeout: 3000 }).then(() => said(true, 'taken away from inside, the keyboard goes back to Filter'), () => said(false, 'taken away from inside, the keyboard goes back to Filter'));
+  await page.click(tool('Filter'));
+  await columns();
+  await page.click(pane + ' .mg-find-offer:has-text("Title")');
+  const text = page.locator(pane + ' input[aria-label="Value"]');
+  await text.fill('Order 1003');
+  await page.waitForFunction(view => document.querySelector(view + ' .mg-views-chip')?.textContent.includes('1003'), view, { timeout: 3000 });
+  await text.fill('Order 1005');
+  await text.press('Tab');
+  said(await rows() === '1005', 'a pause adds the rule and Tab replaces it immediately');
+  await text.fill('Order 1004');
+  await text.press('Escape');
+  await columns();
+  said(await rows() === '1004', 'leaving the editor applies the last key');
+  await page.locator(pane + ' .mg-find-offers-box').press('Escape');
+  await gone();
+  await page.click(view + ' [aria-label^="Remove the rule"]');
+  await page.click(tool('Filter'));
+  await columns();
+  await page.click(pane + ' .mg-find-offer:has-text("Due")');
+  await page.locator(pane + ' button[aria-label="Day"]').click();
+  await page.getByRole('option', { name: 'Past week' }).click();
+  said(await chips() === 'Due is Past week', 'a relative date keeps its words');
+  await page.locator(pane + ' button[aria-label="Day"]').click();
+  await page.getByRole('option', { name: 'Exact date' }).click();
+  await text.fill('2026-12-19');
+  await text.press('Enter');
+  said(await rows() === '1002', 'an exact date matches its own day');
+  await text.press('Escape');
+  await columns();
+  await page.locator(pane + ' .mg-find-offers-box').press('Escape');
+  await gone();
+  await page.click(view + ' [aria-label^="Remove the rule"]');
+  // Two rows per page. A folded group and the second page of another exercise both resets.
+  await page.setViewportSize({ width: 390, height: 780 });
+  await page.evaluate(() => {
+    const { preact, jsx, kit } = window.moonglassParts;
+    const box = document.body.appendChild(Object.assign(document.createElement('div'), { id: 'check-priority' }));
+    box.style.cssText = 'position:fixed;inset:0;z-index:80;background:var(--mg-panel-solid)';
+    const rows = Array.from({ length: 64 }, (_, n) => ({ area: n < 32 ? 'East' : 'West', rank: String(n % 8), name: String(n) }));
+    const fields = [{ id: 'area', name: 'Area' }, { id: 'rank', name: 'Rank', kind: 'choice' }, { id: 'name', name: 'Name' }];
+    const source = { fields, count: () => rows.length, read: (a, b) => rows.slice(a, b) };
+    window.showPriority = sortsMany => preact.render(jsx.jsx(kit.TableViews, {
+      app: window.moonglassDemo.app, source, sortsMany, label: 'Regions', rowKey: row => row.name, bar: 'icons',
+      pages: { size: 2 }, folds: { folded: ['West'], onFold: () => {} },
+      views: [{ id: 'all', name: 'All', shared: false, group: 'area', sorts: [{ field: 'area', dir: 'up' }] }],
+    }), box);
+    window.showPriority('Only one column is indexed.');
+  });
+  const table = page.locator('#check-priority');
+  const pageNumber = table.locator('.mg-turn input').first();
+  const next = table.getByLabel('Next page').first();
+  const west = table.locator('.mg-band-fold').filter({ hasText: 'West' });
+  const fits = () => page.locator(pane).evaluate(el => {
+    const b = el.getBoundingClientRect();
+    return b.left >= 0 && b.right <= innerWidth && el.scrollWidth <= el.clientWidth;
+  });
+  await next.click();
+  await table.locator('[aria-label="Sort"]').click();
+  said(await add.isDisabled() && await add.getAttribute('title') === 'Only one column is indexed.', 'a source can explain its one sort limit');
+  await page.evaluate(() => window.showPriority(true));
+  await add.click();
+  said(await fits() && await pageNumber.inputValue() === '1' && await west.getAttribute('aria-expanded') === 'false', 'a second sort fits at 390 and resets the page without opening West');
+  await lines.first().locator('select').first().press('Escape');
+  await gone();
+  await next.click();
+  await table.locator('[aria-label="Filter"]').click();
+  await page.locator(pane + ' .mg-find-offer').filter({ hasText: 'Rank' }).click();
+  await page.getByLabel('Find values').fill('1');
+  said(await checks.count() === 1 && await fits(), 'eight distinct values from the rows can be searched at 390');
+  await checks.first().check();
+  said(await pageNumber.inputValue() === '1' && await west.getAttribute('aria-expanded') === 'false', 'a tick resets the page and keeps West folded');
   said(errors.length === 0, `no page errors (${errors.join('; ') || 'none'})`);
 } catch (error) {
   said(false, error.message.split('\n').slice(0, 3).join(' '));

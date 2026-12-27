@@ -664,8 +664,9 @@ drawing, found by number and title, a title typed whole the card it names and a 
 by the keys, a long title cut with the rest whole in a narrow box; the shot `card-tags`),
 `node test/viewpick.mjs` (Filter and Sort on the Order table in grid iron, beginning with the column as the classic's: a list of them 260 px
 wide under a box to type in, a rule, a group and a way by the keys, Esc back a step and then away, a group on a chip that opens it, thirty
-columns inside the window, each kind of column's ways and only those an app says, a condition of the app's own said over the rows; the
-shots `pick-filter`, `pick-rule`, `pick-group`, `pick-sort`, `pick-ways` and `own-condition`),
+columns inside the window, each kind of column's ways and only those an app says, a condition of the app's own said over the rows, values
+ticked, words and days given after a pause, several sorts put in order by a drag and by Alt and the arrows, at 390 px too; the shots
+`pick-filter`, `pick-rule`, `pick-group`, `pick-sort`, `pick-sorts`, `pick-ways` and `own-condition`),
 `node test/notpressed.mjs` (what removes but may not be pressed, in grid iron dark and light: a settings line, a menu's line and a button as
 faint as any other, pointed at too, saying why and passed by the keys, and a menu's red words read in light, at rest and lit; the shots `not-pressed` and
 `menu-red-light`),

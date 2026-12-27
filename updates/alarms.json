@@ -1,6 +1,9 @@
 {
   "since": "8843f56",
   "options": {
+    "src/preact/views#TableViewsProps.sortsMany": "as before",
+    "src/core/views#Rule.also": "as before",
+    "src/core/views#Rule.day": "as before",
     "src/core/field#monthGrid.minimumWeeks": "as before",
     "src/preact/fields#DateField.required": "as before",
     "src/preact/fields#DateField.unavailable": "as before",

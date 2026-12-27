@@ -39,6 +39,7 @@ export const withoutPart = (filter: Filter | undefined, at: number): Filter => (
 /** A way a rule may hold of a field, and what value it then takes: words, one of the field's choices, or none. */
 export interface RuleWay {
   id: Op;
+  many: boolean;
   said: string;
   value: 'text' | 'none' | readonly string[];
 }
@@ -71,7 +72,7 @@ export function waysOf(field: Field | undefined, held?: string): RuleWay[] {
   const kept = OPS.find((id) => id === held);
   if (kept && !ids.includes(kept)) ids.push(kept);
   const choices = field?.kind === 'choice' && field.options?.length ? field.options : field?.kind === 'checkbox' ? ['true', 'false'] : null;
-  return ids.map((id) => ({ id, said: waySaid(id, field), value: FILLED.includes(id) ? 'none' : choices && (id === 'is' || id === 'is not') ? choices : 'text' }));
+  return ids.map((id) => ({ id, many: (field?.kind === 'choice' || !!field?.options?.length) && (id === 'is' || id === 'is not'), said: waySaid(id, field), value: FILLED.includes(id) ? 'none' : choices && (id === 'is' || id === 'is not') ? choices : 'text' }));
 }
 
 /** The columns a rule may be made of: every one that takes a way. */
@@ -101,10 +102,10 @@ export function valueFor(way: RuleWay | undefined, value: string): string {
 export const ruleIsKnown = (rule: { op: string }): boolean => (OPS as readonly string[]).includes(rule.op);
 
 /** Whether a rule says something: one whose way takes a value and has none holds back nothing anybody meant. */
-export const ruleIsSaid = (rule: Rule): boolean => !ruleIsKnown(rule) || rule.op === 'is empty' || rule.op === 'is not empty' || String(rule.value ?? '').trim() !== '';
+export const ruleIsSaid = (rule: Rule): boolean => !ruleIsKnown(rule) || rule.op === 'is empty' || rule.op === 'is not empty' || !!rule.day || String(rule.value ?? '').trim() !== '';
 
 /** A rule as it is kept: no value where its way takes none. */
-export const ruleKept = (rule: Rule): Rule => (!ruleIsKnown(rule) ? rule : rule.op === 'is empty' || rule.op === 'is not empty' ? { field: rule.field, op: rule.op } : { field: rule.field, op: rule.op, value: rule.value ?? '' });
+export const ruleKept = (rule: Rule): Rule => (!ruleIsKnown(rule) ? rule : rule.op === 'is empty' || rule.op === 'is not empty' ? { field: rule.field, op: rule.op } : { field: rule.field, op: rule.op, value: rule.value ?? '', ...(rule.also?.length && (rule.op === 'is' || rule.op === 'is not') && { also: rule.also }), ...(rule.day && { day: rule.day }) });
 
 // A draft remembers the number behind rounded words. ruleKept leaves this out of the saved view.
 type DraftRule = Rule & { previous?: { field: string; value: number } };

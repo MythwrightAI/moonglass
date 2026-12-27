@@ -108,7 +108,7 @@ try {
   await table.locator('button.mg-views-chip-group').click();
   assert.equal(await value.inputValue(), '2m 30s');
   const chip = table.locator('button.mg-views-chip-group');
-  await value.fill('3m');
+  await value.fill('3m 1s');
   await page.evaluate(() => document.addEventListener('keydown', event => {
     if (event.key === 'Escape') window.escaped = true;
   }, { once: true }));
@@ -116,10 +116,10 @@ try {
   await pane.waitFor({ state: 'hidden', timeout: 3000 });
   await page.waitForFunction(() => document.activeElement?.matches('button.mg-views-chip-group'));
   assert.equal(await page.evaluate(() => !!window.escaped), false);
-  assert.equal(await page.evaluate(() => window.saved.filter.rules[0].value), '150');
+  assert.equal(await page.evaluate(() => window.saved.filter.rules[0].value), '181');
   await chip.press('Enter');
-  assert.equal(await value.inputValue(), '2m 30s');
-  console.log('Passed: Escape cancels the edit, stays inside the picker and returns focus to the chip.');
+  assert.equal(await value.inputValue(), '3m 1s');
+  console.log('Passed: Escape applies the pending edit, stays inside the picker and returns focus to the chip.');
   await value.fill('149.95');
   await value.press('Enter');
   await table.locator('button.mg-views-chip-group', { hasText: 'Elapsed > 2m 30s' }).click();
