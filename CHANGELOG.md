@@ -8,8 +8,8 @@ checked with, and its own check says when the moon glass beside it is another.
 
 - In a thing's details, what you type in a box while the change before it is still being saved now stays, however slowly
   or in whatever order the server answers: on one line, on many lines and in a day. Enter saves it, Esc puts back what
-  you saved last, and typing the old words back is heard. Enter and then leaving the box saves once. An app has nothing
-  to change.
+  you saved last, and typing the old words back is heard. A box you have typed nothing in since comes to show what the
+  app holds, and a refused choice goes back. Enter and then leaving the box saves once. An app has nothing to change.
 
 ## 0.399.0 (2026-12-27)
 

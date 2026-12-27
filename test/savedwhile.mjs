@@ -16,7 +16,7 @@ page.setDefaultTimeout(4000);
 const errors = [];
 page.on('pageerror', (error) => errors.push(error.message));
 
-function mount({ kind, value }) {
+function mount({ kind, value, options }) {
   const { kit, jsx, preact } = window.moonglassParts;
   const stage = document.getElementById('saved') ?? document.body.appendChild(document.createElement('div'));
   stage.id = 'saved';
@@ -24,14 +24,14 @@ function mount({ kind, value }) {
   preact.render(null, stage);
   window.asks = [];
   const onChange = (id, told) => new Promise((done, fail) => window.asks.push({ told, done, fail }));
-  window.news = (now) => preact.render(jsx.jsx(kit.Inspector, { look: 'details', today: '2026-12-27', parts: [{ fields: [{ id: 'plan', label: 'Plan', kind, value: now }] }], onChange }), stage);
+  window.news = (now) => preact.render(jsx.jsx(kit.Inspector, { look: 'details', today: '2026-12-27', parts: [{ fields: [{ id: 'plan', label: 'Plan', kind, value: now, options }] }], onChange }), stage);
   window.news(value);
 }
 
 const box = page.locator('#saved .mg-inspect-control > input, #saved .mg-inspect-lines textarea, #saved .mg-datefield > input');
 const frames = () => page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(done, 0)))));
-const open = async (kind, value) => {
-  await page.evaluate(mount, { kind, value });
+const open = async (kind, value, options) => {
+  await page.evaluate(mount, { kind, value, options });
   await frames();
 };
 const news = async (value) => (await page.evaluate((now) => window.news(now), value), await frames());
@@ -239,6 +239,167 @@ try {
       await answer(0);
       await news(one.B);
       must((await words()) === one.B, `once answered, the box says ${JSON.stringify(await words())}`);
+    });
+  }
+
+  // Nothing typed since: the box must come to say what the app holds, though that is a value it sent or the one from before.
+  const rests = async (must, value, what) => must((await words()) === value, `${what}: the box says ${JSON.stringify(await words())}, the app holds ${JSON.stringify(value)}`);
+  const typed = async (one) => (await typeOn(one)).words;
+  const stay = async (must, kept, what) => must((await words()) === kept, `${what}: the letters are ${JSON.stringify(await words())}, typed ${JSON.stringify(kept)}`);
+
+  for (const one of kinds) {
+    await check(`8. ${one.name}: another thing opened after the news, with the old value, shows once the answer is in`, async (must) => {
+      for (const letters of [false, true]) {
+        await open(one.kind, one.A);
+        await write(one.B);
+        await save(one);
+        await news(one.B);
+        const kept = letters ? await typed(one) : null;
+        await news(one.A);
+        await answer(0);
+        if (letters) await stay(must, kept, 'letters typed');
+        else await rests(must, one.A, 'once answered');
+      }
+    });
+
+    await check(`9. ${one.name}: B then C, only C told: an undo to A or to B shows`, async (must) => {
+      for (const back of [one.A, one.B]) {
+        for (const letters of [false, true]) {
+          await open(one.kind, one.A);
+          await write(one.B);
+          await save(one);
+          await write(one.C);
+          await save(one);
+          await answer(0);
+          await answer(1);
+          await news(one.C);
+          const kept = letters ? await typed(one) : null;
+          await news(back);
+          if (letters) await stay(must, kept, `undo to ${back}`);
+          else {
+            await rests(must, back, 'after the undo');
+            await box.focus();
+            await save(one);
+            must((await told()).length === 2, `Enter on the value undone to told the app ${JSON.stringify((await told()).at(-1))}`);
+          }
+        }
+      }
+    });
+
+    await check(`10. ${one.name}: A to B and back, neither told: B written later shows`, async (must) => {
+      for (const letters of [false, true]) {
+        await open(one.kind, one.A);
+        await write(one.B);
+        await save(one);
+        await write(one.A);
+        await save(one);
+        await answer(0);
+        await answer(1);
+        const kept = letters ? await typed(one) : null;
+        await news(one.B);
+        if (letters) await stay(must, kept, 'letters typed');
+        else await rests(must, one.B, 'after somebody wrote B');
+      }
+    });
+
+    await check(`11. ${one.name}: refused, then gone back: the words and the reason stay, and Enter sends them again`, async (must) => {
+      await open(one.kind, one.A);
+      await write(one.B);
+      await save(one);
+      await news(one.B);
+      await answer(0, 'Not allowed.');
+      await news(one.A);
+      await rests(must, one.B, 'refused');
+      must((await wrong()) === 'Not allowed.', `the reason shown is ${JSON.stringify(await wrong())}`);
+      await box.focus();
+      await save(one);
+      if (one.kind !== 'date') must((await told()).at(-1) === one.B && (await told()).length === 2, `the app was told ${JSON.stringify(await told())}`);
+    });
+  }
+
+  await check('9. a colour dragged, only the last value told: an undo to the colour before the drag shows', async (must) => {
+    for (const letters of [false, true]) {
+      await open('colour', '#336699');
+      await page.locator('#saved .mg-inspect-swatch').focus();
+      await page.keyboard.press('Enter');
+      const square = page.locator('.mg-colour-square');
+      await square.waitFor();
+      const at = await square.boundingBox();
+      await page.mouse.move(at.x + 10, at.y + at.height / 2);
+      await page.mouse.down();
+      for (let step = 1; step <= 30; step++) {
+        await page.mouse.move(at.x + 10 + (step * (at.width - 20)) / 30, at.y + at.height / 2);
+        await frames();
+      }
+      await page.mouse.up();
+      await page.keyboard.press('Enter');
+      await frames();
+      const sent = await told();
+      for (let nth = 0; nth < sent.length; nth++) await answer(nth);
+      await news(sent.at(-1));
+      if (letters) await write('#12');
+      await news('#336699');
+      await rests(must, letters ? '#12' : '#336699', letters ? 'letters typed' : 'after the undo');
+    }
+  });
+
+  // A choice, drawn as a tag (its words in a button) and as the browser's own list (an option that says it has no tone).
+  for (const [name, tone] of [['a tag', undefined], ['a plain list', null]]) {
+    const options = ['To do', 'Doing', 'Done'].map((value) => ({ value, ...(tone === null ? { tone } : {}) }));
+    const tag = page.locator('#saved .mg-inspect-control button').first();
+    const list = page.locator('#saved .mg-inspect-control select');
+    const says = async () => (tone === null ? list.inputValue() : (await tag.textContent()).trim());
+    const pick = async (value) => {
+      if (tone === null) await list.selectOption(value);
+      else {
+        await tag.click();
+        await page.locator('[role="option"]', { hasText: value }).click();
+      }
+      await frames();
+    };
+    const shows = async (must, value, what) => must((await says()) === value, `${what}: the box says ${await says()}, the app holds ${value}`);
+    await check(`8. a choice as ${name}: another thing opened after the news shows at once`, async (must) => {
+      await open('choice', 'To do', options);
+      await pick('Doing');
+      await news('Doing');
+      await news('To do');
+      await shows(must, 'To do', 'before the answer');
+      await answer(0);
+      await shows(must, 'To do', 'after the answer');
+      await pick('Doing');
+      must(same(await told(), ['Doing', 'Doing']), `picked again, the app was told ${JSON.stringify(await told())}`);
+    });
+    await check(`9. a choice as ${name}: B then C, only C told: an undo to A or to B shows`, async (must) => {
+      for (const back of ['To do', 'Doing']) {
+        await open('choice', 'To do', options);
+        await pick('Doing');
+        await pick('Done');
+        await answer(0);
+        await answer(1);
+        await news('Done');
+        await news(back);
+        await shows(must, back, 'after the undo');
+      }
+    });
+    await check(`10. a choice as ${name}: A to B and back, neither told: B written later shows`, async (must) => {
+      await open('choice', 'To do', options);
+      await pick('Doing');
+      await pick('To do');
+      await answer(0);
+      await answer(1);
+      await news('Doing');
+      await shows(must, 'Doing', 'after somebody wrote B');
+    });
+    await check(`11. a choice as ${name}: refused, the old one is back and the reason stays`, async (must) => {
+      for (const came of [false, true]) {
+        await open('choice', 'To do', options);
+        await pick('Doing');
+        if (came) await news('Doing');
+        await answer(0, 'Not allowed.');
+        if (came) await news('To do');
+        await shows(must, 'To do', `came ${came}`);
+        must((await wrong()) === 'Not allowed.', `the reason shown is ${JSON.stringify(await wrong())}`);
+      }
     });
   }
 

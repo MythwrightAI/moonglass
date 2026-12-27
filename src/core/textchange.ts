@@ -27,56 +27,84 @@ export function selectionAfter(was: string, now: string, start: number, end: num
 // What a box has sent to the app and may still hear of (moonglass-382). A change is listed before the app is asked, so that
 // the app's news of it is known for the box's own however soon it comes, and never written over what is being typed.
 
-/** One change sent: whether it was answered, whether its value has come from the app, and whether the answer refused it. */
+/** One change sent: whether it was answered, whether the answer refused it, and what has come of its value. */
 export interface Sent {
   id: number;
   value: string;
   answered: boolean;
-  seen: boolean;
   refused: boolean;
+  /** Its value has come from the app, matched to this change alone: with the answer, what takes it off the list. */
+  seen: boolean;
+  /** The app has held its value since it was sent: seen at all, or there as the change was answered. */
+  came: boolean;
 }
 
 /** The changes under way, oldest first, beside the value the app had before the first of them. `null` where there are none. */
 export type Sending = { before: string; sent: readonly Sent[] } | null;
 
+/** The list after an answer or a value, and what was sent last and not refused as it stood before any was done with. */
+export interface Step {
+  list: Sending;
+  last: string | null;
+}
+
 let ids = 0;
 
 /** The list with one more change on it, and that change. `holds` is what the app says now. */
 export function sending(list: Sending, holds: string, value: string): [NonNullable<Sending>, Sent] {
-  const one = { id: ++ids, value, answered: false, seen: false, refused: false };
+  const one = { id: ++ids, value, answered: false, refused: false, seen: false, came: false };
   return [{ before: list ? list.before : holds, sent: [...(list?.sent ?? []), one] }, one];
 }
 
-/** What the box sent last and was not refused: what Enter compares with and Esc puts back. */
-export function sentLast(list: Sending, holds: string): string {
-  if (!list) return holds;
-  return list.sent.findLast((one) => !one.refused)?.value ?? list.before;
+const newest = (list: NonNullable<Sending>) => list.sent.findLast((one) => !one.refused);
+
+// All is in once every change is answered and the newest has come: nothing the box sent is still on its way.
+const allIn = (list: NonNullable<Sending>) => !!newest(list)?.came && list.sent.every((one) => one.answered);
+
+/** What the box goes by, for Enter and Esc: what was sent last, and what the app holds once all is in. */
+export function goesBy(list: Sending, holds: string): string {
+  if (!list || allIn(list)) return holds;
+  return newest(list)?.value ?? list.before;
 }
 
 // A change is done with once it is answered and its value has come. It leaves from the front alone: a newer one waits for
 // an older one, whose late news is then still the box's own. The value of the one that leaves is the one from before.
-function settled(before: string, sent: readonly Sent[]): Sending {
+function settled(before: string, sent: readonly Sent[]): Step {
+  const last = sent.findLast((one) => !one.refused)?.value ?? before;
   let from = 0;
   while (from < sent.length && sent[from]!.answered && sent[from]!.seen && !sent[from]!.refused) before = sent[from++]!.value;
-  return from < sent.length ? { before, sent: sent.slice(from) } : null;
+  return { list: from < sent.length ? { before, sent: sent.slice(from) } : null, last };
 }
 
 /** An answer. A refused change whose value never came, or has gone back since, is off at once. */
-export function answeredSent(list: Sending, asked: Sent, refused: boolean, holds: string): Sending {
+export function answeredSent(list: Sending, asked: Sent, refused: boolean, holds: string): Step {
   const now = list?.sent.find((one) => one.id === asked.id);
-  if (!list || !now) return list;
+  if (!list || !now) return { list, last: null };
   const off = refused && (!now.seen || holds !== now.value);
-  return settled(list.before, list.sent.flatMap((one) => (one !== now ? [one] : off ? [] : [{ ...one, answered: true, refused }])));
+  const answered = { ...now, answered: true, refused, came: now.came || (!refused && holds === now.value) };
+  return settled(list.before, list.sent.flatMap((one) => (one !== now ? [one] : off ? [] : [answered])));
 }
 
 /**
  * A new value from the app: the box's own news where it is one that was sent, or the one from before. Any other is
  * somebody else's, and empties the list.
  */
-export function heardValue(list: Sending, value: string): { own: boolean; list: Sending } {
-  if (!list || (value !== list.before && !list.sent.some((one) => one.value === value))) return { own: false, list: null };
-  const heard = list.sent.find((one) => !one.seen && one.value === value);
+export function heardValue(list: Sending, value: string): Step & { own: boolean } {
+  if (!list || (value !== list.before && !list.sent.some((one) => one.value === value))) return { own: false, list: null, last: null };
+  const first = list.sent.find((one) => !one.seen && one.value === value);
   // A refused change that had come has gone back once the app says anything else.
-  const sent = list.sent.filter((one) => !(one.refused && one.value !== value)).map((one) => (one === heard ? { ...one, seen: true } : one));
-  return { own: true, list: settled(list.before, sent) };
+  const sent = list.sent
+    .filter((one) => !(one.refused && one.value !== value))
+    .map((one) => (one.value === value ? { ...one, seen: one.seen || one === first, came: true } : one));
+  return { own: true, ...settled(list.before, sent) };
+}
+
+/**
+ * Whether a box writes in what the app holds, after an answer or its own news, and the list it keeps. `says` tells whether
+ * the box's words are a value's. A box at rest, its words still those sent last, shows what the app holds once all is in.
+ * A choice has no letters to lose: it shows it as soon as the newest change has come. What is written in empties the list.
+ */
+export function rested({ list, last }: Step, holds: string, says: (value: string) => boolean, choice: boolean): { list: Sending; write: boolean } {
+  const due = last !== null && !says(holds) && (!list || (choice ? !!newest(list)?.came : allIn(list)));
+  return due && (choice || says(last!)) ? { list: null, write: true } : { list, write: false };
 }

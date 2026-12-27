@@ -20,7 +20,8 @@
 // A part there says `headed` to have its title over it, with a line above (moonglass-245).
 //
 // The app's news of a change the box itself sent never writes over what is typed since, however soon or late it comes and
-// whatever is answered first (moonglass-382); any other value is written in.
+// whatever is answered first (moonglass-382); any other value is written in. A box with nothing typed since comes to say what
+// the app holds once every change is answered and the newest has come, a choice as soon as the newest has.
 //
 // A text of many lines (`kind: 'lines'`, moonglass-244) stands whole, its box as tall as its words: Enter begins a line, and it is
 // written as it is left, or by Ctrl+Enter.
@@ -32,7 +33,7 @@ import { useTextChange } from './textchange.ts';
 import type { ComponentChildren } from 'preact';
 import { useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { dateInWords, type ReaderClock } from '../core/moments.ts';
-import { answeredSent, heardValue, sending, sentLast, type Sending } from '../core/textchange.ts';
+import { answeredSent, goesBy, heardValue, rested, sending, type Sending, type Step } from '../core/textchange.ts';
 import { tooltip } from '../core/tooltip.ts';
 import { ask } from '../core/cells.ts';
 import { readColour } from '../core/field.ts';
@@ -181,18 +182,37 @@ function Words({ field, writes, today, onChange, onReset, offersOf, details }: F
   holds.current = field.value;
   const heard = useRef(field.value);
   const asked = useRef(0);
-  // What the app says it is now, written in only as it changes, and only where it is not the box's own news.
+  const saying = useRef(text);
+  saying.current = text;
+  // Whether the box's words are a value's: nothing is typed there that Enter would tell of it.
+  const says = (value: string) => {
+    if (field.kind === 'choice') return saying.current === value;
+    const words = holder.current?.querySelector<HTMLInputElement | HTMLTextAreaElement>(':scope > input, :scope > .mg-inspect-lines > textarea, .mg-datefield > input')?.value;
+    if (words === undefined) return false;
+    if (field.kind === 'date') return words === value || words === dateLabel({ ...field, value });
+    return (field.kind === 'lines' ? linesWrite : fieldWrites)(words, value) === null;
+  };
+  const write = (value: string) => {
+    setText(value);
+    giveDay({ value });
+  };
+  // After an answer or the box's own news: a box at rest comes to say what the app holds.
+  const settle = (step: Step) => {
+    const rest = rested(step, holds.current, says, field.kind === 'choice');
+    list.current = rest.list;
+    if (rest.write) write(holds.current);
+  };
+  // What the app says it is now, written in as it changes where it is somebody else's.
   useLayoutEffect(() => {
     if (heard.current === field.value) return;
     heard.current = field.value;
     const news = heardValue(list.current, field.value);
     list.current = news.list;
-    if (news.own) return;
-    setText(field.value);
-    giveDay({ value: field.value });
+    if (news.own) return settle(news);
+    write(field.value);
     setWrong(null);
   }, [field.value]);
-  const latest = () => sentLast(list.current, holds.current);
+  const latest = () => goesBy(list.current, holds.current);
   const commit = async (said: string, typed = false) => {
     const last = latest();
     const next = field.kind === 'choice' ? (said === last ? null : said) : (field.kind === 'lines' ? linesWrite : fieldWrites)(said, last);
@@ -204,7 +224,7 @@ function Words({ field, writes, today, onChange, onReset, offersOf, details }: F
     giveDay({ value: next });
     const turn = ++asked.current;
     const { why } = await ask(async () => (await onChange(field.id, next)) || undefined);
-    list.current = answeredSent(list.current, one, why !== undefined, holds.current);
+    settle(answeredSent(list.current, one, why !== undefined, holds.current));
     // Only the newest change's answer says or clears the reason.
     if (turn !== asked.current) return;
     setWrong(why ?? null);
