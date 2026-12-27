@@ -4,6 +4,16 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.403.0 (2026-12-27)
+
+- What you type or choose in the other boxes that save by themselves now stays while the change before it is still being
+  saved: a title written in place, what a choice means, a day and a number in a form, tags and a list chosen in order. A
+  colour written by hand is no longer written out in full halfway through, so six letters stay six letters. In a table,
+  the table's own keys pressed while a cell is being saved wait and are done in the next cell; the app's shortcuts, and
+  what it draws in the table, get theirs at once, and Esc ends the waiting. Esc in a day or a number puts back what the
+  app holds where it has not taken what was sent, and a dialog round the box stays open for that press. An app has
+  nothing to change.
+
 ## 0.402.0 (2026-12-27)
 
 - A card on a board opens at the first press, also where it was cut at the foot, the top or the side of its column. A

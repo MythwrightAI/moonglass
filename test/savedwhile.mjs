@@ -28,6 +28,76 @@ function mount({ kind, value, options }) {
   window.news(value);
 }
 
+/** One of the other boxes, held as an app holds it: `news` is what the app says, `asks` what it was told (moonglass-383). */
+function mountBox({ what, value }) {
+  const { kit, jsx, preact } = window.moonglassParts;
+  const stage = document.getElementById('saved') ?? document.body.appendChild(document.createElement('div'));
+  stage.id = 'saved';
+  stage.style.cssText = 'position:fixed;left:0;top:0;width:460px;height:330px;z-index:60;background:var(--mg-panel-solid);color:var(--mg-text);padding:16px';
+  preact.render(null, stage);
+  window.asks = [];
+  const asked = (told) => new Promise((done, fail) => window.asks.push({ told, done, fail }));
+  const heard = (told) => void window.asks.push({ told, done: () => {}, fail: () => {} });
+  // An app that keeps a colour as it is told it.
+  const kept = (told) => (heard(told), queueMicrotask(() => window.news(told)));
+  const make = {
+    title: (now) => jsx.jsx(kit.TitleField, { label: 'Title', value: now, onDone: asked }),
+    about: (now) => jsx.jsx(kit.OptionsList, { label: 'Status', options: [{ name: 'Open', colour: 'blue', about: now }], onOrder: () => {}, onColour: () => {}, onAbout: (_name, about) => asked(about) }),
+    day: (now) => jsx.jsx(kit.DateField, { label: 'Due', value: now, today: '2026-12-27', onChange: heard }),
+    number: (now) => jsx.jsx(kit.NumberBox, { label: 'Cars', value: now, onChange: heard }),
+    colour: (now) => jsx.jsx(kit.ColourField, { label: 'Colour', value: now, onChange: kept }),
+    swatch: (now) => jsx.jsx(kit.Swatch, { label: 'Colour', value: now, onChange: kept }),
+    tags: (now) => jsx.jsx(kit.TagBox, { label: 'Extras', tags: now, all: ['a', 'b', 'c', 'd'], onChange: asked }),
+    pills: (now) => jsx.jsx(kit.PillBox, { label: 'Columns', chosen: now, options: ['a', 'b', 'c', 'd'], ordered: true, onChange: asked }),
+    table: () => {
+      window.rows = [{ name: 'alpha' }, { name: 'beta' }, { name: 'gamma' }];
+      let changed = () => {};
+      const source = {
+        fields: [{ id: 'name', name: 'Name', editable: true }],
+        count: () => window.rows.length,
+        read: (from, to) => window.rows.slice(from, to),
+        listen: (heard) => ((changed = heard), () => {}),
+        change: (index, field, value) => asked(value).then((why) => why || void ((window.rows[index] = { [field]: value }), changed())),
+      };
+      return jsx.jsx('div', { style: { height: '220px', display: 'flex' }, children: jsx.jsx(kit.TableView, { label: 'Names', source }) });
+    },
+  };
+  // A table with what an app draws in it, a box in a line under a row and a button in a cell, an app's own keys, and a
+  // button after it.
+  window.undoKeys?.();
+  window.pressed = 0;
+  window.ran = [];
+  window.shut = 0;
+  const inDialog = (part) => jsx.jsx(kit.Dialog, { open: true, label: 'Order', onClose: () => window.shut++, children: part });
+  make.fuller = () => {
+    const { app } = window.moonglassDemo;
+    const undo = ['lamp', 'send'].map((name) => app.commands.add({ id: `test.${name}`, name, run: () => window.ran.push(name) }));
+    undo.push(app.keymaps.add({ id: 'test.keys', bindings: [['alt+shift+l', 'lamp'], ['ctrl+enter', 'send']].map(([keys, name]) => ({ keys, command: `test.${name}`, context: 'anywhere', layer: 'own' })) }));
+    window.undoKeys = () => undo.forEach((take) => take());
+    window.rows = [{ name: 'alpha' }, { name: 'beta' }, { name: 'gamma' }];
+    let changed = () => {};
+    const source = {
+      fields: [{ id: 'name', name: 'Name', editable: true }, { id: 'act', name: 'Act' }],
+      count: () => window.rows.length,
+      read: (from, to) => window.rows.slice(from, to),
+      listen: (heard) => ((changed = heard), () => {}),
+      change: (index, field, value) => asked(value).then((why) => why || void ((window.rows[index] = { [field]: value }), changed())),
+    };
+    const table = jsx.jsx(kit.TableView, {
+      label: 'Names',
+      source,
+      app,
+      under: (index) => (index === 2 ? jsx.jsx('input', { class: 'line-box', 'aria-label': 'Note' }) : null),
+      cell: (field, _value, _row, index) => (field.id === 'act' ? jsx.jsx('button', { class: 'row-act', onClick: () => window.pressed++, children: `Act ${index}` }) : undefined),
+    });
+    return jsx.jsxs('div', { children: [jsx.jsx('div', { style: { height: '220px', display: 'flex' }, children: table }), jsx.jsx('button', { class: 'after-table', children: 'After' })] });
+  };
+  make.dayInDialog = (now) => inDialog(make.day(now));
+  make.numberInDialog = (now) => inDialog(make.number(now));
+  window.news = (now) => preact.render(make[what](now), stage);
+  window.news(value);
+}
+
 const box = page.locator('#saved .mg-inspect-control > input, #saved .mg-inspect-lines textarea, #saved .mg-datefield > input');
 const frames = () => page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(done, 0)))));
 const open = async (kind, value, options) => {
@@ -498,6 +568,426 @@ try {
     }
     must((await words()) === sent.at(-1), `the box says ${await words()}, not ${sent.at(-1)}`);
   });
+
+  // The other boxes that save by themselves (moonglass-383).
+  const stage = page.locator('#saved');
+  const hold = async (what, value) => {
+    await page.evaluate(mountBox, { what, value });
+    await frames();
+  };
+  const type = async (text) => {
+    for (const letter of text) {
+      await page.keyboard.type(letter);
+      await frames();
+    }
+  };
+  const key = async (name) => (await page.keyboard.press(name), await frames());
+  const says = async (must, at, value, what) => must((await at.inputValue()) === value, `${what}: the box says ${JSON.stringify(await at.inputValue())}, not ${JSON.stringify(value)}`);
+  const toEnd = (at) => at.evaluate((el) => (el.focus(), el.setSelectionRange(el.value.length, el.value.length)));
+
+  // 1. A title written in place, and what a choice means.
+  const leaveBox = async (at) => (await at.evaluate((el) => el.blur()), await frames());
+  const worded = [
+    {
+      name: 'a title',
+      box: stage.locator('.mg-titlefield-words'),
+      open: () => hold('title', 'Plan'),
+      // Enter saves it: the box is left.
+      save: () => key('Enter'),
+      reason: stage.locator('.mg-field-problem'),
+    },
+    {
+      name: 'an option’s About',
+      box: stage.locator('.mg-options-means'),
+      open: async () => {
+        await hold('about', 'Plan');
+        await stage.locator('[aria-label="Colour of Open"]').click();
+        await frames();
+      },
+      save: () => leaveBox(stage.locator('.mg-options-means')),
+      reason: stage.locator('.mg-options-refused'),
+    },
+  ];
+  for (const one of worded) {
+    const begin = async () => {
+      await one.open();
+      await one.box.fill('Plan one');
+      await one.save();
+    };
+    const on = async () => {
+      await toEnd(one.box);
+      await type(' and more');
+      for (let at = 0; at < 3; at++) await key('ArrowLeft');
+    };
+    const reason = async (must) => must((await one.reason.allTextContents())[0] === 'Not allowed.', 'no reason is shown');
+    await check(`383 1. ${one.name}: B comes back and the letters and the caret stay`, async (must) => {
+      await begin();
+      await on();
+      const at = await one.box.evaluate((el) => el.selectionStart);
+      await news('Plan one');
+      await says(must, one.box, 'Plan one and more', 'at the news');
+      must((await one.box.evaluate((el) => el.selectionStart)) === at, 'the caret moved');
+      await answer(0);
+      await says(must, one.box, 'Plan one and more', 'once answered');
+      await one.save();
+      must(same(await told(), ['Plan one', 'Plan one and more']), `the app was told ${JSON.stringify(await told())}`);
+    });
+    await check(`383 1. ${one.name}: refused, what was typed since stays and the reason is shown`, async (must) => {
+      await begin();
+      await on();
+      await answer(0, 'Not allowed.');
+      await says(must, one.box, 'Plan one and more', 'refused');
+      await reason(must);
+    });
+    await check(`383 1. ${one.name}: refused with nothing typed since, the old words are back`, async (must) => {
+      await begin();
+      await answer(0, 'Not allowed.');
+      await says(must, one.box, 'Plan', 'refused');
+      await reason(must);
+    });
+    await check(`383 kept. ${one.name}: somebody else’s words show, and an undo once saved`, async (must) => {
+      await begin();
+      await answer(0);
+      await news('Plan one');
+      await news('Plan');
+      await says(must, one.box, 'Plan', 'the undo');
+      await news('Theirs');
+      await says(must, one.box, 'Theirs', 'another’s words');
+    });
+  }
+
+  // 2. A day and a number, used alone: no answer, the value back a moment later.
+  const day = stage.locator('.mg-datefield > input');
+  const saveDay = async (text) => {
+    await day.selectText();
+    await type(text);
+    await key('Enter');
+  };
+  await check('383 2. a day alone: letters typed since its value came back stay', async (must) => {
+    await hold('day', '2026-12-01');
+    await saveDay('2026-12-24');
+    await day.selectText();
+    await type('2027-01-0');
+    await news('2026-12-24');
+    await says(must, day, '2027-01-0', 'at the news');
+    await type('5');
+    await key('Enter');
+    must(same(await told(), ['2026-12-24', '2027-01-05']), `the app was told ${JSON.stringify(await told())}`);
+  });
+  await check('383 2. a day alone: the old day typed back before the new one came is told', async (must) => {
+    await hold('day', '2026-12-01');
+    await saveDay('2026-12-24');
+    await saveDay('2026-12-01');
+    must(same(await told(), ['2026-12-24', '2026-12-01']), `the app was told ${JSON.stringify(await told())}`);
+  });
+  await check('383 2. a day alone: an outside day is written in, and Reset empties the box at once', async (must) => {
+    await hold('day', '2026-12-01');
+    await saveDay('2026-12-24');
+    await news('2026-12-24');
+    await news('2026-12-03');
+    await says(must, day, '2026-12-03', 'another day');
+    await news(null);
+    await says(must, day, '', 'reset');
+  });
+  const number = stage.locator('.mg-numberbox-input');
+  const saveNumber = async (text) => {
+    await number.selectText();
+    await type(text);
+    await key('Enter');
+  };
+  await check('383 2. a number alone: digits typed since its value came back stay', async (must) => {
+    await hold('number', 5);
+    await saveNumber('12');
+    await type('3');
+    await news(12);
+    await says(must, number, '123', 'at the news');
+    await key('Enter');
+    must(same(await told(), [12, 123]), `the app was told ${JSON.stringify(await told())}`);
+  });
+  await check('383 2. a number alone: stepped twice, the first value back leaves the second', async (must) => {
+    await hold('number', 5);
+    await number.focus();
+    await key('ArrowUp');
+    await key('ArrowUp');
+    await news(6);
+    await says(must, number, '7', 'at the first news');
+    await news(7);
+    await says(must, number, '7', 'at the second');
+    await news(5);
+    await says(must, number, '5', 'an undo');
+  });
+  await check('383 2. a number alone: the old number typed back before the new one came is told', async (must) => {
+    await hold('number', 5);
+    await saveNumber('12');
+    await saveNumber('5');
+    must(same(await told(), [12, 5]), `the app was told ${JSON.stringify(await told())}`);
+  });
+  await check('383 2. a number alone: an outside number is written in, and Reset empties the box at once', async (must) => {
+    await hold('number', 5);
+    await saveNumber('12');
+    await news(12);
+    await news(40);
+    await says(must, number, '40', 'another number');
+    await news(null);
+    await says(must, number, '', 'reset');
+  });
+
+  // 3. A colour written by hand, with an app that answers at once.
+  for (const [name, what, at] of [
+    ['a colour field', 'colour', stage.locator('.mg-colourfield > input')],
+    ['a swatch’s written colour', 'swatch', page.locator('.mg-swatch-head input')],
+  ]) {
+    const begin = async () => {
+      await hold(what, '#336699');
+      if (what === 'swatch') {
+        await stage.locator('.mg-swatch').dblclick();
+        await at.waitFor();
+        await frames();
+      }
+      await at.click();
+      await at.selectText();
+    };
+    await check(`383 3. ${name}: #ffd88a typed letter by letter stays as typed`, async (must) => {
+      await begin();
+      await type('#ffd88a');
+      await says(must, at, '#ffd88a', 'typed');
+      must((await told()).at(-1) === '#ffd88a', `the app was told ${JSON.stringify(await told())}`);
+    });
+    await check(`383 kept. ${name}: another’s colour while the box has the keyboard is written in`, async (must) => {
+      await begin();
+      await type('#ffd');
+      await news('#112233');
+      await says(must, at, '#112233', 'another colour');
+    });
+  }
+  await check('383 3. a colour field: leaving writes a short colour out in full', async (must) => {
+    const at = stage.locator('.mg-colourfield > input');
+    await hold('colour', '#336699');
+    await at.selectText();
+    await type('#ffd');
+    await leaveBox(at);
+    await says(must, at, '#ffffdd', 'left');
+  });
+
+  // 4. Tags, and a list of things chosen in order: a second choice before the first comes back.
+  const chips = () => stage.locator('.mg-tag, .mg-pillbox-tag').allTextContents().then((all) => all.map((one) => one.replace('×', '').trim()));
+  const shows = async (must, list, what) => must(same(await chips(), list), `${what}: the box shows ${JSON.stringify(await chips())}, not ${JSON.stringify(list)}`);
+  const offer = async (name) => (await page.getByRole('option', { name, exact: true }).click(), await frames());
+  for (const [name, what] of [['tags', 'tags'], ['a list in order', 'pills']]) {
+    const begin = async () => {
+      await hold(what, ['a']);
+      await stage.locator('input').click();
+      await frames();
+    };
+    await check(`383 4. ${name}: two chosen before the first comes back are both told`, async (must) => {
+      await begin();
+      await offer('b');
+      await offer('c');
+      must(same((await told()).at(-1), ['a', 'b', 'c']), `the second told the app ${JSON.stringify((await told()).at(-1))}`);
+      await news(['a', 'b']);
+      await shows(must, ['a', 'b', 'c'], 'at the first news');
+      await answer(0);
+      await news(['a', 'b', 'c']);
+      await answer(1);
+      await shows(must, ['a', 'b', 'c'], 'at the end');
+      await news(['a']);
+      await shows(must, ['a'], 'an undo');
+    });
+    await check(`383 4. ${name}: the first refused, the second stays`, async (must) => {
+      await begin();
+      await offer('b');
+      await offer('c');
+      await answer(0, 'Not b.');
+      await shows(must, ['a', 'b', 'c'], 'while the second is out');
+      await answer(1);
+      await news(['a', 'c']);
+      await shows(must, ['a', 'c'], 'at the end');
+    });
+    await check(`383 4. ${name}: a choice refused alone is taken back`, async (must) => {
+      await begin();
+      await offer('b');
+      await answer(0, 'Not b.');
+      await shows(must, ['a'], 'refused');
+    });
+    await check(`383 kept. ${name}: another’s list is shown at once`, async (must) => {
+      await begin();
+      await offer('b');
+      await news(['d']);
+      await shows(must, ['d'], 'another list');
+    });
+  }
+  await check('383 4. a list in order: one moved and one let go meanwhile are kept', async (must) => {
+    await hold('pills', ['a', 'b']);
+    await stage.locator('input').click();
+    await frames();
+    await offer('c');
+    // The mark is on c, just pressed.
+    await key('Alt+ArrowUp');
+    await key('Backspace');
+    const last = (await told()).at(-1);
+    await news(['a', 'b', 'c']);
+    await shows(must, last, 'at the first news');
+    must((await told()).length === 3 && last.length === 2 && last.includes('c'), `the app was told ${JSON.stringify(await told())}`);
+  });
+
+  // 5. A table's cell: letters typed while it is being saved.
+  const cell = stage.locator('.mg-cell-input');
+  const rows = () => page.evaluate(() => window.rows.map((row) => row.name));
+  const writeCell = async () => {
+    await hold('table', null);
+    await stage.locator('.mg-row [role="gridcell"]').first().dblclick();
+    await frames();
+    await cell.selectText();
+    await type('One');
+  };
+  const holdsRows = async (must, list) => must(same(await rows(), list), `the rows are ${JSON.stringify(await rows())}`);
+  const cellSays = async (must, value, what) => {
+    const now = (await cell.count()) ? await cell.inputValue() : null;
+    must(now === value, `${what}: the open cell says ${JSON.stringify(now)}, not ${JSON.stringify(value)}`);
+  };
+  await check('383 5. a cell: letters typed while it saves go into the next cell, in order', async (must) => {
+    await writeCell();
+    await key('Enter');
+    await type('Twx');
+    await key('Backspace');
+    await type('o');
+    await cellSays(must, 'One', 'while saving');
+    await answer(0);
+    await cellSays(must, 'Two', 'once saved');
+    await key('Enter');
+    await answer(1);
+    await holdsRows(must, ['One', 'Two', 'gamma']);
+  });
+  await check('383 5. a cell: Enter among the letters that wait saves the next cell too', async (must) => {
+    await writeCell();
+    await key('Enter');
+    await type('Two');
+    await key('Enter');
+    await type('Three');
+    await answer(0);
+    await answer(1);
+    await cellSays(must, 'Three', 'the third cell');
+    await key('Enter');
+    await answer(2);
+    await holdsRows(must, ['One', 'Two', 'Three']);
+  });
+  await check('383 5. a cell: refused, it stays open with the reason and the letters are typed into it', async (must) => {
+    await writeCell();
+    await key('Enter');
+    await type(' two');
+    await cellSays(must, 'One', 'while saving');
+    await answer(0, 'Taken.');
+    await cellSays(must, 'One two', 'refused');
+    must((await stage.textContent()).includes('Taken.'), 'no reason is shown');
+  });
+  await check('383 5. a cell: Esc while it saves drops what waits', async (must) => {
+    await writeCell();
+    await key('Enter');
+    await type('Two');
+    await key('Escape');
+    await answer(0);
+    must((await cell.count()) === 0, 'a cell is open');
+    await holdsRows(must, ['One', 'beta', 'gamma']);
+  });
+
+  // 6. What is pressed elsewhere in a table while a cell is saved is not the table's.
+  const writeFuller = async () => {
+    await hold('fuller', null);
+    await stage.locator('.mg-row [role="gridcell"]').first().dblclick();
+    await frames();
+    await cell.selectText();
+    await type('One');
+  };
+  await check('383 6. a table: a box of the app’s in it, gone to while a cell is saved, gets all that is typed', async (must) => {
+    await writeFuller();
+    const line = stage.locator('.line-box');
+    await line.click();
+    await frames();
+    await type('note');
+    await says(must, line, 'note', 'while saving');
+    await answer(0);
+    await says(must, line, 'note', 'once saved');
+    must((await cell.count()) === 0, 'a cell is open');
+    await holdsRows(must, ['One', 'beta', 'gamma']);
+  });
+  await check('383 6. a table: a button in a row is pressed by Enter at once while a cell is saved', async (must) => {
+    await writeFuller();
+    await stage.locator('.row-act').nth(1).focus();
+    await frames();
+    await key('Enter');
+    must((await page.evaluate(() => window.pressed)) === 1, 'the button was not pressed at once');
+    await answer(0);
+    must((await page.evaluate(() => window.pressed)) === 1, 'the button was pressed again');
+    must((await cell.count()) === 0, 'a cell is open');
+  });
+  await check('383 7. a table: an app’s shortcuts run at once while a cell is saved, and write nothing', async (must) => {
+    await writeFuller();
+    await key('Enter');
+    await key('Alt+Shift+L');
+    await key('Control+Enter');
+    const ran = () => page.evaluate(() => window.ran);
+    must(same(await ran(), ['lamp', 'send']), `at once, the app ran ${JSON.stringify(await ran())}`);
+    await answer(0);
+    must(same(await ran(), ['lamp', 'send']), `once saved, the app had run ${JSON.stringify(await ran())}`);
+    must((await cell.count()) === 0, 'a cell is open');
+  });
+  await check('383 8. a table: a save never answered lets Tab leave after Esc', async (must) => {
+    await writeFuller();
+    await key('Enter');
+    await type('Two');
+    await key('Escape');
+    // Past the table's own buttons, to what stands after it.
+    for (let at = 0; at < 12; at++) {
+      if (await page.evaluate(() => document.activeElement.matches('.after-table'))) break;
+      await key('Tab');
+    }
+    must(await page.evaluate(() => document.activeElement.matches('.after-table')), 'the keyboard did not leave the table');
+  });
+
+  // 9. Esc in a day and a number used alone, in a dialog whose app keeps the old value.
+  const alone = [
+    { name: 'a day', what: 'dayInDialog', A: '2026-12-01', B: '2026-12-24', half: '2027-01-0', box: page.locator('#saved .mg-datefield > input, [role="dialog"] .mg-datefield > input').first() },
+    { name: 'a number', what: 'numberInDialog', A: 4, B: '17', half: '176', box: page.locator('[role="dialog"] .mg-numberbox-input') },
+  ];
+  const closed = () => page.evaluate(() => window.shut);
+  for (const one of alone) {
+    const put = async (text) => {
+      await one.box.selectText();
+      await type(text);
+    };
+    const refused = async () => {
+      await hold(one.what, one.A);
+      await put(one.B);
+      await key('Enter');
+    };
+    const escTo = async (must, value, what) => {
+      await key('Escape');
+      await says(must, one.box, String(value), what);
+      must((await closed()) === 0, `${what}: the dialog was closed`);
+    };
+    const escCloses = async (must) => {
+      await key('Escape');
+      must((await closed()) === 1, 'the next Esc does not close the dialog');
+    };
+    await check(`383 9. ${one.name} alone: Esc puts back what the app holds, and the next closes the dialog`, async (must) => {
+      await refused();
+      await escTo(must, one.A, 'Esc');
+      await escCloses(must);
+    });
+    await check(`383 9. ${one.name} alone: with more typed, Esc puts back what was sent, then what the app holds`, async (must) => {
+      await refused();
+      await put(one.half);
+      await escTo(must, one.B, 'the first Esc');
+      await escTo(must, one.A, 'the second Esc');
+      await escCloses(must);
+    });
+    await check(`383 9. ${one.name} alone: the news that comes after Esc is written in`, async (must) => {
+      await refused();
+      await escTo(must, one.A, 'Esc');
+      await news(typeof one.A === 'number' ? Number(one.B) : one.B);
+      await says(must, one.box, String(one.B), 'the news');
+    });
+  }
 } finally {
   await browser.close();
 }

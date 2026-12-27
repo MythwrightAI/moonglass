@@ -7,6 +7,8 @@
 //     onOrder={(names) => api.order(names)} onAdd={(name) => api.add(name)} onRename={…} onRemove={…} onColour={…} onAbout={…} />
 
 import { replaceText, useTextChange } from './textchange.ts';
+import { useSentText } from './savedtext.ts';
+import { ask as answerOf } from '../core/cells.ts';
 import { focusLater } from '../core/keyboard.ts';
 import { useRef, useState } from 'preact/hooks';
 import { moveItem, reorderKey } from '../core/drag.ts';
@@ -111,7 +113,10 @@ export function OptionsList({ label, options, colours = TONE_COLOURS, edits = fa
   };
 
   const coloured = colouring === null ? null : options.find((one) => one.name === colouring);
-  const about = useTextChange<HTMLTextAreaElement>(coloured?.about ?? '', true);
+  // News of what the About itself sent leaves what was typed since (moonglass-383).
+  const says = (words: string) => about.ref.current?.value.trim() === words;
+  const sent = useSentText(coloured?.about ?? '', says);
+  const about = useTextChange<HTMLTextAreaElement>(coloured?.about ?? '', true, (next) => sent.hear(next).write);
   if (coloured) {
     const back = () => {
       const name = coloured.name;
@@ -135,11 +140,15 @@ export function OptionsList({ label, options, colours = TONE_COLOURS, edits = fa
               {...about}
               onChange={async (event) => {
                 const box = event.currentTarget;
-                const words = box.value;
-                const before = coloured.about ?? '';
-                if (words.trim() === before) return;
-                const refused = await ask(onAbout(coloured.name, words.trim()));
-                if (refused && box.value === words) replaceText(box, before);
+                const words = box.value.trim();
+                if (words === sent.latest()) return;
+                const answered = sent.send(words);
+                const { why } = await answerOf(async () => (await onAbout(coloured.name, words)) || undefined);
+                const done = answered(why !== undefined);
+                if (done.write !== null) replaceText(box, done.write);
+                if (!done.newest) return;
+                setRefused(why ?? null);
+                if (why !== undefined && box.value.trim() === words) replaceText(box, sent.latest());
               }}
             />
           </label>
@@ -229,6 +238,7 @@ export function OptionsList({ label, options, colours = TONE_COLOURS, edits = fa
             )}
             {onColour && renaming?.from !== one.name && (
               <button type="button" class="mg-option-act mg-option-colour" aria-label={`Colour of ${one.name}`} {...tooltip(onAbout ? 'Choose the colour it is drawn in, and say what it means' : 'Choose the colour it is drawn in')} onClick={() => {
+                  sent.forget();
                   setColouring(one.name);
                   focusLater(() => (document.querySelector<HTMLElement>('.mg-options-colour[aria-checked="true"]') ?? document.querySelector<HTMLElement>('.mg-options-colour')));
                 }}>

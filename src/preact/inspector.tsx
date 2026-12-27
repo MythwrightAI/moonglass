@@ -33,7 +33,7 @@ import { useTextChange } from './textchange.ts';
 import type { ComponentChildren } from 'preact';
 import { useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { dateInWords, type ReaderClock } from '../core/moments.ts';
-import { answeredSent, goesBy, heardValue, rested, sending, type Sending, type Step } from '../core/textchange.ts';
+import { useSentText } from './savedtext.ts';
 import { tooltip } from '../core/tooltip.ts';
 import { ask } from '../core/cells.ts';
 import { readColour } from '../core/field.ts';
@@ -177,11 +177,7 @@ function Words({ field, writes, today, onChange, onReset, offersOf, details }: F
   const [wrong, setWrong] = useState<string | null>(null);
   // What a day's box is given: the day sent last, so that the app's news of it changes nothing there.
   const [given, giveDay] = useState<{ value: string; takenBack?: { said: string; typed: string } }>({ value: field.value });
-  const list = useRef<Sending>(null);
-  const holds = useRef(field.value);
-  holds.current = field.value;
   const heard = useRef(field.value);
-  const asked = useRef(0);
   const saying = useRef(text);
   saying.current = text;
   // Whether the box's words are a value's: nothing is typed there that Enter would tell of it.
@@ -196,37 +192,29 @@ function Words({ field, writes, today, onChange, onReset, offersOf, details }: F
     setText(value);
     giveDay({ value });
   };
-  // After an answer or the box's own news: a box at rest comes to say what the app holds.
-  const settle = (step: Step) => {
-    const rest = rested(step, holds.current, says, field.kind === 'choice');
-    list.current = rest.list;
-    if (rest.write) write(holds.current);
-  };
+  const sent = useSentText(field.value, says, field.kind === 'choice');
   // What the app says it is now, written in as it changes where it is somebody else's.
   useLayoutEffect(() => {
     if (heard.current === field.value) return;
     heard.current = field.value;
-    const news = heardValue(list.current, field.value);
-    list.current = news.list;
-    if (news.own) return settle(news);
-    write(field.value);
-    setWrong(null);
+    const news = sent.hear(field.value);
+    if (news.write !== null) write(news.write);
+    if (!news.own) setWrong(null);
   }, [field.value]);
-  const latest = () => goesBy(list.current, holds.current);
+  const latest = sent.latest;
   const commit = async (said: string, typed = false) => {
     const last = latest();
     const next = field.kind === 'choice' ? (said === last ? null : said) : (field.kind === 'lines' ? linesWrite : fieldWrites)(said, last);
     if (next === null) return;
     // Listed before the app is asked: its news may come before its answer.
-    const [listed, one] = sending(list.current, holds.current, next);
-    list.current = listed;
+    const answered = sent.send(next);
     const words = typed ? holder.current?.querySelector('input')?.value : undefined;
     giveDay({ value: next });
-    const turn = ++asked.current;
     const { why } = await ask(async () => (await onChange(field.id, next)) || undefined);
-    settle(answeredSent(list.current, one, why !== undefined, holds.current));
+    const done = answered(why !== undefined);
+    if (done.write !== null) write(done.write);
     // Only the newest change's answer says or clears the reason.
-    if (turn !== asked.current) return;
+    if (!done.newest) return;
     setWrong(why ?? null);
     if (why === undefined || field.kind !== 'date') return;
     // A refused day goes back: one typed to the words typed for it, one chosen to the day before.

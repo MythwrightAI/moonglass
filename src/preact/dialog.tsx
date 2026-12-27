@@ -13,6 +13,7 @@
 //   app.dialogs.add({ id: 'help', title: 'Help and settings', key: 'f1', size: 'large' });   // registered: Workbench draws it
 //   app.dialogs.addSection('help', { id: 'about', title: 'About', body: () => <About /> });
 
+import { keptEsc } from './savedtext.ts';
 import { focusLater } from '../core/keyboard.ts';
 import type { ComponentChildren } from 'preact';
 import { createContext, createPortal } from 'preact';
@@ -99,7 +100,7 @@ export function Dialog(props: DialogProps) {
     const away = (event: KeyboardEvent) => {
       if (opened.at(-1) !== me) return;
       // A menu or a field's popup open over it closes first (by its own Esc).
-      if (event.key !== 'Escape' || event.defaultPrevented || document.querySelector('.mg-menu-layer:not([data-presence="leaving"]), .mg-popup:not([data-presence="leaving"])')) return;
+      if (event.key !== 'Escape' || event.defaultPrevented || keptEsc(event.target) || document.querySelector('.mg-menu-layer:not([data-presence="leaving"]), .mg-popup:not([data-presence="leaving"])')) return;
       event.preventDefault();
       event.stopPropagation();
       onClose('escape');

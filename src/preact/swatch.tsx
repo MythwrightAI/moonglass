@@ -9,10 +9,11 @@
 
 import { focusLater } from '../core/keyboard.ts';
 import type { ComponentChildren } from 'preact';
-import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
+import { useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { colourWritten, hexOf, readColourAlpha } from '../core/field.ts';
 import { ColourPicker, swatchGround, usePicked } from './colourpicker.tsx';
 import { Popover } from './fields.tsx';
+import { useSentText } from './savedtext.ts';
 import { tooltip } from '../core/tooltip.ts';
 
 export interface SwatchProps {
@@ -57,7 +58,16 @@ export function Swatch({ value, onChange, label, onPress, picker = true, alpha =
   const change = onChange ?? (() => {});
   const picked = usePicked(value, change, alpha);
   const opens = picker && Boolean(onChange);
-  useEffect(() => setWords(value), [value]);
+  // While its written colour has the keyboard, news of what it sent itself leaves the letters (moonglass-383).
+  const input = useRef<HTMLInputElement>(null);
+  const saying = useRef(words);
+  saying.current = words;
+  const sent = useSentText(value, (colour) => saying.current === colour);
+  useLayoutEffect(() => {
+    const { write } = sent.hear(value);
+    if (input.current !== document.activeElement) setWords(value);
+    else if (write !== null) setWords(write);
+  }, [value]);
   useLayoutEffect(() => {
     if (open) focusLater(() => square.current);
   }, [open]);
@@ -66,6 +76,8 @@ export function Swatch({ value, onChange, label, onPress, picker = true, alpha =
   const begin = () => {
     if (!opens || open) return;
     before.current = value;
+    sent.forget();
+    setWords(value);
     setOpen(true);
   };
   const end = (keep: boolean) => {
@@ -122,6 +134,7 @@ export function Swatch({ value, onChange, label, onPress, picker = true, alpha =
             <div class="mg-swatch-head">
               <span class="mg-swatch-name">{label}</span>
               <input
+                ref={input}
                 class="mg-input"
                 value={words}
                 aria-label={`${label}, as written`}
@@ -129,7 +142,10 @@ export function Swatch({ value, onChange, label, onPress, picker = true, alpha =
                 onInput={(event) => {
                   setWords(event.currentTarget.value);
                   const now = readColourAlpha(event.currentTarget.value);
-                  if (now) change(alpha ? colourWritten(now.rgb, now.a, now.written) : hexOf(now.rgb));
+                  if (!now) return;
+                  const colour = alpha ? colourWritten(now.rgb, now.a, now.written) : hexOf(now.rgb);
+                  sent.send(colour)();
+                  change(colour);
                 }}
                 onBlur={() => setWords(value)}
                 onKeyDown={(event) => event.key === 'Enter' && (event.preventDefault(), end(true))}

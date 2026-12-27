@@ -18,7 +18,7 @@ export function replaceText(area: TextControl, text: string, scroll: HTMLElement
 }
 
 /** Leave the browser in charge between draws. A draft belongs to the writer until the app sends new words. */
-export function useTextChange<T extends TextControl>(value: string, draft = false) {
+export function useTextChange<T extends TextControl>(value: string, draft = false, /** What to write of a new value: a box that saves by itself leaves its own news out (null). */ hears?: (value: string) => string | null) {
   const ref = useRef<T>(null);
   const initial = useRef(value);
   const previous = useRef<string | undefined>(value);
@@ -31,7 +31,8 @@ export function useTextChange<T extends TextControl>(value: string, draft = fals
     }
     if (composing || (draft && previous.current === value)) return;
     previous.current = value;
-    replaceText(ref.current, value);
+    const write = hears ? hears(value) : value;
+    if (write !== null) replaceText(ref.current, write);
   });
   return {
     ref,

@@ -1,0 +1,60 @@
+{
+  "version": "0.403.0",
+  "changes": [
+    {
+      "id": "chosen-next-from-last",
+      "kind": "means",
+      "says": "A TagBox and a PillBox show a choice at once and make the next one from what was chosen last and not refused, until the app says something else. onChange used to be told a second choice without the first where the app had not yet given the first back. A refused choice is taken out again.",
+      "decide": "An app has nothing to change where it gives the new list back or answers with a sentence. One that keeps its list unchanged without answering a sentence now sees the choice stay in the box: answer with a sentence to have it taken out.",
+      "kept": [
+        "kept/chosen-next-from-last.tsx"
+      ],
+      "typescript": {
+        "find": {
+          "words": [
+            "<TagBox",
+            "<PillBox"
+          ],
+          "in": [
+            "tsx",
+            "jsx"
+          ]
+        }
+      }
+    },
+    {
+      "id": "boxes-go-by-what-was-sent",
+      "kind": "means",
+      "says": "A TitleField, an option's About, a DateField and a NumberBox keep what is typed while a change is being saved, and go by what was sent last until it has come back. Typing the old value back before then is now told. A TitleField left again with the value it last sent is not told a second time. Esc in a DateField or a NumberBox used alone puts back what was sent last, and pressed where the box already says that, what the app holds. In a Dialog, an Esc that has something to put back in one of them now stays with the box; it used to close the dialog.",
+      "decide": "An app has nothing to change. Where its own checks or stand-ins count the calls of these boxes' onChange or onDone, count again.",
+      "kept": [
+        "kept/boxes-go-by-what-was-sent.tsx"
+      ],
+      "typescript": {
+        "find": {
+          "words": [
+            "<TitleField",
+            "<OptionsList",
+            "<DateField",
+            "<NumberBox"
+          ],
+          "in": [
+            "tsx",
+            "jsx"
+          ]
+        }
+      }
+    },
+    {
+      "id": "keys-wait-for-a-cell",
+      "kind": "choice",
+      "says": "In a table, keys the table would answer, pressed on it or in the cell being saved, wait and are done once it is answered: in the next cell, or in the same one where it was refused. They used to go into the cell about to close. Esc drops them and holds no more keys for that save. Shortcuts with Ctrl, Alt or Command that are not the table’s, and keys in a box or on a button the app draws in the table, are not held. So a source's change or add may now be asked again from keys pressed during the one before.",
+      "decide": "An app has nothing to change. A change that is never answered holds those keys until Esc is pressed.",
+      "typescript": {
+        "find": {
+          "whole": true
+        }
+      }
+    }
+  ]
+}
