@@ -82,7 +82,8 @@ no chatter, no nudge), `node test/colorspace.mjs` (a GPU surface asking for the 
 demo; `--shots`), `node test/menus.mjs` (a tab's menu by pointer and keys, a toast with Undo, the page waiting, a
 native title drawn by the kit), `node test/fields.mjs` (New order: each field and picker by keys and pointer, a
 refusal under its field), `node test/sending.mjs` (Notes: offers after @ and /, faint sending, recall, a refusal's
-words back, typing), `node test/board.mjs` (the orders' board: windowed columns, keys, moves refused, a drag and Esc; the Lanes' open
+words back, typing), `node test/board.mjs` (the orders' board: windowed columns, keys, moves refused, a drag and Esc; a
+press on a card cut at an edge opening it with nothing scrolled, a key bringing its card whole into sight, one card always drawn for Tab to reach; the Lanes' open
 columns and cards as tall as their face, still windowed; the shots `board-lanes` and `card-opened`),
 `node test/views.mjs` (the Orders' views: rules, search, a column's menu, bands, drafts, rename and duplicate),
 `node test/graph.mjs` (the supply graph: laid out in a worker then still, to the same places on the page, the arrows
