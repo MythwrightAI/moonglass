@@ -253,3 +253,4 @@ that exists, and this index to every entry with its status and date.
 | [0211](0211-rows-a-finger-can-press.md) | Rows a finger can press, and a frame as tall as the browser shows | proposed | 2026-12-24 |
 | [0212](0212-scene.md) | A stage of keyed marks | proposed | 2026-12-19 |
 | [0213](0213-command-lists.md) | List commands where the app has what they need | proposed | 2026-12-26 |
+| [0214](0214-going.md) | A removal warning lasts through the last day | proposed | 2026-12-26 |

@@ -96,8 +96,9 @@ export const updatesFor = (updates, from, to, { reached, noted }) =>
   updates.flatMap(({ file, version, commit, changes }) => {
     const has = (at, id) => (commit ? reached(commit, at) : noted(file, at).includes(id));
     return changes
-      .filter((one) => !has(from, one.id) && (to === null || has(to, one.id)))
-      .map((one) => ({ version, ...one, over: one.withdrawn && (to === null || reached(one.withdrawn.commit, to)) ? one.withdrawn.says : undefined }));
+      .filter((one) => (from === null || one.kind === 'going' || !has(from, one.id)) && (to === null || has(to, one.id)))
+      .map((one) => ({ version, ...one, over: one.withdrawn && (to === null || reached(one.withdrawn.commit, to)) ? one.withdrawn.says : undefined }))
+      .filter((one) => one.kind !== 'going' || !one.over);
   });
 
 /** Whether this understands a note: one it does not is never taken for one with no place in an app. */
@@ -144,7 +145,17 @@ export function faultsOf(updates, versions, folder = FOLDER) {
       const eye = one.kind === 'looks' || one.kind === 'choice';
       if (keep ? !eye || edits.length : one.kind === 'choice' && !one.decide) say(`${at}: a choice says the line that keeps the old, or what else a person decides; a look may say the line, and no other does`);
       if (!eye && !edits.length && !one.decide) say(`${at}: it says neither an edit nor what is left to a person`);
-      if (one.kind === 'going' && !/^\d{4}-\d{2}-\d{2}$/.test(one.after ?? '')) say(`${at}: what is to go says the day it goes after`);
+      if (one.kind === 'going') {
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(one.after ?? '') || !Number.isFinite(Date.parse(one.after)) ||
+            new Date(one.after).toISOString().slice(0, 10) !== one.after) say(`${at}: what is to go says the day it goes after`);
+        if (!one.withdrawn && !not) {
+          try {
+            askedSource([{ version, ...one }], file => readFileSync(join(root, file), 'utf8'), releases(updates));
+          } catch (error) {
+            say(`${at}: ${error.message}. A removed target needs a later gone note naming it under itself`);
+          }
+        }
+      }
       if (edit.words && Object.keys(edit.words).some((word) => !find.words?.includes(word))) say(`${at}: it changes a word it does not look for`);
       if (one.withdrawn && (!/^[0-9a-f]{7,40}$/.test(one.withdrawn.commit ?? '') || !/\.$/.test(one.withdrawn.says ?? ''))) say(`${at}: what was withdrawn says by which commit, and a sentence`);
       if (one.withdrawn) checkCommit(one.withdrawn.commit, at + ' withdrawal');
@@ -176,14 +187,41 @@ export const targetOf = (target) => {
   return { file, name, option };
 };
 
+const releases = updates => updates.flatMap(({ version, changes }) =>
+  (changes ?? []).filter(one => !one.withdrawn).map(one => ({ version, ...one })));
+
+// A removal can be older than the app's pin. Consult all releases up to the destination.
+export function stillAsked(change, read, history) {
+  const find = change.typescript.find;
+  const live = { ...find };
+  for (const way of ['require', 'refuse']) {
+    if (!find[way]) continue;
+    live[way] = find[way].filter(target => {
+      try {
+        askedSource([{ id: change.id, typescript: { find: { [way]: [target] } } }], read);
+        return true;
+      } catch (error) {
+        const { name, option } = targetOf(target);
+        if ((error.code === 'ENOENT' || error.message.endsWith(' is not there')) &&
+            history.some(one => one.kind === 'gone' && !one.over && (!one.withdrawn || 'over' in one) && byVersion(one.version, change.version) > 0 &&
+              one.typescript?.find?.itself?.includes(option ?? name))) return false;
+        throw error;
+      }
+    });
+  }
+  return live;
+}
+
 /**
  * The source made to ask for these changes: each file changed, by its path, with its text. `read` gives a file's text. It throws with a
  * sentence where a target is not there any more, so that a note does not rot.
  */
-export function askedSource(changes, read) {
+export function askedSource(changes, read, history = changes) {
   const texts = new Map();
   const textOf = (file) => texts.get(file) ?? read(file);
-  for (const { id, typescript: { find } } of changes) {
+  for (const change of changes) {
+    const { id } = change;
+    const find = change.kind === 'going' ? stillAsked(change, read, history) : change.typescript.find;
     for (const target of find.require ?? []) {
       const { file, name, option } = targetOf(target);
       const text = textOf(file);

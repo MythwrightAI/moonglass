@@ -29,7 +29,7 @@ import { dirname, join, relative, resolve, sep } from 'node:path';
 import { MODULES, sourceOf } from './options.mjs';
 import { ownFolder, replaceFiles, replacement } from './updatefiles.mjs';
 import { syntaxOf } from './syntax.mjs';
-import { aboutUpdates, asksOf, askedSource, byVersion, faultsOf, git, holds, lineOf, readUpdates, saidByHand, targetOf, understood, updatesFor } from './updates.mjs';
+import { aboutUpdates, asksOf, askedSource, byVersion, faultsOf, git, holds, lineOf, readUpdates, saidByHand, targetOf, stillAsked, understood, updatesFor } from './updates.mjs';
 
 const CODE = /\.[cm]?[jt]sx?$/;
 const OTHER = /\.(css|json|toml|html|md|markdown)$/;
@@ -144,6 +144,12 @@ export async function typed(app, files, place, source) {
       else if (said.length && /^\s/.test(line)) said.at(-1).text += ` ${line.trim()}`;
       else if (/^error TS/.test(line)) said.push({ file: 'tsconfig.json', line: 0, col: 0, code: line.slice(6, 12), text: line });
       else if (line.endsWith('.ts') || line.endsWith('.tsx')) met ||= resolve(folder, line).startsWith(kit);
+    }
+    // TypeScript may qualify a type with its absolute module path, even inside a longer diagnostic.
+    for (const base of new Set([parent, realpathSync(parent)])) {
+      for (const prefix of new Set([base + sep, base.replaceAll(sep, '/') + '/'])) {
+        for (const fault of said) fault.text = fault.text.replaceAll(prefix + 'app/', '').replaceAll(prefix + 'app' + sep, '').replaceAll(prefix, '../');
+      }
     }
     // What stands in the source itself is not the app's.
     return { met, said: said.filter((one) => !resolve(folder, one.file).startsWith(kit)) };
@@ -280,7 +286,7 @@ function marksOf(id, files, places) {
 }
 
 /** Looks an app through: what each change finds in it, what was settled, and what cannot be said. */
-export async function look(folder, { to = null, by = null, lines = null, mended = null, parse = syntaxOf, trial = null, baseline = null, snapshot = new Map() } = {}) {
+export async function look(folder, { today = new Date().toISOString().slice(0, 10), updates = readUpdates(), to = null, by = null, lines = null, mended = null, parse = syntaxOf, trial = null, baseline = null, snapshot = new Map() } = {}) {
   const app = resolve(folder);
   const files = lines ? new Map(lines) : filesOf(app, snapshot);
   const unsettled = [];
@@ -316,7 +322,7 @@ export async function look(folder, { to = null, by = null, lines = null, mended 
       return [];
     }
   };
-  const way = updatesFor(readUpdates(), record.commit, to, { reached, noted });
+  const way = updatesFor(updates, record.commit, to, { reached, noted });
   for (const one of way) {
     const edits = Object.keys(one.typescript?.edit ?? {});
     if (edits.length > 1 || edits.some((way) => !['property', 'attribute', 'words', 'path'].includes(way)))
@@ -329,6 +335,20 @@ export async function look(folder, { to = null, by = null, lines = null, mended 
     if (!source.has(file)) throw new Error(`${file} is not there`);
     return source.get(file);
   };
+  const retired = [];
+  if (changes.some(one => one.kind === 'going')) {
+    const history = updatesFor(updates, null, to, { reached, noted });
+    for (const change of changes) {
+      if (change.kind !== 'going') continue;
+      try {
+        const find = stillAsked(change, read, history);
+        if (asksOf(change.typescript).length && !asksOf({ find }).length) retired.push(change.id);
+        change.typescript = { ...change.typescript, find };
+      } catch (error) {
+        unsettled.push(error.message);
+      }
+    }
+  }
   const asks = changes.filter((one) => !mended || mended.has(one.id)).flatMap((change) => asksOf(change.typescript).map((find) => ({ change, find })));
   const [was, now, ...answers] = await eachOf([mended || baseline ? null : sourceOf(record.commit), source, ...asks], async (one) => {
     // Lines for the new one are not typed with the old.
@@ -347,7 +367,7 @@ export async function look(folder, { to = null, by = null, lines = null, mended 
   const before = new Set(was.said.map(keyOf));
   const plain = now.said.filter((one) => !before.has(keyOf(one)));
   const known = new Set(now.said.map(keyOf));
-  const explained = new Set();
+  const explained = new Map();
   // Before a write, parse all code. Otherwise parse files with diagnostics or words to check.
   // Where they cannot be, every place is shown and every complaint said.
   const saying = new Set([...was.said, ...now.said, ...answers.flatMap((one) => one.said ?? []).filter((one) => !known.has(keyOf(one)))].map((one) => one.file));
@@ -418,8 +438,8 @@ export async function look(folder, { to = null, by = null, lines = null, mended 
       if (!seen.has(at)) places.push(one);
       seen.add(at);
     };
-    for (const name of [...(find.itself ?? []), ...(find.paths ?? []).map((one) => one.name)])
-      for (const one of plain) if (named(one.text, name) || named(lineAt(files.get(one.file) ?? '', one.line), name)) (explained.add(keyOf(one)), add({ ...one, name }));
+    if (!change.over) for (const name of [...(find.itself ?? []), ...(find.paths ?? []).map((one) => one.name)])
+      for (const one of plain) if (named(one.text, name) || named(lineAt(files.get(one.file) ?? '', one.line), name)) (explained.set(keyOf(one), change.version), add({ ...one, name }));
     asks.forEach((ask, at) => {
       if (ask.change !== change) return;
       const { said, failed } = answers[at];
@@ -454,8 +474,11 @@ export async function look(folder, { to = null, by = null, lines = null, mended 
       return find.with.some((each) => !positions(written, each).next().done);
     });
     const marks = marksOf(change.id, files, shows);
+    const going = change.kind === 'going';
+    const overdue = going && today > change.after;
     const choice = change.kind === 'choice' ? record.settled[change.id] : undefined;
     return {
+      ...(going ? { after: change.after, overdue } : {}),
       id: change.id, version: change.version, kind: change.kind, says: change.says, decide: change.decide, over: change.over, whole: Boolean(find.whole), settled: choice, line: lineOf(change.typescript),
       places: shows.map((one) => {
         const text = files.get(one.file);
@@ -474,23 +497,24 @@ export async function look(folder, { to = null, by = null, lines = null, mended 
           if (!patch) why ??= edit.words ? 'outside a string or JSX text' : 'the import is not alone or its path is unclear';
           else if (!why) {
             put = patch;
-            if (trial && !change.over && record.settled[mark] === undefined)
+            if (trial && !going && !change.over && record.settled[mark] === undefined)
               trial.edits.push({ ...patch, file: one.file, id: change.id, at });
           }
         } else if (!why) put = withLine(text, change, one);
-        return { file: one.file, line: one.line, col: one.col, ...(one.word ? { word: one.word } : {}), ...(one.name ? { name: one.name } : {}), who: put === null ? 'person' : 'line', ...(why ? { why } : {}), ...(put === null && keep && !why ? { why: 'its place is not plain' } : {}), mark, settled: record.settled[mark] ?? choice };
+        return { file: one.file, line: one.line, col: one.col, ...(one.word ? { word: one.word } : {}), ...(one.name ? { name: one.name } : {}), who: put === null ? 'person' : 'line', ...(why ? { why } : {}), ...(put === null && keep && !why ? { why: 'its place is not plain' } : {}), mark, settled: overdue ? undefined : record.settled[mark] ?? choice };
       }),
     };
   });
   for (const one of plain) if (!explained.has(keyOf(one))) unsettled.push(`The compiler says something no note explains at ${one.file}:${one.line}: ${one.text.slice(0, 160)}`);
-  return { from: { version, commit: record.commit, ...(hand?.first ? { first: true } : {}) }, to: to ?? 'the source as it stands here', changes: found, unsettled: [...new Set(unsettled)] };
+  const newFaults = plain.map(one => ({ ...one, version: explained.get(keyOf(one)) ?? null }));
+  return { newFaults, retired, from: { version, commit: record.commit, ...(hand?.first ? { first: true } : {}) }, to: to ?? 'the source as it stands here', changes: found.filter(one => one.kind !== 'going' || one.places.length), unsettled: [...new Set(unsettled)] };
 }
 
 /** What is left of it: a place nobody settled, of a change that was not withdrawn and is more than a look; a choice for the whole app is one. */
-export const leftOf = ({ changes }) =>
+export const leftOf = ({ changes }, { keepMarks = false } = {}) =>
   changes
-    .filter((one) => !one.over && one.kind !== 'looks')
-    .flatMap((one) => (one.whole ? (one.kind === 'choice' && one.settled === undefined ? [{ id: one.id, mark: one.id, who: 'person', whole: true }] : []) : one.places.filter((each) => each.settled === undefined).map((each) => ({ ...each, id: one.id, mark: one.kind === 'choice' ? one.id : each.mark }))));
+    .filter((one) => !one.over && one.kind !== 'looks' && (one.kind !== 'going' || one.overdue))
+    .flatMap((one) => (one.whole ? (one.kind === 'choice' && one.settled === undefined ? [{ id: one.id, mark: one.id, who: 'person', whole: true }] : []) : one.places.filter((each) => each.settled === undefined).map((each) => ({ ...each, id: one.id, mark: !keepMarks && one.kind === 'choice' ? one.id : each.mark }))));
 
 /** A look-through for a person to read. */
 export function report(said) {
@@ -508,7 +532,9 @@ export function report(said) {
   const live = said.changes.filter((one) => !one.over);
   const there = live.filter((one) => one.places.length || one.whole);
   if (said.from) out.push(`From ${said.from.version} (${said.from.commit.slice(0, 7)}${said.from.first ? ', the first commit of that version, so what came later under it is listed too' : ''}) to ${said.to}`, '');
-  part('To change or to look at:', there.filter((one) => !['looks', 'choice'].includes(one.kind)));
+  for (const [day, list] of Map.groupBy(there.filter(one => one.kind === 'going'), one => one.after))
+    part(`Going after ${day}${list[0].overdue ? ' (overdue) — these places must be changed.' : ':'}`, list);
+  part('To change or to look at:', there.filter((one) => !['looks', 'choice', 'going'].includes(one.kind)));
   part('To choose, the new or the old:', there.filter((one) => one.kind === 'choice' && one.settled === undefined));
   if (settled.length) out.push('Chosen:', ...settled.map((one) => `  ${one.version}  ${one.says}\n      ${one.settled}`), '');
   part('For the eye alone, and taken as it is:', there.filter((one) => one.kind === 'looks'));
@@ -520,8 +546,10 @@ export function report(said) {
   const left = leftOf(said);
   const choices = new Set(left.filter((one) => one.mark === one.id).map((one) => one.id));
   const places_ = left.filter((one) => !choices.has(one.id));
-  if (left.length) out.push('What somebody has looked at is settled in checked-with.toml, under [settled]; --json has every place\'s own words:', ...(places_.length ? [`  "${places_[0].mark}" = "why it is right"`] : []), ...(choices.size ? [`  "${[...choices][0]}" = "the new"`] : []), '');
-  out.push(`${places_.length} places left: ${places_.filter((one) => one.who === 'line').length} with a line to add and look at, ${places_.filter((one) => one.who === 'person').length} for a person. ${choices.size} choices left.${said.unsettled.length ? ` ${said.unsettled.length} things unsettled.` : ''}`);
+  const overdue = new Set(there.filter(one => one.overdue).map(one => one.id));
+  const offered = places_.find(one => !overdue.has(one.id));
+  if (offered || choices.size) out.push('What somebody has looked at is settled in checked-with.toml, under [settled]; --json has every place\'s own words:', ...(offered ? [`  "${offered.mark}" = "why it is right"`] : []), ...(choices.size ? [`  "${[...choices][0]}" = "the new"`] : []), '');
+  out.push(`${places_.length} place${places_.length === 1 ? '' : 's'} left: ${places_.filter((one) => one.who === 'line').length} with a line to add and look at, ${places_.filter((one) => one.who === 'person').length} for a person. ${choices.size} choice${choices.size === 1 ? '' : 's'} left.${said.unsettled.length ? ` ${said.unsettled.length} thing${said.unsettled.length === 1 ? '' : 's'} unsettled.` : ''}`);
   return out.join('\n');
 }
 
@@ -536,6 +564,9 @@ export async function keptFaults(folder = join(import.meta.dirname, '../updates/
   if (faults.length) return { faults, count: marks.size, mended: 0 };
   const first = await look(folder);
   faults.push(...first.unsettled);
+  const inactive = new Set([...(first.retired ?? []), ...readUpdates().flatMap(note =>
+    note.changes.filter(one => one.kind === 'going' && one.withdrawn).map(one => one.id))]);
+  for (const mark of marks.keys()) if (inactive.has(mark.split(' ')[0])) marks.delete(mark);
   const found = new Map(first.changes.flatMap((one) => one.places.map((each) => [`${one.id} ${each.file}:${each.line}`, each.who])));
   for (const [at, who] of marks) if (found.get(at) !== who) faults.push(found.has(at) ? `${at} is left to a ${found.get(at)}, and its mark says ${who}` : `${at} is marked, and not found`);
   for (const at of found.keys()) if (!marks.has(at)) faults.push(`${at} is found, and not marked`);

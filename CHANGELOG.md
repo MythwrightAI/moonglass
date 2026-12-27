@@ -4,6 +4,10 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.363.0 (2026-12-26)
+
+- Warn about uses of a feature through its last day and count them afterwards. `scripts/tryapps.mjs` types several apps and reports changes in faults, warnings and places left (moonglass-325).
+
 ## 0.362.0 (2026-12-26)
 
 - **Board** (moonglass-343). The keyboard follows a card the app moves between columns, even after a finger

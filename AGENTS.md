@@ -711,6 +711,7 @@ never a deletion.
 
 ## How the code is written
 
+- **Warn before removing a feature.** Give it a `going` note first, then a `gone` note naming the target. Try apps with `node scripts/tryapps.mjs <folder>...` (0214).
 - **List a command where the app has what it needs** (0213), by `shown`, leaving its keys and calls by id alone.
 
 - **A change an app has to act on, or that it sees, has its note** in `updates/<version>.json` (moonglass-250): a name gone or moved, an option

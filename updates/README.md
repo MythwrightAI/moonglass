@@ -117,3 +117,40 @@ or making it required can also escape this check. Old tests only catch behaviour
 Use `./check --fast` for local checks that skip builds. Run all three gates before joining.
 
 Once no app stands on that commit, name the next one and run both again.
+
+## Before removing an option or function
+
+Write a `going` note with `after` set to the last day of support (YYYY-MM-DD) and the target in
+`typescript.find.refuse`, for example `src/preact/tree.tsx#TreeProps.open`. This is an example only.
+Every check asks again, even past the note's commit. A withdrawal stops the warning.
+Through that day in UTC the places appear separately and add nothing to `left`. From the next day each use
+counts, even a place previously settled. JSON includes `after` and `overdue`. The updater never applies a
+`going` edit. When the target disappears, write a later `gone` note naming the option or function
+(here `open`) in `typescript.find.itself`. Without it the notes gate fails.
+
+## Trying several apps
+
+A nightly job can run this from the newest checkout, with a writable state folder outside the apps.
+
+```sh
+node scripts/tryapps.mjs ../editor ../shop ../reader --last ../state/tryapps.json
+```
+
+Each folder is an app with its own checked-with.toml and tsconfig.json. The command only types temporary
+copies. It runs no app code and writes nothing inside an app, even temporarily. It cannot see what an app
+does at runtime. Each line compares the recorded version with this checkout. New faults are compiler
+complaints absent with the recorded commit. Each shows its location and the explaining note's version,
+or “no note explains it”. The exit code is the highest of the apps' 0, 1 and 2 described above.
+
+With `--last`, the opening counts compare faults, places left and warnings with the previous run.
+Each new or gone item appears once, followed by one line per app and any reasons the check was incomplete.
+The first run counts everything as new. A changed line number alone does not count. A warning past its
+day leaves the warnings and enters the work left once. Overdue places must be changed.
+
+The history file contains `{"form":1,"items":[...]}`. Faults match by app, file, compiler code and message.
+Places match by app, mark and type (`going` or `left`). An unreadable app keeps its last results for
+comparison when it returns. The command replaces the file by rename after checking the apps. For a damaged
+or incompatible file, restore a good copy or choose a fresh path. Without this flag there is no history file.
+
+Add `--json` for all apps, their faults (`version: null` where unexplained), warnings and unsettled reasons.
+With history, `new` and `gone` list the differences and `standing` counts unchanged items.

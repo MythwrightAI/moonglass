@@ -44,7 +44,7 @@ const kit = (await script('updates.mjs')) as {
   updatesFor: (updates: Update[], from: string, to: string | null, git: { reached: (commit: string, at: string) => boolean; noted: (file: string, at: string) => string[] }) => Heard[];
   faultsOf: (updates: unknown[], versions: string[]) => string[];
   understood: (change: Partial<Change>) => string | null;
-  askedSource: (changes: Change[], read: (file: string) => string) => Map<string, string>;
+  askedSource: (changes: Change[], read: (file: string) => string, history?: Change[]) => Map<string, string>;
   saidFor: (updates: Update[], from: string, to?: string) => string;
 };
 const command = (await script('update.mjs')) as {
@@ -72,7 +72,8 @@ interface Had {
 const read = (file: string) => readFileSync(join(root, file), 'utf8');
 const versions = [...read('CHANGELOG.md').matchAll(/^## (\d+\.\d+\.\d+) /gm)].map((one) => one[1]!);
 const updates = kit.readUpdates();
-const changes = updates.flatMap((one) => one.changes);
+const changes = updates.flatMap(({ version, changes }) => changes.map(one => ({ version, ...one })));
+const active = changes.filter(one => one.kind !== 'going' || !one.withdrawn);
 const noteOf = (id: string) => changes.find((one) => one.id === id)!;
 
 test('every note keeps to its form, is of a version the changelog has, and keeps lines of an app from before it', () => {
@@ -81,7 +82,7 @@ test('every note keeps to its form, is of a version the changelog has, and keeps
 });
 
 test('each note still points at what is in the source, so that an old one is as good as a new one', () => {
-  for (const one of changes) assert.doesNotThrow(() => kit.askedSource([one], read), one.id);
+  for (const one of active) assert.doesNotThrow(() => kit.askedSource([one], read, active), one.id);
 });
 
 test('the source is made to ask for a change, and nothing else in it is changed', () => {
@@ -95,7 +96,7 @@ test('the source is made to ask for a change, and nothing else in it is changed'
   assert.match(asked('a-title-opens-a-card').get('src/preact/board.tsx')!, /\n {2}asked_onOpen\?: \(card: BoardCard\) => void;/);
   assert.match(asked('reacted-said-is-handed-the-emoji').get('src/core/emoji.ts')!, /export function asked_reactedSaid\(/);
   assert.match(asked('no-spelling-unless-asked').get('src/preact/fields.tsx')!, /export function TextBox\(\{[^}]*spellcheck = false[^\n]*\n?[^\n]*spellcheck: boolean/);
-  for (const one of changes) for (const [file, text] of kit.askedSource([one], read)) assert.ok(Math.abs(text.length - read(file).length) < 60, `${one.id}: ${file} is changed by ${text.length - read(file).length} letters`);
+  for (const one of active) for (const [file, text] of kit.askedSource([one], read, active)) assert.ok(Math.abs(text.length - read(file).length) < 60, `${one.id}: ${file} is changed by ${text.length - read(file).length} letters`);
 });
 
 test('an app hears of what its commit has not, though another commit says the same version', () => {
