@@ -280,3 +280,8 @@ export function followedTall(scrollTop: number, height: number, rowHeight: numbe
   const atEnd = scrollTop + height >= before - rowHeight / 2;
   return atEnd && after > before ? Math.max(0, after - height) : null;
 }
+
+/** A measured list may be as tall as all its rows before the layout settles. Keep a hidden list at zero. */
+export function windowHeight(height: number, viewport: number): number {
+  return height > Math.max(5000, 2 * viewport) ? Math.floor(viewport * 0.8) : height;
+}

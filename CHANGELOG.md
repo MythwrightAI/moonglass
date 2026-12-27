@@ -4,6 +4,12 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.375.1 (2026-12-27)
+
+- Boards, channels, logs, code pages and session lists keep only the rows near the reader in the document
+  even when their box has no height. They scroll within 80% of the window in that case (moonglass-353).
+- Choosing a card taller than its column no longer hangs the page. Scroll within the card to read it to the end.
+
 ## 0.375.0 (2026-12-26)
 
 - Transport buttons and commands and the Simulation template use an app's `stepWord`, such as "minute".

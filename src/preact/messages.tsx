@@ -7,6 +7,7 @@
 // app's actions on a message answer yes, or no with a sentence said under it, or open something of the app's at their own
 // button. `look="channel"` draws it as Mythwright's classic client draws a channel. The rules are `core/messages.ts`.
 
+import { roomHeight, useWindowHeight } from './windowheight.ts';
 import type { ComponentChildren } from 'preact';
 import { createPortal } from 'preact';
 import { useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
@@ -167,6 +168,8 @@ export function MessageList(props: MessageListProps) {
   const guess = (line: Line) => (line.kind === 'message' ? (line.carried ? GUESS.carried : GUESS.headed) : GUESS[line.kind]);
   const laid = laidOut(lines.map((one) => heights.current.get(one.key) ?? guess(one)));
 
+  const root = useRef<HTMLDivElement>(null);
+  useWindowHeight(root);
   const box = useRef<HTMLDivElement>(null);
   const [view, setView] = useState({ top: 0, height: 600 });
   // At the foot, it follows what comes; else the line at the top stays where it is.
@@ -208,14 +211,14 @@ export function MessageList(props: MessageListProps) {
   const read = () => {
     const el = box.current;
     // Out of sight it measures nothing: what is known stands until it is seen again.
-    if (!el || !el.clientHeight) return;
+    if (!el || !roomHeight(el)) return;
     const { keys: now, laid: was } = shown.current;
-    following.current = atFoot(el.scrollTop, el.clientHeight, el.scrollHeight);
+    following.current = atFoot(el.scrollTop, roomHeight(el), el.scrollHeight);
     let at = firstWhole(was, el.scrollTop);
     // A provisional divider and day heading can move above the next page.
     if (opening.current?.more && opening.current.id) at = Math.max(at, now.indexOf(opening.current.id));
     anchor.current = now[at] === undefined ? null : { key: now[at]!, offset: el.scrollTop - was.tops[at]! };
-    setView((one) => (one.top === el.scrollTop && one.height === el.clientHeight ? one : { top: el.scrollTop, height: el.clientHeight }));
+    setView((one) => (one.top === el.scrollTop && one.height === roomHeight(el) ? one : { top: el.scrollTop, height: roomHeight(el) }));
     if (el.scrollTop < NEAR_TOP) askOlder();
   };
 
@@ -274,13 +277,13 @@ export function MessageList(props: MessageListProps) {
   useLayoutEffect(() => {
     const el = box.current;
     // Out of sight every line measures nothing: drawn anew there, what was measured stands, and it is laid out as it is seen.
-    if (!el || !el.clientHeight) return;
-    const foot = Math.max(0, laid.height - el.clientHeight);
+    if (!el || !roomHeight(el)) return;
+    const foot = Math.max(0, laid.height - roomHeight(el));
     // Keep the target itself anchored until the estimates around it have settled.
     if (!positioned && messages.length) {
       if (words) announce(words);
       if (props.opensAt === 'new' && !reveal && firstNew) {
-        anchor.current = { key: firstNew, offset: -Math.min(140, el.clientHeight / 4) };
+        anchor.current = { key: firstNew, offset: -Math.min(140, roomHeight(el) / 4) };
         following.current = false;
         setChosen(firstNew);
       } else setPositioned(true);
@@ -288,7 +291,7 @@ export function MessageList(props: MessageListProps) {
     const target = centring.current;
     if (target && keys.includes(target)) {
       const height = heights.current.get(target) ?? GUESS.headed;
-      anchor.current = { key: target, offset: -Math.max(0, (el.clientHeight - height) / 2) };
+      anchor.current = { key: target, offset: -Math.max(0, (roomHeight(el) - height) / 2) };
       following.current = false;
     }
     if (following.current) {
@@ -323,7 +326,7 @@ export function MessageList(props: MessageListProps) {
       read();
     }
     if (changed) remeasured((n) => n + 1);
-    else if (view.top !== el.scrollTop) setView({ top: el.scrollTop, height: el.clientHeight });
+    else if (view.top !== el.scrollTop) setView({ top: el.scrollTop, height: roomHeight(el) });
     // A message asked for: brought into sight once it is had, else older pages asked for until it is or none are left.
     const sought = revealing.current;
     if (sought) {
@@ -334,7 +337,7 @@ export function MessageList(props: MessageListProps) {
       else if (!asking.current) revealing.current = null;
     }
     // A list shorter than its room asks for older messages to fill it.
-    if (!changed && laid.height <= el.clientHeight) askOlder();
+    if (!changed && laid.height <= roomHeight(el)) askOlder();
   });
 
   // Older messages come above the one with the keyboard, and it goes out of what is drawn and comes again: the keyboard, gone with
@@ -364,17 +367,17 @@ export function MessageList(props: MessageListProps) {
     const top = laid.tops[at]!;
     const bottom = top + (heights.current.get(id) ?? GUESS.headed);
     following.current = false;
-    if (centre) el.scrollTop = top - Math.max(0, (el.clientHeight - (bottom - top)) / 2);
+    if (centre) el.scrollTop = top - Math.max(0, (roomHeight(el) - (bottom - top)) / 2);
     else if (top < el.scrollTop) el.scrollTop = top;
-    else if (bottom > el.scrollTop + el.clientHeight) el.scrollTop = Math.min(top, bottom - el.clientHeight);
+    else if (bottom > el.scrollTop + roomHeight(el)) el.scrollTop = Math.min(top, bottom - roomHeight(el));
     // The line now at the top is what stays put.
     const now = firstWhole(laid, el.scrollTop);
     anchor.current = { key: keys[now]!, offset: el.scrollTop - laid.tops[now]! };
-    if (el.scrollTop + el.clientHeight >= laid.height - 1) following.current = true;
+    if (el.scrollTop + roomHeight(el) >= laid.height - 1) following.current = true;
     centring.current = centre ? id : null;
     moving.current = true;
     setChosen(id);
-    setView({ top: el.scrollTop, height: el.clientHeight });
+    setView({ top: el.scrollTop, height: roomHeight(el) });
   };
 
   const onKeyDown = (event: KeyboardEvent) => {
@@ -461,7 +464,7 @@ export function MessageList(props: MessageListProps) {
       const now = performance.now();
       const visible = new Map<string, number>();
       const start = el.scrollTop;
-      const end = start + el.clientHeight;
+      const end = start + roomHeight(el);
       if (!document.hidden && end > start) {
         for (const id of topsInSight(tops, start, end)) {
           visible.set(id, since.current.get(id) ?? now);
@@ -583,7 +586,7 @@ export function MessageList(props: MessageListProps) {
   };
 
   return (
-    <div class={`mg-messages${thread ? ' has-thread' : ''}`}>
+    <div ref={root} class={`mg-messages${thread ? ' has-thread' : ''}`}>
       <div class="mg-messages-list" ref={box} data-look={look} role="list" aria-label={label} onKeyDown={onKeyDown}>
         {shows.shows === 'empty' && !fetching ? (
           <p class="mg-messages-empty">{empty ?? 'No messages yet.'}</p>

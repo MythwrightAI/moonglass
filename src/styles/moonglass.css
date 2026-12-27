@@ -941,3 +941,8 @@ kbd {
   font-size: calc(12px * var(--mg-size));
   font-weight: 600;
 }
+
+/* Keep the scrollbars on the part's own lists when the page supplies no usable height. */
+[data-window-limited] {
+  max-height: 80vh;
+}

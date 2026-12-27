@@ -94,7 +94,7 @@ test('cards of their own heights stand one under the other, and a window, a scro
   assert.equal(stack.height, 444);
   assert.deepEqual(inSight(stack, 0, 100, 0), { first: 0, last: 2 });
   assert.deepEqual(inSight(stack, 180, 50, 0), { first: 2, last: 3 });
-  assert.equal(scrollToCard(stack, 3, 0, 200), 238 + 206 - 200);
+  assert.equal(scrollToCard(stack, 3, 0, 200), 238);
   assert.equal(scrollToCard(stack, 0, 100, 200), 0);
   assert.equal(scrollToCard(stack, 1, 0, 200), null);
   assert.equal(landingAt(stack, 10), 0);
@@ -123,4 +123,17 @@ test('a column out of sight across the board is brought in by the least way, and
   assert.equal(acrossTo({ left: -60, right: 200 }, view), -160);
   assert.equal(acrossTo({ left: 300, right: 1100 }, view), 200, 'one wider than the board: its start is shown');
   assert.equal(acrossTo({ left: 100, right: 1100 }, view), 0, 'and there it stays');
+});
+
+test('showing a card settles after one scroll even in a column shorter than the card and gap', () => {
+  const stack = stacked([100, 400, 100]);
+  for (const height of [500, 406, 405, 300, 12]) {
+    for (const top of [0, 106, 140, 400, 520]) {
+      const to = scrollToCard(stack, 1, top, height);
+      assert.equal(scrollToCard(stack, 1, to ?? top, height), null, `height ${height} from ${top}`);
+    }
+  }
+  assert.equal(scrollToCard(stack, 1, 0, 300), 106);
+  assert.equal(scrollToCard(stack, 1, 180, 300), null);
+  assert.equal(scrollToCard(stack, 1, 500, 300), 212);
 });

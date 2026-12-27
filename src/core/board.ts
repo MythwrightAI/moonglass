@@ -190,14 +190,18 @@ export function inSight(stack: Stack, top: number, height: number, over = 4, gap
   return { first, last: Math.max(first, Math.min(count, above + over)) };
 }
 
-/** Where a column scrolls to show card `index` whole (its gap with it), or null where it is in sight. */
+/** Where a column scrolls to show as much of card `index` as fits (its gap with it), or null where it is in sight. */
 export function scrollToCard(stack: Stack, index: number, top: number, height: number, gap = CARD_GAP): number | null {
   const at = stack.tops[index];
   if (at === undefined) return null;
   const slot = stack.heights[index]! + gap;
-  if (at < top) return at;
-  if (at + slot > top + height) return at + slot - height;
-  return null;
+  // Aligning the top and aligning the foot bound all the positions that show
+  // as much as possible. For a tall card they swap order. Inside that range
+  // leave the wheel free instead of jumping between the two ends.
+  const foot = at + slot - height;
+  const first = Math.min(at, foot);
+  const last = Math.max(at, foot);
+  return top < first ? first : top > last ? last : null;
 }
 
 /**

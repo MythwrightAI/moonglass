@@ -4,6 +4,7 @@
 // typing, choosing, the clipboard and undo (Ctrl+Z, Ctrl+Shift+Z) are the browser's; Tab indents the lines chosen and
 // Shift+Tab takes an indent off, Esc gives Tab back to the page. The rules are `core/code.ts`.
 
+import { roomHeight, useWindowHeight } from './windowheight.ts';
 import type { ComponentChildren } from 'preact';
 import { useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { CodeMark, CodeProblem } from '../core/code.ts';
@@ -165,6 +166,8 @@ export function CodeView({ text: given, language, lang = '', label, editable = f
   const [finding, setFinding] = useState(false);
   // The room over the first line and under the last on a page, as Mythwright's editor keeps it.
   const pad = paged ? 4 : 0;
+  const root = useRef<HTMLDivElement>(null);
+  useWindowHeight(root, paged);
   const box = useRef<HTMLDivElement>(null);
   useCutEdges(box);
   const currentStarts = useRef(starts);
@@ -184,7 +187,7 @@ export function CodeView({ text: given, language, lang = '', label, editable = f
       el.style.setProperty('--mg-code-width', `${el.clientWidth}px`);
       fade();
       el.style.setProperty('--mg-code-left', `${el.scrollLeft}px`);
-      setView((was) => (was.top === el.scrollTop && was.height === el.clientHeight ? was : { top: el.scrollTop, height: el.clientHeight }));
+      setView((was) => (was.top === el.scrollTop && was.height === roomHeight(el) ? was : { top: el.scrollTop, height: roomHeight(el) }));
     };
     const watch = new ResizeObserver(read);
     watch.observe(el);
@@ -221,7 +224,7 @@ export function CodeView({ text: given, language, lang = '', label, editable = f
     if (!el) return;
     const { line } = placeOf(starts, offset);
     const top = pad + line * row;
-    if (top < el.scrollTop || top + row > el.scrollTop + el.clientHeight) el.scrollTop = Math.max(0, top - el.clientHeight / 3);
+    if (top < el.scrollTop || top + row > el.scrollTop + roomHeight(el)) el.scrollTop = Math.max(0, top - roomHeight(el) / 3);
   };
   /** The search given the keyboard, shown first where it waits to be asked for. */
   const openFind = () => {
@@ -380,7 +383,7 @@ export function CodeView({ text: given, language, lang = '', label, editable = f
     [lines, sight.first, sight.last]);
   const longest = useMemo(() => lines.rows.reduce((most, one) => Math.max(most, language && one.includes('\t') ? columnOf(one, one.length) : one.length), 0), [lines]);
   return (
-    <div class={`mg-code${editable ? ' is-editable' : ''}`} data-language={language ? '' : undefined} data-look={paged ? 'page' : undefined} style={{ '--mg-code-digits': String(Math.max(paged ? 1 : 2, digits)) }}>
+    <div ref={root} class={`mg-code${editable ? ' is-editable' : ''}`} data-language={language ? '' : undefined} data-look={paged ? 'page' : undefined} style={{ '--mg-code-digits': String(Math.max(paged ? 1 : 2, digits)) }}>
       {(paged ? find && finding : find || head) && (
         <div class="mg-code-bar">
           {head}

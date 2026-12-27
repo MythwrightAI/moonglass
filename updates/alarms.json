@@ -216,6 +216,7 @@
     "src/preact/views#TableViewsProps.onWidths": "as before"
   },
   "tests": {
+    "cards of their own heights stand one under the other, and a window, a scroll and a drop go by them": "list-height",
     "the set is written with a name for each, and an app adds its own as :name: with its picture": "emoji-called-otherwise",
     "with nothing typed the recent come first, in the order chosen, then the rest": "emoji-called-otherwise",
     "who reacted is said by name, many as the first three and how many more": "reacted-said-is-handed-the-emoji",

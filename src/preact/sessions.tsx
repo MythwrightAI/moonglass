@@ -1,4 +1,5 @@
 //   <SessionList source={source} current={session} onOpen={open} onNew={start} onRename={rename} onPutAway={archive}><Chat /></SessionList>
+import { roomHeight, useWindowHeight } from './windowheight.ts';
 import type { ComponentChildren } from 'preact';
 import { useId, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { ask } from '../core/cells.ts';
@@ -40,7 +41,7 @@ function Results({ rows, current, wide, open }: {
   const at = Math.min(cursor, rows.length - 1);
   useLayoutEffect(() => {
     const node = box.current!;
-    const read = () => setRoom({ top: node.scrollTop, tall: node.clientHeight });
+    const read = () => setRoom({ top: node.scrollTop, tall: roomHeight(node) });
     const observer = new ResizeObserver(read);
     observer.observe(node);
     read();
@@ -50,10 +51,10 @@ function Results({ rows, current, wide, open }: {
   const view = windowOf(room.top, room.tall, height, rows.length);
   function move(next: number) {
     const node = box.current!;
-    const top = scrollFor(next, node.scrollTop, node.clientHeight, height);
+    const top = scrollFor(next, node.scrollTop, roomHeight(node), height);
     if (top !== null) {
       node.scrollTop = top;
-      setRoom({ top, tall: node.clientHeight });
+      setRoom({ top, tall: roomHeight(node) });
     }
     setCursor(next);
   }
@@ -141,6 +142,7 @@ function SessionMenu({ source, current, choose, create }: Pick<SessionListProps,
  */
 export function SessionList({ source, current, onOpen, onNew, onRename, onPutAway, children }: SessionListProps) {
   const root = useRef<HTMLDivElement>(null);
+  useWindowHeight(root);
   const [narrow, setNarrow] = useState(false);
   const [open, show] = useState(false);
   const [title, edit] = useState<string | null>(null);

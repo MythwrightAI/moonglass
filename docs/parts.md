@@ -1349,6 +1349,9 @@ const ledger = pagedSource({ fields, count: () => 1_000_000, fetch: (from, to) =
 
 ## The board
 
+Give the board’s box a height. Without one, the board grows to 80% of the window height and then
+scrolls inside. A height above both 5,000 px and twice the window height gets the same limit.
+
 ```tsx
 const source: BoardSource = {
   columns: () => [{ id: 'todo', name: 'To do' }, { id: 'doing', name: 'Doing', limit: 5 }, { id: 'done', name: 'Done', done: true }],
@@ -1758,6 +1761,9 @@ async function load() {
 
 ## A message list
 
+Give the channel’s box a height. Without one, the channel grows to 80% of the window height and then
+scrolls inside. A height above both 5,000 px and twice the window height gets the same limit.
+
 - To open at the first unread message, give `opensAt="new"`. A specific `reveal` takes priority.
   Supply `news` with extra ids to include alongside messages after `lastRead`. Set `me` to exclude the reader's own.
   `newSaid(count, more)` supplies the divider text and the one opening announcement. When `more` is true,
@@ -1807,6 +1813,9 @@ const channel: MessageSource = { messages: () => had, listen, older: fetchOlder,
 `test/messages.test.ts`; `test/messages.mjs`, with the shot `message-list`. The demo's Channel (Alt+Shift+M).
 
 ## A log that follows a stream
+
+Give the log’s box a height. Without one, the log grows to 80% of the window height and then
+scrolls inside. A height above both 5,000 px and twice the window height gets the same limit.
 
 ```tsx
 const log: LogSource = { lines: () => had, listen, earlier: fetchEarlier, hasEarlier: () => more, letGo: () => said };

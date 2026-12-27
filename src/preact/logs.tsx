@@ -5,6 +5,7 @@
 // Monospace, a line's time and level said quietly before it, its tone by its level; a search within it (Ctrl+F or /
 // from the lines, Enter and Shift+Enter between the lines found) and Copy. The rules are `core/logs.ts`.
 
+import { roomHeight, useWindowHeight } from './windowheight.ts';
 import type { ComponentChildren } from 'preact';
 import { useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { LogLine, LogSource } from '../core/logs.ts';
@@ -95,6 +96,8 @@ export function LogView(props: LogViewProps) {
   const [measured, remeasured] = useState(0);
   const laid = useMemo(() => laidOut(shown.map((one) => heights.current.get(one.key) ?? rowTall.current)), [shown, measured]);
 
+  const root = useRef<HTMLDivElement>(null);
+  useWindowHeight(root);
   const box = useRef<HTMLDivElement>(null);
   const [view, setView] = useState({ top: 0, height: 400 });
   const following = useRef(true);
@@ -135,12 +138,12 @@ export function LogView(props: LogViewProps) {
   const read = () => {
     const el = box.current;
     // Out of sight it measures nothing: what is known stands until it is seen again.
-    if (!el || !el.clientHeight) return;
+    if (!el || !roomHeight(el)) return;
     const { keys: now, laid: was } = current.current;
-    follow(atFoot(el.scrollTop, el.clientHeight, el.scrollHeight, 4));
+    follow(atFoot(el.scrollTop, roomHeight(el), el.scrollHeight, 4));
     const at = firstWhole(was, el.scrollTop);
     anchor.current = now[at] === undefined ? null : { key: now[at]!, offset: el.scrollTop - was.tops[at]! };
-    setView((one) => (one.top === el.scrollTop && one.height === el.clientHeight ? one : { top: el.scrollTop, height: el.clientHeight }));
+    setView((one) => (one.top === el.scrollTop && one.height === roomHeight(el) ? one : { top: el.scrollTop, height: roomHeight(el) }));
     if (el.scrollTop < NEAR_TOP && !following.current) askEarlier();
   };
   const reading = useRef(read);
@@ -178,7 +181,7 @@ export function LogView(props: LogViewProps) {
     const el = box.current;
     if (!el) return;
     // The box's own room above and below its lines is in its scroll height: the foot is read from the box.
-    const foot = Math.max(0, el.scrollHeight - el.clientHeight);
+    const foot = Math.max(0, el.scrollHeight - roomHeight(el));
     if (following.current) {
       if (Math.abs(el.scrollTop - foot) > 0.5) el.scrollTop = foot;
       seen.current = lines.at(-1)?.n ?? null;
@@ -202,7 +205,7 @@ export function LogView(props: LogViewProps) {
       }
     }
     if (changed) remeasured((n) => n + 1);
-    else if (view.top !== el.scrollTop || view.height !== el.clientHeight) setView({ top: el.scrollTop, height: el.clientHeight });
+    else if (view.top !== el.scrollTop || view.height !== roomHeight(el)) setView({ top: el.scrollTop, height: roomHeight(el) });
   });
 
   /** Brings the line at `at` (a place among the lines) to the middle of the view, the view no longer following. */
@@ -212,10 +215,10 @@ export function LogView(props: LogViewProps) {
     const place = at + lineOffset;
     const top = laid.tops[place] ?? 0;
     follow(false);
-    el.scrollTop = Math.max(0, top - el.clientHeight / 2);
+    el.scrollTop = Math.max(0, top - roomHeight(el) / 2);
     const now = firstWhole(laid, el.scrollTop);
     anchor.current = { key: keys[now]!, offset: el.scrollTop - laid.tops[now]! };
-    setView({ top: el.scrollTop, height: el.clientHeight });
+    setView({ top: el.scrollTop, height: roomHeight(el) });
   };
 
   const findStep = (way: 1 | -1) => {
@@ -302,7 +305,7 @@ export function LogView(props: LogViewProps) {
   };
 
   return (
-    <div class={`mg-log${wrap ? ' is-wrapped' : ''}`}>
+    <div ref={root} class={`mg-log${wrap ? ' is-wrapped' : ''}`}>
       {tools && (
         <div class="mg-log-tools">
           <span class="mg-log-find">

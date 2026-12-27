@@ -13,6 +13,7 @@
 // face, measured, the column still drawing only the cards in sight).
 // With readOnly, only the source moves cards. A sentence there explains a move key through onRefused.
 
+import { roomHeight, useWindowHeight } from './windowheight.ts';
 import type { ComponentChildren } from 'preact';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import type { BoardCard, BoardColumn, BoardSource, ReadOnlyBoardSource, Spot } from '../core/board.ts';
@@ -142,6 +143,20 @@ export function Board({ source, readOnly, label, face, names = {}, onOpen, onRef
 
   // The columns and their cards as they will be once a move under way is made.
   const columns: readonly BoardColumn[] = source.columns();
+  useWindowHeight(holder);
+  // A column can change height without a new render (a tab shown or the window resized).
+  useLayoutEffect(() => {
+    const watch = new ResizeObserver(entries => {
+      const sizes: Record<string, number> = {};
+      for (const { target } of entries) {
+        const height = roomHeight(target as HTMLElement);
+        if (height) sizes[target.parentElement!.dataset.columnId!] = height;
+      }
+      setHeights(was => Object.keys(sizes).some(id => sizes[id] !== was[id]) ? { ...was, ...sizes } : was);
+    });
+    for (const list of holder.current!.querySelectorAll(':scope > .mg-board-column > .mg-board-cards')) watch.observe(list);
+    return () => watch.disconnect();
+  }, [JSON.stringify(columns.map(one => one.id))]);
   const all = columns.map((one) => [...source.cards(one.id)]);
   const byId = new Map(all.flat().map((one) => [one.id, one]));
   // How each column stands: as it says itself, and with nothing said empty only beside others that hold cards.
@@ -208,8 +223,8 @@ export function Board({ source, readOnly, label, face, names = {}, onOpen, onRef
     const column = columns[at.column]!;
     const list = holder.current?.querySelector<HTMLElement>(`[data-column-id="${CSS.escape(column.id)}"] .mg-board-cards`);
     // A board out of sight (its view hidden) has no room to scroll in: asking it to would ask again every frame (0.48.1).
-    if (list && list.clientHeight > 0) {
-      const to = scrollToCard(stacks[at.column]!, at.index, list.scrollTop, list.clientHeight, gap);
+    if (list && roomHeight(list) > 0) {
+      const to = scrollToCard(stacks[at.column]!, at.index, list.scrollTop, roomHeight(list), gap);
       if (to !== null && Math.abs(list.scrollTop - to) > 0.5) {
         list.scrollTop = to;
         setTops((was) => (was[column.id] === to ? was : { ...was, [column.id]: to }));
@@ -360,9 +375,6 @@ export function Board({ source, readOnly, label, face, names = {}, onOpen, onRef
             <div
               class={cls('mg-board-cards', names.cards)}
               role="list"
-              ref={(element) => {
-                if (element && heights[column.id] !== element.clientHeight && element.clientHeight > 0) queueMicrotask(() => setHeights((was) => ({ ...was, [column.id]: element.clientHeight })));
-              }}
               onScroll={(event) => {
                 const now = (event.currentTarget as HTMLElement).scrollTop;
                 cancelAnimationFrame(frame.current);
