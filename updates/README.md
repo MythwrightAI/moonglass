@@ -11,6 +11,28 @@ node scripts/update.mjs ../my-app --write         # try plain moves and renames 
 node scripts/update.mjs --kept         # every note run on the lines kept for it, as ./check does
 ```
 
+## Taking an app to a new version
+
+Run the commands above from the **new** moon glass checkout with its Git history and dependencies available.
+Keep the app on its old version for the first check. Give the app folder containing `tsconfig.json`.
+For example, an app beside moon glass last checked at 602a39e has this `checked-with.toml` in that folder.
+
+```toml
+moonglass = "0.342.0"
+commit = "602a39e"
+at = "../moonglass"
+```
+
+First check that the app types on its own. The temporary checks copy moon glass’s `src/` only.
+If the first app imports `scripts/bench/state.ts` from moon glass, even a working app can report old faults.
+For the trial, copy that type file into the app, adjust its import of `src/core/app.ts` and point `states.ts`
+at the local file. Repeat the check. Keep the original bench check in the real app.
+
+Read the version list in order within each section. Later notes can refine earlier ones. For example, 0.347.0
+allows space for arrow labels, 0.351.0 says where they sit and 0.379.1 describes how the drawing fits.
+Then run the app check. A whole-app reminder can appear even if you never use the part.
+Review these too, including those with no file or line in the count.
+
 Without `--write`, `scripts/update.mjs` only looks. It reads the app's own `checked-with.toml` for the version and the commit it is on. What
 somebody has looked at is written there, under `[settled]`, and is asked again once those lines change.
 If `--write` changes a line beside it, a settled place is asked again because its context changed.
@@ -46,9 +68,25 @@ It replaces each file by rename and restores earlier files if a rename fails. Re
 list before updating the record yourself. With `--json`, `written` lists the file, line, old and new text and note id
 for each replacement. Its length counts changes and `left` counts what still needs attention, including choices.
 
-After `--write`, review the edits, then update the app’s copy or pin of moon glass to the version the command
-reported. A moved import fails the type check against the old version. Run the app’s type check against the
-new version, then update `checked-with.toml` once the checks pass and the remaining choices are settled.
+Zero changes written is normal when there are only decisions and manual edits. Review the edits, then
+move the app’s copy or pin to the checkout you ran against (see its `package.json` and `git rev-parse HEAD`).
+A moved import can fail against the old version. Type and build the app, open it with a saved layout and try
+the affected controls and shortcuts.
+
+Run the same app check with `--json` after edits. In `changes`, use the `id` once for a choice after checking
+all its uses, and each `places[].mark` for other places you reviewed. Copy the exact keys from your report.
+For example, these lines go after the version, commit and location in the app’s record.
+
+```toml
+[settled]
+"framed-picture-fills" = "Checked the player with the controls over the picture"
+"layout-group-settings app/trial.tsx 5d9f9af2" = "The saved layout reopened with its settings"
+```
+
+These entries record decisions. Make any changes to keep old behaviour yourself. JSON `left` can count several
+uses of one choice where the text summary counts one decision. Run the app check again against the old record
+until it exits 0. Then set both `moonglass` and `commit` to the version and commit you tested. Run once more
+without `--from` to check the record.
 
 ## The envelope, which every part of the factory writes alike
 

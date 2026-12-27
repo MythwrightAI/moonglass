@@ -4,7 +4,7 @@
     {
       "id": "table-filter-values",
       "kind": "choice",
-      "says": "TableViews applies a typed filter after 400 ms or when the field loses focus or the editor closes. Choices can be ticked together and dates can follow the calendar. A press on any rule's chip opens it to be changed, where only a duration's did, so a chip now holds two buttons. Sort still takes one column unless sortsMany is set.",
+      "says": "TableViews applies a typed filter after 400 ms or when the field loses focus or the editor closes. Esc applies a valid pending value instead of discarding it. Choices can be ticked together and dates can follow the calendar. A press on any rule's chip opens it to be changed, where only a duration's did, so a chip now holds two buttons. Sort still takes one column unless sortsMany is set.",
       "decide": "Keep Rule.also and Rule.day when saving views. TableViews sends ordinary comparisons in groups to the source. Set sortsMany to true for ordered sorts or give a sentence explaining a one-column limit.",
       "typescript": { "find": { "whole": true } }
     }

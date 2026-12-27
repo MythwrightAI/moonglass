@@ -6,6 +6,7 @@ checked with, and its own check says when the moon glass beside it is another.
 
 ## 0.382.0 (2026-12-27)
 
+- The app update guide covers the record, review and checks from 0.342.0, including shortcut conflicts and filters closed with Esc.
 - Inspector dates with times read in words at rest, retaining the written day and zone. Plain days can opt in with `dayAs: 'words'`.
 
 ## 0.381.0 (2026-12-27)

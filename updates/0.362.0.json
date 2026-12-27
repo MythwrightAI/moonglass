@@ -1,0 +1,29 @@
+{
+  "version": "0.362.0",
+  "changes": [
+    {
+      "id": "board-follows-card",
+      "kind": "choice",
+      "says": "When the source moves the focused Board card to another column, focus follows the card.",
+      "decide": "Check any code that restores focus after a move.",
+      "kept": [
+        "kept/one-press-opens-a-card.tsx",
+        "kept/a-columns-mark.tsx"
+      ],
+      "typescript": {
+        "find": {
+          "words": [
+            "<Board"
+          ],
+          "in": [
+            "ts",
+            "tsx",
+            "js",
+            "jsx",
+            "mjs"
+          ]
+        }
+      }
+    }
+  ]
+}

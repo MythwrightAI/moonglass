@@ -1,0 +1,36 @@
+{
+  "version": "0.374.0",
+  "changes": [
+    {
+      "id": "table-turn-keys",
+      "kind": "means",
+      "says": "ViewPart and VIEW_PARTS include pages. tableKeysSaid now lists Alt+Shift+Page Down and Alt+Shift+Page Up even without paging. An unpaged table leaves these keys to the app.",
+      "decide": "Handle pages in custom view menus. In a custom shortcut list show the two commands only for paged tables. Check for conflicts before enabling pages.",
+      "kept": [
+        "kept/turn-keys.ts",
+        "kept/table-kinds.ts"
+      ],
+      "typescript": {
+        "find": {
+          "words": [
+            "tableKeysSaid(",
+            "TABLE_BINDINGS",
+            "TABLE_COMMANDS",
+            "VIEW_PARTS",
+            "tableAction("
+          ],
+          "in": [
+            "ts",
+            "tsx",
+            "js",
+            "jsx",
+            "mjs"
+          ],
+          "itself": [
+            "ViewPart"
+          ]
+        }
+      }
+    }
+  ]
+}

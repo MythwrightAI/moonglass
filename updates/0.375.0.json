@@ -1,0 +1,25 @@
+{
+  "version": "0.375.0",
+  "changes": [
+    {
+      "id": "toast-held",
+      "kind": "choice",
+      "says": "A toast stays while either focus or the pointer is on the stack. Leaving with one alone no longer restarts the timer.",
+      "decide": "Move both away before checking expiry.",
+      "kept": [
+        "kept/toast-held.tsx"
+      ],
+      "typescript": {
+        "find": {
+          "words": [
+            "<AppToasts"
+          ],
+          "in": [
+            "tsx",
+            "jsx"
+          ]
+        }
+      }
+    }
+  ]
+}

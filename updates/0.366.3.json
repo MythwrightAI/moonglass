@@ -1,0 +1,28 @@
+{
+  "version": "0.366.3",
+  "changes": [
+    {
+      "id": "dock-replacement",
+      "kind": "choice",
+      "says": "Replacing the dock drops the width overrides from earlier edge drags, even for a layout of the same size.",
+      "decide": "Check Reset and restored layouts in narrow windows. Spread the dock passed to setDock for edits that should keep the overrides.",
+      "kept": [
+        "kept/dock-replacement.ts"
+      ],
+      "typescript": {
+        "find": {
+          "words": [
+            ".setDock("
+          ],
+          "in": [
+            "ts",
+            "tsx",
+            "js",
+            "jsx",
+            "mjs"
+          ]
+        }
+      }
+    }
+  ]
+}

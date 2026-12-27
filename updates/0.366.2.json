@@ -1,0 +1,13 @@
+{
+  "version": "0.366.2",
+  "changes": [
+    {
+      "id": "dialog-shortcuts",
+      "kind": "choice",
+      "says": "Every app now has not-typing. Ctrl+, can switch from Help to Settings and F1 can switch back from a button. While typing in a modal, plain and Shift function keys still cannot open a different dialog.",
+      "decide": "Check any custom not-typing context. The built-in one skips text boxes, selects and keys used by the focused control.",
+      "kept": ["kept/a-button-keeps-its-keys.ts"],
+      "typescript": { "find": { "words": ["not-typing", "dialog.help", "dialog.settings"], "in": ["ts", "tsx", "js", "jsx", "mjs"] } }
+    }
+  ]
+}

@@ -4,7 +4,7 @@
     {
       "id": "diagram-words-at-their-middle",
       "kind": "looks",
-      "says": "In DiagramView the words on an arrow stand at the arrow's middle wherever that is clear, at a bend too, and otherwise at the nearest clear place on it.",
+      "says": "DiagramView centres each label on its arrow, even at a bend. Only an obstruction moves it to the nearest clear spot.",
       "typescript": {
         "find": {
           "whole": true

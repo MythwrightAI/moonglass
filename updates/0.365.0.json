@@ -4,8 +4,8 @@
     {
       "id": "function-keys-in-boxes",
       "kind": "choice",
-      "says": "F1 through F24 with or without Shift bound in anywhere, or in any context a text box stands in, now work in that box unless it prevents the default. Every app has not-typing. It skips text boxes, selects and keys the focused control uses itself, such as Space on a button. A dialog shortcut is held back only for F1 through F24 with no modifier or Shift alone while typing in a box with another modal open. F6 and Shift+F6 leave the keyboard in an open modal.",
-      "decide": "Bind in not-typing to keep a key out of boxes, or have a context of your own leave boxes out, as an F2 that renames would otherwise be heard while somebody writes there. Remove window listeners that run the same command. F1 toggles twice if a listener runs before the kit without preventDefault or after it even with preventDefault. An earlier listener that prevents the default replaces the kit and can go too.",
+      "says": "Text boxes now pass F1 through F24, alone or with Shift, to active bindings unless the box prevents the default. F6 and Shift+F6 keep focus inside an open modal.",
+      "decide": "Keep commands such as F2 to rename out of text boxes with a context that skips them (not-typing in every app from 0.366.2). Remove duplicate window listeners so F1 opens Help only once.",
       "typescript": { "find": { "whole": true } }
     }
   ]

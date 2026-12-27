@@ -91,6 +91,40 @@
           "whole": true
         }
       }
+    },
+    {
+      "id": "board-lost-drag",
+      "kind": "choice",
+      "says": "Board cancels a drag if the pointer moves with the primary button already up. A later click cannot drop the card.",
+      "decide": "In drag tests hold the button through the move and release it over the destination.",
+      "kept": [
+        "kept/one-press-opens-a-card.tsx",
+        "kept/a-columns-mark.tsx"
+      ],
+      "typescript": {
+        "find": {
+          "words": [
+            "<Board"
+          ],
+          "in": [
+            "ts",
+            "tsx",
+            "js",
+            "jsx",
+            "mjs"
+          ]
+        }
+      }
+    },
+    {
+      "id": "outline-fold-pointer",
+      "kind": "looks",
+      "says": "Outline shows a hand over a fold and the ordinary pointer over a leaf.",
+      "typescript": {
+        "find": {
+          "whole": true
+        }
+      }
     }
   ]
 }

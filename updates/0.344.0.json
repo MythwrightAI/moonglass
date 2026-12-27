@@ -26,6 +26,22 @@
         "kept/nan-sorts-last.ts",
         "kept/rows-have-a-key.tsx"
       ]
+    },
+    {
+      "id": "duration-kind",
+      "kind": "means",
+      "says": "FieldKind now includes duration.",
+      "decide": "Add duration to exhaustive switches and records keyed by FieldKind.",
+      "kept": [
+        "kept/table-kinds.ts"
+      ],
+      "typescript": {
+        "find": {
+          "itself": [
+            "FieldKind"
+          ]
+        }
+      }
     }
   ]
 }

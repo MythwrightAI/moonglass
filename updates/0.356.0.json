@@ -1,0 +1,22 @@
+{
+  "version": "0.356.0",
+  "changes": [
+    {
+      "id": "board-props-union",
+      "kind": "means",
+      "says": "BoardProps is a union so a read-only board can omit move. An interface can no longer extend it.",
+      "decide": "Use an intersection such as type Orders = BoardProps & { orderCount: number }. Check that source.move exists before calling it.",
+      "kept": [
+        "kept/board-props.ts"
+      ],
+      "typescript": {
+        "find": {
+          "itself": [
+            "BoardProps",
+            "ReadOnlyBoardSource"
+          ]
+        }
+      }
+    }
+  ]
+}

@@ -20,6 +20,16 @@
           ]
         }
       }
+    },
+    {
+      "id": "code-number-edge",
+      "kind": "looks",
+      "says": "When CodeView scrolls sideways, text, selection, caret and error marks stop at the line numbers in both the editor and the reader.",
+      "typescript": {
+        "find": {
+          "whole": true
+        }
+      }
     }
   ]
 }
