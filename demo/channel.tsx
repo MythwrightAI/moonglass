@@ -150,6 +150,7 @@ const MARKS: ProseMark[] = [{ id: 'mention', pattern: /@([a-z]+)/, draw: (match)
 
 function Channel({ app }: { app: MoonGlass }) {
   const source = useMemo(channelSource, []);
+  const [read, setRead] = useState<string[]>([]);
   const [open, setOpen] = useState<Message | null>(null);
   const [reveal, setReveal] = useState<string | null>(() => asked);
   const [wide, setWide] = useState(false);
@@ -171,12 +172,17 @@ function Channel({ app }: { app: MoonGlass }) {
     return { messages: () => (open ? under(open) : []), stands: () => 'here' };
   }, [open]);
   return (
-    <div class="demo-channel">
+    <div class="demo-channel" data-read={read.join(' ')}>
       <MessageList
         source={source}
         label="Messages in #line"
         now={CHANNEL_NOW}
-        lastRead={CHANNEL_NOW - 40 * 60_000}
+        lastRead={CHANNEL_NOW - 20 * 60_000}
+        news={['m1155', 'm1176']}
+        onRead={(ids) => setRead((was) => [...was, ...ids])}
+        opensAt="new"
+        newSaid={(count, more) => `${count}${more ? " or more" : ""} new messages`}
+        below={(count) => `${count} unread further down`}
         me="me"
         marks={MARKS}
         links={(link) =>

@@ -1,16 +1,17 @@
-// A message list (decision 0082), on the demo's Channel (Alt+Shift+M): opened at its foot with only the lines in sight
+// A message list (decision 0082), on the demo's Channel (Alt+Shift+M): opened at the first unread message with only the lines in sight
 // drawn; messages carried on by their author drawn without a name, a line for each day and one before what is new;
 // older messages fetched as the list nears its top, what was being read staying where it was; ↑ ↓ Home End from message
 // to message; Enter opening a thread beside the list and Esc closing it; an action answered and one refused in a
 // sentence; a message sent drawn faint until it is, one refused said under it, the list following at its foot; the app's
 // initials and its part under a message's words, measured as it grows; a message revealed though older than what is
 // had; a link in a message drawn as the app says, `@[words](address)` a card with the site's icon and the headline the app
-// has for it. Its shot `message-list` is held to a baseline.
+// has for it. Its shots `message-list` and `message-unread` are held to baselines.
 //
 //   node test/messages.mjs [address] [--accept]   the address defaults to http://127.0.0.1:7791 (./serve first)
 
+import { unreadChecks } from './unread.mjs';
 import { baselines } from '../src/check/baseline.mjs';
-import { launch, reporter, unreachable, waitForBadge } from '../src/check/browser.mjs';
+import { launch, reporter, unreachable, viewOpened, waitForBadge } from '../src/check/browser.mjs';
 
 const address = process.argv.slice(2).find((one) => !one.startsWith('--')) ?? 'http://127.0.0.1:7791';
 const { said, end } = reporter();
@@ -18,6 +19,7 @@ const pictures = baselines('messages', said);
 const browser = await launch();
 
 try {
+  await unreadChecks(browser, address, said);
   const page = await browser.newPage({ viewport: { width: 1440, height: 860 } });
   const errors = [];
   page.on('pageerror', (error) => errors.push(error.message));
@@ -29,11 +31,42 @@ try {
   await page.keyboard.press('Alt+Shift+M');
   const list = '.mg-view:not([hidden]) .demo-channel > .mg-messages > .mg-messages-list';
   await page.waitForSelector(`${list} .mg-message`);
-  const errorInkOf = await page.evaluate(() => { const probe = document.createElement('span'); probe.style.color = 'var(--mg-error)'; document.body.append(probe); const ink = getComputedStyle(probe).color; probe.remove(); return ink; });
+  await viewOpened(page);
+  const jump = page.locator(`${list} .mg-messages-below button`);
+  const opening = await page.locator(list).evaluate((box) => {
+    const line = box.querySelector('.mg-messages-new');
+    const next = line?.nextElementSibling;
+    const button = box.querySelector('.mg-messages-below button');
+    const foot = box.getBoundingClientRect().bottom;
+    return line && button && next && {
+      words: line.textContent, height: line.offsetHeight, size: getComputedStyle(line).fontSize,
+      gap: foot - button.getBoundingClientRect().bottom, count: button.textContent,
+      offset: next.getBoundingClientRect().top - box.getBoundingClientRect().top - Math.min(140, box.clientHeight / 4),
+    };
+  });
+  said(opening?.words === '3 new messages' && opening.count === '2 unread further down' && opening.height === 34 &&
+    opening.size === '12px' && Math.abs(opening.gap - 6) <= 1 && Math.abs(opening.offset) <= 1, `the first unread message opens under the count, with a floating way down ${JSON.stringify(opening)}`);
+  if (opening) {
+    await pictures.look(page, 'message-unread', { mask: ['.mg-topbar .mg-spark', '.mg-toasts'] });
+    const channel = page.locator('.mg-view:not([hidden]) .demo-channel').first();
+    const position = () => page.locator(list).evaluate((box) => box.scrollTop);
+    const start = await position();
+    await page.waitForSelector('.demo-channel[data-read="m1155"]', { timeout: 4500 });
+    said(await position() === start && await page.locator(`${list} .mg-messages-new`).textContent() === opening.words, 'reading the first leaves its count and position unchanged');
+    await jump.press('Enter');
+    await page.waitForFunction(() => document.activeElement?.dataset.key === 'm1176');
+    said(await jump.textContent() === '1 unread further down', 'Enter brings the next unread message and leaves one below');
+    await jump.press('Enter');
+    await page.waitForFunction(() => document.activeElement?.dataset.key === 'm1196');
+    await jump.waitFor({ state: 'hidden' });
+    await page.waitForSelector('.demo-channel[data-read~="m1196"]', { timeout: 4500 });
+    said(await channel.getAttribute('data-read') === 'm1155 m1196', 'a short visit skips the middle message and the last is read once');
+    await page.keyboard.press('End');
+  }
   const atFoot = () => page.evaluate((list) => { const el = document.querySelector(list); return el.scrollTop + el.clientHeight >= el.scrollHeight - 2; }, list);
   await page.waitForFunction((list) => { const el = document.querySelector(list); return el.scrollTop + el.clientHeight >= el.scrollHeight - 2 && el.scrollHeight > el.clientHeight; }, list, { timeout: 5000 }).catch(() => {});
 
-  // Opened at its foot, the lines in sight drawn; carried on, days and the new line.
+  // At the foot, the lines in sight drawn; carried on, days and the new line.
   const first = await page.evaluate((list) => {
     const el = document.querySelector(list);
     const lines = [...el.querySelectorAll('.mg-messages-line')].sort((a, b) => parseFloat(a.style.top) - parseFloat(b.style.top));
@@ -47,7 +80,7 @@ try {
       carriedHasName: messages.some((one) => one.classList.contains('is-carried') && one.querySelector('.mg-message-name')),
     };
   }, list);
-  said((await atFoot()) && first.drawn < 40 && first.gaps.join() === '0' && first.carried > 0 && first.headed > 0 && !first.carriedHasName, `opened at its foot with ${first.drawn} lines drawn of 80 messages, one under another as tall as each measured; ${first.carried} carried on without a name, ${first.headed} with one`);
+  said((await atFoot()) && first.drawn < 40 && first.gaps.join() === '0' && first.carried > 0 && first.headed > 0 && !first.carriedHasName, `at its foot with ${first.drawn} lines drawn of 80 messages, one under another as tall as each measured; ${first.carried} carried on without a name, ${first.headed} with one`);
   // Its box shorter, as a composer growing under it makes it, then taller, then out of sight and back (moonglass-216): at the
   // foot it stays there, the last message whole in sight; read above, the line at the top stays.
   const sized = async (px) => {
@@ -101,15 +134,6 @@ try {
   await sized(null);
   // Back to the foot for the new line.
   await page.evaluate((list) => { const el = document.querySelector(list); el.scrollTop = el.scrollHeight; }, list);
-  await page.waitForSelector(`${list} .mg-messages-new`, { timeout: 5000 }).catch(() => {});
-  const fresh = await page.evaluate((list) => {
-    const line = document.querySelector(`${list} .mg-messages-new`);
-    if (!line) return null;
-    const next = [...document.querySelectorAll(`${list} .mg-message`)].find((one) => parseFloat(one.style.top) > parseFloat(line.style.top));
-    return { said: line.textContent, next: next?.querySelector('.mg-message-name')?.textContent ?? null, ink: getComputedStyle(line).color };
-  }, list);
-  said(fresh?.said === 'New' && fresh.next && fresh.next !== 'You' && fresh.ink === errorInkOf, `the new line before the first message since it was read by someone else (${fresh?.next}), in the error ink`);
-
   // Older messages fetched near the top, what was being read staying where it was.
   const frames = () => page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
   const before = await page.evaluate((list) => document.querySelectorAll(`${list} .mg-message`).length, list);

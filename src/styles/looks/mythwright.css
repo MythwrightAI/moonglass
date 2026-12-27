@@ -10,6 +10,9 @@
   --mg-line-height: 1.45;
   --mg-button-height: 28px;
   --mg-inbox-fold: 27px;
+  --mg-unread-height: 34px;
+  --mg-unread-lift: 6px;
+  --mg-unread-depth: var(--look-focus-depth);
   /* A sign-in field as its words and room make it: 13 px on 1.45, 6 px in above and below, its edge (gap 204). */
   --mg-signin-field-height: calc(13px * var(--mg-size) * 1.45 + 14px);
 }
@@ -90,6 +93,10 @@
 }
 
 /* Keep the look's different corners local to the elements that wear them. */
+:root:is([data-theme='grid-iron'], [data-theme='rose-pine'], [data-theme='tokyo-midnight']) .mg-messages-below {
+  --mg-radius-small: calc(6px * var(--mg-round));
+}
+
 :root:is([data-theme='grid-iron'], [data-theme='rose-pine'], [data-theme='tokyo-midnight']) :is(.mg-palette[data-ids], .mg-sheet) {
   --mg-radius: calc(12px * var(--mg-round));
 }

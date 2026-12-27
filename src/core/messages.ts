@@ -90,10 +90,11 @@ export type Entry = { kind: 'day'; key: string; said: string } | { kind: 'new'; 
  * `lastRead` (a moment) by someone other than `me`, and each message; one after either line never carries on. With
  * `today: 'between'`, Today is said only where an earlier day's messages stand over it.
  */
-export function entriesOf(messages: readonly Message[], options: { now: number; lastRead?: number | null; me?: string | null; within?: number; today?: 'always' | 'between' }): Entry[] {
+export function entriesOf(messages: readonly Message[], options: { now: number; firstNew?: string | null; lastRead?: number | null; me?: string | null; within?: number; today?: 'always' | 'between' }): Entry[] {
   const out: Entry[] = [];
   let before: Message | undefined;
   let newSaid = false;
+  const first = options.firstNew === undefined ? newMessages(messages, options.lastRead, options.me)[0] : options.firstNew;
   for (const message of messages) {
     let broken = false;
     if (!before || dayKey(before.at) !== dayKey(message.at)) {
@@ -102,7 +103,7 @@ export function entriesOf(messages: readonly Message[], options: { now: number; 
       if (!plain) out.push({ kind: 'day', key: `day:${key}`, said: daySaid(message.at, options.now) });
       broken = true;
     }
-    if (!newSaid && options.lastRead != null && message.at > options.lastRead && message.author !== options.me && !message.sending) {
+    if (!newSaid && message.id === first) {
       out.push({ kind: 'new', key: 'new' });
       newSaid = true;
       broken = true;
@@ -192,4 +193,27 @@ export function messageStep(count: number, at: number | null, key: string): numb
 /** A message's time as it is shown beside its name: hours and minutes, on the person's clock. */
 export function messageTime(at: number): string {
   return new Date(at).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+}
+
+/** Explicit and time-based unread messages, in list order. The source has already merged ids. */
+export function newMessages(messages: readonly Message[], lastRead?: number | null, me?: string | null, news?: readonly string[]): string[] {
+  const named = new Set(news);
+  return messages.filter((one) => !one.sending && one.author !== me && (named.has(one.id) || (lastRead != null && one.at > lastRead))).map((one) => one.id);
+}
+
+export const READ_MS = 2500;
+
+/** Only uninterrupted visits are kept in since. */
+export function readMessages(since: ReadonlyMap<string, number>, now: number): string[] {
+  return [...since].filter(([, start]) => now - start >= READ_MS).map(([id]) => id);
+}
+
+/** A sliver at the foot still counts as below. Tops include lines outside the drawn window. */
+export function messagesBelow(tops: ReadonlyMap<string, number>, foot: number): string[] {
+  return [...tops].filter(([, top]) => top >= foot - 8).map(([id]) => id);
+}
+
+/** A browser can round the scroll position past a message top at fractional scale. */
+export function topsInSight(tops: ReadonlyMap<string, number>, start: number, end: number): string[] {
+  return [...tops].filter(([, top]) => top >= start - 1 && top < end).map(([id]) => id);
 }

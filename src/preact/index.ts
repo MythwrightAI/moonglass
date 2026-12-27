@@ -370,7 +370,7 @@ export { actsOf, changeOfKey, changeSaid, heldOrder, inboxStep, lineWhole, READ_
 export type { InboxAct, InboxButton, InboxChange, InboxLine, InboxSource } from '../core/inbox.ts';
 export { MessageList } from './messages.tsx';
 export type { MessageAction, MessageListProps } from './messages.tsx';
-export { atFoot, CARRIED_MS, carriesOn, daySaid, dayKey, entriesOf, keptAt, laidOut, lineAt, mergeMessages, messagesInSight, messageStep, messageTime } from '../core/messages.ts';
+export { atFoot, CARRIED_MS, carriesOn, daySaid, dayKey, entriesOf, keptAt, laidOut, lineAt, mergeMessages, messagesBelow, messagesInSight, messageStep, messageTime, newMessages, readMessages, topsInSight } from '../core/messages.ts';
 export type { Entry, LaidLines, Message, MessageSource } from '../core/messages.ts';
 export { LogView } from './logs.tsx';
 export type { LogViewProps } from './logs.tsx';

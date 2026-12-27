@@ -11,8 +11,9 @@ import type { ComponentChildren } from 'preact';
 import { createPortal } from 'preact';
 import { useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { Entry, LaidLines, Message, MessageSource } from '../core/messages.ts';
-import { atFoot, entriesOf, keptAt, laidOut, lineAt, messagesInSight, messageStep, messageTime } from '../core/messages.ts';
+import { atFoot, entriesOf, messagesBelow, topsInSight, newMessages, readMessages, READ_MS, keptAt, laidOut, lineAt, messagesInSight, messageStep, messageTime } from '../core/messages.ts';
 import { isKnown, linesToFill, listShows } from '../core/stands.ts';
+import { presenceProps, usePresence } from './presence.tsx';
 import { Avatar } from './avatar.tsx';
 import { Popover } from './fields.tsx';
 import { IconButton } from './head.tsx';
@@ -46,6 +47,16 @@ export interface MessageListProps {
   now?: number;
   /** When the person last read the list: the new line stands before the first message said since by someone else. */
   lastRead?: number | null;
+  /** Unread ids the app knows about another way. Give these alone or together with lastRead. */
+  news?: readonly string[];
+  /** Label the opening count above the first unread message. When more is true the count is a lower bound. */
+  newSaid?: (count: number, more: boolean) => string;
+  /** Label a jump to the next unread message with the number still below the window. */
+  below?: (count: number) => string;
+  /** Open on the first unread message unless reveal names another. */
+  opensAt?: 'new';
+  /** Use this to record reads in the app after message tops stay in sight for 2.5 seconds. */
+  onRead?: (ids: string[]) => void;
   /** The person's own author id, whose messages are never new to them. */
   me?: string | null;
   /** The app's marks in the words (mentions, a card's link). */
@@ -116,7 +127,7 @@ const firstWhole = (laid: LaidLines, top: number) => {
  * acts.
  * @panel
  * @also chat, conversation, messages between people, channel, thread, talk, timeline of events, newest last, log book,
- *   feed, who said what and when
+ *   feed, who said what and when, unread count, next unread message
  */
 export function MessageList(props: MessageListProps) {
   const { source, label, lastRead, me, marks, links, resolveImage, onLink, actions = [], onThread, threadOf, thread, empty, parts, over, initials, reveal, time = messageTime, look } = props;
@@ -125,7 +136,27 @@ export function MessageList(props: MessageListProps) {
   const messages = source.messages();
   const now = props.now ?? Date.now();
   const today = look === 'channel' ? 'between' : 'always';
-  const entries = useMemo(() => entriesOf(messages, { now, lastRead, me, today }), [messages, now, lastRead, me, today]);
+  const track = Boolean(props.newSaid || props.below || props.opensAt || props.news || props.onRead);
+  const unread = useMemo(() => newMessages(messages, lastRead, me, props.news), [messages, lastRead, me, props.news]);
+  // Only earlier pages can extend the opening count. Later arrivals still feed the jump button.
+  const opening = useRef<{ id: string | null; count: number; more: boolean } | null>(null);
+  if (track && !opening.current && isKnown(listShows(messages.length, source.stands?.()))) {
+    const id = unread[0] ?? null;
+    opening.current = { id, count: unread.length, more: id !== null && id === messages[0]?.id && !!source.hasOlder?.() };
+  } else if (opening.current?.more) {
+    const was = opening.current;
+    const boundary = messages.findIndex(one => one.id === was.id);
+    const pending = new Set(unread);
+    const earlier = messages.slice(0, Math.max(0, boundary)).filter(one => pending.has(one.id));
+    const id = earlier[0]?.id ?? was.id;
+    opening.current = { id, count: was.count + earlier.length, more: id === messages[0]?.id && !!source.hasOlder?.() };
+  }
+  const firstNew = track ? opening.current?.id ?? null : unread[0] ?? null;
+  const words = opening.current?.count ? props.newSaid?.(opening.current.count, opening.current.more) : undefined;
+  const entries = useMemo(() => entriesOf(messages, { now, firstNew, today }), [messages, now, firstNew, today]);
+  const [positioned, setPositioned] = useState(false);
+  const centring = useRef<string | null>(null);
+  const [announcement, announce] = useState('');
   const [fetching, setFetching] = useState(false);
   const lines: Line[] = fetching ? [{ kind: 'older', key: 'older' }, ...entries] : entries;
   const keys = lines.map((one) => one.key);
@@ -180,7 +211,9 @@ export function MessageList(props: MessageListProps) {
     if (!el || !el.clientHeight) return;
     const { keys: now, laid: was } = shown.current;
     following.current = atFoot(el.scrollTop, el.clientHeight, el.scrollHeight);
-    const at = firstWhole(was, el.scrollTop);
+    let at = firstWhole(was, el.scrollTop);
+    // A provisional divider and day heading can move above the next page.
+    if (opening.current?.more && opening.current.id) at = Math.max(at, now.indexOf(opening.current.id));
     anchor.current = now[at] === undefined ? null : { key: now[at]!, offset: el.scrollTop - was.tops[at]! };
     setView((one) => (one.top === el.scrollTop && one.height === el.clientHeight ? one : { top: el.scrollTop, height: el.clientHeight }));
     if (el.scrollTop < NEAR_TOP) askOlder();
@@ -193,6 +226,7 @@ export function MessageList(props: MessageListProps) {
     const el = box.current;
     if (el && keepPlace(el, tall, shown.current.laid.height, following.current, () => keptAt(shown.current.keys, shown.current.laid, anchor.current))) read();
   };
+  const observeRead = useRef<(() => void) | null>(null);
   const resizing = useRef(resized);
   resizing.current = resized;
   // A line that changes height on its own (an app's part answered, a picture come) is measured again as it does.
@@ -220,7 +254,10 @@ export function MessageList(props: MessageListProps) {
           if (!heldByItsBox(el, tall, shown.current.laid.height, following.current)) reading.current();
         });
     };
-    const watch = new ResizeObserver(() => resizing.current());
+    const watch = new ResizeObserver(() => {
+      resizing.current();
+      observeRead.current?.();
+    });
     watch.observe(el);
     hearWriting();
     el.addEventListener('scroll', onScroll, { passive: true });
@@ -239,6 +276,21 @@ export function MessageList(props: MessageListProps) {
     // Out of sight every line measures nothing: drawn anew there, what was measured stands, and it is laid out as it is seen.
     if (!el || !el.clientHeight) return;
     const foot = Math.max(0, laid.height - el.clientHeight);
+    // Keep the target itself anchored until the estimates around it have settled.
+    if (!positioned && messages.length) {
+      if (words) announce(words);
+      if (props.opensAt === 'new' && !reveal && firstNew) {
+        anchor.current = { key: firstNew, offset: -Math.min(140, el.clientHeight / 4) };
+        following.current = false;
+        setChosen(firstNew);
+      } else setPositioned(true);
+    }
+    const target = centring.current;
+    if (target && keys.includes(target)) {
+      const height = heights.current.get(target) ?? GUESS.headed;
+      anchor.current = { key: target, offset: -Math.max(0, (el.clientHeight - height) / 2) };
+      following.current = false;
+    }
     if (following.current) {
       if (Math.abs(el.scrollTop - foot) > 0.5) el.scrollTop = foot;
     } else {
@@ -264,6 +316,11 @@ export function MessageList(props: MessageListProps) {
         heights.current.set(key, tall);
         changed = true;
       }
+    }
+    if ((target || (!positioned && props.opensAt === 'new' && !reveal && firstNew)) && !changed && view.top === el.scrollTop && messages.length) {
+      centring.current = null;
+      setPositioned(true);
+      read();
     }
     if (changed) remeasured((n) => n + 1);
     else if (view.top !== el.scrollTop) setView({ top: el.scrollTop, height: el.clientHeight });
@@ -300,19 +357,21 @@ export function MessageList(props: MessageListProps) {
     line.focus({ preventScroll: true });
   });
 
-  const goTo = (id: string) => {
+  const goTo = (id: string, centre = false) => {
     const el = box.current!;
     const at = keys.indexOf(id);
     if (at < 0) return;
     const top = laid.tops[at]!;
     const bottom = top + (heights.current.get(id) ?? GUESS.headed);
     following.current = false;
-    if (top < el.scrollTop) el.scrollTop = top;
+    if (centre) el.scrollTop = top - Math.max(0, (el.clientHeight - (bottom - top)) / 2);
+    else if (top < el.scrollTop) el.scrollTop = top;
     else if (bottom > el.scrollTop + el.clientHeight) el.scrollTop = Math.min(top, bottom - el.clientHeight);
     // The line now at the top is what stays put.
     const now = firstWhole(laid, el.scrollTop);
     anchor.current = { key: keys[now]!, offset: el.scrollTop - laid.tops[now]! };
     if (el.scrollTop + el.clientHeight >= laid.height - 1) following.current = true;
+    centring.current = centre ? id : null;
     moving.current = true;
     setChosen(id);
     setView({ top: el.scrollTop, height: el.clientHeight });
@@ -378,6 +437,56 @@ export function MessageList(props: MessageListProps) {
   const drawn = lines.slice(sight.first, sight.last);
   const shows = listShows(messages.length, source.stands?.());
 
+  const seen = useRef(new Set<string>());
+  const since = useRef(new Map<string, number>());
+  const [, refresh] = useState(0);
+  const tops = new Map<string, number>();
+  if ((props.below || props.onRead) && shows.shows === 'lines') {
+    const pending = new Set(unread);
+    keys.forEach((id, i) => {
+      if (pending.has(id) && !seen.current.has(id)) tops.set(id, laid.tops[i]!);
+    });
+  }
+  // One clock for the nearest deadline. Recheck the actual viewport on expiry and
+  // discard interrupted visits, including a hidden document or a folded view.
+  useLayoutEffect(() => {
+    const el = box.current;
+    if (!el || !tops.size) {
+      since.current.clear();
+      return;
+    }
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const observe = () => {
+      clearTimeout(timer);
+      const now = performance.now();
+      const visible = new Map<string, number>();
+      const start = el.scrollTop;
+      const end = start + el.clientHeight;
+      if (!document.hidden && end > start) {
+        for (const id of topsInSight(tops, start, end)) {
+          visible.set(id, since.current.get(id) ?? now);
+        }
+      }
+      since.current = visible;
+      const read = readMessages(visible, now);
+      if (read.length) {
+        for (const id of read) seen.current.add(id);
+        refresh((n) => n + 1);
+        props.onRead?.(read);
+      } else if (visible.size) timer = setTimeout(observe, Math.ceil(Math.min(...visible.values()) + READ_MS - now));
+    };
+    observeRead.current = observe;
+    document.addEventListener('visibilitychange', observe);
+    el.addEventListener('scroll', observe, { passive: true });
+    observe();
+    return () => {
+      observeRead.current = null;
+      document.removeEventListener('visibilitychange', observe);
+      el.removeEventListener('scroll', observe);
+      clearTimeout(timer);
+    };
+  });
+  const further = props.below && positioned && !following.current ? messagesBelow(tops, view.top + view.height) : [];
   const line = (one: Line, at: number) => {
     const style = { top: `${laid.tops[at]}px` };
     if (one.kind === 'older') {
@@ -396,8 +505,8 @@ export function MessageList(props: MessageListProps) {
     }
     if (one.kind === 'new') {
       return (
-        <div key={one.key} class="mg-messages-line mg-messages-new" data-key={one.key} style={style} role="separator" aria-label="New since you last read">
-          <span>New</span>
+        <div key={one.key} class={`mg-messages-line mg-messages-new${words ? ' counted' : ''}`} data-key={one.key} style={style} role="separator" aria-label={words || 'New since you last read'}>
+          <span>{words || 'New'}</span>
         </div>
       );
     }
@@ -485,7 +594,9 @@ export function MessageList(props: MessageListProps) {
             {drawn.map((one, k) => line(one, sight.first + k))}
           </div>
         )}
+        {props.below && <UnreadButton words={further.length ? props.below(further.length) : null} go={() => further[0] && goTo(further[0], true)} />}
       </div>
+      {props.newSaid && <span role="status" class="mg-messages-announcement">{announcement}</span>}
       {thread && <aside class="mg-messages-thread">{thread}</aside>}
       {/* On the page's body, so nothing round the list holds it; the app's contexts reach it. */}
       {leaving.current &&
@@ -501,3 +612,16 @@ export function MessageList(props: MessageListProps) {
   );
 }
 
+
+// Keep the button's animation frames independent of the list's scroll anchoring.
+function UnreadButton({ words, go }: { words: string | null; go: () => void }) {
+  const button = usePresence(words !== null, { kind: 'fade' });
+  const caption = useRef('');
+  if (words !== null) caption.current = words;
+  if (!button.rendered) return null;
+  return (
+    <div {...presenceProps(button, 'mg-messages-below')}>
+      <button type="button" class="mg-control mg-button" onClick={go}>{caption.current}</button>
+    </div>
+  );
+}

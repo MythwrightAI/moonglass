@@ -74,7 +74,7 @@ function ChannelLook({ app }: { app: MoonGlass }) {
         />
       </div>
       <div data-part="thread">
-        <MessageList look="channel" source={thread} label="The thread" now={AT + 120_000} time={demoWhen} />
+        <MessageList look="channel" lastRead={AT} source={thread} label="The thread" now={AT + 120_000} time={demoWhen} />
       </div>
     </div>
   );

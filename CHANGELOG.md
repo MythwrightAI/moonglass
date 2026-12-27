@@ -4,6 +4,10 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.373.0 (2026-12-26)
+
+- MessageList can open at the first unread message, show the opening count, lead to the next unread message below and report messages read in view.
+
 ## 0.372.0 (2026-12-26)
 
 - The update command sends its whole report through a pipe, even to a slow reader, in plain text and JSON (moonglass-351).

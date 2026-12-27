@@ -11,7 +11,7 @@
 
 import { checkFit } from './composerfit.mjs';
 import { baselines } from '../src/check/baseline.mjs';
-import { launch, reporter, unreachable, waitForBadge } from '../src/check/browser.mjs';
+import { launch, reporter, unreachable, viewOpened, waitForBadge } from '../src/check/browser.mjs';
 
 const address = process.argv.slice(2).find((one) => !one.startsWith('--')) ?? 'http://127.0.0.1:7791';
 const { said, end } = reporter();
@@ -20,13 +20,27 @@ const browser = await launch();
 /** Mythwright's order of dropping (`toolsfold.ts`), the block of code first. */
 const DROPS = ['codeblock', 'code', 'quote', 'numbers', 'lines', 'strike', 'underline', 'widen', 'italic', 'emoji', 'discuss'];
 
+// The Channel opens above the foot to show unread messages. Exercise the composer
+// where it follows new messages and changes height under the last one.
+async function openAtFoot(page) {
+  await page.keyboard.press('Alt+Shift+M');
+  await viewOpened(page);
+  const list = '.demo-channel > .mg-messages > .mg-messages-list';
+  await page.locator(list).evaluate((box) => { box.scrollTop = box.scrollHeight; });
+  await page.waitForSelector(`${list} [data-key="m1199"]`);
+  await page.waitForFunction((list) => {
+    const box = document.querySelector(list);
+    return Math.abs(box.scrollHeight - box.clientHeight - box.scrollTop) <= 1;
+  }, list);
+}
+
 try {
   for (const ratio of [1, 1.25]) {
     const page = await browser.newPage({ viewport: { width: 1440, height: 1600 }, deviceScaleFactor: ratio });
     await page.goto(address + '/?still&tier=flat');
     await waitForBadge(page, '.line-badge');
     await page.evaluate(() => document.activeElement?.blur());
-    await page.keyboard.press('Alt+Shift+M');
+    await openAtFoot(page);
     await checkFit(page, '.demo-channel-composer .mg-composer-field', said, 'bar ' + ratio);
     await page.close();
   }
@@ -38,7 +52,7 @@ try {
   await page.reload();
   await waitForBadge(page, '.line-badge');
   await page.evaluate(() => document.activeElement?.blur());
-  await page.keyboard.press('Alt+Shift+M');
+  await openAtFoot(page);
   const box = '.mg-view:not([hidden]) .demo-channel-composer';
   const bar = `${box} .mg-composer-bar`;
   const field = `${box} .mg-composer-field`;

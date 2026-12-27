@@ -67,6 +67,16 @@ try {
       return { channel: lines('channel'), thread: lines('thread'), days: root.querySelectorAll('.mg-messages-day').length, text: ink('var(--mg-text)'), dim: ink('var(--mg-dim)'), line: ink('var(--mg-line)'), raised: ink('var(--mg-raised-solid)') };
     }, view);
   const rest = await read();
+  const plainNew = await page.locator(thread).evaluate(el => {
+    const marker = el.querySelector(".mg-messages-new");
+    const probe = document.createElement("span");
+    probe.style.color = "var(--mg-error)";
+    el.append(probe);
+    const matches = marker?.textContent === "New" && getComputedStyle(marker).color === getComputedStyle(probe).color && marker.nextElementSibling.dataset.key === "about";
+    probe.remove();
+    return matches;
+  });
+  said(plainNew, "lastRead alone shows New in the error ink before the thread root");
   const even = (lines) => lines.every((one, at) => near(one.over, 7) && near(one.pad, 7) && (at === 0 || near(one.top - lines[at - 1].ground, 6, 1)));
   said(rest.channel.length === 6 && even(rest.channel) && rest.thread.length === 4 && even(rest.thread) && rest.channel.some((one) => one.carried) && rest.thread.some((one) => one.carried), `each message 7 px over and under what it holds and 6 from the next, one person's or two people's, in the channel (${rest.channel.slice(1).map((one, at) => (one.top - rest.channel[at].ground).toFixed(1)).join(', ')}) and the thread alike`);
   said([...rest.channel, ...rest.thread].every((one) => one.carried || one.face === '30x30') && rest.days === 0, `faces 30 px, and no Today over the first message or the thread (${rest.days})`);

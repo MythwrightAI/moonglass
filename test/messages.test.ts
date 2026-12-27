@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Message } from '../src/core/messages.ts';
-import { atFoot, carriesOn, daySaid, entriesOf, keptAt, laidOut, lineAt, messagesInSight, mergeMessages, messageStep, resizedTo } from '../src/core/messages.ts';
+import { atFoot, carriesOn, daySaid, entriesOf, keptAt, laidOut, lineAt, messagesInSight, mergeMessages, messageStep, newMessages, readMessages, messagesBelow, topsInSight, resizedTo } from '../src/core/messages.ts';
 
 const at = (day: number, hour: number, minute = 0) => new Date(2026, 11, day, hour, minute).getTime();
 const said = (id: string, author: string, when: number, extra: Partial<Message> = {}): Message => ({ id, author, name: author, at: when, text: id, ...extra });
@@ -107,4 +107,24 @@ test('a list at its foot is at its foot again as its box comes to another height
 test('a list out of sight has no height: it keeps what it knew, and is where it was once seen again', () => {
   assert.equal(resizedTo({ height: 0, whole: 0 }, true, null), null);
   assert.equal(resizedTo({ height: 400, whole: 980 }, false, 130), 130, 'what was read above, put back');
+});
+
+test('named and recent messages count once in order, excluding mine and those still sending', () => {
+  const all = [said('a', 'ana', 1), said('b', 'me', 2), said('c', 'ben', 3), said('d', 'ana', 4, { sending: true })];
+  assert.deepEqual(newMessages(all, 1, 'me', ['c', 'a', 'b', 'a', 'd', 'missing']), ['a', 'c']);
+  assert.deepEqual(newMessages(all, null, 'me', ['a']), ['a']);
+});
+
+test('a top needs two and a half continuous seconds in sight to count as read', () => {
+  const since = new Map([['a', 10], ['b', 11]]);
+  assert.deepEqual(readMessages(since, 2509), []);
+  assert.deepEqual(readMessages(since, 2510), ['a']);
+});
+
+test('unread tops from eight pixels inside the foot count below even outside the drawn window', () => {
+  assert.deepEqual(messagesBelow(new Map([['a', 91], ['b', 92], ['c', 8000]]), 100), ['b', 'c']);
+});
+
+test('a message top rounded one pixel above the window is visible but a top at its foot is not', () => {
+  assert.deepEqual(topsInSight(new Map([['before', 9], ['rounded', 10], ['inside', 99], ['foot', 100]]), 11, 100), ['rounded', 'inside']);
 });

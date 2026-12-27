@@ -1750,6 +1750,16 @@ async function load() {
 
 ## A message list
 
+- To open at the first unread message, give `opensAt="new"`. A specific `reveal` takes priority.
+  Supply `news` with extra ids to include alongside messages after `lastRead`. Set `me` to exclude the reader's own.
+  `newSaid(count, more)` supplies the divider text and the one opening announcement. When `more` is true,
+  the count is a lower bound. Older pages move the line and increase the count until the first is known.
+  Arrivals after opening never add to that count or create a counted line. The resolved count stays fixed
+  while the list stands. `below(count)` labels the button for the next unread message below the window.
+  `onRead(ids)` reports each message once after its top stays in sight for 2.5 seconds. The app keeps any
+  lasting record. Mount a separate list for each conversation. Without these options the list opens at the
+  foot and the marker says New.
+
 ```tsx
 const channel: MessageSource = { messages: () => had, listen, older: fetchOlder, hasOlder: () => more, act: (id, action) => api.act(id, action) };
 <MessageList source={channel} label="Messages in #line" lastRead={readAt} me={myId} marks={mentions}
@@ -1772,7 +1782,7 @@ const channel: MessageSource = { messages: () => had, listen, older: fetchOlder,
   as the message with no uprights, code in one quiet box and one ink. With it, `<Reactions adding="beside">` in `parts`
   draws nothing under a message without reactions, so nothing moves as one is pointed at.
 - Pure: `mergeMessages`, `carriesOn`, `entriesOf`, `daySaid`, `laidOut`, `lineAt`, `messagesInSight`, `keptAt`,
-  `atFoot`, `messageStep`, `messageTime`.
+  `atFoot`, `messageStep`, `messageTime`, `newMessages`, `messagesBelow`, `topsInSight`, `readMessages`.
 
 - `over(message)` (moonglass-191): one quiet line between who said it and the words, as `<><Glyph name="pin" /><span>Pinned by Ana</span></>`;
   its signs 11 px, its words faint, measured with the message; null for none, which leaves no room.
