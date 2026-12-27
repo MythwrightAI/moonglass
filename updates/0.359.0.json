@@ -1,0 +1,20 @@
+{
+  "version": "0.359.0",
+  "changes": [
+    {
+      "id": "commands-in-use",
+      "kind": "choice",
+      "says": "The palette, shortcuts and template menus omit commands for absent surfaces, boards, places, peeks, workspaces and tab or layout actions the app lacks. Their keys and ids still work.",
+      "decide": "Remove any manual exclusions for those commands. In your own lists ask isListed and command.shown?.() !== false.",
+      "typescript": { "find": { "whole": true } }
+    },
+    {
+      "id": "show-folded-view",
+      "kind": "choice",
+      "says": "openView and toggleView unfold a folded group and show the requested tab. Toggling a tab in a folded group used to close it.",
+      "decide": "Remove a second toggle used to reopen the tab. Use closeTab to close it deliberately.",
+      "kept": ["kept/show-folded-view.ts"],
+      "typescript": { "find": { "words": [".openView(", ".toggleView("], "in": ["ts", "tsx", "js", "jsx", "mjs"] } }
+    }
+  ]
+}

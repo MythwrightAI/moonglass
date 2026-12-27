@@ -623,6 +623,8 @@ and leaving a letter in a box reached first, two quick presses along lists, and 
 `node test/signs.mjs` (each button holding only a sign, in every view of the demo, the starter and every template, its painted
 sign under 1 px from its middle on both axes, hover-only ones shown), `node test/layout-upgrade.mjs` (a layout saved with 0.202.0
 in each editor template reopened as it was saved, saved again, reloaded, and another template's refused; it needs `./build`),
+`node test/stays.mjs` (one panel kept open by pointer and keys, its menus, and the commands by name in that app,
+the demo and all five templates, with `--before` for the old build),
 `node test/templateframe.mjs` (the frame at four text sizes, the single scrolling line of tool options and its faded edges,
 Search and the menu names giving way as the bar narrows, the keys through Menu and focus as it changes over),
 `node test/templatekeys.mjs` (the same keys in each editor template: a menu, typing and undo, Space on a button, a key after a
@@ -687,7 +689,7 @@ a page to the dock's edges, and the Inbox's count gone once read; the shots `fra
 `node test/desktop.mjs` (the frame's desktop chrome as the desktop window frames the demo: nothing in a browser, the
 top claimed, the three buttons flush with the corner and no Tab stops, the palette's commands for them, drag regions, edges, maximised, macOS's room kept; and what the window adds to the page: links handed outside by a press alone, full screen and a file saved said, with the folder the person chose or that it stayed in Downloads) and
 `node test/shots.mjs` (the tabs in every look and the starter, into `docs/shots/`; look at them, and commit them).
-All two hundred and thirty-five use `src/check/browser.mjs`.
+All two hundred and thirty-six use `src/check/browser.mjs`.
 
 **Shots are held to baselines** (0026): every shot a check takes is compared with its baseline in
 `docs/shots/baseline/` as a person sees it (anti-aliasing forgiven, canvases and running figures hidden), and the
@@ -709,10 +711,14 @@ never a deletion.
 
 ## How the code is written
 
+- **List a command where the app has what it needs** (0213), by `shown`, leaving its keys and calls by id alone.
+
 - **A change an app has to act on, or that it sees, has its note** in `updates/<version>.json` (moonglass-250): a name gone or moved, an option
   that means something else, another default. The compiler says nothing of most of them. Where the demo or the starter has to change to go on
   working, every app has to. `updates/README.md` says how one is written; what moves a control, the keyboard's place or what can be
   pressed is a `choice`, and only what is for the eye alone is `looks` (0200).
+- `node scripts/update.mjs <app> --write` applies plain moves and renames after a trial compile. Without
+  `--write` it only looks. See `updates/README.md`.
 - **A first app is one page and one command** (0182): `docs/first-app.md` under 1,100 words, and `scripts/panel/app/`, which
   builds, is typed, tested and has nothing wrong. What an app calls and no component draws has `@part` over it, with
   `@use` last, so that the list finds it.
@@ -807,6 +813,7 @@ never a deletion.
   `test/names.test.ts`; a line of an app's list that is a title says `named`. A button with a word of its own keeps its ground.
 - **Words that warn are in the look's red, and it can be read** (moonglass-233): `var(--mg-error)` and never a red of a part's own, 4.5 to one
   or more on every ground of the look's, worked out in `test/errorink.test.ts`.
+  Green words (`--mg-go` and `--mg-good`) meet the same contrast in `test/errorink.test.ts`, including on added lines and badges.
 - **What tells a control stands out by three to one** (moonglass-221), in every look, dark and light: worked out from the looks' own colours in a
   test (`test/switches.test.ts`), never judged by eye. A new switch is added to `src/styles/switches.css`.
 - **What opened it closes it** (0174): a part that opens something is put away through `usePutAway` (`src/preact/opener.ts`),

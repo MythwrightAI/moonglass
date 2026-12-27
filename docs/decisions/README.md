@@ -252,3 +252,4 @@ that exists, and this index to every entry with its status and date.
 | [0210](0210-room-below-the-last-line-of-code.md) | Room below the last line of code, real lines kept out of the text | proposed | 2026-12-23 |
 | [0211](0211-rows-a-finger-can-press.md) | Rows a finger can press, and a frame as tall as the browser shows | proposed | 2026-12-24 |
 | [0212](0212-scene.md) | A stage of keyed marks | proposed | 2026-12-19 |
+| [0213](0213-command-lists.md) | List commands where the app has what they need | proposed | 2026-12-26 |

@@ -11,7 +11,7 @@
 
 import type { MoonGlass, View, ViewBody } from './app.ts';
 import type { Dock, Group } from './dock.ts';
-import { activate, close, groupOf, groups, open, swap, views as viewsOf } from './dock.ts';
+import { activate, close, groupOf, groups, open, swap, unfolded, views as viewsOf } from './dock.ts';
 import { typesText } from './keyboard.ts';
 import type { Named } from './registry.ts';
 import { Registry } from './registry.ts';
@@ -151,10 +151,10 @@ export class Places {
     this.workspaces.listen(() => this.workspacesChanged());
     app.listen(() => this.dockChanged());
     const step = (way: -1 | 1) => () => (typing() ? false : this.step(way, this.withKeyboard()));
-    app.commands.add({ id: 'place.back', name: 'Go back', run: step(-1) });
-    app.commands.add({ id: 'place.forward', name: 'Go forward', run: step(1) });
-    app.commands.add({ id: 'place.up', name: 'Go up the breadcrumb', run: () => (typing() ? false : this.up(this.withKeyboard())) });
-    app.commands.add({ id: 'workspace.next', name: 'Go to the next workspace', run: () => this.nextWorkspace() });
+    app.commands.add({ id: 'place.back', name: 'Go back', shown: () => this.used(), run: step(-1) });
+    app.commands.add({ id: 'place.forward', name: 'Go forward', shown: () => this.used(), run: step(1) });
+    app.commands.add({ id: 'place.up', name: 'Go up the breadcrumb', shown: () => this.used(), run: () => (typing() ? false : this.up(this.withKeyboard())) });
+    app.commands.add({ id: 'workspace.next', name: 'Go to the next workspace', shown: () => this.workspaces.list().length > 1, run: () => this.nextWorkspace() });
     app.keymaps.add({
       id: 'moonglass.places',
       bindings: [
@@ -283,6 +283,11 @@ export class Places {
     return this.walks.get(tab) ?? walkOf(this.addressOf(tab));
   }
 
+  /** Place commands belong to an app with routes, walks or a peek, wherever the keyboard is. */
+  used(): boolean {
+    return this.routes.list().length > 0 || this.mode === 'in-place' || this.walks.size > 0 || this.app.peeks.tabs().length > 0;
+  }
+
   // ---- Going ----
 
   /**
@@ -322,20 +327,28 @@ export class Places {
     return true;
   }
 
+  /** Walking away from a staying tab keeps it beside the destination. */
+  private replaceTab(showing: string, tab: string): void {
+    this.quietly(() => this.app.setDock(was => {
+      const next = this.app.stays(showing) ? open(was, tab, groupOf(was.root, showing)?.id) : swap(was, showing, tab);
+      return unfolded(next, tab);
+    }));
+  }
+
   /** Shows a place in the place of the tab showing, a step of its walk (`push`), or where the walk already is. */
   private goHere(tab: string, address: string, push: boolean, within?: string): void {
     const showing = this.open(within) ?? this.showing();
     this.walking = tab;
     if (showing === null) {
       this.walks.set(tab, walkOf(address));
-      this.quietly(() => this.app.setDock((was) => open(was, tab, this.placeGroup()?.id)));
+      this.quietly(() => this.app.setDock((was) => unfolded(open(was, tab, this.placeGroup()?.id), tab)));
     } else {
       const walk = walked(this.walkOf(showing), address);
       // How a thing is shown (its `#`) changed in place is no step of the browser's.
       if (walk.steps.length === this.walkOf(showing).steps.length && walk.at === this.walkOf(showing).at) push = false;
       this.walks.delete(showing);
       this.walks.set(tab, walk);
-      if (showing !== tab) this.quietly(() => this.app.setDock((was) => swap(was, showing, tab)));
+      if (showing !== tab) this.replaceTab(showing, tab);
       else this.tell();
     }
     if (push) this.pushed(address);
@@ -384,7 +397,7 @@ export class Places {
     this.walks.delete(showing);
     this.walks.set(tab, walk);
     this.walking = tab;
-    if (tab !== showing) this.quietly(() => this.app.setDock((was) => swap(was, showing, tab)));
+    if (tab !== showing) this.replaceTab(showing, tab);
     else this.tell();
     this.door?.replace(address, this.depth);
     this.tidy();
@@ -542,6 +555,7 @@ export class Places {
 
   /** Closes a tab, asking first where anything along its walk is unsaved; what it kept is let go of. */
   close(tab: string): boolean {
+    if (this.app.stays(tab)) return false;
     const things = this.walkOf(tab).steps.map(thingOf);
     const unsaved = things.find((thing) => leavingAsks('close', this.unsaved(thing)));
     const closing = () => {

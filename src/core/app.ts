@@ -8,8 +8,8 @@ import { Menus } from './menu.ts';
 import { Toasts } from './toast.ts';
 import { Drawers } from './drawer.ts';
 import { askWindow, isDesktop, WINDOW_COMMANDS } from './desktop.ts';
-import type { Dock, Group } from './dock.ts';
-import { activate, close, fold, groupOf, groups, known, move, open, withStrip } from './dock.ts';
+import type { Dock, Group, Zone } from './dock.ts';
+import { activate, close, fold, groupOf, groups, known, move, open, unfolded, withStrip } from './dock.ts';
 import { NAV_COMMANDS, Navigation } from './navigate.ts';
 import { FrameScheduler } from './frames.ts';
 import type { ImmediatePanel } from './immediate.ts';
@@ -69,6 +69,8 @@ export type ViewBody =
   | { kind: 'custom'; component: unknown };
 
 export interface View extends Named {
+  /** Keeps its tab open and its group unfolded. */
+  stays?: boolean;
   title: string;
   /** A widget's or an icon's name, for tabs and the rail. */
   glyph?: string;
@@ -189,12 +191,13 @@ export class MoonGlass {
       this.peeks.close(tab);
       focusLater(() => document.querySelector<HTMLElement>(`[data-view="${CSS.escape(tab)}"] [data-peeked-from]`) ?? firstShownStop(document.querySelector(`[data-view="${CSS.escape(tab)}"]`), '[tabindex="0"], a, button'));
     };
-    this.commands.add({ id: 'peek.close', name: 'Close the side peek', context: 'peek', run: () => (peekNow() ? (shutting(peekNow()!), true) : false) });
-    this.commands.add({ id: 'peek.back', name: 'Side peek: go back', context: 'peek', run: () => this.peeks.step(peekNow() ?? '', -1) });
-    this.commands.add({ id: 'peek.forward', name: 'Side peek: go forward', context: 'peek', run: () => this.peeks.step(peekNow() ?? '', 1) });
+    this.commands.add({ id: 'peek.close', name: 'Close the side peek', context: 'peek', shown: () => this.places.used(), run: () => (peekNow() ? (shutting(peekNow()!), true) : false) });
+    this.commands.add({ id: 'peek.back', name: 'Side peek: go back', context: 'peek', shown: () => this.places.used(), run: () => this.peeks.step(peekNow() ?? '', -1) });
+    this.commands.add({ id: 'peek.forward', name: 'Side peek: go forward', context: 'peek', shown: () => this.places.used(), run: () => this.peeks.step(peekNow() ?? '', 1) });
     this.commands.add({
       id: 'peek.tab',
       name: 'Open the side peek as a tab',
+      shown: () => this.places.used(),
       context: 'peek',
       run: () => {
         const tab = peekNow();
@@ -231,14 +234,14 @@ export class MoonGlass {
       items: (view) => {
         if (!view) return [];
         const holder = groupOf(this.dock.root, view);
-        const others = holder?.tabs.filter((one) => one !== view) ?? [];
+        const others = holder?.tabs.filter((one) => one !== view && !this.stays(one)) ?? [];
         const elsewhere = groups(this.dock.root).filter((one) => one.id !== holder?.id);
         const named = (id: string) => this.views.get(id)?.title ?? id;
         const own = this.tabLines.list().flatMap((one) => one.items(view));
         return [
           ...own,
           ...(own.length ? [{ kind: 'separator' as const }] : []),
-          { id: 'close', label: `Close ${named(view)}`, run: () => void this.closeTab(view) },
+          ...(this.stays(view) ? [] : [{ id: 'close', label: `Close ${named(view)}`, run: () => void this.closeTab(view) }]),
           // Each closed as its own close button would, stopping at one that asks first.
           { id: 'close-others', label: 'Close the others', disabled: !others.length, run: () => void others.every((one) => this.closeTab(one)) },
           { kind: 'separator' },
@@ -246,15 +249,18 @@ export class MoonGlass {
             id: 'move',
             label: 'Move to',
             disabled: !elsewhere.length,
-            items: elsewhere.map((one) => ({ id: `to-${one.id}`, label: `Beside ${one.tabs.map(named).slice(0, 2).join(', ') || one.id}`, run: () => this.setDock((was) => move(was, view, one.id, 'center')) })),
+            items: elsewhere.map((one) => ({ id: `to-${one.id}`, label: `Beside ${one.tabs.map(named).slice(0, 2).join(', ') || one.id}`, run: () => this.moveTab(view, one.id, 'center', undefined) })),
           },
         ];
       },
     });
     this.contexts.add({ id: 'navigable', name: 'In a surface that zooms and pans', depth: 2, applies: (at) => Boolean(at?.closest('[data-navigable]')) && !at?.closest('[data-frame-board] [data-frame]') });
     const bindings: Binding[] = [];
+    // Entering a surface chooses the target for a key. Listing its keys needs only the surface itself.
+    const surface = () => typeof document !== 'undefined' && !!document.querySelector('[data-navigable]');
+    const board = () => typeof document !== 'undefined' && !!document.querySelector('[data-frame-board]');
     for (const one of NAV_COMMANDS) {
-      this.commands.add({ id: one.id, name: one.name, context: 'navigable', run: () => (this.navigation.active ? one.act(this.navigation.active) : false) });
+      this.commands.add({ id: one.id, name: one.name, context: 'navigable', shown: surface, run: () => (this.navigation.active ? one.act(this.navigation.active) : false) });
       for (const keys of one.keys) bindings.push({ keys, command: one.id, context: 'navigable', layer: 'builtin' });
     }
     this.contexts.add({ id: 'frame-board', name: 'On a board of pages', depth: 3, applies: (at) => !!at && at.closest('[data-frame-board]') === at });
@@ -269,7 +275,7 @@ export class MoonGlass {
     ] as const) {
       const command = 'board.' + action;
       const context = action === 'back' ? 'frame-page' : 'frame-board';
-      this.commands.add({ id: command, name, context, run: () => this.navigation.active?.boardKey?.(action) ?? false });
+      this.commands.add({ id: command, name, context, shown: board, run: () => this.navigation.active?.boardKey?.(action) ?? false });
       bindings.push({ keys, command, context, layer: 'builtin' });
     }
     const groupNow = (): Group | undefined => {
@@ -283,11 +289,13 @@ export class MoonGlass {
       const at = holder.tabs.indexOf(holder.active ?? '');
       this.setDock((was) => activate(was, holder.tabs[(at + by + holder.tabs.length) % holder.tabs.length]!));
     };
-    this.commands.add({ id: 'tabs.next', name: 'Next tab', run: turn(1) });
-    this.commands.add({ id: 'tabs.previous', name: 'Previous tab', run: turn(-1) });
+    const several = () => groups(this.dock.root).some(one => one.tabs.length > 1);
+    this.commands.add({ id: 'tabs.next', name: 'Next tab', shown: several, run: turn(1) });
+    this.commands.add({ id: 'tabs.previous', name: 'Previous tab', shown: several, run: turn(-1) });
     this.commands.add({
       id: 'tabs.close',
       name: 'Close the tab showing',
+      shown: () => groups(this.dock.root).some(one => one.tabs.some(tab => !this.stays(tab))),
       run: () => {
         const holder = groupNow();
         if (!holder?.active) return false;
@@ -310,6 +318,7 @@ export class MoonGlass {
     this.commands.add({
       id: 'panel.fold',
       name: 'Fold or unfold the panel',
+      shown: () => groups(this.dock.root).some(one => this.canFold(one)),
       run: () => {
         const at = typeof document === 'undefined' ? null : document.activeElement?.closest<HTMLElement>('[data-group]')?.dataset.group;
         const all = groups(this.dock.root);
@@ -327,11 +336,30 @@ export class MoonGlass {
     if (typeof document !== 'undefined') document.addEventListener('focusin', (event) => this.remembered.set(paneOf(event.target as Element) ?? document.body, event.target as HTMLElement));
   }
 
+  /** Whether this tab stays open and its group stays unfolded. */
+  stays(id: string): boolean {
+    return this.views.get(id)?.stays === true;
+  }
+
+  private canFold(group: Group): boolean {
+    return group.tabs.length > 0 && !group.tabs.some(tab => this.stays(tab));
+  }
+
+  /** A move by drag or menu can land in a folded group. */
+  moveTab(view: string, target: string, zone: Zone, index: number | undefined): void {
+    this.setDock(was => {
+      const next = move(was, view, target, zone, index);
+      return this.stays(view) ? unfolded(next, view) : next;
+    });
+  }
+
   /**
    * Folds a group of the dock to a strip at its edge, or unfolds it (and shows `show` in it), sliding as it goes:
    * the slide is on only while it folds, so no other change of the dock moves.
    */
   foldGroup(id: string, to?: boolean, show?: string): void {
+    const holder = groups(this.dock.root).find(one => one.id === id);
+    if (!holder || ((to ?? !holder.folded) && !this.canFold(holder))) return;
     if (typeof document !== 'undefined') {
       const root = document.documentElement;
       root.classList.add('mg-folding');
@@ -440,7 +468,7 @@ export class MoonGlass {
     // Shown one thing at a time (decision 0046), a view of the group places go in is gone to there, a step back from.
     const home = this.views.get(id)?.home;
     if (this.places.mode === 'in-place' && (home === undefined || home === this.places.group) && !groupOf(this.dock.root, id)) this.places.go(this.places.addressOf(id), 'here');
-    else this.setDock((was) => open(was, id, home, this.starting.places ?? this.starting.root));
+    else this.setDock(was => unfolded(open(was, id, home, this.starting.places ?? this.starting.root), id));
     // In a panel put away for want of room, it is shown over the middle.
     const split = this.away.get(id);
     if (split !== undefined && this.shownAway !== split) this.showAway(split);
@@ -464,9 +492,11 @@ export class MoonGlass {
     return this.places.close(id);
   }
 
-  /** Closes a view that is open, or opens one that is not (into its home group, or `into`). */
+  /** Closes an open view unless it stays or is folded away. Otherwise shows it. */
   toggleView(id: string, into?: string): void {
-    this.setDock((was) => (groupOf(was.root, id) ? close(was, id) : open(was, id, into ?? this.views.get(id)?.home, this.starting.places ?? this.starting.root)));
+    const holder = groupOf(this.dock.root, id);
+    if (this.stays(id) || holder?.folded) return this.openView(id);
+    this.setDock(was => holder ? close(was, id) : unfolded(open(was, id, into ?? this.views.get(id)?.home, this.starting.places ?? this.starting.root), id));
   }
 
   /** The commands no key reaches, that are not palette-only: none, where every command is reachable by keyboard. */

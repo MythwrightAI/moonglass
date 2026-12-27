@@ -5,7 +5,7 @@
 // Everything here is pure and works without a screen; the parts that draw (src/templates/) build on it.
 
 import type { Dock, DockNode, Sizing } from './dock.ts';
-import { close, firstOf, groups, known, open, views } from './dock.ts';
+import { close, firstOf, groups, known, open, unfolded, views } from './dock.ts';
 import type { PanelsLie } from './room.ts';
 import { PANELS_LIE } from './room.ts';
 import type { Theme, Tier } from './tiers.ts';
@@ -16,6 +16,8 @@ export type PanelKind = 'viewport' | 'timeline' | 'list' | 'tiles' | 'props' | '
 export const PANEL_KINDS: readonly PanelKind[] = ['viewport', 'timeline', 'list', 'tiles', 'props', 'grid', 'chart', 'meter', 'sliders', 'layers'];
 
 export interface PanelInfo {
+  /** Keeps its tab open and its group unfolded, even in a layout saved before it stayed. */
+  stays?: boolean;
   /** The view's id in the dock, and in `options.panels`. */
   id: string;
   title: string;
@@ -177,15 +179,29 @@ export function optionsOf<O extends TemplateOptions>(info: TemplateInfo<O>, give
     }
     out[key] = plain(had) && plain(value) ? { ...had, ...value } : value;
   }
+  if (Array.isArray(out.panels) && out.panels.length) {
+    const wanted = [...out.panels];
+    for (const panel of info.panels) if (panel.stays && !wanted.includes(panel.id)) wanted.push(panel.id);
+    out.panels = wanted;
+  }
   return { options: out as O, problems };
+}
+
+function withStaying(state: Dock, panels: readonly (string | PanelInfo)[]): Dock {
+  for (const panel of panels) {
+    if (typeof panel === 'string' || !panel.stays) continue;
+    if (!views(state.root).includes(panel.id)) state = open(state, panel.id, panel.home);
+    state = unfolded(state, panel.id);
+  }
+  return state;
 }
 
 /** The dock a template starts with for these options: the panels not asked for closed, those asked for opened. */
 export function startingDock<O extends TemplateOptions>(info: TemplateInfo<O>, options: O): Dock {
-  let made = info.dock(options);
+  let made = withStaying(info.dock(options), info.panels);
   const wanted = options.panels;
   if (!wanted?.length) return made;
-  for (const view of views(made.root)) if (!wanted.includes(view) && views(made.root).length > 1) made = close(made, view);
+  for (const view of views(made.root)) if (!wanted.includes(view) && !info.panels.some(one => one.id === view && one.stays) && views(made.root).length > 1) made = close(made, view);
   for (const view of wanted) if (!views(made.root).includes(view)) made = open(made, view, info.panels.find((one) => one.id === view)?.home);
   return made;
 }
@@ -208,7 +224,8 @@ export function layoutOf(template: string, state: Dock): TemplateLayout {
  * The dock a layout says, held to what a template has: the shape checked (each mistake a sentence, thrown), a panel
  * the template does not have left out, and a layout of another template refused.
  */
-export function readLayout(given: unknown, template: string, panels: readonly string[]): Dock {
+export function readLayout(given: unknown, template: string, panels: readonly (string | PanelInfo)[]): Dock {
+  const names = panels.map(one => typeof one === 'string' ? one : one.id);
   const said = typeof given === 'string' ? parse(given) : given;
   if (!plain(said)) throw new Error('A layout is an object: { "template", "version", "dock" }, as layout() gives it.');
   if (said.template !== undefined && said.template !== template) throw new Error(`That layout is of the template "${String(said.template)}", and this is "${template}".`);
@@ -248,8 +265,8 @@ export function readLayout(given: unknown, template: string, panels: readonly st
   ids.clear();
   seen.clear();
   const places = state.places === undefined ? {} : { places: node(state.places, 'The saved places') };
-  const kept = known({ root, closed, next, ...places }, (view) => panels.includes(view));
-  if (!views(kept.root).length) throw new Error(`That layout shows none of this template's panels (${panels.join(', ')}).`);
+  const kept = withStaying(known({ root, closed, next, ...places }, (view) => names.includes(view)), panels);
+  if (!views(kept.root).length) throw new Error(`That layout shows none of this template's panels (${names.join(', ')}).`);
   return kept;
 }
 

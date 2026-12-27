@@ -271,6 +271,11 @@ A template is its data (`info.ts`: panels, dock, defaults) and its `parts(app, o
 commands, keys and menus. An app's own is mounted the same way, with no registry: `mountTemplate(yours, root)`. One that is to
 ship with the kit copies the shape of the five, and comes with a browser check and shots.
 
+Set `stays: true` on a panel in `panels` to keep its tab and title. The person can move it, and a narrow window can
+put it on a strip until there is room. Its group cannot be folded by hand. Window and Alt with its number go to it.
+Even a saved layout or an `options.panels` list that omits it opens it. Pass the panel definitions to `readLayout`
+to apply this rule outside the frame. For a plain app, set `stays` on the view. See [Notebook](../examples/stays/main.tsx).
+
 To call the panel menu Widgets and show just the panel titles beside their checks, pass `panelMenu` when mounting.
 
 ```ts
@@ -278,7 +283,7 @@ mountTemplate(yours, root, { panelMenu: { name: 'Widgets', label: panel => panel
 ```
 
 Omit `name` to keep Window or `label` to keep “Show or hide …”. The palette and shortcut list always use the full
-command name. Reset the layout stays below the panels. View holds Next look tier (Alt+T) with the other look commands.
+command name. Reset the layout appears below the panels unless the only panel stays. View holds Next look tier (Alt+T) with the other look commands.
 
 ## The next ones worth having
 

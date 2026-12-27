@@ -4,9 +4,10 @@
 //   node scripts/update.mjs <the app's folder> --to <commit> to a commit
 //   node scripts/update.mjs <the app's folder> --from 0.341.0 from a version said by hand, or a commit, where the app's record names none
 //   node scripts/update.mjs <the app's folder> --json        the same for a program
+//   node scripts/update.mjs <the app's folder> --write       apply only plain moves and renames
 //   node scripts/update.mjs --kept                           every note run on the lines kept for it (the gate)
 //
-// It only looks: the app is read and never written. Copies of it are typed in a folder of the system's, with the source it is on now, with
+// Without --write it only looks. Copies of it are typed in a folder of the system's, with the source it is on now, with
 // the new one, and with the new one made to ask for each change, one to a compile, since two asked at once give one complaint for both.
 // It ends with 0 where nothing is left, 1 where something is, and 2 where it cannot say: a note it does not understand, an app that
 // does not type as it stands, or a complaint no note explains is said to be unsettled, and never to be nothing.
@@ -22,29 +23,54 @@
 
 import { createHash } from 'node:crypto';
 import { spawn } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, symlinkSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, realpathSync, statSync, symlinkSync, writeFileSync } from 'node:fs';
 import { availableParallelism, tmpdir } from 'node:os';
 import { dirname, join, relative, resolve, sep } from 'node:path';
 import { MODULES, sourceOf } from './options.mjs';
+import { ownFolder, replaceFiles, replacement } from './updatefiles.mjs';
 import { syntaxOf } from './syntax.mjs';
 import { aboutUpdates, asksOf, askedSource, byVersion, faultsOf, git, holds, lineOf, readUpdates, saidByHand, targetOf, understood, updatesFor } from './updates.mjs';
 
 const CODE = /\.[cm]?[jt]sx?$/;
-const OTHER = /\.(css|json|toml|html)$/;
+const OTHER = /\.(css|json|toml|html|md|markdown)$/;
 const LEFT_OUT = ['.git', 'node_modules', 'target', 'dist'];
 // Each compile on one thread, which takes some hundreds of megabytes.
 const AT_ONCE = Math.max(1, Math.min(8, availableParallelism() - 1));
 
-/** An app's own files, each by its path with its text. */
-function filesOf(folder, at = folder, out = new Map()) {
-  for (const name of readdirSync(at)) {
-    const path = join(at, name);
-    if (LEFT_OUT.includes(name)) continue;
-    const about = statSync(path, { throwIfNoEntry: false });
-    if (about?.isDirectory()) filesOf(folder, path, out);
-    else if (about && (CODE.test(name) || OTHER.test(name)) && about.size < 2e6) out.set(relative(folder, path), readFileSync(path, 'utf8'));
+// Follow links for the report. Track only ancestors so two aliases of the
+// same directory are both visible without walking a cycle.
+function filesOf(folder, snapshot = new Map()) {
+  const files = new Map();
+  const home = realpathSync(folder);
+  const ancestors = new Set();
+  function visit(at) {
+    const real = realpathSync(at);
+    if (ancestors.has(real)) return;
+    ancestors.add(real);
+    for (const name of readdirSync(at)) {
+      if (LEFT_OUT.includes(name)) continue;
+      const path = join(at, name);
+      let about;
+      try { about = statSync(path, { throwIfNoEntry: false }); }
+      catch (error) {
+        if (error.code === 'ELOOP') continue;
+        throw error;
+      }
+      if (about?.isDirectory()) visit(path);
+      else if (about?.isFile() && (CODE.test(name) || OTHER.test(name)) && about.size < 2e6) {
+        const file = relative(folder, path);
+        const bytes = readFileSync(path);
+        const text = bytes.toString('utf8');
+        const why = realpathSync(path) !== join(home, file) ? 'reached through a symbolic link'
+          : !bytes.equals(Buffer.from(text)) ? 'the file is not UTF-8' : null;
+        files.set(file, text);
+        snapshot.set(file, { bytes, why });
+      }
+    }
+    ancestors.delete(real);
   }
-  return out;
+  visit(folder);
+  return files;
 }
 
 /** What checked-with.toml says: its lines of words, and what was settled. */
@@ -104,10 +130,12 @@ export async function typed(app, files, place, source) {
         '--pretty', 'false', '--listFiles', '--singleThreaded', '--noErrorTruncation', '-p', '.'];
       const ran = spawn(join(MODULES, '.bin/tsc'), args, { cwd: folder });
       let text = '';
+      ran.stderr.resume();
       ran.stdout.on('data', (more) => (text += more));
-      ran.on('close', () => done(text));
-      ran.on('error', (error) => done(error.message));
+      ran.on('close', (code) => done(code === 0 || (code === 1 && /error TS\d+/.test(text)) ? text : null));
+      ran.on('error', () => done(null));
     });
+    if (out === null) throw new Error('The compiler could not finish. Check the installation and run again.');
     const said = [];
     let met = false;
     for (const line of out.split('\n')) {
@@ -145,7 +173,11 @@ const named = (text, name) => new RegExp(`(?<![\\w$])${name}(?![\\w$])`).test(te
 
 /** A word as it is written, and not as the end of a longer one (`data-look` is no `look`). */
 function* positions(line, word) {
-  for (let at = line.indexOf(word); at >= 0; at = line.indexOf(word, at + 1)) if (!/^\w/.test(word) || !/[\w-]/.test(line[at - 1] ?? '')) yield at;
+  for (let at = line.indexOf(word); at >= 0; at = line.indexOf(word, at + 1)) {
+    if (/^\w/.test(word) && /[\w-]/.test(line[at - 1] ?? '')) continue;
+    if (/\w$/.test(word) && /[\w-]/.test(line[at + word.length] ?? '')) continue;
+    yield at;
+  }
 }
 
 // A parameter, a rest and a name taken out of one, each with no type of its own.
@@ -248,9 +280,9 @@ function marksOf(id, files, places) {
 }
 
 /** Looks an app through: what each change finds in it, what was settled, and what cannot be said. */
-export async function look(folder, { to = null, by = null, lines = null, mended = null, parse = syntaxOf } = {}) {
+export async function look(folder, { to = null, by = null, lines = null, mended = null, parse = syntaxOf, trial = null, baseline = null, snapshot = new Map() } = {}) {
   const app = resolve(folder);
-  const files = lines ?? filesOf(app);
+  const files = lines ? new Map(lines) : filesOf(app, snapshot);
   const unsettled = [];
   const not = (why) => ({ from: null, to, changes: [], taken: [], unsettled: [why] });
   if (by === null && !files.has('checked-with.toml')) return not('There is no checked-with.toml: write the version and the commit of moon glass the app was last checked with, as moonglass = "0.252.0" and commit = "8843f56", or say the version by hand, as --from 0.252.0');
@@ -267,6 +299,8 @@ export async function look(folder, { to = null, by = null, lines = null, mended 
   const place = placeOf(record, files);
   if (place === null) return not('Where it takes moon glass from is not said: write at = "…" in its checked-with.toml, or "moonglass/*" among the paths of its tsconfig.json');
   if (!safePlace(place)) return not('Unsafe moon glass location. Choose a folder inside the app or ../moonglass in checked-with.toml.');
+  const kitFolder = join(place) + sep;
+  for (const file of files.keys()) if (file.startsWith(kitFolder)) files.delete(file);
   const reached = (commit, at) => {
     try {
       git(['merge-base', '--is-ancestor', commit, at]);
@@ -283,6 +317,11 @@ export async function look(folder, { to = null, by = null, lines = null, mended 
     }
   };
   const way = updatesFor(readUpdates(), record.commit, to, { reached, noted });
+  for (const one of way) {
+    const edits = Object.keys(one.typescript?.edit ?? {});
+    if (edits.length > 1 || edits.some((way) => !['property', 'attribute', 'words', 'path'].includes(way)))
+      unsettled.push(`The edit in ${one.id} is not understood. Check the note.`);
+  }
   for (const one of way) if (understood(one)) unsettled.push(`${one.id} (${one.version}) is not understood: ${understood(one)}`);
   const changes = way.filter((one) => !understood(one));
   const source = sourceOf(to);
@@ -291,28 +330,29 @@ export async function look(folder, { to = null, by = null, lines = null, mended 
     return source.get(file);
   };
   const asks = changes.filter((one) => !mended || mended.has(one.id)).flatMap((change) => asksOf(change.typescript).map((find) => ({ change, find })));
-  const [was, now, ...answers] = await eachOf([mended ? null : sourceOf(record.commit), source, ...asks], async (one) => {
+  const [was, now, ...answers] = await eachOf([mended || baseline ? null : sourceOf(record.commit), source, ...asks], async (one) => {
     // Lines for the new one are not typed with the old.
-    if (one === null) return { met: true, said: [] };
-    if (one instanceof Map) return typed(app, files, place, one);
+    if (one === null) return baseline ?? { met: true, said: [] };
     try {
+      if (one instanceof Map) return await typed(app, files, place, one);
       return await typed(app, files, place, new Map([...source, ...askedSource([{ id: one.change.id, typescript: { find: one.find } }], read)]));
     } catch (error) {
       return { failed: error.message };
     }
   });
+  if (was.failed || now.failed) return not(was.failed ?? now.failed);
   if (!now.met) unsettled.push(`None of its files took moon glass from ${place}/src, so nothing was asked of the new one`);
-  if (was.said.length) unsettled.push(`${was.said.length} faults stand in it with the moon glass it is on now (${was.said[0].file}:${was.said[0].line} the first): one of the new could hide behind them`);
+  if (trial) Object.assign(trial, { files, was, now, edits: [] });
 
   const before = new Set(was.said.map(keyOf));
   const plain = now.said.filter((one) => !before.has(keyOf(one)));
   const known = new Set(now.said.map(keyOf));
   const explained = new Set();
-  // Only the files a place can stand in are parsed: what the compiler says something of, and those with a word that is looked for beside another.
+  // Before a write, parse all code. Otherwise parse files with diagnostics or words to check.
   // Where they cannot be, every place is shown and every complaint said.
-  const saying = new Set([...now.said, ...answers.flatMap((one) => one.said ?? []).filter((one) => !known.has(keyOf(one)))].map((one) => one.file));
-  const beside = changes.flatMap(({ typescript: { find } }) => (find.with && find.words) || []);
-  const toParse = new Map([...files].filter(([file, text]) => CODE.test(file) && (saying.has(file) || beside.some((word) => text.includes(word)))));
+  const saying = new Set([...was.said, ...now.said, ...answers.flatMap((one) => one.said ?? []).filter((one) => !known.has(keyOf(one)))].map((one) => one.file));
+  const beside = changes.flatMap(({ typescript: { find } }) => find.words || []);
+  const toParse = new Map([...files].filter(([file, text]) => CODE.test(file) && (trial || saying.has(file) || beside.some((word) => text.includes(word)))));
   let syntax = new Map();
   try {
     if (toParse.size) syntax = parse(toParse);
@@ -323,6 +363,24 @@ export async function look(folder, { to = null, by = null, lines = null, mended 
     }
   } catch (error) {
     unsettled.push(`Its files could not be parsed (${error.message}), so a place may be shown that asks nothing, and a function said to have no types may be no more than the question's own`);
+  }
+  if (!baseline && !mended) {
+    // A standing diagnostic appears in both compiles. A previously moved import
+    // can also fail against the old source while the record still names it.
+    const moved = changes.flatMap((one) => one.typescript.edit?.path ? one.typescript.find.paths : []);
+    const old = was.said.filter((fault) => {
+      const text = files.get(fault.file) ?? '';
+      const at = offsetOf(text, fault) + Number(text.startsWith('\uFEFF'));
+      return !syntax.get(fault.file)?.imports.some((one) =>
+        (one.at === at || one.start - 1 === at) && moved.some((path) => path.name === one.name &&
+          text.slice(one.start, one.end).endsWith('/' + path.to.slice(4))));
+    });
+    if (!trial && old.length) unsettled.push(`${old.length} faults stand in it with the moon glass it is on now (${old[0].file}:${old[0].line} the first): one of the new could hide behind them`);
+    if (trial && !was.met && !was.said.length) unsettled.push('The old compile did not reach moon glass. Check the app’s paths.');
+    if (trial) for (const fault of old) {
+      if (!fault.line || !was.met || !now.said.some((one) => describe(one) === describe(fault)))
+        unsettled.push('The old compile failed at ' + describe(fault));
+    }
   }
   const tagAt = (one) => {
     const tags = syntax.get(one.file)?.tags;
@@ -342,7 +400,6 @@ export async function look(folder, { to = null, by = null, lines = null, mended 
   };
   // A different module may supply an option to props declared outside a tag.
   // Cache both hits and misses for this app, excluding its own copy of the kit.
-  const kitFolder = join(place) + sep;
   const mentions = new Map();
   const appMentions = (word) => {
     if (!mentions.has(word)) {
@@ -405,13 +462,23 @@ export async function look(folder, { to = null, by = null, lines = null, mended 
         const { edit = {}, keep } = change.typescript;
         // A line that says something new of the app is right only where the app's own lines show it; one that keeps a look is right anywhere.
         const tag = tagAt(one);
-        let why = null;
-        if (toParse.has(one.file) && !syntax.has(one.file)) why = 'the file could not be parsed';
-        else if (find.with && !tag) why = 'the option may be supplied separately';
-        else if (edit.property || edit.attribute) why = notInHand(text, one, tag ? text.slice(tag.start, tag.end) : null);
-        const put = why ? null : withLine(text, change, one);
+        let why = snapshot.get(one.file)?.why ?? null;
+        if (!why && toParse.has(one.file) && !syntax.has(one.file)) why = 'the file could not be parsed';
+        else if (!why && find.with && !tag) why = 'the option may be supplied separately';
+        else if (!why && (edit.property || edit.attribute)) why = notInHand(text, one, tag ? text.slice(tag.start, tag.end) : null);
         const mark = marks.get(one);
-        return { file: one.file, line: one.line, col: one.col, ...(one.word ? { word: one.word } : {}), ...(one.name ? { name: one.name } : {}), who: put === null ? 'person' : 'line', ...(why ? { why } : {}), ...(put === null && (edit.path || keep) ? { why: 'its place is not plain' } : {}), mark, settled: record.settled[mark] ?? choice };
+        let put = null;
+        if (edit.path || edit.words) {
+          const at = offsetOf(text, one) + Number(!one.word && text.startsWith('\uFEFF'));
+          const patch = replacement(text, change, one, syntax.get(one.file), at);
+          if (!patch) why ??= edit.words ? 'outside a string or JSX text' : 'the import is not alone or its path is unclear';
+          else if (!why) {
+            put = patch;
+            if (trial && !change.over && record.settled[mark] === undefined)
+              trial.edits.push({ ...patch, file: one.file, id: change.id, at });
+          }
+        } else if (!why) put = withLine(text, change, one);
+        return { file: one.file, line: one.line, col: one.col, ...(one.word ? { word: one.word } : {}), ...(one.name ? { name: one.name } : {}), who: put === null ? 'person' : 'line', ...(why ? { why } : {}), ...(put === null && keep && !why ? { why: 'its place is not plain' } : {}), mark, settled: record.settled[mark] ?? choice };
       }),
     };
   });
@@ -429,6 +496,11 @@ export const leftOf = ({ changes }) =>
 export function report(said) {
   if (!said.from && said.unsettled.length) return said.unsettled.join('\n') + '\nThe remaining work is unknown.';
   const out = [];
+  if (said.written) {
+    for (const one of said.written) out.push(`${one.file}:${one.line}  ${one.before} → ${one.after}`);
+    out.push(`${said.written.length} changes written. ${leftOf(said).length} left for a person.`, '');
+    if (said.faults?.length) out.push('Existing faults:', ...said.faults.map(describe), '');
+  }
   const places = (one) => one.places.map((each) => `      ${each.file}:${each.line}  ${each.settled !== undefined ? `settled: ${each.settled}` : each.who === 'line' ? 'the line below, then somebody looks' : `for a person${each.why ? `: ${each.why}` : ''}`}`);
   const about = (one) => [`  ${one.version}  ${one.says}`, ...places(one), ...(one.line && (one.whole || one.places.some((each) => each.who === 'line')) ? [`      ${one.kind === 'looks' || one.kind === 'choice' ? 'To keep it as it was' : 'The line'}: ${one.line}`] : []), ...(one.decide && (one.whole || one.places.length) ? [`      ${one.decide}`] : [])].join('\n');
   const settled = said.changes.filter((one) => one.settled !== undefined);
@@ -482,9 +554,94 @@ export async function keptFaults(folder = join(import.meta.dirname, '../updates/
   return { faults, count: marks.size, mended: all.length };
 }
 
+const describe = (one) => `${locationOf(one)} ${one.code} ${one.text}`;
+
+// Compare diagnostics at their translated positions, including multiplicity.
+// An unrelated error disappearing must never pay for a new one.
+async function writeChanges(folder, options) {
+  const app = resolve(folder);
+  const first = {};
+  const snapshot = new Map();
+  let said = { from: null, changes: [], unsettled: [] };
+  try {
+    ownFolder(app);
+    said = await look(app, { ...options, snapshot, trial: first });
+    said.written = [];
+    if (!said.from) return said;
+    const { files, edits, now, was } = first;
+    said.faults = now.said;
+    if (said.unsettled.length || !edits.length) return said;
+    const next = new Map();
+    const written = [];
+    const byFile = Map.groupBy(edits, (one) => one.file);
+    for (const [file, list] of byFile) {
+      let text = files.get(file);
+      let limit = text.length;
+      for (const edit of list.sort((a, b) => b.start - a.start)) {
+        const { start, end, before, after, id } = edit;
+        const line = text.slice(0, start).split('\n').length;
+        if (end > limit || text.slice(start, end) !== before || /[\r\n]/.test(after))
+          throw new Error(`Check the overlapping or invalid change at ${file}:${line}.`);
+        text = text.slice(0, start) + after + text.slice(end);
+        edit.line = line;
+        written.push({ file, line, before, after, id });
+        limit = start;
+      }
+      next.set(file, text);
+    }
+    const shift = (file, at, line) => (byFile.get(file) ?? []).reduce((sum, edit) =>
+      edit.end <= at && (line === undefined || edit.line === line) ? sum + edit.after.length - edit.before.length : sum, 0);
+    const translated = (one) => {
+      const text = files.get(one.file) ?? '';
+      const at = offsetOf(text, one) + Number(text.startsWith('\uFEFF'));
+      return { ...one, col: one.col + shift(one.file, at, one.line) };
+    };
+    const second = {};
+    const result = await look(app, { ...options, snapshot, lines: new Map([...files, ...next]), trial: second,
+      baseline: { ...was, said: was.said.map(translated) } });
+    if (!result.from) throw new Error(result.unsettled.join('\n'));
+    const problems = new Set(result.unsettled);
+    // A diagnostic may echo a renamed literal. Allow exactly the original
+    // message or its spelling after the replacements, at the same translated site.
+    const previous = now.said.map(translated);
+    for (const fault of second.now.said) {
+      const index = previous.findIndex((old) => {
+        if (keyOf(old) !== keyOf(fault)) return false;
+        if (old.text === fault.text) return true;
+        let message = old.text;
+        for (const { before, after } of byFile.get(old.file) ?? [])
+          message = message.replaceAll(before, () => after);
+        return message === fault.text;
+      });
+      if (index < 0) problems.add('New fault at ' + describe(fault));
+      else previous.splice(index, 1);
+    }
+    for (const { file, id, at } of edits) {
+      const text = next.get(file);
+      const places = result.changes.find((one) => one.id === id).places;
+      for (const one of places) {
+        if (one.file !== file) continue;
+        const here = offsetOf(text, one) + Number(!one.word && text.startsWith('\uFEFF'));
+        if (here === at + shift(file, at)) problems.add(`${id} still finds ${locationOf(one)}.`);
+      }
+    }
+    if (problems.size) throw new Error([...problems].join('\n'));
+    const warnings = replaceFiles(app, files, next, { snapshot });
+    result.unsettled.push(...warnings);
+    return { ...result, written: written.reverse(), faults: second.now.said };
+  } catch (error) {
+    return { ...said, written: [], unsettled: [...said.unsettled, error.message] };
+  }
+}
+
 if (process.argv[1] === import.meta.filename) {
   const words = process.argv.slice(2);
   const after = (name) => (words.includes(name) ? words[words.indexOf(name) + 1] : null);
+  const write = words.includes('--write');
+  if (write && (words.includes('--kept') || words.includes('--to'))) {
+    console.error('Use --write with an app and the current source, without --kept or --to.');
+    process.exit(2);
+  }
   if (words.includes('--kept')) {
     const { faults, count, mended } = await keptFaults();
     for (const one of faults) console.log(one);
@@ -496,7 +653,8 @@ if (process.argv[1] === import.meta.filename) {
     console.error('Say which app to look at: node scripts/update.mjs ../my-app');
     process.exit(2);
   }
-  const said = await look(folder, { to: after('--to'), by: words.includes('--from') ? (after('--from') ?? '') : null });
+  const options = { to: after('--to'), by: words.includes('--from') ? (after('--from') ?? '') : null };
+  const said = write ? await writeChanges(folder, options) : await look(folder, options);
   console.log(words.includes('--json') ? JSON.stringify({ ...said, left: said.from ? leftOf(said).length : null }, null, 2) : report(said));
   process.exit(said.unsettled.length ? 2 : leftOf(said).length ? 1 : 0);
 }

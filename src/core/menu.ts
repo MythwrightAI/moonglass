@@ -295,3 +295,14 @@ export class Menus {
     for (const one of this.heard) one();
   }
 }
+
+/** Keep just one separator between successive groups of items, none at either end. */
+export function betweenItems<T>(items: readonly T[], separator: (item: T) => boolean): T[] {
+  const kept: T[] = [];
+  for (const item of items) {
+    if (separator(item) && (!kept.length || separator(kept.at(-1)!))) continue;
+    kept.push(item);
+  }
+  if (kept.length && separator(kept.at(-1)!)) kept.pop();
+  return kept;
+}

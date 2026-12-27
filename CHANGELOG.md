@@ -4,6 +4,28 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.362.0 (2026-12-26)
+
+- **Board** (moonglass-343). The keyboard follows a card the app moves between columns, even after a finger
+  scrolls a column, on read-only and editable boards.
+
+## 0.361.0 (2026-12-26)
+
+- **Apply moves and renames** (moonglass-324). `node scripts/update.mjs <app> --write` checks the changes together
+  before replacing files, shows each change and lists what still needs a person. Without the flag it only looks.
+
+## 0.360.0 (2026-12-26)
+
+- **Green words** (moonglass-341). In light Moon, Calm, Grid iron, Tokyo Midnight, Neutral and System, added lines, good badges and marks share a darker green.
+
+## 0.359.0 (2026-12-26)
+
+- **A panel that stays** (moonglass-337, decision 0213). A view or template panel with `stays: true` keeps its title and
+  stays open and unfolded. Its panel key goes to it.
+- **Commands an app has a use for** (moonglass-337). The palette, the shortcuts and the template menus list a command where the
+  app has what it needs, and a menu draws no spare line. Keys and calls by id work as before. Opening or toggling a view
+  that is folded away unfolds its group.
+
 ## 0.358.0 (2026-12-26)
 
 - **Comparison names** (moonglass-340). In one column, − and + label the older and newer texts above the rows. Both layouts describe the two names to screen readers.

@@ -90,7 +90,7 @@ function draw({ name, template, start, over }) {
       case 'inbox': return h(kit.InboxLines, { label: name, source: { lines: () => lines, listen: () => noop } });
       case 'tabs': {
         const group = { id: 'test', kind: 'group', active: value, tabs: ids };
-        const app = { tokens: { listen: () => noop, choice: noop }, commands: { listen: () => noop, get: noop },
+        const app = { stays: () => false, tokens: { listen: () => noop, choice: noop }, commands: { listen: () => noop, get: noop },
           views: { get: noop }, setDock: change => set(change({ root: group }).root.active) };
         return h('div', { 'data-group': group.id }, h(kit.TabStrip, { app, group }));
       }

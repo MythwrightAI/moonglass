@@ -207,8 +207,8 @@
   --mg-accent-2: #c4540a;
   --mg-accent-ink: #ffffff;
   --mg-ember: #d4660f;
-  --mg-go: #1f8f5f;
-  --mg-good: #1f8f5f;
+  --mg-go: #186e49;
+  --mg-good: #186e49;
   --mg-error: #b52d32;
   --mg-error-ground: color-mix(in srgb, var(--mg-error) 70%, #000);
   --mg-info: #1f6fd0;
@@ -539,8 +539,8 @@
   --mg-accent-2: #2e7de9;
   --mg-accent-ink: #ffffff;
   --mg-ember: #b15c00;
-  --mg-go: #587539;
-  --mg-good: #587539;
+  --mg-go: #465d2e;
+  --mg-good: #465d2e;
   --mg-error: #9e2846;
   --mg-error-ground: color-mix(in srgb, var(--mg-error) 70%, #000);
   --mg-info: #007197;

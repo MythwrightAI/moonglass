@@ -2023,6 +2023,7 @@ and settings (F1), and the palette's Look commands.
 
 Every refusal, problem and error is drawn in `var(--mg-error)` (decision 0066), which every look says for itself, dark
 and light; never a red of a stylesheet's own (`test/ink.test.ts`).
+Green words (`--mg-go` and `--mg-good`) reach 4.5 to one on plain grounds, added lines and badges, as `test/errorink.test.ts` checks.
 
 ## Square corners
 

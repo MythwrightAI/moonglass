@@ -1,6 +1,8 @@
 {
   "since": "8843f56",
   "options": {
+    "src/core/app#View.stays": "as before",
+    "src/core/templates#PanelInfo.stays": "as before",
     "src/preact/diff#DiffViewProps.long": "diff-lines-wrap",
     ".mg-written-body gone": "written-body-gone",
     "src/core/avatar#Someone.kind": "as before",

@@ -119,11 +119,11 @@ export function TabStrip({ app, group, icon }: { app: MoonGlass; group: Group; i
                 </span>
               )}
               <span class="mg-tab-title">{title}</span>
-              <button type="button" class="mg-tab-close" aria-label={`Close ${title}`} {...tooltip(`Close ${title}`)} tabIndex={-1} onClick={() => app.closeTab(id)}>
+              {!app.stays(id) && <button type="button" class="mg-tab-close" aria-label={`Close ${title}`} {...tooltip(`Close ${title}`)} tabIndex={-1} onClick={() => app.closeTab(id)}>
                 <svg viewBox="0 0 12 12" aria-hidden="true">
                   <path d="M3 3l6 6M9 3l-6 6" />
                 </svg>
-              </button>
+              </button>}
             </div>
           );
         })}

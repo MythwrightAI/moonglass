@@ -18,7 +18,7 @@ import type { Box, MenuHead, MenuItem, MenuLook } from '../core/menu.ts';
 import type { ListShows } from '../core/stands.ts';
 import { listShows } from '../core/stands.ts';
 import { tooltip } from '../core/tooltip.ts';
-import { choosable, chosenItem, headingFor, labelOf, menuPlace, menuStep, submenuPlace, typeahead } from '../core/menu.ts';
+import { betweenItems, choosable, chosenItem, headingFor, labelOf, menuPlace, menuStep, submenuPlace, typeahead } from '../core/menu.ts';
 import { hearHeldPresses } from './heldpress.ts';
 import { ListStanding } from './liststanding.tsx';
 import { hearOpeners, pressed, usePutAway } from './opener.ts';
@@ -142,8 +142,9 @@ export function AppMenus({ app }: { app: MoonGlass }) {
   );
 }
 
-function MenuList({ app, items, shows, again, label, at, first, resting = false, showing = false, close, level, back, wide, width, checks = 'start', look, initials, head }: { app: MoonGlass; items: readonly MenuItem[]; shows?: ListShows; again?: () => void; label: string; at: { x: number; y: number } | Box; first: boolean; resting?: boolean; showing?: boolean; close: (giveBack: boolean) => void; level: number; back?: () => void; wide?: number; width?: number; checks?: 'start' | 'end'; look?: MenuLook; initials?: (name: string) => string; head?: MenuHead }) {
+function MenuList({ app, items: given, shows, again, label, at, first, resting = false, showing = false, close, level, back, wide, width, checks = 'start', look, initials, head }: { app: MoonGlass; items: readonly MenuItem[]; shows?: ListShows; again?: () => void; label: string; at: { x: number; y: number } | Box; first: boolean; resting?: boolean; showing?: boolean; close: (giveBack: boolean) => void; level: number; back?: () => void; wide?: number; width?: number; checks?: 'start' | 'end'; look?: MenuLook; initials?: (name: string) => string; head?: MenuHead }) {
   const list = useRef<HTMLDivElement>(null);
+  const items = betweenItems(given, one => one.kind === 'separator');
   const [active, setActive] = useState(first ? (menuStep(items, -1, 'Home') ?? -1) : resting ? chosenItem(items) : -1);
   const [sub, setSub] = useState<{ index: number; byKeys: boolean } | null>(null);
   const typed = useRef({ word: '', at: 0 });
@@ -308,7 +309,7 @@ function MenuList({ app, items, shows, again, label, at, first, resting = false,
         onPointerMove={onPointerMove}
       >
         {head && <MenuHeadLine head={head} />}
-        {head && <div class="mg-menu-line" role="separator" />}
+        {head && items.length > 0 && <div class="mg-menu-line" role="separator" />}
         {shows && <ListStanding label={label} shows={shows} count={3} tall="calc(28px * var(--mg-tall))" again={again} />}
         {shows?.shows === 'empty' && <div class="mg-menu-note">Nothing here.</div>}
         {items.map((item, index) =>

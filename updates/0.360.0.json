@@ -1,0 +1,15 @@
+{
+  "version": "0.360.0",
+  "changes": [
+    {
+      "id": "green-words",
+      "kind": "looks",
+      "says": "Green words and marks are darker in light Moon, Calm, Grid iron, Tokyo Midnight, Neutral and System.",
+      "typescript": {
+        "find": {
+          "whole": true
+        }
+      }
+    }
+  ]
+}

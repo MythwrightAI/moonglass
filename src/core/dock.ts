@@ -345,3 +345,9 @@ export function swap(state: Dock, view: string, next: string): Dock {
   });
   return withClosed({ ...state, root: tidy(swapped) }, state.closed.filter(one => one.view !== next));
 }
+
+/** Shows the group holding a view without changing the tab chosen in it. */
+export function unfolded(state: Dock, view: string): Dock {
+  const holder = groupOf(state.root, view);
+  return holder?.folded ? fold(state, holder.id, false) : state;
+}

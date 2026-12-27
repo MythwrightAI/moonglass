@@ -28,7 +28,7 @@ async function parsed(files) {
   const SPREAD = [SyntaxKind.JsxSpreadAttribute, SyntaxKind.SpreadAssignment];
   const pathOf = (file) => `/app/${file.replaceAll('\\', '/')}`;
   const compilerOptions = { noLib: true, noResolve: true, allowJs: true, jsx: 'preserve', types: [] };
-  const held = new Map(files.map(([file, text]) => [pathOf(file), text]));
+  const held = new Map(files.map(([file, text]) => [pathOf(file), text.replace(/^\uFEFF/, '')]));
   held.set('/app/tsconfig.json', JSON.stringify({ compilerOptions, files: files.map(([file]) => pathOf(file)) }));
   const api = new API({
     cwd: '/',
@@ -44,7 +44,7 @@ async function parsed(files) {
   const out = files.map(([file, text]) => {
     const source = program.getSourceFile(pathOf(file));
     if (!source) throw new Error(`the compiler does not read ${file}`);
-    // The parser leaves out a byte-order mark, which the app's text has.
+    // We stripped a byte-order mark, which the app's text has.
     const by = text.startsWith('\uFEFF') ? 1 : 0;
     const faults = program.getSyntacticDiagnostics(pathOf(file)).map(({ pos, text: message }) => ({
       line: source.getLineAndCharacterOfPosition(pos).line + 1, message,
@@ -54,7 +54,24 @@ async function parsed(files) {
     const bounds = [];
     const spreads = [];
     if (faults.length) return [file, { faults, values, tags, statements: [] }];
+    const strings = [];
+    const imports = [];
     const walk = (node) => {
+      const { kind } = node;
+      if (kind === SyntaxKind.JsxText) strings.push({ start: node.pos + by, end: node.end + by });
+      if ([SyntaxKind.StringLiteral, SyntaxKind.NoSubstitutionTemplateLiteral, SyntaxKind.TemplateHead,
+        SyntaxKind.TemplateMiddle, SyntaxKind.TemplateTail].includes(kind)) {
+        const tail = kind === SyntaxKind.TemplateHead || kind === SyntaxKind.TemplateMiddle ? 2 : 1;
+        strings.push({ start: node.getStart(source) + by + 1, end: node.end + by - tail });
+      }
+      if (kind === SyntaxKind.ImportDeclaration && !node.importClause?.name) {
+        const names = node.importClause?.namedBindings?.elements;
+        if (names?.length === 1) {
+          const name = names[0].propertyName ?? names[0].name;
+          const path = node.moduleSpecifier;
+          imports.push({ name: name.text, at: name.getStart(source) + by, start: path.getStart(source) + by + 1, end: path.end + by - 1 });
+        }
+      }
       if (VALUED.includes(node.kind)) {
         // A method is its own value, from its name on; a name alone (`{ onOpen }`, `<Board onOpen />`) has none written there.
         const value = node.kind === SyntaxKind.MethodDeclaration ? { pos: node.name.end, end: node.end } : node.initializer;
@@ -70,7 +87,7 @@ async function parsed(files) {
     };
     walk(source);
     const statements = bounds.map((one) => ({ ...one, spread: spreads.some((at) => one.start <= at && at < one.end) }));
-    return [file, { faults, values, tags, statements }];
+    return [file, { faults, values, tags, statements, strings, imports }];
   });
   api.close();
   return out;

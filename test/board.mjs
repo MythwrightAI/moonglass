@@ -346,6 +346,31 @@ try {
   const places = () => watch.locator('.mg-board-card').evaluateAll(cards => cards.map(card =>
     [card.dataset.card, card.closest('section').dataset.columnId, card.style.top].join('/')).join());
   const calls = () => page.evaluate(() => window.moves.splice(0).length);
+  const advanceFocused = async (after) => {
+    const before = await focused();
+    await page.evaluate(() => window.advance('SO-52001', 'painting', 'SO-52004'));
+    await watch.locator('[data-column-id="painting"] [data-card="SO-52001"]').waitFor();
+    said(before === 'SO-52001' && await focused() === before, `the keyboard follows a card moved by the source after ${after}`);
+    await page.evaluate(() => window.moonglassDemo.watched.reset());
+    await watch.locator('[data-column-id="building"] [data-card="SO-52001"]').waitFor();
+  };
+  for (const setting of ['reason', 'manual']) {
+    await mode(setting);
+    // The browser can take a touch for scrolling before the board draws again.
+    await order(2).evaluate(el => {
+      for (const type of ['pointerdown', 'pointercancel']) {
+        el.dispatchEvent(new PointerEvent(type, { bubbles: true, pointerType: 'touch', button: 0 }));
+      }
+    });
+    await order(1).focus();
+    await advanceFocused(`an immediate pointercancel (${setting})`);
+    await order(1).click({ position: { x: 4, y: 4 } });
+    await advanceFocused(`a click (${setting})`);
+    await order(0).focus();
+    await page.keyboard.press('ArrowDown');
+    await advanceFocused(`ArrowDown (${setting})`);
+  }
+  await mode('reason');
   const still = await places();
   const cursor = (element) => element.evaluate(el => getComputedStyle(el).cursor);
   said(await watch.getAttribute('data-readonly') !== null && await cursor(order(1)) === 'default' &&
@@ -434,10 +459,7 @@ try {
   said(await order(1).count() === 1 && await order(0).count() === 0, 'search keeps only matching cards');
   await search.fill('');
   await order(1).focus();
-  await page.evaluate(() => window.advance('SO-52001', 'painting', 'SO-52004'));
-  await viewOpened(page);
-  said(await focused() === 'SO-52001' && await order(1).evaluate(el => el.closest('section').dataset.columnId === 'painting'), 'the keyboard follows a card moved by the source');
-  await page.evaluate(() => window.moonglassDemo.watched.reset());
+  await advanceFocused('a finger scroll');
   for (const action of ['drag', 'name']) {
     await mode('manual');
     await order(1).focus();

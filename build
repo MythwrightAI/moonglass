@@ -62,6 +62,11 @@ cp "$here/examples/simulation/index.html" "$here/dist/examples/simulation/index.
   --bundle --format=esm --target=es2022 --jsx=automatic --jsx-import-source=preact \
   --splitting --chunk-names='chunks/[name]-[hash]' \
   --outdir="$here/dist/examples/simulation" --entry-names='[name]' --log-level=warning --minify
+mkdir -p "$here/dist/examples/stays"
+cp "$here/examples/stays/index.html" "$here/dist/examples/stays/index.html"
+[ "${1:-}" = --watch ] || NODE_PATH=$modules "$modules/.bin/esbuild" "$here/examples/stays/main.tsx" "$here/examples/stays/main.css" \
+  --bundle --format=esm --target=es2022 --jsx=automatic --jsx-import-source=preact \
+  --outdir="$here/dist/examples/stays" --entry-names='[name]' --log-level=warning --minify
 NODE_PATH=$modules exec "$modules/.bin/esbuild" "$here/demo/main.tsx" "$here/demo/demo.css" \
   --bundle --format=esm --target=es2022 --jsx=automatic --jsx-import-source=preact \
   --splitting --chunk-names='chunks/[name]-[hash]' \

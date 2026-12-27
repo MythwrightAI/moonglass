@@ -9,7 +9,8 @@ import { render } from 'preact';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { MoonGlass } from '../core/app.ts';
 import type { Binding } from '../core/commands.ts';
-import { keysOf } from '../core/commands.ts';
+import { betweenItems } from '../core/menu.ts';
+import { isListed, keysOf } from '../core/commands.ts';
 import { dock, group, groupOf } from '../core/dock.ts';
 import { focusLater, typesText, usesPress } from '../core/keyboard.ts';
 import { keptStore, type SharedKept } from '../core/kept.ts';
@@ -177,6 +178,10 @@ export function mountTemplate<O extends TemplateOptions>(template: Template<O>, 
   const kit: Kit = { say: words.say, bind, code: mount.code };
   const parts = template.parts(app, options, kit);
 
+  for (const panel of template.panels) {
+    const view = app.views.get(panel.id);
+    if (view && panel.stays) app.views.add({ ...view, stays: true });
+  }
   const apart = requested && app.views.has(requested) && template.panels.find(panel => panel.id === requested);
   const saveLayout = !apart && mount.keep !== false;
   const alone = () => {
@@ -203,13 +208,14 @@ export function mountTemplate<O extends TemplateOptions>(template: Template<O>, 
   const panelItems: string[] = [];
   const labels = new Map<string, string>();
   template.panels.forEach((panel, i) => {
+    const stays = app.stays(panel.id);
     if (mount.panelMenu?.label) labels.set(`panel.${panel.id}`, mount.panelMenu.label(panel));
-    app.commands.add({ id: `panel.${panel.id}`, name: `Show or hide ${panel.title}`, run: () => app.toggleView(panel.id) });
-    app.commands.add({ id: `view.open.${panel.id}`, name: `Open view: ${panel.title}`, run: () => app.openView(panel.id), paletteOnly: true });
+    app.commands.add({ id: `panel.${panel.id}`, name: stays ? `Go to ${panel.title}` : `Show or hide ${panel.title}`, run: () => app.toggleView(panel.id) });
+    app.commands.add({ id: `view.open.${panel.id}`, name: `Open view: ${panel.title}`, shown: () => !stays, run: () => app.openView(panel.id), paletteOnly: true });
     if (i < 9) bind({ [`alt+${i + 1}`]: `panel.${panel.id}` });
     panelItems.push(`panel.${panel.id}`);
   });
-  app.commands.add({ id: 'layout.reset', name: 'Reset the layout', run: () => handle.reset() });
+  app.commands.add({ id: 'layout.reset', name: 'Reset the layout', shown: () => panelIds.length > 1 || panelIds.some(id => !app.stays(id)), run: () => handle.reset() });
   app.commands.add({
     id: 'look.tier',
     name: 'Next look tier (full, reduced, flat)',
@@ -255,7 +261,7 @@ export function mountTemplate<O extends TemplateOptions>(template: Template<O>, 
     problems,
     layout: () => layoutOf(template.id, app.dock),
     apply: (given) => {
-      const next = readLayout(given, template.id, panelIds);
+      const next = readLayout(given, template.id, template.panels);
       app.setDock(() => next);
     },
     reset: () => app.setDock(() => startingDock(template, options)),
@@ -462,12 +468,17 @@ function MenuBar({ app, menus }: { app: MoonGlass; menus: FrameMenu[] }) {
     event.preventDefault();
     event.stopPropagation();
   };
-  const lines = (menu: FrameMenu) => menu.items.map((id, at) => {
+  const listedHere = (id: string) => {
+    const command = app.commands.get(id);
+    // Show all commands omits itself from the palette, but Help still opens it.
+    return id === '-' || (command && isListed(command) && (id === 'palette.open' || command.shown?.() !== false));
+  };
+  const lines = (menu: FrameMenu) => betweenItems(menu.items.filter(listedHere), id => id === '-').map((id, at) => {
     if (id === '-') return <hr key={`line${at}`} />;
     const command = app.commands.get(id);
     if (!command) return null;
     const chosen = command.checked?.();
-    const checked = chosen ?? (id.startsWith('panel.') ? Boolean(groupOf(app.dock.root, id.slice(6))) : undefined);
+    const checked = chosen ?? (id.startsWith('panel.') && !app.stays(id.slice(6)) ? Boolean(groupOf(app.dock.root, id.slice(6))) : undefined);
     return (
       <button
         key={id}

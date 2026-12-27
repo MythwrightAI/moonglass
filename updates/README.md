@@ -7,11 +7,13 @@ program reads them, so that an app is brought to a newer moon glass by one comma
 node scripts/updates.mjs 0.252.0       # what an app on that version has to hear of, in words
 node scripts/update.mjs ../my-app      # the same, looked for in the app: each place by its file and line
 node scripts/update.mjs ../my-app --from 0.341.0   # the same, from a version said by hand
+node scripts/update.mjs ../my-app --write         # try plain moves and renames together, then apply them
 node scripts/update.mjs --kept         # every note run on the lines kept for it, as ./check does
 ```
 
-`scripts/update.mjs` only looks. It reads the app's own `checked-with.toml` for the version and the commit it is on. What
+Without `--write`, `scripts/update.mjs` only looks. It reads the app's own `checked-with.toml` for the version and the commit it is on. What
 somebody has looked at is written there, under `[settled]`, and is asked again once those lines change.
+If `--write` changes a line beside it, a settled place is asked again because its context changed.
 A place keeps its three-line mark where its line stands once in its file. Where the three lines repeat, the command
 reads a line farther on each side until the places differ, counting the file edges, and tells places on one line apart by
 their order there. How many places share a line counts too, so when one is added or taken away, all of them are asked again.
@@ -25,6 +27,24 @@ commit is unavailable, the JSON count `left` is `null`.
 An app whose record names no commit is told so, and its version is said by hand with `--from`. Many commits say one version, so it
 is counted from the first of them in this repository's history: what came later under that number is listed too, and nothing is
 left out. `--from` takes a commit as well, and goes before what the record says.
+
+## Applying changes
+
+Use `--write` against the current source, without `--to` or `--kept`. It changes only an unsettled place of a live
+`moved` or `renamed` note with one of these edits.
+
+- `edit.path` changes the module path of a moved import alone in its braces.
+- `edit.words` replaces whole words inside strings and JSX text. Comments, CSS, JSON and Markdown stay on the list.
+
+It never writes a property, an attribute, a line to keep the old behaviour, a choice or a look. Even a list already
+in hand needs a person. Files reached through symbolic links and files that contain invalid UTF-8 are listed for
+review and left unchanged. It also leaves settled places, dependencies, the kit and `checked-with.toml` alone.
+
+The command parses the app and tries the edits together in a temporary compile. Existing faults are shown.
+An incomplete check, a new fault, a place still found after editing or a file changed meanwhile stops the write.
+It replaces each file by rename and restores earlier files if a rename fails. Review the changes and the remaining
+list before updating the record yourself. With `--json`, `written` lists the file, line, old and new text and note id
+for each replacement. Its length counts changes and `left` counts what still needs attention, including choices.
 
 ## The envelope, which every part of the factory writes alike
 

@@ -3,7 +3,6 @@
 
 import type { MoonGlass } from '../core/app.ts';
 import type { Zone } from '../core/dock.ts';
-import { move } from '../core/dock.ts';
 
 /** How far a pointer moves before a press on a tab becomes a drag. */
 const SLOP = 5;
@@ -115,7 +114,7 @@ export function pressTab(app: MoonGlass, view: string, title: string, event: Poi
     if (dragged) droppedAt = performance.now();
     if (land && dragged) {
       const at = landingAt(last.x, last.y);
-      if (at) app.setDock((was) => move(was, view, at.group, at.zone, at.index));
+      if (at) app.moveTab(view, at.group, at.zone, at.index);
     }
   };
   const onUp = () => end(true);

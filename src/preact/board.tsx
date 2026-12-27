@@ -197,7 +197,7 @@ export function Board({ source, readOnly, label, face, names = {}, onOpen, onRef
   // The card the keyboard is on is kept in sight and given the keyboard, before the next key.
   const at = spotOf(picked);
   // Moving between columns replaces the focused element. Remember it before the old column lets it go.
-  const focused = locked && at && holder.current?.ownerDocument.activeElement;
+  const focused = at && holder.current?.ownerDocument.activeElement;
   const follow = at && focused && holder.current?.contains(focused) && focused.getAttribute('data-card') === picked &&
     focused.closest('[data-column-id]')?.getAttribute('data-column-id') !== columns[at.column]?.id;
   useLayoutEffect(() => {
@@ -288,12 +288,12 @@ export function Board({ source, readOnly, label, face, names = {}, onOpen, onRef
     const index = Math.min(counts[column] ?? 0, landingAt(stacks[column]!, y - list.box.top + list.scroll, gap));
     return { id: '', column, index };
   };
-  useEffect(() => {
-    if (!drag && !pressed.current) return;
+  // Listen before a press starts. The browser can take a touch for scrolling and send
+  // pointercancel before an effect scheduled by pointerdown gets to run.
+  useLayoutEffect(() => {
     const onMove = (event: PointerEvent) => {
       const press = pressed.current;
       if (!press) return;
-      // Let go before this was listening (a quick tap, over before the board is drawn again): nothing is held, and nothing is carried.
       if ((event.buttons & 1) === 0) return onUp();
       if (!press.movable) return;
       if (!drag && !dragging(press, { x: event.clientX, y: event.clientY })) return;
@@ -303,9 +303,10 @@ export function Board({ source, readOnly, label, face, names = {}, onOpen, onRef
       frame.current = requestAnimationFrame(() => setDrag({ id: press.id, x, y, to: target(x, y) }));
     };
     const onUp = () => {
+      if (!pressed.current) return;
       cancelAnimationFrame(frame.current);
       // A drag Esc called off (the press let go of at once, before the board is drawn again) moves nothing.
-      if (pressed.current?.movable && drag?.to) move(drag.id, drag.to);
+      if (pressed.current.movable && drag?.to) move(drag.id, drag.to);
       pressed.current = null;
       setDrag(null);
     };
@@ -389,7 +390,6 @@ export function Board({ source, readOnly, label, face, names = {}, onOpen, onRef
                         carried.current = false;
                         pressed.current = { id: card.id, x: event.clientX, y: event.clientY, movable: !locked };
                         setPicked(card.id);
-                        redraw((n) => n + 1);
                       }}
                       onClick={(event) => {
                         const held = event.ctrlKey || event.metaKey || event.shiftKey || event.altKey;

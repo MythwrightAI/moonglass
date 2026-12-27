@@ -80,3 +80,33 @@ test('both comparison names can be read on their lines’ tints in every look', 
     }
   }
 });
+
+test('green words can be read on plain grounds, added lines and good badges in every look', () => {
+  const line = Number(/\[data-kind='added'\]\s*\{[^}]*var\(--mg-go\) (\d+)%, transparent/.exec(sheet('diff.css'))?.[1]);
+  const badge = Number(/\.mg-badge\[data-tone='good'\]\s*\{[^}]*var\(--mg-good, var\(--mg-go\)\) (\d+)%, transparent/.exec(sheet('panel.css'))?.[1]);
+  assert.equal(line, 14);
+  assert.equal(badge, 10);
+  const failures: string[] = [];
+  for (const { name, body, of } of looks) {
+    const green = of('mg-go')!;
+    assert.ok(green, name);
+    if (body.includes('--mg-good:')) assert.deepEqual(of('mg-good'), green, name);
+    const page = of('mg-bg')!;
+    const panel = of('mg-panel-solid')!;
+    const raised = of('mg-raised-solid')!;
+    // Moon's menu lets the page show through.
+    const rgba = /--look-palette: rgba\(([^)]+)\)/.exec(body)?.[1]?.split(',').map(Number);
+    const menu = rgba ? mixed(rgba, page, rgba[3]!) : of('look-palette')!;
+    const grounds = {
+      page, panel, raised, third: of('mg-switch-off') ?? raised, menu,
+      added: mixed(green, page, line / 100),
+      pageBadge: mixed(green, page, badge / 100),
+      panelBadge: mixed(green, panel, badge / 100),
+    };
+    for (const [where, ground] of Object.entries(grounds)) {
+      const ratio = against(green, ground);
+      if (ratio < LEAST) failures.push(`${name} on ${where} ${ratio.toFixed(4)} to 1`);
+    }
+  }
+  assert.deepEqual(failures, []);
+});
