@@ -596,8 +596,16 @@ app.searches.add({
 });
 <Palette app={app} recent={kept} onRecent={keep} />
 <SearchEverything app={app} />
+<ShortcutsSheet app={app} keysAs="caps" order={['table']} unbound={false}
+  more={[{ title: 'Notes', rows: [{ name: 'Post note', keys: ['Enter'] }] }]}
+  foot="Change keys in Help and settings." />
 ```
 
+- The shortcuts sheet groups keys by context. A command can appear under several headings. Search by name
+  or by the keys shown there. `order` puts those context IDs first, leaving the others in their usual order.
+  `unbound={false}` hides the group for commands with no key. By default its heading shows the palette keys.
+  `keysAs="caps"` separates alternatives with “or”. `more` appends searchable groups of local keys as displayed,
+  without binding them. `foot` adds the app’s words beside the Esc hint.
 - Add `ids` to show and search command IDs. A name match comes before a match by ID alone.
   Use `keysAs="caps"` for separate keys and `foot` for the run and close hints. Give `foot` a string
   to add words on the left. Enter waits for text composition to finish.

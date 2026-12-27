@@ -327,7 +327,7 @@ the keys; the shot `switcher-foot`),
 `node test/overlays.mjs` (the overlays as Mythwright's looks draw them: the palette and Search everything 780 px wide
 12vh down with their field and lines measured, the keys' sheet 620 px, a short dialog 12vh from the top, a toast 380 px
 wide 40 px from the right and 60 from the foot, and the palette as the kit's own look draws it; the shot
-`overlays-palette`),
+`overlays-palette`, `overlays-sheet` and `overlays-sheet-light`),
 `node test/notebook.mjs` (the Notebook in grid iron: a gallery's cards as Mythwright's, no Titled by, 96 px at least,
 20 px from the edges and 12 apart, on the panel's ground; a month placed by the moment each note was made, its name and
 dates measured, no Placed by or spans; a note opened from its day; the tabs 12 px under the head and the tools 30 px, as

@@ -106,6 +106,43 @@ try {
     await page.waitForFunction((light) => document.documentElement.hasAttribute('data-light') === light, light);
     for (const width of [1280, 390]) {
       await page.setViewportSize({ width, height: 840 });
+      await page.evaluate(() => {
+        document.activeElement?.blur();
+        window.removeBoardKeys = window.moonglassDemo.app.keymaps.add({ id: 'test.board', bindings: [
+          { keys: 'mod+shift+b', context: 'anywhere', command: 'view.open.board', layer: 'package' },
+          { keys: 'alt+k', context: 'table', command: 'view.open.board', layer: 'package' },
+        ] });
+      });
+      await page.keyboard.press('?');
+      await page.waitForSelector('.mg-sheet-field:focus');
+      await steady('.mg-sheet');
+      const sheet = await page.locator('.mg-sheet').evaluate(el => {
+        const body = el.querySelector('.mg-sheet-body');
+        const row = body.querySelector('.mg-sheet-row');
+        return [getComputedStyle(body).padding, getComputedStyle(body).maxHeight, getComputedStyle(body.querySelector('h3')).fontWeight,
+          getComputedStyle(row).gap, getComputedStyle(row).borderBottomWidth, body.scrollWidth - body.clientWidth, el.scrollWidth - el.clientWidth];
+      });
+      said(sheet.join('|') === '4px 18px 14px|537.6px|650|12px|0px|0|0', width + ' px sheet, light=' + light + ' ' + sheet.join('|'));
+      await page.keyboard.type('Open view: Board');
+      const caps = await box('.mg-sheet .mg-keycap');
+      const group = await box('.mg-sheet h3');
+      const body = await box('.mg-sheet-body');
+      const first = await box('.mg-sheet-row');
+      said(caps?.size === '11.5px' && near(caps.height, 20, 1) && near(group.top - body.top, 18) && near(first.top - group.bottom, 4)
+        && near((await box('.mg-sheet dd')).right, body.right - 18) && (await box('.mg-sheet .mg-overlay-foot'))?.padding === '8px 14px', 'sheet headings, caps and close hint fit at ' + width);
+      const panel = await box('.mg-sheet');
+      const head = await box('.mg-sheet-head');
+      const ground = await page.locator('.mg-sheet').evaluate(el => getComputedStyle(el).backgroundColor);
+      said(ground === (light ? 'rgb(251, 251, 251)' : 'rgb(20, 20, 20)'), 'caps stand on the panel colour ' + ground);
+      said(panel.width === (width === 390 ? 370 : 620) && head.padding === '14px 18px' && head.rule === '1px'
+        && (await box('.mg-sheet h2')).weight === '700', 'sheet width and title insets at ' + width);
+      said((await page.locator('.mg-sheet dd').allTextContents()).join('|') === 'Alt+BorCtrl+Shift+B|Alt+K', 'alternatives stay together under the right heading');
+      if (width === 1280) await pictures.look(page, 'overlays-sheet' + (light ? '-light' : ''), { clip: await page.locator('.mg-sheet').boundingBox() });
+      await page.fill('.mg-sheet-field', 'Insert line break');
+      said(await page.locator('.mg-sheet-row').count() === 1 && (await page.locator('.mg-sheet-row dd').allTextContents()).join() === 'Shift+Enter', 'search finds the composer shortcut');
+      await page.keyboard.press('Escape');
+      await page.waitForSelector('.mg-sheet', { state: 'detached' });
+      await page.evaluate(() => window.removeBoardKeys());
       await page.keyboard.press('Control+k');
       await page.waitForSelector('.mg-palette-field:focus');
       await steady('.mg-palette');

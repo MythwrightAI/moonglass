@@ -1,6 +1,11 @@
 {
   "since": "8843f56",
   "options": {
+    "src/preact/shortcuts#ShortcutsSheet.keysAs": "as before",
+    "src/preact/shortcuts#ShortcutsSheet.more": "as before",
+    "src/preact/shortcuts#ShortcutsSheet.unbound": "as before",
+    "src/preact/shortcuts#ShortcutsSheet.foot": "as before",
+    "src/preact/shortcuts#ShortcutsSheet.order": "as before",
     "src/core/finding#paletteOrder.ids": "as before",
     "src/preact/palette#PaletteProps.ids": "as before",
     "src/preact/palette#PaletteProps.keysAs": "as before",

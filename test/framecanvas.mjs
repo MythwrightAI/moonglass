@@ -215,7 +215,8 @@ try {
   const sheet = page.locator('.mg-sheet');
   await sheet.waitFor();
   for (const [words, key] of [['nearest the centre', 'Enter'], ['Leave the board', 'Tab'], ['Choose the next page', 'Shift+PgDn'], ['Choose the previous page', 'Shift+PgUp'], ['Return to the board', 'Esc'], ['Nudge the selection or pan right', 'Right']]) {
-    const keys = await sheet.locator('.mg-sheet-row').filter({ hasText: words }).locator('kbd').allTextContents();
+    // Each kbd is now one cap. Read whole shortcuts, including the plus signs.
+    const keys = await sheet.locator('.mg-sheet-row').filter({ hasText: words }).locator('.mg-keycaps').allTextContents();
     said(keys.includes(key), `? lists ${key} for ${words} (${keys.join()})`);
   }
   await page.keyboard.press('Escape');

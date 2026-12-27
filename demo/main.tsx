@@ -829,7 +829,12 @@ function Shell() {
       <BackdropControls app={app} turnOn={(what) => (what === 'backdrop' ? setPetals(true) : app.setMotion('on'))} />
       <Palette app={app} ids keysAs="caps" foot="Find by name or ID" />
       <SearchEverything app={app} today={new URLSearchParams(location.search).get('today') ?? '2026-12-13'} />
-      <ShortcutsSheet app={app} />
+      <ShortcutsSheet app={app} keysAs="caps" unbound={false} order={['anywhere', 'table']}
+        foot="Change keys in Help and settings."
+        more={[{ title: 'Notes composer', rows: [
+          { name: 'Post note', keys: ['Enter'] },
+          { name: 'Insert line break', keys: ['Shift+Enter'] },
+        ] }]} />
       <NewOrderDialog app={app} open={ordering} setOpen={setOrdering} />
     </div>
   );

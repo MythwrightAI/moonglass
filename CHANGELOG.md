@@ -4,6 +4,14 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.369.0 (2026-12-26)
+
+- The shortcuts sheet shows each command under every context where it has keys, with just those keys.
+  The heading for commands without keys follows the current palette bindings. Apps can show separate caps,
+  add local shortcuts and a footer, put contexts first and hide unbound commands. The three shared looks
+  give the sheet a single column with more space between names and keys. Esc while text is being composed
+  leaves the sheet open.
+
 ## 0.368.0 (2026-12-26)
 
 - **Command palette** (moonglass-303). Apps can show and search command IDs, draw shortcuts with

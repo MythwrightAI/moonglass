@@ -23,12 +23,17 @@ try {
       await rows.first().waitFor();
       return (await rows.allTextContents()).sort();
     };
-    lists[id] = await names('.mg-palette-list [role="option"] > span');
+    // The first span is the name. IDs and key choices have their own spans.
+    lists[id] = await names('.mg-palette-list [role="option"] > span:first-child');
+    const demo = id === 'demo' && !before;
+    const expected = demo ? await names('.mg-palette-list [role="option"]:has(.mg-keychoices) > span:first-child') : lists[id];
     await page.keyboard.press('Escape');
     await page.keyboard.press('?');
-    assert.deepEqual(await names('.mg-sheet-row dt'), lists[id], id + ' shortcuts');
+    // Commands can recur in several places. The demo omits unbound commands and adds local composer keys.
+    const sheet = await names('.mg-sheet-row dt');
+    assert.deepEqual([...new Set(sheet)], [...new Set(demo ? [...expected, 'Post note', 'Insert line break'].sort() : expected)], id + ' shortcuts');
     await page.keyboard.press('Escape');
-    console.log(id, lists[id].length, 'commands in both lists');
+    console.log(id, expected.length, 'shared commands');
     if (id === 'demo' && !before) {
       await page.evaluate(() => window.moonglassDemo.app.openView('boards'));
       await page.waitForSelector('[data-frame-board]');

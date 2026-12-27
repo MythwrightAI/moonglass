@@ -188,6 +188,35 @@ try {
       key + ' leaves the composer and comes back through ' + path.join(', '));
   }
 
+  // Give Board a second context only while reading the sheet, leaving the settings shot alone.
+  const readSheet = async (expected) => {
+    await page.evaluate(() => {
+      document.activeElement?.blur();
+      window.removeTableKey = window.moonglassDemo.app.keymaps.add({ id: 'test.table', bindings: [
+        { keys: 'alt+k', command: 'view.open.board', context: 'table', layer: 'package' },
+      ] });
+    });
+    await page.keyboard.press('?');
+    await page.waitForSelector('.mg-sheet-field:focus');
+    await page.keyboard.type('Open view: Board');
+    const lines = await page.locator('.mg-sheet-row').filter({ has: page.getByText('Open view: Board', { exact: true }) }).evaluateAll(rows =>
+      rows.map(row => [row.closest('section').querySelector('h3').textContent, row.querySelector('dd').textContent]));
+    said(JSON.stringify(lines) === JSON.stringify([['Anywhere', expected], ['In a table', 'Alt+K']]), 'each place lists its own keys ' + JSON.stringify(lines));
+    await page.keyboard.press('Escape');
+    await page.waitForSelector('.mg-sheet', { state: 'detached' });
+    await page.evaluate(() => window.removeTableKey());
+  };
+  await readSheet('Alt+B');
+
+  await open();
+  await page.fill('.mg-hotkeys-search', 'Open view: Board');
+  await row('view.open.board').locator('button:has-text("Change")').click();
+  await page.waitForSelector('.mg-hotkeys-record:focus');
+  await page.keyboard.press('Control+e');
+  await page.waitForSelector('.mg-hotkeys-record', { state: 'detached' });
+  await close();
+  await readSheet('Ctrl+E');
+
   said((await unreachable(page)).length === 0, `every command of the demo has a key or the palette (${(await unreachable(page)).join(', ') || 'none left'})`);
   said(errors.length === 0, `no page errors (${errors.join('; ') || 'none'})`);
 } finally {

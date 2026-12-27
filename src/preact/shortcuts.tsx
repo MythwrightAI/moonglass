@@ -4,7 +4,8 @@
 
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import type { MoonGlass } from '../core/app.ts';
-import { effective, fits, isListed, keysOf } from '../core/commands.ts';
+import { shortcutGroups, type ShortcutGroup } from '../core/shortcuts.ts';
+import { KeyChoices } from './keycaps.tsx';
 import { mac } from './palette.tsx';
 import { keepFocus, Presence } from './presence.tsx';
 
@@ -12,7 +13,16 @@ import { keepFocus, Presence } from './presence.tsx';
  * The sheet of every keyboard shortcut, searched by name or keys, that `?` opens.
  * @also keyboard shortcuts, keybindings, help
  */
-export function ShortcutsSheet({ app }: { app: MoonGlass }) {
+export function ShortcutsSheet({ app, keysAs, foot, ...options }: {
+  app: MoonGlass;
+  keysAs?: 'caps';
+  /** Extra groups of local keys, written as displayed. */
+  more?: readonly ShortcutGroup[];
+  unbound?: boolean;
+  foot?: string;
+  /** Context IDs to put first. */
+  order?: readonly string[];
+}) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
   const field = useRef<HTMLInputElement>(null);
@@ -42,39 +52,30 @@ export function ShortcutsSheet({ app }: { app: MoonGlass }) {
     setOpen(false);
     (before.current as HTMLElement | null)?.focus?.();
   };
-  const bindings = effective(app.bindings()).filter((one) => one.command !== null);
-  const groups = new Map<string, { id: string; name: string; keys: string[] }[]>();
-  const asked = query.trim();
-  for (const command of app.commands.list()) {
-    if (!isListed(command) || command.shown?.() === false) continue;
-    const keys = keysOf(bindings, command.id, mac);
-    const where = bindings.find((one) => one.command === command.id)?.context;
-    const heading = keys.length ? (app.contexts.get(where ?? 'anywhere')?.name ?? where ?? 'Anywhere') : 'From the palette (Ctrl+K)';
-    if (asked && fits(command.name, asked) < 0 && !keys.some((one) => one.toLowerCase().includes(asked.toLowerCase()))) continue;
-    const list = groups.get(heading) ?? [];
-    list.push({ id: command.id, name: command.name, keys });
-    groups.set(heading, list);
-  }
-  const ordered = [...groups.entries()].sort(([a], [b]) => (a.startsWith('From') ? 1 : b.startsWith('From') ? -1 : a === 'Anywhere' ? -1 : b === 'Anywhere' ? 1 : a.localeCompare(b)));
+  const ordered = shortcutGroups(app.commands.list(), app.bindings(), id => app.contexts.get(id)?.name ?? id, mac, query, options);
 
   return (
     <Presence show={open} kind="fade">
       <div class="mg-scrim" onPointerDown={(event) => event.target === event.currentTarget && shut()} onMouseDown={keepFocus}>
         <Presence show={open} kind="pop">
-          <div class="mg-sheet" role="dialog" aria-modal="true" aria-label="Keyboard shortcuts" onKeyDown={(event) => event.key === 'Escape' && (event.preventDefault(), event.stopPropagation(), shut())}>
+          <div class="mg-sheet" role="dialog" aria-modal="true" aria-label="Keyboard shortcuts" onKeyDown={(event) => event.key === 'Escape' && !event.isComposing && (event.preventDefault(), event.stopPropagation(), shut())}>
             <header class="mg-sheet-head">
               <h2>Keyboard shortcuts</h2>
               <input spellcheck={false} ref={field} class="mg-sheet-field" placeholder="Search by name or keys" aria-label="Search shortcuts" value={query} onInput={(event) => setQuery(event.currentTarget.value)} />
             </header>
             <div class="mg-sheet-body">
-              {ordered.map(([heading, list]) => (
-                <section key={heading} class="mg-sheet-group">
-                  <h3>{heading}</h3>
+              {ordered.map(({ title, rows }, index) => (
+                <section key={index} class="mg-sheet-group">
+                  <h3>{title}</h3>
                   <dl>
-                    {list.map((one) => (
-                      <div key={one.id} class="mg-sheet-row">
+                    {rows.map((one, at) => (
+                      <div key={at} class="mg-sheet-row">
                         <dt>{one.name}</dt>
-                        <dd>{one.keys.length ? one.keys.map((keys) => <kbd key={keys}>{keys}</kbd>) : <span class="mg-sheet-none">no keys</span>}</dd>
+                        <dd>
+                          {!one.keys.length ? <span class="mg-sheet-none">no keys</span>
+                            : keysAs === 'caps' ? <KeyChoices all={one.keys} />
+                            : one.keys.map((keys) => <kbd key={keys}>{keys}</kbd>)}
+                        </dd>
                       </div>
                     ))}
                   </dl>
@@ -82,6 +83,7 @@ export function ShortcutsSheet({ app }: { app: MoonGlass }) {
               ))}
               {ordered.length === 0 && <p class="mg-sheet-none">Nothing is called that.</p>}
             </div>
+            {foot && <div class="mg-overlay-foot"><span>{foot}</span><kbd>Esc</kbd>close</div>}
           </div>
         </Presence>
       </div>

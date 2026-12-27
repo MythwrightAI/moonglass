@@ -39,7 +39,16 @@
   --mg-sheet-group-size: 11px;
   --mg-sheet-group-room: 14px 0 4px;
   --mg-sheet-group-spacing: 0.06em;
-  --mg-sheet-row-least: 32px;
+  --mg-sheet-room: calc(4px * var(--mg-density)) calc(18px * var(--mg-density)) calc(14px * var(--mg-density));
+  --mg-sheet-max: min(64vh, 620px);
+  --mg-sheet-columns: auto;
+  --mg-sheet-group-weight: 650;
+  --mg-sheet-row-least: calc(32px * var(--mg-size) * var(--mg-density));
+  --mg-sheet-gap: calc(12px * var(--mg-density));
+  --mg-sheet-rule: 0px;
+  --mg-sheet-row-pad: 0;
+  --mg-sheet-surface: var(--mg-panel-solid);
+  --mg-sheet-ink: var(--mg-text);
   --mg-toast-width: min(380px, calc(100vw - 56px));
   --mg-toast-pad: 9px 12px;
   --mg-toast-mark: 1px;
@@ -79,7 +88,7 @@
 }
 
 /* Keep the look's different corners local to the elements that wear them. */
-:root:is([data-theme='grid-iron'], [data-theme='rose-pine'], [data-theme='tokyo-midnight']) .mg-palette[data-ids] {
+:root:is([data-theme='grid-iron'], [data-theme='rose-pine'], [data-theme='tokyo-midnight']) :is(.mg-palette[data-ids], .mg-sheet) {
   --mg-radius: calc(12px * var(--mg-round));
 }
 
@@ -87,8 +96,14 @@
   --mg-radius: calc(8px * var(--mg-round));
 }
 
-:root:is([data-theme='grid-iron'], [data-theme='rose-pine'], [data-theme='tokyo-midnight']) .mg-palette .mg-keychoices .mg-keycap {
+:root:is([data-theme='grid-iron'], [data-theme='rose-pine'], [data-theme='tokyo-midnight']) :is(.mg-palette, .mg-sheet) .mg-keychoices .mg-keycap {
   --mg-radius: calc(5px * var(--mg-round));
+}
+
+@media (max-width: 760px) {
+  :root:is([data-theme='grid-iron'], [data-theme='rose-pine'], [data-theme='tokyo-midnight']) {
+    --mg-sheet-width: min(480px, 100vw - 20px);
+  }
 }
 
 /* The client's grounds and quieter inks (decision 0141, gaps 217, 218, 220 and 221): the group of pages on the page's
