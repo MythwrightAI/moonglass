@@ -51,8 +51,16 @@ export function taskTicked(text: string, index: number, done: boolean): string {
 
 /** How many words there are, marks and addresses not counted. */
 export function wordsIn(text: string): number {
-  return text
-    .replace(/\]\([^)]*\)/g, ' ')
+  // Each `](` up to its `)` is an address. One with no `)` after it is words, as is all that follows: once through.
+  let kept = '';
+  let from = 0;
+  for (let at = text.indexOf(']('); at >= 0; at = text.indexOf('](', from)) {
+    const end = text.indexOf(')', at + 2);
+    if (end < 0) break;
+    kept += `${text.slice(from, at)} `;
+    from = end + 1;
+  }
+  return (kept + text.slice(from))
     .split(/\s+/)
     .filter((one) => /[\p{L}\p{N}]/u.test(one)).length;
 }

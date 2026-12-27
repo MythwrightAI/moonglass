@@ -1,0 +1,15 @@
+{
+  "version": "0.397.0",
+  "changes": [
+    {
+      "id": "unclosed-tags-read-at-once",
+      "kind": "looks",
+      "says": "A framed page with very many tags never closed is read at once, and one with a capital İ no longer shows \"/body>\" at its foot. An app has nothing to do; one that keeps such pages away from the kit may take that guard out.",
+      "typescript": {
+        "find": {
+          "whole": true
+        }
+      }
+    }
+  ]
+}

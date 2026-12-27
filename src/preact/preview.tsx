@@ -13,11 +13,10 @@
 import type { ComponentChildren, RefObject } from 'preact';
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import type { FrameMay } from '../core/framed.ts';
-import { framedPage, frameSandbox } from '../core/framed.ts';
+import { frameSandbox } from '../core/framed.ts';
 import type { PaletteColour } from '../core/framepalette.ts';
-import { withPaletteScript } from '../core/framepalette.ts';
-import type { Fitting, PreviewLoad, PreviewOption, PreviewPage, Size } from '../core/preview.ts';
-import { LOADING, loadAfter, PREVIEW_LOAD_MS, PREVIEW_SAY_MS, PREVIEW_SCREEN, previewOf, refitted, scaledInto, sizeHeard, towardsPreview, UNFITTED, withSizeScript } from '../core/preview.ts';
+import type { Fitting, PreviewLoad, PreviewOption, PreviewPage, Size, Written } from '../core/preview.ts';
+import { LOADING, loadAfter, PREVIEW_LOAD_MS, PREVIEW_SAY_MS, PREVIEW_SCREEN, previewOf, refitted, scaledInto, sizeHeard, towardsPreview, UNFITTED, writtenPage } from '../core/preview.ts';
 import { tooltip } from '../core/tooltip.ts';
 import { PaletteBar, useFramePalette } from './framepalette.tsx';
 import { Standing } from './played.tsx';
@@ -27,6 +26,8 @@ interface Held {
   fit: Fitting;
   screen: boolean;
   timer?: ReturnType<typeof setTimeout>;
+  /** A page given as `html`, as its frame was last handed it. */
+  written?: Written;
 }
 
 /** Each page's loading and size, kept by its name: asked for once, heard from its own frame alone. */
@@ -243,7 +244,8 @@ export function PreviewBox({ pages, at, word, label, title, version, making, non
           const away = one.id !== at || load.state !== 'shown';
           const name = one.label ?? label;
           if (one.picture) return <img key={`${one.id} ${load.asked}`} class="mg-preview-page is-picture" src={address(one)} alt={away ? '' : name} data-page={one.id} data-away={away || undefined} onLoad={() => kept.turn(one.id, 'shown')} onError={() => kept.turn(one.id, 'missed')} />;
-          const given = one.html === undefined ? { src: address(one) } : { srcdoc: framedPage(withSizeScript(withPaletteScript(one.html, word), word, one.screen), policy) };
+          const held = kept.of(one.id);
+          const given = one.html === undefined ? { src: address(one) } : { srcdoc: (held.written = writtenPage(held.written, one.html, word, one.screen, policy)).srcdoc };
           const style = placed(one);
           return (
             <iframe

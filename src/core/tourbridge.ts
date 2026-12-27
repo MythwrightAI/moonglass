@@ -3,6 +3,8 @@
 // step: a press, words typed, a drag, a wait for a state. It reads only its own document and fetches nothing. Whole in
 // itself (it names nothing outside its body), so `tourScript` can write it into a page that cannot bundle it.
 
+import { atBodyEnd } from './framed.ts';
+
 /**
  * Wires the page's side in the host's word; returns what stops it. A target is a selector (the first element it finds)
  * or a box; an element out of sight is brought into it first. Events made here are not the person's own, so a page that
@@ -137,7 +139,5 @@ export function tourScript(word: string): string {
 
 /** A page with the page's side written in at its end. */
 export function withTourScript(html: string, word: string): string {
-  const at = html.toLowerCase().lastIndexOf('</body>');
-  const script = tourScript(word);
-  return at < 0 ? html + script : html.slice(0, at) + script + html.slice(at);
+  return atBodyEnd(html, tourScript(word));
 }

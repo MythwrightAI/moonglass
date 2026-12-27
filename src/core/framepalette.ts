@@ -16,6 +16,8 @@
 // it) hears only its parent, reads only its own document and fetches nothing. The host's side is the pure part here
 // (`paletteHello`, `paletteSet`, `paletteHeard`) and `useFramePalette` and `PaletteBar` in the preact layer.
 
+import { atBodyEnd } from './framed.ts';
+
 /** The meta's name a page says its palette in. */
 export const PALETTE_META = 'palette';
 
@@ -57,9 +59,19 @@ export function readPalette(content: string): PaletteDeclared[] {
   return found;
 }
 
-/** Whether a page's HTML says a palette. */
+/**
+ * Whether a page's HTML says a palette. Each `<meta` is looked at up to its `>`, or to the end where there is none, and
+ * the reading goes on after that: once through, whatever the page holds.
+ */
 export function saysPalette(html: string): boolean {
-  return /<meta\b[^>]*\bname=["']?palette["'\s>]/i.test(html);
+  const tag = /<meta\b/gi;
+  while (tag.test(html)) {
+    const end = html.indexOf('>', tag.lastIndex);
+    if (/\bname=["']?palette["'\s>]/i.test(html.slice(tag.lastIndex, end < 0 ? html.length : end + 1))) return true;
+    if (end < 0) break;
+    tag.lastIndex = end + 1;
+  }
+  return false;
 }
 
 /** A page with its palette said in its head, where it says none. */
@@ -191,8 +203,5 @@ export function paletteScript(word: string): string {
 
 /** A page with the page's side written in at its end, where it says a palette; as it was where it says none. */
 export function withPaletteScript(html: string, word: string): string {
-  if (!saysPalette(html)) return html;
-  const at = html.toLowerCase().lastIndexOf('</body>');
-  const script = paletteScript(word);
-  return at < 0 ? html + script : html.slice(0, at) + script + html.slice(at);
+  return saysPalette(html) ? atBodyEnd(html, paletteScript(word)) : html;
 }

@@ -1,6 +1,25 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { framedPage, framePolicy, frameSaid, frameSandbox } from '../src/core/framed.ts';
+import { withPaletteScript } from '../src/core/framepalette.ts';
+import { withSizeScript } from '../src/core/preview.ts';
+import { withTourScript } from '../src/core/tourbridge.ts';
+
+test('a script is written right before the last end of the body, whatever letters stand before it', () => {
+  const said = '<meta name=palette content="a: --a">';
+  for (const [name, write] of Object.entries({ withPaletteScript, withSizeScript, withTourScript })) {
+    for (const [before, end] of [
+      [`${said}<p>İstanbul İİİ</p>`, '</body></html>'],
+      [`${said}<p>İ</p>`, '</BODY>'],
+      [`${said}<p>İ</p></body><p>İ</p>`, '</Body>'],
+    ] as const) {
+      const out = write(before + end, 'host');
+      assert.ok(out.startsWith(`${before}<script>`), `${name}: ${before}`);
+      assert.ok(out.endsWith(`</script>${end}`), `${name}: ${end}`);
+    }
+    assert.ok(write(`${said}<p>İ</p>`, 'host').startsWith(`${said}<p>İ</p><script>`), `${name}: with no end, at the end`);
+  }
+});
 
 test('a framed page may reach nothing over the network but the script addresses the app names', () => {
   const policy = framePolicy(['https://example.test/lib/', 'javascript:alert(1)', "https://x.test/ 'unsafe-eval'"]);

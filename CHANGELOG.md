@@ -4,6 +4,13 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.397.0 (2026-12-27)
+
+- A page with very many tags that are never closed no longer holds the window up while it is shown or its colours are
+  read, nor does pasting such pictures into a message box or counting the words of a document with such links. A preview
+  writes its page once, not at every draw. A page with a capital İ no longer shows "/body>" at its foot. An app that
+  keeps such pages away from the kit may take that guard out.
+
 ## 0.396.0 (2026-12-27)
 
 - A message with thousands of quote or list marks in a row no longer stops the page that shows it. Quotes, lists and

@@ -39,6 +39,16 @@ export function framedPage(html: string, policy: string = framePolicy()): string
   return `<!doctype html><meta http-equiv="Content-Security-Policy" content="${said}">${html}`;
 }
 
+/**
+ * A page with a script written right before its last `</body>`, however that is cased, or at its end where it has none.
+ * Found in the page itself: a copy made small is longer than the page, by one for each `İ` in it.
+ */
+export function atBodyEnd(html: string, script: string): string {
+  let at = html.length;
+  for (const found of html.matchAll(/<\/body>/gi)) at = found.index;
+  return html.slice(0, at) + script + html.slice(at);
+}
+
 /** What a framed page said, where it is one of the two things it may say, as this page `id`: ready, or its height. */
 export interface FrameSaid {
   ready: boolean;

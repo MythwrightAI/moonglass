@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import type { Fitting, PreviewOption, Size } from '../src/core/preview.ts';
-import { LOADING, loadAfter, previewOf, refitted, scaledInto, sizeHeard, sizeHello, sizeScript, towardsPreview, UNFITTED, withSizeScript } from '../src/core/preview.ts';
+import { LOADING, loadAfter, previewOf, refitted, scaledInto, sizeHeard, sizeHello, sizeScript, towardsPreview, UNFITTED, withSizeScript, writtenPage } from '../src/core/preview.ts';
 
 /** Plays a page whose height follows its width in a box, until what it says changes nothing. */
 function played(box: Size, page: (room: Size) => Size): { fit: Fitting; turns: number } {
@@ -92,4 +92,20 @@ test('a page not shown is asked for once more by itself, then said to have faile
   assert.equal(shown.state, 'shown');
   assert.equal(loadAfter(shown, 'missed'), shown);
   assert.equal(loadAfter(failed, 'shown').state, 'shown', 'one that comes late is shown still');
+});
+
+test('a page is written for its frame once, and again only when it, the word, the screen or the policy changes', () => {
+  const html = '<meta name=palette content="a: --a"><p>x</p>';
+  const first = writtenPage(undefined, html, 'host', undefined, undefined);
+  assert.match(first.srcdoc, /^<!doctype html><meta http-equiv="Content-Security-Policy"[\s\S]*function bridgePalette[\s\S]*function bridgeSize/);
+  assert.equal(writtenPage(first, html, 'host', undefined, undefined), first, 'nothing changed: what was made is kept');
+  for (const [name, again] of Object.entries({
+    html: writtenPage(first, `${html}y`, 'host', undefined, undefined),
+    word: writtenPage(first, html, 'other', undefined, undefined),
+    screen: writtenPage(first, html, 'host', true, undefined),
+    policy: writtenPage(first, html, 'host', undefined, "default-src 'none'"),
+  })) {
+    assert.notEqual(again, first, name);
+    assert.notEqual(again.srcdoc, first.srcdoc, name);
+  }
 });

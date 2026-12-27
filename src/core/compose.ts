@@ -71,10 +71,15 @@ export function filesOf<F extends Like>(carried: Pick<Carried<F>, 'files' | 'ite
 /** The address of each picture the HTML holds, in order. */
 export function picturesIn(html: string): string[] {
   const found: string[] = [];
-  for (const tag of html.matchAll(/<img\b[^>]*>/gi)) {
-    const src = /\ssrc\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'>]+))/i.exec(tag[0]);
+  // Each `<img` up to its `>`, then on from there; one with no `>` after it is no picture, nor is any after it.
+  const tag = /<img\b/gi;
+  for (let at = tag.exec(html); at; at = tag.exec(html)) {
+    const end = html.indexOf('>', tag.lastIndex);
+    if (end < 0) break;
+    const src = /\ssrc\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'>]+))/i.exec(html.slice(at.index, end + 1));
     const said = src?.[1] ?? src?.[2] ?? src?.[3];
     if (said?.trim()) found.push(said.trim().replace(/&amp;/g, '&'));
+    tag.lastIndex = end + 1;
   }
   return found;
 }

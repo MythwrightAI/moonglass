@@ -94,6 +94,32 @@ test('Up in an empty field recalls what was sent, Down goes back towards the emp
   assert.equal(recallStep([], null, 'ArrowUp', ''), null);
 });
 
+test('224 KB of pictures never closed is read at once', () => {
+  for (const tag of ['<img', '<img ', '<img src="a']) {
+    const html = tag.repeat(Math.ceil((224 * 1024) / tag.length));
+    const from = performance.now();
+    const found = picturesIn(html);
+    const ms = performance.now() - from;
+    assert.ok(ms < 250, `${tag} took ${Math.round(ms)} ms`);
+    assert.deepEqual(found, []);
+  }
+});
+
+test('the pictures of a small piece of HTML, however it is written', () => {
+  const pieces: [string, string[]][] = [
+    ['<img src=a>', ['a']],
+    ['<img src=a', []],
+    ['<IMG SRC="A">', ['A']],
+    ['<img x <img src=b>', ['b']],
+    ['<img src="a>b">', []],
+    ['<imgx src=a>', []],
+    ["<img\nsrc = 'q&amp;r'>", ['q&r']],
+    ['<img src=a><p><img alt="" src=b><img', ['a', 'b']],
+    ['<img-x src=a>', ['a']],
+  ];
+  for (const [html, found] of pieces) assert.deepEqual(picturesIn(html), found, JSON.stringify(html));
+});
+
 test('who is typing is said as a person would', () => {
   assert.equal(typingSaid([]), '');
   assert.equal(typingSaid(['Ada']), 'Ada is typing…');

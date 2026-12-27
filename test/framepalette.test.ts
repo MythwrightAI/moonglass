@@ -102,3 +102,62 @@ test("the page's side, written into a page as it is, says its palette, takes col
   page.hear({ host: 'palette', set: {} });
   assert.equal(page.inline.size, 0, 'a name left out goes back to the page’s own');
 });
+
+/** How long `run` takes, in ms. */
+function took(run: () => unknown): number {
+  const from = performance.now();
+  run();
+  return performance.now() - from;
+}
+const readers = {
+  saysPalette: (page: string) => saysPalette(page),
+  withPalette: (page: string) => withPalette(page, 'a: --a'),
+  withPaletteScript: (page: string) => withPaletteScript(page, 'host'),
+};
+const unclosed = (tag: string, size: number) => tag.repeat(Math.ceil(size / tag.length));
+
+for (const tag of ['<meta', '<meta ', '<meta name=', '<meta name="palette']) {
+  test(`224 KB of ${tag} never closed is read at once`, () => {
+    const page = unclosed(tag, 224 * 1024);
+    for (const [name, read] of Object.entries(readers)) {
+      const ms = took(() => read(page));
+      assert.ok(ms < 250, `${name} took ${Math.round(ms)} ms`);
+    }
+    assert.ok(saysPalette(`${page}<meta name="palette" content="a: --a">`), 'a real line at its very end is found');
+  });
+}
+
+test('the page ArgoFab met, 5 MB of unclosed tags, is read in under a second', () => {
+  const page = `<head>${unclosed('<meta ', 4_900_000)}</head>`;
+  for (const [name, read] of Object.entries(readers)) {
+    const ms = took(() => read(page));
+    assert.ok(ms < 1000, `${name} took ${Math.round(ms)} ms`);
+  }
+});
+
+test('whether a small page says a palette, however it is written', () => {
+  const pages: [string, boolean][] = [
+    ['', false],
+    ['<meta name=palette>', true],
+    ['<meta name="palette">', true],
+    ["<meta name='palette'>", true],
+    ['<META NAME=PALETTE>', true],
+    ['<meta name=palette', false],
+    ['<meta name=palette ', true],
+    ['<meta name=palette"', true],
+    ['<meta name="palette', false],
+    ['<meta name=palettes>', false],
+    ['<metaname=palette>', false],
+    ['<meta data-name=palette>', true],
+    ['<meta-x name=palette>', true],
+    ['<meta name = palette>', false],
+    ['<meta/name=palette/>', false],
+    ['<meta\nname=palette\n>', true],
+    ['<meta x> name=palette>', false],
+    ['<meta content=">" name=palette>', false],
+    ['<!-- <meta name=palette> -->', true],
+    ['<meta <meta name=palette>', true],
+    ['<meta x><meta name=palette>', true],
+  ];
+  for (const [page, says] of pages) assert.equal(saysPalette(page), says, JSON.stringify(page));
+});

@@ -9,6 +9,9 @@
 // says it is a whole screen (an editor), laid out as one and never squeezed into the box. The page's side is
 // `bridgeSize`, or `sizeScript` for a page that cannot bundle it.
 
+import { atBodyEnd, framedPage } from './framed.ts';
+import { withPaletteScript } from './framepalette.ts';
+
 /** A page or picture to preview. */
 export interface PreviewPage {
   /** Its name: the same one is loaded once and kept. */
@@ -164,9 +167,20 @@ export function sizeScript(word: string, screen = false): string {
 
 /** A page with the page's side written in at its end. */
 export function withSizeScript(html: string, word: string, screen = false): string {
-  const at = html.toLowerCase().lastIndexOf('</body>');
-  const script = sizeScript(word, screen);
-  return at < 0 ? html + script : html.slice(0, at) + script + html.slice(at);
+  return atBodyEnd(html, sizeScript(word, screen));
+}
+
+/** A page given as `html` as its frame is handed it, and what it was made from. */
+export interface Written {
+  from: readonly [html: string, word: string, screen: boolean | undefined, policy: string | undefined];
+  srcdoc: string;
+}
+
+/** The page written for its frame: what `was` made where nothing it was made from changed, so it is made once. */
+export function writtenPage(was: Written | undefined, html: string, word: string, screen: boolean | undefined, policy: string | undefined): Written {
+  const from: Written['from'] = [html, word, screen, policy];
+  if (was && was.from.every((one, i) => one === from[i])) return was;
+  return { from, srcdoc: framedPage(withSizeScript(withPaletteScript(html, word), word, screen), policy) };
 }
 
 /** A choice that may have a page of its own. */

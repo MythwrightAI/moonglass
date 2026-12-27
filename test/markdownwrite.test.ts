@@ -39,6 +39,16 @@ test('words are counted without the marks or the addresses of links', () => {
   assert.equal(wordsIn(''), 0);
 });
 
+test('224 KB of addresses never closed is counted at once, and a closed one is still left out', () => {
+  const text = '](a '.repeat((224 * 1024) / 4);
+  const from = performance.now();
+  const words = wordsIn(text);
+  const ms = performance.now() - from;
+  assert.ok(ms < 250, `it took ${Math.round(ms)} ms`);
+  assert.equal(words, (224 * 1024) / 4);
+  for (const [said, count] of [['[a](b c) d', 2], ['a](b c', 2], ['a](x ](y) z', 2], ['[a](b)[c](d', 2], ['x]() y', 2]] as const) assert.equal(wordsIn(said), count, said);
+});
+
 test('a change is the least part it touched', () => {
   assert.deepEqual(changedPart('The car', 'The red car'), { from: 4, to: 4, text: 'red ' });
   assert.deepEqual(changedPart('**a**', 'a'), { from: 0, to: 5, text: 'a' });
