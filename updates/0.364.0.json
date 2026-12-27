@@ -11,10 +11,16 @@
     {
       "id": "layout-group-settings",
       "kind": "saved",
-      "says": "readLayout restores folded panels, hidden tab strips and page backgrounds in the dock and saved places. Panels marked stays still open unfolded.",
+      "says": "readLayout restores folded panels, hidden tab strips and page backgrounds in the dock and saved places. Panels marked stays still open unfolded. This includes layouts kept by mountTemplate (unless keep: false), passed to moonglassTemplate.apply or sent by a page with moonglass:apply.",
       "decide": "Check saved layouts and remove any code that reapplies these settings after reading them.",
       "kept": ["kept/layout-group-settings.ts"],
-      "typescript": { "find": { "words": ["readLayout", "moonglassTemplate.apply"], "in": ["ts", "tsx", "js", "jsx", "mjs"] } }
+      "typescript": { "find": { "words": ["readLayout", "moonglassTemplate.apply", "mountTemplate(", "moonglass:apply"], "in": ["ts", "tsx", "js", "jsx", "mjs", "html"] } }
+    },
+    {
+      "id": "image-fits-canvas",
+      "kind": "looks",
+      "says": "The image editor fits the picture again whenever its canvas changes size, until someone zooms or pans.",
+      "typescript": { "find": { "whole": true } }
     }
   ]
 }

@@ -4,6 +4,12 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.366.3 (2026-12-26)
+
+- **Reset the layout** (moonglass-350). A replacement layout forgets earlier edge pulls so the middle keeps its
+  room in a narrow window. The update notes cover kept and framed layouts, image fitting and Composer sizing.
+  After writing changes the updater says when to move the app’s copy or pin.
+
 ## 0.366.2 (2026-12-26)
 
 - **Keyboard shortcuts** (moonglass-349). Every app has the `not-typing` context. Ctrl+, can switch from Help to Settings again, and F1 can switch back from a button.

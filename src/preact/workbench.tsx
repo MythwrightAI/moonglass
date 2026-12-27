@@ -9,7 +9,7 @@
 // `--mg-kept-*`).
 
 import type { ComponentChildren } from 'preact';
-import { useLayoutEffect, useReducer, useRef, useState } from 'preact/hooks';
+import { useLayoutEffect, useMemo, useReducer, useRef, useState } from 'preact/hooks';
 import type { MoonGlass } from '../core/app.ts';
 import type { DockNode, Group, Split } from '../core/dock.ts';
 import { groupOf, groups, resize, stripShown } from '../core/dock.ts';
@@ -105,7 +105,7 @@ function useNarrow(app: MoonGlass, box: { current: HTMLElement | null }) {
     watch.observe(box.current!);
     return () => watch.disconnect();
   }, []);
-  const moves = useRef<Moves>(new Map());
+  const moves = useMemo<{ current: Moves }>(() => ({ current: new Map() }), [app, app.layoutRevision]);
   const leasts = { middle: app.tokens.number('dock-middle'), panel: PANEL_LEAST, strip: FOLDED, edge: app.tokens.number('dock-edge') };
   const narrow = width ? narrowed(app.dock.root, width, leasts, moves.current) : WIDE;
   const moved = (root: DockNode, id: string) => {

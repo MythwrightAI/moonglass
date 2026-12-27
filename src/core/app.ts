@@ -620,10 +620,23 @@ export class MoonGlass {
     return this.layout;
   }
 
+  private revision = 0;
+
+  /** Changes only when a whole layout takes the place of the last one, even at identical sizes. */
+  get layoutRevision(): number {
+    return this.revision;
+  }
+
   /** Changes the dock, keeping only views the registry knows, and tells whoever draws it. */
   setDock(change: (was: Dock) => Dock): void {
-    const next = known(change(this.layout), (view) => this.views.has(view));
-    if (next === this.layout) return;
+    // Dock edits spread their input. A fresh mark for this call distinguishes them from a saved
+    // dock (even one from this window). Keep the mark out of the result and of saved layouts.
+    const edit = Symbol();
+    const current = { ...this.layout, [edit]: true };
+    const result: Dock & { [edit]?: boolean } = change(current);
+    const { [edit]: continued, ...dock } = result;
+    const next = known(dock, (view) => this.views.has(view));
+    if (!continued) this.revision++;
     this.layout = next;
     this.tell();
   }

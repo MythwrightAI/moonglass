@@ -550,6 +550,10 @@ export function report(said) {
   const offered = places_.find(one => !overdue.has(one.id));
   if (offered || choices.size) out.push('What somebody has looked at is settled in checked-with.toml, under [settled]; --json has every place\'s own words:', ...(offered ? [`  "${offered.mark}" = "why it is right"`] : []), ...(choices.size ? [`  "${[...choices][0]}" = "the new"`] : []), '');
   out.push(`${places_.length} place${places_.length === 1 ? '' : 's'} left: ${places_.filter((one) => one.who === 'line').length} with a line to add and look at, ${places_.filter((one) => one.who === 'person').length} for a person. ${choices.size} choice${choices.size === 1 ? '' : 's'} left.${said.unsettled.length ? ` ${said.unsettled.length} thing${said.unsettled.length === 1 ? '' : 's'} unsettled.` : ''}`);
+  if (said.written?.length) {
+    const { version } = JSON.parse(readFileSync(join(import.meta.dirname, '../package.json'), 'utf8'));
+    out.push(`Update the app’s copy or pin of moon glass to ${version} before running the type check. A moved import can fail against the old version.`);
+  }
   return out.join('\n');
 }
 

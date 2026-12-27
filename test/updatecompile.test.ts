@@ -411,3 +411,10 @@ test('parser failure leaves a component for a person even when a declaration loo
   assert.deepEqual(places(cardList).map(one => one.who), ['person']);
   assert.match(unsettled.join('\n'), /could not be parsed.*parser unavailable/);
 });
+
+test('after moving an import the report says when to change the app’s copy or pin', () => {
+  const result = { changes: [], unsettled: [], written: [{ file: 'app.ts', line: 1, before: 'old', after: 'new', id: 'move' }] };
+  const { version } = JSON.parse(readFileSync(join(import.meta.dirname, '../package.json'), 'utf8'));
+  assert.ok(update.report(result).includes(`copy or pin of moon glass to ${version} before running the type check`));
+  assert.doesNotMatch(update.report({ ...result, written: [] }), /copy or pin/);
+});

@@ -46,6 +46,10 @@ It replaces each file by rename and restores earlier files if a rename fails. Re
 list before updating the record yourself. With `--json`, `written` lists the file, line, old and new text and note id
 for each replacement. Its length counts changes and `left` counts what still needs attention, including choices.
 
+After `--write`, review the edits, then update the app’s copy or pin of moon glass to the version the command
+reported. A moved import fails the type check against the old version. Run the app’s type check against the
+new version, then update `checked-with.toml` once the checks pass and the remaining choices are settled.
+
 ## The envelope, which every part of the factory writes alike
 
 | Field | What it says |

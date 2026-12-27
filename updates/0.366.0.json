@@ -1,0 +1,13 @@
+{
+  "version": "0.366.0",
+  "changes": [
+    {
+      "id": "composer-measures-again",
+      "kind": "choice",
+      "says": "Composer measures its message box again when its width or text size changes and when it comes into sight.",
+      "decide": "Remove any code in the app that measures or resizes the message box to handle those changes.",
+      "kept": ["kept/no-spelling-unless-asked.tsx"],
+      "typescript": { "find": { "words": ["Composer"], "in": ["ts", "tsx", "js", "jsx", "mjs"] } }
+    }
+  ]
+}

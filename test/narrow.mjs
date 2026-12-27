@@ -120,6 +120,38 @@ try {
   await page.evaluate(() => window.moonglassDemo.app.tokens.apply({ 'dock-middle': 0 }));
   const off = await size(760);
   said(off.strips === 0, 'with the least at 0 nothing is put away');
+  await page.close();
+
+  const video = await browser.newPage({ viewport: { width: 700, height: 800 } });
+  video.on('pageerror', (error) => errors.push(error.message));
+  await video.goto(`${address}/templates/?t=video-editor&keep=0`);
+  const preview = video.locator('[data-group="viewer"]');
+  await preview.waitFor();
+  const layout = async (width) => {
+    await video.setViewportSize({ width, height: 800 });
+    await viewOpened(video);
+    return { width: Math.round((await preview.boundingBox()).width), away: await video.locator('[data-group="away-s-viewer"]').count() };
+  };
+  const fresh = await layout(700);
+  await layout(900);
+  const divider = await video.locator('[data-split="s-viewer"] > .mg-edge').boundingBox();
+  await video.mouse.move(divider.x + divider.width / 2, divider.y + 80);
+  await video.mouse.down();
+  await video.mouse.move(divider.x - 135, divider.y + 80, { steps: 6 });
+  await video.mouse.up();
+  for (const folded of [true, false]) {
+    await video.evaluate((to) => window.moonglassTemplate.app.foldGroup('browser', to), folded);
+    await video.waitForFunction((folded) => !document.documentElement.classList.contains('mg-folding')
+      && document.querySelector('[data-group="browser"]').classList.contains('mg-group-folded') === folded, folded);
+  }
+  const pulled = await layout(700);
+  said(!pulled.away && pulled.width < fresh.width, `after folding and reopening the other panel the pull still holds at 700 px (${pulled.width} px)`);
+  await layout(900);
+  await video.keyboard.press('Alt+0');
+  await viewOpened(video);
+  const reset = await layout(700);
+  said(fresh.away === 1 && reset.away === fresh.away && reset.width === fresh.width,
+    `after Reset at 900 px the preview at 700 px matches a fresh window (${reset.width} vs ${fresh.width} px, ${reset.away} vs ${fresh.away} strips)`);
   said(errors.length === 0, `no page errors (${errors.join('; ') || 'none'})`);
 } catch (error) {
   said(false, error.message.split('\n')[0]);

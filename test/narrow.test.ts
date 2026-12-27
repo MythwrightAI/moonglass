@@ -1,8 +1,10 @@
 // The dock in a narrow window (moonglass-172): the middle keeps its least, and the panels beside it give way.
 
 import { test } from 'node:test';
+import { MoonGlass } from '../src/core/app.ts';
+import { panel } from '../src/core/immediate.ts';
 import assert from 'node:assert/strict';
-import { dock, fold, group, resize, split } from '../src/core/dock.ts';
+import { dock, fold, group, move, resize, split } from '../src/core/dock.ts';
 import { afterMove, laidMiddle, narrowed, sizesOf } from '../src/core/narrow.ts';
 
 const LEASTS = { middle: 360, panel: 200, strip: 34, edge: 8 };
@@ -84,4 +86,21 @@ test('when both sides give way the moved panel keeps its visible width and its n
   assert.equal(back.widths.get('left'), before.widths.get('left'));
   assert.equal(back.widths.has('right'), false);
   assert.equal(narrowed(changed, 1440, LEASTS, moves).widths.size, 0);
+});
+
+test('a pull belongs to one layout, even when another has the same split ids and sizes', () => {
+  const app = new MoonGlass(dock(ROOT));
+  for (const id of ['tree', 'viewport', 'table', 'line', 'notes'])
+    app.views.add({ id, title: id, body: { kind: 'immediate', panel: panel(id, () => {}) } });
+  const layout = app.layoutRevision;
+  app.setDock(was => resize(was, 'right', { secondPx: 470 }));
+  app.setDock(was => fold(was, 'tree', true));
+  app.setDock(was => fold(was, 'tree', false));
+  app.toggleView('notes');
+  app.toggleView('notes');
+  app.setDock(was => move(was, 'notes', 'upper', 'center'));
+  assert.equal(app.layoutRevision, layout);
+  const saved = structuredClone(app.dock);
+  app.setDock(() => saved);
+  assert.notEqual(app.layoutRevision, layout);
 });
