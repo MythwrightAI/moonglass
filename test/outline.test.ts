@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import type { OutlineNode } from '../src/core/outline.ts';
-import { altMove, branches, currentOf, dropOn, dropPlace, foldedHolding, holding, lineOpening, loadRefusal, mayGo, moved, nextMark, opened, overLine, placeholderId, placeOf, toggled, toLoad, underShown, withLoaded } from '../src/core/outline.ts';
+import { altMove, branches, currentOf, dropOn, dropPlace, foldedHolding, holding, keptInSight, lineOpening, loadRefusal, mayGo, moved, nextMark, opened, overLine, placeholderId, placeOf, toggled, toLoad, underShown, withLoaded } from '../src/core/outline.ts';
 import type { Loaded } from '../src/core/outline.ts';
 import { everywhereWords, foundIn, linesOf, nothingSaid, saysEvery, wordsOf } from '../src/core/tree.ts';
 
@@ -192,13 +192,50 @@ test('words under a section stand there while it is open, and where it has nothi
   assert.equal(underShown(line({ node: { id: 'spec', name: 'Spec' } })), false, 'only a section has words under it');
 });
 
+/** Lines of these heights one under another from `top`, `gap` apart, and a count of the boxes asked for. */
+const stacked = (heights: readonly number[], { top = 0, gap = 0 } = {}) => {
+  let y = top;
+  const boxes = heights.map((height) => {
+    const box = { top: y, bottom: y + height };
+    y += height + gap;
+    return box;
+  });
+  const asked = { times: 0 };
+  return { asked, over: (at: number) => overLine(boxes.length, (index) => ((asked.times += 1), boxes[index]!), at) };
+};
+
+test('a thing dragged over lines evenly apart is over the line it points at, however far the list is scrolled', () => {
+  const { over } = stacked(Array(40).fill(28), { top: -224 });
+  assert.deepEqual(over(-224 + 9 * 28 + 14), { index: 9, fraction: 0.5 });
+  assert.deepEqual(over(0), { index: 8, fraction: 0 });
+});
+
 test('a thing dragged over lines not evenly apart is over the line last begun, and over words between two it is at the end of the first', () => {
-  const lines = [{ top: 0, bottom: 26 }, { top: 60, bottom: 88 }, { top: 92, bottom: 120 }];
-  assert.deepEqual(overLine(lines, 13), { index: 0, fraction: 0.5 });
-  assert.deepEqual(overLine(lines, 45), { index: 0, fraction: 1 });
-  assert.deepEqual(overLine(lines, 67), { index: 1, fraction: 0.25 });
-  assert.deepEqual(overLine(lines, -5), { index: 0, fraction: 0 });
-  assert.deepEqual(overLine(lines, 400), { index: 2, fraction: 1 });
+  const { over } = stacked([26, 28, 46, 28], { gap: 4 });
+  assert.deepEqual(over(13), { index: 0, fraction: 0.5 });
+  assert.deepEqual(over(28), { index: 0, fraction: 1 }, 'in the gap under it');
+  assert.deepEqual(over(37), { index: 1, fraction: 0.25 });
+  assert.deepEqual(over(85), { index: 2, fraction: 0.5 });
+  assert.deepEqual(over(112), { index: 3, fraction: 0 });
+});
+
+test('a thing dragged over the first line is before it, past the last is after it, and with no lines is over none', () => {
+  const { over } = stacked([28, 28, 28], { top: 100 });
+  assert.deepEqual(over(-5), { index: 0, fraction: 0 });
+  assert.deepEqual(over(400), { index: 2, fraction: 1 });
+  assert.deepEqual(stacked([]).over(10), { index: 0, fraction: 1 });
+});
+
+test('finding the line under a thing dragged over thousands reads some twelve of their boxes, not all', () => {
+  const { over, asked } = stacked(Array(4000).fill(28));
+  assert.deepEqual(over(3123 * 28 + 7), { index: 3123, fraction: 0.25 });
+  assert.ok(asked.times <= 14, `${asked.times} boxes read of 4000`);
+});
+
+test('a pointer over or under the box that scrolls is taken to the nearest of it that is in sight', () => {
+  assert.equal(keptInSight(150, { top: 100, bottom: 400 }), 150);
+  assert.equal(keptInSight(40, { top: 100, bottom: 400 }), 100);
+  assert.equal(keptInSight(520, { top: 100, bottom: 400 }), 399.5);
 });
 
 test('a line is lit where the keyboard was put or the current thing is, and the first of an outline just opened is not', () => {

@@ -16,7 +16,8 @@ interface Props {
 /** The order of the sorts is the order in which ties are broken. */
 export function SortLines({ fields, sorts, single, close, change }: Props) {
   const box = useRef<HTMLDivElement>(null);
-  const [carry, setCarry] = useState<{ from: number; to: number; boxes: DOMRect[] } | null>(null);
+  const [carry, setCarry] = useState<{ from: number; to: number; boxes: DOMRect[]; top: number } | null>(null);
+  const pointer = useRef(0);
   const lines = () => box.current?.querySelectorAll<HTMLElement>('.mg-sort-line');
   const focus = (at: number, grip = false) => focusLater(() => lines()?.[at]?.querySelector<HTMLElement>(grip ? 'button' : 'select'));
   useLayoutEffect(() => focus(0), []);
@@ -26,16 +27,28 @@ export function SortLines({ fields, sorts, single, close, change }: Props) {
   };
   const free = fields.filter(field => !sorts.some(sort => sort.field === field.id));
   const preview = carry ? moveItem(sorts, carry.from, carry.to) : sorts;
+  // The lines were read as the drag began: what has scrolled since is taken off where the pointer is (moonglass-371).
+  const landing = () => dropIndex(pointer.current - (box.current!.getBoundingClientRect().top - carry!.top), carry!.boxes, 'y', carry!.from);
+  const follow = () => {
+    const to = landing();
+    if (to !== carry!.to) setCarry({ ...carry!, to });
+  };
+  useLayoutEffect(() => {
+    if (!carry) return;
+    window.addEventListener('scroll', follow, true);
+    return () => window.removeEventListener('scroll', follow, true);
+  }, [carry]);
   return (
     <div ref={box} class="mg-sort-lines"
       onPointerMove={event => {
         if (!carry) return;
-        const to = dropIndex(event.clientY, carry.boxes, 'y', carry.from);
-        if (to !== carry.to) setCarry({ ...carry, to });
+        pointer.current = event.clientY;
+        follow();
       }}
       onPointerCancel={() => setCarry(null)}
-      onPointerUp={() => {
-        if (carry) move(carry.from, carry.to);
+      onPointerUp={event => {
+        pointer.current = event.clientY;
+        if (carry) move(carry.from, landing());
         setCarry(null);
       }}
       onKeyDown={event => {
@@ -63,7 +76,8 @@ export function SortLines({ fields, sorts, single, close, change }: Props) {
                 if (event.button !== 0) return;
                 event.currentTarget.focus();
                 box.current?.setPointerCapture(event.pointerId);
-                setCarry({ from: at, to: at, boxes: Array.from(lines() ?? [], line => line.getBoundingClientRect()) });
+                pointer.current = event.clientY;
+                setCarry({ from: at, to: at, boxes: Array.from(lines() ?? [], line => line.getBoundingClientRect()), top: box.current!.getBoundingClientRect().top });
               }}>⠿</button> : <span class="mg-sort-handle" />}
             <select class="mg-input" aria-label={`Column for sort ${at + 1}`} value={field}
               onChange={event => {

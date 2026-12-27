@@ -14,6 +14,8 @@ import type { Pills } from '../core/pillbox.ts';
 import type { TypedWords } from '../core/field.ts';
 import { pillAdded, pillMaking, pillMoved, pillsBegun, pillsChosen, pillsMatching, pillsOffered, pillsTyped, pillToggled } from '../core/pillbox.ts';
 import { reorderKey } from '../core/drag.ts';
+import { keptInSight } from '../core/outline.ts';
+import { sightOf } from './sight.ts';
 import { offerStep } from '../core/offers.ts';
 import { tagTone } from '../core/tone.ts';
 import { tooltip } from '../core/tooltip.ts';
@@ -165,10 +167,11 @@ export function PillBox({ label, chosen, options = [], makes = false, ordered = 
     let now = pills;
     let current = from;
     setDragged(from);
-    const onMove = (moved: PointerEvent) => {
+    let y = event.clientY;
+    const follow = () => {
       const row = rowsOf.querySelector<HTMLElement>('.mg-pillbox-option');
       const height = row?.getBoundingClientRect().height || 1;
-      const to = Math.max(0, Math.min(now.options.length - 1, Math.floor((moved.clientY - rowsOf.getBoundingClientRect().top) / height)));
+      const to = Math.max(0, Math.min(now.options.length - 1, Math.floor((keptInSight(y, sightOf(rowsOf)) - rowsOf.getBoundingClientRect().top + rowsOf.scrollTop) / height)));
       if (to === current) return;
       now = pillMoved(now, current, to);
       current = to;
@@ -176,7 +179,13 @@ export function PillBox({ label, chosen, options = [], makes = false, ordered = 
       setDragged(to);
       setMarked(to);
     };
-    const onUp = () => {
+    const onMove = (moved: PointerEvent) => {
+      y = moved.clientY;
+      follow();
+    };
+    const onUp = (ended: PointerEvent) => {
+      if (ended.type === 'pointerup') onMove(ended);
+      window.removeEventListener('scroll', follow, true);
       grip.removeEventListener('pointermove', onMove);
       grip.removeEventListener('pointerup', onUp);
       grip.removeEventListener('pointercancel', onUp);
@@ -186,6 +195,7 @@ export function PillBox({ label, chosen, options = [], makes = false, ordered = 
         void change(now);
       }
     };
+    window.addEventListener('scroll', follow, true);
     grip.addEventListener('pointermove', onMove);
     grip.addEventListener('pointerup', onUp);
     grip.addEventListener('pointercancel', onUp);

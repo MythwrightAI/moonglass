@@ -147,6 +147,46 @@ try {
   const back = await page.evaluate((view) => document.activeElement === document.querySelector(`${view} .demo-columns-arrange`), view);
   said(back, 'a second Esc closes the dialog, the keyboard back on what opened it');
 
+  // A box of pills scrolled: a grip carried two places down goes two places down (moonglass-371).
+  await page.click(`${view} .demo-columns-arrange`);
+  await page.waitForSelector(dialog);
+  await page.addStyleTag({ content: '.mg-pillbox-menu [role="listbox"] { max-height: 90px !important }' });
+  await page.click(`${dialog} .mg-pillbox-input`);
+  await page.waitForSelector(`${menu}[data-presence="shown"]`);
+  const order = () => page.evaluate((menu) => [...document.querySelectorAll(`${menu} .mg-pillbox-option`)].map((one) => one.getAttribute('aria-label')), menu);
+  for (const name of ['Later', 'Never']) {
+    await page.keyboard.type(name);
+    await page.keyboard.press('Enter');
+  }
+  await page.waitForFunction((menu) => document.querySelectorAll(`${menu} .mg-pillbox-option`).length >= 6, menu);
+  const was = await order();
+  await page.evaluate((menu) => (document.querySelector(`${menu} [role="listbox"]`).scrollTop = 58), menu);
+  const held = await measure(`${menu} .mg-pillbox-option:nth-child(3) .mg-pillbox-grip`);
+  const two = await measure(`${menu} .mg-pillbox-option:nth-child(5)`);
+  await page.mouse.move(held.x + held.width / 2, held.y + held.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(held.x + 4, two.y + two.height / 2, { steps: 6 });
+  await page.mouse.up();
+  const wanted = [...was];
+  wanted.splice(4, 0, ...wanted.splice(2, 1));
+  const is = await order();
+  said(is.join() === wanted.join(), `in a scrolled box ${was[2]} carried two places down stands fifth (${is.join(',')})`);
+  // The same by a wheel turned while the grip is held and the pointer still.
+  await page.evaluate((menu) => (document.querySelector(`${menu} [role="listbox"]`).scrollTop = 0), menu);
+  const top = await measure(`${menu} .mg-pillbox-option:nth-child(1) .mg-pillbox-grip`);
+  await page.mouse.move(top.x + top.width / 2, top.y + top.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(top.x + 4, top.y + top.height / 2 + 1);
+  await page.mouse.wheel(0, 58);
+  await page.waitForFunction(([menu, name]) => document.querySelectorAll(`${menu} .mg-pillbox-option`)[2]?.getAttribute('aria-label') === name, [menu, is[0]]).catch(() => {});
+  await page.mouse.up();
+  const turned = await order();
+  said(turned.join() === [is[1], is[2], is[0], ...is.slice(3)].join(), `${is[0]} held while the box is wheeled two rows stands third (${turned.join(',')})`);
+  await page.keyboard.press('Escape');
+  await page.waitForSelector(menu, { state: 'detached' });
+  await page.keyboard.press('Escape');
+  await page.waitForSelector('.mg-dialog[data-look="plain"]', { state: 'detached' });
+
   said((await unreachable(page)).length === 0, `every command of the demo has a key or the palette (${(await unreachable(page)).join(', ') || 'none left'})`);
   said(errors.length === 0, `no page errors (${errors.join('; ') || 'none'})`);
 } catch (error) {

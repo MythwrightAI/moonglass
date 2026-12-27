@@ -158,6 +158,8 @@
 
 .mg-sort-lines {
   gap: 4px;
+  /* A line held changes places under the pointer: the browser is not to scroll to keep any one still (moonglass-371). */
+  overflow-anchor: none;
 }
 
 .mg-sort-actions {

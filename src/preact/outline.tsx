@@ -33,8 +33,9 @@ import { Fragment } from 'preact';
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { ask } from '../core/cells.ts';
 import { DRAG_FROM } from '../core/drag.ts';
+import { sightOf } from './sight.ts';
 import type { FoldMark, Loaded, OutlineNode, OutlineSource, Place } from '../core/outline.ts';
-import { altMove, branches, currentOf, cursorOf, dropOn, dropPlace, foldedHolding, foldMarkOf, foldsBare, guidesOf, litOf, loadRefusal, nextMark, nodeOf, opened, opens, outlineKey, overLine, statesOf, toggled, toLoad, underShown, withLoaded } from '../core/outline.ts';
+import { altMove, branches, currentOf, cursorOf, dropOn, dropPlace, foldedHolding, foldMarkOf, foldsBare, guidesOf, keptInSight, litOf, loadRefusal, nextMark, nodeOf, opened, opens, outlineKey, overLine, statesOf, toggled, toLoad, underShown, withLoaded } from '../core/outline.ts';
 import type { Choice, ChoiceCalled, OutlineChoiceKeys } from '../core/outlinechoice.ts';
 import { altMoveSeveral, carriedFrom, carriedSaid, chooseAll, chooseClick, chooseStretch, chooseToggle, contextOfChoice, drawnAsSeveral, dropPlaceSeveral, followed, keptChoice, letsGo, lineBeside, NO_CHOICE, OUTLINE_CHOICE_BINDINGS, outlineChoiceAction, outlineChoiceKeys, pinnedChoice, shownChoice } from '../core/outlinechoice.ts';
 import { pictureOf, tileDrop, tileStep } from '../core/outlinetiles.ts';
@@ -49,7 +50,6 @@ import { OutlineTile } from './outlinetile.tsx';
 import { useHeard } from './workbench.tsx';
 import { growIn, sayWhole, shrinkThen, watchTag } from './outlinemotion.ts';
 
-const ROW = 28;
 
 /** A button on a line, faded in as the line is pointed at or has the keyboard. */
 export interface LineButton {
@@ -549,6 +549,33 @@ export function Outline({ source, label, onOpen, pinned = [], onPinned, recent: 
     setDown(id);
     pressed.current = { id, x: event.clientX, y: event.clientY };
   };
+  // Where what is carried would land with the pointer at `x`, `y`: on the line there by that line's own place, however the
+  // list is scrolled and however tall its lines are; over or under what is in sight, on the nearest line in sight.
+  const landing = (x: number, y: number, id: string, ids: readonly string[]) => {
+    const list = box.current!;
+    const seen = keptInSight(y, sightOf(list));
+    const rows = list.querySelectorAll('.mg-outline-line');
+    const tile = tiles ? [...list.querySelectorAll<HTMLElement>('.mg-outline-tile')].find((one) => {
+      const b = one.getBoundingClientRect();
+      return x >= b.left && x < b.right && seen >= b.top && seen < b.bottom;
+    }) : undefined;
+    const over = tile ? null : overLine(rows.length, (at) => rows[at]!.getBoundingClientRect(), seen);
+    const onLine = tile ? tileDrop(tile.dataset.line!, tile.getBoundingClientRect(), x) : dropOn(lines, over!.index, over!.fraction);
+    return onLine && (ids.length > 1 ? dropPlaceSeveral(nodes, ids, onLine) : dropPlace(nodes, id, onLine)) ? onLine : null;
+  };
+  // Where the pointer was last, for a list scrolled under a pointer that stays still.
+  const pointer = useRef({ x: 0, y: 0 });
+  const follow = useRef(() => {});
+  follow.current = () => {
+    if (drag) setDrag({ ...drag, drop: landing(pointer.current.x, pointer.current.y, drag.id, drag.ids) });
+  };
+  const carrying = drag !== null;
+  useLayoutEffect(() => {
+    if (!carrying) return;
+    const scrolled = () => follow.current();
+    window.addEventListener('scroll', scrolled, true);
+    return () => window.removeEventListener('scroll', scrolled, true);
+  }, [carrying]);
   const onPointerMove = (event: PointerEvent) => {
     const from = pressed.current;
     if (!from) return;
@@ -559,29 +586,20 @@ export function Outline({ source, label, onOpen, pinned = [], onPinned, recent: 
       return;
     }
     if (!drag && Math.hypot(event.clientX - from.x, event.clientY - from.y) < DRAG_FROM) return;
-    const list = box.current!;
-    const top = list.getBoundingClientRect().top;
-    // A line is as tall as the look draws it (decision 0061): its height is read, the usual where there is none.
-    const row = list.querySelector('.mg-outline-line')?.getBoundingClientRect().height || ROW;
-    const index = Math.floor((event.clientY - top) / row);
-    const fraction = (event.clientY - top) / row - index;
-    // With words under some lines they are not evenly apart: each line's own place is read.
-    const over = underOf || tiles ? overLine([...list.querySelectorAll('.mg-outline-line')].map((one) => one.getBoundingClientRect()), event.clientY) : null;
-    const tile = tiles ? [...list.querySelectorAll<HTMLElement>('.mg-outline-tile')].find((one) => {
-      const b = one.getBoundingClientRect();
-      return event.clientX >= b.left && event.clientX < b.right && event.clientY >= b.top && event.clientY < b.bottom;
-    }) : undefined;
-    const onLine = tile ? tileDrop(tile.dataset.line!, tile.getBoundingClientRect(), event.clientX) : over ? dropOn(lines, over.index, over.fraction) : dropOn(lines, Math.max(0, Math.min(lines.length - 1, index)), index < 0 ? 0 : index >= lines.length ? 1 : fraction);
+    pointer.current = { x: event.clientX, y: event.clientY };
     const ids = drag?.ids ?? carried(from.id);
-    const drop = onLine && (ids.length > 1 ? dropPlaceSeveral(nodes, ids, onLine) : dropPlace(nodes, from.id, onLine)) ? onLine : null;
+    const drop = landing(event.clientX, event.clientY, from.id, ids);
     (event.currentTarget as HTMLElement).setPointerCapture?.(event.pointerId);
     setDrag({ id: from.id, ids, drop, x: event.clientX, y: event.clientY });
   };
-  const onPointerUp = () => {
+  const onPointerUp = (event: PointerEvent) => {
     const was = drag;
     pressed.current = null;
     setDrag(null);
-    if (was?.drop) void (was.ids.length > 1 ? moveSeveral(was.ids, dropPlaceSeveral(nodes, was.ids, was.drop), was.id) : move(was.id, dropPlace(nodes, was.id, was.drop)));
+    if (!was) return;
+    // Worked out once more: the list may have scrolled since the pointer last moved.
+    const drop = landing(event.clientX, event.clientY, was.id, was.ids);
+    if (drop) void (was.ids.length > 1 ? moveSeveral(was.ids, dropPlaceSeveral(nodes, was.ids, drop), was.id) : move(was.id, dropPlace(nodes, was.id, drop)));
   };
   const twist = (branch: boolean, isOpen: boolean) => (!branch ? '' : fold === 'box' ? foldBox(isOpen) : fold === 'plus' ? (isOpen ? '−' : '+') : fold === 'triangle' ? (isOpen ? '▾' : '▸') : '');
   const turnAll = (to: boolean) => {

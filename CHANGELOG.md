@@ -4,6 +4,15 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.393.0 (2026-12-27)
+
+- A line dragged in a side panel lands where it is aimed. It went wrong where only the lines scroll under a head that stays,
+  and, scrolled or not, among lines of different heights (small lines, lines of two rows, group headings): the mark and the
+  landing were on another line than the one pointed at.
+- The mark and the landing follow when the panel is scrolled while a line is held.
+- Over or under a scrolled panel, a held line goes by the nearest line in sight, never one scrolled out of sight.
+- The box for putting columns in order, and the lines of a table's sorts, land right when they are scrolled.
+
 ## 0.392.0 (2026-12-27)
 
 - In DiffView, pressing either number of an unchanged line opens the same comment box in both layouts (moonglass-370).

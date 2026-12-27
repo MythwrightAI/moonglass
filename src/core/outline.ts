@@ -401,10 +401,24 @@ export function foldsBare(node: OutlineNode, sections: 'line' | 'group', words: 
   return sections === 'group' && node.line === 'section' && !node.children?.length && words;
 }
 
-/** Which of lines not evenly apart `y` is over, the last begun above it, and how far down it, 0 to 1 (past its foot, 1). */
-export function overLine(lines: readonly { top: number; bottom: number }[], y: number): { index: number; fraction: number } {
-  let index = 0;
-  while (index + 1 < lines.length && lines[index + 1]!.top <= y) index += 1;
-  const { top, bottom } = lines[index] ?? { top: 0, bottom: 1 };
-  return { index, fraction: Math.max(0, Math.min(1, (y - top) / (bottom - top || 1))) };
+/**
+ * Which of `count` lines `y` is over, the last begun above it, and how far down it, 0 to 1 (past its foot, 1). Lines stand in
+ * the order of their tops, and `box` reads one line's as it is asked for: the search halves them, so a long outline's are not
+ * all read on every move of a drag. Tiles side by side share a top, and the last of them is taken.
+ */
+export function overLine(count: number, box: (index: number) => { top: number; bottom: number }, y: number): { index: number; fraction: number } {
+  let low = 0;
+  let high = count - 1;
+  while (low < high) {
+    const middle = Math.ceil((low + high) / 2);
+    if (box(middle).top <= y) low = middle;
+    else high = middle - 1;
+  }
+  const { top, bottom } = count > 0 ? box(low) : { top: 0, bottom: 1 };
+  return { index: low, fraction: Math.max(0, Math.min(1, (y - top) / (bottom - top || 1))) };
+}
+
+/** `y`, or where it is over or under what is in sight, just inside it: nothing scrolled out of sight is pointed at. */
+export function keptInSight(y: number, sight: { top: number; bottom: number }): number {
+  return Math.max(sight.top, Math.min(sight.bottom - 0.5, y));
 }

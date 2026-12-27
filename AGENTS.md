@@ -151,6 +151,10 @@ and handed the words; the shots `outline-workspace` and `outline-rail`),
 `node test/outlineseveral.mjs` (the Lessons: several lines chosen by Ctrl, Shift and their keys, Ctrl+A and Esc, on the second
 grey and never the accent, moved together by Alt and the arrows and by a drag whose ghost counts them, the source told once,
 one refused, a chosen line's menu for them all, Enter opening the one; the shot `outline-several`),
+`node test/outlinedrop.mjs` (a line dragged lands where it is aimed, on a page of its own: the tree scrolling under a head that
+stays, the outline and a box of the app’s scrolling, group heads, small lines and two rows, a wheel turned while holding,
+over and under what is in sight, several carried, and a table’s sorts while their popover scrolls; it needs `./build` and no
+server),
 `node test/lazy.mjs` (the Archive's lazy branches: a loading line then the months, asked once, a month in turn,
 nothing asked again, a refusal in its place in the error ink and asked again by Enter; the shot `lazy-outline`),
 `node test/avatars.mjs` (the Handbook: a page head's title and buttons, the body scrolling under it, Follow by the keys,
@@ -702,7 +706,7 @@ top claimed, the three buttons flush with the corner and no Tab stops, the palet
 `node test/noheight.mjs` (a board, channel, log, file page and session list with no height, the board resized,
 scrolled, moved through by key, dragged and printed, a chosen card taller than its column, a channel following its foot and opening at unread messages).
 `node test/changenotes.mjs` (threads under changed and kept lines, wrapped and scrolled, a reply kept through folds, resizing and scrolling, the keys and both layouts, shots `change-notes` and `change-notes-side`).
-All two hundred and forty-two use `src/check/browser.mjs`.
+All two hundred and forty-three use `src/check/browser.mjs`.
 
 **Shots are held to baselines** (0026): every shot a check takes is compared with its baseline in
 `docs/shots/baseline/` as a person sees it (anti-aliasing forgiven, canvases and running figures hidden), and the
