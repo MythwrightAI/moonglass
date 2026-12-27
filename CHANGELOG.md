@@ -4,6 +4,13 @@ What changed in moon glass, a version at a time, newest first. The version is wr
 `./check` holds this file's newest heading to it. An application built on moon glass records the version it was
 checked with, and its own check says when the moon glass beside it is another.
 
+## 0.402.0 (2026-12-27)
+
+- A card on a board opens at the first press, also where it was cut at the foot, the top or the side of its column. A
+  pressed card is no longer brought whole into sight, and the wheel and a finger scroll on past it. The arrow keys, Home
+  and End bring their card whole into sight, also on a read-only board with cards as tall as their faces. An app has
+  nothing to change.
+
 ## 0.400.0 (2026-12-27)
 
 - A message of very many quotes or lists in each other can be read past: beyond eight, the words move no further to the

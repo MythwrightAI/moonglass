@@ -90,7 +90,12 @@ export function Board({ source, readOnly, label, face, names = {}, onOpen, onRef
   const pressed = useRef<{ id: string; x: number; y: number; movable: boolean } | null>(null);
   // Whether the press in hand, or the one just let go, carried its card: its click opens nothing.
   const carried = useRef(false);
+  // The card a key asked to see (or one carried off with the keyboard), until it is whole in sight or somebody scrolls.
+  const asked = useRef<string | null>(null);
+  // The keyboard still to be given to that card.
   const keyed = useRef(false);
+  // Whether a button, a finger or a pen is down on the board.
+  const down = useRef(false);
   const frame = useRef(0);
   // Cancel the gesture, including a frame queued before the switch. A move already sent still gets its answer.
   useLayoutEffect(() => {
@@ -209,41 +214,96 @@ export function Board({ source, readOnly, label, face, names = {}, onOpen, onRef
       );
   };
 
-  // The card the keyboard is on is kept in sight and given the keyboard, before the next key.
+  // A key brings its card into sight and gives it the keyboard, before the next key. A press never scrolls (moonglass-386).
   const at = spotOf(picked);
   // Moving between columns replaces the focused element. Remember it before the old column lets it go.
-  const focused = at && holder.current?.ownerDocument.activeElement;
-  const follow = at && focused && holder.current?.contains(focused) && focused.getAttribute('data-card') === picked &&
-    focused.closest('[data-column-id]')?.getAttribute('data-column-id') !== columns[at.column]?.id;
+  // It is the card that has the keyboard, which is not the chosen one after a finger chose another and went on to scroll.
+  const focused = holder.current?.ownerDocument.activeElement;
+  const hasKeys = focused && holder.current?.contains(focused) ? focused.getAttribute('data-card') : null;
+  const gone = spotOf(hasKeys);
+  const follow = gone && focused!.closest('[data-column-id]')?.getAttribute('data-column-id') !== columns[gone.column]?.id ? hasKeys : null;
+  const ask = (id: string) => {
+    asked.current = id;
+    keyed.current = true;
+    // A key that leaves the choice where it was still brings its card back.
+    redraw((n) => n + 1);
+  };
   useLayoutEffect(() => {
-    if (!at || !picked) return;
-    // A finger scrolling past a card also presses it. Only bring it back for navigation or a change of column.
-    if (locked && !keyed.current && !follow) return;
-    if (follow) keyed.current = true;
-    const column = columns[at.column]!;
-    const list = holder.current?.querySelector<HTMLElement>(`[data-column-id="${CSS.escape(column.id)}"] .mg-board-cards`);
-    // A board out of sight (its view hidden) has no room to scroll in: asking it to would ask again every frame (0.48.1).
-    if (list && roomHeight(list) > 0) {
-      const to = scrollToCard(stacks[at.column]!, at.index, list.scrollTop, roomHeight(list), gap);
-      if (to !== null && Math.abs(list.scrollTop - to) > 0.5) {
-        list.scrollTop = to;
-        setTops((was) => (was[column.id] === to ? was : { ...was, [column.id]: to }));
-      }
+    if (follow) {
+      asked.current = follow;
+      keyed.current = true;
+      // Chosen again first; it is brought into sight as that is drawn.
+      if (follow !== picked) return setPicked(follow);
+    }
+    if (!at || !picked || asked.current !== picked) return;
+    // Nothing scrolls under a button that is down, and what was asked meanwhile is not done as it is let go.
+    if (down.current) {
+      asked.current = null;
+      keyed.current = false;
+      return;
     }
     const card = holder.current?.querySelector<HTMLElement>(`[data-card="${CSS.escape(picked)}"]`);
     // The keyboard follows a card a key went to, though the card it was on was let go as the column scrolled.
-    if (card && (holder.current?.contains(document.activeElement) || keyed.current)) {
+    if (card && keyed.current) {
       keyed.current = false;
-      // Under a press the browser gives it the keyboard itself. Given here, from a card the keys were on, it was marked as one
-      // the keys had gone to (moonglass-208).
-      if (!pressed.current) card.focus({ preventScroll: true });
-      // Its column in sight across the board: the board alone is scrolled, never what stands over it (moonglass-205).
-      const across = holder.current!;
-      const left = across.getBoundingClientRect().left + across.clientLeft;
-      const by = acrossTo(card.closest('.mg-board-column')!.getBoundingClientRect(), { left, right: left + across.clientWidth });
-      if (Math.abs(by) > 0.5) across.scrollLeft += by;
+      card.focus({ preventScroll: true });
     }
+    const column = columns[at.column]!;
+    const list = holder.current?.querySelector<HTMLElement>(`[data-column-id="${CSS.escape(column.id)}"] .mg-board-cards`);
+    // A board out of sight (its view hidden) has no room to scroll in: asking it to would ask again every frame (0.48.1).
+    const room = list ? roomHeight(list) : 0;
+    if (!list || room <= 0) return;
+    const stack = stacks[at.column]!;
+    const to = scrollToCard(stack, at.index, list.scrollTop, room, gap);
+    if (to !== null && Math.abs(list.scrollTop - to) > 0.5) {
+      list.scrollTop = to;
+      setTops((was) => (was[column.id] === to ? was : { ...was, [column.id]: to }));
+    }
+    if (!card) return;
+    // Its column in sight across the board: the board alone is scrolled, never what stands over it (moonglass-205).
+    const across = holder.current!;
+    const left = across.getBoundingClientRect().left + across.clientLeft;
+    const by = acrossTo(card.closest('.mg-board-column')!.getBoundingClientRect(), { left, right: left + across.clientWidth });
+    if (Math.abs(by) > 0.5) across.scrollLeft += by;
+    // Done once it is in sight with no card round it still to be measured, which would move it again.
+    const near = inSight(stack, list.scrollTop, room, 4, gap);
+    const measured = fit !== 'face' || shown[at.column]!.slice(near.first, near.last).every((one) => sizes.has(one.id));
+    if (measured && scrollToCard(stack, at.index, list.scrollTop, room, gap) === null) asked.current = null;
   });
+
+  // A press, the wheel or a finger on the board: the person says where it stands from here on.
+  useEffect(() => {
+    const board = holder.current!;
+    const own = () => {
+      asked.current = null;
+    };
+    const press = (event: PointerEvent) => {
+      own();
+      if (event.button === 0) down.current = true;
+    };
+    const up = () => {
+      down.current = false;
+    };
+    // A release the page never heard of.
+    const moved = (event: PointerEvent) => {
+      if ((event.buttons & 1) === 0) up();
+    };
+    const passive = { capture: true, passive: true };
+    board.addEventListener('pointerdown', press, passive);
+    board.addEventListener('wheel', own, passive);
+    board.addEventListener('touchmove', own, passive);
+    window.addEventListener('pointerup', up, true);
+    window.addEventListener('pointercancel', up, true);
+    window.addEventListener('pointermove', moved, true);
+    return () => {
+      board.removeEventListener('pointerdown', press, passive);
+      board.removeEventListener('wheel', own, passive);
+      board.removeEventListener('touchmove', own, passive);
+      window.removeEventListener('pointerup', up, true);
+      window.removeEventListener('pointercancel', up, true);
+      window.removeEventListener('pointermove', moved, true);
+    };
+  }, []);
 
   const onKeyDown = (event: KeyboardEvent) => {
     // A column's own controls (its menu) keep their keys.
@@ -264,6 +324,7 @@ export function Board({ source, readOnly, label, face, names = {}, onOpen, onRef
       if (column !== null && card) {
         event.preventDefault();
         event.stopPropagation();
+        ask(card.id);
         move(card.id, { column, index: counts[column] ?? 0 });
       }
       return;
@@ -274,6 +335,7 @@ export function Board({ source, readOnly, label, face, names = {}, onOpen, onRef
         if (locked) return refuse();
         event.preventDefault();
         event.stopPropagation();
+        ask(card.id);
         return move(card.id, to);
       }
     }
@@ -285,8 +347,9 @@ export function Board({ source, readOnly, label, face, names = {}, onOpen, onRef
     if (to) {
       event.preventDefault();
       event.stopPropagation();
-      keyed.current = true;
-      setPicked(shown[to.column]?.[to.index]?.id ?? null);
+      const id = shown[to.column]?.[to.index]?.id ?? null;
+      setPicked(id);
+      if (id) ask(id);
     }
   };
 

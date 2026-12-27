@@ -9,6 +9,7 @@
 
 import { baselines } from '../src/check/baseline.mjs';
 import { launch, reporter, viewOpened, waitForBadge } from '../src/check/browser.mjs';
+import { pressedWhereItStands } from './boardpress.mjs';
 
 const address = process.argv.slice(2).find((one) => !one.startsWith('--')) ?? 'http://127.0.0.1:7791';
 const { said, end } = reporter();
@@ -502,6 +503,7 @@ try {
     'a pending move still shows and receives its refusal after the switch');
   said(errors.length === 0, `the page threw nothing${errors.length ? `: ${errors.join(' | ')}` : ''}`);
   await page.close();
+  await pressedWhereItStands(browser, address, said);
 } finally {
   await browser.close();
 }
