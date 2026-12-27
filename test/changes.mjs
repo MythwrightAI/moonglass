@@ -68,7 +68,8 @@ try {
   await frames();
   const second = await page.evaluate((diff) => document.querySelector(`${diff} .mg-diff-at`)?.textContent, diff);
   await page.keyboard.press('p');
-  await frames();
+  await page.waitForFunction(diff => document.querySelector(`${diff} .mg-diff-at`)?.textContent.includes('change 1 of ') &&
+    document.querySelector(`${diff} .mg-diff-row.is-at`), diff, { timeout: 3000 });
   const back = await page.evaluate((diff) => { const at = document.querySelector(`${diff} .mg-diff-row.is-at`); const room = document.querySelector(`${diff} .mg-diff-rows`).getBoundingClientRect(); const box = at?.getBoundingClientRect(); return { said: document.querySelector(`${diff} .mg-diff-at`)?.textContent, inSight: Boolean(box) && box.top >= room.top && box.bottom <= room.bottom + 1, changed: at?.querySelector('[data-kind="removed"], [data-kind="added"]') !== null }; }, diff);
   said(/change 2 of \d+/.test(second ?? '') && /change 1 of \d+/.test(back.said ?? '') && back.inSight && back.changed, `n twice to the second change (${second?.trim()}), p back to the first, in sight`);
 
@@ -120,7 +121,7 @@ try {
   await page.evaluate(() => document.activeElement?.blur());
   await page.click(`${code} .mg-code-bar [role="radio"]:has-text("Read")`);
   await page.mouse.move(700, 845);
-  await frames();
+  await page.waitForSelector(`${code} .mg-code-area`, { state: 'detached' });
   await names.evaluate(el => el.parentElement.scrollIntoView({ block: 'start' }));
   await frames();
   await pictures.look(page, 'changes-views', { mask: ['.mg-topbar .mg-spark', '.mg-toasts'] });
@@ -135,17 +136,34 @@ try {
   for (const mode of ['Edit', 'Read']) {
     if (mode === 'Read') await page.click(`${code} .mg-code-bar [role="radio"]:has-text("Read")`);
     else await area.evaluate((el) => el.select());
-    await box.evaluate((el) => { el.scrollLeft = 0; });
-    await frames();
-    const { x, y, width, height } = await page.locator(`${code} .mg-code-num`).first().boundingBox();
-    const clip = { x: Math.ceil(x), y: Math.ceil(y), width: Math.floor(width) - 1, height: Math.floor(height * 3) - 1 };
+    // The switch can still be gliding when the editor has gone. Let the box settle
+    // before sampling even its rounded corner, then keep that same screen clip.
+    await page.waitForFunction(([code, editing]) => {
+      const root = document.querySelector(code);
+      return !!root.querySelector('.mg-code-area') === editing && root.querySelectorAll('.mg-code-num').length === 3 &&
+        !root.getAnimations({ subtree: true }).some(animation => animation.playState === 'running');
+    }, [code, mode === 'Edit'], { timeout: 3000 });
+    let clip;
     const strips = [];
     for (const fraction of [0, 0.5, 1]) {
       const left = await box.evaluate((el, fraction) => {
-        el.scrollLeft = fraction * (el.scrollWidth - el.clientWidth);
-        return el.scrollLeft;
+        const target = Math.round(fraction * (el.scrollWidth - el.clientWidth));
+        el.scrollLeft = target;
+        return target;
       }, fraction);
-      await frames();
+      await page.waitForFunction(async ([code, left]) => {
+        const el = document.querySelector(`${code} .mg-code-box`);
+        const number = el.querySelector('.mg-code-num');
+        const before = number.getBoundingClientRect();
+        await new Promise(requestAnimationFrame);
+        const after = number.getBoundingClientRect();
+        return number.isConnected && el.scrollLeft === left && el.style.getPropertyValue('--mg-code-left') === left + 'px' &&
+          before.x === after.x && before.y === after.y && before.width === after.width && before.height === after.height;
+      }, [code, left], { timeout: 3000 });
+      if (!clip) {
+        const { x, y, width, height } = await box.locator('.mg-code-num').first().boundingBox();
+        clip = { x: Math.ceil(x), y: Math.ceil(y), width: Math.floor(width) - 1, height: Math.floor(height * 3) - 1 };
+      }
       const pixels = readPng(await page.screenshot({ clip })).data;
       strips.push({ left, pixels });
     }
@@ -188,8 +206,14 @@ try {
   await area.fill(Array(5).fill(line).join('\n'));
   const chosen = async (name, clearLines) => {
     for (const offset of [null, 100, 0]) {
-      if (offset !== null) await box.evaluate((el, x) => { el.scrollLeft = x; }, offset);
-      await frames();
+      if (offset === null) await frames();
+      else {
+        await box.evaluate((el, x) => { el.scrollLeft = x; }, offset);
+        await page.waitForFunction(([code, x]) => {
+          const el = document.querySelector(`${code} .mg-code-box`);
+          return el.scrollLeft === x && el.style.getPropertyValue('--mg-code-left') === x + 'px';
+        }, [code, offset], { timeout: 3000 });
+      }
       const ok = await box.evaluate((el, clearLines) => {
         const left = el.scrollLeft > 1;
         const right = el.scrollLeft + el.clientWidth < el.scrollWidth - 1;
@@ -276,6 +300,15 @@ try {
     'End',
   ].join('\n');
   const room = page.locator('#wrapped .mg-diff-rows');
+  const step = async key => {
+    const before = await page.evaluate(() => document.querySelector('#wrapped .mg-diff-at')?.textContent);
+    if (key.startsWith('The')) await page.locator(`#wrapped [aria-label="${key}"]`).click();
+    else await room.press(key);
+    await page.waitForFunction(before => {
+      const at = document.querySelector('#wrapped .mg-diff-at');
+      return at && at.textContent !== before && document.querySelector('#wrapped .is-at del');
+    }, before, { timeout: 3000 });
+  };
   for (const colorScheme of ['dark', 'light']) {
     await page.evaluate(mode => {
       if (mode === 'light') document.documentElement.dataset.light = 'true';
@@ -316,9 +349,7 @@ try {
     await page.evaluate(props => window.compareLines(props), { width: 360, layout, older: file('west'), newer: file('east'), tall: '160px' });
     await frames();
     for (const key of ['n', 'F7', 'p', 'The next change', 'The change before']) {
-      if (key.startsWith('The')) await page.locator(`#wrapped [aria-label="${key}"]`).click();
-      else await room.press(key);
-      await frames();
+      await step(key);
       said(await room.evaluate(el => {
         const word = el.querySelector('.is-at del')?.getClientRects()[0];
         const box = el.getBoundingClientRect();
@@ -337,7 +368,8 @@ try {
     el.scrollTop = el.scrollHeight - 2000 + 7;
     return el.scrollHeight;
   });
-  await frames();
+  await page.waitForFunction(before => document.querySelector('#wrapped .mg-diff-rows').scrollHeight > before,
+    before, { timeout: 3000 });
   const stable = await room.evaluate(el => {
     const words = [...el.querySelectorAll('.mg-diff-text')];
     const line = words.find(node => node.textContent === '100');
@@ -429,9 +461,7 @@ try {
     said(fresh.visible && fresh.short && fresh.left > 0, `${layout} reveals a new text's first edit`);
     for (const key of ['n', 'F7', 'p', 'The next change', 'The change before']) {
       await room.evaluate(el => { el.scrollLeft = 0; });
-      if (key.startsWith('The')) await page.locator(`#wrapped [aria-label="${key}"]`).click();
-      else await room.press(key);
-      await frames();
+      await step(key);
       said(await room.evaluate(el => {
         const mark = el.querySelector('.is-at del');
         if (!mark) return false;
@@ -470,15 +500,17 @@ try {
   await frames();
   const beforeScroll = await keys.boundingBox();
   await room.evaluate(el => el.scrollTo(80, 60));
-  await frames();
-  const fixed = await room.evaluate(el => el.scrollTop > 0 && el.scrollLeft > 0);
+  await page.waitForFunction(() => {
+    const room = document.querySelector('#wrapped .mg-diff-rows');
+    return room.scrollTop > 0 && room.scrollLeft > 0;
+  }, null, { timeout: 3000 });
   const narrow = await keys.evaluate(el => [...el.children].every(tag => {
     const style = getComputedStyle(tag);
     const line = el.nextElementSibling.querySelector('[data-kind="' + tag.dataset.kind + '"]');
     return tag.clientWidth === 157 && tag.scrollWidth > tag.clientWidth && style.textOverflow === 'ellipsis' &&
       style.fontSize === '13.8px' && style.backgroundColor === getComputedStyle(line).backgroundColor;
   }));
-  said(narrow && fixed && JSON.stringify(beforeScroll) === JSON.stringify(await keys.boundingBox()),
+  said(narrow && JSON.stringify(beforeScroll) === JSON.stringify(await keys.boundingBox()),
     'at 320px with the largest type both names share the room, end in dots and stay over scrolling rows on matching grounds');
   for (const [i, name] of longNames.entries()) {
     await keys.locator('span').nth(i).hover();

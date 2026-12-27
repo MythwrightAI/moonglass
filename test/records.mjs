@@ -157,6 +157,7 @@ try {
   // Written in: a box as tall; a refusal, Esc, then a count written.
   const count = `${details} .mg-inspect-field[data-field="count"] input`;
   await page.click(count);
+  await page.waitForSelector(`${count}:focus`, { timeout: 3000 });
   const boxed = await measure(count, 'border-top-color');
   said(boxed['border-top-color'] !== 'rgba(0, 0, 0, 0)' && near(boxed.height, 25.6), `pressed, a value is a box ${boxed.height} px tall (its border ${boxed['border-top-color']})`);
   await page.keyboard.press('Control+a');
@@ -230,6 +231,7 @@ try {
   said(await chosen.count() === 1, 'Backspace and Remove each take one tag off');
   await key('Escape');
   await toggle.click();
+  await page.waitForSelector(`${details} [role=switch][aria-checked=true]`, { timeout: 3000 });
   const track = await toggle.boundingBox();
   const knob = await toggle.locator('span').boundingBox();
   said(await toggle.isChecked() && track.width === 30 && track.height === 18 && knob.width === 14, 'a press turns the 30 by 18 switch with a 14 px knob');
@@ -292,7 +294,15 @@ try {
   await grid.waitFor();
   said(await button('Clear').count() === 0 && await button('Today').isDisabled() && (await button('Today').getAttribute('aria-disabled')) === 'true', 'a required day has no Clear and Today explains why it is unavailable');
   await page.setViewportSize({ width: 390, height: 844 });
-  said(near((await days.first().boundingBox()).height, 40), 'days are 40 px tall at phone width');
+  // The calendar scales up as it opens, even after the phone rule has taken effect.
+  const phone = await page.waitForFunction(() => {
+    const day = document.querySelector('.mg-calendar[data-presence=shown] .mg-calendar-day');
+    return innerWidth === 390 && day && Math.abs(day.getBoundingClientRect().height - 40) <= 0.5;
+  }, null, { timeout: 3000 }).catch(error => {
+    if (error.name !== 'TimeoutError') throw error;
+  });
+  const height = await days.first().evaluate(day => day.getBoundingClientRect().height);
+  said(!!phone && near(height, 40), `days are 40 px tall at phone width (found ${height} px)`);
   await page.setViewportSize({ width: 1920, height: 1080 });
   await key('Escape');
   await review.fill('');
